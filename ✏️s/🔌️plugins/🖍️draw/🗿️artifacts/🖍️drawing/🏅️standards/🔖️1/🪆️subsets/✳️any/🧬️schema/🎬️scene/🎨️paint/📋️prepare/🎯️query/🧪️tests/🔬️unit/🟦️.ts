@@ -1,3 +1,7 @@
+import maskedLasso from "./masked-lasso.json";
+import maskedEnclosing from "./masked-enclosing.json";
+import maskedCrossing from "./masked-crossing.json";
+import nestedMatte from "./nested-matte.json";
 import {stock,owned} from "../../../../🧪️tests/🎟️funding/🟦️.ts";
 /** 🖱️ Complete-cache picks agree across grants and independent rendered SVG paint. */
 import {test,expect} from "bun:test";
@@ -6,6 +10,8 @@ import sharp from "sharp";
 import {readFileSync} from "node:fs";
 import {builtinFontLocations} from "@semio-tech/framework/2d/text/font/catalog";
 import {Box2,Matrix3,Vector2} from "three";
+import inactiveMatte from "../../../../../../../🚪️io/📤️export/🧵️serializers/🗿️artifacts/🎨️svg/🔖️1.1/✳️any/🧵️write/🧪️tests/🧫️fixtures/inactive-matte.json";
+import {preparedSceneNodes,preparedSceneBounds,preparedSceneSelectionBounds} from "../../../../../👁️view/🟦️.ts";
 import rows from "../../../../../../../🧪️tests/🧫️fixtures/🎬️scene/🎨️paint/📋️prepare/🎯️query/🔣️.json";
 import schema from "../../🧬️schema/🔣️.json";
 import cull from "../../../../../../../🧪️tests/🧫️fixtures/🎬️scene/🎨️paint/📋️prepare/🎯️query/📦️cull/🔣️.json";
@@ -13,7 +19,7 @@ import vectorRows from "../../../../../../../🧪️tests/🧫️fixtures/🎬�
 import {DocumentVectorJob} from "../../../../../📋️prepare/🟦️.ts";
 import {ScenePaintJob,PreparedSceneCloseJob,type PreparedScene} from "../../../🟦️.ts";
 import {PreparedScenePickJob,preparedSelectionBounds,type PreparedSceneIdentity,type PreparedScenePick} from "../../🟦️.ts";
-import {admitted,drawingArtifactFixture,unicodeSourceBytes} from "../../../../../../../🧪️tests/🧫️fixtures/🟦️.ts";
+import {admitted,drawingArtifactFixture,drawingLayersFixture,unicodeSourceBytes} from "../../../../../../../🧪️tests/🧫️fixtures/🟦️.ts";
 import prepareRows from "../../../../../../../🧪️tests/🧫️fixtures/🎬️scene/📋️prepare/🔣️.json";
 const identity:PreparedSceneIdentity={source:{instance:710034,base:"9007199254740993",generation:"18446744073709551615",revision:Array(32).fill(3)},build:"9007199254740993",flatness:.001};
 const validatePick=new Ajv({strict:true}).compile<PreparedScenePick>(schema);
@@ -102,4 +108,147 @@ test("a clipping mask neither picks nor bounds what it clips away, as an SVG cli
   expect(preparedSelectionBounds(ready,["group"])).toEqual([0,0,1,1]);
   expect(preparedSelectionBounds(ready,["content"])).toEqual([0,0,1,1]);
  }finally{close(ready);}
+});
+
+test("inactive mattes exclude picks and selection bounds",async()=>{
+ const base=scene("group full affine");try{for(const row of inactiveMatte.cases){const source=base.plan.nodes.at(1)!,group={id:"g",opacity:1,blendMode:"normal"},mask={id:"g#mask",opacity:1,blendMode:"maskAlpha"},body={...source,id:"body",groups:[group],sourcePath:[0]},matte={...source,id:"matte",groups:[group,mask],sourcePath:[1],visible:row.visible,opacity:row.opacity},nodes=[body,matte,...("extraVisible" in row&&row.extraVisible?[{...matte,id:"matte2",sourcePath:[2],visible:true,opacity:1}]:[])],plan={...base.plan,nodes},ready={...base,plan,geometry:nodes.map(()=>base.geometry[1]!)} as PreparedScene,expected=row.expected[3]>0;
+  const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"><defs><mask id="m" mask-type="alpha"><rect width="8" height="8" fill="white" opacity="${row.visible?row.opacity:0}"/>${expected?'<rect width="8" height="8" fill="white"/>':''}</mask></defs><rect width="8" height="8" fill="red" mask="url(#m)"/></svg>`,pixels=await sharp(Buffer.from(svg)).ensureAlpha().raw().toBuffer();expect(pixels[3]!>0).toBe(expected);
+  for(const grant of [1,7,4096])for(const query of [{kind:"point",point:[24,35],tolerance:0,requiredFlatness:.001},{kind:"rectangle",start:[21,33],end:[28,38],crossing:false},{kind:"rectangle",start:[21,33],end:[28,38],crossing:true},{kind:"lasso",points:[[21,33],[28,33],[28,38],[21,38]]}] as PreparedScenePick[]){const job=new PreparedScenePickJob(identity,query,256);while(!job.advance(ready,identity,grant).done){}expect(job.result(identity).map(i=>ready.plan.nodes.at(i)!.id),row.name).toEqual(expected?["body"]:[]);}
+  const bounds=expected?[22,34,27,37]:null;expect(preparedSelectionBounds(ready,["body"]),row.name).toEqual(bounds);expect(preparedSceneSelectionBounds(plan,["body"]),row.name).toEqual(bounds);expect(preparedSceneBounds({width:8,height:8},preparedSceneNodes(plan)),row.name).toEqual(expected?[0,0,27,37]:[0,0,8,8]);
+ }}finally{close(base);}
+});
+
+test("a matte clipped by its own nested mask contributes only visible coverage",async()=>{
+ const ready=scene("rectangle",layers=>layers.splice(0,layers.length,...drawingLayersFixture(nestedMatte.layers)));
+ try{
+  const {data,info}=await sharp(Buffer.from(nestedMatte.oracle)).ensureAlpha().raw().toBuffer({resolveWithObject:true});
+  for(const sample of nestedMatte.points){
+   const [x,y]=sample.point;
+   expect(data[(Math.floor(y!)*info.width+Math.floor(x!))*4+3]!>127).toBe(sample.hit);
+   for(const grant of [1,7,4096]){
+    const query=new PreparedScenePickJob(identity,pick({kind:"point",point:sample.point,tolerance:0,requiredFlatness:identity.flatness}),256);
+    while(!query.advance(ready,identity,grant).done){}
+    expect(query.result(identity).map(index=>ready.plan.nodes.at(index)!.id)).toEqual(sample.hit?["content"]:[]);
+   }
+  }
+  expect(preparedSelectionBounds(ready,["content"])).toEqual(nestedMatte.bounds);
+  expect(preparedSceneSelectionBounds(ready.plan,["content"])).toEqual(nestedMatte.bounds);
+  expect(preparedSceneBounds({width:1,height:1},preparedSceneNodes(ready.plan))).toEqual(nestedMatte.bounds);
+ }finally{close(ready);}
+});
+
+test("masked crossing drags pick only intersections of paint and matte coverage",async()=>{
+ for(const specimen of maskedCrossing){
+  const sceneUnderTest=scene("rectangle",layers=>layers.splice(0,layers.length,...drawingLayersFixture(specimen.layers)));
+  try{
+   const {data,info}=await sharp(Buffer.from(specimen.oracle)).resize(48,48).ensureAlpha().raw().toBuffer({resolveWithObject:true});
+   const scale=info.width/12;
+   for(const sample of specimen.rectangles){
+    const [left,top]=sample.start as [number,number], [right,bottom]=sample.end as [number,number];
+    let painted=false;
+    for(let y=top*scale;y<bottom*scale;y++)for(let x=left*scale;x<right*scale;x++)painted ||= data[(y*info.width+x)*4+3]!>127;
+    expect(painted,specimen.name).toBe(sample.hit);
+    for(const grant of [1,7,4096]){
+     const job=new PreparedScenePickJob(identity,pick({kind:"rectangle",start:sample.start,end:sample.end,crossing:true}),256);
+     while(!job.advance(sceneUnderTest,identity,grant).done){}
+     expect(job.result(identity).map(index=>sceneUnderTest.plan.nodes.at(index)!.id),specimen.name).toEqual(sample.hit?["content"]:[]);
+    }
+   }
+  }finally{close(sceneUnderTest);}
+ }
+});
+
+test("masked crossing can be cancelled during contour intersection work",()=>{
+ const specimen=maskedCrossing.at(-1)!;
+ const ready=scene("rectangle",layers=>layers.splice(0,layers.length,...drawingLayersFixture(specimen.layers)));
+ try{
+  const sample=specimen.rectangles[0]!,selection=pick({kind:"rectangle",start:sample.start,end:sample.end,crossing:true});
+  for(const kind of ["cancel","source"] as const){
+   const work=new PreparedScenePickJob(identity,selection,256);
+   while(work.advance(ready,identity,1).phase!=="paint"){}
+   expect(work.advance(ready,identity,3).done).toBe(false);
+   expect(()=>work.result(identity)).toThrow(/incomplete/);
+   if(kind==="cancel"){
+    work.cancel();
+    expect(()=>work.advance(ready,identity,7)).toThrow(/cancelled/);
+   }else{
+    expect(()=>work.advance({...ready},identity,7)).toThrow(/cache entry changed/);
+   }
+  }
+ }finally{close(ready);}
+});
+
+test("masked enclosing rectangles contain all and some visible paint",async()=>{
+ for(const specimen of maskedEnclosing){
+  const sceneUnderTest=scene("rectangle",layers=>layers.splice(0,layers.length,...drawingLayersFixture(specimen.layers)));
+  try{
+   const {data,info}=await sharp(Buffer.from(specimen.oracle)).resize(48,48).ensureAlpha().raw().toBuffer({resolveWithObject:true});
+   const scale=info.width/12;
+   for(const sample of specimen.rectangles){
+    const [left,top]=sample.start as [number,number], [right,bottom]=sample.end as [number,number];
+    let inside=false,outside=false;
+    for(let y=0;y<info.height;y++)for(let x=0;x<info.width;x++){
+     if(data[(y*info.width+x)*4+3]!<=127)continue;
+     if(x>=left*scale&&x<right*scale&&y>=top*scale&&y<bottom*scale)inside=true;
+     else outside=true;
+    }
+    expect(inside&&!outside,specimen.name).toBe(sample.hit);
+    for(const grant of [1,7,4096]){
+     const job=new PreparedScenePickJob(identity,pick({kind:"rectangle",start:sample.start,end:sample.end,crossing:false}),256);
+     while(!job.advance(sceneUnderTest,identity,grant).done){}
+     expect(job.result(identity).map(index=>sceneUnderTest.plan.nodes.at(index)!.id),specimen.name).toEqual(sample.hit?["content"]:[]);
+    }
+   }
+  }finally{close(sceneUnderTest);}
+ }
+});
+
+test("masked lasso enclosure follows visible paint and nested matte boundaries",async()=>{
+ for(const row of maskedLasso){
+  const specimen=row.source==="nested"?nestedMatte:maskedEnclosing.find(item=>item.name===row.source)!;
+  const ready=scene("rectangle",layers=>layers.splice(0,layers.length,...drawingLayersFixture(specimen.layers)));
+  try{
+   const {data,info}=await sharp(Buffer.from(specimen.oracle)).resize(120,120).ensureAlpha().raw().toBuffer({resolveWithObject:true});
+   const polygon=row.points.map(point=>point.join(",")).join(" "),mask=await sharp(Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 '+(row.source==="nested"?10:12)+' '+(row.source==="nested"?10:12)+'"><polygon points="'+polygon+'" fill="white" fill-rule="evenodd"/></svg>')).ensureAlpha().raw().toBuffer();
+   let inside=false,outside=false;for(let i=3;i<data.length;i+=4)if(data[i]!>127){if(mask[i]!>127)inside=true;else outside=true;}
+   expect(inside&&!outside,row.name).toBe(row.hit);
+   for(const grant of [1,7,4096]){const job=new PreparedScenePickJob(identity,pick({kind:"lasso",points:row.points}),256);while(!job.advance(ready,identity,grant).done){}expect(job.result(identity).map(index=>ready.plan.nodes.at(index)!.id),row.name).toEqual(row.hit?["content"]:[]);}
+  }finally{close(ready);}
+ }
+});
+
+test("masked lasso arrangement remains private and cancellable during boundary work",()=>{
+ const specimen=maskedEnclosing[0]!,ready=scene("rectangle",layers=>layers.splice(0,layers.length,...drawingLayersFixture(specimen.layers))),before=structuredClone(ready.geometry),selection=pick({kind:"lasso",points:[[-1,-1],[3,-1],[3,3],[-1,3]]});
+ try{for(const action of ["cancel","source","precision"] as const){
+  const job=new PreparedScenePickJob(identity,selection,256);while(job.advance(ready,identity,1).phase!=="paint"){}
+  const progress=job.advance(ready,identity,20);expect(progress.done).toBe(false);expect(()=>job.result(identity)).toThrow(/incomplete/);
+  const index=Array.from({length:ready.plan.nodes.length},(_,at)=>ready.plan.nodes.at(at)!.id).indexOf("content"),paint=ready.geometry[index]!.paint;
+  if(action==="cancel")job.cancel();
+  if(action==="precision"&&paint.kind==="path")paint.regions.flatness=.002;
+  expect(()=>job.advance(action==="source"?{...ready}:ready,identity,1)).toThrow(action==="cancel"?/cancel/:action==="source"?/cache entry changed/:/precision/);
+  if(action==="precision"&&paint.kind==="path")paint.regions.flatness=.001;
+  expect(()=>job.result(identity)).toThrow();expect(ready.geometry).toEqual(before);
+ }}finally{close(ready);}
+});
+
+test("solid matte channels govern prepared picks and visible extents",async()=>{
+ const fixture=(await import("./matte-paint.json")).default;
+ for(const row of fixture.cases){
+  const layers=structuredClone(fixture.layers);
+  layers[0]!.attributes.compositing.mask.mode=row.mode;
+  layers[0]!.children[1]!.attributes.fill.color=row.color;
+  const ready=scene("rectangle",current=>current.splice(0,current.length,...drawingLayersFixture(layers)));
+  try{
+   const pixels=await sharp(Buffer.from(row.oracle)).ensureAlpha().raw().toBuffer();
+   expect(pixels[(4*12+4)*4+3]!>127,row.name).toBe(row.hit);
+   for(const selection of [{kind:"point",point:[4,4],tolerance:0,requiredFlatness:.001},{kind:"rectangle",start:[-1,-1],end:[10,10],crossing:true},{kind:"rectangle",start:[-1,-1],end:[10,10],crossing:false}]){
+    const query=new PreparedScenePickJob(identity,pick(selection),256);
+    while(!query.advance(ready,identity,7).done){}
+    expect(query.result(identity).map(index=>ready.plan.nodes.at(index)!.id),row.name).toEqual(row.hit?["content"]:[]);
+   }
+   expect(preparedSelectionBounds(ready,["content"]),row.name).toEqual(row.hit?[2,2,8,8]:null);
+   expect(preparedSceneSelectionBounds(ready.plan,["content"]),row.name).toEqual(row.hit?[2,2,8,8]:null);
+   expect(preparedSceneBounds({width:1,height:1},preparedSceneNodes(ready.plan)),row.name).toEqual(row.hit?[0,0,8,8]:[0,0,1,1]);
+  }finally{close(ready);}
+ }
 });

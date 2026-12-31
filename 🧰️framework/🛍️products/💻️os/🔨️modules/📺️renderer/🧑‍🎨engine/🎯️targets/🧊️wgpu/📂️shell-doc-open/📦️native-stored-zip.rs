@@ -3,7 +3,7 @@
 use super::native_current_byte_receipt::CurrentByteIdentity;
 use super::native_stored_download::{assemble_stored_download, StoredDownloadContent, StoredDownloadEntry, StoredDownloadSink};
 use semio_framework_blob_port::scoped_byte_read::ByteReadScope;
-use semio_framework_deflate::zip_archive::stream::StoredZipStream;
+use semio_framework_deflate::zip_archive::{bundle::BundleBudget, stream::StoredZipStream};
 use semio_framework_replication_mutation::{address_text, ByteReference};
 use std::{fs::{File, OpenOptions}, io::Write, path::{Path, PathBuf}, sync::atomic::{AtomicU64, Ordering}};
 
@@ -66,13 +66,14 @@ impl GlbFrame {
     }
 }
 
-struct ZipSink<'a> { zip: StoredZipStream, file: &'a mut File, size: u64, maximum: u64, glb: Option<GlbFrame> }
+struct ZipSink<'a> { zip: StoredZipStream, file: &'a mut File, size: u64, maximum: u64, progress: &'a mut dyn FnMut(u64, u64), glb: Option<GlbFrame> }
 
 impl ZipSink<'_> {
     fn append(&mut self, bytes: &[u8]) -> Result<(), String> {
         let next = self.size.checked_add(bytes.len() as u64).filter(|size| *size <= self.maximum).ok_or("download.archive-extent")?;
         self.file.write_all(bytes).map_err(|error| error.to_string())?;
         self.size = next;
+        (self.progress)(next.min(self.maximum - 1), self.maximum);
         Ok(())
     }
 }
@@ -103,6 +104,17 @@ pub fn stage_stored_zip(
 ) -> Result<StagedStoredZip, String> {
     if cancelled() { return Err("download.cancelled".into()); }
     if current() != Some(scope) { return Err("download.stale".into()); }
+    let mut budget = BundleBudget::default();
+    let maximum = usize::try_from(maximum_archive).unwrap_or(usize::MAX);
+    for entry in entries {
+        let size = match &entry.content {
+            StoredDownloadContent::Text(text) => text.len(),
+            StoredDownloadContent::Bytes(bytes) => bytes.len(),
+            StoredDownloadContent::Reference(reference) => usize::try_from(reference.byte_size).map_err(|_| "download.archive-extent")?,
+        };
+        budget.admit(entry.path.len(), size, maximum).map_err(|_| "download.archive-extent")?;
+    }
+    let archive_size = budget.archive_bytes() as u64;
     let mut created = None;
     for _ in 0..128 {
         let name = format!(".semio-download-{}-{}.tmp", std::process::id(), NEXT.fetch_add(1, Ordering::Relaxed));
@@ -118,26 +130,24 @@ pub fn stage_stored_zip(
         }
     }
     let mut staged = created.ok_or("download.staging-unavailable")?;
-    let mut total = 0;
+    progress(0, archive_size);
     let size = {
-        let mut sink = ZipSink { zip: StoredZipStream::default(), file: staged.file.as_mut().expect("staging file"), size: 0, maximum: maximum_archive, glb: None };
-        assemble_stored_download(entries, scope, current, roots, maximum_content, maximum_frontier, cancelled, &mut |done, size| {
-            total = size;
-            if done < size { progress(done, size); }
-        }, &mut sink)?;
+        let mut sink = ZipSink { zip: StoredZipStream::default(), file: staged.file.as_mut().expect("staging file"), size: 0, maximum: archive_size, progress: &mut *progress, glb: None };
+        assemble_stored_download(entries, scope, current, roots, maximum_content, maximum_frontier, cancelled, &mut |_, _| {}, &mut sink)?;
         loop {
             if cancelled() { return Err("download.cancelled".into()); }
             if current() != Some(scope) { return Err("download.stale".into()); }
             let Some(bytes) = sink.zip.finish_one().map_err(|error| format!("download.zip: {error:?}"))? else { break };
             sink.append(&bytes)?;
         }
+        if sink.size != archive_size { return Err("download.archive-extent".into()); }
         sink.file.sync_all().map_err(|error| error.to_string())?;
         sink.size
     };
     if cancelled() { return Err("download.cancelled".into()); }
     if current() != Some(scope) { return Err("download.stale".into()); }
     staged.size = size;
-    progress(total, total);
+    progress(size, size);
     Ok(staged)
 }
 
@@ -166,16 +176,14 @@ where F: FnMut(String) -> Fut, Fut: std::future::Future<Output = Result<Vec<u8>,
             roots.push(identity.authorize(&url, &receipt).map_err(str::to_string)?);
         }
     }
-    let mut total = 0;
     let staged = stage_stored_zip(directory, entries, scope, current, &roots, maximum_content, maximum_archive, maximum_frontier, cancelled, &mut |done, size| {
-        total = size;
         if done < size { progress(done, size); }
     })?;
     let final_receipt = query("identity".into()).await?;
     if cancelled() { return Err("download.cancelled".into()); }
     if current() != Some(scope) { return Err("download.stale".into()); }
     identity.revalidate(&final_receipt).map_err(str::to_string)?;
-    progress(total, total);
+    progress(staged.size(), staged.size());
     Ok(staged)
 }
 

@@ -1,0 +1,5 @@
+# Atomic Draw release staging
+
+The staging runner now packs into a short temporary directory on the same filesystem and verifies that output before publishing the candidate path. Failed verification removes the temporary package and leaves the candidate path available for a later successful run. Two staging tests exposed the previous early publication and stale failed output in `20261230T153049491Z-34616-ylplo7`. All three staging tests passed after the change in `20261230T153100292Z-35089-4ixjlr`. The stage process already waiting on producers retains its original script; the updated staging behavior applies on subsequent launches.
+
+The installed preview verifier passed for 1,230 files and its worker header in `20261230T152925755Z-30852-ce8k0g`. Neither cached release frontend has a source witness. The cached Draw native roster omits the required raster-quality source. These outputs cannot satisfy the production gate. The fresh producers and native tests are still waiting for machine capacity.

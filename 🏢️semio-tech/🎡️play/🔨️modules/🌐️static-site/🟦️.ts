@@ -110,9 +110,10 @@ export function staticSiteFindings(folder: string, limits: StaticSiteLimits = co
   else if (workerInfo && workerInfo.size < limits.fileBytes) try {
     new Script(readFileSync(worker, "utf8"), {filename: worker});
   } catch {findings.push("storage-worker.js is not a valid classic script");}
-  const manifest = join(folder, "release.json");
-  if (!existsSync(manifest)) findings.push("missing release.json");
-  else try {
+  const manifest = join(folder, "release.json"), manifestInfo = statSync(manifest, {throwIfNoEntry: false});
+  if (!manifestInfo) findings.push("missing release.json");
+  else if (!manifestInfo.isFile()) findings.push("invalid release.json: not a file");
+  else if (manifestInfo.size < limits.fileBytes) try {
     const release = JSON.parse(readFileSync(manifest, "utf8"));
     if (!Array.isArray(release?.trees) || !release.trees.length || !release.large || typeof release.large !== "object" || Array.isArray(release.large)) throw Error("expected trees and large files");
     const trees: string[] = [];
@@ -137,8 +138,9 @@ export function staticSiteFindings(folder: string, limits: StaticSiteLimits = co
       const names = treeFiles.map(file => relative(directory, file).split(sep).join("/"));
       if (servedTreeDigest(tree.slice(1, -1), names, (name: string) => readFileSync(join(directory, name), "utf8"), (name: string) => fileDigest(join(directory, name), buffer)) !== tree.slice(-17, -1)) findings.push(`release tree digest mismatch ${tree}`);
     }
-    const index = join(folder, "index.html");
-    if (existsSync(index)) {
+    const index = join(folder, "index.html"), indexInfo = statSync(index, {throwIfNoEntry: false});
+    if (indexInfo && !indexInfo.isFile()) findings.push("index.html is not a file");
+    else if (indexInfo && indexInfo.size < limits.fileBytes) {
       const source = /\(\) => import\(("(?:[^"\\]|\\.)*")\)/u.exec(readFileSync(index, "utf8"))?.[1];
       if (!source) findings.push("missing release entry in index.html");
       else {
@@ -164,7 +166,10 @@ export function staticSiteFindings(folder: string, limits: StaticSiteLimits = co
   for (const path of files(folder)) {
     const bytes = statSync(path).size, name = relative(folder, path).split(sep).join("/");
     total += bytes;
-    if (bytes >= limits.fileBytes) findings.push(`${name} is ${bytes} bytes, at or above ${limits.fileBytes}`);
+    if (bytes >= limits.fileBytes) {
+      findings.push(`${name} is ${bytes} bytes, at or above ${limits.fileBytes}`);
+      continue;
+    }
     if (![".html", ".js", ".mjs", ".css"].includes(extname(path))) continue;
     const text = readFileSync(path, "utf8");
     for (const host of hosts) if (text.includes("//" + host)) findings.push(`${name} refers to ${host}`);

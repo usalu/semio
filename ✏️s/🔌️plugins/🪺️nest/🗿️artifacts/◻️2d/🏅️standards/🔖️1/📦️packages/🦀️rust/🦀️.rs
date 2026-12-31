@@ -39,6 +39,8 @@ pub mod examples {
     pub mod sweatshirt_marker;
     #[path = "../../🪆️subsets/✳️any/📚️examples/🐄️leather-hide/🦀️.rs"]
     pub mod leather_hide;
+    #[path = "../../🪆️subsets/✳️any/📚️examples/🛤️curved-rails/🦀️.rs"]
+    pub mod curved_rails;
     #[path = "../../🪆️subsets/✳️any/📚️examples/🦀️.rs"]
     mod roster;
     pub use roster::*;

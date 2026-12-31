@@ -69,6 +69,9 @@ pub fn append_snapshot(snapshot: &GltfSnapshot, source: &GltfSnapshot) -> GltfCo
     let lights = light_records(into).len();
     let variants = items(member(member(into.extensions.as_ref(), VARIANTS), "variants"));
     let mut mutations = Vec::new();
+    if source.omitted_opaque_glb_chunks && !snapshot.omitted_opaque_glb_chunks {
+        mutations.push(kinds::change_omitted_opaque_glb_chunks::mutation(kinds::change_omitted_opaque_glb_chunks::GltfChangeOmittedOpaqueGlbChunksPayload { value: true }));
+    }
 
     let mut views = Vec::with_capacity(from.buffer_views.len());
     if !from.buffer_views.is_empty() {

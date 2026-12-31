@@ -8,6 +8,29 @@ import { firstFailureV1, OPENED_CHECKS_COMPLETE_V1, openedCheckNameV1, openedChe
 import { openedUiOwnerV1 } from "../🔒️adapter/🟦️.ts";
 import policy from "../🧬️schema/📏️policy.json" with { type: "json" };
 
+test("aborted input drains before its owner finishes", async () => {
+  let release!: () => void, entered!: () => void, settled = false, finished = false;
+  const started = new Promise<void>(resolve => { entered = resolve; });
+  const held = new Promise<void>(resolve => { release = resolve; });
+  const locator = { first: () => locator, waitFor: async () => {}, count: async () => 1, fill: async () => { entered(); await held; } };
+  const page = { locator: () => locator, close: async () => {} };
+  const controller = new AbortController(), owner = openedUiOwnerV1(page as never, controller.signal);
+  const pending = owner.ui.fill("#field", "value");
+  const observed = pending.then(() => { settled = true; }, () => { settled = true; });
+  await started;
+  controller.abort(Error("cancelled"));
+  const finish = owner.finish().then(() => { finished = true; });
+  await Promise.resolve();
+  await Promise.resolve();
+  assert.equal(settled, false);
+  assert.equal(finished, false);
+  release();
+  await assert.rejects(pending, /cancelled/u);
+  await observed;
+  await finish;
+  assert.equal(finished, true);
+});
+
 test("picker cancellation configures the browser before clicking and releases interception", async () => {
   for (const backendNodeId of [23, undefined]) {
     const session = new EventEmitter(), trace: string[] = [];
@@ -81,7 +104,7 @@ test("opened artifact checks refuse missing, duplicate, unsupported and empty ev
 
 test("opened checks preserve the original signal and refuse missing scope, failure and cancellation", async () => {
   const controller = new AbortController();
-  const ui = { observe: async () => [], canvas: async () => null, census: async () => ({ count: 0, rendered: 0, digest: "" }), click: async () => {}, press: async () => {}, chooseFiles: async () => {}, download: async () => ({ name: "", mime: null, bytes: new Uint8Array() }) };
+  const ui = { observe: async () => [], canvas: async () => null, census: async () => ({ count: 0, rendered: 0, digest: "" }), fill: async () => {}, inputValue: async () => '', blur: async () => {}, click: async () => {}, press: async () => {}, chooseFiles: async () => {}, download: async () => ({ name: "", mime: null, bytes: new Uint8Array() }) };
   const context = { spaceId: "space", documentId: "document", locale: "en" as const, signal: controller.signal, a: ui, b: ui };
   let seen = false;
   const success = { required: ["a"], run: async (actual: typeof context) => { seen = actual === context && actual.signal === controller.signal; return [{ id: "a", status: "passed" as const, evidence: ["seen"] }]; } };
@@ -140,7 +163,7 @@ test("phase receipts require exact phase and shared identity", async () => {
 
 test("in-flight cancellation produces incomplete receipts with the original reason", async () => {
   const controller = new AbortController(), reason = Error("stop");
-  const ui = { observe: async () => [], canvas: async () => null, census: async () => ({ count: 0, rendered: 0, digest: "" }), click: async () => {}, press: async () => {}, chooseFiles: async () => {}, download: async () => ({ name: "", mime: null, bytes: new Uint8Array() }) };
+  const ui = { observe: async () => [], canvas: async () => null, census: async () => ({ count: 0, rendered: 0, digest: "" }), fill: async () => {}, inputValue: async () => '', blur: async () => {}, click: async () => {}, press: async () => {}, chooseFiles: async () => {}, download: async () => ({ name: "", mime: null, bytes: new Uint8Array() }) };
   const context = { spaceId: "space", documentId: "doc", locale: "en" as const, signal: controller.signal, a: ui, b: ui };
   const opened = { required: ["a"], run: async () => new Promise<never>(() => {}) };
   const pending = runOpenedChecksV1(opened, context, controller.signal);

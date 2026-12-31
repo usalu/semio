@@ -1,0 +1,16 @@
+{
+  "owner": "fixture:site",
+  "path": "/fixture/site",
+  "files": [
+    {
+      "path": ".semio-artifact.json",
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "bytes": 70
+    },
+    {
+      "path": "fixture.txt",
+      "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "bytes": 7
+    }
+  ]
+}

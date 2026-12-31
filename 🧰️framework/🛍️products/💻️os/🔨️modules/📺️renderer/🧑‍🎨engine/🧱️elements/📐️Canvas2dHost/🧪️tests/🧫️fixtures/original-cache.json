@@ -1,0 +1,26 @@
+{
+  "asset": "photo",
+  "rasterSource": "preview",
+  "originalWidth": 64,
+  "originalHeight": 32,
+  "destination": [
+    24,
+    12
+  ],
+  "crop": [
+    0.25,
+    0.25,
+    0.5,
+    0.5
+  ],
+  "expectedDrawArgs": [
+    16,
+    8,
+    32,
+    16,
+    0,
+    0,
+    24,
+    12
+  ]
+}

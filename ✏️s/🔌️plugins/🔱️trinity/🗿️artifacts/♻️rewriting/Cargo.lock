@@ -5837,6 +5837,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "semio-os-history-head-receiving"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-hash",
+ "semio-framework-job",
+ "semio-framework-replication",
+ "semio-framework-value",
+ "semio-framework-value-native-decoding-loan",
+ "semio-framework-value-native-owned",
+ "semio-os-history",
+]
+
+[[package]]
 name = "semio-os-history-identity"
 version = "0.1.0"
 
@@ -6183,13 +6196,12 @@ dependencies = [
  "semio-framework-dsl-record",
  "semio-framework-dsl-record-derive",
  "semio-framework-graph-dsl",
- "semio-framework-graph-engine",
  "semio-framework-graph-manifest",
  "semio-framework-pack-json",
  "semio-framework-value",
  "semio-framework-value-derive",
  "semio-framework-value-native-owned",
- "semio-os-kernel",
+ "semio-os-vcs",
  "semio-ui-styling",
 ]
 
@@ -7238,6 +7250,7 @@ dependencies = [
 name = "semio-os-store-engine-derived"
 version = "0.1.0"
 dependencies = [
+ "semio-framework-replication-ids",
  "semio-framework-value",
  "semio-framework-value-native-decoding",
  "semio-framework-value-native-decoding-loan",
@@ -8618,13 +8631,11 @@ name = "semio-plugin-decl-media"
 version = "0.1.0"
 dependencies = [
  "semio-framework",
- "semio-framework-hash",
  "semio-framework-job",
  "semio-framework-job-payload",
- "semio-framework-replication-command-ingress",
  "semio-framework-value",
  "semio-framework-value-native-owned",
- "semio-framework-value-persistent",
+ "semio-plugin-decl-media-ingress",
  "semio-plugin-decl-views",
  "semio-plugin-ownership",
  "semio-plugin-store-lifecycle",
@@ -8642,6 +8653,18 @@ dependencies = [
  "semio-plugin-decl-views",
  "semio-plugin-ownership",
  "semio-plugin-store-lifecycle",
+]
+
+[[package]]
+name = "semio-plugin-decl-media-ingress"
+version = "0.1.0"
+dependencies = [
+ "semio-framework",
+ "semio-framework-hash",
+ "semio-framework-job",
+ "semio-framework-replication-command-ingress",
+ "semio-framework-value",
+ "semio-framework-value-persistent",
 ]
 
 [[package]]
@@ -8832,6 +8855,7 @@ dependencies = [
  "semio-plugin-transient-publication",
  "semio-plugin-window-config",
  "semio-plugin-window-config-registry",
+ "semio-plugin-window-transient",
  "semio-ui-contract",
  "semio-ui-locale",
  "serde_json",
@@ -8866,6 +8890,7 @@ dependencies = [
  "semio-framework-value",
  "semio-framework-value-derive",
  "semio-framework-value-native-owned",
+ "semio-os-history-head-receiving",
  "semio-os-kernel",
  "semio-plugin-child",
  "semio-plugin-composition-emission",
@@ -18648,11 +18673,77 @@ dependencies = [
  "semio-s-artifact-stdio-txt",
  "semio-s-artifact-trinity-jack",
  "semio-s-artifact-trinity-jack-semio-content",
+ "semio-s-artifact-trinity-rewriting-editor-support",
  "semio-s-artifact-trinity-rewriting-inferences",
  "semio-s-artifact-trinity-rewriting-layout",
  "semio-s-artifact-trinity-rewriting-model",
  "semio-s-artifact-trinity-rewriting-operations",
  "semio-s-artifact-trinity-rewriting-schema",
+ "semio-s-artifact-trinity-rewriting-viewer",
+ "semio-s-trinity-port-graph-rewriting",
+ "semio-s-trinity-rewriting-expression",
+ "semio-ui-contract",
+ "semio-ui-locale",
+ "semio-ui-scene",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "semio-s-artifact-trinity-rewriting-editor-support"
+version = "0.1.0"
+dependencies = [
+ "semio-framework",
+ "semio-framework-2d-compute",
+ "semio-framework-action-bus",
+ "semio-framework-artifact-reference",
+ "semio-framework-async",
+ "semio-framework-async-macros",
+ "semio-framework-composition-admission",
+ "semio-framework-diagnostic",
+ "semio-framework-dispatch-macros",
+ "semio-framework-dsl",
+ "semio-framework-dsl-record",
+ "semio-framework-dsl-record-derive",
+ "semio-framework-graph-manifest",
+ "semio-framework-io-base64",
+ "semio-framework-job",
+ "semio-framework-job-publication",
+ "semio-framework-pack",
+ "semio-framework-pack-json",
+ "semio-framework-replication",
+ "semio-framework-schema",
+ "semio-framework-schema-composition",
+ "semio-framework-schema-registry",
+ "semio-framework-schema-state",
+ "semio-framework-test-original-snapshot-owners",
+ "semio-framework-tool-machine",
+ "semio-framework-tool-run",
+ "semio-framework-value",
+ "semio-framework-value-derive",
+ "semio-os-command",
+ "semio-os-infinite",
+ "semio-os-kernel",
+ "semio-os-store-one-item",
+ "semio-plugin",
+ "semio-s-artifact-stdio-docx",
+ "semio-s-artifact-stdio-exchange-graph",
+ "semio-s-artifact-stdio-json",
+ "semio-s-artifact-stdio-md",
+ "semio-s-artifact-stdio-pdf",
+ "semio-s-artifact-stdio-semio-base",
+ "semio-s-artifact-stdio-semio-graph",
+ "semio-s-artifact-stdio-semio-graph-member",
+ "semio-s-artifact-stdio-semio-value-model",
+ "semio-s-artifact-stdio-txt",
+ "semio-s-artifact-trinity-jack",
+ "semio-s-artifact-trinity-jack-semio-content",
+ "semio-s-artifact-trinity-rewriting-inferences",
+ "semio-s-artifact-trinity-rewriting-layout",
+ "semio-s-artifact-trinity-rewriting-model",
+ "semio-s-artifact-trinity-rewriting-operations",
+ "semio-s-artifact-trinity-rewriting-schema",
+ "semio-s-artifact-trinity-rewriting-viewer",
  "semio-s-trinity-port-graph-rewriting",
  "semio-s-trinity-rewriting-expression",
  "semio-ui-contract",
@@ -18805,6 +18896,7 @@ dependencies = [
  "semio-s-artifact-stdio-txt",
  "semio-s-artifact-trinity-jack",
  "semio-s-artifact-trinity-jack-semio-content",
+ "semio-s-artifact-trinity-rewriting-text-opcodes",
  "semio-s-trinity-port-graph-rewriting",
  "semio-s-trinity-rewriting-expression",
  "semio-ui-contract",
@@ -18974,6 +19066,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "semio-s-artifact-trinity-rewriting-text-opcodes"
+version = "0.1.0"
+dependencies = [
+ "serde_json",
+]
+
+[[package]]
 name = "semio-s-artifact-trinity-rewriting-v1"
 version = "0.1.0"
 dependencies = [
@@ -19028,6 +19127,29 @@ dependencies = [
  "semio-ui-locale",
  "serde",
  "serde_json",
+]
+
+[[package]]
+name = "semio-s-artifact-trinity-rewriting-viewer"
+version = "0.1.0"
+dependencies = [
+ "semio-framework",
+ "semio-framework-2d-compute",
+ "semio-framework-artifact-reference",
+ "semio-framework-async-macros",
+ "semio-framework-composition-admission",
+ "semio-framework-value",
+ "semio-os-kernel",
+ "semio-plugin",
+ "semio-s-artifact-stdio-semio-graph-member",
+ "semio-s-artifact-trinity-rewriting-inferences",
+ "semio-s-artifact-trinity-rewriting-layout",
+ "semio-s-artifact-trinity-rewriting-model",
+ "semio-s-artifact-trinity-rewriting-operations",
+ "semio-s-artifact-trinity-rewriting-schema",
+ "semio-s-trinity-rewriting-expression",
+ "semio-ui-locale",
+ "semio-ui-scene",
 ]
 
 [[package]]

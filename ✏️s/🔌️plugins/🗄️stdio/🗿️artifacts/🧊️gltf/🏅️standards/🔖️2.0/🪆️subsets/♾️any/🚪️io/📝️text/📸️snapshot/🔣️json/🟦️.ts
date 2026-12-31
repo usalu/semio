@@ -273,6 +273,7 @@ export const parseGltfSnapshot = gltfWireObject<GltfSnapshot>({
   document: gltfWireRequired(parseGltfDocument),
   buffers: gltfWireRequired(gltfWireArray(gltfWireArray(gltfWireByte))),
   sourceForm: gltfWireRequired(parseGltfSourceForm),
+  omittedOpaqueGlbChunks: gltfWireRequired(gltfWireBoolean),
 });
 
 /** 🧵️ Project owned lossless syntax with the same wire declarations, yielding each node and ordering transition. */

@@ -1,0 +1,15 @@
+# Spatial session browser delivery
+
+The managed Spatial session source package already publishes a wasm-bindgen JavaScript module and Wasm binary through the repository artifact store. Its explicit selected-engine catalog now includes Shooting alongside CAD. The prototype source-cut policy selects the same component manifest and browser-module producer for both variants. Existing source-cut renderer assertions now compare Shooting with CAD, while unrelated variants keep the original three renderer engines.
+
+The static distribution input projection now includes the selected variant's managed engine request. The native site coordinator projects the same variant into its producer inventory, matches the request's exact path and owner, and passes its selected id through the native producer plan. Spatial's WasmScript forwards the live publication callback to the existing repository publisher so the native generation collector can bind the exact resulting package to the Vite artifact input. The existing selected-layout names the emitted module and binary. The runtime entry still needs to import and invoke the session; neither this source change nor the earlier deployed product proves an exact Boolean result.
+
+The catalog/source-cut focused law passed 19 assertions in managed run 20261230T192431979Z-37960-kxy3hy. A combined local run 20261230T192716250Z-44845-9orezf passed that law and seven prepared-renderer tests; the unrelated Vite-server test hit the test fence while trying to remove the live dependency-cache .vite/deps directory. It made no authorized live-cache change. Release selection and callback tests are queued in run 20261230T192919431Z-53301-10f227. No Spatial package or fresh site release has been built in this work. A new complete native release with current sources, browser result tests and exact output receipt is required after the runtime handoff is implemented.
+
+The active release implementation uses `distributionArtifactInputsV1`, `BrowserToolsScript`, and `nativeSiteToolSelectionV1`: the selected request is included in the group before a producer is planned; the producer's publication proof is accepted inside its live collector and the same group is held during Vite. The new fixture tests both release and prototype layout, all selected variants, the unrelated raster case, the native path/owner match and the actual producer callback forwarding. The release plan's explicit Spatial producer now points to the Spatial session's owned build script.
+
+At last check the release-plan/callback run remains capacity queued (session 32752); it has not executed and must not be reported as passed. The managed host reported active graph planning, component build and swap pressure. The producer does not alter the active runner's pinned snapshot.
+
+## Focused release verification
+
+Run `20261230T192919431Z-53301-10f227` cleared admission and passed seven tests across the release-plan and callback suites, with 67 assertions. This qualifies the selection and receipt logic against the fixture, independent of compiling and staging the actual Spatial Wasm package.

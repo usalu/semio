@@ -23,7 +23,7 @@ fn catalogue_resumes_denied_turns_and_preserves_explicit_null(){
  document.asset.extras=Some(GltfJson::Null);document.meshes[0].primitives[1].extensions=Some(GltfJson::Null);document.extras=Some(GltfJson::Null);
  let mut bank=EffectBank::new(Wallet::new(grant(),1<<29));
  let source=driver::admit(&mut bank,document);let other=driver::admit(&mut bank,GltfDocument::default());
- let mut cursor=JsonRootCatalogue::default();let mut actual=Vec::new();let g=grant();
+ let mut cursor=JsonRootCatalogue::default();let mut actual=Vec::new();let g=bank.loan(1,65536);
  loop{
   let (_,work)=cursor.next_demand();if work==0{break}
   if cursor.identity.is_some(){let ((poll,_),heap)=observe_retirement_allocations(||bank.run_with_source(g,work,|effect,_|{let before=effect.performed_work();let result=cursor.next(other.borrow(),effect);RetainedWorkPoll::Complete(RetainedWorkOutcome{result,work:effect.performed_work()-before})}));assert_ne!(bank.take_admitted(),Some(false));assert!(matches!(poll,RetainedWorkPoll::Complete(turn) if turn.work==0&&turn.result.is_err()));bank.post(Default::default(),g,heap);}

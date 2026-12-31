@@ -83,7 +83,9 @@ export function conflictMessageV1(key:string,language:"en"|"de",variables:Readon
 
 /** 🚫️ Why a lost edit was not recorded (`full`: the hard limit of unacknowledged records, `mismatch`: the bytes are not the named content, `store`, `local`, `cancelled`); the caller replaces nothing, and the same call again completes a record that is already in the local ledger. */
 export class ConflictLedgerErrorV1 extends Error{
- constructor(readonly code:"full"|"mismatch"|"store"|"local"|"cancelled",readonly details:Readonly<Record<string,string|number>>={}){super(conflictMessageV1(`conflicts.${code}`,"en",details));}
+ declare readonly code:"full"|"mismatch"|"store"|"local"|"cancelled";
+ declare readonly details:Readonly<Record<string,string|number>>;
+ constructor(code:ConflictLedgerErrorV1["code"],details:ConflictLedgerErrorV1["details"]={}){super(conflictMessageV1(`conflicts.${code}`,"en",details));this.code=code;this.details=details;}
  messageIn(language:"en"|"de"):string{return conflictMessageV1(`conflicts.${this.code}`,language,this.details);}
 }
 

@@ -40,6 +40,7 @@ SCENARIOS = {
     "offline-mesh-export": "🧪️offline-mesh-export.ts",
     "stored-mesh": "🧪️pages-stored-mesh.ts",
     "stored-mesh-catalog": "🧪️pages-stored-mesh.ts",
+    "placed-brep-puzzle": "🧪️pages-placed-brep-puzzle.ts",
     "brep-roundtrip": "🧪️pages-brep-roundtrip.ts",
     "brep-3d-puzzle": "🧪️pages-brep-roundtrip.ts",
     "brep-5d-picker": "🧪️pages-block5d-brep-picker.ts",
@@ -136,13 +137,13 @@ def main():
     receipt = candidate / ".semio-site.json"
     old_digest = sha256(receipt.read_bytes()).hexdigest()
     scenarios = arguments.scenario or ["site"]
-    stored_catalog = "stored-mesh-catalog" in scenarios
+    stored_catalog = bool({"stored-mesh-catalog", "placed-brep-puzzle"}.intersection(scenarios))
     if "block2d-puzzle2d" in scenarios and arguments.puzzle2d_candidate is None:
         parser.error("--scenario block2d-puzzle2d requires --puzzle2d-candidate")
     if "brep-3d-puzzle" in scenarios and arguments.puzzle3d_candidate is None:
         parser.error("--scenario brep-3d-puzzle requires --puzzle3d-candidate")
     if stored_catalog and (arguments.puzzle_candidate is None or arguments.puzzle3d_candidate is None):
-        parser.error("--scenario stored-mesh-catalog requires both Puzzle consumer candidates")
+        parser.error("Placed BRep and stored-mesh catalog handoffs require both Puzzle consumer candidates")
     consumers = {}
     for plugin, path, supported, option in (
         ("puzzle2d", arguments.puzzle2d_candidate, PUZZLE2D_SCENARIOS, "--puzzle2d-candidate"),
@@ -238,8 +239,8 @@ def main():
                         "SEMIO_PUZZLE_CATALOG_CONSUMER": consumer_origins.get("puzzle5d", "") if scenario in PUZZLE5D_SCENARIOS else "",
                         "SEMIO_BREP_PUZZLE3D_CONSUMER": consumer_origins.get("puzzle3d", "") if scenario == "brep-3d-puzzle" else "",
                         "SEMIO_PUZZLE3D_CATALOG_CONSUMER": consumer_origins.get("puzzle3d", "") if scenario == "puzzle3d-catalog" else "",
-                        "SEMIO_STORED_MESH_PUZZLE3D": consumer_origins.get("puzzle3d", "") if scenario == "stored-mesh-catalog" else "",
-                        "SEMIO_STORED_MESH_PUZZLE5D": consumer_origins.get("puzzle5d", "") if scenario == "stored-mesh-catalog" else "",
+                        "SEMIO_STORED_MESH_PUZZLE3D": consumer_origins.get("puzzle3d", "") if scenario in {"stored-mesh-catalog", "placed-brep-puzzle"} else "",
+                        "SEMIO_STORED_MESH_PUZZLE5D": consumer_origins.get("puzzle5d", "") if scenario in {"stored-mesh-catalog", "placed-brep-puzzle"} else "",
                     },
                 ).returncode
                 if status != 0:

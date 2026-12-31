@@ -1,0 +1,29 @@
+{
+  "stockKind": "part",
+  "copy": 0,
+  "boxSize": [
+    10,
+    20,
+    30
+  ],
+  "heldAt": [
+    120,
+    80,
+    40
+  ],
+  "visibleCentre": [
+    125,
+    90,
+    55
+  ],
+  "placedCentre": [
+    10,
+    20,
+    30
+  ],
+  "waitingCentre": [
+    70,
+    80,
+    90
+  ]
+}

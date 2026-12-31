@@ -125,7 +125,7 @@ fn collect_controlled(args: &DslValue, instance: u32, keep_going: &mut dyn FnMut
     let sequence = string(args, "pickSequence");
     let name = string(args, "name").unwrap_or("model.gltf").to_string();
     let count = |key, default| -> Result<usize, Fault> {
-        let value = number(args, key).unwrap_or(default);
+        let value = match args.get(key) { None => default, Some(_) => number(args, key).ok_or_else(|| named("the file count is invalid", &name))? };
         if !value.is_finite() || value < 0.0 || value.fract() != 0.0 || value > 4096.0 { return Err(named("the file count is invalid", &name)); }
         Ok(value as usize)
     };

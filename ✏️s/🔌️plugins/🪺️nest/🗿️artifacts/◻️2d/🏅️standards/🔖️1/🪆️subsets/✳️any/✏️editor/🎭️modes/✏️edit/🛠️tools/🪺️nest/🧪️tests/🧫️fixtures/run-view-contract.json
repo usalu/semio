@@ -1,0 +1,107 @@
+{
+  "base": {
+    "phase": "constructing",
+    "live": [],
+    "best": [],
+    "placed": 0,
+    "unplaced": 1,
+    "utilisation": 0,
+    "iterations": 0,
+    "history": [],
+    "usedStock": 0,
+    "usedLength": 0,
+    "workUnits": 0,
+    "unplacedKeys": [
+      {
+        "partId": "beam",
+        "copy": 0
+      }
+    ],
+    "overlapping": [],
+    "conflicts": [],
+    "refusal": null,
+    "sourceRevision": null,
+    "linear": null,
+    "linearProvisional": false,
+    "heldReservationsInTargets": []
+  },
+  "valid": [
+    {
+      "sourceRevision": [
+        23,
+        23,
+        23,
+        23,
+        23,
+        23,
+        23,
+        23,
+        23,
+        23,
+        23,
+        23,
+        23,
+        23,
+        23,
+        23,
+        23,
+        23,
+        23,
+        23,
+        23,
+        23,
+        23,
+        23,
+        23,
+        23,
+        23,
+        23,
+        23,
+        23,
+        23,
+        23
+      ],
+      "heldReservationsInTargets": [
+        {
+          "partId": "beam",
+          "copy": 0
+        }
+      ]
+    },
+    {
+      "linear": {
+        "placements": [],
+        "unplaced": [
+          {
+            "partId": "beam",
+            "copy": 0
+          }
+        ]
+      },
+      "linearProvisional": true
+    }
+  ],
+  "invalid": [
+    {
+      "sourceRevision": [
+        0
+      ]
+    },
+    {
+      "heldReservationsInTargets": [
+        {
+          "partId": "beam",
+          "copy": -1
+        }
+      ]
+    },
+    {
+      "linear": {
+        "placements": []
+      }
+    },
+    {
+      "unexpected": true
+    }
+  ]
+}

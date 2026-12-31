@@ -177,6 +177,9 @@ fn reduce_rows(command: &EnergyModelEditorCommand, doc: &ArtifactView<'_, Energy
         EnergyModelEditorCommand::DeleteEntity { target } => delete_steps(&doc.snapshot.model.read(), target)?,
         EnergyModelEditorCommand::SetEntityField { target, field, value } => {
             let view = doc.snapshot.model.read();
+            if field == "fan_total_efficiency" && catalogue::resolve(&view, target).is_some_and(|(family, _)| family.family == "mechanical_ventilations") && !catalogue::fan_efficiency_admissible(value) {
+                return Err(refusal(crate::editor_commands::FAN_EFFICIENCY_CODE, crate::editor_commands::FAN_EFFICIENCY_EN, crate::editor_commands::FAN_EFFICIENCY_DE));
+            }
             if let Some(field) = field.strip_prefix("air-design:") { air_design::set(&view, target, field, value)? }
             else { catalogue_steps(catalogue::set(&view, target, field, value))? }
         }

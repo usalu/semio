@@ -1,0 +1,7 @@
+# Draw canvas viewport decode priority
+
+Standalone image sources whose painted bounds intersect the current viewport now enter a decode slot before queued offscreen sources. Structured images use their image dimensions and affine transform; legacy images use their painted rectangle and center rotation. Unknown bounds and viewport-anchored layers remain conservative. A source used in more than one place is prioritized if any use intersects. Offscreen images and pattern assets remain queued for prefetch. Active decodes are not interrupted.
+
+Priority classification is cached by parsed scene, raster source map, camera and viewport dimensions. When a decode slot opens after a camera change, the new view determines the next queued admission; unchanged completions reuse the classification. The language-neutral fixture covers rotation, affine transforms, duplicate sources, hidden sources, pan, offscreen and pattern prefetch. gl-matrix independently checks the affine projection.
+
+The previous rotation-contract rectangle lay entirely outside the viewport after rotation; its fixture now actually intersects only after rotation. The original-cap mock now retains the real bounds helper. Focused Vitest receipt 20261230T154415512Z-64940-m76y93 passed 13 tests across startup, original-cap and layer-contract. The registered test-file request timed out waiting for capacity; typecheck likewise remained queued. The focused run used the ticket's Vitest setup, including jsdom pointer capture shims.

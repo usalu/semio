@@ -14,7 +14,7 @@ use std::sync::{Arc, Mutex};
 /// 🧰️ What every load of a run shares.
 #[derive(Debug)]
 pub struct Context {
-    pub model: Model,
+    pub model: Arc<Model>,
     /// 📦️ All parts, containers and obstacles are axis aligned boxes.
     pub boxes: bool,
     /// ↔️ Largest clearance any pair needs.
@@ -31,7 +31,7 @@ impl Context {
         let boxes = model.orientations.iter().flatten().all(|o| o.boxy) && model.bins.iter().all(|b| b.hull.is_none() && b.round.is_none() && b.obstacles.iter().all(|(s, _)| s.boxy));
         let gap = model.problem.parts.iter().fold(model.problem.rules.clearance, |m, p| m.max(p.clearance));
         let contacts = model.problem.rules.gravity && (model.problem.rules.min_support > 0.0 || model.problem.parts.iter().any(|p| p.fragile || !p.stackable || p.max_load.is_some()));
-        Self { model, boxes, gap, contacts, masks: Mutex::default(), grids: Mutex::default() }
+        Self { model: Arc::new(model), boxes, gap, contacts, masks: Mutex::default(), grids: Mutex::default() }
     }
 
     /// 🎭️ Raster of one part orientation, inflated by the clearance when `spaced`.
@@ -93,6 +93,7 @@ pub enum Room {
 #[derive(Clone, Debug)]
 pub struct Load {
     pub bodies: Vec<Body>,
+    pub volume: f64,
     /// 🪵️ Per body: supporting bodies and contact areas.
     pub rests: Vec<Vec<(usize, f64)>>,
     pub carried: Vec<f64>,
@@ -104,7 +105,7 @@ pub struct Load {
 impl Load {
     /// 🆕️ Nothing placed; meshes are rastered at `resolution` cells along the longest side.
     pub fn new(resolution: u32) -> Self {
-        Self { bodies: Vec::new(), rests: Vec::new(), carried: Vec::new(), rooms: BTreeMap::new(), mass: BTreeMap::new(), resolution }
+        Self { bodies: Vec::new(), volume: 0.0, rests: Vec::new(), carried: Vec::new(), rooms: BTreeMap::new(), mass: BTreeMap::new(), resolution }
     }
 
     /// 🕳️ The room of a container, opened on first use.
@@ -224,6 +225,7 @@ impl Load {
             spread(&self.rests[at], extra, &mut added);
         }
         self.occupy(context, &body);
+        self.volume += body.solid.volume;
         self.bodies.push(body);
         self.rests.push(rests);
         self.carried.push(0.0);
@@ -248,11 +250,14 @@ impl Load {
     /// 🔁️ Rebuilds a load from bodies in insertion order, recomputing contacts.
     pub fn replay(context: &Context, bodies: impl IntoIterator<Item = Body>, resolution: u32) -> Self {
         let mut load = Self::new(resolution);
-        for body in bodies {
-            let rests = if context.contacts { support(&context.model, &load.bodies, &body).1 } else { Vec::new() };
-            load.push(context, body, rests);
-        }
+        for body in bodies { load.replay_one(context, body); }
         load
+    }
+
+    /// ➕️ Replays one body with the same contact calculation as a complete replay.
+    pub fn replay_one(&mut self, context: &Context, body: Body) {
+        let rests = if context.contacts { support(&context.model, &self.bodies, &body).1 } else { Vec::new() };
+        self.push(context, body, rests);
     }
 
     /// ✂️ Bodies surviving the removal of `gone`: anything resting on a removed body goes too.

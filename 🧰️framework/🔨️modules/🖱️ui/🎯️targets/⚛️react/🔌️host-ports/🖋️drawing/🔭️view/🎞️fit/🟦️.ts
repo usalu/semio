@@ -45,7 +45,7 @@ export async function certifiedEdgeBounds(sources: readonly IconBrepLinework[], 
       for (let axis = 0; axis < 3; axis++) {
         const radial = Math.hypot(x.getComponent(axis), y.getComponent(axis));
         const spatial = Math.hypot(radial, z.getComponent(axis));
-        extent.setComponent(axis, payload.sphere ? payload.sphere.radius * spatial : payload.torus!.majorRadius * radial + payload.torus!.minorRadius * spatial);
+        extent.setComponent(axis, payload.sphere ? payload.sphere.radius * spatial : payload.torus!.major * radial + payload.torus!.minor * spatial);
       }
       if ([...centre, ...extent].every(Number.isFinite)) bounds.expandByPoint(centre.clone().sub(extent)).expandByPoint(centre.clone().add(extent));
     }

@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "base": "IFC4-RAIL-MM-CASE.json",
+  "product": 219,
+  "padding": {
+    "firstId": 10000,
+    "count": 12288,
+    "recordType": "IFCCARTESIANPOINT",
+    "insertBefore": "#214="
+  },
+  "quotedDecoy": {
+    "id": 26000,
+    "record": "#26000=IFCPROPERTYSINGLEVALUE('Unrelated witness',$,IFCTEXT('Fake statement: #214=IFCEXTRUDEDAREASOLID(#213,#23,#20,9000.);'),$);"
+  },
+  "size": {
+    "minCodeUnits": 400000,
+    "minRecords": 12288
+  },
+  "paddedBeforeDepth": "2800.",
+  "paddedAfterDepth": "3500."
+}

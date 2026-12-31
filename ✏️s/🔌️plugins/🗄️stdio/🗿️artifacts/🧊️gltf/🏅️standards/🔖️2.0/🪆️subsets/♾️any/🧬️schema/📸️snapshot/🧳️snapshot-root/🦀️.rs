@@ -32,11 +32,15 @@ pub struct GltfSnapshot {
     #[cfg_attr(any(test, feature = "testing"), serde(default))]
     #[value(default)]
     pub source_form: GltfSourceForm,
+    #[state(artifact)]
+    #[cfg_attr(any(test, feature = "testing"), serde(default))]
+    #[value(default)]
+    pub omitted_opaque_glb_chunks: bool,
 }
 
 impl Default for GltfSnapshot {
     fn default() -> Self {
-        Self { schema: STDIO_GLTF_DOCUMENT_SCHEMA.into(), document: GltfDocument::default(), buffers: Vec::new(), source_form: GltfSourceForm::Json }
+        Self { schema: STDIO_GLTF_DOCUMENT_SCHEMA.into(), document: GltfDocument::default(), buffers: Vec::new(), source_form: GltfSourceForm::Json, omitted_opaque_glb_chunks: false }
     }
 }
 //#endregion 🔖️Snapshot

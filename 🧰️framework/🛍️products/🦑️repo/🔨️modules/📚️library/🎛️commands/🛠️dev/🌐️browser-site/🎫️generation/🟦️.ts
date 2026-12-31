@@ -10,14 +10,14 @@ import {assertArtifactGenerationMatchV1} from "../../../../⚡️caching/📦️
 import {nativeBrowserSiteSelectionV1} from "../🧭️selection/🟦️.ts";
 import schema from "./🧬️schema/🔣️.json" with {type:"json"};
 
-type Output=Readonly<{path:string;owner:string}>;
-type Declaration=Readonly<{version:1;mode:"release";outputs:readonly Output[]}>;
+export type NativeSiteOutputV1=Readonly<{path:string;owner:string}>;
+type Declaration=Readonly<{version:1;mode:"release";outputs:readonly NativeSiteOutputV1[]}>;
 type Report=(proof:unknown)=>PromiseLike<void>;
 type Work={observed:boolean;settled:boolean;promise:Promise<unknown>};
-type Scope={invocation:ScriptInvocation;control:ResourceLeaseControl;outputs:readonly Output[];accepted:Map<string,PublishedArtifactGenerationV1>;reserved:Set<string>;active:boolean;accepting:boolean;work:Work[]};
+type Scope={invocation:ScriptInvocation;control:ResourceLeaseControl;outputs:readonly NativeSiteOutputV1[];accepted:Map<string,PublishedArtifactGenerationV1>;reserved:Set<string>;active:boolean;accepting:boolean;work:Work[]};
 
 export interface NativeSiteGenerationsV1 {
- produce(outputs:readonly Output[],producer:(report:Report)=>Promise<void>):PromiseLike<void>;
+ produce(outputs:readonly NativeSiteOutputV1[],producer:(report:Report)=>Promise<void>):PromiseLike<void>;
  use<T>(group:RepositoryArtifactGroupReaderV1,body:()=>Promise<T>):PromiseLike<T>;
  useSubset<T>(group:RepositoryArtifactGroupReaderV1,body:()=>Promise<T>):PromiseLike<T>;
 }
@@ -31,7 +31,7 @@ function live(scope:Scope):void {
  checkResourceLeaseControl(scope.control);
 }
 
-function outputs(value:unknown,root:string):readonly Output[] {
+function outputs(value:unknown,root:string):readonly NativeSiteOutputV1[] {
  if(!Array.isArray(value)||!value.length||value.length>128)throw Error("Finite distinct native site outputs required");
  const rows=value.map(row=>{
   if(!row||typeof row!=="object"||typeof row.path!=="string"||typeof row.owner!=="string"||!row.owner||row.owner.length>1024||row.path.length>256||!isAbsolute(row.path)||resolve(row.path)!==row.path)throw Error("Canonical native site output required");
@@ -47,7 +47,7 @@ function outputs(value:unknown,root:string):readonly Output[] {
  return Object.freeze(rows);
 }
 
-function selected(scope:Scope,rows:readonly Output[]):readonly Output[] {
+function selected(scope:Scope,rows:readonly NativeSiteOutputV1[]):readonly NativeSiteOutputV1[] {
  const expected=new Map(scope.outputs.map(row=>[canonical(row.path),row]));
  for(const row of rows){const wanted=expected.get(canonical(row.path));if(!wanted||wanted.path!==row.path||wanted.owner!==row.owner)throw Error("Exact declared native site output required");}
  return rows;
@@ -73,7 +73,7 @@ function snapshot(generation:PublishedArtifactGenerationV1):PublishedArtifactGen
  return Object.freeze({path:generation.path,owner:generation.owner,files:Object.freeze(generation.files.map(file=>Object.freeze({path:file.path,sha256:file.sha256,bytes:file.bytes})))});
 }
 
-function produce(scope:Scope,root:string,requested:readonly Output[],producer:(report:Report)=>Promise<void>):PromiseLike<void>{
+function produce(scope:Scope,root:string,requested:readonly NativeSiteOutputV1[],producer:(report:Report)=>Promise<void>):PromiseLike<void>{
  return enroll(scope,async()=>{
   live(scope);
   const chosen=selected(scope,outputs(requested,root));
@@ -144,7 +144,7 @@ function consume<T>(scope:Scope,group:RepositoryArtifactGroupReaderV1,body:()=>P
 }
 
 /** 🪪️ Resolves only the live collector issued under the same Original invocation. */
-export function requireNativeSiteGenerationsV1(value:unknown,invocation:ScriptInvocation,requests?:readonly Output[]):NativeSiteGenerationsV1 {
+export function requireNativeSiteGenerationsV1(value:unknown,invocation:ScriptInvocation,requests?:readonly NativeSiteOutputV1[]):NativeSiteGenerationsV1 {
  const scope=value&&typeof value==="object"?scopes.get(value):undefined;
  if(!scope||scope.invocation!==invocation)throw Error("Live native site generation required");
  live(scope);
@@ -166,7 +166,7 @@ export async function withNativeSiteGenerationsV1<T>(
  if(!arguments_||!nativeBrowserSiteSelectionV1(arguments_)||authority.original.buildMode!=="release"||authority.repositoryRoot!==authority.originalRoot||authority.sourceRoot!==authority.repositoryRoot||authority.codeRoot!==authority.repositoryRoot||validateJsonSchemaSubset(schema,value).length||typeof body!=="function")throw Error("Exact release native site generation declaration required");
  const root=repositoryCachePartitionRootDataV1(authority.originalRoot,"products"),declared=outputs((value as Declaration).outputs,root);
  const scope:Scope={invocation,control,outputs:declared,accepted:new Map(),reserved:new Set(),active:true,accepting:true,work:[]};
- const collector:NativeSiteGenerationsV1=Object.freeze({
+ const collector=Object.freeze<NativeSiteGenerationsV1>({
   produce:(rows,producer)=>produce(scope,root,rows,producer),
   use:<R>(group:RepositoryArtifactGroupReaderV1,run:()=>Promise<R>)=>consume(scope,group,run,false),
   useSubset:<R>(group:RepositoryArtifactGroupReaderV1,run:()=>Promise<R>)=>consume(scope,group,run,true),

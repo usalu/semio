@@ -64,3 +64,27 @@ fn triangle_fan_area_preserves_precision_and_fan_magnitudes() {
         assert!((actual - *expected).abs() < 1e-12, "{name}: {actual} != {expected}");
     }
 }
+
+#[test]
+fn polygon_normals_keep_the_direction_over_the_f64_range() {
+    let cases: &[(&str, [f64; 3], [f64; 3])] = &[
+        ("ordinary", [3.0, 0.0, 4.0], [0.6, 0.0, 0.8]),
+        ("horizontal-overflow", [0.0, 0.0, 200000000000000000000.0], [0.0, 0.0, 1.0]),
+        ("sloped-overflow", [300000000000000000000.0, 0.0, 400000000000000000000.0], [0.6, 0.0, 0.8]),
+        ("unrepresentable-in-single-precision", [1.7976931348623157e+308, -1.7976931348623157e+308, 0.0], [0.7071067811865475, -0.7071067811865475, 0.0]),
+        ("below-threshold", [0.0, 0.0, 1e-10], [0.0, 0.0, 0.0]),
+    ];
+    for (name, vector, expected) in cases {
+        let actual = normalize_polygon_normal(*vector);
+        for (coordinate, reference) in actual.into_iter().zip(*expected) {
+            assert!((coordinate - reference).abs() < 1e-14, "{name}: {actual:?}");
+        }
+    }
+
+    let roof = [[0.0, 0.0, 0.0], [1e10, 0.0, 0.0], [1e10, 1e10, 0.0], [0.0, 1e10, 0.0]];
+    let normal = polygon_normal(&roof);
+    assert_eq!(normal, [0.0, 0.0, 1.0]);
+    assert_eq!(surface_tilt_azimuth(normal, 0.0).tilt_deg, 0.0);
+    assert!(!polygon_lies_on_plane(&[[1.0, 1.0, 2.0]], &roof, 0.001));
+    assert!(normalize_polygon_normal([f64::INFINITY, 0.0, 0.0]).iter().all(|part| part.is_nan()));
+}

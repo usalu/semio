@@ -474,6 +474,7 @@ pub(super) fn decide_in(policy:&Value,host:&Value,ledger:&[Value],waiters:&[Valu
             &&booked.is_none()&&!waiter.growth&&!(line.priority!="top"&&turn.observed_cost(jobs)+head_need<=free_observed&&turn.budget_cost(jobs)+head_need<=free_budget)
             &&!(line.priority!="top"&&now-line.queued()>=wait.optional(if matches!(line.priority,"batch"|"background"|"speculative"){"deadlineBatchMilliseconds"}else{"deadlineInteractiveMilliseconds"}).unwrap_or(Number::INFINITY)
                 &&far_basis.is_some_and(|basis|b.observed.min(b.budget)*10_000.<head_need*basis)
+                &&now-line.queued()<reserve_end
                 &&ledger.iter().filter(|grant|grant.text("id")!=line.id&&grant.number("admittedAtMs")>=line.arrived&&!grant.yes("quiet")).count()+state.decisions.iter().filter(|row|row.text("verdict")=="admit").count()<max_bypasses)
             &&!(line.priority!="top"&&now-line.queued()>=reserve_end_of(head_need)&&!state.decisions.iter().any(|row|row.text("id")==line.id&&row.text("verdict")=="admit")&&need<=b.drain-head_need
                 -ledger.iter().filter(|grant|grant.text("id")!=line.id&&grant.number("admittedAtMs")>=line.arrived).map(|grant|charge.committed(grant)).sum::<Number>()

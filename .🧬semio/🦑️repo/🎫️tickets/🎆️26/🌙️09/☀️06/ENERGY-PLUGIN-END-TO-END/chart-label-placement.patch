@@ -1,0 +1,29 @@
+--- 🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/📈️chart-readout/🟦️.tsx
++++ 🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/📈️chart-readout/🟦️.tsx
+@@ -3,6 +3,17 @@
+ import { useEffect, useMemo, useState, type KeyboardEvent } from "../../⚛️react-port/🟦️.ts";
+ import { screenToWorldLogical, type CanvasCamera } from "../📷️camera-math/🟦️.ts";
+ import { chartClampV1, chartNearestV1, chartReadoutV1, chartSentenceV1, chartStepV1, type ChartCursorV1 } from "./🧮️nearest/🟦️.ts";
++
++function chartLabelPlacementV1(x: number, y: number, width: number, height: number) {
++  const w = Math.max(0, width), h = Math.max(0, height);
++  const ax = Math.min(w, Math.max(0, x)), ay = Math.min(h, Math.max(0, y));
++  const right = w - ax >= ax, below = h - ay >= ay;
++  const horizontal = right ? w - ax : ax, vertical = below ? h - ay : ay;
++  const gx = Math.min(8, horizontal / 2), gy = Math.min(8, vertical / 2);
++  const maxWidth = Math.min(256, horizontal - gx), maxHeight = vertical - gy;
++  const borderWidth = Math.min(1, maxWidth / 2, maxHeight / 2);
++  return { ...(right ? { left: ax - x + gx } : { right: x - ax + gx }), ...(below ? { top: ay - y + gy } : { bottom: y - ay + gy }), maxWidth, maxHeight, borderWidth, paddingInline: Math.min(8, Math.max(0, (maxWidth - 2 * borderWidth) / 2)), paddingBlock: Math.min(4, Math.max(0, (maxHeight - 2 * borderWidth) / 2)) };
++}
+ 
+ export function CanvasChartReadoutV1({ layersJson, camera, surface, viewportWidth, viewportHeight, touchTap }: Readonly<{
+   layersJson: string | undefined;
+@@ -95,7 +106,7 @@
+       {cursor && point ? (
+         <div aria-hidden="true" data-chart-readout-tip="" className="pointer-events-none absolute z-40" style={{ left, top }}>
+           <span className="absolute -left-1.5 -top-1.5 h-3 w-3 rounded-full border-2 border-foreground bg-background forced-colors:border-[Highlight]" />
+-          <span className="absolute bottom-2 w-max max-w-64 border border-border bg-popover px-2 py-1 text-xs text-popover-foreground shadow" style={left > viewportWidth / 2 ? { right: 8 } : { left: 8 }}>
++          <span data-chart-readout-label="" className="absolute border border-border bg-popover text-xs text-popover-foreground shadow" style={{ ...chartLabelPlacementV1(left, top, viewportWidth, viewportHeight), boxSizing: "border-box", width: "max-content", overflowWrap: "anywhere", overflowX: "hidden", overflowY: "auto" }}>
+             {chartSentenceV1(chart, cursor)}
+           </span>
+         </div>

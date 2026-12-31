@@ -162,6 +162,12 @@ export function publishPanelBodiesV1(cache: BuiltNodeStoreCacheV1, bodies: reado
   );
   return bodies.map(([key]) => [key, cache.storeOf(`panel:${key}`)!] as const);
 }
+/** 🫥️ Puts the pending body into the store of every panel in `keys` that already shows one: what it showed is stale, and showing
+ * the panel must not present it as current while the new body is fetched. */
+export function publishStalePanelBodiesV1(cache: BuiltNodeStoreCacheV1, keys: readonly string[]): void {
+  publishBuiltNodesV1(cache, keys.filter((key) => cache.storeOf(`panel:${key}`) !== null).map((key) => [`panel:${key}`, pendingPanelUiNode()] as const));
+}
+
 /** 🔑️ Identifies a window body within its owning shell session. */
 export function windowStoreKeyV1(sessionKey: string, windowId: string): string {
   return `window:${JSON.stringify([sessionKey, windowId])}`;

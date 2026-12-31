@@ -18,6 +18,7 @@ export type AtomicDocumentRows<Row> = Readonly<{
   parts: readonly Uint8Array[];
 }>;
 
+type Candidate = { digest: Uint8Array; extent: number; parts: (Uint8Array | undefined)[]; remaining: number };
 type BoundRow = Readonly<{
   mutation_id: string;
   document_id: string;
@@ -69,7 +70,7 @@ function preparedEdit(bytes: Uint8Array): Readonly<{ id: string; batch: Uint8Arr
 /** 📬️ Retains one group per mounted actor lease and permits one publication after complete verification. */
 export class AtomicDocumentAssembly<Row extends BoundRow> {
   private constScope: AtomicDocumentScope;
-  private candidate: { digest: Uint8Array; extent: number; parts: (Uint8Array | undefined)[]; remaining: number } | undefined;
+  private candidate: Candidate | undefined;
   private sealing = false;
   private retired = false;
   private readonly decode: (batch: Uint8Array) => readonly Row[];
@@ -87,6 +88,11 @@ export class AtomicDocumentAssembly<Row extends BoundRow> {
   }
 
   async admit(scope: AtomicDocumentScope, bytes: Uint8Array): Promise<AtomicDocumentRows<Row> | undefined> {
+    return this.retain(scope, bytes);
+  }
+
+  /** 🧷️ Synchronously admits the part; the final part returns the group's verification task. */
+  retain(scope: AtomicDocumentScope, bytes: Uint8Array): Promise<AtomicDocumentRows<Row>> | undefined {
     if (this.retired || this.sealing || !sameScope(scope, this.constScope)) throw new Error("atomic backbone: stale binding");
     const part = atomicBackbonePart(bytes);
     if (part === undefined) throw new Error("atomic backbone: frame required");
@@ -99,6 +105,10 @@ export class AtomicDocumentAssembly<Row extends BoundRow> {
     candidate.parts[part.ordinal] = bytes.slice();
     if (--candidate.remaining !== 0) return undefined;
     this.sealing = true;
+    return this.seal(scope, candidate);
+  }
+
+  private async seal(scope: AtomicDocumentScope, candidate: Candidate): Promise<AtomicDocumentRows<Row>> {
     try {
       const full = new Uint8Array(candidate.extent);
       candidate.parts.forEach((frame, ordinal) => full.set(frame!.subarray(HEADER_BYTES), ordinal * BODY_BYTES));

@@ -63,8 +63,8 @@ fn populated_scene_fixture() -> RemodelingSnapshot {
     };
     scene.results.trajectory = Some(CameraTrajectory {
         poses: vec![
-            CameraPosePreview { camera_id: "cam-1".into(), rotation_wxyz: [1.0, 0.0, 0.0, 0.0], translation: [0.0, 0.0, 0.0] },
-            CameraPosePreview { camera_id: "cam-1".into(), rotation_wxyz: [0.999, 0.001, 0.0, 0.0], translation: [0.1, 0.0, 0.0] },
+            CameraPosePreview { camera_id: "cam-1".into(), capture: None, rotation_wxyz: [1.0, 0.0, 0.0, 0.0], translation: [0.0, 0.0, 0.0] },
+            CameraPosePreview { camera_id: "cam-1".into(), capture: None, rotation_wxyz: [0.999, 0.001, 0.0, 0.0], translation: [0.1, 0.0, 0.0] },
         ],
     });
     scene.results.tracks.push(MotionTrackSummary { id: "track-1".into(), length: 42, class: TrackClass::Moving, mean_speed: 1.2 });

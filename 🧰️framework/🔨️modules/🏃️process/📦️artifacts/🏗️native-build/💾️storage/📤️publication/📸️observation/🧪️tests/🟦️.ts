@@ -9,7 +9,7 @@ import corpus from"./🔣️.json";
 const source=()=>readFileSync(new URL("../🟦️.ts",import.meta.url),"utf8");
 function capture(ports:Record<string,unknown>,name="captureObservedNativeImagePublicationV1"){
  const tree=ts.createSourceFile("observation.ts",source(),ts.ScriptTarget.Latest,true);
- const names=new Set([name,"readObservedNativeImagePublicationV1","requireObservedNativeMountV1","requireNativeImageMountAssociationV1"]);
+ const names=new Set([name,"readObservedNativeImagePublicationV1","directoryPublicationRemapV1","requireObservedNativeMountV1","requireNativeImageMountAssociationV1"]);
  const functions=tree.statements.filter((node):node is ts.FunctionDeclaration=>ts.isFunctionDeclaration(node)&&!!node.name&&names.has(node.name.text));
  const body=functions.map(fn=>fn.getText(tree).replace(/^export\s+/u,"")).join("\n");
  return new Function(...Object.keys(ports),ts.transpileModule(body,{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText+";return "+name+";")(...Object.values(ports));
@@ -214,4 +214,10 @@ test("mounted Rust collection requires bound ancestry and a unique kernel mappin
    expect(admitted,row.case).toBe(row.admitted);
   }
  } finally {db.close();}
+});
+
+
+test("held directory publication remaps only the exact original placeholder",()=>{
+ const rows=require("./directory-remap.json"),shape=require("./directory-remap.schema.json"),db=new Database(":memory:");expect(new Ajv({strict:true}).validate(shape,rows)).toBe(true);
+ for(const row of rows){const directory={isDirectory:()=>true,isSymbolicLink:()=>false,dev:1n,ino:2n},backing={isFile:()=>true,isSymbolicLink:()=>false,nlink:1n,dev:1n,ino:3n,size:64n},root={...directory,ino:5n},mount={dev:"9",ino:"12",mode:16877},record={bytes:Buffer.from(JSON.stringify({version:1,dev:9,ino:row.inode?3:30,size:64,filesystemBytes:100,maximumPhysicalBytes:128,mountDirectory:mount}))},ports={exports:{},join,process:{platform:"darwin"},lstatSync:(p:string)=>p.endsWith("fixed.dir")?backing:p.endsWith("/m")?root:directory,nativeStorageBackendOfDirectoryV1:()=>({id:row.directory?"directory-partition":"mounted-image",backingFilename:"fixed.dir"}),nativeStorageMountedAtV1:()=>!row.directory,nativeImageRootV1:()=>"/image/m",nativeImageAttachedV1:()=>true,nativeImageBackingAllocatedBytesV1:()=>64n,readNativeImageRetirementFileV1:()=>record,nativeStoragePublicationReceiptViolationsV1:()=>[],readNativeDirectoryAnchorFileV1:()=>({underlying:{...mount,ino:row.anchor?"12":"13",mode:row.typeMatch?16877:33188},filesystemBytes:row.geometryMatch?100:101,maximumPhysicalBytes:128}),observeNativeDirectoryStateV1:()=>{if(row.pending)throw Error("pending");return row.placeholder?"attached":"inactive"},createHash:()=>({update:()=>({digest:()=>"a".repeat(64)})}),readNativeImagePublicationRequestV1:(x:unknown)=>x,refuseNativeBuildV1:()=>Error("refused")};let accepted=false;try{const read=capture(ports,"readObservedNativeImagePublicationV1");const observed=read({directory:"/image",maximumPhysicalBytes:128},()=>{},row.held);observed.verify();accepted=true;}catch{}const oracle=db.query("select ? and ? and (not ? or (? and ? and ? and ? and not ?)) as accepted").get(row.held,row.inode,row.directory,row.placeholder,row.anchor,row.typeMatch,row.geometryMatch,row.pending) as {accepted:number};expect(accepted,row.id).toBe(row.accepted);expect(accepted,row.id).toBe(Boolean(oracle.accepted));}db.close();
 });

@@ -18,6 +18,9 @@ impl Outbox {
         Box::new(Self { publication: RetainedJobPublication::new(), kind, bytes, delivered: false, abandoned: false })
     }
 
+    #[cfg(test)]
+    pub(super) fn test_bytes(&self) -> &[u8] { &self.bytes }
+
     /// 📬️ Whether the outcome has been lent, so that only closing is left.
     pub fn delivered(&self) -> bool {
         self.delivered

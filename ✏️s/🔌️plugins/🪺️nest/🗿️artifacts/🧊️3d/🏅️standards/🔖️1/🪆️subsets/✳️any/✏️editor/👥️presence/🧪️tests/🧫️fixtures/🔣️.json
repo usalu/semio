@@ -11,16 +11,16 @@
       "mutation": {
         "setHeld": {
           "keys": [
-            "a#0",
-            "a#1"
+            "copy:a#0",
+            "copy:a#1"
           ]
         }
       },
       "after": {
         "selection": [],
         "held": [
-          "a#0",
-          "a#1"
+          "copy:a#0",
+          "copy:a#1"
         ],
         "hovered": "",
         "cursor": []
@@ -36,7 +36,7 @@
       },
       "mutation": {
         "setPointer": {
-          "hovered": "b#0",
+          "hovered": "copy:b#0",
           "cursor": [
             5,
             6
@@ -46,7 +46,7 @@
       "after": {
         "selection": [],
         "held": [],
-        "hovered": "b#0",
+        "hovered": "copy:b#0",
         "cursor": [
           5,
           6

@@ -43,8 +43,29 @@
   "storedBudget": {
     "largeGlbBytes": 1440388,
     "archiveBytes": 3145728,
-    "browserRecordOverhead": 76,
+    "browserRecordOverhead": 92,
     "nativeRecordOverhead": 92,
     "directoryEndBytes": 22
+  },
+  "textEncoding": {
+    "value": "Grüße 🧱",
+    "utf8": [
+      71,
+      114,
+      195,
+      188,
+      195,
+      159,
+      101,
+      32,
+      240,
+      159,
+      167,
+      177
+    ],
+    "invalidJSONEscapes": [
+      "\\ud800",
+      "\\udfff"
+    ]
   }
 }

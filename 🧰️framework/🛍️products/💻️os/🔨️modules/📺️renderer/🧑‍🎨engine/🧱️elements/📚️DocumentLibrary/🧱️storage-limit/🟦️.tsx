@@ -1,5 +1,5 @@
 /** 🚧️ What a person is told once the open document can no longer be stored, and the ways to keep the work. */
-import { SharedBorderRow } from "@semio-tech/ui-react";
+import { SharedBorderRow } from "@semio-tech/ui/elements/SharedBorderRow";
 import * as React from "../../⚛️react-port/🟦️.ts";
 import { storageLimitTextV1, storageLimitV1 } from "./🟦️.ts";
 
@@ -30,18 +30,12 @@ export function StorageLimitNoticeV1({ locale, children, onSaveStored }: Readonl
     catch (error) { if ((error as { name?: string } | null)?.name !== "AbortError") setSaveNotice("saveStoredFailed"); }
     finally { savingRef.current = false; setSaving(false); }
   };
-  const discard = async () => {
-    if (inFlight.current || savingRef.current || (state.reached && !window.confirm(storageLimitTextV1(locale, "revertAsk")))) return;
+  const acknowledge = async () => {
+    if (inFlight.current || savingRef.current) return;
     inFlight.current = true;
     setCleanup("busy");
     try {
-      if (state.reached) {
-        await storageLimitV1.forgetUnstored();
-        window.removeEventListener("beforeunload", leaving.current);
-        window.location.reload();
-      } else {
-        await storageLimitV1.seen();
-      }
+      await storageLimitV1.seen();
       setCleanup("idle");
     } catch {
       setCleanup("failed");
@@ -70,9 +64,8 @@ export function StorageLimitNoticeV1({ locale, children, onSaveStored }: Readonl
             </SharedBorderRow>
             <SharedBorderRow framed={false} wrap className="shrink-0">
               {action(storageLimitTextV1(locale, "carryOn"), storageLimitV1.explained, "carry-on")}
-              {action(storageLimitTextV1(locale, "revert"), discard, "revert")}
             </SharedBorderRow>
-          </> : action(storageLimitTextV1(locale, "understood"), discard, "seen")}
+          </> : action(storageLimitTextV1(locale, "understood"), acknowledge, "seen")}
         </SharedBorderRow>
       </div>
     )}

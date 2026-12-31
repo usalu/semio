@@ -1,10 +1,12 @@
 /** 🖱️ Pointer selection borrows one complete cache and retains only bounded query metadata. */
 import {PreparedRegionQueryJob,type PreparedRegionStamp} from "../../🟦️.ts";
-import {matteScope,maskedExtent} from "../../../👁️view/🟦️.ts";
+import {growMask,matteScope,matteScopeDepth,maskedExtent,mattePaintCanContribute} from "../../../👁️view/🟦️.ts";
 import {sceneIdentityMatches,type SceneIdentity} from "../../../🪪️identity/🟦️.ts";
 import {sceneSelectionRelation, selectedPrefixes} from "../../../📋️prepare/🧭️selection/🟦️.ts";
 import {SegmentEnclosureCursor,LassoInteriorCursor} from "./🪢️lasso/🟦️.ts";
-import type {PreparedScene} from "../🟦️.ts";
+import type {PreparedScene,PreparedGeometry} from "../🟦️.ts";
+import {maskedRectangle,type MaskedCrossingPaint} from "./🎚️masked-crossing/🟦️.ts";
+import {maskedLasso} from "./🎚️masked-lasso/🟦️.ts";
 import type {ScenePlanNode} from "../../../🗺️plan-model/🎟️owned/🟦️.ts";
 type Point=readonly[number,number];
 export type PreparedSceneIdentity={readonly source:SceneIdentity;readonly build:string;readonly flatness:number};
@@ -23,7 +25,7 @@ function quadContains(quad:readonly Point[],p:Point,tolerance:number):boolean{le
 function reaches(bounds:readonly number[]|null,p:Point,tolerance:number):boolean{if(!bounds)return false;const reach=tolerance+Math.max(1,...bounds.map(Math.abs),...p.map(Math.abs))*Number.EPSILON*8;return p[0]>=bounds[0]!-reach&&p[0]<=bounds[2]!+reach&&p[1]>=bounds[1]!-reach&&p[1]<=bounds[3]!+reach;}
 /** 🎯️ Partial candidate indices stay private until the exact cache query is complete. */
 export class PreparedScenePickJob{
- private identity:PreparedSceneIdentity;private query:PreparedScenePick;private next:number|null=null;private active=0;private path:PreparedRegionQueryJob|null=null;private rectangle:{min:Point;max:Point;slot:number;contour:number;edge:number}|null=null;private lassoBounds:[number,number,number,number]|null=null;private lasso:{slot:number;contour:number;edge:number;seen:boolean;segment:SegmentEnclosureCursor|null;interior:LassoInteriorCursor|null}|null=null;private hits:number[]=[];private readonly masks=new Map<string,[number,number,number,number]>();private readonly inside=new Set<string>();private phase:PreparedScenePickProgress["phase"]="nodes";private work=0;private cancelled=false;private failure:unknown=null;
+ private identity:PreparedSceneIdentity;private query:PreparedScenePick;private next:number|null=null;private active=0;private path:PreparedRegionQueryJob|null=null;private rectangle:{min:Point;max:Point;slot:number;contour:number;edge:number}|null=null;private lassoBounds:[number,number,number,number]|null=null;private lasso:{slot:number;contour:number;edge:number;seen:boolean;segment:SegmentEnclosureCursor|null;interior:LassoInteriorCursor|null}|null=null;private hits:number[]=[];private readonly masks=new Map<string,[number,number,number,number]>();private readonly inside=new Set<string>();private readonly matteMembers=new Map<string,MaskedCrossingPaint[]>();private maskedDrag:{scene:PreparedScene;query:Generator<void,boolean,void>}|null=null;private phase:PreparedScenePickProgress["phase"]="nodes";private work=0;private cancelled=false;private failure:unknown=null;
  private maxHits:number;
  constructor(identity:PreparedSceneIdentity,query:PreparedScenePick,maxHits:number){
   this.maxHits=maxHits;
@@ -33,8 +35,23 @@ export class PreparedScenePickJob{
  }
  private authority(live:PreparedSceneIdentity):void{if(this.cancelled)throw new DOMException("Prepared scene query cancelled","AbortError");if(this.failure)throw this.failure;if(!matches(this.identity,live))throw new RangeError("Prepared scene query authority changed");}
  private admit(index:number):void{if(this.hits.length>=this.maxHits)throw new RangeError("drawing.operation.prepared-scene-query-exceeds-result-capacity");this.hits.push(index);}
+ private mattePaint(index:number,node:ScenePlanNode,geometry:PreparedGeometry,depth:number):MaskedCrossingPaint{
+  const masks:MaskedCrossingPaint[][]=[];
+  for(let at=depth;at<node.groups.length;at++){
+   const scope=node.groups.at(at)!.id+"#mask";
+   if(this.masks.has(scope))masks.push(this.matteMembers.get(scope)??[]);
+  }
+  return {entry:index,geometry,masks};
+ }
  private step(scene:PreparedScene,live:PreparedSceneIdentity):void{
   if(this.phase==="paint"){
+   if(this.maskedDrag){
+    if(this.maskedDrag.scene!==scene)throw new RangeError("Prepared scene cache entry changed");
+    const paint=scene.geometry[this.active]!.paint;if(paint.kind==="path"&&paint.regions.flatness!==live.flatness)throw new RangeError("Prepared scene cache precision changed");
+    const result=this.maskedDrag.query.next();
+    if(result.done){if(result.value)this.admit(this.active);this.maskedDrag=null;this.phase="nodes";}
+    return;
+   }
    if(this.lasso){const cursor=this.lasso,query=this.query;if(query.kind!=="lasso")throw new RangeError("Prepared scene lasso owner changed");const paint=scene.geometry[this.active]!.paint;
     if(paint.kind==="path"&&paint.regions.flatness!==live.flatness)throw new RangeError("Prepared scene cache precision changed");
     if(cursor.interior){const enclosed=cursor.interior.advance(query.points,paint);if(enclosed!==null){if(enclosed)this.admit(this.active);this.lasso=null;this.phase="nodes";}return;}
@@ -47,22 +64,58 @@ export class PreparedScenePickJob{
    if(this.path){if(this.path.advance(paint.regions,s,1).done){const hit=this.path.result(s);this.path=null;if(hit){const scope=matteScope(scene.plan.nodes.at(this.active)!.groups);if(scope===null){this.admit(this.active);this.phase=this.rectangle?"nodes":"complete";}else{this.inside.add(scope);this.phase="nodes";}this.rectangle=null;}else if(!this.rectangle)this.phase="nodes";}return;}
    const q=this.rectangle!;if(q.slot===2){this.rectangle=null;this.phase="nodes";return;}const contours=q.slot===0?paint.regions.fill:paint.regions.stroke,c=contours[q.contour];if(!c){q.slot++;q.contour=0;q.edge=0;return;}if(q.edge>=c.length){q.contour++;q.edge=0;return;}const a=c[q.edge]!,b=c[(q.edge+1)%c.length]!;q.edge++;if(segmentCrossesRectangle(a,b,q.min,q.max)){this.admit(this.active);this.rectangle=null;this.phase="nodes";}return;
   }
-  if(this.next===null){this.next=scene.plan.nodes.length;return;}if(this.next===0){this.phase="complete";return;}const index=--this.next,node=scene.plan.nodes.at(index)!;if(!visible(node))return;const g=scene.geometry[index]!,q=this.query,scope=matteScope(node.groups);
-  if(scope!==null){const own=g.bounds??[Infinity,Infinity,-Infinity,-Infinity],old=this.masks.get(scope);this.masks.set(scope,old?[Math.min(old[0],own[0]!),Math.min(old[1],own[1]!),Math.max(old[2],own[2]!),Math.max(old[3],own[3]!)]:[own[0]!,own[1]!,own[2]!,own[3]!]);if(q.kind!=="point")return;if(g.paint.kind==="path"&&reaches(g.paint.regions.bounds,q.point,0)){this.path=new PreparedRegionQueryJob(stamp(live,index),q.point,0,q.requiredFlatness);this.active=index;this.phase="paint";}else if(g.paint.kind==="image"&&quadContains(g.paint.corners,q.point,0))this.inside.add(scope);return;}
-  if(node.lockedAncestors!==0)return;
+  if(this.next===null){this.next=scene.plan.nodes.length;return;}if(this.next===0){this.phase="complete";return;}const index=--this.next,node=scene.plan.nodes.at(index)!,g=scene.geometry[index]!,q=this.query,scope=matteScope(node.groups),shown=visible(node);
+  if(scope!==null){
+   const depth=matteScopeDepth(node.groups),own=g.bounds;
+   const bounds=shown&&own&&matteNodePaint(node,depth)?maskedExtent([...own],node.groups,this.masks,false,depth):null;
+   growMask(this.masks,scope,bounds);
+   if(bounds&&(q.kind==="rectangle"||q.kind==="lasso")){
+    const members=this.matteMembers.get(scope)??[];
+    members.push(this.mattePaint(index,node,g,depth));
+    this.matteMembers.set(scope,members);
+   }
+   if(!bounds||q.kind!=="point")return;
+   for(let at=depth;at<node.groups.length;at++){
+    const nested=node.groups.at(at)!.id+"#mask";
+    if(this.masks.has(nested)&&!this.inside.has(nested))return;
+   }
+   if(g.paint.kind==="path"&&reaches(g.paint.regions.bounds,q.point,0)){this.path=new PreparedRegionQueryJob(stamp(live,index),q.point,0,q.requiredFlatness);this.active=index;this.phase="paint";}
+   else if(g.paint.kind==="image"&&quadContains(g.paint.corners,q.point,0))this.inside.add(scope);
+   return;
+  }
+  if(!shown||node.lockedAncestors!==0)return;
   for(let at=0;at<node.groups.length;at++){const mask=node.groups.at(at)!.id+"#mask";if(q.kind==="point"&&this.masks.has(mask)&&!this.inside.has(mask))return;}
   const clipped=g.bounds?maskedExtent([g.bounds[0],g.bounds[1],g.bounds[2],g.bounds[3]],node.groups,this.masks,false):null;
   switch(q.kind){case"point":switch(g.paint.kind){case"empty":break;case"path":if(reaches(g.paint.regions.bounds,q.point,q.tolerance)){this.path=new PreparedRegionQueryJob(stamp(live,index),q.point,q.tolerance,q.requiredFlatness);this.active=index;this.phase="paint";}break;case"image":if(quadContains(g.paint.corners,q.point,q.tolerance)){this.admit(index);this.phase="complete";}break;}break;
-   case"rectangle":if(clipped){const[x,y,r,b]=clipped,min:Point=[Math.min(q.start[0],q.end[0]),Math.min(q.start[1],q.end[1])],max:Point=[Math.max(q.start[0],q.end[0]),Math.max(q.start[1],q.end[1])];if(!q.crossing){if(x>=min[0]&&y>=min[1]&&r<=max[0]&&b<=max[1])this.admit(index);}else if(min[0]<=r&&max[0]>=x&&min[1]<=b&&max[1]>=y){switch(g.paint.kind){case"empty":break;case"path":this.rectangle={min,max,slot:0,contour:0,edge:0};this.path=new PreparedRegionQueryJob(stamp(live,index),min,0,live.flatness);this.active=index;this.phase="paint";break;case"image":if(quadCrossesRectangle(g.paint.corners,min,max))this.admit(index);break;}}}break;
-   case"lasso":if(clipped){const[x,y,r,b]=clipped;if(x>=this.lassoBounds![0]&&y>=this.lassoBounds![1]&&r<=this.lassoBounds![2]&&b<=this.lassoBounds![3]){this.lasso={slot:0,contour:0,edge:0,seen:false,segment:null,interior:null};this.active=index;this.phase="paint";}}break;
+   case"rectangle":if(clipped){
+    const[x,y,r,b]=clipped,min:Point=[Math.min(q.start[0],q.end[0]),Math.min(q.start[1],q.end[1])],max:Point=[Math.max(q.start[0],q.end[0]),Math.max(q.start[1],q.end[1])];
+    if(min[0]>r||max[0]<x||min[1]>b||max[1]<y)break;
+    const candidate=this.masks.size?this.mattePaint(index,node,g,0):null;
+    if(candidate?.masks.length){
+     this.maskedDrag={scene,query:maskedRectangle(candidate,min,max,clipped,q.crossing,live,quadContains)};
+     this.active=index;this.phase="paint";break;
+    }
+    if(!q.crossing){if(x>=min[0]&&y>=min[1]&&r<=max[0]&&b<=max[1])this.admit(index);break;}
+    switch(g.paint.kind){
+     case"empty":break;
+     case"path":this.rectangle={min,max,slot:0,contour:0,edge:0};this.path=new PreparedRegionQueryJob(stamp(live,index),min,0,live.flatness);this.active=index;this.phase="paint";break;
+     case"image":if(quadCrossesRectangle(g.paint.corners,min,max))this.admit(index);break;
+    }
+   }break;
+   case"lasso":if(clipped){const[x,y,r,b]=clipped,[left,top,right,bottom]=this.lassoBounds!;if(x>right||r<left||y>bottom||b<top)break;const candidate=this.masks.size?this.mattePaint(index,node,g,0):null;if(candidate?.masks.length){this.maskedDrag={scene,query:maskedLasso(candidate,q.points,live.flatness)};this.active=index;this.phase="paint";break;}if(x>=left&&y>=top&&r<=right&&b<=bottom){this.lasso={slot:0,contour:0,edge:0,seen:false,segment:null,interior:null};this.active=index;this.phase="paint";}}break;
   }
  }
  advance(scene:PreparedScene,live:PreparedSceneIdentity,grant:number):PreparedScenePickProgress{if(!Number.isSafeInteger(grant)||grant<1)throw new RangeError("Invalid prepared scene query work grant");try{this.authority(live);if(scene.flatness!==this.identity.flatness||scene.geometry.length!==scene.plan.nodes.length||scene.geometry.length>1024)throw new RangeError("Prepared scene cache precision or structure changed");for(let at=0;at<grant&&this.phase!=="complete";at++){this.step(scene,live);this.work++;}}catch(error){if(!this.cancelled&&!this.failure)this.failure=error;throw error;}return{phase:this.phase,work:this.work,done:this.phase==="complete"};}
  result(live:PreparedSceneIdentity):readonly number[]{this.authority(live);if(this.phase!=="complete")throw new Error("Prepared scene query incomplete");return this.hits;}
- cancel():void{this.cancelled=true;}
+ cancel():void{this.cancelled=true;this.maskedDrag=null;this.matteMembers.clear();}
 }
 /** 📐️ Selection presentation and pointer handles share cached bounds and unlocked ancestry. */
 export function preparedSelectionBounds(scene:PreparedScene,ids:readonly string[]):[number,number,number,number]|null{
  const wanted=new Set(ids),selected=new Set<string>();for(let at=0;at<scene.plan.nodes.length;at++){const node=scene.plan.nodes.at(at)!;if(wanted.has(node.id))selected.add(pathOf(node).join());}let bounds:[number,number,number,number]|null=null;const masks=new Map<string,[number,number,number,number]>();
- for(let index=scene.plan.nodes.length-1;index>=0;index--){const node=scene.plan.nodes.at(index)!,scope=matteScope(node.groups),own=scene.geometry[index]!.bounds;if(scope!==null&&node.visible&&own){const old=masks.get(scope);masks.set(scope,old?[Math.min(old[0],own[0]),Math.min(old[1],own[1]),Math.max(old[2],own[2]),Math.max(old[3],own[3])]:[own[0],own[1],own[2],own[3]]);}if(!visible(node)||sceneSelectionRelation(pathOf(node),node.lockedAncestors,selectedPrefixes(selected,pathOf(node))).boundsSelection===null)continue;const raw=own??scene.geometry[index]!.geometryBounds,next=raw&&maskedExtent([raw[0],raw[1],raw[2],raw[3]],node.groups,masks);if(next)bounds=bounds?[Math.min(bounds[0],next[0]),Math.min(bounds[1],next[1]),Math.max(bounds[2],next[2]),Math.max(bounds[3],next[3])]:[...next];}return bounds;
+ for(let index=scene.plan.nodes.length-1;index>=0;index--){const node=scene.plan.nodes.at(index)!,scope=matteScope(node.groups),own=scene.geometry[index]!.bounds;if(scope!==null)growMask(masks,scope,visible(node)&&own&&matteNodePaint(node,matteScopeDepth(node.groups))?maskedExtent([...own],node.groups,masks,true,matteScopeDepth(node.groups)):null);if(!visible(node)||sceneSelectionRelation(pathOf(node),node.lockedAncestors,selectedPrefixes(selected,pathOf(node))).boundsSelection===null)continue;const raw=own??scene.geometry[index]!.geometryBounds,next=raw&&maskedExtent([raw[0],raw[1],raw[2],raw[3]],node.groups,masks);if(next)bounds=bounds?[Math.min(bounds[0],next[0]),Math.min(bounds[1],next[1]),Math.max(bounds[2],next[2]),Math.max(bounds[3],next[3])]:[...next];}return bounds;
+}
+
+function matteNodePaint(node:ScenePlanNode,depth:number):boolean{
+ const content=node.content;
+ return mattePaintCanContribute(node.groups,depth,content.kind==="image","fill" in content?content.fill:null,"stroke" in content?content.stroke:null);
 }

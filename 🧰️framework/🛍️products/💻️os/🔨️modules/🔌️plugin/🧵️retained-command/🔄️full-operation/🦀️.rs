@@ -19,7 +19,7 @@ impl Drop for ForwardedIdentityWorkSettlement<'_, '_> {
     }
 }
 
-/// 🤲️ Runs `operation` on the caller's forwarded identity under the current turn's Work: the identity borrows the turn's fuel, deadline and cancellation for the scope and the Work its hops performed is charged back to `cx` when the scope ends. The identity keeps its original receipt and observer; one that already carries a Work lender or is not forwarded is refused.
+/// 🤲️ Lends turn fuel, deadline and cancellation to a forwarded identity and charges its work back; rejects nested or unforwarded identities.
 pub async fn with_forwarded_identity_work<R>(
     identity: &mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>,
     cx: &mut semio_framework_job::StepContext<'_>,
@@ -30,8 +30,7 @@ pub async fn with_forwarded_identity_work<R>(
     identity.with_forwarded_work_lender(Box::new(MountedIdentityWork(&mut settlement.work)), operation).await
 }
 
-/// 🎟️ Runs `operation` under an authoring identity admitted here, with the turn's Work lent to it. The identity a guest
-/// turn is handed holds no Work loan, so whatever authors through it is refused; this one works for any caller.
+/// 🎟️ Runs `operation` under a locally admitted authoring identity with this turn’s Work loan.
 pub async fn with_turn_identity<R>(
     cx: &mut semio_framework_job::StepContext<'_>,
     operation: impl AsyncFnOnce(&mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>) -> R,
@@ -247,7 +246,7 @@ impl PublicationFailureCustody{
     pub fn close_step(&mut self,effect:&mut semio_framework_value::RetainedAllocationEffect<'_>)->semio_framework_value::RetainedWorkOutcome{let grant=effect.grant();if let Some(place)=self.reservation.as_mut(){let turn=semio_plugin_ownership::bounded_ownership::plugin_poll_outcome(place.close_step(grant.maximum_copy_bytes,effect));if place.terminal_is_empty(){self.reservation=None}return turn}semio_plugin_ownership::bounded_ownership::plugin_poll_outcome(semio_plugin_ownership::bounded_ownership::plugin_typed_owner_original(&mut self.original,&mut self.retirement,effect))}
 }
 
-/// 🛑️ An abandoned publication only retires and never prepares again, so any retained refusal is final; a live one is final only for kinds no retry changes.
+/// 🛑️ An abandoned publication never retries; a live refusal is final only if no retry can change it.
 fn refusal_has_no_retry_path(kind: semio_framework_value::ValueRefusalKind, abandoned: bool) -> bool {
     abandoned || matches!(kind, semio_framework_value::ValueRefusalKind::UnsupportedOwner | semio_framework_value::ValueRefusalKind::InvariantViolated)
 }
@@ -268,34 +267,6 @@ mod publication_failure_tests{
         }
     }
 
-    fn identity_work_context<'a>(sequence:&'a mut u64,progress:&'a mut RetainedCloneProgress,fuel:u64)->semio_framework_job::StepContext<'a>{
-        semio_framework_job::StepContext::new(semio_framework_job::OperationId(44804),semio_framework_job::Generation(1),semio_framework_job::StepBudget::new(fuel,u64::MAX,stock()),semio_framework_job::root_cancel_token(),||Some(0),sequence,progress)
-    }
-    fn block_on<F:std::future::Future>(future:F)->F::Output{
-        let mut future=std::pin::pin!(future);let mut context=std::task::Context::from_waker(std::task::Waker::noop());
-        loop{if let std::task::Poll::Ready(result)=future.as_mut().poll(&mut context){return result}}
-    }
-    #[test]
-    fn forwarded_identity_work_refuses_a_native_receipt_and_spends_no_fuel(){
-        use semio_os_kernel::os_vcs::io::binary::entity_identity::control::{EntityIdentityAuthority,Observer};
-        let(mut sequence,mut progress)=(0,RetainedCloneProgress::default());let mut cx=identity_work_context(&mut sequence,&mut progress,1000);
-        let mut observer=|_:semio_framework_value::native_encoding::NativeEncodeProgress|true;
-        let mut identity=EntityIdentityAuthority::new(4096,&mut observer as &mut Observer<'_>).unwrap();
-        let refusal=block_on(with_forwarded_identity_work(&mut identity,&mut cx,async|_|())).unwrap_err();
-        assert_eq!(refusal.kind,Kind::UnsupportedOwner);
-        assert_eq!(cx.fuel_remaining(),1000);
-    }
-    #[test]
-    fn forwarded_identity_work_refuses_a_second_lender(){
-        use semio_os_kernel::os_vcs::io::binary::entity_identity::control::{EntityIdentityAuthority,Observer};
-        let(mut sequence,mut progress)=(0,RetainedCloneProgress::default());let mut cx=identity_work_context(&mut sequence,&mut progress,1000);
-        let mut lent=cx.native_encoder_work();
-        let mut observer=|_:semio_framework_value::native_encoding::NativeEncodeProgress|true;
-        let mut identity=EntityIdentityAuthority::new(4096,&mut observer as &mut Observer<'_>).unwrap().with_work_lender(Box::new(MountedIdentityWork(&mut lent)));
-        let refusal=block_on(with_forwarded_identity_work(&mut identity,&mut cx,async|_|())).unwrap_err();
-        assert_eq!(refusal.kind,Kind::InvariantViolated);
-        assert_eq!(cx.fuel_remaining(),1000);
-    }
     use semio_framework_job::{OriginalJobFixtureCaller,OriginalJobDecodeOwner,OperationId,Generation,OriginalTurnFailure};
     const BODY:usize=2048;
     fn stock()->RetainedCloneGrant{RetainedCloneGrant{maximum_items:1<<20,maximum_copy_bytes:1<<24,maximum_capacity_bytes:1<<24,maximum_release_bytes:1<<24,maximum_depth:4096}}
@@ -342,7 +313,7 @@ mod publication_failure_tests{
 
 /// 🏷️ The code of a worker continuation no author gave a fault for.
 pub const WORKER_CONTINUATION_FAULT_CODE:&str="interactive-job.worker-continuation";
-/// 🔎️ The cause an unauthored worker continuation names: `code: message` of its primary failure, so a refusal tells the person and the console what went wrong instead of its bare code.
+/// 🔎️ Names the primary worker continuation failure as `code: message`.
 pub fn worker_continuation_cause(failure:Option<&semio_framework_job::OriginalTurnFailure>)->String{
     failure.map_or_else(||"typed operation worker step returned a continuation without a cause".to_owned(),|failure|match &failure.primary{semio_framework_job::OriginalTurnPrimary::Fault(fault)=>format!("{:?}: {}",fault.code,fault.message),semio_framework_job::OriginalTurnPrimary::Value(error)=>format!("{:?}: {}",error.kind,error.message),other=>format!("{other:?}")})
 }
@@ -374,7 +345,7 @@ pub struct MountedTypedCommandFullOperation<A: ArtifactApp> {
     pub window_config_authority: Option<semio_plugin_window_config::WindowConfigAuthority>,
     pub window_transient_authority: Option<semio_plugin_window_transient::window_transient::WindowTransientAuthority>,
     pub publication_lanes: &'static [ArtifactToolPublicationLane],
-    /// 🔒️ The admitted tool's exact execution contract, which bounds each worker step to `max_work_units_per_step` work units and `max_step_micros` microseconds; a completed-output mount never runs a worker and retains none.
+    /// 🔒️ Exact tool execution contract; completed-output mounts do not run a worker.
     pub contract: Option<semio_framework::ToolExecutionContract>,
     pub session: Option<semio_framework_job_worker::MountedWorkerJobSession<semio_framework::ErasedToolJob>>,
     pub session_rejected: Option<semio_plugin_ownership::reserved_job_session::RefusedWorkerSource<semio_framework::ErasedToolJob>>,
@@ -424,13 +395,9 @@ pub struct MountedTypedCommandFullOperation<A: ArtifactApp> {
     pub diagnostics: Option<diagnostic_publication::OperationDiagnosticPublication>,
     pub result_page_presented: bool,
     pub result_sequence: u32,
-    /// 🧮️ The publication ladder's OWN monotone progress: how many publication units actually
-    /// moved this operation's pending store publication, counted by the store's checkpoint
-    /// rather than by the unit having been spent. A healthy ladder that folds one mutation per
-    /// unit raises it on every unit; an owner that cannot advance never raises it at all, even when its stage and ownership flags are unchanged.
+    /// 🧮️ Monotone store-checkpoint progress of this operation’s publication, excluding spent units with no movement.
     pub publication_progress: u64,
-    /// 🧮️ The last checkpoint the pending publication answered with, so a unit that repeats it
-    /// verbatim is recognised as no movement at all instead of as progress.
+    /// 🧮️ The last store checkpoint, used to distinguish progress from repeated attempts.
     pub publication_checkpoint: Option<store::os_store::one_item::ArtifactStoreOneItemCheckpoint>,
     pub publication_ownership_progress: Option<(RetainedCloneGrant,RetainedCloneProgress)>,
     pub original_retirement_receipt: Option<(RetainedCloneGrant,RetainedCloneProgress)>,
@@ -445,13 +412,11 @@ pub struct MountedTypedCommandFullOperation<A: ArtifactApp> {
     pub user_cancel_requested: bool,
     pub published_artifact: bool,
     pub published_config: bool,
-    /// 🪟 The per-window config lane published. A `View` whose only durable emission is this lane
-    /// is session view state, and [`Self::record_settled_typed_operation_command`] leaves it out
-    /// of the artifact command history — the same exception [`Self::dispatch_emit_inner`] makes.
+    /// 🪟️ A View that publishes only window config is session state and is excluded from artifact history.
     pub published_window_config: bool,
     pub command_logged: bool,
     pub interaction_revalidated: bool,
-    /// 🚦️ An ordinary (neither latest-wins nor gesture) typed command: its start is serialized per instance behind the previous ordinary command's publication.
+    /// 🚦️ Ordinary typed commands serialize per instance behind the preceding publication.
     pub ordinary_serial: bool,
     pub terminal_fault: Option<ArtifactBoundedToolFault>,
     pub retained_close_fault: Option<Fault>,
@@ -461,8 +426,7 @@ pub struct MountedTypedCommandFullOperation<A: ArtifactApp> {
 }
 
 impl<A:ArtifactApp> MountedTypedCommandFullOperation<A>{
- /// 🪃️ Original streamed aborts need their real Store while returning retained replay reads.
- /// 🪃️ True while the abort owner or its birth resident still holds original custody.
+ /// 🪃️ Whether the abort or its birth resident retains original custody.
  pub fn stream_abort_open(&self)->bool{self.pending_stream_abort.is_some()||!self.stream_abort_resident.terminal_is_empty()}
  pub fn stream_abort_close_demands(&self,store:&store::ConfigStore<A::Snapshot,A::Mutation>,body:usize)->Result<RetirementDemand,ValueError>{let Some(owner)=self.pending_stream_abort.as_ref()else{return Ok(if self.stream_abort_resident.terminal_is_empty(){Default::default()}else{self.stream_abort_resident.close_demands(body)})};if owner.terminal_is_empty(){if !self.stream_abort_resident.terminal_is_empty(){return Ok(self.stream_abort_resident.close_demands(body))}Ok(semio_os_store_engine_replay::abort::OriginalStreamAbort::<A::Snapshot,A::Mutation>::boxed_release_demands())}else{owner.close_demands(store,body)}}
  /// ♻️ Contextual retirement drains the actual abort before the mounted generic frame can close.
@@ -474,7 +438,7 @@ impl<A:ArtifactApp> MountedTypedCommandFullOperation<A>{
  pub fn lease_retirement_ready(&self)->bool{self.stage==MountedTypedCommandFullOperationStage::Retiring&&self.session.is_none()&&self.producer_request.is_none()&&self.producer_request_retirement.is_none()&&self.session_rejected.is_none()&&!self.worker_semantic_pending&&!self.worker_outcome_pending&&self.worker_fault_capture.is_none()&&self.publication.is_none()&&self.publication_retirement.is_none()&&self.pending_artifact_publication.is_none()&&self.publication_recovery_scope.is_none()&&self.original_read_wake.is_none()&&self.original_read_wake_retirement.is_none()&&self.publication_failure.terminal_is_empty()&&self.pending_stream_abort.is_none()&&self.stream_abort_resident.terminal_is_empty()&&!self.pending_publication_outcome.pending()&&self.pending_child_publication.is_none()&&self.owned_child_group.is_none()&&self.captured_child_content.is_none()&&self.result_page.is_none()&&self.page_publication.terminal_is_empty()&&!self.page_publication.witness_abandon_receipt_pending&&self.pending_window_config_receipt.is_none()&&self.raw_input.is_none()&&self.output_chunks.is_none()&&self.output_retirement.is_none()&&self.reserved_producer.is_none()&&self.completion.is_none()&&self.completion_retirement.is_none()&&self.meta.view_state.is_none()&&self.original_emission_caller.is_none()&&self.window_config_authority.is_none()&&self.window_transient_authority.is_none()&&self.actor_capture.is_none()&&self.actor_capture_pending.terminal_is_empty()&&self.verb.capacity()==0&&!self.meta.actor.has_owner()&&self.retained_close_fault.is_none()&&(self.cancellation_lease.is_some()||self.cancellation_retirement.is_some())}
  pub fn lease_retirement_demands(&self,canonical:&ToolCancellationHandle,body:usize)->Result<RetirementDemand,ValueError>{if let Some(owner)=self.cancellation_retirement.as_ref(){return if owner.terminal_is_empty(){Ok(RetirementDemand{release_bytes:size_of::<ToolCancellationLeaseRetirement>(),depth:1,..Default::default()})}else{owner.retirement_demands(canonical,body)};}Ok(RetirementDemand{copy_bytes:size_of::<ToolCancellationLease>(),capacity_bytes:size_of::<ToolCancellationLeaseRetirement>(),depth:1,..Default::default()})}
  pub fn lease_retirement_work_demand(&self,body:usize)->Result<u64,ValueError>{if let Some(owner)=self.cancellation_retirement.as_ref(){if !owner.terminal_is_empty(){return owner.retirement_work_demand(body)}}Ok(u64::from(self.cancellation_lease.is_some()||self.cancellation_retirement.is_some()))}
- /// 🧾️ Names the first owner of the granted publication retirement, in the order of [`Self::granted_retirement_step`], including the unreturned receipts that make it answer silent empty progress.
+ /// 🧾️ Names the first owner or receipt blocking [`Self::granted_retirement_step`].
  pub fn granted_retirement_blocker(&self)->&'static str{
   if self.publication_ownership_progress.is_some(){return "its unreturned preparation receipt"}
   if self.original_retirement_receipt.is_some(){return "its unreturned retirement receipt"}
@@ -492,13 +456,13 @@ impl<A:ArtifactApp> MountedTypedCommandFullOperation<A>{
   if self.output_chunks.is_some(){return "its output chunks"}
   "nothing: its granted retirement is complete"
  }
- /// 🧬️ Reports the completion cell's alias count and which owners of this operation could still hold a clone of it, so one diagnostic line names the holder of every alias beyond the operation's own.
+ /// 🧬️ Reports completion aliases and their possible owners.
  pub fn completion_holders(&self)->String{
   let count=self.completion.as_ref().map(|completion|completion.inner.strong_count());
   let retiring=self.completion_retirement.as_ref();let retiring_strong=retiring.and_then(|owner|owner.original()).map(|completion|completion.inner.strong_count());
   format!("last_exit=[{}] worker=[{}] retiring_strong={retiring_strong:?} retiring_untouched={:?} retiring_demand={:?} completion_strong={count:?} own={} retiring_own={} job_request={} refused_job={} refused_pending={} session={} producer_retirement={} foreign_aliases={} admission_phases={:?}",self.last_retire_exit(),worker_step_diagnostic(self.meta.instance_id,self.operation.operation.0),retiring.map(|owner|owner.original_is_untouched()),retiring.map(|owner|owner.next_demand(0).ok()),self.completion.is_some(),self.completion_retirement.is_some(),self.producer_request.is_some(),self.session_rejected.as_ref().is_some_and(|source|source.job().is_some()),self.session_rejected.as_ref().is_some_and(|source|source.admission_pending()),self.session.is_some(),self.producer_request_retirement.is_some(),count.map_or(0,|count|count.saturating_sub(1)),self.session_rejected.as_ref().map(|source|source.admission_phases()))
  }
- /// 🔎️ Names the first owner that still keeps this operation from retiring, in the exact order [`Self::retirement_step`] closes them, so a retiring operation that answers silent empty progress is typed in the diagnostics.
+ /// 🔎️ Names the first blocker in [`Self::retirement_step`] order.
  pub fn retirement_blocker(&self)->&'static str{
   if self.stage!=MountedTypedCommandFullOperationStage::Retiring{return "the operation is not retiring yet"}
   if self.result_page_retirement_pending(){return "its result page retirement"}
@@ -532,7 +496,7 @@ impl<A:ArtifactApp> MountedTypedCommandFullOperation<A>{
 include!("../🪟️mounted/♻️frontier/🦀️.rs");
 
 
-/// 🪢️ Returns the worker's original cancellation ancestor alias against the lease root the operation still owns, since that root can never become unique while the operation retains it.
+/// 🪢️ Returns the worker cancellation ancestor alias to its lease root.
 fn return_session_cancel_alias(session: &semio_framework_job_worker::MountedWorkerJobSession<semio_framework::ErasedToolJob>, lease: &Option<ToolCancellationLease>, cx: &mut semio_framework_job::StepContext<'_>, grant: RetainedCloneGrant) -> Option<Result<PluginLifecycleStep, semio_framework_job::OriginalTurnFailure>> {
     let lease = lease.as_ref()?;
     matches!(session.has_original_cancel_alias_witness(lease.cancel_token()), Ok(true)).then(|| match match cx.with_original_effect(grant, |_, effect| session.return_original_cancel_alias_step(lease.cancel_token(), effect)) { Ok(Some((turn, _))) => turn.result, Ok(None) => Ok(None), Err(error) => return Err(error.into()) } {
@@ -546,7 +510,7 @@ fn return_session_cancel_alias(session: &semio_framework_job_worker::MountedWork
 const BATCH_PROGRESS_MINIMUM_MUTATIONS: u64 = 64;
 
 impl<A: ArtifactApp> MountedTypedCommandFullOperation<A> {
-    /// 🚨️ The retained refusal of an owner that has no retirement path or broke an invariant: neither a preparation that was refused at birth nor a refused fault close can ever succeed on retry, so the operation would otherwise stay pending without a word.
+    /// 🚨️ Reports an owner refusal that cannot be retired or retried.
     pub fn retained_structural_refusal(&self) -> Option<String> {
         if let Some(fault) = self.retained_close_fault.as_ref() {
             return Some(format!("retains its original close fault: {}: {}", fault.code.0, fault.message));
@@ -555,7 +519,7 @@ impl<A: ArtifactApp> MountedTypedCommandFullOperation<A> {
         matches!(refusal.kind,semio_framework_value::ValueRefusalKind::UnsupportedOwner|semio_framework_value::ValueRefusalKind::InvariantViolated).then(|| format!("is refused by its owner without a retry path: {refusal}"))
     }
 
-    /// 🛑️ The deterministic refusal of a live preparation: its owner refused it for a reason no retry can change, so the publication unit faults the operation at once instead of advancing it into the stall ceiling. A closing owner without a retained cause is the acknowledged publication retiring (its store published and the host acknowledged it), never a refusal.
+    /// 🛑️ Returns an unretryable live preparation refusal; an acknowledged closing publication is not a refusal.
     pub fn deterministic_preparation_refusal(&self) -> Option<String> {
         if !self.publication_failure.terminal_is_empty() { return None }
         let pending = self.pending_artifact_publication.as_ref()?;
@@ -573,8 +537,7 @@ impl<A: ArtifactApp> MountedTypedCommandFullOperation<A> {
         let op=self.operation.operation.0;cx.with_retained_loan(grant,|same|{if same.should_yield()||same.is_cancelled(){note_publication_wait(op,"the actor capture yielded or was cancelled (fuel, cancelled, retained items)",[same.fuel_remaining(),u64::from(same.is_cancelled()),same.retained_grant().maximum_items as u64]);return Ok(true)}let turn=self.actor_capture_pending.advance(&self.meta.actor,&mut self.actor_capture,same.retained_grant());semio_framework_job::receive_original_retained_work(same,turn)?;Ok(true)})
     }
 
-    /// 📶️ Folded and admitted mutations of the batched document publication this operation is saving; `None` once it
-    /// published and for a gesture small enough to save at once.
+    /// 📶️ Folded and admitted mutations of a batched publication, until it publishes.
     pub fn batch_progress(&self) -> Option<(u64, u64)> {
         let Some(PendingArtifactStorePublication::Artifact(publication)) = self.pending_artifact_publication.as_ref().filter(|_| !self.published_artifact) else { return None };
         let total = publication.admitted_items() as u64;
@@ -614,10 +577,7 @@ impl<A: ArtifactApp> MountedTypedCommandFullOperation<A> {
         Ok(true)
     }
 
-    /// 🚫️ A rejected worker admission never ran the job, so no completion value will ever
-    /// arrive: publication would spin on `completion.take() == None` for as long as the host
-    /// keeps advancing it. The operation is terminal the moment its session is refused —
-    /// cancel the lease so the next publication unit mints the exact fault page.
+    /// 🚫️ A refused admission cancels its lease so publication can emit the terminal fault.
     pub fn drive_worker_step(&mut self, cx: &mut semio_framework_job::StepContext<'_>) -> Result<PluginLifecycleStep, semio_framework_job::OriginalTurnFailure> {
         semio_framework_job::StepLedger::clear_silent_gate();
         self.validate_original_producer_source(cx)?;
@@ -826,7 +786,7 @@ impl<A: ArtifactApp> MountedTypedCommandFullOperation<A> {
         }).map_err(semio_framework_job::OriginalTurnFailure::from)
     }
 
-    /// ♻️ Spends ONE bounded retirement turn on the pending store publication its owner already closed (acknowledged result, refused preparation or cancelled authority): the publication unit would otherwise wait for a maintenance turn that no host guarantees, so a closing owner stalled the operation until the publication-stall ceiling faulted it. The turn reports its own progress and yields to cancellation like every retirement step.
+    /// ♻️ Advances one cancellable retirement turn for a closed publication, reporting progress.
     pub fn advance_closing_publication(&mut self, cx: &mut semio_framework_job::StepContext<'_>) -> Result<PluginLifecycleStep, semio_framework_job::OriginalTurnFailure> {
         let grant = cx.retained_grant();
         let demand = self.granted_retirement_demands(grant.maximum_copy_bytes)?;
@@ -846,7 +806,7 @@ impl<A: ArtifactApp> MountedTypedCommandFullOperation<A> {
         Ok(progress)
     }
 
-    /// 🏁️ The terminal publication this operation currently presents to its owner: a captured fault, a fault page, a cancelled terminal page, or a successful terminal or download page; `None` while only progress pages are presented. See [`Self::acknowledge_result_page`].
+    /// 🏁️ The current terminal fault, cancellation, success or download page; progress alone returns `None`. See [`Self::acknowledge_result_page`].
     pub fn terminal_publication(&self) -> Option<Result<(), ArtifactBoundedToolFault>> {
         use semio_plugin_decl_tool_records::decode_typed_operation_fault_page;
         self.terminal_fault.map(Err).or_else(|| {
@@ -876,7 +836,7 @@ impl<A: ArtifactApp> MountedTypedCommandFullOperation<A> {
         self.acknowledge_result_page_inner(token)
     }
 
-    /// ✅️ Applies one exact page acknowledgement whose authority the caller already proved: a plain ACK for every lane except a committed witness page, which only its settled delivery receipt may acknowledge.
+    /// ✅️ Applies a caller-authorized ACK; committed witness pages require their settled delivery receipt.
     pub(crate) fn acknowledge_result_page_inner(&mut self, token: TypedOperationResultToken) -> Result<bool, Fault> {
         let Some(page) = self.result_page.as_ref() else { return Ok(false) };
         if page.token != token || self.stage != MountedTypedCommandFullOperationStage::AwaitingAck {
@@ -945,7 +905,7 @@ impl<A: ArtifactApp> MountedTypedCommandFullOperation<A> {
         Ok(item)
     }
 
-    /// 🧭️ Whether the next worker lifecycle step is funded by the Close family: cancellation, terminal work, a refused admission and producer retirement always are, and so is an outcome acknowledgement the `preparation` grant cannot fund. A non-terminal outcome whose acknowledgement fits it stays in the preparation family, so one host turn drives pump, semantic, acknowledgement and resume back to back instead of alternating families (one receipt family per host turn).
+    /// 🧭️ Uses close funding for cancellation, terminal work, refused admission, producer retirement or an acknowledgement too large for preparation.
     pub fn worker_step_is_closing(&self, cancelled: bool, preparation: RetainedCloneGrant) -> bool {
         if cancelled || self.terminal_seen || self.user_cancel_requested || self.producer_request_retirement.is_some() || self.session_rejected.is_some() { return true; }
         self.worker_outcome_pending && self.worker_step_demands(preparation.maximum_copy_bytes).map_or(true, |demand| !semio_framework_value::retained_clone::retained_clone_grant_admits(preparation, demand))

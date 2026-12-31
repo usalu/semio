@@ -1,0 +1,818 @@
+{
+  "$schema": "../../../../🧬️schema/🌱️habitat/🔣️.json",
+  "version": "semio.staffage-habitat/v1",
+  "habitat": {
+    "asset": "scots-pine",
+    "species": "Pinus sylvestris L.",
+    "family": "Pinaceae",
+    "habit": "evergreen",
+    "origin": {
+      "en": "The most widely distributed pine: from Scotland and Spain across Europe and Siberia to eastern Asia.",
+      "de": "Die am weitesten verbreitete Kiefer: von Schottland und Spanien über Europa und Sibirien bis Ostasien."
+    },
+    "climate": {
+      "hardinessC": -53.9,
+      "chillDays": 45,
+      "coldestMonthC": 14,
+      "warmthK": 600,
+      "warmestMonthC": [
+        10,
+        24.5
+      ],
+      "precipitationMm": [
+        300,
+        2000
+      ],
+      "limitC": -6
+    },
+    "site": {
+      "light": "full-sun",
+      "moisture": "dry-to-fresh",
+      "soil": {
+        "en": "Sandy or stony, well-drained soil; tolerates poor sites",
+        "de": "Sandiger oder steiniger, durchlässiger Boden; verträgt arme Standorte"
+      },
+      "ph": [
+        4,
+        7
+      ],
+      "elevationM": [
+        0,
+        2400
+      ],
+      "spacingM": 6,
+      "notes": {
+        "en": "A light-demanding pioneer for dry, poor and frosty sites.",
+        "de": "Lichtbedürftiger Pionier für trockene, arme und frostige Standorte."
+      }
+    },
+    "regions": [
+      {
+        "id": "eurasia-main",
+        "title": {
+          "en": "Northern Europe and western Siberia",
+          "de": "Nordeuropa und Westsibirien"
+        },
+        "kind": "native",
+        "ring": [
+          [
+            14,
+            52
+          ],
+          [
+            10,
+            54
+          ],
+          [
+            9,
+            57
+          ],
+          [
+            5,
+            59
+          ],
+          [
+            6,
+            62
+          ],
+          [
+            12,
+            66
+          ],
+          [
+            20,
+            69.8
+          ],
+          [
+            30,
+            70
+          ],
+          [
+            40,
+            66
+          ],
+          [
+            60,
+            66
+          ],
+          [
+            90,
+            66
+          ],
+          [
+            90,
+            55
+          ],
+          [
+            80,
+            51
+          ],
+          [
+            62,
+            52
+          ],
+          [
+            50,
+            52
+          ],
+          [
+            38,
+            50
+          ],
+          [
+            30,
+            50
+          ],
+          [
+            22,
+            49
+          ],
+          [
+            17,
+            49.5
+          ],
+          [
+            15,
+            50.5
+          ]
+        ]
+      },
+      {
+        "id": "east-siberia",
+        "title": {
+          "en": "Eastern Siberia and north-eastern Asia",
+          "de": "Ostsibirien und Nordostasien"
+        },
+        "kind": "native",
+        "ring": [
+          [
+            90,
+            66
+          ],
+          [
+            110,
+            68
+          ],
+          [
+            130,
+            64
+          ],
+          [
+            135,
+            56
+          ],
+          [
+            130,
+            53
+          ],
+          [
+            122,
+            49
+          ],
+          [
+            110,
+            50
+          ],
+          [
+            100,
+            51
+          ],
+          [
+            90,
+            55
+          ]
+        ]
+      },
+      {
+        "id": "alps-central",
+        "title": {
+          "en": "Alps and central European uplands",
+          "de": "Alpen und mitteleuropäische Mittelgebirge"
+        },
+        "kind": "native",
+        "ring": [
+          [
+            6,
+            44.3
+          ],
+          [
+            8,
+            45.8
+          ],
+          [
+            11,
+            46
+          ],
+          [
+            14,
+            46
+          ],
+          [
+            17,
+            47.5
+          ],
+          [
+            16,
+            49
+          ],
+          [
+            14,
+            49
+          ],
+          [
+            12,
+            50
+          ],
+          [
+            9,
+            50
+          ],
+          [
+            8,
+            48
+          ],
+          [
+            6,
+            46.5
+          ],
+          [
+            5.8,
+            45
+          ]
+        ]
+      },
+      {
+        "id": "scotland",
+        "title": {
+          "en": "Caledonian pinewoods of Scotland",
+          "de": "Kaledonische Kiefernwälder Schottlands"
+        },
+        "kind": "native",
+        "ring": [
+          [
+            -5.8,
+            56.5
+          ],
+          [
+            -4,
+            56.5
+          ],
+          [
+            -3,
+            56.9
+          ],
+          [
+            -3.8,
+            57.5
+          ],
+          [
+            -4.8,
+            58
+          ],
+          [
+            -5.6,
+            57.8
+          ]
+        ]
+      },
+      {
+        "id": "iberia",
+        "title": {
+          "en": "Iberian mountains and Pyrenees",
+          "de": "Iberische Gebirge und Pyrenäen"
+        },
+        "kind": "native",
+        "ring": [
+          [
+            -6,
+            40.3
+          ],
+          [
+            -3,
+            40.6
+          ],
+          [
+            -1,
+            40
+          ],
+          [
+            0,
+            40.6
+          ],
+          [
+            2.5,
+            42.4
+          ],
+          [
+            0,
+            42.9
+          ],
+          [
+            -2,
+            42.3
+          ],
+          [
+            -3.5,
+            41.4
+          ],
+          [
+            -5.5,
+            40.7
+          ],
+          [
+            -6.2,
+            40.5
+          ],
+          [
+            -6.3,
+            40.4
+          ],
+          [
+            -6.1,
+            40.35
+          ]
+        ]
+      },
+      {
+        "id": "balkan-anatolia-caucasus",
+        "title": {
+          "en": "Balkans, northern Anatolia and Caucasus",
+          "de": "Balkan, Nordanatolien und Kaukasus"
+        },
+        "kind": "native",
+        "ring": [
+          [
+            30,
+            40
+          ],
+          [
+            36,
+            40.3
+          ],
+          [
+            42,
+            40
+          ],
+          [
+            46,
+            41
+          ],
+          [
+            45,
+            43.5
+          ],
+          [
+            40,
+            43.8
+          ],
+          [
+            38,
+            42
+          ],
+          [
+            33,
+            42
+          ],
+          [
+            29,
+            41
+          ]
+        ]
+      },
+      {
+        "id": "balkans",
+        "title": {
+          "en": "Balkan mountains",
+          "de": "Balkangebirge"
+        },
+        "kind": "native",
+        "ring": [
+          [
+            18,
+            43.5
+          ],
+          [
+            21,
+            41.3
+          ],
+          [
+            25,
+            41.3
+          ],
+          [
+            25,
+            42.8
+          ],
+          [
+            22,
+            43.8
+          ],
+          [
+            19,
+            44.5
+          ]
+        ]
+      },
+      {
+        "id": "europe-planted",
+        "title": {
+          "en": "Plantations and parks of western Europe",
+          "de": "Forste und Parks Westeuropas"
+        },
+        "kind": "naturalised",
+        "ring": [
+          [
+            -9,
+            43
+          ],
+          [
+            -5,
+            48.5
+          ],
+          [
+            -10,
+            52
+          ],
+          [
+            -8,
+            57
+          ],
+          [
+            5,
+            61
+          ],
+          [
+            11,
+            64
+          ],
+          [
+            25,
+            62
+          ],
+          [
+            30,
+            56
+          ],
+          [
+            30,
+            48
+          ],
+          [
+            22,
+            45
+          ],
+          [
+            12,
+            44
+          ],
+          [
+            3,
+            42
+          ]
+        ]
+      },
+      {
+        "id": "north-america",
+        "title": {
+          "en": "North-eastern North America",
+          "de": "Nordöstliches Nordamerika"
+        },
+        "kind": "naturalised",
+        "ring": [
+          [
+            -95,
+            39
+          ],
+          [
+            -84,
+            37
+          ],
+          [
+            -75,
+            38
+          ],
+          [
+            -70,
+            42
+          ],
+          [
+            -66,
+            45
+          ],
+          [
+            -70,
+            47
+          ],
+          [
+            -80,
+            46
+          ],
+          [
+            -92,
+            47
+          ],
+          [
+            -96,
+            44
+          ]
+        ]
+      }
+    ],
+    "indoor": false,
+    "planting": [
+      {
+        "id": "bare-root",
+        "title": {
+          "en": "Bare-root planting while resting",
+          "de": "Wurzelnackte Pflanzung in der Ruhe"
+        },
+        "meanC": [
+          2,
+          12
+        ],
+        "depthM": 0.3,
+        "stages": [
+          "winter-rest",
+          "needle-shed"
+        ]
+      },
+      {
+        "id": "root-ball",
+        "title": {
+          "en": "Root-ball planting",
+          "de": "Ballenpflanzung"
+        },
+        "meanC": [
+          3,
+          16
+        ],
+        "depthM": 0.5
+      },
+      {
+        "id": "container",
+        "title": {
+          "en": "Container planting",
+          "de": "Containerpflanzung"
+        },
+        "meanC": [
+          5,
+          22
+        ],
+        "depthM": 0.4
+      }
+    ],
+    "calendar": [
+      {
+        "id": "winter-rest",
+        "title": {
+          "en": "Winter rest",
+          "de": "Winterruhe"
+        },
+        "description": {
+          "en": "Stiff twisted needle pairs 4 to 7 cm, dull grey-green; resinous brown buds; grey-brown ovoid cones 3 to 7 cm with opening scales; orange bark in the upper crown.",
+          "de": "Steife, gedrehte Nadelpaare von 4 bis 7 cm, matt graugrün; harzige braune Knospen; graubraune eiförmige Zapfen von 3 bis 7 cm mit sich öffnenden Schuppen; orange Spiegelrinde in der oberen Krone."
+        },
+        "all": [
+          {
+            "kind": "day-length",
+            "when": "below",
+            "hours": 10.5
+          },
+          {
+            "kind": "mean",
+            "when": "below",
+            "valueC": 8
+          }
+        ],
+        "latest": [
+          {
+            "kind": "day-length",
+            "when": "below",
+            "hours": 9.95
+          }
+        ]
+      },
+      {
+        "id": "candles",
+        "title": {
+          "en": "Candles",
+          "de": "Kerzentrieb"
+        },
+        "description": {
+          "en": "At every twig tip upright pale brown to light green shoots (candles) 5 to 15 cm, still nearly without needles, above the old blue-green needle brushes.",
+          "de": "An jeder Zweigspitze aufrechte, hellbraune bis hellgrüne Triebe (Kerzen) von 5 bis 15 cm, noch fast ohne Nadeln, über den alten blaugrünen Nadelbüscheln."
+        },
+        "all": [
+          {
+            "kind": "chill",
+            "since": "winter-rest",
+            "days": 35
+          },
+          {
+            "kind": "warmth",
+            "since": "winter-rest",
+            "baseC": 5,
+            "sumK": 250
+          },
+          {
+            "kind": "day-length",
+            "when": "above",
+            "hours": 12
+          }
+        ],
+        "latest": [
+          {
+            "kind": "after",
+            "since": "winter-rest",
+            "days": 240
+          },
+          {
+            "kind": "mean",
+            "when": "above",
+            "valueC": 7
+          }
+        ]
+      },
+      {
+        "id": "flowering",
+        "title": {
+          "en": "Flowering",
+          "de": "Blüte"
+        },
+        "description": {
+          "en": "Dense clusters of yellow pollen cones 8 to 12 mm at the base of the candles, releasing clouds of pollen; tiny red female conelets 5 mm at their tips.",
+          "de": "Dichte Büschel gelber Pollenzapfen von 8 bis 12 mm am Grund der Kerzen, die Pollenwolken abgeben; winzige rote weibliche Zäpfchen von 5 mm an den Spitzen."
+        },
+        "all": [
+          {
+            "kind": "warmth",
+            "since": "candles",
+            "baseC": 5,
+            "sumK": 120
+          }
+        ]
+      },
+      {
+        "id": "full-foliage",
+        "title": {
+          "en": "Summer foliage",
+          "de": "Sommerbenadelung"
+        },
+        "description": {
+          "en": "The new needles are fully grown, fresh blue-green, in pairs of 4 to 7 cm; green young cones; pollen cones fallen.",
+          "de": "Die neuen Nadeln sind ausgewachsen, frisch blaugrün, paarweise 4 bis 7 cm lang; grüne junge Zapfen; die Pollenzapfen sind abgefallen."
+        },
+        "all": [
+          {
+            "kind": "warmth",
+            "since": "flowering",
+            "baseC": 5,
+            "sumK": 350
+          }
+        ]
+      },
+      {
+        "id": "needle-shed",
+        "title": {
+          "en": "Old needles shed",
+          "de": "Alter Nadeljahrgang fällt"
+        },
+        "description": {
+          "en": "The third-year needles deep inside the plates turn yellow to tan and drop, while the outer needles stay green; second-year cones grey-brown.",
+          "de": "Die dreijährigen Nadeln im Inneren der Platten werden gelb bis hellbraun und fallen, während die äußeren grün bleiben; zweijährige Zapfen graubraun."
+        },
+        "all": [
+          {
+            "kind": "after",
+            "since": "full-foliage",
+            "days": 60
+          },
+          {
+            "kind": "day-length",
+            "when": "below",
+            "hours": 13
+          },
+          {
+            "kind": "mean",
+            "when": "below",
+            "valueC": 25
+          }
+        ],
+        "latest": [
+          {
+            "kind": "day-length",
+            "when": "below",
+            "hours": 11.5
+          }
+        ]
+      }
+    ],
+    "authored": "full-foliage",
+    "steady": "full-foliage",
+    "observations": [
+      {
+        "station": "frankfurt-am-main",
+        "stage": "candles",
+        "from": 116,
+        "to": 146,
+        "reference": "thuenen-phenology"
+      },
+      {
+        "station": "frankfurt-am-main",
+        "stage": "flowering",
+        "from": 91,
+        "to": 151,
+        "reference": "wikipedia-de"
+      },
+      {
+        "station": "berlin",
+        "stage": "flowering",
+        "from": 91,
+        "to": 151,
+        "reference": "wikipedia-de"
+      },
+      {
+        "station": "berlin",
+        "stage": "candles",
+        "from": 116,
+        "to": 146,
+        "reference": "dwd-calendar"
+      }
+    ],
+    "source": "literature",
+    "estimates": [
+      "climate.hardinessC",
+      "climate.chillDays",
+      "climate.warmthK",
+      "climate.precipitationMm",
+      "climate.limitC",
+      "site.light",
+      "site.moisture",
+      "site.soil",
+      "site.spacingM",
+      "site.notes",
+      "regions.europe-planted",
+      "regions.north-america",
+      "planting",
+      "calendar",
+      "climate.coldestMonthC"
+    ],
+    "references": [
+      {
+        "id": "thuenen-phenology",
+        "citation": "Thünen Institute: Level II phenology, table of DWD nationwide average start days for Scots pine.",
+        "url": "https://blumwald.thuenen.de/en/level-ii/auswertungen/phenology"
+      },
+      {
+        "id": "wikipedia-de",
+        "citation": "Wikipedia (German): Waldkiefer.",
+        "url": "https://de.wikipedia.org/wiki/Waldkiefer"
+      },
+      {
+        "id": "baumkunde",
+        "citation": "baumkunde.de: Pinus sylvestris.",
+        "url": "https://www.baumkunde.de/Pinus_sylvestris/"
+      },
+      {
+        "id": "dwd-calendar",
+        "citation": "Deutscher Wetterdienst: Phänologischer Deutschlandkalender 1992-2020 (which phenological season each phase falls in).",
+        "url": "https://beobachtungen.dwd.de/ankonda/docs/Deutschland_Kalender.pdf"
+      },
+      {
+        "id": "dwd-clock",
+        "citation": "Deutscher Wetterdienst: flyer Phänologie, phenological clock of Germany 1991-2020 (season lengths in days).",
+        "url": "https://ehrensache.jetzt/sites/default/files/pdf/DWD_Phaeno_Flyer_2022_2.pdf"
+      },
+      {
+        "id": "gymnosperm-database",
+        "citation": "The Gymnosperm Database: Pinus sylvestris. Hardiness: USDA zone 1 to 4 depending on origin (1a = -51.1 °C); the file's -53.9 °C is an estimate from its occurrence in Central Yakutia (station extreme -52 °C).",
+        "url": "https://www.conifers.org/pi/Pinus_sylvestris.php"
+      },
+      {
+        "id": "useful-temperate-plants",
+        "citation": "Useful Temperate Plants: Pinus sylvestris.",
+        "url": "https://temperate.theferns.info/plant/Pinus+sylvestris"
+      },
+      {
+        "id": "ncsu-toolbox",
+        "citation": "North Carolina Extension Gardener Plant Toolbox: Pinus sylvestris.",
+        "url": "https://plants.ces.ncsu.edu/plants/pinus-sylvestris/"
+      },
+      {
+        "id": "ncsu-sylv",
+        "citation": "NC State Extension Gardener Plant Toolbox: Pinus sylvestris",
+        "url": "https://plants.ces.ncsu.edu/plants/pinus-sylvestris/"
+      },
+      {
+        "id": "wp-sylv",
+        "citation": "Wikipedia: Pinus sylvestris",
+        "url": "https://en.wikipedia.org/wiki/Pinus_sylvestris"
+      },
+      {
+        "id": "agris-pine-yakutia",
+        "citation": "AGRIS, Adaptive changes in pigment complex of Pinus sylvestris needles upon cold acclimation",
+        "url": "https://agris.fao.org/search/en/records/65dffa390f3e94b9e5de435f"
+      }
+    ]
+  }
+}

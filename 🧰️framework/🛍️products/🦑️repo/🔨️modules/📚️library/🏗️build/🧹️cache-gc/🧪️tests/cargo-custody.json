@@ -1,0 +1,62 @@
+{
+  "cases": [
+    {
+      "args": [
+        "cache",
+        "gc",
+        "--area=unit-cache",
+        "--reclaim=4GiB"
+      ],
+      "diagnostics": false
+    },
+    {
+      "args": [
+        "cache",
+        "gc",
+        "--area=cargo-store",
+        "--dry-run"
+      ],
+      "diagnostics": false
+    },
+    {
+      "args": [
+        "cache",
+        "gc",
+        "--area=component-runs",
+        "--dry-run"
+      ],
+      "diagnostics": false
+    },
+    {
+      "args": [
+        "cache",
+        "gc",
+        "--area=graph-inference"
+      ],
+      "diagnostics": false
+    },
+    {
+      "args": [
+        "cache",
+        "gc",
+        "--area=unit-cache,graph-inference"
+      ],
+      "diagnostics": true
+    },
+    {
+      "args": [
+        "cache",
+        "gc"
+      ],
+      "diagnostics": true
+    },
+    {
+      "args": [
+        "cache",
+        "status",
+        "--area=unit-cache"
+      ],
+      "diagnostics": true
+    }
+  ]
+}

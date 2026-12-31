@@ -1,0 +1,21 @@
+{
+  "branch": ["framework.category.tool"],
+  "desktopBranch": ["layout.edit", "framework.category.tool"],
+  "moved": {
+    "toolId": "fill",
+    "source": "bottom-middle",
+    "target": "left-middle",
+    "parent": ["custom"],
+    "leaf": ["custom", "tool.fill"]
+  },
+  "steps": [
+    {"previous":null,"active":null,"available":true,"selected":"command","next":"command","reveal":false},
+    {"previous":null,"active":"paintBrush","available":true,"selected":"command","next":"tool.paintBrush","reveal":true},
+    {"previous":"paintBrush","active":"paintBrush","available":true,"selected":"command","next":"command","reveal":false},
+    {"previous":"paintBrush","active":null,"available":true,"selected":"tool.paintBrush","next":"framework.category.tool","reveal":false},
+    {"previous":"paintBrush","active":"fill","available":true,"selected":"tool.paintBrush","next":"tool.fill","reveal":false},
+    {"previous":"paintBrush","active":"fill","available":false,"selected":"tool.paintBrush","next":"framework.category.tool","reveal":false},
+    {"previous":null,"active":"missing","available":false,"selected":"command","next":"command","reveal":false},
+    {"previous":null,"active":null,"available":true,"selected":"tool.paintBrush","next":"framework.category.tool","reveal":false}
+  ]
+}

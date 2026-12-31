@@ -13,4 +13,11 @@ describe("open panel tab", () => {
     expect(openPanelTabLeafPath(tabs, ["gone"], { command: "gone" })).toEqual(["command", "view"]);
     expect(openPanelTabLeafPath([], [], {})).toEqual([]);
   });
+
+  it("keeps leaves that require a deliberate selection out of the default and remembered paths", () => {
+    const tool = { ...leaf("fill"), explicitSelection: true } as PanelTabNode;
+    const groups = [{ kind: "branch", id: "tool", children: [tool] } as unknown as PanelTabNode];
+    expect(openPanelTabLeafPath(groups, [], { tool: "fill" })).toEqual(["tool"]);
+    expect(openPanelTabLeafPath(groups, ["tool", "fill"], {})).toEqual(["tool", "fill"]);
+  });
 });

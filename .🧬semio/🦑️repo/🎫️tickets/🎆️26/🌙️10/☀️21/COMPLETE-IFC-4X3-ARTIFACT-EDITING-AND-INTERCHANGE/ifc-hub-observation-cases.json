@@ -1,0 +1,60 @@
+{
+  "schema": "semio.test.observation-owner-cases/v1",
+  "cases": [
+    {
+      "id": "exact",
+      "change": "none",
+      "accept": true
+    },
+    {
+      "id": "foreign subject",
+      "change": "subject",
+      "accept": false
+    },
+    {
+      "id": "foreign space",
+      "change": "space",
+      "accept": false
+    },
+    {
+      "id": "foreign document",
+      "change": "document",
+      "accept": false
+    },
+    {
+      "id": "changed target",
+      "change": "target",
+      "accept": false
+    },
+    {
+      "id": "older checkpoint",
+      "change": "checkpoint-old",
+      "accept": false
+    },
+    {
+      "id": "different edit identity",
+      "change": "frontier-identity",
+      "accept": false
+    },
+    {
+      "id": "retired session",
+      "change": "retired-session",
+      "accept": false
+    },
+    {
+      "id": "retired actor",
+      "change": "retired-actor",
+      "accept": false
+    },
+    {
+      "id": "changed revision",
+      "change": "revision",
+      "accept": false
+    },
+    {
+      "id": "cancelled",
+      "change": "cancelled",
+      "accept": false
+    }
+  ]
+}

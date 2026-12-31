@@ -364,51 +364,104 @@ impl<T:DslOwnedReceivingRecord+BorrowedDslRecord> RetirementCursor for OriginalS
  fn terminal_release_bytes(&self)->Option<usize>{Some(size_of::<Self>())}
 }
 
-/// ✅️ Holds the completed snapshot until one bounded domain checkpoint per turn accepts it.
-pub struct ValidatedSnapshotRecordReceiving<T:DslOwnedReceivingRecord+BorrowedDslRecord>{
- receiver:OriginalSnapshotRecordReceiving<T>,checkpoint:fn(&T,usize)->Result<bool,ValueError>,position:usize,complete:bool,
+/// 🛂️ An inline validation owner checks a decoded snapshot and retires its own resources under the original caller.
+/// The empty constructor must only initialize inline metadata: it must not allocate, release, call out or unwind.
+/// Verification stays true after successful retirement; an empty terminal policy can be dropped without further work.
+pub trait SnapshotValidationPolicy<T>:Send+'static{
+ type Config:Copy;
+ fn empty(config:Self::Config)->Self;
+ fn demands(&self,value:&T,body:usize)->Result<RetirementDemand,ValueError>;
+ fn select_advance(&self,value:&T,body:usize,maximum_work_units:u64)->Result<OwnedAdvanceSelection,ValueError>;
+ fn step_local(&mut self,value:&T,body:usize,effect:&mut RetainedAllocationEffect<'_>)->RetainedWorkPoll<RetainedCloneProgress,OriginalReceivingPrimary>;
+ fn step_nested(&mut self,_:&T,_:&mut NativeDecodeControl<'_>,_:usize,_:u64,_:RetainedCloneGrant)->RetainedWorkPoll<RetainedCloneProgress,OriginalReceivingPrimary>{RetainedWorkPoll::Complete(RetainedWorkOutcome{result:Err(invalid("snapshot validation did not select nested work").into()),work:0})}
+ fn recovery_pending(&self)->bool{false}
+ fn recover_pending(&mut self,_:&mut semio_framework_value_native_decoding_loan::NativeRetirementDecodeControl<'_,'_>)->RetainedWorkPoll<RetainedCloneProgress,OriginalReceivingPrimary>{RetainedWorkPoll::Complete(RetainedWorkOutcome{result:Err(invalid("snapshot validation has no pending recovery").into()),work:0})}
+ fn is_verified(&self)->bool;
+ fn close_demands(&self,body:usize)->Result<RetirementDemand,ValueError>;
+ fn close_work_demand(&self,body:usize)->Result<u64,ValueError>;
+ fn close_step(&mut self,effect:&mut RetainedAllocationEffect<'_>)->OriginalRetirementPoll;
+ fn terminal_is_empty(&self)->bool;
 }
-impl<T:DslOwnedReceivingRecord+BorrowedDslRecord> ValidatedSnapshotRecordReceiving<T>{
- /// 📐️ Quotes the receiver header and its one original box before allocation.
- pub fn box_birth_demand()->RetirementDemand{RetirementDemand{copy_bytes:2*size_of::<Self>()+2*size_of::<Option<Box<Self>>>()+size_of::<OriginalSnapshotRecordReceiving<T>>()+size_of::<fn(&T,usize)->Result<bool,ValueError>>()+size_of::<usize>()+size_of::<bool>(),capacity_bytes:size_of::<Self>(),depth:1,..Default::default()}}
- /// 📦️ Places the admitted original receiver in a paid box without copying source bytes.
- pub fn admit_box<S:RetainedWireByteSource+?Sized>(source:&S,envelope:&'static str,limits:PackLimits,native:&NativeDecodeControl<'_>,effect:&mut RetainedAllocationEffect<'_>,checkpoint:fn(&T,usize)->Result<bool,ValueError>)->RetainedWorkOutcome<Option<(Box<Self>,RetainedCloneProgress)>,ValueError>{
-  let result=(||{let demand=Self::box_birth_demand();let grant=effect.grant();if !funds(grant,demand)||effect.maximum_work_units()==0{return Ok(None)}if effect.actual().is_some(){return Err(invalid("snapshot receiver allocation marker is occupied"))}perform(effect,1)?;let placement=2*size_of::<Self>()+2*size_of::<Option<Box<Self>>>();let child=RetainedCloneGrant{maximum_copy_bytes:grant.maximum_copy_bytes-placement,maximum_capacity_bytes:grant.maximum_capacity_bytes-demand.capacity_bytes,..grant};let Some((receiver,progress))=Self::admit(source,envelope,limits,native,child,checkpoint)?else{return Ok(None)};*effect.actual()=Some(0);let receiver=Box::new(receiver);*effect.actual()=Some(demand.capacity_bytes);let progress=RetainedCloneProgress{copied_items:1,copied_bytes:placement+progress.copied_bytes,retained_capacity_bytes:demand.capacity_bytes,..Default::default()};Ok(Some((receiver,progress)))})();
+
+/// 🔢️ An indexed checkpoint policy for bounded stateless validators.
+pub struct IndexedSnapshotValidation<T>{checkpoint:fn(&T,usize)->Result<bool,ValueError>,position:usize,verified:bool}
+impl<T:'static> SnapshotValidationPolicy<T> for IndexedSnapshotValidation<T>{
+ type Config=fn(&T,usize)->Result<bool,ValueError>;
+ fn empty(checkpoint:Self::Config)->Self{Self{checkpoint,position:0,verified:false}}
+ fn demands(&self,_:&T,_:usize)->Result<RetirementDemand,ValueError>{Ok(metadata::<(usize,bool)>())}
+ fn select_advance(&self,_:&T,_:usize,_:u64)->Result<OwnedAdvanceSelection,ValueError>{Ok(OwnedAdvanceSelection::Local{work:1})}
+ fn step_local(&mut self,value:&T,_:usize,effect:&mut RetainedAllocationEffect<'_>)->RetainedWorkPoll<RetainedCloneProgress,OriginalReceivingPrimary>{
+  let result: Result<RetainedCloneProgress, ValueError>=(||{let demand=metadata::<(usize,bool)>();if self.verified||!funds(effect.grant(),demand)||effect.maximum_work_units()==0{return Ok(Default::default())}perform(effect,1)?;if (self.checkpoint)(value,self.position)?{self.verified=true}else{self.position=self.position.checked_add(1).ok_or_else(||invalid("snapshot validation frontier overflow"))?}Ok(receipt(demand))})();
+  RetainedWorkPoll::Complete(RetainedWorkOutcome{result:result.map_err(Into::into),work:effect.performed_work()})
+ }
+ fn is_verified(&self)->bool{self.verified}
+ fn close_demands(&self,_:usize)->Result<RetirementDemand,ValueError>{Ok(Default::default())}
+ fn close_work_demand(&self,_:usize)->Result<u64,ValueError>{Ok(0)}
+ fn close_step(&mut self,_:&mut RetainedAllocationEffect<'_>)->OriginalRetirementPoll{RetainedWorkPoll::Complete(RetainedWorkOutcome{result:Ok(RetainedCloneStep::Complete(Default::default())),work:0})}
+ fn terminal_is_empty(&self)->bool{true}
+}
+
+/// ✅️ The stateless checkpoint spelling remains the indexed policy specialization.
+pub type ValidatedSnapshotRecordReceiving<T> = StatefulValidatedSnapshotRecordReceiving<T,IndexedSnapshotValidation<T>>;
+
+/// 🧳️ Holds decoded output until a stateful policy verifies it and retires all of its own resources.
+pub struct StatefulValidatedSnapshotRecordReceiving<T:DslOwnedReceivingRecord+BorrowedDslRecord,V:SnapshotValidationPolicy<T>>{
+ receiver:OriginalSnapshotRecordReceiving<T>,policy:V,
+}
+impl<T:DslOwnedReceivingRecord+BorrowedDslRecord,V:SnapshotValidationPolicy<T>> StatefulValidatedSnapshotRecordReceiving<T,V>{
+ /// 📐️ Quotes the receiver, inline empty policy and original box before allocation.
+ pub fn box_birth_demand()->RetirementDemand{RetirementDemand{copy_bytes:2*size_of::<Self>()+2*size_of::<Option<Box<Self>>>()+size_of::<OriginalSnapshotRecordReceiving<T>>()+size_of::<V>(),capacity_bytes:size_of::<Self>(),depth:1,..Default::default()}}
+ /// 📦️ Places the admitted original receiver and its empty validation owner in one paid box.
+ pub fn admit_box<S:RetainedWireByteSource+?Sized>(source:&S,envelope:&'static str,limits:PackLimits,native:&NativeDecodeControl<'_>,effect:&mut RetainedAllocationEffect<'_>,config:V::Config)->RetainedWorkOutcome<Option<(Box<Self>,RetainedCloneProgress)>,ValueError>{
+  let result=(||{let demand=Self::box_birth_demand();let grant=effect.grant();if !funds(grant,demand)||effect.maximum_work_units()==0{return Ok(None)}if effect.actual().is_some(){return Err(invalid("snapshot receiver allocation marker is occupied"))}perform(effect,1)?;let placement=2*size_of::<Self>()+2*size_of::<Option<Box<Self>>>();let child=RetainedCloneGrant{maximum_copy_bytes:grant.maximum_copy_bytes-placement,maximum_capacity_bytes:grant.maximum_capacity_bytes-demand.capacity_bytes,..grant};let Some((receiver,progress))=Self::admit(source,envelope,limits,native,child,config)?else{return Ok(None)};*effect.actual()=Some(0);let receiver=Box::new(receiver);*effect.actual()=Some(demand.capacity_bytes);let progress=RetainedCloneProgress{copied_items:1,copied_bytes:placement+progress.copied_bytes,retained_capacity_bytes:demand.capacity_bytes,..Default::default()};Ok(Some((receiver,progress)))})();
   RetainedWorkOutcome{result,work:effect.performed_work()}
  }
- pub fn admit<S:RetainedWireByteSource+?Sized>(source:&S,envelope:&'static str,limits:PackLimits,native:&NativeDecodeControl<'_>,grant:RetainedCloneGrant,checkpoint:fn(&T,usize)->Result<bool,ValueError>)->Result<Option<(Self,RetainedCloneProgress)>,ValueError>{
-  let overhead=size_of::<fn(&T,usize)->Result<bool,ValueError>>()+size_of::<usize>()+size_of::<bool>();
-  if grant.maximum_copy_bytes<overhead{return Ok(None)}
+ pub fn admit<S:RetainedWireByteSource+?Sized>(source:&S,envelope:&'static str,limits:PackLimits,native:&NativeDecodeControl<'_>,grant:RetainedCloneGrant,config:V::Config)->Result<Option<(Self,RetainedCloneProgress)>,ValueError>{
+  let overhead=size_of::<V>();if grant.maximum_copy_bytes<overhead{return Ok(None)}
   let child=RetainedCloneGrant{maximum_copy_bytes:grant.maximum_copy_bytes-overhead,..grant};
   let Some((receiver,mut progress))=OriginalSnapshotRecordReceiving::admit(source,envelope,limits,native,child)?else{return Ok(None)};
-  progress.copied_bytes+=overhead;Ok(Some((Self{receiver,checkpoint,position:0,complete:false},progress)))
+  progress.copied_bytes+=overhead;Ok(Some((Self{receiver,policy:V::empty(config)},progress)))
  }
  pub fn demands<S:RetainedWireByteSource+?Sized>(&self,source:&S,body:usize)->Result<RetirementDemand,ValueError>{
-  self.receiver.validate(source)?;if self.complete{return Ok(Default::default())}if self.receiver.is_ready(){Ok(metadata::<(usize,bool)>())}else{self.receiver.demands(source,body)}
+  self.receiver.validate(source)?;if !self.receiver.is_ready(){return self.receiver.demands(source,body)}
+  if !self.policy.is_verified(){return self.policy.demands(self.receiver.output.value.as_ref().ok_or_else(||invalid("validated snapshot output is absent"))?,body)}
+  if !self.policy.terminal_is_empty(){return self.policy.close_demands(body)}Ok(Default::default())
  }
- pub fn select_advance<S:RetainedWireByteSource+?Sized>(&self,source:&S,body:usize,maximum_work_units:u64)->Result<OwnedAdvanceSelection,ValueError>{if self.receiver.is_ready(){self.receiver.validate(source)?;Ok(OwnedAdvanceSelection::Local{work:1})}else{self.receiver.select_advance(source,body,maximum_work_units)}}
- pub fn step_nested<S:RetainedWireByteSource+?Sized>(&mut self,source:&S,native:&mut NativeDecodeControl<'_>,body:usize,maximum_work_units:u64,grant:RetainedCloneGrant)->RetainedWorkPoll<RetainedCloneProgress,OriginalReceivingPrimary>{self.receiver.step_nested(source,native,body,maximum_work_units,grant)}
+ pub fn select_advance<S:RetainedWireByteSource+?Sized>(&self,source:&S,body:usize,maximum_work_units:u64)->Result<OwnedAdvanceSelection,ValueError>{
+  self.receiver.validate(source)?;if !self.receiver.is_ready(){return self.receiver.select_advance(source,body,maximum_work_units)}
+  if !self.policy.is_verified(){return self.policy.select_advance(self.receiver.output.value.as_ref().ok_or_else(||invalid("validated snapshot output is absent"))?,body,maximum_work_units)}
+  Ok(OwnedAdvanceSelection::Local{work:if self.policy.terminal_is_empty(){0}else{self.policy.close_work_demand(body)?}})
+ }
+ pub fn step_nested<S:RetainedWireByteSource+?Sized>(&mut self,source:&S,native:&mut NativeDecodeControl<'_>,body:usize,maximum_work_units:u64,grant:RetainedCloneGrant)->RetainedWorkPoll<RetainedCloneProgress,OriginalReceivingPrimary>{
+  if !self.receiver.is_ready(){return self.receiver.step_nested(source,native,body,maximum_work_units,grant)}
+  if let Err(error)=self.receiver.validate(source).and_then(|()|self.receiver.validate_control(native)){return RetainedWorkPoll::Complete(RetainedWorkOutcome{result:Err(error.into()),work:0})}
+  if self.policy.is_verified(){return RetainedWorkPoll::Complete(RetainedWorkOutcome{result:Err(invalid("verified snapshot policy selected nested work").into()),work:0})}
+  let Some(value)=self.receiver.output.value.as_ref()else{return RetainedWorkPoll::Complete(RetainedWorkOutcome{result:Err(invalid("validated snapshot output is absent").into()),work:0})};
+  self.policy.step_nested(value,native,body,maximum_work_units,grant)
+ }
  pub fn step_poll<S:RetainedWireByteSource+?Sized>(&mut self,source:&S,native:&mut NativeDecodeControl<'_>,body:usize,effect:&mut RetainedAllocationEffect<'_>)->RetainedWorkPoll<RetainedCloneProgress,OriginalReceivingPrimary>{
   if !self.receiver.is_ready(){return self.receiver.step_poll(source,native,body,effect)}
-  let result=(||->Result<RetainedCloneProgress,ValueError>{self.receiver.validate_control(native)?;let demand=self.demands(source,body)?;if self.complete||effect.maximum_work_units()==0||!funds(effect.grant(),demand){return Ok(Default::default())}perform(effect,1)?;let value=self.receiver.output.value.as_ref().ok_or_else(||invalid("validated snapshot output is absent"))?;if (self.checkpoint)(value,self.position)?{self.complete=true}else{self.position=self.position.checked_add(1).ok_or_else(||invalid("snapshot validation frontier overflow"))?}Ok(receipt(demand))})();
-  RetainedWorkPoll::Complete(RetainedWorkOutcome{result:result.map_err(OriginalReceivingPrimary::from),work:effect.performed_work()})
+  if let Err(error)=self.receiver.validate(source).and_then(|()|self.receiver.validate_control(native)){return RetainedWorkPoll::Complete(RetainedWorkOutcome{result:Err(error.into()),work:0})}
+  if self.policy.is_verified(){if self.policy.terminal_is_empty(){return RetainedWorkPoll::Complete(RetainedWorkOutcome{result:Ok(Default::default()),work:0})}return self.policy.close_step(effect).map(|step|step.progress()).map_err(Into::into)}
+  let Some(value)=self.receiver.output.value.as_ref()else{return RetainedWorkPoll::Complete(RetainedWorkOutcome{result:Err(invalid("validated snapshot output is absent").into()),work:0})};
+  self.policy.step_local(value,body,effect)
  }
- pub fn is_ready(&self)->bool{self.complete&&self.receiver.is_ready()}
- pub fn recovery_pending(&self)->bool{self.receiver.recovery_pending()}
- pub fn recover_pending(&mut self,control:&mut semio_framework_value_native_decoding_loan::NativeRetirementDecodeControl<'_, '_>)->RetainedWorkPoll<RetainedCloneProgress,OriginalReceivingPrimary>{self.receiver.recover_pending(control)}
+ pub fn is_ready(&self)->bool{self.receiver.is_ready()&&self.policy.is_verified()&&self.policy.terminal_is_empty()}
+ pub fn recovery_pending(&self)->bool{self.receiver.recovery_pending()||self.policy.recovery_pending()}
+ pub fn recover_pending(&mut self,control:&mut semio_framework_value_native_decoding_loan::NativeRetirementDecodeControl<'_,'_>)->RetainedWorkPoll<RetainedCloneProgress,OriginalReceivingPrimary>{if self.policy.recovery_pending(){self.policy.recover_pending(control)}else{self.receiver.recover_pending(control)}}
  pub fn take_demand(&self)->Result<RetirementDemand,ValueError>{self.receiver.take_demand()}
  pub fn take_into(&mut self,output:&mut Option<T>,grant:RetainedCloneGrant)->Result<RetainedCloneProgress,ValueError>{if !self.is_ready(){return Ok(Default::default())}self.receiver.take_into(output,grant)}
- pub fn close_demands(&self,body:usize)->Result<RetirementDemand,ValueError>{self.receiver.close_demands(body)}
- pub fn close_poll(&mut self,body:usize,effect:&mut RetainedAllocationEffect<'_>)->OriginalRetirementPoll{self.receiver.close_poll(body,effect)}
- pub fn terminal_is_empty(&self)->bool{self.receiver.terminal_is_empty()}
+ pub fn close_demands(&self,body:usize)->Result<RetirementDemand,ValueError>{if !self.policy.terminal_is_empty(){self.policy.close_demands(body)}else{self.receiver.close_demands(body)}}
+ pub fn close_poll(&mut self,body:usize,effect:&mut RetainedAllocationEffect<'_>)->OriginalRetirementPoll{if !self.policy.terminal_is_empty(){self.policy.close_step(effect)}else{self.receiver.close_poll(body,effect)}}
+ pub fn terminal_is_empty(&self)->bool{self.policy.terminal_is_empty()&&self.receiver.terminal_is_empty()}
 }
-impl<T:DslOwnedReceivingRecord+BorrowedDslRecord+Send+'static> semio_os_store_text_io::PagedSnapshotReceiver<T> for ValidatedSnapshotRecordReceiving<T>{
+impl<T:DslOwnedReceivingRecord+BorrowedDslRecord+Send+'static,V:SnapshotValidationPolicy<T>> semio_os_store_text_io::PagedSnapshotReceiver<T> for StatefulValidatedSnapshotRecordReceiving<T,V>{
  fn demands(&self,source:&dyn RetainedWireByteSource,body:usize)->Result<RetirementDemand,ValueError>{self.demands(source,body)}
  fn select_advance(&self,source:&dyn RetainedWireByteSource,body:usize,work:u64)->Result<semio_os_store_text_io::PagedSnapshotAction,ValueError>{Ok(match self.select_advance(source,body,work)?{OwnedAdvanceSelection::Local{work}=>semio_os_store_text_io::PagedSnapshotAction::Local{work},OwnedAdvanceSelection::Nested{work,items}=>semio_os_store_text_io::PagedSnapshotAction::Nested{work,items}})}
  fn step_local(&mut self,source:&dyn RetainedWireByteSource,native:&mut NativeDecodeControl<'_>,body:usize,effect:&mut RetainedAllocationEffect<'_>)->RetainedWorkPoll<RetainedCloneProgress,OriginalReceivingPrimary>{self.step_poll(source,native,body,effect)}
  fn step_nested(&mut self,source:&dyn RetainedWireByteSource,native:&mut NativeDecodeControl<'_>,body:usize,work:u64,grant:RetainedCloneGrant)->RetainedWorkPoll<RetainedCloneProgress,OriginalReceivingPrimary>{self.step_nested(source,native,body,work,grant)}
  fn recovery_pending(&self)->bool{self.recovery_pending()}
- fn recover_pending(&mut self,control:&mut semio_framework_value_native_decoding_loan::NativeRetirementDecodeControl<'_, '_>)->RetainedWorkPoll<RetainedCloneProgress,OriginalReceivingPrimary>{self.recover_pending(control)}
+ fn recover_pending(&mut self,control:&mut semio_framework_value_native_decoding_loan::NativeRetirementDecodeControl<'_,'_>)->RetainedWorkPoll<RetainedCloneProgress,OriginalReceivingPrimary>{self.recover_pending(control)}
  fn is_ready(&self)->bool{self.is_ready()}
  fn take_demand(&self)->Result<RetirementDemand,ValueError>{self.take_demand()}
  fn take_into(&mut self,output:&mut Option<T>,grant:RetainedCloneGrant)->Result<RetainedCloneProgress,ValueError>{self.take_into(output,grant)}
@@ -438,3 +491,7 @@ mod tests;
 #[path="📜️pair/🦀️.rs"]
 mod pair;
 pub use pair::{OriginalArtifactHistoryReadLimits,OriginalArtifactPairBirth,OriginalArtifactPairReceiving,OriginalArtifactPairFailure,OriginalArtifactPairCause,OriginalOwnedPairJob,OriginalPairIdentity,OriginalPairStage,OriginalTypedPairStage,OriginalVerifiedPair};
+
+#[cfg(test)]
+#[path="../../../📜️space-history/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🪙️close/🦀️.rs"]
+pub(crate) mod original_close;

@@ -1,0 +1,29 @@
+{
+  "shells": [
+    {"center":[0,0,0], "radius":2},
+    {"center":[-0.8,0,0], "radius":0.45},
+    {"center":[0.8,0.2,0.2], "radius":0.5}
+  ],
+  "planes": [
+    {"z":0.1, "loops":3, "accepted":true},
+    {"z":0.6, "loops":2, "accepted":true},
+    {"z":0.45, "loops":2, "accepted":false}
+  ],
+  "mixed": {"stock": {"center":[0,0,0],"radius":1}, "tool": {"center":[1,0,0],"radius":1}, "cavity": {"center":[-0.5,0,0],"radius":0.15}, "area":1.8425371202752658},
+  "generatedContact": {
+    "stock": {"center":[0,0,0], "radius":3},
+    "crossing": {"center":[3,0,0], "radius":2},
+    "enclosed": {"center":[1,0.5,0], "radius":1},
+    "planes": [
+      {"z":2, "areaOverPi":5},
+      {"z":3, "areaOverPi":0}
+    ]
+  },
+  "generatedUnionWithCavity": {
+    "stock": {"center": [0, 0, 0], "radius": 6},
+    "independent": {"center": [0, 3.8, 0], "radius": 0.8},
+    "union": [{"center": [-1, 0, 0.5], "radius": 1.4}, {"center": [1, 0, -0.5], "radius": 1.4}],
+    "planes": [{"z": 0, "loops": 3, "area": 101.05189269986121}, {"z": 1, "loops": 2, "area": 104.5836194380042}]
+  },
+  "angularStep":0.07
+}

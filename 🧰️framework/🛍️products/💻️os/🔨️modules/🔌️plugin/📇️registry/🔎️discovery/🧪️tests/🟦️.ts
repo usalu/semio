@@ -118,7 +118,7 @@ test("dev generation withholds an absent descriptor leaf but rejects unsafe ance
     rmSync(join(root, "stale/🔣️.json"));
     const report = generatePluginRegistryReport(root, { packages, staleChannel: "exclude" });
     const result = { entries: report.entries.map((entry) => entry.pluginId), diagnostics: report.diagnostics };
-    const expected = { entries: missingDescriptor.entries, diagnostics: missingDescriptor.diagnostics };
+    const expected = { entries: missingDescriptor.entries, diagnostics: [...parseRegistryChannelDiagnosticsV1(JSON.stringify(missingDescriptor.diagnostics))] };
     expect(result).toEqual(expected);
     expect(new Ajv({ strict: false }).compile({ const: expected })(result)).toBe(true);
     expect(() => generatePluginRegistryReport(root, { packages, staleChannel: "refuse" })).toThrow(/descriptors refused .*stale/);
@@ -290,14 +290,17 @@ for (const row of corpus.retainedSession) test(`retained session reader ${row.id
     mkdirSync(dirname(path), { recursive: true });
     writeFileSync(path, file.text + (file.path === sessionSchema.definitions.Protocol.const.files[0] ? row.sourceSuffix : ""));
   }
-  const workspace = "/repo", invocation = Object.freeze({ capabilities: {} });
+  const { withScriptProcessEnvelope, createScriptProcessEnvelope, createIssuedResourceControlV1 } = await import("../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts");
+  await withScriptProcessEnvelope(createScriptProcessEnvelope({ version: 1, owner: "discovery:session-fixture", maximumElapsedMilliseconds: 30000 }, {}, Date.now()), async invocation => {
+  const workspace = "/repo";
   const ports = {
     schema: sessionSchema, publicationSchema: artifactsStorageSchema, lstat, open, join, resolve,
     parseDeployedRegistryEntryV1, parseProjectedPlaygroundV1, registryModuleDirectories, buildPlaygroundSession, renderPlaygroundSessionTypeScript,
     PLAYGROUND_SESSION_ARTIFACT_KEY: sessionSchema.definitions.Protocol.const.files[0],
     playgroundSessionsRootV1: () => root,
     readNativeCallerAuthorityV1: () => ({ repositoryRoot: workspace, original: { buildMode: "prototype" } }),
-    scriptCompilerAdmissionControlV1: () => ({}),
+    scriptCompilerAdmissionControlV1: () => createIssuedResourceControlV1(invocation, "discovery:session-reader", 0),
+    sameCallerCheckoutV1: () => true,
     checkResourceLeaseControl: () => {},
     withRepositoryCacheStoreV1: (_workspace: unknown, _partition: unknown, _invocation: unknown, phase: unknown, body: (store: unknown, phase: unknown) => Promise<unknown>) => body({ storage: {}, control: {} }, phase),
     withRepositoryArtifactV1: (_options: unknown, body: (reader: unknown) => Promise<unknown>) => body({}),
@@ -317,6 +320,7 @@ for (const row of corpus.retainedSession) test(`retained session reader ${row.id
   const preFix = refreshPlaygroundSessionPublicationV1(projection, () => api.withPlaygroundSessionV1(workspace, invocation, "portable", async (_session: unknown, current: unknown) => current), async () => {});
   if (row.retained) expect(await preFix).toBe(false);
   else await expect(preFix).rejects.toThrow("Session Source differs");
+  });
 });
 
 test("the dev playground serve command reads the retained session with the stale-tolerant reader", () => {
@@ -347,7 +351,20 @@ test("playground bootstrap reports its catalog and session boundaries", async ()
     ts.forEachChild(node, visit);
   };
   visit(serve);
-  expect(calls.filter(value => fixture.includes(value))).toEqual(fixture);
+  expect(calls).toContain(fixture[0]!);
+  const sessionStage = (function find(node: import("typescript").Node): import("typescript").CallExpression | undefined {
+    if (ts.isCallExpression(node) && node.expression.getText(source) === "runPlaygroundStageV1" && node.arguments[1] && ts.isStringLiteral(node.arguments[1]) && node.arguments[1].text === "session") return node;
+    return ts.forEachChild(node, find);
+  })(serve);
+  expect(sessionStage).toBeDefined();
+  expect(ts.isAwaitExpression(sessionStage!.parent)).toBe(true);
+  expect(sessionStage!.getStart(source)).toBeGreaterThan(source.text.indexOf('"playground:catalog-projection"', serve.getStart(source)));
+  const ensure = source.statements.find((node): node is import("typescript").FunctionDeclaration => ts.isFunctionDeclaration(node) && node.name?.text === "ensurePlaygroundSessionV1")!;
+  calls.length = 0;
+  visit(ensure);
+  expect(calls.filter(value => fixture.includes(value))).toEqual(fixture.slice(1));
+  const handler = readFileSync(resolve(import.meta.dirname, "../../../../../../🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🎮️playground/🧱️stages/🏭️handlers/🟦️.ts"), "utf8");
+  expect(handler).toMatch(/case "session":\s*return \{ refreshed: await playground\.ensurePlaygroundSessionV1/);
 });
 
 test("selected descriptor inspection leaves unrelated identity failures isolated",()=>{

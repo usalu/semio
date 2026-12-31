@@ -8,6 +8,8 @@ pub mod editor {
     pub mod remodeling {
         #[path = "."]
         pub mod commands {
+            #[path = "../../../🎚️set-export-option/🦀️.rs"]
+            pub mod set_export_option;
             #[path = "../../../📐️align/🦀️.rs"]
             pub mod align;
             #[path = "../../../📦️export-mesh-file/🦀️.rs"]

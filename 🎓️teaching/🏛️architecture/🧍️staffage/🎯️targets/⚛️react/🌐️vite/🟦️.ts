@@ -48,6 +48,9 @@ export const STAFFAGE_ASSET_REFRESH = "\nif (import.meta.hot) import.meta.hot.ac
 /** 🔖️ The import query under which a catalog rendition file is served as a module the plugin itself reads, so every catalog read of a build goes through one gate. */
 export const STAFFAGE_RENDITION_QUERY = "?staffage-rendition";
 
+/** 🍂️ The import query under which a season file is served compressed, like a rendition. */
+export const STAFFAGE_SEASON_QUERY = "?staffage-season";
+
 /** 🗂️ The compressed startup manifest import. */
 export const STAFFAGE_MANIFEST_QUERY = "?staffage-manifest";
 
@@ -253,7 +256,7 @@ export function staffageAssetVitePlugin(release = false, options: StaffageAssetO
       });
     },
     resolveId(id, importer) {
-      const query = [STAFFAGE_ASSET_HEAD_QUERY, STAFFAGE_ASSET_QUERY, STAFFAGE_RENDITION_QUERY, STAFFAGE_MANIFEST_QUERY, STAFFAGE_BOOTSTRAP_QUERY].find((candidate) => id.endsWith(candidate));
+      const query = [STAFFAGE_ASSET_HEAD_QUERY, STAFFAGE_ASSET_QUERY, STAFFAGE_RENDITION_QUERY, STAFFAGE_SEASON_QUERY, STAFFAGE_MANIFEST_QUERY, STAFFAGE_BOOTSTRAP_QUERY].find((candidate) => id.endsWith(candidate));
       if (query === undefined) return null;
       const path = id.slice(0, -query.length);
       const from = importer === undefined ? root : dirname(importer.split("?")[0]!);

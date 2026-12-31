@@ -1,0 +1,9 @@
+# BIM interactive acceptance, 16:45 UTC
+
+No actual built candidate has yet passed native compilation, the full release browser suite, required visual review, House/Office/empty speed measurement, or either historical upgrade cohort. The real Chromium smoke established the ShellHost file-drop listener only. It did not open a model or test the packaged candidate. Existing passing harness tests and disposable installation rehearse evidence handling rather than product behavior.
+
+A concrete previous user-facing failure remains unresolved at candidate-browser scope: build 17b rejected the German wall axis `0; 0 → 7,5; 0` with `bim.set.value-invalid`. The frozen source selects the parser and fixture repair, but neither an exact-candidate native run nor a browser edit and reload has proven it. The ticket BIM TypeScript/MJS files do not contain that literal; inspect dynamically constructed checks before claiming full-suite coverage. Add a German browser check of the actual edit, stored endpoints and reload if no equivalent exists.
+
+The full gate requires a bilingual editor/viewer role round-trip and semantic wall preview, as well as manual verdicts for designated visual checks; these are authored but not executed on the candidate. A 256×256 sampled canvas hash can reflect unrelated pixels or collide and is not by itself semantic proof. The commit-drag speed p95 has only one authored observation. The speed gate rejects missing required samples and recalculates p95 for its prescribed action set; its result should retain those sampling limits. Verified historic baseline bytes and synthetic cache upgrade tests do not constitute a real browser upgrade of either cohort.
+
+Run the exact guarded compiler/build, compact package and captured full suite only after the pending native source and lock receipts exist. Bind browser, visual, speed and upgrade evidence to that candidate before local installation. No native or browser job was launched for this audit.

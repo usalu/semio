@@ -2,7 +2,7 @@
 
 use semio_framework_pack_json::Value;
 use semio_plugin::{scene_surface, BuiltNode, TableScene, UiAssemblyResult};
-use semio_s_artifact_nest_2d_schema::standards::v1::subsets::any::schema::snapshot::Nest2dSnapshot;
+use semio_s_artifact_nest_2d_schema::standards::v1::subsets::any::schema::snapshot::{Nest2dLinearSnapshot, Nest2dSnapshot};
 use semio_ui_locale::Locale;
 
 /// 🫳️ The drag type the layout canvas accepts.
@@ -49,6 +49,9 @@ pub fn draggable_table(window: &str, locale: Locale, name: (&'static str, &'stat
 
 /// 📇️ The figures first, then one row per broken rule.
 pub fn report_rows(document: &Nest2dSnapshot, locale: Locale) -> Vec<(String, Vec<String>)> {
+    if let Some(linear) = &document.rules.linear {
+        return linear_report_rows(linear, super::linear_preview(document, None).as_deref(), locale);
+    }
     let figures = super::figures(document);
     let say = |en: &'static str, de: &'static str| semio_plugin::surface_name(locale, en, de).to_string();
     let mut rows: Vec<(String, Vec<String>)> = [
@@ -68,3 +71,25 @@ pub fn report_rows(document: &Nest2dSnapshot, locale: Locale) -> Vec<(String, Ve
     rows
 }
 
+pub fn linear_report_rows(linear: &Nest2dLinearSnapshot, result: Option<&crate::inferences::linear::Nest2dLinearResult>, locale: Locale) -> Vec<(String, Vec<String>)> {
+    let say = |en, de| semio_plugin::surface_name(locale, en, de).to_string();
+    let Some(result) = result else {
+        return vec![("phase".into(), vec![say("Solver status", "Status der Optimierung"), say("Start nesting in the editor", "Verschachtelung im Editor starten")])];
+    };
+    let Some((target, material)) = crate::io::interchange::report::linear_lengths(linear, result) else { return Vec::new() };
+    let placed = result.placements.len();
+    let unplaced = result.unplaced.len();
+    let pending = linear.elements.len().saturating_sub(placed.saturating_add(unplaced));
+    let utilisation = if target > 0.0 { material / target } else { 0.0 };
+    let mut rows: Vec<_> = [
+        ("placed", say("Placed elements", "Platzierte Elemente"), placed.to_string()),
+        ("unplaced", say("Unplaced elements", "Nicht platzierte Elemente"), unplaced.to_string()),
+        ("target-length", say("Curve length", "Kurvenlänge"), format!("{target:.1} mm")),
+        ("material-length", say("Placed material length", "Länge des platzierten Materials"), format!("{material:.1} mm")),
+        ("utilisation", say("Curve utilisation", "Kurvenauslastung"), format!("{:.1} %", utilisation * 100.0)),
+    ].into_iter().map(|(id, name, value)| (id.to_string(), vec![name, value])).collect();
+    if pending > 0 {
+        rows.push(("pending".into(), vec![say("Elements remaining to process", "Noch zu verarbeitende Elemente"), pending.to_string()]));
+    }
+    rows
+}

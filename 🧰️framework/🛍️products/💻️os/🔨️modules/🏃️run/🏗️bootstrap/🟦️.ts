@@ -51,7 +51,11 @@ export class WorkflowRunScript extends BundleScript{
    return withRepositoryPublishedCargoExecutableV1(manifest,name,workspace,"release",invocation,control,async(binary,phase)=>{
     if(binary.receipt.digest!==expected)throw Error("Workflow executable differs from its owned build");
     return withRunComponentModelsV1(workspace,invocation,{sourceRoot,sourceDigest:digest},pluginIds,(models,modelPhase)=>
-     runOwnedCommand(binary.path,["--component-models",models,...args],process.cwd(),"workflow:run",0,{env:{...binary.environment,SEMIO_PLUGIN_CATALOG:catalogRoot},signal:AbortSignal.any([phase.signal,modelPhase.signal]),output:{stream:true}}));
+     runOwnedCommand(binary.path,["--component-models",models,...args],process.cwd(),"workflow:run",0,{
+      env:{...binary.environment,SEMIO_PLUGIN_CATALOG:catalogRoot},
+      signal:AbortSignal.any([phase.signal,modelPhase.signal]),
+      output:{maximumBytes:134_217_728,maximumLines:65_536,stream:true},
+     }));
    },{sourceRoot});
   };
   if(sourceDigest){

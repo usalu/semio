@@ -6,7 +6,8 @@
     "candidateSha256",
     "releaseSha256",
     "baselineSha256",
-    "cohorts"
+    "cohorts",
+    "suiteSha256"
   ],
   "properties": {
     "schema": {
@@ -117,14 +118,15 @@
                           "previous asset remains in the release cache",
                           "cached range did not reach the host",
                           "cached previous asset range survives the update",
-                          "the drawing survives the update",
+                          "the original wall identities and axes survive the update",
                           "drawing goes on",
                           "and is kept over a reload",
                           "no notice after the reload",
                           "no refused request",
                           "no error",
                           "the stored file is kept and work goes on",
-                          "the edited file downloads unchanged"
+                          "the edited file downloads unchanged",
+                          "the original wall identities and axes survive reload"
                         ]
                       },
                       "pass": {
@@ -138,6 +140,10 @@
           }
         }
       }
+    },
+    "suiteSha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
     }
   },
   "$schema": "http://json-schema.org/draft-07/schema#"

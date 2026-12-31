@@ -1,0 +1,5 @@
+# Exact box GLB attachment
+
+The new topology solid-exchange GLB child borrows SEMIO_brep bytes through the existing first-party GlbAttachmentLocator. It checks a complete version-2 container and a single scene, root node, mesh, primitive and embedded buffer; nonidentity transforms, child nodes, skin/morph/animation and unsupported node extensions are refused. Explicit identity TRS or matrix is accepted. The caller still decodes and recognizes the topology; this extraction does not claim that arbitrary glTF mesh geometry matches the attachment or perform complete glTF semantic validation.
+
+The Rust law uses the existing neutral unit-cube exchange and checks exact borrowed bytes, identity and transformed placement, multiple nodes, animation, missing position, bad attachment extent, truncation and trailing bytes. The independent glTF-Transform oracle built the same GLB, opened one scene and mesh, and recovered the identical neutral attachment; it passed. The child parses with tree-sitter and scoped repo limits reported nothing near or over. Native compilation and execution of the Rust law await the coordinated shared check.

@@ -1,0 +1,740 @@
+{
+  "$schema": "../../../../🧬️schema/🌱️habitat/🔣️.json",
+  "version": "semio.staffage-habitat/v1",
+  "habitat": {
+    "asset": "apple-tree",
+    "species": "Malus domestica (Suckow) Borkh. 'orchard standard'",
+    "family": "Rosaceae",
+    "habit": "deciduous",
+    "origin": {
+      "en": "A cultivated hybrid complex whose main ancestor is Malus sieversii of the Tian Shan; grown worldwide in temperate climates.",
+      "de": "Ein Kulturhybrid, dessen Hauptvorfahr Malus sieversii aus dem Tian Shan ist; weltweit in gemäßigten Klimaten angebaut."
+    },
+    "climate": {
+      "hardinessC": -40,
+      "chillDays": 60,
+      "coldestMonthC": 14,
+      "warmthK": 1400,
+      "warmestMonthC": [
+        13,
+        25
+      ],
+      "precipitationMm": [
+        500,
+        1500
+      ],
+      "limitC": -2
+    },
+    "site": {
+      "light": "full-sun",
+      "moisture": "fresh",
+      "soil": {
+        "en": "Deep, humus-rich, well-drained loam",
+        "de": "Tiefgründiger, humoser, durchlässiger Lehm"
+      },
+      "ph": [
+        5.5,
+        7.5
+      ],
+      "elevationM": [
+        0,
+        1500
+      ],
+      "spacingM": 10,
+      "notes": {
+        "en": "Meadow orchard standard; needs a second variety nearby for pollination and suffers in waterlogged soil or late-frost hollows.",
+        "de": "Streuobst-Hochstamm; braucht eine zweite Sorte in der Nähe zur Bestäubung und leidet bei Staunässe oder in Spätfrostsenken."
+      }
+    },
+    "regions": [
+      {
+        "id": "origin-europe",
+        "title": {
+          "en": "Europe (orchard heartland and origin of the orchard standard)",
+          "de": "Europa (Obstbaugebiet und Herkunft des Hochstamms)"
+        },
+        "kind": "cultivated",
+        "ring": [
+          [
+            -9,
+            37
+          ],
+          [
+            -9,
+            43
+          ],
+          [
+            -2,
+            44
+          ],
+          [
+            -5,
+            48
+          ],
+          [
+            2,
+            51
+          ],
+          [
+            -5,
+            50
+          ],
+          [
+            -10,
+            52
+          ],
+          [
+            -7,
+            58
+          ],
+          [
+            5,
+            59
+          ],
+          [
+            12,
+            64
+          ],
+          [
+            25,
+            65
+          ],
+          [
+            40,
+            60
+          ],
+          [
+            42,
+            52
+          ],
+          [
+            38,
+            47
+          ],
+          [
+            28,
+            45
+          ],
+          [
+            28,
+            41
+          ],
+          [
+            22,
+            37
+          ],
+          [
+            13,
+            38
+          ],
+          [
+            8,
+            44
+          ],
+          [
+            0,
+            39
+          ],
+          [
+            -5,
+            36
+          ]
+        ]
+      },
+      {
+        "id": "east-north-america-cultivated",
+        "title": {
+          "en": "Eastern North America",
+          "de": "Östliches Nordamerika"
+        },
+        "kind": "cultivated",
+        "ring": [
+          [
+            -97,
+            33
+          ],
+          [
+            -84,
+            31
+          ],
+          [
+            -77,
+            34
+          ],
+          [
+            -70,
+            42
+          ],
+          [
+            -60,
+            46
+          ],
+          [
+            -67,
+            49
+          ],
+          [
+            -80,
+            46
+          ],
+          [
+            -90,
+            48
+          ],
+          [
+            -97,
+            49
+          ]
+        ]
+      },
+      {
+        "id": "west-north-america-cultivated",
+        "title": {
+          "en": "Western North America",
+          "de": "Westliches Nordamerika"
+        },
+        "kind": "cultivated",
+        "ring": [
+          [
+            -124,
+            39
+          ],
+          [
+            -119,
+            36
+          ],
+          [
+            -114,
+            42
+          ],
+          [
+            -115,
+            50
+          ],
+          [
+            -124,
+            52
+          ],
+          [
+            -128,
+            51
+          ],
+          [
+            -124,
+            46
+          ]
+        ]
+      },
+      {
+        "id": "east-asia-cultivated",
+        "title": {
+          "en": "East Asia",
+          "de": "Ostasien"
+        },
+        "kind": "cultivated",
+        "ring": [
+          [
+            102,
+            30
+          ],
+          [
+            108,
+            23
+          ],
+          [
+            121,
+            28
+          ],
+          [
+            122,
+            38
+          ],
+          [
+            130,
+            33
+          ],
+          [
+            141,
+            36
+          ],
+          [
+            145,
+            44
+          ],
+          [
+            135,
+            45
+          ],
+          [
+            126,
+            46
+          ],
+          [
+            110,
+            40
+          ],
+          [
+            103,
+            36
+          ]
+        ]
+      },
+      {
+        "id": "new-zealand-cultivated",
+        "title": {
+          "en": "New Zealand",
+          "de": "Neuseeland"
+        },
+        "kind": "cultivated",
+        "ring": [
+          [
+            166,
+            -46
+          ],
+          [
+            171,
+            -44
+          ],
+          [
+            173,
+            -40
+          ],
+          [
+            173,
+            -35
+          ],
+          [
+            178,
+            -38
+          ],
+          [
+            175,
+            -42
+          ],
+          [
+            171,
+            -46
+          ],
+          [
+            168,
+            -47
+          ]
+        ]
+      },
+      {
+        "id": "south-east-australia-cultivated",
+        "title": {
+          "en": "South-eastern Australia",
+          "de": "Südostaustralien"
+        },
+        "kind": "cultivated",
+        "ring": [
+          [
+            138,
+            -35
+          ],
+          [
+            144,
+            -39
+          ],
+          [
+            148,
+            -43
+          ],
+          [
+            151,
+            -34
+          ],
+          [
+            150,
+            -30
+          ],
+          [
+            145,
+            -35
+          ],
+          [
+            140,
+            -33
+          ]
+        ]
+      },
+      {
+        "id": "chile-cultivated",
+        "title": {
+          "en": "Central and southern Chile",
+          "de": "Mittel- und Südchile"
+        },
+        "kind": "cultivated",
+        "ring": [
+          [
+            -73,
+            -33
+          ],
+          [
+            -70,
+            -33
+          ],
+          [
+            -71,
+            -41
+          ],
+          [
+            -72,
+            -46
+          ],
+          [
+            -74,
+            -43
+          ],
+          [
+            -73,
+            -37
+          ]
+        ]
+      }
+    ],
+    "indoor": false,
+    "planting": [
+      {
+        "id": "bare-root",
+        "title": {
+          "en": "Bare-root",
+          "de": "Wurzelnackt"
+        },
+        "meanC": [
+          1,
+          12
+        ],
+        "depthM": 0.35,
+        "stages": [
+          "leaf-fall",
+          "dormant"
+        ]
+      },
+      {
+        "id": "root-ball",
+        "title": {
+          "en": "Root ball",
+          "de": "Mit Wurzelballen"
+        },
+        "meanC": [
+          2,
+          15
+        ],
+        "depthM": 0.45,
+        "stages": [
+          "leaf-fall",
+          "dormant"
+        ]
+      },
+      {
+        "id": "container",
+        "title": {
+          "en": "Container",
+          "de": "Containerware"
+        },
+        "meanC": [
+          5,
+          22
+        ],
+        "depthM": 0.4
+      }
+    ],
+    "calendar": [
+      {
+        "id": "dormant",
+        "title": {
+          "en": "Dormant",
+          "de": "Winterruhe"
+        },
+        "description": {
+          "en": "Bare crown: scaly, cracked grey-brown bark on the stem, knobby fruit spurs on the arching limbs, small pressed leaf buds and fatter, woolly flower buds 5 mm long.",
+          "de": "Kahle Krone: schuppig-rissige graubraune Rinde am Stamm, knorrige Fruchtspieße an den bogigen Ästen, kleine anliegende Blattknospen und dickere, filzige Blütenknospen von 5 mm."
+        },
+        "all": [
+          {
+            "kind": "after",
+            "since": "leaf-fall",
+            "days": 20
+          }
+        ]
+      },
+      {
+        "id": "bud-burst",
+        "title": {
+          "en": "Bud burst",
+          "de": "Austrieb"
+        },
+        "description": {
+          "en": "Buds have opened into small rosettes of folded grey-green leaves 1 to 3 cm long with tight red-pink flower buds in their middle; the limbs still show clearly.",
+          "de": "Die Knospen sind zu kleinen Rosetten gefalteter graugrüner Blätter von 1 bis 3 cm aufgebrochen, darin dicht gedrängte rotrosa Blütenknospen; die Äste sind noch deutlich zu sehen."
+        },
+        "all": [
+          {
+            "kind": "chill",
+            "since": "dormant",
+            "days": 60
+          },
+          {
+            "kind": "warmth",
+            "since": "dormant",
+            "baseC": 6,
+            "sumK": 45
+          }
+        ],
+        "latest": [
+          {
+            "kind": "warmth",
+            "since": "dormant",
+            "baseC": 5,
+            "sumK": 420
+          }
+        ]
+      },
+      {
+        "id": "flowering",
+        "title": {
+          "en": "Blossom",
+          "de": "Blüte"
+        },
+        "description": {
+          "en": "The crown is covered in clusters of five-petalled flowers 3 to 4 cm across, white flushed pink outside with yellow anthers, pink buds between them, over fresh green young leaves 3 to 5 cm long.",
+          "de": "Die Krone ist mit Büscheln fünfzähliger Blüten von 3 bis 4 cm bedeckt, weiß mit rosa Außenseite und gelben Staubbeuteln, dazwischen rosa Knospen, darunter frischgrüne junge Blätter von 3 bis 5 cm."
+        },
+        "all": [
+          {
+            "kind": "warmth",
+            "since": "bud-burst",
+            "baseC": 5,
+            "sumK": 135
+          }
+        ],
+        "latest": [
+          {
+            "kind": "day-length",
+            "when": "below",
+            "hours": 13.5
+          },
+          {
+            "kind": "after",
+            "since": "bud-burst",
+            "days": 75
+          }
+        ]
+      },
+      {
+        "id": "full-leaf",
+        "title": {
+          "en": "Full leaf, fruit set",
+          "de": "Volles Laub, Fruchtansatz"
+        },
+        "description": {
+          "en": "Petals have fallen; a closed crown of oval, finely toothed leaves 5 to 10 cm long, dark green above and grey felted below, with green fruitlets of 1 to 2 cm on the spurs.",
+          "de": "Die Blütenblätter sind abgefallen; eine geschlossene Krone aus ovalen, fein gesägten Blättern von 5 bis 10 cm, oben dunkelgrün, unten graufilzig, an den Fruchtspießen grüne Fruchtansätze von 1 bis 2 cm."
+        },
+        "all": [
+          {
+            "kind": "after",
+            "since": "flowering",
+            "days": 14
+          }
+        ]
+      },
+      {
+        "id": "fruit-green",
+        "title": {
+          "en": "Green fruit",
+          "de": "Grüne Früchte"
+        },
+        "description": {
+          "en": "Full dark green leaves and hard green apples of 4 to 6 cm in ones to threes on the spurs; the limbs begin to bend.",
+          "de": "Volles dunkelgrünes Laub und harte grüne Äpfel von 4 bis 6 cm, einzeln bis zu dritt an den Fruchtspießen; die Äste beginnen sich zu biegen."
+        },
+        "all": [
+          {
+            "kind": "warmth",
+            "since": "full-leaf",
+            "baseC": 5,
+            "sumK": 450
+          }
+        ],
+        "latest": [
+          {
+            "kind": "day-length",
+            "when": "below",
+            "hours": 13.5
+          },
+          {
+            "kind": "after",
+            "since": "full-leaf",
+            "days": 75
+          }
+        ]
+      },
+      {
+        "id": "fruit-ripe",
+        "title": {
+          "en": "Ripe fruit",
+          "de": "Reife Früchte"
+        },
+        "description": {
+          "en": "Ripe apples of 6 to 8 cm, yellow-green with red cheeks, weigh the limbs down; leaves dark green, slightly dull, the first windfalls in the grass.",
+          "de": "Reife Äpfel von 6 bis 8 cm, gelbgrün mit roten Backen, ziehen die Äste nach unten; das Laub dunkelgrün und etwas stumpf, erstes Fallobst im Gras."
+        },
+        "all": [
+          {
+            "kind": "warmth",
+            "since": "fruit-green",
+            "baseC": 5,
+            "sumK": 1150
+          }
+        ],
+        "latest": [
+          {
+            "kind": "day-length",
+            "when": "below",
+            "hours": 11.8
+          },
+          {
+            "kind": "after",
+            "since": "fruit-green",
+            "days": 60
+          }
+        ]
+      },
+      {
+        "id": "autumn-colour",
+        "title": {
+          "en": "Autumn colour",
+          "de": "Herbstfärbung"
+        },
+        "description": {
+          "en": "The fruit is picked or fallen; the leaves turn dull yellow with brown blotches, a few stay green, and the crown begins to thin.",
+          "de": "Die Früchte sind geerntet oder gefallen; das Laub färbt sich stumpf gelb mit braunen Flecken, einiges bleibt grün, die Krone lichtet sich."
+        },
+        "all": [
+          {
+            "kind": "day-length",
+            "when": "below",
+            "hours": 11.8
+          },
+          {
+            "kind": "cold",
+            "since": "fruit-ripe",
+            "baseC": 15,
+            "sumK": 20
+          }
+        ],
+        "latest": [
+          {
+            "kind": "day-length",
+            "when": "below",
+            "hours": 10.6
+          },
+          {
+            "kind": "after",
+            "since": "fruit-ripe",
+            "days": 60
+          }
+        ]
+      },
+      {
+        "id": "leaf-fall",
+        "title": {
+          "en": "Leaf fall",
+          "de": "Laubfall"
+        },
+        "description": {
+          "en": "Half to nearly all leaves are gone; the rest hang dull yellow-brown and drop, the litter lies under the crown, fruit spurs, buds and a few forgotten fruits show on the bare limbs.",
+          "de": "Die Hälfte bis fast alle Blätter sind abgefallen; der Rest hängt stumpf gelbbraun und fällt, das Laub liegt unter der Krone, an den kahlen Ästen sieht man Fruchtspieße, Knospen und einzelne vergessene Früchte."
+        },
+        "all": [
+          {
+            "kind": "after",
+            "since": "autumn-colour",
+            "days": 18
+          }
+        ]
+      }
+    ],
+    "authored": "fruit-green",
+    "steady": "full-leaf",
+    "references": [
+      {
+        "id": "dwd-journal",
+        "citation": "Deutscher Wetterdienst (2021): Phänologie-Journal Nr. 57, December 2021.",
+        "url": "https://dwdbib.dwd.de/retrosammlung/download/pdf/712970"
+      },
+      {
+        "id": "ncsu-malus-domestica",
+        "citation": "North Carolina State University Extension, Plant Toolbox: Malus domestica. Hardiness: USDA zones 4a to 9b (-34.4 °C); the file's -40 °C is an estimate from orchards in interior Alaska and Manitoba. Fruit ripens in late summer and autumn.",
+        "url": "https://plants.ces.ncsu.edu/plants/malus-domestica/"
+      },
+      {
+        "id": "apfga-fairbanks",
+        "citation": "Alaska Pioneer Fruit Growers Association, Fruit trees in interior Alaska",
+        "url": "https://www.apfga.org/fruit-trees-in-interior-alaska/"
+      },
+      {
+        "id": "wiki-huonville",
+        "citation": "Wikipedia, Huonville",
+        "url": "https://en.wikipedia.org/wiki/Huonville"
+      },
+      {
+        "id": "uaf-fruit",
+        "citation": "University of Alaska Fairbanks, Cooperative Extension, Growing tree fruits in Alaska",
+        "url": "https://www.uaf.edu/ces/publications/database/gardening/growing-tree-fruits.php"
+      }
+    ],
+    "observations": [
+      {
+        "station": "frankfurt-am-main",
+        "stage": "flowering",
+        "from": 102,
+        "to": 130,
+        "reference": "dwd-journal"
+      },
+      {
+        "station": "berlin",
+        "stage": "flowering",
+        "from": 102,
+        "to": 130,
+        "reference": "dwd-journal"
+      },
+      {
+        "station": "frankfurt-am-main",
+        "stage": "fruit-ripe",
+        "from": 213,
+        "to": 334,
+        "reference": "ncsu-malus-domestica"
+      }
+    ],
+    "source": "literature",
+    "estimates": [
+      "climate.hardinessC",
+      "climate.chillDays",
+      "climate.warmthK",
+      "climate.warmestMonthC",
+      "climate.precipitationMm",
+      "climate.limitC",
+      "site.light",
+      "site.moisture",
+      "site.soil",
+      "site.ph",
+      "site.elevationM",
+      "site.spacingM",
+      "site.notes",
+      "regions.origin-europe",
+      "regions.east-north-america-cultivated",
+      "regions.west-north-america-cultivated",
+      "regions.east-asia-cultivated",
+      "regions.new-zealand-cultivated",
+      "regions.south-east-australia-cultivated",
+      "regions.chile-cultivated",
+      "planting",
+      "calendar",
+      "climate.coldestMonthC"
+    ]
+  }
+}

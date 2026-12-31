@@ -1,7 +1,9 @@
 //! 👷️ Worker fault and receiving custody are prepared under the actual admitting source before native ownership.
 use super::*;
 use semio_framework_job_payload::{RetainedPayloadBuilder,JOB_PAYLOAD_PROCESS_OWNED_BYTES,JOB_PAYLOAD_PROCESS_BYTES,JOB_PAYLOAD_PAGE_BYTES};
-const ORIGINAL_WORKER_FAULT:&[u8]=b"job-session.terminal-fault";
+/// 🧯️ Canonical pre-admitted worker fallback, shared with the closed cleanup vocabulary.
+pub const ORIGINAL_WORKER_FAULT: &[u8] = include_bytes!("🧬️schema/🧯️terminal-fault.json");
+const _: () = assert!(ORIGINAL_WORKER_FAULT.len() <= JOB_PAYLOAD_PAGE_BYTES);
 
 /// 🎟️ The actual admitting source owns this canonical fault Builder and one genuine receiving origin.
 pub struct OriginalWorkerPageReservation{origin:OriginalJobReturnOrigin,fault:Option<Box<RetainedPayloadBuilder>>,binding:Option<OriginalSourceBinding>,returned:Option<OriginalJobOutcome>,pending_continuation:Option<OriginalJobContinuation>,closing:bool}

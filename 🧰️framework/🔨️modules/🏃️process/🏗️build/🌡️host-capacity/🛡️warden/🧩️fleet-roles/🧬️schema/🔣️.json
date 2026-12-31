@@ -1,0 +1,22 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "title": "FleetRoles",
+ "description": "The processes of the fleet program by role, so that `others` says what each of them holds: the sync program and every script it or the build agent starts. A process is a role when its command line starts `program` (by base name), then names `script` where given, then `argument`. `label` is the command of a role row: `part` is `own` (the processes of the role, its launcher included) or `children` (what runs below it and is no role itself and has no booking of its own); `measure` is `footprint` when the kernel charge of every counted process was read, else `resident`.",
+ "policy": {
+  "label": "role {role} · {part} · {measure}",
+  "roles": [
+   {"role": "replica", "program": "repo", "argument": "replica run"},
+   {"role": "build-agent", "program": "bun", "script": "🌐️remote-execution/🛰️sidecar/🟦️.ts", "argument": "agent"},
+   {"role": "build-scheduler", "program": "bun", "script": "🌐️remote-execution/🛰️sidecar/🟦️.ts", "argument": "scheduler"},
+   {"role": "build-cache", "program": "bun", "script": "🌐️remote-execution/🛰️sidecar/🟦️.ts", "argument": "cache"},
+   {"role": "compile-health", "program": "bun", "script": "🌐️remote-execution/🛰️sidecar/🟦️.ts", "argument": "health"},
+   {"role": "graph", "program": "bun", "script": "🌐️remote-execution/🛰️sidecar/🟦️.ts", "argument": "graph"},
+   {"role": "pool", "program": "bun", "script": "🌐️remote-execution/🛰️sidecar/🟦️.ts", "argument": "pool"},
+   {"role": "ready", "program": "bun", "script": "🌐️remote-execution/🛰️sidecar/🟦️.ts", "argument": "ready"},
+   {"role": "spool", "program": "bun", "script": "🌐️remote-execution/🛰️sidecar/🟦️.ts", "argument": "spool"},
+   {"role": "fleet-power", "program": "bun", "script": "🔋️power/🛰️sidecar.ts", "argument": "sidecar"},
+   {"role": "fleet-host", "program": "bun", "script": "🚢️fleet-status/🖥️hosts/🛰️sidecar/🟦️.ts", "argument": "sidecar"},
+   {"role": "fleet-mesh", "program": "bun", "script": "🧷️sidecars/🚑️healer/🟨️.mjs", "argument": "sidecar"}
+  ]
+ }
+}

@@ -33,5 +33,12 @@ pub fn definition() -> WindowKindDefinition {
 /// 🖼️ The figures and broken rules.
 pub fn render(document: &Nest2dSnapshot, locale: Locale) -> UiAssemblyResult<BuiltNode> {
     use crate::scene::tables::{report_rows, table, REPORT_COLUMNS};
-    table(WINDOW, locale, ("Nesting report", "Verschachtelungsbericht"), &REPORT_COLUMNS, report_rows(document, locale), None)
+    let rows = if document.rules.linear.is_some() { linear_rows(document, locale) } else { report_rows(document, locale) };
+    table(WINDOW, locale, ("Nesting report", "Verschachtelungsbericht"), &REPORT_COLUMNS, rows, None)
+}
+
+pub(crate) fn linear_rows(document: &Nest2dSnapshot, locale: Locale) -> Vec<(String, Vec<String>)> {
+    let Some(plan) = document.rules.linear.as_ref() else { return Vec::new() };
+    let result = super::super::super::linear_result(document);
+    crate::scene::tables::linear_report_rows(plan, result.as_deref(), locale)
 }

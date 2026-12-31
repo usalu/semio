@@ -7,7 +7,7 @@ comment none
 document = envelope? snapshot
 envelope = "semio" "stdio.gltf.dsl" "v1"
 snapshot = snapshot-field+
-snapshot-field = "schema" "=" text | "source-form" "=" source-form | "document" "=" gltf-document | "buffers" "=" "[" resolved-buffer* "]"
+snapshot-field = "schema" "=" text | "source-form" "=" source-form | "omitted-opaque-glb-chunks" "=" boolean | "document" "=" gltf-document | "buffers" "=" "[" resolved-buffer* "]"
 source-form = "json" | "glb"
 resolved-buffer = "{" "bytes" "=" integers "}"
 gltf-document = gltf-document-field+

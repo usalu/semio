@@ -2,4 +2,5 @@
 type Nest3dTransient {
   held: [String!]!
   measure: [Float!]!
+  waitingPage: Int!
 }

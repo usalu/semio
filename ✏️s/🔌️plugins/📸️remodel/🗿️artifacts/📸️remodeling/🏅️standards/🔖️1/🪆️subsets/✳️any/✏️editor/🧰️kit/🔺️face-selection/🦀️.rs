@@ -16,6 +16,12 @@ const DEPTH_SLACK: f64 = 0.005;
 /// 👆️ Pixels a pointer may wander and still be a click.
 const CLICK_PIXELS: f64 = 4.0;
 
+/// 🩹️ Pixels around the clicked face a click still takes with it.
+pub const PATCH_PIXELS: f64 = 16.0;
+
+/// 📐️ Least cosine between the clicked face and a face of its patch: 60 degrees.
+const PATCH_FACING: f64 = 0.5;
+
 /// 🔑️ The name of one stored mesh, so a selection made on another mesh matches nothing.
 pub fn mesh_key(content_id: &str) -> String {
     format!("{:016x}", content_id.bytes().fold(0xcbf2_9ce4_8422_2325_u64, |hash, byte| (hash ^ u64::from(byte)).wrapping_mul(0x0100_0000_01b3)))
@@ -212,17 +218,63 @@ impl DepthPicture {
     }
 }
 
+/// 👆️ Whether the gesture never left the click's reach.
+pub fn is_click(stroke: &FaceStroke<'_>) -> bool {
+    let reach = CLICK_PIXELS * stroke.units_per_pixel;
+    stroke.points.first().is_some_and(|&start| stroke.points.iter().all(|&point| dot(sub(point, start), sub(point, start)) <= reach * reach))
+}
+
+/// 🩹️ The ascending connected patch around `seed`: the faces reached over shared corner positions that face like it and
+/// whose centre lies within `radius` of its centre.
+pub fn patch(positions: &[[f64; 3]], indices: &[u32], seed: u32, radius: f64) -> Vec<u32> {
+    let faces = indices.as_chunks::<3>().0;
+    let Some(first) = faces.get(seed as usize) else { return Vec::new() };
+    let corner = |at: u32| positions[at as usize];
+    let normal = |face: &[u32; 3]| unit(cross(sub(corner(face[1]), corner(face[0])), sub(corner(face[2]), corner(face[0]))), [0.0; 3]);
+    let centre = |face: &[u32; 3]| -> [f64; 3] { std::array::from_fn(|axis| face.iter().map(|&at| corner(at)[axis]).sum::<f64>() / 3.0) };
+    let key = |at: u32| corner(at).map(|value| (value + 0.0).to_bits());
+    let mut around: HashMap<[u64; 3], Vec<u32>> = HashMap::new();
+    for (face, corners) in faces.iter().enumerate() {
+        for &at in corners {
+            around.entry(key(at)).or_default().push(face as u32);
+        }
+    }
+    let (facing, middle) = (normal(first), centre(first));
+    let mut taken = vec![false; faces.len()];
+    taken[seed as usize] = true;
+    let mut found = vec![seed];
+    let mut next = 0;
+    while let Some(&face) = found.get(next) {
+        next += 1;
+        for &at in &faces[face as usize] {
+            for &neighbour in around.get(&key(at)).into_iter().flatten() {
+                if std::mem::replace(&mut taken[neighbour as usize], true) {
+                    continue;
+                }
+                let triangle = &faces[neighbour as usize];
+                let away = sub(centre(triangle), middle);
+                if dot(normal(triangle), facing) >= PATCH_FACING && dot(away, away) <= radius * radius {
+                    found.push(neighbour);
+                }
+            }
+        }
+    }
+    found.sort_unstable();
+    found
+}
+
 /// 🎯️ The ascending faces of the world-space mesh a gesture covers. A rectangle or lasso takes the faces whose centre it
 /// encloses, only those the camera sees unless `through`; a click takes the frontmost face under the pointer.
 pub fn covered(camera: &FaceCamera, positions: &[[f64; 3]], indices: &[u32], stroke: &FaceStroke<'_>, through: bool) -> Vec<u32> {
     let axes = camera.screen_axes();
-    let Some(&start) = stroke.points.first() else { return Vec::new() };
     let Some(drawn) = stroke.points.iter().map(|&point| camera.project(axes, point).map(|[x, y, _]| [x, y])).collect::<Option<Vec<_>>>() else { return Vec::new() };
     let screen: Vec<Option<[f64; 3]>> = positions.iter().map(|&point| camera.project(axes, point)).collect();
     let faces = indices.as_chunks::<3>().0;
     let corners = |face: &[u32; 3]| Some([screen[face[0] as usize]?, screen[face[1] as usize]?, screen[face[2] as usize]?]);
-    let reach = CLICK_PIXELS * stroke.units_per_pixel;
-    if stroke.points.iter().all(|&point| dot(sub(point, start), sub(point, start)) <= reach * reach) {
+    if drawn.is_empty() {
+        return Vec::new();
+    }
+    if is_click(stroke) {
         let hit = faces
             .iter()
             .enumerate()

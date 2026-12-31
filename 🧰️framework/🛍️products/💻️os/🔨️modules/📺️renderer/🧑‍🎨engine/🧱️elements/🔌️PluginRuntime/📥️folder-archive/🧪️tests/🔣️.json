@@ -1,0 +1,21 @@
+{
+  "instance": 7,
+  "sequence": "3",
+  "operation": "4611686018427387907",
+  "activation": "9",
+  "lifetime": "20",
+  "extent": 4099,
+  "frontiers": [4096, 4099],
+  "cancelAfterPendingBegin": ["begin"],
+  "cancelAfterAcceptedPage": ["begin", "page", "cancel"],
+  "replaceBeforePublish": ["begin", "page", "finish", "cancel"],
+  "publishRefusals": [
+    { "pending": false, "cancelCloses": true, "unresolved": false, "actions": ["begin", "page", "finish", "publish", "cancel"] },
+    { "pending": false, "cancelCloses": false, "unresolved": true, "actions": ["begin", "page", "finish", "publish", "cancel"] },
+    { "pending": true, "cancelCloses": false, "unresolved": true, "actions": ["begin", "page", "finish", "publish", "publish"] }
+  ],
+  "pageErrors": [
+    { "extent": 6, "reply": { "kind": "refused" }, "cause": "folder-archive.page-refused: offset 0, length 6, extent 6" },
+    { "extent": 6, "reply": { "kind": "received", "through": 7 }, "cause": "folder-archive.frontier: acknowledged 7, expected (0, 6] of 6" }
+  ]
+}

@@ -1,0 +1,830 @@
+{
+  "$schema": "../../../../🧬️schema/🌱️habitat/🔣️.json",
+  "version": "semio.staffage-habitat/v1",
+  "habitat": {
+    "asset": "norway-spruce",
+    "species": "Picea abies (L.) H.Karst.",
+    "family": "Pinaceae",
+    "habit": "evergreen",
+    "origin": {
+      "en": "Boreal forests of northern and north-eastern Europe and the mountains of central and south-eastern Europe; planted far beyond this range.",
+      "de": "Boreale Wälder Nord- und Nordosteuropas sowie die Gebirge Mittel- und Südosteuropas; weit darüber hinaus angebaut."
+    },
+    "climate": {
+      "hardinessC": -45.6,
+      "chillDays": 51,
+      "coldestMonthC": 14,
+      "warmthK": 650,
+      "warmestMonthC": [
+        10,
+        23.5
+      ],
+      "precipitationMm": [
+        500,
+        2500
+      ],
+      "limitC": -4
+    },
+    "site": {
+      "light": "sun-to-half-shade",
+      "moisture": "fresh-to-moist",
+      "soil": {
+        "en": "Fresh, acidic, humus-rich loam; shallow-rooted",
+        "de": "Frischer, saurer, humoser Lehm; Flachwurzler"
+      },
+      "ph": [
+        4,
+        6
+      ],
+      "elevationM": [
+        0,
+        2200
+      ],
+      "spacingM": 6,
+      "notes": {
+        "en": "Suffers from summer drought, heat and bark beetles in warm lowlands.",
+        "de": "Leidet in warmen Tieflagen unter Sommertrockenheit, Hitze und Borkenkäfern."
+      }
+    },
+    "regions": [
+      {
+        "id": "boreal",
+        "title": {
+          "en": "Northern and north-eastern Europe",
+          "de": "Nord- und Nordosteuropa"
+        },
+        "kind": "native",
+        "ring": [
+          [
+            5.5,
+            59
+          ],
+          [
+            7,
+            62.5
+          ],
+          [
+            12,
+            65.5
+          ],
+          [
+            18,
+            68.5
+          ],
+          [
+            28,
+            69
+          ],
+          [
+            33,
+            67
+          ],
+          [
+            40,
+            66
+          ],
+          [
+            50,
+            66
+          ],
+          [
+            58,
+            64
+          ],
+          [
+            55,
+            58
+          ],
+          [
+            45,
+            56
+          ],
+          [
+            34,
+            53.5
+          ],
+          [
+            27,
+            52.5
+          ],
+          [
+            23,
+            53
+          ],
+          [
+            21,
+            55
+          ],
+          [
+            21,
+            57
+          ],
+          [
+            24,
+            59.5
+          ],
+          [
+            22,
+            60.5
+          ],
+          [
+            21,
+            63
+          ],
+          [
+            18,
+            60
+          ],
+          [
+            16.5,
+            57
+          ],
+          [
+            13,
+            57
+          ],
+          [
+            11,
+            59
+          ],
+          [
+            8,
+            58
+          ]
+        ]
+      },
+      {
+        "id": "alps",
+        "title": {
+          "en": "Alps",
+          "de": "Alpen"
+        },
+        "kind": "native",
+        "ring": [
+          [
+            6.3,
+            44.6
+          ],
+          [
+            7.5,
+            44.2
+          ],
+          [
+            7.0,
+            45.6
+          ],
+          [
+            8.0,
+            46.1
+          ],
+          [
+            10,
+            46.0
+          ],
+          [
+            12,
+            46.1
+          ],
+          [
+            14,
+            46.0
+          ],
+          [
+            15.5,
+            46.3
+          ],
+          [
+            16,
+            47.3
+          ],
+          [
+            15.5,
+            48
+          ],
+          [
+            13,
+            47.7
+          ],
+          [
+            11,
+            47.5
+          ],
+          [
+            9,
+            47.3
+          ],
+          [
+            7,
+            46.9
+          ],
+          [
+            6,
+            46.2
+          ],
+          [
+            6.2,
+            45.3
+          ]
+        ]
+      },
+      {
+        "id": "hercynian",
+        "title": {
+          "en": "Bohemian Massif, Harz and Thuringian Forest",
+          "de": "Böhmische Masse, Harz und Thüringer Wald"
+        },
+        "kind": "native",
+        "ring": [
+          [
+            10.3,
+            51.8
+          ],
+          [
+            11,
+            51.8
+          ],
+          [
+            11.2,
+            50.6
+          ],
+          [
+            12.5,
+            50.5
+          ],
+          [
+            14,
+            50.8
+          ],
+          [
+            16,
+            50.8
+          ],
+          [
+            17,
+            50.2
+          ],
+          [
+            16,
+            49.8
+          ],
+          [
+            14.8,
+            48.7
+          ],
+          [
+            13.5,
+            48.8
+          ],
+          [
+            12.5,
+            49.6
+          ],
+          [
+            11.5,
+            50.2
+          ],
+          [
+            10.5,
+            50.7
+          ]
+        ]
+      },
+      {
+        "id": "carpathians",
+        "title": {
+          "en": "Carpathians",
+          "de": "Karpaten"
+        },
+        "kind": "native",
+        "ring": [
+          [
+            18,
+            49.6
+          ],
+          [
+            20,
+            49.6
+          ],
+          [
+            22.5,
+            49.4
+          ],
+          [
+            24.5,
+            48.5
+          ],
+          [
+            26,
+            47.5
+          ],
+          [
+            26.5,
+            45.8
+          ],
+          [
+            25,
+            45.3
+          ],
+          [
+            22.5,
+            45.3
+          ],
+          [
+            22.5,
+            45.8
+          ],
+          [
+            25,
+            46
+          ],
+          [
+            25,
+            47.3
+          ],
+          [
+            23,
+            48.2
+          ],
+          [
+            21,
+            49
+          ],
+          [
+            19,
+            49
+          ]
+        ]
+      },
+      {
+        "id": "balkans",
+        "title": {
+          "en": "Dinaric and Balkan mountains",
+          "de": "Dinarische Gebirge und Balkan"
+        },
+        "kind": "native",
+        "ring": [
+          [
+            14.6,
+            45.5
+          ],
+          [
+            16.5,
+            44.6
+          ],
+          [
+            18.5,
+            43.5
+          ],
+          [
+            20,
+            42.6
+          ],
+          [
+            23,
+            41.6
+          ],
+          [
+            25,
+            41.7
+          ],
+          [
+            24,
+            42.8
+          ],
+          [
+            22,
+            43.3
+          ],
+          [
+            20,
+            43.8
+          ],
+          [
+            18,
+            44.6
+          ],
+          [
+            16,
+            45.6
+          ],
+          [
+            15,
+            45.9
+          ]
+        ]
+      },
+      {
+        "id": "europe-planted",
+        "title": {
+          "en": "Plantations of western and central Europe",
+          "de": "Forste West- und Mitteleuropas"
+        },
+        "kind": "naturalised",
+        "ring": [
+          [
+            -9,
+            43
+          ],
+          [
+            -5,
+            48.5
+          ],
+          [
+            -10,
+            52
+          ],
+          [
+            -8,
+            57
+          ],
+          [
+            5,
+            61
+          ],
+          [
+            11,
+            64
+          ],
+          [
+            25,
+            62
+          ],
+          [
+            30,
+            56
+          ],
+          [
+            30,
+            48
+          ],
+          [
+            22,
+            45
+          ],
+          [
+            12,
+            44
+          ],
+          [
+            3,
+            42
+          ]
+        ]
+      },
+      {
+        "id": "north-east-america",
+        "title": {
+          "en": "North-eastern North America",
+          "de": "Nordöstliches Nordamerika"
+        },
+        "kind": "naturalised",
+        "ring": [
+          [
+            -95,
+            39
+          ],
+          [
+            -84,
+            37
+          ],
+          [
+            -75,
+            38
+          ],
+          [
+            -70,
+            42
+          ],
+          [
+            -66,
+            45
+          ],
+          [
+            -70,
+            47
+          ],
+          [
+            -80,
+            46
+          ],
+          [
+            -92,
+            47
+          ],
+          [
+            -96,
+            44
+          ]
+        ]
+      }
+    ],
+    "indoor": false,
+    "planting": [
+      {
+        "id": "bare-root",
+        "title": {
+          "en": "Bare-root planting while resting",
+          "de": "Wurzelnackte Pflanzung in der Ruhe"
+        },
+        "meanC": [
+          2,
+          12
+        ],
+        "depthM": 0.3,
+        "stages": [
+          "winter-rest",
+          "cones-ripe"
+        ]
+      },
+      {
+        "id": "root-ball",
+        "title": {
+          "en": "Root-ball planting",
+          "de": "Ballenpflanzung"
+        },
+        "meanC": [
+          3,
+          16
+        ],
+        "depthM": 0.5
+      },
+      {
+        "id": "container",
+        "title": {
+          "en": "Container planting",
+          "de": "Containerpflanzung"
+        },
+        "meanC": [
+          5,
+          22
+        ],
+        "depthM": 0.4
+      }
+    ],
+    "calendar": [
+      {
+        "id": "winter-rest",
+        "title": {
+          "en": "Winter rest",
+          "de": "Winterruhe"
+        },
+        "description": {
+          "en": "Dark green needles 1 to 2.5 cm all round the twigs; closed, blunt-pointed light brown buds; cylindrical brown cones 10 to 16 cm hang from the upper crown.",
+          "de": "Dunkelgrüne Nadeln von 1 bis 2,5 cm rund um die Zweige; geschlossene, stumpf zugespitzte hellbraune Knospen; zylindrische braune Zapfen von 10 bis 16 cm hängen in der oberen Krone."
+        },
+        "all": [
+          {
+            "kind": "day-length",
+            "when": "below",
+            "hours": 10.5
+          },
+          {
+            "kind": "mean",
+            "when": "below",
+            "valueC": 8
+          }
+        ],
+        "latest": [
+          {
+            "kind": "day-length",
+            "when": "below",
+            "hours": 9.95
+          }
+        ]
+      },
+      {
+        "id": "flowering",
+        "title": {
+          "en": "Flowering",
+          "de": "Blüte"
+        },
+        "description": {
+          "en": "Red to yellow pollen cones 1.5 to 3 cm among the needles, shedding yellow dust; upright reddish female cones 2 to 5 cm at the top of the crown; the buds are swollen.",
+          "de": "Rote bis gelbe Pollenzapfen von 1,5 bis 3 cm zwischen den Nadeln, die gelben Staub abgeben; aufrechte rötliche weibliche Zapfen von 2 bis 5 cm im Wipfel; die Knospen sind geschwollen."
+        },
+        "all": [
+          {
+            "kind": "chill",
+            "since": "winter-rest",
+            "days": 40
+          },
+          {
+            "kind": "warmth",
+            "since": "winter-rest",
+            "baseC": 5,
+            "sumK": 285
+          },
+          {
+            "kind": "day-length",
+            "when": "above",
+            "hours": 12
+          }
+        ],
+        "latest": [
+          {
+            "kind": "after",
+            "since": "winter-rest",
+            "days": 240
+          },
+          {
+            "kind": "mean",
+            "when": "above",
+            "valueC": 7
+          }
+        ]
+      },
+      {
+        "id": "new-shoots",
+        "title": {
+          "en": "May shoots",
+          "de": "Maitrieb"
+        },
+        "description": {
+          "en": "Every twig tip carries a soft, vivid light green new shoot 2 to 8 cm long, in strong contrast to the dark old needles; brown bud caps still cling to some.",
+          "de": "Jede Zweigspitze trägt einen weichen, leuchtend hellgrünen Neutrieb von 2 bis 8 cm in starkem Kontrast zu den dunklen alten Nadeln; an manchen haften noch braune Knospenschuppen."
+        },
+        "all": [
+          {
+            "kind": "warmth",
+            "since": "flowering",
+            "baseC": 5,
+            "sumK": 60
+          }
+        ]
+      },
+      {
+        "id": "full-foliage",
+        "title": {
+          "en": "Summer foliage",
+          "de": "Sommerbenadelung"
+        },
+        "description": {
+          "en": "The new shoots have hardened to the dark green of the old needles; the young cones hang down, green or purplish, 8 to 15 cm.",
+          "de": "Die Neutriebe sind zum Dunkelgrün der alten Nadeln ausgehärtet; die jungen Zapfen hängen nach unten, grün oder violett, 8 bis 15 cm."
+        },
+        "all": [
+          {
+            "kind": "warmth",
+            "since": "new-shoots",
+            "baseC": 5,
+            "sumK": 400
+          }
+        ]
+      },
+      {
+        "id": "cones-ripe",
+        "title": {
+          "en": "Ripe cones",
+          "de": "Zapfenreife"
+        },
+        "description": {
+          "en": "Cones turned light brown, 10 to 16 cm, hanging in clusters near the top; some of the oldest inner needles are yellow-brown.",
+          "de": "Zapfen hellbraun, 10 bis 16 cm, in Gruppen nahe dem Wipfel hängend; einige der ältesten inneren Nadeln sind gelbbraun."
+        },
+        "all": [
+          {
+            "kind": "after",
+            "since": "full-foliage",
+            "days": 80
+          },
+          {
+            "kind": "day-length",
+            "when": "below",
+            "hours": 13
+          },
+          {
+            "kind": "mean",
+            "when": "below",
+            "valueC": 25
+          }
+        ],
+        "latest": [
+          {
+            "kind": "day-length",
+            "when": "below",
+            "hours": 11.5
+          }
+        ]
+      }
+    ],
+    "authored": "full-foliage",
+    "steady": "full-foliage",
+    "observations": [
+      {
+        "station": "frankfurt-am-main",
+        "stage": "new-shoots",
+        "from": 121,
+        "to": 151,
+        "reference": "wikipedia-de"
+      },
+      {
+        "station": "frankfurt-am-main",
+        "stage": "flowering",
+        "from": 121,
+        "to": 181,
+        "reference": "wikipedia-de"
+      },
+      {
+        "station": "berlin",
+        "stage": "flowering",
+        "from": 121,
+        "to": 181,
+        "reference": "wikipedia-de"
+      },
+      {
+        "station": "zurich",
+        "stage": "flowering",
+        "from": 121,
+        "to": 181,
+        "reference": "wikipedia-de"
+      },
+      {
+        "station": "frankfurt-am-main",
+        "stage": "cones-ripe",
+        "from": 244,
+        "to": 334,
+        "reference": "lwf-fichte"
+      },
+      {
+        "station": "berlin",
+        "stage": "cones-ripe",
+        "from": 244,
+        "to": 334,
+        "reference": "lwf-fichte"
+      },
+      {
+        "station": "berlin",
+        "stage": "new-shoots",
+        "from": 116,
+        "to": 146,
+        "reference": "dwd-calendar"
+      }
+    ],
+    "source": "literature",
+    "estimates": [
+      "climate.chillDays",
+      "climate.warmthK",
+      "climate.warmestMonthC",
+      "climate.precipitationMm",
+      "climate.limitC",
+      "site.light",
+      "site.moisture",
+      "site.soil",
+      "site.elevationM",
+      "site.spacingM",
+      "site.notes",
+      "regions.europe-planted",
+      "regions.north-east-america",
+      "planting",
+      "calendar",
+      "climate.coldestMonthC"
+    ],
+    "references": [
+      {
+        "id": "wikipedia-de",
+        "citation": "Wikipedia (German): Gemeine Fichte.",
+        "url": "https://de.wikipedia.org/wiki/Gemeine_Fichte"
+      },
+      {
+        "id": "baumkunde",
+        "citation": "baumkunde.de: Picea abies.",
+        "url": "https://www.baumkunde.de/Picea_abies/"
+      },
+      {
+        "id": "lwf-fichte",
+        "citation": "Aas, G.: Die Fichte (Picea abies): Verwandtschaft, Morphologie und Ökologie. LWF Wissen 80, Bayerische Landesanstalt für Wald und Forstwirtschaft. Season only (autumn): the window is the whole autumn.",
+        "url": "https://www.lwf.bayern.de/mam/cms04/boden-klima/dateien/w80_aas__die_fichte__picea_abies___verwandtschaft__morphologie_und_%C3%96kologie.pdf"
+      },
+      {
+        "id": "dwd-calendar",
+        "citation": "Deutscher Wetterdienst: Phänologischer Deutschlandkalender 1992-2020 (which phenological season each phase falls in).",
+        "url": "https://beobachtungen.dwd.de/ankonda/docs/Deutschland_Kalender.pdf"
+      },
+      {
+        "id": "dwd-clock",
+        "citation": "Deutscher Wetterdienst: flyer Phänologie, phenological clock of Germany 1991-2020 (season lengths in days).",
+        "url": "https://ehrensache.jetzt/sites/default/files/pdf/DWD_Phaeno_Flyer_2022_2.pdf"
+      },
+      {
+        "id": "ncsu-toolbox",
+        "citation": "North Carolina Extension Gardener Plant Toolbox: Picea abies. Hardiness: USDA zones 2a to 7b.",
+        "url": "https://plants.ces.ncsu.edu/plants/picea-abies/"
+      },
+      {
+        "id": "gymnosperm-database",
+        "citation": "The Gymnosperm Database: Picea abies.",
+        "url": "https://www.conifers.org/pi/Picea_abies.php"
+      },
+      {
+        "id": "pfaf",
+        "citation": "Plants For A Future: Picea abies.",
+        "url": "https://pfaf.org/user/Plant.aspx?LatinName=Picea+abies"
+      },
+      {
+        "id": "wp-picea",
+        "citation": "Wikipedia: Picea abies",
+        "url": "https://en.wikipedia.org/wiki/Picea_abies"
+      }
+    ]
+  }
+}

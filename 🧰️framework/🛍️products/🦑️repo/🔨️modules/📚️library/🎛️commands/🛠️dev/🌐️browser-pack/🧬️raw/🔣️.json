@@ -15,7 +15,7 @@
       "const": "semio.browser-raw-export.v1"
     },
     "product": {
-      "const": "bim"
+      "type": "string"
     },
     "source": {
       "type": "string",
@@ -26,7 +26,7 @@
       "minLength": 1
     },
     "owner": {
-      "const": "os-dev:bim:react"
+      "type": "string"
     },
     "files": {
       "type": "array",
@@ -55,5 +55,27 @@
         }
       }
     }
-  }
+  },
+  "oneOf": [
+    {
+      "properties": {
+        "product": {
+          "const": "bim"
+        },
+        "owner": {
+          "const": "os-dev:bim:react"
+        }
+      }
+    },
+    {
+      "properties": {
+        "product": {
+          "const": "cad"
+        },
+        "owner": {
+          "const": "os-dev:local-site:cad:react"
+        }
+      }
+    }
+  ]
 }

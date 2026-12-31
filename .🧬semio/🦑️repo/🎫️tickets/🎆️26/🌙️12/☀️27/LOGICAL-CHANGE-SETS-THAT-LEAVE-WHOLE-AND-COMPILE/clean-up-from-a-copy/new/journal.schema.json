@@ -1,0 +1,9 @@
+{
+ "$schema":"https://json-schema.org/draft/2020-12/schema",
+ "title":"CollectorJournalRecordV1",
+ "description":"EN: One thing a collector removed, or one mass removal with its count and bytes, one JSON line in a journal of bounded size kept with the machine. DE: Eine Sache, die ein Sammler entfernt hat, oder eine Massenentfernung mit Anzahl und Bytes, eine JSON-Zeile in einem größenbegrenzten Journal bei der Maschine.",
+ "type":"object","additionalProperties":false,
+ "required":["version","atMs","path","bytes","area","why","by","pid","parentPid","checkout"],
+ "properties":{"version":{"const":1},"atMs":{"type":"integer"},"path":{"type":"string","maxLength":2048},"bytes":{"type":["integer","null"],"minimum":0},"area":{"type":"string","maxLength":128},"why":{"type":"string","maxLength":256},"count":{"type":"integer","minimum":1},"by":{"type":"string","maxLength":256},"pid":{"type":"integer"},"parentPid":{"type":"integer"},"checkout":{"type":"string","maxLength":2048}},
+ "$defs":{"Policy":{"const":{"file":"collector-journal.jsonl","maximumBytes":8388608,"retainBytes":6291456,"agentEnvironment":["SEMIO_AGENT","SEMIO_AGENT_ID"]}}}
+}

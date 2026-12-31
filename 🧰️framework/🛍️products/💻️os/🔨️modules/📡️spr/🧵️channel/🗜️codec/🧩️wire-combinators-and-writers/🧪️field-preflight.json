@@ -1,0 +1,64 @@
+{
+  "maximum": 8388608,
+  "cases": [
+    {
+      "written": 0,
+      "length": 0,
+      "fits": true
+    },
+    {
+      "written": 1,
+      "length": 127,
+      "fits": true
+    },
+    {
+      "written": 1,
+      "length": 128,
+      "fits": true
+    },
+    {
+      "written": 0,
+      "length": 8388604,
+      "fits": true
+    },
+    {
+      "written": 0,
+      "length": 8388605,
+      "fits": false
+    },
+    {
+      "written": 8388606,
+      "length": 1,
+      "fits": true
+    },
+    {
+      "written": 8388607,
+      "length": 1,
+      "fits": false
+    },
+    {
+      "written": 0,
+      "length": 8388608,
+      "fits": false
+    }
+  ],
+  "wire": {
+    "prefix": [
+      52,
+      1
+    ],
+    "bytes": [
+      0,
+      127,
+      255
+    ],
+    "encoded": [
+      52,
+      1,
+      3,
+      0,
+      127,
+      255
+    ]
+  }
+}

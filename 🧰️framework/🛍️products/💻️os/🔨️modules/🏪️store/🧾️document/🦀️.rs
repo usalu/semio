@@ -4,8 +4,7 @@
 //! Layering: `📓️2026-10-13-wave-e1-os-kernel.md` (ticket BUILD-SEMIO-TECH-PLAY-FOR-CDN-DEPLOYMENT).
 #[path = "📜️history/💧️hydration/🦀️.rs"]
 pub mod persisted_document_hydration;
-#[path = "📥️mounted-pack/🦀️.rs"]
-pub mod mounted_pack_session;
+pub use semio_os_store_document_mounted_pack as mounted_pack_session;
 use semio_os_vcs::io::binary::genesis::{AdmittedArtifactGenesis, ArtifactGenesisProducer};
 use semio_os_spr::{HybridLogicalTimestamp, MutationId};
 use semio_os_spr::{Edit, Mutation, OpBinary};

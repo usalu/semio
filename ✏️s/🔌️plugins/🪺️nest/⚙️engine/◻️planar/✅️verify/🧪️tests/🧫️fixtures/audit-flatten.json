@@ -1,0 +1,6 @@
+[
+  {"kind": "lines", "tolerance": 0.1, "points": [[0, 0], [0.0000000005, 0], [10, 0], [10, 10], [0, 0]], "ringPoints": 3},
+  {"kind": "circle", "tolerance": 0.1, "radius": 5, "ringPoints": 316},
+  {"kind": "quadratic", "tolerance": 0.1, "start": [0, 0], "control": [5, 10], "to": [10, 0], "ringPoints": 225},
+  {"kind": "cubic", "tolerance": 0.1, "start": [0, 0], "first": [0, 10], "second": [10, 10], "to": [10, 0], "ringPoints": 301}
+]

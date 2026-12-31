@@ -113,6 +113,17 @@ test("node animation moves instance roots; stop restores the exact rest matrices
   expect(it.scene.children.length).toBe(2);
 });
 
+test("an animated GPU instance retains its authored local offset", async () => {
+  const it = await staged();
+  const offset = new Matrix4().makeTranslation(4, 5, 6);
+  expect(it.stage.update({ ...it.lane, instanceOffsets: new Map([["node-0-0", { node: 0, matrix: offset.elements }]]) })).toBe(true);
+  it.transport.send({ type: "seek", time: 1.5 });
+  it.draw();
+  const expected = frame.clone().multiply(new Matrix4().makeTranslation(3, 2, 0)).multiply(offset);
+  it.moving.matrix.elements.forEach((value, at) => expect(value).toBeCloseTo(expected.elements[at]!, 6));
+  it.stage.release();
+});
+
 test("the gumball is hidden and unpickable only while playing", async () => {
   const it = await staged();
   const raycast = it.knob.raycast;

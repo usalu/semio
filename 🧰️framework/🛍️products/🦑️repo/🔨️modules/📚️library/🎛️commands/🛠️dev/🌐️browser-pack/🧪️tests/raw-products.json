@@ -1,0 +1,37 @@
+[
+  {
+    "product": "bim",
+    "owner": "os-dev:bim:react",
+    "accepted": true
+  },
+  {
+    "product": "cad",
+    "owner": "os-dev:local-site:cad:react",
+    "accepted": true
+  },
+  {
+    "product": "cad",
+    "owner": "os-dev:cad:react",
+    "accepted": false
+  },
+  {
+    "product": "cad",
+    "owner": "os-dev:local-bundle:cad:react",
+    "accepted": false
+  },
+  {
+    "product": "cad",
+    "owner": "os-dev:bim:react",
+    "accepted": false
+  },
+  {
+    "product": "bim",
+    "owner": "os-dev:local-site:cad:react",
+    "accepted": false
+  },
+  {
+    "product": "draw",
+    "owner": "os-dev:draw:react",
+    "accepted": false
+  }
+]

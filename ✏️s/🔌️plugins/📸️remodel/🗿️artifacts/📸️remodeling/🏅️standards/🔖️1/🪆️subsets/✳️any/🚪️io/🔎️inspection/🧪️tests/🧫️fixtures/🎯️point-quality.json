@@ -1,0 +1,25 @@
+{
+  "rows": [
+    [
+      0.5,
+      2
+    ],
+    [
+      1.25,
+      513
+    ],
+    [
+      3.5,
+      65535
+    ],
+    [
+      0,
+      1
+    ],
+    [
+      9,
+      42
+    ]
+  ],
+  "canonical": "{\"count\":5,\"reprojectionErrorPx\":\"AAAAPwAAoD8AAGBAAAAAAAAAEEE=\",\"viewCount\":\"AgABAv//AQAqAA==\"}"
+}

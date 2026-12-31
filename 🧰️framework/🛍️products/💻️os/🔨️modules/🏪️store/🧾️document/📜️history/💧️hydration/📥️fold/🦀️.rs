@@ -189,6 +189,8 @@ where P:ArtifactPack+semio_os_store_text_io::ArtifactStoreSnapshot+semio_os_spr:
  pub(super) fn advance_original_fold(&mut self,cx:&mut StepContext<'_>)->PersistedDocumentHydrationStep<P,M>{
   if self.fold_output.value.is_some(){
    let bytes=std::mem::size_of::<semio_os_spr::history::RetainedHistoryFold>()+std::mem::size_of_val(&self.fold_job)+std::mem::size_of_val(&self.fold_output)+std::mem::size_of_val(&self.fold)+std::mem::size_of_val(&self.normalized_transitions)+std::mem::size_of_val(&self.replay_ids)+std::mem::size_of_val(&self.normalized_conflicts)+std::mem::size_of::<u64>()+std::mem::size_of::<Phase>();
+   let current_snapshot = self.head_snapshot.is_some() && self.head_applied.is_none();
+   let bytes = bytes + if current_snapshot { size_of::<Option<usize>>() } else { 0 };
    let need=RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:bytes,maximum_depth:1,..Default::default()};
    match turn_quote_verdict(cx,need,1,1,1){
     FoldQuoteVerdict::Funded=>{},
@@ -196,7 +198,9 @@ where P:ArtifactPack+semio_os_store_text_io::ArtifactStoreSnapshot+semio_os_spr:
     FoldQuoteVerdict::Unfundable(axis)=>{*self.original_failure=Some(axis.error().into());return self.reject(MemberOpenDiagnostic::Replay)}
    }
    if !self.fold_job.as_ref().is_some_and(ErasedSnapshotRetirement::terminal_is_empty){return self.reject(MemberOpenDiagnostic::Replay)}
-   let(value,transitions,replay,conflicts)=self.fold_output.value.take().unwrap();self.fold_completed=self.fold_job.as_ref().unwrap().completed();self.fold_job.take();*self.fold=Some(value);*self.normalized_transitions=Some(transitions.into());*self.replay_ids=Some(replay);*self.normalized_conflicts=Some(conflicts);self.phase=Phase::BindGenesis;
+   let(value,transitions,replay,conflicts)=self.fold_output.value.take().unwrap();
+   if current_snapshot { self.head_applied = Some(value.applied.len()); }
+   self.fold_completed=self.fold_job.as_ref().unwrap().completed();self.fold_job.take();*self.fold=Some(value);*self.normalized_transitions=Some(transitions.into());*self.replay_ids=Some(replay);*self.normalized_conflicts=Some(conflicts);self.phase=Phase::BindGenesis;
    let receipt=cx.consume_retained(RetainedCloneProgress{copied_items:1,copied_bytes:bytes,..Default::default()});cx.consume_fuel(1);
    if let Err(error)=receipt{*self.original_context_failure=Some(error.into());return self.reject(MemberOpenDiagnostic::Replay)}
    return PersistedDocumentHydrationStep::Pending(self.progress());

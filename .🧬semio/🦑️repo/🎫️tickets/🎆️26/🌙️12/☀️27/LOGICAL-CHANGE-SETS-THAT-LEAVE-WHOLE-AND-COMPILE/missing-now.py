@@ -7,13 +7,21 @@ source=open(HERE+"/half-sets.py",encoding="utf8").read().rsplit("\nmain()",1)[0]
 half={"__name__":"half"};exec(compile(source,"half-sets.py","exec"),half)
 R=os.path.expanduser("~/.local/share/semio/repo/g/f13dd8e56ed6eba9e05594ab897762c9965f540b17ab90b03841f32c0117909f/repo")
 MACHINES=["g1-m%02d"%i for i in(1,2,3,6,7,8,10,11,14,15,16,17,18,20,21,22)]
+def calm():
+    """🤫️ Waits while the main session's mark file lies there."""
+    while os.path.exists(os.path.expanduser("~/.local/share/semio/hub-slots/quiet")):time.sleep(10)
+def one_question(machine):
+    """🎟️ One question at a time per machine: whoever holds its file asks, the others wait."""
+    import fcntl
+    h=open(os.path.expanduser("~/.local/share/semio/mesh-one-"+machine.replace("g1-","")+".lock"),"w");fcntl.flock(h,fcntl.LOCK_EX);return h
 def ask(machine,paths):
+    calm()
     rows={};left=list(paths);last=None
     while left:
         part,left=left[:60],left[60:]
         for turn in range(2):
             try:
-                out=subprocess.run([R,"fleet","mesh","call",machine,"read","--json","--language=en","--input="+json.dumps({"paths":part},ensure_ascii=False)],capture_output=True,text=True,timeout=120).stdout
+                with one_question(machine):out=subprocess.run([R,"fleet","mesh","call",machine,"read","--json","--language=en","--input="+json.dumps({"paths":part},ensure_ascii=False)],capture_output=True,text=True,timeout=120).stdout
                 assert "\ufffd" not in out
                 reply=json.loads(out[out.index("{"):]);result=reply.get("data",reply).get("result",reply);rows.update({row["path"]:row for row in result["rows"]});rest=result.get("rest") or []
                 if len(rest)>=len(part):return machine,rows,f"{len(rest)} files were not handed out"

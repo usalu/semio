@@ -1,0 +1,1017 @@
+{
+  "$schema": "../../../../🧬️schema/🌱️habitat/🔣️.json",
+  "version": "semio.staffage-habitat/v1",
+  "habitat": {
+    "asset": "sycamore-maple",
+    "species": "Acer pseudoplatanus L.",
+    "family": "Sapindaceae",
+    "habit": "deciduous",
+    "origin": {
+      "en": "Native to the mountains of central and southern Europe and the Caucasus; long naturalised in the British Isles and northern Europe.",
+      "de": "Heimisch in den Gebirgen Mittel- und Südeuropas und im Kaukasus; auf den Britischen Inseln und in Nordeuropa seit Langem eingebürgert."
+    },
+    "climate": {
+      "hardinessC": -34.4,
+      "chillDays": 70,
+      "coldestMonthC": 14,
+      "warmthK": 700,
+      "warmestMonthC": [
+        12,
+        25.5
+      ],
+      "precipitationMm": [
+        500,
+        2500
+      ],
+      "limitC": -3
+    },
+    "site": {
+      "light": "sun-to-half-shade",
+      "moisture": "fresh-to-moist",
+      "soil": {
+        "en": "Deep, nutrient-rich, stony loam",
+        "de": "Tiefgründiger, nährstoffreicher, steiniger Lehm"
+      },
+      "ph": [
+        5,
+        8
+      ],
+      "elevationM": [
+        0,
+        2000
+      ],
+      "spacingM": 14,
+      "notes": {
+        "en": "Loves cool, humid air; wind firm and fairly salt tolerant.",
+        "de": "Liebt kühle, feuchte Luft; windfest und recht salzverträglich."
+      }
+    },
+    "regions": [
+      {
+        "id": "europe",
+        "title": {
+          "en": "Mountains and hills of central and southern Europe",
+          "de": "Gebirge und Hügelland Mittel- und Südeuropas"
+        },
+        "kind": "native",
+        "ring": [
+          [
+            -1.5,
+            43
+          ],
+          [
+            1,
+            43.2
+          ],
+          [
+            2,
+            45
+          ],
+          [
+            4,
+            47.5
+          ],
+          [
+            6,
+            50
+          ],
+          [
+            9,
+            52
+          ],
+          [
+            14,
+            52.5
+          ],
+          [
+            20,
+            51
+          ],
+          [
+            24,
+            49.5
+          ],
+          [
+            27,
+            48
+          ],
+          [
+            26,
+            45.3
+          ],
+          [
+            25.5,
+            43
+          ],
+          [
+            26,
+            41.5
+          ],
+          [
+            22,
+            40
+          ],
+          [
+            21,
+            38.5
+          ],
+          [
+            20,
+            40
+          ],
+          [
+            17,
+            43
+          ],
+          [
+            13.5,
+            45.8
+          ],
+          [
+            11,
+            45
+          ],
+          [
+            14,
+            42
+          ],
+          [
+            16.5,
+            39
+          ],
+          [
+            15.6,
+            38
+          ],
+          [
+            14,
+            40.5
+          ],
+          [
+            10,
+            44
+          ],
+          [
+            6,
+            43.8
+          ],
+          [
+            3,
+            42.5
+          ],
+          [
+            0,
+            42.5
+          ]
+        ]
+      },
+      {
+        "id": "cantabria",
+        "title": {
+          "en": "Cantabrian mountains",
+          "de": "Kantabrisches Gebirge"
+        },
+        "kind": "native",
+        "ring": [
+          [
+            -7.2,
+            42.7
+          ],
+          [
+            -6.8,
+            43.3
+          ],
+          [
+            -5.5,
+            43.4
+          ],
+          [
+            -4,
+            43.4
+          ],
+          [
+            -2.5,
+            43.3
+          ],
+          [
+            -1.6,
+            43.2
+          ],
+          [
+            -1.8,
+            42.8
+          ],
+          [
+            -3,
+            42.9
+          ],
+          [
+            -4,
+            43
+          ],
+          [
+            -5,
+            43
+          ],
+          [
+            -6,
+            42.9
+          ],
+          [
+            -6.8,
+            42.5
+          ]
+        ]
+      },
+      {
+        "id": "caucasus-anatolia",
+        "title": {
+          "en": "Caucasus, northern Anatolia and Iran",
+          "de": "Kaukasus, Nordanatolien und Iran"
+        },
+        "kind": "native",
+        "ring": [
+          [
+            29,
+            41
+          ],
+          [
+            33.5,
+            42
+          ],
+          [
+            37,
+            41
+          ],
+          [
+            41.5,
+            41.6
+          ],
+          [
+            40,
+            43.5
+          ],
+          [
+            37.5,
+            44.7
+          ],
+          [
+            45,
+            43.5
+          ],
+          [
+            48.5,
+            42
+          ],
+          [
+            49,
+            40.5
+          ],
+          [
+            50,
+            37.3
+          ],
+          [
+            54.5,
+            36.9
+          ],
+          [
+            52,
+            36.1
+          ],
+          [
+            48.5,
+            37.8
+          ],
+          [
+            44,
+            40
+          ],
+          [
+            39,
+            40.2
+          ],
+          [
+            33,
+            40.6
+          ]
+        ]
+      },
+      {
+        "id": "great-britain",
+        "title": {
+          "en": "Great Britain",
+          "de": "Großbritannien"
+        },
+        "kind": "naturalised",
+        "ring": [
+          [
+            -5.6,
+            50.1
+          ],
+          [
+            -1.2,
+            50.7
+          ],
+          [
+            1.4,
+            51.2
+          ],
+          [
+            1.7,
+            52.7
+          ],
+          [
+            0.3,
+            53.1
+          ],
+          [
+            -0.1,
+            53.6
+          ],
+          [
+            -1.6,
+            55.5
+          ],
+          [
+            -2,
+            57
+          ],
+          [
+            -4,
+            57.7
+          ],
+          [
+            -5.8,
+            56.5
+          ],
+          [
+            -5,
+            54.8
+          ],
+          [
+            -3,
+            54.5
+          ],
+          [
+            -3,
+            53.4
+          ],
+          [
+            -4.6,
+            52.9
+          ],
+          [
+            -5.2,
+            51.8
+          ],
+          [
+            -3,
+            51.4
+          ]
+        ]
+      },
+      {
+        "id": "ireland",
+        "title": {
+          "en": "Ireland",
+          "de": "Irland"
+        },
+        "kind": "naturalised",
+        "ring": [
+          [
+            -10,
+            51.6
+          ],
+          [
+            -8.2,
+            51.8
+          ],
+          [
+            -6.4,
+            52.2
+          ],
+          [
+            -6.1,
+            53.3
+          ],
+          [
+            -6,
+            54.2
+          ],
+          [
+            -5.7,
+            54.7
+          ],
+          [
+            -7.3,
+            55.3
+          ],
+          [
+            -8.4,
+            55
+          ],
+          [
+            -8.5,
+            54.3
+          ],
+          [
+            -10,
+            54.2
+          ],
+          [
+            -9.5,
+            53.2
+          ],
+          [
+            -10.2,
+            52.2
+          ]
+        ]
+      },
+      {
+        "id": "southern-scandinavia",
+        "title": {
+          "en": "Southern Scandinavia",
+          "de": "Südskandinavien"
+        },
+        "kind": "naturalised",
+        "ring": [
+          [
+            5.2,
+            59
+          ],
+          [
+            5,
+            61.5
+          ],
+          [
+            8,
+            63
+          ],
+          [
+            11,
+            63.5
+          ],
+          [
+            12.5,
+            61
+          ],
+          [
+            16,
+            60.8
+          ],
+          [
+            19,
+            60.2
+          ],
+          [
+            17,
+            58
+          ],
+          [
+            16.5,
+            56.3
+          ],
+          [
+            14.2,
+            55.4
+          ],
+          [
+            12.8,
+            55.9
+          ],
+          [
+            11.5,
+            58.5
+          ],
+          [
+            10.5,
+            59.6
+          ],
+          [
+            8,
+            58.1
+          ],
+          [
+            5.8,
+            58.4
+          ]
+        ]
+      },
+      {
+        "id": "north-america",
+        "title": {
+          "en": "Northeastern North America",
+          "de": "Nordöstliches Nordamerika"
+        },
+        "kind": "naturalised",
+        "ring": [
+          [
+            -92,
+            43
+          ],
+          [
+            -83,
+            41
+          ],
+          [
+            -76,
+            39
+          ],
+          [
+            -74,
+            40.5
+          ],
+          [
+            -70,
+            42
+          ],
+          [
+            -67,
+            44.5
+          ],
+          [
+            -64,
+            45.5
+          ],
+          [
+            -66,
+            48
+          ],
+          [
+            -72,
+            47.5
+          ],
+          [
+            -79,
+            46
+          ],
+          [
+            -85,
+            47
+          ],
+          [
+            -92,
+            47
+          ]
+        ]
+      },
+      {
+        "id": "new-zealand",
+        "title": {
+          "en": "New Zealand",
+          "de": "Neuseeland"
+        },
+        "kind": "naturalised",
+        "ring": [
+          [
+            166.5,
+            -46
+          ],
+          [
+            168.5,
+            -46.6
+          ],
+          [
+            171,
+            -45
+          ],
+          [
+            173,
+            -43.5
+          ],
+          [
+            174.5,
+            -41.5
+          ],
+          [
+            176.8,
+            -39.8
+          ],
+          [
+            178,
+            -38
+          ],
+          [
+            176,
+            -37.5
+          ],
+          [
+            173.5,
+            -35
+          ],
+          [
+            174.5,
+            -39
+          ],
+          [
+            172.5,
+            -40.6
+          ],
+          [
+            170,
+            -43
+          ]
+        ]
+      },
+      {
+        "id": "southeast-australia",
+        "title": {
+          "en": "Southeastern Australia",
+          "de": "Südostaustralien"
+        },
+        "kind": "naturalised",
+        "ring": [
+          [
+            141,
+            -38
+          ],
+          [
+            146,
+            -39
+          ],
+          [
+            147,
+            -43.5
+          ],
+          [
+            148.3,
+            -41
+          ],
+          [
+            150,
+            -37.5
+          ],
+          [
+            151.5,
+            -33
+          ],
+          [
+            150,
+            -30
+          ],
+          [
+            148,
+            -33
+          ],
+          [
+            146,
+            -36
+          ],
+          [
+            143,
+            -36
+          ],
+          [
+            141,
+            -36.5
+          ],
+          [
+            140.5,
+            -37.5
+          ]
+        ]
+      }
+    ],
+    "indoor": false,
+    "planting": [
+      {
+        "id": "bare-root",
+        "title": {
+          "en": "Bare-root tree",
+          "de": "Wurzelnackte Pflanze"
+        },
+        "meanC": [
+          0,
+          12
+        ],
+        "stages": [
+          "leaf-fall",
+          "dormant"
+        ],
+        "depthM": 0.3
+      },
+      {
+        "id": "root-ball",
+        "title": {
+          "en": "Balled and burlapped tree",
+          "de": "Ballenware"
+        },
+        "meanC": [
+          1,
+          15
+        ],
+        "stages": [
+          "leaf-fall",
+          "dormant",
+          "bud-swell"
+        ],
+        "depthM": 0.5
+      },
+      {
+        "id": "container",
+        "title": {
+          "en": "Container-grown tree",
+          "de": "Containerpflanze"
+        },
+        "meanC": [
+          5,
+          20
+        ],
+        "depthM": 0.4
+      },
+      {
+        "id": "seed",
+        "title": {
+          "en": "Sowing",
+          "de": "Aussaat"
+        },
+        "meanC": [
+          0,
+          14
+        ],
+        "stages": [
+          "autumn-colour",
+          "leaf-fall"
+        ],
+        "depthM": 0.02
+      }
+    ],
+    "calendar": [
+      {
+        "id": "dormant",
+        "title": {
+          "en": "Winter rest",
+          "de": "Winterruhe"
+        },
+        "description": {
+          "en": "Bare broad dome; grey bark flaking in plates; thick twigs with opposite, plump green buds with dark-edged scales (1 cm).",
+          "de": "Kahle breite Kuppel; graue, in Platten abblätternde Rinde; dicke Zweige mit gegenständigen, prallen grünen Knospen mit dunkel gesäumten Schuppen (1 cm)."
+        },
+        "all": [
+          {
+            "kind": "after",
+            "since": "leaf-fall",
+            "days": 15
+          }
+        ]
+      },
+      {
+        "id": "bud-swell",
+        "title": {
+          "en": "Buds swelling",
+          "de": "Knospenschwellen"
+        },
+        "description": {
+          "en": "Still bare; green buds swell to 1.5 cm and open with reddish scales.",
+          "de": "Noch kahl; die grünen Knospen schwellen auf 1,5 cm und öffnen sich mit rötlichen Schuppen."
+        },
+        "all": [
+          {
+            "kind": "chill",
+            "since": "dormant",
+            "days": 65
+          },
+          {
+            "kind": "day-length",
+            "when": "above",
+            "hours": 10.5
+          }
+        ],
+        "latest": [
+          {
+            "kind": "day-length",
+            "when": "above",
+            "hours": 12.25
+          },
+          {
+            "kind": "mean",
+            "when": "above",
+            "valueC": 6
+          }
+        ]
+      },
+      {
+        "id": "leaf-out",
+        "title": {
+          "en": "Leafing out",
+          "de": "Blattaustrieb"
+        },
+        "description": {
+          "en": "Crumpled bronze-green five-lobed leaves 5–8 cm unfold on red stalks.",
+          "de": "Zerknitterte bronzegrüne fünflappige Blätter von 5–8 cm entfalten sich an roten Stielen."
+        },
+        "all": [
+          {
+            "kind": "warmth",
+            "since": "bud-swell",
+            "baseC": 5,
+            "sumK": 165
+          }
+        ]
+      },
+      {
+        "id": "flowering",
+        "title": {
+          "en": "Flowering",
+          "de": "Blüte"
+        },
+        "description": {
+          "en": "After the leaves: dense hanging yellow-green flower tassels 6–15 cm, humming with bees.",
+          "de": "Nach dem Laubaustrieb: dichte, hängende gelbgrüne Blütentrauben von 6–15 cm, von Bienen umsummt."
+        },
+        "all": [
+          {
+            "kind": "after",
+            "since": "leaf-out",
+            "days": 22
+          }
+        ]
+      },
+      {
+        "id": "full-leaf",
+        "title": {
+          "en": "Full leaf",
+          "de": "Volles Laub"
+        },
+        "description": {
+          "en": "Billowing dome of dark green, coarsely toothed five-lobed leaves 10–18 cm, greyish below; hanging bunches of green winged fruits, wings at right angles (3–4 cm).",
+          "de": "Wogende Kuppel aus dunkelgrünen, grob gesägten fünflappigen Blättern von 10–18 cm, unterseits graugrün; hängende Büschel grüner Flügelfrüchte mit rechtwinklig stehenden Flügeln (3–4 cm)."
+        },
+        "all": [
+          {
+            "kind": "warmth",
+            "since": "flowering",
+            "baseC": 5,
+            "sumK": 200
+          }
+        ]
+      },
+      {
+        "id": "fruit-ripe",
+        "title": {
+          "en": "Samaras ripe",
+          "de": "Fruchtreife"
+        },
+        "description": {
+          "en": "Bunches of red-tinged to brown winged fruits; leaves dulled, often with black tar spots.",
+          "de": "Büschel rötlich überlaufener bis brauner Flügelfrüchte; Laub stumpf, oft mit schwarzen Teerflecken."
+        },
+        "all": [
+          {
+            "kind": "warmth",
+            "since": "full-leaf",
+            "baseC": 5,
+            "sumK": 1300
+          }
+        ],
+        "latest": [
+          {
+            "kind": "day-length",
+            "when": "below",
+            "hours": 12.3
+          }
+        ]
+      },
+      {
+        "id": "autumn-colour",
+        "title": {
+          "en": "Autumn colour",
+          "de": "Herbstfärbung"
+        },
+        "description": {
+          "en": "Modest colour: dull yellow to brown, spotted.",
+          "de": "Bescheidene Färbung: stumpfes Gelb bis Braun, gefleckt."
+        },
+        "all": [
+          {
+            "kind": "day-length",
+            "when": "below",
+            "hours": 12.0
+          },
+          {
+            "kind": "cold",
+            "since": "fruit-ripe",
+            "baseC": 14,
+            "sumK": 40
+          }
+        ],
+        "latest": [
+          {
+            "kind": "day-length",
+            "when": "below",
+            "hours": 10.8
+          }
+        ]
+      },
+      {
+        "id": "leaf-fall",
+        "title": {
+          "en": "Leaf fall",
+          "de": "Blattfall"
+        },
+        "description": {
+          "en": "Large brown-yellow leaves fall; dry fruit bunches stay into winter.",
+          "de": "Große braungelbe Blätter fallen; dürre Fruchtbüschel bleiben bis in den Winter."
+        },
+        "all": [
+          {
+            "kind": "cold",
+            "since": "autumn-colour",
+            "baseC": 11,
+            "sumK": 40
+          }
+        ],
+        "latest": [
+          {
+            "kind": "after",
+            "since": "autumn-colour",
+            "days": 21
+          }
+        ]
+      }
+    ],
+    "authored": "full-leaf",
+    "steady": "full-leaf",
+    "observations": [
+      {
+        "station": "london",
+        "stage": "leaf-out",
+        "from": 84,
+        "to": 128,
+        "reference": "nc-sycamore-leaf"
+      },
+      {
+        "station": "london",
+        "stage": "flowering",
+        "from": 121,
+        "to": 181,
+        "reference": "wiki-acer-pseudoplatanus"
+      },
+      {
+        "station": "edinburgh",
+        "stage": "leaf-out",
+        "from": 84,
+        "to": 128,
+        "reference": "nc-sycamore-leaf"
+      }
+    ],
+    "source": "literature",
+    "estimates": [
+      "climate.chillDays",
+      "climate.warmthK",
+      "climate.warmestMonthC",
+      "climate.precipitationMm",
+      "climate.limitC",
+      "site.light",
+      "site.moisture",
+      "site.soil",
+      "site.ph",
+      "site.elevationM",
+      "site.spacingM",
+      "site.notes",
+      "regions.great-britain",
+      "regions.ireland",
+      "regions.southern-scandinavia",
+      "regions.north-america",
+      "regions.new-zealand",
+      "regions.southeast-australia",
+      "planting",
+      "calendar",
+      "climate.coldestMonthC"
+    ],
+    "references": [
+      {
+        "id": "nc-sycamore-leaf",
+        "citation": "Woodland Trust, Nature's Calendar. Sycamore, first leaf (expected UK date range).",
+        "url": "https://naturescalendar.woodlandtrust.org.uk/what-we-record-and-why/species-we-record/trees/sycamore/first-leaf"
+      },
+      {
+        "id": "nc-acer-pseudoplatanus",
+        "citation": "North Carolina State University Extension. Gardener Plant Toolbox: Acer pseudoplatanus. Hardiness: USDA zones 4a to 7b.",
+        "url": "https://plants.ces.ncsu.edu/plants/acer-pseudoplatanus/"
+      },
+      {
+        "id": "euforgen",
+        "citation": "EUFORGEN. Acer pseudoplatanus: distribution and ecology.",
+        "url": "https://euforgen.org/species/acer-pseudoplatanus"
+      },
+      {
+        "id": "wiki-acer-pseudoplatanus",
+        "citation": "Wikipedia. Acer pseudoplatanus.",
+        "url": "https://en.wikipedia.org/wiki/Acer_pseudoplatanus"
+      },
+      {
+        "id": "nyc",
+        "citation": "NYC 2015 Street Tree Census (species counts)",
+        "url": "https://data.cityofnewyork.us/resource/uvpi-gqnh.json?$select=spc_latin,count(*)&$group=spc_latin&$limit=200"
+      },
+      {
+        "id": "wiki-pseudoplatanus",
+        "citation": "Wikipedia, Acer pseudoplatanus",
+        "url": "https://en.wikipedia.org/wiki/Acer_pseudoplatanus"
+      }
+    ]
+  }
+}

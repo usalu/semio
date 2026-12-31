@@ -70,8 +70,7 @@ pub use semio_os_channel_archive::chunked_read::{decode_document_files, encode_d
 
 
 
-#[path = "👥️presence-roster/🦀️.rs"]
-mod presence;
+use semio_os_channel_presence as presence;
 pub use presence::{PRESENCE_COMMAND_MAXIMUM_BYTES, PRESENCE_ROSTER_MAXIMUM_BYTES, PRESENCE_ROSTER_MAXIMUM_ENTRY_BYTES, PRESENCE_ROSTER_MAXIMUM_ITEMS, PresenceCommandCursor, PresenceRosterPushRejected, PresenceRosterWire};
 
 #[path = "🧩️command-decode/🦀️.rs"]
@@ -96,7 +95,7 @@ pub use semio_os_channel_archive::replay_coverage_wire;
 #[path = "🗜️codec/🦀️.rs"]
 mod codec;
 use codec::{document_archive_into_fields, malformed};
-pub use codec::{decode_app_command, decode_app_frame, decode_document_archive_bytes, document_archive_of_pair, encode_app_command, encode_app_frame, encode_document_archive_bytes, encode_local_interaction_query_frame_into, encode_local_interaction_query_frame_ref_into, presence_command_sequence};
+pub use codec::{decode_app_command, decode_app_frame, decode_document_archive_bytes, document_archive_encoded_len_for_parent, document_archive_of_pair, encode_app_command, encode_app_frame, encode_document_archive_bytes, encode_local_interaction_query_frame_into, encode_local_interaction_query_frame_ref_into, presence_command_sequence};
 
 
 /// 🪝️ Test hook of the companion crate `semio-os-channel-tests`: the private codec modules, public only behind the `testkit` feature.

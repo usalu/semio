@@ -47,6 +47,8 @@ pub fn definition(label: LocalizedLabel) -> ToolDefinition {
 pub fn run_definition() -> ToolRunDefinition {
     ToolRunDefinition { receiving: semio_framework_tool_run::ToolRunReceivingLimits::REPORTS,
         mutating: true,
+        finalization: Default::default(),
+        surface: Default::default(),
         rebase: ToolRunRebasePolicy::Revalidate,
         reconfigure: ToolRunReconfigurePolicy::Resume,
         unit: puzzle2d_localized(|labels| labels.fill_unit),

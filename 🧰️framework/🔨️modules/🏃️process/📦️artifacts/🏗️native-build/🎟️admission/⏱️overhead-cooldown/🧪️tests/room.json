@@ -1,0 +1,20 @@
+[
+  {
+    "available": null,
+    "floor": 100,
+    "reserve": 200,
+    "expected": null
+  },
+  {
+    "available": 1200,
+    "floor": 100,
+    "reserve": 200,
+    "expected": 900
+  },
+  {
+    "available": 200,
+    "floor": 100,
+    "reserve": 200,
+    "expected": -100
+  }
+]

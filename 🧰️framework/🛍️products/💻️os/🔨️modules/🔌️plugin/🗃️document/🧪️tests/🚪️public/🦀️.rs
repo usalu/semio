@@ -11,3 +11,12 @@ mod refusal_load_fault_laws;
 
 #[path = "🔀️intent.rs"]
 mod intent_laws;
+
+#[path = "🪪️missing-pages.rs"]
+mod missing_pages_laws;
+
+#[path = "archive-retirement-cause.rs"]
+mod archive_retirement_cause_laws;
+
+#[path = "head-refusal.rs"]
+mod head_refusal_laws;

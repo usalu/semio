@@ -1,0 +1,20 @@
+{
+  "phone": {
+    "width": 390,
+    "height": 760
+  },
+  "tablet": {
+    "width": 900,
+    "height": 1000
+  },
+  "viewportMeshCount": 2,
+  "panelAccessibleName": "Panel",
+  "phoneMinimumCanvasWidthRatio": 0.6,
+  "tabletMinimumCanvasWidthRatio": 0.3,
+  "edit": {
+    "name": "Lit",
+    "interactionId": "node-1",
+    "initialX": 1,
+    "updatedX": 1.5
+  }
+}

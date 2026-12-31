@@ -14,6 +14,28 @@ type RemodelingArtifact {
   placement: Placement! @state(class: ARTIFACT)
   """Reconstruction coordinates (before placement), null for the whole scene."""
   region: RegionBox @state(class: ARTIFACT)
+  thumbnailBindings: [ThumbnailBindingEntry!]! @state(class: ARTIFACT)
+}
+
+type ThumbnailBindingEntry {
+  key: String!
+  value: ThumbnailBinding!
+}
+
+type ThumbnailBinding {
+  sourceContentId: String!
+  recipe: String!
+  blob: ThumbnailBlob
+  failure: String
+}
+
+type ThumbnailBlob {
+  contentId: String!
+  mime: String!
+  width: Int!
+  height: Int!
+  byteLength: Int!
+  leafCount: Int!
 }
 
 type ArtifactDialect {

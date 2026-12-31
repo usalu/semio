@@ -77,6 +77,8 @@ export interface TreeDataItem {
   keywords?: string;
   icon?: React.ReactNode;
   description?: React.ReactNode;
+  /** 🗨️ A sentence that explains a property row, shown muted on its own full-width line below the label and the control. It repeats {@link description}, which screen readers already hear. */
+  caption?: string;
   /** 🎛️ Inline control rendered in a property-style tree row. */
   control?: React.ReactNode;
   /** 🖼️ Full-width content beneath the row label. */

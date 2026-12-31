@@ -1,0 +1,4 @@
+#!/bin/sh
+# usage: actor-once-on-worker.sh <worker> ; one release build of semio-plugin-actor-input for wasm32-wasip2 on a worker from the source already in the store, one compiler at a time, 25 minutes at most (turn given by remote-exec, 31 December, 05:16)
+T="$(cd "$(dirname "$0")" && pwd)"; cd "${T%/.🧬semio/*}" || exit 9
+repo --language=en fleet run --on "$1" --memory=3072 --seconds=1500 cargo carried --platform=darwin-arm64 --source=39bdcc69355ab25541d785dae9c404d92a985944e1f25a2156c93b4d34f916d8 --action=build --configuration=release --target=wasm32-wasip2 --parallelism=1 --lib --packages=semio-plugin-actor-input --output="$HOME/.local/share/semio/actor-once-out" "🧰️framework" < /dev/null > "$T/🗑️generated/actor-once-build.log" 2>&1; r=$?; echo "EXIT $r" >> "$T/🗑️generated/actor-once-build.log"; exit $r

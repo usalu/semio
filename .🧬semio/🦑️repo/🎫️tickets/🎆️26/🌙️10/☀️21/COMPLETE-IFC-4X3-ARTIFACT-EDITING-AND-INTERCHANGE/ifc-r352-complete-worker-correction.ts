@@ -1,0 +1,32 @@
+/** 🧰 Finishes the IFC2X3 worker receipt migration and updates the guarded case fingerprint. */
+import assert from "node:assert/strict";
+import {createHash} from "node:crypto";
+import {readFile,rename,writeFile} from "node:fs/promises";
+import {resolve} from "node:path";
+import {browserSuiteFingerprint} from "./ifc-browser-suite-evidence.ts";
+
+const directory=import.meta.dirname,generated=resolve(directory,"🗑️generated");
+const recordPath=resolve(generated,"ifc-r352-case-correction.json");
+const record=JSON.parse(await readFile(recordPath,"utf8"));
+const earlier="6cde4cae385c3578859f23b2ae40954cdbd708b585fd736af8023758e5f08293";
+assert.equal(await browserSuiteFingerprint(),earlier);
+assert.equal(record.corrected,earlier);
+const rule=record.files.find((value:{name:string})=>value.name==="ifc2x3-wall-depth-worker.test.ts");
+assert.ok(rule);
+const path=resolve(directory,rule.name),old=await readFile(path,"utf8");
+const hash=(text:string)=>createHash("sha256").update(text).digest("hex");
+assert.equal(hash(old),rule.after);
+const previous="expect(sessionResult.inspection.scale10).toBe(-3)";
+assert.equal(old.split(previous).length,2);
+const next=old.replace(previous,'expect(sessionResult.inspection.unit).toEqual({kind:"si",scale10:-3})');
+const pending=resolve(generated,"r352-complete-worker.test.ts");
+await writeFile(pending,next,{flag:"wx"});
+assert.equal(await readFile(path,"utf8"),old);
+await rename(pending,path);
+rule.after=hash(next);
+record.corrected=await browserSuiteFingerprint();
+assert.notEqual(record.corrected,earlier);
+const pendingRecord=resolve(generated,"r352-complete-case-correction.json");
+await writeFile(pendingRecord,JSON.stringify(record,null,2)+"\n",{flag:"wx"});
+await rename(pendingRecord,recordPath);
+console.log(JSON.stringify({previous:earlier,final:record.corrected,path,sha256:rule.after}));

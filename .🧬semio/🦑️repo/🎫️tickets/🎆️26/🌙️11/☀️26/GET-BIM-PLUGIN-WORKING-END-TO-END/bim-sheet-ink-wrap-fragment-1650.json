@@ -1,0 +1,16 @@
+[
+  {
+    "stage": "guest",
+    "path": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/📄️sheet-layout/📋️tables/🦀️.rs",
+    "before": "80d4778042212e37c84aed2bf7c68e7ac00e55e2faa733a5a8eff57ed9906d02",
+    "source": "object",
+    "after": "04ebe93c5b2b93b4357a56f029df394baaaa527b419444eedb6fbd417b897846"
+  },
+  {
+    "stage": "guest",
+    "path": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/📄️sheets/✒️ink/🦀️.rs",
+    "before": "8e8336631d100af3669b013ce855941615e35a742313987a7d606ee9f89757e9",
+    "after": "7bc9688b0ac659f3001dc9832be7e08492a563abc3c6c0ec6f6380f4fa41d50d",
+    "source": "object"
+  }
+]

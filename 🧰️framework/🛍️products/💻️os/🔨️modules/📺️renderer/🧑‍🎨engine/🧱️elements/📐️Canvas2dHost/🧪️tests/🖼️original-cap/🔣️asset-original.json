@@ -1,0 +1,15 @@
+{
+  "asset": "asset",
+  "source": "preview",
+  "link": "asset-original",
+  "hash": "hash",
+  "width": 100,
+  "height": 100,
+  "preview": [
+    200,
+    200
+  ],
+  "sufficientReads": 0,
+  "zoomedReads": 1,
+  "sharpDraws": 1
+}

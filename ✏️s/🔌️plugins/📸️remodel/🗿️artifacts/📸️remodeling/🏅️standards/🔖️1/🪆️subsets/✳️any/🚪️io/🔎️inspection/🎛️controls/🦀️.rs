@@ -79,6 +79,21 @@ fn text(value: &str) -> UiAssemblyResult<UiText> {
     UiText::try_from_str(value).ok_or_else(failed)
 }
 
+/// 📊️ Whether persisted reconstruction outputs exist, excluding the default or imported mesh.
+pub(super) fn quality_has_results(scene: &RemodelingSnapshot) -> bool {
+    let results = &scene.results;
+    results.sparse.is_some() || results.dense.is_some() || results.trajectory.is_some() || results.qc.is_some()
+}
+
+/// 🧭️ The unavailable point-quality explanation for the persisted reconstruction state.
+pub(super) fn quality_missing_words(has_results: bool) -> (&'static str, &'static str) {
+    if has_results {
+        ("Point quality data is unavailable for this document.", "Für dieses Dokument sind keine Punktqualitätsdaten verfügbar.")
+    } else {
+        ("No reconstruction data is available yet. Point quality colours require reconstruction data.", "Noch sind keine Rekonstruktionsdaten verfügbar. Punktqualitätsfarben benötigen Rekonstruktionsdaten.")
+    }
+}
+
 /// 🪪️ The window kind's controls: whom they address, how their ids begin and which language they speak.
 #[derive(Clone, Copy, Debug)]
 pub struct InspectionControls {
@@ -145,7 +160,10 @@ impl InspectionControls {
         let mut nodes = vec![self.select("point-colours", "pointColours", &self.said("Point colours", "Punktfarben"), value, &items)?];
         let Some(by_views) = choice.by_views() else { return Ok(nodes) };
         let message = match point_quality(scene) {
-            None => self.said("Point colours appear once you run the reconstruction.", "Die Punktfarben erscheinen, sobald die Rekonstruktion gelaufen ist."),
+            None => {
+                let (en, de) = quality_missing_words(quality_has_results(scene));
+                self.said(en, de)
+            },
             Some(quality) => {
                 let [a, b, c, d] = class_counts(&quality, by_views);
                 match by_views {

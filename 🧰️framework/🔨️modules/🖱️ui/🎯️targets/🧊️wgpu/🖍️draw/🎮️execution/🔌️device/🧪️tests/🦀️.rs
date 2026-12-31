@@ -50,3 +50,9 @@ fn device_loss_is_drained_once_per_loss(){
     note_device_loss(DeviceLoss::Surface);
     assert_eq!(take_device_loss(),Some(DeviceLoss::Surface));
 }
+
+#[test]
+fn winding_contract_reaches_the_wgpu_front_face() {
+    assert_eq!(conversion::front_face(FrontFace::CounterClockwise), wgpu::FrontFace::Ccw);
+    assert_eq!(conversion::front_face(FrontFace::Clockwise), wgpu::FrontFace::Cw);
+}

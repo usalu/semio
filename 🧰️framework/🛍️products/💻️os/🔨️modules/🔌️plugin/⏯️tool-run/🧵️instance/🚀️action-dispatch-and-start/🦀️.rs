@@ -100,7 +100,7 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
                 }
             }
             (ToolRunEffect::StopScheduling, Some(entry)) => entry.pending_step = false,
-            (ToolRunEffect::BeginFinalize, Some(entry)) => entry.finalize = Some(ToolRunFinalize { phase: ToolRunFinalizePhase::Pending, publication: None, ingress:Default::default(),rejected:false,retracted: 0, published: false, waited: 0 }),
+            (ToolRunEffect::BeginFinalize, Some(entry)) => entry.finalize = Some(ToolRunFinalize { phase: ToolRunFinalizePhase::Pending, publication: None, ingress:Default::default(),rejected:false,restart_for_child_inputs:false,retracted: 0, published: false, waited: 0 }),
             (ToolRunEffect::CloseJob, _) => self.tool_runs.close_current_job(),
             (ToolRunEffect::CancelBatch, _) => {
                 self.tool_runs.close_current_job();
@@ -154,6 +154,7 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
         let window = window_id.and_then(|window_id| view_state?.window_instances.iter().find(|window| window.id == window_id).map(|window| (window.id.clone(), window.window_kind_id.clone())));
         let settings_values = self.stores.tool_run_settings_values(&definition.settings, window.as_ref());
         let window_bodies = definition.windows.iter().filter_map(|window_kind_id| self.tools.registry.window_body_key(window_kind_id).map(str::to_string)).collect();
+        let child_inputs = A::tool_run_child_input_key(&tool_id, &base).map(|key| (self.child_composition.child_content_generation, key));
         self.tool_runs.entries.push(Box::new(ToolRunEntry {
             operations:Default::default(),
             retired_next:None,
@@ -172,6 +173,8 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
             base,
             base_generation: self.stores.store.generation(),
             settings_generation,
+            child_inputs,
+            restarting_child_inputs: false,
             provisional: Vec::new(),
             entity_marks: Vec::new(),
             entities: semio_framework_value::retirement::arc_custody::original::SharedOriginalStorage::from_cold(BTreeSet::new()),

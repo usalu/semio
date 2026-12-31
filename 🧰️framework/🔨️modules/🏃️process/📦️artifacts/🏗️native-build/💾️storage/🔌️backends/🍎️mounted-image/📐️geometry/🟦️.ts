@@ -25,7 +25,7 @@ const staleImageOfV1=(mountPoint:string):string|undefined=>{
 /** 🧷️ Keeps only unique exact mount/image pairs backed by the Native owner. */
 export function nativeOwnedMountedRootsV1(inventory:Readonly<Record<string,unknown>>,owner:(mount:string)=>string|undefined):ReadonlyMap<string,string>{
  const roots=new Map<string,string>(),seen=new Set<string>();
- if(!Array.isArray(inventory.images))return roots;
+ if(!Array.isArray(inventory.images))throw Error("Complete Native image inventory required");
  for(const rawImage of inventory.images){
   if(!rawImage||typeof rawImage!=="object")continue;
   const image=rawImage["image-path"],entities=rawImage["system-entities"];
@@ -44,7 +44,7 @@ function ownedMountedRoots():ReadonlyMap<string,string>{
  if(process.platform!=="darwin")return new Map();
  const policy=storageSchema.definitions.ImageProtocol.const;
  const run=spawnSync(nativeImageHdiutilProgramV1,["info","-plist"],{encoding:"utf8",timeout:5000,maxBuffer:policy.informationMaximumBytes});
- if(run.status!==0||run.error||run.stderr.trim())return new Map();
+ if(run.status!==0||run.error||run.stderr.trim())throw Error("Native image inventory unavailable");
  return nativeOwnedMountedRootsV1(nativeImageInventoryV1(run.stdout),mount=>{
   try{
    if(realPathV1(mount)!==mount)return undefined;

@@ -1,8 +1,11 @@
 import assert from "node:assert/strict";
+import { execFile } from "node:child_process";
+import { createHash } from "node:crypto";
 import { copyFile, mkdir, mkdtemp, readFile, realpath, rm, writeFile } from "node:fs/promises";
 import { userInfo } from "node:os";
 import { join, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
+import { promisify } from "node:util";
 import { publishStaticSite, type StaticSiteReceipt } from "../../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🚚️distribution/🌐️static-site/🟦️.ts";
 import { packStaticSite } from "../../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🚚️distribution/🌐️static-site/📦️pack/🟦️.ts";
 import sites from "../../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🚚️distribution/🌐️static-site/🎛️sites/🔣️.json" with { type: "json" };
@@ -75,6 +78,7 @@ try {
   }
   await packStaticSite({
     source: resolve(distribution), out: packed, signal,
+    sourceArtifactOwner: proofOnly ? undefined : "os-dev:local-site:raster:react",
     progress: ({ done, total }) => report("Pack", done, total),
   });
   await copyFile(join(workspace, "LICENSE.md"), join(packed, "LICENSE.md"));
@@ -89,6 +93,9 @@ try {
   await writeFile(join(candidate, "CNAME"), cname);
   const publication = { source: packed, site, image, signal, forbiddenWords: [userInfo().username] };
   const verified = await publishStaticSite({ ...publication, target: candidate, progress: ({ phase, done, total }) => report(phase, done, total) });
+  const candidateManifest = await readFile(join(candidate, ".static-site.json"), { signal });
+  assert.deepEqual(JSON.parse(candidateManifest.toString("utf8")), verified, "Candidate manifest differs from the verified pack receipt");
+  const candidateManifestSha256 = createHash("sha256").update(candidateManifest).digest("hex");
   await writeFile(join(candidate, "README.md"), releaseReadme);
   if (!proofOnly) assert.deepEqual(siteNoticeErrors(candidate, materials.inventory), [], "Release license inventory");
   if (!proofOnly) assertRasterEngineEvidenceV1(false, materials.engineAssets, await readRasterEngineAssetsV1(candidate, signal));
@@ -115,8 +122,11 @@ try {
     },
     evidence: () => verifyRasterProofFiles(proof, verified, signal),
     publish: async () => {
+      assert.equal(createHash("sha256").update(await readFile(join(proof, ".static-site.json"), { signal })).digest("hex"), candidateManifestSha256, "Retained candidate manifest changed after approval");
       const staged = await publishStaticSite({ ...publication, target: resolve(checkout), baseline, verifiedPreview: { scope: "distribution", receipt: verified }, progress: ({ phase, done, total }) => report(phase, done, total) });
       assert.deepEqual(staged, verified);
+      const readback = await promisify(execFile)("repo", ["tools", "exec", "--light", "python", "--", fileURLToPath(new URL("./verify-installed-raster-pages.py", import.meta.url)), resolve(checkout), "--candidate-manifest-sha256", candidateManifestSha256], { signal });
+      process.stdout.write(readback.stdout);
       console.log(`Staged the verified ${site.host} release with ${staged.files.length} files in ${resolve(checkout)}`);
     },
   });

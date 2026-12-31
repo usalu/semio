@@ -39,7 +39,17 @@ export type DrawingContext<S extends VolumeSolid> = {
   readonly strokes: (part: Slug) => PartStrokes | undefined;
   readonly painting: Painting<S>;
   readonly leafy: ReadonlySet<Slug>;
+  readonly blades?: ReadonlySet<Slug>;
 };
+
+/** 🌾️ How wide a leaf or petal of a rendition must be on paper, in millimetres, to be a surface with an outline; the pens along both edges of a narrower one would fill it. */
+export const BLADE_MM = 0.8;
+
+/** 🌾️ The width of a leaf however it lies and bends: half its surface over the diagonal of its box, in metres. */
+export function bladeWidth(solid: VolumeSolid, quality: ReturnType<typeof qualityOf>): number {
+  const { lo, hi, area } = measureOf(solid, quality);
+  return area / (2 * Math.max(Math.hypot(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]), 1e-9));
+}
 
 /** 🧵️ Whether a solid is too thin to print as a filled feature at a scale: a declared slender one, or one whose second largest extent lies below the smallest feature of the print profile. Such a solid is drawn as its outline. */
 function thin(solid: VolumeSolid, denominator: number, quality: ReturnType<typeof qualityOf>): boolean {
@@ -425,7 +435,7 @@ export function seasonShapes<S extends VolumeSolid>(context: DrawingContext<S>, 
     changed ||= next !== shape;
     kept.push({ shape: next, depth: authoredDepth(context, shape, viewpoint), of: shape.role === "ground" ? [] : drawnOf(shape, material ?? next.material) });
   }
-  const groups = new Map<string, { readonly solids: S[]; readonly template: Shape | undefined; readonly region: Slug | undefined; readonly name: readonly (string | number)[] }>();
+  const groups = new Map<string, { readonly solids: S[]; readonly line: boolean; readonly template: Shape | undefined; readonly region: Slug | undefined; readonly name: readonly (string | number)[] }>();
   let surfaces: Stack | undefined;
   const slots = new Map<Slug, number>();
   const slotOf = (ids: readonly Slug[]): number => {
@@ -446,12 +456,14 @@ export function seasonShapes<S extends VolumeSolid>(context: DrawingContext<S>, 
   const collect = (solid: S, owner: string, template: Shape | undefined, region: Slug | undefined): void => {
     if (scene().shown(solid.id) === "none") return;
     const paint = painting.paintOf(solid);
-    const outline = thin(solid, context.denominator, quality);
+    const tissue = body.tissueOf.get(solid.id);
+    const blade = context.blades !== undefined && (tissue === undefined ? region !== undefined && context.blades.has(region) : tissue.materials.every((material) => context.leafy.has(material)));
+    const outline = thin(solid, context.denominator, quality) || (blade && bladeWidth(solid, quality) * 1000 < BLADE_MM * context.denominator);
     const slot = slotOf(organOf(owner, { id: solid.id, bone: solid.bone, ...(solid.tags === undefined ? {} : { tags: solid.tags }) } as unknown as Shape)?.ids ?? [solid.id]);
     const name = [owner, solid.bone, paint.swatch ?? solid.material, ...(outline ? ["line"] : []), slot, Math.floor((scene().depth(solid.id) - first) / slice) + 100];
     const key = `${name.join("\n")}\n${solid.material}`;
     const group = groups.get(key);
-    if (group === undefined) groups.set(key, { solids: [solid], template, region, name });
+    if (group === undefined) groups.set(key, { solids: [solid], line: outline, template, region, name });
     else group.solids.push(solid);
   };
   for (const [id, solid] of body.solids) {
@@ -475,7 +487,7 @@ export function seasonShapes<S extends VolumeSolid>(context: DrawingContext<S>, 
   }
   for (const { solid, template } of new Map(replaced.map((entry) => [entry.solid.id, entry])).values()) if (!covered.has(solid.id)) collect(solid, body.tissueOf.get(solid.id)?.id ?? template.id, template, template.region);
   const added: Ranked[] = [];
-  for (const { solids, template, region, name } of groups.values()) {
+  for (const { solids, line, template, region, name } of groups.values()) {
     const solid = solids[0]!;
     const of = solids.map((entry) => entry.id);
     const shape: Shape = {
@@ -485,7 +497,7 @@ export function seasonShapes<S extends VolumeSolid>(context: DrawingContext<S>, 
       of,
       role: template?.role ?? solid.role,
       z: 0,
-      filled: !thin(solid, context.denominator, quality),
+      filled: !line,
       tone: solid.tone,
       ...painting.paintOf(solid),
       ...(region === undefined ? {} : { region }),

@@ -93,11 +93,12 @@ impl CommandPageSet {
         self.pages.is_empty()
     }
 
+    /// 📏️ Requires one full physical page of release capacity and returns logical payload credit.
     pub fn close_step(&mut self, maximum_bytes: usize) -> (bool, usize) {
-        let Some(length) = self.pages.front().map(FixedCommandPage::len) else {
+        let Some(_) = self.pages.front() else {
             return (true, 0);
         };
-        if length > maximum_bytes {
+        if COMMAND_PAGE_MAXIMUM_BYTES > maximum_bytes {
             return (false, 0);
         }
         let page = self.pages.pop_front().expect("fixed command page was present");

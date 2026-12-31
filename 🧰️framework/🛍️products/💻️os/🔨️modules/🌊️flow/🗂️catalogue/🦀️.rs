@@ -266,6 +266,29 @@ pub fn flow_builtin_translations() -> FlowTranslations {
 
 static PRESENTED_TRANSLATIONS: std::sync::Mutex<Option<std::sync::Arc<FlowTranslations>>> = std::sync::Mutex::new(None);
 
+/// 🔌️ Names fixed built-in output ports in the scene language without changing authored port identities.
+pub fn flow_label_builtin_ports(nodes: &mut [semio_ui_declaration::ui::NodeGraphNodeRecord], widgets: &[Widget], locale: &str) {
+    let surfaces = flow_text_surfaces();
+    let words = &surfaces[0].translations;
+    let kinds: BTreeMap<&str, &str> = widgets.iter().filter_map(|widget| {
+        let kind = match widget {
+            Widget::InputSlider { .. } => "inputSlider",
+            Widget::InputNote { .. } => "inputNote",
+            Widget::InputImage { .. } => "inputImage",
+            _ => return None,
+        };
+        Some((semio_framework_artifact_flow_flow::widget_id_for(widget), kind))
+    }).collect();
+    for node in nodes {
+        let Some(channels) = kinds.get(node.id.as_str()).and_then(|kind| words.get(*kind)).map(|entry| &entry.channels) else { continue };
+        for port in &mut node.outputs {
+            let Some(text) = channels.get(&port.id) else { continue };
+            let label = match locale { "en" => &text.en, "de" => &text.de, _ => continue };
+            port.label = Some(label.clone());
+        }
+    }
+}
+
 /// 📨️ Takes the extension words a canvas was handed with its operator table: a canvas process installs no manifests.
 pub fn present_flow_translations(translations: FlowTranslations) {
     let mut presented = PRESENTED_TRANSLATIONS.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
@@ -482,5 +505,9 @@ pub fn node_graph_operator_record_to_operator_info(record: &semio_ui_declaration
         group: record.group.clone(),
     }
 }
+
+#[cfg(test)]
+#[path = "🧪️tests/🔌️built-in-ports.rs"]
+mod builtin_port_tests;
 
 // #endregion 🔖️Catalogue

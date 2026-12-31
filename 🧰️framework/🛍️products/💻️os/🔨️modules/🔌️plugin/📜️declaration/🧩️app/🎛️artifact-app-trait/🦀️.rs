@@ -161,6 +161,10 @@ pub trait ArtifactApp: Default + Send + 'static {
     fn register_tool_job_factories(_registry: &mut ArtifactToolFactoryRegistry<'_, Self>) -> Result<(), Fault> {
         Ok(())
     }
+    /// 🧭️ Declares whether a command depends on the current child content frontier.
+    fn command_reads_child_content(_verb: &str) -> bool { false }
+    /// 🔑️ Identifies the child inputs for a tool run, or declares no child dependency.
+    fn tool_run_child_input_key(_tool_id: &str, _snapshot: &Self::Snapshot) -> Option<[u8; 32]> { None }
     /// 🚧️ Why `tool_id` cannot run on this document yet: the ToolRun panel says it instead of "Ready to start" and
     /// disables Start. Default: nothing blocks.
     fn tool_run_blocker(_tool_id: &str, _snapshot: &Self::Snapshot) -> Option<semio_ui_locale::LocalizedLabel> {
@@ -404,6 +408,17 @@ pub trait ArtifactApp: Default + Send + 'static {
         actor: ActorId,
     ) -> semio_plugin_store_lifecycle::store_lifecycle::ArtifactStoreInitializationJob<Self::Snapshot,Self::Mutation> {
         bounded_document_store_initialization_job::<_,_,AppDocumentStoreOwnerProducer<Self>>(envelope,Self::DOCUMENT_SCHEMA,operation,generation,actor)
+    }
+
+    /// 📦️ Enters the quoted replay initializer before receiving the original archive owners.
+    fn build_original_archive_initializer(
+        actor: ActorId,
+        operation: semio_framework_job::OperationId,
+        generation: semio_framework_job::Generation,
+    ) -> semio_plugin_store_lifecycle::store_lifecycle::ArtifactStoreInitializationJob<Self::Snapshot,Self::Mutation> {
+        semio_plugin_store_lifecycle::store_lifecycle::ArtifactStoreInitializationJob::new(Box::new(
+            store::ArtifactStoreReplayInitializer::<Self::Snapshot,Self::Mutation,AppDocumentStoreOwnerProducer<Self>>::awaiting_envelope(Self::DOCUMENT_SCHEMA,operation,generation,actor),
+        ))
     }
 
     /// ⚛️ Revalidates domain-owned publication authority in the atomic replacement branch.

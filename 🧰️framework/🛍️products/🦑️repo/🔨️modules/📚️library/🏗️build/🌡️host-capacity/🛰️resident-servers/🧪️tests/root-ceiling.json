@@ -1,0 +1,14 @@
+[
+  {
+    "cap": null,
+    "expected": 1024
+  },
+  {
+    "cap": 768,
+    "expected": 768
+  },
+  {
+    "cap": 4096,
+    "expected": 1024
+  }
+]

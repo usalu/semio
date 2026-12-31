@@ -5,6 +5,7 @@ import gzip
 import hashlib
 from html.parser import HTMLParser
 import json
+import os
 import re
 from pathlib import Path, PurePosixPath
 from urllib.parse import unquote, urlsplit
@@ -88,6 +89,31 @@ def verify_draw_sources(sources: dict, workspace: Path | None, required: tuple[s
             raise ValueError(f"Issued Draw source does not match the current workspace ({len(mismatched)} paths):\n{detail}")
         checked = len(selected)
     return {"sourceTreeDigest": tree, "recorded": len(recorded), "checked": checked}
+
+
+def wasm_section_sizes(core: Path) -> dict:
+    """📏 Measure the issued core's payload sections without loading its bodies."""
+    fields = {0: "customBytes", 10: "codeBytes", 11: "dataBytes"}
+    size = core.stat().st_size
+    sizes = {field: 0 for field in fields.values()}
+    with core.open("rb") as stream:
+        if stream.read(8) != b"\x00asm\x01\x00\x00\x00":
+            raise ValueError(f"Expected a WebAssembly core module: {core}")
+        while section := stream.read(1):
+            length = 0
+            for shift in range(0, 35, 7):
+                byte = stream.read(1)
+                if not byte or shift == 28 and byte[0] > 15:
+                    raise ValueError(f"Invalid WebAssembly section length: {core}")
+                length |= (byte[0] & 127) << shift
+                if not byte[0] & 128:
+                    break
+            if stream.tell() + length > size:
+                raise ValueError(f"Truncated WebAssembly section: {core}")
+            if field := fields.get(section[0]):
+                sizes[field] += length
+            stream.seek(length, os.SEEK_CUR)
+    return {"uncompressedBytes": size, **sizes}
 
 
 def verify_draw_runtime(
@@ -176,7 +202,7 @@ def verify_draw_runtime(
             if paths[name].get("start") is not True:
                 raise ValueError(f"Draw runtime file is missing from verified startup: {name}")
         startup = {"files": startup_paths, "bytes": sum(paths[name]["bytes"] for name in startup_paths)}
-    return primary, native_sources, startup
+    return {**primary, "sections": wasm_section_sizes(issued_core)}, native_sources, startup
 
 
 class LaunchPage(HTMLParser):
@@ -369,7 +395,7 @@ def verify_vite_sources(vite_dist: Path, paths: dict, workspace: Path | None, re
         raise ValueError("Invalid Draw Vite source witness")
     inputs = witness_rows(record.get("inputs"), "inputs")
     for name in inputs:
-        if not re.search(r"\.(?:[cm]?[jt]sx?|css)$", name) or re.search(r"[:?#]", name) or any(
+        if not re.search(r"\.(?:[cm]?[jt]sx?|css|json)$", name) or re.search(r"[:?#]", name) or any(
             part.startswith(".") or part == "node_modules" for part in name.split("/")
         ):
             raise ValueError(f"Invalid authored Vite module: {name}")

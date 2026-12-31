@@ -49,6 +49,39 @@ pub mod standards {
                 pub use component::*;
                 pub use semio_s_artifact_nest_2d_mut_placements::standards::v1::subsets::any::schema::mutations::{move_placements, set_placements, pin_placements, unpin_placements, unplace_placements, support};
                 pub use semio_s_artifact_nest_2d_mut_inventory::standards::v1::subsets::any::schema::mutations::{create_part, delete_part, change_part, create_stock, delete_stock, change_stock};
+                #[path = "../../🪡️move-stock-anchor/🦀️.rs"]
+                pub mod move_stock_anchor;
+                #[path = "../../🔢️set-part-quantity/🦀️.rs"]
+                pub mod set_part_quantity;
+                #[path = "../../🔢️set-stock-quantity/🦀️.rs"]
+                pub mod set_stock_quantity;
+                #[path = "../../🧷️change-placements/🦀️.rs"]
+                pub mod change_placements;
+                #[path = "../../🧷️change-copy-states/🦀️.rs"]
+                pub mod change_copy_states;
+                #[path = "."]
+                pub mod change_placement {
+                    #[path = "../../🧷️change-placement/🦀️.rs"]
+                    mod component;
+                    pub use component::*;
+                }
+                #[path = "../../📏️linear-result/🦀️.rs"]
+                pub mod linear_result;
+                pub mod begin_linear_result { pub use super::linear_result::BeginLinearResult; }
+                pub mod append_linear_result { pub use super::linear_result::AppendLinearResult; }
+                pub mod seal_linear_result { pub use super::linear_result::SealLinearResult; }
+                #[path = "."]
+                pub mod change_linear {
+                    #[path = "../../📏️change-linear/🦀️.rs"]
+                    mod component;
+                    pub use component::*;
+                }
+                #[path = "."]
+                pub mod resize_stock {
+                    #[path = "../../📏️resize-stock/🦀️.rs"]
+                    mod component;
+                    pub use component::*;
+                }
                 #[path = "."]
                 pub mod change_rules {
                     #[path = "../../⚙️change-rules/🦀️.rs"]

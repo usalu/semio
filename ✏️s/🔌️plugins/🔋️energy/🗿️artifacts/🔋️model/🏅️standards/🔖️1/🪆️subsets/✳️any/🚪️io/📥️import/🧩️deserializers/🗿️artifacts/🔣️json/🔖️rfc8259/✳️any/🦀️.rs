@@ -1,24 +1,40 @@
-//! 🧾️ model <- json
-use crate::snapshot::EnergyModelSnapshot;
-use semio_s_artifact_stdio_json::standards::v_rfc8259::subsets::base::io::text::snapshot::{write_json_pretty};
-use semio_s_artifact_stdio_json::standards::v_rfc8259::subsets::base::io::text::snapshot::{parse_json_text};
-use semio_s_artifact_stdio_json::{JsonSnapshot, STDIO_JSON_DOCUMENT_SCHEMA};
+//! 🧾️ Canonical native Energy JSON is received directly from the shared Pack JSON parser.
 
-/// 🌉 Bridges via json's own RFC8259 text codec (`JsonSnapshot::value` is `JsonValue`, json's
-/// own key-order/lexeme-preserving model) and the native receiver, through `pack::json::from_json_str`
-/// into the canonical document value. `serde` is not reachable here: `EnergyModelSnapshot` carries
-/// `store::ArtifactLink` and persistent owners, and neither derives `Deserialize`.
+use crate::snapshot::EnergyModelSnapshot;
+use semio_framework_diagnostic::{TextError, TextSpan};
+use semio_framework_pack_json::{JsonError, JsonMemberPolicy, Value, parse, to_dsl_value};
+use semio_framework_value::ValueError;
+use semio_s_artifact_stdio_json::JsonSnapshot;
+use semio_s_artifact_stdio_json::standards::v_rfc8259::subsets::base::io::text::snapshot::write_json_pretty;
+
 pub async fn register() {}
 
-pub fn deserialize(from: &JsonSnapshot) -> Result<EnergyModelSnapshot, semio_framework_diagnostic::TextError> {
-    let _ = STDIO_JSON_DOCUMENT_SCHEMA;
-    let refused = |e: semio_framework_value::ValueError| semio_framework_diagnostic::TextError::new(e.kind, format!("energy_model<-json: {e}"), semio_framework_diagnostic::TextSpan::at(1, 1));
-    let document = semio_framework_pack_json::from_json_str::<semio_framework_value::DslValue>(&write_json_pretty(&from.value), semio_framework_pack_json::JsonMemberPolicy::Reject).map_err(refused)?;
-    EnergyModelSnapshot::from_document(document).map_err(refused)
+fn refused(error: ValueError) -> TextError {
+    TextError::new(error.kind, format!("energy_model<-json: {error}"), TextSpan::at(1, 1))
 }
 
-pub fn deserialize_bytes(bytes: &[u8]) -> Result<EnergyModelSnapshot, semio_framework_diagnostic::TextError> {
-    let text = std::str::from_utf8(bytes).map_err(|e| semio_framework_diagnostic::TextError::new(semio_framework_value::ValueRefusalKind::InvalidValue, e.to_string(), semio_framework_diagnostic::TextSpan::at(1, 1)))?;
-    let value = parse_json_text(text)?;
-    deserialize(&JsonSnapshot::from_value(value))
+pub(crate) fn parse_json_bytes(bytes: &[u8]) -> Result<Value, JsonError> {
+    parse_json_text(std::str::from_utf8(bytes).map_err(|_| JsonError::InvalidUtf8)?)
+}
+
+pub(crate) fn parse_json_text(text: &str) -> Result<Value, JsonError> {
+    parse(text.strip_prefix('\u{feff}').unwrap_or(text), JsonMemberPolicy::Reject)
+}
+
+pub(crate) fn deserialize_value(value: &Value) -> Result<EnergyModelSnapshot, TextError> {
+    EnergyModelSnapshot::from_document(to_dsl_value(value)).map_err(refused)
+}
+
+/// 🌉️ Receives the native Energy document from a Stdio JSON snapshot's preserved lexemes.
+pub fn deserialize(from: &JsonSnapshot) -> Result<EnergyModelSnapshot, TextError> {
+    let value = parse(&write_json_pretty(&from.value), JsonMemberPolicy::Reject)
+        .map_err(|error| refused(error.into_value_error()))?;
+    deserialize_value(&value)
+}
+
+/// 📥️ Receives a native Energy document from physical JSON bytes.
+pub fn deserialize_bytes(bytes: &[u8]) -> Result<EnergyModelSnapshot, TextError> {
+    let value = parse_json_bytes(bytes)
+        .map_err(|error| refused(error.into_value_error()))?;
+    deserialize_value(&value)
 }

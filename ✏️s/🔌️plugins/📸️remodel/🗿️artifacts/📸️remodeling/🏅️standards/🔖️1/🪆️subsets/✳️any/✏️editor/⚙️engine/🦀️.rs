@@ -16,7 +16,6 @@ use semio_s_artifact_remodel_remodeling_reconstruct::editor::remodeling::engine:
 #[cfg(test)]
 use semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::ImageAsset;
 use semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::CalibrationState;
-use semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::CameraPosePreview;
 use semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::DenseResolution;
 use semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::FeatureDetector;
 use semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::MatcherKind;
@@ -159,11 +158,11 @@ fn camera_world_position(pose: &remodeling_camera::CameraPose) -> [f32; 3] {
     [center[0] as f32, center[1] as f32, center[2] as f32]
 }
 
-/// 🔭️ A `CameraPosePreview` snapshot keyed by its source capture.
-pub fn camera_pose_preview(index: u64, pose: &remodeling_camera::CameraPose) -> CameraPosePreview {
+/// 🔭️ Converts a solver pose to world-space preview components without allocation.
+pub fn camera_pose_components(pose: &remodeling_camera::CameraPose) -> ([f32; 4], [f32; 3]) {
     let translation = camera_world_position(pose);
     let quat = pose.0.inverse().r.to_quat();
-    CameraPosePreview { camera_id: format!("cam-{index}"), rotation_wxyz: [quat.w as f32, quat.x as f32, quat.y as f32, quat.z as f32], translation }
+    ([quat.w as f32, quat.x as f32, quat.y as f32, quat.z as f32], translation)
 }
 
 pub fn watertight_snapshot(report: &semio_s_artifact_remodel_remodeling_mesh_repair::editor::remodeling::engine::mesh::repair::WatertightReport) -> WatertightReportSnapshot {

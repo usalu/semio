@@ -1,0 +1,32 @@
+[
+  {
+    "min": 1078.21646781,
+    "max": 1078.216467809605,
+    "size": 0,
+    "expected": 1078.21646781
+  },
+  {
+    "min": 5,
+    "max": 9,
+    "size": 2,
+    "expected": 7
+  },
+  {
+    "min": 5,
+    "max": 5,
+    "size": 0,
+    "expected": 5
+  },
+  {
+    "min": 5,
+    "max": 4.999998,
+    "size": 0,
+    "expected": null
+  },
+  {
+    "min": 5,
+    "max": 6,
+    "size": -1,
+    "expected": null
+  }
+]

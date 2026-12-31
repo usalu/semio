@@ -51,7 +51,7 @@ export async function compactSparseImagesV1(root:string,ports:ImageCompactionPor
 
   if(table===null||table.some(row=>row.image===candidate.image)){finish("kept",table===null?"holders-unknown":"attached");continue;}
   const holders=await ports.holders([candidate.image]);
-  if(holders===null||holders>0){finish("kept",holders===null?"holders-unknown":"held");continue;}
+  if(holders.kind!=="free"){finish("kept",holders.kind==="unknown"?"holders-unknown":"held");continue;}
   options.signal?.throwIfAborted();
   const host=ports.hostFreeBytes(path);
   if(pressure!==undefined&&(ports.volumeDevice(path!)!==device||ports.volumeDevice(candidate.image)!==device||host===undefined||!Number.isFinite(host)||host<0))continue;

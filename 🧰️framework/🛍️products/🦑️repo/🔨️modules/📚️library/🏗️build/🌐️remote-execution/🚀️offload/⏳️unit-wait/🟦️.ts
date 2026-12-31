@@ -6,7 +6,7 @@ import type {FleetWorkerV1} from "../🚦️admission/🟦️.ts";
 import facts from "./🔣️.json" with {type:"json"};
 
 /** ⏳️ The figures of the wait for a worker and the reason for each, as authored in `./🔣️.json`. */
-export const UNIT_WAIT_FOR_WORKER_V1=Object.freeze({limit:facts.limit,line:facts.line,record:facts.record});
+export const UNIT_WAIT_FOR_WORKER_V1=Object.freeze({limit:facts.limit,small:facts.small,line:facts.line,record:facts.record});
 
 /** ⏱️ The clock of a wait; tests bring their own. `every` calls back until its answer is called. */
 export type UnitWaitClockV1=Readonly<{now:()=>number;every:(milliseconds:number,call:()=>void)=>()=>void}>;
@@ -18,6 +18,9 @@ export function unitWaitForWorkerMillisecondsV1(homeMilliseconds:number|undefine
  const limit=facts.limit;
  return homeMilliseconds===undefined||!Number.isFinite(homeMilliseconds)||homeMilliseconds<0?limit.unknownMilliseconds:Math.min(limit.capMilliseconds,Math.max(limit.floorMilliseconds,Math.ceil(homeMilliseconds)));
 }
+
+/** 🐜️ Whether a unit is too small to send: its last record at home is below the bound. A unit without a record is not known to be small. Pure. */
+export const unitTooSmallToSendV1=(homeMilliseconds:number|undefined):boolean=>homeMilliseconds!==undefined&&Number.isFinite(homeMilliseconds)&&homeMilliseconds>=0&&homeMilliseconds<facts.small.belowMilliseconds;
 
 /** 🚪️ Whether an open worker that can take the unit has room: not this machine, not closed or leaving (`draining`), advertising every required property, and not refusing for lack of memory (`headroom` false). Pure. */
 export function openWorkerHasRoomV1(fleet:Readonly<{own:string;workers:readonly FleetWorkerV1[]}>,required:readonly Readonly<{name:string;value:string}>[]):boolean{

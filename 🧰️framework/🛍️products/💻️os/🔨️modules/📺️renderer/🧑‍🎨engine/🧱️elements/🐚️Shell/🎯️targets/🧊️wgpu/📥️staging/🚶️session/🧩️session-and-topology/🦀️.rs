@@ -5,7 +5,6 @@
 use super::*;
 
 /// ⏳️ How long the shell waits for a revealed find panel to present its query field.
-const APP_FIND_FOCUS_SETTLE_MS: f64 = 1000.0;
 
 //#region ShellLifecycle
 impl<'ctx> SessionCtx<'ctx> {
@@ -108,16 +107,24 @@ impl<'ctx> SessionCtx<'ctx> {
     /// presented frame shows it. `false` for a tab the app does not declare.
     pub fn open_app_find(&mut self, find: &semio_framework::manifest::shortcuts::AppFind) -> bool {
         let semio_framework::manifest::shortcuts::AppFind::Panel { panel_tab_id, field_key } = find else { return false };
-        let Some(group) = self.docs.input_session(self.windows.active_window_id.as_deref(), &self.plugins).and_then(|session| flatten_panel_tab_leaves(&session.app.panel_tabs).into_iter().find(|tab| tab.id() == *panel_tab_id).map(|tab| tab.group)) else {
-            return false;
-        };
-        if self.dock.reveal_dock_tab(panel_tab_id).is_none() {
-            let state = self.dock.anchor_state_mut(PanelAnchor::from_group(group));
+        let Some(session) = self.docs.input_session(self.windows.active_window_id.as_deref(), &self.plugins) else { return false };
+        let Some(group) = flatten_panel_tab_leaves(&session.app.panel_tabs).into_iter().find(|tab| tab.id() == *panel_tab_id).map(|tab| tab.group) else { return false };
+        let owner = (session.plugin_id.clone(), session.instance_id);
+        let app_id = session.app.id.clone();
+        let generation = self.docs.app_document_identities.generation(&owner);
+        let anchor = self.dock.reveal_dock_tab(panel_tab_id).unwrap_or_else(|| {
+            let anchor = PanelAnchor::from_group(group);
+            let state = self.dock.anchor_state_mut(anchor);
             state.path = vec![panel_tab_id.clone()];
             state.visible = true;
-        }
+            anchor
+        });
         self.sync_session_chrome();
-        self.input.pending_action_line_focus = Some((field_key.clone(), chrome_now_ms() + APP_FIND_FOCUS_SETTLE_MS));
+        self.input.pending_panel_find_focus = Some(semio_renderer_wgpu_shell_input::PendingPanelFindFocus {
+            plugin_id: owner.0, app_id, instance_id: owner.1, document_generation: generation,
+            tab_id: panel_tab_id.clone(), anchor: anchor.as_str().to_owned(), field_key: field_key.clone(),
+            deadline: chrome_now_ms() + semio_renderer_wgpu_shell_input::APP_FIND_FOCUS_SETTLE_MS,
+        });
         self.settle.owe_settle();
         true
     }
@@ -298,7 +305,7 @@ impl<'ctx> SessionCtx<'ctx> {
                 if let Some(session) = self.docs.session.as_ref() {
                     let kind = self.dock.dock.window_kind_id(&window_id).and_then(|id| session.app.window_kinds.iter().find(|kind| kind.id == id));
                     if let Some(kind) = kind {
-                        self.windows.admit_window_utility(&window_id, || WindowState::initial_utility(&window_id, kind, session.view_state.active_tool_id.as_deref()));
+                        self.windows.admit_window_utility(&window_id, || WindowState::initial_utility(&window_id, kind));
                     }
                 }
                 if let Some(template_id) = self.dock.dock.window_template_id(&window_id) {
@@ -358,6 +365,19 @@ impl<'ctx> SessionCtx<'ctx> {
         view_state.session_identity = self.directory.session_identity_view();
         (view_state.tree_windows, view_state.tree_viewport_rows) = self.dock.tree_windows.view_state_fields();
         view_state
+    }
+
+    /// 🎯️ Projects a Tool notification only onto a live focused pane of the addressed app.
+    pub fn tool_action_view(&self, session: &ActiveSession, view: &ViewModel) -> Option<ViewModel> {
+        let focused = self.windows.active_window_id.as_deref()?;
+        let owner = self.docs.input_session(Some(focused), self.plugins)?;
+        if !same_session(owner, session) { return None; }
+        let window = if focused == "spawned" {
+            view.focused_window_id.as_deref().or(view.window_id.as_deref())?
+        } else {
+            focused
+        };
+        view.for_window_instance(window)
     }
 
     /// 📯️ Releases each transfer journal exactly once only after its required retained body exists.

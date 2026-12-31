@@ -1,0 +1,45 @@
+{
+  "id": "saved-drawing",
+  "name": "Saved drawing",
+  "schema": "s.draw.drawing",
+  "locale": "en-US",
+  "bytes": [
+    18,
+    52,
+    86
+  ],
+  "progress": {
+    "completed": 2,
+    "total": 5
+  },
+  "result": {
+    "shown": true,
+    "activeId": null,
+    "destroyed": [
+      1
+    ]
+  },
+  "cases": [
+    {
+      "phase": "opening instance",
+      "progress": [
+        0,
+        1
+      ]
+    },
+    {
+      "phase": "reading checkpoint",
+      "progress": [
+        0,
+        1
+      ]
+    },
+    {
+      "phase": "reading archive",
+      "progress": [
+        2,
+        5
+      ]
+    }
+  ]
+}

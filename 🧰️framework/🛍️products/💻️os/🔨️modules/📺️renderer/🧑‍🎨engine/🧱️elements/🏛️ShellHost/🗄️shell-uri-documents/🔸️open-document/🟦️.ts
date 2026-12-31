@@ -2,7 +2,6 @@
 import { documentContentExportV1 } from "../../../🛠️ShellHelpers/💾️saved-state/📏️document-size/📤️content-export/🟦️.ts";
 import { naturalFileFormatV1 } from "../../../🛠️ShellHelpers/🧾️transfer-checkin-tutorial/🟦️.ts";
 import { storageLimitV1 } from "../../../📚️DocumentLibrary/🧱️storage-limit/🟦️.ts";
-import { documentSharingKeyV1 } from "../../../../../../🏪️store/👷️worker/🪪️sharing-key/🟦️.ts";
 import { FolderArchivePersistenceV1, FolderReadBackRouteV1, LatestDocumentReplacementV1, parkDocumentOpeningReplacementV1, runDocumentOpeningAttemptV1, settleDocumentOpeningReplacementV1, type DocumentOpeningReceiptV1 } from "../../🗨️dialog-origin/🛂️admission/📄️document/🟦️.ts";
 import { createArtifactCreationCatalogMountV1 } from "../../🌱️artifact-creation/🚪️ready-opening/🟦️.ts";
 import { useCallback, useEffect, useRef } from "../../../⚛️react-port/🟦️.ts";
@@ -71,7 +70,7 @@ export function useOpenDocument({ exportContent, resolveSyncTargetSession, loade
           const capture = encodeBackboneWorkerRequest({ kind: "send", documentId: entry.documentId, clientInstanceId: entry.clientInstanceId, ...(entry.scope === undefined ? {} : { spaceId: entry.scope.spaceId }), message: { kind: "localDocumentArchiveCapture" } });
           worker.postMessage({ wire: capture }, [capture.buffer]);
         }
-        const archive = await readOwnedDocumentArchiveV1(plugin, entry, runtimeKey, openDocumentSessionsRef.current).catch((error: unknown) => {
+        const archive = await readOwnedDocumentArchiveV1(plugin, entry, runtimeKey, openDocumentSessionsRef.current, () => openDocumentSessionsRef.current.get(runtimeKey) === entry).catch((error: unknown) => {
           if (persistToFolder) throw error;
           console.warn(`[os-shell] ${runtimeKey} could not be measured`, error);
           return null;
@@ -96,7 +95,7 @@ export function useOpenDocument({ exportContent, resolveSyncTargetSession, loade
         const percent = filling.due(archiveBytes.length);
         if (percent !== null) tellDocumentFillingV1(percent, () => openDocumentSessionsRef.current.get(runtimeKey) === entry && entry.tooLarge !== true, uiLocaleRef, showTransientNoticeRef);
         if (!persistToFolder) return "nothing";
-        if (!storageLimitV1.storable(plugin, entry.session.instanceId, archiveBytes, documentSharingKeyV1(entry.persistenceBindings ?? [], entry.scope === undefined ? documentRuntimeKeyV1({ kind: "local", documentId: entry.documentId }) : runtimeKey))) return;
+        if (!storageLimitV1.storable(plugin, entry.session.instanceId, archiveBytes)) return;
         const references = await archiveByteFileLinesV1(plugin, entry.session.app, entry.session.instanceId, archive, new AbortController().signal);
         if (openDocumentSessionsRef.current.get(runtimeKey) !== entry) return;
         const wire = encodeBackboneWorkerRequest({ kind: "send", documentId: entry.documentId, clientInstanceId: entry.clientInstanceId, ...(entry.scope === undefined ? {} : { spaceId: entry.scope.spaceId }), message: { kind: "localDocumentArchive", archive: archiveBytes, references } });

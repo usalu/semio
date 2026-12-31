@@ -601,12 +601,12 @@ export async function withCommandFingerprintCapacityV1<T>(
  input:CommandPreparationCapacityV1,
  work:(signal:AbortSignal)=>Promise<T>,
 ):Promise<T|undefined>{
- return withCommandPreparationCapacityV1({...input,label:"command fingerprint"},work);
+ return withCommandPreparationCapacityV1({...input,label:"command fingerprint",step:"fingerprint"},work);
 }
 
 /** 🪜️ Holds an authenticated host reservation for one preparation and releases it before the caller can start execution. */
 export async function withCommandPreparationCapacityV1<T>(
- input:CommandPreparationCapacityV1&Readonly<{label:string;requireInherited?:boolean;retainReservation?:boolean}>,
+ input:CommandPreparationCapacityV1&Readonly<{step?:"fingerprint";label:string;requireInherited?:boolean;retainReservation?:boolean}>,
  work:(signal:AbortSignal,grantEnvironment:Readonly<Record<string,string>>)=>Promise<T>,
 ):Promise<T|undefined>{
  const {environment,megabytes,write,signal}=input,policy=input.policy??BUILD_HOST_CAPACITY_POLICY_V1;

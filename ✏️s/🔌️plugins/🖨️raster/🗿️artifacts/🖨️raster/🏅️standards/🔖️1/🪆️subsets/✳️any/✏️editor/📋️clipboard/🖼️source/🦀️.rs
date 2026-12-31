@@ -2,7 +2,7 @@
 use semio_framework_pixels::editing::validate_extent;
 use semio_framework_value::{ValueError, ValueRefusalKind};
 use semio_s_artifact_raster_raster_editor_session::selection::RasterPixelSelection;
-use semio_s_artifact_raster_raster_model::{RasterLayerNode, RasterSelectionSpans, SemioImageSnapshot, snapshot::RasterSnapshot};
+use semio_s_artifact_raster_raster_model::{RasterLayerNode, RasterSelectionSpans, raster_asset_image_ref, snapshot::RasterSnapshot};
 
 /// 🔎️ Read-only image content remains owned by the original retained document.
 pub struct ClipboardSource<'a> {
@@ -24,8 +24,7 @@ pub fn borrow<'a>(
     };
     let (pixels, width, height) = if let Some(key) = image_key {
         let image = snapshot.assets.get(key)
-            .and_then(|child| child.local_owner.as_deref())
-            .and_then(|owner| owner.downcast_ref::<SemioImageSnapshot>())
+            .and_then(raster_asset_image_ref)
             .ok_or_else(|| invalid("clipboard image is not materialized"))?;
         let count = validate_extent(image.width, image.height).map_err(|_| invalid("clipboard image extent is invalid"))?;
         let frame = image.frames.first().ok_or_else(|| invalid("clipboard image has no frame"))?;

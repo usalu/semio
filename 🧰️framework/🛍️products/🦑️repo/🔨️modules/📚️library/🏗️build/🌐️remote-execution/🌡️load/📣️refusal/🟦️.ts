@@ -1,9 +1,9 @@
 import schema from "./🔣️.json" with {type:"json"};
 import type {ReportRequest} from "../../../../../🚧️blockers/🟦️.ts";
 
-/** 🔎️ The optional fields of a load report that a scheduler of an older code does not know (`need.ledger`, `gateWhy`): the ones this report carries, in a fixed order. Pure. */
-export function remoteExecutionOptionalFieldsV1(report:Readonly<{need?:Readonly<{ledger?:unknown}>;gateWhy?:unknown}>):readonly string[]{
- return[...report.need?.ledger===undefined?[]:["need.ledger"],...report.gateWhy===undefined?[]:["gateWhy"]].slice(0,schema.maximumFields);
+/** 🔎️ The optional fields of a load report that a scheduler of an older code does not know (`need.ledger`, `need.withheld`, `gateWhy`): the ones this report carries, in a fixed order. Pure. */
+export function remoteExecutionOptionalFieldsV1(report:Readonly<{need?:Readonly<{ledger?:unknown;withheld?:unknown}>;gateWhy?:unknown}>):readonly string[]{
+ return[...report.need?.ledger===undefined?[]:["need.ledger"],...report.need?.withheld===undefined?[]:["need.withheld"],...report.gateWhy===undefined?[]:["gateWhy"]].slice(0,schema.maximumFields);
 }
 
 const fill=(text:string,values:Readonly<Record<string,string>>):string=>text.replace(/\{(\w+)\}/gu,(_,key:string)=>values[key]??"?");

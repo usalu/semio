@@ -1,7 +1,7 @@
 /** 🧪 Exercises the actual staging command on isolated exporter fixtures. */
 import {strict as assert} from "node:assert";
-import {spawnSync} from "node:child_process";
-import {mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, truncateSync, writeFileSync} from "node:fs";
+import {spawn, spawnSync} from "node:child_process";
+import {cpSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, truncateSync, writeFileSync} from "node:fs";
 import {dirname, join, relative, resolve} from "node:path";
 import {sha256} from "@noble/hashes/sha2.js";
 import {JSDOM} from "jsdom";
@@ -28,7 +28,7 @@ const selection = staticSiteSelection("energy"), descriptor = JSON.stringify({
 const descriptorName = "🔌️plugin-modules/energy/🔣️.json", channelName = "🧰️framework/🔨️modules/🧾️app-channel/🔢️request-sequence/🟦️.ts";
 const packName = "🛂️.descriptor.semio", pack = Buffer.from(law.descriptor.packCases[0]!.source!, "base64");
 const acceptance = join(root, "accepted.json"), upgrade = join(root, "upgrade.json");
-const run = () => spawnSync(process.execPath, [join(import.meta.dirname, "stage-release.ts"), site, candidate, source, acceptance, upgrade, component], {encoding: "utf8"});
+const run = (destination = site) => spawnSync(process.execPath, [join(import.meta.dirname, "stage-release.ts"), destination, candidate, source, acceptance, upgrade, component], {encoding: "utf8"});
 try {
   for (const [name, data] of Object.entries(law.distribution)) write(dist, name, data);
   write(dist, descriptorName, descriptor);
@@ -37,6 +37,7 @@ try {
   write(component, packName, pack);
   write(source, channelName, law.channel.constant);
   await exportStaticSite(dist, site, "energy", [], undefined, [], source, [component]);
+  write(site, ".git/config", "fake git custody");
   const old = snapshot(site), oldTrees = JSON.parse(readFileSync(join(site, "release.json"), "utf8")).trees as string[];
   write(dist, "🧶️bundles/app.js", "export const a = 2;\n");
   write(dist, "🔌️plugin-modules/🧵️shard/x.wasm", "next shard");
@@ -46,8 +47,8 @@ try {
   const reject = (reason: string) => {const result = run(); assert.notEqual(result.status, 0, reason); assert.match(result.stderr, new RegExp(reason)); assert.deepEqual(snapshot(site), old);};
   reject("Missing Energy browser acceptance receipt");
   const receiptFiles = (hashes: Record<string, string>) => Object.fromEntries(stable.filter(name => name !== "CNAME").map(name => [name, hashes[name]]));
-  const gateReceipt = {version: 7, passed: ["first", "suite", "deferredWeather", "portableWeather", "centralAir", "timings", "matrix", "accessibility", "mobileCamera", "fileDrop", "offline", "resume"], files: receiptFiles(candidateHashes)};
-  writeFileSync(acceptance, JSON.stringify({...gateReceipt, version: 6}));
+  const gateReceipt = {version: 17, passed: ["first", "suite", "deferredWeather", "portableWeather", "centralAir", "timings", "matrix", "accessibility", "mobileCamera", "fileDrop", "offline", "resume"], files: receiptFiles(candidateHashes)};
+  writeFileSync(acceptance, JSON.stringify({...gateReceipt, version: 16}));
   reject("Energy browser acceptance does not match the candidate");
   writeFileSync(acceptance, JSON.stringify({...gateReceipt, passed: ["suite"]}));
   reject("Energy browser acceptance does not match the candidate");
@@ -135,14 +136,47 @@ try {
       writeFileSync(retainedEntry, retainedLaw.original);
     }
   }
+  const normal = join(root, "normal"), alias = join(root, "alias");
+  cpSync(site, normal, {recursive: true});
+  symlinkSync(normal, alias, "junction");
+  const initial = run(normal);
+  assert.equal(initial.status, 0, initial.stderr);
+  assert.match(initial.stdout, /Staged .* verified immutable trees/u);
+  const normalAfter = snapshot(normal);
+  const normalRetry = run(alias);
+  assert.equal(normalRetry.status, 0, normalRetry.stderr);
+  assert.match(normalRetry.stdout, /Pages release already installed/u);
+  assert.deepEqual(snapshot(normal), normalAfter);
+  assert.equal(normalAfter[".git/config"], old[".git/config"]);
+  const stagedChild = spawn(process.execPath, [join(import.meta.dirname, "stage-release-crash-child.ts"), site, candidate, source, acceptance, upgrade, component], {stdio:["ignore","pipe","pipe"]});
+  const exit = new Promise<{signal:NodeJS.Signals|null;code:number|null}>(done=>stagedChild.on("exit",(code,signal)=>done({code,signal})));
+  await new Promise<void>((done,fail)=>{let text="",errors="";const timer=setTimeout(()=>fail(Error("committed checkpoint timed out "+errors)),15000);stagedChild.stdout!.on("data",chunk=>{text+=String(chunk);if(text.includes("CHECKPOINT committed")){clearTimeout(timer);done();}});stagedChild.stderr!.on("data",chunk=>errors+=String(chunk));stagedChild.on("exit",code=>{if(!text.includes("CHECKPOINT committed")){clearTimeout(timer);fail(Error("stager exited "+code+" "+errors));}});});
+  stagedChild.kill("SIGKILL");assert.equal((await exit).signal,"SIGKILL");
+  const committed = snapshot(site);
+  writeFileSync(upgrade, JSON.stringify({...upgradeReceipt, previous:{...upgradeReceipt.previous,"index.html":"0".repeat(64)}}));
+  const forged = run();assert.notEqual(forged.status,0);assert.match(forged.stderr,/Energy open-tab upgrade does not match/u);assert.deepEqual(snapshot(site),committed);
+  writeFileSync(upgrade, JSON.stringify(upgradeReceipt));
   const result = run();
   assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stdout, /Pages release already installed/u);
   const after = snapshot(site);
   for (const name of stable) assert.equal(after[name], candidateHashes[name], name);
+  assert.equal(after[".git/config"], old[".git/config"]);
+  assert.deepEqual(normalAfter, after);
   for (const name of ["CNAME", ".nojekyll"]) assert.equal(after[name], old[name], name);
   for (const [name, hash] of Object.entries(old)) if (oldTrees.some(tree => name.startsWith(tree.slice(1)))) assert.equal(after[name], hash, name);
   for (const [name, hash] of Object.entries(candidateHashes)) assert.equal(after[name], hash, name);
   const {window} = new JSDOM(readFileSync(join(site, "index.html"), "utf8"));
   try {assert.equal(new URL(window.document.querySelector('meta[property="og:image"]')!.getAttribute("content")!).host, selection.host);} finally {window.close();}
-  console.log("PASS: browser receipt, tamper, classic worker, descriptor ownership, channel mismatch, byte-identical retained trees, stable bytes, and JSDOM host");
+  writeFileSync(upgrade, JSON.stringify({...upgradeReceipt, previous: {...upgradeReceipt.previous, "index.html": "0".repeat(64)}}));
+  const forgedRepeat = run();
+  assert.notEqual(forgedRepeat.status, 0);
+  assert.match(forgedRepeat.stderr, /Energy open-tab upgrade does not match/u);
+  assert.deepEqual(snapshot(site), after);
+  writeFileSync(upgrade, JSON.stringify(upgradeReceipt));
+  const repeat = run();
+  assert.equal(repeat.status, 0, repeat.stderr);
+  assert.match(repeat.stdout, /Pages release already installed/u);
+  assert.deepEqual(snapshot(site), after);
+  console.log("PASS: browser receipt, committed retry, forged receipt, idempotent retry, tamper, retained trees, stable bytes, and JSDOM host");
 } finally {rmSync(root, {recursive: true, force: true});}

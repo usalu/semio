@@ -30,6 +30,10 @@
             "placement-removed",
             "playground-cleared",
             "playground-replaced",
+            "linked-playground-accepted",
+            "linked-playground-undone",
+            "linked-playground-redone",
+            "linked-playground-recovered",
             "everything-cleared"
           ]
         },
@@ -95,9 +99,57 @@
             "lengthM",
             "depthM"
           ]
+        },
+        "expected": {
+          "type": "object",
+          "required": [
+            "placements",
+            "lengthM",
+            "depthM"
+          ]
         }
       },
       "allOf": [
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "enum": [
+                  "linked-playground-accepted"
+                ]
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "required": [
+              "playground"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "enum": [
+                  "linked-playground-undone",
+                  "linked-playground-redone",
+                  "linked-playground-recovered"
+                ]
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "required": [
+              "expected"
+            ]
+          }
+        },
         {
           "if": {
             "properties": {

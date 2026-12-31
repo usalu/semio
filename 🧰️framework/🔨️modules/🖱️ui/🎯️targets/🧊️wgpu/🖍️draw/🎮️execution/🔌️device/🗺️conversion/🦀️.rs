@@ -6,6 +6,7 @@ pub(super) fn texture_view_dimension(value:TextureViewDimension)->wgpu::TextureV
 pub(super) fn texture_aspect(value:TextureAspect)->wgpu::TextureAspect{match value{TextureAspect::All=>wgpu::TextureAspect::All}}
 pub(super) fn compare_function(value:CompareFunction)->wgpu::CompareFunction{match value{CompareFunction::Always=>wgpu::CompareFunction::Always,CompareFunction::Equal=>wgpu::CompareFunction::Equal,CompareFunction::Less=>wgpu::CompareFunction::Less,CompareFunction::LessEqual=>wgpu::CompareFunction::LessEqual}}
 pub(super) fn stencil_operation(value:StencilOperation)->wgpu::StencilOperation{match value{StencilOperation::Keep=>wgpu::StencilOperation::Keep,StencilOperation::Invert=>wgpu::StencilOperation::Invert,StencilOperation::Replace=>wgpu::StencilOperation::Replace}}
+pub(super) fn front_face(value:FrontFace)->wgpu::FrontFace{match value{FrontFace::CounterClockwise=>wgpu::FrontFace::Ccw,FrontFace::Clockwise=>wgpu::FrontFace::Cw}}
 pub(super) fn face(value:Face)->wgpu::Face{match value{Face::Back=>wgpu::Face::Back}}
 pub(super) fn primitive_topology(value:PrimitiveTopology)->wgpu::PrimitiveTopology{match value{PrimitiveTopology::TriangleList=>wgpu::PrimitiveTopology::TriangleList,PrimitiveTopology::LineList=>wgpu::PrimitiveTopology::LineList}}
 pub(super) fn filter_mode(value:FilterMode)->wgpu::FilterMode{match value{FilterMode::Nearest=>wgpu::FilterMode::Nearest,FilterMode::Linear=>wgpu::FilterMode::Linear}}

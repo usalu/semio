@@ -10,6 +10,9 @@ extern crate semio_os_kernel as vcs;
 pub mod schema {
     pub use super::standards::v1::subsets::any::schema::*;
 }
+pub mod diff {
+    pub use semio_s_artifact_nest_2d_diff::diff::*;
+}
 
 #[path = "."]
 pub mod standards {
@@ -29,6 +32,8 @@ pub mod standards {
                 pub use component::*;
                 #[path = "../../🔄️conversion/🦀️.rs"]
                 pub mod conversion;
+                #[path = "../../📏️linear/🦀️.rs"]
+                pub mod linear;
                 #[path = "../../🧮️solve/🦀️.rs"]
                 pub mod solve;
                 }

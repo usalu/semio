@@ -1,1 +1,7 @@
-[{"candidates":["other","active"],"expected":"active"},{"candidates":[null,"other"],"expected":null},{"candidates":["active","second"],"expected":"active"}]
+[
+  {"shell":"primary","candidates":["other","active"],"expected":"active"},
+  {"shell":"primary","candidates":[null,"other"],"expected":null},
+  {"shell":"primary","candidates":["active","second"],"expected":"active"},
+  {"shell":"foreign","candidates":["active","second"],"expected":null},
+  {"shell":"foreign","candidates":["active","other"],"expected":"other"}
+]

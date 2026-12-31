@@ -9,25 +9,29 @@
 import { SCALES, census, look, part, readPlant, tint, writeSeason, type Scale } from "../kit/🟦️.ts";
 import type { Season } from "../../../../../../../../../🎓️teaching/🏛️architecture/🧍️staffage/🧬️schema/🍂️season/🟦️.ts";
 import type { VolumeSolid } from "../../../../../../../../../🎓️teaching/🏛️architecture/🧍️staffage/🧬️schema/🟦️.ts";
-import { apart, between, blobsOn, snowOn, some, spots, stageTitles, swatchesFor } from "./conifer.ts";
+import { between, snowOn, stageTitles, swatchesFor } from "./conifer.ts";
+import { egg, type Vec } from "../q1/base.ts";
+import { tongues, type Tongue } from "../r1/cypress.ts";
+import { FLAME, flat, on as faceOf, rnd } from "../r1/dress.ts";
 
-const plant = readPlant("italian-cypress");
+const whole = readPlant("italian-cypress");
+const plant = { ...whole, levels: Object.fromEntries(Object.entries(whole.levels).map(([s, level]) => [s, { ...level, masses: level.masses.filter((mass) => !mass.id.startsWith("tongue")) }])) as unknown as typeof whole.levels };
 const titles = stageTitles(plant);
 const [SUN, SHADE] = ["cypress-foliage-sun", "cypress-foliage-shade"];
-const C = { sun: "#3f5a3a", shade: "#2c4230", pollenBud: "#8e9950", pollen: "#c1ac53", spent: "#7c6943", tip: "#7f9b51", coneGreen: "#6e8949", coneBrown: "#7a593b", coneGrey: "#847c71", brown: "#795b3d", dry: "#6b6a44", bronze: "#5c5939", snow: "#f1f4f7" };
+const C = { sun: "#3c5837", shade: "#2c4431", pollenBud: "#8e9950", pollen: "#c1ac53", spent: "#7c6943", tip: "#7f9b51", coneGreen: "#6e8949", coneBrown: "#7a593b", coneGrey: "#847c71", brown: "#795b3d", dry: "#6b6a44", bronze: "#5c5939", snow: "#f1f4f7" };
 
-const count: Record<Scale, { pollen: number; tips: number; cones: number; brown: number }> = { 50: { pollen: 190, tips: 190, cones: 90, brown: 40 }, 100: { pollen: 100, tips: 100, cones: 56, brown: 22 }, 200: { pollen: 0, tips: 0, cones: 0, brown: 0 }, 500: { pollen: 0, tips: 0, cones: 0, brown: 0 } };
 const made = Object.fromEntries(SCALES.map((scale) => {
   const k = Math.sqrt(scale / 50);
-  const skin = spots(plant, scale, { seed: "spray", perM2: 30, most: 700, clearM: 0.04, openM: 0.35 });
-  const pollen = blobsOn(plant, scale, some(skin.filter((s) => s.normal[1] > -0.3), count[scale].pollen, "pollen"), { material: "cypress-pollen", tone: 0.85, prefix: "pollen", lengthM: 0.05 * k * k, widthM: 0.024 * k * k, flatM: 0.016 * k * k, aim: [0, 1, 0], lean: 0.3, outM: 0.35, vary: 0.3, group: { count: 8, radiusM: 0.1 * k, scatter: true } });
-  const tips = blobsOn(plant, scale, some(skin.filter((s) => s.normal[1] > -0.2), count[scale].tips, "tip"), { material: "cypress-tip", tone: 0.8, prefix: "tip", lengthM: 0.06 * k * k, widthM: 0.022 * k * k, flatM: 0.014 * k * k, aim: [0, 1, 0], lean: 0.3, outM: 0, vary: 0.35, group: { count: 8, radiusM: 0.1 * k, scatter: true } });
-  const coneSites = apart(some(spots(plant, scale, { seed: "cone", perM2: 14, most: 400, clearM: 0.04, openM: 0.6, keep: (s) => s.p[1] > 5 && s.normal[1] > -0.4 && s.normal[1] < 0.7 }), 9999, "cone"), 0.06).slice(0, count[scale].cones);
-  const coneSpec = { tone: 0.45, lengthM: 0.034 * k, widthM: 0.031 * k, outM: 0.4, vary: 0.12 };
-  const cones = blobsOn(plant, scale, coneSites, { ...coneSpec, material: "cypress-cone-green", prefix: "cone" });
-  const conesOld = blobsOn(plant, scale, coneSites, { ...coneSpec, lengthM: coneSpec.lengthM * 1.04, widthM: coneSpec.widthM * 1.04, outM: 0.4 / 1.04, material: "cypress-cone-grey", prefix: "cone-old" });
-  const brown = blobsOn(plant, scale, some(spots(plant, scale, { seed: "brown", perM2: 3, clearM: 0.04, keep: (s) => s.p[1] < 12 && s.normal[1] < 0.4 }), count[scale].brown, "brown"), { material: "cypress-spray-brown", tone: 0.5, prefix: "brown-spray", lengthM: 0.2 * k, widthM: 0.09 * k, flatM: 0.06 * k, aim: [0, 1, 0], lean: 0.75, outM: 0, vary: 0.3 });
-  const snow = snowOn(plant, scale, { material: "season-snow", tone: 0.98, prefix: "snow", depthM: scale <= 100 ? 0.05 : scale === 200 ? 0.06 : 0.12, patchM: scale === 50 ? 0.3 : scale === 100 ? 0.36 : scale === 200 ? 0.5 : 0.8, perM2: scale <= 100 ? 5 : 3, maxSlopeDeg: scale <= 200 ? 81 : 72, least: 4, most: 200 });
+  const all = tongues(scale);
+  const chosen = (seed: string, share: number, keep: (tongue: Tongue) => boolean = () => true): Tongue[] => all.filter((tongue) => keep(tongue) && rnd(`${seed}/${tongue.key}`) < share);
+  const thin = Math.max(0.02, scale / 3000);
+  const on = (tongue: Tongue, t: number, across: number, off: number): Vec => faceOf(tongue.piece, tongue.n, t, across, off);
+  const pollen = scale > 100 ? [] : chosen("pollen", 0.4).flatMap((s, i) => [[0.34, -0.3], [0.5, 0.26], [0.68, -0.1]].map(([t, u], j) => egg(plant.frames, `pollen-${i + 1}-${j + 1}`, s.bone, "cypress-pollen", 0.85, on(s, t!, u!, thin), [0.075 * k, 0.026 * k * k, 0.02 * k * k], s.along, s.n)));
+  const tips = scale > 200 ? [] : chosen("tip", 0.7).map((s, i) => flat(plant.frames, `tip-${i + 1}`, s.bone, "cypress-tip", 0.8, on(s, 0.7, 0, thin * 0.4), s.along, s.n, s.length * 0.33, s.width * 0.42, FLAME, { thick: thin }).solid);
+  const cone = (prefix: string, material: string, grow: number) => scale > 100 ? [] : chosen("cone", 0.26, (s) => s.foot[1] > 3.5).flatMap((s, i) => [[0.3, 0.22], [0.46, -0.24]].map(([t, u], j) => { const radius = 0.026 * k * grow; return egg(plant.frames, `${prefix}-${i + 1}-${j + 1}`, s.bone, material, 0.45, on(s, t!, u!, thin + radius * 0.4), [radius, radius, radius]); }));
+  const [cones, conesOld] = [cone("cone", "cypress-cone-green", 1), cone("coneold", "cypress-cone-grey", 1.04)];
+  const brown = scale > 100 ? [] : chosen("brown", 0.08, (s) => s.foot[1] < 11).map((s, i) => flat(plant.frames, `brown-spray-${i + 1}`, s.bone, "cypress-spray-brown", 0.5, on(s, 0.06, 0.1, thin * 0.4), s.along, s.n, s.length * 0.3, s.width * 0.5, FLAME, { thick: thin }).solid);
+  const snow = snowOn(plant, scale, { material: "season-snow", tone: 0.98, prefix: "snow", depthM: scale <= 100 ? 0.16 : scale === 200 ? 0.2 : 0.12, patchM: scale === 50 ? 0.3 : scale === 100 ? 0.36 : scale === 200 ? 0.5 : 0.8, perM2: scale <= 100 ? 5 : 3, maxSlopeDeg: scale <= 200 ? 81 : 72, least: 4, most: 200 });
   return [scale, { pollen, tips, cones, conesOld, brown, snow }];
 })) as unknown as Record<Scale, Record<string, VolumeSolid[]>>;
 const at = (name: string) => Object.fromEntries(SCALES.map((s) => [s, made[s][name]!]));
@@ -61,11 +65,11 @@ const season: Season = {
     { id: "foliage-shade", title: { en: "Shaded sprays", de: "Beschattete Zweigbüschel" }, materials: [SHADE], pivot: "centre" },
   ],
   parts: [
-    part("pollen-cones", { en: "Pollen cones", de: "Pollenzapfen" }, "centre", 2, at("pollen"), { en: "Spray tips set with pollen cones, drawn as one ascending spray end of 5 by 2.4 cm for six to ten cones of 4 to 8 mm, in scattered groups of eight, only where the skin looks into the open: 190 groups at 1:50, 100 twice as large at 1:100; beyond, the golden-olive colour of the column carries the stage.", de: "Mit Pollenzapfen besetzte Zweigspitzen, als ein aufsteigendes Zweigende von 5 mal 2,4 cm für sechs bis zehn Zapfen von 4 bis 8 mm gezeichnet, in gestreuten Gruppen zu acht, nur wo die Oberfläche ins Freie blickt: 190 Gruppen bei 1:50, 100 doppelt so große bei 1:100; darüber trägt die goldolive Farbe der Säule das Stadium." }),
-    part("shoot-tips", { en: "Young shoot tips", de: "Junge Triebspitzen" }, "centre", 6, at("tips"), { en: "Tips of 6 by 2.2 cm in scattered groups of eight, half sunk in the spray: 190 groups at 1:50, 100 twice as large at 1:100; beyond, the lighter colour of the column.", de: "Spitzen von 6 mal 2,2 cm in gestreuten Gruppen zu acht, zur Hälfte im Zweigbüschel: 190 Gruppen bei 1:50, 100 doppelt so große bei 1:100; darüber die hellere Farbe der Säule." }, "foliage-sun"),
-    part("cones", { en: "Cones of the year", de: "Zapfen des Jahrgangs" }, "centre", 3, at("cones"), { en: "Round cones of 3.4 cm in the upper two thirds of the column: 90 at 1:50, 56 of 4.8 cm at 1:100; at 1:200 a cone is 0.17 mm and left out.", de: "Kugelige Zapfen von 3,4 cm in den oberen zwei Dritteln der Säule: 90 bei 1:50, 56 von 4,8 cm bei 1:100; bei 1:200 misst ein Zapfen 0,17 mm und entfällt." }, "bark"),
+    part("pollen-cones", { en: "Pollen cones", de: "Pollenzapfen" }, "centre", 2, at("pollen"), { en: "Spray ends set with six to ten pollen cones of 4 to 8 mm, each drawn as one body of 15 by 5 cm, three on two tongues in five; at 1:100 twice as thick; beyond, the golden-olive colour of the column carries the stage.", de: "Mit sechs bis zehn Pollenzapfen von 4 bis 8 mm besetzte Zweigenden, jedes als ein Körper von 15 mal 5 cm gezeichnet, drei an zwei von fünf Zungen; bei 1:100 doppelt so dick; darüber trägt die goldolive Farbe der Säule das Stadium." }),
+    part("shoot-tips", { en: "Young shoot tips", de: "Junge Triebspitzen" }, "base", 6, at("tips"), { en: "The young end of seven tongues in ten, a small lighter flame that carries the tip on, at 1:50 to 1:200; at 1:500 the lighter colour of the column.", de: "Das junge Ende von sieben von zehn Zungen, eine kleine hellere Flamme, die die Spitze fortsetzt, bei 1:50 bis 1:200; bei 1:500 die hellere Farbe der Säule." }, "foliage-sun"),
+    part("cones", { en: "Cones of the year", de: "Zapfen des Jahrgangs" }, "centre", 3, at("cones"), { en: "Round cones of 2 to 3 cm in pairs, drawn 5 cm, two on every fourth tongue above 3.5 m; 7 cm at 1:100, none beyond.", de: "Kugelige Zapfen von 2 bis 3 cm zu zweien, 5 cm gross gezeichnet, zwei an jeder vierten Zunge über 3,5 m; bei 1:100 7 cm, darüber keine." }, "bark"),
     part("cones-old", { en: "Old grey cones", de: "Alte graue Zapfen" }, "centre", 3, at("conesOld"), { en: "The same places, 4 % larger: the closed grey cones of earlier years.", de: "Dieselben Plätze, 4 % größer: die geschlossenen grauen Zapfen früherer Jahre." }, "bark"),
-    part("brown-sprays", { en: "Dead inner sprays", de: "Abgestorbene innere Zweiglein" }, "centre", 2, at("brown"), { en: "Brown sprays of 20 cm showing in the lower two thirds: 40 at 1:50, 22 at 1:100, none beyond.", de: "Braune Zweiglein von 20 cm in den unteren zwei Dritteln: 40 bei 1:50, 22 bei 1:100, darüber keine." }, "foliage-shade"),
+    part("brown-sprays", { en: "Dead inner sprays", de: "Abgestorbene innere Zweiglein" }, "centre", 2, at("brown"), { en: "Dead sprays as small brown flames low on one tongue in twelve below 11 m, at 1:50 and 1:100.", de: "Abgestorbene Zweiglein als kleine braune Flammen unten an jeder zwölften Zunge unter 11 m, bei 1:50 und 1:100." }, "foliage-shade"),
     part("snow", { en: "Wet snow", de: "Nassschnee" }, "centre", 120, at("snow"), { en: "Small drifts of 30 cm on the shoulders of the sprays and clinging to their steep flanks, 5 to 12 cm deep; the steep column holds little.", de: "Kleine Wehen von 30 cm auf den Schultern der Zweigbüschel und an ihren steilen Flanken, 5 bis 12 cm hoch; die steile Säule hält wenig." }),
   ],
   stages: [

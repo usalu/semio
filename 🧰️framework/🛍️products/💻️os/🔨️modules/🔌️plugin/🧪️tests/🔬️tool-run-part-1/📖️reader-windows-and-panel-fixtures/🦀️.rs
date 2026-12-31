@@ -41,7 +41,7 @@ async fn tool_run_reader_windows_refresh_every_tick_and_read_progress_steps_and_
     );
     run_action(&mut app, "toolRunPause", &mut caller).await;
     pump_until(&mut app, "paused and settled", |app| app.tool_runs.state() == Some(ToolRunState::Paused) && !app.tool_runs.has_pending_work(), &mut caller).await;
-    let view = app.tool_runs.original_view_for(None).expect("run view");
+    let view = app.tool_runs.original_view_for(None, app.child_composition.child_content_generation).expect("run view");
     let mut bytes = [0u8; 4];
     std::io::Read::read_exact(&mut view.payload.as_ref().and_then(|payload| payload.reader()).expect("the latest tick payload"), &mut bytes).expect("four payload bytes");
     let (payload, completed, total, steps) = (u32::from_le_bytes(bytes), view.progress.completed, view.progress.total, view.progress.steps.len());
@@ -91,7 +91,7 @@ async fn read_only_runs_in_two_windows_run_concurrently_and_a_second_mutating_st
     let runs = ledger_runs(&app);
     assert_ne!(runs[0].0.id.run, runs[1].0.id.run, "each run has its own id");
     for (window, (identity, _)) in windows.iter().zip(&runs) {
-        assert_eq!(app.tool_runs.original_view_for(Some(window)).map(|found| found.identity.id.run), Some(identity.id.run), "{window} renders its own run");
+        assert_eq!(app.tool_runs.original_view_for(Some(window), app.child_composition.child_content_generation).map(|found| found.identity.id.run), Some(identity.id.run), "{window} renders its own run");
     }
     assert_eq!(start_in_window(&mut app, text(&expected["mutatingToolId"]), windows[0], &mut caller).await.get("toolRun").and_then(DslValue::as_str), Some("spawnJob"), "a mutating run starts beside read-only runs");
     assert_eq!(start_in_window(&mut app, text(&expected["secondMutatingToolId"]), windows[1], &mut caller).await.get("rejected").and_then(DslValue::as_str), Some(text(&expected["busy"])), "a second mutating start is busy");

@@ -1,0 +1,80 @@
+{
+  "source": {
+    "generation": 7,
+    "revisionByte": 11,
+    "assetByte": 29,
+    "baseRevision": 3
+  },
+  "previewCell": [
+    235,
+    45,
+    19,
+    64
+  ],
+  "cases": [
+    {
+      "id": "exact",
+      "source": "same",
+      "generation": 7,
+      "revisionByte": 11,
+      "assetByte": 29,
+      "published": true,
+      "baseRevision": 3
+    },
+    {
+      "id": "replacement-image",
+      "source": "different",
+      "generation": 7,
+      "revisionByte": 11,
+      "assetByte": 29,
+      "published": false,
+      "baseRevision": 3
+    },
+    {
+      "id": "new-generation",
+      "source": "same",
+      "generation": 8,
+      "revisionByte": 11,
+      "assetByte": 29,
+      "published": false,
+      "baseRevision": 3
+    },
+    {
+      "id": "new-revision",
+      "source": "same",
+      "generation": 7,
+      "revisionByte": 12,
+      "assetByte": 29,
+      "published": false,
+      "baseRevision": 3
+    },
+    {
+      "id": "new-asset",
+      "source": "same",
+      "generation": 7,
+      "revisionByte": 11,
+      "assetByte": 30,
+      "published": false,
+      "baseRevision": 3
+    },
+    {
+      "id": "short-grant",
+      "source": "same",
+      "generation": 7,
+      "revisionByte": 11,
+      "assetByte": 29,
+      "grant": false,
+      "published": false,
+      "baseRevision": 3
+    },
+    {
+      "id": "new-base-revision",
+      "source": "same",
+      "baseRevision": 4,
+      "generation": 7,
+      "revisionByte": 11,
+      "assetByte": 29,
+      "published": false
+    }
+  ]
+}

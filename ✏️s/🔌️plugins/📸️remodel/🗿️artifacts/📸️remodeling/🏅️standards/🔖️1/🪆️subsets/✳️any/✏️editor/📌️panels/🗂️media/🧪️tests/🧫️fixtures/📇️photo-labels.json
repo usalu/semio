@@ -1,0 +1,28 @@
+{
+  "frames": [
+    "s-frame-0",
+    "s-frame-1",
+    "s-frame-2",
+    "s-frame-3"
+  ],
+  "priors": [
+    {
+      "asset": "s-frame-1",
+      "name": "second.jpg"
+    },
+    {
+      "asset": "s-frame-0",
+      "name": "first.png"
+    },
+    {
+      "asset": "s-frame-2",
+      "name": ""
+    }
+  ],
+  "labels": [
+    "first.png",
+    "second.jpg",
+    "s-frame-2",
+    "s-frame-3"
+  ]
+}

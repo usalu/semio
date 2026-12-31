@@ -1,0 +1,32 @@
+{
+  "cases": [
+    {
+      "id": "assign-shared",
+      "before": [],
+      "after": [
+        "a",
+        "b"
+      ],
+      "content": "mesh:shared"
+    },
+    {
+      "id": "remove-one-shared",
+      "before": [
+        "a",
+        "b"
+      ],
+      "after": [
+        "b"
+      ],
+      "content": "mesh:shared"
+    },
+    {
+      "id": "clear",
+      "before": [
+        "a"
+      ],
+      "after": [],
+      "content": "mesh:shared"
+    }
+  ]
+}

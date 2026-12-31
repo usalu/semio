@@ -16,6 +16,7 @@
     {"name":"externally stopped noncancellable slice stays paused below the resume line","level":"guard","cost":1226,"available":2400,"overdue":true,"canCancel":false,"action":null},
     {"name":"overdue noncancellable slice resumes on a recovered host whatever its page-in cost","level":"guard","cost":1226,"available":2863,"overdue":true,"canCancel":false,"action":"resume"},
     {"name":"overdue noncancellable slice resumes on a recovered calm host with a page-in cost far above the room","level":"calm","cost":5769,"available":3488,"overdue":true,"canCancel":false,"action":"resume"},
+    {"name":"overdue cancellable slice may resume on a recovered calm host when cancellation is forbidden","level":"calm","cost":5769,"available":3488,"overdue":true,"action":"resume"},
     {"name":"externally stopped noncancellable slice resumes with enough room","level":"guard","cost":1226,"available":2864,"overdue":true,"canCancel":false,"action":"resume"}
   ],
   "overdueCosts": [700,700],

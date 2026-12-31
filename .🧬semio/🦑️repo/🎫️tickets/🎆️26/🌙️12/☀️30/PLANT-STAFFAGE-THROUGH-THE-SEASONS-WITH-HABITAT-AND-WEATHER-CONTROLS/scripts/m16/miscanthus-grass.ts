@@ -8,7 +8,8 @@
 import type { VolumeSolid } from "../../../../../../../../../🎓️teaching/🏛️architecture/🧍️staffage/🧬️schema/🟦️.ts";
 import type { Season, StageBody } from "../../../../../../../../../🎓️teaching/🏛️architecture/🧍️staffage/🧬️schema/🍂️season/🟦️.ts";
 import { UP, add, blob, census, look, mul, part, readPlant, rnd, tint, unit, writeSeason, type Scale } from "../kit/🟦️.ts";
-import { arch, between, blade, bodyOf, compass, pointsOf, stalk, swatchesOf, t } from "./grass.ts";
+import { bodyOf, compass, pointsOf, swatchesOf, t } from "./grass.ts";
+import { shootsOn, skinOf, strawOn } from "../r9b/grass.ts";
 
 const plant = readPlant("miscanthus-grass", { wood: ["miscanthus-culm"], foliage: ["miscanthus-blade"] });
 const CULMS = [1, 2, 3, 4];
@@ -16,39 +17,12 @@ const calendar = JSON.parse((await import("node:fs")).readFileSync(`${plant.fold
 const SCALES: readonly Scale[] = [50, 100, 200, 500];
 
 //#region ✂️ Cut back
-/** ✂️ The stubble after the cut: straw stalks 12 to 17 cm, upright in the middle and leaning at the rim, each cut square. */
-function stubble(scale: Scale): VolumeSolid[] {
-  if (scale === 500) return [];
-  const [count, radius] = scale === 50 ? [36, 0.0035] : scale === 100 ? [19, 0.0055] : [9, 0.01];
-  return Array.from({ length: count }, (_, i) => {
-    const key = `stubble/${scale}/${i}`;
-    const azimuth = i * 2.39996 + 0.9;
-    const ring = Math.sqrt((i + 0.5) / count);
-    const r = 0.015 + 0.165 * ring;
-    const foot = add(mul(compass(azimuth), r), [0, 0.05 - 0.03 * ring, 0]);
-    const lean = 0.04 + 0.3 * ring + between(`${key}/lean`, -0.04, 0.08);
-    const dir = unit(add(mul(UP, Math.cos(lean)), mul(compass(azimuth + between(`${key}/yaw`, -0.5, 0.5)), Math.sin(lean))));
-    const top = add(foot, mul(dir, between(`${key}/h`, 0.12, 0.17) + 0.03 * ring));
-    return stalk(plant, "root-plate", `stubble-${String(i + 1).padStart(2, "0")}`, [foot, top], () => radius, 6, { material: "miscanthus-straw", tone: 0.68, slender: true });
-  });
-}
+const crown = skinOf(plant, bodyOf(plant, 50).find((solid) => solid.id === "crown")!);
+/** ✂️ The stubble after the cut: hollow straw culms 10 to 18 cm high, upright in the middle and leaning at the rim, cut slantwise. */
+const stubble = (scale: Scale): VolumeSolid[] => (scale === 500 ? [] : strawOn(plant, crown, { key: `stubble/${scale}`, count: scale === 50 ? 38 : scale === 100 ? 20 : 9, radiusM: 0.165, lengthM: [0.09, 0.18], girthM: scale === 50 ? 0.0065 : scale === 100 ? 0.011 : 0.021, lean: 0.34 }, { material: "miscanthus-straw", tone: 0.68 }));
 
-/** 🌱️ The new shoots: bright-green blades, stiffly upright with only the tip bending, 10 to 40 cm; resized they become the leafing clump. */
-function shoots(scale: Scale): VolumeSolid[] {
-  const wear = { material: "miscanthus-blade-young", tone: 0.58 };
-  const [count, width] = scale === 50 ? [42, 0.0075] : scale === 100 ? [22, 0.014] : scale === 200 ? [10, 0.028] : [5, 0.06];
-  return Array.from({ length: count }, (_, i) => {
-    const key = `shoot/${scale}/${i}`;
-    const azimuth = i * 2.39996 + 2.1;
-    const ring = Math.sqrt((i + 0.5) / count);
-    const foot = add(mul(compass(azimuth), 0.02 + 0.15 * ring), [0, 0.05 - 0.025 * ring, 0]);
-    const lean = 0.05 + 0.5 * ring + between(`${key}/lean`, -0.05, 0.07);
-    const dir = unit(add(mul(UP, Math.cos(lean)), mul(compass(azimuth + between(`${key}/yaw`, -0.3, 0.3)), Math.sin(lean))));
-    const length = between(`${key}/len`, 0.2, 0.42) * (1 - 0.15 * ring);
-    const path = arch(foot, dir, length, scale === 500 ? 4 : 8, (s) => (s < 0.55 ? 0.4 : (2.5 + 5 * ring) * (s - 0.55) * 2.2), () => between(`${key}/swing`, -0.5, 0.5));
-    return blade(plant, "root-plate", `shoot-${String(i + 1).padStart(2, "0")}`, path, (s) => width * (s < 0.15 ? 0.6 + 2.7 * s : 1 - 0.92 * ((s - 0.15) / 0.85) ** 1.8), scale === 500 ? 0.004 : 0.0012, wear, 0.2);
-  });
-}
+/** 🌱️ The new shoots: bright-green blades that split from one foot and run out to a point, 20 to 45 cm; resized they become the leafing clump. */
+const shoots = (scale: Scale): VolumeSolid[] => shootsOn(plant, crown, { key: `shoot/${scale}`, radiusM: 0.155, lengthM: [0.2, 0.42], leanAt: (ring) => 0.04 + 0.46 * ring, bend: 5, ...(scale === 50 ? { count: 30, blades: 4, widthM: 0.0165 } : scale === 100 ? { count: 17, blades: 3, widthM: 0.027 } : scale === 200 ? { count: 8, blades: 2, widthM: 0.05 } : { count: 5, blades: 1, widthM: 0.12 }) }, { material: "miscanthus-blade-young", tone: 0.58 });
 //#endregion
 
 //#region ❄️ Snow
@@ -119,8 +93,8 @@ const season: Season = {
     { id: "tussock", title: t("Crown of old stubble", "Horstbasis aus alten Stoppeln"), materials: ["miscanthus-culm-mat"], ids: ["crown", "stub-", "stubble", "base", "cushion", "root-cushion"], pivot: "base" },
   ],
   parts: [
-    part("stubble", t("Cut stubble", "Geschnittene Stoppeln"), "base", 0.5, each(stubble), t("36 cut stalks at 1:50, 19 thicker at 1:100, 9 at 1:200; none at 1:500, where the crown stands for them.", "36 geschnittene Halme bei 1:50, 19 dickere bei 1:100, 9 bei 1:200; keine bei 1:500, wo die Horstbasis für sie steht."), "culms"),
-    part("green-shoots", t("New green shoots", "Neue grüne Triebe"), "base", 0.6, each(shoots), t("42 blades at 1:50, 22 at 1:100, 10 tufts at 1:200, 5 lobes at 1:500.", "42 Blätter bei 1:50, 22 bei 1:100, 10 Büschel bei 1:200, 5 Lappen bei 1:500."), "blades"),
+    part("stubble", t("Cut stubble", "Geschnittene Stoppeln"), "base", 0.5, each(stubble), t("38 hollow culms with a node, cut slantwise, at 1:50, 20 thicker at 1:100, 9 at 1:200; none at 1:500, where the crown stands for them.", "38 hohle Halme mit Knoten, schräg geschnitten, bei 1:50, 20 dickere bei 1:100, 9 bei 1:200; keine bei 1:500, wo die Horstbasis für sie steht."), "culms"),
+    part("green-shoots", t("New green shoots", "Neue grüne Triebe"), "base", 0.6, each(shoots), t("30 shoots of four pointed blades at 1:50, 17 of three at 1:100, 8 of two at 1:200, 5 lobes at 1:500; the blades are drawn 1.6 cm broad (0.6 to 1 cm in the plant) so that their taper prints.", "30 Triebe aus vier spitzen Blättern bei 1:50, 17 aus drei bei 1:100, 8 aus zwei bei 1:200, 5 Lappen bei 1:500; die Blätter sind 1,6 cm breit gezeichnet (an der Pflanze 0,6 bis 1 cm), damit ihre Verjüngung druckt."), "blades"),
     part("snow-crown", t("Snow on the crown", "Schnee auf der Horstbasis"), "centre", 0, each(snowCrown), t("Four lumps, two at 1:200, one cap at 1:500.", "Vier Polster, zwei bei 1:200, eine Haube bei 1:500.")),
     part("snow-blades", t("Snow on the arching blades", "Schnee auf den überhängenden Blättern"), "centre", 0, each(snowBlades), t("Patches on the crests of the highest blades: 16, 10, 7 and 4 from fine to coarse, each larger.", "Flecken auf den Scheiteln der höchsten Blätter: 16, 10, 7 und 4 von fein zu grob, jeweils größer.")),
   ],

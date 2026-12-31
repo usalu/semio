@@ -9,8 +9,8 @@ type MeshChild { childId: String! target: ArtifactRef! }
 """Tagged by kind: box (width, depth, height), mesh (positions, indices) or meshChild (child)."""
 type Shape3d { kind: String! width: Float depth: Float height: Float positions: [Float!] indices: [Long!] child: MeshChild }
 
-"""Tagged by kind: box, cylinder (radius, height), mesh or meshChild."""
-type ContainerShape3d { kind: String! width: Float depth: Float height: Float radius: Float positions: [Float!] indices: [Long!] child: MeshChild }
+"""Tagged by kind: box, cylinder (radius, height), mesh or meshChild with an absolute per-axis scale anchored at the authored lower bound."""
+type ContainerShape3d { kind: String! width: Float depth: Float height: Float radius: Float positions: [Float!] indices: [Long!] sourceId: String scale: [Float!] child: MeshChild }
 
 """Written as the string Fixed, Upright, Quarter or Free, or as an object holding List."""
 scalar Orientation3d
@@ -20,6 +20,24 @@ type Part3d {
   label: String
   shape: Shape3d!
   quantity: Long!
+  priority: Int!
+  value: Float!
+  mass: Float!
+  centreOfMass: [Float!]
+  orientation: Orientation3d!
+  stackable: Boolean!
+  maxLoad: Float
+  fragile: Boolean!
+  group: String
+  unloadOrder: Long
+  clearance: Float
+  allowedContainerIds: [String!]
+  material: String
+  color: Color
+}
+
+type PartMetadata3d {
+  label: String
   priority: Int!
   value: Float!
   mass: Float!
@@ -53,7 +71,16 @@ type Container3d {
   material: String
 }
 
-enum Objective3d { MinimiseExtent MinimiseCount MinimiseCost MaximiseValue }
+type ContainerMetadata3d {
+  label: String
+  cost: Float!
+  maxMass: Float
+  wallClearance: Float!
+  loadingSide: LoadingSide!
+  material: String
+}
+
+enum Objective3d { MinimiseExtent MinimiseCount MinimiseCost MaximiseValue SubsetSum }
 
 type Balance { maxOffsetX: Float! maxOffsetY: Float! }
 
@@ -67,6 +94,9 @@ type Rules3d {
   noInterlocking: Boolean!
   cavityNesting: Boolean!
   workLimit: Long
+  targetVolume: Float
+  searchLanes: Int
+  stallRounds: Int
   seed: Long!
 }
 
@@ -81,4 +111,5 @@ type Nest3dSnapshot {
   containers: [Container3d!]!
   rules: Rules3d!
   placements: [Placement3d!]!
+  waitingReservations: [PlacementKey!]!
 }

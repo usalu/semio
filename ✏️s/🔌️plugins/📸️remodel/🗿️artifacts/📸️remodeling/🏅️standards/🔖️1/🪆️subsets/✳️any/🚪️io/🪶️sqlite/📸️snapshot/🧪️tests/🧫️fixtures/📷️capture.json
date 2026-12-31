@@ -1,0 +1,21 @@
+{
+  "cases": [
+    {
+      "cameraId": "opaque",
+      "capture": {
+        "streamId": "east",
+        "frameIndex": 4294967295,
+        "assetId": "photo-世界"
+      }
+    },
+    {
+      "cameraId": "source-less",
+      "capture": null
+    }
+  ],
+  "malformedSql": [
+    "UPDATE remodel_camera_pose SET capture_stream_id=NULL WHERE ordinal=0",
+    "UPDATE remodel_camera_pose SET capture_frame_index=NULL WHERE ordinal=0",
+    "UPDATE remodel_camera_pose SET capture_asset_id=NULL WHERE ordinal=0"
+  ]
+}

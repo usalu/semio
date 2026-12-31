@@ -1,0 +1,5 @@
+# Snapshot-root native failures
+
+The pinned g1-m18 suite reported 27 passing and 9 failing snapshot-root tests. Current source still contained each failing pattern. Seven failures requested an original full fixture grant after finite Source stock had already been consumed; the tests now derive grants from the remaining wallet (or a bounded one-item loan), retaining their existing independent Pack and JSON expectations. The selected-root test allocated its locations vector inside an allocation-observed effect; it now reserves the two expected entries before observation. The deep projection test called bound close without an original producer invocation; it now uses the existing driven original-effect helper, including recovery.
+
+Changed: borrowed-json-index.rs, borrowed-json-path.rs, and snapshot-root/root-catalogue-tests.rs. No native build was started while the coordinator owns the build queue. A light rustfmt parse attempt could not run because rustfmt is absent from both installed nightly and stable toolchains. A source-matched native test rerun remains required; no passing native test result is claimed.

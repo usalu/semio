@@ -1,0 +1,10 @@
+{
+  "seed": 7,
+  "nextSeed": 9,
+  "objective": 0,
+  "nextObjective": 1,
+  "pin": 4,
+  "nextPin": 8,
+  "workLimit": 100,
+  "nextWorkLimit": null
+}

@@ -1,0 +1,11 @@
+"""🤝️ Joins g1-m10's two stuck texts of World3dHost/instance-layers with what g1-m21 sent between 09:14 and 09:19 on 30 December. Bases: layers 35c09a93e48e, node 630f4eff0a45. `layers`: m10's text already holds m21's change, a three-way merge gives exactly it. `node`: by hand, m10's three lines into live's text, because both changed neighbouring lines. The field `opacity` of the instance record came from g1-m16 at 17:33. Stage m10-m21-instances-joined.
+Usage: python3 -I m10-m21-instances.py <folder with layers-merged.tsx and node-m10.tsx>"""
+import hashlib,json,os,sys
+W=sys.argv[1]+"/";R="/Users/ueli/Documents/semio/";S=os.path.expanduser("~/.local/share/semio/m10-m21-instances-joined-stage/");L,N=[next(p for p,_ in json.load(open(W+"paths.json")) if ("instance-node" in p)==k) for k in(False,True)]
+live={p:open(R+p,encoding="utf8").read() for p in(L,N)};assert hashlib.sha256(live[L].encode()).hexdigest()[:12]=="9e7b48e45a38" and hashlib.sha256(live[N].encode()).hexdigest()[:12]=="22298f5b1f56","live moved: join again"
+layers=open(W+"layers-merged.tsx",encoding="utf8").read();assert layers==open(W+"layers-m10.tsx",encoding="utf8").read()
+n=live[N];m=open(W+"node-m10.tsx",encoding="utf8").read().split("\n");imp=next(l for l in m if "raycastWorldMorphLine," in l and l.startswith("import"));before=m[m.index(imp)-1]
+K="material={strokeColor ? undefined : strokeMaterial} raycast={worldInstanceMeshRaycast(instancePickEnabled, "
+for a,b in((before+"\n",before+"\n"+imp+"\n"),("<lineSegments geometry={geometry} "+K+"sceneHostPort.three.LineSegments.prototype.raycast","<lineSegments geometry={geometry} "+K+"raycastWorldMorphLine"),("<points geometry={geometry} "+K+"sceneHostPort.three.Points.prototype.raycast","<points geometry={geometry} "+K+"raycastWorldMorphPoints")):assert n.count(a)==1,(n.count(a),a);n=n.replace(a,b)
+for p,t in((L,layers),(N,n)):os.makedirs(os.path.dirname(S+"tree/"+p),exist_ok=True);open(S+"tree/"+p,"w",encoding="utf8").write(t)
+json.dump({"version":1,"id":"m10-m21-instances-joined","lane":"agent","after":[],"title":"World instances: g1-m10's morph hit test and image textures joined with g1-m21's instance opacity","bases":{p:hashlib.sha256(live[p].encode()).hexdigest() for p in(L,N)},"deletes":[]},open(S+"stage.json","w"),ensure_ascii=False,indent=1);print("stage written")

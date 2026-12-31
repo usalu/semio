@@ -9,6 +9,7 @@ import {machinePathV1} from "../../../../../../../🔨️modules/🏃️process/
 import {checkResourceLeaseControl,type ResourceLeaseControl} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
 import {checkScriptInvocation,readIssuedScriptProcessEnvelopeV1,requireIssuedResourceControlInvocationV1,type ScriptInvocation} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import type {BuildExecutionV1} from "../../🕸️graph/📋️model/🟦️.ts";
+import {withGraphReadProofGraphV1} from "../../🕸️graph/📌️retained/🎫️projection/🕸️graph.ts";
 import {resolve} from "node:path";
 
 type SiteTask=Readonly<{project:string;target:string;configuration?:"release"}>;
@@ -39,16 +40,19 @@ export async function withBuildSiteTaskEnvironmentV1<T>(root:string,invocation:S
 }
 
 /** 🔐️ Receives the site task only while its issued graph and parent source lane remain held. */
-export async function withBuildSiteTaskSourceV1<T>(invocation:ScriptInvocation,control:ResourceLeaseControl,body:(sourceRoot:string,sourceDigest:string)=>Promise<T>):Promise<T>{
- requireIssuedResourceControlInvocationV1(control,invocation);const caller=declaredCapabilitiesV1(readIssuedScriptProcessEnvelopeV1(invocation).capabilities as NativeBuildCallerCapabilitiesV1),grant=caller.siteSourceGrant,binding=caller.parentGraph,task=caller.siteTask;
- if(!grant||!binding||!task||task.version!==1)throw Error("Issued site graph task required");
+export async function withBuildSiteTaskSourceV1<T>(invocation:ScriptInvocation,control:ResourceLeaseControl,body:(sourceRoot:string,sourceDigest:string,recheck:()=>Promise<void>,actual:ResourceLeaseControl)=>Promise<T>):Promise<T>{
+ requireIssuedResourceControlInvocationV1(control,invocation);const caller=declaredCapabilitiesV1(readIssuedScriptProcessEnvelopeV1(invocation).capabilities as NativeBuildCallerCapabilitiesV1),grant=caller.siteSourceGrant,binding=caller.parentGraph,task=caller.siteTask,reference=caller.graphReadProof;
+ if(!grant||!binding||!task||!reference||task.version!==1)throw Error("Issued site graph task required");
  const {version:_,...selection}=task,site=snapshotSiteSelectionV1(["repo","run",grant.target]);if(!site||!isExactSiteTaskV1(grant.target,selection))throw Error("Exact issued site task required");
  return withSnapshotSiteSourceV1(invocation,control,site.variant,grant.holder,async token=>{
-  const proof=requireSnapshotSiteSourceV1(invocation,token,control),{withRepositoryBuildGraphPublicationV1}=await import("../../🕸️graph/🟦️.ts");
+  const proof=requireSnapshotSiteSourceV1(invocation,token,control);
   if(process.env.SEMIO_BUILD_GRAPH_PATH!==binding.path||process.env.SEMIO_BUILD_GRAPH_DIGEST!==binding.digest)throw Error("Issued site graph binding changed");
-  return withRepositoryBuildGraphPublicationV1(proof.sourceRoot,control,async(graph,digest,actual)=>{
-   const current=buildOrchestrationGraphIdentityV1(graph,binding.path,digest);if(JSON.stringify(current)!==JSON.stringify(binding)||!graph.projects[selection.project]?.targets?.[selection.target])throw Error("Issued site graph changed");
-   checkResourceLeaseControl(actual);await proof.verify();const result=await body(proof.sourceRoot,proof.sourceDigest);checkResourceLeaseControl(actual);await proof.verify();return result;
+  const taskId=[selection.project,selection.target,...selection.configuration?[selection.configuration]:[]].join(":");
+  const projected={graphPath:binding.path,graphDigest:binding.digest,sourceRoot:proof.sourceRoot,sourceDigest:proof.sourceDigest,sourceHolder:grant.holder,taskId,leaseDirectory:machinePathV1(readNativeCallerAuthorityV1(invocation.capabilities).originalRoot,".cache/b/l/m/data")};
+  return withGraphReadProofGraphV1(projected,reference,control,proof.verify,async(graph,graphRecheck)=>{
+   const current=buildOrchestrationGraphIdentityV1(graph,binding.path,binding.digest);if(JSON.stringify(current)!==JSON.stringify(binding)||!graph.projects[selection.project]?.targets?.[selection.target])throw Error("Issued site graph changed");
+   const recheck=async()=>{checkResourceLeaseControl(control);if(process.env.SEMIO_BUILD_GRAPH_PATH!==binding.path||process.env.SEMIO_BUILD_GRAPH_DIGEST!==binding.digest)throw Error("Issued site graph binding changed");await graphRecheck();};
+   await recheck();const result=await body(proof.sourceRoot,proof.sourceDigest,recheck,control);await recheck();return result;
   });
  });
 }

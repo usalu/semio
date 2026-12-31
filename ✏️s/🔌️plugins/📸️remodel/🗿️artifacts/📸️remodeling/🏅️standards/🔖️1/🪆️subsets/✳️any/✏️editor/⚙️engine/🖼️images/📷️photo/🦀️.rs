@@ -307,12 +307,18 @@ pub fn resize_area(image: &ImageRgba8, width: u32, height: u32) -> ImageRgba8 {
 
 /// 🗜️ The JPEG of `image` at the highest of the given qualities that fits `max_bytes`, shrinking further when none does.
 pub fn encode_jpeg_within(image: ImageRgba8, max_bytes: usize) -> (Vec<u8>, u32, u32) {
+    let (bytes, image) = encode_jpeg_within_raster(image, max_bytes);
+    (bytes, image.width, image.height)
+}
+
+/// 🖼️ Encodes a bounded JPEG and returns the exact raster used for its final encoding.
+pub fn encode_jpeg_within_raster(image: ImageRgba8, max_bytes: usize) -> (Vec<u8>, ImageRgba8) {
     let mut image = image;
     loop {
         for quality in [92, 88, 85, 80, 75, 68, 60] {
             let bytes = encode_jpeg(&image, quality);
             if bytes.len() <= max_bytes || (image.width <= 8 && image.height <= 8) {
-                return (bytes, image.width, image.height);
+                return (bytes, image);
             }
         }
         let (width, height) = ((image.width * 9 / 10).max(1), (image.height * 9 / 10).max(1));
@@ -321,7 +327,7 @@ pub fn encode_jpeg_within(image: ImageRgba8, max_bytes: usize) -> (Vec<u8>, u32,
 }
 
 /// 🧾️ A picked still made ready for the engine: upright, within the raster limits, with the camera facts of the file.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, semio_framework_value::RetireOwned)]
 pub struct PreparedPhoto {
     pub bytes: Vec<u8>,
     pub mime: String,
@@ -336,16 +342,22 @@ pub struct PreparedPhoto {
 /// 📥️ Decodes a JPEG or PNG still, turns it upright and shrinks it to `long_edge` and `pixels`; a JPEG is decoded at the
 /// strongest DCT-domain reduction that still covers that size. The file is kept byte for
 /// byte when it already is upright, small enough and within [`MAX_JPEG_COMPRESSED_BYTES`]; a still of either format that
-/// would be stored above that bound is stored as a JPEG.
+/// would be stored above that bound is stored as a JPEG, so a still longer than a JPEG can be (65535 px) is refused.
 pub fn prepare_photo(bytes: Vec<u8>, mime: &str, long_edge: u32, pixels: usize) -> Result<PreparedPhoto, ImageError> {
-    let jpeg = mime.contains("jpeg") || mime.contains("jpg");
+    prepare_photo_with_raster(bytes, mime, long_edge, pixels).map(|(photo, _)| photo)
+}
+
+/// 📷️ Prepares a photo and returns its already-decoded, upright stored raster for incremental thumbnail work.
+pub fn prepare_photo_with_raster(bytes: Vec<u8>, _mime: &str, long_edge: u32, pixels: usize) -> Result<(PreparedPhoto, ImageRgba8), ImageError> {
+    let jpeg = bytes.starts_with(&[0xff, 0xd8]);
+    let mime = if jpeg { "image/jpeg" } else { "image/png" };
     let metadata = read_photo_metadata(&bytes);
     let png_image = if jpeg { None } else { Some(decode_png(&bytes)?) };
     let source = match &png_image {
         Some(image) => (image.width, image.height),
         None => jpeg_size(&bytes)?,
     };
-    if source.0 == 0 || source.1 == 0 {
+    if source.0 == 0 || source.1 == 0 || source.0.max(source.1) > u32::from(u16::MAX) {
         return Err(ImageError::Dimensions);
     }
     let edge = if long_edge == 0 { u32::MAX } else { long_edge };
@@ -358,19 +370,20 @@ pub fn prepare_photo(bytes: Vec<u8>, mime: &str, long_edge: u32, pixels: usize) 
     let upright_source = if metadata.orientation >= 5 { (source.1, source.0) } else { source };
     if metadata.orientation == 1 && target == source && bytes.len() <= MAX_JPEG_COMPRESSED_BYTES {
         let focal_pixels = metadata.focal_length_pixels(source, source);
-        return Ok(PreparedPhoto { bytes, mime: mime.to_string(), width: source.0, height: source.1, camera_name, focal_pixels, reduced_from: None });
+        return Ok((PreparedPhoto { bytes, mime: mime.to_string(), width: source.0, height: source.1, camera_name, focal_pixels, reduced_from: None }, image));
     }
     let resized = if target == (image.width, image.height) { image } else { resize_area(&image, target.0, target.1) };
     let upright = apply_orientation(resized, metadata.orientation);
     let png = if jpeg { None } else { Some(encode_png(&upright)?).filter(|encoded| encoded.len() <= MAX_JPEG_COMPRESSED_BYTES) };
-    let (bytes, mime, width, height) = match png {
-        Some(bytes) => (bytes, "image/png", upright.width, upright.height),
+    let (bytes, mime, upright) = match png {
+        Some(bytes) => (bytes, "image/png", upright),
         None => {
-            let (bytes, width, height) = encode_jpeg_within(upright, MAX_JPEG_COMPRESSED_BYTES);
-            (bytes, "image/jpeg", width, height)
+            let (bytes, image) = encode_jpeg_within_raster(upright, MAX_JPEG_COMPRESSED_BYTES);
+            (bytes, "image/jpeg", image)
         }
     };
+    let (width, height) = (upright.width, upright.height);
     let focal_pixels = metadata.focal_length_pixels(source, (width, height));
     let reduced_from = ((width, height) != upright_source).then_some(upright_source);
-    Ok(PreparedPhoto { bytes, mime: mime.to_string(), width, height, camera_name, focal_pixels, reduced_from })
+    Ok((PreparedPhoto { bytes, mime: mime.to_string(), width, height, camera_name, focal_pixels, reduced_from }, upright))
 }

@@ -1,5 +1,5 @@
 //! 🔺️ Diff for `RemoveContent`. A missing entry ⇒ Error `mutation.target-missing`; `from` past the stored
-//! leaf count ⇒ Error `mutation.target-mismatch`; `from` equal to the stored leaf count ⇒ Warning `mutation.no-op`.
+//! leaf count ⇒ Error `mutation.target-mismatch`; an assembly reference blocks a real truncation.
 use semio_s_artifact_remodel_remodeling_model_diff::standards::v1::subsets::any::schema::diff::RemodelingContentRow;
 use semio_s_artifact_remodel_remodeling_model_diff::standards::v1::subsets::any::schema::diff::RemodelingDiff;
 use semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::RemodelingSnapshot;
@@ -16,6 +16,9 @@ pub fn diff(payload: &crate::standards::v1::subsets::any::schema::mutations::rem
     }
     if payload.from == stored {
         return protocol::MutationOutcome::empty().warning("mutation.no-op", format!("Content \"{}\" stores no leaf from {stored} on.", payload.content_id));
+    }
+    if base.component_assembly.as_ref().is_some_and(|assembly| assembly.references_mesh_content(&payload.content_id)) {
+        return protocol::MutationOutcome::error("mutation.target-referenced", "A component definition still references this mesh content.", target);
     }
     protocol::MutationOutcome::new(RemodelingDiff::content_rows(vec![RemodelingContentRow::Truncate { id: payload.content_id.clone(), from: payload.from }]))
 }

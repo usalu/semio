@@ -194,3 +194,11 @@ fn an_oversized_import_keeps_its_shape_within_the_fit_extent() {
     }
     assert!(matched > 0, "the shared fixture includes the native import budget");
 }
+
+#[test]
+fn psd_and_psb_header_extent_uses_width_after_height() {
+    for version in [1_u16, 2] {
+        let mut bytes = b"8BPS".to_vec(); bytes.extend_from_slice(&version.to_be_bytes()); bytes.extend_from_slice(&[0; 6]); bytes.extend_from_slice(&3_u16.to_be_bytes()); bytes.extend_from_slice(&4_u32.to_be_bytes()); bytes.extend_from_slice(&6_u32.to_be_bytes()); bytes.extend_from_slice(&8_u16.to_be_bytes()); bytes.extend_from_slice(&3_u16.to_be_bytes());
+        assert_eq!(header_extent(&bytes), Some((6, 4))); assert_eq!(header_extent(&bytes[..21]), None);
+    }
+}

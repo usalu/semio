@@ -116,7 +116,7 @@ pub struct ShellRenderedRefresh {
     pub catalogue: Option<Result<UiDocumentLease, semio_renderer_wgpu_program_bridge::ProgramFault>>,
     pub engagements: Option<Result<UiDocumentLease, semio_renderer_wgpu_program_bridge::ProgramFault>>,
     pub measures: Option<Result<UiDocumentLease, semio_renderer_wgpu_program_bridge::ProgramFault>>,
-    pub tools: Option<Result<UiDocumentLease, semio_renderer_wgpu_program_bridge::ProgramFault>>,
+    pub tools: Option<(Option<String>, Result<UiDocumentLease, semio_renderer_wgpu_program_bridge::ProgramFault>)>,
 }
 
 impl ShellRenderedRefresh {

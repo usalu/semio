@@ -289,7 +289,7 @@ impl std::ops::Deref for ImageBytes<'_> {
 }
 
 /// 🖼️ The encoded bytes and mime type of one image, from its bufferView or `data:` URI.
-pub(super) fn image_bytes(snapshot: &GltfSnapshot, image: usize) -> Result<(ImageBytes<'_>, String), String> {
+pub fn image_bytes(snapshot: &GltfSnapshot, image: usize) -> Result<(ImageBytes<'_>, String), String> {
     let source = snapshot.document.images.get(image).ok_or("image index out of range")?;
     let (bytes, declared) = match (source.buffer_view, source.uri.as_deref()) {
         (Some(view), _) => (ImageBytes::View(view_bytes(&snapshot.document, &snapshot.buffers, view)?), None),

@@ -8,6 +8,7 @@ def table(): return [l.split(None, 4) for l in subprocess.run(["ps", "-axo", "pi
 def watchers(rows):
     hosts = {r[0] for r in rows if len(r) == 5 and "--host" in r[4] and r[4].rstrip().endswith("/journal-host")}
     return [r for r in rows if len(r) == 5 and r[4].endswith("/semio-repo-watch serve") and r[1] in hosts]
+if datetime.date.today() != datetime.date(2026, 12, 29): sys.exit("closed: this trial ended a service of the hub at a set time of one day (RULE since 13:50, coordination-2026-12-31.md)")
 day = datetime.date.today(); at = lambda h, m, s: datetime.datetime(day.year, day.month, day.day, h, m, s).timestamp()
 begin, cut, end = at(6, 50, 30), at(6, 55, 30), at(7, 10, 30); out = open(sys.argv[1], "w", buffering=1); print("at\tfseventsd cores\tMB\twatcher pid\tMB\tnote", file=out)
 time.sleep(max(0, begin - time.time())); before = {}; old = None; done = False; ended = None; missing = None

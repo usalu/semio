@@ -1,5 +1,6 @@
 /** 🖥️ Watches the current display scale of the window that owns a canvas. */
-export function watchCanvasPixelRatio(view: Window, onChange: () => void): () => void {
+export function watchCanvasPixelRatio(view: Window | null, onChange: () => void): () => void {
+  if (view === null) return () => {};
   let ratio = view.devicePixelRatio || 1;
   let query: MediaQueryList | undefined;
   const observe = () => {

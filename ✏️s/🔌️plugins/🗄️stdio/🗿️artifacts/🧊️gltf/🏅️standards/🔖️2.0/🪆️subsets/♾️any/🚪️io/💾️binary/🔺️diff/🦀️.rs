@@ -78,6 +78,7 @@ fn encode_diff(&self) -> Result<Vec<u8>, protocol::ProtocolError> {
         });
     });
     write_bin_option(&mut w, &self.source_form, |w, v| write_bin_source_form(w, *v));
+    write_bin_option(&mut w, &self.omitted_opaque_glb_chunks, |w, v| w.write_u8(u8::from(*v)));
     Ok(w.into_bytes())
 }
 fn decode_diff(bytes: &[u8]) -> Result<Self, protocol::ProtocolError> {
@@ -184,6 +185,7 @@ fn decode_diff(bytes: &[u8]) -> Result<Self, protocol::ProtocolError> {
     })
     .map_err(|error| gltf_bin_err(&error))?;
     let source_form = read_bin_option(&mut r, read_bin_source_form).map_err(|error| gltf_bin_err(&error))?;
-    Ok(GltfDiff { asset, scene, scenes, nodes, meshes, accessors, buffer_views, buffers, buffer_bytes, materials, textures, images, samplers, skins, animations, cameras, extensions_used, extensions_required, extensions, extras, source_form })
+    let omitted_opaque_glb_chunks = read_bin_option(&mut r, |r| match r.read_u8()? { 0 => Ok(false), 1 => Ok(true), other => Err(dsl::PackRefusal::Malformed { kind: semio_framework_value::ValueRefusalKind::InvalidValue, what: "gltf omitted opaque GLB chunks", offset: 0, detail: format!("unknown boolean tag {other}") }) }).map_err(|error| gltf_bin_err(&error))?;
+    Ok(GltfDiff { asset, scene, scenes, nodes, meshes, accessors, buffer_views, buffers, buffer_bytes, materials, textures, images, samplers, skins, animations, cameras, extensions_used, extensions_required, extensions, extras, source_form, omitted_opaque_glb_chunks })
 }
 }

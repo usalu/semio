@@ -1,0 +1,9 @@
+# Fleet descriptor executor audit
+
+Read-only source review, 2026-12-30. No job was dispatched, and no site or repository state was changed.
+
+No authorized fleet operation was established that executes the ordinary release browser-description workflow on the requester’s exact source and returns a verified, locally adoptable descriptor generation. The operation catalogue offers generic `run` and Cargo builds, but no browser-describe operation. The generic snapshot pin is a worker-local reuse record, not transport of the requester’s held source. Both requester and worker restrict `retainedSource` to `dev process-matrix` and `nativeSource` to the signed single-file `test-file` route (`remote-operation/🔌️client/🟦️.ts:110–112`, `remote-operation/👷️worker/🟦️.ts:58–61`).
+
+Cargo carried can transport a verified source manifest and Cargo build can return a digest-verified WASM, but neither establishes the descriptor pair, actor preparation, browser transpilation, and local publication custody as one source-matched result. Carried input is a concurrent scan rather than an atomic cut, and excludes the ticket subtree. Generic artifact transfer is therefore not evidence of an adoptable release descriptor. Details and limits are recorded in `fleet-native-source-transport.md`, `fleet-snapshot-and-kernel-peer-audit.md`, and `fleet-release-recheck.md`.
+
+The native observer on g1-m18 is a separate native test route; its completion would not prove descriptor generation or transfer. The existing authentic local producer, including eligible unit-level fleet/cache offload, retains its source and publication ownership. Whole-workflow offload would require a dedicated authorized browser-description operation with source-cut custody and verified local generation adoption; no such route was identified in this review.

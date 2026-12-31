@@ -1,0 +1,94 @@
+{
+  "linearResult": {
+    "runId": "accepted",
+    "source": "source",
+    "result": {
+      "placements": [
+        {
+          "instance": {
+            "partId": "beam",
+            "copy": 2
+          },
+          "distance": 1.5,
+          "translation": [
+            0,
+            3
+          ],
+          "angle": 0.25
+        }
+      ],
+      "unplaced": [
+        {
+          "partId": "beam",
+          "copy": 3
+        }
+      ]
+    }
+  },
+  "linearStage": {
+    "runId": "run",
+    "source": "linear-v1:f32f8bcb00476cac1e77c759df95e1704edd292605e291723022266debd69a33",
+    "placementTotal": 1,
+    "unplacedTotal": 2,
+    "result": {
+      "placements": [],
+      "unplaced": [
+        {
+          "partId": "beam",
+          "copy": 4
+        }
+      ]
+    }
+  },
+  "plan": {
+    "curve": [
+      [
+        0,
+        0
+      ],
+      [
+        10,
+        0
+      ]
+    ],
+    "elements": [
+      {
+        "partId": "beam",
+        "copy": 4,
+        "start": [
+          0,
+          0
+        ],
+        "end": [
+          1,
+          0
+        ]
+      },
+      {
+        "partId": "beam",
+        "copy": 2,
+        "start": [
+          0,
+          0
+        ],
+        "end": [
+          1,
+          0
+        ]
+      },
+      {
+        "partId": "beam",
+        "copy": 3,
+        "start": [
+          0,
+          0
+        ],
+        "end": [
+          1,
+          0
+        ]
+      }
+    ],
+    "gap": 0.5
+  }
+}

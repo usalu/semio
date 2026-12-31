@@ -1,0 +1,71 @@
+{
+ "cases": [
+  {
+   "name": "a born image",
+   "files": {
+    "fixed.dmg": "x",
+    "image.json": "{\"maximumPhysicalBytes\":7}",
+    "m/a": "x"
+   },
+   "store": {
+    "receipt": "readable",
+    "backing": "image"
+   }
+  },
+  {
+   "name": "a born folder",
+   "files": {
+    "fixed.dir": "{}",
+    "image.json": "{\"maximumPhysicalBytes\":7}",
+    "m/a": "x"
+   },
+   "store": {
+    "receipt": "readable",
+    "backing": "folder"
+   }
+  },
+  {
+   "name": "an old envelope that somebody writes into",
+   "files": {
+    "fixed.dir": "",
+    "m/fleet/claims.jsonl": "x"
+   },
+   "store": {
+    "receipt": "missing",
+    "backing": "empty"
+   }
+  },
+  {
+   "name": "a plain folder",
+   "files": {
+    "m/u/unit": "x"
+   },
+   "store": {
+    "receipt": "missing",
+    "backing": "none"
+   }
+  },
+  {
+   "name": "a torn receipt",
+   "files": {
+    "fixed.dmg": "x",
+    "image.json": "{\"maximum"
+   },
+   "store": {
+    "receipt": "unreadable",
+    "backing": "image"
+   }
+  },
+  {
+   "name": "a receipt without its number",
+   "files": {
+    "fixed.dmg": "x",
+    "image.json": "{}"
+   },
+   "store": {
+    "receipt": "unreadable",
+    "backing": "image"
+   }
+  }
+ ]
+}

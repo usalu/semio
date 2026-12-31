@@ -330,7 +330,8 @@ impl<'ctx> ChromeViewCtx<'ctx> {
         }
         let row = self.dock.dock_tabs.tabs(anchor);
         let dragged = self.dock.dock_tab_drag.as_ref().map(|(tab_id, _)| tab_id.as_str());
-        let mut cursor = panel.x + theme.gap_standard;
+        let offset = self.input.scroll_offsets.get(&panel_tab_scroll_id(anchor, 0)).copied().unwrap_or_default();
+        let mut cursor = panel.x - offset;
         let mut atlas = FontAtlas::builtin();
         for (index, node) in row.iter().enumerate() {
             let item = ChromeGroupItem { control_id: node.id.as_str(), icon_id: Some(node.icon_id.as_str()), label: Some(node.label.as_str()), active: false, disabled: false, kind: HitKind::PanelTab };
@@ -339,7 +340,7 @@ impl<'ctx> ChromeViewCtx<'ctx> {
                 let fraction = if chip_w > 0.0 { (x - cursor) / chip_w } else { 0.5 };
                 return Some(if fraction >= 0.5 { index + 1 } else { index });
             }
-            cursor += chip_w + theme.gap_standard;
+            cursor += chip_w;
         }
         Some(row.len())
     }
@@ -353,10 +354,11 @@ impl<'ctx> ChromeViewCtx<'ctx> {
         let panel = self.anchor_rect(anchor, body, theme);
         let rows = self.dock.anchor_tab_rows(anchor);
         let row_y = flowed_anchor_tab_row_y(anchor.flow().block, panel, 0, rows.len(), theme.control_height);
-        let row_rect = Rect::new(panel.x + theme.gap_standard, row_y, (panel.w - theme.gap_standard * 2.0).max(0.0), theme.control_height);
+        let row_rect = Rect::new(panel.x, row_y, panel.w, theme.control_height);
         let row = self.dock.dock_tabs.tabs(anchor);
         let mut atlas = FontAtlas::builtin();
-        let index = self.dock.dock_tab_nest_target(row, &mut atlas, theme, row_rect, 0.0, x, y)?;
+        let offset = self.input.scroll_offsets.get(&panel_tab_scroll_id(anchor, 0)).copied().unwrap_or_default();
+        let index = self.dock.dock_tab_nest_target(row, &mut atlas, theme, row_rect, offset, x, y)?;
         row.get(index).map(|node| (node.id.clone(), node.children.len()))
     }
 
@@ -422,7 +424,7 @@ impl<'ctx> ChromeViewCtx<'ctx> {
         let dragging = self.dock.dock_tab_drag.is_some();
         for (row_index, row) in rows.iter().enumerate() {
             let y = flowed_anchor_tab_row_y(anchor.flow().block, panel, row_index, rows.len(), row_h);
-            let row_rect = Rect::new(panel.x + theme.gap_standard, y, (panel.w - theme.gap_standard * 2.0).max(0.0), row_h);
+            let row_rect = Rect::new(panel.x, y, panel.w, row_h);
             let Some(row_rect) = row_rect.intersection(panel) else { continue };
             let widths: Vec<f32> = row
                 .iter()
@@ -431,7 +433,7 @@ impl<'ctx> ChromeViewCtx<'ctx> {
                     retained_panel_chrome_item_width(atlas, theme, &item).unwrap_or(theme.control_height)
                 })
                 .collect();
-            let total_width = widths.iter().sum::<f32>() + theme.gap_standard * row.len().saturating_sub(1) as f32;
+            let total_width = widths.iter().sum::<f32>();
             let max_offset = (total_width - row_rect.w).max(0.0);
             let scroll_id = panel_tab_scroll_id(anchor, row_index);
             let offset = self.input.scroll_offsets.get(&scroll_id).copied().unwrap_or_default().clamp(0.0, max_offset);
@@ -446,13 +448,14 @@ impl<'ctx> ChromeViewCtx<'ctx> {
             }
             draw.push_scissor(row_rect);
             let mut chips = Vec::with_capacity(row.len());
+            let mut frames = Vec::with_capacity(row.len());
             for (node_index, node) in row.iter().enumerate() {
                 let is_active = active.get(row_index + active_offset).is_some_and(|id| id == &node.id);
                 let item = ChromeGroupItem { control_id: node.id.as_str(), icon_id: Some(node.icon_id.as_str()), label: Some(node.label.as_str()), active: is_active, disabled: false, kind: HitKind::PanelTab };
                 let chip_w = widths[node_index];
                 let chip = Rect::new(x, y + (row_h - theme.control_height) * 0.5, chip_w, theme.control_height);
                 chips.push(DropRect::from_frame([chip.x, chip.y, chip.w, chip.h]));
-                x += chip_w + theme.gap_standard;
+                x += chip_w;
                 let Some(visible) = chip.intersection(row_rect) else { continue };
                 let glass = draw.push_glass([visible.x, visible.y, visible.w, visible.h], 0.0, theme.chip_glass(Level::Panel));
                 draw.begin_glass_content(glass);
@@ -469,9 +472,15 @@ impl<'ctx> ChromeViewCtx<'ctx> {
                 note_chrome_group_item(&item);
                 input.register_hit(HitTarget { rect: visible, event: None, control_id: Some(node.id.clone()), kind: HitKind::PanelTab, drag_axis: Some(DragAxis::Both), drag_data: None });
                 self.chrome.chrome_build.register_element_rect(panel_tab_introduction_element_id(&node.id), visible);
-                let edge_y = if anchor.flow().block.is_reversed() { visible.y } else { visible.y + visible.h - theme.stroke_hairline };
-                draw.push_solid([visible.x, edge_y, visible.w, theme.stroke_hairline], theme.border_normal);
+                let state = if visible.contains(input.pointer_x, input.pointer_y) { BorderState::Hover } else if is_active { BorderState::Active } else { BorderState::Normal };
+                frames.push(ChromeBorderFrame { owner: node.id.clone(), rect: [chip.x, chip.y, chip.w, chip.h], state });
                 draw.end_glass_content();
+            }
+            if let Ok(plan) = chrome_border_plan(&frames, theme.stroke_hairline) {
+                for edge in plan.values().flatten() {
+                    let color = match edge.state { BorderState::Hover => theme.border_emphasized, BorderState::Active => theme.selected, _ => theme.border_normal };
+                    draw.push_solid(edge.rect, color);
+                }
             }
             if dragging {
                 for (node_index, chip) in chips.iter().enumerate().filter(|(node_index, _)| row[*node_index].is_branch()) {
@@ -713,12 +722,13 @@ impl<'ctx> ChromeViewCtx<'ctx> {
                 } else {
                     self.dock.mobile_panel_folded = None;
                 }
-                let levels = path.len() + usize::from(folded);
+                let tool_branch = path.last().is_some_and(|id| id == FRAMEWORK_CATEGORY_TOOL_ID);
+                let levels = path.len() + usize::from(folded || tool_branch);
                 let height = theme.control_height.min(body.h / (levels + 1) as f32);
                 cursor.window_chrome_body = Some(Rect::new(body.x, body.y + height * levels as f32, body.w, (body.h - height * levels as f32).max(0.0)));
-                cursor.window = if folded { None } else { path.last().and_then(|id| UiText::try_from_str(id)) };
+                cursor.window = if folded || tool_branch { None } else { path.last().and_then(|id| UiText::try_from_str(id)) };
                 self.dock.mobile_panel_path = path;
-                cursor.rect = Some(body);
+                cursor.rect = Some(if tool_branch { Rect::new(body.x, body.y, body.w, height * levels as f32) } else { body });
                 cursor.phase = 1;
             }
             1 => {
@@ -784,7 +794,8 @@ impl<'ctx> ChromeViewCtx<'ctx> {
     pub fn paint_mobile_tab_bar(&mut self, draw: &mut DrawList, atlas: &mut FontAtlas, icons: &IconAtlas, input: &mut InputState<ActionDescriptor>, theme: &Theme, panel: Rect, tabs: &[DockTabNode]) {
         let path = &self.dock.mobile_panel_path;
         let rows = DockTabNode::mobile_rows(tabs, path);
-        let height = theme.control_height.min(panel.h / (rows.len() + 1) as f32);
+        let body_row = usize::from(path.last().is_none_or(|id| id != FRAMEWORK_CATEGORY_TOOL_ID));
+        let height = theme.control_height.min(panel.h / (rows.len() + body_row).max(1) as f32);
         if panel.w <= 0.0 || height <= 0.0 { return; }
         for (depth, row) in rows.iter().enumerate() {
             let active = row.iter().position(|tab| path.get(depth) == Some(&tab.id));

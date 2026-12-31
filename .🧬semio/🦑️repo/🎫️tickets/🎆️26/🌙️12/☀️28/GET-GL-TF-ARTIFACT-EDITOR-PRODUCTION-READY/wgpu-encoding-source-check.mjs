@@ -1,0 +1,17 @@
+import { readFile } from 'node:fs/promises';
+import assert from 'node:assert/strict';
+const codecPath = "/Users/ueli/Documents/semio/🧰️framework/🔨️modules/🚪️io/🔤️base64/🦀️.rs";
+const shellPath = "/Users/ueli/Documents/semio/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/📂️doc-open/🎨️theme-file-import-and-accessibility/🦀️.rs";
+const fixturePath = "/Users/ueli/Documents/semio/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/📂️doc-open/🎨️theme-file-import-and-accessibility/🧪️native-guarded-encoding.json";
+const harnessPath = "/Users/ueli/Documents/semio/.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️28/GET-GL-TF-ARTIFACT-EDITOR-PRODUCTION-READY/wgpu-encoding-harness.rs";
+const [codec, shell, fixtureText, harness] = await Promise.all([codecPath, shellPath, fixturePath, harnessPath].map(p => readFile(p, 'utf8')));
+const helper = shell.match(/#\[cfg\(not\(target_arch = "wasm32"\)\)\]\nfn encode_picked_base64[\s\S]*?\n}\n/)[0];
+assert(harness.includes(helper));
+assert.match(codec, /pub struct Base64Control<'a>\{pub maximum_output_bytes:usize,pub progress:&'a mut dyn FnMut\(Base64Progress\)->bool\}/);
+assert.match(codec, /pub fn base64_standard_encode_controlled\(bytes:&\[u8\],control:&mut Base64Control<'_>\)->Result<String,Base64ControlError>/);
+assert.match(codec, /#\[derive\(Clone,Debug,PartialEq,Eq\)\]\s*pub enum Base64ControlError/);
+assert.match(shell, /match encode_picked_base64\(&bytes, cancelled\)/);
+assert.match(shell, /let contents = format!\("data:\{mime\};base64,\{encoded\}"\);\s*if cancelled\(\)/);
+const fixture = JSON.parse(fixtureText);
+for (const row of fixture.cases) assert.equal(Buffer.from(row.text).toString('base64'), row.base64);
+console.log('Exact helper, shared codec signatures, integration checks, and 5 independent Base64 vectors passed.');

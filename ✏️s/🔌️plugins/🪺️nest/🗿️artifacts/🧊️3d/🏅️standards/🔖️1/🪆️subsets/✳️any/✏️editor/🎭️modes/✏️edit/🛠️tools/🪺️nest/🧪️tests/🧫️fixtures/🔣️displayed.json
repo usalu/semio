@@ -1,0 +1,63 @@
+{
+  "cases": [
+    {
+      "live": [],
+      "best": [
+        0
+      ],
+      "expected": []
+    },
+    {
+      "live": [
+        1
+      ],
+      "best": [
+        0
+      ],
+      "expected": [
+        1
+      ]
+    },
+    {
+      "live": [],
+      "best": [],
+      "expected": []
+    },
+    {
+      "phase": "preparing",
+      "live": [],
+      "best": [],
+      "expected": [],
+      "authored": true
+    },
+    {
+      "phase": "preparing",
+      "live": [
+        1
+      ],
+      "best": [
+        1
+      ],
+      "expected": [
+        1
+      ],
+      "authored": false
+    },
+    {
+      "phase": "preparing",
+      "live": [],
+      "best": [
+        1
+      ],
+      "expected": [],
+      "authored": false
+    },
+    {
+      "phase": "constructing",
+      "live": [],
+      "best": [],
+      "expected": [],
+      "authored": false
+    }
+  ]
+}

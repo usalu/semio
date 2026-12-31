@@ -30,6 +30,10 @@ export function remoteExecutionWorkerWhyV1(code:RemoteExecutionWorkerWhyCodeV1,d
  return Object.freeze({code,en:fill(text.en),de:fill(text.de)});
 }
 
+/** 🏛️ Why the coordinator has no worker: its policy runs no actions there, as a `policy-off` reason with its own sentence.
+ * @see ../🧬️schema/🔣️.json */
+export const remoteExecutionCoordinatorWhyV1=():RemoteExecutionWorkerWhyV1=>Object.freeze({code:"policy-off",en:"the coordinator executes nothing for other machines, so it registers no worker",de:"der Koordinator führt nichts für andere Rechner aus und meldet deshalb keinen Worker an"});
+
 /** 🔬️ Classifies what a worker said in plain text when it could not reach the scheduler: a refusal of the signature (HTTP 401 or 403), a connection that failed, or anything else. A catalog refusal has no such text; {@link remoteExecutionWorkerWhyOfErrorV1} reads its key. */
 export function remoteExecutionWorkerWhyOfMessageV1(message:string):RemoteExecutionWorkerWhyV1{
  if(/answered (401|403)\b/u.test(message))return remoteExecutionWorkerWhyV1("identity-unregistered",message);

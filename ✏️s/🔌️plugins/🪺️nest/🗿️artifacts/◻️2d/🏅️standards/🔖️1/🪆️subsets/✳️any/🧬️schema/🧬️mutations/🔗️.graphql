@@ -1,36 +1,103 @@
 """Adds one part at its canonical position."""
 type Nest2dCreatePart {
   part: Nest2dPart!
+  placements: [Nest2dPlacement!]!
+  reservations: [Nest2dInstanceKey!]!
+  counterpartSources: [String!]!
 }
 
 """Deletes one part together with its placements."""
 type Nest2dDeletePart {
   id: String!
+  expected: Nest2dPart
+  expectedPlacements: [Nest2dPlacement!]
+  expectedReservations: [Nest2dInstanceKey!]
 }
 
-"""Replaces one part record; lowering the quantity drops the placements of the removed copies."""
-type Nest2dChangePart {
-  part: Nest2dPart!
-}
+type Nest2dPartLabelEdit { expected: String replacement: String }
+type Nest2dPartOutlineEdit { expected: Nest2dContour! replacement: Nest2dContour! }
+type Nest2dPartHolesEdit { expected: [Nest2dContour!]! replacement: [Nest2dContour!]! }
+type Nest2dPartPriorityEdit { expected: Int! replacement: Int! }
+type Nest2dPartValueEdit { expected: Float! replacement: Float! }
+type Nest2dPartOrientationEdit { expected: Nest2dOrientation! replacement: Nest2dOrientation! }
+type Nest2dPartMirrorableEdit { expected: Boolean! replacement: Boolean! }
+type Nest2dPartGrainDegreesEdit { expected: Float replacement: Float }
+type Nest2dPartMaterialEdit { expected: String replacement: String }
+type Nest2dPartThicknessEdit { expected: Float replacement: Float }
+type Nest2dPartSpacingEdit { expected: Float replacement: Float }
+type Nest2dPartAllowedStockIdsEdit { expected: [String!]! replacement: [String!]! }
+type Nest2dPartGroupEdit { expected: String replacement: String }
+type Nest2dPartMinimumGradeEdit { expected: Int replacement: Int }
+union Nest2dPartFieldEdit = Nest2dPartLabelEdit | Nest2dPartOutlineEdit | Nest2dPartHolesEdit | Nest2dPartPriorityEdit | Nest2dPartValueEdit | Nest2dPartOrientationEdit | Nest2dPartMirrorableEdit | Nest2dPartGrainDegreesEdit | Nest2dPartMaterialEdit | Nest2dPartThicknessEdit | Nest2dPartSpacingEdit | Nest2dPartAllowedStockIdsEdit | Nest2dPartGroupEdit | Nest2dPartMinimumGradeEdit
+type Nest2dChangePart { id: String! edit: Nest2dPartFieldEdit! }
 
 """Adds one stock piece at its canonical position."""
 type Nest2dCreateStock {
   stock: Nest2dStock!
+  placements: [Nest2dPlacement!]!
+  counterpartSources: [String!]!
 }
 
 """Deletes one stock piece together with the placements on it."""
 type Nest2dDeleteStock {
   id: String!
+  expected: Nest2dStock
+  expectedPlacements: [Nest2dPlacement!]
 }
 
-"""Replaces one stock record; lowering the quantity drops the placements on the removed copies."""
-type Nest2dChangeStock {
-  stock: Nest2dStock!
-}
+"""One guarded stock field transition."""
+type Nest2dStockLabelEdit { expected: String replacement: String }
+type Nest2dStockOutlineEdit { expected: Nest2dStockOutline! replacement: Nest2dStockOutline! }
+type Nest2dStockHolesEdit { expected: [Nest2dContour!]! replacement: [Nest2dContour!]! }
+type Nest2dStockZonesEdit { expected: [Nest2dZone!]! replacement: [Nest2dZone!]! }
+type Nest2dStockCostEdit { expected: Float! replacement: Float! }
+type Nest2dStockMaterialEdit { expected: String replacement: String }
+type Nest2dStockThicknessEdit { expected: Float replacement: Float }
+type Nest2dStockGrainDegreesEdit { expected: Float replacement: Float }
+type Nest2dStockRemnantEdit { expected: Boolean! replacement: Boolean! }
+type Nest2dStockMarginLeftEdit { expected: Float! replacement: Float! }
+type Nest2dStockMarginRightEdit { expected: Float! replacement: Float! }
+type Nest2dStockMarginTopEdit { expected: Float! replacement: Float! }
+type Nest2dStockMarginBottomEdit { expected: Float! replacement: Float! }
+union Nest2dStockFieldEdit = Nest2dStockLabelEdit | Nest2dStockOutlineEdit | Nest2dStockHolesEdit | Nest2dStockZonesEdit | Nest2dStockCostEdit | Nest2dStockMaterialEdit | Nest2dStockThicknessEdit | Nest2dStockGrainDegreesEdit | Nest2dStockRemnantEdit | Nest2dStockMarginLeftEdit | Nest2dStockMarginRightEdit | Nest2dStockMarginTopEdit | Nest2dStockMarginBottomEdit
+type Nest2dChangeStock { id: String! edit: Nest2dStockFieldEdit! }
 
 """Replaces the nesting rules."""
-type Nest2dChangeRules {
-  rules: Nest2dRules!
+type Nest2dSetPartQuantity { id: String! expected: Int! quantity: Int! restore: [Nest2dPlacement!]! restoreReservations: [Nest2dInstanceKey!]! expectedPruned: [Nest2dPlacement!] expectedPrunedReservations: [Nest2dInstanceKey!] }
+type Nest2dSetStockQuantity { id: String! expected: Int! quantity: Int! restore: [Nest2dPlacement!]! restoreReservations: [Nest2dInstanceKey!]! expectedPruned: [Nest2dPlacement!] expectedPrunedReservations: [Nest2dInstanceKey!] }
+type Nest2dChangePlacement { expected: Nest2dPlacement replacement: Nest2dPlacement }
+type Nest2dChangePlacements { changes: [Nest2dChangePlacement!]! }
+type Nest2dCopyState { kind: String! placement: Nest2dPlacement }
+type Nest2dCopyStateChange { key: Nest2dInstanceKey! expected: Nest2dCopyState! replacement: Nest2dCopyState! }
+type Nest2dChangeCopyStates { changes: [Nest2dCopyStateChange!]! partSources: [String!] stockSources: [String!] }
+
+type Nest2dRuleSpacingEdit { expected: Float! replacement: Float! }
+type Nest2dRuleKerfEdit { expected: Float! replacement: Float! }
+type Nest2dRuleObjectiveEdit { expected: Nest2dObjective! replacement: Nest2dObjective! }
+type Nest2dRulePartInHoleEdit { expected: Boolean! replacement: Boolean! }
+type Nest2dRuleCommonLineEdit { expected: Boolean! replacement: Boolean! }
+type Nest2dRuleGuillotineEdit { expected: Boolean! replacement: Boolean! }
+type Nest2dRuleStartCornerEdit { expected: Nest2dCorner! replacement: Nest2dCorner! }
+type Nest2dRuleWorkLimitEdit { expected: String replacement: String }
+type Nest2dRuleSeedEdit { expected: String! replacement: String! }
+type Nest2dRuleSearchLanesEdit { expected: Int replacement: Int }
+type Nest2dRuleCurveToleranceEdit { expected: Float replacement: Float }
+type Nest2dRuleLinearEdit { expected: Nest2dLinearSnapshot replacement: Nest2dLinearSnapshot }
+union Nest2dRuleFieldEdit = Nest2dRuleSpacingEdit | Nest2dRuleKerfEdit | Nest2dRuleObjectiveEdit | Nest2dRulePartInHoleEdit | Nest2dRuleCommonLineEdit | Nest2dRuleGuillotineEdit | Nest2dRuleStartCornerEdit | Nest2dRuleWorkLimitEdit | Nest2dRuleSeedEdit | Nest2dRuleSearchLanesEdit | Nest2dRuleCurveToleranceEdit | Nest2dRuleLinearEdit
+type Nest2dChangeRules { edit: Nest2dRuleFieldEdit! }
+
+"""Atomically replaces a matching linear plan."""
+type Nest2dMoveStockAnchor { id: String! source: String! edit: Nest2dContourAnchorEdit! }
+
+type Nest2dResizeStock {
+  id: String!
+  expected: Nest2dRectangle!
+  rectangle: Nest2dRectangle!
+}
+
+type Nest2dChangeLinear {
+  expected: Nest2dLinearSnapshot!
+  replacement: Nest2dLinearSnapshot!
 }
 
 """Places or moves the listed copies, each upserted by `(partId, copy)`."""
@@ -63,14 +130,36 @@ type Nest2dReplaceContent {
   snapshot: Nest2dSnapshot!
 }
 
+type Nest2dBeginLinearResult { runId: String! source: String! placements: Int! unplaced: Int! }
+type Nest2dAppendLinearResult { runId: String! source: String! placementOffset: Int! unplacedOffset: Int! placements: [Nest2dLinearPlacement!]! unplaced: [Nest2dInstanceKey!]! }
+type Nest2dSealLinearResult { runId: String! source: String! }
+
+type Nest2dClearLinearStage { runId: String! source: String! }
+type Nest2dTruncateLinearStage { runId: String! source: String! placementOffset: Int! unplacedOffset: Int! expectedPlacements: Int! expectedUnplaced: Int! expectedTail: String! }
+type Nest2dUnsealLinearResult { runId: String! source: String! previous: Nest2dStoredLinearResult expectedResult: String! }
+
 """Every durable change; exactly one member is set."""
 type Nest2dMutation {
   CreatePart: Nest2dCreatePart
   DeletePart: Nest2dDeletePart
   ChangePart: Nest2dChangePart
+  SetPartQuantity: Nest2dSetPartQuantity
   CreateStock: Nest2dCreateStock
   DeleteStock: Nest2dDeleteStock
   ChangeStock: Nest2dChangeStock
+  SetStockQuantity: Nest2dSetStockQuantity
+  ChangePlacement: Nest2dChangePlacement
+  ChangePlacements: Nest2dChangePlacements
+  ChangeCopyStates: Nest2dChangeCopyStates
+  ChangeLinear: Nest2dChangeLinear
+  BeginLinearResult: Nest2dBeginLinearResult
+  AppendLinearResult: Nest2dAppendLinearResult
+  SealLinearResult: Nest2dSealLinearResult
+  ClearLinearStage: Nest2dClearLinearStage
+  TruncateLinearStage: Nest2dTruncateLinearStage
+  UnsealLinearResult: Nest2dUnsealLinearResult
+  ResizeStock: Nest2dResizeStock
+  MoveStockAnchor: Nest2dMoveStockAnchor
   ChangeRules: Nest2dChangeRules
   MovePlacements: Nest2dMovePlacements
   SetPlacements: Nest2dSetPlacements

@@ -1,0 +1,15 @@
+{
+  "placedX": 1,
+  "deltaX": 1,
+  "expectedX": 2,
+  "waitingCentre": [
+    5,
+    5,
+    5
+  ],
+  "target": "target",
+  "quarterTurnOrigin": [
+    2,
+    1
+  ]
+}

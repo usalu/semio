@@ -18,6 +18,18 @@ pub mod schema {
         mod support;
         pub use support::*;
         #[path = "."]
+        pub mod change_placement {
+            #[path = "../../../🧷️change-placement/🦀️.rs"]
+            mod component;
+            pub use component::*;
+        }
+        #[path = "."]
+        pub mod change_placements {
+            #[path = "../../../🧷️change-placements/🦀️.rs"]
+            mod component;
+            pub use component::*;
+        }
+        #[path = "."]
         pub mod move_placements {
             #[path = "../../../🚚️move-placements/🦀️.rs"]
             mod component;

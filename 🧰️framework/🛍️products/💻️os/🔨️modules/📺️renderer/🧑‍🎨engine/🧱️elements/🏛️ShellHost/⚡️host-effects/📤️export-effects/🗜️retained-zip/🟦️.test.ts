@@ -7,6 +7,9 @@ import fixture from "./🔣️.json";
 import { createSegmentedDownloadSink } from "../../../../📤️SegmentedDownload/🟦️.ts";
 import { decodeRetainedZipPlan, deliverRetainedZipPlan } from "./🟦️.ts";
 
+const manifestText = fixture.valid.entries[0]!.text, retainedReference = fixture.valid.entries[1]!.reference;
+if (typeof manifestText !== "string" || typeof retainedReference !== "string") throw Error("Invalid ZIP test fixture");
+
 test("ZIP progress counts bytes and cancellation aborts the sink without completion", async () => {
   for (const cancel of [false, true]) {
     const controller = new AbortController();
@@ -100,7 +103,7 @@ test("delivery writes the exact portable ZIP in order and aborts after losing sn
         expect(revision).toBe(fixture.valid.revision);
         return {
         read: async (reference, maximum) => {
-          expect(reference).toBe(fixture.valid.entries[1]!.reference);
+          expect(reference).toEqual(retainedReference);
           expect(maximum).toBe(4);
           return Uint8Array.from(fixture.retainedBytes);
         },
@@ -125,7 +128,7 @@ test("delivery writes the exact portable ZIP in order and aborts after losing sn
     expect(written).toBe(zip.length);
     const files = unzipSync(zip);
     expect(Object.keys(files)).toEqual(fixture.valid.entries.map(entry => entry.path));
-    expect(new TextDecoder().decode(files["catalog.json"]!)).toBe(fixture.valid.entries[0]!.text);
+    expect(new TextDecoder().decode(files["catalog.json"]!)).toEqual(manifestText);
     expect(Array.from(files["meshes/2.bin"]!)).toEqual(fixture.retainedBytes);
     expect(Array.from(files["meshes/3.bin"]!)).toEqual(fixture.inlineBytes);
     expect([closed, aborted]).toEqual([1, 0]);

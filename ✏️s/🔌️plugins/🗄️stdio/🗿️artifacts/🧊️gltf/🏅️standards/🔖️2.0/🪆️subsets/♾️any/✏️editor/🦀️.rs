@@ -114,6 +114,7 @@ const GLTF_ANY_PUBLICATION_CONTRACTS: &[ArtifactToolPublicationContract] = &[
     ArtifactToolPublicationContract { tool_id: "importAbort", lanes: &[ArtifactToolPublicationLane::HostOnly] },
     ArtifactToolPublicationContract { tool_id: "gltfOpenFiles", lanes: &[ArtifactToolPublicationLane::HostOnly] },
     ArtifactToolPublicationContract { tool_id: "gltfExportFile", lanes: &[ArtifactToolPublicationLane::HostOnly] },
+    ArtifactToolPublicationContract { tool_id: "gltfExportCopy", lanes: &[ArtifactToolPublicationLane::HostOnly] },
     ArtifactToolPublicationContract { tool_id: "gltfToggleHidden", lanes: &[ArtifactToolPublicationLane::Config] },
     ArtifactToolPublicationContract { tool_id: "gltfShowAll", lanes: &[ArtifactToolPublicationLane::Config] },
     ArtifactToolPublicationContract { tool_id: "gltfToggleIsolate", lanes: &[ArtifactToolPublicationLane::Config] },
@@ -170,6 +171,7 @@ const GLTF_ANY_RETAINED_TOOL_IDS: &[&str] = &[
     "importAbort",
     "gltfOpenFiles",
     "gltfExportFile",
+    "gltfExportCopy",
     "gltfToggleHidden",
     "gltfShowAll",
     "gltfToggleIsolate",
@@ -309,7 +311,8 @@ fn spliced_source_snapshot(args: &semio_framework_value::DslValue, snapshot: &Gl
     let changes = args.get("splices").and_then(semio_framework_value::DslValue::as_str).ok_or_else(|| refuse("the source changes do not fit the document"))?;
     let before = gltf_source_text(snapshot).ok_or_else(|| refuse("the document is too large to edit as text"))?;
     let source = editing::snapshot_source_with_changes(&before, changes).ok_or_else(|| refuse("the source changes do not fit the document"))?;
-    let edited = editing::snapshot_from_edit_source::<GltfSnapshot>(&source).map_err(editing::snapshot_edit_fault)?;
+    let mut edited = editing::snapshot_from_edit_source::<GltfSnapshot>(&source).map_err(editing::snapshot_edit_fault)?;
+    edited.omitted_opaque_glb_chunks |= snapshot.omitted_opaque_glb_chunks;
     semio_s_artifact_stdio_gltf_model::standards::v2_0::subsets::any::io::validate_document(&edited.document).map_err(|error| refuse(&error))?;
     Ok(edited)
 }
@@ -437,6 +440,9 @@ impl ArtifactEditor for GltfAnyEditor {
     }
 
     fn encode_natural_file(snapshot: &Self::Snapshot) -> Result<Vec<u8>, semio_plugin::MediaError> {
+        if snapshot.omitted_opaque_glb_chunks {
+            return Err(semio_plugin::MediaError::Payload("artifact:native".into(), "Saving this model would omit unrecognized GLB chunks. Export a copy from the 3D view.".into()));
+        }
         semio_s_artifact_stdio_gltf_model::standards::v2_0::subsets::any::io::export::export_self_contained(snapshot, semio_s_artifact_stdio_gltf_model::standards::v2_0::subsets::any::schema::snapshot::GltfSourceForm::Glb).map_err(|error| semio_plugin::MediaError::Payload("artifact:native".into(), error))
     }
 
@@ -616,7 +622,14 @@ fn gltf_any_editor_render(body_key: &str, doc: &ArtifactView<'_, GltfSnapshot>, 
     let locale = view_state.locale;
     let windows = semio_plugin::TreeWindows::for_body(view_state, body_key);
     match body_key {
-        main::BODY_KEY => viewport::render(doc.snapshot, cache::revision(doc), doc.parent_document_id(), config, selected, hovered, view_state.window_utility(None), true, view_state, main::SURFACE_ID, main::BODY_KEY),
+        main::BODY_KEY => {
+            let surface = viewport::render(doc.snapshot, cache::revision(doc), doc.parent_document_id(), config, selected, hovered, view_state.window_utility(None), true, view_state, main::SURFACE_ID, main::BODY_KEY)?;
+            if doc.snapshot.omitted_opaque_glb_chunks {
+                viewport::opaque_glb_export_controls(surface, locale, controller)
+            } else {
+                Ok(surface)
+            }
+        }
         main::OUTLINER_BODY_KEY => panels::outliner(doc.snapshot, doc.parent_document_id().unwrap_or_default(), config, &windows, locale, controller, true),
         main::FINDINGS_BODY_KEY => panels::findings(doc.snapshot, cache::revision(doc), &windows, locale, controller),
         main::INSPECTOR_BODY_KEY => inspection::render(doc.snapshot, selected, &windows, locale, controller),
@@ -737,6 +750,7 @@ pub fn create_gltf_any_editor() -> semio_plugin::AppDefinition {
         .command_args("gltfAddScaleAnimation", animation_args([("End X scale", "Endskalierung X"), ("End Y scale", "Endskalierung Y"), ("End Z scale", "Endskalierung Z")]))
         .command_args("gltfAddCamera", vec![choice("kind", "Projection", "Projektion", &[("perspective", "Perspective", "Perspektivisch"), ("orthographic", "Orthographic", "Orthografisch")])])
         .command_args("gltfExportFile", vec![choice("format", "Format", "Format", &[("glb", "Binary (.glb)", "Binär (.glb)"), ("gltf", "Text (.gltf)", "Text (.gltf)")])])
+        .command_args("gltfExportCopy", vec![choice("format", "Format", "Format", &[("glb", "Binary (.glb)", "Binär (.glb)"), ("gltf", "Text (.gltf)", "Text (.gltf)")])])
         .command_args(commands::SPLICE_SOURCE_ID, vec![semio_plugin::ActionArgDef::text("splices", LocalizedLabel::native("Source changes", "Quelltextänderungen")).required()])
         .command_args("gltfOpenFiles", vec![choice("mode", "Action", "Aktion", &[("open", "Open", "Öffnen"), ("add", "Import into scene", "In Szene importieren")])])
         .command_args(GLTF_ANY_IMPORT_TOOL_ID, semio_plugin::ActionArgDef::file_drop_set(&[".glb", ".gltf", ".zip", ".bin", ".png", ".jpg", ".jpeg", ".webp"], &[".glb", ".gltf"], commands::import::MAXIMUM_FILE_BYTES as u32, 4 * commands::import::MAXIMUM_FILE_BYTES as u32));

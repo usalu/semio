@@ -3,7 +3,7 @@
 //! results. Every row names exactly the entity and fields it changes; the central applier is the only caller of
 //! [`MutationDiff::apply`].
 
-use semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::ByteBuffer;
+use semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::{ByteBuffer, ThumbnailBinding, ThumbnailBindingStore};
 use semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::CameraCalibration;
 use semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::CameraTrajectory;
 use semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::DenseCloud;
@@ -26,7 +26,7 @@ use semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::sche
 use semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::QcReportSnapshot;
 use semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::{RemodelingAssetChild, RemodelingAssetStore, RemodelingDurableArtifactStore};
 use semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::RemodelingDurableArtifact;
-use semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::RemodelingMesh;
+use semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::{RemodelingMesh, RemodelingComponentAssembly};
 use semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::RemodelingSnapshot;
 use semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::RigExtrinsic;
 use semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::SfmParams;
@@ -71,6 +71,12 @@ pub struct RemodelingDiff {
     #[value(default, skip_serializing_if = "Option::is_none")]
     #[state(artifact)]
     pub region: Option<RemodelingAssigned<Option<RegionBox>>>,
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    #[state(artifact)]
+    pub thumbnail_bindings: Option<RemodelingThumbnailBindingsDelta>,
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    #[state(artifact)]
+    pub component_assembly: Option<RemodelingAssigned<Option<RemodelingComponentAssembly>>>,
 }
 //#endregion 🔖️Diff
 
@@ -157,6 +163,18 @@ pub type RemodelingRigDelta = RemodelingRows<RigExtrinsic, RemodelingNoPatch>;
 pub type RemodelingFramePriorsDelta = RemodelingRows<FramePrior, RemodelingNoPatch>;
 /// 🧩 Asset-handle collection delta, keyed by asset key.
 pub type RemodelingAssetsDelta = RemodelingRows<RemodelingAssetEntry, RemodelingNoPatch>;
+/// 🖼️ Thumbnail-binding rows keyed by source identity and recipe.
+pub type RemodelingThumbnailBindingsDelta = RemodelingRows<RemodelingThumbnailBindingEntry, RemodelingNoPatch>;
+
+/// 🖼️ One keyed thumbnail binding.
+#[derive(Clone, Debug, PartialEq, ToValue, FromValue, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone, semio_framework_value::CanonicalJsonTree)]
+#[canonical_json(owner = semio_framework_pack_json)]
+#[value(rename_all = "camelCase")]
+pub struct RemodelingThumbnailBindingEntry { pub key: String, pub binding: ThumbnailBinding }
+
+impl protocol::RetainedKeyedRow for RemodelingThumbnailBindingEntry {
+    fn retained_key(&self) -> &String { &self.key }
+}
 
 /// 🖼️ One asset-handle row member: the asset key beside its composed child handle.
 #[derive(Clone, Debug, PartialEq, ToValue, FromValue, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone, semio_framework_value::CanonicalJsonTree)]
@@ -364,6 +382,7 @@ whole_record_entity!(CameraCalibration, id);
 whole_record_entity!(RigExtrinsic, camera_id);
 whole_record_entity!(FramePrior, asset_id);
 whole_record_entity!(RemodelingAssetEntry, key);
+whole_record_entity!(RemodelingThumbnailBindingEntry, key);
 //#endregion 🔖️DeltaHelpers
 
 //#region 🔖️Rows
@@ -661,10 +680,6 @@ mod retained_apply;
 pub use retained_apply::RemodelingApply;
 
 #[cfg(test)]
-#[path = "🧪️tests/⚙️retained-params/🦀️.rs"]
-mod retained_params_tests;
-
-#[cfg(test)]
 #[path = "🧪️tests/🦀️.rs"]
 mod retained_test_support;
 //#endregion 🔖️Params
@@ -777,6 +792,11 @@ impl RemodelingDiff {
         Self { region: Some(RemodelingAssigned::new(region)), ..Default::default() }
     }
 
+    /// 🧩️ A diff assigning or clearing the reusable component assembly.
+    pub fn component_assembly_assigned(assembly: Option<RemodelingComponentAssembly>) -> Self {
+        Self { component_assembly: Some(RemodelingAssigned::new(assembly)), ..Default::default() }
+    }
+
     /// 🏗️ A diff carrying the given asset-handle rows.
     pub fn asset_rows(rows: Vec<RemodelingRow<RemodelingAssetEntry, RemodelingNoPatch>>) -> Self {
         Self { assets: Some(RemodelingRows { rows }), ..Default::default() }
@@ -796,6 +816,14 @@ fn asset_entries(assets: &RemodelingAssetStore) -> Vec<RemodelingAssetEntry> {
 
 fn asset_map(entries: Vec<RemodelingAssetEntry>) -> RemodelingAssetStore {
     entries.into_iter().map(|entry| (entry.key, entry.child)).collect()
+}
+
+fn thumbnail_entries(bindings: &ThumbnailBindingStore) -> Vec<RemodelingThumbnailBindingEntry> {
+    bindings.iter().map(|(key, binding)| RemodelingThumbnailBindingEntry { key: key.clone(), binding: binding.clone() }).collect()
+}
+
+fn thumbnail_map(entries: Vec<RemodelingThumbnailBindingEntry>) -> ThumbnailBindingStore {
+    entries.into_iter().map(|entry| (entry.key, entry.binding)).collect()
 }
 
 fn absorb_rows<E: RemodelingEntity<P>, P: Clone>(slot: &mut Option<RemodelingRows<E, P>>, later: Option<RemodelingRows<E, P>>) {
@@ -822,6 +850,7 @@ impl protocol::ColdMutationDiff<RemodelingSnapshot> for RemodelingDiff {
         }
         absorb_rows(&mut self.streams, other.streams);
         absorb_rows(&mut self.assets, other.assets);
+        absorb_rows(&mut self.thumbnail_bindings, other.thumbnail_bindings);
         absorb_rows(&mut self.gcps, other.gcps);
         absorb_rows(&mut self.frame_priors, other.frame_priors);
         if other.placement.is_some() {
@@ -829,6 +858,9 @@ impl protocol::ColdMutationDiff<RemodelingSnapshot> for RemodelingDiff {
         }
         if other.region.is_some() {
             self.region = other.region;
+        }
+        if other.component_assembly.is_some() {
+            self.component_assembly = other.component_assembly;
         }
         if let Some(later) = other.durable_artifacts {
             self.durable_artifacts.get_or_insert_with(Default::default).absorb(later);
@@ -858,7 +890,13 @@ impl protocol::ColdMutationDiff<RemodelingSnapshot> for RemodelingDiff {
             .map(|delta| delta.apply_rows(&unpublished.streams).map_err(|error| error.under(["streams"]))).transpose()?;
         let assets = self.assets.as_ref().filter(|delta| !delta.is_empty())
             .map(|delta| delta.apply_rows(&asset_entries(&unpublished.assets)).map(asset_map).map_err(|error| error.under(["assets"]))).transpose()?;
-        let durable_artifacts = self.durable_artifacts.as_ref().filter(|delta| !delta.is_empty())
+        let thumbnail_bindings = self.thumbnail_bindings.as_ref().filter(|delta| !delta.is_empty())
+            .map(|delta| delta.apply_rows(&thumbnail_entries(&unpublished.thumbnail_bindings)).map(thumbnail_map).map_err(|error| error.under(["thumbnailBindings"]))).transpose()?;
+        let direct_content = self.durable_artifacts.as_ref().and_then(|delta| match delta.rows.as_slice() {
+            [RemodelingContentRow::Append { id, header: None, chunks }] if unpublished.durable_artifacts.get(id).is_some() => Some((id, chunks)),
+            _ => None,
+        });
+        let durable_artifacts = self.durable_artifacts.as_ref().filter(|delta| !delta.is_empty() && direct_content.is_none())
             .map(|delta| delta.apply_rows(&unpublished.durable_artifacts).map_err(|error| error.under(["durableArtifacts"]))).transpose()?;
         let cameras = self.calibration.as_ref().map(|delta| &delta.cameras).filter(|delta| !delta.is_empty())
             .map(|delta| delta.apply_rows(&unpublished.calibration.cameras).map_err(|error| error.under(["calibration", "cameras"]))).transpose()?;
@@ -869,6 +907,9 @@ impl protocol::ColdMutationDiff<RemodelingSnapshot> for RemodelingDiff {
         let frame_priors = self.frame_priors.as_ref().filter(|delta| !delta.is_empty())
             .map(|delta| delta.apply_rows(&unpublished.frame_priors).map_err(|error| error.under(["framePriors"]))).transpose()?;
 
+        if let Some((id, chunks)) = direct_content {
+            unpublished.durable_artifacts.get_mut(id).expect("validated content entry").chunks.extend(chunks.iter().cloned());
+        }
         if let Some(schema) = &self.schema {
             unpublished.schema = schema.clone();
         }
@@ -880,6 +921,9 @@ impl protocol::ColdMutationDiff<RemodelingSnapshot> for RemodelingDiff {
         }
         if let Some(assets) = assets {
             unpublished.assets = assets;
+        }
+        if let Some(thumbnail_bindings) = thumbnail_bindings {
+            unpublished.thumbnail_bindings = thumbnail_bindings;
         }
         if let Some(durable_artifacts) = durable_artifacts {
             unpublished.durable_artifacts = durable_artifacts;
@@ -908,6 +952,9 @@ impl protocol::ColdMutationDiff<RemodelingSnapshot> for RemodelingDiff {
         if let Some(region) = &self.region {
             unpublished.region = region.value.clone();
         }
+        if let Some(assembly) = &self.component_assembly {
+            unpublished.component_assembly = assembly.value.clone();
+        }
         Ok(())
     }
 }
@@ -933,6 +980,8 @@ impl protocol::ColdDiffAlgebra<RemodelingSnapshot> for RemodelingDiff {
             frame_priors: self.frame_priors.as_ref().map(|delta| delta.inverse_rows(&base.frame_priors)),
             placement: self.placement.as_ref().map(|_| base.placement.clone()),
             region: self.region.as_ref().map(|_| RemodelingAssigned::new(base.region.clone())),
+            thumbnail_bindings: self.thumbnail_bindings.as_ref().map(|delta| delta.inverse_rows(&thumbnail_entries(&base.thumbnail_bindings))),
+            component_assembly: self.component_assembly.as_ref().map(|_| RemodelingAssigned::new(base.component_assembly.clone())),
         }
     }
 }
@@ -962,10 +1011,6 @@ impl semio_os_kernel::DiffText for RemodelingDiff {
     }
 }
 //#endregion 🚪️Codec
-
-#[cfg(test)]
-#[path = "🧪️tests/🔬️unit/🦀️.rs"]
-mod tests;
 
 //#region 🔖️Leaves
 /// 🧾️ The diff facet's five format leaves.

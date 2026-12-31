@@ -1,6 +1,6 @@
 /** 🔤️ Declared Remodeling Text reader binds primitive words, record tables, nested braced cells, and literal references. */
 
-import {REMODELING_SNAPSHOT_SPEC, kebabOf, type FieldSpec, type RecordSpec, type RemodelingSnapshot, type ValueSpec} from "../../../../../../../🧬️schema/📸️snapshot/🟦️.ts";
+import {REMODELING_SNAPSHOT_SPEC, kebabOf, validateThumbnailBindings, type FieldSpec, type RecordSpec, type RemodelingSnapshot, type ValueSpec} from "../../../../../../../🧬️schema/📸️snapshot/🟦️.ts";
 
 import {binary32,binary64} from "@semio-tech/framework/value/ieee754";
 
@@ -356,6 +356,8 @@ export function remodelingSnapshotFromDslText(text: string): RemodelingSnapshot 
   const body = newline < 0 ? "" : text.slice(newline + 1);
   const cursor = new Cursor(lexDsl(body));
   const node = readNode(cursor, 2, false);
-  return bindRecord(node, REMODELING_SNAPSHOT_SPEC) as unknown as RemodelingSnapshot;
+  const snapshot = bindRecord(node, REMODELING_SNAPSHOT_SPEC) as unknown as RemodelingSnapshot;
+  validateThumbnailBindings(snapshot.thumbnailBindings);
+  return snapshot;
 }
 //#endregion 🔖️Entry

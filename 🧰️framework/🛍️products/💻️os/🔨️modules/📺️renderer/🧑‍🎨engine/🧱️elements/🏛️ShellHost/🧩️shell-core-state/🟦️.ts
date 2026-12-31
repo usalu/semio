@@ -155,6 +155,7 @@ type DocumentCheckInUiForward = Readonly<Record<string, { readonly requestId: st
 /** 🔮️ The closure bindings an earlier hook reads before a later hook declares them. The declaring hook assigns its
  * slot right after the declaration, so a callback built earlier reads the same binding it read as a closure variable. */
 export type ShellForwardSlots = {
+  resolvePanelTabLocation: (owner: ActiveSession, tab: string) => import("../🔎️app-find/🟦️.ts").PanelTabLocationV1 | null;
   loadedPluginsRef: RefObject<readonly LoadedProgramState[]>;
   shellStateRef: RefObject<ShellState>;
   applyHostEffectsRef: RefObject<ApplyHostEffectsForward>;
@@ -163,14 +164,14 @@ export type ShellForwardSlots = {
   setDocumentCheckInUi: Dispatch<SetStateAction<DocumentCheckInUiForward>>;
   documentTransferRef: RefObject<{
     exportDocumentArchive: (owned?: Readonly<{ handle: PluginWasmHandle; target: ActiveSession; signal?: AbortSignal }>) => Promise<SupersedeSaveV1>;
-    importDocumentArchive: () => Promise<void>;
-    saveNaturalFile: () => Promise<void>;
+    importDocumentArchive: (owned?: Readonly<{ handle: PluginWasmHandle; target: ActiveSession }>) => Promise<void>;
+    saveNaturalFile: (owned?: Readonly<{ handle: PluginWasmHandle; target: ActiveSession }>) => Promise<void>;
     newDocument: (signal?: AbortSignal) => Promise<boolean>;
     saveDocument: () => Promise<string | null>;
     showDocuments: () => void;
     renameCurrentDocument: () => Promise<void>;
     exportMediaFile: (target: ActiveSession, current: () => boolean, actionId: import("../../../🎬️media/📤️file/🟦️.ts").MediaFileExportActionIdV1) => Promise<void>;
-    openNaturalFile: (dropped?: File, bind?: import("../📥️open-and-bind/🟦️.ts").NaturalBindV1 | null) => Promise<void>;
+    openNaturalFile: (dropped?: File, bind?: import("../📥️open-and-bind/🟦️.ts").NaturalBindV1 | null, owned?: Readonly<{ handle: PluginWasmHandle; target: ActiveSession }>) => Promise<void>;
     openKeptFile: (document: LocalDocument, signal: AbortSignal, show?: boolean) => Promise<boolean>;
     returnToProgram: (program: ActiveSession | null) => void;
     trackDocumentTransfer: (file: string, pluginId: string, lane?: "documentTransfer" | "documentExport") => { readonly signal: AbortSignal; readonly cancel: () => void; readonly progress: (completed: number, total: number | null) => void; readonly finish: () => void };
@@ -283,7 +284,6 @@ export function useShellCoreState({
   const committedExamplesByProgramRef = useRef(new Map<string, CommittedExampleV1>());
   const exampleBeforePickByProgramRef = useRef(new Map<string, string>());
   const focusedExampleProgramRef = useRef("");
-  const localHistoryOrderRef = useRef(0);
   const { loadedPlugins, pluginStatusById, pluginSupervisorById, session, error, sessionFault, instanceFault } = shellState.pluginRuntime;
   /** 🔌️ The device's own programs ({@link localProgramsV1}): hub documents' catalog-resolved programs run beside them and
    * never enter routing, the program launcher, contributions or the dialect index. */
@@ -306,7 +306,6 @@ export function useShellCoreState({
         (currentCursor) => historyPatchShouldApplyV1(currentCursor, patch, replace),
         (current) => {
           historyOrderByProgramRef.current.set(key, ++historyOrderRef.current);
-          localHistoryOrderRef.current = historyOrderRef.current;
           return shellHistoryProjectionAfterPatchV1(current, patch, replace);
         },
       );
@@ -726,7 +725,7 @@ export function useShellCoreState({
     catalog, pluginFilter, plugins, surfaceSessionFactories, backboneWorkerFactory, documentServices, hostPorts, appId, appRole,
     brand, suppressAutoIntroduction, navbarTrailingItems, scope, documents, localDocumentOwnerRegistry, shellContextMenuTitleLabel, hostConfig, hostMode,
     measuredDevice, mobile, locks, defaults, ephemeral, shellState, dispatch, localInteraction, localSourceRevisions, stagedActions, openSecretPrompts, openWithPrompts, localSourceOwnerRef, localSourceRefreshRef, historyStore,
-    historyOrderRef, historyOrderByProgramRef, exampleOptionsRef, committedExamplesByProgramRef, exampleBeforePickByProgramRef, focusedExampleProgramRef, localHistoryOrderRef,
+    historyOrderRef, historyOrderByProgramRef, exampleOptionsRef, committedExamplesByProgramRef, exampleBeforePickByProgramRef, focusedExampleProgramRef,
     loadedPlugins, pluginStatusById, pluginSupervisorById, session, error, sessionFault, instanceFault, localPrograms,
     uiAppearance, uiLayout, uiDriverId, uiCustomDrivers, uiDriverDraft, uiLocale, uiTerminology, uiThemeId, operationRevealDelay, operationRevealDelayBounds,
     uiCustomThemes, uiThemeDraft, uiKeybindingOverrides, applyHistoryPatch, leftoverInspectionEpoch,

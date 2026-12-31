@@ -44,3 +44,22 @@ The test suite started red while the producer/consumer modules were absent (`202
 The historical Pages probe expected 404s when intentionally requesting extensions absent from its older core-only deployment. That was a direct diagnostic and is documented in [workflow coverage](workflow-coverage-audit.md). The production driver expects all extension routes to succeed. Its factory probe instantiates and compares real descriptors without injecting an error. Either required-extension flag now makes observed uncaught page errors and error-level browser console messages fail the runtime gate. It emits the full count and first 20 messages after normal browser cleanup. An early route or factory rejection still prints available runtime errors and preserves the original failure. A direct unflagged probe keeps its report-only diagnostics.
 
 A neutral fixture covers a clean strict run, both kinds of strict error, the historical non-strict 404, and capped output. The new witness failed before implementation `20261230T013042227Z-18589-4yl321`, then passed with the existing evidence suite `20261230T013107282Z-20702-667gmh`. Independent SQLite verified all five policy rows `20261230T013108687Z-20445-dci4q6`. The updated receipt version is 2 so older weaker receipts are refused. The combined Bun suite passed 25 tests `20261230T013126752Z-22328-kqdldo` and Python promotion verification passed `20261230T013127753Z-22322-16zfzy`. No Chrome or native build ran.
+
+## Current production receipt
+
+Use the current version 3 schema and its mandatory ordered roster of 30 gates. The `camera-stability` gate follows `camera` and verifies selection, undo, redo and reload on the exact candidate. The existing `brep-artifact` gate also checks all seven canonical B-rep group counts and coedge incidence. The commands above remain applicable. The guarded installer rejects earlier receipt versions. [Camera coverage and receipts](cad-camera-production-gate-dec30.md) · [B-rep coverage and receipts](cad-brep-production-gate-dec30.md)
+
+## Registered release input
+
+The preferred route builds the five browser components, publishes their model evidence, and builds the owned release React site in one invocation. Reuse the held cut from the Core attempt:
+
+```sh
+repo dev browser-site cad release --component-source="$source_sha256"
+repo dev browser-pack cad "$managed_output" "$private_raw" --raw
+```
+
+Verify all five published model receipts against the exact cut and frozen locks as their heads become available. Export each model through its registered reader when the managed Products image is detached. Set `managed_output` to the path printed by the first command. The second keeps the managed Vite reader held through the copy, exports only declared files and writes a sibling JSON receipt. Use a new short physical path inside the workspace for the copied distribution. The current landing receipt already includes release-relative paths as long as 166 UTF-16 code units, so a private stage nested under the long ticket path cannot hold every file within the 256-unit path limit. Keep the receipt and run evidence linked from this ticket.
+
+Prepare a new short private candidate with a `.git` marker and a `CNAME` of `cad.semio-tech.com`. Run the CAD static-site packer on the exact exported raw directory, compute and verify the resulting versioned release and core pins, then follow the strict 30-gate qualification and guarded installation commands above. Keep the raw export and packed stage distinct from the user’s Pages checkout.
+
+The local Vite configuration reads the held catalog and session, normalizes scoped CAD static assets, and uses application-local storage. The production qualifier checks original WASM bytes through the encoded release route. The previous packer remains available if the official route cannot produce the complete and verifiable candidate. [Official local-site integration](cad-official-local-site-integration-dec30.md) · [Raw export](cad-official-raw-vite-export-dec30.md) · [Transport verification](cad-native-core-format-verification-dec30.md)

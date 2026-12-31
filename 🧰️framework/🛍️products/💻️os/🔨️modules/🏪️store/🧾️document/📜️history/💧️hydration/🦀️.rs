@@ -35,7 +35,11 @@ use hydration_types_constructors_and_drive::{
 
 #[path = "🚶️hydration-step/🦀️.rs"]
 mod hydration_step;
-pub use hydration_step::HydrationHead;
+pub use hydration_step::{HydrationHead, HeadOfferV1};
+
+#[path = "📇️head-retirement/🦀️.rs"]
+mod head_retirement;
+pub use head_retirement::HistoryHeadStateRetirement;
 
 #[path = "🧹️hydration-retirement-drop-and-completion/🦀️.rs"]
 mod hydration_retirement_drop_and_completion;

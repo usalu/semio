@@ -99,6 +99,8 @@ semio_plugin::window_transient_owners! {
 pub struct RemodelingTransient {
     pub stream_id: Option<String>,
     pub frame_index: u32,
+    /// 📷️ The selected recovered camera, independently of the current photo cursor.
+    pub selected_camera: Option<String>,
     /// ▶️ The Frames window that is playing, `None` while nothing plays.
     pub playing_window: Option<String>,
     /// 🔁️ The playback generation: a timer armed by an earlier press of play no longer counts.
@@ -136,7 +138,7 @@ semio_plugin::transient_root! {
     envelope: "s.remodel.remodeling.transient",
     extension: "remodelingtransient",
     retained: true,
-    fields: { stream_id: Option<String>, frame_index: u32, playing_window: Option<String>, playback: u32, align_tool: Option<String>, align_points: Vec<f64>, align_unit: Option<String>, point_colours: String, frame_picture: String, match_pair: u32, match_number: u32, face_mesh: String, faces: String, face_stroke: Vec<f64> },
+    fields: { stream_id: Option<String>, frame_index: u32, selected_camera: Option<String>, playing_window: Option<String>, playback: u32, align_tool: Option<String>, align_points: Vec<f64>, align_unit: Option<String>, point_colours: String, frame_picture: String, match_pair: u32, match_number: u32, face_mesh: String, faces: String, face_stroke: Vec<f64> },
 }
 
 semio_os_kernel::original_decoded_operation_receiving!(RemodelingTransientMutation);

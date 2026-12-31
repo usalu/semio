@@ -7,12 +7,12 @@ use store::{snapshot::ArtifactDsl, snapshot::ArtifactPack};
 use semio_s_artifact_bim_model_storey_levels::editor::bim::marks::{Mark, Preview, Style};
 
 fn busy() -> BimWindowTransient {
-    BimWindowTransient { engagement_input: "Living".into(), pointer_generation: 4, preview: Preview::of(vec![Mark::path(&[[0.0, 0.0], [3.0, 0.5]], false, Style::Ghost), Mark::label([1.5, 0.25], "3.00 m")]), gesture: GestureStage { utility: "wall".into(), stage: 1 }, entered_group: "g-core".into(), step_generation: 4, entry_generation: 2 }
+    BimWindowTransient { engagement_input: "Living".into(), pointer_generation: 4, preview: Preview::of(vec![Mark::path(&[[0.0, 0.0], [3.0, 0.5]], false, Style::Ghost), Mark::label([1.5, 0.25], "3.00 m")]), gesture: GestureStage { utility: "wall".into(), stage: 1 }, entered_group: "g-core".into(), step_generation: 4, entry_generation: 2, ..BimWindowTransient::default() }
 }
 
 #[semio_framework_async_macros::async_test]
 async fn the_transient_defaults_to_nothing_typed() {
-    assert_eq!(BimWindowTransient::default(), BimWindowTransient { engagement_input: String::new(), pointer_generation: 0, preview: Preview::default(), gesture: GestureStage::default(), entered_group: String::new(), step_generation: 0, entry_generation: 0 });
+    assert_eq!(BimWindowTransient::default(), BimWindowTransient { engagement_input: String::new(), pointer_generation: 0, preview: Preview::default(), gesture: GestureStage::default(), entered_group: String::new(), step_generation: 0, entry_generation: 0, ..BimWindowTransient::default() });
 }
 
 #[semio_framework_async_macros::async_test]
@@ -180,4 +180,37 @@ async fn a_tool_change_hides_the_ghost_of_every_window_and_no_later_one() {
     let held = BimWindowTransient { preview: Preview::of(vec![Mark::label([0.0, 0.0], "old")]), pointer_generation: 3, ..BimWindowTransient::default() };
     assert!(held.clone().shown(4).marks.is_empty(), "published before the tool change");
     assert_eq!(held.clone().shown(3).marks, held.preview.marks, "published after it");
+}
+
+#[semio_framework_async_macros::async_test]
+async fn outline_cursor_is_window_local_and_merges_independently() {
+    let before = busy();
+    let mut paged = before.clone();
+    paged.outline_anchor = "plan:revision:7".into();
+    paged.outline_offset = 64;
+    paged.outline_generation = before.outline_generation + 1;
+    let paged = paged.stamped(&before, false, false, 9);
+    assert_eq!(paged.outline_offset("plan:revision:7"), 64);
+    assert_eq!(paged.outline_offset("section:revision:7"), 0);
+    assert_eq!(paged.pointer_generation, before.pointer_generation);
+    assert_eq!(paged.preview, before.preview);
+    assert_eq!(paged.gesture, before.gesture);
+    let mut later_pointer = before.clone();
+    later_pointer.pointer_generation = 10;
+    later_pointer.preview = Preview::default();
+    let merged = later_pointer.over(&paged);
+    assert_eq!(merged.outline_offset("plan:revision:7"), 64);
+    assert_eq!(merged.pointer_generation, 10);
+    let stale = before.clone().over(&paged);
+    assert_eq!(stale.outline_offset("plan:revision:7"), 64);
+    assert_eq!(paged.outline_generation, 9);
+}
+
+#[semio_framework_async_macros::async_test]
+async fn outline_cursor_matches_language_neutral_vectors() {
+    let vectors: serde_json::Value = serde_json::from_str(include_str!("outline-cursor.json")).expect("cursor vectors");
+    for case in vectors["cases"].as_array().expect("cases") {
+        let transient = BimWindowTransient { outline_anchor: case["anchor"].as_str().unwrap().into(), outline_offset: case["offset"].as_u64().unwrap(), ..BimWindowTransient::default() };
+        assert_eq!(transient.outline_offset(case["query"].as_str().unwrap()) as u64, case["expected"].as_u64().unwrap());
+    }
 }

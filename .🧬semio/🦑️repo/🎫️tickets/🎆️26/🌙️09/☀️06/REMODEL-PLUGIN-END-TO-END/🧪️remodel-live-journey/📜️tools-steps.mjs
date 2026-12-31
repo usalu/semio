@@ -2,10 +2,13 @@
  * inspection, viewer, German panels, retake advice, empty state, reload notice and accessibility. Every step opens its own
  * page; the ones that need a finished run take the document in `--shared <dir>` or reconstruct it themselves. Registered by `📜️journey.mjs`, which hands in its helpers.
  * A control that the page does not offer fails its step with `missing control: <name>`. */
+import { saveCurrentBrowserDocumentV1, openBrowserDocumentFileV1, waitForBrowserDocumentSavedV1 } from "./📜️document-library-journey.mjs";
 import { createRequire } from "node:module";
 import { readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
+import { inspectTexturedObj, verifyObjTexturePair } from "./📜️obj-texture-gate.mjs";
+import { exportRowActionV1 } from "./📜️export-row-action.mjs";
 
 /** 🔠️ The labels the steps read, per browser locale. */
 const TEXTS = {
@@ -216,31 +219,29 @@ export function toolSteps({ openSession, foldPanels, menu, download, results, re
     await reconstruct(session);
     await dismissRun(session);
     const found = await counts(session);
-    const file = await download(session, "exportArtifactDocument", "tools-document");
-    state.toolsDocument = file.path;
+    await waitForBrowserDocumentSavedV1(session);
+    const path = await saveCurrentBrowserDocumentV1(session, join(out, "tool-reconstruction.semio-document"), 180000);
+    state.toolsDocument = path;
     if (shared) {
-      state.toolsDocument = join(shared, `tools-document${file.name.includes(".") ? file.name.slice(file.name.indexOf(".")) : ""}`);
-      writeFileSync(state.toolsDocument, file.bytes);
+      state.toolsDocument = join(shared, "tools-document.semio-document");
+      writeFileSync(state.toolsDocument, readFileSync(path));
     }
     return { ...found, document: state.toolsDocument };
   };
   const openRun = async (state, options) => {
-    const kept = shared && readdirSync(shared).find(name => name.startsWith("tools-document"));
+    const kept = shared && readdirSync(shared).find(name => name === "tools-document.semio-document");
     if (!state.toolsDocument && kept) state.toolsDocument = join(shared, kept);
     if (!state.toolsDocument) await makeRun(state);
     const session = await fresh(state, options);
-    const chooser = session.page.waitForEvent("filechooser", { timeout: 60000 });
-    await menu(session, "file", "importArtifactDocument");
-    await (await chooser).setFiles(state.toolsDocument);
-    await session.page.waitForTimeout(5000);
+    await openBrowserDocumentFileV1(session, state.toolsDocument, 600000);
     await session.idle({ quiet: 8, timeout: 600 });
     return session;
   };
 
   const geometry = async session => {
     const { NodeIO } = await library("@gltf-transform/core");
-    const file = await download(session, "exportMediaFile", "edit.glb");
-    const document = await new NodeIO().readBinary(new Uint8Array(file.bytes));
+    const bytes = await saveExport(session, FORMATS[0]);
+    const document = await new NodeIO().readBinary(new Uint8Array(bytes));
     const positions = [], indices = [];
     for (const primitive of document.getRoot().listMeshes().flatMap(mesh => mesh.listPrimitives())) {
       const base = positions.length / 3;
@@ -259,9 +260,9 @@ export function toolSteps({ openSession, foldPanels, menu, download, results, re
     let clicked = false;
     while (await dismiss.isVisible()) {
       must(Date.now() - started < 300000, "the run is still not dismissed after 300 s");
-      if (!clicked && (await dismiss.isEnabled().catch(() => false))) clicked = await dismiss.click({ timeout: 2000 }).then(() => true, () => false);
+      if (!clicked && (await dismiss.isEnabled({ timeout: 500 }).catch(() => false))) clicked = await dismiss.click({ timeout: 2000 }).then(() => true, () => false);
       await session.page.waitForTimeout(1000);
-      if (clicked && (await dismiss.isEnabled().catch(() => false)) && (await dismiss.getAttribute("aria-busy").catch(() => null)) !== "true") clicked = false;
+      if (clicked && (await dismiss.isEnabled({ timeout: 500 }).catch(() => false)) && (await dismiss.getAttribute("aria-busy", { timeout: 500 }).catch(() => null)) !== "true") clicked = false;
     }
     console.log(`dismissed the run after ${Math.round((Date.now() - started) / 1000)} s`);
     await session.idle({ quiet: 3, timeout: 120 });
@@ -269,7 +270,7 @@ export function toolSteps({ openSession, foldPanels, menu, download, results, re
 
   const finishEdit = async session => {
     await session.show("remodeling.run");
-    const button = await need(session.page.locator('[id^="panel:remodeling.run/"][id$=".toolRunFinalize"]').first(), "toolRunFinalize after the mesh edit", 300000);
+    const button = await need(session.page.getByRole("button", { name: "Finalize", exact: true }).first(), "toolRunFinalize after the mesh edit", 300000);
     const deadline = Date.now() + 300000;
     while (!(await button.isEnabled()) && Date.now() < deadline) await session.page.waitForTimeout(500);
     must(await button.isEnabled(), "Finalize of the mesh edit stays disabled");
@@ -581,21 +582,33 @@ export function toolSteps({ openSession, foldPanels, menu, download, results, re
       await page.keyboard.press("Tab");
       if (await here()) return;
       const group = await page.evaluate(() => {
-        const owner = document.activeElement?.closest('[role="tree"], [role="tablist"], [role="toolbar"], [role="menubar"]');
+        const owner = document.activeElement?.closest('[role="tree"]');
         return owner ? (owner.id || `${owner.getAttribute("role")}:${[...document.querySelectorAll(`[role="${owner.getAttribute("role")}"]`)].indexOf(owner)}`) : null;
       });
       if (!group || explored.has(group)) continue;
       explored.add(group);
-      for (const key of ["ArrowDown", "ArrowRight"])
-        for (let move = 0; move < 30; move++) {
-          await page.keyboard.press(key);
-          if (await here()) return;
-        }
+      for (let move = 0; move < 30; move++) {
+        await page.keyboard.press("ArrowDown");
+        if (await here()) return;
+      }
     }
     must(false, `the keyboard does not reach ${name}`);
   };
 
   return [
+    {
+      id: "tool-export-finished-obj-1024",
+      title: "the finished sample exports OBJ with its 2048 texture resized to 1024 and its geometry intact",
+      async run(state) {
+        const session = await fresh(state);
+        await session.page.getByText("Look at a finished model", { exact: true }).click({ timeout: 90000 });
+        await session.idle({ quiet: 5, timeout: 180 });
+        const expected = await counts(session);
+        const original = await inspectTexturedObj(await saveExport(session, FORMATS.find(format => format.id === "obj")));
+        const resized = await inspectTexturedObj(await variantFile(session, "obj", "m", "y", "1024"));
+        return verifyObjTexturePair(original, resized, expected.triangles);
+      },
+    },
     {
       id: "tools-run",
       title: "synthetic-orbit reconstructed once; its document is the start of the tool steps",
@@ -664,7 +677,7 @@ export function toolSteps({ openSession, foldPanels, menu, download, results, re
         session.page.on("download", file => downloads.push(file.suggestedFilename()));
         const row = await control(session, "remodeling-export.obj");
         await row.hover();
-        await (await need(row.getByRole("button", { name: "Export", exact: true }).first(), "remodeling-export.obj › Export")).click();
+        await (await need(exportRowActionV1(row, "en-US"), "remodeling-export.obj › Export")).click();
         const status = await need(session.page.locator('[id*="framework.operation."][id$=".status"]').first(), "export progress status (framework.operation.*.status)", 30000);
         const progress = await status.innerText();
         must(/Working/.test(progress), `the export status reads "${progress}"`);
@@ -934,7 +947,9 @@ export function toolSteps({ openSession, foldPanels, menu, download, results, re
         const failures = await unnamed(session, "first screen");
         for (const id of ["remodeling.media", "remodeling.run", "remodeling.results", "remodeling.parameters", "remodeling.mesh", "remodeling.align", "remodeling.export", "remodeling.qc", "remodeling.calibration", "remodeling.tracks"]) {
           try {
+            if (id === "remodeling.qc") await session.show("framework.settings");
             await session.show(id);
+            if (id === "remodeling.qc") await need(session.page.locator('[id^="panel:remodeling.qc/"]').first(), "Quality panel contents");
             failures.push(...(await unnamed(session, id)));
           } catch (error) {
             failures.push(error.message);
@@ -942,16 +957,20 @@ export function toolSteps({ openSession, foldPanels, menu, download, results, re
         }
         const keyboard = await fresh(state);
         await keyboardReach(keyboard.page, "remodeling.media", "the Media tab");
-        await keyboard.page.keyboard.press("Enter");
+        const mediaTab = await need(keyboard.panel("remodeling.media").first(), "the Media tab");
+        if ((await mediaTab.getAttribute("aria-selected")) !== "true" && (await mediaTab.getAttribute("aria-pressed")) !== "true") await keyboard.page.keyboard.press("Enter");
         await keyboard.page.waitForTimeout(1500);
+        await need(at(keyboard, "remodeling-media.import-photos"), "Import photos in the Media panel");
         await keyboardReach(keyboard.page, "remodeling-media.import-photos", "Import photos");
         const chooser = keyboard.page.waitForEvent("filechooser", { timeout: 15000 }).then(() => true, () => false);
         await keyboard.page.keyboard.press("Enter");
         must(await chooser, "Enter on Import photos opens no file chooser");
         const runner = await fresh(state, { example: "synthetic-orbit" });
         await keyboardReach(runner.page, "remodeling.run", "the Run tab");
-        await runner.page.keyboard.press("Enter");
+        const runTab = await need(runner.panel("remodeling.run").first(), "the Run tab");
+        if ((await runTab.getAttribute("aria-selected")) !== "true" && (await runTab.getAttribute("aria-pressed")) !== "true") await runner.page.keyboard.press("Enter");
         await runner.page.waitForTimeout(1500);
+        await need(runner.page.locator('[id$="framework.toolRun.ready.toolRunStart"]').first(), "Start in the Run panel");
         await keyboardReach(runner.page, "framework.toolRun.ready.toolRunStart", "Start");
         await runner.page.keyboard.press("Enter");
         const deadline = Date.now() + 90000;
@@ -959,7 +978,7 @@ export function toolSteps({ openSession, foldPanels, menu, download, results, re
           must(Date.now() < deadline, "Enter on Start does not start the run");
           await runner.page.waitForTimeout(500);
         }
-        must(failures.length === 0, `${failures.length} controls without a name: ${failures.slice(0, 8).join(" | ")}`);
+        must(failures.length === 0, `${failures.length} accessibility checks failed: ${failures.slice(0, 8).join(" | ")}`);
         return {};
       },
     },

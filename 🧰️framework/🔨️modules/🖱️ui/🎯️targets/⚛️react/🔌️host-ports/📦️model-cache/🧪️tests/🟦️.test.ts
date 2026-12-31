@@ -38,14 +38,14 @@ test("shared Three.js geometry and image data are measured once", async () => {
   const budget = Number.MAX_SAFE_INTEGER;
   const pair = await estimateModelBytes([shared], budget, slices);
   const blank = await estimateModelBytes([new Group()], budget, slices);
-  expect(pair).toBeGreaterThan(attribute.array.byteLength + pixels.byteLength);
+  expect(pair).toBe(attribute.array.byteLength + pixels.byteLength);
   for (let index = 2; index < copies; index++) shared.add(new Mesh(geometry, material));
   const all = await estimateModelBytes([shared], budget, slices);
   expect(all - pair).toBe((copies - 2) * blank);
   const independentPixels = new DataTexture(pixels.slice(), imageWidth, imageHeight);
   alternate.map = independentPixels;
   expect(await estimateModelBytes([shared], budget, slices)).toBe(all + pixels.byteLength);
-  expect(await estimateModelBytes([shared], 50, slices)).toBe(Infinity);
+  expect(await estimateModelBytes([shared], 50, slices)).toBe(51);
   geometry.dispose(); material.dispose(); alternate.dispose(); texture.dispose(); sharedImage.dispose(); independentPixels.dispose();
 });
 

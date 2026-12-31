@@ -1,5 +1,73 @@
 # BIM release resumed on 29 December
 
+## 19:42 UTC, 30 December
+
+[Mixed-target renderer and Sheet viewport regression](bim-outline-and-sheet-preview-1942.md). The frozen mixed-outline postimage passed its DOM checks; BIM still needs to publish mixed rows. The crop starvation case is reproducible and needs a retained bounded producer.
+
+## 19:32 UTC, 30 December
+
+[Real dialog tests and native lock progress](bim-preview-dom-and-lock-1932.md). Local routing reuses the IFC probe, real dialog DOM tests passed, and the resolver advanced to Mathematical bridge at workspace 4 of 254.
+
+## 19:26 UTC, 30 December
+
+[Keyboard-accessible IFC preview and isolated browser fixture](bim-ifc-preview-release-1926.md). The preview reuses the format probe and the shared Part 21 parser. The reviewed source is selected and the governed Chromium fixture awaits capacity.
+
+## 19:14 UTC, 30 December
+
+[IFC pre-import preview and exact release review](bim-ifc-preview-release-1914.md). The BIM entry now uses a bounded header preview, the candidate handoff pins all seven source files, and the mounted DXF gate uses the corrected libtest name.
+
+## 19:02 UTC, 30 December
+
+[Resumable release evidence and Pages installation](bim-release-resume-1852.md). The disposable install passed and promotion verifies the mounted DXF run and the reviewed visual evidence. The exact native resolver still waits at workspace 3 of 254.
+
+## 18:38 UTC, 30 December
+
+[Native workspace 3 and release handoff](bim-release-resume-1838.md). The Writer bridge completed, the browser suite proof custody was strengthened, and both production artifact stages now resume from exact source-keyed receipts.
+
+## 18:28 UTC, 30 December
+
+[Release runtime and native storage checkpoint](bim-release-resume-1828.md). Candidate runtime, browser evidence and bounded DXF source are integrated through the fixture-tested release route. The resolver is still at 2/254.
+
+## 18:21 UTC, 30 December
+
+[Native build and packaging integration](bim-runtime-integration-1821.md). Candidate-specific dependency projection is wired into the build and raw pack; the actual native resolver remains at 2/254.
+
+## 18:04 UTC, 30 December
+
+[Native custody and candidate staging checkpoint](bim-resume-1804.md). The native resolver remains at 2/254. A real Pages baseline check resolved both historical cohorts.
+
+## 17:52 UTC, 30 December
+
+[Native resolver and browser evidence progress](bim-native-progress-1752.md). The resolver finished its first workspace and advanced to the next. The current authored regression suite passed 230 tests.
+
+## 17:41 UTC, 30 December
+
+[Native source handoff and approved review](bim-source-handoff-1741.md). The reproducible handoff selects the 23-path DXF review 1739. The exact resolver is still waiting for its first memory reservation.
+
+## 17:33 UTC, 30 December
+
+[Current release integrity and Pages baseline](bim-release-integrity-1733.md). Package and installer checks passed. Exact native output is still pending.
+
+## 17:13 UTC, 30 December
+
+[Current BIM release checkpoint](bim-release-resume-checkpoint-1713.md). Reviewed DXF follow-up has 21 paths, digest 0b68562ed524fd4dc91733e72e595e6b12951a0573ccd272f4dbf19df3ca3f0d. The picker, governed speed launch, archive source custody and upgrade suite passed focused checks and synthetic install. The exact native resolver still waits at 1/254.
+
+## 16:56 UTC, 30 December
+
+[DXF layer and acceptance evidence](bim-dxf-acceptance-checkpoint-1656.md). Parent draft 1625 still applies. Follow-up review 1654 now has 19 paths and SHA-256 089451b60d58434c5d0b9aef02a4b96feef1de27607962312c951d3fc571cd36. Updated browser and speed gates remain unrun on the real candidate. The native resolver and readback remain live.
+
+## 16:43 UTC, 30 December
+
+[DXF geometry and exact Cargo layer](bim-dxf-candidate-layer-1643.md). Parent draft 1625 remains pinned. Reviewed follow-up 1643 has 18 paths and SHA-256 add38baed8751c691e5db4445bcfbe6eb9eff30754f96e74ff81f9db6f23c778. The exact resolver and watcher are live and have not yet produced a native lock group.
+
+## 16:23 UTC, 30 December
+
+[DXF export turns and current release](bim-dxf-export-turns-1623.md). Exact draft 1625 has 87 paths and SHA-256 dc1761f0bd0d5089b86dd94728fcf68555a7ece1ac9e96af2842c49451144190. It adds phase progress and avoids repeated naming during DXF export. The separately tested Cargo layer can close the incremental geometry and text replay drafts after the parent seals. Native resolver and exact readback remain live.
+
+## 16:14 UTC, 30 December
+
+[Current BIM release recovery and verification](bim-release-recovery-1614.md). Exact source draft 1614 has 87 paths and SHA-256 fdea763cd2d82dddb561bf3a1dcfea6bc5574ed7f80ad0944d393b030f0a760d. Frozen resolver retry and exact readback watcher are live. Native compilation and Pages installation are open.
+
 ## 08:19 UTC
 
 [Sheet DXF, crop and menu checkpoint](bim-dxf-crop-menu-0819.md). Draft 0819 includes 83 paths and hashes to d74d8d457e7b27adc3cc9d0329a750c7af0922698d8515945c8f4a751d74e596. Native resolver advanced to item 13/254; all current acceptance and native handles are in the checkpoint.

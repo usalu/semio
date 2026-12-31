@@ -2,6 +2,8 @@ import * as React from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render } from "@testing-library/react";
 import { Tree } from "../🟦️.tsx";
+import { GhostProvider, GhostRegionShell } from "../../👻️PanelGhost/🟦️.tsx";
+import { COMPOSE_WINDOW_TEMPLATE_MIME, windowTemplatePaletteTreeDragController, beginWindowTemplateDrag, endWindowTemplateDrag, readActiveWindowTemplateDragSession } from "../../🎨️Canvas/🪟️template-drag/🟦️.ts";
 import { TreeReorderDropPreview } from "../🧲️drag-drop/🟦️.tsx";
 import { type TreeDataSection } from "../📋️data/🟦️.ts";
 import { treeDropBand } from "../../../🔨️modules/🫳️pointer-drag/🟦️.tsx";
@@ -86,4 +88,24 @@ describe("🫳️ a dragged tree row", () => {
     expect(handleDrop.mock.calls[0]![0].data[mime]).toBe('{"layerId":"first"}');
     expect(handleDrop.mock.calls[0]![0].target.id).toBe("second");
   });
+});
+
+it("template drag ghosts only its owning tree and retires on drag end",()=>{
+ const paletteOwner={},keyboardOwner={},outsideOwner={};
+ const payload=JSON.stringify({windowKindId:"fixture"}),sections:TreeDataSection[]=[{id:"s",label:"Section",defaultOpen:true,items:[{id:"palette",label:"Palette",draggable:true,dragData:{[COMPOSE_WINDOW_TEMPLATE_MIME]:payload}}]}];
+ const view=render(<><GhostProvider><GhostRegionShell clickThroughWhenGhost data-testid="one"><Tree sections={sections} dragAndDropController={windowTemplatePaletteTreeDragController(paletteOwner)} /></GhostRegionShell></GhostProvider><GhostProvider><GhostRegionShell data-testid="other" /></GhostProvider></>);
+ const one=view.getByTestId("one"),other=view.getByTestId("other"),source=view.container.querySelector<HTMLElement>('[id="palette"]')!;
+ act(()=>beginWindowTemplateDrag({payload:{windowKindId:"keyboard"},label:"Keyboard"},keyboardOwner));expect(readActiveWindowTemplateDragSession(keyboardOwner)?.label).toBe("Keyboard");expect(readActiveWindowTemplateDragSession(paletteOwner)).toBeNull();expect(one.hasAttribute("data-ghost")).toBe(false);act(()=>endWindowTemplateDrag(keyboardOwner));
+ const dataTransfer={setData:vi.fn(),setDragImage:vi.fn(),types:[] as string[],effectAllowed:"",dropEffect:""};
+ act(()=>void fireEvent.dragStart(source,{dataTransfer}));expect(one.getAttribute("data-ghost")).toBe("true");expect(one.style.pointerEvents).toBe("none");expect(other.hasAttribute("data-ghost")).toBe(false);expect(readActiveWindowTemplateDragSession(paletteOwner)?.payload.windowKindId).toBe("fixture");
+ act(()=>void fireEvent.dragEnd(source,{dataTransfer}));expect(readActiveWindowTemplateDragSession(paletteOwner)).toBeNull();expect(one.hasAttribute("data-ghost")).toBe(false);expect(one.style.pointerEvents).not.toBe("none");
+ vi.stubGlobal("PointerEvent",MouseEvent);
+ act(()=>void fireEvent.pointerDown(source,{button:0,clientX:0,clientY:0}));
+ act(()=>void fireEvent.pointerMove(window,{buttons:1,clientX:20,clientY:0}));
+ expect(one.getAttribute("data-ghost")).toBe("true");expect(one.style.pointerEvents).toBe("none");expect(other.hasAttribute("data-ghost")).toBe(false);
+ act(()=>void fireEvent.pointerCancel(window));expect(one.hasAttribute("data-ghost")).toBe(false);expect(one.style.pointerEvents).not.toBe("none");vi.unstubAllGlobals();
+ const outside=render(<Tree sections={sections} dragAndDropController={windowTemplatePaletteTreeDragController(outsideOwner)} />);
+ const external=outside.container.querySelector<HTMLElement>('[id="palette"]')!;
+ act(()=>void fireEvent.dragStart(external,{dataTransfer}));expect(readActiveWindowTemplateDragSession(outsideOwner)?.payload.windowKindId).toBe("fixture");expect(readActiveWindowTemplateDragSession(paletteOwner)).toBeNull();expect(one.hasAttribute("data-ghost")).toBe(false);expect(other.hasAttribute("data-ghost")).toBe(false);
+ act(()=>void fireEvent.dragEnd(external,{dataTransfer}));expect(readActiveWindowTemplateDragSession(outsideOwner)).toBeNull();expect(one.style.pointerEvents).not.toBe("none");
 });

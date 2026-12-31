@@ -1,0 +1,88 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "foot"
+  ],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "foot": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "edits",
+        "next",
+        "unit",
+        "quantityValues"
+      ],
+      "properties": {
+        "edits": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "before",
+              "after"
+            ],
+            "properties": {
+              "id": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "before": {
+                "type": "string",
+                "minLength": 1
+              },
+              "after": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
+        },
+        "next": {
+          "type": "string"
+        },
+        "unit": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "symbol",
+            "numerator",
+            "denominator"
+          ],
+          "properties": {
+            "kind": {
+              "const": "conversion"
+            },
+            "symbol": {
+              "const": "ft"
+            },
+            "numerator": {
+              "const": "381"
+            },
+            "denominator": {
+              "const": "1250"
+            }
+          }
+        },
+        "quantityValues": {
+          "type": "array",
+          "minItems": 6,
+          "maxItems": 6,
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
+}

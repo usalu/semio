@@ -353,12 +353,13 @@ function pieces(points: readonly Vec[], rand: () => number): Vec[][] {
   return out.filter((piece) => piece.length > 1);
 }
 
-/** 🖊️ The outline items of one visible run of a shape: the pens of the preset times `factor` as `uniform`, `brush`, `pencil` or `glow`. `n` is the run index of the shape, the first item of a run is `outline:<id>:<n>`. */
+/** 🖊️ The outline items of one visible run of a shape: the pens of the preset times `factor` as `uniform`, `brush`, `pencil` or `glow`. `n` is the run index of the shape, the first item of a run is `outline:<id>:<n>`. The roles of a style say whose surfaces get a key line; an unfilled body, a twig too thin for a surface, is a line itself and always drawn. */
 export function outlineItems(p: Prepared, run: Run, n: number, c: PaintContext): readonly PaintItem[] {
   const o = c.style.paint.outline;
   const width = p.weightMm * o.factor;
   const roles = c.solid ? o.roles : o.lineRoles;
-  if (!(width > 0) || (roles !== undefined && !roles.includes(p.shape.role))) return [];
+  const line = p.shape.role === "body" && !p.shape.filled;
+  if (!(width > 0) || (roles !== undefined && !line && !roles.includes(p.shape.role))) return [];
   const layer = ROLE_LAYER[p.shape.role];
   const accent = p.shape.filled ? undefined : c.style.swatches[p.shape.swatch ?? ""];
   const color = accent === undefined ? c.style.ink[c.theme] : accent[c.theme];

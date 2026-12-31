@@ -1,0 +1,9 @@
+{
+  "mode": "edit",
+  "tools": [
+    "nest",
+    "fill-volume",
+    "transform",
+    "measure"
+  ]
+}

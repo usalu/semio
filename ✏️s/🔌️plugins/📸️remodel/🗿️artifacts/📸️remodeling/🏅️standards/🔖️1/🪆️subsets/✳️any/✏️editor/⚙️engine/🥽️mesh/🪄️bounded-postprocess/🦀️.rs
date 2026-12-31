@@ -635,13 +635,27 @@ const VIEWS_PER_FACE: usize = 3;
 enum BoundedTexturePhase {
     Allocate,
     Depth,
+    Weld,
+    Rank,
+    Balance,
     Faces,
+    Spread,
+    Relax,
+    Blind,
     Dilate,
     Fill,
     Done,
 }
 
-/// 🖌️ Bakes the colour atlas face by face from the least oblique, unoccluded views, then grows chart rims into the padding.
+/// ⚖️ Passes that even out the colour of the surface no camera saw.
+const RELAX_PASSES: usize = 8;
+/// ⚖️ Alternating passes of the exposure estimate.
+const BALANCE_PASSES: usize = 6;
+/// ⚖️ Every how many faces one is sampled for the exposure estimate.
+const BALANCE_STRIDE: usize = 7;
+
+/// 🖌️ Bakes the colour atlas face by face from the least oblique, unoccluded views with their exposures evened out; the
+/// surface no camera saw takes the colours of the surface around it, then chart rims grow into the padding.
 #[derive(semio_framework_value::RetireOwned)]
 pub(super) struct BoundedTexturePreparation {
     phase: BoundedTexturePhase,
@@ -650,7 +664,17 @@ pub(super) struct BoundedTexturePreparation {
     view: usize,
     cursor: usize,
     depths: Vec<Vec<f32>>,
-    chosen: Vec<usize>,
+    chosen: Vec<Vec<u32>>,
+    missed: bool,
+    welded: BTreeMap<[u64; 3], u32>,
+    weld: Vec<u32>,
+    around: Vec<Vec<u32>>,
+    colours: Vec<[f32; 4]>,
+    seen: Vec<Vec<(u32, f32)>>,
+    gains: Vec<f32>,
+    blind: Vec<u32>,
+    spread: Vec<u32>,
+    queued: Vec<bool>,
     texel: u32,
     unobserved_tail: usize,
 }
@@ -676,7 +700,7 @@ fn window(corners: [[f64; 2]; 3], width: u32, height: u32) -> [u32; 4] {
 
 impl BoundedTexturePreparation {
     pub(super) fn new(atlas_size: u32, unobserved_tail: usize) -> Self {
-        Self { unobserved_tail, phase: BoundedTexturePhase::Allocate, atlas_size, data: Vec::new(), view: 0, cursor: 0, depths: Vec::new(), chosen: Vec::new(), texel: 0 }
+        Self { unobserved_tail, phase: BoundedTexturePhase::Allocate, atlas_size, data: Vec::new(), view: 0, cursor: 0, depths: Vec::new(), chosen: Vec::new(), missed: false, welded: BTreeMap::new(), weld: Vec::new(), around: Vec::new(), colours: Vec::new(), seen: Vec::new(), gains: Vec::new(), blind: Vec::new(), spread: Vec::new(), queued: Vec::new(), texel: 0 }
     }
 
     fn depth_scale(view: &TextureView) -> f64 {
@@ -712,26 +736,69 @@ impl BoundedTexturePreparation {
         }
     }
 
-    /// 🏅️ The views of one face, least oblique and closest first; views that see its centre past other faces come before occluded ones.
-    fn rank(&self, views: &[TextureView], corners: [[f64; 3]; 3]) -> Vec<usize> {
+    /// 🏅️ The views that see the centre of one face past the others, front sides first, then least oblique and closest.
+    fn rank(&self, views: &[TextureView], corners: [[f64; 3]; 3]) -> Vec<u32> {
         let normal = normalize3(cross3(sub3(corners[1], corners[0]), sub3(corners[2], corners[0])));
         let centre = scale3(add3(add3(corners[0], corners[1]), corners[2]), 1.0 / 3.0);
-        let mut ranked: Vec<(bool, f64, usize)> = views
+        let mut ranked: Vec<(bool, f64, u32)> = views
             .iter()
             .enumerate()
             .filter_map(|(index, view)| {
                 let (pixel, depth) = Self::project(view, centre).filter(|(pixel, _)| Self::inside(view, *pixel))?;
                 let camera = view.pose.0.act(centre);
                 let turned = view.pose.0.act(add3(centre, normal));
-                let facing = dot3(normalize3(sub3(turned, camera)), normalize3(camera)).abs();
+                let facing = dot3(normalize3(sub3(turned, camera)), normalize3(camera));
                 let scale = Self::depth_scale(view);
                 let width = (f64::from(view.image.width) * scale).ceil() as usize;
                 let nearest = self.depths[index].get((pixel[1] * scale) as usize * width + (pixel[0] * scale) as usize).copied().unwrap_or(f32::INFINITY);
-                Some((depth <= f64::from(nearest) * 1.02, facing / depth, index))
+                (depth <= f64::from(nearest) * 1.02).then(|| (facing < 0.0, facing.abs() / depth, index as u32))
             })
             .collect();
         ranked.sort_by(|a, b| b.0.cmp(&a.0).then(b.1.total_cmp(&a.1)));
         ranked.into_iter().take(VIEWS_PER_FACE).map(|(_, _, index)| index).collect()
+    }
+
+    /// 🎨️ The colour of a world point in one view, `None` outside its photo.
+    fn colour(view: &TextureView, world: [f64; 3]) -> Option<[f32; 3]> {
+        Self::project(view, world).filter(|(pixel, _)| Self::inside(view, *pixel)).map(|(pixel, _)| view.image.sample_rgb(pixel[0] as f32, pixel[1] as f32))
+    }
+
+    fn byte(channel: f32) -> u8 {
+        (channel.clamp(0.0, 1.0) * 255.0) as u8
+    }
+
+    /// ⚖️ One pass of the exposure estimate: the gain of every view that brings the points it shares with others to their
+    /// common brightness, the gains averaging one.
+    fn balance(&mut self) {
+        let (mut sums, mut counts) = (vec![0.0f32; self.gains.len()], vec![0u32; self.gains.len()]);
+        for point in &self.seen {
+            let common = point.iter().map(|&(view, level)| level + self.gains[view as usize]).sum::<f32>() / point.len() as f32;
+            for &(view, level) in point {
+                sums[view as usize] += common - level;
+                counts[view as usize] += 1;
+            }
+        }
+        for (gain, (sum, count)) in self.gains.iter_mut().zip(sums.into_iter().zip(&counts)) {
+            if *count > 0 {
+                *gain = sum / *count as f32;
+            }
+        }
+        let used = counts.iter().filter(|count| **count > 0).count().max(1) as f32;
+        let mean = self.gains.iter().sum::<f32>() / used;
+        self.gains.iter_mut().zip(&counts).filter(|(_, count)| **count > 0).for_each(|(gain, _)| *gain -= mean);
+    }
+
+    /// 🫗️ The mean colour of the neighbouring corners that have one.
+    fn neighbourhood(&self, corner: u32) -> Option<[f32; 3]> {
+        let (mut sum, mut count) = ([0.0f32; 3], 0u32);
+        for &other in &self.around[corner as usize] {
+            let [r, g, b, weight] = self.colours[other as usize];
+            if weight > 0.0 {
+                sum = [sum[0] + r, sum[1] + g, sum[2] + b];
+                count += 1;
+            }
+        }
+        (count > 0).then(|| sum.map(|channel| channel / count as f32))
     }
 
     pub(super) fn advance(&mut self, mesh: &TriMesh, uvs: &[[f32; 2]], views: &[TextureView], item_budget: usize) -> bool {
@@ -748,7 +815,7 @@ impl BoundedTexturePreparation {
                 }
                 BoundedTexturePhase::Depth => {
                     let Some(view) = views.get(self.view) else {
-                        self.phase = BoundedTexturePhase::Faces;
+                        self.phase = BoundedTexturePhase::Weld;
                         self.cursor = 0;
                         continue;
                     };
@@ -764,21 +831,102 @@ impl BoundedTexturePreparation {
                     self.rasterize_depth(view, triangle.map(|vertex| mesh.positions[vertex as usize]));
                     self.cursor += 1;
                 }
-                BoundedTexturePhase::Faces => {
+                BoundedTexturePhase::Weld => {
+                    if let Some(position) = mesh.positions.get(self.cursor) {
+                        let next = self.welded.len() as u32;
+                        let corner = *self.welded.entry(position.map(f64::to_bits)).or_insert(next);
+                        if corner == next {
+                            self.around.push(Vec::new());
+                            self.colours.push([0.0; 4]);
+                        }
+                        self.weld.push(corner);
+                    } else if let Some(triangle) = mesh.triangles.get(self.cursor - mesh.positions.len()) {
+                        let corners = triangle.map(|vertex| self.weld[vertex as usize]);
+                        for side in 0..3 {
+                            let (a, b) = (corners[side], corners[(side + 1) % 3]);
+                            for (from, to) in [(a, b), (b, a)] {
+                                if from != to && !self.around[from as usize].contains(&to) {
+                                    self.around[from as usize].push(to);
+                                }
+                            }
+                        }
+                    } else {
+                        self.welded = BTreeMap::new();
+                        self.gains = vec![0.0; views.len()];
+                        self.cursor = 0;
+                        self.phase = BoundedTexturePhase::Rank;
+                        continue;
+                    }
+                    self.cursor += 1;
+                }
+                BoundedTexturePhase::Rank => {
                     let Some(&triangle) = mesh.triangles.get(self.cursor) else {
-                        self.phase = BoundedTexturePhase::Dilate;
                         self.depths = Vec::new();
                         self.cursor = 0;
                         self.view = 0;
+                        self.phase = BoundedTexturePhase::Balance;
+                        continue;
+                    };
+                    let corners = triangle.map(|vertex| mesh.positions[vertex as usize]);
+                    let observed = self.cursor < mesh.triangles.len() - self.unobserved_tail;
+                    let ranked = if observed { self.rank(views, corners) } else { Vec::new() };
+                    if self.cursor % BALANCE_STRIDE == 0 && ranked.len() > 1 {
+                        let centre = scale3(add3(add3(corners[0], corners[1]), corners[2]), 1.0 / 3.0);
+                        let levels: Vec<(u32, f32)> = ranked
+                            .iter()
+                            .filter_map(|&view| {
+                                let level = Self::colour(&views[view as usize], centre)?.iter().sum::<f32>() / 3.0;
+                                (level > 0.04 && level < 0.96).then(|| (view, level.ln()))
+                            })
+                            .collect();
+                        let span = levels.iter().fold((f32::INFINITY, f32::NEG_INFINITY), |(low, high), &(_, level)| (low.min(level), high.max(level)));
+                        if levels.len() > 1 && span.1 - span.0 < 0.5 {
+                            self.seen.push(levels);
+                        }
+                    }
+                    self.chosen.push(ranked);
+                    self.cursor += 1;
+                }
+                BoundedTexturePhase::Balance => {
+                    if self.view == BALANCE_PASSES {
+                        self.gains.iter_mut().for_each(|gain| *gain = gain.clamp(-0.4, 0.4).exp());
+                        self.seen = Vec::new();
+                        self.view = 0;
+                        self.phase = BoundedTexturePhase::Faces;
+                        continue;
+                    }
+                    self.balance();
+                    self.view += 1;
+                }
+                BoundedTexturePhase::Faces => {
+                    let Some(&triangle) = mesh.triangles.get(self.cursor) else {
+                        self.cursor = 0;
+                        self.queued = self.colours.iter().map(|colour| colour[3] > 0.0).collect();
+                        self.colours.iter_mut().filter(|colour| colour[3] > 0.0).for_each(|colour| {
+                            let weight = colour[3];
+                            *colour = [colour[0] / weight, colour[1] / weight, colour[2] / weight, 1.0];
+                        });
+                        self.phase = BoundedTexturePhase::Spread;
                         continue;
                     };
                     let corners = triangle.map(|vertex| mesh.positions[vertex as usize]);
                     let pixels = triangle.map(|vertex| [f64::from(uvs[vertex as usize][0]) * size as f64, (1.0 - f64::from(uvs[vertex as usize][1])) * size as f64]);
                     let [left, top, right, bottom] = window(pixels, self.atlas_size, self.atlas_size);
                     let area = (right - left) * (bottom - top);
-                    let observed = self.cursor < mesh.triangles.len() - self.unobserved_tail;
+                    if self.chosen[self.cursor].is_empty() {
+                        self.blind.push(self.cursor as u32);
+                        self.cursor += 1;
+                        continue;
+                    }
+                    let shade = |world: [f64; 3], chosen: &[u32], gains: &[f32]| chosen.iter().find_map(|&view| Self::colour(&views[view as usize], world).map(|rgb| rgb.map(|channel| channel * gains[view as usize])));
                     if self.texel == 0 {
-                        self.chosen = if observed { self.rank(views, corners) } else { Vec::new() };
+                        let centre = scale3(add3(add3(corners[0], corners[1]), corners[2]), 1.0 / 3.0);
+                        if let Some(rgb) = shade(centre, &self.chosen[self.cursor], &self.gains) {
+                            for vertex in triangle {
+                                let colour = &mut self.colours[self.weld[vertex as usize] as usize];
+                                *colour = [colour[0] + rgb[0], colour[1] + rgb[1], colour[2] + rgb[2], colour[3] + 1.0];
+                            }
+                        }
                     }
                     let end = area.min(self.texel + 64);
                     for texel in self.texel..end {
@@ -790,18 +938,91 @@ impl BoundedTexturePreparation {
                             continue;
                         }
                         let world = add3(add3(scale3(corners[0], weights[0]), scale3(corners[1], weights[1])), scale3(corners[2], weights[2]));
-                        let sample = if observed {
-                            self.chosen.iter().find_map(|&view| {
-                                let view = &views[view];
-                                Self::project(view, world).filter(|(pixel, _)| Self::inside(view, *pixel)).map(|(pixel, _)| view.image.sample_rgb(pixel[0] as f32, pixel[1] as f32).map(|channel| (channel.clamp(0.0, 1.0) * 255.0) as u8))
-                            })
-                        } else {
-                            covered.then_some([NEUTRAL_TEXEL; 3])
-                        };
-                        if let Some(rgb) = sample {
-                            self.data[index..index + 3].copy_from_slice(&rgb);
-                            self.data[index + 3] = if covered { 255 } else { 254 };
+                        match shade(world, &self.chosen[self.cursor], &self.gains) {
+                            Some(rgb) => {
+                                self.data[index..index + 3].copy_from_slice(&rgb.map(Self::byte));
+                                self.data[index + 3] = if covered { 255 } else { 254 };
+                            }
+                            None => self.missed |= covered,
                         }
+                    }
+                    self.texel = end;
+                    if end == area {
+                        if std::mem::take(&mut self.missed) {
+                            self.blind.push(self.cursor as u32);
+                        }
+                        self.texel = 0;
+                        self.cursor += 1;
+                    }
+                }
+                BoundedTexturePhase::Spread => {
+                    if self.cursor < self.colours.len() {
+                        if !self.queued[self.cursor] && self.around[self.cursor].iter().any(|&other| self.colours[other as usize][3] > 0.0) {
+                            self.queued[self.cursor] = true;
+                            self.spread.push(self.cursor as u32);
+                        }
+                        self.cursor += 1;
+                        continue;
+                    }
+                    let Some(&corner) = self.spread.get(self.cursor - self.colours.len()) else {
+                        self.cursor = 0;
+                        self.view = 0;
+                        self.phase = BoundedTexturePhase::Relax;
+                        continue;
+                    };
+                    if let Some([r, g, b]) = self.neighbourhood(corner) {
+                        self.colours[corner as usize] = [r, g, b, 1.0];
+                    }
+                    for &other in &self.around[corner as usize] {
+                        if !self.queued[other as usize] {
+                            self.queued[other as usize] = true;
+                            self.spread.push(other);
+                        }
+                    }
+                    self.cursor += 1;
+                }
+                BoundedTexturePhase::Relax => {
+                    let Some(&corner) = self.spread.get(self.cursor) else {
+                        self.cursor = 0;
+                        self.view += 1;
+                        if self.view == RELAX_PASSES || self.spread.is_empty() {
+                            self.view = 0;
+                            self.phase = BoundedTexturePhase::Blind;
+                        }
+                        continue;
+                    };
+                    if let Some([r, g, b]) = self.neighbourhood(corner) {
+                        self.colours[corner as usize] = [r, g, b, 1.0];
+                    }
+                    self.cursor += 1;
+                }
+                BoundedTexturePhase::Blind => {
+                    let Some(&face) = self.blind.get(self.cursor) else {
+                        self.cursor = 0;
+                        self.chosen = Vec::new();
+                        self.phase = BoundedTexturePhase::Dilate;
+                        continue;
+                    };
+                    let triangle = mesh.triangles[face as usize];
+                    let pixels = triangle.map(|vertex| [f64::from(uvs[vertex as usize][0]) * size as f64, (1.0 - f64::from(uvs[vertex as usize][1])) * size as f64]);
+                    let [left, top, right, bottom] = window(pixels, self.atlas_size, self.atlas_size);
+                    let area = (right - left) * (bottom - top);
+                    let end = area.min(self.texel + 64);
+                    let shades = triangle.map(|vertex| {
+                        let [r, g, b, weight] = self.colours[self.weld[vertex as usize] as usize];
+                        if weight > 0.0 { [r, g, b] } else { [f32::from(NEUTRAL_TEXEL) / 255.0; 3] }
+                    });
+                    for texel in self.texel..end {
+                        let (x, y) = (left + texel % (right - left), top + texel / (right - left));
+                        let Some(weights) = barycentric(pixels, [f64::from(x) + 0.5, f64::from(y) + 0.5]) else { continue };
+                        let covered = weights.iter().all(|w| *w >= -1e-6);
+                        let index = (y as usize * size + x as usize) * 4;
+                        if self.data[index + 3] == 255 || (!covered && weights.iter().any(|w| *w < -0.35)) {
+                            continue;
+                        }
+                        let rgb: [u8; 3] = std::array::from_fn(|channel| Self::byte((0..3).map(|corner| shades[corner][channel] * weights[corner].clamp(0.0, 1.0) as f32).sum()));
+                        self.data[index..index + 3].copy_from_slice(&rgb);
+                        self.data[index + 3] = if covered { 255 } else { 254 };
                     }
                     self.texel = end;
                     if end == area {

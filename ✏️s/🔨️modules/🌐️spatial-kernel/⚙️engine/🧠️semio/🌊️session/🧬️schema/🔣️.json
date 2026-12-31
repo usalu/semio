@@ -136,6 +136,63 @@
         "🔣️jsonschema"
       ]
     },
+    "SemioExactGlbByteLengthV1": {
+      "type": "integer",
+      "minimum": 28,
+      "maximum": 1048576,
+      "description": "Byte length of a binary glTF input to the owned exact-solid admission method."
+    },
+    "SemioExactSolidHandleV1": {
+      "type": "string",
+      "minLength": 1,
+      "description": "A native exact solid handle scoped to the session that admitted the GLB attachment."
+    },
+    "SemioExactAffineV1": {
+      "type": "array",
+      "minItems": 12,
+      "maxItems": 12,
+      "items": { "type": "number" },
+      "description": "A row-major 3×4 affine array, with translation in the fourth column."
+    },
+    "SemioExactSolidJobReceiptV1": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["phase"],
+          "properties": { "phase": { "enum": ["working", "retiring", "cancelled"] } }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["phase", "handle"],
+          "properties": {
+            "phase": { "const": "ready" },
+            "handle": { "$ref": "#/$defs/SemioExactSolidHandleV1" }
+          }
+        }
+      ]
+    },
+    "SemioExactPreviewReceiptV1": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["phase", "completed", "total"],
+          "properties": {
+            "phase": { "const": "working" },
+            "completed": { "type": "integer", "minimum": 0 },
+            "total": { "type": "integer", "minimum": 0 }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["phase"],
+          "properties": { "phase": { "enum": ["ready", "retiring", "closed"] } }
+        }
+      ]
+    },
     "SemioGeometryCloseReceiptV1": {
       "type": "object",
       "additionalProperties": false,

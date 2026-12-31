@@ -78,7 +78,7 @@ pub const TOOL_RUN_STEP_RING_CAPACITY: usize = 64;
 /// 🧷️ Arguments one step substitutes into its reason template.
 pub const TOOL_RUN_STEP_ARGS_MAX: usize = 4;
 /// 🧮️ Counters one progress snapshot carries.
-pub const TOOL_RUN_COUNTERS_MAX: usize = 9;
+pub const TOOL_RUN_COUNTERS_MAX: usize = 12;
 /// 🧱️ Provisional document ops one run may hold (§2.8).
 pub const TOOL_RUN_PROVISIONAL_OPS_MAX: u32 = 65_536;
 /// 🪆️ Provisional member ops one member-target run may hold: its finalize publishes them as ONE composed-child group in a
@@ -202,11 +202,3 @@ pub use actions_labels::*;
 
 #[path="♻️retirement/🦀️.rs"]
 mod original_retirement;
-
-
-#[cfg(test)]
-use semio_framework_value_testing_allocator as _;
-
-#[cfg(test)]
-#[path="🪪️group/🦀️.rs"]
-mod original_group_tests;

@@ -1,0 +1,30 @@
+[
+  {
+    "name": "exact",
+    "lineage": true,
+    "request": true,
+    "time": true,
+    "accepted": true
+  },
+  {
+    "name": "foreign ancestor",
+    "lineage": false,
+    "request": true,
+    "time": true,
+    "accepted": false
+  },
+  {
+    "name": "missing request",
+    "lineage": true,
+    "request": false,
+    "time": true,
+    "accepted": false
+  },
+  {
+    "name": "unsupported timestamp",
+    "lineage": true,
+    "request": true,
+    "time": false,
+    "accepted": false
+  }
+]

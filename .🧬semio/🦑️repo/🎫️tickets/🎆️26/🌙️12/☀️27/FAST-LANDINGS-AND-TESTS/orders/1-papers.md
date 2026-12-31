@@ -1,0 +1,5 @@
+- Tests: OFFICIAL yes, worker test, 25 of 25 cases (04:41). The new case is red on live's text (04:39).
+- would-promote: promotable (04:56), together with a-foreign-owner-stop-first and both land-check stages.
+- Not run: other tests that only reach the worker file; a real full store on a machine.
+- Exported types (`exports-changed.py`, 05:36): none changes, no new exported name. A distant type error cannot come from this stage.
+- Types: CLEAN at 05:48:40, 30 of 30 files (its own, every direct importer, those through a package name) in part 1 of joint check 27; the compiler read 5,670 files, none of live. Log `🗑️generated/types7-joint-types-27-CHECK-ONLY-stage.log`.

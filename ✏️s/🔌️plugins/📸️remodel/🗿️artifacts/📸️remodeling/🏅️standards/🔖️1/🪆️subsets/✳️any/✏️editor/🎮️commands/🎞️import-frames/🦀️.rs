@@ -9,8 +9,7 @@ use semio_framework_value_derive::{FromValue, ToValue};
 //#region 🔖️Constants
 /// 📥️ The drop zone's accepted extensions: still-image formats, every container the `video` engine topic file can probe
 /// (an undecodable codec still records provenance), depth maps and the pose files of COLMAP, NeRF and CSV.
-pub const REMODELING_MEDIA_ACCEPT: &str = "image/png,image/jpeg,video/mp4,video/quicktime,video/webm,video/x-msvideo,.png,.jpg,.jpeg,.mp4,.mov,.webm,.avi,.pfm,.exr,.json,.csv,.txt,.bin";
-pub const REMODELING_VIDEO_ACCEPT: &str = "video/mp4,video/quicktime,video/webm,video/x-msvideo,.mp4,.mov,.webm,.avi";
+pub const REMODELING_MEDIA_ACCEPT: &str = "image/png,image/jpeg,video/mp4,video/x-m4v,video/quicktime,video/webm,video/x-msvideo,.png,.jpg,.jpeg,.mp4,.m4v,.mov,.webm,.avi,.pfm,.exr,.json,.csv,.txt,.bin";
 //#endregion 🔖️Constants
 
 //#region 🔖️ImportFrames

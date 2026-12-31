@@ -26,9 +26,18 @@ export function isPackedDeferredLoadEvent(value: unknown): value is PackedDeferr
   return eventValidator.validate(value).length === 0;
 }
 
-/** 📨️ Admits a scoped command; self-contained because the shard embeds its source. */
+/** 🕹️ Checks the deferred-load command shape inside the generated worker. */
 export function isPackedDeferredLoadCommand(value: unknown): value is PackedDeferredLoadCommand {
   if (!value || typeof value !== "object" || Array.isArray(value)) return false;
-  const row = value as Record<string, unknown>;
-  return Object.keys(row).sort().join(",") === "action,attempt,kind,operationId" && row.kind === "deferred-load-command" && typeof row.operationId === "string" && [...row.operationId].length >= 1 && [...row.operationId].length <= 128 && Number.isSafeInteger(row.attempt) && (row.attempt as number) >= 0 && (row.action === "retry" || row.action === "cancel");
+  const command = value as Record<string, unknown>;
+  if (Object.keys(command).length !== 4
+    || !Object.hasOwn(command, "kind")
+    || !Object.hasOwn(command, "operationId")
+    || !Object.hasOwn(command, "attempt")
+    || !Object.hasOwn(command, "action")) return false;
+  const { kind, operationId, attempt, action } = command;
+  return kind === "deferred-load-command"
+    && typeof operationId === "string" && operationId.length > 0 && operationId.length <= 256 && [...operationId].length <= 128
+    && typeof attempt === "number" && Number.isSafeInteger(attempt) && attempt >= 0
+    && (action === "retry" || action === "cancel");
 }

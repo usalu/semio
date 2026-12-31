@@ -1,0 +1,13 @@
+{
+  "scope": {
+    "user": "pin-journal-user",
+    "document": "pin-journal-document"
+  },
+  "edit": "pin-journal-edit",
+  "unrelated": "independent-preview",
+  "phases": {
+    "pending": "pending",
+    "live": "live",
+    "release": "release"
+  }
+}

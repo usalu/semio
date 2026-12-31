@@ -1,0 +1,37 @@
+[
+  {
+    "stage": "guest",
+    "path": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🖇️underlay-kit/〰️paths/🦀️.rs",
+    "before": "2b8fb6c71809f0f3f598cec30adba842c951417d1efc1a478ddbf66e95d62946",
+    "after": "87810f8588bbba8f4702955d8eddcfadaa1018bc23780762fb040477ffc1ad47",
+    "source": "object"
+  },
+  {
+    "stage": "guest",
+    "path": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🖇️underlay-kit/📦️packages/🦀️rust/Cargo.toml",
+    "before": "95d5aafdbb62e09496104ed7e96e6c2361f45584843d17efc56915404889f953",
+    "after": "62e0f4a9bb1d4005f5903ca7eeed0cc9034f18af9af9aca946c820f7cf74cb30",
+    "source": "object"
+  },
+  {
+    "stage": "guest",
+    "path": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🖇️underlay-kit/🧪️tests/🔬️unit/🦀️.rs",
+    "before": "37eddf07c43407469c9cee13af091462bab9017e992fef7d8ed5f03920fe6727",
+    "after": "ae10f6040be5549fe73b0a32ba2af6f0e09e83171d2aa245a57285f0df597de8",
+    "source": "object"
+  },
+  {
+    "stage": "guest",
+    "path": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🖇️underlay-kit/🧪️tests/🔬️unit/🧫️retire.json",
+    "before": null,
+    "after": "97b4149032c99c7731ac37e018e8382dc5bb8044c48a94174294ea23a46436bb",
+    "source": "object"
+  },
+  {
+    "stage": "guest",
+    "path": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🖇️underlay-kit/🧪️tests/🔬️unit/🧫️retire.schema.json",
+    "before": null,
+    "after": "2fab95494c88ccf5b67b6ae52a6662bf3d9c72c512c232d0497eec00ede20739",
+    "source": "object"
+  }
+]

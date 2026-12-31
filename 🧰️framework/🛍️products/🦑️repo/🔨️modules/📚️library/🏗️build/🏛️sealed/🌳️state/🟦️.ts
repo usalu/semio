@@ -22,7 +22,8 @@ export const stateDigestV1=(state:StateV1):string=>sha256V1(JSON.stringify([...s
 
 /** 🗃️ The read-only content store: a file is stored once by the sha256 of its bytes, in a directory nobody writes in place. */
 export class ContentStoreV1{
- constructor(readonly directory:string){}
+ readonly directory:string;
+ constructor(directory:string){this.directory=directory;}
  private path(sha:string):string{return join(this.directory,policy.contents,sha.slice(0,policy.fanout),sha);}
  has(sha:string):boolean{try{return statSync(this.path(sha)).isFile();}catch{return false;}}
  /** 📥️ Stores bytes once: written to a private temporary file, hashed, flushed, made read-only and renamed into place; an existing content is kept (never overwritten) and its modification time is renewed, so the quiet time of the collection counts from the last writer that needed it; a crash leaves only a temporary file that `sweep` removes. Answers the bytes written. */

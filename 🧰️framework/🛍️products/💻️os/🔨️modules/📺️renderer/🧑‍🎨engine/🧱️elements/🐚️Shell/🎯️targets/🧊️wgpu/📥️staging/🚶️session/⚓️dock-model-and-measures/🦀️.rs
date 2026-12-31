@@ -64,11 +64,21 @@ pub fn mobile_panel_reconcile_path(tabs: &[DockTabNode], path: &[String], memory
         kept.push(node.id.clone());
         nodes = &node.children;
     }
-    while let Some(node) = kept.last().and_then(|id| memory.get(id)).and_then(|id| nodes.iter().find(|node| &node.id == id)).or_else(|| nodes.iter().min_by_key(|node| node.order)) {
+    while kept.last().is_none_or(|id| id != FRAMEWORK_CATEGORY_TOOL_ID) {
+        let Some(node) = kept.last().and_then(|id| memory.get(id)).and_then(|id| nodes.iter().find(|node| &node.id == id)).or_else(|| nodes.iter().min_by_key(|node| node.order)) else { break; };
         kept.push(node.id.clone());
         nodes = &node.children;
     }
     kept
+}
+
+/// 🎯️ Projects the current register onto an open Tool category, revealing it on a new armed tool.
+pub fn project_tool_dock_path<'a>(path: &[String], branch: &'a [String], tool: Option<&'a [String]>, changed: bool) -> Option<(&'a [String], bool)> {
+    if path.starts_with(branch) {
+        Some((tool.unwrap_or(branch), false))
+    } else {
+        tool.filter(|_| changed).map(|path| (path, true))
+    }
 }
 
 /// 🌳️ The single tree-unit id a wgpu leaf carries — React's `singleTreeLeaf` id rule.

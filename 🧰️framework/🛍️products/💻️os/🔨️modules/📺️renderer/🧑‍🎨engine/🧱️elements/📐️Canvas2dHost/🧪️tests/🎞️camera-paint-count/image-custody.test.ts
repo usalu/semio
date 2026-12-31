@@ -72,6 +72,94 @@ test("the active scene retains one decode per source and abandons superseded ima
   }
 });
 
+test("a replacement scene starts preview decodes while superseded work is still settling", async () => {
+  const { previous, current, beforeRelease, afterRelease } = fixture.supersededDecodes;
+  const started: string[] = [], cancelled: string[] = [], painted: string[] = [];
+  const originalImage = globalThis.Image;
+  const pending = new Map<string, () => void>();
+  class DeferredImage {
+    src = "";
+    complete = true;
+    naturalWidth = 1;
+    decode(): Promise<void> {
+      started.push(this.src);
+      return new Promise(resolve => pending.set(this.src, resolve));
+    }
+    removeAttribute(name: string): void {
+      if (name === "src") cancelled.push(this.src);
+    }
+  }
+  globalThis.Image = DeferredImage as unknown as typeof Image;
+  let sources = previous;
+  const session = new JsonLayersCanvasSession(() => JSON.stringify(sources.map(src => ({ image: { src } }))), { x: 0, y: 0, zoom: 1 }, () => {});
+  try {
+    await session.attachCanvas(recordingCanvas(painted), 100, 100, 1);
+    expect(started).toEqual(previous);
+    sources = current;
+    session.syncLayersJson();
+    expect(cancelled).toEqual(previous);
+    expect(started.slice(previous.length)).toEqual(beforeRelease);
+    for (const src of previous) pending.get(src)!();
+    await Promise.resolve();
+    expect(started.slice(previous.length)).toEqual(beforeRelease);
+    expect(painted).toEqual([]);
+    pending.get(current[0]!)!();
+    await Promise.resolve();
+    session.renderFrame();
+    expect(started.slice(previous.length)).toEqual(afterRelease);
+    expect(painted).toEqual([current[0]!]);
+  } finally {
+    session.detachGpu();
+    for (const finish of pending.values()) finish();
+    globalThis.Image = originalImage;
+  }
+});
+
+test("panning to an undecoded picture admits it when all work is now offscreen", async () => {
+  const view = fixture.viewportDemand;
+  const started: string[] = [], cancelled: string[] = [], painted: string[] = [];
+  const originalImage = globalThis.Image;
+  const pending = new Map<string, () => void>();
+  class DeferredImage {
+    src = "";
+    complete = true;
+    naturalWidth = 1;
+    decode(): Promise<void> {
+      started.push(this.src);
+      return new Promise(resolve => pending.set(this.src, resolve));
+    }
+    removeAttribute(name: string): void {
+      if (name === "src") cancelled.push(this.src);
+    }
+  }
+  globalThis.Image = DeferredImage as unknown as typeof Image;
+  const layers = JSON.stringify(view.sources.map((src, index) => ({ image: { src, width: 10, height: 10 }, transform: [1, 0, 0, 1, view.centres[index], 0] })));
+  const session = new JsonLayersCanvasSession(() => layers, { x: view.initialCameraX, y: 0, zoom: 1 }, () => {});
+  try {
+    await session.attachCanvas(recordingCanvas(painted), view.width, view.width, 1);
+    expect(started).toEqual(view.initialDecodes);
+    const late = pending.get(view.cancelled[0]!)!;
+    session.updateCamera({ x: view.nextCameraX, y: 0, zoom: 1 });
+    session.renderFrame();
+    expect(started).toEqual([...view.initialDecodes, ...view.painted]);
+    expect(cancelled).toEqual(view.cancelled);
+    session.renderFrame();
+    late();
+    await Promise.resolve();
+    expect(started).toEqual([...view.initialDecodes, ...view.painted]);
+    expect(painted).toEqual([]);
+    pending.get(view.painted[0]!)!();
+    await Promise.resolve();
+    session.renderFrame();
+    expect(painted).toEqual(view.painted);
+    expect(started.at(-1)).toBe(view.cancelled[0]!);
+  } finally {
+    session.detachGpu();
+    for (const finish of pending.values()) finish();
+    globalThis.Image = originalImage;
+  }
+});
+
 test("the mounted Canvas2d session preloads and paints the asset selected by its raster lane", async () => {
   const started: string[] = [];
   const painted: string[] = [];

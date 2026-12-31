@@ -11,10 +11,13 @@
     "worker.ts",
     "worker-dependency.ts",
     "presentation.css",
-    "palette.css"
+    "palette.css",
+    "clipboard-source.json"
   ],
   "worker": "worker.ts",
   "workerDependency": "worker-dependency.ts",
   "style": "presentation.css",
-  "palette": "palette.css"
+  "palette": "palette.css",
+  "localization": "clipboard-source.json",
+  "queriedJson": "queried.json"
 }

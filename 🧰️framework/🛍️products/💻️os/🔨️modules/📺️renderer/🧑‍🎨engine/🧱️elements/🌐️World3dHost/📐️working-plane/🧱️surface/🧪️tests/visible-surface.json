@@ -1,0 +1,33 @@
+{
+  "positions": [0, 0, 0, 1, 0, 0, 0, 1, 0],
+  "cases": [
+    {
+      "id": "nearest drawn surface",
+      "origin": [0.25, 0.25, 4],
+      "instances": [{"id": "far", "z": 0}, {"id": "near", "z": 1}],
+      "cut": null,
+      "hit": [0.25, 0.25, 1]
+    },
+    {
+      "id": "disabled and provisional surfaces",
+      "origin": [0.25, 0.25, 4],
+      "instances": [{"id": "far", "z": 0}, {"id": "disabled", "z": 2, "disabled": true}, {"id": "provisional", "z": 3, "provisional": true}],
+      "cut": null,
+      "hit": [0.25, 0.25, 0]
+    },
+    {
+      "id": "nearest surface removed by the section cut",
+      "origin": [0.25, 0.25, 4],
+      "instances": [{"id": "far", "z": 0}, {"id": "near", "z": 1}],
+      "cut": [0, 0, -1, 0.5],
+      "hit": [0.25, 0.25, 0]
+    },
+    {
+      "id": "all surfaces removed by the section cut",
+      "origin": [0.25, 0.25, 4],
+      "instances": [{"id": "far", "z": 0}, {"id": "near", "z": 1}],
+      "cut": [0, 0, -1, -0.5],
+      "hit": null
+    }
+  ]
+}

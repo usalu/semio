@@ -3,64 +3,117 @@
  *
  * 🧱️ Child module of {@link ../🟦️.tsx | mesh-render}; pinned by `🧪️tests/🪟️scene-images`.
  */
-import { useEffect, useSyncExternalStore } from "../../../⚛️react-port/🟦️.ts";
+import { useCallback, useEffect, useSyncExternalStore } from "../../../⚛️react-port/🟦️.ts";
+import { useLocalDocumentOwnerV1, type LocalDocumentOwnerV1 } from "../../../🗣️Interpreter/🧭️local-document-owner/🟦️.ts";
 import { type WorldImageRecord, type WorldMeshRecord } from "../../🔭️scene-schema/🟦️.ts";
 import { decodeWorldBase64 } from "../📦️mesh-body/🟦️.ts";
 import { WORLD_IMAGE_MIMES } from "../🖼️image-store/🟦️.ts";
 
 export const WORLD_SCENE_IMAGE_SCHEME = "scene-image:";
 
-type Published = ReadonlyMap<string, WorldImageRecord & { readonly key: string }>;
+type Published = ReadonlyMap<string, WorldImageRecord | null>;
 
+const sameImage = (left: WorldImageRecord, right: WorldImageRecord) => left.mime === right.mime && left.base64 === right.base64;
+
+/** 🖼️ Collects scene pictures, withholding an id with conflicting records. */
+export function worldSceneImageRecords(meshes: readonly WorldMeshRecord[]): Published {
+  const images = new Map<string, WorldImageRecord | null>();
+  for (const mesh of meshes) {
+    if (!mesh.image) continue;
+    if (!images.has(mesh.id)) images.set(mesh.id, mesh.image);
+    else {
+      const existing = images.get(mesh.id);
+      if (!existing || !sameImage(existing, mesh.image)) images.set(mesh.id, null);
+    }
+  }
+  return images;
+}
+
+type Bucket = {
+  readonly surfaces: Set<{ images: Published }>;
+  readonly listeners: Set<{ notify: () => void }>;
+  readonly urls: Map<string, { readonly image: WorldImageRecord; readonly url: string }>;
+  unsubscribe: () => void;
+};
+
+/** 🧺️ Keeps each picture and its object URL within one exact document lifetime. */
 export function createWorldSceneImages(url: (bytes: Uint8Array, mime: string) => string, revoke: (url: string) => void) {
-  const surfaces = new Set<Published>();
-  const listeners = new Set<() => void>();
-  const urls = new Map<string, { readonly key: string; readonly url: string }>();
-  const find = (id: string) => {
-    let found: (WorldImageRecord & { readonly key: string }) | null = null;
-    for (const surface of surfaces) {
-      const image = surface.get(id);
-      if (!image) continue;
-      if (found && found.key !== image.key) return null;
+  const owners = new WeakMap<LocalDocumentOwnerV1, Bucket>();
+  const find = (bucket: Bucket, id: string) => {
+    let found: WorldImageRecord | null = null;
+    for (const { images } of bucket.surfaces) {
+      const image = images.get(id);
+      if (image === undefined) continue;
+      if (image === null || (found && !sameImage(found, image))) return null;
       found = image;
     }
     return found;
   };
-  const changed = () => {
-    for (const [id, held] of urls) {
-      if (find(id)?.key === held.key) continue;
-      urls.delete(id);
+  const changed = (bucket: Bucket) => {
+    for (const [id, held] of bucket.urls) {
+      const current = find(bucket, id);
+      if (current && sameImage(current, held.image)) continue;
+      bucket.urls.delete(id);
       revoke(held.url);
     }
-    for (const listener of listeners) listener();
+    for (const listener of [...bucket.listeners]) listener.notify();
+  };
+  const prune = (owner: LocalDocumentOwnerV1, bucket: Bucket) => {
+    if (bucket.surfaces.size || bucket.listeners.size || owners.get(owner) !== bucket) return;
+    bucket.unsubscribe();
+    owners.delete(owner);
+  };
+  const obtain = (owner: LocalDocumentOwnerV1): Bucket => {
+    const existing = owners.get(owner);
+    if (existing) return existing;
+    const bucket: Bucket = { surfaces: new Set(), listeners: new Set(), urls: new Map(), unsubscribe: () => {} };
+    owners.set(owner, bucket);
+    bucket.unsubscribe = owner.subscribeRetirement(() => {
+      bucket.surfaces.clear();
+      changed(bucket);
+      bucket.listeners.clear();
+      owners.delete(owner);
+    });
+    return bucket;
   };
   return {
-    publish(images: Published): () => void {
-      if (images.size === 0) return () => {};
-      surfaces.add(images);
-      changed();
+    publish(owner: LocalDocumentOwnerV1 | null, images: Published): () => void {
+      if (!owner?.active || images.size === 0) return () => {};
+      const bucket = obtain(owner), surface = { images };
+      bucket.surfaces.add(surface);
+      changed(bucket);
       return () => {
-        surfaces.delete(images);
-        changed();
+        if (!bucket.surfaces.delete(surface)) return;
+        changed(bucket);
+        prune(owner, bucket);
       };
     },
-    /** 🔗️ A URL of the picture `id`, made once and freed when no surface holds it any more. */
-    url(id: string): string | undefined {
-      const image = find(id);
+    /** 🔗️ Resolves only pictures published by this active owner. */
+    url(owner: LocalDocumentOwnerV1 | null, id: string): string | undefined {
+      if (!owner?.active) return undefined;
+      const bucket = owners.get(owner);
+      if (!bucket) return undefined;
+      const image = find(bucket, id);
       if (!image || !WORLD_IMAGE_MIMES.includes(image.mime)) return undefined;
-      let held = urls.get(id);
+      let held = bucket.urls.get(id);
       if (!held) {
         try {
-          urls.set(id, (held = { key: image.key, url: url(decodeWorldBase64(image.base64), image.mime) }));
+          bucket.urls.set(id, (held = { image, url: url(decodeWorldBase64(image.base64), image.mime) }));
         } catch {
           return undefined;
         }
       }
       return held.url;
     },
-    subscribe(listener: () => void): () => void {
-      listeners.add(listener);
-      return () => void listeners.delete(listener);
+    subscribe(owner: LocalDocumentOwnerV1 | null, listener: () => void): () => void {
+      if (!owner?.active) return () => {};
+      const bucket = obtain(owner);
+      const subscription = { notify: listener };
+      bucket.listeners.add(subscription);
+      return () => {
+        bucket.listeners.delete(subscription);
+        prune(owner, bucket);
+      };
     },
   };
 }
@@ -71,12 +124,15 @@ export const WORLD_SCENE_IMAGES = createWorldSceneImages(
 );
 
 export function useWorldSceneImagePublication(meshes: readonly WorldMeshRecord[]): void {
-  useEffect(() => WORLD_SCENE_IMAGES.publish(new Map(meshes.flatMap((mesh) => (mesh.image ? [[mesh.id, { ...mesh.image, key: mesh.content ?? mesh.image.base64 }] as const] : [])))), [meshes]);
+  const owner = useLocalDocumentOwnerV1();
+  useEffect(() => WORLD_SCENE_IMAGES.publish(owner, worldSceneImageRecords(meshes)), [owner, meshes]);
 }
 
-/** 🖼️ What an image node draws for `src`: the picture of a scene image name, any other source unchanged. */
+/** 🖼️ Scene image names resolve within the current document; other sources pass through unchanged. */
 export function useWorldSceneImageSource(src: string | undefined): string | undefined {
+  const owner = useLocalDocumentOwnerV1();
   const id = src?.startsWith(WORLD_SCENE_IMAGE_SCHEME) ? src.slice(WORLD_SCENE_IMAGE_SCHEME.length) : null;
-  const read = () => (id === null ? src : WORLD_SCENE_IMAGES.url(id));
-  return useSyncExternalStore(WORLD_SCENE_IMAGES.subscribe, read, read);
+  const subscribe = useCallback((listener: () => void) => id === null ? () => {} : WORLD_SCENE_IMAGES.subscribe(owner, listener), [owner, id]);
+  const read = useCallback(() => id === null ? src : WORLD_SCENE_IMAGES.url(owner, id), [owner, id, src]);
+  return useSyncExternalStore(subscribe, read, read);
 }

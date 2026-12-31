@@ -1,0 +1,12 @@
+{
+  "curve": [[0, 0], [4, 0], [4, 6]],
+  "vertex": 2,
+  "gripOffset": -18,
+  "coveredCurve": [[0, 0], [20, 0]],
+  "move": [0, 3],
+  "collapse": [0, -6],
+  "elements": [3, 7],
+  "expectedCurve": [[0, 0], [4, 0], [4, 9]],
+  "initialPlaced": 1,
+  "finalPlaced": 2
+}

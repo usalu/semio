@@ -1,0 +1,7 @@
+{
+  "script": "/candidate/suite/bim-editor-speed.ts",
+  "origin": "http://127.0.0.1:6302",
+  "model": "house",
+  "output": "/ticket/generated/house.json",
+  "command": ["capacity", "run", "--memory=3072", "--cpu=1", "--", "repo", "tools", "exec", "--light", "bun", "--", "/candidate/suite/bim-editor-speed.ts", "--url", "http://127.0.0.1:6302", "--model", "house", "--out", "/ticket/generated/house.json"]
+}

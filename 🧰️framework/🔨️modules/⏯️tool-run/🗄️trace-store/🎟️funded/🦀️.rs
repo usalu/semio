@@ -443,6 +443,18 @@ impl ToolRunTraceStore {
     }
 }
 
-#[cfg(test)]
-#[path = "🧪️tests/🦀️.rs"]
-mod tests;
+#[cfg(feature = "testkit")]
+#[doc(hidden)]
+impl ToolRunTraceStore {
+    pub fn fixture_replace_record(&mut self, key: u64, record: ToolRunTraceRecord) {
+        self.data.replace(key, record, false);
+    }
+
+    pub fn fixture_compaction_started(&self) -> bool {
+        self.compaction.first().is_some_and(|state| state.rank != 0)
+    }
+
+    pub fn fixture_retirement_pending(&self) -> bool {
+        self.retiring || !self.compaction.is_empty()
+    }
+}

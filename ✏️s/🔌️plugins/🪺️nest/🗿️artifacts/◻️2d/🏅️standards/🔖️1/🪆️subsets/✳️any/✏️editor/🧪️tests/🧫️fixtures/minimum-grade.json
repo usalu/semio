@@ -1,0 +1,16 @@
+{
+  "cases": [
+    {
+      "value": "2",
+      "expected": 2
+    },
+    {
+      "value": "0",
+      "expected": 0
+    },
+    {
+      "value": "",
+      "expected": null
+    }
+  ]
+}

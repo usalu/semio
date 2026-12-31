@@ -459,8 +459,9 @@ test("the adoption fallback of a refused current command is declared by the poli
  const{sealedAdoptionEnvironmentV1}=await import("../../🟦️.ts"),green=(await import("../../../../⚡️caching/🚀️bootstrap/🛰️fleet-fetch/🟢️green-generation/🟦️.ts")).GREEN_GENERATION_POLICY_V1,adoption=policyData.promotion.adoption;
  expect(adoption.environment).toBe(green.sourceEnvironment);expect([...adoption.from].sort()).toEqual([green.sourceGreen,green.sourceHeal].sort());expect(adoption.to).toBe(green.sourceAdopt);
  expect(adoption.from).not.toContain(green.sourceLive);expect(adoption.from).not.toContain(adoption.to);
- for(const source of adoption.from)expect(sealedAdoptionEnvironmentV1({[adoption.environment]:source}),source).toEqual({[adoption.environment]:adoption.to});
- for(const environment of[{},{[adoption.environment]:""},{[adoption.environment]:green.sourceLive},{[adoption.environment]:adoption.to},{SEMIO_OTHER:"green"}])expect(sealedAdoptionEnvironmentV1(environment),JSON.stringify(environment)).toBeUndefined();
+ for(const command of adoption.commands)for(const source of adoption.from)expect(sealedAdoptionEnvironmentV1(["repo",...command],{[adoption.environment]:source}),source).toEqual({[adoption.environment]:adoption.to});
+ for(const environment of[{},{[adoption.environment]:""},{[adoption.environment]:green.sourceLive},{[adoption.environment]:adoption.to},{SEMIO_OTHER:"green"}])expect(sealedAdoptionEnvironmentV1(adoption.commands[0]!,environment),JSON.stringify(environment)).toBeUndefined();
+ expect(sealedAdoptionEnvironmentV1(["dev","browser-site","remodel","release"],{[adoption.environment]:green.sourceGreen})).toBeUndefined();
 });
 
 test("a readiness stage command promotes a drifted tree that was quiet for the stage window at once (no check window, no background refresh), keeps the snapshot of a moving or blocked tree, and the stage window is the quiet window of the source-in-flux gate",async()=>{

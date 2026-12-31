@@ -1,0 +1,9 @@
+# Draw nested masks, visible coverage and authored preparation
+
+An authored mask can itself be clipped by another mask. Prepared picking previously recorded the outer matte whenever its raw geometry held the point, even when its own inner matte removed that point. The authored two-level fixture produced a phantom hit at (5, 5) against transparent Sharp pixels in 20261230T173538287Z-47787-nnpl07. The same fixture now checks both point results across grants 1, 7 and 4096 and verifies cached selection, uncached selection and artboard framing against the actual nested width of 2.
+
+The prepared TS and native queries limit each matte to already-resolved descendant coverage before recording it. Scene framing and selection bounds accumulate nested masks from their prepared back-to-front order and clip a member only by the scopes inside its own matte. The TypeScript query suite passed 12 tests in 20261230T173726097Z-4115-4qsyw2. The corresponding Rust case uses the same authored fixture and was requested in 20261230T173753195Z-18474-gh04iy.
+
+The host selection and hover tests passed 33 cases in 20261230T173631241Z-75976-s6gjjm, including active path and circle mattes, transformed and nested cases, transparent luminance and actual context-target behavior. Unknown media coverage is treated conservatively. Authored preparation now retains the chosen mask scope even when that child is hidden. Its complete TypeScript preparation suite passed 120 cases in 20261230T173727172Z-4798-4f0yay, including independent Sharp renders of implicit and explicit hidden sources and the geometric zero-opacity rule for clip mode.
+
+Native test results and a fresh browser release remain pending. A precise crossing selection for a rectangle wholly inside a complex mask hole remains a separate issue because the current region query conservatively uses each mask's bounding extent.

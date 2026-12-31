@@ -13,7 +13,7 @@ import { WindowInstanceIdContext } from "../../🗣️Interpreter/🌉️scene-h
 import { World3dHost } from "../🟦️.tsx";
 import { World3dCameraSyncContext } from "../🪟️window-view-store/🟦️.tsx";
 import { KeptViewDocumentContext } from "../../💾️kept-view/🟦️.ts";
-import { handWorld3dCameraV1, world3dPicturedV1, World3dPictureContext, world3dShownV1 } from "./🪞️shown/🟦️.ts";
+import { createShownWorld3dV1, handWorld3dCameraV1, World3dPictureContext, world3dShownV1 } from "./🪞️shown/🟦️.ts";
 import {
   forgetLastPictureV1,
   lastPictureDigestV1,
@@ -118,6 +118,7 @@ export type LastPictureProps = Readonly<{
 /** 🖼️ Shows the picture of the document the page is about to open, only when it matches the saved bytes exactly. */
 export function LastPictureViewV1({ folder, locale, records: held, opening = documentOpeningV1, page, children }: LastPictureProps): React.ReactElement | null {
   const [picture, setPicture] = React.useState<LastPictureV1 | null>(null);
+  const [pictured] = React.useState(createShownWorld3dV1);
   const state = React.useSyncExternalStore(opening.subscribe, opening.get, opening.get);
   const [notice, setNotice] = React.useState(0);
   const begun = React.useRef(false);
@@ -180,7 +181,7 @@ export function LastPictureViewV1({ folder, locale, records: held, opening = doc
     };
     let frame = 0;
     const replace = () => {
-      for (const pictured of world3dPicturedV1.all()) if (navigated.current.has(pictured.windowId)) handWorld3dCameraV1(pictured.windowId, pictured.camera);
+      for (const shown of pictured.all()) if (navigated.current.has(shown.windowId)) handWorld3dCameraV1(documentId, shown.windowId, shown.camera);
       frame = requestAnimationFrame(() => (frame = requestAnimationFrame(end)));
     };
     const judge = () => {
@@ -262,7 +263,7 @@ export function LastPictureViewV1({ folder, locale, records: held, opening = doc
   return (
     <section aria-label={text(LAST_PICTURE_TEXT_V1.region)} data-semio-last-picture="" className="absolute z-[45] bg-background text-foreground" style={{ top: area.top, right: area.right, bottom: area.bottom, left: area.left }}>
       <style>{'#semio-boot[role="status"]{display:none!important}'}</style>
-      <World3dPictureContext.Provider value={true}>
+      <World3dPictureContext.Provider value={pictured}>
         {windows.map((shown) => (
           <div
             key={shown.id}

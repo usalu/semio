@@ -39,6 +39,7 @@
         "poses"
       ],
       "appendContentOps": 0,
+      "qualityAppendOps": 0,
       "commitReconstructionOps": 0,
       "lastStep": {
         "args": [
@@ -78,10 +79,10 @@
         "warning:matchAmbiguous",
         "warning:matchAmbiguous"
       ],
-      "verdicts": 52763,
+      "verdicts": 53700,
       "counters": {
         "cameras": 8,
-        "densePoints": 34919,
+        "densePoints": 35848,
         "framesAccepted": 8,
         "framesRejected": 0,
         "keypoints": 4616,
@@ -101,12 +102,13 @@
         "texturing",
         "products"
       ],
-      "appendContentOps": 11,
+      "appendContentOps": 13,
+      "qualityAppendOps": 1,
       "commitReconstructionOps": 1,
       "registeredFrameRatio": 1,
       "lastStep": {
         "args": [
-          31
+          34
         ],
         "kind": "success",
         "reason": "resultReady"
@@ -142,10 +144,10 @@
         "success:frameAccepted",
         "success:frameAccepted"
       ],
-      "verdicts": 268627,
+      "verdicts": 270173,
       "counters": {
         "cameras": 36,
-        "densePoints": 33490,
+        "densePoints": 35006,
         "framesAccepted": 36,
         "framesRejected": 0,
         "keypoints": 20791,
@@ -165,12 +167,13 @@
         "texturing",
         "products"
       ],
-      "appendContentOps": 12,
+      "appendContentOps": 14,
+      "qualityAppendOps": 1,
       "commitReconstructionOps": 1,
       "registeredFrameRatio": 1,
       "lastStep": {
         "args": [
-          64
+          67
         ],
         "kind": "success",
         "reason": "resultReady"

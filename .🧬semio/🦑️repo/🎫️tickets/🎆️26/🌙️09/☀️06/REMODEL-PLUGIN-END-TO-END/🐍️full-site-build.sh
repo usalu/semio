@@ -1,5 +1,5 @@
 #!/bin/sh
-# 🏗️ One complete site build: component (takes the build lock, about 70 minutes), the site patches of ~/.rb/pg, the bundle and a staged copy of the site folder. Delivers nothing; publish with 🐍️site-publish.py after the journeys pass. Usage (repo root): sh <this file>
+# 🏗️ One complete site build: component (takes the build lock, about 70 minutes), the site patches of ~/.rb/pg, the bundle and a staged copy of the site folder. Delivers nothing; verify and install with 📜️install-remodel-pages.ts after the journeys pass. Usage (repo root): sh <this file>
 ticket="$(cd "$(dirname "$0")" && pwd)"
 log="$ticket/🗑️generated/full-site-build.log"
 exec > "$log" 2>&1
@@ -17,6 +17,5 @@ bun=/Users/ueli/Library/Caches/semio/runtimes/bun/90987a3a16d7db556d886ac3d551e7
 [ -f "$worker" ] && "$bun" "$ticket/📜️shard-worker-regen.ts" "$worker" && "$bun" build --no-bundle "$worker" > /dev/null && grep -q 'semio.boot-progress' "$worker" || { echo "RESULT shard worker failed"; exit 6; }
 echo "shard worker written from the build copy"
 candidate="$ticket/🗑️generated/candidate"
-mkdir -p "$candidate/.git"
 python3 -I "$ticket/🐍️site-publish.py" "$ticket/🗑️generated/site" "$candidate" || { echo "RESULT staging failed"; exit 4; }
 echo "RESULT ok $(date '+%F %T')"

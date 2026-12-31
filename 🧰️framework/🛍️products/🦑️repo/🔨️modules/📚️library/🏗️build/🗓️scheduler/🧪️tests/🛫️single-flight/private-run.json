@@ -1,0 +1,5 @@
+[
+  {"name":"two equal runs that may be joined","joinable":true,"starts":2,"requests":2,"reads":2,"runs":1},
+  {"name":"two equal private runs","joinable":false,"starts":2,"requests":0,"reads":0,"runs":2},
+  {"name":"one private run","joinable":false,"starts":1,"requests":0,"reads":0,"runs":1}
+]

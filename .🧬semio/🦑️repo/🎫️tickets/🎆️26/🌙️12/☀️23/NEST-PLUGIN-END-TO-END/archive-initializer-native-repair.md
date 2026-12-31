@@ -1,0 +1,7 @@
+# Archive initializer native repair
+
+The frozen native build failed at `EnvelopeJobs::advance_archive_parent`: `ArtifactApp` did not declare `build_original_archive_initializer`. The live tree had the same missing method. The archive admission already quotes `original_genesis_initializer_demand`, constructs the job under original construction authority, and then transfers the original head and envelope with owner catalog.
+
+Restored the trait method in `📜️declaration/🧩️app/🎛️artifact-app-trait/🦀️.rs`. It wraps `ArtifactStoreReplayInitializer::<Snapshot, Mutation, AppDocumentStoreOwnerProducer<Self>>::awaiting_envelope` with `ArtifactStoreInitializationJob::new`, using the same concrete replay initializer and cancellation allocation priced by the existing demand. The original actor, operation and generation flow unchanged; no envelope or owner custody was changed.
+
+The language-neutral `archive-contract.json` and Bun/SQLite `archive-contract.test.ts` now check that the declared constructor uses the awaiting-envelope owner, its demand quotes that owner, and the mounted ingress calls both. A direct source assertion confirmed all four conditions. The managed test-file call did not finish in approximately 70 seconds and was stopped to avoid contending with the native recapture; its result and native compilation remain unverified. Existing replay unit tests exercise the awaiting-envelope owner separately.

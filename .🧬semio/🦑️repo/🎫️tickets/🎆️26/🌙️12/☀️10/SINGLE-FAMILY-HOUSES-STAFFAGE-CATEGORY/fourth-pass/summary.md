@@ -41,9 +41,15 @@ All five styles of all eight houses are redrawn after the new designs and live: 
 
 **Real openings (`styles/openings.md`).** The first redraw still had panes lying 30 to 40 mm in front of closed walls, in every style; no validator sees that. All 40 renditions were rebuilt: walls with cut openings, glass set back behind the wall face, an empty space behind it that ends on an inner surface. Proof per style: `openings-check.py` (rays through every pane), blocked 0 at all four scales. Looked at: a sheet of all houses and one open leaf per house in every style.
 
+## Pipes
+
+Measured on the finished houses, not on their construction (`../assets/shell/pipes.py`, tested): no kink and one constant diameter in every pipe; bends of one constant radius (courtyard 0.80 m, garden 1.60 m, stacked 1.2 m, twin 0.73 m), elliptical or basket arches over the courts (corner, hillside, street) and the quarter ellipse of the slope house; the tightest bend is 4.9 diameters (guard of the roof stair of the corner house; the frames of the small gates 3.3). Every end meets its plate, saddle or coping. All ends and bends were also looked at enlarged in the 1:50 model (`../perfection/joints.ts`, 66 pictures). One detail was missing and is added: the foot plates under the frame of the court gate of the street house. The thin handrails of the stairs are held by wall brackets and not counted.
+
 ## Structure
 
 `stability.md`: with EPS alone between them the thin skins would buckle in most cantilevers. Glass-fibre pins in the walls and lattice girders with glass-fibre diagonals in the slabs tie them; buckling load at least 3.3 times the design force everywhere. Kit: `../assets/shell/stability.py` with tests, closed forms checked against SciPy. Every house carries the result in its structural assumptions. The girders of all floors and roofs are modelled at 1:50 and cut in the sections (`../assets/shell/ties.py`, tested; an independent check finds each inside its core). Under the overhangs of the corner house, where the floor has a second EPS layer, they run through both down to the lower skin.
+
+A second check (`../assets/shell/shear.py`, `deck.py`, tested) carries the shear of the cantilevers through the walls with every window in place and looks at cracking and vibration of the decks. It found two faults, both corrected: the bridge walls of the corner house needed a heavier mesh (Q335A), and the sports roof of the street house was too thin (0.45 m, now 0.55 m; top storey 2.60 m clear; the loggia opening 0.10 m lower, in the five styles too). Every house carries the result among its structural assumptions. Proof after it: 8 of 8 VALID (street house with volumes, the geometry of the others is unchanged), 4 of 4 silhouettes of the street house, 25 of 25 scenarios, 40 renditions with 0 problems.
 
 ## Drawings
 
@@ -58,15 +64,26 @@ Looked at for all eight houses: the three standard views at all four scales, and
 7. all houses: surfaces wholly covered by nearer ones still drew the parts of their edges that ran along an edge in front, so outlines were half thick and half thin, and covered parts of the same metal erased pieces of roof edges. `../assets/shell/visible.py` (tested) takes covered surfaces out of the drawings, up to two thirds of the shapes of a house;
 8. garden, courtyard and street house: the outside stairs had no treads in the roof plan.
 
+## Corners
+
+Every corner of the cut layers in all floor plans and sections at 1:50 was enlarged and looked at (`../perfection/corners.ts`, about 200 pictures). Above ground the layers were right: insulation without a gap, skins joined, cantilever edges closed. Below ground and at the stairs EPS lay open in six houses, 44 places in all, found with `../assets/shell/closed.py` (tested in `test_closed.py`; it prints every stretch of a cut core that no concrete covers):
+
+- **Wall foot** (courtyard, hillside, slope, stacked house): the EPS of wall and inner skin stood on the soil. The lower skin of the raft now runs under the wall to the outer skin; EPS and inner skin stand on it.
+- **Slab edge at the stairwell** (slope, street, twin house): closed with 60 mm concrete all round. The 30 mm lining of the courtyard house has the same 60 mm now.
+- **Core walls of the street house**: closed with concrete at both ends.
+- **Lift overrun of the hillside house**: stands on the upper skin of the roof instead of the pavers.
+
+Now `closed.py` finds 0 open places in all eight houses, and all corners of the changed houses were looked at again. The girders follow the smaller cores, because they are clipped to them.
+
 ## Final proof
 
-On the final files: `r3-validate --volumes` VALID for all eight houses, silhouette gate 32 of 32 PASS, official house tests (run directly) 25 of 25 scenarios agree. All of this was repeated after the slab girders and the drawing corrections; the style check gives again 40 renditions, 160 scales, 0 problems.
+On the final files: `r3-validate --volumes` VALID for all eight houses, silhouette gate 32 of 32 PASS, official house tests (run directly) 25 of 25 scenarios agree. All of this was repeated after the slab girders and the drawing corrections; the style check gives again 40 renditions, 160 scales, 0 problems. After the corner corrections the six changed houses were proved again: 6 VALID, 24 of 24 silhouettes, 25 of 25 scenarios, 30 renditions with 0 problems. The roof area of the hillside house is measured anew (387.1 m²).
 
 ## Remains
 
 - `repo test-file` does not run on this machine (exit 75, blocker g1-m03-542; its own remedy ends the same way). The five house test files were run directly instead, subject against oracle with the exact comparison (`house-tests/`).
-- Seen on the release site: all eight houses, realistic and in all five styles, as 1:50 model from the front and from behind (96 views). One fault found and fixed: in the watercolour slope house the north wall of the low wing had no outer skin, so one saw the inner finish (`skin-bar-north`; style check 0 problems, openings blocked 0, seen on the development site). Finer than 1:50 there is nothing, the coarser scales were seen as rendered sheets.
-- Release build of the site: made on 2026-12-28 at 16:46 with `repo --tool=semio run @teaching/staffage-site:build --configuration=release --exclude-dependencies` (5281 files; all eight houses with their girders are in it). The site itself was built, the command then ended with exit 1 in its cache bookkeeping ("The original cache store was replaced"). The output lies in `.cache/b/p/m/vite/release/78d02bc9e3db077a/out`. It does not contain the later watercolour correction: since 17:53 the tool refuses every build, because `bun.lock` lists the element PointPlot of another worker whose `package.json` has not arrived (blocker g1-m03-553). Build once more when it has. Nothing is committed or deployed.
+- Seen on the final release site: all eight houses, realistic and in all five styles, as 1:50 model from the front and from behind (96 views, no fault). One fault was found on the first release and fixed: in the watercolour slope house the north wall of the low wing had no outer skin (`skin-bar-north`; style check 0 problems, openings blocked 0). The coarser scales were seen as rendered sheets.
+- Release build of the site: made on 2026-12-29 at 00:49 with all houses, girders and the watercolour correction (exit 0, 5280 files), kept in `.cache/scratch/staffage-site-release-2026-12-29`. The regular `repo run …:build` could not install its packages again (dependencies image full, blocker g1-m03-553), so the same bundling step ran as `repo tools exec bun -- x vite build --mode release --minify esbuild --config ../../🏗️builder/🌐️vite/🟦️.ts --configLoader native --outDir <folder>` in the site package. The files equal those of the first regular release (2026-12-28 16:46) by name, without the record file of the build tool. The newest build (2026-12-29 18:17, 5280 files, with the corner, structural and gate corrections and the catalogue as it stood then) lies in the Pages checkout `/Users/ueli/Documents/staffage.semio-tech.com`, compared byte for byte and checked with `../release/check-release-artifact.mjs --require-current`; the street house in all styles and the corner house were opened on it. Its owner commits and pushes it.
 - Structural figures are a preliminary check, not a code verification: see the list in `stability.md`. An engineer has to verify them before anything is built.
 - The wall pins are named in the texts, not modelled (thousands of 12 mm parts inside the core per house). The weight of the slab girders, about 0.1 %, is not in the mass figures.
 - Styles: the spaces behind the glass are plain surfaces, not furnished rooms; coarse scales leave some small windows out. The aquarell palette has no violet, turquoise or orange; those pipes take the nearest pigment.

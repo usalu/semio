@@ -14,28 +14,33 @@ export const DRAW_VITE_WITNESS_INPUTS = [
   "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🌐️browser-store/📚️library/🟦️.ts",
   "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🌐️browser-store/🤝️handover/🟦️.ts",
   "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📚️DocumentLibrary/🪝️shell/🟦️.tsx",
+  "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📚️DocumentLibrary/🧬️schema/🔣️.json",
   "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📚️DocumentLibrary/🟦️.tsx",
   "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🗂️layers-session/🟦️.ts",
   "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/👆️pointer-lane/🟦️.ts",
   "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🎯️input-ledger/🟦️.ts",
   "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/📷️camera-math/🟦️.ts",
+  "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🧭️open-with/📋️clipboard-source.json",
 ] as const;
+
+export const GLTF_VITE_WITNESS_INPUTS = ["✏️s/🧑‍💻dev/🎭️variants/🧊️stdio-gltf/🚀️entry/🟦️.ts"] as const;
+export const GLTF_VITE_WITNESS_OWNER = "os-dev:stdio-gltf:react";
 
 type Row = { readonly path: string; readonly bytes: number; readonly sha256: string };
 
 export const DRAW_VITE_WITNESS_INPUT_LIMIT = 4096;
 export const DRAW_VITE_WITNESS_BYTE_LIMIT = 4_194_304;
 
-/** 🧭️ Recognizes ordinary authored code and stylesheet coordinates in the workspace source graph. */
+/** 🧭️ Recognizes ordinary authored code, JSON, and stylesheet coordinates in the workspace source graph. */
 export function isDrawViteSourcePath(path: string): boolean {
-  return !isAbsolute(path) && !/[\\:?\u0000#]/u.test(path) && /\.(?:[cm]?[jt]sx?|css)$/u.test(path)
+  return !isAbsolute(path) && !/[\\:?\u0000#]/u.test(path) && /\.(?:[cm]?[jt]sx?|css|json)$/u.test(path)
     && !path.split("/").some(part => !part || part.startsWith(".") || part === "node_modules");
 }
 
 /** 🪡️ Tracks the actual bytes Vite consumes from ordinary workspace code modules. */
-export function drawSourceWitnessV2(workspace: string, inputs: readonly string[] = DRAW_VITE_WITNESS_INPUTS) {
+export function drawSourceWitnessV2(workspace: string, inputs: readonly string[] = DRAW_VITE_WITNESS_INPUTS, owner = "os-dev:draw:react") {
   const root = resolve(workspace), required = new Map<string, Row>();
-  if (inputs.length !== DRAW_VITE_WITNESS_INPUTS.length || new Set(inputs).size !== inputs.length || inputs.some(path => !isDrawViteSourcePath(path))) throw Error("The complete set of repository-relative Draw inputs is required");
+  if ((owner === "os-dev:draw:react" ? inputs.length !== DRAW_VITE_WITNESS_INPUTS.length : owner !== GLTF_VITE_WITNESS_OWNER || inputs.length === 0) || new Set(inputs).size !== inputs.length || inputs.some(path => !isDrawViteSourcePath(path))) throw Error("The complete set of repository-relative Draw inputs is required");
   const consumed = new Map<string, Row>(), watched = new Set<string>();
   let startedAt = 0;
   const observe = (path: string) => distributionFileWitness(join(root, path), path);
@@ -107,7 +112,7 @@ export function drawSourceWitnessV2(workspace: string, inputs: readonly string[]
       const names = new Set(rows.map(row => row.path)), startup = [...evidence.startup];
       if (startup.length > 2048 || new Set(startup).size !== startup.length || startup.some((path, index) => !names.has(path) || index > 0 && distributionPathOrder(startup[index - 1]!, path) >= 0)) throw Error("Draw Vite startup asset set invalid");
       for (const path of startup.filter(path => path.endsWith(".css"))) if (hasDrawStartupCssImport(await readFile(join(output, path), "utf8"))) throw Error("Draw Vite startup stylesheet has unresolved imports: " + path);
-      const manifest = { version: 2 as const, owner: "os-dev:draw:react" as const, inputs: captured, outputs: rows, startup };
+      const manifest = { version: 2 as const, owner, inputs: captured, outputs: rows, startup };
       const json = JSON.stringify(manifest) + "\n";
       if (Buffer.byteLength(json) > DRAW_VITE_WITNESS_BYTE_LIMIT) throw Error("Draw Vite witness size exceeded");
       await writeFile(join(output, DRAW_VITE_WITNESS), json, { flag: "wx" });
@@ -117,8 +122,8 @@ export function drawSourceWitnessV2(workspace: string, inputs: readonly string[]
 }
 
 /** 🏗️ Observes ordinary inputs in the main bundle and each separate Vite worker build. */
-export function drawSourceWitnessPluginsV2(workspace: string, inputs: readonly string[] = DRAW_VITE_WITNESS_INPUTS) {
-  const witness = drawSourceWitnessV2(workspace, inputs);
+export function drawSourceWitnessPluginsV2(workspace: string, inputs: readonly string[] = DRAW_VITE_WITNESS_INPUTS, owner = "os-dev:draw:react") {
+  const witness = drawSourceWitnessV2(workspace, inputs, owner);
   type WatchFiles = { getWatchFiles(): string[] };
   type Observer = OwnedBuildPlugin & { transform(code: string, id: string): Promise<null>; buildEnd(this: WatchFiles, error?: Error): Promise<void> };
   const observer = (name: string): Observer => ({
@@ -156,5 +161,6 @@ export function drawPagesSourceWitnessV2(workspace: string, selection: Readonly<
   command: string; profile: string; variant: string; renderer: string; staticSite?: string;
 }>, inputs?: readonly string[]) {
   const { command, profile, variant, renderer, staticSite } = selection;
+  if (command === "build" && profile === "release" && variant === "stdio-gltf" && renderer === "react" && staticSite === "1") return drawSourceWitnessPluginsV2(workspace, inputs ?? GLTF_VITE_WITNESS_INPUTS, GLTF_VITE_WITNESS_OWNER);
   if (command === "build" && profile === "release" && variant === "draw" && renderer === "react" && staticSite === "1") return drawSourceWitnessPluginsV2(workspace, inputs);
 }

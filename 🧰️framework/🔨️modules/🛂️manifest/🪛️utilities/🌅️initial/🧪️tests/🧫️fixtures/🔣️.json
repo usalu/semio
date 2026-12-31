@@ -3,11 +3,19 @@
     {
       "id": "process-workpiece-first-admission",
       "windowId": "process-workpiece",
-      "utilityIds": ["select", "cut", "drill", "attach"],
+      "utilityIds": [
+        "select",
+        "cut",
+        "drill",
+        "attach"
+      ],
       "initialUtilityId": "select",
       "activeUtilityByWindowId": {},
       "activeToolId": null,
-      "expected": { "write": true, "utilityId": "select" }
+      "expected": {
+        "write": true,
+        "utilityId": "select"
+      }
     },
     {
       "id": "fresh-draw-does-not-infer-first-reference",
@@ -123,7 +131,7 @@
       }
     },
     {
-      "id": "fresh-window-during-mode-tool-is-cleared",
+      "id": "fresh-window-during-app-tool-keeps-initial",
       "windowId": "drawing-canvas",
       "utilityIds": [
         "selectMarquee",
@@ -135,7 +143,7 @@
       "activeToolId": "operation",
       "expected": {
         "write": true,
-        "utilityId": null
+        "utilityId": "selectDirect"
       }
     },
     {
@@ -208,6 +216,24 @@
       "expected": {
         "write": false,
         "utilityId": null
+      }
+    },
+    {
+      "id": "armed-tool-other-windows-unchanged",
+      "windowId": "board-new",
+      "utilityIds": [
+        "inspect",
+        "move"
+      ],
+      "initialUtilityId": "move",
+      "activeUtilityByWindowId": {
+        "board-old": "inspect",
+        "canvas": null
+      },
+      "activeToolId": "draw",
+      "expected": {
+        "write": true,
+        "utilityId": "move"
       }
     }
   ]

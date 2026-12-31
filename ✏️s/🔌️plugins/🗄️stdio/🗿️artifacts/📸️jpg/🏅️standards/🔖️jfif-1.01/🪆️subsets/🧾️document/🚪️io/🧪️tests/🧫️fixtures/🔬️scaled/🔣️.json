@@ -1,4 +1,5 @@
 {
+ "rowBudget": { "width": 2048, "height": 2048, "rows": 4, "initializedBytes": 32768 },
  "full": {
   "meanTolerance": 2.0,
   "maximumTolerance": 10

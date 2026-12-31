@@ -76,6 +76,9 @@ pub struct GltfDiff {
     #[state(artifact)]
     #[value(default, skip_serializing_if = "Option::is_none")]
     pub source_form: Option<GltfSourceForm>,
+    #[state(artifact)]
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    pub omitted_opaque_glb_chunks: Option<bool>,
 }
 
 impl GltfDiff {
@@ -101,6 +104,7 @@ impl GltfDiff {
             && self.extensions.is_none()
             && self.extras.is_none()
             && self.source_form.is_none()
+            && self.omitted_opaque_glb_chunks.is_none()
     }
 }
 
@@ -218,6 +222,7 @@ impl protocol::DiffRegions for GltfDiff {
         if self.source_form.is_some() {
             paths.push("sourceForm".to_string());
         }
+        if self.omitted_opaque_glb_chunks.is_some() { paths.push("omittedOpaqueGlbChunks".to_string()); }
         paths.sort();
         paths.dedup();
         protocol::TouchedPaths { paths }
@@ -271,6 +276,7 @@ impl protocol::ColdMutationDiff<GltfSnapshot> for GltfDiff {
         if other.source_form.is_some() {
             self.source_form = other.source_form;
         }
+        if other.omitted_opaque_glb_chunks.is_some() { self.omitted_opaque_glb_chunks = other.omitted_opaque_glb_chunks; }
     }
 
     fn apply(&self, unpublished: &mut GltfSnapshot, capability: protocol::ApplyCapability) -> protocol::MutationApplyResult<()> {
@@ -340,6 +346,7 @@ impl protocol::ColdMutationDiff<GltfSnapshot> for GltfDiff {
         if let Some(v) = self.source_form {
             next.source_form = v;
         }
+        if let Some(v) = self.omitted_opaque_glb_chunks { next.omitted_opaque_glb_chunks = v; }
         Ok(next)
     
         })(&*unpublished)?;
@@ -379,6 +386,7 @@ impl protocol::ColdDiffAlgebra<GltfSnapshot> for GltfDiff {
             extensions: self.extensions.as_ref().map(|_| doc.extensions.clone()),
             extras: self.extras.as_ref().map(|_| doc.extras.clone()),
             source_form: self.source_form.map(|_| base.source_form),
+            omitted_opaque_glb_chunks: self.omitted_opaque_glb_chunks.map(|_| base.omitted_opaque_glb_chunks),
         }
     }
 }
@@ -430,6 +438,7 @@ pub fn demo_diff_cases() -> Vec<GltfDiff> {
         extensions: Some(Some(GltfJson::Bool(true))),
         extras: Some(None),
         source_form: Some(GltfSourceForm::Glb),
+        omitted_opaque_glb_chunks: Some(true),
     };
     vec![GltfDiff::default(), rich]
 }

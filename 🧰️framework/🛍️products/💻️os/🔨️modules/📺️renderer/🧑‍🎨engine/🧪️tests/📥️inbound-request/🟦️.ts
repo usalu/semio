@@ -337,6 +337,7 @@ describe("a surface cancel aborts the in-flight extension request", () => {
 
     expect(abortExtensionRequestsForActor(actorKey, "cancelled by cancelPreviewEval")).toBe(1);
     expect(observed.signal?.aborted).toBe(true);
+    expect(observed.signal?.reason).toBe("cancelled by cancelPreviewEval");
 
     await settled;
     expect(complete).toHaveBeenCalledOnce();

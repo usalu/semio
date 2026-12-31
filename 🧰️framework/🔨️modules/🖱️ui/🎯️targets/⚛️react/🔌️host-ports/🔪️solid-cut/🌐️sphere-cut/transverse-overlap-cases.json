@@ -1,0 +1,32 @@
+[
+  {
+    "name": "overlapping transverse cutters with separate rims",
+    "subject": {
+      "center": [
+        0,
+        0,
+        0
+      ],
+      "radius": 3
+    },
+    "cutters": [
+      {
+        "center": [
+          2,
+          2,
+          0
+        ],
+        "radius": 2.1
+      },
+      {
+        "center": [
+          2,
+          -2,
+          0
+        ],
+        "radius": 2.1
+      }
+    ],
+    "volumeOverPi": 25.575654004030575
+  }
+]

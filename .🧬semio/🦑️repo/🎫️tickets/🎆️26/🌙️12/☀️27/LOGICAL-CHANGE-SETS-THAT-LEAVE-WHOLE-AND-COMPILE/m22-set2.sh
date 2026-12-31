@@ -1,0 +1,4 @@
+#!/bin/sh
+# usage: m22-set2.sh send | m22-set2.sh <sha256 of the sent source> [worker=g1-m21] ; first portion of g1-m22's own work, compiled on another worker because people work on g1-m22: semio-os-vcs and its tests, --lib, one compile job. `send` names the folder: it goes to the content store and the job is turned away while the mark is closed. The real exit code stands in the last line of the log.
+G="$(cd "$(dirname "$0")" && pwd)/🗑️generated"; cd /Users/ueli/Documents/semio || exit 9; export SEMIO_FLEET_RUN_FALLBACK=off SEMIO_REPO_SELF_REINSTALL=off; S="$1"; [ "$S" = send ] && S="$HOME/.local/share/semio/set2-6-folder"
+repo --language=en fleet run --on "${2:-g1-m21}" cargo carried --platform=darwin-arm64 --source="$S" --action=check --configuration=prototype --parallelism=1 --lib --packages=semio-os-vcs,semio-os-vcs-tests --output="$HOME/.local/share/semio/m22-set2-out" . < /dev/null > "$G/m22-set2.log" 2>&1; r=$?; echo "EXIT $r" >> "$G/m22-set2.log"; exit $r

@@ -12,13 +12,14 @@ const composite='[data-surface-id$=":raster-composite"]';
 export async function verifyTouchRetouch(page:Page,timeout:number):Promise<void>{
   const surface=page.locator(composite).first();
   const keys=async():Promise<string[]> => (JSON.parse(await surface.getAttribute("data-layers-json")??"[]") as {imageKey?:string}[]).flatMap(row=>row.imageKey?[row.imageKey]:[]);
-  const openFileMenu=async()=>{
+  const openMenu=async(name:"File"|"Edit")=>{
     const menu=page.getByRole("button",{name:"Menu",exact:true}).filter({visible:true}).first();
     await menu.waitFor({timeout});if(await menu.getAttribute("aria-expanded")!=="true")await menu.tap({timeout});
-    const file=page.getByRole("menuitem",{name:"File",exact:true}).filter({visible:true}).first();
-    await file.waitFor({timeout});if(await file.getAttribute("aria-expanded")!=="true")await file.tap({timeout});
-    await file.and(page.locator('[aria-expanded="true"]')).waitFor({timeout});
+    const item=page.getByRole("menuitem",{name,exact:true}).filter({visible:true}).first();
+    await item.waitFor({timeout});if(await item.getAttribute("aria-expanded")!=="true")await item.tap({timeout});
+    await item.and(page.locator('[aria-expanded="true"]')).waitFor({timeout});
   };
+  const openFileMenu=()=>openMenu("File");
   const original=await keys(),chooser=page.waitForEvent("filechooser",{timeout});
   await openFileMenu();
   await page.getByRole("menu").getByRole("menuitem",{name:/\bImport Image\b/u}).first().click({timeout});
@@ -51,5 +52,26 @@ export async function verifyTouchRetouch(page:Page,timeout:number):Promise<void>
   await tap(fixture.source);await button.and(page.locator('[aria-pressed="false"]')).waitFor({timeout});
   await surface.getByRole("status").filter({hasText:/^Source point set$/u}).waitFor({state:"attached",timeout});
   const previous=await keys();await tap(fixture.destination);await waitForImport(page,previous);
-  const after=await exportPixels(page);assert.deepEqual(after.info,before.info);assert.deepEqual(after.data,expected,"A single trusted touch clone must copy exactly the selected source pixel");
+  const clonedKeys = await keys();
+  const after = await exportPixels(page, openFileMenu);
+  assert.deepEqual(after.info, before.info);
+  assert.deepEqual(after.data, expected, "A single trusted touch clone must copy exactly the selected source pixel");
+
+  const moveHistory = async (name: "Undo" | "Redo", imageKeys: string[], pixels: Buffer) => {
+    await openMenu("Edit");
+    const action = page.getByRole("menu").getByRole("menuitem", { name: new RegExp(`^${name}\\b`, "u") }).filter({ visible: true }).first();
+    await action.tap({ timeout });
+    const published = await page.waitForFunction(({ selector, expectedKeys }) => {
+      const layers = JSON.parse(document.querySelector(selector)?.getAttribute("data-layers-json") ?? "null") as { imageKey?: string }[] | null;
+      const actual = layers?.flatMap(layer => layer.imageKey ? [layer.imageKey] : []);
+      return actual?.length === expectedKeys.length && actual.every((key, index) => key === expectedKeys[index]);
+    }, { selector: composite, expectedKeys: imageKeys }, { timeout });
+    await published.dispose();
+    const restored = await exportPixels(page, openFileMenu);
+    assert.deepEqual(restored.info, before.info);
+    assert.deepEqual(restored.data, pixels, `Touch ${name} must restore the exact image`);
+  };
+  await moveHistory("Undo", previous, before.data);
+  await moveHistory("Redo", clonedKeys, expected);
+  console.log("Passed trusted touch clone and exact touch-menu Undo/Redo");
 }

@@ -6,6 +6,7 @@ import {chromium,type Page} from "playwright";
 import {readPinnedStandaloneIfcSite} from "./ifc-pinned-standalone-site.ts";
 import {restoreProbeDraft} from "./ifc-restore-probe-draft.ts";
 import {millimetrePsets,millimetreDepth,metreDepth} from "./ifc-r335-fixture.ts";
+import wallCases from "./ifc2x3-wall-depth-cases.json";
 
 const [oldPath,oldPin,nextPath,nextPin]=process.argv.slice(2);
 const [old,next]=await Promise.all([readPinnedStandaloneIfcSite(oldPath,oldPin),readPinnedStandaloneIfcSite(nextPath,nextPin)]);
@@ -83,6 +84,46 @@ async function verifyDepthOffline(page:Page){
   assert.deepEqual(await page.locator("#view").screenshot(),restoredRaster);
 }
 
+
+async function verifyWallOffline(page:Page){
+  const wall=await readFile(resolve(wallCases.fixture),"utf8");
+  const original="#270541= IFCEXTRUDEDAREASOLID(#270539,#270540,#19,450.);";
+  const edited=wall.replace(original,original.replace("450.","600.5"));
+  assert.notEqual(edited,wall);
+  await page.locator("#file").setInputFiles({name:"wellness-wall.ifc",mimeType:"application/x-ifc",buffer:Buffer.from(wall)});
+  await page.locator("#entity-search:enabled").fill("#270549");
+  await page.locator('#entity option[value="270549"]').waitFor({state:"attached"});
+  await page.locator("#entity").selectOption("270549");
+  const body=page.locator("#selected-preview");
+  if(await body.isVisible())await body.click();
+  await page.getByRole("button",{name:"Read depth"}).click();
+  await page.getByLabel("Extrusion depth (mm)").fill("600.5");
+  await page.locator("#ifc-column-depth-apply").click();
+  await page.locator("#undo:enabled").waitFor();
+  assert.equal(await download(page),edited);
+  await page.locator("#draft-save").click();
+  await page.waitForFunction(()=>document.querySelector("#draft-status")?.textContent==="Local draft saved");
+  assert.equal((await page.reload())?.status(),200);
+  assert.deepEqual(await mounted(page),fingerprint(next));
+  await page.locator("#editor").waitFor({state:"visible"});
+  await page.locator("#draft-resume").click();
+  const options=page.locator("#draft-documents option").filter({hasText:"wellness-wall.ifc"});
+  await options.first().waitFor({state:"attached"});
+  assert.equal(await options.count(),1);
+  await page.locator("#draft-documents").selectOption(await options.first().getAttribute("value")??"");
+  await page.locator("#draft-revisions option").first().waitFor({state:"attached"});
+  await page.locator("#draft-revisions").selectOption({index:0});
+  await page.locator("#draft-open").click();
+  await page.waitForFunction(()=>document.querySelector("#draft-status")?.textContent?.startsWith("Local draft restored"));
+  assert.equal(await download(page),edited);
+  await page.locator("#undo").click();
+  await page.locator("#redo:enabled").waitFor();
+  assert.equal(await download(page),wall);
+  await page.locator("#redo").click();
+  await page.locator("#redo:disabled").waitFor();
+  assert.equal(await download(page),edited);
+}
+
 const browser=await chromium.launch();
 try{
   const context=await browser.newContext({acceptDownloads:true});
@@ -154,5 +195,14 @@ try{
     await depth.locator("#editor").waitFor({state:"visible"});
     await verifyDepthOffline(depth);
   }
-  console.log(JSON.stringify({oldPin,nextPin,oldControlledOnline:true,oldRestoredOffline:true,newRestoredOffline:true,undoExact:true,oldDepth,depthVerified}));
+  const wallVerified=process.env.IFC_HANDOFF_WALL==="1";
+  if(wallVerified){
+    const wall=await context.newPage();
+    wall.setDefaultTimeout(7500);
+    assert.equal((await wall.goto(host.url.href))?.status(),200);
+    assert.deepEqual(await mounted(wall),fingerprint(next));
+    await wall.locator("#editor").waitFor({state:"visible"});
+    await verifyWallOffline(wall);
+  }
+  console.log(JSON.stringify({oldPin,nextPin,oldControlledOnline:true,oldRestoredOffline:true,newRestoredOffline:true,undoExact:true,oldDepth,depthVerified,wallVerified}));
 }finally{await browser.close();host.stop(true);}

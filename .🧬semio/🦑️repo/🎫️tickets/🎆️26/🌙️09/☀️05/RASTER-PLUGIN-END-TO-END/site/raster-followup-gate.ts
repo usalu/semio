@@ -1,11 +1,13 @@
 /** 🔭️ What the earlier proof could not verify: remaining export formats, a document round trip, saving after a reload, a blank new document,
  * a marquee click, an import without a failure notice, another theme and a second window layout. Not yet run against a candidate. */
 import replacementCase from "./raster-replacement.json" with { type: "json" };
-import { readDownload } from "../🔬️raster-check-driver.ts";
+import { artifactLayer } from "../🔬️raster-check-driver.ts";
 import startupRestoreCase from "./raster-startup-cancel.json" with { type: "json" };
 import assert from "node:assert/strict";
 import type { Page } from "playwright";
-import { waitForDocumentOpening } from "./raster-opening-gate.ts";
+import { download, menu } from "./raster-archive-gate.ts";
+import { keepAndName } from "./raster-local-catalog-gate.ts";
+import { currentRasterDocumentIdV1, waitForDocumentOpening } from "./raster-opening-gate.ts";
 import { offerPictureFixtureV1, patternImage, releasePictureFixturesV1 } from "./raster-pattern-fixture.ts";
 
 type Follow = { exportPixels(page: Page): Promise<{ data: Buffer }>; waitForImport(page: Page, existing: string[]): Promise<void>; emptyExample(page: Page): Promise<void> };
@@ -84,93 +86,99 @@ export async function verifyReloadKeepsSaving(page: Page, gate: Follow): Promise
   assert.doesNotMatch(await notices(page), /not being saved|wird nicht gespeichert|could not be loaded/u, "Saving must stay on");
 }
 
-/** 🧳️ Preserves the previous drawing on Cancel and proves the file saved before replacement can reopen. */
+/** 🧳️ Verifies fresh blank documents and exact predecessor recovery from the library and an archive. */
 export async function verifyNewDocument(page: Page, gate: Follow): Promise<void> {
   await gate.emptyExample(page);
   await imported(page, replacementCase.image.width, replacementCase.image.height);
+  const image = (await layers(page)).find(layer => layer.imageKey);
+  assert.ok(image, "The prior drawing must contain the imported image");
+  const layerLock = async () => {
+    const { row } = await artifactLayer(page, image.name);
+    await row.press("Enter");
+    await row.and(page.getByRole("treeitem", { selected: true })).waitFor({ timeout: limit });
+    const control = page.getByLabel("Locked", { exact: true }).filter({ visible: true }).first();
+    if (!(await control.isVisible())) {
+      await page.getByRole("button", { name: "Inspection", exact: true }).filter({ visible: true }).first().click({ timeout: limit });
+    }
+    await control.waitFor({ timeout: limit });
+    return control;
+  };
+  const locked = '[aria-checked="true"],[aria-pressed="true"],:checked';
+  const lock = await layerLock();
+  await lock.click({ timeout: limit });
+  await lock.and(page.locator(locked)).waitFor({ timeout: limit });
   const expectedLayers = await names(page);
   const expectedPixels = (await gate.exportPixels(page)).data;
-  const dialog = page.getByRole("alertdialog", { name: "Save this document first?" });
-  const save = dialog.getByRole("button", { name: "Save and continue", exact: true });
-  const openNew = async () => {
-    assert.equal(await run(page, 'window.__h.menu("File", "New")'), "ok");
-    await dialog.waitFor({ timeout: 10_000 });
+  const firstOwner = await page.evaluate(currentRasterDocumentIdV1, { selector: composite });
+  assert.ok(firstOwner, "The original Raster document must have a bound identity");
+  const waitForNewOwner = async (previous: string): Promise<string> => {
+    const witness = await page.waitForFunction(currentRasterDocumentIdV1, { selector: composite, previous }, { timeout: limit });
+    const identity = await witness.jsonValue();
+    await witness.dispose();
+    assert.ok(typeof identity === "string" && identity.length > 0);
+    return identity;
   };
-  await openNew();
-  await page.waitForFunction(() => document.activeElement?.getAttribute("data-semio-supersede-choice") === "save", undefined, { timeout: 10_000 });
-  for (const { key, focused } of replacementCase.dialogTraversal) {
-    await page.keyboard.press(key);
-    await page.waitForFunction(choice => document.activeElement?.getAttribute("data-semio-supersede-choice") === choice, focused, { timeout: 5_000 });
-  }
-  console.log("Passed keyboard focus wrapping in the replacement dialog");
-  await page.keyboard.press("Escape");
-  await dialog.waitFor({ state: "hidden", timeout: 10_000 });
-  assert.deepEqual(await names(page), expectedLayers);
-  assert.ok((await gate.exportPixels(page)).data.equals(expectedPixels), "Escape must leave the previous drawing intact");
-  console.log("Passed cancellation of an unsaved document replacement");
-
-  await openNew();
+  const catalogId = await keepAndName(page, replacementCase.catalogName);
   await page.evaluate("window.__h.nativeDownload = true");
-  const archiveLimit = Math.min(limit, 40_000);
-  const download = page.waitForEvent("download", { timeout: archiveLimit });
-  const refusal = dialog.getByText(/Saving did not succeed|too large to be saved/u);
-  const failed = refusal.waitFor({ timeout: archiveLimit }).then(async () => {
-    throw new Error(`The archive was refused before replacement: ${await refusal.innerText()}. ${await notices(page)}`);
-  });
-  if (process.env.RASTER_REPLACEMENT_TRACE === "1") {
-    await page.evaluate(() => {
-      const events: string[] = [];
-      const record = (value: string) => { if (!events.includes(value) && events.length < 50) events.push(value); };
-      Reflect.set(window, "__rasterReplacementTrace", events);
-      document.addEventListener("click", event => {
-        if (event.target instanceof Element) {
-          const choice = event.target.closest("[data-semio-supersede-choice]");
-          if (choice) record(`click ${choice.getAttribute("data-semio-supersede-choice")} trusted=${event.isTrusted}`);
-        }
-      }, true);
-      const observer = new MutationObserver(() => {
-        record(`dialog present=${!!document.querySelector("[data-semio-supersede]")}`);
-        for (const node of document.querySelectorAll("[data-semio-supersede],[data-notice-code],a[download],[role=progressbar]")) {
-          record([node.getAttribute("data-notice-code"), node.getAttribute("download"), node.textContent?.trim().slice(0, 180)].filter(Boolean).join(" "));
-        }
-      });
-      observer.observe(document.body, { childList: true, subtree: true, attributes: true });
-    });
-  }
-  const [file] = await Promise.all([Promise.race([download, failed]), process.env.RASTER_REPLACEMENT_KEYBOARD === "1" ? save.press("Enter") : save.click()]).catch(async (error: unknown) => {
-    console.log("Save before replacement diagnostic", {
-      layers: await names(page),
-      notices: await notices(page),
-      dialog: await dialog.isVisible(),
-      log: await page.evaluate("window.__h.log.slice(-12)"),
-      trace: await page.evaluate("window.__rasterReplacementTrace"),
-    });
-    throw error;
-  });
-  try {
-    assert.ok(file.suggestedFilename().endsWith(replacementCase.archiveExtension));
-    console.log("Passed native download of the pre-replacement archive");
-    const data = (await readDownload(file)).toString("base64");
-    await page.evaluate("window.__h.nativeDownload = false");
-    await settled(page, replacementCase.newLayerCount);
-    await waitForDocumentOpening(page, limit);
-    assert.deepEqual(await layers(page), []);
-    console.log("Passed archive download before creating a blank document");
+  const archive = await download(page, "Export Document");
+  await page.evaluate("window.__h.nativeDownload = false");
+  assert.ok(archive.name.endsWith(replacementCase.archiveExtension));
+  assert.ok(archive.bytes.length > 0);
 
-    assert.equal(await run(page, 'window.__h.pick("Import Document")'), "ok");
-    const delivered = await page.evaluate(([base64, filename]) => {
-      const bytes = Uint8Array.from(atob(base64), character => character.charCodeAt(0));
-      const harness = (window as Window & { __h?: { give(blob: Blob, name: string): Promise<string> } }).__h;
-      return harness?.give(new Blob([bytes], { type: "application/octet-stream" }), filename);
-    }, [data, file.suggestedFilename()]);
-    assert.match(delivered ?? "", /^fed /u);
+  const dialog = page.getByRole("alertdialog", { name: /^(Save this document first[?]|Unsaved changes)$/u });
+  const healthy = async (operation: Promise<string>) => {
+    const unexpectedPrompt = dialog.waitFor({ timeout: limit }).then(() => {
+      throw new Error("A browser-kept Raster drawing prompted for replacement: " + replacementCase.catalogName);
+    });
+    const identity = await Promise.race([operation, unexpectedPrompt]);
+    await waitForDocumentOpening(page, limit);
+    await dialog.waitFor({ state: "hidden", timeout: limit });
+    return identity;
+  };
+  const blank = async (previous: string) => {
+    const next = await healthy((async () => {
+      await menu(page, "File", "New");
+      return waitForNewOwner(previous);
+    })());
+    await settled(page, replacementCase.newLayerCount);
+    assert.deepEqual(await layers(page), []);
+    return next;
+  };
+  const verifyPredecessor = async () => {
     await waitForLayerNames(page, expectedLayers);
     await waitForDocumentOpening(page, limit);
-    assert.ok((await gate.exportPixels(page)).data.equals(expectedPixels), "Saved drawing must reopen with every previous pixel");
-    console.log("Passed exact archive reopen after replacing the drawing");
-  } finally {
-    await file.delete();
-  }
+    assert.ok((await gate.exportPixels(page)).data.equals(expectedPixels), "The recovered drawing must keep every previous pixel");
+    await (await layerLock()).and(page.locator(locked)).waitFor({ timeout: limit });
+  };
+
+  const firstNew = await blank(firstOwner);
+  const secondNew = await blank(firstNew);
+  assert.notEqual(secondNew, firstOwner, "New from a blank document must issue another fresh identity");
+  console.log("Passed distinct document identities across two File New commands");
+
+  await menu(page, "File", "Recent Documents");
+  const library = page.locator("[data-semio-documents]").filter({ visible: true }).last();
+  const entry = library.locator("[data-document-open]").filter({ hasText: replacementCase.catalogName });
+  await entry.waitFor({ timeout: limit });
+  assert.equal(await entry.getAttribute("data-document-open"), catalogId);
+  const reopened = await healthy((async () => {
+    await entry.click({ timeout: limit });
+    await library.waitFor({ state: "hidden", timeout: limit });
+    return waitForNewOwner(secondNew);
+  })());
+  await verifyPredecessor();
+  console.log("Passed exact browser-library reopen with the original layer still locked");
+
+  await blank(reopened);
+  assert.equal(await run(page, 'window.__h.pick("Import Document")'), "ok");
+  const delivered = await page.evaluate(([base64, filename]) => {
+    const bytes = Uint8Array.from(atob(base64), character => character.charCodeAt(0));
+    const harness = (window as Window & { __h?: { give(blob: Blob, name: string): Promise<string> } }).__h;
+    return harness?.give(new Blob([bytes], { type: "application/octet-stream" }), filename);
+  }, [archive.bytes.toString("base64"), archive.name]);
+  assert.match(delivered ?? "", /^fed /u);
+  await verifyPredecessor();
+  console.log("Passed exact archive reopen with the original layer still locked");
 }
 
 export async function verifyThemeAndLayout(page: Page): Promise<void> {

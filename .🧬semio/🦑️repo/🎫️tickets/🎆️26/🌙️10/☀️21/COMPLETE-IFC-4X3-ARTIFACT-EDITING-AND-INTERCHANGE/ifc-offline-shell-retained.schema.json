@@ -1,0 +1,91 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Offline shell retained bytes and navigation invariants",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "assets",
+    "outcomes",
+    "navigation"
+  ],
+  "properties": {
+    "assets": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "worker",
+        "entry"
+      ],
+      "properties": {
+        "worker": {
+          "const": "edition-worker.js"
+        },
+        "entry": {
+          "const": "index.html"
+        }
+      }
+    },
+    "outcomes": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "corruptWithOriginUnavailable",
+        "corruptWithBadOriginBytes",
+        "repairWithExactOriginBytes",
+        "rangeStatus",
+        "rangeBytes",
+        "badRetainedIndexStatus",
+        "cachedIndexStatus"
+      ],
+      "properties": {
+        "corruptWithOriginUnavailable": {
+          "const": false
+        },
+        "corruptWithBadOriginBytes": {
+          "const": false
+        },
+        "repairWithExactOriginBytes": {
+          "const": true
+        },
+        "rangeStatus": {
+          "const": 206
+        },
+        "rangeBytes": {
+          "const": 1
+        },
+        "badRetainedIndexStatus": {
+          "const": 503
+        },
+        "cachedIndexStatus": {
+          "const": 200
+        }
+      }
+    },
+    "navigation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "statusWithVerifiedCache",
+        "statusWithoutCache",
+        "statusForMissingOriginEntry",
+        "slowOriginMs"
+      ],
+      "properties": {
+        "statusWithVerifiedCache": {
+          "const": 200
+        },
+        "statusWithoutCache": {
+          "const": 200
+        },
+        "statusForMissingOriginEntry": {
+          "const": 404
+        },
+        "slowOriginMs": {
+          "type": "integer",
+          "minimum": 3000,
+          "maximum": 4000
+        }
+      }
+    }
+  }
+}

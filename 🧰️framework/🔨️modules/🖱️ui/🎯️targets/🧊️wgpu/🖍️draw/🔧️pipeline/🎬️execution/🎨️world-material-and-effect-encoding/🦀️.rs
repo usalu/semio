@@ -116,14 +116,15 @@ impl UiPipelines {
         let [nearest, farthest] = if pass_owner.render_profile == SceneRenderProfile3d::NeutralFlatLit { ranked_depth_range(pass_owner, draw_owner) } else { [0.0, 1.0] };
         pass.set_viewport(viewport[0] * scale, viewport[1] * scale, viewport[2] * scale, viewport[3] * scale, nearest, farthest);
         pass.set_scissor_rect(scene_scissor.x, scene_scissor.y, scene_scissor.w, scene_scissor.h);
+        let mirrored = world_model_mirrors(instance.model.to_cols_array_m());
         match &draw_owner.material {
             crate::kernel_3d_scene::SceneMaterialKind3d::Standard => {
-                pass.set_pipeline(&self.resources.world_standard_translucent_pipeline);
+                pass.set_pipeline(winding_pipeline(&self.resources.world_standard_translucent_pipeline, &self.resources.world_standard_translucent_pipeline_mirrored, mirrored));
                 pass.set_bind_group(0, &self.resources.world_globals_ring.bind_group, &[self.resources.world_globals_ring.offset_for_slot(0)]);
                 pass.set_bind_group(1, &self.resources.world_shadow_target.bind_group, &[]);
             }
             crate::kernel_3d_scene::SceneMaterialKind3d::Painted { .. } => {
-                pass.set_pipeline(if draw_owner.translucent { &self.resources.world_painted_pipeline_translucent } else { &self.resources.world_painted_pipeline });
+                pass.set_pipeline(if draw_owner.translucent { winding_pipeline(&self.resources.world_painted_pipeline_translucent, &self.resources.world_painted_pipeline_translucent_mirrored, mirrored) } else { winding_pipeline(&self.resources.world_painted_pipeline, &self.resources.world_painted_pipeline_mirrored, mirrored) });
                 pass.set_bind_group(0, &self.resources.world_globals_ring.bind_group, &[self.resources.world_globals_ring.offset_for_slot(0)]);
                 pass.set_bind_group(1, &self.resources.world_shadow_target.bind_group, &[]);
                 pass.set_bind_group(2, painted_bind_group.as_ref().expect("painted branch owns its texture bind group"), &[]);
@@ -135,20 +136,20 @@ impl UiPipelines {
             crate::kernel_3d_scene::SceneMaterialKind3d::Authored(material) => {
                 if painted_bind_group.is_some() {
                     pass.set_pipeline(match (draw_owner.translucent, material.double_sided) {
-                        (false, false) => &self.resources.world_authored_painted_front_pipeline,
-                        (false, true) => &self.resources.world_authored_painted_double_pipeline,
-                        (true, false) => &self.resources.world_authored_painted_front_translucent_pipeline,
-                        (true, true) => &self.resources.world_authored_painted_double_translucent_pipeline,
+                        (false, false) => winding_pipeline(&self.resources.world_authored_painted_front_pipeline, &self.resources.world_authored_painted_front_pipeline_mirrored, mirrored),
+                        (false, true) => winding_pipeline(&self.resources.world_authored_painted_double_pipeline, &self.resources.world_authored_painted_double_pipeline_mirrored, mirrored),
+                        (true, false) => winding_pipeline(&self.resources.world_authored_painted_front_translucent_pipeline, &self.resources.world_authored_painted_front_translucent_pipeline_mirrored, mirrored),
+                        (true, true) => winding_pipeline(&self.resources.world_authored_painted_double_translucent_pipeline, &self.resources.world_authored_painted_double_translucent_pipeline_mirrored, mirrored),
                     });
                     pass.set_bind_group(0, &self.resources.world_globals_ring.bind_group, &[self.resources.world_globals_ring.offset_for_slot(0)]);
                     pass.set_bind_group(1, &self.resources.world_shadow_target.bind_group, &[]);
                     pass.set_bind_group(2, painted_bind_group.as_ref().expect("authored texture owns its bind group"), &[]);
                 } else {
                     pass.set_pipeline(match (draw_owner.translucent, material.double_sided) {
-                        (false, false) => &self.resources.world_authored_front_pipeline,
-                        (false, true) => &self.resources.world_pipeline,
-                        (true, false) => &self.resources.world_pipeline_translucent,
-                        (true, true) => &self.resources.world_authored_double_translucent_pipeline,
+                        (false, false) => winding_pipeline(&self.resources.world_authored_front_pipeline, &self.resources.world_authored_front_pipeline_mirrored, mirrored),
+                        (false, true) => winding_pipeline(&self.resources.world_pipeline, &self.resources.world_pipeline_mirrored, mirrored),
+                        (true, false) => winding_pipeline(&self.resources.world_pipeline_translucent, &self.resources.world_pipeline_translucent_mirrored, mirrored),
+                        (true, true) => winding_pipeline(&self.resources.world_authored_double_translucent_pipeline, &self.resources.world_authored_double_translucent_pipeline_mirrored, mirrored),
                     });
                     pass.set_bind_group(0, &self.resources.world_globals_ring.bind_group, &[self.resources.world_globals_ring.offset_for_slot(0)]);
                     pass.set_bind_group(1, &self.resources.world_shadow_target.bind_group, &[]);

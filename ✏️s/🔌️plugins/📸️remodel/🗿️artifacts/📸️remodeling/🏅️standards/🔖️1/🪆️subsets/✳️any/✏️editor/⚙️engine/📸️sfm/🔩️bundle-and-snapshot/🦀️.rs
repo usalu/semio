@@ -10,6 +10,11 @@ const INTRINSICS_RELEASE_CAMERAS: usize = 5;
 const INTRINSICS_RELEASE_OBSERVATIONS: usize = 500;
 /// ✂️ Largest cleanup tolerance at which single bad observations leave their track instead of taking the point with them.
 const TRIMMING_TOLERANCE: f64 = 6.0;
+
+/// 🔭️ Whether two of `poses` see `point` under at least `minimum` radians, without which its distance is not measured.
+pub(super) fn spans_an_angle(poses: &[CameraPose], point: [f64; 3], minimum: f64) -> bool {
+    poses.iter().enumerate().any(|(index, first)| poses[index + 1..].iter().any(|second| triangulation_angle(first, second, point) >= minimum))
+}
 /// 🚧️ Bounds of the data-driven robust kernel scale in pixels.
 const KERNEL_BOUNDS_PX: (f64, f64) = (0.5, 4.0);
 
@@ -355,7 +360,8 @@ impl IncrementalSfm {
                 outliers.push(frame);
             }
         }
-        if inliers < 2 || (!outliers.is_empty() && preparation.tolerance > TRIMMING_TOLERANCE) {
+        let flat = preparation.tolerance <= TRIMMING_TOLERANCE && !spans_an_angle(&track.iter().filter(|(frame, _)| !outliers.contains(frame)).filter_map(|&(frame, _)| self.pose_of(frame)).collect::<Vec<_>>(), point, self.cfg.min_triangulation_angle_rad);
+        if inliers < 2 || flat || (!outliers.is_empty() && preparation.tolerance > TRIMMING_TOLERANCE) {
             self.points.remove(&track_id);
             if let Some(events) = self.point_events.as_mut() {
                 events.push((track_id, point, false));

@@ -1,0 +1,23 @@
+[
+  {
+    "name": "matching planned generation",
+    "planned": "a",
+    "captured": "a",
+    "ready": true,
+    "accepted": true
+  },
+  {
+    "name": "different generation",
+    "planned": "a",
+    "captured": "b",
+    "ready": true,
+    "accepted": false
+  },
+  {
+    "name": "missing receipt",
+    "planned": "a",
+    "captured": "a",
+    "ready": false,
+    "accepted": false
+  }
+]

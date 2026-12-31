@@ -2,6 +2,7 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "https://json.schemas.assets.semio-tech.com/s/remodel/remodeling/mutation/remove-content/schema.json",
   "title": "RemoveContent",
+  "x-semio-inverse-rows": { "bounded": 1026 },
   "type": "object",
   "additionalProperties": false,
   "required": [

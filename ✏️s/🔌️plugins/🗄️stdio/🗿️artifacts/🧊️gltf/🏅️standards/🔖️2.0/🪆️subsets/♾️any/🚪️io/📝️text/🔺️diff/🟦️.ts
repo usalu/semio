@@ -77,7 +77,7 @@ import {
 //#endregion 🧾️Records
 
 //#region 📥️Parsers
-export const parseGltfTouchedRegion = gltfWireLiteral("asset", "scene", "scenes", "nodes", "meshes", "accessors", "bufferViews", "buffers", "bufferBytes", "materials", "textures", "images", "samplers", "skins", "animations", "cameras", "extensionsUsed", "extensionsRequired", "extensions", "extras", "sourceForm");
+export const parseGltfTouchedRegion = gltfWireLiteral("asset", "scene", "scenes", "nodes", "meshes", "accessors", "bufferViews", "buffers", "bufferBytes", "materials", "textures", "images", "samplers", "skins", "animations", "cameras", "extensionsUsed", "extensionsRequired", "extensions", "extras", "sourceForm", "omittedOpaqueGlbChunks");
 export const parseGltfJsonPresence = gltfWireTagged<GltfJsonPresence, "state">("state", {
   absent: gltfWireObject<{ state: "absent" }>({ state: gltfWireRequired(gltfWireLiteral("absent")) }),
   present: gltfWireObject<{ state: "present"; value: GltfJson }>({ state: gltfWireRequired(gltfWireLiteral("present")), value: gltfWireRequired(parseGltfJson) }),
@@ -205,6 +205,7 @@ export const parseGltfDiff = gltfWireObject<GltfDiff>({
   extensions: presence,
   extras: presence,
   sourceForm: gltfWireOptional(parseGltfSourceForm),
+  omittedOpaqueGlbChunks: gltfWireOptional(gltfWireBoolean),
 });
 export const parseGltfDiffDerivation = gltfWireObject<GltfDiffDerivation>({
   forward: gltfWireRequired(parseGltfDiff),

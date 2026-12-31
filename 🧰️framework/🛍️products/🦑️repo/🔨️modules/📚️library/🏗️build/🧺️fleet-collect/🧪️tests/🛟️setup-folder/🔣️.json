@@ -1,0 +1,15 @@
+{
+ "comment": "EN: How the setup folder of a machine stands, and what one real run changes. `entry` is what lies at <home>/semio-<origin>-setup, `mark` what lies at .git in it. DE: Wie der Einrichtungsordner einer Maschine steht und was ein echter Lauf ändert.",
+ "cases": [
+  {"id": "a real folder without a mark gets one", "origin": "g1-m02", "entry": "folder", "mark": "none", "state": "setup-unprotected", "makes": true},
+  {"id": "an empty .git is left alone", "origin": "g1-m02", "entry": "folder", "mark": "folder", "state": "setup-was-protected", "makes": false},
+  {"id": "a .git file is left alone", "origin": "g1-m02", "entry": "folder", "mark": "file", "state": "setup-was-protected", "makes": false},
+  {"id": "a .git that is a dead link is left alone", "origin": "g1-m02", "entry": "folder", "mark": "link", "state": "setup-was-protected", "makes": false},
+  {"id": "no folder", "origin": "g1-m02", "entry": "none", "mark": "none", "state": "setup-missing", "makes": false},
+  {"id": "a link to a folder elsewhere", "origin": "g1-m02", "entry": "link", "mark": "none", "state": "setup-no-folder", "makes": false},
+  {"id": "a file of that name", "origin": "g1-m02", "entry": "file", "mark": "none", "state": "setup-no-folder", "makes": false},
+  {"id": "the folder of another machine is not looked at", "origin": "g1-m03", "entry": "folder of g1-m02", "mark": "none", "state": "setup-missing", "makes": false},
+  {"id": "no fleet name", "origin": null, "entry": "folder", "mark": "none", "state": "setup-no-origin", "makes": false},
+  {"id": "a name that would leave the home folder", "origin": "g1-m02/../../x", "entry": "folder", "mark": "none", "state": "setup-no-origin", "makes": false}
+ ]
+}

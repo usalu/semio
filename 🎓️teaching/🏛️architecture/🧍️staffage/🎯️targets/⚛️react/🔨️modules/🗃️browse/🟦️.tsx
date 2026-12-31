@@ -22,6 +22,9 @@ import { ANALYTICS, NO_FILTERS, SORT_KEYS, activeFilterCount, filterAndSort, fil
 import { useAssetLoading } from "../📚️catalog/🟦️.ts";
 import { AssetPage } from "../🔬️detail/🚪️gate/🟦️.tsx";
 import { presentationOf } from "../🏛️presentation/🟦️.ts";
+import { useConditions } from "../🌍️conditions/📡️live/🟦️.ts";
+import { useGrowsHere, useSeasoned } from "../🌍️conditions/🪝️season/🟦️.ts";
+import { SeasonPanel } from "../🌍️conditions/🎛️panel/🟦️.tsx";
 import { AssetStill } from "../🖼️previews/🏞️stills/🟦️.tsx";
 import { freshId, placeAllEvents } from "../⭐️collections/🧮️actions/🟦️.ts";
 
@@ -64,6 +67,13 @@ function AssetLoadingPreview({ row, children }: { readonly row: Row; readonly ch
     return () => run.abort();
   }, [catalog, row.entry.id]);
   return children;
+}
+
+/** 🌸️ The stage a plant of the grid is in under the reader's conditions. */
+function StageTag({ row }: { readonly row: Row }): ReactElement | null {
+  const { language } = useArchive();
+  const { stage } = useSeasoned(row.asset);
+  return stage === undefined ? null : <Tag className="ml-single">{stage[language]}</Tag>;
 }
 
 /** 🏞️ The picture of a row whose category presents stills: the still, else the live preview of the asset, loaded for it. */
@@ -140,7 +150,7 @@ function AssetContext({ row, open, children, listItem = false }: { readonly row:
     <span role="status" aria-live="polite" className="sr-only">{message}</span>
   </>;
   const handlers = { onContextMenu: (event: React.MouseEvent) => { event.preventDefault(); origin.current = event.target instanceof Element ? event.target.closest<HTMLElement>("a, button, [tabindex]") ?? trigger.current : trigger.current; setAnchor(event.clientX || event.clientY ? { x: event.clientX, y: event.clientY } : targetAnchor(event.currentTarget)); setShown(true); }, onKeyDown: (event: React.KeyboardEvent) => { if (event.key === "ContextMenu" || (event.shiftKey && event.key === "F10")) { event.preventDefault(); origin.current = event.target instanceof Element ? event.target.closest<HTMLElement>("a, button, [tabindex]") ?? trigger.current : trigger.current; setAnchor(targetAnchor(event.target as Element)); setShown(true); } } };
-  return listItem ? <li className="relative list-none [&_.staffage-asset-list-row]:pr-12" {...handlers}>{content}</li> : <div className="relative h-full [&_[data-overview-card]_h2]:pr-12" {...handlers}>{content}</div>;
+  return listItem ? <li className="relative list-none [&_.staffage-asset-list-row]:pr-12" {...handlers}>{content}</li> : <div className="relative h-full" {...handlers}>{content}</div>;
 }
 
 /** 🃏️ The card of one asset: live preview, title, facts and the favorite toggle; it opens the asset page. */
@@ -152,6 +162,8 @@ export function AssetCard(props: { readonly row: Row; readonly card?: { readonly
   const open = card?.open ?? (() => navigate(assetRoute(row)));
   const [preferred] = usePreviewViewpoint();
   const presentation = presentationOf(row.entry.category);
+  const [conditions] = useConditions();
+  const seasonal = conditions !== null && row.entry.category === "vegetation";
   return (
     <AssetContext row={row} open={open}><ArchiveCard
       id={id}
@@ -162,7 +174,7 @@ export function AssetCard(props: { readonly row: Row; readonly card?: { readonly
       revealed={card?.revealed}
       icon={<span aria-hidden="true" className="inline-block size-2 shrink-0 bg-foreground" />}
       title={<span title={title}>{title}</span>}
-      footerLeft={<RowFacts row={row} />}
+      footerLeft={<><RowFacts row={row} />{seasonal ? <StageTag row={row} /> : null}</>}
       footerRight={
         <>
           <FavoriteButton asset={row.entry.id} title={title} />
@@ -172,7 +184,7 @@ export function AssetCard(props: { readonly row: Row; readonly card?: { readonly
       className={cn("h-full", className)}
     >
       <div className={cn("min-h-0 flex-1", previewClassName)}>
-        {presentation.card === null ? <RowPreview row={row} viewpoint={preferred} solid compact /> : <RowStill row={row} tracked />}
+        {presentation.card === null ? <RowPreview row={row} viewpoint={preferred} solid compact /> : seasonal ? <AssetLoadingPreview row={row}><RowPreview row={row} viewpoint={presentation.card} solid compact /></AssetLoadingPreview> : <RowStill row={row} tracked />}
       </div>
     </ArchiveCard></AssetContext>
   );
@@ -189,6 +201,7 @@ export function FilterToolbar(props: { readonly filters: Filters; readonly onCha
   const { filters, onChange, fixedCategory, shown, total, phone, disabled } = props;
   const { t, language } = useArchive();
   const { manifest } = useRows();
+  const [conditions] = useConditions();
   const [open, setOpen] = useState(false);
   const panel = useId();
   const count = activeFilterCount(filters) - (fixedCategory === undefined || filters.categories.length === 0 ? 0 : 1);
@@ -222,6 +235,9 @@ export function FilterToolbar(props: { readonly filters: Filters; readonly onCha
       {open ? (
         <Column id={panel}>
           {phone ? <Bar>{sort}{direction}</Bar> : null}
+          <Group legend={t("season.title")} below="tablet">
+            <CheckField label={conditions === null ? `${t("season.growsHere")} — ${t("season.growsHereHelp")}` : t("season.growsHere")} checked={filters.here} disabled={conditions === null && !filters.here} onChange={(here) => patch({ here })} />
+          </Group>
           {fixedCategory === undefined ? (
             <Group legend={t("filters.category")} below="tablet">
               {CATEGORIES.map((category) => (
@@ -303,7 +319,8 @@ export function BrowsePage(props: { readonly view: PaneView }): ReactElement {
   const route: Route = { page: "all" };
   const { filters, set } = useAddressFilters(route, view.opened);
   const loading = useAssetLoading(catalog, view.opened || view.revealed, "all", JSON.stringify(filters.q));
-  const shown = useMemo(() => filterAndSort(rows, filters, language), [rows, filters, language]);
+  const growsHere = useGrowsHere(filters.here);
+  const shown = useMemo(() => filterAndSort(rows, filters, language, growsHere), [rows, filters, language, growsHere]);
   const [grid, setGrid] = useState<HTMLElement | null>(null);
   const [visible, setVisible] = useState<ReadonlySet<string>>(() => new Set());
   useLayoutEffect(() => {
@@ -324,6 +341,7 @@ export function BrowsePage(props: { readonly view: PaneView }): ReactElement {
   }, [view.opened, grid, shown]);
   return (
     <PageFrame page="all" wide title={t("all.title")} resultsLabel={t("all.title")} tools={view.opened ? <FilterToolbar filters={filters} onChange={set} shown={shown.length} total={rows.length} /> : null}>
+      {view.opened ? <SeasonPanel wide /> : null}
       <LoadingNotice loading={loading} />
       <DrawingNotice />
       {manifestIssues !== null && manifestIssues.length > 0 ? (
@@ -380,10 +398,12 @@ export function PhoneBrowsePage({ category }: { readonly category?: CategoryId }
   const scope = filters.categories.length > 0 ? filters.categories : "all";
   const loading = useAssetLoading(catalog, needsAssets(filters), scope);
   const own = useMemo(() => category === undefined ? rows : rows.filter((row) => row.entry.category === category), [rows, category]);
-  const shown = useMemo(() => filterAndSort(own, filters, language), [own, filters, language]);
+  const growsHere = useGrowsHere(filters.here);
+  const shown = useMemo(() => filterAndSort(own, filters, language, growsHere), [own, filters, language, growsHere]);
   const title = entry?.title[language] ?? (category ?? t("all.title"));
   return (
     <PageFrame page={category === undefined ? "all" : `category:${category}`} title={title} lede={entry?.description[language]} resultsLabel={title} tools={<FilterToolbar filters={filters} onChange={set} {...(category === undefined ? {} : { fixedCategory: category })} shown={shown.length} total={own.length} phone />}>
+      <SeasonPanel wide />
       <LoadingNotice loading={loading} />
       {manifest === null ? <CatalogProblem><Notice kind="loading" title={t("state.loading.title")} /></CatalogProblem>
         : shown.length > 0 ? <PhoneAssetList rows={shown} />
@@ -421,7 +441,8 @@ export function CategoryPage(props: { readonly category: CategoryId; readonly vi
   const opened = inside && route.page === "asset" ? route.asset : null;
   const loading = useAssetLoading(catalog, ((inside && opened === null) || view.revealed) && (presentationOf(category).card === null || needsAssets(filters)), [category], category);
   const own = useMemo(() => rows.filter((row) => row.entry.category === category), [rows, category]);
-  const filtered = useMemo(() => filterAndSort(own, filters, language), [own, filters, language]);
+  const growsHere = useGrowsHere(filters.here);
+  const filtered = useMemo(() => filterAndSort(own, filters, language, growsHere), [own, filters, language, growsHere]);
   const withOpened = useMemo(() => (opened === null || filtered.some((row) => row.entry.id === opened) ? filtered : [...filtered, ...own.filter((row) => row.entry.id === opened)]), [filtered, own, opened]);
   const entry = manifest?.categories.find((candidate) => candidate.id === category);
   const grid = presentationOf(category).grid;
@@ -441,6 +462,7 @@ export function CategoryPage(props: { readonly category: CategoryId; readonly vi
           <p className="m-0 max-w-[70ch] text-xs leading-normal text-muted-foreground">{entry?.description[language]}</p>
         </SharedBorderRowCell>
         {inside && opened === null ? <FilterToolbar filters={filters} onChange={set} fixedCategory={category} shown={filtered.length} total={own.length} /> : null}
+        {inside && opened === null && category === "vegetation" ? <SeasonPanel wide /> : null}
         <LoadingNotice loading={loading} />
         <DrawingNotice />
       </Column>

@@ -1,7 +1,7 @@
 //! 📋️ The 3D nesting problem: parts, containers and rules. Lengths are millimetres, masses
 //! kilograms, z points up.
 
-use crate::math::{Quat, V3};
+use crate::math::{cross, dot, sub, Quat, V3};
 use semio_s_plugin_nest_foundation::{InstanceId, NestRefusal, StockId};
 
 /// 🧱️ Geometry of a part or obstacle. A box is centred on its local origin; mesh vertices are used
@@ -137,6 +137,7 @@ pub enum SpatialObjective {
     MinimiseContainers,
     MinimiseCost,
     MaximiseValue,
+    SubsetSum,
 }
 
 /// ⚖️ Largest horizontal offset of a container's cargo centre of mass from its centre, as a
@@ -161,6 +162,16 @@ pub struct SpatialRules {
     pub no_interlocking: bool,
     pub cavities: bool,
     pub work_limit: Option<u64>,
+    pub target_volume: Option<f64>,
+    pub search_lanes: u32,
+    pub stall_rounds: u32,
+}
+
+impl SpatialRules {
+    /// 🎚️ The active subset-sum volume limit.
+    pub fn volume_limit(&self) -> Option<f64> {
+        self.target_volume.filter(|_| self.objective == SpatialObjective::SubsetSum)
+    }
 }
 
 impl Default for SpatialRules {
@@ -175,6 +186,9 @@ impl Default for SpatialRules {
             no_interlocking: false,
             cavities: true,
             work_limit: None,
+            target_volume: None,
+            search_lanes: 4,
+            stall_rounds: 400,
         }
     }
 }
@@ -201,11 +215,11 @@ fn non_negative(v: f64) -> bool {
 fn shape_fault(shape: &SpatialShape) -> Option<&'static str> {
     match shape {
         SpatialShape::Box { size } => (!size.iter().all(|&v| finite_positive(v))).then_some("box size must be positive"),
-        SpatialShape::Mesh { vertices, triangles } => mesh_fault(vertices, triangles),
+        SpatialShape::Mesh { vertices, triangles } => mesh_fault(vertices, triangles, false),
     }
 }
 
-fn mesh_fault(vertices: &[V3], triangles: &[[u32; 3]]) -> Option<&'static str> {
+fn mesh_fault(vertices: &[V3], triangles: &[[u32; 3]], require_manifold: bool) -> Option<&'static str> {
     if triangles.len() < 4 {
         return Some("mesh needs at least four triangles");
     }
@@ -221,11 +235,31 @@ fn mesh_fault(vertices: &[V3], triangles: &[[u32; 3]]) -> Option<&'static str> {
         for k in 0..3 {
             let (a, b) = (welded[t[k] as usize], welded[t[(k + 1) % 3] as usize]);
             if a != b {
-                *edges.entry((a.min(b), a.max(b))).or_insert(0u32) += 1;
+                let (forward, backward) = edges.entry((a.min(b), a.max(b))).or_insert((0usize, 0usize));
+                if a < b { *forward += 1; } else { *backward += 1; }
+            } else if require_manifold {
+                return Some("container mesh has a degenerate edge");
             }
         }
     }
-    edges.values().any(|&n| n % 2 != 0).then_some("mesh is not closed")
+    if require_manifold {
+        edges.values().any(|&directions| directions != (1, 1)).then_some("container mesh is not a closed, consistently oriented surface")
+    } else {
+        edges.values().any(|&(forward, backward)| (forward + backward) % 2 != 0).then_some("mesh is not closed")
+    }
+}
+
+/// 🥣️ Refuses target meshes without a closed, positive-volume interior.
+pub fn validate_container_mesh(vertices: &[V3], triangles: &[[u32; 3]]) -> Result<(), &'static str> {
+    if let Some(reason) = mesh_fault(vertices, triangles, true) {
+        return Err(reason);
+    }
+    let origin = vertices[triangles[0][0] as usize];
+    let six_volume: f64 = triangles.iter().map(|triangle| {
+        let [a, b, c] = triangle.map(|index| sub(vertices[index as usize], origin));
+        dot(a, cross(b, c))
+    }).sum();
+    if six_volume.is_finite() && six_volume != 0.0 { Ok(()) } else { Err("container mesh has no finite interior volume") }
 }
 
 fn weld(vertices: &[V3]) -> Vec<u32> {
@@ -248,6 +282,12 @@ impl SpatialProblem {
         if !non_negative(rules.clearance) || !(0.0..=1.0).contains(&rules.min_support) || rules.balance.is_some_and(|b| !non_negative(b.x) || !non_negative(b.y)) {
             return Err(NestRefusal::InvalidRules { reason: "clearance, support or balance out of range" });
         }
+        if !(1..=16).contains(&rules.search_lanes) || !(1..=10_000).contains(&rules.stall_rounds) {
+            return Err(NestRefusal::InvalidRules { reason: "search lanes or stall rounds out of range" });
+        }
+        if rules.target_volume.is_some_and(|v| !finite_positive(v)) || (rules.objective == SpatialObjective::SubsetSum && rules.target_volume.is_none()) {
+            return Err(NestRefusal::InvalidRules { reason: "subset sum needs a positive target volume" });
+        }
         for (i, part) in self.parts.iter().enumerate() {
             let fault = shape_fault(&part.shape)
                 .or_else(|| (!non_negative(part.mass) || !non_negative(part.clearance) || !part.value.is_finite()).then_some("mass, clearance or value out of range"))
@@ -261,7 +301,7 @@ impl SpatialProblem {
             let fault = match &c.shape {
                 ContainerShape::Box { size } => (!size.iter().all(|&v| finite_positive(v))).then_some("container size must be positive"),
                 ContainerShape::Cylinder { radius, height } => (!finite_positive(*radius) || !finite_positive(*height)).then_some("cylinder size must be positive"),
-                ContainerShape::Mesh { vertices, triangles } => mesh_fault(vertices, triangles),
+                ContainerShape::Mesh { vertices, triangles } => validate_container_mesh(vertices, triangles).err(),
             }
             .or_else(|| (!non_negative(c.wall_clearance) || !non_negative(c.cost)).then_some("wall clearance or cost out of range"))
             .or_else(|| c.obstacles.iter().find_map(|o| shape_fault(&o.shape)));

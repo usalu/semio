@@ -1,0 +1,1 @@
+{"cases":[{"id":"viewer","authorized":false,"live":false,"camera":true,"dispatches":0},{"id":"editor","authorized":true,"live":true,"camera":true,"dispatches":2},{"id":"withdrawn","authorized":true,"live":false,"camera":true,"dispatches":0},{"id":"missing-camera","authorized":true,"live":true,"camera":false,"dispatches":0}]}

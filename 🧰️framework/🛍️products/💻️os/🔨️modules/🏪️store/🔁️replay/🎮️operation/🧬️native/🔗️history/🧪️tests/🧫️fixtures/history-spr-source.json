@@ -1,0 +1,29 @@
+{
+  "cases": [
+    {
+      "name": "unicode",
+      "text": "Größe\u0000🌿",
+      "repeat": 1,
+      "frameSha256": "6ee048c02b85b715d73fde295ad4e26be6e67d8c2b7400225dab2047d839f169",
+      "frameHex": "0213010c4772c3b6c39f6500f09f8cbf0101110600"
+    },
+    {
+      "name": "large",
+      "text": "photo-λ",
+      "repeat": 32768,
+      "frameSha256": "af5809da20a2755e337cd8ecea5a19f740abe4744b67623e3a7a576124233bce",
+      "frameHex": ""
+    }
+  ],
+  "widths": [
+    1,
+    7,
+    64
+  ],
+  "cancelTurns": [
+    0,
+    1,
+    11,
+    101
+  ]
+}

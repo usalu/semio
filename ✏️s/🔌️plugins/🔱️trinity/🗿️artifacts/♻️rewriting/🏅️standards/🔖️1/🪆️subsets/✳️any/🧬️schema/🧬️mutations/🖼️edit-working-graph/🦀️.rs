@@ -38,13 +38,62 @@ where
     Op: protocol::ColdMutation<RewritingSnapshot, ReferenceDiff = RewritingDiff> + From<EditWorkingGraph>,
 {
     fn diff(&self, base: &RewritingSnapshot) -> protocol::MutationOutcome<RewritingDiff> {
-        super::diff::diff(self, base)
+        diff::diff(self, base)
     }
     fn inverse(&self, base: &RewritingSnapshot) -> Result<Vec<Op>, semio_framework_value::ValueError> {
     Ok({
-        super::inverse::inverse(self, base)?
+        inverse::inverse(self, base)?
     
     })
 }
 }
 //#endregion 🔖️Mutation
+
+pub mod diff {
+    //! 🔺️ Sparse diff builder for `EditWorkingGraph` — names only the working-graph document fields the new graph changes.
+    use crate::standards::v1::subsets::any::schema::diff::RewritingDiff;
+    use crate::standards::v1::subsets::any::schema::snapshot::RewritingSnapshot;
+    use protocol::DiffAlgebra;
+    use semio_s_artifact_trinity_jack::standards::v1::subsets::any::schema::diff::JackDiff;
+    use semio_s_artifact_trinity_jack::standards::v1::subsets::any::schema::snapshot::JackSnapshot;
+
+    //#region 🔖️Diff
+    pub fn diff(payload: &super::EditWorkingGraph, base: &RewritingSnapshot) -> protocol::MutationOutcome<RewritingDiff> {
+        let (next, current) = (&payload.new_working_graph, &base.working_graph);
+        let patch = JackDiff {
+            schema: (next.schema != current.schema).then(|| next.schema.clone()),
+            name: (next.name != current.name).then(|| next.name.clone()),
+            manifest_id: (next.manifest_id != current.manifest_id).then(|| next.manifest_id.clone()),
+            camera: (next.camera != current.camera).then(|| next.camera.clone()),
+            content: (next.content != current.content).then(|| next.content.clone()),
+            root_node_id: (next.root_node_id != current.root_node_id).then(|| next.root_node_id.clone()),
+            query: (next.query != current.query).then(|| next.query.clone()),
+        };
+        if DiffAlgebra::<JackSnapshot>::is_empty(&patch) {
+            return protocol::MutationOutcome::empty().warning("mutation.no-op", "Working graph is already up to date.");
+        }
+        protocol::MutationOutcome::new(RewritingDiff { working_graph: Some(patch), ..Default::default() })
+    }
+    //#endregion 🔖️Diff
+
+}
+
+pub mod inverse {
+    //! ↩️ Inverse for `EditWorkingGraph` — the OLD body looked up from BASE.
+    use crate::standards::v1::subsets::any::schema::mutations::edit_working_graph::edit_working_graph;
+
+    use crate::standards::v1::subsets::any::schema::snapshot::RewritingSnapshot;
+
+    //#region 🔖️Inverse
+    pub fn inverse<Op>(_payload: &super::EditWorkingGraph, base: &RewritingSnapshot) -> Result<Vec<Op>, semio_framework_value::ValueError>
+    where
+        Op: From<crate::standards::v1::subsets::any::schema::mutations::edit_working_graph::EditWorkingGraph>,
+    {
+        Ok((|| {
+        vec![edit_working_graph(base.working_graph.clone())]
+
+        })())
+    }
+    //#endregion 🔖️Inverse
+
+}

@@ -4,10 +4,10 @@ import { expect, test } from "bun:test";
 import { BufferGeometry, Float32BufferAttribute, Group, Mesh, Vector3 } from "three";
 import { LineSegmentsGeometry } from "three/addons/lines/LineSegmentsGeometry.js";
 import { bindWorldComponentVertices, createWorldComponentPreview } from "../../🟦️.ts";
-import fixture from "./case.json";
+import indexedNormals from "./indexed-normals.json";
 
 test("indexed normal adjacency and conservative bounds survive repeated updates and reset", () => {
-  const c = fixture.indexedNormals;
+  const c = indexedNormals;
   const mesh = new BufferGeometry();
   mesh.setAttribute("position", new Float32BufferAttribute(c.positions, 3));
   mesh.setIndex(c.indices);

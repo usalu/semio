@@ -9,7 +9,8 @@
     "parts",
     "stock",
     "rules",
-    "placements"
+    "placements",
+    "waitingReservations"
   ],
   "properties": {
     "parts": {
@@ -31,6 +32,18 @@
       "type": "array",
       "items": {
         "$ref": "#/definitions/Placement"
+      }
+    },
+    "linearResult": {
+      "$ref": "#/definitions/StoredLinearResult"
+    },
+    "linearStage": {
+      "$ref": "#/definitions/LinearResultStage"
+    },
+    "waitingReservations": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/InstanceKey"
       }
     }
   },
@@ -567,6 +580,30 @@
         "seed": {
           "type": "integer",
           "minimum": 0
+        },
+        "searchLanes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 16,
+          "x-semio-ui": {
+            "label": {
+              "en": "Search lanes",
+              "de": "Suchspuren"
+            }
+          }
+        },
+        "curveTolerance": {
+          "type": "number",
+          "minimum": 0.0001,
+          "x-semio-ui": {
+            "label": {
+              "en": "Curve tolerance (mm)",
+              "de": "Kurventoleranz (mm)"
+            }
+          }
+        },
+        "linear": {
+          "$ref": "#/definitions/LinearSnapshot"
         }
       }
     },
@@ -668,6 +705,192 @@
           "type": "integer",
           "minimum": 0,
           "maximum": 4294967295
+        }
+      }
+    },
+    "LinearElement": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "partId",
+        "copy",
+        "start",
+        "end"
+      ],
+      "properties": {
+        "partId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "copy": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4294967295
+        },
+        "start": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": {
+            "type": "number"
+          }
+        },
+        "end": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": {
+            "type": "number"
+          }
+        },
+        "pinnedDistance": {
+          "type": "number",
+          "minimum": 0
+        }
+      }
+    },
+    "LinearSnapshot": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "curve",
+        "elements",
+        "gap"
+      ],
+      "properties": {
+        "curve": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 10000,
+          "items": {
+            "type": "array",
+            "minItems": 2,
+            "maxItems": 2,
+            "items": {
+              "type": "number"
+            }
+          }
+        },
+        "elements": {
+          "type": "array",
+          "maxItems": 20000,
+          "items": {
+            "$ref": "#/definitions/LinearElement"
+          }
+        },
+        "gap": {
+          "type": "number",
+          "minimum": 0
+        }
+      }
+    },
+    "LinearPlacement": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "instance",
+        "distance",
+        "translation",
+        "angle"
+      ],
+      "properties": {
+        "instance": {
+          "$ref": "#/definitions/InstanceKey"
+        },
+        "distance": {
+          "type": "number",
+          "minimum": 0
+        },
+        "translation": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": {
+            "type": "number"
+          }
+        },
+        "angle": {
+          "type": "number"
+        }
+      }
+    },
+    "LinearResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "placements",
+        "unplaced"
+      ],
+      "properties": {
+        "placements": {
+          "type": "array",
+          "maxItems": 20000,
+          "items": {
+            "$ref": "#/definitions/LinearPlacement"
+          }
+        },
+        "unplaced": {
+          "type": "array",
+          "maxItems": 20000,
+          "items": {
+            "$ref": "#/definitions/InstanceKey"
+          }
+        }
+      }
+    },
+    "StoredLinearResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "source",
+        "result",
+        "runId"
+      ],
+      "properties": {
+        "source": {
+          "type": "string",
+          "pattern": "^linear-v1:[0-9a-f]{64}$"
+        },
+        "result": {
+          "$ref": "#/definitions/LinearResult"
+        },
+        "runId": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "LinearResultStage": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "runId",
+        "source",
+        "placementTotal",
+        "unplacedTotal",
+        "result"
+      ],
+      "properties": {
+        "runId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "source": {
+          "type": "string",
+          "pattern": "^linear-v1:[0-9a-f]{64}$"
+        },
+        "placementTotal": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 20000
+        },
+        "unplacedTotal": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 20000
+        },
+        "result": {
+          "$ref": "#/definitions/LinearResult"
         }
       }
     }

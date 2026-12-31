@@ -19,6 +19,7 @@ pub enum AnalyticTransform {
     Rotate {origin: EVec3, axis: EVec3, angle: f64},
     Scale {center: EVec3, factors: EVec3},
     Mirror {origin: EVec3, normal: EVec3},
+    Affine([[f64; 4]; 3]),
     Copy,
 }
 
@@ -31,6 +32,13 @@ impl AnalyticTransform {
             Self::Rotate{origin,axis,angle} if finite(origin) && axis_ok(axis) && angle.is_finite() => Affine3::rotation_about(pnt(origin),vec3(axis),angle),
             Self::Scale{center,factors} if finite(center) && finite(factors) && factors.iter().all(|&v| v!=0.0) => Affine3::scaling(pnt(center),vec3(factors)),
             Self::Mirror{origin,normal} if finite(origin) && axis_ok(normal) => Affine3::mirror(pnt(origin),vec3(normal)),
+            Self::Affine(rows) if rows.iter().flatten().all(|value| value.is_finite()) => {
+                let linear = semio_framework_3d_brep_vector::matrix::Mat3::from_rows(rows.map(|row| [row[0], row[1], row[2]]));
+                let map = Affine3 { linear, translation: vec3([rows[0][3], rows[1][3], rows[2][3]]) };
+                let determinant = map.determinant();
+                if !determinant.is_finite() || determinant == 0.0 { return Err(ValueError::literal(ValueRefusalKind::InvalidValue, "analytic affine transform must be nonsingular")); }
+                map
+            },
             Self::Copy => Affine3::IDENTITY,
             _ => return Err(ValueError::literal(ValueRefusalKind::InvalidValue,"analytic transform requires finite, nondegenerate parameters")),
         };

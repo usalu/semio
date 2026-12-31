@@ -1,0 +1,5 @@
+[
+  { "when": "before", "opens": 0, "reads": 0 },
+  { "when": "chooser", "opens": 1, "reads": 0 },
+  { "when": "reading", "opens": 1, "reads": 1 }
+]

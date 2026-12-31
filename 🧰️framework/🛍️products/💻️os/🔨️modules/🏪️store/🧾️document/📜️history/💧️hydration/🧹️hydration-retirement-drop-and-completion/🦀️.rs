@@ -27,6 +27,7 @@ where
         if let Some(cursor)=self.mutation_receiving.as_ref(){if !cursor.terminal_is_empty(){return cursor.close_demands(body)}return Ok(RetirementDemand{copy_bytes:std::mem::size_of_val(&self.mutation_receiving),release_bytes:std::mem::size_of::<M::Receiving>(),depth:1,..Default::default()})}
         if !self.mutation_output.terminal_is_empty(){return self.mutation_output.close_demands(body)}
         if let Some(active) = self.active.as_ref() { return semio_os_store_read::artifact_retirement_box_demands(active, body); }
+        if !self.head_cleanup_ready() || self.head.is_some() || self.head_snapshot.is_some() { return self.head_close_demand(body, true); }
         macro_rules! original {
             ($field:ident) => { if self.$field.is_some() { return semio_os_store_read::artifact_retirement_owned_birth_demands(&self.$field); } };
         }
@@ -90,6 +91,21 @@ fn next_copy_byte_demand(&self) -> Result<usize, ValueError> { Ok(self.close_dem
 
     fn close_step(&mut self, _body: usize, effect: &mut semio_framework_value::RetainedAllocationEffect<'_>) -> semio_framework_value::OriginalRetirementPoll {
         let grant = effect.grant();
+        let earlier = self.target == PersistedDocumentHydrationTarget::Envelope && self.fold_job.is_some()
+            || self.original_failure.is_some() || self.original_context_failure.is_some() || !self.mutation_domain.terminal_is_empty()
+            || !self.fold_protocol.terminal_is_empty() || self.mutation_refusal.is_some() && self.active.is_none()
+            || !self.fold_output.terminal_is_empty() || !self.empty_messages.terminal_is_empty()
+            || !self.original_meta.terminal_is_empty() || self.mutation_receiving.is_some() || !self.mutation_output.terminal_is_empty()
+            || self.active.is_some();
+        if !earlier && (!self.head_cleanup_ready() || self.head.is_some() || self.head_snapshot.is_some()) {
+            return match self.head_close_step(_body, effect, true) {
+                semio_framework_value::RetainedWorkPoll::Pending { work } => semio_framework_value::RetainedWorkPoll::Pending { work },
+                semio_framework_value::RetainedWorkPoll::Complete(turn) => semio_framework_value::RetainedWorkPoll::Complete(semio_framework_value::RetainedWorkOutcome {
+                    result: turn.result.map(|step| RetainedCloneStep::Progress(step.progress())),
+                    work: turn.work,
+                }),
+            };
+        }
         let turn = (|| -> semio_framework_value::RetainedWorkOutcome {
         if self.target==PersistedDocumentHydrationTarget::Envelope&&self.fold_job.is_some(){return semio_framework_value::RetainedWorkOutcome{result:Err(ValueError::literal(ValueRefusalKind::UnsupportedOwner,"original fold retirement requires its actual Source decoder")),work:0}}
         if self.original_failure.is_some()||self.original_context_failure.is_some()||!self.mutation_domain.terminal_is_empty(){return semio_framework_value::RetainedWorkOutcome{result:Err(ValueError::literal(ValueRefusalKind::InvariantViolated,"hydration retains its complete unreceived original failure")),work:0}}
@@ -238,6 +254,10 @@ where
 
     /// 🔎️ Names the first original owner this hydration still retains, or `None` once every currency is terminal.
     pub fn remaining_owner(&self) -> Option<&'static str> {
+        self.remaining_owner_for_transfer(false)
+    }
+
+    pub(super) fn remaining_owner_for_transfer(&self, transfer_pair: bool) -> Option<&'static str> {
         if !self.mutation_domain.terminal_is_empty(){return Some("mutation_domain")}
         if self.mutation_refusal.is_some(){return Some("mutation_refusal")}
         if self.requires_construction_close(){return Some("mutation_admission")}
@@ -249,10 +269,15 @@ where
         if !self.fold_output.terminal_is_empty(){return Some("fold_output")}
         if !self.empty_messages.terminal_is_empty(){return Some("empty_messages")}
         if !self.original_meta.terminal_is_empty(){return Some("original_meta")}
-        if !self.terminal { return Some("terminal"); }
+        if !transfer_pair && !self.terminal { return Some("terminal"); }
         if self.actor.0.has_owner() { return Some("actor"); }
         if self.pack.is_some() { return Some("pack"); }
         if self.initial.is_some() { return Some("initial"); }
+        if self.head.is_some() { return Some("head"); }
+        if self.rejected_head.is_some() { return Some("rejected_head"); }
+        if !transfer_pair && self.head_snapshot.is_some() { return Some("head_snapshot"); }
+        if self.head_state_retirement.is_some() { return Some("head_state_retirement"); }
+        if self.head_active.is_some() { return Some("head_active"); }
         if self.replay.is_some() { return Some("replay"); }
         if self.loaded_result.is_some() { return Some("loaded_result"); }
         if self.pin_refs.is_some() { return Some("pin_refs"); }
@@ -274,10 +299,10 @@ where
         if self.owner.is_some() { return Some("owner"); }
         if self.archived_parent_id.is_some() { return Some("archived_parent_id"); }
         if self.schema.is_some() { return Some("schema"); }
-        if self.envelope.is_some() { return Some("envelope"); }
+        if !transfer_pair && self.envelope.is_some() { return Some("envelope"); }
         if self.runtime.is_some() { return Some("runtime"); }
         if self.initialization_catalog.is_some() { return Some("initialization_catalog"); }
-        if self.owners.is_some() { return Some("owners"); }
+        if !transfer_pair && self.owners.is_some() { return Some("owners"); }
         if self.pending_edit.is_some() { return Some("pending_edit"); }
         if self.pending_messages.is_some() { return Some("pending_messages"); }
         if self.active.is_some() { return Some("active"); }

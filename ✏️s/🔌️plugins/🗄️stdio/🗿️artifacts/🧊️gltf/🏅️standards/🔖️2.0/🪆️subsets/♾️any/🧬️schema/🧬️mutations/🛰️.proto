@@ -16,6 +16,7 @@ import "🪪️asset/🧾️change-extras/🛰️.proto";
 import "🪪️asset/🔖️version/🛰️.proto";
 import "📃️document/🧩️change-extensions/🛰️.proto";
 import "📃️document/📝️change-extras/🛰️.proto";
+import "📃️document/🧩️omitted-glb/🛰️.proto";
 import "💎️material/🌫️change-alpha/🛰️.proto";
 import "💎️material/🪞️change-sides/🛰️.proto";
 import "🕸️mesh/🧩️change-extensions/🛰️.proto";
@@ -286,5 +287,6 @@ message GltfMutation {
     GltfAppendBufferBytesMutationV1 append_buffer_bytes = 140;
     GltfRemoveBufferBytesMutationV1 remove_buffer_bytes = 141;
     GltfChangeAnimationTrackMutationV1 change_animation_track = 142;
+    GltfChangeOmittedOpaqueGlbChunksMutationV1 change_omitted_opaque_glb_chunks = 143;
   }
 }

@@ -18,16 +18,45 @@ use semio_plugin_reactor_app::PluginApp;
 use semio_plugin_ownership::sdk_fault::plugin_sdk_fault;
 use semio_ui_contract::*;
 
+#[path = "📸️archive-frontier.rs"]
+mod archive_frontier;
+use archive_frontier::{archive_parent_minimum_fits, ArchiveCapture, ArchiveFrontier};
+
 impl<M: ReferenceSpaceMember + MemberFactory + 'static> ChildComposition<M> {
+    fn archive_frontier<A: ArtifactApp>(&self, stores: &InstanceStores<A>) -> ArchiveFrontier {
+        ArchiveFrontier {
+            revision: stores.store.content_revision_now(),
+            generation: stores.store.generation_now(),
+            children: self.child_content_generation,
+            incarnation: self.document_incarnation,
+        }
+    }
+
     /// 🗃️ Prints the parent pack and the child members of one generation-fenced document archive export.
     pub async fn document_archive<A: ArtifactApp>(&self, stores: &InstanceStores<A>) -> Result<protocol::DocumentArchivePack, Fault> {
-        let parent_generation = stores.store.generation_now();
-        let child_generation = self.child_content_generation;
+        let frontier = self.archive_frontier(stores);
         let (parent_pack, parent_spr) = stores.store.saved_pair().await.map_err(|error| error.into_fault())?;
         let members = self.archive_member_entries().await?;
-        if stores.store.generation_now() != parent_generation || self.child_content_generation != child_generation {
+        if self.archive_frontier(stores) != frontier {
             return Err(document_load_fault(DOCUMENT_LOAD_CHANGED_CODE, "document archive authority changed during generation-fenced export"));
         }
+        Ok(protocol::DocumentArchivePack { parent_pack, parent_spr, members })
+    }
+
+    /// 📏️ Captures the full event history within the archive budget, without an optional snapshot head.
+    pub async fn document_archive_bounded<A: ArtifactApp>(&self, stores: &InstanceStores<A>, maximum: usize) -> Result<protocol::DocumentArchivePack, Fault> {
+        let mut capture = ArchiveCapture::new(self.archive_frontier(stores));
+        let members = self.archive_member_entries().await?;
+        if !capture.preflight(self.archive_frontier(stores)) {
+            return Err(document_load_fault(DOCUMENT_LOAD_CHANGED_CODE, "document archive authority changed during generation-fenced export"));
+        }
+        let pack = semio_framework_value::ByteReadSource::byte_len(stores.store.envelope().vcs.genesis.pack());
+        if !archive_parent_minimum_fits(pack, &members, maximum) {
+            return Err(document_load_fault(semio_plugin_decl_app::DOCUMENT_LOAD_TOO_LARGE_CODE, "document archive exceeds its reopen budget"));
+        }
+        let pair = store::os_store::text_format::print_document_pair_bounded(stores.store.envelope(), None, |pack, spr| protocol::channel::document_archive_encoded_len_for_parent(pack, spr, &members).is_ok_and(|bytes| bytes <= maximum)).await.map_err(|error| error.into_fault())?;
+        let (pair, members) = capture.accept((pair, members), self.archive_frontier(stores)).map_err(|_| document_load_fault(DOCUMENT_LOAD_CHANGED_CODE, "document archive authority changed during generation-fenced export"))?;
+        let (parent_pack, parent_spr) = pair.ok_or_else(|| document_load_fault(semio_plugin_decl_app::DOCUMENT_LOAD_TOO_LARGE_CODE, "document archive exceeds its reopen budget"))?;
         Ok(protocol::DocumentArchivePack { parent_pack, parent_spr, members })
     }
 

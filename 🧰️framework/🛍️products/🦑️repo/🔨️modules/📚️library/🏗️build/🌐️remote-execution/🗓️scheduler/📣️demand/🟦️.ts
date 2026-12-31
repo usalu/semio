@@ -27,7 +27,12 @@ export function remoteDemandOfV1(origin:string,input:Readonly<{nowMs:number;wind
 /** 🧾️ The declined operations of the scheduler: one entry per requester and operation (a retry renews it), at most `maximumEntries` (the oldest go first), forgotten when the requester's operation is queued after all. */
 export class DemandLedgerV1{
  private readonly rows=new Map<string,DemandEntryV1>();
- constructor(private readonly windowMilliseconds:number,private readonly maximumEntries:number){}
+ private readonly windowMilliseconds:number;
+ private readonly maximumEntries:number;
+ constructor(windowMilliseconds:number,maximumEntries:number){
+  this.windowMilliseconds=windowMilliseconds;
+  this.maximumEntries=maximumEntries;
+ }
 
  /** 📝️ Remembers that `operation` of `requester` found no room at `nowMs`; a repeat renews the entry. */
  record(requester:string,operation:string,nowMs:number,pin?:string):void{

@@ -1,0 +1,20 @@
+[
+  {
+    "locale": "en",
+    "title": "Choose what to paste",
+    "field": "Clipboard source",
+    "retained": "Workspace clipboard",
+    "system": "System clipboard",
+    "submit": "Paste",
+    "cancel": "Cancel"
+  },
+  {
+    "locale": "de-CH",
+    "title": "Einfügequelle wählen",
+    "field": "Zwischenablagequelle",
+    "retained": "Zwischenablage des Arbeitsbereichs",
+    "system": "Systemzwischenablage",
+    "submit": "Einfügen",
+    "cancel": "Abbrechen"
+  }
+]

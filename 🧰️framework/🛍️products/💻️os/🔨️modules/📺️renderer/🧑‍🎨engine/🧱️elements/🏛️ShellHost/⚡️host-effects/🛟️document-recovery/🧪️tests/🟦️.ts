@@ -4,7 +4,7 @@ import { confirmOpenedV1, reportCancelledOpenV1, reportFailedOpenV1 } from "../�
 import law from "./🔣️.json" with { type: "json" };
 
 test("the person hears once about every copy that was set aside", async () => {
-  for (const row of law.cases) {
+  for (const row of law.notifications) {
     for (const [locale, words] of [["en", "could not be restored"], ["de", "konnte nicht wiederhergestellt werden"]] as const) {
       const calls: string[] = [], told = new Map<string, string>(row.told === null ? [] : [["semio.recovery-told.a/d", row.told]]);
       const fetch = async (input: string, init?: RequestInit) => {

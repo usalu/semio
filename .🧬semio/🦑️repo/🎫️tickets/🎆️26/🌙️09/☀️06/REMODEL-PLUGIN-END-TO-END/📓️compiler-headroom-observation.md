@@ -1,0 +1,7 @@
+# Compiler headroom observation
+
+Release 342's displayed headroom derives from native `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🗑️unit-hashes/🏦️headroom/🦀️.rs`: `outstanding` projects each running writer's remaining reservation, `floor_bytes` supplies the floor, and `decide` sums live running and earlier waiting rows against actual writable free bytes and the request. The ledger invokes this under its admission claim in `📒️ledger/🦀️.rs:232–249`.
+
+No equivalent public read-only status route was established. `repo cache status` reports cache partition statfs and recorded sizes rather than the live admission rows and hypothetical request. The JSON-lines `repo cache cargo-unit-hashes-lease` accepts an admit first, creates a waiting row and may reclaim; its later messages are uncontended and release. It is not a non-reserving observation. Despite its name, `ledger::read_rows` removes stale and abandoned files, so it is not read-only.
+
+A safe owner-level observation requires a separate non-mutating, liveness-filtered snapshot under the same ledger claim, actual volume measurement and the exact reservation policy, returning aggregate held, ahead, floor and shortfall without exposing peer labels or reserving space. Its hypothetical arrival order and transient nature must be explicit; a subsequent admission must still recheck. Pure `decide` alone lacks those inputs, and LaneGrowth alone is not equivalent. No ledger, build or source changes were made.

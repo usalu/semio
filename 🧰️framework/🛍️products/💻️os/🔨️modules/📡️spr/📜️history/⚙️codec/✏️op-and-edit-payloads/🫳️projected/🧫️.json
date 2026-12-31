@@ -1,0 +1,58 @@
+{
+  "cases": [
+    {
+      "length": 0,
+      "seedHex": "00ff42cebb",
+      "prefixHex": "0200",
+      "sha256": "99be5efb88ca2013bd8e4eb035fd42d5245468fe9afa70d8ba9c1c419a48c4e8"
+    },
+    {
+      "length": 1,
+      "seedHex": "00ff42cebb",
+      "prefixHex": "0201",
+      "sha256": "27c481628200c5ed2467af54a9a4128daede2cd8afe1acc2670a104645381067"
+    },
+    {
+      "length": 127,
+      "seedHex": "00ff42cebb",
+      "prefixHex": "027f",
+      "sha256": "cfdeffc05c300ff8e652000ad43185edf243c3d160a4a8fdf2db2ddde6ca0f5b"
+    },
+    {
+      "length": 128,
+      "seedHex": "00ff42cebb",
+      "prefixHex": "028001",
+      "sha256": "3c475158aba6d73dc9b810ee8681e3a2c9e3592850350770179c0caaccba0476"
+    },
+    {
+      "length": 16384,
+      "seedHex": "00ff42cebb",
+      "prefixHex": "02808001",
+      "sha256": "cfc6ff1c93ddcdc82c9484f8c6dd8ea5f5b6defc506282c9b40bf757442527fb"
+    },
+    {
+      "length": 524288,
+      "seedHex": "00ff42cebb",
+      "prefixHex": "02808020",
+      "sha256": "ba83400a9b46bfb5ba281b12b253d1d33c74283789b572e2ef09e901a258305d"
+    },
+    {
+      "length": 115,
+      "seedHex": "040c5a6e4a686257557459673d3d0761737365742d620b63726561746541737365740a696d6167652f6a70656701011110030705617373657410040704646174610600070668656967687404e00307046d696d6506030705776964746804800507036b6579060107086d75746174696f6e0602",
+      "prefixHex": "0273",
+      "sha256": "b029392440071b090ef94180bea20be64e61a16b56996ef2e836ebadd7f027ff"
+    }
+  ],
+  "widths": [
+    1,
+    7,
+    64
+  ],
+  "cancelTurns": [
+    0,
+    1,
+    3,
+    33,
+    1025
+  ]
+}

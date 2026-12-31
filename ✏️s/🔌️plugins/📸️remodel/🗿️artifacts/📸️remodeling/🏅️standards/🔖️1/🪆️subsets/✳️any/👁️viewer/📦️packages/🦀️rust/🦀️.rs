@@ -26,6 +26,8 @@ pub mod viewer {
                         pub use component::*;
                         #[path = "../../🎭️modes/👁️view/🪟️windows/🧊️model/🎚️config/🦀️.rs"]
                         pub mod config;
+                        #[path = "../../🎭️modes/👁️view/🪟️windows/🧊️model/🏠️preview-cache/🦀️.rs"]
+                        pub mod preview_cache;
                     }
                 }
             }

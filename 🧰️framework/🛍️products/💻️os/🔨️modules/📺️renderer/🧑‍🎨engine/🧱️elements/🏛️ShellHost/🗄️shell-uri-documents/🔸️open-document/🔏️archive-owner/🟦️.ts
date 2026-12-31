@@ -1,21 +1,37 @@
 /** 🔏️ Reads an opaque archive only from its exact live plugin and document instance. */
 import type { AppDocumentIdentity, DocumentArchivePack } from "@semio-tech/framework/wire-contracts";
 import { unthrottledPause } from "@semio-tech/framework/async/continuation";
+import { DocumentArchiveFaultError } from "@semio-tech/framework/app-channel";
+import type { ArtifactSyncStatus } from "@semio-tech/framework/backbone";
+import { shownSyncStatusV1 } from "../../../../🛠️ShellHelpers/💾️saved-state/📏️document-size/🚦️status.ts";
 
 export type ArchiveOwnerEntryV1 = Readonly<{ documentId: string; session: Readonly<{ pluginId: string; instanceId: number }>; persistence: Readonly<{ writable: boolean }> }>;
 export type ArchiveOwnerPluginV1 = Readonly<{
-  readAppDocumentArchive?: (instanceId: number) => Promise<DocumentArchivePack>;
+  readAppDocumentArchive?: (instanceId: number, signal?: AbortSignal) => Promise<DocumentArchivePack>;
   readAppDocumentIdentity?: (instanceId: number) => Promise<Pick<AppDocumentIdentity, "app_instance_id" | "parent_document_id">>;
 }>;
 
-/** 🔏️ Reads the exact captured native owner. The close proof can read a non-writable attachment to compare it to its saved archive. */
-export async function readOwnedDocumentArchiveV1(plugin: ArchiveOwnerPluginV1, entry: ArchiveOwnerEntryV1, runtimeKey: string, sessions: ReadonlyMap<string, ArchiveOwnerEntryV1>, allowReadOnly = false): Promise<DocumentArchivePack | null> {
+/** 🚫️ Marks only the current writable folder's typed size refusal; other failures keep their existing handling. */
+export function acceptArchiveSizeRefusalV1<Entry extends { persistence: Readonly<{ writable: boolean }>; status?: ArtifactSyncStatus; tooLarge?: boolean }>(
+  error: unknown, entry: Entry, runtimeKey: string, sessions: ReadonlyMap<string, Entry>, publish: (status: ArtifactSyncStatus) => void, notice: () => void,
+): boolean {
+  if (!(error instanceof DocumentArchiveFaultError) || error.fault?.code !== "plugin.document-load.too-large") return false;
+  if (sessions.get(runtimeKey) !== entry || !entry.persistence.writable) return true;
+  const changed = entry.tooLarge !== true;
+  entry.tooLarge = true;
+  if (changed && entry.status !== undefined) publish(shownSyncStatusV1(entry.status, true));
+  if (changed) notice();
+  return true;
+}
+
+/** 🔏️ Reads the exact captured native owner. Closing may compare a non-writable attachment to its saved archive. */
+export async function readOwnedDocumentArchiveV1(plugin: ArchiveOwnerPluginV1, entry: ArchiveOwnerEntryV1, runtimeKey: string, sessions: ReadonlyMap<string, ArchiveOwnerEntryV1>, current: () => boolean, signal?: AbortSignal, allowReadOnly = false): Promise<DocumentArchivePack | null> {
   if (!plugin.readAppDocumentArchive) throw new Error("document-backbone.archive-reader-unavailable");
   const { pluginId, instanceId } = entry.session;
   const readIdentity = plugin.readAppDocumentIdentity;
   if (!readIdentity) return null;
   const held = (): boolean => {
-    if (sessions.get(runtimeKey) !== entry || (!allowReadOnly && !entry.persistence.writable)) return false;
+    if (signal?.aborted || !current() || sessions.get(runtimeKey) !== entry || (!allowReadOnly && !entry.persistence.writable)) return false;
     for (const [key, other] of sessions) if (key !== runtimeKey && other.session.pluginId === pluginId && other.session.instanceId === instanceId) return false;
     return true;
   };
@@ -25,8 +41,11 @@ export async function readOwnedDocumentArchiveV1(plugin: ArchiveOwnerPluginV1, e
     return held() && identity.app_instance_id === instanceId && identity.parent_document_id === entry.documentId;
   };
   if (!(await owned())) return null;
-  const archive = await plugin.readAppDocumentArchive(instanceId);
-  return (await owned()) ? archive : null;
+  const archive = await plugin.readAppDocumentArchive(instanceId, signal).catch(async (error: unknown) => {
+    if (await owned()) throw error;
+    return null;
+  });
+  return archive !== null && (await owned()) ? archive : null;
 }
 
 /** 🧮️ Verifies exact archive content in bounded turns without building a wire archive. */

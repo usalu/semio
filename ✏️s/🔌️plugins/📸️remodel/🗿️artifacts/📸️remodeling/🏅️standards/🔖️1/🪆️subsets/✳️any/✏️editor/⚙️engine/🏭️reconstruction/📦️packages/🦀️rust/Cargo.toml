@@ -16,7 +16,7 @@ workspace = true
 path = "🦀️.rs"
 
 [features]
-testkit = []
+testkit = ["semio-s-artifact-remodel-remodeling-reconstruction-ingest/testkit"]
 
 [dependencies]
 geometry = { workspace = true }
@@ -25,6 +25,9 @@ semio-framework-pack-json = { workspace = true }
 semio-framework-value = { workspace = true }
 semio-s-artifact-remodel-remodeling-algebra = { workspace = true }
 semio-s-artifact-remodel-remodeling-camera = { workspace = true }
+semio-s-artifact-remodel-remodeling-capture = { workspace = true }
+semio-s-artifact-remodel-remodeling-reconstruction-ingest = { workspace = true }
+semio-s-artifact-remodel-remodeling-reconstruction-vocabulary = { workspace = true }
 semio-s-artifact-remodel-remodeling-dense = { workspace = true }
 semio-s-artifact-remodel-remodeling-feature = { workspace = true }
 semio-s-artifact-remodel-remodeling-geo = { workspace = true }
@@ -40,4 +43,9 @@ semio-s-artifact-remodel-remodeling-sfm-geometry = { workspace = true }
 semio-s-artifact-remodel-remodeling-video = { workspace = true }
 
 [dev-dependencies]
+semio-s-artifact-remodel-remodeling-reconstruction-ingest = { workspace = true, features = ["testkit"] }
 serde_json = { workspace = true }
+
+[[test]]
+name = "exact-surface"
+path = "../../🧪️tests/🔬️exact-surface/🦀️.rs"

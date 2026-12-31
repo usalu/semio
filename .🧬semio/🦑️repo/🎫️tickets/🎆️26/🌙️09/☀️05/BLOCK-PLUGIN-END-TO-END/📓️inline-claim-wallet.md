@@ -1,0 +1,7 @@
+# Bounded BRep claim capture
+
+ClaimCapture batches at most 64 whole UTF-8 bytes per turn. It tests the exact cumulative copy grant before validating each candidate scalar, charges one performed work unit per scalar, and writes the byte slice and metadata once. One work unit admits at most one complete scalar, including a four-byte scalar; a grant that cannot fit that scalar leaves it for a later turn. Invalid UTF-8, whitespace-only and overlong claims use InvalidValue; owner pointer, extent, revision and phase violations remain invariants.
+
+Language-neutral JSON vectors and focused Rust owner tests cover ASCII and Unicode batches, exact grants, the 63-byte/multibyte boundary, one-unit progress, deferred malformed input, malformed and whitespace claims, character limit, and identity/revision errors. Python independently validated seven vector expectations in run 20261230T174551410Z-53669-0gv8km; this does not execute Rust.
+
+The focused harness uses the actual carrier sources and the pinned semio-framework-value and serde_json crates. Its rustc invocation through `repo tools exec --light rustc` was classified by repo as cargo and requested 3584 MB. Runs 20261230T174255341Z-15682-epgego and 20261230T174440842Z-38433-yiux6a were cancelled while queued due host memory pressure. Even rustfmt queued. No Rust compilation or real wallet test passed; this remains a material verification limitation.

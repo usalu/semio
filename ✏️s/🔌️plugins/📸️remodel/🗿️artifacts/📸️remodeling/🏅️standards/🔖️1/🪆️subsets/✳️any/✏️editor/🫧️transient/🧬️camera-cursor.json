@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Remodeling local camera cursor",
+  "type": "object",
+  "properties": {
+    "streamId": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "frameIndex": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 4294967295
+    },
+    "selectedCamera": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Opaque recovered camera selected independently of the current photo."
+    }
+  },
+  "required": [
+    "frameIndex"
+  ]
+}

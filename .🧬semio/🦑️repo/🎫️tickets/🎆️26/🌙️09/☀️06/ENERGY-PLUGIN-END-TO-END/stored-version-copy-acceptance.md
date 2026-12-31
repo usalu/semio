@@ -1,0 +1,17 @@
+# Stored-version copy candidate acceptance
+
+`acceptance/scenarios/95c-stored-version-copy.ts` is a standalone discoverable scenario, ID `stored-version-copy`. It creates a real blank Energy model in a fresh disposable browser profile, saves a named zone, reloads it and waits until its exact revision, savedAt and digest are proven by the real store. A second zone creates a newer checkpoint; the scenario requires the actual previous checkpoint to equal the first revision in revision, savedAt, byte length and digest. It does not fabricate the prior archive.
+
+After navigating away from the editor, `acceptance/recovery-copy-checkpoint.ts` deliberately changes only the current head archive version byte and updates the checkpoint and head SHA-256 together, after an exact preimage guard in the write transaction. This controlled fault is limited to the fresh profile and is necessary to expose the actual shell recovery action without a production debug hook. The captured source baseline is the resulting faulted source, not the pre-fault source. The scenario loads the real candidate, clicks its visible Open the previous copy control, waits for navigation and verifies the copy opens the earlier zone without the later zone.
+
+Evidence required for a passing candidate run:
+
+- A real first BEM revision was saved and later proven, and the store reports precisely that revision as the previous checkpoint after the second edit.
+- The head-format fault was installed after the editor exited, its expected source-load refusal was observed, and the actual recovery button was used.
+- The reopened copy has a different nonempty document ID, a first checkpoint at revision 1, the previous checkpoint byte length and SHA-256, and the same source byte references.
+- The faulted source ID, head revision/time/length/digest, previous revision/time/length/digest, proven mark and references match the captured post-fault baseline. The copied UI shows the earlier zone and excludes the later zone.
+- The receipt identifies the real candidate/site and browser, the individual scenario checks and any unexpected errors; no receipt or real browser run exists yet. The copied archive retains its content digest; its new checkpoint savedAt is expected to be new and its own revision 1 must be proven after reopening. The pre-fault source snapshot must still match, and the controlled fault is read back before retrying startup.
+
+The evidence predicate and neutral positive/negative cases live in `acceptance/recovery-copy-evidence.ts`, `.json` and `.test.ts`. SQLite independently checks identity, untouched source, copy revision, byte count, digest and references. A separate law verifies that the version-byte fault makes the actual archive decoder reject while leaving its input bytes untouched. Scenario discovery, unique identity and those oracles pass in `20261230T164928064Z-3568-h7d25a` (5 tests, 220 assertions). This does not execute the browser IndexedDB probe or demonstrate that the production candidate reaches the recovery surface. Run the scenario only after browser/capacity admission and current candidate fingerprint verification; investigate any failure rather than substituting a helper-only receipt. Receipt contract registration is left to the coordinator.
+
+Scenario SHA-256 `5a514523e9617cb3ee36162d6182b138187da8d188d3e3021835f2fd9f04f81a`; probe `0cf097b710a4845cc275ef7ac5bb25534475d5b14d57527187d942464c0b077e`; evidence predicate `0b26ccc9e0c83b90ce9d0184d694be6323e987ab72c7a9627864d90a65424ec2`.

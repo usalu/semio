@@ -17,3 +17,9 @@ The 300 Pa case matches 236.55 W for each active hour. The strengthened run `202
 | 300 Pa fan | `bcf8439da020fbef56750a043ef97402388eb1e29af87dab64ae61d3790a0fed` | `fedea5d3baf3875e334292e130b70d7261194c945f157c089a453d418f3bb2c6` | `027dd24d8368c2a6f9f3619a46c8c86b0bc7a273c996f9ff94adfe734154e72f` |
 
 This establishes actual third-party parsing, conversion and one-day fan behavior for the two fixture objects. The exact BEM 650 and 950 assemblies, cross-solver heat and airflow parity, and live codec acceptance still need their own tests.
+
+## Annual schedule and fan reference
+
+The regenerated neutral enclosure runs 365 days in pinned EnergyPlus 25.2.0 with the held Denver TMY. Run `20261230T160504830Z-80715-lkm881` checked all 8,760 schedule, mass-flow, temperature and fan rows per input. The calendar has 4,745 occupied fan hours. Reference fan consumption is 0 kWh at zero pressure and 1,122.42975 kWh at 300 Pa and efficiency 0.6. Mass flow stays zero off schedule and is positive during all active hours. Both cases emitted the same three known psychrometric warnings and zero severe diagnostics. The check rejects unexpected warning categories, missing or nonfinite measurements and inconsistent schedules or fan energy. This is the independent neutral enclosure rather than execution of the BEM codec or annual BESTEST model.
+
+The annual check with explicit finite mass-flow and temperature validation also passed in `20261230T161214492Z-99448-zcs9gw`. A separate detached BEM test now asserts the fan ledger and funded cancellation scope against the same authored zero and nonzero fan reference. [Native test scope](ventilation-annual-native-proof.md)

@@ -1,10 +1,10 @@
-import type { ActorMutationBarrierV1, ActorMutationPauseV1 } from "./🟦️.ts";
+import type { ActorMutationBarrierV1 } from "./🟦️.ts";
 
 /** 🪪️ The captured owner of one internal mutation preparation. */
 export type ActorMutationPreparationAddressV1 = Readonly<{ scope: Readonly<{ spaceId: string; documentId: string }>; clientInstanceId: string; activationGeneration: string; requestId: string }>;
 export type ActorMutationIngressCoverageV1 = Readonly<{ actorAction: boolean; legacySend: boolean; childFollowup: boolean; cancellation: boolean }>;
 export type ActorMutationPreparationResultV1 = Readonly<{ status: "ready"; revision: bigint }> | Readonly<{ status: "refused" | "stale" | "cancelled" | "failed" }>;
-type Entry = { address: ActorMutationPreparationAddressV1; lease: ActorMutationPauseV1; controller: AbortController; ready: boolean; detach(): void };
+type Entry = { address: ActorMutationPreparationAddressV1; lease: NonNullable<ReturnType<ActorMutationBarrierV1["pause"]>>; controller: AbortController; ready: boolean; detach(): void };
 const id = (value: unknown): value is string => typeof value === "string" && value.length > 0 && new TextEncoder().encode(value).length <= 256 && !/[\u0000-\u001f\u007f]/u.test(value);
 const exact = (value: unknown, fields: string): value is Record<string, unknown> => typeof value === "object" && value !== null && !Array.isArray(value) && Object.keys(value).sort().join(",") === fields;
 function address(value: unknown): ActorMutationPreparationAddressV1 | null {
@@ -20,7 +20,11 @@ const same = (left: ActorMutationPreparationAddressV1, right: ActorMutationPrepa
 /** 🚧️ Internal proof-controlled coordinator; it is not an exposed worker ready endpoint. */
 export class ActorMutationPreparationV1 {
   private entry: Entry | null = null;
-  constructor(private readonly ports: Readonly<{ barrier: ActorMutationBarrierV1; current(owner: ActorMutationPreparationAddressV1): boolean; coverage(): ActorMutationIngressCoverageV1; readRevision(signal: AbortSignal): Promise<bigint> }>, private readonly timeoutMs = 30_000) {
+  private readonly ports: Readonly<{ barrier: ActorMutationBarrierV1; current(owner: ActorMutationPreparationAddressV1): boolean; coverage(): ActorMutationIngressCoverageV1; readRevision(signal: AbortSignal): Promise<bigint> }>;
+  private readonly timeoutMs: number;
+  constructor(ports: Readonly<{ barrier: ActorMutationBarrierV1; current(owner: ActorMutationPreparationAddressV1): boolean; coverage(): ActorMutationIngressCoverageV1; readRevision(signal: AbortSignal): Promise<bigint> }>, timeoutMs = 30_000) {
+    this.ports = ports;
+    this.timeoutMs = timeoutMs;
     if (!Number.isSafeInteger(timeoutMs) || timeoutMs < 1 || timeoutMs > 300_000) throw Error("actor-mutation-prepare.invalid-timeout");
   }
   private held(entry: Entry): boolean { try { return this.entry === entry && entry.lease.current() && this.ports.current(entry.address); } catch { return false; } }

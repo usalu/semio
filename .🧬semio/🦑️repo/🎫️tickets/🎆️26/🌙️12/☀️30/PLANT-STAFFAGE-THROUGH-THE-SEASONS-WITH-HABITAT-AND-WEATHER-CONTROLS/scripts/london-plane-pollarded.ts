@@ -6,40 +6,22 @@
  * @see ./m05/lib.ts — whips, stalked organs, swatches
  * @see ../report-m05.md — sources */
 import type { Season } from "../../../../../../../../🎓️teaching/🏛️architecture/🧍️staffage/🧬️schema/🍂️season/🟦️.ts";
-import { buds, blossom, census, ends, writeSeason, GOLDEN, leaves, litter, look, mul, nodes, outline, part, rad, readPlant, rnd, SCALES, snow, stage, sub, take, tint, tips, twigSolids, unit, add, UP, type Mass, type Scale, type Twig } from "./kit/🟦️.ts";
+import { buds, census, writeSeason, leaves, litter, look, nodes, outline, part, readPlant, SCALES, snow, stage, take, tint, tips, twigSolids, type Scale, type Twig } from "./kit/🟦️.ts";
 import { scatter, tufts } from "./f04/lib.ts";
-import { caps, held, farEnd, reach, shootAxis, stalked, swatches, tilted, whip } from "./m05/lib.ts";
+import { plates } from "./r2/lib.ts";
+import { caps, held, stalked, swatches } from "./m05/lib.ts";
+import { KNUCKLES, rodsOf } from "./m05/plane-rods.ts";
+import { withStyles } from "./f01/lib.ts";
+import { woodOf } from "./r8/asset.ts";
+import { dealtTo } from "./r8/crown.ts";
 
 const plant = readPlant("london-plane-pollarded", { wood: ["plane-bark", "plane-bark-scarred"] });
-const KNUCKLES = ["e", "ne", "nw", "w", "s", "c"] as const;
-const shootIds = (s: Scale): string[] => { const v = plant.asset.volumes[`${s}`]; return (v.status === "authored" ? v.body : []).filter((x) => x.material === "plane-twig").map((x) => x.id); };
-const own = Object.fromEntries(SCALES.map((s) => [s, shootIds(s).map((id) => shootAxis(plant, s, id, 14)).map((t) => ({ ...t, radii: t.radii.map((r) => r * 0.35) }))])) as unknown as Record<Scale, Twig[]>;
-const massesOf = (s: Scale, k: string): Mass[] => plant.levels[s].masses.filter((m) => m.bone === `s-${k}a` || m.bone === `s-${k}b`);
-
-const RODS: Record<Scale, { extra: number; r0: number; r1: number; toMasses: boolean }> = { 50: { extra: 12, r0: 0.015, r1: 0.0055, toMasses: false }, 100: { extra: 9, r0: 0.016, r1: 0.0075, toMasses: false }, 200: { extra: 5, r0: 0.032, r1: 0.015, toMasses: true }, 500: { extra: 2, r0: 0.07, r1: 0.0375, toMasses: true } };
-function broom(s: Scale): Twig[] {
-  const spec = RODS[s];
-  const rods: Twig[] = [];
-  for (const k of KNUCKLES) {
-    const bone = `s-${k}a`;
-    const frame = plant.frames[bone]!;
-    const masses = massesOf(s, k);
-    if (spec.toMasses) for (const m of masses.filter((m) => m.bone === bone && !m.id.endsWith("heart"))) rods.push(reach(`rod/${k}/${m.id}`, bone, add(frame.o, mul(frame.u, -0.05)), farEnd(m, frame.o, 0.86), unit(add(frame.u, mul(unit(sub(m.centre, frame.o)), 0.6))), spec.r0, spec.r1));
-    for (let i = 0; i < spec.extra; i++) {
-      const key = `rod/${k}/${i}`;
-      const dir = tilted(unit(add(frame.u, mul(UP, 0.35))), rad(7 + 34 * Math.sqrt((i + 0.5) / spec.extra)), i * GOLDEN + rnd(`${key}/az`) * 0.9);
-      rods.push(whip(key, bone, add(frame.o, add(mul(frame.u, -0.04), mul(dir, 0.03))), dir, { lengthM: 1.9 + 1.3 * rnd(`${key}/len`), r0: spec.r0 * (0.8 + 0.4 * rnd(`${key}/r`)), r1: spec.r1, bend: 0.28, wobble: 0.08, inside: masses, minM: 1.3 }));
-    }
-  }
-  return rods;
-}
-const rods = Object.fromEntries(SCALES.map((s) => [s, broom(s)])) as unknown as Record<Scale, Twig[]>;
+const made = rodsOf(plant);
+const drawnWood = woodOf("london-plane-pollarded") as Record<50 | 100, Twig[]>;
+const own = made.own;
+const rods = { ...made.rods, 50: drawnWood[50].filter((t) => t.key.startsWith("rod/")), 100: drawnWood[100].filter((t) => t.key.startsWith("rod/")) } as Record<Scale, Twig[]>;
+const laterals = { ...made.laterals, 50: drawnWood[50].filter((t) => !t.key.startsWith("rod/")), 100: drawnWood[100].filter((t) => !t.key.startsWith("rod/")) } as Record<Scale, Twig[]>;
 const second = (s: Scale): Twig[] => own[s].filter((t) => /\/s-\w+b$/u.test(t.key));
-const laterals = {
-  50: ends(plant, 50, [...own[50].filter((t) => !/\/s-\w+a$/u.test(t.key))], { seed: "plane", phyllotaxis: "alternate", nodes: 3, everyM: 0.5, angleDeg: 27, lengthM: 0.6, radiusM: 0.006, lift: 0.3, keep: 0.36 }),
-  100: ends(plant, 100, [...own[100].filter((t) => !/\/s-\w+a$/u.test(t.key))], { seed: "plane", phyllotaxis: "alternate", nodes: 2, everyM: 0.7, angleDeg: 27, lengthM: 0.8, radiusM: 0.0075, lift: 0.3, keep: 0.4 }),
-  200: [], 500: [],
-} as Record<Scale, Twig[]>;
 const all = Object.fromEntries(SCALES.map((s) => [s, [...own[s], ...rods[s], ...laterals[s]]])) as unknown as Record<Scale, Twig[]>;
 
 const wood = { material: "plane-twig", tone: 0.4, prefix: "rod" };
@@ -49,8 +31,8 @@ const ball = { material: "plane-ball", tone: 0.45 };
 const fallen = { material: "plane-litter", tone: 0.55 };
 const white = { material: "plane-snow", tone: 0.96 };
 
-const blade = outline({ kind: "palmate", lengthM: 0.2, widthM: 0.22, lobes: 5, depth: 0.42 });
-const bladeCoarse = outline({ kind: "palmate", lengthM: 0.3, widthM: 0.32, lobes: 5, depth: 0.36 });
+const blade = outline({ kind: "palmate", lengthM: 0.38, widthM: 0.4, lobes: 5, depth: 0.42 });
+const bladeCoarse = outline({ kind: "palmate", lengthM: 0.5, widthM: 0.52, lobes: 5, depth: 0.36 });
 const leafSites = (s: Scale, everyM: number) => held(plant, s, [...nodes(plant, all[s], { everyM, phyllotaxis: "alternate", angleDeg: 52, from: 0.42, to: 0.96 }), ...tips(plant, all[s])]);
 const budSites = (s: Scale) => held(plant, s, [...nodes(plant, all[s], { everyM: 0.21, phyllotaxis: "alternate", angleDeg: 38, from: 0.25, to: 0.97 }), ...tips(plant, all[s])], 0.62);
 const ballSites = (s: Scale, count: number) => take(held(plant, s, nodes(plant, [...second(s), ...laterals[s]], { everyM: 0.42, phyllotaxis: "alternate", angleDeg: 75, from: 0.3, to: 0.95 })), count, "chance", { seed: "balls" });
@@ -58,6 +40,7 @@ const bark = (s: Scale) => plant.levels[s].wood.filter((w) => !w.id.startsWith("
 const knuckleSpots = KNUCKLES.map((k) => ({ p: plant.frames[`s-${k}a`]!.o, r: 0.24, bone: `k-${k}` }));
 
 const parts = [
+  part("plates", { en: "Flaking bark plates, cream, olive and grey", de: "Abblätternde Borkenplatten, cremeweiss, oliv und grau" }, "centre", 0, Object.fromEntries(SCALES.filter((s) => s < 500).map((s) => [s, plates(plant, s, { seed: "plane-plates", bone: "trunk", of: ["trunk", "head", "root-plate"], axis: [[0.03, 0.35, 0.01], [0.01, 4.35, 0]], count: s === 50 ? 110 : s === 100 ? 70 : 40, longM: s === 50 ? 0.52 : 0.62, wideM: s === 50 ? 0.26 : 0.32, thickM: s === 200 ? 0.07 : 0.05, dresses: [{ material: "plane-plate-cream", tone: 0.82, prefix: "cream" }, { material: "plane-plate-olive", tone: 0.5, prefix: "olive" }, { material: "plane-plate-cream", tone: 0.82, prefix: "pale" }, { material: "plane-plate-grey", tone: 0.42, prefix: "grey" }] })])), { en: "The mottled bark by which a plane is known: irregular plates of up to 52 by 26 cm all over the bole and across its passage into the head, two in four cream where the bark has just come off, one olive, one grey-brown; 1:50: 110; 1:100: 70 larger ones; 1:200: 40; 1:500: below the printable feature.", de: "Die gescheckte Borke, an der man die Platane erkennt: unregelmässige Platten bis 52 auf 26 cm über den ganzen Schaft und über seinen Übergang in den Kopf, zwei von vier cremeweiss, wo die Borke eben abgefallen ist, eine oliv, eine graubraun; 1:50: 110; 1:100: 70 grössere; 1:200: 40; 1:500: unter der druckbaren Grösse." }, undefined),
   part("rods", { en: "Pollard rods: straight whips from the knuckles and the side shoots of the second summer", de: "Kopfbaumruten: gerade Schosse aus den Köpfen und die Seitentriebe des zweiten Sommers" }, "base", 38, {
     50: twigSolids(plant, [...rods[50], ...laterals[50]], wood),
     100: twigSolids(plant, [...rods[100], ...laterals[100]], wood),
@@ -91,9 +74,7 @@ const parts = [
   }, { en: "1:50 and 1:100: a ridge of 6 to 7 cm on the limbs, burrs and stubs and a cap on each knuckle; the steep thin rods hold no snow; 1:200: ridges on the limbs and the caps; 1:500: the six caps.", de: "1:50 und 1:100: ein Grat von 6 bis 7 cm auf Ästen, Maserknollen und Stummeln und eine Kappe auf jedem Knauf; die steilen dünnen Ruten halten keinen Schnee; 1:200: Grate auf den Ästen und die Kappen; 1:500: die sechs Kappen." }),
 ];
 
-const early = ["leaf-c-", "leaf-e-", "leaf-nw-", "crown-c-", "crown-e-", "crown-nw-", "crown-heart"];
-const late = ["leaf-ne-", "leaf-w-", "leaf-s-", "crown-ne-", "crown-w-", "crown-s-"];
-/** ✏️ The drawn sun-leaf shapes of the brooms in the directions `sides`, by whole id: the shapes carry other ids than the solids, so without this neither sun tissue would dress them. */
+/** ✏️ The drawn sun-leaf shapes of the brooms in the directions `sides` at 1:200 and 1:500, by whole id: the shapes carry other ids than the solids, so without this neither sun tissue would dress them. */
 const drawn = (sides: readonly string[]): string[] => sides.flatMap((d) => [`fol-${d}-sun$`, `fol-${d}-top-sun$`, `s-${d}a-body$`, `s-${d}b-body$`]);
 type Three = Parameters<typeof look>;
 const leafy = (a: Three, b: Three, c: Three) => ({ "leaves-early": look(...a), "leaves-late": look(...b), "leaves-shade": look(...c) });
@@ -103,6 +84,9 @@ const season: Season = {
   poses: { "summer-calm": { en: "Calm", de: "Windstille" }, "summer-breeze": { en: "Breeze", de: "Brise" }, gale: { en: "Gale with rain", de: "Sturm mit Regen" } },
   summary: { en: "A street plane tree held as a pollard: a clear grey-cream mottled bole of 3.8 m ends in a knuckled head from which the straight rods of two years rise as a dense upright broom.", de: "Eine als Kopfbaum gehaltene Strassenplatane: Ein grau-cremefarben gescheckter Schaft von 3,8 m endet in einem knorrigen Kopf, aus dem die geraden Ruten zweier Jahre als dichter, aufrechter Besen steigen." },
   materials: [
+    tint("plane-plate-cream", { en: "Fresh cream bark where a plate has come off", de: "Frische, cremeweisse Rinde, wo eine Platte abgefallen ist" }, "#d8d0ae", { emissivity: 0.95 }),
+    tint("plane-plate-olive", { en: "Olive bark of last year", de: "Olivgrüne Rinde des Vorjahres" }, "#8c8f69", { emissivity: 0.95 }),
+    tint("plane-plate-grey", { en: "Old grey-brown plates", de: "Alte graubraune Platten" }, "#7d7461", { emissivity: 0.95 }),
     tint("plane-bud", { en: "Red-brown bud scale", de: "Rotbraune Knospenschuppe" }, "#7b4f38"),
     tint("plane-bud-green", { en: "Swelling bud, green under red-brown", de: "Schwellende Knospe, grün unter Rotbraun" }, "#8c8a4e"),
     tint("plane-leaf-young", { en: "Unfolding leaves under tawny felt", de: "Austreibende Blätter unter fahlbraunem Filz" }, "#b9ad74"),
@@ -118,26 +102,25 @@ const season: Season = {
     tint("plane-litter", { en: "Leathery brown fallen leaves", de: "Ledrig braunes Falllaub" }, "#8f6b40"),
     tint("plane-snow", { en: "Settled snow", de: "Liegender Schnee" }, "#f1f4f6", { emissivity: 0.97, solarAbsorptivity: 0.2 }),
   ],
-  colours: { "plane-bark": "#b3ad93", "plane-bark-scarred": "#9a927a", "plane-twig": "#746c47", "plane-leaf-sun": "#5d8438", "plane-leaf-shade": "#466a30", "plane-wood": "#d2bd98" },
+  colours: { "plane-bark": "#a69e85", "plane-bark-scarred": "#a69e85", "plane-twig": "#746c47", "plane-leaf-sun": "#5d8438", "plane-leaf-shade": "#466a30", "plane-wood": "#d2bd98" },
   tissues: [
-    { id: "leaves-early", title: { en: "Leaf masses that turn first", de: "Laubmassen, die zuerst färben" }, materials: ["plane-leaf-sun"], ids: early, strokes: drawn(["c", "e", "nw"]), pivot: "centre" },
-    { id: "leaves-late", title: { en: "Leaf masses that turn later", de: "Laubmassen, die später färben" }, materials: ["plane-leaf-sun"], ids: late, strokes: drawn(["ne", "w", "s"]), pivot: "centre" },
+    ...withStyles(plant, dealtTo(plant, "plane-leaf-sun", { en: "Leaves along the rods", de: "Blätter entlang der Ruten" }, ["leaves-early", "leaves-late"]), ["leaves-early", "leaves-late"]).map((tissue) => ({ ...tissue, strokes: drawn(tissue.id === "leaves-early" ? ["c", "e", "nw"] : ["ne", "w", "s"]) })),
     { id: "leaves-shade", title: { en: "Shade leaves at the heart of each broom", de: "Schattenlaub im Herzen jedes Besens" }, materials: ["plane-leaf-shade"], regions: ["leaf-shade"], pivot: "centre" },
   ],
   parts,
   stages: [
-    stage(plant, "dormant", leafy([0], [0], [0]), { rods: look(1), buds: look(1), "leaf-tufts": look([0.14, 0], 1, "plane-leaf-tan"), "seed-balls": look([0.85, 0.5], 1, "plane-ball"), litter: look([1, 0.1], 1, "plane-litter") }, { en: "Bare broom of straight olive-brown rods on the knuckles; a last few tan leaves and the brown seed balls on the two-year wood.", de: "Kahler Besen gerader, olivbrauner Ruten auf den Köpfen; ein letzter Rest lohbrauner Blätter und die braunen Fruchtkugeln am zweijährigen Holz." }),
-    stage(plant, "bud-swell", leafy([0], [0], [0]), { rods: look(1), buds: look(1, [1, 1.5], ["plane-bud", "plane-bud-green"]), "seed-balls": look([0.5, 0.25], 1, "plane-ball"), litter: look([0.1, 0], 1, "plane-litter") }, { en: "The conical buds swell and show green; the seed balls break up.", de: "Die kegelförmigen Knospen schwellen und zeigen Grün; die Fruchtkugeln zerfallen." }),
-    stage(plant, "leaf-out", leafy([[0, 0, 0, 0.6, 1], [0.5, 0.5, 0.5, 0.72, 0.88], ["plane-leaf-young", "plane-leaf-fresh"]], [[0, 0, 0, 0.4, 1], [0.5, 0.5, 0.5, 0.7, 0.85], ["plane-leaf-young", "plane-leaf-fresh"]], [[0, 0, 0, 0.5, 1], [0.5, 0.5, 0.5, 0.7, 0.85], ["plane-leaf-young", "plane-leaf-fresh"]]), { rods: look(1), buds: look([1, 0], 1.5, "plane-bud-green"), "leaf-tufts": look([0, 1, 1, 1, 1, 1, 1, 1, 1], [0.2, 0.42, 0.62, 0.74, 0.8], ["plane-leaf-young", "plane-leaf-fresh"]), "seed-balls": look([0.25, 0], 1, "plane-ball") }, { en: "Late: small felted leaves unfold along the rods, tawny at first, then pale yellow-green.", de: "Spät: Kleine, filzige Blätter entfalten sich entlang der Ruten, erst fahlbraun, dann blass gelbgrün." }),
-    stage(plant, "full-leaf", leafy([1, [0.88, 1], ["plane-leaf-fresh", "plane-leaf-sun"]], [1, [0.85, 1], ["plane-leaf-fresh", "plane-leaf-sun"]], [1, [0.85, 1], ["plane-leaf-fresh", "plane-leaf-shade"]]), { rods: look(1), "leaf-tufts": look([1, 0.5], [0.8, 1], ["plane-leaf-fresh", "plane-leaf-sun"]), "seed-balls": look([0, 0.85], [0.3, 1], "plane-ball-green") }, { en: "The drawn summer crown: a dense upright broom of large mid-green leaves; green seed balls on the two-year wood.", de: "Die gezeichnete Sommerkrone: ein dichter, aufrechter Besen grosser, mittelgrüner Blätter; grüne Fruchtkugeln am zweijährigen Holz." }),
-    stage(plant, "autumn-colour", leafy([[1, 0.9], 1, ["plane-leaf-sun", "plane-leaf-olive", "plane-leaf-yellow", "plane-leaf-yellow"]], [1, 1, ["plane-leaf-sun", "plane-leaf-sun", "plane-leaf-late", "plane-leaf-olive"]], [[1, 0.9], 1, ["plane-leaf-shade", "plane-leaf-late", "plane-leaf-yellow", "plane-leaf-ochre", "plane-leaf-tan"]]), { rods: look(1), "leaf-tufts": look([0.5, 0.45], 1, ["plane-leaf-sun", "plane-leaf-olive", "plane-leaf-yellow"]), "seed-balls": look(0.85, 1, ["plane-ball-green", "plane-ball"]), litter: look([0, 0.3], 1, "plane-litter") }, { en: "Dull colour, broom by broom: some yellow, some still olive, the hearts already tan.", de: "Stumpfe Farbe, Besen für Besen: einige gelb, einige noch oliv, die Herzen schon lohbraun." }),
-    stage(plant, "leaf-fall", leafy([[0.9, 0], [1, 0.7], ["plane-leaf-yellow", "plane-leaf-ochre", "plane-leaf-tan"]], [[1, 0], [1, 0.7], ["plane-leaf-olive", "plane-leaf-yellow", "plane-leaf-ochre", "plane-leaf-tan"]], [[0.9, 0], [1, 0.7], "plane-leaf-tan"]), { rods: look(1), buds: look([0, 1]), "leaf-tufts": look([0.45, 0.4, 0.25, 0.14], 1, ["plane-leaf-yellow", "plane-leaf-ochre", "plane-leaf-tan"]), "seed-balls": look(0.85, 1, "plane-ball"), litter: look([0.3, 1], 1, "plane-litter") }, { en: "The leathery leaves fall slowly, one by one, and lie brown under the tree; the buds come free.", de: "Die ledrigen Blätter fallen langsam, eines nach dem anderen, und liegen braun unter dem Baum; die Knospen werden frei." }),
+    stage(plant, "dormant", leafy([0], [0], [0]), { plates: look(1), rods: look(1), buds: look(1), "leaf-tufts": look([0.1, 0], 0.9, "plane-leaf-tan"), "seed-balls": look([0.85, 0.5], 1, "plane-ball"), litter: look([1, 0.1], 1, "plane-litter") }, { en: "Bare broom of straight olive-brown rods on the knuckles; a last few tan leaves and the brown seed balls on the two-year wood.", de: "Kahler Besen gerader, olivbrauner Ruten auf den Köpfen; ein letzter Rest lohbrauner Blätter und die braunen Fruchtkugeln am zweijährigen Holz." }),
+    stage(plant, "bud-swell", leafy([0], [0], [0]), { plates: look(1), rods: look(1), buds: look(1, [1, 1.5], ["plane-bud", "plane-bud-green"]), "seed-balls": look([0.5, 0.25], 1, "plane-ball"), litter: look([0.1, 0], 1, "plane-litter") }, { en: "The conical buds swell and show green; the seed balls break up.", de: "Die kegelförmigen Knospen schwellen und zeigen Grün; die Fruchtkugeln zerfallen." }),
+    stage(plant, "leaf-out", leafy([0], [0], [0]), { plates: look(1), rods: look(1), buds: look([1, 0], 1.5, "plane-bud-green"), "leaf-tufts": look([0, 1, 1, 1, 1], [0.2, 0.3, 0.45, 0.7, 1], ["plane-leaf-young", "plane-leaf-young", "plane-leaf-fresh"]), "seed-balls": look([0.25, 0], 1, "plane-ball") }, { en: "Late: small felted leaves unfold along the rods, tawny at first, then pale yellow-green.", de: "Spät: Kleine, filzige Blätter entfalten sich entlang der Ruten, erst fahlbraun, dann blass gelbgrün." }),
+    stage(plant, "full-leaf", leafy([[0, 0.5, 1, 1, 1, 1, 1, 1, 1], 1, ["plane-leaf-fresh", "plane-leaf-sun"]], [[0, 0.4, 1, 1, 1, 1, 1, 1, 1], 1, ["plane-leaf-fresh", "plane-leaf-sun"]], [[0, 0.4, 1, 1, 1, 1, 1, 1, 1], 1, ["plane-leaf-fresh", "plane-leaf-shade"]]), { plates: look(1), rods: look(1), "leaf-tufts": look([1, 0.7, 0, 0, 0, 0, 0, 0, 0], [1, 1.1], "plane-leaf-fresh"), "seed-balls": look([0, 0.85], [0.3, 1], "plane-ball-green") }, { en: "The drawn summer crown: a dense upright broom of large mid-green leaves; green seed balls on the two-year wood.", de: "Die gezeichnete Sommerkrone: ein dichter, aufrechter Besen grosser, mittelgrüner Blätter; grüne Fruchtkugeln am zweijährigen Holz." }),
+    stage(plant, "autumn-colour", leafy([1, 1, ["plane-leaf-sun", "plane-leaf-olive", "plane-leaf-yellow", "plane-leaf-yellow"]], [1, 1, ["plane-leaf-sun", "plane-leaf-late", "plane-leaf-olive", "plane-leaf-yellow", "plane-leaf-olive"]], [1, 1, ["plane-leaf-shade", "plane-leaf-late", "plane-leaf-yellow", "plane-leaf-ochre", "plane-leaf-tan"]]), { plates: look(1), rods: look(1), "seed-balls": look(0.85, 1, ["plane-ball-green", "plane-ball"]), litter: look([0, 0.3], 1, "plane-litter") }, { en: "Dull colour, broom by broom: some yellow, some still olive, the hearts already tan.", de: "Stumpfe Farbe, Besen für Besen: einige gelb, einige noch oliv, die Herzen schon lohbraun." }),
+    stage(plant, "leaf-fall", leafy([[1, 0.9, 0.65, 0.3, 0], 1, ["plane-leaf-yellow", "plane-leaf-ochre", "plane-leaf-tan"]], [[1, 1, 0.75, 0.4, 0], 1, ["plane-leaf-olive", "plane-leaf-yellow", "plane-leaf-ochre", "plane-leaf-tan"]], [[1, 0.8, 0.5, 0.2, 0], 1, "plane-leaf-tan"]), { plates: look(1), rods: look(1), buds: look([0, 1]), "leaf-tufts": look([0, 0, 0, 0.06, 0.1], 0.9, "plane-leaf-tan"), "seed-balls": look(0.85, 1, "plane-ball"), litter: look([0.3, 1], 1, "plane-litter") }, { en: "The leathery leaves fall slowly, one by one, and lie brown under the tree; the buds come free.", de: "Die ledrigen Blätter fallen langsam, eines nach dem anderen, und liegen braun unter dem Baum; die Knospen werden frei." }),
   ],
   weather: {
     snow: { tissues: { "leaves-early": { share: 1, size: 1, material: "plane-snow" }, "leaves-late": { share: 1, size: 1, material: "plane-snow" }, "leaves-shade": { share: 1, size: 1 } }, parts: ["snow"], notes: { en: "Snow caps the knuckles and lies on the limbs; the steep rods stay bare, leaves whiten.", de: "Schnee bedeckt die Knäufe und liegt auf den Ästen; die steilen Ruten bleiben frei, Laub wird weiss." } },
     drought: { tissues: { "leaves-early": { share: 0.8, size: 0.94, material: "plane-leaf-dry" }, "leaves-late": { share: 0.85, size: 0.94, material: "plane-leaf-dry" }, "leaves-shade": { share: 0.6, size: 0.94, material: "plane-leaf-dry" } }, parts: [], notes: { en: "In drought the plane scorches at the leaf margins and sheds inner leaves early.", de: "Bei Trockenheit versengt die Platane an den Blatträndern und wirft innere Blätter früh ab." } },
   },
-  swatches: swatches({ "plane-bark": "grey", "plane-bark-scarred": "grey", "plane-twig": "brown", "plane-leaf-sun": "green", "plane-leaf-shade": "deep", "plane-wood": "cream", "plane-bud": "brown", "plane-bud-green": "fresh", "plane-leaf-young": "straw", "plane-leaf-fresh": "fresh", "plane-leaf-late": "green", "plane-leaf-yellow": "yellow", "plane-leaf-olive": "fresh", "plane-leaf-ochre": "orange", "plane-leaf-tan": "brown", "plane-leaf-dry": "straw", "plane-ball-green": "fresh", "plane-ball": "brown", "plane-litter": "brown", "plane-snow": "snow" }),
+  swatches: swatches({ "plane-plate-cream": "cream", "plane-plate-olive": "straw", "plane-plate-grey": "grey", "plane-bark": "grey", "plane-bark-scarred": "grey", "plane-twig": "brown", "plane-leaf-sun": "green", "plane-leaf-shade": "deep", "plane-wood": "cream", "plane-bud": "brown", "plane-bud-green": "fresh", "plane-leaf-young": "straw", "plane-leaf-fresh": "fresh", "plane-leaf-late": "green", "plane-leaf-yellow": "yellow", "plane-leaf-olive": "fresh", "plane-leaf-ochre": "orange", "plane-leaf-tan": "brown", "plane-leaf-dry": "straw", "plane-ball-green": "fresh", "plane-ball": "brown", "plane-litter": "brown", "plane-snow": "snow" }),
 };
 
 const written = writeSeason(plant, season, process.argv[2]);

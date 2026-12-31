@@ -55,6 +55,14 @@ impl DocumentState {
         if window_id == "spawned" { None } else { self.session.as_ref() }
     }
 
+    /// 🎯️ The unique live session that owns a mounted window and its controller.
+    pub fn mounted_window_action_owner(&self, window_id: &str, controller_id: &str, plugins: &PluginState) -> Option<(String, u32)> {
+        let primary = self.session.as_ref().filter(|session| session.view_state.window_instances.iter().any(|window| window.id == window_id));
+        let spawned = self.spawned_session.as_ref().filter(|session| plugins.space_mode && session.view_state.window_instances.iter().any(|window| window.id == window_id));
+        let session = match exclusive_window_owner(primary.is_some(), spawned.is_some())? { false => primary?, true => spawned? };
+        (session.app.controller_id == controller_id).then(|| (session.plugin_id.clone(), session.instance_id))
+    }
+
     /// 🎹 Routes shell input to the focused program. Retired guest addresses cannot select the host.
     pub fn input_session(&self, focused: Option<&str>, plugins: &PluginState) -> Option<&ActiveSession> {
         let Some(id) = focused else { return self.session.as_ref() };
@@ -167,15 +175,35 @@ impl DocumentState {
         matches.next().is_none().then_some(owner)
     }
 
+    pub(crate) fn tool_owner_key(session: &ActiveSession) -> (String, String, u32) {
+        (session.plugin_id.clone(), session.app.id.clone(), session.instance_id)
+    }
+
+    /// 🔢️ Reads the generation of an app instance's tool register.
+    pub fn tool_generation(&self, session: &ActiveSession) -> u64 {
+        self.tool_generations.get(&Self::tool_owner_key(session)).copied().unwrap_or_default()
+    }
+
+    /// 🎚️ Builds a compare-and-set press for a shell-owned tool control.
+    pub fn tool_press(&self, session: &ActiveSession, tool_id: &str) -> ActionDescriptor {
+        ActionDescriptor {
+            controller_id: session.app.controller_id.clone(),
+            action: semio_framework::SET_ACTIVE_TOOL_ACTION_ID.into(),
+            args: semio_renderer_wgpu_host_base::action_args_json!({ "toolId": tool_id, "expectedGeneration": self.tool_generation(session) }),
+        }
+    }
+
     /// 🛠️ Writes the active tool on the addressed app instance.
     pub fn write_active_tool(&mut self, owns: impl Fn(&ActiveSession) -> bool, tool_id: Option<&str>) -> Option<UiDirtyScope> {
         let owner = self.activation_owner(owns)?;
-        if tool_id.is_some_and(|id| !owner.app.tools.iter().any(|tool| tool.id == id)) { return None; }
-        let primary = self.session.as_ref().is_some_and(|session| std::ptr::eq(session, owner));
-        let session = if primary { self.session.as_mut()? } else { self.spawned_session.as_mut()? };
-        if session.view_state.active_tool_id.as_deref() == tool_id {
+        if owner.view_state.active_tool_id.as_deref() == tool_id || tool_id.is_some_and(|id| !owner.app.tools.iter().any(|tool| tool.id == id)) {
             return None;
         }
+        let key = Self::tool_owner_key(owner);
+        let primary = self.session.as_ref().is_some_and(|session| std::ptr::eq(session, owner));
+        let session = if primary { self.session.as_mut()? } else { self.spawned_session.as_mut()? };
+        let generation = self.tool_generations.entry(key).or_default();
+        *generation = generation.checked_add(1).expect("tool generation exhausted");
         session.view_state.active_tool_id = tool_id.map(str::to_owned);
         Some(Self::activation_refresh_scope(session, None))
     }

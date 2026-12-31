@@ -1,0 +1,75 @@
+[
+  {
+    "name": "IFC4 protected string delimiters",
+    "head": "ISO-10303-21;\nHEADER;\n/* FILE_SCHEMA(('NOT_IFC')); */\nFILE_DESCRIPTION(('ViewDefinition [CoordinationView]'),'2;1');\nFILE_NAME('L''Atelier (east);.ifc','2026-12-30T08:30:00',('Alice','Bob'),('Studio'),'tool','Semio (BIM);','');\nFILE_SCHEMA(('IFC4'));\nENDSEC;\nDATA;",
+    "expected": {
+      "schemas": [
+        "IFC4"
+      ],
+      "name": "L'Atelier (east);.ifc",
+      "timestamp": "2026-12-30T08:30:00",
+      "originatingSystem": "Semio (BIM);"
+    }
+  },
+  {
+    "name": "IFC4X3 escaped Unicode",
+    "head": "ISO-10303-21;\nHEADER;\nFILE_DESCRIPTION(('ViewDefinition [CoordinationView]'),'2;1');\nFILE_NAME('Z\\X2\\00FC\\X0\\rich.ifc','',(''),(''),'','Cad','');\nFILE_SCHEMA(('IFC4X3_ADD2'));\nENDSEC;\nDATA;",
+    "expected": {
+      "schemas": [
+        "IFC4X3_ADD2"
+      ],
+      "name": "Zürich.ifc",
+      "timestamp": "",
+      "originatingSystem": "Cad"
+    }
+  },
+  {
+    "name": "IFC2X3 ignores later DATA strings",
+    "head": "ISO-10303-21;\nHEADER;\nFILE_DESCRIPTION(('ViewDefinition [CoordinationView]'),'2;1');\nFILE_NAME('House.ifc','',(''),(''),'','','');\nFILE_SCHEMA(('IFC2X3'));\nENDSEC;\nDATA;#1=IFCPROJECT('FILE_NAME(''wrong'')');",
+    "expected": {
+      "schemas": [
+        "IFC2X3"
+      ],
+      "name": "House.ifc",
+      "timestamp": "",
+      "originatingSystem": ""
+    }
+  },
+  {
+    "name": "empty optional display fields",
+    "head": "ISO-10303-21;\nHEADER;\nFILE_DESCRIPTION(('ViewDefinition [CoordinationView]'),'2;1');\nFILE_NAME('','',(''),(''),'','','');\nFILE_SCHEMA(('IFC4'));\nENDSEC;\nDATA;",
+    "expected": {
+      "schemas": [
+        "IFC4"
+      ],
+      "name": "",
+      "timestamp": "",
+      "originatingSystem": ""
+    }
+  },
+  {
+    "name": "no IFC schema",
+    "head": "ISO-10303-21;\nHEADER;\nFILE_DESCRIPTION(('ViewDefinition [CoordinationView]'),'2;1');\nFILE_NAME('part.step','',(''),(''),'','','');\nFILE_SCHEMA(('AUTOMOTIVE_DESIGN'));\nENDSEC;\nDATA;",
+    "expected": null
+  },
+  {
+    "name": "truncated before header close",
+    "head": "ISO-10303-21;\nHEADER;\nFILE_DESCRIPTION(('ViewDefinition [CoordinationView]'),'2;1');\nFILE_NAME('House.ifc','',(''),(''),'','','');\nFILE_SCHEMA(('IFC4'));\n",
+    "expected": null
+  },
+  {
+    "name": "schema string in comment only",
+    "head": "ISO-10303-21;HEADER;/* FILE_SCHEMA(('IFC4')); */ FILE_NAME('x','',(''),(''),'','','');ENDSEC;",
+    "expected": null
+  },
+  {
+    "name": "duplicate schema",
+    "head": "ISO-10303-21;\nHEADER;\nFILE_DESCRIPTION(('ViewDefinition [CoordinationView]'),'2;1');\nFILE_NAME('House.ifc','',(''),(''),'','','');\nFILE_SCHEMA(('IFC4'));\nFILE_SCHEMA(('IFC2X3')); ENDSEC;\nDATA;",
+    "expected": null
+  },
+  {
+    "name": "malformed tuple",
+    "head": "ISO-10303-21;\nHEADER;\nFILE_DESCRIPTION(('ViewDefinition [CoordinationView]'),'2;1');\nFILE_NAME('x','',(''),(''),'','tool','' ) extra ();\nFILE_SCHEMA(('IFC4'));\nENDSEC;\nDATA;",
+    "expected": null
+  }
+]

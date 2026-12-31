@@ -1,3 +1,4 @@
+import {readDepthLengthUnit,type DepthLengthUnit} from "../../../../../🔎️details/✏️edit/depth-length-unit.ts";
 import {depthSpan} from "../../../../4️⃣4/🪆️subsets/✳️any/🚪️io/column-depth-source.ts";
 import {ifcSourceIdentity} from "./source-identity.ts";
 import {planSnapshotBatches,SnapshotBatchFallback} from "./preview-batches.ts";
@@ -6,7 +7,7 @@ import {readIfc4x3StepWorkerPreview} from "../🚪️io/geometry.ts";
 import {IfcStepError} from "../🚪️io/control.ts";
 import {IFC_LABEL_MAX_CODE_UNITS,validateLabelPayload,validatePrivateScalar,type PrivateScalarValue} from "../../../../../🔎️details/✏️edit/private_label.ts";
 import { hostContinuations } from "@semio-tech/framework-async/continuation";
-import { LengthUnitWork, DEFAULT_LENGTH_UNIT_LIMITS } from "../../../../../📐️geometry/📏️units/🟦️.ts";
+import { LengthUnitWork, DEFAULT_LENGTH_UNIT_LIMITS, ifcSiLengthPrefixPower } from "../../../../../📐️geometry/📏️units/🟦️.ts";
 import type { GeometryGraph } from "../../../../../📐️geometry/📖️graph/🟦️.ts";
 import {openOwnedCardinalEvidence} from "./ifc-earlier-composite-open.ts";
 import {projectSelected,projectControlled as projectSourceOwned} from "../../../../../📐️geometry/🟦️.ts";
@@ -32,7 +33,9 @@ import { detectIfcEdition, probeIfcEdition, ifcEditionFailureReason } from "./ed
 import { IfcUtf8Error, readIfcUtf8 } from "../🚪️io/control.ts";
 import type { ForkChange, EditionChange, EditionEdit, EditionEditState, EditionEntity, EditionMessage, EditionPreview, EditionRequest } from "./edition.ts";
 
-async function resolveEarlierMeasurement<V>(graph: GeometryGraph<V>, progress: (work: number) => void = () => {}, signal?: AbortSignal): Promise<number | undefined> {
+type PreviewLength=Pick<EditionPreview,"metresPerUnit"|"declaredSiLength">;
+
+async function resolveEarlierMeasurement<V>(graph: GeometryGraph<V>, progress: (work: number) => void = () => {}, signal?: AbortSignal): Promise<PreviewLength | undefined> {
  if (!Number.isSafeInteger(graph.length) || graph.length < 1 || graph.length > DEFAULT_LENGTH_UNIT_LIMITS.entities) return undefined;
  signal?.throwIfAborted();
  const source = graph.sourceIdentity(), length = graph.length, index = new Map<bigint, number>();
@@ -152,7 +155,15 @@ async function resolveEarlierMeasurement<V>(graph: GeometryGraph<V>, progress: (
   for (;;) {
    signal?.throwIfAborted();
    const result = unit.advance(graph, 0n, slice);
-   if (result.status === "resolved") return result.metresPerUnit;
+   if (result.status === "resolved") {
+    const metresPerUnit=result.metresPerUnit;
+    if(graph.standard!=="IFC4")return {metresPerUnit};
+    const ordinal=index.get(BigInt(result.unit)),declared=ordinal===undefined?undefined:graph.entity(ordinal);
+    if(declared?.name!=="IFCSIUNIT"||declared.constituentCount!==1)return {metresPerUnit};
+    const prefix=declared.args[2],scale10=ifcSiLengthPrefixPower(graph.values.unset(prefix)?null:graph.values.enumeration(prefix));
+    const unit=readDepthLengthUnit({kind:"si",scale10});
+    return unit?.kind==="si"&&10**unit.scale10===metresPerUnit?{metresPerUnit,declaredSiLength:unit}:{metresPerUnit};
+   }
    if (result.status !== "pending") return undefined;
    progress(work += slice);
    await hostContinuations.yieldContinuation();
@@ -190,6 +201,7 @@ type Editor = {
     inspectTypeLayerDisplay?(revision:string,type:bigint,requestId:string,control:PropertyWorkControl):Promise<Extract<EditionMessage,{kind:"type-layer-display"}>>;
     inspectTypeMaterialDisplay?(revision:string,type:bigint,requestId:string,control:PropertyWorkControl):Promise<Extract<EditionMessage,{kind:"type-material-display"}>>;
     inspectPrivateTypeMaterial?(revision:string,type:bigint,requestId:string,control:PropertyWorkControl):Promise<Extract<EditionMessage,{kind:"type-material-eligibility"}>>;
+    inspectColumnDepth?(revision:string,product:bigint,control:PropertyWorkControl):Promise<{revision:string;product:bigint;solid:bigint;representation:bigint;value:string;unit:DepthLengthUnit}>;
     prepareColumnDepth?(revision:string,request:{product:bigint;value:string},control:PropertyWorkControl):Promise<{product:bigint;representation:bigint;scene:GeometryScene;unchanged:true}|{product:bigint;solid:bigint;representation:bigint;sourceOriginal:string;scene:GeometryScene;token:string}>;
     depthHistoryPending?(direction:"undo"|"redo"):boolean;
     prepareColumnDepthHistory?(revision:string,direction:"undo"|"redo",control:PropertyWorkControl):Promise<{nonDepth:true}|{product:bigint;solid:bigint;representation:bigint;sourceOriginal:string;scene:GeometryScene;token:string}>;
@@ -225,6 +237,7 @@ type Editor = {
 };
 
 let editor: Editor | undefined;
+let editorEdition: "IFC4" | "IFC2X3" | undefined;
 let busy = false;
 let latest = -Infinity;
 
@@ -243,6 +256,9 @@ function state(owner: Editor["owner"]): EditionEditState {
 async function change(editor: Editor, revision: string, edit: EditionEdit, replaying=false): Promise<EditionChange> {
   const owner=editor.owner;
   const control:PropertyWorkControl={signal:new AbortController().signal,yieldControl:()=>hostContinuations.yieldContinuation(),progress};
+  if(edit.kind!=="setWallDepth"&&edit.kind!=="undo"&&edit.kind!=="redo"&&Object.entries(edit).some(([key,value])=>key!=="product"&&typeof value==="bigint"&&(owner as any).railScalarProtected?.(value)))throw Error("ifc.wall-depth.conflict");
+  if(!replaying&&(edit.kind==="undo"||edit.kind==="redo")&&(owner as any).depthHistoryPendingRail?.(edit.kind))throw Error("ifc.wall-depth.staging-required");
+  if(edit.kind==="setWallDepth"){if(!replaying||!(owner as any).setWallDepth||Object.keys(edit).length!==3||typeof edit.product!=="bigint"||edit.product<1n||edit.product>18446744073709551615n||typeof edit.value!=="string"||edit.value.length>128)throw Error("ifc.wall-depth.staging-required");return await (owner as any).setWallDepth(revision,edit,control)}
   if(edit.kind==="setColumnDepth"){if(!replaying||!owner.setColumnDepth||Object.keys(edit).length!==3||typeof edit.product!=="bigint"||edit.product<1n||typeof edit.value!=="string")throw Error("ifc.depth.staging-required");return await owner.setColumnDepth(revision,edit,control)}
   if(!replaying&&(edit.kind==="undo"||edit.kind==="redo")&&owner.depthHistoryPending?.(edit.kind))throw Error("ifc.depth.staging-required");
   if(edit.kind==="replaceOccurrenceMaterial"){const ids=[edit.product,edit.relation,edit.original,edit.replacement];if(!owner.replaceOccurrenceMaterial||Object.keys(edit).length!==5||ids.some(id=>typeof id!=="bigint"||id<1n||id>18446744073709551615n)||new Set(ids).size!==4)throw Error("ifc.material-replace.input");return await owner.replaceOccurrenceMaterial(revision,edit,control)}
@@ -268,13 +284,13 @@ async function change(editor: Editor, revision: string, edit: EditionEdit, repla
   return edit.kind === "undo" ? await owner.undoControlled(revision,control) : await owner.redoControlled(revision,control);
 }
 
-function preview(entities: EditionEntity[], scene: GeometryScene, fileName?: string, metresPerUnit?: number): EditionPreview {
+function preview(entities: EditionEntity[], scene: GeometryScene, fileName?: string, measurement?: PreviewLength): EditionPreview {
   const meshes = scene.meshes.map(mesh => ({
     entityId: mesh.representation, productId: mesh.product, name: mesh.label,
     positions: mesh.vertices, indices: mesh.triangles.flat(),
   }));
   const findings = scene.issues.map(issue => ({ code: "geometry.preview", severity: "warning" as const, message: issue.reason, entityIds: [issue.entity] }));
-  return { entities, meshes, findings, limited: scene.status !== "complete", fileName, metresPerUnit };
+  return { entities, meshes, findings, limited: scene.status !== "complete", fileName, ...measurement };
 }
 
 function sourceSlots(count: number, rowAt: (index: number) => { id: bigint; typeName: string } | undefined,
@@ -312,6 +328,7 @@ async function readSource(original:Blob){
 async function prepareEarlier(request:Extract<EditionRequest,{kind:"open"}>,source:string){
   if (request.replay.length > 16_384) throw new Error("IFC edit history limit reached");
   const original=request.source;
+  const railFields=new Map<bigint,{start:number;end:number;before:string;after:string}>();
   const depthChanges=new Map<bigint,{value:string;sourceOriginal:string}>();
   const materialChanges=new Map<bigint,{product:bigint;relation:bigint;original:bigint;replacement:bigint}>();
   const nameChanges = new Map<bigint, string | null>();
@@ -323,7 +340,8 @@ async function prepareEarlier(request:Extract<EditionRequest,{kind:"open"}>,sour
   const scalarChanges = new Map<bigint,{slot:number;value:PrivateScalarValue}>();
   let fileNameChange: string | undefined;const activeForks=new Map<bigint,ForkChange>();
   const record = (applied: EditionChange) => {
-    if("kind" in applied&&applied.kind==="column-depth"){if(!applied.unchanged){if(applied.value===applied.sourceOriginal)depthChanges.delete(applied.id);else{if(!depthChanges.has(applied.id)&&depthChanges.size>=32)throw Error("ifc.depth.capacity");depthChanges.set(applied.id,{value:applied.value,sourceOriginal:applied.sourceOriginal})}}}
+    if("kind" in applied&&applied.kind==="wall-depth"&&"fields" in applied){for(const f of (applied as typeof applied & {fields:readonly {id:bigint;before:string;after:string;start:number;end:number}[]}).fields){const existing=railFields.get(f.id);if(existing)existing.after=f.after;else railFields.set(f.id,{start:f.start,end:f.end,before:f.before,after:f.after})}}
+    else if("kind" in applied&&(applied.kind==="column-depth"||applied.kind==="wall-depth")){if(!applied.unchanged){if(applied.value===applied.sourceOriginal)depthChanges.delete(applied.id);else{if(!depthChanges.has(applied.id)&&depthChanges.size>=32)throw Error("ifc.depth.capacity");depthChanges.set(applied.id,{value:applied.value,sourceOriginal:applied.sourceOriginal})}}}
     else if("kind" in applied&&applied.kind==="material-replacement"){if(applied.value===applied.sourceOriginal)materialChanges.delete(applied.relation);else materialChanges.set(applied.relation,{product:applied.product,relation:applied.relation,original:applied.sourceOriginal,replacement:applied.value})}
     else if ("kind" in applied && applied.kind === "type-material"){if(!applied.unchanged)nameChanges.set(applied.id,applied.value)}
     else if ("kind" in applied && applied.kind === "material-name"){if(!applied.unchanged)nameChanges.set(applied.id,applied.value)}
@@ -345,7 +363,7 @@ async function prepareEarlier(request:Extract<EditionRequest,{kind:"open"}>,sour
     return await openOwnedCardinalEvidence(source,edition,undefined,{yieldNow:()=>hostContinuations.yieldContinuation(),progress:event=>progress(event.phase,event.completed,event.total),decodeProgress:(work,budget)=>progress("edition-parse",work,budget)});
   };
   let scene: GeometryScene | undefined;
-  let metresPerUnit: number | undefined;
+  let measurement: PreviewLength | undefined;
   let opened: Editor;
   let fileName: string | undefined;
   if (request.edition === "IFC4") {
@@ -354,7 +372,7 @@ async function prepareEarlier(request:Extract<EditionRequest,{kind:"open"}>,sour
     const headerName = model.header.fileName[0];
     if (headerName?.kind === "string") fileName = headerName.value;
     opened = { owner, record,
-      export: async () => {const extra=await materialReplacementSpans(source,[...materialChanges.values()],outputControl);for(const [id,change] of depthChanges){const span=await depthSpan(source,id,{signal:new AbortController().signal,yieldControl:()=>hostContinuations.yieldContinuation(),progress});if(span.raw!==change.sourceOriginal)throw Error("ifc.depth.source");extra.push({start:span.start,end:span.end,text:change.value})}return await exportEarlierIfcSource(original, source,
+      export: async () => {const extra=await materialReplacementSpans(source,[...materialChanges.values()],outputControl);for(const f of railFields.values()){if(f.after===f.before)continue;if(source.slice(f.start,f.end)!==f.before)throw Error("ifc.wall-depth.source");extra.push({start:f.start,end:f.end,text:f.after})}for(const [id,change] of depthChanges){const span=await depthSpan(source,id,{signal:new AbortController().signal,yieldControl:()=>hostContinuations.yieldContinuation(),progress});if(span.raw!==change.sourceOriginal)throw Error("ifc.depth.source");extra.push({start:span.start,end:span.end,text:change.value})}return await exportEarlierIfcSource(original, source,
         sourceSlots(model.entities.length, index => { const entity = model.entities[index]!; return entity.complex?.length ? undefined : { id: entity.id, typeName: entity.name }; }, ifc4AttributeDeclarations, nameChanges, descriptionChanges, objectChanges, tagChanges, longNameChanges),
         fileNameChange, outputControl, labelChanges, scalarChanges,extra)},
       spatial: () => projectEarlierIfcSpatial("IFC4", model, progress) };
@@ -387,7 +405,7 @@ async function prepareEarlier(request:Extract<EditionRequest,{kind:"open"}>,sour
       }
       scene = composite?projectSourceOwned(composite.graph as Ifc4GeometryGraph,undefined,projectProgress,composite.capability):projectIfc4(model, undefined, projectProgress);
       const graph = new Ifc4GeometryGraph(model);
-      metresPerUnit = await resolveEarlierMeasurement(graph, work => progress("edition-units", work, graph.length * 68 + 256));
+      measurement = await resolveEarlierMeasurement(graph, work => progress("edition-units", work, graph.length * 68 + 256));
     }
   } else {
     const composite=await openComposite("IFC2X3"),ordinary=composite?undefined:Ifc2x3NameOwner.openSource(source,options),model=(composite?.model??ordinary!.model) as ReturnType<typeof decodeIfc2x3>;
@@ -399,7 +417,7 @@ async function prepareEarlier(request:Extract<EditionRequest,{kind:"open"}>,sour
       if(candidate){if(typeof candidate.newProperty!=="bigint"||forks.has(candidate.newProperty))throw Error("ifc.fork.identity");forks.set(candidate.newProperty,candidate)}
       if(override&&!forks.has(override.id))throw Error("ifc.fork.stale");
       for(const [id,fork] of forks){signal?.throwIfAborted();const clone=scalars.get(id);if(clone&&(clone.slot!==2||clone.value.kind!=="identifier"))throw Error("ifc.fork.source");const after=override?.id===id?override.value:clone?(clone.value as Extract<PrivateScalarValue,{kind:"identifier"}>).value:fork.after;scalars.delete(id);plans.push({...fork,after} as ForkPlan)}
-      const extra=[...await planIdentifierForks(source,plans,c),...await materialReplacementSpans2(source,[...materialChanges.values()],c)];return await exportEarlierIfcSource(original,source,sourceSlots(model.document.instances.length,index=>{const instance=model.document.instances[index]!;return instance.entities.length===1?{id:instance.id,typeName:instance.entities[0]!.typeName}:undefined},ifc2x3AttributeDeclarations,nameChanges,descriptionChanges,objectChanges,tagChanges,longNameChanges),fileNameChange,c,labelChanges,scalars,extra)
+      const extra=[...await planIdentifierForks(source,plans,c),...await materialReplacementSpans2(source,[...materialChanges.values()],c)];for(const [id,change] of depthChanges){const span=await depthSpan(source,id,{signal:signal??new AbortController().signal,yieldControl:()=>hostContinuations.yieldContinuation(),progress});if(span.raw!==change.sourceOriginal)throw Error("ifc.depth.source");extra.push({start:span.start,end:span.end,text:change.value})}return await exportEarlierIfcSource(original,source,sourceSlots(model.document.instances.length,index=>{const instance=model.document.instances[index]!;return instance.entities.length===1?{id:instance.id,typeName:instance.entities[0]!.typeName}:undefined},ifc2x3AttributeDeclarations,nameChanges,descriptionChanges,objectChanges,tagChanges,longNameChanges),fileNameChange,c,labelChanges,scalars,extra)
     };
     opened={owner,record,export:()=>renderOwned(),isForked:id=>activeForks.has(id),preflightCloneEdit:async(revision,id,value,control)=>{if(owner.revision!==revision||!activeForks.has(id))throw Error("ifc.fork.stale");await renderOwned(undefined,control.signal,{id,value});control.signal.throwIfAborted();if(owner.revision!==revision)throw Error("ifc.fork.stale")},fork:async(revision,edit,control)=>{if(nameChanges.has(edit.property)||descriptionChanges.has(edit.property)||objectChanges.has(edit.property)||tagChanges.has(edit.property)||longNameChanges.has(edit.property)||labelChanges.has(edit.property)||scalarChanges.has(edit.property))throw Error("ifc.fork.modified-source");const prepared=await owner.prepareIdentifierFork(revision,edit,control),preview=prepared.preview;if(preview.unchanged)return preview;if(activeForks.size>=64)throw Error("ifc.fork.capacity");if(!prepared.token||typeof preview.newProperty!=="bigint")throw Error("ifc.fork.authority");await renderOwned(preview,control.signal);control.signal.throwIfAborted();if(owner.revision!==revision)throw Error("ifc.fork.stale");return await owner.commitIdentifierFork(revision,prepared.token,control)},spatial:()=>projectEarlierIfcSpatial("IFC2X3",model,progress)};
     if (request.preview) {
@@ -433,15 +451,15 @@ async function prepareEarlier(request:Extract<EditionRequest,{kind:"open"}>,sour
       }
       scene = composite?projectSourceOwned(composite.graph as Ifc2x3GeometryGraph,undefined,projectProgress,composite.capability):projectIfc2x3(model, undefined, projectProgress);
       const graph = new Ifc2x3GeometryGraph(model.document);
-      metresPerUnit = await resolveEarlierMeasurement(graph, work => progress("edition-units", work, graph.length * 68 + 256));
+      measurement = await resolveEarlierMeasurement(graph, work => progress("edition-units", work, graph.length * 68 + 256));
     }
   }
   const rows = new Map(entities.map(row => [row.id, row]));
   for (const [index, edit] of request.replay.entries()) {
     const applied = await change(opened, opened.owner.revision, edit,true);
-    if("kind" in applied&&(applied.kind==="column-depth"||applied.kind==="type-property"||applied.kind==="property"||applied.kind==="property-scalar"||applied.kind==="fork-property")&&applied.unchanged)throw Error("ifc.scalar.noop-replay");
+    if("kind" in applied&&(applied.kind==="column-depth"||applied.kind==="wall-depth"||applied.kind==="type-property"||applied.kind==="property"||applied.kind==="property-scalar"||applied.kind==="fork-property")&&applied.unchanged)throw Error("ifc.scalar.noop-replay");
     opened.record(applied);
-    if("kind" in applied&&applied.kind==="column-depth"){if(scene){const matches=scene.meshes.filter(mesh=>mesh.product===applied.product);if(matches.length>1||matches.length===1&&matches[0]!.representation!==applied.representation)throw Error("ifc.depth.replay-scene");if(matches.length===1)scene={...scene,meshes:scene.meshes.map(mesh=>mesh===matches[0]?applied.scene.meshes[0]!:mesh)}}}
+    if("kind" in applied&&(applied.kind==="column-depth"||applied.kind==="wall-depth")){if(scene){const matches=scene.meshes.filter(mesh=>mesh.product===applied.product);if(matches.length>1||matches.length===1&&matches[0]!.representation!==applied.representation)throw Error("ifc.depth.replay-scene");if(matches.length===1)scene={...scene,meshes:scene.meshes.map(mesh=>mesh===matches[0]?applied.scene.meshes[0]!:mesh)}}}
     else if ("kind" in applied && (applied.kind === "type-property"||applied.kind === "property"||applied.kind === "property-scalar"||applied.kind === "fork-property"||applied.kind === "material-replacement")) {
     } else if ("kind" in applied) {
       fileName = applied.value;
@@ -451,12 +469,12 @@ async function prepareEarlier(request:Extract<EditionRequest,{kind:"open"}>,sour
     }
     progress("edition-replay", index + 1, request.replay.length);
   }
-  return {opened,preview:scene&&preview(entities,scene,fileName,metresPerUnit)};
+  return {opened,preview:scene&&preview(entities,scene,fileName,measurement)};
 }
 
 async function open(request:Extract<EditionRequest,{kind:"open"}>){
   const prepared=await prepareEarlier(request,await readSource(request.source));
-  editor=prepared.opened;
+  editor=prepared.opened;editorEdition=request.edition;
   worker.postMessage({kind:"opened",preview:prepared.preview,state:state(editor.owner)});
 }
 
@@ -523,7 +541,7 @@ worker.onmessage = async ({ data }) => {
     }
     if (data.kind === "open") return await open(data);
     if (!editor || data.revision !== editor.owner.revision) throw new Error("The IFC worker revision changed");
-    if(data.kind==="prepare-column-depth-history"){if(data.direction!=="undo"&&data.direction!=="redo")throw Error("ifc.depth.input");const control={signal:new AbortController().signal,yieldControl:()=>hostContinuations.yieldContinuation(),progress},prepared=editor.owner.prepareColumnDepthHistory?await editor.owner.prepareColumnDepthHistory(data.revision,data.direction,control):{nonDepth:true as const};if("nonDepth" in prepared)worker.postMessage({kind:"column-depth-history-prepared",revision:data.revision,...prepared});else worker.postMessage({kind:"column-depth-prepared",revision:data.revision,...prepared})}else if(data.kind==="prepare-column-depth"){if(!editor.owner.prepareColumnDepth||typeof data.product!=="bigint"||data.product<1n||typeof data.value!=="string")throw Error("ifc.depth.input");const control={signal:new AbortController().signal,yieldControl:()=>hostContinuations.yieldContinuation(),progress},prepared=await editor.owner.prepareColumnDepth(data.revision,{product:data.product,value:data.value},control);worker.postMessage({kind:"column-depth-prepared",revision:data.revision,...prepared})}else if(data.kind==="commit-column-depth"){if(!editor.owner.commitColumnDepth||typeof data.token!=="string"||!data.token||data.token.length>128)throw Error("ifc.depth.input");const control={signal:new AbortController().signal,yieldControl:()=>hostContinuations.yieldContinuation(),progress},applied=await editor.owner.commitColumnDepth(data.revision,data.token,control);editor.record(applied);worker.postMessage({kind:"edited",change:applied,state:state(editor.owner)})}else if(data.kind==="type-property-eligibility"){const {revision,requestId,type,set,property}=data;if(!editor.owner.checkPrivateTypeLabel||typeof requestId!=="string"||!requestId||requestId.length>128)throw Error("ifc.type-label.input");const control={signal:new AbortController().signal,yieldControl:()=>hostContinuations.yieldContinuation(),progress};worker.postMessage(await editor.owner.checkPrivateTypeLabel(revision,{type,set,property},requestId,control));} else if(data.kind==="property-scalar-eligibility"){const {revision,requestId,product,set,relation,property,expected}=data;if(typeof requestId!=="string"||!requestId||requestId.length>128||expected!=="IFCBOOLEAN"&&expected!=="IFCLOGICAL"&&expected!=="IFCINTEGER"&&expected!=="IFCTEXT"&&expected!=="IFCREAL"&&expected!=="IFCPOSITIVELENGTHMEASURE"&&expected!=="IFCCOUNTMEASURE"&&expected!=="IFCLENGTHMEASURE"&&expected!=="IFCAREAMEASURE"&&expected!=="IFCVOLUMEMEASURE"&&expected!=="IFCPLANEANGLEMEASURE"&&expected!=="IFCTHERMODYNAMICTEMPERATUREMEASURE"&&expected!=="IFCMASSMEASURE"&&expected!=="IFCNORMALISEDRATIOMEASURE"&&expected!=="IFCIDENTIFIER"&&expected!=="IFCQUANTITYLENGTH"&&expected!=="IFCQUANTITYAREA"&&expected!=="IFCQUANTITYVOLUME")throw Error("ifc.scalar.input");worker.postMessage(await editor.owner.checkPrivateScalar(revision,{product,set,relation,property},requestId,expected,progress));} else if (data.kind === "property-eligibility") {
+    if(data.kind==="wall-depth-inspection"){const o=editor.owner as any;if(!o.inspectWallDepth||typeof data.product!=="bigint"||data.product<1n||data.product>18446744073709551615n||typeof data.requestId!=="string"||!data.requestId||data.requestId.length>128)throw Error("ifc.wall-depth.input");const result=await o.inspectWallDepth(data.revision,data.product,{signal:new AbortController().signal,yieldControl:()=>hostContinuations.yieldContinuation(),progress});const unit=readDepthLengthUnit(editorEdition==="IFC2X3"?{kind:"si",scale10:result.scale10}:editorEdition==="IFC4"?result.unit:undefined);if(!unit)throw Error("ifc.depth.unit");const {scale10:_,unit:__,...inspection}=result;worker.postMessage({kind:"wall-depth-inspection",requestId:data.requestId,...inspection,unit})}else if(data.kind==="prepare-wall-depth-history"){const o=editor.owner as any;if(!o.prepareWallDepthHistory||!(data.direction==="undo"||data.direction==="redo"))throw Error("ifc.wall-depth.input");const prepared=await o.prepareWallDepthHistory(data.revision,data.direction,{signal:new AbortController().signal,yieldControl:()=>hostContinuations.yieldContinuation(),progress});if("scene" in prepared)prepared.scene={...prepared.scene,issues:[]};worker.postMessage({kind:"nonDepth" in prepared?"wall-depth-history-prepared":"wall-depth-prepared",revision:data.revision,...prepared})}else if(data.kind==="prepare-wall-depth"){const o=editor.owner as any;if(!o.prepareWallDepth||typeof data.product!=="bigint"||data.product<1n||data.product>18446744073709551615n||typeof data.value!=="string"||data.value.length>128)throw Error("ifc.wall-depth.input");const prepared=await o.prepareWallDepth(data.revision,{product:data.product,value:data.value},{signal:new AbortController().signal,yieldControl:()=>hostContinuations.yieldContinuation(),progress});prepared.scene={...prepared.scene,issues:[]};worker.postMessage({kind:"wall-depth-prepared",revision:data.revision,...prepared})}else if(data.kind==="commit-wall-depth"){const o=editor.owner as any;if(!o.commitWallDepth||typeof data.token!=="string"||!data.token||data.token.length>128)throw Error("ifc.wall-depth.input");const applied=await o.commitWallDepth(data.revision,data.token,{signal:new AbortController().signal,yieldControl:()=>hostContinuations.yieldContinuation(),progress});applied.scene={...applied.scene,issues:[]};editor.record(applied);const {fields:_,...change}=applied;worker.postMessage({kind:"edited",change,state:state(editor.owner)})}else if(data.kind==="column-depth-inspection"){if(!editor.owner.inspectColumnDepth||typeof data.product!=="bigint"||data.product<1n||data.product>18446744073709551615n||typeof data.requestId!=="string"||!data.requestId||data.requestId.length>128)throw Error("ifc.depth.input");const control={signal:new AbortController().signal,yieldControl:()=>hostContinuations.yieldContinuation(),progress},result=await editor.owner.inspectColumnDepth(data.revision,data.product,control);worker.postMessage({kind:"column-depth-inspection",requestId:data.requestId,...result})}else if(data.kind==="prepare-column-depth-history"){if(data.direction!=="undo"&&data.direction!=="redo")throw Error("ifc.depth.input");const control={signal:new AbortController().signal,yieldControl:()=>hostContinuations.yieldContinuation(),progress},prepared=editor.owner.prepareColumnDepthHistory?await editor.owner.prepareColumnDepthHistory(data.revision,data.direction,control):{nonDepth:true as const};if("nonDepth" in prepared)worker.postMessage({kind:"column-depth-history-prepared",revision:data.revision,...prepared});else worker.postMessage({kind:"column-depth-prepared",revision:data.revision,...prepared})}else if(data.kind==="prepare-column-depth"){if(!editor.owner.prepareColumnDepth||typeof data.product!=="bigint"||data.product<1n||typeof data.value!=="string")throw Error("ifc.depth.input");const control={signal:new AbortController().signal,yieldControl:()=>hostContinuations.yieldContinuation(),progress},prepared=await editor.owner.prepareColumnDepth(data.revision,{product:data.product,value:data.value},control);worker.postMessage({kind:"column-depth-prepared",revision:data.revision,...prepared})}else if(data.kind==="commit-column-depth"){if(!editor.owner.commitColumnDepth||typeof data.token!=="string"||!data.token||data.token.length>128)throw Error("ifc.depth.input");const control={signal:new AbortController().signal,yieldControl:()=>hostContinuations.yieldContinuation(),progress},applied=await editor.owner.commitColumnDepth(data.revision,data.token,control);editor.record(applied);worker.postMessage({kind:"edited",change:applied,state:state(editor.owner)})}else if(data.kind==="type-property-eligibility"){const {revision,requestId,type,set,property}=data;if(!editor.owner.checkPrivateTypeLabel||typeof requestId!=="string"||!requestId||requestId.length>128)throw Error("ifc.type-label.input");const control={signal:new AbortController().signal,yieldControl:()=>hostContinuations.yieldContinuation(),progress};worker.postMessage(await editor.owner.checkPrivateTypeLabel(revision,{type,set,property},requestId,control));} else if(data.kind==="property-scalar-eligibility"){const {revision,requestId,product,set,relation,property,expected}=data;if(typeof requestId!=="string"||!requestId||requestId.length>128||expected!=="IFCBOOLEAN"&&expected!=="IFCLOGICAL"&&expected!=="IFCINTEGER"&&expected!=="IFCTEXT"&&expected!=="IFCREAL"&&expected!=="IFCPOSITIVELENGTHMEASURE"&&expected!=="IFCCOUNTMEASURE"&&expected!=="IFCLENGTHMEASURE"&&expected!=="IFCAREAMEASURE"&&expected!=="IFCVOLUMEMEASURE"&&expected!=="IFCPLANEANGLEMEASURE"&&expected!=="IFCTHERMODYNAMICTEMPERATUREMEASURE"&&expected!=="IFCMASSMEASURE"&&expected!=="IFCNORMALISEDRATIOMEASURE"&&expected!=="IFCIDENTIFIER"&&expected!=="IFCQUANTITYLENGTH"&&expected!=="IFCQUANTITYAREA"&&expected!=="IFCQUANTITYVOLUME")throw Error("ifc.scalar.input");worker.postMessage(await editor.owner.checkPrivateScalar(revision,{product,set,relation,property},requestId,expected,progress));} else if (data.kind === "property-eligibility") {
       const {revision,requestId,product,set,relation,property}=data;if(typeof requestId!=="string"||!requestId||requestId.length>128)throw Error("ifc.label.input");
       const result=await editor.owner.checkPrivateLabel(revision,{product,set,relation,property},requestId,progress);worker.postMessage(result);
     } else if (data.kind === "occurrence-material-inspection") {

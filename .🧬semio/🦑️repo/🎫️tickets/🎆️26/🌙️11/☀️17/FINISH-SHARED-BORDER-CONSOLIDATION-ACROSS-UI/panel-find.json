@@ -1,0 +1,37 @@
+[
+  {
+    "owner": true,
+    "generation": true,
+    "tab": true,
+    "before_deadline": true,
+    "focus": true
+  },
+  {
+    "owner": false,
+    "generation": true,
+    "tab": true,
+    "before_deadline": true,
+    "focus": false
+  },
+  {
+    "owner": true,
+    "generation": false,
+    "tab": true,
+    "before_deadline": true,
+    "focus": false
+  },
+  {
+    "owner": true,
+    "generation": true,
+    "tab": false,
+    "before_deadline": true,
+    "focus": false
+  },
+  {
+    "owner": true,
+    "generation": true,
+    "tab": true,
+    "before_deadline": false,
+    "focus": false
+  }
+]

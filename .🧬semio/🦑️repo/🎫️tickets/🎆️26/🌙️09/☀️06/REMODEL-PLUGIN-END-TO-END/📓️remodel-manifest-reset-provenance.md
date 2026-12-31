@@ -1,0 +1,7 @@
+# Remodel workspace manifest reset provenance
+
+Read-only observation of the live `✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/Cargo.toml` and the current ticket logs. Native run 296 names that exact workspace manifest and reports that its inherited `semio-s-artifact-remodel-remodeling-capture` entry is absent (lines 104, 110–113). The manifest contains no generated or materialization marker. Its observed birth and modification timestamps were both 05:22:35 UTC; this is consistent with replacement but does not identify a writer or relate it to the earlier loss, particularly while repair is concurrent.
+
+The 296 preparation log names seven source producers. The managed Rust generator owner selects owned taxonomy contracts by declared native consumer. The live taxonomy's 39 generator contracts have no declared output root equal to or containing this workspace manifest; all seven named producers declare framework-local output roots. This establishes only the absence of a declared generator output for this file, not that an implementation could never write outside its declaration.
+
+Runs 294 and 297 report generic synchronization progress but no exact-path write. An earlier similar loss is recorded in `📓️remodel-manifest-restoration.md` with unknown author and cause. No exact writer, materialization owner or synchronizer event was established. No build, edit or cleanup was performed.

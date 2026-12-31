@@ -1,0 +1,69 @@
+[
+  {
+    "name": "fresh source runs exact three stages",
+    "resume": 0,
+    "expected": [
+      "bim-candidate-assembly.ts",
+      "bim-candidate-layer.ts",
+      "bim-candidate-layer.ts"
+    ]
+  },
+  {
+    "name": "resumes after the neutral layer",
+    "resume": 2,
+    "expected": [
+      "bim-candidate-layer.ts"
+    ]
+  },
+  {
+    "name": "completed exact source needs no duplicate stage",
+    "resume": 3,
+    "expected": []
+  },
+  {
+    "name": "uncleared native difference cannot start a stage",
+    "resume": 0,
+    "diagnostic": true,
+    "expected": [],
+    "error": "approved lock inventory"
+  },
+  {
+    "name": "foreign cached neutral receipt is refused",
+    "resume": 2,
+    "wrongParent": true,
+    "expected": [],
+    "error": "exact source layer"
+  },
+  {
+    "name": "changed layer review is refused before assembly",
+    "resume": 0,
+    "foreignReview": true,
+    "expected": [],
+    "error": "Review digest changed"
+  },
+  {
+    "name": "orphan child cannot trigger new assembly",
+    "resume": 2,
+    "orphan": true,
+    "expected": [],
+    "error": "has no parent receipt"
+  },
+  {
+    "name": "resumes the mounted DXF layer after the exact product layer",
+    "resume": 3,
+    "mounted": true,
+    "expected": [
+      "bim-candidate-layer.ts"
+    ]
+  },
+  {
+    "name": "resumes the reviewed tooling layer after mounted DXF and inflater closure",
+    "resume": 5,
+    "mounted": true,
+    "tooling": true,
+    "expected": [
+      "bim-candidate-layer.ts"
+    ],
+    "history": true
+  }
+]

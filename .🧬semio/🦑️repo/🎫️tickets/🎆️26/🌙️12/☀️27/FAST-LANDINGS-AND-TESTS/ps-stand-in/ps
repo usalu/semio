@@ -1,0 +1,41 @@
+#!/usr/bin/python3 -I
+# Stand-in for the set-uid /bin/ps, which the write lock of a test copy refuses to start: the same columns for the processes of this account, read through libproc.
+import ctypes,sys,time,os
+L=ctypes.CDLL(None)
+a=sys.argv[1:];cols=[];pids=None;i=0
+while i<len(a):
+    w=a[i]
+    if w in('-o','-axo','-Ao','-axwwo'):cols+=a[i+1].split(',');i+=2;continue
+    if w=='-p':pids=[int(x) for x in a[i+1].split(',')];i+=2;continue
+    i+=1
+def pidinfo(pid,flavor,size):
+    b=ctypes.create_string_buffer(size)
+    return b.raw if L.proc_pidinfo(pid,flavor,ctypes.c_uint64(0),b,size)==size else None
+def args(pid):
+    mib=(ctypes.c_int*3)(1,49,pid);n=ctypes.c_size_t(65536);b=ctypes.create_string_buffer(65536)
+    if L.sysctl(mib,3,b,ctypes.byref(n),None,0)!=0:return ''
+    raw=b.raw[:n.value];argc=int.from_bytes(raw[:4],'little');rest=raw[4:];rest=rest[rest.index(b'\0'):].lstrip(b'\0')
+    return ' '.join(x.decode('utf8','replace') for x in rest.split(b'\0')[:argc])
+if pids is None:
+    n=L.proc_listallpids(None,0);buf=(ctypes.c_int*(n+256))();n=L.proc_listallpids(buf,ctypes.sizeof(buf));pids=sorted(p for p in buf[:n] if p>0)
+found=0
+for pid in pids:
+    bsd=pidinfo(pid,3,136)
+    if bsd is None:continue
+    u=lambda o,l=4:int.from_bytes(bsd[o:o+l],'little');task=pidinfo(pid,4,96);start=u(120,8)
+    out=[]
+    for c in cols:
+        name=c.split('=')[0]
+        if name=='pid':v=str(pid)
+        elif name=='ppid':v=str(u(16))
+        elif name=='pgid':v=str(u(100))
+        elif name=='rss':v=str(int.from_bytes(task[8:16],'little')//1024 if task else 0)
+        elif name=='lstart':v=time.strftime('%a %b %e %H:%M:%S %Y',time.localtime(start))
+        elif name=='etime':
+            d=int(time.time()-start);h,m,s=d//3600%24,d//60%60,d%60;v=(f'{d//86400}-' if d>=86400 else '')+(f'{h:02}:' if d>=3600 else '')+f'{m:02}:{s:02}'
+        elif name in('command','args'):v=args(pid)
+        elif name in('stat','state'):v='S' if u(4)!=5 else 'Z'
+        else:sys.exit('ps stand-in: unknown column '+name)
+        out.append(v)
+    print(' '.join(out));found+=1
+sys.exit(0 if found else 1)

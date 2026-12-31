@@ -72,6 +72,12 @@ pub mod backbone_worker_wire {
     #[derive(Clone, Debug, ToValue, FromValue)]
     #[value(tag = "kind", rename_all = "camelCase")]
     pub enum BackboneWorkerRequest {
+        #[value(rename = "folder-capture-prepare")]
+        FolderCapturePrepare { #[value(rename = "documentId")] document_id: String, #[value(rename = "clientInstanceId")] client_instance_id: String, #[value(rename = "requestId")] request_id: String, #[value(rename = "spaceId", default, skip_serializing_if = "Option::is_none")] space_id: Option<String>, source: String },
+        #[value(rename = "folder-capture-cancel")]
+        FolderCaptureCancel { #[value(rename = "documentId")] document_id: String, #[value(rename = "clientInstanceId")] client_instance_id: String, #[value(rename = "requestId")] request_id: String, #[value(rename = "spaceId", default, skip_serializing_if = "Option::is_none")] space_id: Option<String> },
+        #[value(rename = "folder-capture-submit")]
+        FolderCaptureSubmit { #[value(rename = "documentId")] document_id: String, #[value(rename = "clientInstanceId")] client_instance_id: String, #[value(rename = "requestId")] request_id: String, #[value(rename = "spaceId", default, skip_serializing_if = "Option::is_none")] space_id: Option<String>, #[value(rename = "permitId")] permit_id: String, archive: Vec<u8> },
         Open {
             document_id: String,
             #[value(default, skip_serializing_if = "Option::is_none")]
@@ -99,11 +105,99 @@ pub mod backbone_worker_wire {
     #[derive(Clone, Debug, ToValue, FromValue)]
     #[value(tag = "kind", rename_all = "camelCase")]
     pub enum BackboneWorkerResponse {
+        #[value(rename = "folder-capture-prepared")]
+        FolderCapturePrepared { #[value(rename = "documentId")] document_id: String, #[value(rename = "clientInstanceId")] client_instance_id: String, #[value(rename = "requestId")] request_id: String, #[value(rename = "spaceId", default, skip_serializing_if = "Option::is_none")] space_id: Option<String>, outcome: String },
+        #[value(rename = "folder-capture-cancelled")]
+        FolderCaptureCancelled { #[value(rename = "documentId")] document_id: String, #[value(rename = "clientInstanceId")] client_instance_id: String, #[value(rename = "requestId")] request_id: String, #[value(rename = "spaceId", default, skip_serializing_if = "Option::is_none")] space_id: Option<String>, outcome: String },
+        #[value(rename = "folder-capture-terminal")]
+        FolderCaptureTerminal { #[value(rename = "documentId")] document_id: String, #[value(rename = "clientInstanceId")] client_instance_id: String, #[value(rename = "requestId")] request_id: String, #[value(rename = "spaceId", default, skip_serializing_if = "Option::is_none")] space_id: Option<String>, #[value(rename = "permitId")] permit_id: String, result: FolderCaptureUnavailableV1 },
         Event { document_id: String, client_instance_id: String, event: ArtifactEvent },
         Ready,
     }
 
+    #[derive(Clone, Debug, ToValue, FromValue)]
+    #[value(tag = "kind", rename_all = "camelCase")]
+    pub enum FolderCaptureUnavailableV1 { Unavailable }
+
+    fn capture_fields_valid(value: &semio_framework_value::DslValue) -> bool {
+        use semio_framework_value::DslValue;
+        let DslValue::Object(fields) = value else { return true };
+        let kind = fields.iter().find_map(|(name, value)| if name == "kind" { if let DslValue::String(value) = value { Some(value.as_str()) } else { None } } else { None });
+        let extras: &[&str] = match kind {
+            Some("folder-capture-prepare") => &["source"],
+            Some("folder-capture-cancel") => &[],
+            Some("folder-capture-submit") => &["permitId", "archive"],
+            _ => return true,
+        };
+        let required = ["kind", "documentId", "clientInstanceId", "requestId"];
+        let count = |key: &str| fields.iter().filter(|(name, _)| name == key).count();
+        required.iter().chain(extras.iter()).all(|key| count(key) == 1)
+            && count("spaceId") <= 1
+            && fields.iter().all(|(name, value)| required.contains(&name.as_str()) || extras.contains(&name.as_str()) || (name == "spaceId" && matches!(value, DslValue::String(_))))
+    }
+
+    fn capture_id(value: &str) -> bool {
+        !value.is_empty() && value.len() <= 256 && !value.bytes().any(|byte| byte < 0x20 || byte == 0x7f)
+    }
+
+    fn capture_uuid(value: &str) -> bool {
+        let bytes = value.as_bytes();
+        bytes.len() == 36 && bytes.iter().enumerate().all(|(index, byte)| match index {
+            8 | 13 | 18 | 23 => *byte == b'-',
+            14 => *byte == b'4',
+            19 => matches!(*byte, b'8' | b'9' | b'a' | b'b'),
+            _ => byte.is_ascii_digit() || matches!(*byte, b'a'..=b'f'),
+        })
+    }
+
+    fn capture_request_id(value: &str) -> bool {
+        value.len() == 32 && value.bytes().all(|byte| byte.is_ascii_digit() || matches!(byte, b'a'..=b'f')) && value.bytes().any(|byte| byte != b'0')
+    }
+
+    /// 🚫️ Refuses folder custody when the Rust worker has no folder capture owner.
+    pub fn folder_capture_unavailable_v1(request: &BackboneWorkerRequest) -> Option<BackboneWorkerResponse> {
+        match request {
+            BackboneWorkerRequest::FolderCapturePrepare { document_id, client_instance_id, request_id, space_id, .. } => Some(BackboneWorkerResponse::FolderCapturePrepared { document_id: document_id.clone(), client_instance_id: client_instance_id.clone(), request_id: request_id.clone(), space_id: space_id.clone(), outcome: "unavailable".into() }),
+            BackboneWorkerRequest::FolderCaptureCancel { document_id, client_instance_id, request_id, space_id } => Some(BackboneWorkerResponse::FolderCaptureCancelled { document_id: document_id.clone(), client_instance_id: client_instance_id.clone(), request_id: request_id.clone(), space_id: space_id.clone(), outcome: "unavailable".into() }),
+            BackboneWorkerRequest::FolderCaptureSubmit { document_id, client_instance_id, request_id, space_id, permit_id, .. } => Some(BackboneWorkerResponse::FolderCaptureTerminal { document_id: document_id.clone(), client_instance_id: client_instance_id.clone(), request_id: request_id.clone(), space_id: space_id.clone(), permit_id: permit_id.clone(), result: FolderCaptureUnavailableV1::Unavailable }),
+            _ => None,
+        }
+    }
+
+    #[cfg(test)]
+    mod folder_capture_wire_tests {
+        use super::*;
+        use semio_framework_value::{FromValue, ToValue};
+
+        #[test]
+        fn unavailable_capture_is_correlated_and_never_issues_a_permit() {
+            let request = BackboneWorkerRequest::FolderCapturePrepare { document_id: "d".into(), client_instance_id: "4e8d77f5-0b78-43c6-ae82-0cd9d0664e53".into(), request_id: "c367142d1c374036851004aece0b59b4".into(), space_id: None, source: "auto".into() };
+            assert!(request.valid_capture());
+            let mut malformed = request.to_value();
+            if let semio_framework_value::DslValue::Object(ref mut fields) = malformed { fields.push(("extra".into(), semio_framework_value::DslValue::Bool(true))); }
+            assert!(!capture_fields_valid(&malformed));
+            let decoded = BackboneWorkerRequest::from_value(request.to_value()).unwrap();
+            assert!(decoded.valid_capture());
+            let response = folder_capture_unavailable_v1(&decoded).unwrap();
+            let text = semio_framework_pack_json::to_json_string(&response.to_value());
+            let value: serde_json::Value = serde_json::from_str(&text).unwrap();
+            assert_eq!(value["kind"], "folder-capture-prepared");
+            assert_eq!(value["outcome"], "unavailable");
+            assert_eq!(value["requestId"], "c367142d1c374036851004aece0b59b4");
+            assert!(value.get("permitId").is_none());
+        }
+    }
+
     impl BackboneWorkerRequest {
+        fn valid_capture(&self) -> bool {
+            let (document, client, request, space, source, submit) = match self {
+                Self::FolderCapturePrepare { document_id, client_instance_id, request_id, space_id, source } => (document_id, client_instance_id, request_id, space_id, Some(source.as_str()), None),
+                Self::FolderCaptureCancel { document_id, client_instance_id, request_id, space_id } => (document_id, client_instance_id, request_id, space_id, None, None),
+                Self::FolderCaptureSubmit { document_id, client_instance_id, request_id, space_id, permit_id, archive } => (document_id, client_instance_id, request_id, space_id, None, Some((permit_id, archive))),
+                _ => return true,
+            };
+            capture_id(document) && capture_uuid(client) && capture_request_id(request) && space.as_ref().is_none_or(|value| capture_id(value)) && source.is_none_or(|value| matches!(value, "auto" | "manual")) && submit.is_none_or(|(permit, archive)| capture_uuid(permit) && !archive.is_empty() && archive.len() <= semio_os_spr::DOCUMENT_ARCHIVE_MAXIMUM_BYTES && archive[0] == 1)
+        }
         pub async fn actor_config(&self) -> Option<ArtifactActorConfig> {
             let Self::Open { document_id, schema, bindings, watch_external, actor, actor_identity_grant, .. } = self else {
                 return None;
@@ -125,7 +219,10 @@ pub mod backbone_worker_wire {
             return Err(format!("backbone worker wire: unknown magic {magic}"));
         }
         let dsl = semio_os_pack::pack_rt::decode_wire_value(payload).map_err(|error| error.to_string())?;
-        semio_framework_value::FromValue::from_value(dsl).map_err(|error| error.to_string())
+        if !capture_fields_valid(&dsl) { return Err("backbone worker: invalid folder capture fields".into()); }
+        let request: BackboneWorkerRequest = semio_framework_value::FromValue::from_value(dsl).map_err(|error| error.to_string())?;
+        if !request.valid_capture() { return Err("backbone worker: invalid folder capture request".into()); }
+        Ok(request)
     }
 
     pub fn encode_response(response: &BackboneWorkerResponse) -> Vec<u8> {

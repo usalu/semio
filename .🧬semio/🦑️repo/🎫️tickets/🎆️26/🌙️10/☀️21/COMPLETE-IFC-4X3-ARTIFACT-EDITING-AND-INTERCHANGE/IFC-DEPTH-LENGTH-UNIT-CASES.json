@@ -1,0 +1,77 @@
+{
+  "accepted": [
+    {
+      "wire": {
+        "kind": "si",
+        "scale10": -3
+      },
+      "symbol": "mm"
+    },
+    {
+      "wire": {
+        "kind": "si",
+        "scale10": 0
+      },
+      "symbol": "m"
+    },
+    {
+      "wire": {
+        "kind": "conversion",
+        "symbol": "in",
+        "numerator": "127",
+        "denominator": "5000"
+      },
+      "symbol": "in"
+    },
+    {
+      "wire": {
+        "kind": "conversion",
+        "symbol": "ft",
+        "numerator": "381",
+        "denominator": "1250"
+      },
+      "symbol": "ft"
+    }
+  ],
+  "refused": [
+    null,
+    [],
+    {
+      "kind": "si",
+      "scale10": 4
+    },
+    {
+      "kind": "si",
+      "scale10": "0"
+    },
+    {
+      "kind": "si",
+      "scale10": 0,
+      "metresPerUnit": 1
+    },
+    {
+      "kind": "conversion",
+      "symbol": "in",
+      "numerator": "381",
+      "denominator": "1250"
+    },
+    {
+      "kind": "conversion",
+      "symbol": "ft",
+      "numerator": "762",
+      "denominator": "2500"
+    },
+    {
+      "kind": "conversion",
+      "symbol": "ft",
+      "numerator": "381",
+      "denominator": 1250
+    },
+    {
+      "kind": "conversion",
+      "symbol": "yd",
+      "numerator": "1143",
+      "denominator": "1250"
+    }
+  ]
+}

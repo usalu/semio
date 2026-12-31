@@ -1,0 +1,146 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "EnergySceneWindowBayLaw",
+  "type": "object",
+  "properties": {
+    "lift": {
+      "type": "number"
+    },
+    "surfaces": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "ring": {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 3,
+              "maxItems": 3
+            }
+          }
+        },
+        "required": [
+          "id",
+          "ring"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "windows": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "host": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "area": {
+            "type": "number"
+          },
+          "height": {
+            "type": "number"
+          },
+          "sill": {
+            "type": "number"
+          },
+          "ring": {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 3,
+              "maxItems": 3
+            }
+          }
+        },
+        "required": [
+          "id",
+          "host",
+          "area",
+          "height",
+          "sill",
+          "ring"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "rendered": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "ring": {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 3,
+              "maxItems": 3
+            }
+          }
+        },
+        "required": [
+          "id",
+          "ring"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "dense": {
+      "type": "object",
+      "properties": {
+        "windows": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "wallSpan": {
+          "type": "number"
+        },
+        "surfaceReads": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "windowReads": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "required": [
+        "windows",
+        "wallSpan",
+        "surfaceReads",
+        "windowReads"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "lift",
+    "surfaces",
+    "windows",
+    "rendered",
+    "dense"
+  ],
+  "additionalProperties": false
+}

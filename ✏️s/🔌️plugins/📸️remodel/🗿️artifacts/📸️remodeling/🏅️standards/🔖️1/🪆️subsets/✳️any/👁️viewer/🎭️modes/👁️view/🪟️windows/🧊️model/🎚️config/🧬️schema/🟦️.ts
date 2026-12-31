@@ -4,9 +4,12 @@ export interface RemodelingViewerShow {
   dense: boolean;
   sparse: boolean;
   cameras: boolean;
+  photos: boolean;
   gcps: boolean;
+  representation?: "" | "components" | "reconstruction";
   display: "solid" | "wireframe" | "textured" | "normals";
   selectedCamera: string;
+  selectedOccurrence: string;
   viewing: boolean;
   pointColours: "photo" | "error" | "views";
   framePicture: "photo" | "depth" | "confidence" | "matches";

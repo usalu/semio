@@ -1,0 +1,19 @@
+{
+  "id": "component-runs",
+  "directory": "components/runs",
+  "owner": "cargo",
+  "cases": [
+    {
+      "id": "component-runs",
+      "route": "component-runs"
+    },
+    {
+      "id": "unit-cache",
+      "route": "reclaim"
+    },
+    {
+      "id": "cargo-home",
+      "route": "other"
+    }
+  ]
+}

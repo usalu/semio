@@ -39,17 +39,40 @@ fn size(bounds: (V3, V3)) -> String {
 
 /// 📇️ One row per part, selecting the part.
 pub fn part_rows(document: &Nest3dSnapshot, locale: Locale) -> Vec<(String, Vec<String>)> {
+    part_rows_for(document, &document.placements, locale)
+}
+
+/// 📇️ Counts against the displayed candidate.
+pub fn part_rows_for(document: &Nest3dSnapshot, placements: &[Placement3d], locale: Locale) -> Vec<(String, Vec<String>)> {
+    part_rows_with_children(document, placements, locale, None)
+}
+
+/// 🪆️ Part sizes from the same captured geometry as the layout.
+pub fn part_rows_with_children(document: &Nest3dSnapshot, placements: &[Placement3d], locale: Locale, children: Option<&ViewerChildMeshes>) -> Vec<(String, Vec<String>)> {
     let yes = |value: bool| semio_plugin::surface_name(locale, if value { "yes" } else { "no" }, if value { "ja" } else { "nein" }).to_string();
+    let mut counts = BTreeMap::<&str, usize>::new();
+    for row in placements { *counts.entry(row.part_id.as_str()).or_default() += 1; }
     document.parts.iter().map(|part| {
-        let placed = document.placements.iter().filter(|row| row.part_id == part.id).count();
-        (format!("part:{}", part.id), vec![part.label.clone().unwrap_or_else(|| part.id.clone()), part.quantity.to_string(), format!("{placed}/{}", part.quantity), size(part_bounds(part)), part.mass.to_string(), words::orientation(&part.orientation, locale).into(), yes(part.stackable), yes(part.fragile), part.unload_order.map(|order| order.to_string()).unwrap_or_default()])
+        let placed = counts.get(part.id.as_str()).copied().unwrap_or_default();
+        let bounds = match (&part.shape, children) {
+            (Shape3d::MeshChild { .. }, Some(children)) => children.parts.get(&part.id).and_then(|mesh| crate::schema::snapshot::mesh_bounds(&mesh.positions)),
+            _ => export::part_mesh(part).ok().map(|mesh| export::bounds(&mesh.positions)),
+        };
+        (format!("part:{}", part.id), vec![part.label.clone().unwrap_or_else(|| part.id.clone()), part.quantity.to_string(), format!("{placed}/{}", part.quantity), bounds.map(size).unwrap_or_else(|| semio_plugin::surface_name(locale, "Unavailable", "Nicht verfügbar").into()), part.mass.to_string(), words::orientation(&part.orientation, locale).into(), yes(part.stackable), yes(part.fragile), part.unload_order.map(|order| order.to_string()).unwrap_or_default()])
     }).collect()
 }
 
 /// 📇️ One row per container, selecting the container.
 pub fn container_rows(document: &Nest3dSnapshot, locale: Locale) -> Vec<(String, Vec<String>)> {
+    container_rows_with_children(document, &document.placements, locale, None)
+}
+
+/// 🪆️ Target sizes and usage from the displayed candidate and captured geometry.
+pub fn container_rows_with_children(document: &Nest3dSnapshot, placements: &[Placement3d], locale: Locale, children: Option<&ViewerChildMeshes>) -> Vec<(String, Vec<String>)> {
+    let mut counts = BTreeMap::<&str, BTreeSet<u32>>::new();
+    for row in placements { counts.entry(row.container_id.as_str()).or_default().insert(row.container_copy); }
     document.containers.iter().map(|container| {
-        let used: BTreeSet<u32> = document.placements.iter().filter(|row| row.container_id == container.id).map(|row| row.container_copy).collect();
+        let used = counts.get(container.id.as_str()).map_or(0, BTreeSet::len);
         let (en, de) = match container.loading_side {
             crate::schema::snapshot::LoadingSide::Top => ("top", "oben"),
             crate::schema::snapshot::LoadingSide::PlusX => ("+x", "+x"),
@@ -57,20 +80,28 @@ pub fn container_rows(document: &Nest3dSnapshot, locale: Locale) -> Vec<(String,
             crate::schema::snapshot::LoadingSide::PlusY => ("+y", "+y"),
             crate::schema::snapshot::LoadingSide::MinusY => ("-y", "-y"),
         };
-        (format!("container:{}", container.id), vec![container.label.clone().unwrap_or_else(|| container.id.clone()), size(container_bounds(container)), format!("{}/{}", used.len(), container.quantity), container.cost.to_string(), container.max_mass.map(|mass| mass.to_string()).unwrap_or_default(), semio_plugin::surface_name(locale, en, de).into()])
+        (format!("container:{}", container.id), vec![container.label.clone().unwrap_or_else(|| container.id.clone()), container_bounds_for(container, children).map(size).unwrap_or_else(|| semio_plugin::surface_name(locale, "Unavailable", "Nicht verfügbar").into()), format!("{}/{}", used, container.quantity), container.cost.to_string(), container.max_mass.map(|mass| mass.to_string()).unwrap_or_default(), semio_plugin::surface_name(locale, en, de).into()])
     }).collect()
 }
 
 /// 📇️ The totals, one block per used container copy, then one row per broken rule.
 pub fn report_rows(document: &Nest3dSnapshot, locale: Locale) -> Vec<(String, Vec<String>)> {
-    let figures = figures(document);
+    report_rows_with_children(document, locale, None)
+}
+
+/// 🪆️ Report rows using the same linked child geometry as the layout.
+pub fn report_rows_with_children(document: &Nest3dSnapshot, locale: Locale, children: Option<&ViewerChildMeshes>) -> Vec<(String, Vec<String>)> {
+    let (figures, violations) = layout_audit(document, children);
     let say = |en: &'static str, de: &'static str| semio_plugin::surface_name(locale, en, de).to_string();
     let mut rows = vec![
         ("placed".to_string(), vec![say("Placed copies", "Platzierte Stücke"), figures.placed.to_string()]),
         ("unplaced".to_string(), vec![say("Unplaced copies", "Nicht platzierte Stücke"), figures.unplaced.to_string()]),
-        ("containers".to_string(), vec![say("Used containers", "Belegte Behälter"), figures.cargo.len().to_string()]),
+        ("containers".to_string(), vec![say("Used containers", "Belegte Behälter"), figures.used_containers.to_string()]),
         ("mass".to_string(), vec![say("Total mass", "Gesamtmasse"), format!("{:.1} kg", figures.mass)]),
     ];
+    if let Some((packed, target)) = figures.subset_volume {
+        rows.insert(0, ("subset-volume".into(), vec![say("Packed volume / target", "Packvolumen / Ziel"), format!("{packed:.2} / {target:.2} mm³")]));
+    }
     for cargo in &figures.cargo {
         let name = format!("{} #{}", cargo.container_id, cargo.copy + 1);
         let centre = cargo.centre_of_mass.map(|c| format!("{:.0}, {:.0}, {:.0} mm", c[0], c[1], c[2])).unwrap_or_default();
@@ -83,9 +114,14 @@ pub fn report_rows(document: &Nest3dSnapshot, locale: Locale) -> Vec<(String, Ve
             rows.push((format!("cargo:{name}:{id}"), vec![format!("{name} {}", say(en, de)), value]));
         }
     }
-    for (index, violation) in violations(document).iter().enumerate() {
-        let keys = violation.instances.iter().map(key_id).collect::<Vec<_>>().join(", ");
-        rows.push((format!("violation:{index}"), vec![format!("! {}", words::violation(&violation.kind, locale)), keys]));
+    match violations {
+        Some(violations) => {
+            for (index, violation) in violations.iter().enumerate() {
+                let keys = violation.instances.iter().map(key_id).collect::<Vec<_>>().join(", ");
+                rows.push((format!("violation:{index}"), vec![format!("! {}", words::violation(&violation.kind, locale)), keys]));
+            }
+        }
+        None => rows.push(("geometry-check".into(), vec![say("Geometry checks", "Geometrieprüfungen"), say("Unavailable", "Nicht verfügbar")])),
     }
     rows
 }

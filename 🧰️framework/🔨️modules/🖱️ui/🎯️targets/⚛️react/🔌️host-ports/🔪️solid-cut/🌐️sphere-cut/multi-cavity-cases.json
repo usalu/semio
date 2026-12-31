@@ -1,0 +1,32 @@
+[
+  {
+    "name": "two offset cavities",
+    "subject": {
+      "center": [
+        5,
+        -2,
+        4
+      ],
+      "radius": 3
+    },
+    "cutters": [
+      {
+        "center": [
+          4,
+          -2,
+          4
+        ],
+        "radius": 0.5
+      },
+      {
+        "center": [
+          6,
+          -2,
+          4
+        ],
+        "radius": 0.75
+      }
+    ],
+    "volumeOverPi": 35.270833333333336
+  }
+]

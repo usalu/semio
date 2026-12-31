@@ -561,6 +561,14 @@ const sheetOf = (projection: (typeof PROJECTION_LIST)[number]) => {
   const { view: _v, viewpoint: _p, scale: _s, representation: _r, ...rest } = defaultDepictionOptions("realistic", "light-line", "en", 100, "elevation");
   return resolveSheet(asset, { kind: "pose", pose: POSE }, { kind: "scale", denominator: 100 }, "light-line", rest as never, projection, "en", { kind: "isometric" }).sheet;
 };
+const NARROW_COLOUR = "#7a9a4a";
+const NARROW_VIEWS = ["light-solid", "dark-solid", "light-line"] as const;
+const narrowScene = (view: View): Map<string, Extract<DrawingItem, { kind: "path" }>> => {
+  const [stem] = bodyOf(asset, 50);
+  const box = (id: string, width: number, z: number) => ({ id, bone: stem!.bone, material: stem!.material, role: "body", tone: stem!.tone, kind: "box", size: [0.4, 0.4, width], transform: { translation: [0, 0, z] } });
+  const made = { ...asset, materials: asset.materials.map((material) => (material.id === stem!.material ? { ...material, colour: NARROW_COLOUR } : material)), volumes: { ...asset.volumes, "50": { ...asset.volumes["50"], body: [box("blade", 0.004, -0.6), box("block", 0.4, 0.6)] } } } as unknown as typeof asset;
+  return byId(depict(evaluate(made, { kind: "pose", pose: POSE }, selector(50)), { ...defaultDepictionOptions("realistic", view, "en", 50, "axonometric"), axonometric: { kind: "free", azimuthDeg: 1, elevationDeg: 1 }, shading: "flat" }));
+};
 const CAST_SCHEMA = `${STAFFAGE_ROOT}/🔨️modules/📤️export/🎭️cast/🧬️schema/🔣️.schema.json`;
 const CONSUMER = `${STAFFAGE_ROOT}/../⚡️energy/🏗️authoring/🎨️visuals/🧍️staffage/🐍️.py`;
 
@@ -597,6 +605,19 @@ export default defineTestAdapter({
         const valid = judge({ type: "object", required: ["bands", "shade"], properties: { bands: { type: "array", items: { type: "object", required: ["normal", "band"], properties: { band: { enum: [0, 1, 2, 3] } } } }, shade: { type: "object", required: ["base", "bands"], properties: { bands: { type: "array", minItems: 4, maxItems: 4 } } } } }, vectors);
         if (!valid) throw new Error("the axonometric-depiction fixture is malformed");
         return { projection: { bands: vectors.bands.map((c) => c.band), shades: vectors.shade.bands, bandCount: 4, amounts: [0.36, 0.24, 0.12, 0] } };
+      },
+    },
+    "narrow-tone": {
+      subject: async () => ({ projection: Object.fromEntries(NARROW_VIEWS.map((view) => { const drawn = narrowScene(view); return [view, ["blade", "block"].map((id) => drawn.get(`edge:${id}`)!.stroke!.color)]; })) }),
+      oracle: () => {
+        const channels = (hex: string): number[] => [1, 3, 5].map((i) => Number.parseInt(hex.slice(i, i + 2), 16));
+        return { projection: Object.fromEntries(NARROW_VIEWS.map((view) => {
+          const drawn = narrowScene(view);
+          const ink = view === "dark-solid" ? "#f7f3e3" : "#001117";
+          const [fill, line] = [channels(drawn.get("shape:blade")!.fill!.color), channels(ink)];
+          const deep = `#${fill.map((from, i) => Math.round(Number(mathEvaluate(`${from} + (${line[i]!} - ${from}) * 0.35`))).toString(16).padStart(2, "0")).join("")}`;
+          return [view, view === "light-line" ? [ink, ink] : [deep, ink]];
+        })) };
       },
     },
     "pens-lod-scale": {

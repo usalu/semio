@@ -29,6 +29,8 @@ pub fn tool_definition() -> ToolDefinition {
     let run = ToolRunDefinition {
         receiving: ToolRunReceivingLimits::REPORTS,
         mutating: false,
+        finalization: Default::default(),
+        surface: Default::default(),
         rebase: ToolRunRebasePolicy::Restart,
         reconfigure: ToolRunReconfigurePolicy::Restart,
         unit: label("steps", "Schritte"),

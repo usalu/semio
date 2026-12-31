@@ -13,7 +13,7 @@ import { localFolderBootRestoresV1, readLocalFolderBindingsV1 } from "../../📎
 import { keptShownExampleV1, readShownExampleV1, writeShownExampleV1 } from "../../🖼️shown-example/🟦️.ts";
 import { staticSiteV1 } from "../../../🛠️ShellHelpers/🧊️static-site/🟦️.ts";
 import { appBreadcrumb, resolveAppBreadcrumb } from "../../../🛠️ShellHelpers/🛣️route-and-chrome/🟦️.tsx";
-import { toolCategoryOpenPath, toolLeafInactiveRepress, toolPanelTreeContentRevision } from "../../../🛠️ShellHelpers/🎛️command-registry/🟦️.tsx";
+import { toolLeafInactiveRepress, toolPanelTreeContentRevision } from "../../../🛠️ShellHelpers/🎛️command-registry/🟦️.tsx";
 import { duePanelBodiesV1, shownPanelTabIdsV1 } from "../../../🛠️ShellHelpers/🔄️ui-refresh/🟦️.ts";
 import { shellLabelTextV1 } from "../../../🛠️ShellHelpers/🔩️plumbing/🆔️action-ids/🟦️.ts";
 import { activeModeChip, surfaceRoleChipText, viewerReadOnlyNoticeText } from "../../../🛠️ShellHelpers/🏷️labels/🟦️.tsx";
@@ -39,7 +39,7 @@ export function useBrandState({ core }: { readonly core: ShellCoreAfterDockAssem
     refreshUi, spawnProgram, autoAttachLocalFolder, onAction, noteShellCommand, onActionStable, onIntentStable, onBrowserActorIntent,
     currentDocumentRuntimeKey, currentLocalDocumentOwner, currentBrowserActorUi, selectedSpaceArtifactKinds,
     focusedPluginManifest, exampleOptions, dispatchActiveExample, exampleSelectElement, modeSwitcherElement, mobileModeMenuElement,
-    roleSwitcherElement, resolvedCommands, onCommand, toolTabs, dock, mobilePanelTabs, introductionUtilityId,
+    roleSwitcherElement, resolvedCommands, onCommand, dock, mobilePanelTabs, introductionUtilityId,
     introductionActionWindowSegment, introductionUtilityWindowId, introductionMeasureWindowId, panelActivePaths, shownPanelTabIdsRef, heldPanelBodiesRef
   } = core;
   const shownPanelTabIds = shownPanelTabIdsV1(
@@ -64,6 +64,11 @@ export function useBrandState({ core }: { readonly core: ShellCoreAfterDockAssem
       tabs: mobilePanelTabs,
       activeTabPath: mobilePanelPath,
       onActiveTabPathChange: (path: readonly string[]) => {
+        const inactiveRepress = toolLeafInactiveRepress(mobilePanelPath, path, activeToolId ?? null);
+        if (inactiveRepress && focusedApp && focusedProgram) {
+          path = inactiveRepress.path;
+          void onAction({ controllerId: focusedApp.controllerId, action: SET_ACTIVE_TOOL_ACTION_ID, targetProgram: focusedProgram, args: { toolId: inactiveRepress.toolId, expectedGeneration: toolGeneration() } });
+        }
         dispatch({ type: "SET_MOBILE_PANEL_PATH", value: path });
         const tabId = path[path.length - 1];
         if (tabId && hostMode && session && session.app.id === hostAppId && findPanelTabNode(mobilePanelTabs, path)?.kind === "leaf") {
@@ -76,7 +81,7 @@ export function useBrandState({ core }: { readonly core: ShellCoreAfterDockAssem
       onTreeOpenStateChange: (id: string, open: boolean) => dispatch({ type: "SET_TREE_OPEN_STATE", id, open }),
       treeContentRevision: toolPanelTreeContentRevision(activeToolId, focusedToolMeasuresByToolId, actionPaneStagedArgsByKey),
     };
-  }, [mobilePanelVisible, mobilePanelPath, mobilePanelTabs, onAction, panelPathMemory, session, hostMode, treeOpenStates, hostAppId, activeToolId, focusedToolMeasuresByToolId, actionPaneStagedArgsByKey]);
+  }, [mobilePanelVisible, mobilePanelPath, mobilePanelTabs, onAction, panelPathMemory, session, hostMode, treeOpenStates, hostAppId, activeToolId, focusedApp, focusedProgram, toolGeneration, focusedToolMeasuresByToolId, actionPaneStagedArgsByKey]);
 
   useEffect(() => {
     if (exampleOptions.length === 0) return;
@@ -134,9 +139,9 @@ export function useBrandState({ core }: { readonly core: ShellCoreAfterDockAssem
       onActiveTabPathChange: (anchor, path) => {
         const previous = panelActivePaths[anchor] ?? [];
         const inactiveRepress = toolLeafInactiveRepress(previous, path, activeToolId ?? null);
-        if (inactiveRepress && focusedApp) {
+        if (inactiveRepress && focusedApp && focusedProgram) {
           path = inactiveRepress.path;
-          void onAction({ controllerId: focusedApp.controllerId, action: SET_ACTIVE_TOOL_ACTION_ID, args: { toolId: inactiveRepress.toolId, expectedGeneration: toolGeneration() } });
+          void onAction({ controllerId: focusedApp.controllerId, action: SET_ACTIVE_TOOL_ACTION_ID, targetProgram: focusedProgram, args: { toolId: inactiveRepress.toolId, expectedGeneration: toolGeneration() } });
         }
         const pathChanged = previous.join("/") !== path.join("/");
         dispatch({ type: "SET_PANEL_PATH", anchor, value: path });
@@ -150,7 +155,6 @@ export function useBrandState({ core }: { readonly core: ShellCoreAfterDockAssem
         if (pathChanged && tabId) noteShellCommand("shell.panelTab", shellLabelTextV1("ui.shellCommand.panelTab"), { anchor, tabId });
       },
       onPathMemoryChange: (value) => dispatch({ type: "SET_PANEL_PATH_MEMORY", value }),
-      drillOnOpen: (path, memory) => toolCategoryOpenPath(path, memory, toolTabs.map((tab) => tab.id)),
     },
   );
   //#endregion 🎛️PanelTabBarHosting

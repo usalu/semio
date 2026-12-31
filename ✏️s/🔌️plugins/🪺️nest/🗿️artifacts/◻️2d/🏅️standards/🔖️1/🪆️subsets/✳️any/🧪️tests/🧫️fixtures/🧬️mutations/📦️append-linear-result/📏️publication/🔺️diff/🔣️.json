@@ -1,0 +1,57 @@
+{
+  "rules": null,
+  "parts": {
+    "removed": [],
+    "inserted": [],
+    "moved": [],
+    "modified": []
+  },
+  "stock": {
+    "removed": [],
+    "inserted": [],
+    "moved": [],
+    "modified": []
+  },
+  "placements": {
+    "removed": [],
+    "inserted": [],
+    "moved": [],
+    "modified": []
+  },
+  "linearStageEdits": [
+    {
+      "runId": "fixture-run",
+      "source": "linear-v1:203afe1cb02d75b260bcafa8e27707283e70094c5840f11c98594fe9e5029a5c",
+      "placementOffset": 0,
+      "unplacedOffset": 0,
+      "removePlacements": 0,
+      "removeUnplaced": 0,
+      "placements": [
+        {
+          "instance": {
+            "partId": "beam",
+            "copy": 0
+          },
+          "distance": 1.5,
+          "translation": [
+            0,
+            0
+          ],
+          "angle": 0
+        }
+      ],
+      "unplaced": [
+        {
+          "partId": "tube",
+          "copy": 0
+        }
+      ]
+    }
+  ],
+  "waitingReservations": {
+    "removed": [],
+    "inserted": [],
+    "moved": [],
+    "modified": []
+  }
+}

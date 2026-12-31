@@ -1,0 +1,42 @@
+{
+  "part": {
+    "display": [
+      "label"
+    ],
+    "solver": [
+      "id",
+      "outline",
+      "holes",
+      "quantity",
+      "priority",
+      "value",
+      "orientation",
+      "mirrorable",
+      "grain_degrees",
+      "material",
+      "thickness",
+      "spacing",
+      "allowed_stock_ids",
+      "group",
+      "minimum_grade"
+    ]
+  },
+  "stock": {
+    "display": [
+      "label"
+    ],
+    "solver": [
+      "id",
+      "outline",
+      "holes",
+      "zones",
+      "quantity",
+      "cost",
+      "material",
+      "thickness",
+      "grain_degrees",
+      "remnant",
+      "margin"
+    ]
+  }
+}

@@ -244,7 +244,7 @@ where
             }
             Box::pin(acceptance_pump(&mut app, |app| !app.time_travel.has_pending_work(), cx)).await?;
             let committed = app.stores.store.snapshot_owner();
-            let shown = app.time_travel.render_snapshot_or(&app.tool_runs, &committed);
+            let shown = app.time_travel.render_snapshot_or(&app.tool_runs, &committed, app.child_composition.child_content_generation);
             let latest = semio_framework_value::ToValue::to_value(shown.as_ref());
             Box::pin(acceptance_verb(&mut app, HISTORY_EDIT_EXIT_ACTION_ID, Vec::new(), cx)).await?;
             Box::pin(acceptance_pump(&mut app, |app| app.time_travel.status().is_none() && !app.time_travel.has_pending_work(), cx)).await?;
@@ -315,7 +315,7 @@ where
         Box::pin(acceptance_pump(app, |app| !app.time_travel.has_pending_work(), cx)).await
             .map_err(|reason| AcceptanceVerdict::Fail(reason.context("the initial history preview does not settle".into())))?;
         let committed = app.stores.store.snapshot_owner();
-        let shown = app.time_travel.render_snapshot_or(&app.tool_runs, &committed);
+        let shown = app.time_travel.render_snapshot_or(&app.tool_runs, &committed, app.child_composition.child_content_generation);
         let shown = (semio_framework_value::ToValue::to_value(shown.as_ref()), pack::snapshot::ArtifactDsl::print_dsl(shown.as_ref()));
         if shown != *as_of {
             let _ = Box::pin(acceptance_verb(app, HISTORY_EDIT_EXIT_ACTION_ID, Vec::new(),cx)).await;

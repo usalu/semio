@@ -47,6 +47,8 @@ async function forecast(value:model.RemodelingSnapshot,options:ArtifactSqliteOpt
  let rows=14,work=0;const add=async(count:number)=>{rows+=count;if(!Number.isSafeInteger(rows)||rows>(options.maxRows??1_000_000))fail("row limit");if(++work%256===0)await artifactSqliteCheckpoint(options,"projectSnapshot",work,0)};
  await artifactSqliteCheckpoint(options,"projectSnapshot",0,0);
  await add(Object.keys(value.assets).length);
+ for(const binding of Object.values(value.thumbnailBindings))await add(1+(binding.blob===null?0:1));
+ if(value.componentAssembly!==null)await add(1+value.componentAssembly.components.length+2*value.componentAssembly.instances.length);
  for(const artifact of Object.values(value.durableArtifacts)){await add(1);for(const bytes of artifact.chunks){const shape=await durableShape(artifact.kind,bytes,()=>artifactSqliteCheckpoint(options,"projectSnapshot",work,0));await add(1+(shape.type==="raw"?0:shape.type==="text"?1:shape.count+shape.tail))}}
  for(const stream of value.streams)await add(1+stream.frames.length+(stream.source===null?0:1));
  for(const camera of value.calibration.cameras)await add(1+camera.distortion.length);
@@ -67,6 +69,31 @@ async function forecast(value:model.RemodelingSnapshot,options:ArtifactSqliteOpt
 export async function remodelingSnapshotToSqliteDatabase(snapshot:model.RemodelingSnapshot,options:ArtifactSqliteOptions={}):Promise<SqliteDatabase>{
  const rows=await forecast(snapshot,options),p=await ArtifactSqliteProjection.create(REMODELING_SQLITE_SCHEMA,options);p.checkRowsAdditional(rows);
  const doc=await p.insert("remodel_document",[text(snapshot.schema),text(snapshot.id)]),calibration=await p.insert("remodel_calibration",[doc]),parameters=await p.insert("remodel_parameters",[doc]),results=await p.insert("remodel_results",[doc]);
+ const assembly = snapshot.componentAssembly;
+ if (assembly !== null) {
+  const assemblyId = await p.insert("remodel_component_assembly", [doc, text(assembly.schema)]);
+  for (const [index, component] of assembly.components.entries()) {
+   await p.insert("remodel_component", [assemblyId, BigInt(index), text(component.id), text(component.name), ...child(component.mesh)]);
+  }
+  for (const [index, occurrence] of assembly.instances.entries()) {
+   const { translation, rotationWxyz, scale } = occurrence;
+   if (translation.length !== 3 || rotationWxyz.length !== 4 || scale.length !== 3) fail("component transform width");
+   const instanceId = await p.insert("remodel_component_instance", [assemblyId, BigInt(index), text(occurrence.id), text(occurrence.componentId)]);
+   await p.insert("remodel_component_transform", [instanceId, ...translation.flatMap(f64), ...rotationWxyz.flatMap(f64), ...scale.flatMap(f64)]);
+  }
+ }
+ const bindings = Object.entries(snapshot.thumbnailBindings).sort(([left], [right]) => left < right ? -1 : left > right ? 1 : 0);
+ for (const [index, [key, binding]] of bindings.entries()) {
+  const bindingId = await p.insert("remodel_thumbnail_binding", [
+   doc, BigInt(index), text(key), text(binding.sourceContentId), text(binding.recipe), optionalText(binding.failure)
+  ]);
+  const blob = binding.blob;
+  if (blob !== null) {
+   await p.insert("remodel_thumbnail_blob", [
+    bindingId, text(blob.contentId), text(blob.mime), uint(blob.width), uint(blob.height), uint(blob.byteLength), uint(blob.leafCount)
+   ]);
+  }
+ }
  let ordinal=0;for(const [key,value]of Object.entries(snapshot.assets).sort(([a],[b])=>a<b?-1:a>b?1:0))await p.insert("remodel_asset",[doc,BigInt(ordinal++),text(key),...child(value)]);
  ordinal=0;for(const [key,value]of Object.entries(snapshot.durableArtifacts).sort(([a],[b])=>a<b?-1:a>b?1:0)){const id=await p.insert("remodel_durable_artifact",[doc,BigInt(ordinal++),text(key),text(value.kind),optionalText(value.mime),uint(value.width),uint(value.height)]);for(let i=0;i<value.chunks.length;i++){const bytes=value.chunks[i]!,shape=await durableShape(value.kind,bytes,()=>p.checkpoint());await projectDurableChunk(p,id,i,shape,bytes)}}
  for(let i=0;i<snapshot.streams.length;i++){const v=snapshot.streams[i]!,id=await p.insert("remodel_stream",[doc,BigInt(i),text(v.id),text(v.name),text(v.kind),optionalText(v.cameraId),...f64(v.syncOffsetMs),...f64(v.fpsHint)]);for(let j=0;j<v.frames.length;j++){const f=v.frames[j]!;await p.insert("remodel_frame",[id,BigInt(j),uint(f.index),...f64(f.timestampMs),text(f.assetId)])}if(v.source!==null){const s=v.source;await p.insert("remodel_video_source",[id,text(s.name),text(s.container),text(s.codec),...f64(s.durationMs),uint(s.frameCount),uint(s.width),uint(s.height)])}}
@@ -96,7 +123,19 @@ export async function remodelingSnapshotToSqliteDatabase(snapshot:model.Remodeli
  const buffer=async(v:model.Float32Buffer,cloud:bigint,slot:string)=>{const id=await p.insert("remodel_float_buffer",[cloud,slot,text(v.kind),v.kind==="content"?text(v.contentId):null,...(v.kind==="content"?unsigned(v.chunkCount):[null,null])]);if(v.kind==="inline")for(let i=0;i<v.values.length;i++)await p.insert("remodel_float_sample",[id,BigInt(i),...f32(v.values[i]!)])};
  if(r.sparse!==null){const id=await p.insert("remodel_cloud",[results,"sparse"]);await buffer(r.sparse.points,id,"points");if(r.sparse.colors!==null)await p.insert("remodel_byte_buffer",[id,"colors",r.sparse.colors])}
  if(r.dense!==null){const id=await p.insert("remodel_cloud",[results,"dense"]);await buffer(r.dense.positions,id,"positions");if(r.dense.confidence!==null)await buffer(r.dense.confidence,id,"confidence");if(r.dense.colors!==null)await p.insert("remodel_byte_buffer",[id,"colors",r.dense.colors]);if(r.dense.classification!==null)await p.insert("remodel_byte_buffer",[id,"classification",r.dense.classification])}
- if(r.trajectory!==null){const id=await p.insert("remodel_trajectory",[results]);for(let i=0;i<r.trajectory.poses.length;i++){const v=r.trajectory.poses[i]!;if(v.rotationWxyz.length!==4||v.translation.length!==3)fail("pose vector width");await p.insert("remodel_camera_pose",[id,BigInt(i),text(v.cameraId),...f32(v.rotationWxyz[0]),...f32(v.rotationWxyz[1]),...f32(v.rotationWxyz[2]),...f32(v.rotationWxyz[3]),...f32(v.translation[0]),...f32(v.translation[1]),...f32(v.translation[2])])}}
+ if (r.trajectory !== null) {
+  const trajectoryId = await p.insert("remodel_trajectory", [results]);
+  for (const [index, pose] of r.trajectory.poses.entries()) {
+   const { rotationWxyz, translation, capture } = pose;
+   if (rotationWxyz.length !== 4 || translation.length !== 3) fail("pose vector width");
+   const captureCells = capture == null
+    ? [null, null, null]
+    : [text(capture.streamId), uint(capture.frameIndex), text(capture.assetId)];
+   await p.insert("remodel_camera_pose", [
+    trajectoryId, BigInt(index), text(pose.cameraId), ...rotationWxyz.flatMap(f32), ...translation.flatMap(f32), ...captureCells
+   ]);
+  }
+ }
  for(let i=0;i<r.tracks.length;i++){const v=r.tracks[i]!;await p.insert("remodel_motion_track",[results,BigInt(i),text(v.id),uint(v.length),text(v.class),...f32(v.meanSpeed)])}
  if(r.geo!==null)await p.insert("remodel_geo_products",[results,optionalText(r.geo.dsmAssetId),optionalText(r.geo.dtmAssetId),optionalText(r.geo.orthoAssetId)]);
  if(r.qc!==null){const v=r.qc,id=await p.insert("remodel_qc_report",[results,...f64(v.reprojectionRmsPx),...optionalFloat(v.gcpCheckpointRmse,f64),...f32(v.meanTrackLength),...f32(v.registeredFrameRatio),...f32(v.denseCoverageRatio)]);for(let i=0;i<v.warnings.length;i++)await p.insert("remodel_qc_warning",[id,BigInt(i),text(v.warnings[i]!)]);if(v.watertight!==null)await report(v.watertight,null,id)}
@@ -167,6 +206,58 @@ async function restoreDurableChunk(r:Reader,row:SqliteRow,kind:string):Promise<U
 export async function remodelingSnapshotFromSqliteDatabase(database:SqliteDatabase,options:ArtifactSqliteOptions={}):Promise<model.RemodelingSnapshot>{
  const r=await Reader.create(database,options),docs=r.all("remodel_document");if(docs.length!==1)fail("one document required");const doc=docs[0]!,d=await r.take(doc),schema=d.text(),id=d.text();d.done();
  const cal=await r.one("remodel_calibration",doc.rowid),params=await r.one("remodel_parameters",doc.rowid),results=await r.one("remodel_results",doc.rowid);for(const row of[cal!,params!,results!]){const c=await r.take(row);c.expect(doc.rowid);c.done()}
+ const thumbnailBindings: Record<string, model.ThumbnailBinding> = {};
+ let previousBindingKey: string | null = null;
+ for (const row of await r.group("remodel_thumbnail_binding", doc.rowid)) {
+  const binding = await r.take(row, 3);
+  const key = binding.text();
+  const sourceContentId = binding.text();
+  const recipe = binding.text();
+  const failure = binding.optionalText();
+  binding.done();
+  if (previousBindingKey !== null && previousBindingKey >= key) fail("thumbnail keys not unique and ordered");
+  previousBindingKey = key;
+  const blobRow = await r.one("remodel_thumbnail_blob", row.rowid, 1, false);
+  let blob: model.ThumbnailBlob | null = null;
+  if (blobRow !== null) {
+   const blobCells = await r.take(blobRow, 2);
+   blob = {
+    contentId: blobCells.text(), mime: blobCells.text() as model.ThumbnailBlob["mime"],
+    width: blobCells.uint(), height: blobCells.uint(), byteLength: blobCells.uint(), leafCount: blobCells.uint()
+   };
+   blobCells.done();
+  }
+  Object.defineProperty(thumbnailBindings, key, {
+   value: { sourceContentId, recipe, blob, failure }, enumerable: true, writable: true, configurable: true
+  });
+ }
+ const assemblyRow = await r.one("remodel_component_assembly", doc.rowid, 1, false);
+ let componentAssembly: model.RemodelingComponentAssembly | null = null;
+ if (assemblyRow !== null) {
+  const assemblyCells = await r.take(assemblyRow, 2);
+  const schema = assemblyCells.text();
+  assemblyCells.done();
+  const components: model.RemodelingComponent[] = [];
+  const instances: model.RemodelingComponentInstance[] = [];
+  for (const row of await r.group("remodel_component", assemblyRow.rowid)) {
+   const component = await r.take(row, 3);
+   components.push({ id: component.text(), name: component.text(), mesh: component.child() });
+   component.done();
+  }
+  for (const row of await r.group("remodel_component_instance", assemblyRow.rowid)) {
+   const occurrence = await r.take(row, 3);
+   const id = occurrence.text();
+   const componentId = occurrence.text();
+   occurrence.done();
+   const transform = await r.take((await r.one("remodel_component_transform", row.rowid))!, 2);
+   const translation: model.RemodelingComponentInstance["translation"] = [transform.f64(), transform.f64(), transform.f64()];
+   const rotationWxyz: model.RemodelingComponentInstance["rotationWxyz"] = [transform.f64(), transform.f64(), transform.f64(), transform.f64()];
+   const scale: model.RemodelingComponentInstance["scale"] = [transform.f64(), transform.f64(), transform.f64()];
+   transform.done();
+   instances.push({ id, componentId, translation, rotationWxyz, scale });
+  }
+  componentAssembly = { schema, components, instances };
+ }
  const assets:Record<string,model.ArtifactChild>={},durableArtifacts:model.RemodelingDurableArtifactStore={};
  let prior:string|null=null;
  for(const row of await r.group("remodel_asset",doc.rowid)){const c=await r.take(row,3),key=c.text();if(prior!==null&&prior>=key)fail("map keys not unique and ordered");prior=key;Object.defineProperty(assets,key,{value:c.child(),enumerable:true,writable:true,configurable:true});c.done()}
@@ -205,11 +296,33 @@ export async function remodelingSnapshotFromSqliteDatabase(database:SqliteDataba
  const readBytes=async(cloud:bigint,slot:string):Promise<Uint8Array|null>=>{const selected=(await r.group("remodel_byte_buffer",cloud,1,null)).filter(row=>row.values[2]===slot);if(selected.length>1)fail("byte buffer cardinality");const row=selected[0];if(!row)return null;const c=await r.take(row,3),bytes=c.next();c.done();if(!(bytes instanceof Uint8Array))fail("literal octets required");return r.control.copyBytes(bytes as Uint8Array)};
  let sparse:model.SparseCloud|null=null,dense:model.DenseCloud|null=null;
  for(const row of await r.group("remodel_cloud",results!.rowid,1,null)){const c=await r.take(row,2),slot=c.text();c.done();if(slot==="sparse"){if(sparse!==null)fail("duplicate sparse cloud");sparse={points:(await readBuffer(row.rowid,"points",true))!,colors:await readBytes(row.rowid,"colors")}}else if(slot==="dense"){if(dense!==null)fail("duplicate dense cloud");dense={positions:(await readBuffer(row.rowid,"positions",true))!,confidence:await readBuffer(row.rowid,"confidence",false),colors:await readBytes(row.rowid,"colors"),classification:await readBytes(row.rowid,"classification")}}else fail("cloud slot")}
- const trajectoryRow=await r.one("remodel_trajectory",results!.rowid,1,false);let trajectory:model.CameraTrajectory|null=null;
- if(trajectoryRow!==null){c=await r.take(trajectoryRow,2);c.done();const poses:model.CameraPosePreview[]=[];for(const row of await r.group("remodel_camera_pose",trajectoryRow.rowid)){const c=await r.take(row,3);poses.push({cameraId:c.text(),rotationWxyz:[c.f32(),c.f32(),c.f32(),c.f32()],translation:[c.f32(),c.f32(),c.f32()]});c.done()}trajectory={poses}}
+ const trajectoryRow = await r.one("remodel_trajectory", results!.rowid, 1, false);
+ let trajectory: model.CameraTrajectory | null = null;
+ if (trajectoryRow !== null) {
+  const trajectoryCells = await r.take(trajectoryRow, 2);
+  trajectoryCells.done();
+  const poses: model.CameraPosePreview[] = [];
+  for (const row of await r.group("remodel_camera_pose", trajectoryRow.rowid)) {
+   const camera = await r.take(row, 3);
+   const cameraId = camera.text();
+   const rotationWxyz: model.CameraPosePreview["rotationWxyz"] = [camera.f32(), camera.f32(), camera.f32(), camera.f32()];
+   const translation: model.CameraPosePreview["translation"] = [camera.f32(), camera.f32(), camera.f32()];
+   const streamId = camera.optionalText();
+   const frameIndex = camera.optionalUint();
+   const assetId = camera.optionalText();
+   camera.done();
+   let capture: model.CameraCapture | null = null;
+   if (streamId !== null || frameIndex !== null || assetId !== null) {
+    if (streamId === null || frameIndex === null || assetId === null) fail("partial camera capture");
+    capture = { streamId, frameIndex, assetId };
+   }
+   poses.push({ cameraId, rotationWxyz, translation, capture });
+  }
+  trajectory = { poses };
+ }
  const tracks:model.MotionTrackSummary[]=[];for(const row of await r.group("remodel_motion_track",results!.rowid)){const c=await r.take(row,3);tracks.push({id:c.text(),length:c.uint(),class:c.symbol(model.TRACK_CLASSES),meanSpeed:c.f32()});c.done()}
  const geoRow=await r.one("remodel_geo_products",results!.rowid,1,false);let geo:model.GeoProducts|null=null;if(geoRow!==null){c=await r.take(geoRow,2);geo={dsmAssetId:c.optionalText(),dtmAssetId:c.optionalText(),orthoAssetId:c.optionalText()};c.done()}
  const qcRow=await r.one("remodel_qc_report",results!.rowid,1,false);let qc:model.QcReportSnapshot|null=null;
  if(qcRow!==null){c=await r.take(qcRow,2);qc={reprojectionRmsPx:c.f64(),gcpCheckpointRmse:c.optionalFloat(64) as Binary64|null,meanTrackLength:c.f32(),registeredFrameRatio:c.f32(),denseCoverageRatio:c.f32(),warnings:[],watertight:await readReport(qcRow.rowid,2)};c.done();for(const row of await r.group("remodel_qc_warning",qcRow.rowid)){const c=await r.take(row,3);qc.warnings.push(c.text());c.done()}}
- await r.finish();return{schema,id,streams,assets,durableArtifacts,calibration:{cameras,rig},params:{ingest,feature,matching,sfm,dense:denseParams,mesh:meshParams,motion,geo:geoParams},gcps,results:{sparse,dense,mesh,trajectory,tracks,geo,qc},framePriors,placement,region};
+ await r.finish();return{schema,id,streams,assets,durableArtifacts,calibration:{cameras,rig},params:{ingest,feature,matching,sfm,dense:denseParams,mesh:meshParams,motion,geo:geoParams},gcps,results:{sparse,dense,mesh,trajectory,tracks,geo,qc},framePriors,placement,region,thumbnailBindings,componentAssembly};
 }

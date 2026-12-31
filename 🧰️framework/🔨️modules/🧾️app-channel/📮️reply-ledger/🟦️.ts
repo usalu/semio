@@ -4,6 +4,7 @@ import type { PluginDispatchHintV1 } from "@semio-tech/framework";
 import type { LocalInteractionQueryCommand } from "@semio-tech/framework-replication";
 import type { AppCommandValue, AppFrameValue } from "../../🪢️wire-contracts/🟦️.ts";
 import { encodeAppCommand } from "../🎛️command-codec/🟦️.ts";
+import { requireShardCommandIngressPageCountV1 } from "../../🎭️actor/📮️shard-client/📜️wire/🟦️.ts";
 import type { ChannelLifecycle } from "../🔌️channel-lifecycle/🟦️.ts";
 import { appChannelFrameBelongsTo, type AppChannelHandle, appChannelReplySequence, type AppChannelRequestSequence, appChannelTransactionReply, type AppChannelTransactionReply } from "../🔢️request-sequence/🟦️.ts";
 
@@ -55,7 +56,7 @@ export class ReplyLedger {
       if (!Number.isSafeInteger(seq) || seq < 0) { reject(new Error("app-channel.invalid-sequence-owner")); return; }
       const waiter = { seq, queryReceipt: false, transaction: appChannelTransactionReply(command), resolve, reject };
       this.pending.push(waiter);
-      try { this.handle.enqueue(this.instanceId, [encodeAppCommand(command)], dispatch); }
+      try { this.handle.enqueue(this.instanceId, [encodeAppCommand(command, requireShardCommandIngressPageCountV1)], dispatch); }
       catch (error) {
         const index = this.pending.indexOf(waiter);
         if (index !== -1) this.pending.splice(index, 1);

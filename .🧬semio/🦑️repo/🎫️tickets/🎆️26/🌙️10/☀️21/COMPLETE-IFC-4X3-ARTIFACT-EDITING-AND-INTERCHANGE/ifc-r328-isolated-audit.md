@@ -1,0 +1,13 @@
+# R328 isolated standalone candidate
+
+The two-file guarded scope is ifc-standalone-directed-ring-r328. Its source plan SHA-256 is f57691cbc39f0c24b8ed800654c3a7ab3037563a462fe55efdb5a400dda54d6e. It applies the independently reviewed directed broadphase to the shared TypeScript and Rust ring owners, with the input and output pins in generated/ifc-standalone-r328-plan.json. The build driver checks the installed R327 offline-worker postimage before building.
+
+Strict compilation passed 20261230T071335424Z-44554-11jmwy. Two independently emitted packages matched exactly and authenticated to manifest a19dc359b05cdfe3c53ef6bba9041bc458ea5101eb821f6679d1e84b6ce760d6, 20261230T071359853Z-45418-0j9jhg.
+
+On actual original full IFC4 and IFC2X3 energy scenes, Chromium focused each previously missing space and exported unchanged IFC; native keyboard cancellation restored prior focus/model, 20261230T071442767Z-46982-4juay7. That batch's two historical draft tests could not inspect an authenticated directory because their existing inventory helper expects the raw package; rerunning those exact tests against the independently byte-matched raw package passed IFC4 and IFC2X3 private-label edit, dirty draft, Undo/Redo and byte fidelity, 2 tests / 18 assertions, 20261230T071501868Z-47561-4e54jx.
+
+Stock Firefox 162.0.1 focused and painted both originals and downloaded exact bytes against authenticated R328, 20261230T071540169Z-49511-cwpaiy. The independent WebIFC 0.0.81 witness gives each space 3,624 triangles and approximate bounds [9.724999923706054,16.565000076293945] × [-2.2999999761581424,-2.3841858265427618e-8] × [-16.81500005722046,-9.184999942779541], volume 110.28102045846724, 20261230T064852732Z-81209-wip9ro. The exact original-decimal polygon area and height imply volume 110.2810189574846, 20261230T064953713Z-83577-yt75aw.
+
+The full baseline/candidate product and diagnostic census was run on both original scenes: 20261230T071612467Z-51157-f2sfiz, 20261230T071622032Z-51689-7fw97s and comparison 20261230T071633927Z-52470-r4wwgj. No prior mesh disappeared. IFC4 rises from 113 to 117 meshes, adding #3243 (3,624 triangles) and #3251, #3263, #3276 (12 each); the work-limit diagnostic shifts from #3243 to #3289. IFC2X3 rises 114 to 118, adding #16469 (3,624 triangles) and #16477, #16489, #16502 (12 each); work-limit shifts from #16469 to #16515. Both scenes still exhaust the unchanged 8,000,000 work budget; all other issue entity/reason pairs are unchanged. The later unprocessed products remain an explicit limitation.
+
+The larger release suite and source installation remain with the release owner. No ordinary or registered source was changed in this isolated build.

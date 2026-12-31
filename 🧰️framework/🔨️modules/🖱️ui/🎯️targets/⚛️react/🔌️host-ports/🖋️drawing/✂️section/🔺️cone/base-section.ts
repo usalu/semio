@@ -1,6 +1,6 @@
 /** 🔺️ Rational arcs of a cone section trimmed by its base. */
 import { Vector3, Vector4, type Matrix4 } from "three";
-import type { SectionBody } from "../../../✂️section-cut/🟦️.ts";
+import type { SectionBody, SectionPoint } from "../../../✂️section-cut/🟦️.ts";
 import { conicArc, makeCap, matchingLoop, type CutModelBody, type SectionView } from "../📐️conic/🟦️.ts";
 
 interface Parameters {
@@ -52,7 +52,7 @@ export async function baseTrimmedConeCap(view: SectionView, projection: Matrix4,
   if (!matchingLoop(loop, start, length, width, [0.5, 0], matches)) return;
   const baseCentre = start.clone().add(length);
   const positiveEnd = baseCentre.clone().add(width), negativeEnd = baseCentre.clone().sub(width);
-  const points = [start.toArray(), positiveEnd.toArray(), negativeEnd.toArray()];
+  const points: SectionPoint[] = [start.toArray(), positiveEnd.toArray(), negativeEnd.toArray()];
   if (linear > 0) {
     const weight = linear / end;
     const arc = (side: number, finish: Vector3) => conicArc(view, projection, [

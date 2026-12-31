@@ -1,0 +1,21 @@
+{
+  "assets": {
+    "worker": "edition-worker.js",
+    "entry": "index.html"
+  },
+  "outcomes": {
+    "corruptWithOriginUnavailable": false,
+    "corruptWithBadOriginBytes": false,
+    "repairWithExactOriginBytes": true,
+    "rangeStatus": 206,
+    "rangeBytes": 1,
+    "badRetainedIndexStatus": 503,
+    "cachedIndexStatus": 200
+  },
+  "navigation": {
+    "statusWithVerifiedCache": 200,
+    "statusWithoutCache": 200,
+    "statusForMissingOriginEntry": 404,
+    "slowOriginMs": 3100
+  }
+}

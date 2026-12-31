@@ -1,0 +1,11 @@
+# WGPU app-find command scope audit
+
+A WGPU app or active-mode command named `openAppFind` can have a keybinding whose arguments are `panelTabId` and `fieldKey`. The builder accepts nonempty, unique command IDs and admits bindings through `command_scope_ids`; the command/action overlap check does not reserve this shell-only find ID. See `🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏗️builder/🧩️app/🏗️try-build-definition/🦀️.rs`, lines 176–186, 270–276, and 317–319.
+
+`🧰️framework/🔨️modules/🛂️manifest/⌨️shortcuts/🦀️.rs`, lines 30–42, recognizes that exact argument shape as a panel find. WGPU `🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🖐️pointer/⌨️keyboard-and-palette/🔎️pump-activation/🦀️.rs`, lines 316–319, applies that recognition before `route_app_keybinding_v1`: it reveals the panel or returns false, without dispatching the declared command. A tool-shaped find binding is additionally intercepted in `⌨️keyboard/🦀️.rs` around line 933. Route command ownership first and apply shell find handling only to a shell-owned find binding; cover active and inactive mode ownership and actual keyboard routing.
+
+This is source-traced, not runtime-tested. No source was edited and no build was started.
+
+Browser `🏛️ShellHost/📤️document-transfer-tabs/🔸️document-transfer-ref/🟦️.tsx` lines 394–400 has the same precedence: `appFindV1` submits the unaddressed binding before `withDeclaredCommandAddressV1`. Resolve a live declared command before interpreting a manifest binding as find in both targets, including WGPU's early tool-find check. Separately synthesized browser tool shortcuts around line 374 are generated from live mode tools and stamped with a tool generation; they are not manifest bindings and need to retain their shell semantics.
+
+A `setActiveTool` command collision is rejected when an app has tools: the builder injects that action around line 197 and the command/action overlap check rejects it around line 317. Without tools the synthetic tool shortcut cannot arise. Test hooks include browser `document-transfer-ref` shortcut integration and WGPU `dispatch_app_keybinding` / `wgpu-chord-example-role-parity` keyboard fixtures. Verify both a live command and ordinary app-find, including inactive mode behavior.

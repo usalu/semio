@@ -65,7 +65,7 @@ It needs A (or a throwaway script making the same calls); best as A's own test, 
 3. `mv <sandbox>/.cache/b/r/m <sandbox>/.cache/r-keep`.
 4. Birth with backend `directory-partition` and capacity **48 GiB**. Pass: `image.json` says 51539607552 (not clamped to free space); no refusal for host space; `v`'s inode = `mountDirectory.ino`; `df` practically unchanged.
 5. Move back as in step 5 below. Pass: same inodes and link counts as in 2.
-6. One admission: open the partition again in `existing` mode and reserve one small write. Record the verdict. `floor` is possible: a write is refused when free space minus the write falls below the 32 GiB host floor, whatever the capacity.
+6. One admission: open the partition again in `existing` mode and reserve one small write. Record the verdict. `floor` is possible: a write is refused when free space minus the write falls below the 32 GiB host floor, whatever the capacity. **WRONG, corrected 30 December: nothing calls that rule but its own test, see `rust-partition-floor-2026-12-30.md`.**
 7. Close and check no lease of the sandbox is left. Cleaning the sandbox is the main session's call.
 
 If 4 or 6 fails, the 48 GiB number is wrong: stop and decide the capacity again.

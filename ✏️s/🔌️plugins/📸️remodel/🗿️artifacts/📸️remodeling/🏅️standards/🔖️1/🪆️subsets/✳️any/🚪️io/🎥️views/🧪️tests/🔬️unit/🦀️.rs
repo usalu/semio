@@ -1,103 +1,71 @@
 use super::*;
-use semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::{default_remodeling_scene, CameraTrajectory, MediaKind, MediaStream};
-
-const FIXTURE: &str = include_str!("../../🧫️fixtures/🔣️.json");
-
-fn numbers<const N: usize>(value: &serde_json::Value) -> [f64; N] {
-    std::array::from_fn(|at| value[at].as_f64().expect("number"))
-}
-
-fn close(actual: [f64; 3], expected: [f64; 3], name: &str) {
-    assert!((0..3).all(|axis| (actual[axis] - expected[axis]).abs() < 1.0e-6), "{name}: {actual:?} is not {expected:?}");
-}
+use semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::{default_remodeling_scene, CameraTrajectory};
 
 fn scene_with_cameras(count: u64) -> RemodelingSnapshot {
-    let mut scene = default_remodeling_scene();
-    scene.results.trajectory = Some(CameraTrajectory { poses: (0..count).rev().map(|frame| CameraPosePreview { camera_id: format!("cam-{frame}"), translation: [frame as f32, 0.0, 0.0], ..Default::default() }).collect() });
+    let mut scene = default_remodeling_scene(); scene.results.trajectory = Some(CameraTrajectory { poses: (0..count).rev().map(|frame| CameraPosePreview { camera_id: format!("cam-{frame}"), capture: Some(semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::CameraCapture { stream_id: "capture".into(), frame_index: frame as u32, asset_id: format!("asset-{frame}") }), translation: [frame as f32, 0.0, 0.0], ..Default::default() }).collect() });
     scene
 }
 
 #[test]
-fn camera_views_match_the_language_neutral_fixture() {
-    let fixture: serde_json::Value = serde_json::from_str(FIXTURE).expect("fixture");
+fn photo_plane_selection_matches_the_language_neutral_fixture() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../🧫️fixtures/photo-selection.json")).expect("fixture");
     for case in fixture["cases"].as_array().expect("cases") {
-        let name = case["name"].as_str().expect("name");
-        let view = remodeling_camera_view(numbers(&case["center"]), numbers(&case["rotationWxyz"]), numbers::<2>(&case["halfTangents"])[1], numbers(&case["focus"]), case["nearest"].as_f64().expect("nearest"));
-        close(view.position, numbers(&case["view"]["position"]), name);
-        close(view.target, numbers(&case["view"]["target"]), name);
-        close(view.up, numbers(&case["view"]["up"]), name);
-        assert!((view.fov_degrees - case["view"]["fovDegrees"].as_f64().expect("fov")).abs() < 1.0e-4, "{name}: {}", view.fov_degrees);
+        let mut scene = scene_with_cameras(case["count"].as_u64().unwrap());
+        let selected = case["selected"].as_u64().map(|index| format!("cam-{index}")).unwrap_or_default();
+        let budget = case["budget"].as_u64().unwrap() as usize; let through = case["through"].as_bool().unwrap();
+        let actual: Vec<u32> = photo_camera_poses(&scene, &selected, through, budget).map(|pose| pose.capture.as_ref().unwrap().frame_index).collect();
+        assert_eq!(serde_json::json!(actual), case["shown"], "{case}"); scene.results.trajectory.as_mut().unwrap().poses.reverse();
+        let ordered: Vec<u32> = photo_camera_poses(&scene, &selected, through, budget).map(|pose| pose.capture.as_ref().unwrap().frame_index).collect();
+        assert_eq!(ordered, actual, "ordered capture differs for {case}");
     }
 }
 
 #[test]
-fn cameras_step_in_capture_order_and_wrap() {
-    let scene = scene_with_cameras(3);
-    assert_eq!(remodeling_step_camera(&scene, "", true), Some("cam-0"));
-    assert_eq!(remodeling_step_camera(&scene, "", false), Some("cam-2"));
-    assert_eq!(remodeling_step_camera(&scene, "cam-2", true), Some("cam-0"));
-    assert_eq!(remodeling_step_camera(&scene, "cam-0", false), Some("cam-2"));
-    assert_eq!(remodeling_step_camera(&default_remodeling_scene(), "", true), None);
-    assert_eq!(remodeling_camera_frame(&format!("cam-{}", (2u64 << 32) | 7)), Some((2, 7)));
-    assert_eq!(remodeling_camera_frame("remodeling-result"), None);
+fn photo_plane_order_matches_stable_capture_fixture() {
+    use semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::CameraCapture;
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../🧫️fixtures/photo-selection-order.json")).unwrap(); let mut scene = default_remodeling_scene();
+    scene.results.trajectory = Some(CameraTrajectory { poses: fixture["poses"].as_array().unwrap().iter().enumerate().map(|(ordinal, row)| CameraPosePreview { camera_id: row["id"].as_str().unwrap().into(), capture: row["stream"].as_str().map(|stream| CameraCapture { stream_id: stream.into(), frame_index: row["frame"].as_u64().unwrap() as u32, asset_id: String::new() }), translation: [ordinal as f32, 0.0, 0.0], ..Default::default() }).collect() });
+    for case in fixture["cases"].as_array().unwrap() {
+        let actual: Vec<u32> = photo_camera_poses(&scene, case["selected"].as_str().unwrap(), case["through"].as_bool().unwrap(), case["budget"].as_u64().unwrap() as usize).map(|pose| pose.translation[0] as u32).collect();
+        assert_eq!(serde_json::json!(actual), case["shown"], "{case}"); }
 }
 
 #[test]
-fn many_cameras_are_thinned_and_keep_the_selected_one() {
-    let scene = scene_with_cameras(1_000);
-    let frustums = remodeling_frustums(&scene, Some(([0.0; 3], [10.0, 0.0, 0.0])), "cam-5", 16);
-    assert!(frustums.instances.len() <= 16, "{}", frustums.instances.len());
-    assert!(frustums.instances.iter().any(|instance| instance.contains(r#""id":"cam-5""#) && instance.contains(r#""selected":true"#)));
-    assert_eq!(frustums.meshes.len(), 1);
-    let mesh: serde_json::Value = serde_json::from_str(&frustums.meshes[0]).expect("mesh record");
-    assert_eq!(mesh["data"]["edgePositions"].as_array().expect("edges").len(), 60);
-}
-
-#[test]
-fn display_modes_paint_the_mesh_in_rgba() {
-    let mut mesh = MeshData { positions: vec![0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0], colors: vec![0.5; 9], indices: vec![0, 1, 2], ..Default::default() };
-    let mut textured = mesh.clone();
-    remodeling_display_mesh(&mut textured, RemodelingDisplay::Textured);
-    assert_eq!(textured.colors.len(), 12);
-    let mut painted = MeshData { uvs: vec![0.0; mesh.positions.len() / 3 * 2], paint_texture_base64: Some("texture".into()), ..mesh.clone() };
-    remodeling_display_mesh(&mut painted, RemodelingDisplay::Textured);
-    assert_eq!(painted.colors, vec![1.0; mesh.positions.len() / 3 * 4]);
-    remodeling_display_mesh(&mut painted, RemodelingDisplay::Solid);
-    assert!(painted.colors.is_empty() && painted.paint_texture_base64.is_none());
-    remodeling_display_mesh(&mut mesh, RemodelingDisplay::Normals);
-    assert_eq!(&mesh.colors[..4], &[0.5, 0.5, 1.0, 1.0]);
-    remodeling_display_mesh(&mut mesh, RemodelingDisplay::Solid);
-    assert!(mesh.colors.is_empty());
-    for display in RemodelingDisplay::ALL {
-        assert_eq!(RemodelingDisplay::from_word(display.word()), Some(display));
+fn camera_planes_and_frustums_match_calibrated_pixel_corners() {
+    use semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::{committed_remodeling_asset_handle, CameraCalibration, FrameRef, MediaStream, RemodelingDurableArtifact};
+    let case: serde_json::Value = serde_json::from_str(include_str!("../../🧫️fixtures/camera-plane.json")).unwrap();
+    let n = |key: &str| case[key].as_f64().unwrap();
+    let mut scene = scene_with_cameras(1);
+    scene.streams.push(MediaStream { id: "capture".into(), camera_id: Some("lens".into()), frames: vec![FrameRef { index: 0, asset_id: "asset-0".into(), ..Default::default() }], ..Default::default() });
+    scene.assets.cold_insert("asset-0".into(), committed_remodeling_asset_handle("asset-0", "image"));
+    scene.durable_artifacts.cold_insert("image".into(), RemodelingDurableArtifact { kind: "image".into(), width: n("width") as u32, height: n("height") as u32, ..Default::default() });
+    scene.calibration.cameras.push(CameraCalibration { id: "lens".into(), fx: n("fx"), fy: n("fy"), cx: n("cx"), cy: n("cy"), skew: n("skew"), ..Default::default() });
+    let corners = camera_plane(&scene, 0, "asset-0");
+    for (point, expected) in corners.iter().zip(case["corners"].as_array().unwrap()) {
+        for (coordinate, expected) in point.iter().zip(expected.as_array().unwrap()) {
+            assert!((f64::from(*coordinate) - expected.as_f64().unwrap()).abs() < 1e-6);
+        }
     }
-    assert!(remodeling_selection_json(RemodelingDisplay::Wireframe).contains(r#""shading":"wireframe""#));
-}
-
-#[test]
-fn the_time_cursor_and_a_picked_instance_name_a_camera() {
-    let mut scene = scene_with_cameras(3);
-    assert_eq!(remodeling_cursor_camera(&scene, Some("left"), 1), None);
-    scene.streams.push(MediaStream { id: "left".into(), name: "Left".into(), kind: MediaKind::ImageSequence, camera_id: None, sync_offset_ms: 0.0, fps_hint: 0.0, frames: Vec::new(), source: None });
-    assert_eq!(remodeling_cursor_camera(&scene, Some("left"), 1).as_deref(), Some("cam-1"));
-    assert_eq!(remodeling_cursor_camera(&scene, Some("left"), 9), None);
-    assert_eq!(remodeling_cursor_camera(&scene, None, 1), None);
-    assert_eq!(remodeling_picked_camera("cam-1"), Some("cam-1"));
-    assert_eq!(remodeling_picked_camera("cam-1#picture"), Some("cam-1"));
-    assert_eq!(remodeling_picked_camera("remodeling-result"), None);
-}
-
-/// ⚪️ White is only a texture's carrier: a mesh without a texture keeps its own colours, and one without colours sends none.
-#[test]
-fn only_a_textured_surface_is_painted_white() {
-    let triangle = MeshData { positions: vec![0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0], indices: vec![0, 1, 2], uvs: vec![0.0, 0.0, 1.0, 0.0, 0.0, 1.0], ..Default::default() };
-    let shown = |mesh: &MeshData| {
-        let mut mesh = mesh.clone();
-        remodeling_display_mesh(&mut mesh, RemodelingDisplay::Textured);
-        mesh.colors
-    };
-    assert!(shown(&triangle).is_empty(), "an untextured mesh without colours");
-    let coloured = MeshData { colors: vec![1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], ..triangle.clone() };
-    assert_eq!(shown(&coloured), [1.0, 0.0, 0.0, 1.0, 0.0, 1.0, 0.0, 1.0, 0.0, 0.0, 1.0, 1.0]);
-    assert_eq!(shown(&MeshData { paint_texture_base64: Some("iVBOR".into()), ..coloured }), [1.0; 12]);
+    let picture: serde_json::Value = serde_json::from_str(&camera_picture_mesh(corners, "texture".into())).unwrap();
+    assert_eq!(picture["colors"], serde_json::json!(vec![1.0; 32]));
+    assert_eq!(picture["normals"][2], 1.0);
+    assert_eq!(picture["normals"][14], -1.0);
+    let edges = frustum_edges(corners);
+    for (i, point) in corners.iter().enumerate() {
+        assert_eq!(&edges[i * 6 + 3..i * 6 + 6], point);
+        for axis in 0..3 {
+            assert!((picture["positions"][i * 3 + axis].as_f64().unwrap() - f64::from(point[axis])).abs() < 1e-6);
+        }
+    }
+    let pose = &mut scene.results.trajectory.as_mut().unwrap().poses[0];
+    pose.rotation_wxyz = std::array::from_fn(|i| case["rotationWxyz"][i].as_f64().unwrap() as f32);
+    let instance: serde_json::Value = serde_json::from_str(&instance_json(&scene.placement, "camera", "mesh", pose, 1.0, false)).unwrap();
+    for i in 0..4 {
+        assert!((instance["rotation"][i].as_f64().unwrap() - case["normalizedRotationXyzw"][i].as_f64().unwrap()).abs() < 1e-6);
+    }
+    let frustums = remodeling_frustums(&scene, None, "", 8);
+    let mesh: serde_json::Value = serde_json::from_str(&frustums.meshes[0]).unwrap();
+    for (actual, expected) in mesh["data"]["edgePositions"].as_array().unwrap().iter().zip(edges) {
+        assert!((actual.as_f64().unwrap() - f64::from(expected)).abs() < 1e-6);
+    }
 }

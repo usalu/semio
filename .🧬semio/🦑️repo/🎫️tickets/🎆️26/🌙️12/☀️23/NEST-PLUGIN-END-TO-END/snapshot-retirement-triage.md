@@ -1,0 +1,7 @@
+# Checkout snapshot retirement triage
+
+Read-only inspection. The recorded c4d2491fc55d snapshot at `/Users/ueli/.l/3f08/c/c4d2491fc55d` was already absent; no matching retiring `.t*` directory was present in that base at inspection. The base contained `273a2124b230` and `7ab366af9544`. Both receipts name `/Users/ueli/Documents/semio` and their full digests match their names; 273a has a live shared checkout-snapshot lease held by Remodel PID 30918, and 7ab has holder record PID 41601. Protect both. Receipt byte totals (~2.06 GB each) are logical, not guaranteed reclaimable physical space.
+
+The owner API `retireCheckoutSnapshotV1({workspace,environment?,id})` in `🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🟦️.ts` selects one snapshot in the workspace-resolved base. It validates ID syntax, takes that generation’s exclusive lease without waiting, checks live holders, atomically renames it to an owner stage, then deletes that stage; a live holder or lease contention returns false. It does not itself verify receipt origin or full digest before rename, so exact origin/digest and obsolete-task evidence must be verified separately before invoking it, and current/external roots must remain out of scope. The generic `📜️script.ts prune` is not an exact-ID CLI and additionally visits retired bases; it is not an equivalent targeted operation.
+
+No other ticket-owned large idle snapshot or generated artifact was established safe. No deletion or owner API mutation was invoked.

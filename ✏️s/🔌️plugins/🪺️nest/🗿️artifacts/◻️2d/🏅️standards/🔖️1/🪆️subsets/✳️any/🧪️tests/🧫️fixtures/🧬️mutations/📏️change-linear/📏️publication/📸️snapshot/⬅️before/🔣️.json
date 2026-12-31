@@ -1,0 +1,67 @@
+{
+  "parts": [],
+  "stock": [],
+  "rules": {
+    "spacing": 0,
+    "kerf": 0,
+    "objective": "MinimiseExtent",
+    "partInHole": false,
+    "commonLine": false,
+    "guillotine": false,
+    "startCorner": "BottomLeft",
+    "seed": 1,
+    "linear": {
+      "curve": [
+        [
+          0,
+          0
+        ],
+        [
+          12,
+          0
+        ]
+      ],
+      "elements": [
+        {
+          "partId": "beam",
+          "copy": 0,
+          "start": [
+            0,
+            0
+          ],
+          "end": [
+            3,
+            0
+          ]
+        },
+        {
+          "partId": "tube",
+          "copy": 0,
+          "start": [
+            0,
+            0
+          ],
+          "end": [
+            20,
+            0
+          ]
+        },
+        {
+          "partId": "rod",
+          "copy": 0,
+          "start": [
+            0,
+            0
+          ],
+          "end": [
+            2,
+            0
+          ]
+        }
+      ],
+      "gap": 0.5
+    }
+  },
+  "placements": [],
+  "waitingReservations": []
+}

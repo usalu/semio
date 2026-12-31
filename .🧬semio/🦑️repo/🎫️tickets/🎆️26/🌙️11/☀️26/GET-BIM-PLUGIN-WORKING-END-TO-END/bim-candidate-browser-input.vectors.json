@@ -1,0 +1,56 @@
+[
+  {
+    "name": "committed component",
+    "targets": [
+      "wasi"
+    ],
+    "claims": [
+      "actual"
+    ],
+    "valid": true
+  },
+  {
+    "name": "same digest from two units",
+    "targets": [
+      "wasi",
+      "wasi"
+    ],
+    "claims": [
+      "actual",
+      "actual"
+    ],
+    "valid": true
+  },
+  {
+    "name": "host-only compilation",
+    "targets": [
+      "host"
+    ],
+    "claims": [
+      "actual"
+    ],
+    "valid": false
+  },
+  {
+    "name": "conflicting component bytes",
+    "targets": [
+      "wasi",
+      "wasi"
+    ],
+    "claims": [
+      "actual",
+      "changed"
+    ],
+    "valid": false
+  },
+  {
+    "name": "compiler source differs from packaged source",
+    "targets": [
+      "wasi"
+    ],
+    "claims": [
+      "changed"
+    ],
+    "valid": false
+  }
+]

@@ -13,8 +13,7 @@ use semio_framework::MediaError;
 use semio_framework_value::{RetirementDemand, ValueError};
 use semio_framework_value::retained_clone::{RetainedCloneGrant, RetainedCloneProgress, RetainedCloneStep};
 use semio_plugin_ownership::bounded_ownership::PluginLifecycleStep;
-use crate::original_rejection_lifecycle;
-use crate::original_worker_lifecycle;
+use semio_plugin_ownership::original_lifecycle::{original_rejection_lifecycle, original_worker_lifecycle, poll_step};
 use semio_plugin_decl_app::tool_contract::ArtifactReservedToolJob;
 use semio_plugin_operation::ToolCancellationLease;
 #[doc(hidden)]
@@ -142,7 +141,7 @@ impl ActiveMediaExport {
         if let Some(owner)=self.parts_retirement.as_mut(){
             if owner.terminal_is_empty(){drop(self.parts_retirement.take());return Ok(PluginLifecycleStep::Progress(RetainedCloneProgress{copied_items:1,..Default::default()}))}
             let demand=owner.selected_demand(grant.maximum_copy_bytes)?;
-            return semio_plugin_ownership::bounded_ownership::original_lifecycle_step(cx,grant,demand,|cx,grant|{let step=semio_plugin_ownership::bounded_ownership::plugin_effect_close(cx,grant,|effect|crate::poll_step(owner.step(grant.maximum_copy_bytes,effect)))?;Ok((PluginLifecycleStep::Progress(step.progress()),false))});
+            return semio_plugin_ownership::bounded_ownership::original_lifecycle_step(cx,grant,demand,|cx,grant|{let step=semio_plugin_ownership::bounded_ownership::plugin_effect_close(cx,grant,|effect|poll_step(owner.step(grant.maximum_copy_bytes,effect)))?;Ok((PluginLifecycleStep::Progress(step.progress()),false))});
         }
         if self.parts.is_some(){
             let demand=RetirementDemand{copy_bytes:size_of::<MediaExportOwnedParts>(),depth:1,..Default::default()};
@@ -192,11 +191,18 @@ impl MediaDownloadPreparation{
 
 /// ♻️ Complete segmented output fields retain their actual controlled physical close owner.
 #[doc(hidden)]
-pub struct MediaDownloadRetirement{pub original:std::mem::ManuallyDrop<Option<semio_plugin_decl_media::ArtifactDownloadOutput>>,pub active:std::mem::ManuallyDrop<Option<semio_framework_value::retirement::controlled::ControlledRetirement<semio_plugin_decl_media::ArtifactDownloadOutput>>>}
+pub struct MediaDownloadRetirement{pub original:std::mem::ManuallyDrop<Option<semio_plugin_decl_media::ArtifactDownloadOutput>>,pub active:std::mem::ManuallyDrop<Option<semio_framework_value::retirement::controlled::ControlledRetirement<semio_plugin_decl_media::ArtifactDownloadOutput>>>,handle:std::mem::ManuallyDrop<Option<ArtifactMediaExportHandle>>,handle_close:std::mem::ManuallyDrop<Option<semio_framework_value::retirement::controlled::ControlledRetirement<ArtifactMediaExportHandle>>>}
 impl MediaDownloadRetirement{
- pub fn pending(output:semio_plugin_decl_media::ArtifactDownloadOutput)->Self{Self{original:std::mem::ManuallyDrop::new(Some(output)),active:std::mem::ManuallyDrop::new(None)}}
- pub fn retirement_demands(&self,body:usize)->Result<RetirementDemand,ValueError>{semio_plugin_ownership::bounded_ownership::plugin_typed_owner_demand(&self.original,&self.active,body)}
- pub fn close_step(&mut self,cx:&mut semio_framework_job::StepContext<'_>,grant:RetainedCloneGrant)->Result<PluginLifecycleStep,semio_plugin_ownership::bounded_ownership::PluginLifecycleFailure>{let demand=self.retirement_demands(grant.maximum_copy_bytes)?;let step=cx.with_retained_loan(grant,|cx|semio_framework_job::close_original_effect_step(cx,demand,|effect|semio_plugin_ownership::bounded_ownership::plugin_typed_owner_original(&mut self.original,&mut self.active,effect)))?;Ok(PluginLifecycleStep::Progress(step.progress()))}
- pub fn terminal_is_empty(&self)->bool{self.original.is_none()&&self.active.is_none()}
+ pub fn pending(output:semio_plugin_decl_media::ArtifactDownloadOutput)->Self{Self{original:std::mem::ManuallyDrop::new(Some(output)),active:std::mem::ManuallyDrop::new(None),handle:std::mem::ManuallyDrop::new(None),handle_close:std::mem::ManuallyDrop::new(None)}}
+ pub fn exact_media_handle(&self)->Option<&ArtifactMediaExportHandle>{self.handle.as_ref().or_else(||self.original.as_ref().and_then(|output|output.media_export_handle.as_ref()))}
+ pub fn retirement_demands(&self,body:usize)->Result<RetirementDemand,ValueError>{if self.original.as_ref().is_some_and(|output|output.media_export_handle.is_some()){return Ok(RetirementDemand{copy_bytes:2*size_of::<Option<ArtifactMediaExportHandle>>(),depth:1,..Default::default()})}if self.original.is_some()||self.active.is_some(){return semio_plugin_ownership::bounded_ownership::plugin_typed_owner_demand(&self.original,&self.active,body)}semio_plugin_ownership::bounded_ownership::plugin_typed_owner_demand(&self.handle,&self.handle_close,body)}
+ pub fn close_step(&mut self,cx:&mut semio_framework_job::StepContext<'_>,grant:RetainedCloneGrant)->Result<PluginLifecycleStep,semio_plugin_ownership::bounded_ownership::PluginLifecycleFailure>{
+  let demand=self.retirement_demands(grant.maximum_copy_bytes)?;
+  if self.original.as_ref().is_some_and(|output|output.media_export_handle.is_some()){
+   let progress=cx.with_retained_loan(grant,|cx|cx.with_original_retirement(|cx|{let p=RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,..Default::default()};if cx.retirement_should_yield()||cx.fuel_remaining()==0||cx.retained_grant().maximum_depth==0||!p.fits(cx.retained_grant()){return Ok(RetainedCloneProgress::default())}cx.retained_progress().checked_add(p)?;*self.handle=self.original.as_mut().expect("retained download").media_export_handle.take();cx.consume_retained(p)?;cx.consume_fuel(1);Ok(p)}))?;return Ok(PluginLifecycleStep::Progress(progress))
+  }
+  let step=if self.original.is_some()||self.active.is_some(){cx.with_retained_loan(grant,|cx|semio_framework_job::close_original_effect_step(cx,demand,|effect|semio_plugin_ownership::bounded_ownership::plugin_typed_owner_original(&mut self.original,&mut self.active,effect)))?}else{cx.with_retained_loan(grant,|cx|semio_framework_job::close_original_effect_step(cx,demand,|effect|semio_plugin_ownership::bounded_ownership::plugin_typed_owner_original(&mut self.handle,&mut self.handle_close,effect)))?};Ok(PluginLifecycleStep::Progress(step.progress()))
+ }
+ pub fn terminal_is_empty(&self)->bool{self.original.is_none()&&self.active.is_none()&&self.handle.is_none()&&self.handle_close.is_none()}
 }
 impl Drop for MediaDownloadRetirement{fn drop(&mut self){assert!(std::thread::panicking()||self.terminal_is_empty(),"segmented output requires its complete paid original physical return")}}

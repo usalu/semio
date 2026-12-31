@@ -66,9 +66,9 @@ export function Transport(props: { readonly clock: StaffageClock; readonly label
       </SharedBorderRowCell>
       {compact ? null : (
         <Bar below="never" wrap>
-          <SelectField label={t("transport.rate")} value={String(state.rate)} onChange={(rate) => { clock.setRate(Number(rate)); onRate?.(Number(rate)); }} options={RATES.map((rate) => ({ value: String(rate), label: `${formatNumber(rate, rate < 1 ? 2 : 0, language)}×` }))} />
-          <CheckField label={t("transport.loop")} checked={state.loop} onChange={(loop) => { clock.setLoop(loop); onLoop?.(loop); }} />
-          <Cell className="py-single"><span className="font-mono text-[0.65rem] text-muted-foreground">{t("transport.fps", { fps: state.fps })}</span></Cell>
+          <SelectField label={t("transport.rate")} className="min-w-fit whitespace-nowrap" value={String(state.rate)} onChange={(rate) => { clock.setRate(Number(rate)); onRate?.(Number(rate)); }} options={RATES.map((rate) => ({ value: String(rate), label: `${formatNumber(rate, rate < 1 ? 2 : 0, language)}×` }))} />
+          <CheckField className="min-w-fit whitespace-nowrap" label={t("transport.loop")} checked={state.loop} onChange={(loop) => { clock.setLoop(loop); onLoop?.(loop); }} />
+          <Cell className="min-w-fit whitespace-nowrap py-single"><span className="font-mono text-[0.65rem] text-muted-foreground">{t("transport.fps", { fps: state.fps })}</span></Cell>
         </Bar>
       )}
     </Column>

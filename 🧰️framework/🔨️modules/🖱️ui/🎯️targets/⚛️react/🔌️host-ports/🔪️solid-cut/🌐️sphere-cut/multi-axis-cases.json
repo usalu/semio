@@ -1,0 +1,105 @@
+[
+  {
+    "name": "three orthogonal transverse cuts",
+    "subject": {
+      "center": [
+        9,
+        -7,
+        4
+      ],
+      "radius": 3
+    },
+    "cutters": [
+      {
+        "center": [
+          12,
+          -7,
+          4
+        ],
+        "radius": 1
+      },
+      {
+        "center": [
+          9,
+          -4,
+          4
+        ],
+        "radius": 1
+      },
+      {
+        "center": [
+          9,
+          -7,
+          7
+        ],
+        "radius": 1
+      }
+    ],
+    "volumeOverPi": 34.25,
+    "cavities": [
+      {
+        "center": [
+          8,
+          -8,
+          4
+        ],
+        "radius": 0.35
+      },
+      {
+        "center": [
+          9,
+          -7,
+          3
+        ],
+        "radius": 0.3
+      }
+    ],
+    "mixedVolumeOverPi": 34.15683333333333
+  },
+  {
+    "name": "four tetrahedral transverse cuts",
+    "subject": {
+      "center": [
+        0,
+        0,
+        0
+      ],
+      "radius": 3
+    },
+    "cutters": [
+      {
+        "center": [
+          1.7320508075688772,
+          1.7320508075688772,
+          1.7320508075688772
+        ],
+        "radius": 1
+      },
+      {
+        "center": [
+          1.7320508075688772,
+          -1.7320508075688772,
+          -1.7320508075688772
+        ],
+        "radius": 1
+      },
+      {
+        "center": [
+          -1.7320508075688772,
+          1.7320508075688772,
+          -1.7320508075688772
+        ],
+        "radius": 1
+      },
+      {
+        "center": [
+          -1.7320508075688772,
+          -1.7320508075688772,
+          1.7320508075688772
+        ],
+        "radius": 1
+      }
+    ],
+    "volumeOverPi": 33.666666666666664
+  }
+]

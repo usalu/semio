@@ -49,7 +49,7 @@ export class LocalSiteSessionScript extends BundleScript {
   if(authority.repositoryRoot!==authority.originalRoot||authority.sourceRoot!==authority.repositoryRoot||workspace!==authority.repositoryRoot||authority.original.buildMode!=="release")throw Error("Live release Original required");
   if(args.length!==1||!variant||!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(variant)||process.env.S_HUB_URL!==undefined)throw Error("One local-only site variant without a Hub required");
   requirePinnedLocalSiteSelectionV1(this.invocation,pinned);
-  if(pinned&&nativeBrowserSiteSelectionV1((authority.original as {arguments?:readonly string[]}).arguments)?.variant!==variant)throw Error("Exact selected native site variant required");
+  if(pinned&&nativeBrowserSiteSelectionV1((authority.original as {arguments?:readonly string[]}).arguments ?? [])?.variant!==variant)throw Error("Exact selected native site variant required");
   console.log(`Discovering local site ${variant}`);
   const {view,source,playground,declared,owners,selectedPackages}=localSiteComponentSelectionV1(workspace,variant);
   const phase=pinned?.control??scriptCompilerAdmissionControlV1(this.invocation,"browser:local-site-session",0),held:ComponentModelV1[]=[];

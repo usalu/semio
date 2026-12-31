@@ -1,0 +1,8 @@
+g1-m03: waiting 6, listed 6 {'alive': 5, 'gone': 1}, reasons {'memory': 3, 'queue-order': 3}, grantable 0 MB; head fits and does not start in 0 of 7 readings
+g1-m10: waiting 9, listed 9 {'alive': 9}, reasons {'memory': 1, 'queue-order': 8}, grantable 1066 MB; head fits and does not start in 5 of 8 readings
+g1-m11: waiting 4, listed 4 {'alive': 4}, reasons {'memory': 4}, grantable 0 MB; head fits and does not start in 0 of 8 readings
+g1-m15: waiting 12, listed 12 {'alive': 12}, reasons {'queue-order': 8, 'memory': 4}, grantable 0 MB; head fits and does not start in 0 of 7 readings
+g1-m16: waiting 3, listed 3 {'alive': 3}, reasons {'queue-order': 2, 'memory': 1}, grantable 623 MB; head fits and does not start in 0 of 8 readings
+g1-m18: waiting 10, listed 10 {'alive': 10}, reasons {'fits': 2, 'memory': 8}, grantable 2053 MB; head fits and does not start in 8 of 8 readings
+g1-m22: waiting 3, listed 3 {'alive': 3}, reasons {'memory': 1, 'queue-order': 2}, grantable 1877 MB; head fits and does not start in 0 of 9 readings
+all listed: {'alive': 46, 'gone': 1}

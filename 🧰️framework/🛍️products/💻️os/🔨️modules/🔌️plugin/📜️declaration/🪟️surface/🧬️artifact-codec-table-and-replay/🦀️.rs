@@ -106,10 +106,7 @@ fn is_server_minted_artifact_document_id_v1(document_id: &str) -> bool {
     suffix.len() == 32 && suffix.bytes().all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte)) && suffix.bytes().any(|byte| byte != b'0')
 }
 
-/// 🪡️ Builds one app-owned initial pair at a server-minted identity while preserving an exact
-/// empty history and cursor. This is the single producer behind `world actor`'s `codec.genesis`
-/// export, so every plugin gets creation authority from the one implementation rather than from
-/// a per-package native factory the host has to link (ticket 26/09/18 slice TC3b).
+/// 🪡️ Builds the app’s initial pack and empty history at a server-minted identity.
 pub async fn artifact_app_genesis_pair<A: ArtifactApp>(document_id: &str) -> Result<store::os_store::serialization::ArtifactPackFiles, store::VcsError> {
     let dialect: ArtifactDialect = A::DIALECT.into();
     if !is_server_minted_artifact_document_id_v1(document_id) {
@@ -137,16 +134,7 @@ pub async fn artifact_app_genesis_pair<A: ArtifactApp>(document_id: &str) -> Res
     printed
 }
 
-/// 🧩️ Applies one `os_spr::encode_ops_vec` batch to an app-owned pair — the guest half of
-/// `world actor`'s `codec.apply-ops` export, structurally the same reduction
-/// `store::os_store::serialization::ArtifactCodec::apply_ops_binary` performs for a natively linked codec.
-/// 🔭️ The LIVE snapshot of one artifact `pack`/`spr` pair, without loading it into any
-/// instance and without leaving a history shell behind. This is how a READER — an inference
-/// computing over the artifact its caller named, never an editor — gets the document it was
-/// asked about: the pair is the authoritative one, `parse_document_pack` replays it exactly as
-/// a document archive load folds it, and `into_snapshot` retires the envelope through the store's own
-/// bounded path instead of dropping it (a bare drop aborts the process — every terminal shell
-/// under `ArtifactEnvelope` asserts its owners were retired first).
+/// 🔭️ Replays the authoritative pack and history into a snapshot, then retires its envelope through the bounded store path.
 pub async fn artifact_pair_snapshot<P, Mutation>(pack: &[u8], spr: &[u8]) -> Result<P, store::VcsError>
 where
     P: ArtifactPack + ::semio_os_kernel::os_store::serialization::ArtifactStoreSnapshot + store::StoreState,

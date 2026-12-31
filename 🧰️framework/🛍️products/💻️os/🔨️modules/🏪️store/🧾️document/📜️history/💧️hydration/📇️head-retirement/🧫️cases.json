@@ -1,0 +1,75 @@
+{
+  "snapshotBytes": [
+    9,
+    7,
+    5,
+    3
+  ],
+  "except": [
+    "one",
+    "two"
+  ],
+  "then": [
+    "three"
+  ],
+  "redo": [
+    "four"
+  ],
+  "checkpoint": "c",
+  "alternative": "a",
+  "change": {
+    "id": "change",
+    "edit_ids": [
+      "one",
+      "two"
+    ],
+    "description": "note",
+    "saved_at": "time"
+  },
+  "cases": [
+    {
+      "id": "accepted",
+      "edits": 0,
+      "expected": "accepted"
+    },
+    {
+      "id": "rejected",
+      "edits": 1,
+      "expected": "rejected"
+    }
+  ],
+  "cancelSeededStore": {
+    "edits": 0,
+    "expectedOwner": "head_snapshot"
+  },
+  "savedHeadSuffix": [
+    {
+      "name": "same-line suffix can span turns",
+      "line": "a",
+      "expectedLine": "a",
+      "length": 320,
+      "seed": true
+    },
+    {
+      "name": "another line at the end falls back",
+      "line": "b",
+      "expectedLine": "a",
+      "length": 320,
+      "seed": false
+    }
+  ],
+  "verifiedSnapshotOffer": [
+    {
+      "recordedEdits": 0,
+      "suppliedEdits": 1,
+      "value": 31,
+      "accepted": false
+    },
+    {
+      "recordedEdits": 0,
+      "suppliedEdits": 0,
+      "value": 31,
+      "accepted": true
+    }
+  ]
+}

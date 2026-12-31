@@ -1,0 +1,2345 @@
+{
+ "50": {
+  "c0-a": {
+   "kind": "capsule",
+   "bone": "c0-a",
+   "material": "hydrangea-bark",
+   "p0": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "p1": [
+    0.6907,
+    0.0,
+    0.03
+   ],
+   "r0": 0.013,
+   "r1": 0.0095
+  },
+  "c0-b": {
+   "kind": "capsule",
+   "bone": "c0-b",
+   "material": "hydrangea-bark",
+   "p0": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "p1": [
+    0.5009,
+    0.0,
+    0.02
+   ],
+   "r0": 0.0095,
+   "r1": 0.006
+  },
+  "c1-a": {
+   "kind": "capsule",
+   "bone": "c1-a",
+   "material": "hydrangea-bark",
+   "p0": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "p1": [
+    0.6968,
+    0.0,
+    0.0553
+   ],
+   "r0": 0.012,
+   "r1": 0.0085
+  },
+  "c1-b": {
+   "kind": "capsule",
+   "bone": "c1-b",
+   "material": "hydrangea-bark",
+   "p0": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "p1": [
+    0.4646,
+    0.0,
+    0.0841
+   ],
+   "r0": 0.0085,
+   "r1": 0.0055
+  },
+  "c2-a": {
+   "kind": "capsule",
+   "bone": "c2-a",
+   "material": "hydrangea-bark",
+   "p0": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "p1": [
+    0.6738,
+    0.0,
+    0.186
+   ],
+   "r0": 0.012,
+   "r1": 0.0085
+  },
+  "c2-b": {
+   "kind": "capsule",
+   "bone": "c2-b",
+   "material": "hydrangea-bark",
+   "p0": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "p1": [
+    0.455,
+    0.0,
+    0.1998
+   ],
+   "r0": 0.0085,
+   "r1": 0.0055
+  },
+  "c3-a": {
+   "kind": "capsule",
+   "bone": "c3-a",
+   "material": "hydrangea-bark",
+   "p0": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "p1": [
+    0.6602,
+    0.0,
+    0.2296
+   ],
+   "r0": 0.012,
+   "r1": 0.0085
+  },
+  "c3-b": {
+   "kind": "capsule",
+   "bone": "c3-b",
+   "material": "hydrangea-bark",
+   "p0": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "p1": [
+    0.3824,
+    0.0,
+    0.2573
+   ],
+   "r0": 0.0085,
+   "r1": 0.0055
+  },
+  "c4-a": {
+   "kind": "capsule",
+   "bone": "c4-a",
+   "material": "hydrangea-bark",
+   "p0": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "p1": [
+    0.679,
+    0.0,
+    0.1658
+   ],
+   "r0": 0.012,
+   "r1": 0.0085
+  },
+  "c4-b": {
+   "kind": "capsule",
+   "bone": "c4-b",
+   "material": "hydrangea-bark",
+   "p0": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "p1": [
+    0.4585,
+    0.0,
+    0.1557
+   ],
+   "r0": 0.0085,
+   "r1": 0.0055
+  },
+  "c5-a": {
+   "kind": "capsule",
+   "bone": "c5-a",
+   "material": "hydrangea-bark",
+   "p0": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "p1": [
+    0.6985,
+    0.0,
+    0.0244
+   ],
+   "r0": 0.012,
+   "r1": 0.0085
+  },
+  "c5-b": {
+   "kind": "capsule",
+   "bone": "c5-b",
+   "material": "hydrangea-bark",
+   "p0": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "p1": [
+    0.4722,
+    0.0,
+    0.0018
+   ],
+   "r0": 0.0085,
+   "r1": 0.0055
+  },
+  "c6-a": {
+   "kind": "capsule",
+   "bone": "c6-a",
+   "material": "hydrangea-bark",
+   "p0": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "p1": [
+    0.6871,
+    0.0,
+    -0.1284
+   ],
+   "r0": 0.012,
+   "r1": 0.0085
+  },
+  "c6-b": {
+   "kind": "capsule",
+   "bone": "c6-b",
+   "material": "hydrangea-bark",
+   "p0": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "p1": [
+    0.4651,
+    0.0,
+    -0.1481
+   ],
+   "r0": 0.0085,
+   "r1": 0.0055
+  },
+  "c7-a": {
+   "kind": "capsule",
+   "bone": "c7-a",
+   "material": "hydrangea-bark",
+   "p0": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "p1": [
+    0.6631,
+    0.0,
+    -0.2211
+   ],
+   "r0": 0.012,
+   "r1": 0.0085
+  },
+  "c7-b": {
+   "kind": "capsule",
+   "bone": "c7-b",
+   "material": "hydrangea-bark",
+   "p0": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "p1": [
+    0.3929,
+    0.0,
+    -0.2565
+   ],
+   "r0": 0.0085,
+   "r1": 0.0055
+  },
+  "c8-a": {
+   "kind": "capsule",
+   "bone": "c8-a",
+   "material": "hydrangea-bark",
+   "p0": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "p1": [
+    0.6666,
+    0.0,
+    -0.2104
+   ],
+   "r0": 0.012,
+   "r1": 0.0085
+  },
+  "c8-b": {
+   "kind": "capsule",
+   "bone": "c8-b",
+   "material": "hydrangea-bark",
+   "p0": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "p1": [
+    0.4271,
+    0.0,
+    -0.2092
+   ],
+   "r0": 0.0085,
+   "r1": 0.0055
+  },
+  "c9-a": {
+   "kind": "capsule",
+   "bone": "c9-a",
+   "material": "hydrangea-bark",
+   "p0": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "p1": [
+    0.6916,
+    0.0,
+    -0.1012
+   ],
+   "r0": 0.012,
+   "r1": 0.0085
+  },
+  "c9-b": {
+   "kind": "capsule",
+   "bone": "c9-b",
+   "material": "hydrangea-bark",
+   "p0": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "p1": [
+    0.4901,
+    0.0,
+    -0.0875
+   ],
+   "r0": 0.0085,
+   "r1": 0.0055
+  },
+  "lobe-c1-top": {
+   "kind": "ellipsoid",
+   "bone": "f-c1-top",
+   "material": "hydrangea-leaf-sun",
+   "radii": [
+    0.34,
+    0.3,
+    0.34
+   ],
+   "translation": [
+    0.0577,
+    0.04,
+    0.0165
+   ]
+  },
+  "lobe-c1-low": {
+   "kind": "ellipsoid",
+   "bone": "f-c1-low",
+   "material": "hydrangea-leaf-sun",
+   "radii": [
+    0.3,
+    0.3,
+    0.3
+   ],
+   "translation": [
+    0.2457,
+    -0.141,
+    0.0666
+   ]
+  },
+  "lobe-c2-top": {
+   "kind": "ellipsoid",
+   "bone": "f-c2-top",
+   "material": "hydrangea-leaf-sun",
+   "radii": [
+    0.34,
+    0.3,
+    0.34
+   ],
+   "translation": [
+    0.0336,
+    0.04,
+    0.0497
+   ]
+  },
+  "lobe-c2-low": {
+   "kind": "ellipsoid",
+   "bone": "f-c2-low",
+   "material": "hydrangea-leaf-sun",
+   "radii": [
+    0.3,
+    0.3,
+    0.3
+   ],
+   "translation": [
+    0.1454,
+    -0.141,
+    0.209
+   ]
+  },
+  "lobe-c3-top": {
+   "kind": "ellipsoid",
+   "bone": "f-c3-top",
+   "material": "hydrangea-leaf-sun",
+   "radii": [
+    0.34,
+    0.3,
+    0.34
+   ],
+   "translation": [
+    0.0063,
+    -0.04,
+    0.0597
+   ]
+  },
+  "lobe-c3-low": {
+   "kind": "ellipsoid",
+   "bone": "f-c3-low",
+   "material": "hydrangea-leaf-sun",
+   "radii": [
+    0.3,
+    0.3,
+    0.3
+   ],
+   "translation": [
+    0.0229,
+    0.141,
+    0.2536
+   ]
+  },
+  "lobe-c4-top": {
+   "kind": "ellipsoid",
+   "bone": "f-c4-top",
+   "material": "hydrangea-leaf-sun",
+   "radii": [
+    0.34,
+    0.3,
+    0.34
+   ],
+   "translation": [
+    0.0432,
+    -0.04,
+    0.0417
+   ]
+  },
+  "lobe-c4-low": {
+   "kind": "ellipsoid",
+   "bone": "f-c4-low",
+   "material": "hydrangea-leaf-sun",
+   "radii": [
+    0.3,
+    0.3,
+    0.3
+   ],
+   "translation": [
+    0.1806,
+    0.141,
+    0.1795
+   ]
+  },
+  "lobe-c5-top": {
+   "kind": "ellipsoid",
+   "bone": "f-c5-top",
+   "material": "hydrangea-leaf-sun",
+   "radii": [
+    0.34,
+    0.3,
+    0.34
+   ],
+   "translation": [
+    0.0599,
+    -0.04,
+    0.0042
+   ]
+  },
+  "lobe-c5-low": {
+   "kind": "ellipsoid",
+   "bone": "f-c5-low",
+   "material": "hydrangea-leaf-sun",
+   "radii": [
+    0.3,
+    0.3,
+    0.3
+   ],
+   "translation": [
+    0.2537,
+    0.141,
+    0.0215
+   ]
+  },
+  "lobe-c6-top": {
+   "kind": "ellipsoid",
+   "bone": "f-c6-top",
+   "material": "hydrangea-leaf-sun",
+   "radii": [
+    0.34,
+    0.3,
+    0.34
+   ],
+   "translation": [
+    0.0485,
+    -0.04,
+    -0.0353
+   ]
+  },
+  "lobe-c6-low": {
+   "kind": "ellipsoid",
+   "bone": "f-c6-low",
+   "material": "hydrangea-leaf-sun",
+   "radii": [
+    0.3,
+    0.3,
+    0.3
+   ],
+   "translation": [
+    0.2081,
+    0.141,
+    -0.1466
+   ]
+  },
+  "lobe-c7-top": {
+   "kind": "ellipsoid",
+   "bone": "f-c7-top",
+   "material": "hydrangea-leaf-sun",
+   "radii": [
+    0.34,
+    0.3,
+    0.34
+   ],
+   "translation": [
+    0.0145,
+    -0.04,
+    -0.0582
+   ]
+  },
+  "lobe-c7-low": {
+   "kind": "ellipsoid",
+   "bone": "f-c7-low",
+   "material": "hydrangea-leaf-sun",
+   "radii": [
+    0.3,
+    0.3,
+    0.3
+   ],
+   "translation": [
+    0.0652,
+    0.141,
+    -0.2461
+   ]
+  },
+  "lobe-c8-top": {
+   "kind": "ellipsoid",
+   "bone": "f-c8-top",
+   "material": "hydrangea-leaf-sun",
+   "radii": [
+    0.34,
+    0.3,
+    0.34
+   ],
+   "translation": [
+    0.0263,
+    0.04,
+    -0.0539
+   ]
+  },
+  "lobe-c8-low": {
+   "kind": "ellipsoid",
+   "bone": "f-c8-low",
+   "material": "hydrangea-leaf-sun",
+   "radii": [
+    0.3,
+    0.3,
+    0.3
+   ],
+   "translation": [
+    0.1083,
+    -0.141,
+    -0.2304
+   ]
+  },
+  "lobe-c9-top": {
+   "kind": "ellipsoid",
+   "bone": "f-c9-top",
+   "material": "hydrangea-leaf-sun",
+   "radii": [
+    0.34,
+    0.3,
+    0.34
+   ],
+   "translation": [
+    0.0548,
+    0.04,
+    -0.0244
+   ]
+  },
+  "lobe-c9-low": {
+   "kind": "ellipsoid",
+   "bone": "f-c9-low",
+   "material": "hydrangea-leaf-sun",
+   "radii": [
+    0.3,
+    0.3,
+    0.3
+   ],
+   "translation": [
+    0.2311,
+    -0.141,
+    -0.1069
+   ]
+  },
+  "lobe-c0-top": {
+   "kind": "ellipsoid",
+   "bone": "f-c0-top",
+   "material": "hydrangea-leaf-sun",
+   "radii": [
+    0.4,
+    0.24,
+    0.4
+   ],
+   "translation": [
+    0.0,
+    0.05,
+    0.0
+   ]
+  },
+  "lobe-core": {
+   "kind": "ellipsoid",
+   "bone": "f-core",
+   "material": "hydrangea-leaf-shade",
+   "radii": [
+    0.55,
+    0.42,
+    0.52
+   ],
+   "translation": [
+    -0.035,
+    0.215,
+    -0.015
+   ]
+  },
+  "head-c1-1": {
+   "kind": "ellipsoid",
+   "bone": "f-c1-top",
+   "material": "hydrangea-sepal",
+   "radii": [
+    0.1,
+    0.085,
+    0.1
+   ],
+   "translation": [
+    0.2624,
+    0.2451,
+    -0.027
+   ]
+  },
+  "head-c1-2": {
+   "kind": "ellipsoid",
+   "bone": "f-c1-top",
+   "material": "hydrangea-sepal",
+   "radii": [
+    0.1,
+    0.085,
+    0.1
+   ],
+   "translation": [
+    0.2459,
+    0.178,
+    0.2114
+   ]
+  },
+  "head-c2-1": {
+   "kind": "ellipsoid",
+   "bone": "f-c2-top",
+   "material": "hydrangea-sepal",
+   "radii": [
+    0.1,
+    0.085,
+    0.1
+   ],
+   "translation": [
+    0.2184,
+    0.2451,
+    0.148
+   ]
+  },
+  "head-c2-2": {
+   "kind": "ellipsoid",
+   "bone": "f-c2-top",
+   "material": "hydrangea-sepal",
+   "radii": [
+    0.1,
+    0.085,
+    0.1
+   ],
+   "translation": [
+    0.0524,
+    0.178,
+    0.32
+   ]
+  },
+  "head-c3-1": {
+   "kind": "ellipsoid",
+   "bone": "f-c3-top",
+   "material": "hydrangea-sepal",
+   "radii": [
+    0.1,
+    0.085,
+    0.1
+   ],
+   "translation": [
+    -0.0721,
+    -0.2451,
+    0.2537
+   ]
+  },
+  "head-c3-2": {
+   "kind": "ellipsoid",
+   "bone": "f-c3-top",
+   "material": "hydrangea-sepal",
+   "radii": [
+    0.1,
+    0.085,
+    0.1
+   ],
+   "translation": [
+    0.1655,
+    -0.178,
+    0.2788
+   ]
+  },
+  "head-c4-1": {
+   "kind": "ellipsoid",
+   "bone": "f-c4-top",
+   "material": "hydrangea-sepal",
+   "radii": [
+    0.1,
+    0.085,
+    0.1
+   ],
+   "translation": [
+    0.1078,
+    -0.2451,
+    0.2407
+   ]
+  },
+  "head-c4-2": {
+   "kind": "ellipsoid",
+   "bone": "f-c4-top",
+   "material": "hydrangea-sepal",
+   "radii": [
+    0.1,
+    0.085,
+    0.1
+   ],
+   "translation": [
+    0.306,
+    -0.178,
+    0.1072
+   ]
+  },
+  "head-c5-1": {
+   "kind": "ellipsoid",
+   "bone": "f-c5-top",
+   "material": "hydrangea-sepal",
+   "radii": [
+    0.1,
+    0.085,
+    0.1
+   ],
+   "translation": [
+    0.2374,
+    -0.2451,
+    0.1151
+   ]
+  },
+  "head-c5-2": {
+   "kind": "ellipsoid",
+   "bone": "f-c5-top",
+   "material": "hydrangea-sepal",
+   "radii": [
+    0.1,
+    0.085,
+    0.1
+   ],
+   "translation": [
+    0.3033,
+    -0.178,
+    -0.1146
+   ]
+  },
+  "head-c6-1": {
+   "kind": "ellipsoid",
+   "bone": "f-c6-top",
+   "material": "hydrangea-sepal",
+   "radii": [
+    0.1,
+    0.085,
+    0.1
+   ],
+   "translation": [
+    0.2558,
+    -0.2451,
+    -0.0644
+   ]
+  },
+  "head-c6-2": {
+   "kind": "ellipsoid",
+   "bone": "f-c6-top",
+   "material": "hydrangea-sepal",
+   "radii": [
+    0.1,
+    0.085,
+    0.1
+   ],
+   "translation": [
+    0.1587,
+    -0.178,
+    -0.2827
+   ]
+  },
+  "head-c7-1": {
+   "kind": "ellipsoid",
+   "bone": "f-c7-top",
+   "material": "hydrangea-sepal",
+   "radii": [
+    0.1,
+    0.085,
+    0.1
+   ],
+   "translation": [
+    0.1546,
+    -0.2451,
+    -0.2138
+   ]
+  },
+  "head-c7-2": {
+   "kind": "ellipsoid",
+   "bone": "f-c7-top",
+   "material": "hydrangea-sepal",
+   "radii": [
+    0.1,
+    0.085,
+    0.1
+   ],
+   "translation": [
+    -0.0602,
+    -0.178,
+    -0.3186
+   ]
+  },
+  "head-c8-1": {
+   "kind": "ellipsoid",
+   "bone": "f-c8-top",
+   "material": "hydrangea-sepal",
+   "radii": [
+    0.1,
+    0.085,
+    0.1
+   ],
+   "translation": [
+    0.019,
+    0.2451,
+    -0.2631
+   ]
+  },
+  "head-c8-2": {
+   "kind": "ellipsoid",
+   "bone": "f-c8-top",
+   "material": "hydrangea-sepal",
+   "radii": [
+    0.1,
+    0.085,
+    0.1
+   ],
+   "translation": [
+    0.2509,
+    0.178,
+    -0.2054
+   ]
+  },
+  "head-c9-1": {
+   "kind": "ellipsoid",
+   "bone": "f-c9-top",
+   "material": "hydrangea-sepal",
+   "radii": [
+    0.1,
+    0.085,
+    0.1
+   ],
+   "translation": [
+    0.1837,
+    0.2451,
+    -0.1893
+   ]
+  },
+  "head-c9-2": {
+   "kind": "ellipsoid",
+   "bone": "f-c9-top",
+   "material": "hydrangea-sepal",
+   "radii": [
+    0.1,
+    0.085,
+    0.1
+   ],
+   "translation": [
+    0.3242,
+    0.178,
+    0.0039
+   ]
+  },
+  "head-c0-1": {
+   "kind": "ellipsoid",
+   "bone": "f-c0-top",
+   "material": "hydrangea-sepal",
+   "radii": [
+    0.1,
+    0.085,
+    0.1
+   ],
+   "translation": [
+    0.073,
+    0.2633,
+    0.0612
+   ]
+  },
+  "head-c0-2": {
+   "kind": "ellipsoid",
+   "bone": "f-c0-top",
+   "material": "hydrangea-sepal",
+   "radii": [
+    0.1,
+    0.085,
+    0.1
+   ],
+   "translation": [
+    -0.0964,
+    0.2575,
+    -0.0809
+   ]
+  }
+ },
+ "100": {
+  "c0-a": {
+   "kind": "capsule",
+   "bone": "c0-a",
+   "material": "hydrangea-bark",
+   "p0": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "p1": [
+    0.6907,
+    0.0,
+    0.03
+   ],
+   "r0": 0.013,
+   "r1": 0.0095
+  },
+  "c0-b": {
+   "kind": "capsule",
+   "bone": "c0-b",
+   "material": "hydrangea-bark",
+   "p0": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "p1": [
+    0.5009,
+    0.0,
+    0.02
+   ],
+   "r0": 0.0095,
+   "r1": 0.006
+  },
+  "c1-a": {
+   "kind": "capsule",
+   "bone": "c1-a",
+   "material": "hydrangea-bark",
+   "p0": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "p1": [
+    0.6968,
+    0.0,
+    0.0553
+   ],
+   "r0": 0.012,
+   "r1": 0.0085
+  },
+  "c1-b": {
+   "kind": "capsule",
+   "bone": "c1-b",
+   "material": "hydrangea-bark",
+   "p0": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "p1": [
+    0.4646,
+    0.0,
+    0.0841
+   ],
+   "r0": 0.0085,
+   "r1": 0.0055
+  },
+  "c2-a": {
+   "kind": "capsule",
+   "bone": "c2-a",
+   "material": "hydrangea-bark",
+   "p0": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "p1": [
+    0.6738,
+    0.0,
+    0.186
+   ],
+   "r0": 0.012,
+   "r1": 0.0085
+  },
+  "c2-b": {
+   "kind": "capsule",
+   "bone": "c2-b",
+   "material": "hydrangea-bark",
+   "p0": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "p1": [
+    0.455,
+    0.0,
+    0.1998
+   ],
+   "r0": 0.0085,
+   "r1": 0.0055
+  },
+  "c3-a": {
+   "kind": "capsule",
+   "bone": "c3-a",
+   "material": "hydrangea-bark",
+   "p0": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "p1": [
+    0.6602,
+    0.0,
+    0.2296
+   ],
+   "r0": 0.012,
+   "r1": 0.0085
+  },
+  "c3-b": {
+   "kind": "capsule",
+   "bone": "c3-b",
+   "material": "hydrangea-bark",
+   "p0": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "p1": [
+    0.3824,
+    0.0,
+    0.2573
+   ],
+   "r0": 0.0085,
+   "r1": 0.0055
+  },
+  "c4-a": {
+   "kind": "capsule",
+   "bone": "c4-a",
+   "material": "hydrangea-bark",
+   "p0": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "p1": [
+    0.679,
+    0.0,
+    0.1658
+   ],
+   "r0": 0.012,
+   "r1": 0.0085
+  },
+  "c4-b": {
+   "kind": "capsule",
+   "bone": "c4-b",
+   "material": "hydrangea-bark",
+   "p0": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "p1": [
+    0.4585,
+    0.0,
+    0.1557
+   ],
+   "r0": 0.0085,
+   "r1": 0.0055
+  },
+  "c5-a": {
+   "kind": "capsule",
+   "bone": "c5-a",
+   "material": "hydrangea-bark",
+   "p0": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "p1": [
+    0.6985,
+    0.0,
+    0.0244
+   ],
+   "r0": 0.012,
+   "r1": 0.0085
+  },
+  "c5-b": {
+   "kind": "capsule",
+   "bone": "c5-b",
+   "material": "hydrangea-bark",
+   "p0": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "p1": [
+    0.4722,
+    0.0,
+    0.0018
+   ],
+   "r0": 0.0085,
+   "r1": 0.0055
+  },
+  "c6-a": {
+   "kind": "capsule",
+   "bone": "c6-a",
+   "material": "hydrangea-bark",
+   "p0": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "p1": [
+    0.6871,
+    0.0,
+    -0.1284
+   ],
+   "r0": 0.012,
+   "r1": 0.0085
+  },
+  "c6-b": {
+   "kind": "capsule",
+   "bone": "c6-b",
+   "material": "hydrangea-bark",
+   "p0": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "p1": [
+    0.4651,
+    0.0,
+    -0.1481
+   ],
+   "r0": 0.0085,
+   "r1": 0.0055
+  },
+  "c7-a": {
+   "kind": "capsule",
+   "bone": "c7-a",
+   "material": "hydrangea-bark",
+   "p0": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "p1": [
+    0.6631,
+    0.0,
+    -0.2211
+   ],
+   "r0": 0.012,
+   "r1": 0.0085
+  },
+  "c7-b": {
+   "kind": "capsule",
+   "bone": "c7-b",
+   "material": "hydrangea-bark",
+   "p0": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "p1": [
+    0.3929,
+    0.0,
+    -0.2565
+   ],
+   "r0": 0.0085,
+   "r1": 0.0055
+  },
+  "c8-a": {
+   "kind": "capsule",
+   "bone": "c8-a",
+   "material": "hydrangea-bark",
+   "p0": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "p1": [
+    0.6666,
+    0.0,
+    -0.2104
+   ],
+   "r0": 0.012,
+   "r1": 0.0085
+  },
+  "c8-b": {
+   "kind": "capsule",
+   "bone": "c8-b",
+   "material": "hydrangea-bark",
+   "p0": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "p1": [
+    0.4271,
+    0.0,
+    -0.2092
+   ],
+   "r0": 0.0085,
+   "r1": 0.0055
+  },
+  "c9-a": {
+   "kind": "capsule",
+   "bone": "c9-a",
+   "material": "hydrangea-bark",
+   "p0": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "p1": [
+    0.6916,
+    0.0,
+    -0.1012
+   ],
+   "r0": 0.012,
+   "r1": 0.0085
+  },
+  "c9-b": {
+   "kind": "capsule",
+   "bone": "c9-b",
+   "material": "hydrangea-bark",
+   "p0": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "p1": [
+    0.4901,
+    0.0,
+    -0.0875
+   ],
+   "r0": 0.0085,
+   "r1": 0.0055
+  },
+  "lobe-c1-top": {
+   "kind": "ellipsoid",
+   "bone": "f-c1-top",
+   "material": "hydrangea-leaf-sun",
+   "radii": [
+    0.3442,
+    0.31,
+    0.34
+   ],
+   "translation": [
+    0.0519,
+    0.05,
+    0.0165
+   ]
+  },
+  "lobe-c1-low": {
+   "kind": "ellipsoid",
+   "bone": "f-c1-low",
+   "material": "hydrangea-leaf-sun",
+   "radii": [
+    0.31,
+    0.3,
+    0.3
+   ],
+   "translation": [
+    0.2457,
+    -0.141,
+    0.0666
+   ]
+  },
+  "lobe-c2-top": {
+   "kind": "ellipsoid",
+   "bone": "f-c2-top",
+   "material": "hydrangea-leaf-sun",
+   "radii": [
+    0.35,
+    0.31,
+    0.34
+   ],
+   "translation": [
+    0.0336,
+    0.05,
+    0.0497
+   ]
+  },
+  "lobe-c2-low": {
+   "kind": "ellipsoid",
+   "bone": "f-c2-low",
+   "material": "hydrangea-leaf-sun",
+   "radii": [
+    0.31,
+    0.3,
+    0.3
+   ],
+   "translation": [
+    0.1454,
+    -0.141,
+    0.209
+   ]
+  },
+  "lobe-c3-top": {
+   "kind": "ellipsoid",
+   "bone": "f-c3-top",
+   "material": "hydrangea-leaf-sun",
+   "radii": [
+    0.35,
+    0.31,
+    0.3383
+   ],
+   "translation": [
+    0.0063,
+    -0.05,
+    0.058
+   ]
+  },
+  "lobe-c3-low": {
+   "kind": "ellipsoid",
+   "bone": "f-c3-low",
+   "material": "hydrangea-leaf-sun",
+   "radii": [
+    0.31,
+    0.3,
+    0.3
+   ],
+   "translation": [
+    0.0229,
+    0.141,
+    0.2536
+   ]
+  },
+  "lobe-c4-top": {
+   "kind": "ellipsoid",
+   "bone": "f-c4-top",
+   "material": "hydrangea-leaf-sun",
+   "radii": [
+    0.35,
+    0.31,
+    0.34
+   ],
+   "translation": [
+    0.0432,
+    -0.05,
+    0.0417
+   ]
+  },
+  "lobe-c4-low": {
+   "kind": "ellipsoid",
+   "bone": "f-c4-low",
+   "material": "hydrangea-leaf-sun",
+   "radii": [
+    0.31,
+    0.3,
+    0.3
+   ],
+   "translation": [
+    0.1806,
+    0.141,
+    0.1795
+   ]
+  },
+  "lobe-c5-top": {
+   "kind": "ellipsoid",
+   "bone": "f-c5-top",
+   "material": "hydrangea-leaf-sun",
+   "radii": [
+    0.3462,
+    0.31,
+    0.34
+   ],
+   "translation": [
+    0.0561,
+    -0.05,
+    0.0042
+   ]
+  },
+  "lobe-c5-low": {
+   "kind": "ellipsoid",
+   "bone": "f-c5-low",
+   "material": "hydrangea-leaf-sun",
+   "radii": [
+    0.31,
+    0.3,
+    0.3
+   ],
+   "translation": [
+    0.2537,
+    0.141,
+    0.0215
+   ]
+  },
+  "lobe-c6-top": {
+   "kind": "ellipsoid",
+   "bone": "f-c6-top",
+   "material": "hydrangea-leaf-sun",
+   "radii": [
+    0.35,
+    0.31,
+    0.34
+   ],
+   "translation": [
+    0.0485,
+    -0.05,
+    -0.0353
+   ]
+  },
+  "lobe-c6-low": {
+   "kind": "ellipsoid",
+   "bone": "f-c6-low",
+   "material": "hydrangea-leaf-sun",
+   "radii": [
+    0.31,
+    0.3,
+    0.3
+   ],
+   "translation": [
+    0.2081,
+    0.141,
+    -0.1466
+   ]
+  },
+  "lobe-c7-top": {
+   "kind": "ellipsoid",
+   "bone": "f-c7-top",
+   "material": "hydrangea-leaf-sun",
+   "radii": [
+    0.35,
+    0.31,
+    0.3502
+   ],
+   "translation": [
+    0.0145,
+    -0.05,
+    -0.0684
+   ]
+  },
+  "lobe-c7-low": {
+   "kind": "ellipsoid",
+   "bone": "f-c7-low",
+   "material": "hydrangea-leaf-sun",
+   "radii": [
+    0.31,
+    0.3,
+    0.3
+   ],
+   "translation": [
+    0.0652,
+    0.141,
+    -0.2461
+   ]
+  },
+  "lobe-c8-top": {
+   "kind": "ellipsoid",
+   "bone": "f-c8-top",
+   "material": "hydrangea-leaf-sun",
+   "radii": [
+    0.35,
+    0.31,
+    0.34
+   ],
+   "translation": [
+    0.0263,
+    0.05,
+    -0.0539
+   ]
+  },
+  "lobe-c8-low": {
+   "kind": "ellipsoid",
+   "bone": "f-c8-low",
+   "material": "hydrangea-leaf-sun",
+   "radii": [
+    0.31,
+    0.3,
+    0.3
+   ],
+   "translation": [
+    0.1083,
+    -0.141,
+    -0.2304
+   ]
+  },
+  "lobe-c9-top": {
+   "kind": "ellipsoid",
+   "bone": "f-c9-top",
+   "material": "hydrangea-leaf-sun",
+   "radii": [
+    0.35,
+    0.31,
+    0.34
+   ],
+   "translation": [
+    0.0548,
+    0.05,
+    -0.0244
+   ]
+  },
+  "lobe-c9-low": {
+   "kind": "ellipsoid",
+   "bone": "f-c9-low",
+   "material": "hydrangea-leaf-sun",
+   "radii": [
+    0.31,
+    0.3,
+    0.3
+   ],
+   "translation": [
+    0.2311,
+    -0.141,
+    -0.1069
+   ]
+  },
+  "lobe-c0-top": {
+   "kind": "ellipsoid",
+   "bone": "f-c0-top",
+   "material": "hydrangea-leaf-sun",
+   "radii": [
+    0.41,
+    0.25,
+    0.41
+   ],
+   "translation": [
+    0.0,
+    0.05,
+    0.0
+   ]
+  },
+  "lobe-core": {
+   "kind": "ellipsoid",
+   "bone": "f-core",
+   "material": "hydrangea-leaf-shade",
+   "radii": [
+    0.56,
+    0.43,
+    0.53
+   ],
+   "translation": [
+    -0.035,
+    0.215,
+    -0.015
+   ]
+  },
+  "head-c1": {
+   "kind": "ellipsoid",
+   "bone": "f-c1-top",
+   "material": "hydrangea-sepal",
+   "radii": [
+    0.1041,
+    0.09,
+    0.105
+   ],
+   "translation": [
+    0.2939,
+    0.2333,
+    0.0826
+   ]
+  },
+  "head-c2": {
+   "kind": "ellipsoid",
+   "bone": "f-c2-top",
+   "material": "hydrangea-sepal",
+   "radii": [
+    0.105,
+    0.09,
+    0.105
+   ],
+   "translation": [
+    0.1715,
+    0.2333,
+    0.2484
+   ]
+  },
+  "head-c3": {
+   "kind": "ellipsoid",
+   "bone": "f-c3-top",
+   "material": "hydrangea-sepal",
+   "radii": [
+    0.105,
+    0.09,
+    0.1033
+   ],
+   "translation": [
+    0.0321,
+    -0.2333,
+    0.2963
+   ]
+  },
+  "head-c4": {
+   "kind": "ellipsoid",
+   "bone": "f-c4-top",
+   "material": "hydrangea-sepal",
+   "radii": [
+    0.105,
+    0.09,
+    0.105
+   ],
+   "translation": [
+    0.2206,
+    -0.2333,
+    0.2081
+   ]
+  },
+  "head-c5": {
+   "kind": "ellipsoid",
+   "bone": "f-c5-top",
+   "material": "hydrangea-sepal",
+   "radii": [
+    0.1012,
+    0.09,
+    0.105
+   ],
+   "translation": [
+    0.3021,
+    -0.2333,
+    0.0209
+   ]
+  },
+  "head-c6": {
+   "kind": "ellipsoid",
+   "bone": "f-c6-top",
+   "material": "hydrangea-sepal",
+   "radii": [
+    0.105,
+    0.09,
+    0.105
+   ],
+   "translation": [
+    0.2481,
+    -0.2333,
+    -0.1761
+   ]
+  },
+  "head-c7": {
+   "kind": "ellipsoid",
+   "bone": "f-c7-top",
+   "material": "hydrangea-sepal",
+   "radii": [
+    0.105,
+    0.09,
+    0.1152
+   ],
+   "translation": [
+    0.0742,
+    -0.2333,
+    -0.3009
+   ]
+  },
+  "head-c8": {
+   "kind": "ellipsoid",
+   "bone": "f-c8-top",
+   "material": "hydrangea-sepal",
+   "radii": [
+    0.105,
+    0.09,
+    0.105
+   ],
+   "translation": [
+    0.1344,
+    0.2333,
+    -0.2693
+   ]
+  },
+  "head-c9": {
+   "kind": "ellipsoid",
+   "bone": "f-c9-top",
+   "material": "hydrangea-sepal",
+   "radii": [
+    0.105,
+    0.09,
+    0.105
+   ],
+   "translation": [
+    0.2802,
+    0.2333,
+    -0.1219
+   ]
+  },
+  "head-c0-1": {
+   "kind": "ellipsoid",
+   "bone": "f-c0-top",
+   "material": "hydrangea-sepal",
+   "radii": [
+    0.105,
+    0.0831,
+    0.105
+   ],
+   "translation": [
+    0.0748,
+    0.2652,
+    0.0628
+   ]
+  },
+  "head-c0-2": {
+   "kind": "ellipsoid",
+   "bone": "f-c0-top",
+   "material": "hydrangea-sepal",
+   "radii": [
+    0.105,
+    0.0861,
+    0.105
+   ],
+   "translation": [
+    -0.0988,
+    0.2622,
+    -0.0829
+   ]
+  }
+ },
+ "200": {
+  "c0-a": {
+   "kind": "capsule",
+   "bone": "c0-a",
+   "material": "hydrangea-bark",
+   "p0": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "p1": [
+    0.6907,
+    0.0,
+    0.03
+   ],
+   "r0": 0.013,
+   "r1": 0.0095
+  },
+  "c1-a": {
+   "kind": "capsule",
+   "bone": "c1-a",
+   "material": "hydrangea-bark",
+   "p0": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "p1": [
+    0.6968,
+    0.0,
+    0.0553
+   ],
+   "r0": 0.012,
+   "r1": 0.0085
+  },
+  "c2-a": {
+   "kind": "capsule",
+   "bone": "c2-a",
+   "material": "hydrangea-bark",
+   "p0": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "p1": [
+    0.6738,
+    0.0,
+    0.186
+   ],
+   "r0": 0.012,
+   "r1": 0.0085
+  },
+  "c3-a": {
+   "kind": "capsule",
+   "bone": "c3-a",
+   "material": "hydrangea-bark",
+   "p0": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "p1": [
+    0.6602,
+    0.0,
+    0.2296
+   ],
+   "r0": 0.012,
+   "r1": 0.0085
+  },
+  "c4-a": {
+   "kind": "capsule",
+   "bone": "c4-a",
+   "material": "hydrangea-bark",
+   "p0": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "p1": [
+    0.679,
+    0.0,
+    0.1658
+   ],
+   "r0": 0.012,
+   "r1": 0.0085
+  },
+  "c5-a": {
+   "kind": "capsule",
+   "bone": "c5-a",
+   "material": "hydrangea-bark",
+   "p0": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "p1": [
+    0.6985,
+    0.0,
+    0.0244
+   ],
+   "r0": 0.012,
+   "r1": 0.0085
+  },
+  "c6-a": {
+   "kind": "capsule",
+   "bone": "c6-a",
+   "material": "hydrangea-bark",
+   "p0": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "p1": [
+    0.6871,
+    0.0,
+    -0.1284
+   ],
+   "r0": 0.012,
+   "r1": 0.0085
+  },
+  "c7-a": {
+   "kind": "capsule",
+   "bone": "c7-a",
+   "material": "hydrangea-bark",
+   "p0": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "p1": [
+    0.6631,
+    0.0,
+    -0.2211
+   ],
+   "r0": 0.012,
+   "r1": 0.0085
+  },
+  "c8-a": {
+   "kind": "capsule",
+   "bone": "c8-a",
+   "material": "hydrangea-bark",
+   "p0": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "p1": [
+    0.6666,
+    0.0,
+    -0.2104
+   ],
+   "r0": 0.012,
+   "r1": 0.0085
+  },
+  "c9-a": {
+   "kind": "capsule",
+   "bone": "c9-a",
+   "material": "hydrangea-bark",
+   "p0": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "p1": [
+    0.6916,
+    0.0,
+    -0.1012
+   ],
+   "r0": 0.012,
+   "r1": 0.0085
+  },
+  "lobe-c1-top": {
+   "kind": "ellipsoid",
+   "bone": "f-c1-top",
+   "material": "hydrangea-leaf-sun",
+   "radii": [
+    0.35,
+    0.32,
+    0.355
+   ],
+   "translation": [
+    0.0481,
+    0.05,
+    0.0138
+   ]
+  },
+  "lobe-c1-low": {
+   "kind": "ellipsoid",
+   "bone": "f-c1-low",
+   "material": "hydrangea-leaf-sun",
+   "radii": [
+    0.31,
+    0.31,
+    0.3
+   ],
+   "translation": [
+    0.2457,
+    -0.131,
+    0.0666
+   ]
+  },
+  "lobe-c2-top": {
+   "kind": "ellipsoid",
+   "bone": "f-c2-top",
+   "material": "hydrangea-leaf-sun",
+   "radii": [
+    0.35,
+    0.32,
+    0.355
+   ],
+   "translation": [
+    0.028,
+    0.05,
+    0.0415
+   ]
+  },
+  "lobe-c2-low": {
+   "kind": "ellipsoid",
+   "bone": "f-c2-low",
+   "material": "hydrangea-leaf-sun",
+   "radii": [
+    0.31,
+    0.31,
+    0.3
+   ],
+   "translation": [
+    0.1454,
+    -0.131,
+    0.209
+   ]
+  },
+  "lobe-c3-top": {
+   "kind": "ellipsoid",
+   "bone": "f-c3-top",
+   "material": "hydrangea-leaf-sun",
+   "radii": [
+    0.35,
+    0.32,
+    0.3506
+   ],
+   "translation": [
+    0.0052,
+    -0.05,
+    0.0453
+   ]
+  },
+  "lobe-c3-low": {
+   "kind": "ellipsoid",
+   "bone": "f-c3-low",
+   "material": "hydrangea-leaf-sun",
+   "radii": [
+    0.31,
+    0.31,
+    0.3
+   ],
+   "translation": [
+    0.0229,
+    0.131,
+    0.2536
+   ]
+  },
+  "lobe-c4-top": {
+   "kind": "ellipsoid",
+   "bone": "f-c4-top",
+   "material": "hydrangea-leaf-sun",
+   "radii": [
+    0.35,
+    0.32,
+    0.355
+   ],
+   "translation": [
+    0.036,
+    -0.05,
+    0.0347
+   ]
+  },
+  "lobe-c4-low": {
+   "kind": "ellipsoid",
+   "bone": "f-c4-low",
+   "material": "hydrangea-leaf-sun",
+   "radii": [
+    0.31,
+    0.31,
+    0.3
+   ],
+   "translation": [
+    0.1806,
+    0.131,
+    0.1795
+   ]
+  },
+  "lobe-c5-top": {
+   "kind": "ellipsoid",
+   "bone": "f-c5-top",
+   "material": "hydrangea-leaf-sun",
+   "radii": [
+    0.35,
+    0.32,
+    0.355
+   ],
+   "translation": [
+    0.0499,
+    -0.05,
+    0.0035
+   ]
+  },
+  "lobe-c5-low": {
+   "kind": "ellipsoid",
+   "bone": "f-c5-low",
+   "material": "hydrangea-leaf-sun",
+   "radii": [
+    0.31,
+    0.31,
+    0.3
+   ],
+   "translation": [
+    0.2537,
+    0.131,
+    0.0215
+   ]
+  },
+  "lobe-c6-top": {
+   "kind": "ellipsoid",
+   "bone": "f-c6-top",
+   "material": "hydrangea-leaf-sun",
+   "radii": [
+    0.35,
+    0.32,
+    0.355
+   ],
+   "translation": [
+    0.0405,
+    -0.05,
+    -0.0294
+   ]
+  },
+  "lobe-c6-low": {
+   "kind": "ellipsoid",
+   "bone": "f-c6-low",
+   "material": "hydrangea-leaf-sun",
+   "radii": [
+    0.31,
+    0.31,
+    0.3
+   ],
+   "translation": [
+    0.2081,
+    0.131,
+    -0.1466
+   ]
+  },
+  "lobe-c7-top": {
+   "kind": "ellipsoid",
+   "bone": "f-c7-top",
+   "material": "hydrangea-leaf-sun",
+   "radii": [
+    0.35,
+    0.32,
+    0.3626
+   ],
+   "translation": [
+    0.0121,
+    -0.05,
+    -0.0561
+   ]
+  },
+  "lobe-c7-low": {
+   "kind": "ellipsoid",
+   "bone": "f-c7-low",
+   "material": "hydrangea-leaf-sun",
+   "radii": [
+    0.31,
+    0.31,
+    0.3
+   ],
+   "translation": [
+    0.0652,
+    0.131,
+    -0.2461
+   ]
+  },
+  "lobe-c8-top": {
+   "kind": "ellipsoid",
+   "bone": "f-c8-top",
+   "material": "hydrangea-leaf-sun",
+   "radii": [
+    0.35,
+    0.32,
+    0.355
+   ],
+   "translation": [
+    0.0219,
+    0.05,
+    -0.0449
+   ]
+  },
+  "lobe-c8-low": {
+   "kind": "ellipsoid",
+   "bone": "f-c8-low",
+   "material": "hydrangea-leaf-sun",
+   "radii": [
+    0.31,
+    0.31,
+    0.3
+   ],
+   "translation": [
+    0.1083,
+    -0.131,
+    -0.2304
+   ]
+  },
+  "lobe-c9-top": {
+   "kind": "ellipsoid",
+   "bone": "f-c9-top",
+   "material": "hydrangea-leaf-sun",
+   "radii": [
+    0.35,
+    0.32,
+    0.355
+   ],
+   "translation": [
+    0.0457,
+    0.05,
+    -0.0203
+   ]
+  },
+  "lobe-c9-low": {
+   "kind": "ellipsoid",
+   "bone": "f-c9-low",
+   "material": "hydrangea-leaf-sun",
+   "radii": [
+    0.31,
+    0.31,
+    0.3
+   ],
+   "translation": [
+    0.2311,
+    -0.131,
+    -0.1069
+   ]
+  },
+  "lobe-c0-top": {
+   "kind": "ellipsoid",
+   "bone": "f-c0-top",
+   "material": "hydrangea-leaf-sun",
+   "radii": [
+    0.42,
+    0.25,
+    0.42
+   ],
+   "translation": [
+    0.0,
+    0.05,
+    0.0
+   ]
+  },
+  "lobe-core": {
+   "kind": "ellipsoid",
+   "bone": "f-core",
+   "material": "hydrangea-leaf-shade",
+   "radii": [
+    0.57,
+    0.44,
+    0.54
+   ],
+   "translation": [
+    -0.035,
+    0.235,
+    -0.015
+   ]
+  },
+  "head-c1": {
+   "kind": "ellipsoid",
+   "bone": "f-c1-top",
+   "material": "hydrangea-sepal",
+   "radii": [
+    0.11,
+    0.095,
+    0.11
+   ],
+   "translation": [
+    0.2852,
+    0.2392,
+    0.0827
+   ]
+  },
+  "head-c3": {
+   "kind": "ellipsoid",
+   "bone": "f-c3-top",
+   "material": "hydrangea-sepal",
+   "radii": [
+    0.11,
+    0.095,
+    0.1056
+   ],
+   "translation": [
+    0.031,
+    -0.2392,
+    0.2941
+   ]
+  },
+  "head-c5": {
+   "kind": "ellipsoid",
+   "bone": "f-c5-top",
+   "material": "hydrangea-sepal",
+   "radii": [
+    0.1087,
+    0.095,
+    0.11
+   ],
+   "translation": [
+    0.2946,
+    -0.2392,
+    0.0209
+   ]
+  },
+  "head-c7": {
+   "kind": "ellipsoid",
+   "bone": "f-c7-top",
+   "material": "hydrangea-sepal",
+   "radii": [
+    0.11,
+    0.095,
+    0.1176
+   ],
+   "translation": [
+    0.0718,
+    -0.2392,
+    -0.2988
+   ]
+  },
+  "head-c9": {
+   "kind": "ellipsoid",
+   "bone": "f-c9-top",
+   "material": "hydrangea-sepal",
+   "radii": [
+    0.11,
+    0.095,
+    0.11
+   ],
+   "translation": [
+    0.271,
+    0.2392,
+    -0.1221
+   ]
+  },
+  "head-c0": {
+   "kind": "ellipsoid",
+   "bone": "f-c0-top",
+   "material": "hydrangea-sepal",
+   "radii": [
+    0.11,
+    0.09,
+    0.11
+   ],
+   "translation": [
+    0.1447,
+    0.2583,
+    0.0
+   ]
+  }
+ },
+ "500": {
+  "mound": {
+   "kind": "ellipsoid",
+   "bone": "f-core",
+   "material": "hydrangea-leaf-sun",
+   "radii": [
+    0.9393,
+    0.66,
+    0.9593
+   ],
+   "translation": [
+    -0.0477,
+    0.445,
+    -0.0177
+   ]
+  },
+  "mound-top": {
+   "kind": "ellipsoid",
+   "bone": "f-c0-top",
+   "material": "hydrangea-leaf-sun",
+   "radii": [
+    0.56,
+    0.2916,
+    0.53
+   ],
+   "translation": [
+    -0.03,
+    0.0566,
+    -0.01
+   ]
+  }
+ }
+}

@@ -1,0 +1,54 @@
+===================================================================
+--- a/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖼️preview/🚪️frame/🦀️.rs	
++++ b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖼️preview/🚪️frame/🦀️.rs	
+@@ -17,8 +17,14 @@
+ pub struct FrameWork { host_rank: usize, source: Option<SourceId>, scan: OpeningFrameScan }
+ impl FrameWork {
+     pub fn new(host_rank: usize) -> Self { Self { host_rank, source: None, scan: OpeningFrameScan::new() } }
+     pub fn frame(&self) -> Option<OpeningFrame> { self.scan.frame() }
++    /// 🖼️ Projects a point through the admitted host frame into SVG coordinates.
++    pub fn svg_point(&self, point: [f64; 3]) -> Option<[f64; 2]> {
++        if !point.iter().all(|value| value.is_finite()) { return None; }
++        let [x, y] = self.frame()?.flat(point);
++        (x.is_finite() && y.is_finite()).then_some([x, -y])
++    }
+     pub fn step_paid(&mut self, snapshot: &EnergyModelSnapshot, cx: &mut semio_plugin::StepContext<'_>) -> Result<Option<bool>, semio_plugin::__job::OriginalTurnFailure> {
+         if cx.should_yield() || cx.is_cancelled() { return Ok(None); }
+         let identity = SourceId { operation: cx.operation().0, generation: cx.generation().0, address: snapshot as *const _ as usize };
+         if self.source.is_some_and(|id| id != identity) { return Err(ValueError::invariant("energy preview frame source changed").into()); }
+===================================================================
+--- a/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖼️preview/🚪️frame/🧪️tests/🦀️.rs	
++++ b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖼️preview/🚪️frame/🧪️tests/🦀️.rs	
+@@ -14,4 +14,32 @@
+         let actual: Vec<[f64; 3]> = (0..4).map(|vertex| frame.derived(bay, 2, row["area"].as_f64().unwrap(), row["height"].as_f64().unwrap(), row["sill"].as_f64().unwrap(), vertex)).collect();
+         for (a, b) in actual.iter().zip(expected.iter()) { for axis in 0..3 { assert!((a[axis] - b[axis]).abs() < 1e-9); } }
+     }
+ }
++
++#[test]
++fn canonical_650_face_preview_preserves_windows_and_threshold_door() {
++    assert!(FrameWork::new(0).svg_point([0.0, 0.0, 0.0]).is_none());
++    {
++        let host = vec![[0.0, 0.0, 0.0], [8.0, 0.0, 0.0], [8.0, 0.0, 2.7], [0.0, 0.0, 2.7]];
++        let mut scan = OpeningFrameScan::new();
++        let mut complete = false;
++        for _ in 0..100 { if let Some(valid) = scan.advance_with(&HostRing(&host), semio_s_plugin_energy_engine_geometry::surface_triangle_area_m2).unwrap() { assert!(valid); complete = true; break; } }
++        assert!(complete);
++        let work = FrameWork { host_rank: 0, source: None, scan };
++        for (point, expected) in vec![[0.0, 0.0, 0.0], [8.0, 0.0, 0.0], [8.0, 0.0, 2.7], [0.0, 0.0, 2.7]].into_iter().zip(vec![[0.0, 0.0], [8.0, 0.0], [8.0, -2.7], [0.0, -2.7]]) { let actual = work.svg_point(point).expect("finite projection"); for axis in 0..2 { assert!((actual[axis] - expected[axis]).abs() < 1e-10); } }
++        for (point, expected) in vec![[0.5, 0.0, 0.2], [3.5, 0.0, 0.2], [3.5, 0.0, 2.2], [0.5, 0.0, 2.2]].into_iter().zip(vec![[0.5, -0.2], [3.5, -0.2], [3.5, -2.2], [0.5, -2.2]]) { let actual = work.svg_point(point).expect("finite projection"); for axis in 0..2 { assert!((actual[axis] - expected[axis]).abs() < 1e-10); } }
++        for (point, expected) in vec![[4.5, 0.0, 0.2], [7.5, 0.0, 0.2], [7.5, 0.0, 2.2], [4.5, 0.0, 2.2]].into_iter().zip(vec![[4.5, -0.2], [7.5, -0.2], [7.5, -2.2], [4.5, -2.2]]) { let actual = work.svg_point(point).expect("finite projection"); for axis in 0..2 { assert!((actual[axis] - expected[axis]).abs() < 1e-10); } }
++        assert!(work.svg_point([f64::NAN, 0.0, 0.0]).is_none());
++    }
++    {
++        let host = vec![[8.0, 0.0, 0.0], [8.0, 6.0, 0.0], [8.0, 6.0, 2.7], [8.0, 0.0, 2.7]];
++        let mut scan = OpeningFrameScan::new();
++        let mut complete = false;
++        for _ in 0..100 { if let Some(valid) = scan.advance_with(&HostRing(&host), semio_s_plugin_energy_engine_geometry::surface_triangle_area_m2).unwrap() { assert!(valid); complete = true; break; } }
++        assert!(complete);
++        let work = FrameWork { host_rank: 0, source: None, scan };
++        for (point, expected) in vec![[8.0, 0.0, 0.0], [8.0, 6.0, 0.0], [8.0, 6.0, 2.7], [8.0, 0.0, 2.7]].into_iter().zip(vec![[0.0, 0.0], [6.0, 0.0], [6.0, -2.7], [0.0, -2.7]]) { let actual = work.svg_point(point).expect("finite projection"); for axis in 0..2 { assert!((actual[axis] - expected[axis]).abs() < 1e-10); } }
++        for (point, expected) in vec![[8.0, 1.0, 0.0], [8.0, 2.0, 0.0], [8.0, 2.0, 2.0], [8.0, 1.0, 2.0]].into_iter().zip(vec![[1.0, 0.0], [2.0, 0.0], [2.0, -2.0], [1.0, -2.0]]) { let actual = work.svg_point(point).expect("finite projection"); for axis in 0..2 { assert!((actual[axis] - expected[axis]).abs() < 1e-10); } }
++        assert!(work.svg_point([f64::NAN, 0.0, 0.0]).is_none());
++    }
++}

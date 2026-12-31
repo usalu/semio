@@ -1,0 +1,8 @@
+[
+  {"bounds": [], "cuttable": true},
+  {"bounds": [[0, 0, 2, 2]], "cuttable": true},
+  {"bounds": [[0, 0, 2, 2], [2, 0, 4, 2]], "cuttable": true},
+  {"bounds": [[0, 0, 3, 3], [2, 1, 4, 4]], "cuttable": false},
+  {"bounds": [[0, 0, 2, 2], [2, 0, 4, 2], [0, 2, 4, 4]], "cuttable": true},
+  {"bounds": [[0, 0, 2, 2], [3, 0, 5, 2], [0, 3, 4, 5], [2, 3, 5, 5]], "cuttable": false}
+]

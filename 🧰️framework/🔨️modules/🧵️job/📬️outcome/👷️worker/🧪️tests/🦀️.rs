@@ -25,3 +25,25 @@ fn genuine_worker_return_place_retains_each_arm_across_foreign_receive_and_paid_
   caller.cancel().cancel_now();for _ in 0..row["maximumCloseTurns"].as_u64().unwrap(){if prepared.terminal_is_empty(){break}caller.refreshed_turn(q,|cx|prepared.close_step(cx).map(|_|())).unwrap();}assert!(prepared.terminal_is_empty());let(_,heap)=observe(||drop(prepared));assert!(!heap.overflowed);assert_eq!((heap.requested_bytes,heap.released_bytes),(0,0));caller.retire(bank);
  }
 }
+
+#[test]
+fn admitted_worker_fault_matches_the_canonical_native_fault_encoder() {
+    use semio_framework_diagnostic::{Fault, FaultOrigin, FaultWireCursor};
+    use semio_framework_value::{DslValue, FromValue};
+    let decoded = Fault::from_value(serde_json::from_slice::<DslValue>(ORIGINAL_WORKER_FAULT).unwrap()).unwrap();
+    let expected = Fault::new(FaultOrigin::Framework, "job-session.terminal-fault", "The worker could not complete its operation.");
+    assert_eq!(decoded, expected);
+    assert!(ORIGINAL_WORKER_FAULT.len() <= JOB_PAYLOAD_PAGE_BYTES);
+    let grant = RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: 4096, maximum_capacity_bytes: 0, maximum_release_bytes: 0, maximum_depth: 64 };
+    let mut target = [MaybeUninit::<u8>::uninit(); JOB_PAYLOAD_PAGE_BYTES];
+    let mut cursor = FaultWireCursor::new();
+    for _ in 0..8192 {
+        if cursor.is_complete() { break; }
+        cursor.advance_one(&expected, &mut target, grant).result.unwrap();
+    }
+    assert!(cursor.is_complete());
+    let bytes = unsafe { std::slice::from_raw_parts(target.as_ptr().cast::<u8>(), cursor.written()) };
+    assert_eq!(bytes, ORIGINAL_WORKER_FAULT);
+    cursor.close_step(grant).result.unwrap();
+    assert!(cursor.terminal_is_empty());
+}

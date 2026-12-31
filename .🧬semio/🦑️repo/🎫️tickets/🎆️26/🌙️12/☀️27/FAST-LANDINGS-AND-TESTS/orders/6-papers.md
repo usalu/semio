@@ -1,0 +1,4 @@
+- `images-of-gone-lanes-are-let-go` (56993212…, lean-builds). After the landing, on live: `unit-cache/lane/pool/image/tests/🟦️.ts` and `birth-reclaim.test.ts` there; `fleet-collect/tests/`: `🟦️.ts`, `class-set.test.ts`, `dry-run-cancel.test.ts`.
+- g1-m21 does nothing by itself: once the three files are there, `repo fleet collect --what=leaked-images --on g1-m21 --dry-run`, look at the lanes it names, then without `--dry-run`. 0 B per lane is no sign of failure; if it names no lanes, they are idle and not gone, and nothing is forced.
+- Way back: restore the three files; images already let go are made new by the next job.
+- Open: types (joint check 38), would-promote is there: promotable, 06:05, behind bundle 2 and a-foreign-owner-stop-first, tests in the light line.

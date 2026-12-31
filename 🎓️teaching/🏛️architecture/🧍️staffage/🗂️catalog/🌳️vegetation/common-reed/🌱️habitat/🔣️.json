@@ -1,0 +1,631 @@
+{
+  "$schema": "../../../../🧬️schema/🌱️habitat/🔣️.json",
+  "version": "semio.staffage-habitat/v1",
+  "habitat": {
+    "asset": "common-reed",
+    "species": "Phragmites australis (Cav.) Trin. ex Steud.",
+    "family": "Poaceae",
+    "habit": "herbaceous",
+    "origin": {
+      "en": "Nearly cosmopolitan reed of shores, fens and brackish marshes on every continent except Antarctica.",
+      "de": "Nahezu weltweit verbreitetes Schilf an Ufern, in Niedermooren und Brackwassersümpfen aller Kontinente außer der Antarktis."
+    },
+    "climate": {
+      "hardinessC": -34.4,
+      "chillDays": 0,
+      "coldestMonthC": 30,
+      "warmthK": 900,
+      "warmestMonthC": [
+        12,
+        37.0
+      ],
+      "precipitationMm": [
+        300,
+        2500
+      ],
+      "limitC": -3
+    },
+    "site": {
+      "light": "full-sun",
+      "moisture": "wet",
+      "soil": {
+        "en": "Waterlogged mud, silt or clay, also slightly saline; water up to 1 m deep",
+        "de": "Nasser Schlamm, Schluff oder Ton, auch leicht salzig; bis 1 m Wassertiefe"
+      },
+      "ph": [
+        4.8,
+        8.2
+      ],
+      "elevationM": [
+        -30,
+        2000
+      ],
+      "spacingM": 0.5,
+      "notes": {
+        "en": "Spreads strongly by rhizomes and needs a barrier in small ponds; dry culms are bird habitat, cut only in late winter.",
+        "de": "Breitet sich stark durch Rhizome aus und braucht in kleinen Teichen eine Sperre; die dürren Halme sind Vogellebensraum, erst im Spätwinter schneiden."
+      }
+    },
+    "regions": [
+      {
+        "id": "native-eurasia",
+        "title": {
+          "en": "Europe and temperate Asia",
+          "de": "Europa und gemäßigtes Asien"
+        },
+        "kind": "native",
+        "ring": [
+          [
+            -10.0,
+            36.0
+          ],
+          [
+            -10.0,
+            58.0
+          ],
+          [
+            5.0,
+            62.0
+          ],
+          [
+            25.0,
+            70.0
+          ],
+          [
+            60.0,
+            68.0
+          ],
+          [
+            100.0,
+            66.0
+          ],
+          [
+            140.0,
+            60.0
+          ],
+          [
+            143.0,
+            45.0
+          ],
+          [
+            130.0,
+            32.0
+          ],
+          [
+            122.0,
+            22.0
+          ],
+          [
+            108.0,
+            15.0
+          ],
+          [
+            90.0,
+            22.0
+          ],
+          [
+            72.0,
+            8.0
+          ],
+          [
+            60.0,
+            25.0
+          ],
+          [
+            48.0,
+            29.0
+          ],
+          [
+            35.0,
+            30.0
+          ],
+          [
+            10.0,
+            35.0
+          ],
+          [
+            -6.0,
+            34.0
+          ]
+        ]
+      },
+      {
+        "id": "native-north-america",
+        "title": {
+          "en": "North America",
+          "de": "Nordamerika"
+        },
+        "kind": "native",
+        "ring": [
+          [
+            -128.0,
+            52.0
+          ],
+          [
+            -115.0,
+            60.0
+          ],
+          [
+            -90.0,
+            56.0
+          ],
+          [
+            -60.0,
+            50.0
+          ],
+          [
+            -68.0,
+            42.0
+          ],
+          [
+            -80.0,
+            26.0
+          ],
+          [
+            -97.0,
+            26.0
+          ],
+          [
+            -105.0,
+            20.0
+          ],
+          [
+            -118.0,
+            32.0
+          ],
+          [
+            -125.0,
+            42.0
+          ]
+        ]
+      },
+      {
+        "id": "native-africa",
+        "title": {
+          "en": "Africa",
+          "de": "Afrika"
+        },
+        "kind": "native",
+        "ring": [
+          [
+            -17.0,
+            15.0
+          ],
+          [
+            0.0,
+            16.0
+          ],
+          [
+            33.0,
+            30.0
+          ],
+          [
+            40.0,
+            12.0
+          ],
+          [
+            42.0,
+            -2.0
+          ],
+          [
+            33.0,
+            -28.0
+          ],
+          [
+            20.0,
+            -35.0
+          ],
+          [
+            12.0,
+            -18.0
+          ],
+          [
+            8.0,
+            4.0
+          ],
+          [
+            -12.0,
+            6.0
+          ]
+        ]
+      },
+      {
+        "id": "native-australia",
+        "title": {
+          "en": "Australia",
+          "de": "Australien"
+        },
+        "kind": "native",
+        "ring": [
+          [
+            114.0,
+            -22.0
+          ],
+          [
+            130.0,
+            -12.0
+          ],
+          [
+            142.0,
+            -11.0
+          ],
+          [
+            153.0,
+            -27.0
+          ],
+          [
+            150.0,
+            -37.0
+          ],
+          [
+            140.0,
+            -38.0
+          ],
+          [
+            132.0,
+            -32.0
+          ],
+          [
+            115.0,
+            -34.0
+          ]
+        ]
+      },
+      {
+        "id": "native-south-america",
+        "title": {
+          "en": "Southern South America",
+          "de": "Südliches Südamerika"
+        },
+        "kind": "native",
+        "ring": [
+          [
+            -72.0,
+            -38.0
+          ],
+          [
+            -70.0,
+            -22.0
+          ],
+          [
+            -55.0,
+            -20.0
+          ],
+          [
+            -48.0,
+            -27.0
+          ],
+          [
+            -58.0,
+            -38.0
+          ],
+          [
+            -65.0,
+            -42.0
+          ]
+        ]
+      }
+    ],
+    "indoor": false,
+    "planting": [
+      {
+        "id": "division",
+        "title": {
+          "en": "Rhizome division",
+          "de": "Rhizomteilung"
+        },
+        "meanC": [
+          8,
+          20
+        ],
+        "depthM": 0.1,
+        "stages": [
+          "shoots"
+        ]
+      },
+      {
+        "id": "container",
+        "title": {
+          "en": "Plug or container plant",
+          "de": "Ballen- oder Containerpflanze"
+        },
+        "meanC": [
+          10,
+          24
+        ],
+        "depthM": 0.15,
+        "stages": [
+          "shoots",
+          "leafing",
+          "full-leaf"
+        ]
+      }
+    ],
+    "calendar": [
+      {
+        "id": "winter-straw",
+        "title": {
+          "en": "Winter straw",
+          "de": "Winterstroh"
+        },
+        "description": {
+          "en": "Leafless or nearly leafless straw-yellow culms 2 to 3 m high with faded grey-brown panicles; broken culms and dead leaves in the litter.",
+          "de": "Kahle oder fast kahle strohgelbe Halme von 2 bis 3 m mit verblichenen graubraunen Rispen; geknickte Halme und totes Laub in der Streu."
+        },
+        "all": [
+          {
+            "kind": "cold",
+            "since": "autumn-yellow",
+            "baseC": 8,
+            "sumK": 80
+          }
+        ],
+        "latest": [
+          {
+            "kind": "after",
+            "since": "autumn-yellow",
+            "days": 90
+          }
+        ]
+      },
+      {
+        "id": "shoots",
+        "title": {
+          "en": "Young shoots",
+          "de": "Austrieb"
+        },
+        "description": {
+          "en": "Pointed reddish-green shoots 20 to 80 cm with rolled leaves stand between last year's broken, bleached culms.",
+          "de": "Spitze rötlich-grüne Triebe von 20 bis 80 cm mit gerollten Blättern zwischen den geknickten, gebleichten Vorjahreshalmen."
+        },
+        "all": [
+          {
+            "kind": "day-length",
+            "when": "above",
+            "hours": 12
+          },
+          {
+            "kind": "mean",
+            "when": "above",
+            "valueC": 9
+          }
+        ]
+      },
+      {
+        "id": "leafing",
+        "title": {
+          "en": "Leafing culms",
+          "de": "Halmwachstum"
+        },
+        "description": {
+          "en": "Green culms 1 to 1.8 m, growing, with two-ranked fresh grey-green leaves 20 to 30 cm long, the top one still rolled into a spear.",
+          "de": "Wachsende grüne Halme von 1 bis 1,8 m mit zweizeiligen, frisch graugrünen Blättern von 20 bis 30 cm, das oberste noch spießförmig gerollt."
+        },
+        "all": [
+          {
+            "kind": "warmth",
+            "since": "shoots",
+            "baseC": 8,
+            "sumK": 120
+          }
+        ]
+      },
+      {
+        "id": "full-leaf",
+        "title": {
+          "en": "Full leaf",
+          "de": "Volles Laub"
+        },
+        "description": {
+          "en": "Full height near 3 m, ten long leaves per culm up to 50 cm, spreading and drooping at the tip; no panicles yet.",
+          "de": "Fast 3 m Höhe, zehn Blätter je Halm bis 50 cm, abstehend mit hängender Spitze; noch keine Rispen."
+        },
+        "all": [
+          {
+            "kind": "warmth",
+            "since": "shoots",
+            "baseC": 8,
+            "sumK": 450
+          }
+        ],
+        "latest": [
+          {
+            "kind": "day-length",
+            "when": "below",
+            "hours": 12.0
+          },
+          {
+            "kind": "after",
+            "since": "leafing",
+            "days": 30
+          }
+        ]
+      },
+      {
+        "id": "flowering",
+        "title": {
+          "en": "Flowering",
+          "de": "Blüte"
+        },
+        "description": {
+          "en": "Dense purplish-brown panicles 20 to 40 cm long nodding to one side above grey-green foliage.",
+          "de": "Dichte, violettbraune, einseitig nickende Rispen von 20 bis 40 cm über graugrünem Laub."
+        },
+        "all": [
+          {
+            "kind": "warmth",
+            "since": "shoots",
+            "baseC": 8,
+            "sumK": 700
+          },
+          {
+            "kind": "day-length",
+            "when": "below",
+            "hours": 15
+          }
+        ],
+        "latest": [
+          {
+            "kind": "day-length",
+            "when": "below",
+            "hours": 11.0
+          },
+          {
+            "kind": "after",
+            "since": "full-leaf",
+            "days": 30
+          }
+        ]
+      },
+      {
+        "id": "seed-ripe",
+        "title": {
+          "en": "Seed ripening",
+          "de": "Fruchtreife"
+        },
+        "description": {
+          "en": "Panicles turned grey-brown and silky-hairy; leaves dull green with yellow tips.",
+          "de": "Rispen graubraun und seidig behaart; Blätter stumpfgrün mit gelben Spitzen."
+        },
+        "all": [
+          {
+            "kind": "after",
+            "since": "flowering",
+            "days": 45
+          }
+        ]
+      },
+      {
+        "id": "autumn-yellow",
+        "title": {
+          "en": "Autumn yellow",
+          "de": "Herbstfärbung"
+        },
+        "description": {
+          "en": "Culms and leaves golden to straw-yellow, leaves beginning to fall, panicles fluffy and grey.",
+          "de": "Halme und Blätter goldgelb bis strohfarben, die Blätter beginnen abzufallen, Rispen flauschig grau."
+        },
+        "all": [
+          {
+            "kind": "day-length",
+            "when": "below",
+            "hours": 11.5
+          },
+          {
+            "kind": "mean",
+            "when": "below",
+            "valueC": 12
+          }
+        ],
+        "latest": [
+          {
+            "kind": "after",
+            "since": "seed-ripe",
+            "days": 90
+          }
+        ]
+      }
+    ],
+    "authored": "flowering",
+    "steady": "full-leaf",
+    "observations": [
+      {
+        "station": "frankfurt-am-main",
+        "stage": "shoots",
+        "from": 79,
+        "to": 120,
+        "reference": "marlin-reed"
+      },
+      {
+        "station": "frankfurt-am-main",
+        "stage": "flowering",
+        "from": 182,
+        "to": 273,
+        "reference": "pladias"
+      },
+      {
+        "station": "zurich",
+        "stage": "flowering",
+        "from": 213,
+        "to": 273,
+        "reference": "infoflora-phragmites"
+      },
+      {
+        "station": "berlin",
+        "stage": "flowering",
+        "from": 182,
+        "to": 273,
+        "reference": "pladias"
+      },
+      {
+        "station": "zurich",
+        "stage": "seed-ripe",
+        "from": 213,
+        "to": 304,
+        "reference": "pfaf-phragmites-australis"
+      }
+    ],
+    "source": "literature",
+    "estimates": [
+      "climate.chillDays",
+      "climate.warmthK",
+      "climate.warmestMonthC",
+      "climate.limitC",
+      "site.moisture",
+      "site.soil",
+      "site.elevationM",
+      "site.spacingM",
+      "site.notes",
+      "regions.native-eurasia",
+      "regions.native-north-america",
+      "regions.native-africa",
+      "regions.native-australia",
+      "regions.native-south-america",
+      "planting",
+      "calendar",
+      "climate.coldestMonthC"
+    ],
+    "references": [
+      {
+        "id": "ncsu-phragmites-australis",
+        "citation": "North Carolina Extension Gardener Plant Toolbox: Phragmites australis.",
+        "url": "https://plants.ces.ncsu.edu/plants/phragmites-australis/"
+      },
+      {
+        "id": "pladias",
+        "citation": "Pladias, Database of the Czech Flora and Vegetation: Phragmites australis, flowering period July to September.",
+        "url": "https://pladias.cz/en/taxon/data/Phragmites%20australis"
+      },
+      {
+        "id": "marlin-reed",
+        "citation": "MarLIN, Marine Life Information Network: Phragmites australis swamp and reed beds (shoots emerge late March to late April).",
+        "url": "https://www.marlin.ac.uk/habitats/detail/304"
+      },
+      {
+        "id": "infoflora-phragmites",
+        "citation": "Info Flora: Phragmites australis, flowering months 8 to 9 after Flora Helvetica (2018).",
+        "url": "https://www.infoflora.ch/de/flora/phragmites-australis.html"
+      },
+      {
+        "id": "pfaf-phragmites-australis",
+        "citation": "Plants For A Future: Phragmites australis. Hardiness: USDA zones 4 to 10.",
+        "url": "https://pfaf.org/user/Plant.aspx?LatinName=Phragmites+australis"
+      },
+      {
+        "id": "ferns-phragmites-australis",
+        "citation": "Useful Temperate Plants (Ken Fern), citing FAO EcoCrop and others: Phragmites australis",
+        "url": "https://temperate.theferns.info/plant/Phragmites+australis"
+      },
+      {
+        "id": "akepic-reed",
+        "citation": "Alaska Natural Heritage Program, Phragmites australis invasiveness ranking (2011)",
+        "url": "https://accs.uaa.alaska.edu/wp-content/uploads/Phragmites_australis_RANK_PHAU7.pdf"
+      },
+      {
+        "id": "uae-redlist-reed",
+        "citation": "UAE National Red List, Phragmites australis",
+        "url": "https://nationalredlist.org/node/52216"
+      }
+    ]
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "subject": { "center": [0, 0, 0], "radius": 1 },
+  "cutters": [
+    [{ "center": [1.2, 0, 0], "radius": 0.5 }, { "center": [-1.2, 0, 0], "radius": 0.5 }],
+    [{ "center": [1.2, 0, 0], "radius": 0.5 }, { "center": [0, 1.2, 0], "radius": 0.5 }]
+  ],
+  "cavities": [{ "center": [0, 0, 0.16], "radius": 0.08 }, { "center": [0, 0, -0.16], "radius": 0.08 }],
+  "overlappingCavity": { "center": [0.74, 0, 0], "radius": 0.08 },
+  "outsideCavity": { "center": [0, 0, 0.98], "radius": 0.08 },
+  "maxAngle": 0.5235987755982988,
+  "maxTriangles": 10000,
+  "maxChecks": 2000000
+}

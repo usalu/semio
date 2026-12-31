@@ -1,0 +1,433 @@
+{
+  "$schema": "../../../../🧬️schema/🌱️habitat/🔣️.json",
+  "version": "semio.staffage-habitat/v1",
+  "habitat": {
+    "asset": "lavender-bush",
+    "species": "Lavandula angustifolia Mill.",
+    "family": "Lamiaceae",
+    "habit": "evergreen",
+    "origin": {
+      "en": "Mountains of the western Mediterranean: Spain, southern France, Italy.",
+      "de": "Gebirge des westlichen Mittelmeerraums: Spanien, Südfrankreich, Italien."
+    },
+    "climate": {
+      "hardinessC": -28.9,
+      "chillDays": 20,
+      "coldestMonthC": 14,
+      "warmthK": 1200,
+      "warmestMonthC": [
+        15.0,
+        28.0
+      ],
+      "precipitationMm": [
+        350,
+        1200
+      ],
+      "limitC": -12.0
+    },
+    "site": {
+      "light": "full-sun",
+      "moisture": "dry",
+      "soil": {
+        "en": "Poor, gritty, well-drained, neutral to calcareous soil.",
+        "de": "Magerer, kiesiger, durchlässiger, neutraler bis kalkhaltiger Boden."
+      },
+      "ph": [
+        6.5,
+        8.5
+      ],
+      "elevationM": [
+        0,
+        2000
+      ],
+      "spacingM": 0.6,
+      "notes": {
+        "en": "Cut back by a third after flowering, never into old wood; winter wet kills more than cold.",
+        "de": "Nach der Blüte um ein Drittel zurückschneiden, nie ins alte Holz; Winternässe schadet mehr als Kälte."
+      }
+    },
+    "regions": [
+      {
+        "id": "western-mediterranean-mountains",
+        "title": {
+          "en": "Pyrenees, southern French and Italian mountains",
+          "de": "Pyrenäen, südfranzösische und italienische Gebirge"
+        },
+        "kind": "native",
+        "ring": [
+          [
+            -3.0,
+            42.0
+          ],
+          [
+            0.0,
+            43.0
+          ],
+          [
+            3.0,
+            43.0
+          ],
+          [
+            4.0,
+            44.5
+          ],
+          [
+            6.0,
+            45.5
+          ],
+          [
+            8.0,
+            45.0
+          ],
+          [
+            11.0,
+            44.5
+          ],
+          [
+            14.0,
+            42.5
+          ],
+          [
+            16.0,
+            40.0
+          ],
+          [
+            13.0,
+            41.0
+          ],
+          [
+            10.0,
+            43.0
+          ],
+          [
+            7.0,
+            43.0
+          ],
+          [
+            4.0,
+            42.8
+          ],
+          [
+            2.0,
+            42.0
+          ],
+          [
+            -1.0,
+            41.8
+          ]
+        ]
+      },
+      {
+        "id": "europe-gardens",
+        "title": {
+          "en": "Gardens and fields of Europe",
+          "de": "Gärten und Felder Europas"
+        },
+        "kind": "cultivated",
+        "ring": [
+          [
+            -9.0,
+            38.0
+          ],
+          [
+            -10.0,
+            53.0
+          ],
+          [
+            -3.0,
+            58.0
+          ],
+          [
+            10.0,
+            59.0
+          ],
+          [
+            24.0,
+            57.0
+          ],
+          [
+            30.0,
+            50.0
+          ],
+          [
+            28.0,
+            44.0
+          ],
+          [
+            23.0,
+            37.0
+          ],
+          [
+            12.0,
+            37.0
+          ],
+          [
+            0.0,
+            37.0
+          ]
+        ]
+      },
+      {
+        "id": "north-america",
+        "title": {
+          "en": "Temperate North America",
+          "de": "Gemäßigtes Nordamerika"
+        },
+        "kind": "cultivated",
+        "ring": [
+          [
+            -124.0,
+            49.0
+          ],
+          [
+            -124.0,
+            38.0
+          ],
+          [
+            -117.0,
+            33.0
+          ],
+          [
+            -95.0,
+            33.0
+          ],
+          [
+            -76.0,
+            35.0
+          ],
+          [
+            -68.0,
+            44.0
+          ],
+          [
+            -80.0,
+            46.0
+          ],
+          [
+            -95.0,
+            49.0
+          ]
+        ]
+      }
+    ],
+    "indoor": false,
+    "planting": [
+      {
+        "id": "container",
+        "title": {
+          "en": "Pot plant",
+          "de": "Topfpflanze"
+        },
+        "meanC": [
+          8.0,
+          22.0
+        ],
+        "depthM": 0.15
+      },
+      {
+        "id": "cutting",
+        "title": {
+          "en": "Softwood cutting",
+          "de": "Stecklinge"
+        },
+        "meanC": [
+          12.0,
+          22.0
+        ],
+        "depthM": 0.05,
+        "stages": [
+          "new-growth",
+          "flower-stalks"
+        ]
+      }
+    ],
+    "calendar": [
+      {
+        "id": "winter-rest",
+        "title": {
+          "en": "Winter rest",
+          "de": "Winterruhe"
+        },
+        "description": {
+          "en": "Compact grey-green dome about 30-40 cm of short, narrow, felted leaves, clipped, without flower stalks; a little duller and greyer than in summer.",
+          "de": "Kompaktes, graugrünes Polster von etwa 30-40 cm aus kurzen, schmalen, filzigen Blättern, geschnitten, ohne Blütenstiele; etwas matter und grauer als im Sommer."
+        },
+        "all": [
+          {
+            "kind": "after",
+            "since": "pruned",
+            "days": 40
+          },
+          {
+            "kind": "day-length",
+            "when": "below",
+            "hours": 11.0
+          }
+        ]
+      },
+      {
+        "id": "new-growth",
+        "title": {
+          "en": "New growth",
+          "de": "Neuaustrieb"
+        },
+        "description": {
+          "en": "Fresh pale silver-green shoot tips 2-5 cm sprout all over the dome.",
+          "de": "Frische, hell silbergrüne Triebspitzen von 2-5 cm sprießen über das ganze Polster."
+        },
+        "all": [
+          {
+            "kind": "day-length",
+            "when": "above",
+            "hours": 11.0
+          },
+          {
+            "kind": "warmth",
+            "since": "winter-rest",
+            "baseC": 5.0,
+            "sumK": 100
+          }
+        ]
+      },
+      {
+        "id": "flower-stalks",
+        "title": {
+          "en": "Flower stalks rising",
+          "de": "Blütenstiele schieben"
+        },
+        "description": {
+          "en": "Many slender grey-green stalks 15-30 cm above the foliage, ending in tight greenish-grey buds tinged violet.",
+          "de": "Viele schlanke, graugrüne Stiele 15-30 cm über dem Laub mit dichten, grüngrauen, violett überhauchten Knospenähren."
+        },
+        "all": [
+          {
+            "kind": "warmth",
+            "since": "new-growth",
+            "baseC": 5.0,
+            "sumK": 400
+          }
+        ]
+      },
+      {
+        "id": "flowering",
+        "title": {
+          "en": "Flowering",
+          "de": "Blüte"
+        },
+        "description": {
+          "en": "Violet-blue spikes 2-8 cm long on stalks to 60 cm total height fan out over the grey-green cushion.",
+          "de": "Violettblaue Ähren von 2-8 cm auf Stielen bis 60 cm Gesamthöhe fächern über dem graugrünen Polster auf."
+        },
+        "all": [
+          {
+            "kind": "warmth",
+            "since": "flower-stalks",
+            "baseC": 5.0,
+            "sumK": 500
+          }
+        ]
+      },
+      {
+        "id": "seed-heads",
+        "title": {
+          "en": "Faded seed heads",
+          "de": "Verblühte Samenstände"
+        },
+        "description": {
+          "en": "Spikes faded to grey-brown calyces on straw-coloured stalks; foliage grey-green.",
+          "de": "Ähren zu graubraunen Kelchen auf strohfarbenen Stielen verblasst; Laub graugrün."
+        },
+        "all": [
+          {
+            "kind": "after",
+            "since": "flowering",
+            "days": 45
+          }
+        ]
+      },
+      {
+        "id": "pruned",
+        "title": {
+          "en": "Cut back",
+          "de": "Zurückgeschnitten"
+        },
+        "description": {
+          "en": "Stalks and a third of the shoots cut off: neat, smaller grey-green hemisphere.",
+          "de": "Stiele und ein Drittel der Triebe entfernt: ordentliche, kleinere graugrüne Halbkugel."
+        },
+        "all": [
+          {
+            "kind": "after",
+            "since": "seed-heads",
+            "days": 40
+          }
+        ]
+      }
+    ],
+    "authored": "flowering",
+    "steady": "new-growth",
+    "observations": [
+      {
+        "station": "frankfurt-am-main",
+        "stage": "flowering",
+        "from": 182,
+        "to": 273,
+        "reference": "pfaf-lavandula"
+      },
+      {
+        "station": "london",
+        "stage": "flowering",
+        "from": 182,
+        "to": 273,
+        "reference": "pfaf-lavandula"
+      },
+      {
+        "station": "london",
+        "stage": "seed-heads",
+        "from": 213,
+        "to": 304,
+        "reference": "pfaf-lavandula"
+      }
+    ],
+    "source": "literature",
+    "estimates": [
+      "climate.chillDays",
+      "climate.warmthK",
+      "climate.precipitationMm",
+      "climate.limitC",
+      "site.light",
+      "site.moisture",
+      "site.soil",
+      "site.ph",
+      "site.elevationM",
+      "site.notes",
+      "regions.europe-gardens",
+      "regions.north-america",
+      "planting",
+      "calendar",
+      "climate.coldestMonthC"
+    ],
+    "references": [
+      {
+        "id": "pfaf-lavandula",
+        "citation": "Plants For A Future: Lavandula angustifolia, plant database entry.",
+        "url": "https://pfaf.org/user/Plant.aspx?LatinName=Lavandula+angustifolia"
+      },
+      {
+        "id": "ncsu-toolbox-size",
+        "citation": "North Carolina Extension Gardener Plant Toolbox: Lavandula angustifolia (sizes and site). Hardiness: USDA zones 5a to 9b.",
+        "url": "https://plants.ces.ncsu.edu/plants/lavandula-angustifolia/"
+      },
+      {
+        "id": "ncsu-lav",
+        "citation": "NC State Extension Plant Toolbox, Lavandula angustifolia",
+        "url": "https://plants.ces.ncsu.edu/plants/lavandula-angustifolia/"
+      },
+      {
+        "id": "tasmania-lav",
+        "citation": "Discover Tasmania, Lavender in Tasmania",
+        "url": "https://www.discovertasmania.com.au/experiences/stories/lavender-in-tasmania/"
+      }
+    ]
+  }
+}

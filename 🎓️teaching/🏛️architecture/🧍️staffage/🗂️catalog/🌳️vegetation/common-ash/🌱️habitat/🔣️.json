@@ -1,0 +1,970 @@
+{
+  "$schema": "../../../../🧬️schema/🌱️habitat/🔣️.json",
+  "version": "semio.staffage-habitat/v1",
+  "habitat": {
+    "asset": "common-ash",
+    "species": "Fraxinus excelsior L.",
+    "family": "Oleaceae",
+    "habit": "deciduous",
+    "origin": {
+      "en": "Native to most of Europe, the Caucasus, northern Anatolia and northern Iran, on fresh valley and slope soils.",
+      "de": "Heimisch in fast ganz Europa, im Kaukasus, in Nordanatolien und im Nordiran, auf frischen Tal- und Hangböden."
+    },
+    "climate": {
+      "hardinessC": -28.9,
+      "chillDays": 60,
+      "coldestMonthC": 14,
+      "warmthK": 1000,
+      "warmestMonthC": [
+        12,
+        29.5
+      ],
+      "precipitationMm": [
+        500,
+        2500
+      ],
+      "limitC": -3
+    },
+    "site": {
+      "light": "sun-to-half-shade",
+      "moisture": "fresh-to-moist",
+      "soil": {
+        "en": "Deep, nutrient-rich loam, also over limestone; tolerates short flooding",
+        "de": "Tiefgründiger, nährstoffreicher Lehm, auch über Kalk; verträgt kurze Überflutung"
+      },
+      "ph": [
+        4.5,
+        8
+      ],
+      "elevationM": [
+        0,
+        1600
+      ],
+      "spacingM": 12,
+      "notes": {
+        "en": "Young trees take shade, old trees need a free crown. Ash dieback (Hymenoscyphus fraxineus) threatens new plantings.",
+        "de": "Junge Bäume ertragen Schatten, alte brauchen eine freie Krone. Das Eschentriebsterben (Hymenoscyphus fraxineus) gefährdet Neupflanzungen."
+      }
+    },
+    "regions": [
+      {
+        "id": "europe",
+        "title": {
+          "en": "Mainland Europe",
+          "de": "Europäisches Festland"
+        },
+        "kind": "native",
+        "ring": [
+          [
+            -8.8,
+            43.2
+          ],
+          [
+            -5.8,
+            43.6
+          ],
+          [
+            -1.8,
+            43.4
+          ],
+          [
+            -1.2,
+            46
+          ],
+          [
+            -4.7,
+            48
+          ],
+          [
+            -1.5,
+            48.7
+          ],
+          [
+            1.6,
+            50.9
+          ],
+          [
+            4.5,
+            52
+          ],
+          [
+            8.5,
+            54
+          ],
+          [
+            8.2,
+            57
+          ],
+          [
+            10.6,
+            57.7
+          ],
+          [
+            12.6,
+            55.9
+          ],
+          [
+            14.2,
+            54
+          ],
+          [
+            19,
+            54.5
+          ],
+          [
+            21,
+            56.5
+          ],
+          [
+            24,
+            57.5
+          ],
+          [
+            23.5,
+            59.2
+          ],
+          [
+            29.5,
+            60
+          ],
+          [
+            37,
+            58
+          ],
+          [
+            45,
+            56
+          ],
+          [
+            46,
+            53
+          ],
+          [
+            40,
+            50
+          ],
+          [
+            35,
+            47.5
+          ],
+          [
+            31,
+            46.5
+          ],
+          [
+            28.7,
+            45
+          ],
+          [
+            28,
+            43.5
+          ],
+          [
+            28,
+            42
+          ],
+          [
+            24,
+            41
+          ],
+          [
+            21.5,
+            39
+          ],
+          [
+            19.5,
+            41
+          ],
+          [
+            14.5,
+            45
+          ],
+          [
+            12.5,
+            44.5
+          ],
+          [
+            16,
+            41.5
+          ],
+          [
+            16,
+            38.5
+          ],
+          [
+            12,
+            42
+          ],
+          [
+            8.8,
+            44.3
+          ],
+          [
+            6,
+            43.2
+          ],
+          [
+            3,
+            42.6
+          ],
+          [
+            -1.7,
+            42.7
+          ],
+          [
+            -5,
+            42.7
+          ],
+          [
+            -8.6,
+            42.2
+          ]
+        ]
+      },
+      {
+        "id": "great-britain",
+        "title": {
+          "en": "Great Britain",
+          "de": "Großbritannien"
+        },
+        "kind": "native",
+        "ring": [
+          [
+            -5.6,
+            50.1
+          ],
+          [
+            -1.2,
+            50.7
+          ],
+          [
+            1.4,
+            51.2
+          ],
+          [
+            1.7,
+            52.7
+          ],
+          [
+            0.3,
+            53.1
+          ],
+          [
+            -0.1,
+            53.6
+          ],
+          [
+            -1.6,
+            55.5
+          ],
+          [
+            -2,
+            57
+          ],
+          [
+            -4,
+            57.7
+          ],
+          [
+            -5.8,
+            56.5
+          ],
+          [
+            -5,
+            54.8
+          ],
+          [
+            -3,
+            54.5
+          ],
+          [
+            -3,
+            53.4
+          ],
+          [
+            -4.6,
+            52.9
+          ],
+          [
+            -5.2,
+            51.8
+          ],
+          [
+            -3,
+            51.4
+          ]
+        ]
+      },
+      {
+        "id": "ireland",
+        "title": {
+          "en": "Ireland",
+          "de": "Irland"
+        },
+        "kind": "native",
+        "ring": [
+          [
+            -10,
+            51.6
+          ],
+          [
+            -8.2,
+            51.8
+          ],
+          [
+            -6.4,
+            52.2
+          ],
+          [
+            -6.1,
+            53.3
+          ],
+          [
+            -6,
+            54.2
+          ],
+          [
+            -5.7,
+            54.7
+          ],
+          [
+            -7.3,
+            55.3
+          ],
+          [
+            -8.4,
+            55
+          ],
+          [
+            -8.5,
+            54.3
+          ],
+          [
+            -10,
+            54.2
+          ],
+          [
+            -9.5,
+            53.2
+          ],
+          [
+            -10.2,
+            52.2
+          ]
+        ]
+      },
+      {
+        "id": "southern-scandinavia",
+        "title": {
+          "en": "Southern Scandinavia",
+          "de": "Südskandinavien"
+        },
+        "kind": "native",
+        "ring": [
+          [
+            5.2,
+            59
+          ],
+          [
+            5,
+            61.5
+          ],
+          [
+            8,
+            63
+          ],
+          [
+            11,
+            63.5
+          ],
+          [
+            12.5,
+            61
+          ],
+          [
+            16,
+            60.8
+          ],
+          [
+            19,
+            60.2
+          ],
+          [
+            17,
+            58
+          ],
+          [
+            16.5,
+            56.3
+          ],
+          [
+            14.2,
+            55.4
+          ],
+          [
+            12.8,
+            55.9
+          ],
+          [
+            11.5,
+            58.5
+          ],
+          [
+            10.5,
+            59.6
+          ],
+          [
+            8,
+            58.1
+          ],
+          [
+            5.8,
+            58.4
+          ]
+        ]
+      },
+      {
+        "id": "caucasus-anatolia",
+        "title": {
+          "en": "Caucasus, northern Anatolia and Iran",
+          "de": "Kaukasus, Nordanatolien und Iran"
+        },
+        "kind": "native",
+        "ring": [
+          [
+            29,
+            41
+          ],
+          [
+            33.5,
+            42
+          ],
+          [
+            37,
+            41
+          ],
+          [
+            41.5,
+            41.6
+          ],
+          [
+            40,
+            43.5
+          ],
+          [
+            37.5,
+            44.7
+          ],
+          [
+            45,
+            43.5
+          ],
+          [
+            48.5,
+            42
+          ],
+          [
+            49,
+            40.5
+          ],
+          [
+            50,
+            37.3
+          ],
+          [
+            54.5,
+            36.9
+          ],
+          [
+            52,
+            36.1
+          ],
+          [
+            48.5,
+            37.8
+          ],
+          [
+            44,
+            40
+          ],
+          [
+            39,
+            40.2
+          ],
+          [
+            33,
+            40.6
+          ]
+        ]
+      },
+      {
+        "id": "north-america",
+        "title": {
+          "en": "Northeastern North America",
+          "de": "Nordöstliches Nordamerika"
+        },
+        "kind": "naturalised",
+        "ring": [
+          [
+            -81,
+            42.5
+          ],
+          [
+            -79,
+            44
+          ],
+          [
+            -76,
+            45
+          ],
+          [
+            -71,
+            47
+          ],
+          [
+            -66,
+            47
+          ],
+          [
+            -64,
+            45
+          ],
+          [
+            -67,
+            44.5
+          ],
+          [
+            -70,
+            43
+          ],
+          [
+            -71,
+            41.5
+          ],
+          [
+            -74,
+            40.5
+          ],
+          [
+            -77,
+            40
+          ],
+          [
+            -81,
+            41
+          ]
+        ]
+      },
+      {
+        "id": "new-zealand",
+        "title": {
+          "en": "New Zealand",
+          "de": "Neuseeland"
+        },
+        "kind": "naturalised",
+        "ring": [
+          [
+            166.5,
+            -46
+          ],
+          [
+            168.5,
+            -46.6
+          ],
+          [
+            171,
+            -45
+          ],
+          [
+            173,
+            -43.5
+          ],
+          [
+            174.5,
+            -41.5
+          ],
+          [
+            176.8,
+            -39.8
+          ],
+          [
+            178,
+            -38
+          ],
+          [
+            176,
+            -37.5
+          ],
+          [
+            173.5,
+            -35
+          ],
+          [
+            174.5,
+            -39
+          ],
+          [
+            172.5,
+            -40.6
+          ],
+          [
+            170,
+            -43
+          ]
+        ]
+      }
+    ],
+    "indoor": false,
+    "planting": [
+      {
+        "id": "bare-root",
+        "title": {
+          "en": "Bare-root tree",
+          "de": "Wurzelnackte Pflanze"
+        },
+        "meanC": [
+          0,
+          12
+        ],
+        "stages": [
+          "leaf-fall",
+          "dormant"
+        ],
+        "depthM": 0.3
+      },
+      {
+        "id": "root-ball",
+        "title": {
+          "en": "Balled and burlapped tree",
+          "de": "Ballenware"
+        },
+        "meanC": [
+          1,
+          15
+        ],
+        "stages": [
+          "leaf-fall",
+          "dormant",
+          "bud-swell"
+        ],
+        "depthM": 0.5
+      },
+      {
+        "id": "container",
+        "title": {
+          "en": "Container-grown tree",
+          "de": "Containerpflanze"
+        },
+        "meanC": [
+          5,
+          20
+        ],
+        "depthM": 0.4
+      },
+      {
+        "id": "seed",
+        "title": {
+          "en": "Sowing",
+          "de": "Aussaat"
+        },
+        "meanC": [
+          0,
+          14
+        ],
+        "stages": [
+          "leaf-colour",
+          "leaf-fall"
+        ],
+        "depthM": 0.02
+      }
+    ],
+    "calendar": [
+      {
+        "id": "dormant",
+        "title": {
+          "en": "Winter rest",
+          "de": "Winterruhe"
+        },
+        "description": {
+          "en": "Bare crown of stout, pale grey-green twigs with opposite, matt black, mitre-shaped buds (terminal bud 8–10 mm). Brown bunches of last year's winged keys (3–4 cm) hang on into winter; smooth grey young bark, diamond-fissured on the stem.",
+          "de": "Kahle Krone aus kräftigen, hell graugrünen Zweigen mit gegenständigen, mattschwarzen, mützenförmigen Knospen (Endknospe 8–10 mm). Braune Büschel der vorjährigen Flügelnüsse (3–4 cm) hängen bis in den Winter; junge Rinde glatt grau, am Stamm rautenförmig gefurcht."
+        },
+        "all": [
+          {
+            "kind": "after",
+            "since": "leaf-fall",
+            "days": 15
+          }
+        ]
+      },
+      {
+        "id": "bud-swell",
+        "title": {
+          "en": "Buds swelling",
+          "de": "Knospenschwellen"
+        },
+        "description": {
+          "en": "Still bare; the black flower buds along the shoots swell to 6–8 mm and crack, showing dark purple anthers. Old brown keys may still hang.",
+          "de": "Noch kahl; die schwarzen Blütenknospen entlang der Triebe schwellen auf 6–8 mm und brechen auf, dunkelviolette Staubbeutel werden sichtbar. Alte braune Flügelnüsse können noch hängen."
+        },
+        "all": [
+          {
+            "kind": "chill",
+            "since": "dormant",
+            "days": 60
+          },
+          {
+            "kind": "day-length",
+            "when": "above",
+            "hours": 10.5
+          }
+        ],
+        "latest": [
+          {
+            "kind": "day-length",
+            "when": "above",
+            "hours": 12.25
+          },
+          {
+            "kind": "mean",
+            "when": "above",
+            "valueC": 6
+          }
+        ]
+      },
+      {
+        "id": "flowering",
+        "title": {
+          "en": "Flowering",
+          "de": "Blüte"
+        },
+        "description": {
+          "en": "Before any leaf: dense tufts (3–6 cm) of tiny petal-less flowers, dark purple turning olive-yellow, on the sides of bare shoots. No green leaves.",
+          "de": "Vor dem Laub: dichte Büschel (3–6 cm) winziger Blüten ohne Kronblätter, dunkelpurpurn, später olivgelb, seitlich an den kahlen Trieben. Keine grünen Blätter."
+        },
+        "all": [
+          {
+            "kind": "warmth",
+            "since": "bud-swell",
+            "baseC": 5,
+            "sumK": 110
+          }
+        ]
+      },
+      {
+        "id": "leaf-out",
+        "title": {
+          "en": "Leafing out",
+          "de": "Blattaustrieb"
+        },
+        "description": {
+          "en": "Late and hesitant: opposite pinnate leaves unfold from the terminal buds, 8–15 cm long, soft, bronze to light yellow-green; the crown stays very open. Young green keys begin to show in loose panicles.",
+          "de": "Spät und zögernd: gegenständige Fiederblätter entfalten sich aus den Endknospen, 8–15 cm lang, weich, bronzefarben bis hell gelbgrün; die Krone bleibt sehr licht. Junge grüne Flügelnüsse erscheinen in lockeren Rispen."
+        },
+        "all": [
+          {
+            "kind": "warmth",
+            "since": "flowering",
+            "baseC": 5,
+            "sumK": 135
+          }
+        ]
+      },
+      {
+        "id": "full-leaf",
+        "title": {
+          "en": "Full leaf",
+          "de": "Volles Laub"
+        },
+        "description": {
+          "en": "Open, airy crown of pinnate leaves 20–35 cm long with 9–13 toothed leaflets, matt mid to dark green above, paler below. On fruiting trees bunches of flat green keys, 3–4 cm.",
+          "de": "Offene, luftige Krone aus 20–35 cm langen Fiederblättern mit 9–13 gesägten Fiedern, matt mittel- bis dunkelgrün, unterseits heller. An fruchtenden Bäumen Büschel flacher grüner Flügelnüsse, 3–4 cm."
+        },
+        "all": [
+          {
+            "kind": "warmth",
+            "since": "leaf-out",
+            "baseC": 5,
+            "sumK": 250
+          }
+        ]
+      },
+      {
+        "id": "fruit-ripe",
+        "title": {
+          "en": "Keys ripening",
+          "de": "Fruchtreife"
+        },
+        "description": {
+          "en": "Crown still green, slightly duller; the hanging bunches of keys turn from green to straw brown and stand out against the leaves.",
+          "de": "Krone noch grün, etwas stumpfer; die hängenden Büschel der Flügelnüsse färben sich von Grün nach Strohbraun und heben sich vom Laub ab."
+        },
+        "all": [
+          {
+            "kind": "warmth",
+            "since": "full-leaf",
+            "baseC": 5,
+            "sumK": 1300
+          }
+        ],
+        "latest": [
+          {
+            "kind": "day-length",
+            "when": "below",
+            "hours": 12.3
+          }
+        ]
+      },
+      {
+        "id": "leaf-colour",
+        "title": {
+          "en": "Autumn colour",
+          "de": "Herbstfärbung"
+        },
+        "description": {
+          "en": "Little colour: leaflets turn pale yellow-green to dull yellow, many drop still green, crown visibly thinning; brown keys conspicuous.",
+          "de": "Wenig Farbe: die Fiedern werden blass gelbgrün bis stumpf gelb, viele fallen noch grün, die Krone lichtet sich sichtbar; braune Flügelnüsse fallen auf."
+        },
+        "all": [
+          {
+            "kind": "day-length",
+            "when": "below",
+            "hours": 11.8
+          },
+          {
+            "kind": "cold",
+            "since": "fruit-ripe",
+            "baseC": 14,
+            "sumK": 45
+          }
+        ],
+        "latest": [
+          {
+            "kind": "day-length",
+            "when": "below",
+            "hours": 10.8
+          }
+        ]
+      },
+      {
+        "id": "leaf-fall",
+        "title": {
+          "en": "Leaf fall",
+          "de": "Blattfall"
+        },
+        "description": {
+          "en": "Most leaflets down within days, often after the first frost; bare leaf stalks and brown keys remain in a largely bare crown.",
+          "de": "Die meisten Fiedern fallen innerhalb weniger Tage, oft nach dem ersten Frost; in der weitgehend kahlen Krone bleiben Blattspindeln und braune Flügelnüsse."
+        },
+        "all": [
+          {
+            "kind": "cold",
+            "since": "leaf-colour",
+            "baseC": 12,
+            "sumK": 25
+          }
+        ],
+        "latest": [
+          {
+            "kind": "after",
+            "since": "leaf-colour",
+            "days": 20
+          }
+        ]
+      }
+    ],
+    "authored": "full-leaf",
+    "steady": "full-leaf",
+    "observations": [
+      {
+        "station": "frankfurt-am-main",
+        "stage": "flowering",
+        "from": 100,
+        "to": 124,
+        "reference": "hessen"
+      },
+      {
+        "station": "frankfurt-am-main",
+        "stage": "leaf-out",
+        "from": 110,
+        "to": 134,
+        "reference": "hessen"
+      },
+      {
+        "station": "london",
+        "stage": "leaf-out",
+        "from": 105,
+        "to": 145,
+        "reference": "nc-ash-leaf"
+      },
+      {
+        "station": "london",
+        "stage": "leaf-colour",
+        "from": 263,
+        "to": 297,
+        "reference": "nc-autumn-2022"
+      }
+    ],
+    "source": "literature",
+    "estimates": [
+      "climate.chillDays",
+      "climate.warmthK",
+      "climate.warmestMonthC",
+      "climate.precipitationMm",
+      "climate.limitC",
+      "site.light",
+      "site.moisture",
+      "site.soil",
+      "site.elevationM",
+      "site.spacingM",
+      "site.notes",
+      "regions.north-america",
+      "regions.new-zealand",
+      "planting",
+      "calendar",
+      "climate.coldestMonthC"
+    ],
+    "references": [
+      {
+        "id": "hessen",
+        "citation": "Häfner, A. (2012). Umweltbeobachtungs- und Klimafolgenforschungsstation Linden, Anhang 6: Beurteilungsebene Hessen, Laubbäume (mean phenophase dates 1991-2010, stations below 200 m).",
+        "url": "https://uni-giessen.de/resolveuid/7dc0949f389140cc84053777f40eb960"
+      },
+      {
+        "id": "nc-ash-leaf",
+        "citation": "Woodland Trust, Nature's Calendar. Ash, first leaf (expected UK date range).",
+        "url": "https://naturescalendar.woodlandtrust.org.uk/what-we-record-and-why/species-we-record/trees/ash/first-leaf"
+      },
+      {
+        "id": "nc-autumn-2022",
+        "citation": "Woodland Trust, Nature's Calendar. Autumn 2022 (UK average dates).",
+        "url": "https://naturescalendar.woodlandtrust.org.uk/media/2647/autumn-2022.pdf"
+      },
+      {
+        "id": "pfaf-ash",
+        "citation": "Plants For A Future. Fraxinus excelsior. Hardiness: USDA zones 5 to 8.",
+        "url": "https://pfaf.org/user/Plant.aspx?LatinName=Fraxinus+excelsior"
+      },
+      {
+        "id": "euforgen",
+        "citation": "EUFORGEN. Fraxinus excelsior: distribution and ecology.",
+        "url": "https://euforgen.org/species/fraxinus-excelsior"
+      },
+      {
+        "id": "wiki-fraxinus-excelsior",
+        "citation": "Wikipedia. Fraxinus excelsior.",
+        "url": "https://en.wikipedia.org/wiki/Fraxinus_excelsior"
+      },
+      {
+        "id": "mel",
+        "citation": "City of Melbourne open data, urban forest trees (species counts)",
+        "url": "https://data.melbourne.vic.gov.au/api/explore/v2.1/catalog/datasets/trees-with-species-and-dimensions-urban-forest/records?select=scientific_name,count(*)&group_by=scientific_name&where=search(scientific_name,%22Quercus%22)%20or%20search(scientific_name,%22Acer%22)%20or%20search(scientific_name,%22Tilia%22)%20or%20search(scientific_name,%22Aesculus%22)%20or%20search(scientific_name,%22Fagus%22)%20or%20search(scientific_name,%22excelsior%22)&limit=100"
+      },
+      {
+        "id": "tehran",
+        "citation": "Forests 15(8):1436, Phytoremediation potential of urban trees in Tehran",
+        "url": "https://mdpi.com/1999-4907/15/8/1436"
+      }
+    ]
+  }
+}

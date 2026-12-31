@@ -44,6 +44,31 @@ fn a_pick_rejects_inconsistent_counts_and_malformed_data_urls() {
 }
 
 #[test]
+fn malformed_counts_are_refused_without_replacing_a_pending_pick() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("pick-counts.json")).unwrap();
+    let base = parse_gltf_document(br#"{"asset":{"version":"2.0"},"scenes":[{"nodes":[]}]}"#).unwrap();
+    for (i, invalid) in fixture["invalid"].as_array().unwrap().iter().enumerate() {
+        let instance = 2000 + i as u32;
+        receive(&file(0, 2, "data.bin", "abcd"), &base, instance).unwrap();
+        for field in ["index", "total"] {
+            let mut args = serde_json::json!({"mode":"add","name":"other.bin","payload":"wrong","index":0,"total":2});
+            args[field] = invalid.clone();
+            let args = semio_framework_pack_json::to_dsl_value(&semio_framework_pack_json::parse(&args.to_string(), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap());
+            assert!(super::receive_controlled(&args, &base, instance, &GltfViewConfig::default(), "fixture", &mut || true).is_err(), "{field}: {invalid}");
+        }
+        let planned = receive(&file(1, 2, "model.gltf", fixture["document"].as_str().unwrap()), &base, instance).expect("original pick survives");
+        let mut after = base.clone();
+        for mutation in &planned.mutations { assert!(semio_s_artifact_stdio_contract::apply_mutation(&mut after, mutation).messages().is_empty()); }
+        assert_eq!(after.document.nodes[0].name.as_deref(), Some("kept"));
+        assert_eq!(after.buffers[0], b"abcd");
+        let glb = semio_s_artifact_stdio_gltf_model::standards::v2_0::subsets::any::io::export::encode_glb(&after).unwrap();
+        let oracle = semio_s_artifact_stdio_gltf_test_oracle::standards::v2_0::subsets::any::round_trip(&glb).unwrap();
+        let reopened = semio_s_artifact_stdio_gltf_model::standards::v2_0::subsets::any::io::import::decode_glb(&oracle).unwrap();
+        assert_eq!(reopened.buffers[0], b"abcd");
+    }
+}
+
+#[test]
 fn a_pick_refuses_a_payload_beyond_its_remaining_byte_budget() {
     let cases: serde_json::Value = serde_json::from_slice(include_bytes!("../../../../🧪️tests/🧫️fixtures/📂️natural/pick-budget.json")).unwrap();
     for case in cases.as_array().unwrap() {

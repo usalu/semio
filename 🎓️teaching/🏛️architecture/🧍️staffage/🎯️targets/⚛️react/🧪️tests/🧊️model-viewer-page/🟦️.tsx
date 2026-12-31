@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import type { Asset, Language } from "@teaching/staffage";
+import { UI_MOBILE_MEDIA_QUERY } from "@semio-tech/ui-react/chrome";
 import { ArchiveProvider } from "../../🔨️modules/🧭️context/🟦️.tsx";
 import { Viewer } from "../../🔨️modules/🎛️viewer/🟦️.tsx";
 import { translator } from "../../🔨️modules/🌐️i18n/🟦️.ts";
@@ -84,7 +85,7 @@ describe("🎚️ the viewer", () => {
   });
 
   it("puts a folded inspector before the mobile stage", () => {
-    vi.stubGlobal("matchMedia", (query: string) => ({ matches: query === "(max-width: 767px)", media: query, addEventListener() {}, removeEventListener() {} }));
+    vi.stubGlobal("matchMedia", (query: string) => ({ matches: query === UI_MOBILE_MEDIA_QUERY, media: query, addEventListener() {}, removeEventListener() {} }));
     try {
       const { container } = render(<Stateful initial={clip} patches={[]} />);
       const panel = container.querySelector<HTMLDetailsElement>("[data-viewer] > details")!;
@@ -152,7 +153,7 @@ describe("🎚️ the viewer", () => {
     expect(screen.getByRole("button", { name: ENGLISH["model.zoomIn"] })).toBeTruthy();
     expect(container.querySelector("[data-model-stage]")!.getAttribute("data-view")).toBe("dark-line");
     fireEvent.change(screen.getByRole("combobox", { name: ENGLISH["model.camera"] }), { target: { value: "front" } });
-    expect(patches.at(-1)).toEqual({ camera: "front" });
+    expect(patches.at(-1)).toEqual({ camera: "front", siteOutlook: false });
     fireEvent.click(screen.getByRole("radio", { name: "light solid" }));
     await waitFor(() => expect(container.querySelector("[data-model-stage]")!.getAttribute("data-view")).toBe("light-solid"));
     expect(container.querySelector("[data-model-stage]")!.getAttribute("data-state")).toBe("ready");

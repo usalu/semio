@@ -1,0 +1,26 @@
+{
+  "scenario": "stored-version-copy",
+  "checks": [
+    "fresh candidate boots",
+    "blank BEM model opens",
+    "blank source is listed",
+    "source identity is visible",
+    "blank checkpoint is complete",
+    "library closes before editing",
+    "prior BEM zone appears",
+    "prior BEM revision is saved",
+    "first BEM revision reopens",
+    "the first revision is actually proven",
+    "later BEM revision is saved",
+    "the retained previous checkpoint is exactly the first BEM revision",
+    "editor closes before controlled fault",
+    "controlled fault preserves prior and proof",
+    "actual startup failure offers previous copy",
+    "copied BEM model starts",
+    "document library lists the copy",
+    "copy has a new document identity",
+    "copied first revision is proven after reopening",
+    "exact prior bytes copied; source head, prior and references unchanged",
+    "injected startup refusal observed"
+  ]
+}

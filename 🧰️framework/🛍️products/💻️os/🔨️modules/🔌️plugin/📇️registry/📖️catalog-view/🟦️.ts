@@ -35,6 +35,14 @@ export function readGeneratedCatalogProjection(generatedDir = runtimeCatalogProj
   return parsePublishedCatalogProjectionV1(JSON.parse(readFileSync(join(generatedDir, GENERATED_CATALOG_PROJECTION), "utf8")));
 }
 
+/** 🎮️ Reads the two projections published by a held playground session. */
+export function readStagedPlaygroundCatalogProjectionV1(root: string): GeneratedCatalogProjection {
+  return parseGeneratedCatalogProjectionV1({
+    entries: JSON.parse(readFileSync(join(root, GENERATED_PLUGINS_PROJECTION), "utf8")),
+    playgrounds: JSON.parse(readFileSync(join(root, GENERATED_PLAYGROUNDS_PROJECTION), "utf8")),
+  });
+}
+
 /** 📚️ Reads one complete source and deployment snapshot from its committed publication. */
 export function readPublishedCatalogSnapshotV1(generatedDir: string): PublishedCatalogSnapshotV1 {
   const value: unknown = JSON.parse(readFileSync(join(generatedDir, GENERATED_CATALOG_PROJECTION), "utf8"));

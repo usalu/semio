@@ -237,12 +237,17 @@ export function clearBeamWM2(altitudeDeg: number): number {
   return sine <= 0 ? 0 : 1361 * 0.7 ** ((1 / sine) ** 0.678);
 }
 
+/** 🌡️ Estimate local hourly temperature from the modeled daily temperature range. */
+export function dayTemperatureAtHour(day: Pick<DayClimate, "minC" | "meanC" | "maxC">, hour: number): number {
+  return day.meanC + Math.cos((hour - 15) * Math.PI / 12) * (day.maxC - day.minC) / 2;
+}
+
 /** 🏞️ Thermal environment at the selected hour or the standard noon reference. `solarWM2` combines the beam normal to the sun and the diffuse sky. */
 export function environmentOf(conditions: Conditions, normals: WeatherNormals, exposure?: { readonly hour: number; readonly elevation: number }): Environment {
   const { place, day, weather } = conditions;
   const now = dailyClimate(normals, weather, day)[day - 1]!;
   const airTempC = exposure === undefined ? now.meanC + 0.75 * (now.maxC - now.meanC)
-    : now.meanC + Math.cos((exposure.hour - 15) * Math.PI / 12) * (now.maxC - now.minC) / 2;
+    : dayTemperatureAtHour(now, exposure.hour);
   const inside = weather.shelter === "room";
   const transmitted = weather.shelter === "open" ? 1 : inside ? 0.2 : 0.7;
   const altitude = exposure?.elevation ?? noonAltitudeDeg(place.latitude, day);

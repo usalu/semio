@@ -154,6 +154,20 @@ export function browserOnlyShellV1(input: Readonly<{ hostMode: boolean; hubConfi
   return input.dataDir === undefined ? !input.storage : isBrowserFolderPathV1(input.dataDir);
 }
 
+/** 📭️ Below this archive size a document holds nothing but its own start: any picture, model or sizeable work is far larger. */
+export const BROWSER_DOCUMENT_EMPTY_BYTES_V1 = 4096;
+
+/** 📚️ The saved documents worth listing: the renamed ones and those that hold something. */
+export function browserListedDocumentsV1<T extends Readonly<{ name: string | null; bytes: number }>>(documents: readonly T[]): readonly T[] {
+  return documents.filter((document) => document.name !== null || document.bytes >= BROWSER_DOCUMENT_EMPTY_BYTES_V1);
+}
+
+/** ⚖️ The size of a saved document in the reader's notation, to tell unnamed documents apart. */
+export function browserDocumentSizeTextV1(bytes: number, locale: string): string {
+  const large = bytes >= 1_000_000;
+  return new Intl.NumberFormat(locale, { style: "unit", unit: large ? "megabyte" : "kilobyte", maximumFractionDigits: large ? 1 : 0 }).format(bytes / (large ? 1_000_000 : 1_000));
+}
+
 type Copy = Readonly<Record<"en" | "de", string>>;
 
 export const BROWSER_DOCUMENT_STATE_TEXT_V1: Readonly<Record<BrowserDocumentStateV1, Copy>> = {
@@ -200,3 +214,19 @@ export const BROWSER_DOCUMENT_LABELS_V1 = {
   proceed: { en: "Continue", de: "Fortfahren" },
   unavailable: { en: "The list of saved documents cannot be read.", de: "Die Liste der gespeicherten Dokumente kann nicht gelesen werden." },
 } as const satisfies Readonly<Record<string, Copy>>;
+
+const failureListeners = new Set<() => void>();
+let failedClient: string | null = null;
+
+/** 🧯️ The open instance whose document could not be kept open, so the shell shows the failed state instead of an opening that never ends. */
+export const browserDocumentFailureV1 = Object.freeze({
+  report(clientInstanceId: string | null): void {
+    failedClient = clientInstanceId;
+    for (const listener of failureListeners) listener();
+  },
+  failed: (): string | null => failedClient,
+  subscribe(listener: () => void): () => void {
+    failureListeners.add(listener);
+    return () => void failureListeners.delete(listener);
+  },
+});

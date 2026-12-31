@@ -5,6 +5,7 @@
  * @see ./lib.ts — the meshes
  * @see ../kit/🟦️.ts — the kit
  */
+import { bunch } from "../r6/bunch.ts";
 import type { VolumeSolid } from "../../../../../../../../../🎓️teaching/🏛️architecture/🧍️staffage/🧬️schema/🟦️.ts";
 import type { Season } from "../../../../../../../../../🎓️teaching/🏛️architecture/🧍️staffage/🧬️schema/🍂️season/🟦️.ts";
 import { add, census, cross, look, mul, part, readPlant, rnd, SCALES, stage, sway, tint, turn, unit, UP, DOWN, writeSeason, GOLDEN, type Scale, type Vec } from "../kit/🟦️.ts";
@@ -37,7 +38,7 @@ function spurs(s: Scale): Spur[] {
       const at = u + 0.02 * sway(`${key}/u`);
       if (Math.abs(at - head) < 0.05) continue;
       const side = k % 2 === 0 ? 1 : -1;
-      out.push({ key, vine: n, bone, foot: add(frame.o, mul(ALONG, at)), d: unit(add(UP, add(mul(ACROSS, 0.16 * side), mul(ALONG, 0.12 * sway(`${key}/lean`))))), side });
+      out.push({ key, vine: n, bone, foot: add(frame.o, mul(ALONG, at)), d: unit(add(UP, add(mul(ACROSS, 0.16 * side), mul(ALONG, 0.26 * sway(`${key}/lean`))))), side });
     }
     return out;
   });
@@ -82,7 +83,7 @@ function tuftShell(spur: Spur, s: Scale): Shell {
 /** 〰️ The line of the shoot of a spur, `length` long: up between the catch wires with a kink at every node. */
 function shootLine(spur: Spur, length: number, step: number): Vec[] {
   const path: Vec[] = [spur.foot, add(spur.foot, mul(spur.d, CORDON_R + SPUR_M))];
-  const drift = 0.09 * sway(`${spur.key}/drift`);
+  const drift = 0.16 * sway(`${spur.key}/drift`);
   for (let i = 1, run = CORDON_R + SPUR_M; run < length; i++, run += step) {
     const last = path[path.length - 1]!;
     const pull = -last[2] * 0.35;
@@ -125,7 +126,7 @@ function clusterShell(at: Vec, side: number, length: number, key: string, s: Sca
 function shootShell(spur: Spur, s: Scale): Shell {
   const f = feat(s);
   const step = s === 50 ? 0.076 : s === 100 ? 0.076 : s === 200 ? 0.13 : 0.2;
-  const length = 0.6 * (0.88 + 0.24 * rnd(`${spur.key}/length`));
+  const length = 0.6 * (0.72 + 0.4 * rnd(`${spur.key}/length`));
   const line = shootLine(spur, length, step);
   const r = Math.max(0.0042, fine(s) ? f * 0.3 : 0.0042);
   const leaf = s === 50 ? 0.098 : s === 100 ? 0.125 : s === 200 ? 0.2 : 0.3;
@@ -135,7 +136,7 @@ function shootShell(spur: Spur, s: Scale): Shell {
     const t = (i - 2) / Math.max(1, line.length - 3);
     const side = (i % 2 === 0 ? 1 : -1) * spur.side;
     const key = `${spur.key}/leaf/${i}`;
-    shells.push(leafShell(line[i]!, side, leaf * (i === line.length - 1 ? 0.45 : 1 - 0.38 * t ** 2) * (0.9 + 0.2 * rnd(key)), key, s));
+    shells.push(leafShell(line[i]!, side, leaf * (i === line.length - 1 ? 0.45 : 1 - 0.38 * t ** 2) * (0.72 + 0.5 * rnd(key)), key, s));
     if (fine(s) && (i === 4 || i === 5) && rnd(`${spur.key}/fruitful`) < 0.75) shells.push(clusterShell(line[i]!, -side, 0.04, `${spur.key}/cluster/${i}`, s));
   }
   return join(...shells);
@@ -144,7 +145,7 @@ function shootShell(spur: Spur, s: Scale): Shell {
 /** 🌼️ The flower clusters of a spur in bloom on the stalk that follows its shoot from the cordon, so that they grow with the shoot. */
 function bloomShell(spur: Spur, s: Scale): Shell | undefined {
   if (rnd(`${spur.key}/fruitful`) >= 0.75) return undefined;
-  const line = shootLine(spur, 0.6 * (0.88 + 0.24 * rnd(`${spur.key}/length`)), 0.076);
+  const line = shootLine(spur, 0.6 * (0.72 + 0.4 * rnd(`${spur.key}/length`)), 0.076);
   if (line.length < 6) return undefined;
   const stalk = line.slice(0, 6);
   return join(tube(stalk, stalk.map(() => 0.002), 4), ...[4, 5].map((i) => clusterShell(line[i]!, -(i % 2 === 0 ? 1 : -1) * spur.side, s === 50 ? 0.065 : 0.085, `${spur.key}/cluster/${i}`, s)));
@@ -162,47 +163,13 @@ function caneShell(spur: Spur, s: Scale): Shell {
   return join(tube(line, line.map((_, i) => r * (1 - 0.5 * (i / (line.length - 1)))), 5), ...stubs);
 }
 
-/** 🍇️ A bunch of berries hanging from the cordon on a bunch bone: a shouldered cone of `rows` rings of berries. */
-function bunchShell(bone: string, s: Scale): Shell {
-  const frame = plant.frames[bone]!;
-  const side = bone.endsWith("a") ? 1 : -1;
-  const berry = s === 50 ? 0.0078 : s === 100 ? 0.012 : s === 200 ? 0.024 : 0.05;
-  const hang = unit(add(DOWN, mul(ACROSS, 0.05 * side)));
-  const top = add(frame.o, add(mul(ACROSS, 0.045 * side), [0, -0.015, 0]));
-  const shells: Shell[] = [tube([add(frame.o, [0, 0.005, 0]), add(frame.o, add(mul(ACROSS, 0.03 * side), [0, 0.012, 0])), add(top, mul(hang, 0.03))], [0.0035, 0.003, 0.003], 4)];
-  if (s === 500) return join(shells[0]!, egg(add(top, mul(hang, 0.11)), hang, ACROSS, [0.1, 0.05, 0.045], 8, 4, 0.4));
-  const length = 0.16;
-  const rows = Math.max(3, Math.round(length / (berry * 1.75)));
-  for (let i = 0; i < rows; i++) {
-    const t = (i + 0.5) / rows;
-    const ring = 0.046 * Math.sin(Math.PI * Math.min(1, 0.22 + 0.85 * t) ** 0.8) * (1 - 0.45 * t);
-    const count = Math.max(1, Math.round((2 * Math.PI * ring) / (berry * 2.05)));
-    for (let k = 0; k < count; k++) {
-      const out = turn(ALONG, hang, (k * 2 * Math.PI) / count + i * 1.3 + 0.5 * sway(`${bone}/${s}/${i}/${k}`));
-      shells.push(egg(add(add(top, mul(hang, 0.025 + length * t)), mul(out, count === 1 ? 0 : ring)), hang, out, [berry, berry, berry], 4, 1));
-    }
-  }
-  return join(...shells);
-}
-
-/** 🎨️ Patches of leaves that turn before the rest: flat masses on the two faces of the leaf wall, over the leaf masses of the plant chosen by `pick`. */
-function patches(s: Scale, id: string, pick: (centreY: number, key: string) => boolean): VolumeSolid[] {
-  return plant.levels[s].masses.flatMap((m) => [1, -1].flatMap((side) => (s === 50 ? [0, 1] : [0]).flatMap((k) => {
-    const key = `${id}/${m.id}/${side}/${k}`;
-    if (!pick(m.centre[1], key)) return [];
-    const long = Math.max(0.07 + 0.07 * rnd(key), feat(s) * 0.8);
-    const short = Math.max(long * (0.45 + 0.35 * rnd(`${key}/w`)), feat(s) * 0.6);
-    const [x, y] = [m.centre[0] + 0.16 * sway(`${key}/x`), Math.min(1.7, Math.max(0.92, m.centre[1] + 0.13 * sway(`${key}/y`)))];
-    const skin = Math.max(0, ...plant.levels[s].masses.map((other) => {
-      const reach = (axis: number): number => Math.abs(other.axes[0]![axis]!) * other.radii[0] + Math.abs(other.axes[1]![axis]!) * other.radii[1] + Math.abs(other.axes[2]![axis]!) * other.radii[2];
-      const inside = 1 - ((x - other.centre[0]) / reach(0)) ** 2 - ((y - other.centre[1]) / reach(1)) ** 2;
-      return inside <= 0 ? 0 : side * other.centre[2] + reach(2) * Math.sqrt(inside);
-    }));
-    if (skin < 0.08) return [];
-    const centre: Vec = [x, y, side * (skin - 0.025)];
-    const lay = unit([Math.cos(3 * rnd(`${key}/turn`)), Math.sin(3 * rnd(`${key}/turn`)), 0]);
-    return [solid(plant, m.bone, `${id}-${m.id.replace("canopy-", "")}-${side > 0 ? "l" : "r"}${k}`, egg(centre, ACROSS, lay, [0.042, long, short], s === 50 ? 9 : 7, 3, 0.25 * rnd(`${key}/pinch`)), { material: "vine-leaf-yellow", tone: 0.7 })];
-  })));
+/** 🎨️ Leaves that turn before the rest: copies of single leaves of the wall that `pick` chooses, 4 mm in front of them. */
+function patches(s: Scale, id: string, pick: (leaf: string) => boolean): VolumeSolid[] {
+  const volume = plant.asset.volumes[`${s}`];
+  return (volume.status === "authored" ? volume.body : []).filter((leaf) => /^leaf-(low|mid|lit|dim)-[fb]-/u.test(leaf.id) && pick(leaf.id)).map((leaf) => {
+    const { id: name, material: _m, tone: _t, role: _r, ...rest } = leaf;
+    return { ...rest, id: `${id}-${name.slice(5)}`, material: "vine-leaf-yellow", tone: 0.7, role: "body", transform: { translation: [0, 0, (name.includes("-f-") ? -1 : 1) * (s <= 100 ? 0.004 : 0.012)] } } as VolumeSolid;
+  });
 }
 
 /** 🍂️ Fallen leaves at the foot of every trunk: one mesh a vine, a leaf against the trunk and the rest lying around it. */
@@ -256,9 +223,9 @@ const parts = [
   part("leaf-tufts", { en: "Leaf tufts at bud burst", de: "Blattbüschel beim Austrieb" }, "base", 0.05, { 50: spurSolids("tuft", tuftShell, { material: "vine-flush", tone: 0.7 })(50), 100: spurSolids("tuft", tuftShell, { material: "vine-flush", tone: 0.7 })(100) }, { en: "Each spur one mesh that the stage resizes about its foot: two tufts of three folded leaves, 3 to 4 cm at full size at 1:50, half as large again at 1:100; 1:200 and 1:500: below the printable feature.", de: "Jeder Zapfen ein Netz, das die Phase um seinen Fusspunkt skaliert: zwei Büschel aus drei gefalteten Blättern, in voller Grösse 3 bis 4 cm bei 1:50, um die Hälfte grösser bei 1:100; 1:200 und 1:500: unter der druckbaren Grösse." }, "leaves"),
   part("shoots", { en: "Green shoots with lobed leaves", de: "Grüne Triebe mit gelappten Blättern" }, "base", 6, scales(spurSolids("shoot", shootShell, { material: "vine-shoot", tone: 0.6 })), { en: "Each spur carries one shoot as one mesh, 60 cm at full size, resized about its foot on the cordon: a cane of 8 mm kinked at the nodes, a five-lobed leaf of 6 to 9 cm at every node on alternating sides, small flower clusters opposite the third and fourth leaf. 1:100: a leaf of 12 cm at every second node; 1:200: shoots every 20 cm with leaves of 20 cm; 1:500: every 33 cm with leaves of 30 cm.", de: "Jeder Zapfen trägt einen Trieb als ein Netz, in voller Grösse 60 cm, um seinen Fusspunkt am Kordon skaliert: eine Rute von 8 mm mit Knick an den Knoten, an jedem Knoten wechselständig ein fünflappiges Blatt von 6 bis 9 cm, kleine Gescheine gegenüber dem dritten und vierten Blatt. 1:100: ein Blatt von 12 cm an jedem zweiten Knoten; 1:200: Triebe alle 20 cm mit Blättern von 20 cm; 1:500: alle 33 cm mit Blättern von 30 cm." }, "leaves"),
   part("flower-clusters", { en: "Flower clusters", de: "Gescheine in Blüte" }, "base", 0.2, { 50: spurSolids("bloom", bloomShell, { material: "vine-flower", tone: 0.78 })(50), 100: spurSolids("bloom", bloomShell, { material: "vine-flower", tone: 0.78 })(100) }, { en: "1:50: on three of four shoots two loose cones of six knots, 6.5 cm at full size and 10 cm when the stage has grown them, on a stalk that follows the shoot from the cordon; 1:100: three knots, 8.5 cm; 1:200 and 1:500: below the printable feature.", de: "1:50: an drei von vier Trieben zwei lockere Kegel aus sechs Knäueln, in voller Grösse 6,5 cm und 10 cm, wenn die Phase sie hat wachsen lassen, an einem Stiel, der dem Trieb vom Kordon aus folgt; 1:100: drei Knäuel, 8,5 cm; 1:200 und 1:500: unter der druckbaren Grösse." }, "bunches"),
-  part("bunches", { en: "Bunches of berries", de: "Trauben aus Beeren" }, "base", 2.4, scales((s) => bunchBones.map((bone) => solid(plant, bone, `berries-${bone.replace("bunch-", "")}`, bunchShell(bone, s), { material: "grape-berry", tone: 0.2 }))), { en: "Each bunch one mesh on its stalk from the cordon, 16 cm long, shouldered. 1:50: about fifty berries of 15.6 mm (true 14 mm); 1:100: berries of 24 mm; 1:200: of 48 mm; 1:500: one mass of 20 by 10 cm.", de: "Jede Traube ein Netz an ihrem Stiel vom Kordon, 16 cm lang, geschultert. 1:50: rund fünfzig Beeren von 15,6 mm (wahr 14 mm); 1:100: Beeren von 24 mm; 1:200: von 48 mm; 1:500: eine Masse von 20 auf 10 cm." }, "bunches"),
-  part("turning-leaves", { en: "Lower leaves turning first", de: "Untere Blätter, die zuerst färben" }, "centre", 0.5, scales((s) => patches(s, "turning", (y, key) => y < 1.15 && rnd(key) < 0.6)), { en: "Flat masses on both faces of the leaf wall over the lower leaf lobes of the plant at this scale: irregular ovals of 14 to 28 cm, two a lobe at 1:50, one at coarser scales, three of five kept.", de: "Flache Massen auf beiden Seiten der Laubwand über den unteren Blattlappen der Pflanze in diesem Massstab: unregelmässige Ovale von 14 bis 28 cm, zwei je Lappen bei 1:50, eines bei gröberen Massstäben, drei von fünf behalten." }, "leaves"),
-  part("red-leaves", { en: "Red-brown leaf patches", de: "Rotbraune Laubflecken" }, "centre", 0.5, scales((s) => patches(s, "red", (y, key) => y >= 1.15 && rnd(key) < 0.4)), { en: "Flat masses on both faces of the leaf wall over the upper leaf lobes of the plant at this scale: irregular ovals of 14 to 28 cm, two of five kept.", de: "Flache Massen auf beiden Seiten der Laubwand über den oberen Blattlappen der Pflanze in diesem Massstab: unregelmässige Ovale von 14 bis 28 cm, zwei von fünf behalten." }, "leaves"),
+  part("bunches", { en: "Bunches of berries", de: "Trauben aus Beeren" }, "base", 2.4, scales((s) => bunchBones.flatMap((bone) => (s === 500 ? [0] : [0, 1, 2]).map((k) => bunch(s, bone, `berries-${bone.replace("bunch-", "")}-${k}`, k, { tone: 0.2 }).solid))), { en: "Each bunch one shouldered, knobbly spindle on its stalk from the cordon, 16 to 21 cm long and 12 cm wide, wider at the coarse scales.", de: "Jede Traube eine geschulterte, höckerige Spindel an ihrem Stiel vom Kordon, 16 bis 21 cm lang und 12 cm breit, in den groben Maßstäben breiter." }, "bunches"),
+  part("turning-leaves", { en: "Lower leaves turning first", de: "Untere Blätter, die zuerst färben" }, "centre", 0.5, scales((s) => patches(s, "turning", (leaf) => leaf.includes("-low-") && rnd(`turning/${leaf}`) < 0.36)), { en: "Every scale: every third leaf of the lower zone of the wall, repeated in front of itself in its autumn dress.", de: "Alle Maßstäbe: jedes dritte Blatt der unteren Zone der Laubwand, vor sich selbst im Herbstkleid wiederholt." }, "leaves"),
+  part("red-leaves", { en: "Red-brown leaf patches", de: "Rotbraune Laubflecken" }, "centre", 0.5, scales((s) => patches(s, "red", (leaf) => !leaf.includes("-low-") && rnd(`red/${leaf}`) < 0.13)), { en: "Every scale: one leaf in eight above the lower zone, repeated in front of itself.", de: "Alle Maßstäbe: jedes achte Blatt über der unteren Zone, vor sich selbst wiederholt." }, "leaves"),
   part("canes", { en: "Bare canes in the wires", de: "Kahle Ruten in den Drähten" }, "base", 3, { 50: spurSolids("cane", caneShell, { material: "vine-cane", tone: 0.62 }, () => ({ slender: true }))(50), 100: spurSolids("cane", caneShell, { material: "vine-cane", tone: 0.62 }, () => ({ slender: true }))(100), 200: spurSolids("cane", caneShell, { material: "vine-cane", tone: 0.62 }, () => ({ slender: true }))(200), 500: spurSolids("cane", caneShell, { material: "vine-cane", tone: 0.62 }, () => ({ slender: true }))(500) }, { en: "One ripened cane of about 1 m and 10 mm on every spur, kinked at the nodes, declared slender at every scale. 1:50: with two side stubs; 1:200: every 20 cm; 1:500: every 33 cm.", de: "Eine ausgereifte Rute von etwa 1 m und 10 mm auf jedem Zapfen, mit Knick an den Knoten, in jedem Massstab als schlank deklariert. 1:50: mit zwei Geiztriebstummeln; 1:200: alle 20 cm; 1:500: alle 33 cm." }, "vine-wood"),
   part("fallen-leaves", { en: "Fallen leaves at the trunks", de: "Falllaub an den Stämmen" }, "centre", 0.6, scales(litter), { en: "One mesh a vine: lobed leaves of 11 cm lying around the trunk foot, one against the trunk. 1:50: twelve; 1:100: eight; 1:200: five and 1:500: three, raised to the printable size.", de: "Ein Netz je Stock: gelappte Blätter von 11 cm um den Stammfuss, eines am Stamm. 1:50: zwölf; 1:100: acht; 1:200: fünf und 1:500: drei, auf die druckbare Grösse angehoben." }),
   part("snow", { en: "Snow on posts and cordons", de: "Schnee auf Pfählen und Kordons" }, "centre", 6, scales(snow), { en: "A cap on each post head and a ridge along the top of every cordon at every scale.", de: "Eine Haube auf jedem Pfahlkopf und ein Grat auf jedem Kordon in jedem Massstab." }),
@@ -266,8 +233,8 @@ const parts = [
 
 const none = look(0);
 type L = ReturnType<typeof look>;
-const wall = (low: L, mid: L = low, top: L = mid) => ({ "canopy-low": low, canopy: mid, "canopy-top": top });
-const GREEN = "vine-leaf", LIME = "vine-leaf-lime", LEMON = "vine-leaf-lemon", YELLOW = "vine-leaf-yellow", OCHRE = "vine-leaf-ochre", ORANGE = "vine-leaf-orange", RED = "vine-leaf-red", BROWN = "vine-leaf-brown";
+const wall = (low: L, mid: L = low, top: L = mid, shade: L = low, bearing: L = look(1)) => ({ "summer-shoots": bearing, "canopy-low": low, canopy: mid, "canopy-top": top, "canopy-shade": shade });
+const DEEP = "vine-leaf-deep", FRESH = "vine-leaf-fresh", GREEN = "vine-leaf", LIME = "vine-leaf-lime", LEMON = "vine-leaf-lemon", YELLOW = "vine-leaf-yellow", OCHRE = "vine-leaf-ochre", ORANGE = "vine-leaf-orange", RED = "vine-leaf-red", BROWN = "vine-leaf-brown";
 const season: Season = {
   asset: "grapevine-row",
   provenance: { author: "semio", method: "handcrafted", created: "2026-12-30", notes: { en: "Stages after the Eichhorn-Lorenz and BBCH scales of the grapevine and the habitat calendar, for a spur-pruned cordon in vertical shoot positioning: spurs, buds, tufts, shoots and canes are meshes on the cordon bones, the summer leaf wall is the plant as drawn.", de: "Phasen nach den Skalen von Eichhorn-Lorenz und BBCH der Rebe und dem Standortkalender, für einen Kordon mit Zapfenschnitt in senkrechter Triebführung: Zapfen, Augen, Büschel, Triebe und Ruten sind Netze auf den Kordonknochen, die sommerliche Laubwand ist die gezeichnete Pflanze." } },
@@ -283,6 +250,8 @@ const season: Season = {
     tint("grape-ripe", { en: "Blue-black berry with a grey bloom", de: "Blauschwarze Beere mit grauem Duftfilm" }, "#3c3b58", { emissivity: 0.95 }),
     tint("grape-veraison", { en: "Berry at veraison, flushed red-violet", de: "Beere im Farbumschlag, rotviolett überlaufen" }, "#99697c", { emissivity: 0.95 }),
     tint("grape-purple", { en: "Purple colouring berry", de: "Purpurn färbende Beere" }, "#5e4373", { emissivity: 0.95 }),
+    tint("vine-leaf-fresh", { en: "Fresh green vine leaf in the light", de: "Frischgrünes Rebblatt im Licht" }, "#75a045"),
+    tint("vine-leaf-deep", { en: "Vine leaf in the shade", de: "Rebblatt im Schatten" }, "#345828"),
     tint("vine-leaf-lime", { en: "Vine leaf paling to yellow-green", de: "Rebblatt, das zu Gelbgrün verblasst" }, "#93a640"),
     tint("vine-leaf-lemon", { en: "Greenish yellow vine leaf", de: "Grünlich gelbes Rebblatt" }, "#c2bc48"),
     tint("vine-leaf-ochre", { en: "Ochre vine leaf drying at the edge", de: "Ockerfarbenes, am Rand trocknendes Rebblatt" }, "#bd9443"),
@@ -297,33 +266,35 @@ const season: Season = {
   ],
   colours: { "vine-leaf": "#4d7836", "vine-wood": "#5c4b3d", "grape-berry": "#8fa850", "pine-post": "#a59375", "trellis-wire": "#8b9095" },
   tissues: [
-    { id: "canopy-low", title: { en: "Lower leaves of the wall, about the fruit zone", de: "Untere Blätter der Laubwand, um die Traubenzone" }, materials: ["vine-leaf"], ids: VINES.flatMap((v) => [`canopy-${v}-low`, `canopy-${v}-skirt`]), pivot: "centre" },
-    { id: "canopy", title: { en: "Leaf wall", de: "Laubwand" }, materials: ["vine-leaf"], ids: [...VINES.flatMap((v) => [`canopy-${v}$`, `canopy-${v}-band`, `canopy-${v}-core`, `canopy-${v}-end`, `canopy-${v}-join`, `canopy-${v}-mid`]), "leaves"], strokes: ["canopy-"], pivot: "centre" },
-    { id: "canopy-top", title: { en: "Hedged top of the wall", de: "Gegipfelte Oberkante der Laubwand" }, materials: ["vine-leaf"], ids: VINES.flatMap((v) => [`canopy-${v}-top`, `canopy-${v}-crest`]), pivot: "centre" },
+    { id: "canopy-low", title: { en: "Lower leaves of the wall, about the fruit zone", de: "Untere Blätter der Laubwand, um die Traubenzone" }, materials: ["vine-leaf"], ids: ["leaf-low"], pivot: "base" },
+    { id: "canopy", title: { en: "Leaf wall", de: "Laubwand" }, materials: ["vine-leaf"], ids: ["leaf-mid"], pivot: "base" },
+    { id: "canopy-top", title: { en: "Leaves in the light", de: "Blätter im Licht" }, materials: ["vine-leaf"], ids: ["leaf-lit"], pivot: "base" },
+    { id: "canopy-shade", title: { en: "Leaves in the shade and the inside of the wall", de: "Blätter im Schatten und das Innere der Laubwand" }, materials: ["vine-leaf"], ids: ["leaf-dim", "canopy-"], pivot: "centre" },
+    { id: "summer-shoots", title: { en: "Shoots the leaves of the wall sit on", de: "Triebe, an denen die Blätter der Laubwand sitzen" }, materials: ["vine-leaf"], ids: ["shoot-"], pivot: "base" },
     { id: "berries", title: { en: "Bunches as drawn", de: "Trauben wie gezeichnet" }, materials: ["grape-berry"], pivot: "centre" },
   ],
   parts,
   stages: [
-    stage(plant, "dormant", { ...wall(none), berries: none }, { spurs: look(1), ties: look(1), canes: look([1, 0]), buds: look([0, 1], [0.6, 1]), "fallen-leaves": look([1, 0.3]) }, { en: "Winter pruning takes the canes back to two-bud spurs on the tied cordons; towards spring the buds swell woolly and the cuts bleed.", de: "Der Winterschnitt nimmt die Ruten auf Zapfen zu zwei Augen an den gebundenen Kordons zurück; gegen das Frühjahr schwellen die Augen wollig, und die Schnitte bluten." }),
-    stage(plant, "bud-burst", { ...wall(none), berries: none }, { spurs: look(1), ties: look(1), buds: look([1, 0.4]), "leaf-tufts": look(1, [0.3, 1]) }, { en: "The buds open into pink-edged leaf tufts of 1 to 4 cm.", de: "Die Augen brechen zu rosa gerandeten Blattbüscheln von 1 bis 4 cm auf." }),
-    stage(plant, "shooting", { ...wall(none), berries: none }, { spurs: look(1), ties: look(1), shoots: look(1, [0.33, 1], ["vine-flush", "vine-shoot"]) }, { en: "Light green shoots grow from 20 to 60 cm between the wires; small green flower clusters show.", de: "Hellgrüne Triebe wachsen von 20 auf 60 cm zwischen den Drähten hoch; kleine grüne Gescheine zeigen sich." }),
-    stage(plant, "flowering", { ...wall(look([0, 0, 0, 0.35, 0.8])), berries: none }, { spurs: look(1), shoots: look(1, [1, 1.6], ["vine-shoot", "vine-leaf"]), "flower-clusters": look(1, [1, 1.6]) }, { en: "The shoots reach the top wire and close to a leaf wall, which thickens to the hedged masses only at the end; loose yellow-green flower clusters of 8 to 12 cm stand in the fruit zone.", de: "Die Triebe erreichen den Kopfdraht und schliessen sich zur Laubwand, die sich erst am Ende zu den gegipfelten Massen verdichtet; lockere gelbgrüne Gescheine von 8 bis 12 cm stehen in der Traubenzone." }),
-    stage(plant, "fruit-green", { ...wall(look([0.8, 1, 1, 1])), berries: look([0, 1, 1, 1, 1, 1, 1, 1, 1]) }, { shoots: look([1, 0.3, 0, 0, 0], 1.6, "vine-leaf"), "flower-clusters": look([1, 0, 0, 0, 0], 1.6) }, { en: "The hedged leaf wall with hard green bunches, the plant as drawn.", de: "Die gegipfelte Laubwand mit harten grünen Trauben, die Pflanze wie gezeichnet." }),
-    stage(plant, "fruit-ripe", { ...wall(look(1, 1, [GREEN, GREEN, GREEN, LIME]), look(1)), berries: none }, { bunches: look(1, [0.85, 1.05], ["grape-berry", "grape-berry", "grape-veraison", "grape-purple", "grape-ripe"]), "turning-leaves": look([0, 1]) }, { en: "Veraison to harvest: the berries swell and turn from green to blue-black, the lower leaves begin to yellow.", de: "Vom Farbumschlag zur Lese: die Beeren schwellen und färben von grün nach blauschwarz, die unteren Blätter beginnen zu vergilben." }),
-    stage(plant, "autumn-colour", { ...wall(look(1, 1, [LIME, LEMON, YELLOW, YELLOW, OCHRE]), look(1, 1, [GREEN, LIME, LEMON, YELLOW]), look(1, 1, [GREEN, GREEN, LIME, LEMON, YELLOW])), berries: none }, { "turning-leaves": look(1, 1, [YELLOW, ORANGE, RED, RED]), "red-leaves": look([0.2, 1], 1, [YELLOW, YELLOW, ORANGE, RED]), shoots: look([0, 0, 1], 1.6, YELLOW) }, { en: "After the harvest the leaf wall turns yellow with red-brown patches.", de: "Nach der Lese färbt sich die Laubwand gelb mit rotbraunen Flecken." }),
-    stage(plant, "leaf-fall", { ...wall(look([1, 1, 0.8, 0.55, 0.35, 0.15, 0.05, 0, 0], 1, [OCHRE, OCHRE, BROWN]), look([1, 1, 0.55, 0.15, 0], 1, [YELLOW, OCHRE, BROWN]), look([1, 1, 0.65, 0.2, 0], 1, [YELLOW, YELLOW, OCHRE, BROWN])), berries: none }, { "turning-leaves": look([1, 0, 0, 0, 0, 0, 0, 0, 0], 1, "vine-leaf-red"), "red-leaves": look([1, 0, 0, 0, 0], 1, ["vine-leaf-red", "vine-leaf-brown"]), shoots: look([1, 1, 1, 0.7, 0.25, 0], 1.6, [YELLOW, YELLOW, OCHRE, BROWN]), spurs: look(1), ties: look(1), canes: look([0, 0, 0.3, 0.7, 1]), "fallen-leaves": look([0.2, 1]) }, { en: "The red patches go first, then the leaf masses thin to single withered leaves on the shoots and these drop; long tan canes stay standing in the wires.", de: "Die roten Flecken gehen zuerst, dann lichten sich die Laubmassen zu einzelnen welken Blättern an den Trieben, und diese fallen; lange hellbraune Ruten bleiben in den Drähten stehen." }),
+    stage(plant, "dormant", { ...wall(none, none, none, none, none), berries: none }, { spurs: look(1), ties: look(1), canes: look([1, 0]), buds: look([0, 1], [0.6, 1]), "fallen-leaves": look([1, 0.3]) }, { en: "Winter pruning takes the canes back to two-bud spurs on the tied cordons; towards spring the buds swell woolly and the cuts bleed.", de: "Der Winterschnitt nimmt die Ruten auf Zapfen zu zwei Augen an den gebundenen Kordons zurück; gegen das Frühjahr schwellen die Augen wollig, und die Schnitte bluten." }),
+    stage(plant, "bud-burst", { ...wall(none, none, none, none, none), berries: none }, { spurs: look(1), ties: look(1), buds: look([1, 0.4]), "leaf-tufts": look(1, [0.3, 1]) }, { en: "The buds open into pink-edged leaf tufts of 1 to 4 cm.", de: "Die Augen brechen zu rosa gerandeten Blattbüscheln von 1 bis 4 cm auf." }),
+    stage(plant, "shooting", { ...wall(none, none, none, none, none), berries: none }, { spurs: look(1), ties: look(1), shoots: look(1, [0.33, 1], ["vine-flush", "vine-shoot"]) }, { en: "Light green shoots grow from 20 to 60 cm between the wires; small green flower clusters show.", de: "Hellgrüne Triebe wachsen von 20 auf 60 cm zwischen den Drähten hoch; kleine grüne Gescheine zeigen sich." }),
+    stage(plant, "flowering", { ...wall(look([0, 0, 0, 0.35, 0.8], 1, FRESH), look([0, 0, 0, 0.35, 0.8], 1, FRESH), look([0, 0, 0, 0.35, 0.8], 1, LIME), look([0, 0, 0, 0.35, 0.8], 1, GREEN), look([0, 0, 1, 1, 1], 1, FRESH)), berries: none }, { spurs: look(1), shoots: look(1, [1, 1.6], ["vine-shoot", "vine-leaf"]), "flower-clusters": look(1, [1, 1.6]) }, { en: "The shoots reach the top wire and close to a leaf wall, which thickens to the hedged masses only at the end; loose yellow-green flower clusters of 8 to 12 cm stand in the fruit zone.", de: "Die Triebe erreichen den Kopfdraht und schliessen sich zur Laubwand, die sich erst am Ende zu den gegipfelten Massen verdichtet; lockere gelbgrüne Gescheine von 8 bis 12 cm stehen in der Traubenzone." }),
+    stage(plant, "fruit-green", { ...wall(look([0.8, 1, 1, 1], 1, [FRESH, GREEN]), look([0.8, 1, 1, 1], 1, [FRESH, GREEN]), look([0.8, 1, 1, 1], 1, [LIME, FRESH]), look([0.8, 1, 1, 1], 1, [GREEN, DEEP])), berries: look([0, 1, 1, 1, 1, 1, 1, 1, 1]) }, { shoots: look([1, 0.3, 0, 0, 0], 1.6, "vine-leaf"), "flower-clusters": look([1, 0, 0, 0, 0], 1.6) }, { en: "The hedged leaf wall with hard green bunches, the plant as drawn.", de: "Die gegipfelte Laubwand mit harten grünen Trauben, die Pflanze wie gezeichnet." }),
+    stage(plant, "fruit-ripe", { ...wall(look(1, 1, [GREEN, GREEN, GREEN, LIME]), look(1), look(1, 1, FRESH), look(1, 1, DEEP)), berries: none }, { bunches: look(1, [0.85, 1.05], ["grape-berry", "grape-berry", "grape-veraison", "grape-purple", "grape-ripe"]), "turning-leaves": look([0, 1]) }, { en: "Veraison to harvest: the berries swell and turn from green to blue-black, the lower leaves begin to yellow.", de: "Vom Farbumschlag zur Lese: die Beeren schwellen und färben von grün nach blauschwarz, die unteren Blätter beginnen zu vergilben." }),
+    stage(plant, "autumn-colour", { ...wall(look(1, 1, [LIME, LEMON, YELLOW, YELLOW, OCHRE]), look(1, 1, [GREEN, LIME, LEMON, YELLOW]), look(1, 1, [FRESH, LIME, LEMON, YELLOW]), look(1, 1, [DEEP, GREEN, LIME, LIME, LEMON])), berries: none }, { "turning-leaves": look(1, 1, [YELLOW, YELLOW, ORANGE, RED]), "red-leaves": look([0.2, 1], 1, [YELLOW, YELLOW, ORANGE, RED]), shoots: look([0, 0, 1], 1.6, YELLOW) }, { en: "After the harvest the leaf wall turns yellow with red-brown patches.", de: "Nach der Lese färbt sich die Laubwand gelb mit rotbraunen Flecken." }),
+    stage(plant, "leaf-fall", { ...wall(look([1, 1, 0.8, 0.5, 0.25, 0.08, 0, 0, 0], 1, [OCHRE, OCHRE, BROWN]), look([1, 1, 0.5, 0.1, 0, 0], 1, [YELLOW, OCHRE, BROWN]), look([1, 1, 0.6, 0.15, 0, 0], 1, [YELLOW, YELLOW, OCHRE, BROWN]), look([1, 0.9, 0.4, 0, 0], 1, [LEMON, OCHRE, BROWN]), look([1, 1, 1, 1, 0], 1, "vine-cane")), berries: none }, { "turning-leaves": look([1, 0, 0, 0, 0, 0, 0, 0, 0], 1, "vine-leaf-red"), "red-leaves": look([1, 0, 0, 0, 0], 1, ["vine-leaf-red", "vine-leaf-brown"]), shoots: look([1, 1, 1, 0.7, 0.25, 0], 1.6, [YELLOW, YELLOW, OCHRE, BROWN]), spurs: look(1), ties: look(1), canes: look([0, 0, 0.3, 0.7, 1]), "fallen-leaves": look([0.2, 1]) }, { en: "The red patches go first, then the leaf masses thin to single withered leaves on the shoots and these drop; long tan canes stay standing in the wires.", de: "Die roten Flecken gehen zuerst, dann lichten sich die Laubmassen zu einzelnen welken Blättern an den Trieben, und diese fallen; lange hellbraune Ruten bleiben in den Drähten stehen." }),
   ],
   weather: {
-    snow: { tissues: { "canopy-low": { share: 1, size: 0.96 }, canopy: { share: 1, size: 0.96 }, "canopy-top": { share: 1, size: 0.96 } }, parts: ["snow"], notes: { en: "Caps on the posts, a ridge on the cordons.", de: "Hauben auf den Pfählen, ein Grat auf den Kordons." } },
-    drought: { tissues: { "canopy-low": { share: 0.8, size: 0.92, material: "vine-leaf-dull" }, canopy: { share: 0.95, size: 0.92, material: "vine-leaf-dull" }, "canopy-top": { share: 0.95, size: 0.92, material: "vine-leaf-dull" }, berries: { share: 1, size: 0.85 } }, parts: [], notes: { en: "The leaves dull and the basal ones drop; the berries stay small.", de: "Die Blätter werden matt, die untersten fallen; die Beeren bleiben klein." } },
-    frost: { tissues: { "canopy-low": { share: 0.8, size: 0.85, material: "vine-leaf-frosted" }, canopy: { share: 0.8, size: 0.85, material: "vine-leaf-frosted" }, "canopy-top": { share: 0.8, size: 0.85, material: "vine-leaf-frosted" } }, parts: [], notes: { en: "Frost below -1.5 °C scorches green leaves brown.", de: "Frost unter -1,5 °C verbrennt grünes Laub braun." } },
+    snow: { tissues: { "canopy-low": { share: 1, size: 0.96 }, canopy: { share: 1, size: 0.96 }, "canopy-top": { share: 1, size: 0.96, material: "season-snow" } }, parts: ["snow"], notes: { en: "Caps on the posts, a ridge on the cordons.", de: "Hauben auf den Pfählen, ein Grat auf den Kordons." } },
+    drought: { tissues: { "canopy-low": { share: 0.8, size: 0.92, material: "vine-leaf-dull" }, canopy: { share: 0.95, size: 0.92, material: "vine-leaf-dull" }, "canopy-top": { share: 0.95, size: 0.92, material: "vine-leaf-lemon" }, "canopy-shade": { share: 1, size: 0.96, material: "vine-leaf" }, berries: { share: 1, size: 0.85 } }, parts: [], notes: { en: "The leaves dull and the basal ones drop; the berries stay small.", de: "Die Blätter werden matt, die untersten fallen; die Beeren bleiben klein." } },
+    frost: { tissues: { "canopy-low": { share: 0.8, size: 0.85, material: "vine-leaf-frosted" }, canopy: { share: 0.8, size: 0.85, material: "vine-leaf-frosted" }, "canopy-top": { share: 0.8, size: 0.85, material: "vine-leaf-frosted" }, "canopy-shade": { share: 0.9, size: 0.9, material: "vine-leaf-brown" } }, parts: [], notes: { en: "Frost below -1.5 °C scorches green leaves brown.", de: "Frost unter -1,5 °C verbrennt grünes Laub braun." } },
   },
   swatches: {
-    goofy: { "grape-veraison": "cherry", "grape-purple": "sky", "vine-leaf-lime": "grass", "vine-leaf-lemon": "sunflower", "vine-leaf-ochre": "sunflower", "vine-leaf-orange": "sunflower", "vine-cane": "shade", "vine-tie": "cream", "vine-bud": "cream", "vine-flush": "sunflower", "vine-shoot": "grass", "vine-flower": "sunflower", "grape-ripe": "sky", "vine-leaf-yellow": "sunflower", "vine-leaf-red": "cherry", "vine-leaf-brown": "shade", "vine-leaf-dull": "grass", "vine-leaf-frosted": "shade", "vine-litter": "shade", "season-snow": "cream" },
-    aquarell: { "grape-veraison": "alizarin-pale", "grape-purple": "ultramarine", "vine-leaf-lime": "sap-green-pale", "vine-leaf-lemon": "yellow-ochre-pale", "vine-leaf-ochre": "yellow-ochre", "vine-leaf-orange": "burnt-sienna-pale", "vine-cane": "burnt-sienna-pale", "vine-tie": "yellow-ochre-pale", "vine-bud": "yellow-ochre-pale", "vine-flush": "alizarin-pale", "vine-shoot": "sap-green-pale", "vine-flower": "yellow-ochre-pale", "grape-ripe": "ultramarine", "vine-leaf-yellow": "yellow-ochre", "vine-leaf-red": "alizarin", "vine-leaf-brown": "burnt-sienna", "vine-leaf-dull": "sap-green-pale", "vine-leaf-frosted": "sepia", "vine-litter": "burnt-sienna-pale", "season-snow": "paper" },
-    manga: { "grape-veraison": "tone-light", "grape-purple": "tone-dark", "vine-leaf-lime": "tone-light", "vine-leaf-lemon": "white", "vine-leaf-ochre": "tone-light", "vine-leaf-orange": "tone-light", "vine-cane": "tone-light", "vine-tie": "white", "vine-bud": "white", "vine-flush": "white", "vine-shoot": "white", "vine-flower": "white", "grape-ripe": "black", "vine-leaf-yellow": "tone-light", "vine-leaf-red": "tone-dark", "vine-leaf-brown": "tone-dark", "vine-leaf-dull": "tone-light", "vine-leaf-frosted": "tone-dark", "vine-litter": "tone-light", "season-snow": "white" },
-    futuristic: { "grape-veraison": "magenta", "grape-purple": "hull", "vine-leaf-lime": "holo", "vine-leaf-lemon": "cyan", "vine-leaf-ochre": "hull-lift", "vine-leaf-orange": "magenta", "vine-cane": "hull-lift", "vine-tie": "cyan", "vine-bud": "glow", "vine-flush": "magenta", "vine-shoot": "holo", "vine-flower": "glow", "grape-ripe": "magenta", "vine-leaf-yellow": "hull-lift", "vine-leaf-red": "magenta", "vine-leaf-brown": "hull", "vine-leaf-dull": "visor", "vine-leaf-frosted": "hull-deep", "vine-litter": "hull", "season-snow": "glow" },
-    retro: { "grape-veraison": "burnt-orange-flat", "grape-purple": "brown-black", "vine-leaf-lime": "teal-flat", "vine-leaf-lemon": "mustard-flat", "vine-leaf-ochre": "mustard-flat", "vine-leaf-orange": "burnt-orange-flat", "vine-cane": "burnt-orange-flat", "vine-tie": "cream", "vine-bud": "cream", "vine-flush": "mustard-flat", "vine-shoot": "teal-flat", "vine-flower": "cream", "grape-ripe": "brown-black", "vine-leaf-yellow": "mustard-flat", "vine-leaf-red": "burnt-orange-flat", "vine-leaf-brown": "burnt-orange-flat", "vine-leaf-dull": "teal-flat", "vine-leaf-frosted": "brown-black", "vine-litter": "burnt-orange-flat", "season-snow": "cream" },
+    goofy: { "vine-leaf-fresh": "grass", "vine-leaf-deep": "grass", "grape-veraison": "cherry", "grape-purple": "sky", "vine-leaf-lime": "grass", "vine-leaf-lemon": "sunflower", "vine-leaf-ochre": "sunflower", "vine-leaf-orange": "sunflower", "vine-cane": "shade", "vine-tie": "cream", "vine-bud": "cream", "vine-flush": "sunflower", "vine-shoot": "grass", "vine-flower": "sunflower", "grape-ripe": "sky", "vine-leaf-yellow": "sunflower", "vine-leaf-red": "cherry", "vine-leaf-brown": "shade", "vine-leaf-dull": "grass", "vine-leaf-frosted": "shade", "vine-litter": "shade", "season-snow": "cream" },
+    aquarell: { "vine-leaf-fresh": "sap-green-pale", "vine-leaf-deep": "neutral-tint", "grape-veraison": "alizarin-pale", "grape-purple": "ultramarine", "vine-leaf-lime": "sap-green-pale", "vine-leaf-lemon": "yellow-ochre-pale", "vine-leaf-ochre": "yellow-ochre", "vine-leaf-orange": "burnt-sienna-pale", "vine-cane": "burnt-sienna-pale", "vine-tie": "yellow-ochre-pale", "vine-bud": "yellow-ochre-pale", "vine-flush": "alizarin-pale", "vine-shoot": "sap-green-pale", "vine-flower": "yellow-ochre-pale", "grape-ripe": "ultramarine", "vine-leaf-yellow": "yellow-ochre", "vine-leaf-red": "alizarin", "vine-leaf-brown": "burnt-sienna", "vine-leaf-dull": "sap-green-pale", "vine-leaf-frosted": "sepia", "vine-litter": "burnt-sienna-pale", "season-snow": "paper" },
+    manga: { "vine-leaf-fresh": "white", "vine-leaf-deep": "black", "grape-veraison": "tone-light", "grape-purple": "tone-dark", "vine-leaf-lime": "tone-light", "vine-leaf-lemon": "white", "vine-leaf-ochre": "tone-light", "vine-leaf-orange": "tone-light", "vine-cane": "tone-light", "vine-tie": "white", "vine-bud": "white", "vine-flush": "white", "vine-shoot": "white", "vine-flower": "white", "grape-ripe": "black", "vine-leaf-yellow": "tone-light", "vine-leaf-red": "tone-dark", "vine-leaf-brown": "tone-dark", "vine-leaf-dull": "tone-light", "vine-leaf-frosted": "tone-dark", "vine-litter": "tone-light", "season-snow": "white" },
+    futuristic: { "vine-leaf-fresh": "cyan", "vine-leaf-deep": "hull-deep", "grape-veraison": "magenta", "grape-purple": "hull", "vine-leaf-lime": "holo", "vine-leaf-lemon": "cyan", "vine-leaf-ochre": "hull-lift", "vine-leaf-orange": "magenta", "vine-cane": "hull-lift", "vine-tie": "cyan", "vine-bud": "glow", "vine-flush": "magenta", "vine-shoot": "holo", "vine-flower": "glow", "grape-ripe": "magenta", "vine-leaf-yellow": "hull-lift", "vine-leaf-red": "magenta", "vine-leaf-brown": "hull", "vine-leaf-dull": "visor", "vine-leaf-frosted": "hull-deep", "vine-litter": "hull", "season-snow": "glow" },
+    retro: { "vine-leaf-fresh": "mustard-flat", "vine-leaf-deep": "teal-flat", "grape-veraison": "burnt-orange-flat", "grape-purple": "brown-black", "vine-leaf-lime": "teal-flat", "vine-leaf-lemon": "mustard-flat", "vine-leaf-ochre": "mustard-flat", "vine-leaf-orange": "burnt-orange-flat", "vine-cane": "burnt-orange-flat", "vine-tie": "cream", "vine-bud": "cream", "vine-flush": "mustard-flat", "vine-shoot": "teal-flat", "vine-flower": "cream", "grape-ripe": "brown-black", "vine-leaf-yellow": "mustard-flat", "vine-leaf-red": "burnt-orange-flat", "vine-leaf-brown": "burnt-orange-flat", "vine-leaf-dull": "teal-flat", "vine-leaf-frosted": "brown-black", "vine-litter": "burnt-orange-flat", "season-snow": "cream" },
   },
 };
 

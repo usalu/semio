@@ -220,6 +220,7 @@ fn artboard_scene_records(artboard: &DrawingArtboard) -> Vec<DslValue> {
     let segments = vec![PathSegment::Move { to: [0.0, 0.0] }, PathSegment::Line { to: [width, 0.0] }, PathSegment::Line { to: [width, height] }, PathSegment::Line { to: [0.0, height] }, PathSegment::Close];
     vec![DslValue::object([
         ("id".to_string(), DslValue::String("artboard:frame".to_string())),
+        ("framing".to_string(), DslValue::Bool(true)),
         ("role".to_string(), DslValue::String("overlay".to_string())),
         ("transform".to_string(), semio_framework_value::ToValue::to_value(&vec![1.0_f64, 0.0, 0.0, 1.0, 0.0, 0.0])),
         ("segments".to_string(), semio_framework_value::ToValue::to_value(&segments)),

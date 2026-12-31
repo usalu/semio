@@ -51,8 +51,8 @@ export default defineTestAdapter({
         const footers = QUERIES.flatMap((query) =>
           (["en", "de"] as const).map((language) => {
             const scene = depict(evaluate(asset, query, selector), { ...defaultDepictionOptions("realistic", "dark-line", language, asset.presentation.defaultScale, "plan"), representation: selector });
-            const line = scene.layers.flatMap((layer) => layer.items).flatMap((item) => (item.kind === "text" && item.text.startsWith("1:") ? [item.text] : []));
-            return { kind: query.kind, language, footers: line.length, caption: line[0]!.split(" · ").slice(-1)[0] };
+            const lines = scene.layers.flatMap((layer) => layer.items).flatMap((item) => (item.kind === "text" && /^title:scale(?:~|$)/u.test(item.id) ? [item.text] : []));
+            return { kind: query.kind, language, footers: lines.filter((line) => line.startsWith("1:")).length, caption: lines.join(" ").split(" · ").slice(-1)[0] };
           }),
         );
         return { projection: footers };

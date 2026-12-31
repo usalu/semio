@@ -1,0 +1,11 @@
+{
+  "id": "s.stdio.gltf.mutation.change-omitted-opaque-glb-chunks.v1",
+  "laws": {
+    "acceptance": "changed boolean applies a named mutation",
+    "rejection": "unchanged boolean returns a typed rejection",
+    "apply": "only omittedOpaqueGlbChunks changes",
+    "inverse": "direct inverse restores the base value",
+    "reference": "none",
+    "serialization": "all five facets retain this .v1 id"
+  }
+}

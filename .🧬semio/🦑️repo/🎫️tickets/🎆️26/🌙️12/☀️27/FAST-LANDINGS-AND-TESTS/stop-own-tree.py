@@ -14,6 +14,7 @@ def tree():
     return out,R
 t,R=tree()
 for p in t: print(p,R[p][1][-90:])
+sys.exit("kill rule of 31 December, 13:50: this script only lists, whoever calls it looks at the list and ends exactly those numbers in a second command")
 for s in(signal.SIGTERM,signal.SIGKILL):
     for p in t:
         try: os.kill(int(p),s)

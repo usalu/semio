@@ -1,0 +1,9 @@
+# Draw keyboard gesture modifiers
+
+The keyboard cursor now forwards Shift and Alt from each synthetic down, move and up through the same `CanvasInputModifiers` used by the physical pointer. The existing session's `modifiersChanged` listener already re-offers the held sample on modifier keydown and keyup, so it remains the sole live-toggle path.
+
+Alt+Enter now releases an already-held drag and carries Alt to the release. Alt+Enter still does not start a gesture or change click-mode ownership. Alt+arrow retains the declared lattice fine step and remains unhandled without a step; Shift stepping is unchanged. Alt+Enter depends on the browser delivering that key combination; no real-browser or operating-system shortcut claim is made.
+
+The neutral `modifier-gesture.json` cases compare the real keyboard hook and session pointer lane with physical pointer samples for constrained, centered and combined releases. A Three.js box independently checks the expected geometric bounds from captured release modifiers. Another test mounts the real scene listener and sends ordinary Shift and Alt keydown/keyup events while held, checking each preview sample. The pre-fix run `20261230T181728645Z-73068-x49cs6` reproduced missing Shift flags and the absent Alt release. Focused post-fix run `20261230T181928712Z-85054-2m1jdx` passed all four cases; the wider keyboard, host, modifier and gesture suites passed 357 tests in `20261230T182016516Z-35045-3r05w6`. These tests do not execute the native Draw shape commit. A targeted repository typecheck was requested and remains queued for host capacity.
+
+The original neutral cursor-step fixture now also records Alt in each synthetic call. After that contract update the complete targeted suites passed again: 357 tests across 15 files, run `20261230T182246857Z-78001-8dzg1b`.

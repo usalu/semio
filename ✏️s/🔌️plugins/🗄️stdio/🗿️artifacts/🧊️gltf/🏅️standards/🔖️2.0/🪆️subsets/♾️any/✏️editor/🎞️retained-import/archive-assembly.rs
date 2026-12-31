@@ -36,6 +36,7 @@ pub(super) struct ArchiveAssembly {
     package: SourceArchiveSet,
     stage: Stage,
     resources: Option<ArchiveResources>,
+    opaque_count: usize,
 }
 
 impl ArchiveAssembly {
@@ -66,8 +67,9 @@ impl ArchiveAssembly {
         let proof=receiver.release_proof().ok_or_else(||ValueError::invariant("glTF direct wire proof is absent"))?;
         if view.ordinal!=0 || !proof.matches(view.json,cx) { return Err(ValueError::invariant("glTF direct wire release changed").into()); }
         let form=match view.kind { WireKind::Json=>GltfSourceForm::Json, WireKind::Glb=>GltfSourceForm::Glb };
-        let copy=std::mem::size_of::<Stage>()+std::mem::size_of::<bool>();
+        let copy=std::mem::size_of::<Stage>()+std::mem::size_of::<bool>()+std::mem::size_of::<usize>();
         if !pay(copy,cx)? { return Ok(false); }
+        self.opaque_count=view.opaque_count;
         self.stage=Stage::ReuseSelect(form,view.json_range,view.bin_range,document as *const GltfDocument as usize);
         self.started=true;Ok(true)
     }
@@ -103,7 +105,7 @@ impl ArchiveAssembly {
                 let document=receiver.output().ok_or_else(||ValueError::invariant("glTF reused document is absent"))?;
                 if document as *const GltfDocument as usize != address { return Err(ValueError::invariant("glTF reused document changed").into()); }
                 let Some(layout)=package.glb_layout(source,archive,cx)? else{return Ok(())};
-                if layout.json.start!=json.start || json.end>layout.json.end || layout.bin!=bin { return Err(ValueError::invariant("glTF direct and package GLB layouts disagree").into()); }
+                if layout.json.start!=json.start || json.end>layout.json.end || layout.bin!=bin || layout.opaque_count!=self.opaque_count { return Err(ValueError::invariant("glTF direct and package GLB layouts disagree").into()); }
                 if bin.is_none() && document.buffers.first().is_some_and(|buffer|buffer.uri.is_none()) { return Err(ValueError::literal(ValueRefusalKind::InvalidValue,"the archived GLB first buffer requires a BIN chunk").into()); }
                 if !pay(std::mem::size_of::<Option<ArchiveResources>>()+std::mem::size_of::<Stage>(),cx)? { return Ok(()); }
                 self.resources=Some(ArchiveResources::new(bin.is_some()));self.stage=Stage::Resources(GltfSourceForm::Glb);
@@ -113,6 +115,7 @@ impl ArchiveAssembly {
             }
             Stage::Extent(GltfSourceForm::Glb) => {
                 if let Some(layout) = package.glb_layout(source, archive, cx)? {
+                    self.opaque_count = layout.opaque_count;
                     self.stage = Stage::Admit(GltfSourceForm::Glb, layout.bin.is_some(), layout.json);
                 }
             }
@@ -170,7 +173,7 @@ impl ArchiveAssembly {
                 let document = receiver.released_slot(cx).ok_or_else(|| ValueError::invariant("glTF archive document is absent"))?;
                 let buffers = self.resources.as_mut().and_then(|resources| resources.settled_slot(cx))
                     .ok_or_else(|| ValueError::invariant("glTF archive buffer directory is absent"))?;
-                if candidate.advance(document, buffers, form, cx)? { self.stage = Stage::Ready; }
+                if candidate.advance(document, buffers, form, self.opaque_count != 0, cx)? { self.stage = Stage::Ready; }
             }
             Stage::Select | Stage::ReuseSelect(..) | Stage::Ready => {}
         }

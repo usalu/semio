@@ -1,7 +1,7 @@
 import {copyFileSync, readFileSync, writeFileSync} from "node:fs";
 import {join} from "node:path";
 import {example, panel, shows, text, until, type Context, type Scenario} from "../lib.ts";
-import {command, download, energyModel, fresh, openFile} from "../files.ts";
+import {command, download, energyModel, fresh, language, openFile} from "../files.ts";
 
 const NOTICE = /Opened with \d+ skipped or approximated entries/u;
 const tree = async (context: Context) => (await panel(context, "artifact")).map(row => row.text).join(" | ");
@@ -16,7 +16,7 @@ async function opens(context: Context, label: string, path: string, names: strin
   await context.shot(label);
 }
 
-export const scenario: Scenario = {id: "import", title: "Open epJSON, IDF and gbXML, refuse other XML, export and open again", async run(context) {
+export const scenario: Scenario = {id: "import", title: "Open Energy JSON, epJSON, IDF and gbXML, refuse other XML, export and open again", async run(context) {
   await fresh(context);
   const epjson = energyModel("tests", "fixtures", "bestest-600", "model.epJSON"), idf = energyModel("io", "export", "idf", "tests", "1ZoneUncontrolled.idf");
   const imperial = energyModel("io", "import", "deserializers", "artifacts", "xml", "1.0", "gbxml", "tests", "fixtures", "imperial-two-rooms.xml");
@@ -26,14 +26,87 @@ export const scenario: Scenario = {id: "import", title: "Open epJSON, IDF and gb
 
   await opens(context, "epJSON", epjson, ["South Wall", "Roof", "South Window West"], false);
   await opens(context, "IDF", idf, ["ZONE ONE", "Zn001:Wall001"], false);
+  const nativeModel = JSON.parse(readFileSync(energyModel("tests", "fixtures", "bestest-600", "model.json"), "utf8"));
+  for (const [label, file, prefix, zone] of [
+    ["native Energy JSON", "native-energy-model.json", "", "Native JSON import zone"],
+    ["UTF-8 BOM native Energy JSON", "native-energy-model-bom.json", "\uFEFF", "BOM JSON import zone"],
+  ] as const) {
+    const path = join(context.out, file);
+    nativeModel.zones[0].name = zone;
+    writeFileSync(path, prefix + JSON.stringify({
+      schema: "energy.model", model: nativeModel, referencedModel: null, weatherLink: null, portableWeather: null,
+    }));
+    await opens(context, label, path, [zone, "South Wall", "South Window West"], false);
+  }
   await opens(context, "gbXML", gbxml, ["a-south", "South window"], true);
   await opens(context, "gbXML saved as xml", imperial, ["a-south", "South window"], true);
+  const qualified = join(context.out, "qualified-two-rooms.gbxml");
+  const originalXml = readFileSync(imperial, "utf8");
+  writeFileSync(qualified, originalXml.replace("<gbXML ", '<building:gbXML xmlns:building="http://www.gbxml.org/schema" ').replace("</gbXML>", "</building:gbXML>"));
+  const previousWarning = context.page.locator('[data-semio-transient-notice][data-notice-code="energy.import.report"]');
+  if (await previousWarning.isVisible()) await previousWarning.getByRole("button").last().click({timeout: 5000});
+  await opens(context, "qualified gbXML", qualified, ["a-south", "South window"], true);
+  for (const [label, orderMark, bigEndian] of [
+    ["UTF-16LE gbXML", [0xff, 0xfe], false],
+    ["UTF-16BE gbXML", [0xfe, 0xff], true],
+  ] as const) {
+    if (await previousWarning.isVisible()) await previousWarning.getByRole("button").last().click({timeout: 5000});
+    const encoded = Buffer.from(originalXml.replace("UTF-8", "UTF-16"), "utf16le");
+    if (bigEndian) encoded.swap16();
+    const path = join(context.out, bigEndian ? "two-rooms-be.gbxml" : "two-rooms-le.gbxml");
+    writeFileSync(path, Buffer.concat([Buffer.from(orderMark), encoded]));
+    await opens(context, label, path, ["a-south", "South window"], true);
+  }
 
   const before = await tree(context);
+  const rootCases = JSON.parse(readFileSync(energyModel("io", "import", "deserializers", "artifacts", "xml", "1.0", "gbxml", "tests", "fixtures", "root-route.json"), "utf8")) as {kind: string; xml: string; accepted: boolean}[];
+  for (const kind of ["nested root lookalike", "foreign default namespace"]) {
+    const row = rootCases.find(item => item.kind === kind && !item.accepted);
+    if (!row) throw Error("Missing gbXML root case " + kind);
+    const path = join(context.out, kind.replaceAll(" ", "-") + ".xml");
+    writeFileSync(path, row.xml);
+    const alert = context.page.locator('[data-semio-transient-notice][data-notice-code="energy.import.not-gbxml"]');
+    if (await alert.isVisible()) await alert.getByRole("button").last().click({timeout: 5000});
+    await alert.waitFor({state: "hidden", timeout: 5000});
+    await openFile(context, path);
+    const freshAlert = alert.filter({hasText: /Nothing was imported: this XML file is not a gbXML building model/u});
+    context.check(kind + " refused", await freshAlert.waitFor({state: "visible", timeout: 20_000}).then(() => true, () => false));
+    context.check(kind + " leaves model intact", await tree(context) === before);
+  }
+  const previousRefusal = context.page.locator('[data-semio-transient-notice][data-notice-code="energy.import.not-gbxml"]');
+  if (await previousRefusal.isVisible()) await previousRefusal.getByRole("button").last().click({timeout: 5000});
+  await previousRefusal.waitFor({state: "hidden", timeout: 5000});
   await openFile(context, foreign);
   context.check("wrong XML refused", await shows(context, /Nothing was imported: this XML file is not a gbXML building model/u, 20_000), (await text(context)).match(/(Nothing|refus|cannot)[^\n]{0,200}/iu)?.[0] ?? "no message");
   context.check("wrong XML changes nothing", await tree(context) === before);
+  const malformedLaw = JSON.parse(readFileSync(energyModel("editor", "file-transfer", "tests", "unit", "gbxml-refusal.json"), "utf8"));
+  const malformedCode = "energy.import.malformed-gbxml";
+  const malformed = malformedLaw.cases.find((row: {encoding: string; code: string}) => row.encoding === "utf8" && row.code === malformedCode);
+  if (!malformed) throw Error("Missing malformed gbXML browser fixture");
+  const malformedPath = join(context.out, "invalid-building.gbxml");
+  writeFileSync(malformedPath, malformed.xml);
+  const malformedAlert = context.page.locator(`[data-semio-transient-notice][data-notice-code="${malformedCode}"]`);
+  for (const locale of ["en", "de"] as const) {
+    if (!await language(context, locale) ||
+        !await until(async () => await context.page.locator("html").getAttribute("lang") === locale, 10_000, 250)) {
+      throw Error("Could not select language for the gbXML refusal check: " + locale);
+    }
+    if (await malformedAlert.isVisible()) await malformedAlert.getByRole("button").last().click({timeout: 5000});
+    await malformedAlert.waitFor({state: "hidden", timeout: 5000});
+    if (!await holds(context, ["a-south", "South window"])) throw Error("The authored gbXML model is missing before the refusal check");
+    const model = await tree(context);
+    const refusal = await openFile(context, malformedPath);
+    context.check(`${locale}: malformed gbXML accepted by the file dialog`, !refusal, refusal ?? "");
+    const localized = malformedAlert.filter({hasText: malformedLaw.labels[malformedCode][locale]});
+    context.check(`${locale}: malformed gbXML refusal is localized`, await localized.waitFor({state: "visible", timeout: 20_000}).then(() => true, () => false));
+    context.check(`${locale}: malformed gbXML leaves model intact`, await tree(context) === model);
+  }
   await context.shot("refused");
+  if (await malformedAlert.isVisible()) await malformedAlert.getByRole("button").last().click({timeout: 5000});
+  if (!await language(context, "en") ||
+      !await until(async () => await context.page.locator("html").getAttribute("lang") === "en", 10_000, 250)) {
+    throw Error("Could not restore English after the gbXML refusal check");
+  }
 
   context.check("600 loaded", await example(context, /bestest[ -]?600\b/iu) !== null);
   const original = JSON.parse(readFileSync(epjson, "utf8"));

@@ -78,6 +78,43 @@ fn tool_run_counted_unit(unit: &str) -> String {
     letters.next().map_or_else(String::new, |first| format!("{}{}:", first.to_uppercase(), letters.as_str()))
 }
 
+fn panel_action_legal(action: ToolRunAction, state: ToolRunState, publishing: bool) -> bool {
+    action.is_legal_in(Some(state)) && !(action == ToolRunAction::Abort && state == ToolRunState::Finalizing && publishing)
+}
+
+/// 🗂️ The run's log folded away: each counter and each different step line once, for a run a person follows in the tool's own
+/// windows. Its key `<group>.details` tells a shell that the run does not open the panel.
+fn tool_run_panel_details(scope: &str, locale: Locale, counters: &[PanelCounterRow<'_>], steps: &[String]) -> UiAssemblyResult<BuiltNode> {
+    let error = ui_assembly_error;
+    let title = if locale == Locale::De { "Einzelheiten" } else { "Details" };
+    let mut seen = std::collections::BTreeSet::new();
+    let lines = counters.iter().map(|(_, _, label, value)| format!("{label}: {value}")).chain(steps.iter().filter(|step| seen.insert(step.as_str())).cloned());
+    let mut rows = BuiltChildren::default();
+    for (index, line) in lines.enumerate() {
+        let item = tree_item(Label(UiText::clipped(&line))).try_id(format!("{scope}.details.{index}")).map_err(|_| error("tool-run-panel.details-id"))?.try_build().map_err(|_| error("tool-run-panel.details-item"))?;
+        rows.try_push(item).map_err(|_| error("tool-run-panel.details-rows"))?;
+    }
+    let section = tree_section(Label(UiText::clipped(title)))
+        .default_open(false)
+        .try_id(format!("{scope}.log"))
+        .map_err(|_| error("tool-run-panel.details-section-id"))?
+        .try_children(rows)
+        .map_err(|_| error("tool-run-panel.details-section"))?
+        .try_build()
+        .map_err(|_| error("tool-run-panel.details-section-build"))?;
+    let mut sections = BuiltChildren::default();
+    sections.try_push(section).map_err(|_| error("tool-run-panel.details"))?;
+    tree()
+        .try_label(title)
+        .map_err(|_| error("tool-run-panel.details-label"))?
+        .try_id(format!("{scope}.details"))
+        .map_err(|_| error("tool-run-panel.details-tree-id"))?
+        .try_children(sections)
+        .map_err(|_| error("tool-run-panel.details-tree"))?
+        .try_build()
+        .map_err(|_| error("tool-run-panel.details-build"))
+}
+
 /// 🪧️ One run's panel group (§2.6); an aborted run keeps only its status and its buttons: polite status, progressbar, real buttons with `aria-keyshortcuts` addressing the
 /// run by id, step log (live off) and a keyboard-navigable trace list; every id is scoped `framework.toolRun.<run>.`.
 ///
@@ -164,7 +201,14 @@ pub(super) fn tool_run_panel_group<A: ArtifactApp>(entry: &mut ToolRunEntry<A>, 
     let (run, generation) = (entry.slot.run, entry.slot.generation);
     let mut buttons = BuiltChildren::default();
     let toggle = if state == ToolRunState::Paused { ToolRunAction::Resume } else { ToolRunAction::Pause };
-    let actions = if state.is_terminal() { vec![ToolRunAction::Start, ToolRunAction::Dismiss] } else { vec![toggle, ToolRunAction::Step, ToolRunAction::Abort, ToolRunAction::Finalize] };
+    let quiet = entry.definition.surface == semio_framework_tool_run::ToolRunSurface::Windows;
+    let actions = if state.is_terminal() {
+        vec![ToolRunAction::Start, ToolRunAction::Dismiss]
+    } else {
+        let step = (!quiet).then_some(ToolRunAction::Step);
+        let finalize = (!quiet || state == ToolRunState::Complete).then_some(ToolRunAction::Finalize);
+        [Some(toggle), step, Some(ToolRunAction::Abort), finalize].into_iter().flatten().collect()
+    };
     for action in actions {
         let mut arguments = UiMapBuilder::try_new().ok_or_else(|| error("tool-run-panel.args"))?;
         let pushed = match action {
@@ -175,7 +219,7 @@ pub(super) fn tool_run_panel_group<A: ArtifactApp>(entry: &mut ToolRunEntry<A>, 
             return Err(error("tool-run-panel.args"));
         }
         let action_id = ActionId::try_v1(controller_id, action.id()).ok_or_else(|| error("tool-run-panel.action-id"))?;
-        let legal = action.is_legal_in(Some(state));
+        let legal = panel_action_legal(action, state, entry.abort_publishing());
         let mut builder = button(Label(UiText::clipped(action.label().text(locale)))).disabled(!legal);
         builder = builder.try_id(format!("{scope}.{}", action.id())).map_err(|_| error("tool-run-panel.button-id"))?;
         builder = builder.try_shortcut(action.chord()).map_err(|_| error("tool-run-panel.button-shortcut"))?;
@@ -242,6 +286,22 @@ pub(super) fn tool_run_panel_group<A: ArtifactApp>(entry: &mut ToolRunEntry<A>, 
         .try_build()
         .map_err(|_| error("tool-run-panel.trace-build"))?;
     let mut children = BuiltChildren::default();
+    if quiet {
+        let lines: Vec<String> = panel_step_rows(native_view.as_ref().map(|view| &view.progress.steps), &entry.steps).into_iter().rev().take(TOOL_RUN_PANEL_STEP_ROWS).map(|(_, step)| tool_run_step_text(&entry.definition, step, locale)).collect();
+        let details = (!aborted).then(|| tool_run_panel_details(&scope, locale, &counter_rows, &lines)).transpose()?;
+        for child in [Some(status_node), (!aborted).then_some(bar), Some(toolbar), details].into_iter().flatten() {
+            children.try_push(child).map_err(|_| error("tool-run-panel.children"))?;
+        }
+        return column()
+            .try_label(label)
+            .map_err(|_| error("tool-run-panel.label"))?
+            .try_id(scope)
+            .map_err(|_| error("tool-run-panel.id"))?
+            .try_children(children)
+            .map_err(|_| error("tool-run-panel.children"))?
+            .try_build()
+            .map_err(|_| error("tool-run-panel.build"));
+    }
     for child in [Some(status_node), (!aborted).then_some(bar), (!aborted).then_some(count_group)].into_iter().flatten() {
         children.try_push(child).map_err(|_| error("tool-run-panel.children"))?;
     }
@@ -278,3 +338,7 @@ mod step_key_tests;
 #[cfg(test)]
 #[path = "🧪️tests/🔬️counter-display/🦀️.rs"]
 mod counter_display_tests;
+
+#[cfg(test)]
+#[path = "🧪️tests/🔬️abort-boundary/🦀️.rs"]
+mod abort_boundary_tests;

@@ -148,8 +148,20 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
         let grant=cx.retained_grant();
         if !self.close_tool_run_finalize_owner(cx)?{return Ok(());}
         let copy=size_of::<Option<ToolRunFinalize<A>>>();if !tool_grant_funds(grant,RetirementDemand{copy_bytes:copy,depth:1,..Default::default()}){return Ok(());}
-        let entry=selected_entry_required!(self.tool_runs,"publication close")?;let(run,generation)=(entry.slot.run,entry.slot.generation);let rejected=entry.finalize.as_ref().is_some_and(|finalize|finalize.rejected);drop(entry.finalize.take());self.tool_runs.retain_original_receipt(grant,RetainedCloneProgress{copied_items:1,copied_bytes:copy,..Default::default()})?;
+        let entry = selected_entry_required!(self.tool_runs, "publication close")?;
+        let (run, generation) = (entry.slot.run, entry.slot.generation);
+        let rejected = entry.finalize.as_ref().is_some_and(|finalize| finalize.rejected);
+        let restart = entry.finalize.as_ref().is_some_and(|finalize| finalize.restart_for_child_inputs);
+        let empty = entry.member.is_none() && entry.definition.mutating && entry.finalize.as_ref().is_some_and(|finalize| !finalize.published);
+        drop(entry.finalize.take());
+        self.tool_runs.retain_original_receipt(grant, RetainedCloneProgress { copied_items: 1, copied_bytes: copy, ..Default::default() })?;
+        if restart {
+            let inputs = selected_entry!(self.tool_runs).and_then(|entry| self.live_tool_run_child_inputs(entry));
+            self.restart_tool_run_child_inputs(inputs);
+            return Ok(());
+        }
         if rejected{self.apply_tool_run_driver_event(ToolRunEvent::StoreRejected{run,generation});self.mark_tool_run_ui_dirty();return Ok(());}
+        if empty{self.apply_tool_run_driver_event(ToolRunEvent::Abort{run,generation,publishing:false});self.mark_tool_run_document_dirty();return Ok(());}
         if self.apply_tool_run_driver_event(ToolRunEvent::PublicationComplete { run, generation }) == Some(ToolRunEffect::ReleaseProvisional) {
             let store_generation = self.stores.store.generation();
             let member_generation = self.shared().tool_run_member_generation();

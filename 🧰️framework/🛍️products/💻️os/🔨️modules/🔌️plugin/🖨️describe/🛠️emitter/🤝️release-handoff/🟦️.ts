@@ -117,6 +117,7 @@ export function createDescriptorEmitterReleaseJobV1(invocation:ScriptInvocation,
    leases.push(lease);
    issued.add(request);
    return Object.freeze({
+    request,
     environment:Object.freeze({[descriptorEmitterReleaseHandoffPolicyV1.environment]:JSON.stringify(request)}),
     async settle(exit:number):Promise<number>{
      requireIssuedResourceControlInvocationV1(control,invocation);

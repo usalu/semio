@@ -1,0 +1,58 @@
+[
+  {
+    "kind": "default namespace",
+    "xml": "<?xml version=\"1.0\"?><!--lead--><gbXML xmlns=\"http://www.gbxml.org/schema\"><Campus/></gbXML>",
+    "local": "gbXML",
+    "uri": "http://www.gbxml.org/schema",
+    "accepted": true
+  },
+  {
+    "kind": "prefixed root",
+    "xml": "<?xml version=\"1.0\"?><?origin local?><env:gbXML xmlns:env=\"http://www.gbxml.org/schema\"><env:Campus/></env:gbXML>",
+    "local": "gbXML",
+    "uri": "http://www.gbxml.org/schema",
+    "accepted": true
+  },
+  {
+    "kind": "unqualified root",
+    "xml": "<gbXML><Campus/></gbXML>",
+    "local": "gbXML",
+    "uri": "",
+    "accepted": true
+  },
+  {
+    "kind": "nested root lookalike",
+    "xml": "<project><gbXML xmlns=\"http://www.gbxml.org/schema\"><Campus/></gbXML></project>",
+    "local": "project",
+    "uri": "",
+    "accepted": false
+  },
+  {
+    "kind": "comment lookalike",
+    "xml": "<!--<gbXML>--><project/>",
+    "local": "project",
+    "uri": "",
+    "accepted": false
+  },
+  {
+    "kind": "root name suffix",
+    "xml": "<gbXMLexport><Campus/></gbXMLexport>",
+    "local": "gbXMLexport",
+    "uri": "",
+    "accepted": false
+  },
+  {
+    "kind": "foreign default namespace",
+    "xml": "<gbXML xmlns=\"urn:other\"><Campus/></gbXML>",
+    "local": "gbXML",
+    "uri": "urn:other",
+    "accepted": false
+  },
+  {
+    "kind": "foreign prefix namespace",
+    "xml": "<other:gbXML xmlns:other=\"urn:other\"><other:Campus/></other:gbXML>",
+    "local": "gbXML",
+    "uri": "urn:other",
+    "accepted": false
+  }
+]

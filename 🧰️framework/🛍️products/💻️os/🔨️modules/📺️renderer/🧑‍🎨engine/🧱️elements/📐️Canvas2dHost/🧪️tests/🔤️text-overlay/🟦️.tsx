@@ -9,6 +9,7 @@ import lineGoalSchema from "../🧫️fixtures/📝️text/line-goal.schema.json
 import { bisectRight, leastIndex } from "d3-array";
 import { DatabaseSync } from "node:sqlite";
 import emptyFirstLine from "../🧫️fixtures/📝️text/empty-first-line.json" with { type: "json" };
+import delayedLineLayout from "../🧫️fixtures/📝️text/delayed-line-layout.json" with { type: "json" };
 import curvedTouch from "../🧫️fixtures/📝️text/curved-touch.json" with { type: "json" };
 import imeKeys from "../🧫️fixtures/📝️text/ime-keys.json" with { type: "json" };
 import lineGoal from "../🧫️fixtures/📝️text/line-goal.json" with { type: "json" };
@@ -288,4 +289,32 @@ it("a triple press on the empty first paragraph keeps its newline", () => {
   const textarea = field()!;
   fireEvent.mouseDown(textarea, { button: 0, detail: 3, clientX: 400, clientY: 302 });
   expect([textarea.selectionStart, textarea.selectionEnd]).toEqual(emptyFirstLine.selection);
+});
+
+it.each(delayedLineLayout.cases)("leaves $key to the native field until the published geometry describes the typed value", ({ key, caret, expected, shiftKey }) => {
+  const {before,after}=delayedLineLayout;
+  const linesFor=(value:string)=>{
+    let offset=0;
+    return value.split("\n").map((line,index)=>{
+      const stops=Array.from({length:line.length+1},(_,at)=>({offset:offset+at,x:at*10}));
+      offset+=line.length+1;
+      return {top:index*20,height:20,stops};
+    });
+  };
+  using sqlite=new DatabaseSync(":memory:");
+  const oracle=sqlite.prepare(`select case when ? = 'Home'
+    then instr(?, char(10)) else length(?) end as offset`).get(key,after,after) as {offset:number};
+  expect(oracle.offset).toBe(expected);
+  expect(before.length).toBe(after.length);
+  const overlay={...corpus.overlay,value:before,lines:linesFor(before)};
+  const {field,publish}=mount(overlay);
+  const textarea=field()!;
+  fireEvent.input(textarea,{target:{value:after}});
+  textarea.setSelectionRange(caret,caret);
+  expect(fireEvent.keyDown(textarea,{key,shiftKey})).toBe(true);
+  expect([textarea.selectionStart,textarea.selectionEnd]).toEqual([caret,caret]);
+  publish({...overlay,value:after,lines:linesFor(after)});
+  textarea.setSelectionRange(caret,caret);
+  expect(fireEvent.keyDown(textarea,{key,shiftKey})).toBe(false);
+  expect([textarea.selectionStart,textarea.selectionEnd]).toEqual([expected,shiftKey?caret:expected]);
 });

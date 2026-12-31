@@ -1,0 +1,68 @@
+{
+  "cases": [
+    {
+      "name": "only reserved",
+      "quantity": 2,
+      "reserved": [
+        0,
+        1
+      ],
+      "placed": [],
+      "added": []
+    },
+    {
+      "name": "one eligible",
+      "quantity": 2,
+      "reserved": [
+        0
+      ],
+      "placed": [],
+      "added": [
+        1
+      ]
+    },
+    {
+      "name": "warm placed and reserved",
+      "quantity": 2,
+      "reserved": [
+        1
+      ],
+      "placed": [
+        0
+      ],
+      "added": []
+    }
+  ],
+  "preview": {
+    "quantity": 4,
+    "committed": {
+      "copy": 0,
+      "x": 5
+    },
+    "suggestions": [
+      {
+        "copy": 0,
+        "x": 45
+      },
+      {
+        "copy": 1,
+        "x": 35
+      },
+      {
+        "copy": 2,
+        "x": 5
+      },
+      {
+        "copy": 3,
+        "x": 65
+      }
+    ],
+    "reserved": 3,
+    "accepted": [
+      {
+        "copy": 1,
+        "x": 35
+      }
+    ]
+  }
+}

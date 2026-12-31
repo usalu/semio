@@ -1,0 +1,838 @@
+{
+  "$schema": "../../../../🧬️schema/🌱️habitat/🔣️.json",
+  "version": "semio.staffage-habitat/v1",
+  "habitat": {
+    "asset": "horse-chestnut",
+    "species": "Aesculus hippocastanum L.",
+    "family": "Sapindaceae",
+    "habit": "deciduous",
+    "origin": {
+      "en": "Native to a few mountain gorges of the Balkan peninsula (Greece, Albania, North Macedonia, eastern Bulgaria); a park and beer-garden tree throughout temperate regions.",
+      "de": "Heimisch in wenigen Gebirgsschluchten der Balkanhalbinsel (Griechenland, Albanien, Nordmazedonien, Ostbulgarien); Park- und Biergartenbaum in allen gemäßigten Gebieten."
+    },
+    "climate": {
+      "hardinessC": -34.4,
+      "chillDays": 60,
+      "coldestMonthC": 14,
+      "warmthK": 750,
+      "warmestMonthC": [
+        12.0,
+        26
+      ],
+      "precipitationMm": [
+        500,
+        2000
+      ],
+      "limitC": -3
+    },
+    "site": {
+      "light": "sun-to-half-shade",
+      "moisture": "fresh",
+      "soil": {
+        "en": "Deep, nutrient-rich loam; sensitive to road salt",
+        "de": "Tiefgründiger, nährstoffreicher Lehm; streusalzempfindlich"
+      },
+      "ph": [
+        5.5,
+        8
+      ],
+      "elevationM": [
+        0,
+        1300
+      ],
+      "spacingM": 14,
+      "notes": {
+        "en": "Dense shade; leaf miner (Cameraria ohridella) browns leaves from midsummer.",
+        "de": "Dichter Schatten; die Miniermotte (Cameraria ohridella) bräunt das Laub ab Hochsommer."
+      }
+    },
+    "regions": [
+      {
+        "id": "pindus",
+        "title": {
+          "en": "Pindus and neighbouring mountains",
+          "de": "Pindos und Nachbargebirge"
+        },
+        "kind": "native",
+        "ring": [
+          [
+            20,
+            41.3
+          ],
+          [
+            20.8,
+            41.4
+          ],
+          [
+            21.3,
+            40.9
+          ],
+          [
+            21.8,
+            40.3
+          ],
+          [
+            22.6,
+            40
+          ],
+          [
+            22.9,
+            39.2
+          ],
+          [
+            22.4,
+            38.7
+          ],
+          [
+            21.6,
+            38.8
+          ],
+          [
+            21,
+            39.4
+          ],
+          [
+            20.5,
+            39.9
+          ],
+          [
+            20.1,
+            40.4
+          ],
+          [
+            19.9,
+            40.9
+          ]
+        ]
+      },
+      {
+        "id": "eastern-bulgaria",
+        "title": {
+          "en": "Eastern Bulgaria",
+          "de": "Ostbulgarien"
+        },
+        "kind": "native",
+        "ring": [
+          [
+            26,
+            42.7
+          ],
+          [
+            26.5,
+            42.6
+          ],
+          [
+            27,
+            42.7
+          ],
+          [
+            27.5,
+            42.8
+          ],
+          [
+            27.8,
+            42.9
+          ],
+          [
+            27.8,
+            43.1
+          ],
+          [
+            27.4,
+            43.2
+          ],
+          [
+            27,
+            43.2
+          ],
+          [
+            26.6,
+            43.2
+          ],
+          [
+            26.2,
+            43.1
+          ],
+          [
+            25.9,
+            43
+          ],
+          [
+            25.9,
+            42.8
+          ]
+        ]
+      },
+      {
+        "id": "europe",
+        "title": {
+          "en": "Temperate Europe",
+          "de": "Gemäßigtes Europa"
+        },
+        "kind": "cultivated",
+        "ring": [
+          [
+            -9,
+            43
+          ],
+          [
+            -1.5,
+            43.5
+          ],
+          [
+            -4.5,
+            48.5
+          ],
+          [
+            -5.5,
+            50
+          ],
+          [
+            -10,
+            52
+          ],
+          [
+            -6,
+            57
+          ],
+          [
+            1.7,
+            52.5
+          ],
+          [
+            8,
+            55
+          ],
+          [
+            11,
+            59.5
+          ],
+          [
+            18,
+            59.5
+          ],
+          [
+            30,
+            56
+          ],
+          [
+            30,
+            47
+          ],
+          [
+            26,
+            44
+          ],
+          [
+            14,
+            45
+          ],
+          [
+            7,
+            44
+          ],
+          [
+            3,
+            43
+          ],
+          [
+            -2,
+            39
+          ],
+          [
+            -9,
+            39
+          ]
+        ]
+      },
+      {
+        "id": "north-america",
+        "title": {
+          "en": "Northeastern North America",
+          "de": "Nordöstliches Nordamerika"
+        },
+        "kind": "cultivated",
+        "ring": [
+          [
+            -92,
+            43
+          ],
+          [
+            -83,
+            41
+          ],
+          [
+            -76,
+            39
+          ],
+          [
+            -74,
+            40.5
+          ],
+          [
+            -70,
+            42
+          ],
+          [
+            -67,
+            44.5
+          ],
+          [
+            -64,
+            45.5
+          ],
+          [
+            -66,
+            48
+          ],
+          [
+            -72,
+            47.5
+          ],
+          [
+            -79,
+            46
+          ],
+          [
+            -85,
+            47
+          ],
+          [
+            -92,
+            47
+          ]
+        ]
+      },
+      {
+        "id": "pacific-northwest",
+        "title": {
+          "en": "Pacific Northwest",
+          "de": "Pazifischer Nordwesten"
+        },
+        "kind": "cultivated",
+        "ring": [
+          [
+            -124.3,
+            42
+          ],
+          [
+            -121.5,
+            42
+          ],
+          [
+            -121,
+            46
+          ],
+          [
+            -121,
+            49
+          ],
+          [
+            -124,
+            51
+          ],
+          [
+            -128,
+            52
+          ],
+          [
+            -128,
+            50.5
+          ],
+          [
+            -125,
+            48.5
+          ],
+          [
+            -124,
+            47
+          ],
+          [
+            -124.2,
+            45
+          ],
+          [
+            -124.5,
+            43.5
+          ],
+          [
+            -124.6,
+            42.8
+          ]
+        ]
+      },
+      {
+        "id": "new-zealand",
+        "title": {
+          "en": "New Zealand",
+          "de": "Neuseeland"
+        },
+        "kind": "cultivated",
+        "ring": [
+          [
+            166.5,
+            -46
+          ],
+          [
+            168.5,
+            -46.6
+          ],
+          [
+            171,
+            -45
+          ],
+          [
+            173,
+            -43.5
+          ],
+          [
+            174.5,
+            -41.5
+          ],
+          [
+            176.8,
+            -39.8
+          ],
+          [
+            178,
+            -38
+          ],
+          [
+            176,
+            -37.5
+          ],
+          [
+            173.5,
+            -35
+          ],
+          [
+            174.5,
+            -39
+          ],
+          [
+            172.5,
+            -40.6
+          ],
+          [
+            170,
+            -43
+          ]
+        ]
+      },
+      {
+        "id": "southeast-australia",
+        "title": {
+          "en": "Southeastern Australia",
+          "de": "Südostaustralien"
+        },
+        "kind": "cultivated",
+        "ring": [
+          [
+            141,
+            -38
+          ],
+          [
+            146,
+            -39
+          ],
+          [
+            147,
+            -43.5
+          ],
+          [
+            148.3,
+            -41
+          ],
+          [
+            150,
+            -37.5
+          ],
+          [
+            151.5,
+            -33
+          ],
+          [
+            150,
+            -30
+          ],
+          [
+            148,
+            -33
+          ],
+          [
+            146,
+            -36
+          ],
+          [
+            143,
+            -36
+          ],
+          [
+            141,
+            -36.5
+          ],
+          [
+            140.5,
+            -37.5
+          ]
+        ]
+      }
+    ],
+    "indoor": false,
+    "planting": [
+      {
+        "id": "bare-root",
+        "title": {
+          "en": "Bare-root tree",
+          "de": "Wurzelnackte Pflanze"
+        },
+        "meanC": [
+          0,
+          12
+        ],
+        "stages": [
+          "leaf-fall",
+          "dormant"
+        ],
+        "depthM": 0.3
+      },
+      {
+        "id": "root-ball",
+        "title": {
+          "en": "Balled and burlapped tree",
+          "de": "Ballenware"
+        },
+        "meanC": [
+          1,
+          15
+        ],
+        "stages": [
+          "leaf-fall",
+          "dormant",
+          "bud-swell"
+        ],
+        "depthM": 0.5
+      },
+      {
+        "id": "container",
+        "title": {
+          "en": "Container-grown tree",
+          "de": "Containerpflanze"
+        },
+        "meanC": [
+          5,
+          20
+        ],
+        "depthM": 0.4
+      },
+      {
+        "id": "seed",
+        "title": {
+          "en": "Sowing",
+          "de": "Aussaat"
+        },
+        "meanC": [
+          0,
+          14
+        ],
+        "stages": [
+          "autumn-colour",
+          "leaf-fall"
+        ],
+        "depthM": 0.05
+      }
+    ],
+    "calendar": [
+      {
+        "id": "dormant",
+        "title": {
+          "en": "Winter rest",
+          "de": "Winterruhe"
+        },
+        "description": {
+          "en": "Bare crown of heavy limbs with upturned tips; very thick twigs with large opposite, glossy, sticky red-brown buds (2–3 cm) and horseshoe-shaped leaf scars.",
+          "de": "Kahle Krone aus schweren Ästen mit aufgebogenen Spitzen; sehr dicke Zweige mit großen gegenständigen, glänzend klebrigen rotbraunen Knospen (2–3 cm) und hufeisenförmigen Blattnarben."
+        },
+        "all": [
+          {
+            "kind": "after",
+            "since": "leaf-fall",
+            "days": 15
+          }
+        ]
+      },
+      {
+        "id": "bud-swell",
+        "title": {
+          "en": "Buds swelling",
+          "de": "Knospenschwellen"
+        },
+        "description": {
+          "en": "The sticky buds swell to 3–4 cm, glisten and burst with pale woolly tips.",
+          "de": "Die klebrigen Knospen schwellen auf 3–4 cm, glänzen und brechen mit hellwolligen Spitzen auf."
+        },
+        "all": [
+          {
+            "kind": "chill",
+            "since": "dormant",
+            "days": 60
+          },
+          {
+            "kind": "day-length",
+            "when": "above",
+            "hours": 10.5
+          }
+        ],
+        "latest": [
+          {
+            "kind": "day-length",
+            "when": "above",
+            "hours": 12.25
+          },
+          {
+            "kind": "mean",
+            "when": "above",
+            "valueC": 6
+          }
+        ]
+      },
+      {
+        "id": "leaf-out",
+        "title": {
+          "en": "Leafing out",
+          "de": "Blattaustrieb"
+        },
+        "description": {
+          "en": "Woolly, limp hand-shaped leaves hang like folded umbrellas, 8–15 cm, light green; flower candle buds appear.",
+          "de": "Wollige, schlaffe handförmige Blätter hängen wie zusammengeklappte Schirme, 8–15 cm, hellgrün; Knospen der Blütenkerzen erscheinen."
+        },
+        "all": [
+          {
+            "kind": "warmth",
+            "since": "bud-swell",
+            "baseC": 5,
+            "sumK": 130
+          }
+        ]
+      },
+      {
+        "id": "flowering",
+        "title": {
+          "en": "Candles in bloom",
+          "de": "Blüte mit Kerzen"
+        },
+        "description": {
+          "en": "Upright white flower cones 20–30 cm all over the fully leafed crown, each flower with a yellow spot turning red.",
+          "de": "Aufrechte weiße Blütenkerzen von 20–30 cm überall in der voll belaubten Krone, jede Blüte mit gelbem, später rotem Saftmal."
+        },
+        "all": [
+          {
+            "kind": "warmth",
+            "since": "leaf-out",
+            "baseC": 5,
+            "sumK": 170
+          }
+        ]
+      },
+      {
+        "id": "full-leaf",
+        "title": {
+          "en": "Full leaf",
+          "de": "Volles Laub"
+        },
+        "description": {
+          "en": "Dense dome of palmate leaves with 5–7 leaflets of 10–25 cm, dark green; green spiny husks growing to 6 cm.",
+          "de": "Dichte Kuppel aus handförmigen Blättern mit 5–7 Fiedern von 10–25 cm, dunkelgrün; grüne stachelige Fruchtkapseln wachsen auf 6 cm."
+        },
+        "all": [
+          {
+            "kind": "after",
+            "since": "flowering",
+            "days": 22
+          }
+        ]
+      },
+      {
+        "id": "fruit-ripe",
+        "title": {
+          "en": "Conkers ripe",
+          "de": "Kastanienreife"
+        },
+        "description": {
+          "en": "Spiny husks split and drop glossy mahogany conkers (3–4 cm) with a pale scar; leaf edges browning, often mined.",
+          "de": "Stachelige Kapseln platzen und werfen glänzend mahagonibraune Kastanien (3–4 cm) mit hellem Fleck ab; Blattränder werden braun, oft von Minen befallen."
+        },
+        "all": [
+          {
+            "kind": "warmth",
+            "since": "full-leaf",
+            "baseC": 5,
+            "sumK": 1490
+          }
+        ],
+        "latest": [
+          {
+            "kind": "day-length",
+            "when": "below",
+            "hours": 12.3
+          }
+        ]
+      },
+      {
+        "id": "autumn-colour",
+        "title": {
+          "en": "Autumn colour",
+          "de": "Herbstfärbung"
+        },
+        "description": {
+          "en": "Leaflets turn yellow and rust brown from the margins, early.",
+          "de": "Die Fiedern verfärben sich früh vom Rand her gelb und rostbraun."
+        },
+        "all": [
+          {
+            "kind": "day-length",
+            "when": "below",
+            "hours": 12.3
+          },
+          {
+            "kind": "cold",
+            "since": "fruit-ripe",
+            "baseC": 14,
+            "sumK": 25
+          }
+        ],
+        "latest": [
+          {
+            "kind": "day-length",
+            "when": "below",
+            "hours": 11
+          }
+        ]
+      },
+      {
+        "id": "leaf-fall",
+        "title": {
+          "en": "Leaf fall",
+          "de": "Blattfall"
+        },
+        "description": {
+          "en": "Brown leaflets and whole leaves drop; the sticky buds for next year stand out.",
+          "de": "Braune Fiedern und ganze Blätter fallen; die klebrigen Knospen für das nächste Jahr treten hervor."
+        },
+        "all": [
+          {
+            "kind": "cold",
+            "since": "autumn-colour",
+            "baseC": 11,
+            "sumK": 45
+          }
+        ],
+        "latest": [
+          {
+            "kind": "after",
+            "since": "autumn-colour",
+            "days": 25
+          }
+        ]
+      }
+    ],
+    "authored": "flowering",
+    "steady": "full-leaf",
+    "observations": [
+      {
+        "station": "frankfurt-am-main",
+        "stage": "leaf-out",
+        "from": 89,
+        "to": 113,
+        "reference": "hessen"
+      },
+      {
+        "station": "frankfurt-am-main",
+        "stage": "flowering",
+        "from": 110,
+        "to": 134,
+        "reference": "hessen"
+      },
+      {
+        "station": "frankfurt-am-main",
+        "stage": "fruit-ripe",
+        "from": 251,
+        "to": 275,
+        "reference": "hessen"
+      },
+      {
+        "station": "frankfurt-am-main",
+        "stage": "autumn-colour",
+        "from": 263,
+        "to": 287,
+        "reference": "hessen"
+      },
+      {
+        "station": "london",
+        "stage": "leaf-out",
+        "from": 82,
+        "to": 113,
+        "reference": "nc-spring-2024"
+      }
+    ],
+    "source": "literature",
+    "estimates": [
+      "climate.chillDays",
+      "climate.warmthK",
+      "climate.precipitationMm",
+      "climate.limitC",
+      "site.light",
+      "site.moisture",
+      "site.soil",
+      "site.ph",
+      "site.elevationM",
+      "site.spacingM",
+      "site.notes",
+      "regions.europe",
+      "regions.north-america",
+      "regions.pacific-northwest",
+      "regions.new-zealand",
+      "regions.southeast-australia",
+      "planting",
+      "calendar",
+      "climate.coldestMonthC"
+    ],
+    "references": [
+      {
+        "id": "hessen",
+        "citation": "Häfner, A. (2012). Umweltbeobachtungs- und Klimafolgenforschungsstation Linden, Anhang 6: Beurteilungsebene Hessen, Laubbäume (mean phenophase dates 1991-2010, stations below 200 m).",
+        "url": "https://uni-giessen.de/resolveuid/7dc0949f389140cc84053777f40eb960"
+      },
+      {
+        "id": "nc-spring-2024",
+        "citation": "Woodland Trust, Nature's Calendar. Spring 2024 analysis (UK average dates against the 2001 benchmark).",
+        "url": "https://naturescalendar.woodlandtrust.org.uk/media/2762/cp01657-nc-spring-analysis-v3.pdf"
+      },
+      {
+        "id": "nc-aesculus-hippocastanum",
+        "citation": "North Carolina State University Extension. Gardener Plant Toolbox: Aesculus hippocastanum. Hardiness: USDA zones 4a to 7b.",
+        "url": "https://plants.ces.ncsu.edu/plants/aesculus-hippocastanum/"
+      },
+      {
+        "id": "wiki-aesculus-hippocastanum",
+        "citation": "Wikipedia. Aesculus hippocastanum.",
+        "url": "https://en.wikipedia.org/wiki/Aesculus_hippocastanum"
+      },
+      {
+        "id": "ncsu-aesculus-hippocastanum",
+        "citation": "NC State Extension Gardener Plant Toolbox, aesculus-hippocastanum",
+        "url": "https://plants.ces.ncsu.edu/plants/aesculus-hippocastanum/"
+      },
+      {
+        "id": "nyc",
+        "citation": "NYC 2015 Street Tree Census (species counts)",
+        "url": "https://data.cityofnewyork.us/resource/uvpi-gqnh.json?$select=spc_latin,count(*)&$group=spc_latin&$limit=200"
+      },
+      {
+        "id": "wiki-aesculus",
+        "citation": "Wikipedia, Aesculus hippocastanum",
+        "url": "https://en.wikipedia.org/wiki/Aesculus_hippocastanum"
+      }
+    ]
+  }
+}

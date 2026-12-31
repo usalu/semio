@@ -55,6 +55,7 @@ pub fn snapshot() -> Nest3dSnapshot {
         ],
         containers: vec![Container3d { id: "build-volume".into(), label: Some("Build volume 220 x 220 x 250".into()), shape: ContainerShape3d::Box { width: 220.0, depth: 220.0, height: 250.0 }, quantity: 1, wall_clearance: 5.0, loading_side: LoadingSide::Top, ..Default::default() }],
         rules: Rules3d { clearance: 2.0, objective: Objective3d::MinimiseExtent, min_support_ratio: 0.0, gravity: false, no_interlocking: true, cavity_nesting: true, seed: SEED, ..Default::default() },
+        waiting_reservations: Vec::new(),
         placements: [("bracket", 5.0), ("hex-spacer", 55.0), ("pyramid", 85.0), ("star", 115.0), ("wedge", 155.0)]
             .into_iter()
             .map(|(part_id, x)| Placement3d { part_id: part_id.into(), copy: 0, container_id: "build-volume".into(), container_copy: 0, pose: Pose3d { x, y: 5.0, z: 5.0, ..Default::default() }, pinned: false })

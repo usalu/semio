@@ -1,0 +1,11 @@
+# Canceling a slow stored-document startup
+
+The mounted BEM shell displayed the stalled-document recovery controls after a person canceled a slow startup when an older proven checkpoint existed. `shellBrowserStartupV1` handled the abort but its rescue decision still used `hasOpenedVersionV1`; the normal document-library opening path already guards that decision with `!signal.aborted`. This confused a deliberate cancellation with a failed drawing.
+
+The startup catch now suppresses recovery when the startup signal is aborted, checks the signal again after the asynchronous prior-version query, and clears stale `stalled` state while returning to the document library. Real load failure continues to offer recovery. No source checkpoint is changed.
+
+The actual shell and memory store DOM regression binds the real library host, creates an older proven and newer source version, stalls the real startup path, presses its visible Cancel button, and checks that no previous-copy error action appears, the source remains identical, and the created app is destroyed. It failed before the fix with the erroneous previous-copy button (`20261230T170505536Z-42288-xbrba2`). Afterward all six recovery tests passed (`20261230T170527231Z-43255-zwpj4d`), including real failure and version-copy paths. Six language-neutral cases were checked independently with SQLite (`20261230T170553335Z-44431-bmlsla`).
+
+The current shared UI source imports an absent `🌐️sphere/cavities.ts`; the ordinary renderer test failed before collecting tests (`20261230T170339218Z-38271-0j6gk8`). The ticket-local test config isolates only that unrelated import with a function that throws if called. The shell, library and store are real. This is not a full renderer or browser run; jsdom does not implement reload navigation. Re-run the registered renderer test without that stub once the shared geometry owner restores its module. No Cargo or browser task was queued.
+
+After the shared sphere module was restored from its published bytes, the actual registered renderer config passed all six recovery tests without the isolation stub in `20261230T171521620Z-67781-a303un`. Browser navigation and the integrated candidate remain pending. [Source recovery](sphere-cavity-source-custody.md)

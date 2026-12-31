@@ -1,0 +1,657 @@
+{
+  "$schema": "../../../../🧬️schema/🌱️habitat/🔣️.json",
+  "version": "semio.staffage-habitat/v1",
+  "habitat": {
+    "asset": "italian-cypress",
+    "species": "Cupressus sempervirens L. 'Stricta'",
+    "family": "Cupressaceae",
+    "habit": "evergreen",
+    "origin": {
+      "en": "The species is native to the eastern Mediterranean, Crete, Cyprus, the Levant and Iran, with further wild stands in North Africa; the columnar form has been planted across the Mediterranean since antiquity.",
+      "de": "Die Art ist im östlichen Mittelmeerraum, auf Kreta und Zypern, in der Levante und in Iran heimisch, mit weiteren Wildvorkommen in Nordafrika; die Säulenform wird seit der Antike im ganzen Mittelmeerraum gepflanzt."
+    },
+    "climate": {
+      "hardinessC": -17.8,
+      "chillDays": 0,
+      "coldestMonthC": 14,
+      "warmthK": 1800,
+      "warmestMonthC": [
+        17.0,
+        35.5
+      ],
+      "precipitationMm": [
+        250,
+        1610
+      ],
+      "limitC": -10
+    },
+    "site": {
+      "light": "full-sun",
+      "moisture": "dry",
+      "soil": {
+        "en": "Well-drained, stony or calcareous soil",
+        "de": "Durchlässiger, steiniger oder kalkhaltiger Boden"
+      },
+      "ph": [
+        5.5,
+        8.5
+      ],
+      "elevationM": [
+        0,
+        1700
+      ],
+      "spacingM": 2,
+      "notes": {
+        "en": "Heat and drought tolerant; waterlogging and wet snow damage it.",
+        "de": "Verträgt Hitze und Trockenheit; Staunässe und Nassschnee schaden."
+      }
+    },
+    "regions": [
+      {
+        "id": "aegean-crete",
+        "title": {
+          "en": "Crete and eastern Aegean",
+          "de": "Kreta und östliche Ägäis"
+        },
+        "kind": "native",
+        "ring": [
+          [
+            23.5,
+            35.2
+          ],
+          [
+            25,
+            35
+          ],
+          [
+            26.3,
+            35.0
+          ],
+          [
+            28.2,
+            36
+          ],
+          [
+            27.5,
+            36.9
+          ],
+          [
+            26.5,
+            37.2
+          ],
+          [
+            26,
+            36.5
+          ],
+          [
+            27,
+            35.6
+          ],
+          [
+            26,
+            35.3
+          ],
+          [
+            25,
+            35.4
+          ],
+          [
+            24,
+            35.6
+          ],
+          [
+            23.6,
+            35.5
+          ]
+        ]
+      },
+      {
+        "id": "levant-cyprus-anatolia",
+        "title": {
+          "en": "Southern Anatolia, Cyprus and Levant",
+          "de": "Südanatolien, Zypern und Levante"
+        },
+        "kind": "native",
+        "ring": [
+          [
+            29,
+            36.4
+          ],
+          [
+            32,
+            36.1
+          ],
+          [
+            32.3,
+            34.6
+          ],
+          [
+            34.6,
+            35.6
+          ],
+          [
+            35,
+            32
+          ],
+          [
+            36,
+            31
+          ],
+          [
+            36.8,
+            33
+          ],
+          [
+            36.5,
+            36
+          ],
+          [
+            35,
+            37.2
+          ],
+          [
+            32,
+            37
+          ],
+          [
+            30,
+            37.2
+          ],
+          [
+            29,
+            36.8
+          ]
+        ]
+      },
+      {
+        "id": "iran",
+        "title": {
+          "en": "Alborz and Zagros mountains",
+          "de": "Elburs- und Zagrosgebirge"
+        },
+        "kind": "native",
+        "ring": [
+          [
+            48,
+            37
+          ],
+          [
+            50,
+            37
+          ],
+          [
+            52,
+            36.6
+          ],
+          [
+            55,
+            37.2
+          ],
+          [
+            56,
+            36.5
+          ],
+          [
+            53,
+            35.8
+          ],
+          [
+            52,
+            31
+          ],
+          [
+            53,
+            29
+          ],
+          [
+            51,
+            29.5
+          ],
+          [
+            49,
+            32
+          ],
+          [
+            48,
+            34
+          ],
+          [
+            47.5,
+            36
+          ]
+        ]
+      },
+      {
+        "id": "atlas-libya",
+        "title": {
+          "en": "High Atlas of Morocco",
+          "de": "Hoher Atlas in Marokko"
+        },
+        "kind": "native",
+        "ring": [
+          [
+            -9,
+            30.8
+          ],
+          [
+            -7,
+            31.5
+          ],
+          [
+            -5,
+            32.3
+          ],
+          [
+            -6,
+            31.2
+          ],
+          [
+            -8,
+            30.6
+          ]
+        ]
+      },
+      {
+        "id": "cyrenaica",
+        "title": {
+          "en": "Jebel Akhdar in Libya",
+          "de": "Dschabal al-Achdar in Libyen"
+        },
+        "kind": "native",
+        "ring": [
+          [
+            20.5,
+            32.2
+          ],
+          [
+            22,
+            32.9
+          ],
+          [
+            23,
+            32.6
+          ],
+          [
+            21.5,
+            32
+          ],
+          [
+            20.8,
+            31.9
+          ]
+        ]
+      },
+      {
+        "id": "mediterranean",
+        "title": {
+          "en": "Mediterranean cultivation",
+          "de": "Anbau im Mittelmeerraum"
+        },
+        "kind": "naturalised",
+        "ring": [
+          [
+            -9,
+            37
+          ],
+          [
+            -6,
+            40
+          ],
+          [
+            -2,
+            43
+          ],
+          [
+            5,
+            44.5
+          ],
+          [
+            11,
+            46
+          ],
+          [
+            14,
+            45.7
+          ],
+          [
+            20,
+            42
+          ],
+          [
+            24,
+            40.8
+          ],
+          [
+            23,
+            38
+          ],
+          [
+            16,
+            38
+          ],
+          [
+            9,
+            39
+          ],
+          [
+            3,
+            39
+          ],
+          [
+            -5,
+            36
+          ]
+        ]
+      },
+      {
+        "id": "california",
+        "title": {
+          "en": "Mediterranean California",
+          "de": "Mediterranes Kalifornien"
+        },
+        "kind": "cultivated",
+        "ring": [
+          [
+            -123,
+            39
+          ],
+          [
+            -120,
+            38
+          ],
+          [
+            -116,
+            33
+          ],
+          [
+            -118.5,
+            34
+          ],
+          [
+            -123,
+            38
+          ]
+        ]
+      }
+    ],
+    "indoor": false,
+    "planting": [
+      {
+        "id": "container",
+        "title": {
+          "en": "Container planting",
+          "de": "Containerpflanzung"
+        },
+        "meanC": [
+          8,
+          24
+        ],
+        "depthM": 0.4
+      },
+      {
+        "id": "root-ball",
+        "title": {
+          "en": "Root-ball planting",
+          "de": "Ballenpflanzung"
+        },
+        "meanC": [
+          8,
+          20
+        ],
+        "depthM": 0.5
+      },
+      {
+        "id": "cutting",
+        "title": {
+          "en": "Semi-ripe cuttings",
+          "de": "Halbreife Stecklinge"
+        },
+        "meanC": [
+          14,
+          24
+        ],
+        "depthM": 0.05,
+        "stages": [
+          "full-foliage",
+          "cones-ripe"
+        ]
+      }
+    ],
+    "calendar": [
+      {
+        "id": "winter-rest",
+        "title": {
+          "en": "Winter rest",
+          "de": "Winterruhe"
+        },
+        "description": {
+          "en": "Very dark, slightly dull green column, bronze-tinged after frost; grey-brown round cones 2 to 3 cm from earlier years stay closed among the sprays.",
+          "de": "Sehr dunkle, leicht matte grüne Säule, nach Frost bronzen getönt; graubraune kugelige Zapfen von 2 bis 3 cm aus früheren Jahren bleiben geschlossen zwischen den Zweigen."
+        },
+        "all": [
+          {
+            "kind": "day-length",
+            "when": "below",
+            "hours": 10.5
+          },
+          {
+            "kind": "mean",
+            "when": "below",
+            "valueC": 13
+          }
+        ],
+        "latest": [
+          {
+            "kind": "day-length",
+            "when": "below",
+            "hours": 10.8
+          },
+          {
+            "kind": "mean",
+            "when": "below",
+            "valueC": 20
+          }
+        ]
+      },
+      {
+        "id": "flowering",
+        "title": {
+          "en": "Flowering",
+          "de": "Blüte"
+        },
+        "description": {
+          "en": "Countless yellowish pollen cones 4 to 8 mm at the spray tips give the column a golden-olive shimmer and release pollen; minute greenish female cones.",
+          "de": "Unzählige gelbliche Pollenzapfen von 4 bis 8 mm an den Zweigspitzen geben der Säule einen goldolivfarbenen Schimmer und stäuben; winzige grünliche weibliche Zapfen."
+        },
+        "all": [
+          {
+            "kind": "warmth",
+            "since": "winter-rest",
+            "baseC": 5,
+            "sumK": 180
+          },
+          {
+            "kind": "day-length",
+            "when": "above",
+            "hours": 11
+          }
+        ],
+        "latest": [
+          {
+            "kind": "after",
+            "since": "winter-rest",
+            "days": 150
+          },
+          {
+            "kind": "mean",
+            "when": "above",
+            "valueC": 8
+          }
+        ]
+      },
+      {
+        "id": "new-shoots",
+        "title": {
+          "en": "New growth",
+          "de": "Neuaustrieb"
+        },
+        "description": {
+          "en": "Fresh, lighter green scale-leaf shoot tips a few centimetres long all over the column; young cones green and glossy.",
+          "de": "Frische, hellere grüne Schuppenblatt-Triebspitzen von wenigen Zentimetern überall an der Säule; junge Zapfen grün und glänzend."
+        },
+        "all": [
+          {
+            "kind": "warmth",
+            "since": "flowering",
+            "baseC": 5,
+            "sumK": 250
+          },
+          {
+            "kind": "mean",
+            "when": "above",
+            "valueC": 11
+          }
+        ]
+      },
+      {
+        "id": "full-foliage",
+        "title": {
+          "en": "Summer foliage",
+          "de": "Sommerlaub"
+        },
+        "description": {
+          "en": "Dense, uniform dark green scale foliage; green maturing cones 2 to 3 cm.",
+          "de": "Dichtes, gleichmäßig dunkelgrünes Schuppenlaub; grüne, reifende Zapfen von 2 bis 3 cm."
+        },
+        "all": [
+          {
+            "kind": "warmth",
+            "since": "new-shoots",
+            "baseC": 5,
+            "sumK": 600
+          }
+        ]
+      },
+      {
+        "id": "cones-ripe",
+        "title": {
+          "en": "Ripe cones",
+          "de": "Zapfenreife"
+        },
+        "description": {
+          "en": "Second-year cones turn glossy brown, later grey, their shield-shaped scales beginning to gape; scattered old brown sprays in the interior.",
+          "de": "Zweijährige Zapfen werden glänzend braun, später grau, die schildförmigen Schuppen beginnen zu klaffen; vereinzelt alte braune Zweiglein im Inneren."
+        },
+        "all": [
+          {
+            "kind": "after",
+            "since": "full-foliage",
+            "days": 75
+          },
+          {
+            "kind": "day-length",
+            "when": "below",
+            "hours": 12.5
+          },
+          {
+            "kind": "mean",
+            "when": "below",
+            "valueC": 25
+          }
+        ],
+        "latest": [
+          {
+            "kind": "day-length",
+            "when": "below",
+            "hours": 11
+          },
+          {
+            "kind": "mean",
+            "when": "below",
+            "valueC": 25
+          }
+        ]
+      }
+    ],
+    "authored": "full-foliage",
+    "steady": "full-foliage",
+    "observations": [
+      {
+        "station": "rome",
+        "stage": "flowering",
+        "from": 335,
+        "to": 59,
+        "reference": "wikipedia-en"
+      }
+    ],
+    "source": "literature",
+    "estimates": [
+      "climate.chillDays",
+      "climate.warmestMonthC",
+      "climate.precipitationMm",
+      "climate.limitC",
+      "site.light",
+      "site.moisture",
+      "site.soil",
+      "site.ph",
+      "site.spacingM",
+      "site.notes",
+      "regions.mediterranean",
+      "regions.california",
+      "planting",
+      "calendar"
+    ],
+    "references": [
+      {
+        "id": "wikipedia-en",
+        "citation": "Wikipedia (English): Cupressus sempervirens. Pollen is shed in late winter; the window is the whole winter.",
+        "url": "https://en.wikipedia.org/wiki/Cupressus_sempervirens"
+      },
+      {
+        "id": "ncsu-toolbox",
+        "citation": "North Carolina Extension Gardener Plant Toolbox: Cupressus sempervirens. Hardiness: USDA zones 7a to 10b.",
+        "url": "https://plants.ces.ncsu.edu/plants/cupressus-sempervirens/"
+      },
+      {
+        "id": "baumkunde",
+        "citation": "baumkunde.de: Cupressus sempervirens.",
+        "url": "https://www.baumkunde.de/Cupressus_sempervirens/"
+      },
+      {
+        "id": "gymnosperm-database",
+        "citation": "The Gymnosperm Database: Cupressus sempervirens.",
+        "url": "https://www.conifers.org/cu/Cupressus_sempervirens.php"
+      },
+      {
+        "id": "useful-temperate-plants",
+        "citation": "Useful Temperate Plants: Cupressus sempervirens.",
+        "url": "https://temperate.theferns.info/plant/Cupressus+sempervirens"
+      },
+      {
+        "id": "pfaf",
+        "citation": "Plants For A Future: Cupressus sempervirens.",
+        "url": "https://pfaf.org/user/Plant.aspx?LatinName=Cupressus+sempervirens"
+      },
+      {
+        "id": "asu-cupr",
+        "citation": "Arizona State University, C. A. Martin plant pages: Cupressus sempervirens",
+        "url": "https://www.asu.edu/lib/camartin/plants/Plant%20html%20files/cupressussempervirens.html"
+      },
+      {
+        "id": "ncsu-cupr",
+        "citation": "NC State Extension Gardener Plant Toolbox: Cupressus sempervirens",
+        "url": "https://plants.ces.ncsu.edu/plants/cupressus-sempervirens/"
+      },
+      {
+        "id": "tso-cupr",
+        "citation": "Trees and Shrubs Online (IDS): Cupressus sempervirens",
+        "url": "https://www.treesandshrubsonline.org/articles/cupressus/cupressus-sempervirens/"
+      },
+      {
+        "id": "wp-cupr",
+        "citation": "Wikipedia: Cupressus sempervirens",
+        "url": "https://en.wikipedia.org/wiki/Cupressus_sempervirens"
+      }
+    ]
+  }
+}

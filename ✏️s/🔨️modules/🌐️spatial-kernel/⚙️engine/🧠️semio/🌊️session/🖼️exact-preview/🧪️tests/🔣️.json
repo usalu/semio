@@ -1,0 +1,40 @@
+{
+  "stock": {
+    "width": 4,
+    "depth": 4,
+    "height": 2
+  },
+  "tool": {
+    "radius": 0.5,
+    "height": 2
+  },
+  "placement": [
+    [
+      1,
+      0,
+      0,
+      2
+    ],
+    [
+      0,
+      1,
+      0,
+      2
+    ],
+    [
+      0,
+      0,
+      1,
+      0
+    ]
+  ],
+  "roles": [
+    "stock",
+    "stock",
+    "stock",
+    "stock",
+    "stock",
+    "stock",
+    "cutter"
+  ]
+}

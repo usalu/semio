@@ -101,3 +101,7 @@ pub use semio_framework_value_snapshot_read::CapturedSnapshotSource;
 #[cfg(test)]
 #[path = "🧪️tests/🔬️unit/🦀️.rs"]
 mod tests;
+
+#[cfg(feature = "replay-census")]
+#[path = "🔬️replay-census/🦀️.rs"]
+pub mod replay_census;

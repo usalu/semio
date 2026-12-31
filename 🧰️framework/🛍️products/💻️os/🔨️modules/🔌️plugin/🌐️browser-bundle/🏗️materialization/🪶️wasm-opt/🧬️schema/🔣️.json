@@ -26,7 +26,8 @@
           "--enable-mutable-globals",
           "--enable-nontrapping-float-to-int",
           "--enable-reference-types",
-          "--enable-sign-ext"
+          "--enable-sign-ext",
+          "--enable-simd"
         ],
         "named": [
           "-g"

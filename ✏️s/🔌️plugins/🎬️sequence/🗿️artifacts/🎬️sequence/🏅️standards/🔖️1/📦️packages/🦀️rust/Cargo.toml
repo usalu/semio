@@ -63,6 +63,8 @@ semio-s-artifact-stdio-md = { workspace = true }
 semio-s-artifact-stdio-semio = { workspace = true }
 semio-s-artifact-stdio-semio-base = { workspace = true }
 semio-s-artifact-stdio-semio-flow = { workspace = true }
+semio-s-artifact-stdio-semio-table-model = { workspace = true }
+semio-s-artifact-stdio-semio-value-model = { workspace = true }
 semio-framework-job-payload = { path = "../../../../../../../../../🧰️framework/🔨️modules/🧵️job/📬️outcome/📦️builder/📦️packages/🦀️rust" }
 
 [features]

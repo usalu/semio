@@ -15,9 +15,18 @@ workspace = true
 [lib]
 path = "../../🦀️.rs"
 
+[[test]]
+name = "nest3d_editor"
+path = "../../🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🦀️.rs"
+
 [dependencies]
+semio-s-artifact-nest-3d-editor-model = { workspace = true }
+semio-s-artifact-nest-3d-v1 = { workspace = true }
+semio-s-artifact-stdio-semio-mesh-member = { workspace = true }
+semio-framework-composition-admission = { path = "../../../../../../../🧰️framework/🔨️modules/🧬️schema/🧩️composition/📥️admission/📦️packages/🦀️rust" }
 semio-s-artifact-nest-3d-mut-any = { workspace = true }
 semio-s-artifact-nest-3d-run = { workspace = true }
+semio-s-artifact-nest-3d-scene = { workspace = true }
 semio-os-command = { path = "../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🎮️command/📦️packages/🦀️rust" }
 semio-framework-schema-state = { path = "../../../../../../../🧰️framework/🔨️modules/🧬️schema/📶️state/📦️packages/🦀️rust" }
 semio-framework-schema-composition = { path = "../../../../../../../🧰️framework/🔨️modules/🧬️schema/🧩️composition/📦️packages/🦀️rust" }
@@ -31,11 +40,13 @@ semio-framework-async = { workspace = true }
 semio-framework-dsl = { workspace = true }
 semio-framework-dsl-record = { workspace = true }
 semio-framework-dsl-record-derive = { workspace = true }
+semio-framework-hash = { workspace = true }
 semio-framework-job = { workspace = true }
 semio-framework-job-publication = { workspace = true }
 semio-framework-pack-json = { workspace = true }
 semio-framework-schema-registry = { workspace = true }
 semio-framework-tool-run = { workspace = true }
+semio-framework-tool-machine = { workspace = true }
 semio-framework-value = { workspace = true }
 semio-framework-value-derive = { workspace = true }
 semio-os-kernel = { workspace = true }

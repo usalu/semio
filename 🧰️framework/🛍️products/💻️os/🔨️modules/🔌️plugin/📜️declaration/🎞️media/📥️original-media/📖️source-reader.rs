@@ -28,7 +28,8 @@ impl<const N: usize> NaturalPagedRead<N> {
     pub fn len(&self)->Result<usize,ValueError>{Ok(self.source.as_ref().and_then(|owner|owner.original()).ok_or_else(||ValueError::invariant("natural reader source is absent"))?.len())}
     /// 🫙️ Reports whether the original source has no bytes.
     pub fn is_empty(&self)->Result<bool,ValueError>{Ok(self.len()?==0)}
-    pub(super) fn validate(&self,cx:&StepContext<'_>)->Result<(),OriginalTurnFailure>{validate_source(self.binding,cx)}
+    /// 🛂️ Checks the original reader's authority before another owner receives it.
+    pub fn validate(&self,cx:&StepContext<'_>)->Result<(),OriginalTurnFailure>{validate_source(self.binding,cx)}
     /// ⏪️ Restarts the same original source only after its cursor move is funded.
     pub fn rewind(&mut self,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{
         validate_source(self.binding,cx)?;

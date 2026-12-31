@@ -1,8 +1,8 @@
 /** 🖼️ Serves picture requests in the active world canvas. */
-import { useCallback } from "../../⚛️react-port/🟦️.ts";
+import { useCallback, useEffect } from "../../⚛️react-port/🟦️.ts";
 import { useThree } from "../🎨️mesh-render/🟦️.tsx";
 import { usePictureDeliveryV1 } from "./🪝️request/🟦️.ts";
-import type { WorldPictureStatus, WorldPictureView } from "./🟦️.ts";
+import { renderWorldPicture, type WorldPictureStatus, type WorldPictureView } from "./🟦️.ts";
 export type { WorldPictureStatus } from "./🟦️.ts";
 const scheduleCapture = (run: () => void) => {
   let frame = requestAnimationFrame(() => { frame = requestAnimationFrame(run); });
@@ -14,5 +14,16 @@ export function WorldPictureRequest({ request, onStatus }: { readonly request?: 
   const get = useThree((state) => state.get);
   const getView = useCallback(() => get() as unknown as WorldPictureView, [get]);
   usePictureDeliveryV1(request, true, getView, scheduleCapture, onStatus);
+  return null;
+}
+
+/** 🖼️ Lends the mounted canvas a bounded picture capability for its shown-window owner. */
+export function WorldPictureSourceV1({ install }: { readonly install: (capture: (() => Promise<Blob>) | null) => void }): null {
+  const get = useThree((state) => state.get);
+  useEffect(() => {
+    const capture = () => renderWorldPicture(get() as unknown as WorldPictureView, { id: "thumbnail", width: 256, height: null, transparent: false, filename: "view.png" });
+    install(capture);
+    return () => install(null);
+  }, [get, install]);
   return null;
 }

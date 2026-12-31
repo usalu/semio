@@ -51,3 +51,7 @@ semio-framework-dsl = { workspace = true }
 semio-os-kernel = { workspace = true, features = ["protocol-laws", "mutation-testing"] }
 semio-s-artifact-stdio-contract = { workspace = true, features = ["testing"] }
 semio-s-artifact-stdio-gltf-model-snapshot = { path = "../../../📦️packages/🦀️rust", features = ["testing"] }
+
+[[test]]
+name = "borrowed-integration"
+path = "../../../../../🚪️io/💾️binary/📸️snapshot/📦️pack/borrowed-integration.rs"

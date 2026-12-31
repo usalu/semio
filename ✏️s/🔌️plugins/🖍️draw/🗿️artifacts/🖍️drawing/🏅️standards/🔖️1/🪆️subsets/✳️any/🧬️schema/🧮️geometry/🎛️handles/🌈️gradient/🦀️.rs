@@ -63,7 +63,7 @@ pub fn gradient_hit(handles: &GradientHandles, point: [f64; 2], tolerance: f64) 
 pub fn gradient_drag(source: &FillStyle, part: GradientPart, matrix: [f64; 6], start: [f64; 2], cursor: [f64; 2], tolerance: f64) -> Option<FillStyle> {
     let handles = gradient_handles(source, matrix, tolerance)?;
     let local = crate::inverse(matrix)?;
-    let [from, to] = axis(source)?;
+    let [from, _] = axis(source)?;
     let delta = [cursor[0] - start[0], cursor[1] - start[1]];
     if !delta.iter().all(|value| value.is_finite()) { return None; }
     let moved = |handle: [f64; 2]| apply(local, [handle[0] + delta[0], handle[1] + delta[1]]);
@@ -88,16 +88,18 @@ pub fn gradient_drag(source: &FillStyle, part: GradientPart, matrix: [f64; 6], s
         }
         GradientPart::Stop(_) if delta == [0.0, 0.0] => None,
         GradientPart::Stop(index) => {
-            let marker = *handles.stops.get(index)?;
-            let target = [marker[0] + delta[0], marker[1] + delta[1]];
-            let away = ((target[0] - marker[0]) * handles.normal[0] + (target[1] - marker[1]) * handles.normal[1]).abs();
-            if away > tolerance * REMOVE_DISTANCE && stops(source).len() > 2 {
+            let stops = stops(source);
+            let stop = stops.get(index)?;
+            let away = (delta[0] * handles.normal[0] + delta[1] * handles.normal[1]).abs();
+            if away > tolerance * REMOVE_DISTANCE && stops.len() > 2 {
                 edit(source, FillEdit::RemoveStop { index })
             } else {
-                edit(source, FillEdit::Offset { index, value: parameter(apply(local, target), from, to).clamp(0.0, 1.0) })
+                let axis = [handles.end[0] - handles.start[0], handles.end[1] - handles.start[1]];
+                let offset = (stop.offset + parameter(delta, [0.0, 0.0], axis)).clamp(0.0, 1.0);
+                edit(source, FillEdit::Offset { index, value: offset })
             }
         }
-        GradientPart::Line => edit(source, FillEdit::AddStop { offset: parameter(apply(local, cursor), from, to).clamp(0.0, 1.0) }),
+        GradientPart::Line => edit(source, FillEdit::AddStop { offset: parameter(cursor, handles.start, handles.end).clamp(0.0, 1.0) }),
     };
     next.filter(|fill| fill != source)
 }

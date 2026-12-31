@@ -415,6 +415,7 @@ pub(crate) fn every_command() -> Vec<BimCommand> {
         BimCommand::CursorUpFar(cursor_keys::CursorUpFar {}),
         BimCommand::CursorDownFar(cursor_keys::CursorDownFar {}),
         BimCommand::CursorPlace(cursor_keys::CursorPlace {}),
+        BimCommand::BimOutlinePage(semio_s_artifact_bim_model_bim::editor::bim::bim_outline_page::BimOutlinePage { offset: 64, anchor: "plan:r7".into() }),
         BimCommand::EngagementInput(engagement_input::EngagementInput { value: "3, 4".into() }),
         BimCommand::EngagementSubmit(engagement_submit::EngagementSubmit { value: "@2<90".into() }),
         BimCommand::ArmCeiling(arm_utility::ArmCeiling {}),
@@ -529,6 +530,7 @@ fn args(value: serde_json::Value) -> DslValue {
 fn the_bridge_folds_host_arguments_into_typed_commands() {
     use serde_json::json;
     let bridge = |action: &str, value: serde_json::Value| BimModelApp::command_from_action(action, &mut Some((args(value)).clone()), &mut None).unwrap_or_else(|error| panic!("{action} failed to bridge: {}", error.message));
+    assert_eq!(bridge("bimOutlinePage", json!({"offset":64,"anchor":"plan:r7"})), BimCommand::BimOutlinePage(semio_s_artifact_bim_model_bim::editor::bim::bim_outline_page::BimOutlinePage { offset:64, anchor:"plan:r7".into() }));
     assert_eq!(bridge("createEntity", json!({ "kind": "wall" })), BimCommand::CreateEntity(create_entity::CreateEntity { kind: "wall".into(), parent: String::new(), name: String::new() }));
     assert_eq!(bridge("deleteSelection", json!({ "id": "w-south" })), BimCommand::DeleteSelection(delete_selection::DeleteSelection { ids: vec!["w-south".into()] }));
     assert_eq!(bridge("renameEntity", json!({ "id": "st-first", "value": "Upper" })), BimCommand::RenameEntity(rename_entity::RenameEntity { id: "st-first".into(), name: "Upper".into() }));
@@ -853,3 +855,4 @@ fn delete_declares_every_lane_of_the_back_step_it_hands_a_running_gesture() {
     let lanes = |id: &str| semio_s_artifact_bim_model_bim::editor::bim::BIM_PUBLICATION_CONTRACTS.iter().find(|contract| contract.tool_id == id).expect("a declared command").lanes;
     assert!(lanes("gestureBack").iter().all(|lane| lanes("deleteSelection").contains(lane)));
 }
+

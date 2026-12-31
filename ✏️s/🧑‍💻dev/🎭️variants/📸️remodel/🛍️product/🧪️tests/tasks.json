@@ -1,0 +1,23 @@
+{
+  "offered": [
+    "os.openTaskManager",
+    "os.task-manager"
+  ],
+  "hidden": [
+    "os.openHub",
+    "framework.hubConnection",
+    "framework.chat",
+    "framework.settings.driver",
+    "framework.settings.terminology",
+    "framework.settings.default-apps"
+  ],
+  "job": {
+    "key": "remodel-1",
+    "pluginId": "remodel",
+    "actorId": "actor-1",
+    "instanceId": 1,
+    "job": "42",
+    "kind": "exportMeshFile",
+    "startedAtMs": 1
+  }
+}

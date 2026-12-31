@@ -351,9 +351,12 @@ fn octet_total(source: crate::ArtifactCanonicalOctetSource<'_>) -> usize { sourc
 /// 🧮️ Quotes the bytes one bulk octet text run may copy, or none when the frame is not octet text.
 fn octet_window(frame: &NativeFrame, page: usize) -> Result<Option<usize>, ValueError> {
     let reference = frame.owner.borrow()?;
-    let Node::Text(ArtifactCanonicalJsonText::Octets(source)) = reference.get().canonical_tree_node()? else { return Ok(None); };
-    let remaining = octet_total(source).saturating_sub(frame.text.offset);
-    Ok(Some(remaining.saturating_add(2).min(page)))
+    let text = match reference.get().canonical_tree_node()? { Node::Text(text) => text, _ => return Ok(None) };
+    let (prefix, source) = match text { ArtifactCanonicalJsonText::Octets(source) => ("", source), ArtifactCanonicalJsonText::PrefixedOctets { prefix, source } => (prefix, source), _ => return Ok(None) };
+    let prefix_left = prefix.len().saturating_sub(frame.text.offset).saturating_mul(6);
+    let octets_left = octet_total(source).saturating_sub(frame.text.offset.saturating_sub(prefix.len()));
+    let pending = if frame.text.phase == 2 { 6 } else { 0 };
+    Ok(Some(prefix_left.saturating_add(octets_left).saturating_add(pending).saturating_add(2).min(page)))
 }
 
 /// 🔤️ Emits one run of the padded base64 literal of the octets, quotes included, and advances the text state.
@@ -496,6 +499,21 @@ fn flat_run(frame: &mut NativeFrame, output: &mut [u8], fallback_work: u64, effe
         output[..length].copy_from_slice(&bytes[..length]);
     }
     Ok(written)
+}
+
+/// 📦️ Emits an escaped UTF-8 prefix before the bounded base64 run.
+fn prefixed_octet_text_run(state: &mut TextState, prefix: &str, source: crate::ArtifactCanonicalOctetSource<'_>, output: &mut [u8]) -> Result<usize, ValueError> {
+    let mut at = 0;
+    let text = ArtifactCanonicalJsonText::PrefixedOctets { prefix, source };
+    while at < output.len() && (state.phase == 0 || state.phase == 2 || state.offset < prefix.len()) {
+        if let Some(byte) = state.step(text)? { output[at] = byte; at += 1; }
+    }
+    if at < output.len() && state.phase == 1 {
+        state.offset -= prefix.len();
+        at += octet_text_run(state, source, &mut output[at..]);
+        state.offset += prefix.len();
+    }
+    Ok(at)
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -747,10 +765,10 @@ impl ArtifactCanonicalJsonTreeCursor {
                 if frame.phase == Phase::Text {
                     let window = output.len().min(grant.maximum_copy_bytes).min(semio_framework_value::retained_clone::RETAINED_CLONE_BULK_PAGE_BYTES);
                     let units = window.div_ceil(FLAT_BYTES_PER_WORK_UNIT) as u64;
-                    let source = { let reference = frame.owner.borrow()?; match reference.get().canonical_tree_node()? { Node::Text(ArtifactCanonicalJsonText::Octets(source)) => Some(source), _ => None } };
-                    if let Some(source) = source { if window != 0 && effect.remaining_work_units()? >= units {
+                    let source = { let reference = frame.owner.borrow()?; match reference.get().canonical_tree_node()? { Node::Text(ArtifactCanonicalJsonText::Octets(source)) => Some(("", source)), Node::Text(ArtifactCanonicalJsonText::PrefixedOctets { prefix, source }) => Some((prefix, source)), _ => None } };
+                    if let Some((prefix, source)) = source { if window != 0 && effect.remaining_work_units()? >= units {
                         if !effect.performed(units)? { return Err(ValueError::literal(ValueRefusalKind::WorkLimit, "canonical octet text exceeded its original Work")); }
-                        let written_bytes = octet_text_run(&mut frame.text, source, &mut output[..window]);
+                        let written_bytes = prefixed_octet_text_run(&mut frame.text, prefix, source, &mut output[..window])?;
                         if frame.text.phase == 3 { frame.phase = Phase::Complete; }
                         progress.copied_bytes = written_bytes;
                         return Ok(ArtifactCanonicalJsonTreeStep { ownership: RetainedCloneStep::Progress(progress), written_bytes });

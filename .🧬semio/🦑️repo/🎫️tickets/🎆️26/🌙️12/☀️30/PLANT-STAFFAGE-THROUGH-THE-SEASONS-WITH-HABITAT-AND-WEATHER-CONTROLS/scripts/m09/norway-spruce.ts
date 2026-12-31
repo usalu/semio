@@ -28,7 +28,7 @@ function tufts(sites: readonly Spot[], dress: Dress, lengthM: number, widthM: nu
 }
 
 const outer = (s: Spot): boolean => s.normal[1] > -0.5 && Math.hypot(s.p[0], s.p[2]) > 0.35;
-const shootSites = (scale: Scale, perM2: number) => spots(plant, needles(scale), { seed: "may", perM2, least: 2 }).filter(outer);
+const shootSites = (scale: Scale, count: number): Spot[] => take(spots(plant, needles(scale), { seed: "may", perM2: 1.2, least: 1 }).filter(outer), count, "chance", { seed: "may" }) as Spot[];
 const pollenSites = (scale: Scale, perM2: number) => spots(plant, needles(scale), { seed: "pollen", perM2 }).filter((s) => outer(s) && s.p[1] > 0.2 * H && s.p[1] < 0.85 * H && s.rim > 0.45);
 const coneSites = (scale: Scale, count: number): Spot[] => take(spots(plant, needles(scale), { seed: "cone", perM2: 6 }).filter((s) => s.p[1] > 0.6 * H && s.rim > 0.8 && s.normal[1] < 0.25 && s.height < 0.45), count, "chance", { seed: "cones" }) as Spot[];
 const standing = (sites: readonly Spot[]): Site[] => sites.map((s) => aimed({ ...s, p: add(s.p, mul(UP, 0.03)) }, unit(add(mul(UP, 0.85), mul(outward(plant, s.p), 0.5)))));
@@ -46,7 +46,7 @@ const cones = (scale: Scale, count: number, dress: Dress, sizeM = 0.16, widthM =
   return { ...blob(plant, s.bone, add(add(s.p, mul(DOWN, sizeM * 0.42)), mul(s.normal, widthM * 0.3)), DOWN, s.normal, [sizeM / 2, widthM / 2, widthM / 2], dress, i + 1), repeat: stepped(plant.frames[s.bone]!, 3, s.p, across, 0, widthM * 1.7) };
 });
 /** ❄️ Snow lying on the upper side of the tiers: flat drifts on the surface, which close to a blanket with dark gaps. */
-const drifts = (scale: Scale, perM2: number, sizeM: number, depthM: number): VolumeSolid[] => spots(plant, needles(scale), { seed: "snow", perM2, least: 2 }).filter((s) => s.normal[1] > 0.3).map((s, i) => {
+const drifts = (scale: Scale, count: number, sizeM: number, depthM: number): VolumeSolid[] => (take(spots(plant, needles(scale), { seed: "snow", perM2: 1.2, least: 1 }).filter((s) => s.normal[1] > 0.3), count, "chance", { seed: "snow" }) as Spot[]).map((s, i) => {
   const across = unit(cross(s.normal, UP));
   const size = sizeM * (0.7 + 0.6 * rnd(`${s.key}/size`));
   return blob(plant, s.bone, add(s.p, mul(s.normal, depthM * 0.35)), cross(across, s.normal), s.normal, [size * 0.5, depthM, size * 0.6], { ...white, prefix: "snow" }, i + 1);
@@ -58,10 +58,10 @@ const pollenCones = (scale: Scale, perM2: number, lengthM: number, widthM: numbe
 });
 const parts = [
   part("may-shoots", { en: "May shoots at the twig ends", de: "Maitriebe an den Zweigenden" }, "centre", 40, {
-    50: tufts(shootSites(50, 0.8), { ...fresh, prefix: "shoot" }, 0.24, 0.1, 3),
-    100: tufts(shootSites(100, 0.3), { ...fresh, prefix: "shoot" }, 0.22, 0.1, 3),
+    50: tufts(shootSites(50, 420), { ...fresh, prefix: "shoot" }, 0.5, 0.2, 1),
+    100: tufts(shootSites(100, 260), { ...fresh, prefix: "shoot" }, 0.56, 0.24, 1),
     200: tufts(shootSites(200, 0.14), { ...fresh, prefix: "shoot" }, 0.34, 0.16, 2),
-  }, { en: "1:50: the three to five soft shoots of 2 to 8 cm at a twig end are one flat light green fan of 24 by 10 cm on the needle surface, three fans side by side for the twig ends of a stretch of tier (one stepped solid), about 1700 fans on the tree; 1:100: fans of 22 by 10 cm; 1:200: pairs of 34 by 16 cm; 1:500: below the printable feature, the lighter needle colour of the stage alone carries the flush.", de: "1:50: die drei bis fünf weichen Triebe von 2 bis 8 cm an einem Zweigende sind ein flacher hellgrüner Fächer von 24 auf 10 cm auf der Nadeloberfläche, drei Fächer nebeneinander für die Zweigenden eines Etagenabschnitts (ein gestufter Körper), etwa 1700 Fächer am Baum; 1:100: Fächer von 22 auf 10 cm; 1:200: Paare von 34 auf 16 cm; 1:500: unter der druckbaren Grösse, allein die hellere Nadelfarbe der Phase trägt den Austrieb." }, "needles-sun"),
+  }, { en: "1:50: the three to five soft shoots of 2 to 8 cm at a twig end gathered over a stretch of bough are one flat light green fan of 50 by 20 cm on the needle surface, 420 on the tree; 1:100: 260 fans of 56 by 24 cm; 1:200: pairs of 34 by 16 cm; 1:500: below the printable feature, the lighter needle colour of the stage alone carries the flush.", de: "1:50: die drei bis fünf weichen Triebe von 2 bis 8 cm an den Zweigenden eines Astabschnitts sind zusammen ein flacher hellgrüner Fächer von 50 auf 20 cm auf der Nadeloberfläche, 420 am Baum; 1:100: 260 Fächer von 56 auf 24 cm; 1:200: Paare von 34 auf 16 cm; 1:500: unter der druckbaren Grösse, allein die hellere Nadelfarbe der Phase trägt den Austrieb." }, "needles-sun"),
   part("pollen-cones", { en: "Pollen cones among the needles", de: "Pollenzapfen zwischen den Nadeln" }, "centre", 3, {
     50: pollenCones(50, 0.33, 0.05, 0.03),
   }, { en: "1:50: the pollen cones of 15 to 30 mm of a twig end as one ovoid of 50 by 30 mm on last year's shoots of the middle crown; 1:100 and coarser: below the printable feature.", de: "1:50: die Pollenzapfen von 15 bis 30 mm eines Zweigendes als ein Eikörper von 50 auf 30 mm an den Vorjahrestrieben der mittleren Krone; 1:100 und gröber: unter der druckbaren Grösse." }, "needles-sun"),
@@ -80,11 +80,11 @@ const parts = [
     200: cones(200, 24, { ...old, prefix: "old-cone" }, 0.188, 0.058),
   }, { en: "The cones of the year once the next crop starts: the same places, a few millimetres larger, so that the change of a stage shows nothing; they drop through early summer and uncover the young cones that grow in their place.", de: "Die Zapfen des Jahres, sobald der nächste Behang beginnt: gleiche Orte, wenige Millimeter grösser, damit der Phasenwechsel nichts zeigt; sie fallen im Frühsommer und geben die jungen Zapfen frei, die an ihrer Stelle wachsen." }, "needles-sun"),
   part("snow", { en: "Snow on the tiers", de: "Schnee auf den Etagen" }, "centre", 420, {
-    50: drifts(50, 0.85, 0.62, 0.05),
-    100: drifts(100, 0.5, 0.8, 0.06),
-    200: drifts(200, 0.3, 1.0, 0.08),
-    500: drifts(500, 0.6, 1.3, 0.15),
-  }, { en: "Flat drifts on the upward faces of the tiers, which close to a blanket and leave the hanging rims and the gaps between the tiers dark: 1:50 about 60 cm across and 10 cm deep; 1:100: 80 cm; 1:200: 1 m; 1:500: 1.3 m on the two crown masses.", de: "Flache Wehen auf den nach oben gewandten Flächen der Etagen, die sich zu einer Decke schliessen und die hängenden Säume und die Lücken zwischen den Etagen dunkel lassen: 1:50 etwa 60 cm breit und 10 cm tief; 1:100: 80 cm; 1:200: 1 m; 1:500: 1,3 m auf den zwei Kronenmassen." }),
+    50: drifts(50, 420, 1, 0.07),
+    100: drifts(100, 260, 1.2, 0.08),
+    200: drifts(200, 160, 1.5, 0.1),
+    500: drifts(500, 90, 1.9, 0.16),
+  }, { en: "Flat drifts on the upward faces of the tiers, which close to a blanket and leave the hanging rims and the gaps between the tiers dark: 420 at 1:50 about 1 m across and 14 cm deep; 260 of 1.2 m at 1:100; 160 of 1.5 m at 1:200; 90 of 1.9 m at 1:500.", de: "Flache Wehen auf den nach oben gewandten Flächen der Etagen, die sich zu einer Decke schliessen und die hängenden Säume und die Lücken zwischen den Etagen dunkel lassen: 420 bei 1:50, etwa 1 m breit und 14 cm tief; 260 von 1,2 m bei 1:100; 160 von 1,5 m bei 1:200; 90 von 1,9 m bei 1:500." }),
 ];
 
 const season: Season = {

@@ -150,7 +150,7 @@ export function createTurnDrivers({ requireUiRoute, executeFor, state, closingIn
     const portFor = (activation: ShardActorActivationLease): SpawnedJobPort => ({
       startJob: (job, kind, input) => client.startJob(activation, job, kind, input),
       stepJob: (job, budget) => client.stepJob(activation, job, budget),
-      cancelJob: (job) => client.cancelJob(activation, job),
+      cancelJob: async (job) => { await client.cancelJob(activation, job); },
     });
     for (let round = 0; round < WGPU_SPAWNED_JOB_ROUNDS; round += 1) {
       const jobs = takeSpawnedJobs(instanceId);

@@ -133,6 +133,21 @@ test("a shard left unmounted by a cancelled birth or a dead owner is reclaimed w
  expect(await reclaimLeakedLaneImagesV1(w.root,undefined,5_000)).toEqual({retired:[],removed:[]});
 });
 
+test("a removed lane whose image stayed attached is let go; a dry run only names it, a held image, a lane with its record and an unmounted home keep theirs",async()=>{
+ const w=world(100),ids=["p000001","p000002","p000003"];
+ for(const id of ids){await ensureLaneImageV1(w.root,id,w.ports,w.fake);w.existing.add(lanePathsV1(w.root,id).base);}
+ w.existing.add(lanePathsV1(w.root,"p000002").metadata);w.calls.length=0;
+ const ports={...w.ports,holders:async(layout:Readonly<{id:string}>)=>layout.id==="p000003"?1:0},alive=()=>[...nativeImageShardFoldV1(readNativeImageShardLedgerV1(w.directory)).keys()].sort();
+ expect(await retireIdleLaneImagesV1(w.root,ports,5_000,w.fake,true)).toEqual(["p000001"]);
+ expect(w.calls).toEqual([]);expect(alive()).toEqual(ids);
+ w.mountedPaths.delete(join(w.directory,"m"));
+ expect(await retireIdleLaneImagesV1(w.root,ports,5_000,{...w.fake,exists:()=>false})).toEqual([]);
+ expect(w.calls).toEqual([]);
+ w.mountedPaths.add(join(w.directory,"m"));
+ expect(await retireIdleLaneImagesV1(w.root,ports,5_000,w.fake)).toEqual(["p000001"]);
+ expect(w.calls).toEqual(["retire:p000001"]);expect(alive()).toEqual(["p000002","p000003"]);
+});
+
 test("the reserved default lane is never retired as idle, its image stays while an idle ordinary lane goes",async()=>{
  const w=world(100);
  for(const id of[...UNIT_CACHE_POLICY_V1.pool.reserved,"p000001"])expect((await ensureLaneImageV1(w.root,id,w.ports,w.fake)).kind).toBe("birth");
@@ -394,7 +409,8 @@ test("a lane image refused for the host floor retires the largest idle lane imag
  const floor=nativeImageHostFloorBytesV1(rule.volumeBytes!),w=world(0);let free=floor+4*GiB;
  for(const[id,gib]of[["old1",20],["old2",10],["old3",6]]as const)appendNativeImageShardEventV1(w.directory,{type:"born",id,key:id,root:0,path:"u/l/"+id,capacityBytes:gib*GiB,atMs:1});
  const sizes=new Map([["old1",20],["old2",10],["old3",6]]);
- const ports:LaneImagePortsV1={...w.ports,hostFreeBytes:()=>free,lifecycle:{...w.ports.lifecycle,async retire(layout){w.calls.push("retire:"+layout.id);free+=(sizes.get(layout.id)??0)*GiB;}}};
+ for(const id of sizes.keys()){const lane=join(w.root,"l",id),at=new Date(Date.now()-30*3600e3);mkdirSync(lane,{recursive:true});utimesSync(lane,at,at);}
+ const ports:LaneImagePortsV1={...w.ports,now:()=>Date.now(),hostFreeBytes:()=>free,lifecycle:{...w.ports.lifecycle,async retire(layout){w.calls.push("retire:"+layout.id);free+=(sizes.get(layout.id)??0)*GiB;}}};
  const made=await ensureLaneImageV1(w.root,"q57d9b5",ports,w.fake);
  expect(made).toMatchObject({kind:"birth"});
  expect(w.calls.filter(call=>call.startsWith("retire"))).toEqual(["retire:old1"]);

@@ -177,6 +177,15 @@ const releaseModules = new Map<string, string>([
   ["ifc-standalone-column-depth-and-worker-envelopes","ifc-standalone-r334-portable.ts"],
   ["ifc-standalone-native-depth-units-and-response-recovery","ifc-standalone-r335-portable.ts"],
   ["ifc-standalone-depth-draft-and-inspection","ifc-standalone-r336-portable.ts"],
+  ["ifc-standalone-depth-cancellation-retry","ifc-standalone-r337-portable.ts"],
+  ["ifc-standalone-ifc2x3-wall-extrusion-depth","ifc-standalone-r338-portable.ts"],
+  ["ifc-standalone-ifc4-wall-quantity-depth","ifc-standalone-r339-portable.ts"],
+  ["ifc-standalone-wall-millimetres-advanced-side-wire","ifc-standalone-r342-portable.ts"],
+  ["ifc-standalone-wall-quantity-set-and-advanced-wire","ifc-standalone-r343-portable.ts"],
+  ["ifc-standalone-fast-large-wall-and-accessible-wire","ifc-standalone-r346-portable.ts"],
+  ["ifc-standalone-bounded-point-wall-and-accessible-wire","ifc-standalone-r347-portable.ts"],
+  ["ifc-standalone-imperial-column-depth","ifc-standalone-r348-portable.ts"],
+  ["ifc-standalone-imperial-wall-depth","ifc-standalone-r352-portable.ts"],
 ]);
 const earlyPropertyScopes = new Set([
   "earlier-property-read-only",
@@ -256,7 +265,8 @@ if (mode === "--apply") {
       }
     }
     for (const item of items) verification(item);
-    const installOrder = [...items.entries()].sort(([,a],[,b])=>Number(!a.after)-Number(!b.after));
+    const dependencyOrder = (item: (typeof items)[number]) => !item.after ? 2 : item.before ? 1 : 0;
+    const installOrder = [...items.entries()].sort(([,a],[,b])=>dependencyOrder(a)-dependencyOrder(b));
     for (const [index, item] of installOrder) {
       verification(item);
       if (!item.after) {

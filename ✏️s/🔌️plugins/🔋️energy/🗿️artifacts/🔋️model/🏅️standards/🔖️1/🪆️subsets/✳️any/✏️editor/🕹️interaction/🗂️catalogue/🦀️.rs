@@ -883,6 +883,14 @@ pub fn parse(input: &Input, text: &str) -> Result<DslValue, Refusal> {
     })
 }
 
+/// 🌬️ Checks the displayed fan efficiency using its schema-defined conversion.
+pub fn fan_efficiency_admissible(text: &str) -> bool {
+    setter_of("mechanical_ventilations", "fan_total_efficiency")
+        .and_then(|(_, input)| parse(input, text).ok())
+        .and_then(|value| value.as_f64())
+        .is_some_and(|value| value > 0.0 && value <= 1.0)
+}
+
 /// ✏️ Changes one field of the row a target id addresses. `field` is a stored field name, `add:<list>` or
 /// `remove:<list>` for a member of a list, or `<list>:<slot>` for one slot of a weekly schedule.
 pub fn set(view: &EnergyModelView<'_>, target: &str, field: &str, text: &str) -> Result<Vec<EnergyModelMutation>, Refusal> {

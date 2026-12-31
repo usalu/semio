@@ -14,7 +14,8 @@
     ],
     "stock": [{ "id": "sheet", "outline": { "Rectangle": { "width": 120, "height": 60 } }, "holes": [], "zones": [], "quantity": 2, "cost": 0, "remnant": false, "margin": { "left": 0, "right": 0, "top": 0, "bottom": 0 } }],
     "rules": { "spacing": 0, "kerf": 0, "objective": "MinimiseCount", "partInHole": true, "commonLine": false, "guillotine": false, "startCorner": "BottomLeft", "seed": 7 },
-    "placements": []
+    "placements": [],
+    "waitingReservations": []
   },
   "constructed": {
     "work": 4,

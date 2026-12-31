@@ -628,7 +628,7 @@ export class RemoteCacheStoreV1{
    for(const id of refs)if(!counted.has(id)){counted.add(id);const size=await this.blobSize(id);if(held.has(id))shared+=size;}
    const stored=index.storedAtOf(row),accessed=index.accessedOf(row),state=index.verdictOf(row)?.state,kind=index.declaredKindOf(row),slot=protectedKindV1(kind)&&stored!==undefined?index.slotOf(row):undefined,born=stored??index.writtenAtOf(row)??0;
    let bytes=0;for(let at=0;at<refs.length;at++){const id=refs[at]!;let first=true;for(let before=0;before<at;before++)if(refs[before]===id){first=false;break;}if(first&&!held.has(id))bytes+=Math.max(0,digests.size(id));}
-   rows.push({key,accessed,value:keepValueV1({reused:entryReusedV1(stored??accessed,accessed),idleMilliseconds:now-accessed,bytes}),refs,tier:state==="unreached"||(state==="stale"&&enforcing)?0:state===undefined||state==="undeclared"?1:2,guarded:claimed(key)||now-born<this.grace,young:this.options.retention!==undefined&&now-born<this.options.retention.minimumAgeMilliseconds,...slot===undefined?{}:{graph:{slot,storedAt:stored!}}});
+   rows.push({key,accessed,value:keepValueV1({reused:entryReusedV1(stored??accessed,accessed),idleMilliseconds:now-accessed,bytes}),refs,tier:state==="unreached"||state==="stale"?0:state===undefined||state==="undeclared"?1:2,guarded:claimed(key)||now-born<this.grace,young:this.options.retention!==undefined&&now-born<this.options.retention.minimumAgeMilliseconds,...slot===undefined?{}:{graph:{slot,storedAt:stored!}}});
   }
   const reserve=this.graphReserve(bound),result=planRemoteCacheBlobBoundV1(rows,id=>held.has(id)?0:Math.max(0,digests.size(id)),bound,reserve===null?undefined:{budgetBytes:reserve,now,graceMilliseconds:this.options.graph!.supersedeGraceMilliseconds});
   this.heldSharedBytes=shared;this.protectedRows=new Set(result.protectedKeys.map(key=>index.row(key)).filter(row=>row>=0));this.protectedBytes=result.protectedBytes;
@@ -704,13 +704,14 @@ export class RemoteCacheStoreV1{
   try{const directory=join(this.root,".retention");await mkdir(directory,{recursive:true});const temporary=join(directory,`.pinned.${process.pid}.json`);await writeFile(temporary,JSON.stringify(this.lastPinned.hexes()));await rename(temporary,this.persistedPins);}catch{}
  }
 
- /** 🗳️ The rows whose blobs the pins keep, newest first: every slotted row that is not stale or unreached and, under a retention law once the index is complete, every action result without a sidecar (its references read once). */
+ /** 🗳️ The rows whose blobs the pins keep, newest first: every slotted row that is not stale or unreached and, under a retention law once the index is complete, every action result without a sidecar (its references read once); then, unless the staleness policy enforces, the stale and unreached rows, newest first: they are only counted, so their blobs stay as long as the bound has room and are the first to lose their pin. */
  private async pinCandidates(slicer:CasSlicerV1):Promise<readonly number[]>{
-  const index=this.index,rows:number[]=[];
-  for(const row of index.rows()){if(index.alive(row)&&index.hasMeta(row)){const state=index.verdictOf(row)?.state;if(state!=="stale"&&state!=="unreached")rows.push(row);}await slicer.turn();}
+  const index=this.index,rows:number[]=[],outdated:number[]=[],enforcing=this.options.staleness?.mode==="enforce";
+  for(const row of index.rows()){if(index.alive(row)&&index.hasMeta(row)){const state=index.verdictOf(row)?.state;if(state!=="stale"&&state!=="unreached")rows.push(row);else if(!enforcing)outdated.push(row);}await slicer.turn();}
   if(this.options.retention!==undefined&&this.scanned)for(const row of index.rows()){if(index.alive(row)&&!index.hasMeta(row)&&index.keyspaceOf(row)==="ac"){await this.entryRefIds(row);rows.push(row);}await slicer.turn();}
   const stamp=(row:number):number=>index.storedAtOf(row)??index.accessedOf(row);
-  return sortSlicedV1(rows,(left,right)=>stamp(right)-stamp(left),slicer);
+  const newest=(some:number[])=>sortSlicedV1(some,(left,right)=>stamp(right)-stamp(left),slicer);
+  return [...await newest(rows),...await newest(outdated)];
  }
  /** 🤝️ Pins, under this process, what a live predecessor of a hand-over pins (`remote-cache-live-*` of another process), so the blobs it puts until it leaves stay pinned when its pins end with it; what the predecessor no longer holds is dropped from the overlap. Answers how many digests were adopted now. */
  async adoptPeers():Promise<number>{

@@ -50,11 +50,14 @@ pub struct Nest2dSnapshotDsl {
     pub stock: Vec<Nest2dRecordRowDsl>,
     #[dsl(table)]
     pub placements: Vec<Nest2dPlacementRowDsl>,
+    pub linear_result: DslValue,
+    pub linear_stage: DslValue,
+    pub waiting_reservations: DslValue,
 }
 
 impl Default for Nest2dSnapshotDsl {
     fn default() -> Self {
-        Self { rules: Nest2dRules::default().to_value(), parts: Vec::new(), stock: Vec::new(), placements: Vec::new() }
+        Self { rules: Nest2dRules::default().to_value(), parts: Vec::new(), stock: Vec::new(), placements: Vec::new(), linear_result: DslValue::Null, linear_stage: DslValue::Null, waiting_reservations: Vec::<Nest2dInstanceKey>::new().to_value() }
     }
 }
 //#endregion 🔖️DslMirror
@@ -116,6 +119,9 @@ pub(crate) fn to_dsl(document: &Nest2dSnapshot) -> Result<Nest2dSnapshotDsl, Val
         parts: document.parts.iter().map(|part| row_of(part.to_value())).collect::<Result<_, _>>()?,
         stock: document.stock.iter().map(|stock| row_of(stock.to_value())).collect::<Result<_, _>>()?,
         placements: document.placements.iter().map(placement_row).collect(),
+        linear_result: document.linear_result.to_value(),
+        linear_stage: document.linear_stage.to_value(),
+        waiting_reservations: document.waiting_reservations.to_value(),
     })
 }
 
@@ -132,6 +138,9 @@ pub(crate) fn from_dsl(parsed: Nest2dSnapshotDsl) -> Result<Nest2dSnapshot, Valu
         parts: parsed.parts.into_iter().map(|row| Nest2dPart::from_value(value_of(row)?)).collect::<Result<_, _>>()?,
         stock: parsed.stock.into_iter().map(|row| Nest2dStock::from_value(value_of(row)?)).collect::<Result<_, _>>()?,
         placements: parsed.placements.into_iter().map(placement_of_row).collect::<Result<_, _>>()?,
+        linear_result: Option::<Nest2dStoredLinearResult>::from_value(parsed.linear_result)?,
+        linear_stage: Option::<Nest2dLinearResultStage>::from_value(parsed.linear_stage)?,
+        waiting_reservations: Vec::<Nest2dInstanceKey>::from_value(parsed.waiting_reservations)?,
     })
 }
 

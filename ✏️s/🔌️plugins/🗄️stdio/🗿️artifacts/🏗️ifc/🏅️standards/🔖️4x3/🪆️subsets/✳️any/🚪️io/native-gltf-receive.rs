@@ -27,6 +27,7 @@ pub(super) fn empty() -> GltfSnapshot {
         },
         buffers: Vec::new(),
         source_form: GltfSourceForm::Json,
+        omitted_opaque_glb_chunks: false,
     }
 }
 fn required(c: &Catalog, s: &[u8], r: usize, k: &str, p: &mut Port<'_, '_, '_>) -> Result<usize, ValueError> {
@@ -143,6 +144,7 @@ pub(super) fn snapshot(source: &[u8], state: &mut NaturalReceiving, port: &mut P
     port.text(3, &mut snapshot.document.asset.version)?;
     port.effect(3, || snapshot.document.asset.version.push_str("2.0"))?;
     snapshot.source_form = if state.framing.glb { GltfSourceForm::Glb } else { GltfSourceForm::Json };
+    snapshot.omitted_opaque_glb_chunks = state.framing.omitted_opaque_glb_chunks;
     let d = &mut snapshot.document;
     d.scene = optional_uint(c, source, 0, "scene", port)?;
     text(c, source, a, "generator", &mut d.asset.generator, port)?;

@@ -14,6 +14,14 @@ import { runShellInput } from "../../🧱️elements/🏛️ShellHost/🖱️she
 import { offerPastedMediaV1, preselectedFilesV1 } from "../../🧱️elements/🛠️ShellHelpers/🖼️media-clipboard/🟦️.ts";
 import clipboardOwner from "./clipboard-owner.json";
 import importCommandOwner from "./import-command-owner.json";
+import { createElement } from "react";
+import { act, cleanup, fireEvent, render } from "@semio-tech/ui-react/test";
+import { encodePackValue } from "@semio-tech/framework/packs";
+import { OpenWithPrompt, OpenWithPromptHostV1 } from "../../🧱️elements/🏛️ShellHost/🧭️open-with/🟦️.tsx";
+import { deliverWorkspaceClipboardTurn } from "../../🧱️elements/🔌️PluginRuntime/🧵️turn-dispatch/workspace-clipboard.ts";
+import { captureSystemMediaPaste, settledSystemClipboardPublication } from "../../🧱️elements/🛠️ShellHelpers/🪟️window-panes/📋️clipboard-activation/🟦️.ts";
+import { mediaClipboardPortsV1, systemPasteArgsV1, takeOfferedSystemPasteV1 } from "../../🧱️elements/🛠️ShellHelpers/🖼️media-clipboard/🟦️.ts";
+import clipboardChoice from "./clipboard-choice.json";
 
 const withDefaults = <T extends object>(base: T): T => new Proxy(base, { get: (target, key) => (key in target ? (target as Record<PropertyKey, unknown>)[key] : vi.fn(() => undefined)) });
 const output = { output: null, mutations: [], inverseGroup: { invocationId: "", mutations: [], inverseMutations: [] }, uiScope: { kind: "none" } };
@@ -45,6 +53,9 @@ function harness(role = "editor", naturalAsAction = false) {
   const writeToolRegister = vi.fn(() => ({ kind: "applied", changed: true }));
   const notices: string[] = [];
   const levels: string[] = [];
+  const clipboardFragmentRef: { current: unknown } = { current: null };
+  const openWithPrompts = new OpenWithPromptHostV1();
+  const showTransientNoticeRef = { current: vi.fn() };
   const loadGate = createDocumentLoadGateV1();
   const activeWindowIdRef: { current: string | null } = { current: null };
   const extraWindowInstancesRef = { current: [] as { id: string; windowKindId: string }[] };
@@ -68,7 +79,7 @@ function harness(role = "editor", naturalAsAction = false) {
     const ports = withDefaults({
       requested: input, entry, session, windowIsCurrent: captureWindowMountV1(() => mounts, entry.provenance.windowId, input.shortcutWindow?.mount), writeUtilityRegister, writeToolRegister, primaryPluginId: "p", hostMode: false, panel: null,
       loadedPlugins: [{ handle, manifest: { pluginId: "p", apps: [app], commands: [] } }],
-      clipboardFragmentRef: { current: null }, activeWindowIdRef, spawnedIdsRef: { current: [] }, extraWindowInstancesRef,
+      clipboardFragmentRef, showTransientNoticeRef, activeWindowIdRef, spawnedIdsRef: { current: [] }, extraWindowInstancesRef,
       tutorialPlayingRef: { current: false }, tutorialRecordingRef: { current: false }, tutorialDrivenRef: { current: { active: false } }, tutorialRecorderRef: { current: null },
       activeToolIdRef: { current: null }, activeUtilityByWindowIdRef: { current: {} }, identityRef: { current: null }, uiLocaleRef: { current: "en" }, uiTerminologyRef: { current: undefined },
       sessionWorkRef: { current: { begin: () => () => {} } }, historyStore: { get: () => ({ entries: {} }) },
@@ -79,13 +90,13 @@ function harness(role = "editor", naturalAsAction = false) {
       awaitOperationSettle, refusalReasonForError: (error: unknown) => ({ reason: "dispatch-failed", detail: String(error) }),
       applied: () => settle({ kind: "applied", inputSeq: entry.provenance.inputSeq } as never),
       refuse: (reason: string, detail?: string, _notified?: boolean, diagnostic?: unknown, _draft?: unknown, level?: string) => { levels.push(level ?? "warning"); return settle({ kind: "refused", inputSeq: entry.provenance.inputSeq, reason, retryable: false, detail, diagnostic } as never); },
-      core: withDefaults({ scope: { rootRef }, toolRegisters, toolRegisterRef: { current: null }, focusedHistoryV1: () => ({ canUndo: false, canRedo: false }), mountedWindowIdsRef, treeWindowSchedulerRef: { current: { viewStateFields: () => ({}) } }, contributorInstancesRef: { current: new Map() }, documentLoadGateRef: { current: loadGate }, showTransientNotice: (text: string) => notices.push(text), documentTransferRef: { current: documentTransfer }, shellStateRef: { current: { pluginRuntime: { session } } } }),
+      core: withDefaults({ scope: { rootRef }, toolRegisters, clipboardFragmentRef, openWithPrompts, showTransientNoticeRef, uiLocaleRef: { current: "en" }, toolRegisterRef: { current: null }, focusedHistoryV1: () => ({ canUndo: false, canRedo: false }), mountedWindowIdsRef, treeWindowSchedulerRef: { current: { viewStateFields: () => ({}) } }, contributorInstancesRef: { current: new Map() }, documentLoadGateRef: { current: loadGate }, showTransientNotice: (text: string) => notices.push(text), documentTransferRef: { current: documentTransfer }, shellStateRef: { current: { pluginRuntime: { session } } } }),
       propagateFailure: false, lifecycle: undefined, requiredOperationOwner: undefined, submittedOrigin: undefined, onAction: async () => { throw new Error("no follow-up"); },
     });
     beforeDelivery?.();
     return runShellInput(ports as never);
   };
-  return { send, rootRef, extraWindowInstancesRef, commitSettled, writeUtilityRegister, writeToolRegister, handleCommand, handleAction, applyHostEffects, awaitOperationSettle, notices, documentTransfer, loadGate, levels, activeWindowIdRef, mountedWindowIdsRef, setMounted, app, replaceDocument: () => { ownerEpoch++; }, setCompletion: (value: unknown) => { completion = value; } };
+  return { send, rootRef, extraWindowInstancesRef, commitSettled, writeUtilityRegister, writeToolRegister, handleCommand, handleAction, applyHostEffects, awaitOperationSettle, notices, documentTransfer, loadGate, levels, activeWindowIdRef, mountedWindowIdsRef, setMounted, app, clipboardFragmentRef, openWithPrompts, replaceDocument: () => { ownerEpoch++; }, setCompletion: (value: unknown) => { completion = value; } };
 }
 
 describe("🧭️ input funnel command resolution", () => {
@@ -332,4 +343,40 @@ it.each(programs)("keeps commands on their original app instance • $name", asy
   if (expected === "refused") expect(result).toMatchObject({ reason: "owner-mismatch" });
   expect(h.handleCommand).toHaveBeenCalledTimes(Number(expected === "applied"));
   expect(h.handleAction).not.toHaveBeenCalled();
+});
+
+
+for(const row of clipboardChoice.cases) it("routes an ambiguous native paste after denied Cut: "+row.name,async()=>{
+ const h=harness();h.app.commands.push(...mediaCommands,{id:"cut",kind:"mutation",semantics:{}});h.activeWindowIdRef.current="main";
+ const read=vi.fn(async()=>[]),readText=vi.fn(async()=>"unexpected"),writeText=vi.fn(async()=>{throw new DOMException("denied","NotAllowedError");});
+ vi.stubGlobal("navigator",{clipboard:{read,readText,writeText},permissions:{query:async()=>({state:"granted"})}});
+ vi.stubGlobal("ResizeObserver",class{observe(){} unobserve(){} disconnect(){}});
+ const view=render(createElement(OpenWithPrompt,{host:h.openWithPrompts,locale:"en"}));
+ try{
+  h.handleCommand.mockImplementationOnce(async()=>{deliverWorkspaceClipboardTurn("p#1",{effects:[{tag:"clipboard-write",val:{fragment:encodePackValue(clipboardChoice.fragment)}}],uiPatches:[],status:{tag:"idle"},nextWake:null} as never);return output;});
+  expect((await h.send("cut",undefined,"gesture",{})).kind).toBe("applied");
+  expect(await settledSystemClipboardPublication()).toBe(false);expect(writeText).toHaveBeenCalledOnce();expect(h.clipboardFragmentRef.current).toEqual(clipboardChoice.fragment);
+  h.handleCommand.mockClear();
+  const png=new File([new Uint8Array(clipboardChoice.png)],"external.png",{type:"image/png"}),target=document.createElement("div"),capture=captureSystemMediaPaste(target,true);
+  const event=new Event("paste",{bubbles:true,cancelable:true});Object.defineProperty(event,"clipboardData",{value:{items:row.payload==="text"?[]:[{kind:"file",getAsFile:()=>png}],getData:(type:string)=>type==="text/plain"&&row.payload?"external clipboard":""}});target.dispatchEvent(event);
+  const captured=await capture();expect(event.defaultPrevented).toBe(true);expect(captured.needsSourceChoice).toBe(true);
+  const args=systemPasteArgsV1(mediaClipboardPortsV1(h.app),captured),token=args.systemMedia;
+  expect(args).toEqual({systemPasteChoice:true,systemMedia:expect.any(Number)});
+  let pending!:ReturnType<typeof h.send>;act(()=>{pending=h.send("paste",undefined,"gesture",args);});
+  await vi.waitFor(()=>expect(h.openWithPrompts.snapshot()).not.toBeNull());
+  if(row.choice==="stale"||row.choice==="auto-stale")h.replaceDocument();
+  if(row.choice==="window"||row.choice==="remount")h.setMounted(["preview"]);
+  if(row.choice==="remount")h.setMounted(["preview","main"]);
+  if(row.choice==="focus")h.activeWindowIdRef.current="preview";
+  if(row.choice==="auto-stale")await vi.waitFor(()=>expect(h.openWithPrompts.snapshot()).toBeNull());
+  else if(row.choice==="cancel")fireEvent.click(view.getByRole("button",{name:"Cancel"}));
+  else{if(row.choice!=="retained")fireEvent.click(view.getByRole("radio",{name:"System clipboard"}));fireEvent.click(view.getByRole("button",{name:"Paste"}));}
+  const result=await pending;expect(result.kind).toBe(row.outcome);
+  if(row.outcome==="refused")expect(result).toMatchObject({reason:"owner-mismatch"});
+  const imports=(h.applyHostEffects.mock.calls as unknown as [readonly {requestFileOpen?:{importAction?:string}}[]][]).filter(([effects])=>effects.some(effect=>effect.requestFileOpen?.importAction==="importImage"));
+  expect(h.handleCommand).toHaveBeenCalledTimes(row.paste);expect(imports).toHaveLength(row.imports);
+  if(row.paste){const invocation=JSON.parse((h.handleCommand.mock.calls[0] as unknown as [number,string])[1]);if(row.choice==="retained")expect(invocation.arguments.fragment).toEqual(clipboardChoice.fragment);else expect(invocation.arguments.fragment).toMatchObject({dslText:"external clipboard",sourceApp:"system-clipboard"});expect(invocation.arguments).not.toHaveProperty("systemMedia");}
+  if(row.imports){expect(preselectedFilesV1(imports[0]![0][0]!)).toEqual([png]);}
+  expect(takeOfferedSystemPasteV1(token)).toBeUndefined();expect(read).not.toHaveBeenCalled();expect(readText).not.toHaveBeenCalled();
+ }finally{h.openWithPrompts.dispose();cleanup();vi.unstubAllGlobals();}
 });

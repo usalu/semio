@@ -5,7 +5,7 @@ use semio_plugin::artifact_app_laws::OriginalWorkFixture;
 use semio_s_artifact_stdio_gltf_model::standards::v2_0::subsets::any::schema::{snapshot::{GltfDocument,GltfSourceForm},snapshot_root::STDIO_GLTF_DOCUMENT_SCHEMA};
 fn snapshot(case:&serde_json::Value)->GltfSnapshot{
  let images=vec![serde_json::json!({});case["images"].as_u64().unwrap() as usize];let materials=vec![serde_json::json!({});case["materials"].as_u64().unwrap() as usize];let document:GltfDocument=serde_json::from_value(serde_json::json!({"asset":{"version":"2.0"},"images":images,"materials":materials})).unwrap();
- GltfSnapshot{schema:STDIO_GLTF_DOCUMENT_SCHEMA.into(),document,buffers:Vec::new(),source_form:GltfSourceForm::Json}
+ GltfSnapshot{schema:STDIO_GLTF_DOCUMENT_SCHEMA.into(),document,buffers:Vec::new(),source_form:GltfSourceForm::Json,omitted_opaque_glb_chunks:false}
 }
 #[test]
 fn paid_target_uses_original_selection_and_snapshot(){

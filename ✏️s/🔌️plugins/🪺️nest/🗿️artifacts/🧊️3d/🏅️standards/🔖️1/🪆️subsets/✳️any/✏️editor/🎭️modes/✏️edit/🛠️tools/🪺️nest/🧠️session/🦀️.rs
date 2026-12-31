@@ -3,12 +3,23 @@
 //! open gestures (`hold`) and are applied between work units, so an edit never restarts the run by itself; a
 //! changed part, container or rule swaps the engine's problem, which keeps every part that still fits.
 
-use crate::problem::{same_pose, Nest3dProblem, Nest3dViolation};
+use crate::problem::children::CapturedLinkedMeshes;
+use crate::problem::{same_pose, Nest3dProblem, Nest3dProblemError, Nest3dViolation};
+use super::{REASON_PART_MESH_UNAVAILABLE, REASON_TARGET_MESH_UNAVAILABLE};
 use semio_s_artifact_nest_3d_mut_any::schema::mutations::Nest3dMutation;
 use semio_s_artifact_nest_3d_mut_any::schema::snapshot::*;
-use semio_s_plugin_nest_spatial::{Advance, Amendment, InstanceId, NestMetrics, NestPhase, SpatialNester, SpatialPose, SpatialReport};
+use semio_s_plugin_nest_spatial::{Advance, Amendment, InstanceId, NestMetrics, NestPhase, SpatialNester, SpatialNesterPreparation, SpatialPose, SpatialReport};
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
+
+pub(super) fn mesh_refusal(document: &Nest3dSnapshot, error: &Nest3dProblemError) -> Option<(u16, u64)> {
+    let (id, container) = match error {
+        Nest3dProblemError::MeshChild { id, container, .. } => (id, *container),
+        Nest3dProblemError::InvalidMesh { id } => (id, true),
+    };
+    let position = if container { document.containers.iter().position(|item| item.id == *id) } else { document.parts.iter().position(|item| item.id == *id) }?;
+    Some((if container { REASON_TARGET_MESH_UNAVAILABLE } else { REASON_PART_MESH_UNAVAILABLE }, position as u64 + 1))
+}
 
 type Rows = BTreeMap<PlacementKey, Placement3d>;
 
@@ -18,6 +29,8 @@ struct Grab {
     row: Placement3d,
     committed: Option<Placement3d>,
     working: Option<Placement3d>,
+    staged_origin: bool,
+    reserved_origin: bool,
 }
 
 /// ✋️ The placements the uncommitted leaves of the open gestures ask for; later leaves win.
@@ -34,15 +47,23 @@ pub fn drag_rows(held: &[&Nest3dMutation]) -> Vec<Placement3d> {
 /// 🚨️ Whether publishing `rows` would contradict `head`: a pin would move, appear or vanish, a row names
 /// something the document no longer has, or an unpinned copy breaks a rule.
 pub fn contradicts(head: &Nest3dSnapshot, rows: &[Placement3d]) -> bool {
+    contradicts_with_captured_meshes(head, rows, None)
+}
+
+pub(super) fn contradicts_with_captured_meshes(head: &Nest3dSnapshot, rows: &[Placement3d], children: Option<&CapturedLinkedMeshes>) -> bool {
     let published = index(rows);
     let committed = index(&head.placements);
     let moved_pin = head.placements.iter().any(|row| row.pinned && published.get(&row.placement_key()).is_none_or(|next| *next != row));
     let new_pin = rows.iter().any(|row| row.pinned && committed.get(&row.placement_key()).is_none_or(|before| *before != row));
-    if moved_pin || new_pin || published.len() != rows.len() || rows.iter().any(|row| !head.admits(row)) {
+    if moved_pin || new_pin || published.len() != rows.len() || rows.iter().any(|row| !head.admits(row) || head.is_waiting_reserved(&row.placement_key())) {
         return true;
     }
     let pinned: BTreeSet<PlacementKey> = rows.iter().filter(|row| row.pinned).map(Placement3d::placement_key).collect();
-    Nest3dProblem::new(head).map_or(true, |problem| problem.verify(rows).iter().any(|found| !found.instances.iter().all(|key| pinned.contains(key))))
+    compile_problem(head, children).map_or(true, |problem| problem.verify(rows).iter().any(|found| !found.instances.iter().all(|key| pinned.contains(key))))
+}
+
+fn compile_problem(document: &Nest3dSnapshot, children: Option<&CapturedLinkedMeshes>) -> Result<Nest3dProblem, Nest3dProblemError> {
+    match children { Some(children) => Nest3dProblem::with_captured_meshes(document, children), None => Nest3dProblem::new(document) }
 }
 
 fn index(rows: &[Placement3d]) -> BTreeMap<PlacementKey, &Placement3d> {
@@ -53,27 +74,83 @@ fn owned(rows: &[Placement3d]) -> Rows {
     rows.iter().map(|row| (row.placement_key(), row.clone())).collect()
 }
 
+fn same_part_problem(a: &Part3d, b: &Part3d) -> bool {
+    let Part3d { id: _, label: _, shape: _, quantity: _, priority: _, value: _, mass: _, centre_of_mass: _, orientation: _, stackable: _, max_load: _, fragile: _, group: _, unload_order: _, clearance: _, allowed_container_ids: _, material: _, color: _ } = a;
+    a.id == b.id && a.shape == b.shape && a.quantity == b.quantity && a.priority == b.priority && a.value == b.value && a.mass == b.mass
+        && a.centre_of_mass == b.centre_of_mass && a.orientation == b.orientation && a.stackable == b.stackable && a.max_load == b.max_load
+        && a.fragile == b.fragile && a.group == b.group && a.unload_order == b.unload_order && a.clearance == b.clearance
+        && a.allowed_container_ids == b.allowed_container_ids
+}
+
+fn same_container_problem(a: &Container3d, b: &Container3d) -> bool {
+    let Container3d { id: _, label: _, shape: _, obstacles: _, quantity: _, cost: _, max_mass: _, wall_clearance: _, loading_side: _, material: _ } = a;
+    a.id == b.id && a.shape == b.shape && a.obstacles == b.obstacles && a.quantity == b.quantity && a.cost == b.cost
+        && a.max_mass == b.max_mass && a.wall_clearance == b.wall_clearance && a.loading_side == b.loading_side
+}
+
 fn same_problem(a: &Nest3dSnapshot, b: &Nest3dSnapshot) -> bool {
-    a.parts == b.parts && a.containers == b.containers && a.rules == b.rules
+    let scaled_target_changed = a.containers.iter().zip(&b.containers).any(|(old, new)| {
+        matches!((&old.shape, &new.shape),
+            (ContainerShape3d::Mesh { source_id: before_id, scale: before, .. }, ContainerShape3d::Mesh { source_id: after_id, scale: after, .. })
+                if before_id != after_id || before != after)
+    });
+    if scaled_target_changed || a.rules != b.rules || a.containers.len() != b.containers.len() || a.parts.len() != b.parts.len()
+        || !a.containers.iter().zip(&b.containers).all(|(old, new)| same_container_problem(old, new))
+        || !a.parts.iter().zip(&b.parts).all(|(old, new)| same_part_problem(old, new)) { return false; }
+    let same_owner = |old: &store::os_store::artifact_child::ArtifactChild<SemioMeshSnapshot>, new: &store::os_store::artifact_child::ArtifactChild<SemioMeshSnapshot>| {
+        match (&old.local_owner, &new.local_owner) {
+            (Some(old), Some(new)) => Arc::ptr_eq(old, new),
+            (None, None) => true,
+            _ => false,
+        }
+    };
+    a.parts.iter().zip(&b.parts).all(|(old, new)| match (&old.shape, &new.shape) {
+        (Shape3d::MeshChild { child: old }, Shape3d::MeshChild { child: new }) => same_owner(old, new),
+        _ => true,
+    }) && a.containers.iter().zip(&b.containers).all(|(old, new)| match (&old.shape, &new.shape) {
+        (ContainerShape3d::MeshChild { child: old, .. }, ContainerShape3d::MeshChild { child: new, .. }) => same_owner(old, new),
+        _ => true,
+    })
 }
 
 /// 🧠️ One live run.
 pub struct Nest3dNestSession {
     base: Arc<Nest3dSnapshot>,
+    children: Option<CapturedLinkedMeshes>,
     problem: Option<Nest3dProblem>,
     nester: Option<SpatialNester>,
+    preparation: Option<SpatialNesterPreparation>,
+    preparation_rows: Option<Rows>,
+    #[cfg(test)]
+    builds: usize,
+    yield_setup: bool,
     refusal: Option<&'static str>,
+    mesh_refusal: Option<(u16, u64)>,
     held: BTreeMap<PlacementKey, Grab>,
+    cancelled_reservation_grabs: BTreeSet<PlacementKey>,
     started: BTreeSet<PlacementKey>,
     excluded: BTreeSet<PlacementKey>,
     pending_base: Option<Arc<Nest3dSnapshot>>,
     pending_held: Option<Vec<Placement3d>>,
+    pending_staged: BTreeSet<PlacementKey>,
     done: bool,
 }
 
 impl Nest3dNestSession {
     /// 🆕️ Starts from `base`, continuing from the unpinned rows of `warm` where given.
     pub fn new(base: Arc<Nest3dSnapshot>, warm: &[Placement3d]) -> Self {
+        Self::with_children(base, warm, None)
+    }
+
+    pub(super) fn with_children(base: Arc<Nest3dSnapshot>, warm: &[Placement3d], children: Option<&semio_plugin::ChildContentView>) -> Self {
+        Self::start(base, warm, children, false)
+    }
+
+    pub(super) fn with_children_preparing(base: Arc<Nest3dSnapshot>, warm: &[Placement3d], children: Option<&semio_plugin::ChildContentView>) -> Self {
+        Self::start(base, warm, children, true)
+    }
+
+    fn start(base: Arc<Nest3dSnapshot>, warm: &[Placement3d], children: Option<&semio_plugin::ChildContentView>, yield_setup: bool) -> Self {
         let mut rows = owned(&base.placements);
         for row in warm {
             if rows.get(&row.placement_key()).is_none_or(|committed| !committed.pinned) {
@@ -81,20 +158,52 @@ impl Nest3dNestSession {
             }
         }
         let started = base.placements.iter().map(Placement3d::placement_key).collect();
-        let mut session = Self { base, problem: None, nester: None, refusal: None, held: BTreeMap::new(), started, excluded: BTreeSet::new(), pending_base: None, pending_held: None, done: false };
+        let children = children.map(|children| CapturedLinkedMeshes::capture(&base, children));
+        let mut session = Self { base, children, problem: None, nester: None, preparation: None, preparation_rows: None, #[cfg(test)] builds: 0, yield_setup, refusal: None, mesh_refusal: None, held: BTreeMap::new(), cancelled_reservation_grabs: BTreeSet::new(), started, excluded: BTreeSet::new(), pending_base: None, pending_held: None, pending_staged: BTreeSet::new(), done: false };
         session.build(&rows);
+        session.reconcile_reservations(&[]);
         session
     }
 
     fn build(&mut self, rows: &Rows) {
-        let rows: Vec<Placement3d> = rows.values().cloned().collect();
-        (self.problem, self.nester, self.refusal) = match Nest3dProblem::new(&self.base) {
-            Err(error) => (None, None, Some(error.id())),
-            Ok(problem) => match SpatialNester::new(problem.problem().clone(), &problem.engine_placements(&rows), self.base.rules.seed) {
-                Ok(nester) => (Some(problem), Some(nester), None),
-                Err(refusal) => (Some(problem), None, Some(refusal.id())),
-            },
+        #[cfg(test)]
+        { self.builds += 1; }
+        let rows: Vec<Placement3d> = rows.iter().filter(|(key, _)| !self.base.is_waiting_reserved(key)).map(|(_, row)| row.clone()).collect();
+        self.mesh_refusal = None;
+        self.nester = None;
+        self.preparation = None;
+        self.preparation_rows = None;
+        self.refusal = None;
+        self.problem = match compile_problem(&self.base, self.children.as_ref()) {
+            Ok(problem) => Some(problem),
+            Err(error) => {
+                self.mesh_refusal = mesh_refusal(&self.base, &error);
+                self.refusal = Some(error.id());
+                None
+            }
         };
+        let Some(problem) = &self.problem else { return };
+        let warm = problem.engine_placements(&rows);
+        let seed = self.base.rules.seed;
+        if self.yield_setup {
+            match SpatialNesterPreparation::new(problem.problem().clone(), &warm, seed) {
+                Ok(preparation) => { self.preparation_rows = Some(owned(&rows)); self.preparation = Some(preparation); },
+                Err(refusal) => self.refusal = Some(refusal.id()),
+            }
+        } else {
+            match SpatialNester::new(problem.problem().clone(), &warm, seed) {
+                Ok(nester) => self.nester = Some(nester),
+                Err(refusal) => self.refusal = Some(refusal.id()),
+            }
+        }
+    }
+
+    #[cfg(test)]
+    pub(super) fn build_count(&self) -> usize { self.builds }
+
+    /// 📊️ Published setup progress while the search lanes are being prepared.
+    pub(super) fn preparation_progress(&self) -> Option<(u64, u64)> {
+        self.preparation.as_ref().map(SpatialNesterPreparation::progress)
     }
 
     /// 📸️ The committed document the run reflects, including a pending one.
@@ -107,10 +216,23 @@ impl Nest3dNestSession {
         self.pending_base = Some(base);
     }
 
-    /// ✋️ The complete set of held rows; an empty one releases everything.
-    pub fn hold(&mut self, rows: Vec<Placement3d>) {
+    /// ✋️ Queues changed held rows and reports whether the displayed hold needs updating.
+    pub fn hold(&mut self, rows: Vec<Placement3d>) -> bool {
+        let redundant = match &self.pending_held {
+            Some(pending) => pending == &rows,
+            None => rows.is_empty() && self.held.is_empty() && self.pending_staged.is_empty() && self.cancelled_reservation_grabs.is_empty(),
+        };
+        if redundant { return false; }
+        let keys: BTreeSet<_> = rows.iter().map(Placement3d::placement_key).collect();
+        self.cancelled_reservation_grabs.retain(|key| keys.contains(key));
+        self.pending_staged.retain(|key| keys.contains(key));
+        self.pending_staged.extend(rows.iter().filter(|row| row.container_id.is_empty()).map(Placement3d::placement_key));
         self.pending_held = Some(rows);
+        true
     }
+
+    /// 📸️ Whether a committed base waits for the next step.
+    pub(super) fn has_pending_base(&self) -> bool { self.pending_base.is_some() }
 
     /// 📥️ Whether edits wait for the next step.
     pub fn has_input(&self) -> bool {
@@ -119,7 +241,7 @@ impl Nest3dNestSession {
 
     /// 🏁️ Whether nothing is left to compute until the next edit.
     pub fn is_exhausted(&self) -> bool {
-        !self.has_input() && (self.done || self.nester.is_none())
+        !self.has_input() && self.preparation.is_none() && (self.done || self.nester.is_none())
     }
 
     /// ⏭️ Applies pending edits, then works until `should_yield` answers `true`; `true` when anything changed.
@@ -127,10 +249,23 @@ impl Nest3dNestSession {
         let mut changed = self.has_input();
         self.done &= !changed;
         if let Some(base) = self.pending_base.take() {
-            self.apply_base(base);
+            let rebuild_warm = self.preparation.is_some() && self.base.placements != base.placements;
+            self.apply_base(base, rebuild_warm);
         }
         if let Some(rows) = self.pending_held.take() {
             self.apply_held(rows);
+        }
+        if let Some(preparation) = &mut self.preparation {
+            if preparation.step(should_yield) {
+                self.nester = self.preparation.take().and_then(SpatialNesterPreparation::finish);
+                self.preparation_rows = None;
+                if self.held.is_empty() && self.excluded.is_empty() {
+                    self.reconcile_reservations(&[]);
+                } else {
+                    self.restate_holds();
+                }
+            }
+            return true;
         }
         if changed && self.stranded() {
             let rows = self.best_so_far();
@@ -163,7 +298,26 @@ impl Nest3dNestSession {
 
     fn release_to_solver(&mut self, key: &PlacementKey) {
         self.exclude(key);
-        self.amend(|problem| problem.instance(key).map(Amendment::Restore));
+        if !self.base.is_waiting_reserved(key) {
+            self.amend(|problem| problem.instance(key).map(Amendment::Restore));
+        }
+    }
+
+    fn amend_exclusions(&mut self, exclude: &[PlacementKey], restore: &[PlacementKey]) {
+        let (Some(problem), Some(nester)) = (&self.problem, &mut self.nester) else { return };
+        let ids = |keys: &[PlacementKey]| keys.iter().filter_map(|key| problem.instance(key)).collect::<Vec<_>>();
+        let _ = nester.amend_exclusions(&ids(exclude), &ids(restore));
+    }
+
+    fn reconcile_reservations(&mut self, previous: &[PlacementKey]) {
+        let current = &self.base.waiting_reservations;
+        if previous == current { return; }
+        let added: Vec<_> = current.iter().filter(|key| previous.binary_search(key).is_err()).cloned().collect();
+        let removed: Vec<_> = previous.iter().filter(|key| !self.base.is_waiting_reserved(key)).cloned().collect();
+        for key in added.iter().chain(&removed) {
+            self.excluded.remove(key);
+        }
+        self.amend_exclusions(&added, &removed);
     }
 
     fn remove_row(&mut self, key: &PlacementKey) {
@@ -179,62 +333,109 @@ impl Nest3dNestSession {
         self.base.part(&key.part_id).is_some_and(|part| key.copy < part.quantity)
     }
 
-    fn apply_base(&mut self, next: Arc<Nest3dSnapshot>) {
-        let before = owned(&self.base.placements);
-        let after = owned(&next.placements);
+    fn accepts_held(&self, row: &Placement3d) -> bool {
+        self.base.admits(row) || (row.container_id.is_empty() && self.exists(&row.placement_key()) && self.committed(&row.placement_key()).is_none())
+    }
+
+    fn prune_held(&mut self) {
+        let mut cancelled = Vec::new();
+        self.held = std::mem::take(&mut self.held).into_iter().filter(|(key, grab)| {
+            if self.base.is_waiting_reserved(key) != grab.reserved_origin {
+                cancelled.push(key.clone());
+                return false;
+            }
+            self.accepts_held(&grab.row) && (!grab.staged_origin || self.committed(key).is_none())
+        }).collect();
+        self.cancelled_reservation_grabs.extend(cancelled.iter().cloned());
+        self.amend_exclusions(&cancelled, &[]);
+    }
+
+    fn apply_base(&mut self, next: Arc<Nest3dSnapshot>, defer_preparation: bool) {
+        let previous = Arc::clone(&self.base);
+        let placements_changed = previous.placements != next.placements;
+        let mut warm = defer_preparation.then(|| self.best_so_far());
         if same_problem(&self.base, &next) {
-            self.base = next;
+            self.base = Arc::clone(&next);
+            self.prune_held();
         } else {
-            self.replace_problem(next);
+            self.replace_problem(Arc::clone(&next), defer_preparation);
         }
-        let keys: BTreeSet<&PlacementKey> = before.keys().chain(after.keys()).collect();
-        for key in keys {
-            if self.held.contains_key(key) || !self.exists(key) {
-                continue;
-            }
-            match (before.get(key), after.get(key)) {
-                (old, Some(row)) if old != Some(row) => {
-                    self.excluded.remove(key);
-                    match old {
-                        Some(old) if old.pinned && !row.pinned && same_pose(old, row) => self.amend(|problem| problem.instance(key).map(Amendment::Unpin)),
-                        _ => self.drop_row(row),
+        self.reconcile_reservations(&previous.waiting_reservations);
+        if placements_changed {
+            let before: BTreeMap<_, _> = previous.placements.iter().map(|row| (row.placement_key(), row)).collect();
+            let after: BTreeMap<_, _> = next.placements.iter().map(|row| (row.placement_key(), row)).collect();
+            let keys: BTreeSet<&PlacementKey> = before.keys().chain(after.keys()).collect();
+            for key in keys {
+                let old = before.get(key).copied();
+                let current = after.get(key).copied();
+                if old != current {
+                    if let Some(rows) = &mut warm {
+                        match current {
+                            Some(row) => { rows.insert(key.clone(), row.clone()); }
+                            None => { rows.remove(key); }
+                        }
                     }
                 }
-                (Some(old), None) => {
-                    if self.base.admits(old) {
-                        self.remove_row(key);
-                    } else {
-                        self.release_to_solver(key);
-                    }
+                if self.held.contains_key(key) || !self.exists(key) {
+                    continue;
                 }
-                _ => {}
+                match (old, current) {
+                    (old, Some(row)) if old != Some(row) => {
+                        self.excluded.remove(key);
+                        match old {
+                            Some(old) if old.pinned && !row.pinned && same_pose(old, row) => self.amend(|problem| problem.instance(key).map(Amendment::Unpin)),
+                            _ => self.drop_row(row),
+                        }
+                    }
+                    (Some(old), None) => {
+                        if self.base.is_waiting_reserved(key) { continue; }
+                        if self.base.admits(old) {
+                            self.remove_row(key);
+                        } else {
+                            self.release_to_solver(key);
+                        }
+                    }
+                    _ => {}
+                }
             }
         }
+        if let Some(rows) = warm { self.rebuild(rows); }
     }
 
     /// 🪫️ Whether an edit left a copy without a place after the work limit was spent; a fresh engine then gets a
     /// fresh budget. Waits until nothing is held, so a drag never recompiles.
     fn stranded(&self) -> bool {
         let metrics = self.metrics();
-        self.held.is_empty() && self.base.rules.work_limit.is_some_and(|limit| metrics.work_units >= limit) && metrics.unplaced as usize > self.excluded.len()
+        let excluded = self.excluded.len() + self.base.waiting_reservations.iter().filter(|key| !self.excluded.contains(*key)).count();
+        self.held.is_empty() && self.base.rules.work_limit.is_some_and(|limit| metrics.work_units >= limit) && metrics.unplaced as usize > excluded
     }
 
     fn best_so_far(&self) -> Rows {
-        self.solved_rows(|nester| nester.best().placements.clone())
+        self.preparation_rows.clone().unwrap_or_else(|| self.solved_rows(|nester| nester.best().placements.clone()))
     }
 
     /// 🔁️ Swaps the changed problem into the running engine; a new seed or a refused engine compiles a new one.
-    fn replace_problem(&mut self, next: Arc<Nest3dSnapshot>) {
-        let rows = self.best_so_far();
-        let previous = std::mem::replace(&mut self.base, next);
+    fn replace_problem(&mut self, next: Arc<Nest3dSnapshot>, defer_preparation: bool) {
+        let replacement = if self.preparation.is_none() && self.problem.is_some() && self.nester.is_some() && self.base.rules.seed == next.rules.seed {
+            compile_problem(&next, self.children.as_ref()).ok()
+        } else {
+            None
+        };
+        let rows = if defer_preparation || replacement.is_some() { Rows::new() } else { self.best_so_far() };
+        self.base = next;
         self.excluded = std::mem::take(&mut self.excluded).into_iter().filter(|key| self.exists(key)).collect();
-        self.held = std::mem::take(&mut self.held).into_iter().filter(|(_, grab)| self.base.admits(&grab.row)).collect();
-        match (&self.problem, &mut self.nester, Nest3dProblem::new(&self.base)) {
-            (Some(old), Some(nester), Ok(problem)) if previous.rules.seed == self.base.rules.seed => {
+        self.prune_held();
+        if self.preparation.is_some() {
+            if !defer_preparation { self.rebuild(rows); }
+            return;
+        }
+        match (&self.problem, &mut self.nester, replacement) {
+            (Some(old), Some(nester), Some(problem)) => {
                 if let Err(refusal) = nester.replace_problem(problem.problem().clone(), &old.mapping(&problem)) {
                     self.nester = None;
                     self.refusal = Some(refusal.id());
                 }
+                self.mesh_refusal = None;
                 self.problem = Some(problem);
                 self.restate_holds();
             }
@@ -258,46 +459,72 @@ impl Nest3dNestSession {
     /// 📌️ States exclusions, committed pins and held copies again: a pin keeps its document corner even when its
     /// part changed size.
     fn restate_holds(&mut self) {
-        for key in self.excluded.clone() {
-            self.exclude(&key);
-        }
+        let excluded: Vec<_> = self.excluded.iter().chain(&self.base.waiting_reservations).cloned().collect();
+        self.amend_exclusions(&excluded, &[]);
         let pins: Vec<Placement3d> = self.base.placements.iter().filter(|row| row.pinned && !self.held.contains_key(&row.placement_key())).cloned().collect();
         for row in pins {
             self.drop_row(&row);
         }
         for row in self.held.values().map(|grab| grab.row.clone()).collect::<Vec<_>>() {
-            self.drag(&row);
+            if row.container_id.is_empty() { self.exclude(&row.placement_key()); } else { self.drag(&row); }
         }
     }
 
     fn apply_held(&mut self, rows: Vec<Placement3d>) {
-        let next: Rows = owned(&rows).into_iter().filter(|(_, row)| self.base.admits(row)).collect();
+        let staged_origins = std::mem::take(&mut self.pending_staged);
+        let next: Rows = owned(&rows).into_iter().filter(|(key, row)| {
+            !self.cancelled_reservation_grabs.contains(key)
+                && self.accepts_held(row)
+                && (!staged_origins.contains(key) || self.committed(key).is_none())
+        }).collect();
         let released: Vec<PlacementKey> = self.held.keys().filter(|key| !next.contains_key(*key)).cloned().collect();
         for key in released {
             if let Some(grab) = self.held.remove(&key) {
                 self.release(&key, grab);
             }
         }
+        let is_new = |key: &PlacementKey| next.contains_key(key) && !self.held.contains_key(key);
+        let mut working = Rows::new();
+        let mut committed = Rows::new();
+        if next.keys().any(&is_new) {
+            working.extend(self.live_rows().into_iter().map(|row| (row.placement_key(), row)).filter(|(key, _)| is_new(key)));
+            committed.extend(self.base.placements.iter().filter_map(|row| {
+                let key = row.placement_key();
+                is_new(&key).then(|| (key, row.clone()))
+            }));
+        }
         for (key, row) in next {
+            let already_staged = self.held.get(&key).is_some_and(|grab| grab.row.container_id.is_empty());
             match self.held.get_mut(&key) {
                 Some(grab) if grab.row == row => continue,
                 Some(grab) => grab.row = row.clone(),
                 None => {
-                    let committed = self.committed(&key);
-                    let working = self.live_rows().into_iter().find(|placement| placement.placement_key() == key);
+                    let committed = committed.remove(&key);
+                    let staged_origin = committed.is_none() && (row.container_id.is_empty() || staged_origins.contains(&key));
+                    let reserved_origin = self.base.is_waiting_reserved(&key);
+                    let grab = Grab { row: row.clone(), committed, working: working.remove(&key), staged_origin, reserved_origin };
                     self.excluded.remove(&key);
-                    self.held.insert(key, Grab { row: row.clone(), committed, working });
+                    self.held.insert(key, grab);
                 }
             }
-            self.drag(&row);
+            if row.container_id.is_empty() {
+                if !already_staged { self.exclude(&row.placement_key()); }
+            } else {
+                self.drag(&row);
+            }
         }
     }
 
     /// 🫳️ A released copy goes where the document now says, or back to where the run had it.
     fn release(&mut self, key: &PlacementKey, grab: Grab) {
+        if self.base.is_waiting_reserved(key) {
+            self.exclude(key);
+            return;
+        }
         match self.committed(key) {
             Some(row) if Some(&row) != grab.committed.as_ref() || row.pinned => self.drop_row(&row),
             None if grab.committed.is_some() => self.remove_row(key),
+            None if grab.staged_origin => self.release_to_solver(key),
             _ => match grab.working.filter(|row| self.base.admits(row)) {
                 Some(row) => self.drop_row(&Placement3d { pinned: false, ..row }),
                 None => self.release_to_solver(key),
@@ -313,6 +540,7 @@ impl Nest3dNestSession {
     fn solved_rows(&self, pick: impl FnOnce(&SpatialNester) -> Vec<semio_s_plugin_nest_spatial::SpatialPlacement>) -> Rows {
         let (Some(problem), Some(nester)) = (&self.problem, &self.nester) else { return owned(&self.base.placements) };
         let mut rows = problem.rows(&pick(nester));
+        rows.retain(|key, _| !self.base.is_waiting_reserved(key));
         for committed in &self.base.placements {
             let key = committed.placement_key();
             if committed.pinned || rows.get(&key).is_some_and(|row| !row.pinned && same_pose(row, committed)) {
@@ -322,11 +550,18 @@ impl Nest3dNestSession {
         rows
     }
 
+    /// 🤏️ The live poses supplied by the open gestures.
+    pub fn held_rows(&self) -> impl Iterator<Item = &Placement3d> {
+        self.held.values().map(|grab| &grab.row)
+    }
+
     /// 👁️ The working layout; held copies lie where the user holds them.
     pub fn live_rows(&self) -> Vec<Placement3d> {
         let mut rows = self.solved_rows(|nester| nester.live().placements.to_vec());
         for (key, grab) in &self.held {
-            rows.insert(key.clone(), Placement3d { pinned: grab.committed.as_ref().is_some_and(|row| row.pinned), ..grab.row.clone() });
+            if !grab.row.container_id.is_empty() {
+                rows.insert(key.clone(), Placement3d { pinned: self.committed(key).is_some_and(|row| row.pinned), ..grab.row.clone() });
+            }
         }
         rows.into_values().collect()
     }
@@ -386,6 +621,11 @@ impl Nest3dNestSession {
     /// 🚦️ The engine's phase.
     pub fn phase(&self) -> NestPhase {
         self.metrics().phase
+    }
+
+    /// 🗳️ The localized reason and list position of an unusable mesh.
+    pub fn mesh_refusal(&self) -> Option<(u16, u64)> {
+        self.mesh_refusal
     }
 
     /// 🛑️ Why the current problem is refused.

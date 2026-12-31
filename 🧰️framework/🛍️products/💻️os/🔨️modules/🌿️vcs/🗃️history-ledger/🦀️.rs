@@ -185,6 +185,7 @@ pub struct ArtifactHistoryLedger<T> {
     pub(super) pages: std::mem::ManuallyDrop<Option<Box<ArtifactHistoryPageChunk<T>>>>,
     page_count: u32,
     read_issuance:u64,
+    mutation_stamp:u64,
     read_count:usize,
     directory_reads:usize,
     directory_abandoned:bool,
@@ -231,7 +232,7 @@ impl<T> ArtifactHistoryLedger<T> {
     pub fn page_slot_count()->usize{artifact_history_page_slots::<T>()}
 
     /// 🪹️ Creates an inline ledger frame without native slot or directory backing.
-    pub fn empty() -> Self { Self { pages: std::mem::ManuallyDrop::new(None), page_count: 0, read_count:0, directory_reads:0, directory_abandoned:false, replacement_count:0, replacement_decision:None, read_head:None, read_issuance:NEXT_HISTORY_READ_ISSUANCE.try_update(std::sync::atomic::Ordering::Relaxed,std::sync::atomic::Ordering::Relaxed,|value|value.checked_add(1)).expect("original history read issuance exhausted"), initialized: 0, head: None, tail: None, free_head: None, reservation: None, group: None, len: 0, seek: std::sync::atomic::AtomicU64::new(ARTIFACT_HISTORY_NO_SEEK) } }
+    pub fn empty() -> Self { Self { pages: std::mem::ManuallyDrop::new(None), page_count: 0, read_count:0, directory_reads:0, directory_abandoned:false, replacement_count:0, replacement_decision:None, read_head:None, mutation_stamp:0, read_issuance:NEXT_HISTORY_READ_ISSUANCE.try_update(std::sync::atomic::Ordering::Relaxed,std::sync::atomic::Ordering::Relaxed,|value|value.checked_add(1)).expect("original history read issuance exhausted"), initialized: 0, head: None, tail: None, free_head: None, reservation: None, group: None, len: 0, seek: std::sync::atomic::AtomicU64::new(ARTIFACT_HISTORY_NO_SEEK) } }
 
     /// 🧮 Quotes the exact slot backing, original page and directory before birth.
     pub fn initial_page_birth_demand(&self) -> Result<semio_framework_value::RetirementDemand, ValueError> {
@@ -287,14 +288,24 @@ impl<T> ArtifactHistoryLedger<T> {
         artifact_history_chunk(head, page / ARTIFACT_HISTORY_DIRECTORY_PAGES).pages[page % ARTIFACT_HISTORY_DIRECTORY_PAGES].as_ref().expect("history ledger page")
     }
 
-    fn slot_page_mut(&mut self, page: usize) -> &mut ArtifactHistorySlotPage<T> {
+    fn slot_page_mut_unstamped(&mut self, page: usize) -> &mut ArtifactHistorySlotPage<T> {
         let head = self.pages.as_mut().expect("history ledger owns its first page");
         artifact_history_descend(head, page / ARTIFACT_HISTORY_DIRECTORY_PAGES).pages[page % ARTIFACT_HISTORY_DIRECTORY_PAGES].as_mut().expect("history ledger page")
+    }
+
+    fn slot_page_mut(&mut self, page: usize) -> &mut ArtifactHistorySlotPage<T> {
+        self.mutation_stamp = self.mutation_stamp.saturating_add(1);
+        self.slot_page_mut_unstamped(page)
     }
 
     fn slot(&self, index: u32) -> &ArtifactHistorySlot<T> {
         let index = index as usize;
         unsafe { self.slot_page(index / artifact_history_page_slots::<T>()).slots[index % artifact_history_page_slots::<T>()].assume_init_ref() }
+    }
+
+    fn slot_mut_unstamped(&mut self, index: u32) -> &mut ArtifactHistorySlot<T> {
+        let index = index as usize;
+        unsafe { self.slot_page_mut_unstamped(index / artifact_history_page_slots::<T>()).slots[index % artifact_history_page_slots::<T>()].assume_init_mut() }
     }
 
     fn slot_mut(&mut self, index: u32) -> &mut ArtifactHistorySlot<T> {
@@ -624,6 +635,7 @@ impl<T> ArtifactHistoryLedger<T> {
             return None;
         }
         let index = self.tail?;
+        if self.slot(index).original.has_read() { return None; }
         self.slot_mut(index).original.get_mut_unissued()
     }
 
@@ -650,12 +662,17 @@ impl<T> ArtifactHistoryLedger<T> {
     /// 🪪️ Identifies the genuine original ledger independently of moves of its containing Store.
     pub fn retained_issuance(&self) -> u64 { self.read_issuance }
 
+    /// 🛡️ Invalidates retained comparisons on every mutable slot borrow or unsettled group.
+    pub fn retained_comparison_stamp(&self) -> Option<u64> {
+        (self.mutation_stamp != u64::MAX && self.group.is_none() && self.replacement_count == 0).then_some(self.mutation_stamp)
+    }
+
     /// 🤲️ Mutably borrows one exact original generation only after every loan and staged history group has returned.
     pub fn get_key_mut(&mut self, key: ArtifactHistoryKey) -> Option<&mut T> {
         if self.directory_reads!=0 || self.group.is_some() || self.replacement_count!=0 || key.index >= self.initialized { return None; }
-        let slot = self.slot_mut(key.index);
-        if slot.generation != key.generation || slot.visibility.as_ref().is_some_and(|visibility| !visibility.committed()) || slot.original.has_read() { return None; }
-        slot.original.get_mut_unissued()
+        let slot = self.slot(key.index);
+        if slot.generation != key.generation || slot.visibility.as_ref().is_some_and(|visibility| !visibility.committed()) || slot.original.has_read() || slot.original.is_empty() { return None; }
+        self.slot_mut(key.index).original.get_mut_unissued()
     }
 
     /// 🧢️ Captures the exact generation of the visible entry at `position`.
@@ -668,6 +685,7 @@ impl<T> ArtifactHistoryLedger<T> {
         assert!(self.group.is_none(), "mutable history access requires its staged group to be adopted or aborted");
         if self.directory_reads!=0||self.replacement_count!=0{return None}
         let index = self.seek_slot(position)?;
+        if self.slot(index).original.has_read() { return None; }
         self.slot_mut(index).original.get_mut_unissued()
     }
 
@@ -1064,6 +1082,19 @@ pub use edit_selection::OriginalHistoryEditSelection;
 
 #[path="replacements.rs"]
 mod replacements;
+
+#[cfg(test)]
+mod comparison_stamp_laws {
+ use super::*;
+
+ #[test]
+ fn exhausted_comparison_stamp_never_wraps_to_live_authority(){
+  let mut ledger=ArtifactHistoryLedger::new();let key=ledger.try_push(1i32).unwrap();ledger.mutation_stamp=u64::MAX-1;assert_eq!(ledger.retained_comparison_stamp(),Some(u64::MAX-1));
+  *ledger.get_key_mut(key).unwrap()+=1;assert_eq!(ledger.retained_comparison_stamp(),None);
+  *ledger.get_key_mut(key).unwrap()+=1;assert_eq!(ledger.retained_comparison_stamp(),None);
+  assert_eq!(ledger.pop(),Some(3));
+ }
+}
 
 #[cfg(test)]
 mod original_row_admission_laws {

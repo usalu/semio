@@ -1,0 +1,1 @@
+{"package":"semio-os-channel-presence","exports":["PresenceRosterWire","PresenceCommandCursor","PRESENCE_ROSTER_MAXIMUM_ITEMS","PRESENCE_ROSTER_MAXIMUM_ENTRY_BYTES"],"maximumItems":64,"maximumEntryBytes":4096}

@@ -18,9 +18,13 @@
       "en": "Waiting for {count} commands that still copy their lane from the shared source snapshot before it is advanced ({seconds} s; reason: base-readers). Commands copying their lane never wait for each other.",
       "de": "Warte auf {count} Befehle, die ihre Lane noch aus der gemeinsamen Quelltext-Momentaufnahme kopieren, bevor sie fortgeschrieben wird ({seconds} s; Grund: base-readers). Befehle, die ihre Lane kopieren, warten nie aufeinander."
     },
+    "wait.rebuild": {
+      "en": "The snapshot is taken again as a whole: {count} of {total} files ({seconds} s elapsed; reason: rebuild).",
+      "de": "Der Schnappschuss wird vollständig neu erfasst: {count} von {total} Dateien ({seconds} s vergangen; Grund: rebuild)."
+    },
     "wait.file-churn": {
-      "en": "{count} files kept changing while they were read (first: {first}; {seconds} s; reason: file-churn). Each is read again a bounded number of times, then kept at its latest complete version and recorded; the capture never waits for them to be quiet.",
-      "de": "{count} Dateien änderten sich weiter, während sie gelesen wurden (erste: {first}; {seconds} s; Grund: file-churn). Jede wird begrenzt oft erneut gelesen, dann in ihrer letzten vollständigen Fassung behalten und vermerkt; die Erfassung wartet nie auf Ruhe."
+      "en": "{count} files still to verify after a round of reading (first: {first}; {seconds} s elapsed since the capture began; reason: file-churn). Each is read again a bounded number of times, then kept at its latest complete version and recorded; the capture never waits for them to be quiet.",
+      "de": "{count} Dateien sind nach einer Leserunde noch zu prüfen (erste: {first}; {seconds} s seit Beginn der Erfassung vergangen; Grund: file-churn). Jede wird begrenzt oft erneut gelesen, dann in ihrer letzten vollständigen Fassung behalten und vermerkt; die Erfassung wartet nie auf Ruhe."
     },
     "capture.clone": {
       "en": "Cloning {files} source snapshot entries into lane {lane}: {reason}.",
@@ -53,6 +57,14 @@
     "capture.clone.wait": {
       "en": "Still cloning into lane {lane} after {seconds} s; {files} source snapshot entries planned.",
       "de": "Klone nach {seconds} s weiterhin in Lane {lane}; {files} Einträge der Quelltext-Momentaufnahme geplant."
+    },
+    "wait.stalled": {
+      "en": "The copy that holds the persistent snapshot made no progress for {seconds} s; giving up.",
+      "de": "Die Kopie, die die dauerhafte Momentaufnahme belegt, ist seit {seconds} s nicht vorangekommen; Abbruch."
+    },
+    "lane.taken": {
+      "en": "Using the idle lane {lane} for {wanted} instead of cloning a new lane.",
+      "de": "Nutze die ruhende Lane {lane} für {wanted}, statt eine neue Lane zu klonen."
     },
     "capture.done": {
       "en": "Source snapshot {digest}: {files} files ({copied} copied, {removed} removed, {rounds} rounds, {seconds} s). This run reads only the snapshot; edits by others from now on do not touch it.",

@@ -1,0 +1,9 @@
+# Library Save picker activation audit — 2026-12-30
+
+Read-only finding; no browser, build, or production source change. This is a source-derived browser failure scenario, not an observed browser run.
+
+DocumentLibrary/🟦️.tsx:280 waits for library.file to finish preparing a complete archive before calling files.save. browser-store/📚️library/🟦️.ts:117–129 reads the backup and each unique referenced blob sequentially before serialization, so a slow store or many assets can delay that call past transient user activation. browser-store/📄️files/🟦️.ts:13–26 then invokes showSaveFilePicker; when it rejects with SecurityError, the code logs a warning and instead triggers an anchor download. The user loses the intended choice of filename and destination. Downloads may themselves be subject to browser policy, so the code does not establish that the fallback always saves a file.
+
+[Chrome's File System Access guidance](https://developer.chrome.com/docs/capabilities/web-apis/file-system-access/) documents this exact activation ordering failure and recommends obtaining the file handle before long data preparation.
+
+Reproduction to run when browser work is permitted: use the actual mounted library and Chrome picker on a disposable test profile, arrange a valid document with a blob read delayed until the original click activation expires, click its Save action, then release the read. Observe SecurityError, no native Save As dialog, and the fallback download event. Compare with a fast read and assert the picker appears. A robust fix needs a gesture-bound destination selection before lengthy preparation or a fresh explicit save gesture after preparation, while retaining the existing cancellable preparation and honest failure handling; selecting a destination early introduces a different cancellation sequence and should be tested end to end.

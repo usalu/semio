@@ -160,6 +160,31 @@ export function publishOperationFault(receiver: number, error: SemioFaultError):
 /** 🎬️ Per-instance fan-out of the exact token each operation ended under, on its terminal or fault page, whichever call observed that page. */
 export const operationTerminalFanouts = new Map<number, OperationDiagnosticObservers<TypedOperationToken>>();
 
+/** 🏁️ Subscribes to terminal pages only after their exact acknowledgement crosses the actor. */
+const acknowledgedImportTerminals = new Map<number, OperationDiagnosticObservers<{ token: TypedOperationToken; lane: "terminal" | "fault" }>>();
+export function subscribeAcknowledgedImportTerminalV1(receiver: number, listener: (event: { token: TypedOperationToken; lane: "terminal" | "fault" }) => void): () => void {
+  const observers = acknowledgedImportTerminals.get(receiver) ?? new OperationDiagnosticObservers<{ token: TypedOperationToken; lane: "terminal" | "fault" }>(64, error => console.error("plugin.acknowledged-terminal-observer-failed", error));
+  acknowledgedImportTerminals.set(receiver, observers);
+  const dispose = observers.subscribe(listener);
+  return () => { dispose(); if (!observers.size && acknowledgedImportTerminals.get(receiver) === observers) acknowledgedImportTerminals.delete(receiver); };
+}
+/** 📬️ Publishes only exact terminal or fault tokens whose acknowledgements crossed. */
+export function publishAcknowledgedImportTerminalsV1(results: readonly WireTurnResult[], sent: readonly ShardEventEnvelope[]): void {
+  if (acknowledgedImportTerminals.size === 0) return;
+  for (const result of results) for (const effect of result.effects) {
+    const page = typedOperationResult(effect);
+    if (!page || (page.lane !== TYPED_OPERATION_LANE_TERMINAL && page.lane !== TYPED_OPERATION_LANE_FAULT)) continue;
+    const expected = page.acknowledgement.payload;
+    const crossed = sent.some(event => {
+      if (event.kind !== "message" || typeof event.payload !== "object" || event.payload === null) return false;
+      const payload = event.payload as { source?: { tag?: unknown; val?: unknown }; payload?: unknown };
+      return payload.source?.tag === expected.source.tag && payload.source.val === expected.source.val && Array.isArray(payload.payload) && payload.payload.length === expected.payload.length && payload.payload.every((byte, index) => byte === expected.payload[index]);
+    });
+    if (crossed) acknowledgedImportTerminals.get(page.token.receiver)?.publish({ token: page.token, lane: page.lane === TYPED_OPERATION_LANE_TERMINAL ? "terminal" : "fault" });
+  }
+}
+
+
 /** 🏁️ Per-instance sinks that settle the waiter of one operation which ended in a fault: a fault page whose owning host call already returned must still end the input that started the operation, or that input stays pending forever. */
 export const operationFaultSettlers = new Map<number, Set<(operation: bigint, error: SemioFaultError) => void>>();
 

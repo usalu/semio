@@ -25,15 +25,7 @@ pub mod tools {
     #[path = "🎭️modes/✏️edit/🛠️tools/📏️measure/🦀️.rs"]
     pub mod measure;
 }
-#[path = "."]
-pub mod panels {
-    #[path = "📌️panels/🗿️artifact/🦀️.rs"]
-    pub mod artifact;
-    #[path = "📌️panels/🔍️inspection/🦀️.rs"]
-    pub mod inspection;
-}
-#[path = "🧮️operations/🦀️.rs"]
-pub mod operations;
+pub use semio_s_artifact_nest_3d_editor_model::{operations, panels};
 #[path = "🔁️exchange/🦀️.rs"]
 pub mod exchange;
 #[path = "🧾️command-enum/🦀️.rs"]
@@ -48,6 +40,7 @@ mod artifact_editor;
 pub use artifact_editor::{marks, measured_between, render_body, Nest3dEditor};
 pub use command_enum::{nest3d_command_id, Nest3dEditorCommand, Nest3dRetainedCommandJobFactory, NEST_3D_ACTIONS, NEST_3D_RETAINED_OUTPUT_BYTES, NEST_3D_RETAINED_RAW_BYTES, NEST_3D_RETAINED_TOOL_IDS};
 pub use dispatch_commands::{armed, dispatch, orbit_of, refusal, select_effect, Outcome, Session};
+pub(crate) use dispatch_commands::orbit_for_extent;
 pub use editor_assembly::create_nest3d_editor;
 pub use crate::scene::NEST_3D_DIALECT;
 
@@ -64,11 +57,8 @@ use semio_framework::{ToolExecutionContract, ToolFactoryKey, ToolJobFactoryError
 use semio_plugin::retained_command::{ArtifactCommandInputs, ArtifactCommandWork, ArtifactCommandWorkStep, ArtifactRetainedCommandJob, ArtifactRetainedCommandPayload};
 use semio_plugin::{ArtifactToolPublicationContract, ArtifactToolPublicationLane, EditorApp, Emit, EphemeralEmit, Fault, InteractiveJobClassification};
 use semio_ui_locale::{Locale, LocalizedLabel};
-use transient::{Nest3dTransient, Nest3dTransientMutation, SetGesture};
+use transient::{Nest3dTransient, Nest3dTransientMutation, SetGesture, SetWaitingPage};
 
 /// 🗂️ The document schema id.
 pub const NEST_3D_DOCUMENT_SCHEMA: &str = NEST3D_DOCUMENT_SCHEMA;
 
-#[cfg(test)]
-#[path = "🧪️tests/🔬️unit/🦀️.rs"]
-mod tests;

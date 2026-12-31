@@ -21,7 +21,7 @@ for (const row of fixture) test(row.name, async () => {
     expect(Boolean(source)).toBe(row.verified);
     if (source) {
       const analytic = new THREE.Sphere(new THREE.Vector3(...source.center), source.radius);
-      expect(analytic.center.toArray()).toEqual(row.pose);
+      expect(analytic.center.toArray()).toEqual([row.pose[0]!, row.pose[1]!, row.pose[2]!]);
       expect(analytic.radius).toBe(Math.abs(row.scale[0]!));
       const position = geometry.getAttribute("position");
       for (let index = 0; index < position.count; index++) {

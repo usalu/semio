@@ -48,6 +48,59 @@ async fn without_head(spr: &[u8]) -> Vec<u8> {
     semio_os_spr::encode_history(&log, &semio_os_spr::EncodeOptions { write_backwards_section: true, ..Default::default() }).await.expect("history encodes")
 }
 
+/// 🧾️ The bounded encoder preserves a separately assembled complete empty-history stream.
+#[semio_framework_async_macros::async_test]
+async fn bounded_empty_history_matches_independent_full_spr_witness() {
+    let fixture:serde_json::Value=serde_json::from_str(include_str!("🧫️empty-history.json")).unwrap();
+    let store=demo_store(fixture["id"].as_str().unwrap(),Some(0)).await;
+    let expected=hex(fixture["hex"].as_str().unwrap());
+    let (_,actual)=store.0.snapshot_pair_bounded(|_,spr|spr<=expected.len()).await.expect("valid bounded history").expect("headless history fits");
+    assert_eq!(actual,expected);
+}
+
+/// 📏️ The full-archive budget selects only the optional head and never changes the history or store.
+#[semio_framework_async_macros::async_test]
+async fn bounded_pair_preserves_history_and_uses_head_only_when_it_fits() {
+    let law: serde_json::Value = serde_json::from_str(include_str!("📏️budget.json")).unwrap();
+    let mut store = demo_store("bounded-head", Some(0)).await;
+    apply(&mut store, vec![add(1)]).await;
+    apply(&mut store, vec![add(2)]).await;
+    let actor = store.local_actor_id().clone();
+    let (pack, headed) = store.0.snapshot_pair().await.expect("headed pair");
+    let headless = without_head(&headed).await;
+    assert!(headless.len() < headed.len());
+    let before = observed(&mut store.0);
+    for row in law["cases"].as_array().unwrap() {
+        let limit = match row["limit"].as_str().unwrap() {
+            "headed" => pack.len() + headed.len(),
+            "headless" => pack.len() + headless.len(),
+            "below-headless" => pack.len() + headless.len() - 1,
+            _ => panic!("unknown fixture limit"),
+        };
+        let calls = std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(0));
+        let measured = calls.clone();
+        let pair = store.0.snapshot_pair_bounded(move |pack, spr| { measured.fetch_add(1, std::sync::atomic::Ordering::Relaxed); pack + spr <= limit }).await.expect("bounded save");
+        assert_eq!(calls.load(std::sync::atomic::Ordering::Relaxed), row["fitCalls"].as_u64().unwrap() as usize);
+        match row["selection"].as_str().unwrap() {
+            "refused" => assert!(pair.is_none()),
+            selection => {
+                let (actual_pack, actual_spr) = pair.expect("pair fits");
+                assert_eq!(actual_pack, pack);
+                assert_eq!(actual_spr.as_slice(), if selection == "headed" { headed.as_slice() } else { headless.as_slice() });
+                let mut reopened = opened(&actual_pack, &actual_spr, actor.clone()).await;
+                assert_eq!(observed(&mut reopened.0), before);
+            }
+        }
+        assert_eq!(observed(&mut store.0), before);
+    }
+    let mut by_head = opened(&pack, &headed, actor.clone()).await;
+    let mut by_replay = opened(&pack, &headless, actor).await;
+    for command in [ArtifactCommand::Undo, ArtifactCommand::Redo] {
+        assert_eq!(fixture_author(&mut by_head, command.clone()).await.map(|_| ()).map_err(|e| e.to_string()), fixture_author(&mut by_replay, command).await.map(|_| ()).map_err(|e| e.to_string()));
+        assert_eq!(observed(&mut by_head.0), observed(&mut by_replay.0));
+    }
+}
+
 /// ⏱️ Every saved pair carries a head that leaves at most `bound` edits and no transition to replay.
 async fn assert_replays_at_most(spr: &[u8], bound: usize, seed: u64) {
     match semio_os_spr::history_head(spr).await {

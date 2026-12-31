@@ -70,6 +70,8 @@ const season: Season = {
   },
   materials: [
     tint("sansevieria-winter", { en: "Sword leaf in winter rest (dull dark green)", de: "Schwertblatt in Winterruhe (stumpfes Dunkelgrün)" }, "#46553f"),
+    tint("sansevieria-band", { en: "Cross band (pale grey-green)", de: "Querband (helles Graugrün)" }, "#8da283"),
+    tint("sansevieria-band-dull", { en: "Cross band in winter rest (dull grey-green)", de: "Querband in Winterruhe (stumpfes Graugrün)" }, "#7c8b74"),
     tint("sansevieria-young", { en: "Young sword leaf (light green)", de: "Junges Schwertblatt (hellgrün)" }, "#86a468"),
     tint("sansevieria-bud", { en: "Offset bud (pale green)", de: "Ausläuferknospe (blassgrün)" }, "#b3c492"),
     tint("sansevieria-dry", { en: "Sword leaf after drought (grey olive, wrinkled)", de: "Schwertblatt nach Trockenheit (grauoliv, runzelig)" }, "#6f7453"),
@@ -77,21 +79,22 @@ const season: Season = {
   ],
   colours: { "sansevieria-leaf": "#3f5c3d", "glazed-stoneware": "#4b4e51", "potting-compost": "#3d2f25" },
   tissues: [
-    { id: "leaves", title: { en: "Sword leaves", de: "Schwertblätter" }, materials: ["sansevieria-leaf"], ids: idsOf(plant, ["sansevieria-leaf"], (_, bone) => bone.startsWith("leaf-")), strokes: ["leaf-"], pivot: "centre" },
+    { id: "leaves", title: { en: "Sword leaves", de: "Schwertblätter" }, materials: ["sansevieria-leaf"], ids: idsOf(plant, ["sansevieria-leaf"], (id, bone) => bone.startsWith("leaf-") && !id.startsWith("band-")), pivot: "centre" },
+    { id: "bands", title: { en: "Pale cross bands", de: "Helle Querbänder" }, materials: ["sansevieria-leaf"], ids: ["band-"], pivot: "centre" },
     { id: "compost", title: { en: "Compost", de: "Topferde" }, materials: ["potting-compost"], pivot: "centre" },
   ],
   parts,
   stages: [
-    stage(plant, "winter-rest", { leaves: look(1, 1, "sansevieria-winter"), compost: look(1, 1, "compost-dry") }, {}, { en: "Ten dull dark blades in dry compost, no young shoots.", de: "Zehn stumpf dunkelgrüne Blätter in trockener Erde, keine Jungtriebe." }),
-    stage(plant, "growth-resumes", { leaves: look(1, 1, ["sansevieria-winter", "sansevieria-leaf"]), compost: look(1, 1, ["compost-dry", "potting-compost"]) }, { "pup-buds": look(1, [0.4, 1]) }, { en: "The blades fill and freshen; two pale buds break the compost.", de: "Die Blätter werden prall und frischer; zwei blasse Knospen durchbrechen die Erde." }),
-    stage(plant, "pup-growth", { leaves: look(1), compost: look(1) }, { "pup-leaves": look(1, [0.3, 0.67], ["sansevieria-bud", "sansevieria-young"]) }, { en: "Narrow light-green young leaves of 8 to 20 cm stand among the old blades.", de: "Schmale hellgrüne Jungblätter von 8 bis 20 cm stehen zwischen den alten Blättern." }),
-    stage(plant, "active-growth", { leaves: look(1), compost: look(1) }, { "pup-leaves": look(1, [0.67, 1], "sansevieria-young") }, { en: "The authored plant, the young leaves reaching half the length of the old ones.", de: "Die gezeichnete Pflanze, die Jungblätter erreichen die halbe Länge der alten." }),
-    stage(plant, "autumn-slowdown", { leaves: look(1, 1, ["sansevieria-leaf", "sansevieria-winter"]), compost: look(1, 1, ["potting-compost", "compost-dry"]) }, { "pup-leaves": look(1, 1, ["sansevieria-young", "sansevieria-winter"]) }, { en: "Growth stops, the young leaves darken to the tone of the old ones, the compost dries.", de: "Das Wachstum ruht, die Jungblätter dunkeln auf den Ton der alten nach, die Erde trocknet ab." }),
+    stage(plant, "winter-rest", { leaves: look(1, 1, "sansevieria-winter"), bands: look(1, 1, "sansevieria-band-dull"), compost: look(1, 1, "compost-dry") }, {}, { en: "Ten dull dark blades in dry compost, no young shoots.", de: "Zehn stumpf dunkelgrüne Blätter in trockener Erde, keine Jungtriebe." }),
+    stage(plant, "growth-resumes", { leaves: look(1, 1, ["sansevieria-winter", "sansevieria-leaf"]), bands: look(1, 1, ["sansevieria-band-dull", "sansevieria-band"]), compost: look(1, 1, ["compost-dry", "potting-compost"]) }, { "pup-buds": look(1, [0.4, 1]) }, { en: "The blades fill and freshen; two pale buds break the compost.", de: "Die Blätter werden prall und frischer; zwei blasse Knospen durchbrechen die Erde." }),
+    stage(plant, "pup-growth", { leaves: look(1), bands: look(1, 1, "sansevieria-band"), compost: look(1) }, { "pup-leaves": look(1, [0.3, 0.67], ["sansevieria-bud", "sansevieria-young"]) }, { en: "Narrow light-green young leaves of 8 to 20 cm stand among the old blades.", de: "Schmale hellgrüne Jungblätter von 8 bis 20 cm stehen zwischen den alten Blättern." }),
+    stage(plant, "active-growth", { leaves: look(1), bands: look(1, 1, "sansevieria-band"), compost: look(1) }, { "pup-leaves": look(1, [0.67, 1], "sansevieria-young") }, { en: "The authored plant, the young leaves reaching half the length of the old ones.", de: "Die gezeichnete Pflanze, die Jungblätter erreichen die halbe Länge der alten." }),
+    stage(plant, "autumn-slowdown", { leaves: look(1, 1, ["sansevieria-leaf", "sansevieria-winter"]), bands: look(1, 1, ["sansevieria-band", "sansevieria-band-dull"]), compost: look(1, 1, ["potting-compost", "compost-dry"]) }, { "pup-leaves": look(1, 1, ["sansevieria-young", "sansevieria-winter"]) }, { en: "Growth stops, the young leaves darken to the tone of the old ones, the compost dries.", de: "Das Wachstum ruht, die Jungblätter dunkeln auf den Ton der alten nach, die Erde trocknet ab." }),
   ],
   weather: {
     drought: { tissues: { leaves: { share: 1, size: 1, material: "sansevieria-dry" }, compost: { share: 1, size: 1, material: "compost-dry" } }, parts: [], pose: "drought-stressed", notes: { en: "After weeks without water the blades splay outwards and turn grey olive, the compost pales; nothing is shed.", de: "Nach Wochen ohne Wasser spreizen sich die Blätter nach außen und werden grauoliv, die Erde wird hell; nichts fällt ab." } },
   },
-  swatches: swatches({ "sansevieria-leaf": "leaf", "glazed-stoneware": "pot", "potting-compost": "compost", "sansevieria-winter": "leaf", "sansevieria-young": "young", "sansevieria-bud": "young", "sansevieria-dry": "dry", "compost-dry": "soil" }),
+  swatches: swatches({ "sansevieria-leaf": "leaf", "glazed-stoneware": "pot", "potting-compost": "compost", "sansevieria-winter": "leaf", "sansevieria-band": "young", "sansevieria-band-dull": "young", "sansevieria-young": "young", "sansevieria-bud": "young", "sansevieria-dry": "dry", "compost-dry": "soil" }),
 };
 
 const written = writeSeason(plant, season, process.argv[2]);

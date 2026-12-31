@@ -10,6 +10,84 @@ export const LOCAL_PICK_TOLERANCE_PX = 8;
 
 const selectable = (layer: CanvasLayerRecord): boolean => layer.id !== undefined && layer.role !== "meta" && layer.role !== "overlay" && layer.viewportAnchored !== true && (layer as { readonly overlay?: boolean }).overlay !== true;
 
+
+type MatteEntry = { readonly layer: CanvasLayerRecord; readonly depth: number };
+type MatteScope = { readonly mode: string; readonly entries: MatteEntry[] };
+type MatteIndex = ReadonlyMap<string, MatteScope>;
+const matteIndices = new WeakMap<readonly CanvasLayerRecord[], MatteIndex>();
+
+function matteIndex(layers: readonly CanvasLayerRecord[]): MatteIndex {
+  const cached = matteIndices.get(layers);
+  if (cached) return cached;
+  const scopes = new Map<string, MatteScope>();
+  for (const layer of layers) {
+    const groups = layer.groups ?? [];
+    for (let depth = 1; depth < groups.length; depth++) {
+      const group = groups[depth]!;
+      if (group.blendMode !== "maskAlpha" && group.blendMode !== "maskLuminance") continue;
+      const parent = groups[depth - 1]!.id;
+      let scope = scopes.get(parent);
+      if (!scope) scopes.set(parent, scope = {mode: group.blendMode, entries: []});
+      scope.entries.push({layer, depth});
+    }
+  }
+  matteIndices.set(layers, scopes);
+  return scopes;
+}
+
+function mattePaintVisible(color: readonly number[] | undefined, mode: string): boolean {
+  if (!color || color.length < 3) return true;
+  return (color[3] ?? 1) > 0 && (mode !== "maskLuminance" || color[0]! > 0 || color[1]! > 0 || color[2]! > 0);
+}
+
+function matteGeometryHolds(layer: CanvasLayerRecord, world: LocalPoint, mode: string): boolean {
+  if (layer.image || layer.text) return true;
+  if (layer.segments?.length) {
+    const fill = !!layer.fill && (layer.fill.kind !== undefined && layer.fill.kind !== "solid" || mattePaintVisible(layer.fill.color, mode));
+    const stroke = !!layer.stroke && layer.stroke.width !== 0 && (layer.stroke.paint !== undefined || mattePaintVisible(layer.stroke.color, mode));
+    if (!fill && !stroke) return false;
+    if (layer.segments.some(segment => segment.kind === "arc")) return true;
+    return pathHolds(layer, world, 0, {fill, stroke});
+  }
+  if (layer.kind === "circle" && layer.x !== undefined && layer.y !== undefined) {
+    const [a = 1, b = 0, c = 0, d = 1, e = 0, f = 0] = layer.transform ?? [];
+    const determinant = a * d - b * c;
+    if (!determinant) return true;
+    const x = world[0] - e, y = world[1] - f;
+    const px = (d * x - c * y) / determinant, py = (a * y - b * x) / determinant;
+    const width = layer.width ?? 0, height = layer.height ?? 0;
+    return Math.hypot(px - layer.x - width / 2, py - layer.y - height / 2) <= Math.min(width, height) / 2;
+  }
+  return true;
+}
+
+function matteCovers(index: MatteIndex, id: string, world: LocalPoint | undefined, visited: Set<string>, memo: Map<string, boolean>): boolean {
+  const known = memo.get(id);
+  if (known !== undefined) return known;
+  const scope = index.get(id);
+  if (!scope || visited.has(id)) return true;
+  visited.add(id);
+  const covered = scope.entries.some(({layer, depth}) => {
+    const groups = layer.groups ?? [];
+    if (layer.visible === false || (layer.opacity ?? 1) <= 0 || groups.some(group => group.opacity <= 0)) return false;
+    const children = groups.slice(depth + 1);
+    if (children.some(group => group.blendMode === "maskAlpha" || group.blendMode === "maskLuminance")) return false;
+    if (world && !matteGeometryHolds(layer, world, scope.mode)) return false;
+    return children.every(group => matteCovers(index, group.id, world, visited, memo));
+  });
+  visited.delete(id);
+  memo.set(id, covered);
+  return covered;
+}
+
+function localVisibility(layers: readonly CanvasLayerRecord[], world?: LocalPoint): (layer: CanvasLayerRecord) => boolean {
+  const index = matteIndex(layers), memo = new Map<string, boolean>(), visited = new Set<string>();
+  return layer => {
+    const groups = layer.groups ?? [];
+    return layer.visible !== false && (layer.opacity ?? 1) > 0 && !groups.some(group => group.opacity <= 0 || group.blendMode === "maskAlpha" || group.blendMode === "maskLuminance" || !matteCovers(index, group.id, world, visited, memo));
+  };
+}
+
 /** ⭕️ The centre of a point layer in layer space, `null` for any other layer. */
 export function center(layer: CanvasLayerRecord): LocalPoint | null {
   return layer.kind === "circle" && layer.x !== undefined && layer.y !== undefined ? [layer.x + (layer.width ?? 0) / 2, layer.y + (layer.height ?? 0) / 2] : null;
@@ -32,10 +110,10 @@ export function hitLayerAt(layers: readonly CanvasLayerRecord[], world: LocalPoi
   return nearbyLayers(layers, world, toleranceWorld)[0] ?? null;
 }
 
-function nearbyLayers(layers: readonly CanvasLayerRecord[], world: LocalPoint, toleranceWorld: number): string[] {
+function nearbyLayers(layers: readonly CanvasLayerRecord[], world: LocalPoint, toleranceWorld: number, visible = localVisibility(layers, world)): string[] {
   const near: { id: string; rank: number; distance: number }[] = [];
   for (const layer of layers) {
-    if (!selectable(layer)) continue;
+    if (!selectable(layer) || !visible(layer)) continue;
     const at = center(layer);
     const line = segment(layer);
     const distance = at ? Math.max(0, Math.hypot(world[0] - at[0], world[1] - at[1]) - Math.max(layer.width ?? 0, layer.height ?? 0) / 2) : line ? distanceToSegment(world, line) : Infinity;
@@ -46,8 +124,9 @@ function nearbyLayers(layers: readonly CanvasLayerRecord[], world: LocalPoint, t
 
 /** 🗂️ Every record id under `world` without repeats: points and lines nearest first, then paths from the top down. */
 export function hitLayersAt(layers: readonly CanvasLayerRecord[], world: LocalPoint, toleranceWorld: number): string[] {
-  const paths = layers.filter((layer) => pathHolds(layer, world, toleranceWorld)).map((layer) => layer.id!);
-  return [...new Set([...nearbyLayers(layers, world, toleranceWorld), ...paths.reverse()])];
+  const visible = localVisibility(layers, world);
+  const paths = layers.filter((layer) => visible(layer) && pathHolds(layer, world, toleranceWorld)).map((layer) => layer.id!);
+  return [...new Set([...nearbyLayers(layers, world, toleranceWorld, visible), ...paths.reverse()])];
 }
 
 /** 🧹️ The pick a pointer's context menu makes on empty canvas before it opens: none selected, so that the menu is the canvas's own. `null` when the pointer is on an item, nothing is selected, the menu came from the keyboard, or the app offers no menu (`offersMenu`). */
@@ -66,8 +145,9 @@ export function picksOnClick(layers: readonly CanvasLayerRecord[]): boolean {
 export function pickSelectArgs(layers: readonly CanvasLayerRecord[], world: LocalPoint, toleranceWorld: number, merge: MergeMode, textInkHit?: TextInkHit): { readonly domainId: string; readonly targets: string; readonly merge: MergeMode; readonly method: "pick" } | null {
   const pick = picksOnClick(layers) ? layers.find((record) => record.role === "meta")!.pick! : undefined;
   if (!pick) return null;
-  const hit = nearbyLayers(layers, world, toleranceWorld)[0] ?? layers.findLast(layer =>
-    pathHolds(layer, world, toleranceWorld) || (layer.text && selectable(layer) && textInkHit?.(layer, world)))?.id;
+  const visible = localVisibility(layers, world);
+  const hit = nearbyLayers(layers, world, toleranceWorld, visible)[0] ?? layers.findLast(layer =>
+    visible(layer) && (pathHolds(layer, world, toleranceWorld) || (layer.text && selectable(layer) && textInkHit?.(layer, world))))?.id;
   return pickArgs(layers, hit === undefined ? [] : [hit], merge);
 }
 
@@ -109,8 +189,9 @@ function segmentTouchesPolygon(a: LocalPoint, b: LocalPoint, polygon: readonly L
 export function layersInPolygon(layers: readonly CanvasLayerRecord[], polygon: readonly LocalPoint[], enclosing: boolean): readonly string[] {
   if (polygon.length < 3) return [];
   const ids: string[] = [];
+  const visible = localVisibility(layers);
   for (const layer of layers) {
-    if (!selectable(layer)) continue;
+    if (!selectable(layer) || !visible(layer)) continue;
     const at = center(layer);
     const line = segment(layer);
     const hit = at ? polygonHolds(polygon, at) : line ? (enclosing ? polygonHolds(polygon, line[0]) && polygonHolds(polygon, line[1]) : segmentTouchesPolygon(line[0], line[1], polygon)) : false;
@@ -155,8 +236,12 @@ export function drawPendingSelection(ctx: CanvasRenderingContext2D, shapes: read
 
 const CURVE_STEPS = 16;
 
+const contourCache = new WeakMap<CanvasLayerRecord, LocalPoint[][]>();
+
 /** 🪡️ The world-space polylines of a record's `segments` under its `transform`; an arc counts as its chord. */
 function contours(layer: CanvasLayerRecord): LocalPoint[][] {
+  const cached = contourCache.get(layer);
+  if (cached) return cached;
   const [a = 1, b = 0, c = 0, d = 1, e = 0, f = 0] = layer.transform ?? [];
   const world = (p: readonly [number, number]): LocalPoint => [a * p[0] + c * p[1] + e, b * p[0] + d * p[1] + f];
   const result: LocalPoint[][] = [];
@@ -182,20 +267,23 @@ function contours(layer: CanvasLayerRecord): LocalPoint[][] {
     }
     at = to;
   }
+  contourCache.set(layer, result);
   return result;
 }
 
 /** 🧿️ The id of the topmost path record under `world`: inside its filled area, or within half its stroke width plus `toleranceWorld` of its outline. */
 export function pathHitLayerAt(layers: readonly CanvasLayerRecord[], world: LocalPoint, toleranceWorld: number): string | null {
-  return layers.findLast((layer) => pathHolds(layer, world, toleranceWorld))?.id ?? null;
+  const visible = localVisibility(layers, world);
+  return layers.findLast((layer) => visible(layer) && pathHolds(layer, world, toleranceWorld))?.id ?? null;
 }
 
-function pathHolds(layer: CanvasLayerRecord, world: LocalPoint, toleranceWorld: number): boolean {
-  if (!selectable(layer) || (layer as { readonly visible?: boolean }).visible === false || !layer.segments?.length) return false;
+function pathHolds(layer: CanvasLayerRecord, world: LocalPoint, toleranceWorld: number, matte?: {readonly fill: boolean; readonly stroke: boolean}): boolean {
+  if ((!matte && !selectable(layer)) || layer.visible === false || !layer.segments?.length) return false;
   const lines = contours(layer);
-  const reach = toleranceWorld + (layer.stroke?.width ?? 0) / 2;
-  if (lines.some((line) => line.some((point, at) => at > 0 && distanceToSegment(world, [line[at - 1]!, point]) <= reach))) return true;
-  if (!layer.fill) return false;
+  const [a = 1, b = 0, c = 0, d = 1] = layer.transform ?? [];
+  const reach = toleranceWorld + (layer.stroke?.width ?? 0) / 2 * (matte ? Math.hypot(a, b, c, d) : 1);
+  if ((!matte || matte.stroke) && lines.some((line) => line.some((point, at) => at > 0 && distanceToSegment(world, [line[at - 1]!, point]) <= reach))) return true;
+  if (!(matte?.fill ?? !!layer.fill)) return false;
   let winding = 0;
   let crossings = 0;
   for (const line of lines) {

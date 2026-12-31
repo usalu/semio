@@ -1,0 +1,109 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Spherical triple seam fixture",
+  "$defs": {
+    "point": {
+      "type": "array",
+      "items": {
+        "type": "number"
+      },
+      "minItems": 3,
+      "maxItems": 3
+    },
+    "sphere": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "center",
+        "radius"
+      ],
+      "properties": {
+        "center": {
+          "$ref": "#/$defs/point"
+        },
+        "radius": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        }
+      }
+    },
+    "case": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "stock",
+        "cutters",
+        "triplePoints"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "stock": {
+          "$ref": "#/$defs/sphere"
+        },
+        "cutters": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/sphere"
+          },
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "triplePoints": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/point"
+          },
+          "minItems": 2,
+          "maxItems": 2
+        }
+      }
+    }
+  },
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "cases",
+    "separated",
+    "maxAngle",
+    "maxTriangles",
+    "maxChecks",
+    "cavity"
+  ],
+  "properties": {
+    "cases": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/case"
+      },
+      "minItems": 1
+    },
+    "separated": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/sphere"
+      },
+      "minItems": 2,
+      "maxItems": 2
+    },
+    "maxAngle": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "maximum": 1.5707963267948966
+    },
+    "maxTriangles": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "maxChecks": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "cavity": {
+      "$ref": "#/$defs/sphere"
+    }
+  }
+}

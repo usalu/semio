@@ -83,5 +83,9 @@ fn frame_priors(value:&mut DslValue,decode:bool)->Result<(),String>{rows(value,f
 fn placement(value:&mut DslValue,decode:bool)->Result<(),String>{field(value,"scale",float64,decode)?;field(value,"rotationWxyz",vector64,decode)?;field(value,"translation",vector64,decode)}
 fn region(value:&mut DslValue,decode:bool)->Result<(),String>{field(value,"center",vector64,decode)?;field(value,"rotationWxyz",vector64,decode)?;field(value,"halfExtents",vector64,decode)}
 
-pub fn convert(mut value:DslValue,decode:bool)->Result<DslValue,String>{field(&mut value,"streams",streams,decode)?;field(&mut value,"calibration",calibration,decode)?;field(&mut value,"params",params,decode)?;field(&mut value,"gcps",gcps,decode)?;field(&mut value,"results",results,decode)?;field(&mut value,"framePriors",frame_priors,decode)?;field(&mut value,"placement",placement,decode)?;field(&mut value,"region",region,decode)?;Ok(value)}
+fn instance(value:&mut DslValue,decode:bool)->Result<(),String>{field(value,"translation",vector64,decode)?;field(value,"rotationWxyz",vector64,decode)?;field(value,"scale",vector64,decode)}
+fn instances(value:&mut DslValue,decode:bool)->Result<(),String>{rows(value,instance,decode)}
+fn assembly(value:&mut DslValue,decode:bool)->Result<(),String>{field(value,"instances",instances,decode)}
+
+pub fn convert(mut value:DslValue,decode:bool)->Result<DslValue,String>{field(&mut value,"streams",streams,decode)?;field(&mut value,"calibration",calibration,decode)?;field(&mut value,"params",params,decode)?;field(&mut value,"gcps",gcps,decode)?;field(&mut value,"results",results,decode)?;field(&mut value,"framePriors",frame_priors,decode)?;field(&mut value,"placement",placement,decode)?;field(&mut value,"region",region,decode)?;field(&mut value,"componentAssembly",assembly,decode)?;Ok(value)}
 

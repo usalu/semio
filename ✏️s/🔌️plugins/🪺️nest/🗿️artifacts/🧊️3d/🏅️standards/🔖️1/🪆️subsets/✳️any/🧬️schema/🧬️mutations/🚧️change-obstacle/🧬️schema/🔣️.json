@@ -1,0 +1,115 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/nest/nest3d/1/any/mutation/change-obstacle/schema.json",
+  "title": "ChangeObstacle",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "containerId",
+    "obstacleId"
+  ],
+  "properties": {
+    "containerId": {
+      "type": "string"
+    },
+    "obstacleId": {
+      "type": "string"
+    },
+    "expected": {
+      "$ref": "#/definitions/Obstacle"
+    },
+    "replacement": {
+      "$ref": "#/definitions/Obstacle"
+    },
+    "before": {
+      "type": "string"
+    }
+  },
+  "x-semio-inverse-rows": {
+    "fixed": 1
+  },
+  "definitions": {
+    "Obstacle": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "x",
+        "y",
+        "z",
+        "width",
+        "depth",
+        "height"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "x-semio-ui": {
+            "label": {
+              "en": "Identifier",
+              "de": "Kennung"
+            }
+          }
+        },
+        "x": {
+          "type": "number",
+          "x-semio-ui": {
+            "label": {
+              "en": "X",
+              "de": "X"
+            }
+          }
+        },
+        "y": {
+          "type": "number",
+          "x-semio-ui": {
+            "label": {
+              "en": "Y",
+              "de": "Y"
+            }
+          }
+        },
+        "z": {
+          "type": "number",
+          "x-semio-ui": {
+            "label": {
+              "en": "Z",
+              "de": "Z"
+            }
+          }
+        },
+        "width": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "x-semio-ui": {
+            "label": {
+              "en": "Width",
+              "de": "Breite"
+            }
+          }
+        },
+        "depth": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "x-semio-ui": {
+            "label": {
+              "en": "Depth",
+              "de": "Tiefe"
+            }
+          }
+        },
+        "height": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "x-semio-ui": {
+            "label": {
+              "en": "Height",
+              "de": "Höhe"
+            }
+          }
+        }
+      }
+    }
+  }
+}

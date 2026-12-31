@@ -121,6 +121,16 @@ pub struct NestMetrics {
 /// 🗂️ Longest improvement history a [`NestMetrics`] keeps.
 pub const HISTORY_LIMIT: usize = 256;
 
+/// ⚖️ Whether a three-component objective beats another by more than noise.
+pub fn better(a: [f64; 3], b: [f64; 3]) -> bool {
+    for i in 0..3 {
+        let slack = 1e-9 * (1.0 + b[i].abs());
+        if a[i] < b[i] - slack { return true; }
+        if a[i] > b[i] + slack { return false; }
+    }
+    false
+}
+
 impl NestMetrics {
     /// ➕️ Records an improvement; when full, every second older entry is dropped.
     pub fn record(&mut self, improvement: Improvement) {
@@ -158,6 +168,7 @@ pub enum ViolationKind {
     Fragile,
     Stackable,
     Mass,
+    Volume,
     Balance,
     UnloadOrder,
     Interlocked,
@@ -187,6 +198,7 @@ impl ViolationKind {
             Self::Fragile => "fragile",
             Self::Stackable => "stackable",
             Self::Mass => "mass",
+            Self::Volume => "volume",
             Self::Balance => "balance",
             Self::UnloadOrder => "unload-order",
             Self::Interlocked => "interlocked",
@@ -236,20 +248,23 @@ pub enum NestRefusal {
     InvalidRules { reason: &'static str },
     UnknownInstance(InstanceId),
     UnknownStock(StockId),
+    InvalidPose(InstanceId),
     Checkpoint { reason: &'static str },
 }
 
 impl NestRefusal {
     /// 🔤️ Stable identifier.
-    pub const fn id(&self) -> &'static str {
+    pub fn id(&self) -> &'static str {
         match self {
             Self::EmptyProblem => "empty-problem",
             Self::TooManyInstances => "too-many-instances",
+            Self::InvalidPart { reason: "curve-tolerance-budget", .. } | Self::InvalidStock { reason: "curve-tolerance-budget", .. } => "curve-tolerance-budget",
             Self::InvalidPart { .. } => "invalid-part",
             Self::InvalidStock { .. } => "invalid-stock",
             Self::InvalidRules { .. } => "invalid-rules",
             Self::UnknownInstance(_) => "unknown-instance",
             Self::UnknownStock(_) => "unknown-stock",
+            Self::InvalidPose(_) => "invalid-pose",
             Self::Checkpoint { .. } => "checkpoint",
         }
     }
@@ -262,6 +277,7 @@ impl std::fmt::Display for NestRefusal {
             Self::InvalidStock { stock, reason } => write!(f, "{}: {stock}: {reason}", self.id()),
             Self::InvalidRules { reason } | Self::Checkpoint { reason } => write!(f, "{}: {reason}", self.id()),
             Self::UnknownInstance(id) => write!(f, "{}: {}/{}", self.id(), id.part, id.copy),
+            Self::InvalidPose(id) => write!(f, "{}: {}/{}", self.id(), id.part, id.copy),
             Self::UnknownStock(id) => write!(f, "{}: {}/{}", self.id(), id.stock, id.copy),
             _ => f.write_str(self.id()),
         }
@@ -294,3 +310,10 @@ pub struct LiveLayout<'a, P> {
 #[cfg(test)]
 #[path = "🧪️tests/🔬️unit/🦀️.rs"]
 mod tests;
+
+#[path = "⚖️violation-order/🦀️.rs"]
+pub mod violation_order;
+#[path = "💾️checkpoint/🦀️.rs"]
+pub mod checkpoint;
+#[path = "📋️pending/🦀️.rs"]
+pub mod pending;

@@ -1,0 +1,45 @@
+{
+  "version": 1,
+  "title": {
+    "en": "Nest",
+    "de": "Nest"
+  },
+  "purpose": {
+    "en": "Arrange parts on sheets and pack objects into containers in your browser.",
+    "de": "Teile auf Platten anordnen und Objekte im Browser in Behälter packen."
+  },
+  "icon": "icon.svg",
+  "budgetBytes": 300000000,
+  "staticLocalStorage": true,
+  "editors": [
+    {
+      "variant": "nest2d",
+      "name": {
+        "en": "2D Nest",
+        "de": "2D Nest"
+      },
+      "purpose": {
+        "en": "Arrange flat parts on stock sheets.",
+        "de": "Flache Teile auf Platten anordnen."
+      },
+      "picture": "2d.svg"
+    },
+    {
+      "variant": "nest3d",
+      "name": {
+        "en": "3D Nest",
+        "de": "3D Nest"
+      },
+      "purpose": {
+        "en": "Pack objects into containers.",
+        "de": "Objekte in Behälter packen."
+      },
+      "picture": "3d.svg"
+    }
+  ],
+  "engines": [
+    "editor",
+    "graph",
+    "surface"
+  ]
+}

@@ -1,0 +1,8 @@
+{
+  "active": "copy:a#0",
+  "alreadyPinned": "copy:a#1",
+  "waiting": "copy:a#2",
+  "previewDelta": 12,
+  "peerDelta": 5,
+  "waitingCopyOrdinal": "3"
+}

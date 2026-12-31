@@ -1,6 +1,6 @@
 """🧹️ Removes surely dead folders of <store>/v1/bootstrap/code. DRY RUN unless --really. Not approved: see ../bootstrap-code-2026-12-29.md.
 
-usage: nice -n 19 taskpolicy -b python3 -I remove.py <output folder> [--really --silent-machines-saved --dot-underscore-decided --old-work-decided --every-folder-compared-and-saved]
+usage: nice -n 19 python3 -I remove.py <output folder> [--really --silent-machines-saved --dot-underscore-decided --old-work-decided --every-folder-compared-and-saved]
        ... remove.py <output folder> --restore            puts back everything that still lies aside
 Dead: a full 64-hex folder without sealed.json, born AND changed more than 7 days ago, named by no origin record or pin, open in no process of the hub.
 It moves a folder to <store>/v1/bootstrap/code-aside first, waits, checks again, and only then deletes, in small steps; it stops on load, on a shrinking disk and on any doubt."""

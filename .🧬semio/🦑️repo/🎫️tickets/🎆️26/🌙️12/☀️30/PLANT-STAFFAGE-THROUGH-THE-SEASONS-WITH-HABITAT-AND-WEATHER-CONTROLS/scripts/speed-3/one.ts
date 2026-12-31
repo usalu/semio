@@ -1,0 +1,22 @@
+/* one drawing: time and memory of depict alone, SVG written */
+const S = "/Users/ueli/Documents/semio/🎓️teaching/🏛️architecture/🧍️staffage/🔨️modules";
+const [id, stage, out] = process.argv.slice(2) as [string, string, string?];
+const { plantOf, seasonPath } = await import(`${S}/🍂️season/🩺️check/🟦️.ts`);
+const { seasonedAsset } = await import(`${S}/🍂️season/🟦️.ts`);
+const { evaluate } = await import(`${S}/🧮️evaluation/🟦️.ts`);
+const { depict, defaultDepictionOptions, loadAxonometric } = await import(`${S}/🎨️depiction/🟦️.ts`);
+const { svgMarkup } = await import(`${S}/📤️export/🖼️svg/🟦️.ts`);
+await loadAxonometric();
+const asset = plantOf(id), season = JSON.parse(await Bun.file(seasonPath(id)).text()).season;
+const selector = { kind: "scale", scale: { denominator: 50 } } as const;
+const made = seasonedAsset(asset, season, { stage, progress: 0.5, snow: 0, drought: 0, frost: 0 });
+const state = evaluate(made, { kind: "pose", pose: made.presentation.defaultPose }, selector);
+const options = defaultDepictionOptions("realistic", "light-solid", "en", 50, "axonometric");
+const rss0 = process.memoryUsage().rss / 2 ** 20;
+let peak = rss0;
+const from = performance.now();
+const scene = depict(state, { ...options, representation: selector, profile: { ...options.profile, minStrokeMm: 0, minGapMm: 0, minFeatureMm: 0, minHatchSpacingMm: 0 } }, {}, { progress: () => { peak = Math.max(peak, process.memoryUsage().rss / 2 ** 20); } });
+const ms = Math.round(performance.now() - from);
+peak = Math.max(peak, process.memoryUsage().rss / 2 ** 20);
+console.log(id, stage, made.volumes["50"].body.length, "solids", ms, "ms, rss before", Math.round(rss0), "peak", Math.round(peak), "MB, max", Math.round(process.resourceUsage().maxRSS / 2 ** 20));
+if (out) await Bun.write(out, svgMarkup(scene));

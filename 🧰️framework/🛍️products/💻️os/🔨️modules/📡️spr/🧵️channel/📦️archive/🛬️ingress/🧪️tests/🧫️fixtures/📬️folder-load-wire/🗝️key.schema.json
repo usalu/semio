@@ -1,0 +1,52 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "array",
+  "minItems": 1,
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "action",
+      "instance",
+      "activation",
+      "lifetime",
+      "sequence",
+      "valid"
+    ],
+    "properties": {
+      "action": {
+        "enum": [
+          "begin",
+          "begin-copy",
+          "page",
+          "finish",
+          "publish",
+          "cancel"
+        ]
+      },
+      "instance": {
+        "type": "string",
+        "pattern": "^(0|[1-9][0-9]*)$",
+        "maxLength": 20
+      },
+      "activation": {
+        "type": "string",
+        "pattern": "^(0|[1-9][0-9]*)$",
+        "maxLength": 20
+      },
+      "lifetime": {
+        "type": "string",
+        "pattern": "^(0|[1-9][0-9]*)$",
+        "maxLength": 20
+      },
+      "sequence": {
+        "type": "string",
+        "pattern": "^(0|[1-9][0-9]*)$",
+        "maxLength": 20
+      },
+      "valid": {
+        "type": "boolean"
+      }
+    }
+  }
+}

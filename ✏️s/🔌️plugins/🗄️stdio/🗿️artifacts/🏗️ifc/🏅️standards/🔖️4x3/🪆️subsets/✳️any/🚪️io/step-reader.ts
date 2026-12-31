@@ -7,6 +7,8 @@ import {part21AlphabetCharacter} from "../../../../../../../📇️registry/🧬
 const letter=(char:string|undefined):boolean=>char!==undefined&&/[A-Za-z_]/.test(char);
 const digit=(char:string|undefined):boolean=>char!==undefined&&char>="0"&&char<="9";
 
+const simpleCartesianPointTail=new RegExp("^ *\\( *\\( *[+-]?\\d{1,14}(?:\\.\\d{0,14}(?:[Ee][+-]?\\d{1,3})?)? *, *[+-]?\\d{1,14}(?:\\.\\d{0,14}(?:[Ee][+-]?\\d{1,3})?)? *(, *[+-]?\\d{1,14}(?:\\.\\d{0,14}(?:[Ee][+-]?\\d{1,3})?)? *)?\\) *\\) *;");
+
 export class IfcStepReader {
  #coordinateEnabled=false;#coordinateTotal=0;#coordinateValues=new Map<bigint,string[][]>();#coordinatePending:{id:bigint;tokens:string[];invalid:boolean}|undefined;
  enableOwnedCoordinateCapture():void{this.#coordinateEnabled=true;}
@@ -21,6 +23,39 @@ export class IfcStepReader {
  origin():number{return this.source.offset(this.at);}
  fail(code:string,message:string):never{throw new IfcStepError(code,message,this.origin());}
  async checkpoint(phase:string):Promise<void>{if(this.at-this.#last>=4096){this.#last=this.at;await ifcCheckpoint(this.control,phase,this.origin(),this.source.originalLength);}}
+
+ /** 🧭 Advances to the end of the current STEP statement across quoted data and comments. */
+
+ /** 📍 Consumes a bounded two- or three-coordinate point already checked by the native decoder. */
+ async skipSimpleCartesianPoint():Promise<boolean>{
+  if(this.depth<1||this.numeric<35)return false;
+  const match=simpleCartesianPointTail.exec(this.text.slice(this.at,this.at+256));
+  if(!match)return false;
+  const old=this.values,count=match[1]?4:3;
+  if(old+count>this.valueLimit)return false;
+  this.values=old+count;
+  this.at+=match[0].length;
+  if(Math.floor(old/this.batch)!==Math.floor(this.values/this.batch))
+   await ifcCheckpoint(this.control,"parse-values",this.origin(),this.source.originalLength);
+  await this.checkpoint("parse-number");
+  return true;
+ }
+ async skipStatementTail(phase:string):Promise<void>{
+  let checkpoint=this.at;
+  while(this.at<this.text.length){
+   const char=this.text[this.at];
+   if(char===";"){this.at++;return;}
+   if(char==="'")await this.string();
+   else if(char==='"')await this.value(0);
+   else if(this.text.startsWith("/*",this.at))await this.skip();
+   else this.at++;
+   if(this.at-checkpoint>=4096){
+    checkpoint=this.at;
+    await this.checkpoint(phase);
+   }
+  }
+  this.fail("step.syntax","Expected statement terminator");
+ }
  async skip():Promise<void>{
   while(this.at<this.text.length){if(this.text[this.at]===" "){this.at++;if(this.at-this.#last>=4096)await this.checkpoint("parse-trivia");continue;}if(this.text.startsWith("\\N\\",this.at)||this.text.startsWith("\\F\\",this.at)){this.at+=3;if(this.at-this.#last>=4096)await this.checkpoint("parse-trivia");continue;}if(!this.text.startsWith("/*",this.at))return;this.at+=2;while(!this.text.startsWith("*/",this.at)){if(this.at>=this.text.length)this.fail("step.comment","Unterminated comment");this.at++;if(this.at-this.#last>=4096)await this.checkpoint("parse-trivia");}this.at+=2;}
  }

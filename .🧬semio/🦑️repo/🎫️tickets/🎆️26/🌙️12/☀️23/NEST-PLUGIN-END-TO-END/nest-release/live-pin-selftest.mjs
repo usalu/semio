@@ -9,7 +9,7 @@ async function synthetic(mode, configured) {
   page.setDefaultTimeout(1000);
   await page.setContent(`<!doctype html>
     <button id="tool">Tool runs</button><button id="art">Artifact</button><button id="inspection">Inspection</button><button role="tab">Layout</button>
-    <div id="run-panel" hidden><button data-ui-node-key="framework.toolRun.ready.toolRunStart" id="start">Start</button><span data-ui-node-key="framework.toolRun.7.status" id="status" hidden>Running · Compressing</span></div>
+    <div id="run-panel" hidden><button data-ui-node-key="framework.toolRun.ready.toolRunStart" id="start">Start</button><span data-ui-node-key="framework.toolRun.ready.status">Ready</span><span data-ui-node-key="framework.toolRun.7.status" id="status" hidden>Running · Compressing</span></div>
     <div id="tree" hidden><div role="treeitem" aria-label="carton-large#0"><span data-slot="tree-label" id="select">carton-large#0</span></div></div>
     <div id="panel" hidden><div id="rules"><input data-ui-node-key="nest-nest3d-inspector.stallRounds.control"><input data-ui-node-key="nest-nest3d-inspector.workLimit.control"></div>
     <div id="copy" hidden><span data-ui-node-key="nest-nest3d-inspector.state" id="state">pinned [P]</span>

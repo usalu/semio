@@ -15,7 +15,7 @@ test("the channel publishes the same wire through its owned projection crate", (
   const owner = Bun.TOML.parse(readFileSync(ownerPath, "utf8")) as any;
   using db = new Database(":memory:");
   expect(db.query("SELECT ? = ? AS owned").get(owner.package.name, "semio-os-channel-projection")).toEqual({ owned: 1 });
-  expect(resolve(dirname(ownerPath), owner.lib.path)).toBe(fileURLToPath(new URL("📸️projection.rs", channel)));
+  expect(resolve(dirname(ownerPath), owner.lib.path)).toBe(fileURLToPath(new URL("📸️projection/🦀️.rs", channel)));
   expect(readFileSync(new URL("🦀️.rs", channel), "utf8")).toContain("pub use semio_os_channel_projection as projection;");
   const member = "🛍️products/💻️os/🔨️modules/📡️spr/🧵️channel/📸️projection/📦️packages/🦀️rust";
   const framework = Bun.TOML.parse(readFileSync(new URL("../../../../../../Cargo.toml", import.meta.url), "utf8")) as any;

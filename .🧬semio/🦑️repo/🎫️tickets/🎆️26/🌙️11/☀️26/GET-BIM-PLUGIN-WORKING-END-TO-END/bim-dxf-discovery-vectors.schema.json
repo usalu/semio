@@ -1,0 +1,98 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "views",
+    "underlays",
+    "expected"
+  ],
+  "properties": {
+    "views": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "kind",
+          "storey",
+          "detailOf"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "Plan",
+              "CeilingPlan",
+              "Section",
+              "Elevation",
+              "Camera"
+            ]
+          },
+          "storey": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "detailOf": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      }
+    },
+    "underlays": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "order",
+          "visible",
+          "file",
+          "hostKind",
+          "host"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "order": {
+            "type": "integer"
+          },
+          "visible": {
+            "type": "boolean"
+          },
+          "file": {
+            "type": "boolean"
+          },
+          "hostKind": {
+            "enum": [
+              "view",
+              "storey"
+            ]
+          },
+          "host": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "expected": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      }
+    }
+  }
+}

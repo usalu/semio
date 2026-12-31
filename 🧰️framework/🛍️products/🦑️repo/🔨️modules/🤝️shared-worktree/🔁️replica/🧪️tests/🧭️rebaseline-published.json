@@ -1,0 +1,19 @@
+{
+  "path": "observed.txt",
+  "localText": "older bytes\n",
+  "history": [
+    {
+      "path": "observed.txt",
+      "text": "older bytes\n",
+      "offsetMs": -18000
+    },
+    {
+      "path": "observed.txt",
+      "text": "current head\n",
+      "offsetMs": -13000
+    }
+  ],
+  "localOffsetMs": -3000,
+  "markerOffsetMs": 30000,
+  "expected": "current head\n"
+}

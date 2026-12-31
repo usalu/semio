@@ -185,6 +185,8 @@
         use semio_framework_tool_run::{JobKindId, ToolRunDefinition, ToolRunRebasePolicy, ToolRunReconfigurePolicy, ToolRunSettingsReads, ToolRunStageDefinition, ToolRunTraceKind, TOOL_RUN_ACTION_IDS};
         let run = ToolRunDefinition { receiving: semio_framework_tool_run::ToolRunReceivingLimits::REPORTS,
             mutating: true,
+            finalization: Default::default(),
+            surface: Default::default(),
             rebase: ToolRunRebasePolicy::Revalidate,
             reconfigure: ToolRunReconfigurePolicy::Resume,
             unit: LocalizedLabel::native("candidates", "Kandidaten"),

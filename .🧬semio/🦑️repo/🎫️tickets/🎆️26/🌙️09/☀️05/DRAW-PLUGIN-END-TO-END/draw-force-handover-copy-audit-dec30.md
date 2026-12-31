@@ -1,0 +1,7 @@
+# Forced handover: unsaved copy cannot be opened — 2026-12-30
+
+Source-derived finding; no product edits or browser execution. In browser-store/🤝️handover/🟦️.ts:53 the old tab removes its held claim before calling hooks.lost; epoch(id) reads that held map at :220. DocumentLibrary/🪝️shell/🟦️.tsx:681–684 sets handover to lost when that tab has unsaved edits. 💾️save-state/🟦️.tsx:61 consequently offers Open as a copy.
+
+The action calls openCopy in 🪝️shell/🟦️.tsx:1168–1171, which calls presentFile. For the still-active live editor, presentFile requires tab.epoch(id) and throws browser-document.claim-lost when the epoch is undefined (:1158–1162). Its callback at :1195 only logs the rejection. The promised copy is not created and the visible unsaved work remains stranded. Save File also uses presentFile, so it encounters the same check. This does not claim that the unsaved work has already been lost from memory.
+
+Minimal regression: start two real tabs with the same drawing, make an unsaved edit in the first, force takeover from the second, assert the first tab has no writer epoch and shows Open as a copy, then activate it. Require a newly opened copy containing the first tab's unsaved snapshot and referenced image bytes; assert the second owner's original document is not modified. Exercise missing-image and serialization failure as visible errors. A fix needs a detached temporary image custody path rather than re-acquiring or mutating the new owner's writer lease.

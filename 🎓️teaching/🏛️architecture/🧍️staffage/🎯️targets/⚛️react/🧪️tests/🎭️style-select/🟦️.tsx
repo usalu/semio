@@ -1,7 +1,7 @@
 /** 🎭️ The style dimension of the archive app: address round trips, the filter, the reasons a style is not offered, the viewer's control and the completeness of the texts.
  * @see ./🥒️.feature — the scenarios */
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { STYLE_IDS, writeSvg } from "@teaching/staffage";
 import type { Manifest, ManifestEntry, Style } from "@teaching/staffage";
 import { ArchiveProvider } from "../../🔨️modules/🧭️context/🟦️.tsx";
@@ -10,10 +10,10 @@ import { ENGLISH } from "../../🔨️modules/🌐️i18n/🔠️english/🟦️
 import { STYLE_EN } from "../../🔨️modules/🌐️i18n/🔠️english/🎭️style.ts";
 import { GERMAN } from "../../🔨️modules/🌐️i18n/🔡️german/🟦️.ts";
 import { STYLE_DE } from "../../🔨️modules/🌐️i18n/🔡️german/🎭️style.ts";
-import { CatalogStore, bundledCatalog, type CategoryDocument } from "../../🔨️modules/📚️catalog/🟦️.ts";
+import { CatalogStore, bundledCatalog, type CatalogSource, type CategoryDocument } from "../../🔨️modules/📚️catalog/🟦️.ts";
 import { figureFrame } from "../../🔨️modules/🧮️pipeline/🟦️.ts";
 import { Viewer } from "../../🔨️modules/🎛️viewer/🟦️.tsx";
-import { drawnStyle, stylingOf, styleReason, styleUnavailable, type RenditionFile, type RenditionState } from "../../🔨️modules/🎭️styles/🟦️.ts";
+import { drawnStyle, renditionKey, stylingOf, styleReason, styleUnavailable, type RenditionFile, type RenditionState } from "../../🔨️modules/🎭️styles/🟦️.ts";
 import { ArchiveStore, memoryStorage } from "../../🔨️modules/💾️persistence/🟦️.ts";
 import { DEFAULT_VIEWER, addressProblems, compareFromParams, compareToParams, viewerFromParams, viewerToParams } from "../../🔨️modules/🗺️routing/🟦️.ts";
 import { NO_FILTERS, activeFilterCount, filtersFromParams, filtersToParams, matches, type Row } from "../../🔨️modules/🔎️search/🟦️.ts";
@@ -117,18 +117,18 @@ describe("🎛️ the viewer control", () => {
     version: "semio.staffage/v2",
     categories: [{ id: "humans", emoji: "", title: { en: "Humans", de: "Menschen" }, description: { en: "h", de: "h" }, folder: "humans" }],
     collections: [],
-    entries: [{ id: walker.id, category: "humans", title: walker.title, heightM: 1.7, widthM: 0.5, powerW: 0, poses: [], clips: [], representations: { "500": "unavailable", "200": "authored", "100": "authored", "50": "authored" }, symbols: [], styles: ["realistic", "goofy"], analytics: [], exports: [], distinction: walker.summary, completion: "authored" }],
+    entries: [{ id: walker.id, category: "humans", title: walker.title, heightM: 1.7, widthM: 0.5, powerW: 0, poses: [], clips: [], representations: { "500": "unavailable", "200": "authored", "100": "authored", "50": "authored" }, symbols: [], styles: ["realistic", "goofy", "retro"], analytics: [], exports: [], distinction: walker.summary, completion: "authored" }],
   } as unknown as Manifest;
   const summary = { en: "Rubber hose.", de: "Gummischlauch." };
-  const catalog = (): CatalogStore => new CatalogStore({
+  const catalog = (read: NonNullable<CatalogSource["rendition"]> = vi.fn(async () => rendition(20, 75))): CatalogStore => new CatalogStore({
     manifest: async () => manifest,
     category: async () => ({ assets: [walker], revisions: {} }) satisfies CategoryDocument,
     styles: async () => STYLE_IDS.map((id) => ({ id, title: { en: id, de: id }, summary, rendition: id === "realistic" ? "asset" : "file" })) as unknown as readonly Style[],
-    rendition: async () => rendition(20, 75),
+    rendition: read,
   });
 
-  async function show(patch: Partial<typeof DEFAULT_VIEWER>, language: "en" | "de" = "en"): Promise<void> {
-    const store = catalog();
+  async function show(patch: Partial<typeof DEFAULT_VIEWER>, language: "en" | "de" = "en", read = vi.fn(async () => rendition(20, 75))): Promise<void> {
+    const store = catalog(read);
     await store.loadManifest();
     await store.loadCategory("humans");
     render(
@@ -138,6 +138,44 @@ describe("🎛️ the viewer control", () => {
     );
   }
   const radio = (name: string): HTMLElement => screen.getByRole("radio", { name });
+
+  it("does not fetch renditions for the realistic or measured view", async () => {
+    const read = vi.fn(async () => rendition(20, 75));
+    await show({}, "en", read);
+    expect(read).not.toHaveBeenCalled();
+    cleanup();
+    await show({ style: "goofy", view: "thermal" }, "en", read);
+    expect(read).not.toHaveBeenCalled();
+  });
+
+  it("reads only the selected rendition and offers retry after failure", async () => {
+    const read = vi.fn(async () => rendition(20, 75)).mockRejectedValueOnce(new Error("network"));
+    await show({ style: "goofy", scale: 50 }, "en", read);
+    const retry = await screen.findByRole("button", { name: ENGLISH["action.retry"] });
+    expect(read.mock.calls.map((call: unknown[]) => call[2])).toEqual(["goofy"]);
+    fireEvent.click(retry);
+    await waitFor(() => expect(radio("Goofy").getAttribute("aria-checked")).toBe("true"));
+    expect(read.mock.calls.map((call: unknown[]) => call[2])).toEqual(["goofy", "goofy"]);
+  });
+
+  it("keeps a shared rendition alive when another viewer cancels", async () => {
+    let finish!: (document: RenditionFile) => void;
+    const read = vi.fn<NonNullable<CatalogSource["rendition"]>>(() => new Promise((resolve) => { finish = resolve; }));
+    const store = catalog(read);
+    await store.loadManifest();
+    const entry = manifest.entries[0]!;
+    const first = new AbortController();
+    const second = new AbortController();
+    const a = store.loadRenditions(entry, { signal: first.signal }, "goofy");
+    const b = store.loadRenditions(entry, { signal: second.signal }, "goofy");
+    await waitFor(() => expect(read).toHaveBeenCalledOnce());
+    first.abort();
+    await a;
+    expect(read.mock.calls[0]?.[3]?.aborted).toBe(false);
+    finish(rendition(20, 75));
+    await b;
+    expect(store.getSnapshot().renditions[renditionKey(walker.id, "goofy")]?.state).toBe("ready");
+  });
 
   it("lists the six styles after the representation and chooses goofy inside its range", async () => {
     await show({ style: "goofy", scale: 50 });

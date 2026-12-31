@@ -36,7 +36,18 @@ export async function proveCadExtensionFactory({ moduleUrl, channel }) {
   ]);
   if (typeof bridge.createActorApi !== "function" || typeof factory.instantiate !== "function" ||
       typeof host.createActorHost !== "function" || !descriptor.ok) throw Error("Incomplete extension factory");
-  const compile = name => WebAssembly.compileStreaming(fetch(relative(name), { signal }));
+  const compile = async name => {
+    try {
+      const requested = fetch(relative(name), { signal });
+      if (!name.endsWith(".wasm.gz.bin")) return await WebAssembly.compileStreaming(requested);
+      const response = await requested;
+      if (!response.ok || !response.body) throw Error(`Core response ${response.status}`);
+      const decoded = response.body.pipeThrough(new DecompressionStream("gzip"));
+      return await WebAssembly.compileStreaming(new Response(decoded, { headers: { "Content-Type": "application/wasm" } }));
+    } catch (error) {
+      throw Error(`Cannot compile extension core ${name}`, { cause: error });
+    }
+  };
   const component = await factory.instantiate(compile, { ...factory.wasiImports, [hostKey]: host.createActorHost("describe-probe", 1n) });
   const guestChannel = Number(await component.reactor.channelVersion());
   if (!Number.isSafeInteger(channel) || channel < 1 || guestChannel !== channel) throw Error("Extension channel differs from the packed descriptor");

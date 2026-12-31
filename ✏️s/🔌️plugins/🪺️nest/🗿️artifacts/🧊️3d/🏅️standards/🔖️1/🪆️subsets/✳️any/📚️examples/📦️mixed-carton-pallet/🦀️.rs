@@ -34,6 +34,7 @@ pub fn snapshot() -> Nest3dSnapshot {
         ],
         containers: vec![Container3d { id: "euro-pallet".into(), label: Some("Euro pallet 1200 x 800".into()), shape: ContainerShape3d::Box { width: 1200.0, depth: 800.0, height: 1500.0 }, quantity: 1, max_mass: Some(1000.0), loading_side: LoadingSide::Top, ..Default::default() }],
         rules: Rules3d { objective: Objective3d::MinimiseExtent, balance: Some(Balance { max_offset_x: 100.0, max_offset_y: 75.0 }), seed: SEED, ..Default::default() },
+        waiting_reservations: Vec::new(),
         placements: (0..4u32).map(|copy| Placement3d { part_id: "carton-large".into(), copy, container_id: "euro-pallet".into(), container_copy: 0, pose: Pose3d { x: 600.0 * f64::from(copy % 2), y: 400.0 * f64::from(copy / 2), ..Default::default() }, pinned: true }).collect(),
     }
 }

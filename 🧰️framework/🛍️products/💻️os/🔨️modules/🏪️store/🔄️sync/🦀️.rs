@@ -313,12 +313,6 @@ mod persistence_data_class_tests;
 #[path = "🧪️tests/🔬️document-socket-connect/🦀️.rs"]
 mod document_socket_connect_tests;
 #[cfg(test)]
-#[path = "🧪️tests/🔬️document-link-shortage/🦀️.rs"]
-mod document_link_shortage_tests;
-#[cfg(test)]
-#[path = "🧪️tests/🔬️document-echo-suppression/🦀️.rs"]
-mod document_echo_suppression_tests;
-#[cfg(test)]
 #[path = "🧪️tests/🧪️command-rejection/🦀️.rs"]
 mod command_rejection_tests;
 

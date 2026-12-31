@@ -1,5 +1,6 @@
 {
   "row": { "width": 200, "content": 600, "step": 160 },
+  "selection": { "left": 235, "right": 295, "reveal": 95 },
   "positions": [
     { "name": "at the start", "scrolled": 0, "arrows": ["forward"] },
     { "name": "in the middle", "scrolled": 200, "arrows": ["back", "forward"] },

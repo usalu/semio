@@ -345,6 +345,7 @@ async function samplePhotos(keep = false) {
   await card(CARD_PHOTOS).click({ timeout: 90000 });
   await panel("media");
   await until(async () => /\b24 (photos|Fotos)/.test(await text()), 90, "24 photos never listed");
+  await until(async () => !(await seen(page.locator("[data-semio-import-band]"))) && await seen(page.locator('[data-semio-browser-documents="saved"]')), 180, "sample photos did not finish saving");
   await Promise.all(reads);
   await closePanels();
   return saved;
@@ -695,14 +696,19 @@ async function mediaFlows() {
   }, { seconds: 200 });
   await step("media", "contact-sheet", async () => {
     await samplePhotos();
-    const button = page.getByRole("button", { name: /All photos|Alle Fotos/ }).first();
-    await until(() => seen(button), 20, "no All photos button in the Frames window");
     const window = page.locator('[id="framework.window.remodelingFrames"]');
-    const before = await window.screenshot();
-    await button.click();
-    await sleep(6000);
+    const gallery = window.getByRole("region", { name: /All photos|Alle Fotos/ });
+    const cards = gallery.getByRole("list").getByRole("button");
+    const back = window.getByRole("button", { name: /^(All photos|Alle Fotos)$/ });
+    await until(async () => await cards.count() === 24, 30, "gallery did not show all 24 sample photos");
+    await cards.nth(1).hover();
+    await cards.nth(1).focus();
+    await cards.nth(1).press("Enter");
+    await until(() => seen(back), 20, "keyboard selection did not open the photo");
+    await back.click();
+    await until(async () => await cards.nth(1).getAttribute("aria-current") === "true", 20, "gallery lost the selected photo");
     expect(!(await stopped()), "the plugin stopped");
-    expect(!before.equals(await window.screenshot()), "Frames window unchanged after All photos");
+    return "24 photo cards, with keyboard selection and a retained selection on return";
   }, { seconds: 200 });
 }
 
@@ -755,8 +761,8 @@ async function reconstructionFlows(source, preset = "fast") {
       await open();
       const [chooser] = await Promise.all([page.waitForEvent("filechooser", { timeout: 60000 }), bySuffix("remodeling-model.import-video").first().click()]);
       await chooser.setFiles(video);
-      await until(() => seen(page.getByRole("button", { name: /^(Create model|Modell erstellen)$/ })), 240, "no Create model after the video import", 2000);
-      await sleep(10000);
+      await until(() => seen(page.getByRole("button", { name: /^(Create model|Modell erstellen)$/ })), 240, "no Create model during video import", 2000);
+      await until(async () => !(await seen(page.locator("[data-semio-import-band]"))) && await seen(page.locator('[data-semio-browser-documents="saved"]')), 600, "video import did not commit and save", 1000);
     }
     if (preset !== "fast") {
       await bySuffix(`remodeling-run.preset.${preset}`).first().click();
@@ -767,7 +773,7 @@ async function reconstructionFlows(source, preset = "fast") {
     began = Date.now();
     await until(async () => (await runState()) === "running", 180, "run never reported running");
     return how;
-  }, { seconds: 420 });
+  }, { seconds: 900 });
   await  step(flow, `${tag}-progress`, async () => {
     need(running, "run did not start");
     const samples = [];

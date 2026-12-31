@@ -119,6 +119,7 @@ export const TreeItem: React.FC<TreeItemProps> = ({
   windowRowTotal,
   windowRowExtent,
   description,
+  caption,
 }) => {
   const generatedLabelId = reactHostPort.useId();
   const disclosureLabelId = id !== undefined && isElementId(id) ? childElementId(id, "disclosureLabel") : childElementId("ui.tree.disclosureLabel", elementIdSegment(generatedLabelId));
@@ -325,6 +326,7 @@ export const TreeItem: React.FC<TreeItemProps> = ({
               {branchCount > 0 && <TreeBranchNavigation branchCount={branchCount} activeBranchIndex={activeBranchIndex} onBranchChange={onBranchChange} />}
               {renderTreeDragHandles(dragHandleProps)}
             </div>
+            {caption ? <p data-slot="tree-caption" aria-hidden="true" className="col-span-full w-full basis-full min-w-0 hyphens-auto break-words pb-single text-2xs leading-tight text-muted-foreground">{caption}</p> : null}
           </div>
         </TreeAlignedRow>
       </div>
@@ -505,7 +507,7 @@ export const TreeItem: React.FC<TreeItemProps> = ({
         onPointerCancel={onPointerCancel}
       >
         <TreeAlignedRow level={level} isLastAtLevel={isLastAtLevel} isLastItem={isLastItem} showLines={showLines} connectCurrentLevel={level > 0} contentClassName="min-w-0" contentChromeClassName={itemContentFillClassName}>
-          <div className={cn(treeHeaderRowClassName, treeInspectorInnerRowClassName)}>
+          <div className={cn(treeHeaderRowClassName, treeInspectorInnerRowClassName, actions.length > 0 && "@container/treerow")}>
             <div className={treeHeaderMainClassName}>
               {renderTreeRowIcon(icon, "file-text", rowEmphasized)}
               <LeafLabel type={LeafLabel === "button" ? "button" : undefined} data-slot="tree-label" title={treeRowLabelTitle(typeof resolvedLabel === "string" ? resolvedLabel : ariaLabel, description)} aria-describedby={descriptionId} className={cn(treeItemLabelSlotClassName, "flex-auto", draggable && effectiveDragInitiation === "surface" ? "cursor-grab" : "cursor-selectable", treeLabelSelectClass, leafActionClassName)} style={treePresentationLabelStyle}>

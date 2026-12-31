@@ -454,11 +454,6 @@ export function pluginAvailabilityRouteV1(alreadyLoaded: boolean, loadedRebuiltA
   return loadedRebuiltAt === undefined || eventRebuiltAt > loadedRebuiltAt ? "hot-swap" : "drop";
 }
 
-/** 🧭️ Studio configures its catalogue; a focused shell configures only its active aggregate. */
-export function pluginShouldReceiveContributions(pluginId: string, sessionPluginId: string, hostMode: boolean): boolean {
-  return hostMode || pluginId === sessionPluginId;
-}
-
 /** 🔌️ Loads one plugin module under the idle-progress deadline, answering `null` for every refusal
  * rather than throwing — the shell's own per-plugin isolation.
  *

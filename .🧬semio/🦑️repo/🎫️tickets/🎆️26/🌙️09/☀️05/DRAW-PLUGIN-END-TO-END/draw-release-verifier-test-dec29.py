@@ -4,6 +4,8 @@ import json
 import runpy
 import tempfile
 import subprocess
+import struct
+import zlib
 from pathlib import Path
 
 ticket = Path(__file__).resolve().parent
@@ -18,6 +20,15 @@ for body, expected in zip(identity["workers"], identity["versions"], strict=True
 
 def row(path, value):
     return {"path": path, "bytes": len(value), "sha256": hashlib.sha256(value).hexdigest()}
+
+
+def png(width, height):
+    def chunk(name, body):
+        return struct.pack(">I", len(body)) + name + body + struct.pack(">I", zlib.crc32(name + body))
+    header = struct.pack(">IIBBBBB", width, height, 8, 2, 0, 0, 0)
+    return bytes.fromhex("89504e470d0a1a0a") + chunk(b"IHDR", header) + chunk(
+        b"IDAT", zlib.compress(bytes((1 + width * 3) * height))
+    ) + chunk(b"IEND", b"")
 
 
 def expect_refusal(root, core, phrase, vite):
@@ -38,12 +49,14 @@ with tempfile.TemporaryDirectory(dir=ticket / "🗑️generated") as directory:
     (vite / "assets").mkdir(parents=True)
     entry = "assets/entry-test.js"
     entry_body = b"export const release = true;"
+    lazy, lazy_body = "assets/lazy-test.js", b"export const lazy = true;"
     vite_receipt = json.dumps({
-        "version": 1, "owner": "os-dev:draw:react", "files": ["index.html", entry],
+        "version": 1, "owner": "os-dev:draw:react", "files": ["index.html", entry, lazy],
     }).encode()
     (vite / ".semio-artifact.json").write_bytes(vite_receipt)
     (vite / "index.html").write_text(f'<script type="module" src="/{entry}"></script>')
     (vite / entry).write_bytes(entry_body)
+    (vite / lazy).write_bytes(lazy_body)
     target = Path("🔌️plugin-modules/🖍️draw")
     (root / target).mkdir(parents=True)
     base = "semio_hub_draw_component"
@@ -84,17 +97,31 @@ with tempfile.TemporaryDirectory(dir=ticket / "🗑️generated") as directory:
         (vite / target / name).write_bytes(value)
     boot_body = b'import("./" + (await (await fetch("./semio-release.json")).json()).entry);'
     boot_path = "semio-boot-" + hashlib.sha256(boot_body).hexdigest()[:16] + ".js"
-    page = f'<html><script type="module" src="/{boot_path}"></script></html>'.encode()
+    metadata = (
+        '<link rel="manifest" href="/manifest.webmanifest">'
+        '<meta property="og:image" content="https://draw.semio-tech.com/social.png">'
+        '<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">'
+    )
+    page = f'<html><head>{metadata}</head><script type="module" src="/{boot_path}"></script></html>'.encode()
+    fallback = page.replace(b"<head>", b'<head><base href="/"><meta name="robots" content="noindex">')
+    manifest_install = json.dumps({
+        "start_url": "./", "scope": "./", "display": "standalone",
+        "icons": [{"src": f"icon-{size}.png", "sizes": f"{size}x{size}", "type": "image/png"} for size in (192, 512)],
+    }).encode()
     starter = {
         entry: entry_body,
         "index.html": page,
-        "404.html": page,
+        "404.html": fallback,
+        "manifest.webmanifest": manifest_install,
+        "icon-192.png": png(192, 192),
+        "icon-512.png": png(512, 512),
+        "social.png": png(1200, 630),
         boot_path: boot_body,
         "🧾️packed.json": b'{"schema":"semio.web.packed-files/v1","files":[]}',
     }
     helper_hash = hashlib.sha256(helper.read_bytes()).hexdigest()[:16]
     encoded = {core: f"{core.name}.gz.bin", helper: f"{helper.stem}-{helper_hash}.wasm.gz.bin"}
-    assets = {(target / "🧾️receipt.json").as_posix(): component}
+    assets = {(target / "🧾️receipt.json").as_posix(): component, lazy: lazy_body}
     for source, name in encoded.items():
         assets[(target / name).as_posix()] = gzip.compress(source.read_bytes(), mtime=0)
         binding = binding.replace(source.name.encode(), name.encode())
@@ -106,7 +133,7 @@ with tempfile.TemporaryDirectory(dir=ticket / "🗑️generated") as directory:
         files = []
         for name, value in content.items():
             file_row = row(name, value)
-            if name in starter:
+            if name in starter or name == binding_path or name.endswith(".wasm.gz.bin"):
                 file_row["start"] = True
             if decoded_identity and name.endswith(".wasm.gz.bin"):
                 unpacked = row(name, gzip.decompress(value))
@@ -140,7 +167,8 @@ with tempfile.TemporaryDirectory(dir=ticket / "🗑️generated") as directory:
     expect_refusal(root, core, "issued Draw Vite distribution", None)
     report = inspect(root, core, require_release=True, vite_dist=vite)
     assert report["kind"] == "release"
-    assert report["files"] == 9
+    assert report["files"] == len(starter) + len(assets)
+    assert report["install"]["icons"] == ["icon-192.png", "icon-512.png"]
     assert report["bootstrap"] == boot_path
     assert report["drawCore"]["bytes"] == len(core.read_bytes())
     no_workspace = subprocess.run([
@@ -199,9 +227,9 @@ with tempfile.TemporaryDirectory(dir=ticket / "🗑️generated") as directory:
 
     refuse_frontend("frontend source witness was not issued")
     witness = {
-        "version": 1, "owner": "os-dev:draw:react",
+        "version": 2, "owner": "os-dev:draw:react",
         "inputs": [row(frontend_path, frontend.read_bytes())],
-        "outputs": [row(entry, entry_body)],
+        "outputs": [row(entry, entry_body), row(lazy, lazy_body)], "startup": [entry],
     }
     (vite / ".semio-artifact.json").write_text(json.dumps(witnessed_custody))
     vite_sources.write_text(json.dumps(witness))
@@ -215,6 +243,11 @@ with tempfile.TemporaryDirectory(dir=ticket / "🗑️generated") as directory:
     refuse_frontend("Vite source witness does not cover the exact published asset set")
     changed_output = row(entry, b"export const forged = true;")
     vite_sources.write_text(json.dumps({**witness, "outputs": [changed_output]}))
+    refuse_frontend("Vite source witness does not cover the exact published asset set")
+    vite_sources.write_text(json.dumps({**witness, "outputs": [changed_output, witness["outputs"][1]]}))
+    refuse_frontend("Vite startup file differs from its witness")
+    changed_lazy = row(lazy, b"export const lazy = false;")
+    vite_sources.write_text(json.dumps({**witness, "outputs": [witness["outputs"][0], changed_lazy]}))
     refuse_frontend("Vite witness output differs from the issued distribution")
     vite_sources.unlink()
     (vite / ".semio-artifact.json").write_bytes(vite_receipt)
@@ -233,10 +266,14 @@ with tempfile.TemporaryDirectory(dir=ticket / "🗑️generated") as directory:
     expect_refusal(root, core, "decoded core identity", vite)
 
     for launch_page in ("index.html", "404.html"):
-        write_site({**assets, launch_page: page.replace(boot_path.encode(), entry.encode())})
+        write_site({**assets, launch_page: starter[launch_page].replace(boot_path.encode(), entry.encode())})
         expect_refusal(root, core, f"{launch_page} bootstrap", vite)
     write_site({**assets, "index.html": page.replace(b"</html>", b'<script type="module"></script></html>')})
     expect_refusal(root, core, "index.html bootstrap", vite)
+    write_site({**assets, "404.html": page})
+    expect_refusal(root, core, "404 recovery page needs the root base and noindex", vite)
+    write_site({**assets, "social.png": png(1199, 630)})
+    expect_refusal(root, core, "Draw preview image has incorrect dimensions", vite)
     write_site({**assets, boot_path: boot_body + b" "})
     expect_refusal(root, core, "bootstrap filename", vite)
 

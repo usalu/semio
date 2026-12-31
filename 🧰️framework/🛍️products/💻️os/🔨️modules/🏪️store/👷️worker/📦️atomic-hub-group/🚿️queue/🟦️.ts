@@ -16,6 +16,7 @@ export type Outgoing = {
   readonly queue: AtomicEdit[];
   heldBytes: number;
   heldMessages: number;
+  sealing?: true;
   flight: SocketFlight | null;
   retry: ReturnType<typeof setTimeout> | null;
   refused: boolean;

@@ -1,0 +1,43 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/nest/nest3d/1/any/mutation/scale-mesh-container/schema.json",
+  "title": "ScaleMeshContainer",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "expectedSourceId",
+    "expectedScale",
+    "scale"
+  ],
+  "properties": {
+    "id": {
+      "type": "string"
+    },
+    "expectedSourceId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "expectedScale": {
+      "type": "array",
+      "items": {
+        "type": "number",
+        "exclusiveMinimum": 0
+      },
+      "minItems": 3,
+      "maxItems": 3
+    },
+    "scale": {
+      "type": "array",
+      "items": {
+        "type": "number",
+        "exclusiveMinimum": 0
+      },
+      "minItems": 3,
+      "maxItems": 3
+    }
+  },
+  "x-semio-inverse-rows": {
+    "fixed": 1
+  }
+}

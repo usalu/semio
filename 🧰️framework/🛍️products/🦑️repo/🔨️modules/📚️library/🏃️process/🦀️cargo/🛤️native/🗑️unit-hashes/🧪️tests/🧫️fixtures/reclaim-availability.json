@@ -1,1 +1,1 @@
-{"cases":[{"parent":"directory","available":true},{"parent":"missing","available":false},{"parent":"file","available":false},{"parent":"symlink","available":false}]}
+{"cases":[{"parent":"directory","available":true},{"parent":"missing","available":true},{"parent":"file","available":false},{"parent":"symlink","available":false}]}

@@ -94,6 +94,11 @@ static REQUEST: LazyLock<OwnedJsonSchemaValidator> = LazyLock::new(|| {
     schema["$ref"] = "#/definitions/Request".into();
     OwnedJsonSchemaValidator::compile(&schema.to_string()).expect("source snapshot inventory schema")
 });
+static REPLICA_STAGE: LazyLock<OwnedJsonSchemaValidator> = LazyLock::new(|| {
+    let mut schema = CONTRACT.clone();
+    schema["$ref"] = "#/definitions/ReplicaStagingName".into();
+    OwnedJsonSchemaValidator::compile(&schema.to_string()).expect("replica staging name schema")
+});
 static DELTA_REQUEST: LazyLock<OwnedJsonSchemaValidator> = LazyLock::new(|| {
     let mut schema = CONTRACT.clone();
     schema["$ref"] = "#/definitions/DeltaRequest".into();
@@ -126,6 +131,7 @@ impl Rules<'_> {
                 || strings(&ROSTER["directoryPrefixes"]).any(|entry| name.starts_with(entry))
         } else {
             strings(&ROSTER["fileInfixes"]).any(|entry| name.contains(entry))
+                || (name.starts_with('.') && name.contains(".set-") && name.as_bytes().last().is_some_and(|byte| byte.is_ascii_lowercase() || byte.is_ascii_digit() || *byte == b'-') && serde_json::to_string(name).is_ok_and(|value| REPLICA_STAGE.validate_json(&value).is_ok()))
         }
     }
 }

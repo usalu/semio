@@ -2,6 +2,7 @@ from pathlib import Path
 import argparse
 import json
 import re
+import sqlite3
 
 parser = argparse.ArgumentParser(description="Check required Nest release sources before starting the compiler.")
 parser.add_argument("source", type=Path)
@@ -21,6 +22,8 @@ document_staging = plugin / "🧵️instance/📄️docs/🦠️envelope/📥️
 render_projections = plugin / "🧵️instance/🖼️render/📥️staging/🪟️projections/🦀️.rs"
 app_trait = plugin / "📜️declaration/🧩️app/🎛️artifact-app-trait/🦀️.rs"
 editor_surface = plugin / "📜️declaration/🪟️surface"
+editor_trait = editor_surface / "✏️artifact-editor-trait/🦀️.rs"
+repo_dev = Path("🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🟦️.ts")
 tool_turns = plugin / "⏯️tool-run/🧵️instance"
 typed_publication = plugin / "🧵️instance/🧾️typed-operations/📥️staging/📬️publication/📬️typed-operation-unit/🦀️.rs"
 hub_spatial = Path("🌎️hub/🧩️compositions/🪺️nest/🗃️apps/🧊️3d")
@@ -65,17 +68,23 @@ checks = [
     ("Mounted refresh hook declaration", app_trait, r"(?s)fn mounted_ui_refresh_panel\(.*?fn take_mounted_ui_refresh_panel\(", None),
     ("Mounted refresh hook consumption", render_projections, r"(?s)A::mounted_ui_refresh_panel\(.*?A::take_mounted_ui_refresh_panel\(", None),
     ("Tool child key declaration", app_trait, r"fn tool_run_child_input_key\(", None),
+    ("Tool child key editor declaration", editor_trait, r"fn tool_run_child_input_key\(", None),
     ("Tool child key editor forwarding", editor_surface / "🖊️editor-app/🦀️.rs", r"E::tool_run_child_input_key\(tool_id, snapshot\)", None),
     ("Tool child key initialization", tool_turns / "🚀️action-dispatch-and-start/🦀️.rs", r"(?s)restart_for_child_inputs:false.*?A::tool_run_child_input_key\(&tool_id, &base\).*?child_composition\.child_content_generation.*?restarting_child_inputs: false", None),
     ("Tool finalize child key borrowing", tool_turns / "🎟️job-admission-and-finalize-turn/🦀️.rs", r'(?s)let child_inputs = selected_entry!\(self.tool_runs\)\.and_then\(\|entry\| self.live_tool_run_child_inputs\(entry\)\);\s*let entry = selected_entry_required!\(self.tool_runs,"finalize"\)', None),
     ("Curve advance match arm delimiter", planar / "🎭️modes/✏️edit/🛠️tools/🪺️nest/🏃️job/🦀️.rs", r"(?s)Some\(advance_linear_solve\(job, QUANTA_PER_TICK.*?\}\)\),\s*_ => None", None),
     ("Spatial mesh child patterns allow scale", spatial / "🧬️schema/📸️snapshot/🦀️.rs", r"(?s)macro_rules! mesh_child_field.*?Self::MeshChild \{ child, \.\. \} => semio_framework_schema_composition::ChildFieldRefs::visit_child_field.*?if let Self::MeshChild \{ child, \.\. \} = self", r"Self::MeshChild \{ child \}"),
+    ("Child-reading command editor declaration", editor_trait, r"fn command_reads_child_content\(", None),
+    ("Browser site dispatch uses the witnessed candidate owner", repo_dev, r"(?s)routeNativeBrowserSiteV1\(.*?browser-site/🏗️run/🟦️\.ts", None),
     ("Child-reading command declaration and editor forwarding", editor_surface / "🖊️editor-app/🦀️.rs", r"E::command_reads_child_content\(verb\)", None),
     ("Child-reading command publication fence", typed_publication, r"child_frontier_stale\(A::command_reads_child_content\(&mounted.verb\), mounted.published_artifact, child_generation, self.child_composition.child_content_generation\)", None),
     ("Spatial assembly child-key hash dependency", editor / "🧊️3d/📦️packages/🦀️rust/Cargo.toml", r"semio-framework-hash = \{ workspace = true \}", None),
     ("Spatial app member bounds", editor / "🧊️3d/🦀️.rs", r"(?s)pub type Nest3dEditorApp = .*?ArtifactEditor>::Members.*?pub type Nest3dViewerApp = .*?ArtifactViewer>::Members.*?From<Nest3dEditorApp> \+ From<Nest3dViewerApp>", None),
     ("Spatial mounted editor member binding", hub_spatial / "✏️editor/🦀️.rs", r"pub use semio_s_artifact_nest_3d::Nest3dEditorApp;", None),
     ("Spatial mounted viewer member binding", hub_spatial / "👁️viewer/🦀️.rs", r"pub use semio_s_artifact_nest_3d::Nest3dViewerApp;", None),
+    ("Spatial Pack metadata binds the framing and document schema", spatial / "🚪️io/💾️binary/📸️snapshot/🦀️.rs", r'(?s)fn authored_pack_protocol\(\).*?include_str!\("📡️\.protocol\.semio"\).*?include_str!\("\.\./\.\./\.\./🧬️schema/📸️snapshot/🔣️\.json"\)', None),
+    ("Spatial snapshot exposes its owned SQLite codec", spatial / "🚪️io/💾️binary/📸️snapshot/🦀️.rs", r"(?s)fn sqlite_snapshot_codec\(\).*?ArtifactSqliteSnapshotOperations>::sqlite_codec\(\)", None),
+    ("Spatial edit mode exposes Fill Remaining", spatial / "✏️editor/🎭️modes/✏️edit/🦀️.rs", r"tools:\s*\[[^\]]*nest::FILL_TOOL_ID", None),
     ("Spatial container dispatch owns no part reservations", spatial / "✏️editor/🧭️dispatch/🦀️.rs", r"CreateContainer \{[^}]*counterpart_sources: Vec::new\(\)", r"CreateContainer \{[^}]*reservations:"),
     ("Spatial container exchange owns no part reservations", spatial / "✏️editor/🔁️exchange/🦀️.rs", r"CreateContainer \{[^}]*counterpart_sources: Vec::new\(\)", r"CreateContainer \{[^}]*reservations:"),
 ]
@@ -96,6 +105,15 @@ if atomic.is_file():
     mount = re.search(r'#\[path\s*=\s*"([^"]+)"\]\s*pub mod inspection;', atomic.read_text())
     if mount and not (atomic.parent / mount.group(1)).is_file():
         failed.append(f"Atomic inspection has a missing source at {atomic.parent / mount.group(1)}")
+for ddl in ('✏️s/🔌️plugins/\U0001faba️nest/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🗄️.sql', '✏️s/🔌️plugins/\U0001faba️nest/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🗄️.sql'):
+    with sqlite3.connect(":memory:") as db:
+        try:
+            db.executescript((source / ddl).read_text())
+            objects = db.execute("SELECT type FROM sqlite_schema WHERE type <> 'table'").fetchall()
+            if objects:
+                failed.append(f"Snapshot requires a table-only schema in {ddl}")
+        except (OSError, sqlite3.Error) as error:
+            failed.append(f"Snapshot schema cannot be loaded in {ddl}: {error}")
 if failed:
     parser.exit(1, "\n".join(failed) + "\n")
-print(f"Verified {len(checks) + 1} Nest release source checks in {source}")
+print(f"Verified {len(checks) + 3} Nest release source checks in {source}")

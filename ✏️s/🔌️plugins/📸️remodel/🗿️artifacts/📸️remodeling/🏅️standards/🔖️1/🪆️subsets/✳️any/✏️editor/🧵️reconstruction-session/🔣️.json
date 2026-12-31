@@ -11,6 +11,8 @@
       "de": "Rekonstruktion"
     },
     "mutating": true,
+  "finalization": "automatic",
+  "surface": "windows",
     "rebase": "revalidate",
     "reconfigure": "resume",
     "unit": {
@@ -28,28 +30,28 @@
     "stages": [
       {
         "id": "ingest",
-        "en": "Ingesting frames",
-        "de": "Bilder werden eingelesen"
+        "en": "Reading your pictures",
+        "de": "Bilder werden gelesen"
       },
       {
         "id": "features",
-        "en": "Extracting features",
-        "de": "Merkmale werden extrahiert"
+        "en": "Finding details in the pictures",
+        "de": "Details in den Bildern werden gesucht"
       },
       {
         "id": "matching",
-        "en": "Matching features",
-        "de": "Merkmale werden zugeordnet"
+        "en": "Comparing the pictures",
+        "de": "Bilder werden verglichen"
       },
       {
         "id": "poses",
-        "en": "Estimating camera poses",
-        "de": "Kameraposen werden geschätzt"
+        "en": "Placing the cameras",
+        "de": "Kameras werden eingeordnet"
       },
       {
         "id": "bundle",
-        "en": "Bundle adjusting",
-        "de": "Bündelausgleich"
+        "en": "Refining the camera positions",
+        "de": "Kamerapositionen werden verfeinert"
       },
       {
         "id": "motion",
@@ -58,28 +60,28 @@
       },
       {
         "id": "dense",
-        "en": "Dense stereo",
-        "de": "Dichtes Stereo"
+        "en": "Measuring depth",
+        "de": "Tiefe wird gemessen"
       },
       {
         "id": "fusion",
-        "en": "Fusing the volume",
-        "de": "Volumen wird fusioniert"
+        "en": "Combining the depth",
+        "de": "Tiefen werden zusammengefügt"
       },
       {
         "id": "surface",
-        "en": "Extracting the surface",
-        "de": "Oberfläche wird extrahiert"
+        "en": "Building the surface",
+        "de": "Oberfläche wird aufgebaut"
       },
       {
         "id": "texturing",
-        "en": "Texturing",
-        "de": "Texturierung"
+        "en": "Colouring the surface",
+        "de": "Oberfläche wird eingefärbt"
       },
       {
         "id": "products",
-        "en": "Preparing the result",
-        "de": "Ergebnis wird vorbereitet"
+        "en": "Saving the result",
+        "de": "Ergebnis wird gespeichert"
       }
     ],
     "counters": [
@@ -122,8 +124,10 @@
         "id": "densePoints",
         "en": "Dense points",
         "de": "Dichte Punkte"
-      }
-    ],
+      },
+    { "id": "elapsedSeconds", "en": "Seconds elapsed", "de": "Vergangene Sekunden" },
+    { "id": "percent", "en": "Percent done", "de": "Prozent erledigt" }
+  ],
     "reasons": [
       {
         "code": 0,
@@ -173,8 +177,8 @@
           "frame",
           "keypoints"
         ],
-        "en": "Keypoints extracted[ from frame {0}: {1}]",
-        "de": "Schlüsselpunkte gefunden[ in Bild {0}: {1}]"
+        "en": "Details found[ in picture {0}: {1}]",
+        "de": "Details gefunden[ in Bild {0}: {1}]"
       },
       {
         "code": 5,
@@ -195,8 +199,8 @@
           "frameA",
           "frameB"
         ],
-        "en": "Match[ between frames {0} and {1}] rejected by the ratio test",
-        "de": "Zuordnung[ zwischen Bild {0} und {1}] durch den Verhältnistest verworfen"
+        "en": "Match[ between frames {0} and {1}] dropped as ambiguous",
+        "de": "Zuordnung[ zwischen Bild {0} und {1}] als mehrdeutig verworfen"
       },
       {
         "code": 7,
@@ -206,8 +210,8 @@
           "frameA",
           "frameB"
         ],
-        "en": "Match[ between frames {0} and {1}] rejected by the cross check",
-        "de": "Zuordnung[ zwischen Bild {0} und {1}] durch die Kreuzprüfung verworfen"
+        "en": "Match[ between frames {0} and {1}] dropped as one-sided",
+        "de": "Zuordnung[ zwischen Bild {0} und {1}] als einseitig verworfen"
       },
       {
         "code": 8,
@@ -228,8 +232,8 @@
         "args": [
           "tracks"
         ],
-        "en": "{0} feature tracks built",
-        "de": "{0} Merkmalsspuren gebildet"
+        "en": "{0} details followed across pictures",
+        "de": "{0} Details über mehrere Bilder verfolgt"
       },
       {
         "code": 10,
@@ -258,8 +262,8 @@
         "args": [
           "points"
         ],
-        "en": "Points triangulated[: {0}]",
-        "de": "Punkte trianguliert[: {0}]"
+        "en": "Points located[: {0}]",
+        "de": "Punkte bestimmt[: {0}]"
       },
       {
         "code": 13,
@@ -268,8 +272,8 @@
         "args": [
           "points"
         ],
-        "en": "Points pruned by their reprojection error[: {0}]",
-        "de": "Punkte wegen ihres Reprojektionsfehlers entfernt[: {0}]"
+        "en": "Inaccurate points removed[: {0}]",
+        "de": "Ungenaue Punkte entfernt[: {0}]"
       },
       {
         "code": 14,
@@ -289,8 +293,8 @@
         "args": [
           "points"
         ],
-        "en": "Dense points fused[: {0}]",
-        "de": "Dichte Punkte fusioniert[: {0}]"
+        "en": "Surface points combined[: {0}]",
+        "de": "Oberflächenpunkte zusammengefügt[: {0}]"
       },
       {
         "code": 16,
@@ -344,8 +348,8 @@
           "leaves",
           "bytes"
         ],
-        "en": "Content of {0} leaves ({1} bytes) prepared",
-        "de": "Inhalt aus {0} Blättern ({1} Bytes) vorbereitet"
+        "en": "Result data prepared ({0} parts, {1} bytes)",
+        "de": "Ergebnisdaten vorbereitet ({0} Teile, {1} Bytes)"
       },
       {
         "code": 21,
@@ -354,8 +358,8 @@
         "args": [
           "ops"
         ],
-        "en": "Result ready: {0} provisional changes",
-        "de": "Ergebnis bereit: {0} vorläufige Änderungen"
+        "en": "Result ready: {0} changes",
+        "de": "Ergebnis bereit: {0} Änderungen"
       },
       {
         "code": 22,
@@ -414,8 +418,8 @@
           "frameB",
           "dropped"
         ],
-        "en": "Frames {0} and {1}: {2} matches inconsistent with the pair's epipolar geometry dropped",
-        "de": "Bilder {0} und {1}: {2} Zuordnungen ohne epipolare Konsistenz verworfen"
+        "en": "Pictures {0} and {1}: {2} matches that do not fit together dropped",
+        "de": "Bilder {0} und {1}: {2} unpassende Zuordnungen verworfen"
       },
       {
         "code": 28,
@@ -454,8 +458,8 @@
         "id": "surfaceLattice",
         "verdict": "success",
         "args": ["cells", "requestedCells"],
-        "en": "Surface lattice of {0} voxels across the object (voxel size asked for: {1} across)",
-        "de": "Oberflächengitter mit {0} Voxeln quer über das Objekt (verlangte Voxelgröße: {1} quer)"
+        "en": "Surface detail: {0} steps across the object (asked for: {1})",
+        "de": "Oberflächendetail: {0} Schritte quer über das Objekt (verlangt: {1})"
       },
       {
         "code": 33,
@@ -518,8 +522,8 @@
         "id": "bundleIteration",
         "verdict": "success",
         "args": ["pass", "iteration", "errorPx"],
-        "en": "Bundle adjustment pass {0}, iteration {1}: reprojection error {2} px",
-        "de": "Bündelausgleich Durchgang {0}, Iteration {1}: Reprojektionsfehler {2} px"
+        "en": "Camera positions refined, pass {0}, round {1}: average error {2} px",
+        "de": "Kamerapositionen verfeinert, Durchgang {0}, Runde {1}: mittlerer Fehler {2} px"
       },
       {
         "code": 41,
@@ -601,6 +605,38 @@
         ],
         "en": "Stopped: {0} of {1} MB of memory are in use, too much to go on. Nothing was changed. Reload the page, then use fewer photos or a smaller image size.",
         "de": "Angehalten: {0} von {1} MB Arbeitsspeicher sind belegt, zu viel zum Weiterrechnen. Nichts wurde geändert. Die Seite neu laden, dann weniger Fotos oder eine kleinere Bildgröße verwenden."
+      },
+      {
+        "code": 50,
+        "id": "fixedPosesUnsupported",
+        "verdict": "danger",
+        "args": [],
+        "en": "Fixed camera constraints could not be satisfied by one model transform within 1 mm, or a fixed camera was not placed. Partial fixed rotations are not yet supported; nothing was changed.",
+        "de": "Feste Kamerabedingungen konnten nicht durch eine Modelltransformation innerhalb von 1 mm erfüllt werden oder eine feste Kamera wurde nicht platziert. Teilweise feste Drehungen werden noch nicht unterstützt; nichts wurde geändert."
+      },
+      {
+        "code": 51,
+        "id": "outputTooLarge",
+        "verdict": "danger",
+        "args": [],
+        "en": "The reconstruction result is too large to publish. Use fewer photos or shorter photo identifiers; nothing was changed.",
+        "de": "Das Rekonstruktionsergebnis ist zu groß zum Veröffentlichen. Weniger Fotos oder kürzere Fotokennungen verwenden; es wurde nichts geändert."
+      },
+      {
+        "code": 52,
+        "id": "duplicateFrameIndices",
+        "verdict": "danger",
+        "args": [],
+        "en": "Two photos in one stream share a frame index. Give each photo a unique frame index; nothing was changed.",
+        "de": "Zwei Fotos in einem Stream teilen denselben Bildindex. Jedem Foto einen eindeutigen Bildindex zuweisen; es wurde nichts geändert."
+      },
+      {
+        "code": 53,
+        "id": "validatingFrameIndices",
+        "verdict": "success",
+        "args": [],
+        "en": "Checking photo frame indices",
+        "de": "Bildindizes der Fotos werden geprüft"
       }
     ],
     "checkpoint": {

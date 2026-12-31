@@ -1,0 +1,22 @@
+{
+  "copies": 25,
+  "selected": 20,
+  "unplaced": 1,
+  "pinned": 2,
+  "target": [
+    [
+      0,
+      0
+    ],
+    [
+      100,
+      0
+    ]
+  ],
+  "drop": [
+    50,
+    1
+  ],
+  "tolerance": 2,
+  "distance": 50
+}

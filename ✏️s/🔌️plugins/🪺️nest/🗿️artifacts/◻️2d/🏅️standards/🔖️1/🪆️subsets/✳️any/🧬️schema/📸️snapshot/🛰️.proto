@@ -14,6 +14,9 @@ message Nest2dSnapshot {
   repeated Nest2dStock stock = 2;
   Nest2dRules rules = 3;
   repeated Nest2dPlacement placements = 4;
+  optional Nest2dStoredLinearResult linear_result = 5;
+  optional Nest2dLinearResultStage linear_stage = 6;
+  repeated Nest2dInstanceKey waiting_reservations = 7;
 }
 
 // One part to nest.
@@ -148,6 +151,20 @@ message Nest2dMargin {
 }
 
 // The nesting rules.
+message Nest2dLinearElement {
+  string part_id = 1;
+  uint32 copy = 2;
+  Nest2dPoint start = 3;
+  Nest2dPoint end = 4;
+  optional double pinned_distance = 5;
+}
+
+message Nest2dLinearSnapshot {
+  repeated Nest2dPoint curve = 1;
+  repeated Nest2dLinearElement elements = 2;
+  double gap = 3;
+}
+
 message Nest2dRules {
   double spacing = 1;
   double kerf = 2;
@@ -158,6 +175,9 @@ message Nest2dRules {
   Nest2dCorner start_corner = 7;
   optional uint64 work_limit = 8;
   uint64 seed = 9;
+  optional uint32 search_lanes = 10;
+  optional double curve_tolerance = 11;
+  optional Nest2dLinearSnapshot linear = 12;
 }
 
 // What a solve optimises.
@@ -198,4 +218,33 @@ message Nest2dPose {
 message Nest2dInstanceKey {
   string part_id = 1;
   uint32 copy = 2;
+}
+
+// A rigid placement along the linear target.
+message Nest2dLinearPlacement {
+  Nest2dInstanceKey instance = 1;
+  double distance = 2;
+  Nest2dPoint translation = 3;
+  double angle = 4;
+}
+
+message Nest2dLinearResult {
+  repeated Nest2dLinearPlacement placements = 1;
+  repeated Nest2dInstanceKey unplaced = 2;
+}
+
+// An accepted linear layout bound to its authored plan.
+message Nest2dStoredLinearResult {
+  string source = 1;
+  Nest2dLinearResult result = 2;
+  string run_id = 3;
+}
+
+// A linear layout assembled before acceptance.
+message Nest2dLinearResultStage {
+  string run_id = 1;
+  string source = 2;
+  uint32 placement_total = 3;
+  uint32 unplaced_total = 4;
+  Nest2dLinearResult result = 5;
 }

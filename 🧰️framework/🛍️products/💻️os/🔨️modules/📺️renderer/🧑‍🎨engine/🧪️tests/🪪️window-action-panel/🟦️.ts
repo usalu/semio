@@ -216,10 +216,7 @@ describe("window action panel — staging and single dispatch (P1/P2)", () => {
           if: { properties: { activeUtilityByWindowId: { type: "object", properties: { [row.windowId]: {} }, required: [row.windowId] } } },
           then: { properties: { actual: { type: "object", properties: { write: { const: false }, utilityId: { const: { $data: `/activeUtilityByWindowId/${key}` } } } } } },
           else: {
-            properties: { actual: { type: "object", properties: { write: { const: true } } } },
-            if: { properties: { activeToolId: { type: "null" } } },
-            then: { properties: { actual: { type: "object", properties: { utilityId: { const: { $data: "/initialUtilityId" } } } } } },
-            else: { properties: { actual: { type: "object", properties: { utilityId: { type: "null" } } } } },
+            properties: { actual: { type: "object", properties: { write: { const: true }, utilityId: { const: { $data: "/initialUtilityId" } } } } },
           },
         }],
       });
@@ -237,10 +234,9 @@ describe("window action panel — staging and single dispatch (P1/P2)", () => {
     const { initialWindowUtilityWrites } = await import("@semio-tech/framework-manifest/utilities/initial");
     const windows = [{ id: "process-workpiece", windowKindId: "workpiece" }, { id: "second", windowKindId: "workpiece" }];
     const kinds = [{ id: "workpiece", utilities: ["select", "cut"], initialUtilityId: "select" }];
-    const writes = initialWindowUtilityWrites(windows, kinds, {}, null);
+    const writes = initialWindowUtilityWrites(windows, kinds, {});
     expect(writes).toEqual([{ windowId: "process-workpiece", utilityId: "select" }, { windowId: "second", utilityId: "select" }]);
-    expect(initialWindowUtilityWrites(windows, kinds, { "process-workpiece": null, second: "cut" }, null)).toEqual([]);
-    expect(initialWindowUtilityWrites(windows, kinds, {}, "tool")).toEqual([{ windowId: "process-workpiece", utilityId: null }, { windowId: "second", utilityId: null }]);
+    expect(initialWindowUtilityWrites(windows, kinds, { "process-workpiece": null, second: "cut" })).toEqual([]);
   });
 
   it.each(["en", "de"] as const)("initial utility registers preserve an explicit clear in the store and guest projection (%s)", (locale) => {

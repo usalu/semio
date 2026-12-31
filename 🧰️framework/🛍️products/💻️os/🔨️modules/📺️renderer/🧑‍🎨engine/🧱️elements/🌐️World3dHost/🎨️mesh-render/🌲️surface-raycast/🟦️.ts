@@ -34,26 +34,30 @@ export const worldSurfaceRaycast: Raycast = function (this: InstanceType<typeof 
 };
 
 type Instanced = InstanceType<typeof Mesh> & { readonly count: number; readonly instanceMatrix: { readonly array: ArrayLike<number>; readonly version: number } };
-type Tree = { readonly version: number; readonly count: number; readonly boxes: Float64Array; readonly items: Uint32Array };
+type Tree = { readonly first: number; readonly count: number; readonly boxes: Float64Array; readonly items: Uint32Array };
+type ProgressiveIndex = { readonly version: number; readonly count: number; readonly covered: number; readonly trees: readonly Tree[] };
 
-const TREES = new WeakMap<object, Tree>();
+const TREES = new WeakMap<Instanced, { readonly version: number; readonly tree: Tree }>();
+const PROGRESSIVE = new WeakMap<Instanced, ProgressiveIndex>();
 const LEAF = 8;
+const PICK_BLOCK = 128;
 
-function instanceBoxes(mesh: Instanced): Float64Array {
+function instanceBoxes(mesh: Instanced, first: number, count: number): Float64Array {
   const geometry = mesh.geometry;
   if (!geometry.boundingBox) geometry.computeBoundingBox();
   const { min, max } = geometry.boundingBox!;
   const low = [min.x, min.y, min.z];
   const high = [max.x, max.y, max.z];
   const matrices = mesh.instanceMatrix.array;
-  const out = new Float64Array(mesh.count * 6);
-  for (let at = 0; at < mesh.count; at += 1) {
+  const out = new Float64Array(count * 6);
+  for (let at = 0; at < count; at += 1) {
+    const matrix = (first + at) * 16;
     for (let row = 0; row < 3; row += 1) {
-      let from = matrices[at * 16 + 12 + row]!;
+      let from = matrices[matrix + 12 + row]!;
       let to = from;
       for (let column = 0; column < 3; column += 1) {
-        const a = matrices[at * 16 + column * 4 + row]! * low[column]!;
-        const b = matrices[at * 16 + column * 4 + row]! * high[column]!;
+        const a = matrices[matrix + column * 4 + row]! * low[column]!;
+        const b = matrices[matrix + column * 4 + row]! * high[column]!;
         from += Math.min(a, b);
         to += Math.max(a, b);
       }
@@ -65,12 +69,10 @@ function instanceBoxes(mesh: Instanced): Float64Array {
 }
 
 /** 🌳️ A median-split hierarchy stored implicitly: a node is a range of `items`, its box at the range's split position. */
-function instanceTree(mesh: Instanced): Tree {
-  const known = TREES.get(mesh);
-  if (known && known.version === mesh.instanceMatrix.version && known.count === mesh.count) return known;
-  const leaves = instanceBoxes(mesh);
-  const items = Uint32Array.from({ length: mesh.count }, (_unused, at) => at);
-  const boxes = new Float64Array(Math.max(mesh.count, 1) * 6);
+function buildInstanceTree(mesh: Instanced, first: number, count: number): Tree {
+  const leaves = instanceBoxes(mesh, first, count);
+  const items = Uint32Array.from({ length: count }, (_unused, at) => at);
+  const boxes = new Float64Array(count * 6);
   const build = (start: number, end: number): void => {
     const node = (start + end) >> 1;
     const box = boxes.subarray(node * 6, node * 6 + 6);
@@ -86,38 +88,93 @@ function instanceTree(mesh: Instanced): Tree {
     build(start, node);
     build(node, end);
   };
-  if (mesh.count > 0) build(0, mesh.count);
-  const tree = { version: mesh.instanceMatrix.version, count: mesh.count, boxes, items };
-  TREES.set(mesh, tree);
+  if (count > 0) build(0, count);
+  return { first, count, boxes, items };
+}
+
+function instanceTree(mesh: Instanced): Tree {
+  const version = mesh.instanceMatrix.version;
+  const known = TREES.get(mesh);
+  if (known?.version === version && known.tree.count === mesh.count) return known.tree;
+  const tree = buildInstanceTree(mesh, 0, mesh.count);
+  TREES.set(mesh, { version, tree });
   return tree;
+}
+
+/** 🪵️ Builds fixed-size picking trees as the corresponding draw slots are filled. */
+export class WorldInstancePickIndex {
+  readonly #mesh: Instanced;
+  #trees: Tree[] = [];
+  #count = 0;
+  #covered = 0;
+
+  constructor(mesh: Instanced) {
+    this.#mesh = mesh;
+  }
+
+  reset(): void {
+    this.#trees = [];
+    this.#count = 0;
+    this.#covered = 0;
+    PROGRESSIVE.delete(this.#mesh);
+    TREES.delete(this.#mesh);
+  }
+
+  append(slot: number): void {
+    if (slot !== this.#count) return;
+    this.#count += 1;
+    if (this.#count - this.#covered === PICK_BLOCK) this.#seal();
+  }
+
+  publish(complete: boolean): void {
+    if (complete && this.#covered < this.#count) this.#seal();
+    PROGRESSIVE.set(this.#mesh, { count: this.#count, covered: this.#covered, version: this.#mesh.instanceMatrix.version, trees: this.#trees });
+  }
+
+  #seal(): void {
+    this.#trees.push(buildInstanceTree(this.#mesh, this.#covered, this.#count - this.#covered));
+    this.#covered = this.#count;
+  }
 }
 
 /** 🎯️ The instances of one instanced draw a ray can reach, found without looking at the others. */
 export function worldInstanceCandidates(mesh: Instanced, ray: Ray): number[] {
-  const { boxes, items, count } = instanceTree(mesh);
+  if (mesh.count === 0) return [];
+  const indexed = PROGRESSIVE.get(mesh);
+  const current = indexed?.count === mesh.count && indexed.version === mesh.instanceMatrix.version ? indexed : null;
+  const trees = current?.trees ?? [instanceTree(mesh)];
   const local = ray.clone().applyMatrix4(new Matrix4().copy(mesh.matrixWorld).invert());
   const origin = [local.origin.x, local.origin.y, local.origin.z];
   const inverse = [1 / local.direction.x, 1 / local.direction.y, 1 / local.direction.z];
   const found: number[] = [];
-  const visit = (start: number, end: number): void => {
+  const visit = (tree: Tree, start: number, end: number): void => {
+    const { first, boxes, items } = tree;
     const node = (start + end) >> 1;
     let near = 0;
     let far = Infinity;
     for (let axis = 0; axis < 3; axis += 1) {
-      const a = (boxes[node * 6 + axis]! - origin[axis]!) * inverse[axis]!;
-      const b = (boxes[node * 6 + 3 + axis]! - origin[axis]!) * inverse[axis]!;
+      const from = boxes[node * 6 + axis]! - origin[axis]!;
+      const to = boxes[node * 6 + 3 + axis]! - origin[axis]!;
+      const stride = inverse[axis]!;
+      if (!Number.isFinite(stride)) {
+        if (from > 0 || to < 0) return;
+        continue;
+      }
+      const a = from * stride;
+      const b = to * stride;
       near = Math.max(near, Math.min(a, b));
       far = Math.min(far, Math.max(a, b));
     }
     if (near > far) return;
     if (end - start <= LEAF) {
-      for (let at = start; at < end; at += 1) found.push(items[at]!);
+      for (let at = start; at < end; at += 1) found.push(first + items[at]!);
       return;
     }
-    visit(start, node);
-    visit(node, end);
+    visit(tree, start, node);
+    visit(tree, node, end);
   };
-  if (count > 0) visit(0, count);
+  for (const tree of trees) visit(tree, 0, tree.count);
+  if (current) for (let at = current.covered; at < mesh.count; at += 1) found.push(at);
   return found;
 }
 

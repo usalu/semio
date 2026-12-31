@@ -1,0 +1,221 @@
+{
+  "streams": [
+    {
+      "id": "nörd",
+      "frames": [
+        {
+          "index": 0,
+          "assetId": "nörd-0"
+        },
+        {
+          "index": 1,
+          "assetId": "nörd-1"
+        },
+        {
+          "index": 7,
+          "assetId": "nörd-7"
+        }
+      ]
+    },
+    {
+      "id": "east:wing",
+      "frames": [
+        {
+          "index": 0,
+          "assetId": "east:wing-0"
+        },
+        {
+          "index": 1,
+          "assetId": "east:wing-1"
+        },
+        {
+          "index": 4,
+          "assetId": "east:wing-4"
+        }
+      ]
+    },
+    {
+      "id": "rear",
+      "frames": [
+        {
+          "index": 12,
+          "assetId": "rear-12"
+        }
+      ]
+    }
+  ],
+  "visible": [
+    [
+      0,
+      1
+    ],
+    [
+      0,
+      7
+    ],
+    [
+      1,
+      0
+    ],
+    [
+      1,
+      1
+    ],
+    [
+      1,
+      4
+    ]
+  ],
+  "cases": [
+    {
+      "name": "without recoverable cameras",
+      "warnings": [
+        "frame-blurred:5:nörd:1:nörd-1",
+        "frame-blurred:2:nörd:7:nörd-7",
+        "frame-unreadable:9:east:wing:0:east:wing-0",
+        "frame-unplaced:5:nörd:7:nörd-7"
+      ],
+      "expected": [
+        [
+          true,
+          false,
+          false
+        ],
+        [
+          false,
+          false,
+          false
+        ],
+        [
+          false,
+          true,
+          false
+        ],
+        [
+          false,
+          false,
+          false
+        ],
+        [
+          false,
+          false,
+          false
+        ]
+      ],
+      "cameras": []
+    },
+    {
+      "name": "canonical recovered cameras",
+      "warnings": [
+        "frame-blurred:9:east:wing:0001:east:wing-1",
+        "frame-unreadable:5:nörd:7:nörd-7",
+        "frame-unreadable:8:east:wing:4:east:wing-4",
+        "frame-unreadable:9:east:wing:4:replaced:photo"
+      ],
+      "expected": [
+        [
+          false,
+          false,
+          false
+        ],
+        [
+          false,
+          true,
+          true
+        ],
+        [
+          false,
+          false,
+          true
+        ],
+        [
+          true,
+          false,
+          false
+        ],
+        [
+          false,
+          false,
+          true
+        ]
+      ],
+      "cameras": [
+        {
+          "cameraId": "cam-1",
+          "capture": {
+            "streamId": "nörd",
+            "frameIndex": 1,
+            "assetId": "nörd-1"
+          }
+        },
+        {
+          "cameraId": "cam-4294967297",
+          "capture": {
+            "streamId": "east:wing",
+            "frameIndex": 1,
+            "assetId": "east:wing-1"
+          }
+        },
+        {
+          "cameraId": "cam-04294967296"
+        }
+      ]
+    },
+    {
+      "name": "authored capture decisions",
+      "warnings": [
+        "frames-recorded",
+        "frame-unplaced:5:nörd:1:nörd-1",
+        "frame-unplaced:9:east:wing:1:east:wing-1",
+        "frame-unplaced:4:rear:12:rear-12",
+        "frame-blurred:9:east:wing:4:east:wing-4",
+        "frame-unreadable:9:east:wing:4:east:wing-4"
+      ],
+      "expected": [
+        [
+          false,
+          false,
+          true
+        ],
+        [
+          false,
+          false,
+          false
+        ],
+        [
+          false,
+          false,
+          false
+        ],
+        [
+          false,
+          false,
+          true
+        ],
+        [
+          true,
+          true,
+          false
+        ]
+      ],
+      "cameras": [
+        {
+          "cameraId": "cam-1",
+          "capture": {
+            "streamId": "nörd",
+            "frameIndex": 1,
+            "assetId": "nörd-1"
+          }
+        },
+        {
+          "cameraId": "cam-4294967300",
+          "capture": {
+            "streamId": "east:wing",
+            "frameIndex": 4,
+            "assetId": "east:wing-4"
+          }
+        }
+      ]
+    }
+  ]
+}

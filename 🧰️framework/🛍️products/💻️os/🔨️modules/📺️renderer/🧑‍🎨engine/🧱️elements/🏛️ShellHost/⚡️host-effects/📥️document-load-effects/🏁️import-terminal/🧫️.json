@@ -1,0 +1,32 @@
+{
+  "cases": [
+    {
+      "name": "matching-terminal-and-completion",
+      "completion": 64,
+      "terminal": 64,
+      "kind": "terminal",
+      "outcome": "settled"
+    },
+    {
+      "name": "foreign-terminal",
+      "completion": 64,
+      "terminal": 65,
+      "kind": "terminal",
+      "outcome": "pending"
+    },
+    {
+      "name": "terminal-before-completion",
+      "completion": null,
+      "terminal": 64,
+      "kind": "terminal",
+      "outcome": "pending"
+    },
+    {
+      "name": "matching-fault",
+      "completion": 64,
+      "terminal": 64,
+      "kind": "fault",
+      "outcome": "fault"
+    }
+  ]
+}

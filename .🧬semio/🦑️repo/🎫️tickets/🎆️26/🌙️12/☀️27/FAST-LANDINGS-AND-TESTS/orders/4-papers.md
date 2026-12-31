@@ -1,0 +1,3 @@
+- would-promote of `records-are-checked-while-one-project-computes` (36439ca0…): promotable, 05:23:54 (lean-builds), log `🗑️generated/promote-records-are-checked-while-one-project-computes-stage.log`.
+- Tests: OFFICIAL yes 6 files (30 December, 23:04).
+- Open: types (joint check 38); `alone-fresh` and `cap` on the stage and on live.

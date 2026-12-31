@@ -120,6 +120,38 @@ pub fn report(snapshot: &Nest2dSnapshot, violations: &[ReportViolation]) -> Repo
     }
 }
 
+/// 📏️ Figures for a stock-independent linear layout.
+#[derive(Clone, Debug, PartialEq)]
+pub struct LinearReport {
+    pub placements: Vec<crate::inferences::linear::Nest2dLinearPlacement>,
+    pub unplaced: Vec<Nest2dInstanceKey>,
+    pub target_length: f64,
+    pub material_length: f64,
+    pub utilisation: f64,
+}
+
+/// 🧮️ Computes the same preview used by the linear canvas and report window.
+pub fn linear_report(linear: &crate::schema::snapshot::Nest2dLinearSnapshot) -> Option<LinearReport> {
+    let result = crate::inferences::linear::preview(linear).ok()?;
+    linear_report_from_result(linear, &result)
+}
+
+/// 📏️ Measures the target and the material represented in a complete or partial layout.
+pub fn linear_lengths(linear: &crate::schema::snapshot::Nest2dLinearSnapshot, result: &crate::inferences::linear::Nest2dLinearResult) -> Option<(f64, f64)> {
+    let length = |a: [f64; 2], b: [f64; 2]| (b[0] - a[0]).hypot(b[1] - a[1]);
+    let target: f64 = linear.curve.windows(2).map(|p| length(p[0], p[1])).sum();
+    let placed: std::collections::BTreeSet<_> = result.placements.iter().map(|row| (row.instance.part_id.as_str(), row.instance.copy)).collect();
+    let material: f64 = linear.elements.iter().filter(|row| placed.contains(&(row.part_id.as_str(), row.copy))).map(|row| length(row.start, row.end)).sum();
+    (target.is_finite() && material.is_finite()).then_some((target, material))
+}
+
+/// 📋️ Reports a complete result without solving the plan again.
+pub fn linear_report_from_result(linear: &crate::schema::snapshot::Nest2dLinearSnapshot, result: &crate::inferences::linear::Nest2dLinearResult) -> Option<LinearReport> {
+    if !crate::inferences::linear::result_matches(linear, result) { return None; }
+    let (target_length, material_length) = linear_lengths(linear, result)?;
+    Some(LinearReport { placements: result.placements.clone(), unplaced: result.unplaced.clone(), target_length, material_length, utilisation: if target_length > 0.0 { material_length / target_length } else { 0.0 } })
+}
+
 /// 🎯️ The objective in words.
 pub fn objective_label(objective: Nest2dObjective, language: super::error::Language) -> &'static str {
     use super::error::Language::{De, En};

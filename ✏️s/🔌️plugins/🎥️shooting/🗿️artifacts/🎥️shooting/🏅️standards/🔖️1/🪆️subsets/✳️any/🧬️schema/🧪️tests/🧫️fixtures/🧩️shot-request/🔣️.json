@@ -1,0 +1,9 @@
+{
+  "first": {"assetId":"base", "url":"/mesh/first.glb", "origin":[0,0,0]},
+  "second": {"assetId":"placed", "url":"/mesh/second.glb", "origin":[10,0,0]},
+  "cases": [
+    {"selection":[{"assetId":"placed","opacity":0.5,"role":"cutter"},{"assetId":"base"}],"expected":[{"id":"placed","assetUrl":"/mesh/second.glb","opacity":0.5,"role":"cutter","position":[10,0,0]},{"id":"base","assetUrl":"/mesh/first.glb","position":[0,0,0]}]},
+    {"selection":[],"expected":[]},
+    {"selection":[{"assetId":"missing"}],"missing":true}
+  ]
+}

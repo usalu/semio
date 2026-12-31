@@ -1,0 +1,36 @@
+{
+  "surfaces": [
+    {
+      "id": "other",
+      "key": "query",
+      "visible": true
+    },
+    {
+      "id": "find",
+      "key": "query",
+      "visible": true
+    },
+    {
+      "id": "hidden",
+      "key": "query",
+      "visible": false
+    }
+  ],
+  "cases": [
+    {
+      "surface": "find",
+      "key": "query",
+      "expected": "find"
+    },
+    {
+      "surface": "hidden",
+      "key": "query",
+      "expected": null
+    },
+    {
+      "surface": "missing",
+      "key": "query",
+      "expected": null
+    }
+  ]
+}

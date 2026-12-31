@@ -1,4 +1,5 @@
 /** 🎨️ The theme and driver state and the theme save callbacks of the theme driver settings hook. */
+import { useShellProduct } from "../../🛍️product/🟦️.ts";
 import { localizedLabelTextV1 } from "../../📣️replay-refusal/🟦️.ts";
 import { offersNewDocumentV1 } from "../../🆕️new-document/🟦️.ts";
 import { useShellSite } from "../../../🧭️SiteNavigation/🟦️.tsx";
@@ -37,6 +38,7 @@ export function useThemeAndDriverState({ core }: { readonly core: ShellCoreAfter
   //#region FrameworkOsShell
   //#region 🔖️ThemeMutators
   const uiThemeBase = uiThemeDraft ?? uiTheme;
+  const product = useShellProduct();
   const uiThemeDirty = uiThemeDraft !== null;
   const uiThemeList = useMemo((): readonly UiTheme[] => [...builtinUiThemes(), ...Object.values(uiCustomThemes)], [uiCustomThemes]);
   const uiDriverList = useMemo((): readonly UiDriver[] => [...builtinUiDrivers(), ...Object.values(uiCustomDrivers)], [uiCustomDrivers]);
@@ -54,13 +56,13 @@ export function useThemeAndDriverState({ core }: { readonly core: ShellCoreAfter
   const [shortcutQuery, setShortcutQuery] = useState("");
   const shortcuts = useMemo(
     () => ({
-      appRows: session ? appShortcutRowsV1(session.app, (label, locale) => resolveManifestLabel(label as LocalizedLabel | string, uiTerminology, locale)) : [],
+      appRows: session ? appShortcutRowsV1(session.app, (label, locale) => resolveManifestLabel(label as LocalizedLabel | string, uiTerminology, locale)).map((row) => ({ ...row, label: product.shortcutNames?.[row.controlId] ?? row.label })) : [],
       overrides: uiKeybindingOverrides,
       locale: uiLocale,
       query: shortcutQuery,
       setQuery: setShortcutQuery,
     } as const),
-    [session?.app, uiKeybindingOverrides, uiLocale, shortcutQuery, uiTerminology],
+    [session?.app, uiKeybindingOverrides, uiLocale, shortcutQuery, uiTerminology, product],
   );
   const openShortcutOverview = useCallback(() => showShortcutOverview(dispatch), [dispatch]);
   useShortcutOverviewKey(openShortcutOverview, uiKeybindingOverrides);

@@ -55,6 +55,11 @@ def snap(case):
 
 
 failed = []
+preview = fixture["preview"]
+hole = preview["hole"]
+hole_points = [hole["start"]] + [segment["Line"]["to"] for segment in hole["segments"]]
+if preview["key"] != key(placed[0]) or preview["rings"] != 2 or preview["faultLabel"] != "!" or preview["holeStart"] != [hole_points[0][0] + placed[0]["pose"]["x"], hole_points[0][1] + placed[0]["pose"]["y"]] or not all(0 < x < size(parts[placed[0]["partId"]])[0] and 0 < y < size(parts[placed[0]["partId"]])[1] for x, y in hole_points):
+    failed.append(("preview", preview))
 for case in fixture["turns"]:
     if not math.isclose(turn(case), case["degrees"], abs_tol=1e-9):
         failed.append(("turn", case, turn(case)))

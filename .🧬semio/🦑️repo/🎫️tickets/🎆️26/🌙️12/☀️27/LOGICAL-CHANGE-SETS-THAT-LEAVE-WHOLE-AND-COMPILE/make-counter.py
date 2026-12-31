@@ -9,7 +9,7 @@ def cut(file,old,new):
 publish='🔄️engine-refresh/📮️publish/🦀️.rs'
 cut('📜️engine-history/🦀️.rs','let at = self.read.get(segment).copied().unwrap_or(0);','let at = 0u64;')
 cut(publish,'else if moved || older && written_on.as_ref() == Some(&head_sha) { written_on = None; }','else if false { written_on = None; }')
-cut(publish,'if (blind == "stale" || chained) && !revert','if (blind == "stale") && !revert')
+cut(publish,'if (blind == "stale" || chained) && !judged && !revert','if (blind == "stale") && !judged && !revert')
 cut(publish,'if let Some(missing) = waits {','if let Some(missing) = waits.filter(|_| false) {')
 cut(publish,'if at_risk > confirmed.unwrap_or(0) {','if false && at_risk > confirmed.unwrap_or(0) {')
 cut(publish,'row["merged"]["hlc"] != head_hlc.as_str() && ','')

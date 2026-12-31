@@ -68,6 +68,7 @@ export type ArtifactState = {
    * external change, so it replaces nothing (a replace would reload the guest from a state older than every edit made
    * since the write). */
   folderArchive: Uint8Array | null;
+  folderCaptureUnsettled: boolean;
   /** 🪹️ Whether this open's first folder read was answered, or an archive was read or written: no later read announces
    * an absent archive (`documentArchiveAbsent`). */
   folderBootstrapped: boolean;

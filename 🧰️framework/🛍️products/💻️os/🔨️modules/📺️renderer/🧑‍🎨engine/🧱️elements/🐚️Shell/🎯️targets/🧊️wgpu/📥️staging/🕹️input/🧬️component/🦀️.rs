@@ -13,17 +13,35 @@ pub struct PendingRowControlFocus {
     pub node_key: String,
 }
 
+/// ⏳️ How long Find waits for the scoped input to appear in a presented frame.
+pub const APP_FIND_FOCUS_SETTLE_MS: f64 = 1_000.0;
+
 /// 🔎️ A window and program that requested a Find line, retained until the matching frame presents it.
 #[derive(Clone, Debug)]
 pub struct PendingAppFindFocus {
     pub window_id: String,
+    pub window_mount: String,
     pub plugin_id: String,
+    pub app_id: String,
     pub instance_id: u32,
     pub tool_id: String,
     pub document_generation: Option<u64>,
     pub input_prefix: String,
     pub input_id: Option<String>,
     pub key: Option<String>,
+    pub deadline: f64,
+}
+
+/// 🔎️ A panel Find request bound to its program and dock location.
+#[derive(Clone, Debug)]
+pub struct PendingPanelFindFocus {
+    pub plugin_id: String,
+    pub app_id: String,
+    pub instance_id: u32,
+    pub document_generation: Option<u64>,
+    pub tab_id: String,
+    pub anchor: String,
+    pub field_key: String,
     pub deadline: f64,
 }
 
@@ -42,6 +60,7 @@ pub struct ShellInputState {
     pub pending_row_control_focus: Option<PendingRowControlFocus>,
     /// 🙋️ The record key of an action line whose folded Search pane was just unfolded, with the time the wait is given up.
     pub pending_action_line_focus: Option<(String, f64)>,
+    pub pending_panel_find_focus: Option<PendingPanelFindFocus>,
     /// 🔎️ Owner-bound Find focus awaiting its published window line.
     pub pending_app_find_focus: Option<PendingAppFindFocus>,
     /// ⚓️ ⋯ The window-body-local anchor a table row's menu trigger asked a context menu at: the pointer context opens the menu with the press position in hand (the action context has none), as a right-click on the row would.

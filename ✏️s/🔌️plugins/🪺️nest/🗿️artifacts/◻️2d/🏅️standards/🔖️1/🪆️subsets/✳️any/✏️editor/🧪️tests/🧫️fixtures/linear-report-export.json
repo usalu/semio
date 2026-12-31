@@ -1,0 +1,14 @@
+{
+  "linear": {
+    "curve": [[0, 0], [4, 0], [4, 6]],
+    "elements": [
+      {"partId": "beam", "copy": 0, "start": [0, 0], "end": [3, 0]},
+      {"partId": "beam", "copy": 1, "start": [0, 0], "end": [2, 0]},
+      {"partId": "beam", "copy": 2, "start": [0, 0], "end": [7, 0]}
+    ],
+    "gap": 0
+  },
+  "metrics": {"placedCount": 2, "unplacedCount": 1, "targetLengthMm": 10, "materialLengthMm": 5, "utilisation": 0.5},
+  "unplaced": [{"partId": "beam", "copy": 2}],
+  "displayedFirstDistance": 2
+}

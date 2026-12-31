@@ -1,0 +1,83 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "title": "ChangeGate",
+ "description": "EN: the compile gate of a closed change set: its policy, the facts it plans from, the checks, the answers of a check, the verdict and the vectors. DE: die Übersetzungsprüfung einer geschlossenen Änderung: Regeln, Planungsgrundlagen, Prüfungen, Antworten einer Prüfung, Urteil und Testfälle.",
+ "definitions": {
+  "GatePolicy": {
+   "description": "EN: the wait for a verdict, how often the members are looked at while waiting, the pause before another worker is asked, whether an answer of this machine counts (`runHere`, never by default: the gate compiles nowhere but on workers), the most paths of one check, the most time of one search for importers (`namesSearchMs`), the one exit code with which each tool reports errors (0 is clean, every other code is no verdict), and which files a compiler reads. DE: die Wartezeit auf ein Urteil, wie oft die Mitglieder währenddessen geprüft werden, die Pause vor der nächsten Anfrage, ob eine Antwort dieser Maschine zählt (`runHere`, standardmäßig nie), die meisten Pfade einer Prüfung, die längste Suche nach Importierenden (`namesSearchMs`), der eine Exit-Code, mit dem jedes Werkzeug Fehler meldet (0 ist fehlerfrei, jeder andere Code ist kein Urteil), und welche Dateien ein Übersetzer liest.",
+   "type": "object",
+   "additionalProperties": false,
+   "required": ["deadlineMs", "watchMs", "retryMs", "runHere", "maximumPaths", "namesSearchMs", "failedExitCodes", "typescriptExtensions", "dataExtensions", "rustExtensions", "rustManifest", "ignoredSegments", "documentSegments"],
+   "properties": {"failedExitCodes": {"type": "object", "additionalProperties": false, "required": ["typecheck", "cargo"], "properties": {"typecheck": {"const": 1}, "cargo": {"const": 101}}}, 
+    "deadlineMs": {"type": "integer", "minimum": 1},
+    "watchMs": {"type": "integer", "minimum": 1},
+    "retryMs": {"type": "integer", "minimum": 1},
+    "runHere": {"type": "boolean"},
+    "namesSearchMs": {"type": "integer", "minimum": 1},
+    "maximumPaths": {"type": "integer", "minimum": 1, "maximum": 512},
+    "typescriptExtensions": {"type": "array", "items": {"type": "string"}},
+    "dataExtensions": {"type": "array", "items": {"type": "string"}},
+    "rustExtensions": {"type": "array", "items": {"type": "string"}},
+    "rustManifest": {"type": "string"},
+    "ignoredSegments": {"type": "array", "items": {"type": "string"}},
+    "documentSegments": {"type": "array", "items": {"type": "string"}}
+   },
+   "const": {"failedExitCodes": {"typecheck": 1, "cargo": 101}, 
+    "deadlineMs": 600000,
+    "watchMs": 2000,
+    "retryMs": 15000,
+    "runHere": false,
+    "namesSearchMs": 60000,
+    "maximumPaths": 512,
+    "typescriptExtensions": [".ts", ".tsx", ".mts", ".mjs"],
+    "dataExtensions": [".json"],
+    "rustExtensions": [".rs"],
+    "rustManifest": "Cargo.toml",
+    "ignoredSegments": ["🎫️tickets"],
+    "documentSegments": ["📖️texts"]
+   }
+  },
+  "Problem": {"type": "object", "additionalProperties": false, "required": ["path", "reason"], "properties": {"path": {"type": "string"}, "reason": {"type": "string"}}},
+  "Cause": {"enum": ["no-worker", "refused", "timeout", "worker-lost"]},
+  "Query": {"type": "object", "additionalProperties": false, "required": ["typescript", "importersOf", "rust"], "properties": {"typescript": {"$ref": "#/definitions/Paths"}, "importersOf": {"$ref": "#/definitions/Paths"}, "rust": {"$ref": "#/definitions/Paths"}}},
+  "Paths": {"type": "array", "items": {"type": "string"}},
+  "Facts": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": ["importers", "owners", "crates"],
+   "properties": {
+    "importers": {"type": "object", "additionalProperties": {"$ref": "#/definitions/Paths"}},
+    "owners": {"type": "object", "additionalProperties": {"type": "string"}},
+    "crates": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["name", "manifest", "directory", "workspace", "dependents"], "properties": {"name": {"type": "string"}, "manifest": {"type": "string"}, "directory": {"type": "string"}, "workspace": {"type": "string"}, "dependents": {"$ref": "#/definitions/Paths"}}}}
+   }
+  },
+  "Check": {"type": "object", "additionalProperties": false, "required": ["id", "kind", "paths", "scope"], "properties": {"id": {"type": "string"}, "kind": {"enum": ["typecheck", "cargo"]}, "paths": {"$ref": "#/definitions/Paths"}, "scope": {"$ref": "#/definitions/Paths"}}},
+  "Result": {"type": "object", "additionalProperties": false, "required": ["errors", "blocked"], "properties": {"errors": {"type": "array", "items": {"$ref": "#/definitions/Problem"}}, "blocked": {"$ref": "#/definitions/Paths"}}},
+  "State": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": ["members", "checks", "results", "green", "causes", "changed", "expired"],
+   "properties": {
+    "members": {"$ref": "#/definitions/Paths"},
+    "checks": {"type": "array", "items": {"$ref": "#/definitions/Check"}},
+    "results": {"type": "object", "additionalProperties": {"$ref": "#/definitions/Result"}},
+    "green": {"type": "object", "additionalProperties": {"type": "boolean"}},
+    "causes": {"type": "object", "additionalProperties": {"$ref": "#/definitions/Cause"}},
+    "changed": {"$ref": "#/definitions/Paths"},
+    "expired": {"type": "boolean"}
+   }
+  },
+  "Verdict": {"type": "object", "additionalProperties": false, "required": ["kind", "reason", "problems"], "properties": {"kind": {"enum": ["passed", "unchecked", "red", "stale"]}, "reason": {"type": "string"}, "problems": {"type": "array", "items": {"$ref": "#/definitions/Problem"}}, "cause": {"$ref": "#/definitions/Cause"}, "detail": {"type": "string"}}},
+  "NamesFixture": {"description": "EN: trees as they are with a set, the earlier texts of its members (null for a new file) and the imports the set breaks. DE: Bäume mit der Änderung, die früheren Texte ihrer Mitglieder (null für eine neue Datei) und die Importe, die die Änderung bricht.", "type": "object", "additionalProperties": false, "required": ["version", "cases"], "properties": {"version": {"const": 1}, "cases": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["name", "files", "members", "previous", "expected"], "properties": {"name": {"type": "string"}, "files": {"type": "object", "additionalProperties": {"type": "string"}}, "members": {"$ref": "#/definitions/Paths"}, "previous": {"type": "object", "additionalProperties": {"type": ["string", "null"]}}, "expected": {"type": "array", "items": {"$ref": "#/definitions/Problem"}}}}}}},
+  "Vectors": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": ["plan", "blame", "verdict", "answer"],
+   "properties": {"answer": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["id", "kind", "members", "scope", "result", "verdict"], "properties": {"id": {"type": "string"}, "kind": {"enum": ["typecheck", "cargo"]}, "members": {"$ref": "#/definitions/Paths"}, "scope": {"type": "object", "additionalProperties": {"type": "string"}}, "result": {"type": "object"}, "verdict": {"enum": ["passed", "red", "unchecked"]}}}}, 
+    "plan": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["id", "members", "present", "query", "facts", "checks"], "properties": {"id": {"type": "string"}, "members": {"$ref": "#/definitions/Paths"}, "present": {"$ref": "#/definitions/Paths"}, "query": {"$ref": "#/definitions/Query"}, "facts": {"$ref": "#/definitions/Facts"}, "checks": {"type": "array", "items": {"$ref": "#/definitions/Check"}}}}},
+    "blame": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["id", "check", "members", "path", "blame"], "properties": {"id": {"type": "string"}, "check": {"$ref": "#/definitions/Check"}, "members": {"$ref": "#/definitions/Paths"}, "path": {"type": "string"}, "blame": {"enum": ["member", "referrer", "elsewhere"]}}}},
+    "verdict": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["id", "state", "verdict"], "properties": {"id": {"type": "string"}, "state": {"$ref": "#/definitions/State"}, "verdict": {"anyOf": [{"$ref": "#/definitions/Verdict"}, {"type": "null"}]}}}}
+   }
+  }
+ }
+}

@@ -1,0 +1,16 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Canonical archive Blob page fixtures",
+  "type": "array", "minItems": 1,
+  "items": {
+    "type": "object", "additionalProperties": false,
+    "required": ["name", "packBytes", "sprBytes", "member", "pageBytes"],
+    "properties": {
+      "name": { "type": "string", "minLength": 1 },
+      "packBytes": { "type": "integer", "minimum": 0 },
+      "sprBytes": { "type": "integer", "minimum": 0 },
+      "member": { "type": "boolean" },
+      "pageBytes": { "type": "integer", "minimum": 1 }
+    }
+  }
+}

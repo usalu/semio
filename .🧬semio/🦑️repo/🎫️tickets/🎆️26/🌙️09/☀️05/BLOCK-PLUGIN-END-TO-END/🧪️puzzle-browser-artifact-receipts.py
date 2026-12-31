@@ -1,17 +1,24 @@
 """🧪 Check that a mounted Puzzle consumer receipt covers its complete browser artifact."""
 
+import gzip
 from hashlib import sha256
 import json
 from pathlib import Path
 import runpy
+import subprocess
 import sys
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 from tempfile import TemporaryDirectory
 import unittest
 
 TICKET = Path(__file__).parent
 verification = runpy.run_path(str(TICKET / "🐍️verify-next-block-release.py"))
 verifier = verification["verify_puzzle_receipts"]
+
+
+def attach_log(process, stream):
+    process.stdout = stream
+    return process
 
 
 class ArtifactReceiptTests(unittest.TestCase):
@@ -78,15 +85,69 @@ class ArtifactReceiptTests(unittest.TestCase):
         second.mkdir()
         log = self.parent / "run.log"
         self.raw_files("index.html")
+        two = self.generation("puzzle2d", self.root)
         three = self.generation("puzzle3d", self.root)
         five = self.generation("puzzle5d", second)
         def verify_log(*claims):
             log.write_text("Compiler ready\n" + "\n".join(json.dumps({"browserArtifact": claim}) for claim in claims))
-            return verification["read_puzzle_builds"](log, self.parent)
-        self.assertEqual(verify_log(three, five), {"puzzle3d": three, "puzzle5d": five})
-        for claims in ((three,), (three, three, five), (three, {**five, "path": str(self.parent.parent)})):
+            return verification["read_browser_builds"](log, self.parent, requested=("puzzle2d", "puzzle3d", "puzzle5d"))
+        self.assertEqual(verify_log(two, three, five), {"puzzle2d": two, "puzzle3d": three, "puzzle5d": five})
+        for claims in ((three, five), (two, three, three, five), (two, three, {**five, "path": str(self.parent.parent)})):
             with self.assertRaises(ValueError):
                 verify_log(*claims)
+
+    def test_archived_managed_log_keeps_the_exact_puzzle_generations(self):
+        self.raw_files("index.html")
+        log = self.parent / "output.log"
+        archived = log.with_name("output.log.gz")
+        variants = ("puzzle2d", "puzzle3d", "puzzle5d")
+        generations = {variant: self.generation(variant, self.root) for variant in variants}
+        with gzip.open(archived, "wt", encoding="utf-8") as stream:
+            for receipt in generations.values():
+                stream.write(json.dumps({"browserArtifact": receipt}) + "\n")
+        read = verification["read_browser_builds"]
+        self.assertEqual(read(log, self.parent, requested=variants), generations)
+        self.assertEqual(read(archived, self.parent, requested=variants), generations)
+
+    def test_block_stages_the_reported_generation_and_refuses_changed_browser_bytes(self):
+        component_receipt = verification["BLOCK_MODULE"] / "🧾️receipt.json"
+        linked = self.root / component_receipt
+        linked.parent.mkdir(parents=True)
+        linked.write_bytes(b"exact Block guest")
+        names = [component_receipt.as_posix(), "index.html"]
+        self.raw.write_text(json.dumps({"version": 1, "owner": "os-dev:block2d:react", "files": names}))
+        files = []
+        for name in [*names, ".semio-artifact.json"]:
+            data = (self.root / name).read_bytes()
+            files.append({"path": name, "bytes": len(data), "sha256": sha256(data).hexdigest()})
+        generation = {"version": 1, "owner": "os-dev:block2d:react", "path": str(self.root.resolve()), "files": files}
+        stage = verification["stage_block_browser"]
+        read = verification["read_browser_builds"]
+        destination = self.parent / "staged"
+        def publish(command, **_):
+            copied = Path(command[command.index("--build") + 1])
+            self.assertNotEqual(copied, self.root)
+            self.assertEqual((copied / component_receipt).read_bytes(), b"exact Block guest")
+            self.assertEqual((copied / "index.html").read_bytes(), b"old")
+            self.assertEqual(command[command.index("--destination") + 1], str(destination))
+        for changed in (False, True):
+            with self.subTest(changed=changed):
+                def finish():
+                    if changed:
+                        self.entry.write_bytes(b"new")
+                    return 0
+                replacements = {"read_browser_builds": lambda log, **kwargs: read(log, self.parent, **kwargs)}
+                with patch.dict(stage.__globals__, replacements), patch("subprocess.Popen") as process, patch("subprocess.run", side_effect=publish) as installer:
+                    runner = process.return_value.__enter__.return_value
+                    runner.stdout = iter([json.dumps({"browserArtifact": generation}) + "\n"])
+                    runner.wait.side_effect = finish
+                    if changed:
+                        with self.assertRaisesRegex(ValueError, "differs from its producer generation"):
+                            stage(b"exact Block guest", destination, {})
+                        installer.assert_not_called()
+                    else:
+                        stage(b"exact Block guest", destination, {})
+                        installer.assert_called_once()
 
     def test_strict_gate_stages_puzzle_before_waiting_for_block_and_2d(self):
         qualify = runpy.run_path(str(TICKET / "🐍️qualify-current-block-candidate.py"))["main"]
@@ -110,12 +171,12 @@ class ArtifactReceiptTests(unittest.TestCase):
             else:
                 self.assertEqual(runs, [puzzle])
                 events.append("wait-puzzle")
-        def copy(_generation, directory):
+        def copy(_generation, directory, _component_receipt):
             events.append("copy-puzzle")
             return {variant: directory / variant for variant in ("puzzle3d", "puzzle5d")}
         verifier = {
-            "wait_for_builds": wait, "read_puzzle_builds": lambda _log: {}, "snapshot_puzzle_builds": copy,
-            "BLOCK_MODULE": verification["BLOCK_MODULE"], "read_guest_receipt": lambda _bytes: {"wasmSha256": "expected"},
+            "wait_for_builds": wait, "read_browser_builds": lambda _log, **_kwargs: {}, "snapshot_browser_builds": copy,
+            "BLOCK_MODULE": verification["BLOCK_MODULE"], "PUZZLE_MODULE": verification["PUZZLE_MODULE"], "read_guest_receipt": lambda _bytes: {"wasmSha256": "expected"},
         }
         artifacts = {"run_receipt": lambda name: self.parent / name / "run.json"}
         arguments = [
@@ -133,15 +194,175 @@ class ArtifactReceiptTests(unittest.TestCase):
         three = self.generation("puzzle3d", self.root)
         two = self.generation("puzzle2d", self.root)
         log.write_text(json.dumps({"browserArtifact": two}))
-        self.assertEqual(verification["read_puzzle_builds"](log, self.parent, requested=("puzzle2d",)), {"puzzle2d": two})
+        self.assertEqual(verification["read_browser_builds"](log, self.parent, requested=("puzzle2d",)), {"puzzle2d": two})
         log.write_text(json.dumps({"browserArtifact": three}))
         with self.assertRaises(ValueError):
-            verification["read_puzzle_builds"](log, self.parent, requested=("puzzle2d",))
+            verification["read_browser_builds"](log, self.parent, requested=("puzzle2d",))
+
+    def test_2d_generation_pins_guest_and_all_browser_bytes(self):
+        self.raw.write_text(json.dumps({"version": 1, "owner": "os-dev:puzzle2d:react", "files": [self.guest_name, "index.html"]}))
+        candidates = {"puzzle2d": self.root}
+        generation = {"puzzle2d": self.generation("puzzle2d", self.root)}
+        before = verifier(candidates, self.guest, generation)
+        self.assertIn("puzzle2d", before)
+        self.entry.write_bytes(b"new")
+        with self.assertRaises(ValueError):
+            verifier(candidates, self.guest, generation)
+        self.assertNotEqual(before, verifier(candidates, self.guest))
+
+    def test_promotion_passes_all_handoff_digests_to_release_gate(self):
+        handoff = runpy.run_path(str(TICKET / "🐍️verify-release-puzzle-handoffs.py"))
+        promote = handoff["promote_after_handoff"]
+        block, destination = self.parent / "block", self.parent / "destination"
+        block.mkdir()
+        destination.mkdir()
+        for folder in (block, destination):
+            (folder / ".semio-site.json").write_bytes(b"site")
+            guest = folder / verification["BLOCK_MODULE"] / "🧾️receipt.json"
+            guest.parent.mkdir(parents=True)
+            guest.write_bytes(b"block")
+        products = self.parent / "products"
+        receipt = products / "browser/release/modules/🧩️puzzle/🧾️receipt.json"
+        receipt.parent.mkdir(parents=True)
+        receipt.write_bytes(self.guest)
+        candidates = {}
+        for variant in ("puzzle2d", "puzzle3d", "puzzle5d"):
+            root = self.parent / variant
+            root.mkdir()
+            guest = root / self.guest_name
+            guest.parent.mkdir(parents=True)
+            guest.write_bytes(self.guest)
+            (root / ".semio-artifact.json").write_text(json.dumps({"version": 1, "owner": f"os-dev:{variant}:react", "files": [self.guest_name]}))
+            candidates[variant] = root
+        digests = verifier(candidates, self.guest)
+        claims = {variant: {"path": str(root), "digest": digests[variant]} for variant, root in candidates.items()}
+        frame = {"block": str(block), "blockReceiptSha256": sha256(b"site").hexdigest(), "puzzleReleaseWasm": "a" * 64, "puzzleConsumers": claims}
+        release = {**verification, "wait_for_builds": lambda *_: None, "read_guest_receipt": lambda _: {"wasmSha256": "b" * 64}}
+        with patch.dict(promote.__globals__, {"release_verifier": release, "products": products, "release_result": lambda *_: frame,
+                                              "staged_block_candidate": lambda _: block, "run_receipt": lambda _: self.parent / "run.json", "CARRIERS": ()}), patch("subprocess.run") as run:
+            promote("block-run", "handoff-run", destination, {})
+        command = run.call_args.args[0]
+        self.assertEqual(command[command.index("--puzzle2d-candidate") + 1], str(candidates["puzzle2d"]))
+        self.assertEqual(json.loads(command[command.index("--puzzle-browser-digests") + 1]), digests)
+        self.assertEqual(command[command.index("--expected-destination-receipt") + 1], sha256(b"site").hexdigest())
+
+    def test_release_gate_schedules_the_pinned_2d_consumer(self):
+        main = verification["main"]
+        block = self.parent / "block"
+        block.mkdir()
+        (block / ".semio-site.json").write_bytes(b"site")
+        component = self.parent / "block-receipt"
+        component.write_bytes(b"block")
+        receipt = self.parent / "puzzle-receipt"
+        receipt.write_bytes(self.guest)
+        calls = []
+        def run(command, **_):
+            calls.append(command)
+            return type("Result", (), {"returncode": 0})()
+        arguments = ["verify", "--component-receipt", str(component), "--staged", str(block), "--puzzle2d-candidate", str(self.root)]
+        replacements = {"PUZZLE_RELEASE_RECEIPT": receipt, "read_guest_receipt": lambda _: {"wasmSha256": "a" * 64},
+                        "verify_guest": lambda *_: {}, "verify_exchange_descriptor": lambda *_args, **_kwargs: None,
+                        "verify_puzzle_receipts": lambda *_: {"puzzle2d": "digest"}}
+        with patch.object(sys, "argv", arguments), patch.dict(main.__globals__, replacements), patch("subprocess.run", side_effect=run):
+            main()
+        mounted, = (command for command in calls if "block2d-puzzle2d" in command)
+        self.assertEqual(mounted[mounted.index("--puzzle2d-candidate") + 1], str(self.root))
+
+    def test_promotion_refuses_failed_puzzle_check_and_changed_destination(self):
+        main = verification["main"]
+        block, destination = self.parent / "block", self.parent / "destination"
+        block.mkdir()
+        destination.mkdir()
+        (block / ".semio-site.json").write_bytes(b"candidate")
+        installed = destination / ".semio-site.json"
+        installed.write_bytes(b"current")
+        component = self.parent / "block-receipt"
+        component.write_bytes(b"block")
+        receipt = self.parent / "puzzle-receipt"
+        receipt.write_bytes(self.guest)
+        calls = []
+        def run(command, **_):
+            calls.append(command)
+            return type("Result", (), {"returncode": 7 if "block2d-puzzle2d" in command else 0})()
+        arguments = [
+            "verify", "--component-receipt", str(component), "--staged", str(block), "--promote-to", str(destination),
+            "--puzzle2d-candidate", str(self.root), "--puzzle3d-candidate", str(self.root), "--puzzle-candidate", str(self.root),
+        ]
+        for option in ("--brep-through-hole-carrier", "--brep-periodic-carrier", "--brep-sphere-carrier", "--brep-open-face-carrier"):
+            arguments.extend((option, str(component)))
+        replacements = {"PUZZLE_RELEASE_RECEIPT": receipt, "read_guest_receipt": lambda _: {"wasmSha256": "a" * 64},
+                        "verify_guest": lambda *_: {}, "verify_exchange_descriptor": lambda *_args, **_kwargs: None,
+                        "verify_puzzle_receipts": lambda *_: {variant: "digest" for variant in ("puzzle2d", "puzzle3d", "puzzle5d")}}
+        with patch.object(sys, "argv", [*arguments, "--expected-destination-receipt", sha256(b"other").hexdigest()]), patch.dict(main.__globals__, replacements), patch("subprocess.run", side_effect=run):
+            with self.assertRaisesRegex(RuntimeError, "before browser verification"):
+                main()
+            self.assertEqual(calls, [])
+        with patch.object(sys, "argv", [*arguments, "--expected-destination-receipt", sha256(b"current").hexdigest()]), patch.dict(main.__globals__, replacements), patch("subprocess.run", side_effect=run):
+            with self.assertRaises(SystemExit) as failed:
+                main()
+            self.assertEqual(failed.exception.code, 1)
+        self.assertTrue(any("block2d-puzzle2d" in command for command in calls))
+        self.assertFalse(any("promote" in command or "--memory=1536" in command for command in calls))
+        self.assertEqual(installed.read_bytes(), b"current")
+
+    def test_release_waits_for_disk_and_retries_only_pre_work_capacity_refusal(self):
+        supervisor = runpy.run_path(str(TICKET / "🐍️await-funded-block-release.py"))
+        wait = supervisor["wait_for_capacity"]
+        states = [
+            {"sampleFresh": True, "headroomMegabytes": 2048, "disk": {"level": "hard"}},
+            {"sampleFresh": True, "headroomMegabytes": 1024, "disk": {"level": "soft"}},
+            {"sampleFresh": False, "headroomMegabytes": 2048, "disk": {"level": "soft"}},
+            {"sampleFresh": True, "headroomMegabytes": 2048, "disk": {"level": "soft"}},
+        ]
+        samples = [type("Result", (), {"stdout": json.dumps(state)})() for state in states]
+        with patch("subprocess.run", side_effect=samples) as status, patch.dict(wait.__globals__, {"sleep": lambda _: None}):
+            wait({})
+        self.assertEqual(status.call_count, len(states))
+
+        managed = supervisor["managed_run"]
+        success = "Run 20261230T010000000Z-10-abcdef: output and log\n"
+        for started in (False, True):
+            with self.subTest(started=started):
+                with patch("subprocess.Popen") as popen, patch.dict(managed.__globals__, {"wait_for_capacity": lambda _: None, "sleep": lambda _: None}):
+                    process = popen.return_value.__enter__.return_value
+                    denied = ["Capacity execution failed / Kapazitätsausführung fehlgeschlagen\n"]
+                    if started:
+                        denied.insert(0, supervisor["MAKE_BLOCK"] + "\n")
+                    process.stdout = iter(denied)
+                    process.wait.side_effect = [2] if started else [2, 0]
+                    if started:
+                        with self.assertRaises(subprocess.CalledProcessError):
+                            managed(["repo", "fixture"], {}, supervisor["MAKE_BLOCK"])
+                        self.assertEqual(popen.call_count, 1)
+                    else:
+                        def attempts():
+                            yield iter(denied)
+                            yield iter([success])
+                        logs = attempts()
+                        popen.return_value.__enter__.side_effect = lambda: attach_log(process, next(logs))
+                        self.assertEqual(managed(["repo", "fixture"], {}, supervisor["MAKE_BLOCK"]), "20261230T010000000Z-10-abcdef")
+                        self.assertEqual(popen.call_count, 2)
+
+    def test_release_supervisor_threads_the_exact_run_ids_and_baseline(self):
+        supervisor = runpy.run_path(str(TICKET / "🐍️await-funded-block-release.py"))
+        destination = self.parent / "pages"
+        destination.mkdir()
+        (destination / ".semio-site.json").write_bytes(b"baseline")
+        launch = supervisor["main"]
+        with patch.object(sys, "argv", ["supervisor", "--promote-to", str(destination)]), patch.dict(launch.__globals__) as owners:
+            managed = Mock(side_effect=["block-run", "puzzle-run", "pages-run"])
+            owners["managed_run"] = managed
+            launch()
+        block, puzzle, pages = (call.args[0] for call in managed.call_args_list)
+        self.assertIn("--smoke", block)
+        self.assertEqual(puzzle[puzzle.index("--block-run") + 1], "block-run")
+        self.assertEqual(pages[pages.index("--promote-after-handoff-run") + 1], "puzzle-run")
+        self.assertEqual(pages[pages.index("--expected-destination-receipt") + 1], sha256(b"baseline").hexdigest())
 
     def test_snapshot_retains_the_exact_product_during_a_later_publication(self):
         self.raw_files("index.html")
         claims = {"puzzle3d": self.generation("puzzle3d", self.root)}
-        candidates = verification["snapshot_puzzle_builds"](claims, self.parent / "sealed")
+        candidates = verification["snapshot_browser_builds"](claims, self.parent / "sealed", verification["PUZZLE_MODULE"] / "🧾️receipt.json")
         self.entry.write_bytes(b"new")
         self.assertIn("puzzle3d", verifier(candidates, self.guest, claims))
         self.assertEqual((candidates["puzzle3d"] / "index.html").read_bytes(), b"old")

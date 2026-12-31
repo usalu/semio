@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "owner": "✏️s/🔌️plugins/🪺️nest/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🏷️set-part-metadata",
+  "semanticKind": "set-part-metadata",
+  "displayName": "Set Part Metadata",
+  "emoji": "🏷",
+  "aggregateVariant": "SetPartMetadata",
+  "payloadSchema": "🧬️schema/🔣️.json",
+  "textOpcode": "set-part-metadata",
+  "binaryTag": 18,
+  "invertibility": "explicit-mutation",
+  "diffParticipation": "detect",
+  "outcomeClasses": [
+    "applied",
+    "no-op",
+    "rejected"
+  ],
+  "composition": "atomic",
+  "requiredLanguageSurfaces": [
+    "rust",
+    "json-schema",
+    "text",
+    "binary"
+  ]
+}

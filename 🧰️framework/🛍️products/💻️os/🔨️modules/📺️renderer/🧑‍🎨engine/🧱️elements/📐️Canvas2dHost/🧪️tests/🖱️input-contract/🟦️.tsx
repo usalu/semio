@@ -108,13 +108,6 @@ describe("🖱️ Canvas2d mounted input contract", () => {
     expect(actions.at(-1)).toMatchObject({ action: row.action, args: { cancelled: row.cancelled } });
   });
   it("moves and publishes the camera from the navigator map's arrow keys", async () => {
-    vi.stubGlobal("ResizeObserver", class {
-      private readonly report: (entries: readonly { readonly target: Element; readonly contentRect: { readonly width: number; readonly height: number } }[]) => void;
-      constructor(report: (entries: readonly { readonly target: Element; readonly contentRect: { readonly width: number; readonly height: number } }[]) => void) { this.report = report; }
-      observe(target: Element) { this.report([{ target, contentRect: { width: bounds.width, height: bounds.height } }]); }
-      unobserve() {}
-      disconnect() {}
-    });
     const actions: HostAction[] = [];
     const view = render(createElement(Canvas2dHost, {
       node: { type: "componentScene", surfaceId: "navigator", controllerId: "owner", componentKind: "canvas-2d", canvas2d: { cameraX: 0, cameraY: 0, zoom: 2, layersJson: JSON.stringify([{ role: "meta", navigator: true }]) } },
@@ -403,6 +396,18 @@ describe("🖱️ Canvas2d mounted input contract", () => {
     expect(wheelCameraAtScreen({ ...initialCamera, zoom: zoomMaximum }, anchor.x, anchor.y, zoomInDeltaY, width, height).zoom).toBe(zoomMaximum);
   });
 
+  it("restores the off-centre camera after opposite wheel notches", () => {
+    const { initialCamera, anchor, zoomInDeltaY, zoomOutDeltaY, roundTripPairs, roundTripTolerance } = cameraGestures.wheel;
+    const { width, height } = cameraGestures.surface;
+    for (const deltas of [[zoomInDeltaY, zoomOutDeltaY], [zoomOutDeltaY, zoomInDeltaY]]) {
+      let camera = initialCamera;
+      for (let pair = 0; pair < roundTripPairs; pair++) {
+        for (const delta of deltas) camera = wheelCameraAtScreen(camera, anchor.x, anchor.y, delta, width, height);
+      }
+      for (const key of ["x", "y", "zoom"] as const) expect(Math.abs(camera[key] - initialCamera[key])).toBeLessThan(roundTripTolerance);
+    }
+  });
+
   it("does not publish wheel turns beyond either zoom limit", async () => {
     vi.useFakeTimers();
     try {
@@ -458,7 +463,7 @@ describe("🖱️ Canvas2d mounted input contract", () => {
       const { width, height } = cameraGestures.surface;
       const expected = row.deltas.reduce((camera, deltaY) => wheelCameraAtScreen(camera, anchor.x, anchor.y, deltaY, width, height), initialCamera);
       expect(expected.zoom).toBe(initialCamera.zoom * row.expectedFactors[0] * row.expectedFactors[1]);
-      if (row.id === "zoom-in-then-out-events") expect(expected.zoom).not.toBe(initialCamera.zoom);
+      if (row.id === "zoom-in-then-out-events") expect(expected.zoom).toBeCloseTo(initialCamera.zoom, 12);
       const { actions, canvas } = mountedHost(cameraGestures.surface, undefined, undefined, initialCamera);
       canvasInputSessions().at(-1)?.setSize(width, height, 1);
       for (const deltaY of row.deltas) {
@@ -1047,8 +1052,9 @@ it("follows a resized canvas but never moves the view because window chrome chan
 });
 
 describe("an opened drawing", () => {
-  const artboard = { id: "artboard:frame", role: "overlay", transform: [1, 0, 0, 1, 0, 0], segments: [{ kind: "move", to: [0, 0] }, { kind: "line", to: [200, 100] }] };
-  const shown = (document: string, x?: number) => JSON.stringify([{ id: "meta:utility", role: "meta", document }, artboard, ...(x === undefined ? [] : [{ id: "layer", x, y: 0, width: 100, height: 100 }])]);
+  const artboard = { id: "artboard:frame", role: "overlay", framing: true, transform: [1, 0, 0, 1, 0, 0], segments: [{ kind: "move", to: [0, 0] }, { kind: "line", to: [200, 100] }] };
+  const measurement = { id: "overlay:measure", role: "overlay", segments: [{ kind: "move", to: [-1000000, -1000000] }, { kind: "line", to: [1000000, 1000000] }] };
+  const shown = (document: string, x?: number) => JSON.stringify([{ id: "meta:utility", role: "meta", document }, artboard, measurement, ...(x === undefined ? [] : [{ id: "layer", x, y: 0, width: 100, height: 100 }])]);
   const canvas = (key: string, initial: string, framing?: () => Canvas2dFraming) => {
     const state = { layers: initial };
     const published: { x: number }[] = [];

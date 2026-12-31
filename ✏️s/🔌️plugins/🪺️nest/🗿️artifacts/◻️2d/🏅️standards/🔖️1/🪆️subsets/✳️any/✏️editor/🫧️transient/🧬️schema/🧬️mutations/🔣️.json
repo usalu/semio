@@ -14,6 +14,18 @@
           "$ref": "https://json.schemas.assets.semio-tech.com/s/nest/nest2d/1/any/transient/mutation/set-gesture/schema.json"
         }
       }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "SetProjection"
+      ],
+      "properties": {
+        "SetProjection": {
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/nest/nest2d/1/any/transient/mutation/set-projection/schema.json"
+        }
+      }
     }
   ]
 }

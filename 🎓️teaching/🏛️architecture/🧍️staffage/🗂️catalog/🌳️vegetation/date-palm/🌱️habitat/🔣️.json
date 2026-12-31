@@ -1,0 +1,435 @@
+{
+  "$schema": "../../../../🧬️schema/🌱️habitat/🔣️.json",
+  "version": "semio.staffage-habitat/v1",
+  "habitat": {
+    "asset": "date-palm",
+    "species": "Phoenix dactylifera L.",
+    "family": "Arecaceae",
+    "habit": "evergreen",
+    "origin": {
+      "en": "Domesticated in the Middle East; grown in the oases from North Africa to the Indus.",
+      "de": "Im Nahen Osten domestiziert; in den Oasen von Nordafrika bis zum Indus angebaut."
+    },
+    "climate": {
+      "hardinessC": -12.2,
+      "chillDays": 0,
+      "coldestMonthC": 30,
+      "warmthK": 5000,
+      "warmestMonthC": [
+        27.0,
+        40.0
+      ],
+      "precipitationMm": [
+        0,
+        1370
+      ],
+      "limitC": -6.0
+    },
+    "site": {
+      "light": "full-sun",
+      "moisture": "dry-to-fresh",
+      "soil": {
+        "en": "Deep sandy soil with access to ground water or irrigation; tolerates salt.",
+        "de": "Tiefer Sandboden mit Grundwasseranschluss oder Bewässerung; salzverträglich."
+      },
+      "ph": [
+        7.0,
+        9.0
+      ],
+      "elevationM": [
+        -400,
+        1500
+      ],
+      "spacingM": 9.0,
+      "notes": {
+        "en": "\"Feet in water, head in fire\": needs irrigation and a long, hot, dry summer to ripen fruit.",
+        "de": "„Die Füße im Wasser, den Kopf im Feuer“: braucht Bewässerung und lange, heiße, trockene Sommer zur Fruchtreife."
+      }
+    },
+    "regions": [
+      {
+        "id": "sahara-oases",
+        "title": {
+          "en": "North African oases",
+          "de": "Oasen Nordafrikas"
+        },
+        "kind": "cultivated",
+        "ring": [
+          [
+            -12.0,
+            28.0
+          ],
+          [
+            -8.0,
+            32.5
+          ],
+          [
+            -2.0,
+            33.0
+          ],
+          [
+            6.0,
+            35.0
+          ],
+          [
+            10.0,
+            34.5
+          ],
+          [
+            15.0,
+            32.0
+          ],
+          [
+            25.0,
+            31.5
+          ],
+          [
+            32.0,
+            31.0
+          ],
+          [
+            33.0,
+            24.0
+          ],
+          [
+            33.0,
+            16.0
+          ],
+          [
+            20.0,
+            17.0
+          ],
+          [
+            0.0,
+            18.0
+          ],
+          [
+            -13.0,
+            19.0
+          ],
+          [
+            -16.0,
+            22.0
+          ]
+        ]
+      },
+      {
+        "id": "arabia-mesopotamia",
+        "title": {
+          "en": "Arabia, Mesopotamia and Iran to the Indus",
+          "de": "Arabien, Mesopotamien und Iran bis zum Indus"
+        },
+        "kind": "cultivated",
+        "ring": [
+          [
+            34.5,
+            29.0
+          ],
+          [
+            36.0,
+            33.0
+          ],
+          [
+            42.0,
+            37.0
+          ],
+          [
+            46.0,
+            35.0
+          ],
+          [
+            52.0,
+            31.0
+          ],
+          [
+            62.0,
+            31.0
+          ],
+          [
+            72.0,
+            32.0
+          ],
+          [
+            70.0,
+            24.0
+          ],
+          [
+            57.0,
+            25.5
+          ],
+          [
+            60.0,
+            22.5
+          ],
+          [
+            52.0,
+            16.0
+          ],
+          [
+            43.5,
+            12.8
+          ],
+          [
+            39.0,
+            21.0
+          ]
+        ]
+      },
+      {
+        "id": "american-deserts",
+        "title": {
+          "en": "Desert valleys of the south-western USA and Mexico",
+          "de": "Wüstentäler im Südwesten der USA und in Mexiko"
+        },
+        "kind": "cultivated",
+        "ring": [
+          [
+            -116.8,
+            34.0
+          ],
+          [
+            -112.0,
+            34.0
+          ],
+          [
+            -111.0,
+            31.5
+          ],
+          [
+            -115.0,
+            31.0
+          ],
+          [
+            -116.5,
+            32.8
+          ]
+        ]
+      }
+    ],
+    "indoor": false,
+    "planting": [
+      {
+        "id": "offshoot",
+        "title": {
+          "en": "Rooted offshoot",
+          "de": "Bewurzelter Kindel"
+        },
+        "meanC": [
+          20.0,
+          32.0
+        ],
+        "depthM": 0.6,
+        "stages": [
+          "flowering",
+          "fruit-green",
+          "winter-rest"
+        ]
+      },
+      {
+        "id": "container",
+        "title": {
+          "en": "Container plant",
+          "de": "Containerpflanze"
+        },
+        "meanC": [
+          18.0,
+          32.0
+        ],
+        "depthM": 0.8
+      }
+    ],
+    "calendar": [
+      {
+        "id": "winter-rest",
+        "title": {
+          "en": "Harvested, winter rest",
+          "de": "Abgeerntet, Winterruhe"
+        },
+        "description": {
+          "en": "Grey-green feather fronds 4-6 m; no bunches, at most short cut or dry fruit stalks under the crown.",
+          "de": "Graugrüne Fiederwedel von 4-6 m; keine Fruchtstände, höchstens kurze abgeschnittene oder trockene Stiele unter der Krone."
+        },
+        "all": [
+          {
+            "kind": "after",
+            "since": "fruit-ripe",
+            "days": 50
+          }
+        ]
+      },
+      {
+        "id": "flowering",
+        "title": {
+          "en": "Flowering",
+          "de": "Blüte"
+        },
+        "description": {
+          "en": "Brown woody spathes 30-60 cm split among the upper leaf bases, releasing bunches of cream-coloured flower strands.",
+          "de": "Braune, holzige Hüllblätter von 30-60 cm reißen zwischen den oberen Blattbasen auf und geben cremefarbene Blütenstränge frei."
+        },
+        "all": [
+          {
+            "kind": "day-length",
+            "when": "above",
+            "hours": 11.3
+          },
+          {
+            "kind": "mean",
+            "when": "above",
+            "valueC": 17.5
+          },
+          {
+            "kind": "after",
+            "since": "winter-rest",
+            "days": 40
+          }
+        ]
+      },
+      {
+        "id": "fruit-green",
+        "title": {
+          "en": "Green dates",
+          "de": "Grüne Datteln (Kimri)"
+        },
+        "description": {
+          "en": "Bunches lengthen and begin to bend, set with hard green dates 2-3 cm.",
+          "de": "Die Fruchtstände strecken sich und neigen sich, besetzt mit harten grünen Datteln von 2-3 cm."
+        },
+        "all": [
+          {
+            "kind": "after",
+            "since": "flowering",
+            "days": 40
+          }
+        ]
+      },
+      {
+        "id": "fruit-khalal",
+        "title": {
+          "en": "Coloured dates",
+          "de": "Gefärbte Datteln (Khalal)"
+        },
+        "description": {
+          "en": "Two heavy bunches hang below the crown on orange stalks with firm yellow to red dates 3-6 cm.",
+          "de": "Zwei schwere Fruchtstände hängen an orangefarbenen Stielen unter der Krone mit festen gelben bis roten Datteln von 3-6 cm."
+        },
+        "all": [
+          {
+            "kind": "warmth",
+            "since": "fruit-green",
+            "baseC": 18.0,
+            "sumK": 800
+          }
+        ],
+        "latest": [
+          {
+            "kind": "day-length",
+            "when": "below",
+            "hours": 11.5
+          },
+          {
+            "kind": "after",
+            "since": "fruit-green",
+            "days": 120
+          }
+        ]
+      },
+      {
+        "id": "fruit-ripe",
+        "title": {
+          "en": "Ripe dates",
+          "de": "Reife Datteln"
+        },
+        "description": {
+          "en": "Soft amber to dark brown, wrinkling dates in the sagging bunches, some fallen.",
+          "de": "Weiche, bernstein- bis dunkelbraune, runzelnde Datteln in den durchhängenden Fruchtständen, einige abgefallen."
+        },
+        "all": [
+          {
+            "kind": "warmth",
+            "since": "fruit-khalal",
+            "baseC": 18.0,
+            "sumK": 880
+          }
+        ],
+        "latest": [
+          {
+            "kind": "day-length",
+            "when": "below",
+            "hours": 10.8
+          },
+          {
+            "kind": "after",
+            "since": "fruit-khalal",
+            "days": 45
+          }
+        ]
+      }
+    ],
+    "authored": "fruit-khalal",
+    "steady": "fruit-green",
+    "observations": [
+      {
+        "station": "cairo",
+        "stage": "flowering",
+        "from": 46,
+        "to": 90,
+        "reference": "zaid-2002"
+      },
+      {
+        "station": "cairo",
+        "stage": "fruit-ripe",
+        "from": 274,
+        "to": 320,
+        "reference": "zaid-2002"
+      }
+    ],
+    "source": "literature",
+    "estimates": [
+      "climate.chillDays",
+      "climate.warmthK",
+      "climate.precipitationMm",
+      "climate.limitC",
+      "site.light",
+      "site.moisture",
+      "site.soil",
+      "site.ph",
+      "site.elevationM",
+      "site.spacingM",
+      "site.notes",
+      "regions.sahara-oases",
+      "regions.arabia-mesopotamia",
+      "regions.american-deserts",
+      "planting",
+      "calendar",
+      "climate.coldestMonthC"
+    ],
+    "references": [
+      {
+        "id": "zaid-2002",
+        "citation": "Zaid A., de Wet P.F. (2002): Climatic requirements of date palm, chapter IV in Zaid A. (ed.): Date Palm Cultivation, FAO Plant Production and Protection Paper 156 Rev. 1, Rome.",
+        "url": "https://www.fao.org/4/Y4360E/y4360e08.htm"
+      },
+      {
+        "id": "pfaf-phoenix",
+        "citation": "Plants For A Future: Phoenix dactylifera, plant database entry. Hardiness: USDA zones 8 to 12.",
+        "url": "https://pfaf.org/user/Plant.aspx?LatinName=Phoenix+dactylifera"
+      },
+      {
+        "id": "wikipedia-en-size",
+        "citation": "Wikipedia: Date palm.",
+        "url": "https://en.wikipedia.org/wiki/Date_palm"
+      },
+      {
+        "id": "uf-date",
+        "citation": "UF/IFAS FOR 252, Phoenix dactylifera",
+        "url": "https://ask.ifas.ufl.edu/publication/FR314/pdf"
+      },
+      {
+        "id": "wp-palmeraie",
+        "citation": "Wikipedia, Palmeraie (Marrakesh)",
+        "url": "https://en.wikipedia.org/wiki/Palmeraie_(Marrakesh)"
+      }
+    ]
+  }
+}

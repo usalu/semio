@@ -1,0 +1,9 @@
+[
+  ["nested live sibling", "room::copy::viewport", ["room", "room::copy"], "room::copy", "room", [], [], false, false, false],
+  ["nested wins out of order", "room::copy::viewport", ["room::copy", "room"], "room::copy", "room::copy", [], [], true, true, true],
+  ["replacement live window", "room::viewport", ["room", "room::copy"], "room", "room", [], ["room::viewport"], true, true, false],
+  ["exact retired id", "main", ["room"], null, "room", ["main"], [], true, false, false],
+  ["no lookalike owner", "room-copy::viewport", ["room"], null, "room", [], [], false, false, false],
+  ["bare identifier is not owned", "room", ["room"], null, "room", [], [], false, false, false],
+  ["unicode nested id", "📸️::tab::view", ["📸️", "📸️::tab"], "📸️::tab", "📸️", [], [], false, false, false]
+]

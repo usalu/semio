@@ -25,3 +25,28 @@ fn lod_scale_resolve() {
     assert_eq!(scale.resolve(3.0).id, "micro");
     assert_eq!(scale.index_of("overview"), Some(1));
 }
+
+#[test]
+fn wheel_opposites_restore_the_off_center_camera() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../🖱️ui/🧪️tests/🧫️fixtures/🧭️canvas2d-camera-gestures/🔣️.json")).unwrap();
+    let wheel = &fixture["wheel"];
+    let initial = &wheel["initialCamera"];
+    let anchor = &wheel["anchor"];
+    let surface = &fixture["surface"];
+    let original = Camera { x: initial["x"].as_f64().unwrap(), y: initial["y"].as_f64().unwrap(), zoom: initial["zoom"].as_f64().unwrap() };
+    let viewport = Viewport { width: surface["width"].as_u64().unwrap() as u32, height: surface["height"].as_u64().unwrap() as u32, dpr: 1.0 };
+    let x = anchor["x"].as_f64().unwrap();
+    let y = anchor["y"].as_f64().unwrap();
+    let inward = wheel["zoomInDeltaY"].as_f64().unwrap();
+    let outward = wheel["zoomOutDeltaY"].as_f64().unwrap();
+    let tolerance = wheel["roundTripTolerance"].as_f64().unwrap();
+    for deltas in [[inward, outward], [outward, inward]] {
+        let mut camera = original.clone();
+        for _ in 0..wheel["roundTripPairs"].as_u64().unwrap() {
+            for delta in deltas { super::camera::wheel_screen(&mut camera, &viewport, x, y, delta); }
+        }
+        assert!((camera.x - original.x).abs() < tolerance);
+        assert!((camera.y - original.y).abs() < tolerance);
+        assert!((camera.zoom - original.zoom).abs() < tolerance);
+    }
+}

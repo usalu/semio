@@ -1,0 +1,3951 @@
+{
+  "roots": [
+    "183",
+    "184",
+    "26"
+  ],
+  "records": [
+    {
+      "id": "7",
+      "name": "IFCCARTESIANPOINT",
+      "args": [
+        {
+          "kind": "aggregate",
+          "value": [
+            {
+              "kind": "real",
+              "value": "0e0"
+            },
+            {
+              "kind": "real",
+              "value": "0e0"
+            },
+            {
+              "kind": "real",
+              "value": "0e0"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "8",
+      "name": "IFCDIRECTION",
+      "args": [
+        {
+          "kind": "aggregate",
+          "value": [
+            {
+              "kind": "real",
+              "value": "1e0"
+            },
+            {
+              "kind": "real",
+              "value": "0e0"
+            },
+            {
+              "kind": "real",
+              "value": "0e0"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "10",
+      "name": "IFCDIRECTION",
+      "args": [
+        {
+          "kind": "aggregate",
+          "value": [
+            {
+              "kind": "real",
+              "value": "0e0"
+            },
+            {
+              "kind": "real",
+              "value": "0e0"
+            },
+            {
+              "kind": "real",
+              "value": "1e0"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "11",
+      "name": "IFCAXIS2PLACEMENT3D",
+      "args": [
+        {
+          "kind": "reference",
+          "value": "7"
+        },
+        {
+          "kind": "reference",
+          "value": "10"
+        },
+        {
+          "kind": "reference",
+          "value": "8"
+        }
+      ]
+    },
+    {
+      "id": "14",
+      "name": "IFCAXIS2PLACEMENT3D",
+      "args": [
+        {
+          "kind": "reference",
+          "value": "7"
+        },
+        {
+          "kind": "reference",
+          "value": "10"
+        },
+        {
+          "kind": "reference",
+          "value": "8"
+        }
+      ]
+    },
+    {
+      "id": "15",
+      "name": "IFCGEOMETRICREPRESENTATIONCONTEXT",
+      "args": [
+        {
+          "kind": "string",
+          "value": "Body"
+        },
+        {
+          "kind": "string",
+          "value": "Model"
+        },
+        {
+          "kind": "integer",
+          "value": "3"
+        },
+        {
+          "kind": "real",
+          "value": "1e-5"
+        },
+        {
+          "kind": "reference",
+          "value": "14"
+        },
+        {
+          "kind": "reference",
+          "value": "16"
+        }
+      ]
+    },
+    {
+      "id": "16",
+      "name": "IFCDIRECTION",
+      "args": [
+        {
+          "kind": "aggregate",
+          "value": [
+            {
+              "kind": "real",
+              "value": "0e0"
+            },
+            {
+              "kind": "real",
+              "value": "1e0"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "17",
+      "name": "IFCSIUNIT",
+      "args": [
+        {
+          "kind": "derived"
+        },
+        {
+          "kind": "enum",
+          "value": "LENGTHUNIT"
+        },
+        {
+          "kind": "unset"
+        },
+        {
+          "kind": "enum",
+          "value": "METRE"
+        }
+      ]
+    },
+    {
+      "id": "18",
+      "name": "IFCSIUNIT",
+      "args": [
+        {
+          "kind": "derived"
+        },
+        {
+          "kind": "enum",
+          "value": "AREAUNIT"
+        },
+        {
+          "kind": "unset"
+        },
+        {
+          "kind": "enum",
+          "value": "SQUARE_METRE"
+        }
+      ]
+    },
+    {
+      "id": "19",
+      "name": "IFCSIUNIT",
+      "args": [
+        {
+          "kind": "derived"
+        },
+        {
+          "kind": "enum",
+          "value": "VOLUMEUNIT"
+        },
+        {
+          "kind": "unset"
+        },
+        {
+          "kind": "enum",
+          "value": "CUBIC_METRE"
+        }
+      ]
+    },
+    {
+      "id": "26",
+      "name": "IFCUNITASSIGNMENT",
+      "args": [
+        {
+          "kind": "aggregate",
+          "value": [
+            {
+              "kind": "reference",
+              "value": "17"
+            },
+            {
+              "kind": "reference",
+              "value": "18"
+            },
+            {
+              "kind": "reference",
+              "value": "19"
+            },
+            {
+              "kind": "reference",
+              "value": "27"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "27",
+      "name": "IFCSIUNIT",
+      "args": [
+        {
+          "kind": "derived"
+        },
+        {
+          "kind": "enum",
+          "value": "PLANEANGLEUNIT"
+        },
+        {
+          "kind": "unset"
+        },
+        {
+          "kind": "enum",
+          "value": "RADIAN"
+        }
+      ]
+    },
+    {
+      "id": "29",
+      "name": "IFCCLOSEDSHELL",
+      "args": [
+        {
+          "kind": "aggregate",
+          "value": [
+            {
+              "kind": "reference",
+              "value": "104"
+            },
+            {
+              "kind": "reference",
+              "value": "115"
+            },
+            {
+              "kind": "reference",
+              "value": "131"
+            },
+            {
+              "kind": "reference",
+              "value": "147"
+            },
+            {
+              "kind": "reference",
+              "value": "163"
+            },
+            {
+              "kind": "reference",
+              "value": "179"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "30",
+      "name": "IFCVERTEXPOINT",
+      "args": [
+        {
+          "kind": "reference",
+          "value": "31"
+        }
+      ]
+    },
+    {
+      "id": "31",
+      "name": "IFCCARTESIANPOINT",
+      "args": [
+        {
+          "kind": "aggregate",
+          "value": [
+            {
+              "kind": "real",
+              "value": "-5e-1"
+            },
+            {
+              "kind": "real",
+              "value": "-5e-1"
+            },
+            {
+              "kind": "real",
+              "value": "0e0"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "32",
+      "name": "IFCVERTEXPOINT",
+      "args": [
+        {
+          "kind": "reference",
+          "value": "33"
+        }
+      ]
+    },
+    {
+      "id": "33",
+      "name": "IFCCARTESIANPOINT",
+      "args": [
+        {
+          "kind": "aggregate",
+          "value": [
+            {
+              "kind": "real",
+              "value": "5e-1"
+            },
+            {
+              "kind": "real",
+              "value": "-5e-1"
+            },
+            {
+              "kind": "real",
+              "value": "0e0"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "34",
+      "name": "IFCVERTEXPOINT",
+      "args": [
+        {
+          "kind": "reference",
+          "value": "35"
+        }
+      ]
+    },
+    {
+      "id": "35",
+      "name": "IFCCARTESIANPOINT",
+      "args": [
+        {
+          "kind": "aggregate",
+          "value": [
+            {
+              "kind": "real",
+              "value": "5e-1"
+            },
+            {
+              "kind": "real",
+              "value": "5e-1"
+            },
+            {
+              "kind": "real",
+              "value": "0e0"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "36",
+      "name": "IFCVERTEXPOINT",
+      "args": [
+        {
+          "kind": "reference",
+          "value": "37"
+        }
+      ]
+    },
+    {
+      "id": "37",
+      "name": "IFCCARTESIANPOINT",
+      "args": [
+        {
+          "kind": "aggregate",
+          "value": [
+            {
+              "kind": "real",
+              "value": "-5e-1"
+            },
+            {
+              "kind": "real",
+              "value": "5e-1"
+            },
+            {
+              "kind": "real",
+              "value": "0e0"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "38",
+      "name": "IFCVERTEXPOINT",
+      "args": [
+        {
+          "kind": "reference",
+          "value": "39"
+        }
+      ]
+    },
+    {
+      "id": "39",
+      "name": "IFCCARTESIANPOINT",
+      "args": [
+        {
+          "kind": "aggregate",
+          "value": [
+            {
+              "kind": "real",
+              "value": "-683012701892219e-15"
+            },
+            {
+              "kind": "real",
+              "value": "-183012701892219e-15"
+            },
+            {
+              "kind": "real",
+              "value": "1e0"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "40",
+      "name": "IFCVERTEXPOINT",
+      "args": [
+        {
+          "kind": "reference",
+          "value": "41"
+        }
+      ]
+    },
+    {
+      "id": "41",
+      "name": "IFCCARTESIANPOINT",
+      "args": [
+        {
+          "kind": "aggregate",
+          "value": [
+            {
+              "kind": "real",
+              "value": "-183012701892219e-15"
+            },
+            {
+              "kind": "real",
+              "value": "683012701892219e-15"
+            },
+            {
+              "kind": "real",
+              "value": "1e0"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "42",
+      "name": "IFCVERTEXPOINT",
+      "args": [
+        {
+          "kind": "reference",
+          "value": "43"
+        }
+      ]
+    },
+    {
+      "id": "43",
+      "name": "IFCCARTESIANPOINT",
+      "args": [
+        {
+          "kind": "aggregate",
+          "value": [
+            {
+              "kind": "real",
+              "value": "683012701892219e-15"
+            },
+            {
+              "kind": "real",
+              "value": "183012701892219e-15"
+            },
+            {
+              "kind": "real",
+              "value": "1e0"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "44",
+      "name": "IFCVERTEXPOINT",
+      "args": [
+        {
+          "kind": "reference",
+          "value": "45"
+        }
+      ]
+    },
+    {
+      "id": "45",
+      "name": "IFCCARTESIANPOINT",
+      "args": [
+        {
+          "kind": "aggregate",
+          "value": [
+            {
+              "kind": "real",
+              "value": "183012701892219e-15"
+            },
+            {
+              "kind": "real",
+              "value": "-683012701892219e-15"
+            },
+            {
+              "kind": "real",
+              "value": "1e0"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "46",
+      "name": "IFCCARTESIANPOINT",
+      "args": [
+        {
+          "kind": "aggregate",
+          "value": [
+            {
+              "kind": "real",
+              "value": "-5e-1"
+            },
+            {
+              "kind": "real",
+              "value": "5e-1"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "47",
+      "name": "IFCCARTESIANPOINT",
+      "args": [
+        {
+          "kind": "aggregate",
+          "value": [
+            {
+              "kind": "real",
+              "value": "-5e-1"
+            },
+            {
+              "kind": "real",
+              "value": "-5e-1"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "48",
+      "name": "IFCPOLYLINE",
+      "args": [
+        {
+          "kind": "aggregate",
+          "value": [
+            {
+              "kind": "reference",
+              "value": "47"
+            },
+            {
+              "kind": "reference",
+              "value": "46"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "49",
+      "name": "IFCEDGECURVE",
+      "args": [
+        {
+          "kind": "reference",
+          "value": "30"
+        },
+        {
+          "kind": "reference",
+          "value": "36"
+        },
+        {
+          "kind": "reference",
+          "value": "48"
+        },
+        {
+          "kind": "enum",
+          "value": "T"
+        }
+      ]
+    },
+    {
+      "id": "50",
+      "name": "IFCCARTESIANPOINT",
+      "args": [
+        {
+          "kind": "aggregate",
+          "value": [
+            {
+              "kind": "real",
+              "value": "-5e-1"
+            },
+            {
+              "kind": "real",
+              "value": "-5e-1"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "51",
+      "name": "IFCCARTESIANPOINT",
+      "args": [
+        {
+          "kind": "aggregate",
+          "value": [
+            {
+              "kind": "real",
+              "value": "5e-1"
+            },
+            {
+              "kind": "real",
+              "value": "-5e-1"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "52",
+      "name": "IFCPOLYLINE",
+      "args": [
+        {
+          "kind": "aggregate",
+          "value": [
+            {
+              "kind": "reference",
+              "value": "51"
+            },
+            {
+              "kind": "reference",
+              "value": "50"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "53",
+      "name": "IFCEDGECURVE",
+      "args": [
+        {
+          "kind": "reference",
+          "value": "32"
+        },
+        {
+          "kind": "reference",
+          "value": "30"
+        },
+        {
+          "kind": "reference",
+          "value": "52"
+        },
+        {
+          "kind": "enum",
+          "value": "T"
+        }
+      ]
+    },
+    {
+      "id": "54",
+      "name": "IFCCARTESIANPOINT",
+      "args": [
+        {
+          "kind": "aggregate",
+          "value": [
+            {
+              "kind": "real",
+              "value": "5e-1"
+            },
+            {
+              "kind": "real",
+              "value": "-5e-1"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "55",
+      "name": "IFCCARTESIANPOINT",
+      "args": [
+        {
+          "kind": "aggregate",
+          "value": [
+            {
+              "kind": "real",
+              "value": "5e-1"
+            },
+            {
+              "kind": "real",
+              "value": "5e-1"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "56",
+      "name": "IFCPOLYLINE",
+      "args": [
+        {
+          "kind": "aggregate",
+          "value": [
+            {
+              "kind": "reference",
+              "value": "55"
+            },
+            {
+              "kind": "reference",
+              "value": "54"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "57",
+      "name": "IFCEDGECURVE",
+      "args": [
+        {
+          "kind": "reference",
+          "value": "34"
+        },
+        {
+          "kind": "reference",
+          "value": "32"
+        },
+        {
+          "kind": "reference",
+          "value": "56"
+        },
+        {
+          "kind": "enum",
+          "value": "T"
+        }
+      ]
+    },
+    {
+      "id": "58",
+      "name": "IFCCARTESIANPOINT",
+      "args": [
+        {
+          "kind": "aggregate",
+          "value": [
+            {
+              "kind": "real",
+              "value": "5e-1"
+            },
+            {
+              "kind": "real",
+              "value": "5e-1"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "59",
+      "name": "IFCCARTESIANPOINT",
+      "args": [
+        {
+          "kind": "aggregate",
+          "value": [
+            {
+              "kind": "real",
+              "value": "-5e-1"
+            },
+            {
+              "kind": "real",
+              "value": "5e-1"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "60",
+      "name": "IFCPOLYLINE",
+      "args": [
+        {
+          "kind": "aggregate",
+          "value": [
+            {
+              "kind": "reference",
+              "value": "59"
+            },
+            {
+              "kind": "reference",
+              "value": "58"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "61",
+      "name": "IFCEDGECURVE",
+      "args": [
+        {
+          "kind": "reference",
+          "value": "36"
+        },
+        {
+          "kind": "reference",
+          "value": "34"
+        },
+        {
+          "kind": "reference",
+          "value": "60"
+        },
+        {
+          "kind": "enum",
+          "value": "T"
+        }
+      ]
+    },
+    {
+      "id": "62",
+      "name": "IFCCARTESIANPOINT",
+      "args": [
+        {
+          "kind": "aggregate",
+          "value": [
+            {
+              "kind": "real",
+              "value": "183012701892219e-15"
+            },
+            {
+              "kind": "real",
+              "value": "-683012701892219e-15"
+            },
+            {
+              "kind": "real",
+              "value": "1e0"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "63",
+      "name": "IFCCARTESIANPOINT",
+      "args": [
+        {
+          "kind": "aggregate",
+          "value": [
+            {
+              "kind": "real",
+              "value": "-683012701892219e-15"
+            },
+            {
+              "kind": "real",
+              "value": "-183012701892219e-15"
+            },
+            {
+              "kind": "real",
+              "value": "1e0"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "64",
+      "name": "IFCPOLYLINE",
+      "args": [
+        {
+          "kind": "aggregate",
+          "value": [
+            {
+              "kind": "reference",
+              "value": "63"
+            },
+            {
+              "kind": "reference",
+              "value": "62"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "65",
+      "name": "IFCEDGECURVE",
+      "args": [
+        {
+          "kind": "reference",
+          "value": "38"
+        },
+        {
+          "kind": "reference",
+          "value": "44"
+        },
+        {
+          "kind": "reference",
+          "value": "64"
+        },
+        {
+          "kind": "enum",
+          "value": "T"
+        }
+      ]
+    },
+    {
+      "id": "66",
+      "name": "IFCCARTESIANPOINT",
+      "args": [
+        {
+          "kind": "aggregate",
+          "value": [
+            {
+              "kind": "real",
+              "value": "-683012701892219e-15"
+            },
+            {
+              "kind": "real",
+              "value": "-183012701892219e-15"
+            },
+            {
+              "kind": "real",
+              "value": "1e0"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "67",
+      "name": "IFCCARTESIANPOINT",
+      "args": [
+        {
+          "kind": "aggregate",
+          "value": [
+            {
+              "kind": "real",
+              "value": "-183012701892219e-15"
+            },
+            {
+              "kind": "real",
+              "value": "683012701892219e-15"
+            },
+            {
+              "kind": "real",
+              "value": "1e0"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "68",
+      "name": "IFCPOLYLINE",
+      "args": [
+        {
+          "kind": "aggregate",
+          "value": [
+            {
+              "kind": "reference",
+              "value": "67"
+            },
+            {
+              "kind": "reference",
+              "value": "66"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "69",
+      "name": "IFCEDGECURVE",
+      "args": [
+        {
+          "kind": "reference",
+          "value": "40"
+        },
+        {
+          "kind": "reference",
+          "value": "38"
+        },
+        {
+          "kind": "reference",
+          "value": "68"
+        },
+        {
+          "kind": "enum",
+          "value": "T"
+        }
+      ]
+    },
+    {
+      "id": "70",
+      "name": "IFCCARTESIANPOINT",
+      "args": [
+        {
+          "kind": "aggregate",
+          "value": [
+            {
+              "kind": "real",
+              "value": "-183012701892219e-15"
+            },
+            {
+              "kind": "real",
+              "value": "683012701892219e-15"
+            },
+            {
+              "kind": "real",
+              "value": "1e0"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "71",
+      "name": "IFCCARTESIANPOINT",
+      "args": [
+        {
+          "kind": "aggregate",
+          "value": [
+            {
+              "kind": "real",
+              "value": "683012701892219e-15"
+            },
+            {
+              "kind": "real",
+              "value": "183012701892219e-15"
+            },
+            {
+              "kind": "real",
+              "value": "1e0"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "72",
+      "name": "IFCPOLYLINE",
+      "args": [
+        {
+          "kind": "aggregate",
+          "value": [
+            {
+              "kind": "reference",
+              "value": "71"
+            },
+            {
+              "kind": "reference",
+              "value": "70"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "73",
+      "name": "IFCEDGECURVE",
+      "args": [
+        {
+          "kind": "reference",
+          "value": "42"
+        },
+        {
+          "kind": "reference",
+          "value": "40"
+        },
+        {
+          "kind": "reference",
+          "value": "72"
+        },
+        {
+          "kind": "enum",
+          "value": "T"
+        }
+      ]
+    },
+    {
+      "id": "74",
+      "name": "IFCCARTESIANPOINT",
+      "args": [
+        {
+          "kind": "aggregate",
+          "value": [
+            {
+              "kind": "real",
+              "value": "683012701892219e-15"
+            },
+            {
+              "kind": "real",
+              "value": "183012701892219e-15"
+            },
+            {
+              "kind": "real",
+              "value": "1e0"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "75",
+      "name": "IFCCARTESIANPOINT",
+      "args": [
+        {
+          "kind": "aggregate",
+          "value": [
+            {
+              "kind": "real",
+              "value": "183012701892219e-15"
+            },
+            {
+              "kind": "real",
+              "value": "-683012701892219e-15"
+            },
+            {
+              "kind": "real",
+              "value": "1e0"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "76",
+      "name": "IFCPOLYLINE",
+      "args": [
+        {
+          "kind": "aggregate",
+          "value": [
+            {
+              "kind": "reference",
+              "value": "75"
+            },
+            {
+              "kind": "reference",
+              "value": "74"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "77",
+      "name": "IFCEDGECURVE",
+      "args": [
+        {
+          "kind": "reference",
+          "value": "44"
+        },
+        {
+          "kind": "reference",
+          "value": "42"
+        },
+        {
+          "kind": "reference",
+          "value": "76"
+        },
+        {
+          "kind": "enum",
+          "value": "T"
+        }
+      ]
+    },
+    {
+      "id": "78",
+      "name": "IFCCARTESIANPOINT",
+      "args": [
+        {
+          "kind": "aggregate",
+          "value": [
+            {
+              "kind": "real",
+              "value": "183012701892219e-15"
+            },
+            {
+              "kind": "real",
+              "value": "-683012701892219e-15"
+            },
+            {
+              "kind": "real",
+              "value": "1e0"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "79",
+      "name": "IFCCARTESIANPOINT",
+      "args": [
+        {
+          "kind": "aggregate",
+          "value": [
+            {
+              "kind": "real",
+              "value": "-5e-1"
+            },
+            {
+              "kind": "real",
+              "value": "-5e-1"
+            },
+            {
+              "kind": "real",
+              "value": "0e0"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "80",
+      "name": "IFCPOLYLINE",
+      "args": [
+        {
+          "kind": "aggregate",
+          "value": [
+            {
+              "kind": "reference",
+              "value": "79"
+            },
+            {
+              "kind": "reference",
+              "value": "78"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "81",
+      "name": "IFCEDGECURVE",
+      "args": [
+        {
+          "kind": "reference",
+          "value": "30"
+        },
+        {
+          "kind": "reference",
+          "value": "44"
+        },
+        {
+          "kind": "reference",
+          "value": "80"
+        },
+        {
+          "kind": "enum",
+          "value": "T"
+        }
+      ]
+    },
+    {
+      "id": "82",
+      "name": "IFCCARTESIANPOINT",
+      "args": [
+        {
+          "kind": "aggregate",
+          "value": [
+            {
+              "kind": "real",
+              "value": "683012701892219e-15"
+            },
+            {
+              "kind": "real",
+              "value": "183012701892219e-15"
+            },
+            {
+              "kind": "real",
+              "value": "1e0"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "83",
+      "name": "IFCCARTESIANPOINT",
+      "args": [
+        {
+          "kind": "aggregate",
+          "value": [
+            {
+              "kind": "real",
+              "value": "5e-1"
+            },
+            {
+              "kind": "real",
+              "value": "-5e-1"
+            },
+            {
+              "kind": "real",
+              "value": "0e0"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "84",
+      "name": "IFCPOLYLINE",
+      "args": [
+        {
+          "kind": "aggregate",
+          "value": [
+            {
+              "kind": "reference",
+              "value": "83"
+            },
+            {
+              "kind": "reference",
+              "value": "82"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "85",
+      "name": "IFCEDGECURVE",
+      "args": [
+        {
+          "kind": "reference",
+          "value": "32"
+        },
+        {
+          "kind": "reference",
+          "value": "42"
+        },
+        {
+          "kind": "reference",
+          "value": "84"
+        },
+        {
+          "kind": "enum",
+          "value": "T"
+        }
+      ]
+    },
+    {
+      "id": "86",
+      "name": "IFCCARTESIANPOINT",
+      "args": [
+        {
+          "kind": "aggregate",
+          "value": [
+            {
+              "kind": "real",
+              "value": "-183012701892219e-15"
+            },
+            {
+              "kind": "real",
+              "value": "683012701892219e-15"
+            },
+            {
+              "kind": "real",
+              "value": "1e0"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "87",
+      "name": "IFCCARTESIANPOINT",
+      "args": [
+        {
+          "kind": "aggregate",
+          "value": [
+            {
+              "kind": "real",
+              "value": "5e-1"
+            },
+            {
+              "kind": "real",
+              "value": "5e-1"
+            },
+            {
+              "kind": "real",
+              "value": "0e0"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "88",
+      "name": "IFCPOLYLINE",
+      "args": [
+        {
+          "kind": "aggregate",
+          "value": [
+            {
+              "kind": "reference",
+              "value": "87"
+            },
+            {
+              "kind": "reference",
+              "value": "86"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "89",
+      "name": "IFCEDGECURVE",
+      "args": [
+        {
+          "kind": "reference",
+          "value": "34"
+        },
+        {
+          "kind": "reference",
+          "value": "40"
+        },
+        {
+          "kind": "reference",
+          "value": "88"
+        },
+        {
+          "kind": "enum",
+          "value": "T"
+        }
+      ]
+    },
+    {
+      "id": "90",
+      "name": "IFCCARTESIANPOINT",
+      "args": [
+        {
+          "kind": "aggregate",
+          "value": [
+            {
+              "kind": "real",
+              "value": "-683012701892219e-15"
+            },
+            {
+              "kind": "real",
+              "value": "-183012701892219e-15"
+            },
+            {
+              "kind": "real",
+              "value": "1e0"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "91",
+      "name": "IFCCARTESIANPOINT",
+      "args": [
+        {
+          "kind": "aggregate",
+          "value": [
+            {
+              "kind": "real",
+              "value": "-5e-1"
+            },
+            {
+              "kind": "real",
+              "value": "5e-1"
+            },
+            {
+              "kind": "real",
+              "value": "0e0"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "92",
+      "name": "IFCPOLYLINE",
+      "args": [
+        {
+          "kind": "aggregate",
+          "value": [
+            {
+              "kind": "reference",
+              "value": "91"
+            },
+            {
+              "kind": "reference",
+              "value": "90"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "93",
+      "name": "IFCEDGECURVE",
+      "args": [
+        {
+          "kind": "reference",
+          "value": "36"
+        },
+        {
+          "kind": "reference",
+          "value": "38"
+        },
+        {
+          "kind": "reference",
+          "value": "92"
+        },
+        {
+          "kind": "enum",
+          "value": "T"
+        }
+      ]
+    },
+    {
+      "id": "94",
+      "name": "IFCORIENTEDEDGE",
+      "args": [
+        {
+          "kind": "derived"
+        },
+        {
+          "kind": "derived"
+        },
+        {
+          "kind": "reference",
+          "value": "49"
+        },
+        {
+          "kind": "enum",
+          "value": "T"
+        }
+      ]
+    },
+    {
+      "id": "95",
+      "name": "IFCORIENTEDEDGE",
+      "args": [
+        {
+          "kind": "derived"
+        },
+        {
+          "kind": "derived"
+        },
+        {
+          "kind": "reference",
+          "value": "61"
+        },
+        {
+          "kind": "enum",
+          "value": "T"
+        }
+      ]
+    },
+    {
+      "id": "96",
+      "name": "IFCORIENTEDEDGE",
+      "args": [
+        {
+          "kind": "derived"
+        },
+        {
+          "kind": "derived"
+        },
+        {
+          "kind": "reference",
+          "value": "57"
+        },
+        {
+          "kind": "enum",
+          "value": "T"
+        }
+      ]
+    },
+    {
+      "id": "97",
+      "name": "IFCORIENTEDEDGE",
+      "args": [
+        {
+          "kind": "derived"
+        },
+        {
+          "kind": "derived"
+        },
+        {
+          "kind": "reference",
+          "value": "53"
+        },
+        {
+          "kind": "enum",
+          "value": "T"
+        }
+      ]
+    },
+    {
+      "id": "98",
+      "name": "IFCEDGELOOP",
+      "args": [
+        {
+          "kind": "aggregate",
+          "value": [
+            {
+              "kind": "reference",
+              "value": "94"
+            },
+            {
+              "kind": "reference",
+              "value": "95"
+            },
+            {
+              "kind": "reference",
+              "value": "96"
+            },
+            {
+              "kind": "reference",
+              "value": "97"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "99",
+      "name": "IFCFACEOUTERBOUND",
+      "args": [
+        {
+          "kind": "reference",
+          "value": "98"
+        },
+        {
+          "kind": "enum",
+          "value": "T"
+        }
+      ]
+    },
+    {
+      "id": "100",
+      "name": "IFCPLANE",
+      "args": [
+        {
+          "kind": "reference",
+          "value": "101"
+        }
+      ]
+    },
+    {
+      "id": "101",
+      "name": "IFCAXIS2PLACEMENT3D",
+      "args": [
+        {
+          "kind": "reference",
+          "value": "102"
+        },
+        {
+          "kind": "reference",
+          "value": "103"
+        },
+        {
+          "kind": "reference",
+          "value": "8"
+        }
+      ]
+    },
+    {
+      "id": "102",
+      "name": "IFCCARTESIANPOINT",
+      "args": [
+        {
+          "kind": "aggregate",
+          "value": [
+            {
+              "kind": "real",
+              "value": "-5e-1"
+            },
+            {
+              "kind": "real",
+              "value": "-5e-1"
+            },
+            {
+              "kind": "real",
+              "value": "0e0"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "103",
+      "name": "IFCDIRECTION",
+      "args": [
+        {
+          "kind": "aggregate",
+          "value": [
+            {
+              "kind": "real",
+              "value": "0e0"
+            },
+            {
+              "kind": "real",
+              "value": "0e0"
+            },
+            {
+              "kind": "real",
+              "value": "-1e0"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "104",
+      "name": "IFCADVANCEDFACE",
+      "args": [
+        {
+          "kind": "aggregate",
+          "value": [
+            {
+              "kind": "reference",
+              "value": "99"
+            }
+          ]
+        },
+        {
+          "kind": "reference",
+          "value": "100"
+        },
+        {
+          "kind": "enum",
+          "value": "T"
+        }
+      ]
+    },
+    {
+      "id": "105",
+      "name": "IFCORIENTEDEDGE",
+      "args": [
+        {
+          "kind": "derived"
+        },
+        {
+          "kind": "derived"
+        },
+        {
+          "kind": "reference",
+          "value": "65"
+        },
+        {
+          "kind": "enum",
+          "value": "T"
+        }
+      ]
+    },
+    {
+      "id": "106",
+      "name": "IFCORIENTEDEDGE",
+      "args": [
+        {
+          "kind": "derived"
+        },
+        {
+          "kind": "derived"
+        },
+        {
+          "kind": "reference",
+          "value": "77"
+        },
+        {
+          "kind": "enum",
+          "value": "T"
+        }
+      ]
+    },
+    {
+      "id": "107",
+      "name": "IFCORIENTEDEDGE",
+      "args": [
+        {
+          "kind": "derived"
+        },
+        {
+          "kind": "derived"
+        },
+        {
+          "kind": "reference",
+          "value": "73"
+        },
+        {
+          "kind": "enum",
+          "value": "T"
+        }
+      ]
+    },
+    {
+      "id": "108",
+      "name": "IFCORIENTEDEDGE",
+      "args": [
+        {
+          "kind": "derived"
+        },
+        {
+          "kind": "derived"
+        },
+        {
+          "kind": "reference",
+          "value": "69"
+        },
+        {
+          "kind": "enum",
+          "value": "T"
+        }
+      ]
+    },
+    {
+      "id": "109",
+      "name": "IFCEDGELOOP",
+      "args": [
+        {
+          "kind": "aggregate",
+          "value": [
+            {
+              "kind": "reference",
+              "value": "105"
+            },
+            {
+              "kind": "reference",
+              "value": "106"
+            },
+            {
+              "kind": "reference",
+              "value": "107"
+            },
+            {
+              "kind": "reference",
+              "value": "108"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "110",
+      "name": "IFCFACEOUTERBOUND",
+      "args": [
+        {
+          "kind": "reference",
+          "value": "109"
+        },
+        {
+          "kind": "enum",
+          "value": "T"
+        }
+      ]
+    },
+    {
+      "id": "111",
+      "name": "IFCPLANE",
+      "args": [
+        {
+          "kind": "reference",
+          "value": "112"
+        }
+      ]
+    },
+    {
+      "id": "112",
+      "name": "IFCAXIS2PLACEMENT3D",
+      "args": [
+        {
+          "kind": "reference",
+          "value": "113"
+        },
+        {
+          "kind": "reference",
+          "value": "10"
+        },
+        {
+          "kind": "reference",
+          "value": "114"
+        }
+      ]
+    },
+    {
+      "id": "113",
+      "name": "IFCCARTESIANPOINT",
+      "args": [
+        {
+          "kind": "aggregate",
+          "value": [
+            {
+              "kind": "real",
+              "value": "-683012701892219e-15"
+            },
+            {
+              "kind": "real",
+              "value": "-183012701892219e-15"
+            },
+            {
+              "kind": "real",
+              "value": "1e0"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "114",
+      "name": "IFCDIRECTION",
+      "args": [
+        {
+          "kind": "aggregate",
+          "value": [
+            {
+              "kind": "real",
+              "value": "-5e-1"
+            },
+            {
+              "kind": "real",
+              "value": "-8660254e-7"
+            },
+            {
+              "kind": "real",
+              "value": "0e0"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "115",
+      "name": "IFCADVANCEDFACE",
+      "args": [
+        {
+          "kind": "aggregate",
+          "value": [
+            {
+              "kind": "reference",
+              "value": "110"
+            }
+          ]
+        },
+        {
+          "kind": "reference",
+          "value": "111"
+        },
+        {
+          "kind": "enum",
+          "value": "T"
+        }
+      ]
+    },
+    {
+      "id": "116",
+      "name": "IFCORIENTEDEDGE",
+      "args": [
+        {
+          "kind": "derived"
+        },
+        {
+          "kind": "derived"
+        },
+        {
+          "kind": "reference",
+          "value": "93"
+        },
+        {
+          "kind": "enum",
+          "value": "T"
+        }
+      ]
+    },
+    {
+      "id": "117",
+      "name": "IFCORIENTEDEDGE",
+      "args": [
+        {
+          "kind": "derived"
+        },
+        {
+          "kind": "derived"
+        },
+        {
+          "kind": "reference",
+          "value": "65"
+        },
+        {
+          "kind": "enum",
+          "value": "T"
+        }
+      ]
+    },
+    {
+      "id": "118",
+      "name": "IFCORIENTEDEDGE",
+      "args": [
+        {
+          "kind": "derived"
+        },
+        {
+          "kind": "derived"
+        },
+        {
+          "kind": "reference",
+          "value": "81"
+        },
+        {
+          "kind": "enum",
+          "value": "F"
+        }
+      ]
+    },
+    {
+      "id": "119",
+      "name": "IFCORIENTEDEDGE",
+      "args": [
+        {
+          "kind": "derived"
+        },
+        {
+          "kind": "derived"
+        },
+        {
+          "kind": "reference",
+          "value": "49"
+        },
+        {
+          "kind": "enum",
+          "value": "T"
+        }
+      ]
+    },
+    {
+      "id": "120",
+      "name": "IFCEDGELOOP",
+      "args": [
+        {
+          "kind": "aggregate",
+          "value": [
+            {
+              "kind": "reference",
+              "value": "116"
+            },
+            {
+              "kind": "reference",
+              "value": "117"
+            },
+            {
+              "kind": "reference",
+              "value": "118"
+            },
+            {
+              "kind": "reference",
+              "value": "119"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "121",
+      "name": "IFCFACEOUTERBOUND",
+      "args": [
+        {
+          "kind": "reference",
+          "value": "120"
+        },
+        {
+          "kind": "enum",
+          "value": "F"
+        }
+      ]
+    },
+    {
+      "id": "122",
+      "name": "IFCBSPLINESURFACEWITHKNOTS",
+      "args": [
+        {
+          "kind": "integer",
+          "value": "3"
+        },
+        {
+          "kind": "integer",
+          "value": "1"
+        },
+        {
+          "kind": "aggregate",
+          "value": [
+            {
+              "kind": "aggregate",
+              "value": [
+                {
+                  "kind": "reference",
+                  "value": "123"
+                },
+                {
+                  "kind": "reference",
+                  "value": "124"
+                }
+              ]
+            },
+            {
+              "kind": "aggregate",
+              "value": [
+                {
+                  "kind": "reference",
+                  "value": "125"
+                },
+                {
+                  "kind": "reference",
+                  "value": "126"
+                }
+              ]
+            },
+            {
+              "kind": "aggregate",
+              "value": [
+                {
+                  "kind": "reference",
+                  "value": "127"
+                },
+                {
+                  "kind": "reference",
+                  "value": "128"
+                }
+              ]
+            },
+            {
+              "kind": "aggregate",
+              "value": [
+                {
+                  "kind": "reference",
+                  "value": "129"
+                },
+                {
+                  "kind": "reference",
+                  "value": "130"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "kind": "enum",
+          "value": "UNSPECIFIED"
+        },
+        {
+          "kind": "enum",
+          "value": "F"
+        },
+        {
+          "kind": "enum",
+          "value": "F"
+        },
+        {
+          "kind": "enum",
+          "value": "U"
+        },
+        {
+          "kind": "aggregate",
+          "value": [
+            {
+              "kind": "integer",
+              "value": "4"
+            },
+            {
+              "kind": "integer",
+              "value": "4"
+            }
+          ]
+        },
+        {
+          "kind": "aggregate",
+          "value": [
+            {
+              "kind": "integer",
+              "value": "2"
+            },
+            {
+              "kind": "integer",
+              "value": "2"
+            }
+          ]
+        },
+        {
+          "kind": "aggregate",
+          "value": [
+            {
+              "kind": "real",
+              "value": "0e0"
+            },
+            {
+              "kind": "real",
+              "value": "122474487139159e-11"
+            }
+          ]
+        },
+        {
+          "kind": "aggregate",
+          "value": [
+            {
+              "kind": "real",
+              "value": "3e0"
+            },
+            {
+              "kind": "real",
+              "value": "4e0"
+            }
+          ]
+        },
+        {
+          "kind": "enum",
+          "value": "UNSPECIFIED"
+        }
+      ]
+    },
+    {
+      "id": "123",
+      "name": "IFCCARTESIANPOINT",
+      "args": [
+        {
+          "kind": "aggregate",
+          "value": [
+            {
+              "kind": "real",
+              "value": "-5e-1"
+            },
+            {
+              "kind": "real",
+              "value": "5e-1"
+            },
+            {
+              "kind": "real",
+              "value": "0e0"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "124",
+      "name": "IFCCARTESIANPOINT",
+      "args": [
+        {
+          "kind": "aggregate",
+          "value": [
+            {
+              "kind": "real",
+              "value": "-5e-1"
+            },
+            {
+              "kind": "real",
+              "value": "-5e-1"
+            },
+            {
+              "kind": "real",
+              "value": "0e0"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "125",
+      "name": "IFCCARTESIANPOINT",
+      "args": [
+        {
+          "kind": "aggregate",
+          "value": [
+            {
+              "kind": "real",
+              "value": "-561004233964073e-15"
+            },
+            {
+              "kind": "real",
+              "value": "27232909936926e-14"
+            },
+            {
+              "kind": "real",
+              "value": "333333333333333e-15"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "126",
+      "name": "IFCCARTESIANPOINT",
+      "args": [
+        {
+          "kind": "aggregate",
+          "value": [
+            {
+              "kind": "real",
+              "value": "-27232909936926e-14"
+            },
+            {
+              "kind": "real",
+              "value": "-561004233964073e-15"
+            },
+            {
+              "kind": "real",
+              "value": "333333333333333e-15"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "127",
+      "name": "IFCCARTESIANPOINT",
+      "args": [
+        {
+          "kind": "aggregate",
+          "value": [
+            {
+              "kind": "real",
+              "value": "-622008467928146e-15"
+            },
+            {
+              "kind": "real",
+              "value": "446581987385206e-16"
+            },
+            {
+              "kind": "real",
+              "value": "666666666666667e-15"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "128",
+      "name": "IFCCARTESIANPOINT",
+      "args": [
+        {
+          "kind": "aggregate",
+          "value": [
+            {
+              "kind": "real",
+              "value": "-446581987385206e-16"
+            },
+            {
+              "kind": "real",
+              "value": "-622008467928146e-15"
+            },
+            {
+              "kind": "real",
+              "value": "666666666666667e-15"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "129",
+      "name": "IFCCARTESIANPOINT",
+      "args": [
+        {
+          "kind": "aggregate",
+          "value": [
+            {
+              "kind": "real",
+              "value": "-683012701892219e-15"
+            },
+            {
+              "kind": "real",
+              "value": "-183012701892219e-15"
+            },
+            {
+              "kind": "real",
+              "value": "1e0"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "130",
+      "name": "IFCCARTESIANPOINT",
+      "args": [
+        {
+          "kind": "aggregate",
+          "value": [
+            {
+              "kind": "real",
+              "value": "183012701892219e-15"
+            },
+            {
+              "kind": "real",
+              "value": "-683012701892219e-15"
+            },
+            {
+              "kind": "real",
+              "value": "1e0"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "131",
+      "name": "IFCADVANCEDFACE",
+      "args": [
+        {
+          "kind": "aggregate",
+          "value": [
+            {
+              "kind": "reference",
+              "value": "121"
+            }
+          ]
+        },
+        {
+          "kind": "reference",
+          "value": "122"
+        },
+        {
+          "kind": "enum",
+          "value": "F"
+        }
+      ]
+    },
+    {
+      "id": "132",
+      "name": "IFCORIENTEDEDGE",
+      "args": [
+        {
+          "kind": "derived"
+        },
+        {
+          "kind": "derived"
+        },
+        {
+          "kind": "reference",
+          "value": "53"
+        },
+        {
+          "kind": "enum",
+          "value": "T"
+        }
+      ]
+    },
+    {
+      "id": "133",
+      "name": "IFCORIENTEDEDGE",
+      "args": [
+        {
+          "kind": "derived"
+        },
+        {
+          "kind": "derived"
+        },
+        {
+          "kind": "reference",
+          "value": "81"
+        },
+        {
+          "kind": "enum",
+          "value": "T"
+        }
+      ]
+    },
+    {
+      "id": "134",
+      "name": "IFCORIENTEDEDGE",
+      "args": [
+        {
+          "kind": "derived"
+        },
+        {
+          "kind": "derived"
+        },
+        {
+          "kind": "reference",
+          "value": "77"
+        },
+        {
+          "kind": "enum",
+          "value": "T"
+        }
+      ]
+    },
+    {
+      "id": "135",
+      "name": "IFCORIENTEDEDGE",
+      "args": [
+        {
+          "kind": "derived"
+        },
+        {
+          "kind": "derived"
+        },
+        {
+          "kind": "reference",
+          "value": "85"
+        },
+        {
+          "kind": "enum",
+          "value": "F"
+        }
+      ]
+    },
+    {
+      "id": "136",
+      "name": "IFCEDGELOOP",
+      "args": [
+        {
+          "kind": "aggregate",
+          "value": [
+            {
+              "kind": "reference",
+              "value": "132"
+            },
+            {
+              "kind": "reference",
+              "value": "133"
+            },
+            {
+              "kind": "reference",
+              "value": "134"
+            },
+            {
+              "kind": "reference",
+              "value": "135"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "137",
+      "name": "IFCFACEOUTERBOUND",
+      "args": [
+        {
+          "kind": "reference",
+          "value": "136"
+        },
+        {
+          "kind": "enum",
+          "value": "F"
+        }
+      ]
+    },
+    {
+      "id": "138",
+      "name": "IFCBSPLINESURFACEWITHKNOTS",
+      "args": [
+        {
+          "kind": "integer",
+          "value": "3"
+        },
+        {
+          "kind": "integer",
+          "value": "1"
+        },
+        {
+          "kind": "aggregate",
+          "value": [
+            {
+              "kind": "aggregate",
+              "value": [
+                {
+                  "kind": "reference",
+                  "value": "139"
+                },
+                {
+                  "kind": "reference",
+                  "value": "140"
+                }
+              ]
+            },
+            {
+              "kind": "aggregate",
+              "value": [
+                {
+                  "kind": "reference",
+                  "value": "141"
+                },
+                {
+                  "kind": "reference",
+                  "value": "142"
+                }
+              ]
+            },
+            {
+              "kind": "aggregate",
+              "value": [
+                {
+                  "kind": "reference",
+                  "value": "143"
+                },
+                {
+                  "kind": "reference",
+                  "value": "144"
+                }
+              ]
+            },
+            {
+              "kind": "aggregate",
+              "value": [
+                {
+                  "kind": "reference",
+                  "value": "145"
+                },
+                {
+                  "kind": "reference",
+                  "value": "146"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "kind": "enum",
+          "value": "UNSPECIFIED"
+        },
+        {
+          "kind": "enum",
+          "value": "F"
+        },
+        {
+          "kind": "enum",
+          "value": "F"
+        },
+        {
+          "kind": "enum",
+          "value": "U"
+        },
+        {
+          "kind": "aggregate",
+          "value": [
+            {
+              "kind": "integer",
+              "value": "4"
+            },
+            {
+              "kind": "integer",
+              "value": "4"
+            }
+          ]
+        },
+        {
+          "kind": "aggregate",
+          "value": [
+            {
+              "kind": "integer",
+              "value": "2"
+            },
+            {
+              "kind": "integer",
+              "value": "2"
+            }
+          ]
+        },
+        {
+          "kind": "aggregate",
+          "value": [
+            {
+              "kind": "real",
+              "value": "0e0"
+            },
+            {
+              "kind": "real",
+              "value": "122474487139159e-11"
+            }
+          ]
+        },
+        {
+          "kind": "aggregate",
+          "value": [
+            {
+              "kind": "real",
+              "value": "0e0"
+            },
+            {
+              "kind": "real",
+              "value": "1e0"
+            }
+          ]
+        },
+        {
+          "kind": "enum",
+          "value": "UNSPECIFIED"
+        }
+      ]
+    },
+    {
+      "id": "139",
+      "name": "IFCCARTESIANPOINT",
+      "args": [
+        {
+          "kind": "aggregate",
+          "value": [
+            {
+              "kind": "real",
+              "value": "-5e-1"
+            },
+            {
+              "kind": "real",
+              "value": "-5e-1"
+            },
+            {
+              "kind": "real",
+              "value": "0e0"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "140",
+      "name": "IFCCARTESIANPOINT",
+      "args": [
+        {
+          "kind": "aggregate",
+          "value": [
+            {
+              "kind": "real",
+              "value": "5e-1"
+            },
+            {
+              "kind": "real",
+              "value": "-5e-1"
+            },
+            {
+              "kind": "real",
+              "value": "0e0"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "141",
+      "name": "IFCCARTESIANPOINT",
+      "args": [
+        {
+          "kind": "aggregate",
+          "value": [
+            {
+              "kind": "real",
+              "value": "-27232909936926e-14"
+            },
+            {
+              "kind": "real",
+              "value": "-561004233964073e-15"
+            },
+            {
+              "kind": "real",
+              "value": "333333333333333e-15"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "142",
+      "name": "IFCCARTESIANPOINT",
+      "args": [
+        {
+          "kind": "aggregate",
+          "value": [
+            {
+              "kind": "real",
+              "value": "561004233964073e-15"
+            },
+            {
+              "kind": "real",
+              "value": "-27232909936926e-14"
+            },
+            {
+              "kind": "real",
+              "value": "333333333333333e-15"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "143",
+      "name": "IFCCARTESIANPOINT",
+      "args": [
+        {
+          "kind": "aggregate",
+          "value": [
+            {
+              "kind": "real",
+              "value": "-446581987385206e-16"
+            },
+            {
+              "kind": "real",
+              "value": "-622008467928146e-15"
+            },
+            {
+              "kind": "real",
+              "value": "666666666666667e-15"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "144",
+      "name": "IFCCARTESIANPOINT",
+      "args": [
+        {
+          "kind": "aggregate",
+          "value": [
+            {
+              "kind": "real",
+              "value": "622008467928146e-15"
+            },
+            {
+              "kind": "real",
+              "value": "-446581987385206e-16"
+            },
+            {
+              "kind": "real",
+              "value": "666666666666667e-15"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "145",
+      "name": "IFCCARTESIANPOINT",
+      "args": [
+        {
+          "kind": "aggregate",
+          "value": [
+            {
+              "kind": "real",
+              "value": "183012701892219e-15"
+            },
+            {
+              "kind": "real",
+              "value": "-683012701892219e-15"
+            },
+            {
+              "kind": "real",
+              "value": "1e0"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "146",
+      "name": "IFCCARTESIANPOINT",
+      "args": [
+        {
+          "kind": "aggregate",
+          "value": [
+            {
+              "kind": "real",
+              "value": "683012701892219e-15"
+            },
+            {
+              "kind": "real",
+              "value": "183012701892219e-15"
+            },
+            {
+              "kind": "real",
+              "value": "1e0"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "147",
+      "name": "IFCADVANCEDFACE",
+      "args": [
+        {
+          "kind": "aggregate",
+          "value": [
+            {
+              "kind": "reference",
+              "value": "137"
+            }
+          ]
+        },
+        {
+          "kind": "reference",
+          "value": "138"
+        },
+        {
+          "kind": "enum",
+          "value": "F"
+        }
+      ]
+    },
+    {
+      "id": "148",
+      "name": "IFCORIENTEDEDGE",
+      "args": [
+        {
+          "kind": "derived"
+        },
+        {
+          "kind": "derived"
+        },
+        {
+          "kind": "reference",
+          "value": "57"
+        },
+        {
+          "kind": "enum",
+          "value": "T"
+        }
+      ]
+    },
+    {
+      "id": "149",
+      "name": "IFCORIENTEDEDGE",
+      "args": [
+        {
+          "kind": "derived"
+        },
+        {
+          "kind": "derived"
+        },
+        {
+          "kind": "reference",
+          "value": "85"
+        },
+        {
+          "kind": "enum",
+          "value": "T"
+        }
+      ]
+    },
+    {
+      "id": "150",
+      "name": "IFCORIENTEDEDGE",
+      "args": [
+        {
+          "kind": "derived"
+        },
+        {
+          "kind": "derived"
+        },
+        {
+          "kind": "reference",
+          "value": "73"
+        },
+        {
+          "kind": "enum",
+          "value": "T"
+        }
+      ]
+    },
+    {
+      "id": "151",
+      "name": "IFCORIENTEDEDGE",
+      "args": [
+        {
+          "kind": "derived"
+        },
+        {
+          "kind": "derived"
+        },
+        {
+          "kind": "reference",
+          "value": "89"
+        },
+        {
+          "kind": "enum",
+          "value": "F"
+        }
+      ]
+    },
+    {
+      "id": "152",
+      "name": "IFCEDGELOOP",
+      "args": [
+        {
+          "kind": "aggregate",
+          "value": [
+            {
+              "kind": "reference",
+              "value": "148"
+            },
+            {
+              "kind": "reference",
+              "value": "149"
+            },
+            {
+              "kind": "reference",
+              "value": "150"
+            },
+            {
+              "kind": "reference",
+              "value": "151"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "153",
+      "name": "IFCFACEOUTERBOUND",
+      "args": [
+        {
+          "kind": "reference",
+          "value": "152"
+        },
+        {
+          "kind": "enum",
+          "value": "F"
+        }
+      ]
+    },
+    {
+      "id": "154",
+      "name": "IFCBSPLINESURFACEWITHKNOTS",
+      "args": [
+        {
+          "kind": "integer",
+          "value": "3"
+        },
+        {
+          "kind": "integer",
+          "value": "1"
+        },
+        {
+          "kind": "aggregate",
+          "value": [
+            {
+              "kind": "aggregate",
+              "value": [
+                {
+                  "kind": "reference",
+                  "value": "155"
+                },
+                {
+                  "kind": "reference",
+                  "value": "156"
+                }
+              ]
+            },
+            {
+              "kind": "aggregate",
+              "value": [
+                {
+                  "kind": "reference",
+                  "value": "157"
+                },
+                {
+                  "kind": "reference",
+                  "value": "158"
+                }
+              ]
+            },
+            {
+              "kind": "aggregate",
+              "value": [
+                {
+                  "kind": "reference",
+                  "value": "159"
+                },
+                {
+                  "kind": "reference",
+                  "value": "160"
+                }
+              ]
+            },
+            {
+              "kind": "aggregate",
+              "value": [
+                {
+                  "kind": "reference",
+                  "value": "161"
+                },
+                {
+                  "kind": "reference",
+                  "value": "162"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "kind": "enum",
+          "value": "UNSPECIFIED"
+        },
+        {
+          "kind": "enum",
+          "value": "F"
+        },
+        {
+          "kind": "enum",
+          "value": "F"
+        },
+        {
+          "kind": "enum",
+          "value": "U"
+        },
+        {
+          "kind": "aggregate",
+          "value": [
+            {
+              "kind": "integer",
+              "value": "4"
+            },
+            {
+              "kind": "integer",
+              "value": "4"
+            }
+          ]
+        },
+        {
+          "kind": "aggregate",
+          "value": [
+            {
+              "kind": "integer",
+              "value": "2"
+            },
+            {
+              "kind": "integer",
+              "value": "2"
+            }
+          ]
+        },
+        {
+          "kind": "aggregate",
+          "value": [
+            {
+              "kind": "real",
+              "value": "0e0"
+            },
+            {
+              "kind": "real",
+              "value": "122474487139159e-11"
+            }
+          ]
+        },
+        {
+          "kind": "aggregate",
+          "value": [
+            {
+              "kind": "real",
+              "value": "1e0"
+            },
+            {
+              "kind": "real",
+              "value": "2e0"
+            }
+          ]
+        },
+        {
+          "kind": "enum",
+          "value": "UNSPECIFIED"
+        }
+      ]
+    },
+    {
+      "id": "155",
+      "name": "IFCCARTESIANPOINT",
+      "args": [
+        {
+          "kind": "aggregate",
+          "value": [
+            {
+              "kind": "real",
+              "value": "5e-1"
+            },
+            {
+              "kind": "real",
+              "value": "-5e-1"
+            },
+            {
+              "kind": "real",
+              "value": "0e0"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "156",
+      "name": "IFCCARTESIANPOINT",
+      "args": [
+        {
+          "kind": "aggregate",
+          "value": [
+            {
+              "kind": "real",
+              "value": "5e-1"
+            },
+            {
+              "kind": "real",
+              "value": "5e-1"
+            },
+            {
+              "kind": "real",
+              "value": "0e0"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "157",
+      "name": "IFCCARTESIANPOINT",
+      "args": [
+        {
+          "kind": "aggregate",
+          "value": [
+            {
+              "kind": "real",
+              "value": "561004233964073e-15"
+            },
+            {
+              "kind": "real",
+              "value": "-27232909936926e-14"
+            },
+            {
+              "kind": "real",
+              "value": "333333333333333e-15"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "158",
+      "name": "IFCCARTESIANPOINT",
+      "args": [
+        {
+          "kind": "aggregate",
+          "value": [
+            {
+              "kind": "real",
+              "value": "27232909936926e-14"
+            },
+            {
+              "kind": "real",
+              "value": "561004233964073e-15"
+            },
+            {
+              "kind": "real",
+              "value": "333333333333333e-15"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "159",
+      "name": "IFCCARTESIANPOINT",
+      "args": [
+        {
+          "kind": "aggregate",
+          "value": [
+            {
+              "kind": "real",
+              "value": "622008467928146e-15"
+            },
+            {
+              "kind": "real",
+              "value": "-446581987385206e-16"
+            },
+            {
+              "kind": "real",
+              "value": "666666666666667e-15"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "160",
+      "name": "IFCCARTESIANPOINT",
+      "args": [
+        {
+          "kind": "aggregate",
+          "value": [
+            {
+              "kind": "real",
+              "value": "446581987385206e-16"
+            },
+            {
+              "kind": "real",
+              "value": "622008467928146e-15"
+            },
+            {
+              "kind": "real",
+              "value": "666666666666667e-15"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "161",
+      "name": "IFCCARTESIANPOINT",
+      "args": [
+        {
+          "kind": "aggregate",
+          "value": [
+            {
+              "kind": "real",
+              "value": "683012701892219e-15"
+            },
+            {
+              "kind": "real",
+              "value": "183012701892219e-15"
+            },
+            {
+              "kind": "real",
+              "value": "1e0"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "162",
+      "name": "IFCCARTESIANPOINT",
+      "args": [
+        {
+          "kind": "aggregate",
+          "value": [
+            {
+              "kind": "real",
+              "value": "-183012701892219e-15"
+            },
+            {
+              "kind": "real",
+              "value": "683012701892219e-15"
+            },
+            {
+              "kind": "real",
+              "value": "1e0"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "163",
+      "name": "IFCADVANCEDFACE",
+      "args": [
+        {
+          "kind": "aggregate",
+          "value": [
+            {
+              "kind": "reference",
+              "value": "153"
+            }
+          ]
+        },
+        {
+          "kind": "reference",
+          "value": "154"
+        },
+        {
+          "kind": "enum",
+          "value": "F"
+        }
+      ]
+    },
+    {
+      "id": "164",
+      "name": "IFCORIENTEDEDGE",
+      "args": [
+        {
+          "kind": "derived"
+        },
+        {
+          "kind": "derived"
+        },
+        {
+          "kind": "reference",
+          "value": "61"
+        },
+        {
+          "kind": "enum",
+          "value": "T"
+        }
+      ]
+    },
+    {
+      "id": "165",
+      "name": "IFCORIENTEDEDGE",
+      "args": [
+        {
+          "kind": "derived"
+        },
+        {
+          "kind": "derived"
+        },
+        {
+          "kind": "reference",
+          "value": "89"
+        },
+        {
+          "kind": "enum",
+          "value": "T"
+        }
+      ]
+    },
+    {
+      "id": "166",
+      "name": "IFCORIENTEDEDGE",
+      "args": [
+        {
+          "kind": "derived"
+        },
+        {
+          "kind": "derived"
+        },
+        {
+          "kind": "reference",
+          "value": "69"
+        },
+        {
+          "kind": "enum",
+          "value": "T"
+        }
+      ]
+    },
+    {
+      "id": "167",
+      "name": "IFCORIENTEDEDGE",
+      "args": [
+        {
+          "kind": "derived"
+        },
+        {
+          "kind": "derived"
+        },
+        {
+          "kind": "reference",
+          "value": "93"
+        },
+        {
+          "kind": "enum",
+          "value": "F"
+        }
+      ]
+    },
+    {
+      "id": "168",
+      "name": "IFCEDGELOOP",
+      "args": [
+        {
+          "kind": "aggregate",
+          "value": [
+            {
+              "kind": "reference",
+              "value": "164"
+            },
+            {
+              "kind": "reference",
+              "value": "165"
+            },
+            {
+              "kind": "reference",
+              "value": "166"
+            },
+            {
+              "kind": "reference",
+              "value": "167"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "169",
+      "name": "IFCFACEOUTERBOUND",
+      "args": [
+        {
+          "kind": "reference",
+          "value": "168"
+        },
+        {
+          "kind": "enum",
+          "value": "F"
+        }
+      ]
+    },
+    {
+      "id": "170",
+      "name": "IFCBSPLINESURFACEWITHKNOTS",
+      "args": [
+        {
+          "kind": "integer",
+          "value": "3"
+        },
+        {
+          "kind": "integer",
+          "value": "1"
+        },
+        {
+          "kind": "aggregate",
+          "value": [
+            {
+              "kind": "aggregate",
+              "value": [
+                {
+                  "kind": "reference",
+                  "value": "171"
+                },
+                {
+                  "kind": "reference",
+                  "value": "172"
+                }
+              ]
+            },
+            {
+              "kind": "aggregate",
+              "value": [
+                {
+                  "kind": "reference",
+                  "value": "173"
+                },
+                {
+                  "kind": "reference",
+                  "value": "174"
+                }
+              ]
+            },
+            {
+              "kind": "aggregate",
+              "value": [
+                {
+                  "kind": "reference",
+                  "value": "175"
+                },
+                {
+                  "kind": "reference",
+                  "value": "176"
+                }
+              ]
+            },
+            {
+              "kind": "aggregate",
+              "value": [
+                {
+                  "kind": "reference",
+                  "value": "177"
+                },
+                {
+                  "kind": "reference",
+                  "value": "178"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "kind": "enum",
+          "value": "UNSPECIFIED"
+        },
+        {
+          "kind": "enum",
+          "value": "F"
+        },
+        {
+          "kind": "enum",
+          "value": "F"
+        },
+        {
+          "kind": "enum",
+          "value": "U"
+        },
+        {
+          "kind": "aggregate",
+          "value": [
+            {
+              "kind": "integer",
+              "value": "4"
+            },
+            {
+              "kind": "integer",
+              "value": "4"
+            }
+          ]
+        },
+        {
+          "kind": "aggregate",
+          "value": [
+            {
+              "kind": "integer",
+              "value": "2"
+            },
+            {
+              "kind": "integer",
+              "value": "2"
+            }
+          ]
+        },
+        {
+          "kind": "aggregate",
+          "value": [
+            {
+              "kind": "real",
+              "value": "0e0"
+            },
+            {
+              "kind": "real",
+              "value": "122474487139159e-11"
+            }
+          ]
+        },
+        {
+          "kind": "aggregate",
+          "value": [
+            {
+              "kind": "real",
+              "value": "2e0"
+            },
+            {
+              "kind": "real",
+              "value": "3e0"
+            }
+          ]
+        },
+        {
+          "kind": "enum",
+          "value": "UNSPECIFIED"
+        }
+      ]
+    },
+    {
+      "id": "171",
+      "name": "IFCCARTESIANPOINT",
+      "args": [
+        {
+          "kind": "aggregate",
+          "value": [
+            {
+              "kind": "real",
+              "value": "5e-1"
+            },
+            {
+              "kind": "real",
+              "value": "5e-1"
+            },
+            {
+              "kind": "real",
+              "value": "0e0"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "172",
+      "name": "IFCCARTESIANPOINT",
+      "args": [
+        {
+          "kind": "aggregate",
+          "value": [
+            {
+              "kind": "real",
+              "value": "-5e-1"
+            },
+            {
+              "kind": "real",
+              "value": "5e-1"
+            },
+            {
+              "kind": "real",
+              "value": "0e0"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "173",
+      "name": "IFCCARTESIANPOINT",
+      "args": [
+        {
+          "kind": "aggregate",
+          "value": [
+            {
+              "kind": "real",
+              "value": "27232909936926e-14"
+            },
+            {
+              "kind": "real",
+              "value": "561004233964073e-15"
+            },
+            {
+              "kind": "real",
+              "value": "333333333333333e-15"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "174",
+      "name": "IFCCARTESIANPOINT",
+      "args": [
+        {
+          "kind": "aggregate",
+          "value": [
+            {
+              "kind": "real",
+              "value": "-561004233964073e-15"
+            },
+            {
+              "kind": "real",
+              "value": "27232909936926e-14"
+            },
+            {
+              "kind": "real",
+              "value": "333333333333333e-15"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "175",
+      "name": "IFCCARTESIANPOINT",
+      "args": [
+        {
+          "kind": "aggregate",
+          "value": [
+            {
+              "kind": "real",
+              "value": "446581987385206e-16"
+            },
+            {
+              "kind": "real",
+              "value": "622008467928146e-15"
+            },
+            {
+              "kind": "real",
+              "value": "666666666666667e-15"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "176",
+      "name": "IFCCARTESIANPOINT",
+      "args": [
+        {
+          "kind": "aggregate",
+          "value": [
+            {
+              "kind": "real",
+              "value": "-622008467928146e-15"
+            },
+            {
+              "kind": "real",
+              "value": "446581987385206e-16"
+            },
+            {
+              "kind": "real",
+              "value": "666666666666667e-15"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "177",
+      "name": "IFCCARTESIANPOINT",
+      "args": [
+        {
+          "kind": "aggregate",
+          "value": [
+            {
+              "kind": "real",
+              "value": "-183012701892219e-15"
+            },
+            {
+              "kind": "real",
+              "value": "683012701892219e-15"
+            },
+            {
+              "kind": "real",
+              "value": "1e0"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "178",
+      "name": "IFCCARTESIANPOINT",
+      "args": [
+        {
+          "kind": "aggregate",
+          "value": [
+            {
+              "kind": "real",
+              "value": "-683012701892219e-15"
+            },
+            {
+              "kind": "real",
+              "value": "-183012701892219e-15"
+            },
+            {
+              "kind": "real",
+              "value": "1e0"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "179",
+      "name": "IFCADVANCEDFACE",
+      "args": [
+        {
+          "kind": "aggregate",
+          "value": [
+            {
+              "kind": "reference",
+              "value": "169"
+            }
+          ]
+        },
+        {
+          "kind": "reference",
+          "value": "170"
+        },
+        {
+          "kind": "enum",
+          "value": "F"
+        }
+      ]
+    },
+    {
+      "id": "180",
+      "name": "IFCADVANCEDBREP",
+      "args": [
+        {
+          "kind": "reference",
+          "value": "29"
+        }
+      ]
+    },
+    {
+      "id": "183",
+      "name": "IFCSHAPEREPRESENTATION",
+      "args": [
+        {
+          "kind": "reference",
+          "value": "15"
+        },
+        {
+          "kind": "string",
+          "value": "Body"
+        },
+        {
+          "kind": "string",
+          "value": "AdvancedBrep"
+        },
+        {
+          "kind": "aggregate",
+          "value": [
+            {
+              "kind": "reference",
+              "value": "180"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "184",
+      "name": "IFCLOCALPLACEMENT",
+      "args": [
+        {
+          "kind": "unset"
+        },
+        {
+          "kind": "reference",
+          "value": "11"
+        }
+      ]
+    }
+  ]
+}

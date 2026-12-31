@@ -115,16 +115,10 @@ pub struct CurrentHistoryHead {
 pub async fn current_history_head(spr: &[u8]) -> Option<CurrentHistoryHead> {
     let (state, edits) = match semio_os_spr::history_head(spr).await {
         Ok(semio_os_spr::HistoryHead::Current { state, edits, later_transitions: 0, .. }) => (state, edits),
-        Ok(semio_os_spr::HistoryHead::Corrupt) => {
-            eprintln!("history head ignored: its bytes do not decode; replaying the history");
-            return None;
-        }
+        Ok(semio_os_spr::HistoryHead::Corrupt) => return None,
         Ok(semio_os_spr::HistoryHead::Absent | semio_os_spr::HistoryHead::Stale | semio_os_spr::HistoryHead::Current { .. }) | Err(_) => return None,
     };
     let decoded = HistoryHeadState::decode(&state);
-    if decoded.is_none() {
-        eprintln!("history head ignored: its state is of another shape; replaying the history");
-    }
     decoded.map(|state| CurrentHistoryHead { state, edits })
 }
 

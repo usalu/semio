@@ -1,0 +1,66 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Archive frontier comparison",
+  "type": "array",
+  "minItems": 1,
+  "items": {
+    "$ref": "#/definitions/case"
+  },
+  "definitions": {
+    "frontier": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "revision",
+        "generation",
+        "children",
+        "incarnation"
+      ],
+      "properties": {
+        "revision": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "generation": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "children": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "incarnation": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        }
+      }
+    },
+    "case": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "before",
+        "after",
+        "same"
+      ],
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "before": {
+          "$ref": "#/definitions/frontier"
+        },
+        "after": {
+          "$ref": "#/definitions/frontier"
+        },
+        "same": {
+          "type": "boolean"
+        }
+      }
+    }
+  }
+}

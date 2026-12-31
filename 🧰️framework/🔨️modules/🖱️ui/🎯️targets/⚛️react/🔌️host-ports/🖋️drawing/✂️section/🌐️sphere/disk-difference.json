@@ -1,0 +1,9 @@
+[
+  {"radii":[2,1], "distance":4, "loops":1},
+  {"radii":[2,1], "distance":0.5, "loops":2},
+  {"radii":[1,2], "distance":0.5, "loops":0},
+  {"radii":[2,1], "distance":1.5, "loops":1},
+  {"radii":[1,1], "distance":1, "loops":1},
+  {"radii":[2,1], "distance":3, "ambiguous":true},
+  {"radii":[2,1], "distance":1, "ambiguous":true}
+]

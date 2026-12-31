@@ -55,7 +55,8 @@
         },
         "text": {
           "type": "string",
-          "maxLength": 262144
+          "maxLength": 262144,
+          "pattern": "^[^\\uD800-\\uDFFF]*$"
         }
       }
     },

@@ -1,3 +1,5 @@
+import {proveWallDepth} from "./wall-depth-proof.ts";
+import {depthSpan} from "../../../../../4️⃣4/🪆️subsets/✳️any/🚪️io/column-depth-source.ts";
 import {proveMaterialReplacement} from "./material-replace-proof.ts";
 import {materialReplacementSpan} from "./material-replace-source.ts";
 import {decodeIfc2x3} from "../🟦️.ts";
@@ -41,7 +43,11 @@ type PrivateMaterialEvent={kind:"material-name";product:bigint;relation:bigint;m
 type PrivateMaterialChange={kind:"material-name";id:bigint;product:bigint;relation:bigint;material:bigint;value:string;unchanged?:true};
 type MaterialReplaceEvent={kind:"material-replacement";product:bigint;relation:bigint;original:bigint;replacement:bigint;sourceOriginal:bigint;index:number;slot:number};
 type MaterialReplaceChange={kind:"material-replacement";id:bigint;product:bigint;relation:bigint;original:bigint;replacement:bigint;sourceOriginal:bigint;value:bigint};
-type HistoryEvent=NameEvent|HeaderEvent|PrivateLabelEvent|PrivateScalarEvent|ForkEvent|PrivateMaterialEvent|MaterialReplaceEvent;
+type WallDepthEvent={kind:"wall-depth";product:bigint;solid:bigint;representation:bigint;sourceOriginal:string;before:string;after:string};
+type WallDepthScene=Awaited<ReturnType<typeof proveWallDepth>>["scene"];
+type WallDepthChange={kind:"wall-depth";id:bigint;product:bigint;representation:bigint;value:string;sourceOriginal:string;scene:WallDepthScene;unchanged?:true};
+type WallDepthPrepared={token:string;revision:string;snapshot:Ifc2x3Snapshot;candidate:Ifc2x3Snapshot;direction:"set"|"undo"|"redo";event:WallDepthEvent;scene:WallDepthScene};
+type HistoryEvent=WallDepthEvent|NameEvent|HeaderEvent|PrivateLabelEvent|PrivateScalarEvent|ForkEvent|PrivateMaterialEvent|MaterialReplaceEvent;
 
 /** 🏛️ Identify project and spatial declarations with an occurrence LongName. */
 export function ifc2x3SupportsLongName(typeName: string): boolean {
@@ -50,7 +56,7 @@ export function ifc2x3SupportsLongName(typeName: string): boolean {
 
 /** 🧵️ Own one private snapshot and its monotonic revision namespace inside a worker. */
 export class Ifc2x3NameOwner {
- #snapshot:Ifc2x3Snapshot;#source:string|undefined;#materialOriginal=new Map<bigint,bigint>();#highestForkId=0n;readonly #owner=crypto.randomUUID();#revision=0n;#undo:HistoryEvent[]=[];#redo:HistoryEvent[]=[];
+ #snapshot:Ifc2x3Snapshot;#wallDepth=new Map<bigint,string>();#wallPrepared:WallDepthPrepared|undefined;#source:string|undefined;#materialOriginal=new Map<bigint,bigint>();#highestForkId=0n;readonly #owner=crypto.randomUUID();#revision=0n;#undo:HistoryEvent[]=[];#redo:HistoryEvent[]=[];
  constructor(snapshot:Ifc2x3Snapshot){this.#snapshot=structuredClone(snapshot);}
  static openSource(source:string,options:Parameters<typeof decodeIfc2x3>[1]={}){const model=decodeIfc2x3(source,options),owner=new Ifc2x3NameOwner(model);owner.#source=source;return {model,owner}}
  get revision():string{return `${this.#owner}:${this.#revision}`;}
@@ -85,8 +91,76 @@ export class Ifc2x3NameOwner {
 
  async commitIdentifierFork(revision:string,token:object,control:PrivateLabelControl):Promise<ForkChange>{this.#check(revision);const sealed=forkSeals.get(token);if(!sealed||sealed.owner!==this||sealed.revision!==revision)throw Error("ifc.fork.authority");forkSeals.delete(token);const result=await this.#applyFork(sealed.event,"set",revision,control);if(sealed.event.newProperty>this.#highestForkId)this.#highestForkId=sealed.event.newProperty;return result}
  async #applyFork(event:ForkEvent,direction:"set"|"undo"|"redo",revision:string,control:PrivateLabelControl):Promise<ForkChange>{this.#check(revision);const captured=this.#snapshot,original=captured.document.instances,undo=direction==="undo",set=original[event.setIndex],source=original[event.propertyIndex];if(original.length>131072||!set||set.id!==event.set||set.entities.length!==1||set.entities[0]?.typeName!=="IFCPROPERTYSET"||!source||source.id!==event.property||!forkEqual(source,event.original))throw Error("ifc.fork.stale");const members=set.entities[0].arguments[4],afterMembers=event.membersBefore.map(id=>id===event.property?event.newProperty:id),expected=undo?afterMembers:event.membersBefore;if(members?.kind!=="list"||members.values.length!==expected.length||members.values.some((value,index)=>value.kind!=="ref"||value.value!==expected[index]))throw Error("ifc.fork.stale");control.signal.throwIfAborted();const records=new Array<typeof original[number]>(original.length);let found=-1;for(let i=0;i<original.length;i++){records[i]=original[i]!;if(original[i]!.id===event.newProperty){if(found!==-1)throw Error("ifc.fork.identity");found=i}if((i+1)%256===0){control.progress("edition-fork-copy",i+1,original.length);await control.yieldControl();control.signal.throwIfAborted();this.#check(revision);if(captured!==this.#snapshot)throw Error("ifc.fork.stale")}}if(undo?(found!==original.length-1||!forkEqual(records[found],event.created)):found!==-1)throw Error("ifc.fork.identity");if(direction==="undo"&&this.#undo.at(-1)!==event||direction==="redo"&&this.#redo.at(-1)!==event)throw Error("ifc.fork.history");const args=set.entities[0].arguments.slice();args[4]={kind:"list",values:(undo?event.membersBefore:afterMembers).map(value=>({kind:"ref" as const,value}))};records[event.setIndex]={...set,entities:[{...set.entities[0],arguments:args}]};if(undo)records.pop();else records.push(structuredClone(event.created));control.signal.throwIfAborted();this.#check(revision);if(captured!==this.#snapshot)throw Error("ifc.fork.stale");this.#snapshot={...captured,document:{...captured.document,instances:records}};this.#revision++;if(direction==="set"){this.#undo.push(event);this.#redo=[]}else if(undo){this.#undo.pop();this.#redo.push(event)}else{this.#redo.pop();this.#undo.push(event)}return{kind:"fork-property",product:event.product,relation:event.relation,set:event.set,property:event.property,newProperty:event.newProperty,before:event.before,after:event.after,membersBefore:event.membersBefore,direction}}
- async undoControlled(revision:string,control:PrivateLabelControl):Promise<Ifc2x3NameChange|Ifc2x3FileNameChange|PrivateLabelChange|PrivateScalarChange|ForkChange|PrivateMaterialChange|MaterialReplaceChange>{this.#check(revision);const event=this.#undo.at(-1);return event?.kind==="material-replacement"?await this.#applyMaterialReplacement(event,"undo",revision,control):event?.kind==="material-name"?await this.#applyPrivateMaterial(event,"undo",revision,control):event?.kind==="fork-property"?await this.#applyFork(event,"undo",revision,control):event?.kind==="property-scalar"?await this.#applyPrivateScalar(event,"undo",revision,control):event?.kind==="property"?await this.#applyPrivateLabel(event,"undo",revision,control):this.undo(revision);}
- async redoControlled(revision:string,control:PrivateLabelControl):Promise<Ifc2x3NameChange|Ifc2x3FileNameChange|PrivateLabelChange|PrivateScalarChange|ForkChange|PrivateMaterialChange|MaterialReplaceChange>{this.#check(revision);const event=this.#redo.at(-1);return event?.kind==="material-replacement"?await this.#applyMaterialReplacement(event,"redo",revision,control):event?.kind==="material-name"?await this.#applyPrivateMaterial(event,"redo",revision,control):event?.kind==="fork-property"?await this.#applyFork(event,"redo",revision,control):event?.kind==="property-scalar"?await this.#applyPrivateScalar(event,"redo",revision,control):event?.kind==="property"?await this.#applyPrivateLabel(event,"redo",revision,control):this.redo(revision);}
+ async undoControlled(revision:string,control:PrivateLabelControl):Promise<Ifc2x3NameChange|Ifc2x3FileNameChange|PrivateLabelChange|PrivateScalarChange|ForkChange|PrivateMaterialChange|MaterialReplaceChange|WallDepthChange>{this.#check(revision);const event=this.#undo.at(-1);if(event?.kind==="wall-depth"){const prepared=await this.prepareWallDepthHistory(revision,"undo",control);if("nonDepth" in prepared||"unchanged" in prepared)throw Error("ifc.wall-depth.history");return await this.commitWallDepth(revision,prepared.token,control)}return event?.kind==="material-replacement"?await this.#applyMaterialReplacement(event,"undo",revision,control):event?.kind==="material-name"?await this.#applyPrivateMaterial(event,"undo",revision,control):event?.kind==="fork-property"?await this.#applyFork(event,"undo",revision,control):event?.kind==="property-scalar"?await this.#applyPrivateScalar(event,"undo",revision,control):event?.kind==="property"?await this.#applyPrivateLabel(event,"undo",revision,control):this.undo(revision);}
+ async redoControlled(revision:string,control:PrivateLabelControl):Promise<Ifc2x3NameChange|Ifc2x3FileNameChange|PrivateLabelChange|PrivateScalarChange|ForkChange|PrivateMaterialChange|MaterialReplaceChange|WallDepthChange>{this.#check(revision);const event=this.#redo.at(-1);if(event?.kind==="wall-depth"){const prepared=await this.prepareWallDepthHistory(revision,"redo",control);if("nonDepth" in prepared||"unchanged" in prepared)throw Error("ifc.wall-depth.history");return await this.commitWallDepth(revision,prepared.token,control)}return event?.kind==="material-replacement"?await this.#applyMaterialReplacement(event,"redo",revision,control):event?.kind==="material-name"?await this.#applyPrivateMaterial(event,"redo",revision,control):event?.kind==="fork-property"?await this.#applyFork(event,"redo",revision,control):event?.kind==="property-scalar"?await this.#applyPrivateScalar(event,"redo",revision,control):event?.kind==="property"?await this.#applyPrivateLabel(event,"redo",revision,control):this.redo(revision);}
+ /** 📐 Prepare a native wall edit without publishing geometry or history. */
+ async prepareWallDepth(revision:string,request:{product:bigint;value:string},control:PrivateLabelControl){
+  this.#check(revision);
+  const source=this.#source,snapshot=this.#snapshot;
+  if(source===undefined)throw Error("ifc.wall-depth.source");
+  const proof=await proveWallDepth(snapshot,request.product,revision,()=>this.revision,control);
+  const span=await depthSpan(source,proof.solid,control);
+  const before=this.#wallDepth.get(proof.solid)??span.raw;
+  const event:WallDepthEvent={kind:"wall-depth",product:request.product,solid:proof.solid,representation:proof.body,sourceOriginal:span.raw,before,after:request.value};
+  return this.#prepareWallDepth(revision,snapshot,event,"set",proof,control);
+ }
+
+ async #prepareWallDepth(revision:string,snapshot:Ifc2x3Snapshot,event:WallDepthEvent,direction:"set"|"undo"|"redo",proof:Awaited<ReturnType<typeof proveWallDepth>>,control:PrivateLabelControl){
+  control.signal.throwIfAborted();
+  this.#check(revision);
+  const undo=direction==="undo",current=undo?event.after:event.before,next=undo?event.before:event.after;
+  if(snapshot!==this.#snapshot||proof.solid!==event.solid||proof.body!==event.representation||(this.#wallDepth.get(event.solid)??event.sourceOriginal)!==current)throw Error("ifc.wall-depth.stale");
+  if(!/^(?:\d+\.\d*|\d*\.\d+)(?:[Ee][+-]?\d+)?$/u.test(next)||next.length>128||!Number.isFinite(Number(next))||Number(next)<=0)throw Error("ifc.wall-depth.value");
+  if(next===current)return {unchanged:true as const,product:event.product,representation:event.representation,scene:structuredClone(proof.scene)};
+  if(!this.#wallDepth.has(event.solid)&&this.#wallDepth.size>=32)throw Error("ifc.wall-depth.capacity");
+  const instances=snapshot.document.instances.slice(),index=instances.findIndex(item=>item.id===event.solid);
+  const instance=instances[index],entity=instance?.entities[0],args=entity?.arguments.slice();
+  if(!instance||instance.entities.length!==1||entity?.typeName!=="IFCEXTRUDEDAREASOLID"||args?.[3]?.kind!=="real")throw Error("ifc.wall-depth.source");
+  const parsed=parsePositiveDecimal(next);
+  args[3]={kind:"real",value:{negative:false,coefficient:parsed.coefficient,scale:0,exponent:parsed.exponent}};
+  instances[index]={...instance,entities:[{...entity,arguments:args}]};
+  const candidate={...snapshot,document:{...snapshot.document,instances}};
+  const projected=await proveWallDepth(candidate,event.product,revision,()=>this.revision,control);
+  this.#check(revision);
+  control.signal.throwIfAborted();
+  if(snapshot!==this.#snapshot||projected.body!==event.representation||projected.solid!==event.solid)throw Error("ifc.wall-depth.stale");
+  const token=crypto.randomUUID();
+  this.#wallPrepared={token,revision,snapshot,candidate,direction,event,scene:projected.scene};
+  return {token,product:event.product,representation:event.representation,solid:event.solid,sourceOriginal:event.sourceOriginal,scene:structuredClone(projected.scene)};
+ }
+
+ /** ↩️ Prepare the shared next wall-depth history event for an atomic view update. */
+ async prepareWallDepthHistory(revision:string,direction:"undo"|"redo",control:PrivateLabelControl){
+  this.#check(revision);
+  const snapshot=this.#snapshot,source=this.#source,event=(direction==="undo"?this.#undo:this.#redo).at(-1);
+  if(event?.kind!=="wall-depth")return {nonDepth:true as const};
+  if(source===undefined)throw Error("ifc.wall-depth.source");
+  const proof=await proveWallDepth(snapshot,event.product,revision,()=>this.revision,control);
+  if((await depthSpan(source,event.solid,control)).raw!==event.sourceOriginal)throw Error("ifc.wall-depth.source");
+  return this.#prepareWallDepth(revision,snapshot,event,direction,proof,control);
+ }
+
+ /** 🧾 Publish a previously proved sparse depth event only after the caller staged the view. */
+ async commitWallDepth(revision:string,token:string,control:PrivateLabelControl){
+  this.#check(revision);
+  const prepared=this.#wallPrepared;
+  if(!prepared||prepared.token!==token||prepared.revision!==revision||prepared.snapshot!==this.#snapshot)throw Error("ifc.wall-depth.stale");
+  this.#wallPrepared=undefined;
+  control.signal.throwIfAborted();
+  const {event,direction}=prepared,undo=direction==="undo",value=undo?event.before:event.after;
+  if(undo&&this.#undo.at(-1)!==event||direction==="redo"&&this.#redo.at(-1)!==event)throw Error("ifc.wall-depth.stale");
+  this.#snapshot=prepared.candidate;
+  if(value===event.sourceOriginal)this.#wallDepth.delete(event.solid);
+  else this.#wallDepth.set(event.solid,value);
+  if(direction==="set"){this.#undo.push(event);this.#redo=[];}
+  else if(undo){this.#undo.pop();this.#redo.push(event);}
+  else{this.#redo.pop();this.#undo.push(event);}
+  this.#revision++;
+  return {kind:"wall-depth" as const,id:event.solid,product:event.product,representation:event.representation,value,sourceOriginal:event.sourceOriginal,scene:prepared.scene};
+ }
+ depthHistoryPending(direction:"undo"|"redo"){return (direction==="undo"?this.#undo:this.#redo).at(-1)?.kind==="wall-depth"}
+ async inspectWallDepth(revision:string,product:bigint,control:PrivateLabelControl){this.#check(revision);const source=this.#source,snapshot=this.#snapshot;if(source===undefined)throw Error("ifc.wall-depth.source");const proof=await proveWallDepth(snapshot,product,revision,()=>this.revision,control),span=await depthSpan(source,proof.solid,control);this.#check(revision);if(snapshot!==this.#snapshot)throw Error("ifc.wall-depth.stale");return {revision,product,solid:proof.solid,representation:proof.body,value:this.#wallDepth.get(proof.solid)??span.raw,scale10:proof.scale10}}
+ async setWallDepth(revision:string,request:{product:bigint;value:string},control:PrivateLabelControl){const prepared=await this.prepareWallDepth(revision,request,control);if("unchanged" in prepared)return {kind:"wall-depth" as const,id:0n,product:request.product,representation:prepared.representation,value:request.value,sourceOriginal:request.value,scene:prepared.scene,unchanged:true as const};return this.commitWallDepth(revision,prepared.token,control)}
  snapshot():Ifc2x3Snapshot{return structuredClone(this.#snapshot);}
  #check(revision:string):void{if(revision!==this.revision)throw Error("ifc2x3.name.stale-revision");}
  #location(id:bigint,field:"name"|"description"|"objectType"|"tag"|"longName"="name"){let index=-1;for(let i=0;i<this.#snapshot.document.instances.length;i++)if(this.#snapshot.document.instances[i]!.id===id){if(index!==-1)throw Error("ifc2x3.name.identity");index=i;}if(index<0)throw Error("ifc2x3.name.identity");const item=this.#snapshot.document.instances[index]!;if(item.entities.length!==1)throw Error("ifc2x3.name.identity");const entity=item.entities[0]!;if(field==="tag"&&!ifc2x3IsSubtype(entity.typeName,"IFCELEMENT"))throw Error("ifc.tag.declaration");if(field==="longName"&&!ifc2x3SupportsLongName(entity.typeName))throw Error("ifc.long-name.declaration");const attributes=ifc2x3AttributeDeclarations(entity.typeName),names=attributes?.map((attribute,i)=>({attribute,i})).filter(row=>row.attribute.name===(field==="name"?"Name":field==="description"?"Description":field==="objectType"?"ObjectType":field==="tag"?"Tag":"LongName"))??[];if(names.length!==1||names[0]!.attribute.derived||(field==="description"&&(names[0]!.attribute.typeExpr.kind!=="named"||names[0]!.attribute.typeExpr.name!=="IFCTEXT"))||(field==="objectType"&&(names[0]!.attribute.typeExpr.kind!=="named"||names[0]!.attribute.typeExpr.name!=="IFCLABEL"))||(field==="tag"&&(!names[0]!.attribute.optional||names[0]!.attribute.typeExpr.kind!=="named"||names[0]!.attribute.typeExpr.name!=="IFCIDENTIFIER"))||(field==="longName"&&(!names[0]!.attribute.optional||names[0]!.attribute.typeExpr.kind!=="named"||names[0]!.attribute.typeExpr.name!=="IFCLABEL")))throw Error("ifc2x3.name.declaration");const slot=names[0]!.i,value=entity.arguments[slot];if(!value||(value.kind!=="str"&&value.kind!=="unset")||value.kind==="unset"&&!names[0]!.attribute.optional)throw Error("ifc2x3.name.value");return{index,slot,value,optional:names[0]!.attribute.optional};}
@@ -100,6 +174,6 @@ export class Ifc2x3NameOwner {
  #header():string{const value=this.#snapshot.document.header.fileName[0];if(value?.kind!=="str")throw Error("ifc2x3.header.file-name");return value.value;}
  #applyHeader(expected:string,value:string):void{if(this.#header()!==expected)throw Error("ifc2x3.header.target-changed");const header=this.#snapshot.document.header,fileName=header.fileName.slice();fileName[0]={kind:"str",value};this.#snapshot={...this.#snapshot,document:{...this.#snapshot.document,header:{...header,fileName}}};this.#revision++;}
  setFileName(revision:string,value:string):Ifc2x3FileNameChange{this.#check(revision);if(typeof value!=="string")throw Error("ifc2x3.header.input");for(const char of value){const c=char.codePointAt(0)!;if(c>=0xd800&&c<=0xdfff)throw Error("ifc.header.invalid-scalar");}const before=this.#header();this.#applyHeader(before,value);this.#undo.push({kind:"header",before,after:value});this.#redo=[];return{kind:"header",field:"fileName",value};}
- undo(revision:string):Ifc2x3NameChange|Ifc2x3FileNameChange|PrivateLabelChange{this.#check(revision);const event=this.#undo.at(-1);if(!event)throw Error("ifc2x3.name.no-undo");if(event.kind==="property"||event.kind==="property-scalar"||event.kind==="fork-property"||event.kind==="material-name"||event.kind==="material-replacement")throw Error("ifc.label.controlled");if(event.kind==="header"){this.#applyHeader(event.after,event.before);this.#undo.pop();this.#redo.push(event);return{kind:"header",field:"fileName",value:event.before};}this.#apply(event.id,event.after,event.before,event.field);this.#undo.pop();this.#redo.push(event);const value=event.before.kind==="str"?event.before.value:null;return event.field!=="name"?{id:event.id,field:event.field,value}:{id:event.id,value};}
- redo(revision:string):Ifc2x3NameChange|Ifc2x3FileNameChange|PrivateLabelChange{this.#check(revision);const event=this.#redo.at(-1);if(!event)throw Error("ifc2x3.name.no-redo");if(event.kind==="property"||event.kind==="property-scalar"||event.kind==="fork-property"||event.kind==="material-name"||event.kind==="material-replacement")throw Error("ifc.label.controlled");if(event.kind==="header"){this.#applyHeader(event.before,event.after);this.#redo.pop();this.#undo.push(event);return{kind:"header",field:"fileName",value:event.after};}this.#apply(event.id,event.before,event.after,event.field);this.#redo.pop();this.#undo.push(event);const value=event.after.kind==="str"?event.after.value:null;return event.field!=="name"?{id:event.id,field:event.field,value}:{id:event.id,value};}
+ undo(revision:string):Ifc2x3NameChange|Ifc2x3FileNameChange|PrivateLabelChange{this.#check(revision);const event=this.#undo.at(-1);if(!event)throw Error("ifc2x3.name.no-undo");if(event.kind==="wall-depth"||event.kind==="property"||event.kind==="property-scalar"||event.kind==="fork-property"||event.kind==="material-name"||event.kind==="material-replacement")throw Error("ifc.label.controlled");if(event.kind==="header"){this.#applyHeader(event.after,event.before);this.#undo.pop();this.#redo.push(event);return{kind:"header",field:"fileName",value:event.before};}this.#apply(event.id,event.after,event.before,event.field);this.#undo.pop();this.#redo.push(event);const value=event.before.kind==="str"?event.before.value:null;return event.field!=="name"?{id:event.id,field:event.field,value}:{id:event.id,value};}
+ redo(revision:string):Ifc2x3NameChange|Ifc2x3FileNameChange|PrivateLabelChange{this.#check(revision);const event=this.#redo.at(-1);if(!event)throw Error("ifc2x3.name.no-redo");if(event.kind==="wall-depth"||event.kind==="property"||event.kind==="property-scalar"||event.kind==="fork-property"||event.kind==="material-name"||event.kind==="material-replacement")throw Error("ifc.label.controlled");if(event.kind==="header"){this.#applyHeader(event.before,event.after);this.#redo.pop();this.#undo.push(event);return{kind:"header",field:"fileName",value:event.after};}this.#apply(event.id,event.before,event.after,event.field);this.#redo.pop();this.#undo.push(event);const value=event.after.kind==="str"?event.after.value:null;return event.field!=="name"?{id:event.id,field:event.field,value}:{id:event.id,value};}
 }

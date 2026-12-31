@@ -1,0 +1,21 @@
+{
+  "action": {
+    "name": "gltfExportCopy",
+    "scope": "s.stdio.gltf@2.0/*#editor",
+    "version": 1
+  },
+  "cases": [
+    {
+      "language": "English",
+      "warning": "This model includes content from a GLB with unrecognized chunks. Exported copies omit those chunks. Keep the original GLB.",
+      "glb": "Export GLB copy",
+      "gltf": "Export glTF copy"
+    },
+    {
+      "language": "German",
+      "warning": "Dieses Modell enthält Inhalte aus einer GLB-Datei mit unbekannten Datenblöcken. Diese Blöcke fehlen in exportierten Kopien. Behalten Sie die ursprüngliche GLB-Datei.",
+      "glb": "GLB-Kopie exportieren",
+      "gltf": "glTF-Kopie exportieren"
+    }
+  ]
+}

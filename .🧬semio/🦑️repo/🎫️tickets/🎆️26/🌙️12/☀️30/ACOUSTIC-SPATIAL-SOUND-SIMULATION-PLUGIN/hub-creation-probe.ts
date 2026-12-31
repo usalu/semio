@@ -24,6 +24,7 @@ const editorActions = [
   { id: "setTemperature", query: "temperature", input: { temperature: 30 } },
   { id: "setAirAbsorption", query: "air absorption", input: { relativeHumidity: 80, airAbsorption: true } },
   { id: "setDimensions", query: "dimensions", input: { width: 9, depth: 7, height: 3 } },
+  { id: "setField", query: "edit room field", input: { group: "setDimensions", field: "height", value: "3.4", id: "" } },
   { id: "setAbsorption", query: "absorption", input: { boundary: "left", hz125: 0.15, hz250: 0.25, hz500: 0.35, hz1000: 0.45, hz2000: 0.55, hz4000: 0.65 } },
   { id: "moveSource", query: "move source", input: { id: "source-1", x: 3, y: 4, z: 1.5 } },
   { id: "moveReceiver", query: "move listener", input: { id: "receiver-1", x: 7, y: 5, z: 1.5 } },

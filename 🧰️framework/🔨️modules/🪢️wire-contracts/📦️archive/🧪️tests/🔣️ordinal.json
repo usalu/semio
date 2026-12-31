@@ -1,0 +1,9 @@
+[
+  {"ordinal":-1,"valid":false},
+  {"ordinal":0,"valid":true},
+  {"ordinal":127,"valid":true},
+  {"ordinal":128,"valid":true},
+  {"ordinal":4294967295,"valid":true},
+  {"ordinal":4294967296,"valid":false},
+  {"ordinal":0.5,"valid":false}
+]

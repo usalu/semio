@@ -202,6 +202,10 @@
           "de": "Quellformat"
         }
       }
+    },
+    "omittedOpaqueGlbChunks": {
+      "type": "boolean",
+      "x-semio-ui": { "label": { "en": "Omitted opaque GLB chunks", "de": "Nicht übernommene unbekannte GLB-Chunks" } }
     }
   },
   "$defs": {
@@ -4444,7 +4448,8 @@
         "extensionsRequired",
         "extensions",
         "extras",
-        "sourceForm"
+        "sourceForm",
+        "omittedOpaqueGlbChunks"
       ],
       "x-semio-formats": [
         "🔣️jsonschema",

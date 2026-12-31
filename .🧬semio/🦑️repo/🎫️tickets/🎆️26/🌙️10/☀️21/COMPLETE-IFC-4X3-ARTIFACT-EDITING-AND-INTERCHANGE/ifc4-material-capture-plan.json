@@ -1,0 +1,62 @@
+[
+  {
+    "file": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/4️⃣4/🪆️subsets/✳️any/🚪️io/🟦️.ts",
+    "before": "9dd1306ff9bfc56240610c9ccd208577cf1ff4f33c63add9fb9ec95974d6141f",
+    "after": "2d41da4d291ebd96ec58491682b92f1cf79fea4ee9ffb55374f106cea4505f2a",
+    "bytes": 7017
+  },
+  {
+    "file": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/4️⃣4/🪆️subsets/✳️any/🚪️io/name-owner.ts",
+    "before": "081bbbb96a4153e8b533181400470df8def10b4a25207b62be76dcee69445f86",
+    "after": "99ddea97b7a571b18e4847f78e4911ecebda82b3e63da3e287d403a5f967c050",
+    "bytes": 51250
+  },
+  {
+    "file": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/4️⃣4/🪆️subsets/✳️any/🚪️io/layer-usage-proof.ts",
+    "before": "cc12a1275cad83aa861d29fe84a0f7eeb0f59a2792499a021cac7beb3c542e71",
+    "after": "40294fb243c8fe55327803356c7b8adcf3b04c6a42bcf70193dd79b175e8eebd",
+    "bytes": 7003
+  },
+  {
+    "file": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/4️⃣4/🪆️subsets/✳️any/🚪️io/occurrence-material-proof.ts",
+    "before": "753c63ab7a8d6061afd8db155808c47f94dd2b0def40d76dbc3a8c9d5c957d93",
+    "after": "cc3966902aea2ccbbb4b372552f7a680778f2deabea254a196ddf39be9d57060",
+    "bytes": 4973
+  },
+  {
+    "file": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/4️⃣4/🪆️subsets/✳️any/🚪️io/type-layer-proof.ts",
+    "before": "53f5afde6821d944e0f04dc2d02febfc93d736183eac9c3afbb0295db4404c8f",
+    "after": "5b66743b90553a84faea3dc96b7afae664eea0195729a2e87fd4519b2bb958dd",
+    "bytes": 4502
+  },
+  {
+    "file": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/4️⃣4/🪆️subsets/✳️any/🚪️io/owned-material-tokens.ts",
+    "before": null,
+    "after": "31bd805bc1d102a00c5356de0032af08bce4b521a61d01557348cfa3547d8882",
+    "bytes": 3638
+  },
+  {
+    "file": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧪️prototype/edition.ts",
+    "before": "9086f6df72d33529bcaeb93d0cae3d24f313b8a3a24f42063112b63b4041e663",
+    "after": "4ba884f7d5753e0975b20368e6dbc24111decde701470ca0cac82c0387dc1b7d",
+    "bytes": 53838
+  },
+  {
+    "file": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧪️prototype/material-inspector.ts",
+    "before": "0e5618d6716b27b883457d207adde808f448310436ce57dbf05b378f496c2467",
+    "after": "8b0bf1d8b735973b109a5b2f1cbb66ac454d21d08e03c7422dc04bdbac6aa2d0",
+    "bytes": 15271
+  },
+  {
+    "file": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧪️prototype/material-panel.ts",
+    "before": "c1afcdf1ac2aae98239703a70c9aedd4fefe55c0efef42f96eb98971cb7c0530",
+    "after": "7ef0da3e8cc6325b9caf021a5e5aacf33be781b9e23b15773274474da6b6cbb3",
+    "bytes": 18292
+  },
+  {
+    "file": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧪️prototype/app.ts",
+    "before": "d316bb50def40a367b3354667f2f91dded1a47327380aad001b00f0493ab56a3",
+    "after": "39373e0071f4d17b283fd2e5f248fa71d0c8c46aa9fed0765547f87a11dc422c",
+    "bytes": 386857
+  }
+]

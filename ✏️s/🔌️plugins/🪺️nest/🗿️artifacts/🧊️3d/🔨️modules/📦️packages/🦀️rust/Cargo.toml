@@ -17,6 +17,7 @@ path = "🦀️.rs"
 
 [dependencies]
 semio-s-artifact-nest-3d-mut-any = { workspace = true }
+semio-s-artifact-nest-3d-core = { workspace = true }
 semio-os-command = { path = "../../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🎮️command/📦️packages/🦀️rust" }
 semio-framework-schema-state = { path = "../../../../../../../../🧰️framework/🔨️modules/🧬️schema/📶️state/📦️packages/🦀️rust" }
 semio-framework-schema-composition = { path = "../../../../../../../../🧰️framework/🔨️modules/🧬️schema/🧩️composition/📦️packages/🦀️rust" }

@@ -1,0 +1,8 @@
+{
+  "timeoutMilliseconds": 240000,
+  "rows": [
+    {"name": "inline python", "args": ["tools", "exec", "python", "--", "-c", "print(6*7)"], "output": "^42\\s*$"},
+    {"name": "formatter version", "args": ["tools", "exec", "rustfmt", "--", "--version"], "output": "^rustfmt \\d"},
+    {"name": "reserved run", "args": ["capacity", "run", "--memory=64", "--", "bun", "--version"], "output": "^\\d+\\.\\d+"}
+  ]
+}

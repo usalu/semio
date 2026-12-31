@@ -77,7 +77,8 @@
         "startCorner": "BottomLeft",
         "seed": 7
       },
-      "placements": []
+      "placements": [],
+      "waitingReservations": []
     }
   }
 }

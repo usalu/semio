@@ -5,107 +5,21 @@
   "type": "object",
   "additionalProperties": false,
   "x-semio-inverse-rows": {
-    "fixed": 2
+    "fixed": 1
   },
   "required": [
-    "part"
+    "id",
+    "edit"
   ],
   "properties": {
-    "part": {
-      "$ref": "#/definitions/Part",
-      "x-semio-ui": {
-        "widget": "record",
-        "role": "value",
-        "label": {
-          "en": "Part",
-          "de": "Teil"
-        },
-        "group": "value",
-        "order": 10
-      }
+    "id": {
+      "type": "string"
+    },
+    "edit": {
+      "$ref": "#/definitions/PartFieldEdit"
     }
   },
   "definitions": {
-    "Part": {
-      "type": "object",
-      "description": "One part to nest.",
-      "additionalProperties": false,
-      "required": [
-        "id",
-        "outline",
-        "holes",
-        "quantity",
-        "priority",
-        "value",
-        "orientation",
-        "mirrorable",
-        "allowedStockIds"
-      ],
-      "properties": {
-        "id": {
-          "type": "string"
-        },
-        "label": {
-          "type": "string"
-        },
-        "outline": {
-          "$ref": "#/definitions/Contour"
-        },
-        "holes": {
-          "type": "array",
-          "items": {
-            "$ref": "#/definitions/Contour"
-          }
-        },
-        "quantity": {
-          "type": "integer",
-          "minimum": 1,
-          "maximum": 4294967295
-        },
-        "priority": {
-          "type": "integer",
-          "minimum": -2147483648,
-          "maximum": 2147483647
-        },
-        "value": {
-          "type": "number"
-        },
-        "orientation": {
-          "$ref": "#/definitions/Orientation"
-        },
-        "mirrorable": {
-          "type": "boolean"
-        },
-        "grainDegrees": {
-          "type": "number"
-        },
-        "material": {
-          "type": "string"
-        },
-        "thickness": {
-          "type": "number",
-          "minimum": 0
-        },
-        "spacing": {
-          "type": "number",
-          "minimum": 0
-        },
-        "allowedStockIds": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          }
-        },
-        "group": {
-          "type": "string"
-        },
-        "minimumGrade": {
-          "type": "integer",
-          "minimum": 0,
-          "maximum": 4294967295
-        }
-      }
-    },
     "Contour": {
       "type": "object",
       "description": "A closed outline.",
@@ -313,6 +227,413 @@
           }
         }
       }
+    },
+    "PartFieldEdit": {
+      "description": "One guarded field transition.",
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "expected",
+            "replacement"
+          ],
+          "properties": {
+            "kind": {
+              "const": "label"
+            },
+            "expected": {
+              "oneOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "replacement": {
+              "oneOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "expected",
+            "replacement"
+          ],
+          "properties": {
+            "kind": {
+              "const": "outline"
+            },
+            "expected": {
+              "$ref": "#/definitions/Contour"
+            },
+            "replacement": {
+              "$ref": "#/definitions/Contour"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "expected",
+            "replacement"
+          ],
+          "properties": {
+            "kind": {
+              "const": "holes"
+            },
+            "expected": {
+              "type": "array",
+              "items": {
+                "$ref": "#/definitions/Contour"
+              }
+            },
+            "replacement": {
+              "type": "array",
+              "items": {
+                "$ref": "#/definitions/Contour"
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "expected",
+            "replacement"
+          ],
+          "properties": {
+            "kind": {
+              "const": "priority"
+            },
+            "expected": {
+              "type": "integer",
+              "minimum": -2147483648,
+              "maximum": 2147483647
+            },
+            "replacement": {
+              "type": "integer",
+              "minimum": -2147483648,
+              "maximum": 2147483647
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "expected",
+            "replacement"
+          ],
+          "properties": {
+            "kind": {
+              "const": "value"
+            },
+            "expected": {
+              "type": "number"
+            },
+            "replacement": {
+              "type": "number"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "expected",
+            "replacement"
+          ],
+          "properties": {
+            "kind": {
+              "const": "orientation"
+            },
+            "expected": {
+              "$ref": "#/definitions/Orientation"
+            },
+            "replacement": {
+              "$ref": "#/definitions/Orientation"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "expected",
+            "replacement"
+          ],
+          "properties": {
+            "kind": {
+              "const": "mirrorable"
+            },
+            "expected": {
+              "type": "boolean"
+            },
+            "replacement": {
+              "type": "boolean"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "expected",
+            "replacement"
+          ],
+          "properties": {
+            "kind": {
+              "const": "grainDegrees"
+            },
+            "expected": {
+              "oneOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "replacement": {
+              "oneOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "expected",
+            "replacement"
+          ],
+          "properties": {
+            "kind": {
+              "const": "material"
+            },
+            "expected": {
+              "oneOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "replacement": {
+              "oneOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "expected",
+            "replacement"
+          ],
+          "properties": {
+            "kind": {
+              "const": "thickness"
+            },
+            "expected": {
+              "oneOf": [
+                {
+                  "type": "number",
+                  "minimum": 0
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "replacement": {
+              "oneOf": [
+                {
+                  "type": "number",
+                  "minimum": 0
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "expected",
+            "replacement"
+          ],
+          "properties": {
+            "kind": {
+              "const": "spacing"
+            },
+            "expected": {
+              "oneOf": [
+                {
+                  "type": "number",
+                  "minimum": 0
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "replacement": {
+              "oneOf": [
+                {
+                  "type": "number",
+                  "minimum": 0
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "expected",
+            "replacement"
+          ],
+          "properties": {
+            "kind": {
+              "const": "allowedStockIds"
+            },
+            "expected": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "replacement": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "expected",
+            "replacement"
+          ],
+          "properties": {
+            "kind": {
+              "const": "group"
+            },
+            "expected": {
+              "oneOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "replacement": {
+              "oneOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "expected",
+            "replacement"
+          ],
+          "properties": {
+            "kind": {
+              "const": "minimumGrade"
+            },
+            "expected": {
+              "oneOf": [
+                {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 4294967295
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "replacement": {
+              "oneOf": [
+                {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 4294967295
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          }
+        }
+      ]
     }
   }
 }

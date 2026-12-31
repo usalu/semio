@@ -7,6 +7,8 @@ export type OwnerPoolRunOptionsV1=Readonly<{
  capacity?:(ask:OwnerPoolCapacityAskV1)=>Promise<unknown>;siblings?:number;fleetRoot?:string;work?:unknown;status?:unknown;
  pollMilliseconds?:number;targetPollMilliseconds?:number;once?:boolean;driver?:unknown;childEntry?:string;spawn?:unknown;now?:()=>number;sleep?:(milliseconds:number,signal?:AbortSignal)=>Promise<void>;source?:OwnerPoolWaveSourceV1;
  priority?:number;observe?:unknown;revision?:unknown;starved?:unknown;ramp?:boolean;
+ /** 🏛️ The host name of a coordinator: it starts a child only for a wave this host published. */
+ ownHost?:string;
 }>;
 /** 💬️ Words one owner pool message in English and German. */
 export function ownerPoolTextV1(key:string,fields?:Readonly<Record<string,string|number>>):string;

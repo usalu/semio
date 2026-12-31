@@ -1,0 +1,23 @@
+[
+  {
+    "name": "same painted rectangle despite a small channel difference",
+    "offset": 0,
+    "width": 40,
+    "blue": 24,
+    "changed": 0
+  },
+  {
+    "name": "ten-pixel drift of a forty by twenty rectangle",
+    "offset": 10,
+    "width": 40,
+    "blue": 20,
+    "changed": 0.04
+  },
+  {
+    "name": "two-pixel shrink at the painted boundary",
+    "offset": 0,
+    "width": 38,
+    "blue": 20,
+    "changed": 0.004
+  }
+]

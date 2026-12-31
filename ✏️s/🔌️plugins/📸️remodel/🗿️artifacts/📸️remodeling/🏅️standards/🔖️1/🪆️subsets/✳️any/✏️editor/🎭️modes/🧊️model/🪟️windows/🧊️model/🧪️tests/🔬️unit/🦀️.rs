@@ -1,5 +1,5 @@
 use semio_s_artifact_remodel_remodeling_modes::editor::remodeling::modes::model::windows::model::*;
-use semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::{default_remodeling_scene, ByteBuffer, CameraPosePreview, CameraTrajectory, DenseCloud, Float32Buffer, MediaKind, MediaStream, RemodelingSnapshot, SparseCloud};
+use semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::{default_remodeling_scene, ByteBuffer, CameraCapture, CameraPosePreview, CameraTrajectory, DenseCloud, Float32Buffer, FrameRef, MediaKind, MediaStream, RemodelingSnapshot, SparseCloud};
 use semio_s_artifact_remodel_remodeling_modes::editor::remodeling::transient::RemodelingTransient;
 use semio_s_artifact_remodel_remodeling_io::standards::v1::subsets::any::io::seed_remodeling_mesh;
 use crate::editor::remodeling::unit_tests::context::{app, render as render_body};
@@ -38,8 +38,13 @@ async fn without_a_mesh_the_window_states_why_and_shows_no_placeholder() {
     let mut children = node.children.iter();
     let reason = semio_plugin::artifact_app_laws::built_carrier_text(children.next().expect("reason"));
     assert!(reason.contains("Noch nichts rekonstruiert"), "{reason}");
-    for command in ["importFrames", "importVideo", "importModel"] {
-        let button = format!("{:?}", children.next().expect("import button"));
+    let actions = children.next().expect("import action row");
+    let semio_ui_contract::LayoutSpec::Stack(layout) = &actions.layout else { panic!("import action row layout") };
+    assert_eq!(layout.axis, semio_ui_contract::Axis::Horizontal);
+    assert!(layout.wrap);
+    assert_eq!(actions.children.iter().count(), 3);
+    for (command, button) in ["importFrames", "importVideo", "importModel"].into_iter().zip(actions.children.iter()) {
+        let button = format!("{button:?}");
         assert!(button.contains(command), "{button}");
     }
     let scene: semio_plugin::World3dScene = semio_plugin::artifact_app_laws::built_surface_scene(children.next().expect("surface")).expect("model scene");
@@ -62,12 +67,18 @@ async fn the_display_mode_selects_shading_and_vertex_colours() {
 #[semio_framework_async_macros::async_test]
 async fn recovered_cameras_are_pickable_frustums_and_can_be_looked_through() {
     let mut scene = scene_with_a_box();
-    scene.results.trajectory = Some(CameraTrajectory { poses: (0..3).map(|at| CameraPosePreview { camera_id: format!("cam-{at}"), translation: [at as f32, 0.0, -4.0], ..Default::default() }).collect() });
+    let frames = (0..3).map(|index| FrameRef { index, asset_id: format!("left-{index}"), ..Default::default() }).collect();
+    scene.streams.push(MediaStream { id: "left".into(), name: "Left".into(), kind: MediaKind::ImageSequence, frames, ..Default::default() });
+    scene.results.trajectory = Some(CameraTrajectory { poses: (0..3).map(|at| CameraPosePreview {
+        camera_id: format!("cam-{at}"),
+        translation: [at as f32, 0.0, -4.0],
+        capture: Some(CameraCapture { stream_id: "left".into(), frame_index: at, asset_id: format!("left-{at}") }),
+        ..Default::default()
+    }).collect() });
     let mut config = RemodelingModelWindowConfig::default();
     config.layers.cameras = Some(true);
     let shown = view(&scene, &config);
     assert!(shown.instances_json.contains(r#""id":"cam-2""#) && shown.meshes_json.contains("edgePositions"));
-    scene.streams.push(MediaStream { id: "left".into(), name: "Left".into(), kind: MediaKind::ImageSequence, camera_id: None, sync_offset_ms: 0.0, fps_hint: 0.0, frames: Vec::new(), source: None });
     let cursor = RemodelingTransient { stream_id: Some("left".into()), frame_index: 1, ..Default::default() };
     config.view.viewing = true;
     let node = render(&scene, &config, &cursor, semio_plugin::Locale::En).expect("model surface");
@@ -257,6 +268,41 @@ async fn the_window_reconciles_whatever_the_size_of_the_result() {
     }
 }
 
+/// ⚖️ With 200 photos and a finished model every panel takes at most three quarters of the nodes and items one surface admits.
+#[semio_framework_async_macros::async_test]
+async fn every_panel_stays_far_inside_the_surface_limits() {
+    use semio_s_artifact_remodel_remodeling_editor_kit::editor::remodeling::terminology::RemodelingLabels;
+    use semio_s_artifact_remodel_remodeling_panels::editor::remodeling::panels;
+    use semio_ui_locale::{AppLabels, Locale, Terminology};
+    let _guard = semio_ui_runtime::surface_reconcile_registry_test_guard();
+    let mut scene = scene_of_a_run(100_000, true, true);
+    let frames = (0..200).map(|index| semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::FrameRef { index, timestamp_ms: f64::from(index), asset_id: format!("photo-{index}") }).collect();
+    scene.streams = vec![MediaStream { id: "desk".into(), name: "Desk".into(), kind: MediaKind::ImageSequence, camera_id: None, sync_offset_ms: 0.0, fps_hint: 0.0, frames, source: None }];
+    let view = semio_plugin::ViewModel::new(Locale::De, Terminology::Native);
+    let labels = RemodelingLabels::labels(Locale::De, Terminology::Native);
+    let windows = |body| semio_plugin::TreeWindows::for_body(&view, body);
+    let cursor = RemodelingTransient::default();
+    let config = RemodelingModelWindowConfig::default();
+    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+    let built = [
+        ("media", panels::media::render(&scene, labels, &windows(panels::media::REMODELING_PLAY_BODY_MEDIA))),
+        ("artifact", panels::document::render(&scene, labels, &windows(panels::document::REMODELING_PLAY_BODY_ARTIFACT))),
+        ("results", panels::results::render(&scene, labels, &windows(panels::results::REMODELING_PLAY_BODY_RESULTS))),
+        ("align", panels::align::render(&scene, &cursor, Locale::De)),
+        ("mesh", panels::mesh::render(&scene, &config.mesh_edit, Locale::De)),
+        ("export", panels::export::render(&scene, &cursor, &[], Locale::De)),
+        ("parameters", panels::parameters::render(&scene, Locale::De, &windows(panels::parameters::REMODELING_PLAY_BODY_PARAMETERS))),
+        ("calibration", panels::calibration::render(&scene, labels, &windows(panels::calibration::REMODELING_PLAY_BODY_CALIBRATION))),
+        ("tracks", panels::tracks::render(&scene, labels, &windows(panels::tracks::REMODELING_PLAY_BODY_TRACKS))),
+        ("quality", panels::quality::render(&scene, labels, Locale::De, &windows(panels::quality::REMODELING_PLAY_BODY_QC))),
+    ];
+    for (name, node) in built {
+        let tree = semio_plugin::built_to_component_tree(node.unwrap_or_else(|error| panic!("{name}: {error:?}")));
+        let usage = semio_ui_runtime_reconcile::fresh_surface_reconcile_usage("1:remodeling-panel", tree).unwrap_or_else(|fault| panic!("{name}: {fault:?}"));
+        assert!(usage.nodes <= 96 && usage.items <= 3_072, "{name}: {usage:?}");
+    }
+}
+
 /// 📼️ The window as the host publishes it while a run's trace is retained: the longest trace lane appended to its surface.
 fn traced(mut node: semio_plugin::BuiltNode) -> semio_plugin::BuiltNode {
     let surface = semio_plugin::tool_run_scene_surface(&mut node).expect("a scene surface");
@@ -326,4 +372,20 @@ async fn every_content_page_arrives_beside_the_trace_of_the_run() {
 async fn renders_a_world_3d_surface() {
     let mut app = app().await;
     assert!(render_body(&mut app, REMODELING_PLAY_BODY_MAIN).await.contains("world-3d"));
+}
+
+#[semio_framework_async_macros::async_test]
+async fn two_picked_points_are_measured_and_drawn() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/📏️distances.json")).expect("distance fixture");
+    for case in fixture["cases"].as_array().expect("cases") {
+        let expected = (case["en"].as_str().expect("en").to_string(), case["de"].as_str().expect("de").to_string());
+        assert_eq!(distance_texts(case["metres"].as_f64().expect("metres"), case["unit"].as_str()), Some(expected));
+    }
+    let scene = scene_with_a_box();
+    let drawn = |cursor: &RemodelingTransient| {
+        let node = render(&scene, &RemodelingModelWindowConfig::default(), cursor, semio_plugin::Locale::En).expect("model surface");
+        semio_plugin::artifact_app_laws::built_surface_scene(&node).expect("model scene").annotations
+    };
+    assert!(drawn(&RemodelingTransient { align_points: vec![0.0, 0.0, 0.0], ..Default::default() }).is_none());
+    assert!(drawn(&RemodelingTransient { align_points: vec![0.0, 0.0, 0.0, 1.0, 0.0, 0.0], ..Default::default() }).is_some());
 }

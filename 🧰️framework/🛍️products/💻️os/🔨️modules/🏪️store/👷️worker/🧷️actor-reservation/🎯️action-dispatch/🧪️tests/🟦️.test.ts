@@ -191,6 +191,18 @@ async function witnessDispatchFixture() {
  return {make, plain, request};
 }
 
+test("an admitted action waiting for a patch cannot enter a closed actor", async () => {
+  const { make, plain } = await witnessDispatchFixture(), actor = make();
+  let release!: () => void;
+  (actor.session as any).pendingUiPatch = { settled: new Promise<void>(resolve => { release = resolve; }) };
+  const pending = actor.dispatch.dispatchAction(plain);
+  actor.session.mutationBarrier.close();
+  (actor.session as any).pendingUiPatch = null;
+  release();
+  expect((await pending).outcome).toBe("rejected");
+  expect(actor.pages).toHaveLength(0);
+});
+
 test("worker refuses unavailable witness before invoking the guest",async()=>{
  const {make,request}=await witnessDispatchFixture();
  const unsupported=make(false);const refused=await unsupported.dispatch.dispatchAction(request);expect(refused.outcome).toBe("rejected");expect(refused.reason).toBe(`action-refused: ${COMMIT_WITNESS_UNAVAILABLE}`);expect(unsupported.allocated()).toBe(0);expect(unsupported.pages).toHaveLength(0);expect(unsupported.session.lastActionSequence).toBe(0);

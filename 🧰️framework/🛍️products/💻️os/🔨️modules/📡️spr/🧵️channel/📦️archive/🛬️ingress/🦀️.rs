@@ -12,6 +12,13 @@ use std::mem::size_of;
 pub const DOCUMENT_ARCHIVE_INGRESS_PAGE_BYTES: usize = 4096;
 pub type DocumentArchivePages = PagedBytes<{isize::MAX as usize}>;
 
+#[cfg(test)]
+#[path = "💰️admission/🦀️.rs"]
+mod admission;
+
+#[path = "🧾️receipt/🦀️.rs"]
+mod receipt;
+
 #[path = "📥️folder-load.rs"]
 pub mod folder_archive_load;
 
@@ -133,8 +140,18 @@ impl PagedDocumentArchiveIngress {
         bytes: &[u8],
         effect: &mut RetainedAllocationEffect<'_>,
     ) -> RetainedWorkOutcome<RetainedCloneProgress, OriginalRetirementFailure> {
+        self.step_inner(offset, bytes, false, effect)
+    }
+
+    fn step_inner(
+        &mut self,
+        offset: usize,
+        bytes: &[u8],
+        finishing: bool,
+        effect: &mut RetainedAllocationEffect<'_>,
+    ) -> RetainedWorkOutcome<RetainedCloneProgress, OriginalRetirementFailure> {
         let work = effect.performed_boundary();
-        let result = self.advance(offset, bytes, effect);
+        let result = self.advance(offset, bytes, finishing, effect);
         if result.is_err() && !matches!(self.phase, Phase::Ready | Phase::Cancelled | Phase::Taken) {
             self.phase = Phase::Refused;
         }
@@ -153,13 +170,14 @@ impl PagedDocumentArchiveIngress {
             self.phase = Phase::Refused;
             return RetainedWorkOutcome { work: 0, result: Err(invalid("archive source ended before its committed extent").into()) };
         }
-        self.step(self.accepted, &[], effect)
+        self.step_inner(self.accepted, &[], true, effect)
     }
 
     fn advance(
         &mut self,
         offset: usize,
         bytes: &[u8],
+        finishing: bool,
         effect: &mut RetainedAllocationEffect<'_>,
     ) -> Result<RetainedCloneProgress, OriginalRetirementFailure> {
         if self.phase == Phase::Cancelled {
@@ -178,6 +196,7 @@ impl PagedDocumentArchiveIngress {
         }
 
         if self.phase == Phase::Framed {
+            if !finishing { return Ok(Default::default()); }
             let copy = size_of::<Sha256>() + size_of::<[u8; 32]>();
             if !pay(effect, copy, 128, 1)? {
                 return Ok(Default::default());
@@ -203,12 +222,8 @@ impl PagedDocumentArchiveIngress {
                     Ok(PagedListReservationOutcome::Ready(progress)) => Ok(progress),
                     Ok(PagedListReservationOutcome::Denied) => Ok(Default::default()),
                     Err(PagedListReservationFailure::Work(error)) => Err(error.into()),
-                    Err(PagedListReservationFailure::Allocation { error, .. }) => {
-                        let progress = RetainedCloneProgress {
-                            copied_items: usize::from(error.allocated_bytes != 0),
-                            retained_capacity_bytes: error.allocated_bytes,
-                            ..Default::default()
-                        };
+                    Err(PagedListReservationFailure::Allocation { error, copied_bytes }) => {
+                        let progress = receipt::allocation_failure(copied_bytes, error.allocated_bytes);
                         Err(ValueError::from(error.refusal()).with_retained_progress(progress).into())
                     }
                 };

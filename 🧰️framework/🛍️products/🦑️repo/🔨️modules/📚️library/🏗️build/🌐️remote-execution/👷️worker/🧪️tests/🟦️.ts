@@ -341,6 +341,14 @@ test.skipIf(process.platform==="win32")("a full store ends a finished compile un
  expect(other.outcome,other.status.message).toBe("completed");expect(relieved.refusals).toBe(2);expect(outputOf(relieved,other.actionResult,"out/r.json")).toBe("ran");
 },60000);
 
+test("an output is opened when the store reads it: a store that refuses it unread leaves no open file behind, so a work folder that goes meanwhile ends no worker",async()=>{
+ const memory=new Memory(),directory=temporary(),refusing=Object.assign(Object.create(memory) as Memory,{write:async()=>{rmSync(join(directory,"work"),{recursive:true,force:true});throw new RemoteExecutionContentErrorV1(8,"Content store answered 507 for cas/x: Insufficient storage",undefined,507);}});
+ const tool=`#!${process.execPath}\nconst fs=require("fs");fs.mkdirSync("out",{recursive:true});fs.writeFileSync("out/r.json","ran");`,tools={rustc:{path:process.execPath,readable:[]}},loose:unknown[]=[],note=(error:unknown)=>{loose.push(error);};
+ process.on("uncaughtException",note);
+ try{const unit=await run(refusing,action(memory,{"p.js":tool},["@tool:rustc","p.js"],{},["out/r.json"]),directory,{tools});expect(unit.status.message).toContain("answered 507");await Bun.sleep(100);expect(loose).toEqual([]);}
+ finally{process.off("uncaughtException",note);}
+},60000);
+
 test("a worker never runs an action that requires a property it does not advertise, whatever scheduled it: the action's own platform is checked against the offer before anything is placed, control properties are not required, and a matching offer runs it",async()=>{
  const memory=new Memory(),directory=temporary(),root=memory.put(encodeProtobufV1(REAPI_V1.directory,{files:[{name:"p.js",digest:wire(memory.put(new TextEncoder().encode(SCRIPT))),is_executable:false}],directories:[],symlinks:[]}));
  const submit=(platform:readonly {name:string;value:string}[])=>{

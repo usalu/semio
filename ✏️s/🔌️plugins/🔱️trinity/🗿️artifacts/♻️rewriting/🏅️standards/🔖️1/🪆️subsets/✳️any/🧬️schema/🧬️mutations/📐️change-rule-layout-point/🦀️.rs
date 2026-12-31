@@ -44,13 +44,56 @@ where
     Op: protocol::ColdMutation<RewritingSnapshot, ReferenceDiff = RewritingDiff> + From<ChangeRuleLayoutPoint> + From<crate::standards::v1::subsets::any::schema::mutations::remove_rule_layout_point::RemoveRuleLayoutPoint>,
 {
     fn diff(&self, base: &RewritingSnapshot) -> protocol::MutationOutcome<RewritingDiff> {
-        super::diff::diff(self, base)
+        diff::diff(self, base)
     }
     fn inverse(&self, base: &RewritingSnapshot) -> Result<Vec<Op>, semio_framework_value::ValueError> {
     Ok({
-        super::inverse::inverse(self, base)?
+        inverse::inverse(self, base)?
     
     })
 }
 }
 //#endregion 🔖️Mutation
+
+pub mod diff {
+    //! 🔺️ Sparse diff builder for `ChangeRuleLayoutPoint`.
+    use crate::standards::v1::subsets::any::schema::diff::RewritingDiff;
+    use crate::standards::v1::subsets::any::schema::snapshot::RewritingSnapshot;
+    use replication::MapDelta;
+
+    //#region 🔖️Diff
+    pub fn diff(payload: &super::ChangeRuleLayoutPoint, base: &RewritingSnapshot) -> protocol::MutationOutcome<RewritingDiff> {
+        if base.rule_layout.get(&payload.key) == Some(&payload.new_point) {
+            return protocol::MutationOutcome::empty().warning("mutation.no-op", format!("Rule layout point \"{}\" is unchanged.", payload.key));
+        }
+        let layout = MapDelta::set(payload.key.clone(), payload.new_point);
+        protocol::MutationOutcome::new(RewritingDiff { rule_layout: Some(layout), ..Default::default() })
+    }
+    //#endregion 🔖️Diff
+
+}
+
+pub mod inverse {
+    //! ↩️ Inverse for `ChangeRuleLayoutPoint` — the OLD point looked up from BASE: `change` back to it
+    //! if the key existed, `remove` if it was previously absent.
+    use crate::standards::v1::subsets::any::schema::mutations::change_rule_layout_point::change_rule_layout_point;
+    use crate::standards::v1::subsets::any::schema::mutations::remove_rule_layout_point::remove_rule_layout_point;
+
+    use crate::standards::v1::subsets::any::schema::snapshot::RewritingSnapshot;
+
+    //#region 🔖️Inverse
+    pub fn inverse<Op>(payload: &super::ChangeRuleLayoutPoint, base: &RewritingSnapshot) -> Result<Vec<Op>, semio_framework_value::ValueError>
+    where
+        Op: From<crate::standards::v1::subsets::any::schema::mutations::change_rule_layout_point::ChangeRuleLayoutPoint> + From<crate::standards::v1::subsets::any::schema::mutations::remove_rule_layout_point::RemoveRuleLayoutPoint>,
+    {
+        Ok((|| {
+        match base.rule_layout.get(&payload.key) {
+            Some(old) => vec![change_rule_layout_point(payload.key.clone(), *old)],
+            None => vec![remove_rule_layout_point(payload.key.clone())],
+        }
+
+        })())
+    }
+    //#endregion 🔖️Inverse
+
+}

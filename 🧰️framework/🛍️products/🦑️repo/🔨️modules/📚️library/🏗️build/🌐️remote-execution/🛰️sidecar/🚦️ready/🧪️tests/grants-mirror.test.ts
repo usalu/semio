@@ -3,6 +3,7 @@ import {readFileSync} from "node:fs";
 import {join} from "node:path";
 import {createReadyMemoryMirrorV1,READY_POLICY_V1 as P} from "../🟦️.ts";
 import {PUBLISHED_GRANTS_FILE_V1,createPublishedGrantsSourceV1,publishedGrantsProblemsV1,type PublishedGrantsV1} from "../../../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🏆️published-grants/🟦️.ts";
+import {PUBLISHED_WAITERS_FILE_V1,createPublishedWaitersSourceV1} from "../../../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/⏳️published-waiters/🟦️.ts";
 import warden from "../../../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🧬️schema/🔣️.json" with {type:"json"};
 import {validateJsonSchemaSubset} from "../../../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 import {BUILD_HOST_CAPACITY_POLICY_V1} from "../../../../🌡️host-capacity/🎛️control/🟦️.ts";
@@ -42,4 +43,18 @@ test("without a source nothing else is written; a throwing writer for grants.jso
  release();await first;expect(slow.latest()?.count).toBe(1);
  const guarded=createReadyMemoryMirrorV1({store:"/store",origin:"w1",now:()=>NOW,ensure:()=>undefined,current:at=>({...state,atMs:at}) as never,write:file=>{if(file.endsWith(PUBLISHED_GRANTS_FILE_V1))throw Error("disk");files.set(file,"x");},grants:slow});
  expect(guarded.tick()).toBe(true);
+});
+
+test("waiters.json is written beside the others from its own source, and a writer that fails for it costs neither memory.json nor grants.json",async()=>{
+ const waiting={request:{id:"w",operation:"command",priority:"batch",minimumJobs:1,preferredJobs:1,fixedMegabytes:512,perJobMegabytes:0,cpuPerJob:1},arrivedAtMs:NOW-60_000,pid:7,startMs:1} as never;
+ for(const failing of [false,true]){
+  const files=new Map<string,string>();let clock=NOW,views=0;
+  const grants=createPublishedGrantsSourceV1({origin:"w1",policy:BUILD_HOST_CAPACITY_POLICY_V1,now:()=>clock,view:async()=>({host,grants:[grant("a",1000)]})}),waiters=createPublishedWaitersSourceV1({origin:"w1",policy:BUILD_HOST_CAPACITY_POLICY_V1,footprint:null,now:()=>clock,view:async()=>{views++;return{host,grants:[],waiters:[waiting]};},rows:async()=>[{pid:7,ppid:2,name:"bun",kilobytes:102400},{pid:2,ppid:1,name:"zsh",kilobytes:1}]});
+  const mirror=createReadyMemoryMirrorV1({store:"/store",origin:"w1",now:()=>clock,ensure:()=>undefined,current:at=>({...state,atMs:at}) as never,write:(file,text)=>{if(failing&&file.endsWith(PUBLISHED_WAITERS_FILE_V1))throw Error("disk full");files.set(file,text);},grants,waiters});
+  expect(mirror.tick()).toBe(true);expect(views).toBe(1);await Promise.all([grants.refresh(),waiters.refresh()]);
+  clock+=P.memoryMirrorMilliseconds;expect(mirror.tick()).toBe(true);
+  expect(files.has("/store/v1/origins/w1/"+PUBLISHED_GRANTS_FILE_V1)).toBe(true);expect(files.has("/store/v1/origins/w1/"+P.memoryMirrorName)).toBe(true);
+  if(failing)expect(files.has("/store/v1/origins/w1/"+PUBLISHED_WAITERS_FILE_V1)).toBe(false);
+  else expect(JSON.parse(files.get("/store/v1/origins/w1/"+PUBLISHED_WAITERS_FILE_V1)!)).toMatchObject({count:1,wantedMegabytes:512,programs:1,heldMegabytes:100,longest:[{waitingSeconds:60,callerAlive:true}]});
+ }
 });

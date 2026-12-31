@@ -240,7 +240,7 @@ function Action({ className, id, icon, text, pressed, as = "button", loading = f
       )}
       {...(props as any)}
     >
-      {inlineText ? <span className="text-tiny whitespace-nowrap">{inlineText}</span> : null}
+      {inlineText ? <span data-slot="inline-label" className="text-tiny whitespace-nowrap">{inlineText}</span> : null}
       {renderControlIcon(icon, "tiny")}
     </Comp>
   );

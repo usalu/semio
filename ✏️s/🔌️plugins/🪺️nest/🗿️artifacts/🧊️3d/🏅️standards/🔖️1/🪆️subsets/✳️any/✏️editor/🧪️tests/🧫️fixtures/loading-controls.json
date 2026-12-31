@@ -1,0 +1,11 @@
+{
+  "steps": [
+    0,
+    3
+  ],
+  "actions": [
+    "load-step-previous",
+    "load-step-next",
+    "load-step-all"
+  ]
+}

@@ -27,8 +27,8 @@ export const MEDIA_IMPORT_NOTICE_LABELS_V1: Readonly<Record<MediaImportNoticeV1[
     de: "„{file}“ wurde nicht importiert: Die Datei konnte nicht als Video gelesen werden.",
   },
   interrupted: {
-    en: "The import of “{file}” stopped with an error; none of its frames were kept.",
-    de: "Der Import von „{file}“ wurde mit einem Fehler abgebrochen; keines seiner Einzelbilder wurde übernommen.",
+    en: "The import of “{file}” stopped with an error. Check the imported frames before trying again.",
+    de: "Der Import von „{file}“ wurde mit einem Fehler abgebrochen. Prüfe die importierten Einzelbilder, bevor du es erneut versuchst.",
   },
 };
 

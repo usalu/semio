@@ -1,0 +1,8 @@
+[
+  {"name":"complete","preflight":["same"],"final":"same","accepted":true},
+  {"name":"unchanged repeated preflight","preflight":["same","same"],"final":"same","accepted":true},
+  {"name":"missing preflight","preflight":[],"final":"same","accepted":false},
+  {"name":"changed while collecting","preflight":["changed"],"final":"same","accepted":false},
+  {"name":"changed then restored","preflight":["changed","same"],"final":"same","accepted":false},
+  {"name":"changed during capture","preflight":["same"],"final":"changed","accepted":false}
+]

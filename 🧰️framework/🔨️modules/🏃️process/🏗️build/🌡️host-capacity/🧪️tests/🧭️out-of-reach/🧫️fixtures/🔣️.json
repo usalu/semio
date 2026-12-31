@@ -1,0 +1,54 @@
+{
+ "_comment": "Inputs hand-authored; every expectation is computed by the independent Python oracle (python3 🐍️.py), never by the TypeScript implementation. `worlds` follow g1-m18 on 30 December: a cargo call for 8930 MB on a 16 GB machine where about 5000 MB can come free; a reading is [second, MB that can really come free]. `gate` cases run a real holder on a 32 GB host (floor 6553 MB) beside one run that holds 8000 MB: with 6000 MB available, 7447 MB can come free.",
+ "leastMegabytes": 8930,
+ "windowSeconds": 1800,
+ "gapSeconds": 60,
+ "everySeconds": 30,
+ "worlds": [
+  { "name": "never a chance", "untilSeconds": 3600, "reachable": 5000, "blips": [], "silences": [] },
+  { "name": "one reading had the room", "untilSeconds": 3600, "reachable": 5000, "blips": [[900, 9000]], "silences": [] },
+  { "name": "a gap in the readings is not a chance lost", "untilSeconds": 3600, "reachable": 5000, "blips": [], "silences": [[600, 900]] },
+  { "name": "a short turn", "untilSeconds": 1500, "reachable": 5000, "blips": [], "silences": [] },
+  { "name": "the room is there", "untilSeconds": 3600, "reachable": 9000, "blips": [], "silences": [] }
+ ],
+ "published": [
+  { "machine": "g1-busy", "ageSeconds": 10, "count": 6, "room": 20000 },
+  { "machine": "g1-free", "ageSeconds": 10, "count": 0, "room": 9000 },
+  { "machine": "g1-stale", "ageSeconds": 900, "count": 0, "room": 30000 }
+ ],
+ "asked": [
+  { "need": 8930, "machine": "g1-free" },
+  { "need": 15000, "machine": "g1-busy" },
+  { "need": 25000, "machine": null }
+ ],
+ "kinds": [
+  {"name": "ordinary", "request": {}, "upgrade": false, "leftAlone": false},
+  {"name": "quiet", "request": {"quiet": true}, "upgrade": false, "leftAlone": true},
+  {"name": "elastic", "request": {"elastic": true}, "upgrade": false, "leftAlone": true},
+  {"name": "prerequisite", "request": {"prerequisite": true}, "upgrade": false, "leftAlone": true},
+  {"name": "upgrade", "request": {}, "upgrade": true, "leftAlone": true},
+  {"name": "service", "request": {"operation": "interactive-service"}, "upgrade": false, "leftAlone": true},
+  {"name": "holder", "request": {"holder": "grant-of-another"}, "upgrade": false, "leftAlone": true},
+  {"name": "growth", "request": {"label": "unit-growth:grant-of-a-unit"}, "upgrade": false, "leftAlone": true}
+ ],
+ "gate": {
+  "totalMegabytes": 32768,
+  "windowMilliseconds": 1500,
+  "heldMegabytes": 8000,
+  "availableMegabytes": 6000,
+  "startMegabytes": 20000,
+  "blipMegabytes": 12000,
+  "shrinkAfterMilliseconds": 300,
+  "elsewhereMegabytes": 24000,
+  "behind": { "availableMegabytes": 8000, "headMegabytes": 11000, "smallMegabytes": 512 },
+  "cases": [
+   { "name": "arrived two hours ago: the window runs from this process's first reading", "need": 11000, "queuedAgoMilliseconds": 7200000, "blip": false, "quiet": false, "refused": true },
+   { "name": "fewer jobs fit: the call is offered those instead of being refused", "need": 7000, "preferredJobs": 2, "opens": true, "blip": false, "quiet": false, "refused": false },
+   { "name": "never a chance", "need": 11000, "blip": false, "quiet": false, "refused": true },
+   { "name": "fewer memory per job is offered first", "need": 11000, "perJob": true, "blip": false, "quiet": false, "refused": false },
+   { "name": "one reading had the room: told only a whole window later", "need": 11000, "blip": true, "quiet": false, "refused": true },
+   { "name": "a quiet request is left alone", "need": 11000, "blip": false, "quiet": true, "refused": false },
+   { "name": "a request the machine could serve is left alone", "need": 7000, "blip": false, "quiet": false, "refused": false }
+  ]
+ }
+}

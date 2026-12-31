@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { cleanup, fireEvent, render, waitFor } from "@semio-tech/ui-react/test";
 import { afterEach, expect, it, vi } from "vitest";
 import { StorageLimitNoticeV1 } from "../🟦️.tsx";
@@ -6,7 +7,7 @@ import cases from "./notice.json";
 
 const store = vi.hoisted(() => ({
   current: { reached: true, explained: false, lost: false },
-  forgetUnstored: vi.fn(), seen: vi.fn(), export: vi.fn(), explained: vi.fn(),
+  seen: vi.fn(), export: vi.fn(), explained: vi.fn(),
 }));
 vi.mock("../🟦️.ts", async importOriginal => ({
   ...await importOriginal<typeof import("../🟦️.ts")>(),
@@ -15,10 +16,8 @@ vi.mock("../🟦️.ts", async importOriginal => ({
 
 afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 
-it.each(cases)("groups bounded recovery actions in $locale and preserves the unload guard on failure", async ({locale,actions}) => {
+it.each(cases)("groups bounded recovery actions in $locale without an unowned discard and keeps the unload guard", async ({locale,actions}) => {
   store.current = { reached: true, explained: false, lost: false };
-  store.forgetUnstored.mockRejectedValueOnce(new Error("storage"));
-  vi.spyOn(window, "confirm").mockReturnValue(true);
   const { getByRole } = render(<StorageLimitNoticeV1 locale={locale}><span /></StorageLimitNoticeV1>);
   const dialog = getByRole("alertdialog");
   expect(dialog.getAttribute("aria-labelledby")).toBeTruthy();
@@ -27,8 +26,7 @@ it.each(cases)("groups bounded recovery actions in $locale and preserves the unl
   expect(buttons.map(b=>b.dataset.semioStorageLimitAction)).toEqual(actions);
   fireEvent.click(buttons[0]!);
   expect(store.export).toHaveBeenCalledWith("svg");
-  fireEvent.click(buttons[3]!);
-  await waitFor(() => expect(getByRole("alert").textContent).toBeTruthy());
+  expect(dialog.querySelector('[data-semio-storage-limit-action="revert"]')).toBeNull();
   expect(window.dispatchEvent(new Event("beforeunload", { cancelable: true }))).toBe(false);
 });
 

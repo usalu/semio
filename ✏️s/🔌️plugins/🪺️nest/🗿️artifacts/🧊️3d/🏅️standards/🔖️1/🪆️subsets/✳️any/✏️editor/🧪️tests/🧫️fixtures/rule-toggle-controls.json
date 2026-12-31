@@ -1,0 +1,40 @@
+{
+  "options": [
+    {
+      "value": "false",
+      "en": "Off",
+      "de": "Aus"
+    },
+    {
+      "value": "true",
+      "en": "On",
+      "de": "Ein"
+    }
+  ],
+  "controls": [
+    {
+      "field": "gravity",
+      "en": "Gravity",
+      "de": "Schwerkraft",
+      "enabled": true
+    },
+    {
+      "field": "lifoUnload",
+      "en": "Enforce unload order",
+      "de": "Entladefolge einhalten",
+      "enabled": false
+    },
+    {
+      "field": "noInterlocking",
+      "en": "Prevent interlocking",
+      "de": "Verhaken verhindern",
+      "enabled": true
+    },
+    {
+      "field": "cavityNesting",
+      "en": "Parts in cavities",
+      "de": "Teile in Hohlräumen",
+      "enabled": false
+    }
+  ]
+}

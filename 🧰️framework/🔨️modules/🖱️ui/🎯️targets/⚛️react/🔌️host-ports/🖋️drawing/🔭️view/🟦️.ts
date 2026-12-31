@@ -1,10 +1,12 @@
 /** 🔭️ The camera-dependent part of a drawing: facet paints, line candidates, visibility, cleanup and fill regions. */
+import type { BoxBore } from "../✂️section/🪈️cylinder/bore-section.ts";
 import * as THREE from "three";
 import type { IconRenderRequest } from "@semio-tech/ui-styling";
-import { Occluders, classifyOutline, clipEdge, clipTriangle, projectPoint, type ClipPoint, type Point, type Span } from "../../📐️line-visibility/🟦️.ts";
+import { Occluders, classifyOutline, clipDepthPolygon, clipEdge, clipTriangle, projectPoint, type ClipPoint, type Point, type Span } from "../../📐️line-visibility/🟦️.ts";
 import { Cleanup, type LineClass } from "../../🧹️line-cleanup/🟦️.ts";
 import { DEPTH_TOLERANCE, Regions } from "../../🗺️fill-regions/🟦️.ts";
 import { Sampler, type Payload } from "../../../../../🎬️scene/📐️math/🧊️brep/🟦️.ts";
+import type { SphereCavitySection } from "../✂️section/🌐️sphere/cavities.ts";
 import { hatchSection, sectionPieces, type SectionPoint } from "../../✂️section-cut/🟦️.ts";
 import { HATCH_ANGLES, seesSection, type CutFace, type IconRenderSection } from "../✂️section/🟦️.ts";
 import { FacetPainter, surfaceColor, type Paint, type SurfaceColor } from "../🎨️paint/🟦️.ts";
@@ -28,6 +30,8 @@ type Triangle = readonly [Point, Point, Point];
 export interface IconBrepLinework {
   readonly source: THREE.Object3D;
   readonly payload: Payload;
+  readonly sphereCavities?: SphereCavitySection;
+  readonly boxBore?: BoxBore;
   readonly matrixWorld: () => readonly number[];
 }
 
@@ -190,16 +194,6 @@ export async function viewCaps({ camera, width, height, drawing, section, slices
   const project = (point: SectionPoint) => transform(matrix, point[0], point[1], point[2]);
   const surfaced = drawing.fill !== false && drawing.fillOpacity !== 0;
   const inks = new Map<string, SectionPath>();
-  const clipped = (points: readonly ClipPoint[]) => {
-    const kept: ClipPoint[] = [];
-    for (let index = 0; index < points.length; index++) {
-      const from = points[index]!, to = points[(index + 1) % points.length]!;
-      const a = from[2] + from[3], b = to[2] + to[3];
-      if (a >= 0) kept.push(from);
-      if (a >= 0 !== b >= 0) kept.push(from.map((value, axis) => value + (to[axis]! - value) * (a / (a - b))) as unknown as ClipPoint);
-    }
-    return kept.map((point) => projectPoint(point, width, height));
-  };
   for (const face of faces) {
     if (slices.due()) await slices.pause();
     const { target, ink, opacity } = face;
@@ -210,7 +204,20 @@ export async function viewCaps({ camera, width, height, drawing, section, slices
       const polygon = clipTriangle(triangle.map(project) as [ClipPoint, ClipPoint, ClipPoint]).map((point) => projectPoint(point, width, height));
       for (let index = 1; index + 1 < polygon.length; index++) triangles.push([polygon[0]!, polygon[index]!, polygon[index + 1]!]);
     }
-    const regions = face.regions.map((region) => region.map((loop) => clipped(loop.map(project)).map(([x, y]): Point2 => [x, y])).filter((loop) => loop.length > 2));
+    const regions: Point2[][][] = [];
+    for (const region of face.regions) {
+      const contours: Point2[][] = [];
+      for (const loop of region) {
+        if (slices.due()) await slices.pause();
+        const polygon = clipDepthPolygon(loop.map(project));
+        if (polygon.length >= 3) contours.push(polygon.map(point => {
+          const [x, y] = projectPoint(point, width, height);
+          return [x, y];
+        }));
+      }
+      if (contours.length) regions.push(contours);
+    }
+    if (!regions.length) continue;
     found.caps.push({ triangles, loops: regions.flat(), opacity });
     for (let loops of regions) {
       const angles = HATCH_ANGLES[section.hatch];
@@ -224,9 +231,11 @@ export async function viewCaps({ camera, width, height, drawing, section, slices
       if (section.hatch === "solid" || surfaced) found.paths.push({ target, paint: { color: section.hatch === "solid" ? ink : blank, opacity }, loops });
       for (const angle of angles) {
         const segments = await slices.drain(hatchSection(loops, spacing, angle, [-width / 2, -height / 2, width / 2, height / 2]));
-        let path = inks.get(`${target}|${ink}`);
+        if (!segments.length) continue;
+        const style = `${target}|${ink}|${opacity}`;
+        let path = inks.get(style);
         if (!path) {
-          inks.set(`${target}|${ink}`, (path = { target, paint: { color: ink, opacity: 1 }, loops: [] }));
+          inks.set(style, (path = { target, paint: { color: ink, opacity }, loops: [] }));
           found.hatches.push(path);
         }
         for (const segment of segments) path.loops.push(segment as Point2[]);
@@ -417,7 +426,8 @@ export async function viewLines(view: View, faces: Faces, caps: readonly Cap[], 
     }
   };
   await slices.drain(edges());
-  for (const { target, lines } of cuts) {
+  for (const { target, lines, shown } of cuts) {
+    if (!shown) continue;
     for (const [a, b] of lines) {
       if (slices.due()) await slices.pause();
       const segment = clipEdge([clip(a), clip(b)]);

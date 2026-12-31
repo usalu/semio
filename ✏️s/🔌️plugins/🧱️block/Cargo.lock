@@ -712,6 +712,7 @@ dependencies = [
  "semio-framework-3d-brep-vector",
  "semio-framework-mesh-engine",
  "semio-framework-number",
+ "semio-framework-pack-json",
  "semio-framework-value",
  "semio-framework-value-derive",
  "semio-framework-value-persistent",
@@ -4862,6 +4863,7 @@ dependencies = [
 name = "semio-os-store-engine-derived"
 version = "0.1.0"
 dependencies = [
+ "semio-framework-replication-ids",
  "semio-framework-value",
  "semio-framework-value-native-decoding",
  "semio-framework-value-native-decoding-loan",
@@ -6195,13 +6197,11 @@ name = "semio-plugin-decl-media"
 version = "0.1.0"
 dependencies = [
  "semio-framework",
- "semio-framework-hash",
  "semio-framework-job",
  "semio-framework-job-payload",
- "semio-framework-replication-command-ingress",
  "semio-framework-value",
  "semio-framework-value-native-owned",
- "semio-framework-value-persistent",
+ "semio-plugin-decl-media-ingress",
  "semio-plugin-decl-views",
  "semio-plugin-ownership",
  "semio-plugin-store-lifecycle",
@@ -6219,6 +6219,18 @@ dependencies = [
  "semio-plugin-decl-views",
  "semio-plugin-ownership",
  "semio-plugin-store-lifecycle",
+]
+
+[[package]]
+name = "semio-plugin-decl-media-ingress"
+version = "0.1.0"
+dependencies = [
+ "semio-framework",
+ "semio-framework-hash",
+ "semio-framework-job",
+ "semio-framework-replication-command-ingress",
+ "semio-framework-value",
+ "semio-framework-value-persistent",
 ]
 
 [[package]]
@@ -6409,6 +6421,7 @@ dependencies = [
  "semio-plugin-transient-publication",
  "semio-plugin-window-config",
  "semio-plugin-window-config-registry",
+ "semio-plugin-window-transient",
  "semio-ui-contract",
  "semio-ui-locale",
  "serde_json",

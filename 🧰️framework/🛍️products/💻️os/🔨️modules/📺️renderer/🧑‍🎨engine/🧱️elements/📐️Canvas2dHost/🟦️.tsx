@@ -30,6 +30,7 @@ import { useContextMenu } from "./🟠️context-menu/🟦️.tsx";
 export function Canvas2dHost({ node, onAction, requestContextMenu }: ComponentSceneHostProps) {
   const cancelKeyboardGesture = useRef<() => void>(() => {});
   const physicalContact = useRef(false);
+  const chartTouchTap = useRef<((clientX: number, clientY: number) => void) | null>(null);
   const { gestureOwner, sessionRef, moveView, windowInstanceId, containerRef, cameraRef, readLayers, dragOverStateRef, dispatch, mapContextMenu, shellContextMenuFallback, setContextMenu, onCanvasResize, scene, emptySceneLabel, onPresencePointerMove, onPresencePointerLeave, sessionFactory, onSessionReady, activeUtility, readUtility, viewportSize, presenceRuntimeKey, presenceWindowId, localPresenceActor, presenceCamera, contextMenuTitleLabel, contextMenu } = useSceneState({ node, onAction, onGestureCancelled: () => cancelKeyboardGesture.current() });
   const { handleDragOver, handleDragLeave, handleDrop } = usePublishCatalogueDragState({ windowInstanceId, containerRef, cameraRef, readLayers, dragOverStateRef, dispatch });
   const { onContextMenu, onContextMenuKey } = useContextMenu({ sessionRef, requestContextMenu, node, mapContextMenu, shellContextMenuFallback, setContextMenu, containerRef, dispatch });
@@ -111,7 +112,7 @@ export function Canvas2dHost({ node, onAction, requestContextMenu }: ComponentSc
       onPointerLeave={onPresencePointerLeave}
     >
       <CanvasColourVisionV1 layersJson={scene.layersJson} surfaceId={node.surfaceId}>
-        <WasmCanvas className="h-full w-full" sessionFactory={sessionFactory} onSessionReady={onSessionReady} onResize={onCanvasResize} onContextLost={keyboardCursor.interruptHeld} onPointerStart={keyboardCursor.interruptHeld} onPhysicalContactChange={(held) => { physicalContact.current = held; }} />
+        <WasmCanvas className="h-full w-full" sessionFactory={sessionFactory} onSessionReady={onSessionReady} onResize={onCanvasResize} onContextLost={keyboardCursor.interruptHeld} onPointerStart={keyboardCursor.interruptHeld} onTouchTap={(x, y) => chartTouchTap.current?.(x, y)} onPhysicalContactChange={(held) => { physicalContact.current = held; }} />
       </CanvasColourVisionV1>
       <CanvasNavigatorV1 layersJson={scene.layersJson} camera={cameraRef} viewport={viewportSize} onMove={moveView} />
       <SelectionOutlineV1
@@ -119,7 +120,7 @@ export function Canvas2dHost({ node, onAction, requestContextMenu }: ComponentSc
         onAction={(action, args) => dispatch(action, { ...args, windowId: windowInstanceId ?? node.surfaceId })}
         onLeave={() => containerRef.current && focusDrawingSurfaceV1(containerRef.current)}
       />
-      <CanvasChartReadoutV1 layersJson={scene.layersJson} camera={cameraRef} surface={containerRef} viewportWidth={viewportSize.width} viewportHeight={viewportSize.height} />
+      <CanvasChartReadoutV1 touchTap={chartTouchTap} layersJson={scene.layersJson} camera={cameraRef} surface={containerRef} viewportWidth={viewportSize.width} viewportHeight={viewportSize.height} />
       {!emptyState && <CanvasEmptyHintV1 layersJson={scene.layersJson} surface={containerRef} />}
       {keyboardCursor.crosshair}
       {typeAhead.element}

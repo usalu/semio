@@ -22,7 +22,11 @@ export type Shape3d =
   | { kind: "mesh"; positions: number[]; indices: number[] }
   | { kind: "meshChild"; child: MeshChild };
 
-export type ContainerShape3d = Shape3d | { kind: "cylinder"; radius: number; height: number };
+export type ContainerShape3d =
+  | { kind: "box"; width: number; depth: number; height: number }
+  | { kind: "cylinder"; radius: number; height: number }
+  | { kind: "mesh"; positions: number[]; indices: number[]; sourceId: string; scale: Vector3 }
+  | { kind: "meshChild"; child: MeshChild; scale: [number, number, number] };
 
 export type Orientation3d = "Fixed" | "Upright" | "Quarter" | "Free" | { List: { quaternions: Quaternion[] } };
 
@@ -46,6 +50,8 @@ export interface Part3d {
   material?: string;
   color?: Color;
 }
+
+export type PartMetadata3d = Omit<Part3d, "id" | "shape" | "quantity">;
 
 export interface Obstacle {
   id: string;
@@ -72,7 +78,9 @@ export interface Container3d {
   material?: string;
 }
 
-export type Objective3d = "MinimiseExtent" | "MinimiseCount" | "MinimiseCost" | "MaximiseValue";
+export type ContainerMetadata3d = Omit<Container3d, "id" | "shape" | "quantity" | "obstacles">;
+
+export type Objective3d = "MinimiseExtent" | "MinimiseCount" | "MinimiseCost" | "MaximiseValue" | "SubsetSum";
 
 export interface Balance {
   maxOffsetX: number;
@@ -89,6 +97,9 @@ export interface Rules3d {
   noInterlocking: boolean;
   cavityNesting: boolean;
   workLimit?: number;
+  targetVolume?: number;
+  searchLanes?: number;
+  stallRounds?: number;
   seed: number;
 }
 
@@ -119,4 +130,5 @@ export interface Nest3dSnapshot {
   containers: Container3d[];
   rules: Rules3d;
   placements: Placement3d[];
+  waitingReservations: PlacementKey[];
 }

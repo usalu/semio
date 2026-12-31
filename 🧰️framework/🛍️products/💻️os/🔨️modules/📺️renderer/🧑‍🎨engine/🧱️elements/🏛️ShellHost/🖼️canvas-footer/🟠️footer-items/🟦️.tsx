@@ -12,6 +12,7 @@ import { AgentApprovalsNotice } from "../../../🤖️AgentApprovals/🟦️.tsx
 import { AgentPresence } from "../../../🚦️AgentPresence/🟦️.tsx";
 import { type ShellCatalogProbe, shellCatalogProbePlugins } from "../../🎚️shell-model/🟦️.tsx";
 import type { buildPluginFilterState } from "../🔶️plugin-filter/🟦️.tsx";
+import { productOffersV1, useShellProduct } from "../../🛍️product/🟦️.ts";
 
 /** 🎯️ The element the shell menu acts on: the one holding the selected text, or the button itself. */
 function shellMenuTarget(button: HTMLButtonElement): Element {
@@ -22,6 +23,7 @@ function shellMenuTarget(button: HTMLButtonElement): Element {
 /** 🟡 Builds footer navigation, panel props and shell menu actions. */
 export function useFooterItemsState({ uiDevice, mobile, buildPanelSelectionProps, brand, uiLocale, presencePeers, timeTravelPeers, agentBridge, revealAgentApproval, hubConnectionStatuses, hubSessionPresence, hubLink, openHubWorkspace, panels, expandedCommandId, dispatch, treeOpenStates, activeToolId, focusedToolMeasuresByToolId, actionPaneStagedArgsByKey, scope, pluginFilter, hostMode, notFoundPath, error, session, initialExampleReady, registry, pluginStatusById, appRouter, spacePrograms, panel, contributionsPublisherRef, documentServices, browserActorUiByRuntimeKeyRef, routerFaultByPluginId }: Pick<ReturnType<typeof buildPluginFilterState>, "uiDevice" | "mobile" | "buildPanelSelectionProps" | "brand" | "uiLocale" | "presencePeers" | "timeTravelPeers" | "agentBridge" | "revealAgentApproval" | "hubConnectionStatuses" | "hubSessionPresence" | "hubLink" | "openHubWorkspace" | "panels" | "dispatch" | "treeOpenStates" | "activeToolId" | "focusedToolMeasuresByToolId" | "actionPaneStagedArgsByKey" | "scope" | "pluginFilter" | "hostMode" | "notFoundPath" | "error" | "session" | "initialExampleReady" | "registry" | "pluginStatusById" | "appRouter" | "spacePrograms" | "panel" | "contributionsPublisherRef" | "documentServices" | "browserActorUiByRuntimeKeyRef" | "routerFaultByPluginId"> & { readonly expandedCommandId: string | null }) {
   const site = useShellSite();
+  const product = useShellProduct();
   const footerItems = useMemo((): NavbarItem[] => {
     const compactFooter = uiDevice === "tablet";
     const items: NavbarItem[] = [];
@@ -41,14 +43,15 @@ export function useFooterItemsState({ uiDevice, mobile, buildPanelSelectionProps
       for (const item of credits.filter((item) => item.placement === "trailing")) items.push(shellFooterNavbarItem(item, uiLocale, false));
       if (credits.some((item) => item.placement === "trailing")) items.push({ key: "footerTrailingSpacer", className: "w-huge", content: null });
     }
-    if (!site && !mobile && !(presencePeers.length === 0 && (compactFooter || hubSessionPresence === "none"))) items.push({ key: "presenceBar", content: <PresenceBar id="s-presence-peers" peers={timeTravelPeers.peers} /> });
+    if (productOffersV1(product, "s-presence-peers") && !site && !mobile && !(presencePeers.length === 0 && (compactFooter || hubSessionPresence === "none"))) items.push({ key: "presenceBar", content: <PresenceBar id="s-presence-peers" peers={timeTravelPeers.peers} /> });
     if (agentBridge.pendingApprovals.length > 0) items.push({ key: "agentApprovals", content: <AgentApprovalsNotice approvals={agentBridge.pendingApprovals} onReview={revealAgentApproval} /> });
     if (!site && (agentBridge.status === "unavailable" || agentBridge.status === "incompatible")) items.push({ key: "agentBridgeNotice", content: <AgentPresence status={agentBridge.status} presence={agentBridge.presence} versionMismatch={agentBridge.versionMismatch} /> });
-    if (!site) items.push({ key: "hubConnection", content: <HubConnectionIndicator statuses={hubConnectionStatuses} session={hubSessionPresence} link={hubLink} onSignIn={openHubWorkspace} /> });
+    if (!site && productOffersV1(product, "framework.hubConnection")) items.push({ key: "hubConnection", content: <HubConnectionIndicator statuses={hubConnectionStatuses} session={hubSessionPresence} link={hubLink} onSignIn={openHubWorkspace} /> });
     if (session) items.push({ key: "shellMenu", content: <ContextMenuTriggerButton resolveTarget={shellMenuTarget} /> });
     if (!mobile) items.push({ key: "bottomRightPanelTabs", content: <PanelChromeTabBar anchor="bottom-right" compactLabels={compactFooter} {...buildPanelSelectionProps("bottom-right")} /> });
+    if (!mobile) items.push({ key: "contextMenuClearance", className: "w-10 shrink-0", content: <span data-band-clearance="" aria-hidden="true" /> });
     return items;
-  }, [site, agentBridge.pendingApprovals, agentBridge.presence, agentBridge.status, agentBridge.versionMismatch, brand?.footerItems, buildPanelSelectionProps, hubConnectionStatuses, hubLink, hubSessionPresence, mobile, openHubWorkspace, presencePeers, revealAgentApproval, session, timeTravelPeers.peers, uiDevice, uiLocale]);
+  }, [product, site, agentBridge.pendingApprovals, agentBridge.presence, agentBridge.status, agentBridge.versionMismatch, brand?.footerItems, buildPanelSelectionProps, hubConnectionStatuses, hubLink, hubSessionPresence, mobile, openHubWorkspace, presencePeers, revealAgentApproval, session, timeTravelPeers.peers, uiDevice, uiLocale]);
 
   const buildPanelProps = useCallback(
     (anchor: Anchor) => ({

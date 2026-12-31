@@ -1,0 +1,30 @@
+{
+  "warm": [
+    {
+      "copy": 0,
+      "z": 100.0,
+      "pinned": false
+    },
+    {
+      "copy": 1,
+      "z": 10.0,
+      "pinned": true
+    },
+    {
+      "copy": 2,
+      "z": 70.0,
+      "pinned": false
+    },
+    {
+      "copy": 3,
+      "z": 40.0,
+      "pinned": false
+    }
+  ],
+  "drainOrder": [
+    1,
+    3,
+    2,
+    0
+  ]
+}

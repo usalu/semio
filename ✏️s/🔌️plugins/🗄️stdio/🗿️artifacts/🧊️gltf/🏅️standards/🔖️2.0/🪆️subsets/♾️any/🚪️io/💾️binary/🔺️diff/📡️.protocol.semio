@@ -113,3 +113,6 @@ field extras_value Array(u8, Field(extras_len)) if extras_flag eq 2
 
 field source_form_flag u8
 field source_form_value u8 if source_form_flag eq 1
+
+field omitted_opaque_glb_chunks_flag u8
+field omitted_opaque_glb_chunks_value u8 if omitted_opaque_glb_chunks_flag eq 1

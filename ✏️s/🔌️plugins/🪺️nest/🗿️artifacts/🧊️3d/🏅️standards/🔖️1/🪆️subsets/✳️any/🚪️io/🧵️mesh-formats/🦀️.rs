@@ -15,7 +15,7 @@ mod threemf;
 
 pub use csv::export_packing_csv;
 pub use obj::{export_obj, import_obj};
-pub use report::{packing_report, report_json, report_text, ContainerReport, ContainerUse, Report, Unplaced};
+pub use report::{packing_report, report_json, report_text, ContainerReport, ContainerUse, Report, SubsetVolume, Unplaced};
 pub use stl::{export_stl_ascii, export_stl_binary, import_stl};
 pub use threemf::{export_3mf, Item3mf, Part3mf};
 
@@ -109,21 +109,26 @@ impl fmt::Display for CodecError {
 impl std::error::Error for CodecError {}
 
 impl Mesh {
-    /// ✅️ Buffers are triples, coordinates finite, indices in range.
+    /// 🧾️ Validates this mesh without moving its vertex or triangle buffers.
     pub fn validate(&self) -> Result<(), CodecError> {
-        for len in [self.positions.len(), self.indices.len()] {
+        Self::validate_buffers(&self.positions, &self.indices)
+    }
+
+    /// ✅️ Buffers are triples, coordinates finite, indices in range.
+    pub fn validate_buffers(positions: &[f64], indices: &[u32]) -> Result<(), CodecError> {
+        for len in [positions.len(), indices.len()] {
             if len % 3 != 0 {
                 return Err(CodecError::BufferLength { len });
             }
         }
-        if let Some(at) = self.positions.iter().position(|v| !v.is_finite()) {
+        if let Some(at) = positions.iter().position(|v| !v.is_finite()) {
             return Err(CodecError::NonFinite { at: at / 3 });
         }
-        let vertices = self.positions.len() / 3;
-        if vertices > u32::MAX as usize || self.indices.len() / 3 > u32::MAX as usize {
+        let vertices = positions.len() / 3;
+        if vertices > u32::MAX as usize || indices.len() / 3 > u32::MAX as usize {
             return Err(CodecError::TooLarge);
         }
-        match self.indices.iter().enumerate().find(|&(_, &i)| i as usize >= vertices) {
+        match indices.iter().enumerate().find(|&(_, &i)| i as usize >= vertices) {
             Some((at, &index)) => Err(CodecError::IndexOutOfRange { at: at / 3, index: index.into() }),
             None => Ok(()),
         }

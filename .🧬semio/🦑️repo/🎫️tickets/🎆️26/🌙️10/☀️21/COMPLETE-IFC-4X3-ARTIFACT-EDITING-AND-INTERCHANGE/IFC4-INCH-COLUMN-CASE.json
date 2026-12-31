@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "sourceSha256": "0fc7870a8c2a9a7883836b3e7445c1a11fe0d8c9f12dccce617754c7341d7e78",
+  "roots": [880, 881, 882, 890],
+  "changes": [
+    {"id": 12, "before": "(#8,#9,#10,#11)", "after": "(#1302,#9,#10,#11)"},
+    {"id": 201, "before": "#193,#200,$,.ELEMENT.", "after": "#193,$,$,.ELEMENT."},
+    {"id": 201, "before": ",408.,$,$);", "after": ",0.,$,$);"},
+    {"id": 207, "before": ",408.5,$,$);", "after": ",0.,$,$);"},
+    {"id": 206, "before": "#193,#205", "after": "#193,#2"},
+    {"id": 504, "before": ",0.3,0.3);", "after": ",12.,18.);"},
+    {"id": 505, "before": "(4.,3.,0.)", "after": "(0.,0.,0.)"},
+    {"id": 507, "before": "#505,#203,#506", "after": "#505,$,$"},
+    {"id": 509, "before": ",#203,3.);", "after": ",#203,120.);"},
+    {"id": 882, "before": "(#211,#215,#217,#221)", "after": "(#217)"},
+    {"id": 890, "before": "(#249,#265,#293,#306,#318,#328,#365,#437,#467,#488,#512,#520,#530,#539,#568,#585)", "after": "(#512)"}
+  ],
+  "unitRecords": [
+    "#1300=IFCDIMENSIONALEXPONENTS(1,0,0,0,0,0,0);",
+    "#1301=IFCMEASUREWITHUNIT(IFCLENGTHMEASURE(0.0254),#8);",
+    "#1302=IFCCONVERSIONBASEDUNIT(#1300,.LENGTHUNIT.,'INCH',#1301);"
+  ],
+  "product": 512,
+  "solid": 509,
+  "profile": 504,
+  "unit": 1302,
+  "factor": "0.0254",
+  "profileInches": ["12.", "18."],
+  "depthBefore": "120.",
+  "depthAfter": "144.",
+  "spansBeforeMetres": [0.3048, 0.4572, 3.048],
+  "spansAfterMetres": [0.3048, 0.4572, 3.6576],
+  "volumeBeforeMetresCubed": "0.42475269888",
+  "volumeAfterMetresCubed": "0.509703238656"
+}

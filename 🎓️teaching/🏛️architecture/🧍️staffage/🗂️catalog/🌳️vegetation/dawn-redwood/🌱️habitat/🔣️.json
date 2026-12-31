@@ -1,0 +1,537 @@
+{
+  "$schema": "../../../../🧬️schema/🌱️habitat/🔣️.json",
+  "version": "semio.staffage-habitat/v1",
+  "habitat": {
+    "asset": "dawn-redwood",
+    "species": "Metasequoia glyptostroboides Hu & W.C.Cheng",
+    "family": "Cupressaceae",
+    "habit": "deciduous",
+    "origin": {
+      "en": "A relict of central China (Hubei, Chongqing, Hunan), known from fossils before living trees were found in the 1940s; now planted worldwide.",
+      "de": "Ein Relikt Zentralchinas (Hubei, Chongqing, Hunan), zuerst fossil bekannt, bevor in den 1940er-Jahren lebende Bäume gefunden wurden; heute weltweit gepflanzt."
+    },
+    "climate": {
+      "hardinessC": -28.9,
+      "chillDays": 0,
+      "coldestMonthC": 14.5,
+      "warmthK": 1500,
+      "warmestMonthC": [
+        17,
+        29
+      ],
+      "precipitationMm": [
+        530,
+        2500
+      ],
+      "limitC": -3
+    },
+    "site": {
+      "light": "full-sun",
+      "moisture": "moist",
+      "soil": {
+        "en": "Deep, moist, slightly acid loam",
+        "de": "Tiefgründiger, feuchter, schwach saurer Lehm"
+      },
+      "ph": [
+        4.5,
+        7.5
+      ],
+      "elevationM": [
+        0,
+        1500
+      ],
+      "spacingM": 8,
+      "notes": {
+        "en": "Fast growing on moist ground; young shoots can be caught by late frost.",
+        "de": "Auf feuchtem Grund raschwüchsig; junge Triebe können durch Spätfrost leiden."
+      }
+    },
+    "regions": [
+      {
+        "id": "china-relict",
+        "title": {
+          "en": "Relict stands in central China",
+          "de": "Reliktvorkommen in Zentralchina"
+        },
+        "kind": "native",
+        "ring": [
+          [
+            108.1,
+            29.7
+          ],
+          [
+            108.6,
+            29.4
+          ],
+          [
+            109.0,
+            29.3
+          ],
+          [
+            109.4,
+            29.4
+          ],
+          [
+            110.3,
+            29.2
+          ],
+          [
+            110.4,
+            29.6
+          ],
+          [
+            109.5,
+            30.1
+          ],
+          [
+            109.1,
+            30.3
+          ],
+          [
+            108.8,
+            30.5
+          ],
+          [
+            108.5,
+            30.5
+          ],
+          [
+            108.3,
+            30.3
+          ],
+          [
+            108.2,
+            30.0
+          ]
+        ]
+      },
+      {
+        "id": "china-planted",
+        "title": {
+          "en": "Eastern China",
+          "de": "Ostchina"
+        },
+        "kind": "cultivated",
+        "ring": [
+          [
+            105,
+            28
+          ],
+          [
+            112,
+            25
+          ],
+          [
+            121,
+            28
+          ],
+          [
+            122,
+            32
+          ],
+          [
+            119,
+            37
+          ],
+          [
+            112,
+            38
+          ],
+          [
+            105,
+            34
+          ]
+        ]
+      },
+      {
+        "id": "europe",
+        "title": {
+          "en": "Europe",
+          "de": "Europa"
+        },
+        "kind": "cultivated",
+        "ring": [
+          [
+            -8,
+            43
+          ],
+          [
+            -9,
+            52
+          ],
+          [
+            -4,
+            56
+          ],
+          [
+            8,
+            56
+          ],
+          [
+            20,
+            54
+          ],
+          [
+            28,
+            48
+          ],
+          [
+            20,
+            44
+          ],
+          [
+            12,
+            43
+          ],
+          [
+            3,
+            42
+          ]
+        ]
+      },
+      {
+        "id": "north-america-east",
+        "title": {
+          "en": "Eastern North America",
+          "de": "Östliches Nordamerika"
+        },
+        "kind": "cultivated",
+        "ring": [
+          [
+            -95,
+            32
+          ],
+          [
+            -82,
+            30
+          ],
+          [
+            -75,
+            36
+          ],
+          [
+            -70,
+            42
+          ],
+          [
+            -75,
+            45
+          ],
+          [
+            -90,
+            44
+          ],
+          [
+            -96,
+            40
+          ]
+        ]
+      },
+      {
+        "id": "japan-korea",
+        "title": {
+          "en": "Japan and Korea",
+          "de": "Japan und Korea"
+        },
+        "kind": "cultivated",
+        "ring": [
+          [
+            126,
+            34.5
+          ],
+          [
+            129.5,
+            35
+          ],
+          [
+            132,
+            33
+          ],
+          [
+            137,
+            34.5
+          ],
+          [
+            141,
+            36
+          ],
+          [
+            142,
+            40
+          ],
+          [
+            141,
+            41
+          ],
+          [
+            139,
+            38
+          ],
+          [
+            133,
+            36
+          ],
+          [
+            128,
+            38
+          ],
+          [
+            126,
+            37.5
+          ]
+        ]
+      }
+    ],
+    "indoor": false,
+    "planting": [
+      {
+        "id": "bare-root",
+        "title": {
+          "en": "Bare-root planting while resting",
+          "de": "Wurzelnackte Pflanzung in der Ruhe"
+        },
+        "meanC": [
+          2,
+          12
+        ],
+        "depthM": 0.3,
+        "stages": [
+          "dormant",
+          "leaf-fall"
+        ]
+      },
+      {
+        "id": "root-ball",
+        "title": {
+          "en": "Root-ball planting",
+          "de": "Ballenpflanzung"
+        },
+        "meanC": [
+          3,
+          16
+        ],
+        "depthM": 0.5
+      },
+      {
+        "id": "container",
+        "title": {
+          "en": "Container planting",
+          "de": "Containerpflanzung"
+        },
+        "meanC": [
+          5,
+          22
+        ],
+        "depthM": 0.4
+      }
+    ],
+    "calendar": [
+      {
+        "id": "dormant",
+        "title": {
+          "en": "Winter rest",
+          "de": "Winterruhe"
+        },
+        "description": {
+          "en": "Completely bare: opposite reddish-brown twigs with small pointed buds placed below the branchlet scars; long hanging tassels of closed pollen cones on some upper shoots; round cones 2 cm on stalks; fluted red-brown trunk.",
+          "de": "Völlig kahl: gegenständige rotbraune Zweige mit kleinen spitzen Knospen unter den Kurztriebnarben; an manchen oberen Trieben lange hängende Schnüre geschlossener Pollenzapfen; kugelige, gestielte Zapfen von 2 cm; spannrückiger rotbrauner Stamm."
+        },
+        "all": [
+          {
+            "kind": "after",
+            "since": "leaf-fall",
+            "days": 12
+          }
+        ]
+      },
+      {
+        "id": "leafing-out",
+        "title": {
+          "en": "Leafing out",
+          "de": "Austrieb"
+        },
+        "description": {
+          "en": "Small bright apple-green tufts break along the twigs, growing into soft feathery shoots 2 to 6 cm; the structure still shows through clearly.",
+          "de": "Kleine leuchtend apfelgrüne Büschel brechen entlang der Zweige hervor und wachsen zu weichen, gefiederten Trieben von 2 bis 6 cm; der Aufbau ist noch deutlich sichtbar."
+        },
+        "all": [
+          {
+            "kind": "warmth",
+            "since": "dormant",
+            "baseC": 5,
+            "sumK": 100
+          },
+          {
+            "kind": "day-length",
+            "when": "above",
+            "hours": 11.5
+          }
+        ],
+        "latest": [
+          {
+            "kind": "after",
+            "since": "dormant",
+            "days": 180
+          },
+          {
+            "kind": "mean",
+            "when": "above",
+            "valueC": 10
+          }
+        ]
+      },
+      {
+        "id": "full-leaf",
+        "title": {
+          "en": "Summer foliage",
+          "de": "Sommerlaub"
+        },
+        "description": {
+          "en": "Full, soft, fresh to mid green feathery branchlets with flat needles 1 to 3 cm in opposite pairs.",
+          "de": "Volle, weiche, frisch- bis mittelgrüne gefiederte Kurztriebe mit flachen, gegenständigen Nadeln von 1 bis 3 cm."
+        },
+        "all": [
+          {
+            "kind": "warmth",
+            "since": "leafing-out",
+            "baseC": 5,
+            "sumK": 250
+          }
+        ]
+      },
+      {
+        "id": "autumn-colour",
+        "title": {
+          "en": "Autumn colour",
+          "de": "Herbstfärbung"
+        },
+        "description": {
+          "en": "The whole crown turns salmon pink, then copper to foxy red-brown; round brown cones 1.8 to 2.5 cm visible.",
+          "de": "Die ganze Krone färbt sich lachsrosa, dann kupfer- bis fuchsrot-braun; kugelige braune Zapfen von 1,8 bis 2,5 cm werden sichtbar."
+        },
+        "all": [
+          {
+            "kind": "day-length",
+            "when": "below",
+            "hours": 10.65
+          },
+          {
+            "kind": "mean",
+            "when": "below",
+            "valueC": 12
+          }
+        ],
+        "latest": [
+          {
+            "kind": "day-length",
+            "when": "below",
+            "hours": 10
+          }
+        ]
+      },
+      {
+        "id": "leaf-fall",
+        "title": {
+          "en": "Branchlet fall",
+          "de": "Laubfall"
+        },
+        "description": {
+          "en": "Whole feathery branchlets drop; a thinning rust-brown crown over a soft russet carpet.",
+          "de": "Ganze gefiederte Kurztriebe fallen ab; eine sich lichtende rostbraune Krone über einem weichen rotbraunen Teppich."
+        },
+        "all": [
+          {
+            "kind": "cold",
+            "since": "autumn-colour",
+            "baseC": 10,
+            "sumK": 80
+          }
+        ],
+        "latest": [
+          {
+            "kind": "after",
+            "since": "autumn-colour",
+            "days": 35
+          }
+        ]
+      }
+    ],
+    "authored": "full-leaf",
+    "steady": "full-leaf",
+    "observations": [
+      {
+        "station": "frankfurt-am-main",
+        "stage": "autumn-colour",
+        "from": 274,
+        "to": 334,
+        "reference": "wikipedia-de"
+      },
+      {
+        "station": "frankfurt-am-main",
+        "stage": "full-leaf",
+        "from": 91,
+        "to": 151,
+        "reference": "wikipedia-de"
+      },
+      {
+        "station": "berlin",
+        "stage": "autumn-colour",
+        "from": 274,
+        "to": 334,
+        "reference": "wikipedia-de"
+      }
+    ],
+    "source": "literature",
+    "estimates": [
+      "climate.chillDays",
+      "climate.warmthK",
+      "climate.precipitationMm",
+      "climate.limitC",
+      "site.light",
+      "site.moisture",
+      "site.soil",
+      "site.ph",
+      "site.elevationM",
+      "site.spacingM",
+      "site.notes",
+      "regions.china-planted",
+      "regions.europe",
+      "regions.north-america-east",
+      "regions.japan-korea",
+      "planting",
+      "calendar"
+    ],
+    "references": [
+      {
+        "id": "wikipedia-de",
+        "citation": "Wikipedia (German): Urweltmammutbaum.",
+        "url": "https://de.wikipedia.org/wiki/Urweltmammutbaum"
+      },
+      {
+        "id": "gymnosperm-database",
+        "citation": "Earle, C. J. (ed.). The Gymnosperm Database: Metasequoia glyptostroboides. Hardiness: zone 5 (NC State gives 4a to 8b, Trees and Shrubs Online 5 to 10).",
+        "url": "https://www.conifers.org/cu/Metasequoia.php"
+      },
+      {
+        "id": "ncsu-toolbox",
+        "citation": "North Carolina Extension Gardener Plant Toolbox: Metasequoia glyptostroboides.",
+        "url": "https://plants.ces.ncsu.edu/plants/metasequoia-glyptostroboides/"
+      },
+      {
+        "id": "ncsu-meta",
+        "citation": "NC State Extension Gardener Plant Toolbox: Metasequoia glyptostroboides",
+        "url": "https://plants.ces.ncsu.edu/plants/metasequoia-glyptostroboides/"
+      },
+      {
+        "id": "tso-meta",
+        "citation": "Trees and Shrubs Online (IDS): Metasequoia glyptostroboides",
+        "url": "https://www.treesandshrubsonline.org/articles/metasequoia/metasequoia-glyptostroboides/"
+      },
+      {
+        "id": "wp-meta",
+        "citation": "Wikipedia: Metasequoia glyptostroboides",
+        "url": "https://en.wikipedia.org/wiki/Metasequoia_glyptostroboides"
+      }
+    ]
+  }
+}

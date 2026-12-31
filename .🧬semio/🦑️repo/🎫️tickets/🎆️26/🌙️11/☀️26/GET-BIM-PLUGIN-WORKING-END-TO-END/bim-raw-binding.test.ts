@@ -1,7 +1,9 @@
 import { expect,test } from "bun:test";
 import { Database } from "bun:sqlite";
-import { resolve } from "node:path";
-import { bindBimRawExportV1 } from "./bim-candidate-package.ts";
+import { join,resolve } from "node:path";
+import { mkdir,mkdtemp,rm,writeFile } from "node:fs/promises";
+import { observeStoreContentV1 } from "../../../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧾️store-receipt/🟨️.mjs";
+import { bindBimRawExportV1, verifyBimRawStoreV1 } from "./bim-candidate-package.ts";
 import vectors from "./bim-raw-binding.vectors.json";
 
 for(const row of vectors) test("raw export binding "+row.name,()=>{
@@ -23,4 +25,32 @@ for(const row of vectors) test("raw export binding "+row.name,()=>{
     if(row.valid)expect(bind()).toEqual([{path:"index.html",bytes:9,sha256}]);
     else expect(bind).toThrow();
   } finally {db.close();}
+});
+
+test("raw package verification requires the recorded product digest, even for same-size changes", async () => {
+  const workspace = await mkdtemp(join(import.meta.dirname, "🗑️generated", "raw-store-"));
+  const path = join(workspace, ".cache", "browser-product");
+  try {
+    await mkdir(path, { recursive: true });
+    const output = join(path, "index.html");
+    await writeFile(output, "hello");
+    const entry = await observeStoreContentV1(workspace, path);
+    const record = { version: 1, project: "@semio-tech/framework-os-dev", target: "build-bim-react-release", entries: [entry], links: [] };
+    const db = new Database(":memory:");
+    try {
+      const expected = db.query("SELECT ?1 || char(10) || length(?2) || char(10) || ?3 || char(10) AS row")
+        .get("index.html", "hello", Bun.SHA256.hash("hello", "hex")) as { row: string };
+      expect(entry.sha256).toBe(Bun.SHA256.hash(expected.row, "hex"));
+    } finally { db.close(); }
+    const signal = new AbortController().signal;
+    await expect(verifyBimRawStoreV1(workspace, path, record, signal)).resolves.toBeUndefined();
+    await expect(verifyBimRawStoreV1(workspace, path, { ...record, project: "different-product" }, signal)).rejects.toThrow("BIM release target");
+    await expect(verifyBimRawStoreV1(workspace, path, { ...record, entries: [{ ...entry, path: "unrelated" }] }, signal)).rejects.toThrow("recorded browser product");
+    await writeFile(output, "world");
+    await expect(verifyBimRawStoreV1(workspace, path, record, signal)).rejects.toThrow("browser product changed");
+    await writeFile(output, "hello");
+    await writeFile(join(path, "foreign.js"), "extra");
+    await expect(verifyBimRawStoreV1(workspace, path, record, signal)).rejects.toThrow("browser product changed");
+    await expect(verifyBimRawStoreV1(workspace, path, record, AbortSignal.abort(new Error("cancelled")))).rejects.toThrow("cancelled");
+  } finally { await rm(workspace, { recursive: true, force: true }); }
 });

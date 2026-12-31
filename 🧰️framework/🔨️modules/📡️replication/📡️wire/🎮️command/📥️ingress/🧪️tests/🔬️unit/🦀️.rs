@@ -519,3 +519,109 @@ fn whatever_may_be_saved_can_be_sent_for_loading() {
         assert_eq!(bytes.div_ceil(COMMAND_PAGE_MAXIMUM_BYTES) <= command_maximum_pages(kind), row["admitted"].as_bool().unwrap(), "{row}");
     }
 }
+
+#[test]
+fn rejected_build_registry_preserves_colliding_owner_until_the_first_retires() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🧩️incremental-page/📥️rejected-registry.json")).unwrap();
+    let number = |name: &str| fixture[name].as_u64().unwrap() as usize;
+    assert_eq!(number("capacity"), 1);
+    let make = |length: usize, seq: u64| {
+        let mut pages = CommandPageSet::try_new(1).unwrap();
+        pages.try_push(FixedCommandPage::try_copy_from(&vec![7; length]).unwrap()).unwrap();
+        let command = PagedCommand::try_from_pages(pages).unwrap();
+        let mut envelopes = CommandEnvelopeSet::try_new().unwrap();
+        envelopes.try_push(CommandEnvelope { instance: 1, seq, command }).unwrap();
+        RejectedCommandBuild::from_admitted(envelopes)
+    };
+    let mut registry = RejectedCommandBuildRegistry::<1>::new();
+    registry.try_insert(number("firstKey") as u64, make(number("firstBytes"), 1)).unwrap();
+    let (_, held) = registry.try_insert(number("collisionKey") as u64, make(number("nextBytes"), 2)).unwrap_err();
+    assert_eq!(held.remaining_pages(), 1);
+    assert_eq!(held.remaining_bytes(), number("nextBytes"));
+    let (terminal, visited, released) = registry.close_step(number("deniedBytes"));
+    assert!(!terminal);
+    assert_eq!((visited, released), (1, 0));
+    assert!(!registry.can_insert(number("collisionKey") as u64));
+    let (terminal, visited, released) = registry.close_step(number("admittedBytes"));
+    assert!(terminal);
+    assert_eq!((visited, released), (1, number("firstBytes")));
+    registry.try_insert(number("collisionKey") as u64, held).unwrap();
+    let (terminal, visited, released) = registry.close_step(number("admittedBytes"));
+    assert!(terminal);
+    assert_eq!((visited, released), (1, number("nextBytes")));
+    assert!(registry.terminal_is_empty());
+}
+
+#[test]
+fn fixed_command_retirement_requires_physical_page_authority_and_returns_logical_credit() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🧩️incremental-page/📏️fixed-retirement.json")).unwrap();
+    let page_bytes = fixture["pageBytes"].as_u64().unwrap() as usize;
+    let denied = fixture["deniedRelease"].as_u64().unwrap() as usize;
+    let admitted = fixture["admittedRelease"].as_u64().unwrap() as usize;
+    assert_eq!(page_bytes, COMMAND_PAGE_MAXIMUM_BYTES);
+    for value in fixture["logicalLengths"].as_array().unwrap() {
+        let length = value.as_u64().unwrap() as usize;
+        let make_pages = || {
+            let mut pages = CommandPageSet::try_new(1).unwrap();
+            pages.try_push(FixedCommandPage::try_copy_from(&vec![7; length]).unwrap()).unwrap();
+            pages
+        };
+        let mut command = PagedCommand::try_from_pages(make_pages()).unwrap();
+        let (refused, heap) = semio_framework_value_testing_allocator::observe_retirement_allocations(|| command.release_front_page(denied));
+        assert_eq!(refused, None);
+        assert_eq!(heap, (0, 0));
+        assert_eq!((command.page_len(), command.byte_len()), (1, length));
+        let (released, heap) = semio_framework_value_testing_allocator::observe_retirement_allocations(|| command.release_front_page(admitted));
+        assert_eq!(released, Some((true, length)));
+        assert_eq!(heap, (0, page_bytes));
+        assert!(command.terminal_is_empty());
+        let mut pages = make_pages();
+        assert_eq!(pages.close_step(denied), (false, 0));
+        assert_eq!(pages.close_step(admitted), (true, length));
+        let mut envelopes = CommandEnvelopeSet::try_new().unwrap();
+        envelopes.try_push(CommandEnvelope { instance: 1, seq: 1, command: PagedCommand::try_from_pages(make_pages()).unwrap() }).unwrap();
+        assert_eq!(envelopes.close_step(denied), (false, 0));
+        assert_eq!(envelopes.close_step(admitted), (true, length));
+        let mut envelopes = CommandEnvelopeSet::try_new().unwrap();
+        envelopes.try_push(CommandEnvelope { instance: 1, seq: 2, command: PagedCommand::try_from_pages(make_pages()).unwrap() }).unwrap();
+        let mut driver = CommandBatchDriver::new(1, CommandBatch::try_new(1, envelopes).unwrap());
+        assert_eq!(driver.close_step(denied), (false, 0));
+        assert_eq!(driver.close_step(admitted), (true, length));
+    }
+}
+
+#[test]
+fn multi_page_close_denies_short_tail_and_credits_each_logical_byte_once() {
+    let mut pages = CommandPageSet::try_new(2).unwrap();
+    pages.try_push(FixedCommandPage::try_copy_from(&vec![1; COMMAND_PAGE_MAXIMUM_BYTES]).unwrap()).unwrap();
+    pages.try_push(FixedCommandPage::try_copy_from(&[2; 3]).unwrap()).unwrap();
+    let mut envelopes = CommandEnvelopeSet::try_new().unwrap();
+    envelopes.try_push(CommandEnvelope { instance: 1, seq: 3, command: PagedCommand::try_from_pages(pages).unwrap() }).unwrap();
+    let mut driver = CommandBatchDriver::new(1, CommandBatch::try_new(1, envelopes).unwrap());
+    assert_eq!(driver.close_step(COMMAND_PAGE_MAXIMUM_BYTES), (false, COMMAND_PAGE_MAXIMUM_BYTES));
+    assert_eq!(driver.remaining_bytes(), 3);
+    assert_eq!(driver.close_step(COMMAND_PAGE_MAXIMUM_BYTES - 1), (false, 0));
+    assert_eq!(driver.remaining_bytes(), 3);
+    assert_eq!(driver.close_step(COMMAND_PAGE_MAXIMUM_BYTES), (true, 3));
+    assert_eq!(driver.close_step(0), (true, 0));
+    assert_eq!(driver.remaining_bytes(), 0);
+}
+
+#[test]
+fn short_page_acknowledgements_require_whole_backing_before_retirement() {
+    for terminal in [false, true] {
+        let mut pages = CommandPageSet::try_new(1).unwrap();
+        pages.try_push(FixedCommandPage::try_copy_from(&[1, 2, 3]).unwrap()).unwrap();
+        let mut envelopes = CommandEnvelopeSet::try_new().unwrap();
+        envelopes.try_push(CommandEnvelope { instance: 1, seq: 4, command: PagedCommand::try_from_pages(pages).unwrap() }).unwrap();
+        let mut driver = CommandBatchDriver::new(1, CommandBatch::try_new(1, envelopes).unwrap());
+        let (mut cursor, page) = driver.next_page().unwrap().unwrap();
+        drop(page);
+        if terminal { cursor.page_index += 1; }
+        let status = if terminal { CommandIngressStatus::CommandComplete(cursor) } else { CommandIngressStatus::PageAccepted(cursor) };
+        assert!(driver.observe(&status, COMMAND_PAGE_MAXIMUM_BYTES - 1).is_err());
+        assert_eq!((driver.remaining_pages(), driver.remaining_bytes()), (1, 3));
+        assert!(driver.observe(&status, COMMAND_PAGE_MAXIMUM_BYTES).is_ok());
+        assert_eq!((driver.remaining_pages(), driver.remaining_bytes()), (0, 0));
+    }
+}

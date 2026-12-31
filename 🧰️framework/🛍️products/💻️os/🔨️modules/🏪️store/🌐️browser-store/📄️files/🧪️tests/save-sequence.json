@@ -1,0 +1,4 @@
+{
+  "cancelledBeforeSelection": ["picker"],
+  "success": ["picker", "prepare", "write"]
+}

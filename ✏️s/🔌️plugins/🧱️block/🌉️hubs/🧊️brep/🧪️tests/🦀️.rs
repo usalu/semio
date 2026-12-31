@@ -1293,6 +1293,29 @@ fn funded_direct_tetra_glb_preserves_winding_and_cancels(){
  let length = json["bufferViews"][view]["byteLength"].as_u64().unwrap() as usize;
  let recovered = &gltf.blob.as_ref().unwrap()[start..start+length];
  assert_eq!(recovered, carrier);
+ let topology_view = json["extensions"]["SEMIO_brep_topology"]["bufferView"].as_u64().unwrap() as usize;
+ assert_ne!(topology_view, view);
+ let topology_start = json["bufferViews"][topology_view]["byteOffset"].as_u64().unwrap() as usize;
+ let topology_length = json["bufferViews"][topology_view]["byteLength"].as_u64().unwrap() as usize;
+ assert!(topology_start >= start + length && topology_start % 4 == 0);
+ let topology: serde_json::Value = serde_json::from_slice(&gltf.blob.as_ref().unwrap()[topology_start..topology_start + topology_length]).unwrap();
+ assert_eq!(topology["version"], 1);
+ let lines = topology["edges"].as_array().unwrap();
+ assert_eq!(lines.len(), 6);
+ let expected: Vec<[f64; 3]> = serde_json::from_value(fixture["expected"]["previewVerticesMetresYUp"].clone()).unwrap();
+ let mut pairs = std::collections::BTreeSet::new();
+ for line in lines {
+     let curve = &line["curve"];
+     assert_eq!(curve["kind"], "line");
+     assert_eq!(curve["range"], serde_json::json!([0, 1]));
+     let origin: [f64; 3] = serde_json::from_value(curve["origin"].clone()).unwrap();
+     let direction: [f64; 3] = serde_json::from_value(curve["direction"].clone()).unwrap();
+     let end = std::array::from_fn(|axis| origin[axis] + direction[axis]);
+     let locate = |point: [f64; 3]| expected.iter().position(|target| (0..3).all(|axis| (target[axis] - point[axis]).abs() < 1e-12)).unwrap();
+     let (a, b) = (locate(origin), locate(end));
+     assert_ne!(a, b);
+     assert!(pairs.insert((a.min(b), a.max(b))));
+ }
  let restored = super::parse_source_carrier(recovered).unwrap();
  assert_eq!(restored.claimed_source_id, "original-tetra");
  assert_eq!(SemioBrepSnapshot::decode_pack(restored.pack).unwrap(), snapshot);
@@ -1400,4 +1423,83 @@ fn native_planar_producer_yields_exact_bounded_carrier() {
     assert_eq!(parsed.pack, packed.snapshot_pack);
     assert_eq!(unpack_source(&packed).unwrap().snapshot(), &snapshot);
     assert_eq!(source_from_binary(&carrier, source_id).unwrap().snapshot(), &snapshot);
+}
+
+#[test]
+fn planar_linework_is_exact_source_bound_and_capped() {
+    use super::bounded_direct_glb::{PreviewGeometry, GLB_CAP, PLAN_WORK};
+    use super::inline_planar::PlanarPlan;
+    use semio_framework_value::{AuthoringWallet, RetainedCloneGrant, RetainedWorkOutcome, RetainedWorkPoll};
+    let mut source = triangle();
+    let grant = RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: 16384, maximum_capacity_bytes: 16384, maximum_release_bytes: 16384, maximum_depth: 8 };
+    let mut wallet = AuthoringWallet::new(grant, 1 << 20);
+    let (turn, _) = wallet.run_settled(grant, PLAN_WORK, |effect| {
+        let result = PlanarPlan::prepare(&source, 7, Unit::Millimetre, Frame::ZUp, effect);
+        RetainedWorkPoll::Complete(RetainedWorkOutcome { result, work: effect.performed_work() })
+    }).unwrap().unwrap();
+    let (plan, receipt) = turn.result.unwrap();
+    wallet.post(receipt).unwrap();
+    let plan = plan.unwrap();
+    assert!(plan.matches(&source, 7));
+    assert!(!plan.matches(&source, 8));
+    assert!(plan.drawing_lines(&source).is_some());
+    assert!(plan.admits_drawing_lines(0));
+    assert!(!plan.admits_drawing_lines(GLB_CAP));
+    if let BrepCurve::Line { origin, .. } = &mut source.edges[0].curve { origin.z += 1e-8; }
+    assert!(plan.drawing_lines(&source).is_none());
+}
+
+#[test]
+fn tetrahedral_planar_preview_certifies_authored_linear_trim() {
+    use crate::pack::snapshot::ArtifactPack;
+    use semio_framework_value::{AuthoringWallet, RetainedCloneGrant, RetainedWorkOutcome, RetainedWorkPoll};
+    use semio_s_artifact_stdio_semio_base::schema::geometry::SemioPoint2;
+    use semio_s_artifact_stdio_semio_brep_schema::schema::snapshot::BrepCurve2;
+
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("🔣️tetra-pcurve.json")).unwrap();
+    let (_, mut source) = planar_solid_fixture("vertices");
+    let trim = source.coedges.iter_mut().find(|row| row.id == fixture["coedgeId"].as_str().unwrap()).unwrap();
+    let point = |value: &serde_json::Value| SemioPoint2 { x: value[0].as_f64().unwrap(), y: value[1].as_f64().unwrap() };
+    trim.pcurve = Some(BrepCurve2::Line { origin: point(&fixture["pcurve"]["origin"]), direction: point(&fixture["pcurve"]["direction"]) });
+    trim.prange = (fixture["pcurve"]["range"][0].as_f64().unwrap(), fixture["pcurve"]["range"][1].as_f64().unwrap());
+    assert!(admit(fixture["sourceId"].as_str().unwrap(), "mm", "right-handed-z-up", source.clone()).is_ok());
+    let mut invalid = source.clone();
+    let invalid_trim = invalid.coedges.iter_mut().find(|row| row.id == fixture["coedgeId"].as_str().unwrap()).unwrap();
+    if let Some(BrepCurve2::Line { origin, .. }) = &mut invalid_trim.pcurve { origin.x += fixture["invalidOffset"].as_f64().unwrap(); }
+    assert!(admit("invalid-trim", "mm", "right-handed-z-up", invalid).is_err());
+    let original = encode_source_carrier(fixture["sourceId"].as_str().unwrap(), Unit::Millimetre, Frame::ZUp, &source.encode_pack()).unwrap();
+    let mut input = Some(original.clone());
+    let grant = RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: 1 << 20, maximum_capacity_bytes: 1 << 20, maximum_release_bytes: 1 << 20, maximum_depth: 128 };
+    let stock = RetainedCloneGrant { maximum_items: 1 << 20, maximum_copy_bytes: 1 << 30, maximum_capacity_bytes: 1 << 30, maximum_release_bytes: 1 << 30, maximum_depth: 128 };
+    let mut wallet = AuthoringWallet::new(stock, 1 << 30);
+    macro_rules! paid { ($work:expr) => {{ let (turn, _) = wallet.run_settled(grant, 4096, |effect| {
+        let result = ($work)(effect); RetainedWorkPoll::Complete(RetainedWorkOutcome { result, work: effect.performed_work() })
+    }).unwrap().unwrap(); turn.result.unwrap() }}; }
+    let (owner, progress) = paid!(|effect| SourceCarrierPreparation::start(&mut input, 8, effect)); wallet.post(progress).unwrap();
+    let mut owner = owner.unwrap();
+    for _ in 0..96 { if owner.ready() { break; } let progress = paid!(|effect| owner.step(8, effect)); wallet.post(progress).unwrap(); }
+    let (carrier, progress) = paid!(|effect| owner.take(8, effect)); wallet.post(progress).unwrap(); let carrier = carrier.unwrap();
+    let (preview, progress) = paid!(|effect| InlineBrepPreview::admit(&carrier, &source, 8, effect)); wallet.post(progress).unwrap(); let mut preview = preview.unwrap();
+    for _ in 0..512 { if preview.ready() { break; } let progress = paid!(|effect| preview.step(&carrier, &source, 8, effect)); wallet.post(progress).unwrap(); }
+    assert!(preview.ready());
+    let (output, progress) = paid!(|effect| preview.take(&carrier, &source, 8, effect)); wallet.post(progress).unwrap(); let output = output.unwrap();
+    assert!(output.len() <= super::bounded_direct_glb::GLB_CAP);
+    let gltf = gltf::Gltf::from_slice(&output).unwrap();
+    let json_len = u32::from_le_bytes(output[12..16].try_into().unwrap()) as usize;
+    let json: serde_json::Value = serde_json::from_slice(&output[20..20 + json_len]).unwrap();
+    let view = json["extensions"]["SEMIO_brep"]["bufferView"].as_u64().unwrap() as usize;
+    let start = json["bufferViews"][view]["byteOffset"].as_u64().unwrap() as usize;
+    let length = json["bufferViews"][view]["byteLength"].as_u64().unwrap() as usize;
+    assert_eq!(&gltf.blob.as_ref().unwrap()[start..start + length], original);
+    let mesh = gltf.meshes().next().unwrap();
+    let primitive = mesh.primitives().next().unwrap();
+    let reader = primitive.reader(|buffer| match buffer.source() { gltf::buffer::Source::Bin => gltf.blob.as_deref(), gltf::buffer::Source::Uri(_) => None });
+    assert_eq!(reader.read_positions().unwrap().count(), fixture["expectedVertices"].as_u64().unwrap() as usize);
+    assert_eq!(reader.read_indices().unwrap().into_u32().count(), fixture["expectedTriangles"].as_u64().unwrap() as usize * 3);
+    if let Some(directory) = std::env::var_os("SEMIO_BREP_TETRA_PCURVE_DIR") {
+        let directory = std::path::Path::new(&directory);
+        std::fs::write(directory.join("tetra-pcurve.sbrep"), &original).unwrap();
+        std::fs::write(directory.join("tetra-pcurve.glb"), &output).unwrap();
+    }
+    direct_test_retire(semio_framework_value::retirement::controlled::ControlledRetirement::retain((owner, carrier, preview, output)));
 }

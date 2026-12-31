@@ -296,3 +296,17 @@ fn a_dangling_scene_index_shows_the_first_scene_and_content_joins_it() {
     let state = run(&base, add_camera(&base, projection, None));
     assert_eq!(state.document.scenes[0].nodes, vec![0, 1]);
 }
+
+#[test]
+fn append_preserves_opaque_chunk_provenance_without_changing_source_form() {
+    let rows: serde_json::Value = serde_json::from_str(include_str!("omitted-glb.json")).unwrap();
+    for row in rows.as_array().unwrap() {
+        let mut base = GltfSnapshot::default();
+        base.omitted_opaque_glb_chunks = row["base"].as_bool().unwrap();
+        let mut source = GltfSnapshot::default();
+        source.omitted_opaque_glb_chunks = row["source"].as_bool().unwrap();
+        let result = run(&base, append_snapshot(&base, &source));
+        assert_eq!(result.omitted_opaque_glb_chunks, row["expected"].as_bool().unwrap());
+        assert_eq!(result.source_form, base.source_form);
+    }
+}

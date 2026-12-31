@@ -199,6 +199,7 @@ pub fn header_extent(bytes: &[u8]) -> Option<(u32, u32)> {
         let fold = |value: u32, byte: &u8| (value << 8) | u32::from(*byte);
         part(at, length).map(|bytes| if big { bytes.iter().fold(0, fold) } else { bytes.iter().rev().fold(0, fold) })
     };
+    if bytes.starts_with(b"8BPS") { return Some((number(18, 4, true)?, number(14, 4, true)?)); }
     if bytes.starts_with(b"\x89PNG\r\n\x1a\n") {
         return if part(12, 4)? == b"IHDR" { Some((number(16, 4, true)?, number(20, 4, true)?)) } else { None };
     }

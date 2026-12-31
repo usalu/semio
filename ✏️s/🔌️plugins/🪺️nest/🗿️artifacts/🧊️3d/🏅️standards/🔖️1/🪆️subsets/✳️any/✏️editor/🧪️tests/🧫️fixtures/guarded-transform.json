@@ -1,0 +1,52 @@
+{
+  "base": [
+    {
+      "id": "p",
+      "copy": 0,
+      "x": 0
+    },
+    {
+      "id": "p",
+      "copy": 1,
+      "x": 10
+    }
+  ],
+  "changes": [
+    {
+      "id": "p",
+      "copy": 0,
+      "expected": 0,
+      "replacement": 1
+    },
+    {
+      "id": "p",
+      "copy": 1,
+      "expected": 10,
+      "replacement": 11
+    }
+  ],
+  "peer": [
+    {
+      "id": "p",
+      "copy": 0,
+      "x": 0
+    },
+    {
+      "id": "p",
+      "copy": 1,
+      "x": 12
+    }
+  ],
+  "after": [
+    {
+      "id": "p",
+      "copy": 0,
+      "x": 1
+    },
+    {
+      "id": "p",
+      "copy": 1,
+      "x": 11
+    }
+  ]
+}

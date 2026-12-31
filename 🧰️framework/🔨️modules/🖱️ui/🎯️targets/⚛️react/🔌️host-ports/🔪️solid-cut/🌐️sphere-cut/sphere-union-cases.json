@@ -1,0 +1,102 @@
+[
+  {
+    "name": "equal overlapping spheres",
+    "first": {
+      "center": [
+        -0.5,
+        0,
+        0
+      ],
+      "radius": 1
+    },
+    "second": {
+      "center": [
+        0.5,
+        0,
+        0
+      ],
+      "radius": 1
+    },
+    "origin": [
+      0,
+      0,
+      0
+    ],
+    "volumeOverPi": 2.25
+  },
+  {
+    "name": "translated unequal overlapping spheres",
+    "first": {
+      "center": [
+        3,
+        0,
+        4
+      ],
+      "radius": 1.2
+    },
+    "second": {
+      "center": [
+        4.2,
+        0,
+        4
+      ],
+      "radius": 0.8
+    },
+    "origin": [
+      2,
+      1,
+      -1
+    ],
+    "volumeOverPi": 2.7306666666666666
+  },
+  {
+    "name": "rotated overlapping spheres",
+    "first": {
+      "center": [
+        0,
+        0,
+        0
+      ],
+      "radius": 1
+    },
+    "second": {
+      "center": [
+        0.8,
+        0.6,
+        0
+      ],
+      "radius": 1
+    },
+    "origin": [
+      1.2,
+      -2.5,
+      3.8
+    ],
+    "volumeOverPi": 2.25
+  },
+  {
+    "name": "reversed unequal overlapping spheres",
+    "first": {
+      "center": [
+        4.2,
+        0,
+        4
+      ],
+      "radius": 0.8
+    },
+    "second": {
+      "center": [
+        3,
+        0,
+        4
+      ],
+      "radius": 1.2
+    },
+    "origin": [
+      2,
+      1,
+      -1
+    ],
+    "volumeOverPi": 2.7306666666666666
+  }
+]

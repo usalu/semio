@@ -1,0 +1,9 @@
+# Typed command child frontier contract
+
+Native check 295 exposed missing `ArtifactApp::command_reads_child_content`. The existing publication guard rejects a declared child-reading command if its captured child generation is absent or stale before publication. This guard remains unchanged. The app, editor and viewer contracts now expose the author-declared per-verb opt-in and the editor/viewer wrappers forward it exactly. Composing authors must declare every verb that reads child content. The default is false so the existing source-less original emissions and bounded one-shot reducers can publish; the bounded reducer inputs do not expose child content.
+
+The same tranche restored `tool_run_child_input_key`, whose `None` default represents no declared child input and whose wrapper forwards an authored snapshot-derived key. The existing surface fixture declares only `child-dependent`; a surface law verifies its true and false command classifications and tool-key forwarding. The existing language-neutral frontier fixture covers absent, changed and current captured generations.
+
+A scoped source inventory found no Remodel `ArtifactView::with_children` or `context.children` use; the owned worker context does expose children generally, and this is not a repository-wide proof that every composing command has declared its dependency. Audit other composing authors when they are integrated. The native retry is owned by the integration lane; no parallel build was launched for this change.
+
+Release source admission 297 exposed a surface compile-unit byte overage. Repeated editor/viewer adapter documentation was condensed without changing code or the dependency contracts. Scoped `repo limits --json` passes with the larger test closure at 261,218 / 262,144 bytes, 926 bytes below the limit; the unit remains near its limit.

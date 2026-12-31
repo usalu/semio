@@ -1,0 +1,29 @@
+{
+  "maximumSourceSamplesPerStep": 1024,
+  "cases": [
+    {
+      "width": 2048,
+      "height": 2048,
+      "targetWidth": 1024,
+      "targetHeight": 1024
+    },
+    {
+      "width": 13,
+      "height": 11,
+      "targetWidth": 5,
+      "targetHeight": 4
+    },
+    {
+      "width": 128,
+      "height": 128,
+      "targetWidth": 1,
+      "targetHeight": 1
+    },
+    {
+      "width": 1,
+      "height": 2048,
+      "targetWidth": 1,
+      "targetHeight": 1024
+    }
+  ]
+}

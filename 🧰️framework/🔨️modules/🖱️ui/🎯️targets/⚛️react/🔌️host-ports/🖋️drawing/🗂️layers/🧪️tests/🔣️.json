@@ -1,0 +1,8 @@
+{
+  "objects": [
+    { "layer": "Part", "center": [0, 0, 0], "size": [2, 2, 2] },
+    { "layer": "Context", "center": [1000000, 0, 0], "size": [2, 2, 2] }
+  ],
+  "excluded": "Context",
+  "section": { "origin": [0, 0, 0], "normal": [0, 0, 1], "hatch": "solid" }
+}

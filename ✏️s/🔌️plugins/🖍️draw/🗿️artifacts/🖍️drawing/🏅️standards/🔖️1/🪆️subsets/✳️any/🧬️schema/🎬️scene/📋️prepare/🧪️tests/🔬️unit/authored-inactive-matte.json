@@ -1,0 +1,61 @@
+{
+ "source": "clipping mask group",
+ "cases": [
+  {
+   "name": "hidden implicit alpha",
+   "mode": "alpha",
+   "explicit": false,
+   "visible": false,
+   "opacity": 1,
+   "alpha": 0
+  },
+  {
+   "name": "hidden explicit alpha",
+   "mode": "alpha",
+   "explicit": true,
+   "visible": false,
+   "opacity": 1,
+   "alpha": 0
+  },
+  {
+   "name": "zero alpha",
+   "mode": "alpha",
+   "explicit": false,
+   "visible": true,
+   "opacity": 0,
+   "alpha": 0
+  },
+  {
+   "name": "visible alpha",
+   "mode": "alpha",
+   "explicit": false,
+   "visible": true,
+   "opacity": 1,
+   "alpha": 255
+  },
+  {
+   "name": "hidden clip",
+   "mode": "clip",
+   "explicit": false,
+   "visible": false,
+   "opacity": 1,
+   "alpha": 0
+  },
+  {
+   "name": "zero opacity clip remains geometric",
+   "mode": "clip",
+   "explicit": true,
+   "visible": true,
+   "opacity": 0,
+   "alpha": 255
+  },
+  {
+   "name": "hidden luminance",
+   "mode": "luminance",
+   "explicit": true,
+   "visible": false,
+   "opacity": 1,
+   "alpha": 0
+  }
+ ]
+}

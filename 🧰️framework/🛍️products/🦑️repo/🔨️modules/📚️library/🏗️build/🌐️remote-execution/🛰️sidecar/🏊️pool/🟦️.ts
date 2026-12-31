@@ -1,6 +1,6 @@
 import{machinePathV1}from"../../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts";
 import{statfsSync}from"node:fs";
-import{cpus}from"node:os";
+import{cpus,hostname}from"node:os";
 import poolSchema from"./🧬️schema/🔣️.json"with{type:"json"};
 import{join}from"node:path";
 import{runOwnerPoolV1}from"../../../🕸️graph/📥️inference/📦️project-nodes/🌐️owner-pool/🏃️runner/🟨️.mjs";
@@ -10,7 +10,7 @@ import{OWNER_POOL_POLICY_V1 as P,ownerPoolIdleCoresV1,ownerPoolSizingV1,type Own
 import{ownerPoolDemandMegabytesV1}from"../../../🕸️graph/📥️inference/📦️project-nodes/🌐️owner-pool/🧮️lifecycle/🟦️.ts";
 import{hostAskClaimV1}from"../../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🙋️asks/🟦️.ts";
 import{hostFloorMegabytesV1,hostInstallTopV1,hostSpareTermsV1,orderHostWaitersV1,retainsHostReservationV1}from"../../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📏️decision/🟦️.ts";
-import{readRemoteExecutionHostViewV1,remoteExecutionOriginV1,type RemoteExecutionHostViewV1}from"../../🌡️load/🟦️.ts";
+import{readRemoteExecutionHostViewV1,remoteExecutionCoordinatorV1,remoteExecutionOriginV1,type RemoteExecutionHostViewV1}from"../../🌡️load/🟦️.ts";
 import{BUILD_HOST_CAPACITY_POLICY_V1}from"../../../🌡️host-capacity/🎛️control/🟦️.ts";
 import{releaseBuildRunningV1,remoteDemandNamesV1,remoteDemandYieldsV1}from"../⏸️release-yield/🟦️.ts";
 import type{RemoteExecutionSidecarContextV1}from"../🧰️shared/🟦️.ts";
@@ -41,7 +41,7 @@ export function ownerPoolTargetV1(sized:()=>OwnerPoolTargetV1,yielding:boolean):
 }
 
 /** 🏊️ Runs the owner puller of this machine until the signal aborts: one pool process per machine (a pid file; an old process that is still alive is waited for and, when it stays, this one does not pull), at a low priority, with the cache the fleet announces (the explicit overrides of the cache are dropped, as for the graph server), as the supervisor of child processes: it runs as many children (one process, one owner at a time) as the cores and the free memory of the machine allow after its own work (`ownerPoolTargetV1` on the host view of the capacity gate: its grants book cores and untouched reservations, a waiting request keeps a share of the cores free, one child always runs unless the pressure is critical), and a child returns its memory to the system by ending itself when it passed its limit. Joins every wave of the owner pool that another machine publishes. */
-export async function runPool(context:RemoteExecutionSidecarContextV1):Promise<void>{
+export async function runPool(context:RemoteExecutionSidecarContextV1,ports:Readonly<{run?:typeof runOwnerPoolV1;host?:()=>string}>={}):Promise<void>{
  const environment={...context.environment} as Record<string,string|undefined>;
  for(const name of["SEMIO_REMOTE_CACHE_ENDPOINT","SEMIO_REMOTE_CACHE_ACCESS","SEMIO_REMOTE_CACHE_INSTANCE","SEMIO_REMOTE_CACHE_TOKEN","SEMIO_FLEET_CACHE_ENDPOINT"])delete environment[name];
  const origin=remoteExecutionOriginV1(context.root,context.environment),status=createOwnerPoolStatusV1({store:context.environment.SEMIO_FLEET_STORE_ROOT,origin,role:"puller"});
@@ -55,7 +55,7 @@ let sampled=cpus();
   const host=ownerPoolHostOfV1(view,Date.now(),demand,named);
   return ownerPoolTargetV1(()=>ownerPoolSizingV1({host:{...host,idleCores},...input}),releaseBuildRunningV1()||!ownerPoolDiskAllowsV1(context.root));
  };
- const server=origin.endsWith("-server");
+ const server=remoteExecutionCoordinatorV1(origin);
  let revision:string|undefined;
  if(server){try{revision=((await import("../../../👁️observation/🟨️.mjs")) as {projectRecordKeyTextV1(key:null):string}).projectRecordKeyTextV1(null);}catch{}}
  const steerDirectory=machinePathV1(context.root,".cache","f","graph-server"),starved=server?(async():Promise<void>=>{
@@ -66,6 +66,6 @@ let sampled=cpus();
   void graph.inferGraphReadV1({command:graph.graphServerCommandV1(readEnvironment),cwd:context.root,environment:readEnvironment,reason:"refresh",signal:context.signal,language:"en",directory:steerDirectory,steerDirectory,say:context.write}).catch(()=>undefined);
  }):undefined;
  try{
-  await runOwnerPoolV1({root:context.root,environment,signal:context.signal,say:context.write,work:context.work,capacity,siblings:guard.sibling===undefined?0:1,status,revision,starved});
+  await (ports.run??runOwnerPoolV1)({root:context.root,environment,signal:context.signal,say:context.write,work:context.work,capacity,siblings:guard.sibling===undefined?0:1,status,revision,starved,...server?{ownHost:(ports.host??hostname)()}:{}});
  }finally{guard.release();}
 }

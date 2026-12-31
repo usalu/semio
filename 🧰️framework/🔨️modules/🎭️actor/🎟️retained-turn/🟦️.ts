@@ -217,7 +217,7 @@ export class OriginalSelfIssuedTurns {
 
 /** 📮️ The kernel route of one actor's receipts, held refusals and successor draws. */
 export interface OriginalKernelReturn {readonly receipt:(receipt:OriginalOperationReceipt)=>void;readonly hold:(refusal:unknown)=>void;readonly succeed:()=>Promise<OriginalOperationAdmission>}
-/** 🔁️ Asks the kernel for a successor below low water and admits it through the guest's paid context admission, only while no job, held output or turn is outstanding; a refusal defers the next attempt and never loses the successor. */
+/** 🔁️ Asks the kernel for a successor below low water and admits it through the guest's paid context admission, only while no held output or turn is outstanding, so a running job is renewed between its steps; a refusal defers the next attempt and never loses the successor. */
 export class OriginalStockSuccession {
  readonly #source:OriginalOperationSource;readonly #reactor:OriginalGuestReactor;readonly #kernel:OriginalKernelReturn;readonly #held:OriginalJobOutputHold;readonly #jobs=new Map<bigint,readonly [OriginalRetainedGrant,number]>();#successor:OriginalOperationAdmission|undefined;#refusal:unknown;#wait=0;#deferral=1;#fruitless=0;
  constructor(source:OriginalOperationSource,reactor:OriginalGuestReactor,kernel:OriginalKernelReturn,held:OriginalJobOutputHold){if(typeof kernel.succeed!=="function")throw Error("original-turn.succession-unoffered: the served shard worker is older than this component bridge; run `repo run @semio-tech/framework-plugin-web:support`");this.#source=source;this.#reactor=reactor;this.#kernel=kernel;this.#held=held}
@@ -234,7 +234,7 @@ export class OriginalStockSuccession {
  async #cross(call:(budget:OriginalContextBudgetWit)=>Promise<any>,successor?:OriginalOperationAdmission):Promise<any>{const source=this.#source,turn=(source.spendReserve(),source.issue());let reply:any;try{reply=await call(originalContextBudgetWit(turn))}catch(failure){source.holdNativeRefusal(failure);this.#kernel.hold(failure);throw failure}let receipt:OriginalOperationReceipt|undefined;const admitted=successor!==undefined&&reply.ready&&optionValue(reply.refusal)===undefined,proven=admitted&&reply.spent.copiedItems===1n&&reply.spent.retainedCapacityBytes===0n&&reply.spent.releasedBytes===0n&&reply.workUnitsSpent===1n;try{receipt=originalReceiptFromWit(reply,reply.workUnitsSpent);if(proven){receipt={...receipt,successor:successor!.operation};source.succeed(receipt,successor!)}else source.receive(receipt)}catch(failure){if(receipt)this.#kernel.receipt(receipt);source.holdNativeRefusal(reply);this.#kernel.hold(reply);throw failure}this.#kernel.receipt(receipt);if(admitted&&!proven){const unproven=Error("original-turn.succession-unproven: the guest answered ready without the one paid succession receipt; rebuild the plugin");source.holdNativeRefusal(unproven);this.#kernel.hold(unproven);throw unproven}return reply}
  async advance():Promise<void>{
   const source=this.#source;
-  if(!(source.lowWater||this.starved)||source.cancelled||source.outstanding||this.#held.size>0||this.#jobs.size>0)return;
+  if(!(source.lowWater||this.starved)||source.cancelled||source.outstanding||this.#held.size>0)return;
   if(this.#wait>0){this.#wait-=1;return}
   try{this.#successor??=await this.#kernel.succeed()}catch(refusal){this.#defer(refusal);return}
   const successor=this.#successor,wire=actorInputWire.encode({operation:"succeed",succession:source.quoteSuccession(successor)});

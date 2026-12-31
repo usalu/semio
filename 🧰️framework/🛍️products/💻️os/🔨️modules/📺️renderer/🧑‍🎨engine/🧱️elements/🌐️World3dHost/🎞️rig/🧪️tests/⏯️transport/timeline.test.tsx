@@ -5,6 +5,8 @@ import { RigTransportBar } from "../../🎛️transport-bar/🟦️.tsx";
 import { createRigTransportStore } from "../../⏯️transport/🟦️.ts";
 import cases from "./timeline-end.json";
 import frameCases from "./frame-step.json";
+import clipLabels from "./clip-labels.json";
+import type { RigClip } from "../../🧬️lane/🟦️.ts";
 
 afterEach(cleanup);
 
@@ -35,4 +37,24 @@ it.each(frameCases)("$name", ({ duration, start, button, expected }) => {
     expect(store.get().time).toBeCloseTo(expected, 10);
     expect(document.activeElement).toBe(control);
   } finally { disposeShellI18nInstance(locale); }
+});
+
+it.each(clipLabels.cases)("distinguishes animations and faults by label in $language", ({ language, trigger, fault }) => {
+  const ui = createShellI18nInstance(language);
+  const clips = clipLabels.clips as RigClip[];
+  const store = createRigTransportStore();
+  store.send({ type: "clips", clips });
+  try {
+    const view = render(<UiI18nProvider instance={ui}><RigTransportBar id="rig" store={store} clips={clips} cameras={[]} locale={language} /></UiI18nProvider>);
+    const picker = view.getByRole("combobox", { name: trigger });
+    expect(picker.textContent).toBe(clipLabels.labels[0]);
+    expect(view.getByRole("status").textContent).toContain(`${clipLabels.labels[2]}: ${fault}`);
+    fireEvent.keyDown(picker, { key: "ArrowDown" });
+    for (const label of clipLabels.labels) expect(view.getByRole("option", { name: label }).textContent).toBe(label);
+    expect(view.getByRole("option", { name: clipLabels.labels[2] }).getAttribute("aria-disabled")).toBe("true");
+    fireEvent.click(view.getByRole("option", { name: clipLabels.labels[1] }));
+    expect(store.get().clip).toBe(clips[1].id);
+    expect(store.get().duration).toBe(clips[1].duration);
+    expect(picker.textContent).toBe(clipLabels.labels[1]);
+  } finally { disposeShellI18nInstance(ui); }
 });

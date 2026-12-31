@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": ["schema", "product", "before", "after", "fields", "units", "dimensionalVariant"],
+  "properties": {
+    "schema": {"const": "IFC4"},
+    "product": {"type": "integer", "minimum": 1},
+    "before": {"type": "array", "minItems": 6, "maxItems": 6, "items": {"type": "string"}},
+    "after": {"type": "array", "minItems": 6, "maxItems": 6, "items": {"type": "string"}},
+    "fields": {"type": "array", "minItems": 6, "maxItems": 6, "uniqueItems": true, "items": {"type": "integer", "minimum": 1}},
+    "units": {"const": ["m", "m", "m2", "m2", "m3", "m3"]},
+    "dimensionalVariant": {"type": "object", "required": ["length", "width", "depthBefore", "depthAfter", "areaBefore", "areaAfter", "volumeBefore", "volumeAfter"], "additionalProperties": {"type": "string"}}
+  },
+  "additionalProperties": false
+}

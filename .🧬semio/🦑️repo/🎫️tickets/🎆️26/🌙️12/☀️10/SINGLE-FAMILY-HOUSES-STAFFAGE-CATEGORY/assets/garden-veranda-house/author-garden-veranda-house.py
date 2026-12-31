@@ -8,6 +8,7 @@ import json, math, os, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "shell"))
 import shell
+import shear
 import stability
 import ties
 import visible
@@ -1989,6 +1990,7 @@ def probe_of(doc):
 if __name__ == "__main__":
     doc = document()
     doc["asset"]["structure"]["assumptions"].append(stability.note("garden-veranda-house"))
+    shear.set_note(doc, "garden-veranda-house")
     ties.set_ties(doc, "garden-veranda-house")
     visible.keep_visible(doc)
     with open(os.path.join(HERE, "🔣️.json"), "w") as f:

@@ -55,3 +55,6 @@ fn canonical_native_paged_utf8_key_and_scalar_match_serde_with_zero_heap_copy_tu
         assert!(retirement.terminal_is_empty());
     }
 }
+
+#[path = "🧮️octets.rs"]
+mod octet_bulk_tests;

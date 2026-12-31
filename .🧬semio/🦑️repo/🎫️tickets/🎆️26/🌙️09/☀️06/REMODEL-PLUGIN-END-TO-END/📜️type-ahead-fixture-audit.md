@@ -1,0 +1,5 @@
+# Type-ahead fixture audit
+
+The two failures in 358-canvas-gallery-neighbors.log are explained by a stale standalone 🔤️type-ahead/🟦️.test.tsx harness. It supplies boolean ahead instead of the current { release, boxes } contract; emits pointerdown without pointerup even though an armed text tool starts the wait on release; advances 2,000 ms although CANVAS_TYPE_AHEAD_MILLISECONDS is 3,000; expects role status where the retained notice uses alert; expects synthetic keydown events to perform native text entry in jsdom; and expects canvasTextAheadV1 to return a boolean although it returns the release/boxes object. These failures do not demonstrate a production defect.
+
+The newer Canvas2dHost/🧪️tests/🔤️type-ahead/🟦️.tsx exercises the current contract with pointerup, input events, the timer constant, alert and keyboard cursor onRelease wired to keyboardRelease. The current host wiring should remain covered by its own integration tests. This was source inspection only; no tests were run in this audit.

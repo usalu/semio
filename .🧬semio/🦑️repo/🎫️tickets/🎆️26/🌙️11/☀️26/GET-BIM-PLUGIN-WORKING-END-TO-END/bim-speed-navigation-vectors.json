@@ -1,0 +1,106 @@
+[
+  {
+    "kind": "canvas",
+    "before": 10,
+    "after": 11,
+    "pass": true
+  },
+  {
+    "kind": "canvas",
+    "before": 10,
+    "after": 10,
+    "pass": false
+  },
+  {
+    "kind": "canvas",
+    "before": null,
+    "after": 11,
+    "pass": false
+  },
+  {
+    "kind": "camera",
+    "before": {
+      "position": [
+        1,
+        2,
+        3
+      ],
+      "target": [
+        0,
+        0,
+        0
+      ],
+      "zoom": 1
+    },
+    "after": {
+      "position": [
+        1,
+        2,
+        4
+      ],
+      "target": [
+        0,
+        0,
+        0
+      ],
+      "zoom": 1
+    },
+    "pass": true
+  },
+  {
+    "kind": "camera",
+    "before": {
+      "position": [
+        1,
+        2,
+        3
+      ],
+      "target": [
+        0,
+        0,
+        0
+      ],
+      "zoom": 1
+    },
+    "after": {
+      "position": [
+        1,
+        2,
+        3
+      ],
+      "target": [
+        0,
+        0,
+        0
+      ],
+      "zoom": 1
+    },
+    "pass": false
+  },
+  {
+    "kind": "camera",
+    "before": {
+      "position": null,
+      "target": [
+        0,
+        0,
+        0
+      ],
+      "zoom": 1
+    },
+    "after": {
+      "position": [
+        1,
+        2,
+        4
+      ],
+      "target": [
+        0,
+        0,
+        0
+      ],
+      "zoom": 1
+    },
+    "pass": false
+  }
+]

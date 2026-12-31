@@ -146,10 +146,10 @@
     ]
    },
    "expected": [
-    -47,
-    -46,
-    53,
-    54
+    3,
+    4,
+    3,
+    4
    ]
   }
  ],
@@ -246,7 +246,7 @@
      4
     ]
    },
-   "expected": 19
+   "expected": 5
   },
   {
    "segment": {
@@ -255,6 +255,30 @@
    "expected": 0
   }
  ],
+ "conicReachPath": [
+  {"segment":{"kind":"move","to":[0,-20]},"expected":20},
+  {"segment":{"kind":"line","to":[0,-10]},"expected":10},
+  {"segment":{"kind":"close"},"expected":0},
+  {"segment":{"kind":"arc","rx":20,"ry":1,"rotation":0,"largeArc":false,"sweep":true,"to":[0,20]},"expected":400}
+ ],
+ "correctedBounds":{
+  "matrix":[0,2,-3,0,10,20],
+  "padding":2,
+  "expected":[-52,18,72,822]
+ },
+ "directionalEffects":{
+  "stack":[
+   {"blur":1,"shadow":{"dx":8,"dy":-4,"blur":0,"color":[1,0,0,1]}},
+   {"blur":0,"shadow":{"dx":-6,"dy":2,"blur":0,"color":[0,0,1,1]}}
+  ],
+  "expected":[10,8,12,6]
+ },
+ "effectRaster":{
+  "full":{"bounds":[7,6,54,28],"page":[0,0,64,48],"limit":5000,"origin":[14,12],"extent":[94,44]},
+  "thin":{"bounds":[0,0,10000,2],"page":[0,0,10000,2],"limit":4194304,"maxSide":16384,"maximumOtherChannel":128},
+  "deepHalo":{"bounds":[2500,1000,10200,1250],"page":[0,0,12000,5000],"limit":4194304,"halo":400,"effects":3},
+  "reduced":{"bounds":[50,15,850,75],"page":[0,0,1000,100],"limit":5000,"effects":2}
+ },
  "scaled": {
   "effect": {
    "blur": 2,

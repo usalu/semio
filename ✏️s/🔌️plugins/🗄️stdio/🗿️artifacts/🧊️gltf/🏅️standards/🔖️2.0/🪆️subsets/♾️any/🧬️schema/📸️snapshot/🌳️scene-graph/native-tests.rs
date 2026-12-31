@@ -1,8 +1,7 @@
 //! 🧪️ Funded scene and node receiving agrees with the independent serde record oracle.
-use super::{GltfNode,GltfScene};
-use super::super::GltfJson;
+use semio_s_artifact_stdio_gltf_model_snapshot::standards::v2_0::subsets::any::schema::snapshot::{GltfJson,GltfNode,GltfPrimitive,GltfScene};
 use semio_framework_value::{DslValue,NativeReceive,NativeReceiver};
-#[path="../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/🧪️testing/📥️admission/receiver-driver.rs"]mod driver;
+use crate::driver;
 
 #[test]fn native_scenes_and_nodes_match_serde_and_preserve_explicit_null(){
  let fixture:serde_json::Value=serde_json::from_str(include_str!("native.json")).unwrap();
@@ -23,7 +22,7 @@ fn attribute_object(entries:&serde_json::Value)->DslValue{
  DslValue::Object(entries.as_array().unwrap().iter().map(|entry|(entry[0].as_str().unwrap().to_owned(),DslValue::Number(semio_framework_value::Number::UInt(entry[1].as_u64().unwrap())))).collect())
 }
 #[test]fn ordered_attributes_and_morph_targets_match_serde_and_close_failed_members(){
- use super::GltfPrimitive;
+
  let fixture:serde_json::Value=serde_json::from_str(include_str!("native-attributes.json")).unwrap();
  for row in fixture["cases"].as_array().unwrap(){
   let oracle:GltfPrimitive=serde_json::from_str(row["wire"].as_str().unwrap()).unwrap();

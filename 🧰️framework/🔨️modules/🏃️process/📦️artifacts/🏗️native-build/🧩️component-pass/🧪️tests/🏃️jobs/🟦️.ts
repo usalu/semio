@@ -260,8 +260,8 @@ registerIsolatedBuildTestV1(import.meta.path,"a blocked browser release drains r
           }},
           {name:"optimize",after:["transpile"],capacity:"parallel",async run(context){
             const cache:typeof context.cache={...context.cache,run(key,output,produce,signal,slot){
-              return context.cache.run(key,output,async directory=>{
-                await produce(directory);
+              return context.cache.run(key,output,async (directory,releaseClaim)=>{
+                await produce(directory,releaseClaim);
                 events.push("cas-ready");
                 stored.resolve();
                 await modelFailed.promise;

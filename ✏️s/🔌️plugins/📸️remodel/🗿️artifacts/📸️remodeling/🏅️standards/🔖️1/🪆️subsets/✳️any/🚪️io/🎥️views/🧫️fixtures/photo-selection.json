@@ -1,0 +1,18 @@
+{
+  "cases": [
+    {"count": 0, "budget": 8, "selected": null, "through": false, "shown": []},
+    {"count": 5, "budget": 0, "selected": 2, "through": false, "shown": []},
+    {"count": 5, "budget": 1, "selected": 2, "through": false, "shown": [2]},
+    {"count": 5, "budget": 1, "selected": 2, "through": true, "shown": []},
+    {"count": 3, "budget": 8, "selected": 0, "through": false, "shown": [0, 1, 2]},
+    {"count": 4, "budget": 4, "selected": 2, "through": true, "shown": [0, 1, 3]},
+    {"count": 11, "budget": 4, "selected": null, "through": false, "shown": [0, 2, 5, 8]},
+    {"count": 11, "budget": 4, "selected": 13, "through": false, "shown": [0, 2, 5, 8]},
+    {"count": 11, "budget": 4, "selected": 5, "through": false, "shown": [0, 2, 5, 8]},
+    {"count": 11, "budget": 4, "selected": 1, "through": false, "shown": [0, 1, 2, 5]},
+    {"count": 11, "budget": 4, "selected": 10, "through": false, "shown": [0, 2, 5, 10]},
+    {"count": 11, "budget": 4, "selected": 1, "through": true, "shown": [0, 2, 5]},
+    {"count": 11, "budget": 4, "selected": 8, "through": true, "shown": [0, 2, 5]}
+  ],
+  "sparseFrames": {"count":5,"sourceFrames":[{"index":4,"asset":"rear"},{"index":1,"asset":"front"},{"index":3,"asset":"front"}],"selected":"cam-3","shown":[["cam-1","front"],["cam-3","front"],["cam-4","rear"]],"through":[["cam-1","front"],["cam-4","rear"]]}
+}

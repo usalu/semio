@@ -1,0 +1,27 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "schema://framework.filesystem/TreeCopyV1",
+  "title": "Laying a folder in portions / Einen Ordner in Portionen auslegen",
+  "$comment": "EN: A large folder is never cloned with one call, which holds up every other write of the volume for longer the more entries it has. Where the host can, a folder with at most `folderCloneEntries` entries below it (subfolders included) is one clone call; 0 turns that off. `portionEntries` entries are laid, then the copy rests as long as the portion took, at least `restMinimumMilliseconds` and at most `restMaximumMilliseconds`. `unfinishedPrefix` names the folder a target is laid in until it is complete, followed by the process id. A copy of `tracedFromEntries` entries or more leaves trace rows; a trace keeps at most `traceMaximumRows` rows within `traceMaximumBytes`. `reportMilliseconds` is the shortest time between two progress lines of a caller. DE: Ein großer Ordner wird nie in einem Aufruf geklont, weil das jedes andere Schreiben auf dem Volume umso länger anhält, je mehr Einträge er hat. Wo der Host es kann, ist ein Ordner mit höchstens `folderCloneEntries` Einträgen darunter (Unterordner eingeschlossen) ein Klonaufruf; 0 schaltet das ab. Nach `portionEntries` Einträgen ruht die Kopie so lange, wie die Portion gedauert hat, mindestens `restMinimumMilliseconds` und höchstens `restMaximumMilliseconds`. `unfinishedPrefix` benennt den Ordner, in dem ein Ziel bis zur Vollständigkeit ausgelegt wird, gefolgt von der Prozessnummer. Eine Kopie ab `tracedFromEntries` Einträgen hinterlässt Spurzeilen; eine Spur behält höchstens `traceMaximumRows` Zeilen innerhalb von `traceMaximumBytes`. `reportMilliseconds` ist der kürzeste Abstand zweier Fortschrittszeilen eines Aufrufers.",
+  "definitions": {
+    "Policy": {
+      "const": {"version": 1, "portionEntries": 200, "folderCloneEntries": 200, "restMinimumMilliseconds": 50, "restMaximumMilliseconds": 1000, "reportMilliseconds": 10000, "unfinishedPrefix": "~part-", "tracedFromEntries": 200, "traceMaximumRows": 200, "traceMaximumBytes": 65536}
+    },
+    "TraceRow": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["event", "id", "pid", "start", "source", "target"],
+      "properties": {
+        "event": {"enum": ["started", "done", "cancelled", "failed"]},
+        "id": {"type": "string", "minLength": 1},
+        "pid": {"type": "integer"},
+        "start": {"type": "number"},
+        "end": {"type": "number"},
+        "source": {"type": "string"},
+        "target": {"type": "string"},
+        "entries": {"type": "integer", "minimum": 0},
+        "longestStepMilliseconds": {"type": "number", "minimum": 0}
+      }
+    }
+  }
+}

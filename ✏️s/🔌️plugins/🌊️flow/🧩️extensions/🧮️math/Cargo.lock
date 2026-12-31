@@ -6133,6 +6133,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "semio-os-history-head-receiving"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-hash",
+ "semio-framework-job",
+ "semio-framework-replication",
+ "semio-framework-value",
+ "semio-framework-value-native-decoding-loan",
+ "semio-framework-value-native-owned",
+ "semio-os-history",
+]
+
+[[package]]
 name = "semio-os-history-identity"
 version = "0.1.0"
 
@@ -8908,6 +8921,7 @@ dependencies = [
  "semio-framework-value",
  "semio-framework-value-derive",
  "semio-framework-value-native-owned",
+ "semio-os-history-head-receiving",
  "semio-os-kernel",
  "semio-plugin-child",
  "semio-plugin-composition-emission",

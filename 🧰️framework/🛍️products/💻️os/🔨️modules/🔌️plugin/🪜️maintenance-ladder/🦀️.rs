@@ -699,7 +699,7 @@ if stage==0{return match self.shared().maintenance_tool_selection(){MaintenanceT
         if closing&&!self.ingest.replay_ingress_terminal_is_empty(){return self.ingest.replay_ingress_close_step(&mut *self.stores,cx).map(|step|PluginLifecycleStep::Progress(step.progress()))}
         let grant=semio_plugin_ownership::bounded_ownership::original_plugin_turn_grant(grant,cx.retained_grant());
         let demand=match self.shared().document_archive_target(closing) {
-            Some((_,operation))=>self.ingest.document_archive_load_demands(self.ingest.document_archive_loads.get(operation).ok_or_else(||maintenance_fault("archive-load.owner","archive load original source changed before its quote"))?,closing,grant.maximum_copy_bytes)?,
+            Some((_,operation))=>self.ingest.document_archive_load_demands(&self.stores, self.ingest.document_archive_loads.get(operation).ok_or_else(||maintenance_fault("archive-load.owner","archive load original source changed before its quote"))?,closing,grant.maximum_copy_bytes)?,
             None=>self.ingest.document_archive_loads.empty_backing_byte_demand().map_or(Default::default(),|bytes|RetirementDemand{release_bytes:bytes,depth:1,..Default::default()})
         };
         if self.shared().document_archive_target(closing).is_none()&&(!closing||self.ingest.document_archive_loads.empty_backing_byte_demand().is_none_or(|bytes|bytes==0)){return Ok(PluginLifecycleStep::Complete(Default::default()))}
@@ -756,7 +756,7 @@ if stage==0{return match self.shared().maintenance_tool_selection(){MaintenanceT
         if closing && !active.terminal() {
             active.request_terminal(ActiveDocumentArchiveLoadState::Cancelled);
         }
-        let quoted = self.ingest.document_archive_load_demands(&*active, closing, grant.maximum_copy_bytes).map_err(plugin_retirement_fault);
+        let quoted = self.ingest.document_archive_load_demands(&self.stores, &*active, closing, grant.maximum_copy_bytes).map_err(plugin_retirement_fault);
         let unfunded_axis = quoted.as_ref().ok().and_then(|demand| semio_plugin_ownership::bounded_ownership::plugin_grant_shortfall(*demand, grant)).map_or("turn admission", |(resource, _, _)| resource);
         let funded = quoted.and_then(|demand| plugin_turn_admitted(demand, grant));
         if !matches!(funded, Ok(true)) {
@@ -1095,7 +1095,7 @@ impl<'v, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'stati
         let mut lines = Vec::new();
         for index in 0..ARTIFACT_LIVE_OUTPUT_SLOTS {
             if let Some((operation, load)) = self.ingest.document_archive_loads.entry(index) {
-                let demand = self.ingest.document_archive_load_demands(load, false, grant.maximum_copy_bytes);
+                let demand = self.ingest.document_archive_load_demands(&self.stores, load, false, grant.maximum_copy_bytes);
                 let funded = demand.as_ref().ok().map(|demand| semio_plugin_ownership::bounded_ownership::plugin_grant_funds(*demand, grant));
                 lines.push(format!("archive op={operation} state={:?} phase={:?} target={:?} merge={} terminal={} awaits_merge={} replacement={:?} members={} demand={demand:?} funded={funded:?} {} {}", load.state, load.phase, load.terminal_target, load.is_merge(), load.terminal(), load.awaits_merge(), load.replacement.map(|handle| handle.operation.0), load.archive.as_ref().map_or(0, |archive| archive.members.len()), load.history.as_ref().map_or_else(|| String::from("history[absent]"), |history| history.diagnostic(grant.maximum_copy_bytes)), load.hydration.as_ref().map_or_else(String::new, |hydration| hydration.diagnostic())));
             }
@@ -1151,7 +1151,7 @@ impl<'v, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'stati
             let backing = if closing { self.ingest.document_archive_loads.empty_backing_byte_demand().unwrap_or(0) } else { 0 };
             return Ok(if backing == 0 { RetirementDemand::default() } else { RetirementDemand { release_bytes: backing, depth: 1, ..Default::default() } });
         };
-        self.ingest.document_archive_loads.get(operation).map_or(Ok(RetirementDemand::default()), |active| self.ingest.document_archive_load_demands(active, closing, body))
+        self.ingest.document_archive_loads.get(operation).map_or(Ok(RetirementDemand::default()), |active| self.ingest.document_archive_load_demands(&self.stores, active, closing, body))
     }
 }
 

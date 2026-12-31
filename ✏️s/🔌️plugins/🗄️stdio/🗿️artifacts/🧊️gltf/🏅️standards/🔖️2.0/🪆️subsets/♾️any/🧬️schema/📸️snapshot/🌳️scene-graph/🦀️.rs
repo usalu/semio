@@ -204,6 +204,4 @@ pub struct GltfMesh {
 }
 //#endregion 🔖️Mesh
 
-#[cfg(test)]
-#[path = "native-tests.rs"]
-mod native_tests;
+

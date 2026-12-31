@@ -1,0 +1,254 @@
+{
+ "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/🧪️tests/💾️cache/🟦️.ts": [
+  "0",
+  "12",
+  []
+ ],
+ "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/📦️project-nodes/🧪️tests/🚪️away/🟦️.ts": [
+  "0",
+  "1",
+  []
+ ],
+ "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/📦️project-nodes/📥️take/🧪️tests/🧮️stale-fleet-told/🟦️.ts": [
+  "0",
+  "1",
+  []
+ ],
+ "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/📦️project-nodes/🧪️tests/🔁️retry-alone/🟦️.ts": [
+  "0",
+  "2",
+  []
+ ],
+ "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/📦️project-nodes/🧪️tests/🔭️look-job/🟦️.ts": [
+  "1",
+  "2",
+  [
+   "the parent asks the look queue before it derives anything and takes native, pipeline and head from the look",
+   "the take pass starts the queue with its lanes, every look runs in the look scope, the queue follows the children and a read says what its parent computed"
+  ]
+ ],
+ "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/📦️project-nodes/🧪️tests/🤝️selected-fleet/🟦️.ts": [
+  "0",
+  "2",
+  []
+ ],
+ "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/📦️project-nodes/🧪️tests/🧭️stage-names/🟦️.ts": [
+  "0",
+  "3",
+  []
+ ],
+ "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/📦️project-nodes/📥️take/🧪️tests/🔒️decided/🟦️.ts": [
+  "0",
+  "4",
+  []
+ ],
+ "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/📦️project-nodes/📥️take/🧪️tests/🥇️before-infer/🟦️.ts": [
+  "0",
+  "5",
+  []
+ ],
+ "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/📦️project-nodes/🧪️tests/🚧️read-parent/🟦️.ts": [
+  "0",
+  "4",
+  []
+ ],
+ "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/📦️project-nodes/📥️take/🧪️tests/🚦️no-progress/🟦️.ts": [
+  "0",
+  "20",
+  []
+ ],
+ "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/📦️project-nodes/🧪️tests/🖨️print-generated/🟦️.ts": [
+  "0",
+  "1",
+  []
+ ],
+ "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/📦️project-nodes/🧪️tests/🫥️self-progress/🟦️-orig06.ts": [
+  "0",
+  "2",
+  []
+ ],
+ "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/📦️project-nodes/🧪️tests/🪘️refs-file/🟦️.ts": [
+  "0",
+  "4",
+  []
+ ],
+ "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/📦️project-nodes/🧪️tests/🐘️never-here/🟦️.ts": [
+  "0",
+  "7",
+  []
+ ],
+ "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧠️memory/✂️cut/🧪️tests/🟦️.ts": [
+  "0",
+  "10",
+  []
+ ],
+ "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/📦️project-nodes/🧪️tests/🧹️parent-budget/🟦️.ts": [
+  "0",
+  "3",
+  []
+ ],
+ "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/🧭️script-inputs/🔌️provider-closures/🧪️tests/🛃️preflight/🟦️.ts": [
+  "1",
+  "0",
+  [
+   "a fixture tool closure that imports a generated output is refused with the tool and the producer, and the same tree without the import is accepted",
+   "every declared tool closure and provider port of the real tree is derivable and imports no generated output"
+  ]
+ ],
+ "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧠️memory/📋️slice-report/🧪️tests/🪜️read-steps/🟦️.ts": [
+  "0",
+  "11",
+  []
+ ],
+ "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/🧪️tests/🍱️shared-setup/🟦️.ts": [
+  "0",
+  "4",
+  []
+ ],
+ "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/📦️project-nodes/🧪️tests/🛣️lanes/🟦️.ts": [
+  "0",
+  "1",
+  []
+ ],
+ "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/📦️project-nodes/🧪️tests/🧮️aside-census/🟦️.ts": [
+  "0",
+  "3",
+  []
+ ],
+ "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/📦️project-nodes/📥️take/🧪️tests/🏷️stale-event/🟦️.ts": [
+  "0",
+  "4",
+  []
+ ],
+ "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/📦️project-nodes/🌐️owner-pool/🧪️tests/🏋️heavy/🟦️.ts": [
+  "0",
+  "5",
+  []
+ ],
+ "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/📦️project-nodes/🧪️tests/🤝️pool-admission/🟦️.ts": [
+  "0",
+  "5",
+  []
+ ],
+ "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/📦️project-nodes/🌐️owner-pool/📣️publisher/🥇️priority/🧪️tests/🟦️.ts": [
+  "0",
+  "3",
+  []
+ ],
+ "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/📜️contract-reads/🧪️tests/🟦️.ts": [
+  "0",
+  "5",
+  []
+ ],
+ "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/📦️project-nodes/♻️taken-memo/🧪️tests/🟦️.ts": [
+  "0",
+  "5",
+  []
+ ],
+ "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/📦️project-nodes/🧪️tests/🦀️cargo-stand-in/🟦️.ts": [
+  "0",
+  "1",
+  []
+ ],
+ "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/📦️project-nodes/🧪️tests/🛟️farm-isolation/🟦️.ts": [
+  "0",
+  "5",
+  []
+ ],
+ "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🧪️tests/🏊️cooperative-farm/🟦️.ts": [
+  "0",
+  "3",
+  []
+ ],
+ "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/🧪️tests/🚧️withheld-rows/🟦️.ts": [
+  "0",
+  "6",
+  []
+ ],
+ "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/📦️project-nodes/🏊️project-farm/🧪️tests/🧾️registry/🟦️.ts": [
+  "0",
+  "3",
+  []
+ ],
+ "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/📦️project-nodes/📥️take/🧪️tests/🔬️stale-line/🟦️.ts": [
+  "1",
+  "1",
+  [
+   "the stale line names the owner and the count, in English and German"
+  ]
+ ],
+ "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/🧭️script-inputs/🧪️tests/closure-answer-refresh.test.ts": [
+  "1",
+  "5",
+  [
+   "a project that is inferred in a worker runs inside one closure pass that nests the pass of its parent"
+  ]
+ ],
+ "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/📦️project-nodes/🧪️tests/📈️inferred/🟦️.ts": [
+  "0",
+  "3",
+  []
+ ],
+ "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/📦️project-nodes/🧪️tests/🗝️owner-key-text/🟦️.ts": [
+  "0",
+  "1",
+  []
+ ],
+ "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/📦️project-nodes/🧪️tests/🫥️self-progress/🟦️.ts": [
+  "0",
+  "2",
+  []
+ ],
+ "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/📦️project-nodes/🧪️tests/🚦️governed-dispatch/🟦️.ts": [
+  "0",
+  "5",
+  []
+ ],
+ "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/📦️project-nodes/📥️take/🧪️tests/🎣️fetch-first/🟦️.ts": [
+  "1",
+  "3",
+  [
+   "the read starts the adopt loop with the take pass and counts an owner once whoever decided it"
+  ]
+ ],
+ "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/📦️project-nodes/📥️take/🧪️tests/🔎️stale-row/🟦️.ts": [
+  "0",
+  "2",
+  []
+ ],
+ "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🧪️tests/🪪️generation-identity/🟦️.ts": [
+  "0",
+  "3",
+  []
+ ],
+ "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/📦️project-nodes/🧪️tests/🧾️poll-ledger/🟦️.ts": [
+  "0",
+  "2",
+  []
+ ],
+ "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/📦️project-nodes/🧪️tests/🧭️parent-routes/🟦️.ts": [
+  "0",
+  "3",
+  []
+ ],
+ "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/📦️project-nodes/🧪️tests/🔁️store-changed/🟦️.ts": [
+  "0",
+  "3",
+  []
+ ],
+ "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/📦️project-nodes/🧪️tests/🛟️owner-withheld/🟦️.ts": [
+  "0",
+  "4",
+  []
+ ],
+ "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/📦️project-nodes/🧪️tests/📥️take/🟦️.ts": [
+  "0",
+  "11",
+  []
+ ],
+ "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/📦️project-nodes/🌐️owner-pool/🧪️tests/🗄️analysis-store/🟦️.ts": [
+  "0",
+  "3",
+  []
+ ]
+}

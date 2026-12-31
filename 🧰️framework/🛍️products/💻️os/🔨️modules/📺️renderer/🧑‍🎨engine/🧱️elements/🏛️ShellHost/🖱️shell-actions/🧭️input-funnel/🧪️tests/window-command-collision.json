@@ -1,0 +1,12 @@
+{
+  "actionId": "inspect",
+  "windowKinds": ["canvas", "list"],
+  "cases": [
+    {"windowKind":"canvas","explicitCommand":false,"route":"action"},
+    {"windowKind":"canvas","explicitCommand":true,"route":"command"},
+    {"windowKind":"list","explicitCommand":false,"route":"refused"},
+    {"windowKind":"list","explicitCommand":true,"route":"command"},
+    {"windowKind":null,"explicitCommand":true,"route":"command"},
+    {"windowKind":null,"explicitCommand":false,"route":"refused"}
+  ]
+}

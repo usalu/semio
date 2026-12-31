@@ -57,16 +57,42 @@ impl ToolRunPayloadStream{
 pub struct ToolRunPayloadView<'a>{source:&'a ToolRunPayloadStream}
 impl ToolRunPayloadView<'_>{
  pub fn reader(&self)->Option<ToolRunPayloadReader<'_>>{self.complete().then_some(ToolRunPayloadReader{view:*self,offset:0,buffer:[0;TOOL_RUN_PAYLOAD_READ_BYTES],start:0,end:0})}
+ /// 🪪️ Returns the identity that originally produced these immutable payload pages.
+ pub fn source_identity(&self)->ToolRunIdentity{self.source.identity}
  pub fn publication(&self)->u64{self.source.publication}
  pub fn total_bytes(&self)->usize{self.source.total_bytes}
  pub fn received_bytes(&self)->usize{self.source.received_bytes}
  pub fn complete(&self)->bool{self.source.received_bytes==self.source.total_bytes}
  pub fn page_count(&self)->usize{self.source.pages.len()}
- pub fn read_fixed<const N:usize>(&self,offset:usize)->Option<[u8;N]>{
-  if N>TOOL_RUN_PAYLOAD_READ_BYTES||offset.checked_add(N)?>self.received_bytes(){return None;}
-  let mut result=[0;N];let mut copied=0;
-  while copied<N{let position=offset+copied;let page=self.source.pages.get(position/self.source.chunk_bytes)?;let start=position%self.source.chunk_bytes;let length=(N-copied).min(page.len().checked_sub(start)?);if length==0{return None;}result[copied..copied+length].copy_from_slice(&page[start..start+length]);copied+=length;}
+ /// ⛽️ Bounds a ranked original-page lookup without traversing the page directory.
+ pub fn page_lookup_work_demand(&self,index:usize)->Result<u64,ValueError>{self.source.pages.rank_observation_work_demand(index)}
+ /// 📄️ Borrows one original page only after the caller reserves its complete lookup work; byte consumption is separately funded.
+ pub fn borrow_page(&self,index:usize,maximum_work:u64)->Result<Option<(&[u8],u64)>,ValueError>{
+  let demand=self.page_lookup_work_demand(index)?;if maximum_work<demand{return Ok(None)}
+  let(page,work)=self.source.pages.get_with_work(index);
+  if work>demand{return Err(ValueError::invariant("payload page lookup exceeded its work quote"))}
+  Ok(Some((page.ok_or_else(||ValueError::invariant("admitted payload page is absent"))?.as_slice(),work)))
+ }
+ pub fn read_fixed<const N: usize>(&self, offset: usize) -> Option<[u8; N]> {
+  if N > TOOL_RUN_PAYLOAD_READ_BYTES { return None; }
+  let mut result = [0; N];
+  self.copy_span(offset, &mut result)?;
   Some(result)
+ }
+
+ fn copy_span(&self, offset: usize, output: &mut [u8]) -> Option<()> {
+  if offset.checked_add(output.len())? > self.received_bytes() { return None; }
+  let mut copied = 0;
+  while copied < output.len() {
+   let position = offset + copied;
+   let page = self.source.pages.get(position / self.source.chunk_bytes)?;
+   let start = position % self.source.chunk_bytes;
+   let length = (output.len() - copied).min(page.len().checked_sub(start)?);
+   if length == 0 { return None; }
+   output[copied..copied + length].copy_from_slice(&page[start..start + length]);
+   copied += length;
+  }
+  Some(())
  }
 }
 
@@ -78,10 +104,11 @@ impl std::io::Read for ToolRunPayloadReader<'_>{
   if self.start==self.end{
    let remaining=self.view.total_bytes().saturating_sub(self.offset);
    if remaining==0{return Ok(0)}
-   self.end=remaining.min(TOOL_RUN_PAYLOAD_READ_BYTES);self.start=0;
-   if self.end==TOOL_RUN_PAYLOAD_READ_BYTES{self.buffer=self.view.read_fixed::<TOOL_RUN_PAYLOAD_READ_BYTES>(self.offset).ok_or_else(||std::io::Error::other("payload page is unavailable"))?;}
-   else{for i in 0..self.end{self.buffer[i]=self.view.read_fixed::<1>(self.offset+i).ok_or_else(||std::io::Error::other("payload page is unavailable"))?[0];}}
-   self.offset+=self.end;
+   let length = remaining.min(TOOL_RUN_PAYLOAD_READ_BYTES);
+   self.view.copy_span(self.offset, &mut self.buffer[..length]).ok_or_else(|| std::io::Error::other("payload page is unavailable"))?;
+   self.offset += length;
+   self.start = 0;
+   self.end = length;
   }
   let count=out.len().min(self.end-self.start);out[..count].copy_from_slice(&self.buffer[self.start..self.start+count]);self.start+=count;Ok(count)
  }
@@ -90,4 +117,10 @@ impl std::io::Read for ToolRunPayloadReader<'_>{
 #[path="🧳️update/🦀️.rs"]
 pub mod update;
 #[path="📡️wire/🦀️.rs"]pub mod wire;
-#[cfg(test)]#[path="🧪️tests/🦀️.rs"]mod tests;
+#[cfg(feature = "testkit")]
+#[doc(hidden)]
+impl ToolRunPayloadStream {
+    pub fn fixture_original_page_address(&self, index: usize) -> Option<*const u8> {
+        self.pages.get(index).map(|page| page.as_ptr())
+    }
+}

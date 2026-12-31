@@ -39,8 +39,22 @@ export function RigTransportBar({ id, store, clips, cameras, locale }: {
   const speed = useSyncExternalStore(store.subscribe, () => store.get().speed, () => store.get().speed);
   const loop = useSyncExternalStore(store.subscribe, () => store.get().loop, () => store.get().loop);
   const camera = useSyncExternalStore(store.subscribe, () => store.get().camera, () => store.get().camera);
-  const faults = clips.filter((item) => item.disabled);
-  const named = (item: { readonly name: string }, fallback: string, at: number) => item.name || `${fallback} ${at + 1}`;
+  const clipOptions = useMemo(() => {
+    const ordinals = clips.map((_, at) => rigNumberText(at + 1, locale, 0));
+    const names = clips.map((item, at) => item.name || `${labels.unnamedClip} ${ordinals[at]}`);
+    const counts = new Map<string, number>();
+    for (const name of names) counts.set(name, (counts.get(name) ?? 0) + 1);
+    return clips.map((item, at) => {
+      const name = names[at]!;
+      const suffix = ` (${ordinals[at]})`;
+      let label = name;
+      if (counts.get(name)! > 1) {
+        do { label += suffix; } while (counts.has(label));
+      }
+      return { item, label };
+    });
+  }, [clips, labels.unnamedClip, locale]);
+  const faults = clipOptions.filter(({ item }) => item.disabled !== null);
   const cameraNames = new Map<string, number>();
   for (const item of cameras) {
     if (item.name) cameraNames.set(item.name, (cameraNames.get(item.name) ?? 0) + 1);
@@ -68,7 +82,7 @@ export function RigTransportBar({ id, store, clips, cameras, locale }: {
           <>
             <Select id={`${id}-clip`} value={clip ?? undefined} onValueChange={(value) => { const next = clips.find((item) => item.id === value); if (next) store.send({ type: "select", clip: next }); }}>
               <SelectTrigger id={`${id}-clip`} aria-label={labels.clip} className={TRIGGER} size="sm"><SelectValue placeholder={labels.clip} /></SelectTrigger>
-              <SelectContent>{clips.map((item, at) => <SelectItem key={item.id} value={item.id} disabled={item.disabled !== null}>{named(item, labels.unnamedClip, at)}</SelectItem>)}</SelectContent>
+              <SelectContent>{clipOptions.map(({ item, label }) => <SelectItem key={item.id} value={item.id} disabled={item.disabled !== null}>{label}</SelectItem>)}</SelectContent>
             </Select>
             <Button type="button" variant="ghost" id={`${id}-back`} icon="skip-back" aria-label={labels.back} title={labels.back} disabled={held} onClick={() => store.send({ type: "step", frames: -1 })} />
             <Button type="button" variant="ghost" id={`${id}-play`} icon={playing ? "pause" : "play"} aria-label={playing ? labels.pause : labels.play} title={playing ? labels.pause : labels.play} aria-keyshortcuts="Space" disabled={held} onClick={() => store.send({ type: "toggle" })} />
@@ -94,7 +108,7 @@ export function RigTransportBar({ id, store, clips, cameras, locale }: {
         {camera !== null ? <Button type="button" variant="outline" id={`${id}-free`} icon="rotate-ccw" text={labels.freeView} onClick={() => store.send({ type: "camera", camera: null })} /> : null}
         {faults.length > 0 ? (
           <ul role="status" data-shared-border-cell="" data-slot="rig-faults" className="basis-full text-destructive-foreground">
-            {faults.map((item) => <li key={item.id}>{`${named(item, labels.unnamedClip, clips.indexOf(item))}: ${rigProblemMessage(item.disabled!, locale)}`}</li>)}
+            {faults.map(({ item, label }) => <li key={item.id}>{`${label}: ${rigProblemMessage(item.disabled!, locale)}`}</li>)}
           </ul>
         ) : null}
       </SharedBorderRow>

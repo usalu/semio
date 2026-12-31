@@ -40,9 +40,16 @@ impl pack::snapshot::ArtifactPack for Nest3dSnapshot {
     fn decode_pack_from_source<S: semio_framework_value::ByteReadSource + ?Sized>(source: &S, options: &store::PackDecodeOptions) -> Result<Self, PackError> {
         Self::decode_pack_from_source_owned(source, options)
     }
+    fn authored_pack_protocol() -> Option<&'static [u8]> {
+        Some(concat!(include_str!("📡️.protocol.semio"), "\n", include_str!("../../../🧬️schema/📸️snapshot/🔣️.json")).as_bytes())
+    }
 }
 
 impl semio_os_kernel::os_store::serialization::ArtifactStoreSnapshot for Nest3dSnapshot {
+    fn sqlite_snapshot_codec() -> Option<store::os_store::serialization::ArtifactSqliteSnapshotCodec> {
+        Some(<Self as store::os_store::ArtifactSqliteSnapshotOperations>::sqlite_codec())
+    }
+
     fn reference_snapshot_codec() -> Option<semio_os_kernel::os_store::serialization::ArtifactReferenceSnapshotCodec<Self>> {
         Some(semio_os_kernel::os_store::serialization::reference_snapshot_codec::<Self>())
     }

@@ -81,7 +81,7 @@ async function readBlobBytesV1(response:Response,size:number,signal:AbortSignal)
 
 /** 📡️ Creates the client of one process. A lookup whose timeout fired `breaker.lateMilliseconds` or more after its deadline says the event loop of this process was stalled, not that the server was silent (the answer may have arrived unread): it is asked once more with `breaker.confirmMilliseconds` before the unreachable marker is written; a silent server and a refused connection mark at once.
  * @see ./🧪️tests/🚦️confirm/🟦️.ts */
-export function createGraphFleetClientV1(settings:GraphFleetSettingsV1,world:Readonly<{fetch?:typeof fetch;onBreakerOpen?:(cause:Readonly<{code:GraphRefusalCodeV1;status:number|null}>)=>void}>={}):GraphFleetClientV1{
+export function createGraphFleetClientV1(settings:GraphFleetSettingsV1,world:Readonly<{fetch?:(url:string,init:RequestInit)=>Promise<Response>;onBreakerOpen?:(cause:Readonly<{code:GraphRefusalCodeV1;status:number|null}>)=>void}>={}):GraphFleetClientV1{
  const request=world.fetch??fetch,base=`${settings.endpoint}/${settings.instance}`,t=policy.timeouts,b=policy.breaker,headers=(extra:Record<string,string>={}):Record<string,string>=>({...(settings.token?{authorization:"Bearer "+settings.token}:{}),...extra});
  const faultOf=(status:number):GraphFleetFaultV1=>status===401||status===403?"denied":status===404||status===405?"unsupported":"down";
  const mark=(fault:GraphFleetFaultV1,cause?:GraphAnswerV1)=>{
@@ -91,9 +91,11 @@ export function createGraphFleetClientV1(settings:GraphFleetSettingsV1,world:Rea
  };
  async function call(method:string,url:string,timeout:number,init:{body?:BodyInit;headers?:Record<string,string>;confirm?:boolean}={},signal?:AbortSignal):Promise<GraphResponseV1|GraphFleetFaultV1>{
   let answer=await attempt(method,url,timeout,init,signal);
-  if("error" in answer&&answer.error==="open")return "down";
   if("error" in answer&&answer.error==="timeout"&&init.confirm===true&&answer.late>=b.lateMilliseconds)answer=await attempt(method,url,Math.max(timeout,b.confirmMilliseconds),init,signal);
-  if("error" in answer){mark("down",answer.error);return "down";}
+  if("error" in answer){
+   if(answer.error!=="open")mark("down",answer.error);
+   return "down";
+  }
   return answer;
  }
  const waiting:(()=>void)[]=[];let flying=0;

@@ -7,7 +7,8 @@
  */
 import type { Season } from "../../../../../../../../../🎓️teaching/🏛️architecture/🧍️staffage/🧬️schema/🍂️season/🟦️.ts";
 import type { VolumeSolid } from "../../../../../../../../../🎓️teaching/🏛️architecture/🧍️staffage/🧬️schema/🟦️.ts";
-import { add, along, axisSolid, blob, census, cross, DOWN, fruit, GOLDEN, len, litter, local, look, mul, part, readPlant, rnd, SCALES, snow, square, stage, stepped, sub, sway, tint, unit, UP, writeSeason, type Dress, type Scale, type Site, type Twig, type Vec } from "../kit/🟦️.ts";
+import { strewn } from "../r4/crown.ts";
+import { add, along, axisSolid, blob, census, cross, DOWN, fruit, GOLDEN, len, local, look, mul, part, readPlant, rnd, SCALES, snow, square, stage, stepped, sub, sway, tint, unit, UP, writeSeason, type Dress, type Scale, type Site, type Twig, type Vec } from "../kit/🟦️.ts";
 import { hulls, swatches, type Hull } from "./lib.ts";
 
 const plant = readPlant("european-larch");
@@ -206,11 +207,11 @@ const parts = [
   part("young-cones", { en: "Cones of the year", de: "Zapfen des Jahres" }, "base", 2.5, { 50: cones(50, { ...brown, prefix: "young-cone" }, 2.6, "young", 0.032, 0.021), 100: cones(100, { ...brown, prefix: "young-cone" }, 3.2, "young", 0.034, 0.023) }, { en: "1:50: upright ovoid cones of 32 by 21 mm with three rows of scales where the conelets stood; 1:100: smooth cones of 34 by 23 mm; 1:200 and 1:500: below the printable feature.", de: "1:50: aufrechte eiförmige Zapfen von 32 auf 21 mm mit drei Schuppenreihen, wo die Zäpfchen standen; 1:100: glatte Zapfen von 34 auf 23 mm; 1:200 und 1:500: unter der druckbaren Grösse." }, "needles-sun"),
   part("old-cones", { en: "Grey-brown cones of earlier years", de: "Graubraune Zapfen früherer Jahre" }, "base", 3, { 50: cones(50, { ...brown, prefix: "old-cone" }, 2.5, "old", 0.03, 0.022), 100: cones(100, { ...brown, prefix: "old-cone" }, 3, "old", 0.034, 0.024) }, { en: "The cones that persist for years: 1:50 about one every 2.5 m of branch, 30 by 22 mm; 1:100 every 3 m, 34 by 24 mm; 1:200 and 1:500: below the printable feature.", de: "Die Zapfen, die jahrelang haften: 1:50 etwa einer alle 2,5 m Ast, 30 auf 22 mm; 1:100 alle 3 m, 34 auf 24 mm; 1:200 und 1:500: unter der druckbaren Grösse." }, "bark-upper"),
   part("litter", { en: "Fine needle litter under the tree", de: "Feine Nadelstreu unter dem Baum" }, "centre", 12, {
-    50: litter(plant, 50, { ...fallen, prefix: "litter", radiusM: 3.2, rings: 8, leafM: 0, carpet: true, thicknessM: 0.01 }),
-    100: litter(plant, 100, { ...fallen, prefix: "litter", radiusM: 3.2, rings: 6, leafM: 0, carpet: true, thicknessM: 0.02 }),
-    200: litter(plant, 200, { ...fallen, prefix: "litter", radiusM: 3.2, rings: 4, leafM: 0, carpet: true, thicknessM: 0.04 }),
-    500: litter(plant, 500, { ...fallen, prefix: "litter", radiusM: 3.2, rings: 1, leafM: 0, carpet: true, thicknessM: 0.1 }),
-  }, { en: "Needles of 3 cm by 1 mm cannot be printed singly at any scale: 1:50 eight thin patches, 1:100 six, 1:200 four, 1:500 one disc under the crown.", de: "Nadeln von 3 cm auf 1 mm lassen sich in keinem Massstab einzeln drucken: 1:50 acht dünne Flecken, 1:100 sechs, 1:200 vier, 1:500 eine Scheibe unter der Krone." }),
+    50: strewn(plant, 50, { ...fallen, prefix: "litter", radiusM: 2.9, patches: 90, leaves: 18, leafM: 0.11, widthM: 0.02, spreadM: 0.55 }),
+    100: strewn(plant, 100, { ...fallen, prefix: "litter", radiusM: 2.9, patches: 56, leaves: 12, leafM: 0.16, widthM: 0.03, spreadM: 0.6 }),
+    200: strewn(plant, 200, { ...fallen, prefix: "litter", radiusM: 2.9, patches: 26, leaves: 8, leafM: 0.32, widthM: 0.06, spreadM: 0.8 }),
+    500: strewn(plant, 500, { ...fallen, prefix: "litter", radiusM: 2.9, patches: 10, leaves: 5, leafM: 0.7, widthM: 0.14, spreadM: 1 }),
+  }, { en: "Wisps of needles strewn thinly under the tree, thicker near the stem, no closed carpet: 90 handfuls of 18 at 1:50, 56 of 12 at 1:100, 26 of eight at 1:200, ten of five at 1:500, each mark a small bunch of needles raised to the printable size.", de: "Nadelbüschel, dünn unter dem Baum verstreut, zum Stamm hin dichter, kein geschlossener Teppich: 90 Handvoll von je 18 bei 1:50, 56 von je 12 bei 1:100, 26 von je acht bei 1:200, zehn von je fünf bei 1:500, jedes Zeichen ein kleines Nadelbündel, auf die druckbare Größe gebracht." }),
   part("snow", { en: "Snow on the branches", de: "Schnee auf den Ästen" }, "centre", 180, {
     50: snow(plant, 50, { ...white, prefix: "snow", on: SK[50].branches, depthM: 0.05, minRadiusM: 0.012 }),
     100: snow(plant, 100, { ...white, prefix: "snow", on: SK[100].branches, depthM: 0.06, minRadiusM: 0.014 }),

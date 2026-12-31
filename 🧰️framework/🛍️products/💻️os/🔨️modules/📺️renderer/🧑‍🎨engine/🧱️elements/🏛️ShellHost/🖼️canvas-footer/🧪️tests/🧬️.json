@@ -1,0 +1,1 @@
+{"type":"object","additionalProperties":false,"required":["window","action","shellActions","listener","selectionSource"],"properties":{"window":{"type":"string"},"action":{"type":"string"},"shellActions":{"type":"array","items":{"type":"string"}},"listener":{"type":"string"},"selectionSource":{"type":"string"}}}

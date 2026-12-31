@@ -1,0 +1,110 @@
+[
+  {
+    "case": "idle empty",
+    "input": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "restages": 0
+  },
+  {
+    "case": "fresh drag",
+    "input": [
+      0,
+      0,
+      0,
+      0,
+      7,
+      0
+    ],
+    "restages": 1
+  },
+  {
+    "case": "duplicate pending pose",
+    "input": [
+      7,
+      0,
+      0,
+      0,
+      7,
+      0
+    ],
+    "restages": 0
+  },
+  {
+    "case": "changed pending pose",
+    "input": [
+      7,
+      1,
+      0,
+      0,
+      8,
+      0
+    ],
+    "restages": 1
+  },
+  {
+    "case": "duplicate pending release",
+    "input": [
+      1,
+      1,
+      0,
+      0,
+      0,
+      0
+    ],
+    "restages": 0
+  },
+  {
+    "case": "release a displayed hold",
+    "input": [
+      0,
+      1,
+      0,
+      0,
+      0,
+      0
+    ],
+    "restages": 1
+  },
+  {
+    "case": "clear staged state",
+    "input": [
+      0,
+      0,
+      1,
+      0,
+      0,
+      0
+    ],
+    "restages": 1
+  },
+  {
+    "case": "clear cancelled reservation",
+    "input": [
+      0,
+      0,
+      0,
+      1,
+      0,
+      0
+    ],
+    "restages": 1
+  },
+  {
+    "case": "only the target grip moved",
+    "input": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      1
+    ],
+    "restages": 1
+  }
+]

@@ -1,0 +1,14 @@
+{
+  "cases": [
+    {"commandId":"saveArtifactFile","refusal":"media-export.program-unavailable"},
+    {"commandId":"openArtifactFile","refusal":"open-file.editor-unavailable"},
+    {"commandId":"exportArtifactDocument","refusal":"media-export.program-unavailable"},
+    {"commandId":"importArtifactDocument","refusal":"open-file.editor-unavailable"},
+    {"commandId":"saveArtifactFile","windowId":"pane-top","live":true,"refusal":"media-export.program-unavailable"},
+    {"commandId":"openArtifactFile","windowId":"pane-top","live":true,"refusal":"open-file.editor-unavailable"},
+    {"commandId":"exportArtifactDocument","windowId":"pane-top","live":true,"refusal":"media-export.program-unavailable"},
+    {"commandId":"importArtifactDocument","windowId":"retired","live":false,"refusal":"command.window-owner"},
+    {"commandId":"exportMediaFile","refusal":"media-export.program-unavailable"},
+    {"commandId":"exportSnapshotFile","refusal":"media-export.program-unavailable"}
+  ]
+}

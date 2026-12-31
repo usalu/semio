@@ -1,0 +1,23 @@
+/** 📦 Composes the guarded IFC4 millimetre wall candidate from installed R339. */
+import assert from "node:assert/strict";
+import {createHash} from "node:crypto";
+import {readFileSync} from "node:fs";
+import {dirname,relative,resolve} from "node:path";
+import {railOwnerPath,railWorkerPath} from "./ifc4-rail-depth-transport.ts";
+import {app,prototype} from "./ifc4-rail-depth-client-candidate.ts";
+import {standaloneReleaseCommand} from "./ifc-standalone-release-command.ts";
+const digest=(s:string|Buffer)=>createHash("sha256").update(s).digest("hex");
+const proof=resolve(dirname(railOwnerPath),"wall-quantity-depth.ts"),candidate=resolve(import.meta.dirname,"ifc4-rail-mm-owner.ts");
+const pins=new Map([[proof,"6bc5ad409917e33660f0deb81fe5e868e4081f77471f069caf639ef4830efa4e"],[railOwnerPath,"6d933c97aa991c4c43fb0c46d58b806c165766a8a144d771b957ad19bf845e19"],[candidate,"9d7157e6023cc8b9c6739a7aa323b099c8f89538769f862c714d2e6e9b9481dc"]]);
+for(const [file,pin] of pins)assert.equal(digest(readFileSync(file)),pin,file);
+const rel=(from:string,to:string)=>{const s=relative(dirname(from),to).replaceAll("\\","/");return s.startsWith(".")?s:"./"+s};
+let owner=readFileSync(railOwnerPath,"utf8");
+const one=(a:string,b:string)=>{assert.equal(owner.split(a).length,2,a);owner=owner.replace(a,()=>b)};
+one('value:p.fields[0]!.before,scale10:0','value:p.fields[0]!.before,scale10:p.scales.length');
+one('id=railPlan.units[dimension];row.value={...row.value,unit:{kind:"resolved",id,via:"project",dimension,scale10:0}}','id=railPlan.units[dimension];row.value={...row.value,unit:{kind:"resolved",id,via:"project",dimension,scale10:railPlan.scales[dimension]}}');
+const text=readFileSync(candidate,"utf8"),pattern=/^(import[^\n]*? from )"([.][^"]+)";/gmu;
+assert.equal([...text.matchAll(pattern)].length,6);
+export const updates=new Map([[proof,text.replace(pattern,(_line,prefix,specifier)=>prefix+JSON.stringify(rel(proof,resolve(dirname(candidate),specifier)))+";")],[railOwnerPath,owner]]);
+export {railWorkerPath};
+export const plan=[...updates].map(([file,text])=>({file:relative(process.cwd(),file),before:digest(readFileSync(file)),after:digest(text),bytes:Buffer.byteLength(text)}));
+if(import.meta.main)await standaloneReleaseCommand({app,html:resolve(prototype,"index.html"),build:resolve(prototype,"build.ts"),scope:"ifc-standalone-ifc4-wall-millimetres",updates,plan,planFile:"ifc-standalone-r340-plan.json"});

@@ -6,6 +6,7 @@ import { canvas2dLayerRecords } from "@semio-tech/framework";
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from "../../⚛️react-port/🟦️.ts";
 
 export type CanvasOutlineRowV1 = { readonly id: string; readonly label: string; readonly selected: boolean };
+export type CanvasMixedOutlineRowV1 = CanvasOutlineRowV1 & { readonly granularity: string };
 type OutlinePageRouteV1 =
   | { readonly action: string; readonly domainId?: never; readonly granularity?: never; readonly keep?: never }
   | { readonly action?: never; readonly domainId: string; readonly granularity: string; readonly keep: readonly string[] };
@@ -14,15 +15,16 @@ export type CanvasOutlineV1 = {
   readonly label: string;
   readonly hint: string;
   readonly domainId: string;
-  readonly granularity: string;
   readonly total: number;
   readonly offset: number;
-  readonly rows: readonly CanvasOutlineRowV1[];
   readonly before: string | null;
   readonly after: string | null;
   readonly summary: string;
   readonly page: OutlinePageRouteV1 & { readonly anchor: string; readonly step: number; readonly earlier?: string; readonly later?: string };
-};
+} & (
+  | { readonly mode?: "homogeneous"; readonly granularity: string; readonly rows: readonly CanvasOutlineRowV1[] }
+  | { readonly mode: "mixed"; readonly granularity?: never; readonly rows: readonly CanvasMixedOutlineRowV1[] }
+);
 
 export type CanvasOutlineStepV1 = {
   readonly activeId: string;
@@ -38,13 +40,21 @@ function validSelectionOutlineV1(outline: CanvasOutlineV1 | null | undefined): o
   const validRoute = page.action === undefined
     ? typeof page.domainId === "string" && typeof page.granularity === "string" && Array.isArray(page.keep) && page.keep.every((id) => typeof id === "string")
     : typeof page.action === "string" && page.action.length > 0 && page.domainId === undefined && page.granularity === undefined && page.keep === undefined;
-  return validRoute
-    && [outline.label, outline.hint, outline.summary, outline.domainId, outline.granularity, page.anchor].every((value) => typeof value === "string")
+  const mixed = outline.mode === "mixed";
+  const validMode = mixed ? outline.granularity === undefined : (outline.mode === undefined || outline.mode === "homogeneous") && typeof outline.granularity === "string" && outline.granularity.length > 0;
+  const ids = new Set<string>();
+  return validRoute && validMode
+    && [outline.label, outline.hint, outline.summary, outline.domainId, page.anchor].every((value) => typeof value === "string")
     && Number.isInteger(offset) && offset >= 0 && Number.isInteger(total) && total >= 0
     && (before === null || typeof before === "string") && (after === null || typeof after === "string")
     && Number.isFinite(page.step)
     && [page.earlier, page.later].every((label) => label === undefined || (typeof label === "string" && label.length > 0))
-    && Array.isArray(rows) && rows.every((row) => row && typeof row.id === "string" && typeof row.label === "string" && typeof row.selected === "boolean");
+    && Array.isArray(rows) && rows.every((row) => {
+      if (!row || typeof row.id !== "string" || row.id.length === 0 || ids.has(row.id) || typeof row.label !== "string" || typeof row.selected !== "boolean") return false;
+      ids.add(row.id);
+      const granularity = (row as CanvasOutlineRowV1 & { readonly granularity?: unknown }).granularity;
+      return mixed ? typeof granularity === "string" && granularity.length > 0 : granularity === undefined;
+    });
 }
 
 /** 🔎️ The outline the app declared on its meta layer, `null` when it carries none. */
@@ -53,7 +63,7 @@ export function canvasOutlineV1(layersJson: string | undefined): CanvasOutlineV1
   try {
     const records = canvas2dLayerRecords(layersJson) as readonly { readonly role?: string; readonly outline?: CanvasOutlineV1 }[];
     const outline = records.find((record) => record.role === "meta" && record.outline)?.outline;
-    return outline && Array.isArray(outline.rows) ? outline : null;
+    return outline && Array.isArray(outline.rows) && (outline.mode !== "mixed" || validSelectionOutlineV1(outline)) ? outline : null;
   } catch {
     return null;
   }
@@ -102,8 +112,13 @@ export function canvasOutlineStepV1(outline: CanvasOutlineV1, activeId: string |
 }
 
 /** 📨️ The framework selection action of one outline pick. */
-export function canvasOutlineSelectArgsV1(outline: CanvasOutlineV1, select: NonNullable<CanvasOutlineStepV1["select"]>): { readonly domainId: string; readonly targets: string; readonly merge: string; readonly method: "pick" } {
-  return { domainId: outline.domainId, targets: JSON.stringify([{ granularity: outline.granularity, id: select.id }]), merge: select.merge, method: "pick" };
+export function canvasOutlineSelectArgsV1(outline: CanvasOutlineV1, select: NonNullable<CanvasOutlineStepV1["select"]>): { readonly domainId: string; readonly targets: string; readonly merge: string; readonly method: "pick" } | null {
+  if (!validSelectionOutlineV1(outline)) return null;
+  const row = outline.rows.find((entry) => entry.id === select.id);
+  if (!row) return null;
+  const granularity = outline.mode === "mixed" ? (row as CanvasMixedOutlineRowV1).granularity : outline.granularity;
+  if (typeof granularity !== "string" || granularity.length === 0) return null;
+  return { domainId: outline.domainId, targets: JSON.stringify([{ granularity, id: row.id }]), merge: select.merge, method: "pick" };
 }
 
 /** 📄️ The authored command or ephemeral selection setting that moves the outline to `offset`. */
@@ -150,7 +165,10 @@ function SelectionOutlinePanelV1({ outline, onAction, onLeave }: SelectionOutlin
   const closedClass = canOpen ? panelPosition : "sr-only";
   const applyStep = (step: CanvasOutlineStepV1) => {
     setHeld(step.activeId);
-    if (step.select) void onAction("interactionSelect", canvasOutlineSelectArgsV1(outline, step.select));
+    if (step.select) {
+      const args = canvasOutlineSelectArgsV1(outline, step.select);
+      if (args) void onAction("interactionSelect", args);
+    }
     if (step.page !== null) {
       const { action, args } = selectionOutlinePageActionV1(outline, step.page);
       void onAction(action, args);
@@ -226,7 +244,8 @@ function SelectionOutlinePanelV1({ outline, onAction, onLeave }: SelectionOutlin
             onClick={() => {
               list.current?.focus({ preventScroll: true });
               setHeld(row.id);
-              void onAction("interactionSelect", canvasOutlineSelectArgsV1(outline, { id: row.id, merge: multiple ? "invertive" : "replace" }));
+              const args = canvasOutlineSelectArgsV1(outline, { id: row.id, merge: multiple ? "invertive" : "replace" });
+              if (args) void onAction("interactionSelect", args);
             }}
           >
             {row.selected ? "✓ " : ""}

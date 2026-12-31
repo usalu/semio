@@ -87,15 +87,15 @@ describe("last picture record", () => {
   it("comes back only for the same bytes, page version and document", async () => {
     const records = memory();
     await keep(records);
-    expect((await readLastPictureV1(records, key, saved, "page-1"))?.body).toEqual(body());
-    expect(await readLastPictureV1(records, key, new TextEncoder().encode("another tab saved"), "page-1")).toBeNull();
-    expect(await readLastPictureV1(records, key, saved, "page-2")).toBeNull();
-    expect(await readLastPictureV1(records, "other", saved, "page-1")).toBeNull();
+    expect((await readLastPictureV1(records, { key, documentId: "d1" }, async () => saved, "page-1"))?.body).toEqual(body());
+    expect(await readLastPictureV1(records, { key, documentId: "d1" }, async () => new TextEncoder().encode("another tab saved"), "page-1")).toBeNull();
+    expect(await readLastPictureV1(records, { key, documentId: "d1" }, async () => saved, "page-2")).toBeNull();
+    expect(await readLastPictureV1(records, { key: "other", documentId: "d1" }, async () => saved, "page-1")).toBeNull();
     const record = records.held.get(key)!;
     records.held.set(key, { ...record, body: record.body.slice(0, record.body.length - 4), bytes: record.body.length - 4 });
-    expect(await readLastPictureV1(records, key, saved, "page-1")).toBeNull();
+    expect(await readLastPictureV1(records, { key, documentId: "d1" }, async () => saved, "page-1")).toBeNull();
     await writeLastPictureV1(records, { key, documentId: "d1", digest: await lastPictureDigestV1(saved), takenAtMs: 1, body: { ...body(), content: {} }, page: "page-1" });
-    expect(await readLastPictureV1(records, key, saved, "page-1")).toBeNull();
+    expect(await readLastPictureV1(records, { key, documentId: "d1" }, async () => saved, "page-1")).toBeNull();
   });
 
   it("keeps the newest three documents", async () => {

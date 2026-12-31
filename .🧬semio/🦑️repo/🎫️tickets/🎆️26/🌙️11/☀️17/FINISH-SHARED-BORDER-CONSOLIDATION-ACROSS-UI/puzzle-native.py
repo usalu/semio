@@ -18,7 +18,7 @@ targets={
  "empty":["-p","semio-s-artifact-puzzle-3d-mutations","--features","testing","--test","retained-mutation","--","empty_selection_target_list_and_partial_retirement_match_cold"],
  "3d":["-p","semio-s-artifact-puzzle-3d-editor","--test","editor-panel-options","--test","editor-surface","--","gesture_scope_"],
  "5d":["-p","semio-s-artifact-puzzle-5d-v1-unit-tests","--lib","--","gesture_scope_"],
- "2d":["-p","semio-s-artifact-puzzle-2d-unit-tests","--lib","--","gesture_scope_"],
+ "2d":["-p","semio-s-artifact-puzzle-2d-unit-tests","--features","testkit","--test","gesture-scope"],
  "2d-full":["-p","semio-s-artifact-puzzle-2d-unit-tests","--lib"],
  "5d-full":["-p","semio-s-artifact-puzzle-5d-v1-unit-tests","--lib"],
  "3d-full":["-p","semio-s-artifact-puzzle-3d-editor","--test","editor-panel-options","--test","editor-surface"],

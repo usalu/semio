@@ -1,0 +1,8 @@
+[
+  { "field": "x", "value": "NaN", "violation": "outside-stock" },
+  { "field": "y", "value": "NaN", "violation": "outside-stock" },
+  { "field": "x", "value": "inf", "violation": "outside-stock" },
+  { "field": "y", "value": "-inf", "violation": "outside-stock" },
+  { "field": "angle", "value": "NaN", "violation": "rotation" },
+  { "field": "angle", "value": "inf", "violation": "rotation" }
+]

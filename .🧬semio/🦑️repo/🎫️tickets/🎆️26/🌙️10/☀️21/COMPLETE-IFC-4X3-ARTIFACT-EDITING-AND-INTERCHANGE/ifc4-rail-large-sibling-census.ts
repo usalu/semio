@@ -1,0 +1,3 @@
+/** 📊 Records narrowed selected-closure cardinalities for the many-sibling fixture. */
+import {buildRailSiblingFixture} from './ifc4-rail-large-sibling-fixture.ts';import {scanLargeRailSource} from './ifc4-rail-large-narrow-scan.ts';
+const {before}=await buildRailSiblingFixture(),result=await scanLargeRailSource(before,219n,{signal:new AbortController().signal,yieldControl:async()=>{},progress:()=>{}});let spans=0;for(const value of result.records.values())spans+=value.values.size;console.log(JSON.stringify({codeUnits:before.length,utf8Bytes:new TextEncoder().encode(before).length,entities:result.model.entities.length,retainedRecords:result.records.size,retainedNumericSpans:spans}));

@@ -1,0 +1,22 @@
+[
+  {
+    "name": "issued first-party and relocated provider",
+    "issue": "exact",
+    "valid": true
+  },
+  {
+    "name": "unknown first-party package",
+    "issue": "unknown",
+    "valid": false
+  },
+  {
+    "name": "binding changed after capture",
+    "issue": "changed",
+    "valid": false
+  },
+  {
+    "name": "binding names a different checkout",
+    "issue": "foreign",
+    "valid": false
+  }
+]

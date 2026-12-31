@@ -1,0 +1,57 @@
+{
+  "epoch": 7,
+  "cases": [
+    {
+      "name": "archive-control",
+      "route": "archive",
+      "omittedOpaqueGlbChunks": false,
+      "file": "models.zip",
+      "payload": "data:application/octet-stream;base64,UEsDBBQAAAAAAFyKnl2CU0I8WAAAAFgAAAAQAAAAbmVzdGVkL3NjZW5lLmdsYmdsVEYCAAAAWAAAADgAAABKU09OeyJhc3NldCI6eyJ2ZXJzaW9uIjoiMi4wIn0sImJ1ZmZlcnMiOlt7ImJ5dGVMZW5ndGgiOjN9XX0EAAAAQklOABM1fwBQSwECFAAUAAAAAABcip5dglNCPFgAAABYAAAAEAAAAAAAAAAAAAAAAAAAAAAAbmVzdGVkL3NjZW5lLmdsYlBLBQYAAAAAAQABAD4AAACGAAAAAAA=",
+      "rootBase64": "Z2xURgIAAABYAAAAOAAAAEpTT057ImFzc2V0Ijp7InZlcnNpb24iOiIyLjAifSwiYnVmZmVycyI6W3siYnl0ZUxlbmd0aCI6M31dfQQAAABCSU4AEzV/AA==",
+      "buffer": [
+        19,
+        53,
+        127
+      ]
+    },
+    {
+      "name": "archive-opaque",
+      "route": "archive",
+      "omittedOpaqueGlbChunks": true,
+      "file": "models.zip",
+      "payload": "data:application/octet-stream;base64,UEsDBBQAAAAAAFyKnl0ZV4ruZAAAAGQAAAAQAAAAbmVzdGVkL3NjZW5lLmdsYmdsVEYCAAAAZAAAADgAAABKU09OeyJhc3NldCI6eyJ2ZXJzaW9uIjoiMi4wIn0sImJ1ZmZlcnMiOlt7ImJ5dGVMZW5ndGgiOjN9XX0EAAAAQklOABM1fwAEAAAAVEVTVN6tvu9QSwECFAAUAAAAAABcip5dGVeK7mQAAABkAAAAEAAAAAAAAAAAAAAAAAAAAAAAbmVzdGVkL3NjZW5lLmdsYlBLBQYAAAAAAQABAD4AAACSAAAAAAA=",
+      "rootBase64": "Z2xURgIAAABkAAAAOAAAAEpTT057ImFzc2V0Ijp7InZlcnNpb24iOiIyLjAifSwiYnVmZmVycyI6W3siYnl0ZUxlbmd0aCI6M31dfQQAAABCSU4AEzV/AAQAAABURVNU3q2+7w==",
+      "buffer": [
+        19,
+        53,
+        127
+      ]
+    },
+    {
+      "name": "reuse-control",
+      "route": "reuse",
+      "omittedOpaqueGlbChunks": false,
+      "file": "scene.glb",
+      "payload": "data:application/octet-stream;base64,Z2xURgIAAAB8AAAAXAAAAEpTT057ImFzc2V0Ijp7InZlcnNpb24iOiIyLjAifSwiYnVmZmVycyI6W3siYnl0ZUxlbmd0aCI6M30seyJieXRlTGVuZ3RoIjo0LCJ1cmkiOiJzY2VuZS5nbGIifV19IAQAAABCSU4AEzV/AA==",
+      "rootBase64": "Z2xURgIAAAB8AAAAXAAAAEpTT057ImFzc2V0Ijp7InZlcnNpb24iOiIyLjAifSwiYnVmZmVycyI6W3siYnl0ZUxlbmd0aCI6M30seyJieXRlTGVuZ3RoIjo0LCJ1cmkiOiJzY2VuZS5nbGIifV19IAQAAABCSU4AEzV/AA==",
+      "buffer": [
+        19,
+        53,
+        127
+      ]
+    },
+    {
+      "name": "reuse-opaque",
+      "route": "reuse",
+      "omittedOpaqueGlbChunks": true,
+      "file": "scene.glb",
+      "payload": "data:application/octet-stream;base64,Z2xURgIAAACIAAAAXAAAAEpTT057ImFzc2V0Ijp7InZlcnNpb24iOiIyLjAifSwiYnVmZmVycyI6W3siYnl0ZUxlbmd0aCI6M30seyJieXRlTGVuZ3RoIjo0LCJ1cmkiOiJzY2VuZS5nbGIifV19IAQAAABCSU4AEzV/AAQAAABURVNU3q2+7w==",
+      "rootBase64": "Z2xURgIAAACIAAAAXAAAAEpTT057ImFzc2V0Ijp7InZlcnNpb24iOiIyLjAifSwiYnVmZmVycyI6W3siYnl0ZUxlbmd0aCI6M30seyJieXRlTGVuZ3RoIjo0LCJ1cmkiOiJzY2VuZS5nbGIifV19IAQAAABCSU4AEzV/AAQAAABURVNU3q2+7w==",
+      "buffer": [
+        19,
+        53,
+        127
+      ]
+    }
+  ]
+}

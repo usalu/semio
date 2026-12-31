@@ -1,0 +1,6 @@
+{
+  "version": 1,
+  "unrelatedPoint": 10000,
+  "admittedLeadingZeroes": 80,
+  "overlongLeadingZeroes": 4100
+}

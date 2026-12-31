@@ -767,7 +767,7 @@ impl WindowLaneResource {
         progress.copied_bytes = copied;
         cx.consume_retained(progress)?;
         cx.consume_fuel(1);
-        self.begin_page(cursor.page()).map_err(|_| semio_framework_value::ValueError::invariant("scene resource page identity refused"))?;
+        self.begin_page(cursor.page().ok_or_else(|| semio_framework_value::ValueError::invariant("scene resource page cursor missing page"))?).map_err(|_| semio_framework_value::ValueError::invariant("scene resource page identity refused"))?;
         self.cursor = Some(cursor);
         Ok(true)
     }

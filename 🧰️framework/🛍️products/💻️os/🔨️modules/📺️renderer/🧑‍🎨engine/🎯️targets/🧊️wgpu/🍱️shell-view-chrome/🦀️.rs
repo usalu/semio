@@ -13,7 +13,7 @@ use semio_renderer_wgpu_shell_chrome_state::{ChromeState, ShellChromeBuildState,
 use semio_renderer_wgpu_shell_commands::CommandState;
 use semio_renderer_wgpu_shell_directory::DirectoryState;
 use semio_renderer_wgpu_shell_doc_open::{OpeningState, ShellDocumentOpenPhase, ShellDocumentOpening};
-use semio_renderer_wgpu_shell_dock::{PANEL_CHROME_GRIP_SIZE, PANEL_CHROME_ICON_TINY, ShellDockState, retained_panel_chrome_item_width};
+use semio_renderer_wgpu_shell_dock::{FRAMEWORK_CATEGORY_TOOL_ID, PANEL_CHROME_GRIP_SIZE, PANEL_CHROME_ICON_TINY, ShellDockState, retained_panel_chrome_item_width};
 use semio_renderer_wgpu_shell_docs::{DocumentState, ShellExampleRow, note_shell_command_action};
 use semio_renderer_wgpu_shell_history::{HistoryState, SHELL_CHROME_IO_FIELD_BYTES};
 use semio_renderer_wgpu_shell_input::{OverlayState, PresentedInputCandidateWitness, PresentedInputGeometry, RightClickState, RIGHT_CLICK_SLOP_PX, ShellInputState, ShellPaletteKind, note_chrome_control_name, panel_tab_introduction_element_id, panel_tab_scroll_id, tree_hit_item_id, with_chrome_control_names};

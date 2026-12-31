@@ -1,6 +1,6 @@
 //! 🗺️ The layout canvas: stock sheets, holes, zones, placed copies, a run preview and the measuring tape.
 
-use crate::editor::nest2d::config::Nest2dConfig;
+use crate::config::Nest2dConfig;
 use crate::scene::paint::{layers, Marks};
 use crate::Nest2dSnapshot;
 use semio_plugin::{scene_surface, BuiltNode, SurfaceKind, UiAssemblyResult, WindowKindDefinition, WindowOptions};
@@ -33,7 +33,7 @@ pub fn definition() -> WindowKindDefinition {
 }
 
 /// 🖼️ Paints the document with this client's marks under its camera.
-pub fn render(document: &Nest2dSnapshot, config: &Nest2dConfig, marks: &Marks, locale: Locale) -> UiAssemblyResult<BuiltNode> {
+pub fn render(document: &Nest2dSnapshot, config: &Nest2dConfig, marks: &Marks<'_>, locale: Locale) -> UiAssemblyResult<BuiltNode> {
     let scene = semio_plugin::Canvas2dScene::base(config.camera_x, config.camera_y, config.camera_zoom, layers(document, marks, locale));
     scene_surface(WINDOW, semio_ui_contract::SurfaceKind::Canvas2d, &scene, semio_plugin::surface_name(locale, "Nesting layout", "Verschachtelung"), None)
 }

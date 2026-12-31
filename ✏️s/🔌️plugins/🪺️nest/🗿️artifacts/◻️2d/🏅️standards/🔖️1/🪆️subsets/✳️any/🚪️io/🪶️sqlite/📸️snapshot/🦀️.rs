@@ -26,7 +26,10 @@ const fn b(index: usize) -> FloatColumn {
 }
 
 fn floats(table: &str) -> &'static [FloatColumn] {
-    const RULES: &[FloatColumn] = &[b(2), b(3)];
+    const RULES: &[FloatColumn] = &[b(2), b(3), b(12), b(13)];
+    const LINEAR_VERTEX: &[FloatColumn] = &[b(3), b(4)];
+    const LINEAR_ELEMENT: &[FloatColumn] = &[b(5), b(6), b(7), b(8), b(9)];
+    const LINEAR_RESULT_PLACEMENT: &[FloatColumn] = &[b(5), b(6), b(7), b(8)];
     const PART: &[FloatColumn] = &[b(7), b(9), b(11), b(13), b(14)];
     const ANGLE: &[FloatColumn] = &[b(3)];
     const STOCK: &[FloatColumn] = &[b(6), b(7), b(9), b(11), b(12), b(14), b(15), b(16), b(17)];
@@ -34,7 +37,10 @@ fn floats(table: &str) -> &'static [FloatColumn] {
     const SEGMENT: &[FloatColumn] = &[b(4), b(5), b(6), b(7), b(8), b(9), b(10)];
     const PLACEMENT: &[FloatColumn] = &[b(7), b(8), b(9)];
     match table {
+        "nest2d_linear_result_placement" => LINEAR_RESULT_PLACEMENT,
         "nest2d_rules" => RULES,
+        "nest2d_linear_vertex" => LINEAR_VERTEX,
+        "nest2d_linear_element" => LINEAR_ELEMENT,
         "nest2d_part" => PART,
         "nest2d_part_angle" => ANGLE,
         "nest2d_stock" => STOCK,
@@ -167,6 +173,19 @@ fn single(contours: &mut Contours, owner: &'static str, id: i64) -> Result<Nest2
     }
 }
 
+fn write_linear_result(writer: &mut RowWriter<'_, '_>, kind: &str, source: &str, run_id: &str, stage: Option<&Nest2dLinearResultStage>, result: &Nest2dLinearResult) -> Result<(), ValueError> {
+    let placements = stage.map_or(Cell::Null, |v| Cell::Integer(i64::from(v.placement_total)));
+    let unplaced = stage.map_or(Cell::Null, |v| Cell::Integer(i64::from(v.unplaced_total)));
+    let id = writer.insert("nest2d_linear_result", &[Cell::Integer(1), Cell::Text(kind), Cell::Text(source), Cell::Text(run_id), placements, unplaced])?;
+    for (index, item) in result.placements.iter().enumerate() {
+        writer.insert_float("nest2d_linear_result_placement", &[Cell::Integer(id), Cell::Integer(ordinal(index)?), Cell::Text(&item.instance.part_id), Cell::Integer(i64::from(item.instance.copy)), Cell::Real(item.distance), Cell::Real(item.translation[0]), Cell::Real(item.translation[1]), Cell::Real(item.angle)], floats("nest2d_linear_result_placement"))?;
+    }
+    for (index, item) in result.unplaced.iter().enumerate() {
+        writer.insert("nest2d_linear_result_unplaced", &[Cell::Integer(id), Cell::Integer(ordinal(index)?), Cell::Text(&item.part_id), Cell::Integer(i64::from(item.copy))])?;
+    }
+    Ok(())
+}
+
 fn write_contour(writer: &mut RowWriter<'_, '_>, owner: &str, owner_id: i64, index: usize, contour: &Nest2dContour) -> Result<(), ValueError> {
     let id = writer.insert_float("nest2d_contour", &[Cell::Text(owner), Cell::Integer(owner_id), Cell::Integer(ordinal(index)?), Cell::Real(contour.start[0]), Cell::Real(contour.start[1])], floats("nest2d_contour"))?;
     for (index, segment) in contour.segments.iter().enumerate() {
@@ -185,11 +204,23 @@ fn write_contour(writer: &mut RowWriter<'_, '_>, owner: &str, owner_id: i64, ind
 impl Nest2dSnapshot {
     fn write_sqlite_rows(&self, writer: &mut RowWriter<'_, '_>) -> Result<(), ValueError> {
         writer.insert_key("nest2d_document", 1, &[Cell::Text(NEST_2D_DOCUMENT_SCHEMA)])?;
+        if let Some(value) = &self.linear_result { write_linear_result(writer, "sealed", &value.source, &value.run_id, None, &value.result)?; }
+        if let Some(value) = &self.linear_stage { write_linear_result(writer, "stage", &value.source, &value.run_id, Some(value), &value.result)?; }
         let rules = &self.rules;
         let work_limit = rules.work_limit.map(|value| value.to_string());
+        let search_lanes = rules.search_lanes.map_or(Cell::Null, |value| Cell::Integer(i64::from(value)));
         let seed = rules.seed.to_string();
-        let cells = [Cell::Integer(1), Cell::Real(rules.spacing), Cell::Real(rules.kerf), Cell::Text(rules.objective.as_str()), flag_cell(rules.part_in_hole), flag_cell(rules.common_line), flag_cell(rules.guillotine), Cell::Text(rules.start_corner.as_str()), text_cell(&work_limit), Cell::Text(&seed)];
-        writer.insert_float("nest2d_rules", &cells, floats("nest2d_rules"))?;
+        let cells = [Cell::Integer(1), Cell::Real(rules.spacing), Cell::Real(rules.kerf), Cell::Text(rules.objective.as_str()), flag_cell(rules.part_in_hole), flag_cell(rules.common_line), flag_cell(rules.guillotine), Cell::Text(rules.start_corner.as_str()), text_cell(&work_limit), Cell::Text(&seed), search_lanes, real_cell(rules.curve_tolerance), real_cell(rules.linear.as_ref().map(|plan| plan.gap))];
+        let rules_id = writer.insert_float("nest2d_rules", &cells, floats("nest2d_rules"))?;
+        if let Some(plan) = &rules.linear {
+            for (index, point) in plan.curve.iter().enumerate() {
+                writer.insert_float("nest2d_linear_vertex", &[Cell::Integer(rules_id), Cell::Integer(ordinal(index)?), Cell::Real(point[0]), Cell::Real(point[1])], floats("nest2d_linear_vertex"))?;
+            }
+            for (index, element) in plan.elements.iter().enumerate() {
+                let cells = [Cell::Integer(rules_id), Cell::Integer(ordinal(index)?), Cell::Text(&element.part_id), Cell::Integer(i64::from(element.copy)), Cell::Real(element.start[0]), Cell::Real(element.start[1]), Cell::Real(element.end[0]), Cell::Real(element.end[1]), real_cell(element.pinned_distance)];
+                writer.insert_float("nest2d_linear_element", &cells, floats("nest2d_linear_element"))?;
+            }
+        }
         for (index, part) in self.parts.iter().enumerate() {
             let (orientation, step, angles): (&str, Option<f64>, &[f64]) = match &part.orientation {
                 Nest2dOrientation::Fixed => ("Fixed", None, &[]),
@@ -232,6 +263,9 @@ impl Nest2dSnapshot {
                 write_contour(writer, "zone", zone_id, 0, &zone.outline)?;
             }
         }
+        for (index, key) in self.waiting_reservations.iter().enumerate() {
+            writer.insert("nest2d_waiting_reservation", &[Cell::Integer(1), Cell::Integer(ordinal(index)?), Cell::Text(&key.part_id), Cell::Integer(i64::from(key.copy))])?;
+        }
         for (index, placement) in self.placements.iter().enumerate() {
             let pose = placement.pose;
             let cells = [Cell::Integer(1), Cell::Integer(ordinal(index)?), Cell::Text(&placement.part_id), Cell::Integer(i64::from(placement.copy)), Cell::Text(&placement.stock_id), Cell::Integer(i64::from(placement.stock_copy)), Cell::Real(pose.x), Cell::Real(pose.y), Cell::Real(pose.angle), flag_cell(pose.mirrored), flag_cell(placement.pinned)];
@@ -243,7 +277,13 @@ impl Nest2dSnapshot {
     /// 🔢️ The rows the projection writes, counted with overflow checks.
     fn sqlite_row_count(&self) -> Result<usize, ValueError> {
         let contour = |contour: &Nest2dContour| contour.segments.len() + 1;
-        let mut count = 2usize.checked_add(self.placements.len()).ok_or_else(overflow)?;
+        let mut count = 2usize.checked_add(self.placements.len()).and_then(|n| n.checked_add(self.waiting_reservations.len())).ok_or_else(overflow)?;
+        if let Some(plan) = &self.rules.linear {
+            count = count.checked_add(plan.curve.len()).and_then(|n| n.checked_add(plan.elements.len())).ok_or_else(overflow)?;
+        }
+        for result in self.linear_result.iter().map(|v| &v.result).chain(self.linear_stage.iter().map(|v| &v.result)) {
+            count = count.checked_add(1).and_then(|n| n.checked_add(result.placements.len())).and_then(|n| n.checked_add(result.unplaced.len())).ok_or_else(overflow)?;
+        }
         for part in &self.parts {
             let angles = match &part.orientation {
                 Nest2dOrientation::List(list) => list.degrees.len(),
@@ -277,6 +317,17 @@ impl ArtifactSqliteSnapshotHost for Nest2dSnapshot {
         bound.check_rows(rows)?;
         bound.add(16384)?;
         bound.repeated(rows, 1024)?;
+        if let Some(plan) = &self.rules.linear {
+            for element in &plan.elements {
+                bound.repeated(element.part_id.len(), 16)?;
+            }
+        }
+        for (source, result) in self.linear_result.iter().map(|v| (&v.source, &v.result)).chain(self.linear_stage.iter().map(|v| (&v.source, &v.result))) {
+            bound.repeated(source.len(), 16)?;
+            for id in result.placements.iter().map(|v| &v.instance.part_id).chain(result.unplaced.iter().map(|v| &v.part_id)) { bound.repeated(id.len(), 16)?; }
+        }
+        if let Some(value) = &self.linear_result { bound.repeated(value.run_id.len(), 16)?; }
+        if let Some(stage) = &self.linear_stage { bound.repeated(stage.run_id.len(), 16)?; }
         for part in &self.parts {
             for text in [Some(&part.id), part.label.as_ref(), part.material.as_ref(), part.group.as_ref()].into_iter().flatten().chain(&part.allowed_stock_ids) {
                 bound.repeated(text.len(), 16)?;
@@ -290,6 +341,7 @@ impl ArtifactSqliteSnapshotHost for Nest2dSnapshot {
         for placement in &self.placements {
             bound.repeated(placement.part_id.len() + placement.stock_id.len(), 16)?;
         }
+        for key in &self.waiting_reservations { bound.repeated(key.part_id.len(), 16)?; }
         bound.finish()
     }
 
@@ -312,6 +364,7 @@ impl pack::snapshot::ArtifactSqliteSnapshot for Nest2dSnapshot {
     const SQLITE_SCHEMA: &'static str = include_str!("🗄️.sql");
 
     fn to_sqlite_database(&self, control: &mut SqliteSnapshotControl<'_>) -> Result<SqliteDatabase, ValueError> {
+        validate_snapshot(self).map_err(|refusal| invalid(refusal.to_string()))?;
         let mut writer = RowWriter::new(Self::SQLITE_SCHEMA, control)?;
         writer.check_rows(self.sqlite_row_count()?)?;
         self.write_sqlite_rows(&mut writer)?;
@@ -332,10 +385,35 @@ impl pack::snapshot::ArtifactSqliteSnapshot for Nest2dSnapshot {
         let part_rows = ordered(table_rows(database, "nest2d_part", control)?, 2)?;
         let stock_rows = ordered(table_rows(database, "nest2d_stock", control)?, 2)?;
         let placement_rows = ordered(table_rows(database, "nest2d_placement", control)?, 2)?;
+        let reservation_rows = ordered(table_rows(database, "nest2d_waiting_reservation", control)?, 2)?;
         let rules_rows = table_rows(database, "nest2d_rules", control)?;
         let [rules] = rules_rows.as_slice() else { return Err(invalid("nest2d needs one rules row / nest2d braucht eine Regelzeile")) };
         let mut owned = Reconstruction::new(control)?;
         owned.scalar()?;
+        let vertices = ordered(table_rows(database, "nest2d_linear_vertex", owned.control())?, 2)?;
+        let elements = ordered(table_rows(database, "nest2d_linear_element", owned.control())?, 2)?;
+        let linear = if let Some(gap) = optional_real(rules, 13)? {
+            let mut curve = Vec::new();
+            for vertex in vertices {
+                if vertex.integer(1)? != rules.rowid {
+                    return Err(invalid("linear vertex has no rules owner / linearer Kurvenpunkt ohne Regelbezug"));
+                }
+                owned.scalar()?;
+                curve.push([vertex.real(3)?, vertex.real(4)?]);
+            }
+            let mut rows = Vec::new();
+            for item in elements {
+                if item.integer(1)? != rules.rowid {
+                    return Err(invalid("linear segment has no rules owner / lineares Segment ohne Regelbezug"));
+                }
+                rows.push(Nest2dLinearElement { part_id: owned.text(item.text(3)?)?, copy: word(&item, 4)?, start: [item.real(5)?, item.real(6)?], end: [item.real(7)?, item.real(8)?], pinned_distance: optional_real(&item, 9)? });
+            }
+            Some(Nest2dLinearSnapshot { curve, elements: rows, gap })
+        } else if vertices.is_empty() && elements.is_empty() {
+            None
+        } else {
+            return Err(invalid("linear rows without a target / lineare Zeilen ohne Ziel"));
+        };
         let rules = Nest2dRules {
             spacing: rules.real(2)?,
             kerf: rules.real(3)?,
@@ -346,6 +424,9 @@ impl pack::snapshot::ArtifactSqliteSnapshot for Nest2dSnapshot {
             start_corner: Nest2dCorner::from_token(rules.text(8)?).ok_or_else(|| invalid("nest2d corner differs / nest2d-Ecke weicht ab"))?,
             work_limit: rules.optional_text(9)?.map(decimal).transpose()?,
             seed: decimal(rules.text(10)?)?,
+            search_lanes: if rules.is_null(11)? { None } else { Some(word(rules, 11)?) },
+            curve_tolerance: optional_real(rules, 12)?,
+            linear,
         };
         let mut parts = Vec::new();
         for row in part_rows {
@@ -433,8 +514,39 @@ impl pack::snapshot::ArtifactSqliteSnapshot for Nest2dSnapshot {
             return Err(invalid("nest2d rows without an owner / nest2d-Zeilen ohne Besitzer"));
         }
         owned.checkpoint()?;
-        let snapshot = Self { parts, stock, rules, placements };
+        let mut linear_result = None;
+        let mut linear_stage = None;
+        let mut result_placements = grouped(table_rows(database, "nest2d_linear_result_placement", owned.control())?, 1)?;
+        let mut result_unplaced = grouped(table_rows(database, "nest2d_linear_result_unplaced", owned.control())?, 1)?;
+        for row in table_rows(database, "nest2d_linear_result", owned.control())? {
+            if row.integer(1)? != 1 { return Err(invalid("linear result has no document owner / lineares Ergebnis ohne Dokumentbezug")); }
+            let mut result = Nest2dLinearResult::default();
+            for item in ordered(result_placements.remove(&row.rowid).unwrap_or_default(), 2)? {
+                result.placements.push(Nest2dLinearPlacement { instance: Nest2dInstanceKey { part_id: owned.text(item.text(3)?)?, copy: word(&item, 4)? }, distance: item.real(5)?, translation: [item.real(6)?, item.real(7)?], angle: item.real(8)? });
+            }
+            for item in ordered(result_unplaced.remove(&row.rowid).unwrap_or_default(), 2)? {
+                result.unplaced.push(Nest2dInstanceKey { part_id: owned.text(item.text(3)?)?, copy: word(&item, 4)? });
+            }
+            let source = owned.text(row.text(3)?)?;
+            match row.text(2)? {
+                "sealed" if linear_result.is_none() => linear_result = Some(Nest2dStoredLinearResult { run_id: owned.text(row.text(4)?)?, source, result }),
+                "stage" if linear_stage.is_none() => linear_stage = Some(Nest2dLinearResultStage { run_id: owned.text(row.text(4)?)?, source, placement_total: word(&row, 5)?, unplaced_total: word(&row, 6)?, result }),
+                _ => return Err(invalid("invalid linear result kind / ungültige Art eines linearen Ergebnisses")),
+            }
+        }
+        if !result_placements.is_empty() || !result_unplaced.is_empty() { return Err(invalid("linear result rows without an owner / lineare Ergebniszeilen ohne Besitzer")); }
+        let mut waiting_reservations = Vec::new();
+        for row in reservation_rows {
+            if row.integer(1)? != 1 { return Err(invalid("reservation has no document owner / Reservierung ohne Dokumentbezug")); }
+            owned.scalar()?;
+            waiting_reservations.push(Nest2dInstanceKey { part_id: owned.text(row.text(3)?)?, copy: word(&row, 4)? });
+        }
+        let snapshot = Self { parts, stock, rules, placements, linear_result, linear_stage, waiting_reservations };
         validate_snapshot(&snapshot).map_err(|refusal| invalid(refusal.to_string()))?;
         Ok(snapshot)
     }
 }
+
+#[cfg(test)]
+#[path = "🧪️tests/🦀️.rs"]
+mod tests;

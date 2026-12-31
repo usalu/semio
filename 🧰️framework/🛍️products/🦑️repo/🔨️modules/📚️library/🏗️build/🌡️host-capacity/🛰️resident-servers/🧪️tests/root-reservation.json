@@ -1,0 +1,5 @@
+[
+  { "name": "unmeasured", "peak": null, "maximum": null, "expected": 1024 },
+  { "name": "learned without a phase ceiling", "peak": 1500, "maximum": null, "expected": 1536 },
+  { "name": "learned with a phase ceiling", "peak": 1500, "maximum": 1300, "expected": 1300 }
+]

@@ -55,9 +55,6 @@ use semio_ui_contract as ui;
 pub const BODY_KEY: &str = "energy.model.artifact";
 /// 🌳️ Id namespace every SECTION key is minted under; entity row keys stay RAW `EntityId`s.
 pub const TREE_NAMESPACE: &str = "energy-model-artifact";
-/// 🎯️ Ids the builder records as selected/hovered — one `UiFixedList`, so a wider selection marks
-/// its first page rather than refusing the whole render.
-const MARKED_IDS_LIMIT: usize = semio_ui_contract::UI_FIXED_LIST_ITEMS;
 //#endregion 🔖️Constants
 
 //#region 🔖️Definition
@@ -330,10 +327,6 @@ fn family_section_title(key: &str, locale: Locale) -> &'static str {
 //#endregion 🔖️Sections
 
 //#region 🔖️Render
-fn marked_ids(ids: &[String]) -> Vec<String> {
-    ids.iter().take(MARKED_IDS_LIMIT).cloned().collect()
-}
-
 /// 🔋️ The outliner: windowed sections bound to the `"energyModel"` domain and marked from the
 /// live interaction snapshot. Every container stamps its full `total`; the host decides which slice
 /// of each is materialised, so the tree never truncates and never invents a `+N` row.
@@ -389,8 +382,6 @@ fn build_tree_rows(view: &EnergyModelView<'_>, model: &EnergyRowsView<'_>, inter
     }
     builder
         .interaction_domain(ENERGY_MODEL_EDITOR_CONTROLLER_ID, ENERGY_MODEL_INTERACTION_DOMAIN)?
-        .selected(marked_ids(&interaction.selected_ids))?
-        .highlighted(marked_ids(&interaction.hovered_ids))?
         .build()
 }
 

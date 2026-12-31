@@ -1,0 +1,35 @@
+{
+  "cases": [
+    {
+      "id": "ascii",
+      "stream": "rig:left",
+      "asset": "photo:7",
+      "streamUtf8Bytes": 8,
+      "assetUtf8Bytes": 7
+    },
+    {
+      "id": "unicode",
+      "stream": "rig:🚪",
+      "asset": "photo:雪",
+      "streamUtf8Bytes": 8,
+      "assetUtf8Bytes": 9
+    },
+    {
+      "id": "empty",
+      "stream": "",
+      "asset": "",
+      "streamUtf8Bytes": 0,
+      "assetUtf8Bytes": 0
+    },
+    {
+      "id": "paged-unicode",
+      "stream": "rig:🚪rig:🚪rig:🚪rig:🚪",
+      "asset": "photo:雪photo:雪photo:雪",
+      "streamUtf8Bytes": 32,
+      "assetUtf8Bytes": 27
+    }
+  ],
+  "sourceTextLimit": 256,
+  "cancelAfterChunks": 1,
+  "bodyBytes": 16
+}

@@ -37,3 +37,8 @@ The supported repo typecheck --dry-run --no-importers --json on the three real o
 ## Bounded virtual TypeScript attempt
 
 opened-input-virtual-typecheck.ts applies guarded in-memory postimages to the exact adapter, interface and two mock objects and uses the real root tsconfig compiler options with a TypeScript CompilerHost. The repo tools exec --light bun -- --smol run 20261230T032459783Z-84422-awyvmr stopped itself after loading 200 source files while resolving the ordinary import graph, before diagnostics (exit 1). The cap was deliberate to avoid a resource-heavy check alongside the live Rust owner. It did not establish any TypeScript errors or pass; no expanded retry was started. This is separate from the owner test-file dry-run and from the passing pure runtime overlay tests. The full actual typecheck and real-browser checks remain needed when appropriately admitted.
+
+
+## Current guarded recheck
+
+On the current owner sources, `opened-input-real-owner-overlay.test.ts` still matches its guarded preimages and passed 3 tests / 17 assertions in `20261230T161519224Z-49981-7fkpum`. Its three methods use the existing private Playwright page locator, one-element guard, selector timeout, value-length bound, tracked lifecycle and finish drain; no new external protocol or production permission is introduced by this proposed test harness cut. These are mock-backed virtual owner tests, not mounted IFC acceptance. The bounded virtual TypeScript check `20261230T161519231Z-49980-ve2804` again stopped at its 200-source cap before diagnostics; it is not a typecheck pass. Real browser and owner package typecheck remain outstanding. Native runtime receipt `20261230T084330562Z-83275-zr7774` is exit 0 but does not bind a component or actor.

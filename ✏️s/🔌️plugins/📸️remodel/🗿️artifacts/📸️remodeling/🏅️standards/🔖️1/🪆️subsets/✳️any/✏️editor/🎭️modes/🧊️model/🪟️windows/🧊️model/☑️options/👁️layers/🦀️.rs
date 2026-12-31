@@ -37,6 +37,7 @@ pub fn measure(layers: &RemodelingLayerVisibility, meshed: bool, labels: &Remode
             toggle("dense", "cloud", labels.layer_dense, RemodelingLayerVisibility::shown(layers.dense, meshed), "dense"),
             toggle("sparse", "sparkles", labels.layer_sparse, RemodelingLayerVisibility::shown(layers.sparse, meshed), "sparse"),
             toggle("cameras", "camera", labels.layer_cameras, RemodelingLayerVisibility::shown(layers.cameras, meshed), "cameras"),
+            toggle("photos", "image", labels.layer_photos, RemodelingLayerVisibility::shown(layers.photos, meshed), "photos"),
             toggle("gcps", "crosshair", labels.layer_gcps, layers.gcps, "gcps"),
             toggle("motion", "activity", labels.layer_motion, layers.motion, "motion"),
         ],

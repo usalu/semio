@@ -5,7 +5,7 @@ import {RasterSceneJob,type RasterSceneNode,type RasterSceneAsset} from "../../.
 import {resolvedSceneInput} from "../../../../../../../../🧬️schema/🎬️scene/📋️prepare/🟦️.ts";
 import type {PathSegment} from "@semio-tech/framework/2d";
 import type {CompositeEffect} from "@semio-tech/framework/pixels/compositing";
-import {CONIC_WEDGES,apart,conicWedge,extend,extendPoint,hardOutline,reach as reachOf,scaled,spread,unpainted} from "../../../../../🎟️work/📐️scope-geometry/🟦️.ts";
+import {CONIC_WEDGES,ConicPathReach,PaintPathCursor,addEffectInsets,apart,conicWedge,effectRasterExtent,extendPoint,hardOutline,scaled,spread,unpainted} from "../../../../../🎟️work/📐️scope-geometry/🟦️.ts";
 import type {PixelImage} from "@semio-tech/framework/pixels/editing";
 import {RetainedWorkRetirement,type RetainedWorkLedger,type RetainedWorkDemand,type RetainedWorkRetirementCursor} from "../../../../../../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/📋️list/🔗️persistent/🎟️work/🟦️.ts";
 import {RetainedWorkProducerRuntime,type RetainedWorkProducerStep} from "../../../../../../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/📋️list/🔗️persistent/🎟️work/📈️producer/🟦️.ts";
@@ -28,9 +28,9 @@ type Scan={at:number;segment:number;masked:boolean;hard:boolean;bounds:number[]}
 /** ✂️ The hard outlines of one clipping mask: disjoint under one winding rule, so their paths add up to the mask. */
 type Clip={at:number;evenOdd:boolean;nodes:number[];boxes:number[][]};
 /** ✨️ One transparent scope on its way to pixels: its node range, painted extent, raster region and placement. */
-type Flat={depth:number;first:number;end:number;at:number;segment:number;member:number[];bounds:number[];region:number[];origin:[number,number];width:number;height:number;scale:number;nodes:RasterSceneNode[];assets:RasterSceneAsset[];image:PixelImage|null};
+type Flat={depth:number;first:number;end:number;at:number;segment:number;member:number[];bounds:number[];effects:number;halo:number;region:number[];origin:[number,number];width:number;height:number;scale:number;nodes:RasterSceneNode[];assets:RasterSceneAsset[];image:PixelImage|null};
 /** 🧩️ One transparent scope found by the planning walk: its node range, the innermost hard clip around it and the image its group will paint. */
-type Flattened={end:number;clip:number;union:number[];area:number;scale:number;first0:number;absorbed:boolean;empty:boolean};
+type Flattened={end:number;clip:number;union:number[];area:number;scale:number;effects:number;halo:number;first0:number;absorbed:boolean;empty:boolean};
 /** 📷️ One image being written as three run-length colour planes: an authored asset or the raster of a transparent scope. */
 type Samples={asset:number|null;masked:boolean;plane:number;at:number;column:number;carry:number[];back:Phase};
 type Phase="assets"|"header"|"title"|"page"|"node"|"parent"|"scan"|"clipOpen"|"clipPath"|"clipEnd"|"extent"|"merge"|"collect"|"raster"|"data"|"rasterPlace"|"leaf"|"imageDefine"|"imageDraw"|"pass"|"style"|"dash"|"passPath"|"path"|"paint"|"shading"|"function"|"bounds"|"encode"|"reach"|"wedges"|"passEnd"|"leafEnd"|"footer"|"complete";
@@ -45,7 +45,6 @@ const SCALAR="drawing.export.eps-number-limit-exceeded",OUTPUT_LIMIT="drawing.ex
 const PLANES=["R","G","B"] as const;
 
 const areaOf=(rect:readonly number[])=>(rect[2]!-rect[0]!)*(rect[3]!-rect[1]!);
-const scaleOf=(rect:readonly number[])=>Math.min(EPS_RASTER_RESOLUTION,Math.sqrt(MAX_RASTER_PIXELS/areaOf(rect)));
 
 /** 🔢️ Nine decimals, so both implementations print the same token and no line can grow past the DSC bound. */
 function num(value:number):string{
@@ -94,18 +93,18 @@ function translucent(plan:ScenePlanRead,classes:readonly number[],node:ScenePlan
 }
 const active=(effect:CompositeEffect|undefined):boolean=>!!effect&&(effect.blur>0||!!effect.shadow);
 /** 📐️ Grows a node's painted extent by one unit of its geometry; `false` once the node is covered. */
-function cover(node:ScenePlanNode,at:number,bounds:number[]):boolean{
+function cover(node:ScenePlanNode,at:number,bounds:number[],cursor:PaintPathCursor):boolean{
  const content=node.content,m=node.transform;
  if(content.kind==="image"){for(const point of[[0,0],[content.width,0],[0,content.height],[content.width,content.height]] as const)extendPoint(bounds,m,point,0);return false;}
  const shape=painted(node),segment=shape&&at<shape.segments.length?shape.segments.at(at):undefined;
  if(!shape||!segment)return false;
  const stroke=shape.stroke,pad=stroke?stroke.width*Math.max(stroke.miterLimit??4,2)*Math.hypot(m[0],m[1],m[2],m[3]):0;
- extend(bounds,m,segment,pad);
+ cursor.extend(bounds,m,segment,pad);
  return true;
 }
 function inflated(node:ScenePlanNode,bounds:readonly number[]):number[]{
- let reach=0;for(let at=0;at<node.groups.length;at++){const effect=node.groups.at(at)!.effect;if(effect)reach+=spread(effect);}
- return[bounds[0]!-reach,bounds[1]!-reach,bounds[2]!+reach,bounds[3]!+reach];
+ const reach:[number,number,number,number]=[0,0,0,0];for(let at=0;at<node.groups.length;at++){const effect=node.groups.at(at)!.effect;if(effect)addEffectInsets(reach,effect);}
+ return[bounds[0]!-reach[0],bounds[1]!-reach[1],bounds[2]!+reach[2],bounds[3]!+reach[3]];
 }
 function shown(node:ScenePlanNode):boolean{
  const[a,b,c,d]=node.transform;
@@ -163,7 +162,7 @@ export class EpsWriteJob{
  #runtime=new RetainedWorkProducerRuntime();#demand:RetainedWorkDemand={copyBytes:0,capacityBytes:0,releaseBytes:0,depth:1};#output:BytePageWriter;#fragment=new ExportTextFragment();#outputOwner:EncodedBytePages|null=null;#raster:RasterSceneJob|null=null;#rasterClose:RetainedWorkRetirementCursor|null=null;
  private phase:Phase="assets";private at=0;private part=0;private asset=0;private pixel=0;private titleAt=0;private work=0;private rasterised=0;private aborted=false;private transferred=false;private failure:unknown=null;
  private classes:number[]=[];private defined=new Set<number>();private scopes:Scope[]=[];private scan:Scan={at:0,segment:0,masked:false,hard:true,bounds:unpainted()};private clip:Clip={at:0,evenOdd:false,nodes:[],boxes:[]};private flat:Flat|null=null;private samples:Samples|null=null;
- private planning=false;private flattened:Flattened[]=[];private planAt=0;private quantum=1;private pass=0;private ink:Ink={kind:"blank"};private stops:number[]=[];private spans:[number,number,number,number][]=[];private reach=0;
+ private planning=false;private flattened:Flattened[]=[];private planAt=0;private quantum=1;private pass=0;private ink:Ink={kind:"blank"};private stops:number[]=[];private spans:[number,number,number,number][]=[];private reach=0;private conicPathReach=new ConicPathReach();private paintPathCursor=new PaintPathCursor();
  private penX=0;private penY=0;private startX=0;private startY=0;private open=false;private arc:ArcGeometry|null=null;private arcPiece=0;private arcPieces=0;private arcToX=0;private arcToY=0;private pathNode=0;private pathMap:Matrix|null=null;private pathBack:Phase="paint";
  private plan:ScenePlanRead|null;private readonly limits:EpsWriteLimits;private title:Uint8Array;
  private readonly merging:boolean;
@@ -213,13 +212,13 @@ export class EpsWriteJob{
  private closeScope(c:RetainedWorkProducerStep):boolean{if(!this.planning&&this.scopes.at(-1)!.clip&&!this.emit("grestore\n",c))return false;this.scopes.pop();return true;}
  /** ✨️ While planning, measures a transparent scope; while writing, paints its group's image or leaves it to a later one. */
  private flatten(depth:number):void{
-  const flat:Flat={depth,first:this.at,end:this.at,at:this.at,segment:0,member:unpainted(),bounds:unpainted(),region:unpainted(),origin:[0,0],width:0,height:0,scale:EPS_RASTER_RESOLUTION,nodes:[],assets:[],image:null};
+  const flat:Flat={depth,first:this.at,end:this.at,at:this.at,segment:0,member:unpainted(),bounds:unpainted(),effects:0,halo:0,region:unpainted(),origin:[0,0],width:0,height:0,scale:EPS_RASTER_RESOLUTION,nodes:[],assets:[],image:null};
   if(this.planning){this.flat=flat;this.phase="extent";return;}
   const record=this.flattened[this.planAt++]!;
   if(record.empty||record.absorbed){this.at=record.end;this.phase="node";return;}
-  const rect=record.union,k=scaleOf(rect);
-  flat.end=record.end;flat.at=0;flat.scale=k;flat.origin=[Math.floor(rect[0]!*k),Math.floor(rect[1]!*k)];
-  flat.width=Math.max(1,Math.floor(Math.ceil(rect[2]!*k)-flat.origin[0]));flat.height=Math.max(1,Math.floor(Math.ceil(rect[3]!*k)-flat.origin[1]));
+  const extent=effectRasterExtent(record.union,this.limits.viewBox,EPS_RASTER_RESOLUTION,MAX_RASTER_PIXELS,record.effects,record.halo);if(!extent)throw Error(RASTER_REFUSED);
+  const {scale:k,origin,width,height}=extent;
+  flat.end=record.end;flat.at=0;flat.scale=k;flat.origin=origin;flat.width=width;flat.height=height;
   flat.region=[flat.origin[0]/k,flat.origin[1]/k,(flat.origin[0]+flat.width)/k,(flat.origin[1]+flat.height)/k];
   if(this.#output.byteLength+Math.floor(flat.width*flat.height*15/256)>this.limits.maxOutputBytes)throw Error(RASTER_LIMIT);
   this.flat=flat;this.phase="collect";
@@ -230,8 +229,9 @@ export class EpsWriteJob{
   if(this.merging&&!record.empty)for(const earlier of this.flattened){
    if(earlier===record||earlier.empty||earlier.absorbed||apart(earlier.union,record.union)||earlier.first0<record.clip)continue;
    const union=[Math.min(earlier.union[0]!,record.union[0]!),Math.min(earlier.union[1]!,record.union[1]!),Math.max(earlier.union[2]!,record.union[2]!),Math.max(earlier.union[3]!,record.union[3]!)],area=areaOf(union),scale=Math.max(earlier.scale,record.scale);
-   if(area>earlier.area+record.area||scaleOf(union)<scale)continue;
-   record.union=union;record.area+=earlier.area;record.scale=scale;record.first0=Math.min(record.first0,earlier.first0);earlier.absorbed=true;return true;
+   const effects=Math.max(earlier.effects,record.effects),halo=Math.max(earlier.halo,record.halo),extent=effectRasterExtent(union,this.limits.viewBox,EPS_RASTER_RESOLUTION,MAX_RASTER_PIXELS,effects,halo);
+   if(area>earlier.area+record.area||!extent||extent.scale<scale)continue;
+   record.effects=effects;record.halo=halo;record.union=union;record.area+=earlier.area;record.scale=scale;record.first0=Math.min(record.first0,earlier.first0);earlier.absorbed=true;return true;
   }
   this.at=record.end;this.phase="node";return true;
  }
@@ -255,7 +255,7 @@ export class EpsWriteJob{
     else{this.scan={at:this.at,segment:0,masked:false,hard:true,bounds:unpainted()};this.clip={at:0,evenOdd:false,nodes:[],boxes:[]};this.phase="scan";}
     return true;}
    case "scan":return this.scanStep();
-   case "clipOpen":if(!this.emit("gsave\n",c))return false;this.clip.at=0;this.phase="clipPath";return true;
+   case "clipOpen":if(!this.emit(this.clip.nodes.length?"gsave\n":"gsave\nnewpath\n",c))return false;this.clip.at=0;this.phase="clipPath";return true;
    case "clipPath":if(this.clip.at<this.clip.nodes.length){const outline=this.clip.nodes[this.clip.at]!;this.clip.at++;this.startPath(outline,this.node(outline).transform,"clipPath");}else this.phase="clipEnd";return true;
    default:if(!this.emit(`${this.clip.evenOdd?"eo":""}clip\nnewpath\n`,c))return false;this.phase="parent";return true;
   }
@@ -268,13 +268,13 @@ export class EpsWriteJob{
    return true;
   }
   const group=other.groups.length>depth+1?other.groups.at(depth+1)!:null;
+  if(group&&group.blendMode.startsWith("mask")&&group.id===`${id}#mask`)scan.masked=true;
   if(other.visible&&other.opacity>0&&other.content.kind!=="group"&&group&&group.blendMode.startsWith("mask")&&group.id===`${id}#mask`){
-   scan.masked=true;
    if(scan.hard&&!hardOutline(other,depth))scan.hard=false;
    if(scan.hard){
     const content=painted(other);
     if(!content){scan.at++;return true;}
-    if(scan.segment<content.segments.length){extend(scan.bounds,other.transform,content.segments.at(scan.segment)!,0);scan.segment++;return true;}
+    if(scan.segment<content.segments.length){if(scan.segment===0)this.paintPathCursor.reset();this.paintPathCursor.extend(scan.bounds,other.transform,content.segments.at(scan.segment)!,0);scan.segment++;return true;}
     const clip=this.clip,evenOdd=content.fillRule==="evenodd";
     if(clip.nodes.length===MAX_OUTLINES||clip.nodes.length>0&&clip.evenOdd!==evenOdd||!clip.boxes.every(box=>apart(box,scan.bounds)))scan.hard=false;else{clip.nodes.push(scan.at);clip.boxes.push(scan.bounds);clip.evenOdd=evenOdd;}
    }
@@ -385,7 +385,7 @@ export class EpsWriteJob{
    case "bounds":{if(this.part+1<this.spans.length){if(!this.emit(`${num(this.spans[this.part]![1])}\n`,c))return false;this.part++;return true;}if(!this.emit("]\n/Encode [\n",c))return false;this.part=0;this.phase="encode";return true;}
    case "encode":{if(this.part<this.spans.length){if(!this.emit("0 1\n",c))return false;this.part++;return true;}if(!this.emit("]\n>>\n>> shfill\n",c))return false;this.phase="passEnd";return true;}
    case "reach":{const content=painted(this.node())!,fill=this.source();if(fill.kind!=="conicGradient")throw Error(UNRESOLVED);
-    if(this.part<content.segments.length){this.reach=Math.max(this.reach,reachOf(content.segments.at(this.part)!,fill.cx,fill.cy));this.part++;return true;}
+    if(this.part<content.segments.length){this.reach=Math.max(this.reach,this.conicPathReach.include(content.segments.at(this.part)!,fill.cx,fill.cy));this.part++;return true;}
     const pad=content.stroke?content.stroke.width*Math.max(content.stroke.miterLimit??4,1):0;this.reach=Math.max(Math.ceil(this.reach+pad),1);
     if(this.#output.byteLength+MESH_BYTES>this.limits.maxOutputBytes)throw Error(MESH_LIMIT);
     this.stops=ordered(fill.stops);this.part=0;this.phase="wedges";return true;}
@@ -405,7 +405,7 @@ export class EpsWriteJob{
   if(ink.kind==="solid"){if(!this.emit(`${numbers([ink.color[0],ink.color[1],ink.color[2]])} setrgbcolor\n${even}${paint}\n`,c))return false;this.phase="passEnd";}
   else if(ink.kind==="tile"){const fill=this.source();if(fill.kind!=="pattern")throw Error(UNRESOLVED);const tile=this.plan!.assets.at(ink.asset)!,image=tile.picture??tile.image,width=num(fill.width),height=num(fill.height);
    if(!this.emit(`<< /PatternType 1 /PaintType 1 /TilingType 1 /BBox [0 0 ${width} ${height}]\n/XStep ${width} /YStep ${height}\n/PaintProc { pop gsave ${width} ${height} scale /DeviceRGB setcolorspace\n${imageOf(ink.asset,image.width,image.height,(this.classes[ink.asset]!&MASKED)!==0,tile.picture)}grestore } >>\n[${numbers(fill.transform)}] makepattern setpattern\n${even}${paint}\n`,c))return false;this.phase="passEnd";}
-  else if(ink.kind==="gradient"||ink.kind==="conic"){if(!this.emit(`${this.pass===1?"strokepath\n":""}${even}clip\nnewpath\n`,c))return false;this.part=0;this.reach=0;this.phase=ink.kind==="conic"?"reach":"shading";}
+  else if(ink.kind==="gradient"||ink.kind==="conic"){if(!this.emit(`${this.pass===1?"strokepath\n":""}${even}clip\nnewpath\n`,c))return false;this.part=0;this.reach=0;this.conicPathReach.reset();this.phase=ink.kind==="conic"?"reach":"shading";}
   else throw Error(UNRESOLVED);
   return true;
  }
@@ -416,18 +416,21 @@ export class EpsWriteJob{
   switch(this.phase){
    case "extent":{const first=this.node(flat.first),leaf=first.groups.length===flat.depth,member=this.plan!.nodes.at(flat.at);
     if(member&&(leaf?flat.at===flat.first:member.groups.at(flat.depth)?.id===first.groups.at(flat.depth)!.id)){
-     if(shown(member)&&cover(member,flat.segment,flat.member)){flat.segment++;return true;}
-     if(shown(member)){const[l,t,r,b]=inflated(member,flat.member);flat.bounds=[Math.min(flat.bounds[0]!,l!),Math.min(flat.bounds[1]!,t!),Math.max(flat.bounds[2]!,r!),Math.max(flat.bounds[3]!,b!)];}
+     if(flat.segment===0)this.paintPathCursor.reset();
+     if(shown(member)&&cover(member,flat.segment,flat.member,this.paintPathCursor)){flat.segment++;return true;}
+     if(shown(member)){let effects=0,halo=0;for(let at=0;at<member.groups.length;at++){const effect=member.groups.at(at)!.effect;if(effect){effects++;halo+=spread(effect);}}flat.effects=Math.max(flat.effects,effects);flat.halo=Math.max(flat.halo,halo);const[l,t,r,b]=inflated(member,flat.member);flat.bounds=[Math.min(flat.bounds[0]!,l!),Math.min(flat.bounds[1]!,t!),Math.max(flat.bounds[2]!,r!),Math.max(flat.bounds[3]!,b!)];}
      flat.member=unpainted();flat.segment=0;flat.at++;return true;
     }
     const[x,y,width,height]=this.limits.viewBox,rect=[Math.max(x,flat.bounds[0]!),Math.max(y,flat.bounds[1]!),Math.min(x+width,flat.bounds[2]!),Math.min(y+height,flat.bounds[3]!)],empty=!(rect[2]!>rect[0]!&&rect[3]!>rect[1]!);
-    this.flattened.push({end:flat.at,clip:this.scopes.filter(scope=>scope.clip).at(-1)?.node??0,union:rect,area:empty?0:areaOf(rect),scale:empty?0:scaleOf(rect),first0:flat.first,absorbed:false,empty});
+    const extent=empty?null:effectRasterExtent(rect,this.limits.viewBox,EPS_RASTER_RESOLUTION,MAX_RASTER_PIXELS,flat.effects,flat.halo);if(!empty&&!extent)throw Error(RASTER_REFUSED);
+    this.flattened.push({end:flat.at,clip:this.scopes.filter(scope=>scope.clip).at(-1)?.node??0,union:rect,area:empty?0:areaOf(rect),scale:extent?.scale??0,effects:flat.effects,halo:flat.halo,first0:flat.first,absorbed:false,empty});
     this.flat=null;this.phase="merge";return true;}
    case "collect":{
     if(flat.at<flat.end){const node=this.node(flat.at),drawn=node.content.kind!=="group";
-     if(drawn&&cover(node,flat.segment,flat.member)){flat.segment++;return true;}
+     if(flat.segment===0)this.paintPathCursor.reset();
+     if(drawn&&cover(node,flat.segment,flat.member,this.paintPathCursor)){flat.segment++;return true;}
      let masked=false;for(let at=0;at<node.groups.length;at++)masked||=node.groups.at(at)!.blendMode.startsWith("mask");
-     if(drawn&&(masked||!apart(inflated(node,flat.member),flat.region))){
+     if(drawn&&(masked||flat.scale<EPS_RASTER_RESOLUTION||!apart(inflated(node,flat.member),flat.region))){
       const assets={length:this.plan!.assets.length,at:(index:number)=>this.plan!.assets.at(index)},resolved=resolvedSceneInput({assets,nodes:{length:1,at:()=>node}},{width:1,height:1,origin:[0,0],tolerance:.05,maxPixels:1,maxSourceBytes:1}),own=resolved.nodes[0]!,m=own.transform,k=flat.scale;
       if(!flat.assets.length)flat.assets=[...resolved.assets];
       flat.nodes.push({...own,transform:[m[0]*k,m[1]*k,m[2]*k,m[3]*k,m[4]*k,m[5]*k],groups:own.groups.map(group=>({id:group.id,opacity:group.opacity,blendMode:group.blendMode,...(group.effect?{effect:scaled(group.effect,k)}:{})}))});

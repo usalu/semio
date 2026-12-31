@@ -66,9 +66,12 @@ test("browser pack issues release authority only for its exact arguments", async
  expect(() => rootDevBrowserModeV1(["dev", "browser-pack", "../draw", "input", "candidate"], {})).toThrow();
 });
 
-test("raw BIM pack receives exact release authority", async () => {
- const argv=["dev","browser-pack","bim","source","output","--raw"];
- const issued=await rootDevBrowserFreshCapabilitiesV1(process.cwd(),argv,{});
- expect(issued?.buildMode).toBe("release"); expect(issued?.arguments).toEqual(["repo",...argv]);
- for(const invalid of [["dev","browser-pack","draw","source","output","--raw"],["dev","browser-pack","bim","source","output","--raw","extra"],["dev","browser-pack","bim","source","output","--other"]])expect(()=>rootDevBrowserModeV1(invalid,{})).toThrow();
+test("raw pack refuses authority for a different product, destination, or mode", async () => {
+ const argv = ["dev", "browser-pack", "cad", "source", "output", "--raw"];
+ const original = await rootDevBrowserFreshCapabilitiesV1(process.cwd(), argv, {});
+ const environment = { SEMIO_SCRIPT_CAPABILITIES: JSON.stringify(original), SEMIO_BUILD_MODE: "release" };
+ expect((await rootDevBrowserFreshCapabilitiesV1(process.cwd(), argv, environment))?.arguments).toEqual(["repo", ...argv]);
+ await expect(rootDevBrowserFreshCapabilitiesV1(process.cwd(), ["dev", "browser-pack", "bim", ...argv.slice(3)], environment)).rejects.toThrow();
+ await expect(rootDevBrowserFreshCapabilitiesV1(process.cwd(), [...argv.slice(0, 4), "another", "--raw"], environment)).rejects.toThrow();
+ expect(() => rootDevBrowserModeV1(argv, { SEMIO_BUILD_MODE: "prototype" })).toThrow();
 });

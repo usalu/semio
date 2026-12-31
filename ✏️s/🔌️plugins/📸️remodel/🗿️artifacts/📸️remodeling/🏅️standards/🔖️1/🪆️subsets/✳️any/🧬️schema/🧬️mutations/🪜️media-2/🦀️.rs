@@ -16,6 +16,26 @@ pub mod standards {
                     #[path = "."]
                     pub mod mutations {
                         #[path = "."]
+                        pub mod bind_thumbnail {
+                            #[path = "../🖇️bind-thumbnail/🦀️.rs"]
+                            pub(crate) mod component;
+                            pub use component::*;
+                            #[path = "../🖇️bind-thumbnail/🔺️diff/🦀️.rs"]
+                            pub mod diff;
+                            #[path = "../🖇️bind-thumbnail/↩️inverse/🦀️.rs"]
+                            pub mod inverse;
+                        }
+                        #[path = "."]
+                        pub mod unbind_thumbnail {
+                            #[path = "../🧹️unbind-thumbnail/🦀️.rs"]
+                            mod component;
+                            pub use component::*;
+                            #[path = "../🧹️unbind-thumbnail/🔺️diff/🦀️.rs"]
+                            pub mod diff;
+                            #[path = "../🧹️unbind-thumbnail/↩️inverse/🦀️.rs"]
+                            pub mod inverse;
+                        }
+                        #[path = "."]
                         pub mod change_stream_sync {
                             #[path = "../⏱️change-stream-sync/🦀️.rs"]
                             mod component;

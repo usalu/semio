@@ -144,6 +144,13 @@ pub struct Nest2dPart {
     #[value(default, skip_serializing_if = "Option::is_none")]
     pub minimum_grade: Option<u32>,
 }
+
+impl Nest2dPart {
+    /// 🎯️ Whether this part allows the specified authored stock ID.
+    pub fn allows_stock(&self, stock_id: &str) -> bool {
+        self.allowed_stock_ids.is_empty() || self.allowed_stock_ids.iter().any(|id| id == stock_id)
+    }
+}
 //#endregion 🔖️Part
 
 //#region 🔖️Stock
@@ -305,8 +312,109 @@ impl Nest2dCorner {
     }
 }
 
+/// 📏️ A source segment with a stable copy identity.
+#[derive(Clone, Debug, PartialEq, Default, ToValue, FromValue, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetainedClone, semio_framework_value::NativeReceive)]
+#[canonical_json(owner = semio_framework_pack_json)]
+#[value(rename_all = "camelCase", deny_unknown_fields)]
+pub struct Nest2dLinearElement {
+    pub part_id: String,
+    pub copy: u32,
+    pub start: Nest2dPoint,
+    pub end: Nest2dPoint,
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    pub pinned_distance: Option<f64>,
+}
+
+/// 🧵️ A directed curve, source segments, and the gap between consecutive placements.
+#[derive(Clone, Debug, PartialEq, Default, ToValue, FromValue, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetainedClone, semio_framework_value::NativeReceive)]
+#[canonical_json(owner = semio_framework_pack_json)]
+#[value(rename_all = "camelCase", deny_unknown_fields)]
+pub struct Nest2dLinearSnapshot {
+    pub curve: Vec<Nest2dPoint>,
+    pub elements: Vec<Nest2dLinearElement>,
+    pub gap: f64,
+}
+
+/// 🧾️ Identifies the surviving inventory row referenced by a restored placement.
+pub fn inventory_row_source(row: &impl semio_framework_value::ToValue) -> String {
+    use std::fmt::Write;
+    let mut hash = semio_framework_hash::Sha256::new();
+    hash.update(b"semio.nest.2d.kind.v1\0");
+    hash.update(semio_framework_pack_json::to_json_string(row).as_bytes());
+    let mut source = String::from("nest2d-kind-v1:");
+    for byte in hash.finalize() { write!(&mut source, "{byte:02x}").expect("writing to String"); }
+    source
+}
+
+#[path = "🔏️packing-source/🦀️.rs"]
+mod packing_identity;
+pub use packing_identity::PackingSourcePreparation;
+
+/// 🔏️ Identity of the authored inputs used to fill the planar layout.
+pub fn packing_source(snapshot: &Nest2dSnapshot) -> String {
+    let mut preparation = PackingSourcePreparation::new(snapshot);
+    loop {
+        if let Some(identity) = preparation.advance(usize::MAX) { return identity; }
+    }
+}
+
+/// 🔐️ Returns the versioned identity of every authored linear-plan field.
+pub fn linear_source_identity(plan: &Nest2dLinearSnapshot) -> String {
+    use std::fmt::Write;
+    let bits = |value: f64| if value == 0.0 { 0u64 } else { value.to_bits() };
+    let mut hash = semio_framework_hash::Sha256::new();
+    hash.update(b"semio.nest.linear.v1\0");
+    hash.update(&(plan.curve.len() as u64).to_be_bytes());
+    for point in &plan.curve { for coordinate in point { hash.update(&bits(*coordinate).to_be_bytes()); } }
+    hash.update(&(plan.elements.len() as u64).to_be_bytes());
+    for element in &plan.elements {
+        hash.update(&(element.part_id.len() as u64).to_be_bytes());
+        hash.update(element.part_id.as_bytes());
+        hash.update(&element.copy.to_be_bytes());
+        for point in [element.start, element.end] { for coordinate in point { hash.update(&bits(coordinate).to_be_bytes()); } }
+        match element.pinned_distance { Some(distance) => { hash.update(&[1]); hash.update(&bits(distance).to_be_bytes()); }, None => hash.update(&[0]) }
+    }
+    hash.update(&bits(plan.gap).to_be_bytes());
+    let mut result = String::from("linear-v1:");
+    for byte in hash.finalize() { write!(&mut result, "{byte:02x}").expect("writing to String"); }
+    result
+}
+
+/// 🧷️ Identifies the exact ordered rows an undo operation is allowed to replace.
+pub fn linear_result_identity(placements: &[Nest2dLinearPlacement], unplaced: &[Nest2dInstanceKey]) -> String {
+    use semio_framework_hash::Sha256;
+    use std::fmt::Write;
+
+    fn key(hash: &mut Sha256, instance: &Nest2dInstanceKey) {
+        hash.update(&(instance.part_id.len() as u64).to_be_bytes());
+        hash.update(instance.part_id.as_bytes());
+        hash.update(&instance.copy.to_be_bytes());
+    }
+
+    let mut hash = Sha256::new();
+    hash.update(b"semio.nest.linear-result.v1\0");
+    hash.update(&(placements.len() as u64).to_be_bytes());
+    for row in placements {
+        key(&mut hash, &row.instance);
+        for value in [row.distance, row.translation[0], row.translation[1], row.angle] {
+            let bits = if value == 0.0 { 0 } else { value.to_bits() };
+            hash.update(&bits.to_be_bytes());
+        }
+    }
+    hash.update(&(unplaced.len() as u64).to_be_bytes());
+    for instance in unplaced {
+        key(&mut hash, instance);
+    }
+
+    let mut identity = String::from("linear-result-v1:");
+    for byte in hash.finalize() {
+        write!(identity, "{byte:02x}").expect("writing to String");
+    }
+    identity
+}
+
 /// ⚙️ The nesting rules of the document.
-#[derive(Clone, Debug, PartialEq, Copy, Default, ToValue, FromValue, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetainedClone, semio_framework_value::NativeReceive)]
+#[derive(Clone, Debug, PartialEq, Default, ToValue, FromValue, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetainedClone, semio_framework_value::NativeReceive)]
 #[canonical_json(owner = semio_framework_pack_json)]
 #[value(rename_all = "camelCase", deny_unknown_fields)]
 pub struct Nest2dRules {
@@ -320,6 +428,12 @@ pub struct Nest2dRules {
     #[value(default, skip_serializing_if = "Option::is_none")]
     pub work_limit: Option<u64>,
     pub seed: u64,
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    pub search_lanes: Option<u32>,
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    pub curve_tolerance: Option<f64>,
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    pub linear: Option<Nest2dLinearSnapshot>,
 }
 //#endregion 🔖️Rules
 
@@ -366,6 +480,88 @@ impl Nest2dPlacement {
 }
 //#endregion 🔖️Placement
 
+/// 🧭️ A rigid source-to-target transform and the target arc midpoint.
+#[derive(Clone, Debug, PartialEq, ToValue, FromValue, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetainedClone, semio_framework_value::NativeReceive)]
+#[canonical_json(owner = semio_framework_pack_json)]
+#[value(rename_all = "camelCase", deny_unknown_fields)]
+pub struct Nest2dLinearPlacement { pub instance: Nest2dInstanceKey, pub distance: f64, pub translation: Nest2dPoint, pub angle: f64 }
+
+/// 🏁️ A complete linear result without synthetic sheet identities.
+#[derive(Clone, Debug, Default, PartialEq, ToValue, FromValue, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetainedClone, semio_framework_value::NativeReceive)]
+#[canonical_json(owner = semio_framework_pack_json)]
+#[value(rename_all = "camelCase", deny_unknown_fields)]
+pub struct Nest2dLinearResult { pub placements: Vec<Nest2dLinearPlacement>, pub unplaced: Vec<Nest2dInstanceKey> }
+
+/// ✅️ Checks a complete displayed result against the current geometry and pins without solving again.
+pub fn linear_result_parts_match<'a>(snapshot: &Nest2dLinearSnapshot, placements: impl Iterator<Item = &'a Nest2dLinearPlacement>, unplaced: impl Iterator<Item = &'a Nest2dInstanceKey>) -> bool {
+    use semio_s_plugin_nest_engine::linear::{Element, Point, PreparedCurve};
+    use semio_s_plugin_nest_engine::foundation::InstanceId;
+    use std::collections::BTreeMap;
+    fn point(p: Nest2dPoint) -> Point { Point { x: p[0], y: p[1] } }
+    if !snapshot.gap.is_finite() || snapshot.gap < 0.0 { return false; }
+    let Ok(curve) = PreparedCurve::new(snapshot.curve.iter().copied().map(point).collect()) else { return false };
+    let mut remaining = BTreeMap::new();
+    for element in &snapshot.elements {
+        let size = (element.end[0] - element.start[0]).hypot(element.end[1] - element.start[1]);
+        if element.part_id.is_empty() || !size.is_finite() || size <= 0.0 || element.start.iter().chain(element.end.iter()).any(|v| !v.is_finite()) || remaining.insert((element.part_id.as_str(), element.copy), element).is_some() { return false; }
+    }
+    let near = |a: f64, b: f64| a.is_finite() && b.is_finite() && (a - b).abs() <= 1e-9 * a.abs().max(b.abs()).max(1.0);
+    let mut intervals = Vec::new();
+    for placement in placements {
+        let Some(element) = remaining.remove(&(placement.instance.part_id.as_str(), placement.instance.copy)) else { return false };
+        if element.pinned_distance.is_some_and(|pin| !near(pin, placement.distance)) { return false; }
+        let source = Element { instance: InstanceId::new(0, 0), start: point(element.start), end: point(element.end) };
+        let Ok(pose) = curve.placement(source, placement.distance) else { return false };
+        if !near(pose.angle, placement.angle) || !near(pose.translation.x, placement.translation[0]) || !near(pose.translation.y, placement.translation[1]) { return false; }
+        let half = (element.end[0] - element.start[0]).hypot(element.end[1] - element.start[1]) / 2.0;
+        intervals.push((placement.distance - half, placement.distance + half));
+    }
+    for key in unplaced {
+        let Some(element) = remaining.remove(&(key.part_id.as_str(), key.copy)) else { return false };
+        if element.pinned_distance.is_some() { return false; }
+    }
+    intervals.sort_by(|a, b| a.0.total_cmp(&b.0));
+    remaining.is_empty() && intervals.windows(2).all(|pair| pair[0].1 + snapshot.gap <= pair[1].0)
+}
+
+/// ✅️ Checks an owned result against the current linear plan.
+pub fn linear_result_matches(snapshot: &Nest2dLinearSnapshot, result: &Nest2dLinearResult) -> bool {
+    linear_result_parts_match(snapshot, result.placements.iter(), result.unplaced.iter())
+}
+
+/// 📦️ Checks that both result subsequences partition the next authored source segment.
+pub fn linear_batch_matches(plan: &Nest2dLinearSnapshot, offset: usize, placements: &[Nest2dLinearPlacement], unplaced: &[Nest2dInstanceKey]) -> bool {
+    let Some(end) = offset.checked_add(placements.len()).and_then(|value| value.checked_add(unplaced.len())) else { return false };
+    let Some(elements) = plan.elements.get(offset..end) else { return false };
+    let mut placed = placements.iter();
+    let mut missing = unplaced.iter();
+    let mut next_placed = placed.next();
+    let mut next_missing = missing.next();
+    for element in elements {
+        let same = |key: &Nest2dInstanceKey| key.part_id == element.part_id && key.copy == element.copy;
+        if next_placed.is_some_and(|row| same(&row.instance)) {
+            let row = next_placed.expect("placement matched");
+            if !row.distance.is_finite() || !row.angle.is_finite() || row.translation.iter().any(|value| !value.is_finite()) { return false; }
+            next_placed = placed.next();
+        } else if next_missing.is_some_and(same) {
+            next_missing = missing.next();
+        } else { return false; }
+    }
+    next_placed.is_none() && next_missing.is_none()
+}
+
+/// 🏁️ A complete accepted result and its authored source identity.
+#[derive(Clone, Debug, Default, PartialEq, ToValue, FromValue, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetainedClone, semio_framework_value::NativeReceive)]
+#[canonical_json(owner = semio_framework_pack_json)]
+#[value(rename_all = "camelCase", deny_unknown_fields)]
+pub struct Nest2dStoredLinearResult { pub run_id: String, pub source: String, pub result: Nest2dLinearResult }
+
+/// 📦️ A bounded publication in progress, distinct from the accepted result.
+#[derive(Clone, Debug, Default, PartialEq, ToValue, FromValue, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetainedClone, semio_framework_value::NativeReceive)]
+#[canonical_json(owner = semio_framework_pack_json)]
+#[value(rename_all = "camelCase", deny_unknown_fields)]
+pub struct Nest2dLinearResultStage { pub run_id: String, pub source: String, pub placement_total: u32, pub unplaced_total: u32, pub result: Nest2dLinearResult }
+
 //#region 🔖️Snapshot
 /// 🪺️ The whole persisted 2D nesting document.
 #[derive(Clone, Debug, Default, PartialEq, ToValue, FromValue, ArtifactSchema, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetainedClone, semio_framework_value::NativeReceive)]
@@ -384,6 +580,15 @@ pub struct Nest2dSnapshot {
     #[state(artifact)]
     #[value(default)]
     pub placements: Vec<Nest2dPlacement>,
+    #[state(artifact)]
+    #[value(default)]
+    pub waiting_reservations: Vec<Nest2dInstanceKey>,
+    #[state(artifact)]
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    pub linear_result: Option<Nest2dStoredLinearResult>,
+    #[state(artifact)]
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    pub linear_stage: Option<Nest2dLinearResultStage>,
 }
 //#endregion 🔖️Snapshot
 
@@ -392,6 +597,9 @@ pub struct Nest2dSnapshot {
 pub fn part<'a>(snapshot: &'a Nest2dSnapshot, id: &str) -> Option<&'a Nest2dPart> {
     snapshot.parts.iter().find(|part| part.id == id)
 }
+
+/// 📌️ Whether the given waiting copy is reserved.
+pub fn is_waiting_reserved(snapshot: &Nest2dSnapshot, key: &Nest2dInstanceKey) -> bool { snapshot.waiting_reservations.binary_search(key).is_ok() }
 
 /// 🔎️ The stock piece with `id`.
 pub fn stock<'a>(snapshot: &'a Nest2dSnapshot, id: &str) -> Option<&'a Nest2dStock> {
@@ -433,11 +641,53 @@ impl semio_os_kernel::list_delta::Keyed for Nest2dPlacement {
         format!("{}#{}", self.part_id, self.copy)
     }
 }
+/// 🔑️ The identity of a reserved waiting copy.
+impl semio_os_kernel::list_delta::Keyed for Nest2dInstanceKey {
+    type Key = String;
+    fn key(&self) -> String { self.to_string() }
+}
 //#endregion 🔑️Keys
 
 /// 🖨️ The text form of a copy key, `partId#copy`.
 impl std::fmt::Display for Nest2dInstanceKey {
     fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         write!(formatter, "{}#{}", self.part_id, self.copy)
+    }
+}
+
+#[cfg(test)]
+mod linear_source_tests {
+    use super::*;
+
+    #[test]
+    fn batches_cover_contiguous_source_copies_in_order() {
+        let element = |copy| Nest2dLinearElement { part_id: "beam".into(), copy, start: [0.0, 0.0], end: [1.0, 0.0], pinned_distance: None };
+        let plan = Nest2dLinearSnapshot { curve: vec![[0.0, 0.0], [4.0, 0.0]], elements: vec![element(0), element(1), element(2)], gap: 0.0 };
+        let placement = |copy| Nest2dLinearPlacement { instance: Nest2dInstanceKey { part_id: "beam".into(), copy }, distance: 0.5, translation: [0.0, 0.0], angle: 0.0 };
+        let missing = Nest2dInstanceKey { part_id: "beam".into(), copy: 1 };
+        assert!(linear_batch_matches(&plan, 0, &[placement(0), placement(2)], &[missing.clone()]));
+        assert!(linear_batch_matches(&plan, 1, &[], &[missing]));
+        assert!(!linear_batch_matches(&plan, 0, &[placement(0), placement(2)], &[]));
+        assert!(!linear_batch_matches(&plan, 0, &[placement(0), placement(0)], &[]));
+        assert!(!linear_batch_matches(&plan, 2, &[placement(2), placement(2)], &[]));
+    }
+
+    #[test]
+    fn identity_matches_independent_sha256_vectors() {
+        let plan = Nest2dLinearSnapshot { curve: vec![[0.0, 0.0], [4.0, 0.0]], elements: vec![Nest2dLinearElement { part_id: "beam".into(), copy: 1, start: [0.0, 0.0], end: [2.0, 0.0], pinned_distance: None }], gap: 0.0 };
+        assert_eq!(linear_source_identity(&plan), "linear-v1:2afd63ed064d2af91fe7fb972c038c95d88832a9b3f727e14060e9598091332e");
+        let plan = Nest2dLinearSnapshot { curve: vec![[-0.0, 1.25], [3.5, -2.0]], elements: vec![Nest2dLinearElement { part_id: "λ".into(), copy: 9, start: [-1.0, 2.0], end: [3.0, 4.0], pinned_distance: Some(0.0) }], gap: 0.5 };
+        assert_eq!(linear_source_identity(&plan), "linear-v1:b812a29d20a25cf65861f77b1fe35ece31254643bf1983745b4e9470eb79aa4c");
+        let mut positive_zero = plan.clone();
+        positive_zero.curve[0][0] = 0.0;
+        assert_eq!(linear_source_identity(&plan), linear_source_identity(&positive_zero));
+        let identity = linear_source_identity(&plan);
+        let mut changed = plan.clone(); changed.curve.reverse(); assert_ne!(identity, linear_source_identity(&changed));
+        let mut changed = plan.clone(); changed.elements[0].part_id.push('x'); assert_ne!(identity, linear_source_identity(&changed));
+        let mut changed = plan.clone(); changed.elements[0].copy += 1; assert_ne!(identity, linear_source_identity(&changed));
+        let mut changed = plan.clone(); changed.elements[0].start[0] += 1.0; assert_ne!(identity, linear_source_identity(&changed));
+        let mut changed = plan.clone(); changed.elements[0].end[0] += 1.0; assert_ne!(identity, linear_source_identity(&changed));
+        let mut changed = plan.clone(); changed.elements[0].pinned_distance = None; assert_ne!(identity, linear_source_identity(&changed));
+        let mut changed = plan.clone(); changed.gap += 1.0; assert_ne!(identity, linear_source_identity(&changed));
     }
 }

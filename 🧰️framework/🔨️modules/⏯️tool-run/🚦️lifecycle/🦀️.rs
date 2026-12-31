@@ -97,6 +97,7 @@ pub enum ToolRunEvent {
     JobFault { run: u64, generation: u32 },
     SettingsChanged { run: u64 },
     BaseChanged { run: u64 },
+    ChildInputsChanged { run: u64, generation: u32 },
     Finalize { run: u64, generation: u32 },
     PublicationComplete { run: u64, generation: u32 },
     RevalidationConflicts { run: u64, generation: u32 },
@@ -121,6 +122,7 @@ impl ToolRunEvent {
             Self::JobFault { .. } => K::JobFault,
             Self::SettingsChanged { .. } => K::SettingsChanged,
             Self::BaseChanged { .. } => K::BaseChanged,
+            Self::ChildInputsChanged { .. } => K::ChildInputsChanged,
             Self::Finalize { .. } => K::Finalize,
             Self::PublicationComplete { .. } => K::PublicationComplete,
             Self::RevalidationConflicts { .. } => K::RevalidationConflicts,
@@ -143,6 +145,7 @@ impl ToolRunEvent {
             | Self::Step { run, generation }
             | Self::JobComplete { run, generation }
             | Self::JobFault { run, generation }
+            | Self::ChildInputsChanged { run, generation }
             | Self::Finalize { run, generation }
             | Self::PublicationComplete { run, generation }
             | Self::RevalidationConflicts { run, generation }
@@ -166,6 +169,7 @@ pub enum ToolRunEventKey {
     JobFault,
     SettingsChanged,
     BaseChanged,
+    ChildInputsChanged,
     Finalize,
     PublicationComplete,
     RevalidationConflicts,
@@ -178,7 +182,7 @@ pub enum ToolRunEventKey {
 }
 
 impl ToolRunEventKey {
-    pub const ALL: [Self; 18] = [
+    pub const ALL: [Self; 19] = [
         Self::Start,
         Self::JobAdmitted,
         Self::Pause,
@@ -188,6 +192,7 @@ impl ToolRunEventKey {
         Self::JobFault,
         Self::SettingsChanged,
         Self::BaseChanged,
+        Self::ChildInputsChanged,
         Self::Finalize,
         Self::PublicationComplete,
         Self::RevalidationConflicts,
@@ -210,6 +215,7 @@ impl ToolRunEventKey {
             Self::JobFault => "jobFault",
             Self::SettingsChanged => "settingsChanged",
             Self::BaseChanged => "baseChanged",
+            Self::ChildInputsChanged => "childInputsChanged",
             Self::Finalize => "finalize",
             Self::PublicationComplete => "publicationComplete",
             Self::RevalidationConflicts => "revalidationConflicts",
@@ -410,6 +416,8 @@ impl ToolRunMachine {
             (S::Running | S::Paused, K::SettingsChanged) => (Some(current.state), F::Reconfigure, true),
             (S::Complete, K::SettingsChanged) => (Some(S::Running), F::Reconfigure, true),
             (S::Running | S::Paused | S::Complete, K::BaseChanged) => (Some(current.state), F::Refold, true),
+            (S::Running | S::Complete | S::Finalizing, K::ChildInputsChanged) => (Some(S::Running), F::SpawnJob, true),
+            (S::Paused, K::ChildInputsChanged) => (Some(S::Paused), F::SpawnJob, true),
             (S::Running | S::Paused | S::Complete, K::Finalize) => (Some(S::Finalizing), F::BeginFinalize, false),
             (S::Finalizing, K::PublicationComplete) => (Some(S::Finalized), F::ReleaseProvisional, false),
             (S::Finalizing, K::RevalidationConflicts) => (Some(S::Complete), F::RetractConflicts, true),

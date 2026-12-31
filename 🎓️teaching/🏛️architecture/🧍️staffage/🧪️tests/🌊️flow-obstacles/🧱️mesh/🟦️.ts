@@ -1,8 +1,8 @@
 /** 🧱️ The posed kernel triangles of the sample figure for the oracle of the flow obstacles: the body solids of the fixture's scale as the axonometric depiction poses them (`poseSoup`), in the staffage world (ahead x, up y, left z, metres, rounded to micrometres), one index range per solid, and their digest.
- * Run as a script (`bun 🧱️mesh.ts <output.json>`) it writes them for `🐍️.py --write --mesh <output.json>`; the test imports {@link figureMesh} to prove that the oracle was derived from the triangles the kernel gives today.
+ * Run as a script (`bun 🧱️mesh/🟦️.ts <output.json>`) it writes them for `🐍️.py --write --mesh <output.json>`; the test imports {@link figureMesh} to prove that the oracle was derived from the triangles the kernel gives today.
  *
- * @see ./🐍️.py — the oracle
- * @see ../../🔨️modules/🎨️depiction/🧊️axonometric/🧱️mesh/🟦️.ts — `poseSoup` */
+ * @see ../🐍️.py — the oracle
+ * @see ../../../🔨️modules/🎨️depiction/🧊️axonometric/🧱️mesh/🟦️.ts — `poseSoup` */
 import { createHash } from "node:crypto";
 import { readFileSync, writeFileSync } from "node:fs";
 import type { AssetDocument } from "../../../🧬️schema/🟦️.ts";

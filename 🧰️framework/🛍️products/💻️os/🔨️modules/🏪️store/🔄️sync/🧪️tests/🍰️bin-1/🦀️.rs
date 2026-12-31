@@ -25,3 +25,8 @@ use semio_framework_value::testing::physical_test_close_grant;
 
 #[path = "../🔬️unit/🦀️.rs"]
 mod sync_tests;
+
+#[path = "../🔬️document-link-shortage/🦀️.rs"]
+mod document_link_shortage_tests;
+#[path = "../🔬️document-echo-suppression/🦀️.rs"]
+mod document_echo_suppression_tests;

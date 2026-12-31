@@ -3,10 +3,15 @@ export class DecodedModelCache<T> {
   private readonly entries = new Map<string, { model: T; bytes: number }>();
   private retainedBytes = 0;
 
-  constructor(private readonly maximumCount: number, private readonly maximumBytes: number) {
+  private readonly maximumCount: number;
+  private readonly maximumBytes: number;
+
+  constructor(maximumCount: number, maximumBytes: number) {
     if (!Number.isSafeInteger(maximumCount) || maximumCount < 0 || !Number.isSafeInteger(maximumBytes) || maximumBytes < 0) {
       throw new RangeError("Invalid decoded model cache capacity");
     }
+    this.maximumCount = maximumCount;
+    this.maximumBytes = maximumBytes;
   }
 
   get(key: string): T | undefined {

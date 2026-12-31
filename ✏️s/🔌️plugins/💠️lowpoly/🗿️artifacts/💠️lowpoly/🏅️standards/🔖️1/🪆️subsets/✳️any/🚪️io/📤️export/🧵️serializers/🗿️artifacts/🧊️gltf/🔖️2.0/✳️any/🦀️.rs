@@ -130,7 +130,7 @@ pub fn document(objects: &[SceneObject], applied: bool) -> Result<GltfSnapshot, 
     document.scene = Some(0);
     document.scenes = vec![GltfScene { nodes: (0..document.nodes.len()).collect(), name: None, extensions: None, extras: None }];
     document.buffers = vec![GltfBuffer { byte_length: bin.len(), uri: None, name: None, extensions: None, extras: None }];
-    Ok(GltfSnapshot { schema: STDIO_GLTF_DOCUMENT_SCHEMA.into(), document, buffers: vec![bin], source_form: GltfSourceForm::Glb })
+    Ok(GltfSnapshot { schema: STDIO_GLTF_DOCUMENT_SCHEMA.into(), document, buffers: vec![bin], source_form: GltfSourceForm::Glb, omitted_opaque_glb_chunks: false })
 }
 
 pub fn export(snapshot: &LowpolySnapshot, options: &ExportOptions) -> Result<Vec<u8>, SceneError> {

@@ -92,17 +92,6 @@ export function routeAppKeybindingV1(query: WindowScopeQueryV1 & { readonly isCo
 
 //#endregion ⌨️KeybindingTarget
 
-/** 🖱️ The innermost hovered surface owned by this shell root. */
-export function hoveredWindowIdV1(root: Element | null): string | null {
-  if (!root) return null;
-  const hovered = root.querySelectorAll("[data-window-instance-id]:hover");
-  for (let i = hovered.length - 1; i >= 0; i--) {
-    const id = hovered[i]?.getAttribute("data-window-instance-id");
-    if (id) return id;
-  }
-  return null;
-}
-
 //#region 🛡️ReservedShellChords
 /** 🔙️ These shell controls yield their chords to an app that binds them: `mod+[` and `mod+]` restack layers in a canvas editor and `mod+alt+v` pastes its style; everywhere else they navigate and switch to the viewer. */
 export const APP_YIELDING_SHELL_CONTROL_IDS: ReadonlySet<string> = new Set(["ui.nav.back", "ui.nav.forward", "ui.nav.up", "playground.navbar.roles.viewer"]);
@@ -184,12 +173,12 @@ export function toolRunStartArgsV1(query: {
 export const HISTORY_VERB_CHORDS_V1 = { undo: "mod+z", redo: "mod+shift+z,mod+y" } as const;
 
 /** ⌨️ The chords one control currently answers to: the user's override of its control id (Settings ▸ Hotkeys writes it under the action id) wins over the declared default; both are comma-separated alternatives, compared lower-cased. An override of `""` unbinds the control. */
-export function effectiveChordsV1(declared: string, controlId: string, overrides: Readonly<Record<string, string>> = {}): readonly string[] {
+export function effectiveChordsV1(declared: string, controlId: string, overrides: Readonly<Partial<Record<string, string>>> = {}): readonly string[] {
   return (overrides[controlId] ?? declared).split(",").map((key) => key.trim().toLowerCase()).filter(Boolean);
 }
 
 /** 🎛️ The chords that run one command: the user's override for its id, else the manifest's chords for this platform. */
-export function commandChordsV1(command: Readonly<{ id: string; keybindings: readonly Readonly<{ chord: string; platform?: string }>[] }>, platform: string | undefined, overrides: Readonly<Record<string, string>>): readonly string[] {
+export function commandChordsV1(command: Readonly<{ id: string; keybindings: readonly Readonly<{ chord: string; platform?: string }>[] }>, platform: string | undefined, overrides: Readonly<Partial<Record<string, string>>>): readonly string[] {
   return effectiveChordsV1(command.keybindings.filter((binding) => binding.platform === undefined || binding.platform === platform).map((binding) => binding.chord).join(","), command.id, overrides);
 }
 

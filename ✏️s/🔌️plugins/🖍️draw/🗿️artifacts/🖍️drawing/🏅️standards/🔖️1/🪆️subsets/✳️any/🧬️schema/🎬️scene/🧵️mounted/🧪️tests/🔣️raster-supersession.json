@@ -1,0 +1,44 @@
+[
+  {
+    "name": "disjoint asset replaces running candidate",
+    "running": [
+      "shared"
+    ],
+    "wanted": [
+      "other"
+    ],
+    "cancel": true
+  },
+  {
+    "name": "expanded asset set replaces running candidate",
+    "running": [
+      "shared"
+    ],
+    "wanted": [
+      "shared",
+      "other"
+    ],
+    "cancel": true
+  },
+  {
+    "name": "running superset covers reduced demand",
+    "running": [
+      "shared",
+      "other"
+    ],
+    "wanted": [
+      "other"
+    ],
+    "cancel": false
+  },
+  {
+    "name": "identical demand retains running candidate",
+    "running": [
+      "shared"
+    ],
+    "wanted": [
+      "shared"
+    ],
+    "cancel": false
+  }
+]

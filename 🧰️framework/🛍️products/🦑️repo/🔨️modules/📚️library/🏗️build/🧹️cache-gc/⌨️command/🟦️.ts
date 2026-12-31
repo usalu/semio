@@ -255,7 +255,8 @@ async function graphReclaim(root:string,dryRun:boolean,language:CacheLanguageV1,
 }
 
 /** 🧭️ Which cargo area answers for the rust image reclaim of one run: the first selected of the areas the image holds (`unit-cache`, `cargo-store`) runs it and every other leaves it to that one, so selecting only `unit-cache` reclaims the image as the whole run does and selecting both never reclaims twice; any other area is not the image's. */
-export function cacheCargoRouteV1(id:string,claimed:Set<string>):"reclaim"|"leave"|"other"{
+export function cacheCargoRouteV1(id:string,claimed:Set<string>):"reclaim"|"leave"|"component-runs"|"other"{
+ if(id==="component-runs")return"component-runs";
  if(!CARGO_IMAGE_AREAS_V1.includes(id))return"other";
  if(claimed.has("cargo"))return"leave";
  claimed.add("cargo");return"reclaim";
@@ -269,24 +270,35 @@ export function cacheCargoImageV1(root:string,rustDirectory:string,ledger:CacheL
  return Object.freeze({directory:funded?declared:rustDirectory,funded});
 }
 
+/** 🎯️ Selects the declared funded image only when the compiler can adopt that exact committed child. */
+export function cacheCargoActiveImageV1(declared:Readonly<{directory:string;funded:boolean}>,rustDirectory:string,adoptedDirectory?:string):Readonly<{directory:string;funded:boolean}>{
+ return declared.funded&&declared.directory===adoptedDirectory?declared:Object.freeze({directory:rustDirectory,funded:false});
+}
+
 /** 🌱️ Collects (or, in a dry run, only reports) what the compiler image can give back, least recently used first, with the same single-flight reclaim the automatic gate of the Cargo admission runs (`collectRustImageV1`, under the claim it shares); lock-aware (compiler locks, build leases, running builds). The image is the one the declared `unit-cache` area lives in on this platform (`cacheAreaImageDirectoryV1`): the funded compiler lane on macOS, the rust partition elsewhere, so idle lanes that hold receipt custody go through the pool's own removal (`removeIdleLaneV1`, see `collectIdleLanesV1`). It frees what the image needs to reach its free-space target and what its machine quota exceeds (`machine`), whichever is more, the pressure rule measured on the honest available space of the image. */
-async function cargoIncrementalReclaim(root:string,dryRun:boolean,language:CacheLanguageV1,ports:CacheRunnerPortsV1,phase:ResourceLeaseControl,machine:MachinePlanV1|null,reclaimBytes:number):Promise<string>{
- const absent=cacheTextV1(language,"gc.imageAbsent",{id:"cargo-store"}),rust=repositoryCacheBudgetV1(root).partitions.rust,{directory,funded}=cacheCargoImageV1(root,rust.directory);
- const capacityBytes=funded?(await import("../../../⚡️caching/💾️storage/🔒️enforcement/🏗️compiler/🍎️substrate/📍️layout/⚓️active.ts")).repositoryQuotedDarwinCompilerPlacementV1(root)?.child.maximumPhysicalBytes:rust.capacityBytes;
+async function cargoIncrementalReclaim(root:string,dryRun:boolean,language:CacheLanguageV1,ports:CacheRunnerPortsV1,phase:ResourceLeaseControl,machine:MachinePlanV1|null,reclaimBytes:number,kind:"reclaim"|"component-runs"):Promise<string>{
+ const absent=cacheTextV1(language,"gc.imageAbsent",{id:kind==="component-runs"?kind:"cargo-store"}),rust=repositoryCacheBudgetV1(root).partitions.rust,declared=cacheCargoImageV1(root,rust.directory);
+ const adopted=declared.funded?(await import("../../../⚡️caching/💾️storage/🔒️enforcement/🏗️compiler/🍎️substrate/📍️layout/⚓️active.ts")).repositoryAdoptableDarwinCompilerPlacementV1(root):undefined;
+ const {directory,funded}=cacheCargoActiveImageV1(declared,rust.directory,adopted?.child.directory);
+ const capacityBytes=funded?adopted?.child.maximumPhysicalBytes:rust.capacityBytes;
  const receipt=join(directory,"image.json");
- if(capacityBytes===undefined||!lstatSync(receipt,{throwIfNoEntry:false}))return absent;
+ const unavailable=(en:string,de:string)=>absent+" ("+(language==="de"?de:en)+": "+directory+")";
+ if(capacityBytes===undefined)return unavailable("capacity unavailable","Kapazität nicht verfügbar");
+ if(!lstatSync(receipt,{throwIfNoEntry:false}))return unavailable("receipt absent","Beleg fehlt");
  const [{withExistingRepositoryLeaseNamespaceV1},{captureMountedNativeImagePublicationV1}]=await Promise.all([
   import("../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🟦️.ts"),
   import("../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/📤️publication/📸️observation/🟦️.ts")
  ]);
  return await withExistingRepositoryLeaseNamespaceV1(root,phase,leaseDirectory=>withNativeDirectorySharedReadV1({leaseDirectory,imageDirectory:directory,signal:phase.signal,control:phase,timeoutMs:CACHE_GC_LIMITS_V1.imageReadLeaseWaitMilliseconds},async()=>{
   checkResourceLeaseControl(phase);
-  if(!lstatSync(receipt,{throwIfNoEntry:false}))return absent;
+  if(!lstatSync(receipt,{throwIfNoEntry:false}))return unavailable("receipt disappeared under lease","Beleg unter Lease verschwunden");
   requireNativeImagePublicationSettledV1(directory);
   const witness=await captureMountedNativeImagePublicationV1({directory,maximumPhysicalBytes:capacityBytes},()=>checkResourceLeaseControl(phase),phase);
-  if(witness.initialState!=="mounted")return absent;
-  return collectMountedCargoImageV1(nativeImageRootV1(directory),leaseDirectory,capacityBytes,dryRun,language,ports,machine,reclaimBytes);
- }))??absent;
+  if(witness.initialState!=="mounted")return unavailable("publication inactive","Veröffentlichung inaktiv");
+  const store=nativeImageRootV1(directory);
+  if(kind==="component-runs")return (await import("../🏃️component-runs/🟦️.ts")).retireComponentRunsV1(store,dryRun,language,phase.signal);
+  return collectMountedCargoImageV1(store,leaseDirectory,capacityBytes,dryRun,language,ports,machine,reclaimBytes);
+ }))??unavailable("command lease namespace unavailable","Lease-Namensraum des Befehls nicht verfügbar");
 }
 
 async function collectMountedCargoImageV1(store:string,leaseDirectory:string,capacityBytes:number,dryRun:boolean,language:CacheLanguageV1,ports:CacheRunnerPortsV1,machine:MachinePlanV1|null,reclaimBytes:number):Promise<string>{
@@ -360,7 +372,7 @@ export async function runCacheLedgerV1(root:string,args:readonly string[],invoca
   delegate:(owner,id,dryRun,language,context)=>{
    if(owner==="nx-tooling"&&id==="nx-tooling")return nxToolingReclaim(root,dryRun,language,phaseControl,invocation,context?.machine??null,context?.selected??false).catch(error=>{if(invocation.control.signal.aborted)throw error;return "failed: "+String((error as Error).message);});
    if(owner==="graph"&&id==="graph-inference")return routing.withRequestedIssuedResourceControlV1(phaseControl,CACHE_GC_LIMITS_V1.phaseBudgetMilliseconds,control=>graphReclaim(root,dryRun,language,control,leases,opening,partitions,headroom));
-   if(owner==="cargo"&&cacheCargoRouteV1(id,claimed)==="reclaim")return cargoIncrementalReclaim(root,dryRun,language,{...ports,signal:phaseControl.signal},phaseControl,context?.machine??null,context?.reclaimBytes??0).catch(error=>{if(phaseControl.signal.aborted)throw error;return "failed: "+String((error as Error).message);});
+   if(owner==="cargo"){const route=cacheCargoRouteV1(id,claimed);if(route==="reclaim"||route==="component-runs"&&context?.exactSelection===true)return cargoIncrementalReclaim(root,dryRun,language,{...ports,signal:phaseControl.signal},phaseControl,context?.machine??null,context?.reclaimBytes??0,route).catch(error=>{if(phaseControl.signal.aborted)throw error;return "failed: "+String((error as Error).message);});}
    if(owner==="test-evidence"&&id==="test-runs")return testRunsReclaim(root,dryRun,language,phaseControl,invocation).catch(error=>"failed: "+String((error as Error).message));
    if(owner==="remote-execution"){
     const reclaim=id==="remote-execution-worker"&&context?.exactSelection?context.reclaimBytes:undefined;

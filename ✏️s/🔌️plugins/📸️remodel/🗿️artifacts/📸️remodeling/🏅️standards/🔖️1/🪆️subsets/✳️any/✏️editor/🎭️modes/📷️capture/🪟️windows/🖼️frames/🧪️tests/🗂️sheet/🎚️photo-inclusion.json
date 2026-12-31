@@ -1,0 +1,8 @@
+{
+  "selected": "figure-01.jpg",
+  "adjacent": "figure-02.jpg",
+  "journeys": [
+    { "locale": "en-US", "gallery": "All photos", "exclude": "Exclude", "include": "Include", "excluded": "Excluded from the next run" },
+    { "locale": "de-DE", "gallery": "Alle Fotos", "exclude": "Ausschließen", "include": "Einschließen", "excluded": "Beim nächsten Lauf ausgelassen" }
+  ]
+}

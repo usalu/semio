@@ -1,0 +1,76 @@
+{
+  "cases": [
+    {
+      "name": "ready",
+      "width": 256,
+      "height": 256,
+      "bytes": 65536,
+      "leaves": 16,
+      "valid": true
+    },
+    {
+      "name": "oversized-bytes",
+      "width": 256,
+      "height": 256,
+      "bytes": 65537,
+      "leaves": 16,
+      "valid": false
+    },
+    {
+      "name": "zero-width",
+      "width": 0,
+      "height": 1,
+      "bytes": 1,
+      "leaves": 1,
+      "valid": false
+    },
+    {
+      "name": "oversized-width",
+      "width": 257,
+      "height": 1,
+      "bytes": 1,
+      "leaves": 1,
+      "valid": false
+    },
+    {
+      "name": "too-many-leaves",
+      "width": 1,
+      "height": 1,
+      "bytes": 1,
+      "leaves": 17,
+      "valid": false
+    },
+    {
+      "name": "empty",
+      "width": 1,
+      "height": 1,
+      "bytes": 0,
+      "leaves": 1,
+      "valid": false
+    },
+    {
+      "name": "one-leaf-overflow",
+      "width": 1,
+      "height": 1,
+      "bytes": 4097,
+      "leaves": 1,
+      "valid": false
+    },
+    {
+      "name": "too-few-bytes",
+      "width": 1,
+      "height": 1,
+      "bytes": 1,
+      "leaves": 2,
+      "valid": false
+    },
+    {
+      "name": "two-leaves",
+      "width": 1,
+      "height": 1,
+      "bytes": 4097,
+      "leaves": 2,
+      "valid": true
+    }
+  ]
+}

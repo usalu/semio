@@ -1,0 +1,5 @@
+# Mounted Block5D GLB producer witness
+
+`🧪️mounted-block-brep-glb.ts` opens an isolated Block5D browser context, creates a blank document if needed, imports the pinned Window and Sphere SBRPs through the original picker, checks both preview attachments byte-for-byte, and exports GLB through the shipped Transfer action. Its oracle validates the downloaded assembly with glTF Validator and Three.js, requires two distinct assembly nodes and the two exact original carrier views, and checks their actual zero world translations. The helper returns the browser download name and bytes for the Puzzle consumer. Synthetic nonzero poses remain a separate witness.
+
+Node syntax passed in run `20261230T170345604Z-99950-0zn170`. The pinned carrier source IDs and SHA-256 values were checked in `20261230T170416877Z-2122-trihay`. The scoped `repo typecheck` run `20261230T170351177Z-418-cq26y9` was cancelled while waiting for 768 MB of capacity, to leave the pending release undisturbed. No browser or mounted release candidate was run, so the picker and Transfer paths remain unproven until candidate qualification.

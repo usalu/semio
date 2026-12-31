@@ -1,0 +1,4 @@
+- **What it mends:** `semio-s-artifact-stdio-gltf-editor`, the last crate of glTF's native type check that failed on live. Its file work and its wire source take g1-m10's text, the edit rules import the mutations under the name they use, and one condition in the inspection panel is nested instead of chained.
+- **Proven:** type check of that crate with `--locked` on g1-m17, 31 December, 06:27:18 to 06:33:10, exit 0. The four files in the compiled source are byte for byte those of this stage. Log `🗑️generated/carried-whole-10-gltf-lib.log`. The run before it (05:40, without this stage) ended with exit 1 at this crate alone.
+- **Later changes:** the source was taken before 06:27. The four files on live have not changed since (13:31); other files below them may have.
+- **Not run:** glTF's tests, a build for wasm32-wasip2, the hub apps that use the editor.

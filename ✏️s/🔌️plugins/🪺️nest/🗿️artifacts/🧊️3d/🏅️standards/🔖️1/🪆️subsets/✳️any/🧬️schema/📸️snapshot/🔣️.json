@@ -8,7 +8,8 @@
     "parts",
     "containers",
     "rules",
-    "placements"
+    "placements",
+    "waitingReservations"
   ],
   "properties": {
     "parts": {
@@ -54,6 +55,12 @@
           "en": "Placements",
           "de": "Platzierungen"
         }
+      }
+    },
+    "waitingReservations": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/PlacementKey"
       }
     }
   },
@@ -374,7 +381,9 @@
           "required": [
             "kind",
             "positions",
-            "indices"
+            "indices",
+            "sourceId",
+            "scale"
           ],
           "properties": {
             "kind": {
@@ -405,6 +414,19 @@
                   "de": "Dreiecke"
                 }
               }
+            },
+            "sourceId": {
+              "type": "string",
+              "minLength": 1
+            },
+            "scale": {
+              "type": "array",
+              "items": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "minItems": 3,
+              "maxItems": 3
             }
           },
           "x-semio-ui": {
@@ -419,7 +441,8 @@
           "additionalProperties": false,
           "required": [
             "kind",
-            "child"
+            "child",
+            "scale"
           ],
           "properties": {
             "kind": {
@@ -433,6 +456,15 @@
                   "de": "Verknüpftes Netz"
                 }
               }
+            },
+            "scale": {
+              "type": "array",
+              "items": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "minItems": 3,
+              "maxItems": 3
             }
           },
           "x-semio-ui": {
@@ -992,7 +1024,8 @@
             "MinimiseExtent",
             "MinimiseCount",
             "MinimiseCost",
-            "MaximiseValue"
+            "MaximiseValue",
+            "SubsetSum"
           ],
           "x-semio-ui": {
             "label": {
@@ -1015,6 +1048,10 @@
               "MaximiseValue": {
                 "en": "Greatest value",
                 "de": "Größter Wert"
+              },
+              "SubsetSum": {
+                "en": "Subset sum (volume)",
+                "de": "Teilmengensumme (Volumen)"
               }
             }
           }
@@ -1121,8 +1158,59 @@
               "de": "Startwert"
             }
           }
+        },
+        "targetVolume": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "x-semio-ui": {
+            "label": {
+              "en": "Target volume (mm³)",
+              "de": "Zielvolumen (mm³)"
+            }
+          }
+        },
+        "searchLanes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 16,
+          "x-semio-ui": {
+            "label": {
+              "en": "Search lanes",
+              "de": "Suchspuren"
+            }
+          }
+        },
+        "stallRounds": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10000,
+          "x-semio-ui": {
+            "label": {
+              "en": "Rounds without improvement",
+              "de": "Runden ohne Verbesserung"
+            }
+          }
         }
-      }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "objective": {
+                "const": "SubsetSum"
+              }
+            },
+            "required": [
+              "objective"
+            ]
+          },
+          "then": {
+            "required": [
+              "targetVolume"
+            ]
+          }
+        }
+      ]
     },
     "Pose3d": {
       "type": "object",
@@ -1271,6 +1359,24 @@
               "de": "Angeheftet"
             }
           }
+        }
+      }
+    },
+    "PlacementKey": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "partId",
+        "copy"
+      ],
+      "properties": {
+        "partId": {
+          "type": "string"
+        },
+        "copy": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4294967295
         }
       }
     }

@@ -1,4 +1,4 @@
-import {mkdirSync,readFileSync,renameSync,rmSync,writeFileSync} from "node:fs";
+import {mkdirSync,readFileSync,renameSync,rmSync,statSync,writeFileSync} from "node:fs";
 import {join} from "node:path";
 import {validateJsonSchemaSubset} from "../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 import schema from "./🧬️schema/🔣️.json" with {type:"json"};
@@ -10,6 +10,11 @@ const texts=schema.definitions.Texts.const;
 
 /** 🧾️ What one verified tool leaves behind: its identity (id, pin, fingerprint of the located copy), what was found and when. */
 export type ToolReceiptV1=Readonly<{version:1;id:string;pin:string;found:string;location:string|null;fingerprint:string;verifiedAtMs:number}>;
+
+/** 🫆️ The fingerprint of one copy of a tool: its size, when its bytes and when its file entry last changed, and which file it is; `undefined` when it cannot be read. Another file of the same size put in its place is another fingerprint even when it carries the old time, because the system alone sets the time of the entry. */
+export function toolCopyFingerprintV1(path:string):string|undefined{
+ try{const found=statSync(path);return `${found.size}:${Math.trunc(found.mtimeMs)}:${Math.trunc(found.ctimeMs)}:${found.ino}`;}catch{return undefined;}
+}
 
 /** 🔎️ What a later run knows about the tool before it looks at it again: the pin it resolved, the fingerprint of the copy where the receipt says it lies (`undefined` when that copy cannot be read) and the clock. */
 export type ToolReceiptProbeV1=Readonly<{id:string;pin:string;fingerprint:string|undefined;nowMs:number}>;

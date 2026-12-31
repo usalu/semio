@@ -1,0 +1,4 @@
+[
+  { "steps": 1, "record": { "text": "one", "items": ["a"] } },
+  { "steps": 3, "record": { "text": "three", "items": ["a", "b"] } }
+]

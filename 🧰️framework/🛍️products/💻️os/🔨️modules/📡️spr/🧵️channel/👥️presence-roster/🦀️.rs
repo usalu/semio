@@ -1,7 +1,11 @@
 //! 👥️ Presence: the bounded roster wire and the paged presence-command cursor.
 
-use ::protocol::wire::command_ingress::{FixedCommandPage, COMMAND_PAGE_MAXIMUM_BYTES};
-use super::malformed;
+use semio_framework_replication_command_ingress::{FixedCommandPage, COMMAND_PAGE_MAXIMUM_BYTES};
+use semio_framework_replication_error::ProtocolError;
+
+fn malformed(what: &'static str, offset: u64, detail: &str) -> ProtocolError {
+    ProtocolError::Malformed { what, offset, detail: detail.to_string() }
+}
 
 //#region 🔖️PresenceRosterWire
 pub const PRESENCE_ROSTER_MAXIMUM_ITEMS: usize = 64;
@@ -11,9 +15,9 @@ pub const PRESENCE_ROSTER_MAXIMUM_BYTES: usize = PRESENCE_ROSTER_MAXIMUM_ITEMS *
 #[derive(Debug, PartialEq)]
 #[derive(semio_framework_value::RetireOwned)]
 pub struct PresenceRosterWire {
-    pub(super) entries: [Option<Vec<u8>>; PRESENCE_ROSTER_MAXIMUM_ITEMS],
+    entries: [Option<Vec<u8>>; PRESENCE_ROSTER_MAXIMUM_ITEMS],
     len: usize,
-    pub(super) bytes: usize,
+    bytes: usize,
 }
 
 #[derive(Debug)]
@@ -82,9 +86,9 @@ pub const PRESENCE_COMMAND_MAXIMUM_BYTES: usize = PRESENCE_ROSTER_MAXIMUM_BYTES 
 
 pub struct PresenceCommandCursor {
     page: Option<FixedCommandPage>,
-    pub(super) remaining: usize,
-    pub(super) seq: u64,
-    pub(super) own_color: Option<u8>,
+    remaining: usize,
+    seq: u64,
+    own_color: Option<u8>,
     next_page: u32,
 }
 
@@ -93,14 +97,14 @@ impl PresenceCommandCursor {
         Self { page: Some(page), remaining: 0, seq, own_color: None, next_page: 1 }
     }
 
-    pub fn admit_page(seq: u64, own_color: Option<u8>, item_count: u32, page: FixedCommandPage) -> Result<Self, (protocol::ProtocolError, FixedCommandPage)> {
+    pub fn admit_page(seq: u64, own_color: Option<u8>, item_count: u32, page: FixedCommandPage) -> Result<Self, (ProtocolError, FixedCommandPage)> {
         if item_count as usize > PRESENCE_ROSTER_MAXIMUM_ITEMS || page.len() > PRESENCE_ROSTER_MAXIMUM_ENTRY_BYTES || (item_count != 0 && page.is_empty()) || (item_count == 0 && !page.is_empty()) {
             return Err((malformed("channel presence page", 0, "Presence page violates its exact item or 4096-byte authority"), page));
         }
         Ok(Self { page: Some(page), remaining: item_count as usize, seq, own_color, next_page: 1 })
     }
 
-    pub fn push_page(&mut self, page_index: u32, page: FixedCommandPage) -> Result<(), (protocol::ProtocolError, FixedCommandPage)> {
+    pub fn push_page(&mut self, page_index: u32, page: FixedCommandPage) -> Result<(), (ProtocolError, FixedCommandPage)> {
         if self.page.is_some() || self.remaining == 0 || page_index != self.next_page || page.is_empty() || page.len() > PRESENCE_ROSTER_MAXIMUM_ENTRY_BYTES {
             return Err((malformed("channel presence page", page_index as u64, "page is out of order, saturated, empty, or oversized"), page));
         }
@@ -117,7 +121,7 @@ impl PresenceCommandCursor {
         self.own_color
     }
 
-    pub fn take_next(&mut self) -> Result<Option<FixedCommandPage>, protocol::ProtocolError> {
+    pub fn take_next(&mut self) -> Result<Option<FixedCommandPage>, ProtocolError> {
         if self.remaining == 0 {
             return Ok(None);
         }
@@ -126,7 +130,7 @@ impl PresenceCommandCursor {
         Ok(Some(entry))
     }
 
-    pub fn next_len(&self) -> Result<Option<usize>, protocol::ProtocolError> {
+    pub fn next_len(&self) -> Result<Option<usize>, ProtocolError> {
         if self.remaining == 0 {
             return Ok(None);
         }

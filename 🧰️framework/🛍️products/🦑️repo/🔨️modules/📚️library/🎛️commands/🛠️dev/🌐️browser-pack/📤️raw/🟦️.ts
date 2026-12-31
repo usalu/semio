@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { constants } from "node:fs";
 import { lstat, mkdir, open, realpath, rm } from "node:fs/promises";
 import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
+import { rawBrowserExportOwnerV1 } from "../🧬️raw/🟦️.ts";
 
 type Artifact = { path: string; owner: string; files: readonly string[]; control: { signal: AbortSignal }; recheck(): Promise<void> };
 type Reader = <T>(run: (artifact: Artifact) => Promise<T>) => Promise<T>;
@@ -11,7 +12,9 @@ const order = (a: string,b: string) => Buffer.from(a).compare(Buffer.from(b));
 const valid = (path: string) => path.length>0 && path.length<=256 && !path.includes("\\") && !path.includes("\0") && !isAbsolute(path) && path.split("/").every(part=>part!=="" && part!=="." && part!=="..");
 
 /** 📤️ Exports only declared bytes while the original artifact reader remains held. */
-export async function exportRawViteArtifactV1(workspace:string, source:string, output:string, reader:Reader, signal:AbortSignal) {
+export async function exportRawViteArtifactV1(workspace:string, source:string, output:string, product:string, reader:Reader, signal:AbortSignal) {
+ const owner = rawBrowserExportOwnerV1(product);
+ if (!owner) throw Error("Unknown raw browser export product");
  const root=resolve(workspace), input=resolve(source), target=resolve(output), receiptPath=target+".json", parent=dirname(target);
  if(target.length>251||!inside(root,input)||!inside(root,target)||input===target||inside(input,target)||inside(target,input)||receiptPath===input||inside(input,receiptPath)||inside(receiptPath,input))throw Error("Separate workspace source and raw export required");
  const physicalRoot=await realpath(root), physicalParent=await realpath(parent);
@@ -24,7 +27,7 @@ export async function exportRawViteArtifactV1(workspace:string, source:string, o
  try {
   signal.throwIfAborted(); await mkdir(target); created=true; identity=await lstat(target);
   const files=await reader(async artifact=>{
-   if(resolve(artifact.path)!==input||artifact.owner!=="os-dev:bim:react")throw Error("Original BIM Vite reader required");
+   if(resolve(artifact.path)!==input||artifact.owner!==owner)throw Error("Original " + product + " Vite reader required");
    artifact.control.signal.throwIfAborted(); await artifact.recheck();
    const names=[...artifact.files].sort(order);
    if(!names.length||names.some((name,i)=>!valid(name)||(i>0&&name===names[i-1])))throw Error("Invalid declared artifact paths");
@@ -41,7 +44,7 @@ export async function exportRawViteArtifactV1(workspace:string, source:string, o
    }
    await artifact.recheck();return rows;
   });
-  signal.throwIfAborted();const finalIdentity=await lstat(target);if(!await sameParent()||!identity||!finalIdentity.isDirectory()||finalIdentity.isSymbolicLink()||finalIdentity.dev!==identity.dev||finalIdentity.ino!==identity.ino)throw Error("Raw export location changed");const value={schema:"semio.browser-raw-export.v1" as const,product:"bim" as const,source:input,output:target,owner:"os-dev:bim:react" as const,files};
+  signal.throwIfAborted();const finalIdentity=await lstat(target);if(!await sameParent()||!identity||!finalIdentity.isDirectory()||finalIdentity.isSymbolicLink()||finalIdentity.dev!==identity.dev||finalIdentity.ino!==identity.ino)throw Error("Raw export location changed");const value={schema:"semio.browser-raw-export.v1" as const,product,source:input,output:target,owner,files};
   const file=await open(receiptPath,"wx");receiptCreated=true;try{await file.writeFile(JSON.stringify(value)+"\n");}finally{await file.close();}return value;
  }catch(error){
   if(receiptCreated&&await sameParent())await rm(receiptPath,{force:true});

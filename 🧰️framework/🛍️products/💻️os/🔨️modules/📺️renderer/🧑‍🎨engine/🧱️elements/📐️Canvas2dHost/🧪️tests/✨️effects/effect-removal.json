@@ -81,5 +81,9 @@
         "completed": 1
       }
     ]
-  }
+  },
+  "nestedOffscreen": [
+    {"name":"software parent and child","softwareParent":true,"pending":2,"runsBeforeReturn":2,"runsAfterReturn":4},
+    {"name":"native parent with software child","softwareParent":false,"pending":1,"runsBeforeReturn":2,"runsAfterReturn":4}
+  ]
 }

@@ -1,0 +1,16 @@
+{
+  "partMaterial": "steel",
+  "containerMaterial": "pallet",
+  "loadingSides": [
+    "Top",
+    "PlusX",
+    "MinusX",
+    "PlusY",
+    "MinusY"
+  ],
+  "waitingPick": {
+    "quantity": 250,
+    "copy": 249,
+    "expectedPlaced": "1/250"
+  }
+}

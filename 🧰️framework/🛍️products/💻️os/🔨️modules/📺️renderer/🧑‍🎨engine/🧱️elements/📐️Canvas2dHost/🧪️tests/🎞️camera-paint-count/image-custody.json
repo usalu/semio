@@ -266,7 +266,8 @@
         "a",
         "b",
         "c",
-        "d"
+        "d",
+        "e"
       ],
       "cancelled": [
         "old",
@@ -404,5 +405,21 @@
     "replacement": "data:image/png;base64,BQ==",
     "unaffected": "data:image/png;base64,Bg==",
     "delay": 270
+  },
+  "supersededDecodes": {
+    "previous": ["old-a", "old-b", "old-c", "old-d"],
+    "current": ["new-a", "new-b", "new-c", "new-d", "new-e"],
+    "beforeRelease": ["new-a", "new-b", "new-c", "new-d"],
+    "afterRelease": ["new-a", "new-b", "new-c", "new-d", "new-e"]
+  },
+  "viewportDemand": {
+    "sources": ["left-a", "left-b", "left-c", "left-d", "right"],
+    "centres": [0, 0, 0, 0, 300],
+    "width": 100,
+    "initialCameraX": 0,
+    "nextCameraX": 300,
+    "initialDecodes": ["left-a", "left-b", "left-c", "left-d"],
+    "cancelled": ["left-a"],
+    "painted": ["right"]
   }
 }

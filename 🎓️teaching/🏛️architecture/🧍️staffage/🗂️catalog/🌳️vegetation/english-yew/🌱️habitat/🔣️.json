@@ -1,0 +1,721 @@
+{
+  "$schema": "../../../../🧬️schema/🌱️habitat/🔣️.json",
+  "version": "semio.staffage-habitat/v1",
+  "habitat": {
+    "asset": "english-yew",
+    "species": "Taxus baccata L.",
+    "family": "Taxaceae",
+    "habit": "evergreen",
+    "origin": {
+      "en": "Western, central and southern Europe, north-west Africa, Anatolia, the Caucasus and northern Iran.",
+      "de": "West-, Mittel- und Südeuropa, Nordwestafrika, Anatolien, Kaukasus und Nordiran."
+    },
+    "climate": {
+      "hardinessC": -23.3,
+      "chillDays": 0,
+      "coldestMonthC": 14,
+      "warmthK": 900,
+      "warmestMonthC": [
+        12,
+        24
+      ],
+      "precipitationMm": [
+        450,
+        2500
+      ],
+      "limitC": -8
+    },
+    "site": {
+      "light": "shade",
+      "moisture": "fresh",
+      "soil": {
+        "en": "Humus-rich, well-drained, preferably calcareous soil",
+        "de": "Humoser, durchlässiger, gern kalkhaltiger Boden"
+      },
+      "ph": [
+        5,
+        8
+      ],
+      "elevationM": [
+        0,
+        1800
+      ],
+      "spacingM": 6,
+      "notes": {
+        "en": "Very shade tolerant and long-lived; all parts except the red aril are poisonous.",
+        "de": "Sehr schattenverträglich und langlebig; alle Teile außer dem roten Samenmantel sind giftig."
+      }
+    },
+    "regions": [
+      {
+        "id": "western-central-europe",
+        "title": {
+          "en": "Western and central Europe",
+          "de": "West- und Mitteleuropa"
+        },
+        "kind": "native",
+        "ring": [
+          [
+            -10,
+            52
+          ],
+          [
+            -8,
+            55
+          ],
+          [
+            -5,
+            58
+          ],
+          [
+            -2,
+            56
+          ],
+          [
+            1,
+            52.5
+          ],
+          [
+            4,
+            51
+          ],
+          [
+            8,
+            54
+          ],
+          [
+            10,
+            58
+          ],
+          [
+            5,
+            60.5
+          ],
+          [
+            8,
+            62
+          ],
+          [
+            13,
+            60
+          ],
+          [
+            18,
+            60
+          ],
+          [
+            24,
+            58
+          ],
+          [
+            23,
+            54
+          ],
+          [
+            24,
+            50
+          ],
+          [
+            27,
+            46
+          ],
+          [
+            23,
+            45
+          ],
+          [
+            18,
+            47
+          ],
+          [
+            12,
+            46
+          ],
+          [
+            8,
+            45
+          ],
+          [
+            3,
+            43
+          ],
+          [
+            -2,
+            43.5
+          ],
+          [
+            1,
+            47
+          ],
+          [
+            -4,
+            48
+          ],
+          [
+            -6,
+            50
+          ],
+          [
+            -10,
+            51.5
+          ]
+        ]
+      },
+      {
+        "id": "mediterranean-mountains",
+        "title": {
+          "en": "Mediterranean mountains",
+          "de": "Mediterrane Gebirge"
+        },
+        "kind": "native",
+        "ring": [
+          [
+            -8,
+            43
+          ],
+          [
+            -2,
+            43.3
+          ],
+          [
+            3,
+            43
+          ],
+          [
+            7,
+            44.5
+          ],
+          [
+            11,
+            45
+          ],
+          [
+            14,
+            46
+          ],
+          [
+            19,
+            44
+          ],
+          [
+            23,
+            42
+          ],
+          [
+            24,
+            40
+          ],
+          [
+            22,
+            37
+          ],
+          [
+            20,
+            40
+          ],
+          [
+            17,
+            42.5
+          ],
+          [
+            15,
+            38
+          ],
+          [
+            13,
+            41
+          ],
+          [
+            8,
+            43
+          ],
+          [
+            3,
+            41.5
+          ],
+          [
+            0,
+            39
+          ],
+          [
+            -3,
+            36.8
+          ],
+          [
+            -6,
+            37
+          ],
+          [
+            -8,
+            40
+          ]
+        ]
+      },
+      {
+        "id": "north-africa",
+        "title": {
+          "en": "Atlas mountains",
+          "de": "Atlasgebirge"
+        },
+        "kind": "native",
+        "ring": [
+          [
+            -6,
+            32
+          ],
+          [
+            -4,
+            35
+          ],
+          [
+            2,
+            36.5
+          ],
+          [
+            7,
+            36.8
+          ],
+          [
+            8,
+            36.2
+          ],
+          [
+            4,
+            35.6
+          ],
+          [
+            -1,
+            34.5
+          ],
+          [
+            -4,
+            32.5
+          ]
+        ]
+      },
+      {
+        "id": "anatolia-caucasus-iran",
+        "title": {
+          "en": "Northern Anatolia, Caucasus and northern Iran",
+          "de": "Nordanatolien, Kaukasus und Nordiran"
+        },
+        "kind": "native",
+        "ring": [
+          [
+            27,
+            40
+          ],
+          [
+            30,
+            41.3
+          ],
+          [
+            36,
+            42
+          ],
+          [
+            40,
+            44
+          ],
+          [
+            45,
+            43
+          ],
+          [
+            49,
+            41
+          ],
+          [
+            50,
+            37.5
+          ],
+          [
+            55,
+            37.5
+          ],
+          [
+            54,
+            36.3
+          ],
+          [
+            49,
+            36.8
+          ],
+          [
+            44,
+            40
+          ],
+          [
+            36,
+            40.3
+          ],
+          [
+            30,
+            39.8
+          ],
+          [
+            28,
+            39.5
+          ]
+        ]
+      },
+      {
+        "id": "north-america",
+        "title": {
+          "en": "North-eastern North America",
+          "de": "Nordöstliches Nordamerika"
+        },
+        "kind": "cultivated",
+        "ring": [
+          [
+            -95,
+            39
+          ],
+          [
+            -84,
+            37
+          ],
+          [
+            -75,
+            38
+          ],
+          [
+            -70,
+            42
+          ],
+          [
+            -66,
+            45
+          ],
+          [
+            -70,
+            47
+          ],
+          [
+            -80,
+            46
+          ],
+          [
+            -92,
+            47
+          ],
+          [
+            -96,
+            44
+          ]
+        ]
+      },
+      {
+        "id": "north-west-america",
+        "title": {
+          "en": "Pacific North-West",
+          "de": "Pazifischer Nordwesten"
+        },
+        "kind": "cultivated",
+        "ring": [
+          [
+            -124.3,
+            42
+          ],
+          [
+            -122,
+            42
+          ],
+          [
+            -120.5,
+            47
+          ],
+          [
+            -121,
+            50
+          ],
+          [
+            -124,
+            50.5
+          ],
+          [
+            -124.7,
+            48.4
+          ]
+        ]
+      }
+    ],
+    "indoor": false,
+    "planting": [
+      {
+        "id": "bare-root",
+        "title": {
+          "en": "Bare-root planting of young hedging",
+          "de": "Wurzelnackte Pflanzung junger Heckenware"
+        },
+        "meanC": [
+          3,
+          12
+        ],
+        "depthM": 0.3,
+        "stages": [
+          "winter-rest"
+        ]
+      },
+      {
+        "id": "root-ball",
+        "title": {
+          "en": "Root-ball planting",
+          "de": "Ballenpflanzung"
+        },
+        "meanC": [
+          4,
+          18
+        ],
+        "depthM": 0.5
+      },
+      {
+        "id": "container",
+        "title": {
+          "en": "Container planting",
+          "de": "Containerpflanzung"
+        },
+        "meanC": [
+          5,
+          22
+        ],
+        "depthM": 0.4
+      }
+    ],
+    "calendar": [
+      {
+        "id": "winter-rest",
+        "title": {
+          "en": "Winter rest",
+          "de": "Winterruhe"
+        },
+        "description": {
+          "en": "Flat dark green needles 1.5 to 3.5 cm in two ranks, slightly dull or olive-brown after cold; male trees carry small closed round flower buds under the shoots.",
+          "de": "Flache dunkelgrüne Nadeln von 1,5 bis 3,5 cm in zwei Reihen, nach Kälte leicht stumpf oder olivbraun; an männlichen Bäumen kleine geschlossene kugelige Blütenknospen an der Triebunterseite."
+        },
+        "all": [
+          {
+            "kind": "day-length",
+            "when": "below",
+            "hours": 10.5
+          },
+          {
+            "kind": "mean",
+            "when": "below",
+            "valueC": 9
+          }
+        ],
+        "latest": [
+          {
+            "kind": "day-length",
+            "when": "below",
+            "hours": 10.3
+          }
+        ]
+      },
+      {
+        "id": "flowering",
+        "title": {
+          "en": "Flowering",
+          "de": "Blüte"
+        },
+        "description": {
+          "en": "Rows of creamy yellow globular pollen cones 4 to 5 mm under the shoots, shedding clouds of pollen; inconspicuous green ovules.",
+          "de": "Reihen cremegelber kugeliger Pollenzapfen von 4 bis 5 mm unter den Trieben, die Pollenwolken abgeben; unscheinbare grüne Samenanlagen."
+        },
+        "all": [
+          {
+            "kind": "warmth",
+            "since": "winter-rest",
+            "baseC": 3,
+            "sumK": 190
+          },
+          {
+            "kind": "day-length",
+            "when": "above",
+            "hours": 10.5
+          }
+        ],
+        "latest": [
+          {
+            "kind": "after",
+            "since": "winter-rest",
+            "days": 180
+          },
+          {
+            "kind": "mean",
+            "when": "above",
+            "valueC": 7
+          }
+        ]
+      },
+      {
+        "id": "new-shoots",
+        "title": {
+          "en": "New shoots",
+          "de": "Neuaustrieb"
+        },
+        "description": {
+          "en": "Soft light yellow-green new shoots 3 to 10 cm at the tips of the dark foliage.",
+          "de": "Weiche hell gelbgrüne Neutriebe von 3 bis 10 cm an den Spitzen des dunklen Laubs."
+        },
+        "all": [
+          {
+            "kind": "warmth",
+            "since": "flowering",
+            "baseC": 5,
+            "sumK": 240
+          },
+          {
+            "kind": "mean",
+            "when": "above",
+            "valueC": 10
+          }
+        ]
+      },
+      {
+        "id": "full-foliage",
+        "title": {
+          "en": "Summer foliage",
+          "de": "Sommerbenadelung"
+        },
+        "description": {
+          "en": "Uniform deep glossy green needles; on female trees hard green seeds 6 mm in shallow green cups; some older needles yellow and drop.",
+          "de": "Einheitlich tief glänzend grüne Nadeln; an weiblichen Bäumen harte grüne Samen von 6 mm in flachen grünen Bechern; einige ältere Nadeln vergilben und fallen."
+        },
+        "all": [
+          {
+            "kind": "warmth",
+            "since": "new-shoots",
+            "baseC": 5,
+            "sumK": 450
+          }
+        ]
+      },
+      {
+        "id": "arils-ripe",
+        "title": {
+          "en": "Red arils",
+          "de": "Rote Samenmäntel"
+        },
+        "description": {
+          "en": "Female trees studded with fleshy scarlet cups (arils) about 1 cm round the dark seed, open at the tip.",
+          "de": "Weibliche Bäume sind übersät mit fleischigen scharlachroten Bechern (Arillus) von etwa 1 cm um den dunklen Samen, oben offen."
+        },
+        "all": [
+          {
+            "kind": "warmth",
+            "since": "full-foliage",
+            "baseC": 10,
+            "sumK": 500
+          },
+          {
+            "kind": "day-length",
+            "when": "below",
+            "hours": 14.3
+          },
+          {
+            "kind": "mean",
+            "when": "below",
+            "valueC": 25
+          }
+        ],
+        "latest": [
+          {
+            "kind": "day-length",
+            "when": "below",
+            "hours": 12
+          }
+        ]
+      }
+    ],
+    "authored": "full-foliage",
+    "steady": "full-foliage",
+    "observations": [
+      {
+        "station": "frankfurt-am-main",
+        "stage": "flowering",
+        "from": 32,
+        "to": 90,
+        "reference": "wikipedia-de"
+      },
+      {
+        "station": "frankfurt-am-main",
+        "stage": "arils-ripe",
+        "from": 213,
+        "to": 304,
+        "reference": "wikipedia-de"
+      },
+      {
+        "station": "zurich",
+        "stage": "flowering",
+        "from": 32,
+        "to": 120,
+        "reference": "wikipedia-de"
+      },
+      {
+        "station": "berlin",
+        "stage": "arils-ripe",
+        "from": 213,
+        "to": 304,
+        "reference": "wikipedia-de"
+      }
+    ],
+    "source": "literature",
+    "estimates": [
+      "climate.chillDays",
+      "climate.warmthK",
+      "climate.warmestMonthC",
+      "climate.precipitationMm",
+      "climate.limitC",
+      "site.light",
+      "site.moisture",
+      "site.soil",
+      "site.ph",
+      "site.elevationM",
+      "site.spacingM",
+      "site.notes",
+      "regions.north-america",
+      "regions.north-west-america",
+      "planting",
+      "calendar"
+    ],
+    "references": [
+      {
+        "id": "wikipedia-de",
+        "citation": "Wikipedia (German): Europäische Eibe.",
+        "url": "https://de.wikipedia.org/wiki/Europ%C3%A4ische_Eibe"
+      },
+      {
+        "id": "wikipedia-en",
+        "citation": "Wikipedia (English): Taxus baccata.",
+        "url": "https://en.wikipedia.org/wiki/Taxus_baccata"
+      },
+      {
+        "id": "ncsu-toolbox",
+        "citation": "North Carolina Extension Gardener Plant Toolbox: Taxus baccata. Hardiness: USDA zones 6a to 7b.",
+        "url": "https://plants.ces.ncsu.edu/plants/taxus-baccata/"
+      },
+      {
+        "id": "gymnosperm-database",
+        "citation": "The Gymnosperm Database: Taxus baccata.",
+        "url": "https://www.conifers.org/ta/Taxus_baccata.php"
+      },
+      {
+        "id": "pfaf",
+        "citation": "Plants For A Future: Taxus baccata.",
+        "url": "https://pfaf.org/user/Plant.aspx?LatinName=Taxus+baccata"
+      },
+      {
+        "id": "tso-taxus",
+        "citation": "Trees and Shrubs Online (IDS): Taxus baccata",
+        "url": "https://www.treesandshrubsonline.org/articles/taxus/taxus-baccata/"
+      },
+      {
+        "id": "wp-taxus",
+        "citation": "Wikipedia: Taxus baccata",
+        "url": "https://en.wikipedia.org/wiki/Taxus_baccata"
+      }
+    ]
+  }
+}

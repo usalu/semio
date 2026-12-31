@@ -49,6 +49,9 @@ pub enum StencilOperation { #[default] Keep, Invert, Replace }
 
 #[derive(Clone,Copy,Debug,Default,PartialEq,Eq)]
 pub enum Face { #[default] Back }
+/// 🪞️ Winding whose triangles are front-facing.
+#[derive(Clone,Copy,Debug,Default,PartialEq,Eq)]
+pub enum FrontFace { #[default] CounterClockwise, Clockwise }
 
 
 #[derive(Clone,Copy,Debug,Default,PartialEq,Eq)]
@@ -149,7 +152,7 @@ pub struct VertexAttribute{pub format:VertexFormat,pub offset:u64,pub shader_loc
 #[derive(Clone,Copy,Debug)]
 pub struct VertexBufferLayout<'a>{pub array_stride:u64,pub step_mode:VertexStepMode,pub attributes:&'a[VertexAttribute]}
 #[derive(Clone,Copy,Debug)]
-pub struct PrimitiveState{pub topology:PrimitiveTopology,pub cull_mode:Option<Face>}
+pub struct PrimitiveState{pub topology:PrimitiveTopology,pub front_face:FrontFace,pub cull_mode:Option<Face>}
 #[derive(Clone,Copy,Debug,Default)]
 pub struct DepthBiasState{pub constant:i32,pub slope_scale:f32,pub clamp:f32}
 #[derive(Clone,Copy,Debug)]
@@ -179,7 +182,7 @@ impl Default for StencilState{fn default()->Self{Self{front:Default::default(),b
 impl std::fmt::Display for ResourceFault{fn fmt(&self,f:&mut std::fmt::Formatter<'_>)->std::fmt::Result{write!(f,"{self:?}")}}
 impl std::error::Error for ResourceFault{}
 
-impl Default for PrimitiveState{fn default()->Self{Self{topology:PrimitiveTopology::TriangleList,cull_mode:None}}}
+impl Default for PrimitiveState{fn default()->Self{Self{topology:PrimitiveTopology::TriangleList,front_face:FrontFace::CounterClockwise,cull_mode:None}}}
 impl Default for StencilFaceState{fn default()->Self{Self{compare:CompareFunction::Always,fail_op:StencilOperation::Keep,depth_fail_op:StencilOperation::Keep,pass_op:StencilOperation::Keep}}}
 
 pub enum ShaderSource<'a>{Wgsl(std::borrow::Cow<'a,str>)}

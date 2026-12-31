@@ -1,0 +1,64 @@
+{
+  "variant": "raster",
+  "app": "s.raster.raster@1/*#editor",
+  "base": "https://site.test/editor/",
+  "entries": [
+    {
+      "pluginId": "raster",
+      "packageId": "semio:raster",
+      "cratePath": "raster/Cargo.toml",
+      "packageName": "semio-hub-raster-component",
+      "extensionPoints": [],
+      "executionMode": "browser",
+      "directoryName": "🖨️raster",
+      "wasmOut": "semio_hub_raster_component.wasm",
+      "role": "plugin",
+      "tags": [],
+      "capabilities": [
+        "artifacts.write"
+      ],
+      "dependsOn": [],
+      "contributes": [],
+      "consumes": [],
+      "activationEvents": [
+        "on-artifact-kind:2d.raster",
+        "on-artifact-kind:s.raster.raster",
+        "on-artifact-create:s.raster.raster"
+      ]
+    }
+  ],
+  "playgrounds": [
+    {
+      "variant": "raster",
+      "pluginId": "raster",
+      "cratePath": "raster/Cargo.toml",
+      "aliases": [],
+      "examples": [],
+      "engines": ["surface", "editor"],
+      "ports": { "react": 6171, "wgpu": 6172 },
+      "assets": [],
+      "app": "s.raster.raster@1/*#editor"
+    }
+  ],
+  "session": {
+    "variant": "raster",
+    "registryPluginId": "raster",
+    "defaultAppId": "s.raster.raster@1/*#editor",
+    "hostMode": false,
+    "plugins": [
+      {
+        "pluginId": "raster",
+        "moduleUrl": "/🔌️plugin-modules/🖨️raster/🌉️bridge.js",
+        "contributes": [],
+        "consumes": [],
+        "activationEvents": [
+          "on-artifact-kind:2d.raster",
+          "on-artifact-kind:s.raster.raster",
+          "on-artifact-create:s.raster.raster"
+        ],
+        "dependencies": []
+      }
+    ]
+  },
+  "expectedModule": "https://site.test/%F0%9F%94%8C%EF%B8%8Fplugin-modules/%F0%9F%96%A8%EF%B8%8Fraster/%F0%9F%8C%89%EF%B8%8Fbridge.js"
+}

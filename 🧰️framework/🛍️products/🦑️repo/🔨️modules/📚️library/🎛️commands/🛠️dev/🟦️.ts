@@ -69,9 +69,15 @@ export class DevScript extends Script {
     if (segments[0] === "browser-site") {
       const original=(this.invocation.capabilities as {arguments?:readonly string[]}).arguments;
       if(JSON.stringify(original)!==JSON.stringify(["repo","dev",...segments]))throw Error("Exact native site command required");
-      const {runNativeBrowserSiteV1}=await import("./🌐️browser-site/🟦️.ts");
-      const destination=await runNativeBrowserSiteV1(this.implementationRoot,this.repoRoot,this.invocation);
-      if(destination)console.log(`Local site ${segments[1]}: ${destination}`);
+      const {routeNativeBrowserSiteV1}=await import("./🌐️browser-site/🚪️entry/🟦️.ts");
+      const candidate=await routeNativeBrowserSiteV1(original!,async()=>{
+        const {runNativeBrowserSiteV1}=await import("./🌐️browser-site/🟦️.ts");
+        await runNativeBrowserSiteV1(this.implementationRoot,this.repoRoot,this.invocation);
+      },async()=>{
+        const {runNativeBrowserSiteV1}=await import("./🌐️browser-site/🏗️run/🟦️.ts");
+        return runNativeBrowserSiteV1(this.implementationRoot,this.repoRoot,this.invocation);
+      });
+      if(candidate){console.log(JSON.stringify(candidate));console.log(`Local site ${segments[1]}: ${candidate.path}`);}
       return;
     }
     if (segments[0] === "browser-assets") {

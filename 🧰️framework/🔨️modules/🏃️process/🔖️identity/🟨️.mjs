@@ -1,4 +1,5 @@
 import {spawnSync} from "node:child_process";
+import {readFileSync} from "node:fs";
 import {createRequire} from "node:module";
 import schema from "./🧬️schema/🔣️.json" with {type:"json"};
 
@@ -125,9 +126,41 @@ export function processPidExistsV1(pid) {
 }
 
 /** 🫀️ Whether the holder a persisted record names by `pid` and an optional `startMs` still lives (twin of `processRecordAliveV1`). */
-export function processRecordAliveV1(pid, startMs) {
+export function processRecordAliveV1(pid, startMs, world) {
   if (!Number.isSafeInteger(pid) || pid < 1) return false;
-  return processHolderAliveV1({pid, startMs: Number.isSafeInteger(startMs) && startMs > 0 ? startMs : 0});
+  const holder = {pid, startMs: Number.isSafeInteger(startMs) && startMs > 0 ? startMs : 0};
+  return world === undefined ? processHolderAliveV1(holder) : observedHolderAliveV1(holder, world);
+}
+
+/** 🧟️ Whether a `ps` or `/proc` state names a process that has ended (twin of `endedProcessStateV1`). */
+const endedProcessStateV1 = (state, platform) => platform !== "win32" && state !== undefined && (state.startsWith("Z") || (platform === "darwin" && state.startsWith("?") && state.includes("E")));
+
+/** 👁️ Observes a pid of this host (twin of `observeProcessV1`). */
+function observeProcessV1(pid, platform) {
+  if (platform === "linux" && process.platform === "linux") {
+    let state;
+    try { const stat = readFileSync(`/proc/${pid}/stat`, "utf8"); state = stat.charAt(stat.lastIndexOf(")") + 2); } catch { state = undefined; }
+    return {start: readProcessStartV1(pid, platform), state};
+  }
+  if (platform !== "darwin" || readDarwinProcessStartV1(pid, platform) !== undefined) return {start: readProcessStartV1(pid, platform)};
+  const run = spawnSync("ps", ["-p", String(pid), "-o", "state="], {encoding: "utf8", timeout: PROCESS_IDENTITY_POLICY_V1.readTimeoutMilliseconds, env: {...process.env, LC_ALL: "C"}});
+  return {start: readProcessStartV1(pid, platform), state: run.status === 0 ? String(run.stdout).trim() : undefined};
+}
+
+/** 🫀️ The verdict of one world on a recorded holder (twin of `observedHolderAliveV1`). */
+function observedHolderAliveV1(holder, world) {
+  if (holder.startMs === 0) return true;
+  if (world.exists?.(holder.pid) === false) return false;
+  const key = `${holder.pid}:${holder.startMs}`, now = world.now?.(), hit = aliveMemo.get(key);
+  if (now !== undefined && hit !== undefined && now - hit < ALIVE_MEMO_MILLISECONDS) return true;
+  const seen = world.observe?.(holder.pid) ?? {start: world.read?.(holder.pid) ?? "unknown", state: world.state?.(holder.pid)};
+  const verdict = processIdentityVerdictV1(holder, seen.start), alive = !endedProcessStateV1(seen.state, world.platform) && verdict !== "gone" && verdict !== "reused";
+  if (!alive) aliveMemo.delete(key);
+  else if (now !== undefined) {
+    if (aliveMemo.size > 512) aliveMemo.clear();
+    aliveMemo.set(key, now);
+  }
+  return alive;
 }
 
 const aliveMemo = new Map();
@@ -138,17 +171,7 @@ export function processHolderAliveV1(holder, read = readProcessStartV1, platform
   const identity = parseProcessIdentityV1(holder);
   if (identity === undefined) throw new ProcessIdentityRecordErrorV1("processHolderAliveV1");
   if (identity.startMs === 0) return true;
-  if (read === readProcessStartV1) {
-    if (!processPidExistsV1(identity.pid)) return false;
-    const key = `${identity.pid}:${identity.startMs}`, now = Date.now(), hit = aliveMemo.get(key);
-    if (hit !== undefined && now - hit < ALIVE_MEMO_MILLISECONDS) return true;
-    const alive = !processIdentityDeadV1(identity, read, platform);
-    if (alive) {
-      if (aliveMemo.size > 512) aliveMemo.clear();
-      aliveMemo.set(key, now);
-    } else aliveMemo.delete(key);
-    return alive;
-  }
+  if (read === readProcessStartV1) return observedHolderAliveV1(identity, {platform, exists: processPidExistsV1, now: Date.now, observe: id => observeProcessV1(id, platform)});
   return !processIdentityDeadV1(identity, read, platform);
 }
 

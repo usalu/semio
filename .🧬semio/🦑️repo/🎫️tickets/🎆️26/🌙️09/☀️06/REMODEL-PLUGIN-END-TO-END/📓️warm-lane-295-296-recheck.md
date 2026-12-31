@@ -1,0 +1,7 @@
+# Warm Cargo lane recheck
+
+Run 295 reported warm lane `p67d19` and exited 101 in typed operations. Run 296 reported absent producer records, host pressure at 13.8 GiB and new lane `pd1c3e`. At 05:13 UTC `p67d19` was absent from both observed workspace and registered SemioBuild lane directories. The current workspace `pd1c3e` metadata records prototype, workspace `3f08bbea4d32`, crate key `84f02ef5d20d`, and the three Remodel packages.
+
+The current host warden reports hard-pressure GC passes, and 296 reports stale unit-hash reclamation, but neither observation identifies `p67d19` as a victim or establishes its removal owner. The earlier lane metadata and exact pool root were unavailable at inspection, so a root switch or other affinity change cannot be excluded. No removal or GC was performed in this audit.
+
+The pool affinity key hashes sorted unique package names, not Cargo `--keep-going`; workspace, flavour, origin, claims and fresh-lane selection also affect admission. The owner selects an available matching warm lane and protects a live claimed lane. The component-specific failed-build path has an internal restart hold, but this does not prove that ordinary Cargo exit 101 acquired one. Normal lane release publishes retained output evidence for reuse, not a guarantee of later warm-lane survival. No documented user-facing ordinary Cargo pin or way to recover the already absent lane was established. Continue the currently held managed lane and rely on normal admission and input validation for any subsequent reuse.

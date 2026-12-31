@@ -1,0 +1,8 @@
+{
+  "scale": 2.0,
+  "overflowX": 1e308,
+  "finiteX": 1e306,
+  "hatchSide": 10000000000.0,
+  "hatchStep": 0.001,
+  "maxHatches": 256
+}

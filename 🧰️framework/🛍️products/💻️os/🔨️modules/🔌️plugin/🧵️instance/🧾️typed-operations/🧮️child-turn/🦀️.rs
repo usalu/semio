@@ -1,5 +1,9 @@
 //! 🧮️ Grant arithmetic, receiving settlement and recipient release of one private child publication turn.
 
+#[path = "../📥️staging/🪆️child-group/🎟️receiving-quote/🦀️.rs"]
+mod receiving_quote;
+pub use receiving_quote::child_publication_receiving_quote;
+
 use semio_framework_job::{OriginalTurnFailure,StepContext};
 use semio_framework_value::{RetirementDemand,ValueError,ValueRefusalKind};
 use semio_framework_value::retained_clone::{RetainedCloneGrant,RetainedCloneProgress};

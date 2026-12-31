@@ -1,0 +1,30 @@
+{
+  "visibleCenter": [
+    -1.5,
+    0,
+    0
+  ],
+  "hiddenCenter": [
+    1.5,
+    0,
+    0
+  ],
+  "size": [
+    2,
+    2,
+    2
+  ],
+  "section": {
+    "origin": [
+      0,
+      0,
+      0
+    ],
+    "normal": [
+      0,
+      0,
+      1
+    ],
+    "hatch": "solid"
+  }
+}

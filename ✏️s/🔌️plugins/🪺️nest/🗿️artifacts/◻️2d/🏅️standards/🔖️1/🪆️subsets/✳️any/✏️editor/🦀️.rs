@@ -32,15 +32,7 @@ pub mod tools {
     #[path = "🎭️modes/✏️edit/🛠️tools/📏️measure/🦀️.rs"]
     pub mod measure;
 }
-#[path = "."]
-pub mod panels {
-    #[path = "📌️panels/🗿️artifact/🦀️.rs"]
-    pub mod artifact;
-    #[path = "📌️panels/🔍️inspection/🦀️.rs"]
-    pub mod inspection;
-}
-#[path = "🧮️operations/🦀️.rs"]
-pub mod operations;
+pub use semio_s_artifact_nest_2d_editor_model::{operations, panels};
 #[path = "🔁️exchange/🦀️.rs"]
 pub mod exchange;
 #[path = "🧾️command-enum/🦀️.rs"]
@@ -55,7 +47,7 @@ mod artifact_editor;
 pub use artifact_editor::{render_body, Nest2dEditor};
 pub use command_enum::{nest2d_command_id, Nest2dEditorCommand, Nest2dRetainedCommandJobFactory, NEST_2D_ACTIONS, NEST_2D_RETAINED_OUTPUT_BYTES, NEST_2D_RETAINED_RAW_BYTES, NEST_2D_RETAINED_TOOL_IDS};
 pub use dispatch_commands::{armed, dispatch, parse_orientation, refusal, select_effect, Outcome, Session};
-pub use editor_assembly::create_nest2d_editor;
+pub use editor_assembly::{create_nest2d_editor, KEYBINDINGS};
 pub use crate::scene::NEST_2D_DIALECT;
 
 use crate::scene;
@@ -70,11 +62,8 @@ use semio_plugin::{ArtifactToolPublicationContract, ArtifactToolPublicationLane,
 use semio_s_artifact_nest_2d_mut_any::standards::v1::subsets::any::schema::mutations::{change_part::ChangePart, change_stock::ChangeStock, create_part::CreatePart, create_stock::CreateStock, delete_part::DeletePart, delete_stock::DeleteStock, replace_content::ReplaceContent};
 use semio_s_artifact_nest_2d_schema::standards::v1::subsets::any::schema::snapshot::*;
 use semio_ui_locale::{Locale, LocalizedLabel};
-use transient::{Nest2dTransient, Nest2dTransientMutation, SetGesture};
+use transient::{Nest2dTransient, Nest2dTransientMutation, SetGesture, SetProjection};
 
 /// 🗂️ The document schema id.
 pub const NEST_2D_DOCUMENT_SCHEMA: &str = crate::NEST_2D_DOCUMENT_SCHEMA;
 
-#[cfg(test)]
-#[path = "🧪️tests/🔬️unit/🦀️.rs"]
-mod tests;

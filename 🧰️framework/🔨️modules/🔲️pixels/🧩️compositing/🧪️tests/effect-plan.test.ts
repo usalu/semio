@@ -1,8 +1,15 @@
 /** 🧮️ Effect scope planning quotes work without allocating the later filter's pixel buffers. */
 import { expect, test } from "bun:test";
 import sharp from "sharp";
-import { CompositeJob, type CompositeInput, type CompositeEffect } from "../🟦️.ts";
+import { CompositeJob, effectOutsets, effectSpread, type CompositeInput, type CompositeEffect } from "../🟦️.ts";
 import fixture from "./effect-plan.json";
+import outsets from "./effect-outsets.json";
+
+for (const row of outsets) test(`directional effect bounds: ${JSON.stringify(row.effect)}`, () => {
+  const effect = row.effect as CompositeEffect;
+  expect(effectOutsets(effect)).toEqual(row.outsets);
+  expect(effectSpread(effect)).toBe(Math.max(...row.outsets));
+});
 
 for (const effect of fixture.effects) test(`effect planning allocates no filter buffers: ${JSON.stringify(effect)}`, async () => {
   const { width, height, rgba } = fixture;

@@ -14,6 +14,7 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "shell"))
 import shell
+import shear
 import stability
 import ties
 import visible
@@ -962,7 +963,7 @@ def build_walls(m, name):
             if mat == "eps":
                 holes += [b[1:] for b in blocks]
             base = "%s-%s-%s" % (name, side.lower(), lname)
-            m.panel(base, bx.w(*o), world_dir(bx, d), qa, qb, d0, d1, foot, head, mat, holes, notches, seen, region=region, layer=lname if fine else None, member=member if mat != "eps" else None, storey=name)
+            m.panel(base, bx.w(*o), world_dir(bx, d), qa, qb, d0, d1, foot + (shell.INNER if fine and name == "cellar" and d0 else 0.0), head, mat, holes, notches, seen, region=region, layer=lname if fine else None, member=member if mat != "eps" else None, storey=name)
             for a, b, y0, y1 in notches:
                 for i, piece in enumerate(minus(bx.quad(side, a, b, d0, d1, False), above.foot(0))):
                     m.prism("%s-wedge-%d" % (base, i), piece, y0, y1, mat, region=region, layer=lname if fine else None, storey=name)
@@ -1013,7 +1014,7 @@ def floor_core(name):
 
 
 def build_floor(m, name):
-    """🍞️ The floor of a box between its inner skins: lower skin, EPS, upper skin and finish. The lower skin runs from outer face to outer face under the walls: pigmented wherever it is the soffit, fair-faced as the ceiling of the rooms below."""
+    """🍞️ The floor of a box between its inner skins: lower skin, EPS, upper skin and finish. The lower skin runs from outer face to outer face under the walls: pigmented wherever it is the soffit, fair-faced as the ceiling of the rooms below; that of the cellar runs under the walls to their outer skin."""
     L, bx, below = m.L, BX[name], below_of(name)
     base, inner = bx.ffl - SLAB_T, bx.foot(WALL_T)
     well = WELL_REACH if name == "ground" else WELL
@@ -1029,7 +1030,7 @@ def build_floor(m, name):
         return
     (_, u0, u1), (_, c0, c1), (_, v0, v1), (_, f0, f1) = shell.slab(base, bx.ffl)
     if below is None:
-        m.prism("cellar-floor-under", inner, u0, u1, "concrete", cat="int", member="house", storey=name)
+        m.prism("cellar-floor-under", bx.foot(SKIN_T), u0, u1, "concrete", cat="int", member="house", storey=name)
         m.prism("cellar-floor-over", inner, v0, v1, "concrete", cat="int", member="house", storey=name)
     else:
         soffits = [(bx.foot(0), [below.foot(WALL_T)])] if abs(bx.ang - below.ang) < 1e-9 else [(fp, []) for fp in beside(bx, below, 0.0)]
@@ -3571,6 +3572,7 @@ def main():
     gen = os.path.join(HERE, "🗑️generated")
     os.makedirs(gen, exist_ok=True)
     doc["asset"]["structure"]["assumptions"].append(stability.note("stacked-box-house"))
+    shear.set_note(doc, "stacked-box-house")
     ties.set_ties(doc, "stacked-box-house")
     visible.keep_visible(doc)
     with open(os.path.join(HERE, "🔣️.json"), "w", encoding="utf-8") as fh:

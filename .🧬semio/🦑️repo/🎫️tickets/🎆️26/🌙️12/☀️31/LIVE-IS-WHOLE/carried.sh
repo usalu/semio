@@ -1,0 +1,4 @@
+#!/bin/sh
+# 🚚️ One carried type check, one compile job, never on the hub. Usage: sh carried.sh <name> <workspace> <crates> <lib|tests> <worker> [digest of the sent source]; without a digest the folder ~/.local/share/semio/<name>-folder is sent (for g1-m17 only while its mark refuses jobs). Log 🗑️generated/carried-<name>-<lib|tests>[-send].log, exit code in its last line.
+D="$(cd "$(dirname "$0")" && pwd)"; cd "${D%/.🧬semio/*}" || exit 9; export SEMIO_FLEET_RUN_FALLBACK=off SEMIO_REPO_SELF_REINSTALL=off; H="$HOME/.local/share/semio"; L="$D/🗑️generated/carried-$1-$4${6:--send}.log"; [ -n "$6" ] && L="$D/🗑️generated/carried-$1-$4.log"
+repo --language=en fleet run --on "$5" cargo carried --platform=darwin-arm64 --source="${6:-$H/$1-folder}" --action=check --configuration=prototype --parallelism=1 "--$4" "--packages=$3" --output="$H/$1-out" "$2" < /dev/null > "$L" 2>&1; r=$?; echo "EXIT $r" >> "$L"; exit $r

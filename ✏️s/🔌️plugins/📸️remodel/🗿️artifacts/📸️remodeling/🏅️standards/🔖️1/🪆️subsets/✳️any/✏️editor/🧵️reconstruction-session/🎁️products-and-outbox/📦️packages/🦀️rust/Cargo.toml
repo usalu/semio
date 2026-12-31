@@ -1,0 +1,41 @@
+[package]
+workspace = "../../../../../../../../.."
+name = "semio-s-artifact-remodel-remodeling-session-products"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+description = "Bounded reconstruction products and publication."
+
+[package.metadata.semio]
+role = "library"
+
+[lints]
+workspace = true
+
+[lib]
+path = "🦀️.rs"
+
+[dependencies]
+base64_codec = { workspace = true }
+semio-framework-job-publication = { path = "../../../../../../../../../../../../../../🧰️framework/🔨️modules/🧵️job/📬️outcome/📤️publication/📦️packages/🦀️rust" }
+semio-framework-mesh-engine = { workspace = true }
+semio-framework-job = { workspace = true }
+semio-framework-pack-json = { workspace = true }
+semio-framework-value = { workspace = true }
+semio-s-artifact-remodel-remodeling-camera = { workspace = true }
+semio-s-artifact-remodel-remodeling-engine = { workspace = true }
+semio-s-artifact-remodel-remodeling-geo = { workspace = true }
+semio-s-artifact-remodel-remodeling-model = { workspace = true }
+semio-s-artifact-remodel-remodeling-mut-media = { workspace = true }
+semio-s-artifact-remodel-remodeling-mut-results = { workspace = true }
+semio-s-artifact-remodel-remodeling-mutations = { workspace = true }
+semio-s-artifact-remodel-remodeling-reconstruct = { workspace = true }
+semio-s-artifact-remodel-remodeling-editor-kit = { workspace = true }
+
+semio-s-artifact-remodel-remodeling-io = { workspace = true }
+semio-s-artifact-remodel-remodeling-session-contract = { path = "../../../🧭️run-contract/📦️packages/🦀️rust" }
+
+[dev-dependencies]
+semio-framework-job = { workspace = true, features = ["testkit"] }
+serde_json = { workspace = true }
+gltf = { version = "1.4.1", default-features = false, features = ["utils"] }

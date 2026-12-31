@@ -7,6 +7,7 @@ def gate(row, threshold):
     if row["expensive"]:
         if row["fits"]: return (True, True, "final-beyond-host" if row.get("beyondHost") and row["broker"] == "wait" else "final")
         return (True, True, "final-beyond-host") if row.get("beyondHost") else (False, False, "final-wait")
+    if row.get("small") and row["host"] != "held": return (False, False, "local-slot" if row["slotNow"] else "cheap")
     if row.get("fleetFirst"): return (True, False, "fleet-first")
     rated = row["worth"] in ("worth", "unmeasured") or row.get("worthIdle") == "worth"
     if row.get("fleetIdle") is not None and (rated or row.get("saturated")) and row["fleetIdle"]: return (True, False, "fleet-idle" if rated else "saturated")

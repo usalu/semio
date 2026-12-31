@@ -39,6 +39,10 @@ export type HouseSite = Readonly<{
 }>;
 
 const sites = profiles as unknown as Readonly<Record<string, HouseSite>>;
+const siteIds = new Map(Object.entries(sites).map(([id, site]) => [site, id]));
+
+/** 🗺️ Catalog identity for a site from the authored house profiles. */
+export const houseSiteId = (site: HouseSite): string | undefined => siteIds.get(site);
 
 /** 🧭️ Resolve a house site by its catalog identifier. */
 export function getHouseSite(id: string): HouseSite | undefined {

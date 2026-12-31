@@ -1,0 +1,14 @@
+{
+  "baseline": {"kind": "preview", "version": "known-preview"},
+  "candidate": {"kind": "release", "version": "accepted-release"},
+  "foreign": {"kind": "release", "version": "another-release"},
+  "cases": [
+    {"name":"verified baseline permits promotion","current":"baseline","journal":false,"viaCli":true,"refuse":false},
+    {"name":"a newer checkout is left untouched","current":"foreign","journal":false,"viaCli":true,"refuse":true},
+    {"name":"unfinished staged release resumes","current":"baseline","journal":true,"incoming":"candidate","refuse":false},
+    {"name":"a pause between saving and installing either manifest resumes","journal":true,"incoming":"candidate","backup":"baseline","refuse":false},
+    {"name":"the installed side of the same journal can roll back and finish","current":"candidate","journal":true,"backup":"baseline","refuse":false},
+    {"name":"a journal for a different incoming release is left untouched","current":"baseline","journal":true,"incoming":"foreign","refuse":true},
+    {"name":"a same-candidate journal from a different baseline is left untouched","current":"candidate","journal":true,"backup":"foreign","refuse":true}
+  ]
+}

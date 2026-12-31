@@ -24,8 +24,25 @@ async fn the_placeholder_mesh_is_never_shown_as_a_result() {
 
 #[semio_framework_async_macros::async_test]
 async fn the_viewer_offers_the_layers_the_display_mode_and_the_cameras_in_both_languages() {
-    let measures = window_measures(&Default::default(), semio_plugin::Locale::De);
+    let measures = window_measures(&Default::default(), semio_plugin::Locale::De, false);
     assert_eq!(measures.len(), 3);
     assert!(format!("{measures:?}").contains("Darstellung"));
-    assert!(format!("{:?}", window_measures(&Default::default(), semio_plugin::Locale::En)).contains("Display"));
+    assert!(format!("{:?}", window_measures(&Default::default(), semio_plugin::Locale::En, false)).contains("Display"));
+}
+
+#[test]
+fn camera_and_photo_options_change_independently() {
+    let mut show = RemodelingViewerShow::default();
+    assert!(show.cameras && show.photos);
+    *show.layer("cameras").unwrap() = false;
+    assert!(!show.cameras && show.photos);
+    *show.layer("photos").unwrap() = false;
+    assert!(!show.cameras && !show.photos);
+    *show.layer("cameras").unwrap() = true;
+    assert!(show.cameras && !show.photos);
+
+    let measures = window_measures(&show, semio_plugin::Locale::En, false);
+    let WindowMeasure::Group { children, .. } = &measures[0] else { panic!("layers group"); };
+    assert!(children.iter().any(|measure| matches!(measure, WindowMeasure::Toggle { id, pressed: true, .. } if id == "remodeling-view-layer-cameras")));
+    assert!(children.iter().any(|measure| matches!(measure, WindowMeasure::Toggle { id, pressed: false, .. } if id == "remodeling-view-layer-photos")));
 }

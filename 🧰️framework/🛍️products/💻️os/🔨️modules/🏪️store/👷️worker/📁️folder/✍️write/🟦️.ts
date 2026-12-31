@@ -1,3 +1,5 @@
+import { cancelLocalMutationIngress } from "../../♻️artifact-lifecycle/📨️mutation-ingress.ts";
+import { retireLocalAtomicDocumentFrames } from "../../🧩️atomic-document-relay/🟦️.ts";
 import { trackLegacySendV1, TRACKED_LEGACY_SEND_MAXIMUM_V1 } from "../../📬️tracked-legacy-send/🟦️.ts";
 import { fetchWithTimeout, type FetchTimeoutResponse } from "@semio-tech/framework";
 import type { PersistenceBinding } from "../../../../../🟦️";
@@ -157,7 +159,7 @@ function persistFolderArchiveOwnedV1(state: ArtifactState, binding: ArchiveBindi
   queue.next = { archive, covered };
   queue.running ??= drainArchiveWrites(state, binding, queue).finally(() => {
     queue.running = null;
-    if (queue.next !== null && queue.retry === null && !state.closed && (state.status.writeFailure === undefined || state.status.writeFailure.code === "edit-not-stored" || state.status.writeFailure.code === "hub-rejected")) {
+    if (queue.next !== null && queue.retry === null && !state.closed && (state.status.writeFailure === undefined || state.status.writeFailure.code === "edit-not-stored" || state.status.writeFailure.code === "draft-recovery-deferred" || state.status.writeFailure.code === "hub-rejected")) {
       const next = queue.next;
       return persistFolderArchive(state, binding, next.archive, next.covered);
     }
@@ -238,7 +240,7 @@ function leaveToWriter(state: ArtifactState, queue: ArchiveWriteQueue, write: Ar
   queue.next = null;
   queue.followed = write;
   state.followedPeer = true;
-  if (state.status.writeFailure !== undefined && state.status.writeFailure.code !== "edit-not-stored") setStatus(state, { writeFailure: undefined });
+  if (state.status.writeFailure !== undefined && state.status.writeFailure.code !== "edit-not-stored" && state.status.writeFailure.code !== "draft-recovery-deferred") setStatus(state, { writeFailure: undefined });
 }
 
 /** ✍️ This tab took the writing over while the stored archive is still the one it read: what waited for the writer is stored now. */
@@ -253,6 +255,86 @@ export function resumeFollowedArchive(state: ArtifactState, binding: ArchiveBind
 
 const sealingEdits = new WeakMap<ArtifactState, Set<Promise<readonly MutationEnvelope[]>>>();
 const lateCoverage = new WeakMap<readonly MutationEnvelope[], Promise<void>>();
+
+type FolderCapture = { permit: string; phase: "preparing" | "ready" | "writing"; covered: readonly MutationEnvelope[]; retired: Promise<void>; retire: () => void; callbacks: Set<() => void> };
+const folderCaptures = new WeakMap<ArtifactState, FolderCapture>();
+
+/** 🚦️ Reports a capture already held by another automatic request. */
+export class FolderArchiveCaptureBusyV1 extends Error {
+  constructor() { super("folder archive capture busy"); }
+}
+
+/** 🧹️ Runs cleanup after the active capture can no longer retain document state. */
+export function afterFolderCaptureRetirementV1(state: ArtifactState, callback: () => void): void {
+  const capture = folderCaptures.get(state);
+  if (capture) capture.callbacks.add(callback);
+  else callback();
+}
+
+/** 🔐️ Grants one exact archive capture at a time for the lifetime of the document. */
+export function createFolderArchiveCustodyV1(state: ArtifactState) {
+  return {
+    async prepare(source: "auto" | "manual", signal?: AbortSignal): Promise<string> {
+      while (folderCaptures.has(state)) {
+        if (source === "auto") throw new FolderArchiveCaptureBusyV1();
+        const held = folderCaptures.get(state)!;
+        await new Promise<void>((resolve, reject) => {
+          const abort = () => { cleanup(); reject(new Error("folder capture cancelled")); };
+          const cleanup = () => { signal?.removeEventListener("abort", abort); state.docAbort.signal.removeEventListener("abort", abort); };
+          if (signal?.aborted || state.docAbort.signal.aborted) return abort();
+          signal?.addEventListener("abort", abort, { once: true });
+          state.docAbort.signal.addEventListener("abort", abort, { once: true });
+          void held.retired.then(() => { cleanup(); resolve(); });
+        });
+      }
+      if (state.closed || state.docAbort.signal.aborted || signal?.aborted) throw new Error("folder capture unavailable");
+      let finish!: () => void;
+      const retired = new Promise<void>(resolve => { finish = resolve; });
+      const capture: FolderCapture = { permit: crypto.randomUUID().replaceAll("-", ""), phase: "preparing", covered: [], retired, callbacks: new Set(), retire: () => {
+        if (folderCaptures.get(state) !== capture) return;
+        folderCaptures.delete(state);
+        state.docAbort.signal.removeEventListener("abort", onClose);
+        state.folderCaptureUnsettled = false;
+        if (!state.closed) setStatus(state, {});
+        for (const callback of capture.callbacks) {
+          try { callback(); } catch (error) { console.error("[backbone-worker] folder capture retirement failed", error); }
+        }
+        capture.callbacks.clear();
+        finish();
+      } };
+      const onClose = () => { if (capture.phase === "ready") capture.retire(); };
+      folderCaptures.set(state, capture);
+      state.folderCaptureUnsettled = true;
+      setStatus(state, {});
+      state.docAbort.signal.addEventListener("abort", onClose, { once: true });
+      try {
+        const seals = await Promise.allSettled([...(sealingEdits.get(state) ?? [])]);
+        if (seals.some(result => result.status === "rejected")) throw new Error("folder capture seal failed");
+        if (state.closed || state.docAbort.signal.aborted || signal?.aborted) throw new Error("folder capture unavailable");
+        capture.covered = coverageNow(state);
+        capture.phase = "ready";
+        return capture.permit;
+      } catch (error) { capture.retire(); throw error; }
+    },
+    async cancel(permit: string): Promise<boolean> {
+      const capture = folderCaptures.get(state);
+      if (!capture || capture.permit !== permit || capture.phase !== "ready") return false;
+      capture.retire();
+      return true;
+    },
+    async submit(permit: string, binding: ArchiveBinding, archive: Uint8Array): Promise<{ kind: "released" }> {
+      const capture = folderCaptures.get(state);
+      if (!capture || capture.permit !== permit || capture.phase !== "ready" || state.closed || state.docAbort.signal.aborted) throw new Error("folder capture unavailable");
+      capture.phase = "writing";
+      try {
+        await persistFolderArchive(state, binding, archive, capture.covered);
+        const queue = archiveWriteQueues.get(state);
+        if (state.closed || state.docAbort.signal.aborted || state.status.writeFailure !== undefined || state.follows() || queue?.next || queue?.followed || state.folderArchive === null || !equalByteArrays(state.folderArchive, archive)) throw new Error("folder capture not stored");
+        return { kind: "released" };
+      } finally { capture.retire(); }
+    },
+  };
+}
 
 /** ⏳️ Notes an atomic part being sealed: an archive captured meanwhile covers the rows it seals into. */
 export function trackSealingEdit(state: ArtifactState, sealed: Promise<readonly MutationEnvelope[]>): void {
@@ -283,6 +365,8 @@ export function takeFolderCoverage(state: ArtifactState): readonly MutationEnvel
 
 /** 🚮️ A person gave the unsaved edits up: they leave the queued archive write, the outbox and the durable outbox. */
 export function discardUnsavedEdits(state: ArtifactState): void {
+  cancelLocalMutationIngress(state);
+  retireLocalAtomicDocumentFrames(state);
   const queue = archiveWriteQueues.get(state);
   if (queue !== undefined) {
     if (queue.retry !== null) clearTimeout(queue.retry);

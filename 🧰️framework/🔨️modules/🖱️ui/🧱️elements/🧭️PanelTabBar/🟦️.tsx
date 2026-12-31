@@ -68,6 +68,8 @@ export interface PanelTabLeaf {
   readonly order?: number;
   /** 🌲️ Tree units for this tab — draggable between leaf tabs, rendered as sections. */
   readonly trees: readonly PanelTreeUnit[];
+  /** 🎯️ The leaf may open from a stored path or an explicit selection. */
+  readonly explicitSelection?: boolean;
 }
 
 /** 🍁️ Builds a {@link PanelTabLeaf} with exactly one tree, wrapped as a single {@link PanelTreeUnit} (unit id: `` `${id}.tree` ``). */
@@ -109,8 +111,10 @@ function tabOrder(left: PanelTabNode, right: PanelTabNode): number {
   return (left.order ?? 0) - (right.order ?? 0);
 }
 
-function firstPanelTab(tabs: readonly PanelTabNode[]) {
-  return tabs.reduce<PanelTabNode | undefined>((first, tab) => !first || tabOrder(tab, first) < 0 ? tab : first, undefined);
+function implicitPanelTab(tabs: readonly PanelTabNode[], remembered: string | undefined) {
+  const candidates = tabs.filter(tab => tab.kind !== "leaf" || !tab.explicitSelection);
+  return candidates.find(tab => tab.id === remembered)
+    ?? candidates.reduce<PanelTabNode | undefined>((first, tab) => !first || tabOrder(tab, first) < 0 ? tab : first, undefined);
 }
 
 /** 📱️ `path` carried down to a leaf: at each level the tab `memory` names for the branch, else the first. */
@@ -118,7 +122,7 @@ export function openPanelTabLeafPath(tabs: readonly PanelTabNode[], path: readon
   const open = reconcileActivePath(tabs, path, panelTabChildren);
   for (;;) {
     const children = open.length === 0 ? tabs : panelTabChildren(findPanelTabNode(tabs, open)!);
-    const next = children?.find((node) => node.id === memory[open[open.length - 1] ?? ""]) ?? (children && firstPanelTab(children));
+    const next = children && implicitPanelTab(children, memory[open[open.length - 1] ?? ""]);
     if (!next) return open;
     open.push(next.id);
   }
@@ -179,12 +183,11 @@ export function progressPanelTabSelection(tabs: readonly PanelTabNode[], current
   let tailNode = findPanelTabNode(tabs, path);
   while (tailNode && tailNode.kind === "branch") {
     const remembered = nextMemory[tailNode.id];
-    let child = tailNode.children.find((candidate) => candidate.id === remembered);
-    if (remembered && !child) {
+    if (remembered && !tailNode.children.some(candidate => candidate.id === remembered)) {
       const { [tailNode.id]: _stale, ...rest } = nextMemory;
       nextMemory = rest;
     }
-    child ??= firstPanelTab(tailNode.children);
+    const child = implicitPanelTab(tailNode.children, remembered);
     if (!child) break;
     path = [...path, child.id];
     tailNode = child;
@@ -205,20 +208,18 @@ export interface PanelTabSelectionOptions {
   readonly pathMemory?: Readonly<Record<string, string>>;
   readonly onPathMemoryChange?: (memory: Readonly<Record<string, string>>) => void;
   readonly openToLeaf?: boolean;
-  /** 🛠️ Extra drill-down applied only when a closed host opens — Tool category lands on Fill in one press. */
-  readonly drillOnOpen?: (path: readonly string[], memory: Readonly<Record<string, string>>) => readonly string[];
 }
 
 /**
  * 🔓️ Shared fold/open/drill-down state machine for every {@link PanelTabBar} host: resolves the active path
  * against `tabs`, and interprets a raw tab press via {@link progressPanelTabSelection} — opening a closed host
- * on first press from an empty current path so remembered drill-down (Fill under Tool) lands in that same
+ * on first press from an empty current path so eligible remembered drill-down lands in that same
  * press, folding it on an active-root re-press while already open, and otherwise advancing the path/memory
  * (controlled when the matching value is supplied, else internal state). One instance of this state must
  * back a single anchor's tabs, however many hosts (panel chrome, navbar/footer chrome bar, mobile) render it
  * — hosting is presentation-only.
  **/
-export function usePanelTabSelection({ tabs, visible, onVisibleChange, activeTabPath, onActiveTabPathChange, pathMemory, onPathMemoryChange, drillOnOpen, openToLeaf }: PanelTabSelectionOptions): {
+export function usePanelTabSelection({ tabs, visible, onVisibleChange, activeTabPath, onActiveTabPathChange, pathMemory, onPathMemoryChange, openToLeaf }: PanelTabSelectionOptions): {
   readonly resolvedPath: readonly string[];
   readonly memory: Readonly<Record<string, string>>;
   readonly handlePathChange: (raw: readonly string[]) => void;
@@ -247,7 +248,7 @@ export function usePanelTabSelection({ tabs, visible, onVisibleChange, activeTab
       const kept = raw[raw.length - 1] === resolvedPath[raw.length - 1] && findPanelTabNode(tabs, resolvedPath)?.kind === "leaf";
       if (kept) return;
       const opened = progressPanelTabSelection(tabs, [], raw, memory);
-      applyPath(drillOnOpen ? drillOnOpen(opened.path, opened.memory) : opened.path, opened.memory);
+      applyPath(opened.path, opened.memory);
       return;
     }
     const result = progressPanelTabSelection(tabs, resolvedPath, raw, memory);

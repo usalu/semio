@@ -1,0 +1,15 @@
+{
+  "product": "512",
+  "drafts": {
+    "en": "4000.",
+    "de": "4000,0"
+  },
+  "expected": "4000.",
+  "transitions": [
+    "keep selection",
+    "discard selection",
+    "keep replacement",
+    "replace document",
+    "apply"
+  ]
+}

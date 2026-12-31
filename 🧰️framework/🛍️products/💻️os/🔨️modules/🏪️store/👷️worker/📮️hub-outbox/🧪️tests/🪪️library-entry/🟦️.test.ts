@@ -6,7 +6,7 @@ import { encodeDocumentBackboneEnvelopeBatchExact } from "@semio-tech/framework-
 import { encodeBackboneMessage } from "../../../../../../../../🔨️modules/🛰️backbone/🔀️message/🟦️.ts";
 import { IndexedDbDouble } from "../../../🧱️blob-cache/🧪️tests/🗄️indexeddb-double/🟦️.ts";
 import { handleLocalMsg, newArtifactState } from "../../../♻️artifact-lifecycle/🟦️.ts";
-import { setWorkerPostTestSink, type ArtifactState } from "../../../🧾️document-state/🟦️.ts";
+import { artifacts, setWorkerPostTestSink, type ArtifactState } from "../../../🧾️document-state/🟦️.ts";
 import { documentRuntimeKeyForConfig } from "../../../🧩️actor-wire-helpers/🟦️.ts";
 import { documentSharingKeyV1 } from "../../../🪪️sharing-key/🟦️.ts";
 import { OUTBOX_DATABASE_NAME, OUTBOX_STORE } from "../../🗄️durable/🟦️.ts";
@@ -14,16 +14,21 @@ import { restoreFolderOutbox } from "../../🔁️restore/🟦️.ts";
 
 const held = new Set<string>();
 const locks = {
-  async request(name: string, body: () => Promise<unknown>) {
+  async request<T>(name: string, options: LockOptions | LockGrantedCallback<T>, callback?: LockGrantedCallback<T>): Promise<T> {
+    const body = typeof options === "function" ? options : callback!;
+    if (held.has(name)) {
+      if (typeof options !== "function" && options.ifAvailable) return body(null);
+      throw new Error("unexpected blocking lock request");
+    }
     held.add(name);
     try {
-      return await body();
+      return await body({ name, mode: "exclusive" });
     } finally {
       held.delete(name);
     }
   },
   async query() {
-    return { held: [...held].map((name) => ({ name })) };
+    return { held: [...held].map((name) => ({ name, mode: "exclusive" as const, clientId: "test" })) };
   },
 };
 const double = new IndexedDbDouble();
@@ -46,6 +51,7 @@ async function open(entry: string): Promise<ArtifactState> {
   const config = { documentId, actor: "local", bindings: [{ kind: "browser", dataClass: "persistedLocalOnly", key: entry }] } as never;
   const runtimeKey = documentRuntimeKeyForConfig(config);
   const state = newArtifactState(config, runtimeKey, new BroadcastChannel(`semio-doc-${documentSharingKeyV1((config as { bindings: never[] }).bindings, runtimeKey)}`), crypto.randomUUID());
+  artifacts.set(runtimeKey, state);
   state.folderBootstrapped = true;
   await restoreFolderOutbox(state);
   await turn();
@@ -53,6 +59,7 @@ async function open(entry: string): Promise<ArtifactState> {
 }
 const close = async (state: ArtifactState) => {
   state.docAbort.abort();
+  artifacts.delete(state.runtimeKey);
   state.channel.close();
   await turn();
 };

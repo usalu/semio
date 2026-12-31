@@ -1,0 +1,64 @@
+{
+  "stock": [
+    {
+      "id": "a",
+      "quantity": 200
+    },
+    {
+      "id": "b",
+      "quantity": 1
+    }
+  ],
+  "pages": [
+    {
+      "page": 0,
+      "shown": [
+        "a"
+      ],
+      "selected": []
+    },
+    {
+      "page": 1,
+      "shown": [
+        "b"
+      ],
+      "selected": []
+    },
+    {
+      "page": 0,
+      "shown": [
+        "a",
+        "b"
+      ],
+      "selected": [
+        "copy:b#0"
+      ]
+    },
+    {
+      "page": 0,
+      "shown": [
+        "a"
+      ],
+      "selected": []
+    }
+  ],
+  "loadingOrder": [
+    "b",
+    "a"
+  ],
+  "loading": [
+    {
+      "step": 1,
+      "shown": [
+        "b"
+      ]
+    },
+    {
+      "step": 2,
+      "shown": [
+        "a",
+        "b"
+      ]
+    }
+  ]
+}

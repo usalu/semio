@@ -3,7 +3,7 @@ import {UnitRetirement,type WorkRetirement} from "@semio-tech/framework-2d-js/re
 import {validateExtent,validateImage,type PixelImage,type PixelProgress} from "../✍️editing/🟦️.ts";
 import {effectWriter,type Effect} from "../🎛️adjust/🟦️.ts";
 import {EffectFilterJob,effectFilterWork,effectSpread,type CompositeEffect} from "./✨️effect/🟦️.ts";
-export {EffectFilterJob,effectSpread,MAX_EFFECT_DEVIATION,type CompositeEffect,type CompositeShadow} from "./✨️effect/🟦️.ts";
+export {EffectFilterJob,effectOutsets,effectSpread,MAX_EFFECT_DEVIATION,type CompositeEffect,type CompositeShadow} from "./✨️effect/🟦️.ts";
 
 export type {Effect};
 export type CompositeAffine = readonly [number,number,number,number,number,number];

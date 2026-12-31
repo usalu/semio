@@ -1,0 +1,64 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "native-references",
+      "format": "native",
+      "source": "{\"name\":\"Räum 🌿\",\"zones\":[{\"id\":1,\"name\":\"Zone\"}],\"ventilation\":[{\"zone\":1,\"flow\":0.4731,\"pressure\":300,\"efficiency\":0.6}]}",
+      "records": [
+        {
+          "kind": "zone",
+          "id": 1,
+          "name": "Zone"
+        },
+        {
+          "kind": "ventilation",
+          "zone": 1,
+          "flow": 0.4731,
+          "pressure": 300,
+          "efficiency": 0.6
+        }
+      ],
+      "expect": "commit"
+    },
+    {
+      "id": "late-unresolved",
+      "format": "native",
+      "source": "{\"name\":\"B\",\"zones\":[{\"id\":1,\"name\":\"Zone\"}],\"ventilation\":[{\"zone\":2,\"flow\":0.4731,\"pressure\":0,\"efficiency\":1}]}",
+      "records": [
+        {
+          "kind": "zone",
+          "id": 1,
+          "name": "Zone"
+        },
+        {
+          "kind": "ventilation",
+          "zone": 2,
+          "flow": 0.4731,
+          "pressure": 0,
+          "efficiency": 1
+        }
+      ],
+      "expect": "refuse"
+    },
+    {
+      "id": "epjson-opaque",
+      "format": "epjson",
+      "source": "{\"Building\":{\"B\":{}},\"Other:Unrepresentable\":{\"x\":{}}}",
+      "records": [
+        {
+          "kind": "opaque",
+          "name": "Other:Unrepresentable"
+        }
+      ],
+      "expect": "notice"
+    },
+    {
+      "id": "non-json-passthrough",
+      "format": "other",
+      "source": "UEsDBBQAAAAA",
+      "records": [],
+      "expect": "fallback"
+    }
+  ]
+}

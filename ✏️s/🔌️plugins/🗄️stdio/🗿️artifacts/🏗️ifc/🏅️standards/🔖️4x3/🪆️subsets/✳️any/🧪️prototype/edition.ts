@@ -1,3 +1,5 @@
+import {readColumnDepthLexeme} from "../../../../../🔎️details/✏️edit/column-depth-lexeme.ts";
+import {readDepthLengthUnit,type DepthLengthUnit} from "../../../../../🔎️details/✏️edit/depth-length-unit.ts";
 import type {GeometryScene} from "../../../../../📐️geometry/🟦️.ts";
 import {IFC4_LABEL_MAX_CODE_UNITS,IFC_LABEL_MAX_CODE_UNITS,validateLabelPayload,validatePrivateScalar,type PrivateScalarValue} from "../../../../../🔎️details/✏️edit/private_label.ts";
 import {EarlierPropertySessionGate} from "./earlier-property-gate.ts";
@@ -47,15 +49,20 @@ function validTypeLayerSet(value:unknown):value is EditionLayerSet{
  if(!id(v.id)||(v.setName!==undefined&&!text(v.setName))||!["unresolved","am","fm","pm","nm","µm","mm","cm","dm","m","dam","hm","km","Mm","Gm","Tm","Pm","Em"].includes(v.unit)||!Array.isArray(v.layers)||v.layers.length<1||v.layers.length>256)return false;
  return v.layers.every(layer=>!!layer&&typeof layer==="object"&&id(layer.id)&&id(layer.material)&&text(layer.name)&&(layer.layerName===undefined||text(layer.layerName))&&materialDecimal(layer.thickness,layer.precision,"nonnegative"));
 }
-export type EditionPreview = { entities: EditionEntity[]; meshes: IfcTriangleMesh[]; findings: IfcExchangeDiagnostic[]; limited: boolean; fileName?: string; metresPerUnit?: number };
-export type EditionEdit = {kind:"setColumnDepth";product:bigint;value:string} | {kind:"replaceOccurrenceMaterial";product:bigint;relation:bigint;original:bigint;replacement:bigint} | {kind:"setPrivateTypeMaterial";type:bigint;relation:bigint;material:bigint;value:string} | {kind:"setPrivateMaterial";product:bigint;relation:bigint;material:bigint;value:string} | {kind:"setPrivateTypeLabel";type:bigint;set:bigint;property:bigint;value:string} | {kind:"forkIdentifier";product:bigint;relation:bigint;set:bigint;property:bigint;value:string} | {kind:"setPrivateScalar";product:bigint;set:bigint;relation:bigint;property:bigint;value:PrivateScalarValue} | {kind:"setPrivateLabel";product:bigint;set:bigint;relation:bigint;property:bigint;value:string} | { kind: "set"; id: bigint; value: string | null } | { kind: "setDescription"; id: bigint; value: string | null } | { kind: "setObjectType"; id: bigint; value: string | null } | { kind: "setTag"; id: bigint; value: string | null } | { kind: "setLongName"; id: bigint; value: string | null } | { kind: "setFileName"; value: string } | { kind: "undo" } | { kind: "redo" };
+export type EditionPreview = { entities: EditionEntity[]; meshes: IfcTriangleMesh[]; findings: IfcExchangeDiagnostic[]; limited: boolean; fileName?: string; metresPerUnit?: number; declaredSiLength?: Extract<DepthLengthUnit,{kind:"si"}> };
+export type EditionEdit = {kind:"setWallDepth";product:bigint;value:string} | {kind:"setColumnDepth";product:bigint;value:string} | {kind:"replaceOccurrenceMaterial";product:bigint;relation:bigint;original:bigint;replacement:bigint} | {kind:"setPrivateTypeMaterial";type:bigint;relation:bigint;material:bigint;value:string} | {kind:"setPrivateMaterial";product:bigint;relation:bigint;material:bigint;value:string} | {kind:"setPrivateTypeLabel";type:bigint;set:bigint;property:bigint;value:string} | {kind:"forkIdentifier";product:bigint;relation:bigint;set:bigint;property:bigint;value:string} | {kind:"setPrivateScalar";product:bigint;set:bigint;relation:bigint;property:bigint;value:PrivateScalarValue} | {kind:"setPrivateLabel";product:bigint;set:bigint;relation:bigint;property:bigint;value:string} | { kind: "set"; id: bigint; value: string | null } | { kind: "setDescription"; id: bigint; value: string | null } | { kind: "setObjectType"; id: bigint; value: string | null } | { kind: "setTag"; id: bigint; value: string | null } | { kind: "setLongName"; id: bigint; value: string | null } | { kind: "setFileName"; value: string } | { kind: "undo" } | { kind: "redo" };
 export type EditionEditState = { revision: string; canUndo: boolean; canRedo: boolean };
 export type ForkChange={kind:"fork-property";product:bigint;relation:bigint;set:bigint;property:bigint;newProperty?:bigint;membersBefore:readonly bigint[];direction:"set"|"undo"|"redo";before:string;after:string;unchanged?:true};
-export type EditionChange = {kind:"column-depth";id:bigint;product:bigint;representation:bigint;value:string;sourceOriginal:string;scene:GeometryScene;unchanged?:true} | {kind:"material-replacement";id:bigint;product:bigint;relation:bigint;original:bigint;replacement:bigint;sourceOriginal:bigint;value:bigint} | {kind:"type-material";id:bigint;type:bigint;relation:bigint;material:bigint;slot:number;value:string;unchanged?:true} | {kind:"material-name";id:bigint;product:bigint;relation:bigint;material:bigint;value:string;unchanged?:true} | {kind:"type-property";id:bigint;type:bigint;set:bigint;property:bigint;slot:number;value:string;unchanged?:true} | ForkChange | {kind:"property-scalar";id:bigint;product:bigint;set:bigint;relation:bigint;property:bigint;slot:number;value:PrivateScalarValue;unchanged?:true} | {kind:"property";id:bigint;product:bigint;set:bigint;relation:bigint;property:bigint;slot:number;value:string;unchanged?:true} | { id: bigint; value: string | null; field?: "description" | "objectType" | "tag" | "longName" } | { kind: "header"; field: "fileName"; value: string };
+export type EditionChange = {kind:"wall-depth";id:bigint;product:bigint;representation:bigint;value:string;sourceOriginal:string;scene:GeometryScene;unchanged?:true} | {kind:"column-depth";id:bigint;product:bigint;representation:bigint;value:string;sourceOriginal:string;scene:GeometryScene;unchanged?:true} | {kind:"material-replacement";id:bigint;product:bigint;relation:bigint;original:bigint;replacement:bigint;sourceOriginal:bigint;value:bigint} | {kind:"type-material";id:bigint;type:bigint;relation:bigint;material:bigint;slot:number;value:string;unchanged?:true} | {kind:"material-name";id:bigint;product:bigint;relation:bigint;material:bigint;value:string;unchanged?:true} | {kind:"type-property";id:bigint;type:bigint;set:bigint;property:bigint;slot:number;value:string;unchanged?:true} | ForkChange | {kind:"property-scalar";id:bigint;product:bigint;set:bigint;relation:bigint;property:bigint;slot:number;value:PrivateScalarValue;unchanged?:true} | {kind:"property";id:bigint;product:bigint;set:bigint;relation:bigint;property:bigint;slot:number;value:string;unchanged?:true} | { id: bigint; value: string | null; field?: "description" | "objectType" | "tag" | "longName" } | { kind: "header"; field: "fileName"; value: string };
 export type EditionRequest =
+  | {kind:"column-depth-inspection";revision:string;product:bigint;requestId:string}
   | {kind:"prepare-column-depth-history";revision:string;direction:"undo"|"redo"}
   | {kind:"prepare-column-depth";revision:string;product:bigint;value:string}
   | {kind:"commit-column-depth";revision:string;token:string}
+  | {kind:"wall-depth-inspection";revision:string;product:bigint;requestId:string}
+  | {kind:"prepare-wall-depth-history";revision:string;direction:"undo"|"redo"}
+  | {kind:"prepare-wall-depth";revision:string;product:bigint;value:string}
+  | {kind:"commit-wall-depth";revision:string;token:string}
   | {kind:"selected-source";edition:EarlierIfcEdition;source:Blob;product:bigint;revision:string;requestId:string;replay?:EditionEdit[]}
   | { kind: "detect-ready" }
   | { kind: "ifc4x3-preview"; source: string; sourceIdentity?:true }
@@ -77,9 +84,14 @@ export type EditionRequest =
   | {kind:"property-eligibility";revision:string;requestId:string;product:bigint;set:bigint;relation:bigint;property:bigint}
   | {kind:"property-scalar-eligibility";revision:string;requestId:string;product:bigint;set:bigint;relation:bigint;property:bigint;expected:"IFCBOOLEAN"|"IFCLOGICAL"|"IFCINTEGER"|"IFCTEXT"|"IFCREAL"|"IFCPOSITIVELENGTHMEASURE"|"IFCCOUNTMEASURE"|"IFCLENGTHMEASURE"|"IFCAREAMEASURE"|"IFCVOLUMEMEASURE"|"IFCPLANEANGLEMEASURE"|"IFCTHERMODYNAMICTEMPERATUREMEASURE"|"IFCMASSMEASURE"|"IFCNORMALISEDRATIOMEASURE"|"IFCIDENTIFIER"|"IFCQUANTITYLENGTH"|"IFCQUANTITYAREA"|"IFCQUANTITYVOLUME"};
 export type EditionMessage =
+  | {kind:"column-depth-inspection";revision:string;product:bigint;requestId:string;solid:bigint;representation:bigint;value:string;unit:DepthLengthUnit}
   | {kind:"column-depth-history-prepared";revision:string;nonDepth:true}
   | {kind:"column-depth-prepared";revision:string;product:bigint;representation:bigint;scene:GeometryScene;unchanged:true}
   | {kind:"column-depth-prepared";revision:string;product:bigint;solid:bigint;representation:bigint;sourceOriginal:string;scene:GeometryScene;token:string}
+  | {kind:"wall-depth-inspection";revision:string;product:bigint;requestId:string;solid:bigint;representation:bigint;value:string;unit:DepthLengthUnit}
+  | {kind:"wall-depth-history-prepared";revision:string;nonDepth:true}
+  | {kind:"wall-depth-prepared";revision:string;product:bigint;representation:bigint;scene:GeometryScene;unchanged:true}
+  | {kind:"wall-depth-prepared";revision:string;product:bigint;solid:bigint;representation:bigint;sourceOriginal:string;scene:GeometryScene;token:string}
   | {kind:"selected-source";product:bigint;revision:string;requestId:string;preview:EditionPreview}
   | { kind: "detect-ready" }
   | { kind: "ifc4x3-preview"; snapshot: IfcSnapshot; geometry: IfcExchangeOutcome<IfcTriangleMesh[]>; sourceIdentity?:string }
@@ -117,6 +129,11 @@ export class IfcEditionResponseError extends Error{
 type EditionSessionRequest=Exclude<EditionRequest,{kind:"detect-ready"|"detect"|"ifc4x3-preview"|"ifc4x3-ack"|"selected-source"}>;
 
 const editionSessionReplies={
+  "wall-depth-inspection":["wall-depth-inspection"],
+  "prepare-wall-depth-history":["wall-depth-history-prepared","wall-depth-prepared"],
+  "prepare-wall-depth":["wall-depth-prepared"],
+  "commit-wall-depth":["edited"],
+  "column-depth-inspection":["column-depth-inspection"],
   "prepare-column-depth-history":["column-depth-history-prepared","column-depth-prepared"],
   "prepare-column-depth":["column-depth-prepared"],
   "commit-column-depth":["edited"],
@@ -142,20 +159,27 @@ const editionProgress=(value:Extract<EditionMessage,{kind:"progress"}>)=>
   typeof value.phase==="string"&&Number.isFinite(value.completed)&&value.completed>=0&&Number.isFinite(value.total)&&value.total>=0;
 const editionState=(value:unknown):value is EditionEditState=>
   editionRecord(value)&&typeof value.revision==="string"&&value.revision.length>0&&typeof value.canUndo==="boolean"&&typeof value.canRedo==="boolean";
-const editionPreview=(value:unknown):value is EditionPreview=>
-  editionRecord(value)&&Array.isArray(value.entities)&&Array.isArray(value.meshes)&&Array.isArray(value.findings)&&typeof value.limited==="boolean";
+const editionPreview=(value:unknown,allowDeclaredSiLength=false):value is EditionPreview=>{
+  if(!editionRecord(value)||!Array.isArray(value.entities)||!Array.isArray(value.meshes)||!Array.isArray(value.findings)||typeof value.limited!=="boolean")return false;
+  const scale=value.metresPerUnit;
+  if(scale!==undefined&&(typeof scale!=="number"||!Number.isFinite(scale)||scale<=0))return false;
+  if(value.declaredSiLength===undefined)return true;
+  const unit=readDepthLengthUnit(value.declaredSiLength);
+  return allowDeclaredSiLength&&unit?.kind==="si"&&10**unit.scale10===scale;
+};
 
 function validEditionReply(request:EditionSessionRequest,data:EditionResponse):boolean{
   const kinds:readonly string[]=editionSessionReplies[request.kind];
   if(!kinds.includes(data.kind))return false;
   switch(data.kind){
-    case "opened":return editionState(data.state)&&(data.preview===undefined?request.kind!=="open"||!request.preview:editionPreview(data.preview));
+    case "opened":return editionState(data.state)&&(data.preview===undefined?request.kind!=="open"||!request.preview:editionPreview(data.preview,request.kind==="open"&&request.edition==="IFC4"));
     case "edited":return editionState(data.state)&&editionRecord(data.change)&&(
       ("kind" in data.change&&data.change.kind==="header")||
       ("kind" in data.change&&data.change.kind==="fork-property")||
       ("id" in data.change&&typeof data.change.id==="bigint")
     );
     case "exported":return data.file instanceof Blob;
+    case "wall-depth-prepared":
     case "column-depth-prepared":return editionRecord(data.scene)&&Array.isArray(data.scene.meshes);
     default:return true;
   }
@@ -261,9 +285,67 @@ export class EditionSession {
     return response.preview;
   }
 
-  edit(edit: EditionEdit, control: IfcIoControl): Promise<EditionChange> { if(edit.kind==="setColumnDepth"||edit.kind==="replaceOccurrenceMaterial"||edit.kind==="setPrivateTypeLabel"||edit.kind==="setPrivateLabel"||edit.kind==="setPrivateScalar"||edit.kind==="forkIdentifier")return Promise.reject(Error("ifc.label.revision-required")); const captured={...edit}; return this.#ordered(control,c=>this.#edit(captured,c)); }
-  setColumnDepthStagedAtRevision(revision:string,edit:Extract<EditionEdit,{kind:"setColumnDepth"}>,stage:(scene:GeometryScene,representation:bigint)=>Promise<(change:Extract<EditionChange,{kind:"column-depth"}>)=>void>,fresh:()=>boolean,control:IfcIoControl):Promise<boolean>{if(this.#edition!=="IFC4"||!revision||edit.kind!=="setColumnDepth"||typeof edit.product!=="bigint"||edit.product<1n||typeof edit.value!=="string")return Promise.reject(Error("ifc.depth.input"));const captured={...edit};return this.#ordered(control,async owned=>{if(this.#edits.length>=16384)throw Error("ifc.depth.capacity");await this.#resume(owned);if(this.#state!.revision!==revision||!fresh())throw Error("ifc.depth.stale");const prepared=await this.#request({kind:"prepare-column-depth",revision,product:captured.product,value:captured.value},owned);if(prepared.kind!=="column-depth-prepared"||prepared.revision!==revision||prepared.product!==captured.product||prepared.scene.status!=="complete"||prepared.scene.meshes.length!==1||prepared.scene.meshes[0]?.product!==captured.product||prepared.scene.meshes[0]?.representation!==prepared.representation)throw Error("ifc.depth.preparation");if("unchanged" in prepared)return false;const publish=await stage(prepared.scene,prepared.representation);owned.signal?.throwIfAborted();if(this.#state!.revision!==revision||!fresh())throw Error("ifc.depth.stale");const response=await this.#request({kind:"commit-column-depth",revision,token:prepared.token},owned),change=response.kind==="edited"?response.change:undefined,signature=(scene:GeometryScene)=>JSON.stringify(scene.meshes.map(m=>[m.product.toString(),m.representation.toString(),m.vertices,m.triangles]));if(response.kind!=="edited"||!change||!("kind" in change)||change.kind!=="column-depth"||change.id!==prepared.solid||change.product!==captured.product||change.representation!==prepared.representation||change.sourceOriginal!==prepared.sourceOriginal||change.value!==captured.value||signature(change.scene)!==signature(prepared.scene)||response.state.revision===revision||!fresh()){this.#closeWorker();return false}this.#edits.push(captured);this.#state=response.state;publish(change);return true})}
-  historyDepthStaged(direction:"undo"|"redo",stage:(scene:GeometryScene,representation:bigint)=>Promise<(change:Extract<EditionChange,{kind:"column-depth"}>)=>void>,fresh:()=>boolean,control:IfcIoControl):Promise<EditionChange|undefined>{return this.#ordered(control,async owned=>{if(this.#edits.length>=16384)throw Error("ifc.depth.capacity");await this.#resume(owned);const revision=this.#state!.revision;if(!fresh())throw Error("ifc.depth.stale");const prepared=await this.#request({kind:"prepare-column-depth-history",revision,direction},owned);if(prepared.kind==="column-depth-history-prepared"&&prepared.revision===revision&&prepared.nonDepth)return this.#edit({kind:direction},owned,revision);if(prepared.kind!=="column-depth-prepared"||prepared.revision!==revision||"unchanged" in prepared||prepared.scene.status!=="complete"||prepared.scene.meshes.length!==1||prepared.scene.meshes[0]?.product!==prepared.product||prepared.scene.meshes[0]?.representation!==prepared.representation)throw Error("ifc.depth.preparation");const publish=await stage(prepared.scene,prepared.representation);owned.signal?.throwIfAborted();if(this.#state!.revision!==revision||!fresh())throw Error("ifc.depth.stale");const response=await this.#request({kind:"commit-column-depth",revision,token:prepared.token},owned),change=response.kind==="edited"?response.change:undefined,signature=(scene:GeometryScene)=>JSON.stringify(scene.meshes.map(m=>[m.product.toString(),m.representation.toString(),m.vertices,m.triangles]));if(response.kind!=="edited"||!change||!("kind" in change)||change.kind!=="column-depth"||change.id!==prepared.solid||change.product!==prepared.product||change.representation!==prepared.representation||change.sourceOriginal!==prepared.sourceOriginal||signature(change.scene)!==signature(prepared.scene)||response.state.revision===revision||!fresh()){this.#closeWorker();return}this.#edits.push({kind:direction});this.#state=response.state;publish(change);return change})}
+  inspectColumnDepthAtRevision(revision:string,product:bigint,requestId:string,control:IfcIoControl){if(this.#edition!=="IFC4"||!revision||typeof product!=="bigint"||product<1n||product>18446744073709551615n||typeof requestId!=="string"||!requestId||requestId.length>128)return Promise.reject(Error("ifc.depth.input"));return this.#ordered(control,async owned=>{if(this.#state?.revision!==revision)throw Error("ifc.depth.stale");await this.#resume(owned);const workerRevision=this.#state!.revision,response=await this.#request({kind:"column-depth-inspection",revision:workerRevision,product,requestId},owned);owned.signal?.throwIfAborted();if(this.#state!.revision!==workerRevision||response.kind!=="column-depth-inspection"||response.revision!==workerRevision||response.product!==product||response.requestId!==requestId||![response.solid,response.representation].every(id=>typeof id==="bigint"&&id>0n&&id<=18446744073709551615n)||typeof response.value!=="string"||response.value.length>4096||!/^[+]?(?:[0-9]+[.][0-9]*|[.][0-9]+)(?:[Ee][+-]?[0-9]+)?$/.test(response.value)||!Number.isFinite(Number(response.value))||Number(response.value)<=0)throw Error("ifc.depth.stale");const unit=readDepthLengthUnit(response.unit);if(!unit)throw Error("ifc.depth.unit");return {...response,unit}})}
+  inspectWallDepthAtRevision(revision:string,product:bigint,requestId:string,control:IfcIoControl){if((this.#edition!=="IFC2X3"&&this.#edition!=="IFC4")||!revision||typeof product!=="bigint"||product<1n||product>18446744073709551615n||typeof requestId!=="string"||!requestId||requestId.length>128)return Promise.reject(Error("ifc.depth.input"));return this.#ordered(control,async owned=>{if(this.#state?.revision!==revision)throw Error("ifc.depth.stale");await this.#resume(owned);const workerRevision=this.#state!.revision,response=await this.#request({kind:"wall-depth-inspection",revision:workerRevision,product,requestId},owned);owned.signal?.throwIfAborted();if(this.#state!.revision!==workerRevision||response.kind!=="wall-depth-inspection"||response.revision!==workerRevision||response.product!==product||response.requestId!==requestId||![response.solid,response.representation].every(id=>typeof id==="bigint"&&id>0n&&id<=18446744073709551615n)||typeof response.value!=="string"||response.value.length>4096||!/^[+]?(?:[0-9]+[.][0-9]*|[.][0-9]+)(?:[Ee][+-]?[0-9]+)?$/.test(response.value)||!Number.isFinite(Number(response.value))||Number(response.value)<=0)throw Error("ifc.depth.stale");const unit=readDepthLengthUnit(response.unit);if(!unit||this.#edition==="IFC2X3"&&unit.kind!=="si")throw Error("ifc.depth.unit");return {...response,unit}})}
+  edit(edit: EditionEdit, control: IfcIoControl): Promise<EditionChange> { if(edit.kind==="setWallDepth"||edit.kind==="setColumnDepth"||edit.kind==="replaceOccurrenceMaterial"||edit.kind==="setPrivateTypeLabel"||edit.kind==="setPrivateLabel"||edit.kind==="setPrivateScalar"||edit.kind==="forkIdentifier")return Promise.reject(Error("ifc.label.revision-required")); const captured={...edit}; return this.#ordered(control,c=>this.#edit(captured,c)); }
+  setColumnDepthStagedAtRevision(expectedRevision:string,edit:Extract<EditionEdit,{kind:"setColumnDepth"}>,stage:(scene:GeometryScene,representation:bigint)=>Promise<(change:Extract<EditionChange,{kind:"column-depth"}>)=>void>,fresh:()=>boolean,control:IfcIoControl):Promise<boolean>{if(this.#edition!=="IFC4"||!expectedRevision||edit.kind!=="setColumnDepth"||typeof edit.product!=="bigint"||edit.product<1n||typeof edit.value!=="string")return Promise.reject(Error("ifc.depth.input"));const value=readColumnDepthLexeme(edit.value);if(value===undefined)return Promise.reject(Error("ifc.depth.value"));const captured={...edit,value};return this.#ordered(control,async owned=>{if(this.#edits.length>=16384)throw Error("ifc.depth.capacity");if(this.#state?.revision!==expectedRevision||!fresh())throw Error("ifc.depth.stale");await this.#resume(owned);if(!fresh())throw Error("ifc.depth.stale");const revision=this.#state!.revision,prepared=await this.#request({kind:"prepare-column-depth",revision,product:captured.product,value:captured.value},owned);if(prepared.kind!=="column-depth-prepared"||prepared.revision!==revision||prepared.product!==captured.product||prepared.scene.status!=="complete"||prepared.scene.meshes.length!==1||prepared.scene.meshes[0]?.product!==captured.product||prepared.scene.meshes[0]?.representation!==prepared.representation)throw Error("ifc.depth.preparation");if("unchanged" in prepared)return false;const publish=await stage(prepared.scene,prepared.representation);owned.signal?.throwIfAborted();if(this.#state!.revision!==revision||!fresh())throw Error("ifc.depth.stale");const response=await this.#request({kind:"commit-column-depth",revision,token:prepared.token},owned),change=response.kind==="edited"?response.change:undefined,signature=(scene:GeometryScene)=>JSON.stringify(scene.meshes.map(m=>[m.product.toString(),m.representation.toString(),m.vertices,m.triangles]));if(response.kind!=="edited"||!change||!("kind" in change)||change.kind!=="column-depth"||change.id!==prepared.solid||change.product!==captured.product||change.representation!==prepared.representation||change.sourceOriginal!==prepared.sourceOriginal||change.value!==captured.value||signature(change.scene)!==signature(prepared.scene)||response.state.revision===revision||!fresh()){this.#closeWorker();return false}this.#edits.push(captured);this.#state=response.state;publish(change);return true})}
+  setWallDepthStagedAtRevision(expectedRevision:string,edit:Extract<EditionEdit,{kind:"setWallDepth"}>,stage:(scene:GeometryScene,representation:bigint)=>Promise<(change:Extract<EditionChange,{kind:"wall-depth"}>)=>void>,fresh:()=>boolean,control:IfcIoControl):Promise<boolean>{if((this.#edition!=="IFC2X3"&&this.#edition!=="IFC4")||!expectedRevision||edit.kind!=="setWallDepth"||typeof edit.product!=="bigint"||edit.product<1n||typeof edit.value!=="string")return Promise.reject(Error("ifc.depth.input"));const captured={...edit};return this.#ordered(control,async owned=>{if(this.#edits.length>=16384)throw Error("ifc.depth.capacity");if(this.#state?.revision!==expectedRevision||!fresh())throw Error("ifc.depth.stale");await this.#resume(owned);if(!fresh())throw Error("ifc.depth.stale");const revision=this.#state!.revision,prepared=await this.#request({kind:"prepare-wall-depth",revision,product:captured.product,value:captured.value},owned);if(prepared.kind!=="wall-depth-prepared"||prepared.revision!==revision||prepared.product!==captured.product||prepared.scene.status!=="complete"||prepared.scene.meshes.length!==1||prepared.scene.meshes[0]?.product!==captured.product||prepared.scene.meshes[0]?.representation!==prepared.representation)throw Error("ifc.depth.preparation");if("unchanged" in prepared)return false;const publish=await stage(prepared.scene,prepared.representation);owned.signal?.throwIfAborted();if(this.#state!.revision!==revision||!fresh())throw Error("ifc.depth.stale");const response=await this.#request({kind:"commit-wall-depth",revision,token:prepared.token},owned),change=response.kind==="edited"?response.change:undefined,signature=(scene:GeometryScene)=>JSON.stringify(scene.meshes.map(m=>[m.product.toString(),m.representation.toString(),m.vertices,m.triangles]));if(response.kind!=="edited"||!change||!("kind" in change)||change.kind!=="wall-depth"||change.id!==prepared.solid||change.product!==captured.product||change.representation!==prepared.representation||change.sourceOriginal!==prepared.sourceOriginal||change.value!==captured.value||signature(change.scene)!==signature(prepared.scene)||response.state.revision===revision||!fresh()){this.#closeWorker();return false}this.#edits.push(captured);this.#state=response.state;publish(change);return true})}
+
+  historyDepthStaged(
+    direction: "undo" | "redo",
+    stage: (scene:GeometryScene, representation:bigint) => Promise<(change:Extract<EditionChange,{kind:"wall-depth"|"column-depth"}>)=>void>,
+    fresh: () => boolean,
+    control: IfcIoControl,
+  ): Promise<EditionChange|undefined> {
+    return this.#ordered(control,async owned => {
+      if (this.#edits.length >= 16384) throw Error("ifc.depth.capacity");
+      await this.#resume(owned);
+      const revision = this.#state!.revision;
+      if (!fresh()) throw Error("ifc.depth.stale");
+      const hadWallEdits = this.#edition === "IFC2X3" || this.#edits.some(edit => edit.kind === "setWallDepth");
+      const wall = hadWallEdits ? await this.#request({kind:"prepare-wall-depth-history",revision,direction},owned) : undefined;
+      if (wall && wall.kind !== "wall-depth-prepared" &&
+        (wall.kind !== "wall-depth-history-prepared" || wall.revision !== revision || wall.nonDepth !== true)) {
+        throw Error("ifc.depth.preparation");
+      }
+      const prepared = wall?.kind === "wall-depth-prepared" ? wall : this.#edition === "IFC4"
+        ? await this.#request({kind:"prepare-column-depth-history",revision,direction},owned) : undefined;
+      if (!prepared || prepared.kind === "column-depth-history-prepared" && prepared.revision === revision && prepared.nonDepth === true) {
+        owned.signal?.throwIfAborted();
+        if (this.#state!.revision !== revision || !fresh()) throw Error("ifc.depth.stale");
+        return this.#edit({kind:direction},owned,revision);
+      }
+      if ((prepared.kind !== "wall-depth-prepared" && prepared.kind !== "column-depth-prepared") ||
+          prepared.revision !== revision || "unchanged" in prepared || prepared.scene.status !== "complete" ||
+          prepared.scene.meshes.length !== 1 || prepared.scene.meshes[0]?.product !== prepared.product ||
+          prepared.scene.meshes[0]?.representation !== prepared.representation) {
+        throw Error("ifc.depth.preparation");
+      }
+      const kind = prepared.kind === "wall-depth-prepared" ? "wall-depth" : "column-depth";
+      const publish = await stage(prepared.scene,prepared.representation);
+      owned.signal?.throwIfAborted();
+      if (this.#state!.revision !== revision || !fresh()) throw Error("ifc.depth.stale");
+      const response = await this.#request({
+        kind: kind === "wall-depth" ? "commit-wall-depth" : "commit-column-depth",
+        revision,token:prepared.token,
+      },owned);
+      const change = response.kind === "edited" ? response.change : undefined;
+      const signature = (scene:GeometryScene) => JSON.stringify(scene.meshes.map(mesh => [
+        mesh.product.toString(),mesh.representation.toString(),mesh.vertices,mesh.triangles,
+      ]));
+      if (response.kind !== "edited" || !change || !("kind" in change) || change.kind !== kind ||
+          change.id !== prepared.solid || change.product !== prepared.product ||
+          change.representation !== prepared.representation || change.sourceOriginal !== prepared.sourceOriginal ||
+          signature(change.scene) !== signature(prepared.scene) || response.state.revision === revision || !fresh()) {
+        this.#closeWorker();
+        return;
+      }
+      this.#edits.push({kind:direction});
+      this.#state = response.state;
+      publish(change);
+      return change;
+    });
+  }
   forkIdentifierAtRevision(revision:string,edit:Extract<EditionEdit,{kind:"forkIdentifier"}>,control:IfcIoControl):Promise<EditionChange>{if(typeof revision!=="string"||!revision||edit.kind!=="forkIdentifier"||typeof edit.value!=="string"||edit.value.length>32767||!edit.value.isWellFormed()||![edit.product,edit.relation,edit.set,edit.property].every(id=>typeof id==="bigint"&&id>0n))return Promise.reject(Error("ifc.fork.input"));const captured={kind:"forkIdentifier" as const,product:edit.product,relation:edit.relation,set:edit.set,property:edit.property,value:edit.value};return this.#ordered(control,c=>this.#edit(captured,c,revision));}
   inspectLayer2(product:bigint,requestId:string,control:IfcIoControl){if(this.#edition!=="IFC2X3"||!requestId||requestId.length>128||typeof product!=="bigint"||product<=0n)return Promise.reject(Error("ifc.layer2.input"));return this.#ordered(control,async owned=>{await this.#resume(owned);const revision=this.#state!.revision,response=await this.#request({kind:"layer2-inspection",revision,product,requestId},owned);owned.signal?.throwIfAborted();if(response.kind!=="layer-usage"||response.revision!==revision||response.requestId!==requestId||response.product!==product||typeof response.relation!=="bigint"||response.relation<=0n||response.relation>18446744073709551615n||!Number.isSafeInteger(response.affected)||response.affected<1||response.affected>4096||!validLayer2(response.usage))throw Error("ifc.layer2.stale");return response})}
   inspectPrivateMaterial(product:bigint,requestId:string,control:IfcIoControl){if(this.#edition!=="IFC2X3"||!requestId||requestId.length>128||typeof product!=="bigint"||product<=0n)return Promise.reject(Error("ifc.material.input"));return this.#ordered(control,async owned=>{await this.#resume(owned);const revision=this.#state!.revision,response=await this.#request({kind:"material-inspection",revision,product,requestId},owned);owned.signal?.throwIfAborted();if(response.kind!=="material-eligibility"||!response.eligible||response.revision!==revision||response.requestId!==requestId||response.product!==product||typeof response.relation!=="bigint"||response.relation<=0n||typeof response.material!=="bigint"||response.material<=0n||typeof response.value!=="string")throw Error("ifc.material.stale");validateLabelPayload({value:response.value},"IFC2X3");return response})}

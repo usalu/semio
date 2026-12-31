@@ -1,0 +1,11 @@
+# Remodel product boot forwarding
+
+`📓️28-look.md` documented an intended product port, but the current tree retained only the authored entry and shell consumer: the intervening dev options, React adapter and `ShellHostPortsV1` did not carry the product. `repo claim who` reported no owner of the affected dev and host-port paths, with an incomplete claim-store replay warning; the paths were claimed for this fix.
+
+The existing `ShellProductV1` schema and type now flow through the optional typed host port. The React adapter passes that port to the existing shell boot; it does not widen the carrier or change other host services. The shell retains its existing whole-shell default when no product is supplied.
+
+The registered Remodel `🧪️tests/🛍️product-route/🟦️.test.ts` runs the authored browser entry through real `bootFrameworkOsDev`, the React adapter, host-port assembly and `bootFrameworkOs` provider. A React consumer reads the actual product context and checks a hidden command, a visible command, projection choices, panel order, picker and strip behavior; an additional boot without a product checks the whole-shell defaults. The test uses Ajv to check the authored JSON against its existing schema. It substitutes the compiled catalog, wasm bindings, the hub service-worker URL and the heavyweight ShellHost body; it is not a browser release or delivery test.
+
+Before the fix the same integration test reached the provider and returned the whole-shell defaults instead of the authored values. With the fix, the direct managed Vitest run using the Remodel suite config passed, as did all four existing dev-route tests. `repo test-file -- '✏️s/🔌️plugins/📸️remodel/🧪️tests/🛍️product-route/🟦️.test.ts'` also passed on snapshot `sha256:2a72d9a6fc86`; its report notes three other files changed during the run. The worker URL was stubbed after the snapshot runner refused to resolve it; blocker `g1-m01-204` records that runner limitation.
+
+`repo typecheck --local --no-importers` for the affected framework files and authored entry did not complete: generated output refresh hit `Case-sensitive host filesystem required for a directory partition`, then generated-input production waited below the disk watermark and timed out. Blocker `g1-m01-206` records the verification limitation. No release installation was run.

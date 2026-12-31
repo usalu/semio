@@ -1,0 +1,69 @@
+[
+  {
+    "name": "normal",
+    "actions": [
+      "publish",
+      "beginDispose",
+      "release",
+      "release"
+    ],
+    "events": [
+      "registered",
+      "released"
+    ],
+    "failRegistration": false
+  },
+  {
+    "name": "unpublished disposal",
+    "actions": [
+      "beginDispose",
+      "release",
+      "publish"
+    ],
+    "events": [
+      "refused"
+    ],
+    "failRegistration": false
+  },
+  {
+    "name": "duplicate publication",
+    "actions": [
+      "publish",
+      "publish",
+      "beginDispose",
+      "release"
+    ],
+    "events": [
+      "registered",
+      "refused",
+      "released"
+    ],
+    "failRegistration": false
+  },
+  {
+    "name": "release closes admission",
+    "actions": [
+      "release",
+      "publish"
+    ],
+    "events": [
+      "refused"
+    ],
+    "failRegistration": false
+  },
+  {
+    "name": "failed registration closes admission",
+    "actions": [
+      "publish",
+      "publish",
+      "beginDispose",
+      "release"
+    ],
+    "events": [
+      "registered",
+      "refused",
+      "refused"
+    ],
+    "failRegistration": true
+  }
+]

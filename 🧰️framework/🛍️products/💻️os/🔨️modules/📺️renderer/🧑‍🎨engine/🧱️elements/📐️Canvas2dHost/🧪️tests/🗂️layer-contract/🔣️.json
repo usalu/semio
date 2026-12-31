@@ -1,1 +1,1 @@
-{"layers":[{"role":"meta","utility":"select","secondaryPresses":true},{"id":"picture","kind":"image","x":60,"y":0,"width":40,"height":20,"rotation":1.5707963267948966}],"secondaryAction":"canvasPointerDown"}
+{"layers":[{"role":"meta","utility":"select","secondaryPresses":true},{"id":"picture","kind":"image","x":55,"y":0,"width":20,"height":40,"rotation":1.5707963267948966}],"secondaryAction":"canvasPointerDown"}

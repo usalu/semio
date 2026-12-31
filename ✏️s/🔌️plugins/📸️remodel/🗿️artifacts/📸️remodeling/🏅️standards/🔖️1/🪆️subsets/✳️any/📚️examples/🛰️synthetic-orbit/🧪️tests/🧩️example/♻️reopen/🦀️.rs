@@ -1,6 +1,7 @@
 // ♻️ Documents whose one edit holds large binary operations, saved and opened again.
 
 //#region ♻️Reopen
+use super::*;
 use crate::editor::remodeling::unit_tests::context::test_window;
 
 /// 📦️ A committed sample capture of the remodel playground.

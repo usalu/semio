@@ -26,7 +26,7 @@ export function createWgpuHubDiscoveryV1(scope:WgpuHubDiscoveryScopeV1|undefined
  };
  let publication:{token:string;signal:AbortSignal;cancel:()=>void}|undefined;
  const release=(token:string)=>{if(publication?.token!==token)return false;publication.signal.removeEventListener("abort",publication.cancel);publication=undefined;wake?.();return true;};
- const project=(row:NonNullable<Awaited<ReturnType<HubPluginSourceV1["catalog"]>>>["modules"][number])=>Object.freeze({pluginId:row.pluginId,packageId:row.packageId,version:row.version,bundleSha256:row.bundleSha256,componentSha256:row.componentSha256,descriptorByteSha256:row.descriptorByteSha256,receiptSha256:row.receiptSha256,bundleByteLength:row.bundleByteLength,entry:row.entry,extendsPluginId:row.extendsPluginId,dialectArtifactKinds:Object.freeze([...row.dialectArtifactKinds]),tags:Object.freeze([...(row.tags??[])]),dependencies:Object.freeze(requiredDependencies(row).map(edge=>Object.freeze({pluginId:edge.pluginId,version:edge.version})))});
+ const project=(row:NonNullable<Awaited<ReturnType<HubPluginSourceV1["catalog"]>>>["modules"][number])=>Object.freeze({pluginId:row.pluginId,packageId:row.packageId,version:row.version,bundleSha256:row.bundleSha256,componentSha256:row.componentSha256,descriptorByteSha256:row.descriptorByteSha256,receiptSha256:row.receiptSha256,bundleByteLength:row.bundleByteLength,entry:row.entry,extendsPluginId:row.extendsPluginId,dialectArtifactKinds:Object.freeze([...row.dialectArtifactKinds]),tags:Object.freeze([...(row.tags??[])]),dependencies:Object.freeze(requiredDependencies(row).map(edge=>Object.freeze({pluginId:edge.pluginId,version:edge.version ?? "*"})))});
  const check = async (pluginId: string, admissionId: string, signal: AbortSignal) => {
   const issued = current;
   const issuer = readScope;
@@ -81,7 +81,7 @@ export function createWgpuHubDiscoveryV1(scope:WgpuHubDiscoveryScopeV1|undefined
    }
    const byId=new Map(catalog.modules.filter(row=>selected.has(row.pluginId)).map(row=>[row.pluginId,row] as const));
    const states=new Map<string,boolean|"visiting">();
-   const eligible=(id:string):boolean=>{const prior=states.get(id);if(prior!==undefined)return prior===true;const row=byId.get(id);if(!row||(row.extendsPluginId!==null&&!selected.has(row.extendsPluginId)))return false;states.set(id,"visiting");const ok=requiredDependencies(row).every(edge=>{const target=byId.get(edge.pluginId);return !!target&&versionSatisfies(target.version,edge.version)&&eligible(edge.pluginId);});states.set(id,ok);return ok;};
+   const eligible=(id:string):boolean=>{const prior=states.get(id);if(prior!==undefined)return prior===true;const row=byId.get(id);if(!row||(row.extendsPluginId!==null&&!selected.has(row.extendsPluginId)))return false;states.set(id,"visiting");const ok=requiredDependencies(row).every(edge=>{const target=byId.get(edge.pluginId);return !!target&&versionSatisfies(target.version,edge.version ?? "*")&&eligible(edge.pluginId);});states.set(id,ok);return ok;};
    const plugins=catalog.modules.filter(row=>selected.has(row.pluginId)&&eligible(row.pluginId)).map(project);
    const identity = JSON.stringify(catalog.modules.filter(row => selected.has(row.pluginId)));
    combined.throwIfAborted();

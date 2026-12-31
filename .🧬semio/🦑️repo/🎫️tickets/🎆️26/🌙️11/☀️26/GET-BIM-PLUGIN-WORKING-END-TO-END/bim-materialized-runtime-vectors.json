@@ -1,0 +1,65 @@
+[
+  {
+    "name": "transitive cycle",
+    "seeds": [
+      "a"
+    ],
+    "edges": [
+      [
+        "a",
+        "b"
+      ],
+      [
+        "b",
+        "a"
+      ],
+      [
+        "b",
+        "c"
+      ]
+    ],
+    "expected": [
+      "a",
+      "b",
+      "c"
+    ]
+  },
+  {
+    "name": "unrelated excluded",
+    "seeds": [
+      "a"
+    ],
+    "edges": [
+      [
+        "a",
+        "b"
+      ],
+      [
+        "c",
+        "d"
+      ]
+    ],
+    "expected": [
+      "a",
+      "b"
+    ]
+  },
+  {
+    "name": "independent roots",
+    "seeds": [
+      "a",
+      "c"
+    ],
+    "edges": [
+      [
+        "c",
+        "d"
+      ]
+    ],
+    "expected": [
+      "a",
+      "c",
+      "d"
+    ]
+  }
+]

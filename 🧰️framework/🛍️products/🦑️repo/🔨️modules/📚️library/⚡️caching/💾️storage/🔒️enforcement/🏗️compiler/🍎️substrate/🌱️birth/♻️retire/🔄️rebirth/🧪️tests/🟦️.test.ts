@@ -61,7 +61,7 @@ test.each(fixture.sequences)("the custody sequence: $id",async row=>{
   content:async()=>{events.push("content");return (row as {content?:string[]}).content??[];},
   cleanupEmpty:async()=>{events.push("cleanup");},
   room:()=>{events.push("room");return {fits:(row as {fits?:boolean}).fits!==false,floorBytes:10*unit};},
-  holders:()=>{events.push("holders");return (holders.shift()??[]) as never;},
+  holders:()=>{events.push("holders");const rows=holders.shift()??[];return (rows.length===0?{kind:"free"}:{kind:"held",holders:rows}) as never;},
   gate:async (wait,timeoutMs)=>{
    expect(timeoutMs).toBeGreaterThan(0);expect(timeoutMs).toBeLessThanOrEqual(DARWIN_COMPILER_CHILD_REBIRTH_V1.waitMilliseconds);
    events.push("gate:"+wait);

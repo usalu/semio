@@ -8,6 +8,7 @@ import {snapshotSealedDigestV1} from "../🧮️digest/🟦️.ts";
 import digestSchema from "../🧮️digest/🧬️schema/🔣️.json" with {type:"json"};
 import policy from "../🔣️.json" with {type:"json"};
 import {journalReadV1,type JournalCursorV1} from "../../📜️change-journal/🟦️.ts";
+import {snapshotVerifyTreeV1} from "../🩺️verification/🟦️.ts";
 import {snapshotCaptureV1,snapshotCopyConvergedV1,snapshotRemoveFileV1,snapshotEffectiveLimitsV1,snapshotLimitsWithRootsV1,snapshotThawLinksV1,snapshotCopyFileV1,snapshotFingerprintV1,snapshotObservedFilesV1,snapshotExcludedV1,snapshotLinkTargetV1,snapshotReadManifestV1,snapshotRequireManifestV1,snapshotStatV1,snapshotWalkDirectoryV1,snapshotWriteAtomicV1,type ManifestV1,type SnapshotPortsV1,type SnapshotReceiptV1,type SnapshotModeV1} from "../🟦️.ts";
 import {snapshotLaneNameV1,type SnapshotPolicyV1} from "../🪨️lane-store/🟦️.ts";
 import {snapshotLeaseGuardV1,snapshotLeaseTakeV1} from "../🔒️lease/🟦️.ts";
@@ -244,6 +245,22 @@ async function recoverBaseV1(paths:ReturnType<typeof snapshotBasePathsV1>,state:
  }catch{return undefined;}
 }
 
+/** 🩺️ Resumes a full verification that was killed: the manifest it started from (kept as the backup, checked against the digest of the saved state) is put back, and the tree is verified against it file by file, so that nothing is trusted: a file the manifest does not name is removed, a file whose size, kind or execute bit differ is forgotten, and where its modification time differs too its content is hashed. What is forgotten is copied again by the verification that follows, which compares the rest with the live tree as always. `undefined` when the backup is missing or not the state's: the whole snapshot is taken again. */
+async function recoverVerificationV1(paths:ReturnType<typeof snapshotBasePathsV1>,state:SnapshotBaseStateV1,signal?:AbortSignal):Promise<SnapshotBaseStateV1|undefined>{
+ if(state.updating!==true)return undefined;
+ try{
+  const previous=snapshotRequireManifestV1(paths.backup);
+  if((await snapshotSealedDigestV1(paths.backup,previous.entries,signal)).digest!==state.digest||!existsSync(paths.directory))return undefined;
+  await snapshotVerifyTreeV1(paths.directory,previous.entries,snapshotRemoveFileV1,signal);
+  snapshotWriteAtomicV1(paths.manifest,JSON.stringify({version:1,open:false,entries:previous.entries}));
+  const {updating:_updating,...rest}=state;
+  return rest;
+ }catch(error){
+  if(signal?.aborted)throw error;
+  return undefined;
+ }
+}
+
 const appendChangelog=(paths:ReturnType<typeof snapshotBasePathsV1>,generation:number,changed:readonly string[],full:boolean,state:SnapshotBaseStateV1|undefined,limits:SnapshotPolicyV1):number=>{
  const wide=full||changed.length>limits.incremental.fullChangelogThreshold;
  appendFileSync(paths.changelog,JSON.stringify(wide?{g:generation,full:true}:{g:generation,paths:changed})+"\n");
@@ -260,11 +277,11 @@ const appendChangelog=(paths:ReturnType<typeof snapshotBasePathsV1>,generation:n
 /** ⏩️ Advances the persistent snapshot to the present: with a fleet store only the paths the replica journal names since the saved cursor (plus the paths the caller names) are looked at, copied or removed, in rounds until a read of the journal brings nothing new (the cut is then consistent with the journal); without a journal, without a base, after the declared seconds without a full check (the journal is only a shortcut: a replica daemon that stopped publishing without ending must never freeze the snapshot) or when asked (`fresh`) the whole closure is listed and verified. A change gives a new generation, a line in the generation log and a new digest; no change costs one journal read. Returns what happened; the caller holds the lock. */
 export async function snapshotAdvanceV1(request:Readonly<{root:string;base:string}>,ports:SnapshotAdvancePortsV1={},declared:SnapshotPolicyV1=rules):Promise<SnapshotAdvanceV1>{
  const now=ports.now??Date.now,began=now(),root=resolve(request.root),paths=snapshotBasePathsV1(request.base,declared),heavy=ports.heavyMembers??(await import("../../🚉️land/🟦️.ts")).readLandPolicyV1().overlay.heavyMembers,read=ports.journal??journalReadV1;
- const saved=readState(paths.state),recovered=saved!==undefined&&saved.updating===true&&ports.store!==undefined?await recoverBaseV1(paths,saved,ports.signal):undefined,state=recovered?.state??saved,redo=recovered?.touched??[],phase=ports.phase??(()=>{});
+ const saved=readState(paths.state),recovered=saved!==undefined&&saved.updating===true&&ports.store!==undefined?await recoverBaseV1(paths,saved,ports.signal):undefined,verify=saved!==undefined&&saved.updating===true&&ports.store!==undefined&&recovered===undefined?await recoverVerificationV1(paths,saved,ports.signal):undefined,state=verify??recovered?.state??saved,redo=recovered?.touched??[],phase=ports.phase??(()=>{});
  const heard=ports.store===undefined?undefined:await profilePhaseV1("snapshot.feed.ask",()=>(ports.feed??((where,token,signal)=>snapshotFeedAskV1(where,token,signal,declared.feed as never)))(root,state?.feed??"",ports.signal)),
   viaFeed=heard?.paths!==undefined&&state?.feed!==undefined&&ports.fresh!==true&&state.updating!==true,feed=heard===undefined?{}:{feed:heard.token};
  const stale=ports.store===undefined||state===undefined||state.updating===true||ports.fresh===true||!existsSync(paths.directory)||!viaFeed&&began-state.verifiedAtMs>declared.incremental.fullVerifySeconds*1000||!existsSync(paths.manifest),
-  limits=stale||state?.workspaceRoots===undefined?snapshotEffectiveLimitsV1(root,declared):snapshotLimitsWithRootsV1(declared,state.workspaceRoots),workspaceRoots=limits.roots.filter(name=>!declared.roots.includes(name)),dueFull=stale||state?.closure!==closureKey(limits,heavy);
+  limits=stale||state?.workspaceRoots===undefined?snapshotEffectiveLimitsV1(root,declared):snapshotLimitsWithRootsV1(declared,state.workspaceRoots),workspaceRoots=limits.roots.filter(name=>!declared.roots.includes(name)),dueFull=stale||verify!==undefined||state?.closure!==closureKey(limits,heavy);
  let updating=false;
  const beginUpdate=()=>{
   if(updating)return;
@@ -281,12 +298,18 @@ export async function snapshotAdvanceV1(request:Readonly<{root:string;base:strin
  };
  const settle=():void=>{rmSync(paths.intent,{force:true});rmSync(paths.backup,{force:true});};
  if(dueFull){
-  settle();
+  if(verify===undefined){
+   settle();
+   if(state!==undefined&&state.updating!==true&&existsSync(paths.manifest)){
+    const temporary=paths.backup+"."+process.pid+".tmp";
+    try{copyFileSync(paths.manifest,temporary,constants.COPYFILE_FICLONE);renameSync(temporary,paths.backup);}finally{rmSync(temporary,{force:true});}
+   }
+  }else rmSync(paths.intent,{force:true});
   const start=ports.store===undefined?undefined:read(ports.store,state?.cursor),changedPaths:string[]=[];
   beginUpdate();
   if(state?.updating)snapshotWriteAtomicV1(paths.manifest,JSON.stringify({version:1,open:true,entries:{}}));
   const receipt=await snapshotCaptureV1({root,lane:limits.incremental.lane},{...ports,base:request.base,heavyMembers:heavy,link:async()=>{},changed:(copied,removed)=>{changedPaths.push(...copied,...removed);}},limits);
-  const unresolved=Object.entries(state?.pending??{}).filter(([path,row])=>!pendingSettledV1(root,path,row)),generation=(state?.generation??0)+1,from=appendChangelog(paths,generation,changedPaths,state===undefined||state.updating===true,state,limits);
+  const unresolved=Object.entries(state?.pending??{}).filter(([path,row])=>!pendingSettledV1(root,path,row)),generation=(state?.generation??0)+1,from=appendChangelog(paths,generation,changedPaths,state===undefined||state.updating===true||verify!==undefined,state,limits);
   snapshotWriteAtomicV1(paths.state,JSON.stringify({version:1,generation,digest:receipt.digest,files:receipt.files,cursor:state?.cursor??start?.cursor??{},verifiedAtMs:now(),...receipt.consistent?{advancedAtMs:began}:{},changelogFrom:from,closure:closureKey(limits,heavy),workspaceRoots,...feed,...unresolved.length?{pending:Object.fromEntries(unresolved)}:{}} satisfies SnapshotBaseStateV1));
   settle();
   return {generation,digest:receipt.digest,files:receipt.files,via:"listing",changed:receipt.copied+receipt.removed,rounds:receipt.rounds,consistent:receipt.consistent,...receipt.moved===undefined?{}:{moved:receipt.moved},seconds:Math.round((now()-began)/10)/100,lagSeconds:0,pending:unresolved.length,witnessed:true,witness:"scan",missed:0};

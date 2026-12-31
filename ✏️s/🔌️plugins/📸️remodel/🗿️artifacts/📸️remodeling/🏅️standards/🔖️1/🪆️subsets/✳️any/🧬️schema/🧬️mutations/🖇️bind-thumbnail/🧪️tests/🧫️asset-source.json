@@ -1,0 +1,42 @@
+{
+  "assets": [
+    {
+      "asset": "a",
+      "source": "image:aaa"
+    },
+    {
+      "asset": "b",
+      "source": "image:bbb"
+    },
+    {
+      "asset": "z",
+      "source": "image:aaa"
+    }
+  ],
+  "cases": [
+    {
+      "asset": "a",
+      "found": true,
+      "ordinal": 0,
+      "source": "image:aaa"
+    },
+    {
+      "asset": "b",
+      "found": true,
+      "ordinal": 1,
+      "source": "image:bbb"
+    },
+    {
+      "asset": "c",
+      "found": false,
+      "ordinal": 2,
+      "source": null
+    },
+    {
+      "asset": "z",
+      "found": true,
+      "ordinal": 2,
+      "source": "image:aaa"
+    }
+  ]
+}

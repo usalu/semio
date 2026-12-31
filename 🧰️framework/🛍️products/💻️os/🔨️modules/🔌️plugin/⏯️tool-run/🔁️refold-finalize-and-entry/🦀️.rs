@@ -154,10 +154,15 @@ pub struct ToolRunFinalize<A: ArtifactApp> {
     pub publication: Option<store::os_store::one_item_publication::ArtifactStoreBatchPublication<A::Snapshot, A::Mutation>>,
     pub ingress: ToolRunPublicationIngress,
     pub rejected: bool,
+    pub restart_for_child_inputs: bool,
     pub retracted: u32,
     pub published: bool,
     /// ⌛️ Driver turns this accept has spent waiting, bounded by `TOOL_RUN_ACCEPT_WAIT_TURNS_MAX`.
     pub waited: u32,
+}
+
+pub(crate) fn tool_run_abort_publishing(published: bool, phase: Option<store::os_store::one_item_publication::ArtifactStoreOneItemPublicationPhase>) -> bool {
+    published || phase.is_some_and(|phase| !matches!(phase, store::os_store::one_item_publication::ArtifactStoreOneItemPublicationPhase::Preparing | store::os_store::one_item_publication::ArtifactStoreOneItemPublicationPhase::PreparingCursor | store::os_store::one_item_publication::ArtifactStoreOneItemPublicationPhase::PreflightingCommit))
 }
 
 #[doc(hidden)]
@@ -172,6 +177,8 @@ pub struct ToolRunEntry<A: ArtifactApp> {
     pub identity: ToolRunIdentity,
     pub base: Arc<A::Snapshot>,
     pub base_generation: u64,
+    pub child_inputs: Option<(u64, [u8; 32])>,
+    pub restarting_child_inputs: bool,
     pub settings_generation: (u64, u64),
     pub settings_values: ToolRunSettingsValues,
     pub window: Option<(String, String)>,
@@ -235,6 +242,15 @@ fn merge_framework_steps(native: &mut ToolRunStepRing, framework: &ToolRunStepRi
 }
 
 impl<A: ArtifactApp> ToolRunEntry<A> {
+    /// 🪆️ Whether the provisional result still belongs to the live child content root.
+    pub fn child_inputs_current(&self, generation: u64) -> bool {
+        !self.restarting_child_inputs && self.child_inputs.is_none_or(|(captured, _)| captured == generation)
+    }
+
+    /// 🛑️ Whether this run's publication has passed its cancellable boundary.
+    pub fn abort_publishing(&self) -> bool {
+        self.finalize.as_ref().is_some_and(|finalize| tool_run_abort_publishing(finalize.published, finalize.publication.as_ref().map(|publication| publication.phase())))
+    }
     /// 🛣️ The lane this run occupies: the mutating lane, or its tool on its starting window when read-only.
     pub fn lane(&self) -> ToolRunLane {
         ToolRunLane { mutating: self.definition.mutating, tool_id: self.tool_id.clone(), window_id: if self.definition.mutating { None } else { self.window.as_ref().map(|(window_id, _)| window_id.clone()) } }
@@ -310,7 +326,7 @@ impl<A: ArtifactApp> ToolRunEntry<A> {
     /// 🏃️ Whether a driver turn has work for this run; a job waiting on its port is not work.
     pub fn has_pending_work(&self) -> bool {
         let stepping = self.job.is_none() || !self.port.is_waiting();
-        self.port.has_effects()
+        self.restarting_child_inputs || self.port.has_effects()
             || self.refold_is_work()
             || !self.displaced.is_empty()
             || self.member.as_ref().is_some_and(ToolRunMemberRun::is_work)

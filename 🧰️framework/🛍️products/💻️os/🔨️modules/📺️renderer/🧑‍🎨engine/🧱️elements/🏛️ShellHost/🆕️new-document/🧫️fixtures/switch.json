@@ -1,0 +1,32 @@
+{
+  "cases": [
+    {
+      "library": false,
+      "examples": 1,
+      "kind": "applied",
+      "expected": null,
+      "calls": 0
+    },
+    {
+      "library": true,
+      "examples": 0,
+      "kind": "applied",
+      "expected": null,
+      "calls": 0
+    },
+    {
+      "library": true,
+      "examples": 1,
+      "kind": "applied",
+      "expected": true,
+      "calls": 1
+    },
+    {
+      "library": true,
+      "examples": 2,
+      "kind": "rejected",
+      "expected": false,
+      "calls": 1
+    }
+  ]
+}

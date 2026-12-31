@@ -15,33 +15,52 @@ struct Reopened<P> {
     snapshot: Option<P>,
     turns: usize,
     refusal: Option<String>,
+    digest: Option<[u8; 32]>,
 }
 
 /// 🔁️ Advances the receiver for at most `cancel_after` turns, then takes the snapshot when it is ready, and closes.
 fn reopen<P: ArtifactStoreSnapshot + ArtifactPack + Send + 'static>(pack: &Vec<u8>, cancel_after: usize, grant: RetainedCloneGrant) -> Reopened<P> {
+    reopen_source(pack, cancel_after, grant, false)
+}
+
+fn reopen_source<P: ArtifactStoreSnapshot + ArtifactPack + Send + 'static>(pack: &Vec<u8>, cancel_after: usize, grant: RetainedCloneGrant, paged: bool) -> Reopened<P> {
     let stock = RetainedCloneGrant { maximum_items: usize::MAX / 2, maximum_copy_bytes: usize::MAX / 2, maximum_capacity_bytes: usize::MAX / 2, maximum_release_bytes: usize::MAX / 2, maximum_depth: 4096 };
     let mut caller = OriginalJobFixtureCaller::admit(OperationId(1), Generation(1), stock, || Some(0), u64::MAX, u64::MAX);
     // the native decoder a document load holds for its whole receipt
     let mut decoder = caller.receipted_decoder(grant);
-    let mut parent = PagedArchiveParent::<P>::new(Default::default(), None);
-    let (mut turns, mut refusal, mut snapshot) = (0, None, None);
+    let pages = semio_os_kernel::channel::archive_ingress::DocumentArchiveParentPages { pack: if paged { semio_os_kernel::channel::archive_ingress::DocumentArchivePages::try_from_slice(pack).unwrap() } else { Default::default() }, spr: Default::default() };
+    let inline = (!paged).then(|| pack.clone());
+    let inline_address = inline.as_ref().map(|bytes| bytes.as_ptr());
+    let mut parent = PagedArchiveParent::<P>::from_command(pages, inline);
+    let (mut turns, mut refusal, mut snapshot, mut digest) = (0, None, None, None);
+    assert!(parent.take_verified_pack().is_err());
     // the loop of the mounted host: advance until the receiver is ready, else it ends with a refusal
     while turns < cancel_after && refusal.is_none() && !parent.receiver_ready() {
         let mut failure = None;
         caller
             .turn_with_decoder(grant, &mut decoder, |cx| {
-                Ok(parent.advance(Some(pack), cx).unwrap_or_else(|refused| {
+                Ok(parent.advance(cx).unwrap_or_else(|refused| {
                     failure = Some(refused.primary.message().to_string());
                     RetainedCloneProgress::default()
                 }))
             })
             .expect("receiving turn");
         refusal = failure;
+        if !parent.receiver_ready() { assert!(parent.take_verified_pack().is_err()); }
         turns += 1;
         assert!(turns < TURNS, "the receiver does not end");
     }
     if parent.receiver_ready() && turns < cancel_after {
         parent.take_initial(&mut snapshot, grant).expect("take the snapshot");
+        let (original, actual_digest) = parent.take_verified_pack().expect("take the verified original Pack");
+        assert_eq!(original.to_vec(), *pack);
+        if let Some(address) = inline_address { assert_eq!(original.contiguous().unwrap().as_ptr(), address); }
+        if let semio_os_kernel::os_vcs::io::binary::genesis::ArtifactGenesisPack::Paged(mut pages) = original {
+            while !pages.cold_retire_page(usize::MAX).expect("test Pack retirement").terminal {}
+        }
+        assert_eq!(actual_digest, *semio_framework_hash::hash(pack).as_bytes());
+        assert!(parent.take_verified_pack().is_err(), "one original Pack transfers only once");
+        digest = Some(actual_digest);
     }
     for _ in 0..64 {
         if !parent.has_receiver() {
@@ -55,11 +74,12 @@ fn reopen<P: ArtifactStoreSnapshot + ArtifactPack + Send + 'static>(pack: &Vec<u
             .expect("closing turn");
     }
     assert!(!parent.has_receiver(), "the receiver closes after {turns} turns");
+    parent.retire_source_cold_for_test();
     drop(parent);
     caller.close_decoder(&mut decoder, grant);
     drop(decoder);
     caller.retire(stock);
-    Reopened { snapshot, turns, refusal }
+    Reopened { snapshot, turns, refusal, digest }
 }
 
 /// 🧱️ How a family's Pack tells a truncation: its own framing does (`Framed`), or the Pack is the file itself (`Raw`), any
@@ -174,4 +194,24 @@ fn a_receiver_that_cannot_advance_is_refused() {
     let starved = reopen::<TxtSnapshot>(&pack, TURNS, RetainedCloneGrant { maximum_capacity_bytes: 1, ..PRODUCTION });
     assert!(starved.snapshot.is_none());
     assert!(starved.refusal.as_deref().is_some_and(|reason| reason.contains("cannot be reopened")), "{:?}", starved.refusal);
+}
+
+/// 🔏️ Both retained Pack forms transfer only their complete original digest.
+#[test]
+fn verified_pack_digest_matches_independent_vectors() {
+    use semio_s_artifact_stdio_binary_snapshot::standards::v_raw::subsets::any::schema::snapshot::BinarySnapshot;
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🗃️document/🗄️document-archive-load/🧪️tests/📥️pack-digest.json")).unwrap();
+    for row in fixture["cases"].as_array().unwrap().iter().filter(|row| row["length"].as_u64() != Some(0)) {
+        let length = row["length"].as_u64().unwrap() as usize;
+        let bytes: Vec<u8> = (0..length).map(|index| (index.wrapping_mul(73).wrapping_add(19) % 256) as u8).collect();
+        let expected: Vec<u8> = row["blake3"].as_array().unwrap().iter().map(|value| value.as_u64().unwrap() as u8).collect();
+        for paged in [false, true] {
+            let reopened = reopen_source::<BinarySnapshot>(&bytes, TURNS, PRODUCTION, paged);
+            assert_eq!(reopened.refusal, None);
+            assert_eq!(reopened.snapshot.unwrap().bytes, bytes);
+            assert_eq!(reopened.digest.unwrap().as_slice(), expected);
+            let cancelled = reopen_source::<BinarySnapshot>(&bytes, 1, PRODUCTION, paged);
+            assert!(cancelled.snapshot.is_none() && cancelled.digest.is_none());
+        }
+    }
 }

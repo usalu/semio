@@ -1,0 +1,27 @@
+[
+  {
+    "name": "stock copy removed",
+    "stockKind": 0,
+    "stockCopy": 1,
+    "afterCounts": [
+      1
+    ],
+    "stockMapping": [
+      0
+    ],
+    "keepsPlacement": false
+  },
+  {
+    "name": "stock kind removed",
+    "stockKind": 1,
+    "stockCopy": 0,
+    "afterCounts": [
+      2
+    ],
+    "stockMapping": [
+      0,
+      null
+    ],
+    "keepsPlacement": false
+  }
+]

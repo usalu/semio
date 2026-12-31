@@ -1,0 +1,42 @@
+{
+  "cases": [
+    {
+      "id": "corrupt-saved",
+      "mime": "image/jpeg",
+      "kind": "image",
+      "chunks": 1,
+      "saved": true,
+      "expected": true
+    },
+    {
+      "id": "no-saved",
+      "mime": "image/png",
+      "kind": "image",
+      "chunks": 1,
+      "saved": false,
+      "expected": true
+    },
+    {
+      "id": "unsupported",
+      "mime": "image/webp",
+      "kind": "image",
+      "chunks": 1,
+      "saved": false,
+      "expected": false
+    },
+    {
+      "id": "empty",
+      "mime": "image/png",
+      "kind": "image",
+      "chunks": 0,
+      "saved": false,
+      "expected": false
+    }
+  ],
+  "corruptPng": [
+    1,
+    2,
+    3,
+    4
+  ]
+}

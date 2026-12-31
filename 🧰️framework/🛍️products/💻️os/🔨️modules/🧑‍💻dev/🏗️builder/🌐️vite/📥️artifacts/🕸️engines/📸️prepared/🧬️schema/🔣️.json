@@ -61,6 +61,14 @@
             "producer": "browser-module"
           },
           {
+            "variant": "shooting",
+            "id": "spatial-session",
+            "sourceOwner": "✏️s/🔨️modules/🌐️spatial-kernel/⚙️engine/🧠️semio/🌊️session/📦️packages/🦀️rust",
+            "manifest": "✏️s/🔨️modules/🌐️spatial-kernel/⚙️engine/🧠️semio/🌊️session/🧩️component/📦️packages/🦀️rust/Cargo.toml",
+            "package": "semio-s-spatial-kernel-semio-session-component",
+            "producer": "browser-module"
+          },
+          {
             "variant": "cad",
             "id": "spatial-session",
             "sourceOwner": "✏️s/🔨️modules/🌐️spatial-kernel/⚙️engine/🧠️semio/🌊️session/📦️packages/🦀️rust",

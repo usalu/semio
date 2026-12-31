@@ -1,0 +1,1 @@
+{"type":"object","additionalProperties":false,"required":["package","exports","maximumItems","maximumEntryBytes"],"properties":{"package":{"type":"string"},"exports":{"type":"array","items":{"type":"string"}},"maximumItems":{"type":"integer","minimum":1},"maximumEntryBytes":{"type":"integer","minimum":1}}}

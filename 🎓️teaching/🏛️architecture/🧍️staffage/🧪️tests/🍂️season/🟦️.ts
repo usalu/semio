@@ -8,13 +8,14 @@ import { readFileSync } from "node:fs";
 import { defineTestAdapter } from "@semio-tech/framework/test/adapter";
 import type { Asset, Material, VolumeSolid } from "../../🧬️schema/🟦️.ts";
 import type { Season, SeasonDocument } from "../../🧬️schema/🍂️season/🟦️.ts";
-import { fallbackIn, holdsSolid, kinOf, organsOf, seasonedAsset, seasonedRendition, ranksOf } from "../../🔨️modules/🍂️season/🟦️.ts";
-import { Palette, appearancesOf, courseAt, heirsOf } from "../../🔨️modules/🍂️season/🎚️state/🟦️.ts";
+import { fallbackIn, holdsSolid, kinOf, organsOf, seasonedAsset, seasonedRendition, ranksOf, redyedIn, standInLook, standingFor } from "../../🔨️modules/🍂️season/🟦️.ts";
+import { LEAFY_KINDS, Palette, appearancesOf, courseAt, heirsOf } from "../../🔨️modules/🍂️season/🎚️state/🟦️.ts";
 import { axisOf, girthed, measureOf, resized } from "../../🔨️modules/🍂️season/🧊️solids/🟦️.ts";
 import { attachmentsOf, detached } from "../../🔨️modules/🍂️season/🧲️attachment/🟦️.ts";
 import { Stack, sceneIn } from "../../🔨️modules/🍂️season/🔭️standing/🟦️.ts";
-import { bearersOf, mostWorn, onPlane, scaled, surfaceOf } from "../../🔨️modules/🍂️season/✏️drawing/🟦️.ts";
-import { SEASON_WORDS, greyIssues, seasonIssues, seasonValidator, styleIssues, outlivedIssues } from "../../🔨️modules/🍂️season/🩺️check/🟦️.ts";
+import { bearersOf, bladeWidth, mostWorn, onPlane, scaled, surfaceOf } from "../../🔨️modules/🍂️season/✏️drawing/🟦️.ts";
+import { SEASON_WORDS, greyIssues, seasonIssues, seasonValidator, styleIssues, outlivedIssues, renditionsOf } from "../../🔨️modules/🍂️season/🩺️check/🟦️.ts";
+import { outliving, stemGaps, thinPens } from "../../🔨️modules/🍂️season/🩺️check/🎭️rendition/🟦️.ts";
 import { meanWidth } from "../../🔨️modules/🎨️depiction/🖌️paint/🟦️.ts";
 import { copyMesh } from "../../🔨️modules/🧊️volume/🥽️posed/🟦️.ts";
 
@@ -234,13 +235,13 @@ export default defineTestAdapter({
         const body = asset.volumes["50"].status === "authored" ? asset.volumes["50"].body : [];
         const own = asset.representations["50"].status === "authored" ? (asset.representations["50"].geometry.elevation ?? []) : [];
         const untouched = own.filter((shape) => shape.filled && shape.kind !== "body" && !season.tissues.some((tissue) => bearersOf(body, shape, shape.material).some((solid) => holdsSolid(tissue, solid)))).map((shape) => shape.id);
-        const lost = season.stages.flatMap(({ stage }) => {
+        const kept = season.stages.map(({ stage }) => {
           const made = seasonedAsset(asset, season, stateOf(stage)).representations["50"];
           const drawn = new Set(made.status === "authored" ? (made.geometry.elevation ?? []).map((shape) => shape.id) : []);
-          return untouched.filter((id) => !drawn.has(id)).map((id) => `${stage}/${id}`);
+          return [stage, untouched.filter((id) => drawn.has(id))];
         });
         assert.ok(untouched.length > 0);
-        return agree(lost, fx.expected.kept);
+        return agree(kept, fx.expected.kept);
       },
     },
     plane: {
@@ -279,17 +280,79 @@ export default defineTestAdapter({
         const plant = read(`../../🗂️catalog/🌳️vegetation/${given.asset}/🔣️.json`).asset as Asset;
         const year = (read(`../../🗂️catalog/🌳️vegetation/${given.asset}/🍂️season/🔣️.json`) as SeasonDocument).season;
         const authored = plant.volumes["50"].status === "authored" ? plant.volumes["50"].body : [];
+        const rows: [string, string, string | null][] = [];
         const off = (given.stages as string[]).flatMap((stage) => {
           const made = seasonedAsset(plant, year, { ...fx.stages.state, stage });
           const worn = new Map((made.volumes["50"].status === "authored" ? made.volumes["50"].body : []).map((solid) => [solid.id, solid.material]));
           const drawn = made.representations["50"].status === "authored" ? (made.representations["50"].geometry[given.view as "elevation"] ?? []) : [];
-          return drawn.filter((shape) => shape.filled && shape.kind !== "body" && shape.material !== undefined && surfaceOf(authored, shape, undefined).some((solid) => worn.has(solid.id) && year.tissues.some((tissue) => holdsSolid(tissue, solid)) && worn.get(solid.id) !== shape.material && surfaceOf(authored, shape, undefined).length === 1)).map((shape) => `${stage}/${shape.id}`);
+          for (const shape of plant.representations["50"].status === "authored" ? (plant.representations["50"].geometry[given.view as "elevation"] ?? []) : []) {
+            const [solid, ...others] = surfaceOf(authored, shape, shape.material);
+            if (shape.filled && shape.material !== undefined && solid !== undefined && others.length === 0 && year.tissues.some((tissue) => holdsSolid(tissue, solid))) rows.push([stage, shape.id, worn.get(solid.id) ?? null]);
+          }
+          const wanted = new Map(rows.filter(([at]) => at === stage).map(([, id, material]) => [id, material]));
+          return drawn.filter((shape) => shape.filled && (wanted.get(shape.id) ?? shape.material) !== shape.material).map((shape) => `${stage}/${shape.id}`);
         });
-        return agree(off, fx.expected.mixed);
+        assert.ok(rows.length > 0);
+        return agree({ worn: rows, off }, fx.expected.mixed);
       },
     },
     outlived: {
-      subject: () => agree((fx.outlived.assets as string[]).flatMap((id) => outlivedIssues(read(`../../🗂️catalog/🌳️vegetation/${id}/🔣️.json`).asset as Asset, (read(`../../🗂️catalog/🌳️vegetation/${id}/🍂️season/🔣️.json`) as SeasonDocument).season)), fx.expected.outlived),
+      subject: () => {
+        const stale: string[] = [];
+        const plants = (fx.outlived.plants as { asset: string; stages: string[]; scales: (50 | 100 | 200 | 500)[] }[]).flatMap(({ asset: id, stages, scales }) => {
+          const plant = read(`../../🗂️catalog/🌳️vegetation/${id}/🔣️.json`).asset as Asset;
+          const year = (read(`../../🗂️catalog/🌳️vegetation/${id}/🍂️season/🔣️.json`) as SeasonDocument).season;
+          const leafy = new Set(plant.thermal.regions.filter((region) => LEAFY_KINDS.test(region.kind)).map((region) => region.material));
+          const renditions = [...renditionsOf(id)].sort((a, b) => (a.entry.id < b.entry.id ? -1 : 1));
+          stale.push(...outlivedIssues(plant, year, stages, scales));
+          return stages.flatMap((stage) => {
+            const state = { ...fx.stages.state, stage };
+            const made = seasonedAsset(plant, year, state);
+            return scales.map((scale) => {
+              const [authored, now] = [plant.volumes[`${scale}`], made.volumes[`${scale}`]];
+              assert.ok(authored.status === "authored" && now.status === "authored");
+              const there = new Set(now.body.map((solid) => solid.id));
+              const left = authored.body.filter((solid) => leafy.has(solid.material) && there.has(solid.id)).length;
+              const bare = left > 0 ? null : renditions.flatMap(({ entry, rendition }) => {
+                const own = rendition.volumes[`${scale}`];
+                if (own === undefined) return [];
+                const stay = new Set(seasonedRendition(rendition, plant, year, state).volumes[`${scale}`]!.body.map((solid) => solid.id));
+                return [[entry.id, own.body.filter((solid) => leafy.has(solid.material) && stay.has(solid.id)).length]];
+              });
+              return [id, stage, scale, left, bare];
+            });
+          });
+        });
+        return agree({ plants, stale }, fx.expected.outlived);
+      },
+    },
+    standing: {
+      subject: () => {
+        const given = fx.standing;
+        const kin = (given.solids as { material: string; bone: string; at: [number, number, number]; size: number; tissue?: string }[]).map(({ tissue, ...entry }) => ({ ...entry, ...(tissue === undefined ? {} : { tissue: { id: tissue } as never }) }));
+        return agree((given.asked as { material: string; bone: string; at: [number, number, number]; size: number }[]).map((solid) => kinOf(standingFor(kin, solid.material, new Set(given.leafy)), solid, solid.at, solid.size)?.id ?? null), fx.expected.standing);
+      },
+    },
+    outliving: {
+      subject: () => agree((fx.outliving.cases as { plant: VolumeSolid[]; left: string[]; own: VolumeSolid[]; kept: string[] }[]).map(({ plant, left, own, kept }) => outliving(plant, new Set(left), own, new Set(kept), new Set(fx.outliving.leafy))), fx.expected.outliving),
+    },
+    stems: {
+      subject: () => {
+        const rings = (groups: [number, number][][][]) => groups.map((group) => group.map((ring) => ring.map(([x, y]) => ({ x, y }))));
+        return agree((fx.stems as { wood: [number, number][][][]; drawn: [number, number][][][]; top: number; bands: number }[]).map(({ wood, drawn, top, bands }) => stemGaps(rings(wood), rings(drawn), top, bands).map(round)), fx.expected.stems);
+      },
+    },
+    pens: {
+      subject: () => agree(thinPens(fx.pens), fx.expected.pens),
+    },
+    blades: {
+      subject: () => agree((fx.blades as VolumeSolid[]).map((solid) => round(bladeWidth(solid, QUALITY))), fx.expected.blades),
+    },
+    standins: {
+      subject: () => agree((fx.standins as { share: number; size: number; each: number; count: number }[]).map(({ each, count, ...look }) => { const { share, size } = standInLook(look, each, count); return [round(share), round(size)]; }), fx.expected.standins),
+    },
+    dyes: {
+      subject: () => agree((fx.dyes as [string | null, string, string][]).map(([before, after, own]) => redyedIn(before ?? undefined, after, own)), fx.expected.dyes),
     },
     ranks: {
       subject: () => {

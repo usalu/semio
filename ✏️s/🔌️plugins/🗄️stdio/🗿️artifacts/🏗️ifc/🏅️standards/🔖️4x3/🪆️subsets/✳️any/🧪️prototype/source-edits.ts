@@ -121,19 +121,6 @@ async function planIfc4x3SourceInternal(diffs: readonly IfcDiff[], control: IfcI
 /** 🪶 Plan the existing untyped source lane. */
 export async function planIfc4x3Source(diffs:readonly IfcDiff[],control:IfcIoControl={}):Promise<SourcePlan|undefined>{return planIfc4x3SourceInternal(diffs,control);}
 
-async function statementEnd(reader: IfcStepReader): Promise<void> {
-  while (reader.at < reader.text.length) {
-    const char = reader.text[reader.at];
-    if (char === ";") { reader.at++; return; }
-    if (char === "'") await reader.string();
-    else if (char === '"') await reader.value(0);
-    else if (reader.text.startsWith("/*", reader.at)) await reader.skip();
-    else reader.at++;
-    if (reader.at % 4096 === 0) await reader.checkpoint("source-edit-scan");
-  }
-  reader.fail("step.syntax", "Expected statement terminator");
-}
-
 function sectionStationMeasure(value:IfcValue):boolean {
   if(value.kind!=="typedValue"||value.value.name!=="IFCLENGTHMEASURE"||value.value.items.length!==1)return false;
   const item=value.value.items[0];
@@ -210,7 +197,7 @@ async function inspectFileNameFirst(reader: IfcStepReader, replacement: IfcValue
   const start = reader.origin(), before = await reader.value(0);
   if (before.kind !== "string" || replacement.kind !== "string") return false;
   if (!equalIfcValue(before, replacement)) output.push({ start, end: reader.source.offset(reader.at - 1) + 1, text: writeIfcStepValue(replacement) });
-  await statementEnd(reader);
+  await reader.skipStatementTail("source-edit-scan");
   return true;
 }
 
@@ -248,7 +235,7 @@ export async function inspectIfc4x3Source(text: string, requested: SourcePlan, o
         if (!await inspectFileName(reader, requested.fileName, output, control)) return;
       } else if (key === "FILE_NAME" && requested.fileNameFirst) {
         if (!await inspectFileNameFirst(reader, requested.fileNameFirst, output)) return;
-      } else await statementEnd(reader);
+      } else await reader.skipStatementTail("source-edit-scan");
     }
     await reader.take("ENDSEC");
     await reader.take(";");
@@ -264,10 +251,10 @@ export async function inspectIfc4x3Source(text: string, requested: SourcePlan, o
       const slots = requested.entities.get(id);
       if (requested.removed?.has(id)) {
         if (slots) return;
-        await statementEnd(reader);
+        await reader.skipStatementTail("source-edit-scan");
         output.push({ start, end: reader.source.offset(reader.at - 1) + 1, text: "" });
       } else {
-        if (!slots) { await statementEnd(reader); continue; }
+        if (!slots) { await reader.skipStatementTail("source-edit-scan"); continue; }
         if (await reader.is("(")) return;
         const name=await reader.word(),expected=requested.typedPropertyBefore?.get(id),quantityName=requested.reportedQuantities?.get(id),quantityLength=quantityName!==undefined;
         if(quantityLength&&(name!==quantityName||slots.size!==1||!slots.has(3)))return;

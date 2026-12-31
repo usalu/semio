@@ -7,5 +7,7 @@ pub fn inverse<Op>(payload: &super::ChangeRules, base: &Nest3dSnapshot) -> Resul
 where
     Op: From<crate::schema::mutations::change_rules::ChangeRules>,
 {
-    Ok(vec![ChangeRules { rules: base.rules.clone() }.into()])
+    let mut rules = base.rules.clone();
+    if !payload.edit.apply(&mut rules) || rules == base.rules || rules.validate().is_err() { return Ok(Vec::new()); }
+    Ok(vec![ChangeRules { edit: payload.edit.inverse() }.into()])
 }

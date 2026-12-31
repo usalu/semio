@@ -120,15 +120,68 @@ pub struct World {
     widest_gap: f64,
 }
 
+pub(crate) struct WorldPreparation {
+    items: Vec<Item>,
+    sizes: Vec<f64>,
+    part: usize,
+    widest_gap: f64,
+    done: bool,
+}
+
+impl WorldPreparation {
+    pub(crate) fn new() -> Self { Self { items: Vec::new(), sizes: Vec::new(), part: 0, widest_gap: 0.0, done: false } }
+
+    pub(crate) fn retired(&self) -> bool { self.items.is_empty() && self.sizes.is_empty() }
+
+    pub(crate) fn retire_one(&mut self) -> bool { self.items.pop().is_some() || self.sizes.pop().is_some() }
+
+    pub(crate) fn advance(&mut self, model: &Model, budget: usize) -> (usize, bool) {
+        let mut spent = 0;
+        while spent < budget && !self.done {
+            if let Some(&instance) = model.instances.get(self.items.len()) {
+                let bounds = model.parts[instance.part as usize].base.bounds;
+                self.items.push(Item { instance, hold: Hold::Free, place: None, removed: false });
+                self.sizes.push(bounds.width().max(bounds.height()));
+            } else if self.part < model.parts.len() {
+                self.widest_gap = self.widest_gap.max(model.gap(self.part, self.part));
+                self.part += 1;
+            } else {
+                self.sizes.sort_by(f64::total_cmp);
+                self.done = true;
+            }
+            spent += 1;
+        }
+        (spent, self.done)
+    }
+
+    pub(crate) fn into_world(self) -> World {
+        assert!(self.done);
+        let cell = self.sizes.get(self.sizes.len() / 2).copied().unwrap_or(1.0);
+        World { items: self.items, sheets: Vec::new(), limits: Vec::new(), cell, widest_gap: self.widest_gap }
+    }
+}
+
 impl World {
+    pub(crate) fn retired(&self) -> bool {
+        self.items.is_empty() && self.sheets.is_empty() && self.limits.is_empty()
+    }
+
+    pub(crate) fn retire_one(&mut self) -> bool {
+        if self.items.pop().is_some() { return true; }
+        if let Some(sheet) = self.sheets.last_mut() {
+            if sheet.grid.cells.pop().is_some() { return true; }
+            self.sheets.pop();
+            return true;
+        }
+        if self.limits.pop().is_some() { return true; }
+        false
+    }
+
     /// 🆕️ Every instance unplaced, no sheet open.
     pub fn new(model: &Model) -> Self {
-        let items = model.instances.iter().map(|&instance| Item { instance, hold: Hold::Free, place: None, removed: false }).collect();
-        let mut sizes: Vec<f64> = model.instances.iter().map(|i| model.parts[i.part as usize].base.bounds).map(|b| b.width().max(b.height())).collect();
-        sizes.sort_by(f64::total_cmp);
-        let cell = sizes.get(sizes.len() / 2).copied().unwrap_or(1.0);
-        let widest_gap = (0..model.parts.len()).map(|p| model.gap(p, p)).fold(0.0, f64::max);
-        Self { items, sheets: Vec::new(), limits: Vec::new(), cell, widest_gap }
+        let mut preparation = WorldPreparation::new();
+        while !preparation.advance(model, usize::MAX).1 {}
+        preparation.into_world()
     }
 
     /// 🔎️ Index of the open sheet with this identity.
@@ -150,6 +203,18 @@ impl World {
         self.take(item);
         self.sheets[placed.sheet].grid.insert(item as u32, placed.bounds());
         self.items[item].place = Some(placed);
+    }
+
+    /// 🧺️ Removes selected items and makes restored items available to the constructor.
+    pub(crate) fn amend_exclusions(&mut self, exclude: &[usize], restore: &[usize]) {
+        for &item in exclude {
+            self.take(item);
+            self.items[item].hold = Hold::Free;
+            self.items[item].removed = true;
+        }
+        for &item in restore {
+            self.items[item].removed = false;
+        }
     }
 
     /// 🫳️ Lifts an item off its sheet.
@@ -248,7 +313,11 @@ impl World {
                 let id = world.sheets.get(r.size(usize::MAX)?).map(|s| s.id).ok_or(BROKEN)?;
                 let (x, y, angle) = (r.real()?, r.real()?, r.real()?);
                 let mirrored = r.byte()? != 0;
-                world.put_pose(model, item, id, PlanarPose { x, y, angle, mirrored });
+                let pose = PlanarPose { x, y, angle, mirrored };
+                if !pose.finite() {
+                    return Err(BROKEN);
+                }
+                world.put_pose(model, item, id, pose);
             }
         }
         Ok(world)

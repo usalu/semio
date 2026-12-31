@@ -1,0 +1,5 @@
+# Cone base-trim section coverage
+
+The neutral cone case table retains the horizontal and outside cases and adds vertical, oblique and shallow base-trimmed sections, a plane through the apex, and a vertical outside plane. The focused test intersects an independently constructed Three.js closed cone mesh with each plane, deduplicates intersections and sorts them around an interior mean in an orthonormal section-plane basis. It checks section-plane membership, finite cone bounds, legal base-chord interiors, nearest coarse Three.js boundary, section area and fan count. The vertical case explicitly requires a coarse base-chord interior. Cancellation is tested by rejecting the first cooperative slice pause.
+
+Focused managed Bun run `20261230T171151688Z-26625-3xfzif` passed 9 tests and 1,729 assertions. An initial direct area comparison with an edge-on camera failed because the sampler intentionally bounds *projected* error and collapsed that view to a valid projected triangle; an oblique camera makes the two-dimensional section area a valid independent comparison. No production cone changes or mounted rendering are claimed here.

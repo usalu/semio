@@ -44,7 +44,7 @@ impl MountedFolderArchiveLoad {
         submit: impl FnOnce(u64, &mut Option<VerifiedDocumentArchiveParent>, &mut StepContext<'_>) -> Result<bool, OriginalTurnFailure>,
         cx: &mut StepContext<'_>,
     ) -> Result<Reply, OriginalTurnFailure> {
-        if request.key.instance != live.instance_id { return Ok(Reply::Refused); }
+        if request.key.instance != live.instance_id || matches!(request.action, Action::BeginCopy { .. }) { return Ok(Reply::Refused); }
         let scoped = FolderArchiveLoadKey {
             activation: live.activation_generation,
             lifetime: live.guest_lifetime,
@@ -131,7 +131,7 @@ impl MountedFolderArchiveLoad {
                 if self.release(cx)? { Ok(Reply::Submitted) } else { Ok(Reply::Pending) }
             }
             Action::Cancel => if self.cancel(cx)? { Ok(Reply::Closed) } else { Ok(Reply::Pending) },
-            Action::Begin { .. } => unreachable!("begin is dispatched before the live exchange"),
+            Action::Begin { .. } | Action::BeginCopy { .. } => unreachable!("begin is dispatched before the live exchange"),
         }
     }
 

@@ -277,4 +277,24 @@ mod tests {
         assert!(bad.encode_pack_with(&Default::default()).is_err());
         assert!(AcousticSnapshot::from_value(bad.to_value()).is_err());
     }
+
+    #[test]
+    fn browser_scene_fixture_round_trips_through_registered_artifact_formats() {
+        let fixture: DslValue = semio_framework_pack_json::from_json_str(
+            include_str!("../../../../✏️s/🔌️plugins/🔊️acoustic/🎛️apps/acoustic/scene.fixture.json"),
+            semio_framework_pack_json::JsonMemberPolicy::Reject,
+        ).unwrap();
+        let snapshot = AcousticSnapshot { revision: 7, scene: fixture.get("scene").unwrap().clone() };
+        let text = snapshot.print_dsl();
+        let restored = AcousticSnapshot::parse_dsl(&text).unwrap();
+        let pack = restored.encode_pack_with(&Default::default()).unwrap();
+        let restored = AcousticSnapshot::decode_pack_with(&pack, &Default::default()).unwrap();
+        assert_eq!(restored, snapshot);
+        let edit = AcousticMutation { expected_revision: 7, change: temperature(25.0) };
+        let applied = <AcousticMutation as ColdMutation<AcousticSnapshot>>::diff(&edit, &restored);
+        assert!(applied.messages().is_empty());
+        assert_eq!(applied.diff().edits[0].after.revision, 8);
+        let stale = AcousticMutation { expected_revision: 6, change: temperature(25.0) };
+        assert!(!<AcousticMutation as ColdMutation<AcousticSnapshot>>::diff(&stale, &restored).messages().is_empty());
+    }
 }

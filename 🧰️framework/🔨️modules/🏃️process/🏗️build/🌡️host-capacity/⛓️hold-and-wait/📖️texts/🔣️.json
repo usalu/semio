@@ -1,0 +1,18 @@
+{
+ "version": 1,
+ "id": "host-capacity-out-of-reach",
+ "languages": [
+  "en",
+  "de"
+ ],
+ "messages": {
+  "refused": {
+   "en": "{operation} wanted {wanted} MB and needs at least {minimum} MB, but for {seconds} s this machine could at no time have given more than {possible} MB, even with every run of ours ended, so it stops waiting. Run it with fewer jobs at once, or on a machine that has the room.",
+   "de": "{operation} wollte {wanted} MB und braucht mindestens {minimum} MB, aber {seconds} s lang hätte dieser Rechner zu keinem Zeitpunkt mehr als {possible} MB vergeben können, selbst wenn jeder Lauf von uns geendet hätte; das Warten endet deshalb. Mit weniger gleichzeitigen Jobs ausführen oder auf einem Rechner, der den Platz hat."
+  },
+  "refused-elsewhere": {
+   "en": "{operation} wanted {wanted} MB and needs at least {minimum} MB, but for {seconds} s this machine could at no time have given more than {possible} MB, even with every run of ours ended, so it stops waiting. Run it with fewer jobs at once, or on a machine that has the room ({machine} has {room} MB free now).",
+   "de": "{operation} wollte {wanted} MB und braucht mindestens {minimum} MB, aber {seconds} s lang hätte dieser Rechner zu keinem Zeitpunkt mehr als {possible} MB vergeben können, selbst wenn jeder Lauf von uns geendet hätte; das Warten endet deshalb. Mit weniger gleichzeitigen Jobs ausführen oder auf einem Rechner, der den Platz hat ({machine} hat jetzt {room} MB frei)."
+  }
+ }
+}

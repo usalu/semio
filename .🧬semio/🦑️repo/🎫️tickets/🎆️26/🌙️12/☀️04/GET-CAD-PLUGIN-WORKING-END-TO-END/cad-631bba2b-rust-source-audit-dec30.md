@@ -1,0 +1,9 @@
+# CAD guest Rust source audit for 631bba2bbd27
+
+The production B-rep source resolver reached 14 files and all five solid exchange production modules. Every digest matched the managed ledger for `631bba2bbd27cd62b1de95baa17b78785e3ef375c4a44ff8ada8b055012cdfb9`. Receipt `20261230T162536611Z-91677-ekciqn` records the check. The spatial v2 reach module also contains the ArenaId import from the earlier fix, as shown in `20261230T162500053Z-90135-tiw5zi`.
+
+In the solid exchange module, Pack JSON exports the owned object and array types used by the decoder. Its member lookup and iteration types match their call sites, and the parser exposes the matching cancellation callback. The GLB attachment locator is exported and its header and payload range methods match the extractor. The typed topology constructor, loop enumeration, body merge, and label high-water signatures match the materializer. Receipts `20261230T162453032Z-89719-agtx5t`, `20261230T162525584Z-91209-3pfbbw`, and `20261230T162536605Z-91678-1s5obf` record those checks. All ten embedded Rust test fixture references are physically present. These tests are gated by `cfg(test)`, and the representation manifest includes serde_json as a dev dependency.
+
+In the spatial mesh exporter, the production v2 modules reach the expected typed B-rep pools through PreviewReach. The fold set's index is public and the called rank lookup, label insertion, and reservation methods have compatible signatures. Curve3 supports equality, and the public analytic solid methods used to identify sphere pole edges accept the supplied types. See receipts `20261230T162550785Z-92393-wqvb86`, `20261230T162559715Z-92733-niqkgv`, `20261230T162626970Z-94000-aiobyu`, and `20261230T162639199Z-94488-butip0`.
+
+The audit found no further deterministic compile blocker in the reviewed paths. No compiler was started and no product sources were edited. The native CAD Core build is the outstanding type check.

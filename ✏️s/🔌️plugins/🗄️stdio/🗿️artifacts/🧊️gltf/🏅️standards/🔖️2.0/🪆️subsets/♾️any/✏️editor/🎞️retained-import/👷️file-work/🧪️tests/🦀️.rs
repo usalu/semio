@@ -176,6 +176,14 @@ fn direct_glb_reuses_original_storage_only_when_package_resolution_is_unneeded()
             assert_eq!(candidate.document.asset.version, "2.0");
             assert_eq!(candidate.document.buffers[0].byte_length, 3);
             assert_eq!(candidate.source_form, GltfSourceForm::Glb);
+            let opaque = case["omittedOpaqueGlbChunks"].as_bool().unwrap_or_default();
+            assert_eq!(candidate.omitted_opaque_glb_chunks, opaque);
+            let (_, encoded) = case["payload"].as_str().unwrap().split_once(',').unwrap();
+            let bytes = semio_framework_io_base64::base64_standard_decode(encoded).unwrap();
+            let decoded = semio_s_artifact_stdio_gltf_model::standards::v2_0::subsets::any::io::import::decode_glb(&bytes).unwrap();
+            assert_eq!(decoded.omitted_opaque_glb_chunks, opaque);
+            assert_eq!(decoded.document, candidate.document);
+            assert_eq!(decoded.buffers, candidate.buffers);
             assert_eq!(candidate.buffers[0].as_ptr(), pointer);
             assert_eq!(candidate.buffers[0].capacity(), capacity);
             assert_eq!(candidate.buffers[0], [19, 53, 127]);
@@ -237,6 +245,7 @@ fn direct_json_resolves_two_inline_buffers_and_keeps_original_uris() {
     }
     let snapshot = work.assembled_snapshot().unwrap();
     assert_eq!(snapshot.source_form, GltfSourceForm::Json);
+    assert!(!snapshot.omitted_opaque_glb_chunks);
     assert_eq!(snapshot.buffers.len(), 2);
     for (ordinal, bytes) in snapshot.buffers.iter().enumerate() {
         let expected: Vec<u8> = law["bytes"][ordinal].as_array().unwrap().iter()

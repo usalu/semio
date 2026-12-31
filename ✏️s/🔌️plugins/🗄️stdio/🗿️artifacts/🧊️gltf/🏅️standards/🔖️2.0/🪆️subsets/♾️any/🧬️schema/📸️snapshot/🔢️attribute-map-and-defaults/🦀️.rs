@@ -33,9 +33,7 @@ pub enum GltfAttributeTree {
     Object(Vec<(String, usize)>),
 }
 
-#[cfg(test)]
-#[path = "🧪️tests/recursive-retirement.rs"]
-mod recursive_retirement_tests;
+
 
 impl semio_framework_value_native_owned::owned::tree::bulk::NativeTreeValue for GltfAttributeTree {
     type ObjectMember = usize;

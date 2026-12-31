@@ -41,7 +41,7 @@ export function readNativeOwnerCapabilities(value: unknown): NativeOwnerCapabili
 
 /** 🧭️ Receives the existing closed build orchestration caller without issuing replacement authority. */
 export interface NativeOrchestrationCallerV1 {
- readonly tool?:"nx"|"bazel";
+ readonly tool?:string;
  readonly workspaceRoot:string;
  readonly codeRoot:string;
  readonly sourceRoot?:string;

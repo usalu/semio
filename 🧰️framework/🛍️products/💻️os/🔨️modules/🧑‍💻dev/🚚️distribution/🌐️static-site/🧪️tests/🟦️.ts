@@ -429,7 +429,7 @@ test("publication refuses a journal path above the limit before staging", async 
   write(source, { "index.html": fixture.index, ...(fixture.first as Files) });
   const before = listing(target);
   await expect(publishStaticSite({ source, target, site: fixture.site, image, dryRun: true })).rejects.toThrow("Path exceeds 256 characters");
-  await expect(publishStaticSite({ source, target, site: fixture.site, image })).rejects.toThrow("Path exceeds 256 characters");
+  await expect(publishStaticSite({ source, target, site: fixture.site, image })).rejects.toMatchObject({ code: "invalid", key: "process.leases.materialized-absolute-path-exceeds-256-characters" });
   expect(listing(target)).toEqual(before);
   expect(existsSync(target + ".publishing")).toBe(false);
 });

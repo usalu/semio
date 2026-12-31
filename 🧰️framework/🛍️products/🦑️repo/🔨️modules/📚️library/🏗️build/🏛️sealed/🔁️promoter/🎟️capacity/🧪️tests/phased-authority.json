@@ -1,0 +1,9 @@
+[
+  {"name":"the publication plan does not authorize full capture during the quiet check","publish":false,"liveMb":null,"liveId":null,"outcome":"held","expect":["reserve","check:segmented","release","ended"]},
+  {"name":"verified full upgrade permits one capture","publish":true,"liveMb":5120,"liveId":"fixture","outcome":"upgraded","expect":["reserve","check:segmented","declare","upgrade","capture:full","release","ended"]},
+  {"name":"verified segmented minimum permits segmented capture","publish":true,"liveMb":2048,"liveId":"fixture","outcome":"upgraded","expect":["reserve","check:segmented","declare","upgrade","capture:segmented","release","ended"]},
+  {"name":"undersized upgraded reservation stops before capture","publish":true,"liveMb":2047,"liveId":"fixture","outcome":"upgraded","expect":["reserve","check:segmented","declare","upgrade","release","ended","refused"]},
+  {"name":"a different live reservation cannot authorize capture","publish":true,"liveMb":5120,"liveId":"other","outcome":"held","expect":["reserve","check:segmented","declare","upgrade","release","ended","refused"]},
+  {"name":"an expired reservation cannot authorize capture","publish":true,"liveMb":null,"liveId":null,"outcome":"upgraded","expect":["reserve","check:segmented","declare","upgrade","release","ended","refused"]},
+  {"name":"a waiter verdict about reuse does not confer capture authority","publish":true,"liveMb":5120,"liveId":"fixture","outcome":"reused","expect":["reserve","check:segmented","declare","upgrade","release","ended","refused"]}
+]

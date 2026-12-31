@@ -17,4 +17,12 @@ def need(loaded):
     return max(capacity["minimumMegabytes"], min(capacity["firstRunMegabytes"], margin + capacity["parentMegabytes"]))
 
 
-print(json.dumps([need(loaded) for loaded in asked["loaded"]]))
+def learns(loaded):
+    chosen = capacity["size"]["sets"][asked.get("set", 0)]
+    if loaded is None or loaded > points[-1][0]:
+        return capacity["classes"]["beyond"]
+    step = next(point[0] for point in points if point[0] >= loaded)
+    return f'{capacity["classes"]["ranged"]}:{chosen["id"]}:{step}'
+
+
+print(json.dumps([(learns if asked.get("classes") else need)(loaded) for loaded in asked["loaded"]]))

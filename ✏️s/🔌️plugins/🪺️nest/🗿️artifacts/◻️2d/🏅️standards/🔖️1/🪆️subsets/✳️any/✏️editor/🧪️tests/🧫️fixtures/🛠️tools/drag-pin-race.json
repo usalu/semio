@@ -1,0 +1,55 @@
+{
+  "part": "a",
+  "copy": 0,
+  "authoredX": 10,
+  "heldX": 31,
+  "peerX": 43,
+  "pinnedCases": [
+    [
+      false,
+      true
+    ],
+    [
+      true,
+      false
+    ]
+  ],
+  "originCases": [
+    {
+      "name": "waiting copy stays unplaced",
+      "origin": "none",
+      "current": "none",
+      "keep": true
+    },
+    {
+      "name": "peer places waiting copy",
+      "origin": "none",
+      "current": "held",
+      "keep": false
+    },
+    {
+      "name": "cancels a stale drag when a peer pins the copy",
+      "origin": "authored",
+      "current": "authored",
+      "keep": false
+    },
+    {
+      "name": "peer moves authored copy",
+      "origin": "authored",
+      "current": "peer",
+      "keep": false
+    },
+    {
+      "name": "peer unplaces authored copy",
+      "origin": "authored",
+      "current": "none",
+      "keep": false
+    },
+    {
+      "name": "peer changes target sheet copy",
+      "origin": "authored",
+      "current": "otherStockCopy",
+      "keep": false
+    }
+  ]
+}

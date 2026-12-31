@@ -27,9 +27,15 @@ export async function verifyRasterBlendPreviewV1(page:Page,gate:Gate):Promise<vo
  const artifact = page.getByRole("tab", { name: "Artifact", exact: true })
   .or(page.getByRole("button", { name: "Artifact", exact: true })).filter({ visible: true }).first();
  const inspection = page.getByRole("button", { name: "Inspection", exact: true }).filter({ visible: true }).first();
+ const pressedInspection = page.getByRole("button", { name: "Inspection", exact: true, pressed: true }).filter({ visible: true }).first();
+ const input = page.locator('[id$="raster-inspector.blendMode.input"]:visible').first();
  const show = async (open: boolean) => {
-  if ((await inspection.getAttribute("aria-pressed") === "true") !== open) await inspection.click();
-  if (open) await inspection.and(page.locator('[aria-pressed="true"]')).waitFor({ timeout: 30_000 });
+  if (open) {
+   if (!(await pressedInspection.isVisible())) await inspection.click();
+  } else if (await pressedInspection.isVisible()) {
+   await pressedInspection.click();
+   await input.waitFor({ state: "hidden", timeout: 30_000 });
+  }
  };
  const waitMode=async(mode:string)=>{const witness=await page.waitForFunction(({selector,id,mode})=>JSON.parse(document.querySelector(selector)?.getAttribute("data-layers-json")??"[]").some((layer:Layer)=>layer.id===id&&layer.blendMode===mode),{selector,id:upper.id,mode},{timeout,polling:250});await witness.dispose();};
  const choose = async (mode: { id: string; label: string }) => {
@@ -39,7 +45,6 @@ export async function verifyRasterBlendPreviewV1(page:Page,gate:Gate):Promise<vo
   await row.and(page.getByRole("treeitem", { selected: true })).waitFor({ timeout: 30_000 });
   await artifact.click();
   await show(true);
-  const input = page.locator('[id$="raster-inspector.blendMode.input"]:visible');
   try {
    await input.waitFor({ timeout: 30_000 });
   } catch (error) {

@@ -54,7 +54,14 @@ impl pack::snapshot::ArtifactDsl for RemodelingSnapshot {
             Err(_) => text,
         };
         let record = semio_framework_dsl_record::parse(body, &Self::__dsl_spec(), &semio_framework_dsl_record::ParseOptions { limits: semio_framework_diagnostic::Limits::default(), mode: semio_framework_dsl_record::SourceMode::Document })?;
-        Self::__dsl_from_record(&record)
+        let snapshot = Self::__dsl_from_record(&record)?;
+        snapshot.validate_component_assembly().map_err(|reason| semio_framework_diagnostic::TextError {
+            kind: semio_framework_value::ValueRefusalKind::InvalidValue,
+            message: format!("invalid component assembly: {reason}"),
+            span: semio_framework_diagnostic::TextSpan::at(1, 1),
+            expected: None,
+        })?;
+        Ok(snapshot)
     }
     fn print_dsl(&self) -> String {
         let body = semio_framework_dsl_record::print(&self.__dsl_to_record(), &Self::__dsl_spec(), semio_framework_dsl_record::JoinMode::Document);

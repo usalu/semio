@@ -1,10 +1,11 @@
+import{mountsBelowV1,mountStateV1,readMountTableSyncV1,type MountTableV1}from"../../../../🗻️mount-table/🟦️.ts";
 import{existsSync,lstatSync,rmSync,unlinkSync}from"node:fs";
 import{isAbsolute,join,relative,resolve,sep}from"node:path";
 import{nativeStorageForceDetachV1,nativeStorageMountPointsV1}from"../🔌️backends/📋️contract/🟦️.ts";
 import"../🔌️backends/🧩️builtin/🟦️.ts";
 
 /** 🔌️ What retiring a stale generation asks of the host: the mounted images and the detach of one. */
-export type NativeStorageStalePortV1=Readonly<{mountPoints():readonly string[];detach(mountPoint:string):void}>;
+export type NativeStorageStalePortV1=Readonly<{mountTable():MountTableV1;mountPoints():readonly string[];detach(mountPoint:string):void}>;
 /** 📋️ The top-level entries below the storage root that the stale journal describes (nested namespaces and the images below them). */
 export type NativeStorageStalePlanV1=Readonly<{targets:readonly string[]}>;
 
@@ -34,10 +35,12 @@ export async function retireStaleNativeStorageV1(root:string,journal:string,plan
   const below=()=>port.mountPoints().filter(point=>point===target||point.startsWith(target+sep)).sort((a,b)=>b.length-a.length);
   for(const point of below())port.detach(point);
   if(below().length)throw Error("Stale Native storage image still attached: "+target);
+  const table=port.mountTable(),own=mountStateV1(table,target),inside=mountsBelowV1(table,target);
+  if(own.kind!=="not-mounted"||inside.kind!=="listed"||inside.paths.length>0)throw Error("Stale Native storage namespace kept, a volume may be mounted below it: "+target+(table.kind==="unknown"?" ("+table.reason+")":""));
   rmSync(target,{recursive:true,force:true});
  }
  try{unlinkSync(journal);}catch(error){if((error as NodeJS.ErrnoException).code!=="ENOENT")throw error;}
 }
 const lstatSafe=(path:string)=>{try{return lstatSync(path);}catch{return undefined;}};
 /** 💻️ The host adapter: the mount table and the forced detach of whichever backend keeps the volume mounted. */
-export const systemNativeStorageStalePortV1:NativeStorageStalePortV1=Object.freeze({mountPoints:nativeStorageMountPointsV1,detach:nativeStorageForceDetachV1});
+export const systemNativeStorageStalePortV1:NativeStorageStalePortV1=Object.freeze({mountPoints:nativeStorageMountPointsV1,detach:nativeStorageForceDetachV1,mountTable:()=>readMountTableSyncV1()});

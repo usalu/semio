@@ -1,0 +1,867 @@
+{
+  "$schema": "../../../../🧬️schema/🌱️habitat/🔣️.json",
+  "version": "semio.staffage-habitat/v1",
+  "habitat": {
+    "asset": "olive-tree",
+    "species": "Olea europaea L.",
+    "family": "Oleaceae",
+    "habit": "evergreen",
+    "origin": {
+      "en": "Mediterranean basin; in cultivation for some 6000 years.",
+      "de": "Mittelmeerraum; seit rund 6000 Jahren in Kultur."
+    },
+    "climate": {
+      "hardinessC": -12.2,
+      "chillDays": 0,
+      "coldestMonthC": 14,
+      "warmthK": 2800,
+      "warmestMonthC": [
+        20.0,
+        32.0
+      ],
+      "precipitationMm": [
+        350,
+        1260
+      ],
+      "limitC": -7.0
+    },
+    "site": {
+      "light": "full-sun",
+      "moisture": "dry-to-fresh",
+      "soil": {
+        "en": "Deep or stony, well-drained, often calcareous soil; no waterlogging.",
+        "de": "Tiefgründiger oder steiniger, durchlässiger, oft kalkhaltiger Boden; keine Staunässe."
+      },
+      "ph": [
+        6.0,
+        8.5
+      ],
+      "elevationM": [
+        0,
+        1200
+      ],
+      "spacingM": 7.0,
+      "notes": {
+        "en": "Wants a hot, dry summer and a mild winter; in Central Europe only in a tub or at a sheltered south wall.",
+        "de": "Braucht heiße, trockene Sommer und milde Winter; in Mitteleuropa nur im Kübel oder an einer geschützten Südwand."
+      }
+    },
+    "regions": [
+      {
+        "id": "iberia",
+        "title": {
+          "en": "Iberian Peninsula",
+          "de": "Iberische Halbinsel"
+        },
+        "kind": "native",
+        "ring": [
+          [
+            -9.2,
+            37.0
+          ],
+          [
+            -8.9,
+            38.7
+          ],
+          [
+            -8.0,
+            40.0
+          ],
+          [
+            -6.8,
+            41.2
+          ],
+          [
+            -4.5,
+            40.2
+          ],
+          [
+            -2.0,
+            39.5
+          ],
+          [
+            -0.5,
+            40.8
+          ],
+          [
+            0.8,
+            41.3
+          ],
+          [
+            3.2,
+            42.3
+          ],
+          [
+            3.0,
+            41.8
+          ],
+          [
+            0.5,
+            40.5
+          ],
+          [
+            -0.2,
+            39.4
+          ],
+          [
+            0.1,
+            38.7
+          ],
+          [
+            -0.8,
+            37.6
+          ],
+          [
+            -2.2,
+            36.8
+          ],
+          [
+            -4.4,
+            36.7
+          ],
+          [
+            -5.6,
+            36.0
+          ],
+          [
+            -6.4,
+            36.8
+          ],
+          [
+            -7.4,
+            37.2
+          ],
+          [
+            -9.0,
+            37.0
+          ]
+        ]
+      },
+      {
+        "id": "france-italy",
+        "title": {
+          "en": "Southern France and Italy",
+          "de": "Südfrankreich und Italien"
+        },
+        "kind": "native",
+        "ring": [
+          [
+            3.0,
+            42.5
+          ],
+          [
+            3.5,
+            43.7
+          ],
+          [
+            5.0,
+            44.0
+          ],
+          [
+            6.5,
+            43.8
+          ],
+          [
+            7.7,
+            44.1
+          ],
+          [
+            9.5,
+            44.6
+          ],
+          [
+            11.0,
+            44.2
+          ],
+          [
+            12.3,
+            43.9
+          ],
+          [
+            13.8,
+            42.6
+          ],
+          [
+            16.2,
+            41.9
+          ],
+          [
+            18.5,
+            40.2
+          ],
+          [
+            17.0,
+            40.4
+          ],
+          [
+            16.6,
+            39.5
+          ],
+          [
+            17.1,
+            39.0
+          ],
+          [
+            16.0,
+            38.0
+          ],
+          [
+            15.7,
+            40.0
+          ],
+          [
+            14.0,
+            40.8
+          ],
+          [
+            12.2,
+            41.7
+          ],
+          [
+            10.5,
+            43.0
+          ],
+          [
+            10.0,
+            44.0
+          ],
+          [
+            8.8,
+            44.4
+          ],
+          [
+            7.5,
+            43.7
+          ],
+          [
+            6.0,
+            43.0
+          ],
+          [
+            4.5,
+            43.4
+          ]
+        ]
+      },
+      {
+        "id": "balkans-aegean",
+        "title": {
+          "en": "Balkans, Greece and Aegean coasts",
+          "de": "Balkan, Griechenland und Ägäisküsten"
+        },
+        "kind": "native",
+        "ring": [
+          [
+            13.6,
+            45.0
+          ],
+          [
+            15.3,
+            44.2
+          ],
+          [
+            17.6,
+            43.0
+          ],
+          [
+            19.3,
+            41.9
+          ],
+          [
+            20.2,
+            39.6
+          ],
+          [
+            21.7,
+            36.8
+          ],
+          [
+            23.2,
+            36.4
+          ],
+          [
+            24.1,
+            37.7
+          ],
+          [
+            23.0,
+            39.6
+          ],
+          [
+            24.5,
+            40.8
+          ],
+          [
+            26.2,
+            40.6
+          ],
+          [
+            27.5,
+            40.3
+          ],
+          [
+            27.0,
+            38.4
+          ],
+          [
+            28.0,
+            36.8
+          ],
+          [
+            30.6,
+            36.3
+          ],
+          [
+            32.5,
+            36.1
+          ],
+          [
+            36.0,
+            36.2
+          ],
+          [
+            36.2,
+            37.0
+          ],
+          [
+            31.0,
+            37.2
+          ],
+          [
+            28.8,
+            38.0
+          ],
+          [
+            29.0,
+            40.3
+          ],
+          [
+            26.0,
+            41.2
+          ],
+          [
+            22.5,
+            40.5
+          ],
+          [
+            21.5,
+            39.5
+          ],
+          [
+            19.8,
+            42.5
+          ],
+          [
+            16.5,
+            44.0
+          ],
+          [
+            14.5,
+            45.3
+          ]
+        ]
+      },
+      {
+        "id": "levant",
+        "title": {
+          "en": "Levant",
+          "de": "Levante"
+        },
+        "kind": "native",
+        "ring": [
+          [
+            35.5,
+            36.6
+          ],
+          [
+            36.4,
+            36.0
+          ],
+          [
+            36.3,
+            34.0
+          ],
+          [
+            35.9,
+            32.0
+          ],
+          [
+            35.4,
+            31.0
+          ],
+          [
+            34.6,
+            31.4
+          ],
+          [
+            34.9,
+            32.8
+          ],
+          [
+            35.3,
+            33.8
+          ],
+          [
+            35.8,
+            35.0
+          ]
+        ]
+      },
+      {
+        "id": "maghreb",
+        "title": {
+          "en": "Maghreb",
+          "de": "Maghreb"
+        },
+        "kind": "native",
+        "ring": [
+          [
+            -9.8,
+            30.0
+          ],
+          [
+            -9.6,
+            32.2
+          ],
+          [
+            -7.6,
+            33.6
+          ],
+          [
+            -5.9,
+            35.8
+          ],
+          [
+            -2.0,
+            35.1
+          ],
+          [
+            3.0,
+            36.8
+          ],
+          [
+            8.0,
+            36.9
+          ],
+          [
+            10.3,
+            37.2
+          ],
+          [
+            11.1,
+            36.8
+          ],
+          [
+            10.0,
+            34.0
+          ],
+          [
+            8.0,
+            35.0
+          ],
+          [
+            3.0,
+            35.5
+          ],
+          [
+            -2.0,
+            33.8
+          ],
+          [
+            -5.0,
+            32.0
+          ],
+          [
+            -8.0,
+            30.5
+          ]
+        ]
+      },
+      {
+        "id": "california",
+        "title": {
+          "en": "California",
+          "de": "Kalifornien"
+        },
+        "kind": "cultivated",
+        "ring": [
+          [
+            -122.8,
+            39.8
+          ],
+          [
+            -121.5,
+            39.8
+          ],
+          [
+            -118.5,
+            35.0
+          ],
+          [
+            -117.0,
+            32.8
+          ],
+          [
+            -118.5,
+            34.0
+          ],
+          [
+            -120.5,
+            34.6
+          ],
+          [
+            -122.5,
+            37.8
+          ]
+        ]
+      },
+      {
+        "id": "cape",
+        "title": {
+          "en": "Western Cape",
+          "de": "Westkap"
+        },
+        "kind": "cultivated",
+        "ring": [
+          [
+            18.0,
+            -34.3
+          ],
+          [
+            17.9,
+            -32.0
+          ],
+          [
+            19.5,
+            -32.0
+          ],
+          [
+            22.0,
+            -33.5
+          ],
+          [
+            20.0,
+            -34.8
+          ]
+        ]
+      },
+      {
+        "id": "south-australia",
+        "title": {
+          "en": "Southern Australia",
+          "de": "Südaustralien"
+        },
+        "kind": "naturalised",
+        "ring": [
+          [
+            115.0,
+            -34.0
+          ],
+          [
+            116.0,
+            -31.5
+          ],
+          [
+            118.0,
+            -33.5
+          ],
+          [
+            135.0,
+            -33.0
+          ],
+          [
+            139.5,
+            -32.5
+          ],
+          [
+            147.0,
+            -35.0
+          ],
+          [
+            145.0,
+            -37.5
+          ],
+          [
+            139.0,
+            -36.0
+          ],
+          [
+            136.0,
+            -35.0
+          ]
+        ]
+      },
+      {
+        "id": "chile-argentina",
+        "title": {
+          "en": "Central Chile and western Argentina",
+          "de": "Mittelchile und Westargentinien"
+        },
+        "kind": "cultivated",
+        "ring": [
+          [
+            -72.0,
+            -36.0
+          ],
+          [
+            -71.5,
+            -29.5
+          ],
+          [
+            -65.0,
+            -28.0
+          ],
+          [
+            -66.0,
+            -33.5
+          ],
+          [
+            -69.0,
+            -36.0
+          ]
+        ]
+      }
+    ],
+    "indoor": false,
+    "planting": [
+      {
+        "id": "container",
+        "title": {
+          "en": "Container-grown tree",
+          "de": "Containerpflanze"
+        },
+        "meanC": [
+          8.0,
+          24.0
+        ],
+        "depthM": 0.5
+      },
+      {
+        "id": "root-ball",
+        "title": {
+          "en": "Root-balled old specimen",
+          "de": "Ballenware (Altbaum)"
+        },
+        "meanC": [
+          8.0,
+          18.0
+        ],
+        "depthM": 0.9,
+        "stages": [
+          "winter-rest",
+          "new-shoots"
+        ]
+      }
+    ],
+    "calendar": [
+      {
+        "id": "winter-rest",
+        "title": {
+          "en": "Winter rest",
+          "de": "Winterruhe"
+        },
+        "description": {
+          "en": "Evergreen, silver-grey crown of narrow leaves 3-8 cm long, dark grey-green above and silvery beneath; no flowers, no fruit, grey fissured twisted bark.",
+          "de": "Immergrüne, silbergraue Krone aus schmalen, 3-8 cm langen Blättern, oben dunkel graugrün, unten silbrig; weder Blüten noch Früchte, graue, rissige, gedrehte Rinde."
+        },
+        "all": [
+          {
+            "kind": "after",
+            "since": "fruit-ripe",
+            "days": 45
+          }
+        ]
+      },
+      {
+        "id": "new-shoots",
+        "title": {
+          "en": "New shoots and flower buds",
+          "de": "Neutrieb und Blütenknospen"
+        },
+        "description": {
+          "en": "Soft, light grey-green shoots 5-15 cm long at the branch tips; small greenish-white clusters of closed buds 2-4 cm long in the leaf axils; a few yellowing old leaves drop.",
+          "de": "Weiche, hell graugrüne Triebe von 5-15 cm an den Zweigspitzen; kleine grünlich weiße Knospenrispen von 2-4 cm in den Blattachseln; einige vergilbte Altblätter fallen."
+        },
+        "all": [
+          {
+            "kind": "day-length",
+            "when": "above",
+            "hours": 11.3
+          },
+          {
+            "kind": "warmth",
+            "since": "winter-rest",
+            "baseC": 8.0,
+            "sumK": 200
+          }
+        ]
+      },
+      {
+        "id": "flowering",
+        "title": {
+          "en": "Flowering",
+          "de": "Blüte"
+        },
+        "description": {
+          "en": "Loose panicles of tiny cream-white flowers 3-4 mm across with yellow anthers, strewn through the silver crown; pale pollen.",
+          "de": "Lockere Rispen winziger cremeweißer Blüten von 3-4 mm mit gelben Staubbeuteln, über die silbrige Krone verstreut; heller Pollen."
+        },
+        "all": [
+          {
+            "kind": "warmth",
+            "since": "new-shoots",
+            "baseC": 10.0,
+            "sumK": 280
+          }
+        ]
+      },
+      {
+        "id": "fruit-green",
+        "title": {
+          "en": "Green fruit",
+          "de": "Grüne Früchte"
+        },
+        "description": {
+          "en": "Hard, bright green oval olives 1-2.5 cm long, singly or in small clusters on last year's wood.",
+          "de": "Harte, hellgrüne, ovale Oliven von 1-2,5 cm, einzeln oder in kleinen Büscheln am vorjährigen Holz."
+        },
+        "all": [
+          {
+            "kind": "after",
+            "since": "flowering",
+            "days": 30
+          }
+        ]
+      },
+      {
+        "id": "fruit-turning",
+        "title": {
+          "en": "Fruit turning",
+          "de": "Farbumschlag"
+        },
+        "description": {
+          "en": "Olives 2-3 cm long turning from yellow-green to mottled red-violet, green and violet fruits side by side.",
+          "de": "2-3 cm lange Oliven färben von gelbgrün zu gefleckt rotviolett; grüne und violette Früchte nebeneinander."
+        },
+        "all": [
+          {
+            "kind": "day-length",
+            "when": "below",
+            "hours": 12.0
+          },
+          {
+            "kind": "after",
+            "since": "fruit-green",
+            "days": 70
+          }
+        ]
+      },
+      {
+        "id": "fruit-ripe",
+        "title": {
+          "en": "Ripe olives",
+          "de": "Reife Oliven"
+        },
+        "description": {
+          "en": "Glossy purple-black olives 2-3 cm long weigh down the fruiting twigs; some lie on the ground.",
+          "de": "Glänzend violettschwarze Oliven von 2-3 cm beschweren die Fruchtzweige; einige liegen am Boden."
+        },
+        "all": [
+          {
+            "kind": "after",
+            "since": "fruit-turning",
+            "days": 45
+          }
+        ]
+      }
+    ],
+    "authored": "fruit-green",
+    "steady": "new-shoots",
+    "observations": [
+      {
+        "station": "seville",
+        "stage": "flowering",
+        "from": 91,
+        "to": 181,
+        "reference": "pfaf-olea"
+      },
+      {
+        "station": "rome",
+        "stage": "flowering",
+        "from": 91,
+        "to": 181,
+        "reference": "pfaf-olea"
+      },
+      {
+        "station": "seville",
+        "stage": "fruit-ripe",
+        "from": 264,
+        "to": 334,
+        "reference": "pfaf-olea"
+      },
+      {
+        "station": "rome",
+        "stage": "fruit-ripe",
+        "from": 264,
+        "to": 334,
+        "reference": "pfaf-olea"
+      }
+    ],
+    "source": "literature",
+    "estimates": [
+      "climate.chillDays",
+      "climate.precipitationMm",
+      "climate.limitC",
+      "site.light",
+      "site.moisture",
+      "site.soil",
+      "site.ph",
+      "site.elevationM",
+      "site.spacingM",
+      "site.notes",
+      "regions.california",
+      "regions.cape",
+      "regions.south-australia",
+      "regions.chile-argentina",
+      "planting",
+      "calendar"
+    ],
+    "references": [
+      {
+        "id": "pfaf-olea",
+        "citation": "Plants For A Future: Olea europaea, plant database entry. Harvest from late September to November.",
+        "url": "https://pfaf.org/user/Plant.aspx?LatinName=Olea+europaea"
+      },
+      {
+        "id": "garcia-mozo-2015",
+        "citation": "García-Mozo H., Oteros J., Galán C. (2015): Phenological changes in olive (Olea europaea L.) reproductive cycle in southern Spain due to climate change. Annals of Agricultural and Environmental Medicine 22(3), 421-428.",
+        "url": "https://www.aaem.pl/Phenological-changes-in-olive-Ola-europaea-L-reproductive-cycle-in-southern-Spain,72302,0,2.html"
+      },
+      {
+        "id": "ncsu-toolbox-size",
+        "citation": "North Carolina Extension Gardener Plant Toolbox: Olea europaea (sizes and site). Hardiness: USDA zones 8a to 10b.",
+        "url": "https://plants.ces.ncsu.edu/plants/olea-europaea/"
+      },
+      {
+        "id": "frontiers-olive",
+        "citation": "Torres et al. 2017, Olive cultivation in the Southern Hemisphere, Front. Plant Sci. 8:1830",
+        "url": "https://www.frontiersin.org/articles/10.3389/fpls.2017.01830"
+      },
+      {
+        "id": "ncsu-olive",
+        "citation": "NC State Extension Plant Toolbox, Olea europaea",
+        "url": "https://plants.ces.ncsu.edu/plants/olea-europaea/"
+      },
+      {
+        "id": "sydney-tree-list",
+        "citation": "City of Sydney, Tree Species List: development and use report, June 2023",
+        "url": "https://www.cityofsydney.nsw.gov.au/-/media/corporate/files/publications/lists-maps-inventories/tree-species-list/tree_species_list-development_and_use_report-june_2023.pdf"
+      },
+      {
+        "id": "wp-olive-ch",
+        "citation": "Wikipedia, Olive production in Switzerland",
+        "url": "https://en.wikipedia.org/wiki/Olive_production_in_Switzerland"
+      }
+    ]
+  }
+}

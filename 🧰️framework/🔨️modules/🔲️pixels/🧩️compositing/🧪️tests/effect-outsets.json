@@ -1,0 +1,5 @@
+[
+  {"effect":{"blur":0.5},"outsets":[2,2,2,2]},
+  {"effect":{"blur":1,"shadow":{"dx":5,"dy":-2,"blur":1,"color":[0,0,0,0.5]}},"outsets":[3,9,12,5]},
+  {"effect":{"blur":0,"shadow":{"dx":-4,"dy":7,"blur":0,"color":[0,0,0,0.5]}},"outsets":[5,0,0,8]}
+]

@@ -330,7 +330,7 @@ test("generation receipt: stamp and anchor equal the provider walk's own formula
  expect(storage).toContain('fields=[row.dev,row.ino,row.mode,row.nlink,row.size,row.mtimeNs,link?0n:row.ctimeNs]');
  expect(storage).toContain("const stamp=javascriptDependencyStampV1,anchor=(row:BigIntStats)=>");
  expect(storage).toContain("anchor=(row:BigIntStats)=>JSON.stringify(protocol.ancestorFields.map((key:string)=>String(row[key as keyof BigIntStats])))");
- expect(storage).toContain("if(process.env.NODE_OPTIONS||process.env.BUN_OPTIONS||process.execArgv.some(value=>/^--(?:conditions|preserve-symlinks)(?:=|$)/u.test(value)))throw Error(\"Closed declared execution conditions required\")");
+ expect(storage).toContain("if(!onlyFenceOptionsV1(process.env)||process.execArgv.some(value=>/^--(?:conditions|preserve-symlinks)(?:=|$)/u.test(value)))throw Error(\"Closed declared execution conditions required\")");
  expect(install.$defs.SourceOwnerExecutionProtocol.const.ancestorFields).toEqual(protocol.anchorFields);
  expect(protocol.stampFields).toEqual(["dev","ino","mode","nlink","size","mtimeNs","ctimeNs"]);
  const f=lstatSync(import.meta.path,{bigint:true}),keys=protocol.stampFields as readonly string[];

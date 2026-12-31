@@ -1,0 +1,88 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "base",
+    "door",
+    "expectedWindows",
+    "expectedDoorArea"
+  ],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "base": {
+      "const": "650"
+    },
+    "expectedWindows": {
+      "type": "array",
+      "items": {
+        "type": "integer"
+      },
+      "minItems": 2,
+      "maxItems": 2
+    },
+    "expectedDoorArea": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "door": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "name",
+        "surface_id",
+        "construction_id",
+        "area_m2",
+        "height_m",
+        "sill_height_m",
+        "vertices_m"
+      ],
+      "properties": {
+        "id": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "surface_id": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "construction_id": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "area_m2": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "height_m": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "sill_height_m": {
+          "type": "number",
+          "minimum": 0
+        },
+        "vertices_m": {
+          "type": "array",
+          "minItems": 3,
+          "items": {
+            "type": "array",
+            "minItems": 3,
+            "maxItems": 3,
+            "items": {
+              "type": "number"
+            }
+          }
+        }
+      }
+    }
+  }
+}

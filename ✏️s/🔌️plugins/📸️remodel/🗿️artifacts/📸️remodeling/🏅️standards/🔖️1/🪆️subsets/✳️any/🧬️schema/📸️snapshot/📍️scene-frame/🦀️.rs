@@ -6,7 +6,7 @@ use serde::{Deserialize, Serialize};
 //#region 🔖️Domain
 /// 📍️ Maps a reconstruction point `p` to `scale * R * p + translation` in metres, `R` the unit quaternion `rotation_wxyz`.
 /// The default leaves every point where the reconstruction put it.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, ToValue, FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, ToValue, FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone, semio_framework_dsl_record_derive::DslOwnedReceiving)]
 #[canonical_json(owner = semio_framework_pack_json)]
 #[value(rename_all = "camelCase", default)]
 #[serde(rename_all = "camelCase", default)]
@@ -39,7 +39,7 @@ impl Placement {
 /// 📦️ An oriented box in reconstruction coordinates, that is before [`Placement`]: changing the placement leaves the stored
 /// values unchanged, so the box moves with the model. Its corners in the world are
 /// `scale * R_p * (center + R_r * (±hx, ±hy, ±hz)) + translation`.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize, ToValue, FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize, ToValue, FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone, semio_framework_dsl_record_derive::DslOwnedReceiving)]
 #[canonical_json(owner = semio_framework_pack_json)]
 #[value(rename_all = "camelCase", default)]
 #[serde(rename_all = "camelCase", default)]

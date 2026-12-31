@@ -26,7 +26,7 @@ const oracle = (events: readonly InterruptedRunEventV1[]) => {
       continue;
     }
     database.run("delete from marker where session = ?", [event.session]);
-    for (const run of event.runs) database.run(drop, [...at, run.label]);
+    for (const label of [...event.runs.map((run) => run.label), ...(event.ended ?? [])]) database.run("delete from marker where pluginId = ? and appId = ? and label = ?", [event.pluginId, event.appId, label]);
     for (const run of event.runs) database.run("insert into marker values (?, ?, ?, ?, ?, ?)", [...at, event.session, run.label, run.toolId]);
   }
   return database.query("select documentId, session, label, toolId from marker order by rowid").all();

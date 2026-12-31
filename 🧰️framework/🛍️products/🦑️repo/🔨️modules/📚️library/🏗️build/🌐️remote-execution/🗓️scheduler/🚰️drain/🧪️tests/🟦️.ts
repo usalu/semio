@@ -15,7 +15,7 @@ import {offloadRefusalOfStatusV1,schedulingRefusalDetailV1} from "../../../🚀�
 import {remoteDeclineOfV1} from "../../../🚀️offload/🛰️remote-operation/🔌️client/🟦️.ts";
 import {placementRegistrationsV1} from "../../../🚀️offload/🛰️remote-operation/🎯️placement/🟦️.ts";
 import {RemoteExecutionSchedulerV1,type RemoteExecutionSnapshotV1} from "../../🟦️.ts";
-import {schedulerDrainReaderV1,schedulerDrainTimeV1} from "../🟦️.ts";
+import {schedulerDrainReaderV1,schedulerDrainTimeV1,schedulerOpeningOfMarkV1} from "../🟦️.ts";
 import {runSchedulerDrainCommandV1} from "../⌨️command/🟦️.ts";
 import cases from "./🔣️.json";
 
@@ -34,13 +34,13 @@ function fleet(name:string,workers:readonly string[]=cases.workers){
  const path=join(folder,name),clock={seconds:0},said:string[]=[],events:string[]=[];
  const now=()=>START+clock.seconds*1000,read=schedulerDrainReaderV1({path,say:line=>{said.push(line);},everyMs:0});
  const scheduler=new RemoteExecutionSchedulerV1({content,now,drains:read,onEvent:event=>{events.push(`${event.stage} ${event.detail}`);},unmatchedSeconds:30,lingerSeconds:0.01,leaseSeconds:100_000,maximumAttempts:3,defaultActionSeconds:100_000,maximumActionSeconds:100_000,maximumQueued:100,heartbeatSeconds:2,pollSeconds:5,loadExpireSeconds:100_000,refusalCooldownSeconds:2,cache:{url:"http://c",relative:false},language:"none",sweepMilliseconds:0});
- const register=(origin:string,process:string=origin,startedMs:number=START)=>scheduler.register({version:1,name:process,origin,startedMs,properties:[{name:"semio-pin",value:origin}],concurrency:1,sandbox:"isolated-root",confinement:"none",network:"unenforced"} as never).id;
+ const register=(origin:string,process:string=origin,startedMs:number=START)=>scheduler.register({version:1,name:process,origin,startedMs,properties:[{name:"semio-pin",value:origin},...["test","typecheck","cargo","run","process-matrix","graph"].map(value=>({name:"semio-operation",value}))],concurrency:1,sandbox:"isolated-root",confinement:"none",network:"unenforced"} as never).id;
  const ids=new Map(workers.map(origin=>[origin,register(origin)])),stop=new AbortController();
  const took=new Map<string,string>();
  const poll=(origin:string,id:string=ids.get(origin)!)=>{void scheduler.poll(id,60_000,stop.signal).then((answer:RemoteExecutionPollAnswerV1)=>{if(answer.task!==null)took.set(answer.task.action.hash,origin);});};
- const submit=(tied?:string,klass?:string)=>{
+ const submit=(tied?:string,klass?:string,kind?:string)=>{
   const command=put(encodeProtobufV1(REAPI_V1.command,{arguments:["t",String(jobs++)]}));
-  const action=put(encodeProtobufV1(REAPI_V1.action,{command_digest:{hash:command.hash,size_bytes:command.size},input_root_digest:{hash:sha(new Uint8Array()),size_bytes:0},do_not_cache:true,platform:{properties:[{name:"semio-origin",value:"requester"},...tied===undefined?[]:[{name:"semio-pin",value:tied}],...klass===undefined?[]:[{name:"semio-need-class",value:klass}]]}}));
+  const action=put(encodeProtobufV1(REAPI_V1.action,{command_digest:{hash:command.hash,size_bytes:command.size},input_root_digest:{hash:sha(new Uint8Array()),size_bytes:0},do_not_cache:true,platform:{properties:[{name:"semio-origin",value:"requester"},...tied===undefined?[]:[{name:"semio-pin",value:tied}],...klass===undefined?[]:[{name:"semio-need-class",value:klass}],...kind===undefined?[]:[{name:"semio-operation",value:kind}]]}}));
   const rows:RemoteExecutionSnapshotV1[]=[];
   void(async()=>{for await(const snapshot of scheduler.execute({instance:"main",action,skipCacheLookup:false},stop.signal))rows.push(snapshot);})();
   return {action,rows,settled:()=>until(()=>rows.length>0&&rows.at(-1)!.stage!=="CACHE_CHECK"),last:()=>rows.at(-1)!,worker:()=>took.get(action.hash)};
@@ -54,7 +54,7 @@ function fleet(name:string,workers:readonly string[]=cases.workers){
 test("the case table and the independent model agree",()=>{
  const run=spawnSync(testPythonV1()!,["-I",join(import.meta.dirname,"🐍️.py"),join(import.meta.dirname,"🔣️.json")],{encoding:"utf8"});
  expect(run.stderr).toBe("");
- expect(JSON.parse(run.stdout)).toEqual({jobs:Object.fromEntries(cases.cases.map(row=>[row.id,row.jobs.map(({tied:_,...expected}:Record<string,unknown>)=>expected)])),names:Object.fromEntries(cases.names.cases.map(({id,name:_,unreadable:__,...expected}:Record<string,unknown>)=>[id,expected]))});
+ expect(JSON.parse(run.stdout)).toEqual({jobs:Object.fromEntries(cases.cases.map(row=>[row.id,row.jobs.map(({tied:_,klass:__,kind:___,...expected}:Record<string,unknown>)=>expected)])),names:Object.fromEntries(cases.names.cases.map(({id,name:_,unreadable:__,...expected}:Record<string,unknown>)=>[id,expected]))});
 });
 
 test("the scheduler gives every job of the case table the stated outcome",async()=>{
@@ -62,14 +62,18 @@ test("the scheduler gives every job of the case table the stated outcome",async(
   const hubFleet=fleet(`case-${at}.json`);
   try{
    if(row.marks==="damaged")writeFileSync(hubFleet.path,"{\"version\":1,\"rows\":[");
-   else if(row.marks!==null)writeFileSync(hubFleet.path,JSON.stringify({version:1,rows:(row.marks as [string,number,number][]).map(([origin,set,end])=>({origin,reason:"disk swap",setBy:"ueli",setAtMs:START+set*1000,untilMs:START+end*1000}))}));
+   else if(row.marks!==null)writeFileSync(hubFleet.path,JSON.stringify({version:1,rows:(row.marks as [string,number,number][]).map(([origin,set,end])=>({origin,reason:"disk swap",setBy:"ueli",setAtMs:START+set*1000,untilMs:START+end*1000})).concat([...((row as {held?:string[]}).held??[]).map(klass=>[`class.${klass}`,3600] as const),...((row as unknown as {opened?:[string,string,number?][]}).opened??[]).map(([origin,klass,end])=>[`open.${klass}.${origin}`,end??3600] as const)].map(([origin,end])=>({origin,reason:"disk swap",setBy:"ueli",setAtMs:START,untilMs:START+end*1000})))}));
+   if("held" in row)for(const origin of cases.workers)hubFleet.serves(origin);
    hubFleet.clock.seconds=row.atSeconds;
    for(const origin of cases.workers)hubFleet.poll(origin);
-   for(const job of row.jobs as {tied?:string;expect:string;to?:string[];earliestSeconds?:number}[]){
-    const asked=hubFleet.submit(job.tied);await asked.settled();hubFleet.scheduler.sweep();
+   for(const job of row.jobs as {tied?:string;klass?:string;kind?:string;expect:string;to?:string[];earliestSeconds?:number}[]){
+    const asked=hubFleet.submit(job.tied,job.klass,job.kind);await asked.settled();hubFleet.scheduler.sweep();
     const label=`${row.id}: ${job.tied??"free"} ${job.expect}`;
     if(job.expect==="assigned"){await until(()=>asked.worker()!==undefined);expect(job.to,label).toContain(asked.worker()!);}
-    else if(job.expect==="drained"){
+    else if(job.expect==="held"){
+     await until(()=>asked.last().stage==="COMPLETED");
+     expect(asked.last().outcome!.refusal,label).toMatchObject({stage:"excluded",predicate:"drained",momentary:false});expect(asked.last().outcome!.status.message,label).toMatch(/ is held back (?:from all workers )?at the hub until /u);
+    }else if(job.expect==="drained"){
      await until(()=>asked.last().stage==="COMPLETED");
      expect(asked.last().outcome!.refusal,label).toMatchObject({stage:"excluded",predicate:"drained",momentary:false,worker:job.tied});
      expect(asked.last().outcome!.status.message,label).toContain("disk swap");
@@ -285,7 +289,49 @@ test("the class marks are set, shown and taken back apart from the machines, fro
  expect(out[0]).toContain("m14 bis");expect(out[1]).toContain("test-file auf allen Workern bis");
  expect(origins(["clear","all","--language","en"])).toEqual(["class.test-file","class.typecheck"]);
  expect(origins(["clear","all","--only","typecheck","--language","en"])).toEqual(["class.test-file"]);
- for(const args of [["set","m14","--only","test-file","--reason","x","--for","1h"],["set","all","--only","unit","--reason","x","--for","1h"],["set","all","--only","test-file,test-file","--reason","x","--for","1h"],["clear","m14","--only","test-file"],["show","--only","test-file"]])expect(()=>runSchedulerDrainCommandV1(args,context),args.join(" ")).toThrow(/--only/u);
+ for(const args of [["set","m14","--only","test-file","--reason","x","--for","1h"],["set","all","--only","unit","--reason","x","--for","1h"],["set","all","--only","test-file,test-file","--reason","x","--for","1h"],["show","--only","test-file"],["open","all","--only","test-file","--reason","x","--for","1h"]])expect(()=>runSchedulerDrainCommandV1(args,context),args.join(" ")).toThrow(/--only/u);
  expect(()=>runSchedulerDrainCommandV1(["set","all","--only","test-file","--reason","x","--for","1h"],{...context,machine:()=>({originId:"m14"})})).toThrow(/hub only/u);
  expect([...schedulerDrainReaderV1({path,say:()=>{},everyMs:0})(START).keys()]).toEqual(["class.test-file"]);
+});
+
+test("a held class is opened on one machine under a name of its own, shown in both languages and taken back alone",()=>{
+ const path=join(folder,"opened.json"),lines:string[]=[],context={root:folder,environment:{},write:(line:string)=>{lines.push(line);},path,machine:hub,now:()=>START},origins=(args:readonly string[])=>runSchedulerDrainCommandV1(args,context).result.rows.map(row=>row.origin),flags=["--reason","trial read clean","--for","1h","--by","ueli"];
+ origins(["set","all","--only","test-file,typecheck",...flags,"--language","en"]);
+ expect(origins(["open","m16","--only","test-file,typecheck",...flags,"--language","de"])).toEqual(["class.test-file","class.typecheck","open.test-file.m16","open.typecheck.m16"]);
+ expect(lines.some(line=>line.startsWith("typecheck ist auf m16 bis"))).toBe(true);lines.length=0;
+ origins(["show","--language","en"]);expect(lines.some(line=>line.startsWith("typecheck open on m16 until"))).toBe(true);expect(lines.some(line=>line.startsWith("typecheck on all workers until"))).toBe(true);
+ origins(["set","m16",...flags,"--language","en"]);
+ expect(origins(["clear","all","--language","en"]),"opening every machine changes no class").toEqual(["class.test-file","class.typecheck","open.test-file.m16","open.typecheck.m16"]);
+ expect(origins(["clear","m16","--only","test-file","--language","en"]),"the class is shut again on the machine").toEqual(["class.test-file","class.typecheck","open.typecheck.m16"]);
+ expect(origins(["clear","all","--only","typecheck","--language","en"]),"a lifted hold leaves no opening behind for the next one").toEqual(["class.test-file"]);
+ expect(()=>origins(["open","m16",...flags]),"an opening names its class").toThrow();
+ expect(()=>origins(["open","m16","--only","typecheck",...flags]),"no hold, nothing to open").toThrow(/not held back from all workers.*nicht für alle Worker gesperrt/su);
+ expect(()=>origins(["open","m16","--only","test-file,cargo",...flags]),"all or none").toThrow(/cargo is not held back/u);
+ expect(origins(["show"]),"a refused opening leaves nothing for the next hold").toEqual(["class.test-file"]);
+ expect(schedulerOpeningOfMarkV1("open.typecheck.m16")).toEqual({klass:"typecheck",origin:"m16"});
+ for(const mark of ["m16","class.typecheck","open.typecheck","open.typecheck.","open.unit.m16"])expect(schedulerOpeningOfMarkV1(mark),mark).toBeUndefined();
+});
+
+test("a refused fleet run says in both languages which class is held, until when, and the one machine it is open on; a closed machine is not named",async()=>{
+ const hubFleet=fleet("told.json");
+ try{
+  for(const origin of cases.workers)hubFleet.serves(origin);
+  const context={root:folder,environment:{},write:()=>{},path:hubFleet.path,machine:hub,now:hubFleet.now},flags=["--reason","trial owed","--for","1h","--by","ueli"];
+  runSchedulerDrainCommandV1(["set","all","--only","test-file",...flags],context);runSchedulerDrainCommandV1(["open","m20","--only","test-file",...flags],context);
+  const told=async():Promise<string>=>{const asked=hubFleet.submit("m18",undefined,"test");await until(()=>asked.last()?.stage==="COMPLETED");expect(asked.last().outcome!.refusal).toMatchObject({stage:"excluded",predicate:"drained",momentary:false});return asked.last().outcome!.status.message;},end=schedulerDrainTimeV1(START+3600_000);
+  const open=await told();for(const part of [`test-file is held back at the hub until ${end}, open only on m20: trial owed`,`test-file ist am Hub bis ${end} gesperrt, offen nur auf m20: trial owed`,"no other worker takes it","kein anderer Worker nimmt es an"])expect(open).toContain(part);
+  hubFleet.set("m20",3600);expect(await told()).toContain(`test-file is held back from all workers at the hub until ${end}`);
+ }finally{hubFleet.close();}
+});
+
+test("every fleet run is logged once with its kind, its requester and its machine and counted per requester; one let past a held class says so",async()=>{
+ const hubFleet=fleet("counted.json",["m14","m18"]);
+ try{
+  const context={root:folder,environment:{},write:()=>{},path:hubFleet.path,machine:hub,now:hubFleet.now};
+  runSchedulerDrainCommandV1(["set","all","--only","cargo","--reason","owed","--for","1h","--by","ueli"],context);
+  for(const [tied,klass,kind] of [["m14",undefined,"cargo"],[undefined,undefined,"cargo"],["m18",undefined,"graph"],["m18",undefined,undefined]] as const){const asked=hubFleet.submit(tied,klass,kind);await asked.settled();}
+  const lines=hubFleet.events.filter(event=>event.startsWith("fleet-run "));expect(lines).toHaveLength(3);
+  expect(lines[0]).toMatch(/: cargo, requester requester, for m14; cargo is held back, this run is only counted \/ cargo ist gesperrt/u);expect(lines[1]).toContain("cargo, requester requester, for any machine");expect(lines[2]).toMatch(/: graph, requester requester, for m18$/u);
+  expect(hubFleet.scheduler.cumulative()["fleet-run.requester"]).toEqual({cargo:2,graph:1});
+ }finally{hubFleet.close();}
 });

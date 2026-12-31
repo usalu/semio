@@ -10,6 +10,7 @@ import { IndexedJournal, memoryJournal, type ArchiveJournal, type JournalHead } 
 import { PLANAR_VIEWPOINTS, STYLE_IDS } from "@teaching/staffage";
 import type { Language, Slug, StyleId, Text, View, PlanarViewpoint } from "@teaching/staffage";
 import { isLanguage } from "../🌐️i18n/🟦️.ts";
+import { sanitizeConditions, type Conditions } from "../🌍️conditions/🟦️.ts";
 import { DEFAULT_CAMERA, isCameraPreset, type CameraPresetName } from "../🧊️spatial/📷️camera/🟦️.ts";
 
 /** 🔖️ The version of the stored document; a different version is dropped, not migrated. */
@@ -59,7 +60,7 @@ export type Motion = "system" | "reduced" | "full";
 export type TextSize = "normal" | "large";
 
 /** 🎛️ The reader's preferences; `language` stays unset until the reader or the browser's list decides. */
-export type Preferences = { readonly language?: Language; readonly theme: Theme; readonly motion: Motion; readonly textSize: TextSize; readonly playful: boolean; readonly previewViewpoint: PlanarViewpoint };
+export type Preferences = { readonly language?: Language; readonly theme: Theme; readonly motion: Motion; readonly textSize: TextSize; readonly playful: boolean; readonly previewViewpoint: PlanarViewpoint; readonly conditions?: Conditions | null; readonly seasonAir?: boolean };
 
 /** 🖼️ The ground of the playground. */
 export const BACKGROUNDS = ["paper", "dark", "light", "transparent"] as const;
@@ -250,6 +251,8 @@ export function sanitize(value: unknown, views: readonly View[]): ArchiveState {
       textSize: oneOf(prefs.textSize, ["normal", "large"], "normal"),
       playful: prefs.playful !== false,
       previewViewpoint: oneOf(prefs.previewViewpoint, PLANAR_VIEWPOINTS, "elevation"),
+      ...(sanitizeConditions(prefs.conditions) === null ? {} : { conditions: sanitizeConditions(prefs.conditions) }),
+      ...(prefs.seasonAir === true ? { seasonAir: true } : {}),
     },
     ...(isRecord(linkedRecovery) && isRecord(linkedRecovery.before) && isRecord(linkedRecovery.after) && typeof linkedRecovery.undone === "boolean" ? { linkedRecovery: { before: sanitize({ version: STORAGE_VERSION, state: { playground: linkedRecovery.before } }, views).playground, after: sanitize({ version: STORAGE_VERSION, state: { playground: linkedRecovery.after } }, views).playground, undone: linkedRecovery.undone } } : {}),
     favorites: Array.isArray(favorites) ? [...new Set(favorites.filter(isSlug))] : [],

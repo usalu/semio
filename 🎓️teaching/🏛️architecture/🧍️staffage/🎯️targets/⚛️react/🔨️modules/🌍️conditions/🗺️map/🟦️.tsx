@@ -254,13 +254,18 @@ function MapSurface(props: SurfaceProps & { readonly world: WorldDocument | null
           <clipPath id={`${id}-land`}>
             <path d={land} />
           </clipPath>
-          <path d={land} fill="currentColor" fillOpacity="0.16" />
-          <g clipPath={`url(#${id}-land)`} data-verdict-cells={cells.length} data-cell-deg={cellDeg}>
-            {cells.map((cell) => (
-              <rect key={`${cell.x}-${cell.y}`} x={-180 + cell.x * cellDeg} y={-90 + cell.y * cellDeg} width={cellDeg} height={cellDeg} fill={`url(#${id}-${cell.verdict})`} />
-            ))}
+          <mask id={`${id}-water`} maskUnits="userSpaceOnUse" x="-180" y="-90" width="360" height="180">
+            <rect x="-180" y="-90" width="360" height="180" fill="white" />
+            <path data-lakes="" d={lakes} fill="black" />
+          </mask>
+          <g mask={`url(#${id}-water)`}>
+            <path data-land="" d={land} fill="currentColor" fillOpacity="0.16" />
+            <g clipPath={`url(#${id}-land)`} data-verdict-cells={cells.length} data-cell-deg={cellDeg}>
+              {cells.map((cell) => (
+                <rect key={`${cell.x}-${cell.y}`} x={-180 + cell.x * cellDeg} y={-90 + cell.y * cellDeg} width={cellDeg} height={cellDeg} fill={`url(#${id}-${cell.verdict})`} />
+              ))}
+            </g>
           </g>
-          <path d={lakes} fill="var(--background, #F7F3E3)" />
           <path d={land} fill="none" stroke="currentColor" strokeWidth="1" vectorEffect="non-scaling-stroke" />
           <g stroke="currentColor" strokeOpacity="0.35" strokeWidth="1">
             {[-150, -120, -90, -60, -30, 0, 30, 60, 90, 120, 150].map((longitude) => <line key={longitude} x1={longitude} x2={longitude} y1="-90" y2="90" vectorEffect="non-scaling-stroke" />)}

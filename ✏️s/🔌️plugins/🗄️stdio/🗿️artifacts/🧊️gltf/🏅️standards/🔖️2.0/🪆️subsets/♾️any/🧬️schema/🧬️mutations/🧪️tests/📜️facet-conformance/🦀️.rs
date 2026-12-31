@@ -127,17 +127,22 @@ async fn fixture_honesty_law() {
     const FIXTURE_PACK: &[u8] = include_bytes!("🧫️fixtures/🎒️.pack.semio");
 
     let demo = semio_s_artifact_stdio_gltf_model::standards::v2_0::subsets::any::schema::demo_gltf_snapshot();
+    let dsl = pack::snapshot::ArtifactDsl::print_dsl(&demo);
+    let packed = pack::snapshot::ArtifactPack::encode_pack(&demo);
+    if dsl != FIXTURE_DSL || packed.as_slice() != FIXTURE_PACK {
+        let pack_hex: String = packed.iter().map(|byte| format!("{byte:02x}")).collect();
+        panic!("Shipped demo fixtures differ from the current codecs.\ngltf-demo-fixtures {}", serde_json::json!({ "dsl": &dsl, "packHex": pack_hex }));
+    }
 
     let parsed = <GltfSnapshot as pack::snapshot::ArtifactDsl>::parse_dsl(FIXTURE_DSL).expect("parse shipped .dsl.semio fixture");
     assert_eq!(parsed, demo, "shipped .dsl.semio fixture does not parse back to demo_gltf_snapshot()");
-    assert_eq!(pack::snapshot::ArtifactDsl::print_dsl(&demo), FIXTURE_DSL, "print_dsl(demo_gltf_snapshot()) drifted from the shipped .dsl.semio fixture");
 
     let decoded = <GltfSnapshot as pack::snapshot::ArtifactPack>::decode_pack(FIXTURE_PACK).expect("decode shipped .pack.semio fixture");
     assert_eq!(decoded.schema, demo.schema, "shipped .pack.semio fixture does not decode back to demo_gltf_snapshot()'s schema");
     assert_eq!(decoded.document, demo.document, "shipped .pack.semio fixture does not decode back to demo_gltf_snapshot()'s document");
     assert_eq!(decoded.buffers, demo.buffers, "shipped .pack.semio fixture does not decode back to demo_gltf_snapshot()'s buffers");
     assert_eq!(decoded.source_form, demo.source_form, "owned pack must preserve source form");
-    assert_eq!(pack::snapshot::ArtifactPack::encode_pack(&demo), FIXTURE_PACK, "encode_pack(demo_gltf_snapshot()) drifted from the shipped .pack.semio fixture");
+    assert_eq!(decoded.omitted_opaque_glb_chunks, demo.omitted_opaque_glb_chunks, "owned pack must preserve provenance");
 }
 
 /// 📏️ A resolved buffer crosses the Pack as octets and reopens within the whole-Pack receiver's declared expansion.

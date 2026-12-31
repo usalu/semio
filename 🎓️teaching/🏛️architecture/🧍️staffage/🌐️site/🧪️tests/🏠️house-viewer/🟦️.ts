@@ -48,7 +48,7 @@ async function measure(reference: boolean) {
     await terrainCredit.waitFor({ state: "visible" });
     await surroundings.uncheck();
     await page.locator('[data-model-stage][data-state="ready"][data-season$="-parcel"]').waitFor({ timeout: 180_000 });
-    const outlook = page.getByRole("checkbox", { name: "View from Cantilever room" });
+    const outlook = page.getByRole("checkbox", { name: "View from Cantilever loggia", exact: true });
     await outlook.check();
     await page.waitForFunction(() => new URLSearchParams(location.hash.split("?")[1]).get("look") === "site");
     await page.reload({ waitUntil: "domcontentloaded", timeout: 120_000 });
@@ -64,6 +64,7 @@ async function measure(reference: boolean) {
     await expect.poll(sky).toMatch(/^rgb\((?!14,19,33\))\d+,\d+,\d+\)$/);
     await hour.fill("0");
     await expect.poll(sky).toBe("rgb(14,19,33)");
+    await page.getByText("No outdoor activity", { exact: true }).waitFor({ state: "visible" });
     await stage.getByRole("combobox", { name: "Camera" }).selectOption("front");
     await page.waitForFunction(() => !new URLSearchParams(location.hash.split("?")[1]).has("look"));
     await page.locator('[data-model-stage][data-state="ready"][data-season$="-parcel"]').waitFor({ timeout: 180_000 });
@@ -133,6 +134,10 @@ async function measure(reference: boolean) {
     await rain.fill("12");
     await page.waitForFunction(() => new URLSearchParams(location.hash.split("?")[1]).get("rainmm") === "12");
     await page.locator('[data-model-stage][data-state="ready"][data-season*="-damp-"]').waitFor({ timeout: 180_000 });
+    await weatherPanel.locator('[data-quantity="seasonWind"] input[type="text"]').fill("0");
+    await rain.fill("3");
+    await page.locator('[data-house-activity="rain"][data-house-outfit="wet"][data-house-umbrella]').waitFor({ state: "visible" });
+    await page.locator('[data-model-stage][data-state="ready"][data-season*="-rain-wet-umbrella-"]').waitFor({ timeout: 180_000 });
     await rain.fill("0");
     await page.waitForFunction(() => new URLSearchParams(location.hash.split("?")[1]).get("rainmm") === "0");
     await page.locator('[data-model-stage][data-state="ready"][data-season*="-clear-"]').waitFor({ timeout: 180_000 });

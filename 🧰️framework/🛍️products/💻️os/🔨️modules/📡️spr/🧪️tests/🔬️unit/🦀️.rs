@@ -31,6 +31,15 @@ async fn reexported_types_match_sibling_crate_shapes() {
     let _ = ActorId("actor-1".into());
     let _ = ArtifactId("doc-1".to_string());
 }
+#[semio_framework_async_macros::async_test]
+async fn reexported_history_measurement_matches_encoded_bytes() {
+    let source = build_history_bytes("doc", "schema", 2).await;
+    let history = decode_history(&source, &DecodeOptions::default()).await.unwrap();
+    let options = EncodeOptions::default();
+    let bytes = encode_history_sealed(&history, None, &options).await.unwrap();
+    assert_eq!(measure_history_sealed(&history, None, &options).await.unwrap(), bytes.len() as u64);
+}
+
 //#endregion 🔖️Reexports
 
 //#region 🔖️Compile

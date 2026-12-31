@@ -1,0 +1,49 @@
+{
+  "cases": [
+    {
+      "initial": {
+        "kind": "box",
+        "width": 1000,
+        "depth": 600,
+        "height": 400
+      },
+      "select": "cylinder",
+      "expected": {
+        "kind": "cylinder",
+        "radius": 300,
+        "height": 400
+      },
+      "footprint": [
+        600,
+        600
+      ]
+    },
+    {
+      "initial": {
+        "kind": "cylinder",
+        "radius": 250,
+        "height": 800
+      },
+      "select": "box",
+      "expected": {
+        "kind": "box",
+        "width": 500,
+        "depth": 500,
+        "height": 800
+      },
+      "footprint": [
+        500,
+        500
+      ]
+    }
+  ],
+  "peerObstacle": {
+    "id": "peer-corner",
+    "x": 0,
+    "y": 0,
+    "z": 0,
+    "width": 1,
+    "depth": 1,
+    "height": 1
+  }
+}

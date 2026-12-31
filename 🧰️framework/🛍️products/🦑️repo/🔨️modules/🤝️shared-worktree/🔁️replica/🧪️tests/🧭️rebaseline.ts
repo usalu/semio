@@ -1,6 +1,9 @@
 /** 🧭️ Contract: a replica restarted in receive-only mode (the marker `.cache/f/boot/rebaseline.json` of a directed `rebaseline` restart) publishes nothing until it caught up with the mesh, keeps every local file that differs from the mesh head under `lost/` and applies the head over it, never publishes a delete of a path the mesh holds, publishes a path the mesh never saw, and lifts the marker; the stale tree of g1-m13 (2026-12-12 05:04) cannot revert the work of the mesh.
  * @see ../../🎣️tiers/🟦️.ts `rebaselineVerdictV1` */
 import {afterAll,expect,test} from "bun:test";
+import {Database} from "bun:sqlite";
+import previouslyPublished from "./🧭️rebaseline-published.json";
+
 import {createHash} from "node:crypto";
 import {existsSync,mkdirSync,mkdtempSync,readFileSync,readdirSync,rmSync,utimesSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
@@ -240,6 +243,41 @@ test("an edit made before the marker on top of the applied head is a fast-forwar
 test("an edit made before the marker while the head moved on is stale: set back to the head, its bytes kept under lost/, never published",async()=>{
  const seen=await editedBeforeMarker(true);
  expect(seen.text).toBe("two\n");expect(seen.lost.some(name=>name.endsWith("a.txt"))).toBe(true);expect(seen.published).not.toContain("a.txt");
+});
+
+test("receive-only publish restores older content already published at that path", async () => {
+ const {path,localText,history,localOffsetMs,markerOffsetMs,expected}=previouslyPublished;
+ const db=new Database(":memory:");
+ try {
+  const oracle=db.query<{head:string;published:number},[string,string,string]>(`
+   WITH recorded AS (
+    SELECT json_extract(value,'$.text') AS text, json_extract(value,'$.offsetMs') AS time
+    FROM json_each(?1) WHERE json_extract(value,'$.path')=?2
+   )
+   SELECT (SELECT text FROM recorded ORDER BY time DESC LIMIT 1) AS head,
+     EXISTS(SELECT 1 FROM recorded WHERE text=?3) AS published
+  `);
+  expect(oracle.get(JSON.stringify(history),path,localText)).toEqual({head:expected,published:1});
+ } finally { db.close(); }
+ const {tree,put,open,marker,published}=await world();
+ const b=await open();
+ try {
+  let base:string|null=null;
+  for(const row of history){await put(row.path,row.text,row.offsetMs,base);base=sha(row.text);}
+  await followOnceV1(b);
+  const file=join(tree,path),stamp=new Date(Date.now()+localOffsetMs);
+  expect(readFileSync(file,"utf8")).toBe(expected);
+  writeFileSync(file,localText);
+  utimesSync(file,stamp,stamp);
+  mkdirSync(join(tree,".cache","f","boot"),{recursive:true});
+  writeFileSync(marker,JSON.stringify({version:1,sequence:1,by:"heal-g1-server",atMs:Date.now()+markerOffsetMs}));
+  await publishOnceV1(b);
+  expect(published()).not.toContain(path);
+  for(let round=0;round<6&&existsSync(marker);round++){await followOnceV1(b);await publishOnceV1(b);}
+  expect(existsSync(marker)).toBe(false);
+  expect(readFileSync(file,"utf8")).toBe(expected);
+  expect(published()).not.toContain(path);
+ }finally{await closeReplicaV1(b);}
 });
 
 test("a local-only file written before the marker never reaches the journal, in no chunk and no later round; one written after the marker does",async()=>{

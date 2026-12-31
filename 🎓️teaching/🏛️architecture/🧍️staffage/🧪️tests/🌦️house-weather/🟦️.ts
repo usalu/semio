@@ -32,7 +32,7 @@ const cases = [
   { month: 7, overrides: { rainShare: 1 }, day: { snowM: 0, windMS: 2 }, expected: ["clear", "play"] },
   { month: 7, overrides: { rainShare: 1, snowM: 0, windMS: 0 }, day: { snowM: 0.12, windMS: 14 }, expected: ["clear", "play"] },
   { month: 7, overrides: { rainShare: 2 }, day: { snowM: 0, windMS: 2, rainMm: 0 }, expected: ["clear", "play"] },
-  { month: 7, overrides: { rainShare: 1 }, day: { snowM: 0, windMS: 2, rainMm: 3 }, expected: ["damp", "play"] },
+  { month: 7, overrides: { rainShare: 1 }, day: { snowM: 0, windMS: 2, rainMm: 3 }, expected: ["damp", "rain"] },
   { month: 7, overrides: { rainShare: 0.75 }, day: { snowM: 0, windMS: 2, rainMm: 10 }, expected: ["damp", "sheltered"] },
   { month: 7, overrides: { rainShare: 1.6 }, day: undefined, expected: ["damp", "sheltered"] },
 ] as const;

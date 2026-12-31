@@ -2,8 +2,10 @@
 import argparse
 import hashlib
 import json
+import os
 import subprocess
 import time
+import tomllib
 from pathlib import Path
 
 
@@ -59,8 +61,96 @@ def mismatches(worker, paths):
     return differences
 
 
+def cargo_integration_paths(manifest):
+    """🧩️ Follow the explicitly registered Cargo test entry points."""
+    with manifest.open("rb") as stream:
+        targets = tomllib.load(stream).get("test", [])
+    return [Path(os.path.normpath(manifest.parent / target["path"])) for target in targets]
+
+
+def editor_integration_paths(root):
+    """🏷️ Resolve the integration targets declared by the glTF editor."""
+    return cargo_integration_paths(root / "✏️editor" / "📦️packages" / "🦀️rust" / "Cargo.toml")
+
+
 def native_suite(root, suite):
     """🔬️ Keep each placed test tied to the source files examined by the watcher."""
+    if suite == "focused":
+        _, package_paths = native_suite(root, "package")
+        _, editor_paths = native_suite(root, "editor")
+        _, viewer_paths = native_suite(root, "viewer")
+        _, pack_paths = native_suite(root, "pack")
+        scene_tests, scene_paths = native_suite(root, "scene")
+        scene = root / "🚪️io" / "🎬️scene-assembly"
+        package = scene / "📦️package"
+        retained = root / "✏️editor" / "🎞️retained-import"
+        thumbnail = root / "👁️viewer" / "🧩️surface" / "🖼️thumbnail"
+        snapshot_package = root / "🧬️schema" / "📸️snapshot" / "📦️packages" / "🦀️rust"
+        canonical = Path("🧰️framework/🔨️modules/🎒️pack/🔤️json")
+        canonical_entry = canonical / "🧪️tests" / "🥣️companion" / "🎯️tree" / "🦀️.rs"
+        retained_uri = root / "🧬️schema" / "📸️snapshot" / "🧳️snapshot-root" / "🌐️retained-uri"
+        retained_projection = Path("🧰️framework/🔨️modules/🌱️value/🧬️retained-clone/🔗️projection")
+        schema_manifest = root / "🚪️io" / "📝️text" / "📸️snapshot" / "🧪️serde-oracle" / "📦️packages" / "🦀️rust" / "Cargo.toml"
+        production_import_tests = root / "✏️editor" / "🎮️commands" / "📥️import" / "🧪️tests" / "🔬️unit"
+        tests = [
+            *scene_tests,
+            snapshot_package / "🦀️.rs",
+            retained_uri / "🧪️tests" / "nested-alias.rs",
+            *cargo_integration_paths(snapshot_package / "Cargo.toml"),
+            canonical_entry,
+            production_import_tests / "🦀️.rs",
+            *cargo_integration_paths(schema_manifest),
+            package / "🧵️intake" / "direct-member-tests.rs",
+            package / "🧵️intake" / "🧭️preflight" / "source-set-tests.rs",
+            package / "🎞️range-read" / "image-uri-tests.rs",
+            package / "🪟️glb-layout" / "root-layout-tests.rs",
+            retained / "👷️file-work" / "🧪️tests" / "🦀️.rs",
+            retained / "archive-opaque-tests.rs",
+            root / "✏️editor" / "🎮️commands" / "🧪️tests" / "🔬️unit" / "🦀️.rs",
+            root / "✏️editor" / "🧪️tests" / "🔬️unit" / "🦀️.rs",
+            thumbnail / "🧪️tests" / "🔬️unit" / "🦀️.rs",
+            root / "👁️viewer" / "🧩️surface" / "👓️view" / "🧪️tests" / "🔬️unit" / "🦀️.rs",
+            root / "👁️viewer" / "🧩️surface" / "🪟️viewport" / "🧪️tests" / "🔬️unit" / "🦀️.rs",
+            root / "🚪️io" / "💾️binary" / "📸️snapshot" / "📦️pack" / "borrowed-integration.rs",
+            root / "🚪️io" / "💾️binary" / "📸️snapshot" / "📦️pack" / "borrowed-project-tests.rs",
+            root / "🚪️io" / "🪶️sqlite" / "📸️snapshot" / "🧪️tests" / "🦀️.rs",
+            root / "🧬️schema" / "🔺️diff" / "🧪️tests" / "🔬️handcrafted-diff-codec" / "🦀️.rs",
+            root / "🧬️schema" / "🧬️mutations" / "🧩️composite" / "🧪️tests" / "🔬️unit" / "🦀️.rs",
+            root / "🧬️schema" / "🧬️mutations" / "🧪️tests" / "📜️facet-conformance" / "🦀️.rs",
+            *editor_integration_paths(root),
+        ]
+        catalogue = root / "🧬️schema" / "📸️snapshot" / "🧳️snapshot-root"
+        catalogue_paths = [(catalogue / name).as_posix() for name in ("🦀️.rs", "root-catalogue.rs", "root-catalogue-tests.rs", "root-catalogue.json")]
+        snapshot = root / "🧬️schema" / "📸️snapshot"
+        provenance_paths = [
+            (root / "✏️editor" / "🎮️commands" / "🦀️.rs").as_posix(),
+            (root / "👁️viewer" / "🧩️surface" / "🚨️faults" / "🦀️.rs").as_posix(),
+            (root / "🧬️schema" / "🧬️mutations" / "🦀️.rs").as_posix(),
+            *(path.as_posix() for path in sorted((root / "🧬️schema" / "🧬️mutations" / "🧪️tests" / "📜️facet-conformance" / "🧫️fixtures").glob("*.semio"))),
+            *(path.as_posix() for path in sorted((root / "📚️examples" / "🌱️metabolism" / "🖼️assets").glob("*.semio"))),
+            (root / "🧬️schema" / "🧬️mutations" / "📃️document" / "🧩️omitted-glb" / "🦀️.rs").as_posix(),
+            *(path.as_posix() for path in sorted(snapshot.glob("*.json"))),
+            *(test.as_posix() for test in tests),
+        ]
+        canonical_paths = [canonical / "🛫️encode" / lane / path
+                           for lane in ["🔤️text", "🧭️tree"]
+                           for path in ["🦀️.rs", "🧪️tests/🦀️.rs"]]
+        canonical_paths.append(canonical / "🛫️encode" / "🔤️text" / "🧪️tests" / "🧫️fixtures" / "prefixed-octets.json")
+        export_component = root / "🚪️io" / "📤️export"
+        export_paths = sorted(path for path in export_component.rglob("*") if path.suffix in {".rs", ".json"})
+        source_uri_paths = [*(root / "🚪️io" / "🧵️json-source").rglob("*.rs"),
+                            *(root / "🚪️io" / "🧵️json-source").rglob("*.json"),
+                            *(root / "🚪️io" / "📡️data-uri").rglob("*.rs")]
+        codec_paths = [schema_manifest, snapshot_package / "Cargo.toml", root.parents[1] / "📦️packages" / "🦀️rust" / "🦀️.rs",
+                       *canonical_paths, *sorted(source_uri_paths), *export_paths,
+                       *sorted(path for path in retained_uri.rglob("*") if path.suffix in {".rs", ".json"}),
+                       retained_projection / "🦀️.rs", retained_projection / "retirement.rs",
+                       root / "🚪️io" / "🗜️meshopt" / "🦀️.rs",
+                       scene / "🧪️tests" / "🧫️fixtures" / "meshopt-fallback.json",
+                       *sorted(production_import_tests.glob("*.json"))]
+        paths = package_paths + editor_paths + viewer_paths + pack_paths + scene_paths + catalogue_paths + provenance_paths
+        paths.extend(path.as_posix() for path in codec_paths)
+        return list(dict.fromkeys(tests)), list(dict.fromkeys(paths))
     if suite == "all":
         package_tests, package_paths = native_suite(root, "package")
         scene_tests, scene_paths = native_suite(root, "scene")
@@ -74,6 +164,8 @@ def native_suite(root, suite):
     media = plugin / "📜️declaration" / "🎞️media"
     ingress = media / "📥️original-media" / "📦️packages" / "🦀️rust"
     dependencies = [
+        root.parents[3] / "Cargo.lock",
+        root / "🚪️io" / "📝️text" / "📸️snapshot" / "🧪️serde-oracle" / "📦️packages" / "🦀️rust" / "Cargo.toml",
         plugin / "📬️completion" / "♻️effects" / "🦀️.rs",
         plugin / "🦀️.rs", media / "🦀️.rs", media / "📤️prepared-download.rs",
         media / "📦️packages" / "🦀️rust" / "Cargo.toml",
@@ -99,6 +191,7 @@ def native_suite(root, suite):
         paths = [
             io / "🦀️.rs", scene / "🦀️.rs", package / "🦀️.rs", intake / "🦀️.rs",
             io / "📡️data-uri" / "🦀️.rs", io / "📥️import" / "🦀️.rs",
+            io / "📥️import" / "📏️glb-layout" / "🦀️.rs",
             io / "view-admission.rs", Path('✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧊️gltf/🏅️standards/🔖️2.0/🪆️subsets/♾️any/🚪️io/asset-version.rs'), *sorted(codec_tests.glob("*.json")),
             *sorted((io / "📤️export").glob("*.rs")),
             range_read / "🦀️.rs", range_read / "range-copy.rs", range_read / "🧪️tests" / "cases.json",
@@ -129,14 +222,17 @@ def native_suite(root, suite):
         bridge_law = Path('🧰️framework/🔨️modules/🎒️pack/🔤️json/🧪️tests/🔬️unit/🌉️value-bridge-and-macro-laws/🦀️.rs')
         tests = [editor_unit / "🦀️.rs", bridge_law, file_work / "🧪️tests" / "🦀️.rs", wire / "🧪️tests" / "🦀️.rs",
                  command / "🧪️tests" / "🦀️.rs", transaction / "🧪️tests" / "🦀️.rs", pending / "🧪️tests" / "🦀️.rs",
-                 *sorted(transaction.rglob("mode-tests.rs")), *sorted(retained.glob("*-tests.rs"))]
+                 *sorted(transaction.rglob("mode-tests.rs")), *sorted(retained.glob("*-tests.rs")), *editor_integration_paths(root)]
         composite = root / "🧬️schema" / "🧬️mutations" / "🧩️composite"
-        paths = [editor / "🦀️.rs", *sorted(editor_unit.glob("*.json")),
+        integration_fixtures = [fixture for target in editor_integration_paths(root)
+                                for fixture in sorted(target.parent.rglob("*.json"))]
+        paths = [editor / "🦀️.rs", *sorted(editor_unit.glob("*.json")), *integration_fixtures,
                  Path('✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧊️gltf/🏅️standards/🔖️2.0/🪆️subsets/♾️any/🧬️schema/📸️snapshot/📷️cameras/🦀️.rs'), Path('✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧊️gltf/🏅️standards/🔖️2.0/🪆️subsets/♾️any/🧬️schema/📸️snapshot/🧵️source-form-and-json/🦀️.rs'), Path('🧰️framework/🔨️modules/🎒️pack/🔤️json/🧪️tests/🔬️unit/🌉️value-bridge-and-macro-laws/📄️wide-object.json'),
                  Path('🧰️framework/🔨️modules/🎒️pack/🔤️json/🌉️dsl-value-bridge/🦀️.rs'), Path('✏️s/🔌️plugins/🗄️stdio/📇️registry/🧬️contract/🧾️payload-wire/🦀️.rs'), Path('🧰️framework/🔨️modules/🎒️pack/🔤️json/🧪️tests/🔬️unit/🌉️value-bridge-and-macro-laws/📄️owned-bridge.json'),
                  Path('🧰️framework/🔨️modules/🎒️pack/🔤️json/✍️text-writer/🦀️.rs'), Path('✏️s/🔌️plugins/🗄️stdio/📇️registry/🧬️contract/🦀️.rs'),
                  *sorted(retained.glob("*.rs")), *sorted(retained.glob("*.json")), *sorted((io / "📤️export").glob("*.rs")),
                  *sorted(composite.glob("*.rs")), *sorted((composite / "🔀️append").rglob("*.rs")),
+                 *sorted((composite / "🎞️animation").glob("*.json")),
                  file_work / "🦀️.rs", file_work / "🧪️tests" / "🦀️.rs", *sorted((file_work / "🧪️tests").glob("*.json")),
                  command / "🦀️.rs", transaction / "🦀️.rs", *sorted((transaction / "🧪️tests").glob("*.json")),
                  pending / "🦀️.rs", *sorted((pending / "🧪️tests").glob("*.json")),
@@ -151,23 +247,30 @@ def native_suite(root, suite):
         surface = viewer / "🧩️surface"
         view = surface / "👓️view"
         panels = surface / "🌲️panels"
-        tests = [view / "🧪️tests" / "🔬️unit" / "🦀️.rs", panels / "🦀️.rs"]
+        thumbnail = surface / "🖼️thumbnail"
+        thumbnail_tests = thumbnail / "🧪️tests" / "🔬️unit"
+        tests = [view / "🧪️tests" / "🔬️unit" / "🦀️.rs", surface / "🪟️viewport" / "🧪️tests" / "🔬️unit" / "🦀️.rs", panels / "🦀️.rs", thumbnail_tests / "🦀️.rs"]
         paths = [
+            thumbnail / "🦀️.rs", *sorted(thumbnail_tests.glob("*.json")),
+            root / "✏️editor" / "📌️panels" / "🔍️inspection" / "🦀️.rs",
             surface / "🎚️config" / "🦀️.rs", surface / "🪟️viewport" / "🦀️.rs", view / "🦀️.rs",
+            surface / "🗃️cache" / "🦀️.rs",
             *sorted((view / "🧫️fixtures").glob("*.json")), *sorted((panels / "🧪️tests").glob("*.json")),
             viewer / "📦️packages" / "🦀️rust" / "Cargo.toml",
         ]
     elif suite == "pack":
         pack = io / "💾️binary" / "📸️snapshot" / "📦️pack"
-        tests = [pack / "borrowed-json-path.rs", pack / "borrowed-json-index.rs", pack / "borrowed-json-roots.rs",
-                 *sorted(pack.glob("*alias-index.rs")), *sorted(pack.glob("borrowed-snapshot-selected*.rs"))]
-        paths = sorted(pack.glob("*.rs")) + sorted(pack.glob("*.json"))
+        tests = [pack / "borrowed-integration.rs", pack / "borrowed-project-tests.rs"]
+        paths = sorted(pack.glob("*.rs")) + sorted(pack.glob("*.json")) + [root / "🧬️schema" / "📸️snapshot" / "🧳️snapshot-root" / "📦️packages" / "🦀️rust" / "Cargo.toml"]
     else:
-        tests = [scene / "🧪️tests" / "🔬️unit" / "🦀️.rs"]
+        model_manifest = root / "🧬️schema" / "📦️packages" / "🦀️rust" / "Cargo.toml"
+        tests = [scene / "🧪️tests" / "🔬️unit" / "🦀️.rs", *cargo_integration_paths(model_manifest)]
         paths = [
-            io / "🦀️.rs", scene / "🦀️.rs", scene / "✅️validate" / "🦀️.rs", scene / "🧵️body" / "🦀️.rs",
+            model_manifest, io / "🦀️.rs", scene / "🦀️.rs", scene / "✅️validate" / "🦀️.rs", scene / "🧵️body" / "🦀️.rs",
+            scene / "gpu-instancing.rs", scene / "🧱️types" / "🦀️.rs",
+            *(scene / "🧪️tests" / "🔬️unit" / name for name in ("private.rs", "support.rs", "shared-camera.json")),
             *(scene / "🧪️tests" / "🧫️fixtures" / name
-              for name in ("assembly.json", "meshopt-budget.json", "meshopt-render-key.json", "draco-render-key.json")),
+              for name in ("assembly.json", "meshopt.json", "meshopt-budget.json", "meshopt-render-key.json", "draco-render-key.json", "gpu-instancing.json", "material-light.gltf")),
         ]
     return tests, list(dict.fromkeys(path.as_posix() for path in [*paths, *tests, *dependencies]))
 
@@ -176,13 +279,31 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("worker")
     parser.add_argument("gltf_root", type=Path)
-    parser.add_argument("--suite", choices=["scene", "package", "editor", "pack", "viewer", "all"], default="scene")
+    parser.add_argument("--suite", choices=["scene", "package", "editor", "pack", "viewer", "all", "focused"], default="scene")
     parser.add_argument("--wait", type=int, default=1200)
+    parser.add_argument("--after-log", type=Path, help="Wait for the given supervisor run to end before dispatching")
     parser.add_argument("--check", action="store_true", help="Inspect admission and file bytes without dispatching")
     args = parser.parse_args()
-    tests, paths = native_suite(args.gltf_root, args.suite)
     deadline = time.monotonic() + args.wait
     previous = None
+    if args.after_log and not args.check:
+        with args.after_log.open(encoding="utf-8", errors="replace") as stream:
+            first = stream.readline().split()
+        if len(first) < 2 or first[0] != "Run":
+            parser.error("--after-log must start with the repo supervisor run ID")
+        run_id = first[1].removesuffix(":")
+        marker = f"Run {run_id} ended with exit code ".encode()
+        print(f"Waiting for prior native run {run_id} before dispatching", flush=True)
+        while True:
+            with args.after_log.open("rb") as stream:
+                stream.seek(max(0, args.after_log.stat().st_size - 65536))
+                if any(row.startswith(marker) for row in stream.read().splitlines()):
+                    break
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                print("The prior native run did not end before the observation deadline", flush=True)
+                return 2
+            time.sleep(min(30, remaining))
     while True:
         reports = []
         try:

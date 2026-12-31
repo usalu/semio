@@ -2,6 +2,7 @@ import { expect, it } from "vitest";
 import isEqual from "lodash/isEqual";
 import cases from "./cases.json";
 import refresh from "./refresh.json";
+import notification from "./tool-notification.json";
 import { focusedProgramKeyV1, programInputsV1 } from "../../../../🪟️spawned-program/🟦️.ts";
 import { createToolRegistersV1 } from "../../../../🎯️input-ledger/🟦️.ts";
 import inputOwners from "../../../../../🐚️Shell/🧪️tests/⌨️wgpu-chord-example-role-parity/input-owner.json";
@@ -46,4 +47,16 @@ it.each(refresh.cases)("refreshes only instance $instanceId and its $window util
   expect(isEqual(view.activeUtilityByWindowId, row.map)).toBe(true);
   expect(view.activeToolId ?? null).toBe(row.tool);
   expect(view.activeUtilityId ?? null).toBe(row.utility);
+});
+
+it.each(notification.cases)("uses only the live focused pane for a Tool notification ($owner $browserFocus)", row => {
+  const spawnedId = row.owner === "detached" ? "child" : null;
+  const windows = row.open.map(id => ({ id, windowKindId: "main", bodyKey: "main" }));
+  const program = mountedProgramV1({
+    session: { app: { windowKinds: [{ id: "main", bodyKey: "main" }] } } as never,
+    spawnedId, extraInstances: windows, spawnedWindows: windows,
+    mountedWindowIds: new Set(windows.map(window => spawnedId ? `${spawnedId}::${window.id}` : window.id)),
+  });
+  const guest = row.browserFocus === null ? undefined : programOfWindowV1(row.browserFocus, program);
+  expect(guest?.guestWindowId ?? null).toBe(row.expected);
 });

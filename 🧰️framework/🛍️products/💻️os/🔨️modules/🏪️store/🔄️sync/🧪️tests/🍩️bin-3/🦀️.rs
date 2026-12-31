@@ -13,3 +13,6 @@ mod echo_suppression_pin;
 mod document_socket_reactor_tests;
 #[path = "../../🖥️native/🧪️tests/🚪️host-close/🦀️.rs"]
 mod host_close_laws;
+
+#[path = "../../🖥️native/🧪️tests/🔬️folder-secure/🦀️.rs"]
+mod folder_secure_laws;

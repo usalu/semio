@@ -1,5 +1,6 @@
 //! 📦️ Mesh export files: a pure and resumable writer of OBJ (zipped with MTL and texture), binary STL, binary PLY (mesh
-//! or point cloud), 3MF, binary glTF and LAS 1.2.
+//! or point cloud), 3MF, binary glTF, [USDZ](https://openusd.org/release/spec_usdz.html), LAS 1.2 and a zipped
+//! [COLMAP](https://colmap.github.io/format.html) text model of cameras and sparse points.
 //!
 //! Positions arrive z-up in metres. The world transform is applied first (`rotation * (scale * p) + translation`),
 //! then the unit factor, then the up axis (`y` maps `(x, y, z)` to `(x, z, -y)`). Texture coordinates count `v`
@@ -17,9 +18,12 @@ const VERTEX_LIMIT: usize = 1 << 23;
 const TRIANGLE_LIMIT: usize = 1 << 24;
 const TEXTURE_LIMIT: usize = 1 << 28;
 const TEXTURE_CHUNK: usize = 1 << 12;
+const TEXTURE_CHUNKS_PER_STEP: usize = 4;
 const ZIP_VERSION: u16 = 20;
 const ZIP_UTF8_NAMES: u16 = 0x0800;
 const ZIP_DATE: u16 = 0x0021;
+const USDZ_ALIGNMENT: usize = 64;
+const USDZ_EXTRA_ID: u16 = 0x1986;
 const LAS_HEADER_BYTES: u16 = 227;
 const LAS_POINT_BYTES: u16 = 26;
 const LAS_STEP_METRES: f64 = 0.001;
@@ -47,7 +51,16 @@ pub enum MeshFileFormat {
     PlyCloud,
     ThreeMf,
     Glb,
+    Usdz,
     Las,
+    ColmapZip,
+}
+
+impl MeshFileFormat {
+    /// 🖼️ Whether the file carries the texture image.
+    pub fn is_textured(self) -> bool {
+        matches!(self, Self::ObjZip | Self::Glb | Self::Usdz)
+    }
 }
 
 /// 📏️ The length unit of the written coordinates.
@@ -209,6 +222,21 @@ fn unit([x, y, z]: [f64; 3]) -> [f64; 3] {
     }
 }
 
+fn quaternion_product([a, b, c, d]: [f64; 4], [e, f, g, h]: [f64; 4]) -> [f64; 4] {
+    [a * e - b * f - c * g - d * h, a * f + b * e + c * h - d * g, a * g - b * h + c * e + d * f, a * h + b * g - c * f + d * e]
+}
+
+/// 🎥️ A camera-to-world pose (position, `wxyz` rotation) in the coordinates of the file `options` describes.
+pub fn mesh_file_pose(options: &MeshFileOptions, position: [f64; 3], rotation_wxyz: [f64; 4]) -> Result<([f64; 3], [f64; 4]), MeshFileError> {
+    let frame = Frame::new(options)?;
+    let turned = frame.rotate(position.map(|value| value * frame.scale));
+    let [x, y, z] = [0, 1, 2].map(|axis| (turned[axis] + frame.translation[axis]) * frame.factor);
+    let [i, j, k, w] = options.transform.rotation.map(f64::from);
+    let half = std::f64::consts::FRAC_1_SQRT_2;
+    let (position, up) = if frame.y_up { ([x, z, -y], [half, -half, 0.0, 0.0]) } else { ([x, y, z], [1.0, 0.0, 0.0, 0.0]) };
+    Ok((position, quaternion_product(up, quaternion_product([w, i, j, k], rotation_wxyz))))
+}
+
 /// 🧩️ One resumable stretch of the output; every item of a stretch writes a bounded number of bytes.
 enum Part {
     Bytes(Vec<u8>),
@@ -232,6 +260,13 @@ enum Part {
     GlbColors,
     GlbIndices,
     LasPoints,
+    UsdCounts,
+    UsdIndices,
+    UsdPoints,
+    UsdNormals,
+    UsdUvs,
+    UsdColors,
+    ColmapPoints,
 }
 
 struct ZipEntry {
@@ -289,6 +324,7 @@ pub struct MeshFileWriter {
     total: usize,
     out: Vec<u8>,
     entries: Vec<ZipEntry>,
+    documents: [Vec<u8>; 2],
     open: bool,
     las: LasFrame,
 }
@@ -304,21 +340,33 @@ struct LasFrame {
 impl MeshFileWriter {
     /// 🆕️ Validates the mesh in one linear pass and plans the file.
     pub fn new(mesh: MeshFileMesh, options: MeshFileOptions) -> Result<Self, MeshFileError> {
-        let frame = Frame::new(&options)?;
-        validate(&mesh, options.format, &frame)?;
-        let mut writer = Self { mesh, format: options.format, frame, parts: Vec::new(), part: 0, item: 0, done: 0, total: 0, out: Vec::new(), entries: Vec::new(), open: false, las: LasFrame::default() };
-        if options.format == MeshFileFormat::Las {
-            writer.las = writer.las_frame(options.unit)?;
-        }
+        Self::new_retaining_mesh(mesh, options).map_err(|(error, _mesh)| error)
+    }
+
+    /// 🫴️ Returns the original mesh unchanged if writer validation refuses it.
+    pub fn new_retaining_mesh(mesh: MeshFileMesh, options: MeshFileOptions) -> Result<Self, (MeshFileError, MeshFileMesh)> {
+        let frame = match Frame::new(&options) { Ok(frame) => frame, Err(error) => return Err((error, mesh)) };
+        let las = match validate(&mesh, options.format, &frame, options.unit) { Ok(las) => las, Err(error) => return Err((error, mesh)) };
+        let mut writer = Self { mesh, format: options.format, frame, parts: Vec::new(), part: 0, item: 0, done: 0, total: 0, out: Vec::new(), entries: Vec::new(), documents: Default::default(), open: false, las };
         writer.parts = writer.plan(options.unit);
         writer.total = writer.parts.iter().map(|part| writer.count(part)).sum();
         writer.out = Vec::with_capacity(writer.capacity());
         Ok(writer)
     }
 
+    /// 📍️ The `cameras.txt` and `images.txt` of a [`MeshFileFormat::ColmapZip`] file, given before the first step.
+    pub fn with_poses(mut self, cameras: &str, images: &str) -> Self {
+        self.documents = [cameras.as_bytes().to_vec(), images.as_bytes().to_vec()];
+        self.parts = self.plan_colmap();
+        self.total = self.parts.iter().map(|part| self.count(part)).sum();
+        self.out.reserve(self.capacity());
+        self
+    }
+
     /// ⏭️ Writes at most `max_items` items (at least one) and returns whether the file is complete.
     pub fn step(&mut self, max_items: usize) -> bool {
         let mut budget = max_items.max(1);
+        let mut texture_chunks = 0;
         while self.part < self.parts.len() {
             if self.item >= self.count(&self.parts[self.part]) {
                 self.part += 1;
@@ -327,6 +375,10 @@ impl MeshFileWriter {
             }
             if budget == 0 {
                 return false;
+            }
+            if matches!(self.parts[self.part], Part::Texture) {
+                if texture_chunks == TEXTURE_CHUNKS_PER_STEP { return false; }
+                texture_chunks += 1;
             }
             self.write_item();
             self.item += 1;
@@ -360,6 +412,8 @@ impl MeshFileWriter {
             MeshFileFormat::ThreeMf => "remodeling.3mf",
             MeshFileFormat::Glb => "remodeling.glb",
             MeshFileFormat::Las => "remodeling-points.las",
+            MeshFileFormat::Usdz => "remodeling.usdz",
+            MeshFileFormat::ColmapZip => "remodeling-colmap.zip",
         }
     }
 
@@ -372,6 +426,8 @@ impl MeshFileWriter {
             MeshFileFormat::ThreeMf => "3mf",
             MeshFileFormat::Glb => "glb",
             MeshFileFormat::Las => "las",
+            MeshFileFormat::Usdz => "usdz",
+            MeshFileFormat::ColmapZip => "zip",
         }
     }
 
@@ -384,11 +440,19 @@ impl MeshFileWriter {
             MeshFileFormat::ThreeMf => "model/3mf",
             MeshFileFormat::Glb => "model/gltf-binary",
             MeshFileFormat::Las => "application/vnd.las",
+            MeshFileFormat::Usdz => "model/vnd.usdz+zip",
+            MeshFileFormat::ColmapZip => "application/zip",
         }
     }
 
     fn texture(&self) -> Option<&MeshTexture> {
         self.mesh.texture.as_ref().filter(|texture| !self.mesh.uvs.is_empty() && !texture.bytes.is_empty())
+    }
+
+    /// 🧾️ What a file without a unit of its own states in its head, so that reading it back restores the size.
+    fn note(&self, unit: MeshFileUnit) -> String {
+        let unit = MESH_FILE_UNITS.iter().find(|(_, value)| *value == unit).map_or("m", |(id, _)| *id);
+        format!("semio remodel unit={unit} up={}", if self.frame.y_up { "y" } else { "z" })
     }
 
     fn plan(&self, unit: MeshFileUnit) -> Vec<Part> {
@@ -407,7 +471,7 @@ impl MeshFileWriter {
                 }
                 let mut parts = vec![
                     Part::Open("model.obj"),
-                    text("# semio remodel\nmtllib model.mtl\n"),
+                    Part::Bytes(format!("# {}\nmtllib model.mtl\n", self.note(unit)).into_bytes()),
                     Part::ObjPositions,
                     Part::ObjUvs,
                     Part::ObjNormals,
@@ -425,14 +489,14 @@ impl MeshFileWriter {
                 parts
             }
             MeshFileFormat::StlBinary => {
-                let mut header = b"semio remodel binary STL".to_vec();
+                let mut header = format!("{} binary STL", self.note(unit)).into_bytes();
                 header.resize(80, 0);
                 put_u32(&mut header, self.mesh.indices.len() as u32);
                 vec![Part::Bytes(header), Part::StlFacets]
             }
             MeshFileFormat::PlyBinary | MeshFileFormat::PlyCloud => {
                 let surface = self.format == MeshFileFormat::PlyBinary;
-                let mut header = format!("ply\nformat binary_little_endian 1.0\ncomment semio remodel\nelement vertex {}\nproperty float x\nproperty float y\nproperty float z\n", self.mesh.positions.len());
+                let mut header = format!("ply\nformat binary_little_endian 1.0\ncomment {}\nelement vertex {}\nproperty float x\nproperty float y\nproperty float z\n", self.note(unit), self.mesh.positions.len());
                 if !self.mesh.normals.is_empty() {
                     header.push_str("property float nx\nproperty float ny\nproperty float nz\n");
                 }
@@ -481,12 +545,13 @@ impl MeshFileWriter {
             }
             MeshFileFormat::Glb => self.plan_glb(),
             MeshFileFormat::Las => vec![Part::Bytes(self.las_header()), Part::LasPoints],
+            MeshFileFormat::Usdz => self.plan_usdz(unit),
+            MeshFileFormat::ColmapZip => self.plan_colmap(),
         }
     }
 
-    fn plan_glb(&self) -> Vec<Part> {
-        let (vertices, indices) = (self.mesh.positions.len(), self.mesh.indices.len() * 3);
-        let texture = self.texture();
+    /// 📦️ The lowest and highest written coordinates.
+    fn bounds(&self) -> ([f32; 3], [f32; 3]) {
         let (mut low, mut high) = ([f32::INFINITY; 3], [f32::NEG_INFINITY; 3]);
         for position in &self.mesh.positions {
             let position = self.frame.position(*position);
@@ -495,6 +560,74 @@ impl MeshFileWriter {
                 high[axis] = high[axis].max(position[axis]);
             }
         }
+        (low, high)
+    }
+
+    fn plan_colmap(&self) -> Vec<Part> {
+        let mut parts = Vec::new();
+        for (name, document) in ["cameras.txt", "images.txt"].into_iter().zip(&self.documents) {
+            parts.push(Part::Open(name));
+            parts.extend(document.chunks(TEXTURE_CHUNK).map(|chunk| Part::Bytes(chunk.to_vec())));
+            parts.push(Part::Close);
+        }
+        parts.extend([Part::Open("points3D.txt"), Part::Bytes(b"# POINT3D_ID X Y Z R G B ERROR TRACK[]\n".to_vec()), Part::ColmapPoints, Part::Close, Part::Directory]);
+        parts
+    }
+
+    fn plan_usdz(&self, unit: MeshFileUnit) -> Vec<Part> {
+        let text = |value: &str| Part::Bytes(value.as_bytes().to_vec());
+        let metres = match unit {
+            MeshFileUnit::Metre => "1",
+            MeshFileUnit::Centimetre => "0.01",
+            MeshFileUnit::Millimetre => "0.001",
+        };
+        let up = if self.frame.y_up { "Y" } else { "Z" };
+        let (low, high) = self.bounds();
+        let list = |[x, y, z]: [f32; 3]| format!("({x}, {y}, {z})");
+        let head = format!(
+            "#usda 1.0\n(\n    defaultPrim = \"model\"\n    metersPerUnit = {metres}\n    upAxis = \"{up}\"\n)\n\ndef Xform \"model\" (\n    kind = \"component\"\n)\n{{\n    def Mesh \"mesh\" (\n        prepend apiSchemas = [\"MaterialBindingAPI\"]\n    )\n    {{\n        uniform token subdivisionScheme = \"none\"\n        uniform bool doubleSided = 1\n        rel material:binding = </model/material>\n        float3[] extent = [{}, {}]\n",
+            list(low),
+            list(high)
+        );
+        let vertex = "] (\n            interpolation = \"vertex\"\n        )\n";
+        let mut parts = vec![Part::Open("model.usda"), Part::Bytes(head.into_bytes()), text("        int[] faceVertexCounts = ["), Part::UsdCounts, text("]\n        int[] faceVertexIndices = ["), Part::UsdIndices, text("]\n        point3f[] points = ["), Part::UsdPoints, text("]\n")];
+        if !self.mesh.normals.is_empty() {
+            parts.extend([text("        normal3f[] normals = ["), Part::UsdNormals, text(vertex)]);
+        }
+        if !self.mesh.uvs.is_empty() {
+            parts.extend([text("        texCoord2f[] primvars:st = ["), Part::UsdUvs, text(vertex)]);
+        }
+        if !self.mesh.colors.is_empty() {
+            parts.extend([text("        color3f[] primvars:displayColor = ["), Part::UsdColors, text(vertex)]);
+        }
+        let image = self.texture().map(|texture| match texture.mime {
+            MeshTextureMime::Png => "texture.png",
+            MeshTextureMime::Jpeg => "texture.jpg",
+        });
+        let reader = |name: &str, kind: &str, variable: &str| format!("\n        def Shader \"{name}\"\n        {{\n            uniform token info:id = \"UsdPrimvarReader_{kind}\"\n            string inputs:varname = \"{variable}\"\n            {kind} outputs:result\n        }}\n");
+        let (diffuse, shaders) = match image {
+            Some(name) => (
+                "color3f inputs:diffuseColor.connect = </model/material/texture.outputs:rgb>",
+                reader("st", "float2", "st") + &format!("\n        def Shader \"texture\"\n        {{\n            uniform token info:id = \"UsdUVTexture\"\n            asset inputs:file = @{name}@\n            float2 inputs:st.connect = </model/material/st.outputs:result>\n            token inputs:sourceColorSpace = \"sRGB\"\n            float3 outputs:rgb\n        }}\n"),
+            ),
+            None if !self.mesh.colors.is_empty() => ("color3f inputs:diffuseColor.connect = </model/material/colour.outputs:result>", reader("colour", "float3", "displayColor")),
+            None => ("color3f inputs:diffuseColor = (0.7, 0.7, 0.7)", String::new()),
+        };
+        let material = format!(
+            "    }}\n\n    def Material \"material\"\n    {{\n        token outputs:surface.connect = </model/material/surface.outputs:surface>\n\n        def Shader \"surface\"\n        {{\n            uniform token info:id = \"UsdPreviewSurface\"\n            {diffuse}\n            float inputs:roughness = 1\n            float inputs:metallic = 0\n            token outputs:surface\n        }}\n{shaders}    }}\n}}\n"
+        );
+        parts.extend([Part::Bytes(material.into_bytes()), Part::Close]);
+        if let Some(name) = image {
+            parts.extend([Part::Open(name), Part::Texture, Part::Close]);
+        }
+        parts.push(Part::Directory);
+        parts
+    }
+
+    fn plan_glb(&self) -> Vec<Part> {
+        let (vertices, indices) = (self.mesh.positions.len(), self.mesh.indices.len() * 3);
+        let texture = self.texture();
+        let (low, high) = self.bounds();
         let list = |[x, y, z]: [f32; 3]| format!("[{x},{y},{z}]");
         let (mut attributes, mut accessors, mut views, mut length) = (Vec::new(), Vec::new(), Vec::new(), 0);
         let mut view = |bytes: usize, target: Option<u32>| {
@@ -558,27 +691,6 @@ impl MeshFileWriter {
         parts
     }
 
-    fn las_frame(&self, unit: MeshFileUnit) -> Result<LasFrame, MeshFileError> {
-        let step = LAS_STEP_METRES
-            * match unit {
-                MeshFileUnit::Metre => 1.0,
-                MeshFileUnit::Centimetre => 100.0,
-                MeshFileUnit::Millimetre => 1000.0,
-            };
-        let (mut low, mut high) = ([f64::INFINITY; 3], [f64::NEG_INFINITY; 3]);
-        for position in &self.mesh.positions {
-            let position = self.frame.position(*position);
-            for axis in 0..3 {
-                low[axis] = low[axis].min(f64::from(position[axis]));
-                high[axis] = high[axis].max(f64::from(position[axis]));
-            }
-        }
-        if (0..3).any(|axis| (high[axis] - low[axis]) / step > f64::from(i32::MAX)) {
-            return Err(MeshFileError::TooLarge);
-        }
-        Ok(LasFrame { step, low, high })
-    }
-
     fn las_header(&self) -> Vec<u8> {
         let points = self.mesh.positions.len() as u32;
         let mut header = b"LASF".to_vec();
@@ -610,6 +722,11 @@ impl MeshFileWriter {
             Part::Bytes(_) | Part::Open(_) | Part::Close | Part::Directory => 1,
             Part::GlbPositions | Part::GlbNormals | Part::GlbUvs | Part::GlbColors | Part::LasPoints => self.mesh.positions.len(),
             Part::GlbIndices => self.mesh.indices.len(),
+            Part::UsdPoints | Part::ColmapPoints => self.mesh.positions.len(),
+            Part::UsdNormals => self.mesh.normals.len(),
+            Part::UsdUvs => self.mesh.uvs.len(),
+            Part::UsdColors => self.mesh.colors.len(),
+            Part::UsdCounts | Part::UsdIndices => self.mesh.indices.len(),
             Part::Texture => self.texture().map_or(0, |texture| texture.bytes.len().div_ceil(TEXTURE_CHUNK)),
             Part::ObjPositions | Part::PlyVertices | Part::ModelVertices => self.mesh.positions.len(),
             Part::ObjUvs => self.mesh.uvs.len(),
@@ -630,6 +747,8 @@ impl MeshFileWriter {
             MeshFileFormat::ThreeMf => vertices * 112 + triangles * 112,
             MeshFileFormat::Glb => vertices * 40 + triangles * 12 + texture,
             MeshFileFormat::Las => vertices * usize::from(LAS_POINT_BYTES),
+            MeshFileFormat::Usdz => vertices * 144 + triangles * 40 + texture,
+            MeshFileFormat::ColmapZip => self.documents.iter().map(Vec::len).sum::<usize>() + vertices * 72,
         }
     }
 
@@ -760,6 +879,34 @@ impl MeshFileWriter {
                     put_u32(&mut self.out, vertex);
                 }
             }
+            Part::UsdCounts => {
+                let _ = write!(self.out, "{}3", separator(index));
+            }
+            Part::UsdIndices => {
+                let [a, b, c] = self.mesh.indices[index];
+                let _ = write!(self.out, "{}{a}, {b}, {c}", separator(index));
+            }
+            Part::UsdPoints => {
+                let [x, y, z] = self.frame.position(self.mesh.positions[index]);
+                let _ = write!(self.out, "{}({x}, {y}, {z})", separator(index));
+            }
+            Part::UsdNormals => {
+                let [x, y, z] = self.frame.normal(self.mesh.normals[index]);
+                let _ = write!(self.out, "{}({x}, {y}, {z})", separator(index));
+            }
+            Part::UsdUvs => {
+                let [u, v] = self.mesh.uvs[index].map(|value| value + 0.0);
+                let _ = write!(self.out, "{}({u}, {v})", separator(index));
+            }
+            Part::UsdColors => {
+                let [r, g, b] = self.mesh.colors[index].map(|channel| f32::from(linear(channel)) / f32::from(u16::MAX));
+                let _ = write!(self.out, "{}({r}, {g}, {b})", separator(index));
+            }
+            Part::ColmapPoints => {
+                let [x, y, z] = self.frame.position(self.mesh.positions[index]);
+                let [r, g, b] = self.mesh.colors.get(index).copied().unwrap_or([128; 3]);
+                let _ = writeln!(self.out, "{} {x} {y} {z} {r} {g} {b} 0", index + 1);
+            }
             Part::LasPoints => {
                 let position = self.frame.position(self.mesh.positions[index]);
                 for axis in 0..3 {
@@ -789,9 +936,15 @@ impl MeshFileWriter {
         for _ in 0..3 {
             put_u32(&mut self.out, 0);
         }
+        let padding = if self.format == MeshFileFormat::Usdz { usdz_padding(self.out.len() + 4 + name.len()) } else { 0 };
         put_u16(&mut self.out, name.len() as u16);
-        put_u16(&mut self.out, 0);
+        put_u16(&mut self.out, padding as u16);
         self.out.extend_from_slice(name.as_bytes());
+        if padding > 0 {
+            put_u16(&mut self.out, USDZ_EXTRA_ID);
+            put_u16(&mut self.out, (padding - 4) as u16);
+            self.out.resize(self.out.len() + padding - 4, 0);
+        }
         self.open = true;
     }
 
@@ -833,6 +986,23 @@ impl MeshFileWriter {
     }
 }
 
+/// 📐️ The extra bytes of a local zip header that make the data starting at `data_at` begin on a multiple of 64, as USDZ
+/// requires; an extra field cannot be shorter than its own four-byte head.
+fn usdz_padding(data_at: usize) -> usize {
+    match data_at.next_multiple_of(USDZ_ALIGNMENT) - data_at {
+        padding @ 1..=3 => padding + USDZ_ALIGNMENT,
+        padding => padding,
+    }
+}
+
+fn separator(index: usize) -> &'static str {
+    if index == 0 {
+        ""
+    } else {
+        ", "
+    }
+}
+
 /// 🎨️ An sRGB byte as a normalized linear channel, as glTF vertex colours are read.
 fn linear(channel: u8) -> u16 {
     let value = f64::from(channel) / 255.0;
@@ -844,9 +1014,9 @@ fn distinct([a, b, c]: [u32; 3]) -> bool {
     a != b && b != c && a != c
 }
 
-fn validate(mesh: &MeshFileMesh, format: MeshFileFormat, frame: &Frame) -> Result<(), MeshFileError> {
+fn validate(mesh: &MeshFileMesh, format: MeshFileFormat, frame: &Frame, unit: MeshFileUnit) -> Result<LasFrame, MeshFileError> {
     let vertices = mesh.positions.len();
-    if vertices == 0 || (!matches!(format, MeshFileFormat::PlyCloud | MeshFileFormat::Las) && mesh.indices.is_empty()) {
+    if vertices == 0 || (!matches!(format, MeshFileFormat::PlyCloud | MeshFileFormat::Las | MeshFileFormat::ColmapZip) && mesh.indices.is_empty()) {
         return Err(MeshFileError::EmptyMesh);
     }
     if vertices > VERTEX_LIMIT || mesh.indices.len() > TRIANGLE_LIMIT || mesh.texture.as_ref().is_some_and(|texture| texture.bytes.len() > TEXTURE_LIMIT) {
@@ -858,8 +1028,17 @@ fn validate(mesh: &MeshFileMesh, format: MeshFileFormat, frame: &Frame) -> Resul
         }
     }
     let finite = |values: &[f32]| values.iter().all(|value| value.is_finite());
-    if let Some(index) = mesh.positions.iter().position(|position| !finite(position) || !finite(&frame.position(*position))) {
-        return Err(MeshFileError::NonFinite { attribute: MeshAttribute::Positions, index });
+    let (mut low, mut high) = ([f64::INFINITY; 3], [f64::NEG_INFINITY; 3]);
+    for (index, position) in mesh.positions.iter().enumerate() {
+        if !finite(position) { return Err(MeshFileError::NonFinite { attribute: MeshAttribute::Positions, index }); }
+        let position = frame.position(*position);
+        if !finite(&position) { return Err(MeshFileError::NonFinite { attribute: MeshAttribute::Positions, index }); }
+        if format == MeshFileFormat::Las {
+            for axis in 0..3 {
+                low[axis] = low[axis].min(f64::from(position[axis]));
+                high[axis] = high[axis].max(f64::from(position[axis]));
+            }
+        }
     }
     if let Some(index) = mesh.normals.iter().position(|normal| !finite(normal)) {
         return Err(MeshFileError::NonFinite { attribute: MeshAttribute::Normals, index });
@@ -875,7 +1054,18 @@ fn validate(mesh: &MeshFileMesh, format: MeshFileFormat, frame: &Frame) -> Resul
     if format == MeshFileFormat::ThreeMf && !mesh.indices.iter().any(|corners| distinct(*corners)) {
         return Err(MeshFileError::EmptyMesh);
     }
-    Ok(())
+    if format == MeshFileFormat::Las {
+        let step = LAS_STEP_METRES * match unit {
+            MeshFileUnit::Metre => 1.0,
+            MeshFileUnit::Centimetre => 100.0,
+            MeshFileUnit::Millimetre => 1000.0,
+        };
+        if (0..3).any(|axis| (high[axis] - low[axis]) / step > f64::from(i32::MAX)) {
+            return Err(MeshFileError::TooLarge);
+        }
+        return Ok(LasFrame { step, low, high });
+    }
+    Ok(LasFrame::default())
 }
 
 //#region 🔖️Catalog
@@ -891,25 +1081,27 @@ pub struct MeshFileKind {
 }
 
 /// 🗂️ Every offered file kind, in the order shown.
-pub const MESH_FILE_KINDS: [MeshFileKind; 7] = [
+pub const MESH_FILE_KINDS: [MeshFileKind; 9] = [
     MeshFileKind { id: "obj", format: MeshFileFormat::ObjZip, unit: MeshFileUnit::Metre, up: MeshFileUp::Y, en: "OBJ with material and texture (zip)", de: "OBJ mit Material und Textur (zip)" },
     MeshFileKind { id: "stl", format: MeshFileFormat::StlBinary, unit: MeshFileUnit::Millimetre, up: MeshFileUp::Z, en: "STL (binary)", de: "STL (binär)" },
     MeshFileKind { id: "ply", format: MeshFileFormat::PlyBinary, unit: MeshFileUnit::Metre, up: MeshFileUp::Z, en: "PLY mesh", de: "PLY-Netz" },
     MeshFileKind { id: "ply-cloud", format: MeshFileFormat::PlyCloud, unit: MeshFileUnit::Metre, up: MeshFileUp::Z, en: "PLY coloured point cloud", de: "Farbige PLY-Punktwolke" },
     MeshFileKind { id: "3mf", format: MeshFileFormat::ThreeMf, unit: MeshFileUnit::Millimetre, up: MeshFileUp::Z, en: "3MF", de: "3MF" },
     MeshFileKind { id: "glb", format: MeshFileFormat::Glb, unit: MeshFileUnit::Metre, up: MeshFileUp::Y, en: "GLB with texture (binary glTF)", de: "GLB mit Textur (binäres glTF)" },
+    MeshFileKind { id: "usdz", format: MeshFileFormat::Usdz, unit: MeshFileUnit::Metre, up: MeshFileUp::Y, en: "USDZ with texture (view on phones)", de: "USDZ mit Textur (Ansicht auf Telefonen)" },
     MeshFileKind { id: "las", format: MeshFileFormat::Las, unit: MeshFileUnit::Metre, up: MeshFileUp::Z, en: "LAS coloured point cloud (Z up only)", de: "Farbige LAS-Punktwolke (nur Z oben)" },
+    MeshFileKind { id: "colmap", format: MeshFileFormat::ColmapZip, unit: MeshFileUnit::Metre, up: MeshFileUp::Z, en: "Camera positions and sparse points, COLMAP (zip)", de: "Kamerapositionen und dünne Punkte, COLMAP (zip)" },
 ];
 
 impl MeshFileKind {
     /// ☁️ Whether the file holds the reconstructed point cloud instead of the mesh.
     pub fn is_cloud(&self) -> bool {
-        matches!(self.format, MeshFileFormat::PlyCloud | MeshFileFormat::Las)
+        matches!(self.format, MeshFileFormat::PlyCloud | MeshFileFormat::Las | MeshFileFormat::ColmapZip)
     }
 
     /// 🖼️ Whether the file carries the texture image.
     pub fn is_textured(&self) -> bool {
-        matches!(self.format, MeshFileFormat::ObjZip | MeshFileFormat::Glb)
+        self.format.is_textured()
     }
 
     /// 🧭️ Whether the file can be written with `up`.
@@ -928,6 +1120,8 @@ pub fn mesh_file_size_estimate(format: MeshFileFormat, vertices: usize, triangle
         MeshFileFormat::ThreeMf => vertices * 70 + triangles * 56,
         MeshFileFormat::Glb => vertices * 32 + triangles * 12 + texture_bytes,
         MeshFileFormat::Las => vertices * usize::from(LAS_POINT_BYTES),
+        MeshFileFormat::Usdz => vertices * 112 + triangles * 24 + texture_bytes,
+        MeshFileFormat::ColmapZip => vertices * 64,
     }
 }
 

@@ -1,0 +1,9 @@
+# Recovering an evicted offline entry after reconnecting
+
+On exact R328, a previously controlled editor could open online after its cached entry was evicted. The exact online index was served to the tab without repopulating the offline entry. Chromium reproduced the missing cache after the normal origin came back, with an explicit same-length different-release control and a delayed return of the exact current index (`20261230T073613805Z-30028-778w3v`).
+
+The isolated repair checks the origin response against the active release's exact index bytes before replacing an evicted or damaged cached entry. Online navigation receives its response while cache recovery runs in the service worker lifecycle. A live newer index still navigates successfully without being recorded under the older release. An origin that responds only after the offline navigation deadline can repair the index when no verified cache is available.
+
+The guarded worker-only source plan `b235e059963208bcd42b7126b3d1f24433674522a86bbb2c7f2c5051e0b05030` passed strict checks (`20261230T073310551Z-14659-av9ejw`). Two independent builds authenticated ten files totaling 6,803,994 bytes under `c059d554d5835ea33e843c14216777c004f8a68f82e9ae49026bf70b38392736` (`20261230T073328748Z-15906-rrpktc`). No ordinary source was changed.
+
+Exact Chromium verified online repair and a subsequent offline navigation, the older release's refusal to retain a different index, damaged assets, stalled navigation, the scoped update and both language controls, 6 cases and 49 assertions (`20261230T073339089Z-16804-i5x6vd`). The language-neutral contract validates with AJV (`20261230T073453322Z-22760-72bpna`). Using that same contract the finalized browser reproduction passed eight assertions on the fixed candidate (`20261230T073613809Z-30027-h0itvq`). System WebKit probes are still running under normal admission. [R328 release](ifc-r328-release.md)

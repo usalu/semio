@@ -1,12 +1,14 @@
 """🧪️ Assemble and test the next Block Pages candidate after the managed guest build."""
 
 import argparse
+import gzip
 from hashlib import file_digest, sha256
 import json
 import os
 from pathlib import Path, PurePosixPath, PureWindowsPath
 import re
 from shutil import copyfile
+from tempfile import TemporaryDirectory
 import subprocess
 from time import monotonic, sleep
 from urllib.parse import unquote
@@ -16,7 +18,7 @@ import zlib
 BLOCK_MODULE = Path("🔌️plugin-modules/🧱️block")
 PUZZLE_MODULE = Path("🔌️plugin-modules/🧩️puzzle")
 PUZZLE_RELEASE_RECEIPT = Path(".cache/b/p/m/browser/release/modules/🧩️puzzle/🧾️receipt.json")
-BROWSER_BUILD = Path(".cache/b/p/m/vite/release/a4b773f6957ff738/out")
+BROWSER_PRODUCTS = Path(".cache/b/p/m/vite/release")
 SITE_SCRIPT = "./🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🌐️site/📜️script.ts"
 
 
@@ -39,12 +41,22 @@ def read_guest_receipt(payload: bytes) -> dict:
     return guest
 
 
-def read_puzzle_builds(log: Path, products: Path = BROWSER_BUILD.parent.parent, *, requested=("puzzle3d", "puzzle5d")) -> dict:
+def open_managed_log(log: Path):
+    """📒️ Read a managed output stream before or after retention compresses it."""
+    if log.suffix != ".gz":
+        try:
+            return log.open(encoding="utf-8", errors="replace")
+        except FileNotFoundError:
+            log = log.with_name(log.name + ".gz")
+    return gzip.open(log, "rt", encoding="utf-8", errors="replace")
+
+
+def read_browser_builds(log: Path, products: Path = BROWSER_PRODUCTS, *, requested) -> dict:
     """🧩️ Read browser generations reported by the selected managed run."""
     variants = {f"os-dev:{variant}:react": variant for variant in requested}
     products = products.resolve(strict=True)
     generations = {}
-    with log.open(encoding="utf-8", errors="replace") as stream:
+    with open_managed_log(log) as stream:
         for line in stream:
             if not line.startswith('{"browserArtifact":'):
                 continue
@@ -53,7 +65,7 @@ def read_puzzle_builds(log: Path, products: Path = BROWSER_BUILD.parent.parent, 
                 raise ValueError("Invalid browser publication receipt")
             variant = variants.get(receipt.get("owner"))
             if variant not in variants.values() or variant in generations:
-                raise ValueError("Unexpected or repeated Puzzle browser publication")
+                raise ValueError("Unexpected or repeated browser publication")
             raw_path = receipt.get("path")
             if not isinstance(raw_path, str) or not Path(raw_path).is_absolute():
                 raise ValueError("Puzzle browser publication must name an absolute product path")
@@ -62,7 +74,7 @@ def read_puzzle_builds(log: Path, products: Path = BROWSER_BUILD.parent.parent, 
                 raise ValueError("Puzzle browser publication escaped the managed products")
             generations[variant] = receipt
     if set(generations) != set(variants.values()):
-        raise ValueError("The managed Puzzle run did not attest all requested browser consumers")
+        raise ValueError("The managed run did not attest all requested browser products")
     return generations
 
 
@@ -76,7 +88,7 @@ def browser_relative_path(name):
     return relative
 
 
-def snapshot_puzzle_builds(generations: dict, directory: Path) -> dict[str, Path]:
+def snapshot_browser_builds(generations: dict, directory: Path, component_receipt: Path) -> dict[str, Path]:
     """📸️ Give each mounted consumer a private copy of its attested bytes."""
     directory.mkdir()
     copies = {}
@@ -94,7 +106,7 @@ def snapshot_puzzle_builds(generations: dict, directory: Path) -> dict[str, Path
                 raise ValueError(f"Unexpected {variant} browser artifact file {relative}")
             copy.parent.mkdir(parents=True, exist_ok=True)
             copyfile(original, copy)
-        puzzle_browser_digest(candidate, variant, generation)
+        browser_artifact_digest(candidate, variant, component_receipt, generation)
         copies[variant] = candidate
     return copies
 
@@ -115,7 +127,7 @@ def match_browser_generation(variant, digests, generation):
         raise ValueError(f"{variant} producer generation omitted served files")
 
 
-def puzzle_browser_digest(candidate: Path, variant: str, generation: dict | None = None) -> str:
+def browser_artifact_digest(candidate: Path, variant: str, component_receipt: Path, generation: dict | None = None) -> str:
     """🌐️ Measure the complete published consumer under its authored file roster."""
     root = candidate.resolve(strict=True)
     site = root / ".semio-site.json"
@@ -150,8 +162,8 @@ def puzzle_browser_digest(candidate: Path, variant: str, generation: dict | None
         if published and (entry.get("bytes"), entry.get("sha256")) != (extent, digest):
             raise ValueError(f"{variant} browser artifact file differs from its publication {name}")
         digests.append((name, extent, digest))
-    if (PUZZLE_MODULE / "🧾️receipt.json").as_posix() not in seen:
-        raise ValueError(f"{variant} browser artifact has no declared Puzzle component receipt")
+    if component_receipt.as_posix() not in seen:
+        raise ValueError(f"{variant} browser artifact has no declared component receipt")
     if generation is not None:
         if published:
             raise ValueError(f"{variant} managed generation must retain its raw browser marker")
@@ -161,7 +173,7 @@ def puzzle_browser_digest(candidate: Path, variant: str, generation: dict | None
 
 
 def verify_puzzle_receipts(candidates: dict[str, Path], expected: bytes, generations: dict | None = None) -> dict[str, str]:
-    """🧩 Bind both mounted consumer guests to the same managed Puzzle release."""
+    """🧩 Bind mounted consumer guests to the same managed Puzzle release."""
     receipt = json.loads(expected)
     required = {
         "schema": "semio.plugin.component-receipt/v1",
@@ -181,8 +193,45 @@ def verify_puzzle_receipts(candidates: dict[str, Path], expected: bytes, generat
             raise ValueError(f"{variant} does not contain the pinned Puzzle release")
     if generations is not None and set(generations) != set(candidates):
         raise ValueError("Mounted Puzzle consumers must match the producer roster")
-    return {variant: puzzle_browser_digest(candidate, variant, generations[variant] if generations else None)
+    return {variant: browser_artifact_digest(candidate, variant, PUZZLE_MODULE / "🧾️receipt.json", generations[variant] if generations else None)
             for variant, candidate in candidates.items()}
+
+
+def stage_block_browser(expected: bytes, destination: Path, environment: dict, shell_run: str | None = None) -> None:
+    """🏗️ Publish only the exact Block browser generation reported by the managed builder."""
+    variant = "block2d"
+    component_receipt = BLOCK_MODULE / "🧾️receipt.json"
+    generated = Path(__file__).parent / "🗑️generated"
+    generated.mkdir(exist_ok=True)
+    with TemporaryDirectory(prefix="b-", dir=generated) as folder:
+        scratch = Path(folder)
+        generations = None
+        if shell_run:
+            run = Path(".cache/f/runs") / shell_run / "run.json"
+            wait_for_build(run, timeout=7200)
+            previous = read_browser_builds(run.with_name("output.log"), requested=(variant,))
+            guest = Path(previous[variant]["path"]) / component_receipt
+            if guest.is_file() and guest.read_bytes() == expected:
+                generations = previous
+        if generations is None:
+            log = scratch / "output.log"
+            command = ["repo", "./📜️script.ts", "dev", "browser-build", variant, "release"]
+            with subprocess.Popen(command, env=environment, stdout=subprocess.PIPE, text=True, encoding="utf-8", errors="replace") as process, log.open("w", encoding="utf-8") as output:
+                for line in process.stdout:
+                    print(line, end="", flush=True)
+                    if line.startswith('{"browserArtifact":'):
+                        output.write(line)
+                if process.wait():
+                    raise subprocess.CalledProcessError(process.returncode, command)
+            generations = read_browser_builds(log, requested=(variant,))
+        copied = snapshot_browser_builds(generations, scratch / "r", component_receipt)[variant]
+        if (copied / component_receipt).read_bytes() != expected:
+            raise RuntimeError("The reported browser assembly did not retain the exact Block guest")
+        subprocess.run([
+            "repo", SITE_SCRIPT, "publish", "--build", str(copied),
+            "--contribution", "✏️s/🧑‍💻dev/🎭️variants/🧱️block/🧬️schema/🔣️.json",
+            "--variants", "block2d,block3d,block5d", "--destination", str(destination),
+        ], env=environment, check=True)
 
 
 def core_chunks(candidate: Path, path: str, routes: dict):
@@ -329,13 +378,16 @@ def main() -> None:
     parser.add_argument("--previous-guest-sha", help="Refuse a linked guest with the previously delivered Wasm digest.")
     parser.add_argument("--shell-run", help="Wait for this existing browser build before starting another browser build.")
     parser.add_argument("--promote-to", type=Path, help="Install the receipt-pinned site after all browser checks pass.")
+    parser.add_argument("--expected-destination-receipt", help="Require a specific installed site receipt SHA-256 or an absent receipt before promotion.")
     parser.add_argument("--brep-through-hole-carrier", type=Path, help="Also verify a native-generated perforated solid in the mounted Block picker.")
     parser.add_argument("--brep-periodic-carrier", type=Path, help="Also verify a native-generated closed cylinder in the mounted Block picker.")
     parser.add_argument("--brep-sphere-carrier", type=Path, help="Also verify a native-generated closed sphere in the mounted Block picker.")
     parser.add_argument("--brep-open-face-carrier", type=Path, help="Also verify a native-generated planar face in the mounted Block picker.")
     parser.add_argument("--puzzle-candidate", type=Path, help="Include the mounted Puzzle 5D consumer in the catalog ZIP check.")
+    parser.add_argument("--puzzle2d-candidate", type=Path, help="Include the mounted Puzzle 2D consumer in the catalog check.")
     parser.add_argument("--puzzle3d-candidate", type=Path, help="Include the mounted Puzzle 3D consumer in the catalog file check.")
     parser.add_argument("--puzzle-run-log", type=Path, help="Pin Puzzle to the managed producer output.")
+    parser.add_argument("--puzzle-browser-digests", help="Pin the complete mounted Puzzle artifacts to the handoff digests as JSON.")
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument("--guest-run")
     mode.add_argument("--verify-existing", type=Path)
@@ -346,15 +398,27 @@ def main() -> None:
         parser.error("Use a single candidate or run identifier")
     if args.previous_guest_sha and not re.fullmatch(r"[0-9a-f]{64}", args.previous_guest_sha):
         parser.error("Use a SHA-256 digest for --previous-guest-sha")
+    if args.expected_destination_receipt is not None and (
+        args.promote_to is None or not re.fullmatch(r"[0-9a-f]{64}|absent", args.expected_destination_receipt)
+    ):
+        parser.error("--expected-destination-receipt requires --promote-to and a SHA-256 digest or absent")
+    destination_receipt = args.promote_to / ".semio-site.json" if args.promote_to else None
+    installed_before = destination_receipt.read_bytes() if destination_receipt and destination_receipt.is_file() else None
+    destination_pin = sha256(installed_before).hexdigest() if installed_before is not None else "absent"
+    if args.expected_destination_receipt is not None and args.expected_destination_receipt != destination_pin:
+        raise RuntimeError("The destination received another publication before browser verification")
     puzzle_candidates = {
         variant: path
-        for variant, path in (("puzzle3d", args.puzzle3d_candidate), ("puzzle5d", args.puzzle_candidate))
+        for variant, path in (("puzzle2d", args.puzzle2d_candidate), ("puzzle3d", args.puzzle3d_candidate), ("puzzle5d", args.puzzle_candidate))
         if path is not None
     }
-    if args.promote_to and len(puzzle_candidates) != 2:
-        parser.error("--promote-to requires both Puzzle consumer candidates")
-    if args.puzzle_run_log and len(puzzle_candidates) != 2:
+    if args.promote_to and set(puzzle_candidates) != {"puzzle2d", "puzzle3d", "puzzle5d"}:
+        parser.error("--promote-to requires Puzzle2D, Puzzle3D and Puzzle5D consumer candidates")
+    if args.puzzle_run_log and not {"puzzle3d", "puzzle5d"} <= puzzle_candidates.keys():
         parser.error("--puzzle-run-log requires both Puzzle consumer candidates")
+    expected_browser_digests = json.loads(args.puzzle_browser_digests) if args.puzzle_browser_digests else None
+    if expected_browser_digests is not None and (not isinstance(expected_browser_digests, dict) or set(expected_browser_digests) != set(puzzle_candidates)):
+        parser.error("--puzzle-browser-digests must name each Puzzle candidate")
     if args.guest_run:
         print(f"Waiting for Block guest build {args.guest_run}", flush=True)
         wait_for_build(Path(".cache/f/runs") / args.guest_run / "run.json", timeout=7200)
@@ -370,18 +434,20 @@ def main() -> None:
     }
     if args.promote_to and not all(carriers.values()):
         parser.error("--promote-to requires the native through-hole, periodic cylinder, sphere and open-face carriers")
-    if args.verify_existing and (args.puzzle_candidate or args.puzzle3d_candidate or args.shell_run or args.promote_to or any(carriers.values())):
+    if args.verify_existing and (puzzle_candidates or args.shell_run or args.promote_to or any(carriers.values())):
         parser.error("Browser fixture options require a browser release check")
     if args.verify_existing:
         print(json.dumps(verify_guest(args.verify_existing, expected_payload)), flush=True)
         return
     puzzle_release = None
     puzzle_browser_digests = {}
-    puzzle_generations = read_puzzle_builds(args.puzzle_run_log) if args.puzzle_run_log else None
+    puzzle_generations = read_browser_builds(args.puzzle_run_log, requested=tuple(puzzle_candidates)) if args.puzzle_run_log else None
     if puzzle_candidates:
         pinned_receipt = puzzle_candidates["puzzle3d"] / PUZZLE_MODULE / "🧾️receipt.json" if puzzle_generations else PUZZLE_RELEASE_RECEIPT
         puzzle_release = pinned_receipt.read_bytes()
         puzzle_browser_digests = verify_puzzle_receipts(puzzle_candidates, puzzle_release, puzzle_generations)
+        if expected_browser_digests is not None and puzzle_browser_digests != expected_browser_digests:
+            raise ValueError("The Puzzle browser products differ from the mounted handoff")
     if args.staged and args.shell_run:
         parser.error("--staged already contains the browser build")
     carriers = {variable: path.resolve(strict=True) if path else None for variable, path in carriers.items()}
@@ -390,6 +456,9 @@ def main() -> None:
     environment = {**os.environ, "SEMIO_OFFLOAD": "never", "SEMIO_STATIC_SITE": "1", "SEMIO_BUILD_MODE": "release"}
     environment.pop("SEMIO_REPO_SEAL", None)
     environment.pop("SEMIO_DIAGNOSE_AUTHORED_PICKER_ASSET", None)
+    environment.pop("SEMIO_BREP_RAW_OFFLINE", None)
+    environment.pop("SEMIO_RETAINED_BREP_BLOCK_VARIANT", None)
+    environment.pop("SEMIO_RETAINED_BREP_REOPEN", None)
     if args.staged:
         candidate = args.staged.resolve(strict=True)
     else:
@@ -399,23 +468,12 @@ def main() -> None:
             raise FileExistsError(candidate)
         print(f"Building Pages for Block guest {expected['wasmSha256']}", flush=True)
 
-        if args.shell_run:
-            wait_for_build(Path(".cache/f/runs") / args.shell_run / "run.json", timeout=7200)
-        built_receipt = BROWSER_BUILD / BLOCK_MODULE / "🧾️receipt.json"
-        if not args.shell_run or not built_receipt.is_file() or built_receipt.read_bytes() != expected_payload:
-            subprocess.run(["repo", "./📜️script.ts", "dev", "browser-build", "block2d", "release"], env=environment, check=True)
-        subprocess.run([
-            "repo", SITE_SCRIPT, "publish", "--build", str(BROWSER_BUILD),
-            "--contribution", "✏️s/🧑‍💻dev/🎭️variants/🧱️block/🧬️schema/🔣️.json",
-            "--variants", "block2d,block3d,block5d", "--destination", str(candidate),
-        ], env=environment, check=True)
+        stage_block_browser(expected_payload, candidate, environment, args.shell_run)
 
     linked_guest = verify_guest(candidate, expected_payload)
     verify_exchange_descriptor(candidate, require_raw_picker=True)
     receipt_path = candidate / ".semio-site.json"
     receipt_sha = sha256(receipt_path.read_bytes()).hexdigest()
-    destination_receipt = args.promote_to / ".semio-site.json" if args.promote_to else None
-    installed_before = destination_receipt.read_bytes() if destination_receipt and destination_receipt.is_file() else None
 
     verifier = ticket / "🐍️verify-pages-candidate.py"
     checks = [
@@ -425,12 +483,13 @@ def main() -> None:
         (["visual"], {}),
         (["block2d-exchange"], {}),
         (["site", "inspection", "persistence", "pick", "history", "folder-tabs", "route-interrupt"], {"SEMIO_EXPECT_NO_UNDECLARED_CAMERA": "1", "SEMIO_PERSISTENCE_EDIT_OFFLINE": "1"}),
-        (["brep-roundtrip"], brep_environment),
+        (["brep-roundtrip"], {**brep_environment, "SEMIO_BREP_RAW_OFFLINE": "1"}),
         (["brep-roundtrip"], {**brep_environment, "SEMIO_BREP_IMPORT_GLB": "1"}),
         (["retained-brep"], {"SEMIO_EXPECT_RETAINED_BREP_EXPORT": "1", "SEMIO_LARGE_BREP_SOURCE": "0", "SEMIO_BREP_FIXTURE_ONLY": "0"}),
         (["retained-brep"], {"SEMIO_EXPECT_RETAINED_BREP_EXPORT": "1", "SEMIO_LARGE_BREP_SOURCE": "1", "SEMIO_RETAINED_BREP_REOPEN": "1", "SEMIO_BREP_FIXTURE_ONLY": "0"}),
+        (["retained-brep"], {"SEMIO_RETAINED_BREP_BLOCK_VARIANT": "block5d", "SEMIO_EXPECT_RETAINED_BREP_EXPORT": "1", "SEMIO_LARGE_BREP_SOURCE": "1", "SEMIO_RETAINED_BREP_REOPEN": "1", "SEMIO_BREP_FIXTURE_ONLY": "0"}),
         (["brep-roundtrip"], {**brep_environment, "SEMIO_BREP_DROP": "1"}),
-        (["brep-5d-picker"], {"SEMIO_BLOCK5D_BREP_PICKER": "1", "SEMIO_BLOCK5D_BREP_RETAINED_EXPORT": "1", "SEMIO_BLOCK5D_BREP_ERRORS": "1", "SEMIO_BLOCK5D_BREP_MOBILE": "1"}),
+        (["brep-5d-picker"], {"SEMIO_BREP_RAW_OFFLINE": "1", "SEMIO_BLOCK5D_BREP_PICKER": "1", "SEMIO_BLOCK5D_BREP_RETAINED_EXPORT": "1", "SEMIO_BLOCK5D_BREP_ERRORS": "1", "SEMIO_BLOCK5D_BREP_MOBILE": "1"}),
         (["puzzle3d-catalog"], {
             "SEMIO_EXPECT_PUZZLE3D_PORTABLE_CATALOG": "1",
             "SEMIO_PUZZLE3D_BASELINE_MESH_ONLY": "",
@@ -459,10 +518,13 @@ def main() -> None:
         (["mesh"], {"SEMIO_MESH_PICK_FORMAT": "gltf", "SEMIO_MESH_PICK_VARIANT": "gltf-meshopt"}),
         (["mesh"], {"SEMIO_MESH_PICK_FORMAT": "ply", "SEMIO_MESH_PICK_VARIANT": "ply-rgb"}),
     ]
+    if args.puzzle2d_candidate:
+        checks.append((["block2d-puzzle2d"], {}))
     if args.puzzle3d_candidate:
         checks.append((["brep-3d-puzzle"], brep_environment))
     if args.puzzle_candidate and args.puzzle3d_candidate:
         checks.append((["stored-mesh-catalog"], {}))
+        checks.append((["placed-brep-puzzle"], {}))
     for variable, carrier in carriers.items():
         if carrier:
             checks.append((["brep-roundtrip"], {**brep_environment, variable: str(carrier)}))
@@ -474,15 +536,17 @@ def main() -> None:
         command = ["repo", "tools", "exec", "--light", "python", "--", "-B", str(verifier), str(candidate), "--channel", browser]
         for scenario in scenarios:
             command.extend(("--scenario", scenario))
-        if args.puzzle_candidate and {"brep-5d-picker", "puzzle-catalog-zip", "stored-mesh-catalog"}.intersection(scenarios):
+        if args.puzzle2d_candidate and "block2d-puzzle2d" in scenarios:
+            command.extend(("--puzzle2d-candidate", str(args.puzzle2d_candidate)))
+        if args.puzzle_candidate and {"brep-5d-picker", "puzzle-catalog-zip", "stored-mesh-catalog", "placed-brep-puzzle"}.intersection(scenarios):
             command.extend(("--puzzle-candidate", str(args.puzzle_candidate)))
-        if args.puzzle3d_candidate and {"puzzle3d-catalog", "brep-3d-puzzle", "stored-mesh-catalog"}.intersection(scenarios):
+        if args.puzzle3d_candidate and {"puzzle3d-catalog", "brep-3d-puzzle", "stored-mesh-catalog", "placed-brep-puzzle"}.intersection(scenarios):
             command.extend(("--puzzle3d-candidate", str(args.puzzle3d_candidate)))
         status = subprocess.run(command, env={**environment, "SEMIO_REPO_SEAL": "sealed", **options}).returncode
         if status != 0:
             failed.append((browser, scenarios, options, status))
     verify_guest(candidate, expected_payload)
-    print(json.dumps({"candidate": str(candidate), "guest": linked_guest, "puzzleCandidate": str(args.puzzle_candidate) if args.puzzle_candidate else None, "puzzle3dCandidate": str(args.puzzle3d_candidate) if args.puzzle3d_candidate else None, "failed": failed}), flush=True)
+    print(json.dumps({"candidate": str(candidate), "guest": linked_guest, "puzzleCandidate": str(args.puzzle_candidate) if args.puzzle_candidate else None, "puzzle2dCandidate": str(args.puzzle2d_candidate) if args.puzzle2d_candidate else None, "puzzle3dCandidate": str(args.puzzle3d_candidate) if args.puzzle3d_candidate else None, "failed": failed}), flush=True)
     if failed:
         raise SystemExit(1)
     if destination_receipt is not None:
@@ -519,6 +583,7 @@ def main() -> None:
             subprocess.run([
                 "repo", SITE_SCRIPT, "promote", "--candidate", str(candidate),
                 "--receipt-sha256", receipt_sha, "--destination", str(args.promote_to),
+                "--expected-destination-receipt", destination_pin,
             ], env=environment, check=True)
         if sha256(destination_receipt.read_bytes()).hexdigest() != receipt_sha:
             raise RuntimeError("The installed Pages receipt differs from the verified candidate")

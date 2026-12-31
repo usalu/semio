@@ -1,0 +1,1060 @@
+{
+  "$schema": "../../../../🧬️schema/🌱️habitat/🔣️.json",
+  "version": "semio.staffage-habitat/v1",
+  "habitat": {
+    "asset": "european-beech",
+    "species": "Fagus sylvatica L.",
+    "family": "Fagaceae",
+    "habit": "deciduous",
+    "origin": {
+      "en": "Native to western, central and southern Europe, in the south as a mountain tree; the dominant forest tree of central Europe.",
+      "de": "Heimisch in West-, Mittel- und Südeuropa, im Süden als Gebirgsbaum; der herrschende Waldbaum Mitteleuropas."
+    },
+    "climate": {
+      "hardinessC": -34.4,
+      "chillDays": 0,
+      "coldestMonthC": 14,
+      "warmthK": 1100,
+      "warmestMonthC": [
+        13,
+        25.5
+      ],
+      "precipitationMm": [
+        500,
+        2500
+      ],
+      "limitC": -3
+    },
+    "site": {
+      "light": "sun-to-half-shade",
+      "moisture": "fresh",
+      "soil": {
+        "en": "Well-drained loam, from acid brown earth to limestone soils; no waterlogging",
+        "de": "Durchlässiger Lehm, von saurer Braunerde bis Kalkboden; keine Staunässe"
+      },
+      "ph": [
+        4.5,
+        8
+      ],
+      "elevationM": [
+        0,
+        1700
+      ],
+      "spacingM": 15,
+      "notes": {
+        "en": "Shade tolerant when young; thin bark suffers sun scorch after sudden exposure.",
+        "de": "Jung sehr schattenverträglich; die dünne Rinde leidet bei plötzlicher Freistellung an Sonnenbrand."
+      }
+    },
+    "regions": [
+      {
+        "id": "europe",
+        "title": {
+          "en": "Western and central Europe",
+          "de": "West- und Mitteleuropa"
+        },
+        "kind": "native",
+        "ring": [
+          [
+            -1.8,
+            43.4
+          ],
+          [
+            -1.2,
+            46
+          ],
+          [
+            -2,
+            47.3
+          ],
+          [
+            -1.5,
+            48.7
+          ],
+          [
+            1.6,
+            50.9
+          ],
+          [
+            4.5,
+            51
+          ],
+          [
+            7,
+            52
+          ],
+          [
+            8.5,
+            54
+          ],
+          [
+            8.2,
+            55.5
+          ],
+          [
+            10.5,
+            56
+          ],
+          [
+            12.5,
+            55.9
+          ],
+          [
+            14.2,
+            54
+          ],
+          [
+            18.8,
+            54.6
+          ],
+          [
+            21,
+            54.3
+          ],
+          [
+            23,
+            50.5
+          ],
+          [
+            27,
+            48.5
+          ],
+          [
+            28,
+            47
+          ],
+          [
+            26,
+            45.3
+          ],
+          [
+            25.5,
+            43
+          ],
+          [
+            26,
+            41.5
+          ],
+          [
+            23,
+            40
+          ],
+          [
+            21.5,
+            38.5
+          ],
+          [
+            20,
+            40
+          ],
+          [
+            17,
+            43
+          ],
+          [
+            13.5,
+            45.5
+          ],
+          [
+            12.3,
+            44.8
+          ],
+          [
+            16,
+            41.5
+          ],
+          [
+            16.5,
+            39
+          ],
+          [
+            15.6,
+            38
+          ],
+          [
+            15,
+            40
+          ],
+          [
+            11,
+            43
+          ],
+          [
+            8.8,
+            44.3
+          ],
+          [
+            6,
+            43.6
+          ],
+          [
+            3,
+            42.6
+          ],
+          [
+            0.5,
+            42.7
+          ]
+        ]
+      },
+      {
+        "id": "sicily",
+        "title": {
+          "en": "Mountains of northern Sicily",
+          "de": "Gebirge Nordsiziliens"
+        },
+        "kind": "native",
+        "ring": [
+          [
+            13.6,
+            37.75
+          ],
+          [
+            14.2,
+            37.75
+          ],
+          [
+            14.8,
+            37.8
+          ],
+          [
+            15.1,
+            37.75
+          ],
+          [
+            15.15,
+            38.05
+          ],
+          [
+            14.8,
+            38.1
+          ],
+          [
+            14.4,
+            38.0
+          ],
+          [
+            14.0,
+            37.98
+          ],
+          [
+            13.9,
+            37.95
+          ],
+          [
+            13.75,
+            37.92
+          ],
+          [
+            13.65,
+            37.88
+          ],
+          [
+            13.6,
+            37.82
+          ]
+        ]
+      },
+      {
+        "id": "northwest-turkey",
+        "title": {
+          "en": "North-western Turkey and Thrace",
+          "de": "Nordwesttürkei und Thrakien"
+        },
+        "kind": "native",
+        "ring": [
+          [
+            26.5,
+            41.9
+          ],
+          [
+            27.5,
+            42.0
+          ],
+          [
+            28.5,
+            41.5
+          ],
+          [
+            29.2,
+            41.25
+          ],
+          [
+            30.2,
+            41.2
+          ],
+          [
+            31.5,
+            41.35
+          ],
+          [
+            31.5,
+            40.8
+          ],
+          [
+            30.5,
+            40.5
+          ],
+          [
+            29.3,
+            40.3
+          ],
+          [
+            28.5,
+            40.6
+          ],
+          [
+            27.5,
+            41.2
+          ],
+          [
+            26.8,
+            41.5
+          ]
+        ]
+      },
+      {
+        "id": "cantabria",
+        "title": {
+          "en": "Cantabrian mountains",
+          "de": "Kantabrisches Gebirge"
+        },
+        "kind": "native",
+        "ring": [
+          [
+            -7.2,
+            42.7
+          ],
+          [
+            -6.8,
+            43.3
+          ],
+          [
+            -5.5,
+            43.4
+          ],
+          [
+            -4,
+            43.4
+          ],
+          [
+            -2.5,
+            43.3
+          ],
+          [
+            -1.6,
+            43.2
+          ],
+          [
+            -1.8,
+            42.8
+          ],
+          [
+            -3,
+            42.9
+          ],
+          [
+            -4,
+            43
+          ],
+          [
+            -5,
+            43
+          ],
+          [
+            -6,
+            42.9
+          ],
+          [
+            -6.8,
+            42.5
+          ]
+        ]
+      },
+      {
+        "id": "southern-britain",
+        "title": {
+          "en": "Southern England and Wales",
+          "de": "Südengland und Wales"
+        },
+        "kind": "native",
+        "ring": [
+          [
+            -5.2,
+            51.7
+          ],
+          [
+            -3,
+            51.4
+          ],
+          [
+            -4,
+            51.2
+          ],
+          [
+            -3,
+            50.6
+          ],
+          [
+            -1.2,
+            50.7
+          ],
+          [
+            1.4,
+            51.2
+          ],
+          [
+            1.7,
+            52.6
+          ],
+          [
+            0,
+            52.7
+          ],
+          [
+            -1.5,
+            52.3
+          ],
+          [
+            -3,
+            52.5
+          ],
+          [
+            -4.3,
+            52.3
+          ],
+          [
+            -5,
+            52
+          ]
+        ]
+      },
+      {
+        "id": "southern-sweden",
+        "title": {
+          "en": "Southern Sweden",
+          "de": "Südschweden"
+        },
+        "kind": "native",
+        "ring": [
+          [
+            12.8,
+            55.4
+          ],
+          [
+            14.2,
+            55.4
+          ],
+          [
+            14.7,
+            56.1
+          ],
+          [
+            16,
+            56.2
+          ],
+          [
+            16.4,
+            57
+          ],
+          [
+            15,
+            57.5
+          ],
+          [
+            14,
+            57.6
+          ],
+          [
+            13,
+            58
+          ],
+          [
+            11.9,
+            58.4
+          ],
+          [
+            11.8,
+            57.6
+          ],
+          [
+            12.6,
+            56.9
+          ],
+          [
+            12.6,
+            56.3
+          ]
+        ]
+      },
+      {
+        "id": "ireland",
+        "title": {
+          "en": "Ireland",
+          "de": "Irland"
+        },
+        "kind": "naturalised",
+        "ring": [
+          [
+            -10,
+            51.6
+          ],
+          [
+            -8.2,
+            51.8
+          ],
+          [
+            -6.4,
+            52.2
+          ],
+          [
+            -6.1,
+            53.3
+          ],
+          [
+            -6,
+            54.2
+          ],
+          [
+            -5.7,
+            54.7
+          ],
+          [
+            -7.3,
+            55.3
+          ],
+          [
+            -8.4,
+            55
+          ],
+          [
+            -8.5,
+            54.3
+          ],
+          [
+            -10,
+            54.2
+          ],
+          [
+            -9.5,
+            53.2
+          ],
+          [
+            -10.2,
+            52.2
+          ]
+        ]
+      },
+      {
+        "id": "north-america",
+        "title": {
+          "en": "Northeastern North America",
+          "de": "Nordöstliches Nordamerika"
+        },
+        "kind": "cultivated",
+        "ring": [
+          [
+            -92,
+            43
+          ],
+          [
+            -83,
+            41
+          ],
+          [
+            -76,
+            39
+          ],
+          [
+            -74,
+            40.5
+          ],
+          [
+            -70,
+            42
+          ],
+          [
+            -67,
+            44.5
+          ],
+          [
+            -64,
+            45.5
+          ],
+          [
+            -66,
+            48
+          ],
+          [
+            -72,
+            47.5
+          ],
+          [
+            -79,
+            46
+          ],
+          [
+            -85,
+            47
+          ],
+          [
+            -92,
+            47
+          ]
+        ]
+      },
+      {
+        "id": "pacific-northwest",
+        "title": {
+          "en": "Pacific Northwest",
+          "de": "Pazifischer Nordwesten"
+        },
+        "kind": "cultivated",
+        "ring": [
+          [
+            -124.3,
+            42
+          ],
+          [
+            -121.5,
+            42
+          ],
+          [
+            -121,
+            46
+          ],
+          [
+            -121,
+            49
+          ],
+          [
+            -124,
+            51
+          ],
+          [
+            -128,
+            52
+          ],
+          [
+            -128,
+            50.5
+          ],
+          [
+            -125,
+            48.5
+          ],
+          [
+            -124,
+            47
+          ],
+          [
+            -124.2,
+            45
+          ],
+          [
+            -124.5,
+            43.5
+          ],
+          [
+            -124.6,
+            42.8
+          ]
+        ]
+      },
+      {
+        "id": "new-zealand",
+        "title": {
+          "en": "New Zealand",
+          "de": "Neuseeland"
+        },
+        "kind": "cultivated",
+        "ring": [
+          [
+            166.5,
+            -46
+          ],
+          [
+            168.5,
+            -46.6
+          ],
+          [
+            171,
+            -45
+          ],
+          [
+            173,
+            -43.5
+          ],
+          [
+            174.5,
+            -41.5
+          ],
+          [
+            176.8,
+            -39.8
+          ],
+          [
+            178,
+            -38
+          ],
+          [
+            176,
+            -37.5
+          ],
+          [
+            173.5,
+            -35
+          ],
+          [
+            174.5,
+            -39
+          ],
+          [
+            172.5,
+            -40.6
+          ],
+          [
+            170,
+            -43
+          ]
+        ]
+      }
+    ],
+    "indoor": false,
+    "planting": [
+      {
+        "id": "bare-root",
+        "title": {
+          "en": "Bare-root tree",
+          "de": "Wurzelnackte Pflanze"
+        },
+        "meanC": [
+          0,
+          12
+        ],
+        "stages": [
+          "leaf-fall",
+          "dormant"
+        ],
+        "depthM": 0.3
+      },
+      {
+        "id": "root-ball",
+        "title": {
+          "en": "Balled and burlapped tree",
+          "de": "Ballenware"
+        },
+        "meanC": [
+          1,
+          15
+        ],
+        "stages": [
+          "leaf-fall",
+          "dormant",
+          "bud-swell"
+        ],
+        "depthM": 0.5
+      },
+      {
+        "id": "container",
+        "title": {
+          "en": "Container-grown tree",
+          "de": "Containerpflanze"
+        },
+        "meanC": [
+          5,
+          20
+        ],
+        "depthM": 0.4
+      },
+      {
+        "id": "seed",
+        "title": {
+          "en": "Sowing",
+          "de": "Aussaat"
+        },
+        "meanC": [
+          0,
+          14
+        ],
+        "stages": [
+          "autumn-colour",
+          "leaf-fall"
+        ],
+        "depthM": 0.03
+      }
+    ],
+    "calendar": [
+      {
+        "id": "dormant",
+        "title": {
+          "en": "Winter rest",
+          "de": "Winterruhe"
+        },
+        "description": {
+          "en": "Bare crown with smooth silver-grey bark; slender zigzag twigs with long, spindle-shaped, coppery brown buds (2 cm). Young trees, hedges and low branches keep dry tan leaves all winter.",
+          "de": "Kahle Krone mit glatter silbergrauer Rinde; dünne Zickzacktriebe mit langen, spindelförmigen, kupferbraunen Knospen (2 cm). Junge Bäume, Hecken und untere Äste behalten das trockene hellbraune Laub den Winter über."
+        },
+        "all": [
+          {
+            "kind": "after",
+            "since": "leaf-fall",
+            "days": 15
+          }
+        ]
+      },
+      {
+        "id": "bud-swell",
+        "title": {
+          "en": "Buds swelling",
+          "de": "Knospenschwellen"
+        },
+        "description": {
+          "en": "Still bare; the slender buds lengthen to 2–3 cm and loosen, the crown takes a warm reddish-brown haze.",
+          "de": "Noch kahl; die schlanken Knospen strecken sich auf 2–3 cm und lockern sich, die Krone bekommt einen warmen rotbraunen Schimmer."
+        },
+        "all": [
+          {
+            "kind": "chill",
+            "since": "dormant",
+            "days": 70
+          },
+          {
+            "kind": "day-length",
+            "when": "above",
+            "hours": 10.5
+          }
+        ],
+        "latest": [
+          {
+            "kind": "day-length",
+            "when": "above",
+            "hours": 12.25
+          },
+          {
+            "kind": "mean",
+            "when": "above",
+            "valueC": 6
+          }
+        ]
+      },
+      {
+        "id": "leaf-out",
+        "title": {
+          "en": "Leafing out",
+          "de": "Blattaustrieb"
+        },
+        "description": {
+          "en": "Soft, pleated, silky-haired leaves 3–6 cm in a fresh pale green unfold within days; brown bud scales litter the ground.",
+          "de": "Weiche, gefältelte, seidig behaarte Blätter von 3–6 cm in frischem Hellgrün entfalten sich binnen weniger Tage; braune Knospenschuppen bedecken den Boden."
+        },
+        "all": [
+          {
+            "kind": "warmth",
+            "since": "bud-swell",
+            "baseC": 5,
+            "sumK": 210
+          }
+        ]
+      },
+      {
+        "id": "flowering",
+        "title": {
+          "en": "Flowering",
+          "de": "Blüte"
+        },
+        "description": {
+          "en": "With the young leaves: yellowish, long-stalked round tassels of male flowers (1.5 cm) and small upright female flower pairs; wind pollinated, inconspicuous.",
+          "de": "Mit dem jungen Laub: gelbliche, langgestielte kugelige Büschel männlicher Blüten (1,5 cm) und kleine aufrechte weibliche Blütenpaare; windbestäubt, unauffällig."
+        },
+        "all": [
+          {
+            "kind": "after",
+            "since": "leaf-out",
+            "days": 8
+          }
+        ]
+      },
+      {
+        "id": "full-leaf",
+        "title": {
+          "en": "Full leaf",
+          "de": "Volles Laub"
+        },
+        "description": {
+          "en": "Dense dome of glossy dark green oval leaves 5–10 cm with wavy margins in flat layered sprays; deep shade. Green bristly cupules 2 cm.",
+          "de": "Dichte Kuppel aus glänzend dunkelgrünen, ovalen Blättern von 5–10 cm mit welligem Rand in flachen Etagen; tiefer Schatten. Grüne borstige Fruchtbecher von 2 cm."
+        },
+        "all": [
+          {
+            "kind": "warmth",
+            "since": "flowering",
+            "baseC": 5,
+            "sumK": 220
+          }
+        ]
+      },
+      {
+        "id": "fruit-ripe",
+        "title": {
+          "en": "Beechnuts ripe",
+          "de": "Bucheckern reif"
+        },
+        "description": {
+          "en": "Foliage still green; brown woody bristly cupules open into four valves and drop triangular beechnuts (1.5 cm), abundantly in mast years.",
+          "de": "Laub noch grün; braune, holzige, borstige Fruchtbecher öffnen sich vierklappig und lassen dreikantige Bucheckern (1,5 cm) fallen, in Mastjahren in Massen."
+        },
+        "all": [
+          {
+            "kind": "warmth",
+            "since": "full-leaf",
+            "baseC": 5,
+            "sumK": 1350
+          }
+        ],
+        "latest": [
+          {
+            "kind": "day-length",
+            "when": "below",
+            "hours": 12.3
+          }
+        ]
+      },
+      {
+        "id": "autumn-colour",
+        "title": {
+          "en": "Autumn colour",
+          "de": "Herbstfärbung"
+        },
+        "description": {
+          "en": "Leaves turn yellow, then orange and glowing copper brown, from the outer crown inwards.",
+          "de": "Die Blätter färben sich gelb, dann orange und leuchtend kupferbraun, von der äußeren Krone nach innen."
+        },
+        "all": [
+          {
+            "kind": "day-length",
+            "when": "below",
+            "hours": 11.8
+          },
+          {
+            "kind": "cold",
+            "since": "fruit-ripe",
+            "baseC": 14,
+            "sumK": 50
+          }
+        ],
+        "latest": [
+          {
+            "kind": "day-length",
+            "when": "below",
+            "hours": 10.5
+          }
+        ]
+      },
+      {
+        "id": "leaf-fall",
+        "title": {
+          "en": "Leaf fall",
+          "de": "Blattfall"
+        },
+        "description": {
+          "en": "Copper leaves fall and form a thick rustling carpet; thinning crown, brown marcescent leaves stay on the low branches.",
+          "de": "Kupferfarbenes Laub fällt und bildet einen dicken raschelnden Teppich; die Krone lichtet sich, an den unteren Ästen bleiben braune Blätter hängen."
+        },
+        "all": [
+          {
+            "kind": "cold",
+            "since": "autumn-colour",
+            "baseC": 11,
+            "sumK": 50
+          }
+        ],
+        "latest": [
+          {
+            "kind": "after",
+            "since": "autumn-colour",
+            "days": 25
+          }
+        ]
+      }
+    ],
+    "authored": "full-leaf",
+    "steady": "full-leaf",
+    "observations": [
+      {
+        "station": "frankfurt-am-main",
+        "stage": "leaf-out",
+        "from": 99,
+        "to": 123,
+        "reference": "hessen"
+      },
+      {
+        "station": "frankfurt-am-main",
+        "stage": "autumn-colour",
+        "from": 275,
+        "to": 299,
+        "reference": "hessen"
+      },
+      {
+        "station": "london",
+        "stage": "leaf-fall",
+        "from": 271,
+        "to": 320,
+        "reference": "nc-autumn-2025"
+      }
+    ],
+    "source": "literature",
+    "estimates": [
+      "climate.chillDays",
+      "climate.warmthK",
+      "climate.warmestMonthC",
+      "climate.precipitationMm",
+      "climate.limitC",
+      "site.light",
+      "site.moisture",
+      "site.soil",
+      "site.ph",
+      "site.elevationM",
+      "site.spacingM",
+      "site.notes",
+      "regions.ireland",
+      "regions.north-america",
+      "regions.pacific-northwest",
+      "regions.new-zealand",
+      "planting",
+      "calendar"
+    ],
+    "references": [
+      {
+        "id": "hessen",
+        "citation": "Häfner, A. (2012). Umweltbeobachtungs- und Klimafolgenforschungsstation Linden, Anhang 6: Beurteilungsebene Hessen, Laubbäume (mean phenophase dates 1991-2010, stations below 200 m).",
+        "url": "https://uni-giessen.de/resolveuid/7dc0949f389140cc84053777f40eb960"
+      },
+      {
+        "id": "nc-autumn-2025",
+        "citation": "Woodland Trust, Nature's Calendar. Autumn 2025 analysis (UK average dates). UK average first leaf fall 8 October 2025.",
+        "url": "https://naturescalendar.woodlandtrust.org.uk/media/2870/nc-autumn-analysis-2026_for-web.pdf"
+      },
+      {
+        "id": "nc-fagus-sylvatica",
+        "citation": "North Carolina State University Extension. Gardener Plant Toolbox: Fagus sylvatica. Hardiness: USDA zones 4a to 7b.",
+        "url": "https://plants.ces.ncsu.edu/plants/fagus-sylvatica/"
+      },
+      {
+        "id": "euforgen",
+        "citation": "EUFORGEN. Fagus sylvatica: distribution and ecology.",
+        "url": "https://euforgen.org/species/fagus-sylvatica"
+      },
+      {
+        "id": "wiki-fagus-sylvatica",
+        "citation": "Wikipedia. Fagus sylvatica.",
+        "url": "https://en.wikipedia.org/wiki/Fagus_sylvatica"
+      },
+      {
+        "id": "tso-beech",
+        "citation": "Trees and Shrubs Online, Fagus sylvatica",
+        "url": "https://www.treesandshrubsonline.org/articles/fagus/fagus-sylvatica/"
+      }
+    ]
+  }
+}

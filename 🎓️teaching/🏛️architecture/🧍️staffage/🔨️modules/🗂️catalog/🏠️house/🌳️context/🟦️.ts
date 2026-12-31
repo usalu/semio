@@ -9,6 +9,12 @@ import plantingZones from "./🌱️planting/🔣️.json";
 import { groupedGround, openGround, type OpenGround } from "./🌨️snow/🟦️.ts";
 import { treeForm } from "./🌳️tree/🟦️.ts";
 import { floralDisplay } from "./🌸️bloom/🟦️.ts";
+import { houseStaffageAt, posedHouseStaffage, snowCoverM, walkingSnowLimitM, type HouseStaffage, type OutdoorActivity } from "./👥️staffage/🟦️.ts";
+import { visitorFigure } from "./🧍️visitor/🟦️.ts";
+import anchors from "./👥️staffage/📍️anchors/🔣️.json";
+export type { OutdoorActivity };
+
+const coveredAnchors = anchors as unknown as Readonly<Record<string, { readonly position: Vector3; readonly heading: Vector2; readonly storey: string }>>;
 
 type ArrayField = readonly [x: number, z: number, height: number, columns: number, rows: number, yaw: number, columnPitch?: number, rowPitch?: number];
 type Planting = {
@@ -149,24 +155,24 @@ export function houseGardenSeason(site: HouseSite, day: number, climate?: HouseP
   return { plants, key };
 }
 type Finish = "clear" | "damp" | "snow";
-const contexts = new WeakMap<Asset, GardenModel & { finish: Finish; snowM: number; month: number; activity: OutdoorActivity; season: GardenSeason; landscape?: "landscape" | "outlook" }>();
+const contexts = new WeakMap<Asset, GardenModel & { finish: Finish; snowM: number; month: number; staffage: HouseStaffage; season: GardenSeason; landscape?: "landscape" | "outlook" }>();
 
 /** 🏷️ Distinguish derived scenes in model and image caches. */
 export function houseContextTag(asset: Asset): string {
   const context = contexts.get(asset);
-  return context ? [context.month, context.activity, context.finish, ...(context.snowM ? [context.snowM] : []), context.season.key, context.landscape ?? "parcel"].join("-") : "";
+  return context ? [context.month, context.staffage.activity, context.staffage.outfit, ...(context.staffage.umbrella ? ["umbrella"] : []), ...(context.staffage.covered ? ["covered"] : []), context.finish, ...(context.snowM ? [context.snowM] : []), context.season.key, context.landscape ?? "parcel"].join("-") : "";
 }
 
 /** 🗓️ Current appearance for the optional off-parcel layer. */
 export const houseAppearance = (asset: Asset) => {
   const context = contexts.get(asset);
-  return context && !context.landscape ? { plants: context.season.plants, finish: context.finish } : undefined;
+  return context && !context.landscape ? { plants: context.season.plants, finish: context.finish, staffage: context.staffage } : undefined;
 };
 const exposed = new Set(["lawn", "gravel", "asphalt", "paving", "roof-gravel", "roof-finish", "roof-turf", "roofing", "court-surface", "sports-floor", "epdm", "site-bed", "site-edging"]);
 
 /** 🌨️ Resolve the material treatment once per weather band, before rebuilding a house. */
 export function houseFinish(weather?: HouseWeather): Finish {
-  if ((weather?.snowM ?? 0) > 0.02) return "snow";
+  if ((weather?.snowM ?? 0) > snowCoverM) return "snow";
   const damp = weather?.rainMm === undefined ? (weather?.rainShare ?? 1) > 1.2 : weather.rainMm >= 2.5;
   return damp ? "damp" : "clear";
 }
@@ -288,23 +294,17 @@ function snowLayers(solids: readonly VolumeSolid[], snowM: number, ground?: Open
   return layers;
 }
 
-/** 🥾 Illustrative limits for the ordinary walking pose, with a knee height of 0.47 m. */
-const walkingSnowLimitM = 0.25;
 const compressedSnowHeight = (depthM: number) => depthM - Math.min(0.03, depthM / 4);
-
-export type OutdoorActivity = "sheltered" | "walk" | "garden" | "play" | "harvest" | "snow";
 
 /** 🧺️ Outdoor use responds to daylight, weather and season. */
 export function outdoorActivity(month: number, hour: number, weather?: HouseWeather, daylight = true): OutdoorActivity {
-  const heavyRain = weather?.rainMm === undefined ? (weather?.rainShare ?? 1) > 1.4 : weather.rainMm >= 8;
-  if ((weather?.snowM ?? 0) > walkingSnowLimitM || !daylight || hour < 7 || hour >= 21 || (weather?.windMS ?? 0) > 12 || heavyRain) return "sheltered";
-  if ((weather?.snowM ?? 0) > 0.02) return "snow";
-  if (hour < 10 || hour > 18 || month < 3 || month > 11) return "walk";
-  return month < 6 ? "garden" : month < 9 ? "play" : "harvest";
+  return houseStaffageAt(month, hour, { weather, daylight }).activity;
 }
 
 /** 🌻️ A single planting and panel schedule generates both the site plan and the posed body. */
-export function houseContext(asset: Pick<Asset, "id">, month: number, activity = outdoorActivity(month, 12), season?: GardenSeason, snowM = 0): GardenModel {
+export function houseContext(asset: Pick<Asset, "id">, month: number, requested: OutdoorActivity | HouseStaffage = houseStaffageAt(month, 12, { houseId: asset.id }), season?: GardenSeason, snowM = 0): GardenModel {
+  const staffage = typeof requested === "string" ? posedHouseStaffage(requested, month) : requested;
+  const { activity } = staffage;
   const layout = layouts[asset.id];
   const site = getHouseSite(asset.id);
   const solids: VolumeSolid[] = [], plan: Shape[] = [], materials: Material[] = [];
@@ -412,60 +412,22 @@ export function houseContext(asset: Pick<Asset, "id">, month: number, activity =
     if (grade(...left[0]!) < grade(...right[0]!)) band("edging-" + row, "site-edging", 0.44, edgeHeight, line(-width / 2 - edge), left);
     else band("edging-" + row, "site-edging", 0.44, edgeHeight, right, line(width / 2 + edge));
   });
-  if (activity !== "sheltered") {
+  const cover = staffage.covered ? coveredAnchors[asset.id] : undefined;
+  if (activity !== "sheltered" || cover !== undefined) {
     const court = activity === "play" ? layout.court : undefined;
     const sport = court?.[0];
     const [gx, gz] = layout.activity;
-    const [x, ground, z] = court?.[1] ?? [gx, asset.id === "slope-cantilever-house" ? 0 : grade(gx, gz), gz];
-    const y = ground + compressedSnowHeight(snowM);
-    const [fx, fz] = court?.[2] ?? houseViewVector(site);
+    const [x, ground, z] = cover?.position ?? court?.[1] ?? [gx, asset.id === "slope-cantilever-house" ? 0 : grade(gx, gz), gz];
+    const y = ground + (cover === undefined ? compressedSnowHeight(snowM) : 0);
+    const [fx, fz] = cover?.heading ?? court?.[2] ?? houseViewVector(site);
     const at = (f: number, h: number, l: number): Vector3 => [x + fx * f - fz * l, y + h, z + fz * f + fx * l];
-    const title = sport ? { en: "Rooftop sport", de: "Dachsport" } : { en: "Garden visitor", de: "Gartenbesuch" };
-    const coat = paint(activity === "play" ? "#d5733c" : activity === "garden" ? "#527e68" : activity === "harvest" ? "#a94835" : "#c89b3a", title);
-    const jeans = paint("#354353", title), skin = paint("#b77854", title);
-    const oval = (part: string, material: string, center: Vector3, radii: Vector3) => {
-      solids.push({ ...base("visitor-" + part, material, 0.42), kind: "ellipsoid", radii, transform: { translation: center } });
-    };
-    const walking = activity === "walk" || activity === "snow";
-    rod("visitor-jacket", coat, at(0, 0.90, 0), at(0.03, 1.31, 0), 0.17, 0.19);
-    oval("head", skin, at(0.05, 1.61, 0), [0.112, 0.143, 0.108]);
-    oval("cap", walking ? coat : trunk, at(0.03, 1.69, 0), [0.121, 0.09, 0.116]);
-    for (const side of [-1, 1]) {
-      const limb = side < 0 ? "left" : "right";
-      const step = (walking ? 0.21 : sport ? 0.17 : 0.065) * side;
-      const knee = at(step / 2 + 0.07, 0.47, side * 0.095), ankle = at(step, 0.09, side * 0.105);
-      rod("visitor-thigh-" + limb, jeans, at(0, 0.89, side * 0.09), knee, 0.096, 0.071);
-      rod("visitor-calf-" + limb, jeans, knee, ankle, 0.077, 0.049);
-      rod("visitor-shoe-" + limb, trunk, ankle, at(step + 0.14, 0.06, side * 0.105), 0.077, 0.061);
-      const swing = sport === "badminton" && side > 0;
-      const elbow = swing ? at(0.13, 1.41, 0.41) : sport === "basketball" ? at(0.19, 1.12, side * 0.24) : at(-step * 0.8, 1.11, side * 0.25);
-      const hand = swing ? at(0.34, 1.59, 0.39) : sport === "basketball" ? at(0.39, 1.32, side * 0.135) : at(0.15 - step, 0.92, side * 0.26);
-      rod("visitor-sleeve-" + limb, coat, at(0, 1.34, side * 0.16), elbow, 0.078, 0.063);
-      rod("visitor-forearm-" + limb, coat, elbow, hand, 0.064, 0.046);
-      oval("hand-" + limb, skin, hand, [0.052, 0.072, 0.052]);
-    }
-    if (activity === "garden" || activity === "harvest") {
-      const basket = activity === "garden" ? jeans : trunk;
-      oval(activity, basket, at(0.085, 0.65, 0.28), [0.16, 0.125, 0.16]);
-      for (const side of [-1, 1]) rod(side < 0 ? "visitor-handle-back" : "visitor-handle-front", basket, at(0.085, 0.92, 0.28), at(0.085 + side * 0.14, 0.68, 0.28), 0.016);
-      if (activity === "garden") rod("visitor-spout", basket, at(0.18, 0.62, 0.28), at(0.45, 0.78, 0.28), 0.032);
-    }
-    if (sport === "badminton") {
-      const rim = (i: number) => at(0.52, 2.08 + 0.13 * Math.cos(i * Math.PI / 6), 0.39 + 0.10 * Math.sin(i * Math.PI / 6));
-      rod("visitor-racket", jeans, at(0.31, 1.53, 0.39), rim(6), 0.014, 0.006);
-      for (let i = 0; i < 12; i++) rod("visitor-rim-" + i, jeans, rim(i), rim(i + 1), 0.007);
-      for (let i = 1; i < 6; i++) {
-        rod("visitor-weft-" + i, trunk, rim(i), rim(12 - i), 0.002);
-        rod("visitor-warp-" + i, trunk, rim(3 + i), rim(3 - i), 0.002);
-      }
-      const cork = at(0.60, 2.09, 0.38);
-      oval("cork", trunk, cork, [0.013, 0.013, 0.013]);
-      rod("visitor-shuttle", paint("#faf4dc", title), cork, at(0.66, 2.12, 0.38), 0.012, 0.033);
-    } else if (sport === "basketball") {
-      oval("basketball", paint("#bd5424", title), at(0.425, 1.34, 0), [0.12, 0.12, 0.12]);
-    } else if (activity === "play") oval(sport ?? "ball", paint("#ebe5d6", title), at(0.48, 0.11, 0), [0.11, 0.11, 0.11]);
-    if (activity === "snow") oval("pompom", coat, at(0.03, 1.8, 0), [0.05, 0.05, 0.05]);
-    outline("visitor-" + activity, coat, 0.35, around(12, a => [x + 0.25 * Math.cos(a), z + 0.25 * Math.sin(a)]), 998);
+    const pose = activity === "sheltered" ? "indoor" : activity;
+    const title = sport ? { en: "Rooftop sport", de: "Dachsport" }
+      : cover ? { en: "Visitor in the loggia", de: "Person in der Loggia" }
+      : { en: "Garden visitor", de: "Gartenbesuch" };
+    const { solids: visitors, coat, footprint } = visitorFigure({ activity: pose, outfit: staffage.outfit, umbrella: staffage.umbrella, ...(sport === undefined ? {} : { sport }), at, paint: (colour) => paint(colour, title) });
+    solids.push(...visitors);
+    outline("visitor-" + pose, coat, 0.35, footprint, 998);
   }
   const post = paint("#687781", frame);
   const corners: Vector2[] = [[-1, -1], [-1, 1], [1, 1], [1, -1]];
@@ -684,16 +646,19 @@ function extendVolumes(asset: Asset, solids: readonly VolumeSolid[], snowM = 0):
 }
 
 /** 🏡️ Draw the local season over the original house, keeping unloaded volume bodies lazy. */
-export function withHouseContext(asset: Asset, month: number, requestedActivity = outdoorActivity(month, 12), treatment: Finish = "clear", garden?: GardenSeason, depthM = 0.02): Asset {
+export function withHouseContext(asset: Asset, month: number, requested: OutdoorActivity | HouseStaffage = houseStaffageAt(month, 12, { houseId: asset.id }), treatment: Finish = "clear", garden?: GardenSeason, depthM = snowCoverM): Asset {
   const site = getHouseSite(asset.id);
   if (asset.category !== "houses" || !site || !layouts[asset.id]) return asset;
   const season = garden ?? houseGardenSeason(site, climateOrdinal({ month, day: 15 }));
   const snowM = treatment === "snow" && depthM > 0 ? depthM : 0;
-  const activity = snowM > walkingSnowLimitM ? "sheltered" : requestedActivity;
-  const context = houseContext(asset, month, activity, season, snowM);
+  const selected = snowM > walkingSnowLimitM ? posedHouseStaffage("sheltered", month)
+    : typeof requested === "string" ? posedHouseStaffage(requested, month) : requested;
+  const context = houseContext(asset, month, selected, season, snowM);
   const { solids } = context;
   const finish = treatment === "snow" && !snowM ? "clear" : treatment;
   const plan = snowPlan(context.plan, finish);
+  const coveredStorey = selected.covered ? coveredAnchors[asset.id]?.storey : undefined;
+  const coveredVisitor = coveredStorey === undefined ? undefined : plan.find(shape => shape.id.startsWith("visitor-"));
   const volumes = extendVolumes(asset, solids, snowM);
   const representations = { ...asset.representations };
   const elevation = elevationOf(solids, 0), front = elevationOf(solids, 2);
@@ -701,6 +666,9 @@ export function withHouseContext(asset: Asset, month: number, requestedActivity 
     const rep = asset.representations[key];
     if (rep.status !== "authored") continue;
     const drawings = rep.drawings?.map(d => {
+      if (d.kind === "floor-plan" && coveredVisitor !== undefined && d.storey === coveredStorey) {
+        return { ...d, geometry: [...d.geometry, coveredVisitor] };
+      }
       if (d.kind !== "site-plan" && d.kind !== "roof-plan") return d;
       if (d.kind === "roof-plan") return { ...d, geometry: [...snowPlan(d.geometry, finish, openGround[asset.id]), ...plan.filter(s => s.id.startsWith("pv-roof-") || s.id === "visitor-play" && layouts[asset.id]?.court)] };
       const retained = siteAnnotations(asset.id, d.geometry);
@@ -719,7 +687,7 @@ export function withHouseContext(asset: Asset, month: number, requestedActivity 
     return finish === "snow" && painted !== m ? [m, { ...painted, id: snowMaterial(m.id) }] : [painted];
   });
   const result = { ...asset, volumes, representations, materials };
-  contexts.set(result, { ...context, finish, snowM, month, activity, season });
+  contexts.set(result, { ...context, finish, snowM, month, staffage: selected, season });
   return result;
 }
 

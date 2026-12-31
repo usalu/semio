@@ -1,0 +1,151 @@
+{
+  "pluginId": "catalogue",
+  "appId": "editor",
+  "activeModeId": "edit",
+  "commandId": "refreshCatalogue",
+  "cases": [
+    {
+      "owner": "plugin",
+      "declared": true,
+      "foreign": false,
+      "expect": "applied"
+    },
+    {
+      "owner": "plugin",
+      "declared": false,
+      "foreign": false,
+      "expect": "undeclared-action"
+    },
+    {
+      "owner": "plugin",
+      "declared": true,
+      "foreign": true,
+      "expect": "undeclared-action"
+    },
+    {
+      "owner": "app",
+      "declared": true,
+      "foreign": false,
+      "expect": "applied"
+    },
+    {
+      "owner": "app",
+      "declared": false,
+      "foreign": false,
+      "expect": "undeclared-action"
+    },
+    {
+      "owner": "app",
+      "declared": true,
+      "foreign": false,
+      "foreignApp": true,
+      "expect": "undeclared-action"
+    },
+    {
+      "owner": "plugin",
+      "declared": true,
+      "foreign": false,
+      "retired": true,
+      "expect": "owner-mismatch"
+    },
+    {
+      "owner": "mode",
+      "declared": true,
+      "foreign": false,
+      "expect": "applied"
+    },
+    {
+      "owner": "mode",
+      "declared": true,
+      "foreign": false,
+      "inactiveMode": true,
+      "expect": "undeclared-action"
+    },
+    {
+      "owner": "mode",
+      "declared": true,
+      "foreign": false,
+      "switchWhileLoading": true,
+      "expect": "undeclared-action"
+    },
+    {
+      "owner": "plugin",
+      "commandId": "saveArtifactFile",
+      "declared": true,
+      "foreign": false,
+      "expect": "applied"
+    },
+    {
+      "owner": "plugin",
+      "commandId": "exportArtifactDocument",
+      "declared": true,
+      "foreign": false,
+      "expect": "applied"
+    },
+    {
+      "owner": "plugin",
+      "commandId": "undo",
+      "declared": true,
+      "foreign": false,
+      "expect": "applied"
+    },
+    {
+      "owner": "plugin",
+      "commandId": "exportMediaFile",
+      "declared": true,
+      "foreign": false,
+      "expect": "applied"
+    },
+    {
+      "owner": "plugin",
+      "commandId": "exportSnapshotFile",
+      "declared": true,
+      "foreign": false,
+      "expect": "applied"
+    },
+    {
+      "owner": "app",
+      "commandId": "exportMediaFile",
+      "declared": true,
+      "foreign": false,
+      "expect": "applied"
+    },
+    {
+      "owner": "app",
+      "commandId": "exportSnapshotFile",
+      "declared": true,
+      "foreign": false,
+      "expect": "applied"
+    }
+  ],
+  "transfers": [
+    {
+      "commandId": "exportArtifactDocument",
+      "method": "exportDocumentArchive",
+      "sourceInstance": 7,
+      "focusedInstance": 8,
+      "focusedAppId": "editor"
+    },
+    {
+      "commandId": "importArtifactDocument",
+      "method": "importDocumentArchive",
+      "sourceInstance": 7,
+      "focusedInstance": 8,
+      "focusedAppId": "viewer"
+    },
+    {
+      "commandId": "saveArtifactFile",
+      "method": "saveNaturalFile",
+      "sourceInstance": 7,
+      "focusedInstance": 8,
+      "focusedAppId": "editor"
+    },
+    {
+      "commandId": "openArtifactFile",
+      "method": "openNaturalFile",
+      "sourceInstance": 7,
+      "focusedInstance": 8,
+      "focusedAppId": "viewer"
+    }
+  ]
+}

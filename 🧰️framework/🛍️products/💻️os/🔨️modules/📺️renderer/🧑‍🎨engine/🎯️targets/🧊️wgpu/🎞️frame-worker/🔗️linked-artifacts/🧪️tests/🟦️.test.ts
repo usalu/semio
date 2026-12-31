@@ -1,33 +1,12 @@
 import { expect, test } from "bun:test";
-import Ajv from "ajv";
 import { encodeDocumentArchiveBytes } from "@semio-tech/framework/wire-contracts";
 import fixture from "./🔣️.json";
 
 if (!("self" in globalThis)) Object.defineProperty(globalThis, "self", { value: {}, configurable: true });
 if (!globalThis.self.location) Object.defineProperty(globalThis.self, "location", { value: { search: "" }, configurable: true });
-const { readWgpuKeptArchiveV1, linkedWgpuHandleV1, installWgpuLinkedArtifacts, retireWgpuLinkedArtifacts } = await import("../🟦️.ts");
+const { installWgpuLinkedArtifacts, retireWgpuLinkedArtifacts } = await import("../🟦️.ts");
 const { typedMediaPlugins, pendingHostIo, scope } = await import("../../🧵️state/🟦️.ts");
 const { createWgpuLinkedReadsV1, offerWgpuLinkedRead } = await import("../../../🐚️plugin-bridge/🔗️linked-read/🟦️.ts");
-
-test("folder archive reads use the original document, abort signal and exact bytes", async () => {
-  const valid=new Ajv().compile({type:"object",required:["document","archive","baseRevision","instance"],properties:{document:{type:"object",required:["documentId","storage","target"]},archive:{type:"array",items:{type:"integer",minimum:0,maximum:255}},baseRevision:{type:"string"},instance:{type:"integer"}}});
-  expect(valid(fixture)).toBe(true);
-  const controller=new AbortController();let request:unknown;let forwarded:AbortSignal|undefined;
-  const bytes=await readWgpuKeptArchiveV1(fixture.document as never,controller.signal,async (raw,_bytes,signal)=>{request=JSON.parse(raw);forwarded=signal;return JSON.stringify({status:200,bodyBase64:btoa(String.fromCharCode(...fixture.archive))});});
-  expect(request).toEqual({op:"backbone-folder",verb:"read",uri:"folder:///work/project",documentId:"drawing"});
-  expect(forwarded).toBe(controller.signal);expect(bytes).toEqual(Uint8Array.from(fixture.archive));
-  expect(await readWgpuKeptArchiveV1(fixture.document as never,controller.signal,async()=>JSON.stringify({status:404}))).toBeNull();
-  controller.abort();
-  await expect(readWgpuKeptArchiveV1(fixture.document as never,controller.signal,async()=>{throw Error("unexpected");})).rejects.toThrow();
-});
-
-test("typed actor identity keeps its full revision and exact instance retirement", async () => {
-  const calls:string[]=[];
-  const handle={createApp:async()=>fixture.instance,destroyApp:async(id:number)=>{calls.push(String(id));},readAppDocumentIdentity:async()=>({appInstanceId:fixture.instance,parentDocumentId:"drawing",baseRevision:fixture.baseRevision})};
-  const adapted=linkedWgpuHandleV1(handle as never);const instance=await adapted.createApp("editor");
-  expect(await adapted.readAppDocumentIdentity(instance)).toEqual({app_instance_id:fixture.instance,parent_document_id:"drawing",base_revision:BigInt(fixture.baseRevision)});
-  await adapted.destroyApp(instance);expect(calls).toEqual([String(fixture.instance)]);
-});
 
 test("worker source resolves an admitted live program through the typed export door", async () => {
   const identity={appInstanceId:fixture.instance,parentDocumentId:fixture.document.documentId,baseRevision:"3"};

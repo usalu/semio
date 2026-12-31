@@ -69,6 +69,83 @@ where
         PersistedDocumentHydrationStep::Pending(self.progress())
     }
 
+    /// 🏗️ Prepares the original catalog for an intact envelope handoff.
+    pub(super) fn step_prepare_envelope_owners(&mut self, cx: &mut StepContext<'_>, grant: RetainedCloneGrant) -> PersistedDocumentHydrationStep<P, M> {
+        let owners = self.owners.as_mut().expect("envelope hydration owner catalog remains retained");
+        if owners.constructor_is_complete() { return PersistedDocumentHydrationStep::Pending(self.progress()); }
+        let demand = match owners.constructor_demands(grant.maximum_copy_bytes) {
+            Ok(demand) => demand,
+            Err(_) => return self.reject(MemberOpenDiagnostic::Initialization),
+        };
+        if grant.maximum_items == 0 || grant.maximum_copy_bytes < demand.copy_bytes || grant.maximum_capacity_bytes < demand.capacity_bytes || grant.maximum_release_bytes < demand.release_bytes || grant.maximum_depth < demand.depth {
+            self.retirement_unfunded = true;
+            return PersistedDocumentHydrationStep::Pending(self.progress());
+        }
+        let before = cx.retained_progress();
+        let (result, performed) = match cx.with_original_effect(grant, |_, effect| owners.admit_constructor(effect)) {
+            Ok(Some(result)) => result,
+            Ok(None) => { self.retirement_unfunded = true; return PersistedDocumentHydrationStep::Pending(self.progress()); }
+            Err(_) => return self.reject(MemberOpenDiagnostic::Initialization),
+        };
+        let (progress, failed) = match result { Ok(progress) => (progress, false), Err((_, progress)) => (progress, true) };
+        if let Err(diagnostic) = semio_framework_os_store_member_open::record_member_step_performed(cx, progress, performed) { return self.reject(diagnostic); }
+        self.note_retired(cx, before);
+        self.retirement_unfunded = cx.retained_progress() == before && performed == 0;
+        if failed { return self.reject(MemberOpenDiagnostic::Initialization); }
+        PersistedDocumentHydrationStep::Pending(self.progress())
+    }
+
+    /// 📦️ The prepared envelope and original catalog are available for an owning recipient.
+    pub fn envelope_with_owners_ready(&self) -> bool {
+        self.target == PersistedDocumentHydrationTarget::Envelope
+            && self.phase == Phase::CloseEnvelopeOwners
+            && self.envelope.is_some()
+            && self.owners.as_ref().is_some_and(|owners| owners.constructor_is_complete())
+    }
+
+    /// 📏️ Quotes the fixed source slots and the recipient built from their original owners.
+    pub fn envelope_with_owners_handoff_demand<T>(&self) -> RetirementDemand {
+        RetirementDemand {
+            copy_bytes: std::mem::size_of_val(&self.envelope)
+                + std::mem::size_of_val(&self.owners)
+                + std::mem::size_of_val(&self.head_applied)
+                + std::mem::size_of_val(&self.head_snapshot)
+                + std::mem::size_of::<Option<T>>(),
+            depth: 1,
+            ..Default::default()
+        }
+    }
+
+    /// 📤️ Transfers the original envelope, catalog and optional saved head into an empty inline recipient.
+    pub fn take_envelope_with_owners<T>(
+        &mut self,
+        cx: &mut StepContext<'_>,
+        grant: RetainedCloneGrant,
+        recipient: &mut Option<T>,
+        place: impl FnOnce(ArtifactEnvelope<P, M>, DocumentStoreOwners<P, M>, Option<(usize, P)>) -> T,
+    ) -> Result<RetainedCloneProgress, semio_framework_job::OriginalTurnFailure> {
+        let demand = self.envelope_with_owners_handoff_demand::<T>();
+        if !self.envelope_with_owners_ready() || cx.should_yield() || cx.is_cancelled()
+            || !semio_framework_value::retained_clone::retained_clone_grant_admits(grant, demand)
+        {
+            return Ok(RetainedCloneProgress::default());
+        }
+        if recipient.is_some() || self.check_authority(cx).is_err() {
+            return Err(ValueError::invariant("hydrated envelope handoff lost its original recipient").into());
+        }
+        if self.remaining_owner_for_transfer(true).is_some() || self.head_applied.is_some() != self.head_snapshot.is_some() {
+            return Err(ValueError::invariant("hydrated envelope still has ownership outside the handoff").into());
+        }
+        if !cx.charge_retained_item(demand.copy_bytes, 0, 0)? { return Ok(RetainedCloneProgress::default()); }
+        let envelope = self.envelope.take().expect("prepared envelope remains retained");
+        let owners = self.owners.take().expect("prepared envelope catalog remains retained");
+        let head = self.take_replacement_head();
+        *recipient = Some(place(envelope, owners, head));
+        self.terminal = true;
+        self.phase = Phase::Finish;
+        Ok(RetainedCloneProgress { copied_items: 1, copied_bytes: demand.copy_bytes, ..Default::default() })
+    }
+
     /// 🔐 Closes the envelope owners.
     pub(super) fn step_close_envelope_owners(&mut self, cx: &mut StepContext<'_>, grant: RetainedCloneGrant) -> PersistedDocumentHydrationStep<P, M> {
         let owners = self.owners.as_mut().expect("envelope hydration owner catalog remains retained");

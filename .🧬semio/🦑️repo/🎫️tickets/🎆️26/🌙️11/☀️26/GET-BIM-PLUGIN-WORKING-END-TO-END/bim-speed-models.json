@@ -1,0 +1,14 @@
+{
+  "house": {
+    "asset": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🖼️assets/🏡️house/📸️snapshot.json",
+    "fingerprint": "e9635a7d2ea92ff407b680fe1368adcf571cc6c44992b249349e81a4c8ad2ec2"
+  },
+  "office": {
+    "asset": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🖼️assets/🏢️office/📸️snapshot.json",
+    "fingerprint": "f0a3ee2ff2eef58cbdff868ff866d2dee08f41fb66a4d5fee69abc6268e093e7"
+  },
+  "empty": {
+    "asset": null,
+    "fingerprint": "04e2a32171aafb6e766672f11f09a0b276b63b4829931eb5ff184723dc1cb550"
+  }
+}

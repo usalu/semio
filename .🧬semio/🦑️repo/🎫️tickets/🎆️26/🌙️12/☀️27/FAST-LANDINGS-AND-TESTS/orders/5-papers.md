@@ -1,0 +1,5 @@
+- would-promote: promotable, 05:32:13, in this order: `snapshot-lanes-are-copied-in-portions` (16beb435…), `an-idle-lane-is-taken-over` (39e6e56e…), `a-held-stage-keeps-the-retry-limit` (7c3d0b99…), `a-worker-keeps-what-it-offered` (64e7d4ce…). Log `🗑️generated/promote-together-051010.log`.
+- Open: types (joint check 38); tests of both `ready` stages together (joint-types-22, in the light line).
+- `a-plain-store-is-no-leftover` (3c773a82…, worker-readiness): OFFICIAL yes, 8 of 8 files, 64 cases; on live's text 4 of 14 cases red, as intended. Open: types (joint check 38), would-promote (worker-readiness). Before the hold on `native` is lifted. Not run: a real `repo tools setup all`, a real image, any worker.
+- would-promote of `a-plain-store-is-no-leftover` (3c773a82…): promotable, 05:43:42 (worker-readiness). One of its files is loaded by the promoted tools, so the landing renews the tools on the machines.
+- `path-modules-beside-inline-ones` (7f879dd6…, change-sets): OFFICIAL yes, landing STOP worktree 2, 5 files, 05:51. Open: types (joint check 38), would-promote.

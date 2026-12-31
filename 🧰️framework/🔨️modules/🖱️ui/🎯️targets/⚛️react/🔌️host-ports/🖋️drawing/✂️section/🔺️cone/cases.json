@@ -1,0 +1,100 @@
+[
+  {
+    "name": "horizontal cone",
+    "origin": [
+      0,
+      0,
+      1
+    ],
+    "normal": [
+      0,
+      0,
+      1
+    ],
+    "accepted": true
+  },
+  {
+    "name": "outside cone",
+    "origin": [
+      0,
+      0,
+      3
+    ],
+    "normal": [
+      0,
+      0,
+      1
+    ],
+    "accepted": false
+  },
+  {
+    "name": "vertical base-trimmed cone",
+    "origin": [
+      0.25,
+      0,
+      0
+    ],
+    "normal": [
+      1,
+      0,
+      0
+    ],
+    "accepted": true
+  },
+  {
+    "name": "oblique base-trimmed cone",
+    "origin": [
+      0.2,
+      0,
+      1.4
+    ],
+    "normal": [
+      1,
+      0,
+      1
+    ],
+    "accepted": true
+  },
+  {
+    "name": "shallow base-trimmed cone",
+    "origin": [
+      0.3,
+      0,
+      1
+    ],
+    "normal": [
+      1,
+      0,
+      0.2
+    ],
+    "accepted": true
+  },
+  {
+    "name": "apex plane cone",
+    "origin": [
+      0,
+      0,
+      0
+    ],
+    "normal": [
+      1,
+      0,
+      0
+    ],
+    "accepted": true
+  },
+  {
+    "name": "vertical outside cone",
+    "origin": [
+      1.2,
+      0,
+      0
+    ],
+    "normal": [
+      1,
+      0,
+      0
+    ],
+    "accepted": false
+  }
+]

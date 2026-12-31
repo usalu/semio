@@ -1,4 +1,5 @@
-"""👣️ Brings an author's later edits to a new file that the hub had brought in for that author (the machine's own sync has no base for such a file and waits for git). By the main session's word of 30 December, and only when `judge` finds nothing:
+"""👣️ Brings an author's later edits to a new file that the hub had brought in for that author (the machine's own sync has no base for such a file and waits for git). Ticket files only (word of the coordinating session, 31 December), and only when `judge` finds nothing:
+ 0. the file lies below 🎫️tickets and came in by a landed stage of ticket files; everything else is a kind the coordinating session reads;
  1. live is the hub's newest text of the path, by hash, that text came from this machine in a landed stage, and nobody but the hub published the path since;
  2. the edit is the newest text on the machine, read again right before, and has waited longer than two of its sync rounds (3 minutes at least);
  3. every file it imports is on live already or in the same stage, so a new file is there before or with the edit that names it;
@@ -8,7 +9,7 @@ Usage: python3 -I follow-up.py <m18> [--write] | --test"""
 import base64,glob,hashlib,json,os,re,subprocess,sys,time
 os.environ.update(GIT_CONFIG_COUNT="1",GIT_CONFIG_KEY_0="core.fsmonitor",GIT_CONFIG_VALUE_0="false")
 C=os.path.dirname(os.path.abspath(__file__));L=os.path.expanduser("~/.local/share/semio/");R="/Users/ueli/Documents/semio/";O="/Users/Shared/semio-store/v1/origins/";PARENT=os.path.normpath(C+"/../../☀️17/SATURATE-WORK-FLEET-WITH-REMOTE-EXECUTION-AND-REMOTE-CACHE")+"/";HUB="g1-server";sha=lambda b:hashlib.sha256(b).hexdigest()
-CLOSED=re.compile(r"\.rs$|\.lock$|(^|/)(Cargo\.toml|package(-lock)?\.json|(📋️)?project\.json|build\.rs)$|(^|/)🦑️repo/(?!🎫️tickets/)|/🏃️process/|shared-worktree|📕️xlsx")
+CLOSED=re.compile(r"^(?!\.🧬semio/🦑️repo/🎫️tickets/)|\.rs$|\.lock$|(^|/)(Cargo\.toml|package(-lock)?\.json|(📋️)?project\.json|build\.rs)$|(^|/)🦑️repo/(?!🎫️tickets/)|/🏃️process/|shared-worktree|📕️xlsx")
 def judge(path,mine,written,live,rows,brought,turn,now,missing,size=0):
     if mine==live:return "live has it"
     if live is None:return "not on live"
@@ -23,18 +24,18 @@ def judge(path,mine,written,live,rows,brought,turn,now,missing,size=0):
     if size>200000:return "above 200 KB"
     if missing:return "waits for "+missing[0][-70:]
 def test():
-    h,a,x="g1-server","g1-m18","g1-m21";row=lambda n,o,s:(str(n),o,"put",s);rows=[row(1,h,"A")];ok=dict(path="s/a.ts",mine="B",written=0,live="A",rows=rows,brought={"A"},turn=100,now=1000,missing=[]);case=lambda **k:judge(**{**ok,**k})
+    h,a,x="g1-server","g1-m18","g1-m21";row=lambda n,o,s:(str(n),o,"put",s);rows=[row(1,h,"A")];ok=dict(path=".🧬semio/🦑️repo/🎫️tickets/s/a.ts",mine="B",written=0,live="A",rows=rows,brought={"A"},turn=100,now=1000,missing=[]);case=lambda **k:judge(**{**ok,**k})
     assert case() is None;assert case(rows=rows+[row(2,h,"C")],live="C",brought={"A","C"}) is None
     assert case(live="Z")=="live is not the newest entry";assert case(rows=rows+[row(2,x,"D")],live="D")=="somebody else published it last";assert case(rows=rows+[row(2,x,"D"),row(3,h,"A")])=="somebody else published it since";assert case(rows=rows+[row(2,a,"D")],live="D")=="somebody else published it last";assert case(brought={"Q"})=="the hub did not bring this text from the author"
     assert case(now=199)=="has not waited two rounds";assert case(turn=10,now=179)=="has not waited two rounds";assert case(turn=10,now=181) is None;assert case(rows=[row(0,h,"B"),row(1,h,"A")],brought={"A","B"})=="an earlier version"
     assert case(missing=["s/new.ts"])=="waits for s/new.ts"
-    for p in("s/a.rs","hub/Cargo.toml","a/package.json","bun.lock","p/🦑️repo/🔨️modules/a.ts","f/🏃️process/a.ts","x/🤝️shared-worktree/a.ts"):assert case(path=p)=="a kind the main session reads",p
-    assert case(path=".🧬semio/🦑️repo/🎫️tickets/a/b.md") is None;assert case(size=200001)=="above 200 KB";print("20 cases pass")
+    for p in("s/a.ts",".🧬semio/🦑️repo/🎫️tickets/s/a.rs","hub/Cargo.toml","a/package.json","bun.lock","p/🦑️repo/🔨️modules/a.ts","f/🏃️process/a.ts","x/🤝️shared-worktree/a.ts"):assert case(path=p)=="a kind the main session reads",p
+    assert case(path=".🧬semio/🦑️repo/🎫️tickets/a/b.md") is None;assert case(size=200001)=="above 200 KB";print("21 cases pass")
 def brought_by(m):
     B={}
     for d in glob.glob(L+m+"-*-stage-rollback-*"):
         s=d[:d.rindex("-rollback-")]
-        if not re.fullmatch(rf"{m}-(code|held|follow)-\d+-stage",os.path.basename(s)) or not os.path.isfile(s+"/stage.json"):continue
+        if not re.fullmatch(rf"{m}-(held|free-tickets|follow)-\d+-stage",os.path.basename(s)) or not os.path.isfile(s+"/stage.json"):continue
         for p in json.load(open(s+"/stage.json"))["bases"]:
             if os.path.isfile(s+"/tree/"+p):B.setdefault(p,set()).add(sha(open(s+"/tree/"+p,"rb").read()))
     return B
@@ -62,7 +63,7 @@ def run(m,write):
     d=go(PARENT+"apply-stage.py",N)
     if d.returncode or "STOP" in d.stdout:return f"{N} FOR THE MAIN SESSION: "+d.stdout.strip()[-300:]
     if not write:return f"{N} would land, {len(take)} files; left out {len(no)}"
-    x=go(PARENT+"apply-stage.py",N,"--write");end=((x.stdout+x.stderr).strip().split("\n") or [""])[-1]
+    x=go(PARENT+"apply-stage.py",N,"--write");L_=(x.stdout+x.stderr).strip().split("\n");end=("NOT LANDED " if x.returncode else "")+next((l for l in L_ if l.startswith("STOP")),L_[-1])
     if " LIVE True " in end:
         with open(C+"/follow-up.tsv","a",encoding="utf8") as f:[print(time.strftime("%d %H:%M:%S"),m,p,l,sha(b),N,sep="\t",file=f) for p,(b,l) in take.items()]
     return f"{N} {len(take)} files, exit {x.returncode} | {end[:200]} | left out {len(no)}"

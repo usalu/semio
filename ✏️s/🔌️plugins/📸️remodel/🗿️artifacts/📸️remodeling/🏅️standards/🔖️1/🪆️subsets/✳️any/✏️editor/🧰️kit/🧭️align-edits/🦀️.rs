@@ -2,6 +2,7 @@
 //! the clouds or typed numbers. Points are reconstruction coordinates, typed numbers are world metres and degrees.
 
 use super::alignment::{self, add, compose, cross, dot, rotate, scaled, sub, unit, Similarity, Vec3};
+use semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::MeshSource;
 use semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::{Placement, RegionBox, RemodelingSnapshot};
 
 /// 📏️ The distance units a typed length may use, with their size in metres.
@@ -170,6 +171,16 @@ fn points_of(values: &[f32]) -> Vec<Vec3> {
 /// ☁️ The sparse cloud.
 pub fn sparse_points(scene: &RemodelingSnapshot) -> Vec<Vec3> {
     scene.results.sparse.as_ref().map_or_else(Vec::new, |cloud| points_of(&cloud.points.to_f32_vec_from(&scene.durable_artifacts)))
+}
+
+/// 📦️ What a proposed region surrounds: the sparse cloud, else the corners of the mesh, so that an imported model can be
+/// cropped too.
+pub fn region_points(scene: &RemodelingSnapshot) -> Vec<Vec3> {
+    let sparse = sparse_points(scene);
+    if !sparse.is_empty() {
+        return sparse;
+    }
+    semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::resolve_remodeling_result_mesh(scene).filter(|_| scene.results.mesh.source != MeshSource::Placeholder).map_or_else(Vec::new, |mesh| points_of(&mesh.positions))
 }
 
 /// ☁️ The dense cloud, else the sparse one.

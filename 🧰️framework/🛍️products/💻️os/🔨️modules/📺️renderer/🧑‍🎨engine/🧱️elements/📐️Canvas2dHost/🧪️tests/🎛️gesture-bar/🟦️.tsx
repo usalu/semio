@@ -4,7 +4,7 @@ import { afterEach, expect, it, vi } from "vitest";
 import { Canvas2dHost } from "../../🟦️.tsx";
 
 const scene = { layersJson: "[]" };
-vi.mock("../../🔶️scene/🟦️.tsx", () => ({ useSceneState: () => ({ gestureOwner: {}, windowInstanceId: "plan", containerRef: { current: null }, cameraRef: { current: { x: 0, y: 0, zoom: 1 } }, sessionRef: { current: null }, viewportSize: { width: 1, height: 1 }, scene }) }));
+vi.mock("../../🔶️scene/🟦️.tsx", () => ({ useSceneState: () => ({ readLayers: () => [], deactivateSession: () => {}, gestureOwner: {}, windowInstanceId: "plan", containerRef: { current: null }, cameraRef: { current: { x: 0, y: 0, zoom: 1 } }, sessionRef: { current: null }, viewportSize: { width: 1, height: 1 }, scene }) }));
 vi.mock("../../🔸️publish-catalogue-drag/🟦️.tsx", () => ({ usePublishCatalogueDragState: () => ({}) }));
 vi.mock("../../🟠️context-menu/🟦️.tsx", () => ({ useContextMenu: () => ({}) }));
 vi.mock("../../🧭️gumball/🟦️.tsx", () => ({ Canvas2dGumballOverlay: () => null }));

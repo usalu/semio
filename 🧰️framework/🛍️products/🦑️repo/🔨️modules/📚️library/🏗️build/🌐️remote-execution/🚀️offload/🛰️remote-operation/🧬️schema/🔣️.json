@@ -12,7 +12,7 @@
       "properties": {
         "states": {"$ref": "#/definitions/States"},
         "workspaceMeasured": {"$ref": "#/definitions/WorkspaceMeasured"},
-        "reservationOperations": {"description": "Cargo entry points that consume the worker's own live capacity reservation.", "type": "array", "uniqueItems": true, "items": {"enum": ["cargo build", "cargo check", "cargo carried"]}},
+        "reservationOperations": {"description": "Operations that run within the worker's own live capacity reservation: what they start asks the machine for nothing more beside it.", "type": "array", "uniqueItems": true, "items": {"enum": ["cargo build", "cargo check", "cargo carried", "typecheck"]}},
         "version": {"const": 1},
         "limits": {
           "type": "object",
@@ -142,6 +142,7 @@
         },
         "target": {"$ref": "#/definitions/Target"},
         "cut": {"type": "object", "additionalProperties": {"type": "object", "additionalProperties": false, "required": ["segment", "bytes"], "properties": {"segment": {"type": "integer", "minimum": 0}, "bytes": {"type": "integer", "minimum": 0}}}},
+        "requester": {"description": "EN: The machine that asks, signed with its submit key over the nonce, the asked machine, the time and the paths, so the owner of the files knows who read them; only `files read` carries it. DE: Die anfragende Maschine, mit ihrem Submit-Schlüssel über Nonce, gefragte Maschine, Zeit und Pfade signiert, damit die Eigentümerin der Dateien weiß, wer sie gelesen hat; nur `files read` trägt sie.", "type": "object", "additionalProperties": false, "required": ["origin", "atMs", "signature"], "properties": {"origin": {"type": "string", "pattern": "^[A-Za-z0-9._-]{1,64}$"}, "atMs": {"type": "integer", "minimum": 0}, "signature": {"type": "string", "minLength": 1, "maxLength": 256}}},
         "language": {"enum": ["en", "de"]},
         "budget": {"type": "object", "additionalProperties": false, "required": ["seconds", "memoryMegabytes"], "properties": {"seconds": {"type": "integer", "minimum": 1}, "memoryMegabytes": {"type": "integer", "minimum": 1}}},
         "overlay": {"type": "array", "minItems": 1, "maxItems": 512, "items": {"$ref": "#/definitions/OverlayEntry"}},
@@ -287,7 +288,7 @@
   },
   "policy": {
     "workspaceMeasured": {"cargo check": {"argument": "workspace", "unmeasuredMegabytes": 3072, "minimumMegabytes": 2176}},
-    "reservationOperations": ["cargo build", "cargo check", "cargo carried"],
+    "reservationOperations": ["cargo build", "cargo check", "cargo carried", "typecheck"],
     "version": 1,
     "limits": {"maximumRequestBytes": 65536, "maximumTailCharacters": 6000, "maximumResultBytes": 8388608, "maximumArgumentCharacters": 1024, "maximumWords": 64, "maximumPaths": 512, "maximumArtifactFiles": 64, "maximumArtifactBytes": 1073741824, "maximumRefusalMessageCharacters": 800},
     "budget": {"defaultSeconds": 1800, "maximumSeconds": 86400, "defaultMemoryMegabytes": 1024, "maximumMemoryMegabytes": 65536},
@@ -307,7 +308,7 @@
     "deadline": {"graceSeconds": 180, "phases": ["start", "cut", "placement", "session", "preparation", "upload", "execution", "download", "verification", "artifacts", "adoption", "fallback", "receipt"]},
     "registry": {"directory": "f/remote-operations", "maximumAgeSeconds": 172800, "watchKind": "remote-operation"},
     "clean": {"namePattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$", "maximumNames": 32},
-    "capabilities": ["graph", "tools", "doctor", "leases", "cache", "typecheck", "test", "cargo", "clean", "run", "process-matrix"],
+    "capabilities": ["graph", "tools", "doctor", "leases", "cache", "typecheck", "test", "cargo", "clean", "run", "process-matrix", "read"],
     "dedicatedCommandTokens": ["test-rust"],
     "faults": ["no-result", "refused-operation", "refused-argument", "refused-overlay", "no-capability", "no-headroom", "not-ready", "no-cut", "behind", "base", "failed", "result-identity", "cancelled", "timeout", "too-large", "adoption", "artifact", "upload-timeout", "deadline", "fleet-store-full", "unavailable", "implementation-stale", "worker-observation-missing", "worker-observation-timeout", "worker-registration-missing", "worker-registration-ambiguous", "worker-platform-invalid", "worker-checkout-unavailable", "worker-claimed", "worker-unknown"],
     "fallback": {"faults": ["worker-checkout-unavailable"], "variable": "SEMIO_FLEET_RUN_FALLBACK", "off": "off", "worker": "local"},

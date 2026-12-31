@@ -1,0 +1,4 @@
+{
+  "markup":"<div role='status' data-semio-document-export-band><span id='drawing-export-42.band'>Export Drawing: Preparing export</span><progress aria-labelledby='drawing-export-42.band' aria-valuetext='Pages' max='10' value='2'></progress><button id='drawing-export-42.band.cancel' aria-describedby='drawing-export-42.band'>Cancel</button></div><div role='status' data-semio-document-export-band hidden><span id='hidden.band'>Hidden</span><progress aria-labelledby='hidden.band'></progress><button id='hidden.band.cancel' aria-describedby='hidden.band'>Cancel</button></div><div><span id='file-intake.8'>Preparing files</span><progress aria-labelledby='file-intake.8'></progress><button id='file-intake.8.cancel' aria-describedby='file-intake.8'>Cancel</button></div>",
+  "expected":{"id":"drawing-export-42.band.cancel","status":"Export Drawing: Preparing export","progress":"2","progressText":"Pages","enabled":true}
+}

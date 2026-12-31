@@ -16,6 +16,21 @@ pub const DOCUMENT_ARCHIVE_MEMBER_MAXIMUM_BYTES: usize = {
     limit
 };
 
+/// 🪪️ Maximum encoded extent of an archive member identity field.
+pub const DOCUMENT_ARCHIVE_MEMBER_IDENTITY_MAXIMUM_BYTES: usize = {
+    let digits = include_bytes!("../../../../🏪️store/🧩️composition/🚪️open/📏️identity-bytes.json").trim_ascii_end();
+    let mut index = 0;
+    let mut limit = 0usize;
+    while index < digits.len() {
+        let digit = digits[index];
+        assert!(digit.is_ascii_digit());
+        limit = limit * 10 + (digit - b'0') as usize;
+        index += 1;
+    }
+    assert!(limit > 0);
+    limit
+};
+
 /// 🪆️ Checks the persisted member extent without consuming native opening capacity.
 pub const fn document_archive_member_extent_allowed(bytes: usize) -> bool {
     bytes <= DOCUMENT_ARCHIVE_MEMBER_MAXIMUM_BYTES

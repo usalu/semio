@@ -1,0 +1,7 @@
+# Deferred packed core loader repair
+
+The shard worker and packed-loader tests imported the absent `🔁️deferred/🟦️.ts`. Restored the deferred owner at that path. It delegates every attempt to the existing verified packed loader, publishes scoped and revisioned deferred progress, accepts only the current operation and attempt's valid retry/cancel command, and closes its channel on completion. Missing, incomplete and network failures pause for explicit retry; corrupt, insecure and compile failures are terminal. Owner abort and cancel interrupt the active load or paused wait. The function remains suitable for the worker's existing `toString()` embedding and uses the separately embedded command validator.
+
+The existing deferred test first failed on the missing source. Initial implementation passed the direct cases but the generated-worker case timed out because it expected corrupt data to fail terminally; that classification was fixed. The focused deferred suite then passed six tests, including the generated worker, exact command guard, preserved verified cached parts, owner cancellation, and corrupt and compiler failure. The complete existing packed suite passed 29 tests via `repo tools exec --light bun -- test`, including third-party gzip reconstruction and Ajv protocol validation. The shared protocol command guard and tests were repaired separately by the coordinator. No heavy build was run here.
+
+Changed source: `🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/📦️distribution/🗜️packed/🔁️deferred/🟦️.ts`.

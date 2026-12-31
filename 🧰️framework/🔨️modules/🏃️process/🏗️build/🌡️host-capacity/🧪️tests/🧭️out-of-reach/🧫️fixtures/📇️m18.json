@@ -1,0 +1,145 @@
+{
+ "_comment": "g1-m18's published records of 30 December, about 23:05, as published (rows of waiters.json and grants.json). `assumed` holds what the records do not carry. Expectations come from the independent Python oracle.",
+ "assumed": {
+  "totalMegabytes": 16384,
+  "floorMegabytes": 2457,
+  "availableIsGrantablePlusFloor": true,
+  "interactiveReserveMegabytes": 4096,
+  "cores": 10,
+  "platform": "darwin",
+  "pressure": "normal",
+  "swapUsedMegabytes": 0,
+  "load": 3,
+  "grantsNotListedHoldNothing": true,
+  "jobsPerCall": 1,
+  "reducedStartFloor": null
+ },
+ "persistentOperations": [
+  "interactive-service"
+ ],
+ "grantableMegabytes": 2335,
+ "waiters": [
+  {
+   "operation": "cargo",
+   "priority": "batch",
+   "wantedMegabytes": 8930,
+   "leastMegabytes": 8930,
+   "waitingSeconds": 9306,
+   "reason": "shrunk"
+  },
+  {
+   "operation": "run",
+   "priority": "batch",
+   "wantedMegabytes": 9918,
+   "leastMegabytes": 2304,
+   "waitingSeconds": 8551,
+   "reason": "memory"
+  },
+  {
+   "operation": "cargo",
+   "priority": "batch",
+   "wantedMegabytes": 9697,
+   "leastMegabytes": 9697,
+   "waitingSeconds": 8262,
+   "reason": "memory"
+  },
+  {
+   "operation": "command",
+   "priority": "batch",
+   "wantedMegabytes": 2048,
+   "leastMegabytes": 1024,
+   "waitingSeconds": 8103,
+   "reason": "memory"
+  },
+  {
+   "operation": "command",
+   "priority": "batch",
+   "wantedMegabytes": 2048,
+   "leastMegabytes": 1024,
+   "waitingSeconds": 3228,
+   "reason": "memory"
+  },
+  {
+   "operation": "command",
+   "priority": "batch",
+   "wantedMegabytes": 768,
+   "leastMegabytes": 768,
+   "waitingSeconds": 1603,
+   "reason": "memory"
+  },
+  {
+   "operation": "command",
+   "priority": "batch",
+   "wantedMegabytes": 768,
+   "leastMegabytes": 768,
+   "waitingSeconds": 1410,
+   "reason": "memory"
+  },
+  {
+   "operation": "tool-query",
+   "priority": "batch",
+   "wantedMegabytes": 512,
+   "leastMegabytes": 512,
+   "waitingSeconds": 85,
+   "reason": "memory"
+  }
+ ],
+ "grants": [
+  {
+   "operation": "command",
+   "bookedMegabytes": 791,
+   "observedMegabytes": 791,
+   "ageSeconds": 455936,
+   "priority": "batch"
+  },
+  {
+   "operation": "interactive-service",
+   "bookedMegabytes": 336,
+   "observedMegabytes": 208,
+   "ageSeconds": 2339,
+   "priority": "interactive"
+  },
+  {
+   "operation": "run",
+   "bookedMegabytes": 285,
+   "observedMegabytes": 285,
+   "ageSeconds": 3846,
+   "priority": "batch"
+  },
+  {
+   "operation": "interactive-service",
+   "bookedMegabytes": 276,
+   "observedMegabytes": 210,
+   "ageSeconds": 795,
+   "priority": "interactive"
+  },
+  {
+   "operation": "interactive-service",
+   "bookedMegabytes": 276,
+   "observedMegabytes": 208,
+   "ageSeconds": 646,
+   "priority": "interactive"
+  },
+  {
+   "operation": "interactive-service",
+   "bookedMegabytes": 276,
+   "observedMegabytes": 209,
+   "ageSeconds": 2207,
+   "priority": "interactive"
+  },
+  {
+   "operation": "interactive-service",
+   "bookedMegabytes": 276,
+   "observedMegabytes": 225,
+   "ageSeconds": 3231,
+   "priority": "interactive"
+  },
+  {
+   "operation": "interactive-service",
+   "bookedMegabytes": 276,
+   "observedMegabytes": 210,
+   "ageSeconds": 1426,
+   "priority": "interactive"
+  }
+ ]
+}

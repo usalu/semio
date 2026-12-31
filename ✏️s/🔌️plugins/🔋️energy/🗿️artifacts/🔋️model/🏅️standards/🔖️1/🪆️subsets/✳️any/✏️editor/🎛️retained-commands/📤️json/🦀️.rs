@@ -150,7 +150,8 @@ impl JsonExport {
                 let grant = cx.retained_grant();
                 if let Some((turn, work)) = cx.with_original_source_effect(grant, |_, effect| owners.staging.step(&mut owners.source, effect))? {
                     cx.consume_work(work);
-                    cx.consume_retained(turn.result.map_err(|error| OriginalTurnFailure::debit_original(error, cx))?.progress())?;
+                    let progress = turn.result.map_err(|error| OriginalTurnFailure::debit_original(error, cx))?.progress();
+                    cx.consume_retained(progress)?;
                 }
             }
         }

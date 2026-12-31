@@ -11,14 +11,15 @@ fn invalid()->ValueError{ValueError::literal(ValueRefusalKind::InvalidValue,"the
 #[derive(Clone,Copy,Debug,PartialEq,Eq)]
 pub enum WireKind{Json,Glb}
 /// 🪟️ Turn-local immutable JSON and original BIN range.
-pub struct WireView<'a>{pub ordinal:usize,pub kind:WireKind,pub json:&'a [u8],pub json_range:Range<usize>,pub bin_range:Option<Range<usize>>}
+pub struct WireView<'a>{pub ordinal:usize,pub kind:WireKind,pub json:&'a [u8],pub json_range:Range<usize>,pub bin_range:Option<Range<usize>>,pub opaque_count:usize}
 
 /// 🧵️ Retains only source identity, a bounded GLB cursor, and owned ranges.
 #[derive(Default)]
-pub struct WireSource{binding:Option<OriginalSourceBinding>,files:usize,count:usize,ordinal:usize,source:usize,length:usize,phase:u8,cursor:Option<GlbChunkCursor>,json:Option<Range<usize>>,bin:Option<Range<usize>>,kind:Option<WireKind>,failure:Option<GlbChunkError>,ready:bool,work:u64}
+pub struct WireSource{binding:Option<OriginalSourceBinding>,files:usize,count:usize,ordinal:usize,source:usize,length:usize,phase:u8,cursor:Option<GlbChunkCursor>,json:Option<Range<usize>>,bin:Option<Range<usize>>,kind:Option<WireKind>,opaque_count:usize,failure:Option<GlbChunkError>,ready:bool,work:u64}
 impl WireSource{
  pub fn ready(&self)->bool{self.ready}
  pub fn work_done(&self)->u64{self.work}
+ pub fn opaque_count(&self)->usize{self.opaque_count}
  pub fn failure(&self)->Option<GlbChunkError>{self.failure}
  pub fn kind(&self)->Option<WireKind>{self.ready.then_some(self.kind).flatten()}
  pub fn json_range(&self)->Option<Range<usize>>{if self.ready{self.json.clone()}else{None}}
@@ -32,7 +33,7 @@ impl WireSource{
   let mut work=minimum;let mut error=None;match self.phase{
    0=>{if bytes.starts_with(b"glTF"){match GlbChunkCursor::start(bytes){Ok(cursor)=>{self.cursor=Some(cursor);self.kind=Some(WireKind::Glb);self.phase=1},Err(failure)=>error=Some(failure)}}else{let start=if bytes.starts_with(b"\xef\xbb\xbf"){3}else{0};self.kind=Some(WireKind::Json);self.json=Some(start..bytes.len());self.ready=true;self.phase=4}},
    1=>match self.cursor.as_mut().expect("GLB cursor exists").advance(bytes){Ok(true)=>self.phase=2,Ok(false)=>{},Err(failure)=>error=Some(failure)},
-   2=>match self.cursor.take().expect("GLB cursor exists").finish(){Ok(ranges)=>{self.json=Some(ranges.json);self.bin=ranges.bin;self.phase=3},Err(failure)=>error=Some(failure)},
+   2=>match self.cursor.take().expect("GLB cursor exists").finish(){Ok(ranges)=>{self.json=Some(ranges.json);self.bin=ranges.bin;self.opaque_count=ranges.opaque_count;self.phase=3},Err(failure)=>error=Some(failure)},
    3=>{let range=self.json.as_mut().expect("GLB JSON range exists");if range.end==range.start{self.ready=true;self.phase=4;work=1}else{work=0;let budget=available.min(TAIL_WORK);while work<budget&&!cx.is_cancelled(){if range.end==range.start{self.ready=true;self.phase=4;break}work+=1;match bytes[range.end-1]{0|b' '|b'\t'|b'\n'|b'\r'=>range.end-=1,_=>{self.ready=true;self.phase=4;break}}}}},
    _=>return Err(ValueError::invariant("wire source phase is invalid").into())
   }
@@ -41,7 +42,7 @@ impl WireSource{
  fn refuse(&self,_:GlbChunkError)->ValueError{invalid()}
  /// 📖️ Reborrows the exact selected original slice after all checks have succeeded.
  pub fn view<'a>(&self,files:&'a Files,cx:&mut StepContext<'_>)->Result<Option<WireView<'a>>,OriginalTurnFailure>{
-  let bytes=self.bytes(files,self.ordinal,cx)?;if !self.ready||cx.is_cancelled()||cx.should_yield()||cx.fuel_remaining()==0{return Ok(None)}cx.consume_fuel(1);let range=self.json.as_ref().expect("ready JSON range").clone();Ok(Some(WireView{ordinal:self.ordinal,kind:self.kind.expect("ready wire kind"),json:&bytes[range.clone()],json_range:range,bin_range:self.bin.clone()}))
+  let bytes=self.bytes(files,self.ordinal,cx)?;if !self.ready||cx.is_cancelled()||cx.should_yield()||cx.fuel_remaining()==0{return Ok(None)}cx.consume_fuel(1);let range=self.json.as_ref().expect("ready JSON range").clone();Ok(Some(WireView{ordinal:self.ordinal,kind:self.kind.expect("ready wire kind"),json:&bytes[range.clone()],json_range:range,bin_range:self.bin.clone(),opaque_count:self.opaque_count}))
  }
 }
 

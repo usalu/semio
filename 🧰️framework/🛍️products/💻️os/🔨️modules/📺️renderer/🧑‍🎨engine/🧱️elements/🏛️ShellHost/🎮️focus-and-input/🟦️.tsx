@@ -13,7 +13,7 @@ export function useFocusAndInput(core: ShellCoreAfterPluginLifecycle) {
   const { postBrowserActorViewState, requestContextMenu } = useBrowserActorViewAndContextMenu({ extensionRegistry: core.extensionRegistry, pluginModuleUrlByIdRef: core.pluginModuleUrlByIdRef, pluginOpInFlightRef: core.pluginOpInFlightRef, suppressedPluginIdsRef: core.suppressedPluginIdsRef, resolvedTargetViewState, pendingDocumentOpeningPublicationRef, openDocumentSessionsRef, session, dispatch, panel, hostMode, backboneWorkerRef, spaceArtifactCreationOwnersRef, closeDocumentRef, browserActorUiByRuntimeKeyRef, backboneWorkerStreamsDetachRef, extensionFetchAbortRef, segmentedDownloadAbortRef, hubSessionPortRef, backgroundSpaceIndexSessionsRef, documentAttachmentLanesRef, directoryHomeOwnerRef, retireDirectoryHomeOwner, directoryHomeRetirementRef, sessionRef, loadedPluginsRef, spawnedAppsRef, contributorPassesRef, externalSlotNodesRef, contributorInstancesRef, scope, primaryPluginId, installPlugin, registry, pluginArtifactRebuiltAtRef, reloadPlugin, uninstallPlugin, pluginSource, loadedPlugins });
   useEffect(() => {
     if (!focusedApp) return;
-    const writes = initialWindowUtilityWrites(focusedWindowInstancesRef.current, focusedApp.windowKinds, activeUtilityByWindowIdRef.current, activeToolIdRef.current);
+    const writes = initialWindowUtilityWrites(focusedWindowInstancesRef.current, focusedApp.windowKinds, activeUtilityByWindowIdRef.current);
     for (const { windowId, utilityId } of writes) writeUtilityRegister(windowId, utilityId, null);
     if (writes.length && focusedSpawnedId === null && session) void core.refreshUiRef.current?.(session, { kind: "full" }).catch(() => undefined);
   });

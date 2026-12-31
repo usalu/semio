@@ -1,0 +1,9 @@
+{
+  "solids": 1,
+  "shells": 1,
+  "faces": 6,
+  "loops": 6,
+  "coedges": 24,
+  "edges": 12,
+  "vertices": 8
+}

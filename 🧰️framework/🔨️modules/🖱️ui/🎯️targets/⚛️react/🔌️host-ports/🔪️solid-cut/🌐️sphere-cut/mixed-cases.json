@@ -1,0 +1,32 @@
+[
+  {
+    "name": "transverse cut and offset cavity",
+    "subject": {
+      "center": [
+        0,
+        0,
+        0
+      ],
+      "radius": 3
+    },
+    "cutter": {
+      "center": [
+        3,
+        0,
+        0
+      ],
+      "radius": 2
+    },
+    "cavities": [
+      {
+        "center": [
+          -1,
+          0,
+          0
+        ],
+        "radius": 0.5
+      }
+    ],
+    "volumeOverPi": 31.833333333333332
+  }
+]

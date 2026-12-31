@@ -1,0 +1,23 @@
+[
+  {
+    "active": 0,
+    "selected": [
+      true,
+      false
+    ]
+  },
+  {
+    "active": 1,
+    "selected": [
+      false,
+      true
+    ]
+  },
+  {
+    "active": 4,
+    "selected": [
+      false,
+      false
+    ]
+  }
+]

@@ -13,7 +13,7 @@ semio_framework_value::artifact_retire_leaf!(Frame);
 
 /// 🚫️ Invalid source carrier metadata or encoding.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Refusal { SourceId, Unit, Frame, Encoding }
+pub enum Refusal { SourceId, Unit, Frame, Encoding, PackLimit { bytes: usize, maximum: usize } }
 
 /// 📏️ Maximum native Pack size in an archive carrier.
 pub const MAX_SOURCE_PACK_BYTES: usize = 4 * 1024 * 1024;
@@ -80,11 +80,11 @@ pub fn parse_header(prefix: &[u8], carrier_bytes: usize, pack_limit: usize) -> R
     let frame = match header[6] { 1 => Frame::YUp, 2 => Frame::ZUp, _ => return Err(Refusal::Frame) };
     let source_id_bytes = u16::from_le_bytes([header[7], header[8]]) as usize;
     let pack_bytes = u32::from_le_bytes([header[9], header[10], header[11], header[12]]) as usize;
-    if !(1..=MAX_SOURCE_ID_BYTES).contains(&source_id_bytes) || !(1..=pack_limit).contains(&pack_bytes)
-        || SOURCE_CARRIER_HEADER_BYTES + source_id_bytes + pack_bytes != carrier_bytes
-    {
+    let extent = SOURCE_CARRIER_HEADER_BYTES.checked_add(source_id_bytes).and_then(|value| value.checked_add(pack_bytes));
+    if !(1..=MAX_SOURCE_ID_BYTES).contains(&source_id_bytes) || pack_bytes == 0 || extent != Some(carrier_bytes) {
         return Err(Refusal::Encoding);
     }
+    if pack_bytes > pack_limit { return Err(Refusal::PackLimit { bytes: pack_bytes, maximum: pack_limit }); }
     Ok(SourceCarrierHeader { unit, frame, source_id_bytes, pack_bytes })
 }
 
@@ -120,3 +120,7 @@ pub fn encode_source_carrier(source_id: &str, unit: Unit, frame: Frame, pack: &[
     bytes.extend_from_slice(pack);
     Ok(bytes)
 }
+
+#[cfg(test)]
+#[path = "🧪️limits.rs"]
+mod limit_tests;

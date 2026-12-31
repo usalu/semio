@@ -1,6 +1,7 @@
+import type {DepthLengthUnit} from "./depth-length-unit.ts";
 import {parseCountNumber} from "./count_number.ts";
 export type PropertyOwnership = {kind:"occurrence"; relation:bigint} | {kind:"type"; type:bigint; viaRelation?:bigint};
-export type PropertyValue = {kind:"label"; value:string} | {kind:"scalar"; type:string; value:string} | {kind:"unset"} | {kind:"quantity"|"measure";type:string;value:string;unit:{kind:"project"}|{kind:"explicit";id:bigint}|{kind:"resolved";id:bigint;via:"project"|"explicit";dimension:"length"|"area"|"volume"|"angle"|"temperature"|"temperature-celsius"|"mass";scale10:number}} | {kind:"unsupported"};
+export type PropertyValue = {kind:"label"; value:string} | {kind:"scalar"; type:string; value:string} | {kind:"unset"} | {kind:"quantity"|"measure";type:string;value:string;unit:{kind:"project"}|{kind:"explicit";id:bigint}|{kind:"resolved";id:bigint;via:"project"|"explicit";dimension:"length"|"area"|"volume"|"angle"|"temperature"|"temperature-celsius"|"mass";scale10:number} | {kind:"conversion-length";id:bigint;via:"project";dimension:"length";unit:Extract<DepthLengthUnit,{kind:"conversion"}>}} | {kind:"unsupported"};
 export type PropertyRow = {ownership:PropertyOwnership; set:bigint; property:bigint; setName:string; name:string; value:PropertyValue; editable:boolean};
 export type PropertyQueryRequest = {product:bigint; requestId:string; revision:string};
 export type PropertyQueryResult = {kind:"properties"; requestId:string; revision:string; product:bigint; rows:PropertyRow[]; truncated:false};

@@ -1,0 +1,8 @@
+[
+  ["small-edit", 3, 16, 0, 0, 0, 3, 44],
+  ["large-edit", 65536, 16, 0, 0, 0, 5, 65579],
+  ["head-frame", 512, 70, 0, 0, 0, 4, 554],
+  ["compressed-edit", 128, 16, 1, 4096, 0, 6, 170],
+  ["missing-trailer", 300, 16, 0, 0, 1, 2, null],
+  ["short-frame", 1, 16, 0, 0, 0, 1, null]
+]

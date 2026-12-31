@@ -1,0 +1,259 @@
+{
+  "valid": {
+    "scope": {
+      "spaceId": "space",
+      "documentId": "document"
+    },
+    "genesis": {
+      "scope": {
+        "spaceId": "space",
+        "documentId": "document"
+      },
+      "checkpointId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "descriptorDigestV1": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "eventSeqFirst": 10,
+      "eventSeqLast": 12,
+      "eventIds": [
+        "one",
+        "two",
+        "three"
+      ],
+      "head": 0,
+      "frontier": {
+        "document_id": "document",
+        "head_edit_ordinal": 0,
+        "head_edit_id": "",
+        "last_commit_seq": 0,
+        "chain_hash": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    "insert": {
+      "expressId": 37,
+      "head": 2,
+      "frontier": {
+        "document_id": "document",
+        "head_edit_ordinal": 2,
+        "head_edit_id": "edit-2",
+        "last_commit_seq": 2,
+        "chain_hash": [
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2
+        ]
+      }
+    },
+    "wall": {
+      "expressId": 37,
+      "head": 5,
+      "frontier": {
+        "document_id": "document",
+        "head_edit_ordinal": 5,
+        "head_edit_id": "edit-5",
+        "last_commit_seq": 5,
+        "chain_hash": [
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5
+        ]
+      },
+      "entity": "IFCWALL",
+      "globalId": "0AAAAAAAAAAAAAAAAAAAAA"
+    },
+    "checkpoint": {
+      "spaceId": "space",
+      "documentId": "document",
+      "checkpointId": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+      "descriptorDigestV1": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "head": 5,
+      "aggregateSha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+      "frontier": {
+        "document_id": "document",
+        "head_edit_ordinal": 5,
+        "head_edit_id": "edit-5",
+        "last_commit_seq": 5,
+        "chain_hash": [
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5
+        ]
+      }
+    },
+    "source": {
+      "checkpointId": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+      "aggregateSha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+      "expressId": 37,
+      "globalId": "0AAAAAAAAAAAAAAAAAAAAA",
+      "independentlyValid": true
+    }
+  },
+  "invalid": [
+    {
+      "path": "genesis.scope.spaceId",
+      "value": "other"
+    },
+    {
+      "path": "genesis.eventIds.1",
+      "value": "one"
+    },
+    {
+      "path": "genesis.eventSeqLast",
+      "value": 13
+    },
+    {
+      "path": "insert.head",
+      "value": 0
+    },
+    {
+      "path": "wall.expressId",
+      "value": 38
+    },
+    {
+      "path": "wall.head",
+      "value": 2
+    },
+    {
+      "path": "checkpoint.checkpointId",
+      "value": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    {
+      "path": "checkpoint.descriptorDigestV1",
+      "value": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+    },
+    {
+      "path": "checkpoint.frontier.head_edit_id",
+      "value": "other"
+    },
+    {
+      "path": "source.globalId",
+      "value": "0BBBBBBBBBBBBBBBBBBBBB"
+    },
+    {
+      "path": "source.independentlyValid",
+      "value": false
+    },
+    {
+      "path": "genesis.frontier.head_edit_ordinal",
+      "value": 1
+    }
+  ]
+}

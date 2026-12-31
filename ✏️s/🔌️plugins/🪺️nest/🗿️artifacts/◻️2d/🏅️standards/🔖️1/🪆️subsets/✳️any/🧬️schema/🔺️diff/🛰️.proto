@@ -4,12 +4,45 @@ package semio.s.nest.nest2d.v1;
 
 import "../📸️snapshot/🛰️.proto";
 
+message Nest2dOptionalU64 { optional uint64 value = 1; }
+message Nest2dOptionalLinear { optional Nest2dLinearSnapshot value = 1; }
+message Nest2dRulesPatch {
+  optional double spacing = 1;
+  optional double kerf = 2;
+  optional Nest2dObjective objective = 3;
+  optional bool part_in_hole = 4;
+  optional bool common_line = 5;
+  optional bool guillotine = 6;
+  optional Nest2dCorner start_corner = 7;
+  optional Nest2dOptionalU64 work_limit = 8;
+  optional uint64 seed = 9;
+  optional Nest2dOptionalGrade search_lanes = 10;
+  optional Nest2dOptionalNumber curve_tolerance = 11;
+  optional Nest2dOptionalLinear linear = 12;
+}
+
 // The sparse delta of mutations.
 message Nest2dDiff {
-  optional Nest2dRules rules = 1;
+  optional Nest2dRulesPatch rules = 1;
   Nest2dPartsDelta parts = 2;
   Nest2dStockDelta stock = 3;
   Nest2dPlacementsDelta placements = 4;
+  optional Nest2dOptionalLinearResult linear_result = 5;
+  optional Nest2dOptionalLinearStage linear_stage = 6;
+  repeated Nest2dLinearStageEdit linear_stage_edits = 7;
+  Nest2dReservationsDelta waiting_reservations = 8;
+}
+
+// A checked splice at the end of each staged result collection.
+message Nest2dLinearStageEdit {
+  string run_id = 1;
+  string source = 2;
+  uint32 placement_offset = 3;
+  uint32 unplaced_offset = 4;
+  uint32 remove_placements = 5;
+  uint32 remove_unplaced = 6;
+  repeated Nest2dLinearPlacement placements = 7;
+  repeated Nest2dInstanceKey unplaced = 8;
 }
 
 // Row delta over the parts.
@@ -113,6 +146,9 @@ message Nest2dStockModification {
 }
 
 // Field patch over one stock.
+message Nest2dContourPointChange { repeated double expected = 1; repeated double replacement = 2; }
+message Nest2dContourAnchorEdit { uint32 anchor = 1; Nest2dContourPointChange point = 2; optional Nest2dContourPointChange incoming = 3; optional Nest2dContourPointChange outgoing = 4; }
+message Nest2dMarginPatch { optional double left = 1; optional double right = 2; optional double top = 3; optional double bottom = 4; }
 message Nest2dStockPatch {
   optional Nest2dStockOutline outline = 1;
   repeated Nest2dContour holes = 2;
@@ -120,11 +156,12 @@ message Nest2dStockPatch {
   optional uint32 quantity = 4;
   optional double cost = 5;
   optional bool remnant = 6;
-  optional Nest2dMargin margin = 7;
+  optional Nest2dMarginPatch margin = 7;
   optional Nest2dOptionalText label = 8;
   optional Nest2dOptionalText material = 9;
   optional Nest2dOptionalNumber thickness = 10;
   optional Nest2dOptionalNumber grain_degrees = 11;
+  repeated Nest2dContourAnchorEdit contour_edits = 12;
 }
 
 // Row delta over the placements.
@@ -166,4 +203,40 @@ message Nest2dPlacementPatch {
   optional uint32 stock_copy = 2;
   optional Nest2dPose pose = 3;
   optional bool pinned = 4;
+}
+
+message Nest2dOptionalLinearResult { optional Nest2dStoredLinearResult value = 1; }
+message Nest2dOptionalLinearStage { optional Nest2dLinearResultStage value = 1; }
+
+message Nest2dReservationsDelta {
+  repeated Nest2dReservationsRemoval removed = 1;
+  repeated Nest2dReservationsInsertion inserted = 2;
+  repeated Nest2dReservationsRelocation moved = 3;
+  repeated Nest2dReservationsModification modified = 4;
+}
+
+message Nest2dReservationsRemoval {
+  string id = 1;
+  uint32 index = 2;
+}
+
+message Nest2dReservationsInsertion {
+  uint32 index = 1;
+  Nest2dInstanceKey row = 2;
+}
+
+message Nest2dReservationsRelocation {
+  string id = 1;
+  uint32 from = 2;
+  uint32 to = 3;
+}
+
+message Nest2dReservationsModification {
+  string id = 1;
+  Nest2dReservationPatch patch = 2;
+}
+
+message Nest2dReservationPatch {
+  optional string part_id = 1;
+  optional uint32 copy = 2;
 }

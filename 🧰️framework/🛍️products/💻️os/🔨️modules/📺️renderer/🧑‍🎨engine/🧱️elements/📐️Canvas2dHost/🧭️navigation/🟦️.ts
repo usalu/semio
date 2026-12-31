@@ -5,6 +5,7 @@ import { uiDataLabel, type ContextMenuItem } from "@semio-tech/ui-react";
 import { canvas2dLayerRecords } from "@semio-tech/framework";
 import { editorCanvasOwnsKey } from "../../⌨️editor-input/🟦️.ts";
 import type { CanvasLayerRecord } from "../🖍️layer-paint/🟦️.ts";
+import { canvasContentBoundsV1 } from "./📐️content-bounds/🟦️.ts";
 import { surfaceEmptyStateV1, type SurfaceEmptyStateV1 } from "../../🈳️empty-state/🟦️.tsx";
 
 /** 🖱️ The fields of a wheel event that tell a wheel notch, a trackpad scroll and a pinch apart. */
@@ -101,34 +102,15 @@ export function canvasSelectedIdsV1(layers: readonly CanvasLayerRecord[]): Reado
   return ids;
 }
 
-function layerPoints(layer: CanvasLayerRecord): readonly (readonly [number, number])[] {
-  const points: (readonly [number, number])[] = [...(layer.points ?? [])];
-  const x = layer.x ?? layer.base?.x, y = layer.y ?? layer.base?.y;
-  if (x !== undefined && y !== undefined) points.push([x, y], [x + (layer.width ?? layer.base?.width ?? 0), y + (layer.height ?? layer.base?.height ?? 0)]);
-  if (layer.x0 !== undefined && layer.y0 !== undefined) points.push([layer.x0, layer.y0]);
-  if (layer.x1 !== undefined && layer.y1 !== undefined) points.push([layer.x1, layer.y1]);
-  const [a = 1, b = 0, c = 0, d = 1, e = 0, f = 0] = layer.transform ?? [];
-  if (layer.image?.width !== undefined && layer.image.height !== undefined) {
-    for (const [x, y] of [[0, 0], [layer.image.width, 0], [0, layer.image.height], [layer.image.width, layer.image.height]]) points.push([a * x! + c * y! + e, b * x! + d * y! + f]);
-  }
-  for (const segment of layer.segments ?? []) {
-    const { to, ctrl, ctrl1, ctrl2 } = segment as { readonly to?: readonly number[]; readonly ctrl?: readonly number[]; readonly ctrl1?: readonly number[]; readonly ctrl2?: readonly number[] };
-    for (const point of [to, ctrl, ctrl1, ctrl2]) if (point) points.push([a * point[0]! + c * point[1]! + e, b * point[0]! + d * point[1]! + f]);
-  }
-  return points;
-}
+export { canvasContentBoundsV1 };
 
-/** 🖼️ The world rectangle `[x0, y0, x1, y1]` around the drawn layers, or around those of `ids`; `null` when nothing has an extent. */
-export function canvasContentBoundsV1(layers: readonly CanvasLayerRecord[], ids?: ReadonlySet<string>): readonly [number, number, number, number] | null {
-  let bounds: [number, number, number, number] | null = null;
-  for (const layer of layers) {
-    if (layer.role === "meta" || layer.visible === false || layer.viewportAnchored || (ids && !(layer.id && ids.has(layer.id)))) continue;
-    for (const [x, y] of layerPoints(layer)) {
-      if (!Number.isFinite(x) || !Number.isFinite(y)) continue;
-      bounds = bounds ? [Math.min(bounds[0], x), Math.min(bounds[1], y), Math.max(bounds[2], x), Math.max(bounds[3], y)] : [x, y, x, y];
-    }
-  }
-  return bounds;
+/** 🎯️ Fits the authoritative selection extent when the picture supplies it. */
+export function canvasSelectionBoundsV1(layers: readonly CanvasLayerRecord[]): ReturnType<typeof canvasContentBoundsV1> {
+  const hint = layers.find(layer => layer.role === "meta" && layer.selectionBounds !== undefined)?.selectionBounds;
+  if (hint === undefined) return canvasContentBoundsV1(layers, canvasSelectedIdsV1(layers));
+  if (!Array.isArray(hint) || hint.length !== 4 || !hint.every(value => Number.isFinite(value))) return null;
+  const [left, top, right, bottom] = hint;
+  return left <= right && top <= bottom ? [left, top, right, bottom] : null;
 }
 
 /** 🈳️ The empty state a `meta` layer states for a canvas with nothing to show. */

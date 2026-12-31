@@ -5,8 +5,9 @@ import { fileURLToPath } from "node:url";
 import { Box3, BufferGeometry, EdgesGeometry, Float32BufferAttribute, Group, LineBasicMaterial, LineSegments, Mesh, MeshBasicMaterial, OrthographicCamera, PerspectiveCamera, Quaternion, Vector3 } from "three";
 import { describe, expect, it } from "vitest";
 import { frameWorldProjectionPose, worldSceneContentBounds } from "@semio-tech/infinite-world-r3f";
-import { fitCameraFromBounds, parseCameraState, world3dAutoFitKey, world3dAutoFitOwed, world3dBoundsRadius } from "../../🧱️elements/🌐️World3dHost/🔭️scene-schema/🟦️.ts";
+import { fitCameraFromBounds, parseCameraState, world3dAutoFitKey, world3dAutoFitOwed, world3dAutoFitRigKey, world3dBoundsRadius } from "../../🧱️elements/🌐️World3dHost/🔭️scene-schema/🟦️.ts";
 import { world3dCameraFramingFixtureUrl } from "@semio-tech/ui/testing/fixtures";
+import rigSwap from "./🎥️rig-swap.json" with { type: "json" };
 
 const suiteRoot = dirname(fileURLToPath(import.meta.url));
 const repoRoot = resolve(suiteRoot, "../../../../../../../..");
@@ -112,5 +113,17 @@ describe("🎥️ world3d current React camera framing", () => {
     expect(edge.y).toBeCloseTo(1 / 1.25, 6);
     expect(new Vector3(1 + 5, 2, 3).project(oracle).x).toBeCloseTo((5 * fitted.zoom) / (width / 2), 6);
     expect(fitCameraFromBounds([1, 2, 3], 5, parseCameraState(JSON.stringify(record)), 1.25, 1, { width, height }).zoom).toBe(1);
+  });
+});
+
+describe("world3d auto-fit across a camera swap", () => {
+  it("frames again on the rig camera that replaces the canvas default, and never a moved one", () => {
+    let applied = "";
+    for (const frame of rigSwap.frames) {
+      const next = world3dAutoFitRigKey(frame.key, { uuid: frame.camera });
+      const framed = world3dAutoFitOwed(applied, next, frame.userMoved);
+      expect(framed).toBe(frame.framed);
+      if (framed) applied = next;
+    }
   });
 });

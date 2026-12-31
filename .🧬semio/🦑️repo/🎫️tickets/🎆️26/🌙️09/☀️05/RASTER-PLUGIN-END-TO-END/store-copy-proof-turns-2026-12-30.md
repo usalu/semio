@@ -1,0 +1,9 @@
+# Store copy proof and bounded work
+
+`🏪️store/🌐️browser-store/🟦️.ts:227–228` compares the actual proved checkpoint bytes with the held bytes inside the same readwrite transaction that creates the copied checkpoint and activates custody. This detects a same-revision replacement and must remain tied to the exact source proof, references, destination permit and generation.
+
+The real IndexedDB `RecordStoreV1` adapter (`🗄️indexed-db/🟦️.ts:27–45`) supplies transaction-scoped reads, record pages, puts and deletes. Its `page` pages records, not slices of a checkpoint value; it has no documented keepalive or bounded continuation across browser tasks. Yielding out of a readwrite transaction and later resuming the comparison may let IndexedDB commit or make the transaction inactive, so it is not an established safe interactive route. Hashing or comparing before the write transaction alone also permits the same-revision replacement race the check addresses.
+
+A possible architecture is to move the complete Store operation and its IndexedDB transaction into a dedicated worker and return an owned bounded request/terminal result. IndexedDB is available in workers, but the inspected code does not expose a current BrowserLibrary `copyVersion` worker route, cancellation, progress or exact permit handoff. Implementing one would be new owner and protocol work; a worker alone does not make the synchronous comparison internally cancellable. It must preserve the same transaction, exact byte proof, source references, destination generation, terminal acknowledgement, and no partial publication. A redesigned chunked storage protocol could offer bounded reads only with an atomic commit authority that revalidates the exact immutable generation and every chunk; no such current API was found.
+
+No source change, browser or test run was made in this audit.

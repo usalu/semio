@@ -20,3 +20,17 @@ impl protocol::OpText for Nest3dMutation {
         format!("{} {}", self.descriptor().semantic_kind, to_json_string(&self.payload_value()))
     }
 }
+
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::schema::mutations::KINDS;
+
+    #[test]
+    fn text_grammar_lists_every_registered_mutation() {
+        let keywords = COMPONENT_GRAMMAR_SEMIO.lines().find_map(|line| line.strip_prefix("keyword = ")).expect("keyword production");
+        let kinds: Vec<_> = keywords.split(" / ").map(|word| word.trim_matches('"')).collect();
+        assert_eq!(kinds, KINDS);
+    }
+}

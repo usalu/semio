@@ -1,0 +1,7 @@
+{
+  "previousRevisionByte": 1,
+  "nextRevisionByte": 2,
+  "partId": "cube",
+  "targetId": "box",
+  "expectedPhase": "preparing"
+}

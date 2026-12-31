@@ -171,5 +171,6 @@ test.each(growthCases)("phased tooling growth preserves its funded queue only on
  });
  if(row.settles)await task;
  else await expect(task).rejects.toMatchObject({code:"SEMIO_PUBLICATION_DEFERRED"});
- expect({reservations,upgrades,ended}).toEqual({reservations:1,upgrades:1,ended:row.settles});
+ const asks=row.scoped?1:2;
+ expect({reservations,upgrades,ended}).toEqual({reservations:asks,upgrades:asks,ended:row.settles});
 });

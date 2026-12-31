@@ -21,10 +21,17 @@ export type ClosedInvocationV1=Readonly<{kind:"closed";args:readonly string[];wo
 /** 📥️ One invocation to close: the checkout root, the directory Cargo runs in, its arguments and the environment it runs with (`process.env` when absent: the lock settling asks the same Cargo, with the same configuration and toolchain, offline unless `online` is set: a preparation that is about to fetch the closure may settle it with the network), the directory for the generated workspaces and a cancellation. */
 export type CloseInputV1=Readonly<{root:string;cwd:string;args:readonly string[];environment?:Readonly<Record<string,string|undefined>>;directory?:string;online?:boolean;signal?:AbortSignal}>;
 
+/** 🪶️ Resets compiler wrappers for Cargo dependency preparation and lock metadata queries. */
+export const cargoPreparationCompilerlessEnvironmentV1:Readonly<Record<string,string>>=Object.freeze({
+ RUSTC_WRAPPER:"",RUSTC_WORKSPACE_WRAPPER:"",CARGO_BUILD_RUSTC_WRAPPER:"",CARGO_BUILD_RUSTC_WORKSPACE_WRAPPER:"",
+});
+
 const reasons=policy.texts.reasons as Record<string,{en:string;de:string}>;
 function settleLockV1(input:CloseInputV1):(manifest:string)=>void{
+ const environment=input.environment??process.env;
+ const probe={...environment,...cargoPreparationCompilerlessEnvironmentV1,RUSTC:environment.RUSTC??environment.CARGO_BUILD_RUSTC??"rustc"};
  return manifest=>{
-  const run=spawnSync("cargo",["metadata","--format-version=1",...input.online===true?[]:["--offline"],"--manifest-path",manifest],{cwd:input.cwd,env:{...(input.environment??process.env)} as NodeJS.ProcessEnv,stdio:["ignore","ignore","pipe"],encoding:"utf8",timeout:policy.settleSeconds*1000,...input.signal===undefined?{}:{signal:input.signal}});
+  const run=spawnSync("cargo",["metadata","--format-version=1",...input.online===true?[]:["--offline"],"--manifest-path",manifest],{cwd:input.cwd,env:probe,stdio:["ignore","ignore","pipe"],encoding:"utf8",timeout:policy.settleSeconds*1000,...input.signal===undefined?{}:{signal:input.signal}});
   if(run.error!==undefined&&(run.error as Error).name==="AbortError")throw run.error;
   if(run.status!==0)throw new ClosedWorkspaceRefusalV1("lock",String(run.stderr??run.error??"").trim().split("\n")[0]!.slice(0,200));
  };

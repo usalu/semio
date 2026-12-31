@@ -1,6 +1,7 @@
-import { hasGlbFraming } from "../../../../../../../../../../🔨️modules/🧊️3d/🗿️model/glb-framing.ts";
-import { parseByteFileUrl } from "../../../../../../../../../../🔨️modules/📡️replication/🎮️mutation/🧱️byte-reference/🟦️.ts";
-import { zipEnding, zipRecord } from "../../../../../../../../../../🔨️modules/🗜️deflate/🎒️zip/🟦️.ts";
+import { hasGlbFraming, hasGlbRangeFraming } from "../../../../../../../../../../🔨️modules/🧊️3d/🗿️model/glb-framing.ts";
+import { BYTE_CHUNK_BYTES, parseByteFileUrl } from "../../../../../../../../../../🔨️modules/📡️replication/🎮️mutation/🧱️byte-reference/🟦️.ts";
+import { StoredZipStream } from "../../../../../../../../../../🔨️modules/🗜️deflate/🎒️zip/🧵️stream/🟦️.ts";
+import { BundleBudget } from "../../../../../../../../../../🔨️modules/🗜️deflate/🎒️zip/📚️bundle/🟦️.ts";
 import type { SegmentedDownloadSinkFactory } from "../../../../📤️SegmentedDownload/🟦️.ts";
 
 export const RETAINED_ZIP_ENCODING = "retained-zip-v1";
@@ -8,11 +9,12 @@ export const RETAINED_ZIP_MAXIMUM_BYTES = 3 * 1024 * 1024;
 const maximumPlanBytes = 256 * 1024;
 const maximumInlineMemberBytes = 750_000;
 const utf8 = new TextEncoder();
+const loneSurrogate = /[\uD800-\uDFFF]/u;
 const invalidArchivePath = /[^A-Za-z0-9._/-]/;
 
 type PlannedEntry = { path: string; size: number } & ({ bytes: Uint8Array } | { reference: string });
 type BoundRead = Readonly<{
-  read: (reference: string, maximumBytes: number) => Promise<Uint8Array>;
+  readRange: (reference: string, from: number, to: number, maximumBytes: number) => Promise<Uint8Array>;
   assertCurrent: () => Promise<void>;
 }>;
 type Delivery = Readonly<{
@@ -30,7 +32,7 @@ function inlineBytes(value: string) {
 }
 
 /** 📋️ Admits all entries, including the final ZIP framing, before reading or writing any attachment. */
-export function decodeRetainedZipPlan(data: string): { revision: string; entries: PlannedEntry[] } {
+export function decodeRetainedZipPlan(data: string): { revision: string; entries: PlannedEntry[]; archiveBytes: number } {
   const invalid = () => new Error("retained-zip.invalid-plan");
   if (data.length > maximumPlanBytes || utf8.encode(data).length > maximumPlanBytes) throw invalid();
   const plan: unknown = JSON.parse(data);
@@ -39,7 +41,7 @@ export function decodeRetainedZipPlan(data: string): { revision: string; entries
       !/^[0-9a-f]{64}$/.test(plan.revision) || !("entries" in plan) || !Array.isArray(plan.entries) ||
       plan.entries.length < 1 || plan.entries.length > 33) throw invalid();
   const paths = new Set<string>();
-  let total = 22;
+  const budget = new BundleBudget();
   const entries = plan.entries.map((entry: unknown): PlannedEntry => {
     if (entry === null || typeof entry !== "object" || Object.keys(entry).length !== 2 ||
         !("path" in entry) || typeof entry.path !== "string" || entry.path.length > 256 || invalidArchivePath.test(entry.path) ||
@@ -55,18 +57,18 @@ export function decodeRetainedZipPlan(data: string): { revision: string; entries
       if (file === null) throw invalid();
       planned = { path, size: file.byteSize, reference: entry.reference };
     } else {
-      const bytes = "text" in entry && typeof entry.text === "string" ? utf8.encode(entry.text)
+      const bytes = "text" in entry && typeof entry.text === "string" && !loneSurrogate.test(entry.text) ? utf8.encode(entry.text)
         : "base64" in entry && typeof entry.base64 === "string" ? inlineBytes(entry.base64) : null;
       if (bytes === null) throw invalid();
       planned = { path, size: bytes.byteLength, bytes };
     }
-    total += 76 + 2 * path.length + planned.size;
-    if (total > RETAINED_ZIP_MAXIMUM_BYTES || ("bytes" in planned && planned.size > maximumInlineMemberBytes)) {
+    if (("bytes" in planned && planned.size > maximumInlineMemberBytes) ||
+        budget.admit(path.length, planned.size, RETAINED_ZIP_MAXIMUM_BYTES) !== null) {
       throw new Error("retained-zip.extent");
     }
     return planned;
   });
-  return { revision: plan.revision, entries };
+  return { revision: plan.revision, entries, archiveBytes: budget.archiveBytes() };
 }
 
 /** 🧳️ Writes ZIP records in order and publishes only while the original actor still owns the snapshot. */
@@ -78,18 +80,18 @@ export async function deliverRetainedZipPlan(filename: string, mimeType: string,
   };
   assertActive();
   if (mimeType !== "application/zip" || utf8.encode(filename).length > 255 || filename.length <= 4 ||
-      !filename.toLowerCase().endsWith(".zip") || /[/\\\u0000-\u001f\u007f-\u009f:]/.test(filename)) {
+      loneSurrogate.test(filename) || !filename.toLowerCase().endsWith(".zip") || /[/\\\u0000-\u001f\u007f-\u009f:]/.test(filename)) {
     throw new Error("retained-zip.invalid-download");
   }
-  const { revision, entries } = decodeRetainedZipPlan(data);
-  const total = 22 + entries.reduce((sum, entry) => sum + 76 + 2 * entry.path.length + entry.size, 0);
+  const { revision, entries, archiveBytes: total } = decodeRetainedZipPlan(data);
   const read = await beginRead(revision);
   assertActive();
   const sink = await sinkFactory(filename, mimeType);
-  const directory: Uint8Array[] = [];
+  const zip = new StoredZipStream();
   let written = 0;
   const write = async (part: Uint8Array) => {
     assertActive();
+    if (part.length > total - written) throw new Error("retained-zip.extent");
     await sink.write(part);
     written += part.length;
     delivery.progress?.(Math.min(written, total - 1), total);
@@ -97,18 +99,30 @@ export async function deliverRetainedZipPlan(filename: string, mimeType: string,
   try {
     delivery.progress?.(0, total);
     for (const entry of entries) {
-      const bytes = "bytes" in entry ? entry.bytes : await read.read(entry.reference, entry.size);
-      assertActive();
-      if (bytes.length !== entry.size) throw new Error("retained-zip.member-size");
-      if (entry.path.toLowerCase().endsWith(".glb") && !hasGlbFraming(bytes)) throw new Error("retained-zip.invalid-glb");
-      const record = zipRecord({ name: entry.path, bytes }, written);
-      await write(record.local);
-      if (bytes.length !== 0) await write(bytes);
-      directory.push(record.directory);
+      const isGlb = entry.path.toLowerCase().endsWith(".glb");
+      const range = "reference" in entry
+        ? async (from: number, to: number) => {
+            assertActive();
+            const bytes = await read.readRange(entry.reference, from, to, BYTE_CHUNK_BYTES);
+            assertActive();
+            if (bytes.length !== to - from) throw new Error("retained-zip.member-size");
+            return bytes;
+          }
+        : async (from: number, to: number) => entry.bytes.subarray(from, to);
+      if (isGlb && !("bytes" in entry ? hasGlbFraming(entry.bytes) : await hasGlbRangeFraming(entry.size, range))) {
+        throw new Error("retained-zip.invalid-glb");
+      }
+      await write(zip.beginEntry(entry.path));
+      for (let from = 0; from < entry.size; from += BYTE_CHUNK_BYTES) {
+        const bytes = await range(from, Math.min(from + BYTE_CHUNK_BYTES, entry.size));
+        for (let at = 0; at < bytes.length; at += StoredZipStream.maximumChunkBytes) {
+          await write(zip.writeChunk(bytes.subarray(at, at + StoredZipStream.maximumChunkBytes)));
+        }
+      }
+      await write(zip.endEntry());
     }
-    const offset = written;
-    for (const part of directory) await write(part);
-    await write(zipEnding(directory.length, written - offset, offset, ""));
+    for (let part = zip.finishOne(); part !== null; part = zip.finishOne()) await write(part);
+    if (written !== total) throw new Error("retained-zip.extent");
     await read.assertCurrent();
     assertActive();
     await sink.close();

@@ -139,21 +139,32 @@ impl<'ctx> PointerCtx<'ctx> {
             id if id.starts_with("shell.graph.evaluation::") => {
                 let host_id = id.trim_start_matches("shell.graph.evaluation::");
                 let evaluation = semio_renderer_wgpu_engine_graph::node_graph::node_graph_evaluation(host_id);
-                let owner = self.surfaces.node_graph_states.get(host_id).map(|surface| (surface.controller_id.clone(), surface.surface_id.clone()));
-                if let (Some(action), Some((controller_id, surface_id))) = (evaluation.as_ref().and_then(|evaluation| evaluation.action()), owner) {
-                    self.as_actions().dispatch_action(ActionDescriptor { controller_id, action: action.into(), args: Some(semio_framework::dsl_value!({ "surfaceId": surface_id })) }).await?;
+                let target = self.surfaces.node_graph_states.get(host_id).and_then(|surface| {
+                    if !self.dock.live_window_ids(self.docs).contains(&surface.window_id) { return None; }
+                    let owner = self.docs.mounted_window_action_owner(&surface.window_id, &surface.controller_id, self.plugins)?;
+                    Some((surface.controller_id.clone(), surface.surface_id.clone(), surface.window_id.clone(), owner))
+                });
+                if let (Some(action), Some((controller_id, surface_id, window_id, owner))) = (evaluation.as_ref().and_then(|evaluation| evaluation.action()), target) {
+                    let args = semio_framework::dsl_value!({ "surfaceId": surface_id, "windowId": window_id });
+                    self.as_actions().dispatch_action_for_owner(ActionDescriptor { controller_id, action: action.into(), args: Some(args) }, Some(owner)).await?;
                 }
                 return Ok(true);
             }
             id if id.starts_with("shell.world3d.cancel::") => {
                 let host_id = id.trim_start_matches("shell.world3d.cancel::").to_string();
                 let action = world3d_cancel_affordance(self.surfaces.world3d_status.get(&host_id).map(String::as_str));
-                let owner = self.surfaces.world3d_states.get(&host_id).map(|world| (world.session.controller_id.clone(), world.session.surface_id.clone()));
-                if let (true, Some((controller_id, surface_id))) = (action.cancellable, owner) {
+                let target = self.surfaces.world3d_states.get(&host_id).and_then(|world| {
+                    let window_id = self.surfaces.world3d_window_ids.get(&host_id)?;
+                    if !self.dock.live_window_ids(self.docs).contains(window_id) { return None; }
+                    let owner = self.docs.mounted_window_action_owner(window_id, &world.session.controller_id, self.plugins)?;
+                    Some((world.session.controller_id.clone(), world.session.surface_id.clone(), window_id.clone(), owner))
+                });
+                if let (true, Some((controller_id, surface_id, window_id, owner))) = (action.cancellable, target) {
                     debug_log(&format!("[TRACE] shell world3d cancel {}", serde_json::json!({ "host": host_id, "surface": surface_id, "action": action.cancel_action })));
                     let mut args = action.cancel_args;
                     args.insert("surfaceId".to_string(), Value::String(surface_id));
-                    self.as_actions().dispatch_action(ActionDescriptor { controller_id, action: action.cancel_action, args: Some(semio_framework::DslValue::from(Value::Object(args))) }).await?;
+                    args.insert("windowId".to_string(), Value::String(window_id));
+                    self.as_actions().dispatch_action_for_owner(ActionDescriptor { controller_id, action: action.cancel_action, args: Some(semio_framework::DslValue::from(Value::Object(args))) }, Some(owner)).await?;
                 }
                 return Ok(true);
             }
@@ -319,7 +330,9 @@ impl<'ctx> PointerCtx<'ctx> {
             id if id.starts_with("shell.panel.tab.mobile.") => {
                 let tab_id = &id["shell.panel.tab.mobile.".len()..];
                 if self.as_session().press_mobile_panel_tab(tab_id) {
-                    self.arm_tool_for_panel_tab(&self.dock.mobile_panel_path.clone()).await?;
+                    if let Some((descriptor, owner)) = self.panel_tool_press(tab_id) {
+                        self.as_actions().dispatch_action_for_owner(descriptor, Some(owner)).await?;
+                    }
                 } else if !self.dock.mobile_panel_visible && self.input.accessibility_focused_control_id.as_deref() == Some(id) {
                     self.input.accessibility_focused_control_id = Some("ui.mobilePanel.toggle".to_owned());
                 }
@@ -337,16 +350,7 @@ impl<'ctx> PointerCtx<'ctx> {
             }
             id if self.dock.panel_tab_anchor(id).is_some() => {
                 if let Some(anchor) = self.dock.panel_tab_anchor(id) {
-                    let tab_id = id.to_string();
-                    if hit.kind == HitKind::Toggle {
-                        let was_visible = self.dock.anchor_open(anchor);
-                        let was_path = self.dock.anchor_state(anchor).path.first().cloned();
-                        self.dock.toggle_anchor_tab(anchor, &tab_id);
-                        self.as_actions().journal_panel_selection(anchor, &tab_id, was_visible, was_path).await?;
-                    } else {
-                        self.select_panel_tab(anchor, &tab_id).await?;
-                    }
-                    self.arm_tool_for_panel_tab(&self.dock.anchor_state(anchor).path.clone()).await?;
+                    self.select_panel_tab(anchor, id, hit.kind == HitKind::Toggle).await?;
                 }
                 return Ok(true);
             }

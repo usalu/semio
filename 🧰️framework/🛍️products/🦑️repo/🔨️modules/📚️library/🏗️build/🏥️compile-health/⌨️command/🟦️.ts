@@ -26,7 +26,7 @@ export function healthRealPortsV1(root:string,machine:HealthMachineV1,environmen
   const receipt=await snapshotAcquireV1({root:live,lane:"compile-health",mode:"root",base,build:true},{store:machine.store,signal});
   return snapshotHeldViewV1(receipt!,base,"compile-health",environment);
  };
- return {snapshot,fitness:async()=>healthFitnessV1(),landings:healthLandingsOfV1(root,environment),notice,languages,environment:healthEnvironmentV1(environment),signal};
+ return {snapshot,fitness:async()=>healthFitnessV1(machine.origin),landings:healthLandingsOfV1(root,environment),notice,languages,environment:healthEnvironmentV1(environment),signal};
 }
 
 /** 🚪️ Settles the fleet store gate (a store that holds its opens is skipped with a notice) and returns this machine, or `undefined` when the checkout has no fleet store. */

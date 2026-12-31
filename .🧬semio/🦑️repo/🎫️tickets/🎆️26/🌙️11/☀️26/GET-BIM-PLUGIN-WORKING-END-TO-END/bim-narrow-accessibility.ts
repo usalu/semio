@@ -8,6 +8,8 @@ import { CHECKS, chooseBim } from "./bim-acceptance-gaps.ts";
 
 export type FocusAudit = Readonly<{scrollWidth: number; clientWidth: number; focused: boolean; visible: boolean; unobscured: boolean}>;
 export const auditFocus = (row: FocusAudit) => row.scrollWidth <= row.clientWidth + 1 && row.focused && row.visible && row.unobscured;
+export type PreviewAudit = Readonly<{scrollWidth: number; clientWidth: number; visible: boolean; unobscured: boolean}>;
+export const auditPreview = (row: PreviewAudit) => row.scrollWidth <= row.clientWidth + 1 && row.visible && row.unobscured;
 export const namedRole = (snapshot: string, role: string) => new RegExp(`^\\s*- ${role} \"[^\"]*\\S[^\"]*\"`, "u").test(snapshot);
 
 async function focusAudit(page: any): Promise<FocusAudit> {
@@ -20,6 +22,44 @@ async function focusAudit(page: any): Promise<FocusAudit> {
     const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
     return {scrollWidth: root.scrollWidth, clientWidth: root.clientWidth, focused: true, visible, unobscured: !!hit && (e.contains(hit) || hit.contains(e))};
   });
+}
+
+async function previewAudit(element: any): Promise<PreviewAudit> {
+  return element.evaluate((e: HTMLElement) => {
+    const root = document.documentElement, box = e.getBoundingClientRect();
+    let visible = box.width > 0 && box.height > 0 && box.left >= 0 && box.right <= innerWidth && box.top >= 0 && box.bottom <= innerHeight;
+    for (let parent: HTMLElement | null = e; parent; parent = parent.parentElement) {
+      const style = getComputedStyle(parent), rect = parent.getBoundingClientRect();
+      if (style.display === "none" || style.visibility !== "visible" || Number(style.opacity) === 0 || parent.scrollWidth > parent.clientWidth + 1) visible = false;
+      if (parent !== e && /hidden|clip|auto|scroll/u.test(style.overflowX) && (box.left < rect.left || box.right > rect.right)) visible = false;
+      if (parent !== e && /hidden|clip|auto|scroll/u.test(style.overflowY) && (box.top < rect.top || box.bottom > rect.bottom)) visible = false;
+    }
+    const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+    return {scrollWidth: root.scrollWidth, clientWidth: root.clientWidth, visible, unobscured: !!hit && (e.contains(hit) || hit.contains(e))};
+  });
+}
+
+async function checkPreview(preview: any, text: {preview: string; schema: string; name: string; tool: string}): Promise<string> {
+  const list = preview.locator("dl");
+  for (const key of ["schema", "name", "tool"] as const) {
+    const term = list.getByText(text[key], {exact: true});
+    await term.waitFor({state: "visible", timeout: 60000});
+    if (await term.count() !== 1 || await term.evaluate((e: Element) => e.tagName) !== "DT") throw new Error("Preview term is not a unique definition term: " + text[key]);
+    const value = term.locator("xpath=following-sibling::*[1]");
+    if (await value.count() !== 1 || await value.evaluate((e: Element) => e.tagName) !== "DD" || (await value.innerText()).trim() !== vectors.fixture.header[key]) throw new Error("Preview value differs from IFC header: " + key);
+    for (const item of [term, value]) {
+      await item.scrollIntoViewIfNeeded();
+      if (!auditPreview(await previewAudit(item))) throw new Error("Preview field is clipped, obscured, or overflows: " + key);
+    }
+  }
+  return preview.ariaSnapshot();
+}
+
+export async function focusPreviewFromRadio(page: any, preview: any, dialog: any): Promise<void> {
+  await page.keyboard.press("Shift+Tab");
+  if (!(await dialog.locator(":focus").count())) throw new Error("Focus escaped the dialog");
+  if (!(await preview.evaluate((element: HTMLElement) => element === document.activeElement))) throw new Error("Keyboard did not reach preview");
+  if (!auditFocus(await focusAudit(page))) throw new Error("Preview focus is obscured, has no visible focus, or the document overflows");
 }
 
 export async function tabUntil(page: any, target: any, within?: any): Promise<void> {
@@ -70,6 +110,13 @@ export async function runNarrowAccessibilityV1(input: {url: string; out: string;
       const radio = dialog.getByRole("radio", {name: /BIM/u}).first();
       if (!(await radio.count()) || !namedRole(await radio.ariaSnapshot(), "radio")) throw new Error("BIM radio has no accessible name");
       await tabUntil(page, radios.first(), dialog);
+      const preview = dialog.getByRole("region", {name: text.preview, exact: true});
+      await preview.waitFor({state: "visible", timeout: 60000});
+      await focusPreviewFromRadio(page, preview, dialog);
+      await page.screenshot({path: join(input.out, `narrow-${language}-preview-focus.png`)});
+      await tabUntil(page, dialog.getByRole("button", {name: text.cancel, exact: true}), dialog);
+      const previewTree = await checkPreview(preview, text);
+      await writeFile(join(input.out, `narrow-${language}-preview.aria.txt`), previewTree + "\n");
       await page.screenshot({path: join(input.out, `narrow-${language}-dialog.png`)});
       await page.keyboard.press("Escape");
       await dialog.waitFor({state: "hidden", timeout: 10000});

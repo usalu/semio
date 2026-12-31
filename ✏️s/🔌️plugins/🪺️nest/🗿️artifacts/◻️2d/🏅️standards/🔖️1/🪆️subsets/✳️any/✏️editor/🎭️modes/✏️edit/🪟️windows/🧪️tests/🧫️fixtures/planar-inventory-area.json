@@ -1,0 +1,17 @@
+[
+  {
+    "outline": {"start": [0, 0], "segments": [{"Line": {"to": [12, 0]}}, {"Line": {"to": [12, 9]}}, {"Line": {"to": [0, 9]}}]},
+    "holes": [{"start": [2, 2], "segments": [{"Line": {"to": [2, 5]}}, {"Line": {"to": [6, 5]}}, {"Line": {"to": [6, 2]}}]}],
+    "area": 96
+  },
+  {
+    "outline": {"start": [-20, 0], "segments": [{"Arc": {"to": [20, 0], "bulge": 1}}, {"Arc": {"to": [-20, 0], "bulge": 1}}]},
+    "holes": [{"start": [-3, 0], "segments": [{"Arc": {"to": [3, 0], "bulge": -1}}, {"Arc": {"to": [-3, 0], "bulge": -1}}]}],
+    "area": 1228
+  },
+  {
+    "outline": {"start": [0, 0], "segments": [{"Cubic": {"control1": [0, 10], "control2": [10, 10], "to": [10, 0]}}]},
+    "holes": [],
+    "area": 60
+  }
+]

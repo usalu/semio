@@ -1,0 +1,29 @@
+{
+  "seed": {
+    "expected": 7,
+    "replacement": 8
+  },
+  "objective": {
+    "expected": "MinimiseExtent",
+    "replacement": "MaximiseValue"
+  },
+  "balanceX": {
+    "expected": 50.0,
+    "replacement": 60.0
+  },
+  "balanceY": {
+    "expected": 40.0,
+    "replacement": 45.0
+  },
+  "balance": {
+    "expected": {
+      "maxOffsetX": 50.0,
+      "maxOffsetY": 40.0
+    },
+    "replacement": null
+  },
+  "workLimit": {
+    "expected": 1000,
+    "replacement": null
+  }
+}

@@ -13,8 +13,8 @@ pub const MESH_TEXTURE_EDGES: [(&str, u32); 3] = [("4096", 4096), ("2048", 2048)
 pub const MESH_TEXTURE_ORIGINAL: &str = "original";
 
 const DECODE_PIXELS: u64 = 1 << 26;
-const INFLATE_UNITS: usize = 1 << 16;
-const JPEG_UNITS: usize = 64;
+const INFLATE_UNITS: usize = 1 << 12;
+const JPEG_UNITS: usize = 4;
 const JPEG_QUALITY: u8 = 90;
 const BROKEN: &str = "the mesh texture cannot be decoded";
 
@@ -47,38 +47,68 @@ pub fn mesh_texture_fit((width, height): (u32, u32), edge: u32) -> (u32, u32) {
     (scaled(width), scaled(height))
 }
 
+#[cfg(test)]
 fn overlaps(source: u32, target: u32, at: u32) -> impl Iterator<Item = (usize, u64)> {
     let (source, target) = (u64::from(source), u64::from(target));
     let (from, to) = (u64::from(at) * source, (u64::from(at) + 1) * source);
     (from / target..to.div_ceil(target)).map(move |index| (index as usize, to.min((index + 1) * target) - from.max(index * target)))
 }
 
-fn average_row(source: &ImageRgba8, target: &mut ImageRgba8, y: u32) {
-    let area = u64::from(source.width) * u64::from(source.height);
-    for x in 0..target.width {
-        let mut sum = [0u64; 4];
-        for (row, height) in overlaps(source.height, target.height, y) {
-            for (column, width) in overlaps(source.width, target.width, x) {
-                let at = (row * source.width as usize + column) * 4;
-                for (channel, total) in sum.iter_mut().enumerate() {
-                    *total += u64::from(source.data[at + channel]) * width * height;
-                }
+const AVERAGE_SAMPLES: usize = 1024;
+
+#[derive(Default)]
+struct AverageCursor {
+    x: u32,
+    y: u32,
+    source_x: u64,
+    source_y: u64,
+    sum: [u64; 4],
+}
+
+fn average_step(source: &ImageRgba8, target: &mut ImageRgba8, cursor: &mut AverageCursor) -> usize {
+    let (sw, sh, tw, th) = (u64::from(source.width), u64::from(source.height), u64::from(target.width), u64::from(target.height));
+    let area = sw * sh;
+    let mut samples = 0;
+    while samples < AVERAGE_SAMPLES && cursor.y < target.height {
+        let (left, right) = (u64::from(cursor.x) * sw, (u64::from(cursor.x) + 1) * sw);
+        let (top, bottom) = (u64::from(cursor.y) * sh, (u64::from(cursor.y) + 1) * sh);
+        let width = right.min((cursor.source_x + 1) * tw) - left.max(cursor.source_x * tw);
+        let height = bottom.min((cursor.source_y + 1) * th) - top.max(cursor.source_y * th);
+        let at = (cursor.source_y as usize * source.width as usize + cursor.source_x as usize) * 4;
+        for (channel, total) in cursor.sum.iter_mut().enumerate() {
+            *total += u64::from(source.data[at + channel]) * width * height;
+        }
+        samples += 1;
+        cursor.source_x += 1;
+        if cursor.source_x == right.div_ceil(tw) {
+            cursor.source_x = left / tw;
+            cursor.source_y += 1;
+        }
+        if cursor.source_y == bottom.div_ceil(th) {
+            let at = (cursor.y as usize * target.width as usize + cursor.x as usize) * 4;
+            for (channel, total) in cursor.sum.iter().enumerate() {
+                target.data[at + channel] = ((total + area / 2) / area) as u8;
+            }
+            cursor.sum = [0; 4];
+            cursor.x += 1;
+            if cursor.x == target.width { cursor.x = 0; cursor.y += 1; }
+            if cursor.y < target.height {
+                cursor.source_x = u64::from(cursor.x) * sw / tw;
+                cursor.source_y = u64::from(cursor.y) * sh / th;
             }
         }
-        let at = (y as usize * target.width as usize + x as usize) * 4;
-        for (channel, total) in sum.iter().enumerate() {
-            target.data[at + channel] = ((total + area / 2) / area) as u8;
-        }
     }
+    samples
 }
 
 enum Phase {
     Png(Box<PngScanlineDecoder>, Vec<u8>),
     Jpeg(Box<JpgStepDecoder>),
-    Average { source: ImageRgba8, target: ImageRgba8, row: u32 },
+    Average { source: ImageRgba8, target: ImageRgba8, cursor: AverageCursor },
     EncodePng(ImageRgba8),
     EncodeJpeg(ImageRgba8, Box<BoundedJpegEncoding>),
     Done,
+    Failed,
 }
 
 /// 🗜️ Shrinks one texture to a maximal edge in resumable units.
@@ -121,12 +151,12 @@ impl MeshTextureScaler {
         }
         let (target_width, target_height) = self.target;
         let target = ImageRgba8 { width: target_width, height: target_height, data: vec![0; target_width as usize * target_height as usize * 4] };
-        Ok(Phase::Average { source: ImageRgba8 { width, height, data }, target, row: 0 })
+        Ok(Phase::Average { source: ImageRgba8 { width, height, data }, target, cursor: AverageCursor::default() })
     }
 
     /// ⏭️ Performs one bounded unit and returns whether the texture is ready.
     pub fn step(&mut self) -> Result<bool, &'static str> {
-        match std::mem::replace(&mut self.phase, Phase::Done) {
+        match std::mem::replace(&mut self.phase, Phase::Failed) {
             Phase::Png(mut decoder, mut pixels) => match decoder.step(INFLATE_UNITS).map_err(|_| BROKEN)? {
                 PngScanlineStep::Pending => self.phase = Phase::Png(decoder, pixels),
                 PngScanlineStep::Row(mut row) => {
@@ -143,11 +173,12 @@ impl MeshTextureScaler {
                 }
                 None => self.phase = Phase::Jpeg(decoder),
             },
-            Phase::Average { source, mut target, row } => {
-                average_row(&source, &mut target, row);
-                self.done += 1;
-                self.phase = if row + 1 < target.height {
-                    Phase::Average { source, target, row: row + 1 }
+            Phase::Average { source, mut target, mut cursor } => {
+                let before = cursor.y;
+                average_step(&source, &mut target, &mut cursor);
+                self.done += u64::from(cursor.y - before);
+                self.phase = if cursor.y < target.height {
+                    Phase::Average { source, target, cursor }
                 } else {
                     match self.texture.mime {
                         MeshTextureMime::Png => Phase::EncodePng(target),
@@ -158,15 +189,20 @@ impl MeshTextureScaler {
                     }
                 };
             }
-            Phase::EncodePng(image) => self.texture.bytes = encode_png(&image).map_err(|_| BROKEN)?,
+            Phase::EncodePng(image) => {
+                self.texture.bytes = encode_png(&image).map_err(|_| BROKEN)?;
+                self.phase = Phase::Done;
+            }
             Phase::EncodeJpeg(image, mut encoding) => {
                 if encoding.advance(&image, JPEG_UNITS) {
                     self.texture.bytes = encoding.finish();
+                    self.phase = Phase::Done;
                 } else {
                     self.phase = Phase::EncodeJpeg(image, encoding);
                 }
             }
-            Phase::Done => {}
+            Phase::Done => self.phase = Phase::Done,
+            Phase::Failed => return Err(BROKEN),
         }
         Ok(matches!(self.phase, Phase::Done))
     }

@@ -1,0 +1,57 @@
+{
+  "viewport": {
+    "left": 40,
+    "top": 30,
+    "width": 640,
+    "height": 320
+  },
+  "pointer": [
+    200,
+    280
+  ],
+  "initial": {
+    "x": 320,
+    "y": 160,
+    "zoom": 1
+  },
+  "views": [
+    {
+      "camera": {
+        "x": 504,
+        "y": 160,
+        "zoom": 1
+      },
+      "worldX": 344,
+      "expected": "Heizen, Feb: 25,5 kWh",
+      "point": 1
+    },
+    {
+      "camera": {
+        "x": 200,
+        "y": 160,
+        "zoom": 1
+      },
+      "worldX": 40,
+      "expected": null,
+      "point": null
+    },
+    {
+      "camera": {
+        "x": 320,
+        "y": 160,
+        "zoom": 1
+      },
+      "worldX": 160,
+      "expected": "Heizen, Jan: 40 kWh",
+      "point": 0
+    }
+  ],
+  "pin": {
+    "pointer": [
+      390,
+      90
+    ],
+    "expected": "Kühlen, Feb: 12,35 kWh",
+    "markerX": 160
+  }
+}

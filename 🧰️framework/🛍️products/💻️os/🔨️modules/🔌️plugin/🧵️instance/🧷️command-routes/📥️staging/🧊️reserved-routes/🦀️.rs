@@ -446,6 +446,9 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
         if action == "undo" && self.tools.cancel_unpublished_preparation(meta) {
             return Ok(FrameworkHistoryRouteOutcome::Complete(ToolOperations::<A>::empty_result(action, meta, Vec::new(), Vec::new(), A::operation_progress_scope()).await));
         }
+        if (action == "undo" || action == "redo") && self.tool_runs.cancel_pending_edit() {
+            return Ok(FrameworkHistoryRouteOutcome::Complete(ToolOperations::<A>::empty_result(action, meta, Vec::new(), Vec::new(), self.tool_runs.dirty_scope()).await));
+        }
         if action == "undo" || action == "redo" {
             if let Some(result) = self.as_time_travel().dispatch_supersede_history_action(action, meta, identity).await? {
                 return Ok(FrameworkHistoryRouteOutcome::Complete(result));

@@ -10,6 +10,7 @@ import { createMcpCatalogStageGateV1 } from "../../📡️stdio/📦️component
 import { mcpPublishedExecutableV1 } from "../../📡️stdio/📦️component-models/🔖️head/🟦️.ts";
 import { mcpStagingTargetV1 } from "../../📦️binary/🎯️staging/🟦️.ts";
 import { evaluateGeneratedSourceV1 } from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🧩️extracted-function/🟦️.ts";
+import { mcpLaunchPathsV1, mcpLaunchV1, type McpLaunchPathV1 } from "../../📡️stdio/🪶️front/🧪️tests/🛤️paths.ts";
 
 const source = readFileSync(new URL("../../🟦️.ts", import.meta.url), "utf8");
 const ast = ts.createSourceFile("mcp.ts", source, ts.ScriptTarget.Latest, true);
@@ -19,7 +20,7 @@ const body = ts.transpileModule(owner.getText(ast).replace(/^export /u, "").repl
 
 
 /** 🔭️ Runs the real launcher body against a temporary publication and reports its trace and changed verdict. */
-const launch = async (row: (typeof corpus.cases)[number]): Promise<{ trace: string[]; changed: boolean | undefined; served: string | null; copied: boolean }> => {
+const launch = async (path: McpLaunchPathV1, row: (typeof corpus.cases)[number], admitOnly = false): Promise<{ trace: string[]; changed: boolean | undefined; served: string | null; copied: boolean }> => {
   const directory = mkdtempSync(join(tmpdir(), "semio-revalidate-"));
   try {
     const binary = join(directory, "semio-os-mcp");
@@ -42,9 +43,9 @@ const launch = async (row: (typeof corpus.cases)[number]): Promise<{ trace: stri
       trace.push("reader-enter");liveReaders++;
       try { const data=readFileSync(binary),facts=statSync(binary);return await consume({ path: binary,receipt:{version:1,name:"semio-os-mcp",digest:createHash("sha256").update(data).digest("hex"),bytes:data.length,permissions:facts.mode&0o777} } as any); } finally { liveReaders--;trace.push("reader-leave"); }
     };
-    const gateway = async (options: { stage: (progress: () => void, signal: AbortSignal, serving: () => void) => Promise<number>; changed: () => boolean; command: () => string; onStop: () => void;onChildBegin:(path:string)=>unknown;onChildSettled:(token:unknown)=>void }) => {
+    const gateway = async (options: { stage: (progress: () => void, signal: AbortSignal, serving: () => void, admitOnly?: boolean) => Promise<number>; changed: () => boolean; command: () => string; onStop: () => void;onChildBegin:(path:string)=>unknown;onChildSettled:(token:unknown)=>void }) => {
       let first = "";const claims:unknown[]=[];
-      const status = await options.stage(() => {}, new AbortController().signal, () => { trace.push("serving"); first = options.command();const claim=options.onChildBegin(first);claims.push(claim);expect(probe.claimReceipt!(claim as object)?.digest).toBe(new Bun.CryptoHasher("sha256").update(readFileSync(first)).digest("hex")); });
+      const status = await options.stage(() => {}, new AbortController().signal, () => { trace.push("serving"); first = options.command();const claim=options.onChildBegin(first);claims.push(claim);expect(probe.claimReceipt!(claim as object)?.digest).toBe(new Bun.CryptoHasher("sha256").update(readFileSync(first)).digest("hex")); }, admitOnly);
       await new Promise(resolve => setTimeout(resolve, 0));
       trace.push(`status:${status}`);
       if (first !== "") { served = readFileSync(first, "utf8"); copied = first !== binary; }
@@ -55,7 +56,7 @@ const launch = async (row: (typeof corpus.cases)[number]): Promise<{ trace: stri
       options.onStop();
       return 0;
     };
-    const actual = evaluateGeneratedSourceV1(body, "servePublishedMcpStdioV1", { createMcpCatalogStageGateV1, mcpPublishedExecutableV1, resolve, awaitMcpServiceCapacityV1:async()=>{}, withAdmittedPublishedCargoExecutableV1: reader, readBuildMode: (mode: string) => mode, createRequestedIssuedResourceControlV1: (_parent: unknown, _time: number, signal: AbortSignal) => ({ signal }), serveWarmMcpGateway: gateway, withMcpHostDriverPolicy: (args: string[]) => args, MCP_MANIFEST_REL: "owner/Cargo.toml", MCP_BINARY_NAME: "semio-os-mcp", MCP_BINARY_TARGET: "mcp:build", MCP_STDIO_BUILD_MODE_V1: "prototype", mcpStagingTargetV1, process: { platform: "linux" }, withMcpComponentEnvironmentV1: components, MCP_COMPONENT_MODELS_ENV: "SEMIO_MCP_COMPONENT_MODELS" });
+    const actual = mcpLaunchV1(path, { createMcpCatalogStageGateV1, mcpPublishedExecutableV1, resolve, awaitMcpServiceCapacityV1:async()=>{}, withAdmittedPublishedCargoExecutableV1: reader, readBuildMode: (mode: string) => mode, createRequestedIssuedResourceControlV1: (_parent: unknown, _time: number, signal: AbortSignal) => ({ signal }), serveWarmMcpGateway: gateway, withMcpHostDriverPolicy: (args: string[]) => args, MCP_MANIFEST_REL: "owner/Cargo.toml", MCP_BINARY_NAME: "semio-os-mcp", MCP_BINARY_TARGET: "mcp:build", MCP_STDIO_BUILD_MODE_V1: "prototype", mcpStagingTargetV1, process: { platform: "linux" }, withMcpComponentEnvironmentV1: components, MCP_COMPONENT_MODELS_ENV: "SEMIO_MCP_COMPONENT_MODELS" }, ports => evaluateGeneratedSourceV1(body, "servePublishedMcpStdioV1", ports));
     let stages = 0;
     const stage = async () => {
       trace.push("build");
@@ -74,12 +75,21 @@ const launch = async (row: (typeof corpus.cases)[number]): Promise<{ trace: stri
   }
 };
 
-for (const row of corpus.cases) test(`published launch revalidates behind a usable server: ${row.name}`, async () => {
-  const result = await launch(row);
+for (const path of mcpLaunchPathsV1) for (const row of corpus.cases) test(`published launch revalidates behind a usable server (${path}): ${row.name}`, async () => {
+  const result = await launch(path, row);
   expect(result.trace).toEqual(row.trace);
   if (row.status === 0) expect(result.changed).toBe(row.changed);
   expect(result.served).toBe(row.servedCopy);
   expect(result.copied).toBe(row.servedCopy !== null);
+});
+
+test("a launch that only admits starts no build although the sources are newer, and serves what is published", async () => {
+  const row = corpus.cases.find(item => item.name === "usable-executable-changed")!;
+  const built = await launch("preparer", row), admitted = await launch("preparer", row, true);
+  expect(built.trace).toContain("build");
+  expect(admitted.trace).not.toContain("build");
+  expect(admitted.trace).toContain("status:0");
+  expect(admitted.served).toBe("binary-1");
 });
 
 test("probe fingerprints agree with an independent SHA-256 hasher and stat facts", () => {

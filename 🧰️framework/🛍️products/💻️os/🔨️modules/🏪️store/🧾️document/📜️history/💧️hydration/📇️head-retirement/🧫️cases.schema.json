@@ -1,0 +1,103 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "snapshotBytes",
+    "except",
+    "then",
+    "redo",
+    "checkpoint",
+    "alternative",
+    "change",
+    "cases"
+  ],
+  "properties": {
+    "snapshotBytes": {
+      "type": "array",
+      "items": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 255
+      }
+    },
+    "except": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "then": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "redo": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "checkpoint": {
+      "type": "string"
+    },
+    "alternative": {
+      "type": "string"
+    },
+    "change": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "edit_ids",
+        "description",
+        "saved_at"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "edit_ids": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "description": {
+          "type": "string"
+        },
+        "saved_at": {
+          "type": "string"
+        }
+      }
+    },
+    "cases": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "edits",
+          "expected"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "edits": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "expected": {
+            "enum": [
+              "accepted",
+              "rejected"
+            ]
+          }
+        }
+      }
+    }
+  }
+}

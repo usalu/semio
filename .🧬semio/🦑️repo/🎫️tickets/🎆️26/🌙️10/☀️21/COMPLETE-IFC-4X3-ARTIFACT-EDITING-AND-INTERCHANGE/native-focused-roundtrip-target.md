@@ -56,3 +56,11 @@ Read-only live TOML comparison `20261230T092457744Z-81570-rqbmxs` independently 
 `repo stage lock` is the documented owner to regenerate and stage locks for changed manifests inside an overlay. A no-op manifest change in a separate guarded stage can be investigated after the runtime owner settles, with source/base verification and the owner gate; it must not write or refresh the running test stage. The advertised global `--dry-run` is rejected by this subcommand (receipt `20261230T092438269Z-80772-5y88zy`, exit 2), so no lock normalization was performed. The failed tool capture remains a separate landing gate.
 
 The current stage-lock implementation calls stageCargoIngressV1 for each regenerated workspace and waits for normal capacity; it therefore cannot run as a separate no-Cargo preparation while the runtime owner is queued. A newer batch implementation emits a distinct receipted lock stage with closure/input pins, but its prerequisites and availability in the active captured CLI have not been established. No second lane was started.
+
+## Exact staged runtime verdict
+
+The managed native test passed one selected case, `blank_wall_roundtrip::blank_details_retained_edits_preserve_wall_identity`, in outer receipt `20261230T084330562Z-83275-zr7774` and inner receipt `20261230T084512283Z-90767-1ds804`. Both current structured records ended with exit 0. Stage lock preparation started under `20261230T161130958Z-42532-l2hh2n`. The ordinary native landing remains pending.
+
+The official lock stage ended with exit 1. Its dependency closure selects 254 of 306 workspaces and the first workspace, `✏️s`, refused an offline missing pinned `parry3d` entry. Inner receipt `20261230T161449198Z-49023-hcr7cf`. The stage applies no ordinary changes at this point. Targeted registry query for the existing locked version `0.17.6` is queued in `20261230T161529504Z-50333-exxln3`.
+
+The registered generic query downloaded `parry3d 0.17.6` but the stage still could not resolve it offline. The same managed overlay resolved the complete `✏️s` workspace online with exit 0 in `20261230T163038985Z-82563-cwn9h0` (inner `20261230T163154490Z-85221-9fjbxw`). No ordinary files were written. The official offline lock retry runs in `20261230T163234311Z-86473-c94014`.

@@ -1,0 +1,9 @@
+{
+  "schema": "IFC4",
+  "product": 219,
+  "before": ["2.8", "2.8", "22.4", "22.4", "6.72", "6.72"],
+  "after": ["3.5", "3.5", "28.0", "28.0", "8.4", "8.4"],
+  "fields": [214, 627, 629, 630, 631, 632],
+  "units": ["m", "m", "m2", "m2", "m3", "m3"],
+  "dimensionalVariant": {"length":"6.","width":"0.4","depthBefore":"2.8","depthAfter":"3.5","areaBefore":"16.8","areaAfter":"21.0","volumeBefore":"6.72","volumeAfter":"8.4"}
+}

@@ -1,0 +1,11 @@
+# Current mapping custody review
+
+The current physical reader stores the exact frozen observation in a private WeakMap and binds it to the issuing parent backing, issued control and live parent mapping frame. The mapping gate does not consume that evidence: every nested distinct root still takes an ordinary owner slot and refuses when the 32 slots are full. The 33-child traversal reproducer remains a valid exhaustion proof but its substituted physical reader cannot prove an authenticated admission path.
+
+A safe admission path must authenticate the original observed child and exact child root and identity against the original live parent frame and issued control before reserving a child slot. Nested descendants must share one family rooted in the original retained parent, with at most the schema's 64 unique observed descendants across the entire family, including pending grants; ordinary parent slots and independent families remain bounded. Reservations must unwind on failed acquisition, cancellation and parent closure, and physical leases must stay held across full replay. A generic public callback or caller-supplied roster cannot grant this exception.
+
+A static dependency from mapping back to the full storage module would introduce a broad module cycle, while an exported issuance primitive would allow callers to forge admission. A narrow private custody boundary and focused tests of original, copied, forged, wrong-parent, released and cancelled evidence are required before changing production admission. The current task prohibits real mounts, so a positive physical test requires an injected physical boundary that exercises the real issuer without exposing a production forgery primitive. No production change was made during this review.
+
+## Follow-up boundary assessment
+
+A read-only follow-up found no existing validated positive test seam in the current report: its 33-child test substitutes the physical reader and therefore cannot authenticate the original opaque proof. Creating a public issuer or caller-provided roster would violate the custody requirement; a positive test must exercise the real private issuer with an injectable physical boundary and preserve parent-frame and lease lifetime checks. No production change, mount, or build was made. Ownership outside the current agent tree remains unverified.

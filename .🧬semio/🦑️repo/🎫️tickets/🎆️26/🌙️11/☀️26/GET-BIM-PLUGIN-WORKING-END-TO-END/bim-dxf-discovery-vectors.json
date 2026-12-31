@@ -1,0 +1,94 @@
+{
+  "views": [
+    {
+      "id": "plan",
+      "kind": "Plan",
+      "storey": "ground",
+      "detailOf": null
+    },
+    {
+      "id": "detail",
+      "kind": "Section",
+      "storey": null,
+      "detailOf": "plan"
+    },
+    {
+      "id": "section",
+      "kind": "Section",
+      "storey": null,
+      "detailOf": null
+    },
+    {
+      "id": "camera",
+      "kind": "Camera",
+      "storey": null,
+      "detailOf": null
+    }
+  ],
+  "underlays": [
+    {
+      "id": "a",
+      "order": 2,
+      "visible": true,
+      "file": true,
+      "hostKind": "view",
+      "host": "plan"
+    },
+    {
+      "id": "b",
+      "order": 1,
+      "visible": true,
+      "file": true,
+      "hostKind": "storey",
+      "host": "ground"
+    },
+    {
+      "id": "c",
+      "order": -1,
+      "visible": true,
+      "file": true,
+      "hostKind": "view",
+      "host": "section"
+    },
+    {
+      "id": "d",
+      "order": 0,
+      "visible": false,
+      "file": true,
+      "hostKind": "view",
+      "host": "plan"
+    },
+    {
+      "id": "e",
+      "order": 0,
+      "visible": true,
+      "file": false,
+      "hostKind": "storey",
+      "host": "ground"
+    },
+    {
+      "id": "f",
+      "order": 1,
+      "visible": true,
+      "file": true,
+      "hostKind": "view",
+      "host": "plan"
+    }
+  ],
+  "expected": {
+    "plan": [
+      "b",
+      "f",
+      "a"
+    ],
+    "detail": [
+      "b",
+      "f",
+      "a"
+    ],
+    "section": [
+      "c"
+    ],
+    "camera": []
+  }
+}

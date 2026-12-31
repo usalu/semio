@@ -124,6 +124,8 @@ export type WorldInstanceRecord = {
    * never pickable. Also derived from `ToolRunProvisionalIdsContext`. */
   readonly provisional?: boolean;
   readonly smoothShading?: boolean;
+  /** 🌫️ Multiplies the instance surface opacity. */
+  readonly opacity?: number;
   /** 🖍️ A colour the guest paints this instance in while no chrome state styles it, `#rrggbb`: the groups of a running tool. */
   readonly tint?: string;
   readonly objectKind?: string;

@@ -45,6 +45,7 @@ pub fn upsert(next: &mut Nest2dSnapshot, placement: Nest2dPlacement) {
 pub fn check_placements(base: &Nest2dSnapshot, placements: &[Nest2dPlacement]) -> Result<(), Nest2dRefusal> {
     let mut seen = BTreeSet::new();
     for placement in placements {
+        if crate::schema::snapshot::is_waiting_reserved(base, &placement.key()) { return Err(Nest2dRefusal::new("mutation.conflict", "copy is reserved", "Stück ist reserviert", placement.key().to_string())); }
         validate_placement(base, placement)?;
         if !seen.insert(placement.key()) {
             return Err(duplicate(&placement.key().to_string()));
@@ -91,9 +92,14 @@ pub fn restore<Op: From<MovePlacements>>(base: &Nest2dSnapshot, next: &Nest2dSna
 
 /// 🎯️ Turns a successor or refusal into the outcome the framework reports.
 pub fn outcome(base: &Nest2dSnapshot, successor: Result<Nest2dSnapshot, Nest2dRefusal>) -> protocol::MutationOutcome<Nest2dDiff> {
-    match successor {
-        Ok(next) if next == *base => protocol::MutationOutcome::empty().warning("mutation.no-op", "The mutation changes nothing. / Die Mutation ändert nichts."),
-        Ok(next) => protocol::MutationOutcome::new(Nest2dDiff::between(base, &next)),
+    sparse_outcome(successor.map(|next| (next != *base).then(|| Nest2dDiff::between(base, &next))))
+}
+
+/// 🔺️ Publishes a checked sparse edit through the standard planar outcome contract.
+pub fn sparse_outcome(edit: Result<Option<Nest2dDiff>, Nest2dRefusal>) -> protocol::MutationOutcome<Nest2dDiff> {
+    match edit {
+        Ok(None) => protocol::MutationOutcome::empty().warning("mutation.no-op", "The mutation changes nothing. / Die Mutation ändert nichts."),
+        Ok(Some(diff)) => protocol::MutationOutcome::new(diff),
         Err(refusal) if refusal.code == NEST_2D_MISSING => protocol::MutationOutcome::error(refusal.code, refusal.message, refusal.targets),
         Err(refusal) => protocol::MutationOutcome::fatal(refusal.code, refusal.message, refusal.targets),
     }

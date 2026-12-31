@@ -1,0 +1,43 @@
+{
+  "cases": [
+    {
+      "prefix": "data:application/octet-stream;base64,",
+      "bytes": [],
+      "json": "\"data:application/octet-stream;base64,\""
+    },
+    {
+      "prefix": "data:application/octet-stream;base64,",
+      "bytes": [
+        0
+      ],
+      "json": "\"data:application/octet-stream;base64,AA==\""
+    },
+    {
+      "prefix": "data:application/octet-stream;base64,",
+      "bytes": [
+        0,
+        255
+      ],
+      "json": "\"data:application/octet-stream;base64,AP8=\""
+    },
+    {
+      "prefix": "data:application/octet-stream;base64,",
+      "bytes": [
+        0,
+        255,
+        42
+      ],
+      "json": "\"data:application/octet-stream;base64,AP8q\""
+    },
+    {
+      "prefix": "quoted\"slash\\:",
+      "bytes": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "json": "\"quoted\\\"slash\\\\:AQIDBA==\""
+    }
+  ]
+}

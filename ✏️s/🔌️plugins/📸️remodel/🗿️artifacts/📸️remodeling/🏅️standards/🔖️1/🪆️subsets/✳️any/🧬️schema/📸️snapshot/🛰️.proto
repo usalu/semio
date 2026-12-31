@@ -28,6 +28,48 @@ message RemodelingSnapshot {
   Placement placement = 11;
   // @state artifact; reconstruction coordinates (before placement), absent for the whole scene
   optional RegionBox region = 12;
+  // @state artifact
+  map<string, ThumbnailBinding> thumbnail_bindings = 13;
+  // @state artifact
+  optional RemodelingComponentAssembly component_assembly = 14;
+}
+
+message ThumbnailBinding {
+  string source_content_id = 1;
+  string recipe = 2;
+  oneof result {
+    ThumbnailBlob blob = 3;
+    string failure = 4;
+  }
+}
+
+message ThumbnailBlob {
+  string content_id = 1;
+  string mime = 2;
+  uint32 width = 3;
+  uint32 height = 4;
+  uint32 byte_length = 5;
+  uint32 leaf_count = 6;
+}
+
+message RemodelingComponent {
+  string id = 1;
+  string name = 2;
+  RemodelingMeshChild mesh = 3;
+}
+
+message RemodelingComponentInstance {
+  string id = 1;
+  string component_id = 2;
+  repeated double translation = 3;
+  repeated double rotation_wxyz = 4;
+  repeated double scale = 5;
+}
+
+message RemodelingComponentAssembly {
+  string schema = 1;
+  repeated RemodelingComponent components = 2;
+  repeated RemodelingComponentInstance instances = 3;
 }
 
 message ArtifactDialect {
@@ -60,10 +102,17 @@ message CameraCalibration {
   bool locked = 11;
 }
 
+message CameraCapture {
+  string stream_id = 1;
+  uint32 frame_index = 2;
+  string asset_id = 3;
+}
+
 message CameraPosePreview {
   string camera_id = 1;
   repeated float rotation_wxyz = 2;
   repeated float translation = 3;
+  optional CameraCapture capture = 4;
 }
 
 message CameraTrajectory {

@@ -5,11 +5,12 @@ use crate::ArtifactDownloadOutput;
 type NativeCloseFailure = semio_framework_value_native_owned::native_decoding::NativeReceivingEffectFailure<semio_framework_value::OriginalRetirementFailure>;
 
 /// 🧺 Retains the exact download beside the Source loan until paid original close.
-struct OriginalDownloadPhysical { download: Option<ControlledRetirement<ArtifactDownloadOutput>>, page: Option<Vec<u8>>, page_retirement: Option<ControlledRetirement<Vec<u8>>>, page_offset: u64, page_index: usize, page_ack: Option<(u64,usize)>, page_eof: bool, payload: Option<semio_framework_job_payload::RetainedPayloadBuilder>, payload_cursor: usize, payload_registry: Option<usize>, payload_registry_source: Option<usize>, native_close: semio_framework_value_native_owned::native_decoding::NativeReceivingEffect<semio_framework_value::OriginalRetirementFailure>, native_failure: Option<NativeCloseFailure>, native_failure_retirement: Option<ControlledRetirement<NativeCloseFailure>>, native_failed: bool, native_scope: Option<u64>, native_binding: Option<semio_framework_job::OriginalSourceBinding> }
+struct OriginalDownloadPhysical { download: Option<ControlledRetirement<ArtifactDownloadOutput>>, page: Option<Vec<u8>>, page_retirement: Option<ControlledRetirement<Vec<u8>>>, page_offset: u64, page_index: usize, page_ack: Option<(u64,usize)>, last_page_ack: Option<(u64,usize)>, page_eof: bool, payload: Option<semio_framework_job_payload::RetainedPayloadBuilder>, payload_cursor: usize, payload_registry: Option<usize>, payload_registry_source: Option<usize>, native_close: semio_framework_value_native_owned::native_decoding::NativeReceivingEffect<semio_framework_value::OriginalRetirementFailure>, native_failure: Option<NativeCloseFailure>, native_failure_retirement: Option<ControlledRetirement<NativeCloseFailure>>, native_failed: bool, native_scope: Option<u64>, native_binding: Option<semio_framework_job::OriginalSourceBinding> }
 pub struct OriginalDownloadCustody { binding: semio_framework_job::OriginalSourceBinding, source: Option<OriginalCallerSourceLoan>, physical: OriginalDownloadPhysical, claim: Option<semio_framework_job::original_return_source::OriginalSourceStockSlot>, claim_release: usize, scope_claim_returned: bool, scope_claim_serial: Option<u64>, native_physical: Option<semio_framework_job::OriginalNativeLease<OriginalDownloadPhysical>>, native_identity: Option<semio_framework_job::OriginalNativeRecipientIdentity>, closing: bool }
 impl OriginalDownloadPhysical {
     fn reserved_demand(&self,body:usize)->Result<RetirementDemand,ValueError>{
         if self.page_ack.is_some()&&self.page.is_none()&&self.page_retirement.is_none()&&self.native_close.has_no_retained_custody(){return Ok(RetirementDemand{copy_bytes:std::mem::size_of::<Option<(u64,usize)>>(),depth:1,..Default::default()})}
+        if self.last_page_ack.is_some()&&self.native_close.has_no_retained_custody(){return Ok(RetirementDemand{copy_bytes:std::mem::size_of::<Option<(u64,usize)>>(),depth:1,..Default::default()})}
         if self.native_failure.is_some() && self.native_failure_retirement.is_none(){return Ok(RetirementDemand{copy_bytes:std::mem::size_of::<Option<NativeCloseFailure>>()+std::mem::size_of::<Option<ControlledRetirement<NativeCloseFailure>>>(),depth:1,..Default::default()})}
         if let Some(owner)=self.native_failure_retirement.as_ref(){return if owner.terminal_is_empty(){Ok(RetirementDemand{copy_bytes:std::mem::size_of::<Option<ControlledRetirement<NativeCloseFailure>>>(),depth:1,..Default::default()})}else{owner.next_demand(body)}}
         if self.native_failed{return Ok(RetirementDemand::default())}
@@ -21,16 +22,20 @@ impl OriginalDownloadPhysical {
         if owner.terminal_is_empty(){Ok(RetirementDemand{copy_bytes:std::mem::size_of::<Option<ControlledRetirement<ArtifactDownloadOutput>>>(),depth:1,..Default::default()})}else{owner.next_demand(body)}
     }
 
-    fn empty()->Self{Self{download:None,page:None,page_retirement:None,page_offset:0,page_index:0,page_ack:None,page_eof:false,payload:None,payload_cursor:0,payload_registry:None,payload_registry_source:None,native_close:Default::default(),native_failure:None,native_failure_retirement:None,native_failed:false,native_scope:None,native_binding:None}}
-    fn terminal_is_empty(&self)->bool{self.download.is_none()&&self.page.is_none()&&self.page_retirement.is_none()&&self.page_ack.is_none()&&self.payload.is_none()&&self.payload_registry.is_none()&&self.payload_registry_source.is_none()&&self.native_close.has_no_retained_custody()&&self.native_failure.is_none()&&self.native_failure_retirement.is_none()&&!self.native_failed&&self.native_scope.is_none()&&self.native_binding.is_none()}
+    fn empty()->Self{Self{download:None,page:None,page_retirement:None,page_offset:0,page_index:0,page_ack:None,last_page_ack:None,page_eof:false,payload:None,payload_cursor:0,payload_registry:None,payload_registry_source:None,native_close:Default::default(),native_failure:None,native_failure_retirement:None,native_failed:false,native_scope:None,native_binding:None}}
+    fn terminal_is_empty(&self)->bool{self.download.is_none()&&self.page.is_none()&&self.page_retirement.is_none()&&self.page_ack.is_none()&&self.last_page_ack.is_none()&&self.payload.is_none()&&self.payload_registry.is_none()&&self.payload_registry_source.is_none()&&self.native_close.has_no_retained_custody()&&self.native_failure.is_none()&&self.native_failure_retirement.is_none()&&!self.native_failed&&self.native_scope.is_none()&&self.native_binding.is_none()}
 
     fn acknowledge_page_step(&mut self,offset:u64,length:usize,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{
+        if self.last_page_ack==Some((offset,length))&&length!=0 {
+            if self.page.is_some()||self.page_retirement.is_some()||cx.is_cancelled()||cx.should_yield(){return Ok(false)}
+            return Ok(cx.charge_work_unit())
+        }
         if self.page.is_some()||self.page_retirement.is_some()||self.page_ack!=Some((offset,length))||offset!=self.page_offset||length==0{return Err(ValueError::invariant("claimed page acknowledgement changed its offered range or retained output").into())}
         let next=offset.checked_add(u64::try_from(length).map_err(|_|ValueError::invariant("claimed page length exceeds u64"))?).ok_or_else(||ValueError::invariant("claimed page offset overflow"))?;
         let index=self.page_index.checked_add(1).ok_or_else(||ValueError::invariant("claimed page index overflow"))?;
-        let bytes=std::mem::size_of::<Option<(u64,usize)>>()+std::mem::size_of::<u64>()+std::mem::size_of::<usize>();let demand=RetirementDemand{copy_bytes:bytes,depth:1,..Default::default()};
+        let bytes=2*std::mem::size_of::<Option<(u64,usize)>>()+std::mem::size_of::<u64>()+std::mem::size_of::<usize>();let demand=RetirementDemand{copy_bytes:bytes,depth:1,..Default::default()};
         if !cx.retained_work_can_enter(demand)||!cx.charge_work_unit(){return Ok(false)}
-        cx.consume_retained(RetainedCloneProgress{copied_items:1,copied_bytes:bytes,..Default::default()})?;self.page_offset=next;self.page_index=index;self.page_ack=None;Ok(true)
+        cx.consume_retained(RetainedCloneProgress{copied_items:1,copied_bytes:bytes,..Default::default()})?;self.page_offset=next;self.page_index=index;self.page_ack=None;self.last_page_ack=Some((offset,length));Ok(true)
     }
 
     fn close_reserved(&mut self,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{
@@ -39,6 +44,10 @@ impl OriginalDownloadPhysical {
         if self.page_ack.is_some()&&self.page.is_none()&&self.page_retirement.is_none()&&self.native_close.has_no_retained_custody(){
             let bytes=std::mem::size_of::<Option<(u64,usize)>>();let demand=RetirementDemand{copy_bytes:bytes,depth:1,..Default::default()};
             if !cx.retained_work_can_enter(demand)||!cx.charge_retirement_retained_item(bytes,0,0)?{return Ok(false)}self.page_ack=None;return Ok(false)
+        }
+        if self.last_page_ack.is_some()&&self.native_close.has_no_retained_custody(){
+            let bytes=std::mem::size_of::<Option<(u64,usize)>>();let demand=RetirementDemand{copy_bytes:bytes,depth:1,..Default::default()};
+            if !cx.retained_work_can_enter(demand)||!cx.charge_retirement_retained_item(bytes,0,0)?{return Ok(false)}self.last_page_ack=None;return Ok(false)
         }
         if self.native_failure.is_some()||self.native_failure_retirement.is_some(){self.retire_native_failure(cx)?;return Ok(false)}
         if self.native_failed{return Err(ValueError::invariant("reserved download retirement failed").into())}
@@ -111,7 +120,7 @@ impl semio_framework_job::OriginalNativeRetirement for OriginalDownloadPhysical 
         let Some(serial)=self.native_scope else{return Ok(false)};
         if !self.native_binding.is_some_and(|binding|binding.matches(cx))||cx.original_receiving_scope_serial()!=Some(serial){return Err(ValueError::invariant("native download retirement changed its original scope").into())}
         if self.payload_registry.is_some()||self.payload_registry_source.is_some(){return Ok(false)}
-        if self.download.is_some()||self.payload.is_some()||self.page.is_some()||self.page_retirement.is_some()||self.page_ack.is_some()||!self.native_close.has_no_retained_custody()||self.native_failure.is_some()||self.native_failure_retirement.is_some()||self.native_failed{
+        if self.download.is_some()||self.payload.is_some()||self.page.is_some()||self.page_retirement.is_some()||self.page_ack.is_some()||self.last_page_ack.is_some()||!self.native_close.has_no_retained_custody()||self.native_failure.is_some()||self.native_failure_retirement.is_some()||self.native_failed{
             self.close_reserved(cx)?;return Ok(false)
         }
         let bytes=std::mem::size_of::<Option<u64>>()+std::mem::size_of::<Option<semio_framework_job::OriginalSourceBinding>>();let d=RetirementDemand{copy_bytes:bytes,depth:1,..Default::default()};
@@ -151,7 +160,7 @@ impl OriginalDownloadCustody {
         }
         let original = download.take().unwrap();
         let owner = match ControlledRetirement::new(original) { Ok(owner) => owner, Err((error, original)) => { *download = Some(original); return Err(error.into()); } };
-        *output = Some(Self { binding: semio_framework_job::OriginalSourceBinding::borrow(cx), source: source.take(), physical: OriginalDownloadPhysical { download: Some(owner), page: None, page_retirement: None, page_offset: 0, page_index: 0, page_ack: None, page_eof: false, payload: None, payload_cursor: 0, payload_registry: None, payload_registry_source: None, native_close: Default::default(), native_failure: None, native_failure_retirement: None, native_failed: false, native_scope: None, native_binding: None }, claim: None, claim_release: 0, scope_claim_returned: false, scope_claim_serial: None, native_physical: None, native_identity: None, closing });
+        *output = Some(Self { binding: semio_framework_job::OriginalSourceBinding::borrow(cx), source: source.take(), physical: OriginalDownloadPhysical { download: Some(owner), page: None, page_retirement: None, page_offset: 0, page_index: 0, page_ack: None, last_page_ack: None, page_eof: false, payload: None, payload_cursor: 0, payload_registry: None, payload_registry_source: None, native_close: Default::default(), native_failure: None, native_failure_retirement: None, native_failed: false, native_scope: None, native_binding: None }, claim: None, claim_release: 0, scope_claim_returned: false, scope_claim_serial: None, native_physical: None, native_identity: None, closing });
         Ok(true)
     }
     /// 📦 Moves the same download and Source loan together into an empty paid recipient.
@@ -532,7 +541,7 @@ impl OriginalDownloadCustody {
         cx.consume_retained(RetainedCloneProgress { copied_items: 1, copied_bytes: demand.copy_bytes, ..Default::default() })?; self.source.take(); Ok(true)
     }
     /// ✅ Reports when the download and its Source loan are both terminal.
-    pub fn terminal_is_empty(&self) -> bool { self.closing && self.physical.download.is_none() && self.physical.page.is_none() && self.physical.page_retirement.is_none() && self.physical.page_ack.is_none() && self.physical.payload.is_none() && self.physical.payload_registry.is_none() && self.physical.payload_registry_source.is_none() && self.native_physical.is_none() && self.native_identity.is_none() && self.source.is_none() && self.claim.is_none() && !self.scope_claim_returned && self.scope_claim_serial.is_none() && self.physical.native_close.has_no_retained_custody() && self.physical.native_failure.is_none() && self.physical.native_failure_retirement.is_none() && !self.physical.native_failed }
+    pub fn terminal_is_empty(&self) -> bool { self.closing && self.physical.download.is_none() && self.physical.page.is_none() && self.physical.page_retirement.is_none() && self.physical.page_ack.is_none() && self.physical.last_page_ack.is_none() && self.physical.payload.is_none() && self.physical.payload_registry.is_none() && self.physical.payload_registry_source.is_none() && self.native_physical.is_none() && self.native_identity.is_none() && self.source.is_none() && self.claim.is_none() && !self.scope_claim_returned && self.scope_claim_serial.is_none() && self.physical.native_close.has_no_retained_custody() && self.physical.native_failure.is_none() && self.physical.native_failure_retirement.is_none() && !self.physical.native_failed }
 }
 impl Drop for OriginalDownloadCustody { fn drop(&mut self) { assert!(std::thread::panicking() || self.terminal_is_empty(), "original download custody requires original retirement"); } }
 

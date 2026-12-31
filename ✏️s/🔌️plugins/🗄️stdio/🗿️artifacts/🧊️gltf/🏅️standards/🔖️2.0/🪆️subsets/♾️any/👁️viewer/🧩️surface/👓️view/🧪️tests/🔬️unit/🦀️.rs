@@ -171,11 +171,13 @@ fn previewing_a_scene_is_local_to_its_document_and_never_changes_the_default() {
     let alternative = cache::assembly(&snapshot, revision, Some(1));
     assert_eq!(before.rig.cameras.iter().map(|camera| camera.node).collect::<Vec<_>>(), [1, 2]);
     assert_eq!(alternative.rig.cameras.iter().map(|camera| camera.node).collect::<Vec<_>>(), [3]);
-    let lanes = |scene, marker: &str| cache::lanes(revision, Some(scene), &BTreeSet::new(), || {
+    let lanes = |scene, lineage, marker: &str| cache::lanes(revision, Some(scene), &BTreeSet::new(), lineage, || {
         Ok::<_, ()>(cache::Lanes { meshes: marker.to_string(), instances: String::new(), rig: String::new(), content: Default::default() })
     }).unwrap();
-    assert_eq!(lanes(0, "default").meshes, "default");
-    assert_eq!(lanes(1, "preview").meshes, "preview");
+    assert_eq!(lanes(0, (None, None), "default").meshes, "default");
+    assert_eq!(lanes(1, (None, None), "preview").meshes, "preview");
+    assert_eq!(lanes(1, (Some("camera"), None), "camera-view").meshes, "camera-view");
+    assert_eq!(lanes(1, (Some("camera"), Some("clip")), "clip-view").meshes, "clip-view");
 
     let mut changes = select("", &config, "doc:one").unwrap().into_iter();
     let Some(GltfViewConfigMutation::PreviewScenes(previews)) = changes.next() else { panic!("clear local preview") };

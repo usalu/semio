@@ -1,0 +1,8 @@
+{
+  "quantity": 5,
+  "geometryPoints": 10000,
+  "committed": [3],
+  "preview": [2, 0, 9, 2],
+  "reserved": [0],
+  "topology": ["part:a", "stock:s", "copy:a#3", "copy:a#2", "copy:a#0", "copy:a#1", "copy:a#4"]
+}

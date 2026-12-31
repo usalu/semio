@@ -60,6 +60,14 @@ describe("⏯️ framework ToolRun panel", () => {
     expect([[tool(false)], [tool(false), {}], [tool(true)], [tool(false), tool(true)], [{ run: null }], undefined].map(toolRunsRevealPanelV1)).toEqual([false, false, true, true, true, true]);
   });
 
+  it("leaves the panel alone for a run whose log is folded away into its details", () => {
+    const body = hostNode(panelFixture);
+    const [group] = body.children;
+    const quiet = { ...body, children: [{ ...group, children: [...group.children, hostNode({ key: `${group.key}.details`, component: group.component, bindings: [], children: [] })] }] };
+    const revealed = toolRunPanelReveal(new Set(), quiet);
+    expect([[...revealed.runs], revealed.added]).toEqual([[1n], []]);
+  });
+
   it("lists a live run as a Tasks-window task carrying the run's own Pause, Resume and Abort, and a terminal run as none", () => {
     const body = hostNode(panelFixture);
     const [task, ...rest] = toolRunPanelTasksV1(body);

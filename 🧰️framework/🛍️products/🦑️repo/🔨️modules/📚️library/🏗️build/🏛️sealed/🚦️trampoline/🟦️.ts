@@ -158,10 +158,11 @@ async function startOnceV1(root:string,argv:readonly string[],environment:NodeJS
  if(mode==="promote"){
   try{
    const capacity=options.promotionCapacity??(await import("../🔁️promoter/🎟️capacity/🟦️.ts")).withSealedPromotionCapacityV1;
+   const renewal=(await import("../✅️verification/🟦️.ts")).sealedVerifyCommandV1(argv,policy)===undefined;
    process.exitCode=await capacity(environment,say,undefined,async(admitted,signal,due)=>{
     try{for(const retired of retireOrphanedSealedEntriesV1(root,[entry,...allKernels],policy))say(sealedTextV1(languages,"retired",{entry:retired.split("/").slice(-2).join("/")},policy)+"\n");}catch{}
-    return (await import("../✅️verification/🏃️promote/🟦️.ts")).promoteVerifiedV1({root,door:entry,kernels:allKernels,argv,environment:admitted,say,policy,signal,segmented:()=>(due as{mode?:()=>string}|undefined)?.mode?.()==="segmented",stage:(path,generation)=>promote(root,path,admitted,say,true,generation,{current:true,signal}) as never,commit:(path,staged,tested)=>(options.commit??commitLiveV1)(root,path,staged,admitted,say,tested,signal),discard:(path,staged)=>(options.discard??discardLiveV1)(root,path,staged)});
-   });
+    return (await import("../✅️verification/🏃️promote/🟦️.ts")).promoteVerifiedV1({root,door:entry,kernels:allKernels,argv,environment:admitted,say,policy,signal,segmented:()=>(due as{mode?:()=>string}|undefined)?.mode?.()==="segmented",stage:(path,generation)=>promote(root,path,admitted,say,true,generation,{current:true,signal,...renewal&&due?{due}:{}}) as never,commit:(path,staged,tested)=>(options.commit??commitLiveV1)(root,path,staged,admitted,say,tested,signal),discard:(path,staged)=>(options.discard??discardLiveV1)(root,path,staged)});
+   },{phased:renewal});
   }catch(error){say(sealedTextV1(languages,"promoter",{reason:sealedErrorTextV1(error,languages).replace(/\s+/gu," ").slice(0,200)})+"\n");process.exitCode=1;}
   return;
  }

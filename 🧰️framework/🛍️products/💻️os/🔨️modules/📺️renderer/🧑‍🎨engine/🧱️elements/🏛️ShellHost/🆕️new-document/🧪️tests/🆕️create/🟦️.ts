@@ -51,6 +51,8 @@ const port = (fail: "empty" | "keep" | "refuse" | null, abort = new AbortControl
     calls,
     port: {
       signal: abort.signal,
+      previousIdentity: "previous",
+      identity: async () => "fresh",
       create: async () => { calls.push("create"); return 7; },
       empty: async () => { calls.push("empty"); if (fail === "empty") throw new Error("empty"); },
       keep: async () => { calls.push("keep"); if (fail === "keep") throw new Error("keep"); return fail !== "refuse"; },
@@ -82,4 +84,12 @@ it("creates nothing once cancelled", async () => {
   const made = port(null, abort);
   await expect(createNewDocumentV1(made.port)).rejects.toThrow();
   expect(made.calls).toEqual([]);
+});
+
+it("never keeps a candidate whose final identity is missing or matches the open document", async () => {
+  for (const identity of ["previous", null]) {
+    const made = port(null);
+    await expect(createNewDocumentV1({ ...made.port, identity: async () => identity })).rejects.toThrow("new-document.identity-invalid");
+    expect(made.calls).toEqual(["create", "empty", "destroy 7"]);
+  }
 });

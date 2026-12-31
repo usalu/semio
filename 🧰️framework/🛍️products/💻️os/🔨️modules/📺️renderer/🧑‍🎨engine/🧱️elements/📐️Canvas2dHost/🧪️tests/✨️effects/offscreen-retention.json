@@ -1,0 +1,19 @@
+{
+  "viewport": [4000, 3000],
+  "maximumOffscreenPixels": 16777216,
+  "scopes": [
+    {"id":"a","x":0},
+    {"id":"b","x":10000},
+    {"id":"c","x":20000}
+  ],
+  "visits": [
+    {"id":"a","runs":1},
+    {"id":"b","runs":2},
+    {"id":"c","runs":3,"retired":"a"},
+    {"id":"b","runs":3},
+    {"id":"a","runs":4},
+    {"id":"a","runs":4},
+    {"id":"b","runs":4,"retired":"c"},
+    {"id":"c","runs":5}
+  ]
+}

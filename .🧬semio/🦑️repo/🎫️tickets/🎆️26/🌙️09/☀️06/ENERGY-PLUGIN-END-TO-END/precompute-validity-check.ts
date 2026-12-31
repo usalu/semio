@@ -1,0 +1,12 @@
+import {readFileSync} from "node:fs";
+import {resolve} from "node:path";
+import Ajv from "ajv";
+import {readPatchStageV1} from "../../../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚉️land/🎭️stage-run/🩹️patch/🟦️.ts";
+import {readLandPolicyV1} from "../../../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚉️land/🟦️.ts";
+const stage=readPatchStageV1(process.cwd(),resolve(import.meta.dir,"🗑️generated/precompute-validity"),readLandPolicyV1());stage.verify();
+const base="✏️s/🔌️plugins/🔋️energy/🔨️modules/⚡️simulation/⚙️engine/🧠️precompute/♻️retirement/";
+const parse=(p:string)=>JSON.parse(new TextDecoder().decode(stage.changeset.bytes.get(base+p)!));
+const schema=parse("🧬️schema/🔣️.json"),fixture=parse("🧪️tests/🧫️fixtures/🔣️.json"),oracle=JSON.parse(readFileSync(resolve(import.meta.dir,"concave-integration.fixture.json"),"utf8"));
+const validate=new Ajv({strict:false}).compile(schema);if(!validate(fixture))throw Error(JSON.stringify(validate.errors));
+if(JSON.stringify(fixture.planarCases)!==JSON.stringify(oracle.cases))throw Error("independent oracle fixture drift");
+console.log(JSON.stringify({cases:fixture.planarCases.length,schema:"valid",matchesIndependentOracle:true}));

@@ -1,0 +1,8 @@
+{
+  "layers": [
+    {"id":"shape","points":[[-10,2],[4,25]]},
+    {"id":"frame","role":"overlay","framing":true,"points":[[0,0],[200,100]]},
+    {"id":"measure","role":"overlay","points":[[-1000000,-1000000],[1000000,1000000]]}
+  ],
+  "expected":[-10,0,200,100]
+}

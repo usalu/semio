@@ -56,6 +56,7 @@ ui_render = { path = "../../../../../../../../../../🔨️modules/🖱️ui/�
 semio-ui-declaration = { path = "../../../../../../../../../../🔨️modules/🖱️ui/📜️declaration/📦️packages/🦀️rust" }
 semio-ui-raster-owner = { path = "../../../../../../../../../../🔨️modules/🖱️ui/🖼️raster/🧵️ownership/📦️packages/🦀️rust" }
 semio-renderer-wgpu-shell-frame-pumps = { path = "../../../🚰️shell-frame-pumps/📦️packages/🦀️rust" }
+semio-framework-blob-folder = { path = "../../../../../../../../../../🔨️modules/📁️filesystem/🫙️blob-folder/📦️packages/🦀️rust" }
 
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
 base64_codec = { path = "../../../../../../../../../../🔨️modules/🚪️io/🔤️base64/📦️packages/🦀️rust", package = "semio-framework-io-base64" }

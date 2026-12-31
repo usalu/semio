@@ -1,9 +1,10 @@
 import {createRequire,syncBuiltinESMExports} from "node:module";
 import {tmpdir,userInfo} from "node:os";
 import {basename,dirname,isAbsolute,join,relative,resolve,sep} from "node:path";
-import {fileURLToPath,pathToFileURL} from "node:url";
+import {fileURLToPath} from "node:url";
 import policy from "./🔣️.json" with {type:"json"};
 import ledger from "../../../🧾️ledger/🔣️policy.json" with {type:"json"};
+import {FENCE_OPTIONS_V1} from "./🧷️own-options/🟨️.mjs";
 import {machineCommandRefusalV1,startedCommandsV1} from "./🧯️machine-commands/🟨️.mjs";
 import journal from "../../../../../🏗️build/📜️change-journal/🔣️.json" with {type:"json"};
 
@@ -176,9 +177,7 @@ export function guardLiveStateV1(checkouts,environment=process.env,ports={}){
  const live=environment[LIVE],guard=inherited??{checkouts:[...checkouts,...live?[live]:[]],directories:liveStateDirectoriesV1(checkouts,environment),stores:liveStoreRootsV1(checkouts,environment),home:(ports.account??accountHomeV1)(),own:ports.own??[]};
  if(!inherited&&handedV1(guard.stores,"start",environment,[]))delete environment[STORE];
  environment[GUARD]=JSON.stringify(guard);
- const self=fileURLToPath(import.meta.url),hand=(name,option)=>{if(!environment[name]?.includes(option))environment[name]=[option,environment[name]].filter(Boolean).join(" ");};
- if(!/\s/u.test(self))hand("BUN_OPTIONS","--preload="+self);
- hand("NODE_OPTIONS","--import="+pathToFileURL(self).href);
+ for(const [name,option] of Object.entries(FENCE_OPTIONS_V1))if(!environment[name]?.includes(option))environment[name]=[option,environment[name]].filter(Boolean).join(" ");
  installLiveStateGuardV1(guard.directories,guard.stores,guard.checkouts,()=>guard.home,guard.own);
 }
 

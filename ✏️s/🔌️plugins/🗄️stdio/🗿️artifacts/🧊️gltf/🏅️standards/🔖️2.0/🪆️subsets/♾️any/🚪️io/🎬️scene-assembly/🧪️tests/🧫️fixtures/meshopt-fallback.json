@@ -78,6 +78,11 @@
     ],
     "scene": 0
   },
+  "admission": [
+    { "field": "viewLength", "value": 32, "fallbackLength": 32 },
+    { "field": "viewStride", "value": 16, "fallbackLength": 36 },
+    { "field": "sourceLength", "value": 66, "fallbackLength": 36 }
+  ],
   "positions": [
     0,
     0,

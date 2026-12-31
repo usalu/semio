@@ -19,12 +19,12 @@
           "baMaxIterations": 30
         },
         "dense": {
-          "resolution": "low",
+          "resolution": "medium",
           "maxPoints": 50000
         },
         "mesh": {
-          "tsdfVoxelSizeMm": 8.0,
-          "tsdfTruncationMm": 32.0,
+          "tsdfVoxelSizeMm": 6.0,
+          "tsdfTruncationMm": 24.0,
           "decimateTargetTriangles": 100000,
           "textureSize": 1024
         }
@@ -64,8 +64,8 @@
       "id": "detailed",
       "en": "Detailed",
       "de": "Detailliert",
-      "helpEn": "The finest surface. Takes several times longer and needs sharp, overlapping pictures.",
-      "helpDe": "Die feinste Oberfläche. Dauert um ein Mehrfaches länger und braucht scharfe, überlappende Bilder.",
+      "helpEn": "The finest surface. Takes longer and needs sharp, overlapping pictures.",
+      "helpDe": "Die feinste Oberfläche. Dauert länger und braucht scharfe, überlappende Bilder.",
       "settings": {
         "ingest": {
           "frameSampleStride": 3,

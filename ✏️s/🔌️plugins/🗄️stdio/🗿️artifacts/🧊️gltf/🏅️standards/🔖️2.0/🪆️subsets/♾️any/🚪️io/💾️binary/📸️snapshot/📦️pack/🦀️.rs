@@ -100,6 +100,6 @@ impl DslField for GltfTexture{
 pub struct ResolvedBuffer{#[dsl(base64)]
     pub bytes:Vec<u8>}
 #[derive(semio_framework_dsl_record_derive::DslRecord)]
-pub struct Snapshot{pub schema:String,pub document:GltfDocument,pub buffers:Vec<ResolvedBuffer>,pub source_form:GltfSourceForm}
+pub struct Snapshot{pub schema:String,pub document:GltfDocument,pub buffers:Vec<ResolvedBuffer>,pub source_form:GltfSourceForm,pub omitted_opaque_glb_chunks:bool}
 /// 🏭️ Supplies the actual controlled metadata authority without constructing ordinary metadata.
 pub fn controlled_spec_producer()->semio_framework_dsl_record::RecordSpecProducer{encoding::spec_producer()}

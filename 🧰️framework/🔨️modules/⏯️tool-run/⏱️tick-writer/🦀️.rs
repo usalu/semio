@@ -21,6 +21,9 @@ pub struct ToolRunTick {
     pub payload_update:Option<ToolRunPayloadUpdate>,
 }
 
+/// 📏️ Tick bytes kept free of provisional ops for progress, steps and record framing.
+const TOOL_RUN_TICK_HEADROOM_BYTES: usize = 16 * 1024;
+
 impl ToolRunTick {
     /// 🧳️ Pack record body; rejects ticks over `TOOL_RUN_TICK_BYTES_MAX`.
     pub fn encode(&self) -> Result<Vec<u8>, ToolRunCodecError> {
@@ -88,6 +91,7 @@ impl ToolRunTick {
 pub enum ToolRunLimitError {
     ProvisionalOps,
     StepArgs,
+    TickBytes,
 }
 
 impl std::fmt::Display for ToolRunLimitError {
@@ -95,6 +99,7 @@ impl std::fmt::Display for ToolRunLimitError {
         formatter.write_str(match self {
             Self::ProvisionalOps => "toolRun.limit.provisionalOps",
             Self::StepArgs => "toolRun.limit.stepArgs",
+            Self::TickBytes => "toolRun.limit.tickBytes",
         })
     }
 }
@@ -248,10 +253,14 @@ impl ToolRunTickWriter {
         Ok(())
     }
 
-    /// 🧬️ Appends one `OpBinary`-encoded provisional op; refuses past `TOOL_RUN_PROVISIONAL_OPS_MAX`.
+    /// 🧬️ Appends one `OpBinary`-encoded provisional op; refuses past `TOOL_RUN_PROVISIONAL_OPS_MAX`, and an op the pending
+    /// tick can no longer carry, which [`Self::finish`] would hand to an `encode` that drops the whole tick.
     pub fn append_op(&mut self, op: Vec<u8>) -> Result<(), ToolRunLimitError> {
         if self.provisional_len() >= TOOL_RUN_PROVISIONAL_OPS_MAX {
             return Err(ToolRunLimitError::ProvisionalOps);
+        }
+        if self.pending_bytes + op.len() + 6 > TOOL_RUN_TICK_BYTES_MAX - TOOL_RUN_TICK_HEADROOM_BYTES {
+            return Err(ToolRunLimitError::TickBytes);
         }
         self.pending_bytes += op.len() + 6;
         self.append_ops.push(op);

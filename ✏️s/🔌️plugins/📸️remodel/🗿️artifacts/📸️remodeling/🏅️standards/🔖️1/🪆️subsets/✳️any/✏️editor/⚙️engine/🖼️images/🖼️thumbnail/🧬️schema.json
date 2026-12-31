@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Prepared thumbnail descriptor",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "recipe",
+    "mime",
+    "width",
+    "height",
+    "byteLength"
+  ],
+  "properties": {
+    "recipe": {
+      "const": "rgba-box-png-v1"
+    },
+    "mime": {
+      "const": "image/png"
+    },
+    "width": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 256
+    },
+    "height": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 256
+    },
+    "byteLength": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 65536
+    }
+  }
+}

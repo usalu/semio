@@ -27,48 +27,34 @@ const leavesOf = (scale: Scale) => {
 /** 🎭️ Copies of a chosen share of the leaves of a scale, lifted `proud` metres off the mat and scaled by `size` about their stalk: the same leaves in another dress. `chance` is the share at a leaf, from its height 0..1 and whether it trails at an edge. */
 function overlay(scale: Scale, seed: string, prefix: string, material: string, tone: number, proud: number, size: number, chance: (height: number, edge: boolean) => number): VolumeSolid[] {
   return leavesOf(scale).flatMap(({ solid, centre }, i) => {
-    const edge = /ridge|trail|crown|stem/.test(solid.id);
+    const edge = /trail|stem/.test(solid.id);
     if (rnd(`${seed}/${solid.id}`) >= chance((centre[1] - BASE) / (TOP - BASE), edge)) return [];
-    const { translation = [0, 0, 0], rotation, scale: own = [1, 1, 1] } = solid.transform ?? {};
-    const lift = (centre[2] < 0 ? -1 : 1) * proud;
+    const foot = (solid as unknown as { vertices: Vec[] }).vertices[0]!;
+    const shift = foot.map((v, k) => Math.round((v * (1 - size) + (k === 2 ? (centre[2] < 0 ? -1 : 1) * proud : 0)) * 1e4) / 1e4);
     const { id: _id, material: _material, tone: _tone, texture: _texture, ...rest } = solid as VolumeSolid & { texture?: boolean };
-    return [{ ...rest, id: `${prefix}-${String(i).padStart(4, "0")}`, material, tone, role: "detail", sheet: true, transform: { translation: [translation[0], translation[1], Math.round((translation[2] + lift) * 1e4) / 1e4], ...(rotation === undefined ? {} : { rotation }), ...(size === 1 && solid.transform?.scale === undefined ? {} : { scale: [own[0] * size, own[1] * size, own[2] * size] }) } } as VolumeSolid];
+    return [{ ...rest, id: `${prefix}-${String(i).padStart(4, "0")}`, material, tone, role: "detail", transform: { translation: shift, ...(size === 1 ? {} : { scale: [size, size, size] }) } } as VolumeSolid];
   });
 }
 
 const boneAt = (x: number): string => `fol-${[-0.62, -0.2, 0.22, 0.64].reduce((best, at, i) => (Math.abs(at - x) < Math.abs([-0.62, -0.2, 0.22, 0.64][best]! - x) ? i : best), 0) + 1}-hi`;
 
-/** 🪵️ The point of a main stem at a height. */
-function onStem(n: number, height: number): Vec {
-  const { path } = plant.levels[50].wood.find((wood) => wood.id === `stem-${n}`)!;
-  const k = Math.max(1, path.findIndex((p) => p[1] >= height));
-  const [a, b] = [path[k - 1]!, path[k]!];
-  const t = (height - a[1]) / (b[1] - a[1] || 1);
-  return [a[0] + (b[0] - a[0]) * t, height, a[2] + (b[2] - a[2]) * t];
-}
-
-/** 🌳️ The adult, flowering shoots: where each leaves the plant, the way it points and its length. Sixteen stand out of the top from the top rail the ivy rides on, ten leave the main stems through the upper faces. */
+/** 🌳️ The adult, flowering shoots: where each leaves the plant, the way it points and its length. Sixteen stand out of the top from the top rail the ivy rides on. */
 const shoots = [
   ...Array.from({ length: 16 }, (_, i) => {
     const x = -0.84 + (1.68 * (i + 0.5)) / 16 + 0.03 * sway(`top/x/${i}`);
     const side = i % 2 === 0 ? -1 : 1;
-    return { foot: [x, 2.0, side * 0.035] as Vec, dir: unit([0.35 * sway(`top/lean/${i}`), 1, side * (0.25 + 0.5 * rnd(`top/out/${i}`))]), length: 0.17 + 0.07 * rnd(`top/len/${i}`) };
-  }),
-  ...Array.from({ length: 10 }, (_, i) => {
-    const side = i % 2 === 0 ? 1 : -1;
-    const foot = onStem((i % 4) + 1, 1.5 + 0.13 * Math.floor(i / 4) + 0.1 * rnd(`face/y/${i}`));
-    return { foot, dir: unit([0.9 * sway(`face/lean/${i}`), 0.75, side * 1]), length: 0.19 + 0.05 * rnd(`face/len/${i}`) };
+    return { foot: [x, 1.98, side * 0.03] as Vec, dir: unit([0.75 * sway(`top/lean/${i}`), 1, side * (0.25 + 0.5 * rnd(`top/out/${i}`))]), length: 0.1 + 0.09 * rnd(`top/len/${i}`) };
   }),
 ];
 const tip = (s: (typeof shoots)[number]): Vec => add(s.foot, mul(s.dir, s.length));
 
 const stalks = () => shoots.map((s, i) => cone(plant, boneAt(s.foot[0]), s.foot, tip(s), 0.003, 0.0022, { material: "ivy-shoot", tone: 0.4, prefix: "adult-shoot", role: "detail" }, i + 1, { slender: true }));
 
-const rhombic = [[0, 0], [0.012, -0.011], [0.028, -0.018], [0.055, 0], [0.028, 0.018], [0.012, 0.011]] as [number, number][];
-const adultLeaves = () => shoots.flatMap((s, i) => [0.38, 0.62, 0.84].map((share, k) => {
+const rhombic = [[0, 0], [0.012, -0.018], [0.032, -0.03], [0.058, -0.02], [0.088, 0], [0.058, 0.02], [0.032, 0.03], [0.012, 0.018]] as [number, number][];
+const adultLeaves = () => shoots.flatMap((s, i) => [0.12, 0.3, 0.48, 0.66, 0.84].map((share, k) => {
   const side = unit(cross(s.dir, UP));
-  const out = unit(add(mul(side, k === 1 ? -1 : 1), add(mul(s.dir, 0.55), mul(cross(s.dir, side), k === 2 ? 0.8 : 0))));
-  return plate(plant, boneAt(s.foot[0]), add(s.foot, mul(s.dir, s.length * share)), out, cross(out, cross(s.dir, side)), rhombic, 0.0012, { material: "ivy-adult-leaf", tone: 0.34, prefix: `adult-leaf-${"abc"[k]}` }, i + 1, { sheet: true });
+  const out = unit(add(mul(side, k % 2 === 1 ? -1 : 1), add(mul(s.dir, 0.55), mul(cross(s.dir, side), k > 2 ? 0.8 : 0))));
+  return plate(plant, boneAt(s.foot[0]), add(s.foot, mul(s.dir, s.length * share)), out, cross(out, cross(s.dir, side)), rhombic, 0.0012, { material: "ivy-adult-leaf", tone: 0.34, prefix: `adult-leaf-${"abcde"[k]}` }, i + 1, { sheet: true });
 }));
 
 /** 🫐️ The globe umbels of the adult shoots: one at the end of every shoot on its peduncle, which runs inside the shoot down to the mat, and on the sixteen shoots of the top two smaller ones on side peduncles below it (ivy flowers in a raceme of umbels, the end one first and largest). At 1:50 an umbel is a wreath of eight flowers or berries about one at the pole, coarser one globe. */
@@ -101,8 +87,11 @@ function umbels(scale: Scale): VolumeSolid[] {
 /** ❄️ Snow: a ridge on the top of every upper mat, a cap on both posts, and at the fine scales little shelves on single leaves. */
 function snow(scale: Scale): VolumeSolid[] {
   const white = { material: "ivy-snow", tone: 0.96 };
-  const tops = plant.levels[scale].masses.filter((m) => (m.id.startsWith("mat-") && m.id.includes("-hi")) || m.id === "screen");
-  const ridges = tops.map((m, i) => egg(plant, m.bone, [m.centre[0], m.centre[1] + extentAlong(m, UP) + 0.02, m.centre[2]], [1, 0, 0], UP, [extentAlong(m, [1, 0, 0]) * 0.93, scale === 500 ? 0.07 : 0.06, scale === 500 ? 0.105 : 0.09], { ...white, prefix: "snow-ridge" }, i + 1));
+  const head = leavesOf(scale).filter(({ solid }) => solid.id.includes("-f-"));
+  const crest = (x: number): number => Math.max(...head.filter((leaf) => Math.abs(leaf.centre[0] - x) < 0.16).map((leaf) => leaf.centre[1])) + (scale === 500 ? 0.02 : 0.045);
+  const xs = [-0.84, -0.62, -0.4, -0.18, 0.04, 0.26, 0.48, 0.68, 0.86];
+  const [flat, high] = scale === 500 ? [0.105, 0.06] : [0.07, 0.03];
+  const ridges = xs.map((x, i) => egg(plant, scale === 500 ? "panel" : boneAt(x), [x, crest(x), 0], [1, 0.12 * sway(`snow/r/${i}`), 0], UP, [0.15 + 0.02 * sway(`snow/l/${i}`), high * (0.85 + 0.3 * rnd(`snow/h/${i}`)), flat], { ...white, prefix: "snow-ridge" }, i + 1));
   const caps = scale === 500 ? [] : ["post-l", "post-r"].map((bone, i) => egg(plant, bone, world(plant.frames[bone]!, [2.108, 0, 0]), [1, 0, 0], UP, [0.05, scale === 200 ? 0.022 : 0.018, 0.05], { ...white, prefix: "snow-cap" }, i + 1));
   const radii: Vec = scale === 50 ? [0.034, 0.011, 0.022] : [0.046, 0.014, 0.032];
   const shelves = scale > 100 ? [] : leavesOf(scale).filter(({ solid }) => rnd(`snow/${solid.id}`) < (scale === 50 ? 0.07 : 0.1)).map(({ solid, centre }, i) => egg(plant, solid.bone, [centre[0], centre[1] + 0.012, centre[2] + (centre[2] < 0 ? -0.008 : 0.008)], [1, 0, 0], UP, radii, { ...white, prefix: "snow-shelf" }, i + 1));
@@ -111,13 +100,13 @@ function snow(scale: Scale): VolumeSolid[] {
 
 const each = <T,>(make: (scale: Scale) => T): Record<Scale, T> => Object.fromEntries(SCALES.map((s) => [s, make(s)])) as Record<Scale, T>;
 const bronze = each((s) => overlay(s, "bronze", "bronzed-leaf", "ivy-bronze", 0.3, s <= 100 ? 0.004 : 0.006, 1, (h, edge) => (s === 50 ? 0.03 + 0.11 * h + (edge ? 0.1 : 0) : s === 100 ? 0.04 + 0.16 * h + (edge ? 0.1 : 0) : 0.12 + 0.3 * h)));
-const tips = each((s) => overlay(s, "tips", "shoot-tip", "ivy-young", 0.6, s <= 100 ? 0.008 : 0.01, s <= 100 ? 0.62 : 0.5, (h, edge) => (s === 50 ? (edge ? 0.5 : 0.07) : s === 100 ? (edge ? 0.5 : 0.1) : edge ? 0.7 : 0.3)));
-const yellow = each((s) => overlay(s, "yellow", "yellow-leaf", "ivy-yellow", 0.7, s <= 100 ? 0.005 : 0.007, s <= 100 ? 1 : 0.5, (h) => (s === 50 ? 0.028 - 0.018 * h : s === 100 ? 0.04 - 0.025 * h : 0.06 - 0.03 * h)));
+const tips = each((s) => overlay(s, "tips", "shoot-tip", "ivy-young", 0.6, s <= 100 ? 0.004 : 0.008, s <= 100 ? 0.62 : 0.7, (h, edge) => (s === 50 ? (edge ? 0.5 : 0.16) : s === 100 ? (edge ? 0.5 : 0.1) : edge ? 0.7 : 0.3)));
+const yellow = each((s) => overlay(s, "yellow", "yellow-leaf", "ivy-yellow", 0.7, s <= 100 ? 0.004 : 0.007, 1, (h) => (s === 50 ? 0.028 - 0.018 * h : s === 100 ? 0.04 - 0.025 * h : 0.06 - 0.03 * h)));
 
 const parts = [
   part("adult-shoots", { en: "Adult shoots standing out of the mats", de: "Altersform-Triebe, die aus den Matten ragen" }, "base", 0.5, { 50: [...stalks(), ...adultLeaves()], 100: [...stalks(), ...adultLeaves()], 200: stalks() }, {
-    en: "1:50 and 1:100: twenty-six stiff shoots of 17 to 24 cm by 6 mm, sixteen out of the top and ten from the main stems through the upper faces, as slender rods, each with three rhombic, unlobed leaves of 5.5 by 3.6 cm; 1:200: the rods alone; 1:500: below the printable feature.",
-    de: "1:50 und 1:100: sechsundzwanzig steife Triebe von 17 bis 24 cm auf 6 mm, sechzehn aus der Oberkante und zehn von den Hauptsprossen durch die oberen Flächen, als schlanke Stäbe, jeder mit drei rautenförmigen, ungelappten Blättern von 5,5 auf 3,6 cm; 1:200: nur die Stäbe; 1:500: unter der druckbaren Größe.",
+    en: "1:50 and 1:100: sixteen stiff shoots of 10 to 19 cm by 6 mm out of the top, as slender rods, each with five rhombic, unlobed leaves of 9 by 6 cm; 1:200: the rods alone; 1:500: below the printable feature.",
+    de: "1:50 und 1:100: sechzehn steife Triebe von 10 bis 19 cm auf 6 mm aus der Oberkante, als schlanke Stäbe, jeder mit fünf rautenförmigen, ungelappten Blättern von 9 auf 6 cm; 1:200: nur die Stäbe; 1:500: unter der druckbaren Größe.",
   }, "stems"),
   part("umbels", { en: "Globe umbels of flowers, then berries", de: "Kugeldolden mit Blüten, dann Beeren" }, "base", 0.3, { 50: umbels(50), 100: umbels(100), 200: umbels(200) }, {
     en: "1:50: one umbel of 4.4 cm at every shoot end, a wreath of eight flowers or berries drawn 14 mm about one at the pole and the heart of rays that holds them, on a peduncle that runs inside the shoot, and on the sixteen shoots of the top two side umbels of 3.4 cm on peduncles of 5 to 6 cm below it; 1:100: the same umbels as globes of 4.8 and 3.7 cm; 1:200: one globe of 5.6 cm a shoot; 1:500: below the printable feature.",
@@ -128,8 +117,8 @@ const parts = [
     de: "Alle Maßstäbe: ein Anteil der eigenen Blätter der Pflanze (Zweige bei 1:200 und 1:500), der zur exponierten Oberkante und zu den Rändern zunimmt, 4 bis 6 mm vor der Matte in Bronze-Violett wiederholt.",
   }, "leaves-upper"),
   part("shoot-tips", { en: "Light-green shoot tips", de: "Hellgrüne Triebspitzen" }, "centre", 0.2, tips, {
-    en: "Every scale: young leaves at 0.6 of the size of the plant's own, 8 mm proud of leaves all over both faces (one in fourteen at 1:50, one in ten at 1:100) and of half the leaves of the trailing and overhanging shoots; at 1:200 and 1:500 half-size sprays.",
-    de: "Alle Maßstäbe: junge Blätter in 0,6-facher Größe der eigenen, 8 mm vor Blättern auf beiden Flächen (jedes vierzehnte bei 1:50, jedes zehnte bei 1:100) und vor der Hälfte der Blätter der hängenden und überhängenden Triebe; bei 1:200 und 1:500 halb so große Zweige.",
+    en: "Every scale: young leaves at 0.6 of the size of the plant's own, 4 mm proud of leaves all over both faces (one in six at 1:50, one in ten at 1:100) and of half the leaves of the trailing and overhanging shoots; at 1:200 and 1:500 leaves at 0.7.",
+    de: "Alle Maßstäbe: junge Blätter in 0,6-facher Größe der eigenen, 4 mm vor Blättern auf beiden Flächen (jedes sechste bei 1:50, jedes zehnte bei 1:100) und vor der Hälfte der Blätter der hängenden und überhängenden Triebe; bei 1:200 und 1:500 Blätter in 0,7-facher Größe.",
   }, "leaves-upper"),
   part("yellow-leaves", { en: "Old yellow leaves", de: "Alte gelbe Blätter" }, "centre", 0, yellow, {
     en: "Every scale: a few of the plant's own leaves, more of them low down, repeated in yellow before they drop.",
@@ -141,7 +130,8 @@ const parts = [
   }),
 ];
 
-const leafy = (material: string | readonly [string, string]) => ({ leaves: look(1, 1, material) });
+/** 🌗️ The curtain in three greens: the leaves between light and shade in `mid`, those in the light and in the shade a step beside it. */
+const leafy = (mid: string | readonly [string, string], lit: string | readonly [string, string], dim: string | readonly [string, string]) => ({ leaves: look(1, 1, mid), "leaves-lit": look(1, 1, lit), "leaves-dim": look(1, 1, dim) });
 const adult = { "adult-shoots": look(1) };
 const season: Season = {
   asset: plant.id,
@@ -157,6 +147,9 @@ const season: Season = {
     tint("ivy-winter", { en: "Ivy leaf in winter (very dark green)", de: "Efeublatt im Winter (sehr dunkles Grün)" }, "#2b4630"),
     tint("ivy-deep", { en: "Ivy leaf in autumn (deep green)", de: "Efeublatt im Herbst (sattgrün)" }, "#2e5231"),
     tint("ivy-flush", { en: "Ivy mat in the spring flush (brighter green)", de: "Efeumatte im Frühjahrsaustrieb (helleres Grün)" }, "#42682f"),
+    tint("ivy-bright", { en: "Ivy leaf in the light (bright green)", de: "Efeublatt im Licht (helles Grün)" }, "#6a8f45"),
+    tint("ivy-night", { en: "Ivy leaf in the shade (black-green)", de: "Efeublatt im Schatten (schwarzgrün)" }, "#1f3324"),
+    tint("ivy-dry-lit", { en: "Dry ivy leaf in the light (pale olive)", de: "Trockenes Efeublatt im Licht (helles Oliv)" }, "#8b8f5a"),
     tint("ivy-bronze", { en: "Ivy leaf bronzed by cold (bronze-purple)", de: "Kältebronziertes Efeublatt (bronze-violett)" }, "#5e4038"),
     tint("ivy-young", { en: "Young ivy leaf (light green, glossy)", de: "Junges Efeublatt (hellgrün, glänzend)" }, "#93b858"),
     tint("ivy-yellow", { en: "Old ivy leaf (yellow)", de: "Altes Efeublatt (gelb)" }, "#cdb84d"),
@@ -171,22 +164,26 @@ const season: Season = {
     tint("ivy-snow", { en: "Snow", de: "Schnee" }, "#f1f4f7", { emissivity: 0.97, solarAbsorptivity: 0.2 }),
   ],
   colours: { "ivy-leaf": "#355a30", "ivy-stem": "#6b5a47", "timber-c24": "#a08a68", "steel-s235": "#9ea3a6" },
-  tissues: [{ id: "leaves", title: { en: "Leaf mats and leaves", de: "Blattmatten und Blätter" }, materials: ["ivy-leaf"], regions: ["leaves-upper", "leaves-lower"], strokes: ["leaves-"], pivot: "centre" }],
+  tissues: [
+    { id: "leaves", title: { en: "Leaves", de: "Blätter" }, materials: ["ivy-leaf"], ids: ["leaf-mid"], pivot: "centre" },
+    { id: "leaves-lit", title: { en: "Leaves in the light", de: "Blätter im Licht" }, materials: ["ivy-leaf"], ids: ["leaf-lit"], pivot: "centre" },
+    { id: "leaves-dim", title: { en: "Leaves in the shade", de: "Blätter im Schatten" }, materials: ["ivy-leaf"], ids: ["leaf-dim", "mat-"], pivot: "centre" },
+  ],
   parts,
   stages: [
-    stage(plant, "winter-hue", leafy("ivy-winter"), { ...adult, umbels: look(1, [0.74, 0.86], ["ivy-berry-green", "ivy-berry-brown"]), "bronzed-leaves": look([0.45, 1]) }, { en: "Very dark mats, more and more leaves bronze-purple towards the exposed top; unripe green-brown berries on the top shoots.", de: "Sehr dunkle Matten, zur exponierten Oberkante hin immer mehr bronze-violette Blätter; unreife grünbraune Beeren an den oberen Trieben." }),
-    stage(plant, "ripe-berries", leafy(["ivy-winter", "ivy-leaf"]), { ...adult, umbels: look(1, [0.86, 1], ["ivy-berry-brown", "ivy-berry"]), "bronzed-leaves": look([1, 0.1]) }, { en: "Blue-black berries in globes above the dark leaves; the bronze fades as it warms.", de: "Blauschwarze Beeren in Kugeln über dem dunklen Laub; die Bronzefärbung vergeht mit der Wärme." }),
-    stage(plant, "new-shoots", leafy(["ivy-leaf", "ivy-flush"]), { ...adult, umbels: look([0.75, 0], 1, "ivy-berry"), "shoot-tips": look([0.12, 1], [0.6, 1]), "yellow-leaves": look([1, 0.25]) }, { en: "Light-green shoot tips all over the mats and along the trailing shoots; the last berries are taken by birds, a few old leaves yellow and drop.", de: "Hellgrüne Triebspitzen auf den ganzen Matten und an den hängenden Trieben; die letzten Beeren holen die Vögel, einzelne alte Blätter vergilben und fallen." }),
-    stage(plant, "summer-leaf", leafy(["ivy-flush", "ivy-leaf"]), { ...adult, "shoot-tips": look([1, 0], 1, ["ivy-young", "ivy-leaf"]), "yellow-leaves": look([0.25, 0]) }, { en: "The authored closed mats; the young leaves darken into them; no flowers.", de: "Die gezeichneten geschlossenen Matten; die jungen Blätter dunkeln in sie hinein; keine Blüten." }),
-    stage(plant, "flowering", leafy(["ivy-leaf", "ivy-deep"]), { ...adult, umbels: look([0.3, 1, 1], [0.76, 1, 1], ["ivy-flower-bud", "ivy-flower"]) }, { en: "Yellow-green globe umbels open on the adult shoots among their unlobed leaves.", de: "Gelbgrüne Kugeldolden öffnen sich an den Altersform-Trieben zwischen ihren ungelappten Blättern." }),
-    stage(plant, "green-fruit", leafy(["ivy-deep", "ivy-winter"]), { ...adult, umbels: look(1, [1, 0.74], ["ivy-flower", "ivy-berry-green"]), "bronzed-leaves": look([0, 0.45]) }, { en: "Flowers over: umbels of small hard green berries, deep-green foliage, the first leaves bronzing.", de: "Blüte vorbei: Dolden kleiner, harter grüner Beeren, sattgrünes Laub, erste Blätter bronzieren." }),
+    stage(plant, "winter-hue", leafy("ivy-winter", "ivy-deep", "ivy-night"), { ...adult, umbels: look(1, [0.74, 0.86], ["ivy-berry-green", "ivy-berry-brown"]), "bronzed-leaves": look([0.45, 1]) }, { en: "Very dark mats, more and more leaves bronze-purple towards the exposed top; unripe green-brown berries on the top shoots.", de: "Sehr dunkle Matten, zur exponierten Oberkante hin immer mehr bronze-violette Blätter; unreife grünbraune Beeren an den oberen Trieben." }),
+    stage(plant, "ripe-berries", leafy(["ivy-winter", "ivy-leaf"], ["ivy-deep", "ivy-flush"], ["ivy-night", "ivy-winter"]), { ...adult, umbels: look(1, [0.86, 1], ["ivy-berry-brown", "ivy-berry"]), "bronzed-leaves": look([1, 0.1]) }, { en: "Blue-black berries in globes above the dark leaves; the bronze fades as it warms.", de: "Blauschwarze Beeren in Kugeln über dem dunklen Laub; die Bronzefärbung vergeht mit der Wärme." }),
+    stage(plant, "new-shoots", leafy(["ivy-leaf", "ivy-flush"], ["ivy-flush", "ivy-bright"], ["ivy-winter", "ivy-deep"]), { ...adult, umbels: look([0.75, 0], 1, "ivy-berry"), "shoot-tips": look([0.12, 1], [0.6, 1]), "yellow-leaves": look([1, 0.25]) }, { en: "Light-green shoot tips all over the mats and along the trailing shoots; the last berries are taken by birds, a few old leaves yellow and drop.", de: "Hellgrüne Triebspitzen auf den ganzen Matten und an den hängenden Trieben; die letzten Beeren holen die Vögel, einzelne alte Blätter vergilben und fallen." }),
+    stage(plant, "summer-leaf", leafy(["ivy-flush", "ivy-leaf"], ["ivy-bright", "ivy-flush"], ["ivy-deep", "ivy-winter"]), { ...adult, "shoot-tips": look([1, 0], 1, ["ivy-young", "ivy-leaf"]), "yellow-leaves": look([0.25, 0]) }, { en: "The authored closed mats; the young leaves darken into them; no flowers.", de: "Die gezeichneten geschlossenen Matten; die jungen Blätter dunkeln in sie hinein; keine Blüten." }),
+    stage(plant, "flowering", leafy(["ivy-leaf", "ivy-deep"], ["ivy-flush", "ivy-leaf"], "ivy-winter"), { ...adult, umbels: look([0.3, 1, 1], [0.76, 1, 1], ["ivy-flower-bud", "ivy-flower"]) }, { en: "Yellow-green globe umbels open on the adult shoots among their unlobed leaves.", de: "Gelbgrüne Kugeldolden öffnen sich an den Altersform-Trieben zwischen ihren ungelappten Blättern." }),
+    stage(plant, "green-fruit", leafy(["ivy-deep", "ivy-winter"], ["ivy-leaf", "ivy-deep"], ["ivy-winter", "ivy-night"]), { ...adult, umbels: look(1, [1, 0.74], ["ivy-flower", "ivy-berry-green"]), "bronzed-leaves": look([0, 0.45]) }, { en: "Flowers over: umbels of small hard green berries, deep-green foliage, the first leaves bronzing.", de: "Blüte vorbei: Dolden kleiner, harter grüner Beeren, sattgrünes Laub, erste Blätter bronzieren." }),
   ],
   weather: {
     snow: { tissues: {}, parts: ["snow"], notes: { en: "Snow ridges on the top of the mats and the posts, shelves on single leaves; the leaves stay.", de: "Schneegrate auf der Oberkante der Matten und den Pfosten, Polster auf einzelnen Blättern; das Laub bleibt." } },
-    drought: { tissues: { leaves: { share: 1, size: 1, material: "ivy-dry" } }, parts: ["yellow-leaves"], notes: { en: "The mats turn dull olive and old leaves yellow.", de: "Die Matten werden matt oliv, alte Blätter vergilben." } },
-    frost: { tissues: { leaves: { share: 1, size: 1, material: "ivy-winter" } }, parts: ["bronzed-leaves"], notes: { en: "Hard frost darkens the leaves and bronzes the exposed ones; nothing is shed.", de: "Strenger Frost dunkelt das Laub und bronziert die exponierten Blätter; nichts fällt ab." } },
+    drought: { tissues: { leaves: { share: 1, size: 1, material: "ivy-dry" }, "leaves-lit": { share: 1, size: 1, material: "ivy-dry-lit" }, "leaves-dim": { share: 1, size: 1, material: "ivy-deep" } }, parts: ["yellow-leaves"], notes: { en: "The mats turn dull olive and old leaves yellow.", de: "Die Matten werden matt oliv, alte Blätter vergilben." } },
+    frost: { tissues: { leaves: { share: 1, size: 1, material: "ivy-winter" }, "leaves-lit": { share: 1, size: 1, material: "ivy-deep" }, "leaves-dim": { share: 1, size: 1, material: "ivy-night" } }, parts: ["bronzed-leaves"], notes: { en: "Hard frost darkens the leaves and bronzes the exposed ones; nothing is shed.", de: "Strenger Frost dunkelt das Laub und bronziert die exponierten Blätter; nichts fällt ab." } },
   },
-  swatches: swatches({ "ivy-leaf": "leaf", "ivy-stem": "wood", "timber-c24": "timber", "steel-s235": "steel", "ivy-winter": "leaf", "ivy-deep": "leaf", "ivy-flush": "leaf", "ivy-bronze": "bronze", "ivy-young": "young", "ivy-yellow": "yellow", "ivy-dry": "dry", "ivy-adult-leaf": "leaf", "ivy-shoot": "brown", "ivy-flower-bud": "young", "ivy-flower": "yellow", "ivy-berry-green": "young", "ivy-berry-brown": "brown", "ivy-berry": "berry", "ivy-snow": "snow" }),
+  swatches: swatches({ "ivy-leaf": "leaf", "ivy-stem": "wood", "timber-c24": "timber", "steel-s235": "steel", "ivy-winter": "leaf", "ivy-deep": "leaf", "ivy-flush": "leaf", "ivy-bronze": "bronze", "ivy-bright": "young", "ivy-night": "leaf", "ivy-dry-lit": "dry", "ivy-young": "young", "ivy-yellow": "yellow", "ivy-dry": "dry", "ivy-adult-leaf": "leaf", "ivy-shoot": "brown", "ivy-flower-bud": "young", "ivy-flower": "yellow", "ivy-berry-green": "young", "ivy-berry-brown": "brown", "ivy-berry": "berry", "ivy-snow": "snow" }),
 };
 
 const written = writeSeason(plant, season, process.argv[2]);

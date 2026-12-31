@@ -1,0 +1,65 @@
+[
+  {
+    "stage": "guest",
+    "path": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🖇️underlay-kit/🔤️stroke-font/🦀️.rs",
+    "before": "d0206210b3650fae67815dc44934bb129161b43d99c89ef9ae74eec1bf5c9798",
+    "after": "a52a94e799c5081ff5745410f03e052d7034706305d377af6683dddd39797a22",
+    "source": "object"
+  },
+  {
+    "stage": "guest",
+    "path": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🖇️underlay-kit/〰️paths/🦀️.rs",
+    "before": "2b8fb6c71809f0f3f598cec30adba842c951417d1efc1a478ddbf66e95d62946",
+    "after": "594ca6b4b9a5612c645d09a959c3c68353638cae4862d113e19c054dacf2e4c9",
+    "source": "object"
+  },
+  {
+    "stage": "guest",
+    "path": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🖇️underlay-kit/📦️packages/🦀️rust/Cargo.toml",
+    "before": "95d5aafdbb62e09496104ed7e96e6c2361f45584843d17efc56915404889f953",
+    "after": "8a651b430a30497742d0381c8ce46dac636fc5fbcda01d72a093ba50e860b52a",
+    "source": "object"
+  },
+  {
+    "stage": "guest",
+    "path": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🖇️underlays/🦀️.rs",
+    "before": "1629798c64b4e8e5ca1c0484548f37fec99c1361cfd614cb43fe7241183d955e",
+    "after": "6fd6d461309eccbe90bf50afad1b9535de0aec4083bb81fbb69901bc1aeb95d2",
+    "source": "object"
+  },
+  {
+    "stage": "guest",
+    "path": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/📄️sheets/🖇️vectors/🦀️.rs",
+    "before": "ca7a5125a5f06f6be30496b82e8b5dba1745b2624f041b44a6bfcdbba1fa10b2",
+    "after": "af76039b231d70245d5771f1284292ff2a0ca356b716cae29fbbc479a62ab4ba",
+    "source": "object"
+  },
+  {
+    "stage": "guest",
+    "path": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🖇️underlays/🧪️tests/🔬️unit/🦀️.rs",
+    "before": "82ec77d0e46da681d313d754b3f4b47980efaf9e4bba4964ecca04faf70e778b",
+    "after": "7ab29cbc9620892f9e798900fce91f1f88cfff942e4cf0b1eb9f2460acc625de",
+    "source": "object"
+  },
+  {
+    "stage": "guest",
+    "path": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🖇️underlay-kit/🧪️tests/🔬️unit/🦀️.rs",
+    "before": "37eddf07c43407469c9cee13af091462bab9017e992fef7d8ed5f03920fe6727",
+    "after": "21b37665b215115ce8e3d97470085bc97e38018ac2a9047d399fda8f74d7f49b",
+    "source": "object"
+  },
+  {
+    "stage": "guest",
+    "path": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🖇️underlay-kit/🧪️tests/🔬️unit/🧫️font-cursor.json",
+    "before": null,
+    "after": "97ab04783942b968093b525582cb6446bef4534a92f4871494df0000a1f58f83",
+    "source": "object"
+  },
+  {
+    "stage": "guest",
+    "path": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🖇️underlay-kit/🧪️tests/🔬️unit/🧫️font-cursor.schema.json",
+    "before": null,
+    "after": "462d3d548ec62646946e08e257722b91882a48d2ad9c82ddcc70aa4fb1ce5d5e",
+    "source": "object"
+  }
+]

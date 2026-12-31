@@ -4,7 +4,7 @@ const ITEMS_PER_CLOCK = 64;
 
 /** ⌛️ One cancellable run of work that hands the thread back about every four milliseconds. */
 export class Slices {
-  private readonly signal?: AbortSignal;
+  readonly signal?: AbortSignal;
   private started = performance.now();
   private items = 0;
 
@@ -36,7 +36,7 @@ export class Slices {
   }
 
   /** 🚰️ Runs a yielding scan to its result. */
-  async drain<T>(scan: Generator<void, T>): Promise<T> {
+  async drain<T>(scan: Generator<unknown, T>): Promise<T> {
     let step = scan.next();
     while (!step.done) {
       if (this.spent()) await this.pause();

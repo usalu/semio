@@ -15,7 +15,7 @@
 // #region 🔌️Adapters
 import { FRAMEWORK_PANEL_TAB_HISTORY_ID, HISTORY_EDIT_ARG_GENERATION, HISTORY_EDIT_ARG_MUTATION_ID, HISTORY_EDIT_ARG_STORE, historyEntryLabelText, historyReprojectionStatus, type ActionDescriptor, type HistoryEditActionId, type HistoryEntry, type HistoryReprojection, type HistoryTimeTravel, type HistoryTimeTravelReview, type HistoryTimeTravelStage, type ShellLocale } from "@semio-tech/framework";
 import type { ArtifactPresenceHistoryEdit } from "@semio-tech/framework/replication";
-import { ariaKeyshortcutsText, DisabledReasonHint, findPanelTabInDock, findPanelTabPath, Icon, resolveControlKeybindingRaw, SHELL_KEYBINDINGS, Surface, useControlKeybinding, useUiKeybindingsByControlId, type PanelDock, type PanelTabNode, type PresencePeer, type UiTranslationKey, sharedBorderlessBoxProps } from "@semio-tech/ui-react";
+import { ariaKeyshortcutsText, DisabledReasonHint, findPanelTabInDock, findPanelTabPath, Icon, resolveControlKeybindingRaw, SHELL_KEYBINDINGS, SharedBorderRow, Surface, useControlKeybinding, useUiKeybindingsByControlId, type PanelDock, type PanelTabNode, type PresencePeer, type UiTranslationKey, sharedBorderlessBoxProps } from "@semio-tech/ui-react";
 import { useEffect, useId, useRef, type ReactElement } from "../../⚛️react-port/🟦️.ts";
 import type { ShellAction } from "../../🐚️Shell/🎛️shell-actions/🟦️.ts";
 import { HISTORY_REFUSAL_LABEL_KEYS, historyRefusalCodeV1 } from "../🛣️route-and-chrome/🟦️.tsx";
@@ -435,7 +435,8 @@ function TimeTravelBandControl({ entry, shortcut, onPress }: { readonly entry: T
       type="button"
       id={entry.controlId}
       {...sharedBorderlessBoxProps}
-      className={refused ? "inline-flex min-h-large min-w-large cursor-not-allowed items-center justify-center px-tiny opacity-50" : "inline-flex min-h-large min-w-large items-center justify-center px-tiny underline"}
+      className={refused ? "inline-flex min-h-large min-w-large cursor-not-allowed items-center justify-center px-single opacity-50 pointer-coarse:min-h-11 pointer-coarse:min-w-11" : "inline-flex min-h-large min-w-large items-center justify-center px-single underline pointer-coarse:min-h-11 pointer-coarse:min-w-11"}
+      data-shared-border-cell=""
       data-semio-time-travel-control={entry.control}
       aria-disabled={refused ? true : undefined}
       aria-describedby={refused ? reasonId : undefined}
@@ -446,7 +447,7 @@ function TimeTravelBandControl({ entry, shortcut, onPress }: { readonly entry: T
     </button>
   );
   return (
-    <DisabledReasonHint id={reasonId} reason={entry.disabledBy === null ? undefined : String(shellLabel(entry.disabledBy))}>
+    <DisabledReasonHint bare id={reasonId} reason={entry.disabledBy === null ? undefined : String(shellLabel(entry.disabledBy))}>
       {button}
     </DisabledReasonHint>
   );
@@ -485,11 +486,13 @@ export function TimeTravelBand({ session, terminology, locale, controllerId, onA
       {text.outcome === null ? null : <span data-semio-time-travel-outcome={session.worst}>{text.outcome}</span>}
       {text.accepted === null ? null : <span data-semio-time-travel-accepted="">{text.accepted}</span>}
       {text.fault === null ? null : <span data-semio-time-travel-fault={session.fault}>{text.fault}</span>}
-      <span className="contents" aria-live="off" data-semio-time-travel-controls="">
-        {controls.map((entry) => (
-          <TimeTravelBandControl key={entry.control} entry={entry} shortcut={ariaKeyshortcutsText(chord(entry.control))} onPress={() => dispatch(entry.control)} />
-        ))}
-      </span>
+      {controls.length === 0 ? null : (
+        <SharedBorderRow as="span" wrap className="min-w-0 max-w-full" aria-live="off" data-semio-time-travel-controls="">
+          {controls.map((entry) => (
+            <TimeTravelBandControl key={entry.control} entry={entry} shortcut={ariaKeyshortcutsText(chord(entry.control))} onPress={() => dispatch(entry.control)} />
+          ))}
+        </SharedBorderRow>
+      )}
     </Surface>
   );
 }
@@ -528,9 +531,11 @@ export function HistoryReprojectionStatus({ reprojection, locale, sessionOpen, c
       </span>
       {phase === "progress" && status.total > 0 ? <progress data-semio-history-reprojection-progress="" value={status.done} max={status.total} aria-label={status.title} aria-valuetext={status.text} /> : null}
       {control === null ? null : (
-        <button type="button" {...sharedBorderlessBoxProps} className="inline-flex min-h-large min-w-large items-center justify-center px-tiny underline" data-semio-history-reprojection-control={control} onClick={() => onAction({ controllerId, action: TIME_TRAVEL_VERBS[control], args: {} })}>
-          {shellLabel(`ui.timeTravel.${control}`)}
-        </button>
+        <SharedBorderRow as="span" className="min-w-0 max-w-full">
+          <button type="button" {...sharedBorderlessBoxProps} data-shared-border-cell="" className="inline-flex min-h-large min-w-large items-center justify-center px-single underline pointer-coarse:min-h-11 pointer-coarse:min-w-11" data-semio-history-reprojection-control={control} onClick={() => onAction({ controllerId, action: TIME_TRAVEL_VERBS[control], args: {} })}>
+            {shellLabel(`ui.timeTravel.${control}`)}
+          </button>
+        </SharedBorderRow>
       )}
     </Surface>
   );

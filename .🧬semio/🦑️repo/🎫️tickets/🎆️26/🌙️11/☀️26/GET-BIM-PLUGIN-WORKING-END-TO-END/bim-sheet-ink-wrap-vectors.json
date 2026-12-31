@@ -1,0 +1,61 @@
+[
+  {
+    "input": "",
+    "most": 3,
+    "limit": 2,
+    "expected": [
+      ""
+    ]
+  },
+  {
+    "input": " \t\n ",
+    "most": 3,
+    "limit": 1,
+    "expected": [
+      ""
+    ]
+  },
+  {
+    "input": "A short claim",
+    "most": 5,
+    "limit": 2,
+    "expected": [
+      "A",
+      "short"
+    ]
+  },
+  {
+    "input": "first  zubehör 🧱",
+    "most": 4,
+    "limit": 3,
+    "expected": [
+      "firs",
+      "t",
+      "zube"
+    ]
+  },
+  {
+    "input": "Tür Nord Süd",
+    "most": 8,
+    "limit": 2,
+    "expected": [
+      "Tür Nord",
+      "Süd"
+    ]
+  },
+  {
+    "input": "text",
+    "most": 0,
+    "limit": 0,
+    "expected": []
+  },
+  {
+    "input": "🧱🧱🧱äö",
+    "most": 2,
+    "limit": 2,
+    "expected": [
+      "🧱🧱",
+      "🧱ä"
+    ]
+  }
+]

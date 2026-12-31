@@ -1,0 +1,229 @@
+{
+  "cases": [
+    {
+      "name": "inside",
+      "part": [
+        20,
+        10,
+        30
+      ],
+      "translation": [
+        10,
+        10,
+        10
+      ],
+      "rotation": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "target": [
+        100,
+        80,
+        60
+      ],
+      "volume": 6000
+    },
+    {
+      "name": "half outside",
+      "part": [
+        20,
+        10,
+        30
+      ],
+      "translation": [
+        90,
+        10,
+        10
+      ],
+      "rotation": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "target": [
+        100,
+        80,
+        60
+      ],
+      "volume": 3000
+    },
+    {
+      "name": "outside",
+      "part": [
+        20,
+        10,
+        30
+      ],
+      "translation": [
+        110,
+        10,
+        10
+      ],
+      "rotation": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "target": [
+        100,
+        80,
+        60
+      ],
+      "volume": 0
+    },
+    {
+      "name": "touch",
+      "part": [
+        20,
+        10,
+        30
+      ],
+      "translation": [
+        100,
+        10,
+        10
+      ],
+      "rotation": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "target": [
+        100,
+        80,
+        60
+      ],
+      "volume": 0
+    },
+    {
+      "name": "rotated half turn",
+      "part": [
+        20,
+        10,
+        30
+      ],
+      "translation": [
+        10,
+        10,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        1,
+        0
+      ],
+      "target": [
+        100,
+        80,
+        60
+      ],
+      "volume": 3000
+    },
+    {
+      "name": "quarter turn",
+      "part": [
+        20,
+        10,
+        30
+      ],
+      "translation": [
+        10,
+        0,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0.7071067811865476,
+        0.7071067811865476
+      ],
+      "target": [
+        100,
+        80,
+        60
+      ],
+      "volume": 6000
+    },
+    {
+      "name": "oblique contained",
+      "part": [
+        20,
+        10,
+        30
+      ],
+      "translation": [
+        10,
+        10,
+        10
+      ],
+      "rotation": [
+        0,
+        0,
+        0.3826834323650898,
+        0.9238795325112867
+      ],
+      "target": [
+        100,
+        80,
+        60
+      ],
+      "volume": 6000
+    },
+    {
+      "name": "centered forty-five degrees",
+      "part": [
+        1,
+        1,
+        1
+      ],
+      "translation": [
+        0.5,
+        -0.20710678118654757,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0.3826834323650898,
+        0.9238795325112867
+      ],
+      "target": [
+        1,
+        1,
+        1
+      ],
+      "volume": 0.8284271247461903
+    },
+    {
+      "name": "three-axis oblique",
+      "part": [
+        2,
+        1.5,
+        1.3
+      ],
+      "translation": [
+        -0.2,
+        0.15,
+        0.1
+      ],
+      "rotation": [
+        0.2,
+        0.3,
+        0.1,
+        0.9
+      ],
+      "target": [
+        1,
+        1,
+        1
+      ],
+      "volume": 0.8609791138785184
+    }
+  ]
+}

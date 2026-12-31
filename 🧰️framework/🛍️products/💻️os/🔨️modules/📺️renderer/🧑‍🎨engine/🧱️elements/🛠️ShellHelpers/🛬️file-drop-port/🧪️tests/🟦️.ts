@@ -8,7 +8,7 @@ import { readSelectedFilesBoundedV1 } from "../../🔩️plumbing/📥️downloa
 import { installNaturalFileDropV1 } from "../../../🏛️ShellHost/🛬️natural-file-drop/🟦️.ts";
 import companionCases from "./🧫️fixtures/🧊️model-companions.json";
 import sets from "./🧫️fixtures/🔣️.json";
-import { acceptsDroppedSetMemberV1, DROPPED_FILE_ARG, droppedSetMaximumV1, FILE_DROP_SET_ARG, FILE_DROP_SET_DOCUMENTS_ARG, droppedFileImportEffectV1, droppedSetNoticeTextV1, fileDropPortV1, importDroppedFilesV1, takeDroppedPickV1, takesDroppedSetV1, withDroppedPickV1 } from "../🟦️.ts";
+import { acceptsDroppedSetMemberV1, DROPPED_FILE_ARG, droppedDocumentSetLimitV1, droppedSetMaximumV1, FILE_DROP_SET_ARG, FILE_DROP_SET_DOCUMENTS_ARG, droppedFileImportEffectV1, droppedSetNoticeTextV1, fileDropPortV1, importDroppedFilesV1, takeDroppedPickV1, takesDroppedSetV1, withDroppedPickV1 } from "../🟦️.ts";
 
 const { lookup } = createRequire(import.meta.url)("mime-types") as { lookup: (name: string) => string | false };
 const command = { id: "importModel", args: [{ id: declaration.typesArg, schema: { kind: "string", options: declaration.accept.map((value) => ({ value })) } }, { id: declaration.bytesArg, schema: { kind: "number", max: declaration.maximumBytes } }] };
@@ -16,6 +16,24 @@ const app = { controllerId: "studio", commands: [{ id: "paste" }], modes: [{ com
 const port = { action: "importModel", accept: declaration.accept, maximumBytes: declaration.maximumBytes };
 
 describe("the file drop port", () => {
+  it("shares the selected mode's document-set limit with the chooser", () => {
+    const file = { name: "chair.glb", type: "" };
+    const types = { id: FILE_DROP_SET_DOCUMENTS_ARG, schema: { options: [{ value: ".glb" }] } };
+    const bound = (max: number, documents: readonly unknown[]) => ({ ...command, args: [
+      ...command.args, { id: FILE_DROP_SET_ARG, schema: { max } }, ...documents,
+    ] });
+    const withCommand = (selected: ReturnType<typeof bound>) => ({
+      ...app, modes: [{ commands: [selected] }],
+    }) as unknown as AppDefinition;
+    const valid = withCommand(bound(4096, [types]));
+    expect(droppedDocumentSetLimitV1(valid, command.id)).toBe(4096);
+    expect(fileDropPortV1(valid, file)?.maximumSetBytes).toBe(4096);
+    expect(droppedDocumentSetLimitV1(valid, "paste")).toBeUndefined();
+    expect(droppedDocumentSetLimitV1(withCommand(bound(4096, [])), command.id)).toBeUndefined();
+    expect(droppedDocumentSetLimitV1(withCommand(bound(4096, [{ ...types, schema: { options: [] } }])), command.id)).toBeUndefined();
+    expect(droppedDocumentSetLimitV1(withCommand(bound(4096.5, [types])), command.id)).toBeUndefined();
+  });
+
   it("takes the files the shared fixture names", () => {
     for (const row of declaration.files) expect(fileDropPortV1(app, { name: row.name, type: row.mime }), row.name).toEqual(row.taken ? port : undefined);
     expect(fileDropPortV1({ ...app, modes: [] } as AppDefinition, { name: "chair.glb", type: "" })).toBeUndefined();

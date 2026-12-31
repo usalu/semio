@@ -1,0 +1,8 @@
+{
+  "columns": 100,
+  "spacing": 3,
+  "capacity": 10000,
+  "visiblePrefixes": [45, 136, 1024, 4000, 10000],
+  "movedSlot": 0,
+  "movedPosition": [500, 500, 0]
+}

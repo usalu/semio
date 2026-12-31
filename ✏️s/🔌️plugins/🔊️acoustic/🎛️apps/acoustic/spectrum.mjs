@@ -2,6 +2,7 @@ import { renderImpulseResponse } from "./audio.mjs";
 
 /** 🎧️ Renders the room response once, then delegates the spectrum to a cancellable worker. */
 export function createSpectrumController({
+  kind = "spectrum",
   onChange,
   render = renderImpulseResponse,
   workerFactory = () => new Worker(new URL("./spectrum.worker.js", import.meta.url), { type: "module" }),
@@ -48,7 +49,10 @@ export function createSpectrumController({
       worker.onerror = () => finish(job, { status: "error", progress: 0 });
       worker.onmessageerror = worker.onerror;
       publish({ status: "running", progress: 0.25 });
-      if (active === job) worker.postMessage({ left, right, sampleRate: impulse.sampleRate }, [left.buffer, right.buffer]);
+      const onsetSeconds = kind === "correlation"
+        ? Math.min(...(Array.isArray(pairs) ? pairs : [pairs]).map((pair) => pair.direct.delay))
+        : undefined;
+      if (active === job) worker.postMessage({ kind, left, right, sampleRate: impulse.sampleRate, onsetSeconds }, [left.buffer, right.buffer]);
     } catch {
       finish(job, { status: "error", progress: 0 });
     }
@@ -71,5 +75,15 @@ export function createSpectrumController({
 export function frequencyResponseCsv({ sampleRate, resolutionHz, bands }) {
   const header = "frequency_hz,left_db_re_unity,right_db_re_unity,sample_rate_hz,fft_resolution_hz";
   const rows = bands.map(({ frequencyHz, leftDb, rightDb }) => [frequencyHz, leftDb, rightDb, sampleRate, resolutionHz].join(","));
+  return [header, ...rows, ""].join("\r\n");
+}
+
+/** 📐 Exports windowed interaural correlation and signed lag for each rendered band. */
+export function binauralCorrelationCsv({ sampleRate, onsetSeconds, durationSeconds, bands }) {
+  const header = "frequency_hz,early_iacc,early_lag_ms,late_iacc,late_lag_ms,full_iacc,full_lag_ms,sample_rate_hz,onset_s,duration_s";
+  const values = (peak) => peak ? [peak.coefficient, peak.lagSeconds * 1000] : ["", ""];
+  const rows = bands.map(({ frequencyHz, early, late, full }) =>
+    [frequencyHz, ...values(early), ...values(late), ...values(full), sampleRate, onsetSeconds, durationSeconds].join(",")
+  );
   return [header, ...rows, ""].join("\r\n");
 }

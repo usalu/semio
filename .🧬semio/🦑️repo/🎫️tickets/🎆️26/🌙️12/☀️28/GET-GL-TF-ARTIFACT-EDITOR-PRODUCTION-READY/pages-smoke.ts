@@ -10,7 +10,7 @@ import { NodeIO, type Root } from "@gltf-transform/core";
 import { KHRMaterialsClearcoat, KHRMaterialsEmissiveStrength } from "@gltf-transform/extensions";
 import { unzipSync, zipSync } from "fflate";
 import { validateBytes } from "gltf-validator";
-import { chromium, type Browser, type Locator, type Page } from "playwright";
+import type { Browser, Locator, Page } from "playwright";
 import sharp from "sharp";
 import deepLink from "./pages-deep-link.json" with { type: "json" };
 import sourceEdit from "./pages-source-input.json" with { type: "json" };
@@ -26,6 +26,16 @@ import { makeTexturedStrokes } from "./pages-stroke-textures.ts";
 import { makeVariantFixture } from "./pages-variant-fixture.ts";
 import { makeRigOwnerInputs } from "./pages-rig-owner-input.ts";
 import { makeSkinPagesInput } from "./pages-skin-fixture.ts";
+import { makeLargeThumbnailInputs } from "./large-scene-thumbnail-oracle.ts";
+import { makeOpaqueGlbInput } from "./opaque-glb-proof.ts";
+import { comparePunctualLightFrames } from "./pages-light-pixels.ts";
+import responsiveLaw from "./pages-responsive-law.json" with { type: "json" };
+
+const managedBrowserCache = resolve(".🧬semio/🦑️repo/⚡️cache/tools/ms-playwright");
+if (!process.env.PLAYWRIGHT_BROWSERS_PATH && existsSync(managedBrowserCache)) {
+  process.env.PLAYWRIGHT_BROWSERS_PATH = managedBrowserCache;
+}
+const { chromium } = await import("playwright");
 
 const distributionModule = resolve("🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🚚️distribution");
 const siteModule = resolve(distributionModule, "🌐️static-site");
@@ -644,6 +654,30 @@ async function verifySceneAuthoring(page: Page, initial: Uint8Array) {
   console.log(JSON.stringify({ stage: "scene-authoring", camera: sceneAuthoring.camera.projection, light: sceneAuthoring.light.kind }));
 }
 
+async function verifyKeyboardCameraWithSelection(page: Page) {
+  const panel = page.getByLabel("Position X", { exact: true });
+  const world = page.locator(".semio-world-3d-host").first();
+  const attribute = "data-viewport-camera-json";
+  const camera = async () => JSON.parse((await world.getAttribute(attribute))!) as { position: number[]; target: number[] };
+  const waitForMove = async (previous: number[], field: "position" | "target") => {
+    await page.waitForFunction(({ previous, field, attribute }) => {
+      const reading = document.querySelector(".semio-world-3d-host")?.getAttribute(attribute);
+      return reading !== null && reading !== undefined && JSON.stringify(JSON.parse(reading)[field]) !== JSON.stringify(previous);
+    }, { previous, field, attribute }, { timeout: 15_000 });
+  };
+  await panel.waitFor({ timeout: 20_000 });
+  const baseline = await downloadModel(page, "glb");
+  const original = await camera();
+  await world.press("Alt+ArrowRight");
+  await waitForMove(original.position, "position");
+  const orbited = await camera();
+  assert.deepEqual(orbited.target, original.target);
+  await world.press("Alt+Shift+ArrowUp");
+  await waitForMove(orbited.target, "target");
+  await panel.waitFor({ timeout: 20_000 });
+  assert.deepEqual(await downloadModel(page, "glb"), baseline);
+}
+
 async function verifyPictureReplacement(page: Page, input: Awaited<ReturnType<typeof makeTexturedStrokes>>) {
   const image = page.getByText("Stroke base", { exact: true }).first();
   if (!await image.isVisible()) await page.getByText("Resources", { exact: true }).first().click({ timeout: 20_000 });
@@ -651,6 +685,7 @@ async function verifyPictureReplacement(page: Page, input: Awaited<ReturnType<ty
   const stale = await chooseFile(page, "Replace from a file");
 
   await page.getByText(input.name, { exact: true }).first().click({ timeout: 20_000 });
+  await verifyKeyboardCameraWithSelection(page);
   const position = page.getByLabel("Position X", { exact: true });
   const revisedX = 0.25;
   await position.fill(String(revisedX), { timeout: 20_000 });
@@ -781,17 +816,22 @@ async function verifyRigOwnerAfterOpen(page: Page) {
   const camera = toolbar.getByRole("combobox", { name: "Camera", exact: true });
   const time = toolbar.getByRole("slider", { name: "Time" });
   const play = toolbar.getByRole("button", { name: "Play (Space)", exact: true });
+  const clips = toolbar.getByRole("combobox", { name: "Animation clip", exact: true });
   await open(before);
+  await clips.getByText(`${before.spec.name} (1)`, { exact: true }).waitFor({ timeout: 20_000 });
+  await clips.click({ timeout: 20_000 });
+  await page.getByRole("option", { name: `${before.spec.name} (2)`, exact: true }).click({ timeout: 20_000 });
   await camera.click({ timeout: 20_000 });
   await page.getByRole("option", { name: before.spec.camera, exact: true }).click({ timeout: 20_000 });
   await time.press("End");
+  assert.equal(Number(await time.getAttribute("aria-valuenow")), before.durations[1]);
   await toolbar.getByRole("button", { name: "Previous frame", exact: true }).click();
   assert.ok(Number(await time.getAttribute("aria-valuenow")) > 0);
   await play.click();
   await toolbar.getByRole("button", { name: "Pause (Space)", exact: true }).waitFor({ timeout: 20_000 });
 
   await open(after);
-  await toolbar.getByRole("combobox", { name: "Animation clip", exact: true }).getByText(after.spec.name, { exact: true }).waitFor({ timeout: 20_000 });
+  await clips.getByText(after.spec.name, { exact: true }).waitFor({ timeout: 20_000 });
   await play.waitFor({ timeout: 20_000 });
   await camera.getByText("Free view", { exact: true }).waitFor({ timeout: 20_000 });
   assert.equal(Number(await time.getAttribute("aria-valuenow")), 0);
@@ -974,9 +1014,347 @@ async function verifyInlineExportCancellation(page: Page) {
   }
 }
 
+async function verifyMaterialAndLightPreview(page: Page) {
+  const file = resolve(gltf, "🚪️io/🎬️scene-assembly/🧪️tests/🧫️fixtures/material-light.gltf");
+  await (await chooseFile(page)).setFiles(file);
+  await page.getByText("SpotNode", { exact: true }).first().waitFor({ timeout: 45_000 });
+  await page.waitForFunction(() => {
+    type Material = {
+      alphaMode?: string;
+      alphaCutoff?: number;
+      baseColor?: number[];
+      unlit?: boolean;
+      textureCoordinates?: Record<string, number>;
+      textureTransforms?: Record<string, { offset: number[]; scale: number[]; rotation: number }>;
+    };
+    const host = document.querySelector(".semio-world-3d-host");
+    const rows = JSON.parse(host?.getAttribute("data-meshes-json") ?? "[]") as { id: string; material?: Material }[];
+    const unlit = rows.find(row => row.id === "mesh-0-0")?.material;
+    const lit = rows.find(row => row.id === "mesh-1-0")?.material;
+    const transform = unlit?.textureTransforms?.baseColorTexture;
+    return unlit?.unlit === true && unlit.alphaMode === "MASK" && unlit.alphaCutoff === 0.4
+      && unlit.textureCoordinates?.baseColorTexture === 1
+      && transform?.offset[0] === 0.4375 && transform.offset[1] === 0.125
+      && transform?.scale[0] === 0.5 && transform.scale[1] === 0.75
+      && transform.rotation === 0.5
+      && lit?.unlit !== true && lit?.alphaMode === "BLEND" && lit.baseColor?.[3] === 0.6
+      && lit.textureCoordinates?.baseColorTexture === 0;
+  }, undefined, { timeout: 20_000 });
+  const world = page.locator(".semio-world-3d-host").first();
+  const canvas = world.locator("canvas").first();
+  const materialPixels = (await renderedTextureSamples(canvas, "green")).size;
+  const lighting = page.getByRole("combobox", { name: "Lighting", exact: true });
+  if (!await lighting.isVisible()) await page.getByText("View", { exact: true }).first().click({ timeout: 20_000 });
+  const previousLighting = (await lighting.innerText()).trim();
+  const chooseLighting = async (label: string) => {
+    await lighting.click({ timeout: 20_000 });
+    await page.getByRole("option", { name: label, exact: true }).click({ timeout: 20_000 });
+  };
+  await chooseLighting("Lights of the file");
+  await page.getByText("SpotNode", { exact: true }).first().click({ timeout: 20_000 });
+  await page.getByText("View from: Front", { exact: true }).click({ timeout: 20_000 });
+  const intensity = page.getByLabel("Intensity", { exact: true });
+  if (!await intensity.isVisible()) await page.getByRole("tab", { name: "Inspector", exact: true }).click({ timeout: 20_000 });
+  const initialIntensity = await intensity.inputValue({ timeout: 20_000 });
+  assert.equal(Number(initialIntensity), 12);
+
+  const setIntensity = async (value: string) => {
+    await intensity.fill(value, { timeout: 20_000 });
+    await intensity.press("Enter");
+    await intensity.blur();
+    await page.evaluate(async () => {
+      for (let frame = 0; frame < 4; frame++) await new Promise(requestAnimationFrame);
+    });
+  };
+  const extent = 96;
+  const sample = async () => sharp(await canvas.screenshot({ timeout: 5_000 }))
+    .resize(extent, extent, { fit: "fill" }).removeAlpha().raw().toBuffer();
+  const cameraAttribute = "data-viewport-camera-json";
+  await setIntensity("0");
+  await renderedTextureSamples(canvas, "green");
+  const camera = await world.getAttribute(cameraAttribute);
+  assert.ok(camera);
+  const dark = await sample();
+  await setIntensity("120");
+  const deadline = performance.now() + 20_000;
+  let response = { litPixels: 0, greenPixels: 0, stableGreenPixels: 0 };
+  do {
+    const illuminated = await sample();
+    assert.equal(await world.getAttribute(cameraAttribute), camera, "Editing a light moved the preview camera");
+    response = comparePunctualLightFrames(dark, illuminated, extent);
+    if (response.litPixels >= 12 && response.greenPixels >= 24
+      && response.stableGreenPixels >= 0.9 * response.greenPixels) break;
+  } while (performance.now() < deadline);
+  assert.ok(response.litPixels >= 12 && response.greenPixels >= 24
+    && response.stableGreenPixels >= 0.9 * response.greenPixels, `The spotlight did not illuminate the lit triangle with a stable unlit control: ${JSON.stringify(response)}`);
+  await setIntensity(initialIntensity);
+  await chooseLighting(previousLighting);
+  console.log(JSON.stringify({ stage: "material-light-preview", ...response }));
+  return materialPixels;
+}
+
+async function verifyResponsiveWorkbench(page: Page) {
+  const desktop = page.viewportSize();
+  assert.ok(desktop);
+  const baseline = await downloadModel(page, "glb");
+  const canvas = page.locator(".semio-world-3d-host canvas").first();
+  const panel = page.getByRole("button", { name: responsiveLaw.panelAccessibleName, exact: true });
+  const sheet = page.locator('[data-panel="mobilePanel"]');
+  const resize = async (size: { width: number; height: number }) => {
+    await page.setViewportSize(size);
+    await page.waitForFunction(({ width, height }) => matchMedia(`(width: ${width}px) and (height: ${height}px)`).matches, size);
+    await waitForMeshes(page, responsiveLaw.viewportMeshCount);
+  };
+  const measure = async (minimumWidthRatio: number) => {
+    const pixels = (await renderedTextureSamples(canvas, "green")).size;
+    const geometry = await canvas.evaluate(element => {
+      const bounds = element.getBoundingClientRect();
+      return { width: bounds.width, height: bounds.height, viewportWidth: innerWidth, documentWidth: document.documentElement.scrollWidth };
+    });
+    assert.ok(geometry.width >= geometry.viewportWidth * minimumWidthRatio && geometry.height > 100, JSON.stringify(geometry));
+    assert.ok(geometry.documentWidth <= geometry.viewportWidth + 1, JSON.stringify(geometry));
+    return { ...geometry, renderedPixels: pixels };
+  };
+
+  await resize(responsiveLaw.phone);
+  await panel.waitFor({ state: "visible", timeout: 20_000 });
+  if (await sheet.isVisible()) {
+    await panel.tap({ timeout: 20_000 });
+    await sheet.waitFor({ state: "hidden", timeout: 20_000 });
+  }
+  await panel.tap({ timeout: 20_000 });
+  await sheet.waitFor({ state: "visible", timeout: 20_000 });
+  assert.equal(await panel.getAttribute("aria-pressed"), "true");
+  assert.ok(await canvas.evaluate(element => element.closest("[inert]") !== null));
+  await panel.tap({ timeout: 20_000 });
+  await sheet.waitFor({ state: "hidden", timeout: 20_000 });
+
+  await panel.focus();
+  await panel.press("Space");
+  await sheet.waitFor({ state: "visible", timeout: 20_000 });
+  await page.keyboard.press("Escape");
+  await sheet.waitFor({ state: "hidden", timeout: 20_000 });
+  assert.equal(await panel.getAttribute("aria-pressed"), "false");
+  assert.ok(await panel.evaluate(element => document.activeElement === element));
+  assert.ok(await canvas.evaluate(element => element.closest("[inert]") === null));
+
+  const phone = await measure(responsiveLaw.phoneMinimumCanvasWidthRatio);
+  await resize(responsiveLaw.tablet);
+  await panel.waitFor({ state: "hidden", timeout: 20_000 });
+  const tablet = await measure(responsiveLaw.tabletMinimumCanvasWidthRatio);
+  const { name, interactionId, initialX, updatedX } = responsiveLaw.edit;
+  await page.getByText(name, { exact: true }).first().tap({ timeout: 20_000 });
+  const positionX = page.getByLabel("Position X", { exact: true });
+  if (!await positionX.isVisible()) await page.getByRole("tab", { name: "Inspector", exact: true }).tap({ timeout: 20_000 });
+  const waitForX = (x: number) => page.waitForFunction(({ interactionId, x }) => {
+    const world = document.querySelector(".semio-world-3d-host");
+    const instances = JSON.parse(world?.getAttribute("data-instances-json") ?? "[]") as { interactionId: string; matrix: number[] }[];
+    return instances.some(instance => instance.interactionId === interactionId && Math.abs(instance.matrix[12]! - x) < 0.0005);
+  }, { interactionId, x }, { timeout: 20_000 });
+  await waitForX(initialX);
+  await positionX.fill(String(updatedX), { timeout: 20_000 });
+  await positionX.press("Enter");
+  await positionX.blur();
+  await waitForX(updatedX);
+  await page.keyboard.press("ControlOrMeta+z");
+  await waitForX(initialX);
+  await resize(desktop);
+  assert.deepEqual(await downloadModel(page, "glb"), baseline);
+  const result = { phone, tablet };
+  console.log(JSON.stringify({ stage: "responsive-workbench", ...result }));
+  return result;
+}
+
+async function gpuInstancingInput() {
+  const fixture = await Bun.file(resolve(gltf, "🚪️io/🎬️scene-assembly/🧪️tests/🧫️fixtures/gpu-instancing.json")).json() as {
+    document: Record<string, unknown>;
+    sceneOrigins: [number, number, number][];
+  };
+  return { ...fixture, buffer: Buffer.from(JSON.stringify(fixture.document)) };
+}
+
+async function verifyGpuInstancing(page: Page) {
+  const input = await gpuInstancingInput();
+  await (await chooseFile(page)).setFiles({
+    name: "gpu-instancing.gltf",
+    mimeType: "model/gltf+json",
+    buffer: input.buffer,
+  });
+  const selectedNode = page.getByText("GPU rack specimens", { exact: true }).first();
+  await selectedNode.waitFor({ timeout: 45_000 });
+  const waitForPlacements = async (delta: number) => {
+    await page.waitForFunction(({ origins, delta }) => {
+      const host = document.querySelector(".semio-world-3d-host");
+      const rows = JSON.parse(host?.getAttribute("data-instances-json") ?? "[]") as {
+        id: string;
+        interactionId: string;
+        matrix: number[];
+      }[];
+      return rows.length === origins.length
+        && new Set(rows.map(row => row.id)).size === rows.length
+        && rows.filter(row => row.interactionId === "node-1").length === 2
+        && rows.some(row => row.interactionId === "node-2")
+        && rows.every((row, i) => row.matrix.slice(12, 15).every((value, axis) =>
+          Math.abs(value - origins[i]![axis]! - (axis === 0 ? delta : 0)) < 0.0005));
+    }, { origins: input.sceneOrigins, delta }, { timeout: 20_000 });
+  };
+  await waitForPlacements(0);
+  await selectedNode.click();
+  const x = page.getByLabel("Position X", { exact: true });
+  await x.fill("1", { timeout: 20_000 });
+  await x.press("Enter");
+  await x.blur();
+  await waitForPlacements(1);
+  await page.keyboard.press("ControlOrMeta+z");
+  await waitForPlacements(0);
+  await page.keyboard.press("ControlOrMeta+Shift+z");
+  await waitForPlacements(1);
+  const copy = Buffer.from(await downloadModel(page, "glb"));
+  const validation = await validateBytes(copy, { format: "glb" });
+  assert.equal(validation.issues.numErrors, 0, JSON.stringify(validation.issues.messages));
+  const exported = JSON.parse(copy.subarray(20, 20 + copy.readUInt32LE(12)).toString()) as {
+    extensionsRequired: string[];
+    nodes: { name?: string; translation?: number[]; extensions?: Record<string, { attributes: Record<string, number> }> }[];
+  };
+  const node = exported.nodes.find(row => row.name === "GPU rack specimens");
+  assert.equal(node?.translation?.[0], 1);
+  assert.ok(exported.extensionsRequired.includes("EXT_mesh_gpu_instancing"));
+  assert.deepEqual(Object.keys(node?.extensions?.EXT_mesh_gpu_instancing?.attributes ?? {}).sort(), ["ROTATION", "SCALE", "TRANSLATION", "_ID"]);
+}
+
+async function verifyOpaqueGlbExport(page: Page) {
+  const { container, opaque, fixture } = await makeOpaqueGlbInput();
+  await (await chooseFile(page)).setFiles({
+    name: "opaque.glb", mimeType: "model/gltf-binary", buffer: container,
+  });
+  const warning = page.getByText("This model includes content from a GLB with unrecognized chunks. Exported copies omit those chunks. Keep the original GLB.", { exact: true }).first();
+  await warning.waitFor({ timeout: 45_000 });
+  await waitForMeshes(page, 1);
+  const surface = await page.locator(".semio-world-3d-host").first().boundingBox();
+  assert.ok(surface && surface.height >= 100, "The warning must leave room for the viewport");
+  await page.getByText(fixture.title, { exact: true }).first().click({ timeout: 20_000 });
+  const position = page.getByLabel("Position X", { exact: true });
+  await position.fill("0.25", { timeout: 20_000 });
+  await position.press("Enter");
+  await position.blur();
+  await warning.waitFor({ timeout: 20_000 });
+  const downloadEvents: string[] = [];
+  const capture = (file: { suggestedFilename(): string }) => downloadEvents.push(file.suggestedFilename());
+  page.on("download", capture);
+  try {
+    await page.getByText("Save as .glb", { exact: true }).click({ timeout: 20_000 });
+    await page.getByText(/This model contains GLB data the editor cannot export/).first().waitFor({ timeout: 20_000 });
+    assert.deepEqual(downloadEvents, []);
+    const copy = Buffer.from(await downloadModel(page, "glb", "Export GLB copy"));
+    assert.deepEqual(downloadEvents, ["model.glb"]);
+    const validation = await validateBytes(copy, { format: "glb" });
+    assert.equal(validation.issues.numErrors, 0, JSON.stringify(validation.issues.messages));
+    assert.ok(!validation.issues.messages.some(issue => issue.code === "GLB_UNKNOWN_CHUNK_TYPE"));
+    assert.equal(copy.indexOf(opaque), -1);
+    const root = (await new NodeIO().readBinary(copy)).getRoot();
+    assert.deepEqual(root.listAnimations().map(clip => clip.getName()), [fixture.spec.name, fixture.spec.name]);
+    assert.equal(root.listNodes().find(node => node.getName() === fixture.title)?.getTranslation()[0], 0.25);
+    assert.deepEqual(container.subarray(-opaque.length), opaque);
+    const textCopy = await downloadModel(page, "gltf", "Export glTF copy");
+    assert.deepEqual(downloadEvents, ["model.glb", "model.gltf"]);
+    const textValidation = await validateBytes(textCopy, { format: "gltf" });
+    assert.equal(textValidation.issues.numErrors, 0, JSON.stringify(textValidation.issues.messages));
+    const textDocument = JSON.parse(new TextDecoder().decode(textCopy));
+    assert.deepEqual(textDocument.animations.map((clip: { name: string }) => clip.name), [fixture.spec.name, fixture.spec.name]);
+    assert.equal(textDocument.nodes.find((node: { name: string }) => node.name === fixture.title)?.translation?.[0], 0.25);
+  } finally { page.off("download", capture); }
+  await (await chooseFile(page)).setFiles({
+    name: "ordinary.glb", mimeType: "model/gltf-binary", buffer: Buffer.from(fixture.bytes),
+  });
+  await warning.waitFor({ timeout: 45_000, state: "hidden" });
+  await downloadModel(page, "glb");
+  await (await chooseFile(page, "Import into scene")).setFiles({
+    name: "opaque-import.glb", mimeType: "model/gltf-binary", buffer: container,
+  });
+  await warning.waitFor({ timeout: 45_000 });
+  await waitForMeshes(page, 2);
+  const added = await new NodeIO().readBinary(await downloadModel(page, "glb", "Export GLB copy"));
+  assert.equal(added.getRoot().listAnimations().length, 4);
+  await page.keyboard.press("ControlOrMeta+z");
+  await warning.waitFor({ timeout: 20_000, state: "hidden" });
+  const undone = await new NodeIO().readBinary(await downloadModel(page, "glb"));
+  assert.equal(undone.getRoot().listAnimations().length, 2);
+  await page.keyboard.press("ControlOrMeta+Shift+z");
+  await warning.waitFor({ timeout: 20_000 });
+  await waitForMeshes(page, 2);
+}
+
+async function embeddedPictureInput() {
+  const fixture = await Bun.file(resolve(gltf, "👁️viewer/🧩️surface/🖼️thumbnail/🧪️tests/🔬️unit/scene-thumbnail.json")).json() as {
+    embedded: { bytes: string; rgba: number[]; headers: { value: string; encoding: "percent" | "base64" }[] };
+  };
+  const { bytes, rgba, headers } = fixture.embedded;
+  const png = Buffer.from(bytes, "base64");
+  const percent = Array.from(png, byte => "%" + byte.toString(16).padStart(2, "0")).join("");
+  const document = await Bun.file(resolve(naturalFixtures, "triangle.gltf")).json();
+  const images = headers.map(({ value, encoding }, index) => ({
+    name: `Embedded thumbnail ${index + 1}`,
+    uri: value + "," + (encoding === "percent" ? percent : bytes),
+  }));
+  const marker = "Embedded thumbnail specimen";
+  document.nodes[0].name = marker;
+  document.images = images;
+  return { document, images, marker, png, rgba };
+}
+
+async function verifyEmbeddedPictureThumbnails(page: Page) {
+  const { document, images, marker, rgba } = await embeddedPictureInput();
+  await (await chooseFile(page)).setFiles({
+    name: "embedded-pictures.gltf",
+    mimeType: "model/gltf+json",
+    buffer: Buffer.from(JSON.stringify(document)),
+  });
+  await page.getByText(marker, { exact: true }).first().waitFor({ timeout: 45_000 });
+  await waitForMeshes(page, 1);
+  const first = page.getByText(images[0]!.name, { exact: true }).first();
+  if (!await first.isVisible()) await page.getByText("Resources", { exact: true }).first().click({ timeout: 20_000 });
+  for (const { name } of images) {
+    await page.getByText(name, { exact: true }).first().click({ timeout: 20_000 });
+    const thumbnail = page.getByRole("img", { name, exact: true }).and(page.locator("img[src^='data:image/png;base64,']")).first();
+    const pixel = await thumbnail.evaluate(async element => {
+      if (!(element instanceof HTMLImageElement)) throw new Error("Missing embedded thumbnail");
+      await element.decode();
+      const canvas = window.document.createElement("canvas");
+      canvas.width = canvas.height = 1;
+      const context = canvas.getContext("2d");
+      if (!context) throw new Error("Missing thumbnail pixel context");
+      context.drawImage(element, 0, 0);
+      return Array.from(context.getImageData(0, 0, 1, 1).data);
+    }, undefined, { timeout: 20_000 });
+    assert.deepEqual(pixel, rgba, name);
+  }
+}
+
+async function verifyLargePictureThumbnails(page: Page) {
+  for (const input of await makeLargeThumbnailInputs()) {
+    await (await chooseFile(page)).setFiles({
+      name: `large-picture-${input.format}.glb`, mimeType: "model/gltf-binary", buffer: Buffer.from(input.glb),
+    });
+    await page.getByText(input.name, { exact: true }).first().waitFor({ timeout: 45_000 });
+    await waitForMeshes(page, 1);
+    const image = page.getByText(input.imageName, { exact: true }).first();
+    if (!await image.isVisible()) await page.getByText("Resources", { exact: true }).first().click({ timeout: 20_000 });
+    await image.click({ timeout: 20_000 });
+    const thumbnail = page.getByRole("img", { name: input.imageName, exact: true }).and(page.locator("img[src^='blob:']")).first();
+    const result = await thumbnail.evaluate(async element => {
+      if (!(element instanceof HTMLImageElement)) throw new Error("Missing texture image");
+      await element.decode();
+      const bytes = await (await fetch(element.currentSrc)).arrayBuffer();
+      const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", bytes));
+      return { size: [element.naturalWidth, element.naturalHeight], digest: [...digest] };
+    }, undefined, { timeout: 20_000 });
+    assert.deepEqual(result, { size: [input.side, input.side], digest: [...createHash("sha256").update(input.bytes).digest()] });
+  }
+}
+
 async function verifyLargeReopen(browser: Browser, origin: string) {
   const { largeReopenInputs, verifyLargeReopenExport } = await import("./pages-large-fixture.ts");
-  const context = await browser.newContext({ locale: "en-US", acceptDownloads: true });
+  const context = await browser.newContext({ locale: "en-US", acceptDownloads: true, hasTouch: true });
   try {
     const page = await context.newPage();
     const { errors, failedRequests } = observePage(page, origin);
@@ -990,6 +1368,12 @@ async function verifyLargeReopen(browser: Browser, origin: string) {
     const variantPixels = await verifyVariantPages(page);
   const extendedSkin = await verifyExtendedSkin(page);
     await verifyRigOwnerAfterOpen(page);
+    await verifyGpuInstancing(page);
+    const materialPreviewPixels = await verifyMaterialAndLightPreview(page);
+    await verifyResponsiveWorkbench(page);
+    await verifyOpaqueGlbExport(page);
+    await verifyLargePictureThumbnails(page);
+    await verifyEmbeddedPictureThumbnails(page);
     const basisu = await basisuInput(basisuFixture);
     const chooser = await chooseFile(page);
     const basisuStart = performance.now();
@@ -1081,7 +1465,7 @@ async function verifyLargeReopen(browser: Browser, origin: string) {
     }
     assert.deepEqual(errors, []);
     assert.deepEqual(failedRequests, []);
-    return { demoReadyMs, webpTexturePixels, cameraProjections, texturedStrokePixels, variantPixels, extendedSkin, meshoptFallbackPixels, basisuReadyMs, cancelledReadPercent, supersededReadPercent, cancelledExport, cases };
+    return { demoReadyMs, webpTexturePixels, materialPreviewPixels, cameraProjections, texturedStrokePixels, variantPixels, extendedSkin, meshoptFallbackPixels, basisuReadyMs, cancelledReadPercent, supersededReadPercent, cancelledExport, cases };
   } finally {
     await context.close();
   }
@@ -1117,14 +1501,19 @@ function observeServedFiles(
   return () => ({ ...served, wasm: [...wasm] });
 }
 
+/** 🧭️ Opens the same Chromium runtime for the release smoke and its standalone probe. */
+function launchSmokeBrowser() {
+  return chromium.launch({
+    headless: true,
+    channel: existsSync(chromium.executablePath()) ? undefined : "chrome",
+  });
+}
+
 async function smoke(folder: string, shellOnly: boolean, filesByPath: ReadonlyMap<string, { bytes: number }>) {
   const { server, origin } = await serveStaticSite(folder);
   let online = true;
   try {
-    const browser = await chromium.launch({
-      headless: true,
-      channel: existsSync(chromium.executablePath()) ? undefined : "chrome",
-    });
+    const browser = await launchSmokeBrowser();
     try {
       const context = await browser.newContext({ locale: "en-US", acceptDownloads: true });
       const page = await context.newPage();
@@ -1558,6 +1947,24 @@ if (process.argv[2] === "--check-morph-input") {
   await assert.rejects(verifyMorphExport(fixture.reference, fixture, fixture.law.editedSamples));
   await assert.rejects(verifyMorphExport(fixture.bytes, fixture, fixture.law.samples));
   console.log(JSON.stringify({ stage: "morph-input-checked", bytes: fixture.bytes.length, archiveBytes: buffer.length }));
+} else if (process.argv[2] === "--check-gpu-instancing-input") {
+  const input = await gpuInstancingInput();
+  const validation = await validateBytes(input.buffer, { format: "gltf" });
+  assert.equal(validation.issues.numErrors, 0, JSON.stringify(validation.issues.messages));
+  console.log(JSON.stringify({ stage: "gpu-instancing-input-checked", placements: input.sceneOrigins.length }));
+} else if (process.argv[2] === "--check-embedded-picture-input") {
+  const { images, png, rgba } = await embeddedPictureInput();
+  for (const { uri } of images) {
+    const [header, payload] = uri.split(",", 2);
+    assert.ok(header && payload);
+    const bytes = /;base64$/i.test(header)
+      ? Buffer.from(payload, "base64")
+      : Buffer.from(payload.replaceAll("%", ""), "hex");
+    assert.deepEqual(bytes, png);
+    const pixels = await sharp(bytes).ensureAlpha().raw().toBuffer();
+    assert.deepEqual([...pixels], rgba);
+  }
+  console.log(JSON.stringify({ stage: "embedded-picture-input-checked", images: images.length }));
 } else if (process.argv[2] === "--check-rig-owner-input") {
   const inputs = await makeRigOwnerInputs();
   console.log(JSON.stringify({ stage: "rig-owner-input-checked", glbBytes: inputs.map(input => input.bytes.byteLength) }));
@@ -1656,6 +2063,13 @@ if (process.argv[2] === "--check-morph-input") {
   await invalidZip();
 } else if (process.argv[2] === "--check-corrupt-input") {
   await corruptGlTfInputs();
+} else if (process.argv[2] === "--check-browser-runtime") {
+  const browser = await launchSmokeBrowser();
+  try {
+    console.log(JSON.stringify({ version: browser.version(), pinned: existsSync(chromium.executablePath()) }));
+  } finally {
+    await browser.close();
+  }
 } else if (process.argv[2] === "--check-publication") {
   await verifyPublication(resolve(process.argv[3] ?? "../gltf.semio-tech.com"), process.argv[4] === "--shell-only");
 } else {

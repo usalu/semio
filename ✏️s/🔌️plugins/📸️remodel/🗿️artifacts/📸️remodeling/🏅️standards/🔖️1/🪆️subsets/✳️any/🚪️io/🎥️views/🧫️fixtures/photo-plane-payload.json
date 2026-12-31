@@ -1,0 +1,53 @@
+{
+  "width": 1,
+  "height": 1,
+  "rgba": [
+    224,
+    91,
+    36,
+    255
+  ],
+  "valid": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGN4EK3yHwAF3QJfAPlI/wAAAABJRU5ErkJggg==",
+  "invalidIdatCrc": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGN4EK3yHwAF3QJfAPlI/gAAAABJRU5ErkJggg==",
+  "invalidBindingFallbackCameraIds": [
+    "cam-0",
+    "cam-1"
+  ],
+  "galleryThumbnailCases": [
+    {
+      "asset": "persisted-preview",
+      "source": "gallery-original-unavailable",
+      "field": "valid",
+      "ready": true
+    },
+    {
+      "asset": "bad-persisted-preview",
+      "source": "gallery-original-unavailable-corrupt",
+      "field": "invalidIdatCrc",
+      "ready": false
+    }
+  ],
+  "downsizedGalleryThumbnail": {
+    "width": 2,
+    "height": 1,
+    "valid": "iVBORw0KGgoAAAANSUhEUgAAAAIAAAABCAYAAAD0In+KAAAAEUlEQVR4AWM0cov6n5KSwgAADicC/zzdOfgAAAAASUVORK5CYII=",
+    "requestedEdge": 1,
+    "expectedRgba": [
+      100,
+      120,
+      140,
+      255
+    ]
+  },
+  "transientViewerPreview": {
+    "sources": [
+      "transient-view-original-a",
+      "transient-view-original-b"
+    ],
+    "preparedSource": "transient-view-original-a",
+    "replacementSource": "transient-view-replacement",
+    "visible": [
+      "cam-0"
+    ]
+  }
+}

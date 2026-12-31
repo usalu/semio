@@ -1,0 +1,51 @@
+[
+  {
+    "name": "fresh",
+    "build": false,
+    "pack": false,
+    "expected": [
+      "build",
+      "package"
+    ],
+    "valid": true
+  },
+  {
+    "name": "resume after native build",
+    "build": true,
+    "pack": false,
+    "expected": [
+      "package"
+    ],
+    "valid": true
+  },
+  {
+    "name": "completed artifacts",
+    "build": true,
+    "pack": true,
+    "expected": [],
+    "valid": true
+  },
+  {
+    "name": "ownerless package",
+    "build": false,
+    "pack": true,
+    "expected": [],
+    "valid": false
+  },
+  {
+    "name": "mismatched built source",
+    "build": true,
+    "pack": false,
+    "foreign": "build",
+    "expected": [],
+    "valid": false
+  },
+  {
+    "name": "mismatched package",
+    "build": true,
+    "pack": true,
+    "foreign": "package",
+    "expected": [],
+    "valid": false
+  }
+]

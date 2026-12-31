@@ -14,7 +14,35 @@ CREATE TABLE nest2d_rules (
  start_corner TEXT NOT NULL,
  work_limit TEXT,
  seed TEXT NOT NULL,
- spacing_ieee754_bits INTEGER NOT NULL, spacing_numeric_class TEXT NOT NULL, kerf_ieee754_bits INTEGER NOT NULL, kerf_numeric_class TEXT NOT NULL
+ search_lanes INTEGER CHECK(search_lanes BETWEEN 1 AND 16),
+ curve_tolerance REAL,
+ linear_gap REAL,
+ spacing_ieee754_bits INTEGER NOT NULL, spacing_numeric_class TEXT NOT NULL, kerf_ieee754_bits INTEGER NOT NULL, kerf_numeric_class TEXT NOT NULL,
+ curve_tolerance_ieee754_bits INTEGER, curve_tolerance_numeric_class TEXT,
+ linear_gap_ieee754_bits INTEGER, linear_gap_numeric_class TEXT
+);
+CREATE TABLE nest2d_linear_vertex (
+ id INTEGER PRIMARY KEY,
+ rules_id INTEGER NOT NULL REFERENCES nest2d_rules(id),
+ ordinal INTEGER NOT NULL CHECK(ordinal>=0),
+ x REAL,
+ y REAL,
+ x_ieee754_bits INTEGER NOT NULL, x_numeric_class TEXT NOT NULL, y_ieee754_bits INTEGER NOT NULL, y_numeric_class TEXT NOT NULL
+);
+CREATE TABLE nest2d_linear_element (
+ id INTEGER PRIMARY KEY,
+ rules_id INTEGER NOT NULL REFERENCES nest2d_rules(id),
+ ordinal INTEGER NOT NULL CHECK(ordinal>=0),
+ part_id TEXT NOT NULL,
+ copy_index INTEGER NOT NULL CHECK(copy_index>=0),
+ start_x REAL,
+ start_y REAL,
+ end_x REAL,
+ end_y REAL,
+ pinned_distance REAL,
+ start_x_ieee754_bits INTEGER NOT NULL, start_x_numeric_class TEXT NOT NULL, start_y_ieee754_bits INTEGER NOT NULL, start_y_numeric_class TEXT NOT NULL,
+ end_x_ieee754_bits INTEGER NOT NULL, end_x_numeric_class TEXT NOT NULL, end_y_ieee754_bits INTEGER NOT NULL, end_y_numeric_class TEXT NOT NULL,
+ pinned_distance_ieee754_bits INTEGER, pinned_distance_numeric_class TEXT
 );
 CREATE TABLE nest2d_part (
  id INTEGER PRIMARY KEY,
@@ -115,4 +143,26 @@ CREATE TABLE nest2d_placement (
  mirrored INTEGER NOT NULL CHECK(mirrored IN (0,1)),
  pinned INTEGER NOT NULL CHECK(pinned IN (0,1)),
  x_ieee754_bits INTEGER NOT NULL, x_numeric_class TEXT NOT NULL, y_ieee754_bits INTEGER NOT NULL, y_numeric_class TEXT NOT NULL, angle_ieee754_bits INTEGER NOT NULL, angle_numeric_class TEXT NOT NULL
+);
+
+CREATE TABLE nest2d_waiting_reservation (
+ id INTEGER PRIMARY KEY,
+ document_id INTEGER NOT NULL REFERENCES nest2d_document(id),
+ ordinal INTEGER NOT NULL CHECK(ordinal>=0),
+ part_id TEXT NOT NULL,
+ copy_index INTEGER NOT NULL CHECK(copy_index>=0)
+);
+
+CREATE TABLE nest2d_linear_result (
+ id INTEGER PRIMARY KEY, document_id INTEGER NOT NULL REFERENCES nest2d_document(id), kind TEXT NOT NULL CHECK(kind IN ('sealed','stage')),
+ source TEXT NOT NULL, run_id TEXT NOT NULL, placement_total INTEGER, unplaced_total INTEGER,
+ CHECK((kind='sealed' AND placement_total IS NULL AND unplaced_total IS NULL) OR (kind='stage' AND placement_total BETWEEN 0 AND 4294967295 AND unplaced_total BETWEEN 0 AND 4294967295))
+);
+CREATE TABLE nest2d_linear_result_placement (
+ id INTEGER PRIMARY KEY, result_id INTEGER NOT NULL REFERENCES nest2d_linear_result(id), ordinal INTEGER NOT NULL CHECK(ordinal>=0), part_id TEXT NOT NULL, copy_index INTEGER NOT NULL CHECK(copy_index>=0),
+ distance REAL, x REAL, y REAL, angle REAL,
+ distance_ieee754_bits INTEGER NOT NULL, distance_numeric_class TEXT NOT NULL, x_ieee754_bits INTEGER NOT NULL, x_numeric_class TEXT NOT NULL, y_ieee754_bits INTEGER NOT NULL, y_numeric_class TEXT NOT NULL, angle_ieee754_bits INTEGER NOT NULL, angle_numeric_class TEXT NOT NULL
+);
+CREATE TABLE nest2d_linear_result_unplaced (
+ id INTEGER PRIMARY KEY, result_id INTEGER NOT NULL REFERENCES nest2d_linear_result(id), ordinal INTEGER NOT NULL CHECK(ordinal>=0), part_id TEXT NOT NULL, copy_index INTEGER NOT NULL CHECK(copy_index>=0)
 );

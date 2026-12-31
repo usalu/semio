@@ -1,0 +1,11 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["operation", "sequence", "commands", "readyFrameHex"],
+  "properties": {
+    "operation": { "type": "string", "pattern": "^[0-9]+$" },
+    "sequence": { "type": "integer", "minimum": 1 },
+    "commands": { "type": "array", "minItems": 3, "maxItems": 3, "items": { "type": "object", "additionalProperties": false, "required": ["kind", "hex"], "properties": { "kind": { "enum": ["PollDocumentArchiveLoad", "CancelDocumentArchiveLoad", "AcknowledgeDocumentArchiveLoad"] }, "hex": { "type": "string", "pattern": "^[0-9a-f]+$" } } } },
+    "readyFrameHex": { "type": "string", "pattern": "^[0-9a-f]+$" }
+  }
+}

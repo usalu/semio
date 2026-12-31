@@ -468,6 +468,22 @@ describe("narrow panel sheet", () => {
     ? { ...tab, kind: "branch", icon: Layers, children: tab.children.map(leaf) }
     : leaf(tab));
 
+  it("folds the empty body while keeping explicit Tool choices interactive", () => {
+    const toolTabs: PanelTabNode[] = [{
+      kind: "branch", id: "tool", name: "Tool", icon: Layers,
+      children: [{ kind: "leaf", id: "tool.fill", name: "Fill", icon: Layers, trees: [], explicitSelection: true }],
+    }];
+    const sheet = render(<Layout mobile canvas={<div />} mobilePanel={{ visible: true, tabs: toolTabs }} />);
+    const host = sheet.container.querySelector('[data-panel="mobilePanel"]');
+    expect(host?.getAttribute("data-active-tab-id")).toBe("tool");
+    expect(host?.classList.contains("bottom-0")).toBe(false);
+    expect(host?.querySelector('[data-slot="mobile-panel-content"]')).toBeNull();
+    fireEvent.click(sheet.container.querySelector('[data-tab-id="tool.fill"]')!);
+    expect(host?.getAttribute("data-active-tab-id")).toBe("tool.fill");
+    expect(host?.classList.contains("bottom-0")).toBe(true);
+    expect(host?.querySelector('[data-slot="mobile-panel-content"]')).not.toBeNull();
+  });
+
   it("uses the displayed order and restores the last selected child without a controlled path", () => {
     const changed = vi.fn();
     const sheet = render(<Layout mobile canvas={<div />} mobilePanel={{ visible: true, tabs, onActiveTabPathChange: changed }} />);

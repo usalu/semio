@@ -1,0 +1,80 @@
+[
+  {
+    "name": "sole panel",
+    "windowId": null,
+    "windows": [
+      {
+        "id": "left",
+        "kind": "workpiece"
+      }
+    ],
+    "target": "left"
+  },
+  {
+    "name": "ambiguous panel",
+    "windowId": null,
+    "windows": [
+      {
+        "id": "left",
+        "kind": "workpiece"
+      },
+      {
+        "id": "right",
+        "kind": "workpiece"
+      }
+    ],
+    "target": null
+  },
+  {
+    "name": "no workpiece",
+    "windowId": null,
+    "windows": [
+      {
+        "id": "other",
+        "kind": "other"
+      }
+    ],
+    "target": null
+  },
+  {
+    "name": "addressed instance",
+    "windowId": "right",
+    "windows": [
+      {
+        "id": "left",
+        "kind": "workpiece"
+      },
+      {
+        "id": "right",
+        "kind": "workpiece"
+      }
+    ],
+    "target": "right"
+  },
+  {
+    "name": "wrong kind",
+    "windowId": "other",
+    "windows": [
+      {
+        "id": "left",
+        "kind": "workpiece"
+      },
+      {
+        "id": "other",
+        "kind": "other"
+      }
+    ],
+    "target": null
+  },
+  {
+    "name": "stale address",
+    "windowId": "missing",
+    "windows": [
+      {
+        "id": "left",
+        "kind": "workpiece"
+      }
+    ],
+    "target": null
+  }
+]

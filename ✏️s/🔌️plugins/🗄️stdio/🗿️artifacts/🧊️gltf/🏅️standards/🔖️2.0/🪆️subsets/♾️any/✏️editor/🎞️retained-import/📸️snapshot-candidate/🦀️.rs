@@ -81,6 +81,7 @@ impl SnapshotCandidate {
         document: &mut Option<GltfDocument>,
         buffers: &mut Option<Vec<Vec<u8>>>,
         form: GltfSourceForm,
+        omitted_opaque_glb_chunks: bool,
         cx: &mut StepContext<'_>,
     ) -> Result<bool, OriginalTurnFailure> {
         cx.original_source_parent()?;
@@ -129,7 +130,7 @@ impl SnapshotCandidate {
                         document: document.take().expect("confirmed original document"),
                         buffers: buffers.take().expect("confirmed original resources"),
                         source_form: form,
-                    };
+                     omitted_opaque_glb_chunks };
                     Ok((snapshot, RetainedCloneProgress { copied_items: 1, copied_bytes: copy, retained_capacity_bytes: capacity, ..Default::default() }))
                 })();
                 RetainedWorkOutcome { result, work: 1 }

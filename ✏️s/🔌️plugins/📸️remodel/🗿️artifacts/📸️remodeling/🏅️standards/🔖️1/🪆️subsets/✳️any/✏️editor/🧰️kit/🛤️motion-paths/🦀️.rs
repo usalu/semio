@@ -70,9 +70,7 @@ pub fn is_metric(scene: &RemodelingSnapshot) -> bool {
 
 /// 🎥️ The registered camera of one frame, `None` where the frame was not registered.
 pub fn frame_camera<'a>(scene: &'a RemodelingSnapshot, stream_id: &str, frame_index: u32) -> Option<&'a CameraPosePreview> {
-    let ordinal = scene.streams.iter().position(|stream| stream.id == stream_id)? as u64;
-    let id = format!("cam-{}", (ordinal << 32) | u64::from(frame_index));
-    scene.results.trajectory.as_ref()?.poses.iter().find(|pose| pose.camera_id == id)
+    scene.reconstructed_camera_for(stream_id, frame_index)
 }
 
 /// ⏭️ The frame after `current` and how long to show `current`; `None` at the end of the stream.

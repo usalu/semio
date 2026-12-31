@@ -3,18 +3,19 @@
 use super::native_stored_download::{StoredDownloadContent, StoredDownloadEntry};
 use super::native_stored_zip::{stage_current_stored_zip, StagedStoredZip};
 use semio_framework_blob_port::scoped_byte_read::ByteReadScope;
+use semio_framework_deflate::zip_archive::bundle::BundleBudget;
 use semio_framework_replication_mutation::{parse_address_text, parse_byte_file_url, ByteReference};
 use std::{future::Future, path::Path};
 
 const MAXIMUM_PLAN: usize = 256 * 1024;
-const MAXIMUM_ARCHIVE: u64 = 3 * 1024 * 1024;
+const MAXIMUM_ARCHIVE: usize = 3 * 1024 * 1024;
 const MAXIMUM_INLINE_MEMBER: u64 = 750_000;
 
 enum Content { Text(String), Bytes(Vec<u8>), Reference(ByteReference) }
 struct Entry { path: String, content: Content }
 
 /// 🗂 A fully bounded plan whose byte references still require current-actor authorization.
-pub struct NativeRetainedZipPlan { revision: [u8; 32], entries: Vec<Entry> }
+pub struct NativeRetainedZipPlan { revision: [u8; 32], entries: Vec<Entry>, archive_bytes: usize }
 
 fn safe_path(path: &str) -> bool {
     if path.is_empty() || path.len() > 256 || !path.bytes().all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'.' | b'_' | b'/' | b'-')) { return false; }
@@ -41,7 +42,7 @@ impl NativeRetainedZipPlan {
         let rows = object.get("entries").and_then(serde_json::Value::as_array).filter(|rows| !rows.is_empty() && rows.len() <= 33).ok_or(invalid)?;
         let mut entries = Vec::with_capacity(rows.len());
         let mut names: Vec<String> = Vec::new();
-        let mut archive = 22u64;
+        let mut budget = BundleBudget::default();
         for row in rows {
             let row = row.as_object().filter(|row| row.len() == 2).ok_or(invalid)?;
             let path = row.get("path").and_then(serde_json::Value::as_str).filter(|path| safe_path(path)).ok_or(invalid)?;
@@ -59,10 +60,11 @@ impl NativeRetainedZipPlan {
                 (Content::Reference(reference), reference.byte_size)
             } else { return Err(invalid); };
             if !matches!(&content, Content::Reference(_)) && size > MAXIMUM_INLINE_MEMBER { return Err("retained-zip.extent"); }
-            archive = archive.checked_add(92 + 2 * path.len() as u64).and_then(|value| value.checked_add(size)).filter(|value| *value <= MAXIMUM_ARCHIVE).ok_or("retained-zip.extent")?;
+            let size = usize::try_from(size).map_err(|_| "retained-zip.extent")?;
+            budget.admit(path.len(), size, MAXIMUM_ARCHIVE).map_err(|_| "retained-zip.extent")?;
             entries.push(Entry { path: path.to_owned(), content });
         }
-        Ok(Self { revision, entries })
+        Ok(Self { revision, entries, archive_bytes: budget.archive_bytes() })
     }
 
     /// 🔐 Stages only after the caller's exact actor query authorizes this plan's current revision.
@@ -72,7 +74,7 @@ impl NativeRetainedZipPlan {
         let entries: Vec<_> = self.entries.iter().map(|entry| StoredDownloadEntry { path: &entry.path, content: match &entry.content {
             Content::Text(text) => StoredDownloadContent::Text(text), Content::Bytes(bytes) => StoredDownloadContent::Bytes(bytes), Content::Reference(reference) => StoredDownloadContent::Reference(*reference),
         }}).collect();
-        stage_current_stored_zip(directory, &entries, scope, current, MAXIMUM_ARCHIVE, MAXIMUM_ARCHIVE, 2048, cancelled, progress, query).await
+        stage_current_stored_zip(directory, &entries, scope, current, MAXIMUM_ARCHIVE as u64, self.archive_bytes as u64, 2048, cancelled, progress, query).await
     }
 }
 
@@ -100,9 +102,9 @@ mod tests {
             "version":1,"revision":"04".repeat(32),
             "entries":[{"path":"catalog.json","text":"{}"},{"path":path,"reference":format!("semio-blob:{}:{size}b","a".repeat(64))}]
         }).to_string();
-        let allowance = MAXIMUM_ARCHIVE - 22 - 2 * 92 - 2 * (path.len() + "catalog.json".len()) as u64 - 2;
+        let allowance = MAXIMUM_ARCHIVE - 22 - 2 * 92 - 2 * (path.len() + "catalog.json".len()) - 2;
         assert!(NativeRetainedZipPlan::parse(&plan(1_440_388), "catalog.zip", "application/zip").is_ok());
-        assert!(NativeRetainedZipPlan::parse(&plan(allowance), "catalog.zip", "application/zip").is_ok());
+        assert_eq!(NativeRetainedZipPlan::parse(&plan(allowance), "catalog.zip", "application/zip").unwrap().archive_bytes, MAXIMUM_ARCHIVE);
         assert!(matches!(NativeRetainedZipPlan::parse(&plan(allowance + 1), "catalog.zip", "application/zip"), Err("retained-zip.extent")));
     }
 

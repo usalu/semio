@@ -1,0 +1,27 @@
+[
+  {
+    "name": "transport",
+    "operation": "9007199254740997",
+    "failure": "send"
+  },
+  {
+    "name": "unmatched reply",
+    "operation": "18446744073709551615",
+    "failure": "unmatched"
+  },
+  {
+    "name": "ack lost",
+    "operation": "9007199254740997",
+    "failure": "ack"
+  },
+  {
+    "name": "observer failed",
+    "operation": "9007199254740997",
+    "failure": "observer"
+  },
+  {
+    "name": "refused poll",
+    "operation": "9007199254740997",
+    "failure": "refused"
+  }
+]

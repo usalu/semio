@@ -2,10 +2,13 @@
  * @see ../🟦️.ts */
 import{expect,test}from"bun:test";
 import{spawnSync}from"node:child_process";
-import{existsSync,mkdirSync,mkdtempSync,readFileSync,rmSync,writeFileSync}from"node:fs";
+import{existsSync,mkdirSync,mkdtempSync,readFileSync,rmSync,utimesSync,writeFileSync}from"node:fs";
 import{tmpdir}from"node:os";
 import{join}from"node:path";
 import{PARTITION_CENSUS_POLICY_V1 as policy,createPartitionCensusMirrorV1,partitionCensusV1}from"../🟦️.ts";
+import receipts from"./🧾️receipts.json"with{type:"json"};
+import schema from"../🧬️schema/🔣️.json"with{type:"json"};
+import{validateJsonSchemaSubset}from"../../../../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 import{storeGateV1}from"../../../../../../../../../../🔨️modules/📁️filesystem/🔌️store-gate/🟦️.ts";
 
 const build=():string=>{
@@ -28,6 +31,19 @@ test("the census agrees with an independent walk on files, bytes and allocated b
   const rust=record.partitions.find(row=>row.name==="r")!;
   expect(rust.top[0]!.path).toBe("big/one");expect(rust.top[0]!.allocatedBytes).toBe(73728);
   expect(record.partitions.find(row=>row.name==="l")!.top.map(row=>row.path)).toContain("m/data");
+ }finally{rmSync(root,{recursive:true,force:true});}
+});
+
+test("each partition says whether its receipt can be read, what backs it, whether it is mounted and when it was last written, as an independent Python model says",async()=>{
+ const root=mkdtempSync(join(tmpdir(),"partition-receipts-")),base=join(root,".cache","b"),at=new Date(1_700_000_000_000);
+ try{
+  for(const [index,row] of receipts.cases.entries())for(const [path,text] of Object.entries(row.files))if(text!==undefined){const file=join(base,String(index),path);mkdirSync(join(file,".."),{recursive:true});writeFileSync(file,text);utimesSync(file,at,at);}
+  mkdirSync(join(root,"src"));writeFileSync(join(root,"src","a"),"x");
+  const {partitions}=await partitionCensusV1(root,{origin:"g1-test"}),model=spawnSync("python3",["-I",join(import.meta.dir,"🐍️receipts.py"),...receipts.cases.map((_,index)=>join(base,String(index)))],{encoding:"utf8"});
+  expect(model.status,model.stderr).toBe(0);expect(model.stdout.trim().split("\n").map(line=>JSON.parse(line) as unknown)).toEqual(receipts.cases.map(row=>row.store));
+  for(const [index,row] of receipts.cases.entries())expect([row.name,partitions.find(item=>item.name===String(index))!.store]).toEqual([row.name,{...row.store,mounted:false,writtenMs:at.getTime()} as never]);
+  expect(partitions.find(row=>row.name==="root/src")!.store).toBeUndefined();
+  expect(validateJsonSchemaSubset(schema.definitions.Record,await partitionCensusV1(root,{origin:"g1-test"}),schema)).toEqual([]);
  }finally{rmSync(root,{recursive:true,force:true});}
 });
 

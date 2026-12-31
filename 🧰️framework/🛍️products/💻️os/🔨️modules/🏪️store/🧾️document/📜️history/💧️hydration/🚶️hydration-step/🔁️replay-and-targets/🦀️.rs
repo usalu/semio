@@ -21,7 +21,7 @@ where
             self.replay_ids.take();
             let envelope = self.envelope.as_ref().expect("hydrated envelope remains retained");
             let supersessions = std::mem::take(&mut *self.runtime.as_mut().expect("hydration runtime remains retained").supersessions);
-            match EditReplay::new_counted(semio_os_store_replay::ReplayMode::Report, self.replay_base.take().unwrap_or_else(|| envelope.vcs.genesis.facts().share_snapshot()), self.replay_order.take().expect("prepared replay order remains retained"), 0, envelope.schema.clone(), supersessions, self.replay_total) {
+            match EditReplay::new_counted(semio_os_store_replay::ReplayMode::Report, self.head_snapshot.take().map(std::sync::Arc::new).unwrap_or_else(|| envelope.vcs.genesis.facts().share_snapshot()), self.replay_order.take().expect("prepared replay order remains retained"), 0, envelope.schema.clone(), supersessions, self.replay_total) {
                 Ok(replay) => { *self.replay = Some(replay); self.phase = Phase::ReplayCursor; },
                 Err(_) => return self.reject(MemberOpenDiagnostic::Replay),
             }

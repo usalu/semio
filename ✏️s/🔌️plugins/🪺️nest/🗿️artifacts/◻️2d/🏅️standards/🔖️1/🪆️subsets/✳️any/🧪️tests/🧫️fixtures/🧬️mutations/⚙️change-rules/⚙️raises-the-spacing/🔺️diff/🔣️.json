@@ -1,14 +1,17 @@
 {
   "rules": {
     "spacing": 5.0,
-    "kerf": 0.2,
-    "objective": "MinimiseCount",
-    "partInHole": true,
-    "commonLine": false,
-    "guillotine": false,
-    "startCorner": "BottomLeft",
-    "seed": 7,
-    "workLimit": 100000
+    "kerf": null,
+    "objective": null,
+    "partInHole": null,
+    "commonLine": null,
+    "guillotine": null,
+    "startCorner": null,
+    "seed": null,
+    "workLimit": null,
+    "searchLanes": null,
+    "curveTolerance": null,
+    "linear": null
   },
   "parts": {
     "removed": [],
@@ -23,6 +26,12 @@
     "modified": []
   },
   "placements": {
+    "removed": [],
+    "inserted": [],
+    "moved": [],
+    "modified": []
+  },
+  "waitingReservations": {
     "removed": [],
     "inserted": [],
     "moved": [],

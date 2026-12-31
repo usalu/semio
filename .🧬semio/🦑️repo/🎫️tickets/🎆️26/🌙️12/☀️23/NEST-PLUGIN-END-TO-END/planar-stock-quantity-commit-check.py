@@ -29,6 +29,7 @@ impl Edit {
 fn main() {
     let args: Vec<_> = std::env::args().skip(1).collect();
     let id = "quantity";
+    let action = if args[0] == "stock" { "change-stock" } else { "change-part" };
     let kind = ui::InputKind::Number;
     let (commit, trigger) = BINDING;
     println!("{trigger}/{}", commit.unwrap_or("none"));

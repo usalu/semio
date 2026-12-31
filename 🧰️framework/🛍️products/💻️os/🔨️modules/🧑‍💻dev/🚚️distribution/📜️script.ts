@@ -1,5 +1,5 @@
 #!/usr/bin/env repo
-import type {NativePinnedLocalSiteSourceV1} from "../../🔌️plugin/📦️model/📸️local-site-proof/🧊️held.ts";
+import type {PinnedLocalSiteSourceV1} from "../../🔌️plugin/📦️model/📸️local-site-proof/🧊️held.ts";
 import {localBrowserBundleSelectionV1} from "../../../../🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🌱️birth/🌐️browser/🟦️.ts";
 import {nativeBrowserSiteSelectionV1} from "../../../../🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🌐️browser-site/🧭️selection/🟦️.ts";
 import type {NativeSiteGenerationsV1} from "../../../../🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🌐️browser-site/🎫️generation/🟦️.ts";
@@ -68,7 +68,8 @@ async function distributionContextV1(invocation:ScriptInvocation,args:readonly s
  const {readNativeCallerAuthorityV1,sameCallerCheckoutV1}=await import("../../../../🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/📦️artifacts/🟦️.ts");
  const authority=readNativeCallerAuthorityV1(invocation.capabilities);
  const selection=distributionSelectionV1(args,authority.original.buildMode,sameCallerCheckoutV1(authority.original,workspace));
- const nativeSite=nativeBrowserSiteSelectionV1(authority.original.arguments);
+ const originalArgs="arguments" in authority.original ? authority.original.arguments ?? [] : [];
+ const nativeSite=nativeBrowserSiteSelectionV1(originalArgs);
  if(nativeSite&&(!local||nativeSite.variant!==selection.variant))throw Error("Exact native local-site selection required");
  if(process.env.SEMIO_LOCAL_SITE!==undefined)throw Error("Local-site mode is owned by its named distribution command");
  const products=repositoryCachePartitionRootV1(workspace,"products");
@@ -77,7 +78,7 @@ async function distributionContextV1(invocation:ScriptInvocation,args:readonly s
   const {localSiteCatalogRootV1}=await import("./🌐️static-site/🧭️selection/🟦️.ts");
   catalogRoot=localSiteCatalogRootV1(products,selection.variant,selection.renderer,selection.profile,catalogRoot,process.env.S_HUB_URL,nativeSite?"native":"provided");
  }
- const preparedProof=local&&preparedLocalBundleProofV1(authority.original.arguments,selection.variant,process.env.SEMIO_LOCAL_SITE_COMPONENT_SOURCE_SNAPSHOT);
+ const preparedProof=local&&preparedLocalBundleProofV1(originalArgs,selection.variant,process.env.SEMIO_LOCAL_SITE_COMPONENT_SOURCE_SNAPSHOT);
  return {...selection,workspace,root,products,catalogRoot,nativeSite,preparedProof};
 }
 
@@ -90,9 +91,9 @@ function distributionSourceV1(context:DistributionContextV1,localBundle:boolean,
  if(!playground)throw Error("Unknown production playground: "+variant);
  const contribution=loadDevContribution(workspace,playground);
  const site=contribution?.site?JSON.parse(readFileSync(resolveDevContributionFile(workspace,contribution.site,contribution.ownerRoot),"utf8")):undefined;
- const environment={...siteShellEnvironmentV1(site,process.env,contribution?.engines),SEMIO_STATIC_SITE:distributionStaticSiteV1(site,process.env.SEMIO_STATIC_SITE,localBundle)};
+ const environment:NodeJS.ProcessEnv={...siteShellEnvironmentV1(site,process.env,contribution?.engines),SEMIO_STATIC_SITE:distributionStaticSiteV1(site,process.env.SEMIO_STATIC_SITE,localBundle)};
  const mode=readBuildMode(profile),factories=contribution===undefined?undefined:contribution.browserSessionFactories??[];
- const artifactInputs=distributionArtifactInputsV1(products,mode,environment,factories,contribution?.omitUndeclaredGraph);
+ const artifactInputs=distributionArtifactInputsV1(products,mode,environment,factories,contribution?.omitUndeclaredGraph,context.variant);
  return {contribution,environment,mode,artifactInputs};
 }
 
@@ -103,7 +104,7 @@ export class BuildScript extends Script {
 
   async run(args:string[]):Promise<void>{await this.buildDistributionV1(args);}
 
-  protected async buildDistributionV1(args:string[],receipts?:Readonly<{generations:NativeSiteGenerationsV1;support:NativeSiteGenerationsV1;pinned?:NativePinnedLocalSiteSourceV1}>,selectedCatalog?:string):Promise<string|undefined>{
+  protected async buildDistributionV1(args:string[],receipts?:Readonly<{generations:NativeSiteGenerationsV1;support:NativeSiteGenerationsV1;pinned?:PinnedLocalSiteSourceV1}>,selectedCatalog?:string):Promise<string|undefined>{
     const context=await distributionContextV1(this.invocation,args,this.localSite||this.localBundle,selectedCatalog);
     const { workspace, root, variant, renderer, profile, catalogRoot, nativeSite, preparedProof }=context;
     if(Boolean(nativeSite)!==Boolean(receipts)||receipts&&!this.localSite)throw Error("Native local-site build requires its issued generation collector");
@@ -121,7 +122,7 @@ export class BuildScript extends Script {
         console.log(`Linked ${modules} modules`);
       }
       let published:PublishedArtifactGenerationV1|undefined;
-      const output=await buildViteArtifact({...(mode==="release"&&!this.localSite&&!this.localBundle?{onPublished:async(generation:PublishedArtifactGenerationV1)=>{published=generation;}}:{}),...(receipts?{artifactInputScope:(group,body)=>receipts.generations.use(group,body)}:{}),...(hold?{additionalInputs:(control:ResourceLeaseControl,body:(control:ResourceLeaseControl,recheck:()=>Promise<void>)=>Promise<void>)=>hold(control,artifactInputs,body)}:{}),control:admission??scriptCompilerAdmissionControlV1(this.invocation,"vite:entry",0), invocation: this.invocation, mode: mode, artifactInputs, root, workspace, configLoader: "native", config: contribution ? resolveDevContributionFile(workspace, profile === "release" ? contribution.releaseViteConfig ?? contribution.viteConfig : contribution.viteConfig, contribution.ownerRoot) : join(root, "🏗️builder/🌐️vite/🟦️.ts"), owner: this.localBundle ? `os-dev:local-bundle:${variant}:react` : this.localSite ? `os-dev:local-site:${variant}:react` : `os-dev:${variant}:react`, signal: this.invocation.control.signal, environment: { ...frameworkOsLockedPrefsEnv({ ...environment, SEMIO_BRAND: undefined }), SEMIO_SITE_ENGINES: environment.SEMIO_SITE_ENGINES, SEMIO_STATIC_SITE: this.localSite ? "1" : environment.SEMIO_STATIC_SITE, SEMIO_LOCAL_SITE: this.localSite || this.localBundle ? "1" : undefined, ...(this.localSite || this.localBundle ? { SEMIO_PLUGIN_CATALOG: catalogRoot } : {}), SEMIO_PLUGIN: variant, SEMIO_RENDERER: "react", SEMIO_BUILD_MODE: mode, SEMIO_BRAND: undefined, PLAYGROUND_APP_KIND: undefined } });
+      const output=await buildViteArtifact({...(mode==="release"&&!this.localSite&&!this.localBundle?{onPublished:async(generation:PublishedArtifactGenerationV1)=>{published=generation;}}:{}),...(receipts?{artifactInputScope:async(group,body)=>await receipts.generations.use(group,body)}:{}),...(hold?{additionalInputs:(control:ResourceLeaseControl,body:(control:ResourceLeaseControl,recheck:()=>Promise<void>)=>Promise<void>)=>hold(control,artifactInputs,body)}:{}),control:admission??scriptCompilerAdmissionControlV1(this.invocation,"vite:entry",0), invocation: this.invocation, mode: mode, artifactInputs, root, workspace, configLoader: "native", config: contribution ? resolveDevContributionFile(workspace, profile === "release" ? contribution.releaseViteConfig ?? contribution.viteConfig : contribution.viteConfig, contribution.ownerRoot) : join(root, "🏗️builder/🌐️vite/🟦️.ts"), owner: this.localBundle ? `os-dev:local-bundle:${variant}:react` : this.localSite ? `os-dev:local-site:${variant}:react` : `os-dev:${variant}:react`, signal: this.invocation.control.signal, environment: { ...frameworkOsLockedPrefsEnv({ ...environment, SEMIO_BRAND: undefined }), SEMIO_SITE_ENGINES: environment.SEMIO_SITE_ENGINES, SEMIO_STATIC_SITE: this.localSite ? "1" : environment.SEMIO_STATIC_SITE, SEMIO_LOCAL_SITE: this.localSite || this.localBundle ? "1" : undefined, ...(this.localSite || this.localBundle ? { SEMIO_PLUGIN_CATALOG: catalogRoot } : {}), SEMIO_PLUGIN: variant, SEMIO_RENDERER: "react", SEMIO_BUILD_MODE: mode, SEMIO_BRAND: undefined, PLAYGROUND_APP_KIND: undefined } });
       if(mode==="release"&&!this.localSite&&!this.localBundle){
         if(!published)throw Error("Published browser generation required");
         const text=browserArtifactRecordV1(published)+"\n",{readNativeCallerAuthorityV1}=await import("../../../../🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/📦️artifacts/🟦️.ts");
@@ -139,7 +140,7 @@ export class BuildScript extends Script {
         const {selectProductionBrowserComponents}=await import("./🔌️components/🟦️.ts");
         const selected=selectProductionBrowserComponents(session,variant,session.registryPluginId,projection.entries,profile);
         const {withLocalSiteBrowserGroupV1}=await import("../../🔌️plugin/🌐️browser-bundle/🏗️materialization/👓️local-site/🟦️.ts");
-        return build(control,(phase,inputs,body)=>withLocalSiteBrowserGroupV1(workspace,this.invocation,phase,projection.entries,selected.components.map(row=>row.pluginId),(recheck,actual,requests)=>{readRepositoryArtifactGroupRequestsV1([...requests,...inputs]);return body(actual,recheck);},receipts?(group,consume)=>receipts.support.useSubset(group,consume):undefined,receipts?.pinned),projection.playgrounds);
+        return build(control,(phase,inputs,body)=>withLocalSiteBrowserGroupV1(workspace,this.invocation,phase,projection.entries,selected.components.map(row=>row.pluginId),(recheck,actual,requests)=>{readRepositoryArtifactGroupRequestsV1([...requests,...inputs]);return body(actual,recheck);},receipts?async(group,consume)=>await receipts.support.useSubset(group,consume):undefined,receipts?.pinned),projection.playgrounds);
       },receipts?.pinned?.control);
     }
     return build();
@@ -167,7 +168,7 @@ export class LocalSiteBuildScript extends BuildScript {
   }
 
   /** 🎫️ Builds the selected native release under its invocation-bound artifact generation collector. */
-  async runWithNativeGenerationsV1(args:string[],generations:NativeSiteGenerationsV1,support:NativeSiteGenerationsV1,pinned?:NativePinnedLocalSiteSourceV1):Promise<string|undefined>{
+  async runWithNativeGenerationsV1(args:string[],generations:NativeSiteGenerationsV1,support:NativeSiteGenerationsV1,pinned?:PinnedLocalSiteSourceV1):Promise<string|undefined>{
     const {requirePinnedLocalSiteSelectionV1} = await import("../../🔌️plugin/📦️model/📸️local-site-proof/🧊️held.ts");
     requirePinnedLocalSiteSelectionV1(this.invocation,pinned);
     const {requireNativeSiteGenerationsV1}=await import("../../../../🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🌐️browser-site/🎫️generation/🟦️.ts");

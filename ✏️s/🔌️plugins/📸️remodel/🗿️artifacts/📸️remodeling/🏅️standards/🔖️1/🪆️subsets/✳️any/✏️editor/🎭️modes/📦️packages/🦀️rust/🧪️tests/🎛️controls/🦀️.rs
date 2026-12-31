@@ -11,6 +11,7 @@ fn controls_publish_localized_values_and_addressed_actions() {
     let frame_config = frames::config::RemodelingFramesWindowConfig { frame_cursor: frames::config::RemodelingFrameCursor { stream_id: Some("stream-a".into()), frame_index: 5, ..Default::default() } };
     let report_config = report::config::RemodelingReportWindowConfig { report_table: "gcps".into() };
     for case in cases.as_array().unwrap() {
+        let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
         let locale = Locale::from_language_tag(case["locale"].as_str().unwrap()).unwrap();
         let labels = RemodelingLabels::labels(locale, Terminology::Native);
         let frame = serde_json::to_value(frames::window_measures(&scene, &frame_config, labels)).unwrap();
@@ -44,6 +45,7 @@ fn controls_publish_localized_values_and_addressed_actions() {
 
 #[test]
 fn different_window_configs_render_distinct_frame_and_table_scenes() {
+    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
     let mut scene = default_remodeling_scene();
     scene.streams.push(MediaStream { id: "stream-a".into(), frames: vec![FrameRef { index: 0, ..Default::default() }, FrameRef { index: 5, ..Default::default() }], ..Default::default() });
     scene.gcps.push(GroundControlPoint { id: "point-a".into(), observations: vec![GcpObservation { stream_id: "stream-a".into(), frame_index: 5, pixel: [1.0, 2.0] }], ..Default::default() });

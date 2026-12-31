@@ -5,7 +5,8 @@ import { fileURLToPath } from "node:url";
 
 const here = dirname(fileURLToPath(import.meta.url));
 export const BROWSER_SUITE_FILES_V1 = Object.freeze([
-  "bim-acceptance-gaps.ts", "bim-acceptance-runner.mjs", "bim-browser-expectations.json",
+  "bim-build-dependency-projection.ts", "bim-build-dependency-scope.ts", "bim-browser-runtime.ts", "bim-candidate-planned-runtime.ts", "bim-dependency-inputs.ts", "bim-private-build-runtime.ts", "bim-private-workspace.ts",
+  "bim-acceptance-gaps.ts", "bim-acceptance-runner.mjs", "bim-archive-source.mjs", "bim-browser-expectations.json",
   "bim-browser-suite.mjs", "bim-browser-library-save.mjs", "bim-browser-routes.mjs", "bim-browser-smoke.ts",
   "bim-candidate-publication.mjs", "bim-compiled-component.ts", "bim-console-sample.mjs",
   "bim-document-list.ts", "bim-documents.ts", "bim-editor-driver.ts", "bim-editor-speed.ts",
@@ -15,13 +16,15 @@ export const BROWSER_SUITE_FILES_V1 = Object.freeze([
   "bim-house-single-format-oracle.py", "bim-ifc-oracle.py", "bim-large-ifc.ts", "bim-library-two-tab.ts",
   "bim-model-from-scratch-ifc.py", "bim-model-from-scratch-plan.ts", "bim-model-from-scratch.ts",
   "bim-narrow-accessibility.ts", "bim-narrow-accessibility.vectors.json", "bim-pages-acceptance-bundle.mjs",
-  "bim-pages-visual-verdict.mjs", "bim-quarantined-build.schema.json", "bim-replay-hook.mjs",
+  "bim-pages-visual-verdict.mjs", "bim-png-evidence.mjs", "bim-proof-publication.mjs", "bim-quarantined-build.schema.json", "bim-replay-hook.mjs",
   "bim-scene-paging-trial.mjs", "bim-schedule-rows.json", "bim-site-route.mjs", "bim-small-house-ifc.py",
-  "bim-small-house-plan.ts", "bim-small-house.ts", "bim-smoke-mode.mjs", "bim-speed-proof.ts", "bim-speed-run.ts",
+  "bim-small-house-plan.ts", "bim-small-house.ts", "bim-smoke-mode.mjs", "bim-speed-models.json", "bim-speed-proof.ts", "bim-speed-run.ts",
   "bim-static-archive-probe.mjs", "bim-static-core.mjs", "bim-steps.ts", "bim-typed-distance.ts",
   "bim-wall-preview.ts", "bim_oracle_paths.py", "bim-world-format-oracle.py", "bim-world-format-oracle.ts",
   "cancel-durability-ifc.py", "cancel-durability.mjs", "offline-edit.mjs", "pages-install.ts",
   "site/compact-candidate.mjs", "site/compact-host.mjs", "site/range.mjs", "site/release.mjs",
+  "site/upgrade.mjs", "site/upgrade-proof-run.mjs", "site/upgrade-wall.mjs", "site/upgrade-release.mjs",
+  "site/pages-server.mjs", "site/retained.mjs", "site/lib-1229.mjs", "site/import-large-1228.mjs",
   "site/upgrade-custody.mjs", "site/upgrade-owned.mjs", "site/upgrade-proof.mjs", "verify-bim-publication.ts",
 ]);
 const digest = bytes => createHash("sha256").update(bytes).digest("hex");
@@ -70,9 +73,13 @@ export async function browserSuiteIdentityV1({ signal } = {}) {
 }
 
 /** 🔒️ Captures read-only suite bytes beneath a seven-level root with candidate-source links. */
-export async function captureBrowserSuiteV1({ folder, sourceRoot, signal }) {
+export async function captureBrowserSuiteV1({ folder, sourceRoot, runtime, signal }) {
   signal?.throwIfAborted();
   const candidate = await realpath(sourceRoot);
+  if (runtime && (typeof runtime.verify !== "function" || await realpath(runtime.sourceRoot) !== candidate)) throw Error("Suite runtime source differs from candidate");
+  const execution = runtime ? await realpath(runtime.root) : candidate;
+  await runtime?.verify();
+  const links = new Map();
   const inputs = await authored(signal), identity = await browserSuiteIdentityV1({ signal });
   for (const [i, row] of inputs.entries()) if (row.sha256 !== identity.manifest.files[i].sha256 || row.size !== identity.manifest.files[i].size) throw Error("Suite changed during capture");
   const capsule = await mkdtemp(join(resolve(folder), "s-"));
@@ -90,7 +97,8 @@ export async function captureBrowserSuiteV1({ folder, sourceRoot, signal }) {
     for (let d = root; d !== capsule; d = dirname(d)) dirs.add(d);
     for (const name of ["🧰️framework","✏️s","🌎️hub","node_modules"]) {
       signal?.throwIfAborted();
-      const resolved = await realpath(join(candidate, name));
+      const resolved = await realpath(join(execution, name));
+      links.set(name, resolved);
       await symlink(resolved, join(capsule, name), process.platform === "win32" ? "junction" : "dir");
     }
     for (const row of inputs) {
@@ -105,6 +113,8 @@ export async function captureBrowserSuiteV1({ folder, sourceRoot, signal }) {
     async function verify() {
       signal?.throwIfAborted();
       if (closed) throw Error("Suite capsule is closed");
+      await runtime?.verify();
+      if (await realpath(execution) !== execution) throw Error("Suite runtime root changed");
 
       const expected = new Set(identity.manifest.files.map(row => row.path));
       async function walk(dir, relative = "") {
@@ -129,11 +139,11 @@ export async function captureBrowserSuiteV1({ folder, sourceRoot, signal }) {
         if (bytes.length !== row.size || digest(bytes) !== row.sha256) throw Error("Suite capsule changed: " + row.path);
       }
       for (const name of ["🧰️framework","✏️s","🌎️hub","node_modules"])
-        if (!(await lstat(join(capsule, name))).isSymbolicLink() || await realpath(join(capsule, name)) !== await realpath(join(candidate, name))) throw Error("Suite candidate link changed: " + name);
+        if (!(await lstat(join(capsule, name))).isSymbolicLink() || await realpath(join(capsule, name)) !== links.get(name) || await realpath(join(execution, name)) !== links.get(name)) throw Error("Suite candidate link changed: " + name);
       return true;
     }
     await verify();
-    return { root, digest: identity.digest, manifest: identity.manifest, verify, close };
+    return { root, runtimeRoot: execution, digest: identity.digest, manifest: identity.manifest, verify, close };
   } catch (error) {
     await close();
     throw error;

@@ -25,6 +25,13 @@ step() {
     return 1
   }
 }
+native_cores() {
+  local name=$1
+  shift
+  step "$name" repo tools exec --light python -- "$T/verify-component-output.py" \
+    .cache/b/p/m/browser/release/modules --descriptor-log "$D" --workspace "$PWD" "$@"
+}
+native_cores sources
 step preflight repo tools exec --light bun -- "$T/verify-store-replay-closure.ts"
 SEMIO_BUILD_MODE=release step tools repo ./📜️script.ts dev browser-tools editor graph
 step assets repo ./📜️script.ts dev browser-assets release
@@ -34,7 +41,6 @@ if [[ -z "$V" ]]; then
   IFS= read -r V < "$G/vite-output"
 fi
 SEMIO_RELEASE_KIND=release step pack repo ./📜️script.ts dev browser-pack stdio-gltf "$V" "$C"
-step native-cores repo tools exec --light python -- "$T/verify-component-output.py" \
-  .cache/b/p/m/browser/release/modules --descriptor-log "$D" --candidate "$C" --workspace "$PWD"
+native_cores native-cores --candidate "$C"
 step smoke repo tools exec --light bun -- "$T/pages-smoke.ts" "$C"
 printf '%s\n' "Verified candidate at $C"

@@ -1,5 +1,7 @@
 //! 🧪️ GLB BIN, inline data and external addresses remain distinct during resource assembly.
-use super::*;
+use semio_s_artifact_stdio_gltf_model_schema as model;
+use model::standards::v2_0::subsets::any::io::import::*;
+use model::standards::v2_0::subsets::any::schema::snapshot::GltfBuffer;
 
 #[test]
 fn gltf_buffer_sources_match_exact_wire_intent() {
@@ -62,7 +64,7 @@ fn bounded_file_set_resolves_external_buffers_and_refuses_ambiguous_or_missing_m
     let limits = GltfFileSetLimits { maximum_files: 2, maximum_total_bytes: document.len() + bytes.len() + file.path.len(), maximum_resolved_bytes: bytes.len() };
     let snapshot = parse_gltf_file_set(document.as_bytes(), &[file], limits).unwrap();
     assert!(snapshot.document.buffers[0].uri.is_none());
-    let actual = crate::standards::v2_0::subsets::any::io::decode_accessor(&snapshot.document, &snapshot.buffers, 0).unwrap().components;
+    let actual = model::standards::v2_0::subsets::any::io::decode_accessor(&snapshot.document, &snapshot.buffers, 0).unwrap().components;
     let expected: Vec<f64> = fixture["positions"].as_array().unwrap().iter().map(|value| value.as_f64().unwrap()).collect();
     assert_eq!(actual, expected);
     assert!(parse_gltf_file_set(document.as_bytes(), &[], limits).is_err());
@@ -116,7 +118,7 @@ fn bounded_file_set_glb_matches_existing_codec_and_independent_reader() {
     }).collect::<Vec<_>>();
     let files = resources.iter().map(|(name, bytes)| GltfCompanionFile { path: name, bytes }).collect::<Vec<_>>();
     let limits = GltfFileSetLimits { maximum_files: 3, maximum_total_bytes: 4096, maximum_resolved_bytes: 4096 };
-    let expected = crate::standards::v2_0::subsets::any::io::export::encode_glb(&parse_gltf_file_set(document.as_bytes(), &files, limits).unwrap()).unwrap();
+    let expected = model::standards::v2_0::subsets::any::io::export::encode_glb(&parse_gltf_file_set(document.as_bytes(), &files, limits).unwrap()).unwrap();
     let actual = encode_gltf_file_set(document.as_bytes(), &files, limits, expected.len()).unwrap();
     assert_eq!(actual, expected);
     let (reader, buffers, images) = gltf::import_slice(&actual).unwrap();

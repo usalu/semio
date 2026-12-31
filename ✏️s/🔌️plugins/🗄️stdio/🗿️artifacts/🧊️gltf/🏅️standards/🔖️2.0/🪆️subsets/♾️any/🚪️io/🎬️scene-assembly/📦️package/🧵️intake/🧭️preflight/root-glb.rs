@@ -80,7 +80,7 @@ impl SourcePackage {
             if let Some(selected) = &layout.selected {
                 if selected.ordinal != ordinal { return Err(invalid("package GLB root member changed")); }
                 let Some(progress) = frame(effect, size_of::<Option<GlbChunkRanges>>())? else { return Ok(None); };
-                output = Some(GlbChunkRanges { json: selected.ranges.json.clone(), bin: selected.ranges.bin.clone() });
+                output = Some(GlbChunkRanges { json: selected.ranges.json.clone(), bin: selected.ranges.bin.clone(), opaque_count: selected.ranges.opaque_count });
                 return Ok(Some(progress));
             }
             if wire_started { return Err(invalid("package GLB scan must precede wire admission")); }

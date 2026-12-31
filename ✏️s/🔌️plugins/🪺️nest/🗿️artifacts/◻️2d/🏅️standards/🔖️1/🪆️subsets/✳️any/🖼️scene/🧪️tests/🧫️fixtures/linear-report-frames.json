@@ -1,0 +1,132 @@
+{
+  "plan": {
+    "curve": [
+      [
+        0,
+        0
+      ],
+      [
+        12,
+        0
+      ]
+    ],
+    "elements": [
+      {
+        "partId": "beam",
+        "copy": 0,
+        "start": [
+          0,
+          0
+        ],
+        "end": [
+          3,
+          0
+        ]
+      },
+      {
+        "partId": "tube",
+        "copy": 0,
+        "start": [
+          0,
+          0
+        ],
+        "end": [
+          20,
+          0
+        ]
+      },
+      {
+        "partId": "rod",
+        "copy": 0,
+        "start": [
+          0,
+          0
+        ],
+        "end": [
+          2,
+          0
+        ]
+      }
+    ],
+    "gap": 0.5
+  },
+  "frames": [
+    {
+      "name": "partial",
+      "result": {
+        "placements": [
+          {
+            "instance": {
+              "partId": "beam",
+              "copy": 0
+            },
+            "distance": 1.5,
+            "translation": [
+              0,
+              0
+            ],
+            "angle": 0
+          }
+        ],
+        "unplaced": [
+          {
+            "partId": "tube",
+            "copy": 0
+          }
+        ]
+      },
+      "expected": {
+        "placed": "1",
+        "unplaced": "1",
+        "pending": "1",
+        "target-length": "12.0 mm",
+        "material-length": "3.0 mm",
+        "utilisation": "25.0 %"
+      }
+    },
+    {
+      "name": "complete",
+      "result": {
+        "placements": [
+          {
+            "instance": {
+              "partId": "beam",
+              "copy": 0
+            },
+            "distance": 1.5,
+            "translation": [
+              0,
+              0
+            ],
+            "angle": 0
+          },
+          {
+            "instance": {
+              "partId": "rod",
+              "copy": 0
+            },
+            "distance": 4.5,
+            "translation": [
+              3.5,
+              0
+            ],
+            "angle": 0
+          }
+        ],
+        "unplaced": [
+          {
+            "partId": "tube",
+            "copy": 0
+          }
+        ]
+      },
+      "expected": {
+        "placed": "2",
+        "unplaced": "1",
+        "target-length": "12.0 mm",
+        "material-length": "5.0 mm",
+        "utilisation": "41.7 %"
+      }
+    }
+  ]
+}

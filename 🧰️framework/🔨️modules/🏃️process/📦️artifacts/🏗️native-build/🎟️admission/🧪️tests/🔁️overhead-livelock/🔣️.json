@@ -32,6 +32,10 @@
     "overheadMiB": 1800,
     "waitMilliseconds": 100
   },
+  "headroomSamples": [
+    { "name": "scarce sample", "availableMegabytes": 2100 },
+    { "name": "unavailable sample", "availableMegabytes": null }
+  ],
   "retryCases": [
     {
       "name": "unchanged",

@@ -268,7 +268,7 @@ func (store Store) recover(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	if info.Size() < staged.PriorSize || info.Size() > staged.PriorSize+int64(staged.BatchSize) {
+	if info.Size() < staged.PriorSize {
 		return fmt.Errorf("%w: staged append size", ErrCorrupt)
 	}
 	prefix := sha256.New()
@@ -279,7 +279,7 @@ func (store Store) recover(ctx context.Context) error {
 		return fmt.Errorf("%w: staged append prefix", ErrCorrupt)
 	}
 	committed := false
-	if info.Size() == staged.PriorSize+int64(staged.BatchSize) {
+	if info.Size()-staged.PriorSize >= int64(staged.BatchSize) {
 		segment := make([]byte, staged.BatchSize)
 		if _, err := file.ReadAt(segment, staged.PriorSize); err != nil {
 			return err
@@ -288,6 +288,14 @@ func (store Store) recover(ctx context.Context) error {
 	}
 	if err := ctx.Err(); err != nil {
 		return err
+	}
+	if info.Size()-staged.PriorSize > int64(staged.BatchSize) {
+		if !committed {
+			return fmt.Errorf("%w: staged append batch", ErrCorrupt)
+		}
+		if _, err := store.replay(ctx, nil); err != nil {
+			return err
+		}
 	}
 	if !committed && info.Size() != staged.PriorSize {
 		if err := file.Truncate(staged.PriorSize); err != nil {

@@ -7,6 +7,8 @@ use std::ops::Range;
 pub struct GlbChunkRanges {
     pub json: Range<usize>,
     pub bin: Option<Range<usize>>,
+    /// 📦️ Number of validated unrecognized chunks skipped after the JSON header.
+    pub opaque_count: usize,
 }
 
 /// 🚦️ Reports a refused GLB container without allocating diagnostics during the scan.
@@ -55,6 +57,7 @@ pub struct GlbLayoutCursor {
     position: usize,
     json: Option<Range<usize>>,
     bin: Option<Range<usize>>,
+    opaque_count: usize,
 }
 
 impl GlbLayoutCursor {
@@ -74,7 +77,7 @@ impl GlbLayoutCursor {
         if u32::from_le_bytes(header[8..].try_into().unwrap()) as usize != length {
             return Err(GlbChunkError::LengthMismatch);
         }
-        Ok(Self { length, position: 12, json: None, bin: None })
+        Ok(Self { length, position: 12, json: None, bin: None, opaque_count: 0 })
     }
 
     /// 📏️ Names the next exact header range. The caller retains the original byte owner.
@@ -120,6 +123,8 @@ impl GlbLayoutCursor {
                 return Err(GlbChunkError::BinNotSecond);
             }
             self.bin = Some(start..end);
+        } else {
+            self.opaque_count += 1;
         }
         self.position = end;
         Ok(end == self.length)
@@ -130,7 +135,7 @@ impl GlbLayoutCursor {
         if self.position != self.length {
             return Err(GlbChunkError::Incomplete);
         }
-        Ok(GlbChunkRanges { json: self.json.ok_or(GlbChunkError::MissingJson)?, bin: self.bin })
+        Ok(GlbChunkRanges { json: self.json.ok_or(GlbChunkError::MissingJson)?, bin: self.bin, opaque_count: self.opaque_count })
     }
 }
 

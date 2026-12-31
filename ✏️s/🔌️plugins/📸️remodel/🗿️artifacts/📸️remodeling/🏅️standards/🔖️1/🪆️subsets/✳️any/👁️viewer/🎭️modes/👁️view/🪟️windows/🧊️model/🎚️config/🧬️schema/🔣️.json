@@ -22,9 +22,11 @@
         "dense",
         "sparse",
         "cameras",
+        "photos",
         "gcps",
         "display",
         "selectedCamera",
+        "selectedOccurrence",
         "viewing",
         "pointColours",
         "framePicture",
@@ -49,10 +51,15 @@
           "type": "boolean",
           "x-semio-state": "config"
         },
+        "photos": {
+          "type": "boolean",
+          "x-semio-state": "config"
+        },
         "gcps": {
           "type": "boolean",
           "x-semio-state": "config"
         },
+        "representation": { "enum": ["", "components", "reconstruction"], "x-semio-state": "config" },
         "display": {
           "enum": [
             "solid",
@@ -66,6 +73,7 @@
           "type": "string",
           "x-semio-state": "config"
         },
+        "selectedOccurrence": { "type": "string", "maxLength": 128, "x-semio-state": "config" },
         "viewing": {
           "type": "boolean",
           "x-semio-state": "config"

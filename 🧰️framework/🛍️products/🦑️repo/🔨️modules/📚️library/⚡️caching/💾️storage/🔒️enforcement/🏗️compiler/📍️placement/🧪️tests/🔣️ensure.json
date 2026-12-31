@@ -1,0 +1,67 @@
+[
+  {
+    "args": [
+      "dependencies",
+      "ensure"
+    ],
+    "accepted": true,
+    "repository": false
+  },
+  {
+    "args": [
+      "dependencies",
+      "ensure",
+      "--compiler-placement=repository"
+    ],
+    "accepted": true,
+    "repository": true
+  },
+  {
+    "args": [
+      "dependencies",
+      "ensure",
+      "--compiler-placement=other"
+    ],
+    "accepted": false,
+    "repository": false
+  },
+  {
+    "args": [
+      "dependencies",
+      "ensure",
+      "--compiler-placement=repository",
+      "--compiler-placement=repository"
+    ],
+    "accepted": false,
+    "repository": false
+  },
+  {
+    "args": [
+      "dependencies",
+      "sync",
+      "--all",
+      "--compiler-placement=repository"
+    ],
+    "accepted": false,
+    "repository": false
+  },
+  {
+    "args": [
+      "dependencies",
+      "ensure",
+      "--compiler-placement"
+    ],
+    "accepted": false,
+    "repository": false
+  },
+  {
+    "args": [
+      "dependencies",
+      "ensure",
+      "--compiler-placement=repository",
+      "extra"
+    ],
+    "accepted": false,
+    "repository": false
+  }
+]

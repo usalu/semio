@@ -1,0 +1,14 @@
+{
+  "entries": [
+    {"path": "a", "kind": "folder", "mode": "755", "mtime": 1000000001},
+    {"path": "a/run.sh", "kind": "file", "text": "x\n", "mode": "755", "mtime": 1000000000},
+    {"path": "a/Grüße 🐜️.txt", "kind": "file", "text": "Grüße", "mode": "644", "mtime": 1100000000},
+    {"path": "a/empty", "kind": "folder", "mode": "700", "mtime": 1000000002},
+    {"path": "closed", "kind": "folder", "mode": "555", "mtime": 1000000003},
+    {"path": "closed/k", "kind": "file", "text": "k", "mode": "444", "mtime": 1000000004},
+    {"path": "relative", "kind": "link", "to": "a/run.sh"},
+    {"path": "folder-link", "kind": "link", "to": "a"},
+    {"path": "broken", "kind": "link", "to": "nowhere"},
+    {"path": "outside", "kind": "link", "to": "../outside"}
+  ]
+}

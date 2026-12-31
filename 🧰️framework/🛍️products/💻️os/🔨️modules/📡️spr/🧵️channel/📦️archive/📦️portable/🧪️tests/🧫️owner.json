@@ -1,0 +1,32 @@
+{
+  "cases": [
+    {
+      "name": "owner-kept",
+      "currentBefore": true,
+      "currentAfter": true,
+      "aborted": false,
+      "advance": true
+    },
+    {
+      "name": "owner-before",
+      "currentBefore": false,
+      "currentAfter": false,
+      "aborted": false,
+      "advance": false
+    },
+    {
+      "name": "owner-during",
+      "currentBefore": true,
+      "currentAfter": false,
+      "aborted": false,
+      "advance": false
+    },
+    {
+      "name": "abort-during",
+      "currentBefore": true,
+      "currentAfter": true,
+      "aborted": true,
+      "advance": false
+    }
+  ]
+}

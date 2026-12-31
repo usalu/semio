@@ -1,0 +1,13 @@
+{
+  "owners": ["primary", "detached"],
+  "steps": [
+    {"owner":"primary","kind":"press","toolId":"paintBrush","expectedGeneration":0,"accepted":true,"value":"paintBrush","generation":1},
+    {"owner":"detached","kind":"press","toolId":"paintBrush","expectedGeneration":0,"accepted":true,"value":"paintBrush","generation":1},
+    {"owner":"primary","kind":"assign","toolId":"","accepted":true,"value":null,"generation":2},
+    {"owner":"primary","kind":"press","toolId":"paintBrush","expectedGeneration":1,"accepted":false,"value":null,"generation":2},
+    {"owner":"detached","kind":"press","toolId":"paintBrush","expectedGeneration":1,"accepted":true,"value":null,"generation":2},
+    {"owner":"primary","kind":"press","toolId":"","expectedGeneration":2,"accepted":true,"value":null,"generation":2},
+    {"owner":"primary","kind":"assign","toolId":"paintBrush","accepted":true,"value":"paintBrush","generation":3},
+    {"owner":"primary","kind":"assign","toolId":"paintBrush","accepted":true,"value":"paintBrush","generation":3}
+  ]
+}

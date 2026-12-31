@@ -9,7 +9,7 @@ import {declareV1} from "../../🏗️build/🌐️remote-cache/🏷️retention
 import {createFleetClientV1,readFleetSettingsV1,type FleetClientV1} from "../🦀️cargo/🗃️unit-cache/🛰️fleet/📡️client/🟦️.ts";
 import {fleetRemoteEnvironmentV1} from "../🦀️cargo/🗃️unit-cache/🚪️launch/🟦️.ts";
 import {decodeActionResultV1,encodeActionResultV1,wireDigestOfV1,type WireFileV1} from "../🦀️cargo/🗃️unit-cache/🛰️fleet/📦️wire/🟦️.ts";
-import {obtainFleetEntryV1,type FlightHoldV1} from "./🎟️flight/🟦️.ts";
+import {obtainFleetEntryV1} from "./🎟️flight/🟦️.ts";
 import schema from "./🧬️schema/🔣️.json" with {type:"json"};
 import { refuseCachingV1 } from "../📖️texts/🟦️.ts";
 
@@ -161,24 +161,29 @@ export async function settleStageSlotV1(root:string,input:Readonly<{stage:string
 export function sharedStageCacheV1(inner:StageCacheV1,options:SharedStageOptionsV1={}):SharedStageCacheV1{
  const client=options.client,now=options.now??Date.now,owner=options.owner??stageFleetOwnerV1(),grace=options.graceMilliseconds??policy.localGraceMilliseconds,counters={served:0,shared:0,waited:0,skipped:0};
  const report=(event:StageFleetEventV1)=>{try{options.report?.(event);}catch{}};
- async function run(key:StageKeyV1,output:string,produce:(directory:string)=>Promise<void>,signal?:AbortSignal,slot?:string,offload?:StageRemoteV1):Promise<StageResultV1>{
+ async function run(key:StageKeyV1,output:string,produce:Parameters<StageCacheV1["run"]>[2],signal?:AbortSignal,slot?:string,offload?:StageRemoteV1):Promise<StageResultV1>{
   const stopping=signal??new AbortController().signal;
-  const compute=async(directory:string):Promise<void>=>{
+  const compute:typeof produce=async(directory,releaseClaim)=>{
    stopping.throwIfAborted();
-   if(offload===undefined||!await offload(directory,stopping).catch(()=>false)){stopping.throwIfAborted();await produce(directory);}
+   if(offload===undefined||!await offload(directory,stopping).catch(()=>false)){stopping.throwIfAborted();await produce(directory,releaseClaim);}
   };
   if(slot===undefined)return inner.run(key,output,compute,signal);
   const digest=stageKeyDigestV1(key),slotId=stageSlotIdV1(key.stage,key.schemaVersion,slot),remote=stageRemoteKeyV1(digest,options.platform);
   let served:readonly StageFileV1[]|undefined,shared:{files:number;bytes:number}|undefined,waitedMs=0,why:string|undefined;
-  const wrapped=client===undefined?compute:async(directory:string):Promise<void>=>{
-   if(!client.usable()){why=`breaker ${client.state()}`;return compute(directory);}
+  const wrapped:typeof produce=client===undefined?compute:async(directory,releaseLocalClaim)=>{
+   if(!client.usable()){why=`breaker ${client.state()}`;return compute(directory,releaseLocalClaim);}
    const decision=await obtainFleetEntryV1({client,key:remote,owner,signal:stopping,...(options.claim===undefined?{}:{policy:options.claim}),expectedMilliseconds:policy.claim.expectedMilliseconds[key.stage as keyof typeof policy.claim.expectedMilliseconds]??policy.claim.defaultExpectedMilliseconds,fetch:async()=>{const found=await fetchStage(client,remote,digest,directory,AbortSignal.any([stopping,AbortSignal.timeout(policy.timeouts.fetchMilliseconds)]));if(found.state==="hit")served=found.files;return found.state;}});
    if(decision.outcome==="hit"){waitedMs=decision.via==="wait"?decision.waitedMs:0;return;}
    why=decision.reason;
+   let flightRelease:Promise<void>|undefined,producerRelease:Promise<void>|undefined;
+   const releaseFlight=()=>flightRelease??=Promise.resolve().then(()=>decision.hold?.release());
+   const releaseClaim=()=>producerRelease??=(async()=>{
+    try{await releaseLocalClaim();}finally{await releaseFlight();}
+   })();
    try{
-    await compute(directory);
+    await compute(directory,releaseClaim);
     if(client.settings.upload)try{shared=await publishStage(client,remote,key,digest,slotId,directory,AbortSignal.any([stopping,AbortSignal.timeout(policy.timeouts.publishMilliseconds)]));}catch{shared=undefined;}
-   }finally{await (decision.hold as FlightHoldV1|undefined)?.release();}
+   }finally{await releaseFlight();}
   };
   const result=await inner.run(key,output,wrapped,signal);
   if(served!==undefined){

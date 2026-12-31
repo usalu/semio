@@ -6,6 +6,8 @@ import { FRAMEWORK_CATEGORY_TOOL_ID } from "../../../🛠️ShellHelpers/🔩️
 import { resolveUtilityNodes } from "../../../🛠️ShellHelpers/🌳️tree-windows/🟦️.tsx";
 import { utilityNodeTreeContainsId } from "../../../🛠️ShellHelpers/🪟️window-panes/🪛️utility-bar-options/🟦️.tsx";
 import { windowMeasureTreeContainsId } from "../../../🛠️ShellHelpers/🪟️window-panes/🎚️window-measures/🟦️.tsx";
+import { focusedProgramKeyV1 } from "../../🪟️spawned-program/🟦️.ts";
+import type { ShellCoreAfterCommandBar } from "../../🔎️command-bar/🟦️.tsx";
 import type { useDockModel } from "../🧱️dock-model-and-persistence/🟦️.ts";
 
 /** 🧭 Derives the override anchors and every introduction element, utility, window and tool id. */
@@ -106,35 +108,32 @@ export function useOverrideAnchorsAndIntroductionIds({ hostMode, session, hostAp
  * 🎓️ Panel interactions complete when their named panel tab is open and visible — checked for every
  * `panel` interaction of the active step, not just the first, so a step can require opening several.
  */
-export function useIntroductionRevealEffects({ introductionToolId, session, activeToolIdRef, onActionStable, introductionToolPickIds, activeIntroductionStep, mobile, mobilePanelTabs, dispatch, dock, introductionPanelTabId, introductionPanelTabAnchor, panels, completeIntroductionInteraction, treeOpenStates }: Pick<ReturnType<typeof useOverrideAnchorsAndIntroductionIds>, "introductionToolId" | "introductionToolPickIds" | "activeIntroductionStep" | "introductionPanelTabId" | "introductionPanelTabAnchor"> & Pick<ReturnType<typeof useDockModel>, "session" | "activeToolIdRef" | "onActionStable" | "mobile" | "mobilePanelTabs" | "dispatch" | "dock" | "panels" | "completeIntroductionInteraction" | "treeOpenStates">) {
-  const lastIntroductionToolIdRef = useRef<string | null>(null);
+export function useIntroductionRevealEffects({ introductionToolId, session, focusedProgram, toolRegisters, onActionStable, introductionToolPickIds, activeIntroductionStep, mobile, mobilePanelTabs, dispatch, dock, introductionPanelTabId, introductionPanelTabAnchor, panels, completeIntroductionInteraction, treeOpenStates }: Pick<ReturnType<typeof useOverrideAnchorsAndIntroductionIds>, "introductionToolId" | "introductionToolPickIds" | "activeIntroductionStep" | "introductionPanelTabId" | "introductionPanelTabAnchor"> & Pick<ReturnType<typeof useDockModel>, "session" | "onActionStable" | "mobile" | "mobilePanelTabs" | "dispatch" | "dock" | "panels" | "completeIntroductionInteraction" | "treeOpenStates"> & Pick<ShellCoreAfterCommandBar, "focusedProgram" | "toolRegisters">) {
+  const introductionProgram = useMemo(() => session ? { pluginId: session.pluginId, appId: session.app.id, instanceId: session.instanceId, spawnedId: null } : null, [session]);
+  const introductionProgramKey = focusedProgramKeyV1(introductionProgram);
+  const introductionFocused = introductionProgram !== null && focusedProgramKeyV1(focusedProgram) === introductionProgramKey;
   useEffect(() => {
-    if (!introductionToolId || !session) {
-      lastIntroductionToolIdRef.current = null;
-      return;
-    }
-    if (lastIntroductionToolIdRef.current === introductionToolId && activeToolIdRef.current === introductionToolId) return;
-    lastIntroductionToolIdRef.current = introductionToolId;
-    if (activeToolIdRef.current === introductionToolId) return;
-    onActionStable({ controllerId: session.app.controllerId, action: SET_ACTIVE_TOOL_ACTION_ID, args: { toolId: introductionToolId } });
-  }, [introductionToolId, onActionStable, session]);
+    if (!introductionToolId || !session || !introductionProgram) return;
+    const tool = toolRegisters.forApp(introductionProgramKey).read();
+    if (tool.value === introductionToolId) return;
+    void onActionStable({ controllerId: session.app.controllerId, action: SET_ACTIVE_TOOL_ACTION_ID, targetProgram: introductionProgram, args: { toolId: introductionToolId, expectedGeneration: tool.generation } });
+  }, [introductionToolId, onActionStable, session, introductionProgram, introductionProgramKey, toolRegisters]);
 
   /** 🛠️ Tool-pick steps (e.g. Füllen): open the Tool category so `tool.<id>` leaf tabs mount in the
    * panel chrome, clear any already-active tool so the user must activate it, and never select the
    * leaf path (selecting auto-activates and would celebrate before they act). */
-  const lastIntroductionToolPickStepIdRef = useRef<string | null>(null);
+  const lastIntroductionToolPickRef = useRef<{ owner: string; step: string } | null>(null);
   useEffect(() => {
-    if (!session || introductionToolPickIds.length === 0 || !activeIntroductionStep) {
-      lastIntroductionToolPickStepIdRef.current = null;
+    if (!session || !introductionProgram || !introductionFocused || introductionToolPickIds.length === 0 || !activeIntroductionStep || introductionToolId) {
+      lastIntroductionToolPickRef.current = null;
       return;
     }
-    if (introductionToolId) return;
-    if (lastIntroductionToolPickStepIdRef.current === activeIntroductionStep.id) return;
-    lastIntroductionToolPickStepIdRef.current = activeIntroductionStep.id;
-    for (const toolId of introductionToolPickIds) {
-      if (activeToolIdRef.current === toolId) {
-        onActionStable({ controllerId: session.app.controllerId, action: SET_ACTIVE_TOOL_ACTION_ID, args: { toolId: "" } });
-      }
+    const previous = lastIntroductionToolPickRef.current;
+    if (previous?.owner === introductionProgramKey && previous.step === activeIntroductionStep.id) return;
+    lastIntroductionToolPickRef.current = { owner: introductionProgramKey, step: activeIntroductionStep.id };
+    const tool = toolRegisters.forApp(introductionProgramKey).read();
+    if (tool.value !== null && introductionToolPickIds.includes(tool.value)) {
+      void onActionStable({ controllerId: session.app.controllerId, action: SET_ACTIVE_TOOL_ACTION_ID, targetProgram: introductionProgram, args: { toolId: "", expectedGeneration: tool.generation } });
     }
     if (mobile) {
       const resolved = findPanelTabPath(mobilePanelTabs, FRAMEWORK_CATEGORY_TOOL_ID);
@@ -146,7 +145,7 @@ export function useIntroductionRevealEffects({ introductionToolId, session, acti
     const resolved = findPanelTabPath(dock.anchors[toolAnchor], FRAMEWORK_CATEGORY_TOOL_ID);
     if (resolved) dispatch({ type: "SET_PANEL_PATH", anchor: toolAnchor, value: resolved });
     dispatch({ type: "SET_PANEL_VISIBLE", anchor: toolAnchor, value: true });
-  }, [activeIntroductionStep, dock, introductionToolId, introductionToolPickIds, mobile, mobilePanelTabs, onActionStable, session]);
+  }, [activeIntroductionStep, dispatch, dock, introductionToolId, introductionToolPickIds, mobile, mobilePanelTabs, onActionStable, session, introductionProgram, introductionProgramKey, introductionFocused, toolRegisters]);
 
   const lastIntroductionPanelTabIdRef = useRef<string | undefined>(undefined);
   useEffect(() => {

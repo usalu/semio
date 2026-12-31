@@ -25,6 +25,8 @@ while time.time()<end:
         try:a=json.load(open(f'{S}origins/{m}/attest.json'))
         except (OSError,ValueError):continue
         age=(time.time()*1000-a['wallMs'])/6e4
+        try:age=min(age,(time.time()-json.load(open(f'/Users/Shared/semio-store/v1/origins/{m}/activity.json'))['wallMs']/1000)/60)
+        except (OSError,ValueError):pass
         if age>15:stop(f'SILENT {m} for {age:.1f} min')
         if a.get('publishGround')=='ok' and m!='g1-m08':stop(f'SENDS AGAIN {m}: ground ok')
         if m=='g1-m08':

@@ -93,9 +93,163 @@
           "de": "Orientierter Quader in Rekonstruktionskoordinaten, vor der Platzierung: eine geänderte Platzierung lässt center, rotationWxyz und halfExtents unverändert, der Quader bewegt sich also mit dem Modell; eine Ecke in Weltkoordinaten ist scale * R_p * (center + R_r * (±hx, ±hy, ±hz)) + translation. Ohne Angabe gilt die gesamte Szene."
         }
       }
+    },
+    "componentAssembly": {
+      "$ref": "#/$defs/RemodelingComponentAssembly",
+      "x-semio-state": "artifact"
+    },
+    "thumbnailBindings": {
+      "type": "object",
+      "propertyNames": { "pattern": "^[1-9][0-9]{0,2}:[A-Za-z0-9._:-]{2,240}$" },
+      "additionalProperties": { "$ref": "#/$defs/ThumbnailBinding" },
+      "x-semio-state": "artifact"
     }
   },
   "$defs": {
+    "RemodelingComponent": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "name",
+        "mesh"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "mesh": {
+          "$ref": "#/$defs/RemodelingMeshChild"
+        }
+      }
+    },
+    "RemodelingComponentInstance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "componentId",
+        "translation",
+        "rotationWxyz",
+        "scale"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "componentId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "translation": {
+          "type": "array",
+          "minItems": 3,
+          "maxItems": 3,
+          "items": {
+            "$ref": "#/$defs/Binary64Transport"
+          }
+        },
+        "rotationWxyz": {
+          "type": "array",
+          "minItems": 4,
+          "maxItems": 4,
+          "items": {
+            "$ref": "#/$defs/Binary64Transport"
+          }
+        },
+        "scale": {
+          "type": "array",
+          "minItems": 3,
+          "maxItems": 3,
+          "items": {
+            "$ref": "#/$defs/Binary64Transport"
+          }
+        }
+      }
+    },
+    "RemodelingComponentAssembly": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema",
+        "components",
+        "instances"
+      ],
+      "properties": {
+        "schema": {
+          "const": "remodeling.reusable-assembly.v1"
+        },
+        "components": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/RemodelingComponent"
+          }
+        },
+        "instances": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/RemodelingComponentInstance"
+          }
+        }
+      }
+    },
+    "ThumbnailBinding": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["sourceContentId", "recipe", "blob", "failure"],
+      "properties": {
+        "sourceContentId": { "type": "string", "minLength": 1, "maxLength": 160, "not": { "pattern": "[^A-Za-z0-9._:-]" } },
+        "recipe": { "$ref": "#/$defs/ThumbnailRecipeWord" },
+        "blob": { "anyOf": [{ "$ref": "#/$defs/ThumbnailBlob" }, { "type": "null" }] },
+        "failure": { "anyOf": [{ "$ref": "#/$defs/ThumbnailRecipeWord" }, { "type": "null" }] }
+      },
+      "oneOf": [
+        { "properties": { "blob": { "type": "object" }, "failure": { "type": "null" } } },
+        { "properties": { "blob": { "type": "null" }, "failure": { "type": "string" } } }
+      ]
+    },
+    "ThumbnailRecipeWord": { "type": "string", "minLength": 1, "maxLength": 80, "not": { "pattern": "[^A-Za-z0-9._:-]" } },
+    "ThumbnailBlob": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["contentId", "mime", "width", "height", "byteLength", "leafCount"],
+      "properties": {
+        "contentId": { "type": "string", "minLength": 1, "maxLength": 160, "not": { "pattern": "[^A-Za-z0-9._:-]" } },
+        "mime": { "enum": ["image/png", "image/jpeg"] },
+        "width": { "type": "integer", "minimum": 1, "maximum": 256 },
+        "height": { "type": "integer", "minimum": 1, "maximum": 256 },
+        "byteLength": { "type": "integer", "minimum": 1, "maximum": 65536 },
+        "leafCount": { "type": "integer", "minimum": 1, "maximum": 16 }
+      },
+      "anyOf": [
+        { "properties": { "leafCount": { "const": 1 }, "byteLength": { "minimum": 1, "maximum": 4096 } } },
+        { "properties": { "leafCount": { "const": 2 }, "byteLength": { "minimum": 2, "maximum": 8192 } } },
+        { "properties": { "leafCount": { "const": 3 }, "byteLength": { "minimum": 3, "maximum": 12288 } } },
+        { "properties": { "leafCount": { "const": 4 }, "byteLength": { "minimum": 4, "maximum": 16384 } } },
+        { "properties": { "leafCount": { "const": 5 }, "byteLength": { "minimum": 5, "maximum": 20480 } } },
+        { "properties": { "leafCount": { "const": 6 }, "byteLength": { "minimum": 6, "maximum": 24576 } } },
+        { "properties": { "leafCount": { "const": 7 }, "byteLength": { "minimum": 7, "maximum": 28672 } } },
+        { "properties": { "leafCount": { "const": 8 }, "byteLength": { "minimum": 8, "maximum": 32768 } } },
+        { "properties": { "leafCount": { "const": 9 }, "byteLength": { "minimum": 9, "maximum": 36864 } } },
+        { "properties": { "leafCount": { "const": 10 }, "byteLength": { "minimum": 10, "maximum": 40960 } } },
+        { "properties": { "leafCount": { "const": 11 }, "byteLength": { "minimum": 11, "maximum": 45056 } } },
+        { "properties": { "leafCount": { "const": 12 }, "byteLength": { "minimum": 12, "maximum": 49152 } } },
+        { "properties": { "leafCount": { "const": 13 }, "byteLength": { "minimum": 13, "maximum": 53248 } } },
+        { "properties": { "leafCount": { "const": 14 }, "byteLength": { "minimum": 14, "maximum": 57344 } } },
+        { "properties": { "leafCount": { "const": 15 }, "byteLength": { "minimum": 15, "maximum": 61440 } } },
+        { "properties": { "leafCount": { "const": 16 }, "byteLength": { "minimum": 16, "maximum": 65536 } } }
+      ]
+    },
     "ArtifactDialect": {
       "type": "object",
       "title": "ArtifactDialect",
@@ -314,6 +468,17 @@
         }
       }
     },
+    "CameraCapture": {
+      "type": "object",
+      "title": "CameraCapture",
+      "additionalProperties": false,
+      "required": ["streamId", "frameIndex", "assetId"],
+      "properties": {
+        "streamId": { "type": "string" },
+        "frameIndex": { "type": "integer", "minimum": 0, "maximum": 4294967295 },
+        "assetId": { "type": "string" }
+      }
+    },
     "CameraPosePreview": {
       "type": "object",
       "title": "CameraPosePreview",
@@ -324,6 +489,7 @@
         "translation"
       ],
       "properties": {
+        "capture": { "anyOf": [{ "$ref": "#/$defs/CameraCapture" }, { "type": "null" }] },
         "cameraId": {
           "type": "string"
         },

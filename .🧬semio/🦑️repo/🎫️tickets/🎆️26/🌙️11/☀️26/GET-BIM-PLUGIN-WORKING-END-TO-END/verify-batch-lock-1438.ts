@@ -1,5 +1,8 @@
+import { bimLockReportNameV1, describeBimLockReviewV1 } from "./bim-lock-review.ts";
+import { readBimNativeLockCustodyV1 } from "./bim-lock-native-custody.ts";
 import deferredRenderer from "./bim-deferred-renderer.json" with { type: "json" };
-import { existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { randomUUID } from "node:crypto";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { withExistingCheckoutSnapshotV1 } from "../../../../../../../🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🟦️.ts";
@@ -97,12 +100,15 @@ async function verify(workspace: string, frozenDigest?: string, frozenClosure?: 
   if (locksWritten.some(path => path !== "Cargo.lock" && !path.endsWith("/Cargo.lock")) || new Set(locksWritten).size !== locksWritten.length) {
     throw new Error("Lock stage owns a non-lock input or repeats a path");
   }
+  const nativeCustody = frozenDigest && input === "am" && output === "anw" ? readBimNativeLockCustodyV1(original, root, {
+    input, output, planPin: planPin!, sourceCut: frozenDigest, anchorPin: frozen![2]!,
+    paths: lockDirectories, entries: lockEntries,
+  }) : undefined;
   const extra = locksWritten.filter(path => !audited.has(path));
   const omitted = [...audited.keys()].filter(path => !locksWritten.includes(path));
   const stagePin = (directory: string) => Bun.SHA256.hash(readFileSync(join(directory, "stage.json")), "hex");
   const lockStagePins = lockDirectories.map((directory, index) => ({ id: locks[index]!.stage.id, sha256: stagePin(directory) }));
-  const reviewPin = Bun.SHA256.hash(JSON.stringify([1, planPin, closure, lockStagePins, [...extra].sort(), [...omitted].sort()]), "hex");
-  if (reviewed && reviewed !== reviewPin) throw new Error("The lock review pin does not match the exact current stage output");
+  const review = describeBimLockReviewV1({ planPin, closure, lockStagePins, extra, omitted }, reviewed);
   const stageDirectories = [...dirs.map(name => join(sourceRoot, name)), ...lockDirectories];
   const applied = [...sources, ...locks];
   if (mode === "snapshot-selection") {
@@ -130,14 +136,17 @@ async function verify(workspace: string, frozenDigest?: string, frozenClosure?: 
         return live === entry.after ? [] : [{ path: entry.path, expected: entry.after, actual: live }];
       }))
     : applied.flatMap(stage => landBaseProblemsV1(workspace, stage));
-  const reportFile = join(root, "bim-lock-verification-" + (frozenDigest ? "frozen-" : "") + (mode ?? "pre-landing") + ".json");
-  const report = { planPin, closure, ...(frozenDigest ? { frozenSourceCut: frozenDigest } : {}), mode: mode ?? "pre-landing", base, receipts, lockDirectories, lockStagePins, locksWritten, extra, omitted, reviewPin, sourcePins: Object.keys(first.stage.sourcePins ?? {}).length };
-  writeFileSync(reportFile, JSON.stringify(report, null, 2) + "\n");
+  const accepted = base.length === 0 && review.accepted;
+  const reportFile = join(root, bimLockReportNameV1(output!, mode ?? "pre-landing", Boolean(frozenDigest), accepted));
+  const report = { planPin, closure, ...(frozenDigest ? { frozenSourceCut: frozenDigest } : {}), mode: mode ?? "pre-landing", base, receipts, lockDirectories, lockStagePins, locksWritten, extra, omitted, ...review, accepted, ...(nativeCustody ? { nativeCustody } : {}), sourcePins: Object.keys(first.stage.sourcePins ?? {}).length };
+  const temporary = reportFile + "." + randomUUID().slice(0, 8) + ".tmp";
+  writeFileSync(temporary, JSON.stringify(report, null, 2) + "\n", { flag: "wx" });
+  try { renameSync(temporary, reportFile); } finally { rmSync(temporary, { force: true }); }
   console.log(JSON.stringify({
     planPin, closure, lockParts: children, base: base.slice(0, 10), extra: extra.slice(0, 10), omitted: omitted.slice(0, 10),
-    baseCount: base.length, extraCount: extra.length, omittedCount: omitted.length, reviewPin, reportFile,
+    baseCount: base.length, extraCount: extra.length, omittedCount: omitted.length, ...review, accepted, reportFile,
   }, null, 2));
-  process.exitCode = base.length || ((extra.length || omitted.length) && !reviewed) ? 1 : 0;
+  process.exitCode = accepted ? 0 : 1;
   if (mode === "snapshot-selection" && process.exitCode === 0) {
     const selection = {
       version: 1,

@@ -7,3 +7,4 @@ export * from "./🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/�
 export * as cabinetPanels from "./🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🗄️cabinet-panels/🟦️.ts";
 export * as sweatshirtMarker from "./🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/👕️sweatshirt-marker/🟦️.ts";
 export * as leatherHide from "./🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🐄️leather-hide/🟦️.ts";
+export * as curvedRails from "./🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🛤️curved-rails/🟦️.ts";

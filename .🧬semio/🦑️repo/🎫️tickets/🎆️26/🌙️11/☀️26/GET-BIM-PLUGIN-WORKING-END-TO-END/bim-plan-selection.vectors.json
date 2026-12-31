@@ -98,5 +98,61 @@
     -2,
     12,
     21
-  ]
+  ],
+  "imageSelection": {
+    "layers": [
+      {
+        "id": "selected:drawing",
+        "pickId": "drawing",
+        "role": "guide",
+        "selected": true,
+        "image": {
+          "width": 4,
+          "height": 3
+        },
+        "transform": [
+          0,
+          2,
+          -3,
+          0,
+          10,
+          20
+        ]
+      },
+      {
+        "id": "hidden:drawing",
+        "pickId": "drawing",
+        "role": "guide",
+        "visible": false,
+        "segments": [
+          {
+            "to": [
+              -800,
+              -800
+            ]
+          }
+        ]
+      },
+      {
+        "id": "screen:drawing",
+        "pickId": "drawing",
+        "role": "guide",
+        "viewportAnchored": true,
+        "segments": [
+          {
+            "to": [
+              800,
+              800
+            ]
+          }
+        ]
+      }
+    ],
+    "bounds": [
+      1,
+      20,
+      10,
+      28
+    ]
+  }
 }

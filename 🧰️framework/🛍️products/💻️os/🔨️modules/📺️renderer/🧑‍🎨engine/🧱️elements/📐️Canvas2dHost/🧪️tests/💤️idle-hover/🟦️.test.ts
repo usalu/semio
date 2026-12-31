@@ -98,3 +98,36 @@ test("a coalesced path counts travel even if its last position returns to the pr
     samples: [[42, 45], [55, 63], [42, 45]], worldSamples: [[-8, -5], [5, 13], [-8, -5]], pressures: [0.3, 0.8, 0.5],
   });
 });
+
+
+test("leave follows queued hover and precedes re-entry without ending a gesture", async () => {
+  const cases = (await import("../🧫️fixtures/hover-leave.json")).default;
+  const db = new Database(":memory:");
+  for (const row of cases) {
+    const sent: string[] = [];
+    let release!: () => void;
+    const gate = new Promise<void>(resolve => { release = resolve; });
+    const session = new JsonLayersCanvasSession(() => JSON.stringify([{ role: "meta", utility: "select", hover: row.hover }]), { x: 0, y: 0, zoom: 1 }, () => {}, action => { sent.push(action); return sent.length === 1 ? gate : Promise.resolve(); });
+    session.setSize(640, 480, 1);
+    session.pointerMove(10, 10, none);
+    session.pointerHoverLeave();
+    session.pointerMove(20, 20, none);
+    release();
+    for (let turn = 0; turn < 20; turn++) await Promise.resolve();
+    const expected = db.query("SELECT CASE WHEN ? THEN json_array(canvasPointerMove,canvasPointerLeave,canvasPointerMove) ELSE json_array() END AS value").get(row.hover ? 1 : 0) as { value: string };
+    expect(JSON.parse(expected.value)).toEqual(row.expected);
+    expect(sent).toEqual(row.expected);
+  }
+  db.close();
+});
+
+test("hover leave does not release an active gesture", async () => {
+  const sent: string[] = [];
+  const session = new JsonLayersCanvasSession(() => JSON.stringify([{ role: "meta", utility: "select", hover: true }]), { x: 0, y: 0, zoom: 1 }, () => {}, action => { sent.push(action); });
+  session.setSize(640, 480, 1);
+  session.pointerDown(20, 20, 0, false, none);
+  session.pointerHoverLeave();
+  session.pointerUp(30, 30, none);
+  expect(sent).not.toContain("canvasPointerLeave");
+  expect(sent).toContain("canvasPointerUp");
+});

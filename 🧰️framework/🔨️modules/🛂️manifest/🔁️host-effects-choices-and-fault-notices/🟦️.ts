@@ -36,7 +36,7 @@ export type CommandResolutionTargetV1 = {
   readonly activeModeId?: string | null;
 };
 
-/** 🪪️ The ONE rule that turns a surface dispatch id into the command it addresses: an id that is a window or app action stays an action (`null`); otherwise the first declaration wins in the order active mode, app. Plugin-scope commands are never resolved: the guest has no plugin command registry to execute them. A panel row, inspector, canvas, context menu, drop, MCP agent route, keybinding and a guest `dispatchAction` effect all resolve here, so a verb moved from an action to a command needs no other change.
+/** 🪪️ Turns a bare dispatch ID into a command address. A declared window or app action stays an action (`null`); otherwise the active mode's declaration precedes the app's. Plugin-scope commands use an explicit plugin address, as supplied by the command palette.
  *
  * Fixture, shared with Rust `resolve_declared_command_address`: `🧰️framework/🔨️modules/🛂️manifest/🧪️tests/🧫️fixtures/🧭️command-resolution/🔣️.json`. */
 export function resolveProgramCommandAddressV1(target: CommandResolutionTargetV1, id: string): CommandAddress | null {

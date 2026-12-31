@@ -6,4 +6,5 @@ export interface GltfArtifact {
   /** 📄️ @state artifact */ document: GltfDocument;
   /** 💾️ @state artifact */ buffers: number[][];
   /** ⌨️ @state artifact */ sourceForm: GltfSourceForm;
+  /** 📦️ @state artifact */ omittedOpaqueGlbChunks: boolean;
 }

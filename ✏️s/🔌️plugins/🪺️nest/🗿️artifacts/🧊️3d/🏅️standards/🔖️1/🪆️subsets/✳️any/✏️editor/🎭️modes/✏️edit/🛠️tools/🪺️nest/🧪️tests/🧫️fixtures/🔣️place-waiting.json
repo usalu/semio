@@ -1,0 +1,41 @@
+{
+  "valid": [
+    {
+      "text": "bin#1; 0; 10.5; -2",
+      "id": "bin",
+      "copy": 0,
+      "position": [
+        0,
+        10.5,
+        -2
+      ]
+    },
+    {
+      "text": "bin with space#2; 1; 2; 3",
+      "id": "bin with space",
+      "copy": 1,
+      "position": [
+        1,
+        2,
+        3
+      ]
+    },
+    {
+      "text": " section; #deck#3; 1; 2; 3",
+      "id": " section; #deck",
+      "copy": 2,
+      "position": [
+        1,
+        2,
+        3
+      ]
+    }
+  ],
+  "invalid": [
+    "bin#0; 0; 0; 0",
+    "bin#1; NaN; 0; 0",
+    "bin#1; 0; 0",
+    "; 1; 2; 3",
+    "bin#4294967297; 0; 0; 0"
+  ]
+}

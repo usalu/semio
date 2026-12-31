@@ -1,0 +1,492 @@
+{
+  "stateNotation": {
+    "waiting": "unplaced and solver eligible",
+    "reserved": "unplaced and solver excluded persistently",
+    "placed:token": "exact guarded placement identity"
+  },
+  "cases": [
+    {
+      "name": "pin survives rebind",
+      "initial": [
+        "waiting",
+        "waiting"
+      ],
+      "batches": [
+        [
+          {
+            "key": {
+              "partId": "beam",
+              "copy": 0
+            },
+            "expected": "waiting",
+            "next": "reserved"
+          }
+        ]
+      ],
+      "accepted": [
+        true
+      ],
+      "final": [
+        "reserved",
+        "waiting"
+      ],
+      "eligibleWaiting": [
+        1
+      ]
+    },
+    {
+      "name": "unpin restores eligibility",
+      "initial": [
+        "reserved",
+        "waiting"
+      ],
+      "batches": [
+        [
+          {
+            "key": {
+              "partId": "beam",
+              "copy": 0
+            },
+            "expected": "reserved",
+            "next": "waiting"
+          }
+        ]
+      ],
+      "accepted": [
+        true
+      ],
+      "final": [
+        "waiting",
+        "waiting"
+      ],
+      "eligibleWaiting": [
+        0,
+        1
+      ]
+    },
+    {
+      "name": "pin undo and redo",
+      "initial": [
+        "waiting",
+        "waiting"
+      ],
+      "batches": [
+        [
+          {
+            "key": {
+              "partId": "beam",
+              "copy": 0
+            },
+            "expected": "waiting",
+            "next": "reserved"
+          }
+        ],
+        [
+          {
+            "key": {
+              "partId": "beam",
+              "copy": 0
+            },
+            "expected": "reserved",
+            "next": "waiting"
+          }
+        ],
+        [
+          {
+            "key": {
+              "partId": "beam",
+              "copy": 0
+            },
+            "expected": "waiting",
+            "next": "reserved"
+          }
+        ]
+      ],
+      "accepted": [
+        true,
+        true,
+        true
+      ],
+      "final": [
+        "reserved",
+        "waiting"
+      ],
+      "eligibleWaiting": [
+        1
+      ]
+    },
+    {
+      "name": "explicit placement consumes reservation",
+      "initial": [
+        "reserved",
+        "waiting"
+      ],
+      "batches": [
+        [
+          {
+            "key": {
+              "partId": "beam",
+              "copy": 0
+            },
+            "expected": "reserved",
+            "next": "placed:p1"
+          }
+        ]
+      ],
+      "accepted": [
+        true
+      ],
+      "final": [
+        "placed:p1",
+        "waiting"
+      ],
+      "eligibleWaiting": [
+        1
+      ]
+    },
+    {
+      "name": "placement cannot ignore a peer reservation",
+      "initial": [
+        "waiting",
+        "waiting"
+      ],
+      "batches": [
+        [
+          {
+            "key": {
+              "partId": "beam",
+              "copy": 0
+            },
+            "expected": "waiting",
+            "next": "reserved"
+          }
+        ],
+        [
+          {
+            "key": {
+              "partId": "beam",
+              "copy": 0
+            },
+            "expected": "waiting",
+            "next": "placed:p1"
+          }
+        ]
+      ],
+      "accepted": [
+        true,
+        false
+      ],
+      "final": [
+        "reserved",
+        "waiting"
+      ],
+      "eligibleWaiting": [
+        1
+      ]
+    },
+    {
+      "name": "reservation cannot discard a peer placement",
+      "initial": [
+        "waiting",
+        "waiting"
+      ],
+      "batches": [
+        [
+          {
+            "key": {
+              "partId": "beam",
+              "copy": 0
+            },
+            "expected": "waiting",
+            "next": "placed:p1"
+          }
+        ],
+        [
+          {
+            "key": {
+              "partId": "beam",
+              "copy": 0
+            },
+            "expected": "waiting",
+            "next": "reserved"
+          }
+        ]
+      ],
+      "accepted": [
+        true,
+        false
+      ],
+      "final": [
+        "placed:p1",
+        "waiting"
+      ],
+      "eligibleWaiting": [
+        1
+      ]
+    },
+    {
+      "name": "group failure preserves all copies",
+      "initial": [
+        "waiting",
+        "placed:p2"
+      ],
+      "batches": [
+        [
+          {
+            "key": {
+              "partId": "beam",
+              "copy": 0
+            },
+            "expected": "waiting",
+            "next": "reserved"
+          },
+          {
+            "key": {
+              "partId": "beam",
+              "copy": 1
+            },
+            "expected": "waiting",
+            "next": "reserved"
+          }
+        ]
+      ],
+      "accepted": [
+        false
+      ],
+      "final": [
+        "waiting",
+        "placed:p2"
+      ],
+      "eligibleWaiting": [
+        0
+      ]
+    },
+    {
+      "name": "distinct copy edits commute",
+      "initial": [
+        "waiting",
+        "waiting"
+      ],
+      "batches": [
+        [
+          {
+            "key": {
+              "partId": "beam",
+              "copy": 1
+            },
+            "expected": "waiting",
+            "next": "reserved"
+          }
+        ],
+        [
+          {
+            "key": {
+              "partId": "beam",
+              "copy": 0
+            },
+            "expected": "waiting",
+            "next": "reserved"
+          }
+        ]
+      ],
+      "accepted": [
+        true,
+        true
+      ],
+      "final": [
+        "reserved",
+        "reserved"
+      ],
+      "eligibleWaiting": []
+    },
+    {
+      "name": "duplicate copy is refused before editing",
+      "initial": [
+        "waiting",
+        "waiting"
+      ],
+      "batches": [
+        [
+          {
+            "key": {
+              "partId": "beam",
+              "copy": 0
+            },
+            "expected": "waiting",
+            "next": "reserved"
+          },
+          {
+            "key": {
+              "partId": "beam",
+              "copy": 0
+            },
+            "expected": "reserved",
+            "next": "waiting"
+          }
+        ]
+      ],
+      "accepted": [
+        false
+      ],
+      "final": [
+        "waiting",
+        "waiting"
+      ],
+      "eligibleWaiting": [
+        0,
+        1
+      ]
+    },
+    {
+      "name": "out of range copy is refused",
+      "initial": [
+        "waiting",
+        "waiting"
+      ],
+      "batches": [
+        [
+          {
+            "key": {
+              "partId": "beam",
+              "copy": 2
+            },
+            "expected": "waiting",
+            "next": "reserved"
+          }
+        ]
+      ],
+      "accepted": [
+        false
+      ],
+      "final": [
+        "waiting",
+        "waiting"
+      ],
+      "eligibleWaiting": [
+        0,
+        1
+      ]
+    },
+    {
+      "name": "stale undo cannot remove a peer placement",
+      "initial": [
+        "reserved",
+        "waiting"
+      ],
+      "batches": [
+        [
+          {
+            "key": {
+              "partId": "beam",
+              "copy": 0
+            },
+            "expected": "reserved",
+            "next": "placed:p2"
+          }
+        ],
+        [
+          {
+            "key": {
+              "partId": "beam",
+              "copy": 0
+            },
+            "expected": "reserved",
+            "next": "waiting"
+          }
+        ]
+      ],
+      "accepted": [
+        true,
+        false
+      ],
+      "final": [
+        "placed:p2",
+        "waiting"
+      ],
+      "eligibleWaiting": [
+        1
+      ]
+    }
+  ],
+  "quantityCases": [
+    {
+      "name": "shrink removes retired reservation and undo restores it",
+      "initial": [
+        "waiting",
+        "reserved"
+      ],
+      "operations": [
+        {
+          "from": 2,
+          "to": 1,
+          "removed": [
+            "reserved"
+          ]
+        },
+        {
+          "from": 1,
+          "to": 2,
+          "restore": [
+            "reserved"
+          ]
+        }
+      ],
+      "accepted": [
+        true,
+        true
+      ],
+      "final": [
+        "waiting",
+        "reserved"
+      ]
+    },
+    {
+      "name": "shrink does not discard a newer peer placement",
+      "initial": [
+        "waiting",
+        "placed:peer"
+      ],
+      "operations": [
+        {
+          "from": 2,
+          "to": 1,
+          "removed": [
+            "reserved"
+          ]
+        }
+      ],
+      "accepted": [
+        false
+      ],
+      "final": [
+        "waiting",
+        "placed:peer"
+      ]
+    },
+    {
+      "name": "stale shrink refuses a peer quantity change",
+      "initial": [
+        "waiting",
+        "reserved",
+        "waiting"
+      ],
+      "operations": [
+        {
+          "from": 2,
+          "to": 1,
+          "removed": [
+            "reserved"
+          ]
+        }
+      ],
+      "accepted": [
+        false
+      ],
+      "final": [
+        "waiting",
+        "reserved",
+        "waiting"
+      ]
+    }
+  ]
+}

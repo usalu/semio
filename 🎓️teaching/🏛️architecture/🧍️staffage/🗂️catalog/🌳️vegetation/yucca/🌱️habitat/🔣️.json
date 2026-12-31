@@ -1,0 +1,370 @@
+{
+  "$schema": "../../../../🧬️schema/🌱️habitat/🔣️.json",
+  "version": "semio.staffage-habitat/v1",
+  "habitat": {
+    "asset": "yucca",
+    "species": "Yucca gigantea Lem.",
+    "family": "Asparagaceae",
+    "habit": "evergreen",
+    "origin": {
+      "en": "Southern Mexico and Central America.",
+      "de": "Südmexiko und Mittelamerika."
+    },
+    "climate": {
+      "hardinessC": -1.1,
+      "chillDays": 0,
+      "coldestMonthC": 30,
+      "warmthK": 3000,
+      "warmestMonthC": [
+        17.0,
+        32.0
+      ],
+      "precipitationMm": [
+        500,
+        3000
+      ],
+      "limitC": 0.0
+    },
+    "site": {
+      "light": "sun-to-half-shade",
+      "moisture": "dry-to-fresh",
+      "soil": {
+        "en": "Well-drained sandy loam.",
+        "de": "Durchlässiger sandiger Lehm."
+      },
+      "ph": [
+        5.5,
+        8.0
+      ],
+      "elevationM": [
+        0,
+        2000
+      ],
+      "spacingM": 5.0,
+      "notes": {
+        "en": "In Central Europe a house or tub plant that summers outdoors; the swollen base stores water.",
+        "de": "In Mitteleuropa Zimmer- oder Kübelpflanze mit Sommerfrische; der verdickte Fuß speichert Wasser."
+      }
+    },
+    "regions": [
+      {
+        "id": "mesoamerica",
+        "title": {
+          "en": "Southern Mexico and Central America",
+          "de": "Südmexiko und Mittelamerika"
+        },
+        "kind": "native",
+        "ring": [
+          [
+            -99.0,
+            20.0
+          ],
+          [
+            -97.5,
+            22.0
+          ],
+          [
+            -96.0,
+            19.5
+          ],
+          [
+            -94.0,
+            18.5
+          ],
+          [
+            -91.0,
+            19.0
+          ],
+          [
+            -90.0,
+            21.0
+          ],
+          [
+            -87.0,
+            21.3
+          ],
+          [
+            -88.0,
+            17.0
+          ],
+          [
+            -86.0,
+            15.8
+          ],
+          [
+            -83.5,
+            15.0
+          ],
+          [
+            -84.0,
+            11.0
+          ],
+          [
+            -81.0,
+            9.0
+          ],
+          [
+            -78.0,
+            9.3
+          ],
+          [
+            -78.0,
+            7.5
+          ],
+          [
+            -81.0,
+            7.4
+          ],
+          [
+            -85.0,
+            9.8
+          ],
+          [
+            -87.5,
+            13.0
+          ],
+          [
+            -91.5,
+            14.0
+          ],
+          [
+            -94.5,
+            16.0
+          ],
+          [
+            -98.0,
+            16.3
+          ],
+          [
+            -100.0,
+            17.5
+          ]
+        ]
+      },
+      {
+        "id": "mediterranean-gardens",
+        "title": {
+          "en": "Mediterranean gardens",
+          "de": "Gärten am Mittelmeer"
+        },
+        "kind": "cultivated",
+        "ring": [
+          [
+            -9.5,
+            37.0
+          ],
+          [
+            -8.0,
+            41.0
+          ],
+          [
+            3.0,
+            43.5
+          ],
+          [
+            13.0,
+            42.0
+          ],
+          [
+            24.0,
+            39.0
+          ],
+          [
+            28.0,
+            36.5
+          ],
+          [
+            14.0,
+            36.5
+          ],
+          [
+            0.0,
+            36.0
+          ]
+        ]
+      }
+    ],
+    "indoor": true,
+    "planting": [
+      {
+        "id": "container",
+        "title": {
+          "en": "Pot or tub plant",
+          "de": "Topf- oder Kübelpflanze"
+        },
+        "meanC": [
+          14.0,
+          30.0
+        ],
+        "depthM": 0.3
+      },
+      {
+        "id": "cutting",
+        "title": {
+          "en": "Stem cutting",
+          "de": "Stammsteckling"
+        },
+        "meanC": [
+          18.0,
+          30.0
+        ],
+        "depthM": 0.15,
+        "stages": [
+          "spring-growth",
+          "summer-growth"
+        ]
+      }
+    ],
+    "calendar": [
+      {
+        "id": "winter-rest",
+        "title": {
+          "en": "Winter rest",
+          "de": "Winterruhe"
+        },
+        "description": {
+          "en": "Rosettes of stiff glossy green strap leaves 30-75 cm, no new growth; lowest leaves brown-tipped and hanging.",
+          "de": "Rosetten steifer, glänzend grüner Riemenblätter von 30-75 cm ohne Neuzuwachs; unterste Blätter mit braunen Spitzen hängend."
+        },
+        "all": [
+          {
+            "kind": "after",
+            "since": "autumn-ageing",
+            "days": 45
+          }
+        ]
+      },
+      {
+        "id": "spring-growth",
+        "title": {
+          "en": "Spring growth",
+          "de": "Frühjahrsaustrieb"
+        },
+        "description": {
+          "en": "Upright cone of bright light green young leaves pushes from the heart of each rosette.",
+          "de": "Aus jedem Rosettenherz schiebt ein aufrechter Kegel hellgrüner junger Blätter."
+        },
+        "all": [
+          {
+            "kind": "day-length",
+            "when": "above",
+            "hours": 11.0
+          },
+          {
+            "kind": "warmth",
+            "since": "winter-rest",
+            "baseC": 10.0,
+            "sumK": 80
+          }
+        ]
+      },
+      {
+        "id": "flowering",
+        "title": {
+          "en": "Flowering",
+          "de": "Blüte"
+        },
+        "description": {
+          "en": "Upright panicles 60-90 cm of creamy white nodding bells rise above the rosettes.",
+          "de": "Aufrechte Rispen von 60-90 cm mit cremeweißen, nickenden Glocken überragen die Rosetten."
+        },
+        "all": [
+          {
+            "kind": "warmth",
+            "since": "spring-growth",
+            "baseC": 10.0,
+            "sumK": 450
+          }
+        ]
+      },
+      {
+        "id": "summer-growth",
+        "title": {
+          "en": "Summer growth",
+          "de": "Sommerwachstum"
+        },
+        "description": {
+          "en": "Full firm rosettes, fresh green; dry brown flower stalk or brown oval fruits where it bloomed.",
+          "de": "Volle, straffe, frischgrüne Rosetten; wo geblüht wurde, ein trockener brauner Stiel oder braune ovale Früchte."
+        },
+        "all": [
+          {
+            "kind": "after",
+            "since": "flowering",
+            "days": 50
+          }
+        ]
+      },
+      {
+        "id": "autumn-ageing",
+        "title": {
+          "en": "Old leaves drying",
+          "de": "Alte Blätter trocknen"
+        },
+        "description": {
+          "en": "Lowest leaves of each rosette yellow, brown and fold down against the stem; no flower stalk.",
+          "de": "Die untersten Blätter jeder Rosette vergilben, bräunen und klappen an den Stamm; kein Blütenstiel mehr."
+        },
+        "all": [
+          {
+            "kind": "day-length",
+            "when": "below",
+            "hours": 11.3
+          },
+          {
+            "kind": "after",
+            "since": "summer-growth",
+            "days": 30
+          }
+        ]
+      }
+    ],
+    "authored": "summer-growth",
+    "steady": "summer-growth",
+    "observations": [
+      {
+        "station": "seville",
+        "stage": "flowering",
+        "from": 121,
+        "to": 243,
+        "reference": "ncsu-yucca"
+      },
+      {
+        "station": "rome",
+        "stage": "flowering",
+        "from": 121,
+        "to": 243,
+        "reference": "ncsu-yucca"
+      }
+    ],
+    "source": "literature",
+    "estimates": [
+      "climate.chillDays",
+      "climate.warmthK",
+      "climate.warmestMonthC",
+      "climate.precipitationMm",
+      "climate.limitC",
+      "site.light",
+      "site.moisture",
+      "site.soil",
+      "site.ph",
+      "site.elevationM",
+      "site.notes",
+      "regions.mediterranean-gardens",
+      "planting",
+      "calendar"
+    ],
+    "references": [
+      {
+        "id": "ncsu-yucca",
+        "citation": "North Carolina Extension Gardener Plant Toolbox: Yucca gigantea (syn. Y. elephantipes). Hardiness: USDA zones 10a to 12b.",
+        "url": "https://plants.ces.ncsu.edu/plants/yucca-elephantipes/"
+      },
+      {
+        "id": "stanford-yucca",
+        "citation": "Trees of Stanford, Yucca gigantea",
+        "url": "https://trees.stanford.edu/ENCYC/YUCgig.htm"
+      }
+    ]
+  }
+}

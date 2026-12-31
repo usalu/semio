@@ -1,0 +1,24 @@
+{
+  "first": {
+    "pluginId": "gltf",
+    "appId": "editor",
+    "sessionInstanceId": 1,
+    "runtimeKey": "first",
+    "clientInstanceId": "client"
+  },
+  "second": {
+    "pluginId": "gltf",
+    "appId": "editor",
+    "sessionInstanceId": 2,
+    "runtimeKey": "second",
+    "clientInstanceId": "client"
+  },
+  "imageA": {
+    "mime": "image/png",
+    "base64": "AQID"
+  },
+  "imageB": {
+    "mime": "image/png",
+    "base64": "BAUG"
+  }
+}

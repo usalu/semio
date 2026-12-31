@@ -1,0 +1,11 @@
+{
+  "width": 6,
+  "height": 4,
+  "palette": [[19,102,211,255],[241,73,55,255],[4,184,100,255]],
+  "discard": [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
+  "accept": [0,1,1,2,2,0,1,2,0,1,2,0,0,2,2,1,0,1,2,1,0,0,1,2],
+  "locales": {
+    "en": {"title":"Choose what to paste","retained":"Workspace clipboard","system":"System clipboard","submit":"Paste","cancel":"Cancel"},
+    "de": {"title":"Einfügequelle wählen","retained":"Zwischenablage des Arbeitsbereichs","system":"Systemzwischenablage","submit":"Einfügen","cancel":"Abbrechen"}
+  }
+}

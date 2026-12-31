@@ -487,7 +487,7 @@ export function shownPanelTabIdsV1(surfaces: readonly PanelSurfaceV1[]): Readonl
 /** 🧾️ Panel tabs whose body the shell itself reads while they are closed: the tool-run panel reveals itself and feeds the task manager. */
 const PANEL_TABS_READ_WHILE_HIDDEN_V1: ReadonlySet<string> = new Set([FRAMEWORK_PANEL_TAB_TOOL_RUN_ID]);
 
-/** 🙈️ The panel leaves a pass may ask the guest for: the ones on screen or read by the shell (`null`: not known yet, ask for all). A hidden leaf the pass would have refreshed, or never fetched, is noted in `held` by tab id until it is shown. */
+/** 🙈️ The panel leaves a pass may ask the guest for: the ones on screen or read by the shell (`null`: not known yet, ask for all). A hidden leaf the pass would have refreshed, or never fetched, is noted in `held` by tab id until it is shown; the body a refresh made stale leaves `cache`, so it is not shown again. */
 export function holdHiddenPanelsV1<T extends { readonly kind: PanelTabKind; readonly bodyKey?: string }>(leaves: readonly T[], shown: ReadonlySet<string> | null, scope: UiDirtyScope, cache: UiRefreshCache, held: Map<string, string>): readonly T[] {
   return leaves.filter((leaf) => {
     const id = panelTabKindId(leaf.kind);
@@ -496,6 +496,7 @@ export function holdHiddenPanelsV1<T extends { readonly kind: PanelTabKind; read
       if (wanted) held.delete(id);
       return true;
     }
+    if (wanted) cache.delete(`panel:${id}`);
     if (leaf.bodyKey !== undefined && (wanted || !cache.has(`panel:${id}`))) held.set(id, leaf.bodyKey);
     return false;
   });

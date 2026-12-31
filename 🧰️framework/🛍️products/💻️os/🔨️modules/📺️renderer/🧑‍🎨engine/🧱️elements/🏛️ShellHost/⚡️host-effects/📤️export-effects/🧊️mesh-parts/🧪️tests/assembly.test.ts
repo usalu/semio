@@ -1,11 +1,13 @@
 import { expect, test } from "bun:test";
 import { NodeIO } from "@gltf-transform/core";
 import Ajv2020 from "ajv/dist/2020";
+import validator from "gltf-validator";
 import { Quaternion, Vector3 } from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import cases from "./assembly.json";
 import schema from "../../../../../../../../../../../🔨️modules/🧊️3d/📐️brep/📸️representation/🕸️topology/🧬️schema/solid-exchange/glb-assembly.schema.json";
 import { BREP_ASSEMBLY_EXTENSION, brepAssemblyParts, validateBrepAssemblyOwnership } from "../../../../../../../../../../../🔨️modules/🧊️3d/📐️brep/📸️representation/🕸️topology/🧬️schema/solid-exchange/glb-assembly.ts";
+import { brepRawBufferView } from "../../../../../../../../../../../🔨️modules/🧊️3d/📐️brep/📸️representation/🕸️topology/🧬️schema/solid-exchange/glb-attachments.ts";
 import { writeMeshPartsV1 } from "../🟦️.ts";
 
 const source = new Uint8Array([83,66,82,80,1,1,1,1,0,1,0,0,0,65,99]);
@@ -85,10 +87,43 @@ test('requires disjoint reachable anchors and undeformed display meshes', () => 
 test('single unposed source remains exact and source-only assembly is retained', async () => {
   const input=original();
   const exact=await writeMeshPartsV1({format:'glb',parts:[{...parts[0]!,translation:[0,0,0],url:'source'}]},{...control,read:async()=>input});
-  expect(new Uint8Array(await exact.arrayBuffer())).toEqual(input);
+  expect(Buffer.from(await exact.arrayBuffer())).toEqual(Buffer.from(input));
   const {document,binary}=unpack(input); delete document.extensions.SEMIO_brep_topology; document.extensionsUsed=['SEMIO_brep'];
   const only=make(document,[binary.subarray(0,document.buffers[0].byteLength)]);
   const result=await writeMeshPartsV1({format:'glb',parts:[parts[0]!]},{...control,read:async()=>only});
   const row=brepAssemblyParts(unpack(new Uint8Array(await result.arrayBuffer())).document.extensions[BREP_ASSEMBLY_EXTENSION])![0]!;
   expect(row.sourceBufferView).toBeDefined(); expect(row.topologyBufferView).toBeUndefined();
+});
+
+
+test("bounded active-scene ownership agrees with the independent glTF validator", async () => {
+  for (const fixture of cases.sceneOwnership) {
+    const { document, binary } = unpack(original());
+    document.scenes[0].nodes = fixture.roots;
+    document.nodes = fixture.children.map((children, index) => ({
+      ...(children.length ? { children } : {}),
+      ...(fixture.meshNodes.includes(index) ? { mesh: 0 } : {}),
+    }));
+    if (fixture.invalidPrimitive) document.meshes[0].primitives = [null];
+    const parts = fixture.anchors.map((node, index) => ({ node, topologyBufferView: index + 1 }));
+    const verify = () => validateBrepAssemblyOwnership(document, parts);
+    if (fixture.valid) expect(verify, fixture.name).not.toThrow();
+    else expect(verify, fixture.name).toThrow("GLB BRep assembly scene ownership is invalid");
+    const bytes = make(document, [binary.subarray(0, document.buffers[0].byteLength)]);
+    const result = await validator.validateBytes(bytes);
+    expect(result.issues.numErrors === 0, fixture.name).toBe(fixture.valid);
+  }
+});
+
+
+test("BRep attachments require plain bounded views", () => {
+  for (const fixture of cases.attachmentView) {
+    const view = brepRawBufferView(fixture.view, 32);
+    expect(view !== undefined, fixture.name).toBe(fixture.accepted);
+    if (view) {
+      const buffer = fixture.view.buffer;
+      if (typeof buffer !== "number") throw new Error("Accepted fixture must name its buffer");
+      expect(view).toEqual({ buffer, byteOffset: fixture.view.byteOffset ?? 0, byteLength: fixture.view.byteLength });
+    }
+  }
 });

@@ -1,0 +1,15 @@
+{
+  "shape": {
+    "kind": "box",
+    "width": 120,
+    "depth": 60,
+    "height": 40
+  },
+  "conflictingShape": {
+    "kind": "box",
+    "width": 80,
+    "depth": 60,
+    "height": 40
+  },
+  "concurrentCost": 37
+}

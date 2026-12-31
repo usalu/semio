@@ -52,6 +52,7 @@ pub fn violation(kind: ViolationKind, locale: Locale) -> &'static str {
         ViolationKind::Fragile => ("Load on a fragile item", "Last auf zerbrechlichem Teil"),
         ViolationKind::Stackable => ("Item must not be stacked on", "Teil darf nicht überstapelt werden"),
         ViolationKind::Mass => ("Mass limit exceeded", "Höchstmasse überschritten"),
+        ViolationKind::Volume => ("Target volume exceeded", "Zielvolumen überschritten"),
         ViolationKind::Balance => ("Centre of mass out of balance", "Schwerpunkt außerhalb der Toleranz"),
         ViolationKind::UnloadOrder => ("Against the unloading order", "Gegen die Entladereihenfolge"),
         ViolationKind::Interlocked => ("Parts are interlocked", "Teile sind verhakt"),

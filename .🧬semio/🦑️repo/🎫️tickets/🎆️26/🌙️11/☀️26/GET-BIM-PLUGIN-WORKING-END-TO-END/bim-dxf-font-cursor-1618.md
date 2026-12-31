@@ -1,0 +1,7 @@
+# Incremental stroke-font cursor
+
+Draft-only fragment d7f0e793c7310166379aec5cf29e8cd692dd305c2058b9948b9fda3da16e0a3c is based on sheet-draft-1614. StrokeCursor stores scalar state and retains no heap. Each call scans at most one Unicode character or emits one glyph stroke; it preserves full-renderer stroke order, line alignment, fit and affine transforms when the caller supplies the same Text on every call. Cancelling by dropping the cursor does not dispose the decoded Text.
+
+The exact staged font source and font asset compiled in an isolated rustc harness. Its parity and one-stroke-per-turn tests covered empty, multiline, carriage-return, missing and multibyte glyphs, anchoring, fitted text, affine transformations and a 32,768-character early-yield case. AJV validated the language-neutral fixture and Three.js independently checked an affine-transformed glyph. Run 20261230T161829830Z-16735-b7btd3 passed. The native crate fixture was staged but not run as part of the full workspace.
+
+The cursor is not yet connected to SheetVectors or underlays::read_chunk. Font initialization remains the existing one-time static table load, and a single font stroke uses a temporary vector whose length is limited by the shipped font asset. Decoder inflation, whole-section lifetime, replay work charging and cancellation of the owning sections remain separate work. The native test source overlaps the retirement draft and requires merging when composing fragments.

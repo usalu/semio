@@ -16,7 +16,7 @@ import {testPythonV1} from "../../../../../../../../🔨️modules/🏃️proces
 const crates=blame.crates,landings=blame.landings as readonly HealthLandingV1[];
 const graph=rustGraphOfIndexV1({byDirectory:new Map(crates.map(row=>[row.dir,row.name] as const)),dependencies:new Map(crates.map(row=>[row.name,row.needs] as const)),workspaces:new Map(crates.map(row=>[row.name,row.workspace] as const))});
 const oracle=()=>{
- const run=spawnSync(testPythonV1()!,["-I",join(import.meta.dir,"🐍️.py"),join(import.meta.dir,"🔣️.json"),join(import.meta.dir,"..","..","🔣️.json"),String(HEALTH_DISK_FLOOR_BYTES_V1)],{encoding:"utf8"});
+ const run=spawnSync(testPythonV1()!,["-I",join(import.meta.dir,"🐍️.py"),join(import.meta.dir,"🔣️.json"),join(import.meta.dir,"..","..","🔣️.json"),String(HEALTH_DISK_FLOOR_BYTES_V1),join(import.meta.dir,"..","..","..","🌐️remote-execution","🌡️load","🧬️schema","🔣️.json")],{encoding:"utf8"});
  expect(run.status,run.stderr).toBe(0);
  return JSON.parse(run.stdout) as {verdicts:Record<string,boolean>;fitness:Record<string,string|null>;notJudged:[string,number][];failed:string[]};
 };
@@ -36,10 +36,18 @@ test("a refusal and the fitness of a machine are decided like the fixture and th
   expect([row.id,model.verdicts[row.id]]).toEqual([row.id,row.refused]);
  }
  for(const row of fixture.fitness){
-  const got=healthUnfitV1({freeBytes:row.freeBytes??undefined,loadPerCore:row.loadPerCore??undefined});
+  const got=healthUnfitV1({origin:"origin" in row?row.origin as string:undefined,freeBytes:row.freeBytes??undefined,loadPerCore:row.loadPerCore??undefined});
   expect([row.id,got?.code??null]).toEqual([row.id,row.unfit]);
   expect([row.id,model.fitness[row.id]]).toEqual([row.id,row.unfit]);
   if(got!==undefined)expect(got.en.length>0&&got.de.length>0&&got.en!==got.de).toBe(true);
+ }
+});
+
+test("a coordinator takes no health job, idle or loaded, and says so in English and German; a machine with a similar name is not one",()=>{
+ for(const row of fixture.fitness){
+  if(!("origin" in row))continue;
+  const got=healthUnfitV1({origin:row.origin as string,freeBytes:row.freeBytes??undefined,loadPerCore:row.loadPerCore??undefined}),coordinator="reason" in row;
+  expect([row.id,got?.en.includes("coordinator")??false,got?.de.includes("Koordinator")??false]).toEqual([row.id,coordinator,coordinator]);
  }
 });
 

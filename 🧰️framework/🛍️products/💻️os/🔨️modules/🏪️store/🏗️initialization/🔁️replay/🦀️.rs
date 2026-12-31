@@ -61,7 +61,7 @@ use semio_os_store_read::{artifact_retirement_admit_owned, artifact_retirement_b
 use semio_os_store_owned_schema_decode::ARTIFACT_ENVELOPE_DECODE_PAGE_BYTES;
 use semio_framework_job::{Generation, JobOutcomeBorrow, JobOutcomeDescriptor, JobOutcomeKind, JobOutcomeView, OperationId, StepContext};
 use semio_framework_value::retained_clone::{admit_retained_clone_close, RetainedCloneGrant, RetainedCloneProgress, RetainedCloneStep};
-use semio_framework_value::retirement::{controlled::ControlledRetirement, RetireOwned};
+use semio_framework_value::retirement::{arc_custody::ArcLease, controlled::ControlledRetirement, RetireOwned};
 use semio_framework_value::{RetirementDemand, ValueError, ValueRefusalKind};
 use std::mem::{size_of, size_of_val, ManuallyDrop};
 use std::sync::Arc;
@@ -189,7 +189,7 @@ where
     pub folded: u64,
     pub total: u64,
     covered: usize,
-    head_snapshot: Option<Arc<P>>,
+    head_snapshot: ManuallyDrop<Option<Arc<P>>>,
     terminal_handoff: bool,
 }
 
@@ -243,7 +243,7 @@ where
             fault: None,
             original_failure:None,
             fault_detail: None,
-            covered: 0,head_snapshot: None,folded: 0,
+            covered: 0,head_snapshot: ManuallyDrop::new(None),folded: 0,
             total: 0,
             terminal_handoff: false,
         }
@@ -270,6 +270,35 @@ where
     pub fn receive_original_envelope(&mut self,envelope:ArtifactEnvelope<P,M>)->Result<(),ArtifactEnvelope<P,M>>{
         if self.phase!=Phase::AwaitEnvelope||self.cancel_requested||self.envelope.is_some(){return Err(envelope)}
         *self.envelope=Some(envelope);self.phase=Phase::ValidateEnvelope;Ok(())
+    }
+
+    /// 📦️ Moves the original envelope and its prepared catalog together without replacing either owner.
+    #[expect(clippy::result_large_err, reason = "The original envelope and catalog remain in caller custody on refusal.")]
+    pub fn receive_original_envelope_with_owners(
+        &mut self,
+        envelope: ArtifactEnvelope<P, M>,
+        owners: DocumentStoreOwners<P, M>,
+    ) -> Result<(), (ArtifactEnvelope<P, M>, DocumentStoreOwners<P, M>)> {
+        if self.owners.is_some() || !owners.constructor_is_complete() {
+            return Err((envelope, owners));
+        }
+        match self.receive_original_envelope(envelope) {
+            Ok(()) => {
+                *self.owners = Some(owners);
+                Ok(())
+            }
+            Err(envelope) => Err((envelope, owners)),
+        }
+    }
+
+    fn head_construction_demand() -> semio_framework_job::OriginalConstructionDemand {
+        semio_framework_job::OriginalConstructionDemand {
+            items: 1,
+            copy_bytes: size_of::<Option<(usize, P)>>() + size_of::<usize>() + size_of::<P>(),
+            capacity_bytes: semio_framework_value::shared_retirement_allocation_bytes::<P>(),
+            release_bytes: 0,
+            depth: 1,
+        }
     }
 
     fn running(&self) -> bool {
@@ -699,6 +728,9 @@ where
         if self.construction_failure.is_some() {
             return nested(semio_os_store_read::artifact_retirement_owned_birth_demands(&self.construction_failure)?);
         }
+        if let Some(snapshot) = self.head_snapshot.as_ref() {
+            return nested(artifact_retirement_owned_birth_demands(&Some(ArcLease::new(Arc::clone(snapshot))))?);
+        }
         if let Some(runtime) = self.runtime.as_ref() {
             return nested(runtime.initialization_retirement_demands(body)?);
         }
@@ -769,6 +801,12 @@ where
         }
         if self.construction_failure.is_some() {
             return semio_os_store_read::artifact_retirement_admit_owned(&mut self.construction_failure, &mut self.active, &mut effect.nested(child)).result;
+        }
+        if self.head_snapshot.is_some() {
+            let mut lease = self.head_snapshot.take().map(ArcLease::new);
+            let turn = artifact_retirement_admit_owned(&mut lease, &mut self.active, &mut effect.nested(child));
+            *self.head_snapshot = lease.and_then(|lease| lease.0);
+            return turn.result;
         }
         if let Some(runtime) = self.runtime.as_mut() {
             let factory = self.factory.as_ref().ok_or_else(|| ValueError::literal(ValueRefusalKind::InvariantViolated, "replay runtime lost its snapshot factory"))?;
@@ -948,12 +986,51 @@ where
         }
     }
 
-    fn open_from_head(&mut self, covered: usize, snapshot: P) {
-        if matches!(self.phase, Phase::AwaitEnvelope | Phase::ValidateEnvelope) {
-            self.covered = covered;
-            self.head_snapshot = Some(Arc::new(snapshot));
+    fn receive_original_envelope_with_owners(
+        &mut self, envelope: ArtifactEnvelope<P, M>, owners: DocumentStoreOwners<P, M>,
+    ) -> Result<(), (ArtifactEnvelope<P, M>, DocumentStoreOwners<P, M>)> {
+        ArtifactStoreReplayInitializer::receive_original_envelope_with_owners(self, envelope, owners)
+    }
+
+    fn original_head_demand(&self) -> Result<RetainedCloneGrant, ValueError> {
+        semio_framework_job::original_construction_step_floor::<Arc<P>>(Self::head_construction_demand())
+    }
+
+    fn receive_original_head(
+        &mut self, head: &mut Option<(usize, P)>, cx: &mut StepContext<'_>,
+    ) -> Result<bool, semio_framework_job::OriginalTurnFailure> {
+        if self.phase != Phase::AwaitEnvelope || self.cancel_requested {
+            return Err(ValueError::invariant("archive head admission requires an awaiting initializer").into());
+        }
+        if self.construction.terminal_is_empty() {
+            if head.is_none() { return Ok(true); }
+            if self.head_snapshot.is_some() {
+                return Err(ValueError::invariant("archive initializer already retains a head").into());
+            }
+        }
+        let demand = Self::head_construction_demand();
+        let covered = &mut self.covered;
+        refuse_below_ceiling::<Arc<P>>(cx, demand)?;
+        use semio_framework_job::OriginalConstructionStatus::{Failed, Pending, Ready};
+        match semio_framework_job::admit_original_construction_resumable_step(
+            cx, &mut self.head_snapshot, &mut self.construction, demand, 1, |_, _| {
+                let (count, snapshot) = head.take().expect("admitted archive head");
+                *covered = count;
+                let progress = RetainedCloneProgress {
+                    copied_items: 1, copied_bytes: demand.copy_bytes, retained_capacity_bytes: demand.capacity_bytes, ..Default::default()
+                };
+                semio_framework_value::RetainedWorkOutcome { result: Ok((Arc::new(snapshot), progress)), work: 1 }
+            },
+        )? {
+            Pending => Ok(false),
+            Ready => self.construction.reset_step(cx),
+            Failed => {
+                self.construction.take_failure_into_step(&mut self.construction_failure, cx)?;
+                Err(ValueError::invariant("original archive head admission failed").into())
+            }
         }
     }
+
     fn request_cancel(&mut self) {
         self.cancel_requested = true;
     }
@@ -1038,6 +1115,7 @@ where
             && self.candidate.is_none()
             && self.active.is_none()
             && self.envelope_retirement.is_none()
+            && self.head_snapshot.is_none()
             && self.actor.is_none()
             && self.actor_close.is_none()
             && !self.index_open

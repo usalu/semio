@@ -1,0 +1,3 @@
+- One new JSON file; no program on live names it (`landing-steps.py`: step 1 of 3). So there is nothing to type-check and nothing promoted loads it.
+- Its content was tested in the whole stage: probe 17 of 17, worker 25 of 25, restart 5 (remote-exec).
+- Way back: remove the file by hand; while the second step is not live, nobody notices it.

@@ -1,0 +1,11 @@
+{
+  "part": "stock",
+  "before": 2,
+  "picked": [
+    {"copy":0, "staged":false, "x":25, "width":10, "pinned":true},
+    {"copy":1, "staged":true, "x":75, "width":10, "pinned":false}
+  ],
+  "after": 4,
+  "placed": [{"copy":2, "x":35, "pinned":false}],
+  "waiting": [3]
+}

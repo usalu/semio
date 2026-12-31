@@ -9,6 +9,9 @@ export interface Nest2dSnapshot {
   stock: Nest2dStock[];
   rules: Nest2dRules;
   placements: Nest2dPlacement[];
+  waitingReservations: Nest2dInstanceKey[];
+  linearResult?: Nest2dStoredLinearResult;
+  linearStage?: Nest2dLinearResultStage;
 }
 
 /** One part to nest. */
@@ -120,6 +123,20 @@ export interface Nest2dMargin {
 }
 
 /** The nesting rules. */
+export interface Nest2dLinearElement {
+  partId: string;
+  copy: number;
+  start: Nest2dPoint;
+  end: Nest2dPoint;
+  pinnedDistance?: number;
+}
+
+export interface Nest2dLinearSnapshot {
+  curve: Nest2dPoint[];
+  elements: Nest2dLinearElement[];
+  gap: number;
+}
+
 export interface Nest2dRules {
   spacing: number;
   kerf: number;
@@ -129,6 +146,9 @@ export interface Nest2dRules {
   guillotine: boolean;
   startCorner: Nest2dCorner;
   workLimit?: number;
+  searchLanes?: number;
+  curveTolerance?: number;
+  linear?: Nest2dLinearSnapshot;
   seed: number;
 }
 
@@ -160,6 +180,35 @@ export interface Nest2dPose {
 export interface Nest2dInstanceKey {
   partId: string;
   copy: number;
+}
+
+/** A rigid placement along the linear target. */
+export interface Nest2dLinearPlacement {
+  instance: Nest2dInstanceKey;
+  distance: number;
+  translation: Nest2dPoint;
+  angle: number;
+}
+
+export interface Nest2dLinearResult {
+  placements: Nest2dLinearPlacement[];
+  unplaced: Nest2dInstanceKey[];
+}
+
+/** An accepted linear layout bound to its authored plan. */
+export interface Nest2dStoredLinearResult {
+  runId: string;
+  source: string;
+  result: Nest2dLinearResult;
+}
+
+/** A linear layout assembled before acceptance. */
+export interface Nest2dLinearResultStage {
+  runId: string;
+  source: string;
+  placementTotal: number;
+  unplacedTotal: number;
+  result: Nest2dLinearResult;
 }
 
 /** The document schema id. */

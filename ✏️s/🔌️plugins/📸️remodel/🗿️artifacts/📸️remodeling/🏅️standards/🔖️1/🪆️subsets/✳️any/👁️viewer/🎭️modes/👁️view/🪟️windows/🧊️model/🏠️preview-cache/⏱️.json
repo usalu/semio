@@ -1,0 +1,24 @@
+{
+  "events": [
+    {
+      "now": 2000000,
+      "scan": false,
+      "retry": false
+    },
+    {
+      "now": 2000001,
+      "scan": true,
+      "retry": true
+    },
+    {
+      "now": 4000001,
+      "scan": true,
+      "retry": true
+    },
+    {
+      "now": 6000001,
+      "scan": true,
+      "retry": false
+    }
+  ]
+}

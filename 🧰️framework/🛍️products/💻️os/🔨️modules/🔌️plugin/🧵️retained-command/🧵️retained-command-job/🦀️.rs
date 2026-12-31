@@ -152,7 +152,7 @@ impl<A: ArtifactApp> ArtifactRetainedCommandJob<A> {
         if let Some(owner)=self.fault_retirement.as_mut(){if owner.terminal_is_empty(){self.fault_retirement.take();return Ok(InteractiveJobCloseStep::Pending{progress:RetainedCloneProgress{copied_items:1,..Default::default()}})}return Self::controlled_close_step(Self::poll_step(owner.step(grant.maximum_copy_bytes,effect)))}
         if self.decode_error.is_some(){return Self::controlled_close_step(semio_plugin_ownership::bounded_ownership::plugin_unit_step(effect,|grant|replication::close_protocol_error_one(&mut self.decode_error,grant)))}
         if self.admission_refusal.take().is_some(){return Ok(InteractiveJobCloseStep::Pending{progress:RetainedCloneProgress{copied_items:1,..Default::default()}})}
-        if let Some(work)=self.work.as_mut().filter(|work|work.retains_original_wire()){return Ok(match work.close_step(cx)?{InteractiveJobCloseStep::Complete{progress}=>InteractiveJobCloseStep::Pending{progress},step=>step});}
+        if let Some(work)=self.work.as_mut().filter(|work|work.retains_original_wire()){return Ok(match work.close_step_with_instance_owner(self.producer_instance_operation_owner.as_ref(),cx)?{InteractiveJobCloseStep::Complete{progress}=>InteractiveJobCloseStep::Pending{progress},step=>step});}
         if self.raw.capacity()!=0{let bytes=self.raw.capacity();drop(std::mem::take(&mut self.raw));return Ok(InteractiveJobCloseStep::Pending{progress:RetainedCloneProgress{copied_items:1,released_bytes:bytes,..Default::default()}})}
         for input in[&mut self.checkpoint_input,&mut self.raw_input]{if let Some(owner)=input.as_mut(){if owner.terminal_is_empty(){input.take();return Ok(InteractiveJobCloseStep::Pending{progress:RetainedCloneProgress{copied_items:1,..Default::default()}})}return Ok(match semio_plugin_ownership::bounded_ownership::plugin_unit_step(effect,|grant|owner.close_step(grant))?{InteractiveJobCloseStep::Complete{progress}=>InteractiveJobCloseStep::Pending{progress},step=>step})}}
         if let Some(download)=self.download.take(){match ControlledRetirement::new(download){Ok(owner)=>self.download_retirement=Some(owner),Err((error,original))=>{self.download=Some(original);return Err(error.into())}}return Ok(InteractiveJobCloseStep::Pending{progress:RetainedCloneProgress{copied_items:1,..Default::default()}})}
@@ -177,7 +177,7 @@ impl<A: ArtifactApp> ArtifactRetainedCommandJob<A> {
         if self.ephemeral.is_some() {
             return Self::controlled_close_step(artifact_retirement_admit_owned(&mut self.ephemeral, &mut self.input_retirement, effect).result);
         }
-        if let Some(work)=self.work.as_mut(){if !work.terminal_is_empty(){return Ok(match work.close_step(cx)?{InteractiveJobCloseStep::Complete{progress}=>InteractiveJobCloseStep::Pending{progress},step=>step})}let bytes=work.terminal_frame_release_bytes().ok_or_else(Self::unadmitted_input)?;self.work.take();return Ok(InteractiveJobCloseStep::Pending{progress:RetainedCloneProgress{copied_items:1,released_bytes:bytes,..Default::default()}})}
+        if let Some(work)=self.work.as_mut(){if !work.terminal_is_empty(){return Ok(match work.close_step_with_instance_owner(self.producer_instance_operation_owner.as_ref(),cx)?{InteractiveJobCloseStep::Complete{progress}=>InteractiveJobCloseStep::Pending{progress},step=>step})}let bytes=work.terminal_frame_release_bytes().ok_or_else(Self::unadmitted_input)?;self.work.take();return Ok(InteractiveJobCloseStep::Pending{progress:RetainedCloneProgress{copied_items:1,released_bytes:bytes,..Default::default()}})}
         if let Some(completion)=self.completion.take(){match ControlledRetirement::new(completion){Ok(owner)=>self.completion_retirement=Some(owner),Err((error,original))=>{self.completion=Some(original);return Err(error.into())}}return Ok(InteractiveJobCloseStep::Pending{progress:RetainedCloneProgress{copied_items:1,..Default::default()}})}
         if let Some(owner)=self.completion_retirement.as_mut(){if owner.terminal_is_empty(){self.completion_retirement.take();return Ok(InteractiveJobCloseStep::Pending{progress:RetainedCloneProgress{copied_items:1,..Default::default()}})}return Self::controlled_close_step(Self::poll_step(owner.step(grant.maximum_copy_bytes,effect)))}
         let admitted=if self.command.is_some(){Some(store::os_store::snapshot_read::artifact_retirement_admit_owned(&mut self.command,&mut self.input_retirement,effect))}
@@ -499,15 +499,6 @@ pub fn published_reducer_fault(fault: &Fault) -> Fault {
 impl<A:ArtifactApp> ArtifactRetainedCommandJob<A>{
     pub fn advance_original<'a>(&'a mut self, cx: &mut StepContext<'_>) -> Result<Option<JobOutcomeBorrow<'a>>, semio_framework_job::OriginalTurnFailure> {
         if cx.is_cancelled() && !self.fault_delivered { return JobOutcomeBorrow::admit_cancelled(cx).map_err(Into::into); }
-        if semio_framework_trace::runtime_diagnostics_enabled() {
-            static CALLS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
-            let calls = CALLS.fetch_add(1, std::sync::atomic::Ordering::Relaxed).saturating_add(1);
-            if calls.is_power_of_two() {
-                let grant = cx.retained_grant();
-                let publication = match self.pending_publication.filter(|_| !self.publication_delivered) { Some(ArtifactCommandPublication::Static { kind, bytes }) => Some(self.publication.advance_demands(kind, bytes, cx)), _ => None };
-                eprintln!("[TRACE] retained-command advance calls={calls} publication_delivered={} publication_sealed={} publication_demand={publication:?} capacity={} release={} phase={:?} delivered={} pending={} fault={} checkpoint={} command={} context={} cancelled={} should_yield={} fuel={} items={} copy={} depth={}", self.publication.is_delivered(), self.publication.published().is_some(), grant.maximum_capacity_bytes, grant.maximum_release_bytes, self.phase, self.publication_delivered, self.pending_publication.is_some(), self.fault.is_some(), self.checkpoint_pending, self.command_received, self.context_received, cx.is_cancelled(), cx.should_yield(), cx.fuel_remaining(), grant.maximum_items, grant.maximum_copy_bytes, grant.maximum_depth);
-            }
-        }
         if cx.should_yield() || cx.retained_grant().maximum_items == 0 || cx.retained_grant().maximum_depth == 0 { return Ok(None); }
         if self.publication_delivered { self.retire_publication(cx)?; return Ok(None); }
         if self.pending_publication.is_some() || self.fault.is_some() { return self.advance_publication(cx); }
@@ -648,7 +639,7 @@ impl<A:ArtifactApp> ArtifactRetainedCommandJob<A>{
                 let before = cx.retained_progress();
                 let fuel = cx.fuel_remaining();
                 let input: ArtifactCommandInputs<'_,A> = ArtifactCommandInputs { command, snapshot:snapshot.as_ref(), snapshot_owner: Some(snapshot), snapshot_read:ArtifactCommandSnapshotRead{original:Some(&self.snapshot_read),operation,source:self.source_binding}, config:config.as_ref(), history, interaction, hover, context: self.context.as_deref(), operation };
-                let demand = work.work_demands(&input, cx.retained_grant().maximum_copy_bytes)?;
+                let demand = work.admitted_work_demands(&input, cx)?;
                 if !cx.retained_work_can_enter(demand) {
                     if !semio_framework_job::retained_work::RetainedWorkBudget::new(cx.original_total_retained_grant()).can_enter(demand) { self.fault(crate::admission::static_fault!("interactive-job.command-work-funding","retained command normal-work demand exceeds its original funding")); return Ok(None); }
                     self.starved_turns += 1;

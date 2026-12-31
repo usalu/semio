@@ -681,6 +681,20 @@ test("the overlay request satisfies its closed schema under both validators and 
  for(const [name,mutate] of Object.entries(mutations)){const copy=JSON.parse(JSON.stringify(base));mutate(copy);expect(checkoutTestProblemV1("Request",copy),name).not.toBeUndefined();expect(validator("Request")(copy),name).toBe(false);}
 });
 
+test("the type check of a changeset runs within the reservation of its task and asks the gate for nothing more, its test files and an ordinary file keep asking for themselves",async()=>{
+ const {checkoutRunEnvironmentV1}=await import("../👷️worker/🟦️.ts"),{withHostCapacityV1,newHostCapacityIdV1}=await import("../../../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🟦️.ts"),{BUILD_HOST_CAPACITY_POLICY_V1:capacity}=await import("../../../../🌡️host-capacity/🎛️control/🟦️.ts");
+ const held:Record<string,string>={"x/a.ts":sha("old"),"x/gone.ts":sha("g"),"a/b.ts":sha("file")},folder=temporary(),directory=temporary(),worker=()=>createCheckoutTestsV1({root:"/checkout",replica:replica({origin:"g1-m06",digest:file=>held[file]}),repo:"/bin/repo",environment:{PATH:"/bin"},...singleObservation,overlay:async()=>({directory:folder,dispose:()=>{}})});
+ const ask=(megabytes:number)=>({id:newHostCapacityIdV1(),operation:"exec" as const,priority:"batch" as const,minimumJobs:1,preferredJobs:1,fixedMegabytes:megabytes,perJobMegabytes:0,cpuPerJob:1}),control={signal:new AbortController().signal,remainingMilliseconds:()=>null,publish:()=>undefined,yieldContinuation:()=>new Promise<void>(done=>setImmediate(done))};
+ await withHostCapacityV1({directory,policy:capacity,control,environment:{},request:ask(64)},async outer=>{
+  for(const [name,bytes,inherits] of [["typecheck",overlayRequest("typecheck"),true],["tests",overlayRequest("tests"),false],["file",request(),false]] as const){
+   const begun=await worker().begin(bytes,new AbortController().signal,async()=>new Uint8Array());if(begun.kind!=="run")throw Error(name+JSON.stringify(begun));
+   const environment=checkoutRunEnvironmentV1(begun,outer.environment);expect(environment.SEMIO_HOST_CAPACITY_GRANT,name).toBe(inherits?outer.id:undefined);
+   if(inherits)await withHostCapacityV1({directory,policy:capacity,control,environment,request:ask(1048576)},async inner=>{expect(inner.inherited).toBe(true);expect(inner.id).toBe(outer.id);expect(inner.reservedMegabytes).toBe(64);});
+   begun.dispose();
+  }
+ });
+});
+
 test("a gate of a changeset goes through the scheduler: the delta travels as input files named by digest, the worker checks its bases and builds the overlay, and the typecheck exit status and tail come back with the worker's origin",async()=>{
  const reads:string[]=[],overlay=temporary(),bytes=new Map([[sha("new"),new TextEncoder().encode("new")],[sha("n2"),new TextEncoder().encode("n2")]]);
  const port:CheckoutTestOverlayPortV1=async asked=>{for(const row of asked.entries)if(row.after!==undefined)reads.push(row.path+"="+new TextDecoder().decode(await asked.read(row.after)));return{directory:overlay,text:()=>stagedTextDigestV1(asked.entries),dispose:()=>{reads.push("disposed");}};};

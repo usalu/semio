@@ -1,0 +1,7 @@
+# Material and light fixture reference
+
+The standalone `🚪️io/🎬️scene-assembly/🧪️tests/🧫️fixtures/material-light.gltf` contains two triangles, at [-1,0,0] and [1,0,0], and a spot at [0,0,3]. It contains embedded geometry and a 2×1 opaque red/green PNG with nearest sampling.
+
+The left material is unlit, double-sided MASK with cutoff 0.4 and factor alpha 0.8. UV0 is constantly [0.1,0.1], selecting red. The transform overrides the coordinate to UV1, constantly [0.49,0.1], then applies offset [0.4375,0.125], rotation 0.5 radians and scale [0.5,0.75]. The resulting coordinate is approximately [0.617,0.308], selecting green. UV1 without the transform and UV0 with or without the transform select red, distinguishing loss of either operation. The right material is lit BLEND, alpha 0.6, metallic 0.2 and roughness 0.7; its untransformed UV0 selects red. The spot has color [1,0.5,0.25], intensity 12, range 10, and inner/outer cone angles 0.2/0.6 radians. The scene is static; no animation pose is authored.
+
+`material-light-fixture.py` generates the fixture, and `material-light-oracle.mjs` independently reads it using glTF Transform and checks these properties and both UV sets. The Khronos validator reported zero errors and zero warnings. Ran the oracle with `repo tools exec --light node -- <ticket>/material-light-oracle.mjs`. This validates the fixture, not the Rust-to-browser rendering path; browser integration remains for the coordinator.

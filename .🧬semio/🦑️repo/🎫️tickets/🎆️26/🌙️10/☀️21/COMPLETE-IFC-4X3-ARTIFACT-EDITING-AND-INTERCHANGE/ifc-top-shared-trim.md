@@ -1,0 +1,16 @@
+# Original IFC cube: exact shared top trims
+
+This ticket-only, original-source-specific gate pins SHA-256 c3c5b0e6f4d659cef6efe7725ff6023d22126e3c471601804b7462f166624161. Its language-neutral case and schema identify the shared top-cap edge, curve, patch and authored control/curve/vertex point identities. It admits only these exact bytes, checks parsed topology, one outer bound, side loop membership and orientation, the existing explicit 3D boundary and clamped cubic-linear surface declarations, and exact decimal equality of the two patch endpoint controls, polyline points and vertex points. On the u-upper boundary the degree-one v curve is exactly the line between those controls. Thus its full real-valued image equals the authored straight polyline, not merely its sampled endpoints. Cap-bound directions are positive and side outer-bound orientation reverses them. This is a boundary-incidence statement; it is not a full face-normal or manifold proof.
+
+| Side face | Surface | Shared edge | Polyline | Surface controls | Curve points | Vertex points |
+| --- | --- | --- | --- | --- | --- | --- |
+| #131 | #122 | #65 | #64 | #129, #130 | #63, #62 | #39, #45 |
+| #147 | #138 | #77 | #76 | #145, #146 | #75, #74 | #45, #43 |
+| #163 | #154 | #73 | #72 | #161, #162 | #71, #70 | #43, #41 |
+| #179 | #170 | #69 | #68 | #177, #178 | #67, #66 | #41, #39 |
+
+The original upper cap is #115. The test compares 33 parameter points on each edge to independent Three.js Vector3 interpolation, validates the case with Ajv, rejects changed source and limits, and checks cancellation before and during processing. Receipt **20261230T171504103Z-83905-lhzo8b**: one test, 156 assertions. The sampler uses floating arithmetic; the full-edge equality follows from the exact authored decimal controls and linear Bernstein basis, not from numerical sampling. The source and entity work is strictly capped, and four output items report progress and check cancellation. Parsing is bounded by the pinned source but is not itself interrupted once started. Isolated TypeScript check passed in **20261230T171518803Z-84352-kgdpvm**.
+
+A separate exact integer determinant in that test proves source control #125 is not collinear in x/z with #123 and #129. Those are controls/endpoints of the v-start cubic boundary of #122, whose adjacent declared straight rail is edge #93 (polyline #92). Specifically its x displacement is exactly one third of the endpoint x displacement, while its z is 0.333333333333333 rather than exactly 1/3. Bernstein basis independence means a cubic whose controls are not all on that line cannot equal the complete straight rail as an exact real-valued curve. A tolerance-based or differently parameterized interpretation needs explicit authority and an independently certified error policy; this gate does not supply either. It does not lift the four ambiguous 2D lower curves, certify the other side boundaries, sew a shell, produce a mesh, authorize measurement, or assert complete AdvancedBrep support.
+
+Reproduce the focused test from the repository root with repo tools exec --light bun -- test followed by the ticket path to ifc-top-shared-trim.test.ts. All files in this candidate remain in the ticket; no ordinary IFC implementation or registered suite was changed.

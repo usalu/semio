@@ -30,12 +30,20 @@ pub struct BimWindowTransient {
     pub entered_group: String,
     pub step_generation: u64,
     pub entry_generation: u64,
+    pub outline_anchor: String,
+    pub outline_offset: u64,
+    pub outline_generation: u64,
 }
 
 impl BimWindowTransient {
     /// 🔢️ The newest execution any part of this root was written by.
     pub fn generation(&self) -> u64 {
-        self.pointer_generation.max(self.step_generation).max(self.entry_generation)
+        self.pointer_generation.max(self.step_generation).max(self.entry_generation).max(self.outline_generation)
+    }
+
+    /// 🌳️ The cursor applies only to the exact surface, view and revision that authored it.
+    pub fn outline_offset(&self, anchor: &str) -> usize {
+        if self.outline_anchor == anchor { usize::try_from(self.outline_offset).unwrap_or(0) } else { 0 }
     }
 
     /// 🏷️ Marks the parts one execution wrote with its `tick`: a part it only carried over from `before` keeps the order it had there. `stepped` says the execution was a press, release, key or typed line of the gesture, which owns the step and the preview even when both look unchanged; `ended` that it closed the entry line, which it then owns too.
@@ -45,6 +53,7 @@ impl BimWindowTransient {
         self.step_generation = if step { tick } else { before.step_generation };
         self.entry_generation = if ended || self.engagement_input != before.engagement_input { tick } else { before.entry_generation };
         self.pointer_generation = if preview { tick } else { before.pointer_generation };
+        self.outline_generation = if self.outline_generation != before.outline_generation || self.outline_anchor != before.outline_anchor || self.outline_offset != before.outline_offset { tick } else { before.outline_generation };
         self
     }
 
@@ -74,11 +83,16 @@ impl BimWindowTransient {
             self.preview.marks.clone_from(&base.preview.marks);
             self.preview.running = base.preview.running;
         }
+        if base.outline_generation > self.outline_generation {
+            self.outline_generation = base.outline_generation;
+            self.outline_anchor.clone_from(&base.outline_anchor);
+            self.outline_offset = base.outline_offset;
+        }
         self
     }
 }
 
-semio_framework_value::artifact_retire_struct!(BimWindowTransient { engagement_input, pointer_generation, preview, gesture, entered_group, step_generation, entry_generation });
+semio_framework_value::artifact_retire_struct!(BimWindowTransient { engagement_input, pointer_generation, preview, gesture, entered_group, step_generation, entry_generation, outline_anchor, outline_offset, outline_generation });
 
 semio_plugin::transient_root! {
     state: BimWindowTransient,
@@ -90,7 +104,7 @@ semio_plugin::transient_root! {
     payload_schema: "bim.window.transient",
     envelope: "s.bim.model.window.transient",
     extension: "bimwindowtransient",
-    fields: { engagement_input: String, pointer_generation: u64, preview: Preview, gesture: GestureStage, entered_group: String, step_generation: u64, entry_generation: u64 },
+    fields: { engagement_input: String, pointer_generation: u64, preview: Preview, gesture: GestureStage, entered_group: String, step_generation: u64, entry_generation: u64, outline_anchor: String, outline_offset: u64, outline_generation: u64 },
 }
 
 #[path = "📢️publication/🦀️.rs"]

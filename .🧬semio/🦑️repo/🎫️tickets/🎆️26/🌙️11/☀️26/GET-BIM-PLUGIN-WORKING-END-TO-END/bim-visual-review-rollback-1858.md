@@ -1,0 +1,5 @@
+# Visual verdict rollback
+
+The visual-review CLI now uses the existing exclusive proof publisher, rechecking its pinned review, explicit approvals, candidate, browser proof and visual inventory both before and after the output link. If an enclosing final read or cancellation fails, it withdraws only an output whose physical inode is still the one it created. Previously existing or concurrently published matching outputs are never withdrawn. Replacing the output with a different inode is detected and that foreign file is left intact.
+
+The real compact-candidate and complete synthetic visual fixture exercised screenshot mutation, cancellation and foreign replacement after publication, plus cancellation while a valid prior verdict existed. The former behavior failed the new regression in `20261230T185800191Z-69256-wcxy4v`; the CLI and publisher tests passed 2 tests and 36 assertions in `20261230T185835894Z-70800-vuvck1`. No real screenshots were reviewed and no enrolled suite file changed.

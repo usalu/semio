@@ -33,5 +33,22 @@
       ],
       "accept": false
     }
+  ],
+  "cancellations": [
+    {
+      "kind": "identical",
+      "prior": "original",
+      "next": "original"
+    },
+    {
+      "kind": "replacement",
+      "prior": "original",
+      "next": "replacement"
+    },
+    {
+      "kind": "new",
+      "prior": null,
+      "next": "new bytes"
+    }
   ]
 }

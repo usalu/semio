@@ -1,0 +1,25 @@
+{
+  "schema": "IFC4",
+  "fixture": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🏢️ifc4/🧗️wall-depth/🧗️wall-depth.ifc",
+  "wall": { "id": 219, "globalId": "3BOtLumxzU4q_8k76jarTH", "type": "IFCWALLSTANDARDCASE" },
+  "quantitySet": 633,
+  "quantityRelation": 634,
+  "units": { "length": "m", "area": "m2", "volume": "m3" },
+  "changes": [
+    { "id": 214, "type": "IFCEXTRUDEDAREASOLID", "attribute": "Depth", "argumentIndex": 3, "before": "2.8", "after": "3.5", "unit": "m" },
+    { "id": 627, "type": "IFCQUANTITYLENGTH", "name": "Height", "argumentIndex": 3, "before": "2.8", "after": "3.5", "unit": "m" },
+    { "id": 629, "type": "IFCQUANTITYAREA", "name": "GrossSideArea", "argumentIndex": 3, "before": "22.4", "after": "28.0", "unit": "m2" },
+    { "id": 630, "type": "IFCQUANTITYAREA", "name": "NetSideArea", "argumentIndex": 3, "before": "22.4", "after": "28.0", "unit": "m2" },
+    { "id": 631, "type": "IFCQUANTITYVOLUME", "name": "GrossVolume", "argumentIndex": 3, "before": "6.72", "after": "8.4", "unit": "m3" },
+    { "id": 632, "type": "IFCQUANTITYVOLUME", "name": "NetVolume", "argumentIndex": 3, "before": "6.72", "after": "8.4", "unit": "m3" }
+  ],
+  "alternateDepths": {
+    "shorthand": { "input": ",5", "depth": "0.5", "side": "4.0", "volume": "1.2" },
+    "exponent": { "input": "2,5E0", "depth": "2.5E0", "side": "20.0", "volume": "6.0" }
+  },
+  "unchangedQuantities": [
+    { "id": 625, "name": "Length", "value": "8.", "unit": "m" },
+    { "id": 626, "name": "Width", "value": "0.3", "unit": "m" },
+    { "id": 628, "name": "GrossFootprintArea", "value": "2.4", "unit": "m2" }
+  ]
+}

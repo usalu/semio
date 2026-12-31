@@ -52,6 +52,18 @@
       ]
     },
     {
+      "toolId": "togglePhoto",
+      "lanes": [
+        "Artifact"
+      ]
+    },
+    {
+      "toolId": "removePhoto",
+      "lanes": [
+        "Artifact"
+      ]
+    },
+    {
       "toolId": "setStreamSync",
       "lanes": [
         "Artifact"
@@ -360,6 +372,7 @@
     {
       "toolId": "worldPick",
       "lanes": [
+        "WindowConfig",
         "Transient"
       ]
     },
@@ -405,6 +418,30 @@
       "lanes": [
         "HostOnly"
       ]
+    },
+    {
+      "toolId": "setExportOption",
+      "lanes": [
+        "Transient"
+      ]
+    },
+    {
+      "toolId": "setCameraPosition",
+      "lanes": [
+        "Artifact"
+      ]
+    },
+    {
+      "toolId": "setCameraPoseMode",
+      "lanes": [
+        "Artifact"
+      ]
+    },
+    {
+      "toolId": "prepareGalleryPreview",
+      "lanes": [
+        "HostOnly"
+      ]
     }
   ],
   "routes": [
@@ -437,6 +474,16 @@
       "id": "removeStream",
       "execution": "bounded",
       "feature": "emit one stream tombstone as document work"
+    },
+    {
+      "id": "togglePhoto",
+      "execution": "bounded",
+      "feature": "rewrite the excluded picture list as document work"
+    },
+    {
+      "id": "removePhoto",
+      "execution": "bounded",
+      "feature": "emit one frame removal as document work"
     },
     {
       "id": "setStreamSync",
@@ -603,17 +650,61 @@
       "execution": "bounded",
       "feature": "publish one mesh edit setting to the Model window config"
     },
-    {"id": "alignTool", "execution": "bounded", "feature": "choose or cancel the alignment tool"},
-    {"id": "worldToolPick", "execution": "bounded", "feature": "take one picked mesh point"},
-    {"id": "alignScale", "execution": "bounded", "feature": "scale from the two picked points"},
-    {"id": "alignUnit", "execution": "bounded", "feature": "choose the distance unit"},
-    {"id": "alignGround", "execution": "bounded", "feature": "detect the ground"},
-    {"id": "resetPlacement", "execution": "bounded", "feature": "reset the placement"},
-    {"id": "setPlacement", "execution": "bounded", "feature": "set one typed placement value"},
-    {"id": "proposeRegion", "execution": "bounded", "feature": "propose a region from the sparse cloud"},
-    {"id": "clearRegion", "execution": "bounded", "feature": "remove the region"},
-    {"id": "setRegion", "execution": "bounded", "feature": "set one typed region value"},
-    {"id": "relocateTargetVolume", "execution": "bounded", "feature": "move the region by its handles"},
+    {
+      "id": "alignTool",
+      "execution": "bounded",
+      "feature": "choose or cancel the alignment tool"
+    },
+    {
+      "id": "worldToolPick",
+      "execution": "bounded",
+      "feature": "take one picked mesh point"
+    },
+    {
+      "id": "alignScale",
+      "execution": "bounded",
+      "feature": "scale from the two picked points"
+    },
+    {
+      "id": "alignUnit",
+      "execution": "bounded",
+      "feature": "choose the distance unit"
+    },
+    {
+      "id": "alignGround",
+      "execution": "bounded",
+      "feature": "detect the ground"
+    },
+    {
+      "id": "resetPlacement",
+      "execution": "bounded",
+      "feature": "reset the placement"
+    },
+    {
+      "id": "setPlacement",
+      "execution": "bounded",
+      "feature": "set one typed placement value"
+    },
+    {
+      "id": "proposeRegion",
+      "execution": "bounded",
+      "feature": "propose a region from the sparse cloud"
+    },
+    {
+      "id": "clearRegion",
+      "execution": "bounded",
+      "feature": "remove the region"
+    },
+    {
+      "id": "setRegion",
+      "execution": "bounded",
+      "feature": "set one typed region value"
+    },
+    {
+      "id": "relocateTargetVolume",
+      "execution": "bounded",
+      "feature": "move the region by its handles"
+    },
     {
       "id": "worldPointerDown",
       "execution": "bounded",
@@ -647,7 +738,7 @@
     {
       "id": "worldPick",
       "execution": "bounded",
-      "feature": "select the picked recovered camera by moving the time cursor"
+      "feature": "select a component occurrence or move the time cursor to a recovered camera"
     },
     {
       "id": "previousCamera",
@@ -683,6 +774,26 @@
       "id": "exportModel",
       "execution": "bounded",
       "feature": "download the document in the chosen format with its omissions"
+    },
+    {
+      "id": "setExportOption",
+      "execution": "bounded",
+      "feature": "choose one shared export option"
+    },
+    {
+      "id": "setCameraPosition",
+      "execution": "bounded",
+      "feature": "edit a camera position"
+    },
+    {
+      "id": "setCameraPoseMode",
+      "execution": "bounded",
+      "feature": "initialize or clear a camera pose prior"
+    },
+    {
+      "id": "prepareGalleryPreview",
+      "execution": "bounded",
+      "feature": "prepare one visible gallery preview"
     }
   ],
   "oracle": {
@@ -691,8 +802,8 @@
     "ownedInterface": "RemodelingRetainedCatalogOracle",
     "runtimeDependency": false,
     "expected": {
-      "routes": 64,
-      "bounded": 64,
+      "routes": 70,
+      "bounded": 70,
       "resumable": 0,
       "unique": true
     }

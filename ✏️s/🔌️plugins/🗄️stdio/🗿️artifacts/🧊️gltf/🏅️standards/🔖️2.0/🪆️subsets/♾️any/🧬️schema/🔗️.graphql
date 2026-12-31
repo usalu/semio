@@ -4,4 +4,5 @@ type GltfArtifact {
   document: GltfDocument! @state(class: ARTIFACT)
   buffers: [[Int!]!]! @state(class: ARTIFACT)
   sourceForm: GltfSourceForm! @state(class: ARTIFACT)
+  omittedOpaqueGlbChunks: Boolean! @state(class: ARTIFACT)
 }

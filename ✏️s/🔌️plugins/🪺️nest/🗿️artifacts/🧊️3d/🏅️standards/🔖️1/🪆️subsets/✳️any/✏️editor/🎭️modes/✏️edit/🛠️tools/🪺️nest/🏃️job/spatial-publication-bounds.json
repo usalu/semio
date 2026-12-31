@@ -1,0 +1,32 @@
+{
+  "limit": 4096,
+  "cases": [
+    {
+      "sizes": [],
+      "published": true
+    },
+    {
+      "sizes": [
+        32,
+        32,
+        32
+      ],
+      "published": true
+    },
+    {
+      "sizes": [
+        2040,
+        2040,
+        2040
+      ],
+      "published": true
+    },
+    {
+      "sizes": [
+        32,
+        4096
+      ],
+      "published": false
+    }
+  ]
+}

@@ -40,9 +40,7 @@ use semio_plugin_publication_mounted::mounted_child_group_receipt_group::command
 use semio_plugin_publication_mounted::mounted_child_group_receipt_group::command::entry::MountedCommandEntrySource;
 use semio_plugin_instance_docs::docs_instance_root::typed_operation_document_is_fresh;
 
-#[path = "🎟️receiving-quote/🦀️.rs"]
-mod receiving_quote;
-use receiving_quote::child_publication_receiving_quote;
+use semio_plugin_instance_typed_ops_child_turn::child_publication_receiving_quote;
 
 impl<'ctx, A:ArtifactApp,M:ReferenceSpaceMember+MemberFactory+'static, X: InstanceExtension> TypedCtx<'ctx, A, M, X> {
     fn advance_private_child_group(&mut self,mounted:&mut MountedTypedCommandFullOperation<A>,cx:&mut semio_framework_job::StepContext<'_>,loan:RetainedCloneGrant)->Result<RetainedCloneStep,semio_plugin_ownership::bounded_ownership::PluginLifecycleFailure>{

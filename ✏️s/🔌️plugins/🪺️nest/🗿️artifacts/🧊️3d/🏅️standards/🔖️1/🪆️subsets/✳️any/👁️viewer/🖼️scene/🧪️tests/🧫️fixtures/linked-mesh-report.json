@@ -1,0 +1,47 @@
+{
+  "positions": [
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    1
+  ],
+  "indices": [
+    0,
+    2,
+    1,
+    0,
+    1,
+    3,
+    0,
+    3,
+    2,
+    1,
+    2,
+    3
+  ],
+  "containerScale": 10,
+  "mass": 2,
+  "targetVolume": 10,
+  "translation": [
+    1,
+    1,
+    1
+  ],
+  "outsideX": 20,
+  "expectedVolume": 0.16666666666666666,
+  "expectedFill": 0.001,
+  "expectedHeight": 2,
+  "expectedCentre": [
+    1.25,
+    1.25,
+    1.25
+  ]
+}

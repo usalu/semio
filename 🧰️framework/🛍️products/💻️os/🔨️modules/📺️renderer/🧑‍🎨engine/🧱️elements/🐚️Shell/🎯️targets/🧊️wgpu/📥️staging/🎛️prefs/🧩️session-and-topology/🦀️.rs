@@ -27,10 +27,14 @@ impl PrefsState {
         let app = &session.app;
         let address = &invocation.address;
         let kind = app.window_kinds.iter().find(|kind| kind.id == address.window_kind_id).ok_or("unknown action window kind")?;
+        let window_local = app.window_kinds.iter().any(|window| window.actions.iter().any(|entry| entry.id == action.action));
+        if window_local && !view.window_instances.iter().any(|window| window.id == address.window_instance_id && window.window_kind_id == address.window_kind_id) {
+            return Err("action.window-owner".into());
+        }
         let owned_actions = semio_framework::window_kind_actions(app, kind);
-        if owned_actions.iter().find(|entry| entry.id == action.action).and_then(|entry| entry.staging.as_ref()).is_some_and(|staging| staging.requires_fixed_revision()) { return Err("staging.fixed-revision-unavailable".into()); }
-        let declared = app.actions.iter().chain(app.window_kinds.iter().flat_map(|window| window.actions.iter())).any(|entry| entry.id == action.action);
-        if declared && !semio_framework::window_kind_actions(app, kind).iter().any(|entry| entry.id == action.action) {
+        let definition = owned_actions.into_iter().find(|entry| entry.id == action.action);
+        if definition.and_then(|entry| entry.staging.as_ref()).is_some_and(|staging| staging.requires_fixed_revision()) { return Err("staging.fixed-revision-unavailable".into()); }
+        if definition.is_none() && (window_local || app.actions.iter().any(|entry| entry.id == action.action)) {
             return Err(format!("window {} does not own action {}", address.window_instance_id, action.action));
         }
         Ok(invocation)
@@ -41,7 +45,8 @@ impl PrefsState {
         let supplied_window = action.args.as_ref().and_then(|args| args.get("windowId")).and_then(semio_framework_value::DslValue::as_str);
         let requested_window = if supplied_window == Some("spawned") { session.view_state.window_id.as_deref() } else { supplied_window };
         let panel_leaves: Vec<&str> = flatten_panel_tab_leaves(&session.app.panel_tabs).into_iter().map(|tab| tab.id()).collect();
-        let window_instance_id = action_window_instance_id(requested_window, &panel_leaves, session.view_state.window_id.as_deref(), view.focused_window_id.as_deref(), &session.app.window_kinds.first().id);
+        let view_window = if action.action == semio_framework::SET_ACTIVE_TOOL_ACTION_ID { &view.window_id } else { &session.view_state.window_id };
+        let window_instance_id = action_window_instance_id(requested_window, &panel_leaves, view_window.as_deref(), view.focused_window_id.as_deref(), &session.app.window_kinds.first().id);
         let window_kind_id = view.window_instances.iter().find(|instance| instance.id == window_instance_id).map(|instance| instance.window_kind_id.clone()).or_else(|| session.app.window_kinds.iter().find(|kind| kind.id == window_instance_id).map(|kind| kind.id.clone())).ok_or_else(|| format!("action window instance {window_instance_id} has no declared kind"))?;
         let panel_origin = requested_window.is_some_and(|id| panel_leaves.contains(&id));
         let mut arguments: std::collections::BTreeMap<String, DslValue> = action.args.as_ref().and_then(semio_framework_value::DslValue::as_object).map(|entries| entries.iter().filter(|(key, _)| !(panel_origin && key == "windowId")).cloned().collect()).unwrap_or_default();

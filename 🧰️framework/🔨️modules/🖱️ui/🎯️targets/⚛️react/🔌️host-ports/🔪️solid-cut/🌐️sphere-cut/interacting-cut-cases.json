@@ -1,0 +1,86 @@
+[
+  {
+    "name": "off-axis enclosed overlapping cutter",
+    "subject": {
+      "center": [
+        4,
+        -2,
+        3
+      ],
+      "radius": 3
+    },
+    "crossing": {
+      "center": [
+        7,
+        -2,
+        3
+      ],
+      "radius": 2
+    },
+    "enclosed": {
+      "center": [
+        5,
+        -1.5,
+        3
+      ],
+      "radius": 1
+    },
+    "volumeOverPi": 31.15150760985089
+  },
+  {
+    "name": "rotated off-axis overlapping cutter",
+    "subject": {
+      "center": [
+        0,
+        0,
+        0
+      ],
+      "radius": 3
+    },
+    "crossing": {
+      "center": [
+        2.866009467376818,
+        0.8865606199840186,
+        0
+      ],
+      "radius": 2
+    },
+    "enclosed": {
+      "center": [
+        0.8075763857949362,
+        0.7731884512241425,
+        0
+      ],
+      "radius": 1
+    },
+    "volumeOverPi": 31.15150760985089
+  },
+  {
+    "name": "three-dimensional off-axis overlapping cutter",
+    "subject": {
+      "center": [
+        0,
+        0,
+        0
+      ],
+      "radius": 3
+    },
+    "crossing": {
+      "center": [
+        0,
+        0,
+        3
+      ],
+      "radius": 2
+    },
+    "enclosed": {
+      "center": [
+        0.5,
+        0,
+        1
+      ],
+      "radius": 1
+    },
+    "volumeOverPi": 31.15150760985089
+  }
+]

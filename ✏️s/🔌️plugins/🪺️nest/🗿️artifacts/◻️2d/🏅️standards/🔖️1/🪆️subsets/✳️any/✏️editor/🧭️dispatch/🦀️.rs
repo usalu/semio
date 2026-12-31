@@ -1,6 +1,10 @@
 //! 🧭️ The pure command reducer: one command over the document, the pane settings, the gesture and the selection.
 
 use super::*;
+use operations::fields::{changed_part, changed_stock, finite, flag, number, optional_number, optional_text, refused};
+pub use operations::fields::{parse_orientation, refusal};
+use crate::inferences::linear::Nest2dLinearResult;
+use std::collections::{BTreeMap, BTreeSet};
 
 /// 🧾️ What a command reads besides itself.
 #[derive(Clone, Copy)]
@@ -9,6 +13,10 @@ pub struct Session<'a> {
     pub config: &'a Nest2dConfig,
     pub transient: &'a Nest2dTransient,
     pub selection: &'a [String],
+    pub preview: &'a [Nest2dPlacement],
+    pub linear: Option<&'a Nest2dLinearResult>,
+    pub linear_provisional: bool,
+    pub nest_run: Option<tools::nest::RunKind>,
     pub window_id: Option<&'a str>,
     pub locale: Option<Locale>,
 }
@@ -31,29 +39,109 @@ impl Outcome {
     }
 }
 
-/// ⚠️ A user-reachable refusal under its notice code.
-pub fn refusal(code: &'static str, message: impl Into<String>) -> Fault {
-    Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new(code), message.into())
+fn selection_step(document: &Nest2dSnapshot, selection: &[String], forward: bool) -> Option<String> {
+    if let Some(plan) = &document.rules.linear {
+        let target = "linear:target";
+        let current = if selection.iter().any(|id| id == target) {
+            Some(0)
+        } else {
+            let selected: BTreeSet<_> = selection.iter().filter_map(|id| scene::interaction::parse_linear(id)).collect();
+            if selected.is_empty() { None } else {
+                plan.elements.iter().position(|row| selected.contains(&(row.part_id.as_str(), row.copy))).map(|index| index + 1)
+            }
+        };
+        let next = match (current, forward) {
+            (Some(index), true) if index < plan.elements.len() => index + 1,
+            (Some(index), false) if index > 0 => index - 1,
+            (_, true) => 0,
+            (_, false) => plan.elements.len(),
+        };
+        return Some(next.checked_sub(1).map_or_else(|| target.into(), |index| {
+            let element = &plan.elements[index];
+            scene::interaction::linear_id(&element.part_id, element.copy)
+        }));
+    }
+    use scene::contour_handles::{anchor_count, parse_target_id, target_id};
+    let stock_target = |row: &Nest2dStock| format!("stock:{}", row.id);
+    let anchor_count = |row: &Nest2dStock| match &row.outline {
+        Nest2dStockOutline::Contour(contour) => u32::try_from(anchor_count(contour)).unwrap_or(0),
+        _ => 0,
+    };
+    let last_stock_target = |row: &Nest2dStock| match anchor_count(row).checked_sub(1) {
+        Some(anchor) => target_id(&row.id, anchor),
+        None => stock_target(row),
+    };
+    let first_part = || document.parts.first().map(|row| scene::interaction::copy_id(&row.id, 0));
+    let first = || document.stock.first().map(stock_target).or_else(first_part);
+    let last_stock = || document.stock.last().map(last_stock_target);
+    let last = || document.parts.last().map(|row| scene::interaction::copy_id(&row.id, row.quantity - 1)).or_else(last_stock);
+    for id in selection {
+        let target = parse_target_id(id).map(|(stock, anchor)| (stock, Some(anchor)))
+            .or_else(|| id.strip_prefix("stock:").map(|stock| (stock, None)));
+        if let Some((stock, anchor)) = target {
+            if let Some(index) = document.stock.iter().position(|row| row.id == stock) {
+                let row = &document.stock[index];
+                let count = anchor_count(row);
+                let anchor = anchor.filter(|&anchor| anchor < count);
+                if forward {
+                    let next = anchor.map_or(0, |anchor| anchor + 1);
+                    if next < count { return Some(target_id(stock, next)); }
+                    return document.stock.get(index + 1).map(stock_target).or_else(first_part).or_else(first);
+                }
+                if let Some(anchor) = anchor {
+                    return Some(anchor.checked_sub(1).map_or_else(|| stock_target(row), |previous| target_id(stock, previous)));
+                }
+                return index.checked_sub(1).map(|previous| last_stock_target(&document.stock[previous])).or_else(last);
+            }
+        }
+        if let Some(part) = id.strip_prefix("part:") {
+            if let Some(index) = document.parts.iter().position(|row| row.id == part) {
+                return if forward {
+                    Some(scene::interaction::copy_id(part, 0))
+                } else {
+                    index.checked_sub(1).map(|previous| { let row = &document.parts[previous]; scene::interaction::copy_id(&row.id, row.quantity - 1) }).or_else(last_stock).or_else(last)
+                };
+            }
+        }
+        if let Some(key) = operations::parse_instance(id) {
+            if let Some(index) = document.parts.iter().position(|row| row.id == key.part_id && key.copy < row.quantity) {
+                let part = &document.parts[index];
+                return if forward { if key.copy + 1 < part.quantity { Some(scene::interaction::copy_id(&part.id, key.copy + 1)) } else { document.parts.get(index + 1).map(|row| scene::interaction::copy_id(&row.id, 0)).or_else(first) } } else if key.copy > 0 { Some(scene::interaction::copy_id(&part.id, key.copy - 1)) } else { index.checked_sub(1).map(|previous| { let row = &document.parts[previous]; scene::interaction::copy_id(&row.id, row.quantity - 1) }).or_else(last_stock).or_else(last) };
+            }
+        }
+    }
+    if forward { first() } else { last() }
 }
 
-fn refused(refusal_of: Nest2dRefusal) -> Fault {
-    refusal("nest2d.document.invalid", refusal_of.message)
+fn guard_transform(document: &Nest2dSnapshot, mutations: Vec<Nest2dMutation>) -> Vec<Nest2dMutation> {
+    match mutations.as_slice() {
+        [Nest2dMutation::MovePlacements(change)] => operations::guarded_moves(document, change.placements.clone()),
+        _ => mutations,
+    }
 }
 
 fn named(keys: &[String], selection: &[String]) -> Vec<String> {
     if keys.is_empty() { selection.to_vec() } else { keys.to_vec() }
 }
 
-fn chosen(id: &str, selection: &[String], prefix: &str) -> Option<String> {
-    if id.is_empty() { selection.iter().find_map(|id| id.strip_prefix(prefix)).map(str::to_string) } else { Some(id.to_string()) }
-}
-
 fn part_id(document: &Nest2dSnapshot, id: &str, selection: &[String]) -> Result<String, Fault> {
-    chosen(id, selection, "part:").filter(|id| document.parts.iter().any(|part| part.id == *id)).ok_or_else(|| refusal("nest2d.part.unknown", "no such part"))
+    let part = |id: &str| crate::schema::snapshot::part(document, id);
+    let selected = if id.is_empty() {
+        selection.iter().find_map(|selected| {
+            if let Some(id) = selected.strip_prefix("part:") { return part(id); }
+            let key = operations::parse_instance(selected)?;
+            crate::schema::snapshot::part(document, &key.part_id).filter(|part| key.copy < part.quantity)
+        })
+    } else {
+        part(id)
+    };
+    selected.map(|part| part.id.clone()).ok_or_else(|| refusal("nest2d.part.unknown", "no such part"))
 }
 
 fn stock_id(document: &Nest2dSnapshot, id: &str, selection: &[String]) -> Result<String, Fault> {
-    chosen(id, selection, "stock:").filter(|id| document.stock.iter().any(|stock| stock.id == *id)).ok_or_else(|| refusal("nest2d.stock.unknown", "no such stock"))
+    let chosen = if id.is_empty() { scene::selected_stock_target(selection.iter().map(String::as_str)).map(|(id, _)| id) } else { Some(id) };
+    chosen.filter(|id| document.stock.iter().any(|stock| stock.id == *id)).map(str::to_owned)
+        .ok_or_else(|| refusal("nest2d.stock.unknown", "no such stock"))
 }
 
 fn fresh_id(requested: &str, prefix: &str, taken: impl Fn(&str) -> bool) -> Result<String, Fault> {
@@ -66,30 +154,6 @@ fn fresh_id(requested: &str, prefix: &str, taken: impl Fn(&str) -> bool) -> Resu
     Ok(requested.to_string())
 }
 
-fn number<T: std::str::FromStr>(value: &str) -> Result<T, Fault> {
-    value.trim().parse().map_err(|_| refusal("nest2d.value.invalid", format!("'{value}' is not a valid number")))
-}
-
-fn finite(value: &str) -> Result<f64, Fault> {
-    number::<f64>(value).and_then(|value| if value.is_finite() { Ok(value) } else { Err(refusal("nest2d.value.invalid", "the number is not finite")) })
-}
-
-fn flag(value: &str) -> Result<bool, Fault> {
-    number::<bool>(value)
-}
-
-/// 🔤️ Parses `fixed`, `free`, `step:90` or `list:0,180`.
-pub fn parse_orientation(value: &str) -> Result<Nest2dOrientation, Fault> {
-    let value = value.trim();
-    match value.split_once(':') {
-        None if value == "fixed" => Ok(Nest2dOrientation::Fixed),
-        None if value == "free" => Ok(Nest2dOrientation::Free),
-        Some(("step", degrees)) => Ok(Nest2dOrientation::Step(Nest2dStepOrientation { degrees: finite(degrees)? })),
-        Some(("list", degrees)) => Ok(Nest2dOrientation::List(Nest2dListOrientation { degrees: degrees.split(',').map(finite).collect::<Result<_, _>>()? })),
-        _ => Err(refusal("nest2d.value.invalid", format!("'{value}' is not an orientation"))),
-    }
-}
-
 fn rectangle(width: f64, height: f64) -> Nest2dContour {
     Nest2dContour { start: [0.0, 0.0], segments: [[width, 0.0], [width, height], [0.0, height]].into_iter().map(|to| Nest2dSegment::Line(Nest2dLineSegment { to })).collect() }
 }
@@ -97,55 +161,13 @@ fn rectangle(width: f64, height: f64) -> Nest2dContour {
 fn new_part(id: String, label: Option<String>, width: f64, height: f64, quantity: u64) -> Result<Nest2dMutation, Fault> {
     let part = Nest2dPart { id, label: label.filter(|label| !label.is_empty()), outline: rectangle(width, height), holes: Vec::new(), quantity: u32::try_from(quantity).unwrap_or(u32::MAX), priority: 0, value: 0.0, orientation: Nest2dOrientation::Step(Nest2dStepOrientation { degrees: 90.0 }), mirrorable: false, grain_degrees: None, material: None, thickness: None, spacing: None, allowed_stock_ids: Vec::new(), group: None, minimum_grade: None };
     validate_part(&part).map_err(refused)?;
-    Ok(Nest2dMutation::CreatePart(CreatePart { part }))
+    Ok(Nest2dMutation::CreatePart(CreatePart { part, placements: Vec::new(), reservations: Vec::new(), counterpart_sources: Vec::new() }))
 }
 
 fn new_stock(id: String, label: Option<String>, width: f64, height: f64, quantity: u64, cost: f64) -> Result<Nest2dMutation, Fault> {
     let stock = Nest2dStock { label: label.filter(|label| !label.is_empty()), id, outline: Nest2dStockOutline::Rectangle(Nest2dRectangle { width, height }), holes: Vec::new(), zones: Vec::new(), quantity: u32::try_from(quantity).unwrap_or(u32::MAX), cost, material: None, thickness: None, grain_degrees: None, remnant: false, margin: Nest2dMargin { left: 0.0, right: 0.0, top: 0.0, bottom: 0.0 } };
     validate_stock(&stock).map_err(refused)?;
-    Ok(Nest2dMutation::CreateStock(CreateStock { stock }))
-}
-
-fn optional_text(value: &str) -> Option<String> {
-    Some(value.to_string()).filter(|value| !value.is_empty())
-}
-
-fn optional_number(value: &str) -> Result<Option<f64>, Fault> {
-    if value.trim().is_empty() { Ok(None) } else { finite(value).map(Some) }
-}
-
-fn changed_part(mut part: Nest2dPart, field: &str, value: &str) -> Result<Nest2dPart, Fault> {
-    match field {
-        "label" => part.label = optional_text(value),
-        "quantity" => part.quantity = number(value)?,
-        "priority" => part.priority = number(value)?,
-        "value" => part.value = finite(value)?,
-        "material" => part.material = optional_text(value),
-        "thickness" => part.thickness = optional_number(value)?,
-        "spacing" => part.spacing = optional_number(value)?,
-        "mirrorable" => part.mirrorable = flag(value)?,
-        "orientation" => part.orientation = parse_orientation(value)?,
-        _ => return Err(refusal("nest2d.value.invalid", format!("a part has no field '{field}'"))),
-    }
-    validate_part(&part).map_err(refused)?;
-    Ok(part)
-}
-
-fn changed_stock(mut stock: Nest2dStock, field: &str, value: &str) -> Result<Nest2dStock, Fault> {
-    match field {
-        "label" => stock.label = optional_text(value),
-        "quantity" => stock.quantity = number(value)?,
-        "cost" => stock.cost = finite(value)?,
-        "material" => stock.material = optional_text(value),
-        "thickness" => stock.thickness = optional_number(value)?,
-        "margin" => {
-            let margin = finite(value)?;
-            stock.margin = Nest2dMargin { left: margin, right: margin, top: margin, bottom: margin };
-        }
-        _ => return Err(refusal("nest2d.value.invalid", format!("stock has no field '{field}'"))),
-    }
-    validate_stock(&stock).map_err(refused)?;
-    Ok(stock)
+    Ok(Nest2dMutation::CreateStock(CreateStock { stock, placements: Vec::new(), counterpart_sources: Vec::new() }))
 }
 
 fn changed_rules(mut rules: Nest2dRules, field: &str, value: &str) -> Result<Nest2dRules, Fault> {
@@ -158,6 +180,85 @@ fn changed_rules(mut rules: Nest2dRules, field: &str, value: &str) -> Result<Nes
         "commonLine" => rules.common_line = flag(value)?,
         "guillotine" => rules.guillotine = flag(value)?,
         "seed" => rules.seed = number(value)?,
+        "workLimit" => rules.work_limit = optional_text(value).as_deref().map(number).transpose()?,
+        "searchLanes" => rules.search_lanes = optional_text(value).as_deref().map(number).transpose()?,
+        "curveTolerance" => rules.curve_tolerance = optional_number(value)?,
+        "linearEnabled" => rules.linear = if flag(value)? { Some(rules.linear.unwrap_or(Nest2dLinearSnapshot { curve: vec![[0.0, 0.0], [1000.0, 0.0]], elements: Vec::new(), gap: 0.0 })) } else { None },
+        "linearGap" => rules.linear.as_mut().ok_or_else(|| refusal("nest2d.value.invalid", "linear mode is disabled"))?.gap = finite(value)?,
+        "linearVertex" => {
+            let mut fields = value.split(',');
+            let index: usize = number(fields.next().unwrap_or(""))?;
+            let point = [finite(fields.next().unwrap_or(""))?, finite(fields.next().unwrap_or(""))?];
+            if fields.next().is_some() { return Err(refusal("nest2d.value.invalid", "a vertex requires number,x,y")); }
+            let plan = rules.linear.as_mut().ok_or_else(|| refusal("nest2d.value.invalid", "linear mode is disabled"))?;
+            let vertex = index.checked_sub(1).and_then(|index| plan.curve.get_mut(index)).ok_or_else(|| refusal("nest2d.value.invalid", "unknown linear vertex"))?;
+            *vertex = point;
+        }
+        "linearCurve" => {
+            let mut curve = Vec::new();
+            for point in value.split(';') {
+                let mut coordinates = point.split(',');
+                let x = finite(coordinates.next().unwrap_or(""))?;
+                let y = finite(coordinates.next().unwrap_or(""))?;
+                if coordinates.next().is_some() { return Err(refusal("nest2d.value.invalid", "a point requires x,y")); }
+                curve.push([x, y]);
+            }
+            rules.linear.as_mut().ok_or_else(|| refusal("nest2d.value.invalid", "linear mode is disabled"))?.curve = curve;
+        }
+        "linearNewGroup" => {
+            let plan = rules.linear.as_mut().ok_or_else(|| refusal("nest2d.value.invalid", "linear mode is disabled"))?;
+            let id = value.trim();
+            if plan.elements.iter().any(|element| element.part_id == id) { return Err(refusal("nest2d.value.invalid", "linear group already exists")); }
+            plan.elements.push(Nest2dLinearElement { part_id: id.into(), copy: 0, start: [0.0, 0.0], end: [100.0, 0.0], pinned_distance: None });
+        }
+        field if field.starts_with("linearGroup") => {
+            let (property, id) = field.strip_prefix("linearGroup").unwrap().split_once(':').ok_or_else(|| refusal("nest2d.value.invalid", "missing linear group"))?;
+            let plan = rules.linear.as_mut().ok_or_else(|| refusal("nest2d.value.invalid", "linear mode is disabled"))?;
+            let mut indices: Vec<_> = plan.elements.iter().enumerate().filter(|(_, element)| element.part_id == id).map(|(index, _)| index).collect();
+            if indices.is_empty() { return Err(refusal("nest2d.value.invalid", "unknown linear group")); }
+            if property == "Quantity" {
+                let quantity: usize = number(value)?;
+                if quantity > 20_000 || plan.elements.len() - indices.len() + quantity > 20_000 { return Err(refusal("nest2d.value.invalid", "too many linear segments")); }
+                indices.sort_by_key(|&index| plan.elements[index].copy);
+                let template = plan.elements[indices[0]].clone();
+                let mut copies: std::collections::BTreeSet<u32> = indices.iter().map(|&index| plan.elements[index].copy).collect();
+                if quantity < indices.len() {
+                    let removed: std::collections::BTreeSet<_> = indices[quantity..].iter().map(|&index| plan.elements[index].copy).collect();
+                    plan.elements.retain(|element| element.part_id != id || !removed.contains(&element.copy));
+                } else {
+                    let mut copy = 0;
+                    for _ in indices.len()..quantity {
+                        while copies.contains(&copy) { copy += 1; }
+                        copies.insert(copy);
+                        let mut element = template.clone();
+                        element.copy = copy;
+                        element.pinned_distance = None;
+                        plan.elements.push(element);
+                    }
+                }
+            } else {
+                let coordinate = finite(value)?;
+                for index in indices {
+                    let element = &mut plan.elements[index];
+                    match property {
+                        "StartX" => element.start[0] = coordinate,
+                        "StartY" => element.start[1] = coordinate,
+                        "EndX" => element.end[0] = coordinate,
+                        "EndY" => element.end[1] = coordinate,
+                        _ => return Err(refusal("nest2d.value.invalid", "unknown linear group field")),
+                    }
+                }
+            }
+        }
+        "linearElements" => {
+            let mut elements = Vec::new();
+            for row in value.split(';').filter(|row| !row.trim().is_empty()) {
+                let fields: Vec<_> = row.split(',').map(str::trim).collect();
+                if fields.len() != 6 || fields[0].is_empty() { return Err(refusal("nest2d.value.invalid", "an element requires part,copy,x1,y1,x2,y2")); }
+                elements.push(Nest2dLinearElement { part_id: fields[0].into(), copy: number(fields[1])?, start: [finite(fields[2])?, finite(fields[3])?], end: [finite(fields[4])?, finite(fields[5])?], pinned_distance: rules.linear.as_ref().and_then(|plan| plan.elements.iter().find(|e| e.part_id == fields[0] && Some(e.copy) == fields[1].parse::<u32>().ok()).and_then(|e| e.pinned_distance)) });
+            }
+            rules.linear.as_mut().ok_or_else(|| refusal("nest2d.value.invalid", "linear mode is disabled"))?.elements = elements;
+        }
         _ => return Err(refusal("nest2d.value.invalid", format!("there is no rule '{field}'"))),
     }
     validate_rules(&rules).map_err(refused)?;
@@ -172,6 +273,13 @@ pub fn select_effect(ids: &[String], merge: &str) -> semio_framework::kernel::Ef
     semio_framework::kernel::Effect::DispatchAction { req: semio_plugin::RequestId(0), action: semio_plugin::INTERACTION_SELECT_ACTION_ID.into(), args: Some(semio_framework_pack_json::to_dsl_value(&args)), delay_ms: 0 }
 }
 
+fn hover_effect(id: &str) -> semio_framework::kernel::Effect {
+    let text = |value: &str| semio_framework_pack_json::Value::String(value.into());
+    let targets = if id.is_empty() { Vec::new() } else { vec![semio_framework_pack_json::object([("granularity".into(), text(panels::artifact::granularity(id))), ("id".into(), text(id))])] };
+    let args = semio_framework_pack_json::object([("domainId".into(), text(DOMAIN)), ("channel".into(), text("pointer")), ("targets".into(), text(&semio_framework_pack_json::to_string(&semio_framework_pack_json::array(targets))))]);
+    semio_framework::kernel::Effect::DispatchAction { req: semio_plugin::RequestId(0), action: semio_plugin::INTERACTION_HOVER_ACTION_ID.into(), args: Some(semio_framework_pack_json::to_dsl_value(&args)), delay_ms: 0 }
+}
+
 fn download(filename: &str, mime: &str, data: String) -> Outcome {
     Outcome::effect(semio_framework::kernel::Effect::DownloadMediaExport { filename: filename.into(), mime_type: mime.into(), data, encoding: None })
 }
@@ -181,7 +289,60 @@ fn gesture(next: SetGesture) -> Vec<Nest2dTransientMutation> {
 }
 
 fn resting() -> SetGesture {
-    SetGesture { drag_keys: Vec::new(), drag_from: Vec::new(), drag_to: Vec::new(), measure: Vec::new(), turn: Vec::new(), drop: Vec::new() }
+    SetGesture { drag_keys: Vec::new(), drag_linear_base: Vec::new(), drag_linear_distances: Vec::new(), drag_from: Vec::new(), drag_to: Vec::new(), measure: Vec::new(), turn: Vec::new(), drop: Vec::new() }
+}
+
+pub(super) fn held_projection(document: &Nest2dSnapshot, transient: &Nest2dTransient) -> Option<scene::Projection> {
+    scene::restore_projection(document, &transient.projection_stock, &transient.projection_copy, &transient.projection_fit, &transient.projection_offsets)
+}
+
+pub(super) fn displayed_document<'a>(base: &'a Nest2dSnapshot, preview: &[Nest2dPlacement]) -> std::borrow::Cow<'a, Nest2dSnapshot> {
+    scene::with_preview(base, preview, &Default::default())
+}
+
+impl Session<'_> {
+    pub(super) fn displayed_document(&self) -> std::borrow::Cow<'_, Nest2dSnapshot> {
+        displayed_document(self.document, self.preview)
+    }
+
+    fn displayed_rows(&self) -> std::borrow::Cow<'_, [Nest2dPlacement]> {
+        scene::preview_placements(self.document, self.preview, &Default::default(), &Default::default())
+    }
+
+    fn pin_rows(&self, pinned: bool) -> std::borrow::Cow<'_, [Nest2dPlacement]> {
+        if pinned {
+            scene::preview_placements(self.document, self.preview, &Default::default(), &Default::default())
+        } else {
+            std::borrow::Cow::Borrowed(&self.document.placements)
+        }
+    }
+
+    fn set_pinned(&self, ids: &[String], pinned: bool) -> Vec<Nest2dMutation> {
+        operations::pin_copies(self.document, &self.pin_rows(pinned), ids, pinned)
+    }
+
+    fn set_all_pinned(&self, pinned: bool) -> Vec<Nest2dMutation> {
+        let rows = self.pin_rows(pinned);
+        let ids = rows.iter().filter(|row| row.pinned != pinned).map(|row| operations::instance_target(&row.key()))
+            .chain(self.document.waiting_reservations.iter().filter(|_| !pinned).map(operations::instance_target))
+            .collect::<Vec<_>>();
+        operations::pin_copies(self.document, &rows, &ids, pinned)
+    }
+
+    pub(super) fn projection(&self) -> scene::Projection {
+        held_projection(self.document, self.transient).unwrap_or_else(|| scene::project(self.document, self.preview))
+    }
+
+    fn hold_projection(&self, outcome: &mut Outcome, projection: &scene::Projection) {
+        if self.transient.projection_fit.is_empty() {
+            outcome.transient.push(Nest2dTransientMutation::SetProjection(SetProjection {
+                projection_stock: projection.sheets.iter().map(|sheet| self.document.stock[sheet.stock].id.clone()).collect(),
+                projection_copy: projection.sheets.iter().map(|sheet| sheet.copy).collect(),
+                projection_fit: vec![projection.fit.scale, projection.fit.offset[0], projection.fit.offset[1]],
+                projection_offsets: projection.sheets.iter().flat_map(|sheet| sheet.offset).collect(),
+            }));
+        }
+    }
 }
 
 /// 🫳️ The part a drag out of the parts window carries.
@@ -189,22 +350,22 @@ fn resting() -> SetGesture {
 #[value(rename_all = "camelCase")]
 struct PartDrag {
     part_id: String,
+    #[value(default)]
+    copy: Option<String>,
 }
 
-fn dropped_at(config: &Nest2dConfig, document: &Nest2dSnapshot, screen: [f64; 2], size: [f64; 2]) -> [f64; 2] {
+fn dropped_at(config: &Nest2dConfig, fit: scene::Fit, screen: [f64; 2], size: [f64; 2]) -> [f64; 2] {
     let zoom = if config.camera_zoom > 0.0 { config.camera_zoom } else { 1.0 };
-    scene::fit(document).layout([(screen[0] - size[0] / 2.0) / zoom + config.camera_x, (screen[1] - size[1] / 2.0) / zoom + config.camera_y])
+    fit.layout([(screen[0] - size[0] / 2.0) / zoom + config.camera_x, (screen[1] - size[1] / 2.0) / zoom + config.camera_y])
 }
 
-fn turn_pressed(session: &Session<'_>, point: [f64; 2]) -> Option<Outcome> {
-    let fit = scene::fit(session.document);
-    let shapes = scene::shapes(session.document);
+fn turn_pressed(session: &Session<'_>, shapes: &[scene::Shape], selected_rows: &[Nest2dPlacement], fit: scene::Fit, point: [f64; 2]) -> Option<Outcome> {
     let selected = session.selection.iter().filter_map(|id| operations::parse_instance(id)).collect();
-    let handle = scene::rotate_handle(&shapes, &selected, fit.scale)?;
+    let handle = scene::rotate_handle(shapes, &selected, fit.scale)?;
     if (point[0] - handle.knob[0]).hypot(point[1] - handle.knob[1]) * fit.scale > scene::HANDLE_REACH {
         return None;
     }
-    let keys: Vec<String> = operations::targets(session.document, session.selection).iter().map(|placement| placement.key().to_string()).collect();
+    let keys: Vec<String> = selected_rows.iter().map(|placement| operations::instance_target(&placement.key())).collect();
     Some(Outcome {
         presence: vec![Nest2dPresenceMutation::SetHeld { keys: keys.clone() }],
         transient: gesture(SetGesture { drag_keys: keys, drag_from: point.to_vec(), drag_to: point.to_vec(), turn: handle.pivot.to_vec(), ..resting() }),
@@ -217,7 +378,7 @@ fn stretches(tool: &str) -> bool {
 }
 
 /// ➕️ What a released add tool creates: a sheet or a part as large as the drag, the command's default size for a click; a part's first copy lands where the drag started.
-fn created(session: &Session<'_>, from: [f64; 2], to: [f64; 2]) -> Result<Vec<Nest2dMutation>, Fault> {
+fn created(session: &Session<'_>, sheets: &[scene::Sheet], from: [f64; 2], to: [f64; 2]) -> Result<Vec<Nest2dMutation>, Fault> {
     let document = session.document;
     let drawn = [(to[0] - from[0]).abs().round(), (to[1] - from[1]).abs().round()];
     let size = |fallback: [f64; 2]| if drawn[0] >= 1.0 && drawn[1] >= 1.0 { drawn } else { fallback };
@@ -230,42 +391,194 @@ fn created(session: &Session<'_>, from: [f64; 2], to: [f64; 2]) -> Result<Vec<Ne
     let [width, height] = size([100.0, 100.0]);
     let create = new_part(id.clone(), None, width, height, 1)?;
     let mut next = document.clone();
-    if let Nest2dMutation::CreatePart(CreatePart { part }) = &create {
+    if let Nest2dMutation::CreatePart(CreatePart { part, .. }) = &create {
         next.parts.push(part.clone());
     }
     let at = if drawn[0] >= 1.0 && drawn[1] >= 1.0 { [from[0].min(to[0]) + width / 2.0, from[1].min(to[1]) + height / 2.0] } else { from };
     let mut mutations = vec![create];
-    mutations.extend(operations::place_part(&next, &id, at, session.config.pin_on_drop, session.config.snapping));
+    mutations.extend(operations::place_part(&next, sheets, &id, at, session.config.pin_on_drop, session.config.snapping));
     Ok(mutations)
 }
 
-fn pressed(session: &Session<'_>, at: [f64; 2], shift: bool, command: bool) -> Outcome {
-    let point = scene::fit(session.document).layout(at);
+pub(super) use crate::scene::linear_preview as linear_frame;
+
+fn linear_distance_index(result: &Nest2dLinearResult) -> BTreeMap<(&str, u32), f64> {
+    result.placements.iter().map(|row| ((row.instance.part_id.as_str(), row.instance.copy), row.distance)).collect()
+}
+
+fn linear_key(id: &str) -> Option<(&str, u32)> {
+    scene::interaction::parse_linear(id)
+}
+
+fn linear_pin(session: &Session<'_>, ids: &[String], pinned: bool) -> Vec<Nest2dMutation> {
+    let document = session.document;
+    let mut rules = document.rules.clone();
+    let Some(plan) = rules.linear.as_mut() else { return Vec::new() };
+    let frame = if pinned { linear_frame(document, session.linear) } else { None };
+    let distances = frame.as_deref().map(linear_distance_index);
+    let keys: BTreeSet<_> = ids.iter().filter_map(|id| linear_key(id)).collect();
+    for element in &mut plan.elements {
+        let key = (element.part_id.as_str(), element.copy);
+        if !keys.contains(&key) { continue; }
+        if !pinned {
+            element.pinned_distance = None;
+        } else if let Some(distance) = distances.as_ref().and_then(|values| values.get(&key)) {
+            element.pinned_distance = Some(*distance);
+        }
+    }
+    if validate_rules(&rules).is_err() { return Vec::new(); }
+    operations::change_linear(document, rules.linear)
+}
+
+pub(super) use operations::linear::{linear_base, linear_drag, linear_drag_base, linear_drag_begin, linear_drag_leaf, staged_tolerance};
+
+fn move_linear(session: &Session<'_>, keys: &[String], delta: [f64; 2]) -> Vec<Nest2dMutation> {
+    let document = session.document;
+    let Some(plan) = document.rules.linear.as_ref() else { return Vec::new() };
+    if keys.iter().any(|id| id == "linear:target") {
+        return if keys.len() == 1 { operations::linear::translate_target(plan, delta).map_or_else(Vec::new, |next| operations::change_linear(document, Some(next))) } else { Vec::new() };
+    }
+    let Some(frame) = linear_frame(document, session.linear) else { return Vec::new() };
+    let index = linear_distance_index(&frame);
+    let Some(distances) = keys.iter().map(|id| index.get(&linear_key(id)?).copied()).collect::<Option<Vec<_>>>() else { return Vec::new() };
+    linear_drag(plan, keys, &distances, [0.0, 0.0], delta).map_or_else(Vec::new, |next| operations::change_linear(document, Some(next)))
+}
+
+pub(super) use operations::stock::{stock_resize, stock_resize_leaf};
+
+fn stock_outline_point_hit(session: &Session<'_>, projection: &scene::Projection, point: [f64; 2]) -> Option<String> {
+    if stretches(&session.config.active_tool) || session.config.active_tool == tools::pin::TOOL_ID { return None; }
+    scene::stock_outline_point_hit(session.document, projection, session.selection.iter().map(String::as_str), point)
+}
+
+fn stock_resize_pressed(session: &Session<'_>, projection: &scene::Projection, point: [f64; 2]) -> Option<Outcome> {
+    for sheet in projection.sheets.iter().rev() {
+        let stock = session.document.stock.get(sheet.stock)?;
+        if !session.selection.contains(&format!("stock:{}", stock.id)) { continue; }
+        let Nest2dStockOutline::Rectangle(size) = &stock.outline else { continue };
+        for (axis, handle) in scene::stock_handles(sheet) {
+            if (point[0] - handle[0]).hypot(point[1] - handle[1]) * projection.fit.scale <= scene::HANDLE_REACH {
+                return Some(Outcome {
+                    presence: vec![Nest2dPresenceMutation::SetHeld { keys: vec![format!("stock:{}", stock.id)] }],
+                    transient: gesture(SetGesture { drag_keys: vec![format!("stock-resize:{axis}:{}", stock.id)], drag_linear_base: vec![size.width.to_string(), size.height.to_string()], drag_from: point.to_vec(), drag_to: point.to_vec(), ..resting() }),
+                    ..Outcome::default()
+                });
+            }
+        }
+    }
+    None
+}
+
+fn linear_edit_vertex(session: &Session<'_>, curve: &[[f64; 2]], point: [f64; 2], scale: f64) -> Option<usize> {
+    if session.config.active_tool != tools::transform::TOOL_ID { return None; }
+    let reach = 8.0 / scale;
+    if scene::linear_target_grip(curve, scale).is_some_and(|grip| scene::linear_vertex_hit(&[grip], point, reach).is_some()) {
+        return Some(0);
+    }
+    session.selection.iter().any(|id| id == "linear:target").then(|| scene::linear_vertex_hit(curve, point, reach)).flatten()
+}
+
+fn linear_target_move_hit(session: &Session<'_>, curve: &[[f64; 2]], point: [f64; 2], scale: f64) -> bool {
+    session.config.active_tool == tools::transform::TOOL_ID && scene::linear_target_move_grip(curve, scale)
+        .is_some_and(|grip| scene::linear_vertex_hit(&[grip], point, 8.0 / scale).is_some())
+}
+
+fn linear_target_pressed(session: &Session<'_>, key: String, point: [f64; 2]) -> Outcome {
+    let targets = vec!["linear:target".into()];
+    Outcome {
+        emit: Emit::effect(select_effect(&targets, "replace")),
+        transient: gesture(SetGesture {
+            drag_keys: vec![key],
+            drag_linear_base: linear_base(session.document),
+            drag_from: point.to_vec(),
+            drag_to: point.to_vec(),
+            ..resting()
+        }),
+        presence: vec![Nest2dPresenceMutation::SetHeld { keys: targets }],
+        ..Outcome::default()
+    }
+}
+
+fn pressed(session: &Session<'_>, projection: &scene::Projection, at: [f64; 2], shift: bool, command: bool) -> Outcome {
+    let point = projection.fit.layout(at);
     if stretches(&session.config.active_tool) {
         return Outcome { transient: gesture(SetGesture { measure: vec![point[0], point[1]], ..resting() }), ..Outcome::default() };
     }
-    let pinning = session.config.active_tool == tools::pin::TOOL_ID;
-    if !shift && !command && !pinning {
-        if let Some(outcome) = turn_pressed(session, point) {
-            return outcome;
+    if let Some(plan) = &session.document.rules.linear {
+        let vertex = linear_edit_vertex(session, &plan.curve, point, projection.fit.scale);
+        let move_grip = linear_target_move_hit(session, &plan.curve, point, projection.fit.scale);
+        if !shift && !command {
+            if move_grip { return linear_target_pressed(session, "linear:target".into(), point); }
+            if let Some(vertex) = vertex { return linear_target_pressed(session, format!("linear:vertex:{vertex}"), point); }
         }
+        let frame = linear_frame(session.document, session.linear);
+        let staged = scene::staging::markers(plan, frame.as_deref(), &session.selection.iter().cloned().collect(), None);
+        let staged_hit = scene::staging::hit(&staged, point, 4.0 / projection.fit.scale);
+        let target = (move_grip || vertex.is_some()).then(|| "linear:target".to_string()).or_else(|| staged_hit.clone())
+            .or_else(|| scene::linear_hit(session.document, frame.as_deref(), point, 8.0 / projection.fit.scale));
+        let merge = match (shift, command) { (true, true) => "invertive", (true, false) => "additive", (false, true) => "subtractive", (false, false) => "replace" };
+        if !shift && !command && target.as_deref() == Some("linear:target") && session.config.active_tool == tools::transform::TOOL_ID {
+            return linear_target_pressed(session, "linear:target".into(), point);
+        }
+        let ids: Vec<_> = target.into_iter().collect();
+        let held = ids.first().is_some_and(|id| session.selection.contains(id));
+        let drag = !command && session.config.active_tool != tools::pin::TOOL_ID && ids.first().is_some_and(|id| id != "linear:target");
+        let mut keys = ids.clone();
+        if drag && held && staged_hit.is_none() {
+            keys.extend(session.selection.iter().filter(|id| scene::interaction::parse_linear(id).is_some() && !ids.contains(id)).cloned());
+        }
+        let emit = if held && !shift && !command { Emit::default() } else { Emit::effect(select_effect(&ids, merge)) };
+        let mut distances = if drag && staged_hit.is_some() { operations::linear::staged_distances(8.0 / projection.fit.scale) } else { Vec::new() };
+        if let (true, None, Some(frame)) = (drag, staged_hit, frame.as_deref()) {
+            let index = linear_distance_index(frame);
+            keys.retain(|id| {
+                let Some(distance) = linear_key(id).and_then(|key| index.get(&key)) else { return false };
+                distances.push(*distance);
+                true
+            });
+        }
+        let drag = !distances.is_empty();
+        return Outcome { emit, presence: if drag { vec![Nest2dPresenceMutation::SetHeld { keys: keys.clone() }] } else { Vec::new() }, transient: gesture(if drag { SetGesture { drag_keys: keys, drag_linear_base: linear_base(session.document), drag_linear_distances: distances, drag_from: point.to_vec(), drag_to: point.to_vec(), ..resting() } } else { resting() }), ..Outcome::default() };
     }
-    let Some(key) = scene::hit(&scene::shapes(session.document), point) else {
-        let cleared = if shift || command || session.selection.is_empty() { Outcome::default() } else { Outcome::effect(select_effect(&[], "replace")) };
-        return Outcome { transient: gesture(resting()), ..cleared };
-    };
-    let id = key.to_string();
-    if pinning {
-        return Outcome { emit: Emit::effect(select_effect(std::slice::from_ref(&id), "replace")), transient: gesture(resting()), ..Outcome::default() };
+    if !shift && !command && session.config.active_tool != tools::pin::TOOL_ID {
+        if let Some(outcome) = stock_resize_pressed(session, projection, point) { return outcome; }
     }
-    let held = session.selection.contains(&id);
     let merge = match (shift, command) {
         (true, true) => "invertive",
         (true, false) => "additive",
         (false, true) => "subtractive",
         (false, false) => "replace",
     };
-    let keys = if held && !command { operations::targets(session.document, session.selection).iter().map(|placement| placement.key().to_string()).collect() } else { vec![id.clone()] };
+    if let Some(target) = stock_outline_point_hit(session, projection, point) {
+        let drag = (!shift && !command).then(|| operations::stock::capture_outline_drag(session.document, &projection.sheets, &target, point)).flatten();
+        let held = drag.as_ref().map(|_| Nest2dPresenceMutation::SetHeld { keys: vec![target.clone()] });
+        return Outcome {
+            transient: gesture(drag.map_or_else(resting, |drag| SetGesture { drag_keys: vec![drag.gesture_target()], drag_linear_base: drag.gesture_base(), drag_from: point.to_vec(), drag_to: point.to_vec(), ..resting() })),
+            presence: held.into_iter().collect(),
+            ..Outcome::effect(select_effect(&[target], merge))
+        };
+    }
+    if let Some(stock) = scene::stock_heading_hit(session.document, projection, point) {
+        return Outcome { transient: gesture(resting()), ..Outcome::effect(select_effect(&[stock], merge)) };
+    }
+    let pinning = session.config.active_tool == tools::pin::TOOL_ID;
+    let displayed = session.displayed_rows();
+    if !shift && !command && !pinning && !session.selection.is_empty() {
+        let selected = operations::targets_in(&displayed, session.selection);
+        let shapes = scene::shapes_for_rows(session.document, &projection.sheets, &selected);
+        if let Some(outcome) = turn_pressed(session, &shapes, &selected, projection.fit, point) { return outcome; }
+    }
+    let Some(placement) = scene::hit_placement(session.document, &projection.sheets, &displayed, point) else {
+        let target = scene::sheet_hit(session.document, &projection.sheets, point).map(|sheet| format!("stock:{}", session.document.stock[sheet.stock].id));
+        let picked = if let Some(target) = target { Outcome::effect(select_effect(&[target], merge)) } else if shift || command || session.selection.is_empty() { Outcome::default() } else { Outcome::effect(select_effect(&[], "replace")) };
+        return Outcome { transient: gesture(resting()), ..picked };
+    };
+    let id = operations::instance_target(&placement.key());
+    if pinning {
+        return Outcome { emit: Emit::effect(select_effect(std::slice::from_ref(&id), "replace")), transient: gesture(resting()), ..Outcome::default() };
+    }
+    let held = session.selection.contains(&id);
+    let keys = if held && !command { operations::targets_in(&displayed, session.selection).iter().map(|placement| operations::instance_target(&placement.key())).collect() } else { vec![id.clone()] };
     let emit = if held && !shift && !command { Emit::default() } else { Emit::effect(select_effect(std::slice::from_ref(&id), merge)) };
     Outcome {
         emit,
@@ -275,34 +588,76 @@ fn pressed(session: &Session<'_>, at: [f64; 2], shift: bool, command: bool) -> O
 }
 
 fn moved(session: &Session<'_>, at: [f64; 2]) -> Outcome {
-    let point = scene::fit(session.document).layout(at);
     let transient = session.transient;
-    let current = SetGesture { drag_keys: transient.drag_keys.clone(), drag_from: transient.drag_from.clone(), drag_to: transient.drag_to.clone(), measure: transient.measure.clone(), turn: transient.turn.clone(), drop: transient.drop.clone() };
+    if transient.drag_keys.is_empty() && (!stretches(&session.config.active_tool) || transient.measure.len() < 2) {
+        let projection = session.projection();
+        let point = projection.fit.layout(at);
+        let hovered = if let Some(plan) = &session.document.rules.linear {
+            let frame = linear_frame(session.document, session.linear);
+            (linear_target_move_hit(session, &plan.curve, point, projection.fit.scale)
+                || linear_edit_vertex(session, &plan.curve, point, projection.fit.scale).is_some()).then(|| "linear:target".to_string())
+                .or_else(|| scene::staging::hit(&scene::staging::markers(plan, frame.as_deref(), &session.selection.iter().cloned().collect(), None), point, 4.0 / projection.fit.scale))
+                .or_else(|| scene::linear_hit(session.document, frame.as_deref(), point, 8.0 / projection.fit.scale))
+        } else if let Some(stock) = stock_outline_point_hit(session, &projection, point)
+            .or_else(|| scene::stock_heading_hit(session.document, &projection, point)) {
+            Some(stock)
+        } else {
+            let displayed = session.displayed_rows();
+            scene::hit_placement(session.document, &projection.sheets, &displayed, point).map(|row| operations::instance_target(&row.key())).or_else(|| {
+                scene::sheet_hit(session.document, &projection.sheets, point).map(|sheet| format!("stock:{}", session.document.stock[sheet.stock].id))
+            })
+        }.unwrap_or_default();
+        return Outcome { emit: Emit::effect(hover_effect(&hovered)), presence: vec![Nest2dPresenceMutation::SetPointer { hovered, cursor: point.to_vec() }], ..Outcome::default() };
+    }
+    let fit = scene::Fit::from_frozen(&transient.projection_fit).unwrap_or_else(|| session.projection().fit);
+    let point = fit.layout(at);
+    let current = SetGesture { drag_keys: transient.drag_keys.clone(), drag_linear_base: transient.drag_linear_base.clone(), drag_linear_distances: transient.drag_linear_distances.clone(), drag_from: transient.drag_from.clone(), drag_to: transient.drag_to.clone(), measure: transient.measure.clone(), turn: transient.turn.clone(), drop: transient.drop.clone() };
     let next = if !current.drag_keys.is_empty() {
         SetGesture { drag_to: vec![point[0], point[1]], ..current }
-    } else if stretches(&session.config.active_tool) && current.measure.len() >= 2 {
-        SetGesture { measure: vec![current.measure[0], current.measure[1], point[0], point[1]], ..current }
     } else {
-        return Outcome::default();
+        SetGesture { measure: vec![current.measure[0], current.measure[1], point[0], point[1]], ..current }
     };
     Outcome { transient: gesture(next), presence: vec![Nest2dPresenceMutation::SetPointer { hovered: String::new(), cursor: vec![point[0], point[1]] }], ..Outcome::default() }
 }
 
 fn released(session: &Session<'_>, at: [f64; 2], cancelled: bool) -> Result<Outcome, Fault> {
-    let point = scene::fit(session.document).layout(at);
     let transient = session.transient;
     let release = vec![Nest2dPresenceMutation::SetHeld { keys: Vec::new() }];
-    if [tools::add_part::TOOL_ID, tools::add_stock::TOOL_ID].contains(&session.config.active_tool.as_str()) {
-        let mutations = match transient.measure.as_slice() {
-            [ax, ay, ..] if !cancelled => created(session, [*ax, *ay], point)?,
+    if transient.drag_keys.first().is_some_and(|key| scene::contour_handles::parse_target_id(key).is_some()) {
+        let mutations = match transient.drag_from.as_slice() {
+            [x, y] if !cancelled => {
+                let fit = scene::Fit::from_frozen(&transient.projection_fit).unwrap_or_else(|| session.projection().fit);
+                let from = [*x, *y];
+                let point = fit.layout(at);
+                let moved = (point[0] - from[0]).hypot(point[1] - from[1]) * fit.scale >= 2.0;
+                moved.then(|| operations::stock::outline_drag(&transient.drag_keys, &transient.drag_linear_base, from))
+                    .flatten().and_then(|drag| drag.release(session.document, point)).map(Nest2dMutation::MoveStockAnchor).into_iter().collect()
+            }
             _ => Vec::new(),
         };
         return Ok(Outcome { transient: gesture(resting()), presence: release, ..Outcome::document(mutations) });
     }
+    let projection = session.projection();
+    let point = projection.fit.layout(at);
+    if [tools::add_part::TOOL_ID, tools::add_stock::TOOL_ID].contains(&session.config.active_tool.as_str()) {
+        let mutations = match transient.measure.as_slice() {
+            [ax, ay, ..] if !cancelled => created(session, &projection.sheets, [*ax, *ay], point)?,
+            _ => Vec::new(),
+        };
+        return Ok(Outcome { transient: gesture(resting()), presence: release, ..Outcome::document(mutations) });
+    }
+    if session.document.rules.linear.is_some() && session.config.active_tool == tools::pin::TOOL_ID {
+        let frame = linear_frame(session.document, session.linear);
+        let ids: Vec<_> = scene::linear_hit(session.document, frame.as_deref(), point, 8.0 / projection.fit.scale).filter(|id| id != "linear:target" && !cancelled).into_iter().collect();
+        let pinned = session.document.rules.linear.as_ref().is_some_and(|plan| plan.elements.iter().any(|e| ids.contains(&scene::interaction::linear_id(&e.part_id, e.copy)) && e.pinned_distance.is_some()));
+        return Ok(Outcome { transient: gesture(resting()), presence: release, ..Outcome::document(linear_pin(session, &ids, !pinned)) });
+    }
     if session.config.active_tool == tools::pin::TOOL_ID {
-        let shapes = scene::shapes(session.document);
-        let toggled = scene::hit(&shapes, point).filter(|_| !cancelled).and_then(|key| shapes.iter().find(|shape| shape.key == key));
-        let mutations = toggled.map_or_else(Vec::new, |shape| operations::set_pinned(session.document, &[shape.key.to_string()], !shape.pinned));
+        let displayed = session.displayed_rows();
+        let toggled = (!cancelled).then(|| scene::hit_placement(session.document, &projection.sheets, &displayed, point)).flatten();
+        let mutations = toggled.map_or_else(Vec::new, |row| {
+            operations::pin_copies(session.document, &displayed, &[operations::instance_target(&row.key())], !row.pinned)
+        });
         return Ok(Outcome { transient: gesture(resting()), presence: release, ..Outcome::document(mutations) });
     }
     if transient.drag_keys.is_empty() {
@@ -313,17 +668,87 @@ fn released(session: &Session<'_>, at: [f64; 2], cancelled: bool) -> Result<Outc
         return Ok(Outcome { transient: gesture(SetGesture { measure, ..resting() }), ..Outcome::default() });
     }
     if let Some((pivot, from, _)) = transient.turning() {
-        let degrees = operations::turn_angle(session.document, &transient.drag_keys, scene::turn_degrees(pivot, from, point), session.config.snapping);
-        let mutations = if cancelled { Vec::new() } else { operations::turn(session.document, &transient.drag_keys, degrees, session.config.pin_on_drop) };
+        let displayed = session.displayed_document();
+        let degrees = operations::turn_angle(&displayed, &transient.drag_keys, scene::turn_degrees(pivot, from, point), session.config.snapping);
+        let mutations = if cancelled { Vec::new() } else { guard_transform(session.document, operations::turn(&displayed, &transient.drag_keys, degrees, session.config.pin_on_drop)) };
         return Ok(Outcome { transient: gesture(resting()), presence: release, ..Outcome::document(mutations) });
     }
     let from = match transient.drag_from.as_slice() {
         [x, y] => [*x, *y],
         _ => point,
     };
-    let still = (point[0] - from[0]).hypot(point[1] - from[1]) * scene::fit(session.document).scale < 2.0;
-    let mutations = if cancelled || still { Vec::new() } else { operations::drop_at(session.document, &transient.drag_keys, from, point, session.config.pin_on_drop, session.config.snapping) };
+    let still = (point[0] - from[0]).hypot(point[1] - from[1]) * projection.fit.scale < 2.0;
+    if transient.drag_keys.first().is_some_and(|key| key.starts_with("stock-resize:")) {
+        let mutations = if cancelled || still { Vec::new() } else {
+            stock_resize_leaf(session.document, &transient.drag_keys, &transient.drag_linear_base, from, point).into_iter().collect()
+        };
+        return Ok(Outcome { transient: gesture(resting()), presence: release, ..Outcome::document(mutations) });
+    }
+    if session.document.rules.linear.is_some() {
+        let mutations = if cancelled || still { Vec::new() } else { linear_drag_leaf(session.document, &transient.drag_keys, &transient.drag_linear_base, &transient.drag_linear_distances, from, point).into_iter().collect() };
+        return Ok(Outcome { transient: gesture(resting()), presence: release, ..Outcome::document(mutations) });
+    }
+    let mutations = if cancelled || still {
+        Vec::new()
+    } else {
+        let displayed = session.displayed_document();
+        let grabbed = operations::targets(&displayed, &transient.drag_keys);
+        let intent = operations::DragIntent::Drop { pin: session.config.pin_on_drop, snap: session.config.snapping };
+        let rows = operations::drag_positions_at(&displayed, &projection.sheets, &grabbed, from, point, intent);
+        operations::guarded_moves(session.document, rows)
+    };
     Ok(Outcome { transient: gesture(resting()), presence: release, ..Outcome::document(mutations) })
+}
+
+fn start_nest(session: &Session<'_>) -> Result<Outcome, Fault> {
+    let window = session.window_id.ok_or_else(|| refusal("nest2d.window.missing", "a run starts from a window"))?;
+    Ok(Outcome::effect(tools::nest::start_effect(window)))
+}
+
+fn fill_remaining(session: &Session<'_>) -> Result<Outcome, Fault> {
+    let document = session.document;
+    if let Some(plan) = &document.rules.linear {
+        if let Some(run) = session.nest_run {
+            let (code, en, de) = if run == tools::nest::RunKind::CurveFill {
+                ("nest2d.fill.already-running", "Curve fill is already running.", "Das Füllen der Kurve läuft bereits.")
+            } else {
+                ("nest2d.fill.active-unavailable", "Finish or stop nesting before filling the curve.", "Beenden oder stoppen Sie das Nesting, bevor Sie die Kurve füllen.")
+            };
+            let message = session.locale.map_or_else(|| format!("{en} / {de}"), |locale| semio_plugin::surface_name(locale, en, de).to_string());
+            return Err(refusal(code, message));
+        }
+        if document.linear_result.as_ref().is_some_and(|saved| {
+            saved.result.unplaced.is_empty() && saved.source == crate::schema::snapshot::linear_source_identity(plan)
+        }) {
+            return Ok(Outcome::default());
+        }
+        let window = session.window_id.ok_or_else(|| refusal("nest2d.window.missing", "a run starts from a window"))?;
+        return Ok(Outcome::effect(tools::nest::start_curve_fill(window)));
+    }
+    if session.nest_run == Some(tools::nest::RunKind::SheetFill) { return Ok(Outcome::default()); }
+    if let Some(window) = session.window_id.filter(|_| session.nest_run.is_none()) {
+        return Ok(Outcome::effect(tools::nest::start_sheet_fill(window)));
+    }
+    Ok(Outcome::document(operations::fill_remaining(document, session.preview)
+        .map_err(|error| refusal("nest2d.fill.refused", error.to_string()))?))
+}
+
+fn duplicate_linear(document: &Nest2dSnapshot, plan: &Nest2dLinearSnapshot, ids: &[String]) -> Result<Vec<Nest2dMutation>, Fault> {
+    let selected: BTreeSet<_> = ids.iter().filter_map(|id| linear_key(id)).collect();
+    let occupied: BTreeSet<_> = plan.elements.iter().map(|row| (row.part_id.as_str(), row.copy)).collect();
+    let mut next = BTreeMap::<&str, u32>::new();
+    let mut added = Vec::new();
+    for row in plan.elements.iter().filter(|row| selected.contains(&(row.part_id.as_str(), row.copy))) {
+        let copy = next.entry(row.part_id.as_str()).or_default();
+        while occupied.contains(&(row.part_id.as_str(), *copy)) { *copy += 1; }
+        added.push(Nest2dLinearElement { copy: *copy, pinned_distance: None, ..row.clone() });
+        *copy += 1;
+    }
+    if added.is_empty() { return Ok(Vec::new()); }
+    let mut replacement = plan.clone();
+    replacement.elements.extend(added);
+    validate_linear(&replacement).map_err(refused)?;
+    Ok(operations::change_linear(document, Some(replacement)))
 }
 
 /// 🛠️ The settings under the tool the shell has armed: the tool bar is view state of the host, so it outranks the stored tool; a tool without a canvas gesture of its own keeps moving and rotating.
@@ -346,31 +771,113 @@ pub fn dispatch(command: &Nest2dEditorCommand, session: &Session<'_>) -> Result<
     let selection = session.selection;
     let config = session.config;
     let settings = |pin_on_drop: bool, snapping: bool, show_labels: bool, active_tool: String| Outcome { emit: Emit::config(vec![Nest2dConfigMutation::ChangeSettings(ChangeSettings { pin_on_drop, snapping, show_labels, active_tool })]), ..Outcome::default() };
-    Ok(match command {
+    let mut outcome = match command {
         C::AddPart { id, label, width, height, quantity } => {
             let id = fresh_id(id, "part", |candidate| document.parts.iter().any(|part| part.id == candidate))?;
             Outcome::document(vec![new_part(id, label.clone(), *width, *height, *quantity)?])
         }
-        C::DeletePart { id } => Outcome::document(vec![Nest2dMutation::DeletePart(DeletePart { id: part_id(document, id, selection)? })]),
+        C::DeletePart { id } => Outcome::document(vec![Nest2dMutation::DeletePart(DeletePart::from_snapshot(document, part_id(document, id, selection)?).map_err(refused)?)]),
+        C::ChangePart { id, field, value } if field == "quantity" => {
+            let id = part_id(document, id, selection)?;
+            let edit = crate::schema::mutations::set_part_quantity::SetPartQuantity::from_snapshot(document, id, number(value)?).map_err(refused)?;
+            Outcome::document(edit.map(Nest2dMutation::SetPartQuantity).into_iter().collect())
+        }
         C::ChangePart { id, field, value } => {
             let id = part_id(document, id, selection)?;
             let Some(before) = document.parts.iter().find(|part| part.id == id) else { return Ok(Outcome::default()) };
             let part = changed_part(before.clone(), field, value)?;
-            Outcome::document(if part == *before { Vec::new() } else { vec![Nest2dMutation::ChangePart(ChangePart { part })] })
+            if field == "allowedStockIds" {
+                let missing = part.allowed_stock_ids.iter().find(|candidate| {
+                    !before.allowed_stock_ids.contains(candidate) && crate::schema::snapshot::stock(document, candidate).is_none()
+                });
+                if let Some(id) = missing {
+                    return Err(refusal("nest2d.stock.unknown", format!("stock '{id}' does not exist")));
+                }
+            }
+            let mutations = if part == *before { Vec::new() } else { ChangePart::between(before, &part, field).map(Nest2dMutation::ChangePart).into_iter().collect() };
+            Outcome::document(mutations)
         }
         C::AddStock { id, label, width, height, quantity, cost } => {
             let id = fresh_id(id, "stock", |candidate| document.stock.iter().any(|stock| stock.id == candidate))?;
             Outcome::document(vec![new_stock(id, label.clone(), *width, *height, *quantity, *cost)?])
         }
-        C::DeleteStock { id } => Outcome::document(vec![Nest2dMutation::DeleteStock(DeleteStock { id: stock_id(document, id, selection)? })]),
+        C::DeleteStock { id } => Outcome::document(vec![Nest2dMutation::DeleteStock(DeleteStock::from_snapshot(document, stock_id(document, id, selection)?).map_err(refused)?)]),
+        C::ChangeStock { id, field, value } if field == "quantity" => {
+            let id = stock_id(document, id, selection)?;
+            let edit = crate::schema::mutations::set_stock_quantity::SetStockQuantity::from_snapshot(document, id, number(value)?).map_err(refused)?;
+            Outcome::document(edit.map(Nest2dMutation::SetStockQuantity).into_iter().collect())
+        }
         C::ChangeStock { id, field, value } => {
+            use panels::inspection::OutlinePointCommand;
+            if let Some(command) = OutlinePointCommand::parse(document, id, field, value) {
+                return command.map(|command| match command {
+                    OutlinePointCommand::Select(id) => Outcome::effect(select_effect(&[id], "replace")),
+                    OutlinePointCommand::Move(edit) => Outcome::document(edit.into_iter().collect()),
+                });
+            }
             let id = stock_id(document, id, selection)?;
             let Some(before) = document.stock.iter().find(|stock| stock.id == id) else { return Ok(Outcome::default()) };
             let stock = changed_stock(before.clone(), field, value)?;
-            Outcome::document(if stock == *before { Vec::new() } else { vec![Nest2dMutation::ChangeStock(ChangeStock { stock })] })
+            let mutations = if stock == *before {
+                Vec::new()
+            } else if matches!(field.as_str(), "width" | "height") {
+                let (Nest2dStockOutline::Rectangle(expected), Nest2dStockOutline::Rectangle(rectangle)) = (&before.outline, &stock.outline) else { unreachable!() };
+                vec![Nest2dMutation::ResizeStock(crate::schema::mutations::resize_stock::ResizeStock { id, expected: *expected, rectangle: *rectangle })]
+            } else {
+                ChangeStock::between(before, &stock, field).into_iter().map(Nest2dMutation::ChangeStock).collect()
+            };
+            Outcome::document(mutations)
         }
-        C::ChangeRules { field, value } => Outcome::document(operations::change_rules(document, changed_rules(document.rules.clone(), field, value)?)),
-        C::MovePlacements { keys, dx, dy } => Outcome::document(operations::shift(document, &named(keys, selection), *dx, *dy)),
+        C::ChangeRules { field, value } => {
+            let rules = if field == "linearDistance" {
+                let mut rules = document.rules.clone();
+                let plan = rules.linear.as_mut().ok_or_else(|| refusal("nest2d.value.invalid", "linear mode is disabled"))?;
+                let row = plan.elements.iter_mut().find(|row| selection.contains(&scene::interaction::linear_id(&row.part_id, row.copy))).ok_or_else(|| refusal("nest2d.value.invalid", "no linear copy selected"))?;
+                row.pinned_distance = Some(finite(value)?);
+                validate_rules(&rules).map_err(refused)?;
+                rules
+            } else { changed_rules(document.rules.clone(), field, value)? };
+            Outcome::document(if field != "linearEnabled" && field.starts_with("linear") { operations::change_linear(document, rules.linear) } else { operations::change_rules(document, rules, field) })
+        },
+        C::PlacePart { id, stock, sheet, copy, x, y } => {
+            if document.rules.linear.is_some() {
+                let message = session.locale.map_or(
+                    "Sheet placement requires sheet nesting mode. / Die Platzierung auf Platten erfordert den Flächenmodus.",
+                    |locale| semio_plugin::surface_name(locale, "Sheet placement requires sheet nesting mode.", "Die Platzierung auf Platten erfordert den Flächenmodus."),
+                );
+                return Err(refusal("nest2d.stock.curve", message));
+            }
+            let id = part_id(document, id, selection)?;
+            let stock = stock_id(document, stock, selection)?;
+            if crate::schema::snapshot::part(document, &id).is_some_and(|part| !part.allows_stock(&stock)) {
+                return Err(refusal("nest2d.stock.restricted", "this part requires a different stock target"));
+            }
+            let sheet_number = if sheet.trim().is_empty() { 1 } else { number::<u32>(sheet)? };
+            let (index, stock) = document.stock.iter().enumerate().find(|(_, row)| row.id == stock && (1..=row.quantity).contains(&sheet_number))
+                .ok_or_else(|| refusal("nest2d.stock.unknown", "no such sheet"))?;
+            let local = scene::bounds(&scene::stock_ring(stock));
+            let sheet = scene::Sheet { stock: index, copy: sheet_number - 1, offset: [0.0, 0.0], local };
+            let at = match (x, y) {
+                (Some(x), Some(y)) => [finite(x)?, finite(y)?],
+                (None, None) => [(local[0] + local[2]) / 2.0, (local[1] + local[3]) / 2.0],
+                _ => return Err(refusal("nest2d.value.invalid", "provide both coordinates in millimetres")),
+            };
+            let displayed = session.displayed_document();
+            let placement = match copy {
+                Some(copy) => {
+                    let copy = number::<u32>(copy)?.checked_sub(1).ok_or_else(|| refusal("nest2d.value.invalid", "copy numbers start at one"))?;
+                    let key = Nest2dInstanceKey { part_id: id, copy };
+                    operations::place_copy_on_sheet(&displayed, &sheet, &key, at, config.pin_on_drop, config.snapping)
+                }
+                None => operations::place_part_on_sheet(&displayed, &sheet, &id, at, config.pin_on_drop, config.snapping),
+            }.ok_or_else(|| refusal("nest2d.part.unknown", "the requested copy is not available"))?;
+            let keys = vec![operations::instance_target(&placement.key())];
+            let mut outcome = Outcome::document(operations::guarded_moves(document, vec![placement]));
+            outcome.emit.effects.push(select_effect(&keys, "replace"));
+            outcome.presence.push(Nest2dPresenceMutation::SetSelection { keys });
+            outcome
+        }
+        C::MovePlacements { keys, dx, dy } => Outcome::document(if document.rules.linear.is_some() { move_linear(session, &named(keys, selection), [*dx, *dy]) } else { guard_transform(document, operations::shift(&session.displayed_document(), &named(keys, selection), *dx, *dy)) }),
         C::Nudge { direction, far } => {
             let step = operations::NUDGE_MM[usize::from(*far)];
             let (dx, dy) = match direction.as_str() {
@@ -380,36 +887,43 @@ pub fn dispatch(command: &Nest2dEditorCommand, session: &Session<'_>) -> Result<
                 "down" => (0.0, -step),
                 _ => return Err(refusal("nest2d.value.invalid", "unknown direction")),
             };
-            Outcome::document(operations::shift(document, selection, dx, dy))
+            Outcome::document(if document.rules.linear.is_some() { move_linear(session, selection, [dx, dy]) } else { guard_transform(document, operations::shift(&session.displayed_document(), selection, dx, dy)) })
         }
-        C::RotatePlacements { keys, degrees } => Outcome::document(operations::rotate(document, &named(keys, selection), *degrees)),
-        C::RotateQuarter { clockwise } => Outcome::document(operations::rotate(document, selection, if *clockwise { -90.0 } else { 90.0 })),
-        C::Mirror { keys } => Outcome::document(operations::mirror(document, &named(keys, selection))),
+        C::RotatePlacements { keys, degrees } => Outcome::document(guard_transform(document, operations::rotate(&session.displayed_document(), &named(keys, selection), *degrees))),
+        C::RotateQuarter { clockwise } => Outcome::document(guard_transform(document, operations::rotate(&session.displayed_document(), selection, if *clockwise { -90.0 } else { 90.0 }))),
+        C::Mirror { keys } => Outcome::document(guard_transform(document, operations::mirror(&session.displayed_document(), &named(keys, selection)))),
         C::Align { edge } => {
             let found = operations::Edge::ALL.into_iter().find(|candidate| candidate.action().strip_prefix("align-") == Some(edge.as_str())).ok_or_else(|| refusal("nest2d.value.invalid", "unknown edge"))?;
-            Outcome::document(operations::align(document, selection, found))
+            Outcome::document(guard_transform(document, operations::align(&session.displayed_document(), selection, found)))
         }
-        C::Distribute { horizontal } => Outcome::document(operations::distribute(document, selection, *horizontal)),
-        C::Compact { keys } => Outcome::document(operations::compact(document, &named(keys, selection))),
-        C::FillRemaining => Outcome::document(operations::fill_remaining(document).map_err(|error| refusal("nest2d.fill.refused", error.to_string()))?),
-        C::Duplicate { keys } => Outcome::document(operations::duplicate(document, &named(keys, selection))),
-        C::Unplace { keys } => Outcome::document(operations::unplace(document, &named(keys, selection))),
-        C::Pin { keys } => Outcome::document(operations::set_pinned(document, &named(keys, selection), true)),
-        C::Unpin { keys } => Outcome::document(operations::set_pinned(document, &named(keys, selection), false)),
-        C::PinAll => Outcome::document(operations::set_all_pinned(document, true)),
-        C::UnpinAll => Outcome::document(operations::set_all_pinned(document, false)),
+        C::Distribute { horizontal } => Outcome::document(guard_transform(document, operations::distribute(&session.displayed_document(), selection, *horizontal))),
+        C::Compact { keys } => Outcome::document(guard_transform(document, operations::compact(&session.displayed_document(), &named(keys, selection)))),
+        C::FillRemaining => fill_remaining(session)?,
+        C::Duplicate { keys } => {
+            let ids = named(keys, selection);
+            if let Some(plan) = &document.rules.linear {
+                Outcome::document(duplicate_linear(document, plan, &ids)?)
+            } else {
+                Outcome::document(operations::duplicate(&session.displayed_document(), &ids))
+            }
+        },
+        C::Unplace { keys } => {
+            let keys = named(keys, selection);
+            let visible = session.displayed_document();
+            let authored: BTreeSet<_> = document.placements.iter().map(Nest2dPlacement::key).collect();
+            if operations::targets(&visible, &keys).iter().any(|row| !authored.contains(&row.key())) {
+                return Err(refusal("nest2d.unplace.preview", "A solver-only copy can be unplaced after it is committed. / Ein nur vom Solver platziertes Stück kann nach dem Übernehmen entfernt werden."));
+            }
+            Outcome::document(operations::guarded_unplace(document, &keys))
+        },
+        C::Pin { keys } => Outcome::document(if document.rules.linear.is_some() { linear_pin(session, &named(keys, selection), true) } else { session.set_pinned(&named(keys, selection), true) }),
+        C::Unpin { keys } => Outcome::document(if document.rules.linear.is_some() { linear_pin(session, &named(keys, selection), false) } else { session.set_pinned(&named(keys, selection), false) }),
+        C::PinAll => Outcome::document(if let Some(plan) = &document.rules.linear { linear_pin(session, &plan.elements.iter().map(|e| scene::interaction::linear_id(&e.part_id, e.copy)).collect::<Vec<_>>(), true) } else { session.set_all_pinned(true) }),
+        C::UnpinAll => Outcome::document(if let Some(plan) = &document.rules.linear { linear_pin(session, &plan.elements.iter().map(|e| scene::interaction::linear_id(&e.part_id, e.copy)).collect::<Vec<_>>(), false) } else { session.set_all_pinned(false) }),
         C::ClearUnpinned => Outcome::document(operations::clear_unpinned(document)),
         C::SelectStep { forward } => {
-            let ids: Vec<String> = document.placements.iter().map(|placement| placement.key().to_string()).collect();
-            if ids.is_empty() {
-                return Ok(Outcome::default());
-            }
-            let current = ids.iter().position(|id| selection.contains(id));
-            let next = match current {
-                Some(index) => (index + if *forward { 1 } else { ids.len() - 1 }) % ids.len(),
-                None => if *forward { 0 } else { ids.len() - 1 },
-            };
-            Outcome { presence: vec![Nest2dPresenceMutation::SetSelection { keys: vec![ids[next].clone()] }], ..Outcome::effect(select_effect(std::slice::from_ref(&ids[next]), "replace")) }
+            let Some(next) = selection_step(document, selection, *forward) else { return Ok(Outcome::default()) };
+            Outcome { presence: vec![Nest2dPresenceMutation::SetSelection { keys: vec![next.clone()] }], ..Outcome::effect(select_effect(std::slice::from_ref(&next), "replace")) }
         }
         C::ToggleSetting { setting } => match setting.as_str() {
             "pin-on-drop" => settings(!config.pin_on_drop, config.snapping, config.show_labels, config.active_tool.clone()),
@@ -418,18 +932,32 @@ pub fn dispatch(command: &Nest2dEditorCommand, session: &Session<'_>) -> Result<
             _ => return Err(refusal("nest2d.value.invalid", "unknown setting")),
         },
         C::SetTool { tool } => {
-            let mut outcome = Outcome { transient: gesture(resting()), ..settings(config.pin_on_drop, config.snapping, config.show_labels, tool.clone()) };
+            let mut outcome = Outcome {
+                transient: gesture(resting()),
+                presence: vec![Nest2dPresenceMutation::SetHeld { keys: Vec::new() }],
+                ..settings(config.pin_on_drop, config.snapping, config.show_labels, tool.clone())
+            };
             outcome.emit.effects.push(semio_framework::kernel::Effect::SetActiveTool { tool_id: tool.clone() });
             outcome
         }
         C::Measure { ax, ay, bx, by } => Outcome { transient: gesture(SetGesture { measure: vec![*ax, *ay, *bx, *by], ..resting() }), ..Outcome::default() },
         C::CancelGesture => Outcome { transient: gesture(resting()), presence: vec![Nest2dPresenceMutation::SetHeld { keys: Vec::new() }], ..Outcome::default() },
-        C::CanvasPointerDown { x, y, shift, command } => pressed(session, [*x, *y], *shift, *command),
+        C::CanvasPointerDown { x, y, shift, command } => {
+            let projection = session.projection();
+            let mut outcome = pressed(session, &projection, [*x, *y], *shift, *command);
+            session.hold_projection(&mut outcome, &projection);
+            outcome
+        }
         C::CanvasPointerMove { x, y } => moved(session, [*x, *y]),
+        C::CanvasPointerLeave => Outcome { emit: Emit::effect(hover_effect("")), presence: vec![Nest2dPresenceMutation::SetPointer { hovered: String::new(), cursor: Vec::new() }], ..Outcome::default() },
         C::CanvasPointerUp { x, y, cancelled } => released(session, [*x, *y], *cancelled)?,
         C::CanvasDragOver { x, y, width, height } => {
-            let at = dropped_at(config, document, [*x, *y], [*width, *height]);
-            Outcome { transient: gesture(SetGesture { drop: at.to_vec(), ..resting() }), ..Outcome::default() }
+            let projection = session.projection();
+            let at = dropped_at(config, projection.fit, [*x, *y], [*width, *height]);
+            let drop = scene::sheet_hit(document, &projection.sheets, at).map_or_else(Vec::new, |_| at.to_vec());
+            let mut outcome = Outcome { transient: gesture(SetGesture { drop, ..resting() }), ..Outcome::default() };
+            session.hold_projection(&mut outcome, &projection);
+            outcome
         }
         C::CanvasDragLeave => Outcome { transient: gesture(resting()), ..Outcome::default() },
         C::CanvasDrop { x, y, width, height, data } => {
@@ -438,8 +966,32 @@ pub fn dispatch(command: &Nest2dEditorCommand, session: &Session<'_>) -> Result<
             if document.stock.is_empty() {
                 return Err(refusal("nest2d.stock.unknown", "there is no stock to drop on"));
             }
-            let at = dropped_at(config, document, [*x, *y], [*width, *height]);
-            Outcome { transient: gesture(resting()), ..Outcome::document(operations::place_part(document, &id, at, config.pin_on_drop, config.snapping)) }
+            let projection = session.projection();
+            let at = dropped_at(config, projection.fit, [*x, *y], [*width, *height]);
+            let displayed = session.displayed_document();
+            let placement = match scene::sheet_hit(document, &projection.sheets, at) {
+                Some(sheet) => {
+                    let local = [at[0] - sheet.offset[0], at[1] - sheet.offset[1]];
+                    match drag.copy {
+                        Some(copy) => {
+                            let copy = number::<u32>(&copy)?.checked_sub(1).ok_or_else(|| refusal("nest2d.value.invalid", "copy numbers start at one"))?;
+                            let key = Nest2dInstanceKey { part_id: id, copy };
+                            Some(operations::place_copy_on_sheet(&displayed, sheet, &key, local, config.pin_on_drop, config.snapping)
+                                .ok_or_else(|| refusal("nest2d.part.unknown", "the requested copy is not available"))?)
+                        }
+                        None => operations::place_part_on_sheet(&displayed, sheet, &id, local, config.pin_on_drop, config.snapping),
+                    }
+                }
+                None => None,
+            };
+            let keys: Vec<_> = placement.iter().map(|row| operations::instance_target(&row.key())).collect();
+            let mutations = operations::guarded_moves(document, placement.into_iter().collect());
+            let mut outcome = Outcome { transient: gesture(resting()), ..Outcome::document(mutations) };
+            if !keys.is_empty() {
+                outcome.emit.effects.push(select_effect(&keys, "replace"));
+                outcome.presence.push(Nest2dPresenceMutation::SetSelection { keys });
+            }
+            outcome
         }
         C::RequestImport { format } => Outcome::effect(exchange::picker(format)?),
         C::ChangeCamera { x, y, zoom } => Outcome { emit: Emit::config(vec![Nest2dConfigMutation::ChangeCamera(ChangeCamera { camera_x: *x, camera_y: *y, camera_zoom: *zoom })]), ..Outcome::default() },
@@ -449,7 +1001,8 @@ pub fn dispatch(command: &Nest2dEditorCommand, session: &Session<'_>) -> Result<
             download(&filename, mime, data)
         }
         C::ExportReport { format, language } => {
-            let (filename, mime, data) = exchange::export_report(document, format, language, session.locale)?;
+            if session.linear_provisional { return Err(refusal("nest2d.export.refused", "finish the current linear edit before exporting its report")); }
+            let (filename, mime, data) = exchange::export_report(document, format, language, session.locale, session.linear)?;
             download(&filename, mime, data)
         }
         C::SetActiveExample { example_id } => {
@@ -459,14 +1012,21 @@ pub fn dispatch(command: &Nest2dEditorCommand, session: &Session<'_>) -> Result<
                 crate::examples::sweatshirt_marker::document()
             } else if example_id == crate::examples::leather_hide::ID {
                 crate::examples::leather_hide::document()
+            } else if example_id == crate::examples::curved_rails::ID {
+                crate::examples::curved_rails::document()
             } else {
                 return Err(refusal("nest2d.example.unknown", "no such example"));
             };
             Outcome::document(exchange::replace(document, next))
         }
-        C::NestStart => match session.window_id {
-            Some(window) => Outcome::effect(tools::nest::start_effect(window)),
-            None => return Err(refusal("nest2d.window.missing", "a run starts from a window")),
-        },
-    })
+        C::NestStart => start_nest(session)?,
+    };
+    if !session.transient.projection_fit.is_empty() && matches!(command, C::CanvasPointerUp { .. } | C::CanvasDragLeave | C::CanvasDrop { .. } | C::CancelGesture | C::Measure { .. } | C::SetTool { .. }) {
+        outcome.transient.push(Nest2dTransientMutation::SetProjection(SetProjection { projection_stock: Vec::new(), projection_copy: Vec::new(), projection_fit: Vec::new(), projection_offsets: Vec::new() }));
+    }
+    Ok(outcome)
 }
+
+#[cfg(test)]
+#[path = "../🧪️tests/🔬️dispatch/🦀️.rs"]
+mod linear_tests;

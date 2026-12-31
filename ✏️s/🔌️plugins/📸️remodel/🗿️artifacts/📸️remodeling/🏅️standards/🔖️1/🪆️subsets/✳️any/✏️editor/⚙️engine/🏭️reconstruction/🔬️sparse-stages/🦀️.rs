@@ -79,7 +79,7 @@ enum AdjustKernel {
 }
 
 /// 🎯️ The bundle stage's phases in order (see `step_bundle_adjusting`): lenient first, tighter every round.
-const BUNDLE_STAGE_PLAN: [BundleStagePhase; 7] = [
+const BUNDLE_STAGE_PLAN: [BundleStagePhase; 9] = [
     BundleStagePhase::Cleanup { tolerance: f64::INFINITY },
     BundleStagePhase::Adjust { kernel: AdjustKernel::Loose(16.0) },
     BundleStagePhase::Cleanup { tolerance: 12.0 },
@@ -87,15 +87,13 @@ const BUNDLE_STAGE_PLAN: [BundleStagePhase; 7] = [
     BundleStagePhase::Cleanup { tolerance: 6.0 },
     BundleStagePhase::Adjust { kernel: AdjustKernel::Noise(2.0) },
     BundleStagePhase::Cleanup { tolerance: 3.0 },
+    BundleStagePhase::Adjust { kernel: AdjustKernel::Noise(2.0) },
+    BundleStagePhase::Cleanup { tolerance: 3.0 },
 ];
 
-/// 🎯️ Cameras the local bundle adjustment after each registration refines (the newest ones, in
-/// registration order) and the iterations it spends. Without it the poses drift by about a degree
-/// per registered view on the orbit fixture — 20° by the twenty-second camera and a scale that
-/// doubled — because every registration inherits the errors of the points it was solved against.
-const LOCAL_BUNDLE_WINDOW: usize = 5;
-
-const LOCAL_BUNDLE_ITERATIONS: usize = 5;
+/// 🩹️ Substep ahead of which weak and missing cameras are repaired; the adjustment and cleanup from here on run only
+/// when the repair changed a camera.
+const REPAIR_SUBSTEP: usize = 7;
 
 /// ⚖️ Tracks every picture keeps, the longest ones first: enough to place and hold it, few enough that the adjustment
 /// grows with the pictures and not with their pixels. A limit on the capture's tracks as a whole starves its later
@@ -154,8 +152,7 @@ pub struct PairMatchPreparation {
     /// 🤝️ The descriptor comparison, `None` once its verdicts are in `matches`.
     pub matcher: Option<remodeling_feature::PairMatcher>,
     pub(super) matches: Vec<remodeling_feature::Match>,
-    /// 🧭️ Geometric verification of the matched pair, once the descriptor matching is complete:
-    /// hypothesis batches spent so far and the best essential-matrix estimate they produced.
+    /// 🧭️ Geometric verification of the matched pair, once the descriptor matching is complete.
     verification: Option<PairVerification>,
 }
 
@@ -205,7 +202,7 @@ pub(super) fn verification_hopeless(attempts: usize, inliers: usize) -> bool {
 }
 
 /// 🧭️ Sampson tolerance of the verification, in pixels; divided by the focal length into the
-/// normalized coordinates the solver scores in, so a 96-pixel frame is judged as leniently as a
+/// normalized coordinates the calibrated models score in, so a 96-pixel frame is judged as leniently as a
 /// 320-pixel one. Tight on purpose: at 2 px a fifth of a 10° pair's kept matches were still wrong
 /// and the registration chain drifted 20° around the orbit; at 1 px the kept matches are 98–100 %
 /// true and a legitimate pair still keeps dozens.
@@ -215,7 +212,7 @@ const PAIR_VERIFICATION_THRESHOLD_PX: f64 = 1.0;
 /// the pair's matches are all dropped as noise. A five-point model fits five of any eight random
 /// matches and picks up a few more by chance, so eight of eight is what a 60° pair of unrelated
 /// views answers; a pair that shares a view answers dozens at well over half.
-const PAIR_VERIFICATION_MIN_INLIERS: usize = 12;
+pub(super) const PAIR_VERIFICATION_MIN_INLIERS: usize = 12;
 
 const PAIR_VERIFICATION_MIN_INLIER_SHARE: f64 = 0.5;
 
@@ -251,6 +248,11 @@ pub(super) fn still_rotation(matches: &[([f64; 2], [f64; 2])], a: &semio_s_artif
         rotation = Some(fitted);
     }
     rotation.filter(|_| inliers.len() as f64 >= STILL_PAIR_MIN_SHARE * rays.len() as f64).map(|rotation| (rotation, inliers))
+}
+
+/// 📐️ The angle, in radians, a rotation turns by.
+fn rotation_angle(rotation: semio_s_artifact_remodel_remodeling_lie::standards::v1::subsets::any::schema::lie_internals::So3) -> f64 {
+    rotation.log().iter().map(|value| value * value).sum::<f64>().sqrt()
 }
 
 /// 🌲️ How far, in radians, a pair may turn otherwise than the tree of strongest pairs: a base for its own error, a
@@ -489,9 +491,11 @@ impl ReconstructionEngine {
                     }
                     let mut complete = self.feature_preparation.take().expect("completed feature preparation");
                     complete.keypoints.iter_mut().for_each(|keypoint| *keypoint = keypoint.in_base_pixels());
+                    self.mask_features(complete.frame, &mut complete.keypoints, &mut complete.descriptors);
                     self.record(EngineObservation::FeaturesExtracted { frame: complete.frame, keypoints: complete.keypoints.len() });
                     let image = &self.frames[complete.frame].image;
                     self.keypoint_colors_per_frame.push(complete.keypoints.iter().map(|keypoint| keypoint_color(image, keypoint.x, keypoint.y)).collect());
+                    self.tally.keypoints.push(u32::try_from(complete.keypoints.len()).unwrap_or(u32::MAX));
                     self.keypoints_per_frame.push(complete.keypoints);
                     self.descriptors_per_frame.push(complete.descriptors);
                     self.cursor += 1;
@@ -660,14 +664,46 @@ impl ReconstructionEngine {
         self.pair_cursor < self.match_pairs.len()
     }
 
+    /// 🔺️ Pairs most of whose triangles do not close: composing the two other rotations of a third picture does not give
+    /// the pair's own. One wrong pair spoils the triangles it is in, a right pair keeps most of its own.
+    fn contradicted_pairs(&self) -> std::collections::BTreeSet<(usize, usize)> {
+        type Rotation = semio_s_artifact_remodel_remodeling_lie::standards::v1::subsets::any::schema::lie_internals::So3;
+        let mut neighbours: std::collections::BTreeMap<usize, std::collections::BTreeMap<usize, Rotation>> = std::collections::BTreeMap::new();
+        for (first, second, matches) in &self.pairwise_matches {
+            if let Some(&turn) = self.pair_rotations.get(&(*first, *second)).filter(|_| !matches.is_empty()) {
+                neighbours.entry(*first).or_default().insert(*second, turn);
+                neighbours.entry(*second).or_default().insert(*first, turn.inverse());
+            }
+        }
+        let mut contradicted = std::collections::BTreeSet::new();
+        for (&first, ahead) in &neighbours {
+            for (&second, &direct) in ahead.range(first + 1..) {
+                let (mut closed, mut open) = (0usize, 0usize);
+                for (third, &there) in ahead {
+                    let Some(&onward) = neighbours.get(third).and_then(|turns| turns.get(&second)) else { continue };
+                    if rotation_angle(onward.semio_compose_rs(&there).semio_compose_rs(&direct.inverse())) <= ROTATION_TOLERANCE_RAD.0 {
+                        closed += 1;
+                    } else {
+                        open += 1;
+                    }
+                }
+                if open > closed {
+                    contradicted.insert((first, second));
+                }
+            }
+        }
+        contradicted
+    }
+
     /// 🌲️ Clears the matches of every pair whose relative rotation contradicts the capture's strongest pairs. The pairs
-    /// with the most matches, which join neighbouring views, span a tree that orients every picture; a pair that turns
-    /// otherwise matched surfaces that only look alike (opposite faces of a box, repeated windows), which may well agree
-    /// among themselves.
+    /// whose triangles close and that have the most matches, which join neighbouring views, span a tree that orients every
+    /// picture; a pair that turns otherwise matched surfaces that only look alike (opposite faces of a box, repeated
+    /// windows), which may well agree among themselves.
     pub(super) fn reject_inconsistent_pairs(&mut self) {
         type Rotation = semio_s_artifact_remodel_remodeling_lie::standards::v1::subsets::any::schema::lie_internals::So3;
         let mut strongest: Vec<(usize, usize, usize)> = self.pairwise_matches.iter().filter(|(first, second, matches)| !matches.is_empty() && self.pair_rotations.contains_key(&(*first, *second))).map(|(first, second, matches)| (matches.len(), *first, *second)).collect();
-        strongest.sort_by(|a, b| b.0.cmp(&a.0).then((a.1, a.2).cmp(&(b.1, b.2))));
+        let contradicted = self.contradicted_pairs();
+        strongest.sort_by(|a, b| contradicted.contains(&(a.1, a.2)).cmp(&contradicted.contains(&(b.1, b.2))).then(b.0.cmp(&a.0)).then((a.1, a.2).cmp(&(b.1, b.2))));
         let pictures = strongest.iter().map(|&(_, first, second)| first.max(second) + 1).max().unwrap_or(0);
         let mut joined: Vec<usize> = (0..pictures).collect();
         let mut tree: Vec<Vec<(usize, Rotation)>> = vec![Vec::new(); pictures];
@@ -708,7 +744,8 @@ impl ReconstructionEngine {
             }
         }
         for (first, second, matches) in &mut self.pairwise_matches {
-            let Some(direct) = self.pair_rotations.get(&(*first, *second)) else { continue };
+            let pair = (*first, *second);
+            let Some(direct) = self.pair_rotations.get(&pair) else { continue };
             let (Some(Some(from)), Some(Some(to))) = (orientations.get(*first), orientations.get(*second)) else { continue };
             let around = to.semio_compose_rs(&from.inverse());
             let (mut one, mut other, mut hops) = (*first, *second, 0usize);
@@ -721,9 +758,10 @@ impl ReconstructionEngine {
                 hops += 1;
             }
             let (base, share, ceiling) = ROTATION_TOLERANCE_RAD;
-            if !matches.is_empty() && around.semio_compose_rs(&direct.inverse()).log().iter().map(|value| value * value).sum::<f64>().sqrt() > (base + share * hops as f64).min(ceiling) {
+            if !matches.is_empty() && rotation_angle(around.semio_compose_rs(&direct.inverse())) > (base + share * hops as f64).min(ceiling) {
                 let dropped = matches.len();
                 matches.clear();
+                self.tally.contradicting_pairs += 1;
                 if let Some(recorded) = self.recorded.as_mut() {
                     recorded.push(EngineObservation::PairGeometryRejected { frame_a: *first, frame_b: *second, dropped });
                 }
@@ -819,16 +857,14 @@ impl ReconstructionEngine {
         None
     }
 
-    /// 🏗️ Seeds [`crate::editor::remodeling::engine::sfm::IncrementalSfm`] on the adjacent pair with the most verified
-    /// matches (first calls), then registers + triangulates one frame per bounded unit, walking
-    /// outwards from the seed — forwards to the last frame, then backwards to the first — so every
-    /// frame is registered against already-registered neighbours; each registration is followed by
-    /// a local bundle adjustment. A frame that fails to register is skipped (best effort, like
-    /// `run_all`). Where the seed pair cannot be solved the stage ends with zero cameras, which the
-    /// engine reports as a failure: an empty reconstruction is no result.
+    /// 🏗️ One bounded unit of pose estimation: the first call builds the
+    /// [`crate::editor::remodeling::engine::sfm::IncrementalSfm`], every later one advances its camera solver. Where no
+    /// pair of pictures can seed it the stage ends with zero cameras, which the engine reports as a failure: an empty
+    /// reconstruction is no result.
     pub(super) fn step_estimating_poses(&mut self) -> Result<bool, String> {
         if self.sfm.is_none() {
             let intrinsics = self.frames.iter().map(|frame| frame_intrinsics(frame, &self.params)).collect();
+            self.tally.pairs = Some(self.pair_graph());
             let tracks = self.tracks.clone().expect("tracks built before EstimatingPoses");
             let keypoints = self.keypoints_per_frame.clone();
             let mut config = self.params.sfm.clone();
@@ -838,95 +874,32 @@ impl ReconstructionEngine {
             if self.recorded.is_some() {
                 sfm.observe_points();
             }
-            let seed = self.pairwise_matches.iter().filter(|&&(a, b, _)| b == a + 1 && !self.still_pairs.contains(&(a, b))).max_by_key(|&&(a, _, ref matches)| (matches.len(), std::cmp::Reverse(a))).map(|(a, b, matches)| (*a, *b, semio_s_artifact_remodel_remodeling_sfm::editor::remodeling::engine::sfm::SeedPairPreparation::new(*a, *b, matches)));
             sfm.set_pairwise_matches(std::mem::take(&mut self.pairwise_matches));
             self.sfm = Some(sfm);
-            match seed {
-                Some((a, b, preparation)) => {
-                    self.seed_pair_preparation = Some(preparation);
-                    let n = self.frames.len();
-                    self.registration_order = ((b + 1)..n).chain((0..a).rev()).collect();
-                }
-                None => {
-                    self.record(EngineObservation::SeedPairFailed { detail: "no adjacent pair of frames shares verified matches".to_string() });
-                    self.pose_cursor = usize::MAX;
-                }
-            }
+            self.pose_solver = Some(semio_s_artifact_remodel_remodeling_sfm::editor::remodeling::engine::sfm::CameraSolver::new(self.frames.len(), self.pair_rotations.clone(), self.still_pairs.clone(), self.params.max_registered_cameras));
+            self.pose_cursor = 0;
         }
-        if let Some(preparation) = self.seed_pair_preparation.as_mut() {
-            match self.sfm.as_mut().expect("seed SfM").advance_seed_pair(preparation, 1) {
-                Ok(false) => {}
-                Ok(true) => {
-                    self.seed_pair_preparation = None;
-                    self.pose_cursor = 0;
-                    let seeded: Vec<usize> = (0..self.frames.len()).filter(|&frame| !self.registration_order.contains(&frame)).collect();
-                    for frame in seeded {
-                        if let Some(pose) = self.sfm.as_ref().and_then(|sfm| sfm.camera_pose(frame)) {
-                            self.record(EngineObservation::CameraRegistered { frame, pose });
-                        }
-                    }
-                }
-                Err(error) => {
-                    self.seed_pair_preparation = None;
-                    self.pose_cursor = usize::MAX;
-                    self.record(EngineObservation::SeedPairFailed { detail: error.to_string() });
-                    return Ok(false);
-                }
-            }
-            return Ok(true);
+        if let Some(working) = self.step_known_cameras() {
+            return Ok(working);
         }
-        let n = self.registration_order.len();
-        let sfm = self.sfm.as_mut().expect("initialized SfM");
-        if let Some(bundle) = self.bundle_iterations.as_mut() {
-            if sfm.advance_bundle_adjustment(bundle, BUNDLE_TERMS_PER_STEP) {
-                self.bundle_iterations = None;
-                let frame = self.registration_order[self.pose_cursor];
-                if let Some(pose) = sfm.camera_pose(frame) {
-                    self.record(EngineObservation::CameraRegistered { frame, pose });
-                }
-                self.registration_preparation = None;
-                self.pose_cursor += 1;
-            }
-            return Ok(self.pose_cursor < n || self.registration_preparation.is_some());
+        let solver = self.pose_solver.as_mut().expect("camera solver");
+        let working = solver.advance(self.sfm.as_mut().expect("initialized SfM"));
+        self.pose_cursor = solver.settled();
+        self.record_solve_events();
+        Ok(working)
+    }
+
+    /// 📣️ Records what the camera solver decided since the last unit.
+    fn record_solve_events(&mut self) {
+        use semio_s_artifact_remodel_remodeling_sfm::editor::remodeling::engine::sfm::SolveEvent;
+        let events = self.pose_solver.as_mut().map(|solver| solver.drain_events()).unwrap_or_default();
+        for event in events {
+            self.record(match event {
+                SolveEvent::CameraRegistered { frame, pose } => EngineObservation::CameraRegistered { frame, pose },
+                SolveEvent::CameraRejected { frame } => EngineObservation::CameraRejected { frame },
+                SolveEvent::SeedFailed { detail } => EngineObservation::SeedPairFailed { detail },
+            });
         }
-        let registered = sfm.registered_count();
-        if self.params.max_registered_cameras > 0 && registered >= self.params.max_registered_cameras {
-            return Ok(false);
-        }
-        if self.pose_cursor >= n {
-            return Ok(false);
-        }
-        if self.registration_preparation.is_none() {
-            self.registration_preparation = Some(semio_s_artifact_remodel_remodeling_sfm::editor::remodeling::engine::sfm::RegistrationPreparation::new(self.registration_order[self.pose_cursor]));
-        }
-        let result = sfm.advance_registration(self.registration_preparation.as_mut().expect("registration preparation"), 1);
-        let frame = self.registration_order[self.pose_cursor];
-        let registered = sfm.camera_pose(frame);
-        match result {
-            Ok(true) => {
-                let local = registered.and_then(|_| {
-                    let frames = sfm.local_bundle_frames(LOCAL_BUNDLE_WINDOW);
-                    sfm.begin_bundle_adjustment(&frames, &frames[..frames.len().min(2)], sfm.robust_loss(), LOCAL_BUNDLE_ITERATIONS)
-                });
-                if local.is_some() {
-                    self.bundle_iterations = local;
-                } else if registered.is_some() {
-                    self.record(EngineObservation::CameraRegistered { frame, pose: registered.expect("registered pose") });
-                    self.registration_preparation = None;
-                    self.pose_cursor += 1;
-                } else {
-                    self.registration_preparation = None;
-                    self.pose_cursor += 1;
-                }
-            }
-            Err(_) => {
-                self.record(EngineObservation::CameraRejected { frame });
-                self.registration_preparation = None;
-                self.pose_cursor += 1;
-            }
-            Ok(false) => {}
-        }
-        Ok(self.pose_cursor < n || self.registration_preparation.is_some())
     }
 
     /// 📶️ The global adjustment in flight: its stage substep, iterations spent, iteration budget,
@@ -940,14 +913,16 @@ impl ReconstructionEngine {
     /// 📶️ `(iterations spent, iteration budget)` over every global pass of the bundle stage.
     pub(super) fn bundle_stage_progress(&self) -> (u64, u64) {
         let budget = self.params.sfm.ba_max_iterations.max(1);
-        let passes = BUNDLE_STAGE_PLAN.iter().filter(|phase| matches!(phase, BundleStagePhase::Adjust { .. })).count();
-        let done = self.ba_substep / 2 * budget + self.bundle_progress().map_or(0, |progress| progress.iteration);
+        let adjustments = |plan: &[BundleStagePhase]| plan.iter().filter(|phase| matches!(phase, BundleStagePhase::Adjust { .. })).count();
+        let passes = adjustments(&BUNDLE_STAGE_PLAN);
+        let done = adjustments(&BUNDLE_STAGE_PLAN[..self.ba_substep.min(BUNDLE_STAGE_PLAN.len())]) * budget + self.bundle_progress().map_or(0, |progress| progress.iteration);
         (done.min(passes * budget) as u64, (passes * budget) as u64)
     }
 
     /// 🎯️ One bounded unit of the bundle stage, which walks [`BUNDLE_STAGE_PLAN`]: a cleanup pass
     /// (prune + retriangulate) or a global adjustment one iteration per step over every camera and
-    /// point, up to the document's iteration budget per adjustment.
+    /// point, up to the document's iteration budget per adjustment; ahead of [`REPAIR_SUBSTEP`] the
+    /// camera solver repairs weak and missing cameras.
     ///
     /// 🔁️ Why several adjustments: the first runs with a wide Huber kernel on the unpruned points so the
     /// loop-closure observations — which a drifted chain reprojects tens of pixels off, and which are
@@ -956,6 +931,20 @@ impl ReconstructionEngine {
     /// outliers leave while a noisy capture keeps its tracks.
     pub(super) fn step_bundle_adjusting(&mut self) -> bool {
         let Some(plan) = BUNDLE_STAGE_PLAN.get(self.ba_substep) else { return self.step_lens_estimates() };
+        if self.ba_substep == REPAIR_SUBSTEP && self.known_cursor.is_none() {
+            if let (Some(solver), Some(sfm)) = (self.pose_solver.as_mut(), self.sfm.as_mut()) {
+                let working = solver.advance_repair(sfm);
+                let changed = solver.changed();
+                if !working && !changed {
+                    self.ba_substep = BUNDLE_STAGE_PLAN.len();
+                    self.tracks = Some(sfm.feature_tracks().clone());
+                }
+                self.record_solve_events();
+                if working || !changed {
+                    return true;
+                }
+            }
+        }
         let Some(sfm) = self.sfm.as_mut() else { return false };
         match *plan {
             BundleStagePhase::Cleanup { tolerance } => {
@@ -975,7 +964,8 @@ impl ReconstructionEngine {
                         AdjustKernel::Noise(widening) => sfm.noise_loss(widening),
                     };
                     let frames = sfm.registered_frames();
-                    self.bundle_iterations = sfm.begin_bundle_adjustment(&frames, &frames[..frames.len().min(1)], loss, self.params.sfm.ba_max_iterations);
+                    let fixed = if self.known_cursor.is_some() { frames.len() } else { frames.len().min(1) };
+                    self.bundle_iterations = sfm.begin_bundle_adjustment(&frames, &frames[..fixed], loss, self.params.sfm.ba_max_iterations);
                     if self.bundle_iterations.is_none() {
                         self.ba_substep += 1;
                         return self.ba_substep < BUNDLE_STAGE_PLAN.len();

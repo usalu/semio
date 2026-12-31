@@ -1,0 +1,11 @@
+{
+  "subject": { "center": [0, 0, 0], "radius": 1 },
+  "cases": [
+    { "name": "opposed transverse cuts", "producer": "opposed", "cutters": [{ "center": [1.2, 0, 0], "radius": 0.5 }, { "center": [-1.2, 0, 0], "radius": 0.5 }] },
+    { "name": "perpendicular transverse cuts", "producer": "multi-axis", "cutters": [{ "center": [1.2, 0, 0], "radius": 0.5 }, { "center": [0, 1.2, 0], "radius": 0.5 }] }
+  ],
+  "overlappingCutters": [{ "center": [1.2, 0, 0], "radius": 0.5 }, { "center": [1.2, 0.3, 0], "radius": 0.5 }],
+  "maxAngle": 0.5235987755982988,
+  "maxTriangles": 10000,
+  "maxChecks": 2000000
+}

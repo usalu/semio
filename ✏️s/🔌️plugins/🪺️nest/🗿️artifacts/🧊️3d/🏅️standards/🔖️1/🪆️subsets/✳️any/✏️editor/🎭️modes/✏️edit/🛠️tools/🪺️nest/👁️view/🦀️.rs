@@ -4,7 +4,7 @@
 use super::session::Nest3dNestSession;
 use crate::problem::Nest3dViolation;
 use semio_framework_value_derive::{FromValue, ToValue};
-use semio_s_artifact_nest_3d_mut_any::schema::snapshot::{Placement3d, PlacementKey};
+use semio_s_artifact_nest_3d_mut_any::schema::snapshot::{ContainerShape3d, Nest3dSnapshot, Objective3d, Placement3d, PlacementKey, Shape3d};
 
 /// 🫙️ Figures of one used container copy.
 #[derive(Clone, Debug, Default, PartialEq, ToValue, FromValue)]
@@ -18,18 +18,75 @@ pub struct Nest3dCargoView {
     pub fill: f64,
 }
 
+/// 📏️ The intersection volume, or the enclosure available from the preview budget.
+#[derive(Clone, Copy, Debug, PartialEq, ToValue, FromValue)]
+#[value(tag = "kind", rename_all = "camelCase")]
+pub enum Nest3dVolumeMeasurement {
+    Exact { volume: f64 },
+    Bounds { lower: f64, upper: f64 },
+    Unavailable,
+}
+
+/// 🧊️ One held box's measured intersection with its assigned container.
+#[derive(Clone, Debug, PartialEq, ToValue, FromValue)]
+#[value(rename_all = "camelCase")]
+pub struct Nest3dHeldBoxVolume {
+    pub instance: PlacementKey,
+    pub measurement: Nest3dVolumeMeasurement,
+    pub total: f64,
+}
+
+fn held_box_volume(base: &Nest3dSnapshot, row: &Placement3d) -> Option<Nest3dHeldBoxVolume> {
+    let part = base.part(&row.part_id)?;
+    let target = base.container(&row.container_id)?;
+    let Shape3d::Box { width, depth, height } = &part.shape else { return None };
+    let size = [*width, *depth, *height];
+    let total = size.iter().product::<f64>();
+    if !total.is_finite() || total <= 0.0 { return None; }
+    let pose = row.pose;
+    let translation = [pose.x, pose.y, pose.z];
+    let rotation = [pose.qx, pose.qy, pose.qz, pose.qw];
+    let measurement = match &target.shape {
+        ContainerShape3d::Box { width, depth, height } => semio_s_plugin_nest_spatial::box_inside_box_volume(size, translation, rotation, [*width, *depth, *height])
+            .map(|volume| Nest3dVolumeMeasurement::Exact { volume }),
+        ContainerShape3d::Cylinder { radius, height } => semio_s_plugin_nest_spatial::box_inside_cylinder_volume(size, translation, rotation, *radius, *height)
+            .map(|volume| Nest3dVolumeMeasurement::Exact { volume })
+            .or_else(|| semio_s_plugin_nest_spatial::box_inside_cylinder_bounds(size, translation, rotation, *radius, *height, 256)
+                .map(|bounds| Nest3dVolumeMeasurement::Bounds { lower: bounds.lower, upper: bounds.upper })),
+        ContainerShape3d::Mesh { .. } | ContainerShape3d::MeshChild { .. } => None,
+    }.unwrap_or(Nest3dVolumeMeasurement::Unavailable);
+    Some(Nest3dHeldBoxVolume { instance: row.placement_key(), measurement, total })
+}
+
+/// 🤏️ The world-space origin of a held copy beyond the targets.
+#[derive(Clone, Debug, PartialEq, ToValue, FromValue)]
+#[value(rename_all = "camelCase")]
+pub struct Nest3dWaitingDrag {
+    pub key: PlacementKey,
+    pub position: [f64; 3],
+}
+
 /// 👁️ The layout being worked on, the best one so far and its figures.
 #[derive(Clone, Debug, Default, PartialEq, ToValue, FromValue)]
 #[value(rename_all = "camelCase", default)]
 pub struct Nest3dRunView {
+    #[value(skip_serializing_if = "Option::is_none")]
+    pub source_revision: Option<[u8; 32]>,
     pub phase: String,
     pub live: Vec<Placement3d>,
+    #[value(skip_serializing_if = "Vec::is_empty")]
+    pub waiting_drag: Vec<Nest3dWaitingDrag>,
+    #[value(skip_serializing_if = "Vec::is_empty")]
+    pub held_reservations_in_targets: Vec<PlacementKey>,
     pub best: Vec<Placement3d>,
     pub placed: u32,
     pub unplaced: u32,
     pub utilisation: f64,
     pub used_containers: u32,
     pub height: f64,
+    pub packed_volume: f64,
+    pub target_volume: Option<f64>,
+    pub held_box_volumes: Vec<Nest3dHeldBoxVolume>,
     pub iterations: u64,
     pub work_units: u64,
     pub history: Vec<f64>,
@@ -41,10 +98,24 @@ pub struct Nest3dRunView {
     pub refusal: Option<String>,
 }
 
+impl Nest3dRunView {
+    /// 📦️ The placement rows drawn by the layout window.
+    pub fn displayed_rows(&self) -> &[Placement3d] {
+        &self.live
+    }
+
+    /// 🧭️ A preparing run without geometry leaves the authored placements in view.
+    pub fn placement_preview(&self) -> Option<&[Placement3d]> {
+        (self.phase != "preparing" || !self.live.is_empty() || !self.best.is_empty()).then_some(self.displayed_rows())
+    }
+}
+
 /// 🧮️ The figures that only change with the best layout, kept between ticks.
 #[derive(Default)]
 pub struct Nest3dViewCache {
     best: Option<Vec<Placement3d>>,
+    held_box_volumes: Option<Vec<Nest3dHeldBoxVolume>>,
+    packed_volume: f64,
     containers: Vec<Nest3dCargoView>,
     sequence: Vec<PlacementKey>,
     conflicts: Vec<Nest3dViolation>,
@@ -54,6 +125,7 @@ impl Nest3dViewCache {
     /// 🔄️ Forgets the figures, after the document changed.
     pub fn clear(&mut self) {
         self.best = None;
+        self.held_box_volumes = None;
     }
 
     fn refresh(&mut self, session: &Nest3dNestSession, best: &[Placement3d]) {
@@ -63,6 +135,7 @@ impl Nest3dViewCache {
         self.best = Some(best.to_vec());
         self.conflicts = session.conflicts();
         let report = session.report();
+        self.packed_volume = report.as_ref().map_or(0.0, |report| report.packed_volume);
         let base = session.base();
         let mut containers: Vec<&str> = base.containers.iter().map(|container| container.id.as_str()).collect();
         containers.sort_unstable();
@@ -79,15 +152,31 @@ impl Nest3dViewCache {
         let metrics = session.metrics();
         let best = session.best_rows();
         self.refresh(session, &best);
+        let base = session.base();
+        let subset = base.rules.objective == Objective3d::SubsetSum;
+        let held_box_volumes = self.held_box_volumes.get_or_insert_with(|| {
+            if subset { session.held_rows().filter_map(|row| held_box_volume(base, row)).collect() } else { Vec::new() }
+        });
         Nest3dRunView {
+            source_revision: None,
             phase: metrics.phase.id().into(),
             live: session.live_rows(),
+            waiting_drag: session.held_rows().filter(|row| row.container_id.is_empty()).map(|row| Nest3dWaitingDrag {
+                key: row.placement_key(), position: [row.pose.x, row.pose.y, row.pose.z],
+            }).collect(),
+            held_reservations_in_targets: session.held_rows().filter_map(|row| {
+                let key = row.placement_key();
+                (!row.container_id.is_empty() && base.is_waiting_reserved(&key)).then_some(key)
+            }).collect(),
             best,
             placed: metrics.placed,
             unplaced: metrics.unplaced,
             utilisation: metrics.utilization,
             used_containers: metrics.used_stock,
             height: metrics.used_length,
+            packed_volume: self.packed_volume,
+            target_volume: base.rules.target_volume.filter(|_| subset),
+            held_box_volumes: held_box_volumes.clone(),
             iterations: metrics.iterations,
             work_units: metrics.work_units,
             history: metrics.history.iter().map(|improvement| improvement.utilization).collect(),

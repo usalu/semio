@@ -21,6 +21,7 @@ impl CandidateBank {
     pub fn new(frontier: PageFrontier, resource: WindowResource) -> Self {
         Self { frontier, resource, witness: WindowResourceWitness::new(resource), pages: ControlledRetirement::retain(Pages::default()), byte_len: 0, closing: false }
     }
+    pub(super) fn frontier(&self) -> PageFrontier { self.frontier }
     pub(super) fn next_page(&self) -> Option<u32> { if self.closing { None } else { self.witness.next() } }
     pub(super) fn open_page(&self, page: ui_contract::window_resource::WindowResourcePage, window: &str, owner: &str) -> Result<PagedPageCheckpoint, ValueError> {
         if self.closing { return Err(invalid()); }

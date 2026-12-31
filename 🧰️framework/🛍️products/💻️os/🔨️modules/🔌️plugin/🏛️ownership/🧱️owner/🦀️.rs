@@ -7,3 +7,6 @@ pub mod bounded_ownership;
 pub mod reserved_job_session;
 #[path = "../../📤️fault/🦀️.rs"]
 pub mod sdk_fault;
+
+#[path = "🔄️original-lifecycle.rs"]
+pub mod original_lifecycle;

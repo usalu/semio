@@ -1,0 +1,587 @@
+{
+  "$schema": "../../../../🧬️schema/🌱️habitat/🔣️.json",
+  "version": "semio.staffage-habitat/v1",
+  "habitat": {
+    "asset": "cherry-laurel",
+    "species": "Prunus laurocerasus L.",
+    "family": "Rosaceae",
+    "habit": "evergreen",
+    "origin": {
+      "en": "Black Sea region, Caucasus, northern Iran and scattered in the Balkans; a common garden shrub, invasive in places.",
+      "de": "Schwarzmeerraum, Kaukasus, Nordiran und zerstreut auf dem Balkan; häufiger Gartenstrauch, stellenweise invasiv."
+    },
+    "climate": {
+      "hardinessC": -23.3,
+      "chillDays": 0,
+      "coldestMonthC": 14,
+      "warmthK": 1300,
+      "warmestMonthC": [
+        15,
+        27
+      ],
+      "precipitationMm": [
+        560,
+        2500
+      ],
+      "limitC": -6
+    },
+    "site": {
+      "light": "half-shade",
+      "moisture": "fresh",
+      "soil": {
+        "en": "Humus-rich, fresh, well-drained soil",
+        "de": "Humoser, frischer, durchlässiger Boden"
+      },
+      "ph": [
+        5,
+        7.8
+      ],
+      "elevationM": [
+        0,
+        2000
+      ],
+      "spacingM": 1.5,
+      "notes": {
+        "en": "Shade tolerant; leaves scorch in frosty winter sun; leaves and seeds are poisonous.",
+        "de": "Schattenverträglich; die Blätter leiden unter Frostsonne; Blätter und Samen sind giftig."
+      }
+    },
+    "regions": [
+      {
+        "id": "black-sea-caucasus",
+        "title": {
+          "en": "Black Sea coasts and Caucasus",
+          "de": "Schwarzmeerküsten und Kaukasus"
+        },
+        "kind": "native",
+        "ring": [
+          [
+            27,
+            41.5
+          ],
+          [
+            29,
+            41.2
+          ],
+          [
+            33,
+            42
+          ],
+          [
+            37,
+            41.2
+          ],
+          [
+            41.5,
+            41.6
+          ],
+          [
+            40,
+            43.5
+          ],
+          [
+            42,
+            43.3
+          ],
+          [
+            45,
+            42
+          ],
+          [
+            46,
+            41.5
+          ],
+          [
+            42,
+            40.8
+          ],
+          [
+            38,
+            40.5
+          ],
+          [
+            32,
+            40.8
+          ],
+          [
+            29,
+            40.3
+          ],
+          [
+            27,
+            41
+          ]
+        ]
+      },
+      {
+        "id": "north-iran",
+        "title": {
+          "en": "Caspian forests",
+          "de": "Kaspische Wälder"
+        },
+        "kind": "native",
+        "ring": [
+          [
+            48.5,
+            38.4
+          ],
+          [
+            48.9,
+            37.5
+          ],
+          [
+            50,
+            37
+          ],
+          [
+            52,
+            36.6
+          ],
+          [
+            54,
+            36.8
+          ],
+          [
+            55.5,
+            37.4
+          ],
+          [
+            54,
+            36.2
+          ],
+          [
+            52,
+            36
+          ],
+          [
+            50,
+            36.2
+          ],
+          [
+            49,
+            36.8
+          ],
+          [
+            48.4,
+            37.5
+          ],
+          [
+            48.2,
+            38
+          ]
+        ]
+      },
+      {
+        "id": "balkans",
+        "title": {
+          "en": "Balkan refuges",
+          "de": "Balkanrefugien"
+        },
+        "kind": "native",
+        "ring": [
+          [
+            20,
+            41.5
+          ],
+          [
+            21,
+            42.5
+          ],
+          [
+            22.5,
+            42.5
+          ],
+          [
+            25,
+            43
+          ],
+          [
+            27.8,
+            42.3
+          ],
+          [
+            27.5,
+            41.9
+          ],
+          [
+            25,
+            42.3
+          ],
+          [
+            22,
+            41.8
+          ],
+          [
+            21,
+            40.8
+          ],
+          [
+            20.3,
+            40.8
+          ],
+          [
+            20,
+            41
+          ],
+          [
+            19.9,
+            41.3
+          ]
+        ]
+      },
+      {
+        "id": "europe-gardens",
+        "title": {
+          "en": "Gardens and woods of western Europe",
+          "de": "Gärten und Wälder Westeuropas"
+        },
+        "kind": "naturalised",
+        "ring": [
+          [
+            -9,
+            42
+          ],
+          [
+            -5,
+            48
+          ],
+          [
+            -10,
+            52
+          ],
+          [
+            -6,
+            57
+          ],
+          [
+            2,
+            54
+          ],
+          [
+            9,
+            54
+          ],
+          [
+            15,
+            50
+          ],
+          [
+            12,
+            45
+          ],
+          [
+            3,
+            43
+          ]
+        ]
+      },
+      {
+        "id": "north-west-america",
+        "title": {
+          "en": "Pacific North-West",
+          "de": "Pazifischer Nordwesten"
+        },
+        "kind": "naturalised",
+        "ring": [
+          [
+            -124.3,
+            42
+          ],
+          [
+            -122,
+            42
+          ],
+          [
+            -120.5,
+            47
+          ],
+          [
+            -121,
+            50
+          ],
+          [
+            -124,
+            50.5
+          ],
+          [
+            -124.7,
+            48.4
+          ]
+        ]
+      }
+    ],
+    "indoor": false,
+    "planting": [
+      {
+        "id": "container",
+        "title": {
+          "en": "Container planting",
+          "de": "Containerpflanzung"
+        },
+        "meanC": [
+          5,
+          22
+        ],
+        "depthM": 0.25
+      },
+      {
+        "id": "root-ball",
+        "title": {
+          "en": "Root-ball planting",
+          "de": "Ballenpflanzung"
+        },
+        "meanC": [
+          4,
+          18
+        ],
+        "depthM": 0.3
+      },
+      {
+        "id": "cutting",
+        "title": {
+          "en": "Semi-ripe cuttings",
+          "de": "Halbreife Stecklinge"
+        },
+        "meanC": [
+          10,
+          22
+        ],
+        "depthM": 0.08,
+        "stages": [
+          "fruit-ripe",
+          "full-foliage"
+        ]
+      }
+    ],
+    "calendar": [
+      {
+        "id": "winter-rest",
+        "title": {
+          "en": "Winter rest",
+          "de": "Winterruhe"
+        },
+        "description": {
+          "en": "Glossy dark green leathery leaves 10 to 18 cm, drooping and slightly curled in hard frost; short greenish flower-bud spikes already in the leaf axils.",
+          "de": "Glänzend dunkelgrüne ledrige Blätter von 10 bis 18 cm, bei starkem Frost hängend und leicht eingerollt; kurze grünliche Knospentrauben bereits in den Blattachseln."
+        },
+        "all": [
+          {
+            "kind": "day-length",
+            "when": "below",
+            "hours": 10.5
+          },
+          {
+            "kind": "mean",
+            "when": "below",
+            "valueC": 9
+          }
+        ],
+        "latest": [
+          {
+            "kind": "day-length",
+            "when": "below",
+            "hours": 10.3
+          }
+        ]
+      },
+      {
+        "id": "flowering",
+        "title": {
+          "en": "Flowering",
+          "de": "Blüte"
+        },
+        "description": {
+          "en": "Many upright candle-like racemes 7 to 13 cm of small creamy white flowers 8 mm with a strong scent.",
+          "de": "Zahlreiche aufrechte kerzenartige Trauben von 7 bis 13 cm mit kleinen cremeweißen, stark duftenden Blüten von 8 mm."
+        },
+        "all": [
+          {
+            "kind": "warmth",
+            "since": "winter-rest",
+            "baseC": 5,
+            "sumK": 190
+          },
+          {
+            "kind": "day-length",
+            "when": "above",
+            "hours": 11.5
+          }
+        ],
+        "latest": [
+          {
+            "kind": "after",
+            "since": "winter-rest",
+            "days": 190
+          },
+          {
+            "kind": "mean",
+            "when": "above",
+            "valueC": 9
+          }
+        ]
+      },
+      {
+        "id": "new-shoots",
+        "title": {
+          "en": "New leaves",
+          "de": "Neuaustrieb"
+        },
+        "description": {
+          "en": "Brown spent racemes; soft bright yellow-green new shoots with leaves 5 to 12 cm above the dark old foliage; a few old leaves turn yellow and drop.",
+          "de": "Braune verblühte Trauben; weiche leuchtend gelbgrüne Neutriebe mit Blättern von 5 bis 12 cm über dem dunklen alten Laub; einige alte Blätter werden gelb und fallen."
+        },
+        "all": [
+          {
+            "kind": "warmth",
+            "since": "flowering",
+            "baseC": 5,
+            "sumK": 150
+          }
+        ]
+      },
+      {
+        "id": "fruit-green",
+        "title": {
+          "en": "Green fruit",
+          "de": "Grüne Früchte"
+        },
+        "description": {
+          "en": "Loose racemes of green then red cherry-like drupes 8 to 14 mm; all leaves dark green.",
+          "de": "Lockere Trauben erst grüner, dann roter kirschartiger Steinfrüchte von 8 bis 14 mm; alle Blätter dunkelgrün."
+        },
+        "all": [
+          {
+            "kind": "warmth",
+            "since": "new-shoots",
+            "baseC": 5,
+            "sumK": 200
+          }
+        ]
+      },
+      {
+        "id": "fruit-ripe",
+        "title": {
+          "en": "Black fruit",
+          "de": "Schwarze Früchte"
+        },
+        "description": {
+          "en": "Glossy black drupes 8 to 14 mm in hanging racemes among the leaves, some red ones between.",
+          "de": "Glänzend schwarze Steinfrüchte von 8 bis 14 mm in hängenden Trauben zwischen den Blättern, dazwischen einige rote."
+        },
+        "all": [
+          {
+            "kind": "warmth",
+            "since": "fruit-green",
+            "baseC": 5,
+            "sumK": 780
+          }
+        ],
+        "latest": [
+          {
+            "kind": "day-length",
+            "when": "below",
+            "hours": 12.5
+          }
+        ]
+      },
+      {
+        "id": "full-foliage",
+        "title": {
+          "en": "Glossy foliage",
+          "de": "Glänzendes Laub"
+        },
+        "description": {
+          "en": "Dense large glossy dark green leaves, fruit gone, small flower buds forming.",
+          "de": "Dichtes, großes, glänzend dunkelgrünes Laub, ohne Früchte, mit entstehenden kleinen Blütenknospen."
+        },
+        "all": [
+          {
+            "kind": "after",
+            "since": "fruit-ripe",
+            "days": 40
+          }
+        ]
+      }
+    ],
+    "authored": "full-foliage",
+    "steady": "full-foliage",
+    "observations": [
+      {
+        "station": "frankfurt-am-main",
+        "stage": "flowering",
+        "from": 91,
+        "to": 151,
+        "reference": "wikipedia-de"
+      },
+      {
+        "station": "frankfurt-am-main",
+        "stage": "fruit-ripe",
+        "from": 152,
+        "to": 243,
+        "reference": "ncsu-toolbox"
+      },
+      {
+        "station": "zurich",
+        "stage": "flowering",
+        "from": 91,
+        "to": 151,
+        "reference": "wikipedia-de"
+      }
+    ],
+    "source": "literature",
+    "estimates": [
+      "climate.chillDays",
+      "climate.warmthK",
+      "climate.precipitationMm",
+      "climate.limitC",
+      "site.light",
+      "site.moisture",
+      "site.soil",
+      "site.ph",
+      "site.elevationM",
+      "site.spacingM",
+      "site.notes",
+      "regions.europe-gardens",
+      "regions.north-west-america",
+      "planting",
+      "calendar"
+    ],
+    "references": [
+      {
+        "id": "wikipedia-de",
+        "citation": "Wikipedia (German): Lorbeerkirsche.",
+        "url": "https://de.wikipedia.org/wiki/Lorbeerkirsche"
+      },
+      {
+        "id": "ncsu-toolbox",
+        "citation": "North Carolina Extension Gardener Plant Toolbox: Prunus laurocerasus. Hardiness: USDA zones 6a to 8b. Season only (summer): the window is the whole summer.",
+        "url": "https://plants.ces.ncsu.edu/plants/prunus-laurocerasus/"
+      },
+      {
+        "id": "baumkunde",
+        "citation": "baumkunde.de: Prunus laurocerasus.",
+        "url": "https://www.baumkunde.de/Prunus_laurocerasus/"
+      },
+      {
+        "id": "pfaf",
+        "citation": "Plants For A Future: Prunus laurocerasus.",
+        "url": "https://pfaf.org/user/Plant.aspx?LatinName=Prunus+laurocerasus"
+      },
+      {
+        "id": "ncsu-laur",
+        "citation": "NC State Extension Gardener Plant Toolbox: Prunus laurocerasus",
+        "url": "https://plants.ces.ncsu.edu/plants/prunus-laurocerasus/"
+      },
+      {
+        "id": "nzflora-laur",
+        "citation": "Flora of New Zealand: Prunus laurocerasus",
+        "url": "https://floraseries.landcareresearch.co.nz/taxa/d4450fde-408a-4a8c-909a-a85f37770f94"
+      },
+      {
+        "id": "tso-laur",
+        "citation": "Trees and Shrubs Online (IDS): Prunus laurocerasus",
+        "url": "https://www.treesandshrubsonline.org/articles/prunus/prunus-laurocerasus/"
+      }
+    ]
+  }
+}

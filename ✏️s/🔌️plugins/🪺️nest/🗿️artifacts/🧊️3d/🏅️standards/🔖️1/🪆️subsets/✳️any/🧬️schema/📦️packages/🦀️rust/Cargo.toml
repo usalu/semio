@@ -16,6 +16,8 @@ workspace = true
 path = "🦀️.rs"
 
 [dependencies]
+semio-s-plugin-nest-solid = { path = "../../../../../../../../../⚙️engine/🔷️solid/📦️packages/🦀️rust" }
+semio-framework-hash = { workspace = true }
 semio-os-store-one-item = { path = "../../../../../../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🎮️one-item/📦️packages/🦀️rust" }
 pack = { workspace = true }
 semio-framework-artifact-reference = { workspace = true }

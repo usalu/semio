@@ -1,5 +1,7 @@
 //! 👁️ Borrow completed scene geometry without copying paths or paints during rendering.
 use semio_s_artifact_draw_drawing_model::{PathSegment, FillStyle, StrokeStyle};
+/// 📐️ Measures one transformed path segment without copying scene geometry.
+pub use semio_s_artifact_draw_drawing_geometry::segment_bounds as prepared_segment_bounds;
 use semio_s_artifact_draw_drawing_model::fill_rule::FillRule;
 use semio_s_artifact_draw_drawing_model::{DrawingSceneGroup,DrawingSceneEffect};
 use crate::preparation::{DocumentScenePlan, DocumentSceneNode, DocumentSceneContent, DocumentSceneError};
@@ -56,8 +58,15 @@ pub fn apply_preview_scopes<'a>(nodes:&mut [PreparedSceneNode<'a>],previewed:&'a
   if let Some(row)=previewed.iter().find(|row|row.id==node.id&&row.at==at){node.groups=&row.groups;node.opacity=row.opacity;node.blend_mode=&row.blend_mode;}
  }
 }
+/// 🎭️ The innermost matte scope, or `None` for ordinary content.
+pub fn matte_scope_depth(groups:&[DrawingSceneGroup])->Option<usize>{
+ groups.iter().rposition(|group|group.blend_mode=="maskAlpha"||group.blend_mode=="maskLuminance")
+}
+
 /// 🎭️ The group whose mask a matte node paints, `None` for ordinary content.
-pub fn matte_scope(groups:&[DrawingSceneGroup])->Option<&str>{groups.iter().rev().find(|group|group.blend_mode=="maskAlpha"||group.blend_mode=="maskLuminance").and_then(|group|group.id.strip_suffix("#mask"))}
+pub fn matte_scope(groups:&[DrawingSceneGroup])->Option<&str>{
+ matte_scope_depth(groups).and_then(|depth|groups[depth].id.strip_suffix("#mask"))
+}
 /// 🎭️ Extent of each mask, keyed by its group; a mask that paints nothing keeps an empty extent.
 pub type MaskExtents=std::collections::BTreeMap<String,[f64;4]>;
 /// 🎭️ Grows one mask's extent by a matte node.
@@ -76,10 +85,35 @@ pub fn masked_extent(mut bounds:[f64;4],groups:&[DrawingSceneGroup],masks:&MaskE
  for group in groups.iter().rev(){if spread{if let Some(effect)=&group.effect{bounds=effect_extent(bounds,effect);}}if let Some(mask)=masks.get(group.id.as_str()){bounds=[bounds[0].max(mask[0]),bounds[1].max(mask[1]),bounds[2].min(mask[2]),bounds[3].min(mask[3])];if bounds[0]>bounds[2]||bounds[1]>bounds[3]{return None;}}}
  Some(bounds)
 }
+fn matte_paint_can_contribute(groups:&[DrawingSceneGroup],depth:usize,image:bool,fill:Option<&FillStyle>,stroke:Option<&StrokeStyle>)->bool{
+ if image{return true;}
+ let luminance=groups[depth].blend_mode=="maskLuminance";
+ let paint=|style:Option<&FillStyle>,fallback:Option<&[f64;4]>,light:bool|{
+  let color=match style{Some(FillStyle::Solid{color})=>Some(color),Some(_)=>return true,None=>fallback};
+  color.is_some_and(|color|color[3]>0.0&&(!light||color[..3].iter().any(|channel|*channel>0.0)))
+ };
+ let channel=|light|paint(fill,None,light)||stroke.is_some_and(|stroke|paint(stroke.paint.as_ref(),Some(&stroke.color),light));
+ channel(luminance)||(luminance&&channel(false)&&groups[depth+1..].iter().any(|group|group.effect.as_ref().is_some_and(|effect|effect.shadow.is_some())))
+}
+/// 🔦️ A document matte contributes when its paint or an inner effect provides the required channel.
+pub fn matte_node_paint(node:&DocumentSceneNode,depth:usize)->bool{
+ let (fill,stroke)=match &node.content{
+  DocumentSceneContent::Image{..}=>return true,
+  DocumentSceneContent::Path{fill,stroke,..}|DocumentSceneContent::Text{fill,stroke,..}|DocumentSceneContent::Glyphs{fill,stroke,..}|DocumentSceneContent::Boolean{fill,stroke,..}|DocumentSceneContent::Trace{fill,stroke,..}=>(fill.as_ref(),stroke.as_ref()),
+  DocumentSceneContent::Group{..}=>return false
+ };
+ matte_paint_can_contribute(&node.groups,depth,false,fill,stroke)
+}
 /// 🎭️ Every mask extent of a completed plan.
 pub fn mask_extents(plan:&DocumentScenePlan)->Result<MaskExtents,DocumentSceneError>{
  let mut masks=MaskExtents::new();
- for source in &plan.nodes{let Some(group)=matte_scope(&source.groups)else{continue};if let Some(node)=view(plan,source)?{if node.visible{grow_mask(&mut masks,group,node.bounds());}}}
+ for source in plan.nodes.iter().rev(){
+  let Some(depth)=matte_scope_depth(&source.groups)else{continue};
+  let Some(group)=source.groups[depth].id.strip_suffix("#mask")else{continue};
+  let node=view(plan,source)?.filter(|node|node.visible&&node.opacity>0.0&&node.groups.iter().all(|scope|scope.opacity>0.0));
+  let bounds=node.filter(|node|matte_paint_can_contribute(node.groups,depth,node.image.is_some(),node.fill,node.stroke)).and_then(|node|node.bounds().and_then(|own|masked_extent(own,&node.groups[depth..],&masks,true)));
+  grow_mask(&mut masks,group,bounds);
+ }
  Ok(masks)
 }
 /// 🪢️ Visible descendants contribute handles only through an unlocked selected prefix.
@@ -141,7 +175,14 @@ pub fn text_rectangles(plan:&DocumentScenePlan)->std::collections::BTreeMap<Stri
  }).collect()
 }
 /// 📷️ One complete picture supplies its selection and framing geometry.
-pub fn bounds(artboard:Option<&semio_s_artifact_draw_drawing_model::DrawingArtboard>,nodes:&[PreparedSceneNode<'_>])->[f64;4]{let mut bounds=artboard.filter(|board|board.width>0.0&&board.height>0.0).map(|board|[0.0,0.0,board.width,board.height]);let mut masks=MaskExtents::new();for node in nodes.iter().filter(|node|node.visible){if let Some(group)=matte_scope(node.groups){grow_mask(&mut masks,group,node.bounds());}}for node in nodes.iter().filter(|node|node.visible&&node.opacity>0.0&&node.groups.iter().all(|group|group.opacity>0.0)&&matte_scope(node.groups).is_none()){if let Some(next)=node.bounds().and_then(|own|masked_extent(own,node.groups,&masks,true)){bounds=Some(union(bounds,next));}}bounds.unwrap_or([0.0,0.0,1024.0,1024.0])}
+pub fn bounds(artboard:Option<&semio_s_artifact_draw_drawing_model::DrawingArtboard>,nodes:&[PreparedSceneNode<'_>])->[f64;4]{let mut bounds=artboard.filter(|board|board.width>0.0&&board.height>0.0).map(|board|[0.0,0.0,board.width,board.height]);let mut masks=MaskExtents::new();for node in nodes.iter().rev(){
+ let Some(depth)=matte_scope_depth(node.groups)else{continue};
+ let Some(scope)=node.groups[depth].id.strip_suffix("#mask")else{continue};
+ let extent=if node.visible&&node.opacity>0.0&&node.groups.iter().all(|group|group.opacity>0.0)&&matte_paint_can_contribute(node.groups,depth,node.image.is_some(),node.fill,node.stroke){
+  node.bounds().and_then(|own|masked_extent(own,&node.groups[depth..],&masks,true))
+ }else{None};
+ grow_mask(&mut masks,scope,extent);
+}for node in nodes.iter().filter(|node|node.visible&&node.opacity>0.0&&node.groups.iter().all(|group|group.opacity>0.0)&&matte_scope(node.groups).is_none()){if let Some(next)=node.bounds().and_then(|own|masked_extent(own,node.groups,&masks,true)){bounds=Some(union(bounds,next));}}bounds.unwrap_or([0.0,0.0,1024.0,1024.0])}
 pub fn union(old:Option<[f64;4]>,next:[f64;4])->[f64;4]{old.map_or(next,|old|[old[0].min(next[0]),old[1].min(next[1]),old[2].max(next[2]),old[3].max(next[3])])}
 
 /// 🖼️ The canvas layer of one view node, with the authored miter limit default spelled out because the host's own default differs.

@@ -1,0 +1,5 @@
+# Ticket generated-output size recheck
+
+Read-only bounded top-level scan of this ticket's `🗑️generated`, no removals. All 128 direct subdirectories completed an exact `du -sk` measurement. The largest was the protected `39-pack` at 113,896 KiB, followed by `35-broad` at 29,608 KiB and `31-reconstructed-input` at 11,084 KiB; all others were smaller. Among 363 direct regular files, the largest allocated observation was `50-assembly-metadata-online.json` at 13,717,504 bytes. These values reflect observed allocation/accounting, not unique APFS physical blocks or permission to delete.
+
+The existing `📓️28-generated-reclaim-1420.md` already compared older candidate trees and found meaningful differences, active serving roots and evidence; it does not recommend wholesale removal. `📓️69-native-test-capacity.md` records nine earlier verified log compressions. Candidate 39, exact receipts, test inputs, active jobs and reports remain protected. This current bounded scan establishes no genuinely large, independently proved redundant generated output and no material physical return for the release shortfall.

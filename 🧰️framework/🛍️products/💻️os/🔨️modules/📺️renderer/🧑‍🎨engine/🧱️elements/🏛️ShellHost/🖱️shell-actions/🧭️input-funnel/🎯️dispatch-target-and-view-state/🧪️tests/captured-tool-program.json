@@ -1,0 +1,10 @@
+{
+  "owner": {"pluginId":"p","appId":"draw","instanceId":7,"spawnedId":"space-1"},
+  "cases": [
+    {"focus":"space-1::page","live":["space-1","space-2"],"hostWindowId":"space-1::page","accepted":true},
+    {"focus":"space-2::page","live":["space-1","space-2"],"hostWindowId":null,"accepted":true},
+    {"focus":"space-2::page","live":["space-2"],"hostWindowId":null,"accepted":false},
+    {"focus":"space-1::page","shortcut":null,"live":["space-1","space-2"],"hostWindowId":null,"accepted":true},
+    {"focus":"space-1::page","shortcut":"space-2::page","live":["space-1","space-2"],"hostWindowId":"space-2::page","accepted":false}
+  ]
+}

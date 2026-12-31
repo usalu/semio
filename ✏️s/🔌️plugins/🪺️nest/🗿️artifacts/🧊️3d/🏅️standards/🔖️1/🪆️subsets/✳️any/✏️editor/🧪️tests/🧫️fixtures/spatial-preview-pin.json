@@ -1,0 +1,62 @@
+{
+  "pieceWidth": 5,
+  "containerWidth": 50,
+  "cases": [
+    {
+      "head": [
+        0,
+        null,
+        null
+      ],
+      "preview": [
+        20,
+        0,
+        null
+      ],
+      "copy": 1,
+      "accepted": false
+    },
+    {
+      "head": [
+        0,
+        null,
+        null
+      ],
+      "preview": [
+        20,
+        10,
+        null
+      ],
+      "copy": 1,
+      "accepted": true
+    },
+    {
+      "head": [
+        0,
+        null,
+        60
+      ],
+      "preview": [
+        20,
+        10,
+        60
+      ],
+      "copy": 1,
+      "accepted": true
+    },
+    {
+      "head": [
+        0,
+        null,
+        null
+      ],
+      "preview": [
+        20,
+        49,
+        null
+      ],
+      "copy": 1,
+      "accepted": false
+    }
+  ]
+}

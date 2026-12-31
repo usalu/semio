@@ -10,6 +10,7 @@
 use semio_renderer_wgpu_fixtures::shell::{actions_shell, engaged_pane_shell, split_pane_app, split_pane_shell};
 use super::*;
 use semio_framework::UtilityDefinition;
+use semio_renderer_wgpu_shell_session::project_tool_dock_path;
 use semio_ui_layout::layout::{Axis, WindowLayout, WindowLayoutNode};
 use semio_ui_wgpu_input::InputState;
 
@@ -108,6 +109,432 @@ fn app_tool_transitions_preserve_window_utilities() {
         let other = fixture["windowIds"][1].as_str().unwrap();
         assert_eq!(shell.windows.active_utility_for_window(other), None);
     }
+}
+
+/// 🎚️ Tool controls compare against the addressed instance even when sibling apps share a controller.
+#[test]
+fn tool_activation_generation_belongs_to_the_app_instance() {
+    let fixture: Value = serde_json::from_str(include_str!("../../../🏛️ShellHost/🎯️input-ledger/🧪️tests/tool-activation.json")).unwrap();
+    let mut shell = split_pane_shell();
+    let primary = shell.docs.session.clone().unwrap();
+    let mut detached = primary.clone();
+    detached.instance_id += 1;
+    detached.view_state.focused_window_id = Some("pane-detached".into());
+    detached.view_state.window_instances = vec![semio_framework::ViewWindowInstance { id: "pane-detached".into(), window_kind_id: "main".into() }];
+    shell.docs.replace_spawned_session(Some(detached.clone()));
+    shell.plugins.space_mode = true;
+    shell.plugins.plugins.clear();
+    for step in fixture["steps"].as_array().unwrap() {
+        let target = if step["owner"] == "primary" { &primary } else { &detached };
+        let sibling = if step["owner"] == "primary" { &detached } else { &primary };
+        let sibling_generation = shell.docs.tool_generation(sibling);
+        let tool = step["toolId"].as_str().unwrap();
+        if step["kind"] == "assign" {
+            shell.docs.write_active_tool(|session| session.instance_id == target.instance_id, (!tool.is_empty()).then_some(tool));
+        } else {
+            shell.windows.active_window_id = Some(if target.instance_id == primary.instance_id { "pane-top" } else { "spawned" }.into());
+            let mut action = shell.docs.tool_press(target, tool);
+            action.args = semio_renderer_wgpu_host_base::action_args_json!({ "toolId": tool, "expectedGeneration": step["expectedGeneration"].as_u64().unwrap() });
+            let owner = Some((target.plugin_id.clone(), target.instance_id));
+            let result = semio_framework_async::block_on(ActionsCtx::of(&mut shell).dispatch_action_for_owner(action, owner));
+            if step["accepted"] == true {
+                assert_eq!(result.unwrap_err(), "action program missing");
+            } else {
+                assert!(result.is_ok());
+            }
+        }
+        let current = shell.docs.activation_owner(|session| session.instance_id == target.instance_id).unwrap();
+        assert_eq!(current.view_state.active_tool_id.as_deref(), step["value"].as_str());
+        assert_eq!(shell.docs.tool_generation(target), step["generation"].as_u64().unwrap());
+        assert_eq!(shell.docs.tool_generation(sibling), sibling_generation);
+    }
+    shell.docs.replace_spawned_session(None);
+    assert_eq!(shell.docs.tool_generation(&detached), 0);
+    assert_eq!(shell.docs.tool_generation(&primary), 3);
+}
+
+/// 🛰️ Tool notifications use the exact projected view of the owning app's focused pane.
+#[test]
+fn tool_activation_notifies_only_the_live_owned_pane() {
+    let fixture: Value = serde_json::from_str(include_str!("../../../🏛️ShellHost/🖱️shell-actions/🧭️input-funnel/🎯️program-of-window/🧪️tests/tool-notification.json")).unwrap();
+    for row in fixture["cases"].as_array().unwrap() {
+        let mut shell = split_pane_shell();
+        let mut main = shell.docs.session.clone().unwrap();
+        let mut detached = main.clone();
+        detached.instance_id += 1;
+        detached.view_state.window_instances = ["pane-review", "pane-detail"].map(|id| semio_framework::ViewWindowInstance { id: id.into(), window_kind_id: "main".into() }).into();
+        let target = if row["owner"] == "primary" { &mut main } else { &mut detached };
+        target.view_state.window_id = row["remembered"].as_str().map(str::to_owned);
+        target.view_state.focused_window_id = row["focusedGuest"].as_str().map(str::to_owned);
+        target.view_state.window_instances = row["open"].as_array().unwrap().iter().map(|id| semio_framework::ViewWindowInstance {
+            id: id.as_str().unwrap().into(), window_kind_id: "main".into(),
+        }).collect();
+        let mut view = target.view_state.clone();
+        view.active_tool_id = Some("paintBrush".into());
+        for id in row["open"].as_array().unwrap().iter().filter_map(Value::as_str) {
+            view.active_utility_by_window_id.insert(id.into(), fixture["panes"][id].as_str().map(str::to_owned));
+        }
+        let session = target.clone();
+        shell.docs.replace_session(Some(main));
+        shell.docs.replace_spawned_session(Some(detached));
+        shell.plugins.space_mode = true;
+        shell.windows.active_window_id = row["nativeFocus"].as_str().map(str::to_owned);
+        let projected = SessionCtx::of(&mut shell).tool_action_view(&session, &view);
+        let expected = row["expected"].as_str();
+        assert_eq!(projected.as_ref().and_then(|view| view.window_id.as_deref()), expected, "{row}");
+        if let Some(projected) = projected {
+            let id = expected.unwrap();
+            assert_eq!(projected.active_utility_id.as_deref(), fixture["panes"][id].as_str());
+            assert_eq!(projected.active_tool_id.as_deref(), Some("paintBrush"));
+            let action = ActionDescriptor {
+                controller_id: session.app.controller_id.clone(), action: semio_framework::SET_ACTIVE_TOOL_ACTION_ID.into(),
+                args: semio_renderer_wgpu_host_base::action_args_json!({ "toolId": "paintBrush" }),
+            };
+            let invocation = shell.prefs.session_action_invocation(&session, &action, &projected).unwrap();
+            assert_eq!(invocation.address.window_instance_id, id);
+            assert_eq!(invocation.arguments.keys().map(String::as_str).collect::<Vec<_>>(), ["toolId"]);
+        }
+    }
+}
+
+/// 🪟️ Closing every pane leaves the app-wide Tool register available.
+#[test]
+fn windowless_app_tool_press_commits_without_a_guest_pane() {
+    let mut shell = split_pane_shell();
+    shell.dock.dock = Default::default();
+    shell.windows.active_window_id = None;
+    shell.plugins.plugins.clear();
+    let session = shell.docs.session.clone().unwrap();
+    for (request, expected) in [("paintBrush", Some("paintBrush")), ("paintBrush", None)] {
+        let action = shell.docs.tool_press(&session, request);
+        semio_framework_async::block_on(ActionsCtx::of(&mut shell).dispatch_action(action)).unwrap();
+        assert_eq!(shell.docs.session.as_ref().unwrap().view_state.active_tool_id.as_deref(), expected);
+        assert!(matches!(shell.settle.take_owed_refresh(), UiDirtyScope::Partial { tools: true, engagements: true, measures: true, .. }));
+    }
+    assert_eq!(shell.docs.tool_generation(&session), 2);
+}
+
+/// 📨 A program command must be declared by the requested owner and needs no open pane.
+#[test]
+fn declared_app_and_plugin_commands_keep_their_typed_windowless_route() {
+    use semio_framework::manifest::{CommandAddress, CommandInvocation, CommandOwnerAddress};
+    use std::sync::Mutex;
+
+    static OBSERVED: Mutex<Vec<(u32, Value)>> = Mutex::new(Vec::new());
+    fn observe(instance: u32, payload: &str, view: &ViewModel) -> Result<semio_framework::kernel::InvocationResult, String> {
+        assert!(view.window_id.is_none());
+        assert!(view.active_utility_id.is_none());
+        assert!(view.window_instances.is_empty());
+        OBSERVED.lock().unwrap().push((instance, serde_json::from_str(payload).unwrap()));
+        Err("command fixture reached".into())
+    }
+
+    let fixture: Value = serde_json::from_str(include_str!("../../../🏛️ShellHost/🖱️shell-actions/🧭️input-funnel/🧪️tests/plugin-command-admission.json")).unwrap();
+    let plugin_id = fixture["pluginId"].as_str().unwrap();
+    let app_id = fixture["appId"].as_str().unwrap();
+    let active_mode = fixture["activeModeId"].as_str().unwrap();
+    for row in fixture["cases"].as_array().unwrap() {
+        let command_id = row["commandId"].as_str().or(fixture["commandId"].as_str()).unwrap();
+        let command = semio_framework::CommandDefinition::new_catalog(command_id, semio_ui_locale::LocalizedLabel::data("Catalogue command"), "document", semio_framework::ActionKind::View);
+        let mut shell = host_test_shell();
+        let declared = row["declared"].as_bool().unwrap();
+        let plugin_scope = row["owner"] == "plugin";
+        let mode_scope = row["owner"] == "mode";
+        let foreign = row["foreign"].as_bool().unwrap();
+        let retired = row["retired"].as_bool().unwrap_or(false);
+        let session = shell.docs.session.as_mut().unwrap();
+        session.plugin_id = plugin_id.into();
+        session.instance_id = 7;
+        session.app.id = app_id.into();
+        session.app.commands = (declared && !plugin_scope && !mode_scope).then(|| command.clone()).into_iter().collect();
+        let mut mode = session.app.modes.iter().next().unwrap().clone();
+        mode.id = active_mode.into();
+        mode.commands = (declared && mode_scope).then(|| command.clone()).into_iter().collect();
+        let mut other_mode = mode.clone();
+        other_mode.id = "browse".into();
+        other_mode.commands.clear();
+        session.app.modes = semio_framework::Modes::try_from(vec![mode, other_mode]).unwrap();
+        session.app.default_mode_id = active_mode.into();
+        session.view_state.active_mode_id = Some(if row["inactiveMode"] == true { "browse" } else { active_mode }.into());
+        let target = session.clone();
+        let program = &mut shell.plugins.plugins[0];
+        program.plugin_id = plugin_id.into();
+        program.manifest.plugin_id = plugin_id.into();
+        program.manifest.apps = vec![target.app.clone()];
+        program.manifest.commands = (declared && plugin_scope).then(|| command.clone()).into_iter().collect();
+        program.install_fixture_command(observe);
+        shell.dock.dock = Default::default();
+        shell.windows.active_window_id = None;
+        let plugin_id = if foreign { "unrelated" } else { plugin_id }.to_owned();
+        let app_id = if row["foreignApp"] == true { "another-app" } else { app_id }.to_owned();
+        let owner = if plugin_scope { CommandOwnerAddress::Plugin { plugin_id } }
+            else if mode_scope { CommandOwnerAddress::Mode { plugin_id, app_id, mode_id: active_mode.into() } }
+            else { CommandOwnerAddress::App { plugin_id, app_id } };
+        let invocation = CommandInvocation { address: CommandAddress { owner, command_id: command_id.into() }, arguments: Default::default() };
+        if retired {
+            let mut replacement = target.clone();
+            replacement.instance_id += 1;
+            shell.docs.replace_session(Some(replacement));
+        }
+        if row["switchWhileLoading"] == true {
+            shell.docs.session.as_mut().unwrap().view_state.active_mode_id = Some("browse".into());
+        }
+        let outcome = semio_framework_async::block_on(ActionsCtx::of(&mut shell).dispatch_session_command(invocation, target)).unwrap_err();
+        let calls = core::mem::take(&mut *OBSERVED.lock().unwrap());
+        if row["expect"] == "applied" {
+            assert!(outcome.contains("command fixture reached"), "{outcome}");
+            assert_eq!(calls.len(), 1);
+            assert_eq!(calls[0].0, 7);
+            assert_eq!(calls[0].1["address"]["commandId"], command_id);
+            assert!(calls[0].1["address"]["owner"].get(row["owner"].as_str().unwrap()).is_some());
+        } else {
+            assert!(calls.is_empty());
+            assert_eq!(outcome, if retired { "command has no mounted app owner" } else { "command is not declared by its owner" });
+        }
+    }
+}
+
+/// 🗃️ App file and archive commands enter the same shell transfer routes as surface events.
+#[test]
+fn app_file_commands_enter_the_shell_transfer_route() {
+    use semio_framework::manifest::{CommandAddress, CommandInvocation, CommandOwnerAddress};
+    let fixture: Value = serde_json::from_str(include_str!("../../../🏛️ShellHost/🖱️shell-actions/🧭️input-funnel/🧪️tests/app-file-command-routing.json")).unwrap();
+    for row in fixture["cases"].as_array().unwrap() {
+        let mut shell = split_pane_shell();
+        let command_id = row["commandId"].as_str().unwrap();
+        let session = shell.docs.session.as_mut().unwrap();
+        session.app.commands = vec![semio_framework::CommandDefinition::new_catalog(command_id, semio_ui_locale::LocalizedLabel::data("Transfer"), "transfer", semio_framework::ActionKind::Shell)];
+        let target = session.clone();
+        shell.plugins.plugins.clear();
+        let address = CommandAddress { owner: CommandOwnerAddress::App { plugin_id: target.plugin_id.clone(), app_id: target.app.id.clone() }, command_id: command_id.into() };
+        let arguments = row["windowId"].as_str()
+            .map(|window| ("windowId".into(), semio_framework_value::DslValue::String(window.into())))
+            .into_iter().collect();
+        let command = CommandInvocation { address, arguments };
+        let error = semio_framework_async::block_on(ActionsCtx::of(&mut shell).dispatch_session_command(command, target)).unwrap_err();
+        assert_eq!(error, row["refusal"].as_str().unwrap(), "{row}");
+    }
+}
+
+/// 🪢️ A bare verb stays local when the app also declares a command with that ID.
+#[test]
+fn shared_verbs_keep_the_window_action_and_app_command_routes() {
+    use semio_framework::manifest::{CommandAddress, CommandInvocation, CommandOwnerAddress};
+
+    fn action(_: u32, _: &str, _: &ViewModel) -> Result<semio_framework::kernel::InvocationResult, String> {
+        Err("window action fixture reached".into())
+    }
+
+    fn command(_: u32, _: &str, _: &ViewModel) -> Result<semio_framework::kernel::InvocationResult, String> {
+        Err("app command fixture reached".into())
+    }
+
+    let fixture: Value = serde_json::from_str(include_str!("../../../🏛️ShellHost/🖱️shell-actions/🧭️input-funnel/🧪️tests/window-command-collision.json")).unwrap();
+    let verb = fixture["actionId"].as_str().unwrap();
+    let kinds = fixture["windowKinds"].as_array().unwrap();
+    let label = semio_ui_locale::LocalizedLabel::data("Inspect");
+    for row in fixture["cases"].as_array().unwrap() {
+        let mut shell = host_test_shell();
+        let mut target = shell.docs.session.clone().unwrap();
+        target.instance_id += 1;
+        target.app.commands = vec![semio_framework::CommandDefinition::new_catalog(verb, label.clone(), "view", semio_framework::ActionKind::View)];
+        let mut canvas = target.app.window_kinds.first().clone();
+        canvas.id = kinds[0].as_str().unwrap().into();
+        let mut list = canvas.clone();
+        list.id = kinds[1].as_str().unwrap().into();
+        list.actions.clear();
+        canvas.actions = vec![semio_framework::ActionDefinition::new_catalog(verb, label.clone(), semio_framework::ActionKind::View)];
+        target.app.window_kinds = semio_framework::WindowKinds::try_from(vec![canvas, list]).unwrap();
+        target.view_state.window_instances = kinds.iter().map(|kind| {
+            let id = kind.as_str().unwrap();
+            semio_framework::ViewWindowInstance { id: format!("{id}-instance"), window_kind_id: id.into() }
+        }).collect();
+        let focus = row["windowKind"].as_str().map(|kind| format!("{kind}-instance"));
+        if focus.is_none() { target.view_state.window_instances.clear(); }
+        target.view_state.window_id = focus.clone();
+        target.view_state.focused_window_id = focus.clone();
+        shell.docs.replace_spawned_session(Some(target.clone()));
+        shell.plugins.plugins[0].install_fixture_action(action);
+        shell.plugins.plugins[0].install_fixture_command(command);
+        let mut ctx = ActionsCtx::of(&mut shell);
+        let result = if row["explicitCommand"] == true {
+            let owner = CommandOwnerAddress::App { plugin_id: target.plugin_id.clone(), app_id: target.app.id.clone() };
+            semio_framework_async::block_on(ctx.dispatch_session_command(CommandInvocation {
+                address: CommandAddress { owner, command_id: verb.into() }, arguments: Default::default(),
+            }, target))
+        } else {
+            let request = ActionDescriptor {
+                controller_id: target.app.controller_id.clone(), action: verb.into(),
+                args: focus.as_deref().and_then(|id| semio_renderer_wgpu_host_base::action_args_json!({ "windowId": id })),
+            };
+            semio_framework_async::block_on(ctx.dispatch_action_for_owner(request, Some((target.plugin_id, target.instance_id))))
+        };
+        let detail = result.unwrap_err();
+        let expected = match row["route"].as_str().unwrap() {
+            "action" => "window action fixture reached",
+            "command" => "app command fixture reached",
+            "refused" if row["windowKind"].is_null() => "action.window-owner",
+            "refused" => "does not own action",
+            route => panic!("unknown route {route}"),
+        };
+        assert!(detail.contains(expected), "{row}: {detail}");
+    }
+}
+
+/// 🔎️ App Find retains the active worksheet mount and yields to a declared command.
+#[test]
+fn worksheet_find_keeps_command_and_tool_owners() {
+    fn accept_tool(_: u32, _: &str, _: &ViewModel) -> Result<semio_framework::kernel::InvocationResult, String> {
+        Ok(semio_framework::kernel::InvocationResult {
+            output: semio_framework_value::DslValue::Null,
+            mutations: Vec::new(),
+            inverse_group: semio_framework::kernel::UndoGroup { invocation_id: semio_framework::kernel::InvocationId(String::new()), mutations: Vec::new(), inverse_mutations: Vec::new(), member_edits: Vec::new() },
+            diagnostics: Vec::new(),
+            requested_effects: Vec::new(),
+            events: Vec::new(),
+            ui_scope: UiDirtyScope::None,
+            history_patch: None,
+        })
+    }
+
+    fn observe_command(_: u32, _: &str, _: &ViewModel) -> Result<semio_framework::kernel::InvocationResult, String> {
+        Err("declared Find command reached".into())
+    }
+
+    let fixture: Value = serde_json::from_str(include_str!("../../../🏛️ShellHost/🖱️shell-actions/🧭️input-funnel/🧪️tests/app-find-ownership.json")).unwrap();
+    let tool_id = fixture["toolId"].as_str().unwrap();
+    let prefix = fixture["inputIdPrefix"].as_str().unwrap();
+    for row in fixture["cases"].as_array().unwrap() {
+        let mut shell = split_pane_shell();
+        let mut host = host_test_shell();
+        let mut program = host.plugins.plugins.pop().unwrap();
+        let session = shell.docs.session.as_mut().unwrap();
+        session.app.tools[0].id = tool_id.into();
+        session.app.modes.first_mut().tools = vec![tool_id.into()];
+        if row["armed"] == true { session.view_state.active_tool_id = Some(tool_id.into()); }
+        let verb = semio_framework::manifest::shortcuts::APP_FIND_ACTION_ID;
+        if row["command"] == true {
+            session.app.commands = vec![semio_framework::CommandDefinition::new_catalog(verb, semio_ui_locale::LocalizedLabel::data("Find"), "view", semio_framework::ActionKind::View)];
+        }
+        program.plugin_id = session.plugin_id.clone();
+        program.install_fixture_action(accept_tool);
+        program.install_fixture_command(observe_command);
+        shell.plugins.plugins.push(program);
+        let window = if row["requested"] == "sheet-two" { "pane-perspective" } else { "pane-top" };
+        shell.windows.active_window_id = Some(window.into());
+        if row["mounted"] == false { shell.dock.dock = Default::default(); }
+        let window_kind = if row["kind"] == "other" { "other" } else { "main" };
+        let descriptor = ActionDescriptor {
+            controller_id: session.app.controller_id.clone(), action: verb.into(),
+            args: semio_renderer_wgpu_host_base::action_args_json!({ "toolId": tool_id, "windowKindId": window_kind, "inputIdPrefix": prefix }),
+        };
+        let result = semio_framework_async::block_on(PointerCtx::of(&mut shell).dispatch_app_keybinding(descriptor));
+        if row["expect"] == "command" {
+            assert!(result.unwrap_err().contains("declared Find command reached"));
+        } else if row["expect"] == "applied" {
+            assert!(result.unwrap(), "{row}");
+            assert_eq!(shell.docs.session.as_ref().unwrap().view_state.active_tool_id.as_deref(), Some(tool_id));
+            let pending = shell.input.pending_app_find_focus.as_ref().unwrap();
+            assert_eq!(pending.window_id, window);
+            assert!(shell.windows.window_control_mounts.accepts(window, Some(&pending.window_mount)));
+        } else {
+            assert!(!result.unwrap(), "{row}");
+            assert!(shell.docs.session.as_ref().unwrap().view_state.active_tool_id.is_none());
+            assert!(shell.input.pending_app_find_focus.is_none());
+        }
+    }
+}
+
+/// 📯 A guest notification failure still refreshes surfaces reading the committed host register.
+#[test]
+fn committed_tool_refresh_survives_guest_notification_failure() {
+    let mut shell = split_pane_shell();
+    shell.plugins.plugins.clear();
+    let session = shell.docs.session.clone().unwrap();
+    let action = shell.docs.tool_press(&session, "paintBrush");
+    let outcome = semio_framework_async::block_on(ActionsCtx::of(&mut shell).dispatch_action(action));
+    assert_eq!(outcome.unwrap_err(), "action program missing");
+    assert_eq!(shell.docs.session.as_ref().unwrap().view_state.active_tool_id.as_deref(), Some("paintBrush"));
+    assert!(matches!(shell.settle.take_owed_refresh(), UiDirtyScope::Partial { tools: true, engagements: true, measures: true, .. }));
+}
+
+/// 🧭️ Desktop and mobile both follow the exact focused register and retain unrelated browsing.
+#[test]
+fn tool_dock_projection_follows_the_focused_instance() {
+    let fixture: Value = serde_json::from_str(include_str!("../../../🏛️ShellHost/🏗️dock-assembly/🧪️tests/tool-dock-projection.json")).unwrap();
+    for branch in ["branch", "desktopBranch"] {
+        let branch: Vec<String> = serde_json::from_value(fixture[branch].clone()).unwrap();
+        let tab = |leaf: &str| match leaf {
+            "command" => vec![leaf.to_owned()],
+            "framework.category.tool" => branch.clone(),
+            _ => branch.iter().cloned().chain([leaf.to_owned()]).collect(),
+        };
+        for step in fixture["steps"].as_array().unwrap() {
+            let current = tab(step["selected"].as_str().unwrap());
+            let active = step["active"].as_str();
+            let armed = active.filter(|_| step["available"].as_bool().unwrap()).map(|tool| tab(&format!("tool.{tool}")));
+            let changed = active != step["previous"].as_str();
+            let (path, reveal) = project_tool_dock_path(&current, &branch, armed.as_deref(), changed).unwrap_or((&current, false));
+            assert_eq!(path, tab(step["next"].as_str().unwrap()));
+            assert_eq!(reveal, step["reveal"].as_bool().unwrap());
+        }
+    }
+
+    for (width, height) in [(1200.0, 900.0), (390.0, 760.0)] {
+        let mut shell = split_pane_shell();
+        shell.chrome.screen_w = width;
+        shell.chrome.screen_h = height;
+        let mobile = shell.chrome.mobile_panel_active();
+        let mut detached = shell.docs.session.clone().unwrap();
+        detached.instance_id += 1;
+        shell.docs.replace_spawned_session(Some(detached));
+        shell.plugins.space_mode = true;
+        SessionCtx::of(&mut shell).sync_focused_tool_dock();
+        let anchor = PanelAnchor::BottomMiddle;
+        let path = |shell: &ShellState| if mobile { shell.dock.mobile_panel_path.clone() } else { shell.dock.anchor_state(anchor).path.clone() };
+        let primary = shell.docs.session.as_ref().unwrap().instance_id;
+        shell.docs.write_active_tool(|session| session.instance_id == primary, Some("paintBrush"));
+        SessionCtx::of(&mut shell).sync_focused_tool_dock();
+        assert_eq!(path(&shell).last().map(String::as_str), Some("tool.paintBrush"));
+
+        shell.windows.active_window_id = Some("spawned".into());
+        SessionCtx::of(&mut shell).sync_focused_tool_dock();
+        assert_eq!(path(&shell).last().map(String::as_str), Some("framework.category.tool"));
+        assert!(shell.docs.spawned_session.as_ref().unwrap().view_state.active_tool_id.is_none());
+
+        shell.windows.active_window_id = None;
+        SessionCtx::of(&mut shell).sync_focused_tool_dock();
+        assert_eq!(path(&shell).last().map(String::as_str), Some("tool.paintBrush"));
+        shell.docs.write_active_tool(|session| session.instance_id == primary, None);
+        SessionCtx::of(&mut shell).sync_focused_tool_dock();
+        assert_eq!(path(&shell).last().map(String::as_str), Some("framework.category.tool"));
+        if !mobile {
+            let theme = semio_ui_theme::Theme::mono(false);
+            assert_eq!(shell.dock.anchor_content_height(anchor, &theme), Some(theme.control_height));
+        }
+    }
+}
+
+/// 📌 A tool moved out of the Tool category still follows its app's register.
+#[test]
+fn moved_tool_leaf_reveals_at_its_own_anchor() {
+    let mut shell = split_pane_shell();
+    shell.chrome.screen_w = 1200.0;
+    shell.chrome.screen_h = 900.0;
+    let anchor = PanelAnchor::LeftMiddle;
+    let tool = "tool.paintBrush";
+    SessionCtx::of(&mut shell).sync_focused_tool_dock();
+    assert!(SessionCtx::of(&mut shell).move_dock_tab(tool, &DockTabMoveTarget { anchor, parent_path: vec![], index: 0 }));
+    SessionCtx::of(&mut shell).sync_focused_tool_dock();
+    assert_ne!(shell.dock.anchor_state(anchor).active_tab(), Some(tool));
+    shell.dock.anchor_state_mut(anchor).visible = false;
+    shell.docs.write_active_tool(|_| true, Some("paintBrush"));
+    SessionCtx::of(&mut shell).sync_focused_tool_dock();
+    assert!(shell.dock.anchor_open(anchor));
+    assert_eq!(shell.dock.anchor_state(anchor).active_tab(), Some(tool));
+    shell.docs.write_active_tool(|_| true, None);
+    SessionCtx::of(&mut shell).sync_focused_tool_dock();
+    assert_ne!(shell.dock.anchor_state(anchor).active_tab(), Some(tool));
 }
 
 /// 🛠️ A tool switch refreshes the engagements, so a window line offered under one tool appears and disappears with it.
@@ -974,6 +1401,8 @@ fn staged_action_uses_its_pane_instance() {
 fn fixed_stage_without_native_frontier_is_refused_and_refresh_is_allowed() {
     use semio_framework::{ActionDefinition, ActionKind};
     let mut shell = split_pane_shell();
+    let owner = shell.docs.session.clone().unwrap();
+    let view = SessionCtx::of(&mut shell).live_view_state(&owner);
     let session = shell.docs.session.as_mut().unwrap();
     let mut action = ActionDefinition::new_catalog("fixedStage", semio_ui_locale::LocalizedLabel::data("Stage"), ActionKind::View).with_staging("framework.action.form");
     for (policy, accepted) in [("fixed", false), ("refresh", true)] {
@@ -981,7 +1410,7 @@ fn fixed_stage_without_native_frontier_is_refused_and_refresh_is_allowed() {
         session.app.actions = vec![action.clone()];
         session.app.window_kinds.first_mut().actions = vec![action.clone()];
         let descriptor = ActionDescriptor { controller_id: session.app.controller_id.clone(), action: action.id.clone(), args: None };
-        assert_eq!(shell.prefs.session_action_invocation(session, &descriptor, &session.view_state).is_ok(), accepted);
+        assert_eq!(shell.prefs.session_action_invocation(session, &descriptor, &view).is_ok(), accepted);
     }
 }
 

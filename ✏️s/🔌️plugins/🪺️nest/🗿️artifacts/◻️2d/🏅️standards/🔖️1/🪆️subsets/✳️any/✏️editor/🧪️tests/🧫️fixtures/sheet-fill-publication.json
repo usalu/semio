@@ -1,0 +1,5 @@
+{
+  "copies": 80,
+  "minimumChunks": 3,
+  "eventLimit": 4096
+}

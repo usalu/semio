@@ -1,0 +1,131 @@
+[
+  {
+    "name": "vertex ordinal",
+    "columns": [
+      "owner",
+      "ordinal"
+    ],
+    "rows": [
+      [
+        1,
+        0
+      ],
+      [
+        1,
+        0
+      ]
+    ],
+    "duplicates": 1
+  },
+  {
+    "name": "element ordinal",
+    "columns": [
+      "owner",
+      "ordinal"
+    ],
+    "rows": [
+      [
+        1,
+        0
+      ],
+      [
+        1,
+        0
+      ]
+    ],
+    "duplicates": 1
+  },
+  {
+    "name": "element copy",
+    "columns": [
+      "owner",
+      "part",
+      "copy"
+    ],
+    "rows": [
+      [
+        1,
+        "beam",
+        0
+      ],
+      [
+        1,
+        "beam",
+        0
+      ]
+    ],
+    "duplicates": 1
+  },
+  {
+    "name": "result kind",
+    "columns": [
+      "kind"
+    ],
+    "rows": [
+      [
+        "sealed"
+      ],
+      [
+        "sealed"
+      ]
+    ],
+    "duplicates": 1
+  },
+  {
+    "name": "placement ordinal",
+    "columns": [
+      "owner",
+      "ordinal"
+    ],
+    "rows": [
+      [
+        1,
+        0
+      ],
+      [
+        1,
+        0
+      ]
+    ],
+    "duplicates": 1
+  },
+  {
+    "name": "unplaced ordinal",
+    "columns": [
+      "owner",
+      "ordinal"
+    ],
+    "rows": [
+      [
+        1,
+        0
+      ],
+      [
+        1,
+        0
+      ]
+    ],
+    "duplicates": 1
+  },
+  {
+    "name": "different identities",
+    "columns": [
+      "owner",
+      "part",
+      "copy"
+    ],
+    "rows": [
+      [
+        1,
+        "beam",
+        0
+      ],
+      [
+        1,
+        "beam",
+        1
+      ]
+    ],
+    "duplicates": 0
+  }
+]

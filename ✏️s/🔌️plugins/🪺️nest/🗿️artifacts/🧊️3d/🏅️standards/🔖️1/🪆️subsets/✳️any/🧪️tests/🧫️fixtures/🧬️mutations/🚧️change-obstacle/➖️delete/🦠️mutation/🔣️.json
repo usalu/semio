@@ -1,0 +1,14 @@
+{
+  "mutation": "changeObstacle",
+  "containerId": "c",
+  "obstacleId": "o",
+  "expected": {
+    "id": "o",
+    "x": 450.0,
+    "y": 0.0,
+    "z": 0.0,
+    "width": 50.0,
+    "depth": 50.0,
+    "height": 300.0
+  }
+}

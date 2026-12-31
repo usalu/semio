@@ -1,0 +1,48 @@
+{
+  "rules": null,
+  "parts": {
+    "removed": [],
+    "inserted": [],
+    "moved": [],
+    "modified": []
+  },
+  "containers": {
+    "removed": [],
+    "inserted": [],
+    "moved": [],
+    "modified": [
+      {
+        "id": "c",
+        "patch": {
+          "obstacles": [
+            {
+              "id": "bracket",
+              "before": "o",
+              "replacement": {
+                "id": "bracket",
+                "x": 400.0,
+                "y": 0.0,
+                "z": 0.0,
+                "width": 20.0,
+                "depth": 50.0,
+                "height": 300.0
+              }
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "placements": {
+    "removed": [],
+    "inserted": [],
+    "moved": [],
+    "modified": []
+  },
+  "waitingReservations": {
+    "removed": [],
+    "inserted": [],
+    "moved": [],
+    "modified": []
+  }
+}

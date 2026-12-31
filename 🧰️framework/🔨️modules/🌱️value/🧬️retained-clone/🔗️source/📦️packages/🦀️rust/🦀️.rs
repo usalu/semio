@@ -15,7 +15,7 @@ mod compact_close;
 use compact_close::BindingState;
 #[path="../../../🔗️projection/🦀️.rs"]
 mod owned_projection;
-pub use owned_projection::{RetainedOwnedProjection,RetainedOwnedProjectionAdmission,RetainedNativeFieldProjection,RetainedNativeArrayIndexProjection,RetainedNativeVecIndexProjection,RetainedNativeIndexedFieldProjection};
+pub use owned_projection::{ProjectionRetirement,RetainedOwnedProjection,RetainedOwnedProjectionAdmission,RetainedNativeFieldProjection,RetainedNativeArrayIndexProjection,RetainedNativeVecIndexProjection,RetainedNativeIndexedFieldProjection};
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 struct RetainedCloneProjection {
     parent: usize,

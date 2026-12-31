@@ -2,7 +2,7 @@
  *
  * `repo tools exec bun -- <this file> --asset <id> [--season <json>] [--stage <id>[,<id>]] [--scale 50[,100]] [--snow 1] [--drought 1] [--frost 1] [--static] [--attach] [--quiet]`
  *
- * Without `--static` the rules also draw every rendition style once ({@link styleIssues}). The file rules end with the attachment rule on the seasoned body of every eighth of every stage: a part organ reaches the authored body or the ground itself or through parts shown at that moment. `--static` stops after them (`--attach` says nothing more). Without `--static` every stage at every scale is transformed, evaluated, depicted in the three planar views and the axonometric view, solved thermally and structurally and built as a 3D model; the times are printed per stage. Exit code 1 when a rule or a stage fails.
+ * Without `--static` the rules also draw every rendition style once ({@link styleIssues}) and judge it in every stage ({@link outlivedIssues}, {@link groundedIssues}, {@link penIssues}). The file rules end with the attachment rule on the seasoned body of every eighth of every stage: a part organ reaches the authored body or the ground itself or through parts shown at that moment. `--static` stops after them (`--attach` says nothing more). Without `--static` every stage at every scale is transformed, evaluated, depicted in the three planar views and the axonometric view, solved thermally and structurally and built as a 3D model; the times are printed per stage. Exit code 1 when a rule or a stage fails.
  *
  * @see ../🟦️.ts — the transform
  * @see ../../../🧬️schema/🍂️season/🔣️.json — the contract
@@ -24,7 +24,8 @@ import { solveStructure } from "../../🏗️structure/🟦️.ts";
 import { modelOf } from "../../🧊️volume/🟦️.ts";
 import { measureOf } from "../🧊️solids/🟦️.ts";
 import { qualityOf } from "../../🧊️volume/⏱️job/🟦️.ts";
-import { holdsSolid, tissueOfSolid } from "../🧫️tissue/🟦️.ts";
+import { holdsSolid } from "../🧫️tissue/🟦️.ts";
+import { THINNEST_PEN_MM, outliving, stemGaps, thinPens } from "./🎭️rendition/🟦️.ts";
 import { WEATHER_KINDS } from "../🎚️state/🟦️.ts";
 import { attachedAt, floatingIn, seasonedAsset, seasonedRendition, type SeasonState } from "../🟦️.ts";
 import { bearersOf } from "../✏️drawing/🟦️.ts";
@@ -285,34 +286,88 @@ export function greyIssues(asset: Asset, season: Season, scales: readonly ScaleD
   return issues;
 }
 
-/** 🫥️ The rendition rule: foliage whose tissues have a share of 0 is in no style. At the middle of every stage, none of the authored body of any rendition at 1:100 wears a leaf or flower material that only such tissues hold. */
-export function outlivedIssues(asset: Asset, season: Season, stages?: readonly string[], scale: ScaleDenominator = 100): string[] {
-  const issues: string[] = [];
-  const authored = asset.volumes[`${scale}`];
-  if (authored.status !== "authored") return issues;
-  const leafy = new Set(asset.thermal.regions.filter((region) => LEAFY_KINDS.test(region.kind)).map((region) => region.material));
-  const renditions = RENDITION_STYLE_IDS.flatMap((style) => {
-    const path = join(VEGETATION, asset.id, "🎭️styles", style, "🔣️.json");
-    return existsSync(path) && read<StyleDocument>(join(ROOT, "🗂️catalog/🎭️styles", style, "🔣️.json")).style.rendition === "file" ? [{ style, rendition: read<RenditionDocument>(path).rendition }] : [];
+/** 🎭️ The rendition files of a plant with the registry entry of their style. */
+export function renditionsOf(id: string): readonly { readonly entry: Extract<StyleDocument["style"], { rendition: "file" }>; readonly rendition: RenditionDocument["rendition"] }[] {
+  return RENDITION_STYLE_IDS.flatMap((style) => {
+    const path = join(VEGETATION, id, "🎭️styles", style, "🔣️.json");
+    const entry = read<StyleDocument>(join(ROOT, "🗂️catalog/🎭️styles", style, "🔣️.json")).style;
+    return existsSync(path) && entry.rendition === "file" ? [{ entry, rendition: read<RenditionDocument>(path).rendition }] : [];
   });
-  for (const stage of stages ?? season.stages.map((body) => body.stage)) {
-    const state = { stage, progress: 0.5, snow: 0, drought: 0, frost: 0 };
-    const looks = appearancesOf(season, state, new Palette(asset.materials, season)).tissues;
-    const gone = [...leafy].filter((material) => {
-      const holding = authored.body.filter((solid) => solid.material === material).map((solid) => tissueOfSolid(season.tissues, solid));
-      return holding.length > 0 && holding.every((tissue) => tissue !== undefined && looks.get(tissue.id)!.share <= 0);
-    });
-    if (gone.length === 0) continue;
-    for (const { style, rendition } of renditions) {
-      const own = rendition.volumes[`${scale}`];
-      if (own === undefined) continue;
-      const there = new Set(seasonedRendition(rendition, asset, season, state).volumes[`${scale}`]!.body.map((solid) => solid.id));
-      const kept = own.body.filter((solid) => gone.includes(solid.material) && there.has(solid.id)).map((solid) => solid.id);
-      if (kept.length > 0) issues.push(`style ${style}, stage ${stage}, 1:${scale}: ${kept.length} masses of dropped foliage stay: ${kept.slice(0, 5).join(", ")}`);
-    }
-  }
-  return issues;
 }
+
+const middleOf = (stage: string): SeasonState => ({ stage, progress: 0.5, snow: 0, drought: 0, frost: 0 });
+/** 🌿️ The ids of the solids of a scale that regions of some kinds cover: those of the plant in the material of such a region and those of the parts that belong to one. */
+function solidsLike(asset: Asset, season: Season, kinds: RegExp, d: ScaleDenominator): ReadonlySet<string> {
+  const regions = asset.thermal.regions.filter((region) => kinds.test(region.kind));
+  const [ids, own] = [new Set(regions.map((region) => region.id)), new Set(regions.map((region) => region.material))];
+  const volume = asset.volumes[`${d}`];
+  return new Set([
+    ...(volume.status === "authored" ? volume.body.filter((solid) => own.has(solid.material)) : []),
+    ...season.parts.filter((part) => part.region !== undefined && ids.has(part.region)).flatMap((part) => part.scales[`${d}`].body),
+  ].map((solid) => solid.id));
+}
+
+/** 🫥️ The foliage rule: foliage the plant has dropped is in no style. In the middle of every stage and at every scale, no rendition keeps a leaf or flower solid whose counterparts in the plant are all gone ({@link outliving}), and where the plant shows no foliage at all, no rendition draws a filled shape of leaves. */
+export function outlivedIssues(asset: Asset, season: Season, stages?: readonly string[], scales: readonly ScaleDenominator[] = SCALE_DENOMINATORS): string[] {
+  const leafy = new Set(asset.thermal.regions.filter((region) => LEAFY_KINDS.test(region.kind)).map((region) => region.material));
+  const renditions = renditionsOf(asset.id);
+  return (stages ?? season.stages.map((body) => body.stage)).flatMap((stage) => {
+    const state = middleOf(stage);
+    const made = seasonedAsset(asset, season, state);
+    return scales.flatMap((d) => {
+      const [authored, now] = [asset.volumes[`${d}`], made.volumes[`${d}`]];
+      if (authored.status !== "authored" || now.status !== "authored") return [];
+      const left = new Set(now.body.map((solid) => solid.id));
+      const bare = ![...solidsLike(asset, season, LEAFY_KINDS, d)].some((id) => left.has(id));
+      return renditions.flatMap(({ entry, rendition }) => {
+        const own = rendition.volumes[`${d}`];
+        if (own === undefined) return [];
+        const seasoned = seasonedRendition(rendition, asset, season, state);
+        const stay = outliving(authored.body, left, own.body, new Set(seasoned.volumes[`${d}`]!.body.map((solid) => solid.id)), leafy);
+        const where = `style ${entry.id}, stage ${stage}, 1:${d}`;
+        const kept = stay.length === 0 ? [] : [`${where}: ${stay.length} masses of dropped foliage stay: ${stay.slice(0, 5).join(", ")}`];
+        if (!bare) return kept;
+        const worn = new Map(own.body.map((solid) => [solid.id, solid.material]));
+        const others = new Set(own.body.filter((solid) => !leafy.has(solid.material)).map((solid) => solid.swatch));
+        const green = new Set(own.body.filter((solid) => leafy.has(solid.material) && !others.has(solid.swatch)).map((solid) => solid.swatch));
+        const leaves = PLANAR_VIEWPOINTS.flatMap((view) => (seasoned.representations[`${d}`]?.geometry[view] ?? []).filter((shape) => shape.filled && shape.role !== "ground" && shape.kind !== "body" && (leafy.has(shape.material ?? worn.get(shape.id) ?? "") || (shape.material === undefined && !worn.has(shape.id) && green.has(shape.swatch)))).map((shape) => `${view}/${shape.id}`));
+        return leaves.length === 0 ? kept : [...kept, `${where}: ${leaves.length} leaf shapes in a stage without foliage: ${leaves.slice(0, 5).join(", ")}`];
+      });
+    });
+  });
+}
+
+/** 🪵️ How tall wood must stand on paper, in millimetres, to be a stem and not the mat of a tuft. */
+const SHORTEST_STEM_MM = 1;
+
+/** 🪵️ The stem rule: where the plant shows wood from the ground up in elevation, every style draws something over it at every height but the last tenth, where single twig ends stand ({@link stemGaps}), in the middle of every stage. */
+export function groundedIssues(asset: Asset, season: Season, stages?: readonly string[], scale: ScaleDenominator = 100): string[] {
+  const wood = solidsLike(asset, season, /bark|stem/, scale);
+  const barked = new Set(asset.thermal.regions.filter((region) => /bark|stem/.test(region.kind)).map((region) => region.id));
+  const selector = { kind: "scale", scale: { denominator: scale } } as const;
+  const renditions = renditionsOf(asset.id).filter(({ rendition }) => rendition.representations[`${scale}`] !== undefined);
+  return (stages ?? season.stages.map((body) => body.stage)).flatMap((stage) => {
+    const state = middleOf(stage);
+    const made = seasonedAsset(asset, season, state);
+    if (made.representations[`${scale}`].status !== "authored") return [];
+    const query = { kind: "pose", pose: made.presentation.defaultPose } as const;
+    const standing = evaluate(made, query, selector).shapes.elevation.filter(({ shape }) => shape.role !== "ground");
+    const stem = standing.filter(({ shape }) => shape.filled && (shape.kind === "body" ? shape.of.some((id) => wood.has(id)) : wood.has(shape.id) || [shape.region ?? [], shape.regions ?? []].flat().some((id) => barked.has(id)))).map(({ rings }) => rings);
+    const top = Math.max(0, ...stem.flatMap((rings) => rings.flatMap((ring) => ring.map((point) => point.y))));
+    if (top * 1000 < SHORTEST_STEM_MM * scale) return [];
+    return renditions.flatMap(({ entry, rendition }) => {
+      const drawn = evaluate(made, query, selector, { style: entry, rendition: seasonedRendition(rendition, asset, season, state) }).shapes.elevation.filter(({ shape }) => shape.role !== "ground" && shape.mask !== true).map(({ rings }) => rings);
+      const gaps = stemGaps(stem, drawn, 0.9 * top);
+      return gaps.length === 0 ? [] : [`style ${entry.id}, stage ${stage}, 1:${scale}: no stem at ${gaps.length} heights from ${gaps[0]!.toFixed(2)} m to ${gaps.at(-1)!.toFixed(2)} m`];
+    });
+  });
+}
+
+/** 🖊️ The pen rule: no shape of a rendition states a pen thinner than prints ({@link thinPens}). */
+export const penIssues = (asset: Asset): string[] => renditionsOf(asset.id).flatMap(({ entry, rendition }) => Object.values(rendition.representations).flatMap(({ denominator, geometry }) => PLANAR_VIEWPOINTS.flatMap((view) => {
+  const thin = thinPens(geometry[view]);
+  return thin.length === 0 ? [] : [`style ${entry.id}, 1:${denominator}, ${view}: ${thin.length} pens under ${THINNEST_PEN_MM} mm: ${thin.slice(0, 5).join(", ")}`];
+})));
 
 /** 🎭️ The style rule: the plant draws in every rendition style it has. Each style draws the planar views at 1:100 in the middle of one stage, the styles spread over the year; `stages` draws every style in each of them instead. */
 export function styleIssues(asset: Asset, season: Season, stages?: readonly string[], scale: ScaleDenominator = 100): string[] {
@@ -389,7 +444,7 @@ export async function runCheck(argv: readonly string[], log: (line: string) => v
     failures.push(...seasonIssues(asset, document.season, calendar), ...swatchIssues(asset, document.season));
     if (failures.length === 0) failures.push(...greyIssues(asset, document.season, values.scale === undefined ? SCALE_DENOMINATORS : values.scale.split(",").map((s) => Number(s) as ScaleDenominator), values.stage?.split(",")));
     if (failures.length === 0) failures.push(...detachmentIssues(asset, document.season, values.scale === undefined ? SCALE_DENOMINATORS : values.scale.split(",").map((s) => Number(s) as ScaleDenominator), values.stage?.split(",")));
-    if (failures.length === 0 && values.static !== true) failures.push(...styleIssues(asset, document.season, values.stage?.split(",")), ...outlivedIssues(asset, document.season, values.stage?.split(",")));
+    if (failures.length === 0 && values.static !== true) failures.push(...styleIssues(asset, document.season, values.stage?.split(",")), ...outlivedIssues(asset, document.season, values.stage?.split(",")), ...groundedIssues(asset, document.season, values.stage?.split(",")), ...penIssues(asset));
   }
   for (const failure of failures) log(`FAIL ${failure}`);
   log(`${values.asset}: ${(bytes / 1024).toFixed(0)} kB, ${failures.length} rule failures`);

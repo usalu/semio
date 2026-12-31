@@ -129,6 +129,7 @@ pub fn render(scene: &RemodelingSnapshot, cursor: &RemodelingTransient, locale: 
     let no_mesh = say("Points are picked on the mesh. Reconstruct or import a mesh first.", "Punkte werden auf dem Netz gewählt. Zuerst ein Netz rekonstruieren oder importieren.");
     let mesh_missing = (!has_mesh).then_some(no_mesh.as_str());
     let no_cloud = say("Needs a point cloud: run a reconstruction first.", "Braucht eine Punktwolke: zuerst eine Rekonstruktion starten.");
+    let no_shape = say("Needs a mesh or a point cloud: reconstruct or import a model first.", "Braucht ein Netz oder eine Punktwolke: zuerst ein Modell rekonstruieren oder importieren.");
     let unit = cursor.align_unit.as_deref().unwrap_or("m");
     let measured = cursor.align_tool.as_deref() == Some("scale") && cursor.align_points.len() >= 6;
     let unpicked = say("Pick the two points first.", "Zuerst die zwei Punkte wählen.");
@@ -158,7 +159,7 @@ pub fn render(scene: &RemodelingSnapshot, cursor: &RemodelingTransient, locale: 
     let crop_blocked = region_missing.or(mesh_missing);
     let crop = ui_value_map([("field", ui_value_text("operation")?), ("value", ui_value_text("crop")?)])?;
     let mut region = vec![
-        button("remodeling-align.region.propose", &say("Propose region", "Arbeitsbereich vorschlagen"), &say("Fits a box around the object so that the next reconstruction works only inside it.", "Legt einen Quader um das Objekt, damit die nächste Rekonstruktion nur darin arbeitet."), "proposeRegion", &say("Propose", "Vorschlagen"), None, (!has_sparse).then_some(no_cloud.as_str()))?,
+        button("remodeling-align.region.propose", &say("Propose region", "Arbeitsbereich vorschlagen"), &say("Fits a box around the object so that the next reconstruction works only inside it.", "Legt einen Quader um das Objekt, damit die nächste Rekonstruktion nur darin arbeitet."), "proposeRegion", &say("Propose", "Vorschlagen"), None, (!has_sparse && !has_mesh).then_some(no_shape.as_str()))?,
         tool_row("region", &say("Edit the box in the view", "Quader in der Ansicht bearbeiten"), &say("Shows handles to move, turn and resize the box.", "Zeigt Griffe zum Verschieben, Drehen und Skalieren."), cursor, region_missing, locale)?,
         button("remodeling-align.region.crop", &say("Choose cropping", "Zuschneiden wählen"), &say("Sets the Mesh editing tool to crop mesh and point clouds to this box; start it there to apply, one undo restores.", "Stellt die Netzbearbeitung auf Zuschneiden von Netz und Punktwolken ein; dort starten, ein Rückgängig stellt wieder her."), "setMeshEdit", &say("Choose", "Wählen"), Some(crop), crop_blocked)?,
         button("remodeling-align.region.clear", &say("Remove region", "Arbeitsbereich entfernen"), &say("The whole scene is used again.", "Wieder die ganze Szene verwenden."), "clearRegion", &say("Remove", "Entfernen"), None, region_missing)?,

@@ -1,0 +1,5 @@
+{
+  "variant": "raster",
+  "pluginId": "raster",
+  "app": "s.raster.raster@1/*#editor"
+}

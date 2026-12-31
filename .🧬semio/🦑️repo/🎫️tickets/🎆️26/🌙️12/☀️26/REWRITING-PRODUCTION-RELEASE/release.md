@@ -167,3 +167,7 @@ The latest canonical Rewriting build verified its held snapshot and all 31 plann
 Product receipt routing now uses the original machine workspace issued to the caller. Focused shared publisher, native-transpile, descriptor emitter, component model and WASM regressions passed. [Shared publisher](canvas-receipt.md), [native transpile](native-transpile-release-receipt.md), [OS product producers](os-product-receipt-custody.md), and [WASM publication](wasm-receipt.md)
 
 The native all-component descriptor generator verified its 17-task plan. Its emitter compilation exposed and then passed the missing causal comparison and caller lifetime failures after authenticated source recovery. The emitter has produced its Rust artifacts and is verifying retained claims. Component descriptor publication, a fresh Rewriting build, browser acceptance and Pages promotion remain pending. [Descriptor inventory](DESCRIPTOR-CHECK.md), [source recovery](retained-transition-comparison.md), and [disk and fleet evidence](descriptor-build-storage.md)
+
+## December 30 scoped release execution
+
+The scoped native site driver produced the optimized Trinity component from a held source capture and completed the descriptor step. Follow the [native release attempt](native-release-attempt.md) for run provenance, browser bundle, candidate testing, and Pages promotion. The canonical all-component descriptor route remains separately tracked in [mapping custody](mapping-custody-current.md).

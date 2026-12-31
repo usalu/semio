@@ -19,16 +19,16 @@ test("the instance itself, another document and no session hold nothing", () => 
 });
 
 test("the detached archive is the instance's own encoded archive", async () => {
-  const bytes = await readDetachedDocumentArchiveV1({ readAppDocumentArchive: async () => pack(7), readAppDocumentIdentity: async (id) => ({ app_instance_id: id, parent_document_id: "x" }) }, 4, "x");
+  const bytes = await readDetachedDocumentArchiveV1({ readAppDocumentArchive: async () => pack(7), readAppDocumentIdentity: async (id) => ({ app_instance_id: id, parent_document_id: "x" }) }, 4, "x", new AbortController().signal, () => true);
   expect(bytes).toEqual(encodeDocumentArchiveBytes(pack(7)));
 });
 
 test("an identity that changes during the read yields no archive", async () => {
   let reads = 0;
-  const bytes = await readDetachedDocumentArchiveV1({ readAppDocumentArchive: async () => pack(7), readAppDocumentIdentity: async (id) => ({ app_instance_id: id, parent_document_id: ++reads === 1 ? "x" : "y" }) }, 4, "x");
+  const bytes = await readDetachedDocumentArchiveV1({ readAppDocumentArchive: async () => pack(7), readAppDocumentIdentity: async (id) => ({ app_instance_id: id, parent_document_id: ++reads === 1 ? "x" : "y" }) }, 4, "x", new AbortController().signal, () => true);
   expect(bytes).toBeNull();
 });
 
 test("a plugin without readers is refused by name", async () => {
-  await expect(readDetachedDocumentArchiveV1({}, 4, "x")).rejects.toThrow("document-backbone.archive-reader-unavailable");
+  await expect(readDetachedDocumentArchiveV1({}, 4, "x", new AbortController().signal, () => true)).rejects.toThrow("document-backbone.archive-reader-unavailable");
 });

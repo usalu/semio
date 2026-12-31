@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "owner": "✏️s/🔌️plugins/🪺️nest/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/✂️truncate-linear-stage",
+  "semanticKind": "truncate-linear-stage",
+  "displayName": "Truncate Linear Stage",
+  "emoji": "✂",
+  "aggregateVariant": "TruncateLinearStage",
+  "payloadSchema": "🧬️schema/🔣️.json",
+  "textOpcode": "truncate-linear-stage",
+  "binaryTag": null,
+  "invertibility": "explicit-mutation",
+  "diffParticipation": "detect",
+  "outcomeClasses": [
+    "applied",
+    "no-op",
+    "rejected"
+  ],
+  "composition": "atomic",
+  "editable": false,
+  "requiredLanguageSurfaces": [
+    "rust",
+    "json-schema",
+    "text",
+    "binary"
+  ]
+}

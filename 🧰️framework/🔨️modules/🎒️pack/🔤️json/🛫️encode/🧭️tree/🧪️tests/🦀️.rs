@@ -1070,3 +1070,61 @@ drop(cursor);
 for _ in 0..100_000{if source.terminal_is_empty(){break;}let demand=source.next_close_demand(wide.maximum_copy_bytes).unwrap();let grant=RetainedCloneGrant{maximum_items:wide.maximum_items,maximum_copy_bytes:demand.copy_bytes.max(1),maximum_capacity_bytes:demand.capacity_bytes,maximum_release_bytes:demand.release_bytes,maximum_depth:demand.depth.max(1)};crate::fp(grant,|e|source.close_step(e.grant().maximum_copy_bytes,e)).result.unwrap();}
 assert!(source.terminal_is_empty());
 }
+
+#[derive(semio_framework_value::RetireOwned)]
+struct PrefixedOctetFixture { prefix: String, bytes: Vec<u8> }
+
+impl ArtifactCanonicalJsonTree for PrefixedOctetFixture {
+ fn canonical_tree_node(&self) -> Result<Node<'_>, ValueError> {
+  Ok(Node::Text(ArtifactCanonicalJsonText::PrefixedOctets { prefix: &self.prefix, source: crate::ArtifactCanonicalOctetSource::Slice(&self.bytes) }))
+ }
+}
+
+#[test]
+fn canonical_tree_streams_prefixed_octets_and_closes_at_cancelled_frontiers() {
+ crate::warm();
+ let fixture: serde_json::Value = serde_json::from_str(crate::text("🛫️encode/🔤️text/🧪️tests/🧫️fixtures/prefixed-octets.json")).unwrap();
+ for row in fixture["cases"].as_array().unwrap() {
+  let prefix = row["prefix"].as_str().unwrap();
+  let bytes: Vec<u8> = serde_json::from_value(row["bytes"].clone()).unwrap();
+  let expected = row["json"].as_str().unwrap().as_bytes();
+  for width in [1, 7, 64] {
+   for pause in [None, Some(PrettyCancellation::Turn(0)), Some(PrettyCancellation::Turn(3)), Some(PrettyCancellation::AfterFirstOutput)] {
+    let output = pretty_fixture_bytes(PrefixedOctetFixture { prefix: prefix.into(), bytes: bytes.clone() }, false, pause, width);
+    if pause.is_none() { assert_eq!(output, expected); } else { assert_eq!(output, &expected[..output.len()]); }
+   }
+  }
+ }
+}
+
+#[derive(semio_framework_value::RetireOwned)]
+struct SyntheticBufferFixture { byte_length: u64, uri: PrefixedOctetFixture }
+
+impl ArtifactCanonicalJsonTree for SyntheticBufferFixture {
+ fn canonical_tree_node(&self) -> Result<Node<'_>, ValueError> { Ok(Node::Object(2)) }
+ fn canonical_tree_key(&self, ordinal: usize) -> Result<ArtifactCanonicalJsonText<'_>, ValueError> {
+  match ordinal { 0 => Ok("byteLength".into()), 1 => Ok("uri".into()), _ => Err(refusal("fixture key absent")) }
+ }
+ fn canonical_tree_child(&self, ordinal: usize) -> Result<&dyn ArtifactCanonicalJsonTree, ValueError> {
+  match ordinal { 0 => Ok(&self.byte_length), 1 => Ok(&self.uri), _ => Err(refusal("fixture child absent")) }
+ }
+}
+
+#[test]
+fn canonical_tree_reborrows_owned_synthetic_buffer_fields_and_cancels() {
+ crate::warm();
+ let fixture: serde_json::Value = serde_json::from_str(crate::text("🛫️encode/🔤️text/🧪️tests/🧫️fixtures/prefixed-octets.json")).unwrap();
+ for row in fixture["cases"].as_array().unwrap() {
+  let prefix = row["prefix"].as_str().unwrap();
+  let bytes: Vec<u8> = serde_json::from_value(row["bytes"].clone()).unwrap();
+  let uri: serde_json::Value = serde_json::from_str(row["json"].as_str().unwrap()).unwrap();
+  let expected = serde_json::to_string_pretty(&serde_json::json!({ "byteLength": bytes.len(), "uri": uri })).unwrap();
+  for width in [1, 7, 64] {
+   for pause in [None, Some(PrettyCancellation::Turn(0)), Some(PrettyCancellation::Turn(17)), Some(PrettyCancellation::AfterFirstOutput)] {
+    let input = SyntheticBufferFixture { byte_length: bytes.len() as u64, uri: PrefixedOctetFixture { prefix: prefix.into(), bytes: bytes.clone() } };
+    let output = pretty_fixture_bytes(input, false, pause, width);
+    if pause.is_none() { assert_eq!(output, expected.as_bytes()); } else { assert_eq!(output, &expected.as_bytes()[..output.len()]); }
+   }
+  }
+ }
+}

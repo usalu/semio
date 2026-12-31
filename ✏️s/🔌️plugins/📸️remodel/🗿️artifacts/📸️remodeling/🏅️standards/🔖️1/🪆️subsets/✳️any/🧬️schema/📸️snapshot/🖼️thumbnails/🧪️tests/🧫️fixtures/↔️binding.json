@@ -1,0 +1,39 @@
+{
+  "cases": [
+    {
+      "name": "first",
+      "current": "source-a",
+      "existing": null,
+      "candidate": "failed-a",
+      "expected": "insert"
+    },
+    {
+      "name": "replay",
+      "current": "source-a",
+      "existing": "failed-a",
+      "candidate": "failed-a",
+      "expected": "unchanged"
+    },
+    {
+      "name": "conflict",
+      "current": "source-a",
+      "existing": "failed-a",
+      "candidate": "failed-b",
+      "expected": "conflict"
+    },
+    {
+      "name": "stale",
+      "current": "source-b",
+      "existing": null,
+      "candidate": "failed-a",
+      "expected": "stale"
+    },
+    {
+      "name": "missing-source",
+      "current": null,
+      "existing": null,
+      "candidate": "failed-a",
+      "expected": "stale"
+    }
+  ]
+}

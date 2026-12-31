@@ -1,6 +1,7 @@
 {
   "ordinaryPageBytes": 4096,
   "maximumAdmissionBytes": 262144,
+  "largeRetirementBytes": 1572864,
   "maximumItems": 1,
   "workFuel": 1,
   "allocationBytes": [

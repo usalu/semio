@@ -1,0 +1,13 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🟦️.ts
+@@ -1485,7 +1485,7 @@
+    if(decision.action==="backoff"&&remaining<=0)continue;
+    if(decision.code==="stage-held"||decision.action==="idle"&&skipped.length>0){
+-    const sight=():string=>JSON.stringify([readyCarriedProbesV1({proof:proven(),own:ports.probes?.(),now:ports.now(),generation:ports.generation?.()}),ports.probeRound?.()?.atMs]);
+-    const until=ports.now()+remaining,seen=JSON.stringify(holds),sighted=hold===undefined?"":sight();
+-    while(!signal.aborted&&ports.draining?.()!==true&&ports.now()<until&&JSON.stringify(ports.holds?.()??[])===seen&&(hold===undefined||sight()===sighted)){await ports.sleep(Math.min(until-ports.now(),P.statusHeartbeatMilliseconds),signal);if(!signal.aborted&&ports.now()<until)ports.status.heartbeat?.();}
++    const sight=(answers:ReturnType<NonNullable<ReadyPortsV1["probes"]>>,finishedMs:number|undefined):string=>JSON.stringify([readyCarriedProbesV1({proof:proven(),own:answers,now:ports.now(),generation:ports.generation?.()}),finishedMs]);
++    const until=ports.now()+remaining,seen=JSON.stringify(holds),sighted=hold===undefined?"":sight(own,round?.atMs);
++    while(!signal.aborted&&ports.draining?.()!==true&&ports.now()<until&&JSON.stringify(ports.holds?.()??[])===seen&&(hold===undefined||sight(ports.probes?.(),ports.probeRound?.()?.atMs)===sighted)){await ports.sleep(Math.min(until-ports.now(),P.statusHeartbeatMilliseconds),signal);if(!signal.aborted&&ports.now()<until)ports.status.heartbeat?.();}
+     continue;
+    }

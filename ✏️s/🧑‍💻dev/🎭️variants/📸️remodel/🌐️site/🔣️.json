@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "title": { "en": "Remodel", "de": "Remodel" },
+  "purpose": {
+    "en": "Reconstruct and edit 3D models from photographs in your browser.",
+    "de": "Rekonstruiere und bearbeite 3D-Modelle aus Fotos im Browser."
+  },
+  "icon": "icon.svg",
+  "budgetBytes": 300000000,
+  "staticLocalStorage": true,
+  "editors": [
+    {
+      "variant": "remodel",
+      "name": { "en": "Remodel", "de": "Remodel" },
+      "purpose": {
+        "en": "Reconstruct and edit 3D models from photographs.",
+        "de": "Rekonstruiere und bearbeite 3D-Modelle aus Fotos."
+      },
+      "picture": "model.svg"
+    }
+  ]
+}

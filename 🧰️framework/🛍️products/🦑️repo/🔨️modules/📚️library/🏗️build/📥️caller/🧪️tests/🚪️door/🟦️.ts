@@ -26,3 +26,4 @@ test("The refused commands are exactly the first positional words an independent
 test("Commands outside the repo entry (build, test) are not judged by the repo catalogue",async()=>{
  await expect(createBuildBootstrapCapabilitiesV1(root,["build"],environment())).resolves.toBeObject();
 });
+

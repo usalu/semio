@@ -1,0 +1,11 @@
+{
+  "title": "Cancellation of a process tree",
+  "description": "🌳️ Cancelling a run leaves no process of its three levels behind, whichever level ignores the first signal. A level is 1 (the started process) to 3; 0 ignores nothing. needsKill says whether the declared grace has to end before the tree is gone.",
+  "levels": 3,
+  "cases": [
+    { "name": "every level ends on the first signal", "deaf": 0, "needsKill": false },
+    { "name": "the started process ignores it", "deaf": 1, "needsKill": true },
+    { "name": "the middle process ignores it", "deaf": 2, "needsKill": true },
+    { "name": "the deepest process ignores it", "deaf": 3, "needsKill": true }
+  ]
+}

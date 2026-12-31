@@ -1,11 +1,11 @@
-//! 🚚️ `move-placements`: Upserts placements by `(partId, copy)` as one history entry; rows naming a missing part or container copy are skipped.
+//! 🚚️ `move-placements`: Upserts placements by `(partId, copy)` as one history entry; open gesture rows without a target leave no document change.
 
 use crate::diff::Nest3dDiff;
 use crate::schema::snapshot::{Nest3dSnapshot, Placement3d};
 use protocol::{MutationKind, SemanticDescriptor};
 use semio_framework_value_derive::{FromValue, ToValue};
 
-/// 🚚️ Upserts placements by `(partId, copy)` as one history entry; rows naming a missing part or container copy are skipped.
+/// 🚚️ Upserts placements by `(partId, copy)` as one history entry; open gesture rows without a target leave no document change.
 #[derive(Clone, Debug, PartialEq, ToValue, FromValue, dsl::MutationLeaf, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetainedClone, semio_framework_value::NativeReceive)]
 #[canonical_json(owner = semio_framework_pack_json)]
 #[value(rename_all = "camelCase")]

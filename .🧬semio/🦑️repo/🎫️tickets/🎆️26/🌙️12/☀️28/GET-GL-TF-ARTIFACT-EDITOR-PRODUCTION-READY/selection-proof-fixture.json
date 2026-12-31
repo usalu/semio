@@ -1,0 +1,224 @@
+{
+  "cases": [
+    {
+      "name": "promoted-valid",
+      "source": "lease-a",
+      "issuerSource": "lease-a",
+      "revision": "r1",
+      "issuerRevision": "r1",
+      "format": "glb",
+      "required": true,
+      "buffers": [
+        {
+          "declared": 8,
+          "uri": null,
+          "fallback": true,
+          "bytes": []
+        },
+        {
+          "declared": 3,
+          "uri": null,
+          "fallback": false,
+          "bytes": [
+            1,
+            2,
+            3
+          ]
+        }
+      ],
+      "claimedPrimary": 1,
+      "claimedPlaceholders": [
+        true,
+        false
+      ],
+      "result": "accept",
+      "bin": 1
+    },
+    {
+      "name": "mismatched-primary",
+      "source": "lease-a",
+      "issuerSource": "lease-a",
+      "revision": "r1",
+      "issuerRevision": "r1",
+      "format": "glb",
+      "required": true,
+      "buffers": [
+        {
+          "declared": 8,
+          "uri": null,
+          "fallback": true,
+          "bytes": []
+        },
+        {
+          "declared": 3,
+          "uri": null,
+          "fallback": false,
+          "bytes": [
+            1,
+            2,
+            3
+          ]
+        }
+      ],
+      "claimedPrimary": 0,
+      "claimedPlaceholders": [
+        true,
+        false
+      ],
+      "result": "primary-mismatch"
+    },
+    {
+      "name": "wrong-source",
+      "source": "lease-b",
+      "issuerSource": "lease-a",
+      "revision": "r1",
+      "issuerRevision": "r1",
+      "format": "glb",
+      "required": false,
+      "buffers": [
+        {
+          "declared": 1,
+          "uri": null,
+          "fallback": false,
+          "bytes": [
+            1
+          ]
+        }
+      ],
+      "claimedPrimary": null,
+      "claimedPlaceholders": [
+        false
+      ],
+      "result": "source-mismatch"
+    },
+    {
+      "name": "wrong-revision",
+      "source": "lease-a",
+      "issuerSource": "lease-a",
+      "revision": "r2",
+      "issuerRevision": "r1",
+      "format": "glb",
+      "required": false,
+      "buffers": [
+        {
+          "declared": 1,
+          "uri": null,
+          "fallback": false,
+          "bytes": [
+            1
+          ]
+        }
+      ],
+      "claimedPrimary": null,
+      "claimedPlaceholders": [
+        false
+      ],
+      "result": "source-mismatch"
+    },
+    {
+      "name": "missing-declared-first",
+      "source": "lease-a",
+      "issuerSource": "lease-a",
+      "revision": "r1",
+      "issuerRevision": "r1",
+      "format": "glb",
+      "required": false,
+      "buffers": [
+        {
+          "declared": 3,
+          "uri": null,
+          "fallback": false,
+          "bytes": null
+        }
+      ],
+      "claimedPrimary": null,
+      "claimedPlaceholders": [
+        false
+      ],
+      "result": "missing-resource"
+    },
+    {
+      "name": "placeholder-with-bytes",
+      "source": "lease-a",
+      "issuerSource": "lease-a",
+      "revision": "r1",
+      "issuerRevision": "r1",
+      "format": "json",
+      "required": true,
+      "buffers": [
+        {
+          "declared": 1,
+          "uri": null,
+          "fallback": true,
+          "bytes": [
+            9
+          ]
+        }
+      ],
+      "claimedPrimary": null,
+      "claimedPlaceholders": [
+        true
+      ],
+      "result": "placeholder-mismatch"
+    },
+    {
+      "name": "placeholder-missing-bytes",
+      "source": "lease-a",
+      "issuerSource": "lease-a",
+      "revision": "r1",
+      "issuerRevision": "r1",
+      "format": "json",
+      "required": true,
+      "buffers": [
+        {
+          "declared": 3,
+          "uri": null,
+          "fallback": true,
+          "bytes": null
+        }
+      ],
+      "claimedPrimary": null,
+      "claimedPlaceholders": [
+        true
+      ],
+      "result": "placeholder-mismatch"
+    },
+    {
+      "name": "bufferless-glb",
+      "source": "lease-a",
+      "issuerSource": "lease-a",
+      "revision": "r1",
+      "issuerRevision": "r1",
+      "format": "glb",
+      "required": false,
+      "buffers": [],
+      "claimedPrimary": null,
+      "claimedPlaceholders": [],
+      "result": "accept",
+      "bin": null
+    },
+    {
+      "name": "zero-byte-bin",
+      "source": "lease-a",
+      "issuerSource": "lease-a",
+      "revision": "r1",
+      "issuerRevision": "r1",
+      "format": "glb",
+      "required": false,
+      "buffers": [
+        {
+          "declared": 0,
+          "uri": null,
+          "fallback": false,
+          "bytes": []
+        }
+      ],
+      "claimedPrimary": null,
+      "claimedPlaceholders": [
+        false
+      ],
+      "result": "accept",
+      "bin": 0
+    }
+  ]
+}

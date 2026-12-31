@@ -197,7 +197,8 @@ export function parseBuildInvocationV1(args:readonly string[],environment:NodeJS
   requireBuildBackendIdV1(tool);
   readWorkerSwitchV1(workers);
   const request=buildOperationArgumentsV1(selected),boundary=request.indexOf("--"),head=request.slice(0,boundary<0?undefined:boundary),placement=head.map((word,index)=>({word,index})).filter(row=>row.word==="--compiler-placement"||row.word.startsWith(placementSchema.definitions.Protocol.const.prefix));
-  if(placement.length&&(request[0]!=="run"||placement.length!==1||placement[0]!.index<2||placement[0]!.word!==placementSchema.definitions.Protocol.const.flag))throw refuseBuildV1("invalid","selection.unsupported-build-option",{argument:placement[0]!.word});
+  const dependencyEnsure=request.length===3&&request[0]==="dependencies"&&request[1]==="ensure";
+  if(placement.length&&((request[0]!=="run"&&!dependencyEnsure)||placement.length!==1||placement[0]!.index<2||placement[0]!.word!==placementSchema.definitions.Protocol.const.flag))throw refuseBuildV1("invalid","selection.unsupported-build-option",{argument:placement[0]!.word});
   const planned=placement.length?request.filter((_,index)=>index!==placement[0]!.index):request;
   return {tool,args:planned,...(placement.length?{launchArgs:request}:{}),...(graph.explicit?{graphPolicy:graph.policy}:{}),...(workers?{workers:workers as "on"|"off"}:{})};
 }

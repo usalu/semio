@@ -1,3 +1,4 @@
+import { appFindV1, keybindingControlIdV1 } from "../../../../../../../../../🔨️modules/🛂️manifest/⌨️shortcuts/🟦️.ts";
 import { localizedLabelTextV1 } from "../../📣️replay-refusal/🟦️.ts";
 import { quiesceSessionWorkV1 } from "../../🔀️surface-switch/🟦️.ts";
 import { announceV1, historyAnnouncementV1 } from "../../../📢️announce/🟦️.ts";
@@ -13,7 +14,9 @@ import { ownedCallerViewContextV1 } from "../../📨️program-invocation/🟦�
  *
  * 🧱️ Child module of {@link ../🟦️.ts | useShellActions}: the body of the shell input funnel (`onAction`) after its ledger entry is issued, moved verbatim. */
 import { shellDialogSessionIsCurrentV1, type ShellDialogOriginV1 } from "../../🗨️dialog-origin/🟦️.ts";
-import { type ActionDispatchLifecycleV1, SURFACE_FAULT_CODES, RECORD_TUTORIAL_ACTION_ID, resolveWindowActions, SET_ACTIVE_TOOL_ACTION_ID, SET_ACTIVE_UTILITY_ACTION_ID, EXPORT_ARTIFACT_DOCUMENT_ACTION_ID, EXPORT_MEDIA_FILE_ACTION_ID, EXPORT_SNAPSHOT_FILE_ACTION_ID, FOCUS_ROW_CONTROL_ACTION_ID, NODE_GRAPH_FIT_ACTION_ID, FOCUS_WINDOW_ACTION_ID, IMPORT_ARTIFACT_DOCUMENT_ACTION_ID, START_INTRODUCTION_ACTION_ID, START_TUTORIAL_ACTION_ID, hostArmedViewContext } from "@semio-tech/framework";
+import { type ActionDispatchLifecycleV1, SURFACE_FAULT_CODES, RECORD_TUTORIAL_ACTION_ID, resolveModeTools, resolveWindowActions, SET_ACTIVE_TOOL_ACTION_ID, SET_ACTIVE_UTILITY_ACTION_ID, EXPORT_ARTIFACT_DOCUMENT_ACTION_ID, EXPORT_MEDIA_FILE_ACTION_ID, EXPORT_SNAPSHOT_FILE_ACTION_ID, FOCUS_ROW_CONTROL_ACTION_ID, NODE_GRAPH_FIT_ACTION_ID, FOCUS_WINDOW_ACTION_ID, IMPORT_ARTIFACT_DOCUMENT_ACTION_ID, START_INTRODUCTION_ACTION_ID, START_TUTORIAL_ACTION_ID, hostArmedViewContext } from "@semio-tech/framework";
+import { chooseClipboardSourceV1 } from "../../🧭️open-with/🟦️.tsx";
+import { focusWindowFindV1 } from "../../🔎️app-find/🟦️.ts";
 import { FRAMEWORK_SYNC_CONTROLLER_ID } from "@semio-tech/framework/backbone";
 import { TOOL_RUN_START_ACTION_ID } from "@semio-tech/framework/tool-run";
 import { guestWindowIdV1, windowProgramGoneV1, programHistoryKeyV1, programHistoryProjectionV1 } from "../../🪟️spawned-program/🟦️.ts";
@@ -32,9 +35,9 @@ import { appFaultNoticeV1 } from "../../../🛠️ShellHelpers/🛣️route-and-
 import { checkinSubmitMessageV1 } from "../../../🛠️ShellHelpers/🧾️transfer-checkin-tutorial/🟦️.ts";
 import { documentTooLargeLabelV1, isViewOnlyV1 } from "../../../🛠️ShellHelpers/💾️saved-state/📏️document-size/🟦️.ts";
 import { FRAMEWORK_CHECKIN_CONTROLLER_ID, viewerReadOnlyNoticeText } from "../../../🛠️ShellHelpers/🏷️labels/🟦️.tsx";
-import { externalTextFragment, fragmentTextLane, isWorkspaceClipboardAction, pasteActionWithRetainedFragment, readOwnedSystemClipboardText, settledSystemClipboardPublication } from "../../../🛠️ShellHelpers/🪟️window-panes/📋️clipboard-activation/🟦️.ts";
+import { chooseOwnedClipboardSourceV1, externalTextFragment, fragmentTextLane, isWorkspaceClipboardAction, pasteActionWithRetainedFragment, readOwnedSystemClipboardText, settledSystemClipboardPublication } from "../../../🛠️ShellHelpers/🪟️window-panes/📋️clipboard-activation/🟦️.ts";
 import { acceptsDroppedSetMemberV1, DROPPED_FILE_ARG, droppedFileImportEffectV1, droppedSetMaximumV1, fileDropPortV1, withDroppedPickV1 } from "../../../🛠️ShellHelpers/🛬️file-drop-port/🟦️.ts";
-import { MEDIA_SIZE_REFUSED_CODE_V1, mediaClipboardNoticeCodeV1, mediaClipboardNoticeTextV1, mediaClipboardPortsV1, pastedMediaImportEffectV1, readClipboardMediaV1, routeMediaFilesV1, SYSTEM_MEDIA_ARG, SYSTEM_MEDIA_PLACE_ARG, takePastedMediaV1, type MediaClipboardNoticeV1 } from "../../../🛠️ShellHelpers/🖼️media-clipboard/🟦️.ts";
+import { MEDIA_SIZE_REFUSED_CODE_V1, mediaClipboardNoticeCodeV1, mediaClipboardNoticeTextV1, mediaClipboardPortsV1, pastedMediaImportEffectV1, readClipboardMediaV1, routeMediaFilesV1, SYSTEM_MEDIA_ARG, SYSTEM_MEDIA_PLACE_ARG, SYSTEM_PASTE_CHOICE_ARG, takeOfferedSystemPasteV1, takePastedMediaV1, type MediaClipboardNoticeV1 } from "../../../🛠️ShellHelpers/🖼️media-clipboard/🟦️.ts";
 import { mediaPasteTakesTextV1, SVG_MEDIA_TYPE_V1 } from "../../../🛠️ShellHelpers/🖼️media-clipboard/🧭️route/🟦️.ts";
 import { pasteSurfacePointV1 } from "../../../🛠️ShellHelpers/📍️surface-point/🟦️.ts";
 import { documentTransferNoticeTextV1 } from "../../../🛠️ShellHelpers/🧾️transfer-checkin-tutorial/🟦️.ts";
@@ -47,11 +50,11 @@ import { handleFocusWindowAction } from "./🎯️focus-window/🟦️.ts";
 import { handleFitGraphAction } from "./🔲️fit-graph/🟦️.ts";
 import { toolRunStartWindowV1, toolRunWindowsOfV1 } from "../../../🛠️ShellHelpers/⏯️tool-run-window/🟦️.ts";
 import { handleSetActiveToolAction, handleSetActiveUtilityAction } from "./🧰️utility-and-tool-activation/🟦️.ts";
-import { handleRecoveryAction, handleSetActivePanelTabAction, handleSyncCardAction, handleWorldNavigationAction } from "./🔄️recovery-navigation-sync-and-panel-actions/🟦️.ts";
+import { handleAppFindAction, handleRecoveryAction, handleSetActivePanelTabAction, handleSyncCardAction, handleWorldNavigationAction } from "./🔄️recovery-navigation-sync-and-panel-actions/🟦️.ts";
 import { buildDispatchViewState, dispatchProgramKey, resolveDispatchTarget, routeRemoteUndo, windowlessInputV1 } from "./🎯️dispatch-target-and-view-state/🟦️.ts";
 import { typedOperationCancellationActionV1 } from "../../🏁️operation-settle/🟦️.ts";
 import { dispatchDirectBrowserActorAction, dispatchProgramAction } from "./🚀️program-dispatch/🟦️.ts";
-import { declaredProgramCommandV1, performShellOwnedTransferV1, programVerbV1, shellPerformsDocumentTransferV1, shellPerformsNaturalFileTransferV1, withDeclaredCommandAddressV1 } from "../../📨️program-invocation/🟦️.ts";
+import { declaredProgramCommandV1, performShellOwnedTransferV1, programDispatchOwnerV1, programVerbV1, shellPerformsDocumentTransferV1, shellPerformsNaturalFileTransferV1, withDeclaredCommandAddressV1 } from "../../📨️program-invocation/🟦️.ts";
 import { DOCUMENT_LOADING_CODE_V1, documentLoadWaitPolicyV1, passiveCameraLoadCancellationV1 } from "../../⏳️document-load-gate/🟦️.ts";
 
 /** 🖱️ World gestures the host emits unconditionally; a program that declares no owner for one (a read-only viewer without a selection) refuses it as a quiet ledger entry, never a console fault. */
@@ -61,7 +64,7 @@ const UNOWNED_WORLD_GESTURE_ACTION_IDS_V1: ReadonlySet<string> = new Set(["world
 const HISTORY_WAITS_FOR_EDITS_MS = 800;
 
 /** 🚦️ Runs one shell input through the funnel stages and answers its ledger outcome; a throw is mapped by the caller. */
-export async function runShellInput({ clipboardFragmentRef, primaryPluginId, dispatch, reloadPlugin, uninstallPlugin, session, hubIdentityGateRef, showTransientNoticeRef, uiLocaleRef, hubIdentitySettleRef, spawnedIdsRef, panel, loadedPlugins, extraWindowInstancesRef, captureDialogOrigin, isCurrentDialogOrigin, captureEffectOwner, startTutorialRef, toggleTutorialRecordingRef, tutorialPlayingRef, tutorialDrivenRef, tutorialRecordingRef, tutorialRecorderRef, completeIntroductionInteraction, activeWindowIdRef, activeUtilityByWindowIdRef, writeUtilityRegister, writeToolRegister, uiTerminologyRef, applyHistoryPatch, applyLeftoverInteractionView, isCurrentEffectOwner, applyHostEffects, dispatchCheckpointRef, browseSyncBackbonePath, syncCardKind, syncDraftPath, attachSyncTarget, detachSyncBackbone, hostMode, hostControllerId, spacePrograms, spawnProgram, hostApp, updateSpacePanel, mobile, inferenceHistoryByRuntimeKeyRef, openDocumentSessionsRef, historyCanUndo, localHistoryOrderRef, verifiedSessionAuthorityRef, ensureBackboneWorker, directBrowserActorForSession, dropForSealedInstance, uiLocale, uiTerminology, identityRef, treeWindowSchedulerRef, dispatchDirectBrowserActorCommand, sessionWorkRef, historyStore, exampleOptionsRef, defaults, refreshHistorySnapshot, observeLocalInteraction, awaitOperationSettle, dropForRetiredInstance, requested, refuse, applied, entry, submittedOrigin, core, requiredOperationOwner, windowIsCurrent, onAction, propagateFailure, refusalReasonForError, lifecycle }: Pick<ShellCoreAfterShellUriAndDocuments, "clipboardFragmentRef" | "primaryPluginId" | "dispatch" | "reloadPlugin" | "uninstallPlugin" | "session" | "hubIdentityGateRef" | "showTransientNoticeRef" | "uiLocaleRef" | "hubIdentitySettleRef" | "spawnedIdsRef" | "panel" | "loadedPlugins" | "extraWindowInstancesRef" | "captureDialogOrigin" | "isCurrentDialogOrigin" | "captureEffectOwner" | "startTutorialRef" | "toggleTutorialRecordingRef" | "tutorialPlayingRef" | "tutorialDrivenRef" | "tutorialRecordingRef" | "tutorialRecorderRef" | "completeIntroductionInteraction" | "activeWindowIdRef" | "activeUtilityByWindowIdRef" | "writeUtilityRegister" | "writeToolRegister" | "uiTerminologyRef" | "applyHistoryPatch" | "applyLeftoverInteractionView" | "isCurrentEffectOwner" | "applyHostEffects" | "dispatchCheckpointRef" | "browseSyncBackbonePath" | "syncCardKind" | "syncDraftPath" | "attachSyncTarget" | "detachSyncBackbone" | "hostMode" | "hostControllerId" | "spacePrograms" | "spawnProgram" | "hostApp" | "updateSpacePanel" | "mobile" | "inferenceHistoryByRuntimeKeyRef" | "openDocumentSessionsRef" | "historyCanUndo" | "localHistoryOrderRef" | "verifiedSessionAuthorityRef" | "ensureBackboneWorker" | "directBrowserActorForSession" | "dropForSealedInstance" | "uiLocale" | "uiTerminology" | "identityRef" | "treeWindowSchedulerRef" | "dispatchDirectBrowserActorCommand" | "sessionWorkRef" | "historyStore" | "exampleOptionsRef" | "defaults" | "refreshHistorySnapshot" | "observeLocalInteraction" | "awaitOperationSettle" | "dropForRetiredInstance"> & {
+export async function runShellInput({ clipboardFragmentRef, primaryPluginId, dispatch, reloadPlugin, uninstallPlugin, session, hubIdentityGateRef, showTransientNoticeRef, uiLocaleRef, hubIdentitySettleRef, spawnedIdsRef, panel, loadedPlugins, extraWindowInstancesRef, captureDialogOrigin, isCurrentDialogOrigin, captureEffectOwner, startTutorialRef, toggleTutorialRecordingRef, tutorialPlayingRef, tutorialDrivenRef, tutorialRecordingRef, tutorialRecorderRef, completeIntroductionInteraction, activeWindowIdRef, activeUtilityByWindowIdRef, writeUtilityRegister, writeToolRegister, uiTerminologyRef, applyHistoryPatch, applyLeftoverInteractionView, isCurrentEffectOwner, applyHostEffects, dispatchCheckpointRef, browseSyncBackbonePath, syncCardKind, syncDraftPath, attachSyncTarget, detachSyncBackbone, hostMode, hostControllerId, spacePrograms, spawnProgram, hostApp, updateSpacePanel, inferenceHistoryByRuntimeKeyRef, openDocumentSessionsRef, verifiedSessionAuthorityRef, ensureBackboneWorker, directBrowserActorForSession, dropForSealedInstance, uiLocale, uiTerminology, identityRef, treeWindowSchedulerRef, dispatchDirectBrowserActorCommand, sessionWorkRef, historyStore, exampleOptionsRef, defaults, refreshHistorySnapshot, observeLocalInteraction, awaitOperationSettle, dropForRetiredInstance, requested, refuse, applied, entry, submittedOrigin, core, requiredOperationOwner, windowIsCurrent, onAction, propagateFailure, refusalReasonForError, lifecycle }: Pick<ShellCoreAfterShellUriAndDocuments, "clipboardFragmentRef" | "primaryPluginId" | "dispatch" | "reloadPlugin" | "uninstallPlugin" | "session" | "hubIdentityGateRef" | "showTransientNoticeRef" | "uiLocaleRef" | "hubIdentitySettleRef" | "spawnedIdsRef" | "panel" | "loadedPlugins" | "extraWindowInstancesRef" | "captureDialogOrigin" | "isCurrentDialogOrigin" | "captureEffectOwner" | "startTutorialRef" | "toggleTutorialRecordingRef" | "tutorialPlayingRef" | "tutorialDrivenRef" | "tutorialRecordingRef" | "tutorialRecorderRef" | "completeIntroductionInteraction" | "activeWindowIdRef" | "activeUtilityByWindowIdRef" | "writeUtilityRegister" | "writeToolRegister" | "uiTerminologyRef" | "applyHistoryPatch" | "applyLeftoverInteractionView" | "isCurrentEffectOwner" | "applyHostEffects" | "dispatchCheckpointRef" | "browseSyncBackbonePath" | "syncCardKind" | "syncDraftPath" | "attachSyncTarget" | "detachSyncBackbone" | "hostMode" | "hostControllerId" | "spacePrograms" | "spawnProgram" | "hostApp" | "updateSpacePanel" | "inferenceHistoryByRuntimeKeyRef" | "openDocumentSessionsRef" | "verifiedSessionAuthorityRef" | "ensureBackboneWorker" | "directBrowserActorForSession" | "dropForSealedInstance" | "uiLocale" | "uiTerminology" | "identityRef" | "treeWindowSchedulerRef" | "dispatchDirectBrowserActorCommand" | "sessionWorkRef" | "historyStore" | "exampleOptionsRef" | "defaults" | "refreshHistorySnapshot" | "observeLocalInteraction" | "awaitOperationSettle" | "dropForRetiredInstance"> & {
   readonly requested: ShellInputActionV1;
   readonly refuse: (reason: InputRefusalReasonV1, detail?: string, alreadyNotified?: boolean, diagnostic?: InputDiagnosticV1, draftDisposition?: InputDraftDispositionV1, level?: "warning" | "debug") => InputOutcomeV1;
   readonly applied: (commit?: InputCommitReceiptV1) => InputOutcomeV1;
@@ -98,8 +101,32 @@ export async function runShellInput({ clipboardFragmentRef, primaryPluginId, dis
   if (resolvedTarget.targetSpawnedId !== null && !modeWorkspace) return refuse("view-state-unresolved", `spawned workspace=${resolvedTarget.targetSpawnedId}`);
   const dispatchTarget = modeWorkspace ? { ...resolvedTarget, targetSession: { ...resolvedTarget.targetSession, viewState: { ...resolvedTarget.targetSession.viewState, activeModeId: modeWorkspace.activeModeId } } } : resolvedTarget;
   const addressed = withDeclaredCommandAddressV1(requestedAction, { pluginId: dispatchTarget.targetSession.pluginId, app: dispatchTarget.targetSession.app, activeModeId: dispatchTarget.targetSession.viewState.activeModeId ?? dispatchTarget.targetSession.app.defaultModeId });
-  const targetOwner = { pluginId: dispatchTarget.targetSession.pluginId, appId: dispatchTarget.targetSession.app.id };
-  const clipboard = declaredProgramCommandV1(addressed, { pluginId: targetOwner.pluginId, app: dispatchTarget.targetSession.app }) !== null && isWorkspaceClipboardAction(addressed, targetOwner);
+  const targetOwner = {
+    ...programDispatchOwnerV1(dispatchTarget.targetSession, loadedPlugins), appId: dispatchTarget.targetSession.app.id,
+    activeModeId: dispatchTarget.targetSession.viewState.activeModeId ?? dispatchTarget.targetSession.app.defaultModeId,
+  };
+  const command = declaredProgramCommandV1(addressed, targetOwner);
+  if (addressed.commandAddress && !command) return refuse("undeclared-action", "command is not declared by the active owner");
+  const commandOwner = addressed.commandAddress?.owner;
+  const modeCommandIsCurrent = () => {
+    if (!commandOwner || !("mode" in commandOwner)) return true;
+    const { targetSession, targetSpawnedId, targetContributor } = dispatchTarget;
+    const matches = (entry: { pluginId: string; appId: string; instanceId?: number }) =>
+      entry.pluginId === targetSession.pluginId && entry.appId === targetSession.app.id && entry.instanceId === targetSession.instanceId;
+    const modeId = commandOwner.mode.modeId;
+    if (targetSpawnedId !== null) {
+      const spawned = core.spawnedAppsRef.current.find(entry => entry.id === targetSpawnedId && matches(entry));
+      return spawned !== undefined && core.spawnedWorkspacesRef.current.read(spawned)?.activeModeId === modeId;
+    }
+    if (targetContributor) {
+      const contributor = [...core.contributorInstancesRef.current.values()].find(matches);
+      return contributor !== undefined && (contributor.viewState?.activeModeId ?? targetSession.app.defaultModeId) === modeId;
+    }
+    const current = core.shellStateRef.current.pluginRuntime.session;
+    return current !== null && current !== undefined && shellDialogSessionIsCurrentV1(targetSession, current)
+      && (current.viewState.activeModeId ?? current.app.defaultModeId) === modeId;
+  };
+  const clipboard = command !== null && isWorkspaceClipboardAction(addressed, targetOwner);
   if (clipboard && !windowIsCurrent()) return refuse("owner-mismatch", "clipboard command outlived its original window");
   const dropped = takePastedMediaV1((addressed.args as Readonly<Record<string, unknown>> | null | undefined)?.[DROPPED_FILE_ARG]) ?? [];
   const firstDropped = dropped[0];
@@ -115,12 +142,13 @@ export async function runShellInput({ clipboardFragmentRef, primaryPluginId, dis
     ?? heldWindow;
   const heldWindowKind = heldApp.windowKinds.find(kind => kind.id === heldWindowKindId);
   const heldKind = addressed.commandAddress
-    ? declaredProgramCommandV1(addressed, { pluginId: targetOwner.pluginId, app: heldApp })?.kind
+    ? command?.kind
     : (heldWindowKind ? resolveWindowActions(heldApp, heldWindowKind) : heldApp.actions)?.find(candidate => candidate.id === addressed.action)?.kind;
   const attachment = attachmentHoldingV1(dispatchTarget.targetSession.pluginId, dispatchTarget.targetSession.instanceId, heldKind, firstDropped !== undefined);
   if (attachment !== undefined) {
     const presented = actionOrigin?.document === null && isCurrentDialogOrigin(actionOrigin);
     await attachment;
+    if (!modeCommandIsCurrent()) return refuse("undeclared-action", "command mode is no longer active");
     if (presented) {
       actionOrigin = captureDialogOrigin(session);
       primaryActionOwner = captureEffectOwner(session, actionOrigin, entry.provenance.inputSeq);
@@ -150,11 +178,11 @@ export async function runShellInput({ clipboardFragmentRef, primaryPluginId, dis
       return applied();
     }
   }
-  const retainedFragment = clipboard ? clipboardFragmentRef.current : undefined;
+  let retainedFragment = clipboard ? clipboardFragmentRef.current : undefined;
   let systemText: string | undefined;
   let pasted = routedAction;
   if (clipboard && addressed.action === "paste") {
-    const carried = (addressed.args !== null && typeof addressed.args === "object" ? addressed.args : {}) as Readonly<Record<string, unknown>>;
+    let carried = (addressed.args !== null && typeof addressed.args === "object" ? addressed.args : {}) as Readonly<Record<string, unknown>>;
     const ports = mediaClipboardPortsV1(dispatchTarget.targetSession.app);
     const userPaste = entry.provenance.origin === "user" || entry.provenance.origin === "gesture";
     const owner = captureEffectOwner(dispatchTarget.targetSession, actionOrigin, entry.provenance.inputSeq);
@@ -165,8 +193,26 @@ export async function runShellInput({ clipboardFragmentRef, primaryPluginId, dis
     const notify = (notice: MediaClipboardNoticeV1) => showTransientNoticeRef.current(mediaClipboardNoticeTextV1(notice, uiLocaleRef.current), "warning", mediaClipboardNoticeCodeV1(notice));
     const place = carried[SYSTEM_MEDIA_PLACE_ARG] as DroppedPointV1 | undefined;
     const point = place ?? (ports.length ? pasteSurfacePointV1(core.scope.rootRef, originalWindow) : undefined);
-    let files = takePastedMediaV1(carried[SYSTEM_MEDIA_ARG]);
+    let files: readonly File[] | undefined;
     let text = typeof carried.systemText === "string" ? carried.systemText : undefined;
+    if (carried[SYSTEM_PASTE_CHOICE_ARG] === true) {
+      const captured = takeOfferedSystemPasteV1(carried[SYSTEM_MEDIA_ARG]);
+      if (captured === undefined) return refuse("owner-mismatch", "captured clipboard is no longer available");
+      const source = await chooseOwnedClipboardSourceV1(current, signal => chooseClipboardSourceV1(core.openWithPrompts, uiLocaleRef.current, signal));
+      if (!current()) return refuse("owner-mismatch", "clipboard choice outlived its original document or window");
+      if (source === null) return applied();
+      const { [SYSTEM_PASTE_CHOICE_ARG]: _choice, [SYSTEM_MEDIA_ARG]: _media, systemText: _text, ...base } = carried;
+      if (source === "retained") {
+        carried = { ...base, fragment: retainedFragment };
+        pasted = { ...addressed, args: carried };
+      } else {
+        retainedFragment = undefined;
+        files = captured.files;
+        text = captured.text;
+        carried = { ...base, ...(text === undefined ? {} : { systemText: text }) };
+        pasted = { ...addressed, args: carried };
+      }
+    } else files = takePastedMediaV1(carried[SYSTEM_MEDIA_ARG]);
     if (files === undefined && text === undefined && carried.fragment === undefined) {
       if (ports.length === 0) {
         const read = await readOwnedSystemClipboardText(current);
@@ -244,17 +290,34 @@ export async function runShellInput({ clipboardFragmentRef, primaryPluginId, dis
       } catch (error) { return refuse(current() ? "dispatch-failed" : "owner-mismatch", String(error)); }
     }
   }
+  const parsedFind = action.commandAddress ? null : appFindV1(action.action, action.args);
+  const find = parsedFind && action.controllerId === dispatchTarget.targetSession.app.controllerId
+    && dispatchTarget.targetSession.app.keybindings?.some(binding => appFindV1(binding.action.action, binding.action.args)
+      && keybindingControlIdV1(binding.action.action, binding.action.args) === keybindingControlIdV1(action.action, action.args)) ? parsedFind : null;
+  if (find && "panelTabId" in find) {
+    const root = core.scope?.rootRef.current;
+    if (!root) return refuse("view-state-unresolved", "Find panel has no mounted shell");
+    const owner = captureEffectOwner(dispatchTarget.targetSession, actionOrigin, entry.provenance.inputSeq);
+    return handleAppFindAction({ dispatch, session: dispatchTarget.targetSession, root, locate: core.resolvePanelTabLocation, current: () => root.isConnected && isCurrentEffectOwner(owner), find, refuse, applied });
+  }
   const verb = programVerbV1(action);
-  if (loadsOutsideEffectsV1(action.controllerId, verb) && refusesAgentDirectLoadV1(dispatchTarget.targetSession.pluginId, dispatchTarget.targetSession.instanceId, entry.provenance.inputSeq, () => showTransientNoticeRef.current(agentReplacementExpiredTextV1(uiLocaleRef.current), "warning"))) {
+  const documentTransfer = shellPerformsDocumentTransferV1(action, targetOwner);
+  const naturalTransfer = shellPerformsNaturalFileTransferV1(action, targetOwner);
+  if ((!action.commandAddress || documentTransfer || naturalTransfer) && loadsOutsideEffectsV1(action.controllerId, verb) && refusesAgentDirectLoadV1(dispatchTarget.targetSession.pluginId, dispatchTarget.targetSession.instanceId, entry.provenance.inputSeq, () => showTransientNoticeRef.current(agentReplacementExpiredTextV1(uiLocaleRef.current), "warning"))) {
     showTransientNoticeRef.current(agentReplacementHeldTextV1(uiLocaleRef.current), "warning");
     return refuse("not-applied", "approval.required", true);
   }
-  if (shellPerformsDocumentTransferV1(action, { pluginId: dispatchTarget.targetSession.pluginId, app: dispatchTarget.targetSession.app })) {
-    void (verb === EXPORT_ARTIFACT_DOCUMENT_ACTION_ID ? core.documentTransferRef.current.exportDocumentArchive() : core.documentTransferRef.current.importDocumentArchive());
+  if (documentTransfer) {
+    const handle = loadedPlugins.find(entry => entry.handle.pluginId === dispatchTarget.targetSession.pluginId)?.handle;
+    if (!handle) return refuse("owner-mismatch", "transfer owner is unavailable");
+    const owned = { handle, target: dispatchTarget.targetSession };
+    void (verb === EXPORT_ARTIFACT_DOCUMENT_ACTION_ID ? core.documentTransferRef.current.exportDocumentArchive(owned) : core.documentTransferRef.current.importDocumentArchive(owned));
     return applied();
   }
-  if (shellPerformsNaturalFileTransferV1(action, { pluginId: dispatchTarget.targetSession.pluginId, app: dispatchTarget.targetSession.app })) {
-    performShellOwnedTransferV1(verb, core.documentTransferRef.current, action.args);
+  if (naturalTransfer) {
+    const handle = loadedPlugins.find(entry => entry.handle.pluginId === dispatchTarget.targetSession.pluginId)?.handle;
+    if (!handle) return refuse("owner-mismatch", "transfer owner is unavailable");
+    performShellOwnedTransferV1(verb, core.documentTransferRef.current, action.args, { handle, target: dispatchTarget.targetSession });
     return applied();
   }
   if (!action.commandAddress) {
@@ -295,7 +358,7 @@ export async function runShellInput({ clipboardFragmentRef, primaryPluginId, dis
       return handleWorldNavigationAction({ extraWindowInstancesRef, completeIntroductionInteraction, session, action, applied });
     }
 
-    if (action.action === SET_ACTIVE_UTILITY_ACTION_ID || action.action === SET_ACTIVE_TOOL_ACTION_ID) {
+    if (action.action === SET_ACTIVE_UTILITY_ACTION_ID || action.action === SET_ACTIVE_TOOL_ACTION_ID || find) {
       const program = mountedProgramV1({
         session: dispatchTarget.targetSession,
         spawnedId: dispatchTarget.targetSpawnedId,
@@ -308,6 +371,27 @@ export async function runShellInput({ clipboardFragmentRef, primaryPluginId, dis
         return handleSetActiveUtilityAction({ ...shared, activeWindowIdRef, writeUtilityRegister, toolCell, windowIsCurrent, ownerProgram: program });
       }
       const pane = dispatchTarget.hostWindowId && windowIsCurrent() ? programOfWindowV1(dispatchTarget.hostWindowId, program) : undefined;
+      if (find && "toolId" in find) {
+        const hostWindowId = dispatchTarget.hostWindowId;
+        if (!pane || !hostWindowId) return refuse("owner-mismatch", "Find window is no longer mounted");
+        const kind = pane.windows.find(window => window.id === pane.guestWindowId)?.windowKindId;
+        if (kind !== find.windowKindId || !resolveModeTools(heldApp, targetOwner.activeModeId).some(tool => tool.id === find.toolId)) {
+          return refuse("undeclared-action", "Find is unavailable in this window");
+        }
+        const owner = captureEffectOwner(dispatchTarget.targetSession, actionOrigin, entry.provenance.inputSeq);
+        const before = toolCell.read();
+        const outcome = before.value === find.toolId ? applied() : await handleSetActiveToolAction({
+          ...shared, overlayRoot: core.scope?.rootRef, toolCell, focused: core.toolRegisterRef.current === toolCell, writeToolRegister,
+          action: { controllerId: action.controllerId, action: SET_ACTIVE_TOOL_ACTION_ID, args: { toolId: find.toolId, expectedGeneration: before.generation } },
+          target: pane, primaryActionOwner: owner,
+        });
+        const root = core.scope?.rootRef.current;
+        if (outcome.kind === "applied" && root) {
+          focusWindowFindV1(root, hostWindowId, find.inputIdPrefix, () => windowIsCurrent() && isCurrentEffectOwner(owner)
+            && activeWindowIdRef.current === hostWindowId && toolCell.read().value === find.toolId);
+        }
+        return outcome;
+      }
       return handleSetActiveToolAction({ ...shared, overlayRoot: core.scope?.rootRef, toolCell, focused: core.toolRegisterRef.current === toolCell, writeToolRegister, target: pane ?? program });
     }
 
@@ -344,7 +428,7 @@ export async function runShellInput({ clipboardFragmentRef, primaryPluginId, dis
     }
 
     if (action.action === "setActivePanelTab" && (action.controllerId === session.app.controllerId || (hostMode && action.controllerId === hostControllerId))) {
-      return handleSetActivePanelTabAction({ hostApp, updateSpacePanel, mobile, dispatch, session, action, refuse, applied });
+      return handleSetActivePanelTabAction({ hostApp, updateSpacePanel, dispatch, session, locate: core.resolvePanelTabLocation, action, refuse, applied });
     }
   }
 
@@ -358,16 +442,17 @@ export async function runShellInput({ clipboardFragmentRef, primaryPluginId, dis
     if (propagateFailure) throw error;
     return outcome;
   }
-  if (action.action === "undo" || action.action === "redo") await quiesceSessionWorkV1(() => core.sessionWorkRef.current.pending(targetSession.pluginId, targetSession.instanceId), { budgetMs: HISTORY_WAITS_FOR_EDITS_MS, pollMs: 15 });
-  const spokenHistory = historyAnnouncementV1(action.action, uiLocale);
-  if (spokenHistory && historyStepBlockV1(programHistoryProjectionV1(historyStore.get(), programHistoryKeyV1(targetSession), EMPTY_SHELL_HISTORY_PROJECTION_V1), action.action === "redo" ? "redo" : "undo") === null) announceV1(spokenHistory);
-  const historyCommand = action.commandAddress && declaredProgramCommandV1(action, { pluginId: targetSession.pluginId, app: targetSession.app });
-  const undoOutcome = !action.commandAddress || (historyCommand && programVerbV1(action) === "undo") ? routeRemoteUndo({ inferenceHistoryByRuntimeKeyRef, openDocumentSessionsRef, historyCanUndo: core.focusedHistoryV1().canUndo, localHistoryOrderRef, verifiedSessionAuthorityRef, ensureBackboneWorker, say: (text) => showTransientNoticeRef.current(localizedLabelTextV1(text, uiLocaleRef.current), "info"), action: { ...action, action: programVerbV1(action) }, targetSession, documentActorOwnsHistory: directBrowserActor !== null, refuse, applied }) : undefined;
+  const workspaceHistory = !commandOwner || "app" in commandOwner;
+  if (workspaceHistory && (verb === "undo" || verb === "redo")) await quiesceSessionWorkV1(() => core.sessionWorkRef.current.pending(targetSession.pluginId, targetSession.instanceId), { budgetMs: HISTORY_WAITS_FOR_EDITS_MS, pollMs: 15 });
+  if (!modeCommandIsCurrent()) return refuse("undeclared-action", "command mode is no longer active");
+  const spokenHistory = workspaceHistory ? historyAnnouncementV1(verb, uiLocale) : null;
+  if (spokenHistory && historyStepBlockV1(programHistoryProjectionV1(historyStore.get(), programHistoryKeyV1(targetSession), EMPTY_SHELL_HISTORY_PROJECTION_V1), verb === "redo" ? "redo" : "undo") === null) announceV1(spokenHistory);
+  const undoOutcome = workspaceHistory && verb === "undo" ? routeRemoteUndo({ inferenceHistoryByRuntimeKeyRef, openDocumentSessionsRef, historyStore, historyOrderByProgramRef: core.historyOrderByProgramRef, verifiedSessionAuthorityRef, ensureBackboneWorker, say: (text) => showTransientNoticeRef.current(localizedLabelTextV1(text, uiLocaleRef.current), "info"), targetSession, documentActorOwnsHistory: directBrowserActor !== null, refuse, applied }) : undefined;
   if (undoOutcome !== undefined) return undoOutcome;
   if (requiredOperationOwner !== undefined && !typedOperationCancellationOwnerIsCurrentV1(requiredOperationOwner.session, targetSession, isCurrentEffectOwner(requiredOperationOwner))) {
     return refuse("owner-mismatch", "typed operation owner is no longer current");
   }
-  const plugin = loadedPlugins.find((entry) => entry.handle.pluginId === targetSession.pluginId)?.handle;
+  const plugin = loadedPlugins.find(entry => entry.handle.pluginId === targetSession.pluginId)?.handle;
   if (!plugin) return refuse("dispatch-failed", `no loaded program for "${targetSession.pluginId}"`);
   if (dropForSealedInstance(plugin, targetSession, "action", action.action)) return refuse("instance-sealed", `${targetSession.pluginId}#${targetSession.instanceId}`);
   const actionOwner = captureEffectOwner(targetSession, actionOrigin, entry.provenance.inputSeq);
@@ -375,8 +460,7 @@ export async function runShellInput({ clipboardFragmentRef, primaryPluginId, dis
     return refuse("owner-mismatch", `effect owner is not current: target ${targetSession.pluginId}#${targetSession.instanceId}, primary ${core.shellStateRef.current.pluginRuntime.session?.pluginId}#${core.shellStateRef.current.pluginRuntime.session?.instanceId}, spawned ${JSON.stringify((panel?.spawnedApps ?? []).map((entry) => `${entry.id}:${entry.instanceId}`))}`);
   }
 
-  if (verb === EXPORT_MEDIA_FILE_ACTION_ID || verb === EXPORT_SNAPSHOT_FILE_ACTION_ID) {
-    if (action.commandAddress && declaredProgramCommandV1(action, { pluginId: targetSession.pluginId, app: targetSession.app })?.kind !== "shell") return refuse("undeclared-action", "media export command is not owned by the active app");
+  if ((verb === EXPORT_MEDIA_FILE_ACTION_ID || verb === EXPORT_SNAPSHOT_FILE_ACTION_ID) && (!action.commandAddress || ("app" in action.commandAddress.owner && command?.kind === "shell"))) {
     if (action.controllerId !== targetSession.app.controllerId) return refuse("owner-mismatch", "media export controller is not current");
     await core.documentTransferRef.current.exportMediaFile(targetSession, () => isCurrentEffectOwner(actionOwner), verb);
     return applied();
@@ -424,7 +508,6 @@ export async function runShellInput({ clipboardFragmentRef, primaryPluginId, dis
     ?? dispatchExtraInstances.find(instance => instance.id === dispatchWindowId)?.windowKindId
     ?? dispatchWindowId;
   const windowKind = targetSession.app.windowKinds.find(kind => kind.id === windowKindId);
-  const command = action.commandAddress ? declaredProgramCommandV1(action, { pluginId: targetSession.pluginId, app: targetSession.app }) : null;
   const windowAction = !action.commandAddress && windowKind ? resolveWindowActions(targetSession.app, windowKind).find(candidate => candidate.id === action.action) : undefined;
   const declaredAction = command ?? windowAction ?? (targetSession.app.actions ?? []).find(candidate => candidate.id === action.action);
   const declaredKind = declaredAction?.kind;
@@ -432,7 +515,7 @@ export async function runShellInput({ clipboardFragmentRef, primaryPluginId, dis
     return refuse("view-state-unresolved", `action=${action.action} window=${dispatchWindowId ?? ""}`);
   }
   const undeclared = action.commandAddress || windowAction ? null : undeclaredActionDiagnostic(targetSession.app.id, action.action, targetSession.app.windowKinds, windowKindId, targetSession.app.actions ?? []);
-  if (action.commandAddress && (!command || !plugin.handleCommand)) return refuse("undeclared-action", "command owner or typed command port is unavailable");
+  if (action.commandAddress && !plugin.handleCommand) return refuse("undeclared-action", "typed command port is unavailable");
   if (!action.commandAddress && undeclared && !frameworkOwnsExampleSwitch(targetSession.app.role, action.action)) {
     if (!UNOWNED_WORLD_GESTURE_ACTION_IDS_V1.has(action.action)) console.error(undeclared.message, undeclared);
     return refuse("undeclared-action", undeclared.message);
@@ -477,6 +560,7 @@ export async function runShellInput({ clipboardFragmentRef, primaryPluginId, dis
       if (waits === "defer" && await loadGate.settled(targetSession.pluginId, targetSession.instanceId, stagedSignal) === "queue-full") return refuse("queue-full", DOCUMENT_LOADING_CODE_V1);
     }
     if (!isCurrentEffectOwner(actionOwner) || !isCurrentDialogOrigin(actionOrigin) || uiLocaleRef.current !== uiLocale) return refuse("owner-mismatch", "staged action scope retired");
+    if (!modeCommandIsCurrent()) return refuse("undeclared-action", "command mode is no longer active");
     if (localInput && !windowIsCurrent()) return refuse("owner-mismatch", "input window was replaced");
     let actor = directBrowserActor;
     if (actor === null) {
@@ -531,9 +615,13 @@ export async function runShellInput({ clipboardFragmentRef, primaryPluginId, dis
   const result=await core.stagedActions.open({
     owner:{token:{action:action.action,window:dispatchWindowId,generation:"0",revision:originalRevision.documentRevision},locale:uiLocale,controllerId:action.controllerId},
     surface,
-    current:()=>sourceOwner.active&&isCurrentEffectOwner(actionOwner)&&isCurrentDialogOrigin(actionOrigin)&&uiLocaleRef.current===uiLocale,
+    current:()=>windowIsCurrent()&&sourceOwner.active&&isCurrentEffectOwner(actionOwner)&&isCurrentDialogOrigin(actionOrigin)&&uiLocaleRef.current===uiLocale,
     revision:()=>revisionSource.read(sourceOwner,plugin)?.documentRevision??null,
-    subscribe:listener=>revisionSource.subscribe(listener),
+    subscribe:listener=>{
+      const unsubscribeRevision=revisionSource.subscribe(listener);
+      const unsubscribeWindow=core.mountedWindowOwnersRef.subscribe(listener);
+      return()=>{unsubscribeWindow();unsubscribeRevision();};
+    },
     query:async(request,signal)=>{
       const response=await plugin.refreshUi(targetSession.instanceId,{viewState:dispatchViewState,forms:[{key,bodyKey:staged.bodyKey,contextWindowId:dispatchWindowId,stagedRequest:request}]},{signal});
       const target=response.forms?.find(target=>target.key===key);

@@ -1,0 +1,31 @@
+import { expect, test } from "bun:test";
+import { readFile } from "node:fs/promises";
+import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
+import { gltfToIfc4x3, readIfcGltfGlb, writeIfcGltfGlb } from "../gltf.ts";
+
+test("GLB snapshot records skipped unknown chunks", async () => {
+  const original = await readFile(new URL("gltf-samples/BoxInterleaved.glb", import.meta.url));
+  const extended = new Uint8Array(original.length + 12);
+  extended.set(original);
+  const header = new DataView(extended.buffer);
+  header.setUint32(8, extended.length, true);
+  header.setUint32(original.length, 4, true);
+  header.setUint32(original.length + 4, 0x12345678, true);
+  header.setUint32(original.length + 8, 0x01234567, true);
+  const ordinary = await readIfcGltfGlb(original, { batchSize: 4096 });
+  const opaque = await readIfcGltfGlb(extended, { batchSize: 4096 });
+  expect(ordinary.omittedOpaqueGlbChunks).toBe(false);
+  expect(opaque.omittedOpaqueGlbChunks).toBe(true);
+  expect(opaque.document).toEqual(ordinary.document);
+  expect(opaque.buffers).toEqual(ordinary.buffers);
+  await expect(writeIfcGltfGlb(opaque, { batchSize: 4096 })).rejects.toMatchObject({ code: "glb.opaque-chunks-omitted" });
+  const copy = await writeIfcGltfGlb(opaque, { batchSize: 4096 }, { acknowledgeOpaqueChunkOmission: true });
+  expect((await readIfcGltfGlb(copy, { batchSize: 4096 })).omittedOpaqueGlbChunks).toBe(false);
+  const converted = await gltfToIfc4x3(opaque, { batchSize: 4096 });
+  expect(converted.artifact).toBeDefined();
+  expect(converted.diagnostics.some(row => row.code === "exchange.loss" && row.message.includes("opaque GLB chunks"))).toBe(true);
+  const parsed = await new GLTFLoader().parseAsync(extended.buffer, "");
+  expect(parsed.scene.children.length).toBeGreaterThan(0);
+  const parsedCopy = await new GLTFLoader().parseAsync(copy.buffer, "");
+  expect(parsedCopy.scene.children.length).toBe(parsed.scene.children.length);
+});

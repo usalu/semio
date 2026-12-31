@@ -7,10 +7,14 @@
  */
 import type { Season } from "../../../../../../../../../🎓️teaching/🏛️architecture/🧍️staffage/🧬️schema/🍂️season/🟦️.ts";
 import type { VolumeSolid } from "../../../../../../../../../🎓️teaching/🏛️architecture/🧍️staffage/🧬️schema/🟦️.ts";
-import { add, axisSolid, blob, blossom, census, cross, facing, local, look, mul, outline, part, readPlant, rnd, SCALES, square, stage, stepped, sub, sway, tint, turn, unit, UP, writeSeason, type Dress, type Scale, type Vec } from "../kit/🟦️.ts";
+import { add, axisSolid, blob, blossom, census, cross, facing, local, look, mul, outline, part, readPlant, rnd, SCALES, square, stage, stepped, sub, sway, tint, turn, twigSolids, unit, UP, writeSeason, type Dress, type Scale, type Vec } from "../kit/🟦️.ts";
+import { woodOf } from "../r8/asset.ts";
+import { inLeaves, PRIVET } from "../r8/hedge.ts";
 import { mottle, scatter, skinOf, strew, type Skin, type Spot } from "./skin.ts";
+import { keepSwatches } from "../r8/asset.ts";
 
-const plant = readPlant("privet-hedge");
+const whole = readPlant("privet-hedge");
+const plant = { ...whole, levels: Object.fromEntries(Object.entries(whole.levels).map(([s, level]) => [s, { ...level, masses: level.masses.filter((mass) => /^(block|hedge)/u.test(mass.id)) }])) as unknown as typeof whole.levels };
 const FINE: readonly Scale[] = [50, 100, 200];
 const skins = Object.fromEntries(FINE.map((s) => [s, plant.levels[s].masses.map((m) => skinOf(plant, s, m.id, 6))])) as Record<Scale, Skin[]>;
 
@@ -22,6 +26,8 @@ function halfThickness(y: number): number {
   const [[y0, w0], [y1, w1]] = [PROFILE[i - 1]!, PROFILE[i]!];
   return w0 + ((w1 - w0) * (y - y0)) / Math.max(y1 - y0, 1e-9);
 }
+/** 🔲️ Half the thickness of the wall at a place along it: the end masses round off as super-ellipses. */
+const faceAt = (x: number, y: number): number => halfThickness(y) * (1 - Math.min(1, Math.max(0, (Math.abs(x) - 1.665) / 0.335)) ** 6) ** (1 / 6);
 /** ✂️ Whether a point lies inside the clipped wall, `inset` metres under its skin. */
 const within = (p: Vec, inset: number): boolean => Math.abs(p[0]) <= 2 - inset && p[1] >= 0.2 + inset && p[1] <= 2 - inset && Math.abs(p[2]) <= halfThickness(p[1]) - inset;
 /** 📏️ How far a ray runs from a point inside the wall to the shears, at most `most`. */
@@ -105,16 +111,17 @@ function twigwork(s: Scale, spec: { readonly everyM: number; readonly besom: num
 
 const lofts = (branches: readonly Branch[], dress: Dress): VolumeSolid[] => branches.map((b, i) => axisSolid(plant, b.bone, b.path, b.radii, dress, i + 1));
 
-/** 🪟️ The twigwork as it shows in the thinned wall: every branch laid into the long face it grows towards, a few millimetres under the skin, so that it stands before the body of the wall instead of inside it; an upright that stands in the middle of the wall goes to the face its key picks. */
-const inFace = (branches: readonly Branch[]): Branch[] => branches.map((b) => {
+/** 🪟️ The twigwork as it shows in the thinned wall: every branch laid into the long face it grows towards, a few millimetres under the skin, so that it stands before the body of the wall instead of inside it; an upright that carries branches to both faces shows in both. Every piece is as thick as the scale prints. */
+const inFace = (branches: readonly Branch[], leastM: number, both: boolean): Branch[] => branches.flatMap((b) => {
   const end = b.path[b.path.length - 1]!;
-  const side = Math.abs(end[2]) > 0.02 ? Math.sign(end[2]) : rnd(`face/${b.key}`) < 0.5 ? -1 : 1;
-  const path = b.path.map((p): Vec => { const y = Math.min(p[1], 1.975); return [Math.max(-1.97, Math.min(1.97, p[0])), y, side * (halfThickness(y) - 0.006)]; });
-  return { ...b, path, radii: b.radii.map((r) => Math.max(r, 0.0052)), out: [0, 0, side] as Vec };
+  return (both ? [-1, 1] : [Math.sign(end[2]) || 1]).map((side) => {
+    const path = b.path.map((p): Vec => { const [x, y] = [Math.max(-1.94, Math.min(1.94, p[0])), Math.min(p[1], 1.965)]; return [x, y, y < 0.21 ? p[2] : side * (faceAt(x, y) - 0.004)]; });
+    return { ...b, key: both && side > 0 ? `${b.key}/far` : b.key, path, radii: b.radii.map((r) => Math.max(r, leastM)), out: [0, 0, side] as Vec };
+  });
 });
 
 /** 🍃️ Narrow leaves in opposite pairs on the outer part of the twigs of a face: `pairs` pairs a twig on the share `share` of them, each leaf a flat body of `lengthM` lying in the face and pointing forward along its twig. */
-function pairsOn(branches: readonly Branch[], dress: Dress, lengthM: number, pairs: number, seed: string, share: number): VolumeSolid[] {
+function pairsOn(branches: readonly Branch[], dress: Dress, lengthM: number, pairs: number, seed: string, share: number, slim = 0.16): VolumeSolid[] {
   const solids: VolumeSolid[] = [];
   for (const b of branches) {
     if (rnd(`${seed}/${b.key}`) >= share) continue;
@@ -125,7 +132,10 @@ function pairsOn(branches: readonly Branch[], dress: Dress, lengthM: number, pai
       const node = add(to, mul(along, -lengthM * (0.25 + 0.95 * k)));
       const d = unit(add(mul(along, 0.74), mul(across, side * 0.67)));
       const size = lengthM * (0.8 + 0.4 * rnd(`${seed}/${b.key}/${k}/${side}`));
-      solids.push(blob(plant, b.bone, add(node, mul(d, size * 0.5)), d, b.out, [size / 2, size * 0.16, 0.0055], dress, solids.length + 1));
+      const [centre, tip] = [add(node, mul(d, size * 0.5)), add(node, mul(d, size))];
+      if (tip[1] > 1.985 || tip[1] < 0.24 || Math.abs(tip[0]) > 1.96) continue;
+      const z = faceAt(centre[0], centre[1]) - 0.002;
+      solids.push(blob(plant, b.bone, [centre[0], centre[1], b.out[2] * z], d, b.out, [size / 2, size * slim, 0.0065], dress, solids.length + 1));
     }
   }
   return solids;
@@ -191,22 +201,28 @@ const sleeves = (branches: readonly Branch[], dress: Dress, thickM: number): Vol
 const cones = (spots: readonly Spot[], dress: Dress, lengthM: readonly [number, number], widthM: number): VolumeSolid[] => spots.map((spot, i) => {
   const length = lengthM[0] + (lengthM[1] - lengthM[0]) * rnd(`${spot.key}/l`);
   const d = unit(add(spot.out, [sway(`${spot.key}/x`) * 0.2, 0, sway(`${spot.key}/z`) * 0.2]));
-  const foot = add(spot.p, mul(spot.n, -0.012));
+  const foot = add(spot.p, mul(spot.n, -0.004));
   return axisSolid(plant, spot.bone, [foot, add(foot, mul(d, length * 0.4)), add(foot, mul(d, length))], [widthM * 0.36, widthM / 2, widthM * 0.2], dress, i + 1);
 });
-/** 🟤️ Flat patches lying in the skin of the wall: leaves that turned. */
-const flecks = (spots: readonly Spot[], dress: Dress, sizeM: number): VolumeSolid[] => spots.map((spot, i) => {
-  const size = sizeM * (1 + 0.3 * rnd(`${spot.key}/s`));
-  return blob(plant, spot.bone, spot.p, square(spot.n, [sway(`${spot.key}/x`), 0.3, sway(`${spot.key}/z`)]), spot.n, [size / 2, size * 0.16, size * 0.36], dress, i + 1);
+/** 🟤️ Shoot ends that turned, lying in the skin of the wall: the silhouette of a twig end with pairs of narrow leaves, pointing up and out. */
+const flecks = (spots: readonly Spot[], dress: Dress, lengthM: number): VolumeSolid[] => spots.map((spot, i) => {
+  const length = lengthM * (0.8 + 0.5 * rnd(`${spot.key}/s`));
+  const along = square(spot.n, [sway(`${spot.key}/x`) * 0.8, 1, sway(`${spot.key}/z`) * (Math.abs(spot.n[1]) > 0.6 ? 1.6 : 0.2)]);
+  const frame = plant.frames[spot.bone]!;
+  const foot = add(add(spot.p, mul(spot.n, 0.002)), mul(along, -length / 2));
+  return { id: `${dress.prefix}-${String(i + 1).padStart(3, "0")}`, bone: spot.bone, material: dress.material, role: "body" as const, tone: dress.tone, sheet: true as const, kind: "extrude" as const, profile: shootOutline(length, length * 0.62, length / 2), plane: "xy" as const, from: -0.006, to: 0.001, transform: { translation: local(frame, foot).map((v) => Math.round(v * 1e4) / 1e4) as [number, number, number], rotation: facing(frame, along, cross(spot.n, along)) } };
 });
 
 const onTop = (faces: number) => (p: Vec, n: Vec): number => (n[1] > 0.6 ? 0.55 + 0.45 * mottle(p, 0.5, "top") : n[1] < -0.3 || Math.abs(n[0]) > 0.6 ? 0 : faces * mottle(p, 0.6, "face"));
-const flowering = (s: Scale, count: number, apartM: number) => scatter(plant, skins[s], { seed: "panicle", count, apartM, lift: 0.8, weight: onTop(0.1), inside: [] });
-const turning = (s: Scale, seed: string, count: number, apartM: number) => scatter(plant, skins[s], { seed, count, apartM, inside: [], weight: (p, n) => (n[1] < -0.3 || Math.abs(n[0]) > 0.6 ? 0 : 0.2 + 0.8 * mottle(p, 0.45, seed)) });
+/** 📍️ Places in the leafy skin of the plant, thinned by the drifts of {@link mottle}. */
+const skinPlaces = (s: Scale, seed: string, count: number, apartM: number, weight: (p: Vec, n: Vec) => number): Spot[] => (s > 100 ? scatter(plant, skins[s], { seed, count, apartM, inside: [], weight }) : inLeaves(whole, s as 50 | 100, PRIVET, seed, apartM).filter((f) => rnd(`${f.key}/keep`) < weight(f.p, f.n)).slice(0, count).map((f) => ({ ...f, axis: f.n, out: unit(add(f.n, mul(UP, 0.8))), r: 0, order: 0, exposure: 1, skin: "wall" }) as unknown as Spot));
+const flowering = (s: Scale, count: number, apartM: number) => s <= 100 ? skinPlaces(s, "panicle", 999, apartM * 1.45, (p, n) => 1.25 * mottle(p, 0.6, "panicles") * (n[1] > 0.6 ? 1 : 0.9 * Math.max(0.15, (p[1] - 0.5) / 1.5))) : scatter(plant, skins[s], { seed: "panicle", count, apartM, lift: 0.8, weight: onTop(0.22), inside: [] });
+const turning = (s: Scale, seed: string, count: number, apartM: number) => s <= 100 ? skinPlaces(s, seed, 999, apartM * 1.4, (p, n) => (n[1] < -0.3 ? 0 : 0.05 + 0.4 * mottle(p, 0.45, seed))) : scatter(plant, skins[s], { seed, count, apartM, inside: [], weight: (p, n) => (n[1] < -0.3 || Math.abs(n[0]) > 0.6 ? 0 : 0.2 + 0.8 * mottle(p, 0.45, seed)) });
 
 const works = { 50: twigwork(50, { everyM: 0.42, besom: 2, leaderM: 0.006, branchM: 0.0045, tipM: 0.003 }), 100: twigwork(100, { everyM: 0.5, besom: 2, leaderM: 0.01, branchM: 0.007, tipM: 0.005 }), 200: twigwork(200, { everyM: 0.6, besom: 2, leaderM: 0.02, branchM: 0.012, tipM: 0.01 }) };
 
-const faced = Object.fromEntries(FINE.map((scale) => [scale, { leaders: inFace(works[scale as 50 | 100 | 200].leaders), branches: inFace(works[scale as 50 | 100 | 200].branches) }])) as Record<50 | 100 | 200, { leaders: Branch[]; branches: Branch[] }>;
+const FINEST = { 50: 0.0055, 100: 0.0105, 200: 0.021 };
+const faced = Object.fromEntries(FINE.map((scale) => [scale, { leaders: inFace(works[scale as 50 | 100 | 200].leaders, FINEST[scale as 50 | 100 | 200], true), branches: inFace(works[scale as 50 | 100 | 200].branches, FINEST[scale as 50 | 100 | 200], false) }])) as Record<50 | 100 | 200, { leaders: Branch[]; branches: Branch[] }>;
 
 const twig = { material: "privet-twig", tone: 0.45 };
 const olive = { material: "privet-leaf-winter", tone: 0.5 };
@@ -218,48 +234,47 @@ const purple = { material: "privet-leaf-bronze", tone: 0.4 };
 const fallen = { material: "privet-litter", tone: 0.6 };
 const white = { material: "privet-snow", tone: 0.96 };
 
-const pillows = (s: Scale, depthM: number): VolumeSolid[] => (s === 500 ? [blob(plant, "root-plate", [0, 1.99, 0], [1, 0, 0], UP, [1.96, depthM, 0.3], { ...white, prefix: "snow" }, 1)] : plant.levels[s].masses.map((m, i) => blob(plant, m.bone, [m.centre[0], 1.985, 0], [1, 0, 0], UP, [0.33, depthM, 0.29], { ...white, prefix: "snow" }, i + 1)));
+const pillows = (s: Scale, depthM: number): VolumeSolid[] => (s === 500 ? [blob(plant, "root-plate", [0, 1.99, 0], [1, 0, 0], UP, [1.96, depthM, 0.3], { ...white, prefix: "snow" }, 1)] : PRIVET.stems.map((x, i) => blob(plant, `block-${i + 1}`, [x, 1.985, 0], [1, 0, 0], UP, [0.33, depthM, 0.29], { ...white, prefix: "snow" }, i + 1)));
 
+const own = woodOf("privet-hedge");
+const [wood50, wood100] = [own[50]!, own[100]!];
+/** 📌️ The shoot ends as branches, for what sits on them. */
+const tipsOf = (twigs: typeof wood50): Branch[] => twigs.filter((t) => t.key.includes("/")).map((t) => ({ key: t.key, bone: t.bone, path: t.path.slice(-3), radii: t.radii.slice(-3), lengthM: t.lengthM, out: unit(sub(t.path.at(-1)!, t.path.at(-2)!)) }));
 const parts = [
   part("twigwork", { en: "Clipped twigwork showing in the thinned faces: upright stems and ascending opposite branches", de: "Geschnittenes Zweigwerk, das in den gelichteten Flächen sichtbar wird: aufrechte Stämmchen und aufsteigende gegenständige Äste" }, "base", 60, {
-    50: [...lofts(faced[50].leaders, { ...twig, prefix: "leader" }), ...lofts(faced[50].branches, { ...twig, prefix: "branch" })],
-    100: [...lofts(faced[100].leaders, { ...twig, prefix: "leader" }), ...lofts(faced[100].branches, { ...twig, prefix: "branch" })],
-    200: [...lofts(faced[200].leaders, { ...twig, prefix: "leader" }), ...lofts(faced[200].branches, { ...twig, prefix: "branch" })],
-  }, { en: "The wall stays one body in every season; when it thins, the twigwork that then shows through is laid into its two long faces, a few millimetres under the skin. 1:50: a besom on each of the 24 stems: the stem runs on as a leader to the clipped top, one or two further uprights leave it low and steep, and every upright bears opposite pairs of steep branches of about 1 cm every 42 cm, cut where they meet the shears; 1:100: 16 besoms, pairs every 50 cm; 1:200: 8 besoms with pairs every 60 cm at 2 to 2.4 cm; 1:500: twigs of a centimetre lie far below the printable 100 mm, the wall stays as one body in its winter colour.", de: "Die Wand bleibt zu jeder Jahreszeit ein Körper; wenn sie sich lichtet, liegt das Zweigwerk, das dann durchscheint, in ihren beiden Längsflächen, wenige Millimeter unter der Haut. 1:50: ein Besen auf jedem der 24 Stämmchen: das Stämmchen läuft als Leittrieb bis zur geschnittenen Oberseite, ein bis zwei weitere Aufrechte verlassen es tief und steil, und jeder Aufrechte trägt gegenständige Paare steiler Äste von etwa 1 cm alle 42 cm, gekappt, wo sie die Schere treffen; 1:100: 16 Besen, Paare alle 50 cm; 1:200: 8 Besen mit Paaren alle 60 cm bei 2 bis 2,4 cm; 1:500: zentimeterdicke Zweige liegen weit unter den druckbaren 100 mm, die Wand bleibt als ein Körper in ihrer Winterfarbe." }, "stem-bark"),
+    50: twigSolids(plant, wood50, { ...twig, prefix: "branch" }),
+    100: twigSolids(plant, wood100, { ...twig, prefix: "branch" }),
+  }, { en: "The twigs that fan out inside the leafy skin and show when it thins. 1:50: every one of the 24 stems runs on as two uprights to the shears, which bear opposite, steep shoots of 11 mm every 24 cm; 1:100: one upright, shoots of 21 mm every 36 cm; 1:200: none, the block alone stands; 1:500: twigs of a centimetre lie far below the printable 100 mm, the wall stays as one body in its winter colour.", de: "Die Wand bleibt zu jeder Jahreszeit ein Körper; wenn sie sich lichtet, liegt das Zweigwerk, das dann durchscheint, in ihren beiden Längsflächen, wenige Millimeter unter der Haut.  1:50: jedes der 24 Stämmchen läuft als zwei aufrechte Triebe bis zur Schere weiter, die alle 24 cm gegenständige, steile Triebe von 11 mm tragen; 1:100: ein aufrechter Trieb, Seitentriebe von 21 mm alle 36 cm; 1:200: keine, der Block allein steht; 1:500: zentimeterdicke Zweige liegen weit unter den druckbaren 100 mm, die Wand bleibt als ein Körper in ihrer Winterfarbe." }, "stem-bark"),
   part("winter-leaves", { en: "Remaining narrow winter leaves", de: "Verbliebene schmale Winterblätter" }, "base", 6, {
-    50: pairsOn(faced[50].branches, { ...olive, prefix: "kept" }, 0.055, 2, "kept", 0.38),
-    100: pairsOn(faced[100].branches, { ...olive, prefix: "kept" }, 0.085, 1, "kept", 0.7),
-    200: pairsOn(faced[200].branches, { ...olive, prefix: "kept" }, 0.15, 1, "kept", 0.6),
-  }, { en: "1:50: on two branches in five of the faces two opposite pairs of narrow leaves of 5.5 by 1.8 cm at the end, lying in the face and pointing forward; 1:100: one pair of 8.5 cm on seven branches in ten; 1:200: one pair drawn 15 cm on six in ten; 1:500: the colour of the wall.", de: "1:50: an zwei von fünf Ästen der Flächen zwei gegenständige Paare schmaler Blätter von 5,5 auf 1,8 cm am Ende, in der Fläche liegend und nach vorn gerichtet; 1:100: ein Paar von 8,5 cm an sieben von zehn Ästen; 1:200: ein Paar, 15 cm gezeichnet, an sechs von zehn; 1:500: die Farbe der Wand." }, "leaf-face"),
+    200: pairsOn(faced[200].branches, { ...olive, prefix: "kept" }, 0.15, 1, "kept", 0.6, 0.2),
+  }, { en: "1:50 and 1:100: none, the leaves of the skin itself stay or unfold; 1:200: one pair drawn 15 cm on six in ten; 1:500: the colour of the wall.", de: "1:50 und 1:100: keine, die Blätter der Haut selbst bleiben oder entfalten sich; 1:200: ein Paar, 15 cm gezeichnet, an sechs von zehn; 1:500: die Farbe der Wand." }, "leaf-face"),
   part("young-leaves", { en: "Fresh light green young leaves at the twig ends", de: "Frische hellgrüne junge Blätter an den Zweigenden" }, "base", 8, {
-    50: pairsOn(faced[50].branches, { ...young, prefix: "young" }, 0.045, 2, "young", 0.5),
-    100: pairsOn(faced[100].branches, { ...young, prefix: "young" }, 0.08, 1, "young", 0.85),
-    200: pairsOn(faced[200].branches, { ...young, prefix: "young" }, 0.14, 1, "young", 0.7),
-  }, { en: "1:50: on every second branch of the faces two opposite pairs of young leaves that grow to 4.5 cm; 1:100: one pair of 8 cm; 1:200: one pair drawn 14 cm; 1:500: the wall lightens.", de: "1:50: an jedem zweiten Ast der Flächen zwei gegenständige Paare junger Blätter, die auf 4,5 cm wachsen; 1:100: ein Paar von 8 cm; 1:200: ein Paar, 14 cm gezeichnet; 1:500: die Wand hellt auf." }, "leaf-face"),
+    200: pairsOn(faced[200].branches, { ...young, prefix: "young" }, 0.14, 1, "young", 0.7, 0.21),
+  }, { en: "1:50 and 1:100: none, the leaves of the skin itself stay or unfold; 1:200: one pair drawn 14 cm; 1:500: the wall lightens.", de: "1:50 und 1:100: keine, die Blätter der Haut selbst bleiben oder entfalten sich; 1:200: ein Paar, 14 cm gezeichnet; 1:500: die Wand hellt auf." }, "leaf-face"),
   part("panicles", { en: "Upright creamy white panicles", de: "Aufrechte cremeweiße Rispen" }, "base", 2, {
-    50: cones(flowering(50, 150, 0.085), { ...cream, prefix: "panicle" }, [0.04, 0.08], 0.028),
-    100: cones(flowering(100, 84, 0.13), { ...cream, prefix: "panicle" }, [0.06, 0.09], 0.034),
+    50: cones(flowering(50, 150, 0.1), { ...cream, prefix: "panicle" }, [0.11, 0.17], 0.05),
+    100: cones(flowering(100, 84, 0.16), { ...cream, prefix: "panicle" }, [0.15, 0.2], 0.075),
     200: cones(flowering(200, 40, 0.2), { ...cream, prefix: "panicle" }, [0.09, 0.11], 0.05),
-  }, { en: "1:50: 150 cones of 4 to 8 cm by 2.8 cm, dense on the clipped top and sparse on the two faces, none on the ends; 1:100: 84 cones of 6 to 9 cm by 3.4 cm; 1:200: 40 cones drawn 9 to 11 cm by 5 cm; 1:500: below the printable feature.", de: "1:50: 150 Kegel von 4 bis 8 cm auf 2,8 cm, dicht auf der geschnittenen Oberseite und spärlich an den beiden Flächen, keine an den Stirnseiten; 1:100: 84 Kegel von 6 bis 9 cm auf 3,4 cm; 1:200: 40 Kegel, 9 bis 11 cm auf 5 cm gezeichnet; 1:500: unter der druckbaren Grösse." }, "leaf-face"),
+  }, { en: "1:50: some 150 cones drawn 11 to 17 cm (4 to 8 cm in the hedge), dense on the clipped top and sparse on the two faces, none on the ends; 1:100: some 80 of 15 to 20 cm; 1:200: 40 cones drawn 9 to 11 cm by 5 cm; 1:500: below the printable feature.", de: "1:50: rund 150 Kegel, 11 bis 17 cm gezeichnet (an der Hecke 4 bis 8 cm), dicht auf der geschnittenen Oberseite und spärlich an den beiden Flächen, keine an den Stirnseiten; 1:100: rund 80 von 15 bis 20 cm; 1:200: 40 Kegel, 9 bis 11 cm auf 5 cm gezeichnet; 1:500: unter der druckbaren Grösse." }, "leaf-face"),
   part("berries", { en: "Small upright clusters of berries", de: "Kleine aufrechte Beerenrispen" }, "base", 3, {
-    50: blossom(plant, 50, flowering(50, 120, 0.085), { ...berry, prefix: "berry", form: "raceme", flowerM: 0.0105, count: 7, lengthM: 0.04, widthM: 0.03, hang: 0 }),
-    100: cones(flowering(100, 60, 0.13), { ...berry, prefix: "berry" }, [0.045, 0.06], 0.032),
+    50: blossom(plant, 50, flowering(50, 120, 0.1).map((spot) => ({ ...spot, p: add(spot.p, mul(spot.out, -0.03)) })), { ...berry, prefix: "berry", form: "raceme", flowerM: 0.026, count: 9, lengthM: 0.11, widthM: 0.07, hang: 0 }),
+    100: cones(flowering(100, 60, 0.16), { ...berry, prefix: "berry" }, [0.1, 0.13], 0.07),
     200: cones(flowering(200, 30, 0.2), { ...berry, prefix: "berry" }, [0.07, 0.08], 0.05),
   }, { en: "1:50: 120 clusters of seven berries of 7 mm (drawn 10.5 mm) on 4 cm where panicles stood; 1:100: 60 clusters as bodies of 4.5 to 6 cm by 3.2 cm; 1:200: 30 bodies drawn 7 to 8 cm by 5 cm; 1:500: below the printable feature.", de: "1:50: 120 Rispen aus sieben Beeren von 7 mm (gezeichnet 10,5 mm) auf 4 cm, wo Blütenrispen standen; 1:100: 60 Rispen als Körper von 4,5 bis 6 cm auf 3,2 cm; 1:200: 30 Körper, 7 bis 8 cm auf 5 cm gezeichnet; 1:500: unter der druckbaren Grösse." }, "leaf-face"),
   part("winter-berries", { en: "Shrivelled berries left on the twigs", de: "An den Zweigen verbliebene schrumpelige Beeren" }, "base", 0.3, {
-    50: blossom(plant, 50, faced[50].branches.filter((b) => rnd(`left/${b.key}`) < 0.12).map((b) => ({ key: `left/${b.key}`, p: b.path[2]!, axis: b.out, out: b.out, r: 0.003, bone: b.bone, order: 2, exposure: 1 })), { material: "privet-berry-shrivelled", tone: 0.22, prefix: "left", form: "raceme", flowerM: 0.0105, count: 5, lengthM: 0.035, widthM: 0.028, hang: 0.2 }),
-    100: faced[100].branches.filter((b) => rnd(`left/${b.key}`) < 0.12).map((b, i) => blob(plant, b.bone, b.path[2]!, b.out, UP, [0.024, 0.014, 0.014], { material: "privet-berry-shrivelled", tone: 0.22, prefix: "left" }, i + 1)),
+    50: blossom(plant, 50, tipsOf(wood50).filter((b) => rnd(`left/${b.key}`) < 0.12).map((b) => ({ key: `left/${b.key}`, p: b.path[2]!, axis: b.out, out: b.out, r: 0.003, bone: b.bone, order: 2, exposure: 1 })), { material: "privet-berry-shrivelled", tone: 0.22, prefix: "left", form: "raceme", flowerM: 0.0105, count: 5, lengthM: 0.035, widthM: 0.028, hang: 0.2 }),
+    100: tipsOf(wood100).filter((b) => rnd(`left/${b.key}`) < 0.12).map((b, i) => blob(plant, b.bone, b.path[2]!, b.out, UP, [0.024, 0.014, 0.014], { material: "privet-berry-shrivelled", tone: 0.22, prefix: "left" }, i + 1)),
   }, { en: "1:50: at the end of one branch in eight a cluster of five berries of 7 mm (drawn 10.5 mm); 1:100: the cluster as one body of 4.8 by 2.8 cm; 1:200 and 1:500: below the printable feature.", de: "1:50: am Ende jedes achten Asts eine Rispe aus fünf Beeren von 7 mm (gezeichnet 10,5 mm); 1:100: die Rispe als ein Körper von 4,8 auf 2,8 cm; 1:200 und 1:500: unter der druckbaren Grösse." }, "stem-bark"),
   part("yellow-leaves", { en: "Leaves turned yellow", de: "Gelb verfärbte Blätter" }, "centre", 0, {
-    50: flecks(turning(50, "yellow", 110, 0.07), { ...gold, prefix: "yellow" }, 0.05),
-    100: flecks(turning(100, "yellow", 60, 0.12), { ...gold, prefix: "yellow" }, 0.08),
-    200: flecks(turning(200, "yellow", 26, 0.2), { ...gold, prefix: "yellow" }, 0.13),
-  }, { en: "1:50: 110 patches of 5 to 6.5 cm (a shoot end of yellow leaves) lying in the faces and the top in drifts; 1:100: 60 patches of 8 cm; 1:200: 26 patches of 13 cm; 1:500: the colour of the wall.", de: "1:50: 110 Flecken von 5 bis 6,5 cm (ein Triebende gelber Blätter), in Zügen in den Flächen und der Oberseite; 1:100: 60 Flecken von 8 cm; 1:200: 26 Flecken von 13 cm; 1:500: die Farbe der Wand." }, "leaf-face"),
+    50: flecks(turning(50, "yellow", 95, 0.12), { ...gold, prefix: "yellow" }, 0.12),
+    100: flecks(turning(100, "yellow", 50, 0.18), { ...gold, prefix: "yellow" }, 0.12),
+    200: flecks(turning(200, "yellow", 22, 0.3), { ...gold, prefix: "yellow" }, 0.25),
+  }, { en: "1:50: 95 shoot ends of yellow leaves, 8 to 12 cm long, lying in the faces and the top in drifts; 1:100: 50 of 12 to 20 cm; 1:200: 22 of 20 to 32 cm; 1:500: the colour of the wall.", de: "1:50: 95 Triebenden mit gelben Blättern, 8 bis 12 cm lang, in Zügen in den Flächen und der Oberseite; 1:100: 50 von 12 bis 20 cm; 1:200: 22 von 20 bis 32 cm; 1:500: die Farbe der Wand." }, "leaf-face"),
   part("bronze-leaves", { en: "Leaves turned bronze-purple", de: "Bronzeviolett verfärbte Blätter" }, "centre", 0, {
-    50: flecks(turning(50, "bronze", 110, 0.07), { ...purple, prefix: "bronze" }, 0.05),
-    100: flecks(turning(100, "bronze", 60, 0.12), { ...purple, prefix: "bronze" }, 0.08),
-    200: flecks(turning(200, "bronze", 26, 0.2), { ...purple, prefix: "bronze" }, 0.13),
-  }, { en: "1:50: 110 patches of 5 to 6.5 cm in their own drifts, more on the exposed faces; 1:100: 60 of 8 cm; 1:200: 26 of 13 cm; 1:500: the colour of the wall.", de: "1:50: 110 Flecken von 5 bis 6,5 cm in eigenen Zügen, mehr an den exponierten Flächen; 1:100: 60 von 8 cm; 1:200: 26 von 13 cm; 1:500: die Farbe der Wand." }, "leaf-face"),
+    50: flecks(turning(50, "bronze", 95, 0.12), { ...purple, prefix: "bronze" }, 0.12),
+    100: flecks(turning(100, "bronze", 50, 0.18), { ...purple, prefix: "bronze" }, 0.12),
+    200: flecks(turning(200, "bronze", 22, 0.3), { ...purple, prefix: "bronze" }, 0.25),
+  }, { en: "1:50: 95 shoot ends of 8 to 12 cm in drifts of their own; 1:100: 50 of 12 to 20 cm; 1:200: 22 of 20 to 32 cm; 1:500: the colour of the wall.", de: "1:50: 95 Triebenden von 8 bis 12 cm in eigenen Zügen; 1:100: 50 von 12 bis 20 cm; 1:200: 22 von 20 bis 32 cm; 1:500: die Farbe der Wand." }, "leaf-face"),
   part("litter", { en: "Fallen leaves on the planting strip", de: "Falllaub auf dem Pflanzstreifen" }, "centre", 3, {
     50: strew(plant, skinOf(plant, 50, "mulch"), { ...fallen, prefix: "litter", seed: "litter", count: 110, apartM: 0.05, leafM: 0.05, widthM: 0.017 }),
     100: strew(plant, skinOf(plant, 100, "mulch"), { ...fallen, prefix: "litter", seed: "litter", count: 70, apartM: 0.08, leafM: 0.075, widthM: 0.026 }),
@@ -274,6 +289,9 @@ const season: Season = {
   poses: { calm: { en: "Calm", de: "Windstille" }, windy: { en: "Fresh breeze", de: "Frische Brise" }, storm: { en: "Gale", de: "Sturm" } },
   summary: { en: "A clipped hedge of wild privet (Ligustrum vulgare) 4.0 m long and 2.0 m high: eight plants clipped into one flat-topped wall with tight shoulders, 0.75 m thick at the base and battered slightly to 0.65 m; only the lowest 0.20 m is open, showing three slender stems per plant over the mulched planting bed.", de: "Eine geschnittene Hecke aus Gewöhnlichem Liguster (Ligustrum vulgare), 4,0 m lang und 2,0 m hoch: acht Pflanzen, zu einer Wand mit flacher Oberseite und engen Schultern geschnitten, unten 0,75 m dick und leicht auf 0,65 m verjüngt; nur die untersten 0,20 m sind offen und zeigen drei schlanke Stämmchen je Pflanze über dem gemulchten Pflanzbeet." },
   materials: [
+    tint("privet-leaf-lit", { en: "Leaves of the skin in the light", de: "Blätter der Haut im Licht" }, "#587f42"),
+    tint("privet-leaf-fresh", { en: "Fresh green leaves", de: "Frischgrüne Blätter" }, "#6f9448"),
+    tint("privet-leaf-deep", { en: "Shaded depth of the wall", de: "Beschattete Tiefe der Wand" }, "#28401f"),
     tint("privet-twig", { en: "Grey-brown twigs", de: "Graubraune Zweige" }, "#655c50", { emissivity: 0.94 }),
     tint("privet-leaf-winter", { en: "Olive to purplish bronze winter leaves", de: "Oliv bis violettbronzenes Winterlaub" }, "#605a3c"),
     tint("privet-wall-thin", { en: "Thinned wall: pale olive-grey with the depth of the twigwork behind", de: "Gelichtete Wand: fahles Olivgrau mit der Tiefe des Zweigwerks dahinter" }, "#9d977c"),
@@ -294,31 +312,34 @@ const season: Season = {
   ],
   colours: { "privet-bark": "#716859", "privet-leaf": "#3a592d", "privet-wood": "#d3be90", "bark-mulch": "#5c4433" },
   tissues: [
-    { id: "wall", title: { en: "Clipped wall of leaves", de: "Geschnittene Laubwand" }, materials: ["privet-leaf"], ids: ["block"], regions: ["leaf-face", "leaf-core"], strokes: ["leaf-marks", "core"], pivot: "centre" },
+    { id: "wall", title: { en: "Clipped wall of leaves", de: "Geschnittene Laubwand" }, materials: ["privet-leaf"], ids: ["block"], regions: ["leaf-face", "leaf-core"], strokes: ["core"], pivot: "centre" },
+    { id: "leaf-texture", title: { en: "Leafy shoot ends of the skin in the shade", de: "Belaubte Triebenden der Haut im Schatten" }, materials: ["privet-leaf"], ids: ["dim-", "shoot"], pivot: "centre" },
+    { id: "lit-leaves", title: { en: "Leafy shoot ends of the skin in the light", de: "Belaubte Triebenden der Haut im Licht" }, materials: ["privet-leaf"], ids: ["lit-"], pivot: "centre" },
+    { id: "heart", title: { en: "Dark sprays in the depth of the wall", de: "Dunkle Zweige in der Tiefe der Wand" }, materials: ["privet-leaf"], ids: ["heart-"], pivot: "centre" },
     { id: "far-wall", title: { en: "The wall as one body at 1:500", de: "Die Wand als ein Körper in 1:500" }, materials: ["privet-leaf"], ids: ["hedge"], strokes: ["hedge"], pivot: "centre" },
     { id: "wood", title: { en: "Stems", de: "Stämmchen" }, materials: ["privet-bark"], regions: ["stem-bark"], pivot: "base" },
   ],
   parts,
   stages: [
-    stage(plant, "winter-thin", { wall: look(1, 1, ["privet-leaf-autumn", "privet-wall-thin", "privet-wall-thin"]), "far-wall": look(1, 1, ["privet-leaf-autumn", "privet-wall-thin", "privet-wall-thin"]), wood }, { twigwork: look(1), "winter-leaves": look([0.85, 0.6, 0.4], 1, ["privet-leaf-winter", "privet-leaf-bronze", "privet-leaf-winter"]), "winter-berries": look([1, 0.4]), litter: look([1, 0.5]) }, { en: "The wall is thin and pale: its clipped twigwork shows in the faces, with olive to bronze leaves at part of the twig ends and a few shrivelled black berries.", de: "Die Wand ist licht und fahl: ihr geschnittenes Zweigwerk zeigt sich in den Flächen, mit oliv bis bronzenen Blättern an einem Teil der Zweigenden und einzelnen schrumpeligen schwarzen Beeren." }),
-    stage(plant, "leafing-out", { wall: look(1, 1, ["privet-wall-thin", "privet-wall-thin", "privet-wall-flush", "privet-leaf-young"]), "far-wall": look(1, 1, ["privet-wall-thin", "privet-wall-flush", "privet-leaf-young"]), wood }, { twigwork: look([1, 1, 1, 0.5, 0]), "winter-leaves": look([0.4, 0.2, 0]), "young-leaves": look([0.35, 1, 1], [0.45, 1, 1]), "winter-berries": look([0.4, 0]), litter: look([0.5, 0]) }, { en: "Light green young leaves break at all twig ends; the wall greens behind them and closes over the twigwork again.", de: "Hellgrüne junge Blätter treiben an allen Zweigenden aus; die Wand ergrünt dahinter und schliesst sich wieder über dem Zweigwerk." }),
-    stage(plant, "full-leaf", { wall: look(1, 1, ["privet-leaf-young", "privet-leaf", "privet-leaf"]), "far-wall": look(1, 1, ["privet-leaf-young", "privet-leaf", "privet-leaf"]), wood }, { "young-leaves": look([1, 0.4, 0, 0, 0], 1, ["privet-leaf-young", "privet-leaf"]) }, { en: "The authored hedge: a closed wall that darkens from fresh to deep green.", de: "Die gezeichnete Hecke: eine geschlossene Wand, die von frischem zu tiefem Grün nachdunkelt." }),
-    stage(plant, "flowering", { wall: look(1), "far-wall": look(1), wood }, { panicles: look([0.3, 1], [0.6, 1], ["privet-bud", "privet-flower"]) }, { en: "Creamy panicles stand out of the clipped top, a few on the faces.", de: "Cremeweiße Rispen stehen aus der geschnittenen Oberseite, wenige an den Flächen." }),
-    stage(plant, "fruit-green", { wall: look(1), "far-wall": look(1), wood }, { panicles: look([1, 0], [1, 0.8], ["privet-flower", "privet-flower-spent"]), berries: look([0.3, 1], [0.5, 1], "privet-berry-green") }, { en: "The panicles fade to buff; green berries set in their place.", de: "Die Rispen verblassen fahl; an ihrer Stelle setzen grüne Beeren an." }),
-    stage(plant, "fruit-ripe", { wall: look(1), "far-wall": look(1), wood }, { berries: look(1, 1, ["privet-berry-green", "privet-berry"]) }, { en: "The berries turn glossy black above the dark leaves.", de: "Die Beeren werden glänzend schwarz über dem dunklen Laub." }),
-    stage(plant, "leaf-thinning", { wall: look(1, 1, ["privet-leaf", "privet-leaf-autumn", "privet-leaf-autumn"]), "far-wall": look(1, 1, ["privet-leaf", "privet-leaf-autumn", "privet-leaf-autumn"]), wood }, { berries: look([1, 1, 1, 1, 0.8, 0.5, 0, 0, 0], 1, ["privet-berry", "privet-berry-shrivelled"]), "yellow-leaves": look([0, 0.4, 0.8, 1, 0.8, 0.4, 0, 0, 0]), "bronze-leaves": look([0, 0.2, 0.5, 0.8, 1, 0.5, 0, 0, 0]), twigwork: look([0, 0, 0, 0, 0, 0.3, 0.6, 0.85, 1]), "winter-leaves": look([0, 0, 0, 0, 0, 0, 0.3, 0.6, 0.85], 1, ["privet-leaf-autumn", "privet-leaf-winter"]), "winter-berries": look([0, 0, 0, 0, 0, 0, 0.5, 1, 1]), litter: look([0, 1]) }, { en: "The wall dulls; drifts of leaves turn yellow or bronze-purple and begin to fall, the first twigs show in the faces, the black berries persist.", de: "Die Wand wird stumpf; Züge von Blättern färben sich gelb oder bronzeviolett und beginnen zu fallen, die ersten Zweige zeigen sich in den Flächen, die schwarzen Beeren bleiben." }),
+    stage(plant, "winter-thin", { "leaf-texture": look([0.42, 0.3, 0.22], 1, ["privet-leaf-autumn", "privet-leaf-winter"]), "lit-leaves": look([0.4, 0.28, 0.2], 1, ["privet-leaf-winter", "privet-leaf-bronze"]), heart: look(0.1, 1, "privet-leaf-winter"), wall: look(1, 1, ["privet-leaf-autumn", "privet-wall-thin", "privet-wall-thin"]), "far-wall": look(1, 1, ["privet-leaf-autumn", "privet-wall-thin", "privet-wall-thin"]), wood }, { twigwork: look(1), "winter-leaves": look([0, 0, 0], 1, ["privet-leaf-winter", "privet-leaf-bronze", "privet-leaf-winter"]), "winter-berries": look([1, 0.4]), litter: look([1, 0.5]) }, { en: "The wall is thin and pale: its clipped twigwork shows in the faces, with olive to bronze leaves at part of the twig ends and a few shrivelled black berries.", de: "Die Wand ist licht und fahl: ihr geschnittenes Zweigwerk zeigt sich in den Flächen, mit oliv bis bronzenen Blättern an einem Teil der Zweigenden und einzelnen schrumpeligen schwarzen Beeren." }),
+    stage(plant, "leafing-out", { "leaf-texture": look([0.5, 0.8, 1, 1], [0.6, 0.65, 0.8, 1], ["privet-leaf-young", "privet-leaf-young", "privet-leaf-fresh"]), "lit-leaves": look([0.4, 0.9, 1, 1], [0.6, 0.62, 0.8, 1], "privet-leaf-young"), heart: look([0.1, 0.3, 0.7, 1], [0.65, 0.7, 0.8, 1], ["privet-leaf-young", "privet-leaf"]), wall: look(1, 1, ["privet-wall-thin", "privet-wall-thin", "privet-wall-flush", "privet-leaf-young"]), "far-wall": look(1, 1, ["privet-wall-thin", "privet-wall-flush", "privet-leaf-young"]), wood }, { twigwork: look(1), "winter-leaves": look([0.4, 0.2, 0]), "young-leaves": look([0.35, 1, 1], [0.45, 1, 1]), "winter-berries": look([0.4, 0]), litter: look([0.5, 0]) }, { en: "Light green young leaves break at all twig ends; the wall greens behind them and closes over the twigwork again.", de: "Hellgrüne junge Blätter treiben an allen Zweigenden aus; die Wand ergrünt dahinter und schliesst sich wieder über dem Zweigwerk." }),
+    stage(plant, "full-leaf", { "leaf-texture": look(1, 1, ["privet-leaf-fresh", "privet-leaf"]), "lit-leaves": look(1, 1, ["privet-leaf-young", "privet-leaf-lit"]), heart: look(1, 1, ["privet-leaf", "privet-leaf-deep"]), wall: look(1, 1, ["privet-leaf-young", "privet-leaf", "privet-leaf"]), "far-wall": look(1, 1, ["privet-leaf-young", "privet-leaf", "privet-leaf"]), wood }, { twigwork: look(1), "young-leaves": look([1, 0.4, 0, 0, 0], 1, ["privet-leaf-young", "privet-leaf"]) }, { en: "The authored hedge: a closed wall that darkens from fresh to deep green.", de: "Die gezeichnete Hecke: eine geschlossene Wand, die von frischem zu tiefem Grün nachdunkelt." }),
+    stage(plant, "flowering", { "leaf-texture": look(1), "lit-leaves": look(1, 1, "privet-leaf-lit"), heart: look(1, 1, "privet-leaf-deep"), wall: look(1), "far-wall": look(1), wood }, { twigwork: look(1), panicles: look([0.3, 1], 1, ["privet-bud", "privet-flower"]) }, { en: "Creamy panicles stand out of the clipped top, a few on the faces.", de: "Cremeweiße Rispen stehen aus der geschnittenen Oberseite, wenige an den Flächen." }),
+    stage(plant, "fruit-green", { "leaf-texture": look(1), "lit-leaves": look(1, 1, "privet-leaf-lit"), heart: look(1, 1, "privet-leaf-deep"), wall: look(1), "far-wall": look(1), wood }, { twigwork: look(1), panicles: look([1, 0], [1, 0.8], ["privet-flower", "privet-flower-spent"]), berries: look([0.3, 1], [0.5, 1], "privet-berry-green") }, { en: "The panicles fade to buff; green berries set in their place.", de: "Die Rispen verblassen fahl; an ihrer Stelle setzen grüne Beeren an." }),
+    stage(plant, "fruit-ripe", { "leaf-texture": look(1), "lit-leaves": look(1, 1, "privet-leaf-lit"), heart: look(1, 1, "privet-leaf-deep"), wall: look(1), "far-wall": look(1), wood }, { twigwork: look(1), berries: look(1, 1, ["privet-berry-green", "privet-berry", "privet-berry"]) }, { en: "The berries turn glossy black above the dark leaves.", de: "Die Beeren werden glänzend schwarz über dem dunklen Laub." }),
+    stage(plant, "leaf-thinning", { "leaf-texture": look([1, 0.95, 0.75, 0.42], 1, ["privet-leaf", "privet-leaf-autumn", "privet-leaf-autumn"]), "lit-leaves": look([1, 0.9, 0.65, 0.4], 1, ["privet-leaf-lit", "privet-leaf-autumn", "privet-leaf-winter"]), heart: look([1, 0.7, 0.3, 0.1], 1, ["privet-leaf-deep", "privet-leaf-winter"]), wall: look(1, 1, ["privet-leaf", "privet-leaf-autumn", "privet-leaf-autumn"]), "far-wall": look(1, 1, ["privet-leaf", "privet-leaf-autumn", "privet-leaf-autumn"]), wood }, { berries: look([1, 1, 1, 1, 0.8, 0.5, 0, 0, 0], 1, ["privet-berry", "privet-berry-shrivelled"]), "yellow-leaves": look([0, 0.4, 0.8, 1, 0.8, 0.4, 0, 0, 0]), "bronze-leaves": look([0, 0.2, 0.5, 0.8, 1, 0.5, 0, 0, 0]), twigwork: look(1), "winter-leaves": look([0, 0, 0, 0, 0, 0, 0.3, 0.6, 0.85], 1, ["privet-leaf-autumn", "privet-leaf-winter"]), "winter-berries": look([0, 0, 0, 0, 0, 0, 0.5, 1, 1]), litter: look([0, 1]) }, { en: "The wall dulls; drifts of leaves turn yellow or bronze-purple and begin to fall, the first twigs show in the faces, the black berries persist.", de: "Die Wand wird stumpf; Züge von Blättern färben sich gelb oder bronzeviolett und beginnen zu fallen, die ersten Zweige zeigen sich in den Flächen, die schwarzen Beeren bleiben." }),
   ],
   weather: {
     snow: { tissues: {}, parts: ["snow-top"], notes: { en: "Snow lies as a slab on the clipped top.", de: "Schnee liegt als Platte auf der geschnittenen Oberseite." } },
-    drought: { tissues: { wall: { share: 1, size: 1, material: "privet-leaf-dry" }, "far-wall": { share: 1, size: 1, material: "privet-leaf-dry" } }, parts: ["yellow-leaves", "litter"], notes: { en: "The leaves dull and yellow, a part is shed early.", de: "Das Laub wird stumpf und gelblich, ein Teil fällt vorzeitig." } },
+    drought: { tissues: { "lit-leaves": { share: 0.85, size: 1, material: "privet-leaf-dry" }, "leaf-texture": { share: 1, size: 1, material: "privet-leaf-dry" }, wall: { share: 1, size: 1, material: "privet-leaf-dry" }, "far-wall": { share: 1, size: 1, material: "privet-leaf-dry" } }, parts: ["yellow-leaves", "litter"], notes: { en: "The leaves dull and yellow, a part is shed early.", de: "Das Laub wird stumpf und gelblich, ein Teil fällt vorzeitig." } },
   },
-  swatches: {
-    goofy: { "privet-wall-thin": "shade", "privet-wall-flush": "grass", "privet-twig": "shade", "privet-leaf-winter": "shade", "privet-leaf-young": "sunflower", "privet-leaf-autumn": "grass", "privet-leaf-yellow": "sunflower", "privet-leaf-bronze": "cherry", "privet-leaf-dry": "sunflower", "privet-bud": "cream", "privet-flower": "cream", "privet-flower-spent": "shade", "privet-berry-green": "grass", "privet-berry": "ink", "privet-berry-shrivelled": "ink", "privet-litter": "sunflower", "privet-snow": "cream" },
-    aquarell: { "privet-wall-thin": "neutral-tint-pale", "privet-wall-flush": "sap-green-pale", "privet-twig": "sepia", "privet-leaf-winter": "neutral-tint", "privet-leaf-young": "sap-green-pale", "privet-leaf-autumn": "sap-green", "privet-leaf-yellow": "yellow-ochre-pale", "privet-leaf-bronze": "alizarin", "privet-leaf-dry": "yellow-ochre", "privet-bud": "sap-green-pale", "privet-flower": "paper", "privet-flower-spent": "yellow-ochre", "privet-berry-green": "sap-green-pale", "privet-berry": "sepia", "privet-berry-shrivelled": "sepia", "privet-litter": "yellow-ochre", "privet-snow": "paper" },
-    manga: { "privet-wall-thin": "tone-light", "privet-wall-flush": "tone-light", "privet-twig": "black", "privet-leaf-winter": "tone-dark", "privet-leaf-young": "white", "privet-leaf-autumn": "tone-dark", "privet-leaf-yellow": "white", "privet-leaf-bronze": "black", "privet-leaf-dry": "tone-light", "privet-bud": "tone-light", "privet-flower": "white", "privet-flower-spent": "tone-light", "privet-berry-green": "tone-light", "privet-berry": "black", "privet-berry-shrivelled": "black", "privet-litter": "tone-light", "privet-snow": "white" },
-    futuristic: { "privet-wall-thin": "hull-lift", "privet-wall-flush": "holo", "privet-twig": "hull", "privet-leaf-winter": "hull-lift", "privet-leaf-young": "cyan", "privet-leaf-autumn": "visor", "privet-leaf-yellow": "glow", "privet-leaf-bronze": "magenta", "privet-leaf-dry": "hull-lift", "privet-bud": "holo", "privet-flower": "glow", "privet-flower-spent": "hull-lift", "privet-berry-green": "cyan", "privet-berry": "hull-deep", "privet-berry-shrivelled": "hull-deep", "privet-litter": "hull-lift", "privet-snow": "glow" },
-    retro: { "privet-wall-thin": "mustard", "privet-wall-flush": "teal-flat", "privet-twig": "brown-black", "privet-leaf-winter": "burnt-orange", "privet-leaf-young": "mustard-flat", "privet-leaf-autumn": "teal", "privet-leaf-yellow": "mustard-flat", "privet-leaf-bronze": "burnt-orange-flat", "privet-leaf-dry": "mustard", "privet-bud": "mustard", "privet-flower": "cream", "privet-flower-spent": "mustard", "privet-berry-green": "mustard", "privet-berry": "brown-black", "privet-berry-shrivelled": "brown-black", "privet-litter": "mustard", "privet-snow": "cream" },
-  },
+  swatches: keepSwatches("privet-hedge", {
+    goofy: { "privet-leaf-lit": "grass", "privet-leaf-fresh": "grass", "privet-leaf-deep": "shade", "privet-wall-thin": "shade", "privet-wall-flush": "grass", "privet-twig": "shade", "privet-leaf-winter": "shade", "privet-leaf-young": "sunflower", "privet-leaf-autumn": "grass", "privet-leaf-yellow": "sunflower", "privet-leaf-bronze": "cherry", "privet-leaf-dry": "sunflower", "privet-bud": "cream", "privet-flower": "cream", "privet-flower-spent": "shade", "privet-berry-green": "grass", "privet-berry": "ink", "privet-berry-shrivelled": "ink", "privet-litter": "sunflower", "privet-snow": "cream" },
+    aquarell: { "privet-leaf-lit": "sap-green-pale", "privet-leaf-fresh": "sap-green-pale", "privet-leaf-deep": "sap-green", "privet-wall-thin": "neutral-tint-pale", "privet-wall-flush": "sap-green-pale", "privet-twig": "sepia", "privet-leaf-winter": "neutral-tint", "privet-leaf-young": "sap-green-pale", "privet-leaf-autumn": "sap-green", "privet-leaf-yellow": "yellow-ochre-pale", "privet-leaf-bronze": "alizarin", "privet-leaf-dry": "yellow-ochre", "privet-bud": "sap-green-pale", "privet-flower": "paper", "privet-flower-spent": "yellow-ochre", "privet-berry-green": "sap-green-pale", "privet-berry": "sepia", "privet-berry-shrivelled": "sepia", "privet-litter": "yellow-ochre", "privet-snow": "paper" },
+    manga: { "privet-leaf-lit": "white", "privet-leaf-fresh": "tone-light", "privet-leaf-deep": "black", "privet-wall-thin": "tone-light", "privet-wall-flush": "tone-light", "privet-twig": "black", "privet-leaf-winter": "tone-dark", "privet-leaf-young": "white", "privet-leaf-autumn": "tone-dark", "privet-leaf-yellow": "white", "privet-leaf-bronze": "black", "privet-leaf-dry": "tone-light", "privet-bud": "tone-light", "privet-flower": "white", "privet-flower-spent": "tone-light", "privet-berry-green": "tone-light", "privet-berry": "black", "privet-berry-shrivelled": "black", "privet-litter": "tone-light", "privet-snow": "white" },
+    futuristic: { "privet-leaf-lit": "holo", "privet-leaf-fresh": "cyan", "privet-leaf-deep": "visor", "privet-wall-thin": "hull-lift", "privet-wall-flush": "holo", "privet-twig": "hull", "privet-leaf-winter": "hull-lift", "privet-leaf-young": "cyan", "privet-leaf-autumn": "visor", "privet-leaf-yellow": "glow", "privet-leaf-bronze": "magenta", "privet-leaf-dry": "hull-lift", "privet-bud": "holo", "privet-flower": "glow", "privet-flower-spent": "hull-lift", "privet-berry-green": "cyan", "privet-berry": "hull-deep", "privet-berry-shrivelled": "hull-deep", "privet-litter": "hull-lift", "privet-snow": "glow" },
+    retro: { "privet-leaf-lit": "teal-flat", "privet-leaf-fresh": "mustard-flat", "privet-leaf-deep": "teal", "privet-wall-thin": "mustard", "privet-wall-flush": "teal-flat", "privet-twig": "brown-black", "privet-leaf-winter": "burnt-orange", "privet-leaf-young": "mustard-flat", "privet-leaf-autumn": "teal", "privet-leaf-yellow": "mustard-flat", "privet-leaf-bronze": "burnt-orange-flat", "privet-leaf-dry": "mustard", "privet-bud": "mustard", "privet-flower": "cream", "privet-flower-spent": "mustard", "privet-berry-green": "mustard", "privet-berry": "brown-black", "privet-berry-shrivelled": "brown-black", "privet-litter": "mustard", "privet-snow": "cream" },
+  }),
 };
 
 const written = writeSeason(plant, season, process.argv[2]);

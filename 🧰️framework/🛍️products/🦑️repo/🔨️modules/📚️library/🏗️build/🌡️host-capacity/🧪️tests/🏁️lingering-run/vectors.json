@@ -11,5 +11,11 @@
     {"name": "front door: wrapper kept alive by a leftover handle after a failure", "entry": "door", "command": ["sh", "-c", "exit 101"], "environment": {"SEMIO_TEST_LEAK": "1", "SEMIO_TEST_SETTLE_MILLISECONDS": "1500"}, "exit": 101, "maximumMilliseconds": 30000, "diagnostic": "still alive 2 s after"},
     {"name": "front door: wrapper kept alive by a leftover handle after a SIGTERM", "entry": "door", "command": ["sh", "-c", "kill -TERM $$"], "environment": {"SEMIO_TEST_LEAK": "1", "SEMIO_TEST_SETTLE_MILLISECONDS": "1500"}, "exit": 143, "maximumMilliseconds": 30000, "diagnostic": "noch 2 s"},
     {"name": "front door: a normal wrapper leaves by itself", "entry": "door", "command": ["sh", "-c", "echo done; exit 3"], "environment": {}, "exit": 3, "maximumMilliseconds": 30000, "diagnostic": null}
-  ]
+  ],
+  "ended": [
+    {"name": "exited and not reaped yet", "child": "unreaped", "ended": true, "exists": true},
+    {"name": "running", "child": "running", "ended": false, "exists": true},
+    {"name": "exited and reaped", "child": "reaped", "ended": true, "exists": false}
+  ],
+  "lost": {"graceMilliseconds": 300, "livenessMilliseconds": 50, "maximumMilliseconds": 3000, "knownStatus": 6}
 }

@@ -1,7 +1,7 @@
 //! 🧪️ Checks funded application against the declared trace replay contract.
 
-use super::*;
-use semio_framework_value::RetainedCloneGrant;
+use semio_framework_tool_run::{ToolRunId, ToolRunIdentity, ToolRunTraceApplyCursor, ToolRunTraceCursor, ToolRunTraceDelta, ToolRunTraceFundedStep, ToolRunTraceOp, ToolRunTracePage, ToolRunTraceRecord, ToolRunTraceStore, ToolRunTraceSubject, ToolRunVerdict};
+use semio_framework_value::{RetainedCloneGrant, RetainedCloneProgress, RetirementDemand};
 use semio_framework_value_testing_effect_bank::EffectBank;
 
 #[path = "../../../🧪️tests/⏱️effect/🦀️.rs"]
@@ -13,7 +13,7 @@ mod effect_harness;
 fn a_released_preview_leaves_in_portions_and_returns_every_byte() {
     let mut store = ToolRunTraceStore::new(identity());
     for key in 0..265_852_u64 {
-        store.data.replace(key, ToolRunTraceRecord { verdict: ToolRunVerdict::Success, reason: 1, subject: ToolRunTraceSubject::Entity { entity: key }, stamp: key }, false);
+        store.fixture_replace_record(key, ToolRunTraceRecord { verdict: ToolRunVerdict::Success, reason: 1, subject: ToolRunTraceSubject::Entity { entity: key }, stamp: key });
     }
     let mut bank = effect_harness::bank();
     let (mut turns, mut released) = (0_usize, 0_usize);
@@ -168,11 +168,11 @@ fn trace_compaction_and_retirement_resume_after_source_abandonment() {
     let mut abandoned = ToolRunTraceApplyCursor::new();
     for _ in 0..128 {
         apply_one(&mut bank, &mut store, &mut abandoned, &pages, &mut heap);
-        if store.compaction.first().is_some_and(|state| state.rank != 0) {
+        if store.fixture_compaction_started() {
             break;
         }
     }
-    assert!(store.compaction.first().is_some_and(|state| state.rank != 0));
+    assert!(store.fixture_compaction_started());
     assert_eq!(store.len(), 0);
     assert_eq!(store.log_base(), 0);
     let generation = identity().next_generation();
@@ -181,7 +181,7 @@ fn trace_compaction_and_retirement_resume_after_source_abandonment() {
     let next = page(generation, vec![upsert(7, ToolRunVerdict::Success), ToolRunTraceOp::Retire { key: 3 }]);
     let observed = apply(&mut bank, &mut store, &mut Default::default(), &next, &mut heap);
     assert_eq!(observed.0, next[0].ops);
-    assert!(!store.retiring && store.compaction.is_empty());
+    assert!(!store.fixture_retirement_pending());
     assert!(store.log_base() > 0);
     assert!(heap.1 > 0);
     let old = ToolRunTraceCursor { run: identity().id.run, generation: identity().generation, page: 0 };

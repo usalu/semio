@@ -1615,6 +1615,16 @@
    "expected": []
   },
   {
+   "name": "a CAS operation does not retire source-cut products",
+   "command": {
+    "operation": "cas",
+    "only": null,
+    "except": null,
+    "language": "en"
+   },
+   "expected": []
+  },
+  {
    "name": "a verification removes nothing",
    "command": {
     "operation": "verify",

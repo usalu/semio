@@ -76,7 +76,7 @@ export async function toolBuilderPortsV1(root:string,view:ToolViewV1,last:ToolLa
  load<typeof import("../../../🧩️missing-half/🟦️.ts")>(MISSING+"/🟦️.ts"),
   load<typeof import("../../../🧩️missing-half/🔌️adapters/🟦️.ts")>(MISSING+"/🔌️adapters/🟦️.ts"),
  ]);
- const parse=memberFactsV1(createRequire(join(root,"package.json"))("typescript") as typeof import("typescript"));
+ const parse=memberFactsV1(createRequire(import.meta.url)("typescript") as typeof import("typescript"));
  const textOf=(path:string):string|undefined=>{const bytes=view.read(path);return bytes===undefined?undefined:Buffer.from(bytes).toString("utf8");};
  const moduleAt=(path:string):MemberModuleV1|undefined=>{
   const text=textOf(path);

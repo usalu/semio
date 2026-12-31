@@ -386,3 +386,227 @@ The existing cut check accepted older e4 as current while both sides reported ap
 The local host reported 5185 MB available, with the exact native test still 580 MB short after around 2992 seconds at the 1060 MB request. The replica-cut file existed with 51 seconds of age in `20261230T082459585Z-64188-b7sc01`. This alone does not establish a dispatch-ready cut or a healthy worker. The actual release candidate folder remains absent.
 
 The detached session companion now includes the original progress and retirement law under feature-gated read-only access. Measured named target limits pass for both companions, with the private session library test closure at 4540 active lines. The creation-capable Repo reader can resolve the exact new target in detached tests. Its exclusive-write race review is still ongoing, and the live framework is unchanged.
+
+## 16:05 UTC
+
+Authoritative run `20261230T072717148Z-76969-sb40vo` completed exit 0. Cargo compiled the exact geometry library and ran one test, `tests::triangle_fan_area_preserves_precision_and_fan_magnitudes`, successfully with six filtered out. No native projection, aperture or ventilation test outcome is implied.
+
+Session `70311` is the current owned Energy, Stdio Binary and Stdio release descriptor command on fresh source, with final-unit offload requested. The fleet store could not answer at startup so the command switched to its native path and was waiting at its outer 768 MB admission. Neither release module directories nor the candidate folder existed at the start. The Pages checkout has received no release writes.
+
+The annual independent EnergyPlus fixture passed its schedule and fan checks in `20261230T160504830Z-80715-lkm881`, with three identical psychrometric warnings in both cases and zero severe diagnostics. [Ventilation oracle](ventilation-runtime-oracle.md)
+
+A new enrolled fleet doctor reached g1-m21 and returned all 12 probes in `20261230T160544389Z-82473-2by66x`. The first pinned projection test dispatch was briefly refused for cooling in `20261230T160615059Z-84194-amk2jj`. The ordinary automatic placement request in session `33121` reached g1-m21 and captured worker cut `f908ebc5fbba` with 218,443 entries. It is the existing precompute target regular test-file route and differs from the component release command. It has not yet returned a test result. Current live source landmarks agree on app channel 29 in `20261230T160622514Z-84430-uczw4k`. The isolated Pages stage passed again in `20261230T160647262Z-85783-f1evse`.
+
+## 16:08 UTC
+
+Projection suite session `33121` reached the actual remote Cargo compiler on g1-m21. The observed one-job 1024 MB grant opened at 4925 MB worker available memory and the worker reported dependency artifact rows. Its source cut, native result, and terminal receipt are separate from the local component command `70311`. The latter still awaits its outer 768 MB command grant. No duplicate local compiler was queued.
+
+At `20261230T160839987Z-90606-idgze4`, the installed checkout entry, worker, manifest, CNAME and .nojekyll matched the five previously recorded hashes. The afternoon physical component inventory found no qualifying newer publication in the examined roots. The products image was unmounted during the later check, so its retained renderer and font prerequisites still need normal owned restoration and freshness checks. [Afternoon inventory](afternoon-receipt-inventory-20261230.md)
+
+## 16:11 UTC
+
+The enrolled g1-m21 precompute suite completed successfully in `20261230T160631788Z-84869-r2xnyy`. Five native tests passed, including the mounted triangular projection and funded retirement laws. The result was downloaded, verified and adopted by the fleet route. The next epJSON importer request, session `72836` and run `20261230T161057171Z-96168-5yppcr`, is queued in ordinary automatic placement. Its first attempts declined for drained mode or insufficient headroom. It has no test result yet.
+
+The local fresh three-component command `70311` is still live but has not obtained the initial memory grant. The detached ventilation codec and action-editor patches still pass their exact preimage checks. Their separate native executions remain pending.
+
+## 16:13 UTC
+
+The remote epJSON importer request `72836` is live on g1-m21 and captured worker cut `64c655b3b1cb` with 218,448 source entries. It selected the intended Rust test-file target. Its observed progress is still before a test result. The release descriptor command `70311` is live and waiting on host memory before its owned component path or any final-unit offload can run.
+
+The ventilation annual native fan and cancellation law now has a detached exact patch with source checks, with execution pending. The action-editor v2 exact enforced inputs still match, while the separate Hub lock context has moved. [Annual native proof](ventilation-annual-native-proof.md) and [action revalidation](mutation-action-editor-afternoon-revalidation.md)
+
+The current focused acceptance, origin and payload checks passed 27 tests and 227 assertions in `20261230T161326596Z-3118-vkii8p`. The fleet importer test has obtained a managed 4632 MB grant on g1-m21. The local release command has not yet been admitted. [Placement route](descriptor-fleet-placement-20261230.md)
+
+## 16:18 UTC
+
+The first remote native epJSON test run `20261230T161057171Z-96168-5yppcr` ended exit 2 with the fleet action's 360-second infrastructure timeout. It reached actual dependency compilation without reporting a Rust compile error or executing the tests. The retry is session `76333`, Repo run `20261230T161748395Z-14962-bdk418` and uses the same ordinary operation with a 1200-second requested budget. The local release command has remained live before initial memory admission. The checkout still holds the installed predecessor.
+
+## 16:20 UTC
+
+Current working-tree observation and the existing bilingual React test reproduced duplicate saved-copy localization keys overriding the mounted labels. The one-file exact correction is live, with independent duplicate-key detection and DOM protection passing. [Storage evidence](storage-limit-saved-copy-audit.md)
+
+The product image remounted and all four prior browser renderer and font hashes match again. The producer input-store directory currently has no ledger to certify total reuse identity, which still belongs to the ordinary owner. [Renderer evidence](renderer-font-remount-20261230.md)
+
+The component command `70311` is live before memory admission, and the epJSON retry `76333` is live in ordinary fleet scheduler admission. Neither has a terminal release result.
+
+## 16:24 UTC
+
+Release receipt v8 requires actual ventilation pressure, efficiency and flow edits, live preview changes and undo/redo in the registered test suite. Independent SQLite/Ajv calculation checks, 27 focused release checks, isolated stage and discovery of 59 unique scenarios passed. The operational browser outcome remains pending. [Ventilation edit evidence](ventilation-edit-history-draft.md)
+
+The registered storage-limit suite regained its page-local acknowledgement law alongside the shared new recovery-label case. All eight tests and 21 assertions passed in `20261230T162223965Z-27866-549p5i`. Current source-cut landmarks still match app channel 29, and the bounded duplicate-key scan parsed 4480 relevant JSON files under 500 KB without a duplicate after the fix.
+
+The current release command `70311` is live before memory admission, and the epJSON retry `76333` is still in fleet scheduling. The installed Pages checkout has received no release writes.
+
+## 16:29 UTC
+
+Mounted durable outbox ordering now reduces the 1,500-edge red witness from 2,251,500 reads to 1,500 and removes the output's repeated linear membership scan. The registered owner suite, independent randomized oracle and fixed large input passed. [Replay ordering](outbox-replay-order.md)
+
+The local release descriptor command `70311` is live before its initial 768 MB grant and the epJSON retry `76333` is still in fleet assignment after 11 minutes. This turn also identified a concrete mismatch in the browser saved-version copy path between its current store selection type and the shell arguments. Restoration work is separate from changing cross-tab destructive revert.
+
+## 16:33 UTC
+
+Mounted the finite thermal normal correction with the neutral regression and reran the independent Three.js vectors. The current source cut check now includes native normalization and durable outbox ordering. The actual scoped native geometry run `5254` is live before memory admission. A coordinated Pages transaction implementation has begun with isolated crash tests. [Thermal normal evidence](thermal-normal-f64.md) [Pages owner trace](pages-transaction-owner-trace.md)
+
+## 16:38 UTC
+
+The saved-version copy now carries the exact previous or proven revision through to the store. Five focused DOM and six store tests passed. A generated-worker regression found one unnecessary explicit body buffer for path-keyed assets. The mounted stream fix preserves digest checks for content-keyed assets and reports a controlled failed cache write as unavailable offline. The combined release test batch passed 26 tests, and current compiler landmarks passed again. [Saved-version wiring](stored-version-recovery-wiring.md) [Release cache streams](release-cache-stream.md)
+
+The Pages staged crash transaction passed forced interruptions, contention and tamper cases in isolated fixtures, plus the full synthetic stager smoke. Full CLI retry at the commit boundary is under separate verification. The local component run `70311` and native geometry `5254` remain before capacity admission. Fleet aperture retry `20261230T161748395Z-14962-bdk418` ended exit 2 after 1,200 seconds with no worker room. It produced no build or test result. The earlier remote invocation reached dependency compilation and timed out before assertions.
+
+## 16:47 UTC
+
+The registered stored-version copy browser scenario now makes release receipt v9 require all 21 exact outcomes. It creates genuine BEM revisions, injects a controlled fault into the current archive, opens the previous revision as a distinct document and checks that the original document stays unchanged. The older receipt was refused after a red/green check. The current receipt, payload and generated worker test batch passed 27 tests and 322 assertions. The actual browser scenario is still pending. [Stored-version wiring](stored-version-recovery-wiring.md)
+
+The restarted stager now preserves compact completion evidence, allowing a safe, repeatable same-candidate CLI invocation after journal retirement. The isolated smoke passed normal and interrupted installation, an alias retry, forged-receipt refusal and exact final site hashes. The crash/lease matrix passed again. The release-cache test also verifies cancellation of an abandoned stream when a controlled Cache Storage refuses its write. [Staging implementation](pages-transaction-implementation.md) [Release cache streams](release-cache-stream.md)
+
+The terminal 1,200-second Fleet assignment timeout was reported as `g1-m15-682`. The local component and native geometry sessions remain live before initial capacity admission. The latest verified Pages identity remains the predecessor, with the candidate directory absent. [Pages path preflight](pages-staging-path-preflight.md)
+
+## 17:00 UTC
+
+The preceding turn produced mounted release progress and isolated staging verification. The local component and native geometry jobs were rechecked live before their initial grants. This turn mounted a shared XML root-admission path and Energy's typed gbXML root routing. Eight independent fixtures exposed five disagreements with the old substring predicate. Rust grammar and source-bound checks passed. The one scoped native importer route is live as session `32559` before capacity admission. [gbXML root route](gbxml-root-route.md)
+
+The receipt moved to v10 to require the qualified-root browser import and both fresh foreign-root refusals alongside byte-bound acceptance. The focused batch and real isolated stager passed using the new receipt. The detached unsupported-door path was rebased onto the new root authority and has source-only validation. The separate ventilation staged run was terminated at its operation deadline before Cargo admission; the tighter staged IO fixture and concave thermal candidate leave native and full custody work pending. [gbXML routing evidence](gbxml-root-route.md) [Ventilation draft](ventilation-codec-draft.md) [Concave integration](concave-integration-admission.md)
+
+## 17:09 UTC
+
+The preceding turn produced mounted progress on exact gbXML root admission and release receipt v10. This turn extended the physical route to UTF-16 and retained early foreign-root refusal after checking the transport declaration. The independent nine-vector oracle, grammar and source-bound checks passed. Receipt v11 now requires both byte orders in the actual browser. The unit evidence and isolated Pages stager passed with the revised receipt; the candidate remains pending. [gbXML encoding](gbxml-root-encoding.md)
+
+The BEM shell now distinguishes deliberate startup cancellation from a stalled drawing with a proven prior version. The focused recovery suite passed in the isolated renderer harness. The ordinary configuration was blocked by the missing shared sphere module. Fleet mesh reads returned two differing digests for that path and source custody is being traced before any restoration. [Startup cancellation](startup-cancel-recovery.md)
+
+The detached ventilation stage was strengthened and its cancelled overlay was retired after native admission timed out. The detached thermal candidate adds bounded ring admission and creator custody for the simulator path and still needs direct precompute ownership and native proof. The component, geometry and gbXML test processes were freshly observed alive before initial capacity grants. [Ventilation execution](ventilation-io-proof-1657.md) [Thermal admission](concave-integration-admission.md)
+
+## 17:16 UTC
+
+The published fleet journal resolved source authority for the missing renderer sphere module and its fixture. Exact recorded blobs were restored only at the two absent paths and their hashes verified. The actual registered renderer recovery suite passed all six cases without an isolated geometry substitute. Sphere cavity and section suites passed ten cases. The temporary test configuration no longer substitutes the dependency. Fleet convergence remains tracked separately. [Renderer source custody](sphere-cavity-source-custody.md)
+
+## 17:27 UTC
+
+This turn mounted the single-parse native Energy JSON route and the native test through the actual editor. Five neutral fixture cases passed the independent oracle; mounted grammar and source bounds passed. Release receipt v12 includes the canonical native Energy JSON import and resulting zone through the registered candidate scenario. Current compiler and publisher source checks, 26 receipt and payload tests, and the isolated stager passed. The current component, geometry and gbXML processes remain before initial capacity grants. [Native JSON evidence](native-json-route.md)
+
+The isolated renderer startup-cancel browser harness bundles and remains outside Energy candidate scenarios. Chromium never started because the attempt was cancelled before capacity admission. The detached thermal work adds direct incremental source ownership and a native allocation-identity witness; neither has executed in the native build. [Startup browser gate](startup-cancel-browser-gate.md) [Thermal custody](precompute-custody-admission.md)
+
+## 17:33 UTC
+
+The physical JSON route now accepts a single leading UTF-8 byte-order mark and rejects repeated or displaced marks. Eight independent fixtures passed, as did current Rust grammar and source bounds. The actual editor law is queued. Receipt v13 requires both encodings and distinct resulting zones. The v12 refusal witness, 26 release and payload tests, 60-scenario discovery and isolated stager passed. [Native JSON evidence](native-json-route.md)
+
+The mounted browser storage check now scans bytes directly. 12 tests passed with 23,964 assertions including raw equivalence and the controlled allocation check. The exact combined ventilation and door candidate passes source admission with the 3,997-line importer unit closure. Both physical native ventilation parity and typed archive false-positive correction remain open. The Pages entrypoint hashes still equal the installed predecessor, with the candidate directory absent. [Storage scan](storage-limit-byte-scan.md) [Ventilation admission](ventilation-exchange-combined-admission.md)
+
+At 17:34 UTC local fleet status reported minus 1,418 MiB of admission headroom. It listed the Energy descriptor and the three scoped native tests waiting for initial admission. The remote host view listed m12 as free in its host sample, while the readiness check refused it because its readiness loop record is 12,160 minutes old. m14 advertises two estimated test slots but its real readiness is degraded by a native cache-custody build failure. The hub drain reserves g1-server for fleet code per user direction. None of these observations grants capacity for an Energy compilation. Existing owned processes remain queued. The typed archive boundary fixture passed eleven independent decision cases, with real archive binding still pending. [Typed archive evidence](typed-archive-boundary.md)
+
+## 17:42 UTC
+
+The local storage benchmark confirmed the byte-scan decisions with the actual prior and mounted code. The release raw-core measurement replay passed its six refusal cases. Actual BrowserStore consumers passed 54 tests. The renderer and font payloads were found again on the managed products mount and all four sizes and digests matched. The managed retired-cache preview removed nothing and found no eligible targets. The native Energy descriptor and three scoped native tests still awaited capacity. [Storage scan](storage-limit-byte-scan.md) [Renderer and font custody](renderer-font-final-reuse-audit.md)
+
+The native BESTEST snapshot test previously referenced its bridge crate without declaring it. The owning agent mounted the missing dev-only dependency and single lock edge, with graph and source-admission checks passing. Native execution is pending. The exact detached ventilation and receiver-parity stages are being rebased over that shared lock edge. The detached shade candidate refuses invalid scalar projection shapes and passes the independent rectangle and native source checks. It has not been compiled or mounted. [Paid import design](natural-json-paid-import-design.md) [Shaded aperture evidence](shaded-rectangle-admission.md)
+
+## 17:47 UTC
+
+The preceding goal turn made substantive progress through the mounted native JSON, browser storage scan, test-only dependency repair and v13 acceptance changes. At the start of this continuation all four owned native process handles were confirmed live before capacity admission. The current component request remained before source capture. This turn mounted the static site's early file-budget refusal. The isolated test showed that the previous verifier read an already oversized manifest; the corrected verifier passed all six boundary cases. The owned Play and isolated staging checks passed and the real installed predecessor verified with zero findings. No candidate was created. [File-size admission](pages-validator-read-bounds.md)
+
+The ventilation owner mounted a bilingual explanation for invalid retained fan-efficiency values. Native panel execution remains pending. The separate outbox wire stage now exercises actual worker refusal generation followed by explicitly staged identity handling; it does not change current IPC or retire drafts. [Outbox correlated wire](outbox-correlated-wire-stage.md)
+
+## 17:55 UTC
+
+Malformed gbXML now follows a typed bilingual refusal in the mounted Energy file stream. Four neutral SAX cases and Rust source bounds passed, with a registered native FileTransfer law pending execution. Release receipt v14 requires English and German import refusals and preservation of the previously displayed model. The receipt and Pages payload batch passed 26 tests and 361 assertions, scenario discovery still includes 60 scenarios, and the isolated stager passed. The checkout still has no optimized candidate. [Malformed gbXML evidence](gbxml-refusal.md)
+
+The Pages bound-read regression was moved to the normal Play test owner, which passed 28 tests and 174 assertions. The staged shaded-triangle front-door protection has a source-bounded funded numerical test and retains the session witness. It remains detached after the promoted repo land CLI declined its verified patch-stage descriptor. Neither thermal closure has executed natively. [File-size admission](pages-validator-read-bounds.md) [Shaded aperture evidence](shaded-frontdoor-admission.md)
+
+The public fan-efficiency edit now attaches a dedicated bilingual refusal to the real command path. The current shell notice resolver and independent range test passed 36 assertions, and the mounted Rust source closures passed. The native interaction law and real browser draft still need execution. The refreshed Pages byte identities match the installed predecessor, and the short candidate path remains absent. At 17:56 UTC all four local native handles still awaited initial capacity.
+
+## 18:03 UTC
+
+The preceding goal turn made substantive progress by mounting localized gbXML and fan-efficiency refusals and file-size-aware Pages validation. At the start of this continuation all four local native handles were live and waiting for their first capacity grants.
+
+The browser storage-limit scan now batches nearby byte prefixes. The previous scan made 65,516 native searches on the 65,536-byte dense test input. The mounted scan passes the bounded-search law while preserving all previously tested ordinal and frame behavior. The focused suite passed 13 tests and the store consumer batch passed 54. A local 1 MiB dense sample fell from 6.96 ms to 0.87 ms median; browser latency remains unmeasured. [Byte-scan evidence](storage-limit-byte-scan.md)
+
+Release receipt v15 now rejects duplicate or conflicting observations and requires nine new real browser observations for 0% and 101% fan-efficiency refusals and retained model output. SQLite confirmed the exact observation rule. The 27 release and payload tests, 60-scenario discovery and isolated stager passed. The actual browser checks remain unexecuted. [Release observation evidence](release-observation-identity.md)
+
+The shaded aperture guard has a verified patch format and a funded native test owner. The official checkout-format stage fits the path limit, but its dry-run stalled during base checking. The exact patch-stage Cargo route remains the stronger input-custody route. The detached outbox atomic stage now passes synchronous and reversed acknowledgements with identity installed before transport publication. No live outbox change or predecessor draft retirement occurred. [Shaded aperture evidence](shaded-frontdoor-admission.md) [Atomic outbox evidence](outbox-atomic-context-stage.md)
+
+## 18:07 UTC
+
+The actual browser acceptance runner now refuses a scenario with no observations and accounts for page crashes after its final keyboard cleanup. Four red lifecycle cases reproduced the old completion behavior. The updated v16 lifecycle, receipt and payload batch passed 35 tests and 418 assertions, the resolved scenario count remains 60, and the isolated stager passed. The compiler source and publisher marker checks still passed after the byte-scan work. The native Energy component session was freshly observed live before its initial 768 MB grant at more than 7,300 seconds of waiting, and the three scoped native jobs still waited. The apparently free remote g1-m07 failed its real readiness check because its native stage remains degraded. [Scenario completion evidence](release-scenario-evidence.md)
+
+## 18:17 UTC
+
+The preceding goal turn made substantive progress with the mounted dense archive scan and release receipt v16. This continuation verified the same native release and scoped test handles alive before capacity admission.
+
+Energy results charts now expose values to touch users through the actual accepted Canvas tap branch. The gesture remains owned by the shared renderer and has separate pinch, cancellation and release-travel tests. The Canvas package passed 29 tests. The previously undiscovered chart readout and quiet-pointer files are now registered in the actual renderer suite and passed 19 tests. The visible tooltip, accessible slider value and cleanup were exercised in JSDOM. Candidate-browser touch execution and Pages staging remain pending. [Chart touch evidence](chart-touch-readout-test.md)
+
+The detached native JSON receiver now has a staged cancellation test with exact successful snapshot comparison. An authored Door has a separate source-pinned native carrier and JSON round-trip test design. Neither Rust stage has run or mounted; a complete retained native import and safe door scene and simulation still need proof. [Paid receiver evidence](native-receiver-cancel-admission.md) [Door carrier](door-native-carrier.md)
+
+The complete mounted host touch path passed its 41-test renderer suite. The test dispatched a single-touch input to the real Canvas2dHost, read the selected German value through its display and accessible value, cleared the selection outside the plot and checked that a travelled release did not select a value. The detached Chrome DevTools helper imports successfully; it has not executed in a real browser. [Gesture and renderer evidence](chart-touch-readout-test.md) [Candidate touch draft](chart-touch-browser-draft.md)
+
+## 18:26 UTC
+
+The preceding goal turn made substantive progress with the mounted touch-chart interaction and the detached Chromium acceptance helper. This continuation mounted ordered sample search and verified the selected index independently with D3. The mounted renderer regression passed after going red at 2,047 coordinate reads before the fix. The same dense sample used 22 reads after one-time preparation, and nine focused renderer tests passed. Real browser latency remains unmeasured. [Ordered lookup evidence](chart-ordered-search.md)
+
+The native door persistence draft now applies eleven additional live preimages and reconstructs the canonical authored door and eight numeric cases in physical SQLite. The whole controlled receiving path, native compilation and scene/thermal ownership remain pending. [Door persistence evidence](door-sqlite-carrier.md)
+
+The native release wrapper and the three scoped native test requests remained alive and queued before admission. The latest host reading was 376 MB below its calculated admission floor. The Pages predecessor remains in place. No release candidate was created.
+
+The combined renderer run passed 73 tests across ordered search, viewport placement, the quiet pointer path and mounted touch. Chart labels stay inside the viewport in the neutral narrow, edge and panned cases while the marker tracks the original point. The current source publisher check matched app channel 29. The Pages entry, worker, manifest, CNAME and .nojekyll still match the installed predecessor, and the short candidate path does not exist. [Combined renderer evidence](chart-ordered-search.md)
+
+The independent queue audit identified the graph service at the head waiting for 1,536 MB and confirmed the oldest apparent running grant belongs to an active fleet service. The apparently available g1-m12 still withholds Cargo because its readiness check has gone stale. No official whole-descriptor remote path was found. [Independent release admission audit](release-admission-independent-1826.md)
+
+The Energy native JSON retained receive owner now has a detached exact BESTEST success and cancellation law. Both syntax and source admission passed. Native execution and product route integration remain pending. [Native original receiver admission](native-json-original-admission.md)
+
+## 18:32 UTC
+
+The preceding goal turn made substantive progress with ordered chart lookup, viewport placement and 73 mounted renderer checks. This turn registered the real-candidate Chromium chart proof in the annual-results scenario and made its twelve bilingual observations mandatory in release receipt v17. The release suite and isolated stager passed 36 tests and 653 assertions, plus stager custody checks. Chromium pointer and visual observations still need the real candidate. The original component session was freshly observed alive and waiting at more than 8,800 seconds before the initial memory grant. [Chart release evidence](chart-touch-release-evidence.md)
+
+A neutral Three.js scene witness showed that the uncut interior host occludes the detached lifted door. It identifies the remaining cutout, mixed-opening layout and family-aware selection work. The native JSON adapter law independently covered every authored page split, the leading BOM, escaped and duplicate keys, epJSON precedence, fallback custody and cancellation. The native scene and paid-import paths remain unmounted. [Door scene witness](door-scene-ownership-1829.md) [Paid import adapter evidence](native-adapter-admission.md)
+
+## 18:37 UTC
+
+The preceding goal turn made substantive progress by requiring twelve trusted chart observations in release receipt v17 and verifying the isolated stager. This turn reproduced the stale chart value under a stationary mouse pointer, then mounted live camera subscription. The readout switches to the correct value after a pan and preserves an explicitly pinned point. The combined renderer confirmed all 74 tests and the live publisher cut check passed. The native release process was freshly observed alive after more than 9,100 seconds waiting for its initial memory grant. [Camera readout evidence](chart-camera-readout.md)
+
+The actual TypeScript worker owners now have a detached same-document overlap reproducer. A second atomic group can be admitted and charged while the first seals, then rejected. An exploratory ordered admission kept each complete group together in the focused harness, while durable correlation and cancellation laws remain open. The framework TypeScript triangulator independently passed the canonical Door threshold notch and both directions of the raycast. The native law and full shared-opening projection remain unmounted. [Outbox overlap evidence](outbox-dispatch-overlap.md) [Door notch evidence](door-scene-notch-1836.md)
+
+## 18:44 UTC
+
+The preceding goal turn made progress by mounting live-camera chart readouts and passing 74 renderer tests. This turn fixed the mounted Hub worker's part charges and final-group rollback. The focused real-owner batch passed 18 tests and 117 assertions, including the dispatcher retaining exactly two accepted parts while an overlapping third part is refused. It still reports unsaved for the refused request. The current publisher cut passed and the original native release process was freshly observed alive after more than 9,500 seconds waiting to start. [Atomic reservation evidence](atomic-hub-reservation-fix.md)
+
+The exact native Door projection law is source-admitted and the combined fixture and stage check passed. The staged paid BOM probe checks genuine retained transfer custody and cancellation, and passed grammar and source closure. Neither slice entered the compiled product. [Door projection evidence](door-scene-projection-1840.md) [Paid BOM evidence](paid-bom-probe-admission.md)
+
+## 18:49 UTC
+
+The preceding goal turn made progress by correcting actual atomic outbox charges and passing 18 focused tests. This turn removed the actor's aggregate ledger inference and proved an accepted current part while an older acknowledgement reduced the total pending count. Two mounted batches passed 51 tests. The queue audit identified ordinary-message overtaking and archive capture constraints and the current overlap refusal remains. The native release process was re-observed alive after more than 9,800 seconds waiting for its initial memory grant. [Exact admission evidence](exact-document-admission.md) [Queue review](atomic-queue-order-review.md)
+
+The native joint 650 test stage now includes actual existing window mesh expectations and the exact authored Door projection. Independent geometry checks passed. The fixed-axis retained preview still collapses the selected wall and Door, so the combined display is unmounted. [Joint scene evidence](door-scene-joint-1848.md)
+
+## 18:57 UTC
+
+The preceding goal turn made progress by replacing aggregate actor admission inference with the exact result. This turn mounted the shared ordered mutation lane. The real close-dispatch test now retains the next two-part group while the previous group verifies, then allows close readiness after both are handled. Archive capture holds its exact intake frontier, cancellation retires waiting writes, and a failed Hub group leaves an independent later edit eligible. The mounted worker and actor batch passed 85 tests, with the separate library-entry custody law passing one more. The live publisher check passed. The native release process was freshly observed alive after more than 10,200 seconds before admission. [Ordered intake evidence](ordered-document-ingress.md)
+
+The independent predecessor storage-owner test found conditional same-scope discard and no-lock adoption hazards using the actual predecessor fragment and current source. No candidate browser result or release receipt exists. The native preview draft now projects the East Wall and keeps the existing south-window coordinates in an independent fixture. Native custody and actual display remain unmounted. [Predecessor custody](predecessor-open-tab-custody-20261230.md) [Face preview](door-preview-face-1853.md)
+
+The staged paid native JSON witness reserves and executes the first grammar lookup over the source-bound paged view in its authored law. Source closure passed. Native execution and general per-byte page lookup admission remain open. [Paid grammar witness](paid-json-one-step-admission.md)
+
+## 19:06 UTC
+
+The preceding goal turn made progress by mounting ordered edit intake. This turn removed the scope-wide storage-limit deletion path and constrained the storage API to a selected writer and sequence prefix. The released-predecessor fixture preserved both old rows and the current writer's later row. The focused DOM suite passed all 13 tests. An exact owned in-place revert and real-browser cross-tab verification remain open. The native release process was re-observed alive after more than 10,800 seconds before admission. The candidate path is absent, and the installed entry, manifest and worker still match the predecessor. The missing shared sphere contact source also remains open under `g1-m15-694`. [Mounted protection](storage-limit-draft-protection.md)
+
+The detached whole-model 650 layout now covers six connected faces, the existing south windows and the East Door in an independent fixture. The retained preview owner and its native layout are not yet integrated. [Whole elevation fixture](door-preview-whole-1901.md)
+
+## 19:14 UTC
+
+The preceding goal turn made progress by removing the unsafe scope-wide storage-limit deletion path. This continuation mounted exact writer-lock adoption, protected recoverable drafts when locks are missing and closed the current writer's late append and remove window. Isolated predecessor and mounted worker testing passed 28 tests. An adversarial direct-call law still reproduces a released predecessor's late removal after adoption. Candidate-browser coexistence has not run. The native release was re-observed alive after 11,300 seconds before admission. [Draft adoption evidence](draft-adoption-writer-custody.md)
+
+The detached Energy preview can now independently order the connected 650 walls from actual source endpoints, including rejection of a gap, duplicate or branch. The native controller remains unmounted. A focused native UTF-8 work-accounting test also has a detached source-admitted owner; the existing broader test closure and native execution still need resolution. [Wall path evidence](door-preview-path-1908.md) [UTF-8 admission evidence](json-validation-work-admission.md)
+
+## 19:22 UTC
+
+The preceding goal turn made progress by proving writer locks for recovery and fencing the current writer on close. This continuation fixed acknowledgement custody. A foreign or pre-adoption receipt cannot remove a predecessor draft or release its pin, while an acknowledgement during an owned insertion settles that exact row. Both failed and retained pin releases retry. The native release process was freshly observed alive after more than 11,700 seconds before admission. [Acknowledgement custody evidence](draft-acknowledgement-custody.md)
+
+The retained topology stage now includes its snapshot row adapter, conservative eligibility and crossing checks. The grammar custody check corrects an earlier stale-base concern, but the general paid lookahead API and native execution are still pending. No new optimized candidate or real cross-tab evidence exists.
+
+The detached paid span owner now has a lifetime-bound paged read primitive and a compact fixture law. Syntax and source admission passed; the cursor does not yet consume it and native execution was not run. [Paid span evidence](paid-span-admission.md)
+
+At 19:31 UTC, persisted attachment keys reached the current outbox. Two failing same-ID interleavings now pass, including the real blob store under immediate evictability. The 143 focused cases and live source publisher passed. The managed Energy build remains queued, and a fresh Pages hash check still matches the predecessor with no candidate. Cross-database pin recovery and the actual two-release browser run remain open. [Attachment pin evidence](draft-pin-generation.md)
+
+At 19:35 UTC, the release package census found Surface, Editor, Node Graph and Infinite fonts under the owned products cache. All three Wasm payloads passed validation, and the live compiler landmark probe passed. The runner must still admit the exact inputs against the final selected component snapshot. The host capacity report showed 2,994 MB available and −1,308 MB admission headroom. The one free reporting fleet host had no worker execution status. [Renderer prerequisites and exact hashes](energy-browser-prerequisites.md)
+
+The same-store v1 journal visibility experiment passed 20 assertions with the exact installed predecessor and fake-indexeddb. That establishes intentional index exclusion and coexistence with generated draft keys. Durable crash and lease behavior remain to be implemented and verified. [Journal visibility evidence](outbox-v1-journal-visibility.md)
+
+At 19:45 UTC attachment custody is journaled before pinning and on acknowledged or explicit current-row deletion. Restart cleanup checks writer leases for incomplete insertions and preserves pins whose live rows vanished without a receipt. The mounted restart tests and worker and actor rerun passed. The native journal probe is queued separately. The actual component command remains live before admission and the verified Pages predecessor has no new candidate. [Restart recovery evidence](draft-pin-restart-recovery.md)

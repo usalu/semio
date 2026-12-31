@@ -18,5 +18,41 @@
       "remodel",
       "space"
     ]
-  }
+  },
+  "entries": [
+    {
+      "pluginId": "remodel",
+      "directoryName": "📸️remodel",
+      "wasmOut": "semio_hub_remodel_component.wasm",
+      "role": "plugin",
+      "capabilities": [],
+      "contributes": [],
+      "consumes": [],
+      "dependsOn": [],
+      "activationEvents": []
+    },
+    {
+      "pluginId": "space",
+      "directoryName": "🪐️space",
+      "wasmOut": "semio_hub_space_component.wasm",
+      "role": "plugin",
+      "capabilities": [],
+      "contributes": [],
+      "consumes": [],
+      "dependsOn": [],
+      "activationEvents": [],
+      "host": { "landingAppId": "home", "hostAppId": "studio" }
+    },
+    {
+      "pluginId": "unrelated",
+      "directoryName": "🧪️unrelated",
+      "wasmOut": "unrelated.wasm",
+      "role": "plugin",
+      "capabilities": [],
+      "contributes": [],
+      "consumes": [],
+      "dependsOn": [],
+      "activationEvents": []
+    }
+  ]
 }

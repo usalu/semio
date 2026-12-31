@@ -1,10 +1,14 @@
 {
  "version": 1,
+ "withdrawnWhen": [
+  {"measure": "remodeling-measure-frame-stream", "holds": "items"},
+  {"measure": "remodeling-measure-layer-dense", "holds": "released"}
+ ],
  "samples": [
   {
    "id": "figure-model",
    "action": "importModel",
-   "enabled": false,
+   "enabled": true,
    "files": [
     {
      "path": "figure.glb",
@@ -24,7 +28,7 @@
   {
    "id": "figure-photos",
    "action": "importFrames",
-   "minutes": 8,
+   "minutes": 3,
    "files": [
     {
      "path": "figure-00.jpg",

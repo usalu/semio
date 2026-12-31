@@ -2,4 +2,5 @@
 export interface Nest3dTransient {
   held: string[];
   measure: number[];
+  waitingPage: number;
 }

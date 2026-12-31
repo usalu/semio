@@ -56,7 +56,9 @@ use semio_s_artifact_remodel_remodeling_sfm_geometry::editor::remodeling::engine
 use semio_s_artifact_remodel_remodeling_sfm_geometry::editor::remodeling::engine::sfm::geometry::estimate_essential_with_threshold;
 use semio_s_artifact_remodel_remodeling_sfm_geometry::editor::remodeling::engine::sfm::geometry::mat3d_to_array;
 use semio_s_artifact_remodel_remodeling_sfm_geometry::editor::remodeling::engine::sfm::geometry::pnp_ransac;
-use semio_s_artifact_remodel_remodeling_sfm_geometry::editor::remodeling::engine::sfm::geometry::pnp_ransac_bounded;
+use semio_s_artifact_remodel_remodeling_sfm_geometry::editor::remodeling::engine::sfm::geometry::p3p_grunert;
+use semio_s_artifact_remodel_remodeling_sfm_geometry::editor::remodeling::engine::sfm::geometry::refine_pose_lm_bounded;
+use semio_s_artifact_remodel_remodeling_sfm_geometry::editor::remodeling::engine::sfm::geometry::triangulate_dlt;
 use semio_s_artifact_remodel_remodeling_camera::editor::remodeling::engine::camera::reprojection_jacobians;
 use semio_s_artifact_remodel_remodeling_camera::editor::remodeling::engine::camera::reprojection_residual;
 use semio_s_artifact_remodel_remodeling_sfm_geometry::editor::remodeling::engine::sfm::geometry::polish_essential;
@@ -82,6 +84,22 @@ mod seed_and_registration;
 
 #[path = "🔩️bundle-and-snapshot/🦀️.rs"]
 mod bundle_and_snapshot;
+
+#[path = "🥇️seed-ranking/🦀️.rs"]
+mod seed_ranking;
+
+#[path = "🧷️known-cameras/🦀️.rs"]
+mod known_cameras;
+
+#[path = "🧩️partial-models/🦀️.rs"]
+mod partial_models;
+use partial_models::Part;
+pub use partial_models::SimilaritySearch;
+
+#[path = "🪜️camera-solver/🦀️.rs"]
+mod camera_solver;
+use camera_solver::picture_cell;
+pub use camera_solver::{CameraSolver, FrameReport, SolveEvent};
 
 // #region 🔖️Tests
 

@@ -1,7 +1,8 @@
 /** 🧾️ Central proof of one plant: three contact sheets drawn tile by tile (one drawing in memory at a time) and the rule findings.
  *
  * proof.ts <asset> <out-folder> [sheet letters, default ABC] [no-check]
- * A: every stage, 1:50, side elevation. B: resting, flowering or first, authored and last stage as axonometric and plan, one front, snow, drought, frost, two styles. C: four stages at 1:100, 1:200 and 1:500.
+ * With the check: rule findings, detached organs and style findings (dropped foliage, stem, pens; every stage and style). R alone draws nothing.
+ * S: authored, full, flowering and first stage in all five styles. A: every stage, 1:50, side elevation. B: resting, flowering or first, authored and last stage as axonometric and plan, one front, snow, drought, frost, two styles. C: four stages at 1:100, 1:200 and 1:500.
  */
 import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -9,7 +10,7 @@ import sharp from "sharp";
 const S = "/Users/ueli/Documents/semio/🎓️teaching/🏛️architecture/🧍️staffage";
 const load = (path: string): Promise<any> => import(join(S, path));
 const [id, out, letters = "ABC", noCheck] = process.argv.slice(2) as [string, string, string?, string?];
-const { plantOf, seasonPath, calendarOf, seasonIssues, seasonValidator, detachmentIssues, greyIssues, swatchIssues, styleIssues } = await load("🔨️modules/🍂️season/🩺️check/🟦️.ts");
+const { plantOf, seasonPath, calendarOf, seasonIssues, seasonValidator, detachmentIssues, greyIssues, swatchIssues, outlivedIssues, groundedIssues, penIssues } = await load("🔨️modules/🍂️season/🩺️check/🟦️.ts");
 const { seasonedAsset, seasonedRendition } = await load("🔨️modules/🍂️season/🟦️.ts");
 const { evaluate } = await load("🔨️modules/🧮️evaluation/🟦️.ts");
 const { depict, defaultDepictionOptions, loadAxonometric } = await load("🔨️modules/🎨️depiction/🟦️.ts");
@@ -21,13 +22,15 @@ const habitat = json(join(S, "🗂️catalog/🌳️vegetation", id, "🌱️hab
 const styled = (style: string): any => (style === "realistic" ? undefined : { entry: json(join(S, "🗂️catalog/🎭️styles", style, "🔣️.json")).style, rendition: json(join(S, "🗂️catalog/🌳️vegetation", id, "🎭️styles", style, "🔣️.json")).rendition });
 mkdirSync(out, { recursive: true });
 await loadAxonometric();
-function newest(folder: string): number { return Math.max(0, ...readdirSync(folder, { withFileTypes: true }).map((entry) => (entry.isDirectory() ? newest(join(folder, entry.name)) : /\.ts$/u.test(entry.name) ? statSync(join(folder, entry.name)).mtimeMs : 0))); }
+function newest(folder: string): number { return Math.max(0, ...readdirSync(folder, { withFileTypes: true }).map((entry) => (entry.isDirectory() ? (entry.name === "🩺️check" ? 0 : newest(join(folder, entry.name))) : /\.ts$/u.test(entry.name) ? statSync(join(folder, entry.name)).mtimeMs : 0))); }
 const lines: string[] = [];
 const tiles = join(out, "tiles", id);
 mkdirSync(tiles, { recursive: true });
 const engine = ["🔨️modules/🍂️season", "🔨️modules/🧮️evaluation", "🔨️modules/🎨️depiction"].map((folder) => newest(join(S, folder)));
-const stamp = Math.max(statSync(seasonPath(id)).mtimeMs, ...engine);
-const fresh = (path: string): boolean => existsSync(path) && statSync(path).mtimeMs > stamp;
+function written(folder: string): number { return Math.max(0, ...readdirSync(folder, { withFileTypes: true }).map((entry) => (entry.isDirectory() ? (entry.name === "🌱️habitat" ? 0 : written(join(folder, entry.name))) : statSync(join(folder, entry.name)).mtimeMs))); }
+const stamp = Math.max(written(join(seasonPath(id), "..", "..")), ...engine);
+const rulesStamp = Math.max(stamp, newest(join(S, "🔨️modules/🍂️season/🩺️check")));
+const fresh = (path: string): boolean => existsSync(path) && statSync(path).mtimeMs > (path.endsWith(".json") ? rulesStamp : stamp);
 type Tile = { stage: string; at?: number; scale?: number; viewpoint?: string; style?: string; snow?: number; drought?: number; frost?: number };
 const W = 760;
 const escape = (text: string): string => text.replace(/&/gu, "&amp;").replace(/</gu, "&lt;");
@@ -82,6 +85,7 @@ const named = (pattern: RegExp): string | undefined => stages.find((s) => patter
 const four = [...new Set([stages[0]!, named(/flower|bloom|blossom/u) ?? stages[1]!, habitat.authored as string, named(/colour|ripe|autumn/u) ?? stages.at(-1)!])];
 if (letters.includes("A")) await sheet("A", stages.map((stage) => ({ stage })), tall, Math.min(4, stages.length));
 if (letters.includes("B")) await sheet("B", [...four.map((stage) => ({ stage, viewpoint: "axonometric" })), ...four.map((stage) => ({ stage, viewpoint: "plan" })), { stage: four[0]!, viewpoint: "front" }, ...(season.weather.snow ? [{ stage: stages[0]!, snow: 1 }] : []), ...(season.weather.drought ? [{ stage: habitat.authored as string, drought: 1 }] : []), ...(season.weather.frost ? [{ stage: four[1]!, frost: 1 }] : []), { stage: four[1]!, style: "aquarell" }, { stage: four[3] ?? four[0]!, style: "manga" }], Math.min(tall, 760), 4);
+if (letters.includes("S")) await sheet("S", [...new Set([habitat.authored as string, named(/full|summer/u) ?? four[3] ?? four[1]!, four[1]!, four[0]!])].slice(0, 4).flatMap((stage) => ["aquarell", "futuristic", "goofy", "manga", "retro"].map((style) => ({ stage, style }))), tall, 5);
 if (letters.includes("C")) await sheet("C", [100, 200, 500].flatMap((scale) => four.map((stage) => ({ stage, scale }))), Math.min(tall, 640), four.length);
 if (noCheck === undefined) {
   const rules = join(tiles, "rules.json");
@@ -101,6 +105,17 @@ if (noCheck === undefined) {
     return found;
   });
   lines.push(`detached at 1:50: ${loose.length}`, ...loose.slice(0, 25));
+  const judged = (name: string, make: () => string[]): string[] => {
+    const kept = join(tiles, `style-${name}.json`);
+    if (fresh(kept)) return json(kept) as string[];
+    const found = make();
+    writeFileSync(kept, JSON.stringify(found));
+    (globalThis as any).Bun?.gc(true);
+    if (process.memoryUsage().rss > 700 * 2 ** 20) process.exit(10);
+    return found;
+  };
+  const styles = [...judged("pens", () => penIssues(asset)), ...stages.flatMap((stage) => [...[500, 200, 100, 50].flatMap((scale) => judged(`foliage-${stage}-${scale}`, () => outlivedIssues(asset, season, [stage], [scale]))), ...judged(`stem-${stage}`, () => groundedIssues(asset, season, [stage]))])];
+  lines.push(`style findings: ${styles.length}`, ...styles.slice(0, 40));
 }
 writeFileSync(join(out, `${id}.txt`), `${lines.join("\n")}\n`);
-console.log(id, "done", Math.round(performance.now() / 1000), "s", Math.round(process.memoryUsage().rss / 2 ** 20), "MB", lines.filter((l) => /^(REFUSED|rule|detached)/u.test(l)).join(" | ").slice(0, 300));
+console.log(id, "done", Math.round(performance.now() / 1000), "s", Math.round(process.memoryUsage().rss / 2 ** 20), "MB", lines.filter((l) => /^(REFUSED|rule|detached|style f)/u.test(l)).join(" | ").slice(0, 300));

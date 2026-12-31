@@ -1,0 +1,8 @@
+[
+  { "backing": "folder", "label": "donor-a", "history": "donor-a", "schema": "schema-1", "expectedSchema": "schema-1", "allowed": true },
+  { "backing": "folder", "label": "donor-a", "history": "donor-b", "schema": "schema-1", "expectedSchema": "schema-1", "allowed": false },
+  { "backing": "folder", "label": "donor-a", "history": "donor-a", "schema": "schema-2", "expectedSchema": "schema-1", "allowed": false },
+  { "backing": "folder", "label": "", "history": "donor-a", "schema": "schema-1", "expectedSchema": "schema-1", "allowed": false },
+  { "backing": "command", "label": "", "history": "donor-a", "schema": "schema-1", "expectedSchema": "schema-1", "allowed": true },
+  { "backing": "command", "label": "", "history": "donor-a", "schema": "schema-2", "expectedSchema": "schema-1", "allowed": false }
+]

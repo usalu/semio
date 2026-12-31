@@ -10,4 +10,8 @@ message Nest2dTransient {
   repeated double measure = 4;
   repeated double turn = 5;
   repeated double drop = 6;
+  repeated string projection_stock = 7;
+  repeated uint32 projection_copy = 8;
+  repeated double projection_fit = 9;
+  repeated double projection_offsets = 10;
 }

@@ -3,6 +3,58 @@ import { expect, test } from "bun:test";
 import { createBrowserDocumentWritersV1 } from "../🟦️.ts";
 import vectors from "./🔣️.json" with { type: "json" };
 
+test("reopening waits for the previous writer release and accepts only the new binding", async () => {
+  const { key, owner, firstEpoch, secondEpoch } = vectors.reopen;
+  const db = new Database(":memory:");
+  const started = Promise.withResolvers<void>();
+  const finish = Promise.withResolvers<void>();
+  const claims: number[] = [];
+  let epoch: number | undefined;
+  let visits = 0;
+  const tab = {
+    async claim() {
+      epoch ??= claims.length ? secondEpoch : firstEpoch;
+      claims.push(epoch);
+      return { role: "editor" as const, epoch };
+    },
+    epoch: () => epoch,
+    release: () => { epoch = undefined; },
+  };
+  const writers = createBrowserDocumentWritersV1(async () => {
+    if (++visits === 2) {
+      started.resolve();
+      await finish.promise;
+    }
+    return tab;
+  });
+  const program = { handle: {}, instanceId: owner };
+  const signal = new AbortController().signal;
+  try {
+    db.run("CREATE TABLE writer (key TEXT PRIMARY KEY, epoch INTEGER NOT NULL)");
+    db.run("INSERT INTO writer VALUES (?, ?)", [key, firstEpoch]);
+    const first = await writers.open(key, program, signal, async binding => binding);
+    expect(first?.epoch).toBe(firstEpoch);
+    const released = writers.release(first!);
+    await started.promise;
+    const reopened = writers.open(key, program, signal, async binding => binding);
+    expect(claims).toEqual([firstEpoch]);
+    db.run("DELETE FROM writer WHERE key = ? AND epoch = ?", [key, firstEpoch]);
+    finish.resolve();
+    await released;
+    const second = await reopened;
+    expect(second?.epoch).toBe(secondEpoch);
+    expect(claims).toEqual([firstEpoch, secondEpoch]);
+    db.run("INSERT INTO writer VALUES (?, ?)", [key, secondEpoch]);
+    await writers.release(first!);
+    expect(db.run("DELETE FROM writer WHERE key = ? AND epoch = ?", [key, firstEpoch]).changes).toBe(0);
+    expect(writers.binding(key, program)).toBe(second);
+    await writers.release(second!);
+  } finally {
+    finish.resolve();
+    db.close();
+  }
+});
+
 test.each(vectors.cases)("refuses a competing entry while finishing $name", async ({ owner, first, second, commit }) => {
   const db = new Database(":memory:");
   db.run("CREATE TABLE writers (owner INTEGER PRIMARY KEY, entry TEXT NOT NULL)");

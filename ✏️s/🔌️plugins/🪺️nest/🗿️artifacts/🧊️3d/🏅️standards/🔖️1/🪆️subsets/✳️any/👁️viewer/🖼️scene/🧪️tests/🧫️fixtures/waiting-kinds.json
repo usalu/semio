@@ -1,0 +1,29 @@
+{
+  "parts": [
+    {
+      "id": "a",
+      "quantity": 201
+    },
+    {
+      "id": "b",
+      "quantity": 3
+    }
+  ],
+  "placed": [
+    {
+      "partId": "a",
+      "copy": 1
+    }
+  ],
+  "pageSize": 200,
+  "pageCount": 2,
+  "pageStarts": [
+    "copy:a#0",
+    "copy:b#0"
+  ],
+  "lastPage": [
+    "copy:b#0",
+    "copy:b#1",
+    "copy:b#2"
+  ]
+}

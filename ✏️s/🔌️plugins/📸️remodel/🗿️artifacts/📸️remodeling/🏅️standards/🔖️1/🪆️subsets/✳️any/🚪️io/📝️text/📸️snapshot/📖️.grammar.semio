@@ -17,7 +17,7 @@ document = artifact-mark snapshot-body
 snapshot-body = schema-line id-line snapshot-part*
 schema-line = "schema" "=" "remodeling.scene"
 id-line = "id" "=" name
-snapshot-part = assets-map | durable-artifacts-map | calibration-block | params-block | results-block | placement-block | region-block | streams-table | gcps-table | frame-priors-table
+snapshot-part = assets-map | durable-artifacts-map | calibration-block | params-block | results-block | placement-block | region-block | streams-table | gcps-table | frame-priors-table | assembly-block
 
 name = IDENT | TEXT
 num = INT | FLOAT
@@ -79,6 +79,13 @@ mask-field = "asset-id" "=" name | "width" "=" INT | "height" "=" INT
 placement-field = "scale" "=" num | "rotation-wxyz" "=" quad | "translation" "=" coord3
 region-field = "center" "=" coord3 | "rotation-wxyz" "=" quad | "half-extents" "=" triple
 triple = num "," num "," num
+
+assembly-block = "component-assembly" "{" assembly-part* "}"
+assembly-part = "schema" "=" name | components-table | component-instances-table
+components-table = "components" "[" "id" ":" "TEXT" "name" ":" "TEXT" "mesh" ":" "BLOCK" "]" "{" component-row* "}"
+component-row = name name "{" child-handle "}"
+component-instances-table = "instances" "[" "id" ":" "TEXT" "component-id" ":" "TEXT" "translation" ":" "TUPLE" "rotation-wxyz" ":" "TUPLE" "scale" ":" "TUPLE" "]" "{" component-instance-row* "}"
+component-instance-row = name name triple quad triple
 
 params-block = "params" "{" params-part* "}"
 params-part = ingest-block | feature-block | matching-block | sfm-block | dense-block | mesh-params-block | motion-block | geo-block

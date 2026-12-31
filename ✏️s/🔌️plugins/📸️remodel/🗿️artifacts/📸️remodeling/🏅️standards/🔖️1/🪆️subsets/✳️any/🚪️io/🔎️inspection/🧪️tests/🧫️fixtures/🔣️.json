@@ -1,4 +1,8 @@
 {
+  "qualityUnavailable": [
+    { "hasResults": false, "en": "No reconstruction data is available yet. Point quality colours require reconstruction data.", "de": "Noch sind keine Rekonstruktionsdaten verfügbar. Punktqualitätsfarben benötigen Rekonstruktionsdaten." },
+    { "hasResults": true, "en": "Point quality data is unavailable for this document.", "de": "Für dieses Dokument sind keine Punktqualitätsdaten verfügbar." }
+  ],
   "quality": {
     "points": [[0.25, 2], [0.75, 3], [1.5, 5], [4.0, 9]],
     "publishedPoints": 3,

@@ -1,0 +1,22 @@
+[
+  {
+    "base": false,
+    "source": false,
+    "expected": false
+  },
+  {
+    "base": false,
+    "source": true,
+    "expected": true
+  },
+  {
+    "base": true,
+    "source": false,
+    "expected": true
+  },
+  {
+    "base": true,
+    "source": true,
+    "expected": true
+  }
+]

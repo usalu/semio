@@ -5,6 +5,7 @@ use semio_s_artifact_draw_drawing_model::{FillStyle, PathSegment};
 use semio_framework_pixels::{png_encoding::{PagedPngDataUri,PagedRasterUriWork}, retirement::PagedRasterLease};
 use semio_framework_value::retirement::RetirementCursor;
 use semio_s_artifact_draw_drawing_scene::picture::ScenePicture;
+use semio_s_artifact_draw_drawing_scene::view::prepared_segment_bounds;
 use semio_framework_job::{OriginalWorkFailure, StepContext};
 use semio_framework_value::{RetainedCloneProgress, RetirementDemand, ValueError, retirement::RetireOwned, work::RetainedWorkLedger};
 use semio_framework_value_persistent::list::PagedList;
@@ -49,7 +50,7 @@ pub struct SvgWriteProgress{pub phase:&'static str,pub nodes:usize,pub bytes:usi
 #[value(send_only)]
 #[doc(hidden)]
 pub struct Owners{plan:DocumentScenePlan,pages:Pages,encoder:Option<Encoder>,image_uri:Option<PagedPngDataUri>,retired_encoders:PagedList<Encoder,{usize::MAX}>,retired_uris:PagedList<PagedPngDataUri,{usize::MAX}>,rejected_image:Option<PagedRasterLease>,spare:Vec<u8>}
-pub struct SvgWriteJob{owners:Owners,failure:Option<&'static str>,limits:SvgWriteLimits,pending:Fragment,phase:u8,node:usize,common:usize,depth:usize,groups:[(usize,usize);32],scalar:usize,part:usize,asset:usize,stops:[usize;64],stop_count:usize,constant:Option<[f64;4]>,stroke_pass:bool,fill_constant:Option<[f64;4]>,scan:usize,masked:Option<usize>,patterned:bool,reach:f64,clips:u64,clip_depth:Option<usize>,filtered:bool,region:[f64;4],image_at:usize,bytes:usize,work:u64,cancelled:bool}
+pub struct SvgWriteJob{owners:Owners,failure:Option<&'static str>,limits:SvgWriteLimits,pending:Fragment,phase:u8,node:usize,common:usize,depth:usize,groups:[(usize,usize);32],scalar:usize,part:usize,asset:usize,stops:[usize;64],stop_count:usize,constant:Option<[f64;4]>,stroke_pass:bool,fill_constant:Option<[f64;4]>,scan:usize,masked:Option<usize>,patterned:bool,reach:f64,clips:u64,clip_depth:Option<usize>,filtered:bool,region:[f64;4],bounds_path:BoundsPath,image_at:usize,bytes:usize,work:u64,cancelled:bool}
 impl RetireOwned for SvgWriteJob{
  type RetirementCursor = <Owners as RetireOwned>::RetirementCursor;
     fn retirement_seed(self) -> Self::RetirementCursor { self.owners.retirement_seed() }
@@ -77,25 +78,76 @@ fn clippable(node:&DocumentSceneNode,scope:usize)->bool{
 }
 /// 📏️ How far a scope effect paints beyond its content: three deviations of the blur plus, for a shadow, its offset and three of its own.
 fn spread(effect:&DrawingSceneEffect)->f64{1.0+3.0*effect.blur+effect.shadow.map_or(0.0,|shadow|shadow.dx.abs().max(shadow.dy.abs())+3.0*shadow.blur)}
-/// 📦️ Adds piece `part` of a node (one path segment, or an image's frame) to the document box of an effect scope at `depth`; `false` once the node has no such piece.
-fn grow(region:&mut [f64;4],node:&DocumentSceneNode,part:usize,depth:usize)->bool{
+#[derive(Default)]
+struct BoundsPath {
+ from: Option<[f64;2]>,
+ start: Option<[f64;2]>,
+}
+impl BoundsPath {
+ /// 🐾️ Follows SVG subpaths and returns the segment's incoming point.
+ fn follow(&mut self, segment: &PathSegment) -> Option<[f64; 2]> {
+  let from = self.from;
+  match *segment {
+   PathSegment::Move { to } => { self.from = Some(to); self.start = Some(to); }
+   PathSegment::Line { to } | PathSegment::Quad { to, .. } | PathSegment::Cubic { to, .. } | PathSegment::Arc { to, .. } => self.from = Some(to),
+   PathSegment::Close => self.from = self.start,
+  }
+  from
+ }
+}
+
+/// 📦️ Adds one path segment or image frame to an effect scope without scanning the remaining path.
+fn grow(region:&mut [f64;4],node:&DocumentSceneNode,part:usize,depth:usize,path:&mut BoundsPath)->bool{
+ let mut arc_bounds=None;
  let(points,margin):([Option<[f64;2]>;4],f64)=match &node.content{
   DocumentSceneContent::Path{segments,stroke,..}|DocumentSceneContent::Glyphs{segments,stroke,..}=>{
    let Some(segment)=segments.get(part)else{return false};
+   if part==0{*path=BoundsPath::default();}
    let margin=stroke.as_ref().map_or(0.0,|stroke|stroke.width*stroke.miter_limit.unwrap_or(4.0).max(1.0));
-   match segment{PathSegment::Move{to}|PathSegment::Line{to}=>([Some(*to),None,None,None],margin),PathSegment::Quad{ctrl,to}=>([Some(*ctrl),Some(*to),None,None],margin),PathSegment::Cubic{ctrl1,ctrl2,to}=>([Some(*ctrl1),Some(*ctrl2),Some(*to),None],margin),PathSegment::Arc{rx,ry,to,..}=>([Some(*to),None,None,None],margin+2.0*rx.abs().max(ry.abs())),PathSegment::Close=>([None;4],margin)}
-  }
+   let from=path.follow(segment);
+   let points=match *segment {
+    PathSegment::Move{to}|PathSegment::Line{to}=>[Some(to),None,None,None],
+    PathSegment::Quad{ctrl,to}=>[Some(ctrl),Some(to),None,None],
+    PathSegment::Cubic{ctrl1,ctrl2,to}=>[Some(ctrl1),Some(ctrl2),Some(to),None],
+    PathSegment::Arc{to,..}=>{
+     if let Some(from)=from{arc_bounds=Some(prepared_segment_bounds(segment,from,path.start.unwrap_or(from),node.transform));}
+     [Some(to),None,None,None]
+    },
+    PathSegment::Close=>[None;4],
+   };
+   (points,margin)
+  },
   DocumentSceneContent::Image{width,height,..} if part==0=>([Some([0.0,0.0]),Some([*width,0.0]),Some([0.0,*height]),Some([*width,*height])],0.0),
   _=>return false,
  };
  let nested:f64=node.groups.iter().skip(depth+1).filter_map(|group|group.effect.as_ref()).map(spread).sum();
  let[a,b,c,d,e,f]=node.transform;
- for[x,y]in points.into_iter().flatten(){for[dx,dy]in [[-margin,-margin],[margin,-margin],[-margin,margin],[margin,margin]]{let(x,y)=(x+dx,y+dy);let(x,y)=(a*x+c*y+e,b*x+d*y+f);*region=[region[0].min(x-nested),region[1].min(y-nested),region[2].max(x+nested),region[3].max(y+nested)];}}
+ let(pad_x,pad_y)=(margin*(a.abs()+c.abs())+nested,margin*(b.abs()+d.abs())+nested);
+ let mut include=|x:f64,y:f64|*region=[region[0].min(x-pad_x),region[1].min(y-pad_y),region[2].max(x+pad_x),region[3].max(y+pad_y)];
+ for[x,y]in points.into_iter().flatten(){include(a*x+c*y+e,b*x+d*y+f);}
+ if let Some([x,y,width,height])=arc_bounds{include(x,y);include(x+width,y+height);}
  true
 }
-fn reach(segment:&PathSegment,cx:f64,cy:f64)->f64{let far=|point:&[f64;2]|(point[0]-cx).hypot(point[1]-cy);match segment{PathSegment::Move{to}|PathSegment::Line{to}=>far(to),PathSegment::Quad{ctrl,to}=>far(ctrl).max(far(to)),PathSegment::Cubic{ctrl1,ctrl2,to}=>far(ctrl1).max(far(ctrl2)).max(far(to)),PathSegment::Arc{rx,ry,to,..}=>far(to)+2.0*rx.abs().max(ry.abs()),PathSegment::Close=>0.0}}
+/// 📏️ Bounds the segment's distance in the conic paint's local coordinate space.
+fn reach(segment: &PathSegment, cx: f64, cy: f64, path: &mut BoundsPath) -> f64 {
+ let from = path.follow(segment);
+ let far = |point: &[f64; 2]| (point[0] - cx).hypot(point[1] - cy);
+ match segment {
+  PathSegment::Move { to } | PathSegment::Line { to } => far(to),
+  PathSegment::Quad { ctrl, to } => far(ctrl).max(far(to)),
+  PathSegment::Cubic { ctrl1, ctrl2, to } => far(ctrl1).max(far(ctrl2)).max(far(to)),
+  PathSegment::Close => 0.0,
+  PathSegment::Arc { to, .. } => {
+   let Some(from) = from else { return far(to) };
+   let [x, y, width, height] = prepared_segment_bounds(segment, from, path.start.unwrap_or(from), [1.0, 0.0, 0.0, 1.0, 0.0, 0.0]);
+   let dx = (x - cx).abs().max((x + width - cx).abs());
+   let dy = (y - cy).abs().max((y + height - cy).abs());
+   dx.hypot(dy)
+  }
+ }
+}
 impl SvgWriteJob{
- pub fn new(plan:DocumentScenePlan,limits:SvgWriteLimits)->Self{let failure=(!limits.view_box.iter().all(|n|n.is_finite())||limits.view_box[2]<=0.0||limits.view_box[3]<=0.0||!(64..=67108864).contains(&limits.max_output_bytes)||!(1..=1000000000).contains(&limits.max_work)).then_some("Invalid SVG writer limits");Self{owners:Owners{plan,pages:Pages::new(),encoder:None,image_uri:None,retired_encoders:PagedList::new(),retired_uris:PagedList::new(),rejected_image:None,spare:Vec::new()},failure,limits,pending:Fragment::default(),phase:0,node:0,common:0,depth:0,groups:[(0,0);32],scalar:0,part:0,asset:0,stops:[0;64],stop_count:0,constant:None,stroke_pass:false,fill_constant:None,scan:0,masked:None,patterned:false,reach:0.0,clips:0,clip_depth:None,filtered:false,region:[0.0;4],image_at:0,bytes:0,work:0,cancelled:false}}
+ pub fn new(plan:DocumentScenePlan,limits:SvgWriteLimits)->Self{let failure=(!limits.view_box.iter().all(|n|n.is_finite())||limits.view_box[2]<=0.0||limits.view_box[3]<=0.0||!(64..=67108864).contains(&limits.max_output_bytes)||!(1..=1000000000).contains(&limits.max_work)).then_some("Invalid SVG writer limits");Self{owners:Owners{plan,pages:Pages::new(),encoder:None,image_uri:None,retired_encoders:PagedList::new(),retired_uris:PagedList::new(),rejected_image:None,spare:Vec::new()},failure,limits,pending:Fragment::default(),phase:0,node:0,common:0,depth:0,groups:[(0,0);32],scalar:0,part:0,asset:0,stops:[0;64],stop_count:0,constant:None,stroke_pass:false,fill_constant:None,scan:0,masked:None,patterned:false,reach:0.0,clips:0,clip_depth:None,filtered:false,region:[0.0;4],bounds_path:BoundsPath::default(),image_at:0,bytes:0,work:0,cancelled:false}}
  fn done(&self)->bool{self.phase==30&&self.pending.at==self.pending.len}
  fn page_room(&self) -> usize {
     self.owners.pages.last().map_or(0, |page| (PAGE - page.len()).min(self.limits.max_output_bytes - self.bytes))
@@ -157,8 +209,9 @@ impl SvgWriteJob{
    2=>{let node=node.unwrap();if self.common<self.depth&&self.common<node.groups.len(){let(n,g)=self.groups[self.common];if plan.nodes[n].groups[g]==node.groups[self.common]{self.common+=1;return Ok(());}}self.phase=3;},
    3=>{if self.depth>self.common{self.depth-=1;let(n,g)=self.groups[self.depth];out.write_str(match self.clip_depth{Some(clip) if clip==self.depth=>{self.clip_depth=None;"</clipPath>"}Some(clip) if clip<self.depth=>"",_=>if plan.nodes[n].groups[g].blend_mode.starts_with("mask"){"</mask>"}else{"</g>"}})?;}else{self.phase=4;}},
    4=>{if self.depth<node.unwrap().groups.len(){if self.clip_depth.is_some(){self.groups[self.depth]=(self.node,self.depth);self.depth+=1;}else{self.clips&=!(1<<self.depth);self.scan=self.node;self.masked=None;self.phase=43;}}else if self.clip_depth.is_some(){out.write_str("<path d=\"")?;self.part=0;self.phase=46;}else{out.write_str("<g data-layer-id=\"")?;self.phase=7;}},
-   43=>{let id=&node.unwrap().groups[self.depth].id;match plan.nodes.get(self.scan).filter(|other|other.groups.get(self.depth).is_some_and(|group|&group.id==id)){Some(other)=>{if other.visible&&other.opacity>0.0&&!matches!(other.content,DocumentSceneContent::Group{..})&&other.groups.get(self.depth+1).is_some_and(|group|group.blend_mode.starts_with("mask")&&group.id.strip_suffix("#mask")==Some(id.as_str())){self.masked=Some(self.scan);self.phase=if node.unwrap().groups[self.depth].blend_mode.starts_with("mask"){44}else{45};}else{self.scan+=1;}},None=>self.phase=44}},
-   48=>{let id=&node.unwrap().groups[self.depth].id;match plan.nodes.get(self.scan).filter(|other|other.groups.get(self.depth).is_some_and(|group|&group.id==id)){Some(other)=>{if other.visible&&other.opacity>0.0&&grow(&mut self.region,other,self.part,self.depth){self.part+=1;}else{self.part=0;self.scan+=1;}},None=>{let effect=node.unwrap().groups[self.depth].effect.unwrap();let pad=spread(&effect);let[x0,y0,x1,y1]=self.region;let[x,y,w,h]=if x0<=x1&&y0<=y1{[x0-pad,y0-pad,x1-x0+2.0*pad,y1-y0+2.0*pad]}else{self.limits.view_box};write!(out,"<defs><filter id=\"draw-effect-{}-{}\" filterUnits=\"userSpaceOnUse\" x=\"{x:.4}\" y=\"{y:.4}\" width=\"{w:.4}\" height=\"{h:.4}\" color-interpolation-filters=\"sRGB\">",self.node,self.depth)?;if effect.blur>0.0{write!(out,"<feGaussianBlur stdDeviation=\"{}\"{}/>",effect.blur,if effect.shadow.is_some(){" result=\"object\""}else{""})?;}self.phase=47;}}},
+   43=>{let id=&node.unwrap().groups[self.depth].id;match plan.nodes.get(self.scan).filter(|other|other.groups.get(self.depth).is_some_and(|group|&group.id==id)){Some(other)=>{if other.groups.get(self.depth+1).is_some_and(|group|group.blend_mode.starts_with("mask")&&group.id.strip_suffix("#mask")==Some(id.as_str())){if other.visible&&other.opacity>0.0&&!matches!(other.content,DocumentSceneContent::Group{..}){self.masked=Some(self.scan);self.phase=if node.unwrap().groups[self.depth].blend_mode.starts_with("mask"){44}else{45};}else{if self.masked.is_none(){self.masked=Some(self.scan);}self.scan+=1;}}else{self.scan+=1;}},None=>self.phase=if self.masked.is_some()&&!node.unwrap().groups[self.depth].blend_mode.starts_with("mask"){49}else{44}}},
+   49=>{write!(out,"<defs><clipPath id=\"draw-clip-{}\"/></defs>",self.masked.unwrap())?;self.clips|=1<<self.depth;self.phase=44;},
+   48=>{let id=&node.unwrap().groups[self.depth].id;match plan.nodes.get(self.scan).filter(|other|other.groups.get(self.depth).is_some_and(|group|&group.id==id)){Some(other)=>{if other.visible&&other.opacity>0.0&&grow(&mut self.region,other,self.part,self.depth,&mut self.bounds_path){self.part+=1;}else{self.part=0;self.scan+=1;}},None=>{let effect=node.unwrap().groups[self.depth].effect.unwrap();let pad=spread(&effect);let[x0,y0,x1,y1]=self.region;let[x,y,w,h]=if x0<=x1&&y0<=y1{[x0-pad,y0-pad,x1-x0+2.0*pad,y1-y0+2.0*pad]}else{self.limits.view_box};write!(out,"<defs><filter id=\"draw-effect-{}-{}\" filterUnits=\"userSpaceOnUse\" x=\"{x:.4}\" y=\"{y:.4}\" width=\"{w:.4}\" height=\"{h:.4}\" color-interpolation-filters=\"sRGB\">",self.node,self.depth)?;if effect.blur>0.0{write!(out,"<feGaussianBlur stdDeviation=\"{}\"{}/>",effect.blur,if effect.shadow.is_some(){" result=\"object\""}else{""})?;}self.phase=47;}}},
    47=>{if let Some(effect)=node.unwrap().groups[self.depth].effect{if let Some(shadow)=effect.shadow{let input=if effect.blur>0.0{"object"}else{"SourceGraphic"};let[red,green,blue,alpha]=shadow.color;write!(out,"<feColorMatrix in=\"{input}\" type=\"matrix\" values=\"0 0 0 0 {red} 0 0 0 0 {green} 0 0 0 0 {blue} 0 0 0 {alpha} 0\"/><feGaussianBlur stdDeviation=\"{}\"/><feOffset dx=\"{}\" dy=\"{}\" result=\"shadow\"/><feMerge><feMergeNode in=\"shadow\"/><feMergeNode in=\"{input}\"/></feMerge>",shadow.blur,shadow.dx,shadow.dy)?;}}out.write_str("</filter></defs>")?;self.filtered=true;self.phase=44;},
    45=>{let id=&node.unwrap().groups[self.depth].id;match plan.nodes.get(self.scan).filter(|other|other.groups.get(self.depth+1).is_some_and(|group|group.id.strip_suffix("#mask")==Some(id.as_str()))){Some(other)=>{if !other.visible||other.opacity<=0.0||matches!(other.content,DocumentSceneContent::Group{..})||clippable(other,self.depth+1){self.scan+=1;}else{self.phase=44;}},None=>{self.clips|=1<<self.depth;self.phase=44;}}},
    46=>{if let DocumentSceneContent::Path{segments,fill_rule,..}|DocumentSceneContent::Glyphs{segments,fill_rule,..}=&node.unwrap().content{if let Some(segment)=segments.get(self.part){path(out,segment)?;self.part+=1;}else{let[a,b,c,d,e,f]=node.unwrap().transform;write!(out,"\" transform=\"matrix({a} {b} {c} {d} {e} {f})\" clip-rule=\"{}\"/>",fill_rule.as_str())?;self.node+=1;self.phase=1;}}},
@@ -167,9 +220,9 @@ impl SvgWriteJob{
    6=>{let group=&node.unwrap().groups[self.depth];if group.blend_mode.starts_with("mask"){out.write_str("\">")?;}else{write!(out,"\" opacity=\"{}\" style=\"isolation:isolate;mix-blend-mode:{}\"",group.opacity,blend(&group.blend_mode))?;if group.effect.is_some(){write!(out," filter=\"url(#draw-effect-{}-{})\"",self.node,self.depth)?;}if let Some(mask)=self.masked{if self.clips>>self.depth&1==1{write!(out," clip-path=\"url(#draw-clip-{mask})\"")?;}else{write!(out," mask=\"url(#draw-mask-{mask})\"")?;}}out.write_str(">")?;}self.groups[self.depth]=(self.node,self.depth);self.depth+=1;self.phase=4;},
    7=>{if escaped(out,&mut self.scalar,&node.unwrap().id)?{self.phase=8;}},
    8=>{let node=node.unwrap();let[a,b,c,d,e,f]=node.transform;write!(out,"\" transform=\"matrix({a} {b} {c} {d} {e} {f})\" opacity=\"{}\" style=\"mix-blend-mode:{}\">",node.opacity,blend(&node.blend_mode))?;self.stop_count=0;self.part=0;self.constant=None;self.stroke_pass=false;self.fill_constant=None;self.patterned=false;self.phase=9;},
-   9=>{if let Some(fill)=paint_of(&node.unwrap().content,self.stroke_pass){if let FillStyle::Solid{color}=fill{self.constant=Some(*color);self.phase=11;}else if matches!(fill,FillStyle::Pattern{..}){self.patterned=true;self.asset=0;self.phase=20;return Ok(());}else{let(stops,degenerate)=match fill{FillStyle::LinearGradient{x1,y1,x2,y2,stops}=>(stops,x1==x2&&y1==y2),FillStyle::RadialGradient{r,stops,..}=>(stops,*r==0.0),FillStyle::ConicGradient{stops,..}=>(stops,false),_=>unreachable!()};if stops.len()>64{self.phase=32;return Ok(());}if self.part<stops.len(){let index=self.part;self.part+=1;let mut at=self.stop_count;while at>0&&stops.get(self.stops[at-1]).unwrap().offset>stops.get(index).unwrap().offset{self.stops[at]=self.stops[at-1];at-=1;}self.stops[at]=index;self.stop_count+=1;}else if self.stop_count<=1||degenerate{self.constant=Some(if self.stop_count==0{[0.0;4]}else{stops.get(self.stops[if degenerate{self.stop_count-1}else{0}]).unwrap().color});self.phase=11;}else if matches!(fill,FillStyle::ConicGradient{..}){self.part=0;self.reach=0.0;self.phase=50;}else{let kind=match fill{FillStyle::LinearGradient{..}=>"linearGradient",_=>"radialGradient"};write!(out,"<defs><{kind} id=\"draw-{}gradient-{}\" gradientUnits=\"userSpaceOnUse\" ",if self.stroke_pass{"stroke-"}else{""},self.node)?;match fill{FillStyle::LinearGradient{x1,y1,x2,y2,..}=>write!(out,"x1=\"{x1}\" y1=\"{y1}\" x2=\"{x2}\" y2=\"{y2}\">"),FillStyle::RadialGradient{cx,cy,r,..}=>write!(out,"cx=\"{cx}\" cy=\"{cy}\" r=\"{r}\">"),_=>unreachable!()}?;self.part=0;self.phase=10;}}}else{self.phase=11;}},
+   9=>{if let Some(fill)=paint_of(&node.unwrap().content,self.stroke_pass){if let FillStyle::Solid{color}=fill{self.constant=Some(*color);self.phase=11;}else if matches!(fill,FillStyle::Pattern{..}){self.patterned=true;self.asset=0;self.phase=20;return Ok(());}else{let(stops,degenerate)=match fill{FillStyle::LinearGradient{x1,y1,x2,y2,stops}=>(stops,x1==x2&&y1==y2),FillStyle::RadialGradient{r,stops,..}=>(stops,*r==0.0),FillStyle::ConicGradient{stops,..}=>(stops,false),_=>unreachable!()};if stops.len()>64{self.phase=32;return Ok(());}if self.part<stops.len(){let index=self.part;self.part+=1;let mut at=self.stop_count;while at>0&&stops.get(self.stops[at-1]).unwrap().offset>stops.get(index).unwrap().offset{self.stops[at]=self.stops[at-1];at-=1;}self.stops[at]=index;self.stop_count+=1;}else if self.stop_count<=1||degenerate{self.constant=Some(if self.stop_count==0{[0.0;4]}else{stops.get(self.stops[if degenerate{self.stop_count-1}else{0}]).unwrap().color});self.phase=11;}else if matches!(fill,FillStyle::ConicGradient{..}){self.part=0;self.reach=0.0;self.bounds_path=BoundsPath::default();self.phase=50;}else{let kind=match fill{FillStyle::LinearGradient{..}=>"linearGradient",_=>"radialGradient"};write!(out,"<defs><{kind} id=\"draw-{}gradient-{}\" gradientUnits=\"userSpaceOnUse\" ",if self.stroke_pass{"stroke-"}else{""},self.node)?;match fill{FillStyle::LinearGradient{x1,y1,x2,y2,..}=>write!(out,"x1=\"{x1}\" y1=\"{y1}\" x2=\"{x2}\" y2=\"{y2}\">"),FillStyle::RadialGradient{cx,cy,r,..}=>write!(out,"cx=\"{cx}\" cy=\"{cy}\" r=\"{r}\">"),_=>unreachable!()}?;self.part=0;self.phase=10;}}}else{self.phase=11;}},
    10=>{let fill=match &node.unwrap().content{DocumentSceneContent::Path{fill,stroke,..}|DocumentSceneContent::Glyphs{fill,stroke,..}=>if self.stroke_pass{stroke.as_ref().and_then(|stroke|stroke.paint.as_ref()).unwrap()}else{fill.as_ref().unwrap()},_=>unreachable!()};let(stops,kind)=match fill{FillStyle::LinearGradient{stops,..}=>(stops,"linearGradient"),FillStyle::RadialGradient{stops,..}=>(stops,"radialGradient"),_=>unreachable!()};if self.part<self.stop_count{let stop=stops.get(self.stops[self.part]).unwrap();self.part+=1;write!(out,"<stop offset=\"{}\" stop-color=\"",stop.offset.clamp(0.0,1.0))?;rgb(out,&stop.color)?;write!(out,"\" stop-opacity=\"{}\"/>",stop.color[3])?;}else{write!(out,"</{kind}></defs>")?;self.phase=11;}},
-   50=>{let(segments,stroke)=match &node.unwrap().content{DocumentSceneContent::Path{segments,stroke,..}|DocumentSceneContent::Glyphs{segments,stroke,..}=>(segments,stroke),_=>unreachable!()};let Some(FillStyle::ConicGradient{cx,cy,..})=paint_of(&node.unwrap().content,self.stroke_pass)else{unreachable!()};if let Some(segment)=segments.get(self.part){self.reach=self.reach.max(reach(segment,*cx,*cy));self.part+=1;}else{let pad=stroke.as_ref().map_or(0.0,|stroke|stroke.width*stroke.miter_limit.unwrap_or(4.0).max(1.0));let r=(self.reach+pad).max(1.0);self.reach=r;let Some(FillStyle::ConicGradient{angle,..})=paint_of(&node.unwrap().content,self.stroke_pass)else{unreachable!()};write!(out,"<defs><pattern id=\"draw-{}gradient-{}\" data-semio-conic=\"{cx} {cy} {angle}",if self.stroke_pass{"stroke-"}else{""},self.node)?;self.part=0;self.phase=52;}},
+   50=>{let(segments,stroke)=match &node.unwrap().content{DocumentSceneContent::Path{segments,stroke,..}|DocumentSceneContent::Glyphs{segments,stroke,..}=>(segments,stroke),_=>unreachable!()};let Some(FillStyle::ConicGradient{cx,cy,..})=paint_of(&node.unwrap().content,self.stroke_pass)else{unreachable!()};if let Some(segment)=segments.get(self.part){self.reach=self.reach.max(reach(segment,*cx,*cy,&mut self.bounds_path));self.part+=1;}else{let pad=stroke.as_ref().map_or(0.0,|stroke|stroke.width*stroke.miter_limit.unwrap_or(4.0).max(1.0));let r=(self.reach+pad).max(1.0);self.reach=r;let Some(FillStyle::ConicGradient{angle,..})=paint_of(&node.unwrap().content,self.stroke_pass)else{unreachable!()};write!(out,"<defs><pattern id=\"draw-{}gradient-{}\" data-semio-conic=\"{cx} {cy} {angle}",if self.stroke_pass{"stroke-"}else{""},self.node)?;self.part=0;self.phase=52;}},
    52=>{let Some(FillStyle::ConicGradient{cx,cy,stops,..})=paint_of(&node.unwrap().content,self.stroke_pass)else{unreachable!()};if self.part<self.stop_count{let stop=stops.get(self.stops[self.part]).unwrap();let[red,green,blue,alpha]=stop.color;write!(out,";{} {red} {green} {blue} {alpha}",stop.offset)?;self.part+=1;}else{let r=self.reach;let(left,top)=((cx-r).floor(),(cy-r).floor());write!(out,"\" patternUnits=\"userSpaceOnUse\" x=\"{left}\" y=\"{top}\" width=\"{}\" height=\"{}\"><g transform=\"translate({:.4} {:.4})\" shape-rendering=\"crispEdges\">",(cx+r).ceil()-left,(cy+r).ceil()-top,cx-left,cy-top)?;self.part=0;self.phase=51;}},
    51=>{let Some(FillStyle::ConicGradient{angle,stops,..})=paint_of(&node.unwrap().content,self.stroke_pass)else{unreachable!()};if self.part<CONIC_WEDGES{let turn=|step:f64|angle+step/CONIC_WEDGES as f64*std::f64::consts::TAU;let(from,k)=(turn(self.part as f64),2.0*(self.reach+1.0));let at=(self.part as f64+0.5)/CONIC_WEDGES as f64;let order=&self.stops[..self.stop_count];let right=order.partition_point(|&index|stops.get(index).unwrap().offset<=at);let color=if right==0{stops.get(order[0]).unwrap().color}else if right==order.len(){stops.get(order[right-1]).unwrap().color}else{let(a,b)=(stops.get(order[right-1]).unwrap(),stops.get(order[right]).unwrap());let t=(at-a.offset)/(b.offset-a.offset);std::array::from_fn(|channel|a.color[channel]+(b.color[channel]-a.color[channel])*t)};let to=turn(self.part as f64+if color[3]>=1.0&&self.part+1<CONIC_WEDGES{1.0+CONIC_OVERLAP}else{1.0});write!(out,"<path d=\"M0 0L{:.4} {:.4}L{:.4} {:.4}Z\" fill=\"",k*from.cos(),k*from.sin(),k*to.cos(),k*to.sin())?;rgb(out,&color)?;write!(out,"\" fill-opacity=\"{:.4}\"/>",color[3])?;self.part+=1;}else{out.write_str("</g></pattern></defs>")?;self.phase=11;}},
    11=>{if !self.stroke_pass&&matches!(&node.unwrap().content,DocumentSceneContent::Path{stroke:Some(stroke),..}|DocumentSceneContent::Glyphs{stroke:Some(stroke),..} if stroke.paint.is_some()){self.fill_constant=self.constant.take();self.stroke_pass=true;self.stop_count=0;self.part=0;self.phase=9;return Ok(());}self.part=0;match &node.unwrap().content{DocumentSceneContent::Glyphs{path:Some(path),..} if !path.segments.is_empty()=>{let[a,b,c,d,e,f]=path.matrix;write!(out,"<defs><path id=\"draw-baseline-{}\" transform=\"matrix({a} {b} {c} {d} {e} {f})\" d=\"",self.node)?;self.phase=40;},DocumentSceneContent::Glyphs{x,y:_,size,font_family,typography:Some(typography),..}=>{write!(out,"<text xml:space=\"preserve\" x=\"{}\" font-family=\"{}\" font-size=\"{size}\" text-anchor=\"{}\" letter-spacing=\"{}\" data-line-height=\"{}\"",x+typography.box_width.unwrap_or(0.0)*typography.alignment().factor(),font_family.catalog_family(),anchor(typography),typography.letter_spacing_or_default(),typography.line_height_or_default())?;if let Some(width)=typography.box_width{write!(out," data-box-width=\"{width}\"")?;}if typography.italic_or_default(){out.write_str(" font-style=\"italic\"")?;}if typography.weight_or_default()!=400{write!(out," font-weight=\"{}\"",typography.weight_or_default())?;}self.phase=13;},DocumentSceneContent::Path{..}|DocumentSceneContent::Glyphs{..}=>{out.write_str("<path d=\"")?;self.phase=12;},DocumentSceneContent::Image{..}=>{self.asset=0;self.phase=20;},_=>{self.phase=31;}}},

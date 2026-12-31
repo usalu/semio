@@ -18,6 +18,7 @@ pub fn violation(kind: &str, locale: Locale) -> String {
         "fragile" => ("Load on a fragile part", "Last auf zerbrechlichem Teil"),
         "stackable" => ("Part must not be stacked on", "Teil darf nicht überstapelt werden"),
         "mass" => ("Mass limit exceeded", "Höchstmasse überschritten"),
+        "volume" => ("Target volume exceeded", "Zielvolumen überschritten"),
         "balance" => ("Centre of mass out of balance", "Schwerpunkt außerhalb der Toleranz"),
         "unload-order" => ("Against the unloading order", "Gegen die Entladereihenfolge"),
         "interlocked" => ("Parts are interlocked", "Teile sind verhakt"),
@@ -33,6 +34,7 @@ pub fn objective_token(objective: Objective3d) -> &'static str {
         Objective3d::MinimiseCount => "minimiseCount",
         Objective3d::MinimiseCost => "minimiseCost",
         Objective3d::MaximiseValue => "maximiseValue",
+        Objective3d::SubsetSum => "subsetSum",
     }
 }
 

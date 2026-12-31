@@ -1,0 +1,39 @@
+{
+  "dependencies": [
+    "serde_json",
+    "semio-framework-test-original-snapshot-owners"
+  ],
+  "targets": [
+    {
+      "name": "region-corners",
+      "path": "🧪️tests/🧊️region-corners/🦀️.rs"
+    },
+    {
+      "name": "paged-snapshot",
+      "path": "🧪️tests/📸️paged-snapshot/🦀️.rs"
+    },
+    {
+      "name": "camera-capture",
+      "path": "🧪️tests/📷️camera-capture/🦀️.rs"
+    }
+  ],
+  "capture": {
+    "cameraId": "opaque-solver-14",
+    "rotationWxyz": [
+      1,
+      0,
+      0,
+      0
+    ],
+    "translation": [
+      1.25,
+      -2,
+      3.5
+    ],
+    "capture": {
+      "streamId": "rig:left",
+      "frameIndex": 7,
+      "assetId": "photo-7"
+    }
+  }
+}

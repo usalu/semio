@@ -1,0 +1,50 @@
+{
+  "cases": [
+    {
+      "indices": [
+        3,
+        10
+      ],
+      "from": 3,
+      "position": 1,
+      "expected": 10
+    },
+    {
+      "indices": [
+        3,
+        10
+      ],
+      "from": 10,
+      "position": 0,
+      "expected": 3
+    },
+    {
+      "indices": [
+        0,
+        1,
+        2
+      ],
+      "from": 1,
+      "position": 2,
+      "expected": 2
+    },
+    {
+      "indices": [
+        0,
+        1,
+        2
+      ],
+      "from": 1,
+      "position": 0,
+      "expected": 0
+    },
+    {
+      "indices": [
+        8
+      ],
+      "from": 8,
+      "position": 0,
+      "expected": 8
+    }
+  ]
+}

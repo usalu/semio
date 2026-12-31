@@ -109,7 +109,7 @@ impl<'v, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X: I
             },
             false => {
                 let committed = self.stores.store.snapshot_owner();
-                semio_framework_value::ToValue::to_value(self.time_travel.render_snapshot_or(&*self.tool_runs, &committed).as_ref())
+                semio_framework_value::ToValue::to_value(self.time_travel.render_snapshot_or(&*self.tool_runs, &committed, self.child_composition.child_content_generation).as_ref())
             }
         }
     }
@@ -134,7 +134,7 @@ impl<'v, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X: I
         let Some(editor) = panel.editor.as_mut() else { return };
         let member = self.time_travel.member.is_some();
         let committed = self.stores.store.snapshot_owner();
-        let shown = self.time_travel.render_snapshot_or(&*self.tool_runs, &committed);
+        let shown = self.time_travel.render_snapshot_or(&*self.tool_runs, &committed, self.child_composition.child_content_generation);
         let mut unnamed: Vec<(String, Vec<String>)> = Vec::new();
         for row in &editor.rows {
             let ArgSchema::Reference { kinds, .. } = &row.input.schema else { continue };

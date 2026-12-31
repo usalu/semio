@@ -62,6 +62,17 @@ pub fn best_spot(context: &Context, load: &mut Load, instance: InstanceId, stock
     }
 }
 
+fn fit_far(min: f64, max: f64, size: f64) -> Option<f64> {
+    if !min.is_finite() || !max.is_finite() || !size.is_finite() || size < 0.0 { return None; }
+    let far = max - size;
+    if !far.is_finite() || min - far > EPS { return None; }
+    Some(far.max(min))
+}
+
+fn support_anchor(min: V3, far: [f64; 2], under: V3) -> V3 {
+    [under[0].clamp(min[0], far[0]), under[1].clamp(min[1], far[1]), min[2]]
+}
+
 fn box_spot(context: &Context, load: &Load, instance: InstanceId, stock: StockId, orientations: &[usize], taste: Taste, best: &mut Option<Spot>) {
     let Some(Room::Spaces(spaces)) = load.rooms.get(&stock) else { return };
     let gravity = context.model.problem.rules.gravity;
@@ -75,11 +86,9 @@ fn box_spot(context: &Context, load: &Load, instance: InstanceId, stock: StockId
         let inflated = size.map(|v| v + context.gap);
         for space in &spaces.free {
             let room = space.size();
-            if (0..3).any(|i| room[i] + EPS < inflated[i]) {
-                continue;
-            }
+            let (Some(x), Some(y), Some(_)) = (fit_far(space.min[0], space.max[0], inflated[0]), fit_far(space.min[1], space.max[1], inflated[1]), fit_far(space.min[2], space.max[2], inflated[2])) else { continue };
             let residual = (room[0] - inflated[0]).min(room[1] - inflated[1]);
-            let far = [space.max[0] - inflated[0], space.max[1] - inflated[1]];
+            let far = [x, y];
             positions.clear();
             positions.push(space.min);
             if corners {
@@ -90,7 +99,7 @@ fn box_spot(context: &Context, load: &Load, instance: InstanceId, stock: StockId
                     let under = b.bounds();
                     let top = under.max[2] + context.gap;
                     if (top - space.min[2]).abs() < EPS && under.min[0] < space.max[0] && space.min[0] < under.max[0] && under.min[1] < space.max[1] && space.min[1] < under.max[1] {
-                        positions.push([under.min[0].clamp(space.min[0], far[0]), under.min[1].clamp(space.min[1], far[1]), space.min[2]]);
+                        positions.push(support_anchor(space.min, far, under.min));
                     }
                 }
             }
@@ -196,3 +205,7 @@ pub fn slide(context: &Context, load: &Load, mut body: Body, axis: usize, sign: 
     }
     body
 }
+
+#[cfg(test)]
+#[path = "🧪️tests/🦀️.rs"]
+mod tests;

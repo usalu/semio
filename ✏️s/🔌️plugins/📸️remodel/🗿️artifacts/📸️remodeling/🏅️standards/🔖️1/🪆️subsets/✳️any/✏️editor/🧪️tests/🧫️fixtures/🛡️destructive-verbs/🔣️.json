@@ -3,6 +3,7 @@
   "destructive": [
     "clearResult",
     "removeStream",
+    "removePhoto",
     "importArtifactDocument"
   ],
   "harmless": [

@@ -61,8 +61,8 @@ export function useSeasoned(asset: Asset | undefined, styling?: Styling, caption
     };
   }, [site, weather, loaded, normals, weather === undefined ? undefined : weatherDay(weather, ordinal)]);
   const garden = useMemo(() => site && ordinal ? houseGardenSeason(site, ordinal, climate) : undefined, [site, ordinal, climate]);
-  const appearance = site && sceneDate ? houseSceneAppearance(site, sceneDate, weather, climate, garden) : undefined;
-  const house = useMemo(() => asset && appearance ? derivedAsset(asset, withHouseContext(asset, appearance.month, appearance.activity, appearance.finish, appearance.garden, appearance.snowM)) : undefined, [asset, appearance?.month, appearance?.activity, appearance?.finish, appearance?.snowM, appearance?.garden.key]);
+  const appearance = site && sceneDate ? houseSceneAppearance(site, sceneDate, weather, climate, garden, normals) : undefined;
+  const house = useMemo(() => asset && appearance ? derivedAsset(asset, withHouseContext(asset, appearance.month, appearance.staffage, appearance.finish, appearance.garden, appearance.snowM)) : undefined, [asset, appearance?.month, appearance?.activity, appearance?.staffage.outfit, appearance?.staffage.umbrella, appearance?.staffage.covered, appearance?.finish, appearance?.snowM, appearance?.garden.key]);
   const [made, setMade] = useState<{ readonly base: Asset; readonly key: string; readonly seasoned: Seasoned } | null>(null);
   const habitat = plant ? loaded?.habitatOf(asset!.id) : undefined;
   const active = conditions !== null && habitat !== undefined;

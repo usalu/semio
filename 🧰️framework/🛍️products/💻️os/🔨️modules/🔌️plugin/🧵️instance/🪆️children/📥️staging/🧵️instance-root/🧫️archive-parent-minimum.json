@@ -1,0 +1,76 @@
+{
+  "cases": [
+    {
+      "name": "empty-refused",
+      "pack": 0,
+      "spr": 0,
+      "members": 0,
+      "maximum": 3,
+      "minimum": 4,
+      "mayFit": false
+    },
+    {
+      "name": "empty-exact",
+      "pack": 0,
+      "spr": 0,
+      "members": 0,
+      "maximum": 4,
+      "minimum": 4,
+      "mayFit": true
+    },
+    {
+      "name": "spr-can-still-refuse",
+      "pack": 0,
+      "spr": 1,
+      "members": 0,
+      "maximum": 4,
+      "minimum": 4,
+      "mayFit": true
+    },
+    {
+      "name": "127-byte-boundary",
+      "pack": 127,
+      "spr": 0,
+      "members": 0,
+      "maximum": 130,
+      "minimum": 131,
+      "mayFit": false
+    },
+    {
+      "name": "128-byte-boundary",
+      "pack": 128,
+      "spr": 0,
+      "members": 0,
+      "maximum": 133,
+      "minimum": 133,
+      "mayFit": true
+    },
+    {
+      "name": "large-exact",
+      "pack": 16384,
+      "spr": 0,
+      "members": 0,
+      "maximum": 16390,
+      "minimum": 16390,
+      "mayFit": true
+    },
+    {
+      "name": "member-overhead",
+      "pack": 0,
+      "spr": 0,
+      "members": 1,
+      "maximum": 15,
+      "minimum": 16,
+      "mayFit": false
+    },
+    {
+      "name": "member-exact",
+      "pack": 0,
+      "spr": 0,
+      "members": 1,
+      "maximum": 16,
+      "minimum": 16,
+      "mayFit": true
+    }
+  ]
+}

@@ -1,0 +1,3 @@
+/** 📊 Records the bounded large-wall scan cardinalities. */
+import {buildRailLargeFixture} from './ifc4-rail-large-fixture.ts';import {scanLargeRailSource} from './ifc4-rail-large-scan.ts';
+const {before}=await buildRailLargeFixture(),phases=new Map<string,number>(),result=await scanLargeRailSource(before,219n,{signal:new AbortController().signal,yieldControl:async()=>{},progress:(phase)=>phases.set(phase,(phases.get(phase)??0)+1)});let spans=0;for(const value of result.records.values())spans+=value.values.size;console.log(JSON.stringify({codeUnits:before.length,utf8Bytes:new TextEncoder().encode(before).length,entities:result.model.entities.length,retainedRecords:result.records.size,retainedNumericSpans:spans,phases:Object.fromEntries(phases)}));

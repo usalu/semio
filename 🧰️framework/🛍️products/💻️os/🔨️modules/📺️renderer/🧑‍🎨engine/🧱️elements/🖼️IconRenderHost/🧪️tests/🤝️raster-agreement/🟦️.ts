@@ -37,7 +37,7 @@ function turned(point: Vector): Vector {
 }
 
 /** 🧊️ A GLB with one node, mesh and material per fixture quad, in fixture order. */
-function glb(alpha?: number): Uint8Array {
+function glb(alpha?: number): Uint8Array<ArrayBuffer> {
   const quads = alpha === undefined ? fixture.quads : fixture.quads.slice(0, 1);
   const views: { buffer: 0; byteOffset: number; byteLength: number }[] = [];
   const accessors: object[] = [];
@@ -67,7 +67,7 @@ function glb(alpha?: number): Uint8Array {
   return packGlb({ asset: { version: "2.0" }, scene: 0, scenes: [{ nodes: meshes.map((_, index) => index) }], nodes: meshes.map((_, mesh) => ({ mesh })), meshes, materials, accessors, bufferViews: views, buffers: [{ byteLength: offset }] }, chunks, offset);
 }
 
-function packGlb(document: object, chunks: readonly Uint8Array[], offset: number): Uint8Array {
+function packGlb(document: object, chunks: readonly Uint8Array[], offset: number): Uint8Array<ArrayBuffer> {
   const json = JSON.stringify(document);
   const header = new TextEncoder().encode(json.padEnd(Math.ceil(json.length / 4) * 4, " "));
   const bytes = new Uint8Array(28 + header.length + offset);
@@ -80,7 +80,7 @@ function packGlb(document: object, chunks: readonly Uint8Array[], offset: number
   return bytes;
 }
 
-function boxGlb(half: Vector, exact = false, horizontalScale = 1): Uint8Array {
+function boxGlb(half: Vector, exact = false, horizontalScale = 1): Uint8Array<ArrayBuffer> {
   const [x, y, z] = half;
   const corners = exact
     ? exactSolid.vertices.flatMap(({ position: [x, y, z] }) => [x! * horizontalScale, y!, z!])
@@ -90,7 +90,7 @@ function boxGlb(half: Vector, exact = false, horizontalScale = 1): Uint8Array {
   return triangleGlb(positions, exact ? [0,0,0] : [-x,-y,-z], exact ? [horizontalScale,1,1] : half, exact ? exactSolid : undefined);
 }
 
-function triangleGlb(positions: Float32Array, min: Vector, max: Vector, exact?: object, look?: { layer: string; color: number[] }): Uint8Array {
+function triangleGlb(positions: Float32Array, min: Vector, max: Vector, exact?: object, look?: { layer: string; color: number[] }): Uint8Array<ArrayBuffer> {
   const payload = exact ? new TextEncoder().encode(JSON.stringify(exact)) : new Uint8Array();
   const views = [{ buffer: 0, byteLength: positions.byteLength }, ...(exact ? [{ buffer: 0, byteOffset: positions.byteLength, byteLength: payload.length }] : [])];
   const length = positions.byteLength + payload.length;
@@ -105,16 +105,16 @@ function triangleGlb(positions: Float32Array, min: Vector, max: Vector, exact?: 
   }, [new Uint8Array(positions.buffer), payload, new Uint8Array(padded - length)], padded);
 }
 
-function cylinderGlb(): Uint8Array {
+function cylinderGlb(look?: { layer: string; color: number[] }): Uint8Array<ArrayBuffer> {
   const indexed = new CylinderGeometry(1, 1, 2, 8).rotateX(Math.PI / 2).translate(0, 0, 1);
   const triangles = indexed.toNonIndexed();
   const positions = Float32Array.from(triangles.getAttribute("position").array);
   indexed.dispose();
   triangles.dispose();
-  return triangleGlb(positions, [-1,-1,0], [1,1,2], exactCylinder);
+  return triangleGlb(positions, [-1,-1,0], [1,1,2], exactCylinder, look);
 }
 
-function coneGlb(exact = true): Uint8Array {
+function coneGlb(exact = true): Uint8Array<ArrayBuffer> {
   const indexed = new ConeGeometry(1, 2, 8).rotateX(Math.PI / 2).translate(0, 0, 1);
   const triangles = indexed.toNonIndexed();
   const positions = Float32Array.from(triangles.getAttribute("position").array);
@@ -123,7 +123,7 @@ function coneGlb(exact = true): Uint8Array {
   return triangleGlb(positions, [-1,-1,0], [1,1,2], exact ? exactCone : undefined);
 }
 
-function torusGlb(exact = true): Uint8Array {
+function torusGlb(exact = true): Uint8Array<ArrayBuffer> {
   const indexed = new TorusGeometry(2, 0.5, 12, 8), triangles = indexed.toNonIndexed();
   const positions = Float32Array.from(triangles.getAttribute("position").array);
   indexed.dispose();
@@ -131,15 +131,15 @@ function torusGlb(exact = true): Uint8Array {
   return triangleGlb(positions, [-2.5,-2.5,-0.5], [2.5,2.5,0.5], exact ? exactTorus : undefined);
 }
 
-function sphereGlb(exact = true, look?: { layer: string; color: number[] }): Uint8Array {
+function sphereGlb(exact = true, look?: { layer: string; color: number[] }, open = false): Uint8Array<ArrayBuffer> {
   const indexed = new SphereGeometry(1, 8, 4), triangles = indexed.toNonIndexed();
   const positions = Float32Array.from(triangles.getAttribute("position").array);
   indexed.dispose();
   triangles.dispose();
-  return triangleGlb(positions, [-1,-1,-1], [1,1,1], exact ? exactSphere : undefined, look);
+  return triangleGlb(open ? positions.slice(0, -9) : positions, [-1,-1,-1], [1,1,1], exact ? exactSphere : undefined, look);
 }
 
-function tetrahedronGlb(perturbed = false): Uint8Array {
+function tetrahedronGlb(perturbed = false): Uint8Array<ArrayBuffer> {
   const mesh = exactTetrahedron.faces.flatMap(({ outer }) => exactTetrahedron.loops[outer]!.coedges.flatMap(({ edge, forward }) => {
     const { start, end } = exactTetrahedron.edges[edge]!;
     const index = forward ? start : end;
@@ -156,7 +156,7 @@ const cuts = new Map(sections.agreement.map((cut) => [`section-${cut.name}`, cut
 async function render() {
   const built = await Bun.build({ entrypoints: [join(import.meta.dir, "🌐️entry.ts")], target: "browser", external: ["pdfjs-dist/build/pdf.worker.min.mjs?url"], define: { "process.env.NODE_ENV": JSON.stringify("production") } });
   if (!built.success) throw new AggregateError(built.logs, "build renderer port");
-  const scenes = new Map<string, Uint8Array | Blob>([["quads", glb()], ...fixture.models.map((path, index): [string, Blob] => [`model-${index}`, Bun.file(join(root, path))])]);
+  const scenes = new Map<string, Uint8Array<ArrayBuffer> | Blob>([["quads", glb()], ...fixture.models.map((path, index): [string, Blob] => [`model-${index}`, Bun.file(join(root, path))])]);
   const server = Bun.serve({
     hostname: "127.0.0.1",
     port: 0,
@@ -171,7 +171,9 @@ async function render() {
       if (path === "/tetrahedron.glb") return new Response(tetrahedronGlb());
       if (path === "/invalid-tetrahedron.glb") return new Response(tetrahedronGlb(true));
       if (path === "/sphere.glb") return new Response(sphereGlb());
+      if (path === "/open-sphere.glb") return new Response(sphereGlb(true, { layer: "Sphere stock", color: sphereCutter.stockColor }, true));
       if (path === "/sphere-stock.glb") return new Response(sphereGlb(true, { layer: "Sphere stock", color: sphereCutter.stockColor }));
+      if (path === "/sphere-opposite.glb") return new Response(sphereGlb(true, { layer: "Opposite cutter", color: sphereCutter.opposed.secondColor }));
       if (path === "/sphere-cutter.glb") return new Response(sphereGlb(true, { layer: "Sphere cutter", color: sphereCutter.cutterColor }));
       if (path === "/faceted-sphere.glb") return new Response(sphereGlb(false));
       if (path === "/torus.glb") return new Response(torusGlb());
@@ -179,6 +181,7 @@ async function render() {
       if (path === "/cone.glb") return new Response(coneGlb());
       if (path === "/faceted-cone.glb") return new Response(coneGlb(false));
       if (path === "/cylinder.glb") return new Response(cylinderGlb());
+      if (path === "/bore-cutter.glb") return new Response(cylinderGlb({ layer: "Bore wall", color: [0.8, 0, 0, 1] }));
       if (path === "/exact.glb") return new Response(boxGlb([0.5, 0.5, 0.5], true));
       if (path === "/inconsistent-box.glb") return new Response(boxGlb([0.5, 0.5, 0.5], true, 0.7));
       if (path === "/stock.glb") return new Response(boxGlb(fixture.throughCut.stock as Vector));
@@ -295,7 +298,8 @@ async function render() {
         camera: { projection: "orthographic", position: [0.5, -12, 0.5], target: translation, up: [0, 0, 1], zoom },
         drawing: { background: false, visibleLines: false, hiddenLines: false, outlineLines: false },
       };
-      const withStock = (assetUrl: string) => [
+      type Source = { id: string; assetUrl: string; role?: string; transform?: { position: number[]; rotation: number[]; scale: number[] } };
+      const withStock = (assetUrl: string): Source[] => [
         { id: "stock", assetUrl },
         { id: "tool", assetUrl: "/tool.glb", role: "cutter", transform: { position: translation, rotation: [0, 0, 0, 1], scale } },
       ];
@@ -328,6 +332,52 @@ async function render() {
         silhouette: await rotated(toolX[0]!), separated: await rotated(toolX[1]!),
       };
     }, { ...fixture.analyticBoxCut, curveBroadPhase: fixture.curveBroadPhase });
+    const bore = await page.evaluate(async ({ shot: [width, height], zoom, stock, cutter, blindCutter }) => {
+      const { iconRenderPort } = await import("/entry.js" as string);
+      const rotation = [0, 0, 0, 1];
+      const request = {
+        width, height,
+        sources: [
+          { id: "stock", assetUrl: "/exact.glb", transform: { ...stock, rotation } },
+          { id: "bore", assetUrl: "/bore-cutter.glb", role: "cutter", transform: { ...cutter, rotation } },
+        ],
+        camera: { projection: "orthographic", position: [0, 10, 0], target: [0, 0, 0], up: [0, 0, 1], zoom },
+        drawing: { background: false, visibleLines: false, hiddenLines: false, outlineLines: false, fill: false, sectionWidth: 0.1 },
+      };
+      const sections = [];
+      for (const [normal, position, up] of [
+        [[0, 1, 0], [0, 10, 0], [0, 0, 1]],
+        [[0, 0, 1], [0, 0, 10], [0, 1, 0]],
+        [[3, 1, 0], [30, 10, 0], [0, 0, 1]],
+      ]) {
+        sections.push((await iconRenderPort.render({
+          ...request, format: "svg", camera: { ...request.camera, position, up },
+          section: { origin: [0, 0, 0], normal, hatch: "solid" },
+        })).svgMarkup);
+      }
+      const preview = (await iconRenderPort.render({
+        ...request, format: "png", camera: { ...request.camera, position: [4, 10, 0] },
+        drawing: { ...request.drawing, fill: true },
+      }, undefined, undefined, { rasterPreview: true })).dataUrl;
+      const blind = { ...request, sources: [
+        request.sources[0]!, { ...request.sources[1]!, transform: { ...blindCutter, rotation } },
+      ] };
+      const blindSections = [];
+      for (const height of [0, 0.6]) {
+        blindSections.push((await iconRenderPort.render({
+          ...blind, format: "svg", section: { origin: [0, height, 0], normal: [0, 1, 0], hatch: "solid" },
+        })).svgMarkup);
+      }
+      const blindOblique = (await iconRenderPort.render({
+        ...blind, format: "svg",
+        camera: { ...blind.camera, position: [10, 40.1875, 0], target: [0, 0.1875, 0] },
+        section: { origin: [0, 0.1875, 0], normal: [1, 4, 0], hatch: "solid" },
+      })).svgMarkup;
+      const floor = (await iconRenderPort.render({
+        ...blind, format: "png", drawing: { ...blind.drawing, fill: true },
+      }, undefined, undefined, { rasterPreview: true })).dataUrl;
+      return { sections, preview, blindSections, blindOblique, floor };
+    }, fixture.analyticBore);
     const coneCap = await page.evaluate(async ({ shot: [width, height], zoom, steep }) => {
       const { iconRenderPort } = await import("/entry.js" as string);
       const request = {
@@ -514,8 +564,8 @@ async function render() {
       }
       return outcomes;
     }, cameraDepth.boundsFormats);
-    const sphereCut = await page.evaluate(async ({ shot: [width, height], stockCenter, cutterCenter, separatedCenter, zoom }) => {
-      const { iconRenderPort } = await import("/entry.js" as string);
+    const sphereCut = await page.evaluate(async ({ shot: [width, height], stockCenter, cutterCenter, separatedCenter, enclosedCenter, enclosedScale, zoom, multiCavity, mixed, tangentCenter, hatches, redundantTangent, opposed, opposedCavity, noncoaxial, threeAxes, threeAxisCavity, fourAxes, overlappingCavities, stockPoles, coaxialOverlap, obliqueOverlap, offAxisOverlap, transverseOverlap, transverseTriple, enclosedPairAndCavity }) => {
+      const { iconRenderPort, TestGeometry } = await import("/entry.js" as string);
       const transform = (position: number[]) => ({ position, scale: [1, 1, 1], rotation: [0, 0, 0, 1] });
       const request = {
         width, height,
@@ -545,18 +595,321 @@ async function render() {
         section: { origin: [0, 0, 0], normal: [0, 0, 1], hatch: "solid" },
         drawing: { ...request.drawing, fill: false, sectionWidth: 0.1 },
       };
+      const hatchMarkup = [];
+      for (const hatch of ["lines", "cross"]) {
+        const { svgMarkup } = await iconRenderPort.render({
+          ...sectioned, section: { ...sectioned.section, hatch },
+          sources: hatches.centers.map((center, index) => ({
+            ...request.sources[0]!, id: `hatch-${index}`, opacity: hatches.opacity[index],
+            transform: { ...transform(center), scale: hatches.scale },
+          })),
+        });
+        const svg = new DOMParser().parseFromString(svgMarkup, "image/svg+xml");
+        const section = svg.querySelector('#section-hatch')!;
+        svg.querySelector('#section-lines')?.remove();
+        hatchMarkup.push({
+          opacity: Array.from(section.querySelectorAll('path'), path => Number(path.getAttribute('stroke-opacity') ?? 1)),
+          svg: svg.documentElement.outerHTML,
+        });
+      }
+      const opposedSources = [
+        { ...request.sources[0]!, transform: { ...transform([0, 0, 0]), scale: opposed.stockScale } },
+        ...opposed.centers.map((center, index) => ({
+          ...request.sources[1]!, id: `opposed-${index}`, assetUrl: index ? "/sphere-opposite.glb" : "/sphere-cutter.glb",
+          transform: { ...transform(center), scale: opposed.cutterScale },
+        })),
+      ];
+      const noncoaxialSources = [opposedSources[0]!, ...noncoaxial.centers.map((center, index) => ({
+        ...opposedSources[index + 1]!, transform: { ...transform(center), scale: opposed.cutterScale },
+      }))];
+      const axisSources = (centers: readonly number[][]) => [opposedSources[0]!, ...centers.map((center, index) => ({
+        ...opposedSources[index % 2 + 1]!, id: `axis-cutter-${index}`, transform: { ...transform(center), scale: threeAxes.scale },
+      }))];
+      const threeAxisSources = axisSources(threeAxes.centers);
+      const previewCuts = async (sources: typeof opposedSources, views: readonly number[][]) => {
+        const previews = [];
+        for (const position of views) {
+          previews.push((await iconRenderPort.render({
+            ...request, format: "png", sources,
+            camera: { ...request.camera, position, up: position[2] ? [0, 1, 0] : request.camera.up, zoom: opposed.zoom },
+          }, undefined, undefined, { rasterPreview: true })).dataUrl);
+        }
+        return previews;
+      };
+      const overlappingRequest = {
+        ...sectioned, sources: [request.sources[0]!, ...overlappingCavities.centers.map((center, index) => ({
+          ...opposedSources[index + 1]!, transform: { ...transform(center), scale: overlappingCavities.scale },
+        }))],
+      };
+      const overlappingSources = (fixture: typeof coaxialOverlap) => [opposedSources[0]!, ...fixture.centers.map((center, index) => ({
+        ...opposedSources[index + 1]!, transform: { ...transform(center), scale: index ? fixture.enclosedScale : opposed.cutterScale },
+      }))];
+      const overlappingCut = async (fixture: typeof coaxialOverlap) => {
+        const sources = overlappingSources(fixture);
+        const section = (await iconRenderPort.render({
+          ...sectioned, camera: { ...sectioned.camera, zoom: opposed.zoom }, sources,
+        })).svgMarkup;
+        return { section, preview: (await previewCuts(sources, [fixture.view]))[0]! };
+      };
+      const transverseSources = (fixture: typeof transverseOverlap) => [opposedSources[0]!, ...fixture.centers.map((center, index) => ({
+        ...opposedSources[index + 1]!, transform: { ...transform(center), scale: fixture.cutterScale },
+      }))];
+      const transverseOverlapSources = transverseSources(transverseOverlap);
+      const renderTriple = async (angle: number, secondScale?: number[]) => {
+        const c = Math.cos(angle), s = Math.sin(angle);
+        const turn = ([x, y, z]: number[]) => [c * x! - s * y!, s * x! + c * y!, z!];
+        const sources = transverseSources({ ...transverseTriple, centers: transverseTriple.centers.map(turn) });
+        if (secondScale) sources[2]!.transform.scale = secondScale;
+        const section = (await iconRenderPort.render({
+          ...sectioned, sources,
+          camera: { ...sectioned.camera, position: turn([0, 10, 0]), up: [0, 0, 1], zoom: opposed.zoom },
+          section: { ...sectioned.section, normal: turn([0, 1, 0]) },
+        })).svgMarkup;
+        return { section, previews: await previewCuts(sources, transverseTriple.views.map(turn)) };
+      };
+      const sharedCutRequest = {
+        ...sectioned, camera: { ...sectioned.camera, zoom: opposed.zoom },
+        sources: overlappingSources(offAxisOverlap).map(source => ({ ...source, id: `shared-cut-${source.id}` })),
+      };
+      const sharedCut = async (abortBoth: boolean) => {
+        const request = abortBoth ? {
+          ...sharedCutRequest, sources: sharedCutRequest.sources.map(source => ({ ...source, id: `retry-${source.id}` })),
+        } : sharedCutRequest;
+        const start = request.sources.length;
+        const leader = new AbortController(), follower = new AbortController();
+        const cancellation = new Error("cancel pending render");
+        let joining: Promise<{ cancelled: boolean; section: string }> | undefined;
+        let leaderAtJoin = 0, joinedAt = 0;
+        const leading = iconRenderPort.render(request, leader.signal, (completed: number) => {
+          if (joining || completed <= start + 0.48 || completed >= start + 1) return;
+          leaderAtJoin = completed;
+          joining = iconRenderPort.render(request, follower.signal, (sharedCompleted: number) => {
+            if (joinedAt || sharedCompleted <= start || sharedCompleted >= start + 1) return;
+            joinedAt = sharedCompleted;
+            leader.abort(cancellation);
+            if (abortBoth) follower.abort(cancellation);
+          }).then(
+            (result: { svgMarkup?: string }) => ({ cancelled: false, section: result.svgMarkup ?? "" }),
+            (error: unknown) => {
+              if (error !== cancellation) throw error;
+              return { cancelled: true, section: "" };
+            },
+          );
+        }).then(() => false, (error: unknown) => error === cancellation);
+        const cancelled = await leading;
+        const joined = await joining;
+        const section = abortBoth ? (await iconRenderPort.render(request)).svgMarkup : joined?.section;
+        return { leaderAtJoin, joinedAt, cancelled, joinedCancelled: joined?.cancelled, section };
+      };
+      const thumbnailBetweenCuts = async () => {
+        const first = await iconRenderPort.render(sharedCutRequest);
+        const originalDispose = TestGeometry.prototype.dispose;
+        let disposed = 0;
+        TestGeometry.prototype.dispose = function () {
+          disposed++;
+          originalDispose.call(this);
+        };
+        try {
+          const thumbnail = await iconRenderPort.render({
+            ...sharedCutRequest, assetUrl: "/sphere-stock.glb", sources: undefined, section: undefined,
+            drawing: { ...sharedCutRequest.drawing, fill: true },
+          });
+          const again = await iconRenderPort.render(sharedCutRequest);
+          return { disposed, thumbnail: !!thumbnail.svgMarkup, sameSection: first.svgMarkup === again.svgMarkup };
+        } finally {
+          TestGeometry.prototype.dispose = originalDispose;
+        }
+      };
+      const reentrantCut = async () => {
+        await iconRenderPort.render(sharedCutRequest);
+        const originalDispose = TestGeometry.prototype.dispose;
+        let clearing: ReturnType<typeof iconRenderPort.render> | undefined;
+        let disposed = 0, disposedDuringProgress = -1;
+        TestGeometry.prototype.dispose = function () {
+          disposed++;
+          originalDispose.call(this);
+        };
+        try {
+          const result = await iconRenderPort.render(sharedCutRequest, undefined, (completed: number) => {
+            if (clearing || completed !== sharedCutRequest.sources.length + 1) return;
+            clearing = iconRenderPort.render({ ...sharedCutRequest, sources: [] });
+            disposedDuringProgress = disposed;
+          });
+          await clearing;
+          return { section: result.svgMarkup, disposedDuringProgress, disposed };
+        } finally {
+          TestGeometry.prototype.dispose = originalDispose;
+        }
+      };
+      const poleRequest = (center: number[], distance: number, zoom: number) => {
+        const origin = center.map((value, axis) => value + distance * stockPoles.normal[axis]!);
+        return {
+          ...overlappingRequest,
+          camera: { ...sectioned.camera, position: origin.map((value, axis) => value + 10 * stockPoles.normal[axis]!), target: origin, zoom },
+          section: { ...sectioned.section, origin, normal: stockPoles.normal },
+        };
+      };
+      const poleSections = [];
+      for (const distance of stockPoles.cutDistances) {
+        poleSections.push((await iconRenderPort.render(poleRequest(stockCenter, distance, stockPoles.zoom))).svgMarkup);
+      }
+      const authoredPoles = [];
+      const support = Math.hypot(...stockPoles.authoredScale.map((scale, i) => scale * stockPoles.normal[i]!));
+      const authoredPole = (distance: number, assetUrl = "/sphere-stock.glb") => {
+        const origin = stockPoles.authoredOffset.map((value, i) => value + distance * stockPoles.normal[i]! * stockPoles.authoredScale[i]! ** 2 / support);
+        return {
+          ...sectioned, sources: undefined, assetUrl,
+          transform: { ...transform(stockPoles.authoredOffset), scale: stockPoles.authoredScale },
+          camera: { ...sectioned.camera, position: origin.map((value, i) => value + 10 * stockPoles.normal[i]!), target: origin, zoom: stockPoles.zoom },
+          section: { ...sectioned.section, origin, normal: stockPoles.normal },
+        };
+      };
+      for (const distance of stockPoles.cutDistances) authoredPoles.push((await iconRenderPort.render(authoredPole(distance))).svgMarkup);
+      const openAuthoredPole = (await iconRenderPort.render(authoredPole(stockPoles.cutDistances[1]!, "/open-sphere.glb"))).svgMarkup;
+      const cavityPoles = [];
+      for (const distance of stockPoles.cavityDistances) {
+        cavityPoles.push((await iconRenderPort.render({
+          ...poleRequest(enclosedCenter, distance, stockPoles.cavityZoom), sources: [
+            request.sources[0]!, { ...request.sources[1]!, transform: { ...transform(enclosedCenter), scale: enclosedScale } },
+          ],
+        })).svgMarkup);
+      }
+      const upperPole = poleRequest(stockCenter, stockPoles.cutDistances[2]!, stockPoles.zoom);
+      const hiddenPole = (await iconRenderPort.render({
+        ...upperPole, drawing: { ...upperPole.drawing, layerMappings: [{ source: stockPoles.stockLayer, visible: false }] },
+      })).svgMarkup;
+      const transparentPole = (await iconRenderPort.render({
+        ...upperPole, drawing: { ...upperPole.drawing, layerMappings: [{ source: stockPoles.stockLayer, opacity: stockPoles.stockOpacity }] },
+      })).svgMarkup;
+      const threeAxisRequest = {
+        ...sectioned, camera: { ...sectioned.camera, zoom: opposed.zoom }, sources: threeAxisSources,
+      };
+      const stopped = new AbortController();
+      const { length: inputCount } = threeAxisSources;
+      let interrupted = false;
+      try {
+        await iconRenderPort.render(threeAxisRequest, stopped.signal, (completed: number) => {
+          if (completed > inputCount && completed < inputCount + 1) stopped.abort();
+        });
+      } catch (error) {
+        if (error !== stopped.signal.reason) throw error;
+        interrupted = true;
+      }
+      const cutProgress: number[] = [];
+      const { svgMarkup: threeAxisSection } = await iconRenderPort.render(threeAxisRequest, undefined, (completed: number) => cutProgress.push(completed));
       return {
-        rim,
+        rim, hatchMarkup, interrupted, cutProgress, poleSections, cavityPoles, hiddenPole, transparentPole, authoredPoles, openAuthoredPole,
+        opposedPreviews: await previewCuts(opposedSources, opposed.faces.map(face => [face, 0, 0])),
+        noncoaxialPreviews: await previewCuts(noncoaxialSources, noncoaxial.views),
+        threeAxisPreviews: await previewCuts(threeAxisSources, threeAxes.views),
+        fourAxisPreviews: await previewCuts(axisSources(fourAxes.centers), fourAxes.views),
         png: (await iconRenderPort.render({ ...request, format: "png" }, undefined, undefined, { rasterPreview: true })).dataUrl,
         perspective: await iconRenderPort.render({ ...request, format: "png", camera: { ...request.camera, projection: "perspective", zoom: 2, fov: 40 } }, undefined, undefined, { rasterPreview: true }),
         svg: await svg(),
+        enclosed: (await iconRenderPort.render({
+          ...sectioned, sources: [
+            request.sources[0]!,
+            { ...request.sources[1]!, transform: { ...transform(enclosedCenter), scale: enclosedScale } },
+          ],
+        })).svgMarkup,
+        separatedWithCut: await svg([...request.sources, { ...at(separatedCenter)[1]!, id: "separated" }]),
+        exteriorTangent: await svg([
+          request.sources[0]!,
+          { ...request.sources[1]!, transform: { ...transform(tangentCenter), scale: [4, 4, 4] } },
+        ]),
+        tangentCoverage: await svg([
+          request.sources[0]!,
+          { ...request.sources[1]!, transform: { ...transform(tangentCenter), scale: [6, 6, 6] } },
+        ]),
+        redundantInterior: await svg([
+          ...request.sources,
+          { ...request.sources[1]!, id: "redundant", transform: { ...transform(cutterCenter), scale: [0.2, 0.2, 0.2] } },
+        ]),
+        redundantTangent: await svg([
+          ...request.sources,
+          { ...request.sources[1]!, id: "redundant-tangent", transform: { ...transform(redundantTangent.center), scale: redundantTangent.scale } },
+        ]),
+        coveredAfterCrossings: await svg([
+          ...request.sources,
+          { ...at(stockCenter.map((v, index) => v - (index === 0 ? 1 : 0)))[1]!, id: "second-crossing" },
+          { ...request.sources[1]!, id: "cover", transform: { ...transform(stockCenter), scale: [2, 2, 2] } },
+        ]),
+        cavities: (await iconRenderPort.render({
+          ...sectioned, sources: [
+            request.sources[0]!,
+            ...multiCavity.centres.map((centre, index) => ({
+              ...request.sources[1]!, id: `cavity-${index}`, transform: { ...transform(centre), scale: multiCavity.scale },
+            })),
+          ],
+        })).svgMarkup,
+        mixed: (await iconRenderPort.render({
+          ...sectioned, sources: [
+            ...request.sources,
+            { ...request.sources[1]!, id: "interior", transform: { ...transform(mixed.centre), scale: mixed.scale } },
+          ],
+        })).svgMarkup,
+        opposed: (await iconRenderPort.render({
+          ...sectioned, camera: { ...sectioned.camera, zoom: opposed.zoom },
+          sources: opposedSources,
+        })).svgMarkup,
+        opposedCavity: (await iconRenderPort.render({
+          ...sectioned, camera: { ...sectioned.camera, zoom: opposed.zoom },
+          sources: [...opposedSources, {
+            ...request.sources[1]!, id: "opposed-cavity", transform: { ...transform(opposedCavity.center), scale: opposedCavity.scale },
+          }],
+        })).svgMarkup,
+        noncoaxial: (await iconRenderPort.render({
+          ...sectioned, camera: { ...sectioned.camera, zoom: opposed.zoom },
+          sources: noncoaxialSources,
+        })).svgMarkup,
+        threeAxes: threeAxisSection,
+        coaxialCut: await overlappingCut(coaxialOverlap),
+        obliqueCut: await overlappingCut(obliqueOverlap),
+        offAxisCut: await overlappingCut(offAxisOverlap),
+        transverseOverlap: {
+          section: (await iconRenderPort.render({
+            ...sectioned, camera: { ...sectioned.camera, zoom: opposed.zoom }, sources: transverseOverlapSources,
+          })).svgMarkup,
+          previews: await previewCuts(transverseOverlapSources, transverseOverlap.views),
+        },
+        transverseTriple: [
+          await renderTriple(0), await renderTriple(transverseTriple.azimuthRotation),
+          await renderTriple(0, transverseTriple.asymmetricScale),
+        ],
+        enclosedPairAndCavity: (await iconRenderPort.render({
+          ...sectioned, camera: { ...sectioned.camera, zoom: enclosedPairAndCavity.zoom },
+          sources: [
+            { ...opposedSources[0]!, transform: { ...transform([0, 0, 0]), scale: enclosedPairAndCavity.stockScale } },
+            ...enclosedPairAndCavity.centers.map((center, index) => ({
+              ...opposedSources[index % 2 + 1]!, id: `enclosed-group-${index}`,
+              transform: { ...transform(center), scale: enclosedPairAndCavity.scales[index]! },
+            })),
+          ],
+        })).svgMarkup,
+        sharedCut: await sharedCut(false),
+        retriedCut: await sharedCut(true),
+        thumbnailBetweenCuts: await thumbnailBetweenCuts(),
+        reentrantCut: await reentrantCut(),
+        overlappingCavities: (await iconRenderPort.render(overlappingRequest)).svgMarkup,
+        overlappingPreview: (await iconRenderPort.render({
+          ...overlappingRequest, format: "png", drawing: { ...overlappingRequest.drawing, fill: true },
+        }, undefined, undefined, { rasterPreview: true })).dataUrl,
+        threeAxisCavity: (await iconRenderPort.render({
+          ...threeAxisRequest, sources: [...threeAxisSources, {
+            ...request.sources[1]!, id: "three-axis-cavity", transform: { ...transform(threeAxisCavity.center), scale: threeAxisCavity.scale },
+          }],
+        })).svgMarkup,
         section: (await iconRenderPort.render(sectioned)).svgMarkup,
         stock: await svg(request.sources.slice(0, 1)),
         separated: await svg(at(separatedCenter)),
         coincident: await svg(at(stockCenter)),
+        coincidentLines: (await iconRenderPort.render({
+          ...request, sources: at(stockCenter), format: "svg", fit: { enabled: true },
+          drawing: { ...request.drawing, visibleLines: true, visibleColor: "#111111" },
+        })).svgMarkup,
       };
     }, sphereCutter);
-    return { images, rasters, glass, cut, pocket, exact, analytic, boxCut, coneCap, torusCap, sphereCap, convex, range, boundsCancellation, sphereCut };
+    return { images, rasters, glass, cut, pocket, exact, analytic, boxCut, bore, coneCap, torusCap, sphereCap, convex, range, boundsCancellation, sphereCut };
   } finally {
     await browser.close();
     await server.stop(true);
@@ -595,6 +948,16 @@ function visibleShares(image: Image): Record<string, number> {
   }
   const total = counts.reduce((sum, count) => sum + count, 0);
   return Object.fromEntries(fixture.quads.map(({ name }, index) => [name, counts[index]! / total]));
+}
+
+async function expectCutterColors(previews: readonly string[], dominantChannels = sphereCutter.opposed.dominantChannels) {
+  for (const [index, url] of previews.entries()) {
+    const { data, info } = await sharp(Buffer.from(url.split(",")[1]!, "base64")).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+    const at = (Math.floor(info.height / 2) * info.width + Math.floor(info.width / 2)) * info.channels;
+    const dominant = dominantChannels[index]!;
+    expect(data[at + 3]).toBe(255);
+    expect(data[at + dominant]!).toBeGreaterThan(Math.max(data[at + (dominant + 1) % 3]!, data[at + (dominant + 2) % 3]!));
+  }
 }
 
 describe("shaded PNG and SVG agreement", () => {
@@ -723,6 +1086,7 @@ describe("shaded PNG and SVG agreement", () => {
     expect(sphereCut.rim.length).toBeGreaterThan(0);
     expect(sphereCut.separated).toBe(sphereCut.stock);
     expect(sphereCut.coincident).not.toContain('id="fills"');
+    expect(sphereCut.coincidentLines).not.toContain('<path');
     expect(sphereCut.section).toContain('id="section-fills"');
     const section = await sharp(Buffer.from(pixelSized(sphereCut.section!))).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
     for (const [x, y, alpha] of sphereCutter.sectionSamples) {
@@ -745,6 +1109,267 @@ describe("shaded PNG and SVG agreement", () => {
       expect(data[stock + 3]).toBe(255);
       expect(data[stock + 1]!).toBeGreaterThan(data[stock]!);
       expect(data[outside + 3]).toBe(0);
+    }
+  }, 180_000);
+
+  test("multiple spherical cutters preserve both cavity holes and skip separated tools", async () => {
+    const { sphereCut } = await shots;
+    expect(sphereCut.separatedWithCut).toBe(sphereCut.svg);
+    expect(sphereCut.exteriorTangent).toBe(sphereCut.stock);
+    expect(sphereCut.tangentCoverage).not.toContain('id="fills"');
+    expect(sphereCut.redundantInterior).toBe(sphereCut.svg);
+    expect(sphereCut.redundantTangent).toBe(sphereCut.svg);
+    expect(sphereCut.coveredAfterCrossings).not.toContain('id="fills"');
+    const { data, info } = await sharp(Buffer.from(pixelSized(sphereCut.cavities!))).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+    for (const [x, y, alpha] of sphereCutter.multiCavity.samples) {
+      expect(data[(y! * info.width + x!) * info.channels + 3]).toBe(alpha);
+    }
+  }, 180_000);
+
+  test("spherical hatching respects source opacity for same-ink faces", async () => {
+    const { hatchMarkup } = (await shots).sphereCut;
+    for (const { opacity, svg } of hatchMarkup) {
+      expect(opacity.sort()).toEqual(sphereCutter.hatches.opacity);
+      const { data, info } = await sharp(Buffer.from(pixelSized(svg))).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+      const maximum = [0, 0];
+      for (let y = 52; y < 76; y++) {
+        for (const [region, center] of [38, 90].entries()) {
+          for (let x = center - 10; x <= center + 10; x++) maximum[region] = Math.max(maximum[region]!, data[(y * info.width + x) * info.channels + 3]!);
+        }
+      }
+      expect(maximum[0]).toBeGreaterThan(0);
+      expect(maximum[0]).toBeLessThanOrEqual(64);
+      expect(maximum[1]).toBeGreaterThan(maximum[0]!);
+      expect(maximum[1]).toBeLessThanOrEqual(192);
+    }
+  }, 180_000);
+
+  test("a transverse cut and an independent spherical cavity coexist", async () => {
+    const { sphereCut } = await shots;
+    const { data, info } = await sharp(Buffer.from(pixelSized(sphereCut.mixed!))).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+    for (const [x, y, alpha] of sphereCutter.mixed.samples) {
+      expect(data[(y! * info.width + x!) * info.channels + 3]).toBe(alpha);
+    }
+  }, 180_000);
+
+  test("two opposed transverse spherical cutters remove both ends of a closed stock", async () => {
+    const { opposed, opposedCavity, opposedPreviews } = (await shots).sphereCut;
+    const { data, info } = await sharp(Buffer.from(pixelSized(opposed))).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+    for (const [x, y, alpha] of sphereCutter.opposed.samples) {
+      expect(data[(y! * info.width + x!) * info.channels + 3]).toBe(alpha);
+    }
+    const mixed = await sharp(Buffer.from(pixelSized(opposedCavity))).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+    for (const [x, y, alpha] of sphereCutter.opposedCavity.samples) {
+      expect(mixed.data[(y! * mixed.info.width + x!) * mixed.info.channels + 3]).toBe(alpha);
+    }
+    await expectCutterColors(opposedPreviews);
+  }, 180_000);
+
+  test("two noncoaxial transverse sphere cutters preserve the uncut quadrants", async () => {
+    const { noncoaxial, noncoaxialPreviews } = (await shots).sphereCut;
+    const { data, info } = await sharp(Buffer.from(pixelSized(noncoaxial))).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+    for (const [x, y, alpha] of sphereCutter.noncoaxial.samples) {
+      expect(data[(y! * info.width + x!) * info.channels + 3]).toBe(alpha);
+    }
+    await expectCutterColors(noncoaxialPreviews);
+  }, 180_000);
+
+  test("three transverse sphere cutters preserve stock and their own WebGL materials", async () => {
+    const { threeAxes, threeAxisCavity, threeAxisPreviews, interrupted, cutProgress } = (await shots).sphereCut;
+    const inputs = sphereCutter.threeAxes.centers.length + 1;
+    expect(interrupted).toBe(true);
+    expect(cutProgress.some(completed => completed > inputs && completed < inputs + 1)).toBe(true);
+    expect(cutProgress).toEqual([...cutProgress].sort((a, b) => a - b));
+    expect(cutProgress.at(-1)).toBe(inputs + 4);
+    const { data, info } = await sharp(Buffer.from(pixelSized(threeAxes))).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+    for (const [x, y, alpha] of sphereCutter.threeAxes.samples) {
+      expect(data[(y! * info.width + x!) * info.channels + 3]).toBe(alpha);
+    }
+    const mixed = await sharp(Buffer.from(pixelSized(threeAxisCavity))).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+    for (const [x, y, alpha] of sphereCutter.threeAxisCavity.samples) {
+      expect(mixed.data[(y! * mixed.info.width + x!) * mixed.info.channels + 3]).toBe(alpha);
+    }
+    await expectCutterColors(threeAxisPreviews, sphereCutter.threeAxes.dominantChannels);
+  }, 180_000);
+
+  test("four transverse sphere cutters preserve the material of each exposed patch", async () => {
+    const { fourAxisPreviews } = (await shots).sphereCut;
+    await expectCutterColors(fourAxisPreviews, sphereCutter.fourAxes.dominantChannels);
+  }, 180_000);
+
+  test("overlapping enclosed cutters create one section opening with both cavity materials", async () => {
+    const { overlappingCavities, overlappingPreview } = (await shots).sphereCut;
+    const { data, info } = await sharp(Buffer.from(pixelSized(overlappingCavities))).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+    for (const [x, y, alpha] of sphereCutter.overlappingCavities.sectionSamples) {
+      expect(data[(y! * info.width + x!) * info.channels + 3]).toBe(alpha);
+    }
+    const preview = await sharp(Buffer.from(overlappingPreview.split(",")[1]!, "base64")).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+    for (const [x, y, channel] of sphereCutter.overlappingCavities.previewSamples) {
+      const at = (y! * preview.info.width + x!) * preview.info.channels;
+      expect(preview.data[at + 3]).toBe(255);
+      expect(preview.data[at + channel!]!).toBeGreaterThan(Math.max(preview.data[at + (channel! + 1) % 3]!, preview.data[at + (channel! + 2) % 3]!));
+    }
+  }, 180_000);
+
+  test("crossing and enclosed cutters merge into one opening with two materials", async () => {
+    const { coaxialCut, obliqueCut, offAxisCut } = (await shots).sphereCut;
+    for (const [cut, fixture] of [[coaxialCut, sphereCutter.coaxialOverlap], [obliqueCut, sphereCutter.obliqueOverlap], [offAxisCut, sphereCutter.offAxisOverlap]] as const) {
+      const { data, info } = await sharp(Buffer.from(pixelSized(cut.section))).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+      for (const [x, y, alpha] of fixture.sectionSamples) {
+        expect(data[(y! * info.width + x!) * info.channels + 3]).toBe(alpha);
+      }
+      const preview = await sharp(Buffer.from(cut.preview.split(",")[1]!, "base64")).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+      for (const [x, y, channel] of fixture.previewSamples) {
+        const at = (y! * preview.info.width + x!) * preview.info.channels;
+        expect(preview.data[at + 3]).toBe(255);
+        expect(preview.data[at + channel!]!).toBeGreaterThan(Math.max(preview.data[at + (channel! + 1) % 3]!, preview.data[at + (channel! + 2) % 3]!));
+      }
+    }
+  }, 180_000);
+
+  test("two overlapping transverse cutters preserve separate filled section regions", async () => {
+    const { transverseOverlap } = (await shots).sphereCut;
+    const { data, info } = await sharp(Buffer.from(pixelSized(transverseOverlap.section))).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+    for (const [x, y, alpha] of sphereCutter.transverseOverlap.sectionSamples) {
+      expect(data[(y! * info.width + x!) * info.channels + 3]).toBe(alpha);
+    }
+    await expectCutterColors(transverseOverlap.previews, sphereCutter.transverseOverlap.previewChannels);
+  }, 180_000);
+
+  test("triple-point spherical cuts keep both materials and one combined cavity section", async () => {
+    const { transverseTriple } = (await shots).sphereCut;
+    for (const rendered of transverseTriple) {
+      const { data, info } = await sharp(Buffer.from(pixelSized(rendered.section))).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+      for (const [x, y, alpha] of sphereCutter.transverseTriple.sectionSamples) {
+        expect(data[(y! * info.width + x!) * info.channels + 3], `${x},${y}`).toBe(alpha);
+      }
+      for (const [index, url] of rendered.previews.entries()) {
+        const preview = await sharp(Buffer.from(url.split(",")[1]!, "base64")).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+        const channel = sphereCutter.transverseTriple.previewChannels[index]!;
+        let visible = 0;
+        for (let at = 0; at < preview.data.length; at += preview.info.channels) {
+          if (preview.data[at + 3] === 255 && preview.data[at + channel]! >
+            Math.max(preview.data[at + (channel + 1) % 3]!, preview.data[at + (channel + 2) % 3]!)) visible++;
+        }
+        expect(visible).toBeGreaterThan(20);
+      }
+    }
+  }, 180_000);
+
+  test("an analytic cylinder bores through a box with a visible curved wall", async () => {
+    const { bore } = await shots;
+    for (const [index, section] of bore.sections.entries()) {
+      const { data, info } = await sharp(Buffer.from(pixelSized(section))).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+      for (const [x, y, alpha] of index === 2 ? fixture.analyticBore.steepSamples : fixture.analyticBore.samples) {
+        expect(data[(y! * info.width + x!) * info.channels + 3], `${x},${y}`).toBe(alpha);
+      }
+    }
+    const { data, info } = await sharp(Buffer.from(bore.preview.split(",")[1]!, "base64")).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+    let wallPixels = 0;
+    for (let at = 0; at < data.length; at += info.channels) {
+      if (data[at + 3] === 255 && data[at]! > Math.max(data[at + 1]!, data[at + 2]!)) wallPixels++;
+    }
+    expect(wallPixels).toBeGreaterThan(8);
+  }, 180_000);
+
+  test("an analytic blind recess keeps its floor and opens only above it", async () => {
+    const { bore } = await shots;
+    for (const [index, section] of bore.blindSections.entries()) {
+      const { data, info } = await sharp(Buffer.from(pixelSized(section))).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+      const center = (Math.floor(info.height / 2) * info.width + Math.floor(info.width / 2)) * info.channels;
+      expect(data[center + 3]).toBe(index === 0 ? 255 : 0);
+    }
+    const oblique = await sharp(Buffer.from(pixelSized(bore.blindOblique))).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+    for (const [x, y, alpha] of fixture.analyticBore.blindObliqueSamples) {
+      expect(oblique.data[(y! * oblique.info.width + x!) * oblique.info.channels + 3], `oblique ${x},${y}`).toBe(alpha);
+    }
+    const { data, info } = await sharp(Buffer.from(bore.floor.split(",")[1]!, "base64")).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+    const center = (Math.floor(info.height / 2) * info.width + Math.floor(info.width / 2)) * info.channels;
+    expect(data[center + 3]).toBe(255);
+    expect(data[center]!).toBeGreaterThan(Math.max(data[center + 1]!, data[center + 2]!));
+  }, 180_000);
+
+  test("an overlapping spherical pair keeps a separate enclosed cavity", async () => {
+    const { enclosedPairAndCavity } = (await shots).sphereCut;
+    const { data, info } = await sharp(Buffer.from(pixelSized(enclosedPairAndCavity))).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+    for (const [x, y, alpha] of sphereCutter.enclosedPairAndCavity.sectionSamples) {
+      expect(data[(y! * info.width + x!) * info.channels + 3], `${x},${y}`).toBe(alpha);
+    }
+  }, 180_000);
+
+  test("concurrent render requests share cutter work and cancel independently", async () => {
+    const { sharedCut, retriedCut, offAxisCut } = (await shots).sphereCut;
+    expect(sharedCut.cancelled).toBe(true);
+    expect(sharedCut.leaderAtJoin).toBeGreaterThan(3);
+    expect(sharedCut.joinedAt).toBeGreaterThanOrEqual(sharedCut.leaderAtJoin);
+    expect(sharedCut.joinedCancelled).toBe(false);
+    expect(sharedCut.section).toBe(offAxisCut.section);
+    expect(retriedCut.cancelled).toBe(true);
+    expect(retriedCut.joinedCancelled).toBe(true);
+    expect(retriedCut.section).toBe(offAxisCut.section);
+  }, 180_000);
+
+  test("a standalone thumbnail keeps the current assembly cut cached", async () => {
+    const { thumbnailBetweenCuts } = (await shots).sphereCut;
+    expect(thumbnailBetweenCuts.thumbnail).toBe(true);
+    expect(thumbnailBetweenCuts.sameSection).toBe(true);
+    expect(thumbnailBetweenCuts.disposed).toBe(0);
+  }, 180_000);
+
+  test("cached cutters stay alive when progress changes the pose synchronously", async () => {
+    const { reentrantCut, offAxisCut } = (await shots).sphereCut;
+    expect(reentrantCut.disposedDuringProgress).toBe(0);
+    expect(reentrantCut.disposed).toBeGreaterThan(0);
+    expect(reentrantCut.section).toBe(offAxisCut.section);
+  }, 180_000);
+
+  test("verified cut stock retains its exact section near both poles", async () => {
+    const { poleSections, cavityPoles, hiddenPole, transparentPole } = (await shots).sphereCut;
+    for (const [index, markup] of poleSections.entries()) {
+      const section = /<g id="section-fills"/.test(markup);
+      expect(section, String(sphereCutter.stockPoles.cutDistances[index])).toBe(sphereCutter.stockPoles.visible[index]!);
+      if (!section) continue;
+      const { data, info } = await sharp(Buffer.from(pixelSized(markup))).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+      const [x, y] = [Math.floor(info.width / 2), Math.floor(info.height / 2)];
+      const at = (column: number) => data[(y * info.width + column) * info.channels + 3]!;
+      const radius = Math.sqrt(1 - sphereCutter.stockPoles.cutDistances[index]! ** 2) * sphereCutter.stockPoles.zoom;
+      expect(at(x)).toBe(255);
+      expect(at(x + Math.floor(radius - 2))).toBe(255);
+      expect(at(x + Math.ceil(radius + 2))).toBe(0);
+    }
+    expect(hiddenPole).not.toContain('id="section-fills"');
+    const transparent = await sharp(Buffer.from(pixelSized(transparentPole))).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+    const center = (Math.floor(transparent.info.height / 2) * transparent.info.width + Math.floor(transparent.info.width / 2)) * transparent.info.channels;
+    expect(transparent.data[center + 3]).toBe(Math.round(255 * sphereCutter.stockPoles.stockOpacity));
+    expect(transparent.data[center + 1]!).toBeGreaterThan(transparent.data[center]!);
+    for (const markup of cavityPoles) {
+      const { data, info } = await sharp(Buffer.from(pixelSized(markup))).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+      const x = Math.floor(info.width / 2), y = Math.floor(info.height / 2), at = (column: number) => data[(y * info.width + column) * info.channels + 3]!;
+      expect(at(x)).toBe(0);
+      expect(at(x + 14)).toBe(255);
+    }
+  }, 180_000);
+
+  test("affine authored spheres retain exact pole sections only with a verified closed mesh", async () => {
+    const { authoredPoles, openAuthoredPole } = (await shots).sphereCut;
+    for (const [index, markup] of authoredPoles.entries()) {
+      const visible = sphereCutter.stockPoles.visible[index]!;
+      expect(markup.includes('id="section-fills"'), String(sphereCutter.stockPoles.cutDistances[index])).toBe(visible);
+      if (!visible) continue;
+      const { data, info } = await sharp(Buffer.from(pixelSized(markup))).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+      const x = Math.floor(info.width / 2), y = Math.floor(info.height / 2), at = (column: number) => data[(y * info.width + column) * info.channels + 3]!;
+      expect(at(x)).toBe(255);
+      expect(at(x + 24)).toBe(0);
+    }
+    expect(openAuthoredPole).not.toContain('id="section-fills"');
+  }, 180_000);
+
+  test("a section through an enclosed spherical cutter preserves the cavity hole", async () => {
+    const { sphereCut } = await shots;
+    expect(sphereCut.enclosed).toContain('id="section-fills"');
+    const enclosed = await sharp(Buffer.from(pixelSized(sphereCut.enclosed!))).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+    for (const [x, y, alpha] of sphereCutter.enclosedSamples) {
+      expect(enclosed.data[(y! * enclosed.info.width + x!) * enclosed.info.channels + 3]).toBe(alpha);
     }
   }, 180_000);
 

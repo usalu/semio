@@ -22,6 +22,9 @@ pub struct GltfArtifact {
     #[state(artifact)]
     #[value(default)]
     pub source_form: GltfSourceForm,
+    #[state(artifact)]
+    #[value(default)]
+    pub omitted_opaque_glb_chunks: bool,
 }
 //#endregion 🔖️Artifact
 
@@ -34,11 +37,11 @@ impl Default for GltfArtifact {
 
 impl GltfArtifact {
     pub fn to_snapshot(&self) -> GltfSnapshot {
-        GltfSnapshot { schema: self.schema.clone(), document: self.document.clone(), buffers: self.buffers.clone(), source_form: self.source_form }
+        GltfSnapshot { schema: self.schema.clone(), document: self.document.clone(), buffers: self.buffers.clone(), source_form: self.source_form, omitted_opaque_glb_chunks: self.omitted_opaque_glb_chunks }
     }
 
     pub fn from_snapshot(snapshot: GltfSnapshot) -> Self {
-        Self { schema: snapshot.schema, document: snapshot.document, buffers: snapshot.buffers, source_form: snapshot.source_form }
+        Self { schema: snapshot.schema, document: snapshot.document, buffers: snapshot.buffers, source_form: snapshot.source_form, omitted_opaque_glb_chunks: snapshot.omitted_opaque_glb_chunks }
     }
 
     pub fn set_snapshot(&mut self, snapshot: GltfSnapshot) {
@@ -46,6 +49,7 @@ impl GltfArtifact {
         self.document = snapshot.document;
         self.buffers = snapshot.buffers;
         self.source_form = snapshot.source_form;
+        self.omitted_opaque_glb_chunks = snapshot.omitted_opaque_glb_chunks;
     }
 }
 //#endregion 🔖️Conversions
@@ -170,6 +174,6 @@ pub fn demo_gltf_snapshot() -> GltfSnapshot {
         extensions: None,
         extras: Some(GltfJson::Object(vec![("generator-note".into(), GltfJson::String("fg3 demo fixture".into()))])),
     };
-    GltfSnapshot { schema: STDIO_GLTF_DOCUMENT_SCHEMA.into(), document, buffers: vec![vec![0u8; 36]], source_form: GltfSourceForm::Json }
+    GltfSnapshot { schema: STDIO_GLTF_DOCUMENT_SCHEMA.into(), document, buffers: vec![vec![0u8; 36]], source_form: GltfSourceForm::Json, omitted_opaque_glb_chunks: false }
 }
 //#endregion 🔖️DocumentHelpers

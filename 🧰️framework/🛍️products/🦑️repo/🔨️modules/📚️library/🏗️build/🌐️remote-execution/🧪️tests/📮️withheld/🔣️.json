@@ -1,0 +1,60 @@
+{
+ "withheld": [
+  {
+   "facts": {},
+   "expected": []
+  },
+  {
+   "facts": {
+    "draining": true
+   },
+   "expected": [
+    "draining"
+   ]
+  },
+  {
+   "facts": {
+    "load": true,
+    "disk": true
+   },
+   "expected": [
+    "disk",
+    "load"
+   ]
+  },
+  {
+   "facts": {
+    "load": true,
+    "cache": true,
+    "disk": true,
+    "compiler": true,
+    "draining": true
+   },
+   "expected": [
+    "draining",
+    "compiler",
+    "disk",
+    "cache",
+    "load"
+   ]
+  },
+  {
+   "facts": {
+    "disk": false
+   },
+   "expected": []
+  }
+ ],
+ "before": [
+  {
+   "withheld": null,
+   "expected": true
+  },
+  {
+   "withheld": [
+    "disk"
+   ],
+   "expected": false
+  }
+ ]
+}

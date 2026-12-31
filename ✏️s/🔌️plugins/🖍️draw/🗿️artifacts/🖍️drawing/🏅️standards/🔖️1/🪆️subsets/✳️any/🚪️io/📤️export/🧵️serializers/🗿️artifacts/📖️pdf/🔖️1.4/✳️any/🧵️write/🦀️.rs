@@ -2,11 +2,12 @@
 use semio_s_artifact_draw_drawing_scene::picture::{PageFilter,PageImage,ScenePicture};
 use semio_s_artifact_draw_drawing_scene::preparation::{advance_original_scene, SceneUnit, DocumentScenePlan, DocumentSceneNode, DocumentSceneContent, DocumentSceneError};
 use semio_s_artifact_draw_drawing_scene::raster::{RasterSceneAsset, RasterSceneContent, RasterSceneInput, RasterSceneJob, RasterSceneNode, RasterSceneRetirement};
-use semio_framework_pixels::compositing::effect::{effect_spread, CompositeEffect, CompositeShadow};
+use semio_framework_pixels::compositing::effect::{CompositeEffect, CompositeShadow};
 use semio_s_artifact_draw_drawing_geometry::{ArcGeometry, arc_geometry};
 use semio_s_artifact_draw_drawing_model::{DrawingSceneEffect, DrawingSceneShadow, FillStyle, GradientStop, StrokeStyle, PathSegment};
 use semio_s_artifact_draw_drawing_io::byte_writer::{Fragment, PAGE};
 use crate::writer_work::Storage;
+use crate::scope_geometry::{ConicPathReach, PaintPathCursor, add_effect_insets, effect_raster_extent, extend_point, place, spread, union_expanded};
 use semio_framework_job::{OriginalWorkFailure, StepContext};
 use semio_framework_value::{RetirementDemand, ValueError, retirement::RetireOwned, work::RetainedWorkLedger};
 use semio_framework_value_persistent::list::PagedList;
@@ -66,13 +67,13 @@ struct Ink{kind:u8,color:[f64;4],pattern:usize,state:usize}
 struct Scope{node:usize,level:usize,form:usize,mask:usize,hard:bool,luma:bool}
 /// 🏗️ The objects one opening scope owns while it is assembled.
 #[derive(Clone,Copy,Default)]
-struct Opening{step:u8,scan:usize,masked:bool,hard:bool,segment:usize,bounds:[f64;4],form:usize,mask:usize,mask_state:usize,top:usize,shadow_state:usize,state:usize}
+struct Opening{step:u8,scan:usize,masked:bool,hard:bool,mask_luma:bool,segment:usize,bounds:[f64;4],form:usize,mask:usize,mask_state:usize,top:usize,shadow_state:usize,state:usize}
 /// ✂️ The hard outlines of one clipping mask: disjoint under one winding rule, so their paths add up to the mask.
 #[derive(Clone,Copy)]
 struct Clip{count:usize,at:usize,even_odd:bool,nodes:[usize;MAX_OUTLINES],boxes:[[f64;4];MAX_OUTLINES]}
 /// ✨️ One blurred scope on its way to pixels: its node range, painted extent, raster region and placement.
 #[derive(Clone,Copy)]
-struct Filtered{depth:usize,first:usize,end:usize,at:usize,bounds:[f64;4],origin:[f64;2],width:u32,height:u32,scale:f64,opacity:f64,mode:&'static str,parent:usize,luma:bool,state:usize}
+struct Filtered{depth:usize,first:usize,end:usize,at:usize,member_bounds:[f64;4],reach:[f64;4],depth_with_effects:usize,sample_halo:f64,matte_present:bool,matte_painted:bool,bounds:[f64;4],origin:[f64;2],width:u32,height:u32,scale:f64,opacity:f64,mode:&'static str,parent:usize,luma:bool,state:usize}
 /// 📷️ The image object pair one asset is being copied into and where the writer continues afterwards.
 #[derive(Clone,Copy,Default)]
 struct Picture{asset:usize,object:usize,back:u8,luma:bool}
@@ -81,7 +82,7 @@ semio_framework_value::artifact_retire_leaf!(StreamDictionary);
 #[value(send_only)]
 #[doc(hidden)]
 pub struct Owners{plan:DocumentScenePlan,objects:PagedList<Option<Body>,{usize::MAX}>,offsets:PagedList<usize,{usize::MAX}>,output:Body,spare:Vec<u8>,raster_nodes:Vec<RasterSceneNode>,raster_assets:Vec<RasterSceneAsset>,raster:Option<RasterSceneJob>,raster_close:Option<RasterSceneRetirement>}
-pub struct PdfWriteJob{owners:Owners,failure:Option<&'static str>,limits:PdfWriteLimits,pending:Fragment,destination:usize,phase:u8,xref_record_at:usize,node:usize,part:usize,search:usize,work:u64,bytes:usize,object:usize,object_page:usize,xref:usize,next_free:usize,cancelled:bool,pen:[f64;2],start:[f64;2],open:bool,arc:Option<ArcGeometry>,arc_piece:usize,arc_pieces:usize,arc_to:[f64;2],stroke_pass:bool,function_alpha:bool,resource_part:u8,source_at:usize,next_object:usize,scopes:[Scope;MAX_DEPTH],depth:usize,common:usize,opening:Opening,path_node:usize,path_back:u8,pass:usize,inks:[Ink;2],stops:[usize;64],stop_count:usize,spans:[Span;65],span_count:usize,translucent:bool,shading:usize,function:usize,soft:usize,reach:f64,picture:Option<Picture>,leaf:usize,luma:bool,clip:Clip,path_map:Option<[f64;6]>,images:[[usize;2];MAX_ASSETS],filtered:Option<Filtered>}
+pub struct PdfWriteJob{owners:Owners,failure:Option<&'static str>,limits:PdfWriteLimits,pending:Fragment,destination:usize,phase:u8,xref_record_at:usize,node:usize,part:usize,search:usize,work:u64,bytes:usize,object:usize,object_page:usize,xref:usize,next_free:usize,cancelled:bool,pen:[f64;2],start:[f64;2],open:bool,arc:Option<ArcGeometry>,arc_piece:usize,arc_pieces:usize,arc_to:[f64;2],stroke_pass:bool,function_alpha:bool,resource_part:u8,source_at:usize,next_object:usize,scopes:[Scope;MAX_DEPTH],depth:usize,common:usize,opening:Opening,path_node:usize,path_back:u8,pass:usize,inks:[Ink;2],stops:[usize;64],stop_count:usize,spans:[Span;65],span_count:usize,translucent:bool,shading:usize,function:usize,soft:usize,reach:f64,conic_path:ConicPathReach,bounds_path:PaintPathCursor,picture:Option<Picture>,leaf:usize,luma:bool,clip:Clip,path_map:Option<[f64;6]>,images:[[usize;2];MAX_ASSETS],filtered:Option<Filtered>}
 impl RetireOwned for PdfWriteJob{type RetirementCursor = <Owners as RetireOwned>::RetirementCursor;
     fn retirement_seed(self) -> Self::RetirementCursor { self.owners.retirement_seed() }
     fn retirement_ready(&self) -> bool { self.owners.retirement_ready() }fn retirement_birth_bytes(&self)->Option<usize>{self.owners.retirement_birth_bytes()}fn controlled_retirement_supported()->bool{true}}
@@ -117,22 +118,13 @@ fn gray(c:[f64;4],luma:bool)->[f64;4]{if !luma{return c;}let l=0.2126*c[0]+0.715
 fn color(out:&mut Fragment,c:[f64;4],alpha:bool)->std::fmt::Result{if alpha{write!(out,"{}",c[3])}else{write!(out,"{} {} {}",c[0],c[1],c[2])}}
 fn blend(value:&str)->&'static str{match value{"normal"=>"Normal","multiply"=>"Multiply","screen"=>"Screen","overlay"=>"Overlay","darken"=>"Darken","lighten"=>"Lighten","colorDodge"=>"ColorDodge","colorBurn"=>"ColorBurn","hardLight"=>"HardLight","softLight"=>"SoftLight","difference"=>"Difference","exclusion"=>"Exclusion","hue"=>"Hue","saturation"=>"Saturation","color"=>"Color","luminosity"=>"Luminosity",_=>"Normal"}}
 fn multiply(a:[f64;6],b:[f64;6])->[f64;6]{[a[0]*b[0]+a[2]*b[1],a[1]*b[0]+a[3]*b[1],a[0]*b[2]+a[2]*b[3],a[1]*b[2]+a[3]*b[3],a[0]*b[4]+a[2]*b[5]+a[4],a[1]*b[4]+a[3]*b[5]+a[5]]}
-fn reach(segment:&PathSegment,cx:f64,cy:f64)->f64{let far=|point:&[f64;2]|(point[0]-cx).hypot(point[1]-cy);match segment{PathSegment::Move{to}|PathSegment::Line{to}=>far(to),PathSegment::Quad{ctrl,to}=>far(ctrl).max(far(to)),PathSegment::Cubic{ctrl1,ctrl2,to}=>far(ctrl1).max(far(ctrl2)).max(far(to)),PathSegment::Arc{rx,ry,to,..}=>far(to)+2.0*rx.abs().max(ry.abs()),PathSegment::Close=>0.0}}
 /// ✂️ Whether one mask member is a hard outline: an opaque unstroked shape that nothing fades, filters or blends.
 fn hard_outline(node:&DocumentSceneNode,depth:usize)->bool{
  node.opacity==1.0&&node.blend_mode=="normal"&&node.groups[depth+1].blend_mode=="maskAlpha"&&node.groups[depth+1].opacity==1.0&&node.groups[depth+1].effect.is_none()&&node.groups[depth+2..].iter().all(|group|group.opacity==1.0&&group.blend_mode=="normal"&&group.effect.is_none())&&matches!(paint(node),(Some(FillStyle::Solid{color}),stroke,_) if color[3]==1.0&&stroke.is_none_or(|stroke|stroke.width<=0.0))
 }
 fn blurred(effect:Option<DrawingSceneEffect>)->bool{effect.is_some_and(|effect|effect.blur>0.0||effect.shadow.is_some_and(|shadow|shadow.blur>0.0))}
 fn scaled(effect:DrawingSceneEffect,k:f64)->DrawingSceneEffect{DrawingSceneEffect{blur:effect.blur*k,shadow:effect.shadow.map(|shadow|DrawingSceneShadow{dx:shadow.dx*k,dy:shadow.dy*k,blur:shadow.blur*k,color:shadow.color})}}
-fn spread(effect:DrawingSceneEffect)->f64{effect_spread(&CompositeEffect{blur:effect.blur,shadow:effect.shadow.map(|shadow|CompositeShadow{dx:shadow.dx,dy:shadow.dy,blur:shadow.blur,color:shadow.color})})}
 const UNPAINTED:[f64;4]=[f64::INFINITY,f64::INFINITY,f64::NEG_INFINITY,f64::NEG_INFINITY];
-fn place(m:[f64;6],p:[f64;2])->[f64;2]{[m[0]*p[0]+m[2]*p[1]+m[4],m[1]*p[0]+m[3]*p[1]+m[5]]}
-/// 📐️ Grows an extent by one segment's control points; arcs by their largest diameter.
-fn extend(bounds:&mut[f64;4],m:[f64;6],segment:&PathSegment,pad:f64){
- let norm=(m[0]*m[0]+m[1]*m[1]+m[2]*m[2]+m[3]*m[3]).sqrt();
- let mut add=|p:[f64;2],pad:f64|{let[x,y]=place(m,p);*bounds=[bounds[0].min(x-pad),bounds[1].min(y-pad),bounds[2].max(x+pad),bounds[3].max(y+pad)];};
- match segment{PathSegment::Move{to}|PathSegment::Line{to}=>add(*to,pad),PathSegment::Quad{ctrl,to}=>{add(*ctrl,pad);add(*to,pad)},PathSegment::Cubic{ctrl1,ctrl2,to}=>{add(*ctrl1,pad);add(*ctrl2,pad);add(*to,pad)},PathSegment::Arc{rx,ry,to,..}=>add(*to,pad+2.0*rx.abs().max(ry.abs())*norm),PathSegment::Close=>{}}
-}
 fn apart(a:[f64;4],b:[f64;4])->bool{a[2]<=b[0]||b[2]<=a[0]||a[3]<=b[1]||b[3]<=a[1]}
 fn source(owners:&Owners,asset:usize)->WriteResult<(u32,u32)>{if asset==RASTER_ASSET{let image=owners.raster.as_ref().ok_or("Missing PDF effect raster")?.result().map_err(|_|"Missing PDF effect raster")?;return Ok((image.width,image.height));}let image=&owners.plan.assets.get(asset).ok_or("Missing authoritative PDF image")?.image;Ok((image.width,image.height))}
 /// 📷️ The imported stream of an asset when the page can take it as it is; a luminance mask is computed from pixels instead.
@@ -148,7 +140,7 @@ fn file_dictionary(owners:&Owners,asset:usize,out:&mut Fragment)->std::fmt::Resu
 fn upright(picture:Option<(&ScenePicture,&PageImage)>)->String{picture.and_then(|(picture,_)|picture.upright()).map_or_else(String::new,|[a,b,c,d,e,f]|format!("{a} {} {} {d} {} {} cm ",-b,-c,c+e,1.0-d-f))}
 fn create(objects:&mut PagedList<Option<Body>,{usize::MAX}>,destination:&mut usize,id:usize,dict:Option<StreamDictionary>,category:u8){let slot=objects.get_mut(id).unwrap();assert!(slot.is_none());*slot=Some(Body::new(dict,category));*destination=id;}
 impl PdfWriteJob{
- pub fn new(plan:DocumentScenePlan,limits:PdfWriteLimits)->Self{let failure=(!limits.view_box.iter().all(|n|n.is_finite())||limits.view_box[2]<=0.0||limits.view_box[3]<=0.0||!(64..=67108864).contains(&limits.max_output_bytes)||!(1..=1000000000).contains(&limits.max_work)||plan.nodes.len()>1024||plan.assets.len()>MAX_ASSETS).then_some("Invalid PDF writer limits");Self{owners:Owners{plan,objects:PagedList::new(),offsets:PagedList::new(),output:Body::new(None,PRIVATE),spare:Vec::new(),raster_nodes:Vec::new(),raster_assets:Vec::new(),raster:None,raster_close:None},failure,limits,pending:Fragment::default(),destination:0,phase:0,xref_record_at:0,node:0,part:0,search:0,work:0,bytes:0,object:0,object_page:0,xref:0,next_free:0,cancelled:false,pen:[0.0;2],start:[0.0;2],open:false,arc:None,arc_piece:0,arc_pieces:0,arc_to:[0.0;2],stroke_pass:false,function_alpha:false,resource_part:0,source_at:0,next_object:CONTENT+1,scopes:[Scope::default();MAX_DEPTH],depth:0,common:0,opening:Opening::default(),path_node:0,path_back:0,pass:0,inks:[Ink::default();2],stops:[0;64],stop_count:0,spans:[Span::default();65],span_count:0,translucent:false,shading:0,function:0,soft:0,reach:0.0,picture:None,leaf:0,luma:false,clip:Clip{count:0,at:0,even_odd:false,nodes:[0;MAX_OUTLINES],boxes:[[0.0;4];MAX_OUTLINES]},path_map:None,images:[[0;2];MAX_ASSETS],filtered:None}}
+ pub fn new(plan:DocumentScenePlan,limits:PdfWriteLimits)->Self{let failure=(!limits.view_box.iter().all(|n|n.is_finite())||limits.view_box[2]<=0.0||limits.view_box[3]<=0.0||!(64..=67108864).contains(&limits.max_output_bytes)||!(1..=1000000000).contains(&limits.max_work)||plan.nodes.len()>1024||plan.assets.len()>MAX_ASSETS).then_some("Invalid PDF writer limits");Self{owners:Owners{plan,objects:PagedList::new(),offsets:PagedList::new(),output:Body::new(None,PRIVATE),spare:Vec::new(),raster_nodes:Vec::new(),raster_assets:Vec::new(),raster:None,raster_close:None},failure,limits,pending:Fragment::default(),destination:0,phase:0,xref_record_at:0,node:0,part:0,search:0,work:0,bytes:0,object:0,object_page:0,xref:0,next_free:0,cancelled:false,pen:[0.0;2],start:[0.0;2],open:false,arc:None,arc_piece:0,arc_pieces:0,arc_to:[0.0;2],stroke_pass:false,function_alpha:false,resource_part:0,source_at:0,next_object:CONTENT+1,scopes:[Scope::default();MAX_DEPTH],depth:0,common:0,opening:Opening::default(),path_node:0,path_back:0,pass:0,inks:[Ink::default();2],stops:[0;64],stop_count:0,spans:[Span::default();65],span_count:0,translucent:false,shading:0,function:0,soft:0,reach:0.0,conic_path:ConicPathReach::default(),bounds_path:PaintPathCursor::default(),picture:None,leaf:0,luma:false,clip:Clip{count:0,at:0,even_odd:false,nodes:[0;MAX_OUTLINES],boxes:[[0.0;4];MAX_OUTLINES]},path_map:None,images:[[0;2];MAX_ASSETS],filtered:None}}
  fn stage(&self)->&'static str{match self.phase{0=>"init",1=>"node",2=>"parent",3=>"scan",4=>"group",5=>"clip",7=>"call",8=>"layerState",9=>"preparePaint",10=>"spans",11=>"shade",12=>"functionStart",13=>"functionPieces",14=>"functionBounds",15=>"functionEncode",16=>"pattern",17=>"maskForm",18=>"maskState",19=>"reach",20=>"wedges",21=>"tile",22=>"paintState",23=>"bodyStart",24=>"fill",25=>"path",26=>"pathPaint",27=>"stroke",28=>"dash",30=>"asset",31=>"leafEnd",32=>"imageRgb",33=>"imageData",34=>"imageAlpha",39=>"next",40=>"catalog",41=>"pages",42=>"page",43=>"defaultState",44=>"resources",45=>"resourceEntries",46=>"fileHeader",47=>"objectHeader",48=>"objectData",50=>"freeChain",51=>"xref",52=>"effectBounds",53=>"effectReserve",54=>"effectNodes",55=>"effectRaster",56=>"effectState",57=>"effectPlace",58=>"effectClose",60=>"complete",_=>"refused"}}
  fn done(&self)->bool{self.phase==60&&self.pending.at==self.pending.len}
  fn xref_record_pending(&self) -> bool {
@@ -266,7 +258,7 @@ impl PdfWriteJob{
   match self.phase{
    0=>{self.create(CONTENT,Some(StreamDictionary::Content),PRIVATE);write!(&mut self.pending,"q 1 0 0 -1 {} {} cm\n",-x,y+height).map_err(|_|SCALAR)?;self.phase=1;}
    1=>{let Some(node)=self.owners.plan.nodes.get(self.node)else{self.destination=CONTENT;self.pending.write_str("Q\n").map_err(|_|SCALAR)?;self.depth=0;self.phase=40;return Ok(());};if matches!(node.content,DocumentSceneContent::Boolean{..}|DocumentSceneContent::Trace{..}|DocumentSceneContent::Text{..}){return Err("PDF requires resolved authored geometry");}if node.groups.len()>MAX_DEPTH{return Err("drawing.export.pdf-scope-depth-exceeded");}if !node.visible||node.opacity<=0.0||matches!(node.content,DocumentSceneContent::Group{..}){self.node+=1;}else{self.common=0;self.phase=2;}}
-   2=>{let node=&self.owners.plan.nodes[self.node];if self.common<self.depth&&self.common<node.groups.len(){let scope=self.scopes[self.common];if self.owners.plan.nodes[scope.node].groups[scope.level].id==node.groups[self.common].id{self.common+=1;return Ok(());}}self.depth=self.common;if self.depth==node.groups.len(){self.phase=7;}else if node.groups[self.depth].blend_mode.starts_with("mask")&&self.depth>0&&self.scopes[self.depth-1].hard{self.node+=1;self.phase=1;}else if blurred(node.groups[self.depth].effect){let group=&node.groups[self.depth];let(opacity,mode,luminance)=(group.opacity,blend(&group.blend_mode),group.blend_mode=="maskLuminance");let parent=self.parent_stream();let luma=luminance||self.depth>0&&self.scopes[self.depth-1].luma;self.filtered=Some(Filtered{depth:self.depth,first:self.node,end:self.node,at:self.node,bounds:UNPAINTED,origin:[0.0;2],width:0,height:0,scale:PDF_EFFECT_RESOLUTION,opacity,mode,parent,luma,state:0});self.part=0;self.phase=52;}else{self.opening=Opening{scan:self.node,hard:true,bounds:UNPAINTED,..Opening::default()};self.clip.count=0;self.phase=3;}}
+   2=>{let node=&self.owners.plan.nodes[self.node];if self.common<self.depth&&self.common<node.groups.len(){let scope=self.scopes[self.common];if self.owners.plan.nodes[scope.node].groups[scope.level].id==node.groups[self.common].id{self.common+=1;return Ok(());}}self.depth=self.common;if self.depth==node.groups.len(){self.phase=7;}else if node.groups[self.depth].blend_mode.starts_with("mask")&&self.depth>0&&self.scopes[self.depth-1].hard{self.node+=1;self.phase=1;}else if blurred(node.groups[self.depth].effect){let group=&node.groups[self.depth];let(opacity,mode,luminance)=(group.opacity,blend(&group.blend_mode),group.blend_mode=="maskLuminance");let parent=self.parent_stream();let luma=luminance||self.depth>0&&self.scopes[self.depth-1].luma;self.filtered=Some(Filtered{depth:self.depth,first:self.node,end:self.node,at:self.node,member_bounds:UNPAINTED,reach:[0.0;4],depth_with_effects:1,sample_halo:0.0,matte_present:false,matte_painted:false,bounds:UNPAINTED,origin:[0.0;2],width:0,height:0,scale:PDF_EFFECT_RESOLUTION,opacity,mode,parent,luma,state:0});self.part=0;self.phase=52;}else{self.opening=Opening{scan:self.node,hard:true,bounds:UNPAINTED,..Opening::default()};self.clip.count=0;self.phase=3;}}
    3=>self.scan_step(),
    4=>self.group_step()?,
    5=>{self.destination=self.scopes[self.depth-1].form;if self.clip.at<self.clip.count{let clip=self.clip.nodes[self.clip.at];self.clip.at+=1;self.reset_path();self.path_node=clip;self.path_map=Some(self.owners.plan.nodes[clip].transform);self.path_back=5;self.phase=25;}else{let star=if self.clip.even_odd{"*"}else{""};write!(&mut self.pending,"0 0 0 0 re W{star} n\n").map_err(|_|SCALAR)?;self.common=self.depth;self.phase=2;}}
@@ -280,14 +272,23 @@ impl PdfWriteJob{
  fn scan_step(&mut self){
   let depth=self.depth;
   let id=&self.owners.plan.nodes[self.node].groups[depth].id;
-  let Some(other)=self.owners.plan.nodes.get(self.opening.scan).filter(|other|other.groups.get(depth).is_some_and(|group|&group.id==id))else{self.opening.hard&=self.opening.masked;self.phase=4;return;};
-  let member=other.visible&&other.opacity>0.0&&!matches!(other.content,DocumentSceneContent::Group{..})&&other.groups.get(depth+1).is_some_and(|group|group.blend_mode.starts_with("mask")&&group.id.strip_suffix("#mask")==Some(id.as_str()));
-  if member{
+  let Some(other)=self.owners.plan.nodes.get(self.opening.scan).filter(|other|other.groups.get(depth).is_some_and(|group|&group.id==id))else{
+   self.opening.hard&=self.opening.masked;
+   if self.opening.hard&&self.clip.count==0{self.node=self.opening.scan;self.phase=1;}
+   else{self.phase=4;}
+   return;
+  };
+  if let Some(group)=other.groups.get(depth+1).filter(|group|group.blend_mode.starts_with("mask")&&group.id.strip_suffix("#mask")==Some(id.as_str())){
    self.opening.masked=true;
+   self.opening.mask_luma=group.blend_mode=="maskLuminance";
+   if !other.visible||other.opacity<=0.0||matches!(other.content,DocumentSceneContent::Group{..}){
+    self.opening.scan+=1;
+    return;
+   }
    if self.opening.hard&&!hard_outline(other,depth){self.opening.hard=false;}
    if self.opening.hard{
     let(DocumentSceneContent::Path{segments,fill_rule,..}|DocumentSceneContent::Glyphs{segments,fill_rule,..})=&other.content else{return;};
-    if let Some(segment)=segments.get(self.opening.segment){extend(&mut self.opening.bounds,other.transform,segment,0.0);self.opening.segment+=1;return;}
+    if let Some(segment)=segments.get(self.opening.segment){if self.opening.segment==0{self.bounds_path=PaintPathCursor::default();}self.bounds_path.extend(&mut self.opening.bounds,other.transform,segment,0.0);self.opening.segment+=1;return;}
     let(bounds,even_odd,count)=(self.opening.bounds,fill_rule.as_str()=="evenodd",self.clip.count);
     if count==MAX_OUTLINES||count>0&&self.clip.even_odd!=even_odd||!self.clip.boxes[..count].iter().all(|other|apart(*other,bounds)){self.opening.hard=false;}else{self.clip.nodes[count]=self.opening.scan;self.clip.boxes[count]=bounds;self.clip.even_odd=even_odd;self.clip.count+=1;}
    }
@@ -308,7 +309,7 @@ impl PdfWriteJob{
   let mode=if mask_scope{"Normal"}else{blend(&group.blend_mode)};
   if mask_scope&&depth>0&&self.scopes[depth-1].mask!=0{let form=self.scopes[depth-1].mask;self.scopes[depth]=Scope{node,level:depth,form,mask:0,hard:false,luma};self.depth+=1;self.common=self.depth;self.phase=2;return Ok(());}
   let soft=self.opening.masked&&!self.opening.hard;
-  let subtype=if self.owners.plan.nodes.get(self.opening.scan.saturating_sub(1)).and_then(|last|last.groups.get(depth+1)).is_some_and(|group|group.blend_mode=="maskLuminance"){"Luminosity"}else{"Alpha"};
+  let subtype=if self.opening.mask_luma{"Luminosity"}else{"Alpha"};
   let[x,y,width,height]=self.limits.view_box;
   let view=self.view_form();
   match self.opening.step{
@@ -344,7 +345,7 @@ impl PdfWriteJob{
      let degenerate=match fill{FillStyle::LinearGradient{x1,y1,x2,y2,..}=>x1==x2&&y1==y2,FillStyle::RadialGradient{r,..}=>*r==0.0,_=>false};
      if self.stop_count<=1||degenerate{let color=if self.stop_count==0{[0.0;4]}else{stops[self.stops[if degenerate{self.stop_count-1}else{0}]].color};self.inks[pass]=solid(color);self.phase=22;return Ok(());}
      self.part=0;self.span_count=0;self.function_alpha=false;
-     if matches!(fill,FillStyle::ConicGradient{..}){self.reach=0.0;self.shading=0;self.phase=19;}else{self.phase=10;}
+     if matches!(fill,FillStyle::ConicGradient{..}){self.reach=0.0;self.conic_path=ConicPathReach::default();self.shading=0;self.phase=19;}else{self.phase=10;}
    }
    10=>{let stops=stops(paint_of(node,pass).ok_or("Missing PDF gradient")?);let span=if self.part==0{self.part+=1;let first=self.stops[0];(stops[first].offset>0.0).then_some(Span{from:0.0,to:stops[first].offset,left:first,right:first})}else if self.part<self.stop_count{let a=self.stops[self.part-1];let b=self.stops[self.part];self.part+=1;(stops[b].offset>stops[a].offset).then_some(Span{from:stops[a].offset,to:stops[b].offset,left:a,right:b})}else{self.phase=11;let last=self.stops[self.stop_count-1];(stops[last].offset<1.0).then_some(Span{from:stops[last].offset,to:1.0,left:last,right:last})};if let Some(span)=span{self.spans[self.span_count]=span;self.span_count+=1;}}
    11=>{let fill=paint_of(node,pass).ok_or("Missing PDF gradient")?;self.shading=self.next_object;self.function=self.next_object+1;self.next_object+=2;create(&mut self.owners.objects,&mut self.destination,self.shading,None,SHADING);let out=&mut self.pending;(||->std::fmt::Result{write!(out,"<< /ShadingType {} /ColorSpace /Device{} /Coords [",if matches!(fill,FillStyle::LinearGradient{..}){2}else{3},if alpha{"Gray"}else{"RGB"})?;match fill{FillStyle::LinearGradient{x1,y1,x2,y2,..}=>write!(out,"{x1} {y1} {x2} {y2}")?,FillStyle::RadialGradient{cx,cy,r,..}=>write!(out,"{cx} {cy} 0 {cx} {cy} {r}")?,_=>return Err(std::fmt::Error)};write!(out,"] /Function {} 0 R /Extend [true true] >>",self.function)})().map_err(|_|SCALAR)?;self.phase=12;}
@@ -355,7 +356,7 @@ impl PdfWriteJob{
    16=>{let[a,b,c,d,e,f]=node.transform;let pattern=self.allocate();self.create(pattern,None,PATTERN);write!(&mut self.pending,"<< /Type /Pattern /PatternType 2 /Shading {} 0 R /Matrix [{a} {b} {c} {d} {e} {f}] >>",self.shading).map_err(|_|SCALAR)?;self.inks[pass]=Ink{kind:2,pattern,..Ink::default()};if self.translucent{self.function_alpha=true;self.part=0;self.phase=if matches!(paint_of(&self.owners.plan.nodes[self.node],pass),Some(FillStyle::ConicGradient{..})){self.shading=0;20}else{11};}else{self.phase=22;}}
    17=>{let[a,b,c,d,e,f]=node.transform;let det=a*d-b*c;let mut bounds=[f64::INFINITY,f64::INFINITY,f64::NEG_INFINITY,f64::NEG_INFINITY];for[px,py]in [[x,y],[x+width,y],[x,y+height],[x+width,y+height]]{let p=if det!=0.0{[(d*(px-e)-c*(py-f))/det,(-b*(px-e)+a*(py-f))/det]}else{[x,y]};bounds=[bounds[0].min(p[0]),bounds[1].min(p[1]),bounds[2].max(p[0]),bounds[3].max(p[1])];}self.soft=self.allocate();let(soft,shading)=(self.soft,self.shading);self.create(soft,Some(StreamDictionary::AlphaForm(bounds)),PRIVATE);write!(&mut self.pending,"/S{shading} sh\n").map_err(|_|SCALAR)?;self.phase=18;}
    18=>{let state=self.allocate();self.create(state,None,STATE);write!(&mut self.pending,"<< /Type /ExtGState /SMask << /S /Luminosity /G {} 0 R >> >>",self.soft).map_err(|_|SCALAR)?;self.inks[pass].state=state;self.phase=22;}
-   19=>{let(segments,stroke)=match &node.content{DocumentSceneContent::Path{segments,stroke,..}|DocumentSceneContent::Glyphs{segments,stroke,..}=>(segments,stroke),_=>return Err("Missing PDF conic outline")};let Some(FillStyle::ConicGradient{cx,cy,..})=paint_of(node,pass)else{return Err("Missing PDF conic gradient");};if let Some(segment)=segments.get(self.part){self.reach=self.reach.max(reach(segment,*cx,*cy));self.part+=1;}else{let pad=stroke.as_ref().map_or(0.0,|stroke|stroke.width*stroke.miter_limit_or_default().max(1.0));self.reach=(self.reach+pad).max(1.0);let needed=MESH_BYTES+if self.translucent{ALPHA_MESH_BYTES}else{0};if self.bytes+needed>self.limits.max_output_bytes{return Err(MESH_LIMIT);}self.part=0;self.phase=20;}}
+   19=>{let(segments,stroke)=match &node.content{DocumentSceneContent::Path{segments,stroke,..}|DocumentSceneContent::Glyphs{segments,stroke,..}=>(segments,stroke),_=>return Err("Missing PDF conic outline")};let Some(FillStyle::ConicGradient{cx,cy,..})=paint_of(node,pass)else{return Err("Missing PDF conic gradient");};if let Some(segment)=segments.get(self.part){self.reach=self.reach.max(self.conic_path.include(segment,*cx,*cy));self.part+=1;}else{let pad=stroke.as_ref().map_or(0.0,|stroke|stroke.width*stroke.miter_limit_or_default().max(1.0));self.reach=(self.reach+pad).max(1.0);let needed=MESH_BYTES+if self.translucent{ALPHA_MESH_BYTES}else{0};if self.bytes+needed>self.limits.max_output_bytes{return Err(MESH_LIMIT);}self.part=0;self.phase=20;}}
    20=>{let Some(FillStyle::ConicGradient{cx,cy,angle,stops})=paint_of(node,pass)else{return Err("Missing PDF conic gradient");};let(left,top,span)=(cx-2.0*self.reach,cy-2.0*self.reach,4.0*self.reach);
      if self.shading==0{self.shading=self.next_object;self.next_object+=1;create(&mut self.owners.objects,&mut self.destination,self.shading,Some(StreamDictionary::Mesh{bounds:[left,top,left+span,top+span],gray:alpha}),SHADING);}
      else if self.part<CONIC_WEDGES{
@@ -404,25 +405,61 @@ impl PdfWriteJob{
  /// ✨️ Carries one blurred scope to pixels: extent, raster input, the raster child, its placement and its closure, one unit per turn.
  fn effect_step(&mut self,storage:&mut Storage<'_,'_>)->WriteResult<bool>{
   let mut filtered=self.filtered.ok_or("Missing PDF effect scope")?;
-  let[x,y,width,height]=self.limits.view_box;
   let depth=filtered.depth;
   match self.phase{
    52=>{
     let id=&self.owners.plan.nodes[filtered.first].groups[depth].id;
     if let Some(member)=self.owners.plan.nodes.get(filtered.at).filter(|node|node.groups.get(depth).is_some_and(|group|&group.id==id)){
      let shown=member.visible&&member.opacity>0.0;
+     if let Some(matte)=member.groups.get(depth+1).filter(|matte|matte.id.strip_suffix("#mask")==Some(id.as_str())&&matte.blend_mode.starts_with("mask")){
+      filtered.matte_present=true;
+      filtered.matte_painted|=shown&&matte.opacity>0.0&&!matches!(member.content,DocumentSceneContent::Group{..});
+     }
+     if shown&&self.part==0{
+      self.bounds_path=PaintPathCursor::default();
+      let m=member.transform;
+      let stroke=match &member.content{
+       DocumentSceneContent::Path{stroke,..}|DocumentSceneContent::Glyphs{stroke,..}=>stroke.as_ref(),
+       _=>None,
+      };
+      filtered.member_bounds=UNPAINTED;
+      filtered.reach.fill(stroke.map_or(0.0,|stroke|stroke.width*stroke.miter_limit_or_default().max(2.0)*(m[0]*m[0]+m[1]*m[1]+m[2]*m[2]+m[3]*m[3]).sqrt()));
+      let(mut effects,mut halo)=(1,0.0);
+      for effect in member.groups.iter().skip(depth+1).filter_map(|group|group.effect){
+       add_effect_insets(&mut filtered.reach,effect);
+       halo+=spread(effect);
+       effects+=1;
+      }
+      filtered.depth_with_effects=filtered.depth_with_effects.max(effects);
+      filtered.sample_halo=filtered.sample_halo.max(halo);
+     }
      match &member.content{
-      DocumentSceneContent::Path{segments,stroke,..}|DocumentSceneContent::Glyphs{segments,stroke,..} if shown=>{if let Some(segment)=segments.get(self.part){let m=member.transform;let pad=stroke.as_ref().map_or(0.0,|stroke|stroke.width*stroke.miter_limit_or_default().max(2.0)*(m[0]*m[0]+m[1]*m[1]+m[2]*m[2]+m[3]*m[3]).sqrt());extend(&mut filtered.bounds,m,segment,pad);self.part+=1;}else{filtered.at+=1;self.part=0;}}
-      DocumentSceneContent::Image{width,height,..} if shown=>{for to in[[0.0,0.0],[*width,0.0],[0.0,*height],[*width,*height]]{extend(&mut filtered.bounds,member.transform,&PathSegment::Move{to},0.0);}filtered.at+=1;}
+      DocumentSceneContent::Path{segments,..}|DocumentSceneContent::Glyphs{segments,..} if shown=>{
+       if let Some(segment)=segments.get(self.part){
+        self.bounds_path.extend(&mut filtered.member_bounds,member.transform,segment,0.0);
+        self.part+=1;
+       }else{union_expanded(&mut filtered.bounds,filtered.member_bounds,filtered.reach);filtered.at+=1;self.part=0;}
+      }
+      DocumentSceneContent::Image{width,height,..} if shown=>{
+       for point in[[0.0,0.0],[*width,0.0],[0.0,*height],[*width,*height]]{extend_point(&mut filtered.member_bounds,member.transform,point,0.0);}
+       union_expanded(&mut filtered.bounds,filtered.member_bounds,filtered.reach);
+       filtered.at+=1;
+      }
       _=>filtered.at+=1,
      }
     }else{
-     let reach=spread(self.owners.plan.nodes[filtered.first].groups[depth].effect.ok_or("Missing PDF effect scope")?);
-     let[left,top,right,bottom]=[x.max(filtered.bounds[0]-reach),y.max(filtered.bounds[1]-reach),(x+width).min(filtered.bounds[2]+reach),(y+height).min(filtered.bounds[3]+reach)];
-     if !(right>left&&bottom>top){self.node=filtered.at;self.filtered=None;self.phase=1;return Ok(true);}
-     let k=PDF_EFFECT_RESOLUTION.min((MAX_EFFECT_PIXELS/((right-left)*(bottom-top))).sqrt());
-     filtered.scale=k;filtered.origin=[(left*k).floor(),(top*k).floor()];filtered.width=((right*k).ceil()-filtered.origin[0]).floor().max(1.0)as u32;filtered.height=((bottom*k).ceil()-filtered.origin[1]).floor().max(1.0)as u32;
-     if self.bytes+filtered.width as usize*filtered.height as usize*4>self.limits.max_output_bytes{return Err(EFFECT_LIMIT);}
+     if filtered.matte_present&&!filtered.matte_painted{self.node=filtered.at;self.filtered=None;self.phase=1;return Ok(true);}
+     let(mut reach,mut bounds)=([0.0;4],UNPAINTED);
+     let effect=self.owners.plan.nodes[filtered.first].groups[depth].effect.ok_or("Missing PDF effect scope")?;
+     add_effect_insets(&mut reach,effect);
+     union_expanded(&mut bounds,filtered.bounds,reach);
+     let Some((origin,scale,width,height))=effect_raster_extent(bounds,self.limits.view_box,PDF_EFFECT_RESOLUTION,MAX_EFFECT_PIXELS,filtered.depth_with_effects,filtered.sample_halo+spread(effect))else{
+      self.node=filtered.at;self.filtered=None;self.phase=1;return Ok(true);
+     };
+     filtered.origin=origin;
+     filtered.scale=scale;
+     filtered.width=width;
+     filtered.height=height;
      filtered.end=filtered.at;filtered.at=filtered.first;
      let next=self.owners.plan.nodes.get(filtered.end);
      let mut kept=0;

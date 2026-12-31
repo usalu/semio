@@ -3,7 +3,7 @@
 //! `🛍️products/💻️os/🟦️.ts`), so the native actor, the browser actor and the React worker suppress echoes by operation identity and
 //! never discard a frame by its origin (ticket 26/09/23 session 12, run s12i: late joiners saw no history).
 
-use super::{admit_remote_envelopes, note_authored_envelopes};
+use semio_os_store_sync::{admit_remote_envelopes, note_authored_envelopes};
 use semio_os_spr::{ActorId, ArtifactId, MutationEnvelope, MutationId};
 
 const FIXTURE: &str = include_str!("../../../🧪️tests/🧫️fixtures/document-echo-suppression-v1/🔣️.json");

@@ -81,6 +81,12 @@ pub const RESULT_EXPORT_FORMATS: &[(&str, &str, &str)] = &[("csv", "stdio.csv", 
 pub const CREATE_ENTITY_ACTION_ID: &str = "create-entity";
 pub const DELETE_ENTITY_ACTION_ID: &str = "delete-entity";
 pub const SET_ENTITY_FIELD_ACTION_ID: &str = "set-entity-field";
+/// 🌬️ The fan efficiency edit cannot be applied outside its model range.
+pub const FAN_EFFICIENCY_CODE: &str = "energy.ventilation.invalid-fan-efficiency";
+/// 🌬️ English guidance for the refused edit.
+pub const FAN_EFFICIENCY_EN: &str = "Enter a fan efficiency greater than 0% and at most 100%.";
+/// 🌬️ German guidance for the refused edit.
+pub const FAN_EFFICIENCY_DE: &str = "Geben Sie einen Ventilatorwirkungsgrad größer als 0 % und höchstens 100 % ein.";
 pub const INSERT_LIBRARY_ITEM_ACTION_ID: &str = "insert-library-item";
 pub const APPLY_LIBRARY_BUNDLE_ACTION_ID: &str = "apply-library-bundle";
 pub const HIDE_ZONES_ACTION_ID: &str = "hide-zones";

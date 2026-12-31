@@ -1,0 +1,32 @@
+{
+  "cases": [
+    {
+      "input": {
+        "en": "Resizing the texture",
+        "de": "Textur wird verkleinert"
+      },
+      "valid": true
+    },
+    {
+      "input": {
+        "en": "",
+        "de": "Textur"
+      },
+      "valid": false
+    },
+    {
+      "input": {
+        "en": "Test",
+        "de": "Test",
+        "other": "x"
+      },
+      "valid": false
+    },
+    {
+      "input": {
+        "en": "Test"
+      },
+      "valid": false
+    }
+  ]
+}

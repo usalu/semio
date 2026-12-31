@@ -1,8 +1,7 @@
 //! 📐️ Polygon maths: flattening, orientation, distances, inscribed circles and the two-level edge
 //! hierarchy the collision engine walks.
 
-use crate::problem::{Contour, Edge, Point};
-use semio_s_plugin_nest_foundation::trig;
+use crate::problem::{Contour, Point};
 
 /// ▫️ Axis aligned box.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -54,74 +53,22 @@ impl Aabb {
     }
 }
 
-fn push_unique(out: &mut Vec<Point>, p: Point) {
-    if out.last().is_none_or(|&q| (q[0] - p[0]).abs() > 1e-9 || (q[1] - p[1]).abs() > 1e-9) {
-        out.push(p);
-    }
+#[path = "🪡️flatten/🦀️.rs"]
+mod flatten_cursor;
+pub use flatten_cursor::{ContourSource, FlattenCursor, FlattenStatus};
+
+/// 🪡️ Approximates a contour for display, limiting the work per edge.
+pub fn flatten<S: ContourSource>(source: S, tolerance: f64) -> (Vec<Point>, bool) {
+    let mut cursor = FlattenCursor::display(source, tolerance);
+    while cursor.advance(usize::MAX) == FlattenStatus::Pending {}
+    cursor.finish().expect("display subdivision clamps")
 }
 
-fn steps(estimate: f64) -> usize {
-    (estimate.ceil() as usize).clamp(1, 256)
-}
-
-/// 🪡️ Flattens a contour to a polygon whose chords stay within `tolerance`; returns whether any edge was curved.
-pub fn flatten(contour: &Contour, tolerance: f64) -> (Vec<Point>, bool) {
-    let tolerance = tolerance.max(1e-4);
-    let mut out = vec![contour.start];
-    let mut from = contour.start;
-    let mut curved = false;
-    for edge in &contour.edges {
-        match *edge {
-            Edge::Line { to } => push_unique(&mut out, to),
-            Edge::Arc { to, bulge } => {
-                let chord = [to[0] - from[0], to[1] - from[1]];
-                let length = (chord[0] * chord[0] + chord[1] * chord[1]).sqrt();
-                if bulge.abs() < 1e-9 || length < 1e-12 {
-                    push_unique(&mut out, to);
-                } else {
-                    curved = true;
-                    let radius = length * (1.0 + bulge * bulge) / (4.0 * bulge.abs());
-                    let offset = length * (1.0 - bulge * bulge) / (4.0 * bulge);
-                    let centre = [(from[0] + to[0]) * 0.5 - chord[1] / length * offset, (from[1] + to[1]) * 0.5 + chord[0] / length * offset];
-                    let sweep = 4.0 * trig::atan2(bulge, 1.0);
-                    let step = 2.0 * (2.0 * tolerance.min(radius) / radius).sqrt();
-                    let count = steps(sweep.abs() / step).max(steps(sweep.abs() * 4.0 / std::f64::consts::PI));
-                    let start = trig::atan2(from[1] - centre[1], from[0] - centre[0]);
-                    for i in 1..count {
-                        let (s, c) = trig::sin_cos(start + sweep * i as f64 / count as f64);
-                        push_unique(&mut out, [centre[0] + radius * c, centre[1] + radius * s]);
-                    }
-                    push_unique(&mut out, to);
-                }
-            }
-            Edge::Quadratic { control, to } => {
-                curved = true;
-                let dd = ((from[0] - 2.0 * control[0] + to[0]).powi(2) + (from[1] - 2.0 * control[1] + to[1]).powi(2)).sqrt();
-                let count = steps((dd / (4.0 * tolerance)).sqrt());
-                for i in 1..=count {
-                    let t = i as f64 / count as f64;
-                    let u = 1.0 - t;
-                    push_unique(&mut out, [u * u * from[0] + 2.0 * u * t * control[0] + t * t * to[0], u * u * from[1] + 2.0 * u * t * control[1] + t * t * to[1]]);
-                }
-            }
-            Edge::Cubic { first, second, to } => {
-                curved = true;
-                let bend = |a: Point, b: Point, c: Point| ((a[0] - 2.0 * b[0] + c[0]).powi(2) + (a[1] - 2.0 * b[1] + c[1]).powi(2)).sqrt();
-                let count = steps((3.0 * bend(from, first, second).max(bend(first, second, to)) / (4.0 * tolerance)).sqrt());
-                for i in 1..=count {
-                    let t = i as f64 / count as f64;
-                    let u = 1.0 - t;
-                    let w = [u * u * u, 3.0 * u * u * t, 3.0 * u * t * t, t * t * t];
-                    push_unique(&mut out, [w[0] * from[0] + w[1] * first[0] + w[2] * second[0] + w[3] * to[0], w[0] * from[1] + w[1] * first[1] + w[2] * second[1] + w[3] * to[1]]);
-                }
-            }
-        }
-        from = edge.to();
-    }
-    while out.len() > 1 && (out[0][0] - out[out.len() - 1][0]).abs() <= 1e-9 && (out[0][1] - out[out.len() - 1][1]).abs() <= 1e-9 {
-        out.pop();
-    }
-    (out, curved)
+/// 📐️ Returns a solver polygon only when the requested chord tolerance fits the subdivision budget.
+pub(crate) fn flatten_checked(contour: &Contour, tolerance: f64) -> Option<(Vec<Point>, bool)> {
+    let mut cursor = FlattenCursor::checked(contour, tolerance);
+    while cursor.advance(usize::MAX) == FlattenStatus::Pending {}
+    cursor.finish()
 }
 
 /// 🧮️ Twice the signed area (positive counter-clockwise), halved.
@@ -167,6 +114,10 @@ pub fn segments_near(a: Point, b: Point, c: Point, d: Point, gap: f64) -> bool {
 /// 🪢️ Edges per hierarchy leaf.
 const LEAF: usize = 8;
 
+#[path = "🏗️polygon/🦀️.rs"]
+mod polygon_preparation;
+pub use polygon_preparation::PolygonPreparation;
+
 /// 🕸️ Rings (outer first, counter-clockwise; holes clockwise) with per-run edge boxes.
 #[derive(Clone, Debug, Default)]
 pub struct Polygon {
@@ -179,15 +130,9 @@ pub struct Polygon {
 impl Polygon {
     /// 🏗️ Builds the hierarchy over closed rings.
     pub fn new(rings: &[Vec<Point>]) -> Self {
-        let mut polygon = Self::default();
-        for ring in rings {
-            for i in 0..ring.len() {
-                polygon.from.push(ring[i]);
-                polygon.to.push(ring[(i + 1) % ring.len()]);
-            }
-        }
-        polygon.index();
-        polygon
+        let mut preparation = PolygonPreparation::new(rings);
+        while !preparation.advance(usize::MAX) {}
+        preparation.finish().expect("polygon preparation completes")
     }
 
     fn index(&mut self) {

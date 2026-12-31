@@ -1,0 +1,98 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/nest/nest2d/1/any/mutation/change-linear/schema.json",
+  "title": "ChangeLinear",
+  "type": "object",
+  "description": "Atomically replace a linear plan when it matches the expected plan.",
+  "additionalProperties": false,
+  "required": [
+    "expected",
+    "replacement"
+  ],
+  "properties": {
+    "expected": {
+      "$ref": "#/definitions/LinearSnapshot"
+    },
+    "replacement": {
+      "$ref": "#/definitions/LinearSnapshot"
+    }
+  },
+  "definitions": {
+    "LinearSnapshot": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "curve",
+        "elements",
+        "gap"
+      ],
+      "properties": {
+        "curve": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 10000,
+          "items": {
+            "type": "array",
+            "minItems": 2,
+            "maxItems": 2,
+            "items": {
+              "type": "number"
+            }
+          }
+        },
+        "elements": {
+          "type": "array",
+          "maxItems": 20000,
+          "items": {
+            "$ref": "#/definitions/LinearElement"
+          }
+        },
+        "gap": {
+          "type": "number",
+          "minimum": 0
+        }
+      }
+    },
+    "LinearElement": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "partId",
+        "copy",
+        "start",
+        "end"
+      ],
+      "properties": {
+        "partId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "copy": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4294967295
+        },
+        "start": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": {
+            "type": "number"
+          }
+        },
+        "end": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": {
+            "type": "number"
+          }
+        },
+        "pinnedDistance": {
+          "type": "number",
+          "minimum": 0
+        }
+      }
+    }
+  }
+}

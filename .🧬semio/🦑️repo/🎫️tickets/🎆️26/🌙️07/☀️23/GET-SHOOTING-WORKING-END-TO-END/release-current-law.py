@@ -16,7 +16,7 @@ class ReleaseLaw(TestCase):
         self.assertEqual(len(sources), len(set(sources)))
         self.assertTrue(all(path.is_file() for path in sources))
         cutter_paths = {path.parts[path.parts.index("🔪️solid-cut") + 1:] for path in sources if "🔪️solid-cut" in path.parts}
-        self.assertEqual(cutter_paths, {("🟦️.ts",), ("🧩️placed", "🟦️.ts"), ("⛰️convex", "🟦️.ts"), ("📦️box-mesh", "🟦️.ts"), ("🔷️planar-mesh", "🟦️.ts"), ("🌐️sphere-source", "🟦️.ts"), ("🌐️sphere-cut", "🟦️.ts")})
+        self.assertEqual(cutter_paths, {("🟦️.ts",), ("🧩️placed", "🟦️.ts"), ("⛰️convex", "🟦️.ts"), ("📦️box-mesh", "🟦️.ts"), ("🔷️planar-mesh", "🟦️.ts"), ("🌐️sphere-source", "🟦️.ts"), ("🌐️sphere-source", "contact.ts"), ("🌐️sphere-cut", "🟦️.ts"), ("🌐️sphere-cut", "multi-cut.ts"), ("🌐️sphere-cut", "opposed-cut.ts"), ("🌐️sphere-cut", "multi-axis-cut.ts"), ("🌐️sphere-cut", "float32-hull.ts"), ("🌐️sphere-cut", "sphere-union.ts"), ("🌐️sphere-cut", "enclosed-union.ts"), ("🌐️sphere-cut", "interacting-cut.ts"), ("🌐️sphere-cut", "transverse-overlap.ts"), ("🌐️sphere-cut", "triple-cut.ts"), ("🌐️sphere-cut", "overlap-cavities.ts"), ("🕳️box-bore", "🟦️.ts"), ("🪈️cylinder-source", "🟦️.ts"), ("🧩️placed", "box-bore.ts")})
         brep_sources = {path.parts[-2] for path in sources if path.parts[-3:] in (
             ("🧊️brep", "📦️box", "🟦️.ts"), ("🧊️brep", "🔷️polyhedron", "🟦️.ts"),
         )}
@@ -29,6 +29,12 @@ class ReleaseLaw(TestCase):
         self.assertTrue(all(path.is_file() for path in native))
         world = {path.parts[-2] for path in sources if "🌐️World3dHost" in path.parts}
         self.assertTrue({"🌍️scene-lanes", "🔭️scene-schema", "🧊️instance-node", "🌫️instance-opacity", "🧩️glb-surface"}.issubset(world))
+        self.assertTrue(any(path.parts[-3:] == ("🖋️drawing", "📤️svg", "🟦️.ts") for path in sources))
+        self.assertTrue(any(path.parts[-2:] == ("📐️line-visibility", "🟦️.ts") for path in sources))
+        self.assertTrue({"📖️reading", "🧬️lane", "🧶️texture-retry", "🦵️gpu-skin"}.issubset(world))
+        glb = {path.name for path in sources if path.parent.name == "solid-exchange"}
+        self.assertTrue({"topology.cjs", "glb-assembly.ts", "glb-attachments.ts"}.issubset(glb))
+        self.assertTrue(any(path.parts[-3:] == ("🏁️operation-settle", "📥️handoff", "intake.ts") for path in sources))
         self.assertTrue(any("🎯️interaction-options" in path.parts for path in native))
         self.assertEqual(sum("🎥️scene" in path.parts for path in native), 2)
 

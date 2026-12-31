@@ -1,11 +1,13 @@
 //! 🧪️ Interchange laws over the language-agnostic fixtures in `🧫️fixtures`.
 
-use super::assembly::{Imported, ImportOptions};
-use super::error::{InterchangeError, Language};
-use super::geometry::{bounds, flatten, perimeter};
-use super::report::{report, ReportViolation};
-use super::{csv_export, csv_import, dxf_export, dxf_import, report_json, report_text, svg_export, svg_import};
-use crate::schema::snapshot::{contour_area, validate_snapshot, Nest2dContour, Nest2dInstanceKey, Nest2dPlacement, Nest2dPose, Nest2dSnapshot};
+use semio_s_artifact_nest_2d_v1 as artifact;
+
+use artifact::io::interchange::assembly::{Imported, ImportOptions};
+use artifact::io::interchange::error::{InterchangeError, Language};
+use artifact::io::interchange::geometry::{bounds, flatten, perimeter};
+use artifact::io::interchange::report::{report, ReportViolation};
+use artifact::io::interchange::{csv_export, csv_import, dxf_export, dxf_import, report_json, report_text, svg_export, svg_import};
+use artifact::schema::snapshot::{contour_area, validate_snapshot, Nest2dContour, Nest2dInstanceKey, Nest2dPlacement, Nest2dPose, Nest2dSnapshot};
 
 const DRAWN_SVG: &str = include_str!("🧫️fixtures/🎨️drawn.svg");
 const DRAWN_DXF: &str = include_str!("🧫️fixtures/📐️drawn.dxf");
@@ -58,7 +60,7 @@ fn same_shape(a: &Nest2dContour, b: &Nest2dContour, tolerance: f64) {
     }
 }
 
-fn find<'a>(imported: &'a Imported, id: &str) -> &'a crate::schema::snapshot::Nest2dPart {
+fn find<'a>(imported: &'a Imported, id: &str) -> &'a artifact::schema::snapshot::Nest2dPart {
     imported.parts.iter().find(|p| p.id == id).unwrap_or_else(|| panic!("part {id} in {:?}", imported.parts.iter().map(|p| &p.id).collect::<Vec<_>>()))
 }
 
@@ -77,7 +79,7 @@ fn svg_drawing_yields_parts_holes_stock_and_zones() {
     let board = &imported.stock[0];
     assert_eq!(board.id, "board");
     assert_eq!(board.zones.len(), 2);
-    assert!(matches!(board.outline, crate::schema::snapshot::Nest2dStockOutline::Rectangle(r) if r.width == 400.0 && r.height == 200.0));
+    assert!(matches!(board.outline, artifact::schema::snapshot::Nest2dStockOutline::Rectangle(r) if r.width == 400.0 && r.height == 200.0));
     close(bounds(flatten(&board.zones[0].outline, 1e-4))[1], 140.0, 1e-9);
     assert_eq!(imported.warnings.iter().map(|w| w.localized(Language::En)).collect::<Vec<_>>(), ["ignored: text"]);
 }

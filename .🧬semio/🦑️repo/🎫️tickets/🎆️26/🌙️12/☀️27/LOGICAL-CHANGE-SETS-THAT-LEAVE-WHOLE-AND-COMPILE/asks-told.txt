@@ -9,3 +9,5 @@ gap-staffage-stage
 gap-iconrender-stage
 m21-asks-1-stage
 m03-idle-images-stage
+m03-asks-3-stage
+m07-asks-1-stage

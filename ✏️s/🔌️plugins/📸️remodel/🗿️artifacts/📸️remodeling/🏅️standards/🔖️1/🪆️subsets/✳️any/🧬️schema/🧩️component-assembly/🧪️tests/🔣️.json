@@ -1,0 +1,587 @@
+{
+  "schema": "remodeling.reusable-assembly.v1",
+  "components": [
+    {
+      "id": "authored-window",
+      "name": "authored-window",
+      "mesh": {
+        "childId": "fixture-authored-window",
+        "target": {
+          "artifactId": "remodeling-mesh-content:1",
+          "dialect": {
+            "artifactKind": "s.stdio.semio",
+            "standard": "v1",
+            "subset": "mesh"
+          }
+        }
+      }
+    },
+    {
+      "id": "authored-door",
+      "name": "authored-door",
+      "mesh": {
+        "childId": "fixture-authored-door",
+        "target": {
+          "artifactId": "remodeling-mesh-content:1",
+          "dialect": {
+            "artifactKind": "s.stdio.semio",
+            "standard": "v1",
+            "subset": "mesh"
+          }
+        }
+      }
+    },
+    {
+      "id": "authored-timber-wall",
+      "name": "authored-timber-wall",
+      "mesh": {
+        "childId": "fixture-authored-timber-wall",
+        "target": {
+          "artifactId": "remodeling-mesh-content:1",
+          "dialect": {
+            "artifactKind": "s.stdio.semio",
+            "standard": "v1",
+            "subset": "mesh"
+          }
+        }
+      }
+    },
+    {
+      "id": "authored-ribbed-plate",
+      "name": "authored-ribbed-plate",
+      "mesh": {
+        "childId": "fixture-authored-ribbed-plate",
+        "target": {
+          "artifactId": "remodeling-mesh-content:1",
+          "dialect": {
+            "artifactKind": "s.stdio.semio",
+            "standard": "v1",
+            "subset": "mesh"
+          }
+        }
+      }
+    }
+  ],
+  "instances": [
+    {
+      "id": "placement-01",
+      "componentId": "authored-timber-wall",
+      "translation": [
+        {
+          "bits": "c003333333333333"
+        },
+        {
+          "bits": "3ff3333333333333"
+        },
+        {
+          "bits": "0000000000000000"
+        }
+      ],
+      "scale": [
+        {
+          "bits": "3ff0000000000000"
+        },
+        {
+          "bits": "3ff0000000000000"
+        },
+        {
+          "bits": "3ff0000000000000"
+        }
+      ],
+      "rotationWxyz": [
+        {
+          "bits": "3fe6a09e667f3bcd"
+        },
+        {
+          "bits": "0000000000000000"
+        },
+        {
+          "bits": "0000000000000000"
+        },
+        {
+          "bits": "3fe6a09e667f3bcd"
+        }
+      ]
+    },
+    {
+      "id": "placement-02",
+      "componentId": "authored-timber-wall",
+      "translation": [
+        {
+          "bits": "0000000000000000"
+        },
+        {
+          "bits": "3ff3333333333333"
+        },
+        {
+          "bits": "0000000000000000"
+        }
+      ],
+      "scale": [
+        {
+          "bits": "3ff0000000000000"
+        },
+        {
+          "bits": "3ff0000000000000"
+        },
+        {
+          "bits": "3ff0000000000000"
+        }
+      ],
+      "rotationWxyz": [
+        {
+          "bits": "3fe6a09e667f3bcd"
+        },
+        {
+          "bits": "0000000000000000"
+        },
+        {
+          "bits": "0000000000000000"
+        },
+        {
+          "bits": "3fe6a09e667f3bcd"
+        }
+      ]
+    },
+    {
+      "id": "placement-03",
+      "componentId": "authored-timber-wall",
+      "translation": [
+        {
+          "bits": "4003333333333333"
+        },
+        {
+          "bits": "3ff3333333333333"
+        },
+        {
+          "bits": "0000000000000000"
+        }
+      ],
+      "scale": [
+        {
+          "bits": "3ff0000000000000"
+        },
+        {
+          "bits": "3ff0000000000000"
+        },
+        {
+          "bits": "3ff0000000000000"
+        }
+      ],
+      "rotationWxyz": [
+        {
+          "bits": "3fe6a09e667f3bcd"
+        },
+        {
+          "bits": "0000000000000000"
+        },
+        {
+          "bits": "0000000000000000"
+        },
+        {
+          "bits": "3fe6a09e667f3bcd"
+        }
+      ]
+    },
+    {
+      "id": "placement-04",
+      "componentId": "authored-door",
+      "translation": [
+        {
+          "bits": "bfe199999999999a"
+        },
+        {
+          "bits": "0000000000000000"
+        },
+        {
+          "bits": "0000000000000000"
+        }
+      ],
+      "scale": [
+        {
+          "bits": "3ff0000000000000"
+        },
+        {
+          "bits": "3ff0000000000000"
+        },
+        {
+          "bits": "3ff0000000000000"
+        }
+      ],
+      "rotationWxyz": [
+        {
+          "bits": "3ff0000000000000"
+        },
+        {
+          "bits": "0000000000000000"
+        },
+        {
+          "bits": "0000000000000000"
+        },
+        {
+          "bits": "0000000000000000"
+        }
+      ]
+    },
+    {
+      "id": "placement-05",
+      "componentId": "authored-door",
+      "translation": [
+        {
+          "bits": "3fe199999999999a"
+        },
+        {
+          "bits": "0000000000000000"
+        },
+        {
+          "bits": "0000000000000000"
+        }
+      ],
+      "scale": [
+        {
+          "bits": "3ff0000000000000"
+        },
+        {
+          "bits": "3ff0000000000000"
+        },
+        {
+          "bits": "3ff0000000000000"
+        }
+      ],
+      "rotationWxyz": [
+        {
+          "bits": "3ff0000000000000"
+        },
+        {
+          "bits": "0000000000000000"
+        },
+        {
+          "bits": "0000000000000000"
+        },
+        {
+          "bits": "0000000000000000"
+        }
+      ]
+    },
+    {
+      "id": "placement-06",
+      "componentId": "authored-window",
+      "translation": [
+        {
+          "bits": "bffc000000000000"
+        },
+        {
+          "bits": "0000000000000000"
+        },
+        {
+          "bits": "3fe6666666666666"
+        }
+      ],
+      "scale": [
+        {
+          "bits": "3ff0000000000000"
+        },
+        {
+          "bits": "3ff0000000000000"
+        },
+        {
+          "bits": "3ff0000000000000"
+        }
+      ],
+      "rotationWxyz": [
+        {
+          "bits": "3ff0000000000000"
+        },
+        {
+          "bits": "0000000000000000"
+        },
+        {
+          "bits": "0000000000000000"
+        },
+        {
+          "bits": "0000000000000000"
+        }
+      ]
+    },
+    {
+      "id": "placement-07",
+      "componentId": "authored-window",
+      "translation": [
+        {
+          "bits": "3ffc000000000000"
+        },
+        {
+          "bits": "0000000000000000"
+        },
+        {
+          "bits": "3fe6666666666666"
+        }
+      ],
+      "scale": [
+        {
+          "bits": "3ff0000000000000"
+        },
+        {
+          "bits": "3ff0000000000000"
+        },
+        {
+          "bits": "3ff0000000000000"
+        }
+      ],
+      "rotationWxyz": [
+        {
+          "bits": "3ff0000000000000"
+        },
+        {
+          "bits": "0000000000000000"
+        },
+        {
+          "bits": "0000000000000000"
+        },
+        {
+          "bits": "0000000000000000"
+        }
+      ]
+    },
+    {
+      "id": "placement-08",
+      "componentId": "authored-ribbed-plate",
+      "translation": [
+        {
+          "bits": "bff6666666666666"
+        },
+        {
+          "bits": "3fe3333333333333"
+        },
+        {
+          "bits": "4003333333333333"
+        }
+      ],
+      "scale": [
+        {
+          "bits": "3ff0000000000000"
+        },
+        {
+          "bits": "3ff0000000000000"
+        },
+        {
+          "bits": "3ff0000000000000"
+        }
+      ],
+      "rotationWxyz": [
+        {
+          "bits": "3ff0000000000000"
+        },
+        {
+          "bits": "0000000000000000"
+        },
+        {
+          "bits": "0000000000000000"
+        },
+        {
+          "bits": "0000000000000000"
+        }
+      ]
+    },
+    {
+      "id": "placement-09",
+      "componentId": "authored-ribbed-plate",
+      "translation": [
+        {
+          "bits": "bff6666666666666"
+        },
+        {
+          "bits": "3ffccccccccccccd"
+        },
+        {
+          "bits": "4003333333333333"
+        }
+      ],
+      "scale": [
+        {
+          "bits": "3ff0000000000000"
+        },
+        {
+          "bits": "3ff0000000000000"
+        },
+        {
+          "bits": "3ff0000000000000"
+        }
+      ],
+      "rotationWxyz": [
+        {
+          "bits": "3ff0000000000000"
+        },
+        {
+          "bits": "0000000000000000"
+        },
+        {
+          "bits": "0000000000000000"
+        },
+        {
+          "bits": "0000000000000000"
+        }
+      ]
+    },
+    {
+      "id": "placement-10",
+      "componentId": "authored-ribbed-plate",
+      "translation": [
+        {
+          "bits": "0000000000000000"
+        },
+        {
+          "bits": "3fe3333333333333"
+        },
+        {
+          "bits": "4003333333333333"
+        }
+      ],
+      "scale": [
+        {
+          "bits": "3ff0000000000000"
+        },
+        {
+          "bits": "3ff0000000000000"
+        },
+        {
+          "bits": "3ff0000000000000"
+        }
+      ],
+      "rotationWxyz": [
+        {
+          "bits": "3ff0000000000000"
+        },
+        {
+          "bits": "0000000000000000"
+        },
+        {
+          "bits": "0000000000000000"
+        },
+        {
+          "bits": "0000000000000000"
+        }
+      ]
+    },
+    {
+      "id": "placement-11",
+      "componentId": "authored-ribbed-plate",
+      "translation": [
+        {
+          "bits": "0000000000000000"
+        },
+        {
+          "bits": "3ffccccccccccccd"
+        },
+        {
+          "bits": "4003333333333333"
+        }
+      ],
+      "scale": [
+        {
+          "bits": "3ff0000000000000"
+        },
+        {
+          "bits": "3ff0000000000000"
+        },
+        {
+          "bits": "3ff0000000000000"
+        }
+      ],
+      "rotationWxyz": [
+        {
+          "bits": "3ff0000000000000"
+        },
+        {
+          "bits": "0000000000000000"
+        },
+        {
+          "bits": "0000000000000000"
+        },
+        {
+          "bits": "0000000000000000"
+        }
+      ]
+    },
+    {
+      "id": "placement-12",
+      "componentId": "authored-ribbed-plate",
+      "translation": [
+        {
+          "bits": "3ff6666666666666"
+        },
+        {
+          "bits": "3fe3333333333333"
+        },
+        {
+          "bits": "4003333333333333"
+        }
+      ],
+      "scale": [
+        {
+          "bits": "3ff0000000000000"
+        },
+        {
+          "bits": "3ff0000000000000"
+        },
+        {
+          "bits": "3ff0000000000000"
+        }
+      ],
+      "rotationWxyz": [
+        {
+          "bits": "3ff0000000000000"
+        },
+        {
+          "bits": "0000000000000000"
+        },
+        {
+          "bits": "0000000000000000"
+        },
+        {
+          "bits": "0000000000000000"
+        }
+      ]
+    },
+    {
+      "id": "placement-13",
+      "componentId": "authored-ribbed-plate",
+      "translation": [
+        {
+          "bits": "3ff6666666666666"
+        },
+        {
+          "bits": "3ffccccccccccccd"
+        },
+        {
+          "bits": "4003333333333333"
+        }
+      ],
+      "scale": [
+        {
+          "bits": "3ff0000000000000"
+        },
+        {
+          "bits": "3ff0000000000000"
+        },
+        {
+          "bits": "3ff0000000000000"
+        }
+      ],
+      "rotationWxyz": [
+        {
+          "bits": "3ff0000000000000"
+        },
+        {
+          "bits": "0000000000000000"
+        },
+        {
+          "bits": "0000000000000000"
+        },
+        {
+          "bits": "0000000000000000"
+        }
+      ]
+    }
+  ]
+}

@@ -137,6 +137,11 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
         match ControlledRetirement::new(original){Ok(owner)=>{self.tool_machines.gesture_retirement=Some(owner);Ok(RetainedCloneStep::Progress(RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,..Default::default()}))},Err((error,original))=>{self.tool_machines.gesture_operations[index]=Some(original);Err(error)}}
     }
 
+    /// 🛑️ Cancels one gesture after its captured edit inputs changed.
+    pub fn end_gesture_on_base_move(&mut self, window: &str) {
+        self.end_gesture_for(window, semio_framework_tool_machine::GestureHostEvent::BaseMoved);
+    }
+
     /// 🛎️ A host fact of one window: its open gesture ends with the fact's reason and zero trace — the ONE place a blur, a
     /// lost capture, a utility switch, a closing window, a moved base or a history edit ends a gesture; no editor maps it.
     /// A gesture lent to the tool follow's retained read is deferred by the ledger and ends once the follow returns the read
@@ -148,7 +153,11 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
             if !steps.is_empty() || self.tool_machines.gestures.aborts_deferred() { self.follow_tool_machines(true); }
             return;
         };
-        match self.tool_machines.gestures.host_event(window, gesture_host_event(event)) {
+        self.end_gesture_for(window, gesture_host_event(event));
+    }
+
+    fn end_gesture_for(&mut self, window: &str, event: semio_framework_tool_machine::GestureHostEvent) {
+        match self.tool_machines.gestures.host_event(window, event) {
             ToolStep::Aborted(..) => {
                 self.tool_machines.gesture_ended = true;
                 self.follow_tool_machines(true);

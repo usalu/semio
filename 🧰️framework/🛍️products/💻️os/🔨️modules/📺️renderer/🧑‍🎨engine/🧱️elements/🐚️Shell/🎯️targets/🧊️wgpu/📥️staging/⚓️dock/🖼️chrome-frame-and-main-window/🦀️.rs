@@ -41,9 +41,12 @@ impl ShellDockState {
     /// accepted layout yet (its very first frame), which keeps the anchor on its full column band
     /// rather than collapsing it to a hairline.
     pub fn anchor_content_height(&self, anchor: PanelAnchor, theme: &Theme) -> Option<f32> {
-        let leaf = self.anchor_state(anchor).active_tab()?;
-        let document = semio_renderer_wgpu_ui_engine::retained_ui_engine::retained_content_height(leaf)?;
-        Some(self.anchor_tab_bar_height(anchor, theme) + document + theme.gap_standard * 2.0)
+        let tab_bar = self.anchor_tab_bar_height(anchor, theme);
+        let state = self.anchor_state(anchor);
+        let Some(node) = self.dock_tabs.node_at(anchor, &state.path) else { return Some(tab_bar); };
+        if node.is_branch() { return Some(tab_bar); }
+        let document = semio_renderer_wgpu_ui_engine::retained_ui_engine::retained_content_height(&node.id)?;
+        Some(tab_bar + document + theme.gap_standard * 2.0)
     }
 
     /// 🗣️ The per-INSTANCE tab label and icon the dock chrome reads, resolved off the app manifest's
@@ -132,7 +135,7 @@ impl ShellDockState {
                 let fraction = if chip_w > 0.0 { (pointer_x - x) / chip_w } else { 0.5 };
                 return Some(if fraction >= 0.5 { index + 1 } else { index });
             }
-            x += chip_w + theme.gap_standard;
+            x += chip_w;
         }
         Some(row.len())
     }
@@ -153,7 +156,7 @@ impl ShellDockState {
                 let fraction = if chip_w > 0.0 { (pointer_x - x) / chip_w } else { 0.5 };
                 return (node.is_branch() && fraction > drop.nest_min_fraction && fraction < drop.nest_max_fraction).then_some(index);
             }
-            x += chip_w + theme.gap_standard;
+            x += chip_w;
         }
         None
     }

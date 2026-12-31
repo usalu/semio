@@ -296,6 +296,7 @@ pub fn create_puzzle5d_app() -> semio_plugin::AppDefinition {
                 let mut args = ActionArgDef::file_drop(&[".json", ".zip", ".glb", ".gltf"], semio_s_plugin_puzzle_retained::PUZZLE_IMPORT_TOTAL_BYTES as u32);
                 args.push(ActionArgDef::select("fileCatalog", LocalizedLabel::native("Staged catalog", "Bereitgestellter Katalog"), vec![ActionArgOption::new("block5d.catalog.geometry.v2", LocalizedLabel::native("Block 5D catalog", "Block-5D-Katalog"))]).hidden());
                 args.push(ActionArgDef::text("fileCatalogAssets", LocalizedLabel::native("Staged catalog assets", "Bereitgestellte Katalogdateien")).hidden());
+                args.push(ActionArgDef::text("fileValidateGlb", LocalizedLabel::native("Validate model", "Modell prüfen")).hidden());
                 args
             })
             .command_args("addPartKind", vec![puzzle5d_part_kind_arg()])

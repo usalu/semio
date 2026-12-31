@@ -2,11 +2,10 @@
   {
     "owner": "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🧹️cleanup/🎛️command/🟦️.ts",
     "computed": 0,
-    "literals": [
-      "./🪦️funded-retirement/🟦️.ts",
-      "./🪦️funded-retirement/📓️intent/🟦️.ts"
-    ],
+    "literals": [],
     "modules": [
+      "./🪦️funded-retirement/🟦️.ts",
+      "./🪦️funded-retirement/📓️intent/🟦️.ts",
       "./🪦️funded-retirement/🔣️schema.json"
     ]
   },
@@ -45,7 +44,8 @@
   {
     "owner": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🟦️.ts",
     "computed": 1,
-    "literals": [
+    "literals": [],
+    "modules": [
       "./👷️agent/🟦️.ts",
       "./🗓️scheduler/🟦️.ts",
       "./🗄️cache/🟦️.ts",
@@ -55,5 +55,10 @@
       "./📮️spool/🟦️.ts",
       "./🏥️health/🟦️.ts"
     ]
+  },
+  {
+    "owner": "🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🚚️distribution/🌐️static-site/📦️pack/🟦️.ts",
+    "computed": 1,
+    "literals": []
   }
 ]

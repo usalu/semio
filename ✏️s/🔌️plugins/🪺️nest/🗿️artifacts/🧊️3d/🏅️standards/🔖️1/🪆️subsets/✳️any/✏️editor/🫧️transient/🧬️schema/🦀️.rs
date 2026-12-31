@@ -6,4 +6,5 @@
 pub struct Nest3dTransient {
     pub held: Vec<String>,
     pub measure: Vec<f64>,
+    pub waiting_page: u32,
 }

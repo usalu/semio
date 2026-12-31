@@ -1,0 +1,68 @@
+{
+  "version": 1,
+  "regions": [
+    {
+      "id": "wall",
+      "kind": "cut"
+    },
+    {
+      "id": "wall",
+      "kind": "cut"
+    },
+    {
+      "id": "hidden-wall",
+      "kind": "front"
+    },
+    {
+      "id": "datum",
+      "kind": "datum"
+    }
+  ],
+  "edges": [
+    {
+      "id": "wall",
+      "style": "normal"
+    },
+    {
+      "id": "beam",
+      "style": "normal"
+    },
+    {
+      "id": "hidden-edge",
+      "style": "hidden"
+    },
+    {
+      "id": "datum-edge",
+      "style": "datum"
+    }
+  ],
+  "holes": [
+    {
+      "id": "door",
+      "host": "wall"
+    },
+    {
+      "id": "orphan-door",
+      "host": "missing"
+    },
+    {
+      "id": "hidden-door",
+      "host": "wall"
+    }
+  ],
+  "rooms": [
+    "room",
+    "hidden-room"
+  ],
+  "hidden": [
+    "hidden-wall",
+    "hidden-door",
+    "hidden-room"
+  ],
+  "expected": [
+    "beam",
+    "door",
+    "room",
+    "wall"
+  ]
+}

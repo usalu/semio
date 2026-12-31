@@ -33,7 +33,7 @@ import { PanelGhostRoot, usePanelGhost } from "../👻️PanelGhost/🟦️.tsx"
 import { panelWidthStyleV1, panelFitV1 } from "./📐️panel-fit/🟦️.ts";
 
 export { PANEL_MAX_VIEWPORT_FRACTION, PANEL_MIN_EDITOR_WIDTH_PX, panelFitV1 } from "./📐️panel-fit/🟦️.ts";
-import { PanelTabBar, type PanelTabNode, type PanelTabSelectionOptions, type PanelTreeUnit, findPanelTabNode, progressPanelTabSelection, usePanelTabSelection } from "../🧭️PanelTabBar/🟦️.tsx";
+import { PanelTabBar, type PanelTabNode, type PanelTreeUnit, findPanelTabNode, progressPanelTabSelection, usePanelTabSelection } from "../🧭️PanelTabBar/🟦️.tsx";
 import { Icon } from "../🔣️Icons/🟦️.tsx";
 import { DragHandle } from "../🧱️DragHandle/🟦️.tsx";
 import { type TreePanelConfig, type TreePanelDefinition, type TreePanelSource } from "./🌲️tree-source/🟦️.ts";
@@ -212,8 +212,6 @@ export interface PanelProps {
    * memoized pane never re-calls `resolveTree`, so sibling distribution sliders stay visually stuck.
    */
   treeContentRevision?: unknown;
-  /** 🛠️ Extra drill-down applied only when a closed host opens (see {@link PanelTabSelectionOptions.drillOnOpen}). */
-  drillOnOpen?: PanelTabSelectionOptions["drillOnOpen"];
   minSize?: number;
   maxSize?: number;
   zIndex?: 10 | 20 | 30 | 40;
@@ -350,7 +348,6 @@ const Panel: React.FC<PanelProps> = ({
   treeOpenStates,
   onTreeOpenStateChange,
   treeContentRevision,
-  drillOnOpen,
   minSize = 200,
   maxSize = 600,
   zIndex,
@@ -399,7 +396,7 @@ const Panel: React.FC<PanelProps> = ({
   }, [onVisibleChange, size, visible]);
   const isBottom = flow.block === "up";
   const isChromeHosted = tabBarHost === "chrome";
-  const { resolvedPath, handlePathChange } = usePanelTabSelection({ tabs, visible, onVisibleChange, activeTabPath, onActiveTabPathChange, pathMemory, onPathMemoryChange, drillOnOpen });
+  const { resolvedPath, handlePathChange } = usePanelTabSelection({ tabs, visible, onVisibleChange, activeTabPath, onActiveTabPathChange, pathMemory, onPathMemoryChange });
   const activeNode = reactHostPort.useMemo(() => findPanelTabNode(tabs, resolvedPath), [tabs, resolvedPath]);
   const bodyLeaf = activeNode?.kind === "leaf" ? activeNode : undefined;
   const activeTabTrees = bodyLeaf?.trees ?? null;

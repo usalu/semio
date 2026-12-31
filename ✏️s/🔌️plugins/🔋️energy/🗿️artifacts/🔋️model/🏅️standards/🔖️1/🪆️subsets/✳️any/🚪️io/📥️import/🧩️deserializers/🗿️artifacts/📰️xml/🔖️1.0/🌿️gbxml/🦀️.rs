@@ -15,9 +15,11 @@ use crate::model::{
 };
 use crate::schedule::{ConstantSchedule, ScheduleId};
 use crate::snapshot::EnergyModelSnapshot;
-use semio_framework_diagnostic::notice::{Notice, Noticed};
-use semio_s_artifact_stdio_xml::schema::snapshot::XmlNode;
-use semio_s_artifact_stdio_xml::standards::v1_0::subsets::base::io::text::snapshot::xml_document_from_text;
+use semio_framework_diagnostic::{TextError, TextSpan, notice::{Notice, Noticed}};
+use semio_framework_value::ValueRefusalKind;
+use semio_s_artifact_stdio_xml::schema::snapshot::{XmlAttr, XmlDocument, XmlNode};
+use semio_s_artifact_stdio_xml::standards::v1_0::subsets::base::io::text::snapshot::{xml_document_from_bytes_if_root, xml_document_from_text_if_root};
+pub use semio_s_artifact_stdio_xml::standards::v1_0::subsets::base::io::text::snapshot::is_utf16_xml_document;
 use std::collections::{BTreeMap, BTreeSet};
 
 #[path = "📏️units/🦀️.rs"]
@@ -234,10 +236,33 @@ struct RawSpace<'a> {
     faces: Vec<usize>,
 }
 
+const GBXML_NAMESPACE: &str = "http://www.gbxml.org/schema";
+
+fn accepts_root(name: &str, attrs: &[XmlAttr]) -> bool {
+    if let Some((prefix, local)) = name.split_once(':') {
+        return !prefix.is_empty() && local == "gbXML" && attrs.iter().any(|attr|
+            attr.name.strip_prefix("xmlns:") == Some(prefix) && attr.value == GBXML_NAMESPACE);
+    }
+    name == "gbXML" && attrs.iter().find(|attr| attr.name == "xmlns")
+        .is_none_or(|attr| attr.value.is_empty() || attr.value == GBXML_NAMESPACE)
+}
+
+fn read_root(text: &str) -> Result<Element, GbxmlImportError> {
+    let document = xml_document_from_text_if_root(text.trim_start_matches('\u{feff}'), accepts_root)
+        .map_err(GbxmlImportError::invalid)?;
+    document_root(document)
+}
+
+fn document_root(document: Option<XmlDocument>) -> Result<Element, GbxmlImportError> {
+    document.and_then(|document| document.root.as_ref().and_then(Element::of)).ok_or(GbxmlImportError::NotGbxml)
+}
+
 /// 📥️ Decodes gbXML text into the engine model and the notices of everything it could not carry.
 pub fn decode_model(text: &str) -> Result<(Model, Vec<Notice>), String> {
-    let document = xml_document_from_text(text.trim_start_matches('\u{feff}'))?;
-    let root = document.root.as_ref().and_then(Element::of).filter(|root| root.name == "gbXML").ok_or("gbXML: the root element is not gbXML")?;
+    decode_root(read_root(text).map_err(|error| error.to_string())?)
+}
+
+fn decode_root(root: Element) -> Result<(Model, Vec<Notice>), String> {
     let mut context = Context { length_unit: "Meters", area_factor: 1.0, volume_factor: 1.0, temperature_unit: root.attr("temperatureUnit").unwrap_or("C").to_string(), names: Names::default(), notices: Vec::new() };
     let length_unit = root.attr("lengthUnit").unwrap_or("Meters");
     let length = factor(Quantity::Length, length_unit).ok_or_else(|| format!("gbXML: unknown lengthUnit \"{length_unit}\""))?;
@@ -795,18 +820,40 @@ fn decode_conditioning(zones: &[(Option<&Element>, String)], spaces: &[RawSpace]
     }
 }
 
-/// 📥️ The io-leaf entry point: gbXML bytes as this artifact's snapshot with every element it skipped or approximated.
-pub fn deserialize_bytes(bytes: &[u8]) -> Result<Noticed<EnergyModelSnapshot>, semio_framework_diagnostic::TextError> {
-    let refused = |message: String| semio_framework_diagnostic::TextError::new(semio_framework_value::ValueRefusalKind::InvalidValue, message, semio_framework_diagnostic::TextSpan::at(1, 1));
-    let text = std::str::from_utf8(bytes).map_err(|error| refused(format!("gbXML: invalid UTF-8: {error}")))?;
-    let (model, notices) = decode_model(text).map_err(refused)?;
-    let value = EnergyModelSnapshot::from_model(&model).map_err(|error| refused(format!("gbXML: {error}")))?;
-    Ok(Noticed { value, notices })
+/// 🛂️ Distinguishes a foreign root from an invalid gbXML document.
+#[derive(Debug)]
+pub enum GbxmlImportError {
+    NotGbxml,
+    Invalid(TextError),
 }
 
-/// 🔎️ Whether a text is a gbXML document rather than another XML format.
-pub fn is_gbxml(text: &str) -> bool {
-    text.trim_start_matches('\u{feff}').trim_start().starts_with('<') && text.contains("<gbXML")
+impl GbxmlImportError {
+    fn invalid(message: String) -> Self {
+        Self::Invalid(TextError::new(ValueRefusalKind::InvalidValue, message, TextSpan::at(1, 1)))
+    }
+}
+
+impl std::fmt::Display for GbxmlImportError {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::NotGbxml => formatter.write_str("gbXML: the root element is not gbXML"),
+            Self::Invalid(error) => write!(formatter, "{error}"),
+        }
+    }
+}
+
+impl std::error::Error for GbxmlImportError {}
+
+fn model_from_bytes(bytes: &[u8]) -> Result<(Model, Vec<Notice>), GbxmlImportError> {
+    let document = xml_document_from_bytes_if_root(bytes, accepts_root).map_err(GbxmlImportError::invalid)?;
+    decode_root(document_root(document)?).map_err(GbxmlImportError::invalid)
+}
+
+/// 📦️ The gbXML snapshot and every element skipped or approximated.
+pub fn deserialize_bytes(bytes: &[u8]) -> Result<Noticed<EnergyModelSnapshot>, GbxmlImportError> {
+    let (model, notices) = model_from_bytes(bytes)?;
+    let value = EnergyModelSnapshot::from_model(&model).map_err(|error| GbxmlImportError::invalid(format!("gbXML: {error}")))?;
+    Ok(Noticed { value, notices })
 }
 
 /// 🌉️ gbXML text in, `(model json, notices json)` out, for adapters that cannot name [`Model`].

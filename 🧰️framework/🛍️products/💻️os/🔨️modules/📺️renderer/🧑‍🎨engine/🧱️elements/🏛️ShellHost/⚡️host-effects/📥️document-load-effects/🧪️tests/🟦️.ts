@@ -623,7 +623,7 @@ test("a signed Puzzle picker delivers the original manifest and held byte trees,
   const store = browserBlobStore({ factory });
   vi.stubGlobal("indexedDB", factory);
   try {
-    const manifest = '{"schema":"manifest","coordinate":-0.0,"description":"' + "ä".repeat(36_000) + '"}';
+    const manifest = '{"schema":"manifest","objectKinds":[{"representations":[{"url":"semio-catalog:meshes/0.glb"}]}],"coordinate":-0.0,"description":"' + "ä".repeat(36_000) + '"}';
     const name = "test.puzzle-catalog.zip";
     const glb = Buffer.alloc(1_440_388, 0x74);
     glb.write("glTF");
@@ -964,4 +964,41 @@ test("local file staging uses the original owner through superseded cleanup", as
   expect(calls[0]?.args.importRun).toEqual(expect.stringMatching(/^[0-9-]+$/u));
   expect(calls[1]?.args.importRun).toBe(calls[0]?.args.importRun);
   expect(calls[2]?.args).toEqual(calls[0]?.args);
+});
+
+test.each(fixture.documentSetTerminal.cases)("local document sets wait for the prior member to be $terminal", async ({code, commands, settlements, notices}) => {
+  const operation = {operationId: fixture.operationId, generation: fixture.generation};
+  const calls: string[] = [];
+  mocks.dispatch.mockImplementation((action, args) => {
+    calls.push(args.name ?? action);
+    mocks.response = {output: action === "gltfImportFiles" ? operation : {}} as typeof mocks.response;
+  });
+  mocks.read.mockImplementation(async (files: {name: string}[]) => files.map(({name}) => ({name, contents: "data:application/octet-stream;base64,QQ=="})));
+  const handle = {pluginId: fixture.pluginId, subscribeOperationCompletions: () => () => {}, subscribeOperationTerminals: () => () => {}};
+  const action = {id: "gltfImportFiles", args: [{id: "fileDropSet", schema: {max: 1024}}, {id: "fileDropSetDocuments", schema: {options: [{value: ".gltf"}]}}]};
+  const session = {pluginId: fixture.pluginId, instanceId: fixture.instanceId, app: {id: "gltf", actions: [{id: "importAbort"}], commands: [action], windowKinds: []}, viewState: {windowId: fixture.windowId}};
+  const notify = vi.fn();
+  const completion = {instanceId: fixture.instanceId, operation: BigInt(fixture.operationId)};
+  const first = Promise.withResolvers<typeof completion & {fault?: {fault: {code: string}}}>();
+  const awaitOperationSettle = vi.fn(async () => completion).mockImplementationOnce(() => first.promise);
+  const core = {sessionWorkRef: {current: createSessionWorkLedgerV1()}, operationRevealDelay: 1, openDocumentSessionsRef: {current: new Map()},
+    awaitOperationSettle, documentTransferRef: {current: {notifyDocumentTransfer: notify, trackDocumentTransfer: () => ({signal: new AbortController().signal, progress: vi.fn(), finish: vi.fn()})}},
+  };
+  const {names} = fixture.documentSetTerminal;
+  const files = names.map(name => new NodeFile(["a"], name) as unknown as File);
+  const applying = applyRequestFileOpenEffect({loadedPlugins: [{handle}], isCurrentEffectOwner: () => true, resolvedTargetViewState: () => session.viewState,
+    effect: droppedFileImportEffectV1({action: action.id, accept: [".gltf", ".bin"], maximumBytes: 1024}, files), baseSession: session, core,
+    applyDeferredResponse: vi.fn(), effectOwner: {plugin: handle, session, inputSeq: 90},
+    uiTerminologyRef: {current: "native"}, showTransientNoticeRef: {current: vi.fn()},
+  } as never);
+  try {
+    await vi.waitFor(() => expect(awaitOperationSettle).toHaveBeenCalledOnce());
+    expect(calls).toEqual(names.slice(0, 1));
+  } finally {
+    first.resolve(code === null ? completion : {...completion, fault: {fault: {code}}});
+    await applying;
+  }
+  expect(calls).toEqual(commands);
+  expect(awaitOperationSettle).toHaveBeenCalledTimes(settlements);
+  expect(notify.mock.calls).toEqual(notices);
 });

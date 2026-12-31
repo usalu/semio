@@ -12,7 +12,7 @@ impl SnapshotSource<'_>{
 }
 /// 🫳️ Reborrows one actual snapshot field without extending the source wrapper lifetime.
 pub(super) fn project<'a>(snapshot:&'a GltfSnapshot,path:&[usize])->Result<FieldProjectionView<'a>,ValueError>{
-    let Some((&field,tail))=path.split_first()else{return Ok(FieldProjectionView::Record(&[0,1,2,3]))};
+    let Some((&field,tail))=path.split_first()else{return Ok(FieldProjectionView::Record(&[0,1,2,3,4]))};
     match field{
         0=>DslField::projection_view(&snapshot.schema,tail),
         1=>DslField::projection_view(&snapshot.document,tail),
@@ -23,6 +23,7 @@ pub(super) fn project<'a>(snapshot:&'a GltfSnapshot,path:&[usize])->Result<Field
             _=>Err(projection_path_error()),
         },
         3=>DslField::projection_view(&snapshot.source_form,tail),
+        4=>DslField::projection_view(&snapshot.omitted_opaque_glb_chunks,tail),
         _=>Err(projection_path_error()),
     }
 }
@@ -38,22 +39,3 @@ impl FieldProjectionSource for SnapshotSource<'_>{
 #[path="borrowed-project-tests.rs"]
 mod tests;
 
-#[cfg(test)]
-#[path="borrowed-json-index.rs"]
-mod json_index;
-
-#[cfg(test)]
-#[path="borrowed-json-path.rs"]
-mod json_path;
-
-#[cfg(test)]
-#[path="borrowed-json-roots.rs"]
-mod json_roots;
-
-#[cfg(test)]
-#[path="borrowed-json-alias-index.rs"]
-mod json_alias_index;
-
-#[cfg(test)]
-#[path="borrowed-snapshot-selected.rs"]
-mod snapshot_selected;

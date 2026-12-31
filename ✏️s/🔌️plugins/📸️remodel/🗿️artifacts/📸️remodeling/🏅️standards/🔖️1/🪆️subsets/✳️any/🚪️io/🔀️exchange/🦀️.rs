@@ -133,6 +133,7 @@ pub fn from_json_text(text: &str) -> Result<RemodelingSnapshot, String> {
     if snapshot.schema.is_empty() {
         snapshot.schema = semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::REMODELING_DOCUMENT_SCHEMA.to_string();
     }
+    snapshot.validate_component_assembly().map_err(|reason| format!("invalid component assembly: {reason}"))?;
     Ok(snapshot)
 }
 
@@ -184,7 +185,8 @@ pub fn export_file(scene: &RemodelingSnapshot, id: &str) -> Result<ExportedFile,
             (bytes, vec![if rendered { Omission::Geometry } else { Omission::Project }])
         }
         ExchangeCodec::Mesh(SemioMeshFormat::Gltf) => {
-            let semio = scene_mesh_semio(scene).and_then(|_| scene_textured_mesh_semio(scene)).map_err(ExchangeError::Empty)?;
+            let mut semio = scene_mesh_semio(scene).and_then(|_| scene_textured_mesh_semio(scene)).map_err(ExchangeError::Empty)?;
+            world_to_gltf(&mut semio);
             let gltf = ::semio_framework_async::poll::resolve_ready(semio_s_artifact_stdio_semio_mesh_export::serializers::artifacts::gltf::v2_0::any::SemioMeshToGltf::serialize(&semio)).map_err(|error| ExchangeError::Codec(error.to_string()))?;
             let bytes = semio_s_artifact_stdio_gltf_model::standards::v2_0::subsets::any::io::export::encode_glb(&gltf).map_err(|error| ExchangeError::Codec(error.to_string()))?;
             (bytes, surface_omissions(scene, SemioMeshFormat::Gltf, false))
@@ -199,7 +201,7 @@ pub fn export_file(scene: &RemodelingSnapshot, id: &str) -> Result<ExportedFile,
                 },
                 _ => (surface.map_err(ExchangeError::Empty)?, false),
             };
-            (semio_s_artifact_stdio_semio_mesh_export::encode_mesh(&semio, codec).map_err(ExchangeError::Codec)?, surface_omissions(scene, codec, cloud))
+            (stating_metres(semio_s_artifact_stdio_semio_mesh_export::encode_mesh(&semio, codec).map_err(ExchangeError::Codec)?, codec), surface_omissions(scene, codec, cloud))
         }
     };
     Ok(ExportedFile { name: format!("remodeling.{}", format.id), mime: format.mime, bytes, omitted })
@@ -213,12 +215,98 @@ pub enum ImportedKind {
     Points,
 }
 
+/// 📏️ The unit the numbers of a mesh file were read in, and whether the file states it itself.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct FileUnit {
+    pub symbol: &'static str,
+    pub per_metre: u16,
+    pub stated: bool,
+}
+
+const FILE_NOTE: &str = "semio remodel";
+const FILE_NOTE_BYTES: usize = 256;
+
+/// 🧾️ The unit, and whether Y points up, that this editor wrote into the head of a mesh file.
+fn stated_unit(bytes: &[u8]) -> Option<(FileUnit, bool)> {
+    let head = String::from_utf8_lossy(&bytes[..bytes.len().min(FILE_NOTE_BYTES)]);
+    let line = head[head.find(FILE_NOTE)?..].split(['\n', '\0']).next()?;
+    let word = |key: &str| line.split_whitespace().find_map(|word| word.strip_prefix(key));
+    let (symbol, per_metre) = match word("unit=")? {
+        "m" => ("m", 1),
+        "cm" => ("cm", 100),
+        "mm" => ("mm", 1000),
+        _ => return None,
+    };
+    Some((FileUnit { symbol, per_metre, stated: true }, word("up=") == Some("y")))
+}
+
+/// 📐️ Brings the numbers of an STL, OBJ or PLY mesh to metres with Z up. Without a note an STL holds millimetres, as
+/// is customary for it, unless it is under ten across; OBJ and PLY are read as metres.
+fn in_metres(semio: &mut SemioMeshSnapshot, format: SemioMeshFormat, bytes: &[u8]) -> Option<FileUnit> {
+    if !matches!(format, SemioMeshFormat::Stl | SemioMeshFormat::Obj | SemioMeshFormat::Ply) {
+        return None;
+    }
+    let (unit, y_up) = stated_unit(bytes).unwrap_or_else(|| {
+        let (mut low, mut high) = ([f64::INFINITY; 3], [f64::NEG_INFINITY; 3]);
+        for point in semio.meshes.iter().flat_map(|mesh| &mesh.primitives).flat_map(|primitive| &primitive.positions) {
+            for (axis, value) in [point.x, point.y, point.z].into_iter().enumerate() {
+                low[axis] = low[axis].min(value);
+                high[axis] = high[axis].max(value);
+            }
+        }
+        let millimetres = format == SemioMeshFormat::Stl && (0..3).any(|axis| high[axis] - low[axis] >= 10.0);
+        (FileUnit { symbol: if millimetres { "mm" } else { "m" }, per_metre: if millimetres { 1000 } else { 1 }, stated: false }, false)
+    });
+    let scale = 1.0 / f64::from(unit.per_metre);
+    for primitive in semio.meshes.iter_mut().flat_map(|mesh| &mut mesh.primitives) {
+        for point in &mut primitive.positions {
+            let (y, z) = if y_up { (-point.z, point.y) } else { (point.y, point.z) };
+            (point.x, point.y, point.z) = (point.x * scale, y * scale, z * scale);
+        }
+        if y_up {
+            for normal in &mut primitive.normals {
+                (normal.y, normal.z) = (-normal.z, normal.y);
+            }
+        }
+    }
+    Some(unit)
+}
+
+/// 🧾️ States in the head of an exported STL, OBJ or PLY that its numbers are metres with Z up.
+fn stating_metres(mut bytes: Vec<u8>, format: SemioMeshFormat) -> Vec<u8> {
+    let note = format!("{FILE_NOTE} unit=m up=z");
+    let line_end = |bytes: &[u8], from: usize| bytes[from..].iter().position(|byte| *byte == b'\n').map(|at| from + at + 1);
+    match format {
+        SemioMeshFormat::Obj => {
+            bytes.splice(0..0, format!("# {note}\n").into_bytes());
+        }
+        SemioMeshFormat::Ply => {
+            if let Some(at) = line_end(&bytes, 0).and_then(|first| line_end(&bytes, first)) {
+                bytes.splice(at..at, format!("comment {note}\n").into_bytes());
+            }
+        }
+        SemioMeshFormat::Stl if bytes.starts_with(b"solid") => {
+            if let Some(end) = line_end(&bytes, 0) {
+                bytes.splice(0..end, format!("solid {note}\n").into_bytes());
+            }
+        }
+        SemioMeshFormat::Stl if bytes.len() >= 84 => {
+            let mut head = note.into_bytes();
+            head.resize(80, 0);
+            bytes[..80].copy_from_slice(&head);
+        }
+        _ => {}
+    }
+    bytes
+}
+
 /// 📦️ One read file; `skipped` counts the entities of the file that have no surface.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Imported {
     pub kind: ImportedKind,
     pub scene: Box<RemodelingSnapshot>,
     pub skipped: Vec<(String, usize)>,
+    pub unit: Option<FileUnit>,
 }
 
 fn codec(reason: &str) -> ExchangeError {
@@ -429,6 +517,9 @@ fn read_mesh(bytes: &[u8], format: SemioMeshFormat) -> Result<(SemioMeshSnapshot
         _ => Cow::Borrowed(bytes),
     };
     let mut semio = semio_s_artifact_stdio_semio_mesh_import::decode_mesh(&plain, format).map_err(ExchangeError::Codec)?;
+    if format == SemioMeshFormat::Gltf {
+        gltf_to_world(&mut semio);
+    }
     let skipped = match format {
         SemioMeshFormat::Dxf => {
             let text = std::str::from_utf8(&plain).map_err(|error| ExchangeError::Codec(error.to_string()))?;
@@ -487,7 +578,7 @@ pub fn import_file(name: &str, bytes: &[u8]) -> Result<Imported, ExchangeError> 
         return Err(ExchangeError::Empty("the file is empty".into()));
     }
     let text = || std::str::from_utf8(bytes).map_err(|error| ExchangeError::Codec(error.to_string()));
-    let document = |scene| Imported { kind: ImportedKind::Document, scene: Box::new(scene), skipped: Vec::new() };
+    let document = |scene| Imported { kind: ImportedKind::Document, scene: Box::new(scene), skipped: Vec::new(), unit: None };
     match format.codec {
         ExchangeCodec::Json => Ok(document(from_json_text(text()?).map_err(ExchangeError::Codec)?)),
         ExchangeCodec::Dsl => {
@@ -495,12 +586,14 @@ pub fn import_file(name: &str, bytes: &[u8]) -> Result<Imported, ExchangeError> 
             Ok(document(semio_os_kernel::io::io_mechanism::deserialize_dsl_txt::<RemodelingSnapshot>(&payload).map_err(|error| ExchangeError::Codec(error.cause.message().to_string()))?.value))
         }
         ExchangeCodec::Mesh(codec) => {
-            let (semio, surface, skipped) = read_mesh(bytes, codec)?;
+            let (mut semio, surface, skipped) = read_mesh(bytes, codec)?;
+            let unit = in_metres(&mut semio, codec, bytes);
             let (kind, scene) = match surface {
                 true => (ImportedKind::Surface, scene_from_semio_mesh(&semio)),
                 false => (ImportedKind::Points, scene_from_semio_cloud(&semio)),
             };
-            Ok(Imported { kind, scene: Box::new(scene.map_err(ExchangeError::Codec)?), skipped })
+            Ok(Imported { kind, scene: Box::new(scene.map_err(ExchangeError::Codec)?), skipped, unit })
         }
     }
 }
+

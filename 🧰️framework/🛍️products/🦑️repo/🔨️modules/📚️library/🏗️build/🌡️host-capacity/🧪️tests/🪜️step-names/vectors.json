@@ -1,0 +1,6 @@
+{
+ "cases": [
+  {"language": "en", "lines": [{"step": "[step: fingerprint of the inputs]", "asks": 100}, {"step": "[step: run of the command]", "asks": 100}]},
+  {"language": "de", "lines": [{"step": "[Schritt: Fingerabdruck der Eingaben]", "asks": 100}, {"step": "[Schritt: Lauf des Befehls]", "asks": 100}]}
+ ]
+}

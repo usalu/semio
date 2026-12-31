@@ -1,0 +1,33 @@
+{
+  "appRows": [
+    {
+      "controlId": "toolRunStep",
+      "keys": "mod+alt+arrowright",
+      "listed": ""
+    },
+    {
+      "controlId": "toolRunFinalize",
+      "keys": "mod+shift+enter",
+      "listed": ""
+    },
+    {
+      "controlId": "toolRunPause",
+      "keys": "mod+alt+enter",
+      "listed": "mod+alt+enter"
+    },
+    {
+      "controlId": "toolRunResume",
+      "keys": "mod+alt+enter",
+      "listed": ""
+    },
+    {
+      "controlId": "faceSelection:verb=delete",
+      "keys": "delete,backspace",
+      "listed": "delete,backspace"
+    }
+  ],
+  "remapped": {
+    "controlId": "toolRunFinalize",
+    "keys": "mod+shift+f"
+  }
+}

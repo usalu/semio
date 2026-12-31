@@ -1,0 +1,70 @@
+{
+  "mixed": {
+    "label": "Items",
+    "hint": "",
+    "domainId": "model",
+    "total": 2,
+    "offset": 0,
+    "before": null,
+    "after": null,
+    "summary": "",
+    "page": {
+      "action": "page",
+      "anchor": "a",
+      "step": 10
+    },
+    "mode": "mixed",
+    "rows": [
+      {
+        "id": "wall-a",
+        "label": "Wall",
+        "selected": false,
+        "granularity": "wall"
+      },
+      {
+        "id": "door-a",
+        "label": "Door",
+        "selected": true,
+        "granularity": "opening"
+      }
+    ]
+  },
+  "homogeneous": {
+    "label": "Items",
+    "hint": "",
+    "domainId": "model",
+    "total": 2,
+    "offset": 0,
+    "before": null,
+    "after": null,
+    "summary": "",
+    "page": {
+      "action": "page",
+      "anchor": "a",
+      "step": 10
+    },
+    "granularity": "wall",
+    "rows": [
+      {
+        "id": "wall-a",
+        "label": "Wall",
+        "selected": false
+      },
+      {
+        "id": "door-a",
+        "label": "Door",
+        "selected": true
+      }
+    ]
+  },
+  "expectedTargets": [
+    {
+      "granularity": "wall",
+      "id": "wall-a"
+    },
+    {
+      "granularity": "opening",
+      "id": "door-a"
+    }
+  ]
+}

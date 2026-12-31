@@ -1,0 +1,9 @@
+{
+  "package": "app",
+  "wrappers": [
+    "RUSTC_WRAPPER",
+    "RUSTC_WORKSPACE_WRAPPER",
+    "CARGO_BUILD_RUSTC_WRAPPER",
+    "CARGO_BUILD_RUSTC_WORKSPACE_WRAPPER"
+  ]
+}

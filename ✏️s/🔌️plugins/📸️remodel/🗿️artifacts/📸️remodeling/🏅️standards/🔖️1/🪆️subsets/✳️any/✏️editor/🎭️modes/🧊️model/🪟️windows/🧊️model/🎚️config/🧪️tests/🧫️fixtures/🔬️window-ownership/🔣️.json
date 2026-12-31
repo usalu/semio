@@ -157,7 +157,8 @@
         "kind": "set-view",
         "view": {
           "display": "normals",
-          "viewing": true
+          "viewing": true,
+          "selectedOccurrence": ""
         }
       }
     },

@@ -1,0 +1,41 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "required": [
+    "cases"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "cases": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "name",
+          "currentBefore",
+          "currentAfter",
+          "aborted",
+          "advance"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "currentBefore": {
+            "type": "boolean"
+          },
+          "currentAfter": {
+            "type": "boolean"
+          },
+          "aborted": {
+            "type": "boolean"
+          },
+          "advance": {
+            "type": "boolean"
+          }
+        }
+      }
+    }
+  }
+}

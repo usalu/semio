@@ -50,7 +50,7 @@ pub(super) async fn finish_exchange<PA: PluginApp>(
     state.typed_output=Some(typed_output);state.typed_leftover=typed_leftover;
     if let Some(operation) = flags.started_typed_operation {
         let mut pumps = 0;
-        while pumps < TYPED_OPERATION_REPLY_LEFTOVER_PUMPS && state.typed_leftover.as_ref().is_none_or(|leftover| leftover.operation != operation) && state.typed_output.as_mut().expect("retained actual typed output").typed_operation_pages==0 && !state.typed_output.as_mut().expect("retained actual typed output").ownership_receipt_pending() {
+        while pumps < TYPED_OPERATION_REPLY_LEFTOVER_PUMPS && state.typed_leftover.as_ref().is_none_or(|leftover| leftover.operation != operation) && state.typed_output.as_mut().expect("retained actual typed output").typed_operation_pages==0 && state.typed_output.as_ref().expect("retained actual typed output").original_effect.is_none() && !state.typed_output.as_mut().expect("retained actual typed output").ownership_receipt_pending() {
             let (more, leftover) = with_instances_original_mut(runtime, |list| {
                 let mut instance = find_instance(list, instance_id)?;
                 if !instance.app.has_runnable_typed_operations() {
@@ -62,6 +62,7 @@ pub(super) async fn finish_exchange<PA: PluginApp>(
             .await?;
             let Some(more) = more else { break };
             let typed_output=state.typed_output.as_mut().expect("retained actual typed output");
+            typed_output.original_effect=more.original_effect;
             typed_output.original_receiving=more.original_receiving;
             typed_output.constructor_receipt=more.constructor_receipt;
             typed_output.preparation_receipt=more.preparation_receipt;
@@ -124,6 +125,7 @@ pub(super) async fn finish_exchange<PA: PluginApp>(
         tool_run_receipt: typed_output.tool_run_receipt,
         frames:std::mem::take(&mut state.frame_bytes),
         effects:std::mem::take(&mut state.effects),
+        original_effect:typed_output.original_effect,
         events:std::mem::take(&mut state.events),
         command_terminal_fault,
         presence_pending,

@@ -11,6 +11,6 @@ trap 'kill $server' EXIT
 sleep 1
 for row in "$@"; do
   name="${row%%:*}"; rest="${row#*:}"; steps="${rest%%:*}"; options=""; [ "$rest" = "$steps" ] || options="${rest#*:}"
-  "$bun" "$ticket/🧪️remodel-live-journey/📜️journey.mjs" --url http://127.0.0.1:60355/ --keep-server --steps "$steps" --out "$out/$name" $options > "$out/$name.log" 2>&1
+  "$bun" "$ticket/🧪️remodel-live-journey/📜️journey.mjs" --url http://127.0.0.1:60355/ --keep-server --packed --steps "$steps" --out "$out/$name" $options > "$out/$name.log" 2>&1
   echo "== $name $(date +%T)"; grep -E '^(PASSED|FAILED|SKIPPED|DEFECT)' "$out/$name.log" | cut -c1-400
 done

@@ -1,0 +1,5 @@
+[
+  { "declared": false, "domain": null, "expected": [] },
+  { "declared": true, "domain": null, "expected": ["setHover", "setHover"] },
+  { "declared": false, "domain": "assets", "expected": ["component", "instance"] }
+]

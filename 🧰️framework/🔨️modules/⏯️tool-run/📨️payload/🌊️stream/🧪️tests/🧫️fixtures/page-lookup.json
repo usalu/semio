@@ -1,0 +1,47 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "source": "complete",
+      "index": 0,
+      "budget": "short",
+      "available": false,
+      "length": null
+    },
+    {
+      "source": "complete",
+      "index": 0,
+      "budget": "exact",
+      "available": true,
+      "length": 65536
+    },
+    {
+      "source": "complete",
+      "index": 7,
+      "budget": "exact",
+      "available": true,
+      "length": 21396
+    },
+    {
+      "source": "complete",
+      "index": 8,
+      "budget": "unlimited",
+      "available": false,
+      "length": null
+    },
+    {
+      "source": "captured",
+      "index": 0,
+      "budget": "exact",
+      "available": true,
+      "length": 65536
+    },
+    {
+      "source": "captured",
+      "index": 1,
+      "budget": "unlimited",
+      "available": false,
+      "length": null
+    }
+  ]
+}

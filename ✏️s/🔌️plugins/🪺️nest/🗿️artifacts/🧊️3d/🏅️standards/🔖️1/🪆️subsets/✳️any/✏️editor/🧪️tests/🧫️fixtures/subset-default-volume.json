@@ -1,0 +1,8 @@
+[
+  {"kind":"box","dimensions":[10,20,30],"quantity":1,"expected":6000},
+  {"kind":"box","dimensions":[10,20,30],"quantity":0,"expected":1},
+  {"kind":"box","dimensions":[10,20,30],"quantity":1,"existing":42,"expected":42},
+  {"kind":"cylinder","dimensions":[2,10],"quantity":1,"expected":125.66370614359172},
+  {"kind":"part","dimensions":[10,20,30],"quantity":1,"expected":6000},
+  {"kind":"none","dimensions":[],"quantity":0,"expected":1}
+]

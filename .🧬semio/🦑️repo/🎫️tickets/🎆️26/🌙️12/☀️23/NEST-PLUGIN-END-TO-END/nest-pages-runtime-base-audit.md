@@ -1,0 +1,3 @@
+# Nest Pages runtime base audit
+
+Narrow static source inspection found no concrete additional root-relative Nest mount blocker. The browser child constructs its worker relative to `import.meta.url` (`🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🧵️child/🟦️.ts:69`); packed core parts and manifest are resolved against a base (`.../📦️distribution/🗜️packed/📥️loader/🟦️.ts:101,244–266`). The root-relative cache key at line 103 is a Cache API identity, not a network request. This is a bounded source audit, not proof of all runtime requests; the installed pages still need the pending real browser verification.

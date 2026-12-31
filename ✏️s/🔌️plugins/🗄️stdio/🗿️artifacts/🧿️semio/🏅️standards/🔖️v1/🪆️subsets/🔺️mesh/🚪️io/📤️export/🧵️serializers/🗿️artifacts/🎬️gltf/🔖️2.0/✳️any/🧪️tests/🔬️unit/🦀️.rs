@@ -57,7 +57,7 @@ async fn empty_positions_is_a_hard_error_not_a_fabricated_accessor() {
 #[semio_framework_async_macros::async_test]
 async fn material_texture_refs_resolve_actual_image_sources_and_refuse_dangling_ids() {
     let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../../../../../../🧪️tests/🧫️fixtures/📸️snapshot/🎨️material-textures/🔣️.json")).unwrap();
-    let source = GltfSnapshot { schema: STDIO_GLTF_DOCUMENT_SCHEMA.into(), document: semio_framework_pack_json::from_json_str(&fixture["gltf"].to_string(), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap(), buffers: Vec::new(), source_form: GltfSourceForm::Json };
+    let source = GltfSnapshot { schema: STDIO_GLTF_DOCUMENT_SCHEMA.into(), document: semio_framework_pack_json::from_json_str(&fixture["gltf"].to_string(), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap(), buffers: Vec::new(), source_form: GltfSourceForm::Json, omitted_opaque_glb_chunks: false };
     let imported = ::semio_framework_async::poll::resolve_ready(SemioMeshFromGltf::deserialize(&source)).unwrap();
     assert_eq!(imported.materials[0].base_color_texture.as_deref(), fixture["bindings"]["baseColorTexture"].as_str());
     assert_eq!(imported.materials[0].metallic_roughness_texture.as_deref(), fixture["bindings"]["metallicRoughnessTexture"].as_str());
@@ -93,7 +93,7 @@ async fn current_gltf_round_trip_loses_sampler_and_alternate_uv_binding() {
     document["samplers"] = serde_json::json!([{ "wrapS": case["input"]["wrapS"], "wrapT": case["input"]["wrapT"] }]);
     document["textures"][0]["sampler"] = serde_json::json!(0);
     document["materials"][0]["pbrMetallicRoughness"]["baseColorTexture"]["texCoord"] = case["input"]["texCoord"].clone();
-    let source = GltfSnapshot { schema: STDIO_GLTF_DOCUMENT_SCHEMA.into(), document: semio_framework_pack_json::from_json_str(&document.to_string(), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap(), buffers: Vec::new(), source_form: GltfSourceForm::Json };
+    let source = GltfSnapshot { schema: STDIO_GLTF_DOCUMENT_SCHEMA.into(), document: semio_framework_pack_json::from_json_str(&document.to_string(), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap(), buffers: Vec::new(), source_form: GltfSourceForm::Json, omitted_opaque_glb_chunks: false };
     assert_eq!(source.document.samplers[0].wrap_s, case["input"]["wrapS"].as_u64().unwrap());
     assert_eq!(source.document.materials[0].pbr_metallic_roughness.as_ref().unwrap().base_color_texture.as_ref().unwrap().tex_coord, 1);
     let mesh = ::semio_framework_async::poll::resolve_ready(SemioMeshFromGltf::deserialize(&source)).unwrap();

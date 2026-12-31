@@ -1,0 +1,9 @@
+# Streamed release cache writes
+
+The published site worker used to call `Response.arrayBuffer()` on every successful network clone before writing the immutable asset cache. Path-keyed entries now stream their cloned body to Cache Storage. Content-keyed entries still buffer and verify their exact published SHA-256 prefix before admission. Both branches retain the existing MIME header and cache-write failure behavior.
+
+The neutral `acceptance/release-cache-stream.fixture.json` covers an ordinary path, a correct content-keyed asset, corrupted bytes and Cache Storage refusing a write. Independent Node SHA-256 creates the content authority for the generated worker. With the old mounted worker the first path took one explicit full buffer where the fixture expects zero, in `20261230T163659843Z-70328-p01te7`. After the correction the generated-worker and release-reply tests passed. The wider release checks passed 26 tests and 252 assertions in `20261230T163750146Z-72432-zxja5s`. A controlled cache rejection keeps the online response readable and reports that path unavailable offline. The source-cut guard now checks both this change and the saved-version recovery wiring.
+
+The test runs the actual generated worker in a VM against the standard Fetch and stream implementations and a controlled Cache Storage double. It does not measure browser-internal allocations, real quota pressure, byte reclamation, or BEM offline behavior on a candidate.
+
+The quota fixture now refuses the cache write before reading its request body. It first showed that the abandoned cache branch was never cancelled (`20261230T164246136Z-85478-mxjieg`). The worker cancels this branch while the original online response can complete. All three generated-worker tests and 33 assertions passed in `20261230T164300242Z-86251-c13nxo`. Candidate browser quota behavior is pending.

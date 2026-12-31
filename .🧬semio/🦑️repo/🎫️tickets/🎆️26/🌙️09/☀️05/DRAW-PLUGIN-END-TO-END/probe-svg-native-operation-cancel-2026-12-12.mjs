@@ -5,62 +5,61 @@ import {createRequire} from "node:module";
 import {resolve,join} from "node:path";
 import {openCommandForm} from "./command-panel-28.mjs";
 import {largeRaster} from "./large-raster-browser.mjs";
+import {preflightPagesPinV1,navigatePagesReleaseV1} from "./pages-smoke-pin-dec30.mjs";
+import {readDocumentExportBandsV1} from "./draw-export-band.mjs";
 const root=resolve("✏️s/🔌️plugins/🖍️draw/🧪️tests/🌐️browser"),require=createRequire(join(root,"🟦️.mjs"));
 const {repoCacheDirectory}=require(resolve("🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/📍️path/🟦️.ts"));
 process.env.PLAYWRIGHT_BROWSERS_PATH??=repoCacheDirectory(process.cwd(),"tools","ms-playwright");
-const {chromium}=require("playwright"),url=new URL(process.argv[2]),out=resolve(process.argv[3]);url.searchParams.set("plugin","draw");const locale=process.argv[5];assert(["en","de"].includes(locale));url.searchParams.set("lang",locale);mkdirSync(out,{recursive:true});
-const report={url:url.href,observations:[],downloads:[],errors:[],outcome:"incomplete"};const save=()=>writeFileSync(join(out,"report.json"),JSON.stringify(report,null,2));
-report.receipt=await fetch(new URL("🔌️plugin-modules/🖍️draw/🧾️receipt.json".split("/").map(encodeURIComponent).join("/"),url.origin)).then(r=>r.json()).then(r=>r.wasmSha256);assert.match(process.argv[4]??"",/^[a-f0-9]{64}$/);assert.equal(report.receipt,process.argv[4]);
+const {chromium}=require("playwright");
+const [origin,output,expectedWasm,locale,releaseVersion,manifestSha256]=process.argv.slice(2);
+assert(origin && output && ["en","de"].includes(locale) && [expectedWasm,releaseVersion,manifestSha256].every(value=>/^[a-f0-9]{64}$/u.test(value??"")), "Expected origin, output, component SHA-256, locale, release version and manifest SHA-256");
+const url=new URL(origin),out=resolve(output);
+assert(url.pathname.endsWith("/"));
+url.searchParams.set("plugin","draw");
+url.searchParams.set("lang",locale);
+mkdirSync(out,{recursive:true});
+const report={url:url.href,releaseVersion,manifestSha256,observations:[],downloads:[],errors:[],outcome:"incomplete"};
+const save=()=>writeFileSync(join(out,"report.json"),JSON.stringify(report,null,2));
+const receiptUrl=new URL("🔌️plugin-modules/🖍️draw/🧾️receipt.json".split("/").map(encodeURIComponent).join("/"),url);
+const checkPin=async()=>{
+ const pin=await preflightPagesPinV1(url.href,releaseVersion,fetch,{manifestSha256});
+ const response=await fetch(receiptUrl,{cache:"no-store",redirect:"error",signal:AbortSignal.timeout(15000)});
+ assert(response.ok,"Could not read the Draw component receipt");
+ report.receipt=(await response.json()).wasmSha256;
+ assert.equal(report.receipt,expectedWasm,"Draw component changed");
+ return pin;
+};
+const pin=await checkPin();
 const browser=await chromium.launch({headless:true,args:["--use-angle=swiftshader","--enable-unsafe-swiftshader","--enable-unsafe-webgpu"]});
 let page;
 try{
- page=await browser.newPage({locale,viewport:{width:1600,height:1000},acceptDownloads:true});page.on("download",d=>{report.downloads.push({at:Date.now(),name:d.suggestedFilename()});save();});page.on("pageerror",e=>report.errors.push(String(e)));
- await page.goto(url.href,{waitUntil:"domcontentloaded",timeout:60000});await page.waitForFunction(()=>document.documentElement.dataset.semioOsReady||document.documentElement.dataset.semioOsError,undefined,{timeout:90000});assert(await page.evaluate(()=>document.documentElement.dataset.semioOsReady));
+ page=await browser.newPage({locale,viewport:{width:1600,height:1000},acceptDownloads:true,serviceWorkers:"block"});page.on("download",d=>{report.downloads.push({at:Date.now(),name:d.suggestedFilename()});save();});page.on("pageerror",e=>report.errors.push(String(e)));
+ await page.routeWebSocket(address=>address.host===url.host&&address.searchParams.has("token"),()=>undefined);
+ await navigatePagesReleaseV1(page,url.href,pin,"draw-export-cancellation");await page.waitForFunction(()=>document.documentElement.dataset.semioOsReady||document.documentElement.dataset.semioOsError,undefined,{timeout:90000});assert.equal(await page.evaluate(()=>document.documentElement.dataset.semioOsReady),"draw");
  const status=page.locator("[id=\"drawing-composite\"] [data-slot=\"engagement-status\"]");const show=async()=>{if(!await status.isVisible().catch(()=>false))await page.locator("[id^=\"framework.window.\"][id$=\".engagement.toggle\"]").first().click({timeout:15000});};const layers=async()=>{const text=await status.textContent().catch(()=>"");return Number(text?.match(/(\d+) (?:layers?|Ebenen?) ·/)?.[1]??-1);};await show();
- await page.locator("[id=\"playground.navbar.fixture\"]").click();await page.getByRole("option",{name:locale==="de"?"Leere Zeichnung":"Blank Drawing",exact:true}).click();await page.waitForTimeout(1000);await show();
+ await page.locator("[id=\"playground.navbar.fixture\"]").click();await page.getByRole("option",{name:locale==="de"?"Leere Zeichnung":"Blank Drawing",exact:true}).click();await show();
+ await page.waitForFunction(()=>/^0 (?:layers?|Ebenen?) ·/.test(document.querySelector('[id="drawing-composite"] [data-slot="engagement-status"]')?.textContent?.trim()??""),undefined,{timeout:60000});
  const raster=await largeRaster("png",384);report.fixture={bytes:raster.buffer.length,width:raster.raster.width,height:raster.raster.height};const add=await openCommandForm(page,"addLayer");await add.arg("kind").click();await page.getByRole("option",{name:locale==="de"?"Bild":"Image",exact:true}).click();const chooser=page.waitForEvent("filechooser",{timeout:30000});await add.execute.click();await (await chooser).setFiles({name:raster.name,mimeType:raster.mimeType,buffer:raster.buffer});
  const limit=Date.now()+100000;while(Date.now()<limit&&await layers()!==1)await page.waitForTimeout(250);report.importedLayers=await layers();assert.equal(report.importedLayers,1,"image layer not admitted");
  const form=await openCommandForm(page,"exportDocument");await form.arg("format").click();await page.getByRole("option",{name:"SVG",exact:true}).click();
 
- const running = async () => page.evaluate(() => Array.from(document.querySelectorAll('button[id$=".cancel"]')).flatMap(button => {
-   const match = /framework\.operation\.([0-9a-f]{16})\.cancel$/u.exec(button.id);
-   if (!match || !button.getClientRects().length) return [];
-   const key = button.id.slice(0, -".cancel".length);
-   const group = document.getElementById(key) ?? button.closest("[aria-label]");
-   if (!group || group === button) return [];
-   const bar = group.querySelector('[role="progressbar"]');
-   return [{ key, id: button.id, operation: match[1], label: group.getAttribute("aria-label") ?? "", status: group.textContent?.trim() ?? "", progress: bar?.getAttribute("aria-valuenow") ?? null, enabled: !button.disabled }];
- }));
- const mountLayers = async () => {
-   const panel = page.locator('[data-slot="panel"][id="framework.panelTab.framework.panel.artifact"]').first();
-   if (!await panel.isVisible()) await page.locator('button[id="framework.panel.artifact"]').first().click({ timeout: 15000 });
-   await panel.waitFor({ state: "visible", timeout: 15000 });
- };
- await mountLayers();
+ const running = () => page.evaluate(readDocumentExportBandsV1);
  const prior = new Set((await running()).map(row => row.id));
- if (!await form.execute.isVisible()) {
-   const resumed = await openCommandForm(page, "exportDocument");
-   await resumed.arg("format").click();
-   await page.getByRole("option", { name: "SVG", exact: true }).click();
- }
- const title = locale === "de" ? "Zeichnung exportieren" : "Export Drawing";
  const localCancel = locale === "de" ? "Abbrechen" : "Cancel";
  report.exportStarted = Date.now();
  await form.execute.click({ timeout: 15000 });
- await mountLayers();
- report.layersPanelMounted = true;
  const deadline = Date.now() + 30000;
  let owner;
  let initial;
  while (Date.now() < deadline && report.downloads.length === 0) {
-   const matching = (await running()).filter(row => !prior.has(row.id) && row.label === title);
+   const matching = (await running()).filter(row => !prior.has(row.id));
    assert(matching.length < 2, "Two new matching export owners");
    if (matching.length) {
      const next = matching[0];
      report.observations.push(next);
      initial ??= next;
      assert.equal(next.id, initial.id, "Running task was replaced before cancellation");
-     if (next.enabled && ((next.progress !== null && next.progress !== initial.progress) || next.status !== initial.status)) {
+     if (next.enabled && ((next.progress !== null && next.progress !== initial.progress) || next.status !== initial.status || next.progressText !== initial.progressText)) {
        owner = next;
        break;
      }
@@ -96,6 +95,7 @@ try{
  assert.equal(late, null, "Cancelled export delivered a late download");
  assert.equal(report.downloads.length, 0);
  assert.equal(report.errors.length, 0);
+ await checkPin();
  report.outcome = "cancelled-exact-operation";
  await page.screenshot({ path: join(out, "state.png") });
 } catch(error) {

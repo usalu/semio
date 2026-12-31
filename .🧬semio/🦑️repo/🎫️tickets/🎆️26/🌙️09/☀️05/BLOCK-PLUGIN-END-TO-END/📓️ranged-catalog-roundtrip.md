@@ -1,0 +1,17 @@
+# Ranged Block to Puzzle catalog round trip
+
+The browser catalog picker walks stored ZIP32 framing through bounded ranges and verifies member CRCs in 64 KiB windows before staging any owner. The contiguous reader shares the same directory rules. Both readers accept the native data descriptor and validate local and central entry identity, boundaries and exact payloads. GLB validation reads bounded windows around its container headers. The picker preserves the manifest verbatim and stages immutable slices of the selected file. It reports validation and staging progress, observes cancellation between reads, and rejects late corruption before any model is pinned.
+
+Block’s browser retained catalog export now consumes the same revision-bound byte-reference authority by range. The existing ZIP stream writes 4 KiB stored segments and the data descriptor rather than assembling each model. Admission prices exact ZIP record sizes including descriptors, and the archive keeps its 3 MiB aggregate budget. Download publication still requires the live actor revision and a successful sink close.
+
+- The original whole-file read reproduced in `20261230T181450374Z-78380-oj2dk1`. The final ZIP and picker suites passed nine tests in `20261230T181727690Z-15783-gvq24l`. They cover independent fflate ZIPs, late corruption, comments, native descriptors and cancellation.
+- The eight export tests passed in `20261230T182026441Z-52492-3bvmwl`, including exact archive framing and overflow, snapshot change, cancellation, and a 1.44 MB retained GLB with reads no wider than 64 KiB and writes no wider than 4 KiB.
+- The connected browser components streamed the 819,824-byte retained GLB through the real byte-tree reader, decoded the resulting ZIP through the ordinary picker, and recovered the identical original member and 19,169-byte BRep carrier. Noble verified the stored page hashes and Python independently verified the ZIP CRC, exact manifest, descriptor flags and exact GLB in `20261230T182246599Z-81671-hh00wj`. Authority and staging callbacks were controlled by the harness. The scoped TypeScript closure passed in `20261230T182253790Z-83115-7nm2dk`.
+
+Standalone large BRep import still requires separate work. The [NaturalSource seam](📓️natural-source-brep-seam.md) identifies the existing signed paged file intake and the remaining custody and atomic source-attached preview publication. The [Pack-limit decoder](📓️brep-pack-limit-cause.md) and [tetrahedral pcurve routing](📓️tetra-pcurve-picker.md) have focused independent fixture evidence. Their native and mounted checks remain unrun.
+
+The final combined catalog test run passed all 17 tests in `20261230T182342763Z-93993-7k2ku2`. All three installed Pages variants returned HTTP 200 on the earlier receipt in `20261230T182332391Z-91649-w4taqs`.
+
+The larger renderer type pass surfaced in-flight multi-cut sphere changes with unresolved joint producer and section registration contracts. The new catalog modules passed the focused type closure. A fresh complete Block/Puzzle build and mounted verification still await the capacity-conditioned supervisor.
+
+The live picker again uses directory-first ranges after a shared edit restored the whole-archive copy. The strengthened browser picker suite passed all 16 cases in 20261230T190819037Z-33677-76vll0. The just-restored reader recovered the same exact GLB and BRep in 20261230T190850005Z-35398-7ib126. [GLB and ZIP range verification](📓️ranged-glb-picker.md).

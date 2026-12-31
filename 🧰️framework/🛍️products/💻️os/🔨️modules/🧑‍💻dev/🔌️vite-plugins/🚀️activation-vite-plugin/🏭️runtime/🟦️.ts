@@ -254,7 +254,6 @@ export function activateServer(server: ActivationServer, options: ActivationVite
   const prepared = (root: string, id: string): boolean => preparedComponentVerdict(stagedComponentFacts(root, id, sourceRoot), {}).kind === "prepared";
   const served = async (id: string, signal?: AbortSignal): Promise<boolean> => {
     const component = options.components.find((row) => row.pluginId === id)!;
-    if (explicitlyStored(component)) return true;
     if (!prepared(options.moduleRoot, id) || !existsSync(join(options.receiptDirectory, ACTIVATION_RECEIPT_FILE))) return false;
     const receipt = readActivationReceipt(options.receiptDirectory);
     if (options.instance && (receipt.variant !== options.instance.variant || receipt.profile !== options.instance.profile)) return false;

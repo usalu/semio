@@ -82,6 +82,8 @@
       },
       "label": "Strip",
       "grainDegrees": 90.0
-    }
+    },
+    "placements": [],
+    "counterpartSources": []
   }
 }

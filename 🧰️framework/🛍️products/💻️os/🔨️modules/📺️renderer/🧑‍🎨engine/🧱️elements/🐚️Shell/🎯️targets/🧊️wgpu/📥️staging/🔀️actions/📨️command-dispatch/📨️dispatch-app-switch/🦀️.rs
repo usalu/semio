@@ -138,15 +138,23 @@ impl<'ctx> ActionsCtx<'ctx> {
                 semio_framework::manifest::CommandOwnerAddress::Plugin { plugin_id } | semio_framework::manifest::CommandOwnerAddress::App { plugin_id, .. } | semio_framework::manifest::CommandOwnerAddress::Mode { plugin_id, .. } => plugin_id,
                 semio_framework::manifest::CommandOwnerAddress::Os => return Err("os commands must be dispatched by the shell".into()),
             };
+            let live = self.docs.activation_owner(|live| same_session(live, &session))
+                .filter(|live| self.plugins.space_mode || self.docs.is_primary_session(live))
+                .ok_or("command has no mounted app owner")?;
+            if &live.plugin_id != owner_plugin_id {
+                return Err("command is not declared by its owner".into());
+            }
+            let active_mode = live.view_state.active_mode_id.as_deref().unwrap_or(&live.app.default_mode_id);
             let definition = match &invocation.address.owner {
                 semio_framework::manifest::CommandOwnerAddress::Plugin { .. } => self.plugins.plugins.iter().find(|entry| entry.plugin_id == *owner_plugin_id).and_then(|entry| entry.manifest.commands.iter().find(|command| command.id == invocation.address.command_id)),
-                semio_framework::manifest::CommandOwnerAddress::App { app_id, .. } if app_id == &session.app.id => session.app.commands.iter().find(|command| command.id == invocation.address.command_id),
-                semio_framework::manifest::CommandOwnerAddress::Mode { app_id, mode_id, .. } if app_id == &session.app.id => session.app.modes.iter().find(|mode| &mode.id == mode_id).and_then(|mode| mode.commands.iter().find(|command| command.id == invocation.address.command_id)),
+                semio_framework::manifest::CommandOwnerAddress::App { app_id, .. } if app_id == &live.app.id => live.app.commands.iter().find(|command| command.id == invocation.address.command_id),
+                semio_framework::manifest::CommandOwnerAddress::Mode { app_id, mode_id, .. } if app_id == &live.app.id && mode_id == active_mode => live.app.modes.iter().find(|mode| &mode.id == mode_id).and_then(|mode| mode.commands.iter().find(|command| command.id == invocation.address.command_id)),
                 _ => None,
-            };
-            if definition.is_some_and(|command| !semio_framework::manifest::command_host_ingress_available(command.required_host_ingress, None)) {
+            }.ok_or("command is not declared by its owner")?;
+            if !semio_framework::manifest::command_host_ingress_available(definition.required_host_ingress, None) {
                 return Err("command host ingress unavailable".into());
             }
+            let shell_command = definition.kind == semio_framework::ActionKind::Shell;
             let mut live_view_state = match view {
                 Some(view) => view,
                 None => {
@@ -166,7 +174,12 @@ impl<'ctx> ActionsCtx<'ctx> {
                     }
                 }
             };
-            if matches!(invocation.address.command_id.as_str(), semio_framework::SAVE_ARTIFACT_FILE_ACTION_ID | semio_framework::OPEN_ARTIFACT_FILE_ACTION_ID) {
+            if matches!(&invocation.address.owner, semio_framework::manifest::CommandOwnerAddress::App { .. })
+                && (matches!(invocation.address.command_id.as_str(), semio_framework::SAVE_ARTIFACT_FILE_ACTION_ID | semio_framework::OPEN_ARTIFACT_FILE_ACTION_ID)
+                    || cfg!(not(target_arch = "wasm32")) && (
+                        matches!(invocation.address.command_id.as_str(), semio_framework::manifest::EXPORT_ARTIFACT_DOCUMENT_ACTION_ID | semio_framework::manifest::IMPORT_ARTIFACT_DOCUMENT_ACTION_ID)
+                        || shell_command && matches!(invocation.address.command_id.as_str(), semio_framework::manifest::EXPORT_MEDIA_FILE_ACTION_ID | semio_framework::manifest::EXPORT_SNAPSHOT_FILE_ACTION_ID)
+                    )) {
                 let args = (!invocation.arguments.is_empty()).then(|| semio_framework_value::DslValue::Object(invocation.arguments.iter().map(|(key, value)| (key.clone(), value.clone())).collect()));
                 let owner = Some((session.plugin_id.clone(), session.instance_id));
                 return self.dispatch_action_for_owner(ActionDescriptor { controller_id: session.app.controller_id.clone(), action: invocation.address.command_id.clone(), args }, owner).await;

@@ -1,0 +1,11 @@
+{
+  "retired": {
+    "dispatches": 0,
+    "notices": 0,
+    "switchActive": false
+  },
+  "stable": {
+    "notices": 1,
+    "switchActive": true
+  }
+}

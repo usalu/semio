@@ -37,6 +37,24 @@ pub fn directory(unit_root: &Path) -> PathBuf {
     store.parent().unwrap_or(store).join(word("controlDirectory")).join(store.file_name().unwrap_or_default())
 }
 
+fn prepare_control(unit_root: &Path, locks: &Path) -> bool {
+    let Some(store) = unit_root.parent() else { return false; };
+    let Some(partition) = store.parent() else { return false; };
+    if ![partition, store, unit_root].iter().all(|path| path.symlink_metadata().is_ok_and(|metadata| metadata.is_dir())) { return false; }
+    let Some(control) = locks.parent() else { return false; };
+    if control.parent() != Some(partition) { return false; }
+    match std::fs::create_dir(control) {
+        Ok(()) => (),
+        Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => (),
+        Err(_) => return false,
+    }
+    if !control.symlink_metadata().is_ok_and(|metadata| metadata.is_dir()) { return false; }
+    match locks.symlink_metadata() {
+        Ok(metadata) => metadata.is_dir(),
+        Err(error) => error.kind() == std::io::ErrorKind::NotFound,
+    }
+}
+
 /// 🪪️ The phase the claim holder publishes so a waiter can name it.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Phase { pub pid: u64, pub phase: String, pub at_ms: u64 }
@@ -105,18 +123,23 @@ pub fn request(unit_root: &Path, rule_for: &dyn Fn(u64) -> Rule, language: &str,
         (ports.report)(&say(name, language, &all.iter().map(|(key, value)| (*key, value.clone())).collect::<Vec<_>>()));
     };
     let cooled = COOLING.lock().map_or(None, |map| map.get(unit_root).copied());
-    if cooled.is_some_and(|at| (ports.now)().saturating_sub(at) < number("cooldownMilliseconds")) || stamp_fresh(read_stamp(&locks), (ports.now)(), first.free_bytes, &rule) { return finish(Outcome::Cooling, first.free_bytes); }
+    if cooled.is_some_and(|at| (ports.now)().saturating_sub(at) < number("cooldownMilliseconds")) { return finish(Outcome::Cooling, first.free_bytes); }
     say_line("reclaimDue", &[("free", gib(first.free_bytes))]);
     let mut announced = false;
     let mut last_waiting: Option<u64> = None;
     let cancel = || -> std::result::Result<(), Cancelled> { if (ports.cancelled)() { say_line("reclaimCancelled", &[]); Err(Cancelled) } else { Ok(()) } };
     let proceed = |reason: &str, free: u64| -> std::result::Result<Result, Cancelled> { say_line("reclaimProceeding", &[("reason", say(reason, language, &[])), ("free", gib(free))]); Ok(Result { outcome: Outcome::Proceeded, available_bytes: free, freed_bytes: 0 }) };
     let wait_start = (ports.now)();
+    let mut stamp_checked = false;
     let claim = loop {
         cancel()?;
-        if !locks.parent().and_then(|path| path.symlink_metadata().ok()).is_some_and(|metadata| metadata.is_dir()) {
+        if !prepare_control(unit_root, &locks) {
             say_line("reclaimProceeding", &[("reason", say("reclaimReasonUnavailable", language, &[])), ("free", gib(first.free_bytes))]);
             return finish(Outcome::Unavailable, first.free_bytes);
+        }
+        if !stamp_checked {
+            stamp_checked = true;
+            if stamp_fresh(read_stamp(&locks), (ports.now)(), first.free_bytes, &rule) { return finish(Outcome::Cooling, first.free_bytes); }
         }
         if let Some(claim) = (ports.claim)(&locks) { break claim; }
         let waited = (ports.now)().saturating_sub(wait_start);

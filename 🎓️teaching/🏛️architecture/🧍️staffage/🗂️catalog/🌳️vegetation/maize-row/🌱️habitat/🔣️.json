@@ -1,0 +1,639 @@
+{
+  "$schema": "../../../../🧬️schema/🌱️habitat/🔣️.json",
+  "version": "semio.staffage-habitat/v1",
+  "habitat": {
+    "asset": "maize-row",
+    "species": "Zea mays L.",
+    "family": "Poaceae",
+    "habit": "annual",
+    "origin": {
+      "en": "Cultivated region of origin: domesticated in southern Mexico; no wild form. Grown worldwide where summers are warm.",
+      "de": "Herkunftsgebiet der Kultur: in Südmexiko domestiziert; keine Wildform. Weltweit angebaut, wo die Sommer warm sind."
+    },
+    "climate": {
+      "hardinessC": -45.6,
+      "chillDays": 0,
+      "coldestMonthC": 30,
+      "warmthK": 1500,
+      "warmestMonthC": [
+        14.5,
+        36.0
+      ],
+      "precipitationMm": [
+        500,
+        2500
+      ],
+      "limitC": -2
+    },
+    "site": {
+      "light": "full-sun",
+      "moisture": "fresh",
+      "soil": {
+        "en": "Deep, warm, well-drained fertile loam",
+        "de": "Tiefgründiger, warmer, durchlässiger, fruchtbarer Lehm"
+      },
+      "ph": [
+        5.5,
+        7.5
+      ],
+      "elevationM": [
+        0,
+        3300
+      ],
+      "spacingM": 0.2,
+      "notes": {
+        "en": "Sow in blocks of several rows so wind pollination works; high water demand at tasseling.",
+        "de": "In Blöcken aus mehreren Reihen säen, damit die Windbestäubung gelingt; hoher Wasserbedarf beim Fahnenschieben."
+      }
+    },
+    "regions": [
+      {
+        "id": "origin-mexico",
+        "title": {
+          "en": "Southern Mexico (origin)",
+          "de": "Südmexiko (Ursprung)"
+        },
+        "kind": "cultivated",
+        "ring": [
+          [
+            -106.0,
+            22.0
+          ],
+          [
+            -104.0,
+            18.0
+          ],
+          [
+            -97.0,
+            15.5
+          ],
+          [
+            -92.0,
+            14.5
+          ],
+          [
+            -90.0,
+            17.0
+          ],
+          [
+            -94.0,
+            19.0
+          ],
+          [
+            -97.0,
+            22.0
+          ],
+          [
+            -101.0,
+            23.0
+          ]
+        ]
+      },
+      {
+        "id": "cultivated-north-america",
+        "title": {
+          "en": "Corn belt and eastern North America",
+          "de": "Maisgürtel und östliches Nordamerika"
+        },
+        "kind": "cultivated",
+        "ring": [
+          [
+            -104.0,
+            30.0
+          ],
+          [
+            -97.0,
+            27.0
+          ],
+          [
+            -82.0,
+            28.0
+          ],
+          [
+            -75.0,
+            36.0
+          ],
+          [
+            -70.0,
+            44.0
+          ],
+          [
+            -83.0,
+            46.0
+          ],
+          [
+            -97.0,
+            48.0
+          ],
+          [
+            -104.0,
+            44.0
+          ]
+        ]
+      },
+      {
+        "id": "cultivated-europe",
+        "title": {
+          "en": "Europe",
+          "de": "Europa"
+        },
+        "kind": "cultivated",
+        "ring": [
+          [
+            -9.0,
+            37.0
+          ],
+          [
+            -9.0,
+            44.0
+          ],
+          [
+            -2.0,
+            49.0
+          ],
+          [
+            2.0,
+            51.0
+          ],
+          [
+            9.0,
+            55.0
+          ],
+          [
+            25.0,
+            55.0
+          ],
+          [
+            40.0,
+            52.0
+          ],
+          [
+            40.0,
+            46.0
+          ],
+          [
+            28.0,
+            42.0
+          ],
+          [
+            22.0,
+            37.0
+          ],
+          [
+            12.0,
+            38.0
+          ],
+          [
+            3.0,
+            42.0
+          ],
+          [
+            -2.0,
+            36.0
+          ]
+        ]
+      },
+      {
+        "id": "cultivated-china",
+        "title": {
+          "en": "Eastern China",
+          "de": "Ostchina"
+        },
+        "kind": "cultivated",
+        "ring": [
+          [
+            100.0,
+            23.0
+          ],
+          [
+            112.0,
+            22.0
+          ],
+          [
+            122.0,
+            30.0
+          ],
+          [
+            128.0,
+            43.0
+          ],
+          [
+            124.0,
+            48.0
+          ],
+          [
+            110.0,
+            42.0
+          ],
+          [
+            100.0,
+            34.0
+          ]
+        ]
+      },
+      {
+        "id": "cultivated-south-america",
+        "title": {
+          "en": "Brazil and Argentina",
+          "de": "Brasilien und Argentinien"
+        },
+        "kind": "cultivated",
+        "ring": [
+          [
+            -65.0,
+            -38.0
+          ],
+          [
+            -57.0,
+            -36.0
+          ],
+          [
+            -40.0,
+            -20.0
+          ],
+          [
+            -45.0,
+            -8.0
+          ],
+          [
+            -60.0,
+            -12.0
+          ],
+          [
+            -65.0,
+            -25.0
+          ]
+        ]
+      },
+      {
+        "id": "cultivated-africa",
+        "title": {
+          "en": "Sub-Saharan Africa",
+          "de": "Afrika südlich der Sahara"
+        },
+        "kind": "cultivated",
+        "ring": [
+          [
+            -15.0,
+            8.0
+          ],
+          [
+            0.0,
+            12.0
+          ],
+          [
+            30.0,
+            12.0
+          ],
+          [
+            40.0,
+            8.0
+          ],
+          [
+            40.0,
+            -10.0
+          ],
+          [
+            32.0,
+            -30.0
+          ],
+          [
+            20.0,
+            -33.0
+          ],
+          [
+            14.0,
+            -17.0
+          ],
+          [
+            8.0,
+            4.0
+          ],
+          [
+            -10.0,
+            5.0
+          ]
+        ]
+      }
+    ],
+    "indoor": false,
+    "planting": [
+      {
+        "id": "seed",
+        "title": {
+          "en": "Precision drilling",
+          "de": "Einzelkornsaat"
+        },
+        "meanC": [
+          10,
+          30
+        ],
+        "depthM": 0.05,
+        "stages": [
+          "stubble"
+        ]
+      }
+    ],
+    "calendar": [
+      {
+        "id": "stubble",
+        "title": {
+          "en": "Maize stubble",
+          "de": "Maisstoppeln"
+        },
+        "description": {
+          "en": "The earthed-up ridge with six cut stalk stubs 15 to 30 cm high, pale tan and frayed, brace roots at the base and chopped leaf litter.",
+          "de": "Der angehäufelte Damm mit sechs abgeschnittenen, hellbraunen, ausgefransten Halmstümpfen von 15 bis 30 cm, Stützwurzeln am Grund und gehäckseltem Laub."
+        },
+        "all": [
+          {
+            "kind": "after",
+            "since": "ripe",
+            "days": 60
+          }
+        ],
+        "latest": [
+          {
+            "kind": "day-length",
+            "when": "below",
+            "hours": 10
+          }
+        ]
+      },
+      {
+        "id": "seedling",
+        "title": {
+          "en": "Seedlings",
+          "de": "Auflaufen"
+        },
+        "description": {
+          "en": "Plants 8 to 20 cm: two to four narrow light-green leaves unrolling from a whorl, bare soil between them.",
+          "de": "Pflanzen 8 bis 20 cm: zwei bis vier schmale, hellgrüne Blätter entrollen sich aus einer Tüte, dazwischen offener Boden."
+        },
+        "all": [
+          {
+            "kind": "day-length",
+            "when": "above",
+            "hours": 12.5
+          },
+          {
+            "kind": "mean",
+            "when": "above",
+            "valueC": 13
+          },
+          {
+            "kind": "after",
+            "since": "stubble",
+            "days": 120
+          }
+        ],
+        "latest": [
+          {
+            "kind": "mean",
+            "when": "above",
+            "valueC": 13
+          },
+          {
+            "kind": "after",
+            "since": "stubble",
+            "days": 150
+          }
+        ]
+      },
+      {
+        "id": "leaf-growth",
+        "title": {
+          "en": "Knee-high",
+          "de": "Kniehoch"
+        },
+        "description": {
+          "en": "Plants 0.4 to 0.7 m with five to seven arching leaves in a funnel-shaped whorl, no visible stalk nodes.",
+          "de": "Pflanzen 0,4 bis 0,7 m mit fünf bis sieben überhängenden Blättern in trichterförmiger Tüte, noch keine sichtbaren Halmknoten."
+        },
+        "all": [
+          {
+            "kind": "warmth",
+            "since": "seedling",
+            "baseC": 8,
+            "sumK": 130
+          }
+        ],
+        "latest": [
+          {
+            "kind": "day-length",
+            "when": "below",
+            "hours": 11.3
+          },
+          {
+            "kind": "after",
+            "since": "seedling",
+            "days": 140
+          }
+        ]
+      },
+      {
+        "id": "stem-elongation",
+        "title": {
+          "en": "Shooting",
+          "de": "Schossen"
+        },
+        "description": {
+          "en": "Stalks 1.2 to 1.8 m with visible nodes, eight broad dark-green strap leaves; no tassel or ear yet.",
+          "de": "Halme 1,2 bis 1,8 m mit sichtbaren Knoten, acht breite, dunkelgrüne Bandblätter; noch ohne Fahne und Kolben."
+        },
+        "all": [
+          {
+            "kind": "warmth",
+            "since": "seedling",
+            "baseC": 8,
+            "sumK": 320
+          }
+        ],
+        "latest": [
+          {
+            "kind": "day-length",
+            "when": "below",
+            "hours": 11.3
+          },
+          {
+            "kind": "after",
+            "since": "seedling",
+            "days": 140
+          }
+        ]
+      },
+      {
+        "id": "tasseling",
+        "title": {
+          "en": "Tasseling and silking",
+          "de": "Fahnenschieben und Blüte"
+        },
+        "description": {
+          "en": "Full height 2.5 m; branched straw-green tassels at the top, an ear in green husk at 1 m with a tuft of pale pink-green silk.",
+          "de": "Volle Höhe 2,5 m; verzweigte strohgrüne Fahnen an der Spitze, ein Kolben in grünen Lieschen in 1 m Höhe mit blass rosa-grünem Narbenbüschel."
+        },
+        "all": [
+          {
+            "kind": "warmth",
+            "since": "seedling",
+            "baseC": 8,
+            "sumK": 700
+          }
+        ],
+        "latest": [
+          {
+            "kind": "day-length",
+            "when": "below",
+            "hours": 11.3
+          },
+          {
+            "kind": "after",
+            "since": "seedling",
+            "days": 140
+          }
+        ]
+      },
+      {
+        "id": "milk-ripe",
+        "title": {
+          "en": "Milk ripeness",
+          "de": "Milchreife"
+        },
+        "description": {
+          "en": "Ears swollen to 20 to 25 cm, still in green husks, silk brown and dry; tassels faded to tan; leaves green, lowest ones yellowing.",
+          "de": "Kolben auf 20 bis 25 cm verdickt, noch in grünen Lieschen, Narbenfäden braun und trocken; Fahnen verblasst; Blätter grün, unterste vergilbend."
+        },
+        "all": [
+          {
+            "kind": "warmth",
+            "since": "seedling",
+            "baseC": 8,
+            "sumK": 950
+          }
+        ],
+        "latest": [
+          {
+            "kind": "day-length",
+            "when": "below",
+            "hours": 11.3
+          },
+          {
+            "kind": "after",
+            "since": "seedling",
+            "days": 140
+          }
+        ]
+      },
+      {
+        "id": "ripe",
+        "title": {
+          "en": "Ripe and dry",
+          "de": "Vollreife"
+        },
+        "description": {
+          "en": "Stalks and leaves straw-yellow to tan and rattling dry; ears hang slightly in papery bleached husks, golden kernels showing at the tips.",
+          "de": "Halme und Blätter strohgelb bis hellbraun und raschelnd trocken; Kolben leicht abstehend in papierigen, gebleichten Lieschen, goldgelbe Körner an den Spitzen."
+        },
+        "all": [
+          {
+            "kind": "warmth",
+            "since": "seedling",
+            "baseC": 8,
+            "sumK": 1350
+          }
+        ],
+        "latest": [
+          {
+            "kind": "day-length",
+            "when": "below",
+            "hours": 11.3
+          }
+        ]
+      }
+    ],
+    "authored": "tasseling",
+    "steady": "tasseling",
+    "observations": [
+      {
+        "station": "frankfurt-am-main",
+        "stage": "seedling",
+        "from": 91,
+        "to": 151,
+        "reference": "topagrar-maize"
+      },
+      {
+        "station": "frankfurt-am-main",
+        "stage": "tasseling",
+        "from": 182,
+        "to": 304,
+        "reference": "pladias"
+      },
+      {
+        "station": "frankfurt-am-main",
+        "stage": "ripe",
+        "from": 244,
+        "to": 334,
+        "reference": "ncsu-zea-mays"
+      },
+      {
+        "station": "zurich",
+        "stage": "tasseling",
+        "from": 182,
+        "to": 304,
+        "reference": "pladias"
+      }
+    ],
+    "source": "literature",
+    "estimates": [
+      "climate.chillDays",
+      "climate.warmthK",
+      "climate.precipitationMm",
+      "climate.limitC",
+      "site.moisture",
+      "site.soil",
+      "site.elevationM",
+      "site.spacingM",
+      "site.notes",
+      "planting",
+      "calendar",
+      "climate.coldestMonthC"
+    ],
+    "references": [
+      {
+        "id": "ncsu-zea-mays",
+        "citation": "North Carolina Extension Gardener Plant Toolbox: Zea mays. Hardiness: USDA zones 2a to 11b. Season only (autumn): the window is the whole autumn.",
+        "url": "https://plants.ces.ncsu.edu/plants/zea-mays/"
+      },
+      {
+        "id": "pladias",
+        "citation": "Pladias, Database of the Czech Flora and Vegetation: Zea mays, flowering period July to October.",
+        "url": "https://pladias.cz/en/taxon/data/Zea%20mays"
+      },
+      {
+        "id": "topagrar-maize",
+        "citation": "top agrar: Den richtigen Saattermin finden: Landwirte sollten jetzt die Maisaussaat planen (sowing from a soil temperature of 8 °C).",
+        "url": "https://www.topagrar.com/acker/news/landwirte-sollten-jetzt-die-maisaussaat-planen-20024316.html"
+      },
+      {
+        "id": "ferns-zea-mays",
+        "citation": "Useful Tropical Plants (Ken Fern), citing FAO EcoCrop and others: Zea mays",
+        "url": "https://tropical.theferns.info/viewtropical.php?id=Zea+mays"
+      },
+      {
+        "id": "fao-iraq",
+        "citation": "FAO country pasture profile: Iraq",
+        "url": "https://www.fao.org/4/Y9870E/y9870e07.htm"
+      },
+      {
+        "id": "feedipedia-maize",
+        "citation": "Feedipedia, Maize grain datasheet",
+        "url": "https://www.feedipedia.org/node/556"
+      },
+      {
+        "id": "wipo-cusco",
+        "citation": "WIPO, Reviving a community and saving a culture (Cusco giant white maize)",
+        "url": "https://www.wipo.int/web/ip-advantage/w/stories/reviving-a-community-and-saving-a-culture"
+      }
+    ]
+  }
+}

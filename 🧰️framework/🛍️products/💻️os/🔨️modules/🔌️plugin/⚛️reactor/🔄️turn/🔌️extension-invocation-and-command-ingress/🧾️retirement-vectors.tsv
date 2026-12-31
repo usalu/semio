@@ -1,0 +1,5 @@
+exact-pending	1	17	1	17	0	1	0	0
+exact-closed	1	17	1	17	1	1	1	0
+wrong-lifetime	1	17	2	17	1	0	0	0
+wrong-cursor	1	17	1	18	1	0	0	0
+close-failed	1	17	1	17	1	1	0	1

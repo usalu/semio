@@ -1,0 +1,5 @@
+# Controlled IFC4 wall model above the current depth proof bounds
+
+`IFC4-RAIL-LARGE-CASE.json` adds 12,288 unrelated Cartesian point records and one unrelated property with an apparent wall-solid statement inside an IFC string. The added records precede the authentic solid in both before and after sources. The resulting valid STEP samples exercise input above both the 100,000 UTF-16 code unit and 4,096 STEP record bounds in R339 through R342. They retain the same privately owned IFC4 rectangular wall with declared millimetres, square metres and cubic metres. The companion points and quoted datum stay byte-identical across the edit.
+
+Independent WebIFC `20261230T174426483Z-85421-p4u0ft` passed one test and 26 assertions. It opened both samples, retained all twelve selected mesh triangles, observed 2.8 and 3.5 m vertical spans, checked the five changed quantities and verified the last independently addressed padding point. Only the six named native source rows changed in the expected edit. The neutral case and projection are a controlled stress test and do not establish native editor support for larger authored models or a latency target.

@@ -1,0 +1,11 @@
+{
+  "part": "a",
+  "stock": "board",
+  "partQuantity": 4,
+  "previewCopy": 2,
+  "waitingCopy": 3,
+  "point": [
+    5,
+    5
+  ]
+}

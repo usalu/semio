@@ -1,0 +1,28 @@
+import {expect,test} from "bun:test";
+import {execFileSync} from "node:child_process";
+import {mkdirSync,mkdtempSync,realpathSync,rmSync,writeFileSync} from "node:fs";
+import {tmpdir} from "node:os";
+import {dirname,join} from "node:path";
+import {testPythonV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🧰️toolchain/🟦️.ts";
+import {runLandCliV1} from "../../⌨️command/🟦️.ts";
+import corpus from "./🔣️.json" with {type:"json"};
+
+/** 🐍️ Everything below a folder, read by Python: path, kind and content digest. */
+const traces=(directory:string):unknown=>JSON.parse(execFileSync(testPythonV1()??"python3",["-I","-c","import hashlib,json,os,sys\nr=sys.argv[1]\nprint(json.dumps(sorted([os.path.relpath(os.path.join(d,n),r),hashlib.sha256(open(os.path.join(d,n),'rb').read()).hexdigest() if n in f else 'folder'] for d,s,f in os.walk(r) for n in s+f)))",directory],{encoding:"utf8",env:{...process.env,PYTHONIOENCODING:"utf-8",PYTHONUTF8:"1"}}));
+const put=(file:string,text:string):void=>{mkdirSync(dirname(file),{recursive:true});writeFileSync(file,text);};
+
+test("a dry run of checkout and delete changes nothing in the stage folder and says so in both languages, the same command without it does",async()=>{
+ const root=realpathSync(mkdtempSync(join(tmpdir(),"land-dry-stage-"))),live=join(root,"live"),stage=join(root,"stage"),lines:string[]=[];
+ const run=(words:readonly string[]):Promise<number>=>{lines.length=0;return runLandCliV1(live,[...words],{},line=>lines.push(line),{directory:live,notice:()=>{}});};
+ try{
+  put(join(live,"lib/a.ts"),"export const a=1;\n");put(join(live,"lib/b.ts"),"export const b=1;\n");
+  expect(await run(["checkout",stage,"lib/a.ts"])).toBe(0);
+  put(join(stage,"tree/lib/a.ts"),"export const a=2;\n");
+  const before=traces(root);
+  for(const [language,words] of Object.entries(corpus.words))for(const row of corpus.cases){
+   expect(await run(["--language="+language,"--dry-run",row.command,stage,row.path]),row.command+" "+row.path).toBe(0);
+   expect(lines.join("\n")).toContain(words);expect(traces(root),row.command+" "+row.path).toEqual(before);
+  }
+  for(const row of corpus.cases.slice(-1)){expect(await run([row.command,stage,row.path])).toBe(0);expect(traces(root)).not.toEqual(before);}
+ }finally{rmSync(root,{recursive:true,force:true});}
+},30_000);

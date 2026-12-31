@@ -9,7 +9,14 @@ rm -rf "$out"; mkdir -p "$out"
 server=$!
 trap 'kill $server' EXIT
 sleep 1
-go() { name="$1"; steps="$2"; shift 2; "$bun" "$ticket/🧪️remodel-live-journey/📜️journey.mjs" --url http://127.0.0.1:60355/ --keep-server --steps "$steps" --out "$out/$name" "$@" > "$out/$name.log" 2>&1; echo "== $name $(date +%T)"; grep -E '^(PASSED|FAILED|SKIPPED)' "$out/$name.log" | cut -c1-400; }
+status=0
+go() {
+    name="$1"; steps="$2"; shift 2
+    "$bun" "$ticket/🧪️remodel-live-journey/📜️journey.mjs" --url http://127.0.0.1:60355/ --keep-server --packed --steps "$steps" --out "$out/$name" "$@" > "$out/$name.log" 2>&1 || status=1
+    echo "== $name $(date +%T)"
+    grep -E '^(PASSED|FAILED|SKIPPED)' "$out/$name.log" | cut -c1-400
+}
+go boot boot,shell-not-found
 go large import-large
 go import import
 go toggle import-toggle
@@ -28,5 +35,6 @@ go tools-words tool-presets,tool-guidance,tool-german-panels,tool-accessibility 
 go tools-shell tool-empty-state,tool-reload-notice --shared "$out"
 go tools-retake tool-retake-advice --shared "$out"
 go shell shell-sample,shell-autosave,shell-documents,shell-storage-full,shell-storage-refused,shell-two-tabs,shell-download-500,shell-download-cut,shell-width-768,shell-width-375
-go proof shell-reopen-finished,shell-dismiss-finished,shell-dismiss-aborted,shell-empty-window,shell-reopen-photos,shell-reopen-glb,shell-reopen-hidden
+go proof shell-reopen-finished,shell-reopen-finished-german,shell-dismiss-finished,shell-dismiss-aborted,shell-empty-window,shell-reopen-photos,shell-reopen-glb,shell-reopen-hidden
 sort "$out/server.log" | uniq -c | sort -rn | head -10
+exit "$status"

@@ -1,0 +1,27 @@
+[package]
+workspace = "../../../../../../../../.."
+name = "semio-os-channel-presence"
+version = "0.1.0"
+edition = "2021"
+rust-version.workspace = true
+description = "App channel bounded presence roster and command custody"
+
+[package.metadata.semio]
+role = "framework"
+id = "os-channel-presence"
+
+[package.metadata.semio.rust-source-boundary]
+maxSourceBytes = 262144
+maxSourceFiles = 32
+maxActiveLines = 4000
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-framework-replication-command-ingress = { path = "../../../../../../../../🔨️modules/📡️replication/📡️wire/🎮️command/📥️ingress/📦️packages/🦀️rust" }
+semio-framework-replication-error = { path = "../../../../../../../../🔨️modules/📡️replication/⚠️error/📦️packages/🦀️rust" }
+semio-framework-value = { path = "../../../../../../../../🔨️modules/🌱️value/📦️packages/🦀️rust" }

@@ -1,0 +1,640 @@
+{
+  "$schema": "../../../../🧬️schema/🌱️habitat/🔣️.json",
+  "version": "semio.staffage-habitat/v1",
+  "habitat": {
+    "asset": "hawthorn",
+    "species": "Crataegus monogyna Jacq.",
+    "family": "Rosaceae",
+    "habit": "deciduous",
+    "origin": {
+      "en": "Native to Europe, North Africa and western Asia; the common thorn of hedgerows and scrub.",
+      "de": "Heimisch in Europa, Nordafrika und Westasien; der häufige Dornstrauch der Hecken und Gebüsche."
+    },
+    "climate": {
+      "hardinessC": -34.4,
+      "chillDays": 35,
+      "coldestMonthC": 14,
+      "warmthK": 900,
+      "warmestMonthC": [
+        11,
+        27
+      ],
+      "precipitationMm": [
+        400,
+        2000
+      ],
+      "limitC": -3
+    },
+    "site": {
+      "light": "sun-to-half-shade",
+      "moisture": "dry-to-fresh",
+      "soil": {
+        "en": "Almost any soil, best on calcareous loam",
+        "de": "Fast jeder Boden, am besten kalkhaltiger Lehm"
+      },
+      "ph": [
+        5.5,
+        8.5
+      ],
+      "elevationM": [
+        0,
+        1600
+      ],
+      "spacingM": 6,
+      "notes": {
+        "en": "Very tough: wind, heat, clipping and heavy soils; avoid near orchards where fireblight occurs.",
+        "de": "Sehr robust: Wind, Hitze, Schnitt und schwere Böden; bei Feuerbrandgefahr nicht in Obstbaunähe pflanzen."
+      }
+    },
+    "regions": [
+      {
+        "id": "europe-native",
+        "title": {
+          "en": "Europe, North Africa and Asia Minor",
+          "de": "Europa, Nordafrika und Kleinasien"
+        },
+        "kind": "native",
+        "ring": [
+          [
+            -10,
+            32
+          ],
+          [
+            -9,
+            37
+          ],
+          [
+            -9,
+            43
+          ],
+          [
+            -2,
+            44
+          ],
+          [
+            -5,
+            48
+          ],
+          [
+            1,
+            50
+          ],
+          [
+            -5,
+            50
+          ],
+          [
+            -10,
+            52
+          ],
+          [
+            -10,
+            55
+          ],
+          [
+            -6,
+            58
+          ],
+          [
+            -2,
+            57
+          ],
+          [
+            1,
+            52
+          ],
+          [
+            8,
+            54
+          ],
+          [
+            8,
+            57
+          ],
+          [
+            5,
+            59
+          ],
+          [
+            5,
+            61
+          ],
+          [
+            11,
+            63
+          ],
+          [
+            18,
+            60
+          ],
+          [
+            25,
+            59
+          ],
+          [
+            32,
+            57
+          ],
+          [
+            40,
+            54
+          ],
+          [
+            48,
+            50
+          ],
+          [
+            48,
+            43
+          ],
+          [
+            52,
+            37
+          ],
+          [
+            45,
+            35
+          ],
+          [
+            36,
+            33
+          ],
+          [
+            34,
+            31
+          ],
+          [
+            36,
+            37
+          ],
+          [
+            27,
+            37
+          ],
+          [
+            23,
+            37
+          ],
+          [
+            16,
+            38
+          ],
+          [
+            10,
+            37
+          ],
+          [
+            3,
+            36
+          ],
+          [
+            -5,
+            33
+          ]
+        ]
+      },
+      {
+        "id": "east-north-america-cultivated",
+        "title": {
+          "en": "Eastern North America",
+          "de": "Östliches Nordamerika"
+        },
+        "kind": "cultivated",
+        "ring": [
+          [
+            -97,
+            33
+          ],
+          [
+            -84,
+            31
+          ],
+          [
+            -77,
+            34
+          ],
+          [
+            -70,
+            42
+          ],
+          [
+            -60,
+            46
+          ],
+          [
+            -67,
+            49
+          ],
+          [
+            -80,
+            46
+          ],
+          [
+            -90,
+            48
+          ],
+          [
+            -97,
+            49
+          ]
+        ]
+      },
+      {
+        "id": "new-zealand-cultivated",
+        "title": {
+          "en": "New Zealand",
+          "de": "Neuseeland"
+        },
+        "kind": "cultivated",
+        "ring": [
+          [
+            166,
+            -46
+          ],
+          [
+            171,
+            -44
+          ],
+          [
+            173,
+            -40
+          ],
+          [
+            173,
+            -35
+          ],
+          [
+            178,
+            -38
+          ],
+          [
+            175,
+            -42
+          ],
+          [
+            171,
+            -46
+          ],
+          [
+            168,
+            -47
+          ]
+        ]
+      },
+      {
+        "id": "south-east-australia-cultivated",
+        "title": {
+          "en": "South-eastern Australia",
+          "de": "Südostaustralien"
+        },
+        "kind": "cultivated",
+        "ring": [
+          [
+            138,
+            -35
+          ],
+          [
+            144,
+            -39
+          ],
+          [
+            148,
+            -43
+          ],
+          [
+            151,
+            -34
+          ],
+          [
+            150,
+            -30
+          ],
+          [
+            145,
+            -35
+          ],
+          [
+            140,
+            -33
+          ]
+        ]
+      }
+    ],
+    "indoor": false,
+    "planting": [
+      {
+        "id": "bare-root",
+        "title": {
+          "en": "Bare-root",
+          "de": "Wurzelnackt"
+        },
+        "meanC": [
+          1,
+          12
+        ],
+        "depthM": 0.3,
+        "stages": [
+          "leaf-fall",
+          "dormant"
+        ]
+      },
+      {
+        "id": "root-ball",
+        "title": {
+          "en": "Root ball",
+          "de": "Mit Wurzelballen"
+        },
+        "meanC": [
+          2,
+          15
+        ],
+        "depthM": 0.4,
+        "stages": [
+          "leaf-fall",
+          "dormant"
+        ]
+      },
+      {
+        "id": "container",
+        "title": {
+          "en": "Container",
+          "de": "Containerware"
+        },
+        "meanC": [
+          5,
+          22
+        ],
+        "depthM": 0.35
+      },
+      {
+        "id": "seed",
+        "title": {
+          "en": "Seed (stratified)",
+          "de": "Saat (stratifiziert)"
+        },
+        "meanC": [
+          2,
+          12
+        ],
+        "depthM": 0.02,
+        "stages": [
+          "leaf-fall",
+          "dormant"
+        ]
+      }
+    ],
+    "calendar": [
+      {
+        "id": "dormant",
+        "title": {
+          "en": "Dormant",
+          "de": "Winterruhe"
+        },
+        "description": {
+          "en": "Bare, very dense tangle of grey thorny twigs with thorns about 1 cm long; a few shrivelled dark red haws still hang.",
+          "de": "Kahles, sehr dichtes Gewirr grauer dorniger Zweige mit etwa 1 cm langen Dornen; einige geschrumpfte dunkelrote Mehlbeeren hängen noch."
+        },
+        "all": [
+          {
+            "kind": "after",
+            "since": "leaf-fall",
+            "days": 20
+          }
+        ]
+      },
+      {
+        "id": "leaf-out",
+        "title": {
+          "en": "Leaf out",
+          "de": "Laubaustrieb"
+        },
+        "description": {
+          "en": "Fresh yellow-green, deeply three to five lobed leaves 1 to 3 cm long unfold all over; the branch structure still shows through.",
+          "de": "Frisch gelbgrüne, tief drei- bis fünflappige Blätter von 1 bis 3 cm entfalten sich überall; das Astwerk scheint noch durch."
+        },
+        "all": [
+          {
+            "kind": "after",
+            "since": "dormant",
+            "days": 30
+          },
+          {
+            "kind": "warmth",
+            "since": "dormant",
+            "baseC": 5,
+            "sumK": 55
+          }
+        ]
+      },
+      {
+        "id": "flowering",
+        "title": {
+          "en": "May blossom",
+          "de": "Maiblüte"
+        },
+        "description": {
+          "en": "The dome is white with flat corymbs of five-petalled flowers 1 cm across with red anthers, over dark green leaves 4 to 7 cm long.",
+          "de": "Die Kuppel ist weiß von flachen Doldenrispen mit fünfzähligen, 1 cm großen Blüten und roten Staubbeuteln über dunkelgrünen Blättern von 4 bis 7 cm."
+        },
+        "all": [
+          {
+            "kind": "warmth",
+            "since": "leaf-out",
+            "baseC": 5,
+            "sumK": 260
+          }
+        ],
+        "latest": [
+          {
+            "kind": "day-length",
+            "when": "below",
+            "hours": 13.5
+          },
+          {
+            "kind": "after",
+            "since": "leaf-out",
+            "days": 75
+          }
+        ]
+      },
+      {
+        "id": "full-leaf",
+        "title": {
+          "en": "Full leaf, green haws",
+          "de": "Volles Laub, grüne Früchte"
+        },
+        "description": {
+          "en": "Dense dome of small glossy dark green lobed leaves with clusters of green haws 5 to 8 mm.",
+          "de": "Dichte Kuppel aus kleinen glänzend dunkelgrünen gelappten Blättern mit Büscheln grüner Früchte von 5 bis 8 mm."
+        },
+        "all": [
+          {
+            "kind": "after",
+            "since": "flowering",
+            "days": 18
+          }
+        ]
+      },
+      {
+        "id": "fruit-ripe",
+        "title": {
+          "en": "Ripe haws",
+          "de": "Reife Früchte"
+        },
+        "description": {
+          "en": "Heavy clusters of dark red haws 1 cm long all over the still green, slightly dulled foliage.",
+          "de": "Schwere Büschel dunkelroter, 1 cm langer Früchte im noch grünen, etwas stumpfen Laub."
+        },
+        "all": [
+          {
+            "kind": "warmth",
+            "since": "full-leaf",
+            "baseC": 5,
+            "sumK": 1420
+          }
+        ],
+        "latest": [
+          {
+            "kind": "day-length",
+            "when": "below",
+            "hours": 12
+          },
+          {
+            "kind": "after",
+            "since": "full-leaf",
+            "days": 60
+          }
+        ]
+      },
+      {
+        "id": "autumn-colour",
+        "title": {
+          "en": "Autumn colour",
+          "de": "Herbstfärbung"
+        },
+        "description": {
+          "en": "Leaves turn yellow, orange and reddish brown while the dark red haws stay.",
+          "de": "Das Laub färbt sich gelb, orange und rotbraun, die dunkelroten Früchte bleiben."
+        },
+        "all": [
+          {
+            "kind": "day-length",
+            "when": "below",
+            "hours": 11.8
+          },
+          {
+            "kind": "cold",
+            "since": "fruit-ripe",
+            "baseC": 15,
+            "sumK": 20
+          }
+        ],
+        "latest": [
+          {
+            "kind": "day-length",
+            "when": "below",
+            "hours": 10.6
+          },
+          {
+            "kind": "after",
+            "since": "fruit-ripe",
+            "days": 60
+          }
+        ]
+      },
+      {
+        "id": "leaf-fall",
+        "title": {
+          "en": "Leaf fall",
+          "de": "Laubfall"
+        },
+        "description": {
+          "en": "Thinning crown with scattered brown-yellow leaves; the thorns and the dense clusters of red haws stand out.",
+          "de": "Sich lichtende Krone mit verstreuten braungelben Blättern; Dornen und die dichten roten Fruchtbüschel treten hervor."
+        },
+        "all": [
+          {
+            "kind": "after",
+            "since": "autumn-colour",
+            "days": 18
+          }
+        ]
+      }
+    ],
+    "authored": "full-leaf",
+    "steady": "full-leaf",
+    "references": [
+      {
+        "id": "uconn-crataegus",
+        "citation": "University of Connecticut Plant Database: Crataegus monogyna. Hardiness: zone 4.",
+        "url": "https://plantdatabase.uconn.edu/detail.php?pid=149"
+      },
+      {
+        "id": "wikipedia-crataegus-monogyna",
+        "citation": "Wikipedia (en): Crataegus monogyna.",
+        "url": "https://en.wikipedia.org/wiki/Crataegus_monogyna"
+      },
+      {
+        "id": "wikipedia-de-size",
+        "citation": "Wikipedia (German): Eingriffeliger Weißdorn.",
+        "url": "https://de.wikipedia.org/wiki/Eingriffeliger_Wei%C3%9Fdorn"
+      },
+      {
+        "id": "landcare-hawthorn",
+        "citation": "Flora of New Zealand (Landcare Research), Crataegus monogyna",
+        "url": "https://floraseries.landcareresearch.co.nz/taxa/1b9ecaed-4344-4e5b-b52c-851c2711ba33"
+      }
+    ],
+    "observations": [
+      {
+        "station": "frankfurt-am-main",
+        "stage": "flowering",
+        "from": 121,
+        "to": 161,
+        "reference": "wikipedia-crataegus-monogyna"
+      },
+      {
+        "station": "berlin",
+        "stage": "flowering",
+        "from": 121,
+        "to": 161,
+        "reference": "wikipedia-crataegus-monogyna"
+      },
+      {
+        "station": "stockholm",
+        "stage": "flowering",
+        "from": 121,
+        "to": 161,
+        "reference": "wikipedia-crataegus-monogyna"
+      },
+      {
+        "station": "frankfurt-am-main",
+        "stage": "fruit-ripe",
+        "from": 244,
+        "to": 273,
+        "reference": "uconn-crataegus"
+      }
+    ],
+    "source": "literature",
+    "estimates": [
+      "climate.chillDays",
+      "climate.warmthK",
+      "climate.warmestMonthC",
+      "climate.precipitationMm",
+      "climate.limitC",
+      "site.light",
+      "site.moisture",
+      "site.soil",
+      "site.ph",
+      "site.elevationM",
+      "site.spacingM",
+      "site.notes",
+      "regions.east-north-america-cultivated",
+      "regions.new-zealand-cultivated",
+      "regions.south-east-australia-cultivated",
+      "planting",
+      "calendar",
+      "climate.coldestMonthC"
+    ]
+  }
+}

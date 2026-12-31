@@ -68,3 +68,8 @@ include!("../🛫️intrinsic/🦀️.rs");
 
 #[cfg(any(test, feature = "media-turn-testing"))]
 include!("../💥️fault/🦀️.rs");
+
+#[path = "../🦀️.rs"]
+pub mod media_export;
+#[path = "../⚠️turn/🦀️.rs"]
+pub mod media_operation_refusal;

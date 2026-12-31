@@ -6,6 +6,7 @@
 import { BufferAttribute, BufferGeometry, Color, EdgesGeometry, type MeshStandardMaterial } from "@semio-tech/ui-react";
 import { modelGlbStepsV1 } from "../../../../🛠️ShellHelpers/🧊️model-file/🔄️conversion/🟦️.ts";
 import { hasGlbFraming } from "../../../../../../../../../../🔨️modules/🧊️3d/🗿️model/glb-framing.ts";
+import { writeGlbBlob } from "../../../../../../../../../../🔨️modules/🧊️3d/🗿️model/glb-blob.ts";
 import { crc32 } from "../../../../../../../../../../🔨️modules/🗜️deflate/🎒️zip/🟦️.ts";
 import { glbOutlineCreaseDegreesV1 } from "../../../../🌐️World3dHost/🎨️mesh-render/🪟️glb-bounds-and-styling/🟦️.ts";
 import { worldGltfMaterialUnauthoredV1 } from "../../../../🌐️World3dHost/🧩️glb-surface/🎨️material/🟦️.ts";
@@ -274,22 +275,6 @@ async function merged(parts: readonly MeshPartV1[], models: readonly Model[], pa
   if (required.size > 0) out.extensionsRequired = [...required];
   if (size > 0) out.buffers = [{ byteLength: size }];
   return { document: out, buffers };
-}
-
-function glbFile({ document, buffers }: Model): Blob {
-  const json = new TextEncoder().encode(JSON.stringify(document));
-  const head = Math.ceil(json.length / 4) * 4;
-  const size = buffers.reduce((total, buffer) => total + buffer.length, 0);
-  const body = Math.ceil(size / 4) * 4;
-  const start = new Uint8Array(20 + head).fill(32, 20);
-  const view = new DataView(start.buffer);
-  view.setUint32(0, 0x46546c67, true), view.setUint32(4, 2, true), view.setUint32(8, 20 + head + (body === 0 ? 0 : 8 + body), true);
-  view.setUint32(12, head, true), view.setUint32(16, 0x4e4f534a, true);
-  start.set(json, 20);
-  if (body === 0) return new Blob([start], { type: MEDIA.glb });
-  const chunk = new DataView(new ArrayBuffer(8));
-  chunk.setUint32(0, body, true), chunk.setUint32(4, 0x004e4942, true);
-  return new Blob([start, chunk, ...(buffers as BlobPart[]), new Uint8Array(body - size)], { type: MEDIA.glb });
 }
 
 async function gltfFile({ document, buffers }: Model, pace: Pace): Promise<Blob> {
@@ -684,7 +669,7 @@ export async function writeMeshPartsV1({ format, parts }: MeshPartsV1, { read, s
   } else if (format === "glb" || format === "gltf") {
     await normalizeMeshopt(models, parts, signal, pace);
     const one = await merged(parts, models, pace);
-    file = format === "glb" ? glbFile(one) : await gltfFile(one, pace);
+    file = format === "glb" ? writeGlbBlob(one.document, one.buffers as BlobPart[]) : await gltfFile(one, pace);
   } else {
     await normalizeMeshopt(models, parts, signal, pace);
     const surfaces: Surface[] = [];

@@ -93,6 +93,7 @@ test("the component driver starts the descriptor reader in its compiler-store ta
   const compilerTask=currentLeaseLineageV1()![0];
   const ports={
    captureComponentProductLeaseTaskV1,repoRoot:"/repo",options:{invocation:{},releaseEmitter:{selected:()=>release}},selectedEmitterPin:pin,store:{storage:{}},leaseDirectory:"/leases",
+    checkSnapshotRelease:async()=>{},
    withCompilerStoreDescriptorEmitterV1:async(_root:unknown,_invocation:unknown,_store:unknown,control:unknown,body:(emitter:unknown,control:unknown)=>Promise<void>,actualPin:unknown,actualRelease:unknown)=>{expect(control).toBe(stage);expect(actualPin).toBe(pin);expect(actualRelease).toBe(release);events.push("reader");await body(emitter,reader);},
    withCompilerWorkspaceStageWriteV1:async(_storage:unknown,_directory:unknown,control:unknown,body:(control:unknown)=>Promise<void>)=>{expect(control).toBe(reader);events.push("writer");await body(writer);},
   };
@@ -115,6 +116,21 @@ test("the component driver starts the descriptor reader in its compiler-store ta
  expect(preflight).toBeLessThan(source.indexOf("return withRepositoryComponentLaneV1"));
 });
 
+
+test("the retained descriptor selection is reauthenticated at reader entry and exit",async()=>{
+ const path=new URL("../../../../🏗️build/🧩️driver-stages/🟦️.ts",import.meta.url),source=readFileSync(path,"utf8"),tree=ts.createSourceFile(path.pathname,source,ts.ScriptTarget.ESNext,true);
+ let expression="";const visit=(node:import("typescript").Node)=>{if(ts.isVariableDeclaration(node)&&node.name.getText(tree)==="withDescribe"&&node.initializer)expression=node.initializer.getText(tree);node.forEachChild(visit);};visit(tree);expect(expression).not.toBe("");
+ const invocation={},selection={},root="/held-source",stage={},reader={},writer={},emitter={},request={},calls:unknown[]=[];
+ const describe=evaluateGeneratedSourceV1("const withDescribe="+expression+";","withDescribe",{
+  captureComponentProductLeaseTaskV1:()=>async(body:()=>Promise<unknown>)=>body(),
+  withProductLeaseTask:async(body:()=>Promise<unknown>)=>body(),repoRoot:"/repo",options:{invocation,retainedEmitter:selection},sourceRoot:root,selectedEmitterPin:undefined,store:{storage:{}},leaseDirectory:"/leases",
+  requireRetainedReleaseDescriptorEmitterRequestV1:(actual:unknown,owner:unknown,control:unknown,path:string)=>{expect([actual,owner,path]).toEqual([selection,invocation,root]);calls.push(control);return request;},
+  withCompilerStoreDescriptorEmitterV1:async(_root:unknown,_owner:unknown,_store:unknown,control:unknown,body:(tool:unknown,control:unknown)=>Promise<unknown>,_pin:unknown,actual:unknown)=>{expect([control,actual]).toEqual([stage,request]);return body(emitter,reader);},
+  withCompilerWorkspaceStageWriteV1:async(_storage:unknown,_leases:unknown,control:unknown,body:(control:unknown)=>Promise<unknown>)=>{expect(control).toBe(reader);return body(writer);},
+ });
+ await describe({control:stage},async(tool:unknown,control:unknown)=>expect([tool,control]).toEqual([emitter,writer]));
+ expect(calls).toEqual([stage,reader,reader]);
+});
 
 test("the prerequisite rebuilds only an absent selected publication before the reader and the driver",async()=>{
  const [{readFileSync},{resolve,join},{default:ts},{Database}]=await Promise.all([import("node:fs"),import("node:path"),import("typescript"),import("bun:sqlite")]);

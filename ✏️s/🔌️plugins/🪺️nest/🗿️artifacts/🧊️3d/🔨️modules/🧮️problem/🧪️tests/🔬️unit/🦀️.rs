@@ -72,5 +72,35 @@ fn rows_naming_missing_copies_are_left_out() {
 fn a_mesh_child_is_refused_by_name() {
     let mut document: Nest3dSnapshot = decode(&fixture()["document"]);
     document.parts[0].shape = decode(&serde_json::json!({ "kind": "meshChild", "child": { "childId": "mesh", "target": { "artifactId": "mesh", "dialect": { "artifactKind": "s.stdio.semio", "standard": "v1", "subset": "mesh" } } } }));
-    assert_eq!(Nest3dProblem::new(&document), Err(Nest3dProblemError::MeshChild("crate".into())));
+    assert_eq!(Nest3dProblem::new(&document), Err(Nest3dProblemError::MeshChild { id: "crate".into(), container: false, cause: MeshChildGeometryError::Absent }));
+}
+
+#[test]
+fn attached_mesh_children_compile_for_parts_and_containers() {
+    let mut document: Nest3dSnapshot = decode(&fixture()["document"]);
+    let mesh: serde_json::Value = serde_json::from_str(include_str!("../../../../🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🧫️mesh-child.json")).unwrap();
+    let owner = std::sync::Arc::new(decode::<SemioMeshSnapshot>(&mesh["snapshot"]));
+    document.parts[0].shape = decode(&serde_json::json!({ "kind": "meshChild", "child": { "childId": "mesh", "target": { "artifactId": "mesh", "dialect": { "artifactKind": "s.stdio.semio", "standard": "v1", "subset": "mesh" } } } }));
+    if let Shape3d::MeshChild { child } = &mut document.parts[0].shape { child.set_local_owner(owner.clone()); }
+    document.containers[0].shape = decode(&serde_json::json!({ "kind": "meshChild", "scale": [1.0, 1.0, 1.0], "child": { "childId": "mesh", "target": { "artifactId": "mesh", "dialect": { "artifactKind": "s.stdio.semio", "standard": "v1", "subset": "mesh" } } } }));
+    if let ContainerShape3d::MeshChild { child, .. } = &mut document.containers[0].shape { child.set_local_owner(owner); }
+    let compiled = Nest3dProblem::new(&document).unwrap();
+    assert!(compiled.problem().parts.iter().any(|part| matches!(&part.shape, SpatialShape::Mesh { vertices, triangles } if vertices[0] == [1.0, 2.0, 3.0] && triangles.len() == 4)));
+    assert!(compiled.problem().containers.iter().any(|container| matches!(&container.shape, ContainerShape::Mesh { vertices, triangles } if vertices[0] == [1.0, 2.0, 3.0] && triangles.len() == 4)));
+}
+
+#[test]
+fn inline_target_mesh_scale_reaches_the_solver() {
+    let case: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/mesh-scale.json")).unwrap();
+    let positions: Vec<f64> = decode(&case["positions"]);
+    let indices: Vec<u32> = decode(&case["indices"]);
+    let source_id = mesh_source_id(&positions, &indices);
+    let mut document = Nest3dSnapshot::default();
+    document.containers.push(Container3d { id: "scaled".into(), quantity: 1, shape: ContainerShape3d::Mesh { positions, indices, source_id, scale: [2.0, 3.0, 0.5] }, ..Container3d::default() });
+    let problem = Nest3dProblem::new(&document).unwrap();
+    let ContainerShape::Mesh { vertices, triangles } = &problem.problem().containers[0].shape else { panic!("expected mesh") };
+    assert_eq!(vertices, &decode::<Vec<[f64; 3]>>(&case["vertices"]));
+    assert_eq!(triangles.len(), 4);
+    if let ContainerShape3d::Mesh { scale, .. } = &mut document.containers[0].shape { *scale = [0.0, 1.0, 1.0]; }
+    assert!(matches!(Nest3dProblem::new(&document), Err(Nest3dProblemError::InvalidMesh { .. })));
 }

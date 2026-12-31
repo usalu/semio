@@ -168,6 +168,4 @@ pub fn decode_data_uri_at_most(uri: &str, maximum: usize) -> Result<Option<Vec<u
     Ok(Some(output))
 }
 
-#[cfg(test)]
-#[path = "🧪️tests/🦀️.rs"]
-mod tests;
+

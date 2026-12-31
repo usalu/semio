@@ -1,0 +1,17 @@
+{
+  "events": [
+    { "valid": true, "value": { "kind": "deferred-load", "operationId": "a", "attempt": 0, "revision": 0, "file": "a", "stage": "loading", "loadedBytes": 0, "totalBytes": 1, "unpackedBytes": 0, "sizeBytes": 1 } },
+    { "valid": true, "value": { "kind": "deferred-load", "operationId": "a", "attempt": 1, "revision": 2, "file": "a", "stage": "paused", "code": "network", "part": "p", "loadedBytes": 0, "totalBytes": 1, "unpackedBytes": 0, "sizeBytes": 1 } },
+    { "valid": false, "value": { "kind": "deferred-load", "operationId": "a", "attempt": 0, "revision": 0, "file": "a", "stage": "paused", "loadedBytes": 0, "totalBytes": 1, "unpackedBytes": 0, "sizeBytes": 1 } },
+    { "valid": false, "value": { "kind": "deferred-load", "operationId": "a", "attempt": 0, "revision": 0, "file": "a", "stage": "ready", "code": "network", "loadedBytes": 0, "totalBytes": 1, "unpackedBytes": 0, "sizeBytes": 1 } },
+    { "valid": false, "value": { "kind": "deferred-load", "operationId": "a", "attempt": -1, "revision": 0, "file": "a", "stage": "loading", "loadedBytes": 0, "totalBytes": 1, "unpackedBytes": 0, "sizeBytes": 1 } },
+    { "valid": false, "value": { "kind": "deferred-load", "operationId": "a", "attempt": 0, "revision": 0, "file": "a", "stage": "loading", "loadedBytes": 0, "totalBytes": 1, "unpackedBytes": 0, "sizeBytes": 1, "extra": true } }
+  ],
+  "commands": [
+    { "valid": true, "value": { "kind": "deferred-load-command", "operationId": "a", "attempt": 0, "action": "retry" } },
+    { "valid": true, "value": { "kind": "deferred-load-command", "operationId": "a", "attempt": 1, "action": "cancel" } },
+    { "valid": false, "value": { "kind": "deferred-load-command", "operationId": "", "attempt": 0, "action": "retry" } },
+    { "valid": false, "value": { "kind": "deferred-load-command", "operationId": "a", "attempt": 0, "action": "delete" } },
+    { "valid": false, "value": { "kind": "deferred-load-command", "operationId": "a", "attempt": 0, "action": "cancel", "extra": 1 } }
+  ]
+}

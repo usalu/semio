@@ -4,6 +4,25 @@ export function reconcileWindowMountsV1(previous: ReadonlyMap<string, symbol>, m
   return new Map([...mounted].map(window => [window, previous.get(window) ?? Symbol(window)]));
 }
 
+/** 🔔️ Publishes mount changes to work that owns one of the layout's windows. */
+export function createWindowMountRegistryV1() {
+  let current: ReadonlyMap<string, symbol> = new Map();
+  const listeners = new Set<() => void>();
+  return {
+    get current() { return current; },
+    reconcile(mounted: ReadonlySet<string>) {
+      const next = reconcileWindowMountsV1(current, mounted);
+      if (next === current) return;
+      current = next;
+      for (const listener of [...listeners]) listener();
+    },
+    subscribe(listener: () => void) {
+      listeners.add(listener);
+      return () => { listeners.delete(listener); };
+    },
+  };
+}
+
 /** 🪟️ Captures the current mount of the window that submitted an input. */
 export function captureWindowMountV1(current: () => ReadonlyMap<string, symbol>, window: string | null, issued?: symbol | null, attachmentIsCurrent?: () => boolean): () => boolean {
   if (window === null) return attachmentIsCurrent ?? (() => true);

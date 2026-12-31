@@ -274,10 +274,10 @@ export async function buildFrozenRepoReleaseV1(options:FrozenReleaseOptions):Pro
 async function compilerPartitionUsableV1(options:FrozenReleaseOptions):Promise<boolean>{
  const refusal=Error(nativeDirectoryProtocolV1().refusals.caseInsensitive);
  if(!nativeFallbackDecisionV1(process.platform,refusal,process.env))return true;
- const {repositoryCommittedDarwinCompilerLaneV1,repositoryFundedDarwinCompilerPlacementV1,repositoryFundedDarwinCompilerPresentV1,reregisterDarwinCompilerLaneCustodyV1}=await import("../../../../📚️library/⚡️caching/💾️storage/🔒️enforcement/🏗️compiler/🍎️substrate/📍️layout/⚓️active.ts");
- const placement=repositoryFundedDarwinCompilerPlacementV1(options.workspace);
- if(repositoryCommittedDarwinCompilerLaneV1(placement))await reregisterDarwinCompilerLaneCustodyV1(placement,options.control);
- if(repositoryFundedDarwinCompilerPresentV1(placement))return true;
+ const {repositoryCommittedDarwinCompilerLaneV1,repositoryQuotedDarwinCompilerPlacementV1,repositoryFundedDarwinCompilerPresentV1,reregisterDarwinCompilerLaneCustodyV1}=await import("../../../../📚️library/⚡️caching/💾️storage/🔒️enforcement/🏗️compiler/🍎️substrate/📍️layout/⚓️active.ts");
+ const placement=repositoryQuotedDarwinCompilerPlacementV1(options.workspace);
+ if(placement&&repositoryCommittedDarwinCompilerLaneV1(placement))await reregisterDarwinCompilerLaneCustodyV1(placement,options.control);
+ if(placement&&repositoryFundedDarwinCompilerPresentV1(placement))return true;
  return repositoryCompilerCaseUsableV1(options.workspace,options.control);
 }
 

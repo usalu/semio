@@ -3,7 +3,7 @@
 import type { VolumeSolid } from "../../../../../../../../../🎓️teaching/🏛️architecture/🧍️staffage/🧬️schema/🟦️.ts";
 import type { Slug } from "../../../../../../../../../🎓️teaching/🏛️architecture/🧍️staffage/🧬️schema/🟦️.ts";
 import { spurs } from "../m08/lib.ts";
-import { add, blob, depthIn, dot, exposure, len, mul, outward, rnd, SCALES, sub, sway, unit, UP, type Dress, type Mass, type Plant, type Scale, type Site, type Twig, type Vec, type Wood } from "../kit/🟦️.ts";
+import { add, blob, cross, depthIn, dot, exposure, len, mul, outward, rnd, SCALES, sub, sway, unit, UP, type Dress, type Mass, type Plant, type Scale, type Site, type Twig, type Vec, type Wood } from "../kit/🟦️.ts";
 
 /** 🌱️ The continuation of every blunt wood end of the asset (end radius from `minRadiusM`, no other wood starting there): one tapering shoot in the direction of the limb, bent to the sky by `light` and outwards by `out` a metre, `slender` end diameters long but never beyond the crown masses, ending at `tipRadiusM`. A limb then tapers to a point instead of stopping as a stump. */
 export function leaders(plant: Plant, scale: Scale, spec: { readonly seed: string; readonly minRadiusM: number; readonly slender: number; readonly light: number; readonly out?: number; readonly tipRadiusM: number; readonly from?: (wood: Wood) => boolean; readonly wander?: number }): Twig[] {
@@ -33,23 +33,67 @@ export function leaders(plant: Plant, scale: Scale, spec: { readonly seed: strin
   return twigs;
 }
 
-/** ☁️ Crown masses as solids of a part: an ellipsoid about every mass, `swell` times its size (a blossom cloud over the leaf masses, a coat of young leaves), numbered in the order given. */
-export const cloud = (plant: Plant, masses: readonly Mass[], dress: Dress, swell = 1.03): VolumeSolid[] => masses.map((m, i) => blob(plant, m.bone, m.centre, m.axes[0], m.axes[1], mul(m.radii, swell * (0.97 + 0.06 * rnd(`${dress.prefix}/${m.id}`))) as Vec, dress, i + 1));
+type Skinned = Extract<VolumeSolid, { readonly kind: "polyhedron" }>;
+/** 🔎️ The polyhedron a crown mass was measured from; undefined for an ellipsoid. */
+function solidOf(plant: Plant, m: Mass): Skinned | undefined {
+  const scale = SCALES.find((s) => plant.levels[s].masses.includes(m));
+  const volume = scale === undefined ? undefined : plant.asset.volumes[`${scale}`];
+  const solid = volume?.status === "authored" ? volume.body.find((s) => s.id === m.id) : undefined;
+  return solid?.kind === "polyhedron" ? solid : undefined;
+}
+const skins = new WeakMap<Mass, readonly (readonly [Vec, Vec, Vec])[] | null>();
+/** 📏️ How far the true skin of a crown mass lies from its centre in the direction `d`: where the ray leaves the faces of an irregular tuft that has no turn of its own, the ellipsoid otherwise. */
+function reachOf(plant: Plant, m: Mass, d: Vec): number {
+  if (!skins.has(m)) {
+    const solid = solidOf(plant, m);
+    const frame = plant.frames[m.bone]!;
+    const t = solid?.transform?.translation ?? [0, 0, 0];
+    const at = (v: readonly number[]): Vec => sub(add(frame.o, [0, 1, 2].reduce((sum, i) => add(sum, mul([frame.u, frame.v, frame.w][i]!, t[i]! + v[i]!)), [0, 0, 0] as Vec)), m.centre);
+    const points = solid === undefined || solid.transform?.rotation !== undefined ? [] : solid.vertices.map(at);
+    skins.set(m, points.length === 0 ? null : solid!.triangles.map(([a, b, c]) => [points[a]!, points[b]!, points[c]!] as const));
+  }
+  const round = 1 / Math.hypot(...[0, 1, 2].map((i) => dot(d, m.axes[i]!) / m.radii[i]!));
+  let far = 0;
+  for (const [a, b, c] of skins.get(m) ?? []) {
+    const [e, f] = [sub(b, a), sub(c, a)];
+    const h = cross(d, f);
+    const det = dot(e, h);
+    if (Math.abs(det) < 1e-12) continue;
+    const s = mul(a, -1);
+    const u = dot(s, h) / det;
+    const q = cross(s, e);
+    const v = dot(d, q) / det;
+    if (u >= -1e-9 && v >= -1e-9 && u + v <= 1 + 1e-9) far = Math.max(far, dot(f, q) / det);
+  }
+  return far > 0 ? far : round;
+}
 
-/** 🫧️ Places on the skin of the crown as a viewer sees it: on every mass `per` points in directions about `lift` (1 the sky, 0 the horizon away from the crown axis, -1 the ground: the lower rim), sunk `sinkM` under the ellipsoid and left out where another mass covers them; each points along the normal there (`hang` turns it to the ground). `most` keeps an even hashed choice, `least` and `highest` bound the exposure of the mass. They ride on the bone of the mass and need it at full size. */
-export function skinSites(plant: Plant, masses: readonly Mass[], spec: { readonly seed: string; readonly per: number; readonly sinkM: number; readonly lift: number; readonly spread?: number; readonly most?: number; readonly least?: number; readonly highest?: number; readonly hang?: number }): Site[] {
+/** ☁️ Crown masses as solids of a part: every mass once more, `swell` times its size (a blossom cloud over the leaf masses, a coat of young leaves), numbered in the order given: an irregular tuft keeps its own skin, any other mass becomes an ellipsoid. */
+export const cloud = (plant: Plant, masses: readonly Mass[], dress: Dress, swell = 1.03): VolumeSolid[] => masses.map((m, i) => {
+  const k = swell * (0.97 + 0.06 * rnd(`${dress.prefix}/${m.id}`));
+  const solid = solidOf(plant, m);
+  const made = blob(plant, m.bone, m.centre, m.axes[0], m.axes[1], mul(m.radii, k) as Vec, dress, i + 1);
+  return solid === undefined ? made : { id: made.id, bone: made.bone, material: made.material, role: made.role, tone: made.tone, kind: "polyhedron", vertices: solid.vertices.map((v) => v.map((x) => Math.round(x * k * 1e3) / 1e3) as unknown as Vec), triangles: solid.triangles, transform: solid.transform } as VolumeSolid;
+});
+
+/** 🫧️ Places on the skin of the crown as a viewer sees it: on every mass `per` points in directions about `lift` (1 the sky, 0 the horizon away from the crown axis, -1 the ground: the lower rim), sunk `sinkM` under the ellipsoid and left out where another mass covers them (an irregular tuft is read from its own skin, so nothing floats before it or drowns in it); each points along the normal there (`hang` turns it to the ground). `most` keeps an even hashed choice, `least` and `highest` bound the exposure of the mass. `even` spreads the places over the whole skin instead, as many on a mass as its surface asks for (`per` on a mass of half a metre), so that a big mass is covered as densely as a small one. They ride on the bone of the mass and need it at full size. */
+export function skinSites(plant: Plant, masses: readonly Mass[], spec: { readonly seed: string; readonly per: number; readonly sinkM: number; readonly lift: number; readonly spread?: number; readonly most?: number; readonly least?: number; readonly highest?: number; readonly hang?: number; readonly even?: true }): Site[] {
   const sites: Site[] = [];
   for (const m of masses) {
     const e = exposure(plant, m.centre);
     if (e < (spec.least ?? 0) || e > (spec.highest ?? 1)) continue;
     const lean = unit(add(mul(outward(plant, m.centre), 1 - Math.abs(spec.lift) * 0.6), mul(UP, spec.lift)));
-    for (let k = 0; k < spec.per; k++) {
+    const share = spec.even ? (m.radii[0] * m.radii[1] + m.radii[1] * m.radii[2] + m.radii[0] * m.radii[2]) / 0.75 : 1;
+    for (let k = 0; k < Math.ceil(spec.per * share); k++) {
       const key = `${spec.seed}/${m.id}/${k}`;
       const w = spec.spread ?? 0.8;
-      const d = unit(add(lean, [sway(`${key}/x`) * w, sway(`${key}/y`) * w * 0.6, sway(`${key}/z`) * w]));
-      const reach = 1 / Math.hypot(...[0, 1, 2].map((i) => dot(d, m.axes[i]!) / m.radii[i]!));
+      const turn = 2 * Math.PI * rnd(`${key}/turn`);
+      const rise = -0.7 + 1.7 * rnd(`${key}/rise`);
+      const d = spec.even ? ([Math.sqrt(1 - rise * rise) * Math.cos(turn), rise, Math.sqrt(1 - rise * rise) * Math.sin(turn)] as Vec) : unit(add(lean, [sway(`${key}/x`) * w, sway(`${key}/y`) * w * 0.6, sway(`${key}/z`) * w]));
+      const reach = reachOf(plant, m, d);
       const p = add(m.centre, mul(d, Math.max(reach - spec.sinkM, reach * 0.5)));
-      if (masses.some((other) => other !== m && depthIn(other, add(p, mul(d, spec.sinkM + 0.03))) < 1)) continue;
+      const front = add(p, mul(d, spec.sinkM + 0.03));
+      if (masses.some((other) => { if (other === m) return false; const away = sub(front, other.centre); const far = len(away); return depthIn(other, front) < 1.3 && far < reachOf(plant, other, unit(away)); })) continue;
       const normal = unit([0, 1, 2].reduce((sum, i) => add(sum, mul(m.axes[i]!, dot(d, m.axes[i]!) / m.radii[i]! ** 2)), [0, 0, 0] as Vec));
       const out = unit(add(mul(normal, 1 - (spec.hang ?? 0)), mul(UP, -(spec.hang ?? 0))));
       sites.push({ key, p, axis: out, out, r: 0, bone: m.bone, order: 0, exposure: exposure(plant, p) });

@@ -34,6 +34,8 @@ import {sleepUnlessAborted,withDeadline} from "../../../../../../../🔨️modul
 
 export {offloadModeV1,offloadPinV1,offloadSettingV1,offloadTextsV1,OFFLOAD_POLICY_V1} from "./📐️policy/🟦️.ts";
 export {localUnitPeakMegabytesV1,localUnitAdmissionV1,sharedUnitAdmissionV1,slotQueueMillisecondsV1,worthARoundTripV1,offloadOverheadSampleV1,readOffloadOverheadV1,writeOffloadOverheadV1,readUnitCostV1,writeUnitCostV1,offloadDeclaredThreadsV1,readUnitPeakV1,readUnitPeaksV1,writeUnitPeakV1,readFamilyPeakV1,readFamilyCostV1,readUnitExpenseV1,awaitFleetFitV1,fleetIdleSlotsV1,fleetIdleMemoV1,offloadFanOutJobsV1,offloadGateV1,finalPreviewMegabytesV1,fleetQueueV1} from "./🚦️admission/🟦️.ts";
+export {unitTooSmallToSendV1} from "./⏳️unit-wait/🟦️.ts";
+export {countSmallUnitKeptV1} from "./⏳️unit-wait/📒️record/🟦️.ts";
 export {beginFleetFirstUnitV1,fleetFirstUnitV1} from "./🥇️fleet-first/🟦️.ts";
 export {unitPeakKeyV1,unitProfileArgumentsV1,unitProfileIdentityV1,unitProfileKeyV1} from "./🪪️profile/🟦️.ts";
 export {detectWorkerRustcV1} from "./🧰️toolchain/🟦️.ts";
@@ -141,33 +143,47 @@ export function cacheHealthTextV1(language:"en"|"de",refusal:CacheHealthRefusalV
  return refusal.kind==="http"&&refusal.retryAfterSeconds!==undefined?text+"; "+offloadTextV1(language,"cache-health.retry",{seconds:refusal.retryAfterSeconds}):text;
 }
 
-/** 🩺️ Probes the physical cache health route without buffering its body; a 503 means the cache answers but is busy, so the probe asks again after the retry-after it names (else `cacheHealthRetryMilliseconds`) until its deadline, and only then reports it. With `retryUnreachable` (the cache answered lately, so a refused or silent connection is a restart in progress and not a dead host) it asks again the same way after a refused connection or a silent one, until the deadline. */
+/** 🩺️ Probes the physical cache health route without buffering its body; a 503 means the cache answers but is busy, so the probe asks again after the retry-after it names (else `cacheHealthRetryMilliseconds`) until its deadline, and only then reports it. With `retryUnreachable` (the cache answered lately, so a refused or silent connection is a restart in progress and not a dead host) it asks again the same way after a refused connection or a silent one, until the deadline. A request that is silent for `cacheHealthAttemptMilliseconds` gets a second one beside it and stays open, so a cache that answers later than that is still heard; whatever is open ends with the verdict. */
 export async function probeCacheHealthV1(endpoint:string,signal:AbortSignal,milliseconds:number,transport:typeof fetch=fetch,options:Readonly<{retryUnreachable?:boolean;retryMilliseconds?:number;attemptMilliseconds?:number}>={}):Promise<"healthy"|"cancelled"|CacheHealthRefusalV1>{
  const deadline=performance.now()+milliseconds;
  let busy:{status:number;retryAfterSeconds?:number;sealedFailure?:SealedFetchFailureV1}|undefined;
  const checked=await runBoundedOffloadPhaseV1(async probe=>{
-  const attemptMilliseconds=options.attemptMilliseconds??policy.limits.cacheHealthAttemptMilliseconds;
+  const attemptMilliseconds=options.attemptMilliseconds??policy.limits.cacheHealthAttemptMilliseconds,ended=new AbortController(),end=():void=>ended.abort();
+  probe.addEventListener("abort",end,{once:true});
   type Attempt={status:number;retryAfterSeconds?:number;sealedFailure?:SealedFetchFailureV1;silent?:true}|undefined;
-  const request=async():Promise<Attempt>=>{
-   const attempt=AbortSignal.any([probe,AbortSignal.timeout(attemptMilliseconds)]);
+  const open=new Map<number,Promise<Readonly<{key:number;answer:Attempt}>>>();let asked=0;
+  const ask=async():Promise<Attempt>=>{
    try{
-    const response=await transport(endpoint.replace(/\/+$/u,"")+"/healthz",{signal:attempt});
+    const response=await transport(endpoint.replace(/\/+$/u,"")+"/healthz",{signal:ended.signal});
     void response.body?.cancel().catch(()=>{});
     const raw=response.headers.get("retry-after"),seconds=raw!==null&&/^[0-9]{1,9}$/u.test(raw)?Number(raw):0,sealedFailure=sealedFetchFailureOfV1(response);
     return {status:response.status,...seconds>=1&&seconds*1000<=policy.limits.contentRetryAfterCapMilliseconds?{retryAfterSeconds:seconds}:{},...sealedFailure===undefined?{}:{sealedFailure}};
-   }catch{return probe.aborted?undefined:attempt.aborted?{status:0,silent:true}:undefined;}
+   }catch{return undefined;}
   };
-  let last:Attempt=await request();
-  for(;;){
-   const silent=last?.silent===true;
-   if(last!==undefined&&!silent&&last.status===503)busy=last;
-   if(!silent&&last?.status!==503&&!(last===undefined&&options.retryUnreachable===true))return last;
-   const delay=silent?0:last?.retryAfterSeconds===undefined?options.retryMilliseconds??policy.limits.cacheHealthRetryMilliseconds:last.retryAfterSeconds*1000;
-   if(probe.aborted||performance.now()+delay>=deadline)return last;
-   await sleepUnlessAborted(delay,probe);
-   if(probe.aborted||performance.now()>=deadline)return last;
-   last=await request();
-  }
+  const request=async():Promise<Attempt>=>{
+   const key=asked++;open.set(key,ask().then(answer=>({key,answer})));
+   const patience=new AbortController(),over=sleepUnlessAborted(attemptMilliseconds,AbortSignal.any([probe,patience.signal])).then(()=>undefined);
+   try{
+    for(;;){
+     const first=await Promise.race([over,...open.values()]);
+     if(first===undefined)return probe.aborted?undefined:{status:0,silent:true};
+     open.delete(first.key);if(first.answer!==undefined||open.size===0)return first.answer;
+    }
+   }finally{patience.abort();}
+  };
+  try{
+   let last:Attempt=await request();
+   for(;;){
+    const silent=last?.silent===true;
+    if(last!==undefined&&!silent&&last.status===503)busy=last;
+    if(!silent&&last?.status!==503&&!(last===undefined&&options.retryUnreachable===true))return last;
+    const delay=silent?0:last?.retryAfterSeconds===undefined?options.retryMilliseconds??policy.limits.cacheHealthRetryMilliseconds:last.retryAfterSeconds*1000;
+    if(probe.aborted||performance.now()+delay>=deadline)return last;
+    await sleepUnlessAborted(delay,probe);
+    if(probe.aborted||performance.now()>=deadline)return last;
+    last=await request();
+   }
+  }finally{probe.removeEventListener("abort",end);end();}
  },{cancelled:signal,milliseconds});
  if(signal.aborted||checked.kind==="cancelled")return "cancelled";
  if(checked.kind==="timeout")return busy===undefined?{kind:"timeout"}:{kind:"http",...busy};

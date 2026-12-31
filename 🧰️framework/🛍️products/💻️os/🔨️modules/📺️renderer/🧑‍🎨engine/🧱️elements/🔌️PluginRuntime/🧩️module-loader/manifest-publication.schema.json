@@ -1,0 +1,41 @@
+{
+  "type": "array",
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "name",
+      "actions",
+      "events",
+      "failRegistration"
+    ],
+    "properties": {
+      "name": {
+        "type": "string"
+      },
+      "actions": {
+        "type": "array",
+        "items": {
+          "enum": [
+            "publish",
+            "beginDispose",
+            "release"
+          ]
+        }
+      },
+      "events": {
+        "type": "array",
+        "items": {
+          "enum": [
+            "registered",
+            "released",
+            "refused"
+          ]
+        }
+      },
+      "failRegistration": {
+        "type": "boolean"
+      }
+    }
+  }
+}

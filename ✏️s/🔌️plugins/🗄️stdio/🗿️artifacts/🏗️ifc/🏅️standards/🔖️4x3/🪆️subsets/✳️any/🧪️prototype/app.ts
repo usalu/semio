@@ -1,3 +1,6 @@
+import {readColumnDepthLexeme} from "../../../../../🔎️details/✏️edit/column-depth-lexeme.ts";
+import {depthLengthSymbol,type DepthLengthUnit} from "../../../../../🔎️details/✏️edit/depth-length-unit.ts";
+import {inspectRoleWire} from "./ifc-wire-role.ts";
 import {inspectCapPanel} from "./ifc-cap-panel-source.ts";
 import {ifcSourceIdentity,IFC_SOURCE_IDENTITY_MAX_UNITS} from "./source-identity.ts";
 import {createEarlierPropertyPanel,type EarlierPropertySwitch} from "./earlier-property-panel.ts";
@@ -308,7 +311,11 @@ const labels = {
 type Locale = keyof typeof labels;
 type Label = keyof (typeof labels)["en"];
 const propertyInputErrors: ReadonlyMap<string, {en: string; de: string}> = new Map([
-  ["ifc.depth.value",{en:"Enter a positive finite depth in metres.",de:"Geben Sie eine positive endliche Tiefe in Metern ein."}],
+  ["ifc.wall-depth.unsupported",{en:"This wall needs one private rectangular body and a separate axis for depth editing.",de:"Für die Tiefenbearbeitung braucht diese Wand einen eindeutig zugeordneten Rechteckkörper und eine separate Achse."}],
+  ["ifc.wall-depth.value",{en:"Enter a positive finite depth in the displayed project unit.",de:"Geben Sie eine positive endliche Tiefe in der angezeigten Projekteinheit ein."}],
+  ["ifc.wall-depth.stale",{en:"The wall changed. Read its depth again before applying the edit.",de:"Die Wand hat sich geändert. Lesen Sie ihre Tiefe erneut ab, bevor Sie die Änderung übernehmen."}],
+  ["ifc.wall-depth.capacity",{en:"This session has reached its limit of 32 wall depth edits. Export and reopen the IFC to continue.",de:"Diese Sitzung hat die Grenze von 32 Wandtiefenänderungen erreicht. Exportieren und öffnen Sie die IFC-Datei erneut."}],
+  ["ifc.depth.value",{en:"Enter a positive finite depth in the displayed project unit.",de:"Geben Sie eine positive endliche Tiefe in der angezeigten Projekteinheit ein."}],
   ["ifc.depth.unsupported",{en:"This column's body cannot be edited as a simple exclusive rectangular extrusion.",de:"Der Körper dieser Stütze kann nicht als einfache, eindeutig zugeordnete Rechteckextrusion bearbeitet werden."}],
   ["ifc.measure.unit",{en:"This column does not have a supported project length unit.",de:"Diese Stütze hat keine unterstützte Projektlängeneinheit."}],
   ["ifc.depth.scene-owner",{en:"Load this column's body before editing its depth.",de:"Laden Sie den Körper dieser Stütze vor dem Bearbeiten der Tiefe."}],
@@ -363,7 +370,7 @@ type TextSlot = { index: number; domain?: IfcTypeExpression; editable?: boolean;
 type EntitySlot = { id: bigint; globalId?: string; typeName: string; fields: Map<TextField, TextSlot>; typeProduct: boolean; materialType?: boolean; materialOccurrence?: boolean };
 type ModelSource =
   | ({ edition: "IFC4X3_ADD2" } & ({ snapshot: IfcSnapshot; history?: never } | { snapshot?: never; history: IfcEditHistory }))
-  | { edition: EarlierIfcEdition; session: EditionSession; filename: string; metresPerUnit?: number; history?: never };
+  | { edition: EarlierIfcEdition; session: EditionSession; filename: string; metresPerUnit?: number; declaredSiLength?: Extract<DepthLengthUnit,{kind:"si"}>; history?: never };
 type Preview = { meshes: IfcTriangleMesh[]; center: Point; radius: number; work: number; bounds: MeshBounds; meshBounds: ReadonlyMap<IfcTriangleMesh, MeshBounds>; productBounds: ReadonlyMap<string, MeshBounds>; findings: IfcExchangeDiagnostic[]; limited?: boolean; textures?: ReadonlyMap<IfcTriangleMesh, ViewTexture>; texture?: PreviewTextures };
 type ModelVisibility = { hidden: ReadonlySet<string>; view: Preview };
 type Model = {
@@ -575,9 +582,23 @@ const documentFilename = element("document-filename");
 const pan = element<HTMLButtonElement>("pan");
 const fit = element<HTMLButtonElement>("fit");
 const focusSelection = element<HTMLButtonElement>("focus-selection");
-const depthLabel=document.createElement("label"),depthInput=document.createElement("input"),depthApply=document.createElement("button");depthInput.id="ifc-column-depth";depthInput.inputMode="decimal";depthInput.maxLength=128;depthLabel.htmlFor=depthInput.id;depthApply.type="button";depthApply.id="ifc-column-depth-apply";apply.after(depthLabel,depthInput,depthApply);
+const wallDepthUnits = new WeakMap<Model,{product:string;unit:DepthLengthUnit}>();
+const columnDepthUnits = new WeakMap<Model,{product:string;revision:string;unit:DepthLengthUnit}>();
+function isEarlierWallDepth(edition: string | undefined, type: string | undefined): boolean {
+  return (edition === "IFC2X3" || edition === "IFC4") && type === "IFCWALLSTANDARDCASE";
+}
+const depthUnitSymbols:Readonly<Record<number,string>>={[-18]:"am",[-15]:"fm",[-12]:"pm",[-9]:"nm",[-6]:"µm",[-3]:"mm",[-2]:"cm",[-1]:"dm",0:"m",1:"dam",2:"hm",3:"km",6:"Mm",9:"Gm",12:"Tm",15:"Pm",18:"Em"};
+const depthUnitSymbol=(scale:number)=>depthUnitSymbols[scale]??("10^"+scale+" m");
+const depthInspect=document.createElement("button"),depthInspection=document.createElement("output");depthInspect.type="button";depthInspect.id="ifc-column-depth-inspect";depthInspection.id="ifc-column-depth-inspection";depthInspection.setAttribute("role","status");depthInspection.setAttribute("aria-live","polite");let depthInspectionKey="",depthInspectionSource:unknown,depthInspectionView:unknown;let depthInspectionValue:{kind:"reading"|"unavailable"}|{kind:"value";text:string}|undefined;const updateDepthInspection=()=>{const state=depthInspectionValue;const text=!state?"":state.kind==="value"?(locale==="de"?"Extrusionstiefe: ":"Extrusion depth: ")+state.text:state.kind==="reading"?(locale==="de"?"Tiefe wird gelesen …":"Reading depth …"):(locale==="de"?"Tiefe für diesen Körper nicht verfügbar.":"Depth is unavailable for this body.");if(depthInspection.textContent!==text)depthInspection.textContent=text;};const depthLabel=document.createElement("label"),depthInput=document.createElement("input"),depthApply=document.createElement("button");depthInput.id="ifc-column-depth";depthInput.inputMode="decimal";depthInput.maxLength=128;depthLabel.htmlFor=depthInput.id;depthApply.type="button";depthApply.id="ifc-column-depth-apply";const depthQuantityNote = document.createElement("p");
+const columnUnitNote=document.createElement("p");columnUnitNote.id="ifc-column-unit-note";columnUnitNote.hidden=true;
+depthQuantityNote.id = "ifc-depth-quantity-note";
+apply.after(depthInspect,depthInspection,depthLabel,depthInput,depthApply,depthQuantityNote,columnUnitNote);
 const selectedPreviewButton=document.createElement("button");selectedPreviewButton.type="button";selectedPreviewButton.id="selected-preview";focusSelection.after(selectedPreviewButton);
 const selectedPreviewStatus=document.createElement("span");selectedPreviewStatus.setAttribute("role","status");selectedPreviewStatus.setAttribute("aria-live","polite");selectedPreviewButton.after(selectedPreviewStatus);
+const lowerWireButton=document.createElement('button');lowerWireButton.type='button';lowerWireButton.id='lower-wire-show';selectedPreviewStatus.after(lowerWireButton);
+const lowerWireStop=document.createElement('button');lowerWireStop.type='button';lowerWireStop.id='lower-wire-stop';lowerWireStop.hidden=true;lowerWireButton.after(lowerWireStop);
+const lowerWireStatus=document.createElement('span');lowerWireStatus.id='lower-wire-status';lowerWireStatus.setAttribute('role','status');lowerWireStatus.setAttribute('aria-live','polite');lowerWireStop.after(lowerWireStatus);
+let lowerWireEvidence:Awaited<ReturnType<typeof inspectRoleWire>>|undefined;let lowerWireController:AbortController|undefined;let lowerWireMessage:'idle'|'working'|'done'|'cancelled'|'failed'='idle';
 const selectedPreviewBases=new WeakMap<Model,{base:Preview;product:string;edit:object}>();
 
 function selectedBodyOutdated(owner:Model,id:string){
@@ -969,9 +990,11 @@ gridAxisUnset.onclick=()=>{if(!gridAxisUnset.disabled)editGridAxisTag(undefined)
 
 let axisOn = false;
 let directrixOn = false;
-let directrixCache: {owner:Model;source:ModelSource;edit:object;revision:number;selected:string;view:Preview;lines:[Point,Point][];bounds:MeshBounds}|undefined;
+let directrixCache: {kind?:'advanced-wire';owner:Model;source:ModelSource;edit:object;revision:number;selected:string;view:Preview;lines:[Point,Point][];bounds:MeshBounds}|undefined;
 function directrixVisible(owner:Model,view:Preview,cache:typeof directrixCache):boolean{return !!(directrixOn&&cache&&directrixCache===cache&&model===owner&&owner===cache.owner&&owner.source===cache.source&&editIdentity===cache.edit&&(owner.source.history?.revision??0)===cache.revision&&committedEntity===cache.selected&&placedPreview(owner)===view&&cache.view===view&&!owner.typePreview&&!activeSection(owner)&&!owner.visibility?.hidden.has(committedEntity)&&(!owner.isolation||owner.isolation.id===committedEntity));}
 type AxisFraming=Pick<Preview,"bounds"|"center"|"radius">;
+function lowerWireFraming(owner:Model,view:Preview):AxisFraming|undefined{const item=directrixCache;if(!item||item.kind!=='advanced-wire'||!directrixVisible(owner,view,item))return;const bounds=item.bounds,center:Point=[(bounds.min[0]+bounds.max[0])/2,(bounds.min[1]+bounds.max[1])/2,(bounds.min[2]+bounds.max[2])/2],radius=Math.hypot(bounds.max[0]-bounds.min[0],bounds.max[1]-bounds.min[1],bounds.max[2]-bounds.min[2])/2;return radius>0?{bounds,center,radius}:undefined;}
+
 let axisCache: {owner:Model; source:ModelSource; edit:object; revision:number; lines:AxisLine[]; framing?:AxisFraming; gridBounds:ReadonlyMap<string,MeshBounds>} | undefined;
 let wireframe = false;
 let surfaceEdges = true;
@@ -1104,7 +1127,7 @@ function capturedEquivalentChange(event: Event, target: HTMLElement): boolean {
  const row = captured.rows.find(row => row.node === target);
  return !!row && row.value === row.node.value && row.checked === (row.node instanceof HTMLInputElement && row.node.checked) && row.bad === (row.node instanceof HTMLInputElement && row.node.validity.badInput);
 }
-const markSelectionDraft = (event: Event) => {const target=event.target;if(!(target instanceof HTMLElement)||capturedNavigationChange(event,target)||capturedEquivalentChange(event,target))return;const form=target.closest("form"),relevant=target===name||target===documentName||target===field||target===propertySelector||!!form&&relevantFormIds.has(form.id);if(form&&relevantFormIds.has(form.id))formDraftVersions.set(form,(formDraftVersions.get(form)??0)+1);if(form&&selectionFormIds.has(form.id))dirtySelectionForms.add(form);if(target===name||target===field||target===propertySelector||form&&relevantFormIds.has(form.id))diagnosticDraftEpoch++;if(relevant){if(model)armUnloadProtection();refreshUnloadProtection();}};
+const markSelectionDraft = (event: Event) => {const target=event.target;if(!(target instanceof HTMLElement)||capturedNavigationChange(event,target)||capturedEquivalentChange(event,target))return;const form=target.closest("form"),relevant=target===depthInput||target===name||target===documentName||target===field||target===propertySelector||!!form&&relevantFormIds.has(form.id);if(form&&relevantFormIds.has(form.id))formDraftVersions.set(form,(formDraftVersions.get(form)??0)+1);if(form&&selectionFormIds.has(form.id))dirtySelectionForms.add(form);if(target===depthInput||target===name||target===field||target===propertySelector||form&&relevantFormIds.has(form.id))diagnosticDraftEpoch++;if(relevant){if(model)armUnloadProtection();refreshUnloadProtection();}};
 document.addEventListener("input",markSelectionDraft,true);document.addEventListener("change",markSelectionDraft,true);document.addEventListener("reset",event=>{const form=event.target;if(!(form instanceof HTMLFormElement)||!relevantFormIds.has(form.id))return;const version=formDraftVersions.get(form)??0;diagnosticDraftEpoch++;if(model)armUnloadProtection();queueMicrotask(()=>{if(!event.defaultPrevented&&(formDraftVersions.get(form)??0)===version)dirtySelectionForms.delete(form);reconcileUnloadProtection();});},true);
 type DraftControl=HTMLInputElement|HTMLTextAreaElement|HTMLSelectElement;
 function captureSubmittedForm(current:Model,form:HTMLFormElement) {
@@ -1119,7 +1142,7 @@ function captureSubmittedForm(current:Model,form:HTMLFormElement) {
 type DiagnosticDraftSnapshot={controls:readonly {node:DraftControl;value:string;checked:boolean;bad:boolean}[];earlier:ReturnType<typeof earlierProperties.draftState>};
 const diagnosticDraftLimit=65536;
 const historyDraftLimit=131072;
-function captureDiagnosticDraft(limit=diagnosticDraftLimit):DiagnosticDraftSnapshot|undefined {const controls=new Set<DraftControl>([name,field,propertySelector,propertyValue,propertyNumber,propertyBoolean,extrusionDepth,beamSectionWidth,beamSectionHeight,roundRadius,...placementInput,rotationDegrees]);for(const id of relevantFormIds){const form=document.getElementById(id);if(!(form instanceof HTMLFormElement))continue;for(const item of form.elements)if(item instanceof HTMLInputElement||item instanceof HTMLTextAreaElement||item instanceof HTMLSelectElement)controls.add(item);}const earlier=earlierProperties.draftState();let size=typeof earlier[6]==="string"?earlier[6].length:0;if(size>limit)return;const captured:DiagnosticDraftSnapshot["controls"][number][]=[];for(const node of controls){const value=node.value;size+=value.length;if(size>limit)return;captured.push({node,value,checked:node instanceof HTMLInputElement&&node.checked,bad:node instanceof HTMLInputElement&&node.validity.badInput});}return{controls:captured,earlier};}
+function captureDiagnosticDraft(limit=diagnosticDraftLimit):DiagnosticDraftSnapshot|undefined {const controls=new Set<DraftControl>([depthInput,name,field,propertySelector,propertyValue,propertyNumber,propertyBoolean,extrusionDepth,beamSectionWidth,beamSectionHeight,roundRadius,...placementInput,rotationDegrees]);for(const id of relevantFormIds){const form=document.getElementById(id);if(!(form instanceof HTMLFormElement))continue;for(const item of form.elements)if(item instanceof HTMLInputElement||item instanceof HTMLTextAreaElement||item instanceof HTMLSelectElement)controls.add(item);}const earlier=earlierProperties.draftState();let size=typeof earlier[6]==="string"?earlier[6].length:0;if(size>limit)return;const captured:DiagnosticDraftSnapshot["controls"][number][]=[];for(const node of controls){const value=node.value;size+=value.length;if(size>limit)return;captured.push({node,value,checked:node instanceof HTMLInputElement&&node.checked,bad:node instanceof HTMLInputElement&&node.validity.badInput});}return{controls:captured,earlier};}
 function sameDiagnosticDraft(a:DiagnosticDraftSnapshot,b:DiagnosticDraftSnapshot):boolean{return a.controls.length===b.controls.length&&a.controls.every((row,index)=>{const next=b.controls[index];return !!next&&row.node.isConnected&&row.node===next.node&&row.value===next.value&&row.checked===next.checked&&row.bad===next.bad;})&&a.earlier.every((value,index)=>value===b.earlier[index]);}
 const diagnosticDialog=document.createElement("dialog"),diagnosticMessage=document.createElement("p"),diagnosticKeep=document.createElement("button"),diagnosticDiscard=document.createElement("button");
 diagnosticDialog.id="diagnostic-navigation-confirm";diagnosticMessage.id="diagnostic-navigation-message";diagnosticDialog.setAttribute("aria-labelledby",diagnosticMessage.id);diagnosticKeep.id="diagnostic-navigation-keep";diagnosticDiscard.id="diagnostic-navigation-discard";diagnosticKeep.type=diagnosticDiscard.type="button";diagnosticDialog.append(diagnosticMessage,diagnosticKeep,diagnosticDiscard);document.body.append(diagnosticDialog);
@@ -1129,7 +1152,7 @@ function numericGeometryDraftChanged(input:HTMLInputElement,value:number|undefin
   return input.validity.badInput || input.valueAsNumber !== value;
 }
 function diagnosticDraftPending(current:Model):boolean {
- if(gridAxisDirty(current))return true;
+ if(depthInput.value!==""||gridAxisDirty(current))return true;
  const slot=current.entities.get(entity.value)?.fields.get(field.value as TextField),plain=(slot?.value??"").replace(/\r\n?/g,"\n");
  if(name.value!==plain||dirtySelectionForms.size||earlierProperties.hasDraft())return true;
  const property=current.source.edition==="IFC4X3_ADD2"?selectedProperty():undefined;
@@ -1337,7 +1360,24 @@ function updateControls(): void {
   const source = model?.source;
   const history = source?.edition === "IFC4X3_ADD2" ? source.history : source?.session;
   const editable = !locked && !opening && (slot?.domain !== undefined || slot?.editable === true);
-  const depthVisible=source?.edition==="IFC4"&&selected?.typeName==="IFCCOLUMN";depthLabel.hidden=depthInput.hidden=depthApply.hidden=!depthVisible;depthInput.disabled=depthApply.disabled=locked||opening||!depthVisible;const depthScale=source?.edition==="IFC4"?source.metresPerUnit:undefined,depthUnit=depthScale===1?"m":depthScale===0.001?"mm":depthScale===0.01?"cm":depthScale===0.1?"dm":depthScale===1000?"km":depthScale===undefined?(locale==="de"?"Projekteinheit":"project unit"):`${depthScale} m`;depthLabel.textContent=locale==="de"?`Extrusionstiefe (${depthUnit})`:`Extrusion depth (${depthUnit})`;depthApply.textContent=locale==="de"?"Tiefe übernehmen":"Apply depth";
+  const wallDepthVisible=isEarlierWallDepth(source?.edition,selected?.typeName);
+const columnDepthVisible=source?.edition==="IFC4"&&selected?.typeName==="IFCCOLUMN";
+const depthVisible=wallDepthVisible||columnDepthVisible;
+const reviewedWall=model&&wallDepthVisible?wallDepthUnits.get(model):undefined;
+const wallReady=reviewedWall!==undefined&&reviewedWall.product===committedEntity;
+depthQuantityNote.hidden=!(wallReady&&wallDepthVisible&&source?.edition==="IFC4");
+depthQuantityNote.textContent=locale==="de"?"Die Änderung aktualisiert auch die berechnete Höhe, Seitenflächen und Volumen.":"Applying depth also updates the derived height, side areas, and volumes.";
+
+const columnSiScale=source?.edition==="IFC4"?source.declaredSiLength?.scale10:undefined;
+const reviewedColumn=model&&columnDepthVisible?columnDepthUnits.get(model):undefined;
+const inspectedColumnUnit=reviewedColumn&&reviewedColumn.product===committedEntity&&source?.edition==="IFC4"&&reviewedColumn.revision===source.session.revision?reviewedColumn.unit:undefined;
+const columnUnitReady=inspectedColumnUnit!==undefined||columnSiScale!==undefined;
+columnUnitNote.hidden=!(columnDepthVisible&&!columnUnitReady||wallDepthVisible&&!wallReady);
+columnUnitNote.textContent=locale==="de"?"Lesen Sie die Tiefe ab, um die Projekteinheit zu prüfen.":"Read depth to verify the project unit.";
+if(!depthQuantityNote.hidden)depthInput.setAttribute("aria-describedby",depthQuantityNote.id);
+else if(!columnUnitNote.hidden)depthInput.setAttribute("aria-describedby",columnUnitNote.id);
+else depthInput.removeAttribute("aria-describedby");
+  const depthRevision=source&&source.edition!=="IFC4X3_ADD2"?source.session.revision:undefined;const inspectionKey=depthVisible?String(committedEntity)+":"+String(depthRevision)+":"+String(pickGeneration)+":"+String(editIdentity):"";if(inspectionKey!==depthInspectionKey||depthInspectionSource!==source||depthInspectionView!==model?.placed||operation&&operation.kind!=="inspecting"){depthInspectionKey=inspectionKey;depthInspectionSource=source;depthInspectionView=model?.placed;depthInspectionValue=undefined}updateDepthInspection();depthInspect.hidden=depthInspection.hidden=!depthVisible;depthInspect.disabled=locked||opening||!depthVisible||!committedEntity||entity.value!==committedEntity||!model?.placed?.meshes.some(m=>String(m.productId)===committedEntity);depthInspect.textContent=locale==="de"?"Tiefe ablesen":"Read depth";depthLabel.hidden=depthInput.hidden=depthApply.hidden=!depthVisible;const depthReady=!!model&&!!source&&(columnDepthVisible&&columnUnitReady||wallDepthVisible&&wallReady)&&!!depthRevision&&!!model.placed&&entity.value===committedEntity&&!!committedEntity&&!model.visibility&&!model.isolation&&!model.typePreview&&!needsSelectedBody(model,committedEntity);depthInput.disabled=locked||opening||!depthVisible;depthApply.disabled=depthInput.disabled||!depthReady||!depthDraftValue();const inspectedWallUnit=wallReady?reviewedWall?.unit:undefined,depthUnit=inspectedWallUnit?depthLengthSymbol(inspectedWallUnit):inspectedColumnUnit?depthLengthSymbol(inspectedColumnUnit):columnSiScale!==undefined?depthUnitSymbol(columnSiScale):(locale==="de"?"Projekteinheit":"project unit");depthLabel.textContent=locale==="de"?`Extrusionstiefe (${depthUnit})`:`Extrusion depth (${depthUnit})`;depthApply.textContent=locale==="de"?"Tiefe übernehmen":"Apply depth";
   sample.disabled = locked;
   newEdition.disabled = locked;
   newDocument.disabled = locked || !isIfcEdition(newEdition.value);
@@ -1363,6 +1403,10 @@ function updateControls(): void {
   viewDirection.disabled = locked || opening || !model;
   if(axisCache&&(model!==axisCache.owner||model.source!==axisCache.source||editIdentity!==axisCache.edit||(model.source.history?.revision??0)!==axisCache.revision)){const redraw=axisOn;axisCache=undefined;axisOn=false;if(measuring&&!surfaceMeasurementAvailable())resetMeasurement(true);if(redraw)scheduleDraw();}
   if(directrixCache&&(model!==directrixCache.owner||model.source!==directrixCache.source||editIdentity!==directrixCache.edit||(model.source.history?.revision??0)!==directrixCache.revision||committedEntity!==directrixCache.selected||placedPreview(model)!==directrixCache.view)){const redraw=directrixOn;directrixCache=undefined;directrixOn=false;if(redraw)scheduleDraw();}
+  const wireEligible=!!(model&&model.original.size<=250000&&model.source.edition==='IFC4X3_ADD2'&&!model.source.history&&/^\d+$/u.test(committedEntity)&&entity.value===committedEntity&&!model.typePreview&&!activeSection(model)&&!model.visibility&&!model.isolation&&model.placed.findings.some(f=>f.code==='geometry.unsupported-item'&&f.message.includes('IFCADVANCEDBREP')&&f.entityIds.some(id=>String(id)===committedEntity)));
+  lowerWireButton.hidden=!wireEligible;lowerWireButton.disabled=locked||opening||!!lowerWireController;const wireView=model&&placedPreview(model),wireActive=!!(wireEligible&&model&&wireView&&directrixCache?.kind==='advanced-wire'&&directrixVisible(model,wireView,directrixCache));lowerWireButton.setAttribute('aria-pressed',String(wireActive));if(lowerWireMessage==='done'&&!wireActive)lowerWireMessage='idle';lowerWireStop.hidden=!lowerWireController||!wireEligible;lowerWireButton.textContent=locale==='de'?'Geprüfte Seitenränder anzeigen':'Show verified side boundaries';lowerWireStop.textContent=locale==='de'?'Abbrechen':'Cancel';
+  const names=(key:'edgeId'|'faceId'|'surfaceId'|'startVertexId'|'curveId')=>lowerWireEvidence?.segments.map(segment=>'#'+segment[key]).join(', ')??'';
+  if(!wireEligible){lowerWireController?.abort();lowerWireMessage='idle';lowerWireEvidence=undefined;lowerWireStatus.textContent='';}else lowerWireStatus.textContent=lowerWireMessage==='done'&&lowerWireEvidence?(locale==='de'?'Seitenränder '+names('edgeId')+'; Flächen '+names('faceId')+'; Oberflächen '+names('surfaceId')+'; Punkte '+names('startVertexId')+'; Körper #'+lowerWireEvidence.itemId+'. Kurven '+names('curveId')+' nicht eingebettet. Trimmung und Körper nicht geprüft; keine Abschlussfläche, nicht zum Messen.':'Side boundaries '+names('edgeId')+'; faces '+names('faceId')+'; surfaces '+names('surfaceId')+'; vertices '+names('startVertexId')+'; solid #'+lowerWireEvidence.itemId+'. Curves '+names('curveId')+' have no validated embedding. Trim and solid unvalidated; no cap fill, not for measurement.'):lowerWireMessage==='working'?(locale==='de'?'Seitenränder werden geprüft …':'Checking side boundaries …'):lowerWireMessage==='cancelled'?(locale==='de'?'Prüfung abgebrochen.':'Check cancelled.'):lowerWireMessage==='failed'?(locale==='de'?'Seitenränder für diese Quelle nicht verfügbar.':'Side boundaries unavailable for this source.') : '';
   const preparingDirectrix = operation?.kind === "directrixPreview";
   directrixToggle.disabled = locked && !preparingDirectrix || opening || !model || model.source.edition !== "IFC4X3_ADD2" ||
     selected?.typeName !== "IFCREINFORCINGBAR" || !!model.typePreview || !!activeSection(model) ||
@@ -1370,7 +1414,7 @@ function updateControls(): void {
     !!model.isolation && model.isolation.id !== committedEntity;
   if (preparingDirectrix && !directrixToggle.disabled) directrixToggle.setAttribute("aria-disabled", "true");
   else directrixToggle.removeAttribute("aria-disabled");
-  directrixToggle.setAttribute("aria-pressed",String(directrixOn));
+  directrixToggle.setAttribute('aria-pressed',String(directrixOn&&directrixCache?.kind!=='advanced-wire'));
   axisToggle.disabled=locked||opening||!model||model.source.edition!=="IFC4X3_ADD2"||!!model.typePreview||!!activeSection(model)||!referenceAxesAvailable(model);
   axisToggle.setAttribute("aria-pressed",String(axisOn));
   wireframeToggle.disabled = locked || opening || !(model?.typePreview?.view ?? placedPreview(model))?.meshes.length;
@@ -2259,6 +2303,15 @@ axisToggle.onclick = () => {
   if(!moved&&model===owner&&owner.source===source&&editIdentity===edit&&(source.history?.revision??0)===revision&&!operation&&!axisToggle.disabled&&document.activeElement===document.body)axisToggle.focus({preventScroll:true});
  });
 };
+lowerWireStop.onclick=()=>{lowerWireController?.abort();};
+lowerWireButton.onclick=()=>{
+ const owner=model,selected=committedEntity;if(!owner||owner.source.edition!=='IFC4X3_ADD2'||owner.source.history||!/^\d+$/u.test(selected)||owner.original.size>250000)return;
+ const source=owner.source,edit=editIdentity,view=placedPreview(owner),generation=pickGeneration;if(!view)return;
+ if(directrixCache?.kind==='advanced-wire'&&directrixVisible(owner,view,directrixCache)){directrixOn=false;lowerWireMessage='idle';updateControls();scheduleDraw();return;}
+ const fresh=()=>model===owner&&owner.source===source&&editIdentity===edit&&committedEntity===selected&&entity.value===selected&&placedPreview(owner)===view&&pickGeneration===generation&&!owner.typePreview&&!activeSection(owner)&&!owner.visibility&&!owner.isolation;
+ const controller=new AbortController();lowerWireController=controller;lowerWireMessage='working';updateControls();
+ void (async()=>{try{const text=await owner.original.text();const result=await inspectRoleWire(text,BigInt(selected),view.findings,{signal:controller.signal,checkCurrent:()=>{if(!fresh())throw Error('wire.stale');}});if(!fresh())return;lowerWireEvidence=result;directrixCache={kind:'advanced-wire',owner,source,edit,revision:0,selected,view,lines:result.lines,bounds:result.bounds};directrixOn=true;lowerWireMessage='done';const fitted=fitVisiblePreview();if(fitted)Object.assign(camera,fitted);scheduleDraw();}catch{if(fresh())lowerWireMessage=controller.signal.aborted?'cancelled':'failed';}finally{const restoreFocus=lowerWireController===controller&&document.activeElement===lowerWireStop&&fresh();if(lowerWireController===controller)lowerWireController=undefined;updateControls();if(restoreFocus&&!lowerWireButton.hidden&&!lowerWireButton.disabled&&document.activeElement===document.body)lowerWireButton.focus();}})();
+};
 directrixToggle.onclick = () => {
  if(directrixToggle.disabled || operation)return;
  if(directrixOn){directrixOn=false;updateControls();scheduleDraw();return;}
@@ -2325,7 +2378,7 @@ function draw(): void {
     if (section) sectionStatus.textContent = locale ? labels[locale].sectionError : "";
   };
   let projection: ReturnType<typeof previewProjection>;
-  try { projection = reusable?.projection ?? previewProjection(input.axis?.framing&&!view.meshes.length?{...settings,view:input.axis.framing}:settings); }
+  try { projection = reusable?.projection ?? previewProjection(!view.meshes.length&&(lowerWireFraming(current,view)||input.axis?.framing)?{...settings,view:lowerWireFraming(current,view)??input.axis!.framing!}:settings); }
   catch { failed(); return; }
   let intermediate: ((faces: PreviewFace[]) => Generator<number, void>) | undefined;
   const render = (target: CanvasRenderingContext2D, interruptible: boolean) => reusable
@@ -2852,6 +2905,7 @@ function requestReplacement(read: (control: OperationControl) => Promise<OpenInp
 }
 
 function publishOpen(next: Omit<Model, "extrusionByProduct" | "extrusionByItem" | "stationByProduct" | "stationByPoint" | "diskByProduct" | "diskByItem" | "placementByProduct" | "placementByPoint" | "propertiesByProduct" | "propertyById">, recoverySeed: readonly unknown[], draftCamera?: Camera): void {
+  clearDepthDraft();
   earlierProperties.update(undefined, locale, true);
   if (model && model.source.edition !== "IFC4X3_ADD2") model.source.session.close();
   propertySelector.replaceChildren();
@@ -2965,7 +3019,7 @@ async function openSource(read: (control: OperationControl) => Promise<OpenInput
         const framing = await frameModel(outcome.meshes, control);
         const products = await productMeshes(outcome.meshes, control);
         control.signal.throwIfAborted();
-        const source = { edition, session, filename, metresPerUnit: outcome.metresPerUnit };
+        const source = { edition, session, filename, metresPerUnit: outcome.metresPerUnit, declaredSiLength: outcome.declaredSiLength };
         const placed = { meshes: outcome.meshes, findings: outcome.findings, limited: outcome.limited, ...framing };
         const fileName: IfcValue[] | undefined = outcome.fileName === undefined ? undefined : [{ kind: "string", value: outcome.fileName }];
         publishOpen({ source, placed, entities, entityOrder, entitiesByGlobalId, hasTextureMaps: false, hasGrid:false, fileName, productMeshes: products, original, filename, binding }, draft?.commands ?? [], draft?.camera);
@@ -3214,6 +3268,7 @@ function saveLocalDraft(copy: boolean): void {
 draftSave.onclick = () => saveLocalDraft(false);
 draftCopy.onclick = () => saveLocalDraft(true);
 function commitSelection(target:string):void {
+  if(target!==committedEntity)clearDepthDraft();
   showEntityPage(target);
   dirtySelectionForms.clear();
   pickGeneration++;
@@ -4773,11 +4828,11 @@ function showEdit(current: Model, history: IfcEditHistory, event: IfcEditEvent |
 function showEditionEdit(current: Model, change: EditionChange, command: EditionEdit): void {
   const previousEdit=editIdentity;
   if(model===current&&selectedPreviewBases.has(current))selectedPreviewStatus.textContent="";
-  if(model===current&&!("kind" in change&&((change.kind==="material-name"||change.kind==="type-material"||change.kind==="material-replacement")&&earlierProperties.hasDraft()||(change.kind==="type-property"&&command.kind==="setPrivateTypeLabel")||(change.kind==="property"&&command.kind==="setPrivateLabel")||(change.kind==="property-scalar"&&command.kind==="setPrivateScalar"))))earlierProperties.invalidate();
+  if(model===current&&!("kind" in change&&((change.kind==="material-name"||change.kind==="type-material"||change.kind==="material-replacement"||change.kind==="column-depth"||change.kind==="wall-depth")&&earlierProperties.hasDraft()||(change.kind==="type-property"&&command.kind==="setPrivateTypeLabel")||(change.kind==="property"&&command.kind==="setPrivateLabel")||(change.kind==="property-scalar"&&command.kind==="setPrivateScalar"))))earlierProperties.invalidate();
   if (model === current) { updateAcceptedEdits(true); editIdentity = {}; }
   rememberAcceptedCommand(current, command);
   reauthorizeDiagnostic(current, previousEdit);
-  if ("kind" in change && (change.kind==="column-depth"||change.kind==="type-property"||change.kind==="property"||change.kind==="property-scalar"||change.kind==="fork-property"||change.kind==="material-name"||change.kind==="type-material"||change.kind==="material-replacement")) { if(model===current)updateControls(); return; }
+  if ("kind" in change && (change.kind==="column-depth"||change.kind==="wall-depth"||change.kind==="type-property"||change.kind==="property"||change.kind==="property-scalar"||change.kind==="fork-property"||change.kind==="material-name"||change.kind==="type-material"||change.kind==="material-replacement")) { if(model===current)updateControls(); return; }
   if ("kind" in change) {
     current.fileName = [{ kind: "string", value: change.value }];
     showLoadedDocumentName(change.value);
@@ -4855,8 +4910,11 @@ element<HTMLFormElement>("metadata-form").onsubmit = event => {
   });
 };
 
-async function stageColumnDepth(current:Model,view:Preview,scene:import("../../../../../📐️geometry/🟦️.ts").GeometryScene,representation:bigint,command:EditionEdit,control:OperationControl){const item=scene.meshes[0];if(scene.status!=="complete"||scene.issues.length||scene.meshes.length!==1||!item||item.representation!==representation||item.vertices.length!==8||item.triangles.length!==12||item.vertices.some(p=>p.length!==3||p.some(n=>!Number.isFinite(n)))||item.triangles.some(t=>t.length!==3||t.some(i=>!Number.isInteger(i)||i<0||i>=item.vertices.length)))throw Error("ifc.depth.geometry");const product=String(item.product),matching=view.meshes.filter(m=>String(m.productId)===product);if(matching.length!==1||String(matching[0]!.entityId)!==String(representation))throw Error("ifc.depth.scene-owner");const replacement:IfcTriangleMesh={entityId:representation,productId:item.product,name:item.label,positions:item.vertices,indices:item.triangles.flat()},meshes=view.meshes.map(m=>m===matching[0]?replacement:m),framing=await frameModel(meshes,control),products=await productMeshes(meshes,control),loaded=selectedPreviewBases.get(current);let base=loaded?.base;if(base){const previous=base.meshes.filter(m=>String(m.productId)===product);if(previous.length>1||previous.length===1&&String(previous[0]!.entityId)!==String(representation))throw Error("ifc.depth.scene-owner");if(previous.length===1){const next=base.meshes.map(m=>m===previous[0]?replacement:m);base={...base,...await frameModel(next,control),meshes:next}}}control.signal.throwIfAborted();return (change:Extract<EditionChange,{kind:"column-depth"}>)=>{if(current.typePreview)closeTypePreview(current);if(current.isolation)closeIsolation(current);current.visibility=undefined;current.placed={...view,...framing,meshes};current.productMeshes=products;showEditionEdit(current,change,command);if(loaded&&base)selectedPreviewBases.set(current,{...loaded,base,edit:editIdentity});scheduleDraw()}}
-depthApply.onclick=()=>{const current=model,source=current?.source,view=current?.placed,id=committedEntity,generation=pickGeneration,edit=editIdentity,visibility=current?.visibility,isolation=current?.isolation,typeView=current?.typePreview,loaded=current&&selectedPreviewBases.get(current),raw=depthInput.value.trim(),decimal=locale==="de"?raw.replace(",","."):raw,value=/^\d+$/.test(decimal)?decimal+".":decimal;if(!current||source?.edition!=="IFC4"||!view||!id||!source.session.revision)return;const revision=source.session.revision,command:Extract<EditionEdit,{kind:"setColumnDepth"}>={kind:"setColumnDepth",product:BigInt(id),value},fresh=()=>model===current&&current.source===source&&current.placed===view&&committedEntity===id&&entity.value===id&&pickGeneration===generation&&editIdentity===edit&&current.visibility===visibility&&current.isolation===isolation&&current.typePreview===typeView&&selectedPreviewBases.get(current)===loaded;void operate("applying",async control=>{const accepted=await source.session.setColumnDepthStagedAtRevision(revision,command,(scene,representation)=>stageColumnDepth(current,view,scene,representation,command,control),fresh,control);if(accepted)depthInput.value=""})};
+async function stageEditionDepth(current:Model,view:Preview,scene:import("../../../../../📐️geometry/🟦️.ts").GeometryScene,representation:bigint,command:EditionEdit,control:OperationControl){const item=scene.meshes[0];if(scene.status!=="complete"||scene.issues.length||scene.meshes.length!==1||!item||item.representation!==representation||item.vertices.length!==8||item.triangles.length!==12||item.vertices.some(p=>p.length!==3||p.some(n=>!Number.isFinite(n)))||item.triangles.some(t=>t.length!==3||t.some(i=>!Number.isInteger(i)||i<0||i>=item.vertices.length)))throw Error("ifc.depth.geometry");const product=String(item.product),matching=view.meshes.filter(m=>String(m.productId)===product);if(matching.length>1||matching.length===1&&String(matching[0]!.entityId)!==String(representation)||matching.length===0&&(!(command.kind==="undo"||command.kind==="redo")||!view.limited))throw Error("ifc.depth.scene-owner");const replacement:IfcTriangleMesh={entityId:representation,productId:item.product,name:item.label,positions:item.vertices,indices:item.triangles.flat()},meshes=view.meshes.map(m=>m===matching[0]?replacement:m),framing=await frameModel(meshes,control),products=await productMeshes(meshes,control),loaded=selectedPreviewBases.get(current);let base=loaded?.base;if(base){const previous=base.meshes.filter(m=>String(m.productId)===product);if(previous.length>1||previous.length===1&&String(previous[0]!.entityId)!==String(representation))throw Error("ifc.depth.scene-owner");if(previous.length===1){const next=base.meshes.map(m=>m===previous[0]?replacement:m);base={...base,...await frameModel(next,control),meshes:next}}}control.signal.throwIfAborted();return (change:Extract<EditionChange,{kind:"column-depth"|"wall-depth"}>)=>{if(current.typePreview)closeTypePreview(current);if(current.isolation)closeIsolation(current);current.visibility=undefined;current.placed={...view,...framing,meshes};current.productMeshes=products;showEditionEdit(current,change,command);if(loaded&&base)selectedPreviewBases.set(current,{...loaded,base,edit:editIdentity});scheduleDraw()}}
+function clearDepthDraft():void {if(depthInput.value!==""){depthInput.value="";diagnosticDraftEpoch++;refreshUnloadProtection();}}
+function depthDraftValue():string|undefined {const raw=depthInput.value.trim(),decimal=locale==="de"?raw.replace(",","."):raw,value=/^\d+$/.test(decimal)?decimal+".":decimal;return value.length<=128&&/^(?:\d+\.\d*|\d*\.\d+)(?:[Ee][+-]?\d+)?$/.test(value)&&Number.isFinite(Number(value))&&Number(value)>0?value:undefined;}
+depthInput.addEventListener("input",updateControls);depthInput.addEventListener("keydown",event=>{if(event.key==="Enter"&&!event.isComposing&&!depthApply.disabled){event.preventDefault();depthApply.click();}});
+depthInspect.onclick=()=>{const current=model,source=current?.source,id=committedEntity,view=current?.placed,generation=pickGeneration,edit=editIdentity,visibility=current?.visibility,isolation=current?.isolation,typeView=current?.typePreview,loaded=current&&selectedPreviewBases.get(current);if(!current||!source||source.edition==="IFC4X3_ADD2"||!id||!view||!source.session.revision)return;const revision=source.session.revision,requestId=crypto.randomUUID(),fresh=()=>model===current&&current.source===source&&current.placed===view&&committedEntity===id&&entity.value===id&&pickGeneration===generation&&editIdentity===edit&&current.visibility===visibility&&current.isolation===isolation&&current.typePreview===typeView&&selectedPreviewBases.get(current)===loaded;depthInspectionValue={kind:"reading"};updateDepthInspection();void operate("inspecting",async control=>{try{const wall=isEarlierWallDepth(source.edition,current.entities.get(id)?.typeName);const result=await (wall?source.session.inspectWallDepthAtRevision(revision,BigInt(id),requestId,control):source.session.inspectColumnDepthAtRevision(revision,BigInt(id),requestId,control));if(!fresh()||source.session.revision!==result.revision)return;updateControls();const matches=view.meshes.filter(m=>String(m.productId)===id);if(matches.length!==1||matches[0]!.entityId!==result.representation)throw Error("ifc.depth.scene-owner");let unit:string;if(result.kind==="wall-depth-inspection"){wallDepthUnits.set(current,{product:id,unit:result.unit});unit=depthLengthSymbol(result.unit)}else{columnDepthUnits.set(current,{product:id,revision:result.revision,unit:result.unit});unit=depthLengthSymbol(result.unit)}updateControls();depthInspectionValue={kind:"value",text:result.value+" "+unit};updateDepthInspection()}catch(error){if(fresh()){updateControls();depthInspectionValue=control.signal.aborted?undefined:{kind:"unavailable"};updateDepthInspection()}if(control.signal.aborted)throw error}})};depthApply.onclick=()=>{if(depthApply.disabled||!depthDraftValue())return;const current=model,source=current?.source,view=current?.placed,id=committedEntity,generation=pickGeneration,edit=editIdentity,visibility=current?.visibility,isolation=current?.isolation,typeView=current?.typePreview,loaded=current&&selectedPreviewBases.get(current),value=depthDraftValue()!;if(!current||!source||source.edition==="IFC4X3_ADD2"||!view||!id||!source.session.revision)return;const revision=source.session.revision,fresh=()=>model===current&&current.source===source&&current.placed===view&&committedEntity===id&&entity.value===id&&pickGeneration===generation&&editIdentity===edit&&current.visibility===visibility&&current.isolation===isolation&&current.typePreview===typeView&&selectedPreviewBases.get(current)===loaded;void operate("applying",async control=>{const product=BigInt(id);if(isEarlierWallDepth(source.edition,current.entities.get(id)?.typeName)){const command={kind:"setWallDepth",product,value:source.edition==="IFC4"&&value.startsWith(".")?"0"+value:value} as const;if(await source.session.setWallDepthStagedAtRevision(revision,command,(scene,representation)=>stageEditionDepth(current,view,scene,representation,command,control),fresh,control))clearDepthDraft();}else{const nativeValue=readColumnDepthLexeme(value);if(nativeValue===undefined)return;const command={kind:"setColumnDepth",product,value:nativeValue} as const;if(await source.session.setColumnDepthStagedAtRevision(revision,command,(scene,representation)=>stageEditionDepth(current,view,scene,representation,command,control),fresh,control))clearDepthDraft();}})};
 function replayEdit(kind: "undoing" | "redoing"): void {
   const current = model;
   if (!current || selectedProperty()?.kind === "unset" && propertySetType.value !== "") return;
@@ -4865,8 +4923,8 @@ function replayEdit(kind: "undoing" | "redoing"): void {
     void operate(kind, async control => {
       const command: EditionEdit = {kind:kind==="undoing"?"undo":"redo"};
       const view=current.placed,id=committedEntity,generation=pickGeneration,edit=editIdentity,visibility=current.visibility,isolation=current.isolation,typeView=current.typePreview,loaded=selectedPreviewBases.get(current),fresh=()=>model===current&&current.source===source&&current.placed===view&&committedEntity===id&&entity.value===id&&pickGeneration===generation&&editIdentity===edit&&current.visibility===visibility&&current.isolation===isolation&&current.typePreview===typeView&&selectedPreviewBases.get(current)===loaded;
-      const change=await source.session.historyDepthStaged(command.kind as "undo"|"redo",async(scene,representation)=>{if(!view||!fresh())throw Error("ifc.depth.stale");return stageColumnDepth(current,view,scene,representation,command,control)},fresh,control);
-      if(change&&!("kind" in change&&change.kind==="column-depth"))showEditionEdit(current,change,command);
+      const stage=async(scene:import("../../../../../📐️geometry/🟦️.ts").GeometryScene,representation:bigint)=>{if(!view||!fresh())throw Error("ifc.depth.stale");return stageEditionDepth(current,view,scene,representation,command,control)};const change=await source.session.historyDepthStaged(command.kind as "undo"|"redo",stage,fresh,control);
+      if(change&&!("kind" in change&&(change.kind==="column-depth"||change.kind==="wall-depth")))showEditionEdit(current,change,command);
     });
     return;
   }
@@ -4889,7 +4947,7 @@ function settleHistoryIntent(accept: boolean): void {
   if (!intent) return;
   const draft = captureDiagnosticDraft(historyDraftLimit - intent.documentText.length);
   const fresh = intent.origin.isConnected && !intent.origin.disabled && model === intent.owner && intent.owner.source === intent.source && editIdentity === intent.edit && committedEntity === intent.selected && entity.value === intent.selected && (intent.owner.typePreview?.view ?? placedPreview(intent.owner)) === intent.view && pickGeneration === intent.generation && diagnosticDraftEpoch === intent.draftEpoch && textDraftEpoch === intent.textEpoch && documentName.value === intent.documentText && !!draft && sameDiagnosticDraft(intent.draft, draft) && !operation && !replaceModel.open && !draftChooser.open && !recoveryPanel.isOpen();
-  if (accept && fresh) replayEdit(intent.kind);
+  if (accept && fresh) { clearDepthDraft(); replayEdit(intent.kind); }
   else { if (accept && !fresh) setStatus("historyStale"); if (intent.origin.isConnected) intent.origin.focus(); }
 }
 function requestHistory(kind: "undoing" | "redoing", origin: HTMLButtonElement): void {
@@ -5079,7 +5137,7 @@ function fitVisiblePreview():Camera|undefined {
   const current=model,view=current&&(current.typePreview?.view??placedPreview(current));
   if(!current||!view)return;
   const axes = activeAxis(current), gridIsolation = !!current.isolation && current.entities.get(current.isolation.id)?.typeName === "IFCGRID";
-  const framing = view.work > 0 && view.meshes.length || gridIsolation && hasVisibleAxis(current, axes) ? view : hasVisibleAxis(current, axes) ? axes?.framing??view : undefined;
+  const framing = view.work > 0 && view.meshes.length || gridIsolation && hasVisibleAxis(current, axes) ? view : hasVisibleAxis(current, axes) ? axes?.framing??view : lowerWireFraming(current,view);
   if(!framing||!Number.isFinite(framing.radius)||!(framing.radius>0)||!framing.center.every(Number.isFinite))return;
   const min: Point = [...framing.bounds.min], max: Point = [...framing.bounds.max];
   if (axes && framing === view) {
@@ -5106,7 +5164,7 @@ focusSelection.onclick = () => {
   const view = placedPreview(current);
   const bounds = current && selectionBounds(current, entity.value);
   if (!current || !view || !bounds || focusSelection.disabled) return;
-  const box = canvas.getBoundingClientRect(),framing=activeAxis(current)?.framing??view;
+  const box = canvas.getBoundingClientRect(),framing=activeAxis(current)?.framing??lowerWireFraming(current,view)??view;
   const next = focusPreviewBounds(framing, camera, bounds, box.width, box.height);
   if (!next) return;
   Object.assign(camera, next);

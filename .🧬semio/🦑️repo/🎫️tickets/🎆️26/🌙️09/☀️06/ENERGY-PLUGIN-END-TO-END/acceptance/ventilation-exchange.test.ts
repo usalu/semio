@@ -1,0 +1,12 @@
+import {describe,expect,test} from "bun:test";
+import {Database} from "bun:sqlite";
+import fixture from "../ventilation-authored-fixture.json" with {type:"json"};
+import {epjsonFields,idfFields} from "./ventilation-exchange-draft.ts";
+import idfFixture from "../ventilation-idf-fixture.json" with {type:"json"};
+import {preservesVentilation,ventilationData} from "./ventilation-exchange.ts";
+const snapshot=()=>({model:{zones:[{id:1,name:"Zone"}],mechanical_ventilations:[{id:64,zone_id:1,schedule_id:7,design_flow_m3_s:0.4731,fan_delta_pressure_pa:300,fan_total_efficiency:0.6}],schedules:{daily:[{id:7,hourly_values:[...fixture.native.schedule],interpolation:"Discrete",limits:null}]}}});
+describe("ventilation exchange identity",()=>{
+ test("keeps all authored fields and rejects missing or altered references",()=>{const source=snapshot();expect(preservesVentilation(source,structuredClone(source))).toBe(true);for(const edit of [(x:any)=>x.model.mechanical_ventilations[0].fan_delta_pressure_pa=0,(x:any)=>x.model.mechanical_ventilations[0].zone_id=2,(x:any)=>x.model.mechanical_ventilations[0].schedule_id=8,(x:any)=>x.model.schedules.daily[0].hourly_values[6]=0,(x:any)=>x.model.schedules.daily[0].interpolation="Linear",(x:any)=>x.model.mechanical_ventilations.push({...x.model.mechanical_ventilations[0]})]){const changed=structuredClone(source);edit(changed);expect(preservesVentilation(source,changed)).toBe(false);}expect(ventilationData({})).toBeNull();});
+ test("exchange file sentinels detect changed fields",()=>{const record={...fixture.cases[1]!.record,fan_pressure_rise:317},ep=JSON.stringify({"ZoneVentilation:DesignFlowRate":{"MechanicalVentilation 64":record},"Schedule:Compact":{"Schedule 7":{data:[{field:"Through: 12/31"},{field:"For: AllDays"},...fixture.native.schedule.flatMap((value,hour)=>[{field:`Until: ${String(hour+1).padStart(2,"0")}:00`},{field:String(value)}])]}}});expect(epjsonFields(ep)).toBe(true);expect(epjsonFields(ep.replace('317','318'))).toBe(false);const idf=idfFixture.idf.replace('Exhaust, 0.0, 1.0,','Exhaust, 317, 0.6,');expect(idfFields(idf)).toBe(true);expect(idfFields(idf.replace('317','318'))).toBe(false);});
+ test("neutral flow and fan power match SQLite",()=>{const row=snapshot().model.mechanical_ventilations[0],db=new Database(":memory:"),got=db.query("select ?1*?2/?3 as watts").get(row.design_flow_m3_s,row.fan_delta_pressure_pa,row.fan_total_efficiency) as {watts:number};expect(got.watts).toBeCloseTo(236.55,9);db.close();});
+});

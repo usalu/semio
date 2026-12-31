@@ -383,6 +383,25 @@ async fn armed_generic_saw_cut_commits_while_the_hover_move_is_still_in_flight()
 //#endregion 🔖️ArmedPlacementCommit
 
 //#region 🔖️PlacementUtilityReturn
+#[test]
+fn catalogue_placement_captures_only_the_addressed_or_sole_workpiece() {
+    let cases: Vec<serde_json::Value> = serde_json::from_str(include_str!("panel-placement-target.json")).unwrap();
+    let command = Process3dCommand::PlaceCapability(semio_s_artifact_process_process3d_commands::world::place_capability::PlaceCapability { machine_id: "saw".into(), capability_id: "cut".into(), piece_id: None });
+    let unrelated = Process3dCommand::WorldPointerDown(world_pointer_down::WorldPointerDown { position: [0.0; 3] });
+    for case in cases {
+        let windows: Vec<_> = case["windows"].as_array().unwrap().iter().map(|window| serde_json::json!({
+            "id": window["id"], "windowKindId": if window["kind"] == "workpiece" { workpiece::PROCESS_3D_PLAY_WINDOW_MAIN } else { "other" }
+        })).collect();
+        let view: semio_plugin::ViewModel = serde_json::from_value(serde_json::json!({
+            "activeModeId": "edit", "locale": "en", "terminology": "native", "windowId": case["windowId"], "windowInstances": windows
+        })).unwrap();
+        let target = <Process3dPlayApp as ArtifactEditor>::retained_window_transient_target(&command, Some(&view)).unwrap();
+        assert_eq!(target.map(|(id, _)| id), case["target"].as_str(), "{}", case["name"]);
+        assert!(target.is_none_or(|(_, kind)| kind == workpiece::PROCESS_3D_PLAY_WINDOW_MAIN));
+        assert!(<Process3dPlayApp as ArtifactEditor>::retained_window_transient_target(&unrelated, Some(&view)).unwrap().is_none());
+    }
+}
+
 #[semio_framework_async_macros::async_test]
 async fn placement_session_belongs_to_the_addressed_workpiece() {
     let mut app = app_with_registry();
@@ -409,6 +428,18 @@ fn requested_utility(app: &mut context::Process3dApp, window_id: &str) -> Option
     })).expect("probe view");
     let engagements = semio_framework_async::poll::resolve_ready(app.window_engagements(&view));
     engagements.get(window_id)?.requested_utility.as_ref().map(|request| (request.utility.clone(), request.revision))
+}
+
+#[semio_framework_async_macros::async_test]
+async fn catalogue_panel_arms_the_sole_workpiece_and_publishes_its_transient() {
+    let mut app = app_with_registry();
+    let args = semio_framework_pack_json::from_json_str::<DslValue>(r#"{"machineId":"saw","capabilityId":"cut"}"#, semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
+    let metadata = semio_plugin::ActionMeta { view_state: Some(std::sync::Arc::new(browser_view("select").for_panel())), ..artifact_app_laws::meta("local") };
+    let admitted = semio_framework_async::poll::resolve_ready(artifact_app_laws::dispatch_fixture_action(&mut app.0, "placeCapability", Some(args), &metadata, &mut artifact_app_laws::fixture_identity(), app.1.cx(), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.close)).expect("dispatch action");
+    semio_framework_async::poll::resolve_ready(semio_plugin::artifact_app_laws::settle_framework_reserved_admission(&mut app.0, admitted, app.1.cx())).expect("settle reserved action");
+    let receipt = context::settle(&mut app);
+    assert!(receipt.effects.iter().any(|effect| matches!(effect, Effect::SetActiveUtility { window_id, utility_id } if window_id == workpiece::PROCESS_3D_PLAY_WINDOW_MAIN && utility_id == workpiece::placement::PLACE_CAPABILITY_UTILITY)));
+    assert!(receipt.lanes.contains(&semio_plugin::app::TypedOperationResultLane::WindowTransient));
 }
 
 /// 🧭️ Publication order law: no host may observe a commit's window transient before its effect, so every durable and host lane precedes the ephemeral lanes. Arming publishes one effect and one placement-hover transient.

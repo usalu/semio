@@ -17,6 +17,21 @@
    "wireHex": "53454d494f4c31490700000000000000000000000000000000000000010000000000000001404b4c0055faf46c61dd209d6824cc0535e99aa06a649744e5146b719cf127cafa7a80840a000d00646f63756d656e742d31737464696f2e7064662e312e37"
   },
   {
+   "name": "begin copy donor",
+   "key": {
+    "instance": 7,
+    "activation": 0,
+    "lifetime": 0,
+    "sequence": 1
+   },
+   "action": "begin-copy",
+   "extent": 5000000,
+   "sha256": "55faf46c61dd209d6824cc0535e99aa06a649744e5146b719cf127cafa7a8084",
+   "document": "donor-1",
+   "schema": "stdio.pdf.1.7",
+   "wireHex": "53454d494f4c31490700000000000000000000000000000000000000010000000000000006404b4c0055faf46c61dd209d6824cc0535e99aa06a649744e5146b719cf127cafa7a808407000d00646f6e6f722d31737464696f2e7064662e312e37"
+  },
+  {
    "name": "page first",
    "key": {
     "instance": 7,
@@ -92,6 +107,22 @@
    "activation": 3,
    "lifetime": 5,
    "wireHex": "53454d494f4c314f07000000000000000000000000000000000000000100000000000000010103000000000000000500000000000000"
+  },
+  {
+   "name": "copy admitted",
+   "key": {
+    "instance": 7,
+    "activation": 0,
+    "lifetime": 0,
+    "sequence": 1
+   },
+   "action": "begin-copy",
+   "offset": 0,
+   "length": 0,
+   "reply": "admitted",
+   "activation": 3,
+   "lifetime": 5,
+   "wireHex": "53454d494f4c314f07000000000000000000000000000000000000000100000000000000060103000000000000000500000000000000"
   },
   {
    "name": "received",

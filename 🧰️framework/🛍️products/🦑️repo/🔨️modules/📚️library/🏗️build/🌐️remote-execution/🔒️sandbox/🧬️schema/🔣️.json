@@ -1,0 +1,14 @@
+{
+ "$schema": "http://json-schema.org/draft-07/schema#",
+ "title": "🔒️ The sandbox probe of a worker",
+ "description": "EN: How a worker in `auto` on a host with a sandbox of its own asks whether that sandbox works, and what it says while it does not: it takes no work from others, asks again after a pause that starts at `firstPauseMilliseconds`, grows by `factor` and stops growing at `maximumPauseMilliseconds`, and it never takes the private root instead. A probe without an answer within `timeoutMilliseconds` is slow, one that ends otherwise than well is refused. DE: Wie ein Worker in `auto` auf einem Rechner mit eigener Sandbox fragt, ob sie arbeitet, und was er sagt, solange sie es nicht tut: er nimmt keine Arbeit von anderen an, fragt nach wachsenden Pausen erneut und nimmt nie stattdessen das private Verzeichnis.",
+ "definitions": {
+  "Probe": {"const": {"timeoutMilliseconds": 10000, "firstPauseMilliseconds": 2000, "factor": 2, "maximumPauseMilliseconds": 180000}}
+ },
+ "texts": {
+  "refused": {"en": "this machine's own sandbox refuses its probe ({detail}); it takes no work from others and asks again in {seconds} s", "de": "die eigene Sandbox dieses Rechners weist die Probe ab ({detail}); er nimmt keine Arbeit von anderen an und fragt in {seconds} s erneut"},
+  "slow": {"en": "this machine's own sandbox did not answer its probe in time ({detail}); it takes no work from others and asks again in {seconds} s", "de": "die eigene Sandbox dieses Rechners hat die Probe nicht rechtzeitig beantwortet ({detail}); er nimmt keine Arbeit von anderen an und fragt in {seconds} s erneut"},
+  "lost": {"en": "this machine's own sandbox did not start for a unit ({detail}); it takes no work from others until a probe answers", "de": "die eigene Sandbox dieses Rechners ist für eine Einheit nicht gestartet ({detail}); er nimmt keine Arbeit von anderen an, bis eine Probe antwortet"},
+  "unit": {"en": "the sandbox of this machine did not start, the unit was not run: {detail}", "de": "die Sandbox dieses Rechners ist nicht gestartet, die Einheit wurde nicht ausgeführt: {detail}"}
+ }
+}

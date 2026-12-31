@@ -24,7 +24,7 @@ impl SegmentEnclosureCursor{
  }
 }
 fn sign(value:f64)->i64{if value>0.0{1}else if value<0.0{-1}else{0}}
-fn side_winding(p:[f64;2],normal:[f64;2],side:f64,a:[f64;2],b:[f64;2])->i64{
+pub(super) fn side_winding(p:[f64;2],normal:[f64;2],side:f64,a:[f64;2],b:[f64;2])->i64{
  let above=|y:f64|if y==p[1]{sign(-side*normal[1])}else{sign(y-p[1])};let ay=above(a[1]);let by=above(b[1]);let dx=b[0]-a[0];let dy=b[1]-a[1];let px=p[0]-a[0];let py=p[1]-a[1];let cross=dx*py-dy*px;let error=((dx*py).abs()+(dy*px).abs())*f64::EPSILON*8.0;let orientation=if cross.abs()<=error{sign(side*(dx*normal[1]-dy*normal[0]))}else{sign(cross)};
  if ay<=0&&by>0&&orientation>0{1}else if by<=0&&ay>0&&orientation<0{-1}else{0}
 }

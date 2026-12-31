@@ -30,6 +30,8 @@ const CONVERT_BATCH: usize = 65_536;
 const EDIT_SLICE: usize = 4_096;
 /// 📣️ Microseconds between two previews.
 const PREVIEW_INTERVAL_US: u64 = 50_000;
+/// 🚰️ Pending tick bytes after which a preview leaves at once: provisional ops of a large mesh outgrow one tick.
+const TICK_FLUSH_BYTES: usize = 64 * 1024;
 
 #[path = "☁️cloud-crop/🦀️.rs"]
 mod cloud_crop;
@@ -587,7 +589,12 @@ impl MeshEditRunJob {
 
     fn begin_preview(&mut self, state: ToolRunState, now: Option<u64>) -> bool {
         self.writer.progress(self.progress(state));
-        let Some(bytes) = self.writer.finish().and_then(|tick| tick.encode().ok()) else { return false };
+        let Some(tick) = self.writer.finish() else { return false };
+        let Ok(bytes) = tick.encode() else {
+            self.owed.clear();
+            self.fault(MeshEditRunReason::MeshNotStored);
+            return true;
+        };
         self.outbox.begin(JobPublicationKind::Preview, bytes);
         self.published_at = now;
         self.published_stage = Some(self.stage);
@@ -651,8 +658,9 @@ impl MeshEditRunJob {
                 }
                 return self.settle(cx, owed).map_err(semio_framework_job::OriginalTurnFailure::from);
             }
-            if advanced && (cx.deadline_exceeded() || self.preview_due(now)) {
-                if self.preview_due(now) && self.begin_preview(ToolRunState::Running, now) {
+            let full = self.writer.pending_bytes() >= TICK_FLUSH_BYTES;
+            if advanced && (full || cx.deadline_exceeded() || self.preview_due(now)) {
+                if (full || self.preview_due(now)) && self.begin_preview(ToolRunState::Running, now) {
                     cx.consume_fuel(1);
                     return Ok(None);
                 }

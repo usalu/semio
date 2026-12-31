@@ -1,0 +1,16 @@
+{
+  "members": [
+    {"ordinal":0,"reference":{"artifact_id":"scan-a","artifact_kind":"mesh","standard":"1","subset":"*"},"owner":{"parent":{"artifact_id":"project","artifact_kind":"scene","standard":"1","subset":"*"},"slot":"mesh","child_id":"scan-a"},"envelope_pack":[1,2,3]},
+    {"ordinal":0,"reference":{"artifact_id":"scan-b","artifact_kind":"mesh","standard":"1","subset":"*"},"owner":{"parent":{"artifact_id":"project","artifact_kind":"scene","standard":"1","subset":"*"},"slot":"mesh","child_id":"scan-b"},"envelope_pack":[1,2,3]},
+    {"ordinal":0,"reference":{"artifact_id":"scan-b","artifact_kind":"mesh","standard":"1","subset":"*"},"owner":{"parent":{"artifact_id":"other-project","artifact_kind":"scene","standard":"1","subset":"*"},"slot":"mesh","child_id":"scan-b"},"envelope_pack":[1,2,3]},
+    {"ordinal":0,"reference":{"artifact_id":"scan-b","artifact_kind":"mesh","standard":"1","subset":"*"},"owner":{"parent":{"artifact_id":"project","artifact_kind":"scene","standard":"1","subset":"*"},"slot":"preview","child_id":"scan-b"},"envelope_pack":[1,2,3]}
+  ],
+  "saved": [0,1],
+  "cases": [
+    {"id":"same-members-in-different-order","held":[1,0],"complete":true},
+    {"id":"missing-member","held":[0],"complete":false},
+    {"id":"member-in-another-document","held":[0,2],"complete":false},
+    {"id":"member-in-another-slot","held":[0,3],"complete":false},
+    {"id":"no-held-archive","held":null,"complete":false}
+  ]
+}

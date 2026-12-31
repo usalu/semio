@@ -1,0 +1,487 @@
+{
+  "$schema": "../../../../🧬️schema/🌱️habitat/🔣️.json",
+  "version": "semio.staffage-habitat/v1",
+  "habitat": {
+    "asset": "agave",
+    "species": "Agave americana L.",
+    "family": "Asparagaceae",
+    "habit": "succulent",
+    "origin": {
+      "en": "Mexico; naturalised around the Mediterranean, in South Africa and elsewhere.",
+      "de": "Mexiko; rund ums Mittelmeer, in Südafrika und anderswo eingebürgert."
+    },
+    "climate": {
+      "hardinessC": -12.2,
+      "chillDays": 0,
+      "coldestMonthC": 30,
+      "warmthK": 2200,
+      "warmestMonthC": [
+        18.0,
+        33.0
+      ],
+      "precipitationMm": [
+        200,
+        2120
+      ],
+      "limitC": -6.0
+    },
+    "site": {
+      "light": "full-sun",
+      "moisture": "dry",
+      "soil": {
+        "en": "Sandy or gravelly, sharply drained soil.",
+        "de": "Sandiger oder kiesiger, scharf durchlässiger Boden."
+      },
+      "ph": [
+        6.0,
+        8.5
+      ],
+      "elevationM": [
+        0,
+        2400
+      ],
+      "spacingM": 3.0,
+      "notes": {
+        "en": "Flowers once after ten to thirty years and dies, leaving offsets; spines at paths are a hazard.",
+        "de": "Blüht einmal nach zehn bis dreißig Jahren und stirbt, Kindel bleiben; die Dornen sind an Wegen gefährlich."
+      }
+    },
+    "regions": [
+      {
+        "id": "mexico",
+        "title": {
+          "en": "Mexico and southern USA",
+          "de": "Mexiko und südliche USA"
+        },
+        "kind": "native",
+        "ring": [
+          [
+            -106.0,
+            31.5
+          ],
+          [
+            -103.0,
+            31.5
+          ],
+          [
+            -99.0,
+            30.0
+          ],
+          [
+            -98.0,
+            25.0
+          ],
+          [
+            -97.5,
+            22.0
+          ],
+          [
+            -96.0,
+            19.0
+          ],
+          [
+            -95.0,
+            17.0
+          ],
+          [
+            -97.0,
+            16.0
+          ],
+          [
+            -101.0,
+            17.5
+          ],
+          [
+            -105.5,
+            20.0
+          ],
+          [
+            -106.5,
+            23.0
+          ],
+          [
+            -109.0,
+            26.0
+          ],
+          [
+            -110.0,
+            30.0
+          ]
+        ]
+      },
+      {
+        "id": "mediterranean-europe",
+        "title": {
+          "en": "Mediterranean Europe",
+          "de": "Mittelmeerraum Europas"
+        },
+        "kind": "naturalised",
+        "ring": [
+          [
+            -9.4,
+            37.0
+          ],
+          [
+            -8.8,
+            41.8
+          ],
+          [
+            -2.0,
+            43.3
+          ],
+          [
+            3.0,
+            43.6
+          ],
+          [
+            7.5,
+            44.0
+          ],
+          [
+            13.5,
+            45.8
+          ],
+          [
+            19.5,
+            43.5
+          ],
+          [
+            24.0,
+            41.2
+          ],
+          [
+            26.0,
+            40.5
+          ],
+          [
+            23.0,
+            36.5
+          ],
+          [
+            20.0,
+            39.5
+          ],
+          [
+            16.0,
+            38.0
+          ],
+          [
+            12.5,
+            41.5
+          ],
+          [
+            10.0,
+            43.8
+          ],
+          [
+            3.0,
+            42.0
+          ],
+          [
+            0.0,
+            39.0
+          ],
+          [
+            -2.0,
+            36.7
+          ],
+          [
+            -6.0,
+            36.2
+          ]
+        ]
+      },
+      {
+        "id": "north-africa",
+        "title": {
+          "en": "North Africa",
+          "de": "Nordafrika"
+        },
+        "kind": "naturalised",
+        "ring": [
+          [
+            -10.0,
+            30.0
+          ],
+          [
+            -6.0,
+            35.8
+          ],
+          [
+            3.0,
+            36.8
+          ],
+          [
+            11.0,
+            37.0
+          ],
+          [
+            10.0,
+            34.0
+          ],
+          [
+            0.0,
+            34.0
+          ],
+          [
+            -7.0,
+            30.0
+          ]
+        ]
+      },
+      {
+        "id": "south-africa",
+        "title": {
+          "en": "South Africa",
+          "de": "Südafrika"
+        },
+        "kind": "naturalised",
+        "ring": [
+          [
+            18.0,
+            -34.0
+          ],
+          [
+            18.0,
+            -31.0
+          ],
+          [
+            26.0,
+            -27.0
+          ],
+          [
+            31.0,
+            -28.0
+          ],
+          [
+            27.0,
+            -33.7
+          ],
+          [
+            20.0,
+            -34.8
+          ]
+        ]
+      }
+    ],
+    "indoor": false,
+    "planting": [
+      {
+        "id": "container",
+        "title": {
+          "en": "Container plant",
+          "de": "Containerpflanze"
+        },
+        "meanC": [
+          12.0,
+          30.0
+        ],
+        "depthM": 0.25
+      },
+      {
+        "id": "division",
+        "title": {
+          "en": "Rooted offset",
+          "de": "Bewurzelter Kindel"
+        },
+        "meanC": [
+          16.0,
+          30.0
+        ],
+        "depthM": 0.15,
+        "stages": [
+          "spring-growth",
+          "summer-turgid",
+          "autumn-recharge"
+        ]
+      }
+    ],
+    "calendar": [
+      {
+        "id": "winter-rest",
+        "title": {
+          "en": "Cool rest",
+          "de": "Kühle Ruhe"
+        },
+        "description": {
+          "en": "Blue-grey rosette at rest, leaves stiff, the lowest ones slightly sagging and dull after cold, with dry tips.",
+          "de": "Blaugraue Rosette in Ruhe, Blätter steif, die untersten nach Kälte leicht schlaff und matt mit trockenen Spitzen."
+        },
+        "all": [
+          {
+            "kind": "after",
+            "since": "autumn-recharge",
+            "days": 92
+          }
+        ]
+      },
+      {
+        "id": "spring-growth",
+        "title": {
+          "en": "Spring growth",
+          "de": "Frühjahrswachstum"
+        },
+        "description": {
+          "en": "The central spear of rolled leaves lengthens and the outermost of it unfolds, showing pale tooth imprints.",
+          "de": "Der Mittelspeer gerollter Blätter streckt sich, das äußerste löst sich und zeigt helle Zahnabdrücke."
+        },
+        "all": [
+          {
+            "kind": "mean",
+            "when": "above",
+            "valueC": 14.0
+          },
+          {
+            "kind": "after",
+            "since": "winter-rest",
+            "days": 30
+          }
+        ]
+      },
+      {
+        "id": "summer-turgid",
+        "title": {
+          "en": "Turgid summer",
+          "de": "Praller Sommer"
+        },
+        "description": {
+          "en": "All leaves thick, firm and spread wide, powdery blue-grey.",
+          "de": "Alle Blätter dick, fest und weit ausgebreitet, bereift blaugrau."
+        },
+        "all": [
+          {
+            "kind": "after",
+            "since": "spring-growth",
+            "days": 60
+          }
+        ]
+      },
+      {
+        "id": "drought-infolded",
+        "title": {
+          "en": "Late-summer drought",
+          "de": "Spätsommerliche Trockenheit"
+        },
+        "description": {
+          "en": "Leaves thinner, channelled more deeply and infolded, wrinkled, the lowest drying yellow-brown.",
+          "de": "Dünnere, tiefer rinnig eingefaltete, runzlige Blätter; die untersten trocknen gelbbraun ein."
+        },
+        "all": [
+          {
+            "kind": "drought",
+            "mm": 20.0
+          },
+          {
+            "kind": "after",
+            "since": "summer-turgid",
+            "days": 30
+          }
+        ],
+        "latest": [
+          {
+            "kind": "after",
+            "since": "summer-turgid",
+            "days": 90
+          }
+        ]
+      },
+      {
+        "id": "autumn-recharge",
+        "title": {
+          "en": "Refilled",
+          "de": "Wieder aufgefüllt"
+        },
+        "description": {
+          "en": "Leaves swell again after the rains, smooth and blue-grey.",
+          "de": "Nach den Regen schwellen die Blätter wieder, glatt und blaugrau."
+        },
+        "all": [
+          {
+            "kind": "rain",
+            "mm": 30.0
+          },
+          {
+            "kind": "after",
+            "since": "drought-infolded",
+            "days": 20
+          }
+        ],
+        "latest": [
+          {
+            "kind": "day-length",
+            "when": "below",
+            "hours": 11.0
+          },
+          {
+            "kind": "after",
+            "since": "drought-infolded",
+            "days": 30
+          }
+        ]
+      }
+    ],
+    "authored": "summer-turgid",
+    "steady": "summer-turgid",
+    "observations": [
+      {
+        "station": "rome",
+        "stage": "winter-rest",
+        "from": 335,
+        "to": 59,
+        "reference": "rhs-agave"
+      }
+    ],
+    "source": "literature",
+    "estimates": [
+      "climate.chillDays",
+      "climate.warmthK",
+      "climate.warmestMonthC",
+      "climate.precipitationMm",
+      "climate.limitC",
+      "site.light",
+      "site.moisture",
+      "site.soil",
+      "site.ph",
+      "site.elevationM",
+      "site.spacingM",
+      "site.notes",
+      "regions.mediterranean-europe",
+      "regions.north-africa",
+      "regions.south-africa",
+      "planting",
+      "calendar"
+    ],
+    "references": [
+      {
+        "id": "pfaf-agave",
+        "citation": "Plants For A Future: Agave americana, plant database entry.",
+        "url": "https://pfaf.org/user/Plant.aspx?LatinName=Agave+americana"
+      },
+      {
+        "id": "wikipedia-agave",
+        "citation": "Wikipedia: Agave americana.",
+        "url": "https://en.wikipedia.org/wiki/Agave_americana"
+      },
+      {
+        "id": "rhs-agave",
+        "citation": "Royal Horticultural Society: Agave americana (water while in growth, keep almost dry in winter). Season only (winter): the window is the whole winter.",
+        "url": "https://www.rhs.org.uk/plants/95075/agave-americana/details"
+      },
+      {
+        "id": "ncsu-toolbox-size",
+        "citation": "North Carolina Extension Gardener Plant Toolbox: Agave americana (sizes and site). Hardiness: USDA zones 8a to 11b.",
+        "url": "https://plants.ces.ncsu.edu/plants/agave-americana/"
+      },
+      {
+        "id": "ncsu-agave",
+        "citation": "NC State Extension Plant Toolbox, Agave americana",
+        "url": "https://plants.ces.ncsu.edu/plants/agave-americana/"
+      },
+      {
+        "id": "nparks-agave",
+        "citation": "NParks Flora & Fauna Web, Agave americana",
+        "url": "https://www.nparks.gov.sg/florafaunaweb/flora/3/5/3506"
+      }
+    ]
+  }
+}

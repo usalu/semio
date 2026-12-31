@@ -1,0 +1,81 @@
+{
+  "canvas": 128,
+  "source": [
+    48,
+    49,
+    60,
+    61
+  ],
+  "cases": [
+    {
+      "name": "identity",
+      "effect": {
+        "blur": 0
+      },
+      "outsets": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "centered blur",
+      "effect": {
+        "blur": 1.5
+      },
+      "outsets": [
+        5,
+        5,
+        5,
+        5
+      ]
+    },
+    {
+      "name": "right and up",
+      "effect": {
+        "blur": 0,
+        "shadow": {
+          "dx": 8,
+          "dy": -5,
+          "blur": 0,
+          "color": [
+            0,
+            0,
+            0,
+            1
+          ]
+        }
+      },
+      "outsets": [
+        0,
+        6,
+        9,
+        0
+      ]
+    },
+    {
+      "name": "left and down fractional blur",
+      "effect": {
+        "blur": 1,
+        "shadow": {
+          "dx": -5.5,
+          "dy": 2.5,
+          "blur": 0.5,
+          "color": [
+            0,
+            0,
+            0,
+            1
+          ]
+        }
+      },
+      "outsets": [
+        11,
+        3,
+        3,
+        8
+      ]
+    }
+  ]
+}

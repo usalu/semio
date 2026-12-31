@@ -1,0 +1,108 @@
+{
+  "version": 1,
+  "hidden": [
+    "open-artifact-with-viewer",
+    "open-artifact-with-editor",
+    "os.openHub",
+    "os.setDriver",
+    "os.setTerminology",
+    "commitCheckpoint",
+    "createAlternative",
+    "switchAlternative",
+    "checkoutCheckpoint",
+    "checkInCheckpoint",
+    "exportMediaFile",
+    "exportSnapshotFile",
+    "exportMeshFile",
+    "exportArtifactDocument",
+    "exportQcReport",
+    "framework.chat",
+    "s-sync-status",
+    "s-presence-peers",
+    "framework.hubConnection",
+    "framework.settings.driver",
+    "framework.settings.terminology",
+    "framework.settings.default-apps"
+  ],
+  "panelOrder": [
+    "framework.mobile.app",
+    "remodeling.run",
+    "remodeling.media",
+    "remodeling.results",
+    "remodeling.export",
+    "framework.panel.artifact"
+  ],
+  "projections": [
+    "perspective",
+    "top",
+    "front",
+    "right",
+    "isometric"
+  ],
+  "imports": [
+    {
+      "action": "importFrames",
+      "extensions": [
+        "jpg",
+        "jpeg",
+        "png",
+        "heic",
+        "heif",
+        "mp4",
+        "m4v",
+        "mov",
+        "avi",
+        "webm"
+      ]
+    },
+    {
+      "action": "importModel",
+      "extensions": [
+        "glb",
+        "gltf",
+        "obj",
+        "stl",
+        "ply",
+        "las",
+        "dwg",
+        "dxf"
+      ]
+    }
+  ],
+  "pickers": {
+    "importFramePayload": "image/png,image/jpeg,video/mp4,video/quicktime,video/webm,video/x-msvideo,.png,.jpg,.jpeg,.mp4,.m4v,.mov,.webm,.avi"
+  },
+  "singleStrip": true,
+  "shortcutNames": {
+    "faceSelection:verb=delete": {
+      "en": "Delete selected faces",
+      "de": "Ausgewählte Flächen löschen"
+    },
+    "faceSelection:verb=grow": {
+      "en": "Grow selection",
+      "de": "Auswahl erweitern"
+    },
+    "faceSelection:verb=connected": {
+      "en": "Select connected part",
+      "de": "Zusammenhängendes Teil wählen"
+    },
+    "faceSelection:verb=invert": {
+      "en": "Invert selection",
+      "de": "Auswahl umkehren"
+    },
+    "faceSelection:verb=all": {
+      "en": "Select all faces",
+      "de": "Alle Flächen wählen"
+    },
+    "faceSelection:verb=clear": {
+      "en": "Clear selection",
+      "de": "Auswahl aufheben"
+    }
+  },
+  "interruptedRunNotices": {
+    "reconstruction": {
+      "en": "The reconstruction was interrupted because the page was reloaded. Your photos are still here; start it again with Create model.",
+      "de": "Die Rekonstruktion wurde durch das Neuladen der Seite unterbrochen. Ihre Fotos sind noch da; starten Sie sie erneut mit „Modell erstellen“."
+    }
+  }
+}

@@ -14,6 +14,9 @@ mod tests;
 /// typical procedural preview in a handful of turns.
 pub const WORLD3D_BRIDGE_MESH_WRITES_PER_STEP: u32 = 4_096;
 
+/// 🔢️ Marks a full column-major matrix whose color occupies four index words.
+pub const WORLD3D_INSTANCE_MATRIX_FLAG: u16 = 0x8000;
+
 /// 🥽️ Whether this mesh key's geometry is owed by the world-asset pipeline rather than by the
 /// placeholder ladder. The snapshot apply consults it before minting a stand-in box — see
 /// [`declare_scene_mesh_source`].
@@ -103,6 +106,9 @@ pub struct World3dSceneInstanceEntry {
     pub hover_targets: Option<String>,
     #[serde(default)]
     pub position: Option<[f64; 3]>,
+    /// 🔢️ A column-major world matrix takes precedence over the component pose.
+    #[serde(default)]
+    pub matrix: Option<[f64; 16]>,
     #[serde(default)]
     pub rotation: Option<[f64; 4]>,
     #[serde(default)]
@@ -712,7 +718,7 @@ pub fn publish_world3d_scene_bridge_snapshot(session_state: &mut WorldSessionSta
     interaction_state.instance_pick_kinds = cursor.instances.iter().filter_map(|instance| instance.pick_kind.clone().map(|kind| (instance.id.clone(), kind))).collect();
     scene_state.instance_positions.clear();
     for instance in &cursor.instances {
-        scene_state.instance_positions.insert(instance.id.clone(), instance.position.unwrap_or([0.0; 3]));
+        scene_state.instance_positions.insert(instance.id.clone(), instance.matrix.map_or_else(|| instance.position.unwrap_or([0.0; 3]), |matrix| [matrix[12], matrix[13], matrix[14]]));
     }
     selection_state.provisional_instance_ids = cursor.instances.iter().filter(|instance| instance.provisional).map(|instance| instance.id.clone()).collect();
     selection_state.highlighted_instance_ids = cursor.instances.iter().filter(|instance| instance.highlighted).map(|instance| instance.id.clone()).collect();
@@ -764,13 +770,25 @@ pub fn publish_world3d_scene_bridge_snapshot(session_state: &mut WorldSessionSta
                 if let Some(opacity) = instance.opacity {
                     color[3] *= (opacity as f32).clamp(0.0, 1.0);
                 }
-                page.push_item(World3dSnapshotItem {
-                    strings: [Some(span), source_spans[0], source_spans[1], None],
-                    numbers: [position[0], position[1], position[2], rotation[0], rotation[1], rotation[2], rotation[3], scale[0], scale[1], scale[2], f64::from(color[0]), f64::from(color[1]), f64::from(color[2]), f64::from(color[3]), 0.0, 0.0],
-                    number_len: 14,
-                    flags: color_source.snapshot_flag(),
-                    ..Default::default()
-                })?;
+                let item = if let Some(matrix) = instance.matrix {
+                    World3dSnapshotItem {
+                        strings: [Some(span), source_spans[0], source_spans[1], None],
+                        numbers: matrix,
+                        indexes: [color[0].to_bits(), color[1].to_bits(), color[2].to_bits(), color[3].to_bits(), 0, 0, 0, 0],
+                        number_len: 16,
+                        index_len: 4,
+                        flags: WORLD3D_INSTANCE_MATRIX_FLAG | color_source.snapshot_flag(),
+                    }
+                } else {
+                    World3dSnapshotItem {
+                        strings: [Some(span), source_spans[0], source_spans[1], None],
+                        numbers: [position[0], position[1], position[2], rotation[0], rotation[1], rotation[2], rotation[3], scale[0], scale[1], scale[2], f64::from(color[0]), f64::from(color[1]), f64::from(color[2]), f64::from(color[3]), 0.0, 0.0],
+                        number_len: 14,
+                        flags: color_source.snapshot_flag(),
+                        ..Default::default()
+                    }
+                };
+                page.push_item(item)?;
             }
             page.seal()?;
             pages.push(page);

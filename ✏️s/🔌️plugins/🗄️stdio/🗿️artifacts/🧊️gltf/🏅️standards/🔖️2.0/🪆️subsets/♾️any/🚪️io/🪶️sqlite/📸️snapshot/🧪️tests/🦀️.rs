@@ -446,7 +446,14 @@ fn sqlite_snapshot_gltf_curated_demo_uses_actual_owned_flat_native_records() {
 fn sqlite_snapshot_gltf_curated_metabolism_pack_is_current_owned_logical_state() {
     let snapshot = crate::standards::v2_0::subsets::any::io::import::decode_glb(&std::fs::read(fixture_path!("../../../../../../🖼️assets/🌱️metabolism/🏙️metabolism-model/🧊️.glb")).expect("the committed fixture is readable")[..]).unwrap();
     let bytes = include_bytes!("../../../../📚️examples/🌱️metabolism/🖼️assets/🎒️.pack.semio");
-    assert_eq!(pack::snapshot::ArtifactPack::encode_pack(&snapshot).as_slice(), bytes, "curated metabolism Pack must match the actual current owned native record graph");
+    let packed = pack::snapshot::ArtifactPack::encode_pack(&snapshot);
+    if packed.as_slice() != bytes {
+        for (index, chunk) in packed.chunks(768).enumerate() {
+            let hex: String = chunk.iter().map(|byte| format!("{byte:02x}")).collect();
+            eprintln!("gltf-metabolism-fixture {} {} {hex}", index * 768, packed.len());
+        }
+        panic!("Shipped Metabolism Pack differs from the current codec.");
+    }
     assert_eq!(<GltfSnapshot as pack::snapshot::ArtifactPack>::decode_pack(bytes).unwrap(), snapshot);
 }
 
@@ -552,4 +559,27 @@ fn sqlite_snapshot_gltf_genuine_native_output_rejects_limits_and_cancels_during_
         assert!(reached);
     }
     GltfSnapshot::retire_sqlite_snapshot(snapshot);
+}
+
+#[test]
+fn sqlite_snapshot_retains_independently_edited_opaque_glb_provenance() {
+    let mut snapshot = fixture();
+    snapshot.source_form = GltfSourceForm::Json;
+    let limits = SqliteDatabaseLimits::default();
+    let database = snapshot.to_sqlite_database(&mut SqliteSnapshotControl::new(&mut |_| true, limits)).unwrap();
+    let edited = independent(&database, "UPDATE gltf_document SET omitted_opaque_glb_chunks=1 WHERE id=1");
+    let restored = GltfSnapshot::from_sqlite_database(&edited, &mut SqliteSnapshotControl::new(&mut |_| true, limits)).unwrap();
+    assert!(restored.omitted_opaque_glb_chunks);
+    assert_eq!(restored.source_form, GltfSourceForm::Json);
+    assert_eq!(restored.to_sqlite_database(&mut SqliteSnapshotControl::new(&mut |_| true, limits)).unwrap(), edited);
+}
+
+#[test]
+fn sqlite_roundtrip_preserves_opaque_glb_omission() {
+    let mut source = fixture();
+    source.omitted_opaque_glb_chunks = true;
+    let limits = SqliteDatabaseLimits::default();
+    let database = source.to_sqlite_database(&mut SqliteSnapshotControl::new(&mut |_| true, limits)).unwrap();
+    let restored = GltfSnapshot::from_sqlite_database(&database, &mut SqliteSnapshotControl::new(&mut |_| true, limits)).unwrap();
+    assert!(restored.omitted_opaque_glb_chunks);
 }

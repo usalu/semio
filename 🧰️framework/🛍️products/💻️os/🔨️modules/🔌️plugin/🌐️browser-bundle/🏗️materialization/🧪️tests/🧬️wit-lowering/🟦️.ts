@@ -125,7 +125,7 @@ const decodedWire = (call: readonly [string, string, readonly unknown[]]): PackV
 test("the component host links the optional owned execution clock without lending it browser wall time", async () => {
   const oracle = await witOracle();
   expect(oracle.functions.get("pure.actorExecutionClockUs")).toEqual(["bigint"]);
-  const create = evaluateGeneratedSourceV1(hostShimSource().replace("export function createActorHost", "function createActorHost"), "createActorHost");
+  const create = evaluateGeneratedSourceV1(hostShimSource().replace("export function createActorHost", "function createActorHost").replace("import.meta.url", JSON.stringify("file:///shim.js")), "createActorHost");
   const host = create("actor-clock-test", 1n);
   host.__bindOriginalClock(() => 1_234n);
   expect(host.operationClockUs()).toBe(1_234n);

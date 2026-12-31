@@ -16,7 +16,7 @@ comment none
 # `{...}*` grouping only, never bare `(...)*` (§3 pitfall #1). Kept on ONE physical line per
 # production throughout (§3 pitfall #4 -- this dialect's sequence parsing stops at the first
 # Newline token, no line-continuation syntax).
-diff = asset-clause? scene-clause? scenes-clause? nodes-clause? meshes-clause? accessors-clause? buffer-views-clause? buffers-clause? buffer-bytes-clause? materials-clause? textures-clause? images-clause? samplers-clause? skins-clause? animations-clause? cameras-clause? extensions-used-clause? extensions-required-clause? extensions-clause? extras-clause? source-form-clause?
+diff = asset-clause? scene-clause? scenes-clause? nodes-clause? meshes-clause? accessors-clause? buffer-views-clause? buffers-clause? buffer-bytes-clause? materials-clause? textures-clause? images-clause? samplers-clause? skins-clause? animations-clause? cameras-clause? extensions-used-clause? extensions-required-clause? extensions-clause? extras-clause? source-form-clause? omitted-opaque-glb-chunks-clause?
 
 #region Primitives
 # `Option<T>`/`Option<Option<T>>` -- `encode_option`'s uniform `[0]`/`[1,<value>]` tag; the
@@ -335,4 +335,5 @@ extensions-required-clause = "extensions-required" "=" str-delta
 extensions-clause = "extensions" "=" json-opt
 extras-clause = "extras" "=" json-opt
 source-form-clause = "source-form" "=" source-form
+omitted-opaque-glb-chunks-clause = "omitted-opaque-glb-chunks" "=" bit
 #endregion

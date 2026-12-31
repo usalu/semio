@@ -214,7 +214,11 @@ impl CommandIngressOwner {
 pub struct RetainedCommandIngress {
     pub key: instance_lifetime::NativeCloseKey,
     pub state: Option<CommandIngressOwner>,
+    retirement: Option<retirement_witness::RetirementWitness<instance_lifetime::NativeCloseKey, semio_framework::kernel::CommandPageCursor>>,
 }
+
+#[path="🧾️retirement-witness/🦀️.rs"]
+mod retirement_witness;
 
 pub struct IngressLane {
  pub slot:instance_lifetime::OriginalActorReturnSlot<Box<RetainedCommandIngress>>,
@@ -292,7 +296,7 @@ impl PinnedIngressLoan<'_>{
  pub fn take_state(&mut self)->Option<CommandIngressOwner>{self.lane.donor.as_mut().and_then(|entry|entry.state.take())}
  pub fn put_state(&mut self,state:Option<CommandIngressOwner>){if let Some(entry)=self.lane.donor.as_mut(){entry.state=state}else{assert!(state.is_none(),"command state retains its admitted entry")}}
  pub fn key(&self)->Option<instance_lifetime::NativeCloseKey>{self.lane.donor.as_ref().map(|entry|entry.key)}
- pub fn admit_entry(&mut self,key:instance_lifetime::NativeCloseKey,cx:&mut semio_framework_job::StepContext<'_>)->Result<bool,semio_framework_job::OriginalTurnFailure>{if let Some(entry)=self.lane.donor.as_ref(){return Ok(entry.key==key)}let bytes=std::mem::size_of::<Option<Box<RetainedCommandIngress>>>();let grant=cx.retained_grant();if cx.should_yield()||cx.fuel_remaining()==0||grant.maximum_items==0||grant.maximum_copy_bytes<bytes||grant.maximum_depth==0{return Ok(false)}self.lane.donor=Some(Box::new(RetainedCommandIngress{key,state:None}));cx.consume_retained(semio_framework_value::RetainedCloneProgress{copied_items:1,copied_bytes:bytes,..Default::default()})?;cx.consume_fuel(1);Ok(true)}
+ pub fn admit_entry(&mut self,key:instance_lifetime::NativeCloseKey,cx:&mut semio_framework_job::StepContext<'_>)->Result<bool,semio_framework_job::OriginalTurnFailure>{if let Some(entry)=self.lane.donor.as_ref(){return Ok(entry.key==key)}let bytes=std::mem::size_of::<Option<Box<RetainedCommandIngress>>>();let grant=cx.retained_grant();if cx.should_yield()||cx.fuel_remaining()==0||grant.maximum_items==0||grant.maximum_copy_bytes<bytes||grant.maximum_depth==0{return Ok(false)}self.lane.donor=Some(Box::new(RetainedCommandIngress{key,state:None,retirement:None}));cx.consume_retained(semio_framework_value::RetainedCloneProgress{copied_items:1,copied_bytes:bytes,..Default::default()})?;cx.consume_fuel(1);Ok(true)}
  pub fn clear_empty_entry(&mut self,cx:&mut semio_framework_job::StepContext<'_>)->Result<(),semio_framework_job::OriginalTurnFailure>{if self.lane.donor.as_ref().is_none_or(|entry|entry.state.is_some()){return Ok(())}let bytes=std::mem::size_of::<Option<Box<RetainedCommandIngress>>>();let grant=cx.retained_grant();if cx.retirement_should_yield()||cx.fuel_remaining()==0||grant.maximum_items==0||grant.maximum_copy_bytes<bytes||grant.maximum_depth==0{return Ok(())}self.lane.donor.take();cx.consume_retained(semio_framework_value::RetainedCloneProgress{copied_items:1,copied_bytes:bytes,..Default::default()})?;cx.consume_fuel(1);Ok(())}
 }
 
@@ -393,16 +397,18 @@ fn retire_command_slot(state:std::pin::Pin<&ReactorTurnState>,index:usize,cx:&mu
  if loan.lane.slot.return_is_pending()&&!loan.lane.slot.settle_step(cx)?{return Ok(())}
  if loan.lane.slot.peek().is_none(){return Ok(())}
  if !loan.lend(cx)?{return Ok(())}
- if let Some(owner)=loan.state_slot(){retire_command_ingress(owner,cx)?;}
+ if let Some(entry)=loan.lane.donor.as_ref(){if let (Some(witness),Some(owner))=(&entry.retirement,&entry.state){if !witness.matches(&entry.key,&command_ingress_owner_cursor(owner)){return Err(reactor_close_fault("retiring command identity changed").into())}}}
+ let had_owner=loan.state().is_some();if let Some(owner)=loan.state_slot(){retire_command_ingress(owner,cx)?;}
+ if had_owner{if let Some(entry)=loan.lane.donor.as_mut(){if entry.state.is_none(){if let Some(witness)=entry.retirement.as_mut(){if !witness.closed(){let p=semio_framework_value::RetainedCloneProgress{copied_items:1,copied_bytes:std::mem::size_of::<bool>(),..Default::default()};if !cx.retirement_should_yield()&&cx.fuel_remaining()!=0&&cx.retained_grant().maximum_depth!=0&&p.fits(cx.retained_grant()){cx.retained_progress().checked_add(p)?;witness.observe_closed(true);cx.consume_retained(p)?;cx.consume_fuel(1);}}}}}}
  loan.clear_empty_entry(cx)?;loan.restore()
 }
 pub fn retiring_command_ingress_is_free(state:std::pin::Pin<&ReactorTurnState>)->bool{state.get_ref().lanes[COMMAND_INGRESS_RETIRING_SLOT].try_borrow().is_ok_and(|lane|lane.slot.peek().is_none())}
 pub fn park_retiring_command_ingress(state:std::pin::Pin<&ReactorTurnState>,key:instance_lifetime::NativeCloseKey,owner:&mut Option<CommandIngressOwner>,cx:&mut semio_framework_job::StepContext<'_>)->Result<bool,semio_framework_job::OriginalTurnFailure>{
  let mut loan=state.checkout(COMMAND_INGRESS_RETIRING_SLOT)?;
  if loan.lane.slot.return_is_pending()&&!loan.lane.slot.settle_step(cx)?{return Ok(false)}
- if loan.lane.slot.peek().is_some(){return Ok(false)}if !loan.lend(cx)?||!loan.admit_entry(key,cx)?{return Ok(false)}
- let bytes=2*std::mem::size_of::<Option<CommandIngressOwner>>();let grant=cx.retained_grant();if cx.should_yield()||cx.fuel_remaining()<2||grant.maximum_items<2||grant.maximum_copy_bytes<bytes||grant.maximum_depth==0{return Ok(false)}
- loan.put_state(owner.take());cx.consume_retained(semio_framework_value::RetainedCloneProgress{copied_items:2,copied_bytes:bytes,..Default::default()})?;cx.consume_fuel(2);loan.restore()?;Ok(true)
+ if loan.lane.slot.peek().is_some_and(|entry|entry.key!=key||entry.state.is_some()||entry.retirement.is_some()){return Ok(false)}if !loan.lend(cx)?||!loan.admit_entry(key,cx)?{return Ok(false)}
+ let bytes=2*std::mem::size_of::<Option<CommandIngressOwner>>()+std::mem::size_of::<Option<retirement_witness::RetirementWitness<instance_lifetime::NativeCloseKey,semio_framework::kernel::CommandPageCursor>>>();let grant=cx.retained_grant();if cx.should_yield()||cx.fuel_remaining()<2||grant.maximum_items<2||grant.maximum_copy_bytes<bytes||grant.maximum_depth==0{return Ok(false)}
+ let witness=owner.as_ref().map(|value|retirement_witness::RetirementWitness::new(key,command_ingress_owner_cursor(value)));loan.put_state(owner.take());loan.lane.donor.as_mut().expect("retiring entry is admitted").retirement=witness;cx.consume_retained(semio_framework_value::RetainedCloneProgress{copied_items:2,copied_bytes:bytes,..Default::default()})?;cx.consume_fuel(2);loan.restore()?;Ok(true)
 }
 #[doc(hidden)]
 pub fn close_command_ingress_step(state:std::pin::Pin<&ReactorTurnState>,key:instance_lifetime::NativeCloseKey,cx:&mut semio_framework_job::StepContext<'_>)->Result<bool,semio_framework_job::OriginalTurnFailure>{

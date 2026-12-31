@@ -6,6 +6,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Slug, Text, VolumeSolid } from "../../../../../../../../../🎓️teaching/🏛️architecture/🧍️staffage/🧬️schema/🟦️.ts";
 import type { Look, Tissue } from "../../../../../../../../../🎓️teaching/🏛️architecture/🧍️staffage/🧬️schema/🍂️season/🟦️.ts";
+import { spray } from "../r2/frond.ts";
 import { add, blob, cross, depthIn, dot, exposure, extentAlong, GOLDEN, mul, rnd, SCALES, smooth, square, stepped, sub, sway, unit, UP, world, type Dress, type Mass, type Plant, type Scale, type Site, type Twig, type Vec } from "../kit/🟦️.ts";
 
 /** 🧅️ A zone of the crown: its id suffix, its title, and the share of the masses it takes (the shares of all zones sum to 1). */
@@ -38,7 +39,7 @@ export function pairs(plant: Plant, sites: readonly Site[], spec: Dress & { read
   });
 }
 
-/** 🍂️ Drifts of fallen leaves: `count` low mounds on the ground under the crown out to `radiusM`, each `sizeM` across (half to full) and `heightM` high, half sunk, so that the litter reads as a band in the elevations where flat leaves are seen edge-on. Role `ground`, on the root bone. */
+/** 🍂️ Drifts of fallen leaves: `count` low mounds on the ground under the crown out to `radiusM`, each `sizeM` across (half to full) and `heightM` high, half sunk, with the ragged rim of blown leaves, so that the litter reads as a band in the elevations where flat leaves are seen edge-on. Role `ground`, on the root bone. */
 export function drifts(plant: Plant, spec: Dress & { readonly radiusM: number; readonly count: number; readonly sizeM: number; readonly heightM: number }): VolumeSolid[] {
   const bone = plant.asset.rig.root;
   return Array.from({ length: spec.count }, (_, i) => {
@@ -46,7 +47,11 @@ export function drifts(plant: Plant, spec: Dress & { readonly radiusM: number; r
     const r = spec.radiusM * Math.sqrt((i + 0.2 + 0.6 * rnd(`${key}/r`)) / spec.count);
     const size = spec.sizeM * (0.5 + 0.5 * rnd(`${key}/size`));
     const yaw = rnd(`${key}/yaw`) * 6.283;
-    return blob(plant, bone, [plant.crown.centre[0] + r * Math.cos(i * GOLDEN), 0, plant.crown.centre[2] + r * Math.sin(i * GOLDEN)], [Math.cos(yaw), 0, Math.sin(yaw)], [-Math.sin(yaw), 0, Math.cos(yaw)], [size / 2, (size / 2) * (0.6 + 0.3 * rnd(`${key}/w`)), spec.heightM * (0.7 + 0.3 * rnd(`${key}/h`))], { ...spec, role: spec.role ?? "ground" }, i + 1);
+    const lens = blob(plant, bone, [plant.crown.centre[0] + r * Math.cos(i * GOLDEN), 0, plant.crown.centre[2] + r * Math.sin(i * GOLDEN)], [Math.cos(yaw), 0, Math.sin(yaw)], [-Math.sin(yaw), 0, Math.cos(yaw)], [size / 2, (size / 2) * (0.6 + 0.3 * rnd(`${key}/w`)), spec.heightM * (0.7 + 0.3 * rnd(`${key}/h`))], { ...spec, role: spec.role ?? "ground" }, i + 1) as unknown as { radii: Vec; sheet?: boolean };
+    const { radii, sheet: flat, ...rest } = lens;
+    void flat;
+    const { points, triangles } = spray(key, 22, { spacingM: 1, hollow: 0.42, ragged: 0.5, blunt: 0 }, radii, (d) => [d[0] * Math.cos(yaw) + d[2] * Math.sin(yaw), -d[0] * Math.sin(yaw) + d[2] * Math.cos(yaw), d[1]]);
+    return { ...rest, kind: "polyhedron", vertices: points.map((p) => p.map((x) => Math.round(x * 1e4) / 1e4)), triangles } as unknown as VolumeSolid;
   });
 }
 

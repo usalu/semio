@@ -1,0 +1,143 @@
+{
+  "version": 1,
+  "variant": "cad",
+  "app": "s.cad.cad@1/*#editor",
+  "base": "https://site.test/editor/",
+  "entries": [
+    {
+      "pluginId": "cad",
+      "directoryName": "📐️cad",
+      "wasmOut": "semio_hub_cad_component.wasm",
+      "role": "plugin",
+      "capabilities": [],
+      "dependsOn": [],
+      "contributes": [],
+      "consumes": [
+        "cad.extension"
+      ],
+      "activationEvents": []
+    },
+    {
+      "pluginId": "cad-extension-spatial-shape",
+      "directoryName": "🔷️cad-extension-spatial-shape",
+      "wasmOut": "semio_s_plugin_cad_spatial_shape_component.wasm",
+      "role": "extension",
+      "extends": "cad",
+      "capabilities": [],
+      "dependsOn": [
+        "cad"
+      ],
+      "contributes": [
+        "cad.extension"
+      ],
+      "consumes": [],
+      "activationEvents": []
+    },
+    {
+      "pluginId": "cad-extension-aec-building",
+      "directoryName": "🏢️cad-extension-aec-building",
+      "wasmOut": "semio_s_plugin_cad_aec_building_component.wasm",
+      "role": "extension",
+      "extends": "cad",
+      "capabilities": [],
+      "dependsOn": [
+        "cad"
+      ],
+      "contributes": [
+        "cad.extension"
+      ],
+      "consumes": [],
+      "activationEvents": []
+    },
+    {
+      "pluginId": "cad-extension-aec-building-energy",
+      "directoryName": "🔥️cad-extension-aec-building-energy",
+      "wasmOut": "semio_s_plugin_cad_aec_energy_component.wasm",
+      "role": "extension",
+      "extends": "cad",
+      "capabilities": [],
+      "dependsOn": [
+        "cad"
+      ],
+      "contributes": [
+        "cad.extension"
+      ],
+      "consumes": [],
+      "activationEvents": []
+    },
+    {
+      "pluginId": "cad-extension-aec-building-structure",
+      "directoryName": "🏟️cad-extension-aec-building-structure",
+      "wasmOut": "semio_s_plugin_cad_aec_structure_component.wasm",
+      "role": "extension",
+      "extends": "cad",
+      "capabilities": [],
+      "dependsOn": [
+        "cad"
+      ],
+      "contributes": [
+        "cad.extension"
+      ],
+      "consumes": [],
+      "activationEvents": []
+    }
+  ],
+  "playgrounds": [
+    {
+      "variant": "cad",
+      "pluginId": "cad",
+      "aliases": [],
+      "app": "s.cad.cad@1/*#editor"
+    }
+  ],
+  "cases": [
+    {
+      "id": "exact",
+      "mutation": "none",
+      "accepted": true
+    },
+    {
+      "id": "foreign-variant",
+      "mutation": "variant",
+      "accepted": false
+    },
+    {
+      "id": "wrong-app",
+      "mutation": "app",
+      "accepted": false
+    },
+    {
+      "id": "active-host",
+      "mutation": "host",
+      "accepted": false
+    },
+    {
+      "id": "wrong-route",
+      "mutation": "route",
+      "accepted": false
+    },
+    {
+      "id": "absent-extension",
+      "mutation": "absent",
+      "accepted": false
+    },
+    {
+      "id": "foreign-dependency",
+      "mutation": "dependency",
+      "accepted": false
+    },
+    {
+      "id": "wrong-dispatch",
+      "mutation": "dispatch",
+      "accepted": false
+    }
+  ],
+  "assets": {
+    "manifest": "🌎️hub/🧩️compositions/📐️cad/🧩️component/📦️packages/🦀️rust/Cargo.toml",
+    "route": "/cad-assets",
+    "required": [
+      "🎮️play/🔣️.json",
+      "🏗️modelDefinitions/📐️spatial.shape/🔣️modelDefinition.json"
+    ]
+  }
+}

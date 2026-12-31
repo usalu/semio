@@ -68,11 +68,11 @@
   "focus": [
     {
       "action": "shiftTab",
-      "choice": "cancel"
+      "choice": "save"
     },
     {
       "action": "tab",
-      "choice": "save"
+      "choice": "cancel"
     },
     {
       "action": "tab",
@@ -80,15 +80,15 @@
     },
     {
       "action": "tab",
-      "choice": "cancel"
+      "choice": "save"
     },
     {
       "action": "tab",
-      "choice": "save"
+      "choice": "cancel"
     },
     {
-      "action": "outside",
-      "choice": "save"
+      "action": "outsideFocus",
+      "choice": "cancel"
     }
   ],
   "modalStack": [
@@ -106,5 +106,18 @@
   "descriptions": {
     "en": "Save a file copy of “Plan” to open it again later.",
     "de": "Speichere eine Dateikopie von „Plan“, um das Dokument später wieder zu öffnen."
-  }
+  },
+  "choices": {
+    "en": {
+      "cancel": "Cancel",
+      "continue": "Continue without saving",
+      "save": "Save and continue"
+    },
+    "de": {
+      "cancel": "Abbrechen",
+      "continue": "Ohne Speichern fortfahren",
+      "save": "Speichern und fortfahren"
+    }
+  },
+  "initialFocus": "cancel"
 }

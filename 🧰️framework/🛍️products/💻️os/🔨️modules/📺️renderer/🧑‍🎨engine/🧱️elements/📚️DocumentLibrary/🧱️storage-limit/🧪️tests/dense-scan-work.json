@@ -1,0 +1,37 @@
+{
+  "fill": 101,
+  "bytes": 65536,
+  "searchesAtMost": 1024,
+  "cases": [
+    {
+      "identity": null,
+      "offset": 0,
+      "expected": false
+    },
+    {
+      "identity": "edit-095baeb893b7bf53#65535",
+      "offset": 255,
+      "expected": false
+    },
+    {
+      "identity": "edit-095baeb893b7bf53#65536",
+      "offset": 255,
+      "expected": true
+    },
+    {
+      "identity": "edit-095baeb893b7bf53#65536",
+      "offset": 256,
+      "expected": true
+    },
+    {
+      "identity": "edit-095baeb893b7bf53#65536",
+      "offset": 257,
+      "expected": true
+    },
+    {
+      "identity": "edit-095baeb893b7bf53#65536",
+      "offset": 65509,
+      "expected": true
+    }
+  ]
+}

@@ -59,6 +59,7 @@ struct Natural {
     json: (usize, usize),
     bin: Option<(usize, usize)>,
     glb: bool,
+    omitted_opaque_glb_chunks: bool,
 }
 fn u32_at(source: &[u8], at: usize, port: &mut Port<'_, '_, '_>) -> Result<u32, ValueError> {
     let bytes = source.get(at..at + 4).ok_or_else(|| invalid("natural GLB header is truncated"))?;
@@ -69,7 +70,7 @@ fn framing(source: &[u8], port: &mut Port<'_, '_, '_>) -> Result<Natural, ValueE
         return Err(limit("natural glTF source exceeds 64 MiB admission"));
     }
     if source.len() < 4 || !port.effect(4, || source[..4] == *b"glTF")? {
-        return Ok(Natural { json: (0, source.len()), bin: None, glb: false });
+        return Ok(Natural { json: (0, source.len()), bin: None, glb: false, omitted_opaque_glb_chunks: false });
     }
     if source.len() < 20 || u32_at(source, 4, port)? != 2 || u32_at(source, 8, port)? as usize != source.len() {
         return Err(invalid("natural GLB version or declared extent differs"));
@@ -91,7 +92,7 @@ fn framing(source: &[u8], port: &mut Port<'_, '_, '_>) -> Result<Natural, ValueE
             0x004e4942 if ordinal == 1 && result.bin.is_none() => result.bin = Some((start, end)),
             0x004e4942 => return Err(invalid("natural GLB contains a repeated or misplaced BIN chunk")),
             _ if ordinal == 0 => return Err(invalid("natural GLB first chunk is not JSON")),
-            _ => {}
+            _ => result.omitted_opaque_glb_chunks = true,
         }
         port.effect(size_of::<usize>(), || {
             at = end;

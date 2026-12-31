@@ -1,8 +1,11 @@
 /** 🎚️ Canonical host adapter for persisted local OS UI preferences. */
 
-import { OsShellConfig, type StoragePort } from "@semio-tech/framework";
+import { OsShellConfig } from "../../../../../../../🔨️modules/🖥️platform/🟦️.ts";
+import type { StoragePort } from "@semio-tech/framework";
 import { useEffect, useState } from "../⚛️react-port/🟦️.ts";
-import { parseUiDriver, parseUiTheme, type ElementsSurfaceAppearance, type UiChromeLayout, type UiDriver, type UiLocale, type UiTheme } from "@semio-tech/ui-react";
+import { parseUiDriver } from "@semio-tech/ui/elements/UiDriver";
+import { parseUiTheme } from "@semio-tech/ui-styling/theme";
+import type { ElementsSurfaceAppearance, UiChromeLayout, UiDriver, UiLocale, UiTheme } from "@semio-tech/ui-react";
 import { applyUiPreferencesConfigMutation, type UiPreferencesConfigMutation } from "@semio-tech/framework/config/mutations";
 import { parseUiPreferences, type UiDriver as CanonicalUiDriver, type UiPreferenceDataClass, type UiPreferenceKey, type UiPreferences, type UiTheme as CanonicalUiTheme, type UserNamedLayout } from "@semio-tech/framework/config/schema";
 import { USER_PREFERENCE_MUTATION_MAX_BYTES } from "@semio-tech/framework/directory/schema";

@@ -1,0 +1,12 @@
+import fs from 'node:fs';import path from 'node:path';import assert from 'node:assert/strict';import Parser from 'web-tree-sitter';import Ajv2020 from 'ajv/dist/2020.js';import lodash from 'lodash';
+const t=import.meta.dirname,g=t+'/🗑️generated/sheet-objects/',rows=JSON.parse(fs.readFileSync(t+'/bim-dxf-mounted-cancel-draft.json'));
+for(const row of rows)assert.equal(Bun.SHA256.hash(fs.readFileSync(g+row.after),'hex'),row.after);
+const fixture=JSON.parse(fs.readFileSync(g+rows[1].after)),schema=JSON.parse(fs.readFileSync(g+rows[2].after));assert.ok(new Ajv2020().validate(schema,fixture));
+const example=lodash.concat(['bim-export-infer'],lodash.times(12,()=>fixture.stage));for(const cut of fixture.referenceTurns){const selected=lodash.filter(example,s=>s===fixture.stage).slice(0,cut);assert.equal(selected.length,cut);}
+await Parser.init({locateFile:()=>path.join(process.cwd(),'node_modules/web-tree-sitter/tree-sitter.wasm')});const parser=new Parser();parser.setLanguage(await Parser.Language.load(path.join(process.cwd(),'node_modules/tree-sitter-wasms/out/tree-sitter-rust.wasm')));
+const source=fs.readFileSync(g+rows[0].after,'utf8'),baseline=fs.readFileSync(t+'/🗑️generated/w/01/objects/'+rows[0].before,'utf8');assert.equal(Bun.SHA256.hash(baseline,'hex'),rows[0].before);assert.ok(source.startsWith(baseline));let tree=parser.parse(source);assert.equal(tree.rootNode.hasError(),false);
+const test=tree.rootNode.descendantsOfType('function_item').find(x=>x.childForFieldName('name')?.text==='mounted_dxf_reference_progress_can_cancel_and_retire');assert.ok(test);for(const token of ['async fn','SheetsExportWork::new','house_with_sheets','add(&mut model)','cancelled_at','🧫️dxf-cancel.json','"sh-plans"'])assert.ok(test.text.includes(token),token);
+const actual=fs.readFileSync(g+'49d87be93eedd5ba3e4aa7d685c07677cbe9f40ad8fd856534167f975644b2ec','utf8');assert.ok(actual.includes('const DXF_REFERENCES_STAGE: &str = "'+fixture.stage+'";'));
+const fixtureBytes=fs.readFileSync(t+'/🗑️generated/am/01/objects/8885eecb562becd36f4c6a7dc8ed0bb4cc07c70f30300cc04d603053fa1441e2');
+const underlays=JSON.parse(fixtureBytes).underlays;assert.ok(underlays.some(x=>x.storey==='st-ground'&&x.visible&&x.drawing));
+console.log('Pinned additive test parses and references staged harness, real DXF stage, schema-validated neutral cuts and a visible drawing fixture; actual mounted runtime and native compilation not run.');tree.delete();

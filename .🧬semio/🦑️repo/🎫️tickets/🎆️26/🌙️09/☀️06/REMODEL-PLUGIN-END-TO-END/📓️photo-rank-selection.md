@@ -1,0 +1,7 @@
+# Exact photo rank selection
+
+For unsorted trajectory poses, the renderer now partitions lightweight original indices at only the requested evenly spaced stable-order ranks instead of fully sorting all camera references. Capture order and original ordinal form a total key, so ties retain the original stable-sort order. The selected camera is resolved to the first item in that ordering, inserted at its exact rank, and omitted in through-camera mode as before. Already sorted inputs retain their no-index-allocation fast path.
+
+The new neutral fixture exercises sparse multi-stream order, source-less cameras, duplicate identities and equal keys, selection, through view and zero budget. The focused Rust law consumes it; the independent Lodash full-sort oracle passed. Both changed Rust files parse with tree-sitter. Scoped repo limits passed with zero over, but IO test compilation is exactly at 4000/4000 active lines and needs a clean split before further growth.
+
+This changes the unsorted ordering work from sorting all poses to selecting up to the requested ranks. It still allocates one usize per input pose and scans the entire input; the method is not suitable as unpaid bounded pending work. No benchmark or native Rust law ran: a small standalone rustc measurement was denied immediate machine admission and its queued request was canceled to avoid interfering with the active coordinated build. The ticket contains its reusable input for later measurement.

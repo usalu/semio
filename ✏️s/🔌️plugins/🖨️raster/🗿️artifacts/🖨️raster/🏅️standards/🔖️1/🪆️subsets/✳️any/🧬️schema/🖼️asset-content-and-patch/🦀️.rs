@@ -250,6 +250,11 @@ pub fn mint_raster_image_child(asset_id: &str, image: &SemioImageSnapshot) -> Ra
     image_content_child_handle(asset_id, image).with_local_owner(std::sync::Arc::new(image.clone()))
 }
 
+/// 🔎️ Borrows the immutable decoded image from its exact Raster asset owner without creating an alias.
+pub fn raster_asset_image_ref(child: &RasterAssetChild) -> Option<&SemioImageSnapshot> {
+    child.local_owner_ref::<SemioImageSnapshot>()
+}
+
 /// 🧲️ Reads the decoded content owned by this exact snapshot child.
 pub fn raster_image(assets: &RasterOwnedMap<RasterAssetChild>, asset_id: &str) -> Option<SemioImageSnapshot> {
     Some(assets.get(asset_id)?.local_owner::<SemioImageSnapshot>()?.as_ref().clone())
@@ -339,3 +344,7 @@ fn require_cold_retirement_progress(poll: semio_framework_value::OriginalRetirem
     if work == 0 && !complete { return Err(ValueError::invariant("Raster cold retirement made no progress")); }
     Ok(())
 }
+
+#[cfg(test)]
+#[path = "🧪️tests/🔎️image-borrow/🦀️.rs"]
+mod image_borrow_tests;

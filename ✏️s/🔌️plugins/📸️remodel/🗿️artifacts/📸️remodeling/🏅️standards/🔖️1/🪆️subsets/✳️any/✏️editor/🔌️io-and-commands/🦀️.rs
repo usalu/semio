@@ -81,6 +81,8 @@ semio_plugin::app_commands! {
         "importVideoBytesPayload" as "import-video-bytes-payload" => import_video_bytes_payload::ImportVideoBytesPayload,
         "addStream" as "add-stream" => add_stream::AddStream,
         "removeStream" as "remove-stream" => remove_stream::RemoveStream,
+        "togglePhoto" as "toggle-photo" => toggle_photo::TogglePhoto,
+        "removePhoto" as "remove-photo" => remove_photo::RemovePhoto,
         "setStreamSync" as "stream-sync" => set_stream_sync::SetStreamSync,
         "editCalibration" as "edit-calibration" => edit_calibration::EditCalibration,
         "calibrateCameras" as "calibrate-cameras" => calibrate_cameras::CalibrateCameras,
@@ -139,6 +141,10 @@ semio_plugin::app_commands! {
         "importModel" as "import-model" => import_model::ImportModel,
         "importModelFile" as "import-model-file" => import_model_file::ImportModelFile,
         "exportModel" as "export-model" => export_model::ExportModel,
+        "setExportOption" as "set-export-option" => set_export_option::SetExportOption,
+        "setCameraPosition" as "set-camera-position" => set_camera_position::SetCameraPosition,
+        "setCameraPoseMode" as "set-camera-pose-mode" => set_camera_pose_mode::SetCameraPoseMode,
+        "prepareGalleryPreview" as "prepare-gallery-preview" => prepare_gallery_preview::PrepareGalleryPreview,
     }
 }
 

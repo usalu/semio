@@ -1,0 +1,9 @@
+{
+  "capacity": 1,
+  "firstKey": 1,
+  "collisionKey": 2,
+  "firstBytes": 4096,
+  "nextBytes": 123,
+  "deniedBytes": 4095,
+  "admittedBytes": 4096
+}

@@ -1,0 +1,476 @@
+{
+  "$schema": "../../../../🧬️schema/🌱️habitat/🔣️.json",
+  "version": "semio.staffage-habitat/v1",
+  "habitat": {
+    "asset": "hosta-clump",
+    "species": "Hosta sieboldiana (Hook.) Engl.",
+    "family": "Asparagaceae",
+    "habit": "herbaceous",
+    "origin": {
+      "en": "Native to Japan, in moist woodland and on shaded rocky slopes; a classic perennial of shade gardens.",
+      "de": "Heimisch in Japan, in feuchten Wäldern und an schattigen Felshängen; eine klassische Staude für Schattengärten."
+    },
+    "climate": {
+      "hardinessC": -34.4,
+      "chillDays": 15,
+      "coldestMonthC": 14,
+      "warmthK": 900,
+      "warmestMonthC": [
+        15,
+        27.5
+      ],
+      "precipitationMm": [
+        600,
+        3000
+      ],
+      "limitC": -1
+    },
+    "site": {
+      "light": "half-shade",
+      "moisture": "fresh-to-moist",
+      "soil": {
+        "en": "Humus-rich, moist but well-drained loam",
+        "de": "Humoser, feuchter, aber durchlässiger Lehm"
+      },
+      "ph": [
+        5.5,
+        7.5
+      ],
+      "elevationM": [
+        0,
+        2000
+      ],
+      "spacingM": 0.8,
+      "notes": {
+        "en": "Shelter from cold dry wind and midday sun; young shoots are eaten by slugs and damaged by late frost.",
+        "de": "Vor kaltem, trockenem Wind und Mittagssonne schützen; junge Triebe leiden unter Schnecken und Spätfrost."
+      }
+    },
+    "regions": [
+      {
+        "id": "native-japan",
+        "title": {
+          "en": "Japan",
+          "de": "Japan"
+        },
+        "kind": "native",
+        "ring": [
+          [
+            130.0,
+            31.0
+          ],
+          [
+            132.0,
+            33.0
+          ],
+          [
+            136.0,
+            33.5
+          ],
+          [
+            141.0,
+            35.0
+          ],
+          [
+            142.0,
+            39.0
+          ],
+          [
+            141.5,
+            41.5
+          ],
+          [
+            139.0,
+            40.0
+          ],
+          [
+            136.0,
+            37.0
+          ],
+          [
+            132.0,
+            35.5
+          ],
+          [
+            129.5,
+            33.0
+          ]
+        ]
+      },
+      {
+        "id": "cultivated-europe",
+        "title": {
+          "en": "Temperate Europe",
+          "de": "Gemäßigtes Europa"
+        },
+        "kind": "cultivated",
+        "ring": [
+          [
+            -9.0,
+            43.0
+          ],
+          [
+            -5.0,
+            58.0
+          ],
+          [
+            10.0,
+            60.0
+          ],
+          [
+            30.0,
+            60.0
+          ],
+          [
+            40.0,
+            55.0
+          ],
+          [
+            30.0,
+            46.0
+          ],
+          [
+            15.0,
+            45.0
+          ],
+          [
+            3.0,
+            43.0
+          ]
+        ]
+      },
+      {
+        "id": "cultivated-north-america",
+        "title": {
+          "en": "Eastern North America",
+          "de": "Östliches Nordamerika"
+        },
+        "kind": "cultivated",
+        "ring": [
+          [
+            -97.0,
+            27.0
+          ],
+          [
+            -82.0,
+            25.0
+          ],
+          [
+            -75.0,
+            35.0
+          ],
+          [
+            -66.0,
+            45.0
+          ],
+          [
+            -70.0,
+            48.0
+          ],
+          [
+            -83.0,
+            47.0
+          ],
+          [
+            -97.0,
+            49.0
+          ],
+          [
+            -100.0,
+            40.0
+          ]
+        ]
+      }
+    ],
+    "indoor": false,
+    "planting": [
+      {
+        "id": "container",
+        "title": {
+          "en": "Container plant",
+          "de": "Containerpflanze"
+        },
+        "meanC": [
+          8,
+          22
+        ],
+        "depthM": 0.15,
+        "stages": [
+          "shoots",
+          "unfurling",
+          "full-leaf",
+          "autumn-yellow"
+        ]
+      },
+      {
+        "id": "division",
+        "title": {
+          "en": "Division",
+          "de": "Teilung"
+        },
+        "meanC": [
+          7,
+          16
+        ],
+        "depthM": 0.1,
+        "stages": [
+          "shoots",
+          "seed-capsules"
+        ]
+      }
+    ],
+    "calendar": [
+      {
+        "id": "dormant",
+        "title": {
+          "en": "Dormant crown",
+          "de": "Winterruhe"
+        },
+        "description": {
+          "en": "No leaves above ground: a flat rhizome crown with four brown resting buds under papery straw-coloured leaf remains.",
+          "de": "Keine Blätter über der Erde: flache Rhizomkrone mit vier braunen Ruheknospen unter papierenen, strohfarbenen Blattresten."
+        },
+        "all": [
+          {
+            "kind": "cold",
+            "since": "autumn-yellow",
+            "baseC": 7,
+            "sumK": 50
+          }
+        ],
+        "latest": [
+          {
+            "kind": "after",
+            "since": "autumn-yellow",
+            "days": 70
+          }
+        ]
+      },
+      {
+        "id": "shoots",
+        "title": {
+          "en": "Shoots emerging",
+          "de": "Austrieb"
+        },
+        "description": {
+          "en": "Tightly rolled, pointed blue-green to purplish shoots 5 to 20 cm high push out of the bare crown.",
+          "de": "Eng gerollte, spitze, blaugrüne bis violette Triebe von 5 bis 20 cm schieben sich aus der kahlen Krone."
+        },
+        "all": [
+          {
+            "kind": "chill",
+            "since": "dormant",
+            "days": 30
+          },
+          {
+            "kind": "mean",
+            "when": "above",
+            "valueC": 9
+          }
+        ],
+        "latest": [
+          {
+            "kind": "after",
+            "since": "dormant",
+            "days": 100
+          },
+          {
+            "kind": "mean",
+            "when": "above",
+            "valueC": 10
+          }
+        ]
+      },
+      {
+        "id": "unfurling",
+        "title": {
+          "en": "Leaves unfurling",
+          "de": "Blattentfaltung"
+        },
+        "description": {
+          "en": "Half-open cupped leaves with blades 12 to 20 cm, fresh glaucous green, standing steeply; mound 0.3 m.",
+          "de": "Halb geöffnete, schalenförmige Blätter mit 12 bis 20 cm Spreiten, frisch blaugrün, steil stehend; Horst 0,3 m."
+        },
+        "all": [
+          {
+            "kind": "warmth",
+            "since": "shoots",
+            "baseC": 5,
+            "sumK": 100
+          }
+        ]
+      },
+      {
+        "id": "full-leaf",
+        "title": {
+          "en": "Full leaf",
+          "de": "Volles Laub"
+        },
+        "description": {
+          "en": "Shingled mound 0.6 m high and 1 m wide of 25 cordate, ribbed, glaucous blades 28 to 32 cm long.",
+          "de": "Dachziegelartiger Horst, 0,6 m hoch und 1 m breit, aus 25 herzförmigen, gerippten, blaugrünen Spreiten von 28 bis 32 cm."
+        },
+        "all": [
+          {
+            "kind": "warmth",
+            "since": "shoots",
+            "baseC": 5,
+            "sumK": 400
+          }
+        ]
+      },
+      {
+        "id": "flowering",
+        "title": {
+          "en": "Flowering",
+          "de": "Blüte"
+        },
+        "description": {
+          "en": "Scapes just above the leaf mound, up to 0.8 m, with one-sided racemes of nodding, bell-shaped, white to pale lilac flowers 5 cm long.",
+          "de": "Schäfte knapp über dem Blatthorst, bis 0,8 m, mit einseitswendigen Trauben nickender, glockiger, weißer bis blassvioletter, 5 cm langer Blüten."
+        },
+        "all": [
+          {
+            "kind": "warmth",
+            "since": "shoots",
+            "baseC": 5,
+            "sumK": 850
+          }
+        ]
+      },
+      {
+        "id": "seed-capsules",
+        "title": {
+          "en": "Seed capsules",
+          "de": "Samenkapseln"
+        },
+        "description": {
+          "en": "Scapes carry green, later tan, oblong capsules 3 cm long; leaves a little duller, some with torn or browned margins.",
+          "de": "Schäfte mit grünen, später hellbraunen, länglichen Kapseln von 3 cm; Blätter etwas matter, teils mit eingerissenen oder braunen Rändern."
+        },
+        "all": [
+          {
+            "kind": "after",
+            "since": "flowering",
+            "days": 35
+          }
+        ]
+      },
+      {
+        "id": "autumn-yellow",
+        "title": {
+          "en": "Autumn yellow and collapse",
+          "de": "Herbstgelb"
+        },
+        "description": {
+          "en": "Leaves turn butter-yellow to ochre, petioles give way and the blades lie flat on the soil.",
+          "de": "Blätter werden buttergelb bis ocker, die Stiele knicken ein und die Spreiten liegen flach am Boden."
+        },
+        "all": [
+          {
+            "kind": "day-length",
+            "when": "below",
+            "hours": 11.5
+          },
+          {
+            "kind": "mean",
+            "when": "below",
+            "valueC": 12
+          }
+        ],
+        "latest": [
+          {
+            "kind": "day-length",
+            "when": "below",
+            "hours": 10
+          }
+        ]
+      }
+    ],
+    "authored": "full-leaf",
+    "steady": "full-leaf",
+    "observations": [
+      {
+        "station": "frankfurt-am-main",
+        "stage": "shoots",
+        "from": 60,
+        "to": 151,
+        "reference": "ncsu-hosta"
+      },
+      {
+        "station": "frankfurt-am-main",
+        "stage": "flowering",
+        "from": 152,
+        "to": 243,
+        "reference": "rhs-hosta"
+      },
+      {
+        "station": "zurich",
+        "stage": "flowering",
+        "from": 152,
+        "to": 243,
+        "reference": "rhs-hosta"
+      },
+      {
+        "station": "frankfurt-am-main",
+        "stage": "autumn-yellow",
+        "from": 244,
+        "to": 334,
+        "reference": "t-online-herbststauden"
+      }
+    ],
+    "source": "literature",
+    "estimates": [
+      "climate.chillDays",
+      "climate.warmthK",
+      "climate.precipitationMm",
+      "climate.limitC",
+      "site.moisture",
+      "site.soil",
+      "site.elevationM",
+      "site.spacingM",
+      "site.notes",
+      "regions.cultivated-europe",
+      "regions.cultivated-north-america",
+      "planting",
+      "calendar"
+    ],
+    "references": [
+      {
+        "id": "ncsu-hosta",
+        "citation": "North Carolina Extension Gardener Plant Toolbox: Hosta.",
+        "url": "https://plants.ces.ncsu.edu/plants/hosta/"
+      },
+      {
+        "id": "rhs-hosta",
+        "citation": "Royal Horticultural Society: Hosta sieboldiana. Season only (summer): the window is the whole summer.",
+        "url": "https://www.rhs.org.uk/plants/8824/hosta-sieboldiana/details"
+      },
+      {
+        "id": "t-online-herbststauden",
+        "citation": "t-online (GMH/BdS): Diese Herbststauden färben den Garten bunt. Season only (autumn): the window is the whole autumn.",
+        "url": "https://www.t-online.de/heim-garten/garten/id_59884446/diese-herbststauden-faerben-den-garten-bunt.html"
+      },
+      {
+        "id": "ahs-facts",
+        "citation": "American Hosta Society, Hosta facts",
+        "url": "https://americanhostasociety.org/blog/hosta-facts/"
+      },
+      {
+        "id": "plantdelights-hosta",
+        "citation": "Plant Delights Nursery, Hostas for warm climates",
+        "url": "https://www.plantdelights.com/blogs/articles/hostas-for-warm-climates"
+      },
+      {
+        "id": "wiki-hosta",
+        "citation": "Wikipedia, Hosta sieboldiana",
+        "url": "https://en.wikipedia.org/wiki/Hosta_sieboldiana"
+      },
+      {
+        "id": "pfaf-hosta-sieboldiana",
+        "citation": "Plants For A Future: Hosta sieboldiana. Hardiness: USDA zones 4 to 8.",
+        "url": "https://pfaf.org/user/Plant.aspx?LatinName=Hosta+sieboldiana"
+      }
+    ]
+  }
+}

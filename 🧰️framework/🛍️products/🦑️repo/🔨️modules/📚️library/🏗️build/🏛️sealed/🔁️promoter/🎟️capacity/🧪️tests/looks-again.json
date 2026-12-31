@@ -1,0 +1,11 @@
+{
+ "source": "Two renewals of one machine wait for the same tools: the first is served and publishes, then the second gets its turn. `asked` are the megabytes the second one reserved, `captured` how often the tools were captured by both together.",
+ "checkMegabytes": 256,
+ "publicationMegabytes": 1024,
+ "cases": [
+  { "name": "a promote run whose check waits ends without the memory of a publication", "run": "promote", "waits": "check", "asked": [256], "captured": 1 },
+  { "name": "a start whose check waits ends without the memory of a publication", "run": "start", "waits": "check", "asked": [256], "captured": 1 },
+  { "name": "a promote run that already waits for the publication memory takes it and captures nothing", "run": "promote", "waits": "growth", "asked": [256, 1024], "captured": 1 },
+  { "name": "a start that already waits for the publication memory takes it and captures nothing", "run": "start", "waits": "growth", "asked": [256, 1024], "captured": 1 }
+ ]
+}

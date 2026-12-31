@@ -287,9 +287,10 @@ impl<'ctx, A: ArtifactApp, M: store::ReferenceSpaceMember + MemberFactory + 'sta
             let capture_fuel = cx.fuel_remaining() - 1;
             let deadline = cx.original_absolute_deadline_us();
             let mut original_tool_run = None;
+            let child_generation = pending.children_generation;
             cx.with_original_work_loan(capture_fuel, deadline, |cx| {
                 cx.with_retained_loan(capture_grant, |cx| {
-                    original_tool_run = self.tool_runs.capture_original_view_for(meta.view_state.as_deref().and_then(|view| view.window_id.as_deref()), cx)?;
+                    original_tool_run = self.tool_runs.capture_original_view_for(meta.view_state.as_deref().and_then(|view| view.window_id.as_deref()), child_generation, cx)?;
                     Ok(())
                 })
             }).map_err(|failure| plugin_sdk_fault(failure.diagnostic()))?;

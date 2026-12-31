@@ -1,4 +1,4 @@
-//! 🧬️ Descriptors, matching and flow of the remodeling engine features: the oriented rBRIEF description, the brute-force, epipolar-guided and ZNCC matching and the pyramidal Lucas-Kanade tracking. See [`super`].
+//! 🧬️ Descriptors, matching and flow of the remodeling engine features: the oriented rBRIEF description, the brute-force, geometry-guided and ZNCC matching and the pyramidal Lucas-Kanade tracking. See [`super`].
 
 use super::*;
 
@@ -138,7 +138,11 @@ pub fn describe_orb(pyramid: &Pyramid, keypoints: &[Keypoint]) -> Vec<Descriptor
 // #endregion 🔖️Describe
 
 // #region 🔖️Match
-const MATCH_EPIPOLAR_RATIO: f32 = 0.75;
+/// 🧭️ Ratio test of the guided pass: the geometry has removed most look-alikes, so it may be much laxer than the blind one.
+const GUIDED_RATIO: f32 = 0.9;
+
+/// 📏️ Most differing bits of a guided match: a quarter of a descriptor, well below the half two unrelated patches differ in.
+const GUIDED_MAX_DISTANCE: u32 = 64;
 
 const MATCH_ZNCC_THRESHOLD: f32 = 0.6;
 
@@ -189,79 +193,89 @@ pub fn match_brute(desc_a: &[Descriptor256], desc_b: &[Descriptor256], ratio: f3
     matches
 }
 
-fn epipolar_line_candidates(grid: &semio_s_artifact_remodel_remodeling_spatial::standards::v1::subsets::any::schema::spatial_internals::Grid2, line: (f64, f64, f64), bounds: (f32, f32, f32, f32), step: f64) -> Vec<u32> {
-    let (l0, l1, l2) = line;
-    let (min_x, max_x, min_y, max_y) = bounds;
-    let mut seen = std::collections::HashSet::new();
-    let mut out = Vec::new();
-    let mut collect_at = |p: [f64; 2]| {
-        for id in grid.neighbors9(p) {
-            if seen.insert(id) {
-                out.push(id);
-            }
-        }
-    };
-    if l1.abs() >= l0.abs() {
-        let mut x = f64::from(min_x);
-        while x <= f64::from(max_x) {
-            collect_at([x, -(l0 * x + l2) / l1]);
-            x += step;
-        }
-    } else {
-        let mut y = f64::from(min_y);
-        while y <= f64::from(max_y) {
-            collect_at([-(l1 * y + l2) / l0, y]);
-            y += step;
-        }
-    }
-    out
+/// 🧭️ The verified geometry of a pair, over pixels without lens distortion.
+#[derive(Clone, Copy, Debug, PartialEq, semio_framework_value::RetireOwned)]
+pub enum MatchGuide {
+    /// 🧱️ A point of the first picture maps to one point of the second.
+    Homography([[f64; 3]; 3]),
+    /// 🎥️ A point of the first picture lies on one line of the second (a fundamental matrix).
+    Epipolar([[f64; 3]; 3]),
 }
 
-/// 🧭️ Epipolar-guided matching: for each keypoint in `kp_a`, computes its epipolar line `l = F [x, y, 1]` in image B, walks that line (stepping through a [`crate::standards::v1::subsets::any::schema::spatial_internals::Grid2`] bucketed over `kp_b` for efficiency) to gather candidates within `band_px` of the line by point-to-line distance, then runs the same Lowe's-ratio matching as [`match_brute`] restricted to those candidates.
-/// <https://en.wikipedia.org/wiki/Epipolar_geometry>
-pub fn match_guided_epipolar(kp_a: &[Keypoint], desc_a: &[Descriptor256], kp_b: &[Keypoint], desc_b: &[Descriptor256], f_matrix: &[[f64; 3]; 3], band_px: f32) -> Vec<Match> {
-    if kp_b.is_empty() {
-        return Vec::new();
-    }
-    let cell = f64::from(band_px.max(1.0));
-    let mut grid = semio_s_artifact_remodel_remodeling_spatial::standards::v1::subsets::any::schema::spatial_internals::Grid2::new(cell);
-    for (j, kp) in kp_b.iter().enumerate() {
-        grid.insert([f64::from(kp.x), f64::from(kp.y)], j as u32);
-    }
-    let bounds = kp_b.iter().fold((f32::MAX, f32::MIN, f32::MAX, f32::MIN), |(lox, hix, loy, hiy), kp| (lox.min(kp.x), hix.max(kp.x), loy.min(kp.y), hiy.max(kp.y)));
-    let mut matches = Vec::new();
-    for (i, (kpa, da)) in kp_a.iter().zip(desc_a.iter()).enumerate() {
-        let x = f64::from(kpa.x);
-        let y = f64::from(kpa.y);
-        let l0 = f_matrix[0][0] * x + f_matrix[0][1] * y + f_matrix[0][2];
-        let l1 = f_matrix[1][0] * x + f_matrix[1][1] * y + f_matrix[1][2];
-        let l2 = f_matrix[2][0] * x + f_matrix[2][1] * y + f_matrix[2][2];
-        let norm = l0.hypot(l1);
-        if norm < 1e-12 {
-            continue;
+impl MatchGuide {
+    /// 📏️ Pixels by which `second` misses the place the geometry gives `first`; infinite where it gives none.
+    pub fn offset(&self, first: [f64; 2], second: [f64; 2]) -> f64 {
+        let (Self::Homography(matrix) | Self::Epipolar(matrix)) = self;
+        let [x, y, w]: [f64; 3] = std::array::from_fn(|row| matrix[row][0] * first[0] + matrix[row][1] * first[1] + matrix[row][2]);
+        match self {
+            Self::Homography(_) if w.abs() > 1e-12 => (x / w - second[0]).hypot(y / w - second[1]),
+            Self::Epipolar(_) if x.hypot(y) > 1e-12 => (x * second[0] + y * second[1] + w).abs() / x.hypot(y),
+            _ => f64::INFINITY,
         }
-        let candidates = epipolar_line_candidates(&grid, (l0, l1, l2), bounds, cell);
-        let mut best = (u32::MAX, u32::MAX);
-        let mut second = u32::MAX;
-        for j in candidates {
-            let kpb = &kp_b[j as usize];
-            let dist_line = (l0 * f64::from(kpb.x) + l1 * f64::from(kpb.y) + l2).abs() / norm;
-            if dist_line > f64::from(band_px) {
+    }
+}
+
+/// 🔁️ Resumable second matching pass of a verified pair: every keypoint without a match is compared with the unmatched
+/// keypoints of the other picture that lie where the geometry allows, and keeps its nearest one that passes a laxer ratio
+/// test; a keypoint of the second picture claimed twice goes to the nearer descriptor. It recovers what the blind ratio
+/// test drops on repeated patterns.
+#[derive(semio_framework_value::RetireOwned)]
+pub struct GuidedMatcher {
+    guide: MatchGuide,
+    band_px: f64,
+    points_a: Vec<[f64; 2]>,
+    points_b: Vec<[f64; 2]>,
+    free_a: Vec<bool>,
+    free_b: Vec<bool>,
+    row: usize,
+    /// 🥇️ Per keypoint of the second picture, the `(distance, keypoint of the first)` that claims it.
+    claims: Vec<Option<(u32, u32)>>,
+}
+
+impl GuidedMatcher {
+    /// 🆕️ A pass over two pictures' undistorted keypoints that leaves the `taken` matches alone.
+    pub fn new(guide: MatchGuide, band_px: f64, points_a: Vec<[f64; 2]>, points_b: Vec<[f64; 2]>, taken: &[Match]) -> Self {
+        let (mut free_a, mut free_b) = (vec![true; points_a.len()], vec![true; points_b.len()]);
+        for matched in taken {
+            free_a[matched.a as usize] = false;
+            free_b[matched.b as usize] = false;
+        }
+        let claims = vec![None; points_b.len()];
+        Self { guide, band_px, points_a, points_b, free_a, free_b, row: 0, claims }
+    }
+
+    /// ⏳️ Visits keypoints of the first picture until `budget` candidates are looked at; `true` once every one is.
+    pub fn advance(&mut self, descriptors_a: &[Descriptor256], descriptors_b: &[Descriptor256], budget: usize) -> bool {
+        let mut spent = 0usize;
+        while self.row < self.points_a.len() && spent < budget.max(1) {
+            let row = self.row;
+            self.row += 1;
+            if !self.free_a[row] {
+                spent += 1;
                 continue;
             }
-            let d = hamming(da, &desc_b[j as usize]);
-            if d < best.0 {
-                second = best.0;
-                best = (d, j);
-            } else if d < second {
-                second = d;
+            let mut nearest = NearestPair::NONE;
+            for (column, &point) in self.points_b.iter().enumerate() {
+                if self.free_b[column] && self.guide.offset(self.points_a[row], point) <= self.band_px {
+                    nearest.offer(column as u32, hamming(&descriptors_a[row], &descriptors_b[column]));
+                }
+            }
+            spent += self.points_b.len().max(1);
+            if nearest.distance > GUIDED_MAX_DISTANCE || (nearest.second_distance != u32::MAX && nearest.distance as f32 >= GUIDED_RATIO * nearest.second_distance as f32) {
+                continue;
+            }
+            let claim = &mut self.claims[nearest.index as usize];
+            if claim.is_none_or(|(distance, _)| nearest.distance < distance) {
+                *claim = Some((nearest.distance, row as u32));
             }
         }
-        if best.1 != u32::MAX && (second == u32::MAX || (best.0 as f32) < MATCH_EPIPOLAR_RATIO * (second as f32)) {
-            matches.push(Match { a: i as u32, b: best.1, distance: best.0 });
-        }
+        self.row == self.points_a.len()
     }
-    matches
+
+    /// 🤝️ The further matches, by keypoint of the second picture.
+    pub fn finish(self) -> Vec<Match> {
+        self.claims.into_iter().enumerate().filter_map(|(column, claim)| claim.map(|(distance, row)| Match { a: row, b: column as u32, distance })).collect()
+    }
 }
 
 /// 🩹️ ZNCC patch-correlation fallback for pairs where binary descriptors fail (cross-sensor or low-texture imagery): for each keypoint in `kp_a`, gathers `kp_b` candidates within `search_radius` via a [`crate::standards::v1::subsets::any::schema::spatial_internals::Grid2`], scores each with [`zncc`] over patches from [`extract_patch`], and keeps the best candidate above a `0.6` correlation floor. The reported `distance` is `round((1 - zncc) * 1000)`, a monotone integer proxy so lower still means a better match.

@@ -10,6 +10,10 @@ export const hubUiLabel = registerUiTranslationBundles({
     translation: {
       os: {
         hub: {
+          workspace: {
+            loading: { label: { normal: "Loading hub workspace…", beginner: "Loading hub workspace…" } },
+            unavailable: { label: { normal: "The hub workspace could not load.", beginner: "The hub workspace could not load." } },
+          },
           signIn: {
             title: { label: { normal: "Sign in to a hub", beginner: "Join a shared hub" } },
             description: { label: { normal: "Choose a hub and sign in to collaborate. Everything you make stays usable on this device even when no hub is reachable.", beginner: "Pick a hub and sign in to work with other people. Your work stays on this device too." } },
@@ -166,6 +170,10 @@ export const hubUiLabel = registerUiTranslationBundles({
     translation: {
       os: {
         hub: {
+          workspace: {
+            loading: { label: { normal: "Hub-Arbeitsbereich wird geladen…", beginner: "Hub-Arbeitsbereich wird geladen…" } },
+            unavailable: { label: { normal: "Der Hub-Arbeitsbereich konnte nicht geladen werden.", beginner: "Der Hub-Arbeitsbereich konnte nicht geladen werden." } },
+          },
           signIn: {
             title: { label: { normal: "Bei einem Hub anmelden", beginner: "Einem geteilten Hub beitreten" } },
             description: { label: { normal: "Wähle einen Hub und melde dich an, um zusammenzuarbeiten. Alles, was du erstellst, bleibt auf diesem Gerät nutzbar, auch wenn kein Hub erreichbar ist.", beginner: "Wähle einen Hub und melde dich an, um mit anderen zu arbeiten. Deine Arbeit bleibt auch auf diesem Gerät." } },

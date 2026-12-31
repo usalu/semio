@@ -2,7 +2,7 @@
   "version": 1,
   "operation": 7544,
   "generation": 4,
-  "fault": "job-session.terminal-fault",
+  "fault": "{\"origin\":\"framework\",\"code\":\"job-session.terminal-fault\",\"severity\":\"error\",\"message\":\"The worker could not complete its operation.\",\"scope\":{},\"retainedProgress\":{\"copiedItems\":0,\"copiedBytes\":0,\"retainedCapacityBytes\":0,\"releasedBytes\":0},\"retryable\":false}",
   "stock": {
     "items": 4096,
     "copyBytes": 1048576,

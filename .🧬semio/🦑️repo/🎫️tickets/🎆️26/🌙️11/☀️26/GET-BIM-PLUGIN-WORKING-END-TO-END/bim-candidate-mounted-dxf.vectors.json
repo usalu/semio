@@ -1,0 +1,49 @@
+{
+  "cases": [
+    {
+      "id": "valid",
+      "kind": "valid",
+      "expected": true
+    },
+    {
+      "id": "zero",
+      "kind": "zero",
+      "expected": false
+    },
+    {
+      "id": "wrong-test",
+      "kind": "wrong",
+      "expected": false
+    },
+    {
+      "id": "duplicate-test",
+      "kind": "duplicate",
+      "expected": false
+    },
+    {
+      "id": "ignored",
+      "kind": "ignored",
+      "expected": false
+    },
+    {
+      "id": "failed",
+      "kind": "failed",
+      "expected": false
+    },
+    {
+      "id": "missing-marker",
+      "kind": "missing-marker",
+      "expected": false
+    },
+    {
+      "id": "early-marker",
+      "kind": "early-marker",
+      "expected": false
+    },
+    {
+      "id": "duplicate-summary",
+      "kind": "duplicate-summary",
+      "expected": false
+    }
+  ]
+}

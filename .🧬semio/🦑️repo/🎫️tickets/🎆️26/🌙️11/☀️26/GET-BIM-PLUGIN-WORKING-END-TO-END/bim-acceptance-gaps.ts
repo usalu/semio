@@ -27,6 +27,30 @@ export type Context = Readonly<{ largeBytes: number; waits: number }>;
 export type Result = Readonly<{ check: string; group: Group; status: "ok" | "failed" | "look"; look: string | null; screenshot: string | null; clicks: number; keys: number; ms: number; findings: readonly string[] }>;
 
 export const EXPORT_FILE = "Groups-And-Notes.ifc";
+
+type AxisModelV1 = { walls: Record<string, { axis: unknown }> };
+type AxisPortsV1 = { read(name:string):Promise<AxisModelV1>; edit(text:string):Promise<void>; reload():Promise<void> };
+/** 📐 Verifies the actual wall identity, edited coordinates and persistence from native exports. */
+export async function wallAxisRoundTripV1(ports:AxisPortsV1, language:Language):Promise<void> {
+  const values=(wall:{axis:unknown}|undefined):number[]=>{
+    const line=(wall?.axis as {Line?:{start?:{x?:number;y?:number};end?:{x?:number;y?:number}}}|undefined)?.Line;
+    return [line?.start?.x,line?.start?.y,line?.end?.x,line?.end?.y].map(value=>typeof value==="number"?value:NaN);
+  };
+  const equal=(actual:number[],wanted:number[])=>actual.length===wanted.length&&actual.every((value,index)=>Number.isFinite(value)&&Math.abs(value-wanted[index]!)<1e-5);
+  const before=await ports.read("Wall-Axis-Before.json");
+  if(!before.walls||typeof before.walls!=="object")throw Error("The native export has no walls");
+  const matches=Object.entries(before.walls).filter(([,wall])=>equal(values(wall),[0,0,10,0]));
+  if(matches.length!==1)throw Error("Expected one south wall with its original axis");
+  const id=matches[0]![0];
+  await ports.edit(language==="de"?"0; 0 → 7,5; 0":"0, 0 → 7.5, 0");
+  const changed=await ports.read("Wall-Axis-Edited.json");
+  if(!equal(values(changed.walls?.[id]),[0,0,7.5,0]))throw Error("The edited wall axis does not contain the requested endpoints");
+  if(Object.keys(changed.walls).length!==Object.keys(before.walls).length||Object.keys(before.walls).some(key=>key!==id&&!isDeepStrictEqual(before.walls[key],changed.walls[key])))throw Error("Editing the axis changed another wall");
+  await ports.reload();
+  const reopened=await ports.read("Wall-Axis-Reopened.json");
+  if(!isDeepStrictEqual(reopened.walls,changed.walls))throw Error("Reload changed the edited wall identity or native data");
+}
+
 type SheetModel = { views: Record<string, { name: string; kind: string; storey?: string }>; sheets: Record<string, unknown>; viewports: Record<string, { sheet: string; view: string }>; walls: Record<string, unknown> };
 
 /** 🖼️ Checks the persisted viewport against the created view and the same storey's floor plan. */
@@ -1338,6 +1362,25 @@ export const CHECKS: readonly Check[] = [
       const opened = await driver.counts();
       driver.expect(opened.wall === before.wall, `the opened model has ${opened.wall ?? 0} walls, the exported one ${before.wall ?? 0}`);
       await driver.panel(driver.word("issues"), driver.word("inspection"));
+    },
+  },
+  {
+    id: "wall-axis-locale-reload", group: "gaps-files", german: true,
+    async run(driver) {
+      await wallAxisRoundTripV1({
+        read: async name => JSON.parse((await driver.download(name, () => driver.action("plan", "exportModel", { format: "json" }))).toString("utf8")),
+        edit: async text => {
+          await pick(driver, SOUTH);
+          await driver.properties();
+          const field = driver.node("bim-properties.axis.input");
+          await field.waitFor({ state: "visible", timeout: 10000 });
+          await driver.click(field);
+          await field.fill(text);
+          await driver.press("Enter");
+          await driver.settle(2500);
+        },
+        reload: () => driver.reload(),
+      }, driver.language);
     },
   },
   {

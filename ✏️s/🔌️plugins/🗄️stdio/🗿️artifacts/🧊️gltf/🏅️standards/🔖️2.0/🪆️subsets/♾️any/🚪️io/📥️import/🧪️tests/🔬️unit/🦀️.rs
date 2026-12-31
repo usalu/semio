@@ -185,3 +185,16 @@ fn a_glb_resolves_its_external_buffers_too() {
     let snapshot = decode_glb_with(&glb, &|path| resources.get(path).cloned()).unwrap();
     assert_eq!(snapshot.buffers, resolved().buffers);
 }
+
+#[test]
+fn omitted_glb_chunks_are_recorded_without_affecting_json() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("opaque-glb.json")).unwrap();
+    let source = resolved();
+    let mut bytes = encode_glb(&source).unwrap();
+    bytes.extend_from_slice(&0u32.to_le_bytes());
+    bytes.extend_from_slice(fixture["chunkType"].as_str().unwrap().as_bytes());
+    let length = bytes.len() as u32;
+    bytes[8..12].copy_from_slice(&length.to_le_bytes());
+    assert_eq!(decode_glb(&bytes).unwrap().omitted_opaque_glb_chunks, fixture["expectedOmission"].as_bool().unwrap());
+    assert!(!parse_gltf_document(&document_bytes()).unwrap().omitted_opaque_glb_chunks);
+}

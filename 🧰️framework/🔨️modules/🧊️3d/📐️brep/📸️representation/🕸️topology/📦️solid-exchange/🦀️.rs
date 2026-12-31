@@ -11,6 +11,8 @@ mod glb;
 pub use glb::exact_box_glb_payload;
 #[path="sphere.rs"]
 mod sphere_recognition;
+#[path="cylinder.rs"]
+mod cylinder_recognition;
 #[path="box.rs"]
 mod box_recognition;
 #[path="decode.rs"]

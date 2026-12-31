@@ -194,6 +194,7 @@ export function createRigStage(kit: RigKit, initialLane: RigLane, transport: () 
   const hidden = new Set<Object3D>();
   const silenced = new Map<Mesh, Mesh["raycast"]>();
   const scratch = new Float64Array(16);
+  const offsetScratch = new Float64Array(16);
   const matrix = new kit.Matrix4();
   let held: { camera: Camera; controls: Controls | null; enabled: boolean; position: number[]; quaternion: number[]; scale: number[]; near: number; far: number; perspective: boolean; orthographic: boolean } | null = null;
   let movingClip: string | null = null;
@@ -441,7 +442,8 @@ export function createRigStage(kit: RigKit, initialLane: RigLane, transport: () 
     if (roots === indexed) return targets;
     indexed = roots;
     targets = roots.flatMap(([instance, id]) => {
-      const node = bindings.get(id)?.node ?? nodeByName.get(id.slice(0, id.lastIndexOf("-")));
+      if (lane.invalidInstanceOffsets.has(id)) return [];
+      const node = lane.instanceOffsets.get(id)?.node ?? bindings.get(id)?.node ?? nodeByName.get(id.slice(0, id.lastIndexOf("-")));
       return node !== undefined && (bindings.has(id) || everMoving.has(node) || lane.nodes[node]!.weights.length > 0) ? [[instance, id, node] as const] : [];
     });
     return targets;
@@ -455,7 +457,10 @@ export function createRigStage(kit: RigKit, initialLane: RigLane, transport: () 
       const binding = bindings.get(id);
       const rest = instance.userData.world3dMatrix as readonly number[] | undefined;
       if (rest && nodes.has(node)) {
-        place(instance, sceneMatrix(node), moved.has(instance));
+        const world = sceneMatrix(node);
+        const offset = lane.instanceOffsets.get(id);
+        if (offset) rigMultiply(offsetScratch, 0, world, 0, offset.matrix, 0);
+        place(instance, offset ? offsetScratch : world, moved.has(instance));
         moved.add(instance);
       } else if (rest && moved.delete(instance)) place(instance, rest);
       if (moved.has(instance)) instance.userData.world3dPosed = "moved";

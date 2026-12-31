@@ -10,6 +10,9 @@ export type CanvasLayerRecord = CanvasSceneNode & {
   readonly id?: string;
   readonly kind?: string;
   readonly role?: string;
+  /** 🖼️ An authored frame participates in viewport fitting even when painted as an overlay. */
+  readonly framing?: boolean;
+  readonly selectionBounds?: unknown;
   readonly utility?: string;
   readonly leftDragPans?: boolean;
   readonly rightDragPans?: boolean;

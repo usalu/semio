@@ -1,0 +1,9 @@
+import {expect,test} from "bun:test";
+import {chmodSync,writeFileSync} from "node:fs";
+import * as live from "/Users/ueli/Documents/semio/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/🧟️orphan-images/🟦️.ts";
+test("an lsof that fails with status 1 is not nobody",async()=>{
+ writeFileSync("/private/tmp/claude-501/s/336736877923/scratchpad/red/bin/lsof","#!/bin/sh\necho 'lsof: internal error' >&2; exit 1\n");chmodSync("/private/tmp/claude-501/s/336736877923/scratchpad/red/bin/lsof",0o755);process.env.PATH="/private/tmp/claude-501/s/336736877923/scratchpad/red/bin:"+process.env.PATH;
+ const forced:string[]=[],real=live.realOrphanImagePortsV1(),image="/Users/ueli/Documents/semio/.cache/b/none/fixed.dmg";
+ const rows=await live.sweepOrphanImagesV1("/Users/ueli/Documents/semio",{...real,attached:async()=>[{image,device:"/dev/disk99",mounts:["/Volumes/none"]}],exists:()=>false,detach:async(device:string,force:boolean)=>{forced.push(device+(force?" by force":""));return force;}} as never,{dryRun:false});
+ console.log(JSON.stringify(rows),JSON.stringify(forced));expect(forced).toEqual([]);
+});

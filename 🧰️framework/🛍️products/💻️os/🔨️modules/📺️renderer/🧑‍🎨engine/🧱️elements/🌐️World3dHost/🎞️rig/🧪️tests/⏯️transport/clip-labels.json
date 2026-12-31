@@ -1,0 +1,58 @@
+{
+  "clips": [
+    {
+      "id": "walk-a",
+      "name": "Walk",
+      "duration": 1,
+      "channels": [],
+      "disabled": null
+    },
+    {
+      "id": "walk-b",
+      "name": "Walk",
+      "duration": 2,
+      "channels": [],
+      "disabled": null
+    },
+    {
+      "id": "walk-c",
+      "name": "Walk",
+      "duration": 0,
+      "channels": [],
+      "disabled": "length"
+    },
+    {
+      "id": "custom",
+      "name": "Walk (1)",
+      "duration": 3,
+      "channels": [],
+      "disabled": null
+    },
+    {
+      "id": "unnamed",
+      "name": "",
+      "duration": 4,
+      "channels": [],
+      "disabled": null
+    }
+  ],
+  "labels": [
+    "Walk (1) (1)",
+    "Walk (2)",
+    "Walk (3)",
+    "Walk (1)",
+    "Animation 5"
+  ],
+  "cases": [
+    {
+      "language": "en",
+      "trigger": "Animation clip",
+      "fault": "Keyframe data has the wrong length."
+    },
+    {
+      "language": "de",
+      "trigger": "Animationsclip",
+      "fault": "Keyframe-Daten haben die falsche Länge."
+    }
+  ]
+}

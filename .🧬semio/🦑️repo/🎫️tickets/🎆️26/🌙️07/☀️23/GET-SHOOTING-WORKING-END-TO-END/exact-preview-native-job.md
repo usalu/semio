@@ -1,0 +1,11 @@
+# Exact bore preview cursor
+
+The session exposes the existing funded primitive preview for live certified bore results through an authority-checked cursor. Each sampling step is quoted and writes one preview event. The cursor holds the original mesh and permits borrowed chunks of at most 1024 typed scalars; the bridge is responsible for separately charging copies into wire output. It retains the original session identity, source handle storage, live claim and native shape revision. Cancellation and completion require the cursor's controlled retirement of both the primitive job and resulting mesh.
+
+Positions and normals contain per-triangle vertices followed by ten topology vertices; the latter have zero normals and are not indexed by triangles. Face IDs are per triangle. Edge positions are endpoint pairs and edge IDs are per segment; component references map these ordinals to exact persistent native labels. Edge 14 is the cylinder's periodic seam and can be suppressed in display. Stock face ordinals are 0–5, and the bore wall and any blind-end floors are cutter-derived. This role mapping is only valid for a live certified bore preview and is not general provenance for arbitrary Boolean results.
+
+The source recipe caps bore angular subdivisions at 96. A through bore has at most 584 triangles, 205 edge segments and 10 topology vertices. The current native preview implementation refuses geometry that cannot be sampled distinctly in f32.
+
+The language-neutral role cases cover through, either blind end, and enclosed bores; the independent Ajv schema oracle passed all four cases and rejects four deliberately wrong cutter roles. Rust lifecycle tests cover claims, bounded reads, roles, edge seam, completion and cancellation, and independently check normal magnitudes and triangle winding with Parry/nalgebra, but have not yet run: the session Rust package is already occupied by other scoped jobs.
+
+The role enum is re-exported by the Spatial session. Sampling admission and each step recheck the caller claim and its lookup depth under the claim and kernel locks. Read calls verify the same session, source address and 64-byte key, original solid identity, native revision, and current claim. Whole-mesh extraction is deliberately unavailable; bridge output must be funded separately.

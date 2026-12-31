@@ -1,7 +1,7 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
   "title": "Plan funding of a worker whose graph plan outgrew its memory grant",
-  "description": "A worker whose graph plan was refused for memory is not failed: the refusal is read for its need, the need is compared with the largest grant this machine can ever give (`min(maximumMegabytes, hostCapBasisPoints of the physical memory)`, the ceiling of the slice pool) and with the same ceiling of every fresh peer in the store `v1/origins/<origin>/{memory,ready}.json`. A need under the own ceiling waits for memory (`grant-wait`), a need above it waits for a plan another machine publishes to the fleet exchange (`fleet-wait`, with the peers able to fund it), and a need above every ceiling of the fleet says so (`fleet-unfundable`). `overGrantBasisPoints`, `maximumMegabytes` and `hostCapBasisPoints` repeat `sliceGrantGrowth` and `sliceHostElasticity` of the resident schema; a test holds them equal.",
+  "description": "A worker whose graph plan was refused for memory is not failed: the refusal is read for its need, a peer counts as ready only while its `ready.json` offers `capability` (a worker that is ready in part may withhold it); the need is compared with the largest grant this machine can ever give (`min(maximumMegabytes, hostCapBasisPoints of the physical memory)`, the ceiling of the slice pool) and with the same ceiling of every fresh peer in the store `v1/origins/<origin>/{memory,ready}.json`. A need under the own ceiling waits for memory (`grant-wait`), a need above it waits for a plan another machine publishes to the fleet exchange (`fleet-wait`, with the peers able to fund it), and a need above every ceiling of the fleet says so (`fleet-unfundable`). `overGrantBasisPoints`, `maximumMegabytes` and `hostCapBasisPoints` repeat `sliceGrantGrowth` and `sliceHostElasticity` of the resident schema; a test holds them equal.",
   "definitions": {
     "Policy": {
       "const": {
@@ -16,6 +16,7 @@
         "candidatesMaximum": 3,
         "statusName": "ready.json",
         "memoryName": "memory.json",
+        "capability": "graph",
         "patterns": {
           "unfundable": "slice load measured (\\d+) MB but the host capacity broker can give it at most (\\d+) MB",
           "nested": "graph-plan needs at least (\\d+) MB, but the enclosing grant (.+?) holds (\\d+) MB",

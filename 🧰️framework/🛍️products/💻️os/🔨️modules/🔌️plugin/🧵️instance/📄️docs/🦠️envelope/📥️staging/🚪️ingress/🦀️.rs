@@ -132,31 +132,79 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static> Envelope
         Ok(ArtifactEnvelopeDecodeOperationHandle { operation, generation })
     }
 
-    /// 📦️ Admits one already-decoded authoritative `.pack` + `.spr` envelope directly
-    /// into the app-owned retained initializer. This path preserves the binary document format;
-    /// the fresh JSON envelope decoder remains a separate ingress contract.
-    #[expect(clippy::result_large_err, reason = "Refusal returns the exact decoded envelope so its domain retirement catalog can close every nested owner.")]
-    pub(crate) fn begin_persisted_document_store_replacement(&mut self, stores: &mut InstanceStores<A>, child_composition: &mut ChildComposition<M>, envelope: ArtifactEnvelope<A::Snapshot, A::Mutation>,head: Option<store::HydrationHead<A::Snapshot>>,cx:&mut semio_framework_job::StepContext<'_>) -> Result<ArtifactEnvelopeDecodeOperationHandle, (Fault, ArtifactEnvelope<A::Snapshot, A::Mutation>)> {
-        let generation = stores.artifact_generation_now();
-        let expected_dialect: ArtifactDialect = A::DIALECT.into();
-        if envelope.schema != A::DOCUMENT_SCHEMA || envelope.dialect.as_ref() != Some(&expected_dialect) {
-            return Err((Fault::new(FaultOrigin::Framework, FaultCode::new("artifact-store.persisted-envelope-identity"), "persisted document envelope does not match the app's exact schema and dialect"), envelope));
+    /// 📏️ Quotes the next archive parent admission action.
+    pub(crate) fn archive_parent_demands(&self, stores: &InstanceStores<A>, parent: &semio_plugin_document_media::ArchiveParentAdmission<A::Snapshot,A::Mutation>) -> Result<RetirementDemand, ValueError> {
+        if parent.identity.is_none() {
+            let bytes = stores.store.local_actor_id().0.len();
+            return Ok(RetirementDemand { copy_bytes: bytes + size_of::<semio_plugin_document_media::ArchiveParentReplacementIdentity>() + size_of::<Option<protocol::ActorId>>(), capacity_bytes: bytes, depth: 1, ..Default::default() });
         }
-        let Some(slot) = (0..ARTIFACT_LIVE_OUTPUT_SLOTS).find(|slot| self.envelope_ingress.slot_is_vacant(*slot) && self.envelope_decode_jobs.slot_is_vacant(*slot) && self.store_replacement_jobs.slot_is_vacant(*slot)) else {
-            return Err((Fault::new(FaultOrigin::Framework, FaultCode::new("artifact-store.persisted-ingress-saturated"), "every fixed persisted document replacement slot already owns a live operation"), envelope));
-        };
-        let operation = semio_framework_job::allocate_operation_id_in_slot(ARTIFACT_LIVE_OUTPUT_SLOTS as u64, slot as u64);
-        let mut job = match A::build_document_store_initialization_job(envelope, operation, generation, stores.store.local_actor_id().clone()) {
-            Ok(job) => job,
-            Err(envelope) => {
-                return Err((Fault::new(FaultOrigin::Framework, FaultCode::new("artifact-store.persisted-initializer-refused"), "app refused the persisted document's retained initialization authority"), envelope));
+        if !parent.settled {
+            let d = A::original_genesis_initializer_demand();
+            let floor = semio_framework_job::original_construction_step_floor::<semio_plugin_store_lifecycle::store_lifecycle::ArtifactStoreInitializationJob<A::Snapshot,A::Mutation>>(semio_framework_job::OriginalConstructionDemand { items: 1, copy_bytes: d.copy_bytes, capacity_bytes: d.capacity_bytes, release_bytes: d.release_bytes, depth: d.depth })?;
+            return Ok(RetirementDemand { copy_bytes: floor.maximum_copy_bytes, capacity_bytes: floor.maximum_capacity_bytes, release_bytes: floor.maximum_release_bytes, depth: floor.maximum_depth });
+        }
+        if !parent.construction.terminal_is_empty() { return Ok(parent.construction.interrupted_retirement_demand()); }
+        if parent.head_present {
+            let floor = parent.job.as_ref().ok_or_else(|| ValueError::invariant("archive initializer is absent"))?.original_head_demand()?;
+            return Ok(RetirementDemand { copy_bytes: floor.maximum_copy_bytes, capacity_bytes: floor.maximum_capacity_bytes, release_bytes: floor.maximum_release_bytes, depth: floor.maximum_depth });
+        }
+        if parent.pair.is_some() { return Ok(RetirementDemand { copy_bytes: size_of_val(&parent.pair), depth: 1, ..Default::default() }); }
+        let registry = semio_plugin_child::ChildMemberRegistry::<M>::birth_demands()?;
+        let cancel = semio_framework_job::CancelToken::root_admission_demands();
+        Ok(RetirementDemand { copy_bytes: size_of::<ActiveArtifactStoreReplacement<A::Snapshot,A::Mutation,M>>() + size_of_val(&parent.job) + registry.copy_bytes + cancel.copy_bytes, capacity_bytes: registry.capacity_bytes + cancel.capacity_bytes, depth: registry.depth.max(cancel.depth).max(1), ..Default::default() })
+    }
+
+    /// 📦️ Advances the original hydrated archive parent to its reserved replacement slot.
+    pub(crate) fn advance_archive_parent(&mut self, stores: &InstanceStores<A>, children: &ChildComposition<M>, parent: &mut semio_plugin_document_media::ArchiveParentAdmission<A::Snapshot,A::Mutation>, cx: &mut semio_framework_job::StepContext<'_>) -> Result<Option<ArtifactEnvelopeDecodeOperationHandle>, semio_framework_job::OriginalTurnFailure> {
+        use semio_framework_job::{OriginalConstructionDemand, OriginalConstructionStatus};
+        if cx.should_yield() || cx.is_cancelled() { return Ok(None); }
+        if parent.identity.is_none() {
+            let (envelope, _) = parent.pair.as_ref().ok_or_else(|| ValueError::invariant("archive parent envelope is absent"))?;
+            if envelope.schema != A::DOCUMENT_SCHEMA || envelope.dialect.as_ref() != Some(&A::DIALECT.into()) { return Err(ValueError::invariant("archive parent identity does not match the app").into()); }
+            let Some(slot) = (0..ARTIFACT_LIVE_OUTPUT_SLOTS).find(|slot| self.envelope_ingress.slot_is_vacant(*slot) && self.envelope_decode_jobs.slot_is_vacant(*slot) && self.store_replacement_jobs.slot_is_vacant(*slot)) else { return Err(ValueError::invariant("archive replacement slots are saturated").into()); };
+            let demand = self.archive_parent_demands(stores, parent)?;
+            if !cx.admit_work_step(demand)? { return Ok(None); }
+            let progress = RetainedCloneProgress { copied_items: 1, copied_bytes: demand.copy_bytes, retained_capacity_bytes: demand.capacity_bytes, ..Default::default() };
+            cx.consume_retained(progress)?; cx.consume_fuel(1);
+            let generation = stores.artifact_generation_now();
+            parent.actor = Some(stores.store.local_actor_id().clone());
+            parent.identity = Some(semio_plugin_document_media::ArchiveParentReplacementIdentity { slot, operation: semio_framework_job::allocate_operation_id_in_slot(ARTIFACT_LIVE_OUTPUT_SLOTS as u64, slot as u64), generation, revision: stores.store.content_revision_now(), child_generation: children.child_content_generation });
+            return Ok(None);
+        }
+        let identity = parent.identity.expect("archive replacement identity retained");
+        if stores.artifact_generation_now() != identity.generation || stores.store.content_revision_now() != identity.revision || children.child_content_generation != identity.child_generation || !self.envelope_ingress.slot_is_vacant(identity.slot) || !self.envelope_decode_jobs.slot_is_vacant(identity.slot) || !self.store_replacement_jobs.slot_is_vacant(identity.slot) { return Err(ValueError::invariant("archive replacement frontier changed during parent admission").into()); }
+        if !parent.settled {
+            let d = A::original_genesis_initializer_demand();
+            let demand = OriginalConstructionDemand { items: 1, copy_bytes: d.copy_bytes, capacity_bytes: d.capacity_bytes, release_bytes: d.release_bytes, depth: d.depth };
+            let actor = &mut parent.actor;
+            match semio_framework_job::admit_original_construction(cx, &mut parent.job, &mut parent.construction, demand, 1, |_,_| {
+                let actor = actor.take().expect("archive constructor retains its actor");
+                let job = A::build_original_archive_initializer(actor, identity.operation, identity.generation);
+                semio_framework_value::RetainedWorkOutcome { result: Ok((job, RetainedCloneProgress { copied_items: 1, copied_bytes: d.copy_bytes, retained_capacity_bytes: d.capacity_bytes, ..Default::default() })), work: 1 }
+            })? {
+                OriginalConstructionStatus::Pending => {},
+                OriginalConstructionStatus::Ready => { parent.settled = parent.construction.reset_step(cx)?; },
+                OriginalConstructionStatus::Failed => { parent.construction.take_failure_into_step(&mut parent.failure, cx)?; return Err(ValueError::invariant("archive initializer construction failed").into()); },
             }
-        };
-        if let Some(store::HydrationHead { state, snapshot: Some(snapshot), .. }) = head {
-            job.open_from_head(state.applied_count(), snapshot);
+            return Ok(None);
         }
-        self.store_replacement_jobs.insert_admitted(operation.0, ActiveArtifactStoreReplacement::new(operation,generation,child_composition.child_content_generation,job,(cx.operation(),cx.generation())));
-        Ok(ArtifactEnvelopeDecodeOperationHandle { operation, generation })
+        if !parent.construction.terminal_is_empty() { parent.construction.retire_interrupted_step(cx)?; return Ok(None); }
+        let job = parent.job.as_mut().ok_or_else(|| ValueError::invariant("archive initializer is absent"))?;
+        if parent.head_present { parent.head_present = !job.receive_original_head(&mut parent.head, cx)?; return Ok(None); }
+        if parent.pair.is_some() {
+            let demand = RetirementDemand { copy_bytes: size_of_val(&parent.pair), depth: 1, ..Default::default() };
+            if !cx.admit_work_step(demand)? { return Ok(None); }
+            cx.consume_retained(RetainedCloneProgress { copied_items: 1, copied_bytes: demand.copy_bytes, ..Default::default() })?; cx.consume_fuel(1);
+            let (envelope, owners) = parent.pair.take().expect("archive parent pair retained");
+            if let Err(pair) = job.receive_original_envelope_with_owners(envelope, owners) { parent.pair = Some(pair); return Err(ValueError::invariant("archive initializer refused its original catalog").into()); }
+            return Ok(None);
+        }
+        let demand = self.archive_parent_demands(stores, parent)?;
+        if !cx.admit_work_step(demand)? { return Ok(None); }
+        cx.consume_retained(RetainedCloneProgress { copied_items: 1, copied_bytes: demand.copy_bytes, retained_capacity_bytes: demand.capacity_bytes, ..Default::default() })?; cx.consume_fuel(1);
+        let job = parent.job.take().expect("settled archive initializer retained");
+        self.store_replacement_jobs.insert_admitted(identity.operation.0, ActiveArtifactStoreReplacement::new(identity.operation, identity.generation, identity.child_generation, job, (cx.operation(),cx.generation())));
+        Ok(Some(ArtifactEnvelopeDecodeOperationHandle { operation: identity.operation, generation: identity.generation }))
     }
 
     /// 🤲️ Admits a native genesis without copying the original Pack or relinquishing it on refusal.
@@ -724,32 +772,7 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static> Envelope
 }
 
 /// 📊️ Reconciles the three reserved member passes with pruned and newly derived roster entries.
-fn reconcile_archive_member_progress(completed: u64, total: u64, before: usize, retained: usize, after: usize) -> (u64, u64) {
-    (completed.saturating_add((before.saturating_sub(retained) as u64).saturating_mul(3)), total.saturating_add((after.saturating_sub(retained) as u64).saturating_mul(3)))
-}
+#[path = "archive-roster.rs"]
+mod archive_roster;
+use archive_roster::{reconcile_archive_member_progress, retain_head_reachable_members};
 
-/// 🪢️ Keeps exactly the roster members the head snapshot reaches: a root-owned member survives only when the head projection names its slot, child id and artifact id, and a deeper member only through a surviving parent, so a superseded content-addressed child never stays in the closure. See [`ArtifactApp::genesis_child_pack`].
-pub(crate) fn retain_head_reachable_members(members: &mut Vec<protocol::OwnedDocumentMemberPackEntry>, root_id: &str, projected: &[(&str, &str, &str)]) {
-    let mut alive = std::collections::BTreeSet::new();
-    alive.insert(root_id.to_owned());
-    let mut grew = true;
-    while grew {
-        grew = false;
-        for entry in members.iter() {
-            if !alive.contains(&entry.owner.parent.artifact_id) {
-                continue;
-            }
-            if entry.owner.parent.artifact_id == root_id && !projected.iter().any(|(slot, child_id, artifact_id)| *slot == entry.owner.slot && *child_id == entry.owner.child_id && *artifact_id == entry.reference.artifact_id) {
-                continue;
-            }
-            if alive.insert(entry.reference.artifact_id.clone()) {
-                grew = true;
-            }
-        }
-    }
-    members.retain(|entry| alive.contains(&entry.reference.artifact_id));
-}
-
-#[cfg(test)]
-#[path = "🧪️tests/🦀️.rs"]
-mod tests;

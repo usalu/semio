@@ -1,0 +1,15 @@
+{
+  "canvas": [240, 200],
+  "stockSize": 4,
+  "eye": [0, 0, 10],
+  "projections": ["orthographic", "perspective"],
+  "fieldOfView": 35,
+  "plane": [0.6, 0, 0.8],
+  "points": [[-1, 0, 0.75], [1, 0, -0.75]],
+  "frusta": [
+    {"name": "fully beyond far", "near": 1, "far": 7, "visible": [false, false]},
+    {"name": "crosses far", "near": 1, "far": 10, "visible": [true, false]},
+    {"name": "crosses near", "near": 10, "far": 20, "visible": [false, true]},
+    {"name": "fully inside", "near": 1, "far": 20, "visible": [true, true]}
+  ]
+}

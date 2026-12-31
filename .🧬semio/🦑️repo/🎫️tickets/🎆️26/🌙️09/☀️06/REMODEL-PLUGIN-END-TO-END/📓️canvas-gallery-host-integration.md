@@ -1,0 +1,13 @@
+# Accessible Canvas gallery host
+
+Explicit gallery scenes now mount the existing native card grid from the host’s resolved layer records, including chunked records. Activations use the existing scoped dispatcher, with the current surface and window taking precedence over supplied arguments. Native card keyboard handling remains separate from drawing-surface keyboard gestures. A focused card returning to a detail scene restores focus to the surface only if focus was not moved elsewhere. Ordinary scenes continue to mount the canvas.
+
+The gallery branch unmounts the canvas and clears the retained session references. The canvas session’s normal unmount cleanup releases its pending image work; the gallery has no hidden canvas or second renderer.
+
+The language-neutral fixture and schema exercise selected and excluded photos, sparse identifiers, inline and chunked records, unsafe image URLs and conflicting scope arguments. Ajv validates the fixture and SQLite independently computes the accessible names. The focused DOM suite passed all three tests with `repo tools exec --light vitest` using `🧪️vitest-canvas-gallery.config.mjs`; it covers native activation, arrow focus, scoped arguments, selected state, canvas absence, ordinary canvas and focus restoration. The separate real-browser acceptance journey remains owned by the integration lane.
+
+Postflight: `useSceneState` always returns `readLayers` and `deactivateSession`. The gallery calls them directly and the two scoped scene-state mocks now implement the same contract. The gallery suite again passed 3/3. A narrow TypeScript project would still traverse imported framework dependencies; managed capacity reported negative 2,017 MB headroom with five queued requests, so no additional compiler was started.
+
+## 16:08 live renderer reintegration
+
+The concurrent live host revision dropped gallery routing while retaining the authored gallery component. The scoped Vitest run reproduced two gallery failures and passed the ordinary canvas case. The merge reinstated the explicit gallery route, scoped action window and surface, keyboard/focus behavior, and session deactivation. It preserved the current viewport publication, CanvasColourVisionV1, context menu signature, and keyboard-release handoff for ordinary canvases. The same renderer run then passed three mounted tests, including their independent Ajv and SQLite checks. The current component assembly oracle separately resolved four reusable geometry definitions and thirteen placements. The release command was still queued and had not captured its source when the gallery fix landed.

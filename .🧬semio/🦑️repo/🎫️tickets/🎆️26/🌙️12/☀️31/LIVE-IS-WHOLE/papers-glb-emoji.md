@@ -1,0 +1,7 @@
+- **What is broken on live since 31 December, 04:45** (time as play-on-the-fleet read it): the plug-in catalogue cannot be made on any machine. `🧩️omitted-glb` stands beside `🧩️change-extensions` in glTF's `📃️document`, and two siblings may not begin with the same emoji. `@semio-tech/s-dev-composition:generate` stops there, and all of play with it. Found by play-on-the-fleet.
+- **How it came about:** the folder came with glTF's missing files this morning, and my registration of it (`gltf-mutations-compile`, 05:54) put the pair into the taxonomy. My checks were Rust compiles; they do not know this rule.
+- **The mend:** the folder is now `🗜️omitted-glb`. 7 files move, 6 files that name it change one line each, and the mutation's own description names its new place. Names of types, schemas and wire formats stay as they are.
+- **Measured:** the repository's own rule (`mutationDomainOwnersProblems`) over the taxonomy: live 1 problem, exactly this one; with the stage 0.
+- **Read:** no other file on disk in `✏️s`, `🌎️hub` or `🧰️framework` names the old folder, tracked or not.
+- **Not run:** a Rust compile (one `#[path]` line changes with the folder) and the catalogue with the stage laid. After the landing, play-on-the-fleet renders it.
+- **Unsent work:** if g1-m10, the author's machine, sends the old folder again, both stand side by side and the rule stops again.

@@ -18,13 +18,14 @@ deployment-directory = "🔊️acoustic"
 component-kind = "plugin"
 
 [lib]
-crate-type = ["cdylib", "rlib"]
+crate-type = ["cdylib"]
 path = "../../🦀️.rs"
 
 [dependencies]
 semio-acoustic-simulation = { path = "../../../../../../✏️s/🔌️plugins/🔊️acoustic/🔨️modules/🧮️simulation/📦️packages/🦀️rust" }
 semio-framework.workspace = true
 semio-plugin.workspace = true
+semio-s-artifact-stdio-contract.workspace = true
 semio-ui-contract.workspace = true
 semio-framework-pack-json = { path = "../../../../../../🧰️framework/🔨️modules/🎒️pack/🔤️json/📦️packages/🦀️rust" }
 semio-framework-artifact-reference = { path = "../../../../../../🧰️framework/🔨️modules/🗿️artifact-reference/📦️packages/🦀️rust" }
@@ -42,3 +43,13 @@ semio-framework-composition-admission = { path = "../../../../../../🧰️frame
 semio-framework-dispatch-macros.workspace = true
 semio-framework-job.workspace = true
 semio-framework-schema-composition.workspace = true
+semio-framework-tool-run.workspace = true
+semio-framework-tool-run-tick-wire = { path = "../../../../../../🧰️framework/🔨️modules/⏯️tool-run/🎞️tick/📦️packages/🦀️rust" }
+
+semio-framework-job-payload = { path = "../../../../../../🧰️framework/🔨️modules/🧵️job/📬️outcome/📦️builder/📦️packages/🦀️rust" }
+semio-plugin-tool-run = { path = "../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⏯️tool-run/📦️packages/🦀️rust" }
+
+[dev-dependencies]
+semio-framework-async.workspace = true
+semio-s-artifact-stdio-json.workspace = true
+semio-framework-job = { workspace = true, features = ["testkit"] }

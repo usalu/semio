@@ -1,0 +1,6 @@
+import {readdirSync,readFileSync,existsSync} from "node:fs";
+const {evaluateHostCapacityV1,withUnmanagedHostV1}=await import("/Users/ueli/Documents/semio/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📏️decision/🟦️.ts"),N="/private/tmp/claude-501/s/973194123562/scratchpad/native-4",read=(p:string)=>JSON.parse(readFileSync(p,"utf8"));
+for(const s of ["control","policy"]){const root=`${N}/native-trial-${s}-CHECK-ONLY-stage`,policy=read(root+"/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔣️policy.json").hostCapacity;
+ for(const p of ["f13dd8","41db3e"]){const C=`${root}/.cache/ledger-${p}-${process.argv[2]}`;if(!existsSync(C+"/status.json"))continue;const st=read(C+"/status.json").status,host=st.host,rows=(d:string)=>readdirSync(C+"/"+d).filter(n=>n.endsWith(".json")).sort().map(n=>read(C+"/"+d+"/"+n));
+  const ledger=rows("grants").map((g:any)=>({...g,observedMegabytes:st.grants.find((x:any)=>x.id===g.id)?.observedMegabytes??g.observedMegabytes})),e=evaluateHostCapacityV1(policy,host.unmanagedMegabytes===undefined?withUnmanagedHostV1(host,ledger):host,ledger,rows("queue"),host.atMs);
+  console.log("  TypeScript",s,"on the state of",p,"floor",e.floorMegabytes,"spare",e.headroomMegabytes,"lane",e.laneMegabytes,e.decisions.map((d:any)=>[d.id.slice(0,7),d.verdict,d.reason,d.reservedMegabytes].join(" ")).join(" | "));}}

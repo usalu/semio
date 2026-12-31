@@ -13,7 +13,8 @@
         "required": [
           "name",
           "events",
-          "doubleClicks"
+          "doubleClicks",
+          "touchTaps"
         ],
         "properties": {
           "name": {
@@ -31,6 +32,17 @@
           "doubleClicks": {
             "type": "integer",
             "minimum": 0
+          },
+          "touchTaps": {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            }
           }
         }
       }

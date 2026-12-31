@@ -15,7 +15,6 @@ export type PanelSelectionActionsV1 = Readonly<{
   onVisibleChange: (anchor: Anchor, visible: boolean) => void;
   onActiveTabPathChange: (anchor: Anchor, path: readonly string[]) => void;
   onPathMemoryChange: (memory: Readonly<Record<string, string>>) => void;
-  drillOnOpen: NonNullable<PanelTabSelectionOptions["drillOnOpen"]>;
 }>;
 
 /** 🗂️ Builds each anchor's {@link PanelTabSelectionOptions}. The builder's identity follows {@link PanelSelectionShownV1}
@@ -32,7 +31,6 @@ export function usePanelSelectionPropsV1({ anchors, panels, activePaths, pathMem
       onActiveTabPathChange: (path) => latest.current.onActiveTabPathChange(anchor, path),
       pathMemory,
       onPathMemoryChange: (memory) => latest.current.onPathMemoryChange(memory),
-      drillOnOpen: anchor === "bottom-middle" ? (path, memory) => latest.current.drillOnOpen(path, memory) : undefined,
     }),
     [anchors, panels, activePaths, pathMemory],
   );

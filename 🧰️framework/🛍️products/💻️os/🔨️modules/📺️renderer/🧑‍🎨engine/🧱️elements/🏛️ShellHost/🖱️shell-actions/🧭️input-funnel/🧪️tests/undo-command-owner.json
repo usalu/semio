@@ -1,0 +1,20 @@
+{
+  "sourceInstance": 7,
+  "focusedInstance": 8,
+  "cases": [
+    {
+      "id": "submitting target history blocks that target",
+      "source": {"canUndo": true, "order": 10},
+      "focused": {"canUndo": true, "order": 30},
+      "remote": {"phase": "submitting", "canUndo": false, "order": 20},
+      "route": "blocked"
+    },
+    {
+      "id": "target local edit wins over older remote history",
+      "source": {"canUndo": true, "order": 30},
+      "focused": {"canUndo": false, "order": 0},
+      "remote": {"phase": "available", "canUndo": true, "order": 20},
+      "route": "local"
+    }
+  ]
+}

@@ -2,25 +2,8 @@
 
 use crate::compiled::Model;
 use crate::world::{Placed, World};
-use semio_s_plugin_nest_foundation::{Hold, InstanceId, StockId};
-
-/// 🧭️ Mirror (x to -x) first, then rotate by `angle` radians about the part origin, then move to `(x, y)`.
-#[derive(Clone, Copy, Debug, Default, PartialEq)]
-pub struct PlanarPose {
-    pub x: f64,
-    pub y: f64,
-    pub angle: f64,
-    pub mirrored: bool,
-}
-
-/// 📌️ One placed instance.
-#[derive(Clone, Copy, Debug, Default, PartialEq)]
-pub struct PlanarPlacement {
-    pub instance: InstanceId,
-    pub stock: StockId,
-    pub pose: PlanarPose,
-    pub hold: Hold,
-}
+use semio_s_plugin_nest_foundation::StockId;
+pub use semio_s_plugin_nest_geometry::layout::{PlanarPlacement, PlanarPose};
 
 impl World {
     /// 🧾️ The placement of an item, if it has one.

@@ -24,12 +24,22 @@ impl BrepSession {
         let payload=semio_framework_3d_brep_representation::topology::solid_exchange::exact_box_glb_payload(bytes).map_err(|_|BrepError::InvalidInput("unsupported exact box GLB".into()))?;
         self.import_recognized_box_sync(payload)
     }
-    #[allow(dead_code)]
-    fn import_recognized_sphere_glb_sync(&mut self, bytes:&[u8])->Result<GeometryHandle,BrepError> {
-        let payload=semio_framework_3d_brep_representation::topology::solid_exchange::exact_box_glb_payload(bytes).map_err(|_|BrepError::InvalidInput("unsupported exact sphere GLB".into()))?;
-        let imported=semio_framework_3d_brep_representation::topology::solid_exchange::decode_json(payload).map_err(|_|BrepError::InvalidInput("invalid exact sphere exchange".into()))?;
-        let radius=imported.recognized_origin_sphere().ok_or_else(||BrepError::InvalidInput("exchange is not a supported exact sphere".into()))?;
-        self.sphere_prim_sync(radius)
+    /// 🧊️ Reconstructs supported canonical solids from an untransformed exact GLB attachment.
+    pub fn import_recognized_solid_glb_sync(&mut self, bytes: &[u8]) -> Result<GeometryHandle, BrepError> {
+        use semio_framework_3d_brep_representation::topology::solid_exchange::{decode_json, exact_box_glb_payload};
+
+        let payload = exact_box_glb_payload(bytes).map_err(|_| BrepError::InvalidInput("unsupported exact solid GLB".into()))?;
+        let imported = decode_json(payload).map_err(|_| BrepError::InvalidInput("invalid exact solid exchange".into()))?;
+        if let Some([width, depth, height]) = imported.recognized_axis_box() {
+            return self.box_prim_sync(width, depth, height);
+        }
+        if let Some(radius) = imported.recognized_origin_sphere() {
+            return self.sphere_prim_sync(radius);
+        }
+        if let Some((radius, height)) = imported.recognized_origin_cylinder() {
+            return self.cylinder_prim_sync(radius, height);
+        }
+        Err(BrepError::InvalidInput("exchange is not a supported exact solid".into()))
     }
     #[allow(dead_code)]
     fn plan_recognized_sphere_glb(&mut self,bytes:&[u8],center:EVec3)->Result<SolidPublication,semio_framework_value::ValueError> {
@@ -337,7 +347,7 @@ mod exchange_box_tests {
 }
 
 #[cfg(test)]
-mod exchange_sphere_tests {
+mod exchange_solid_tests {
     use super::*;
     fn glb(payload:&[u8],node:&str)->Vec<u8> {
         let size=36+payload.len();
@@ -350,14 +360,30 @@ mod exchange_sphere_tests {
     fn imports_sphere_with_same_session_certified_provenance() {
         let source=include_bytes!("../../../📸️representation/🕸️topology/🧬️schema/solid-exchange/unit-sphere.json");
         let mut kernel=BrepSession::new();
-        let a=kernel.import_recognized_sphere_glb_sync(&glb(source,"")).unwrap();
-        let b=kernel.import_recognized_sphere_glb_sync(&glb(source,"")).unwrap();
+        let a=kernel.import_recognized_solid_glb_sync(&glb(source,"")).unwrap();
+        let b=kernel.import_recognized_solid_glb_sync(&glb(source,"")).unwrap();
         assert_ne!(a,b);
         assert!(kernel.native.capture_boolean_operand(a.as_str()).is_ok());
         assert!(kernel.native.capture_boolean_operand(b.as_str()).is_ok());
         let before=kernel.live_handles();
-        assert!(kernel.import_recognized_sphere_glb_sync(&glb(source,",\"translation\":[1,0,0]")).is_err());
+        assert!(kernel.import_recognized_solid_glb_sync(&glb(source,",\"translation\":[1,0,0]")).is_err());
         assert_eq!(kernel.live_handles(),before);
+    }
+    #[test]
+    fn imports_cylinder_with_exact_volume_and_refuses_transformed_attachment() {
+        let source = include_bytes!("../../../📸️representation/🕸️topology/🧬️schema/solid-exchange/unit-cylinder.json");
+        let mut kernel = BrepSession::new();
+        let cylinder = kernel.import_recognized_solid_glb_sync(&glb(source, "")).unwrap();
+        assert!(kernel.capture_boolean_operand(cylinder.as_str()).is_ok());
+        let volume = kernel.live_certified_volume(cylinder.as_str()).unwrap();
+        assert!((volume - 2.0 * std::f64::consts::PI).abs() < 1e-10);
+        let box_source = include_bytes!("../../../📸️representation/🕸️topology/🧬️schema/solid-exchange/unit-cube.json");
+        let box_handle = kernel.import_recognized_solid_glb_sync(&glb(box_source, "")).unwrap();
+        assert!(kernel.capture_boolean_operand(box_handle.as_str()).is_ok());
+        let before = kernel.live_handles();
+        assert!(kernel.import_recognized_solid_glb_sync(&glb(source, ",\"translation\":[1,0,0]")).is_err());
+        assert!(kernel.import_recognized_solid_glb_sync(&glb(b"{}", "")).is_err());
+        assert_eq!(kernel.live_handles(), before);
     }
     fn publish(kernel:&mut BrepSession,mut plan:SolidPublication)->String {
         use semio_framework_value::{RetainedCloneGrant,RetainedCloneStep};

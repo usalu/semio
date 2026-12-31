@@ -31,10 +31,10 @@ test("a label is as wide as its text in the font it is drawn with", async () => 
     set: (_, key, value) => { if (key === "font") font = value as string; return true; },
   });
   const canvas = { getContext: () => context, get width() { return width; }, set width(value) { width = value; font = "10px sans-serif"; }, get height() { return height; }, set height(value) { height = value; font = "10px sans-serif"; } };
+  const { paintTerrainBadge } = await import("../🟦️.tsx");
   const before = globalThis.document;
   Object.assign(globalThis, { document: { createElement: () => canvas } });
   try {
-    const { paintTerrainBadge } = await import("../🟦️.tsx");
     const { texture, aspect } = paintTerrainBadge({ kind: "label", text: "Institut de Botanique" });
     expect([width, height, aspect]).toEqual([21 * 22 + 32, 64, (21 * 22 + 32) / 64]);
     texture.dispose();

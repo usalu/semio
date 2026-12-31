@@ -12,6 +12,8 @@ pub use scalar::{OwnedScalar,ScalarReceiving};
 pub use semio_framework_value::{RetainedWorkOutcome,ValueError};
 #[doc(hidden)]
 pub use scalar::scalar_sealed;
+#[path="🗂️ordered-map/🦀️.rs"]mod ordered_map;
+pub use ordered_map::OrderedMapReceiving;
 #[path="📋️vector/🦀️.rs"]mod vector;
 pub use vector::VectorReceiving;
 #[path="📋️persistent/🦀️.rs"]mod persistent;
@@ -21,7 +23,7 @@ pub use text::TextReceiving;
 #[path="🔢️array/🦀️.rs"]mod array;
 pub use array::ArrayReceiving;
 #[path="🎁️wrapping/🦀️.rs"]mod wrapping;
-pub use wrapping::{WrappedReceiving,OwnedWrapping,StatementReceiving};
+pub use wrapping::{WrappedReceiving,OwnedWrapping,StatementReceiving,BlockStatementReceiving};
 #[path="🔄️mapping/🦀️.rs"]mod mapping;
 pub use mapping::{MappedReceiving,OwnedReceivingMap};
 #[path="🌳️intrinsic/🦀️.rs"]mod intrinsic;

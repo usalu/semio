@@ -1,0 +1,40 @@
+{
+  "planar": [
+    "stock:board",
+    "copy:a#0",
+    "copy:a#1",
+    "copy:a#2",
+    "copy:b#0"
+  ],
+  "contourPlanar": [
+    "stock:board",
+    "stock-contour:board:0",
+    "stock-contour:board:1",
+    "stock-contour:board:2",
+    "copy:a#0",
+    "copy:a#1",
+    "copy:a#2",
+    "copy:b#0"
+  ],
+  "contour": {
+    "start": [0.0, 0.0],
+    "points": [[50.0, 0.0], [25.0, 50.0], [0.0, 0.0]]
+  },
+  "linear": [
+    "linear:target",
+    "linear:copy:beam#0",
+    "linear:copy:beam#1"
+  ],
+  "partAnchors": [
+    {
+      "selected": "part:a",
+      "forward": "copy:a#0",
+      "backward": "stock:board"
+    },
+    {
+      "selected": "part:b",
+      "forward": "copy:b#0",
+      "backward": "copy:a#2"
+    }
+  ]
+}

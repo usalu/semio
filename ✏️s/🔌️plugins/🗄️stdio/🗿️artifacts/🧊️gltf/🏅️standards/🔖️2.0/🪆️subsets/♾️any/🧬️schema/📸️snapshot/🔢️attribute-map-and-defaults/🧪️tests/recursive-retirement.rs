@@ -1,5 +1,5 @@
 //! ♻️ Recursive attribute values retire their original allocations under bounded custody.
-use super::GltfAttributeTree;
+use semio_s_artifact_stdio_gltf_model_snapshot::standards::v2_0::subsets::any::schema::snapshot::GltfAttributeTree;
 use semio_framework_value::{RetainedCloneGrant, RetainedWorkPoll};
 use semio_framework_value::retirement::{RetireOwned, controlled::ControlledRetirement};
 

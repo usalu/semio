@@ -1,0 +1,678 @@
+{
+  "$schema": "../../../../🧬️schema/🌱️habitat/🔣️.json",
+  "version": "semio.staffage-habitat/v1",
+  "habitat": {
+    "asset": "common-lilac",
+    "species": "Syringa vulgaris L.",
+    "family": "Oleaceae",
+    "habit": "deciduous",
+    "origin": {
+      "en": "Native to rocky hills of the Balkan Peninsula; grown in gardens across the temperate world and locally naturalised.",
+      "de": "Heimisch auf felsigen Hügeln der Balkanhalbinsel; weltweit in gemäßigten Gärten gepflanzt und stellenweise eingebürgert."
+    },
+    "climate": {
+      "hardinessC": -40,
+      "chillDays": 60,
+      "coldestMonthC": 14,
+      "warmthK": 1000,
+      "warmestMonthC": [
+        15,
+        26
+      ],
+      "precipitationMm": [
+        400,
+        1200
+      ],
+      "limitC": -4
+    },
+    "site": {
+      "light": "full-sun",
+      "moisture": "dry-to-fresh",
+      "soil": {
+        "en": "Well-drained, preferably calcareous loam",
+        "de": "Durchlässiger, am besten kalkhaltiger Lehm"
+      },
+      "ph": [
+        6.0,
+        8.0
+      ],
+      "elevationM": [
+        0,
+        1500
+      ],
+      "spacingM": 3,
+      "notes": {
+        "en": "Flowers best in full sun; suckers freely; cut spent panicles.",
+        "de": "Blüht am reichsten in voller Sonne; bildet Ausläufer; Verblühtes ausschneiden."
+      }
+    },
+    "regions": [
+      {
+        "id": "balkan-native",
+        "title": {
+          "en": "Balkan Peninsula and southern Carpathians",
+          "de": "Balkanhalbinsel und Südkarpaten"
+        },
+        "kind": "native",
+        "ring": [
+          [
+            19,
+            42
+          ],
+          [
+            20,
+            41
+          ],
+          [
+            21,
+            40.3
+          ],
+          [
+            22.5,
+            40.8
+          ],
+          [
+            23.5,
+            41.2
+          ],
+          [
+            25,
+            41.3
+          ],
+          [
+            26.5,
+            41.8
+          ],
+          [
+            27.8,
+            42.6
+          ],
+          [
+            27,
+            43.6
+          ],
+          [
+            26,
+            44
+          ],
+          [
+            27,
+            45.5
+          ],
+          [
+            26,
+            46.8
+          ],
+          [
+            24,
+            47.5
+          ],
+          [
+            22.5,
+            46.8
+          ],
+          [
+            21.5,
+            45
+          ],
+          [
+            20.5,
+            44.6
+          ],
+          [
+            19.3,
+            43.8
+          ],
+          [
+            18.5,
+            42.8
+          ]
+        ]
+      },
+      {
+        "id": "europe-naturalised",
+        "title": {
+          "en": "Central and western Europe",
+          "de": "Mittel- und Westeuropa"
+        },
+        "kind": "naturalised",
+        "ring": [
+          [
+            -4,
+            48
+          ],
+          [
+            2,
+            51
+          ],
+          [
+            -3,
+            56
+          ],
+          [
+            5,
+            59
+          ],
+          [
+            18,
+            60
+          ],
+          [
+            30,
+            58
+          ],
+          [
+            40,
+            54
+          ],
+          [
+            35,
+            48
+          ],
+          [
+            20,
+            46
+          ],
+          [
+            8,
+            45
+          ],
+          [
+            1,
+            43
+          ]
+        ]
+      },
+      {
+        "id": "east-north-america-cultivated",
+        "title": {
+          "en": "Eastern North America",
+          "de": "Östliches Nordamerika"
+        },
+        "kind": "cultivated",
+        "ring": [
+          [
+            -97,
+            33
+          ],
+          [
+            -84,
+            31
+          ],
+          [
+            -77,
+            34
+          ],
+          [
+            -70,
+            42
+          ],
+          [
+            -60,
+            46
+          ],
+          [
+            -67,
+            49
+          ],
+          [
+            -80,
+            46
+          ],
+          [
+            -90,
+            48
+          ],
+          [
+            -97,
+            49
+          ]
+        ]
+      },
+      {
+        "id": "west-north-america-cultivated",
+        "title": {
+          "en": "Western North America",
+          "de": "Westliches Nordamerika"
+        },
+        "kind": "cultivated",
+        "ring": [
+          [
+            -124,
+            39
+          ],
+          [
+            -119,
+            36
+          ],
+          [
+            -114,
+            42
+          ],
+          [
+            -115,
+            50
+          ],
+          [
+            -124,
+            52
+          ],
+          [
+            -128,
+            51
+          ],
+          [
+            -124,
+            46
+          ]
+        ]
+      },
+      {
+        "id": "east-asia-cultivated",
+        "title": {
+          "en": "East Asia",
+          "de": "Ostasien"
+        },
+        "kind": "cultivated",
+        "ring": [
+          [
+            102,
+            30
+          ],
+          [
+            108,
+            23
+          ],
+          [
+            121,
+            28
+          ],
+          [
+            122,
+            38
+          ],
+          [
+            130,
+            33
+          ],
+          [
+            141,
+            36
+          ],
+          [
+            145,
+            44
+          ],
+          [
+            135,
+            45
+          ],
+          [
+            126,
+            46
+          ],
+          [
+            110,
+            40
+          ],
+          [
+            103,
+            36
+          ]
+        ]
+      },
+      {
+        "id": "new-zealand-cultivated",
+        "title": {
+          "en": "New Zealand",
+          "de": "Neuseeland"
+        },
+        "kind": "cultivated",
+        "ring": [
+          [
+            166,
+            -46
+          ],
+          [
+            171,
+            -44
+          ],
+          [
+            173,
+            -40
+          ],
+          [
+            173,
+            -35
+          ],
+          [
+            178,
+            -38
+          ],
+          [
+            175,
+            -42
+          ],
+          [
+            171,
+            -46
+          ],
+          [
+            168,
+            -47
+          ]
+        ]
+      }
+    ],
+    "indoor": false,
+    "planting": [
+      {
+        "id": "bare-root",
+        "title": {
+          "en": "Bare-root",
+          "de": "Wurzelnackt"
+        },
+        "meanC": [
+          1,
+          12
+        ],
+        "depthM": 0.3,
+        "stages": [
+          "leaf-fall",
+          "dormant"
+        ]
+      },
+      {
+        "id": "root-ball",
+        "title": {
+          "en": "Root ball",
+          "de": "Mit Wurzelballen"
+        },
+        "meanC": [
+          2,
+          15
+        ],
+        "depthM": 0.4,
+        "stages": [
+          "leaf-fall",
+          "dormant"
+        ]
+      },
+      {
+        "id": "container",
+        "title": {
+          "en": "Container",
+          "de": "Containerware"
+        },
+        "meanC": [
+          5,
+          22
+        ],
+        "depthM": 0.35
+      },
+      {
+        "id": "division",
+        "title": {
+          "en": "Rooted sucker",
+          "de": "Bewurzelter Ausläufer"
+        },
+        "meanC": [
+          3,
+          12
+        ],
+        "depthM": 0.2,
+        "stages": [
+          "leaf-fall",
+          "dormant"
+        ]
+      }
+    ],
+    "calendar": [
+      {
+        "id": "dormant",
+        "title": {
+          "en": "Dormant",
+          "de": "Winterruhe"
+        },
+        "description": {
+          "en": "Bare upright grey stems; paired plump green-brown buds at the twig ends and a few dry brown seed capsules.",
+          "de": "Kahle aufrechte graue Stämme; paarige, dicke grünbraune Knospen an den Zweigenden und einige trockene braune Fruchtkapseln."
+        },
+        "all": [
+          {
+            "kind": "after",
+            "since": "leaf-fall",
+            "days": 20
+          }
+        ]
+      },
+      {
+        "id": "leaf-out",
+        "title": {
+          "en": "Leaf out",
+          "de": "Laubaustrieb"
+        },
+        "description": {
+          "en": "Fresh green heart-shaped leaves 2 to 5 cm long in pairs with small dense green-purple flower panicles.",
+          "de": "Frischgrüne herzförmige Blätter von 2 bis 5 cm in Paaren mit kleinen dichten grünvioletten Blütenrispen."
+        },
+        "all": [
+          {
+            "kind": "chill",
+            "since": "dormant",
+            "days": 60
+          },
+          {
+            "kind": "warmth",
+            "since": "dormant",
+            "baseC": 5,
+            "sumK": 55
+          }
+        ],
+        "latest": [
+          {
+            "kind": "warmth",
+            "since": "dormant",
+            "baseC": 5,
+            "sumK": 420
+          }
+        ]
+      },
+      {
+        "id": "flowering",
+        "title": {
+          "en": "Blossom",
+          "de": "Blüte"
+        },
+        "description": {
+          "en": "Upright conical panicles 10 to 20 cm long of small four-lobed lilac flowers at the shoot tips over mid green leaves 7 to 15 cm long.",
+          "de": "Aufrechte kegelförmige Rispen von 10 bis 20 cm mit kleinen vierzipfligen fliederfarbenen Blüten an den Triebspitzen über mittelgrünen, 7 bis 15 cm langen Blättern."
+        },
+        "all": [
+          {
+            "kind": "warmth",
+            "since": "leaf-out",
+            "baseC": 5,
+            "sumK": 195
+          }
+        ],
+        "latest": [
+          {
+            "kind": "day-length",
+            "when": "below",
+            "hours": 13.5
+          },
+          {
+            "kind": "after",
+            "since": "leaf-out",
+            "days": 75
+          }
+        ]
+      },
+      {
+        "id": "full-leaf",
+        "title": {
+          "en": "Full leaf, faded panicles",
+          "de": "Volles Laub, Verblühtes"
+        },
+        "description": {
+          "en": "Dense matt green heart-shaped leaves; the panicles have turned into thin rusty-brown heads with small green capsules.",
+          "de": "Dichtes mattgrünes Herzlaub; die Rispen sind zu dünnen rostbraunen Ständen mit kleinen grünen Kapseln geworden."
+        },
+        "all": [
+          {
+            "kind": "after",
+            "since": "flowering",
+            "days": 18
+          }
+        ]
+      },
+      {
+        "id": "fruit-ripe",
+        "title": {
+          "en": "Ripe capsules",
+          "de": "Reife Kapseln"
+        },
+        "description": {
+          "en": "Foliage dark, slightly tired green, often with a grey mildew bloom; brown beaked capsules 1 to 2 cm long at the shoot tips.",
+          "de": "Laub dunkel und etwas müde grün, oft mit grauem Mehltaubelag; braune, geschnäbelte Kapseln von 1 bis 2 cm an den Triebspitzen."
+        },
+        "all": [
+          {
+            "kind": "warmth",
+            "since": "full-leaf",
+            "baseC": 5,
+            "sumK": 1500
+          }
+        ],
+        "latest": [
+          {
+            "kind": "day-length",
+            "when": "below",
+            "hours": 12.4
+          },
+          {
+            "kind": "after",
+            "since": "full-leaf",
+            "days": 60
+          }
+        ]
+      },
+      {
+        "id": "leaf-fall",
+        "title": {
+          "en": "Leaf fall",
+          "de": "Laubfall"
+        },
+        "description": {
+          "en": "With hardly any autumn colour the leaves turn yellowish green to brown-edged, curl and drop.",
+          "de": "Fast ohne Herbstfärbung werden die Blätter gelbgrün bis braunrandig, rollen sich ein und fallen."
+        },
+        "all": [
+          {
+            "kind": "day-length",
+            "when": "below",
+            "hours": 10.7
+          },
+          {
+            "kind": "cold",
+            "since": "fruit-ripe",
+            "baseC": 14,
+            "sumK": 30
+          }
+        ],
+        "latest": [
+          {
+            "kind": "day-length",
+            "when": "below",
+            "hours": 9.8
+          },
+          {
+            "kind": "after",
+            "since": "fruit-ripe",
+            "days": 60
+          }
+        ]
+      }
+    ],
+    "authored": "flowering",
+    "steady": "full-leaf",
+    "references": [
+      {
+        "id": "wikipedia-gemeiner-flieder",
+        "citation": "Wikipedia (de): Gemeiner Flieder.",
+        "url": "https://de.wikipedia.org/wiki/Gemeiner_Flieder"
+      },
+      {
+        "id": "ncsu-syringa-vulgaris",
+        "citation": "North Carolina State University Extension, Plant Toolbox: Syringa vulgaris. Hardiness: USDA zones 3a to 7a.",
+        "url": "https://plants.ces.ncsu.edu/plants/syringa-vulgaris/"
+      },
+      {
+        "id": "wikipedia-syringa-vulgaris",
+        "citation": "Wikipedia (en): Syringa vulgaris.",
+        "url": "https://en.wikipedia.org/wiki/Syringa_vulgaris"
+      },
+      {
+        "id": "arnold-lilac",
+        "citation": "Arnold Arboretum, Lilac collection",
+        "url": "https://arboretum.harvard.edu/collections/lilac-collection"
+      },
+      {
+        "id": "morton-lilac",
+        "citation": "The Morton Arboretum, Common lilac",
+        "url": "https://mortonarb.org/?p=2950"
+      },
+      {
+        "id": "ncsu-lilac",
+        "citation": "NC State Extension, Syringa vulgaris",
+        "url": "https://plants.ces.ncsu.edu/plants/syringa-vulgaris/"
+      }
+    ],
+    "observations": [
+      {
+        "station": "frankfurt-am-main",
+        "stage": "flowering",
+        "from": 91,
+        "to": 151,
+        "reference": "wikipedia-gemeiner-flieder"
+      },
+      {
+        "station": "berlin",
+        "stage": "flowering",
+        "from": 91,
+        "to": 151,
+        "reference": "wikipedia-gemeiner-flieder"
+      },
+      {
+        "station": "frankfurt-am-main",
+        "stage": "fruit-ripe",
+        "from": 244,
+        "to": 304,
+        "reference": "wikipedia-gemeiner-flieder"
+      }
+    ],
+    "source": "literature",
+    "estimates": [
+      "climate.chillDays",
+      "climate.warmthK",
+      "climate.precipitationMm",
+      "climate.limitC",
+      "site.light",
+      "site.moisture",
+      "site.soil",
+      "site.ph",
+      "site.elevationM",
+      "site.spacingM",
+      "site.notes",
+      "regions.europe-naturalised",
+      "regions.east-north-america-cultivated",
+      "regions.west-north-america-cultivated",
+      "regions.east-asia-cultivated",
+      "regions.new-zealand-cultivated",
+      "planting",
+      "calendar",
+      "climate.coldestMonthC"
+    ]
+  }
+}

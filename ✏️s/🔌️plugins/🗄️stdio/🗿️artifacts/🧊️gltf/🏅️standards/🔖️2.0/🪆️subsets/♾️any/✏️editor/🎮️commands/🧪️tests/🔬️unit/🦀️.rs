@@ -1,13 +1,18 @@
 //! 🧪️ Every command plan of the shared fixture, applied mutation by mutation, then undone by the inverses.
 
-use super::*;
+use semio_framework_value::DslValue;
+use semio_os_kernel as protocol;
+use semio_plugin::Fault;
+use semio_s_artifact_stdio_gltf_editor::{editor::gltf::commands::{self, hex_of_linear, linear_of_hex, node_fields, Plan, COMMANDS, VIEW_COMMANDS}, viewer::gltf::surface::config::{GltfViewConfig, GltfViewConfigMutation}};
+use semio_s_artifact_stdio_gltf_model::standards::v2_0::subsets::any::schema::snapshot::*;
+use semio_s_artifact_stdio_gltf_mutations::standards::v2_0::subsets::any::schema::mutations::{composite, GltfMutation};
 
 fn plan(tool: &str, args: &DslValue, snapshot: &GltfSnapshot, config: &GltfViewConfig, selected: &[String]) -> Result<Plan, Fault> {
-    super::plan(tool, args, snapshot, config, selected, "test-document")
+    commands::plan(tool, args, snapshot, config, selected, "test-document")
 }
 
 fn plan_import(args: &DslValue, snapshot: &GltfSnapshot, config: &GltfViewConfig, instance: u32) -> Result<Plan, Fault> {
-    super::plan_import(args, snapshot, config, instance, "test-document")
+    commands::plan_import(args, snapshot, config, instance, "test-document")
 }
 use semio_s_artifact_stdio_gltf_model::standards::v2_0::subsets::any::io::import::parse_gltf_document;
 
@@ -197,7 +202,7 @@ fn inspector_translation_preserves_the_node_matrix() {
     let fixture: serde_json::Value = serde_json::from_str(include_str!("../../🧫️fixtures/📐️.json")).expect("fixture");
     let mut snapshot = parse_gltf_document(fixture["document"].to_string().as_bytes()).expect("opens");
     let expected: [f64; 16] = serde_json::from_value(fixture["expected"].clone()).expect("expected matrix");
-    let edits = set_transform(&snapshot.document, &value(&fixture["args"])).expect("plans");
+    let edits = plan("gltfSetTransform", &value(&fixture["args"]), &snapshot, &GltfViewConfig::default(), &[]).expect("plans").mutations;
     assert_eq!(edits.len(), 1);
     for edit in edits {
         assert!(semio_s_artifact_stdio_contract::apply_mutation(&mut snapshot, &edit).messages().is_empty());
@@ -249,7 +254,7 @@ fn changed_hidden(planned: Plan) -> Vec<String> {
 /// 🧲️ Applies what the framework publishes beside the edit of `planned`.
 fn followed(base: &GltfSnapshot, planned: &Plan, config: &mut GltfViewConfig) {
     use semio_plugin::ArtifactEditor;
-    for change in crate::editor::gltf::GltfAnyEditor::config_following_edit(base, &mut planned.mutations.iter(), config, "test-document") {
+    for change in semio_s_artifact_stdio_gltf_editor::editor::gltf::GltfAnyEditor::config_following_edit(base, &mut planned.mutations.iter(), config, "test-document") {
         let GltfViewConfigMutation::Nodes(nodes) = change else { panic!("only the lineage follows") };
         config.nodes = nodes;
     }
@@ -257,7 +262,7 @@ fn followed(base: &GltfSnapshot, planned: &Plan, config: &mut GltfViewConfig) {
 
 #[test]
 fn hiding_toggles_and_a_delete_keeps_the_node_hidden() {
-    use crate::viewer::gltf::surface::view::hidden_of;
+    use semio_s_artifact_stdio_gltf_editor::viewer::gltf::surface::view::hidden_of;
     let base = parse_gltf_document(br#"{"asset":{"version":"2.0"},"nodes":[{},{},{}]}"#).expect("opens");
     let mut config = GltfViewConfig::default();
     config.hidden = changed_hidden(plan("gltfToggleHidden", &DslValue::Null, &base, &config, &["node-2".into()]).expect("toggle"));
@@ -367,7 +372,7 @@ fn texture_numbers_keep_the_binding_and_refuse_what_is_no_number() {
 
 #[test]
 fn a_new_material_is_selected_and_an_import_into_the_scene_keeps_nodes_hidden() {
-    use crate::viewer::gltf::surface::view::hidden_of;
+    use semio_s_artifact_stdio_gltf_editor::viewer::gltf::surface::view::hidden_of;
     let base = parse_gltf_document(br#"{"asset":{"version":"2.0"},"scenes":[{"nodes":[0]}],"nodes":[{}]}"#).expect("opens");
     assert_eq!(run(&base, "gltfAddMaterial", serde_json::json!({}), &[]).expect("plans").select, Some(vec!["material-0".to_string()]));
     let mut config = GltfViewConfig::default();
@@ -476,4 +481,22 @@ fn a_texture_image_is_saved_under_its_name_and_type() {
     let [semio_plugin::Effect::DownloadMediaExport { filename, mime_type, data, .. }] = planned.effects.as_slice() else { panic!("expected one download") };
     assert_eq!((filename.as_str(), mime_type.as_str()), ("Red square.png", "image/png"));
     assert_eq!(fixture["document"]["images"][0]["uri"], format!("data:image/png;base64,{data}"));
+}
+
+#[test]
+fn an_opaque_glb_requires_an_explicit_copy_export() {
+    let source = br#"{"asset":{"version":"2.0"}}"#;
+    let mut snapshot = parse_gltf_document(source).unwrap();
+    let config = GltfViewConfig::default();
+    let default = value(&serde_json::json!({"format": "glb"}));
+    assert!(plan("gltfExportFile", &default, &snapshot, &config, &[]).is_ok());
+
+    snapshot.omitted_opaque_glb_chunks = true;
+    assert!(plan("gltfExportFile", &default, &snapshot, &config, &[]).is_err());
+    for (format, expected) in [("glb", "model/gltf-binary"), ("gltf", "model/gltf+json")] {
+        let copy = value(&serde_json::json!({"format": format}));
+        let planned = plan("gltfExportCopy", &copy, &snapshot, &config, &[]).unwrap();
+        let [semio_plugin::Effect::DownloadMediaExport { mime_type, .. }] = planned.effects.as_slice() else { panic!("expected an export") };
+        assert_eq!(mime_type, expected);
+    }
 }

@@ -15,7 +15,7 @@ fn value(entries: impl IntoIterator<Item = (&'static str, DslValue)>) -> DslValu
 
 fn snapshot(name: Option<&str>) -> GltfSnapshot {
     let name = name.map(|value| format!(r#""name":{value:?}"#)).unwrap_or_default();
-    serde_json::from_str(&format!(r#"{{"schema":"stdio.gltf","document":{{"asset":{{"version":"2.0"}},"nodes":[{{{}}}]}},"buffers":[],"sourceForm":"json"}}"#, name)).expect("minimal glTF snapshot decodes")
+    serde_json::from_str(&format!(r#"{{"schema":"stdio.gltf","document":{{"asset":{{"version":"2.0"}},"nodes":[{{{}}}]}},"buffers":[],"sourceForm":"json","omittedOpaqueGlbChunks":false}}"#, name)).expect("minimal glTF snapshot decodes")
 }
 
 fn apply_mutation(base: &GltfSnapshot, mutation: &crate::standards::v2_0::subsets::any::schema::mutations::GltfMutation) -> GltfSnapshot {

@@ -2,7 +2,6 @@
 import json
 import os
 from pathlib import Path
-import shutil
 import subprocess
 import zipfile
 from tempfile import TemporaryDirectory
@@ -16,7 +15,8 @@ address = tree_source[tree_source.index("/// 🔡️ The 64 lower case hex digit
 tree = tree_source[tree_source.index("/// 🗺️ What one blob"):tree_source.index("#[cfg(test)]")]
 fixture = json.loads((site / "🧪️tests/🧫️fixtures/🔣️.json").read_bytes())
 plan_fixture = json.loads((Path(__file__).parent / "🧫️native-stored-download.json").read_text())
-budget = json.loads(Path('🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑\u200d🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/📤️export-effects/🗜️retained-zip/🔣️.json').read_bytes())['storedBudget']
+retained_fixture = json.loads(Path('🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑\u200d🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/📤️export-effects/🗜️retained-zip/🔣️.json').read_bytes())
+budget = retained_fixture['storedBudget']
 case = next(row for row in fixture["files"] if row["name"] == "three chunks")
 
 rust = r"""
@@ -26,7 +26,7 @@ extern crate self as semio_framework_deflate;
 extern crate self as semio_framework_io_base64;
 #[path = BASE64_PATH] mod base64_source;
 pub use base64_source::{base64_standard_decode, base64_standard_encode};
-pub mod zip_archive { ZIP_CONSTANTS #[path = ZIP_STREAM_PATH] pub mod stream; }
+pub mod zip_archive { ZIP_CONSTANTS #[path = ZIP_STREAM_PATH] pub mod stream; #[path = ZIP_BUNDLE_PATH] pub mod bundle; }
 extern crate self as semio_framework_replication_mutation;
 extern crate self as semio_framework_blob_folder;
 extern crate self as semio_framework_async;
@@ -202,7 +202,8 @@ fn main() {
  assert!(native_retained_zip_plan::NativeRetainedZipPlan::parse(&large_plan(&format!("semio-blob:{}:{allowance}b","a".repeat(64))),"catalog.zip","application/zip").is_ok());
  assert!(native_retained_zip_plan::NativeRetainedZipPlan::parse(&large_plan(&format!("semio-blob:{}:{}b","a".repeat(64),allowance + 1)),"catalog.zip","application/zip").is_err());
  let plan = native_retained_zip_plan::NativeRetainedZipPlan::parse(&large_plan(&large_url),"catalog.zip","application/zip").unwrap();
- let staged = block_on(plan.stage(&directory,scope,&||Some(scope),&||false,&mut |_,_|{},|payload| {
+ let mut zip_progress = Vec::new();
+  let staged = block_on(plan.stage(&directory,scope,&||Some(scope),&||false,&mut |done,total| zip_progress.push((done,total)),|payload| {
    let refs=if payload=="identity" { vec![] } else { assert_eq!(payload, large_url); vec![payload.strip_prefix("semio-blob:").unwrap().to_string()] };
    let data=serde_json::to_vec(&serde_json::json!({"version":1,"generation":"3","incarnation":"5","revision":revision,"references":refs})).unwrap(); async move { Ok(data) }
  })).unwrap();
@@ -218,6 +219,9 @@ fn main() {
  println!("native stored download fixture passed");
 }
 """
+encoding = retained_fixture["textEncoding"]
+rust = rust.replace("UNICODE_TEXT_FIXTURE", json.dumps(encoding["value"], ensure_ascii=False))
+rust = rust.replace("UNICODE_INVALID_FIXTURE", ", ".join(json.dumps(escape) for escape in encoding["invalidJSONEscapes"]))
 for marker, key in [
     ("LARGE_GLB_FIXTURE", "largeGlbBytes"),
     ("ARCHIVE_FIXTURE", "archiveBytes"),
@@ -236,7 +240,7 @@ zip_constants = zip_source[zip_source.index("const LOCAL_HEADER"):zip_source.ind
 zip_constants += zip_source[zip_source.index("/// 🧮️ The 256-entry"):zip_source.index("fn get_u16")]
 rust = rust.replace("BASE64_PATH", rust_path(Path("🧰️framework/🔨️modules/🚪️io/🔤️base64/🦀️.rs"))).replace("PLAN_PATH", rust_path(Path("🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/📂️shell-doc-open/📋️native-retained-zip-plan.rs")))
 rust = rust.replace("RECEIPT_PATH", rust_path(Path("🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/📂️shell-doc-open/🔐️native-current-byte-receipt.rs")))
-rust = rust.replace("ZIP_CONSTANTS", zip_constants).replace("ZIP_STREAM_PATH", rust_path(zip_root / "🧵️stream/🦀️.rs")).replace("ZIP_ADAPTER_PATH", rust_path(Path("🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/📂️shell-doc-open/📦️native-stored-zip.rs")))
+rust = rust.replace("ZIP_CONSTANTS", zip_constants).replace("ZIP_STREAM_PATH", rust_path(zip_root / "🧵️stream/🦀️.rs")).replace("ZIP_BUNDLE_PATH", rust_path(zip_root / "📚️bundle/🦀️.rs")).replace("ZIP_ADAPTER_PATH", rust_path(Path("🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/📂️shell-doc-open/📦️native-stored-zip.rs")))
 rust = rust.replace("SCOPE_PATH", rust_path(Path("🧰️framework/🔨️modules/🫙️blob-port/🔐️scoped-byte-read.rs"))).replace("ASSEMBLY_PATH", rust_path(Path("🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/📂️shell-doc-open/📤️native-stored-download.rs")))
 rust = rust.replace("STAGE_PATH", rust_path(Path("🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/📂️shell-doc-open/📥️native-byte-staging.rs"))).replace("FOLDER_PATH", rust_path(folder)).replace("STREAM_PATH", rust_path(stream)).replace(
     "CASE_SOURCE", f"({case['byteSize']}usize, {case['seed']}usize, {json.dumps(case['root'])})",
@@ -258,10 +262,9 @@ with TemporaryDirectory(prefix="native-byte-assets-", dir=generated) as work_dir
     source = work / "asset.rs"
     source.write_text(constants + address + tree + rust)
     executable = work / "asset"
-    rustc = shutil.which("rustc") or str(next(Path.home().glob(".rustup/toolchains/*/bin/rustc")))
     serde = next((build / "serde").glob("*/*/libserde-*.rlib"))
     jsonlib = next((build / "serde_json").glob("*/*/libserde_json-*.rlib"))
-    subprocess.run([rustc, "--edition=2024", "-O", "-L", f"dependency={libs}", "--extern", f"serde={serde}", "--extern", f"serde={serde.with_suffix('.rmeta')}", "--extern", f"serde_json={jsonlib}", "--extern", f"serde_json={jsonlib.with_suffix('.rmeta')}",
+    subprocess.run(["repo", "capacity", "run", "--memory=512", "--", "repo", "tools", "exec", "--light", "rustc", "--", "--edition=2024", "-O", "-L", f"dependency={libs}", "--extern", f"serde={serde}", "--extern", f"serde={serde.with_suffix('.rmeta')}", "--extern", f"serde_json={jsonlib}", "--extern", f"serde_json={jsonlib.with_suffix('.rmeta')}",
                     "--extern", f"semio_framework_hash={artifact}", "--extern",
                     f"semio_framework_hash={artifact.with_suffix('.rmeta')}", source, "-o", executable], check=True)
     subprocess.run([executable, str((work / "mount").resolve())],
@@ -271,6 +274,9 @@ with TemporaryDirectory(prefix="native-byte-assets-", dir=generated) as work_dir
         assert check.read("manifest.json") == b"{}"
         assert check.read("models/item.bin") == bytes(i % 251 for i in range(196625))
         assert check.read("inline.bin") == bytes([1, 2, 3])
+    with zipfile.ZipFile(work / "mount/zip-stage/unicode.zip") as check:
+        assert check.read("catalog.json") == bytes(encoding["utf8"])
+        assert check.testzip() is None
     with zipfile.ZipFile(work / "mount/zip-stage/large.zip") as check:
         import struct
         size = budget["largeGlbBytes"]

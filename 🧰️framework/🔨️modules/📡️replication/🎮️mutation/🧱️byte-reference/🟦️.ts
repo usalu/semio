@@ -237,9 +237,11 @@ export async function writeByteFile(
   for (let from = 0; from < byteSize; from += BYTE_WRITE_WINDOW * BYTE_CHUNK_BYTES) {
     options.signal?.throwIfAborted();
     const to = Math.min(byteSize, from + BYTE_WRITE_WINDOW * BYTE_CHUNK_BYTES), window = await read(from, to);
+    options.signal?.throwIfAborted();
     if (window.length !== to - from) throw refusal("blob.missing", String(from));
     const chunks = Array.from({ length: Math.ceil(window.length / BYTE_CHUNK_BYTES) }, (_, at) => blob(window.subarray(at * BYTE_CHUNK_BYTES, (at + 1) * BYTE_CHUNK_BYTES)));
     await store(chunks);
+    options.signal?.throwIfAborted();
     layer.push(...chunks.map((chunk) => chunk.hash));
     options.progress?.(to, byteSize);
   }
@@ -251,5 +253,6 @@ export async function writeByteFile(
     await store(nodes);
     layer = nodes.map((node) => node.hash);
   }
+  options.signal?.throwIfAborted();
   return { root: layer[0]!, byteSize };
 }

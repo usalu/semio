@@ -210,6 +210,10 @@ pub trait ArtifactCommandWork<A: ArtifactApp>: Send {
     fn work_demands(&self, _input: &ArtifactCommandInputs<'_, A>, _maximum_copy_bytes: usize) -> Result<RetirementDemand, ValueError> {
         Ok(RetirementDemand { depth: 1, ..Default::default() })
     }
+    /// 🎟️ Quotes the next work turn against its initiating caller’s current grant.
+    fn admitted_work_demands(&self, input: &ArtifactCommandInputs<'_, A>, cx: &StepContext<'_>) -> Result<RetirementDemand, ValueError> {
+        self.work_demands(input, cx.retained_grant().maximum_copy_bytes)
+    }
     fn step(&mut self, input: &ArtifactCommandInputs<'_, A>, _cx: &mut StepContext<'_>) -> Result<ArtifactCommandWorkStep<A>, semio_framework_job::OriginalTurnFailure>;
     /// 🛠️ Lends the original producer's mounted instance owner during a work turn.
     fn step_with_instance_owner(
@@ -242,6 +246,10 @@ pub trait ArtifactCommandWork<A: ArtifactApp>: Send {
     fn close_step(&mut self, _cx:&mut StepContext<'_>) -> Result<InteractiveJobCloseStep,semio_framework_job::OriginalTurnFailure> {
         Ok(InteractiveJobCloseStep::Complete{progress:RetainedCloneProgress::default()})
     }
+    /// 🧹️ Lends the mounted owner while settling retained work during close.
+    fn close_step_with_instance_owner(&mut self, _owner: Option<&semio_plugin_decl_tool_contract::ArtifactInstanceOperationOwnerHandle>, cx: &mut StepContext<'_>) -> Result<InteractiveJobCloseStep, semio_framework_job::OriginalTurnFailure> {
+        self.close_step(cx)
+    }
     fn next_close_copy_byte_demand(&self)->Result<usize,ValueError>{self.close_demand_without_owner()}
     fn next_close_capacity_byte_demand(&self,_maximum_copy_bytes:usize)->Result<usize,ValueError>{self.close_demand_without_owner()}
     fn next_close_release_byte_demand(&self)->Result<usize,ValueError>{self.close_demand_without_owner()}
@@ -255,6 +263,8 @@ pub trait ArtifactCommandWork<A: ArtifactApp>: Send {
 /// 📦️ An already boxed work answers every work method through its own vtable, so factories that choose their work dynamically still enter the admitted producers.
 impl<A: ArtifactApp> ArtifactCommandWork<A> for Box<dyn ArtifactCommandWork<A>> {
     fn tool_id(&self) -> &'static str { (**self).tool_id() }
+    fn needs_after_publish(&self) -> bool { (**self).needs_after_publish() }
+    fn after_publish(&mut self, cx: &mut StepContext<'_>) -> Result<bool, semio_framework_job::OriginalTurnFailure> { (**self).after_publish(cx) }
     fn receive_original_command(&mut self,command:&mut A::Command,cx:&mut StepContext<'_>)->Result<bool,semio_framework_job::OriginalTurnFailure>{(**self).receive_original_command(command,cx)}
     fn receive_original_context(&mut self,context:&ArtifactOwnedContextHandle<A>,cx:&mut StepContext<'_>)->Result<bool,semio_framework_job::OriginalTurnFailure>{(**self).receive_original_context(context,cx)}
     fn receive_original_output_chunks(&mut self, chunks: &mut Option<semio_plugin_decl_media::ArtifactOutputChunks>, cx: &mut StepContext<'_>) -> Result<bool, semio_framework_job::OriginalTurnFailure> { (**self).receive_original_output_chunks(chunks, cx) }
@@ -264,6 +274,7 @@ impl<A: ArtifactApp> ArtifactCommandWork<A> for Box<dyn ArtifactCommandWork<A>> 
     fn workspace_identity(&self) -> u64 { (**self).workspace_identity() }
     fn extent(&self, command: &A::Command, snapshot: &A::Snapshot, interaction: &protocol::InteractionState, context: Option<&ArtifactOwnedToolJobContext<A>>) -> Option<usize> { (**self).extent(command, snapshot, interaction, context) }
     fn work_demands(&self, input: &ArtifactCommandInputs<'_, A>, maximum_copy_bytes: usize) -> Result<RetirementDemand, ValueError> { (**self).work_demands(input, maximum_copy_bytes) }
+    fn admitted_work_demands(&self, input: &ArtifactCommandInputs<'_, A>, cx: &StepContext<'_>) -> Result<RetirementDemand, ValueError> { (**self).admitted_work_demands(input, cx) }
     fn step(&mut self, input: &ArtifactCommandInputs<'_, A>, cx: &mut StepContext<'_>) -> Result<ArtifactCommandWorkStep<A>, semio_framework_job::OriginalTurnFailure> { (**self).step(input, cx) }
     fn step_with_instance_owner(&mut self, input: &ArtifactCommandInputs<'_, A>, owner: Option<&semio_plugin_decl_tool_contract::ArtifactInstanceOperationOwnerHandle>, cx: &mut StepContext<'_>) -> Result<ArtifactCommandWorkStep<A>, semio_framework_job::OriginalTurnFailure> {
         (**self).step_with_instance_owner(input, owner, cx)
@@ -276,6 +287,7 @@ impl<A: ArtifactApp> ArtifactCommandWork<A> for Box<dyn ArtifactCommandWork<A>> 
     fn publishes_checkpoints(&self) -> bool { (**self).publishes_checkpoints() }
     fn begin_close(&mut self) { (**self).begin_close() }
     fn close_step(&mut self, cx:&mut StepContext<'_>) -> Result<InteractiveJobCloseStep,semio_framework_job::OriginalTurnFailure> { (**self).close_step(cx) }
+    fn close_step_with_instance_owner(&mut self, owner: Option<&semio_plugin_decl_tool_contract::ArtifactInstanceOperationOwnerHandle>, cx: &mut StepContext<'_>) -> Result<InteractiveJobCloseStep, semio_framework_job::OriginalTurnFailure> { (**self).close_step_with_instance_owner(owner, cx) }
     fn next_close_copy_byte_demand(&self)->Result<usize,ValueError>{(**self).next_close_copy_byte_demand()}
     fn next_close_capacity_byte_demand(&self,maximum_copy_bytes:usize)->Result<usize,ValueError>{(**self).next_close_capacity_byte_demand(maximum_copy_bytes)}
     fn next_close_release_byte_demand(&self)->Result<usize,ValueError>{(**self).next_close_release_byte_demand()}

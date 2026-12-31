@@ -16,14 +16,14 @@ import { qualityOf } from "../🧊️volume/⏱️job/🟦️.ts";
 import { LEAFY_KINDS, Palette, appearancesOf, heirsOf, poseOf, quantised, stateKey, type SeasonState } from "./🎚️state/🟦️.ts";
 import { membersOf, paintedAs, partMembersOf, seasonBody, type Redress, type SeasonedBody } from "./🧱️body/🟦️.ts";
 import { attachmentsOf, detached, worldMeshes } from "./🧲️attachment/🟦️.ts";
-import { kinOf, organKeyOf, organsOf, tissueOfSolid, type Kin, type Organ } from "./🧫️tissue/🟦️.ts";
+import { kinOf, organKeyOf, organsOf, standingFor, tissueOfSolid, type Kin, type Organ } from "./🧫️tissue/🟦️.ts";
 import { seasonShapes, type DrawingContext, type Painting } from "./✏️drawing/🟦️.ts";
 import { seasonPhysics } from "./🌡️physics/🟦️.ts";
 import { measureOf } from "./🧊️solids/🟦️.ts";
 
 export { SEASON_STEPS, quantised, type SeasonState } from "./🎚️state/🟦️.ts";
 export { BARE_AREA, BARE_DRAG, BARE_SNOW, INTERCEPTED_SNOW_PA, LEAF_MASS_KGM2 } from "./🌡️physics/🟦️.ts";
-export { hashOf, holdsSolid, kinOf, organKeyOf, organsOf, ranksOf, tissueOfShape, tissueOfSolid } from "./🧫️tissue/🟦️.ts";
+export { hashOf, holdsSolid, kinOf, organKeyOf, organsOf, ranksOf, standingFor, tissueOfShape, tissueOfSolid } from "./🧫️tissue/🟦️.ts";
 
 /** 🧠️ How many states of one plant are kept. */
 export const SEASON_CACHE_STATES = 32;
@@ -230,17 +230,30 @@ const most = <T>(values: Iterable<T>): T | undefined => {
   return [...counts].sort((a, b) => b[1] - a[1])[0]?.[0];
 };
 
+/** ☁️ From how many leaf masses of the plant on a mass of a rendition stands for several. */
+export const STANDS_FOR_SEVERAL = 1.5;
+
+/** ☁️ How a leaf mass of a rendition that stands for `each` masses of the plant wears a thinned tissue of `count` organs: where it stands for several, all of them stay and shrink instead of a few whole ones, so the crown opens evenly and the foliage in view is the same share (the square of the size); once the share leaves the plant no mass at all, the rendition keeps none either. */
+export function standInLook<L extends { readonly share: number; readonly size: number }>(look: L, each: number, count: number): L {
+  if (each < STANDS_FOR_SEVERAL || look.share <= 0 || look.share >= 1) return look;
+  return look.share * count <= 0.5 ? { ...look, share: 0 } : { ...look, share: 1, size: look.size * Math.sqrt(look.share) };
+}
+
+/** 🌗️ The swatch a solid of a rendition wears in another material: its own, the light or shade tone it was drawn in, as long as the season paints both materials alike, else that of the new material. */
+export const redyedIn = (before: Slug | undefined, after: Slug, own: Slug): Slug => (before === after ? own : after);
+
 /** 🖌️ How the shapes of a rendition are read and painted: its shapes rarely name a material, so it is that of the solid of the same name, else of most solids of their swatch (on their bone). */
-function renditionPainting(solids: readonly StyleVolumeSolid[], swatchFor: (material: Slug, own: Slug) => Slug): Painting<StyleVolumeSolid> {
+function renditionPainting(solids: readonly StyleVolumeSolid[], redyed: (from: Slug | undefined, to: Slug, own: Slug) => Slug): Painting<StyleVolumeSolid> {
   const byId = new Map(solids.map((solid) => [solid.id, solid]));
   const bySwatch = once((key: string) => {
     const [bone, swatch] = key.split("\n");
     return most(solids.filter((solid) => solid.swatch === swatch && (bone === "" || solid.bone === bone)).map((solid) => solid.material));
   });
+  const materialOf: Painting<StyleVolumeSolid>["materialOf"] = (shape) => shape.material ?? byId.get(shape.id)?.material ?? bySwatch(`${shape.bone}\n${shape.swatch}`) ?? bySwatch(`\n${shape.swatch}`);
   return {
-    materialOf: (shape) => shape.material ?? byId.get(shape.id)?.material ?? bySwatch(`${shape.bone}\n${shape.swatch}`) ?? bySwatch(`\n${shape.swatch}`),
+    materialOf,
     paintOf: (solid) => ({ material: solid.material, swatch: solid.swatch }),
-    repaint: (shape, material) => ({ swatch: swatchFor(material, shape.swatch!), ...(shape.material === undefined ? {} : { material }) }),
+    repaint: (shape, material) => ({ swatch: redyed(materialOf(shape), material, shape.swatch!), ...(shape.material === undefined ? {} : { material }) }),
   };
 }
 
@@ -249,7 +262,8 @@ function seasonRendition(rendition: Rendition, asset: Asset, season: Season, sta
   const quality = qualityOf(asset);
   const table = season.swatches[rendition.style] ?? {};
   const swatchFor = (material: Slug, own: Slug): Slug => palette.nearest(material).map((id) => table[id]).find((swatch) => swatch !== undefined) ?? own;
-  const redress: Redress<StyleVolumeSolid> = (solid, material) => ({ ...solid, material, swatch: swatchFor(material, solid.swatch) });
+  const redyed = (from: Slug | undefined, to: Slug, own: Slug): Slug => redyedIn(from === undefined ? undefined : swatchFor(from, own), swatchFor(to, own), own);
+  const redress: Redress<StyleVolumeSolid> = (solid, material) => ({ ...solid, material, swatch: redyed(solid.material, material, solid.swatch) });
   const volumeOf = (key: RepresentationKey): StyleVolume | undefined => rendition.volumes[key];
   const styledParts = (key: RepresentationKey, volume: StyleVolume): { readonly part: Part; readonly solids: readonly StyleVolumeSolid[] }[] =>
     partsAt(season, key).map(({ part, solids: own }) => ({
@@ -290,17 +304,26 @@ function seasonRendition(rendition: Rendition, asset: Asset, season: Season, sta
   const kinAt = (key: RepresentationKey): ((solid: StyleVolumeSolid) => Tissue | undefined) => {
     const own = asset.volumes[key];
     const claimed = new Set(season.tissues.flatMap((tissue) => tissue.materials));
+    const leafy = leafyOf(asset);
     let kin: Kin[] | undefined;
     return (solid) => {
-      if (!claimed.has(solid.material) || own.status !== "authored") return undefined;
+      if (own.status !== "authored" || !(claimed.has(solid.material) || leafy.has(solid.material))) return undefined;
       kin ??= own.body.map((entry) => ({ material: entry.material, bone: entry.bone, at: middle(entry), size: extent(entry), tissue: tissueOfSolid(season.tissues, entry) }));
-      return kinOf(kin, solid, middle(solid), extent(solid));
+      return kinOf(standingFor(kin, solid.material, leafy), solid, middle(solid), extent(solid));
     };
   };
+  const looksAt = once((key: RepresentationKey): typeof looks => {
+    const [own, volume] = [asset.volumes[key], volumeOf(key)];
+    if (own.status !== "authored" || volume === undefined) return looks;
+    const leafy = leafyOf(asset);
+    const foliage = (solids: readonly VolumeSolid[]): number => solids.filter((solid) => leafy.has(solid.material)).length;
+    const each = foliage(own.body) / Math.max(1, foliage(volume.body));
+    return { ...looks, tissues: new Map(season.tissues.map((tissue) => [tissue.id, tissue.materials.every((material) => leafy.has(material)) ? standInLook(looks.tissues.get(tissue.id)!, each, organsOf(own.body.filter((solid) => tissueOfSolid(season.tissues, solid) === tissue), tissue.segmented).length) : looks.tissues.get(tissue.id)!])) };
+  });
   const bodyAt = once((key: RepresentationKey): SeasonedBody<StyleVolumeSolid> => {
     const volume = volumeOf(key)!;
     const parts = partsOf(key, volume);
-    return seasonBody(volume.body, parts, season.tissues, looks, quality, redress, attachedAt(asset, season, volume.body, parts, Number(key)), kinAt(key), floatingIn(asset, Number(key)));
+    return seasonBody(volume.body, parts, season.tissues, looksAt(key), quality, redress, attachedAt(asset, season, volume.body, parts, Number(key)), kinAt(key), floatingIn(asset, Number(key)));
   });
   const volumes = lazy(rendition.volumes as Record<RepresentationKey, StyleVolume>, (volume, key) => {
     const body = bodyAt(key);
@@ -310,10 +333,10 @@ function seasonRendition(rendition: Rendition, asset: Asset, season: Season, sta
   const representations = lazy(rendition.representations as Record<RepresentationKey, RenditionRepresentation>, (representation, key) => {
     const volume = volumeOf(key);
     if (volume === undefined) return representation;
-    const painting = renditionPainting(volume.body, swatchFor);
+    const painting = renditionPainting(volume.body, redyed);
     const geometry = viewsOf<RenditionRepresentation["geometry"]>(representation.geometry, (shapes, view) => {
       frames ??= Object.fromEntries(Object.entries(restFrames(asset.rig)).map(([id, solved]) => [id, solved.frame]));
-      return seasonShapes({ asset, denominator: representation.denominator, quality, frames, authored: volume.body, tissues: season.tissues, looks: looks.tissues, body: bodyAt(key), strokes: strokesOf(key, volume), painting, leafy: leafyOf(asset) }, shapes, view) as readonly RenditionShape[];
+      return seasonShapes({ asset, denominator: representation.denominator, quality, frames, authored: volume.body, tissues: season.tissues, looks: looksAt(key).tissues, body: bodyAt(key), strokes: strokesOf(key, volume), painting, leafy: leafyOf(asset), blades: new Set(asset.thermal.regions.filter((region) => LEAFY_KINDS.test(region.kind)).map((region) => region.id)) }, shapes, view) as readonly RenditionShape[];
     });
     return { ...representation, geometry };
   });

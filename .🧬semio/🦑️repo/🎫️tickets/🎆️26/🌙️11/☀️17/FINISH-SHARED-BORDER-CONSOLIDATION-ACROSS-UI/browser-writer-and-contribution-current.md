@@ -1,0 +1,7 @@
+# Browser writer and hosted contribution ownership
+
+The active Document Library routes browser writers through the tab handover service. The unreferenced writer and its tests used an older archive port that no longer provides their claim and identity methods. The active writer's test now covers reopening after the previous writer releases and verifies that using the previous binding cannot release the replacement. Bun passed all five active writer tests, including the SQLite comparison.
+
+Browser contribution delivery now publishes a pack for each app's own topics and view. A hosted slot receives its own typed command at its mounted instance. Before install and before forwarding requested effects, the shell checks that the receiver and its lease are current. Registry generation still scopes the cache. Browser and WGPU select the same contribution command contract, with an array of objects for Workshop entries and only declared pagination fields for a text receiver.
+
+The contribution tests first reproduced a missing hosted receiver resolver and acceptance of a Workshop command with a scalar schema. The focused run passed 34 contribution and fault tests after the change. The repository TypeScript compiler checked the four affected contribution sources with zero errors. The portable hosted receiver fixture matched SQLite across four candidates, including a different parent and a retired handle.

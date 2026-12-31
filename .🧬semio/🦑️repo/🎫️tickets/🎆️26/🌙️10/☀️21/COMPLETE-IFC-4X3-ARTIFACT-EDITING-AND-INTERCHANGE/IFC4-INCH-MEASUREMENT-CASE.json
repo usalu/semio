@@ -1,0 +1,16 @@
+{
+  "fixture": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/4️⃣4/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🏛️official/column-straight-rectangle-tessellation.ifc",
+  "sha256": "58bb9b2cae96edf2c368de95f526650f3f282e4e7fc37c0065c501bdbeed00a1",
+  "product": 71,
+  "spanInches": 120,
+  "scale": "0.0254",
+  "spansMetres": [
+    0.2032,
+    0.2032,
+    3.048
+  ],
+  "localized": {
+    "en": "3.048 m",
+    "de": "3,048 m"
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "limit": 20000,
+  "cases": [
+    {
+      "parts": 20001,
+      "containers": 1
+    },
+    {
+      "parts": 1,
+      "containers": 20001
+    }
+  ],
+  "reason": "too-many-instances",
+  "fault": "nest3d-too-many-instances",
+  "en": "Nesting supports at most 20,000 part copies and 20,000 container copies. Reduce the quantities and start again.",
+  "de": "Verschachteln unterstützt höchstens 20.000 Teilstücke und 20.000 Behälterkopien. Verringere die Anzahlen und starte erneut."
+}

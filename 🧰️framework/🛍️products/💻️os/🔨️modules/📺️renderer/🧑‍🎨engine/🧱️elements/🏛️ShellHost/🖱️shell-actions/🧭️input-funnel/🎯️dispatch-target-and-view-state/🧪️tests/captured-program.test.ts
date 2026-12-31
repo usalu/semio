@@ -1,16 +1,18 @@
 /** 🎯️ A control built for one program addresses exactly it, whatever took focus meanwhile. */
 import { describe, expect, it } from "vitest";
+import type { ShellInputActionV1 } from "../../../../🎯️input-ledger/🟦️.ts";
 import { buildActiveExampleAction } from "../../../../../🛠️ShellHelpers/🔩️plumbing/🔀️example-switching/🟦️.ts";
 import { resolveDispatchTarget } from "../🟦️.ts";
 import fixture from "./command-program.json";
+import toolFixture from "./captured-tool-program.json";
 
 const app = { id: "draw", controllerId: "c" };
 const spawnedApps = [{ id: "space-1", pluginId: "p", appId: "draw", instanceId: 7 }, { id: "space-2", pluginId: "p", appId: "draw", instanceId: 8 }];
-const resolve = (action: ReturnType<typeof buildActiveExampleAction>, ids = spawnedApps.map((entry) => entry.id)) => resolveDispatchTarget({
+const resolve = (action: ShellInputActionV1, ids = spawnedApps.map((entry) => entry.id), focus = "space-2::page") => resolveDispatchTarget({
   hostMode: true,
   panel: { spawnedApps },
   loadedPlugins: [{ handle: { pluginId: "p" }, manifest: { apps: [app] } }],
-  activeWindowIdRef: { current: "space-2::page" },
+  activeWindowIdRef: { current: focus },
   spawnedIdsRef: { current: ids },
   contributorInstancesRef: { current: new Map() },
   session: { pluginId: "host", instanceId: 1, app: { id: "home", controllerId: "h" }, viewState: {} },
@@ -28,6 +30,20 @@ describe("an example picker's captured program", () => {
   it("is missing once that program closed", () => {
     expect(resolve(buildActiveExampleAction("c", "one", captured), ["space-2"]).targetMissing).toBe(true);
   });
+});
+
+describe("an app-wide tool's captured program", () => {
+  for (const { focus, live, hostWindowId, accepted, shortcut } of toolFixture.cases) {
+    it(`keeps the tool's owner for pane ${focus} and shortcut ${String(shortcut)}`, () => {
+      const result = resolve({
+        controllerId: "c", action: "setActiveTool", args: { toolId: "paintBrush", expectedGeneration: 1 },
+        targetProgram: toolFixture.owner, shortcutWindow: shortcut === undefined ? undefined : { id: shortcut, mount: null },
+      }, live, focus);
+      expect(!result.targetMissing).toBe(accepted);
+      expect(result.hostWindowId ?? null).toBe(hostWindowId);
+      if (accepted) expect(result.targetSession.instanceId).toBe(toolFixture.owner.instanceId);
+    });
+  }
 });
 
 describe("an app-wide command", () => {

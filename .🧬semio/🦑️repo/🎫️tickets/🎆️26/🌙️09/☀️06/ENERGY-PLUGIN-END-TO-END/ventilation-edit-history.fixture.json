@@ -1,0 +1,41 @@
+{
+  "version": 1,
+  "volumeM3": 129.6,
+  "states": [
+    {
+      "flowM3h": 1703.16,
+      "pressurePa": 317,
+      "efficiencyPercent": 60,
+      "ach": 13.141666667,
+      "watts": 249.9545
+    },
+    {
+      "flowM3h": 1703.16,
+      "pressurePa": 600,
+      "efficiencyPercent": 60,
+      "ach": 13.141666667,
+      "watts": 473.1
+    },
+    {
+      "flowM3h": 1703.16,
+      "pressurePa": 600,
+      "efficiencyPercent": 75,
+      "ach": 13.141666667,
+      "watts": 378.48
+    },
+    {
+      "flowM3h": 1800,
+      "pressurePa": 600,
+      "efficiencyPercent": 75,
+      "ach": 13.888888889,
+      "watts": 400
+    },
+    {
+      "flowM3h": 1440,
+      "pressurePa": 600,
+      "efficiencyPercent": 75,
+      "ach": 11.111111111,
+      "watts": 320
+    }
+  ]
+}

@@ -66,6 +66,10 @@ fn matches_presence_key(id: &str, table: Option<&str>, key: &str) -> bool {
     id == key || table.is_some_and(|table| TableCellPick::parse(id).is_some_and(|pick| pick.table == table && pick.scope == key))
 }
 
+fn selected_presence_key(ids: &[String], table: Option<&str>, key: &str) -> bool {
+    ids.iter().any(|id| matches_presence_key(id, table, key))
+}
+
 impl OriginalRenderInteractionStamp<'_> {
     pub async fn stamp_and_cache_interaction_ui(&mut self, tree: &ComponentTree, state: &protocol::InteractionState, body_key: &str) -> UiAssemblyResult<()> {
         let hover = self.interaction_hover;
@@ -149,7 +153,7 @@ impl OriginalRenderInteractionStamp<'_> {
     /// is what `retire_dropped_presence` diffs against to retire a mark this render dropped.
     async fn derive_key_presence(&mut self, key: &str, table: Option<&str>, state: &protocol::InteractionState, interaction: &InteractionView<'_>, domain_id: &str, body_key: &str, own_color: Option<u8>) -> UiAssemblyResult<bool> {
         let matches = |id: &str| matches_presence_key(id, table, key);
-        let own_selected = state.selection.get(domain_id).is_some_and(|selection| selection.ids.iter().any(|id| matches(id)));
+        let own_selected = state.selection.get(domain_id).is_some_and(|selection| selected_presence_key(&selection.ids, table, key));
         let own_hovered = self.interaction_hover.get(domain_id).is_some_and(|hover| hover.ids.iter().any(|id| id == key));
         let mut selecting = interaction.peers.iter().filter_map(|(actor, presence)| {
             let interaction = presence.interaction.as_ref()?;
@@ -202,6 +206,13 @@ const PRESENCE_TTL_MS: u32 = 4_000;
 
 #[cfg(test)]
 mod table_presence_tests {
+    #[test]
+    fn a_reachable_row_is_selected_after_a_large_selection_prefix() {
+        let ids: Vec<String> = (0..1025).map(|index| format!("node:{index}")).collect();
+        assert!(super::selected_presence_key(&ids, None, "node:1024"));
+        assert!(!super::selected_presence_key(&ids, None, "node:1025"));
+    }
+
     #[test]
     fn addressed_cell_marks_only_its_table_and_underlying_cell() {
         let id = semio_ui_contract::TableCellPick { row: 6, column: 1, window: "win", table: "grid", scope: "rId2!B7" }.id();

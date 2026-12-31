@@ -43,7 +43,7 @@ export type StageRemoteV1 = (directory: string, signal: AbortSignal) => Promise<
 /** 🗃️ A content-addressed store of stage outputs. `slot` names the unit a request belongs to without its content inputs (the module a stage builds): a newer key of one slot supersedes the older ones, which a sharing cache reclaims; the local store itself ignores it. `remote` is how a sharing cache may produce a missing entry on another machine of the fleet instead of here (the local store itself ignores it). */
 export interface StageCacheV1 {
   readonly root: string;
-  run(key: StageKeyV1, output: string, produce: (directory: string) => Promise<void>, signal?: AbortSignal, slot?: string, remote?: StageRemoteV1): Promise<StageResultV1>;
+  run(key: StageKeyV1, output: string, produce: (directory: string, releaseClaim: () => Promise<void>) => Promise<void>, signal?: AbortSignal, slot?: string, remote?: StageRemoteV1): Promise<StageResultV1>;
   stats(): StageCacheStatsV1;
 }
 
@@ -142,7 +142,7 @@ export function stageCacheV1(root: string): StageCacheV1 {
       const temporary = join(root, key.stage, `${STAGE_CACHE_POLICY_V1.temporaryPrefix}${randomUUID()}`);
       await mkdir(temporary);
       try {
-        await produce(temporary);
+        await produce(temporary, async () => undefined);
         signal?.throwIfAborted();
         const files: StageFileV1[] = [];
         for (const path of await regularFiles(temporary)) {

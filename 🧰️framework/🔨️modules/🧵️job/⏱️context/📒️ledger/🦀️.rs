@@ -198,6 +198,7 @@ impl<'a> StepLedger<'a> {
         self.charge_item(copy,capacity,release,self.original_retirement)
     }
     #[doc(hidden)]
+    #[track_caller]
     pub fn charge_item(&mut self,copy:usize,capacity:usize,release:usize,bypass_deadline:bool)->Result<bool,ValueError>{
         let current=retained_delta(*self.retained_progress,self.reserved_return_progress);
         let source=self.visible_source_remaining();
@@ -210,6 +211,7 @@ impl<'a> StepLedger<'a> {
         Ok(true)
     }
     #[doc(hidden)]
+    #[track_caller]
     pub fn post_retained(&mut self,progress:RetainedCloneProgress,admitted:bool)->Result<(),ValueError>{
         *self.retained_progress=self.retained_progress.checked_add(progress).map_err(|error|error.with_retained_progress(progress))?;
         let source=self.record_original_source_retained(progress);

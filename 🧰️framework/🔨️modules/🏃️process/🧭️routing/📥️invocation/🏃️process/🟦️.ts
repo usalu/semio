@@ -526,6 +526,11 @@ export function withCleanupIssuedResourceControlV1<T>(control:ResourceLeaseContr
 export function withRenewableIssuedResourceControlV1<T>(control:ResourceLeaseControl,policy:ProgressDeadlinePolicyV1,units:number,run:(control:ResourceLeaseControl)=>Promise<T>,additionalSignal?:AbortSignal):Promise<T>{const childControl=createRenewableIssuedResourceControlV1(control,policy,units,additionalSignal),child=controls.get(childControl)!;return track(child.parent!,()=>settle(child,async()=>{remaining(child);const result=await withLeaseTaskV1(()=>run(childControl));remaining(child);return result;},()=>{remaining(child);}));}
 /** 🧱️ The live contained resource attempt the current work runs in, as an opaque identity, so a policy opened before it can keep the attempt's failures inside it. */
 export function containedResourceAttemptV1():object|undefined{const attempt=containedResourceContext.getStore();return attempt?.live?attempt:undefined;}
+/** 🧱️ Carries the actual current attempt across a separately captured async context. */
+export function carryContainedResourceAttemptV1<T>(body:()=>T):()=>T{
+ const attempt=containedResourceContext.getStore();
+ return()=>{if(attempt&&!attempt.live)throw Error("Live contained resource attempt required");return attempt?containedResourceContext.run(attempt,body):containedResourceContext.exit(body);};
+}
 /** 🧱️ Contains one refinable resource attempt until every accepted child has settled. */
 export function withContainedIssuedResourceControlV1<T>(control:ResourceLeaseControl,run:(control:ResourceLeaseControl)=>Promise<T>):Promise<ScriptContainedResultV1<T>>{
  requireIssuedResourceControlV1(control);const original=controls.get(control)!,childControl=controlFor(original.invocation,original.command,0,original),child=controls.get(childControl)!;child.contained=true;

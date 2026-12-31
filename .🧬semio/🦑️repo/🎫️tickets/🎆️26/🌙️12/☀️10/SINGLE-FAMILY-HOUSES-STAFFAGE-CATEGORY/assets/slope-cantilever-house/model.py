@@ -569,7 +569,8 @@ def build(scale):
         box("pool-trough", (EDGE_X, TROUGH_X), (-1.25, -0.75), (pz0, pz1), "concrete", ax="y", bone="site")
 
     roof, bpar, gs = Y_BAR_ROOF, Y_BAR_PARAPET, Y_GROUND_SLAB
-    core = [(bx0 + i, cb), (-i, cb), (-i, sof), (tip, sof), (tip, par), (bx0 + i, par)]
+    cbs, gss = cb + shell.INNER, gs + shell.INNER
+    core = [(bx0 + i, cbs), (-i, cbs), (-i, sof), (tip, sof), (tip, par), (bx0 + i, par)]
     upper = holes("east", "upper-floor")
     spine = holes("spine", "ground-floor")
     north = holes("north", "upper-floor")
@@ -581,10 +582,10 @@ def build(scale):
         for n, h in enumerate(spine):
             plate(f"spine-lining-{n + 1}", "x", bz1 - i, bz1 - k, rect(h[0][0] - T_LINING, h[1][0] + T_LINING, h[0][1] - T_LINING, h[2][1] + T_LINING), "concrete", [h], inside=True)
         hill = lambda x: (lambda u: ground_y(x, u))
-        skin("north-wall", "z", bx0, 1, [(bz0, cb), (bz1, cb), (bz1, gs), (rz1, gs), (rz1, bpar), (bz1, bpar), (bz1, par), (bz0, par)], [rect(bz0 + k, bz1 - k, cb, par), rect(bz1, rz1 - k, gs, bpar)], rect(IZ0, IZ1, cb, par), "wall-north", "-x", north, ground=hill(bx0 - 0.1))
-        plate("north-bar-wall-inner-skin", "z", bx0 + i, bx0 + w, rect(zb, IZ_BAR, gs, bpar), "concrete")
-        skin("south-wall", "z", 0, -1, [(bz0, cb), (bz1, cb), (bz1, gs), (rz1, gs), (rz1, bpar), (bz1, bpar), (bz1, sof), (bz0, sof)], [rect(bz0 + k, bz1 - k, cb, sof), rect(bz1, rz1 - k, gs, bpar)], rect(IZ0, IZ1, cb, sof), "wall-south", "+x", south, holes("south", "ground-floor", high=bz1), ground=hill(0.1))
-        plate("south-bar-wall-inner-skin", "z", -w, -i, rect(zb, IZ_BAR, gs, bpar), "concrete", holes("south", "ground-floor", low=bz1))
+        skin("north-wall", "z", bx0, 1, [(bz0, cb), (bz1, cb), (bz1, gs), (rz1, gs), (rz1, bpar), (bz1, bpar), (bz1, par), (bz0, par)], [rect(bz0 + k, bz1 - k, cbs, par), rect(bz1, rz1 - k, gss, bpar)], rect(IZ0, IZ1, cbs, par), "wall-north", "-x", north, ground=hill(bx0 - 0.1))
+        plate("north-bar-wall-inner-skin", "z", bx0 + i, bx0 + w, rect(zb, IZ_BAR, gss, bpar), "concrete")
+        skin("south-wall", "z", 0, -1, [(bz0, cb), (bz1, cb), (bz1, gs), (rz1, gs), (rz1, bpar), (bz1, bpar), (bz1, sof), (bz0, sof)], [rect(bz0 + k, bz1 - k, cbs, sof), rect(bz1, rz1 - k, gss, bpar)], rect(IZ0, IZ1, cbs, sof), "wall-south", "+x", south, holes("south", "ground-floor", high=bz1), ground=hill(0.1))
+        plate("south-bar-wall-inner-skin", "z", -w, -i, rect(zb, IZ_BAR, gss, bpar), "concrete", holes("south", "ground-floor", low=bz1))
         plate("front-skin", "z", tip, bx1, rect(bz0, bz1, sof, par), "skin", [rect(IZ0, IZ1, Y_UPPER, Y_CEILING)], region="wall-south", face="+x")
         add("soffit-skin", "y", rect(bz0, bz1, 0, bx1), Y_UNDER, sof, "skin", region="soffit", face="-y")
     else:
@@ -594,27 +595,31 @@ def build(scale):
         skin("south-wall", "z", 0, -1, rect(bz0 + w, bz1 - w, cb, sof), None, None, "wall-south", "+x", (), holes("south", "ground-floor", high=bz1))
         skin("south-bar-wall", "z", 0, -1, rect(bz1, rz1 - w, gs, bpar), None, None, "wall-south", "+x", (), holes("south", "ground-floor", low=bz1))
     end_holes = holes("east-end", "ground-floor")
-    skin("east-end-wall", "x", rz1, -1, rect(bx0 + k, -k, gs, bpar), rect(bx0 + i, -i, gs, bpar), rect(bx0 + i, -i, gs, bpar), "wall-east", "+z", end_holes, ground=lambda x: ground_y(x, rz1 + 0.1), coarse=rect(bx0, 0, gs, bpar))
+    skin("east-end-wall", "x", rz1, -1, rect(bx0 + k, -k, gs, bpar), rect(bx0 + i, -i, gss, bpar), rect(bx0 + i, -i, gss, bpar), "wall-east", "+z", end_holes, ground=lambda x: ground_y(x, rz1 + 0.1), coarse=rect(bx0, 0, gs, bpar))
 
     sz0, sz1 = STAIR_Z
-    well = lambda x1: [(IZ0, IX0), (IZ1, IX0), (IZ1, x1), (IZ0, x1), (IZ0, WELL[1]), (sz1, WELL[1]), (sz1, WELL[0]), (IZ0, WELL[0])]
-    def slab(id, poly, y0, y1, finish="screed", region=None, face=None, top_region=None, inside=True, holes=(), coarse="concrete", open_below=False):
+    well = lambda x1, e=0.0: [(IZ0, IX0), (IZ1, IX0), (IZ1, x1), (IZ0, x1), (IZ0, WELL[1] + e), (sz1 + e, WELL[1] + e), (sz1 + e, WELL[0] - e), (IZ0, WELL[0] - e)]
+    e = shell.INNER
+    well_edge = [(IZ0, WELL[0] - e), (sz1 + e, WELL[0] - e), (sz1 + e, WELL[1] + e), (IZ0, WELL[1] + e), (IZ0, WELL[1]), (sz1, WELL[1]), (sz1, WELL[0]), (IZ0, WELL[0])]
+    def slab(id, poly, y0, y1, finish="screed", region=None, face=None, top_region=None, inside=True, holes=(), coarse="concrete", open_below=False, core=None, under=None, edge=None):
         if layered:
             for part, a, b in shell.slab(y0, y1, finish == "roof-gravel"):
                 if part == "under" and open_below:
                     continue
                 a = y0 if part == "core" and open_below else a
                 mat = {"core": "eps", "finish": finish}.get(part, "concrete")
-                add(f"{id}-{part}", "y", poly, a, b, mat, inside=inside, region=top_region if part == "finish" else None, face="+y" if top_region and part == "finish" else None, holes=holes)
+                add(f"{id}-{part}", "y", {"core": core, "under": under}.get(part) or poly, a, b, mat, inside=inside, region=top_region if part == "finish" else None, face="+y" if top_region and part == "finish" else None, holes=holes)
+                if part == "core" and edge:
+                    add(f"{id}-edge", "y", edge, a, b, "concrete", inside=inside)
         else:
             add(id, "y", poly, y0, y1, coarse, structural=True, inside=inside, region=top_region or region, face="+y" if top_region else face, holes=holes)
     (lx0, lx1), (lz0, lz1) = ROOFLIGHT
     light = [rect(lz0, lz1, lx0, lx1)] if level <= 2 else []
-    slab("cellar-slab", rect(IZ0, IZ1, IX0, IX1), cb, Y_CELLAR)
-    slab("ground-slab", well(IX1), Y_GROUND_SLAB, Y_GROUND)
-    slab("ground-slab-bar", rect(zb, IZ_BAR, IX0, IX1), Y_GROUND_SLAB, Y_GROUND)
+    slab("cellar-slab", rect(IZ0, IZ1, IX0, IX1), cb, Y_CELLAR, under=rect(bz0 + k, bz1 - k, bx0 + k, -k))
+    slab("ground-slab", well(IX1), Y_GROUND_SLAB, Y_GROUND, core=well(IX1, e), edge=well_edge)
+    slab("ground-slab-bar", rect(zb, IZ_BAR, IX0, IX1), Y_GROUND_SLAB, Y_GROUND, under=rect(zb, rz1 - k, bx0 + k, -k))
     if layered:
-        slab("upper-slab", well(0.0), sof, Y_UPPER)
+        slab("upper-slab", well(0.0), sof, Y_UPPER, core=well(0.0, e), edge=well_edge)
         slab("cantilever-slab", rect(IZ0, IZ1, 0.0, tip), sof, Y_UPPER, inside=False, open_below=True)
     else:
         slab("upper-slab", well(tip), sof, Y_UPPER, region="soffit", face="-y", inside=False, coarse="skin")

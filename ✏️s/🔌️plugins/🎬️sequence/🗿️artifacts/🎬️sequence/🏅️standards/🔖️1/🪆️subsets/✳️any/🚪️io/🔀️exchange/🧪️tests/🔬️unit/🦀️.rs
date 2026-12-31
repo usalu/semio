@@ -147,3 +147,46 @@ fn unreadable_files_are_refused() {
     }
     assert!(import_file("steps.xlsx", b"not a zip").is_err());
 }
+
+#[test]
+fn xlsx_iso_dates_preserve_the_lexeme_and_formula_loss() {
+    use calamine::{Data, Reader, Xlsx};
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("iso-date.json")).unwrap();
+    for row in fixture["cases"].as_array().unwrap() {
+        let text = row["lexeme"].as_str().unwrap();
+        let formula = row["formula"].as_bool().unwrap();
+        let value = XlsxCellValue::IsoDate(text.into());
+        let value = if formula { XlsxCellValue::Formula { expr: "DATE(2020,6,7)".into(), cached: Some(Box::new(value)) } } else { value };
+        let cell = |row, col, value| XlsxCell { row, col, value };
+        let sheets = vec![XlsxSheet { name: "sequence".into(), cells: vec![
+            cell(1, 0, XlsxCellValue::InlineString("id".into())),
+            cell(1, 1, XlsxCellValue::InlineString("kind".into())),
+            cell(2, 0, value),
+            cell(2, 1, XlsxCellValue::InlineString("log.print".into())),
+        ] }];
+        let snapshot = build_minimal_xlsx(XlsxWorkbook { date_1904: false, sheets, shared_strings: Vec::new() });
+        let bytes = semio_s_artifact_stdio_xlsx_base::standards::v_ecma_376::subsets::base::io::export::serializers::encode_xlsx(&snapshot).unwrap();
+        let mut oracle: Xlsx<_> = Xlsx::new(std::io::Cursor::new(bytes)).unwrap();
+        let range = oracle.worksheet_range("sequence").unwrap();
+        assert_eq!(range.get_value((1, 0)), Some(&Data::DateTimeIso(text.into())), "{}", row["id"]);
+        let (host, losses) = host_of_xlsx(&snapshot).unwrap();
+        assert_eq!(host.steps[0].id, text);
+        let codes: Vec<_> = losses.iter().map(|loss| loss.code).collect();
+        assert_eq!(codes, if formula { vec!["sequence.exchange.formula"] } else { vec![] });
+    }
+}
+
+#[test]
+fn xlsx_iso_date_in_numeric_column_is_refused() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("iso-date.json")).unwrap();
+    let text = fixture["cases"][0]["lexeme"].as_str().unwrap();
+    let cell = |row, col, value| XlsxCell { row, col, value };
+    let sheets = vec![XlsxSheet { name: "sequence".into(), cells: vec![
+        cell(1, 0, XlsxCellValue::InlineString("id".into())),
+        cell(1, 1, XlsxCellValue::InlineString("x".into())),
+        cell(2, 0, XlsxCellValue::InlineString("step".into())),
+        cell(2, 1, XlsxCellValue::IsoDate(text.into())),
+    ] }];
+    let snapshot = build_minimal_xlsx(XlsxWorkbook { date_1904: false, sheets, shared_strings: Vec::new() });
+    assert!(host_of_xlsx(&snapshot).is_err());
+}

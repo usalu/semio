@@ -80,7 +80,7 @@ async fn commit_count(app: &mut ToyApp, value: u64, caller: &mut ToyFixtureCalle
 }
 
 fn payload(app: &ToyApp) -> Option<u32> {
-    let view = app.tool_runs.original_view_for(None)?;
+    let view = app.tool_runs.original_view_for(None, app.child_composition.child_content_generation)?;
     let mut bytes = Vec::new();
     view.payload?.reader()?.read_to_end(&mut bytes).expect("payload reads");
     Some(u32::from_le_bytes(bytes.try_into().expect("four payload bytes")))

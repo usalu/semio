@@ -13,8 +13,11 @@ message BoxShape { double width = 1; double depth = 2; double height = 3; }
 message CylinderShape { double radius = 1; double height = 2; }
 message MeshShape { repeated double positions = 1; repeated uint32 indices = 2; }
 
+message ContainerMeshShape { repeated double positions = 1; repeated uint32 indices = 2; string source_id = 3; repeated double scale = 4; }
+
 message Shape3d { oneof kind { BoxShape box = 1; MeshShape mesh = 2; MeshChild mesh_child = 3; } }
-message ContainerShape3d { oneof kind { BoxShape box = 1; CylinderShape cylinder = 2; MeshShape mesh = 3; MeshChild mesh_child = 4; } }
+message ContainerMeshChild { MeshChild child = 1; repeated double scale = 2; }
+message ContainerShape3d { oneof kind { BoxShape box = 1; CylinderShape cylinder = 2; ContainerMeshShape mesh = 3; ContainerMeshChild mesh_child = 4; } }
 
 enum Orientation3dKind { ORIENTATION_UPRIGHT = 0; ORIENTATION_FIXED = 1; ORIENTATION_QUARTER = 2; ORIENTATION_LIST = 3; ORIENTATION_FREE = 4; }
 message Quaternion { double x = 1; double y = 2; double z = 3; double w = 4; }
@@ -25,6 +28,24 @@ message Part3d {
   optional string label = 2;
   Shape3d shape = 3;
   uint32 quantity = 4;
+  sint32 priority = 5;
+  double value = 6;
+  double mass = 7;
+  repeated double centre_of_mass = 8;
+  Orientation3d orientation = 9;
+  bool stackable = 10;
+  optional double max_load = 11;
+  bool fragile = 12;
+  optional string group = 13;
+  optional uint32 unload_order = 14;
+  optional double clearance = 15;
+  repeated string allowed_container_ids = 16;
+  optional string material = 17;
+  optional Color color = 18;
+}
+
+message PartMetadata3d {
+  optional string label = 2;
   sint32 priority = 5;
   double value = 6;
   double mass = 7;
@@ -58,7 +79,16 @@ message Container3d {
   optional string material = 10;
 }
 
-enum Objective3d { OBJECTIVE_MINIMISE_COUNT = 0; OBJECTIVE_MINIMISE_EXTENT = 1; OBJECTIVE_MINIMISE_COST = 2; OBJECTIVE_MAXIMISE_VALUE = 3; }
+message ContainerMetadata3d {
+  optional string label = 2;
+  double cost = 6;
+  optional double max_mass = 7;
+  double wall_clearance = 8;
+  LoadingSide loading_side = 9;
+  optional string material = 10;
+}
+
+enum Objective3d { OBJECTIVE_MINIMISE_COUNT = 0; OBJECTIVE_MINIMISE_EXTENT = 1; OBJECTIVE_MINIMISE_COST = 2; OBJECTIVE_MAXIMISE_VALUE = 3; OBJECTIVE_SUBSET_SUM = 4; }
 
 message Balance { double max_offset_x = 1; double max_offset_y = 2; }
 
@@ -73,6 +103,9 @@ message Rules3d {
   bool cavity_nesting = 8;
   optional uint64 work_limit = 9;
   uint64 seed = 10;
+  optional double target_volume = 11;
+  optional uint32 search_lanes = 12;
+  optional uint32 stall_rounds = 13;
 }
 
 message Pose3d { double x = 1; double y = 2; double z = 3; double qx = 4; double qy = 5; double qz = 6; double qw = 7; }
@@ -86,4 +119,5 @@ message Nest3dSnapshot {
   repeated Container3d containers = 2;
   Rules3d rules = 3;
   repeated Placement3d placements = 4;
+  repeated PlacementKey waiting_reservations = 5;
 }

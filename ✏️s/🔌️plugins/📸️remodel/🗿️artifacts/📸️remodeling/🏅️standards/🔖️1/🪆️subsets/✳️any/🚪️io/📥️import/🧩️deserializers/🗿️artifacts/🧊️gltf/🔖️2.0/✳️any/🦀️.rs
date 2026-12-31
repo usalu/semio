@@ -29,7 +29,8 @@ impl Deserializer<RemodelingSnapshot> for GltfIntoRemodeling {
             return Err(IoError::from_value_error(semio_framework_value::ValueError::new(semio_framework_value::ValueRefusalKind::InvalidValue, "gltf→remodeling: expected a binary glb payload".to_string())));
         };
         let gltf = decode_glb(bytes).map_err(|error| IoError::from_value_error(semio_framework_value::ValueError::new(semio_framework_value::ValueRefusalKind::InvalidValue, format!("gltf→remodeling: decode failed: {error}"))))?;
-        let semio = ::semio_framework_async::poll::resolve_ready(SemioMeshFromGltf::deserialize(&gltf)).map_err(|error| IoError::from_value_error(semio_framework_value::ValueError::new(semio_framework_value::ValueRefusalKind::InvalidValue, format!("gltf→remodeling: {error}"))))?;
+        let mut semio = ::semio_framework_async::poll::resolve_ready(SemioMeshFromGltf::deserialize(&gltf)).map_err(|error| IoError::from_value_error(semio_framework_value::ValueError::new(semio_framework_value::ValueRefusalKind::InvalidValue, format!("gltf→remodeling: {error}"))))?;
+        io_root::gltf_to_world(&mut semio);
         let scene = io_root::scene_from_semio_mesh(&semio).map_err(|reason| IoError::from_value_error(semio_framework_value::ValueError::new(semio_framework_value::ValueRefusalKind::InvalidValue, format!("gltf→remodeling: {reason}"))))?;
         Ok(IoOutcome::clean(scene))
     }

@@ -1,0 +1,44 @@
+{
+  "retained": {
+    "empty": [],
+    "partial": [
+      0
+    ],
+    "whole": [
+      0,
+      1
+    ]
+  },
+  "errors": {
+    "duplicate": "atomic backbone: duplicate part",
+    "foreign": "atomic backbone: another group is active",
+    "overlap": "atomic backbone: stale binding",
+    "digest": "atomic backbone: digest",
+    "capacity": "atomic Hub group: mutation queue capacity",
+    "retired": "atomic backbone: stale sealed binding",
+    "writer": "test durable append refused"
+  },
+  "admission": {
+    "olderRows": [
+      "old-row-1",
+      "old-row-2",
+      "old-row-3"
+    ],
+    "accepted": true,
+    "refused": false,
+    "delta": -1
+  },
+  "ingress": {
+    "later": "after-capture",
+    "failed-head": [
+      "rejected",
+      "fulfilled",
+      "fulfilled"
+    ],
+    "discard": [
+      "rejected",
+      "rejected",
+      "rejected"
+    ]
+  }
+}

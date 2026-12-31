@@ -66,23 +66,63 @@ fn keys(ids: &[String]) -> BTreeSet<Nest2dInstanceKey> {
 /// 🖼️ Every body of the editor, free of the framework's view bundle so a test can drive it.
 #[allow(clippy::too_many_arguments)]
 pub fn render_body(body_key: &str, document: &Nest2dSnapshot, config: &Nest2dConfig, transient: &Nest2dTransient, selection: &[String], peer_held: &[String], run: Option<tools::nest::Nest2dRunView>, view: &semio_plugin::ViewModel) -> semio_plugin::UiAssemblyResult<semio_plugin::ComponentTree> {
+    render_body_with_hover(body_key, document, config, transient, selection, &[], peer_held, run, view, false)
+}
+
+#[allow(clippy::too_many_arguments)]
+fn render_body_with_hover(body_key: &str, document: &Nest2dSnapshot, config: &Nest2dConfig, transient: &Nest2dTransient, selection: &[String], hovered: &[String], peer_held: &[String], run: Option<tools::nest::Nest2dRunView>, view: &semio_plugin::ViewModel, gesture_overlay: bool) -> semio_plugin::UiAssemblyResult<semio_plugin::ComponentTree> {
+    let held_projection = dispatch_commands::held_projection(document, transient);
+    let stock_preview = match (transient.drag_from.as_slice(), transient.drag_to.as_slice()) {
+        ([ax, ay], [bx, by]) => dispatch_commands::stock_resize(document, &transient.drag_keys, &transient.drag_linear_base, [*ax, *ay], [*bx, *by]),
+        _ => None,
+    };
+    let mut held_projection = held_projection;
+    if let (Some(projection), Some(preview)) = (&mut held_projection, &stock_preview) {
+        for sheet in &mut projection.sheets {
+            sheet.local = scene::bounds(&scene::stock_ring(&preview.stock[sheet.stock]));
+        }
+    }
+    let document = stock_preview.as_ref().unwrap_or(document);
+    let linear_frame = || dispatch_commands::linear_frame(document, run.as_ref().and_then(|run| run.linear.as_ref()));
     let locale = view.locale;
     let config = &armed(config, view.active_tool_id.as_deref());
+    let preview_rows = run.as_ref().map_or(&[][..], tools::nest::Nest2dRunView::displayed_rows);
     let built = match body_key {
         windows::layout::BODY => {
+            let linear_plan = match (document.rules.linear.as_ref(), transient.drag_from.as_slice(), transient.drag_to.as_slice()) {
+                (Some(_), [ax, ay], [bx, by]) if !transient.drag_keys.is_empty() =>
+                    operations::linear::linear_drag_preview(document, &transient.drag_keys, &transient.drag_linear_base, &transient.drag_linear_distances, [*ax, *ay], [*bx, *by]),
+                _ => None,
+            };
+            let staged = dispatch_commands::staged_tolerance(&transient.drag_linear_distances).is_some();
             let marks = Marks {
+                linear_staged: staged.then(|| transient.drag_keys.first().cloned()).flatten(),
+                linear_staged_origin: match transient.drag_from.as_slice() { [x, y] if staged => Some([*x, *y]), _ => None },
                 selected: keys(selection),
+                hovered: hovered.iter().cloned().collect(),
+                selected_ids: selection.iter().cloned().collect(),
+                outline_draft: match (transient.drag_from.as_slice(), transient.drag_to.as_slice()) {
+                    ([ax, ay], [bx, by]) => operations::stock::outline_drag(&transient.drag_keys, &transient.drag_linear_base, [*ax, *ay])
+                        .and_then(|drag| drag.preview(document, [*bx, *by])),
+                    _ => None,
+                },
                 held: keys(&transient.drag_keys),
                 peer_held: keys(peer_held),
-                drag: transient.drag_delta(),
-                preview: run.map(|run| if run.live.is_empty() { run.best } else { run.live }).unwrap_or_default(),
+                drag: if gesture_overlay && !staged { None } else { transient.drag_delta() },
+                preview: run.as_ref().map_or_else(Vec::new, |run| run.displayed_rows().to_vec()),
+                held_reservations: run.as_ref().map_or_else(BTreeSet::new, |run| run.held_reservations_in_targets.iter().cloned().collect()),
+                linear: linear_frame(),
+                linear_plan: linear_plan.as_ref(),
+                preview_faulty: run.as_ref().filter(|run| !run.live.is_empty()).map(|run| run.overlapping.iter().chain(run.conflicts.iter().flat_map(|conflict| conflict.instances.iter())).cloned().collect()).unwrap_or_default(),
+                projection: held_projection,
                 measure: transient.measure.chunks_exact(2).map(|pair| [pair[0], pair[1]]).collect(),
                 labels: config.show_labels,
-                handle: config.active_tool != tools::measure::TOOL_ID,
-                turned: transient.turning().map_or_else(Vec::new, |(pivot, from, to)| {
-                    let degrees = operations::turn_angle(document, &transient.drag_keys, scene::turn_degrees(pivot, from, to), config.snapping);
-                    operations::turned(document, &transient.drag_keys, degrees)
-                }),
+                handle: ![tools::measure::TOOL_ID, tools::add_part::TOOL_ID, tools::add_stock::TOOL_ID, tools::pin::TOOL_ID].contains(&config.active_tool.as_str())
+                    && (document.rules.linear.is_none() || config.active_tool == tools::transform::TOOL_ID),
+                turned: if gesture_overlay { Vec::new() } else { transient.turning().map_or_else(Vec::new, |(pivot, from, to)| {
+                    let rows = operations::targets(document, &transient.drag_keys);
+                    operations::turn_grabbed(document, &rows, scene::turn_degrees(pivot, from, to), config.snapping).1
+                }) },
                 drop: match transient.drop.as_slice() {
                     [x, y] => Some([*x, *y]),
                     _ => None,
@@ -90,18 +130,18 @@ pub fn render_body(body_key: &str, document: &Nest2dSnapshot, config: &Nest2dCon
             };
             windows::layout::render(document, config, &marks, locale)
         }
-        windows::parts::BODY => windows::parts::render(document, locale),
-        windows::stock::BODY => windows::stock::render(document, locale),
-        windows::report::BODY => windows::report::render(document, locale),
-        panels::artifact::BODY => panels::artifact::render(document, view),
-        panels::inspection::BODY => panels::inspection::render(document, selection, view),
+        windows::parts::BODY => windows::parts::render_live(document, preview_rows, selection, locale),
+        windows::stock::BODY => windows::stock::render_live(document, preview_rows, locale),
+        windows::report::BODY => windows::report::render_live(document, run.as_ref(), locale),
+        panels::artifact::BODY => panels::artifact::render_live(&dispatch_commands::displayed_document(document, run.as_ref().map_or(&[][..], tools::nest::Nest2dRunView::displayed_rows)), view, linear_frame().as_deref()),
+        panels::inspection::BODY => panels::inspection::render_live(&dispatch_commands::displayed_document(document, run.as_ref().map_or(&[][..], tools::nest::Nest2dRunView::displayed_rows)), selection, view, linear_frame().as_deref()),
         _ => return semio_plugin::built_text_to_component_tree(semio_ui_locale::Label::data(semio_plugin::surface_name(locale, "Unknown view", "Unbekannte Ansicht"))),
     };
     built.map(semio_plugin::built_to_component_tree)
 }
 
-fn rendered(body_key: &str, doc: &ArtifactView<'_, Nest2dSnapshot>, cfg: &ConfigView<'_, Nest2dConfig>, transient: &Nest2dTransient, selection: &[String], peer_held: &[String], view: &semio_plugin::ViewModel) -> semio_plugin::UiAssemblyResult<semio_plugin::ComponentTree> {
-    render_body(body_key, doc.snapshot, cfg.snapshot, transient, selection, peer_held, tools::nest::run_view(doc.original_tool_run()), view)
+fn rendered(body_key: &str, doc: &ArtifactView<'_, Nest2dSnapshot>, cfg: &ConfigView<'_, Nest2dConfig>, transient: &Nest2dTransient, selection: &[String], hovered: &[String], peer_held: &[String], view: &semio_plugin::ViewModel) -> semio_plugin::UiAssemblyResult<semio_plugin::ComponentTree> {
+    render_body_with_hover(body_key, doc.snapshot, cfg.snapshot, transient, selection, hovered, peer_held, tools::nest::run_view_for_revision(doc.original_tool_run(), doc.render_operation().map(|operation| operation.canonical_base_revision)), view, true)
 }
 
 impl ArtifactEditor for Nest2dEditor {
@@ -237,8 +277,17 @@ impl ArtifactEditor for Nest2dEditor {
         nest2d_command_id(command)
     }
 
+    fn interaction_live_ids(doc: &ArtifactView<'_, Self::Snapshot>, domain_id: &str, ids: &[String]) -> Option<Vec<String>> {
+        (domain_id == DOMAIN).then(|| panels::artifact::live_outline_targets(doc.snapshot, ids)).flatten()
+    }
+
     fn interaction_topology(doc: &ArtifactView<'_, Self::Snapshot>, _cfg: &ConfigView<'_, Self::Config>) -> Result<protocol::InteractionTopology, semio_framework_value::ValueError> {
-        Ok(panels::artifact::interaction_topology(doc.snapshot))
+        let revision = doc.render_operation().map(|operation| operation.canonical_base_revision);
+        let run = tools::nest::run_view_for_revision(doc.original_tool_run(), revision);
+        let preview = run.as_ref().map_or(&[][..], tools::nest::Nest2dRunView::displayed_rows);
+        let empty = BTreeSet::new();
+        let displayed = scene::preview_placements(doc.snapshot, preview, &empty, &empty);
+        Ok(panels::artifact::interaction_topology_with_placements(doc.snapshot, &displayed))
     }
 
     fn command_from_action(action: &str, args: &mut Option<DslValue>, original_fault: &mut Option<Fault>) -> Result<Self::Command, Fault> {
@@ -255,6 +304,10 @@ impl ArtifactEditor for Nest2dEditor {
             "delete-stock" => C::DeleteStock { id: arg_string(args, "id") },
             "change-stock" => C::ChangeStock { id: arg_string(args, "id"), field: arg_string(args, "field"), value: arg_string(args, "value") },
             "change-rules" => C::ChangeRules { field: arg_string(args, "field"), value: arg_string(args, "value") },
+            "place-part" => {
+                let coordinate = |key| arg_optional(args, key).filter(|value| !value.trim().is_empty());
+                C::PlacePart { id: arg_string(args, "id"), stock: arg_string(args, "stock"), sheet: arg_string(args, "sheet"), copy: coordinate("copy"), x: coordinate("x"), y: coordinate("y") }
+            }
             "move-placements" => C::MovePlacements { keys: arg_list(args, "keys"), dx: arg_f64(args, "dx", 0.0), dy: arg_f64(args, "dy", 0.0) },
             "nudge-left" => C::Nudge { direction: "left".into(), far: false },
             "nudge-left-far" => C::Nudge { direction: "left".into(), far: true },
@@ -295,6 +348,7 @@ impl ArtifactEditor for Nest2dEditor {
             "measure" => C::Measure { ax: arg_f64(args, "ax", 0.0), ay: arg_f64(args, "ay", 0.0), bx: arg_f64(args, "bx", 0.0), by: arg_f64(args, "by", 0.0) },
             "cancel-gesture" => C::CancelGesture,
             "canvasPointerDown" => C::CanvasPointerDown { x: arg_f64(args, "worldX", 0.0), y: arg_f64(args, "worldY", 0.0), shift: arg_bool(args, "shift", false), command: arg_bool(args, "ctrl", false) || arg_bool(args, "meta", false) },
+            "canvasPointerLeave" => C::CanvasPointerLeave,
             "canvasPointerMove" => C::CanvasPointerMove { x: arg_f64(args, "worldX", 0.0), y: arg_f64(args, "worldY", 0.0) },
             "canvasPointerUp" => C::CanvasPointerUp { x: arg_f64(args, "worldX", 0.0), y: arg_f64(args, "worldY", 0.0), cancelled: arg_bool(args, "cancelled", false) },
             "setCamera" => {
@@ -339,7 +393,7 @@ impl ArtifactEditor for Nest2dEditor {
         factory: "Nest2dRetainedCommandJobFactory",
         factory_type: Nest2dRetainedCommandJobFactory,
         contract: ToolExecutionContract::bounded_first_step(NEST_2D_RETAINED_RAW_BYTES, 4_096, 1, NEST_2D_RETAINED_OUTPUT_BYTES, 7_500),
-        tools: ["add-part", "delete-part", "change-part", "add-stock", "delete-stock", "change-stock", "change-rules", "move-placements", "nudge-left", "nudge-left-far", "nudge-right", "nudge-right-far", "nudge-up", "nudge-up-far", "nudge-down", "nudge-down-far", "rotate-placements", "rotate-left", "rotate-right", "mirror", "align-left", "align-right", "align-top", "align-bottom", "align-centre-x", "align-centre-y", "distribute-horizontal", "distribute-vertical", "compact", "fill-remaining", "duplicate", "unplace", "pin", "unpin", "pin-all", "unpin-all", "clear-unpinned", "select-next", "select-previous", "toggle-pin-on-drop", "toggle-snapping", "toggle-labels", "tool-transform", "tool-measure", "measure", "cancel-gesture", "canvasPointerDown", "canvasPointerMove", "canvasPointerUp", "setCamera", "canvasDragOver", "canvasDragLeave", "canvasDrop", "request-import", "import-document", "export-document", "export-report", "setActiveExample", "nest-start"]
+        tools: ["add-part", "delete-part", "change-part", "add-stock", "delete-stock", "change-stock", "change-rules", "place-part", "move-placements", "nudge-left", "nudge-left-far", "nudge-right", "nudge-right-far", "nudge-up", "nudge-up-far", "nudge-down", "nudge-down-far", "rotate-placements", "rotate-left", "rotate-right", "mirror", "align-left", "align-right", "align-top", "align-bottom", "align-centre-x", "align-centre-y", "distribute-horizontal", "distribute-vertical", "compact", "fill-remaining", "duplicate", "unplace", "pin", "unpin", "pin-all", "unpin-all", "clear-unpinned", "select-next", "select-previous", "toggle-pin-on-drop", "toggle-snapping", "toggle-labels", "tool-transform", "tool-measure", "measure", "cancel-gesture", "canvasPointerDown", "canvasPointerMove", "canvasPointerLeave", "canvasPointerUp", "setCamera", "canvasDragOver", "canvasDragLeave", "canvasDrop", "request-import", "import-document", "export-document", "export-report", "setActiveExample", "nest-start"]
     }
 
     fn handle(
@@ -354,12 +408,23 @@ impl ArtifactEditor for Nest2dEditor {
         let transient = Nest2dTransient::default();
         let selection = interaction.selection(DOMAIN).ids.clone();
         let config = armed(cfg.snapshot, view_state.and_then(|view| view.active_tool_id.as_deref()));
-        let session = Session { document: doc.snapshot, config: &config, transient: &transient, selection: &selection, window_id: view_state.and_then(|view| view.window_id.as_deref()), locale: view_state.map(|view| view.locale) };
+        let revision = doc.operation_optional().map(|operation| operation.canonical_base_revision);
+        let original_run = doc.original_tool_run();
+        let nest_run = tools::nest::active_kind(original_run.as_ref());
+        let run = tools::nest::run_view_for_revision(original_run, revision);
+        let preview = run.as_ref().map_or(&[][..], |run| {
+            if matches!(command, Nest2dEditorCommand::FillRemaining) {
+                revision.map_or(&[][..], |_| run.best.as_slice())
+            } else {
+                run.displayed_rows()
+            }
+        });
+        let session = Session { document: doc.snapshot, config: &config, transient: &transient, selection: &selection, preview, linear: run.as_ref().and_then(|run| run.linear.as_ref()), linear_provisional: run.as_ref().is_some_and(|run| run.linear_provisional), nest_run, window_id: view_state.and_then(|view| view.window_id.as_deref()), locale: view_state.map(|view| view.locale) };
         dispatch(command, &session).map(|outcome| outcome.emit)
     }
 
     fn render(body_key: &str, doc: &ArtifactView<'_, Self::Snapshot>, cfg: &ConfigView<'_, Self::Config>, view_state: &semio_plugin::ViewModel) -> semio_plugin::UiAssemblyResult<semio_plugin::ComponentTree> {
-        rendered(body_key, doc, cfg, &Nest2dTransient::default(), &[], &[], view_state)
+        rendered(body_key, doc, cfg, &Nest2dTransient::default(), &[], &[], &[], view_state)
     }
 
     fn peer_overlay_fingerprint(peers: &semio_plugin::PresencePeersView<'_, Self::Presence>) -> u64 {
@@ -376,7 +441,7 @@ impl ArtifactEditor for Nest2dEditor {
         interaction: &semio_plugin::app::InteractionView<'_>,
         _cx: &mut semio_plugin::StepContext<'_>,
     ) -> semio_plugin::OriginalRenderResult<semio_plugin::ComponentTree> {
-        rendered(body_key, doc, cfg, transient.snapshot, &interaction.selection(DOMAIN).ids, &[], view_state).map(Some).map_err(Into::into)
+        rendered(body_key, doc, cfg, transient.snapshot, &interaction.selection(DOMAIN).ids, &interaction.hover(DOMAIN, "pointer").ids, &[], view_state).map(Some).map_err(Into::into)
     }
 
     fn render_with_peers(
@@ -391,6 +456,6 @@ impl ArtifactEditor for Nest2dEditor {
         _cx: &mut semio_plugin::StepContext<'_>,
     ) -> semio_plugin::OriginalRenderResult<semio_plugin::ComponentTree> {
         let peer_held: Vec<String> = peers.iter().flat_map(|(_, presence)| presence.held.clone()).collect();
-        rendered(body_key, doc, cfg, transient.snapshot, &interaction.selection(DOMAIN).ids, &peer_held, view_state).map(Some).map_err(Into::into)
+        rendered(body_key, doc, cfg, transient.snapshot, &interaction.selection(DOMAIN).ids, &interaction.hover(DOMAIN, "pointer").ids, &peer_held, view_state).map(Some).map_err(Into::into)
     }
 }

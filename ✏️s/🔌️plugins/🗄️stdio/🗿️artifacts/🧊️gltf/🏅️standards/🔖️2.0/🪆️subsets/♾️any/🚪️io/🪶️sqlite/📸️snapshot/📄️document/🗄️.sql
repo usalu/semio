@@ -6,6 +6,7 @@ CREATE TABLE gltf_document (
  scene_index_low INTEGER CHECK(scene_index_low BETWEEN 0 AND 4294967295),
  extensions_id INTEGER REFERENCES gltf_json_value(id),
  extras_id INTEGER REFERENCES gltf_json_value(id),
+ omitted_opaque_glb_chunks INTEGER NOT NULL CHECK(omitted_opaque_glb_chunks IN (0,1)),
  CHECK((scene_index_high IS NULL)=(scene_index_low IS NULL))
 );
 CREATE TABLE gltf_asset (

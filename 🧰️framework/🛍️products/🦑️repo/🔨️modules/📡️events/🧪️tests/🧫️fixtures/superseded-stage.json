@@ -1,0 +1,33 @@
+{
+  "events": [
+    "first",
+    "staged",
+    "later"
+  ],
+  "cases": [
+    {
+      "name": "committed batch followed by a valid event",
+      "batchMatches": true,
+      "suffix": "valid",
+      "recovered": true
+    },
+    {
+      "name": "different staged batch followed by a valid event",
+      "batchMatches": false,
+      "suffix": "valid",
+      "recovered": false
+    },
+    {
+      "name": "committed batch followed by an incomplete record",
+      "batchMatches": true,
+      "suffix": "incomplete",
+      "recovered": false
+    },
+    {
+      "name": "committed batch followed by malformed JSON",
+      "batchMatches": true,
+      "suffix": "malformed",
+      "recovered": false
+    }
+  ]
+}

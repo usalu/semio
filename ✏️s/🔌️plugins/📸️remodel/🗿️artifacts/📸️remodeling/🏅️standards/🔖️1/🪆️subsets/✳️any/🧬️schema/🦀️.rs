@@ -14,6 +14,7 @@ use semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::sche
 use semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::FramePrior;
 use semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::Placement;
 use semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::RegionBox;
+use semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::{RemodelingComponentAssembly, ThumbnailBindingStore};
 
 //#region 🔖️StdioKinds
 /// 📥️ The stdio artifacts a remodeling document is read from.
@@ -100,6 +101,11 @@ pub struct RemodelingArtifact {
     pub placement: Placement,
     #[state(artifact)]
     pub region: Option<RegionBox>,
+    #[state(artifact)]
+    pub thumbnail_bindings: ThumbnailBindingStore,
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    #[state(artifact)]
+    pub component_assembly: Option<RemodelingComponentAssembly>,
 }
 //#endregion 🔖️Artifact
 
@@ -126,6 +132,8 @@ impl RemodelingArtifact {
             frame_priors: self.frame_priors.clone(),
             placement: self.placement.clone(),
             region: self.region.clone(),
+            thumbnail_bindings: self.thumbnail_bindings.clone(),
+            component_assembly: self.component_assembly.clone(),
         }
     }
 
@@ -144,6 +152,8 @@ impl RemodelingArtifact {
             frame_priors: snapshot.frame_priors,
             placement: snapshot.placement,
             region: snapshot.region,
+            thumbnail_bindings: snapshot.thumbnail_bindings,
+            component_assembly: snapshot.component_assembly,
         }
     }
 
@@ -161,6 +171,8 @@ impl RemodelingArtifact {
         self.frame_priors = snapshot.frame_priors;
         self.placement = snapshot.placement;
         self.region = snapshot.region;
+        self.thumbnail_bindings = snapshot.thumbnail_bindings;
+        self.component_assembly = snapshot.component_assembly;
     }
 }
 //#endregion 🔖️Conversions

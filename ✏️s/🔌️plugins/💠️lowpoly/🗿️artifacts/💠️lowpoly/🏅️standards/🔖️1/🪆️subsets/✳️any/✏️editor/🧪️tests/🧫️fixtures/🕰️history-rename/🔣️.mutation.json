@@ -1,0 +1,70 @@
+{
+  "before": {
+    "schema": "lowpoly.document",
+    "objects": [
+      {
+        "id": "history-object",
+        "name": "Original",
+        "mesh": null,
+        "meshContent": "",
+        "meshState": null,
+        "paintLayers": [],
+        "smoothShading": false,
+        "transform": {
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        }
+      }
+    ]
+  },
+  "mutation": {
+    "RenameObject": {
+      "id": "history-object",
+      "newName": "Revised"
+    }
+  },
+  "after": {
+    "schema": "lowpoly.document",
+    "objects": [
+      {
+        "id": "history-object",
+        "name": "Revised",
+        "mesh": null,
+        "meshContent": "",
+        "meshState": null,
+        "paintLayers": [],
+        "smoothShading": false,
+        "transform": {
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        }
+      }
+    ]
+  }
+}

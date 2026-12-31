@@ -13,6 +13,7 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "shell"))
 import shell
+import shear
 import stability
 import ties
 import visible
@@ -392,7 +393,10 @@ def slab(out, L, id, cells, y0, y1, finish=None, holes=(), open_below=False, ins
     else:
         plates = [("plate", (y0, parts["over"][1] if top else y1), "concrete", "slab", "rc")]
     for part, (a, b), mat, cat, cg in plates:
-        out.extend(surface(f"{id}-{part}", cells, R(a), R(b), mat, cat, holes=holes, inside=inside, ub=ub, cg=cg))
+        grown = [(R(x0 - shell.INNER), x1, R(z0 - shell.INNER), R(z1 + shell.INNER)) for x0, x1, z0, z1 in holes] if part == "core" else holes
+        out.extend(surface(f"{id}-{part}", cells, R(a), R(b), mat, cat, holes=grown, inside=inside, ub=ub, cg=cg))
+        if part == "core" and holes:
+            out.extend(surface(f"{id}-edge", grown, R(a), R(b), "concrete", "slab", holes=holes, inside=inside, ub=ub, cg="rc"))
     for n, (mat, own, kw) in enumerate(finish if top else ()):
         out.extend(surface(f"{id}-finish" + ("" if n == 0 else f"-{n + 1}"), own, R(parts["finish"][0]), R(y1), mat, "deck" if mat == "larch" else "floor" if mat == "screed" else "roof", holes=holes, inside=inside, ub=ub, bone="house", **kw))
 
@@ -776,6 +780,7 @@ def build(L):
                 glazing(o, L, wid, sd, pos, a0, a1, b0, b1, kind=kind, ub=key.startswith("up"))
 
     well = (*STAIR_X, WELL_Z0, STAIR_Z1)
+    well_core = (R(STAIR_X[0] - shell.INNER), STAIR_X[1], R(WELL_Z0 - shell.INNER), R(STAIR_Z1 + shell.INNER))
     gt = GLASS_T if L < 3 else 0.10
     zin = R(LOG_Z - 2 * gt - 0.014)
     tip = 15 - OUTER if layered else 15 - WALL
@@ -792,7 +797,8 @@ def build(L):
         parts = {part: (a, b) for part, a, b in shell.slab(CEIL0, FFL1)}
         o.extend(surface("floor-upper-under", [(4.4, 10.6, -3.0, 8.0)], *map(R, parts["under"]), "concrete", "slab", holes=[well], inside=True, ub=True, cg="rc"))
         for nm, r, a in (("back-span", (4.4, 10.6, -3.0, 8.0), R(parts["core"][0])), ("street", street, S), ("garden", garden, S)):
-            o.extend(surface(f"floor-upper-eps-{nm}", [r], a, R(parts["core"][1]), "eps", "eps", holes=[well], inside=True, ub=True, cg="eps"))
+            o.extend(surface(f"floor-upper-eps-{nm}", [r], a, R(parts["core"][1]), "eps", "eps", holes=[well_core], inside=True, ub=True, cg="eps"))
+        o.extend(surface("floor-upper-edge", [well_core], *map(R, parts["core"]), "concrete", "slab", holes=[well], inside=True, ub=True, cg="rc"))
         o.extend(surface("floor-upper-over", [upper], *map(R, parts["over"]), "concrete", "slab", holes=[well], inside=True, ub=True, cg="rc"))
         for mat, own, kw in finish:
             o.extend(surface("floor-upper-finish" if mat == "screed" else "loggia-deck", own, R(parts["finish"][0]), FFL1, mat, "floor" if mat == "screed" else "deck", holes=[well], inside=mat == "screed", ub=True, bone="house", **kw))
@@ -1879,6 +1885,7 @@ def main():
     """🖨️ Writes the full document and the probe copy."""
     doc, ms = document()
     doc["asset"]["structure"]["assumptions"].append(stability.note("twin-cantilever-house"))
+    shear.set_note(doc, "twin-cantilever-house")
     ties.set_ties(doc, "twin-cantilever-house")
     visible.keep_visible(doc)
     with open(os.path.join(HERE, "🔣️.json"), "w", encoding="utf-8") as f:

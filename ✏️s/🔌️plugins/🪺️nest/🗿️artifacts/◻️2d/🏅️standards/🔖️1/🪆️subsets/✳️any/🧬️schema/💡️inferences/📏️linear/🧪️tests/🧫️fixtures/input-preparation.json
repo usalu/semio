@@ -1,0 +1,25 @@
+{
+  "oldLength": 12,
+  "newLength": 20,
+  "sizes": [
+    4,
+    10,
+    4
+  ],
+  "warmDistances": [
+    2,
+    6
+  ],
+  "filledDistances": [
+    2,
+    13,
+    6
+  ],
+  "elements": 3,
+  "warmRows": 2,
+  "curvePoints": 2,
+  "creditsPerTurn": 1,
+  "indexRows": 3,
+  "occupancyRows": 2,
+  "totalRows": 14
+}

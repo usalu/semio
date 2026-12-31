@@ -4,6 +4,7 @@
   "documents": {
     "https://json.schemas.assets.semio-tech.com/framework/tool-run/schema.json": "🧰️framework/🔨️modules/⏯️tool-run/🧬️schema/🔣️.json",
     "semio.tool-run.original-tick-source": "🧰️framework/🔨️modules/⏯️tool-run/📽️tick/🔐️source/🧬️schema/🔣️.json",
+    "semio.tool-run.payload-source-identity.v1": "🧰️framework/🔨️modules/⏯️tool-run/📨️payload/🌊️stream/🧬️schema/source-identity.json",
     "semio.tool-run.payload-update.v1": "🧰️framework/🔨️modules/⏯️tool-run/📨️payload/🌊️stream/🧬️schema/🔣️.json",
     "semio.tool-run.presentation-seed": "🧰️framework/🔨️modules/⏯️tool-run/📊️progress/🪟️presentation/🌱️seed/🧬️schema/🔣️.json",
     "semio.tool-run.presentation-slot": "🧰️framework/🔨️modules/⏯️tool-run/📊️progress/🪟️presentation/🗃️slot/🧬️schema/🔣️.json",

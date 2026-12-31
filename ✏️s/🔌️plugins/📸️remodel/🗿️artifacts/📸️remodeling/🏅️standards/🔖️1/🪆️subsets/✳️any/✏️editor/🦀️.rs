@@ -33,7 +33,7 @@ use semio_s_artifact_remodel_remodeling_editor_kit::editor::remodeling::terminol
 use semio_s_artifact_remodel_remodeling_modes::editor::remodeling::transient;
 use semio_s_artifact_remodel_remodeling_modes::editor::remodeling::transient::RemodelingWindowTransient;
 use semio_s_artifact_remodel_remodeling_mutations::standards::v1::subsets::any::schema::mutations::RemodelingMutation;
-use semio_s_artifact_remodel_remodeling_io::standards::v1::subsets::any::io::{remodeling_camera_frame, remodeling_cursor_camera, remodeling_picked_camera, remodeling_step_camera, RemodelingDisplay};
+use semio_s_artifact_remodel_remodeling_io::standards::v1::subsets::any::io::{remodeling_camera_frame, remodeling_picked_camera, remodeling_step_camera, RemodelingDisplay};
 use semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::FrameRef;
 use semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::ImageAsset;
 use semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::MediaKind;
@@ -112,6 +112,18 @@ use action_bridge::*;
 mod retained_commands;
 use retained_commands::*;
 
+pub const PREPARE_GALLERY_PREVIEW: &str = "prepareGalleryPreview";
+#[path = "🖼️gallery-preview.rs"]
+mod gallery_preview;
+#[path = "🗓️gallery-preview.rs"]
+mod gallery_preview_schedule;
+#[path = "🗓️model-preview.rs"]
+mod model_preview_schedule;
+#[path = "🖼️gallery-command.rs"]
+mod gallery_command;
+use gallery_command::prepare_gallery_preview;
+pub use gallery_command::PrepareGalleryPreview;
+
 #[path = "🎛️artifact-editor/🦀️.rs"]
 mod artifact_editor;
 
@@ -144,6 +156,7 @@ use semio_s_artifact_remodel_remodeling_cmd_ingest::editor::remodeling::commands
 use semio_s_artifact_remodel_remodeling_cmd_ingest::editor::remodeling::commands::import_video_done;
 use semio_s_artifact_remodel_remodeling_cmd_ingest::editor::remodeling::commands::import_video_frame_payload;
 use semio_s_artifact_remodel_remodeling_cmd_ingest::editor::remodeling::commands::remove_stream;
+use semio_s_artifact_remodel_remodeling_cmd_ingest::editor::remodeling::commands::photos::{self, remove_photo, set_camera_position, set_camera_pose_mode, toggle_photo};
 use semio_s_artifact_remodel_remodeling_cmd_ingest::editor::remodeling::commands::set_stream_sync;
 use semio_s_artifact_remodel_remodeling_cmd_workflow::editor::remodeling::commands::apply_preset;
 use semio_s_artifact_remodel_remodeling_cmd_workflow::editor::remodeling::commands::clear_dense;
@@ -184,6 +197,7 @@ use semio_s_artifact_remodel_remodeling_cmd_view::editor::remodeling::commands::
 use semio_s_artifact_remodel_remodeling_cmd_view::editor::remodeling::commands::align::align_pick;
 use semio_s_artifact_remodel_remodeling_cmd_view::editor::remodeling::commands::align::align_scale;
 use semio_s_artifact_remodel_remodeling_cmd_view::editor::remodeling::commands::align::align_unit;
+use semio_s_artifact_remodel_remodeling_cmd_view::editor::remodeling::commands::set_export_option;
 use semio_s_artifact_remodel_remodeling_cmd_view::editor::remodeling::commands::align::align_ground;
 use semio_s_artifact_remodel_remodeling_cmd_view::editor::remodeling::commands::align::reset_placement;
 use semio_s_artifact_remodel_remodeling_cmd_view::editor::remodeling::commands::align::set_placement;

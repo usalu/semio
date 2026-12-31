@@ -13,7 +13,9 @@ use semio_plugin::app::{ArtifactDownloadOutput, ArtifactOutputChunks};
 use semio_plugin::retained_command::{ArtifactCommandInputs, ArtifactCommandWork, ArtifactCommandWorkStep, ArtifactRetainedCommandJob, ArtifactRetainedCommandPayload};
 use semio_plugin::{EditorApp, Fault, FaultCode, FaultOrigin};
 use semio_s_artifact_remodel_remodeling_mesh_export::editor::remodeling::mesh_files::{mesh_file_options, mesh_file_size_estimate, mesh_texture_edge, mesh_texture_fit, MeshFileError, MeshFileFormat, MeshFileMesh, MeshFileOptions, MeshFileTransform, MeshFileWriter, MeshTexture, MeshTextureMime, MeshTextureScaler};
-use semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::{remodeling_durable_chunk, ByteBuffer, Float32Buffer, RemodelingSnapshot, REMODELING_DOCUMENT_SCHEMA, SPARSE_COLOURS_ASSET_ID, SPARSE_COLOURS_MIME};
+use semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::{remodeling_durable_chunk, ByteBuffer, Float32Buffer, RemodelingSnapshot, REMODELING_DOCUMENT_SCHEMA, DENSE_COLOURS_ASSET_ID, SPARSE_COLOURS_ASSET_ID, SPARSE_COLOURS_MIME};
+use semio_s_artifact_remodel_remodeling_mesh_export::editor::remodeling::mesh_files::mesh_file_pose;
+use semio_s_artifact_remodel_remodeling_session::editor::remodeling::reconstruction_session::{colmap_views, ColmapViewsError};
 use std::mem::size_of;
 
 type App = EditorApp<RemodelingPlayApp>;
@@ -31,7 +33,7 @@ const WRITE_ITEMS: usize = 4096;
 /// 📤️ Page operations performed before the turn yields.
 const PAGE_OPERATIONS: usize = 64;
 /// 🖼️ Texture scaling units performed before the turn yields.
-const SCALE_UNITS: usize = 64;
+const SCALE_UNITS: usize = 1;
 
 /// ⚖️ The export runs in resumable turns and may produce one whole segmented download.
 pub fn contract() -> ToolExecutionContract {
@@ -123,8 +125,8 @@ enum CloudColours<'a> {
     None,
 }
 
-/// 🔭️ The reconstructed cloud: the dense one when it has points, else the sparse one.
-fn cloud<'a>(snapshot: &'a RemodelingSnapshot) -> Option<(CloudPoints<'a>, CloudColours<'a>)> {
+/// 🔭️ The reconstructed cloud: the dense one when it has points and the file is not sparse by nature, else the sparse one.
+fn cloud<'a>(snapshot: &'a RemodelingSnapshot, sparse_only: bool) -> Option<(CloudPoints<'a>, CloudColours<'a>)> {
     let points = |buffer: &'a Float32Buffer| match buffer {
         Float32Buffer::Inline { values } => (!values.is_empty()).then_some(CloudPoints::Values(values)),
         Float32Buffer::Content { content_id, chunk_count } => snapshot
@@ -133,21 +135,37 @@ fn cloud<'a>(snapshot: &'a RemodelingSnapshot) -> Option<(CloudPoints<'a>, Cloud
             .filter(|artifact| artifact.kind == "sparse" && *chunk_count != 0 && artifact.chunks.len() as u64 == *chunk_count)
             .map(|artifact| CloudPoints::Leaves(&artifact.chunks)),
     };
-    let dense = snapshot.results.dense.as_ref().and_then(|cloud| Some((points(&cloud.positions)?, cloud.colors.as_ref().map_or(CloudColours::None, |colors| CloudColours::Bytes(&colors.0)))));
-    dense.or_else(|| {
+    let stored = |id: &str| {
+        snapshot
+            .assets
+            .get(id)
+            .and_then(|handle| snapshot.durable_artifacts.get(&handle.child_id))
+            .filter(|artifact| artifact.kind == "image" && artifact.mime.as_deref() == Some(SPARSE_COLOURS_MIME))
+            .map_or(CloudColours::None, |artifact| CloudColours::Leaves(&artifact.chunks))
+    };
+    let dense = snapshot.results.dense.as_ref().and_then(|cloud| Some((points(&cloud.positions)?, cloud.colors.as_ref().map_or_else(|| stored(DENSE_COLOURS_ASSET_ID), |colors| CloudColours::Bytes(&colors.0)))));
+    dense.filter(|_| !sparse_only).or_else(|| {
         let sparse = snapshot.results.sparse.as_ref()?;
         let positions = points(&sparse.points)?;
         let colours = match &sparse.colors {
             Some(colors) => CloudColours::Bytes(&colors.0),
-            None => snapshot
-                .assets
-                .get(SPARSE_COLOURS_ASSET_ID)
-                .and_then(|handle| snapshot.durable_artifacts.get(&handle.child_id))
-                .filter(|artifact| artifact.kind == "image" && artifact.mime.as_deref() == Some(SPARSE_COLOURS_MIME))
-                .map_or(CloudColours::None, |artifact| CloudColours::Leaves(&artifact.chunks)),
+            None => stored(SPARSE_COLOURS_ASSET_ID),
         };
         Some((positions, colours))
     })
+}
+
+/// 📍️ Gives a COLMAP file the recovered cameras in its own coordinates; other files have none.
+fn posed(writer: MeshFileWriter, snapshot: &RemodelingSnapshot, options: MeshFileOptions) -> Result<MeshFileWriter, OriginalTurnFailure> {
+    if options.format != MeshFileFormat::ColmapZip {
+        return Ok(writer);
+    }
+    let refusal = |error| match error {
+        ColmapViewsError::NoCameras => refused("remodeling.mesh-file.no-cameras", "there are no recovered cameras to export"),
+        error => refused("remodeling.mesh-file.invalid", error.to_string()),
+    };
+    let (cameras, images) = colmap_views(snapshot, |position, rotation| mesh_file_pose(&options, position, rotation).unwrap_or((position, rotation))).map_err(refusal)?;
+    Ok(writer.with_poses(&cameras, &images))
 }
 
 /// 📦️ The mounted mesh file producer: the source index, the copied mesh, the writer and the output pages.
@@ -229,7 +247,7 @@ impl MeshFileWork {
         self.edge = mesh_texture_edge(&command.texture).ok_or_else(unknown)?;
         self.options = Some(options);
         cx.consume_fuel(1);
-        self.enter(if matches!(options.format, MeshFileFormat::PlyCloud | MeshFileFormat::Las) { Stage::Cloud } else { Stage::Index });
+        self.enter(if matches!(options.format, MeshFileFormat::PlyCloud | MeshFileFormat::Las | MeshFileFormat::ColmapZip) { Stage::Cloud } else { Stage::Index });
         Ok(())
     }
 
@@ -266,7 +284,8 @@ impl MeshFileWork {
     /// ☁️ Copies points, then colours, a bounded number per turn.
     fn advance_cloud(&mut self, snapshot: &RemodelingSnapshot, cx: &mut StepContext<'_>) -> Result<(), OriginalTurnFailure> {
         let lost = || ValueError::literal(ValueRefusalKind::InvariantViolated, "mesh file export lost its stored point cloud");
-        let (points, colours) = cloud(snapshot).ok_or_else(|| refused("remodeling.mesh-file.no-cloud", "there is no point cloud to export"))?;
+        let sparse_only = self.options()?.format == MeshFileFormat::ColmapZip;
+        let (points, colours) = cloud(snapshot, sparse_only).ok_or_else(|| refused("remodeling.mesh-file.no-cloud", "there is no point cloud to export"))?;
         if self.totals == [0; 4] {
             let count = match points {
                 CloudPoints::Values(values) => values.len() / 3,
@@ -410,7 +429,7 @@ impl MeshFileWork {
         } else {
             let source = self.index.source(original, snapshot.mesh_export_texture());
             let (vertices, triangles) = (source.vertices(), source.indices() / 3);
-            let textured = matches!(self.options()?.format, MeshFileFormat::ObjZip | MeshFileFormat::Glb) && source.has_uvs();
+            let textured = self.options()?.format.is_textured() && source.has_uvs();
             let bytes = if textured { source.texture_len() } else { 0 };
             let size = snapshot.mesh_export_texture().map(|texture| (texture.width, texture.height));
             let shrunk = size.zip(self.edge).filter(|(size, edge)| textured && size.0.max(size.1) > *edge);
@@ -445,7 +464,7 @@ impl MeshFileWork {
         if vertices == 0 || triangles == 0 {
             return Err(empty());
         }
-        let textured = matches!(self.options()?.format, MeshFileFormat::ObjZip | MeshFileFormat::Glb);
+        let textured = self.options()?.format.is_textured();
         let (count, next) = match self.stage {
             Stage::Positions => (vertices, Stage::Normals),
             Stage::Normals => (if source.has_normals() { vertices } else { 0 }, Stage::Uvs),
@@ -516,7 +535,7 @@ impl MeshFileWork {
         Ok(())
     }
 
-    fn advance_write(&mut self, cx: &mut StepContext<'_>) -> Result<(), OriginalTurnFailure> {
+    fn advance_write(&mut self, snapshot: &RemodelingSnapshot, cx: &mut StepContext<'_>) -> Result<(), OriginalTurnFailure> {
         if let Some(writer) = self.writer.as_mut() {
             if writer.step(WRITE_ITEMS) {
                 let writer = self.writer.take().ok_or_else(|| ValueError::invariant("mesh file writer is absent"))?;
@@ -530,7 +549,12 @@ impl MeshFileWork {
                 self.enter(Stage::Pages);
             }
         } else {
-            let writer = MeshFileWriter::new(std::mem::take(&mut self.mesh), self.options()?).map_err(unwritable)?;
+            let options = self.options()?;
+            let writer = match MeshFileWriter::new_retaining_mesh(std::mem::take(&mut self.mesh), options) {
+                Ok(writer) => writer,
+                Err((error, mesh)) => { self.mesh = mesh; return Err(unwritable(error)); }
+            };
+            let writer = posed(writer, snapshot, self.options()?)?;
             (self.name, self.mime) = (writer.file_name(), writer.mime());
             self.writer = Some(writer);
         }
@@ -657,7 +681,7 @@ impl ArtifactCommandWork<App> for MeshFileWork {
             Stage::Cloud | Stage::CloudColours => self.advance_cloud(input.snapshot, cx)?,
             Stage::Index => self.advance_index(input.snapshot, cx)?,
             Stage::Scale => self.advance_scale(cx)?,
-            Stage::Write => self.advance_write(cx)?,
+            Stage::Write => self.advance_write(input.snapshot, cx)?,
             Stage::Pages => self.advance_pages(cx)?,
             Stage::Publish => {
                 if let Some(download) = self.publish(cx)? {

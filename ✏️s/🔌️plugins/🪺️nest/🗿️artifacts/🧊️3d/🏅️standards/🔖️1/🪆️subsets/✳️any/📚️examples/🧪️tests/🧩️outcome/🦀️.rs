@@ -1,7 +1,7 @@
 //! 🎯️ Every bundled example against its committed outcome, computed by the artifact's own packing report.
 
 use crate::io::export::{placed_items, report};
-use crate::editor::nest3d::tools::nest::session::Nest3dNestSession;
+use semio_s_artifact_nest_3d_run::nest::session::Nest3dNestSession;
 use crate::schema::snapshot::Nest3dSnapshot;
 
 /// 🔢️ Far more work units than any example needs to place its last copy.

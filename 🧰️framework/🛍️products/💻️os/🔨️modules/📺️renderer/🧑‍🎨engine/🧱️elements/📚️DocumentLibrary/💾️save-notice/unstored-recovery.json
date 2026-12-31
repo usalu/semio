@@ -1,0 +1,16 @@
+{
+  "save": [
+    {
+      "result": "saved",
+      "accepted": true
+    },
+    {
+      "result": "failed",
+      "accepted": false
+    },
+    {
+      "result": "too-large",
+      "accepted": false
+    }
+  ]
+}

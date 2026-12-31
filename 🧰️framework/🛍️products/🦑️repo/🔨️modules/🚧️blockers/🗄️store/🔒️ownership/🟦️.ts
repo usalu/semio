@@ -4,7 +4,10 @@ import {physicalLockBackendV1} from "../../../../../../🔨️modules/🏃️pro
 
 const SUFFIX=".lock",RETRY_MILLISECONDS=20;
 export type Interrupt={cancelled?():boolean};
-export class StoreError extends Error{constructor(readonly code:"duplicate"|"corrupt"|"too-large"|"cancelled"|"invalid"|"io",message:string){super(message);this.name="StoreError";}}
+export class StoreError extends Error{
+ declare readonly code:"duplicate"|"corrupt"|"too-large"|"cancelled"|"invalid"|"io";
+ constructor(code:StoreError["code"],message:string){super(message);this.code=code;this.name="StoreError";}
+}
 
 const exists=(path:string):boolean=>{try{lstatSync(path);return true;}catch(error){if((error as NodeJS.ErrnoException).code==="ENOENT")return false;throw error;}};
 const pause=(milliseconds:number):void=>{Atomics.wait(new Int32Array(new SharedArrayBuffer(4)),0,0,milliseconds);};

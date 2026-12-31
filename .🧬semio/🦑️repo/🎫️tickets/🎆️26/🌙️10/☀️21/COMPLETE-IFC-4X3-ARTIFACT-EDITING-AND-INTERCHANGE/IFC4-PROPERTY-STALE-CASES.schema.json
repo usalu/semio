@@ -1,0 +1,35 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "array",
+  "minItems": 2,
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "locale",
+      "original",
+      "draft",
+      "stale"
+    ],
+    "properties": {
+      "locale": {
+        "enum": [
+          "en",
+          "de"
+        ]
+      },
+      "original": {
+        "type": "string",
+        "minLength": 1
+      },
+      "draft": {
+        "type": "string",
+        "minLength": 1
+      },
+      "stale": {
+        "type": "string",
+        "minLength": 1
+      }
+    }
+  }
+}

@@ -29,6 +29,13 @@ semio-s-artifact-remodel-remodeling-mut-results = { workspace = true }
 serde = { workspace = true }
 
 [dev-dependencies]
+semio-framework-value-clone-source-testing = { path = "../../../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/🧬️retained-clone/🔗️source/🧪️testing/📦️packages/🦀️rust" }
+semio-framework-value-testing-effect-bank = { path = "../../../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/🧪️testing/📥️admission/🎟️effect/📦️packages/🦀️rust" }
+semio-framework-value-testing-allocator = { path = "../../../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/🧪️testing/💾️allocator/📦️packages/🦀️rust" }
+semio-framework-value-control-contract = { path = "../../../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/🎟️control/🧬️contract/📦️packages/🦀️rust" }
+png = "0.17.16"
+semio-s-artifact-remodel-remodeling-io = { workspace = true }
+serde_json = { workspace = true }
 semio-framework-async-macros = { workspace = true }
 semio-framework-diagnostic = { workspace = true }
 semio-os-kernel = { workspace = true, features = ["protocol-laws", "mutation-testing"] }

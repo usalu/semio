@@ -139,6 +139,8 @@ impl<V: ArtifactViewer> ArtifactApp for ViewerApp<V> {
     fn register_tool_job_factories(registry: &mut ArtifactToolFactoryRegistry<'_, Self>) -> Result<(), Fault> {
         V::register_tool_job_factories(registry)
     }
+    fn command_reads_child_content(verb: &str) -> bool { V::command_reads_child_content(verb) }
+    fn tool_run_child_input_key(tool_id: &str, snapshot: &Self::Snapshot) -> Option<[u8; 32]> { V::tool_run_child_input_key(tool_id, snapshot) }
     fn tool_run_blocker(tool_id: &str, snapshot: &Self::Snapshot) -> Option<semio_ui_locale::LocalizedLabel> {
         V::tool_run_blocker(tool_id, snapshot)
     }

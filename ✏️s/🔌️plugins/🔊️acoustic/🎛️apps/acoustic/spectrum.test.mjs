@@ -2,11 +2,12 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { createSpectrumController } from "./spectrum.mjs";
 
-function harness() {
+function harness(kind) {
   const renders = [], workers = [], states = [];
   const channels = [new Float32Array([1, 0]), new Float32Array([0.5, 0])];
   const impulse = { sampleRate: 48000, getChannelData: (index) => channels[index] };
   const spectrum = createSpectrumController({
+    kind,
     onChange: (value) => states.push(value),
     render: (...args) => new Promise((resolve, reject) => renders.push({ args, resolve, reject })),
     workerFactory: () => {
@@ -68,4 +69,14 @@ test("completed spectrum retires its worker and exposes its result", async () =>
   workers[0].send({ type: "result", result });
   assert.deepEqual(spectrum.value(), { status: "complete", progress: 1, result });
   assert.equal(workers[0].terminated, true);
+});
+
+test("correlation sends the earliest audible direct arrival to the analysis worker", async () => {
+  const { impulse, renders, spectrum, workers } = harness("correlation");
+  const start = spectrum.start([{ direct: { delay: 0.081 } }, { direct: { delay: 0.012 } }], []);
+  renders[0].resolve(impulse);
+  await start;
+  assert.equal(workers[0].input.kind, "correlation");
+  assert.equal(workers[0].input.onsetSeconds, 0.012);
+  spectrum.cancel();
 });

@@ -1,0 +1,20 @@
+[
+  {
+    "name": "little.tif",
+    "source": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🖼️tiff/🏅️standards/🔖️6.0/🪆️subsets/🧾️document/🧪️tests/🧫️fixtures/🧭️change-byte-order/⬅️before.tif",
+    "declared": "image/x-tiff",
+    "expected": "image/tiff"
+  },
+  {
+    "name": "big.tif",
+    "source": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🖼️tiff/🏅️standards/🔖️6.0/🪆️subsets/🧾️document/🧪️tests/🧫️fixtures/🧭️change-byte-order/➡️after.tif",
+    "declared": "image/x-tiff",
+    "expected": "image/tiff"
+  },
+  {
+    "name": "opaque.bmp",
+    "source": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🪟️bmp/🏅️standards/🔖️v3/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️canonical-byte-authority/rgba8-opaque-direct-rgb24.bmp",
+    "declared": "image/x-ms-bmp",
+    "expected": "image/bmp"
+  }
+]

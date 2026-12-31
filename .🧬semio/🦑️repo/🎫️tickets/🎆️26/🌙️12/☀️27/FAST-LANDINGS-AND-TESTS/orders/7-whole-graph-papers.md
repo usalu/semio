@@ -1,0 +1,4 @@
+- Two landings: first the new folder `🕸️graph/🔄️refresh` (3 files), then `🕸️graph/🟦️.ts` when every machine has it.
+- Tests, shared turn of 06:28 (`~/.local/share/semio/light-turns/shared/shared-1798694536-66f6.log`), 4 files: 2 green, 2 red with 3 cases. All three are live's own by reading (lean-builds, 06:32): `wave-upload` looks for `uploader?.wave(row)`, live has `uploader.wave(row)`; `wanted/server` expects 25 minutes, live's schema says 45 since 30 December, 03:00. The live side of both files is queued as formal proof.
+- Afterwards on live: `graph/refresh/tests/🟦️.ts`, `sidecar/tests/graph/crowded-swap/🟦️.ts`, `graph-state/wanted/tests/server/🟦️.ts`.
+- Open: types (joint check 38), would-promote.

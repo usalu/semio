@@ -1,0 +1,29 @@
+[
+  {
+    "axis": "x",
+    "value": 8,
+    "expected": [
+      8,
+      2,
+      3
+    ]
+  },
+  {
+    "axis": "y",
+    "value": -4,
+    "expected": [
+      1,
+      -4,
+      3
+    ]
+  },
+  {
+    "axis": "z",
+    "value": 0,
+    "expected": [
+      1,
+      2,
+      0
+    ]
+  }
+]

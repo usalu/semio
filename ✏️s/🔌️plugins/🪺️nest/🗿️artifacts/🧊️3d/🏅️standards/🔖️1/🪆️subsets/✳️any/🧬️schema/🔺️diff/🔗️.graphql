@@ -1,13 +1,14 @@
 # 🔺️ The sparse delta of one s.nest.nest3d mutation. Placement ids are partId#copy.
 
-type Nest3dPartPatch { row: Part3d }
+type Nest3dPartPatch { row: Part3d shape: Shape3d metadata: PartMetadata3d quantity: Long preserveQuantity: Boolean preserveMetadata: Boolean }
 type Nest3dPartsRemoval { id: String! index: Long! }
 type Nest3dPartsInsertion { index: Long! row: Part3d! }
 type Nest3dPartsRelocation { id: String! from: Long! to: Long! }
 type Nest3dPartsModification { id: String! patch: Nest3dPartPatch! }
 type Nest3dPartsDelta { removed: [Nest3dPartsRemoval!]! inserted: [Nest3dPartsInsertion!]! moved: [Nest3dPartsRelocation!]! modified: [Nest3dPartsModification!]! }
 
-type Nest3dContainerPatch { row: Container3d }
+type Nest3dObstaclePatch { id: String! before: String replacement: Obstacle }
+type Nest3dContainerPatch { obstacles: [Nest3dObstaclePatch!] row: Container3d shape: ContainerShape3d metadata: ContainerMetadata3d meshScale: [Float!] quantity: Long preserveQuantity: Boolean preserveMetadata: Boolean }
 type Nest3dContainersRemoval { id: String! index: Long! }
 type Nest3dContainersInsertion { index: Long! row: Container3d! }
 type Nest3dContainersRelocation { id: String! from: Long! to: Long! }
@@ -21,9 +22,35 @@ type Nest3dPlacementsRelocation { id: String! from: Long! to: Long! }
 type Nest3dPlacementsModification { id: String! patch: Nest3dPlacementPatch! }
 type Nest3dPlacementsDelta { removed: [Nest3dPlacementsRemoval!]! inserted: [Nest3dPlacementsInsertion!]! moved: [Nest3dPlacementsRelocation!]! modified: [Nest3dPlacementsModification!]! }
 
+type Nest3dReservationPatch { row: PlacementKey }
+type Nest3dReservationsRemoval { id: String! index: Long! }
+type Nest3dReservationsInsertion { index: Long! row: PlacementKey! }
+type Nest3dReservationsRelocation { id: String! from: Long! to: Long! }
+type Nest3dReservationsModification { id: String! patch: Nest3dReservationPatch! }
+type Nest3dReservationsDelta { removed: [Nest3dReservationsRemoval!]! inserted: [Nest3dReservationsInsertion!]! moved: [Nest3dReservationsRelocation!]! modified: [Nest3dReservationsModification!]! }
+
+type Rules3dClearanceEdit { expected: Float! replacement: Float! }
+type Rules3dObjectiveEdit { expected: Objective3d! replacement: Objective3d! }
+type Rules3dMinSupportRatioEdit { expected: Float! replacement: Float! }
+type Rules3dGravityEdit { expected: Boolean! replacement: Boolean! }
+type Rules3dLifoUnloadEdit { expected: Boolean! replacement: Boolean! }
+type Rules3dNoInterlockingEdit { expected: Boolean! replacement: Boolean! }
+type Rules3dCavityNestingEdit { expected: Boolean! replacement: Boolean! }
+type Rules3dWorkLimitEdit { expected: Long replacement: Long }
+type Rules3dSeedEdit { expected: Long! replacement: Long! }
+type Rules3dTargetVolumeEdit { expected: Float replacement: Float }
+type Rules3dSearchLanesEdit { expected: Long replacement: Long }
+type Rules3dStallRoundsEdit { expected: Long replacement: Long }
+type Rules3dBalanceEdit { expected: Balance replacement: Balance }
+type Rules3dBalanceXEdit { expected: Float! replacement: Float! }
+type Rules3dBalanceYEdit { expected: Float! replacement: Float! }
+union Rules3dEdit = Rules3dClearanceEdit | Rules3dObjectiveEdit | Rules3dMinSupportRatioEdit | Rules3dGravityEdit | Rules3dLifoUnloadEdit | Rules3dNoInterlockingEdit | Rules3dCavityNestingEdit | Rules3dWorkLimitEdit | Rules3dSeedEdit | Rules3dTargetVolumeEdit | Rules3dSearchLanesEdit | Rules3dStallRoundsEdit | Rules3dBalanceEdit | Rules3dBalanceXEdit | Rules3dBalanceYEdit
+type Rules3dPatch { edits: [Rules3dEdit!]! }
+
 type Nest3dDiff {
-  rules: Rules3d
+  rules: Rules3dPatch
   parts: Nest3dPartsDelta!
   containers: Nest3dContainersDelta!
   placements: Nest3dPlacementsDelta!
+  waitingReservations: Nest3dReservationsDelta!
 }

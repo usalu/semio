@@ -1,11 +1,12 @@
 // 🫗️ Dismiss and a new run while the preview of a finished run is still being released.
 
 //#region 🫗️Release
+use super::*;
 use crate::editor::remodeling::unit_tests::context::{host_turn, run_presence};
 
-/// 🔎️ The keys of the attempt rows in a projected Run body.
+/// 🔎️ The keys of the folded log rows in a projected Run body.
 fn attempt_rows(node: &serde_json::Value, rows: &mut Vec<String>) {
-    if let Some(key) = node["key"].as_str().filter(|key| key.contains(".trace.")) {
+    if let Some(key) = node["key"].as_str().filter(|key| key.contains(".details.")) {
         rows.push(key.to_string());
     }
     match node {
@@ -15,7 +16,7 @@ fn attempt_rows(node: &serde_json::Value, rows: &mut Vec<String>) {
     }
 }
 
-/// 🗒️ The attempt rows the Run panel lists now.
+/// 🗒️ The folded log rows the Run panel holds now.
 async fn listed_attempts(app: &mut RemodelingApp) -> Vec<String> {
     let mut rows = Vec::new();
     attempt_rows(&render_json(app, semio_plugin::FRAMEWORK_TOOL_RUN_BODY_KEY).await, &mut rows);
@@ -28,29 +29,25 @@ fn releasing(app: &RemodelingApp) -> bool {
     app.0.tool_runs.released_traces.iter().any(Option::is_some)
 }
 
-/// ⚖️ LAW: after finalize the preview is released in the background and the panel keeps its attempts; Dismiss pressed while
+/// ⚖️ LAW: after finalize the preview is released in the background and the panel keeps its log; Dismiss pressed while
 /// that is still going on is answered within a few turns and removes the run; a new run starts without waiting for the
 /// release, and an aborted one is dismissed as before; in the end nothing is left to release.
 #[semio_framework_async_macros::async_test]
 async fn a_dismiss_during_release_answers_at_once_and_a_new_run_starts() {
     let mut app = imported_app().await;
     start_reconstruction(&mut app).await;
-    let complete = pump_run(&mut app, "the run rests", |run| matches!(run.state.wire_name(), "complete" | "faulted")).await;
-    assert_eq!(complete.state.wire_name(), "complete", "{complete:?}");
-    settle(&mut app, "the completed run").await;
+    let applied = pump_run(&mut app, "the run is applied", |run| matches!(run.state.wire_name(), "finalized" | "faulted")).await;
+    assert_eq!(applied.state.wire_name(), "finalized", "{applied:?}");
     let records = app.0.tool_runs.trace().expect("trace").len();
     let attempts = listed_attempts(&mut app).await;
-    assert!(records > 0 && !attempts.is_empty(), "the finished run lists attempts");
-    let arguments = run_arguments(&mut app).await;
-    run_action(&mut app, semio_framework_tool_run::TOOL_RUN_FINALIZE_ACTION_ID, arguments).await;
-    pump_run(&mut app, "finalize settles", |run| run.state.wire_name() == "finalized").await;
+    assert!(!attempts.is_empty(), "the finished run keeps its log folded away");
     let mut waited = 0_usize;
     while !releasing(&app) {
         assert!(waited < 10_000, "the release of {records} records never began, or ended before it could be seen");
         waited += 1;
         host_turn(&mut app).await;
     }
-    assert_eq!(listed_attempts(&mut app).await, attempts, "the panel keeps its attempts");
+    assert_eq!(listed_attempts(&mut app).await, attempts, "the panel keeps its log");
     assert!(app.0.tool_runs.steps().is_some(), "and its messages");
     assert!(releasing(&app), "Dismiss must meet a release that is still going on");
 

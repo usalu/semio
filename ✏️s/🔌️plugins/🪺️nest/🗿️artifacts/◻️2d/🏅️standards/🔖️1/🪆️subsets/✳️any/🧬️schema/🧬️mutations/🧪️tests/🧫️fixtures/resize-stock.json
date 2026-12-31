@@ -1,0 +1,8 @@
+{
+  "initial": {"width": 100, "height": 80},
+  "resize": {"width": 120, "height": 60},
+  "concurrent": {"width": 90, "height": 80},
+  "invalid": {"width": 0, "height": 80},
+  "quantity": 3,
+  "label": "Reclaimed panel"
+}

@@ -46,21 +46,20 @@ pub struct ReconstructionEngine {
     pub track_alignment: Option<TrackAlignmentPreparation>,
 
     pub sfm: Option<semio_s_artifact_remodel_remodeling_sfm::editor::remodeling::engine::sfm::IncrementalSfm>,
-    pub(super) seed_pair_preparation: Option<semio_s_artifact_remodel_remodeling_sfm::editor::remodeling::engine::sfm::SeedPairPreparation>,
-    pub(super) registration_preparation: Option<semio_s_artifact_remodel_remodeling_sfm::editor::remodeling::engine::sfm::RegistrationPreparation>,
+    /// 🪜️ Places the cameras: seed, next best view, partial models and the repair after the cleanups.
+    pub(super) pose_solver: Option<semio_s_artifact_remodel_remodeling_sfm::editor::remodeling::engine::sfm::CameraSolver>,
     pub(super) bundle_preparation: Option<semio_s_artifact_remodel_remodeling_sfm::editor::remodeling::engine::sfm::BundlePreparation>,
-    /// 🎯️ A bundle adjustment in flight, [`BUNDLE_TERMS_PER_STEP`] terms per step: the local one
-    /// after each registration and the global passes of the bundle stage.
+    /// 🎯️ A global adjustment of the bundle stage in flight, [`BUNDLE_TERMS_PER_STEP`] terms per step.
     pub(super) bundle_iterations: Option<semio_s_artifact_remodel_remodeling_sfm::editor::remodeling::engine::sfm::BundleAdjustment>,
     pub(super) finalization_preparation: Option<FinalizationPreparation>,
     pub(super) lens_preparation: Option<semio_s_artifact_remodel_remodeling_sfm::editor::remodeling::engine::sfm::LensEstimatePreparation>,
     pub(super) lens_estimates: Option<Vec<StreamLens>>,
+    /// 📶️ Pictures the pose estimation has settled.
     pub pose_cursor: usize,
-    /// 🧭️ Frames to register after the seed pair, in registration order (outwards from the seed).
-    pub(super) registration_order: Vec<usize>,
     pub(super) ba_substep: usize,
     pub reconstruction: Option<semio_s_artifact_remodel_remodeling_sfm::editor::remodeling::engine::sfm::Reconstruction>,
     pub observations: Vec<(usize, usize, [f64; 2])>,
+    pub(super) quality_invalid_point: Option<usize>,
     pub(super) motion_preparation: Option<remodeling_motion::MotionPreparation>,
     pub(super) motion_tracks: Vec<MotionTrack>,
     pub dense_camera_indices: Vec<usize>,
@@ -74,6 +73,7 @@ pub struct ReconstructionEngine {
     /// 🌫️ World points sampled from the depth maps finished so far, for a preview that fills while the dense stage runs.
     pub(super) dense_preview: Vec<[f64; 3]>,
     pub dense_preparation: Option<DenseStereoPreparation>,
+    pub(super) dense_schedule: DenseSchedule,
     pub tsdf: Option<remodeling_dense::TsdfVolume>,
     pub(super) tsdf_preparation: Option<remodeling_dense::TsdfIntegrationPreparation>,
     pub(super) fusion_preparation: Option<remodeling_dense::FusionPreparation>,
@@ -81,6 +81,8 @@ pub struct ReconstructionEngine {
     pub(super) fusion_capacity: usize,
     pub fusion_finalized: bool,
     pub dense_cloud: Option<remodeling_dense::PointCloud>,
+    /// 🎨️ Per dense view, the RGB of every pixel of its reduced reference image, until the dense cloud is coloured.
+    pub(super) view_colours: Vec<Vec<u8>>,
     /// ✅️ Per dense view, the fusion stage's multi-view consistency bits; the TSDF integrates only
     /// those pixels, so a single view's PatchMatch outliers never reach the volume.
     pub(super) consistency_masks: Vec<Vec<u64>>,
@@ -90,7 +92,7 @@ pub struct ReconstructionEngine {
     pub mesh_data: Option<semio_framework_mesh_engine::MeshData>,
     pub(super) watertight_report: Option<semio_s_artifact_remodel_remodeling_mesh_repair::editor::remodeling::engine::mesh::repair::WatertightReport>,
 
-    failure: Option<String>,
+    pub(super) failure: Option<String>,
     /// 🧠️ Pixel bytes of frames kept resident when the host can supply released frames again.
     resident_budget: Option<usize>,
     /// 🗂️ Slots whose pixels are resident, least recently supplied first.
@@ -101,6 +103,14 @@ pub struct ReconstructionEngine {
     /// 🩹️ Index of the accepted frame whose pixels cannot be reconstructed from.
     unusable_frame: Option<u32>,
     pub recorded: Option<Vec<EngineObservation>>,
+    pub(super) tally: CaptureTally,
+    /// 🧷️ What is known beforehand about single frames, by [`FrameCapture::entity`].
+    pub(super) priors: std::collections::BTreeMap<u64, FramePriors>,
+    /// 🎯️ Next track to triangulate when every camera is known beforehand.
+    pub(super) known_cursor: Option<usize>,
+    /// 📏️ Whether the finished model is in the units of the measured depth and the given poses.
+    pub(super) metric: bool,
+    pub(super) fixed_centre_tolerance: Option<f64>,
 }
 
 impl ReconstructionEngine {
@@ -135,18 +145,17 @@ impl ReconstructionEngine {
             tracks: None,
             track_alignment: None,
             sfm: None,
-            seed_pair_preparation: None,
-            registration_preparation: None,
+            pose_solver: None,
             bundle_preparation: None,
             bundle_iterations: None,
             lens_preparation: None,
             lens_estimates: None,
             finalization_preparation: None,
             pose_cursor: 0,
-            registration_order: Vec::new(),
             ba_substep: 0,
             reconstruction: None,
             observations: Vec::new(),
+            quality_invalid_point: None,
             motion_preparation: None,
             motion_tracks: Vec::new(),
             dense_camera_indices: Vec::new(),
@@ -156,6 +165,7 @@ impl ReconstructionEngine {
             depth_maps: Vec::new(),
             dense_preview: Vec::new(),
             dense_preparation: None,
+            dense_schedule: DenseSchedule::default(),
             tsdf: None,
             tsdf_preparation: None,
             fusion_preparation: None,
@@ -163,6 +173,7 @@ impl ReconstructionEngine {
             fusion_capacity: 0,
             fusion_finalized: false,
             dense_cloud: None,
+            view_colours: Vec::new(),
             consistency_masks: Vec::new(),
             mesh_pipeline: None,
             meshing_preparation: None,
@@ -175,6 +186,11 @@ impl ReconstructionEngine {
             missing: None,
             unusable_frame: None,
             recorded: None,
+            tally: CaptureTally::default(),
+            priors: Default::default(),
+            known_cursor: None,
+            metric: false,
+            fixed_centre_tolerance: Some(super::FIXED_CENTRE_TOLERANCE),
         }
     }
 
@@ -192,6 +208,19 @@ impl ReconstructionEngine {
     /// 🚫️ Whether pose estimation ran and ended without a single placed camera.
     pub fn placed_no_camera(&self) -> bool {
         self.sfm.as_ref().is_some_and(|sfm| sfm.registered_count() == 0)
+    }
+
+    /// 🧩️ When the photos fell into parts that could not be joined: how many the reconstructed part holds, then each
+    /// other one; empty when it is whole.
+    pub fn separate_parts(&self) -> Vec<usize> {
+        self.pose_solver.as_ref().zip(self.sfm.as_ref()).map_or_else(Vec::new, |(solver, sfm)| solver.separate_parts(sfm))
+    }
+
+    /// 🩺️ Verified partners, visible points, PnP inliers and the last rejection of the picture `frame`, once pose
+    /// estimation has begun.
+    pub fn pose_report(&self, frame: usize) -> Option<semio_s_artifact_remodel_remodeling_sfm::editor::remodeling::engine::sfm::FrameReport> {
+        let (solver, sfm) = self.pose_solver.as_ref().zip(self.sfm.as_ref())?;
+        (frame < self.frames.len()).then(|| solver.frame_report(sfm, frame))
     }
 
     /// 🧠️ The bytes that could not be had, when the run ended for want of memory.
@@ -312,7 +341,7 @@ impl ReconstructionEngine {
         match self.stage {
             EngineStage::ExtractingFeatures => (count(self.cursor), Some(count(self.frames.len()))),
             EngineStage::MatchingFeatures if self.match_pairs_ready => (count(self.pair_cursor + self.track_alignment.as_ref().map_or(0, TrackAlignmentPreparation::passes)), Some(count(self.match_pairs.len() + 2 * self.frames.len()))),
-            EngineStage::EstimatingPoses => (count(self.pose_cursor.min(self.registration_order.len())), Some(count(self.registration_order.len()))),
+            EngineStage::EstimatingPoses => (count(self.pose_cursor.min(self.frames.len())), Some(count(self.frames.len()))),
             EngineStage::TrackingMotion => self.motion_preparation.as_ref().map_or((0, None), |preparation| {
                 let (completed, total) = preparation.progress(self.frames.len());
                 (completed, Some(total))
@@ -320,7 +349,7 @@ impl ReconstructionEngine {
             EngineStage::DenseStereo => {
                 let views = count(self.dense_camera_indices.len());
                 let view = self.dense_preparation.as_ref().and_then(|preparation| Some(preparation.patch_match.as_ref()?.progress(preparation.dense.iterations))).map_or(0, |(done, total)| done * 100 / total.max(1));
-                ((count(self.stage_cursor) * 100 + view.min(99)).min(views * 100), Some(views * 100))
+                ((count(self.stage_cursor + self.finished_beyond_cursor()) * 100 + view.min(99)).min(views * 100), Some(views * 100))
             }
             EngineStage::FusingVolume => (count((self.reserved_views + self.stage_cursor).min(2 * self.dense_camera_indices.len())), Some(count(2 * self.dense_camera_indices.len()))),
             EngineStage::BundleAdjusting => {
@@ -336,6 +365,11 @@ impl ReconstructionEngine {
     #[cfg(any(test, feature = "testkit"))]
     pub fn match_oracle_inputs(&self) -> (Vec<Vec<[u64; 4]>>, Vec<(usize, usize)>, f32, bool) {
         (self.descriptors_per_frame.iter().map(|frame| frame.iter().map(|descriptor| descriptor.0).collect()).collect(), self.match_pairs.clone(), self.params.match_ratio, self.params.match_mutual)
+    }
+
+    /// ⏳️ Whether the last unit found nothing to do but wait for a helper.
+    pub fn waiting_for_helpers(&self) -> bool {
+        self.stage == EngineStage::DenseStereo && self.dense_schedule.waiting
     }
 
     /// 🌫️ The preview sample of the depth maps finished so far; it only grows, up to [`DENSE_PREVIEW_MAX`].
@@ -360,6 +394,11 @@ impl ReconstructionEngine {
     }
 
     /// ☁️ The fused dense cloud positions once [`EngineStage::FusingVolume`] finished, else empty.
+    pub fn dense_colours(&self) -> &[[u8; 3]] {
+        self.dense_cloud.as_ref().map_or(&[], |cloud| cloud.colors.as_slice())
+    }
+
+    /// ☁️ The world positions of the fused dense cloud, empty before fusion.
     pub fn dense_positions(&self) -> &[[f64; 3]] {
         self.dense_cloud.as_ref().map_or(&[], |cloud| cloud.positions.as_slice())
     }
@@ -373,7 +412,16 @@ impl ReconstructionEngine {
     /// ⏱️ Commits a frame after its gradient score was computed by the outer resumable ingestion cursor.
     pub fn push_frame_with_sharpness(&mut self, index: u32, image: remodeling_image::ImageRgba8, timestamp_ms: f64, sharpness: f32, capture: FrameCapture) -> FrameAcceptance {
         let held: Vec<usize> = self.frame_source.frames.iter().map(|frame| frame.image.data.len()).collect();
+        let luma = mean_luma(&image);
         let acceptance = self.frame_source.accept_with_sharpness(index, image, timestamp_ms, capture, true, sharpness);
+        match acceptance {
+            FrameAcceptance::Accepted => {
+                self.tally.dark += u32::from(luma < DARK_PHOTO_LUMA);
+                self.tally.bright += u32::from(luma > BRIGHT_PHOTO_LUMA);
+            }
+            FrameAcceptance::RejectedBlur => self.tally.blurred += 1,
+            _ => {}
+        }
         if let FrameAcceptance::ReplacedStill { slot, .. } = acceptance {
             self.resident_bytes = self.resident_bytes.saturating_sub(if self.resident_budget.is_some() { held[slot] } else { 0 });
         }
@@ -455,6 +503,12 @@ impl ReconstructionEngine {
     /// this repeatedly with a small budget or once with `usize::MAX` reaches the same terminal
     /// [`EngineStatus`], only the call count differs.
     pub fn advance(&mut self, step_budget: usize) -> EngineStatus {
+        self.advance_with(step_budget, &mut NoDepthHelpers)
+    }
+
+    /// 🧵️ [`Self::advance`] with `helpers` that compute depth maps beside this engine; it returns early while only they
+    /// have work left.
+    pub fn advance_with(&mut self, step_budget: usize, helpers: &mut dyn DepthHelpers) -> EngineStatus {
         for _ in 0..step_budget.max(1) {
             if self.missing.is_some() {
                 break;
@@ -521,7 +575,7 @@ impl ReconstructionEngine {
                     }
                 }
                 EngineStage::DenseStereo => {
-                    if !self.step_dense_stereo() {
+                    if !self.step_dense_stereo(helpers) {
                         self.stage_cursor = 0;
                         self.stage = EngineStage::FusingVolume;
                     }
@@ -538,6 +592,7 @@ impl ReconstructionEngine {
                         self.watertight_report = self.mesh_pipeline.as_ref().and_then(semio_s_artifact_remodel_remodeling_mesh::editor::remodeling::engine::mesh::MeshPipeline::report).cloned();
                         let (vertices, triangles) = self.mesh_data.as_ref().map_or((0, 0), |mesh| (mesh.positions.len() / 3, mesh.indices.len() / 3));
                         self.record(EngineObservation::MeshExtracted { vertices, triangles });
+                        self.tally.mesh = triangles > 0;
                         self.stage = EngineStage::Done;
                         return EngineStatus::Done;
                     }

@@ -3,7 +3,7 @@
 
 /// 📇️ Every bundled example, in the order the editor's example picker offers them.
 pub fn sources() -> Vec<semio_plugin::ExampleSource> {
-    vec![super::cabinet_panels::source(), super::sweatshirt_marker::source(), super::leather_hide::source()]
+    vec![super::cabinet_panels::source(), super::sweatshirt_marker::source(), super::leather_hide::source(), super::curved_rails::source()]
 }
 
 /// 🗂️ The same roster as a `&'static` slice, for the subset declaration's `examples` field.
@@ -14,7 +14,7 @@ pub fn example_source_slice() -> &'static [semio_plugin::ExampleSource] {
 
 /// 📄️ Every bundled example's document, in picker order.
 pub fn documents() -> Vec<crate::Nest2dSnapshot> {
-    vec![super::cabinet_panels::document(), super::sweatshirt_marker::document(), super::leather_hide::document()]
+    vec![super::cabinet_panels::document(), super::sweatshirt_marker::document(), super::leather_hide::document(), super::curved_rails::document()]
 }
 
 #[cfg(test)]

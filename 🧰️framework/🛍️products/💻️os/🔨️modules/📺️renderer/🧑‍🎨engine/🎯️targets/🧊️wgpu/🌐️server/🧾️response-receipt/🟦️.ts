@@ -5,6 +5,9 @@ export type WgpuResponseRowV1 = Readonly<{ route: string; sha256: string }>;
 export type WgpuResponseReceiptV1 = Readonly<{ schema: "semio.wgpu.response-receipt/v1"; session: ServiceSession; variant: string; profile: "prototype" | "release"; rows: readonly WgpuResponseRowV1[] }>;
 export type WgpuResponseReceiptIdentityV1 = Readonly<{ session: ServiceSession; variant: string; profile: "prototype" | "release" }>;
 
+const RECEIPT_SCHEMA: WgpuResponseReceiptV1["schema"] = "semio.wgpu.response-receipt/v1";
+if (schema.properties.schema.const !== RECEIPT_SCHEMA) throw Error("WGPU receipt schema mismatch");
+
 const keys = (value: unknown, names: string): value is Record<string, unknown> => value !== null && typeof value === "object" && !Array.isArray(value) && Object.keys(value).sort().join(",") === names;
 const variantPattern = new RegExp(schema.properties.variant.pattern);
 const hashPattern = new RegExp(schema.$defs.Row.properties.sha256.pattern);
@@ -31,7 +34,7 @@ export function createWgpuResponseReceiptV1(session: ServiceSession, variant: st
   return Object.freeze({ route: row.route, sha256: row.sha256 });
  }).sort((a,b) => a.route < b.route ? -1 : a.route > b.route ? 1 : 0);
  if (ordered.some((row,index) => index > 0 && row.route === ordered[index-1]!.route)) throw Error("Duplicate WGPU receipt route");
- return Object.freeze({ schema: schema.properties.schema.const, session: Object.freeze({ ...parsed }), variant, profile, rows: Object.freeze(ordered) });
+ return Object.freeze({ schema: RECEIPT_SCHEMA, session: Object.freeze({ ...parsed }), variant, profile, rows: Object.freeze(ordered) });
 }
 
 /** 🔎️ Reads only a canonical receipt for the exact independently held session and selected WGPU identity. */

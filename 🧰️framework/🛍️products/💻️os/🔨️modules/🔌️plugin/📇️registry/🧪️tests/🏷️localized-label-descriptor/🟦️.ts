@@ -29,3 +29,20 @@ test("Remodel's localized descriptor enters the deployed catalog with an exact c
   const schema = { type: "object", required: ["native", "reuse"], additionalProperties: false, properties: Object.fromEntries(["native", "reuse"].map(key => [key, { type: "object", required: ["en", "de"], additionalProperties: false, properties: { en: { const: "Remodel" }, de: { const: "Umbau" } } }])) };
   expect(new Ajv({ strict: false }).compile(schema)(label)).toBe(true);
 });
+
+test("descriptor tags follow the canonical manifest schema and unknown fields remain refused", async () => {
+  const { default: Ajv } = await import("ajv");
+  const { default: schema } = await import("../../../../../../../🔨️modules/🛂️manifest/🧬️schema/🔣️.json");
+  const { default: fixture } = await import("../../../../../../../🔨️modules/🛂️manifest/🏷️plugin-tags/🧪️tests/🔣️.json");
+  const oracle = new Ajv({ strict: true }).compile(schema.$defs.PluginTags);
+  const descriptor = JSON.parse(readFileSync(pdf, "utf8"));
+  const { APP_CHANNEL_VERSION } = await import("../../../../../../../🔨️modules/🧾️app-channel/🔢️request-sequence/🟦️.ts");
+  descriptor.executionProtocol = { appChannelVersion: APP_CHANNEL_VERSION };
+  for (const row of [{ tags: ["3d-artifacts"], valid: true }, ...fixture.tagValidation]) {
+    expect(oracle(row.tags)).toBe(row.valid);
+    const value = { ...descriptor, manifest: { ...descriptor.manifest, tags: row.tags } };
+    if (row.valid) expect(() => validateSemanticCatalogDescriptorValue(identity, value)).not.toThrow();
+    else expect(() => validateSemanticCatalogDescriptorValue(identity, value)).toThrow();
+  }
+  expect(() => validateSemanticCatalogDescriptorValue(identity, { ...descriptor, manifest: { ...descriptor.manifest, unrecognized: [] } })).toThrow("unknown fields unrecognized");
+});

@@ -19,6 +19,7 @@ fn retained_group_history_switches_every_direct_reader_at_one_decision() {
         let ledger = if row["member"] == "a" { &mut first } else { &mut second };
         let reservation = ledger.reserve_group_one(&view).expect("exact suffix reservation");
         let key = ledger.stage_group_reserved(reservation, row["value"].as_i64().expect("value") as i32, &view).expect("one prepared history owner");
+        assert!(ledger.retained_comparison_stamp().is_none());
         assert_eq!(ledger.get_key(key), None);
         keys.push((row["member"].as_str().expect("member"), key, row["value"].as_i64().expect("value") as i32));
         let seed = ledger.key_at(0).expect("visible seed generation");
@@ -43,8 +44,10 @@ fn retained_group_history_switches_every_direct_reader_at_one_decision() {
     assert_eq!(first.iter().rev().copied().collect::<Vec<_>>(), vec![42, 17, 0]);
     assert!(first.abort_group_one(&view).is_err());
     first.adopt_group(&view).expect("first non-publishing adoption");
+    assert!(first.retained_comparison_stamp().is_some());
     assert_eq!(observed(&second), fixture["members"][1]["after"]);
     second.adopt_group(&view).expect("second non-publishing adoption");
+    assert!(second.retained_comparison_stamp().is_some());
     assert_eq!(observed(&first), fixture["members"][0]["after"]);
     while first.pop().is_some() {}
     while second.pop().is_some() {}

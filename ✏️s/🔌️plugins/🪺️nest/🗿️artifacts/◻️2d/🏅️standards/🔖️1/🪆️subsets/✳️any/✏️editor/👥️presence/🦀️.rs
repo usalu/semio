@@ -6,7 +6,7 @@ use protocol::Mutation;
 pub mod schema;
 
 //#region 🔖️Presence
-/// 👥️ `Nest2dEditor::Presence`; ids are `partId#copy`, `cursor` is `[x, y]` in layout millimetres or empty.
+/// 👥️ `Nest2dEditor::Presence`; ids are `copy:partId#copy`, `cursor` is `[x, y]` in layout millimetres or empty.
 #[derive(semio_framework_value::RetireOwned, semio_framework_dsl_record_derive::DslRecord, Clone, Debug, Default, PartialEq, semio_framework_value_derive::ToValue, semio_framework_value_derive::FromValue, semio_os_kernel::DslArtifact, semio_framework_value_derive::NativeReceive)]
 #[value(rename_all = "camelCase", default)]
 #[artifact(extension = "nest2dpresence")]

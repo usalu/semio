@@ -18,6 +18,17 @@
     "frame": 9
   },
   {
+    "action": "setFrameCursor",
+    "args": {
+      "streamId": "stream-a",
+      "frameOrdinal": true,
+      "value": 1
+    },
+    "stream": "stream-a",
+    "frame": 1,
+    "ordinal": 1
+  },
+  {
     "action": "setReportTable",
     "args": {
       "value": "gcps"

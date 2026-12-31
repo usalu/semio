@@ -17,6 +17,20 @@ pub use semio_ui_wgpu_raster::*;
 pub use semio_ui_wgpu_pipelines::*;
 use prepared::{PreparedRasterPages,RasterContentIdentity};
 
+
+fn world_model_mirrors(model: [f32; 16]) -> bool {
+    let m = model.map(f64::from);
+    m[0] * (m[5] * m[10] - m[9] * m[6]) - m[4] * (m[1] * m[10] - m[9] * m[2]) + m[8] * (m[1] * m[6] - m[5] * m[2]) < 0.0
+}
+
+fn winding_pipeline<'a>(normal: &'a gpu_device::RenderPipeline, mirrored: &'a gpu_device::RenderPipeline, is_mirrored: bool) -> &'a gpu_device::RenderPipeline {
+    if is_mirrored { mirrored } else { normal }
+}
+
+#[cfg(test)]
+#[path = "🧪️tests/🪞️winding/🦀️.rs"]
+mod winding_tests;
+
 #[path = "🧱️pipeline-state-and-world-passes/🦀️.rs"]
 mod pipeline_state_and_world_passes;
 pub use pipeline_state_and_world_passes::{

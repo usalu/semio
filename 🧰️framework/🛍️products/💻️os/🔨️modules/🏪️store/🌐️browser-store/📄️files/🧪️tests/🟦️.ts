@@ -3,7 +3,8 @@
 import { expect, test } from "bun:test";
 import { Database } from "bun:sqlite";
 import cancellation from "./picker-cancellation.json" with { type: "json" };
-import { openBrowserFileV1, waitForBrowserFileV1, pickerExtensionV1, pickerTypesV1, saveBrowserFileV1, type FileKindV1 } from "../🟦️.ts";
+import saveSequence from "./save-sequence.json" with { type: "json" };
+import { openBrowserFileV1, waitForBrowserFileV1, pickerExtensionV1, pickerTypesV1, saveBrowserFileV1, savePreparedBrowserFileV1, type FileKindV1 } from "../🟦️.ts";
 
 const own: FileKindV1 = { description: "Drawing", mime: "application/x-semio-document", extension: ".semio-document" };
 const svg: FileKindV1 = { description: "SVG", mime: "image/svg+xml", extension: ".svg" };
@@ -80,4 +81,37 @@ test("file waiting preserves real failures and ignores late rejection after canc
  const waiting=waitForBrowserFileV1(pending.promise,controller.signal);controller.abort();expect(await waiting).toBeNull();pending.reject(failure);await Promise.resolve();
  await expect(waitForBrowserFileV1(Promise.reject(failure),new AbortController().signal)).rejects.toBe(failure);
  expect(await waitForBrowserFileV1(Promise.resolve("picked"))).toBe("picked");
+});
+
+test("save destination precedes preparation and cancellation rejects late selection", async () => {
+ const selected=Promise.withResolvers<{createWritable():Promise<{write(data:Blob):Promise<void>;close():Promise<void>;abort():Promise<void>}>}>();
+ const controller=new AbortController(), events:string[]=[];
+ const host={document:{} as Document,showSaveFilePicker:()=>{events.push("picker");return selected.promise;}};
+ const pending=savePreparedBrowserFileV1(host,"drawing",async()=>{events.push("prepare");return Uint8Array.of(1);},own,controller.signal,()=>events.push("write"));
+ expect(events).toEqual(saveSequence.cancelledBeforeSelection);controller.abort();expect(await pending).toBe(false);
+ selected.resolve({createWritable:async()=>{events.push("create");return {write:async()=>{},close:async()=>{},abort:async()=>{}};}});
+ await Promise.resolve();await Promise.resolve();
+ using db=new Database(":memory:");const oracle=db.query("select 'picker' as stage").get() as {stage:string};expect(events).toEqual([oracle.stage]);expect(events).toEqual(saveSequence.cancelledBeforeSelection);
+});
+
+test("save destination cancellation does not prepare and write failure aborts",async()=>{
+ let prepares=0,aborts=0;
+ const denied={document:{} as Document,showSaveFilePicker:async()=>{throw fault("AbortError");}};
+ expect(await savePreparedBrowserFileV1(denied,"drawing",async()=>{prepares++;return Uint8Array.of(1);},own)).toBe(false);expect(prepares).toBe(0);
+ const failure=Error("write failed"), host={document:{} as Document,showSaveFilePicker:async()=>({createWritable:async()=>({write:async()=>{throw failure;},close:async()=>{},abort:async()=>{aborts++;}})})};
+ await expect(savePreparedBrowserFileV1(host,"drawing",async()=>Uint8Array.of(1),own)).rejects.toBe(failure);expect(aborts).toBe(1);
+});
+
+test("successful save prepares only after the picker selects a destination",async()=>{
+ const events:string[]=[], host={document:{} as Document,showSaveFilePicker:async()=>{events.push("picker");return {createWritable:async()=>({write:async()=>{},close:async()=>{},abort:async()=>{}})};}};
+ expect(await savePreparedBrowserFileV1(host,"drawing",async()=>{events.push("prepare");return Uint8Array.of(1);},own,undefined,()=>events.push("write"))).toBe(true);
+ using db=new Database(":memory:");const rows=db.query("select 'picker' as stage union all select 'prepare' union all select 'write'").all() as {stage:string}[];
+ expect(events).toEqual(saveSequence.success);expect(events).toEqual(rows.map(row=>row.stage));
+});
+
+test("preparation failure and cancellation do not create or write a file",async()=>{
+ const pending=Promise.withResolvers<Uint8Array>(),controller=new AbortController();let writes=0,creates=0;
+ const host={document:{} as Document,showSaveFilePicker:async()=>({createWritable:async()=>{creates++;return {write:async()=>{writes++;},close:async()=>{},abort:async()=>{}};}})};
+ const saved=savePreparedBrowserFileV1(host,"drawing",()=>pending.promise,own,controller.signal);await Promise.resolve();controller.abort();expect(await saved).toBe(false);pending.resolve(Uint8Array.of(1));await Promise.resolve();expect([creates,writes]).toEqual([0,0]);
+ const failure=Error("archive failed");await expect(savePreparedBrowserFileV1(host,"drawing",async()=>{throw failure;},own)).rejects.toBe(failure);expect([creates,writes]).toEqual([0,0]);
 });

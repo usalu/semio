@@ -181,9 +181,12 @@ impl<'ctx> ActionsCtx<'ctx> {
                 if natural_save && primary && self.history.history_time_travel().is_some() {
                     return Err("timeTravel.frozen".into());
                 }
-                if let Some(window_id) = action.args.as_ref().and_then(|args| args.get("windowId")).and_then(semio_framework_value::DslValue::as_str) {
-                    let spawned = window_id == "spawned" && self.plugins.space_mode && self.docs.spawned_session.as_ref().is_some_and(|current| same_session(current, session));
-                    if !spawned && !session.view_state.window_instances.iter().any(|window| window.id == window_id) {
+                if let Some(window) = action.args.as_ref().and_then(|args| args.get("windowId")) {
+                    let id = window.as_str().ok_or("media-export.window-owner")?;
+                    let id = if id == "spawned" && self.docs.spawned_session.as_ref().is_some_and(|current| same_session(current, session)) {
+                        session.view_state.window_id.as_deref().ok_or("media-export.window-owner")?
+                    } else { id };
+                    if !self.dock.mounted_window(self.docs, self.plugins, id).is_some_and(|(owner, _)| same_session(owner, session)) {
                         return Err("media-export.window-owner".into());
                     }
                 }
@@ -348,16 +351,25 @@ impl<'ctx> ActionsCtx<'ctx> {
                 return Err("action has no mounted app owner".into());
             };
             let mut activation_scope = UiDirtyScope::None;
-            if action.action == semio_framework::SET_ACTIVE_TOOL_ACTION_ID {
-                let requested = action.args.as_ref().and_then(|args| args.get("toolId")).and_then(|value| value.as_str()).ok_or("tool activation needs a tool id")?;
+            let tool_activation = action.action == semio_framework::SET_ACTIVE_TOOL_ACTION_ID;
+            if tool_activation {
+                let args = action.args.as_ref().ok_or("tool activation needs arguments")?;
+                let requested = args.get("toolId").and_then(DslValue::as_str).ok_or("tool activation needs a tool id")?;
                 if !requested.is_empty() && !session.app.tools.iter().any(|tool| tool.id == requested) {
                     return Err(format!("app {} does not own tool {requested}", session.app.id));
                 }
-                let next = (!requested.is_empty() && session.view_state.active_tool_id.as_deref() != Some(requested)).then_some(requested);
+                if let Some(expected) = args.get("expectedGeneration") {
+                    let generation = expected.as_u64().ok_or("tool generation must be an unsigned integer")?;
+                    if self.docs.tool_generation(&session) != generation {
+                        return Ok(());
+                    }
+                }
+                let next = WindowState::resolve_utility_activation(session.view_state.active_tool_id.as_deref(), requested, false);
                 if let Some(scope) = self.docs.write_active_tool(|owner| same_session(owner, &session), next) {
                     session.view_state.active_tool_id = next.map(str::to_owned);
-                    activation_scope = scope;
+                    self.settle.owe_refresh(scope);
                 }
+                action.args = semio_renderer_wgpu_host_base::action_args_json!({ "toolId": next });
             } else if action.action == semio_framework::SET_ACTIVE_UTILITY_ACTION_ID {
                 let args = action.args.as_ref().ok_or("utility activation needs arguments")?;
                 let utility_id = args.get("utilityId").and_then(|value| value.as_str()).ok_or("utility activation needs a utility id")?;
@@ -418,6 +430,12 @@ impl<'ctx> ActionsCtx<'ctx> {
                 }
             }
             let live_view_state = LiveViewState(self.as_session().live_view_state(&session));
+            let live_view_state = if tool_activation {
+                let Some(view) = self.as_session().tool_action_view(&session, &live_view_state) else { return Ok(()); };
+                LiveViewState(view)
+            } else {
+                live_view_state
+            };
             let program = self.plugins.plugins.iter().find(|p| p.plugin_id == session.plugin_id).ok_or("action program missing")?;
             let invocation = self.prefs.session_action_invocation(&session, &action, &live_view_state)?;
             let live_view_state = if invocation.arguments.contains_key("windowId") {

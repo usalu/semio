@@ -29,16 +29,16 @@ impl<T> ArtifactHistoryLedger<T> {
  /// 🎟️ Moves the actual slot value and installed issuer into its granted read birth under the caller's recorded reply.
  pub fn advance_retained_read_into<'r>(&mut self,key:ArtifactHistoryReadKey,factory:&Arc<dyn ArtifactOwnedValueRetirementFactory<T>>,effect:&mut RetainedAllocationEffect<'_>,reply:ReadReply<'r>)->Result<ReadDone<'r>,ValueError> where T:Send+Sync+'static {
   self.original_read_slot(key)?;let index=key.key.index;let was=self.slot(index).original.has_read();
-  let slot=self.slot_mut(index);let slot_key=slot.original.key();let done=slot.original.advance_read_into(slot_key,factory,effect,reply);
+  let slot=self.slot_mut_unstamped(index);let slot_key=slot.original.key();let done=slot.original.advance_read_into(slot_key,factory,effect,reply);
   if !was&&self.slot(index).original.has_read(){self.link_read(index)}
   done
  }
  /// 🔁️ Recovers the unrecorded read birth step under its unchanged invocation.
  pub fn recover_advance_retained_read_into<'r>(&mut self,key:ArtifactHistoryReadKey,factory:&Arc<dyn ArtifactOwnedValueRetirementFactory<T>>,effect:&mut RetainedAllocationEffect<'_>,reply:ReadReply<'r>)->Result<ReadDone<'r>,ValueError> where T:Send+Sync+'static {
-  self.original_read_slot(key)?;let slot=self.slot_mut(key.key.index);let slot_key=slot.original.key();slot.original.recover_advance_read_into(slot_key,factory,effect,reply)
+  self.original_read_slot(key)?;let slot=self.slot_mut_unstamped(key.key.index);let slot_key=slot.original.key();slot.original.recover_advance_read_into(slot_key,factory,effect,reply)
  }
- fn link_read(&mut self,index:u32){let head=self.read_head;let slot=self.slot_mut(index);slot.read_next=head;slot.read_previous=None;if let Some(head)=head{self.slot_mut(head).read_previous=Some(index);}self.read_head=Some(index);self.read_count+=1;}
- fn unlink_read(&mut self,index:u32){let slot=self.slot_mut(index);let previous=slot.read_previous.take();let next=slot.read_next.take();if let Some(previous)=previous{self.slot_mut(previous).read_next=next;}else{self.read_head=next;}if let Some(next)=next{self.slot_mut(next).read_previous=previous;}self.read_count-=1;}
+ fn link_read(&mut self,index:u32){let head=self.read_head;let slot=self.slot_mut_unstamped(index);slot.read_next=head;slot.read_previous=None;if let Some(head)=head{self.slot_mut_unstamped(head).read_previous=Some(index);}self.read_head=Some(index);self.read_count+=1;}
+ fn unlink_read(&mut self,index:u32){let slot=self.slot_mut_unstamped(index);let previous=slot.read_previous.take();let next=slot.read_next.take();if let Some(previous)=previous{self.slot_mut_unstamped(previous).read_next=next;}else{self.read_head=next;}if let Some(next)=next{self.slot_mut_unstamped(next).read_previous=previous;}self.read_count-=1;}
  /// 🤲️ Borrows a genuine root lease; callers project their recorded forward operation by field and index.
  pub fn retained_read(&self,key:ArtifactHistoryReadKey)->Result<RetainedCloneRef<'_,T>,ValueError>{let slot=self.original_read_slot(key)?;slot.original.borrow(slot.original.key())}
  /// 📏️ Quotes the retained projection of this original read into the caller's admitted output.
@@ -56,14 +56,14 @@ impl<T> ArtifactHistoryLedger<T> {
  /// ↩️ Restores the same original slot and returns its captured issuer alias for controlled cleanup.
  pub fn return_retained_read_into<'r>(&mut self,key:ArtifactHistoryReadKey,returned_factory:&mut Option<Arc<dyn ArtifactOwnedValueRetirementFactory<T>>>,effect:&mut RetainedAllocationEffect<'_>,reply:ReadReply<'r>)->Result<ReadDone<'r>,ValueError> where T:Send+Sync+'static {
   self.original_read_slot(key)?;let index=key.key.index;let was=self.slot(index).original.has_read();
-  let slot=self.slot_mut(index);let slot_key=slot.original.key();let done=slot.original.return_read_into(slot_key,returned_factory,effect,reply);
+  let slot=self.slot_mut_unstamped(index);let slot_key=slot.original.key();let done=slot.original.return_read_into(slot_key,returned_factory,effect,reply);
   if was&&!self.slot(index).original.has_read(){self.unlink_read(index)}
   done
  }
  /// 🔁️ Recovers the unrecorded read return step under its unchanged invocation.
  pub fn recover_return_retained_read_into<'r>(&mut self,key:ArtifactHistoryReadKey,returned_factory:&mut Option<Arc<dyn ArtifactOwnedValueRetirementFactory<T>>>,effect:&mut RetainedAllocationEffect<'_>,reply:ReadReply<'r>)->Result<ReadDone<'r>,ValueError> where T:Send+Sync+'static {
   self.original_read_slot(key)?;let index=key.key.index;let was=self.slot(index).original.has_read();
-  let slot=self.slot_mut(index);let slot_key=slot.original.key();let done=slot.original.recover_return_read_into(slot_key,returned_factory,effect,reply);
+  let slot=self.slot_mut_unstamped(index);let slot_key=slot.original.key();let done=slot.original.recover_return_read_into(slot_key,returned_factory,effect,reply);
   if was&&!self.slot(index).original.has_read(){self.unlink_read(index)}
   done
  }

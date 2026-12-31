@@ -13,6 +13,32 @@ type RemodelingDiff {
   framePriors: RemodelingFramePriorsDelta @state(class: ARTIFACT)
   placement: Placement @state(class: ARTIFACT)
   region: RemodelingAssignedRegionBox @state(class: ARTIFACT)
+  thumbnailBindings: RemodelingThumbnailBindingsDelta @state(class: ARTIFACT)
+  componentAssembly: RemodelingAssignedComponentAssembly @state(class: ARTIFACT)
+}
+
+
+type RemodelingAssignedComponentAssembly { value: RemodelingComponentAssembly }
+type RemodelingComponentAssembly { schema: String! components: [RemodelingComponent!]! instances: [RemodelingComponentInstance!]! }
+type RemodelingComponent { id: String! name: String! mesh: RemodelingMeshChild! }
+type RemodelingComponentInstance { id: String! componentId: String! translation: [Float!]! rotationWxyz: [Float!]! scale: [Float!]! }
+
+type RemodelingThumbnailBindingsDelta { rows: [RemodelingThumbnailBindingRow!]! }
+type RemodelingThumbnailBindingRow { row: RemodelingRowKind! entity: RemodelingThumbnailBindingEntry key: String }
+type RemodelingThumbnailBindingEntry { key: String! binding: ThumbnailBinding! }
+type ThumbnailBinding {
+  sourceContentId: String!
+  recipe: String!
+  blob: ThumbnailBlob
+  failure: String
+}
+type ThumbnailBlob {
+  contentId: String!
+  mime: String!
+  width: Int!
+  height: Int!
+  byteLength: Int!
+  leafCount: Int!
 }
 
 enum RemodelingRowKind { INSERT REPLACE REMOVE PATCH }

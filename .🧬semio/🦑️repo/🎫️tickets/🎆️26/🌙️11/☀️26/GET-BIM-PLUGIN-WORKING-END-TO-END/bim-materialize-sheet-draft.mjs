@@ -108,6 +108,10 @@ const extraLayers=[
  ['bim-flat-r12-writer-fragment-0824.json','260f04708b5b3c82a1d1b9543c424498737c33e21bb6cce45fa1de99e5166793'],
  ['bim-sheet-r12-writer-fragment-0826.json','fe57da864f93633ad436d95b9af51e29744ff9ee031b66e3403d767b1f4ec15e'],
  ['bim-dxf-used-patterns-fragment-0828.json','2c291e42140e4ac3a2728e08a7196f85626b658f53c582236e3e82cf4e33d547'],
+ ['bim-plan-image-selection-fragment-1607.json','125c86190caddc3b43f2945df22cfa8ac350fb816c3ca71d27e5c3c82ab5c3e3'],
+ ['bim-dxf-dash-identity-fragment-1613.json','a73a620fffa7ded6003c53dfb62ef35be20b8b6c2605bbbc6db7d616558ec7d3'],
+ ['bim-flat-r12-table-turns-fragment-1618.json','cb30090cf1cf71df8c1a9ca7caeb3ab47babfcde56d0e6d43bb831e268a21bbf'],
+ ['bim-dxf-sheet-command-fragment-1624.json','3e3244dc29d8842f354f8e82f2f11f85cd826b55e6d5082d54f6949d3103bb13'],
 ];
 for(const [name,pin] of extraLayers){
  const bytes=fs.readFileSync(ticket+'/'+name,'utf8');

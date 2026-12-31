@@ -4,7 +4,7 @@
     "borders": [
       { "id": "hedge", "name": {"en":"Dogwood hedge","de":"Hartriegelhecke"}, "code": "A", "labelAt": "start", "start": [-4,3], "end": [-4,11], "runs": [["grass",4,20],["shrub",4,85],["flower",3,100]] },
       { "id": "play", "name": {"en":"Play lawn","de":"Spielrasen"}, "code": "B", "labelAt": "start", "start": [2,17], "end": [16,17], "runs": [["flower",8,25],["grass",7,48],["accent",6,69],["groundcover",5,85],["flower",5,100]] },
-      { "id": "corner", "name": {"en":"Street corner","de":"Straßenecke"}, "code": "C", "labelAt": "start", "start": [8,-10], "end": [21,-10], "runs": [["grass",8,32],["groundcover",9,68],["grass",8,100]] }
+      { "id": "corner", "name": {"en":"Street corner","de":"Straßenecke"}, "code": "C", "labelAt": "end", "start": [8,-10], "end": [21,-10], "runs": [["grass",8,32],["groundcover",9,68],["grass",8,100]] }
     ]
   },
   "courtyard-pool-house": {

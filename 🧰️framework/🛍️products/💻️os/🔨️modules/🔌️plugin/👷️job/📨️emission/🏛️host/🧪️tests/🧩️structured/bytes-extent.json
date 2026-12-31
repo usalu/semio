@@ -1,0 +1,13 @@
+{
+  "bytes": [
+    1,
+    2
+  ],
+  "base64": "AQI=",
+  "maximumDepth": 1,
+  "maximumItems": 1,
+  "expectedItems": 1,
+  "publicMaximumDepth": 4,
+  "publicMaximumItems": 12,
+  "expectedEntries": 1
+}

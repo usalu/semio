@@ -11,7 +11,9 @@
     "id": { "type": "string", "minLength": 1 },
     "dependencies": { "type": "array", "items": { "type": "string" } },
     "payload": {},
-    "pinned": { "type": "boolean" }
+    "pinned": { "type": "boolean" },
+    "pinHolder": { "type": "string", "pattern": "^semio-outbox-pin:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$" }
   },
+  "allOf": [{ "if": { "required": ["pinHolder"] }, "then": { "properties": { "pinned": { "const": true } } } }],
   "additionalProperties": false
 }

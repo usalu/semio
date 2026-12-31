@@ -92,3 +92,18 @@ fn gestures_over_a_hundred_thousand_faces_match_the_oracle_counts() {
     let front = covered(&camera, &positions, &indices, &FaceStroke { points: &click, lasso: false, units_per_pixel: 0.25 }, false);
     assert_eq!(front, [2 * 256 * 256 + 2 * (64 * 128 + 64)]);
 }
+
+#[test]
+fn a_click_patch_stays_connected_near_and_facing_alike() {
+    let fixture = fixture();
+    let check = |mesh: &serde_json::Value, expected: &serde_json::Value| {
+        let positions: Vec<[f64; 3]> = mesh["positions"].as_array().expect("positions").iter().map(point).collect();
+        let indices: Vec<u32> = mesh["triangles"].as_array().expect("triangles").iter().flat_map(numbers).collect();
+        let face = expected["face"].as_u64().expect("face") as u32;
+        assert_eq!(patch(&positions, &indices, face, expected["radius"].as_f64().expect("radius")), numbers(&expected["faces"]), "{expected}");
+    };
+    for case in fixture["patches"].as_array().expect("patches") {
+        check(&fixture, case);
+    }
+    check(&fixture["fold"], &fixture["fold"]);
+}

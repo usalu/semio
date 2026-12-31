@@ -898,3 +898,70 @@ fn transparent_preview_depth_matches_three_for_exact_generation_and_ties() {
         retire_bridged_surface(&mut state);
     }
 }
+
+/// 🔢️ Matrix placements survive the real snapshot bridge, framing metadata and pick path.
+#[test]
+fn world_scene_matrix_preserves_shear_reflection_and_trs_fallback() {
+    let _gate = semio_os_infinite_world_host::world_test_gate();
+    let law: serde_json::Value = serde_json::from_str(read_static("../../../🧪️tests/🧫️fixtures/matrix-placement.json")).unwrap();
+    let fixture = scene_bridge_fixture();
+    let mut scene = scene_from_bridge_fixture(&fixture);
+    let mesh = fixture["expect"]["drawMeshKey"].as_str().unwrap();
+    let mut matrix = law["matrixInstance"].clone();
+    matrix["meshId"] = json!(mesh);
+    let mut neutral = matrix.clone();
+    neutral["id"] = json!("matrix-neutral");
+    neutral["matrix"][12] = json!(40);
+    neutral.as_object_mut().unwrap().remove("color");
+    neutral.as_object_mut().unwrap().remove("opacity");
+    neutral.as_object_mut().unwrap().remove("interactionId");
+    let mut trs = law["trsInstance"].clone();
+    trs["meshId"] = json!(mesh);
+    scene.world_3d.as_mut().unwrap().instances_json = json!([matrix, neutral, trs]).to_string();
+    let bounds = Rect { x: 0.0, y: 0.0, w: 800.0, h: 600.0 };
+    let mut state = World3dState::new("surface-matrix".into(), "controller".into());
+    drive_scene_bridge(&mut state, &scene, bounds);
+    assert_eq!(state.session.snapshot_fault, None);
+    let draw = state.scene.draws.iter().find(|draw| draw.mesh_key == mesh).unwrap();
+    let placed = draw.instances.iter().find(|instance| instance.id == "matrix-instance").unwrap();
+    let expected = law["matrixInstance"]["matrix"].as_array().unwrap();
+    for (actual, expected) in placed.model.to_cols_array().iter().zip(expected) { assert!((*actual - expected.as_f64().unwrap() as f32).abs() < 1e-6); }
+    let point = law["point"].as_array().unwrap();
+    let point = placed.model.transform_point(Vec3::new(point[0].as_f64().unwrap() as f32, point[1].as_f64().unwrap() as f32, point[2].as_f64().unwrap() as f32));
+    for (actual, expected) in [point.x, point.y, point.z].iter().zip(law["transformedPoint"].as_array().unwrap()) { assert!((*actual - expected.as_f64().unwrap() as f32).abs() < 1e-6); }
+    let (min, max) = ui_scene::math::transform_aabb(placed.model, [0.0; 3], [1.0; 3]);
+    for axis in 0..3 {
+        assert!((min[axis] - law["unitBounds"]["min"][axis].as_f64().unwrap() as f32).abs() < 1e-6);
+        assert!((max[axis] - law["unitBounds"]["max"][axis].as_f64().unwrap() as f32).abs() < 1e-6);
+    }
+    assert_eq!(state.scene.instance_positions["matrix-instance"], [7.0, -5.0, 2.0]);
+    assert_eq!(state.interaction.instance_interaction_ids["matrix-instance"], "matrix-target");
+    assert!((placed.color[3] - 0.5).abs() < 1e-6);
+    let trs = draw.instances.iter().find(|instance| instance.id == "trs-instance").unwrap();
+    let neutral = draw.instances.iter().find(|instance| instance.id == "matrix-neutral").unwrap();
+    assert_eq!(neutral.material.color_source, trs.material.color_source);
+    for (actual, expected) in trs.model.to_cols_array().iter().zip(law["trsMatrix"].as_array().unwrap()) { assert!((*actual - expected.as_f64().unwrap() as f32).abs() < 1e-6); }
+    state.session.pick_bounds = bounds;
+    state.camera.orbit.target = Vec3::new(7.0, -5.0, 2.0);
+    state.camera.orbit.distance = 20.0;
+    #[cfg(not(all(target_arch = "wasm32", target_env = "p2")))]
+    {
+        let mut gpu = semio_os_infinite_world_host::prepared_world_build_context();
+        let mut output = semio_ui_draw_contract::DrawList::default();
+        let mut atlas = semio_ui_text::FontAtlas::builtin();
+        let mut input = semio_ui_wgpu_input::InputState::<ActionDescriptor>::default();
+        let theme = semio_ui_theme::Theme::default();
+        let mut scroll = HashMap::new();
+        let mut collapsed = HashMap::new();
+        let mut selects = HashMap::new();
+        let mut ctx = semio_ui_wgpu_widget_kit::WidgetContext { draw: &mut output, overlay: None, atlas: &mut atlas, icons: None, input: &mut input, theme: &theme, scroll_offsets: &mut scroll, collapsed_sections: &mut collapsed, open_selects: &mut selects, interaction_maps: None, pick_clip: None, viewport_height: bounds.h };
+        render_world_3d(&scene, bounds, &mut ctx, &mut state, &mut gpu, World3dShadowProfile::World);
+        let pass = output.scene_passes.last().expect("actual world pass");
+        let emitted = pass.draws.iter().chain(pass.translucent_draws.iter()).flat_map(|draw| draw.instances.iter()).chain(pass.material_draws.iter().flat_map(|draw| draw.instances.iter())).find(|instance| instance.id == "matrix-instance").expect("matrix instance reaches the renderer");
+        for (actual, expected) in emitted.model.to_cols_array().iter().zip(expected) { assert!((*actual - expected.as_f64().unwrap() as f32).abs() < 1e-6); }
+        semio_os_infinite_world_host::retire_world_build_context(gpu);
+    }
+    let camera = state.camera.orbit.to_camera();
+    let screen = ui_scene::math::project_point(ui_scene::math::projection_spec_view_proj(&camera, state.camera.projection_spec, bounds.w, bounds.h), Vec3::new(7.0, -5.0, 2.0), bounds.w, bounds.h).unwrap();
+    assert_eq!(pick_instance_at(&state.session, &state.camera, &state.scene, screen[0], screen[1], bounds).as_deref(), Some("matrix-instance"));
+}

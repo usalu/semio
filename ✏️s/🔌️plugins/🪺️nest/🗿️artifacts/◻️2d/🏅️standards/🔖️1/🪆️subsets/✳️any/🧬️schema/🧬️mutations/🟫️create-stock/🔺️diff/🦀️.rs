@@ -1,8 +1,8 @@
 //! 🔺️ Sparse diff builder of `create-stock`.
 
-use crate::diff::Nest2dDiff;
+use crate::mutations::kind_restore::{restore_rows, Owner};
 use crate::schema::snapshot::{validate_stock, Nest2dRefusal, stock, Nest2dSnapshot};
-use crate::standards::v1::subsets::any::schema::mutations::support::{duplicate, insert_stock, outcome};
+use crate::standards::v1::subsets::any::schema::mutations::support::{duplicate, insert_stock};
 
 /// 🔮️ The document after the mutation, or the typed refusal.
 pub fn successor(payload: &super::CreateStock, base: &Nest2dSnapshot) -> Result<Nest2dSnapshot, Nest2dRefusal> {
@@ -12,10 +12,6 @@ pub fn successor(payload: &super::CreateStock, base: &Nest2dSnapshot) -> Result<
     }
     let mut next = base.clone();
     insert_stock(&mut next, payload.stock.clone());
+    restore_rows(&mut next, Owner::Stock(&payload.stock.id), &payload.placements, &payload.counterpart_sources)?;
     Ok(next)
-}
-
-/// 🔺️ The delta the mutation applies.
-pub fn diff(payload: &super::CreateStock, base: &Nest2dSnapshot) -> protocol::MutationOutcome<Nest2dDiff> {
-    outcome(base, successor(payload, base))
 }

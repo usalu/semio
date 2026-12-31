@@ -535,7 +535,7 @@ function PlaygroundContent(props: { readonly view: PaneView }): ReactElement {
       ) : undefined}
       tools={interactive ? (
         <Column>
-          <SeasonPanel wide />
+          <SeasonPanel wide dense />
           {link === null ? null : link.copied ? <Cell role="status"><span className="text-xs">{t("playground.copied")}</span></Cell> : (
             <>
               <Notice kind="unsupported" compact title={t("playground.copyFailed.title")} />

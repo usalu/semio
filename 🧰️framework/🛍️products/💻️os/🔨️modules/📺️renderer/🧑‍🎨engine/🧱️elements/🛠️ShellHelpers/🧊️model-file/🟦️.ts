@@ -2,8 +2,11 @@
  * slices on the same progress and cancellation as the read. A command asks for this with a hidden argument.
  * @see ../🗂️byte-file-import/🟦️.ts */
 import type { AppDefinition } from "@semio-tech/framework";
-import { ModelFault, modelGlbStepsV1, modelGltfFileSetStepsV1, type Steps } from "./🔄️conversion/🟦️.ts";
+import { ModelFault, modelFormatV1, modelGlbRangeStepsV1, modelGlbStepsV1, modelGltfFileSetStepsV1, type Steps } from "./🔄️conversion/🟦️.ts";
 import { readBlobBytesBoundedV1 } from "../🔩️plumbing/📥️downloads-and-file-requests/🟦️.ts";
+import { writeGlbBlob } from "../../../../../../../../🔨️modules/🧊️3d/🗿️model/glb-blob.ts";
+import { GLB_BREP_SOURCE_EXTENSION, MAX_BREP_SOURCE_BYTES, MAX_BREP_SOURCE_PREFIX_BYTES, isBrepSourceCarrier } from "../../../../../../../../🔨️modules/🧊️3d/📐️brep/📸️representation/🕸️topology/🧬️schema/solid-exchange/glb-attachments.ts";
+import { BREP_ASSEMBLY_EXTENSION } from "../../../../../../../../🔨️modules/🧊️3d/📐️brep/📸️representation/🕸️topology/🧬️schema/solid-exchange/glb-assembly.ts";
 
 export const MODEL_FILE_GLB_ARG = "fileModelAsGlb";
 /** 🧺️ A command that accepts one normalized GLB made from a selected glTF file set. */
@@ -27,6 +30,27 @@ export function modelFileAsGlbV1(app: AppDefinition | undefined, action: string)
   const declared = app as Readonly<{ commands?: readonly DeclaredCommand[]; modes?: readonly Readonly<{ commands?: readonly DeclaredCommand[] }>[] }> | undefined;
   const command = [...(declared?.commands ?? []), ...(declared?.modes ?? []).flatMap((mode) => mode.commands ?? [])].find((entry) => entry.id === action);
   return command?.args?.some((arg) => arg.id === MODEL_FILE_GLB_ARG) === true;
+}
+
+/** 🔎️ Whether the mixed file chooser validates GLB and glTF without replacing their bytes. */
+export function validatesPickedModelsV1(app: AppDefinition | undefined, action: string): boolean {
+  const declared = app as Readonly<{ commands?: readonly DeclaredCommand[]; modes?: readonly Readonly<{ commands?: readonly DeclaredCommand[] }>[] }> | undefined;
+  return [...(declared?.commands ?? []), ...(declared?.modes ?? []).flatMap((mode) => mode.commands ?? [])].find((entry) => entry.id === action)?.args?.some((arg) => arg.id === "fileValidateGlb") === true;
+}
+
+/** 🧊️ Validates picked Puzzle model bytes while leaving other files and accepted originals intact. */
+export async function validatePickedModelsV1(files: readonly File[], maximumBytes: number, control: Control): Promise<readonly ModelFileV1[]> {
+  const results: ModelFileV1[] = [];
+  for (const [index, file] of files.entries()) {
+    control.signal.throwIfAborted();
+    const prefix = await readBlobBytesBoundedV1(file.slice(0, 4), { signal: control.signal, maximumBytes: 4, chunkBytes: 4, progress: () => {} });
+    const glb = prefix.length === 4 && prefix[0] === 103 && prefix[1] === 108 && prefix[2] === 84 && prefix[3] === 70;
+    if ((!glb && !/\.(glb|gltf)$/i.test(file.name)) || file.size > maximumBytes) { results.push({ name: file.name, file }); continue; }
+    const model = glb ? new File([file], "model.glb", { type: GLB_MEDIA_TYPE }) : file;
+    await normalizedOriginalModelV1(model, maximumBytes, { signal: control.signal, progress: (done, total) => control.progress(index * total + done, files.length * total) });
+    results.push({ name: file.name, file });
+  }
+  return results;
 }
 
 /** 🔎️ Whether `action` accepts one GLB normalized from a glTF file set. */
@@ -73,11 +97,113 @@ async function sliced<Result>(steps: Steps<Result>, control: Control): Promise<R
   }
 }
 
+function readModelRange(file: Blob, offset: number, length: number, signal: AbortSignal, progress: Control["progress"] = () => {}) {
+  signal.throwIfAborted();
+  if (length === 0) return Promise.resolve(new Uint8Array(0));
+  if (offset > file.size - length) throw new ModelFault("malformed");
+  return readBlobBytesBoundedV1(file, { signal, maximumBytes: length, chunkBytes: 256 * 1024, progress }, { offset, length });
+}
+
+async function verifiedGlbBlob(file: Blob, maximumBytes: number, control: Control) {
+  const steps = modelGlbRangeStepsV1(file.size, maximumBytes);
+  let progress = 0, since = performance.now();
+  const report = (completed: number) => {
+    if (completed > progress) {
+      progress = completed;
+      control.progress(completed, file.size);
+    }
+    control.signal.throwIfAborted();
+  };
+  let step = steps.next();
+  while (step.done !== true) {
+    const next = step.value;
+    if (typeof next === "number") {
+      report(Math.floor(next * file.size));
+      if (performance.now() - since >= SLICE_MILLISECONDS) {
+        await new Promise<void>(resolve => setTimeout(resolve, 0));
+        control.signal.throwIfAborted();
+        since = performance.now();
+      }
+      step = steps.next();
+    } else {
+      const readingMetadata = next.offset === 0 || next.offset === 20;
+      const bytes = await readModelRange(file, next.offset, next.length, control.signal, done => {
+        if (readingMetadata) report(Math.min(Math.floor(file.size / 2), next.offset + done));
+      });
+      control.signal.throwIfAborted();
+      step = steps.next(bytes);
+    }
+  }
+  return step.value;
+}
+
+/** 📖️ Reads just the structural ranges of a GLB before handing its immutable File to custody. */
+async function checkedGlbFile(file: File, maximumBytes: number, control: Control): Promise<boolean> {
+  const declared = modelFormatV1(file.name, file.type, new Uint8Array(0));
+  if (declared !== "glb") {
+    if (declared !== undefined && file.type !== GLB_MEDIA_TYPE) return false;
+    const prefix = await readModelRange(file, 0, Math.min(file.size, 4), control.signal);
+    if (modelFormatV1(file.name, file.type, prefix) !== "glb") return false;
+  }
+  await verifiedGlbBlob(file, maximumBytes, control);
+  control.progress(1, 1);
+  control.signal.throwIfAborted();
+  return true;
+}
+
+/** 📎️ Embeds a BRep source in the GLB preview derived by the same issued file job. */
+export async function composeOriginalBrepGlbV1(preview: Blob, source: Blob, maximumBytes: number, control: Control): Promise<Blob> {
+  control.signal.throwIfAborted();
+  if (source.size > MAX_BREP_SOURCE_BYTES || preview.size > maximumBytes) throw new ModelFault("too-large");
+  const prefix = await readModelRange(source, 0, Math.min(source.size, MAX_BREP_SOURCE_PREFIX_BYTES), control.signal);
+  let matches: boolean;
+  try { matches = isBrepSourceCarrier(prefix, source.size); }
+  catch { throw new ModelFault("malformed"); }
+  if (!matches) throw new ModelFault("malformed");
+  const total = preview.size + source.size;
+  const { document, binary, binaryOffset } = await verifiedGlbBlob(preview, maximumBytes, {
+    signal: control.signal, progress: completed => control.progress(completed, total),
+  });
+  const buffers = document.buffers;
+  const declaredExtensions = document.extensions;
+  if (declaredExtensions !== undefined && (!declaredExtensions || typeof declaredExtensions !== "object" || Array.isArray(declaredExtensions))) throw new ModelFault("malformed");
+  const extensions = declaredExtensions as Record<string, unknown> | undefined;
+  if (!Array.isArray(buffers) || buffers.length !== 1 || typeof buffers[0]?.byteLength !== "number" ||
+      buffers[0].uri !== undefined || binary === 0 || binary % 4 !== 0 || binaryOffset % 4 !== 0 ||
+      binary - buffers[0].byteLength > 3 || binaryOffset + binary !== preview.size ||
+      extensions?.[GLB_BREP_SOURCE_EXTENSION] !== undefined || extensions?.[BREP_ASSEMBLY_EXTENSION] !== undefined) throw new ModelFault("malformed");
+  const views = document.bufferViews;
+  const used = document.extensionsUsed;
+  if ((views !== undefined && !Array.isArray(views)) ||
+      (used !== undefined && (!Array.isArray(used) || used.some(entry => typeof entry !== "string")))) throw new ModelFault("malformed");
+  const originalViews = views ?? [];
+  const sourceOffset = Math.ceil(binary / 4) * 4;
+  const updated = {
+    ...document,
+    buffers: [{ ...buffers[0], byteLength: sourceOffset + source.size }],
+    bufferViews: [...originalViews, { buffer: 0, byteOffset: sourceOffset, byteLength: source.size }],
+    extensions: { ...extensions, [GLB_BREP_SOURCE_EXTENSION]: { bufferView: originalViews.length } },
+    extensionsUsed: [...new Set([...(used ?? []), GLB_BREP_SOURCE_EXTENSION])],
+  };
+  control.signal.throwIfAborted();
+  let output: Blob;
+  try {
+    output = writeGlbBlob(updated, [preview.slice(binaryOffset, binaryOffset + binary), new Uint8Array(sourceOffset - binary), source], maximumBytes);
+  } catch (error) {
+    if (error instanceof RangeError) throw new ModelFault("too-large");
+    throw error;
+  }
+  control.progress(total, total);
+  control.signal.throwIfAborted();
+  return output;
+}
+
 /** 🧰️ Normalizes one reserved original into GLB, keeping its selection name under the original-media loan. */
 export async function normalizedOriginalModelV1(file: File, maximumBytes: number, control: Control): Promise<File> {
   if (file.size === 0) throw new ModelFault("empty");
   if (file.size > maximumBytes) throw new ModelFault("too-large");
   control.signal.throwIfAborted();
+  if (await checkedGlbFile(file, maximumBytes, control)) return new File([file], file.name, { type: GLB_MEDIA_TYPE });
   const bytes = await readBlobBytesBoundedV1(file, { signal: control.signal, maximumBytes, chunkBytes: 256 * 1024, progress: (completed, total) => control.progress(completed, total * 2) });
   control.signal.throwIfAborted();
   const glb = await sliced(modelGlbStepsV1(file.name, file.type, bytes, maximumBytes), { signal: control.signal, progress: (completed, total) => control.progress(total + completed, total * 2) });
@@ -95,14 +221,15 @@ async function modelFileV1(file: File, above: number, maximumBytes: number, cont
     control.progress(1, 1);
     return kept;
   }
-  const bytes = await readBlobBytesBoundedV1(file, {
-    signal: control.signal,
-    maximumBytes,
-    chunkBytes: 256 * 1024,
-    progress: (completed, total) => control.progress(completed, total * 2),
-  });
-  control.signal.throwIfAborted();
   try {
+    if (await checkedGlbFile(file, maximumBytes, control)) return kept;
+    const bytes = await readBlobBytesBoundedV1(file, {
+      signal: control.signal,
+      maximumBytes,
+      chunkBytes: 256 * 1024,
+      progress: (completed, total) => control.progress(completed, total * 2),
+    });
+    control.signal.throwIfAborted();
     const glb = await sliced(modelGlbStepsV1(name, file.type, bytes, maximumBytes), {
       signal: control.signal,
       progress: (completed, total) => control.progress(total + completed, total * 2),

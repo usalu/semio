@@ -52,6 +52,7 @@ pub struct CargoReport {
 pub struct SpatialReport {
     pub supports: Vec<SupportReport>,
     pub containers: Vec<CargoReport>,
+    pub packed_volume: f64,
     /// 🚚️ Loading order; parts that can never be taken out again are missing.
     pub sequence: Vec<InstanceId>,
 }
@@ -718,6 +719,9 @@ impl Judge {
         let kinds = problem.containers.iter().map(kind).collect();
         Self { problem, kinds, solids: BTreeMap::new(), pairs: BTreeMap::new() }
     }
+
+    #[cfg(test)]
+    pub(crate) fn cache_counts(&self) -> (usize, usize) { (self.solids.len(), self.pairs.len()) }
 
     fn scene<'a>(&'a mut self, items: &'a [Item]) -> (Scene<'a>, &'a mut BTreeMap<PairKey, Option<ViolationKind>>) {
         if self.solids.len() > REMEMBERED.min(8 * items.len() + 64) {

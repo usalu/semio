@@ -3,7 +3,7 @@
  * 🪟️ Split out of the `🛠️ShellHelpers` shell surface so a law can mount them without importing that surface
  * (which cycles through `🏛️ShellHost`/`🐚️Shell`).
  */
-import { useEffect, useState } from "../../⚛️react-port/🟦️.ts";
+import { useEffect, useRef, useState } from "../../⚛️react-port/🟦️.ts";
 import type { ActionDescriptor, WindowMeasure } from "@semio-tech/framework";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Stepper, TreeCheckbox, uiDataLabel } from "@semio-tech/ui-react";
 
@@ -95,24 +95,37 @@ export function WindowMeasureToggle({ measure, onAction }: { readonly measure: E
  */
 export function WindowMeasureNumber({ measure, onAction }: { readonly measure: Extract<WindowMeasure, { kind: "number" }>; readonly onAction: (action: ActionDescriptor) => unknown }) {
   const [value, setValue] = useWindowMeasureDraft(measure.value);
+  const pending = useRef<{ readonly value: number; readonly published: number } | null>(null);
   const disabled = measure.disabled === true;
   const floor = measure.min ?? 0;
   const span = measure.max === undefined ? 0 : measure.max - floor;
   const readyPercent = measure.ready === undefined || span <= 0 ? null : Math.min(100, Math.max(0, ((measure.ready - floor) / span) * 100));
+  const cancel = () => {
+    pending.current = null;
+    setValue(measure.value);
+  };
   return (
     <div className="flex w-full min-w-0 flex-col gap-tiny" data-slot="window-measure-number" {...{ [PUBLISHED_VALUE_ATTRIBUTE]: String(measure.value) }}>
       <Stepper
         id={measure.id}
         value={value}
+        aria-label={uiDataLabel(measure.label ?? measure.id)}
+        disabled={disabled}
         min={measure.min}
         max={measure.max}
         step={measure.step ?? 1}
         onChange={(next) => {
-          if (!disabled) setValue(next);
+          if (disabled) return;
+          pending.current = { value: next, published: measure.value };
+          setValue(next);
         }}
+        onEditCancel={cancel}
+        onPointerCancel={cancel}
         onPointerUp={() => {
-          if (disabled || value === measure.value) return;
-          onAction({ ...measure.onChange, args: { ...(measure.onChange.args as object | undefined), value } });
+          const next = pending.current;
+          pending.current = null;
+          if (disabled || next === null || next.published !== measure.value || next.value === measure.value) return;
+          onAction({ ...measure.onChange, args: { ...(measure.onChange.args as object | undefined), value: next.value } });
         }}
       />
       {readyPercent === null ? null : (

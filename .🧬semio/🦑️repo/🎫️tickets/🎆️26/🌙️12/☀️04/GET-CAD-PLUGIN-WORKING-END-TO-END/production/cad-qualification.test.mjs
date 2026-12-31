@@ -14,6 +14,11 @@ for (const row of fixture.filter(row => !row.promotionOnly && !row.mutatePacked 
   test(row.name, () => {
     const results = gates.map(name => ({name, exit:0}));
     if (row.dropLast) results.pop();
+    if (row.dropGate) {
+      const index = results.findIndex(({name}) => name === row.dropGate);
+      assert.notEqual(index, -1, "The receipt must declare the camera stability gate");
+      results.splice(index, 1);
+    }
     if (row.duplicateLast) results.at(-1).name = results.at(-2).name;
     if (row.replaceLast) results.at(-1).name = row.replaceLast;
     if (row.failedGate) results[row.failedGate].exit = 1;

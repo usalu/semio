@@ -1,0 +1,10 @@
+services and a build | headroom 1143 | large: wait (memory), query512: ADMIT 512 (backfilled), query256: ADMIT 512 (backfilled), format128: wait (memory), test: wait (queue-order), command: wait (queue-order)
+the same without services | headroom 119 | query512: ADMIT 512 (light-lane), query256: ADMIT 512 (light-lane), format128: ADMIT 128 (light-lane), large: wait (memory), test: wait (queue-order), command: wait (queue-order)
+the same at pressure warn | headroom 143 | large: wait (memory), query512: wait (memory), query256: wait (memory), format128: wait (pressure-warn), test: wait (memory), command: wait (memory)
+the same at critical | headroom -1257 | large: wait (pressure-critical), query512: wait (pressure-critical), query256: wait (pressure-critical), format128: wait (pressure-critical), test: wait (pressure-critical), command: wait (pressure-critical)
+
+services and a build | headroom 887 | query256: ADMIT 503 (light-lane), large: wait (memory), query512: ADMIT 512 (backfilled), format128: ADMIT 128 (backfilled), test: wait (queue-order), command: wait (queue-order)
+the same without services | headroom 887 | query256: ADMIT 503 (light-lane), large: wait (memory), query512: ADMIT 512 (backfilled), format128: ADMIT 128 (backfilled), test: wait (queue-order), command: wait (queue-order)
+the same at pressure warn | headroom -113 | query256: ADMIT 256 (light-lane), large: wait (memory), query512: wait (memory), format128: wait (memory), test: wait (memory), command: wait (memory)
+the same at critical | headroom -1513 | large: wait (pressure-critical), query512: wait (pressure-critical), query256: wait (pressure-critical), format128: wait (pressure-critical), test: wait (pressure-critical), command: wait (pressure-critical)
+

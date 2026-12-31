@@ -83,7 +83,10 @@ it("uses the same availability notice when an operation settles late", () => {
       syncShellLabelLocale(locale);
       for (const row of cases.service) {
         expect(diagnosticSentenceV1({ code: row.code, message: "technical" }, locale)).toBe(row[locale]);
-        expect(settledFaultNoticeV1({ code: row.code }, undefined, "native").text).toBe(row[locale]);
+        expect(settledFaultNoticeV1({ code: row.code }, undefined, "native")).toEqual({
+          text: row[locale], kind: "info", code: row.code,
+        });
+        expect(settledFaultNoticeV1({ code: row.code, severity: "warning" }, undefined, "native").kind).toBe("warning");
       }
     }
   } finally {

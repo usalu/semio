@@ -1,5 +1,51 @@
 # g1-m22: 89 files with two versions / 89 Dateien mit zwei Fassungen
 
+## 30 December 2026, 19:54: 21 files to decide / Dateien zu entscheiden
+
+Nothing is lost and nothing was landed. Each file exists in two versions; the recommendations follow dates and line counts and nobody has read every line.
+Nichts ist verloren und nichts wurde übernommen. Jede Datei gibt es in zwei Fassungen; die Empfehlungen folgen Datum und Zeilenzahl, nicht jede Zeile wurde gelesen.
+
+### 1. g1-m22 holds the shared text now / g1-m22 hat jetzt die gemeinsame Fassung (12)
+
+Set aside in `~/.local/share/semio/m22-now-UNDONE-THERE`. An author may have undone them on purpose; but for 7 of them the program did the replacing (29.12. 02:30). The last row (`clip-planes`) is a twelfth, found later: one empty line. / Beiseitegelegt. Vielleicht hat jemand sie absichtlich zurückgenommen; bei 7 davon hat aber das Programm ersetzt (29.12. 02:30). Die letzte Zeile (`clip-planes`) ist eine zwölfte, später gefunden: eine Leerzeile.
+
+| File / Datei | m22 | Shared / Gemeinsam | m22 +/− | Recommendation / Empfehlung |
+|---|---|---|---|---|
+| `✏️s/🔌️plugins/📋️forms/🗿️artifacts/📋️forms/🏅️standards/🔖️1/🪆️subsets/✳️any/✍️answering/🧪️tests/🧫️fixtures/🔣️numeric-input.json` | `fbaa1f3f` 26.12. 18:10 | `a3b8c67f` 26.12. 20:31 g1-m11 | +32/−4 | keep shared / gemeinsame behalten: shared is later; the author checks the m22-only lines / gemeinsame ist jünger; Autor prüft die nur in m22 stehenden Zeilen; replaced by the program 29.12. 02:30 / vom Programm ersetzt, 29.12. 02:30 |
+| `✏️s/🔌️plugins/📋️forms/🗿️artifacts/📋️forms/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/❓️questions/🧪️tests/🧫️fixtures/🔣️numeric-default.json` | `fb977209` 26.12. 17:39 | `a3b8c67f` 26.12. 20:31 g1-m11 | +10/−6 | keep shared / gemeinsame behalten: shared is later; the author checks the m22-only lines / gemeinsame ist jünger; Autor prüft die nur in m22 stehenden Zeilen; replaced by the program 29.12. 02:30 / vom Programm ersetzt, 29.12. 02:30 |
+| `🧰️framework/🔨️modules/🔲️pixels/🖼️image/🧼️metadata/🦀️.rs` | `9e242316` 27.12. 05:36 | `eb03942a` 27.12. 06:49 g1-m16 | +391/−240 | keep shared / gemeinsame behalten: shared is later; the author checks the m22-only lines / gemeinsame ist jünger; Autor prüft die nur in m22 stehenden Zeilen; replaced by the program 29.12. 02:30 / vom Programm ersetzt, 29.12. 02:30 |
+| `🧰️framework/🔨️modules/🔲️pixels/🖼️image/🧼️metadata/🧪️tests/🦀️.rs` | `b4a7904b` 27.12. 08:02 | `81f49c0b` 27.12. 06:49 g1-m16 | +4/−4 | bring m22's back / m22-Fassung zurückholen after a type check: it is the later work / nach Typprüfung: sie ist die jüngere Arbeit; replaced by the program 29.12. 02:30 / vom Programm ersetzt, 29.12. 02:30 |
+| `🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧾️typed-operations/📥️staging/📬️publication/🔁️stall-witness-and-unit-advance/🦀️.rs` | `b3a272eb` 27.12. 10:44 | `a69e338f` 27.12. 12:08 g1-m16 | +1/−23 | keep shared / gemeinsame behalten: shared is later; the author checks the m22-only lines / gemeinsame ist jünger; Autor prüft die nur in m22 stehenden Zeilen; m22 took it 27.12. 17:31 / m22 übernahm sie 27.12. 17:31 |
+| `🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️retained-command/🔄️full-operation/🏭️producer/🦀️.rs` | `8f1d8d09` 27.12. 14:37 | `fc910abd` 27.12. 11:15 g1-m16 | +1/−0 | bring m22's back / m22-Fassung zurückholen after a type check: it is the later work / nach Typprüfung: sie ist die jüngere Arbeit; replaced by the program 29.12. 02:30 / vom Programm ersetzt, 29.12. 02:30 |
+| `🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🪟️window-kits/📊️table/frozen-axis-test.rs` | `fa651c2a` 27.12. 09:15 | `5ca08a99` 27.12. 09:46 g1-m10 | +0/−2 | keep shared / gemeinsame behalten: m22 text only removes lines / m22-Fassung entfernt nur Zeilen; replaced by the program 29.12. 02:30 / vom Programm ersetzt, 29.12. 02:30 |
+| `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🚀️plugin-lifecycle/group-entries.schema.json` | `26e8f137` 27.12. 15:24 | `ecaaf09b` 27.12. 22:30 g1-m21 | +1/−0 | keep shared / gemeinsame behalten: shared is later; the author checks the m22-only lines / gemeinsame ist jünger; Autor prüft die nur in m22 stehenden Zeilen; m22 took it 28.12. 00:48 / m22 übernahm sie 28.12. 00:48 |
+| `🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/📥️lifted/🏪️store/🧯️close-host-drop-and-pair-merge/🦀️.rs` | `4ed3e0ee` 27.12. 13:40 | `2bbfce3c` 28.12. 03:24 g1-m22 | +27/−22 | keep shared / gemeinsame behalten: m22 sent the shared text itself, later / m22 hat die gemeinsame selbst später gesendet; m22 took it 28.12. 03:09 / m22 übernahm sie 28.12. 03:09 |
+| `🧰️framework/🔨️modules/🖱️ui/🎬️scene/🌐️world3d/✏️drawing-plane/🧬️.json` | `da8919e4` 26.12. 20:44 | `215667bb` 27.12. 07:03 g1-m15 | +17/−12 | keep shared / gemeinsame behalten: shared is later; the author checks the m22-only lines / gemeinsame ist jünger; Autor prüft die nur in m22 stehenden Zeilen; replaced by the program 29.12. 02:30 / vom Programm ersetzt, 29.12. 02:30 |
+| `🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/🎟️prepared/📤️staging/🧪️tests/🦀️.rs` | `4119dbde` 27.12. 15:08 | `5428925a` 27.12. 21:33 g1-m18 | +2/−0 | keep shared / gemeinsame behalten: shared is later; the author checks the m22-only lines / gemeinsame ist jünger; Autor prüft die nur in m22 stehenden Zeilen; m22 took it 28.12. 00:48 / m22 übernahm sie 28.12. 00:48 |
+| `🧰️framework/🔨️modules/♾️infinite/🌍️world/🎨️r3f/📷️camera-view/📏️clip-planes/🟦️.ts` | `a23f912f` 27.12. 10:24 | `5534adc0` 27.12. 14:43 g1-m11 | +1/−0 | keep shared / gemeinsame behalten: only an empty line / nur eine Leerzeile |
+
+### 2. Conflict or newer on m22 / Konflikt oder neuer auf m22 (6)
+
+| File / Datei | m22 | Shared / Gemeinsam | lines only m22 / only shared (text of 06:30) | Recommendation / Empfehlung |
+|---|---|---|---|---|
+| `Cargo.toml` | `a3ed1656` 30.12. 08:56 | `95f4e3a4` 30.12. 08:56 g1-m07 | 1/0 | keep shared; add the `📚️references` member when that crate lands / gemeinsame behalten; Member `📚️references` mit dessen Crate ergänzen |
+| `✏️s/🧑‍💻dev/🎭️variants/📋️forms/🌐️site/🔣️.json` | `f9309d15` 29.12. 13:20 | `a8060a7d` 28.12. 05:19 g1-m10 | 7/3 | keep shared for now; ask who works on g1-m22 / vorerst gemeinsame behalten; fragen, wer auf g1-m22 arbeitet |
+| `🧰️framework/🔨️modules/🖱️ui/🧱️elements/🌳️Tree/⚡️actions/🟦️.tsx` | `00441fb5` 29.12. 03:23 | `f8c82fd2` 30.12. 09:29 g1-m21 | 8/4 | keep shared; the author re-applies their lines by hand / gemeinsame behalten; Autor trägt die Zeilen von Hand nach |
+| `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/🖼️dag-overlays/🟦️.tsx` | `d34b5208` 30.12. 08:01 | `20f00f31` 28.12. 15:28 g1-m21 | 1/1 | keep shared for now; ask who works on g1-m22 / vorerst gemeinsame behalten; fragen, wer auf g1-m22 arbeitet |
+| `🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/📦️distribution/🗜️packed/🧪️tests/🔣️.json` | `c94fc437` 30.12. 06:31 | `07b4e894` 30.12. 02:53 g1-m10 | 6/0 | keep shared for now; ask who works on g1-m22 / vorerst gemeinsame behalten; fragen, wer auf g1-m22 arbeitet |
+| `🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🏗️builder/🌐️vite/📦️release.ts` | `ace0c0c3` 30.12. 02:19 | `14e575ed` 30.12. 02:19 g1-m10 | 2/1 | keep shared until `💾️site-storage.ts` has landed, then take m22's / gemeinsame behalten, bis `💾️site-storage.ts` da ist, dann m22 |
+
+### 3. Held by the name check / Von der Namensprüfung zurückgehalten (3)
+
+The m22 version of `wire-contracts` drops names that the shared `frame-codec` uses; the other two need it. / Die m22-Fassung entfernt Namen, die die gemeinsame `frame-codec` braucht; die zwei anderen hängen daran.
+
+| File / Datei | m22 | Shared / Gemeinsam | m22 +/− | Recommendation / Empfehlung |
+|---|---|---|---|---|
+| `🧰️framework/🔨️modules/🪢️wire-contracts/🟦️.ts` | `13869a3e` 29.12. 14:43 | `044992f4` 29.12. 14:42 g1-m18 | +12/−5 | keep shared / gemeinsame behalten; join by hand together with the Rust side of the window config packs / von Hand zusammen mit der Rust-Seite der Window-Config-Packs zusammenführen |
+| `🧰️framework/🔨️modules/🧾️app-channel/🟦️.ts` | `636ecd68` 29.12. 14:47 | `39f98022` 29.12. 14:47 g1-m18 | +2/−2 | keep shared / gemeinsame behalten; join by hand together with the Rust side of the window config packs / von Hand zusammen mit der Rust-Seite der Window-Config-Packs zusammenführen |
+| `🧰️framework/🔨️modules/🧾️app-channel/🪪️document-reads/🟦️.ts` | `3ed46695` 29.12. 14:35 | `82fd14f5` 23.12. 06:06 g1-m14 | +3/−2 | keep shared / gemeinsame behalten; join by hand together with the Rust side of the window config packs / von Hand zusammen mit der Rust-Seite der Window-Config-Packs zusammenführen |
+
+
 30 December 2026, 07:21. g1-m22 has not sent anything since the night of 29 December, so these files exist in two versions: one there, one shared by all other machines. **Nothing is lost:** both versions of each file are saved. Nothing on g1-m22 was changed. The recommendations follow simple rules (dates, number of lines); nobody has read every file.
 
 g1-m22 hat seit der Nacht zum 29. Dezember nichts gesendet, deshalb gibt es diese Dateien in zwei Fassungen: eine dort, eine gemeinsame auf allen anderen Maschinen. **Nichts ist verloren:** Beide Fassungen jeder Datei sind gesichert. Auf g1-m22 wurde nichts geändert. Die Empfehlungen folgen einfachen Regeln (Datum, Zahl der Zeilen); niemand hat jede Datei gelesen.

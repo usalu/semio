@@ -82,7 +82,7 @@ def paint(scale):
     p.window("bedroom-4", "house", "e", *STREET[3], 10.0, glint=L >= 2, model=L == 3)
     p.touch(F_, "under", "house", "shade", [(-4.47, 5.73, K), (4.47, 5.73, K), (4.47, 3.2), (4.1, 4.4), (1.5, 4.95), (-4.47, 5.15, K)], 10.1)
     p.lay(F_, "street-front", "house", "skin", -4.5, 5.75, 4.5, 9.8, 14.0, cover=True)
-    p.window("loggia", "house", "e", -4.1, 4.1, 6.35, 9.05, 14.01, model=False, glint=L >= 1)
+    p.window("loggia", "house", "e", -4.1, 4.1, 6.35, 8.95, 14.01, model=False, glint=L >= 1)
     if L >= 1:
         p.touch(F_, "loggia-cool", "house", "glint", [(-4.08, 9.03, K), (4.08, 9.03, K), (4.08, 8.6), (0.6, 8.75), (-3.5, 8.55), (-3.8, 7.6), (-4.08, 7.5, K)], 14.1)
         p.lay(F_, "loggia-railing", "house", "plate", -4.1, 6.35, 4.1, 7.4, 14.11, role="body" if L >= 2 else "glazing")
@@ -127,7 +127,7 @@ def paint(scale):
     for name, face, at in (("east", "s", -4.5 + t), ("west", "n", 4.5 - t)): p.facade("wall-" + name, "house", core, face, at, walls, thick=4.5 - t - q, draw=False, role="body")
     for name, face, at, y0, y1 in (("street", "e", 10 - t, -0.85, 5.75), ("garden", "w", -10 + t, -0.85, 6.25), ("garden-top", "w", -6 + t, 6.2, head)): p.facade("wall-" + name, "house", core, face, at, box2(-q, y0, q, y1), thick=0.35, draw=False)
     p.push("top-slab", "house", core, "plan", [(-5.7, -q), (14 - t, -q), (14 - t, q), (1.95, q), (1.95, 3.5), (0.55, 3.5), (0.55, q), (-5.7, q)], 5.75, 6.35)
-    if L >= 2: p.cube("loggia-head", "house", core, (11.5, 14 - t), (9.05, 9.42), (-q, q), r=0.0)
+    if L >= 2: p.cube("loggia-head", "house", core, (11.5, 14 - t), (8.95, 9.42), (-q, q), r=0.0)
     if L == 3: p.push("top-floor", "house", "floor", "plan", [(-5.6, -q), (11.8, -q), (11.8, q), (1.95, q), (1.95, 3.5), (0.55, 3.5), (0.55, q), (-5.6, q)], 6.3, 6.37, role="texture")
     end = (11.1, 11.25, 11.4, 11.4)[L]
     p.push("rooms", "house", "room", "side", [(-8.8, 0.05), (8.8, 0.05), (8.8, 6.3), (end, 6.3), (end, 9.42), (-4.8, 9.42), (-4.8, 6.3), (-8.8, 6.3)], -3.6, 3.6, role="detail")
@@ -160,14 +160,14 @@ def paint(scale):
         p.facade("skin-west", "house", "skin", "n", 4.5, WALL, (), timbers(-9.9, -6.0, 0.0, 6.55, WEST, 1) + timbers(-6.0, 10.0, 0.0, 9.8, WEST, 4) + timbers(10.0, 13.9, 5.75, 9.8, WEST, 0), thick=0.04)
         p.facade("skin-garden", "house", "skin", "w", -10.0, box2(-4.46, -0.25, 4.46, 6.55), (), timbers(-4.4, 4.4, 0.0, 6.55, GARDEN, 3), thick=0.04)
         p.facade("skin-garden-top", "house", "skin", "w", -6.0, box2(-4.46, 6.25, 4.46, 9.8), (), timbers(-4.4, 4.4, 6.4, 9.8, [(-0.45, 0.45, 6.45, 8.45), (1.75, 2.65, 6.45, 8.45)], 2), thick=0.04)
-        p.facade("loggia-frame", "house", "skin", "e", 14.0, box2(-4.46, 5.75, 4.46, 9.8), [(-4.1, 4.1, 6.35, 9.05)], [[(z, 9.18), (z + w_, 9.18), (z + w_, 9.4), (z, 9.4)] for z, w_ in ((-3.6, 0.2), (-2.5, 0.28), (-1.5, 0.16), (0.1, 0.26), (1.4, 0.18), (2.3, 0.28), (3.6, 0.2))], thick=0.04, draw=False)
+        p.facade("loggia-frame", "house", "skin", "e", 14.0, box2(-4.46, 5.75, 4.46, 9.8), [(-4.1, 4.1, 6.35, 8.95)], [[(z, 9.18), (z + w_, 9.18), (z + w_, 9.4), (z, 9.4)] for z, w_ in ((-3.6, 0.2), (-2.5, 0.28), (-1.5, 0.16), (0.1, 0.26), (1.4, 0.18), (2.3, 0.28), (3.6, 0.2))], thick=0.04, draw=False)
     for i, o in enumerate(WEST):
         if L == 0 and small(o) and i != 13: continue
         p.window(f"west-{i + 1}", "house", "n", *o, 4.5, ink="glint" if small(o) else "glass", least=least, again=twice("w", i), model=not second("w", i))
     for i, o in enumerate(GARDEN): p.window(f"garden-{i + 1}", "house", "w", *o, -10.0, glint=L == 3, again=twice("g", i), model=not second("g", i))
     p.window("terrace-door", "house", "w", -0.45, 0.45, 6.4, 8.45, -6.0, again=(2, (0, 0, 2.2)) if L < 3 else None)
     if L == 3: p.window("guest-door", "house", "w", 1.75, 2.65, 6.4, 8.45, -6.0)
-    p.window("loggia", "house", "e", -4.1, 4.1, 6.35, 9.05, 11.95, draw=False, glint=L >= 2)
+    p.window("loggia", "house", "e", -4.1, 4.1, 6.35, 8.95, 11.95, draw=False, glint=L >= 2)
     p.cube("purlins", "court-fence", "pipe", (-0.75, 13.75), (12.37, 12.45) if L >= 2 else (12.35, 12.47), (-3.04, -2.96) if L >= 2 else (-3.06, -2.94), r=0.03, again=(2, (0.0, 0.0, 6.0)))
     p.cube("ridge", "court-fence", "pipe", (-0.75, 13.75), (13.4, 13.48) if L >= 2 else (13.36, 13.48), (-0.04, 0.04) if L >= 2 else (-0.06, 0.06), r=0.03)
 

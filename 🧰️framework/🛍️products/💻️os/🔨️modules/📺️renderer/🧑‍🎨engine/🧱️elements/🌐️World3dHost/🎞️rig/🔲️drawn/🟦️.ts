@@ -12,10 +12,10 @@ const MARKED = new WeakMap<WorldInstanceRecord, WorldInstanceRecord>();
 /** 🏃️ The same records with those a clip or skin moves marked `animated`; unchanged records keep their identity. */
 export function rigAnimatedInstances(records: readonly WorldInstanceRecord[], lane: RigLane | null): readonly WorldInstanceRecord[] {
   if (!lane) return records;
-  const { animatedNodes, skinnedInstances } = lane;
-  if (animatedNodes.size === 0 && skinnedInstances.size === 0) return records;
+  const { animatedNodes, skinnedInstances, instanceOffsets } = lane;
+  if (animatedNodes.size === 0 && skinnedInstances.size === 0 && instanceOffsets.size === 0) return records;
   return records.map((record) => {
-    if (!skinnedInstances.has(record.id) && !animatedNodes.has(record.id.slice(0, record.id.lastIndexOf("-")))) return record;
+    if (!instanceOffsets.has(record.id) && !skinnedInstances.has(record.id) && !animatedNodes.has(record.id.slice(0, record.id.lastIndexOf("-")))) return record;
     let marked = MARKED.get(record);
     if (!marked) MARKED.set(record, (marked = { ...record, animated: true }));
     return marked;

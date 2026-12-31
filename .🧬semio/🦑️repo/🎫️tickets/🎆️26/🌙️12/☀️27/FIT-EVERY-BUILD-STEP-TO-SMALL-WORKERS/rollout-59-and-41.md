@@ -1,5 +1,9 @@
 # 🚚️ Rollout of start program 59 and mesh 41
 
+**Changed on 30 December, 17:48 (relayed by the main session as the user's word): nobody is asked to do a step at another Mac any more. What a machine needs, another machine does for it through the fleet.**
+The part "start by hand at a silent machine" further below is a last resort that needs a person there. It is **not a plan**. The plan has to be: another machine restarts the service of a silent one through the mesh service, which is separate from the sync and keeps running (`🕸️mesh`), and puts the old start program back by a landing. What is still missing for that, a silent machine whose mesh service is silent too, is a task for worker-readiness and change-sets.
+
+
 Read-only audit, 27 December, about 20:00 to 20:30. Everything below is **read**; nothing in the repo or on a machine was tried, no repo test ran, no other machine was contacted. (Only `pause-trial.py`, added later, was run, on made-up folders.) "Stage" means `~/.local/share/semio/entry-guard-stage` as it was then (`🟨️.mjs` sha `0880c0a7…`, `🩹️gate-restore` sha `53d6f994…`). It changed during the audit (a test was added at 20:06), so compare these before saying yes.
 
 Paths are below `…/🤝️shared-worktree/🔁️replica/`. Short names: **boot** = `🥾️entry/🟨️.mjs` (live), **mesh** = `🧷️sidecars/🕸️mesh/🟨️.mjs`, **healer** = `🧷️sidecars/🚑️healer/🟨️.mjs`.

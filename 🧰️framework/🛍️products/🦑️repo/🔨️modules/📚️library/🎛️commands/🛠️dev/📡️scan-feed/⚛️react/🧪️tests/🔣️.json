@@ -39,6 +39,11 @@
       "nativeConsumers": [
         "engine"
       ]
+    },
+    {
+      "ownership": "owned",
+      "target": null,
+      "nativeConsumers": ["engine"]
     }
   ],
   "expectedRoots": [

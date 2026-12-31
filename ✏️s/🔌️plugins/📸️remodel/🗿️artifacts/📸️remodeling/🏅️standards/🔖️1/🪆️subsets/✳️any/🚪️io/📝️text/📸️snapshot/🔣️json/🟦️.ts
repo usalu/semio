@@ -1,5 +1,5 @@
 /** 🔣️ Remodeling physical JSON scalars, defaults and text codec. */
-import {RemodelingCodecError,camelOf,REMODELING_SNAPSHOT_SPEC,type RemodelingSnapshot,type FieldSpec,type RecordSpec,type ValueSpec,type Float32Buffer} from "../../../../🧬️schema/📸️snapshot/🟦️.ts";
+import {RemodelingCodecError,camelOf,REMODELING_SNAPSHOT_SPEC,REMODELING_COMPONENT_ASSEMBLY_SPEC,validateThumbnailBindings,type RemodelingComponentAssembly,type RemodelingSnapshot,type FieldSpec,type RecordSpec,type ValueSpec,type Float32Buffer} from "../../../../🧬️schema/📸️snapshot/🟦️.ts";
 const fail=(path:string,message:string):never=>{throw new RemodelingCodecError(path,message)};
 import {base64StandardDecode,base64StandardEncode} from "@semio-tech/framework/io/base64";
 import {binary32,binary64,parseBinary32,parseBinary64,type Binary32,type Binary64} from "@semio-tech/framework/value/ieee754";
@@ -68,8 +68,17 @@ export function decodeRecord(value: unknown, spec: RecordSpec, path: string): Re
 }
 
 
+/** 🧩️ Decodes the assembly JSON transport into exact owned IEEE values. */
+export function decodeRemodelingComponentAssembly(json: unknown): RemodelingComponentAssembly {
+  return decodeRecord(json, REMODELING_COMPONENT_ASSEMBLY_SPEC, "$") as unknown as RemodelingComponentAssembly;
+}
+
 /** 📸️ Decodes a parsed RFC 8259 value into a validated `RemodelingSnapshot`. */
-export const decodeRemodelingSnapshot = (json: unknown): RemodelingSnapshot => decodeRecord(json, REMODELING_SNAPSHOT_SPEC, "") as unknown as RemodelingSnapshot;
+export function decodeRemodelingSnapshot(json: unknown): RemodelingSnapshot {
+  const snapshot = decodeRecord(json, REMODELING_SNAPSHOT_SPEC, "") as unknown as RemodelingSnapshot;
+  validateThumbnailBindings(snapshot.thumbnailBindings);
+  return snapshot;
+}
 
 
 /** 🔢 Shortest decimal lexeme that round-trips through the given float width — `ryu`'s rule.

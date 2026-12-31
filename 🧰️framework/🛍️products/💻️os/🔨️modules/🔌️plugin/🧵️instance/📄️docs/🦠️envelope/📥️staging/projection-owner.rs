@@ -7,7 +7,7 @@ use semio_plugin_decl_app::{ArtifactApp, tool_contract::{ArtifactReservedToolJob
 use store::{MemberFactory, ReferenceSpaceMember};
 
 pub(crate) struct ProjectionState<P: store::StoreState + store::os_store::serialization::ArtifactStoreSnapshot + semio_framework_value::retirement::RetireOwned + Send + Sync + 'static> {
-    identity: Option<(semio_framework_job::OriginalSourceBinding, u64, [u8; 32])>,
+    identity: Option<(semio_framework_job::OriginalSourceBinding, u64, [u8; 32], usize)>,
     ack: Option<(semio_framework_job::OriginalSourceBinding, u64)>,
     cancel: Option<(semio_framework_job::OriginalSourceBinding, u64)>,
     birth: Option<ProjectionCaptureBirth<P>>,
@@ -27,7 +27,7 @@ impl<P: store::StoreState + store::os_store::serialization::ArtifactStoreSnapsho
 }
 impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static> EnvelopeJobs<A, M> {
     pub fn owns_projection_capture_source(&self, cx: &StepContext<'_>) -> bool {
-        self.projection.identity.as_ref().is_some_and(|(source, _, _)| source.matches(cx))
+        self.projection.identity.as_ref().is_some_and(|(source, _, _, _)| source.matches(cx))
     }
     /// 🔒️ Whether this Source's projection capture is already closing through acknowledgement or cancellation.
     pub fn projection_capture_closing(&self, cx: &StepContext<'_>) -> bool {
@@ -36,7 +36,7 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static> Envelope
 
     pub(crate) fn projection_capture_identity(&self, cx: &StepContext<'_>) -> Option<(u64, [u8; 16], [u8; 32])> {
         if !self.projection.ready.as_ref().is_some_and(|owner| owner.owns_source(cx)) && !self.projection.birth.as_ref().is_some_and(|owner| owner.owns_source(cx)) { return None; }
-        let (source, operation, receipt) = self.projection.identity.as_ref()?;
+        let (source, operation, receipt, _) = self.projection.identity.as_ref()?;
         if !source.matches(cx) { return None; }
         let mut session = [0; 16]; session.copy_from_slice(&receipt[..16]);
         Some((*operation, session, *receipt))
@@ -66,11 +66,11 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static> Envelope
         Ok(self.projection.ack.is_some())
     }
     pub fn projection_capture_cancel_allowed(&self, operation: u64, cx: &StepContext<'_>) -> bool {
-        self.projection.ack.is_none() && (self.projection.cancel.as_ref().is_some_and(|(source, id)| *id == operation && source.matches(cx)) || self.projection.identity.as_ref().is_some_and(|(source, id, _)| *id == operation && source.matches(cx)))
+        self.projection.ack.is_none() && (self.projection.cancel.as_ref().is_some_and(|(source, id)| *id == operation && source.matches(cx)) || self.projection.identity.as_ref().is_some_and(|(source, id, _, _)| *id == operation && source.matches(cx)))
     }
     /// 🪪️ Checks the exact interrupted begin, including its receipt while identity remains.
     pub fn projection_partial_cancel_allowed(&self, operation: u64, receipt: &[u8; 32], cx: &StepContext<'_>) -> bool {
-        self.projection_capture_cancel_allowed(operation, cx) && self.projection.identity.as_ref().is_none_or(|(source, id, token)| source.matches(cx) && *id == operation && token == receipt)
+        self.projection_capture_cancel_allowed(operation, cx) && self.projection.identity.as_ref().is_none_or(|(source, id, token, _)| source.matches(cx) && *id == operation && token == receipt)
     }
     pub fn projection_capture_begin_cancel(&mut self, operation: u64, cx: &mut StepContext<'_>) -> Result<bool, OriginalTurnFailure> {
         cx.original_source_parent()?.validate_borrowed_context(cx)?;
@@ -146,13 +146,13 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static> Envelope
     pub fn begin_projection_capture(&mut self, store: &store::ArtifactStore<A::Snapshot, A::Mutation>, instance: u32, actor: &semio_framework_value::SharedUtf8, operation: u64, receipt: [u8;32], maximum_bytes: usize, cx: &mut StepContext<'_>) -> Result<bool, OriginalTurnFailure> {
         cx.original_source_parent()?.validate_borrowed_context(cx)?;
         if self.projection.ack.is_some() || self.projection.cancel.is_some() { return Err(ValueError::invariant("projection capture is closing").into()); }
-        if let Some((source, retained_operation, retained_receipt)) = &self.projection.identity {
-            if !source.matches(cx) || *retained_operation != operation || retained_receipt != &receipt { return Err(ValueError::invariant("projection capture changed its original identity").into()); }
+        if let Some((source, retained_operation, retained_receipt, retained_maximum)) = &self.projection.identity {
+            if !source.matches(cx) || *retained_operation != operation || retained_receipt != &receipt || *retained_maximum != maximum_bytes { return Err(ValueError::invariant("projection capture changed its original identity").into()); }
         } else {
             let source = semio_framework_job::OriginalSourceBinding::borrow(cx);
             let demand = semio_framework_value::RetirementDemand { copy_bytes: std::mem::size_of_val(&self.projection.identity), depth: 1, ..Default::default() };
             semio_framework_job::close_original_retained_step(cx, demand, |_| {
-                self.projection.identity = Some((source, operation, receipt));
+                self.projection.identity = Some((source, operation, receipt, maximum_bytes));
                 semio_framework_value::RetainedWorkOutcome { result: Ok(semio_framework_value::RetainedCloneStep::Progress(RetainedCloneProgress { copied_items: 1, copied_bytes: demand.copy_bytes, ..Default::default() })), work: 1 }
             })?;
             return Ok(false);
@@ -225,7 +225,7 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static> Envelope
         use semio_framework_value::{RetainedCloneStep, RetainedWorkOutcome, RetirementPollExit};
         if self.projection.ready.as_ref().is_some_and(|owner| !owner.owns_source(cx))
             || self.projection.birth.as_ref().is_some_and(|owner| !owner.owns_source(cx))
-            || self.projection.identity.as_ref().is_some_and(|(source, _, _)| !source.matches(cx))
+            || self.projection.identity.as_ref().is_some_and(|(source, _, _, _)| !source.matches(cx))
             || self.projection.ack.as_ref().is_some_and(|(source, _)| !source.matches(cx))
             || self.projection.cancel.as_ref().is_some_and(|(source, _)| !source.matches(cx)) {
             return Err(ValueError::invariant("projection close changed its original Source").into());

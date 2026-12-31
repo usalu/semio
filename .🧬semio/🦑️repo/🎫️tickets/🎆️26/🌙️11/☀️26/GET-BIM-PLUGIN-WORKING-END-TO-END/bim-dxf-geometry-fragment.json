@@ -1,0 +1,23 @@
+[
+  {
+    "stage": "guest",
+    "path": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/📄️sheets/🖋️dxf/🦀️.rs",
+    "before": "3bf0ac0c602eed38b61aff4302549bdd63d0b87d01630c96ef8fb0d88993ea68",
+    "after": "42689bdd6aaaa2c0302aa58ab18e7bbe71812c35e9a9b18ae2db2eae84ee338c",
+    "source": "object"
+  },
+  {
+    "stage": "guest",
+    "path": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/📄️sheets/🖋️dxf/🧪️tests/🔬️unit/🦀️.rs",
+    "before": "89aac4707fc7aee40bd68e2243e781579c7443b3e27dd00bc395fba97dc064b4",
+    "after": "7d038ad0a24a1c071496631fcd921e2c846ba245a8a75fafe7e2d50117df1c28",
+    "source": "object"
+  },
+  {
+    "stage": "guest",
+    "path": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/📄️sheets/🖋️dxf/📦️packages/🦀️rust/Cargo.toml",
+    "before": "19d86ba93653ea59b3c260f671fb9408285b446a011454561593612e9c904cef",
+    "after": "4f2d3ec812ce1abd493ae8bc96520925fade1000a9d219ec802e8fba85df5a83",
+    "source": "object"
+  }
+]

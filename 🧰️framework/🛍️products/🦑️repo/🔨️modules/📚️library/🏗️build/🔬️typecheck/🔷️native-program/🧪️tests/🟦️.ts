@@ -4,12 +4,14 @@ import {spawnSync} from "node:child_process";
 import {existsSync,mkdirSync,mkdtempSync,readFileSync,realpathSync,rmSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {dirname,join,relative} from "node:path";
-import {typecheckNativeCompilerV1,typecheckNativeConfigurationsV1,typecheckNativeLoadedV1,typecheckNativeNeedV1,typecheckNativeProgramV1,typecheckNativeUnionV1,verifyTypecheckNativeProgramV1} from "../🟦️.ts";
+import {typecheckNativeClassV1,typecheckNativeCompilerV1,typecheckNativeConfigurationsV1,typecheckNativeLoadedV1,typecheckNativeNeedV1,typecheckNativeProgramV1,typecheckNativeUnionV1,verifyTypecheckNativeProgramV1} from "../🟦️.ts";
 import policy from "../🔣️.json" with {type:"json"};
 import checked from "../../🔣️.json" with {type:"json"};
 import {runTypecheckV1,typecheckArgumentsV1,typecheckCompileV1,typecheckConfigurationV1,typecheckProjectOfV1,typecheckDiagnosticsV1,type TypecheckCompileV1} from "../../🟦️.ts";
 import vectors from "./🧫️fixtures/compiler-output.json" with {type:"json"};
 import booking from "./🧫️fixtures/booking.json" with {type:"json"};
+import {recordHostOutcomeV1,updateHostEstimateStoreV1,readHostEstimateStoreV1,emptyHostEstimateStoreV1} from "../../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📐️estimates/🟦️.ts";
+import {BUILD_HOST_CAPACITY_POLICY_V1} from "../../../🌡️host-capacity/🟦️.ts";
 
 const root=(()=>{let directory=import.meta.dir;while(!existsSync(join(directory,"MODULE.bazel"))&&dirname(directory)!==directory)directory=dirname(directory);return realpathSync(directory);})();
 const booked:number[]=[];
@@ -224,3 +226,39 @@ test("a small file of the library, of the root configuration and of a server pro
   }
  }finally{rmSync(area,{recursive:true,force:true});}
 },120000);
+
+const outcome=(peakMegabytes:number,endedAtMs=Date.now())=>({operation:"exec",jobs:1,peakMegabytes,defaultMegabytes:policy.capacity.firstRunMegabytes,activeMilliseconds:1,peakAtMilliseconds:1,endedAtMs,keepPeak:true});
+const taught=async(directory:string,name:string,peak:number)=>updateHostEstimateStoreV1(directory,BUILD_HOST_CAPACITY_POLICY_V1,held=>recordHostOutcomeV1(BUILD_HOST_CAPACITY_POLICY_V1,held,[name],outcome(peak)),{now:Date.now});
+
+test("the class of a run names its set and its step, as the table and the Python reader say",()=>{
+ const sets=policy.capacity.size.sets,rows=booking.classes.cases;
+ expect(rows.map(row=>typecheckNativeClassV1(row.loaded??undefined,sets[row.set]))).toEqual(rows.map(row=>row.class));
+ for(const [index] of sets.entries()){
+  const own=rows.filter(row=>row.set===index);
+  expect(JSON.parse(spawnSync("python3",["-I",join(import.meta.dir,"🐍️.py"),join(import.meta.dir,"../🔣️.json"),JSON.stringify({loaded:own.map(row=>row.loaded),set:index,classes:true})],{encoding:"utf8"}).stdout)).toEqual(own.map(row=>row.class));
+ }
+ expect(typecheckNativeClassV1(300,undefined)).toBe(policy.capacity.classes.beyond);
+ expect(sets.reduce((sum,set)=>sum+set.points.length,1)).toBeLessThan(BUILD_HOST_CAPACITY_POLICY_V1.estimates.maximumClasses/8);
+});
+
+test("a high peak raises the runs of its own set and step only; the class every size once shared is read by none",async()=>{
+ const store=realpathSync(mkdtempSync(join(tmpdir(),"typecheck-native-steps-")));
+ const run=async(types:readonly string[]=booking.types)=>{await ending(0,types,store);return booked[0]!;};
+ const least=policy.capacity.minimumMegabytes,next=policy.capacity.size.sets[1]!.types as readonly string[];
+ try{
+  for(const name of [booking.classes.old,"typecheck-loaded-ranged:library:438","typecheck-loaded-ranged:root:269"])await taught(store,name,2000);
+  expect([await run(),await run(next)]).toEqual([least,least]);
+  await taught(store,"typecheck-loaded-ranged:library:269",2000);
+  expect([await run(),await run(next)]).toEqual([2500,least]);
+  await taught(store,"typecheck-loaded-ranged:server-next:273",1000);
+  expect(await run(next)).toBe(1250);
+  expect(Object.keys(readHostEstimateStoreV1(store).classes)).toContain(booking.classes.old);
+ }finally{rmSync(store,{recursive:true,force:true});}
+},120000);
+
+test("the store keeps a bounded number of classes, so a name nothing writes any more falls out",()=>{
+ const limit=BUILD_HOST_CAPACITY_POLICY_V1.estimates.maximumClasses;
+ let held=recordHostOutcomeV1(BUILD_HOST_CAPACITY_POLICY_V1,emptyHostEstimateStoreV1(),[booking.classes.old],outcome(654,1));
+ for(let index=0;index<limit;index++)held=recordHostOutcomeV1(BUILD_HOST_CAPACITY_POLICY_V1,held,[`other:${index}`],outcome(1,index+2));
+ expect(Object.keys(held.classes).length).toBe(limit);expect(held.classes[booking.classes.old]).toBeUndefined();
+});

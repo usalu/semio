@@ -1,0 +1,68 @@
+{
+  "curve": [
+    [
+      0,
+      0
+    ],
+    [
+      20,
+      0
+    ]
+  ],
+  "elements": [
+    {
+      "partId": "beam",
+      "copy": 1,
+      "start": [
+        0,
+        0
+      ],
+      "end": [
+        4,
+        0
+      ],
+      "pinnedDistance": 2
+    },
+    {
+      "partId": "beam",
+      "copy": 3,
+      "start": [
+        0,
+        0
+      ],
+      "end": [
+        3,
+        0
+      ]
+    }
+  ],
+  "duplicate": [
+    "linear:copy:beam#1",
+    "linear:copy:beam#3",
+    "linear:copy:beam#1"
+  ],
+  "addedCopies": [
+    0,
+    2
+  ],
+  "runCases": [
+    {
+      "run": "idle",
+      "starts": true
+    },
+    {
+      "run": "nest",
+      "starts": false,
+      "code": "nest2d.fill.active-unavailable",
+      "en": "Finish or stop nesting before filling the curve.",
+      "de": "Beenden oder stoppen Sie das Nesting, bevor Sie die Kurve füllen."
+    },
+    {
+      "run": "curve-fill",
+      "starts": false,
+      "code": "nest2d.fill.already-running",
+      "en": "Curve fill is already running.",
+      "de": "Das Füllen der Kurve läuft bereits."
+    }
+  ]
+}

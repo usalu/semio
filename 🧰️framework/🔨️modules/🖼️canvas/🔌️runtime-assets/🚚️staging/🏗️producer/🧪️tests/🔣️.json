@@ -1,0 +1,51 @@
+{
+  "trees": [
+    {
+      "root": "/products/canvas/release/port-assets/fonts",
+      "owner": "canvas:runtime-assets",
+      "files": [
+        {
+          "name": "font.ttf",
+          "source": "fonts/font.ttf"
+        }
+      ]
+    },
+    {
+      "root": "/products/canvas/release/guest-assets/fonts",
+      "owner": "canvas:package-assets",
+      "files": [
+        {
+          "name": "font.ttf",
+          "source": "fonts/font.ttf"
+        }
+      ]
+    },
+    {
+      "root": "/products/canvas/release/guest-assets/empty",
+      "owner": "canvas:package-assets",
+      "files": []
+    }
+  ],
+  "expected": [
+    {
+      "root": "/products/canvas/release/port-assets/fonts",
+      "owner": "canvas:runtime-assets",
+      "files": [
+        {
+          "name": "font.ttf",
+          "source": "/source/fonts/font.ttf"
+        }
+      ]
+    },
+    {
+      "root": "/products/canvas/release/guest-assets/fonts",
+      "owner": "canvas:package-assets",
+      "files": [
+        {
+          "name": "font.ttf",
+          "source": "/source/fonts/font.ttf"
+        }
+      ]
+    }
+  ]
+}

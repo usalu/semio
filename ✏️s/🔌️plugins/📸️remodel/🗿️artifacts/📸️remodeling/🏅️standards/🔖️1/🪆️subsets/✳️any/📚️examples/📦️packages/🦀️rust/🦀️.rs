@@ -4,6 +4,8 @@ extern crate semio_os_kernel as protocol;
 
 #[path = "."]
 pub mod examples {
+    #[path = "../../🧱️components/🦀️.rs"]
+    pub mod components;
     #[path = "."]
     pub mod demo {
         #[path = "../../🎬️demo/🦀️.rs"]

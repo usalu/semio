@@ -19,6 +19,58 @@ fn invoke(session: &Session, method: &str, args: Value) -> Value {
     result
 }
 #[test]
+fn exact_glb_binary_admission_claims_only_its_certified_handle() {
+    use parry3d::shape::{Cylinder, Shape};
+    use semio_framework_mesh_engine::io::binary::stream::{GlbAttachment, GlbCursor, GlbSource};
+    use semio_s_spatial_kernel_semio_session::recording_created;
+
+    struct CylinderFixture;
+    impl GlbSource for CylinderFixture {
+        fn read_work(&self) -> u64 { 1 }
+        fn valid_layout(&self) -> bool { true }
+        fn vertices(&self) -> usize { 3 }
+        fn indices(&self) -> usize { 3 }
+        fn has_normals(&self) -> bool { false }
+        fn position(&self, vertex: usize) -> (Option<[f32; 3]>, u64) {
+            ([[0.0, 0.0, 0.0], [1.0, 0.0, 0.0], [0.0, 1.0, 0.0]].get(vertex).copied(), 1)
+        }
+        fn normal(&self, _: usize) -> (Option<[f32; 3]>, u64) { (None, 1) }
+        fn index(&self, index: usize) -> (Option<u32>, u64) { ([0, 1, 2].get(index).copied(), 1) }
+        fn attachment(&self) -> Option<GlbAttachment<'_>> {
+            Some(GlbAttachment { name: "SEMIO_brep", bytes: include_bytes!("../../../../../../../../🧰️framework/🔨️modules/🧊️3d/📐️brep/📸️representation/🕸️topology/🧬️schema/solid-exchange/unit-cylinder.json") })
+        }
+    }
+
+    let source = CylinderFixture;
+    let mut writer = GlbCursor::new(&source).unwrap();
+    let mut normals = [[0.0; 3]; 3];
+    let mut buffer = [0; 1024];
+    let mut glb = Vec::new();
+    loop {
+        let turn = writer.advance(&source, &mut normals, &mut buffer, 1024, 1024, 1, 32768).unwrap();
+        glb.extend_from_slice(&buffer[..turn.written]);
+        if turn.complete { break; }
+        assert!(turn.work > 0);
+    }
+
+    let session = Session::new();
+    let other = Session::new();
+    let (result, created) = recording_created(|| session.import_exact_glb(&glb));
+    let handle = result.unwrap();
+    assert_eq!(created.as_slice(), std::slice::from_ref(&handle));
+    assert!(session.capture_boolean_operand(&handle).is_ok());
+    assert!(other.capture_boolean_operand(&handle).is_err());
+    let value = invoke(&session, "volume", json!({ "shape": handle }))["value"].as_f64().unwrap();
+    assert!((value - f64::from(Cylinder::new(1.0, 1.0).mass_properties(1.0).mass())).abs() < 1e-5);
+    let (invalid, created) = recording_created(|| session.import_exact_glb(&glb[..28]));
+    assert!(invalid.is_err() && created.is_empty());
+    session.dispose_geometry(&handle).unwrap();
+    assert!(session.capture_boolean_operand(&handle).is_err());
+    session.close();
+    assert!(session.import_exact_glb(&glb).is_err());
+}
+
+#[test]
 fn independent_geometry_instances_keep_their_own_kernel_and_match_parry_volume() {
     let fixture = fixture();
     let sessions = [Session::new(), Session::new()];

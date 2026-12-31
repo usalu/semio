@@ -49,6 +49,21 @@ describe("🔤️ text reach", () => {
     expect(textOverhang(first, lean).right - textOverhang(second, lean).right).toBeCloseTo(reserved(texts(second).find((item) => item.text.includes(" @ "))!) - reserved(texts(first).find((item) => item.text.includes(" @ "))!), 9);
   });
 
+  it("wraps a long caption to the width of the drawing, the running time staying with its title", () => {
+    const where = { en: "Autumn colour, 27 October, Zurich (Fluntern), Switzerland", de: "Herbstfärbung, 27. Oktober, Zürich (Fluntern), Schweiz" };
+    const long = { ...walker, clips: walker.clips.map((candidate) => ({ ...candidate, title: { en: `${where.en} · ${candidate.title.en}`, de: `${where.de} · ${candidate.title.de}` } })) };
+    for (const language of ["en", "de"] as const) {
+      const scene = figureFrame(long, { kind: "clip", clip, timeS: 1.11 }, { ...request, language }).scene;
+      const plain = figureFrame(walker, { kind: "clip", clip, timeS: 1.11 }, { ...request, language }).scene;
+      const footer = texts(scene).filter((item) => item.id === "title:scale" || item.id.startsWith("title:scale~"));
+      expect(footer.length).toBeGreaterThan(1);
+      for (const item of footer) expect(reserved(item)).toBeLessThanOrEqual(Math.max(plain.widthMm, 60));
+      expect(footer.map((item) => item.text).join(" ")).toContain(`${where[language]} · ${walker.clips.find((candidate) => candidate.id === clip)!.title[language]}`);
+      expect(footer.at(-1)!.text).toMatch(/\S @ 1[.,]11 s$/u);
+      expect(scene.widthMm).toBeLessThanOrEqual(Math.max(plain.widthMm, 60 + 12));
+    }
+  });
+
   it("is the paper of the scene where nothing can be measured", () => {
     const scene = at(0);
     expect(typeof OffscreenCanvas).toBe("undefined");

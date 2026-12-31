@@ -35,7 +35,7 @@ export async function verifyRasterKeyboardRenameV1(page:Page,gate:Gate):Promise<
  const row=page.getByRole("treeitem").and(page.locator("[id="+JSON.stringify("panel:framework.panel.artifact/"+upper.id)+"]")).filter({visible:true});
  await tabTo(page,artifact);if(!await row.isVisible())await page.keyboard.press("Enter");await row.waitFor({timeout});
  const tree=row.locator('xpath=ancestor::*[@role="tree" and @aria-multiselectable="true"][1]');assert.equal(await tree.count(),1);
- const stop=tree.locator('[role="treeitem"][tabindex="0"]').first();await tabTo(page,stop);
+ const stop=tree.locator('[role="treeitem"][tabindex="0"]').first();await tabTo(page,stop);await page.keyboard.press("Home");
  for(let n=0;n<100&&!(await row.evaluate(node=>document.activeElement===node));n++)await page.keyboard.press("ArrowDown");
  assert.equal(await row.evaluate(node=>document.activeElement===node),true,"Layer must be reachable through the tree keyboard");
  if(await row.getAttribute("aria-selected")!=="true")await page.keyboard.press("Enter");
@@ -48,11 +48,13 @@ export async function verifyRasterKeyboardRenameV1(page:Page,gate:Gate):Promise<
   assert.equal(await input.evaluate(node=>document.activeElement===node),true,"Rename field receives focus");
   await page.keyboard.press("ControlOrMeta+A");await page.keyboard.type(text);await page.keyboard.press(key);
   await input.waitFor({state:"hidden",timeout});
-  const focus=await page.waitForFunction(id=>document.activeElement?.id===id,"panel:framework.panel.artifact/"+upper.id,{timeout});await focus.dispose();
+  try {const focus=await page.waitForFunction(id=>document.activeElement?.id===id,"panel:framework.panel.artifact/"+upper.id,{timeout:15_000});await focus.dispose();}
+  catch(error){console.log("Rename focus diagnostic",await page.evaluate(({id,selector})=>({active:document.activeElement?.outerHTML.slice(0,1000),row:document.getElementById(id)?.outerHTML.slice(0,1200),layers:document.querySelector(selector)?.getAttribute("data-layers-json"),trees:[...document.querySelectorAll('[role=tree]')].map(node=>node.outerHTML.slice(0,1200)),alerts:[...document.querySelectorAll('[role=alert]')].map(node=>node.textContent)}),{id:"panel:framework.panel.artifact/"+upper.id,selector:composite}));throw error;}
  };
  await rename(fixture.cancelled,"Escape");await waitName(fixture.steps[0]!.name);
  await rename(fixture.renamed,"Enter");await waitName(fixture.renamed);await checkPixels();
  await gate.menu(page,"Edit","Undo");await waitName(fixture.steps[2]!.name);await checkPixels();
  await gate.menu(page,"Edit","Redo");await waitName(fixture.steps[3]!.name);await checkPixels();
  assert.ok((await layers()).some(layer=>layer.id===upper.id&&layer.name===fixture.renamed&&layer.imageKey===upper.imageKey),"Rename and history preserve the exact layer and asset identities");
+ console.log("Keyboard rename, focus, history and pixel checks passed");
 }

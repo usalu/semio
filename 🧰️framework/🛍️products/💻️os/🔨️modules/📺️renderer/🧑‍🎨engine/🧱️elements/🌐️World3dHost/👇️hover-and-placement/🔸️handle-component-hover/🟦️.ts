@@ -1,5 +1,6 @@
 /** 🔸️ The handle component hover phase of useWorldHoverAndPlacement. */
-import { useCallback, useEffect } from "../../../⚛️react-port/🟦️.ts";
+import { useCallback, useContext, useEffect } from "../../../⚛️react-port/🟦️.ts";
+import { World3dHoverSyncContext } from "../../🪟️window-view-store/🟦️.tsx";
 import { type MergeMode } from "@semio-tech/framework";
 import { world3dComponentInteractionTarget, world3dMarkerInteractionTarget } from "../../🔗️instance-selection/🟦️.ts";
 import { MARQUEE_DRAG_THRESHOLD_PX, raycastGroundPoint, resolveWorldMergeMode } from "../../🎯️marquee-and-bridges/🟦️.tsx";
@@ -9,6 +10,7 @@ import type { useActiveUtilityState } from "../🔶️active-utility/🟦️.ts"
 
 /** 🔹 Builds handleComponentHover, handleVortexHover, handleVortexSelect, handleConnectDragStart of useWorldHoverAndPlacement. */
 export function useHandleComponentHoverState({ interactionDomainId, dispatchComponentHover, dispatchInstanceHover, dispatch, hoveredVortexFullIdRef, dispatchVortexHover, selection, persistentSelectionMode, vortices, setVortexPointerArm, setConnectDragSource, setConnectDragHoverPosition, connectDropConsumedRef, hostRef, cameraRef, gridFactor, volumeBrushMode, setVoxelHoverOrigin, instancesRef, meshesRef }: Pick<ReturnType<typeof useActiveUtilityState>, "interactionDomainId" | "dispatchComponentHover" | "dispatchInstanceHover" | "dispatch" | "hoveredVortexFullIdRef" | "dispatchVortexHover" | "selection" | "persistentSelectionMode" | "vortices" | "setVortexPointerArm" | "setConnectDragSource" | "setConnectDragHoverPosition" | "connectDropConsumedRef" | "hostRef" | "cameraRef" | "gridFactor" | "volumeBrushMode" | "setVoxelHoverOrigin" | "instancesRef" | "meshesRef">) {
+  const hoverSync = useContext(World3dHoverSyncContext);
   const handleComponentHover = useCallback(
     (args: { objectId: string; mode: string; id: number } | null) => {
       if (interactionDomainId) {
@@ -16,13 +18,14 @@ export function useHandleComponentHoverState({ interactionDomainId, dispatchComp
         else dispatchInstanceHover(args?.objectId ?? null);
         return;
       }
+      if (!hoverSync) return;
       if (!args) {
         dispatch("setHover", {});
         return;
       }
       dispatch("setHover", args);
     },
-    [dispatch, dispatchComponentHover, dispatchInstanceHover, interactionDomainId],
+    [dispatch, dispatchComponentHover, dispatchInstanceHover, hoverSync, interactionDomainId],
   );
 
   const handleVortexHover = useCallback(

@@ -1,0 +1,99 @@
+{
+  "part": "copy:a#0",
+  "grab": [
+    1,
+    1
+  ],
+  "offsets": [
+    [
+      0,
+      0
+    ],
+    [
+      108,
+      0
+    ]
+  ],
+  "sheetSize": [
+    100,
+    50
+  ],
+  "shapeCenter": [
+    10,
+    5
+  ],
+  "steps": [
+    {
+      "pointer": [
+        71,
+        11
+      ],
+      "preview": {
+        "copy": 0,
+        "x": 70,
+        "y": 10
+      },
+      "drop": {
+        "copy": 0,
+        "x": 70,
+        "y": 10
+      }
+    },
+    {
+      "pointer": [
+        95,
+        11
+      ],
+      "preview": {
+        "copy": 0,
+        "x": 94,
+        "y": 10
+      },
+      "drop": null
+    },
+    {
+      "pointer": [
+        113,
+        11
+      ],
+      "preview": {
+        "copy": 1,
+        "x": 4,
+        "y": 10
+      },
+      "drop": {
+        "copy": 1,
+        "x": 4,
+        "y": 10
+      }
+    },
+    {
+      "pointer": [
+        1,
+        1
+      ],
+      "preview": {
+        "copy": 0,
+        "x": 0,
+        "y": 0
+      },
+      "drop": {
+        "copy": 0,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "pointer": [
+        231,
+        11
+      ],
+      "preview": {
+        "copy": 1,
+        "x": 122,
+        "y": 10
+      },
+      "drop": null
+    }
+  ]
+}

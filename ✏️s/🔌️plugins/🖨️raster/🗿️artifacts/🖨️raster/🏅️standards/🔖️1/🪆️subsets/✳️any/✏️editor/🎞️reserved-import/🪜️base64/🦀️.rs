@@ -5,6 +5,9 @@ use semio_framework_value::{OriginalRetirementPoll,RetainedAllocationEffect,Reta
 use semio_framework_value::{RetirementPollExit,retirement::{RetireOwned,RetirementCursor,RetirementStep,record_retirement_work}};
 use std::mem::size_of;
 
+#[path = "🥞️psd/🦀️.rs"]
+mod psd;
+
 #[path = "📏️image-storage/🦀️.rs"]
 pub mod image_storage;
 #[path = "🎨️colour/🦀️.rs"]
@@ -15,6 +18,9 @@ mod exif_scan;
 /// 🧩️ Decoded image and its corresponding layer, ready for retained import.
 pub type Candidate = (String, Option<semio_s_artifact_raster_raster_model::SemioImageSnapshot>, semio_s_artifact_raster_raster_model::RasterLayerNode);
 
+/// ⚠️ Explains the losses of a flattened PSD import in the chosen locale.
+pub fn psd_flatten_warning(locale:&str)->&'static str{if locale.starts_with("de"){"PSD als zusammengesetztes Bild importiert. Ebenen und Farbprofil wurden nicht übernommen."}else if locale.starts_with("en"){"PSD imported as a flattened image. Layers and colour profile were not preserved."}else{"PSD imported as a flattened image. Layers and colour profile were not preserved. | PSD als zusammengesetztes Bild importiert. Ebenen und Farbprofil wurden nicht übernommen."}}
+
 /// 📦️ The largest encoded image a retained import decodes.
 pub const MAXIMUM_ENCODED_BYTES: usize = 64 * 1024 * 1024;
 /// 🚧️ What a person is told about an image above [`MAX_IMAGE_PIXELS`].
@@ -24,24 +30,24 @@ const PIXEL_LIMIT_REFUSAL: &str = "Images above 16,777,216 pixels (width × heig
 fn decoder_refusal_text(message:&'static str)->&'static str{match message{"PNG pixel limit exceeded"|"JPEG pixel limit exceeded"|"GIF dimensions exceed limit"|"BMP pixel limit exceeded"|"TIFF pixel limit exceeded"|"WebP pixel limit exceeded"=>PIXEL_LIMIT_REFUSAL,other=>other}}
 
 /// 🏷️ The fault code of each unsupported image variant, keyed by how its decoder's English sentence begins.
-const UNSUPPORTED_REFUSAL_CODES:[(&str,&str);19]=[("Animated WebP","raster.import.webp-animated"),("Only still WebP","raster.import.webp-video-frame"),("This WebP alpha compression","raster.import.webp-alpha-compression"),("This lossless WebP","raster.import.webp-prefix-groups"),("BMP with embedded","raster.import.bmp-compression"),("Only BMP with","raster.import.bmp-depth"),("This BMP header version","raster.import.bmp-header"),("BigTIFF","raster.import.tiff-big"),("CMYK TIFF","raster.import.tiff-cmyk"),("Multi-page TIFF","raster.import.tiff-pages"),("Only TIFF with 8 or 16 bits","raster.import.tiff-depth"),("Only grey, RGB","raster.import.tiff-color"),("TIFF with floating point","raster.import.tiff-samples"),("TIFF with separate colour planes","raster.import.tiff-planar"),("TIFF with the old LZW","raster.import.tiff-old-lzw"),("This TIFF compression","raster.import.tiff-compression"),("This TIFF predictor","raster.import.tiff-layout"),("This kind of colour profile","raster.import.profile-unsupported"),("The colour profile in this image","raster.import.profile-damaged")];
+const UNSUPPORTED_REFUSAL_CODES:[(&str,&str);23]=[("PSD data is malformed or truncated","raster.import.psd-invalid"),("PSD compression is unsupported","raster.import.psd-compression"),("PSD format is unsupported","raster.import.psd-format"),("PSD exceeds its import limit","raster.import.psd-limit"),("Animated WebP","raster.import.webp-animated"),("Only still WebP","raster.import.webp-video-frame"),("This WebP alpha compression","raster.import.webp-alpha-compression"),("This lossless WebP","raster.import.webp-prefix-groups"),("BMP with embedded","raster.import.bmp-compression"),("Only BMP with","raster.import.bmp-depth"),("This BMP header version","raster.import.bmp-header"),("BigTIFF","raster.import.tiff-big"),("CMYK TIFF","raster.import.tiff-cmyk"),("Multi-page TIFF","raster.import.tiff-pages"),("Only TIFF with 8 or 16 bits","raster.import.tiff-depth"),("Only grey, RGB","raster.import.tiff-color"),("TIFF with floating point","raster.import.tiff-samples"),("TIFF with separate colour planes","raster.import.tiff-planar"),("TIFF with the old LZW","raster.import.tiff-old-lzw"),("This TIFF compression","raster.import.tiff-compression"),("This TIFF predictor","raster.import.tiff-layout"),("This kind of colour profile","raster.import.profile-unsupported"),("The colour profile in this image","raster.import.profile-damaged")];
 /// 🔎️ The fault code under which a decoder refusal is told.
 fn refusal_code(message:&str)->&'static str{UNSUPPORTED_REFUSAL_CODES.iter().find(|(start,_)|message.starts_with(start)).map_or("raster.import.png",|(_,code)|code)}
 pub fn base64_refusal(error:&Base64ControlError)->ValueError{let(kind,message)=match error{Base64ControlError::Codec(_)=>(ValueRefusalKind::InvalidValue,"Raster original base64 codec refused its source"),Base64ControlError::InputRange=>(ValueRefusalKind::InvalidValue,"Raster original base64 range is invalid"),Base64ControlError::OutputLimit=>(ValueRefusalKind::OwnershipLimit,"Raster original base64 output exceeds its limit"),Base64ControlError::Cancelled=>(ValueRefusalKind::Canceled,"Raster original base64 was cancelled")};ValueError::literal(kind,message)}
 
 
 #[derive(Debug)]
-pub enum CodecFailure{Base64(Base64ControlError),Png(semio_framework_pixels::png_decoding::PngDecodeError)}
+pub enum CodecFailure{Base64(Base64ControlError),Png(semio_framework_pixels::png_decoding::PngDecodeError),Psd(semio_framework_pixels::png_decoding::PngDecodeError)}
 impl CodecFailure{
- fn kind(&self)->&'static str{use semio_framework_io_base64::Base64Error as E;match self{Self::Base64(Base64ControlError::Codec(E::InvalidLength))=>"invalidLength",Self::Base64(Base64ControlError::Codec(E::InvalidByte{..}))=>"invalidByte",Self::Base64(Base64ControlError::Codec(E::InvalidPadding))=>"invalidPadding",Self::Base64(Base64ControlError::Codec(E::NonCanonicalTrailingBits))=>"nonCanonicalTrailingBits",Self::Base64(Base64ControlError::InputRange)=>"inputRange",Self::Base64(Base64ControlError::OutputLimit)=>"outputLimit",Self::Base64(Base64ControlError::Cancelled)=>"cancelled",Self::Png(semio_framework_pixels::png_decoding::PngDecodeError::Invalid(_))=>"invalid",Self::Png(semio_framework_pixels::png_decoding::PngDecodeError::Incomplete)=>"incomplete",Self::Png(semio_framework_pixels::png_decoding::PngDecodeError::Cancelled)=>"cancelled",Self::Png(semio_framework_pixels::png_decoding::PngDecodeError::WorkLimit)=>"workLimit",Self::Png(semio_framework_pixels::png_decoding::PngDecodeError::AllocationFailed)=>"allocationFailed"}}
+ fn kind(&self)->&'static str{use semio_framework_io_base64::Base64Error as E;match self{Self::Base64(Base64ControlError::Codec(E::InvalidLength))=>"invalidLength",Self::Base64(Base64ControlError::Codec(E::InvalidByte{..}))=>"invalidByte",Self::Base64(Base64ControlError::Codec(E::InvalidPadding))=>"invalidPadding",Self::Base64(Base64ControlError::Codec(E::NonCanonicalTrailingBits))=>"nonCanonicalTrailingBits",Self::Base64(Base64ControlError::InputRange)=>"inputRange",Self::Base64(Base64ControlError::OutputLimit)=>"outputLimit",Self::Base64(Base64ControlError::Cancelled)=>"cancelled",Self::Png(semio_framework_pixels::png_decoding::PngDecodeError::Invalid(_))|Self::Psd(semio_framework_pixels::png_decoding::PngDecodeError::Invalid(_))=>"invalid",Self::Png(semio_framework_pixels::png_decoding::PngDecodeError::Incomplete)|Self::Psd(semio_framework_pixels::png_decoding::PngDecodeError::Incomplete)=>"incomplete",Self::Png(semio_framework_pixels::png_decoding::PngDecodeError::Cancelled)|Self::Psd(semio_framework_pixels::png_decoding::PngDecodeError::Cancelled)=>"cancelled",Self::Png(semio_framework_pixels::png_decoding::PngDecodeError::WorkLimit)|Self::Psd(semio_framework_pixels::png_decoding::PngDecodeError::WorkLimit)=>"workLimit",Self::Png(semio_framework_pixels::png_decoding::PngDecodeError::AllocationFailed)|Self::Psd(semio_framework_pixels::png_decoding::PngDecodeError::AllocationFailed)=>"allocationFailed"}}
 }
 impl semio_framework_job::OriginalDomainFailure for CodecFailure{
- fn domain_code(&self)->&str{match self{Self::Base64(_)=>"raster.import.base64",Self::Png(semio_framework_pixels::png_decoding::PngDecodeError::Invalid(message))=>refusal_code(message),Self::Png(_)=>"raster.import.png"}}
- fn domain_message(&self)->&str{match self{Self::Png(semio_framework_pixels::png_decoding::PngDecodeError::Invalid(message))=>message,Self::Png(_)=>"Original PNG decoding refused",Self::Base64(_)=>"Original base64 decoding refused"}}
+ fn domain_code(&self)->&str{match self{Self::Base64(_)=>"raster.import.base64",Self::Png(semio_framework_pixels::png_decoding::PngDecodeError::Invalid(message))|Self::Psd(semio_framework_pixels::png_decoding::PngDecodeError::Invalid(message))=>refusal_code(message),Self::Png(_)=>"raster.import.png",Self::Psd(_)=>"raster.import.psd"}}
+ fn domain_message(&self)->&str{match self{Self::Png(semio_framework_pixels::png_decoding::PngDecodeError::Invalid(message))|Self::Psd(semio_framework_pixels::png_decoding::PngDecodeError::Invalid(message))=>message,Self::Png(_)=>"Original PNG decoding refused",Self::Psd(_)=>"Original PSD decoding refused",Self::Base64(_)=>"Original base64 decoding refused"}}
  fn domain_retained_progress(&self)->RetainedCloneProgress{Default::default()}
 }
 impl semio_framework_job::OriginalDomainProjection for CodecFailure{
- fn projection_view(&self,path:&[usize])->Result<semio_framework_job::OriginalDomainView<'_>,ValueError>{use semio_framework_job::OriginalDomainView as V;use semio_framework_io_base64::Base64Error as E;match path{[]=>Ok(V::IntrinsicObject(4)),[0]=>Ok(V::Text(match self{Self::Base64(_)=>"base64",Self::Png(_)=>"png"})),[1]=>Ok(V::Text(self.kind())),[2]=>match self{Self::Base64(Base64ControlError::Codec(E::InvalidByte{index,..}))=>Ok(V::UInt(*index as u64)),Self::Png(semio_framework_pixels::png_decoding::PngDecodeError::Invalid(message))=>Ok(V::Text(message)),_=>Ok(V::IntrinsicNull)},[3]=>match self{Self::Base64(Base64ControlError::Codec(E::InvalidByte{byte,..}))=>Ok(V::UInt(*byte as u64)),_=>Ok(V::IntrinsicNull)},_=>Err(ValueError::invariant("Raster codec failure projection ordinal changed"))}}
+ fn projection_view(&self,path:&[usize])->Result<semio_framework_job::OriginalDomainView<'_>,ValueError>{use semio_framework_job::OriginalDomainView as V;use semio_framework_io_base64::Base64Error as E;match path{[]=>Ok(V::IntrinsicObject(4)),[0]=>Ok(V::Text(match self{Self::Base64(_)=>"base64",Self::Png(_)=>"png",Self::Psd(_)=>"psd"})),[1]=>Ok(V::Text(self.kind())),[2]=>match self{Self::Base64(Base64ControlError::Codec(E::InvalidByte{index,..}))=>Ok(V::UInt(*index as u64)),Self::Png(semio_framework_pixels::png_decoding::PngDecodeError::Invalid(message))|Self::Psd(semio_framework_pixels::png_decoding::PngDecodeError::Invalid(message))=>Ok(V::Text(message)),_=>Ok(V::IntrinsicNull)},[3]=>match self{Self::Base64(Base64ControlError::Codec(E::InvalidByte{byte,..}))=>Ok(V::UInt(*byte as u64)),_=>Ok(V::IntrinsicNull)},_=>Err(ValueError::invariant("Raster codec failure projection ordinal changed"))}}
  fn projection_key(&self,path:&[usize],index:usize)->Result<&str,ValueError>{if path.is_empty(){["codec","kind","detail","byte"].get(index).copied().ok_or_else(||ValueError::invariant("Raster codec failure projection key changed"))}else{Err(ValueError::invariant("Raster codec failure projection path changed"))}}
 }
 pub struct CodecFailureRetirement(Option<CodecFailure>);
@@ -306,17 +312,17 @@ use semio_framework_pixels_bmp::BmpDecodeJob;
 use semio_framework_pixels_tiff::TiffDecodeJob;
 use semio_framework_pixels_webp::{WebpDecodeJob,WebpExifChunks};
 
-fn png_refusal(error:&PngDecodeError)->ValueError{match error{PngDecodeError::Invalid(message)=>ValueError::literal(ValueRefusalKind::InvalidValue,decoder_refusal_text(*message)),PngDecodeError::Incomplete=>ValueError::invariant("Raster original PNG is incomplete"),PngDecodeError::Cancelled=>ValueError::literal(ValueRefusalKind::Canceled,"Raster original PNG was cancelled"),PngDecodeError::WorkLimit=>ValueError::literal(ValueRefusalKind::WorkLimit,"Raster original PNG exhausted its work grant"),PngDecodeError::AllocationFailed=>ValueError::literal(ValueRefusalKind::AllocationFailed,"Raster original PNG allocation failed")}}
+fn png_refusal(error:&PngDecodeError)->ValueError{match error{PngDecodeError::Invalid(message) if *message=="PSD exceeds its import limit"=>ValueError::literal(ValueRefusalKind::OwnershipLimit,*message),PngDecodeError::Invalid(message)=>ValueError::literal(ValueRefusalKind::InvalidValue,decoder_refusal_text(*message)),PngDecodeError::Incomplete=>ValueError::invariant("Raster original PNG is incomplete"),PngDecodeError::Cancelled=>ValueError::literal(ValueRefusalKind::Canceled,"Raster original PNG was cancelled"),PngDecodeError::WorkLimit=>ValueError::literal(ValueRefusalKind::WorkLimit,"Raster original PNG exhausted its work grant"),PngDecodeError::AllocationFailed=>ValueError::literal(ValueRefusalKind::AllocationFailed,"Raster original PNG allocation failed")}}
 
 #[derive(Default)]
 pub struct PngIngress{
  pub construction:OriginalConstructionAdmission,
  pub job:Option<PngDecodeJob>,pub properties:Option<PngDecodedProperties>,pub metadata:Option<Vec<(String,String)>>,pub image:Option<RasterImage>,pub failure:Option<PngDecodeError>,phase:u8,decoder_ready:bool,retirement:RetainedCloneClose,
- jpeg:Option<JpegDecodeJob>,gif:Option<GifDecodeJob>,bmp:Option<BmpDecodeJob>,tiff:Option<TiffDecodeJob>,webp:Option<WebpDecodeJob>,webp_exif:WebpExifChunks,webp_source:Option<(usize,usize)>,webp_orientation_ready:bool,orientation:Orientation,orientation_scan:exif_scan::ExifScan,orientation_pair:usize,orientation_pending:usize,orientation_done:Option<()>,stored:Option<RasterImage>,upright:Option<Vec<u8>>,colour:colour::ColourStage,
+ psd:psd::PsdIngress,jpeg:Option<JpegDecodeJob>,gif:Option<GifDecodeJob>,bmp:Option<BmpDecodeJob>,tiff:Option<TiffDecodeJob>,webp:Option<WebpDecodeJob>,webp_exif:WebpExifChunks,webp_source:Option<(usize,usize)>,webp_orientation_ready:bool,orientation:Orientation,orientation_scan:exif_scan::ExifScan,orientation_pair:usize,orientation_pending:usize,orientation_done:Option<()>,stored:Option<RasterImage>,upright:Option<Vec<u8>>,colour:colour::ColourStage,
 }
 impl PngIngress{
  pub fn started(&self)->bool{self.job.is_some()||self.foreign()}
- fn foreign(&self)->bool{self.jpeg.is_some()||self.gif.is_some()||self.bmp.is_some()||self.tiff.is_some()||self.webp.is_some()}
+ fn foreign(&self)->bool{self.psd.selected()||self.jpeg.is_some()||self.gif.is_some()||self.bmp.is_some()||self.tiff.is_some()||self.webp.is_some()}
  pub fn ready(&self)->bool{self.phase==5&&!self.colour.pending()}
  pub fn diagnostic(&self)->String{match self.job.as_ref(){Some(job)=>{let p=job.progress();format!("phase={} decode={}:{} /{} pixels={} /{} work={} last_work={} last_progress={:?} done={} crc={} demand=({:?},{:?},{:?}) metadata_demand={:?} metadata_work={} metadata_progress={:?} properties={} metadata={} image={}",self.phase,p.phase,p.bytes,p.total_bytes,p.pixels,p.total_pixels,p.work,job.last_turn_work(),job.last_turn_progress(),p.done,job.crc_bytes_remaining(),job.next_copy_byte_demand(),job.next_capacity_byte_demand(),job.next_depth_demand(),job.text_metadata_demands(),job.text_metadata_last_work(),job.text_metadata_last_progress(),self.properties.is_some(),self.metadata.is_some(),self.image.is_some())},None=>format!("phase={} job=none",self.phase)}}
  pub fn step(&mut self,bytes:&mut Option<Vec<u8>>,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{
@@ -391,16 +397,17 @@ impl PngIngress{
   if let Some(error)=self.failure.as_ref(){return Err(png_refusal(error).into())}
   Ok(self.ready())
  }
- pub fn close_demands(&self,body:usize)->Result<RetirementDemand,ValueError>{if !self.retirement.is_empty(){return self.retirement.demands(body)}if self.job.is_some(){return self.retirement.next_owner_demands::<PngDecodeJob>(true,&None,body)}if self.metadata.is_some(){return self.retirement.next_owner_demands::<Vec<(String,String)>>(true,&None,body)}if self.image.is_some(){return self.retirement.next_owner_demands::<RasterImage>(true,&None,body)}if self.jpeg.is_some(){return self.retirement.next_owner_demands::<JpegDecodeJob>(true,&None,body)}if self.gif.is_some(){return self.retirement.next_owner_demands::<GifDecodeJob>(true,&None,body)}if self.bmp.is_some(){return self.retirement.next_owner_demands::<BmpDecodeJob>(true,&None,body)}if self.tiff.is_some(){return self.retirement.next_owner_demands::<TiffDecodeJob>(true,&None,body)}if self.webp.is_some(){return self.retirement.next_owner_demands::<WebpDecodeJob>(true,&None,body)}if self.stored.is_some(){return self.retirement.next_owner_demands::<RasterImage>(true,&None,body)}if self.upright.is_some(){return self.retirement.next_owner_demands::<Vec<u8>>(true,&None,body)}Ok(Default::default())}
+ pub fn close_demands(&self,body:usize)->Result<RetirementDemand,ValueError>{if !self.retirement.is_empty(){return self.retirement.demands(body)}if !self.psd.empty(){return self.psd.close_demands(body)}if self.job.is_some(){return self.retirement.next_owner_demands::<PngDecodeJob>(true,&None,body)}if self.metadata.is_some(){return self.retirement.next_owner_demands::<Vec<(String,String)>>(true,&None,body)}if self.image.is_some(){return self.retirement.next_owner_demands::<RasterImage>(true,&None,body)}if self.jpeg.is_some(){return self.retirement.next_owner_demands::<JpegDecodeJob>(true,&None,body)}if self.gif.is_some(){return self.retirement.next_owner_demands::<GifDecodeJob>(true,&None,body)}if self.bmp.is_some(){return self.retirement.next_owner_demands::<BmpDecodeJob>(true,&None,body)}if self.tiff.is_some(){return self.retirement.next_owner_demands::<TiffDecodeJob>(true,&None,body)}if self.webp.is_some(){return self.retirement.next_owner_demands::<WebpDecodeJob>(true,&None,body)}if self.stored.is_some(){return self.retirement.next_owner_demands::<RasterImage>(true,&None,body)}if self.upright.is_some(){return self.retirement.next_owner_demands::<Vec<u8>>(true,&None,body)}Ok(Default::default())}
  pub fn close_step(&mut self,body:usize,effect:&mut RetainedAllocationEffect<'_>)->OriginalRetirementPoll{
   if !self.retirement.is_empty(){return self.retirement.step_granted(body,effect)}
+  if !self.psd.empty(){return self.psd.close_step(body,effect)}
   let result=(||->Result<RetainedCloneStep,RetirementPollExit>{
    macro_rules! retire{($field:ident)=>{if self.$field.is_some(){return Ok(self.retirement.begin_granted(&mut self.$field,effect).result?.unwrap_or(RetainedCloneStep::Progress(Default::default())))}};}
    retire!(job);retire!(metadata);retire!(image);retire!(jpeg);retire!(gif);retire!(bmp);retire!(tiff);retire!(webp);retire!(stored);retire!(upright);Ok(RetainedCloneStep::Complete(Default::default()))
   })();
   RetirementPollExit::settle(effect,result)
  }
- pub fn empty(&self)->bool{self.job.is_none()&&self.metadata.is_none()&&self.image.is_none()&&!self.foreign()&&self.stored.is_none()&&self.upright.is_none()&&self.retirement.is_empty()}
+ pub fn empty(&self)->bool{self.job.is_none()&&self.metadata.is_none()&&self.image.is_none()&&self.psd.empty()&&self.jpeg.is_none()&&self.gif.is_none()&&self.bmp.is_none()&&self.tiff.is_none()&&self.webp.is_none()&&self.stored.is_none()&&self.upright.is_none()&&self.retirement.is_empty()}
  fn refuse(&mut self,error:PngDecodeError)->OriginalTurnFailure{let primary=png_refusal(&error);self.failure=Some(error);primary.into()}
  fn scan_png_orientation(&mut self,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{
   if cx.fuel_remaining()==0{return Ok(false)}
@@ -444,12 +451,26 @@ impl PngIngress{
   if done{self.orientation=self.orientation_scan.orientation();self.webp_orientation_ready=true;}
   Ok(())
  }
+ /// 🖼️ Moves a completed private PSD image into the ordinary image candidate lane.
+ fn finish_psd(&mut self,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{
+  let header=self.psd.header.ok_or_else(||ValueError::invariant("PSD header is absent"))?;
+  let copy=size_of::<Option<semio_s_artifact_stdio_psd::PsdRawImage>>()+size_of::<Option<RasterImage>>()+size_of::<PngDecodedProperties>()+size_of::<Option<Vec<(String,String)>>>()+size_of::<RasterImage>();
+  let result=&mut self.psd.result;let properties=&mut self.properties;let metadata=&mut self.metadata;
+  let ready=admit_original_construction_settled(cx,&mut self.construction,&mut self.image,OriginalConstructionDemand{items:1,copy_bytes:copy,capacity_bytes:0,release_bytes:0,depth:1},1,|_,_|{
+   let source=result.take().unwrap();*properties=Some(PngDecodedProperties{width:source.width,height:source.height,color_type:if header.channels==4{6}else{2},bit_depth:8});*metadata=Some(Vec::new());
+   RetainedWorkOutcome{result:Ok((RasterImage{width:source.width,height:source.height,pixels:source.pixels},RetainedCloneProgress{copied_items:1,copied_bytes:copy,..Default::default()})),work:1}
+  })?;if ready{self.phase=5;}Ok(ready)
+ }
+ /// 🥞️ Whether the selected image uses the flattened PSD path.
+ pub fn flattened_psd(&self)->bool{self.psd.selected()}
  fn step_foreign(&mut self,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{
+  if self.psd.selected(){return self.finish_psd(cx)}
   if cx.fuel_remaining()==0{return Ok(false)}
   if self.phase==0{self.decode_foreign(cx)}else{self.orient(cx)}
  }
  fn begin_foreign(&mut self,bytes:&mut Option<Vec<u8>>,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{
   let source=bytes.as_deref();
+  if self.psd.selected()||source.is_some_and(|source|source.starts_with(b"8BPS")){return self.psd.step(bytes,&mut self.construction,&mut self.failure,cx)}
   if self.jpeg.is_some()||source.is_some_and(|source|source.starts_with(&[255,216,255])){
    let copy=size_of::<JpegDecodeJob>()+size_of::<JpegDecodeInput>();
    return admit_original_construction_settled(cx,&mut self.construction,&mut self.jpeg,OriginalConstructionDemand{items:1,copy_bytes:copy,capacity_bytes:0,release_bytes:0,depth:1},1,|_,_|{
@@ -573,7 +594,7 @@ impl PngIngress{
 }
 
 /// 🔎️ Recognizes the still formats decoded beside PNG: JPEG, the first frame of a GIF, BMP, TIFF and WebP.
-fn still_image_signature(bytes:&[u8])->bool{bytes.starts_with(&[255,216,255])||bytes.starts_with(b"GIF87a")||bytes.starts_with(b"GIF89a")||bytes.starts_with(b"BM")||[&b"II*\0"[..],b"MM\0*",b"II+\0",b"MM\0+"].iter().any(|magic|bytes.starts_with(magic))||bytes.starts_with(b"RIFF")&&bytes.get(8..12)==Some(b"WEBP")}
+fn still_image_signature(bytes:&[u8])->bool{bytes.starts_with(b"8BPS")||bytes.starts_with(&[255,216,255])||bytes.starts_with(b"GIF87a")||bytes.starts_with(b"GIF89a")||bytes.starts_with(b"BM")||[&b"II*\0"[..],b"MM\0*",b"II+\0",b"MM\0+"].iter().any(|magic|bytes.starts_with(magic))||bytes.starts_with(b"RIFF")&&bytes.get(8..12)==Some(b"WEBP")}
 /// 📦️ The limits every BMP, TIFF and WebP decode stays within.
 fn still_input(data:Vec<u8>)->DecodeInput{DecodeInput{data,max_pixels:MAX_IMAGE_PIXELS,max_bytes:MAXIMUM_ENCODED_BYTES}}
 /// 🧩️ The running BMP, TIFF or WebP decoder.

@@ -1,0 +1,66 @@
+[
+ {
+  "name": "ends",
+  "steps": [
+   "begin",
+   "ready",
+   "leave",
+   "end"
+  ],
+  "events": [
+   "serve",
+   "closed"
+  ],
+  "by": "leaves"
+ },
+ {
+  "name": "begins again",
+  "steps": [
+   "begin",
+   "ready",
+   "end",
+   "leave",
+   "begin",
+   "end"
+  ],
+  "events": [
+   "serve",
+   "rebuild",
+   "serve",
+   "closed"
+  ],
+  "by": "leaves"
+ },
+ {
+  "name": "ends",
+  "by": "retires",
+  "steps": [
+   "begin",
+   "ready",
+   "leave",
+   "end"
+  ],
+  "events": [
+   "serve",
+   "closed"
+  ]
+ },
+ {
+  "name": "begins again",
+  "by": "retires",
+  "steps": [
+   "begin",
+   "ready",
+   "end",
+   "leave",
+   "begin",
+   "end"
+  ],
+  "events": [
+   "serve",
+   "rebuild",
+   "serve",
+   "closed"
+  ]
+ }
+]

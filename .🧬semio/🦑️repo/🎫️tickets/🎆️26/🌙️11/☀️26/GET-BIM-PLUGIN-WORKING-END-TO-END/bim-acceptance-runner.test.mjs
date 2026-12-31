@@ -578,7 +578,7 @@ test("Pages automation receipts are restricted to complete candidate-bound brows
 });
 
 test("Pages full coverage is reachable through one pinned runner invocation", () => {
-  const local = [...args,"--publication","release","--site","/site","--candidate-pin","b".repeat(64),"--source-cut","c".repeat(64)];
+  const local = [...args,"--publication","release","--site","/site","--candidate-pin","b".repeat(64),"--source-cut","c".repeat(64),"--source-origin","/origin","--guarded-build","/build.json","--guarded-build-sha256","d".repeat(64)];
   const full = [...pagesBrowserCases.expectedScenarios].sort();
   assert.deepEqual(argumentsV1([...local,"--pages-full"]).scenarios.map(row=>row.name).sort(),full);
   assert.throws(()=>argumentsV1([...args,"--pages-full"]),/pinned Pages candidate/u);
@@ -636,4 +636,12 @@ test("split compiler provenance binds the exact cut, artifact and original recei
     if (accepted) assert.equal(guardedCompilerRootV1(build, expected), root);
     else assert.throws(() => guardedCompilerRootV1(build, expected), undefined, label);
   }
+});
+
+test("full candidate acceptance requires guarded split compiler custody before work", () => {
+  const local = [...args, "--publication", "release", "--site", "/site", "--candidate-pin", "b".repeat(64), "--source-cut", "c".repeat(64), "--pages-full"];
+  assert.throws(() => argumentsV1(local), /guarded build/i);
+  const complete = [...local, "--source-origin", "/origin", "--guarded-build", "/build.json", "--guarded-build-sha256", "d".repeat(64)];
+  assert.equal(argumentsV1(complete)["--guarded-build"], "/build.json");
+  for (const key of ["--source-origin", "--guarded-build", "--guarded-build-sha256"]) { const i = complete.indexOf(key); assert.throws(() => argumentsV1([...complete.slice(0,i),...complete.slice(i+2)])); }
 });

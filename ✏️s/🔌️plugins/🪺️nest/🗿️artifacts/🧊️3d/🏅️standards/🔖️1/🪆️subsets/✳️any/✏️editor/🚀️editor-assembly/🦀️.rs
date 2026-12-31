@@ -16,7 +16,7 @@ fn choice_arg(key: &'static str, en: &'static str, de: &'static str, options: &[
 }
 
 fn kind_of(id: &str) -> ActionKind {
-    let view = ["select-", "toggle-", "tool-", "measure", "cancel-", "setCamera", "orbit-", "zoom-", "frame-", "section-", "load-step-", "set-load-step", "export-", "nest-start"];
+    let view = ["select-", "toggle-", "tool-", "measure", "cancel-", "setCamera", "orbit-", "zoom-", "frame-", "section-", "load-step-", "set-load-step", "set-waiting-page", "export-", "nest-start"];
     if view.iter().any(|prefix| id.starts_with(prefix)) { ActionKind::View } else { ActionKind::Mutation }
 }
 
@@ -95,6 +95,7 @@ pub fn create_nest3d_editor() -> semio_plugin::AppDefinition {
         .mode_def(modes::edit::definition())
         .default_mode_id(modes::edit::NEST_3D_EDIT_MODE_ID)
         .tool(tools::nest::definition(&[windows::layout::WINDOW, windows::parts::WINDOW, windows::containers::WINDOW, windows::report::WINDOW]))
+        .tool(tools::nest::fill_definition(&[windows::layout::WINDOW, windows::parts::WINDOW, windows::containers::WINDOW, windows::report::WINDOW]))
         .tool(tools::transform::definition())
         .tool(tools::measure::definition())
         .window_kind_def(windows::layout::definition())
@@ -140,17 +141,23 @@ pub fn create_nest3d_editor() -> semio_plugin::AppDefinition {
         .command_args("delete-part", vec![text_arg("id", "Part (blank: selected)", "Teil (leer: gewähltes)")])
         .command_args("delete-container", vec![text_arg("id", "Container (blank: selected)", "Behälter (leer: gewählter)")])
         .command_args("change-part", vec![text_arg("id", "Part (blank: selected)", "Teil (leer: gewähltes)"), choice_arg("field", "Field", "Feld", &["label", "quantity", "priority", "value", "mass", "orientation", "stackable", "fragile", "maxLoad", "group", "unloadOrder", "clearance", "material", "allowedContainers", "width", "depth", "height"]), text_arg("value", "Value", "Wert")])
-        .command_args("change-container", vec![text_arg("id", "Container (blank: selected)", "Behälter (leer: gewählter)"), choice_arg("field", "Field", "Feld", &["label", "quantity", "cost", "maxMass", "wallClearance", "material", "loadingSide", "width", "depth", "height", "radius"]), text_arg("value", "Value", "Wert")])
-        .command_args("change-rules", vec![choice_arg("field", "Rule", "Regel", &["clearance", "objective", "minSupportRatio", "gravity", "balanceX", "balanceY", "lifoUnload", "noInterlocking", "cavityNesting", "workLimit", "seed"]), text_arg("value", "Value", "Wert")])
+        .command_args("change-container", vec![text_arg("id", "Container (blank: selected)", "Behälter (leer: gewählter)"), choice_arg("field", "Field", "Feld", &["label", "quantity", "cost", "maxMass", "wallClearance", "material", "loadingSide", "shapeKind", "width", "depth", "height", "radius", "scaleX", "scaleY", "scaleZ"]), text_arg("value", "Value", "Wert")])
+        .command_args("add-obstacle", vec![text_arg("id", "Container (blank: selected)", "Behälter (leer: gewählter)"), text_arg("value", "Obstacle ID", "Hindernis-ID").required()])
+        .command_args("change-obstacle", vec![text_arg("id", "Container (blank: selected)", "Behälter (leer: gewählter)"), text_arg("obstacle", "Obstacle ID", "Hindernis-ID").required(), choice_arg("field", "Field", "Feld", &["x", "y", "z", "width", "depth", "height"]), text_arg("value", "Value (mm)", "Wert (mm)").required()])
+        .command_args("delete-obstacle", vec![text_arg("id", "Container (blank: selected)", "Behälter (leer: gewählter)"), text_arg("value", "Obstacle ID", "Hindernis-ID").required()])
+        .command_args("change-rules", vec![choice_arg("field", "Rule", "Regel", &["clearance", "objective", "minSupportRatio", "gravity", "balanceX", "balanceY", "lifoUnload", "noInterlocking", "cavityNesting", "workLimit", "seed", "targetVolume", "searchLanes", "stallRounds"]), text_arg("value", "Value", "Wert")])
         .command_args("move-placements", vec![keys(), number_arg("dx", "Right (mm)", "Nach rechts (mm)", 0.0), number_arg("dy", "Back (mm)", "Nach hinten (mm)", 0.0), number_arg("dz", "Up (mm)", "Nach oben (mm)", 0.0)])
         .command_args("rotate-placements", vec![keys(), number_arg("degrees", "Angle (°)", "Winkel (°)", 90.0), choice_arg("axis", "Axis", "Achse", &["x", "y", "z"])])
         .command_args("mirror", vec![keys(), choice_arg("axis", "Axis", "Achse", &["x", "y"])])
         .command_args("measure", vec![number_arg("ax", "Start x (mm)", "Anfang x (mm)", 0.0), number_arg("ay", "Start y (mm)", "Anfang y (mm)", 0.0), number_arg("az", "Start z (mm)", "Anfang z (mm)", 0.0), number_arg("bx", "End x (mm)", "Ende x (mm)", 0.0), number_arg("by", "End y (mm)", "Ende y (mm)", 0.0), number_arg("bz", "End z (mm)", "Ende z (mm)", 0.0)])
+        .command_args("set-waiting-page", vec![number_arg("value", "Waiting copies page", "Seite wartender Stücke", 1.0)])
         .command_args("set-load-step", vec![number_arg("value", "Step (0: all)", "Schritt (0: alle)", 0.0)])
         .command_args("import-document", vec![choice_arg("format", "Format", "Format", &["json", "stl", "obj"]), text_arg("content", "File content", "Dateiinhalt").required(), text_arg("id", "Part id", "Teil-Id"), number_arg("quantity", "Quantity", "Anzahl", 1.0), number_arg("scale", "Millimetres per unit", "Millimeter je Einheit", 1.0)])
+        .command_args("import-target", vec![choice_arg("format", "Format", "Format", &["stl", "obj"]), text_arg("content", "File content", "Dateiinhalt").required(), text_arg("id", "Target id", "Ziel-Id"), number_arg("quantity", "Quantity", "Anzahl", 1.0), number_arg("scale", "Millimetres per unit", "Millimeter je Einheit", 1.0)])
         .command_args("export-document", vec![choice_arg("format", "Format", "Format", &["json", "stl", "stl-ascii", "obj", "3mf", "csv", "report-json", "txt"]), choice_arg("language", "Language (blank: current)", "Sprache (leer: aktuelle)", &["en", "de"])])
         .action_destructive("delete-part")
         .action_destructive("delete-container")
+        .action_destructive("delete-obstacle")
         .action_destructive("clear-unpinned")
         .action_destructive("setActiveExample")
         .action_destructive("import-document")

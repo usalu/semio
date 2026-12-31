@@ -1,0 +1,22 @@
+{
+  "initial": 1,
+  "detachedReports": [],
+  "events": [
+    {
+      "ratio": 1.5,
+      "type": "change"
+    },
+    {
+      "ratio": 1.5,
+      "type": "resize"
+    },
+    {
+      "ratio": 2,
+      "type": "resize"
+    }
+  ],
+  "reported": [
+    1.5,
+    2
+  ]
+}

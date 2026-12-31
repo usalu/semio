@@ -10,20 +10,6 @@ const VOXEL_PIXEL_FOOTPRINTS: f64 = 2.0;
 /// thickens it.
 const TRUNCATION_VOXELS: (f64, f64) = (3.0, 6.0);
 
-/// 🔎️ Long edge of the images dense stereo matches and of the depth maps it keeps.
-const DENSE_LONG_EDGE_PX: u32 = 640;
-
-/// 🧠️ Most pixels all depth maps of a run hold together, at 8 bytes each.
-const DENSE_DEPTH_PIXELS_MAX: usize = 14_000_000;
-
-/// 🔎️ Integer factor by which dense stereo reduces a `width`×`height` frame when `views` frames get a depth map: down to
-/// [`DENSE_LONG_EDGE_PX`], and further until all depth maps fit [`DENSE_DEPTH_PIXELS_MAX`].
-pub(super) fn dense_factor(width: u32, height: u32, views: usize) -> u32 {
-    let edge = width.max(height).div_ceil(DENSE_LONG_EDGE_PX).max(1);
-    let pixels = |factor: u32| (width / factor) as usize * (height / factor) as usize * views;
-    (edge..width.min(height).max(edge)).find(|&factor| pixels(factor) <= DENSE_DEPTH_PIXELS_MAX).unwrap_or(edge)
-}
-
 /// 🧠️ Pixel bytes all texture views of one mesh may take together.
 const TEXTURE_VIEW_BYTES: usize = 64 * 1024 * 1024;
 
@@ -34,27 +20,6 @@ pub(super) fn texture_factor(width: u32, height: u32, views: usize) -> u32 {
 }
 
 /// 🟫️ The mean colour of the `factor`×`factor` block at `column`, `row` of the reduced image.
-/// 🌫️ Appends at most `share` world points of `map`, taken evenly from the pixels at least as confident as the average one. It
-/// looks at about four pixels per point, so its cost does not grow with the map.
-pub(super) fn sample_depth_map(map: &remodeling_dense::DepthMap, camera: &(remodeling_camera::CameraPose, remodeling_camera::Intrinsics), share: usize, into: &mut Vec<[f64; 3]>) {
-    let stride = (map.depth.len() / share.max(1).saturating_mul(4)) | 1;
-    let seen = || (0..map.depth.len()).step_by(stride).filter(|&index| map.depth[index] > 0.0);
-    let (count, sum) = seen().fold((0u64, 0u64), |(count, sum), index| (count + 1, sum + u64::from(map.confidence[index])));
-    if count == 0 || share == 0 {
-        return;
-    }
-    let confident = |index: &usize| u64::from(map.confidence[*index]) * count >= sum;
-    let total = seen().filter(confident).count();
-    let world = camera.0 .0.inverse();
-    let chosen = seen().filter(confident).step_by(total.div_ceil(share).max(1));
-    into.extend(chosen.map(|index| {
-        let (x, y) = (index % map.width as usize, index / map.width as usize);
-        let ray = camera.1.unproject_ray([x as f64, y as f64]);
-        let depth = f64::from(map.depth[index]) / ray[2];
-        world.act([ray[0] * depth, ray[1] * depth, ray[2] * depth])
-    }));
-}
-
 fn block_average(image: &remodeling_image::ImageRgba8, factor: u32, column: usize, row: usize) -> [u8; 4] {
     let factor = factor as usize;
     let mut sum = [0u32; 4];
@@ -71,6 +36,35 @@ fn block_average(image: &remodeling_image::ImageRgba8, factor: u32, column: usiz
 pub(super) fn reduced_intrinsics(intrinsics: remodeling_camera::Intrinsics, factor: u32) -> remodeling_camera::Intrinsics {
     let scale = 1.0 / f64::from(factor.max(1));
     remodeling_camera::Intrinsics { fx: intrinsics.fx * scale, fy: intrinsics.fy * scale, cx: (intrinsics.cx + 0.5) * scale - 0.5, cy: (intrinsics.cy + 0.5) * scale - 0.5, skew: intrinsics.skew * scale, distortion: intrinsics.distortion }
+}
+
+/// 🎨️ Appends the block mean colour of the reduced pixels `range` of `source`.
+fn append_colour_slice(source: &remodeling_image::ImageRgba8, into: &mut Vec<u8>, range: std::ops::Range<usize>, width: usize, factor: u32) {
+    for index in range {
+        into.extend_from_slice(&block_average(source, factor.max(1), index % width, index / width)[..3]);
+    }
+}
+
+/// 🎨️ The per-channel median of the image colours under `point` in every view whose depth map agrees it is
+/// visible there; without any agreement, in every view that frames it; mid grey without any.
+pub(super) fn point_colour_in_views(point: [f64; 3], views: &[(remodeling_camera::CameraPose, remodeling_camera::Intrinsics)], maps: &[remodeling_dense::DepthMap], colours: &[Vec<u8>]) -> [u8; 3] {
+    let (mut seen, mut framed) = (Vec::new(), Vec::new());
+    for (((pose, intrinsics), map), colour) in views.iter().zip(maps).zip(colours) {
+        let local = pose.0.act(point);
+        let Some([x, y]) = intrinsics.project(local) else { continue };
+        let (column, row) = (x.round(), y.round());
+        if column < 0.0 || row < 0.0 || column >= f64::from(map.width) || row >= f64::from(map.height) {
+            continue;
+        }
+        let at = row as usize * map.width as usize + column as usize;
+        let Some(&[red, green, blue]) = colour.get(at * 3..at * 3 + 3) else { continue };
+        framed.push([red, green, blue]);
+        let depth = map.depth.get(at).copied().unwrap_or(0.0);
+        if depth > 0.0 && (f64::from(depth) - local[2]).abs() <= f64::from(FUSION_MAX_RELATIVE_DEPTH_DIFF) * local[2] {
+            seen.push([red, green, blue]);
+        }
+    }
+    median_color(if seen.is_empty() { &mut framed } else { &mut seen }).unwrap_or([128; 3])
 }
 
 /// ✅️ Relative depth agreement two views' pixels need to count as one surface point. PatchMatch at
@@ -100,6 +94,28 @@ pub struct DenseStereoPreparation {
     /// [`sparse_depth_range`]).
     pub(super) dense: remodeling_dense::PatchMatchConfig,
     pub patch_match: Option<remodeling_dense::PatchMatchPreparation>,
+    measured: Option<remodeling_dense::DepthMap>,
+    row: u32,
+}
+
+/// 🧵️ A dense view beside the one computed here: with a helper while `ticket` is set, finished once `map` is set, and
+/// otherwise handed back to be computed here.
+#[derive(semio_framework_value::RetireOwned)]
+pub(super) struct DenseView {
+    slot: usize,
+    ticket: Option<u64>,
+    preparation: DenseStereoPreparation,
+    map: Option<remodeling_dense::DepthMap>,
+}
+
+/// 🧵️ Where the dense stage stands across this engine and its helpers.
+#[derive(Default, semio_framework_value::RetireOwned)]
+pub(super) struct DenseSchedule {
+    next: usize,
+    local: usize,
+    feed: Option<(usize, DenseStereoPreparation)>,
+    views: Vec<DenseView>,
+    pub(super) waiting: bool,
 }
 
 #[derive(semio_framework_value::RetireOwned)]
@@ -162,6 +178,8 @@ impl MeshingPreparation {
     }
 }
 
+const PATCH_SAMPLES_PER_STEP: usize = 4_096;
+
 impl ReconstructionEngine {
     /// 📦️ Moves the final sparse snapshot, observation table, and dense-camera index through bounded
     /// item cursors. No camera/point/observation collection is materialized in one continuation.
@@ -182,12 +200,22 @@ impl ReconstructionEngine {
                 if sfm.advance_reconstruction_snapshot(snapshot, ITEMS_PER_STEP) {
                     let snapshot = preparation.snapshot.take().expect("completed snapshot");
                     let mut reconstruction = semio_s_artifact_remodel_remodeling_sfm::editor::remodeling::engine::sfm::IncrementalSfm::finish_reconstruction_snapshot(snapshot);
-                    normalize_reconstruction_frame(&mut reconstruction);
+                    if self.known_cursor.is_some() {
+                        self.metric = true;
+                    } else {
+                        normalize_reconstruction_frame(&mut reconstruction);
+                        if let Err(reason) = self.apply_priors(&mut reconstruction) {
+                            self.failure = Some(reason.into());
+                            self.stage = EngineStage::Failed;
+                            return false;
+                        }
+                    }
                     self.reconstruction = Some(reconstruction);
-                    preparation.phase = FinalizationPhase::CameraIndex;
+                    self.finalization_preparation.as_mut().expect("finalization preparation").phase = FinalizationPhase::CameraIndex;
                     if let Some(recorded) = self.recorded.as_mut() {
                         recorded.push(EngineObservation::FrameNormalized);
                     }
+                    return false;
                 }
             }
             FinalizationPhase::CameraIndex => {
@@ -221,8 +249,8 @@ impl ReconstructionEngine {
                     preparation.observation_cursor += 1;
                     remaining -= 1;
                     let Some(&camera) = preparation.camera_index.get(&frame) else { continue };
-                    let Some(keypoints) = self.keypoints_per_frame.get(frame) else { continue };
-                    let Some(keypoint) = keypoints.get(keypoint as usize) else { continue };
+                    let Some(keypoints) = self.keypoints_per_frame.get(frame) else { self.quality_invalid_point.get_or_insert(preparation.point_cursor); continue };
+                    let Some(keypoint) = keypoints.get(keypoint as usize) else { self.quality_invalid_point.get_or_insert(preparation.point_cursor); continue };
                     self.observations.push((camera, preparation.point_cursor, [f64::from(keypoint.x), f64::from(keypoint.y)]));
                 }
                 if preparation.point_cursor == reconstruction.point_track_ids.len() {
@@ -263,63 +291,191 @@ impl ReconstructionEngine {
 
     /// 🌫️ One registered camera's `remodeling_dense::patchmatch_mvs` depth map against its nearest
     /// registered neighbors; returns whether more cameras remain.
-    pub(super) fn step_dense_stereo(&mut self) -> bool {
-        const LUMA_PIXELS_PER_STEP: usize = 2_048;
-        const PATCH_SAMPLES_PER_STEP: usize = 4_096;
-        let window_samples = remodeling_dense::window_offsets(self.params.dense.window_radius.clamp(1, 4)).count();
-        let patch_sources = self.params.dense_source_views.clamp(1, 8);
-        let patch_pixels_per_step = (PATCH_SAMPLES_PER_STEP / (window_samples * patch_sources)).max(1);
+    /// 🌫️ One unit of dense stereo. Views are computed here one at a time and, while `helpers` have capacity, further ones
+    /// are handed to them; depth maps are kept in view order, so the result does not depend on who computed them.
+    pub(super) fn step_dense_stereo(&mut self, helpers: &mut dyn DepthHelpers) -> bool {
+        self.dense_schedule.waiting = false;
         let n_dense = self.dense_camera_indices.len();
-        if n_dense == 0 {
+        if n_dense == 0 || self.stage_cursor >= n_dense {
             return false;
         }
-        let slot = self.stage_cursor;
-        if slot >= n_dense {
-            return false;
+        self.collect_depth_maps(helpers);
+        let cursor = self.stage_cursor;
+        if let Some(at) = self.dense_schedule.views.iter().position(|view| view.slot == cursor && view.map.is_some()) {
+            let view = self.dense_schedule.views.swap_remove(at);
+            let mut map = view.map.expect("finished view");
+            self.mask_depth_map(&mut map, view.preparation.reference_frame);
+            self.keep_depth_map(view.preparation.reference_camera, map);
+            return self.stage_cursor < n_dense;
         }
         if self.dense_preparation.is_none() {
-            let ci = self.dense_camera_indices[slot];
-            let reconstruction = self.reconstruction.as_ref().expect("dense requires reconstruction");
-            let (reference_frame, pose) = reconstruction.cameras[ci];
-            let reference = &self.frames[reference_frame].image;
-            let factor = dense_factor(reference.width, reference.height, n_dense);
-            let intrinsics = reduced_intrinsics(reconstruction.intrinsics[&reference_frame], factor);
-            let (depth_min, depth_max) = sparse_depth_range(&reconstruction.points, &self.observations, ci, &pose, &self.params.dense);
-            let centres: Vec<[f64; 3]> = reconstruction.cameras.iter().map(|(_, pose)| pose.0.inverse().act([0.0; 3])).collect();
-            let min_baseline = MIN_SOURCE_BASELINE_SHARE * f64::from(depth_min * depth_max).sqrt();
-            let source_frames = source_camera_indices(ci, &centres, min_baseline, self.params.dense_source_views.min(8)).into_iter().map(|neighbor| {
-                let (frame, pose) = reconstruction.cameras[neighbor];
-                (frame, pose, reduced_intrinsics(reconstruction.intrinsics[&frame], factor))
-            }).collect();
-            let (width, height) = (reference.width / factor, reference.height / factor);
-            let dense = remodeling_dense::PatchMatchConfig { depth_min, depth_max, ..self.params.dense };
-            self.dense_preparation = Some(DenseStereoPreparation {
-                phase: DenseStereoPhase::ReferenceLuma,
-                reference_frame,
-                reference_camera: (pose, intrinsics),
-                source_frames,
-                reference_gray: remodeling_image::ImageGray { width, height, data: Vec::with_capacity(width as usize * height as usize) },
-                source_grays: Vec::new(),
-                source: 0,
-                pixel: 0,
-                factor,
-                dense,
-                patch_match: None,
-            });
+            if let Some(at) = self.dense_schedule.views.iter().position(|view| view.ticket.is_none() && view.map.is_none()) {
+                let view = self.dense_schedule.views.swap_remove(at);
+                self.dense_schedule.local = view.slot;
+                self.dense_preparation = Some(view.preparation);
+            } else if self.dense_schedule.feed.is_none() && self.dense_schedule.next < n_dense {
+                self.dense_schedule.local = self.dense_schedule.next;
+                self.dense_preparation = Some(self.prepare_dense_view(self.dense_schedule.next));
+                self.dense_schedule.next += 1;
+            }
         }
-        let preparation = self.dense_preparation.as_ref().expect("dense preparation");
+        let busy = self.dense_schedule.views.iter().filter(|view| view.ticket.is_some()).count();
+        if self.dense_schedule.feed.is_some() || (busy < helpers.capacity() && self.dense_schedule.next < n_dense) {
+            self.step_feeding(helpers);
+            return true;
+        }
+        let Some(mut preparation) = self.dense_preparation.take() else {
+            self.dense_schedule.waiting = true;
+            return true;
+        };
+        if preparation.phase != DenseStereoPhase::PatchMatch {
+            self.step_dense_luma(self.dense_schedule.local, &mut preparation);
+            self.dense_preparation = Some(preparation);
+            return true;
+        }
+        let map = if let Some(measured) = preparation.measured.take() {
+            measured
+        } else {
+            let window_samples = remodeling_dense::window_offsets(self.params.dense.window_radius.clamp(1, 4)).count();
+            let patch_sources = self.params.dense_source_views.clamp(1, 8);
+            let budget = (PATCH_SAMPLES_PER_STEP / (window_samples * patch_sources)).max(1);
+            let patch_match = preparation.patch_match.get_or_insert_with(|| remodeling_dense::PatchMatchPreparation::new(preparation.reference_gray.width, preparation.reference_gray.height));
+            if !patch_match.advance(&preparation.reference_gray, &preparation.reference_camera, &preparation.source_grays, &preparation.dense, budget) {
+                self.dense_preparation = Some(preparation);
+                return true;
+            }
+            preparation.patch_match.take().expect("completed patch match").finish().expect("finished depth map")
+        };
+        let slot = self.dense_schedule.local;
+        preparation.reference_gray.data = Vec::new();
+        preparation.source_grays = Vec::new();
+        self.dense_schedule.views.push(DenseView { slot, ticket: None, preparation, map: Some(map) });
+        true
+    }
+
+    pub(super) fn finished_beyond_cursor(&self) -> usize {
+        self.dense_schedule.views.iter().filter(|view| view.map.is_some()).count()
+    }
+
+    /// 📥️ Takes the answers the helpers have; a view a helper failed is computed here.
+    fn collect_depth_maps(&mut self, helpers: &mut dyn DepthHelpers) {
+        for view in &mut self.dense_schedule.views {
+            let Some(answer) = view.ticket.and_then(|ticket| helpers.poll(ticket)) else { continue };
+            let gray = &view.preparation.reference_gray;
+            view.map = remodeling_dense::decode_depth_map(&answer).filter(|map| (map.width, map.height) == (gray.width, gray.height));
+            view.ticket = None;
+            if view.map.is_some() {
+                view.preparation.reference_gray.data = Vec::new();
+                view.preparation.source_grays = Vec::new();
+            }
+        }
+    }
+
+    /// 📮️ One unit of the view being readied for a helper: its luma, then the hand-over.
+    fn step_feeding(&mut self, helpers: &mut dyn DepthHelpers) {
+        let (slot, mut preparation) = match self.dense_schedule.feed.take() {
+            Some(feed) => feed,
+            None => {
+                let slot = self.dense_schedule.next;
+                self.dense_schedule.next += 1;
+                (slot, self.prepare_dense_view(slot))
+            }
+        };
+        if preparation.phase != DenseStereoPhase::PatchMatch {
+            self.step_dense_luma(slot, &mut preparation);
+            self.dense_schedule.feed = Some((slot, preparation));
+            return;
+        }
+        if let Some(map) = preparation.measured.take() {
+            preparation.reference_gray.data = Vec::new();
+            self.dense_schedule.views.push(DenseView { slot, ticket: None, preparation, map: Some(map) });
+            return;
+        }
+        let task = remodeling_dense::encode_depth_task(&preparation.reference_gray, &preparation.reference_camera, &preparation.source_grays, &preparation.dense);
+        let ticket = helpers.submit(&task);
+        self.dense_schedule.views.push(DenseView { slot, ticket, preparation, map: None });
+    }
+
+    fn prepare_dense_view(&self, slot: usize) -> DenseStereoPreparation {
+        let n_dense = self.dense_camera_indices.len();
+        let ci = self.dense_camera_indices[slot];
+        let reconstruction = self.reconstruction.as_ref().expect("dense requires reconstruction");
+        let (reference_frame, pose) = reconstruction.cameras[ci];
+        let reference = &self.frames[reference_frame].image;
+        let factor = dense_factor(reference.width, reference.height, n_dense);
+        let intrinsics = reduced_intrinsics(reconstruction.intrinsics[&reference_frame], factor);
+        let (depth_min, depth_max) = sparse_depth_range(&reconstruction.points, &self.observations, ci, &pose, &self.params.dense);
+        let centres: Vec<[f64; 3]> = reconstruction.cameras.iter().map(|(_, pose)| pose.0.inverse().act([0.0; 3])).collect();
+        let min_baseline = MIN_SOURCE_BASELINE_SHARE * f64::from(depth_min * depth_max).sqrt();
+        let axes: Vec<[f64; 3]> = reconstruction.cameras.iter().zip(&centres).map(|((_, pose), centre)| {
+            let ahead = pose.0.inverse().act([0.0, 0.0, 1.0]);
+            std::array::from_fn(|axis| ahead[axis] - centre[axis])
+        }).collect();
+        let source_frames = source_camera_indices(ci, &centres, &axes, min_baseline, self.params.dense_source_views.min(8)).into_iter().map(|neighbor| {
+            let (frame, pose) = reconstruction.cameras[neighbor];
+            (frame, pose, reduced_intrinsics(reconstruction.intrinsics[&frame], factor))
+        }).collect();
+        let (width, height) = (reference.width / factor, reference.height / factor);
+        DenseStereoPreparation {
+            phase: DenseStereoPhase::ReferenceLuma,
+            reference_frame,
+            reference_camera: (pose, intrinsics),
+            source_frames,
+            reference_gray: remodeling_image::ImageGray { width, height, data: Vec::with_capacity(width as usize * height as usize) },
+            source_grays: Vec::new(),
+            source: 0,
+            pixel: 0,
+            factor,
+            dense: remodeling_dense::PatchMatchConfig { depth_min, depth_max, ..self.params.dense },
+            patch_match: None,
+            measured: (self.metric && self.depth_prior(reference_frame).is_some()).then(|| remodeling_dense::DepthMap::new(width, height)),
+            row: 0,
+        }
+    }
+
+    /// 📏️ One band of rows of a view whose depth was measured, which replaces its stereo.
+    fn step_measured_depth(&mut self, preparation: &mut DenseStereoPreparation) {
+        const MEASURED_ROWS_PER_STEP: u32 = 16;
+        let frame = &self.frames[preparation.reference_frame];
+        let priors = self.priors.get(&FrameCapture::entity(frame.capture.stream, frame.index)).expect("measured depth has priors");
+        let depth = priors.depth.as_ref().expect("measured depth");
+        let map = preparation.measured.as_mut().expect("measured depth map");
+        let end = preparation.row.saturating_add(MEASURED_ROWS_PER_STEP).min(map.height);
+        for row in preparation.row..end {
+            depth.fill_row(map, &preparation.reference_camera.1, 1.0, priors.mask.as_ref(), row);
+        }
+        preparation.row = end;
+        if end == map.height {
+            preparation.phase = DenseStereoPhase::PatchMatch;
+        }
+    }
+
+    fn step_dense_luma(&mut self, slot: usize, preparation: &mut DenseStereoPreparation) {
+        const LUMA_PIXELS_PER_STEP: usize = 2_048;
+        if preparation.phase == DenseStereoPhase::SourceLuma && preparation.measured.is_some() {
+            self.step_measured_depth(preparation);
+            return;
+        }
         let reads = match preparation.phase {
             DenseStereoPhase::ReferenceLuma => Some(preparation.reference_frame),
             DenseStereoPhase::SourceLuma => preparation.source_frames.get(preparation.source).map(|&(frame, _, _)| frame),
             DenseStereoPhase::PatchMatch => None,
         };
         if reads.is_some_and(|frame| self.lacks_frame(frame)) {
-            return true;
+            return;
         }
-        let preparation = self.dense_preparation.as_mut().expect("dense preparation");
         match preparation.phase {
             DenseStereoPhase::ReferenceLuma => {
-                if append_luma_slice(&self.frames[preparation.reference_frame].image, &mut preparation.reference_gray, &mut preparation.pixel, LUMA_PIXELS_PER_STEP, preparation.factor) {
+                if self.view_colours.len() <= slot {
+                    self.view_colours.resize_with(slot + 1, Vec::new);
+                }
+                let from = preparation.pixel;
+                if from == 0 {
+                    self.view_colours[slot].reserve_exact(preparation.reference_gray.width as usize * preparation.reference_gray.height as usize * 3);
+                }
+                let complete = append_luma_slice(&self.frames[preparation.reference_frame].image, &mut preparation.reference_gray, &mut preparation.pixel, LUMA_PIXELS_PER_STEP, preparation.factor);
+                append_colour_slice(&self.frames[preparation.reference_frame].image, &mut self.view_colours[slot], from..preparation.pixel, preparation.reference_gray.width as usize, preparation.factor);
+                if complete {
                     preparation.pixel = 0;
                     preparation.phase = DenseStereoPhase::SourceLuma;
                 }
@@ -341,20 +497,32 @@ impl ReconstructionEngine {
                     }
                 }
             }
-            DenseStereoPhase::PatchMatch => {
-                let patch_match = preparation.patch_match.get_or_insert_with(|| remodeling_dense::PatchMatchPreparation::new(preparation.reference_gray.width, preparation.reference_gray.height));
-                if patch_match.advance(&preparation.reference_gray, &preparation.reference_camera, &preparation.source_grays, &preparation.dense, patch_pixels_per_step) {
-                    let complete = self.dense_preparation.take().expect("completed dense preparation");
-                    let map = complete.patch_match.expect("completed patch match").finish().expect("finished depth map");
-                    sample_depth_map(&map, &complete.reference_camera, DENSE_PREVIEW_MAX / n_dense.max(1), &mut self.dense_preview);
-                    self.record(EngineObservation::DepthMapEstimated { view: slot, samples: map.depth.iter().filter(|depth| depth.is_finite() && **depth > 0.0).count() });
-                    self.fusion_capacity = self.fusion_capacity.saturating_add(map.depth.len());
-                    self.depth_maps.push(map);
-                    self.stage_cursor += 1;
-                }
-            }
+            DenseStereoPhase::PatchMatch => {}
         }
-        self.stage_cursor < n_dense
+    }
+
+    fn keep_depth_map(&mut self, camera: (remodeling_camera::CameraPose, remodeling_camera::Intrinsics), map: remodeling_dense::DepthMap) {
+        let slot = self.stage_cursor;
+        sample_depth_map(&map, &camera, DENSE_PREVIEW_MAX / self.dense_camera_indices.len().max(1), &mut self.dense_preview);
+        self.record(EngineObservation::DepthMapEstimated { view: slot, samples: map.depth.iter().filter(|depth| depth.is_finite() && **depth > 0.0).count() });
+        self.fusion_capacity = self.fusion_capacity.saturating_add(map.depth.len());
+        self.depth_maps.push(map);
+        self.stage_cursor += 1;
+    }
+
+    /// 🎨️ Colours a bounded slice of the dense cloud from the views that see each point; `false` once all are coloured.
+    fn step_colouring_cloud(&mut self) -> bool {
+        const POINTS_PER_STEP: usize = 512;
+        let Some(cloud) = &mut self.dense_cloud else { return false };
+        let from = cloud.colors.len();
+        if from >= cloud.positions.len() {
+            self.view_colours = Vec::new();
+            return false;
+        }
+        for &point in &cloud.positions[from..from.saturating_add(POINTS_PER_STEP).min(cloud.positions.len())] {
+            cloud.colors.push(point_colour_in_views(point, &self.fusion_views, &self.depth_maps, &self.view_colours));
+        }
+        true
     }
 
     /// 🎯️ The region of interest of the reconstruction (see [`region_of_interest`]).
@@ -452,7 +620,7 @@ impl ReconstructionEngine {
             }
             return true;
         }
-        if !self.step_meshing_bounds() {
+        if self.step_colouring_cloud() || !self.step_meshing_bounds() {
             return true;
         }
         if self.tsdf.is_none() {

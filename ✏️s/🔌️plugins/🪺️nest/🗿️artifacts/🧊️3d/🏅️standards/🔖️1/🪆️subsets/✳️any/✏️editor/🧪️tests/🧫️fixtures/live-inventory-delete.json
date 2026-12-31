@@ -1,0 +1,15 @@
+{
+  "cases": [
+    {"target":"part","changed":"none","allowed":true},
+    {"target":"part","changed":"owner","allowed":false},
+    {"target":"part","changed":"placement","allowed":false},
+    {"target":"part","changed":"reservation","allowed":false},
+    {"target":"part","changed":"unrelated","allowed":true},
+    {"target":"container","changed":"none","allowed":true},
+    {"target":"container","changed":"owner","allowed":false},
+    {"target":"container","changed":"placement","allowed":false},
+    {"target":"container","changed":"obstacle","allowed":false},
+    {"target":"container","changed":"reservation","allowed":true},
+    {"target":"container","changed":"unrelated","allowed":true}
+  ]
+}

@@ -11,6 +11,8 @@ use semio_plugin::{DslValue, ExecutionMode, LocalizedLabel, Plugin, PluginAssemb
 mod wire;
 #[path = "📦️room-codec.rs"]
 mod room_codec;
+#[path = "📦️room-exchange.rs"]
+mod room_exchange;
 #[path = "🗿️room-artifact.rs"]
 mod room_artifact;
 #[path = "🖥️room-editor.rs"]
@@ -34,6 +36,8 @@ const SIMULATE: &str = "simulateRoom";
 const COVERAGE: &str = "sampleAcousticCoverage";
 const SPECULAR: &str = "analyze-specular";
 const PROJECT_EDIT: &str = "projectAcousticRoomEdit";
+const IMPORT_SCENE: &str = "importAcousticScene";
+const EXPORT_SCENE: &str = "exportAcousticScene";
 const OPEN_STUDIO: &str = "openAcousticStudio";
 const STUDIO_URL: &str = "https://acoustic.semio-tech.com/";
 
@@ -56,6 +60,8 @@ fn plugin() -> Result<Plugin<AcousticApps>, PluginAssemblyError> {
         .activation(ActivationEvent::OnCommand { id: SPECULAR.into() })
         .activation(ActivationEvent::OnCommand { id: room_modes::COMMAND_ID.into() })
         .activation(ActivationEvent::OnCommand { id: PROJECT_EDIT.into() })
+        .activation(ActivationEvent::OnCommand { id: IMPORT_SCENE.into() })
+        .activation(ActivationEvent::OnCommand { id: EXPORT_SCENE.into() })
         .plugin_command(
             CommandDefinition::bounded_catalog(SIMULATE, LocalizedLabel::native("Simulate Room Acoustics", "Raumakustik simulieren"), "plugin", ActionKind::View)
                 .with_args([ActionArgDef::text("scene", LocalizedLabel::native("Acoustic Scene JSON", "Akustikszene als JSON"))])
@@ -80,6 +86,18 @@ fn plugin() -> Result<Plugin<AcousticApps>, PluginAssemblyError> {
             Box::new(analyze_specular),
         )
         .plugin_command(room_modes::command(), Box::new(analyze_room_modes))
+        .plugin_command(
+            CommandDefinition::bounded_catalog(IMPORT_SCENE, LocalizedLabel::native("Convert Acoustic Scene to Room", "Akustikszene in Raum umwandeln"), "plugin", ActionKind::View)
+                .with_args([ActionArgDef::text("scene", LocalizedLabel::native("Scene or Studio project JSON", "Szene oder Studio-Projekt als JSON")).required()])
+                .describe(LocalizedLabel::native("Convert a portable scene or Studio project to a new Semio room document (up to 32 KiB).", "Wandelt eine portable Szene oder ein Studio-Projekt in ein neues Semio-Raumdokument um (bis 32 KiB).")),
+            Box::new(import_scene),
+        )
+        .plugin_command(
+            CommandDefinition::bounded_catalog(EXPORT_SCENE, LocalizedLabel::native("Convert Room to Acoustic Scene", "Raum in Akustikszene umwandeln"), "plugin", ActionKind::View)
+                .with_args([ActionArgDef::text("document", LocalizedLabel::native("Semio room document", "Semio-Raumdokument")).required()])
+                .describe(LocalizedLabel::native("Convert a Semio room document to portable scene JSON (up to 32 KiB).", "Wandelt ein Semio-Raumdokument in portable Szenen-JSON um (bis 32 KiB).")),
+            Box::new(export_scene),
+        )
         .plugin_command(
             CommandDefinition::bounded_catalog(PROJECT_EDIT, LocalizedLabel::native("Preview Acoustic Room Edit", "Akustische Raumänderung prüfen"), "plugin", ActionKind::View)
                 .with_args([ActionArgDef::text("request", LocalizedLabel::native("Room Edit Request JSON", "Raumänderung als JSON"))])
@@ -117,6 +135,16 @@ fn project_room_edit(invocation: &CommandInvocationView<'_>, _: &ActionMeta) -> 
     Ok(reply(wire::project_room_edit(request)?, Vec::new()))
 }
 
+fn import_scene(invocation: &CommandInvocationView<'_>, _: &ActionMeta) -> Result<InvocationResult, Fault> {
+    let text = invocation.arguments.get("scene").and_then(DslValue::as_str).ok_or_else(|| wire::invalid_scene("Provide scene JSON."))?;
+    Ok(reply(DslValue::String(room_exchange::import(text)?), Vec::new()))
+}
+
+fn export_scene(invocation: &CommandInvocationView<'_>, _: &ActionMeta) -> Result<InvocationResult, Fault> {
+    let text = invocation.arguments.get("document").and_then(DslValue::as_str).ok_or_else(|| wire::invalid_scene("Provide a room document."))?;
+    Ok(reply(DslValue::String(room_exchange::export(text)?), Vec::new()))
+}
+
 fn open_studio(_: &CommandInvocationView<'_>, _: &ActionMeta) -> Result<InvocationResult, Fault> {
     let url = STUDIO_URL.to_owned();
     Ok(reply(DslValue::String(url.clone()), vec![Effect::OpenExternalUrl { url }]))
@@ -145,6 +173,24 @@ mod tests {
     use super::*;
     use semio_framework::manifest::{CommandAddress, CommandOwnerAddress};
     use semio_framework_pack_json::{from_json_str, JsonMemberPolicy};
+
+    #[test]
+    fn portable_scene_converts_through_registered_plugin_commands() {
+        let plugin = plugin().unwrap();
+        let fixture: DslValue = from_json_str(include_str!("../../../../✏️s/🔌️plugins/🔊️acoustic/🎛️apps/acoustic/scene.fixture.json"), JsonMemberPolicy::Reject).unwrap();
+        let original = fixture.get("scene").unwrap();
+        let meta = ActionMeta { actor: "acoustic-test".into(), instance_id: 1, view_state: None };
+        let address = CommandAddress { owner: CommandOwnerAddress::Plugin { plugin_id: "acoustic".into() }, command_id: IMPORT_SCENE.into() };
+        let args = DslValue::object([("scene".into(), DslValue::String(semio_framework_pack_json::to_json_string(original)))]);
+        let imported = plugin.handle_plugin_command(&CommandInvocationView { address:&address, arguments:&args }, &meta).unwrap();
+        let address = CommandAddress { owner: CommandOwnerAddress::Plugin { plugin_id: "acoustic".into() }, command_id: EXPORT_SCENE.into() };
+        let args = DslValue::object([("document".into(), imported.output)]);
+        let exported = plugin.handle_plugin_command(&CommandInvocationView { address:&address, arguments:&args }, &meta).unwrap();
+        let restored: DslValue = from_json_str(exported.output.as_str().unwrap(), JsonMemberPolicy::Reject).unwrap();
+        let expected = room_codec::AcousticSnapshot { revision:0, scene:original.clone() };
+        assert_eq!(room_codec::AcousticSnapshot { revision:0, scene:restored }, expected);
+        assert!(exported.mutations.is_empty());
+    }
 
     #[test]
     fn native_room_modes_command_runs_through_the_plugin_view_catalogue() {

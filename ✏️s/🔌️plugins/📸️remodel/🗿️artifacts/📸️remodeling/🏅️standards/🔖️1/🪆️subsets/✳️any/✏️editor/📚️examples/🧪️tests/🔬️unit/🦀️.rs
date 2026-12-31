@@ -38,3 +38,12 @@ async fn every_picker_snapshot_matches_the_shared_contract() {
         assert_eq!(parse_dsl(&print_dsl(&snapshot)).expect("canonical snapshot"), snapshot, "{example_id}");
     }
 }
+
+#[test]
+fn assembly_picker_discloses_its_mesh_semantics() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️picker/🔣️.json")).unwrap();
+    let row = fixture["components"].as_array().unwrap().iter().find(|row| row["id"] == "authored-two-dwellings").unwrap();
+    let example = REMODELING_EXAMPLES.iter().find(|example| example.id == "authored-two-dwellings").unwrap();
+    assert_eq!(example.label_en, row["labels"]["en"].as_str().unwrap());
+    assert_eq!(example.label_de, row["labels"]["de"].as_str().unwrap());
+}

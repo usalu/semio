@@ -243,7 +243,7 @@ fn gltf_any_viewer_render(body_key: &str, doc: &ArtifactView<'_, GltfSnapshot>, 
     let windows = semio_plugin::TreeWindows::for_body(view_state, body_key);
     match body_key {
         main::BODY_KEY => viewport::render(doc.snapshot, cache::revision(doc), doc.parent_document_id(), config, selected, hovered, None, false, view_state, main::SURFACE_ID, main::BODY_KEY),
-        main::OUTLINER_BODY_KEY => panels::outliner(doc.snapshot, doc.parent_document_id().unwrap_or_default(), config, selected, &windows, view_state.locale, "s.stdio.gltf@2.0/*#viewer", false),
+        main::OUTLINER_BODY_KEY => panels::outliner(doc.snapshot, doc.parent_document_id().unwrap_or_default(), config, &windows, view_state.locale, "s.stdio.gltf@2.0/*#viewer", false),
         main::FINDINGS_BODY_KEY => panels::findings(doc.snapshot, cache::revision(doc), &windows, view_state.locale, "s.stdio.gltf@2.0/*#viewer"),
         _ => return semio_plugin::built_text_to_component_tree(Label::data(format!("Unknown body: {body_key}"))),
     }

@@ -37,11 +37,11 @@ fn appended(document: &Nest2dSnapshot, imported: Imported) -> Vec<Nest2dMutation
     let mut stocks: std::collections::BTreeSet<String> = document.stock.iter().map(|stock| stock.id.clone()).collect();
     let parts = imported.parts.into_iter().map(|mut part| {
         part.id = unused(&part.id, &mut parts);
-        Nest2dMutation::CreatePart(CreatePart { part })
+        Nest2dMutation::CreatePart(CreatePart { part, placements: Vec::new(), reservations: Vec::new(), counterpart_sources: Vec::new() })
     });
     let stocks = imported.stock.into_iter().map(|mut stock| {
         stock.id = unused(&stock.id, &mut stocks);
-        Nest2dMutation::CreateStock(CreateStock { stock })
+        Nest2dMutation::CreateStock(CreateStock { stock, placements: Vec::new(), counterpart_sources: Vec::new() })
     });
     parts.chain(stocks).collect()
 }
@@ -100,8 +100,19 @@ pub fn export_document(document: &Nest2dSnapshot, format: &str) -> Result<(Strin
 }
 
 /// 📤️ `(file name, media type, content)` of the report as `json` or `txt` in the named or current language.
-pub fn export_report(document: &Nest2dSnapshot, format: &str, token: &str, locale: Option<Locale>) -> Result<(String, &'static str, String), Fault> {
+pub fn export_report(document: &Nest2dSnapshot, format: &str, token: &str, locale: Option<Locale>, linear_frame: Option<&crate::inferences::linear::Nest2dLinearResult>) -> Result<(String, &'static str, String), Fault> {
     let language = language(token, locale)?;
+    if let Some(linear) = &document.rules.linear {
+        let result = scene::linear_preview(document, linear_frame)
+            .ok_or_else(|| refusal("nest2d.export.refused", "finish nesting before exporting the linear report"))?;
+        let figures = report::linear_report_from_result(linear, &result).ok_or_else(|| refusal("nest2d.export.refused", "the linear result is incomplete or invalid"))?;
+        let (extension, mime, data) = match format {
+            "" | "txt" => ("txt", "text/plain", report_text::serialize_linear(&figures, language)),
+            "json" => ("json", "application/json", report_json::serialize_linear(&figures, language)),
+            _ => return Err(refusal("nest2d.export.refused", "the report format is json or txt")),
+        };
+        return Ok((format!("nesting-report.{extension}"), mime, data));
+    }
     let broken: Vec<ReportViolation> = scene::violations(document).into_iter().map(|violation| ReportViolation { kind: violation.kind.id().to_string(), instances: violation.keys }).collect();
     let figures = report::report(document, &broken);
     let (extension, mime, data) = match format {

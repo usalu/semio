@@ -1,0 +1,16 @@
+{
+  "pathCount": 64,
+  "pointsPerPath": 128,
+  "texts": [
+    "alpha",
+    "äΩ\nB"
+  ],
+  "insertCount": 3,
+  "expected": {
+    "paths": 64,
+    "points": 8192,
+    "texts": 2,
+    "utf8Bytes": 11,
+    "inserts": 3
+  }
+}

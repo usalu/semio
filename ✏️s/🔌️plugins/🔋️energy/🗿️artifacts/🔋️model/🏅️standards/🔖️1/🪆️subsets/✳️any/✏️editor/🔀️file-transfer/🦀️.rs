@@ -135,7 +135,7 @@ impl ModelPreview {
                 if self.phase == 0 {
                     if point.iter().any(|coordinate| !coordinate.is_finite() || coordinate.abs() > 1_000_000.0) { return Err("preview geometry has an invalid coordinate"); }
                     let (x, y) = (point[0], -point[2]);
-                    self.bounds = Some(match self.bounds { Some([left, top, right, bottom]) => [left.min(x), top.min(y), right.max(x), bottom.max(y)], None => [x, y, x, y] });
+                    if ring.len() >= 2 { self.bounds = Some(match self.bounds { Some([left, top, right, bottom]) => [left.min(x), top.min(y), right.max(x), bottom.max(y)], None => [x, y, x, y] }); }
                 } else if ring.len() >= 2 {
                     if self.vertex != 0 { self.svg.push(' '); }
                     let limit = if self.paid_source.is_some() { self.svg.capacity().min(before + PREVIEW_STEP_BYTES - std::mem::size_of::<Self>() - std::mem::size_of::<bool>()) } else { usize::MAX };

@@ -1,0 +1,179 @@
+{
+  "policy": {
+    "maximumCount": 65536,
+    "ordinalExclusive": 65536
+  },
+  "cases": [
+    {
+      "name": "benign marker payload",
+      "members": [
+        {
+          "readable": true,
+          "forward": 1,
+          "inverse": 0,
+          "ordinal": 0,
+          "text": "edit-095baeb893b7bf53#65536"
+        }
+      ],
+      "expected": "admitted"
+    },
+    {
+      "name": "ordinal below bound",
+      "members": [
+        {
+          "readable": true,
+          "forward": 1,
+          "inverse": 0,
+          "ordinal": 65535,
+          "text": ""
+        }
+      ],
+      "expected": "admitted"
+    },
+    {
+      "name": "ordinal at bound",
+      "members": [
+        {
+          "readable": true,
+          "forward": 1,
+          "inverse": 0,
+          "ordinal": 65536,
+          "text": ""
+        }
+      ],
+      "expected": "limit"
+    },
+    {
+      "name": "forward at count limit",
+      "members": [
+        {
+          "readable": true,
+          "forward": 65536,
+          "inverse": 0,
+          "ordinal": null,
+          "text": ""
+        }
+      ],
+      "expected": "admitted"
+    },
+    {
+      "name": "forward over count limit",
+      "members": [
+        {
+          "readable": true,
+          "forward": 65537,
+          "inverse": 0,
+          "ordinal": null,
+          "text": ""
+        }
+      ],
+      "expected": "limit"
+    },
+    {
+      "name": "inverse over count limit",
+      "members": [
+        {
+          "readable": true,
+          "forward": 1,
+          "inverse": 65537,
+          "ordinal": null,
+          "text": ""
+        }
+      ],
+      "expected": "limit"
+    },
+    {
+      "name": "two readable members",
+      "members": [
+        {
+          "readable": true,
+          "forward": 1,
+          "inverse": 1,
+          "ordinal": 1,
+          "text": ""
+        },
+        {
+          "readable": true,
+          "forward": 2,
+          "inverse": 2,
+          "ordinal": 2,
+          "text": ""
+        }
+      ],
+      "expected": "admitted"
+    },
+    {
+      "name": "second member over limit",
+      "members": [
+        {
+          "readable": true,
+          "forward": 1,
+          "inverse": 0,
+          "ordinal": null,
+          "text": ""
+        },
+        {
+          "readable": true,
+          "forward": 65537,
+          "inverse": 0,
+          "ordinal": null,
+          "text": ""
+        }
+      ],
+      "expected": "limit"
+    },
+    {
+      "name": "unreadable member",
+      "members": [
+        {
+          "readable": true,
+          "forward": 1,
+          "inverse": 0,
+          "ordinal": null,
+          "text": ""
+        },
+        {
+          "readable": false,
+          "forward": 0,
+          "inverse": 0,
+          "ordinal": null,
+          "text": ""
+        }
+      ],
+      "expected": "unreadable"
+    },
+    {
+      "name": "unreadable and limit",
+      "members": [
+        {
+          "readable": true,
+          "forward": 65537,
+          "inverse": 0,
+          "ordinal": null,
+          "text": ""
+        },
+        {
+          "readable": false,
+          "forward": 0,
+          "inverse": 0,
+          "ordinal": null,
+          "text": ""
+        }
+      ],
+      "expected": "unreadable"
+    },
+    {
+      "name": "marker in unreadable member",
+      "members": [
+        {
+          "readable": false,
+          "forward": 0,
+          "inverse": 0,
+          "ordinal": null,
+          "text": "edit-095baeb893b7bf53#65536"
+        }
+      ],
+      "expected": "unreadable"
+    }
+  ]
+}

@@ -1,0 +1,675 @@
+{
+  "$schema": "../../../../🧬️schema/🌱️habitat/🔣️.json",
+  "version": "semio.staffage-habitat/v1",
+  "habitat": {
+    "asset": "wisteria-pergola",
+    "species": "Wisteria sinensis (Sims) DC.",
+    "family": "Fabaceae",
+    "habit": "deciduous",
+    "origin": {
+      "en": "Native to the woodlands of central and eastern China; grown as an ornamental climber in warm temperate regions worldwide.",
+      "de": "Heimisch in den Wäldern Mittel- und Ostchinas; weltweit in warm-gemäßigten Regionen als Zierkletterpflanze gezogen."
+    },
+    "climate": {
+      "hardinessC": -28.9,
+      "chillDays": 0,
+      "coldestMonthC": 14.5,
+      "warmthK": 1600,
+      "warmestMonthC": [
+        17,
+        30
+      ],
+      "precipitationMm": [
+        500,
+        1800
+      ],
+      "limitC": -2
+    },
+    "site": {
+      "light": "full-sun",
+      "moisture": "fresh",
+      "soil": {
+        "en": "Deep, well-drained loam, not over-fertile",
+        "de": "Tiefgründiger, durchlässiger, nicht zu nährstoffreicher Lehm"
+      },
+      "ph": [
+        5.5,
+        7.5
+      ],
+      "elevationM": [
+        0,
+        1200
+      ],
+      "spacingM": 4,
+      "notes": {
+        "en": "Needs a strong support and pruning twice a year; all parts, above all the seeds, are poisonous.",
+        "de": "Braucht ein kräftiges Gerüst und zweimaligen Schnitt im Jahr; alle Teile, besonders die Samen, sind giftig."
+      }
+    },
+    "regions": [
+      {
+        "id": "china-native",
+        "title": {
+          "en": "Central and eastern China",
+          "de": "Mittel- und Ostchina"
+        },
+        "kind": "native",
+        "ring": [
+          [
+            98.5,
+            24
+          ],
+          [
+            102,
+            22.5
+          ],
+          [
+            106,
+            21.8
+          ],
+          [
+            110,
+            22
+          ],
+          [
+            112,
+            24
+          ],
+          [
+            114,
+            29
+          ],
+          [
+            117,
+            32
+          ],
+          [
+            116,
+            35
+          ],
+          [
+            119,
+            37
+          ],
+          [
+            120,
+            40
+          ],
+          [
+            117,
+            42
+          ],
+          [
+            114,
+            40
+          ],
+          [
+            110,
+            39.5
+          ],
+          [
+            106,
+            37
+          ],
+          [
+            105.5,
+            33
+          ],
+          [
+            104,
+            29.5
+          ],
+          [
+            99,
+            27.5
+          ]
+        ]
+      },
+      {
+        "id": "europe-cultivated",
+        "title": {
+          "en": "Europe",
+          "de": "Europa"
+        },
+        "kind": "cultivated",
+        "ring": [
+          [
+            -9,
+            37
+          ],
+          [
+            -9,
+            43
+          ],
+          [
+            -2,
+            44
+          ],
+          [
+            -5,
+            48
+          ],
+          [
+            2,
+            51
+          ],
+          [
+            -5,
+            50
+          ],
+          [
+            -10,
+            52
+          ],
+          [
+            -7,
+            58
+          ],
+          [
+            5,
+            59
+          ],
+          [
+            12,
+            64
+          ],
+          [
+            25,
+            65
+          ],
+          [
+            40,
+            60
+          ],
+          [
+            42,
+            52
+          ],
+          [
+            38,
+            47
+          ],
+          [
+            28,
+            45
+          ],
+          [
+            28,
+            41
+          ],
+          [
+            22,
+            37
+          ],
+          [
+            13,
+            38
+          ],
+          [
+            8,
+            44
+          ],
+          [
+            0,
+            39
+          ],
+          [
+            -5,
+            36
+          ]
+        ]
+      },
+      {
+        "id": "east-north-america-cultivated",
+        "title": {
+          "en": "Eastern North America",
+          "de": "Östliches Nordamerika"
+        },
+        "kind": "cultivated",
+        "ring": [
+          [
+            -97,
+            33
+          ],
+          [
+            -84,
+            31
+          ],
+          [
+            -77,
+            34
+          ],
+          [
+            -70,
+            42
+          ],
+          [
+            -60,
+            46
+          ],
+          [
+            -67,
+            49
+          ],
+          [
+            -80,
+            46
+          ],
+          [
+            -90,
+            48
+          ],
+          [
+            -97,
+            49
+          ]
+        ]
+      },
+      {
+        "id": "west-north-america-cultivated",
+        "title": {
+          "en": "Western North America",
+          "de": "Westliches Nordamerika"
+        },
+        "kind": "cultivated",
+        "ring": [
+          [
+            -124,
+            39
+          ],
+          [
+            -119,
+            36
+          ],
+          [
+            -114,
+            42
+          ],
+          [
+            -115,
+            50
+          ],
+          [
+            -124,
+            52
+          ],
+          [
+            -128,
+            51
+          ],
+          [
+            -124,
+            46
+          ]
+        ]
+      },
+      {
+        "id": "new-zealand-cultivated",
+        "title": {
+          "en": "New Zealand",
+          "de": "Neuseeland"
+        },
+        "kind": "cultivated",
+        "ring": [
+          [
+            166,
+            -46
+          ],
+          [
+            171,
+            -44
+          ],
+          [
+            173,
+            -40
+          ],
+          [
+            173,
+            -35
+          ],
+          [
+            178,
+            -38
+          ],
+          [
+            175,
+            -42
+          ],
+          [
+            171,
+            -46
+          ],
+          [
+            168,
+            -47
+          ]
+        ]
+      },
+      {
+        "id": "south-east-australia-cultivated",
+        "title": {
+          "en": "South-eastern Australia",
+          "de": "Südostaustralien"
+        },
+        "kind": "cultivated",
+        "ring": [
+          [
+            138,
+            -35
+          ],
+          [
+            144,
+            -39
+          ],
+          [
+            148,
+            -43
+          ],
+          [
+            151,
+            -34
+          ],
+          [
+            150,
+            -30
+          ],
+          [
+            145,
+            -35
+          ],
+          [
+            140,
+            -33
+          ]
+        ]
+      }
+    ],
+    "indoor": false,
+    "planting": [
+      {
+        "id": "container",
+        "title": {
+          "en": "Container",
+          "de": "Containerware"
+        },
+        "meanC": [
+          8,
+          20
+        ],
+        "depthM": 0.45
+      },
+      {
+        "id": "root-ball",
+        "title": {
+          "en": "Root ball",
+          "de": "Mit Wurzelballen"
+        },
+        "meanC": [
+          5,
+          15
+        ],
+        "depthM": 0.5,
+        "stages": [
+          "dormant",
+          "bud-swell",
+          "leaf-fall"
+        ]
+      }
+    ],
+    "calendar": [
+      {
+        "id": "dormant",
+        "title": {
+          "en": "Dormant",
+          "de": "Winterruhe"
+        },
+        "description": {
+          "en": "Bare twisted grey stems and leaders on the pergola, short spurs with brown buds, a few velvety grey-brown pods 10 to 15 cm long.",
+          "de": "Kahle, gewundene graue Stämme und Leittriebe auf der Pergola, Kurztriebe mit braunen Knospen, einige samtige graubraune Hülsen von 10 bis 15 cm."
+        },
+        "all": [
+          {
+            "kind": "after",
+            "since": "leaf-fall",
+            "days": 20
+          }
+        ]
+      },
+      {
+        "id": "bud-swell",
+        "title": {
+          "en": "Buds swelling",
+          "de": "Knospenschwellen"
+        },
+        "description": {
+          "en": "Flower buds hang as short scaly grey-violet tassels 3 to 8 cm long from the spurs; no leaves yet.",
+          "de": "Die Blütenknospen hängen als kurze, schuppige grauviolette Zapfen von 3 bis 8 cm an den Kurztrieben; noch ohne Laub."
+        },
+        "all": [
+          {
+            "kind": "after",
+            "since": "dormant",
+            "days": 40
+          },
+          {
+            "kind": "warmth",
+            "since": "dormant",
+            "baseC": 8,
+            "sumK": 20
+          }
+        ]
+      },
+      {
+        "id": "flowering",
+        "title": {
+          "en": "Blossom",
+          "de": "Blüte"
+        },
+        "description": {
+          "en": "Dense lilac-violet racemes 20 to 30 cm long hang between the rafters; young bronze-green pinnate leaves unfold.",
+          "de": "Dichte fliederviolette Trauben von 20 bis 30 cm hängen zwischen den Sparren; junge bronzegrüne Fiederblätter entfalten sich."
+        },
+        "all": [
+          {
+            "kind": "warmth",
+            "since": "bud-swell",
+            "baseC": 8,
+            "sumK": 80
+          }
+        ],
+        "latest": [
+          {
+            "kind": "day-length",
+            "when": "below",
+            "hours": 13.5
+          },
+          {
+            "kind": "after",
+            "since": "bud-swell",
+            "days": 75
+          }
+        ]
+      },
+      {
+        "id": "full-leaf",
+        "title": {
+          "en": "Full leaf",
+          "de": "Volles Laub"
+        },
+        "description": {
+          "en": "A closed canopy of fresh to mid green pinnate leaves 25 to 30 cm long with 7 to 13 leaflets, long twining shoots; no racemes.",
+          "de": "Ein geschlossenes Dach aus frisch- bis mittelgrünen Fiederblättern von 25 bis 30 cm mit 7 bis 13 Blättchen und langen windenden Trieben; keine Blütentrauben."
+        },
+        "all": [
+          {
+            "kind": "after",
+            "since": "flowering",
+            "days": 24
+          }
+        ]
+      },
+      {
+        "id": "pods",
+        "title": {
+          "en": "Summer canopy with pods",
+          "de": "Sommerlaub mit Hülsen"
+        },
+        "description": {
+          "en": "Dense darker canopy, velvety green bean-like pods 10 to 15 cm, now and then a small second raceme.",
+          "de": "Dichtes, dunkleres Dach, samtig grüne bohnenartige Hülsen von 10 bis 15 cm, vereinzelt eine kleine Nachblütentraube."
+        },
+        "all": [
+          {
+            "kind": "warmth",
+            "since": "full-leaf",
+            "baseC": 5,
+            "sumK": 700
+          }
+        ],
+        "latest": [
+          {
+            "kind": "day-length",
+            "when": "below",
+            "hours": 14
+          },
+          {
+            "kind": "after",
+            "since": "full-leaf",
+            "days": 60
+          }
+        ]
+      },
+      {
+        "id": "autumn-colour",
+        "title": {
+          "en": "Autumn colour",
+          "de": "Herbstfärbung"
+        },
+        "description": {
+          "en": "Leaflets turn butter yellow; pods brown.",
+          "de": "Die Blättchen färben sich buttergelb; die Hülsen werden braun."
+        },
+        "all": [
+          {
+            "kind": "day-length",
+            "when": "below",
+            "hours": 11.6
+          },
+          {
+            "kind": "cold",
+            "since": "pods",
+            "baseC": 15,
+            "sumK": 25
+          }
+        ],
+        "latest": [
+          {
+            "kind": "day-length",
+            "when": "below",
+            "hours": 10.4
+          },
+          {
+            "kind": "after",
+            "since": "pods",
+            "days": 60
+          }
+        ]
+      },
+      {
+        "id": "leaf-fall",
+        "title": {
+          "en": "Leaf fall",
+          "de": "Laubfall"
+        },
+        "description": {
+          "en": "Leaflets rain down and leaf stalks remain for a while; the woody framework and the brown pods show.",
+          "de": "Die Blättchen rieseln herab, die Blattspindeln bleiben noch eine Weile; das Holzgerüst und die braunen Hülsen treten hervor."
+        },
+        "all": [
+          {
+            "kind": "after",
+            "since": "autumn-colour",
+            "days": 18
+          }
+        ]
+      }
+    ],
+    "authored": "flowering",
+    "steady": "full-leaf",
+    "references": [
+      {
+        "id": "wikipedia-chinesischer-blauregen",
+        "citation": "Wikipedia (de): Chinesischer Blauregen.",
+        "url": "https://de.wikipedia.org/wiki/Chinesischer_Blauregen"
+      },
+      {
+        "id": "ncsu-wisteria-sinensis",
+        "citation": "North Carolina State University Extension, Plant Toolbox: Wisteria sinensis. Hardiness: USDA zones 5a to 8b.",
+        "url": "https://plants.ces.ncsu.edu/plants/wisteria-sinensis/"
+      },
+      {
+        "id": "wikipedia-wisteria-sinensis",
+        "citation": "Wikipedia (en): Wisteria sinensis.",
+        "url": "https://en.wikipedia.org/wiki/Wisteria_sinensis"
+      },
+      {
+        "id": "ncsu-wisteria",
+        "citation": "NC State Extension, Wisteria sinensis",
+        "url": "https://plants.ces.ncsu.edu/plants/wisteria-sinensis/"
+      },
+      {
+        "id": "wiki-sierra",
+        "citation": "Wikipedia, Sierra Madre Wistaria",
+        "url": "https://en.wikipedia.org/wiki/Sierra_Madre_Wistaria"
+      },
+      {
+        "id": "wiki-wisteria",
+        "citation": "Wikipedia, Wisteria sinensis",
+        "url": "https://en.wikipedia.org/wiki/Wisteria_sinensis"
+      }
+    ],
+    "observations": [
+      {
+        "station": "frankfurt-am-main",
+        "stage": "flowering",
+        "from": 105,
+        "to": 151,
+        "reference": "wikipedia-chinesischer-blauregen"
+      },
+      {
+        "station": "berlin",
+        "stage": "flowering",
+        "from": 105,
+        "to": 151,
+        "reference": "wikipedia-chinesischer-blauregen"
+      },
+      {
+        "station": "frankfurt-am-main",
+        "stage": "pods",
+        "from": 182,
+        "to": 243,
+        "reference": "wikipedia-chinesischer-blauregen"
+      }
+    ],
+    "source": "literature",
+    "estimates": [
+      "climate.chillDays",
+      "climate.warmthK",
+      "climate.precipitationMm",
+      "climate.limitC",
+      "site.light",
+      "site.moisture",
+      "site.soil",
+      "site.elevationM",
+      "site.spacingM",
+      "site.notes",
+      "regions.europe-cultivated",
+      "regions.east-north-america-cultivated",
+      "regions.west-north-america-cultivated",
+      "regions.new-zealand-cultivated",
+      "regions.south-east-australia-cultivated",
+      "planting",
+      "calendar"
+    ]
+  }
+}

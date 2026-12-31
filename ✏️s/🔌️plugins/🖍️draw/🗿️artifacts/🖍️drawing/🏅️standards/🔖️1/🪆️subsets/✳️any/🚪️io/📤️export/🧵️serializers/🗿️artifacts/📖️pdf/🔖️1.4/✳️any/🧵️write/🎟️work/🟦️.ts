@@ -1,3 +1,4 @@
+import {ConicPathReach,PaintPathCursor,addEffectInsets,effectRasterExtent,extendPoint,unionExpanded,type EffectInsets} from "../../../../../../🎟️work/📐️scope-geometry/🟦️.ts";
 import {pdfNumber} from "./🔢️number/🟦️.ts";
 import {uprightMatrix,type PageImage,type ScenePicture} from "../../../../../../../../../🧬️schema/🎬️scene/🖼️picture/🟦️.ts";
 /** 📖️ Borrowed scene geometry becomes private COS bodies and exact caller-funded PDF bytes. */
@@ -39,7 +40,7 @@ function fileDictionary({page}:Passed):string{
 /** 🧭️ The operator that stands a stored JPEG upright inside the unit image square, whose rows run upwards in a page. */
 function upright(file:Passed|undefined):string{const turn=file&&uprightMatrix(file.picture.orientation);if(!turn)return "";const [a,b,c,d,e,f]=turn;return `${numbers([a,-b,-c,d,c+e,1-d-f])} cm `;}
 /** ✨️ One blurred scope on its way to pixels: its node range, painted extent and raster region. */
-type Filtered={depth:number;id:string;at:number;bounds:[number,number,number,number];nodes:RasterSceneNode[];assets:RasterSceneAsset[];origin:[number,number];width:number;height:number;scale:number;state:number};
+type Filtered={depth:number;id:string;at:number;segment:number;memberBounds:EffectInsets;reach:EffectInsets;depthWithEffects:number;sampleHalo:number;mattePresent:boolean;mattePainted:boolean;bounds:EffectInsets;nodes:RasterSceneNode[];assets:RasterSceneAsset[];origin:[number,number];width:number;height:number;scale:number;state:number};
 /** 📷️ Pixels per PDF unit of a blurred scope, the one place this format needs a raster. */
 export const PDF_EFFECT_RESOLUTION=2;
 /** 🧮️ Largest raster of one blurred scope; larger regions are sampled coarser. Filtering holds about 40 bytes per pixel, the file 4. */
@@ -62,7 +63,6 @@ const gray=(value:Color,luma:boolean):Color=>{if(!luma)return value;const l=lumi
 const color=(value:Color,alpha=false)=>alpha?pdfNumber(value[3]):`${pdfNumber(value[0])} ${pdfNumber(value[1])} ${pdfNumber(value[2])}`;
 const numbers=(values:readonly number[])=>values.map(pdfNumber).join(" ");
 const multiply=(a:Matrix,b:Matrix):Matrix=>[a[0]*b[0]+a[2]*b[1],a[1]*b[0]+a[3]*b[1],a[0]*b[2]+a[2]*b[3],a[1]*b[2]+a[3]*b[3],a[0]*b[4]+a[2]*b[5]+a[4],a[1]*b[4]+a[3]*b[5]+a[5]];
-function reach(segment:PathSegment,cx:number,cy:number):number{const far=(point:readonly[number,number])=>Math.hypot(point[0]-cx,point[1]-cy);switch(segment.kind){case"move":case"line":return far(segment.to);case"quad":return Math.max(far(segment.ctrl),far(segment.to));case"cubic":return Math.max(far(segment.ctrl1),far(segment.ctrl2),far(segment.to));case"arc":return far(segment.to)+2*Math.max(Math.abs(segment.rx),Math.abs(segment.ry));default:return 0;}}
 /** ✂️ Whether one mask member is a hard outline: an opaque unstroked shape that nothing fades, filters or blends. */
 function hardOutline(node:ScenePlanNode,depth:number):boolean{
  const content=node.content;if((content.kind!=="path"&&content.kind!=="glyphs")||node.opacity!==1||node.blendMode!=="normal")return false;
@@ -73,15 +73,6 @@ function hardOutline(node:ScenePlanNode,depth:number):boolean{
 const blurred=(effect:CompositeEffect|undefined):boolean=>!!effect&&(effect.blur>0||(effect.shadow?.blur??0)>0);
 const scaled=(effect:CompositeEffect,scale:number):CompositeEffect=>({blur:effect.blur*scale,...(effect.shadow?{shadow:{dx:effect.shadow.dx*scale,dy:effect.shadow.dy*scale,blur:effect.shadow.blur*scale,color:effect.shadow.color}}:{})});
 /** 📐️ Grows an extent by one segment's control points; arcs by their largest diameter. */
-function extend(bounds:number[],m:Matrix,point:readonly[number,number],pad:number):void{const x=m[0]*point[0]+m[2]*point[1]+m[4],y=m[1]*point[0]+m[3]*point[1]+m[5];bounds[0]=Math.min(bounds[0]!,x-pad);bounds[1]=Math.min(bounds[1]!,y-pad);bounds[2]=Math.max(bounds[2]!,x+pad);bounds[3]=Math.max(bounds[3]!,y+pad);}
-function extendSegment(bounds:number[],m:Matrix,segment:PathSegment,pad:number):void{if(segment.kind==="close")return;if(segment.kind==="quad")extend(bounds,m,segment.ctrl,pad);if(segment.kind==="cubic"){extend(bounds,m,segment.ctrl1,pad);extend(bounds,m,segment.ctrl2,pad);}extend(bounds,m,segment.to,segment.kind==="arc"?pad+2*Math.max(Math.abs(segment.rx),Math.abs(segment.ry))*Math.hypot(m[0],m[1],m[2],m[3]):pad);}
-function cover(bounds:number[],node:ScenePlanNode):void{
- const content=node.content,m=node.transform;if(!node.visible||node.opacity<=0)return;
- if(content.kind==="image"){for(const point of[[0,0],[content.width,0],[0,content.height],[content.width,content.height]] as const)extend(bounds,m,point,0);return;}
- if(content.kind!=="path"&&content.kind!=="glyphs")return;
- const stroke=content.stroke,pad=stroke?stroke.width*Math.max(stroke.miterLimit??4,2)*Math.hypot(m[0],m[1],m[2],m[3]):0;
- for(let at=0;at<content.segments.length;at++)extendSegment(bounds,m,content.segments.at(at)!,pad);
-}
 const painted=(node:ScenePlanNode):Painted|null=>node.content.kind==="path"||node.content.kind==="glyphs"?node.content:null;
 /** 🗂️ Which family of turns one phase belongs to. */
 const SCOPE_PHASES=new Set(["init","initStream","node","parent","scan","group","clip","call","layerState"]);
@@ -91,7 +82,7 @@ const FILE_PHASES=new Set(["catalog","pages","page","resources","resourceEntries
 export class PdfWriteJob{
  #runtime=new RetainedWorkProducerRuntime();#demand=none();#store:PdfObjectStore;#output:BytePageWriter;#fragment=new ExportTextFragment();#pendingBytes:Uint8Array|null=null;#pendingAt=0;#arcs=new RetainedWorkBuffer<ArcGeometry>(56);#arcFallback=false;#arcNeedsMove=false;#sortAt=0;#sortSwap:number|null=null;#offsetReady=false;#outputOwner:EncodedBytePages|null=null;
  private destination=0;private phase="init";private at=0;private part=0;private search=0;private work=0;private bytes=0;private object=0;private objectPage=0;private xref=0;private nextFree=0;private aborted=false;private transferred=false;private failure:unknown=null;private penX=0;private penY=0;private startX=0;private startY=0;private open=false;private arcPiece=0;private arcPieces=0;private arcToX=0;private arcToY=0;private strokePass=false;private functionAlpha=false;private resourcePart=1;private sourceAt=0;
- private next=CONTENT+1;private claims:number[]=[];private scopes:Scope[]=[];private common=0;private opening=opening(0);private clip:Clip={at:0,evenOdd:false,nodes:[],boxes:[]};private pathMap:Matrix|null=null;private images=new Map<number,number>();private pathNode=0;private pathBack="pathPaint";private pass=0;private inks:[Ink,Ink]=[nothing(),nothing()];private paintRecord=-1;private records=0;private translucent=false;private shading=0;private functionId=0;private soft=0;private reach=0;private picture:Picture|null=null;private leaf=0;private luma=false;private filtered:Filtered|null=null;#raster:RasterSceneJob|null=null;#rasterClose:RetainedWorkRetirementCursor|null=null;
+ private next=CONTENT+1;private claims:number[]=[];private scopes:Scope[]=[];private common=0;private opening=opening(0);private clip:Clip={at:0,evenOdd:false,nodes:[],boxes:[]};private pathMap:Matrix|null=null;private images=new Map<number,number>();private pathNode=0;private pathBack="pathPaint";private pass=0;private inks:[Ink,Ink]=[nothing(),nothing()];private paintRecord=-1;private records=0;private translucent=false;private shading=0;private functionId=0;private soft=0;private reach=0;private conicPath=new ConicPathReach();private boundsPath=new PaintPathCursor();private picture:Picture|null=null;private leaf=0;private luma=false;private filtered:Filtered|null=null;#raster:RasterSceneJob|null=null;#rasterClose:RetainedWorkRetirementCursor|null=null;
  private plan:ScenePlanRead|null;private readonly limits:PdfWriteLimits;
  constructor(plan:ScenePlanRead|null,limits:PdfWriteLimits){this.plan=plan;this.limits=limits;this.#store=new PdfObjectStore(limits.maxOutputBytes);this.#output=new BytePageWriter(limits.maxOutputBytes);if(plan===null||plan.nodes.length>1024||!limits.viewBox.every(Number.isFinite)||limits.viewBox[2]<=0||limits.viewBox[3]<=0||!Number.isSafeInteger(limits.maxOutputBytes)||limits.maxOutputBytes<64||limits.maxOutputBytes>67108864||!Number.isSafeInteger(limits.maxWork)||limits.maxWork<1||limits.maxWork>1e9)this.failure=Error("Invalid PDF writer limits");}
  lastTurnWork(){return this.#runtime.lastTurnWork();}lastTurnSemanticWork(){return this.#runtime.lastTurnSemanticWork();}
@@ -143,7 +134,7 @@ export class PdfWriteJob{
    case "init":if(!this.create(DEFAULT_STATE,STATE,c))return;if(!this.emit("<< /Type /ExtGState /ca 1 /CA 1 /BM /Normal >>",c))return;this.to("initStream");return true;
    case "initStream":if(!this.stream(CONTENT,PRIVATE,"",c))return;if(!this.emit(`q 1 0 0 -1 ${pdfNumber(-x)} ${pdfNumber(y+height)} cm\n`,c))return;this.to("node");return true;
    case "node":{const n=this.plan!.nodes.at(this.at);if(!n){if(!this.emit("Q\n",c,CONTENT))return;this.scopes.length=0;this.to("catalog");return true;}if(n.content.kind==="boolean"||n.content.kind==="trace"||n.content.kind==="text")throw Error("PDF requires resolved authored geometry");if(n.groups.length>MAX_DEPTH)throw Error("drawing.export.pdf-scope-depth-exceeded");if(!n.visible||n.opacity<=0||n.content.kind==="group"){this.at++;return true;}this.common=0;this.to("parent");return true;}
-   case "parent":{const n=this.node();if(this.common<this.scopes.length&&this.common<n.groups.length){const scope=this.scopes[this.common]!;if(this.plan!.nodes.at(scope.node)!.groups.at(scope.level)!.id===n.groups.at(this.common)!.id){this.common++;return true;}}this.scopes.length=this.common;const depth=this.scopes.length;if(depth===n.groups.length)this.to("call");else if(n.groups.at(depth)!.blendMode.startsWith("mask")&&this.scopes.at(-1)?.hard){this.at++;this.to("node");}else if(blurred(n.groups.at(depth)!.effect)){this.filtered={depth,id:n.groups.at(depth)!.id,at:this.at,bounds:[Infinity,Infinity,-Infinity,-Infinity],nodes:[],assets:[],origin:[0,0],width:0,height:0,scale:PDF_EFFECT_RESOLUTION,state:0};this.to("effectBounds");}else{this.opening=opening(this.at);this.clip={at:0,evenOdd:false,nodes:[],boxes:[]};this.to("scan");}return true;}
+   case "parent":{const n=this.node();if(this.common<this.scopes.length&&this.common<n.groups.length){const scope=this.scopes[this.common]!;if(this.plan!.nodes.at(scope.node)!.groups.at(scope.level)!.id===n.groups.at(this.common)!.id){this.common++;return true;}}this.scopes.length=this.common;const depth=this.scopes.length;if(depth===n.groups.length)this.to("call");else if(n.groups.at(depth)!.blendMode.startsWith("mask")&&this.scopes.at(-1)?.hard){this.at++;this.to("node");}else if(blurred(n.groups.at(depth)!.effect)){this.filtered={depth,id:n.groups.at(depth)!.id,at:this.at,segment:0,memberBounds:[Infinity,Infinity,-Infinity,-Infinity],reach:[0,0,0,0],depthWithEffects:1,sampleHalo:0,mattePresent:false,mattePainted:false,bounds:[Infinity,Infinity,-Infinity,-Infinity],nodes:[],assets:[],origin:[0,0],width:0,height:0,scale:PDF_EFFECT_RESOLUTION,state:0};this.to("effectBounds");}else{this.opening=opening(this.at);this.clip={at:0,evenOdd:false,nodes:[],boxes:[]};this.to("scan");}return true;}
    case "scan":return this.scan(c);
    case "group":return this.groupStep(c);
    case "clip":{const scope=this.scopes.at(-1)!,clip=this.clip;if(clip.at<clip.nodes.length){const node=clip.nodes[clip.at]!;if(!this.select(scope.form,c))return;clip.at++;this.resetPath();this.pathNode=node;this.pathMap=this.plan!.nodes.at(node)!.transform;this.pathBack="clip";this.to("path");return true;}if(!this.emit(`0 0 0 0 re W${clip.evenOdd?"*":""} n\n`,c,scope.form))return;this.common=this.scopes.length;this.to("parent");return true;}
@@ -154,12 +145,52 @@ export class PdfWriteJob{
  }
  /** ✨️ Collects a blurred scope one node per turn and frames the pixels it can paint on the page. */
  private effectStep(c:RetainedWorkProducerStep):boolean|void{
-  const filtered=this.filtered!,[x,y,width,height]=this.limits.viewBox,first=this.node(),group=first.groups.at(filtered.depth)!,node=this.plan!.nodes.at(filtered.at),member=node&&node.groups.at(filtered.depth)?.id===filtered.id?node:null;
+  const filtered=this.filtered!,first=this.node(),group=first.groups.at(filtered.depth)!,node=this.plan!.nodes.at(filtered.at),member=node&&node.groups.at(filtered.depth)?.id===filtered.id?node:null;
   switch(this.phase){
-   case "effectBounds":{if(member){cover(filtered.bounds,member);filtered.at++;return true;}
-    const spread=effectSpread(group.effect!),left=Math.max(x,filtered.bounds[0]-spread),top=Math.max(y,filtered.bounds[1]-spread),right=Math.min(x+width,filtered.bounds[2]+spread),bottom=Math.min(y+height,filtered.bounds[3]+spread);
-    if(!(right>left&&bottom>top)){this.at=filtered.at;this.filtered=null;this.to("node");return true;}
-    filtered.scale=Math.min(PDF_EFFECT_RESOLUTION,Math.sqrt(MAX_EFFECT_PIXELS/((right-left)*(bottom-top))));filtered.origin=[Math.floor(left*filtered.scale),Math.floor(top*filtered.scale)];filtered.width=Math.max(1,Math.floor(Math.ceil(right*filtered.scale)-filtered.origin[0]));filtered.height=Math.max(1,Math.floor(Math.ceil(bottom*filtered.scale)-filtered.origin[1]));filtered.at=this.at;if(this.bytes+filtered.width*filtered.height*4>this.limits.maxOutputBytes)throw Error(EFFECT_LIMIT);this.to("effectNodes");return true;}
+   case "effectBounds":{
+    if(member){
+     const matte=member.groups.at(filtered.depth+1);
+     if(matte?.id===`${filtered.id}#mask`&&matte.blendMode.startsWith("mask")){
+      filtered.mattePresent=true;
+      filtered.mattePainted||=member.visible&&member.opacity>0&&matte.opacity>0&&member.content.kind!=="group";
+     }
+     if(member.visible&&member.opacity>0){
+      const shape=painted(member),m=member.transform,content=member.content;
+      if(filtered.segment===0){
+       this.boundsPath.reset();
+       filtered.memberBounds=[Infinity,Infinity,-Infinity,-Infinity];
+       const stroke=shape?.stroke;
+       filtered.reach.fill(stroke?stroke.width*Math.max(stroke.miterLimit??4,2)*Math.hypot(m[0],m[1],m[2],m[3]):0);
+       let effects=1,halo=0;
+       for(let at=filtered.depth+1;at<member.groups.length;at++){
+        const effect=member.groups.at(at)!.effect;
+        if(effect){addEffectInsets(filtered.reach,effect);halo+=effectSpread(effect);effects++;}
+       }
+       filtered.depthWithEffects=Math.max(filtered.depthWithEffects,effects);
+       filtered.sampleHalo=Math.max(filtered.sampleHalo,halo);
+      }
+      if(shape&&filtered.segment<shape.segments.length){
+       this.boundsPath.extend(filtered.memberBounds,m,shape.segments.at(filtered.segment)!,0);
+       filtered.segment++;return true;
+      }
+      if(content.kind==="image"){
+       for(const point of [[0,0],[content.width,0],[0,content.height],[content.width,content.height]] as const)extendPoint(filtered.memberBounds,m,point,0);
+      }
+      unionExpanded(filtered.bounds,filtered.memberBounds,filtered.reach);
+     }
+     filtered.at++;filtered.segment=0;return true;
+    }
+    if(filtered.mattePresent&&!filtered.mattePainted){this.at=filtered.at;this.filtered=null;this.to("node");return true;}
+    const reach: EffectInsets=[0,0,0,0],bounds: EffectInsets=[Infinity,Infinity,-Infinity,-Infinity];
+    addEffectInsets(reach,group.effect!);
+    unionExpanded(bounds,filtered.bounds,reach);
+    const raster=effectRasterExtent(bounds,this.limits.viewBox,PDF_EFFECT_RESOLUTION,MAX_EFFECT_PIXELS,filtered.depthWithEffects,filtered.sampleHalo+effectSpread(group.effect!));
+    if(!raster){this.at=filtered.at;this.filtered=null;this.to("node");return true;}
+    Object.assign(filtered,raster);
+    filtered.at=this.at;
+    if(this.bytes+filtered.width*filtered.height*4>this.limits.maxOutputBytes)throw Error(EFFECT_LIMIT);
+    this.to("effectNodes");return true;
+   }
    case "effectNodes":{if(member){if(member.content.kind!=="group"){const assets={length:this.plan!.assets.length,at:(index:number)=>this.plan!.assets.at(index)},resolved=resolvedSceneInput({assets,nodes:{length:1,at:()=>member}},{width:1,height:1,origin:[0,0],tolerance:.05,maxPixels:1,maxSourceBytes:1}),own=resolved.nodes[0]!,m=own.transform,k=filtered.scale;if(!filtered.assets.length)filtered.assets=[...resolved.assets];
        filtered.nodes.push({...own,transform:[m[0]*k,m[1]*k,m[2]*k,m[3]*k,m[4]*k,m[5]*k],groups:own.groups.slice(filtered.depth).map((entry,level)=>({id:entry.id,opacity:level?entry.opacity:1,blendMode:level?entry.blendMode:"normal" as const,...(entry.effect?{effect:scaled(entry.effect,k)}:{})}))});}filtered.at++;return true;}
     this.to("effectRaster");return true;}
@@ -177,14 +208,20 @@ export class PdfWriteJob{
  /** 🔭️ Looks ahead through one group for its mask, one member or outline segment per turn, and decides whether it clips hard. */
  private scan(c:RetainedWorkProducerStep):boolean|void{
   const depth=this.scopes.length,id=this.node().groups.at(depth)!.id,open=this.opening,other=this.plan!.nodes.at(open.scan);
-  if(!other||other.groups.at(depth)?.id!==id){open.hard&&=open.masked;this.to("group");return true;}
+  if(!other||other.groups.at(depth)?.id!==id){
+   open.hard&&=open.masked;
+   if(open.hard&&this.clip.nodes.length===0){this.at=open.scan;this.to("node");}
+   else this.to("group");
+   return true;
+  }
   const group=other.groups.length>depth+1?other.groups.at(depth+1)!:null;
-  if(other.visible&&other.opacity>0&&other.content.kind!=="group"&&group&&group.blendMode.startsWith("mask")&&group.id===`${id}#mask`){
+  if(group&&group.blendMode.startsWith("mask")&&group.id===`${id}#mask`){
    open.masked=true;open.subtype=group.blendMode==="maskLuminance"?"Luminosity":"Alpha";
+   if(!other.visible||other.opacity<=0||other.content.kind==="group"){open.scan++;return true;}
    if(open.hard&&!hardOutline(other,depth))open.hard=false;
    const content=painted(other);
    if(open.hard&&content){
-    if(open.segment<content.segments.length){extendSegment(open.bounds,other.transform,content.segments.at(open.segment)!,0);open.segment++;return true;}
+    if(open.segment<content.segments.length){if(open.segment===0)this.boundsPath.reset();this.boundsPath.extend(open.bounds,other.transform,content.segments.at(open.segment)!,0);open.segment++;return true;}
     const clip=this.clip,evenOdd=content.fillRule==="evenodd";
     if(clip.nodes.length===MAX_OUTLINES||clip.nodes.length>0&&clip.evenOdd!==evenOdd||!clip.boxes.every(box=>apart(box,open.bounds)))open.hard=false;else{clip.nodes.push(open.scan);clip.boxes.push(open.bounds);clip.evenOdd=evenOdd;}
    }
@@ -226,7 +263,7 @@ export class PdfWriteJob{
     if(this.part<fill.stops.length){const index=this.part;if(!c.slot(stops))return;c.push(stops,index);this.translucent||=fill.stops.at(index)!.color[3]!==1;this.part++;this.#sortAt=stops.length-1;return true;}
     const degenerate=fill.kind==="linearGradient"?fill.x1===fill.x2&&fill.y1===fill.y2:fill.kind==="radialGradient"&&fill.r===0;
     if(stops.length<=1||degenerate){this.inks[this.pass]=solid(stops.length?fill.stops.at(stops.at(degenerate?stops.length-1:0)!)!.color:[0,0,0,0]);this.to("paintState");return true;}
-    this.part=0;this.functionAlpha=false;if(fill.kind==="conicGradient"){this.reach=0;this.shading=0;this.to("reach");}else this.to("spans");return true;}
+    this.part=0;this.functionAlpha=false;if(fill.kind==="conicGradient"){this.reach=0;this.conicPath.reset();this.shading=0;this.to("reach");}else this.to("spans");return true;}
    case "spans":{const fill=this.stops(),record=this.record(),stops=record.stops;
     if(this.part===0){if(fill.at(stops.at(0)!)!.offset>0){if(!c.slot(record.spans))return;c.push(record.spans,{from:0,to:fill.at(stops.at(0)!)!.offset,left:stops.at(0)!,right:stops.at(0)!});}this.part++;return true;}
     if(this.part<stops.length){const left=stops.at(this.part-1)!,right=stops.at(this.part)!,from=fill.at(left)!.offset,to=fill.at(right)!.offset;if(to>from){if(!c.slot(record.spans))return;c.push(record.spans,{from,to,left,right});}this.part++;return true;}
@@ -239,7 +276,7 @@ export class PdfWriteJob{
    case "pattern":{const pattern=this.claim(0),n=this.node();if(!this.create(pattern,PATTERN,c))return;if(!this.emit(`<< /Type /Pattern /PatternType 2 /Shading ${this.shading} 0 R /Matrix [${numbers(n.transform)}] >>`,c))return;this.inks[this.pass]={kind:2,color:[0,0,0,0],pattern,state:0};if(!this.translucent){this.to("paintState");return true;}this.functionAlpha=true;this.part=0;if(this.source().kind==="conicGradient"){this.shading=0;this.to("wedges");}else this.to("shade");return true;}
    case "maskForm":{const[a,b,mc,d,e,f]=this.node().transform,det=a*d-b*mc,points=[[x,y],[x+width,y],[x,y+height],[x+width,y+height]].map(([px,py])=>det?[(d*(px!-e)-mc*(py!-f))/det,(-b*(px!-e)+a*(py!-f))/det]:[x,y]);const bounds=[Math.min(...points.map(p=>p[0]!)),Math.min(...points.map(p=>p[1]!)),Math.max(...points.map(p=>p[0]!)),Math.max(...points.map(p=>p[1]!))];this.soft=this.claim(0);if(!this.stream(this.soft,PRIVATE,`/Type /XObject /Subtype /Form /BBox [${numbers(bounds)}] /Resources 5 0 R /Group << /S /Transparency /CS /DeviceGray >>`,c))return;if(!this.emit(`/S${this.shading} sh\n`,c))return;this.to("maskState");return true;}
    case "maskState":{const state=this.claim(0);if(!this.create(state,STATE,c))return;if(!this.emit(`<< /Type /ExtGState /SMask << /S /Luminosity /G ${this.soft} 0 R >> >>`,c))return;this.inks[this.pass].state=state;this.to("paintState");return true;}
-   case "reach":{const content=this.paint(),fill=this.source();if(fill.kind!=="conicGradient")throw Error("PDF conic authority mismatch");if(this.part<content.segments.length){this.reach=Math.max(this.reach,reach(content.segments.at(this.part)!,fill.cx,fill.cy));this.part++;return true;}const pad=content.stroke?content.stroke.width*Math.max(content.stroke.miterLimit??4,1):0;this.reach=Math.max(this.reach+pad,1);if(this.bytes+MESH_BYTES+(this.translucent?ALPHA_MESH_BYTES:0)>this.limits.maxOutputBytes)throw Error(MESH_LIMIT);this.part=0;this.to("wedges");return true;}
+   case "reach":{const content=this.paint(),fill=this.source();if(fill.kind!=="conicGradient")throw Error("PDF conic authority mismatch");if(this.part<content.segments.length){this.reach=Math.max(this.reach,this.conicPath.include(content.segments.at(this.part)!,fill.cx,fill.cy));this.part++;return true;}const pad=content.stroke?content.stroke.width*Math.max(content.stroke.miterLimit??4,1):0;this.reach=Math.max(this.reach+pad,1);if(this.bytes+MESH_BYTES+(this.translucent?ALPHA_MESH_BYTES:0)>this.limits.maxOutputBytes)throw Error(MESH_LIMIT);this.part=0;this.to("wedges");return true;}
    case "wedges":return this.wedge(c);
    case "tile":{const fill=this.source();if(fill.kind!=="pattern")throw Error("PDF pattern authority mismatch");if(this.search===this.plan!.assets.length)throw Error("drawing.export.missing-authoritative-pdf-image");if(this.plan!.assets.at(this.search)!.id!==fill.asset){this.search++;return true;}const key=this.search*2+(luma?1:0),shared=this.images.get(key),image=this.plan!.assets.at(this.search)!.image,file=passed(this.plan!.assets.at(this.search)!,luma);if(shared===undefined&&this.bytes+(file?.page.stream().length??image.width*image.height*4)>this.limits.maxOutputBytes)throw Error(IMAGE_LIMIT);let object=shared;if(object===undefined){object=this.claim(0);if(!file)this.claim(1);}const pattern=this.claim(2),matrix=multiply(this.node().transform,fill.transform);if(!this.stream(pattern,PATTERN,`/Type /Pattern /PatternType 1 /PaintType 1 /TilingType 1 /BBox [0 0 ${pdfNumber(fill.width)} ${pdfNumber(fill.height)}] /XStep ${pdfNumber(fill.width)} /YStep ${pdfNumber(fill.height)} /Resources 5 0 R /Matrix [${numbers(matrix)}]`,c))return;if(!this.emit(`${pdfNumber(fill.width)} 0 0 ${pdfNumber(-fill.height)} 0 ${pdfNumber(fill.height)} cm ${upright(file)}/X${object} Do\n`,c))return;this.inks[this.pass]={kind:2,color:[0,0,0,0],pattern,state:0};if(shared!==undefined){this.finishPass();return true;}this.images.set(key,object);this.picture={image,object,after:"paint",luma,file};this.to("imageRgb");return true;}
    case "paintState":{const ink=this.inks[this.pass];if(ink.kind===1&&ink.color[3]!==1){const state=this.claim(0);if(!this.create(state,STATE,c))return;if(!this.emit(`<< /Type /ExtGState /ca ${pdfNumber(this.pass===0?ink.color[3]:1)} /CA ${pdfNumber(this.pass===1?ink.color[3]:1)} /BM /Normal >>`,c))return;ink.state=state;}this.finishPass();return true;}

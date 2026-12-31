@@ -24,7 +24,7 @@ import type { Sample } from "../🎞️animation/🟦️.ts";
 import { apply, carry, effectiveOffset, restFrames, rotationRad, sinCosDeg, solveChain, solveRig } from "../🦴️rig/🟦️.ts";
 import type { Frame3, SolvedFrame } from "../🦴️rig/🟦️.ts";
 import { CAMERAS, lookingOf, nearness, project } from "../🎨️depiction/🔭️views/🟦️.ts";
-import { copyMesh, posedFrames, repeatMaps } from "../🧊️volume/🥽️posed/🟦️.ts";
+import { copyMesh, geometryOf as twinOf, posedFrames, repeatMaps } from "../🧊️volume/🥽️posed/🟦️.ts";
 import { qualityOf } from "../🧊️volume/⏱️job/🟦️.ts";
 import { meshTopology, projectedOutline, type MeshTopology } from "../../../../../🧰️framework/🔨️modules/🧊️3d/🗿️model/🌓️outline/🟦️.ts";
 import * as portable from "../../../../../🧰️framework/🔨️modules/🧊️3d/🗿️model/🧮️math/🎯️portable/🟦️.ts";
@@ -623,8 +623,9 @@ const sameNumbers = (a: readonly number[], b: readonly number[]): boolean => a.l
 
 /** 🎯️ The polygons one solid of a `body` shape casts under the maps of its copies, kept while the same solid keeps its frame, so only solids that changed or moved are projected again. */
 function castsOf(piece: BodyPiece, maps: readonly number[], viewpoint: PlanarViewpoint): readonly Cast[] {
-  let views = SOLID_CASTS.get(piece.solid);
-  if (views === undefined) SOLID_CASTS.set(piece.solid, (views = {}));
+  const twin = twinOf(piece.solid);
+  let views = SOLID_CASTS.get(twin);
+  if (views === undefined) SOLID_CASTS.set(twin, (views = {}));
   const hit = views[viewpoint];
   if (hit !== undefined && hit.positions === piece.positions && sameNumbers(hit.maps, maps)) return hit.casts;
   const casts: Cast[] = [];
@@ -665,7 +666,7 @@ function body3(asset: Asset, shape: Shape & BodyShape, volume: AuthoredVolume | 
     for (const entry of castsOf(piece, maps.slice(at, at + 8 * piece.copies.length), viewpoint)) cast.push(entry);
     at += 8 * piece.copies.length;
   }
-  const rings = unitedApart(cast);
+  const rings = unitedSame(cast);
   views[viewpoint] = { volume: volume!, maps, rings };
   BODY_RINGS.set(shape, views);
   return rings;
@@ -739,6 +740,19 @@ function unitedApart(casts: readonly Cast[]): Point[][] {
   return rings;
 }
 
+const SAME_UNIONS = new WeakMap<Cast, { readonly casts: readonly Cast[]; readonly rings: Point[][] }>();
+
+/** ♻️ {@link unitedApart}, kept while a shape casts the very same polygons, as in states that differ by paint alone. */
+function unitedSame(casts: readonly Cast[]): Point[][] {
+  const first = casts[0];
+  if (first === undefined) return [];
+  const hit = SAME_UNIONS.get(first);
+  if (hit !== undefined && hit.casts.length === casts.length && hit.casts.every((cast, i) => cast === casts[i])) return hit.rings;
+  const rings = unitedApart(casts);
+  SAME_UNIONS.set(first, { casts, rings });
+  return rings;
+}
+
 /** 🏔️ The nearest point of a `body` shape to the viewer of a view: the largest nearness over the vertices of its named solids in the frames that pose them. */
 function bodyDepth(asset: Asset, shape: Shape & BodyShape, volume: AuthoredVolume | undefined, posed: Posing, viewpoint: PlanarViewpoint): number {
   const looking = lookingOf(viewpoint);
@@ -746,13 +760,24 @@ function bodyDepth(asset: Asset, shape: Shape & BodyShape, volume: AuthoredVolum
   let nearest = -Infinity;
   for (const piece of bodyPieces(asset, shape, volume)) {
     const frame = posed(piece.solid);
-    for (const copy of piece.copies) {
-      const map: number[] = [];
-      copyMap(frame, copy, toward, map);
-      for (const v of piece.topology.vertex) nearest = Math.max(nearest, map[0]! * piece.positions[3 * v]! + map[1]! * piece.positions[3 * v + 1]! + map[2]! * piece.positions[3 * v + 2]! + map[3]!);
-    }
+    const maps: number[] = [];
+    for (const copy of piece.copies) copyMap(frame, copy, toward, maps);
+    nearest = Math.max(nearest, nearestOf(piece, maps));
   }
   return nearest;
+}
+
+const NEAREST = new WeakMap<VolumeSolid, { readonly positions: Float64Array; readonly maps: readonly number[]; readonly value: number }>();
+
+/** 📏️ The largest of the first coordinate of the vertices of a piece under the maps of its copies, kept while the same geometry keeps its frame. */
+function nearestOf(piece: BodyPiece, maps: readonly number[]): number {
+  const twin = twinOf(piece.solid);
+  const hit = NEAREST.get(twin);
+  if (hit !== undefined && hit.positions === piece.positions && sameNumbers(hit.maps, maps)) return hit.value;
+  let value = -Infinity;
+  for (let at = 0; at < maps.length; at += 4) for (const v of piece.topology.vertex) value = Math.max(value, maps[at]! * piece.positions[3 * v]! + maps[at + 1]! * piece.positions[3 * v + 1]! + maps[at + 2]! * piece.positions[3 * v + 2]! + maps[at + 3]!);
+  NEAREST.set(twin, { positions: piece.positions, maps, value });
+  return value;
 }
 
 /** 🪜️ Solved frames as the bone frames the posing of solids reads. */
@@ -1350,9 +1375,17 @@ function kinematics(asset: Asset, timeline: Timeline | null, timeS: number): Eva
 
 type Geometry = { readonly representation: EvaluatedState["representation"]; readonly elevation: readonly Shape[]; readonly front: readonly Shape[]; readonly plan: readonly Shape[]; readonly paper: boolean; readonly paperUnits?: boolean };
 
-function viewOf(asset: Asset, shapes: readonly Shape[] | undefined, viewpoint: PlanarViewpoint): readonly Shape[] {
-  if (shapes === undefined) throw new ViewMissingError(asset.id, viewpoint);
-  return shapes;
+type Views = { readonly elevation: readonly Shape[]; readonly front?: readonly Shape[]; readonly plan?: readonly Shape[] };
+
+/** 🦥️ The three planar views of a drawing, each read only when it is asked for (a seasoned scale makes a view when it is first read); a view the drawing does not have is refused at once. */
+function viewsOf<R extends object>(asset: Asset, views: Views, rest: R): R & Pick<Geometry, PlanarViewpoint> {
+  for (const viewpoint of ["front", "plan"] as const) if (!(viewpoint in views)) throw new ViewMissingError(asset.id, viewpoint);
+  return {
+    ...rest,
+    get elevation() { return views.elevation; },
+    get front() { return views.front!; },
+    get plan() { return views.plan!; },
+  };
 }
 
 function geometryOf(asset: Asset, selector: RepresentationSelector | undefined, styling?: Styling): Geometry {
@@ -1361,14 +1394,13 @@ function geometryOf(asset: Asset, selector: RepresentationSelector | undefined, 
     if (styling !== undefined) throw new StyleError("style-symbol", styling.style.id);
     const symbol = asset.symbols.find((candidate) => candidate.id === selector.symbol);
     if (symbol === undefined) throw new Error(`asset "${asset.id}" has no symbol "${selector.symbol}"; symbols: ${asset.symbols.map((s) => s.id).join(", ")}`);
-    return { representation: { kind: "symbol", symbol: symbol.id }, elevation: symbol.geometry.elevation, front: viewOf(asset, symbol.geometry.front, "front"), plan: viewOf(asset, symbol.geometry.plan, "plan"), paper: true, paperUnits: symbol.units === "paper-mm" };
+    return viewsOf(asset, symbol.geometry, { representation: { kind: "symbol", symbol: symbol.id } as const, paper: true, paperUnits: symbol.units === "paper-mm" });
   }
   const asked = pickRepresentation(asset, selector.scale.denominator);
   if (asked.kind === "unavailable") throw new RepresentationError(asked, asset.id);
-  if (styling === undefined) return { representation: { kind: "scale", denominator: asked.denominator, requested: asked.requested, exact: asked.exact }, elevation: asked.representation.geometry.elevation, front: viewOf(asset, asked.representation.geometry.front, "front"), plan: viewOf(asset, asked.representation.geometry.plan, "plan"), paper: false };
+  if (styling === undefined) return viewsOf(asset, asked.representation.geometry, { representation: { kind: "scale", denominator: asked.denominator, requested: asked.requested, exact: asked.exact } as const, paper: false });
   const picked = styledPick(asset, styling, selector.scale.denominator);
-  const drawn = styledRepresentation(asset, styling, picked);
-  return { representation: { kind: "scale", denominator: picked.denominator, requested: picked.requested, exact: picked.exact }, elevation: drawn.geometry.elevation, front: viewOf(asset, drawn.geometry.front, "front"), plan: viewOf(asset, drawn.geometry.plan, "plan"), paper: false };
+  return viewsOf(asset, styledRepresentation(asset, styling, picked).geometry, { representation: { kind: "scale", denominator: picked.denominator, requested: picked.requested, exact: picked.exact } as const, paper: false });
 }
 
 type Authored = Extract<ReturnType<typeof pickRepresentation>, { readonly kind: "authored" }>;
@@ -1467,12 +1499,12 @@ export function solidDrawingProjector(asset: Asset, query: EvaluationQuery, volu
 
 /** ▶️ The state of the asset at the query on the absolute timeline: the pose, the clip at a time (the pose wraps for looping clips, `cycle` counts the loops, planted root advance and respiration continue) or the transition between two poses, with the geometry of the selected representation. `frame = floor(t · fps + 1e-9)` with the clip's fps; `timeS` is the absolute query time (never wrapped, 0 for a pose without time) and `clipTimeS` the wrapped or clamped clip phase (0 for poses). Throws {@link RepresentationError} when the selected scale is unavailable and clear errors for unknown poses, clips, symbols, anchors, bones or loads without placement. */
 export function evaluate(asset: Asset, query: EvaluationQuery, selector?: RepresentationSelector, styling?: Styling): EvaluatedState {
-  return evaluatedState(asset, query, selector, true, styling);
+  return evaluatedState(asset, query, selector, styling);
 }
 
-/** 🖼️ Evaluates a drawing while deferring other projections and kinematics until a consumer reads them. */
+/** 🖼️ {@link evaluate}: the drawings of the front and the plan and the kinematics of every state are made when a consumer first reads them. */
 export function evaluateDrawing(asset: Asset, query: EvaluationQuery, selector?: RepresentationSelector, styling?: Styling): EvaluatedState {
-  return evaluatedState(asset, query, selector, false, styling);
+  return evaluatedState(asset, query, selector, styling);
 }
 
 /** 🪞️ The state as {@link evaluate} gives it for another selector that draws the same authored representation (a scale elsewhere in its valid range): the same shapes, bones and loads, the representation as that selector names it. Nothing is evaluated again; undefined when the selector draws another representation. */
@@ -1483,7 +1515,7 @@ export function restated(state: EvaluatedState, selector: RepresentationSelector
   return representation.requested === mine.requested && representation.exact === mine.exact ? state : { ...state, representation };
 }
 
-function evaluatedState(asset: Asset, query: EvaluationQuery, selector: RepresentationSelector | undefined, eager: boolean, styling?: Styling): EvaluatedState {
+function evaluatedState(asset: Asset, query: EvaluationQuery, selector: RepresentationSelector | undefined, styling?: Styling): EvaluatedState {
   const geometry = geometryOf(asset, selector, styling);
   const { sample: pure, timeline, groundGrade } = sampleQuery(asset, query);
   const { sample, respiration } = withRespiration(asset, query, pure);
@@ -1511,8 +1543,8 @@ function evaluatedState(asset: Asset, query: EvaluationQuery, selector: Represen
     return geometry[view].map(shape => placeShape(asset, shape, world, view, geometry.paper, kin, twins, body));
   };
   const elevation = geometry.elevation.map(shape => placeShape(asset, shape, world, "elevation", geometry.paper, kin, undefined, body));
-  let front = eager ? projection("front") : undefined;
-  let plan = eager ? projection("plan") : undefined;
+  let front: EvaluatedShape[] | undefined;
+  let plan: EvaluatedShape[] | undefined;
   const shapes: EvaluatedState["shapes"] = {
     elevation,
     get front() { return front ??= projection("front"); },
@@ -1536,7 +1568,7 @@ function evaluatedState(asset: Asset, query: EvaluationQuery, selector: Represen
   const bounds = Number.isFinite(extent.minX) ? extent : rigBounds(base);
   const timeS = query.timeS ?? 0;
   const motionOf = () => kinematics(asset, timeline, timeS);
-  let motion = eager ? motionOf() : undefined;
+  let motion: ReturnType<typeof motionOf> | undefined;
   return {
     ...(styling === undefined ? {} : { styled: styling }),
     asset,

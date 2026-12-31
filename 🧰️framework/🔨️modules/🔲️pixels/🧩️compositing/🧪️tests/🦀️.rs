@@ -1,5 +1,6 @@
 //! 🧪️ Shared compositor vectors independently rendered by librsvg in the TypeScript suite.
 use super::*;
+use super::effect::{CompositeEffect,CompositeShadow,effect_outsets,effect_spread};
 use serde_json::Value;
 use crate::editing::PixelProgress;
 use crate::retirement::tests::{Wallet,physical_wallet,funded_turn,funded_close_owned};
@@ -8,6 +9,26 @@ fn completed(job:&mut CompositeJob,bank:&mut Wallet,target:usize){for _ in 0..20
 
 fn fixture() -> Value { serde_json::from_str(crate::text("🧩️compositing/🧪️tests/🧫️fixtures/🔣️.json")).unwrap() }
 fn bytes(value: &Value) -> Vec<u8> { value.as_array().unwrap().iter().map(|v| v.as_u64().unwrap() as u8).collect() }
+#[test]
+fn effect_outsets_include_nested_shadow_directions() {
+    let rows: Value = serde_json::from_str(include_str!("effect-outsets.json")).unwrap();
+    for row in rows.as_array().unwrap() {
+        let value = &row["effect"];
+        let shadow = &value["shadow"];
+        let effect = CompositeEffect {
+            blur: value["blur"].as_f64().unwrap(),
+            shadow: shadow.is_object().then(|| CompositeShadow {
+                dx: shadow["dx"].as_f64().unwrap(),
+                dy: shadow["dy"].as_f64().unwrap(),
+                blur: shadow["blur"].as_f64().unwrap(),
+                color: std::array::from_fn(|index| shadow["color"][index].as_f64().unwrap()),
+            }),
+        };
+        let expected = std::array::from_fn(|index| row["outsets"][index].as_f64().unwrap());
+        assert_eq!(effect_outsets(&effect), expected);
+        assert_eq!(effect_spread(&effect), expected.into_iter().fold(0.0, f64::max));
+    }
+}
 fn affine(value: &Value) -> CompositeAffine { std::array::from_fn(|i| value[i].as_f64().unwrap()) }
 pub(crate) fn effect(value: &Value) -> Effect {
     let int = |key: &str| value[key].as_u64().unwrap();

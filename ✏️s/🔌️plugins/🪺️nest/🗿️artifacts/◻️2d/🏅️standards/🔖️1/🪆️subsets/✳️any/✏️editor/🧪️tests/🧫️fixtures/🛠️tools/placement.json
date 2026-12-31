@@ -1,0 +1,7 @@
+{
+  "args": {"id": "a", "stock": "board", "sheet": 3, "x": 70, "y": 30},
+  "stockQuantity": 3,
+  "outlineSize": [20, 10],
+  "expectedOrigin": [60, 25],
+  "selected": "copy:a#2"
+}

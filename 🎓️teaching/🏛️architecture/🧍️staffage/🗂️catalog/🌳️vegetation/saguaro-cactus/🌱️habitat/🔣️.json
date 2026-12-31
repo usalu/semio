@@ -1,0 +1,346 @@
+{
+  "$schema": "../../../../🧬️schema/🌱️habitat/🔣️.json",
+  "version": "semio.staffage-habitat/v1",
+  "habitat": {
+    "asset": "saguaro-cactus",
+    "species": "Carnegiea gigantea (Engelm.) Britton & Rose",
+    "family": "Cactaceae",
+    "habit": "succulent",
+    "origin": {
+      "en": "Sonoran Desert of Arizona and Sonora.",
+      "de": "Sonora-Wüste in Arizona und Sonora."
+    },
+    "climate": {
+      "hardinessC": -6.7,
+      "chillDays": 0,
+      "coldestMonthC": 30,
+      "warmthK": 4000,
+      "warmestMonthC": [
+        23.0,
+        38.0
+      ],
+      "precipitationMm": [
+        100,
+        500
+      ],
+      "limitC": -5.0
+    },
+    "site": {
+      "light": "full-sun",
+      "moisture": "dry",
+      "soil": {
+        "en": "Gravelly, sharply drained desert soil, rocky slopes.",
+        "de": "Kiesiger, scharf durchlässiger Wüstenboden, felsige Hänge."
+      },
+      "ph": [
+        6.5,
+        8.5
+      ],
+      "elevationM": [
+        0,
+        1500
+      ],
+      "spacingM": 5.0,
+      "notes": {
+        "en": "Young plants need the shade of a nurse shrub; a day without thaw can kill.",
+        "de": "Jungpflanzen brauchen den Schatten eines Ammengehölzes; ein Tag ohne Auftauen kann töten."
+      }
+    },
+    "regions": [
+      {
+        "id": "sonoran-desert",
+        "title": {
+          "en": "Sonoran Desert",
+          "de": "Sonora-Wüste"
+        },
+        "kind": "native",
+        "ring": [
+          [
+            -114.6,
+            34.8
+          ],
+          [
+            -113.0,
+            35.0
+          ],
+          [
+            -111.0,
+            33.8
+          ],
+          [
+            -109.5,
+            33.0
+          ],
+          [
+            -110.0,
+            31.5
+          ],
+          [
+            -109.3,
+            29.5
+          ],
+          [
+            -109.2,
+            27.2
+          ],
+          [
+            -110.0,
+            27.3
+          ],
+          [
+            -110.6,
+            28.0
+          ],
+          [
+            -112.2,
+            29.0
+          ],
+          [
+            -113.2,
+            31.2
+          ],
+          [
+            -114.6,
+            31.8
+          ],
+          [
+            -114.7,
+            32.7
+          ],
+          [
+            -114.2,
+            33.8
+          ]
+        ]
+      }
+    ],
+    "indoor": false,
+    "planting": [
+      {
+        "id": "container",
+        "title": {
+          "en": "Nursery plant, same orientation",
+          "de": "Baumschulpflanze, gleiche Ausrichtung"
+        },
+        "meanC": [
+          18.0,
+          30.0
+        ],
+        "depthM": 0.3
+      },
+      {
+        "id": "seed",
+        "title": {
+          "en": "Seed at the summer rains",
+          "de": "Aussaat zur Regenzeit"
+        },
+        "meanC": [
+          22.0,
+          32.0
+        ],
+        "depthM": 0.005,
+        "stages": [
+          "monsoon-full",
+          "fruit-ripe"
+        ]
+      }
+    ],
+    "calendar": [
+      {
+        "id": "winter-rest",
+        "title": {
+          "en": "Winter rest",
+          "de": "Winterruhe"
+        },
+        "description": {
+          "en": "Green ribbed column, pleats moderately open from winter rain; woolly pale apices, no buds.",
+          "de": "Grüne, gerippte Säule, die Falten vom Winterregen mäßig geöffnet; helle wollige Scheitel, keine Knospen."
+        },
+        "all": [
+          {
+            "kind": "after",
+            "since": "autumn-dry",
+            "days": 45
+          }
+        ]
+      },
+      {
+        "id": "flower-buds",
+        "title": {
+          "en": "Flower buds",
+          "de": "Blütenknospen"
+        },
+        "description": {
+          "en": "Clusters of scaly green knob buds 3-8 cm crowning the tips of stem and arms.",
+          "de": "Kränze schuppiger, grüner Knospen von 3-8 cm auf den Spitzen von Stamm und Armen."
+        },
+        "all": [
+          {
+            "kind": "warmth",
+            "since": "winter-rest",
+            "baseC": 10.0,
+            "sumK": 300
+          },
+          {
+            "kind": "day-length",
+            "when": "above",
+            "hours": 11.5
+          }
+        ]
+      },
+      {
+        "id": "flowering",
+        "title": {
+          "en": "Flowering",
+          "de": "Blüte"
+        },
+        "description": {
+          "en": "Waxy white flowers 9-12 cm long with yellow centres in crowns at the apices, open at night; ribs deeply pleated from the dry early summer.",
+          "de": "Wachsweiße, 9-12 cm lange Blüten mit gelber Mitte kranzförmig an den Scheiteln, nachts geöffnet; die Rippen in der Vorsommertrockenheit tief gefaltet."
+        },
+        "all": [
+          {
+            "kind": "warmth",
+            "since": "flower-buds",
+            "baseC": 10.0,
+            "sumK": 350
+          }
+        ]
+      },
+      {
+        "id": "fruit-ripe",
+        "title": {
+          "en": "Ripe fruit",
+          "de": "Reife Früchte"
+        },
+        "description": {
+          "en": "Egg-shaped ruby-red fruits 6-9 cm split into three red star-like lobes showing black seeds; column still lean.",
+          "de": "Eiförmige rubinrote Früchte von 6-9 cm platzen in drei rote, sternförmige Lappen mit schwarzen Samen auf; Säule noch schlank."
+        },
+        "all": [
+          {
+            "kind": "after",
+            "since": "flowering",
+            "days": 40
+          }
+        ]
+      },
+      {
+        "id": "monsoon-full",
+        "title": {
+          "en": "Full after the summer rains",
+          "de": "Prall nach den Sommerregen"
+        },
+        "description": {
+          "en": "Water-filled column, ribs wide and rounded, shallow furrows, rich green.",
+          "de": "Wassergefüllte Säule, breite runde Rippen, flache Furchen, sattes Grün."
+        },
+        "all": [
+          {
+            "kind": "rain",
+            "mm": 30.0
+          },
+          {
+            "kind": "after",
+            "since": "fruit-ripe",
+            "days": 20
+          }
+        ],
+        "latest": [
+          {
+            "kind": "after",
+            "since": "fruit-ripe",
+            "days": 45
+          }
+        ]
+      },
+      {
+        "id": "autumn-dry",
+        "title": {
+          "en": "Drawn down",
+          "de": "Zehrzeit"
+        },
+        "description": {
+          "en": "Ribs narrower and sharper, furrows deeper, green turned a little yellowish-grey.",
+          "de": "Schmalere, schärfere Rippen, tiefere Furchen, das Grün leicht gelblich grau."
+        },
+        "all": [
+          {
+            "kind": "day-length",
+            "when": "below",
+            "hours": 11.5
+          },
+          {
+            "kind": "after",
+            "since": "monsoon-full",
+            "days": 40
+          }
+        ]
+      }
+    ],
+    "authored": "monsoon-full",
+    "steady": "monsoon-full",
+    "observations": [
+      {
+        "station": "tucson",
+        "stage": "flowering",
+        "from": 91,
+        "to": 151,
+        "reference": "nps-saguaro"
+      },
+      {
+        "station": "tucson",
+        "stage": "fruit-ripe",
+        "from": 152,
+        "to": 181,
+        "reference": "wikipedia-saguaro"
+      },
+      {
+        "station": "phoenix",
+        "stage": "flowering",
+        "from": 91,
+        "to": 181,
+        "reference": "wikipedia-saguaro"
+      }
+    ],
+    "source": "literature",
+    "estimates": [
+      "climate.chillDays",
+      "climate.warmthK",
+      "climate.warmestMonthC",
+      "climate.precipitationMm",
+      "climate.limitC",
+      "site.light",
+      "site.moisture",
+      "site.soil",
+      "site.ph",
+      "site.spacingM",
+      "site.notes",
+      "planting",
+      "calendar",
+      "climate.coldestMonthC"
+    ],
+    "references": [
+      {
+        "id": "nps-saguaro",
+        "citation": "U.S. National Park Service, Saguaro National Park: Flowers.",
+        "url": "https://www.nps.gov/sagu/learn/nature/flowers.htm"
+      },
+      {
+        "id": "wikipedia-saguaro",
+        "citation": "Wikipedia: Saguaro.",
+        "url": "https://en.wikipedia.org/wiki/Saguaro"
+      },
+      {
+        "id": "pfaf-carnegiea",
+        "citation": "Plants For A Future: Carnegiea gigantea, plant database entry. Hardiness: USDA zones 9 to 11.",
+        "url": "https://pfaf.org/user/Plant.aspx?LatinName=Carnegiea+gigantea"
+      },
+      {
+        "id": "az1933",
+        "citation": "Chamberland 2021, Saguaro Horticulture, University of Arizona Extension az1933",
+        "url": "https://extension.arizona.edu/sites/default/files/2024-08/az1933-2021.pdf"
+      }
+    ]
+  }
+}

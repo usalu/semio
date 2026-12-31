@@ -1,8 +1,8 @@
 import { expect, test } from "bun:test";
 import { createHash } from "node:crypto";
-import { mkdir, mkdtemp, rename, rm, symlink, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, rename, rm, symlink, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
-import { DRAW_VITE_WITNESS_INPUTS, DRAW_VITE_WITNESS } from "../../../../../../../../💻️os/🔨️modules/🧑‍💻dev/🔌️vite-plugins/🧾️draw-source-witness/🟦️.ts";
+import { DRAW_VITE_WITNESS_INPUTS, GLTF_VITE_WITNESS_INPUTS, GLTF_VITE_WITNESS_OWNER, drawSourceWitnessPluginsV2, DRAW_VITE_WITNESS } from "../../../../../../../../💻️os/🔨️modules/🧑‍💻dev/🔌️vite-plugins/🧾️draw-source-witness/🟦️.ts";
 import { verifyDrawViteSourcesV2, verifyDrawViteStartupV2 } from "../🟦️.ts";
 
 const ticket = join(process.cwd(), ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️05/DRAW-PLUGIN-END-TO-END/🗑️generated");
@@ -32,6 +32,12 @@ test("admits only a complete current source and exact assets witness", async () 
     await save();
     const evidence = await verifyDrawViteSourcesV2(root, dist);
     expect(evidence.startup).toEqual(outputs.slice(0, 2));
+    for (const suffix of ["🧭️open-with/📋️clipboard-source.json", "📚️DocumentLibrary/🧬️schema/🔣️.json"]) {
+      const localization = inputs.find(input => input.path.endsWith(suffix))!;
+      await writeFile(join(dist, DRAW_VITE_WITNESS), JSON.stringify({ ...manifest, inputs: inputs.filter(input => input !== localization) }));
+      await expect(verifyDrawViteSourcesV2(root, dist)).rejects.toThrow("missing a required source");
+    }
+    await save();
     const release = {
       entry: "assets/entry.js",
       files: outputs.map((file, i) => i < 2 ? { ...file, start: true as const } : file),
@@ -88,5 +94,32 @@ test("admits only a complete current source and exact assets witness", async () 
     manifest.inputs.pop();
     await save();
     await expect(verifyDrawViteSourcesV2(root, dist)).rejects.toThrow();
+  } finally { await rm(root, { recursive: true, force: true }); }
+});
+
+
+test("glTF witness binds its Vite entry and held startup to the selected owner", async () => {
+  const generated = join(process.cwd(), ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️28/GET-GL-TF-ARTIFACT-EDITOR-PRODUCTION-READY/🗑️generated");
+  await mkdir(generated, { recursive: true });
+  const root = await mkdtemp(join(generated, "gltf-vite-"));
+  try {
+    const entry = join(root, GLTF_VITE_WITNESS_INPUTS[0]);
+    await mkdir(dirname(entry), { recursive: true });
+    await writeFile(entry, 'console.log("glTF entry");');
+    await writeFile(join(root, "index.html"), '<script type="module" src="/@fs/' + entry.replaceAll("\\", "/") + '"></script>');
+    const witness = drawSourceWitnessPluginsV2(root, GLTF_VITE_WITNESS_INPUTS, GLTF_VITE_WITNESS_OWNER);
+    const { build } = await import("vite");
+    await build({ root, configFile: false, logLevel: "silent", plugins: [witness.main as never], worker: { plugins: () => [witness.worker() as never] }, build: { outDir: "dist" } });
+    const dist = join(root, "dist");
+    const evidence = await verifyDrawViteSourcesV2(root, dist, undefined, "stdio-gltf");
+    const entryRow = evidence.startup.find(row => row.path.endsWith(".js"))!;
+    verifyDrawViteStartupV2({ entry: entryRow.path, files: evidence.startup.map(row => ({ ...row, start: true })) }, evidence, evidence);
+    await expect(verifyDrawViteSourcesV2(root, dist)).rejects.toThrow();
+    const asset = await readFile(join(dist, entryRow.path));
+    await writeFile(join(dist, entryRow.path), "stale asset");
+    await expect(verifyDrawViteSourcesV2(root, dist, undefined, "stdio-gltf")).rejects.toThrow();
+    await writeFile(join(dist, entryRow.path), asset);
+    await writeFile(entry, 'console.log("changed");');
+    await expect(verifyDrawViteSourcesV2(root, dist, undefined, "stdio-gltf")).rejects.toThrow();
   } finally { await rm(root, { recursive: true, force: true }); }
 });

@@ -1,0 +1,36 @@
+{
+  "roster": [
+    "alpha/Cargo.toml",
+    "beta/Cargo.toml"
+  ],
+  "cases": [
+    {
+      "manifest": "alpha/Cargo.toml",
+      "valid": true
+    },
+    {
+      "manifest": "beta/Cargo.toml",
+      "valid": true
+    },
+    {
+      "manifest": "other/Cargo.toml",
+      "valid": false
+    },
+    {
+      "manifest": "../alpha/Cargo.toml",
+      "valid": false
+    },
+    {
+      "manifest": "./alpha/Cargo.toml",
+      "valid": false
+    },
+    {
+      "manifest": "/alpha/Cargo.toml",
+      "valid": false
+    },
+    {
+      "manifest": "alpha/../beta/Cargo.toml",
+      "valid": false
+    }
+  ]
+}

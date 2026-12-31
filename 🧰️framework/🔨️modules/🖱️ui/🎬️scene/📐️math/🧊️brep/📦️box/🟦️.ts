@@ -1,4 +1,4 @@
-import { readTopology, type Coordinates, type SolidTopology } from "../../../../../🧊️3d/📐️brep/📸️representation/🕸️topology/🧬️schema/solid-exchange/topology.cjs";
+import { readTopology, type Coordinates, type SolidTopology } from "../../../../../🧊️3d/📐️brep/📸️representation/🕸️topology/🧬️schema/solid-exchange/topology.mjs";
 
 const equal = (a: readonly number[], b: readonly number[]) => a.length === b.length && a.every((v, i) => v === b[i]);
 const subtract = (a: Coordinates, b: Coordinates): Coordinates => [a[0]-b[0], a[1]-b[1], a[2]-b[2]];

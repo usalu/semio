@@ -93,6 +93,9 @@ export function openedUiOwnerV1(page: Page, signal: AbortSignal): { ui: OpenedUi
       check();
       return { count: seen.count, rendered: seen.rendered, digest: createHash("sha256").update(seen.values).digest("hex") };
     },
+    async fill(selector, value) { check(); if (value.length > policy.maxValueChars) throw Error("Input exceeds its bound"); await (await one(selector)).fill(value, { timeout: policy.selectorTimeoutMs }); check(); },
+    async inputValue(selector) { check(); const value = await (await one(selector)).inputValue({ timeout: policy.selectorTimeoutMs }); if (value.length > policy.maxValueChars) throw Error("Input exceeds its bound"); check(); return value; },
+    async blur(selector) { check(); await (await one(selector)).blur({ timeout: policy.selectorTimeoutMs }); check(); },
     async click(selector) { check(); await (await one(selector)).click({ timeout: policy.selectorTimeoutMs }); check(); },
     async press(selector, key) { check(); await (await one(selector)).press(key, { timeout: policy.selectorTimeoutMs }); check(); },
     async chooseFiles(selector, paths) {
@@ -197,6 +200,9 @@ export function openedUiOwnerV1(page: Page, signal: AbortSignal): { ui: OpenedUi
     observe: (selector, attributes, readText) => track(() => operations.observe(selector, attributes, readText)),
     canvas: selector => track(() => operations.canvas(selector)),
     census: (selector, attribute) => track(() => operations.census(selector, attribute)),
+    fill: (selector, value) => track(() => operations.fill(selector, value)),
+    inputValue: selector => track(() => operations.inputValue(selector)),
+    blur: selector => track(() => operations.blur(selector)),
     click: selector => track(() => operations.click(selector)),
     press: (selector, key) => track(() => operations.press(selector, key)),
     chooseFiles: (selector, paths) => track(() => operations.chooseFiles(selector, paths)),

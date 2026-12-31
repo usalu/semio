@@ -1,0 +1,651 @@
+{
+  "$schema": "../../../../🧬️schema/🌱️habitat/🔣️.json",
+  "version": "semio.staffage-habitat/v1",
+  "habitat": {
+    "asset": "stone-pine",
+    "species": "Pinus pinea L.",
+    "family": "Pinaceae",
+    "habit": "evergreen",
+    "origin": {
+      "en": "Probably native only to the Iberian Peninsula; spread around the Mediterranean since antiquity for its edible seeds.",
+      "de": "Wohl nur auf der Iberischen Halbinsel ursprünglich; seit der Antike wegen der essbaren Samen rund um das Mittelmeer verbreitet."
+    },
+    "climate": {
+      "hardinessC": -12.2,
+      "chillDays": 0,
+      "coldestMonthC": 14.5,
+      "warmthK": 1800,
+      "warmestMonthC": [
+        17.0,
+        33.5
+      ],
+      "precipitationMm": [
+        300,
+        1500
+      ],
+      "limitC": -4
+    },
+    "site": {
+      "light": "full-sun",
+      "moisture": "dry",
+      "soil": {
+        "en": "Deep sandy, well-drained soil",
+        "de": "Tiefgründiger sandiger, durchlässiger Boden"
+      },
+      "ph": [
+        5,
+        8
+      ],
+      "elevationM": [
+        0,
+        1000
+      ],
+      "spacingM": 10,
+      "notes": {
+        "en": "Needs full sun and mild winters; heavy wet snow breaks the umbrella crown.",
+        "de": "Braucht volle Sonne und milde Winter; schwerer Nassschnee bricht die Schirmkrone."
+      }
+    },
+    "regions": [
+      {
+        "id": "iberia",
+        "title": {
+          "en": "Iberian Peninsula",
+          "de": "Iberische Halbinsel"
+        },
+        "kind": "native",
+        "ring": [
+          [
+            -9.2,
+            38.3
+          ],
+          [
+            -8.9,
+            37.2
+          ],
+          [
+            -6.3,
+            36.6
+          ],
+          [
+            -4,
+            37.8
+          ],
+          [
+            -2,
+            38.8
+          ],
+          [
+            -1.5,
+            40
+          ],
+          [
+            -3,
+            41.6
+          ],
+          [
+            -5,
+            41.8
+          ],
+          [
+            -6,
+            40.5
+          ],
+          [
+            -7,
+            39.3
+          ],
+          [
+            -8.5,
+            39.8
+          ],
+          [
+            -9,
+            39.3
+          ]
+        ]
+      },
+      {
+        "id": "provence-italy",
+        "title": {
+          "en": "Mediterranean coasts of France and Italy",
+          "de": "Mittelmeerküsten Frankreichs und Italiens"
+        },
+        "kind": "naturalised",
+        "ring": [
+          [
+            3,
+            42.6
+          ],
+          [
+            4,
+            43.5
+          ],
+          [
+            6.8,
+            43.3
+          ],
+          [
+            8.8,
+            44.3
+          ],
+          [
+            10.3,
+            43.9
+          ],
+          [
+            11,
+            42.5
+          ],
+          [
+            12.3,
+            41.7
+          ],
+          [
+            14,
+            40.8
+          ],
+          [
+            15.7,
+            39.9
+          ],
+          [
+            16,
+            39
+          ],
+          [
+            16.5,
+            40
+          ],
+          [
+            14.5,
+            41.3
+          ],
+          [
+            12.8,
+            42.3
+          ],
+          [
+            11.3,
+            43.7
+          ],
+          [
+            9,
+            44.6
+          ],
+          [
+            7,
+            43.9
+          ],
+          [
+            5,
+            44
+          ],
+          [
+            3,
+            43.3
+          ]
+        ]
+      },
+      {
+        "id": "greece-turkey",
+        "title": {
+          "en": "Aegean and Anatolian coasts",
+          "de": "Ägäische und anatolische Küsten"
+        },
+        "kind": "naturalised",
+        "ring": [
+          [
+            22,
+            37
+          ],
+          [
+            23.5,
+            38
+          ],
+          [
+            24,
+            40.3
+          ],
+          [
+            26.5,
+            40.2
+          ],
+          [
+            27.5,
+            39
+          ],
+          [
+            29,
+            37
+          ],
+          [
+            32,
+            36.8
+          ],
+          [
+            31,
+            36.4
+          ],
+          [
+            28,
+            36.7
+          ],
+          [
+            26.5,
+            37.5
+          ],
+          [
+            24,
+            37.5
+          ],
+          [
+            22.5,
+            36.6
+          ]
+        ]
+      },
+      {
+        "id": "levant",
+        "title": {
+          "en": "Levant",
+          "de": "Levante"
+        },
+        "kind": "naturalised",
+        "ring": [
+          [
+            35.3,
+            32.8
+          ],
+          [
+            35.9,
+            33
+          ],
+          [
+            36.3,
+            34.6
+          ],
+          [
+            36,
+            35.6
+          ],
+          [
+            35.7,
+            35
+          ],
+          [
+            35.4,
+            33.7
+          ]
+        ]
+      },
+      {
+        "id": "north-africa",
+        "title": {
+          "en": "North African coast",
+          "de": "Nordafrikanische Küste"
+        },
+        "kind": "naturalised",
+        "ring": [
+          [
+            -6,
+            35.6
+          ],
+          [
+            0,
+            35.8
+          ],
+          [
+            8,
+            37
+          ],
+          [
+            11,
+            37
+          ],
+          [
+            10,
+            36
+          ],
+          [
+            0,
+            34.8
+          ],
+          [
+            -6,
+            34
+          ]
+        ]
+      },
+      {
+        "id": "california",
+        "title": {
+          "en": "Mediterranean California",
+          "de": "Mediterranes Kalifornien"
+        },
+        "kind": "cultivated",
+        "ring": [
+          [
+            -122.8,
+            38.8
+          ],
+          [
+            -121,
+            38
+          ],
+          [
+            -117,
+            33
+          ],
+          [
+            -118.5,
+            34
+          ],
+          [
+            -121,
+            35.5
+          ],
+          [
+            -123,
+            38
+          ]
+        ]
+      },
+      {
+        "id": "south-africa",
+        "title": {
+          "en": "Western Cape",
+          "de": "Westkap"
+        },
+        "kind": "naturalised",
+        "ring": [
+          [
+            18,
+            -33
+          ],
+          [
+            19.5,
+            -34.6
+          ],
+          [
+            22,
+            -34
+          ],
+          [
+            20,
+            -33
+          ],
+          [
+            18.8,
+            -32.5
+          ]
+        ]
+      }
+    ],
+    "indoor": false,
+    "planting": [
+      {
+        "id": "container",
+        "title": {
+          "en": "Container planting",
+          "de": "Containerpflanzung"
+        },
+        "meanC": [
+          8,
+          22
+        ],
+        "depthM": 0.4
+      },
+      {
+        "id": "root-ball",
+        "title": {
+          "en": "Root-ball planting",
+          "de": "Ballenpflanzung"
+        },
+        "meanC": [
+          8,
+          18
+        ],
+        "depthM": 0.6
+      },
+      {
+        "id": "seed",
+        "title": {
+          "en": "Sowing seed",
+          "de": "Aussaat"
+        },
+        "meanC": [
+          10,
+          20
+        ],
+        "depthM": 0.02
+      }
+    ],
+    "calendar": [
+      {
+        "id": "winter-rest",
+        "title": {
+          "en": "Mild winter rest",
+          "de": "Milde Winterruhe"
+        },
+        "description": {
+          "en": "Dark, slightly dull green needle pairs 10 to 20 cm; closed buds with fringed, reflexed brown scales; green immature cones and glossy brown ripe cones 8 to 15 cm remain.",
+          "de": "Dunkle, leicht matte grüne Nadelpaare von 10 bis 20 cm; geschlossene Knospen mit gefransten, zurückgebogenen braunen Schuppen; grüne unreife und glänzend braune reife Zapfen von 8 bis 15 cm bleiben hängen."
+        },
+        "all": [
+          {
+            "kind": "day-length",
+            "when": "below",
+            "hours": 10.4
+          },
+          {
+            "kind": "mean",
+            "when": "below",
+            "valueC": 14
+          }
+        ],
+        "latest": [
+          {
+            "kind": "day-length",
+            "when": "below",
+            "hours": 10.8
+          },
+          {
+            "kind": "mean",
+            "when": "below",
+            "valueC": 20
+          }
+        ]
+      },
+      {
+        "id": "candles",
+        "title": {
+          "en": "New shoots",
+          "de": "Neuaustrieb"
+        },
+        "description": {
+          "en": "Upright light brown to pale green candles 8 to 20 cm stand above the umbrella, the young needles just breaking out.",
+          "de": "Aufrechte, hellbraune bis blassgrüne Kerzen von 8 bis 20 cm stehen über dem Schirm, die jungen Nadeln brechen gerade hervor."
+        },
+        "all": [
+          {
+            "kind": "warmth",
+            "since": "winter-rest",
+            "baseC": 5,
+            "sumK": 430
+          },
+          {
+            "kind": "day-length",
+            "when": "above",
+            "hours": 11.5
+          }
+        ],
+        "latest": [
+          {
+            "kind": "after",
+            "since": "winter-rest",
+            "days": 200
+          },
+          {
+            "kind": "mean",
+            "when": "above",
+            "valueC": 11
+          }
+        ]
+      },
+      {
+        "id": "flowering",
+        "title": {
+          "en": "Flowering",
+          "de": "Blüte"
+        },
+        "description": {
+          "en": "Yellow-orange pollen cones 1 cm in dense clusters at the shoot bases; small reddish female conelets at the tips.",
+          "de": "Gelborange Pollenzapfen von 1 cm in dichten Büscheln am Triebgrund; kleine rötliche weibliche Zäpfchen an den Spitzen."
+        },
+        "all": [
+          {
+            "kind": "warmth",
+            "since": "candles",
+            "baseC": 5,
+            "sumK": 280
+          }
+        ]
+      },
+      {
+        "id": "full-foliage",
+        "title": {
+          "en": "Summer canopy",
+          "de": "Sommerkrone"
+        },
+        "description": {
+          "en": "Dense glossy to yellowish dark green crown of long needle pairs; large, still green second-year cones; dry summer light.",
+          "de": "Dichte, glänzende bis gelblich dunkelgrüne Krone aus langen Nadelpaaren; große, noch grüne zweijährige Zapfen; trockenes Sommerlicht."
+        },
+        "all": [
+          {
+            "kind": "warmth",
+            "since": "flowering",
+            "baseC": 5,
+            "sumK": 500
+          }
+        ]
+      },
+      {
+        "id": "cones-ripe",
+        "title": {
+          "en": "Ripe cones and old needles",
+          "de": "Zapfenreife und Nadelschütte"
+        },
+        "description": {
+          "en": "Third-year cones glossy chestnut brown, 8 to 15 cm, nearly round; old inner needles turn straw yellow and drop.",
+          "de": "Dreijährige Zapfen glänzend kastanienbraun, 8 bis 15 cm, fast kugelig; alte innere Nadeln werden strohgelb und fallen."
+        },
+        "all": [
+          {
+            "kind": "after",
+            "since": "full-foliage",
+            "days": 90
+          },
+          {
+            "kind": "day-length",
+            "when": "below",
+            "hours": 11.6
+          }
+        ],
+        "latest": [
+          {
+            "kind": "day-length",
+            "when": "below",
+            "hours": 10.6
+          }
+        ]
+      }
+    ],
+    "authored": "full-foliage",
+    "steady": "full-foliage",
+    "observations": [
+      {
+        "station": "rome",
+        "stage": "cones-ripe",
+        "from": 244,
+        "to": 334,
+        "reference": "baumkunde"
+      }
+    ],
+    "source": "literature",
+    "estimates": [
+      "climate.chillDays",
+      "climate.warmestMonthC",
+      "climate.precipitationMm",
+      "climate.limitC",
+      "site.light",
+      "site.moisture",
+      "site.soil",
+      "site.ph",
+      "site.elevationM",
+      "site.spacingM",
+      "site.notes",
+      "regions.provence-italy",
+      "regions.greece-turkey",
+      "regions.levant",
+      "regions.north-africa",
+      "regions.california",
+      "regions.south-africa",
+      "planting",
+      "calendar"
+    ],
+    "references": [
+      {
+        "id": "wikipedia-en",
+        "citation": "Wikipedia (English): Stone pine.",
+        "url": "https://en.wikipedia.org/wiki/Stone_pine"
+      },
+      {
+        "id": "baumkunde",
+        "citation": "baumkunde.de: Pinus pinea. Season only (autumn): the window is the whole autumn.",
+        "url": "https://www.baumkunde.de/Pinus_pinea/"
+      },
+      {
+        "id": "gymnosperm-database",
+        "citation": "Earle, C. J. (ed.). The Gymnosperm Database: Pinus pinea. Hardiness: zone 8 (NC State gives 7a to 11b).",
+        "url": "https://www.conifers.org/pi/Pinus_pinea.php"
+      },
+      {
+        "id": "ncsu-toolbox",
+        "citation": "North Carolina Extension Gardener Plant Toolbox: Pinus pinea.",
+        "url": "https://plants.ces.ncsu.edu/plants/pinus-pinea/"
+      },
+      {
+        "id": "euforgen",
+        "citation": "EUFORGEN: Pinus pinea.",
+        "url": "https://www.euforgen.org/species/pinus-pinea/"
+      },
+      {
+        "id": "pfaf",
+        "citation": "Plants For A Future: Pinus pinea.",
+        "url": "https://pfaf.org/user/Plant.aspx?LatinName=Pinus+pinea"
+      },
+      {
+        "id": "asu-pinea",
+        "citation": "Arizona State University, C. A. Martin plant pages: Pinus pinea",
+        "url": "https://www.asu.edu/lib/camartin/plants/Plant%20html%20files/pinuspinea.html"
+      },
+      {
+        "id": "gd-pinea",
+        "citation": "The Gymnosperm Database: Pinus pinea",
+        "url": "https://www.conifers.org/pi/Pinus_pinea.php"
+      },
+      {
+        "id": "stanford-pinea",
+        "citation": "Trees of Stanford: Pinus pinea",
+        "url": "https://trees.stanford.edu/ENCYC/PINpinea.htm"
+      },
+      {
+        "id": "wp-pinea",
+        "citation": "Wikipedia: Stone pine",
+        "url": "https://en.wikipedia.org/wiki/Stone_pine"
+      }
+    ]
+  }
+}

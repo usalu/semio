@@ -90,7 +90,7 @@ where
         }
         if self.head.is_some() {
             if self.target!=PersistedDocumentHydrationTarget::Envelope&&semio_os_io::publish_native_snapshot::<P>().is_err() { return self.reject(MemberOpenDiagnostic::Initialization); }
-            self.phase = Phase::SeedHead;
+            self.phase = if self.head_suffix.is_some_and(|(next, _)| next < history.edits.len()) { Phase::VerifyHeadSuffix } else { Phase::SeedHead };
             cx.consume_fuel(1);
             return PersistedDocumentHydrationStep::Pending(self.progress());
         }

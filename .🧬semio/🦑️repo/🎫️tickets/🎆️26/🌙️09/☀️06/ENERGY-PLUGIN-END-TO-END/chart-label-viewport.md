@@ -1,0 +1,7 @@
+# Results chart label viewport placement
+
+`📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/📈️chart-readout/🟦️.tsx` keeps the marker at the actual transformed chart point. The label anchors to the point clamped to the viewport, chooses the side with more room, limits width and height to the available space, wraps long text and constrains border and padding even in a tiny viewport. The full value remains in the slider aria-valuetext. When there is insufficient height the visual label is clipped within the viewport; the accessible slider still carries the complete sentence.
+
+The registered React renderer Vitest file `🧪️tests/📈️chart-readout/🟦️.tsx` consumes `viewport.json` with nine neutral center, edge, narrow, tiny and panned-offscreen points. Its independent CSS rectangle reconstruction checks every available bound, marker coordinates, label text, wrapping, box sizing, padding and border. Ajv validates the fixture. The pre-change run `20261230T182551083Z-79139-ztcz2n` had eight failing bounds cases; after mounting and adding the tiny viewport, `20261230T182648325Z-81661-4wn6td` passed all 23 tests using the registered renderer configuration and one worker. The separate detached geometry check compares the fixture to SQLite and passed 45 assertions (`20261230T182655914Z-82075-sc70ce`).
+
+The DOM harness checks authored CSS and mathematical bounds; it does not measure rendered glyphs, shadows or screenshots in a browser. Trusted CDP candidate proof remains detached in `chart-touch-browser-draft.md`. No browser was started.

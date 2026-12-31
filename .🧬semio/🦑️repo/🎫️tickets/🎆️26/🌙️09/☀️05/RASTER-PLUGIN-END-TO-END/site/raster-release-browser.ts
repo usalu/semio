@@ -24,7 +24,7 @@ import { verifyFortyLayers, verifyPendingPicture, verifySpacePan } from "./raste
 import { verifyRasterContentToolsPage } from "./raster-content-tools-gate.ts";
 import { parseRasterBrowserArgs } from "./raster-browser-cli.ts";
 import { patternImage } from "./raster-pattern-fixture.ts";
-import { waitForDocumentOpening } from "./raster-opening-gate.ts";
+import { waitForDocumentOpening, waitForNewRasterDocumentV1 } from "./raster-opening-gate.ts";
 import { PNG_EXPORT_EXECUTE_SELECTOR } from "./raster-export-control.ts";
 import { assertRasterCloseHealthV1 } from "./raster-close-health.ts";
 
@@ -109,21 +109,25 @@ async function prepare(page: Page): Promise<void> {
   await dismissIntroduction(page);
 }
 
+/** 🧮️ Waits for the mounted composite to publish the requested layer count. */
+function waitForLayerCount(page: Page, count: number, timeout = bootLimit) {
+  return page.waitForFunction(([selector, expected]) => JSON.parse(document.querySelector(selector)?.getAttribute("data-layers-json") ?? "null")?.length === expected, [composite, count] as const, { polling: 250, timeout });
+}
+
 /** 🧩️ Starts each scenario on a blank canvas with one pixel layer, added from the empty image's own button by keyboard. */
 export async function emptyExample(page: Page): Promise<void> {
-  const layers = (expected: number) => page.waitForFunction(([selector, count]) => JSON.parse(document.querySelector(selector as string)?.getAttribute("data-layers-json") ?? "null")?.length === count, [composite, expected] as const, { polling: 250, timeout: bootLimit });
   if (await page.evaluate((selector) => JSON.parse(document.querySelector(selector)?.getAttribute("data-layers-json") ?? "[]").length, composite)) {
     assert.equal(await page.evaluate('window.__h.menu("File", "New")'), "ok", "New");
-    const discard = page.getByRole("button", { name: "Continue without saving", exact: true }).filter({ visible: true }).first();
-    if (await discard.waitFor({ timeout: 5000 }).then(() => true, () => false)) await discard.click();
+    await waitForNewRasterDocumentV1(page, "en-US", bootLimit);
+  } else {
+    await (await waitForLayerCount(page, 0)).dispose();
+    await waitForDocumentOpening(page, bootLimit);
   }
-  await (await layers(0)).dispose();
-  await waitForDocumentOpening(page, bootLimit);
   const add = page.getByRole("button", { name: "Add pixel layer", exact: true }).filter({ visible: true }).first();
   await add.focus();
   const ownedFocus = await add.evaluate(button => button === document.activeElement);
   await add.press("Enter");
-  await (await layers(1).catch(async (error: unknown) => {
+  await (await waitForLayerCount(page, 1).catch(async (error: unknown) => {
     const status = await page.evaluate(() => ({
       active: document.activeElement?.outerHTML.slice(0, 250),
       covers: [...document.querySelectorAll("[data-semio-document-switch],[inert]")].filter(node => node.getClientRects().length > 0).map(node => node.getAttribute("class")?.slice(0, 120)),
@@ -645,6 +649,8 @@ async function withReleasePage(browser: Browser, origin: string, locale: string,
     if (process.env.RASTER_REOPEN_CPU_TRACE === "1") {
       await context.addInitScript(() => { try { localStorage.setItem("SEMIO_RUNTIME_DIAGNOSTICS_HOP_TRACE", "1"); } catch {} });
     }
+    const traceClosePhases = process.env.RASTER_NATIVE_CLOSE_PHASES === "1";
+    if (traceClosePhases) await context.addInitScript(() => { try { localStorage.setItem("SEMIO_RUNTIME_DIAGNOSTICS", "1"); } catch {} });
     await context.addInitScript({ path: fileURLToPath(new URL("acceptance-harness.js", import.meta.url)) });
     if (process.env.RASTER_RESIZE_TRACE === "1") await context.addInitScript((await import("./resize-observer-trace.ts")).installResizeObserverTrace);
     if (process.env.RASTER_GPU_TRACE === "1") await context.addInitScript((await import("./raster-gpu-trace.ts")).installRasterGpuTraceV1);
@@ -654,7 +660,13 @@ async function withReleasePage(browser: Browser, origin: string, locale: string,
     const errors: string[] = [];
     page.on("pageerror", error => errors.push(error.stack ?? error.message));
     let archiveSamples = 0;
+    const closePhases: string[] = [];
     page.on("console", message => {
+      if (traceClosePhases && /\[TRACE\] turn phase|\[TRACE\] count ui\.render|SEMIO_ARCHIVE_DIAG/u.test(message.text())) {
+        closePhases.push(message.text().slice(0, 360));
+        if (closePhases.length > 24) closePhases.shift();
+      }
+      if (traceClosePhases && message.text().includes("[RASTER-NATIVE-REFUSAL] trap")) console.log("Raster recent guest phases", JSON.stringify(closePhases));
       if (process.env.RASTER_IMPORT_LIFECYCLE === "1" && message.text().startsWith("[RASTER-IMPORT-LIFECYCLE]")) { console.log(message.text()); return; }
       if (["1", "guest"].includes(process.env.RASTER_REOPEN_PHASE_SAMPLES ?? "") && archiveSamples < 24 && message.text().includes("SEMIO_ARCHIVE_DIAG")) {
         archiveSamples++;
@@ -700,17 +712,55 @@ async function withReleasePage(browser: Browser, origin: string, locale: string,
     assert.deepEqual(health.log.filter((line) => line !== "uncaught ResizeObserver loop completed with undelivered notifications."), []);
     assert.deepEqual(errors, []);
     const reported = errors.length;
+    const previousLayers = await page.evaluate(selector => {
+      const layers = JSON.parse(document.querySelector(selector)?.getAttribute("data-layers-json") ?? "[]") as { id?: string; name?: string; imageKey?: string }[];
+      return { count: layers.length, rows: layers.slice(0, 6).map(({ id, name, imageKey }) => ({ id, name, imageKey })) };
+    }, composite);
+    const hadLayers = previousLayers.count > 0;
     const open = measureMemory ? await footprint() : undefined;
     const closeMenu = String(await page.evaluate(locale.startsWith("de") ? 'window.__h.menu("Datei", "Neu")' : 'window.__h.menu("File", "New")'));
-    if (closeMenu === "ok") {
-      const discard = page.getByRole("button", { name: /^(Continue without saving|Ohne Speichern fortfahren)$/u }).first();
+    if (closeMenu === "ok" && !hadLayers) {
+      const discard = page.getByRole("alertdialog").getByRole("button", { name: /^(Continue without saving|Ohne Speichern fortfahren)$/u }).first();
       if (await discard.waitFor({ timeout: 5000 }).then(() => true, () => false)) await discard.click();
-      await page.waitForTimeout(8000);
-      const closed = open === undefined ? undefined : await footprint();
-      if (open !== undefined && closed !== undefined) console.log(`Proof measurement: this browser held ${open} MiB with the document open, ${closed} MiB after closing it`);
     }
-    const closing = await page.evaluate("window.__h.faults()") as { stopped: boolean; log: string[] };
-    assertRasterCloseHealthV1({menu:closeMenu,stopped:closing.stopped,log:closing.log,errors:errors.slice(reported)});
+    const assertCloseHealth = async () => {
+      const closing = await page.evaluate("window.__h.faults()") as { stopped: boolean; log: string[] };
+      assertRasterCloseHealthV1({menu:closeMenu,stopped:closing.stopped,log:closing.log,errors:errors.slice(reported)});
+    };
+    await assertCloseHealth();
+    if (hadLayers) {
+      const closeTimeout = process.env.RASTER_CLOSE_SNAPSHOT === "1" ? 15_000 : bootLimit;
+      try {
+        if (await waitForNewRasterDocumentV1(page, locale, closeTimeout)) console.log("File New settled after the discard prompt");
+      } catch (failure) {
+        const state = await page.evaluate(selector => ({
+          menu: (window as any).__h?.lastMenuAction,
+          composites: [...document.querySelectorAll(selector)].slice(0, 6).map(node => {
+            const window = node.closest('[data-slot="window"]');
+            const layers = JSON.parse(node.getAttribute("data-layers-json") ?? "null") as { id?: string; name?: string; imageKey?: string }[] | null;
+            return {
+              surface: node.getAttribute("data-surface-id"),
+              window: window?.id,
+              document: node.closest("[data-surface-document-id]")?.getAttribute("data-surface-document-id"),
+              active: window?.getAttribute("data-active") === "true",
+              visible: node.getClientRects().length > 0,
+              layers: layers?.length,
+              rows: layers?.slice(0, 6).map(({ id, name, imageKey }) => ({ id, name, imageKey })),
+            };
+          }),
+          opening: [...document.querySelectorAll("[data-semio-document-switch]")].some(node => node.getClientRects().length > 0),
+          dialogs: [...document.querySelectorAll("[role=dialog],[role=alertdialog],dialog[open]")].filter(node => node.getClientRects().length > 0).slice(-4).map(node => node.textContent?.trim().slice(0, 180)),
+          notices: [...document.querySelectorAll("[data-notice-code]")].slice(-8).map(node => ({ code: node.getAttribute("data-notice-code"), label: node.textContent?.trim().slice(0, 140) })),
+        }), composite).catch(() => undefined);
+        console.log("File New settlement snapshot", JSON.stringify({ previousLayers, state }));
+        throw failure;
+      }
+      console.log("File New mounted and settled an empty document");
+    }
+    await page.waitForTimeout(8000);
+    const closed = open === undefined ? undefined : await footprint();
+    if (open !== undefined && closed !== undefined) console.log(`Proof measurement: this browser held ${open} MiB with the document open, ${closed} MiB after closing it`);
+    await assertCloseHealth();
   } finally {
     clearInterval(sample);
     stopTrace?.();
@@ -812,7 +862,16 @@ function rasterPageScenariosV1(fullRelease: boolean): readonly RasterPageScenari
     { name: "Keyboard layer deletion and history", run: page => verifyRasterLayerDelete(page, drawing) },
     { name: "Lossless WebP import", run: page => verifyRasterWebpImport(page, drawing) },
     ...(fullRelease || process.env.RASTER_SVG_GATE === "1" ? [{ name: "SVG chooser and native drop", nativeChooser: true, run: async (page: Page) => { const { verifyRasterSvgPage } = await import("./raster-svg-gate.ts"); await verifyRasterSvgPage(page, drawing); } }] : []),
-    { name: "Native file drop", run: page => verifyRasterFileDropPage(page, drawing) },
+    ...(fullRelease || process.env.RASTER_PSD_GATE === "1" ? ([
+    { name: "Flattened PSD chooser and history", format: "psd" },
+    { name: "Flattened PackBits PSB chooser and history", format: "psb" },
+    { name: "Flattened ZIP PSD chooser and history", format: "zip" },
+    { name: "Flattened ZIP-prediction PSB chooser and history", format: "prediction" },
+  ] as const).map(({ name, format }) => ({ name, nativeChooser: true, run: async (page: Page) => {
+    const { verifyRasterPsdFlattenedV1 } = await import("./raster-psd-gate.ts");
+    await verifyRasterPsdFlattenedV1(page, drawing, format);
+  } })) : []),
+  { name: "Native file drop", run: page => verifyRasterFileDropPage(page, drawing) },
     { name: "File drop with a browser MIME alias", run: page => verifyRasterFileDropPage(page, drawing, true) },
     ...([{ orientation: 2, name: "EXIF-mirrored PNG chooser" }, { orientation: 6, name: "EXIF-oriented PNG chooser" }] as const).map(({ orientation, name }) => ({
       name, nativeChooser: true, run: async (page: Page) => {
@@ -875,7 +934,7 @@ function rasterPageScenariosV1(fullRelease: boolean): readonly RasterPageScenari
       const { verifyRasterKeyboardRenameV1 } = await import("./raster-keyboard-rename-gate.ts");
       await verifyRasterKeyboardRenameV1(page, drawing);
     } }] : []),
-    ...(process.env.RASTER_SPARSE_THUMBNAIL === "1" ? [{ name: "Sparse layer thumbnails", run: async (page: Page) => {
+    ...(fullRelease || process.env.RASTER_SPARSE_THUMBNAIL === "1" ? [{ name: "Sparse layer thumbnails", run: async (page: Page) => {
       const { verifyRasterSparseThumbnailV1 } = await import("./raster-sparse-thumbnail-gate.ts");
       await verifyRasterSparseThumbnailV1(page, drawing);
     } }] : []),

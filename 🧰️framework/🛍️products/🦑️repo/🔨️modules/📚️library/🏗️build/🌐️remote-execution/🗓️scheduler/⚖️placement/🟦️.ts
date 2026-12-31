@@ -1,12 +1,11 @@
 import {REMOTE_OPERATION_POLICY_V1,REMOTE_OPERATION_PROPERTY_V1,remoteOperationUsableMegabytesV1} from "../../🚀️offload/🛰️remote-operation/📐️policy/🟦️.ts";
-import loadSchema from "../../🌡️load/🧬️schema/🔣️.json" with {type:"json"};
-import {remoteExecutionMatchPropertiesV1,remoteExecutionPlatformMatchesV1,type RemoteExecutionPropertyV1} from "../../🟦️.ts";
-import {remoteExecutionActionMegabytesV1,type RemoteExecutionLoadReportV1} from "../../🌡️load/🟦️.ts";
+import {remoteExecutionMatchPropertiesV1,remoteExecutionPlatformMatchesV1,type RemoteExecutionPropertyV1,type RemoteExecutionRefusalV1} from "../../🟦️.ts";
+import {remoteExecutionActionMegabytesV1,remoteExecutionCoordinatorV1,type RemoteExecutionLoadReportV1} from "../../🌡️load/🟦️.ts";
 import {checkoutTestCapabilityRequestedV1} from "../../🚀️offload/🔬️checkout-test/📐️policy/🟦️.ts";
-import {decideRemoteExecutionNeedV1,remoteExecutionNeedInputV1,remoteExecutionNeedMegabytesV1,remoteExecutionNeedTextV1,type RemoteExecutionNeedClassV1,type RemoteExecutionNeedVerdictV1} from "../../🌡️load/🧮️need/🟦️.ts";
+import {decideRemoteExecutionNeedV1,remoteExecutionNeedInputV1,remoteExecutionNeedMegabytesV1,remoteExecutionNeedTextV1,remoteExecutionNeedWithheldTextV1,type RemoteExecutionNeedClassV1,type RemoteExecutionNeedVerdictV1} from "../../🌡️load/🧮️need/🟦️.ts";
 
 /** 📋️ A machine's row in the live load table: its last report, when it arrived, and the counters the scheduler keeps for it. */
-export type RemoteExecutionLoadEntryV1={report:RemoteExecutionLoadReportV1;receivedAtMs:number;offloadedIn:number;offloadedOut:number;refused:number};
+export type RemoteExecutionLoadEntryV1={report:RemoteExecutionLoadReportV1;receivedAtMs:number;offloadedIn:number;offloadedOut:number;refused:number;gateRefused?:RemoteExecutionRefusalV1};
 
 /** 🧮️ The live table of the fleet: the last load report of every machine, expired after `expireMs` of silence. Pure bookkeeping over an injected clock. */
 export class RemoteExecutionLoadTableV1{
@@ -46,10 +45,10 @@ export class RemoteExecutionLoadTableV1{
   const entry=this.entries.get(origin);
   if(entry)this.entries.set(origin,{...entry,report:{...entry.report,headroom:false}});
  }
- /** 🚿️ Takes a machine out of the gate placement until its next report, after it refused a gate action for a momentary state of its memory: its other work is not touched. */
- refuseGate(origin:string):void{
+ /** 🚿️ Takes a machine out of the gate placement until its next report, after it refused a gate action for a momentary state of its memory, and keeps the cause for the sentence that names it: its other work is not touched. */
+ refuseGate(origin:string,cause:RemoteExecutionRefusalV1):void{
   const entry=this.entries.get(origin);
-  if(entry?.report.need!==undefined)this.entries.set(origin,{...entry,report:{...entry.report,need:{...entry.report.need,admits:false}}});
+  if(entry?.report.need!==undefined)this.entries.set(origin,{...entry,gateRefused:cause,report:{...entry.report,need:{...entry.report.need,admits:false}}});
  }
 }
 
@@ -60,7 +59,7 @@ export type PlacementCooldownV1=Readonly<{untilMs:number;peakMegabytes:number}>;
 export type PlacementWorkerV1=Readonly<{id:string;name:string;origin:string;properties:readonly RemoteExecutionPropertyV1[];concurrency:number;running:number;waiting:boolean;draining:boolean;drained?:Readonly<{untilMs:number;reason:string}>;refusedUntilMs:number;cooldowns?:readonly PlacementCooldownV1[];committedMegabytes?:number}>;
 
 /** 🎬️ A queued action as the placement sees it: the properties it requires, the workers (by origin, else name) that already failed it, who asked for it and the megabytes it needs at its peak (0 when it declares none) and its gate class when it is a gate action. */
-export type PlacementOperationV1=Readonly<{id:string;platform:readonly RemoteExecutionPropertyV1[];tried:ReadonlySet<string>;requester:string|undefined;peakMegabytes?:number;needClass?:RemoteExecutionNeedClassV1}>;
+export type PlacementOperationV1=Readonly<{id:string;platform:readonly RemoteExecutionPropertyV1[];tried:ReadonlySet<string>;requester:string|undefined;submittedBy?:string;peakMegabytes?:number;needClass?:RemoteExecutionNeedClassV1}>;
 
 /** 🧭️ The identity of a worker in `tried` and in the requester check: its origin. */
 export const placementKeyV1=(worker:Pick<PlacementWorkerV1,"origin"|"name">):string=>worker.origin===""?worker.name:worker.origin;
@@ -81,10 +80,12 @@ export function placementNeedVerdictV1(worker:Pick<PlacementWorkerV1,"committedM
  return decideRemoteExecutionNeedV1(remoteExecutionNeedInputV1(klass,need,{totalMegabytes:report.capacity.memoryMegabytes,pressure:report.pressure},worker.committedMegabytes??0,declaredMegabytes));
 }
 
-/** 🗣️️ Why a machine is no candidate for a gate action: the numbers of its need decision in English and German, or that it does not take gate actions now. */
+/** 🗣️️ Why a machine is no candidate for a gate action: the numbers of its need decision in English and German, or why it takes no gate action now. */
 export function placementNeedWhyV1(worker:Pick<PlacementWorkerV1,"committedMegabytes">,entry:RemoteExecutionLoadEntryV1|undefined,klass:RemoteExecutionNeedClassV1,declaredMegabytes?:number):string{
  const verdict=placementNeedVerdictV1(worker,entry,klass,declaredMegabytes);
- if(verdict===undefined)return entry?.report.need===undefined?"no report of the need / kein Bericht des Bedarfs":"not ready for gate work / nicht bereit für Gate-Arbeit";
+ const need=entry?.report.need;
+ if(need===undefined)return "no report of the need / kein Bericht des Bedarfs";
+ if(verdict===undefined)return (["en","de"] as const).map(language=>remoteExecutionNeedWithheldTextV1(language,need.withheld,entry!.gateRefused)).join(" / ");
  const refused:RemoteExecutionNeedVerdictV1=verdict.verdict==="yield"?{verdict:"refuse",reason:"memory",facts:verdict.facts}:verdict;
  return `${remoteExecutionNeedTextV1("en",klass,refused)} / ${remoteExecutionNeedTextV1("de",klass,refused)}`;
 }
@@ -132,21 +133,17 @@ export function placementServesV1(platform:readonly RemoteExecutionPropertyV1[],
  return !offered.some(row=>row.name===property&&row.value===value)||platform.some(row=>row.name===REMOTE_OPERATION_PROPERTY_V1&&recovers.includes(row.value))||platform.some(row=>row.name===plain.property&&formats.includes(row.value))&&!platform.some(row=>sealed.includes(row.name))||platform.some(row=>row.name===implementation&&offered.some(other=>other.name===implementation&&other.value===row.value));
 }
 
+/** 🏛️ Whether the worker is a coordinator and the action is another machine's (its `requester`, else who submitted it): a coordinator executes nothing for others, whatever its load or memory and whether or not another machine can take the action.
+ * @see ../../🌡️load/🧬️schema/🔣️.json */
+export function placementReservedV1(operation:PlacementOperationV1,worker:Pick<PlacementWorkerV1,"origin">):boolean{
+ const asker=operation.requester??operation.submittedBy;
+ return asker!==undefined&&asker!==worker.origin&&remoteExecutionCoordinatorV1(worker.origin);
+}
+
 /** 🤝️ Whether the worker may take the action by platform, by what it serves ({@link placementServesV1}), exclusion and requester (headroom is a separate question). */
 export function placementCompatibleV1(operation:PlacementOperationV1,worker:PlacementWorkerV1,required:readonly RemoteExecutionPropertyV1[],nowMs:number=Date.now()):boolean{
  const key=placementKeyV1(worker);
- return !operation.tried.has(key)&&key!==operation.requester&&remoteExecutionPlatformMatchesV1(required,worker.properties,nowMs)&&placementServesV1(operation.platform,worker.properties);
-}
-
-/** 🏛️ Whether the coordinator is left out for this action: it is strained (its busy cores at or above `coordinatorBusyCeilingPermille`, or the unit would leave less than `coordinatorKeptMegabytes` free) and another machine could ever take the action (not a coordinator, not draining, compatible, physically large enough). Work that only the coordinator can run is never spared.
- * @see ../../🌡️load/🧬️schema/🔣️.json */
-export function placementSparedV1(operation:PlacementOperationV1,worker:PlacementWorkerV1,workers:readonly PlacementWorkerV1[],table:Pick<RemoteExecutionLoadTableV1,"get">,required:readonly RemoteExecutionPropertyV1[],nowMs:number):boolean{
- const{coordinatorOriginSuffix:suffix,coordinatorBusyCeilingPermille:ceiling,coordinatorKeptMegabytes:kept}=loadSchema.definitions.Policy.const,report=table.get(worker.origin)?.report;
- if(!worker.origin.endsWith(suffix)||report===undefined)return false;
- const peak=operation.peakMegabytes??0,need=operation.needClass===undefined?undefined:report.need,free=(need===undefined?report.freeMegabytes:need.availableMegabytes-need.floorMegabytes)-(worker.committedMegabytes??0);
- const busy=report.load!==null&&report.load*1000>=Math.max(1,report.capacity.cores)*ceiling;
- if(!busy&&free-peak>=kept)return false;
- return workers.some(other=>!other.origin.endsWith(suffix)&&!other.draining&&placementCompatibleV1(operation,other,required,nowMs)&&(table.get(other.origin)?.report.capacity.memoryMegabytes??(peak>0?0:Infinity))>peak);
+ return !operation.tried.has(key)&&key!==operation.requester&&!placementReservedV1(operation,worker)&&remoteExecutionPlatformMatchesV1(required,worker.properties,nowMs)&&placementServesV1(operation.platform,worker.properties);
 }
 
 /** 🎯️ One decision of a dispatch round. */
@@ -160,7 +157,7 @@ export function planDispatchV1(queue:readonly PlacementOperationV1[],workers:rea
   const required=placementRequiredV1(operation.platform,operation.requester===undefined?undefined:table.get(operation.requester));
   let best:PlacementWorkerV1|undefined,bestScore=Infinity;
   for(const worker of free.values()){
-   if(!placementCompatibleV1(operation,worker,required,nowMs)||!placementHasHeadroomV1(worker,table.get(worker.origin),nowMs,operation.peakMegabytes??0,operation.needClass,operation.platform)||placementSparedV1(operation,worker,workers,table,required,nowMs))continue;
+   if(!placementCompatibleV1(operation,worker,required,nowMs)||!placementHasHeadroomV1(worker,table.get(worker.origin),nowMs,operation.peakMegabytes??0,operation.needClass,operation.platform))continue;
    const score=placementScoreV1(worker,table.get(worker.origin));
    if(score<bestScore||score===bestScore&&best!==undefined&&(worker.running<best.running||worker.running===best.running&&worker.name<best.name)){best=worker;bestScore=score;}
   }
@@ -194,7 +191,7 @@ export function placementWidthV1(worker:PlacementWorkerV1,entry:RemoteExecutionL
 export function placementIdleCountV1(operation:PlacementOperationV1,workers:readonly PlacementWorkerV1[],table:Pick<RemoteExecutionLoadTableV1,"get">,nowMs:number):Readonly<{workers:number;compatible:number;headroom:number;candidates:number;slots:number}>{
  const required=placementRequiredV1(operation.platform,operation.requester===undefined?undefined:table.get(operation.requester));
  let compatible=0,headroom=0,candidates=0,slots=0;
- for(const worker of workers){const fits=placementCompatibleV1(operation,worker,required,nowMs),room=placementHasHeadroomV1(worker,table.get(worker.origin),nowMs,operation.peakMegabytes??0,operation.needClass,operation.platform);if(fits)compatible++;if(room)headroom++;if(fits&&room&&!placementSparedV1(operation,worker,workers,table,required,nowMs)){candidates++;slots+=placementSlotsV1(worker,table.get(worker.origin),operation.peakMegabytes??0,operation.needClass,operation.platform);}}
+ for(const worker of workers){const fits=placementCompatibleV1(operation,worker,required,nowMs),room=placementHasHeadroomV1(worker,table.get(worker.origin),nowMs,operation.peakMegabytes??0,operation.needClass,operation.platform);if(fits)compatible++;if(room)headroom++;if(fits&&room){candidates++;slots+=placementSlotsV1(worker,table.get(worker.origin),operation.peakMegabytes??0,operation.needClass,operation.platform);}}
  return Object.freeze({workers:workers.length,compatible,headroom,candidates,slots});
 }
 
@@ -211,7 +208,7 @@ export function placementFreeInMillisecondsV1(operation:PlacementOperationV1,wor
  for(const worker of workers){
   if(!placementCompatibleV1(operation,worker,required,nowMs)||worker.draining||nowMs<worker.refusedUntilMs)continue;
   const entry=table.get(worker.origin),report=entry?.report;
-  if(report===undefined||report.need===undefined||!report.need.admits)continue;
+  if(report===undefined||report.need===undefined||!report.need.admits||report.need.ledger?.roomMegabytes===0)continue;
   const verdict=placementNeedVerdictV1(worker,entry,klass,declared>0?declared:undefined);
   if(verdict===undefined)continue;
   const slotsFull=worker.running>=worker.concurrency,short=verdict.verdict==="admit"?0:verdict.verdict==="yield"||(verdict.verdict==="refuse"&&verdict.reason==="memory")?verdict.facts.need-verdict.facts.room:verdict.verdict==="refuse"&&verdict.reason==="ledger"?-verdict.facts.usable:undefined;

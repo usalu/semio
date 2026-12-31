@@ -6,4 +6,6 @@ The dense preview law also checks that every provisional and final camera resolv
 
 The repository limits check reported zero units over budget after the split. Tree-sitter parsed the unit, integration and shared driver files. At the time of this check, native execution of the session tests was pending.
 
-A separate native model run compiled successfully and found a neutral fixture with incomplete camera fields. The fixture now provides all required pose and frame fields, and the independent Ajv and Lodash check validates the entire pose and media records and passes five source identity cases. The native rerun was refused by the host at 7.0 GiB free with an 8.0 GiB compiler gate. The managed retired, undeclared and source snapshot collector planned zero recoverable entries.
+A separate native model run compiled successfully and found a neutral fixture with incomplete camera fields. The fixture now provides all required pose and frame fields, and the independent Ajv and Lodash check validates the entire pose and media records and passes six source identity cases, including decoded duplicate stream IDs. The native rerun was refused by the host at 7.0 GiB free with an 8.0 GiB compiler gate. The managed retired, undeclared and source snapshot collector planned zero recoverable entries.
+
+Native retest 84 completed successfully. Both the capture identity model law and the camera record interchange round-trip passed. The combined Editor and session check has begun compiling. Its result and the fresh browser build remain pending.

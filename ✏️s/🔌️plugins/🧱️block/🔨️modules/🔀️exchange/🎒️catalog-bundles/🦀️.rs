@@ -37,7 +37,13 @@ pub fn reference(index: usize) -> String { format!("{REFERENCE_PREFIX}{}", mesh_
 
 /// 📎️ Distinguishes ordinary URLs from well-formed or malformed archive references.
 pub fn referenced_slot(url: &str) -> Result<Option<usize>, &'static str> {
-    url.strip_prefix(REFERENCE_PREFIX).map(|name| member_index(name).ok_or("invalid-catalog-asset-reference")).transpose()
+    if let Some(name) = url.strip_prefix(REFERENCE_PREFIX) {
+        return member_index(name).map(Some).ok_or("invalid-catalog-asset-reference");
+    }
+    if url.split_once(':').is_some_and(|(scheme, _)| scheme.eq_ignore_ascii_case("semio-catalog")) {
+        return Err("invalid-catalog-asset-reference");
+    }
+    Ok(None)
 }
 
 pub(super) fn is_stored_url(url: &str) -> bool {
@@ -263,6 +269,7 @@ fn stored_catalog_bundle_validates_boundaries_and_original_mesh_bytes() {
     assert_eq!(decoded.meshes[&1].as_ptr(), bytes[member.payload].as_ptr());
     assert_eq!(referenced_slot(&reference(1)), Ok(Some(1)));
     assert!(referenced_slot("semio-catalog:meshes/01.glb").is_err());
+    assert!(referenced_slot("SEMIO-CATALOG:meshes/1.glb").is_err());
     let mut damaged = bytes;
     let at = damaged.windows(4).position(|bytes| bytes == b"glTF").unwrap();
     damaged[at] ^= 1;

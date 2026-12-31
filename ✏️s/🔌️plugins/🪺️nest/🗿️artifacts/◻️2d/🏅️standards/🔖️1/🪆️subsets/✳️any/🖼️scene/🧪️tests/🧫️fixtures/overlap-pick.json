@@ -1,0 +1,67 @@
+{
+  "kinds": [
+    {
+      "id": "wide",
+      "size": 20,
+      "count": 4096
+    },
+    {
+      "id": "equal",
+      "size": 20,
+      "count": 1
+    },
+    {
+      "id": "cutout",
+      "size": 10,
+      "count": 1,
+      "hole": [
+        1,
+        1,
+        3,
+        3
+      ]
+    },
+    {
+      "id": "small",
+      "size": 10,
+      "count": 2
+    }
+  ],
+  "cases": [
+    {
+      "point": [
+        2,
+        2
+      ],
+      "part": "small",
+      "copy": 0,
+      "ringChecks": 4
+    },
+    {
+      "point": [
+        8,
+        8
+      ],
+      "part": "cutout",
+      "copy": 0,
+      "ringChecks": 3
+    },
+    {
+      "point": [
+        15,
+        15
+      ],
+      "part": "wide",
+      "copy": 0,
+      "ringChecks": 1
+    },
+    {
+      "point": [
+        35,
+        35
+      ],
+      "part": null,
+      "ringChecks": 0
+    }
+  ]
+}

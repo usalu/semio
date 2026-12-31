@@ -1,0 +1,150 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://semio.tech/framework/os/mcp/stdio/front/v1",
+  "title": "Light OS MCP stdio front",
+  "definitions": {
+    "Policy": {
+      "const": {
+        "environment": "SEMIO_MCP_PREPARER",
+        "handover": "SEMIO_MCP_FRONT_INPUT",
+        "switch": { "environment": "SEMIO_MCP_LIGHT_FRONT", "value": "on" },
+        "admitOnly": "admit",
+        "arguments": ["dev", "mcp", "stdio", "os"],
+        "idleMilliseconds": 120000,
+        "exitMilliseconds": 30000,
+        "claimMilliseconds": 30000,
+        "headMilliseconds": 15000,
+        "headQuietMilliseconds": 3000,
+        "restartPausesMilliseconds": [250, 1000, 4000, 16000, 60000],
+        "serverMegabytes": 64
+      }
+    },
+    "Texts": {
+      "const": {
+        "restarting": {
+          "en": "[semio-os-mcp] the preparer ended with {exit}; starting it again in {wait} ms (attempt {attempt} of {attempts})",
+          "de": "[semio-os-mcp] die Vorbereitung endete mit {exit}; neuer Start in {wait} ms (Versuch {attempt} von {attempts})"
+        },
+        "exhausted": {
+          "en": "[semio-os-mcp] the preparer ended with {exit} too often; it waits for a new publication or a new model request",
+          "de": "[semio-os-mcp] die Vorbereitung endete zu oft mit {exit}; sie wartet auf eine neue Veröffentlichung oder eine neue Modellanfrage"
+        },
+        "handover": {
+          "en": "[semio-os-mcp] the prepared server could not be taken over: {reason}",
+          "de": "[semio-os-mcp] der vorbereitete Server konnte nicht übernommen werden: {reason}"
+        },
+        "unexchanged": {
+          "en": "[semio-os-mcp] the launcher could not become the light front and serves itself: {reason}",
+          "de": "[semio-os-mcp] der Starter konnte nicht zur leichten Front werden und bedient selbst: {reason}"
+        },
+        "uncleaned": {
+          "en": "[semio-os-mcp] unused model copies were not removed: {reason}",
+          "de": "[semio-os-mcp] ungenutzte Modellkopien wurden nicht entfernt: {reason}"
+        },
+        "unbooked": {
+          "en": "[semio-os-mcp] the front holds no host capacity booking: {reason}",
+          "de": "[semio-os-mcp] die Front hält keine Kapazitätsbuchung des Rechners: {reason}"
+        }
+      }
+    },
+    "Claim": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["directory", "resource", "mode"],
+      "properties": {
+        "directory": { "type": "string", "minLength": 1 },
+        "resource": { "type": "string", "minLength": 1, "maxLength": 4096 },
+        "mode": { "const": "shared" }
+      }
+    },
+    "Payload": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["command", "args", "cwd", "environment", "claims", "copy", "fingerprint", "heads"],
+      "properties": {
+        "command": { "type": "string", "minLength": 1 },
+        "args": { "type": "array", "items": { "type": "string" } },
+        "cwd": { "type": "string", "minLength": 1 },
+        "environment": { "type": "object", "additionalProperties": { "type": "string" } },
+        "claims": { "type": "array", "items": { "$ref": "#/definitions/Claim" } },
+        "copy": { "type": "boolean" },
+        "fingerprint": { "type": "string" },
+        "heads": {
+          "type": "array",
+          "items": { "type": "object", "additionalProperties": false, "required": ["path", "stamp"], "properties": { "path": { "type": "string", "minLength": 1 }, "stamp": { "type": "string" } } }
+        },
+        "watch": { "type": "string", "minLength": 1 },
+        "receipt": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["version", "name", "digest", "bytes", "permissions"],
+          "properties": {
+            "version": { "const": 1 },
+            "name": { "type": "string" },
+            "digest": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+            "bytes": { "type": "integer", "minimum": 1 },
+            "permissions": { "type": "integer", "minimum": 0, "maximum": 511 }
+          }
+        },
+        "catalog": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["sourceDigest", "catalogRoot"],
+          "properties": { "sourceDigest": { "type": "string" }, "catalogRoot": { "type": "string" } }
+        },
+        "snapshot": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["workspace", "id"],
+          "properties": { "workspace": { "type": "string" }, "id": { "type": "string" } }
+        }
+      }
+    },
+    "PreparerMessage": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["type", "id", "payload"],
+          "properties": { "type": { "enum": ["usable", "ready"] }, "id": { "type": "integer", "minimum": 1 }, "payload": { "$ref": "#/definitions/Payload" } }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["type", "line"],
+          "properties": { "type": { "const": "progress" }, "line": { "type": "string" } }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["type", "value"],
+          "properties": { "type": { "const": "expected" }, "value": { "const": false } }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["type", "request", "status", "message"],
+          "properties": { "type": { "const": "failed" }, "request": { "enum": ["prepare", "model"] }, "status": { "type": "integer" }, "message": { "type": "string" }, "pluginId": { "type": "string" } }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["type", "pluginId"],
+          "properties": { "type": { "const": "modelled" }, "pluginId": { "type": "string", "minLength": 1 } }
+        }
+      ]
+    },
+    "FrontMessage": {
+      "oneOf": [
+        { "type": "object", "additionalProperties": false, "required": ["type"], "properties": { "type": { "enum": ["prepare", "retire"] } } },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["type", "pluginId", "cratePath"],
+          "properties": { "type": { "const": "model" }, "pluginId": { "type": "string", "minLength": 1 }, "cratePath": { "type": "string", "minLength": 1 } }
+        },
+        { "type": "object", "additionalProperties": false, "required": ["type", "id"], "properties": { "type": { "const": "held" }, "id": { "type": "integer", "minimum": 1 } } }
+      ]
+    }
+  }
+}

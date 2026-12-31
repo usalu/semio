@@ -9,7 +9,7 @@ import { resolveControlIconNode } from "../⚡️action-dispatch/🟦️.tsx";
 import { byteExtentTextV1 } from "../../🛠️ShellHelpers/🔩️plumbing/📥️downloads-and-file-requests/🟦️.ts";
 import { FILE_ANSWER_CLEAR_V1, fileAnswerMaximumBytesV1, sendFileAnswerV1, type FileAnswerArgumentsV1, type FileAnswerOutcomeV1 } from "./🟦️.ts";
 
-type Phase = Readonly<{ kind: "idle" }> | Readonly<{ kind: "sending"; name: string; completed: number; total: number }> | Readonly<{ kind: FileAnswerOutcomeV1; name: string; size: number }>;
+type Phase = Readonly<{ kind: "idle" }> | Readonly<{ kind: "sending"; name: string; completed: number; total: number; cancelling?: boolean }> | Readonly<{ kind: FileAnswerOutcomeV1; name: string; size: number }>;
 
 export interface FileAnswerFieldProps {
   readonly id: string;
@@ -41,6 +41,7 @@ export function FileAnswerField(props: FileAnswerFieldProps) {
   const addedLabel = useLabelFormatter("ui.host.fileAdded");
   const failedLabel = useLabelFormatter("ui.host.fileFailed");
   const cancelledLabel = useLabelFormatter("ui.host.fileCancelled");
+  const cancellingLabel = useLabelFormatter("ui.host.fileCancelling");
   const removeLabel = useLabelFormatter("ui.host.fileRemove");
   const cancelLabel = useLabelFormatter("ui.host.fileCancel");
   const maximumBytes = fileAnswerMaximumBytesV1(props.maxBytes);
@@ -48,7 +49,7 @@ export function FileAnswerField(props: FileAnswerFieldProps) {
   const busy = phase.kind === "sending";
   const refused = phase.kind === "tooLarge" || phase.kind === "failed";
   const refusal = phase.kind === "tooLarge" ? tooLargeLabel({ name: phase.name, size: byteExtentTextV1(phase.size, i18n.language, "ceil"), limit }) : phase.kind === "failed" ? failedLabel({ name: phase.name }) : null;
-  const told = phase.kind === "added" ? addedLabel({ name: phase.name }) : phase.kind === "cancelled" ? cancelledLabel({ name: phase.name }) : "";
+  const told = phase.kind === "sending" && phase.cancelling ? cancellingLabel({ name: phase.name }) : phase.kind === "added" ? addedLabel({ name: phase.name }) : phase.kind === "cancelled" ? cancelledLabel({ name: phase.name }) : "";
   const start = async (file: File) => {
     running.current?.abort();
     const controller = new AbortController();
@@ -59,9 +60,9 @@ export function FileAnswerField(props: FileAnswerFieldProps) {
       maximumBytes,
       signal: controller.signal,
       send: (args) => send.current(args),
-      progress: (completed, total) => { if (owns()) setPhase({ kind: "sending", name: file.name, completed, total }); }
+      progress: (completed, total) => { if (owns() && !controller.signal.aborted) setPhase({ kind: "sending", name: file.name, completed, total }); }
     });
-    if (owns()) setPhase({ kind: outcome, name: file.name, size: file.size });
+    if (owns()) { running.current = null; setPhase({ kind: outcome, name: file.name, size: file.size }); }
   };
   const hintId = `${props.id}-limit`;
   const refusalId = `${props.id}-refusal`;
@@ -91,7 +92,7 @@ export function FileAnswerField(props: FileAnswerFieldProps) {
       {phase.kind === "sending" ? (
         <span className="flex w-full min-w-0 items-center gap-single">
           <progress className="min-w-0 flex-1" max={Math.max(1, phase.total)} value={phase.completed} aria-label={progressLabel({ name: phase.name })} />
-          <Button id={`${props.id}-cancel`} icon={resolveControlIconNode("x")} text={cancelLabel()} onClick={() => { running.current?.abort(); running.current = null; setPhase({ kind: "cancelled", name: phase.name, size: phase.total }); }} />
+          <Button id={`${props.id}-cancel`} icon={resolveControlIconNode("x")} text={cancelLabel()} aria-disabled={phase.cancelling || undefined} onClick={() => { if (!phase.cancelling) { running.current?.abort(); setPhase({ ...phase, cancelling: true }); } }} />
         </span>
       ) : props.value ? (
         <span className="flex w-full min-w-0 items-center gap-single">

@@ -1,0 +1,2 @@
+part	area	reason	path	bytes	written	sha256	folder_on_live	git_at_path	folder_in_git	bytes_committed	successor	named_by_live	journal_deletes_in_folder	live_tests	why
+b	framework	R1	🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🔖️scheduler/📥️capture/🧪️tests/🧫️fixtures/streams.json	669	22.12 11:15	0e79ad7e5322c157a56a97c2a290985f0fb2414613d0eb28497a45bede62aa36	yes	never	yes	elsewhere	🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🔖️scheduler/📥️capture/🧪️tests/🔣️.json		0	older	old text: committed before

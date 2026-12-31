@@ -269,7 +269,7 @@ fn a_part_added_during_the_run_joins_without_moving_the_picture() {
     let mut extra = document.parts[0].clone();
     extra.id = "rib".into();
     extra.quantity = 1;
-    document = apply(&document, &Nest3dMutation::CreatePart(CreatePart { part: extra }));
+    document = apply(&document, &Nest3dMutation::CreatePart(CreatePart { part: extra, placements: Vec::new(), counterpart_sources: Vec::new(), reservations: Vec::new() }));
     session.rebind(Arc::new(document.clone()));
     work(&mut session, 1);
     for old in &before {
@@ -301,6 +301,21 @@ fn an_unusable_problem_is_named_and_recovers_with_the_next_edit() {
 }
 
 #[test]
+fn unavailable_mesh_reports_its_target_and_recovers_after_edit() {
+    let mut document = base();
+    let shape = serde_json::json!({ "kind": "meshChild", "scale": [1.0, 1.0, 1.0], "child": { "childId": "mesh", "target": { "artifactId": "mesh", "dialect": { "artifactKind": "s.stdio.semio", "standard": "v1", "subset": "mesh" } } } });
+    document.containers[0].shape = decode(&shape);
+    let mut session = start(&document);
+    assert_eq!(session.mesh_refusal(), Some((super::REASON_TARGET_MESH_UNAVAILABLE, 1)));
+    assert!(session.is_exhausted());
+    assert!(contradicts(&document, &[]));
+    session.rebind(Arc::new(base()));
+    work(&mut session, 500);
+    assert_eq!(session.mesh_refusal(), None);
+    assert_eq!(session.best_rows().len(), 5);
+}
+
+#[test]
 fn the_preview_payload_matches_its_schema_members() {
     let mut session = start(&base());
     work(&mut session, 500);
@@ -327,4 +342,378 @@ fn a_large_layout_is_published_in_small_operations_that_fold_to_the_whole() {
     let folded = mutations.iter().fold(document.clone(), |state, mutation| apply(&state, mutation));
     assert_eq!(folded, apply(&document, &Nest3dMutation::SetPlacements(SetPlacements { placements: rows.clone() })));
     assert_eq!(warm_rows(&mutations), folded.placements);
+}
+
+#[test]
+fn display_only_stock_edits_preserve_setup_and_solver_inputs_restart_it() {
+    let mut document = base();
+    let mut session = Nest3dNestSession::with_children_preparing(Arc::new(document.clone()), &[], None);
+    assert_eq!(session.build_count(), 1);
+    session.step(&mut || true);
+    let before = session.preparation_progress().unwrap().0;
+    document.parts[0].label = Some("new label".into());
+    document.parts[0].material = Some("new material".into());
+    document.containers[0].label = Some("new target".into());
+    document.containers[0].material = Some("new material".into());
+    session.rebind(Arc::new(document.clone()));
+    session.step(&mut || true);
+    assert_eq!(session.build_count(), 1);
+    assert!(session.preparation_progress().unwrap().0 > before);
+    document.parts[0].mass += 1.0;
+    session.rebind(Arc::new(document));
+    session.step(&mut || true);
+    assert_eq!(session.build_count(), 2);
+}
+
+#[test]
+fn changing_target_during_preparation_keeps_the_provisional_warm_layout() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/target-preparing.json")).unwrap();
+    let document = base();
+    let warm: Placement3d = decode(&fixture["warm"]);
+    let mut session = Nest3dNestSession::with_children_preparing(Arc::new(document.clone()), &[warm.clone()], None);
+    assert!(session.preparation_progress().is_some());
+    for width in fixture["widths"].as_array().unwrap() {
+        let mut next = document.clone();
+        next.containers[0].shape = ContainerShape3d::Box { width: width.as_f64().unwrap(), depth: 60.0, height: 40.0 };
+        session.rebind(Arc::new(next));
+        session.step(&mut || true);
+        assert!(session.preparation_progress().is_some());
+        assert!(session.best_rows().is_empty());
+    }
+    while session.preparation_progress().is_some() { session.step(&mut || true); }
+    assert_eq!(row(&session.best_rows(), &warm.part_id, warm.copy), Some(warm));
+}
+
+#[test]
+fn target_rebind_during_preparation_keeps_concurrent_committed_placement() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/target-preparing.json")).unwrap();
+    let document = base();
+    let warm: Placement3d = decode(&fixture["warm"]);
+    let mut session = Nest3dNestSession::with_children_preparing(Arc::new(document.clone()), &[warm.clone()], None);
+    let mut held = warm.clone();
+    held.copy = 1;
+    held.pose.x = fixture["heldX"].as_f64().unwrap();
+    session.hold(vec![held.clone()]);
+    session.step(&mut || true);
+    let mut next = document;
+    next.containers[0].shape = ContainerShape3d::Box { width: fixture["widths"][0].as_f64().unwrap(), depth: 60.0, height: 40.0 };
+    let reserved = PlacementKey { part_id: "slab".into(), copy: 0 };
+    next.waiting_reservations.push(reserved.clone());
+    let mut committed = warm;
+    committed.pose.x = fixture["peerX"].as_f64().unwrap();
+    next.placements.push(committed.clone());
+    assert_eq!(session.build_count(), 1);
+    session.rebind(Arc::new(next));
+    session.step(&mut || true);
+    assert_eq!(session.build_count(), 2);
+    while session.has_input() || session.preparation_progress().is_some() { session.step(&mut || true); }
+    assert_eq!(row(&session.best_rows(), &committed.part_id, committed.copy), Some(committed));
+    assert!(session.held_rows().any(|row| row == &held));
+    assert!(row(&session.best_rows(), &reserved.part_id, reserved.copy).is_none());
+}
+
+#[test]
+fn target_rebind_preserves_unrelated_warm_rows_when_a_peer_places_another_copy() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/target-preparing.json")).unwrap();
+    let document = base();
+    let warm: Placement3d = decode(&fixture["warm"]);
+    let mut session = Nest3dNestSession::with_children_preparing(Arc::new(document.clone()), &[warm.clone()], None);
+    let mut peer = warm.clone();
+    peer.copy = 1;
+    peer.pose.x = fixture["peerX"].as_f64().unwrap();
+    let mut next = document;
+    next.containers[0].shape = ContainerShape3d::Box { width: fixture["widths"][0].as_f64().unwrap(), depth: 60.0, height: 40.0 };
+    next.placements.push(peer.clone());
+    let reserved = PlacementKey { part_id: "slab".into(), copy: 0 };
+    next.waiting_reservations.push(reserved.clone());
+    session.rebind(Arc::new(next));
+    session.step(&mut || true);
+    assert_eq!(session.build_count(), 2);
+    while session.has_input() || session.preparation_progress().is_some() { session.step(&mut || true); }
+    assert_eq!(row(&session.best_rows(), &warm.part_id, warm.copy), Some(warm));
+    assert_eq!(row(&session.best_rows(), &peer.part_id, peer.copy), Some(peer));
+    assert!(row(&session.best_rows(), &reserved.part_id, reserved.copy).is_none());
+}
+
+#[test]
+fn held_target_rebinds_the_live_solver_and_cancel_restores_the_head() {
+    use super::job::{held_target_shapes, target_preview};
+    use semio_s_artifact_nest_3d_mut_any::schema::mutations::resize_container::ResizeContainer;
+    let mut document = base();
+    document.containers[0].cost = 12.0;
+    let head = Arc::new(document.clone());
+    let mut target = document.containers[0].clone();
+    target.shape = ContainerShape3d::Box { width: 50.0, depth: 60.0, height: 40.0 };
+    let mutation = Nest3dMutation::ResizeContainer(ResizeContainer { id: target.id, expected: document.containers[0].shape.clone(), shape: target.shape });
+    let shapes = held_target_shapes(&[&mutation]);
+    let preview = target_preview(&head, &shapes);
+    assert_eq!(preview.containers[0].cost, 12.0);
+    assert_ne!(preview.containers[0].shape, head.containers[0].shape);
+    let mut conflicting = document.clone();
+    conflicting.containers[0].shape = ContainerShape3d::Box { width: 70.0, depth: 60.0, height: 40.0 };
+    assert_eq!(target_preview(&Arc::new(conflicting.clone()), &shapes).containers[0].shape, conflicting.containers[0].shape);
+    let mut session = start(&head);
+    work(&mut session, 500);
+    session.rebind(Arc::clone(&preview));
+    work(&mut session, 500);
+    assert_eq!(session.base().containers[0].shape, preview.containers[0].shape);
+    assert!(!contradicts(&preview, &session.best_rows()));
+    session.rebind(target_preview(&head, &held_target_shapes(&[])));
+    work(&mut session, 500);
+    assert_eq!(session.base().containers[0].shape, head.containers[0].shape);
+    assert!(!contradicts(&head, &session.best_rows()));
+}
+
+#[test]
+fn held_mesh_scale_rebinds_without_replacing_target_source_or_stock() {
+    use super::job::{held_target_shapes, target_preview};
+    use semio_s_artifact_nest_3d_mut_any::schema::mutations::scale_mesh_container::ScaleMeshContainer;
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../../../../../../../../🔨️modules/🧮️problem/🧪️tests/🧫️fixtures/mesh-scale.json")).unwrap();
+    let positions: Vec<f64> = serde_json::from_value(fixture["positions"].clone()).unwrap();
+    let indices: Vec<u32> = serde_json::from_value(fixture["indices"].clone()).unwrap();
+    let scale = serde_json::from_value(fixture["scale"].clone()).unwrap();
+    let source_id = mesh_source_id(&positions, &indices);
+    let mut document = base();
+    let target = &mut document.containers[0];
+    target.shape = ContainerShape3d::Mesh { positions, indices, source_id: source_id.clone(), scale: [1.0; 3] };
+    target.cost = 12.0;
+    let edit = Nest3dMutation::ScaleMeshContainer(ScaleMeshContainer { id: target.id.clone(), expected_source_id: source_id, expected_scale: [1.0; 3], scale });
+    let head = Arc::new(document);
+    let held = held_target_shapes(&[&edit]);
+    let preview = target_preview(&head, &held);
+    assert_eq!(preview.parts, head.parts);
+    assert_eq!(preview.placements, head.placements);
+    assert_eq!(preview.containers[0].cost, 12.0);
+    assert_eq!(preview.as_ref(), &apply(&head, &edit));
+    let mut session = start(&head);
+    session.rebind(Arc::clone(&preview));
+    work(&mut session, 40);
+    assert_eq!(session.base().containers[0].shape, preview.containers[0].shape);
+    session.rebind(target_preview(&head, &held_target_shapes(&[])));
+    work(&mut session, 40);
+    assert_eq!(session.base().containers[0].shape, head.containers[0].shape);
+    assert!(Arc::ptr_eq(&preview, &target_preview(&preview, &held)));
+}
+
+#[test]
+fn resize_applies_against_current_container_and_has_guarded_inverse() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🔣️resize-concurrency.json")).unwrap();
+    let mut document = base();
+    let shape: ContainerShape3d = decode(&fixture["shape"]);
+    let mutation = Nest3dMutation::ResizeContainer(semio_s_artifact_nest_3d_mut_any::schema::mutations::resize_container::ResizeContainer { id: document.containers[0].id.clone(), expected: document.containers[0].shape.clone(), shape });
+    document.containers[0].cost = fixture["concurrentCost"].as_f64().unwrap();
+    let inverse = inverse_nest3d_mutation(&document, &mutation).unwrap();
+    let changed = apply(&document, &mutation);
+    assert_eq!(changed.containers[0].cost, document.containers[0].cost);
+    assert_eq!(apply(&changed, &inverse[0]), document);
+    let mut conflicted = document.clone();
+    conflicted.containers[0].shape = decode(&fixture["conflictingShape"]);
+    assert_eq!(apply(&conflicted, &mutation), conflicted);
+    assert!(inverse_nest3d_mutation(&conflicted, &mutation).unwrap().is_empty());
+    let mut removed = document.clone();
+    removed.containers.clear();
+    assert_eq!(apply(&removed, &mutation), removed);
+}
+
+#[test]
+fn a_held_copy_tracks_concurrent_pin_changes() {
+    let (mut document, mut session) = accepted_run();
+    let held = row(&document.placements, "cube", 0).unwrap();
+    session.hold(vec![held]);
+    work(&mut session, 1);
+    commit(&mut document, &mut session, Nest3dMutation::PinPlacements(PinPlacements { keys: key("cube", 0) }));
+    assert!(row(&session.live_rows(), "cube", 0).unwrap().pinned);
+    commit(&mut document, &mut session, Nest3dMutation::UnpinPlacements(UnpinPlacements { keys: key("cube", 0) }));
+    assert!(!row(&session.live_rows(), "cube", 0).unwrap().pinned);
+}
+
+#[test]
+fn displayed_rows_keep_an_empty_live_candidate() {
+    let data: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🔣️displayed.json")).unwrap();
+    let rows = |values: &serde_json::Value| values.as_array().unwrap().iter().map(|copy| Placement3d { copy: copy.as_u64().unwrap() as u32, ..Placement3d::default() }).collect::<Vec<_>>();
+    for case in data["cases"].as_array().unwrap() {
+        let view = super::view::Nest3dRunView { phase: case["phase"].as_str().unwrap_or_default().into(), live: rows(&case["live"]), best: rows(&case["best"]), ..Default::default() };
+        assert_eq!(view.displayed_rows(), rows(&case["expected"]));
+        let using_authored = case["authored"].as_bool().unwrap_or(false);
+        assert_eq!(view.placement_preview().is_none(), using_authored);
+    }
+}
+
+#[test]
+fn staged_hold_reserves_copy_across_quantity_and_kind_rebind_and_cancel() {
+    let mut document = base();
+    let pin = Placement3d { part_id: "cube".into(), copy: 0, container_id: "bin".into(), pose: Pose3d { x: 0.0, y: 0.0, z: 0.0, ..Pose3d::default() }, pinned: true, ..Placement3d::default() };
+    document.placements.push(pin.clone());
+    let staged = Placement3d { part_id: "cube".into(), copy: 1, ..Placement3d::default() };
+    let mut session = start(&document);
+    session.hold(vec![staged.clone()]);
+    work(&mut session, 40);
+    assert!(session.held_rows().any(|row| row == &staged));
+    assert!(row(&session.live_rows(), "cube", 1).is_none());
+    assert!(row(&session.best_rows(), "cube", 1).is_none());
+    assert_eq!(row(&session.best_rows(), "cube", 0), Some(pin.clone()));
+    document.parts[0].quantity += 1;
+    document.containers[0].quantity += 1;
+    let mut extra_part = document.parts[0].clone();
+    extra_part.id = "a-new".into();
+    document.parts.push(extra_part);
+    let mut extra_target = document.containers[0].clone();
+    extra_target.id = "a-new".into();
+    document.containers.push(extra_target);
+    session.rebind(Arc::new(document.clone()));
+    work(&mut session, 40);
+    assert!(session.held_rows().any(|row| row == &staged));
+    assert!(row(&session.live_rows(), "cube", 1).is_none());
+    assert!(row(&session.best_rows(), "cube", 1).is_none());
+    assert_eq!(row(&session.best_rows(), "cube", 0), Some(pin.clone()));
+    let target = Placement3d { container_id: "bin".into(), pose: Pose3d { x: 40.0, ..Pose3d::default() }, ..staged };
+    session.hold(vec![target.clone()]);
+    work(&mut session, 1);
+    assert!(session.held_rows().any(|row| row == &target));
+    assert!(row(&session.best_rows(), "cube", 1).is_none());
+    session.hold(Vec::new());
+    work(&mut session, 1);
+    assert!(session.held_rows().next().is_none());
+    assert_eq!(session.base().placements, vec![pin]);
+    assert!(session.best_rows().iter().all(|row| !row.container_id.is_empty()));
+}
+
+#[test]
+fn coalesced_staged_hold_cancels_to_solver_without_restoring_working_pose() {
+    let mut document = base();
+    let pin = Placement3d { part_id: "cube".into(), copy: 0, container_id: "bin".into(), pinned: true, ..Placement3d::default() };
+    document.placements.push(pin.clone());
+    let warm = Placement3d { part_id: "cube".into(), copy: 1, container_id: "bin".into(), pose: Pose3d { x: 60.0, ..Pose3d::default() }, ..Placement3d::default() };
+    let staged = Placement3d { container_id: String::new(), ..warm.clone() };
+    let target = Placement3d { pose: Pose3d { x: 40.0, ..Pose3d::default() }, ..warm.clone() };
+    let mut session = Nest3dNestSession::new(Arc::new(document.clone()), &[warm.clone()]);
+    session.hold(vec![staged]);
+    session.hold(vec![target.clone()]);
+    work(&mut session, 1);
+    assert!(session.held_rows().any(|row| row == &target));
+    session.hold(Vec::new());
+    work(&mut session, 1);
+    assert_eq!(session.base().placements, vec![pin]);
+    assert_ne!(row(&session.best_rows(), "cube", 1), Some(warm));
+}
+
+#[test]
+fn peer_commit_releases_staged_origin_hold_on_placement_and_problem_rebind() {
+    for change_problem in [false, true] {
+        let mut document = base();
+        let staged = Placement3d { part_id: "cube".into(), copy: 1, ..Placement3d::default() };
+        let target = Placement3d { container_id: "bin".into(), pose: Pose3d { x: 40.0, ..Pose3d::default() }, ..staged.clone() };
+        let mut session = start(&document);
+        session.hold(vec![staged]);
+        session.hold(vec![target.clone()]);
+        work(&mut session, 1);
+        assert!(session.held_rows().any(|row| row == &target));
+        let peer = Placement3d { pinned: true, ..target };
+        document.placements.push(peer.clone());
+        if change_problem { document.parts[0].quantity += 1; }
+        session.rebind(Arc::new(document.clone()));
+        work(&mut session, 1);
+        assert!(session.held_rows().next().is_none());
+        assert_eq!(row(&session.live_rows(), "cube", 1), Some(peer.clone()));
+        assert_eq!(row(&session.best_rows(), "cube", 1), Some(peer.clone()));
+        session.hold(Vec::new());
+        work(&mut session, 1);
+        assert_eq!(session.base().placements, vec![peer]);
+    }
+}
+
+#[test]
+fn peer_commit_before_coalesced_staged_hold_wins() {
+    let mut document = base();
+    let staged = Placement3d { part_id: "cube".into(), copy: 1, ..Placement3d::default() };
+    let target = Placement3d { container_id: "bin".into(), pose: Pose3d { x: 40.0, ..Pose3d::default() }, ..staged.clone() };
+    let peer = Placement3d { pinned: true, ..target.clone() };
+    let mut session = start(&document);
+    session.hold(vec![staged]);
+    session.hold(vec![target]);
+    document.placements.push(peer.clone());
+    session.rebind(Arc::new(document));
+    work(&mut session, 1);
+    assert!(session.held_rows().next().is_none());
+    assert_eq!(row(&session.live_rows(), "cube", 1), Some(peer.clone()));
+    assert_eq!(row(&session.best_rows(), "cube", 1), Some(peer));
+}
+
+#[test]
+fn a_preview_matches_the_authoritative_document_revision() {
+    let rows: Vec<serde_json::Value> = serde_json::from_str(include_str!("../🧫️fixtures/preview-revisions.json")).unwrap();
+    let revision = |value: &serde_json::Value| value.as_u64().map(|seed| [seed as u8; 32]);
+    for row in rows {
+        let source = revision(&row["source"]);
+        let current = revision(&row["current"]);
+        assert_eq!(super::preview_revision_matches(source, current), row["visible"].as_bool().unwrap());
+        let view = super::Nest3dRunView { source_revision: source, ..Default::default() };
+        let encoded = semio_framework_pack_json::to_json_string(&view);
+        let decoded: super::Nest3dRunView = semio_framework_pack_json::from_json_str(&encoded, semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
+        assert_eq!(decoded.source_revision, source);
+    }
+}
+
+#[test]
+fn a_waiting_pin_survives_drag_cancel_and_releases_into_the_active_solver() {
+    let mut document = base();
+    let reserved = key("cube", 1).pop().unwrap();
+    document.waiting_reservations.push(reserved.clone());
+    let mut session = start(&document);
+    work(&mut session, 40);
+    assert!(session.unplaced().contains(&reserved));
+    assert!(row(&session.live_rows(), "cube", 1).is_none());
+    assert!(row(&session.best_rows(), "cube", 1).is_none());
+
+    let staged = Placement3d { part_id: reserved.part_id.clone(), copy: reserved.copy, ..Placement3d::default() };
+    let dragged = Placement3d { container_id: "bin".into(), pose: Pose3d { x: 40.0, ..Pose3d::default() }, ..staged.clone() };
+    session.hold(vec![staged.clone()]);
+    session.hold(vec![dragged.clone()]);
+    work(&mut session, 1);
+    assert_eq!(row(&session.live_rows(), "cube", 1), Some(dragged.clone()));
+    assert!(row(&session.best_rows(), "cube", 1).is_none());
+    session.hold(Vec::new());
+    work(&mut session, 40);
+    assert!(session.unplaced().contains(&reserved));
+    assert!(row(&session.live_rows(), "cube", 1).is_none());
+
+    document.waiting_reservations.clear();
+    session.rebind(Arc::new(document.clone()));
+    work(&mut session, 200);
+    assert!(row(&session.best_rows(), "cube", 1).is_some());
+    session.hold(vec![dragged.clone()]);
+    work(&mut session, 1);
+    document.waiting_reservations.push(reserved);
+    session.rebind(Arc::new(document));
+    session.hold(vec![dragged.clone()]);
+    work(&mut session, 1);
+    assert!(session.held_rows().next().is_none());
+    assert!(row(&session.live_rows(), "cube", 1).is_none());
+    assert!(row(&session.best_rows(), "cube", 1).is_none());
+    session.hold(Vec::new());
+    session.hold(vec![staged]);
+    session.hold(vec![dragged.clone()]);
+    work(&mut session, 1);
+    assert_eq!(row(&session.live_rows(), "cube", 1), Some(dragged));
+}
+
+#[test]
+fn mounted_spatial_setup_yields_and_rebinds_live_inventory() {
+    let mut document = base();
+    let mut session = Nest3dNestSession::with_children_preparing(Arc::new(document.clone()), &[], None);
+    let initial = session.preparation_progress().unwrap();
+    assert_eq!(initial.0, 0);
+    assert!(session.step(&mut || true));
+    assert_eq!(session.preparation_progress().unwrap().0, 1);
+    document.parts[0].quantity += 1;
+    session.rebind(Arc::new(document.clone()));
+    assert!(session.step(&mut || true));
+    assert_eq!(session.preparation_progress(), Some((1, initial.1 + 1)));
+    assert!(!session.is_exhausted());
+    work(&mut session, 800);
+    assert!(session.preparation_progress().is_none());
+    assert!(session.best_rows().iter().all(|row| document.admits(row)));
+    let mut synchronous = start(&document);
+    work(&mut synchronous, 800);
+    assert_eq!(session.best_rows(), synchronous.best_rows());
 }

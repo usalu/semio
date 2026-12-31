@@ -1,0 +1,68 @@
+{
+  "cases": [
+    {
+      "field": "marginLeft",
+      "value": "8",
+      "before": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "after": [
+        8,
+        2,
+        3,
+        4
+      ]
+    },
+    {
+      "field": "marginRight",
+      "value": "8",
+      "before": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "after": [
+        1,
+        8,
+        3,
+        4
+      ]
+    },
+    {
+      "field": "marginTop",
+      "value": "8",
+      "before": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "after": [
+        1,
+        2,
+        8,
+        4
+      ]
+    },
+    {
+      "field": "marginBottom",
+      "value": "8",
+      "before": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "after": [
+        1,
+        2,
+        3,
+        8
+      ]
+    }
+  ]
+}

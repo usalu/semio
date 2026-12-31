@@ -1,0 +1,628 @@
+{
+  "$schema": "../../../../🧬️schema/🌱️habitat/🔣️.json",
+  "version": "semio.staffage-habitat/v1",
+  "habitat": {
+    "asset": "boxwood-ball",
+    "species": "Buxus sempervirens L.",
+    "family": "Buxaceae",
+    "habit": "evergreen",
+    "origin": {
+      "en": "Southern and western Europe, north-west Africa and south-west Asia; grown and clipped in gardens since antiquity.",
+      "de": "Süd- und Westeuropa, Nordwestafrika und Südwestasien; seit der Antike in Gärten gezogen und geschnitten."
+    },
+    "climate": {
+      "hardinessC": -28.9,
+      "chillDays": 0,
+      "coldestMonthC": 14,
+      "warmthK": 1000,
+      "warmestMonthC": [
+        15,
+        27.5
+      ],
+      "precipitationMm": [
+        500,
+        1800
+      ],
+      "limitC": -8
+    },
+    "site": {
+      "light": "sun-to-half-shade",
+      "moisture": "dry-to-fresh",
+      "soil": {
+        "en": "Well-drained, preferably calcareous loam",
+        "de": "Durchlässiger, gern kalkhaltiger Lehm"
+      },
+      "ph": [
+        5.5,
+        8
+      ],
+      "elevationM": [
+        0,
+        2000
+      ],
+      "spacingM": 0.8,
+      "notes": {
+        "en": "Clip in early summer; box blight and box-tree moth are the main threats.",
+        "de": "Im Frühsommer schneiden; Buchsbaum-Triebsterben und Buchsbaumzünsler sind die Hauptgefahren."
+      }
+    },
+    "regions": [
+      {
+        "id": "france-iberia",
+        "title": {
+          "en": "France and northern Iberia",
+          "de": "Frankreich und Nordiberien"
+        },
+        "kind": "native",
+        "ring": [
+          [
+            -5,
+            42.5
+          ],
+          [
+            -2,
+            43.3
+          ],
+          [
+            0,
+            45
+          ],
+          [
+            1,
+            47.5
+          ],
+          [
+            5,
+            49.5
+          ],
+          [
+            7.5,
+            49.8
+          ],
+          [
+            8,
+            47.5
+          ],
+          [
+            7,
+            45.5
+          ],
+          [
+            7.5,
+            43.8
+          ],
+          [
+            3,
+            42.5
+          ],
+          [
+            0,
+            40
+          ],
+          [
+            -3,
+            40
+          ]
+        ]
+      },
+      {
+        "id": "italy-balkans",
+        "title": {
+          "en": "Italy and the Balkans",
+          "de": "Italien und Balkan"
+        },
+        "kind": "native",
+        "ring": [
+          [
+            8,
+            44.5
+          ],
+          [
+            11,
+            44
+          ],
+          [
+            14,
+            41
+          ],
+          [
+            16,
+            42
+          ],
+          [
+            14,
+            45.5
+          ],
+          [
+            18,
+            43
+          ],
+          [
+            21,
+            40
+          ],
+          [
+            23,
+            41
+          ],
+          [
+            21,
+            43
+          ],
+          [
+            17,
+            45
+          ],
+          [
+            13,
+            46
+          ],
+          [
+            9,
+            45.8
+          ]
+        ]
+      },
+      {
+        "id": "atlas-asia-minor",
+        "title": {
+          "en": "Anatolia and the Caucasus",
+          "de": "Anatolien und Kaukasus"
+        },
+        "kind": "native",
+        "ring": [
+          [
+            29,
+            40
+          ],
+          [
+            35,
+            42
+          ],
+          [
+            42,
+            41.5
+          ],
+          [
+            48,
+            39
+          ],
+          [
+            52,
+            37
+          ],
+          [
+            50,
+            36.5
+          ],
+          [
+            44,
+            40
+          ],
+          [
+            36,
+            40
+          ],
+          [
+            30,
+            39.5
+          ]
+        ]
+      },
+      {
+        "id": "morocco",
+        "title": {
+          "en": "Northern Morocco",
+          "de": "Nordmarokko"
+        },
+        "kind": "native",
+        "ring": [
+          [
+            -6,
+            34
+          ],
+          [
+            -5.5,
+            35.5
+          ],
+          [
+            -3,
+            35.2
+          ],
+          [
+            -4,
+            33.8
+          ],
+          [
+            -5.5,
+            33
+          ]
+        ]
+      },
+      {
+        "id": "southern-england",
+        "title": {
+          "en": "Southern England",
+          "de": "Südengland"
+        },
+        "kind": "native",
+        "ring": [
+          [
+            -2.6,
+            51.3
+          ],
+          [
+            -1.5,
+            51.9
+          ],
+          [
+            -0.6,
+            51.9
+          ],
+          [
+            0.2,
+            51.3
+          ],
+          [
+            -0.5,
+            51.1
+          ],
+          [
+            -1.8,
+            51.0
+          ]
+        ]
+      },
+      {
+        "id": "europe-gardens",
+        "title": {
+          "en": "Gardens of Europe",
+          "de": "Gärten Europas"
+        },
+        "kind": "cultivated",
+        "ring": [
+          [
+            -9,
+            43
+          ],
+          [
+            -5,
+            48.5
+          ],
+          [
+            -10,
+            52
+          ],
+          [
+            -8,
+            57
+          ],
+          [
+            5,
+            61
+          ],
+          [
+            11,
+            64
+          ],
+          [
+            25,
+            62
+          ],
+          [
+            30,
+            56
+          ],
+          [
+            30,
+            48
+          ],
+          [
+            22,
+            45
+          ],
+          [
+            12,
+            44
+          ],
+          [
+            3,
+            42
+          ]
+        ]
+      },
+      {
+        "id": "north-america-east",
+        "title": {
+          "en": "Eastern North America",
+          "de": "Östliches Nordamerika"
+        },
+        "kind": "cultivated",
+        "ring": [
+          [
+            -95,
+            39
+          ],
+          [
+            -84,
+            37
+          ],
+          [
+            -75,
+            38
+          ],
+          [
+            -70,
+            42
+          ],
+          [
+            -66,
+            45
+          ],
+          [
+            -70,
+            47
+          ],
+          [
+            -80,
+            46
+          ],
+          [
+            -92,
+            47
+          ],
+          [
+            -96,
+            44
+          ]
+        ]
+      }
+    ],
+    "indoor": false,
+    "planting": [
+      {
+        "id": "container",
+        "title": {
+          "en": "Container planting",
+          "de": "Containerpflanzung"
+        },
+        "meanC": [
+          5,
+          22
+        ],
+        "depthM": 0.25
+      },
+      {
+        "id": "root-ball",
+        "title": {
+          "en": "Root-ball planting",
+          "de": "Ballenpflanzung"
+        },
+        "meanC": [
+          4,
+          18
+        ],
+        "depthM": 0.3
+      },
+      {
+        "id": "cutting",
+        "title": {
+          "en": "Semi-ripe cuttings",
+          "de": "Halbreife Stecklinge"
+        },
+        "meanC": [
+          10,
+          22
+        ],
+        "depthM": 0.05,
+        "stages": [
+          "capsules",
+          "full-foliage"
+        ]
+      }
+    ],
+    "calendar": [
+      {
+        "id": "winter-rest",
+        "title": {
+          "en": "Winter hue",
+          "de": "Winterfärbung"
+        },
+        "description": {
+          "en": "Small oval leaves 1 to 2.5 cm turn olive, bronze to orange-tinged on the exposed outside in frost and winter sun; tight round flower buds in the leaf axils.",
+          "de": "Die kleinen ovalen Blätter von 1 bis 2,5 cm färben sich außen bei Frost und Wintersonne oliv, bronze bis orange getönt; dichte runde Blütenknospen in den Blattachseln."
+        },
+        "all": [
+          {
+            "kind": "day-length",
+            "when": "below",
+            "hours": 10.5
+          },
+          {
+            "kind": "mean",
+            "when": "below",
+            "valueC": 8
+          }
+        ],
+        "latest": [
+          {
+            "kind": "day-length",
+            "when": "below",
+            "hours": 10.3
+          }
+        ]
+      },
+      {
+        "id": "flowering",
+        "title": {
+          "en": "Flowering",
+          "de": "Blüte"
+        },
+        "description": {
+          "en": "Inconspicuous yellow-green flower clusters 5 mm with protruding yellow anthers in the leaf axils; leaves green again.",
+          "de": "Unscheinbare gelbgrüne Blütenknäuel von 5 mm mit herausragenden gelben Staubbeuteln in den Blattachseln; Blätter wieder grün."
+        },
+        "all": [
+          {
+            "kind": "warmth",
+            "since": "winter-rest",
+            "baseC": 5,
+            "sumK": 80
+          },
+          {
+            "kind": "day-length",
+            "when": "above",
+            "hours": 11
+          }
+        ],
+        "latest": [
+          {
+            "kind": "after",
+            "since": "winter-rest",
+            "days": 170
+          },
+          {
+            "kind": "mean",
+            "when": "above",
+            "valueC": 8
+          }
+        ]
+      },
+      {
+        "id": "new-shoots",
+        "title": {
+          "en": "New shoots",
+          "de": "Neuaustrieb"
+        },
+        "description": {
+          "en": "Soft, very light green new shoots 2 to 8 cm stand out of the clipped surface and blur its outline.",
+          "de": "Weiche, sehr hellgrüne Neutriebe von 2 bis 8 cm ragen aus der Schnittfläche und verwischen den Umriss."
+        },
+        "all": [
+          {
+            "kind": "warmth",
+            "since": "flowering",
+            "baseC": 5,
+            "sumK": 150
+          },
+          {
+            "kind": "mean",
+            "when": "above",
+            "valueC": 10
+          }
+        ]
+      },
+      {
+        "id": "capsules",
+        "title": {
+          "en": "Clipped, seed capsules",
+          "de": "Geschnitten, mit Fruchtkapseln"
+        },
+        "description": {
+          "en": "Freshly clipped, crisp ball, a few cut leaves with brown edges; small three-horned capsules 8 mm, green turning brown, hidden near the surface.",
+          "de": "Frisch geschnittene, scharfe Kugel, einige angeschnittene Blätter mit braunen Rändern; kleine dreihörnige Kapseln von 8 mm, grün nach braun, nahe der Oberfläche."
+        },
+        "all": [
+          {
+            "kind": "warmth",
+            "since": "new-shoots",
+            "baseC": 5,
+            "sumK": 350
+          }
+        ]
+      },
+      {
+        "id": "full-foliage",
+        "title": {
+          "en": "Summer foliage",
+          "de": "Sommerlaub"
+        },
+        "description": {
+          "en": "Dense, glossy dark green leathery leaves in a closed clipped skin.",
+          "de": "Dichte, glänzend dunkelgrüne ledrige Blätter in einer geschlossenen Schnitthaut."
+        },
+        "all": [
+          {
+            "kind": "after",
+            "since": "capsules",
+            "days": 55
+          }
+        ]
+      }
+    ],
+    "authored": "full-foliage",
+    "steady": "full-foliage",
+    "observations": [
+      {
+        "station": "frankfurt-am-main",
+        "stage": "flowering",
+        "from": 60,
+        "to": 151,
+        "reference": "wikipedia-de"
+      },
+      {
+        "station": "zurich",
+        "stage": "flowering",
+        "from": 60,
+        "to": 151,
+        "reference": "wikipedia-de"
+      },
+      {
+        "station": "berlin",
+        "stage": "flowering",
+        "from": 60,
+        "to": 151,
+        "reference": "wikipedia-de"
+      }
+    ],
+    "source": "literature",
+    "estimates": [
+      "climate.chillDays",
+      "climate.warmthK",
+      "climate.precipitationMm",
+      "climate.limitC",
+      "site.light",
+      "site.moisture",
+      "site.soil",
+      "site.spacingM",
+      "site.notes",
+      "regions.europe-gardens",
+      "regions.north-america-east",
+      "planting",
+      "calendar",
+      "climate.coldestMonthC"
+    ],
+    "references": [
+      {
+        "id": "wikipedia-de",
+        "citation": "Wikipedia (German): Buchsbaum.",
+        "url": "https://de.wikipedia.org/wiki/Buchsbaum"
+      },
+      {
+        "id": "wikipedia-en",
+        "citation": "Wikipedia (English): Buxus sempervirens.",
+        "url": "https://en.wikipedia.org/wiki/Buxus_sempervirens"
+      },
+      {
+        "id": "ncsu-toolbox",
+        "citation": "North Carolina Extension Gardener Plant Toolbox: Buxus sempervirens. Hardiness: USDA zones 5a to 8b.",
+        "url": "https://plants.ces.ncsu.edu/plants/buxus-sempervirens/"
+      },
+      {
+        "id": "pfaf",
+        "citation": "Plants For A Future: Buxus sempervirens.",
+        "url": "https://pfaf.org/user/Plant.aspx?LatinName=Buxus+sempervirens"
+      },
+      {
+        "id": "ncsu-buxus",
+        "citation": "NC State Extension Gardener Plant Toolbox: Buxus sempervirens",
+        "url": "https://plants.ces.ncsu.edu/plants/buxus-sempervirens/"
+      },
+      {
+        "id": "wp-buxus",
+        "citation": "Wikipedia: Buxus sempervirens",
+        "url": "https://en.wikipedia.org/wiki/Buxus_sempervirens"
+      }
+    ]
+  }
+}

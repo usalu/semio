@@ -914,7 +914,7 @@ fn settle_taken(ctx: &mut BimDispatchCtx, doc: &ArtifactView<'_, ModelSnapshot>,
     step.mutations.extend(semio_s_artifact_bim_model_dispatch_context::editor::bim::gestures::session::joining(snapshot, &ctx.window_transient.entered_group, &step.mutations));
     if taken && addressed && (!motion || preview != ctx.window_transient.preview || gesture != ctx.window_transient.gesture || entered_group != ctx.window_transient.entered_group) {
         ctx.stepped = !motion;
-        ctx.transient_out = Some(BimWindowTransient { preview, pointer_generation: ctx.window_transient.pointer_generation + 1, engagement_input: ctx.window_transient.engagement_input.clone(), gesture, entered_group, step_generation: ctx.window_transient.step_generation, entry_generation: ctx.window_transient.entry_generation });
+        ctx.transient_out = Some(BimWindowTransient { preview, pointer_generation: ctx.window_transient.pointer_generation + 1, engagement_input: ctx.window_transient.engagement_input.clone(), gesture, entered_group, step_generation: ctx.window_transient.step_generation, entry_generation: ctx.window_transient.entry_generation, outline_anchor: ctx.window_transient.outline_anchor.clone(), outline_offset: ctx.window_transient.outline_offset, outline_generation: ctx.window_transient.outline_generation });
     }
     if !committed.is_empty() {
         committed.append(&mut step.mutations);

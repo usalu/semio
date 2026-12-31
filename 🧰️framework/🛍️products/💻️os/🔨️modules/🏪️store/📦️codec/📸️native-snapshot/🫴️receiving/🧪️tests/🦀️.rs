@@ -78,7 +78,59 @@ fn validated_snapshot_keeps_output_until_every_checkpoint_is_funded(){
  let law:serde_json::Value=serde_json::from_str(include_str!("../../../../../../../../🔨️modules/🎒️pack/🌱️value/🛬️decode/🫴️receiving/🧪️tests/🧫️fixtures/🔣️.json")).unwrap();let expected:OriginalRecord=serde_json::from_value(serde_json::json!({"text":law["text"],"items":law["items"]})).unwrap();let source=wire(&expected);let mut observer=|_|true;let mut native=NativeDecodeControl::new(64<<20,&mut observer);
  let(mut owner,_)=ValidatedSnapshotRecordReceiving::<OriginalRecord>::admit(&source,"test.original",PackLimits::default(),&native,stock(),checkpoint).unwrap().unwrap();let mut output=None;
  for turn in 0..100000{if owner.is_ready(){break}assert_eq!(owner.take_into(&mut output,stock()).unwrap(),Default::default());let(poll,born,released)=funded_invoked(stock(),|effect|semio_framework_trace_memory_testing::observe_backing(||owner.step_poll(&source,&mut native,4096,effect)));let progress=match poll{RetainedWorkPoll::Complete(turn)=>turn.result.unwrap(),RetainedWorkPoll::Pending{..}=>Default::default()};assert_eq!((born,released),(progress.retained_capacity_bytes,progress.released_bytes));assert!(turn<99999)}
- assert_eq!(owner.position,2);owner.take_into(&mut output,stock()).unwrap();assert_eq!(output.as_ref(),Some(&expected));while !owner.terminal_is_empty(){let poll=funded_invoked(stock(),|effect|owner.close_poll(4096,effect));if let RetainedWorkPoll::Complete(turn)=poll{turn.result.unwrap();}}retire(output.take().unwrap(),stock());
+ assert_eq!(owner.policy.position,2);owner.take_into(&mut output,stock()).unwrap();assert_eq!(output.as_ref(),Some(&expected));while !owner.terminal_is_empty(){let poll=funded_invoked(stock(),|effect|owner.close_poll(4096,effect));if let RetainedWorkPoll::Complete(turn)=poll{turn.result.unwrap();}}retire(output.take().unwrap(),stock());
+}
+
+struct CountValidation { target: usize, position: usize, verified: bool, closed: bool }
+impl SnapshotValidationPolicy<OriginalRecord> for CountValidation {
+ type Config = usize;
+ fn empty(target:usize)->Self{Self{target,position:0,verified:false,closed:false}}
+ fn demands(&self,_:&OriginalRecord,_:usize)->Result<RetirementDemand,ValueError>{Ok(RetirementDemand{depth:1,..Default::default()})}
+ fn select_advance(&self,_:&OriginalRecord,_:usize,_:u64)->Result<OwnedAdvanceSelection,ValueError>{Ok(OwnedAdvanceSelection::Local{work:1})}
+ fn step_local(&mut self,_:&OriginalRecord,_:usize,effect:&mut RetainedAllocationEffect<'_>)->RetainedWorkPoll<RetainedCloneProgress,OriginalReceivingPrimary>{
+  if effect.grant().maximum_items==0||effect.grant().maximum_depth==0||effect.maximum_work_units()==0{return RetainedWorkPoll::Complete(RetainedWorkOutcome{result:Ok(Default::default()),work:0})}
+  let result=perform(effect,1).map(|()|{self.position+=1;self.verified=self.position==self.target;RetainedCloneProgress{copied_items:1,..Default::default()}}).map_err(Into::into);
+  RetainedWorkPoll::Complete(RetainedWorkOutcome{result,work:effect.performed_work()})
+ }
+ fn is_verified(&self)->bool{self.verified}
+ fn close_demands(&self,_:usize)->Result<RetirementDemand,ValueError>{Ok(if self.closed{Default::default()}else{RetirementDemand{depth:1,..Default::default()}})}
+ fn close_work_demand(&self,_:usize)->Result<u64,ValueError>{Ok(u64::from(!self.closed))}
+ fn close_step(&mut self,effect:&mut RetainedAllocationEffect<'_>)->OriginalRetirementPoll{
+  if self.closed{return RetainedWorkPoll::Complete(RetainedWorkOutcome{result:Ok(RetainedCloneStep::Complete(Default::default())),work:0})}
+  if effect.grant().maximum_items==0||effect.grant().maximum_depth==0||effect.maximum_work_units()==0{return RetainedWorkPoll::Complete(RetainedWorkOutcome{result:Ok(RetainedCloneStep::Progress(Default::default())),work:0})}
+  let result=perform(effect,1).map(|()|{self.closed=true;RetainedCloneStep::Complete(RetainedCloneProgress{copied_items:1,..Default::default()})}).map_err(Into::into);
+  RetainedWorkPoll::Complete(RetainedWorkOutcome{result,work:effect.performed_work()})
+ }
+ fn terminal_is_empty(&self)->bool{self.closed}
+}
+
+#[test]
+fn stateful_validation_waits_for_paid_policy_retirement_and_closes_cancelled_frontiers(){
+ let rows:serde_json::Value=serde_json::from_str(include_str!("🧫️fixtures/stateful-validation.json")).unwrap();
+ for row in rows.as_array().unwrap(){let target=row["steps"].as_u64().unwrap()as usize;let expected:OriginalRecord=serde_json::from_value(row["record"].clone()).unwrap();let source=wire(&expected);
+  for cut in [0,1,7,usize::MAX]{let mut observer=|_|true;let mut native=NativeDecodeControl::new(64<<20,&mut observer);let(mut owner,_)=StatefulValidatedSnapshotRecordReceiving::<OriginalRecord,CountValidation>::admit(&source,"test.original",PackLimits::default(),&native,stock(),target).unwrap().unwrap();let mut output=None;
+   for _ in 0..cut.min(100000){if owner.is_ready(){break}let denied=RetainedCloneGrant{maximum_items:0,..stock()};let before=owner.policy.position;let(poll,born,released)=funded_invoked(denied,|effect|semio_framework_trace_memory_testing::observe_backing(||owner.step_poll(&source,&mut native,4096,effect)));assert!(matches!(poll,RetainedWorkPoll::Complete(RetainedWorkOutcome{result:Ok(progress),work:0})if progress==Default::default()));assert_eq!((born,released),(0,0));assert_eq!(owner.policy.position,before);
+    let(poll,born,released)=funded_invoked(stock(),|effect|semio_framework_trace_memory_testing::observe_backing(||owner.step_poll(&source,&mut native,4096,effect)));let progress=match poll{RetainedWorkPoll::Complete(turn)=>turn.result.unwrap(),RetainedWorkPoll::Pending{..}=>Default::default()};assert_eq!((born,released),(progress.retained_capacity_bytes,progress.released_bytes));if owner.policy.verified&&!owner.policy.closed{assert!(!owner.is_ready());assert_eq!(owner.take_into(&mut output,stock()).unwrap(),Default::default())}
+   }
+   if cut==usize::MAX{assert!(owner.is_ready());owner.take_into(&mut output,stock()).unwrap();assert_eq!(output.as_ref(),Some(&expected))}
+   while !owner.terminal_is_empty(){let poll=funded_invoked(stock(),|effect|owner.close_poll(4096,effect));if let RetainedWorkPoll::Complete(turn)=poll{turn.result.unwrap();}}
+   if let Some(output)=output.take(){retire(output,stock())}
+  }
+ }
+}
+
+#[test]
+fn stateful_validation_box_birth_and_early_cancel_are_funded(){
+ let source=wire(&OriginalRecord{text:"box".into(),items:Vec::new()});let mut observer=|_|true;let mut native=NativeDecodeControl::new(64<<20,&mut observer);
+ let demand=StatefulValidatedSnapshotRecordReceiving::<OriginalRecord,CountValidation>::box_birth_demand();
+ let denied=RetainedCloneGrant{maximum_capacity_bytes:demand.capacity_bytes-1,..stock()};
+ let(turn,born,released)=funded_invoked(denied,|effect|semio_framework_trace_memory_testing::observe_backing(||StatefulValidatedSnapshotRecordReceiving::<OriginalRecord,CountValidation>::admit_box(&source,"test.original",PackLimits::default(),&native,effect,3)));
+ assert!(turn.result.unwrap().is_none());assert_eq!((born,released),(0,0));
+ let(turn,born,released)=funded_invoked(stock(),|effect|semio_framework_trace_memory_testing::observe_backing(||StatefulValidatedSnapshotRecordReceiving::<OriginalRecord,CountValidation>::admit_box(&source,"test.original",PackLimits::default(),&native,effect,3)));
+ let(mut owner,progress)=turn.result.unwrap().unwrap();assert_eq!((born,released),(progress.retained_capacity_bytes,progress.released_bytes));
+ for _ in 0..7{let poll=funded_invoked(stock(),|effect|owner.step_poll(&source,&mut native,4096,effect));if let RetainedWorkPoll::Complete(turn)=poll{turn.result.unwrap();}}
+ while !owner.terminal_is_empty(){let poll=funded_invoked(stock(),|effect|owner.close_poll(4096,effect));if let RetainedWorkPoll::Complete(turn)=poll{turn.result.unwrap();}}
+ let(progress,born,released)=funded_invoked(stock(),|effect|semio_framework_trace_memory_testing::observe_backing(||{assert!(effect.performed(1).unwrap());drop(owner);RetainedCloneProgress{copied_items:1,released_bytes:demand.capacity_bytes,..Default::default()}}));assert_eq!((born,released),(progress.retained_capacity_bytes,progress.released_bytes));
 }
 #[test]
 fn validated_snapshot_box_birth_denial_and_release_match_real_backing(){
@@ -87,7 +139,7 @@ fn validated_snapshot_box_birth_denial_and_release_match_real_backing(){
  let(turn,born,released)=funded_invoked(denied,|effect|semio_framework_trace_memory_testing::observe_backing(||ValidatedSnapshotRecordReceiving::<OriginalRecord>::admit_box(&source,"test.original",PackLimits::default(),&native,effect,checkpoint)));assert!(turn.result.unwrap().is_none());assert_eq!((born,released),(0,0));
  let(turn,born,released)=funded_invoked(stock(),|effect|semio_framework_trace_memory_testing::observe_backing(||ValidatedSnapshotRecordReceiving::<OriginalRecord>::admit_box(&source,"test.original",PackLimits::default(),&native,effect,checkpoint)));let(mut owner,progress)=turn.result.unwrap().unwrap();assert_eq!((born,released),(progress.retained_capacity_bytes,progress.released_bytes));assert!(progress.fits(stock()));
  for turn in 0..100000{if owner.is_ready(){break}let poll=funded_invoked(stock(),|effect|owner.step_poll(&source,&mut native,4096,effect));if let RetainedWorkPoll::Complete(turn)=poll{turn.result.unwrap();}assert!(turn<99999)}
- assert_eq!(owner.position,2);
+ assert_eq!(owner.policy.position,2);
  while !owner.terminal_is_empty(){let poll=funded_invoked(stock(),|effect|owner.close_poll(4096,effect));if let RetainedWorkPoll::Complete(turn)=poll{turn.result.unwrap();}}
  let(progress,born,released)=funded_invoked(stock(),|effect|semio_framework_trace_memory_testing::observe_backing(||{assert!(effect.performed(1).unwrap());drop(owner);RetainedCloneProgress{copied_items:1,released_bytes:demand.capacity_bytes,..Default::default()}}));assert_eq!((born,released),(progress.retained_capacity_bytes,progress.released_bytes));
 }

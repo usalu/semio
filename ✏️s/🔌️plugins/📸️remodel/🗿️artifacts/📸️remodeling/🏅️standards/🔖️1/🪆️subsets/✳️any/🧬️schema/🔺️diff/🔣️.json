@@ -129,6 +129,28 @@
         }
       ],
       "x-semio-state": "artifact"
+    },
+    "thumbnailBindings": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/RemodelingThumbnailBindingsDelta"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "x-semio-state": "artifact"
+    },
+    "componentAssembly": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/RemodelingAssignedComponentAssembly"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "x-semio-state": "artifact"
     }
   },
   "$defs": {
@@ -1186,6 +1208,132 @@
           "anyOf": [
             {
               "$ref": "https://json.schemas.assets.semio-tech.com/s/remodel/remodeling/artifact.json#/$defs/RegionBox"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "RemodelingThumbnailBindingEntry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "key",
+        "binding"
+      ],
+      "properties": {
+        "key": {
+          "type": "string"
+        },
+        "binding": {
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/remodel/remodeling/artifact.json#/$defs/ThumbnailBinding"
+        }
+      },
+      "title": "RemodelingThumbnailBindingEntry"
+    },
+    "RemodelingThumbnailBindingRow": {
+      "title": "RemodelingThumbnailBindingRow",
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "row",
+            "entity"
+          ],
+          "properties": {
+            "row": {
+              "const": "insert"
+            },
+            "entity": {
+              "$ref": "#/$defs/RemodelingThumbnailBindingEntry"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "row",
+            "entity"
+          ],
+          "properties": {
+            "row": {
+              "const": "replace"
+            },
+            "entity": {
+              "$ref": "#/$defs/RemodelingThumbnailBindingEntry"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "row",
+            "key"
+          ],
+          "properties": {
+            "row": {
+              "const": "remove"
+            },
+            "key": {
+              "type": "string"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "row",
+            "key",
+            "patch"
+          ],
+          "properties": {
+            "row": {
+              "const": "patch"
+            },
+            "key": {
+              "type": "string"
+            },
+            "patch": {
+              "$ref": "#/$defs/RemodelingNoPatch"
+            }
+          }
+        }
+      ]
+    },
+    "RemodelingThumbnailBindingsDelta": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "rows"
+      ],
+      "properties": {
+        "rows": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/RemodelingThumbnailBindingRow"
+          }
+        }
+      },
+      "title": "RemodelingThumbnailBindingsDelta"
+    },
+    "RemodelingAssignedComponentAssembly": {
+      "type": "object",
+      "title": "RemodelingAssignedComponentAssembly",
+      "additionalProperties": false,
+      "required": [
+        "value"
+      ],
+      "properties": {
+        "value": {
+          "anyOf": [
+            {
+              "$ref": "https://json.schemas.assets.semio-tech.com/s/remodel/remodeling/artifact.json#/$defs/RemodelingComponentAssembly"
             },
             {
               "type": "null"

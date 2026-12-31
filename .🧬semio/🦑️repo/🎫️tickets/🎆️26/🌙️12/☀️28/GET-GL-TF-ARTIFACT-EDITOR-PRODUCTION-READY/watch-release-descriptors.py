@@ -33,14 +33,47 @@ def completed(log):
     return False
 
 
+def describe(ticket, workspace, log):
+    """🏗️ Runs one canonical descriptor producer into a new log and returns its exit status."""
+    environment = {
+        **os.environ,
+        "SEMIO_LANGUAGE": "en",
+        "SEMIO_WORKSPACE_ROOT": str(workspace),
+        "SEMIO_HOST_CAPACITY_PRIORITY": "interactive",
+    }
+    try:
+        output = log.open("x", encoding="utf-8")
+    except FileExistsError as error:
+        raise SystemExit(f"Descriptor log already exists: {log}") from error
+    with output:
+        subprocess.run(
+            ["repo", "tools", "exec", "--light", "bun", "--",
+             ticket / "verify-store-replay-closure.ts", "--descriptors-only"],
+            cwd=workspace, env=environment, check=True,
+        )
+        print(f"Building release descriptors into {log}", flush=True)
+        return subprocess.run(
+            ["repo", "./📜️script.ts", "dev", "browser-describe", "stdio-mesh", "stdio"],
+            cwd=workspace, env=environment, stdout=output, stderr=subprocess.STDOUT,
+        ).returncode
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("log", type=Path)
     parser.add_argument("--seconds", type=int, default=1800)
-    parser.add_argument("--check", action="store_true")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--check", action="store_true")
+    mode.add_argument("--describe", action="store_true", help="Run the descriptor producer into a new log before continuing")
     parser.add_argument("--checkout", type=Path)
     args = parser.parse_args()
     log = args.log.resolve()
+    ticket = Path(__file__).resolve().parent
+    workspace = next(parent.parent for parent in ticket.parents if parent.name == ".🧬semio")
+    if args.describe:
+        producer_status = describe(ticket, workspace, log)
+        if producer_status:
+            return producer_status
     deadline = time.monotonic() + args.seconds
     while not completed(log):
         remaining = deadline - time.monotonic()
@@ -51,7 +84,6 @@ def main():
     print("Release descriptor completion verified.", flush=True)
     if args.check:
         return 0
-    ticket = Path(__file__).resolve().parent
     environment = {**os.environ, "SEMIO_GLTF_DESCRIPTOR_LOG": str(log)}
     result = subprocess.call(["zsh", ticket / "build-candidate.sh"], env=environment)
     if result or args.checkout is None:
@@ -62,7 +94,6 @@ def main():
     if not re.fullmatch(r"[a-f0-9]{64}", digest):
         raise SystemExit("Pages smoke verification did not provide a receipt digest.")
     checkout = args.checkout.resolve(strict=True)
-    workspace = next(parent.parent for parent in ticket.parents if parent.name == ".🧬semio")
     site = "./🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🌐️site/📜️script.ts"
     promote = ["repo", site, "promote", "--candidate", generated / "c",
                "--receipt-sha256", digest, "--destination", checkout]

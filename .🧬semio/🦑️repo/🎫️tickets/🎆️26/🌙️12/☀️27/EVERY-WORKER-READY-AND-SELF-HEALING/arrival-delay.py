@@ -20,7 +20,7 @@ slots={};[slots.setdefault(int((t-C[0][0])/((C[-1][0]-C[0][0]+1)/N)),(t,p,s)) fo
 def ask(m):
     try:o=subprocess.run(['repo','fleet','mesh','call','g1-'+m,'read','--json','--language=en','--input=-'],input=json.dumps({'paths':[p for _,p,_ in P]},ensure_ascii=False).encode(),capture_output=True,timeout=80,cwd='/Users/ueli/Documents/semio').stdout.decode(errors='replace');r=json.JSONDecoder().raw_decode(o[o.index('{"ok"'):])[0]['result'];return r['rows'] if len(r['rows'])==len(P) else 'incomplete'
     except Exception as e:return type(e).__name__
-with ThreadPoolExecutor(4) as x:
+with ThreadPoolExecutor(int(os.environ.get("ASK_AT_ONCE","4"))) as x:
     for m,R in zip(M,x.map(ask,M)):
         if isinstance(R,str):print(m,R);continue
         d=[];no=[]

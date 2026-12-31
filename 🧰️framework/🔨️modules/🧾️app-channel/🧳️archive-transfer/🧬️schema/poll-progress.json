@@ -1,0 +1,1 @@
+{"type":"object","required":["initialCompleted","advancedCompleted","total","refusalDelayMs"],"properties":{"initialCompleted":{"type":"integer"},"advancedCompleted":{"type":"integer"},"total":{"type":"integer"},"refusalDelayMs":{"type":"integer"}},"additionalProperties":false}

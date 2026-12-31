@@ -33,6 +33,15 @@ test("real browser port observes, interacts, chooses, downloads and aborts", asy
       expect(census.digest).toBe(createHash("sha256").update(JSON.stringify(Array(65).fill("many"))).digest("hex"));
       await ui.click("#click");
       expect((await ui.observe("#click", []))[0]?.text).toBe("clicked");
+      await page.locator("#key").evaluate((element: HTMLInputElement) => { element.addEventListener("blur", () => { element.dataset.blurred = "true"; }); });
+      await ui.fill("#key", "owner input");
+      expect(await ui.inputValue("#key")).toBe("owner input");
+      await ui.blur("#key");
+      expect(await page.locator("#key").getAttribute("data-blurred")).toBe("true");
+      await expect(ui.fill("#key", "x".repeat(8193))).rejects.toThrow("bound");
+      await page.locator("#key").evaluate((element: HTMLInputElement) => { element.value = "x".repeat(8193); });
+      await expect(ui.inputValue("#key")).rejects.toThrow("bound");
+      await expect(ui.inputValue(".duplicate")).rejects.toThrow("exactly one");
       await ui.press("#key", "A");
       await page.locator("#file").evaluate((element: HTMLInputElement) => {
         element.addEventListener("cancel", event => { element.dataset.cancelled = String(event.isTrusted); }, { once: true });
@@ -68,11 +77,12 @@ test("real browser port observes, interacts, chooses, downloads and aborts", asy
       await expect(ui.observe("#click", Array(17).fill("id"))).rejects.toThrow("bound");
       await expect(ui.chooseFiles("#file", ["relative"])).rejects.toThrow("bound");
       await expect(ui.chooseFiles("#file", [])).rejects.toThrow("bound");
-      const pending = ui.click("#absent");
+      const pending = ui.fill("#absent", "cancelled");
       setTimeout(() => controller.abort(new Error("cancelled")), 50);
       await expect(pending).rejects.toThrow("cancelled");
       await owner.finish();
       expect(() => ui.observe("#click", [])).toThrow("closed");
+      expect(() => ui.inputValue("#key")).toThrow("closed");
       const baseline = browser.contexts().length;
       let created = 0;
       const failingBrowser = new Proxy(browser, { get(target, key) {

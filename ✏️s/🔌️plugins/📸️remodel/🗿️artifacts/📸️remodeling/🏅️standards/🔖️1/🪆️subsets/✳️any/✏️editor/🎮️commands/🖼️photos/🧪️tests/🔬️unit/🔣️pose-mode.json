@@ -1,0 +1,12 @@
+[
+  {
+    "mode": "initialize",
+    "before": false,
+    "after": true
+  },
+  {
+    "mode": "clear",
+    "before": true,
+    "after": false
+  }
+]

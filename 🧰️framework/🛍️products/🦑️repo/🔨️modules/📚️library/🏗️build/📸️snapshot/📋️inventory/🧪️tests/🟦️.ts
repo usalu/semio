@@ -1,6 +1,6 @@
 import {expect,test} from "bun:test";
 import {chmod,lstat,mkdir,mkdtemp,readFile,rm,symlink,writeFile} from "node:fs/promises";
-import {writeFileSync} from "node:fs";
+import {rmSync,writeFileSync} from "node:fs";
 import {dirname,join} from "node:path";
 import {fileURLToPath} from "node:url";
 import Ajv from "ajv";
@@ -57,6 +57,9 @@ test("native source inventory preserves exact closure and raw bigint lstat ident
  const native=await snapshotNativeFingerprintsV1(request,undefined,undefined,worker);
  const javascript=new Map(Array.from(snapshotEnumerateV1(root,fixture.heavyMembers,limits),([path,stat])=>[path,snapshotFingerprintV1(stat)]));
  expect(native).toEqual(javascript);
+ expect(native!.has("src/🟦️.tsx")).toBe(true);
+ expect(native!.has("src/.🟦️.tsx.set-1798657703509-000000-g1-m21")).toBe(false);
+ expect(native!.has("src/.authored.set-1798657703509-000000-G1")).toBe(true);
  expect(await snapshotNativeFingerprintsV1(request,undefined,undefined,join(root,"missing-worker"))).toBeUndefined();
  await expect(snapshotNativeFingerprintsV1(request,AbortSignal.abort(Error("cancel before birth")),undefined,worker)).rejects.toThrow("cancel before birth");
  expect([...native!.keys()].sort()).toEqual(expected.map((row:string[])=>row[0]).sort());
@@ -73,7 +76,7 @@ test("capture uses native observations through retry, warm verification and canc
   const request={root,lane:"fixture"},ports={base,heavyMembers:fixture.heavyMembers,link:async()=>{},sleep:async()=>{}};
   let attempts=0;
   const first=await snapshotCaptureV1(request,{...ports,beforeRound(round){rounds.push(round);},afterCopy(copied){
-   if(rounds.length===1&&copied==="src/nested/data"&&++attempts===1)writeFileSync(path,"edited during clone");
+   if(rounds.length===1&&copied==="src/nested/data"&&++attempts===1){rmSync(join(root,"src/.🟦️.tsx.set-1798657703509-000000-g1-m21"));writeFileSync(path,"edited during clone");}
   }},limits);
   expect(attempts).toBe(2);
   expect(first.consistent).toBe(true);

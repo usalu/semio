@@ -8,5 +8,6 @@
     {"name": "a timeout that fired late then a miss leaves no marker", "outcomes": ["stalled", "miss"]},
     {"name": "a timeout that fired late then a silent server marks the breaker", "outcomes": ["stalled", "timeout"]},
     {"name": "a timeout that fired late then a refused connection marks the breaker", "outcomes": ["stalled", "network"]}
-  ]
+  ],
+  "competingProbe": {"marker": "original-breaker", "requests": 1, "result": "down"}
 }

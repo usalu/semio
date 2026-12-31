@@ -1,0 +1,7 @@
+# Browser crash-recovery replacement creation
+
+The live ShellHost library-mode recovery route called the removed raw Store `create` method. The ordinary browser library owns document identity creation, Web Locks, custody reservation, and publication. Recovery now invokes that same library create operation and writes the next startup intent only after it succeeds. It preserves the original document schema, original head and proven checkpoint. The narrow recovery read port also explicitly requires the backup operation it uses to export saved work.
+
+The real Store-backed replacement fixture failed at `held.create is not a function` in `20261230T073614444Z-30116-jmyqe3`. An independent SQLite implementation agreed on retaining the source and creating a blank second entry in the same schema in `20261230T073632595Z-31841-bfjtd6`. The repaired mounted recovery and replacement suites passed 24/24 in `20261230T073753350Z-38892-6szhfd`. Nineteen related direct recovery laws passed in `20261230T073824196Z-41622-i6k6yk`.
+
+The mounted suite initially could not load an unrelated missing World3d skin-influence module. It was restored exclusively from two identical authorized shared-replica responses. See [the source closure record](c07-live-source-missing-imports-2026-12-30.md). The mounted checks use jsdom and real production Store and Library owners with a simulated lock provider. A packed Pages build is still pending.

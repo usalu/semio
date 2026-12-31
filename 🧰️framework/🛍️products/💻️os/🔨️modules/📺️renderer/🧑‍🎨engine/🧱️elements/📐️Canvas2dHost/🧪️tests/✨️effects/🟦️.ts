@@ -6,6 +6,7 @@ import recoveryCase from "./recovery-case.json";
 import effectRemoval from "./effect-removal.json";
 import surfaceBudget from "./surface-budget.json";
 import retainedBounds from "./retained-content-bounds.json";
+import offscreenRetention from "./offscreen-retention.json";
 import { CanvasEffectCache, effectFilter, EFFECT_SETTLE_MILLISECONDS, surfaceEffect, type EffectView } from "../../🎨️paint/✨️effects/🟦️.ts";
 import { canvasContentBox, createRetainedCanvasContentBox, paintCompositedLayers, type CanvasSceneNode } from "../../🎨️paint/🟦️.ts";
 
@@ -246,4 +247,62 @@ it("cancels a pending exact effect outside the viewport and keeps finished work"
     expect(cache.runs, row.name).toBe(row.runs);
     expect(refined, row.name).toHaveBeenCalledTimes(row.completed);
   }
+});
+
+it("evicts the oldest offscreen bitmap under pressure and keeps the recent and visible scopes", () => {
+  const [width, height] = offscreenRetention.viewport as [number, number];
+  using db = new DatabaseSync(":memory:");
+  const count = db.prepare("SELECT ?1 * ?2 AS pixels, 2 * ?1 * ?2 AS two_bitmaps").get(width, height)!;
+  expect(Number(count.pixels)).toBeLessThan(offscreenRetention.maximumOffscreenPixels);
+  expect(Number(count.two_bitmaps)).toBeGreaterThan(offscreenRetention.maximumOffscreenPixels);
+  const root = surface(width, height);
+  const cache = new CanvasEffectCache(() => surface(), () => undefined);
+  const layers: CanvasSceneNode[] = offscreenRetention.scopes.map(({ id, x }) => ({
+    groups: [{ id, opacity: 1, blendMode: "normal", effect: { blur: 0 } }],
+    segments: [{ kind: "move", to: [x, 0] }, { kind: "line", to: [x + width, height] }],
+  }));
+  try {
+    const bitmaps = new Map<string, HTMLCanvasElement>();
+    const show = vi.spyOn(cache, "show");
+    for (const { id, runs, retired } of offscreenRetention.visits) {
+      const { x } = offscreenRetention.scopes.find(scope => scope.id === id)!;
+      root.setTransform(1, 0, 0, 1, -x, 0);
+      paintCompositedLayers(root, layers, () => {}, () => surface(), { cache, draft: false, stamp: "" });
+      const result = show.mock.results.findLast((result, index) => show.mock.calls[index]?.[0] === id && result.type === "return");
+      bitmaps.set(id, result!.value.bitmap);
+      expect(cache.runs, id).toBe(runs);
+      if (retired) {
+        const bitmap = bitmaps.get(retired)!;
+        expect([bitmap.width, bitmap.height]).toEqual([0, 0]);
+      }
+    }
+  } finally { cache.clear(); }
+});
+
+for (const row of effectRemoval.nestedOffscreen) it(`pauses a nested filter after panning away: ${row.name}`, () => {
+  vi.useFakeTimers();
+  const root = surface(effectRemoval.width, effectRemoval.height), refined = vi.fn();
+  let allocated = 0;
+  const cache = new CanvasEffectCache(() => surface(0, 0, ++allocated % 5 !== 3 && !row.softwareParent), refined);
+  const a = square(10, "a"), outer = square(10, "outer").groups![0]!;
+  const layer = { ...a, groups: [outer, ...a.groups!] };
+  const pass = { cache, draft: false, stamp: "", contentBounds: (): EffectView["view"] => [0, 0, effectRemoval.width, effectRemoval.height] };
+  const paint = (pan: number) => {
+    root.setTransform(1, 0, 0, 1, pan, 0);
+    paintCompositedLayers(root, [layer], () => {}, () => surface(), pass);
+  };
+  try {
+    paint(0);
+    expect(cache.runs).toBe(row.runsBeforeReturn);
+    expect(vi.getTimerCount()).toBe(row.pending);
+    paint(1000);
+    expect(vi.getTimerCount()).toBe(0);
+    vi.runAllTimers();
+    expect(refined).not.toHaveBeenCalled();
+    paint(0);
+    expect(cache.runs).toBe(row.runsAfterReturn);
+    expect(vi.getTimerCount()).toBe(row.pending);
+    vi.runAllTimers();
+    expect(refined).toHaveBeenCalled();
+  } finally { cache.clear(); }
 });

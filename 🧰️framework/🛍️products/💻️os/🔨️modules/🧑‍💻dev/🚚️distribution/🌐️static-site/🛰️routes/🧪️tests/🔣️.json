@@ -1,0 +1,8 @@
+{
+  "file": "/r/0123456789ab/core.wasm",
+  "content": "forms component",
+  "cacheAccess": "Storage access refused",
+  "malformedEscape": "/assets/unfinished%",
+  "encodedFile": "/r/0123456789ab/caf%C3%A9%25.wasm",
+  "cancellations": ["request", "consumer"]
+}

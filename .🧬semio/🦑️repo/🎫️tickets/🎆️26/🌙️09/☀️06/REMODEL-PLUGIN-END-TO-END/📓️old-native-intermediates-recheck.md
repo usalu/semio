@@ -1,0 +1,3 @@
+# Old native intermediate recheck
+
+Read-only exact-path observation of `~/.rb/t/native/b`. Following the earlier guarded `release/build` removals recorded in `📓️28-exact-remodel-release-admission.md` and `📓️exact-cargo-lane-eligibility.md`, host `release` and `wasm32-wasip2/release` each contain only an incremental directory and `.cargo-build-lock`. Bounded `du -sk` returned 0 KiB for each incremental directory. There is no 0.8–1 GiB candidate in these inspected intermediates, so holder/lock eligibility and APFS physical return were not asserted. The sibling `~/.rb/t/native/t` raw fallback was not inspected or touched. No deletion, lock acquisition or build was performed.

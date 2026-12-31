@@ -27,11 +27,5 @@ for s in(signal.SIGTERM,signal.SIGKILL):
 def left():
     t=subprocess.run(['/bin/ps','-axo','pid=,command=','-E'],capture_output=True,text=True).stdout
     return [int(x.split()[0]) for x in t.splitlines() if 'HOME='+B+'/home' in x and int(x.split()[0])!=os.getpid()]
-for s in(signal.SIGTERM,signal.SIGKILL):
-    for q in left():
-        print('left its group, ended:',q,flush=True)
-        try:os.kill(q,s)
-        except ProcessLookupError:pass
-    time.sleep(1)
-print('still running from the trial:',left(),flush=True);sys.exit(r)
+print('left its group, not ended (look at each, then end exactly that number):',left(),flush=True);sys.exit(r)
 P

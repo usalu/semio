@@ -1,22 +1,19 @@
 //! 🪺️ The nest tool as the editor knows it: the run definition, its start effect and the preview a run publishes. The run job itself is installed behind [`build_retargetable_tool_run_job`].
 
-#[path = "🏃️job/🦀️.rs"]
-pub mod job;
-#[path = "🧠️session/🦀️.rs"]
-pub mod session;
+pub use semio_s_artifact_nest_2d_run::nest::{active_kind, job, run_view_for_revision, session, Nest2dRunView, RunKind, CURVE_FILL_TOOL_ID, REASON_LAYOUT_TOO_LARGE, SHEET_FILL_TOOL_ID, TOOL_ID};
 
 use crate::editor::nest2d::config::Nest2dConfig;
 use crate::editor::nest2d::modes::edit::windows;
 use crate::editor::nest2d::Nest2dEditor;
-use crate::inferences::Nest2dViolation;
-use crate::schema::snapshot::Nest2dInstanceKey;
-use crate::{Nest2dMutation, Nest2dPlacement, Nest2dSnapshot};
-use semio_framework_tool_run::{JobKindId, ToolRunCounterDefinition, ToolRunDefinition, ToolRunRebasePolicy, ToolRunReconfigurePolicy, ToolRunSettingsReads, ToolRunStageDefinition, ToolRunState, ToolRunTraceKind};
+use crate::{Nest2dMutation, Nest2dSnapshot};
+use semio_framework_tool_run::{JobKindId, ToolRunCounterDefinition, ToolRunDefinition, ToolRunReasonDefinition, ToolRunRebasePolicy, ToolRunReconfigurePolicy, ToolRunSettingsReads, ToolRunStageDefinition, ToolRunTraceKind, ToolRunVerdict};
 use semio_plugin::{ArtifactApp, EditorApp, Fault, ToolDefinition, ToolRunJob, ToolRunJobPurpose, ToolRunJobRequest, ToolRunRetargetableJob};
 use semio_ui_locale::LocalizedLabel;
 
-/// 🛠️ The tool id.
-pub const TOOL_ID: &str = "nest";
+const SHEET_FILL_JOB_KIND: &str = "s.nest.nest2d.fill-sheet.run";
+const SHEET_FILL_REVALIDATE_JOB_KIND: &str = "s.nest.nest2d.fill-sheet.revalidate";
+const CURVE_FILL_JOB_KIND: &str = "s.nest.nest2d.fill-curve.run";
+const CURVE_FILL_REVALIDATE_JOB_KIND: &str = "s.nest.nest2d.fill-curve.revalidate";
 /// 🏃️ The job kind that constructs and improves a layout.
 pub const RUN_JOB_KIND: &str = "s.nest.nest2d.nest.run";
 /// 🔁️ The job kind that checks a preview against a newer document.
@@ -31,7 +28,35 @@ pub type RunJob = dyn ToolRunRetargetableJob<Nest2dConfig, Nest2dSnapshot, Nest2
 
 /// 🧱️ The toolbar entry with its run.
 pub fn definition() -> ToolDefinition {
-    ToolDefinition { run: Some(run_definition()), ..semio_framework_async::poll::resolve_ready(ToolDefinition::new(TOOL_ID, LocalizedLabel::native("Nest", "Verschachteln"), "play")) }
+    let mut run = run_definition();
+    run.stages.push(ToolRunStageDefinition { id: "prepare".into(), label: LocalizedLabel::native("Preparing shapes", "Formen vorbereiten") });
+    run.stages.push(ToolRunStageDefinition { id: "warm".into(), label: LocalizedLabel::native("Preparing placements", "Platzierungen vorbereiten") });
+    ToolDefinition { run: Some(run), ..semio_framework_async::poll::resolve_ready(ToolDefinition::new(TOOL_ID, LocalizedLabel::native("Nest", "Verschachteln"), "play")) }
+}
+
+/// 📏️ Progressive curve fill using the regular layout and report surfaces.
+pub fn curve_fill_definition() -> ToolDefinition {
+    let mut run = ToolRunDefinition {
+        run_job: JobKindId::new(CURVE_FILL_JOB_KIND),
+        revalidate_job: Some(JobKindId::new(CURVE_FILL_REVALIDATE_JOB_KIND)),
+        ..run_definition()
+    };
+    run.stages[2] = ToolRunStageDefinition { id: "curve-ready".into(), label: LocalizedLabel::native("Curve ready", "Kurve bereit") };
+    run.stages.push(ToolRunStageDefinition { id: "prepare".into(), label: LocalizedLabel::native("Preparing curve", "Kurve vorbereiten") });
+    run.stages.push(ToolRunStageDefinition { id: "warm".into(), label: LocalizedLabel::native("Preparing placements", "Platzierungen vorbereiten") });
+    ToolDefinition { run: Some(run), ..semio_framework_async::poll::resolve_ready(ToolDefinition::new(CURVE_FILL_TOOL_ID, LocalizedLabel::native("Fill Curve", "Kurve füllen"), "play")) }
+}
+
+/// 📐️ Progressive sheet fill with automatic guarded publication.
+pub fn sheet_fill_definition() -> ToolDefinition {
+    let mut run = ToolRunDefinition {
+        run_job: JobKindId::new(SHEET_FILL_JOB_KIND),
+        revalidate_job: Some(JobKindId::new(SHEET_FILL_REVALIDATE_JOB_KIND)),
+        finalization: semio_framework_tool_run::ToolRunFinalization::Automatic,
+        ..run_definition()
+    };
+    run.stages.push(ToolRunStageDefinition { id: "prepare".into(), label: LocalizedLabel::native("Preparing placements", "Platzierungen vorbereiten") });
+    ToolDefinition { run: Some(run), ..semio_framework_async::poll::resolve_ready(ToolDefinition::new(SHEET_FILL_TOOL_ID, LocalizedLabel::native("Fill Sheets", "Platten füllen"), "play")) }
 }
 
 /// ⏯️ A mutating run: document edits are revalidated and changed settings resume it.
@@ -39,12 +64,14 @@ pub fn run_definition() -> ToolRunDefinition {
     ToolRunDefinition {
         receiving: semio_framework_tool_run::ToolRunReceivingLimits::REPORTS,
         mutating: true,
+        finalization: Default::default(),
+        surface: Default::default(),
         rebase: ToolRunRebasePolicy::Revalidate,
         reconfigure: ToolRunReconfigurePolicy::Resume,
         unit: LocalizedLabel::native("work units", "Arbeitseinheiten"),
         stages: STAGES.iter().map(|(id, en, de)| ToolRunStageDefinition { id: (*id).into(), label: LocalizedLabel::native(en, de) }).collect(),
         counters: COUNTERS.iter().map(|(id, en, de)| ToolRunCounterDefinition { id: (*id).into(), label: LocalizedLabel::native(en, de) }).collect(),
-        reasons: Vec::new(),
+        reasons: vec![ToolRunReasonDefinition { code: REASON_LAYOUT_TOO_LARGE, id: "layout-operation-too-large".into(), verdict: ToolRunVerdict::Danger, template: LocalizedLabel::native("A placement is too large to publish.", "Eine Platzierung ist zu groß zum Veröffentlichen.") }],
         trace: ToolRunTraceKind::None,
         run_job: JobKindId::new(RUN_JOB_KIND),
         revalidate_job: Some(JobKindId::new(REVALIDATE_JOB_KIND)),
@@ -56,59 +83,86 @@ pub fn run_definition() -> ToolRunDefinition {
 
 /// ▶️ The effect that starts a run in a window.
 pub fn start_effect(window_id: &str) -> semio_framework::kernel::Effect {
+    start(window_id, TOOL_ID)
+}
+
+/// ▶️ Starts the curve fill run in the current window.
+pub fn start_curve_fill(window_id: &str) -> semio_framework::kernel::Effect {
+    start(window_id, CURVE_FILL_TOOL_ID)
+}
+
+/// ▶️ Starts the sheet fill run in the current window.
+pub fn start_sheet_fill(window_id: &str) -> semio_framework::kernel::Effect {
+    start(window_id, SHEET_FILL_TOOL_ID)
+}
+
+fn start(window_id: &str, tool_id: &str) -> semio_framework::kernel::Effect {
     semio_framework::kernel::Effect::DispatchAction {
         req: semio_plugin::RequestId(semio_framework_job::allocate_operation_id().0),
         action: semio_framework_tool_run::TOOL_RUN_START_ACTION_ID.into(),
-        args: Some(semio_framework::dsl_value!({semio_framework_tool_run::TOOL_RUN_ARG_TOOL_ID: TOOL_ID, semio_framework_tool_run::TOOL_RUN_ARG_WINDOW_ID: window_id})),
+        args: Some(semio_framework::dsl_value!({semio_framework_tool_run::TOOL_RUN_ARG_TOOL_ID: tool_id, semio_framework_tool_run::TOOL_RUN_ARG_WINDOW_ID: window_id})),
         delay_ms: 0,
     }
 }
 
-/// 👁️ What a run publishes per tick as camelCase JSON: the layout being worked on and the best one so far. Amendments keep it valid, so it is not tied to the base revision.
-#[derive(Clone, Debug, Default, PartialEq, semio_framework_value_derive::ToValue, semio_framework_value_derive::FromValue)]
-#[value(rename_all = "camelCase", default)]
-pub struct Nest2dRunView {
-    pub phase: String,
-    pub live: Vec<Nest2dPlacement>,
-    pub best: Vec<Nest2dPlacement>,
-    pub placed: u32,
-    pub unplaced: u32,
-    pub utilisation: f64,
-    pub iterations: u64,
-    pub history: Vec<f64>,
-    pub used_stock: u32,
-    pub used_length: f64,
-    pub work_units: u64,
-    pub unplaced_keys: Vec<Nest2dInstanceKey>,
-    pub overlapping: Vec<Nest2dInstanceKey>,
-    pub conflicts: Vec<Nest2dViolation>,
-    pub refusal: Option<String>,
-}
-
-/// 👁️ The preview of the nest run shown by a window, if one is running or finished and not yet dismissed.
-pub fn run_view(run: Option<semio_plugin::OriginalToolRunView<'_>>) -> Option<Nest2dRunView> {
-    let run = run.filter(|run| run.tool_id == TOOL_ID && run.state != ToolRunState::Finalized)?;
-    let mut text = String::new();
-    std::io::Read::read_to_string(&mut run.payload?.reader()?, &mut text).ok()?;
-    semio_framework_pack_json::from_json_str(&text, semio_framework_pack_json::JsonMemberPolicy::Reject).ok()
-}
-
 /// 🏃️ The resident run job of the nest tool; the framework retargets it on edits instead of restarting it.
 pub fn build_retargetable_tool_run_job(request: ToolRunJobRequest<'_, EditorApp<Nest2dEditor>>) -> Result<Option<Box<dyn ToolRunRetargetableJob<<EditorApp<Nest2dEditor> as ArtifactApp>::Config, Nest2dSnapshot, Nest2dMutation>>>, Fault> {
-    if request.tool_id != TOOL_ID || request.purpose != ToolRunJobPurpose::Run {
-        return Ok(None);
+    if request.purpose != ToolRunJobPurpose::Run { return Ok(None); }
+    if request.tool_id == SHEET_FILL_TOOL_ID {
+        if request.snapshot.rules.linear.is_some() {
+            return Err(Fault::from("Sheet fill requires sheet nesting mode. / Das Füllen von Platten erfordert den Flächenmodus."));
+        }
+        return Ok(Some(Box::new(job::SheetFillRunJob::new(request.identity, request.snapshot, request.port, request.provisional))));
     }
-    Ok(Some(Box::new(job::Nest2dNestRunJob::new(request.identity, request.snapshot, request.port, request.provisional))))
+    if request.tool_id != TOOL_ID && request.tool_id != CURVE_FILL_TOOL_ID { return Ok(None); }
+    let job = if request.tool_id == CURVE_FILL_TOOL_ID {
+        if request.snapshot.rules.linear.is_none() {
+            return Err(Fault::from("Curve fill requires a target curve. / Zum Füllen ist eine Zielkurve erforderlich."));
+        }
+        job::Nest2dNestRunJob::with_fill(request.identity, request.snapshot, request.port, request.provisional)
+    } else {
+        job::Nest2dNestRunJob::new(request.identity, request.snapshot, request.port, request.provisional)
+    };
+    Ok(Some(Box::new(job)))
 }
 
 /// 🔍️ The job that checks the published layout against the committed head before it is accepted.
 pub fn build_tool_run_job(request: ToolRunJobRequest<'_, EditorApp<Nest2dEditor>>) -> Result<Option<ToolRunJob>, Fault> {
-    if request.tool_id != TOOL_ID || request.purpose != ToolRunJobPurpose::Revalidate {
-        return Ok(None);
+    if request.purpose != ToolRunJobPurpose::Revalidate { return Ok(None); }
+    if request.tool_id == SHEET_FILL_TOOL_ID {
+        return Ok(Some(Box::new(job::Nest2dNestRevalidateJob::with_sheet_fill(request.identity, request.snapshot, request.provisional))));
     }
-    Ok(Some(Box::new(job::Nest2dNestRevalidateJob::new(request.identity, request.snapshot, request.provisional))))
+    if request.tool_id != TOOL_ID && request.tool_id != CURVE_FILL_TOOL_ID { return Ok(None); }
+    let job = if request.tool_id == CURVE_FILL_TOOL_ID {
+        job::Nest2dNestRevalidateJob::with_fill(request.identity, request.snapshot, request.provisional)
+    } else {
+        job::Nest2dNestRevalidateJob::new(request.identity, request.snapshot, request.provisional)
+    };
+    Ok(Some(Box::new(job)))
 }
 
+
 #[cfg(test)]
-#[path = "🧪️tests/🔬️unit/🦀️.rs"]
-mod tests;
+mod registration_tests {
+    #[test]
+    fn curve_fill_ready_does_not_relabel_sheet_compression() {
+        use semio_ui_locale::{Locale, Terminology};
+        let fixture: serde_json::Value = serde_json::from_str(include_str!("🧪️tests/🧫️fixtures/curve-fill-stage.json")).unwrap();
+        let index = fixture["stage"].as_u64().unwrap() as usize;
+        let fill = super::curve_fill_definition().run.unwrap();
+        let sheet = super::definition().run.unwrap();
+        for (stage, key) in [(&fill.stages[index], "curve"), (&sheet.stages[index], "sheet")] {
+            assert_eq!(stage.id, fixture[key]["id"].as_str().unwrap());
+            for (locale, lang) in [(Locale::En, "en"), (Locale::De, "de")] {
+                assert_eq!(stage.label.resolve(Terminology::Native, locale).to_string(), fixture[key][lang].as_str().unwrap());
+            }
+        }
+    }
+
+    #[test]
+    fn run_updates_every_editor_window() {
+        use super::*;
+        assert_eq!(run_definition().windows, [windows::layout::WINDOW, windows::parts::WINDOW, windows::stock::WINDOW, windows::report::WINDOW]);
+        assert_eq!(run_definition().reason(REASON_LAYOUT_TOO_LARGE).unwrap().id, "layout-operation-too-large");
+    }
+}

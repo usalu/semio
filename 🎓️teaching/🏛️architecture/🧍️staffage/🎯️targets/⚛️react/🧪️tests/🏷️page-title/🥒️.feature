@@ -19,3 +19,8 @@ Feature: The title of a page names the page
     Given the archive is mounted on a root element
     When the address changes from a category to an asset
     Then the title a browser reports changes to the name of the asset
+
+  Scenario: The season and the language compose one title
+    Given a plant page with a place and a day
+    When the reader switches the language
+    Then the whole title, season first, is in the new language and nothing of the old one remains

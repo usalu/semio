@@ -1,0 +1,7 @@
+# Cargo membership heal provenance
+
+The message comes from `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🗂️workspaces/📖️texts/🔣️.json:285`, emitted by `🗂️workspaces/🦀️cargo/🟦️.ts:620–649`. The logged count is the pre-publication findings array length. The default report logs only the count, so it cannot identify the two historical findings after the manifest has been rewritten.
+
+The owner discovers Cargo workspace scopes and derives membership from admitted manifests on disk. Its typed findings include missing or dangling members, ordering, exclusions, and duplicate ownership or names. For healable findings it rewrites canonical members and exclusions with concurrent source checks and an atomic rename; some findings are refused. Explicit package invocations can narrow owner selection to local dependency closure; otherwise selected and relevant nested owners are included.
+
+The message is emitted for every healed owner, but its apparent claim that *that owner's* lock was refreshed is only true when the owner equals the selected invocation workspace: lines 642–645 condition the refresh on that equality. Separately, `refreshCargoLockBeforeAdmissionV1` at lines 606–612 refreshes the selected workspace's lock. Thus an invocation selecting Hub can write its lock as part of this preparation; the Remodel membership message alone neither identifies the selected workspace nor proves who replaced Hub's lock at 06:49. The source supports a possible route, not a provenance conclusion. No mutation, full journal scan, or build was performed.

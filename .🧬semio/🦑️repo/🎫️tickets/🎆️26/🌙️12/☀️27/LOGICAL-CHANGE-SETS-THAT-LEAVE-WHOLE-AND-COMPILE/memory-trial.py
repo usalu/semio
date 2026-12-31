@@ -27,11 +27,11 @@ done=subprocess.run([B,'--language=en','replica','join','--group','g1','--origin
 if done.returncode:sys.exit(f'join failed: {done.stdout[-500:]}{done.stderr[-500:]}')
 log=open(f'{S}/daemon.log','w')
 daemon=subprocess.Popen([B,'--language=en','replica','run','--worktree',f'{S}/tree','--store',f'{S}/store'],env=env,cwd=S,stdout=log,stderr=subprocess.STDOUT,start_new_session=True)
-resident=lambda:int(subprocess.run(['/bin/ps','-o','rss=','-p',str(daemon.pid)],capture_output=True,text=True).stdout.strip() or 0)//1024
+exec(open(os.path.dirname(os.path.abspath(__file__))+'/resident.py',encoding='utf8').read())
 peak=0;begun=time.time();marks={};walked=None
 try:
  while daemon.poll() is None:
-  now=resident();peak=max(peak,now);age=time.time()-begun
+  now=resident(daemon.pid);peak=max(peak,now);age=time.time()-begun
   if age>=60 and 'after the start' not in marks:marks['after the start']=now
   if walked is None and ('"daemon.walk"' in open(f'{S}/daemon.log',errors='replace').read() or age>3600):walked=time.time();marks['after one full walk' if age<=3600 else 'after one hour without a finished walk']=now
   if walked and time.time()-walked>=idle:marks[f'after {idle//60} idle minutes']=now;break

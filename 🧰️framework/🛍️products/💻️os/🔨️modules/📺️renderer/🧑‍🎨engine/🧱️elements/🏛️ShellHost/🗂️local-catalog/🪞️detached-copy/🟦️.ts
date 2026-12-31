@@ -3,7 +3,7 @@ import { encodeDocumentArchiveBytes, type AppDocumentIdentity, type DocumentArch
 
 export type DocumentHolderEntryV1 = Readonly<{ plugin: unknown; documentId: string; session: Readonly<{ instanceId: number }> }>;
 export type DetachedArchivePluginV1 = Readonly<{
-  readAppDocumentArchive?: (instanceId: number) => Promise<DocumentArchivePack>;
+  readAppDocumentArchive?: (instanceId: number, signal?: AbortSignal) => Promise<DocumentArchivePack>;
   readAppDocumentIdentity?: (instanceId: number) => Promise<Pick<AppDocumentIdentity, "app_instance_id" | "parent_document_id">>;
 }>;
 
@@ -14,11 +14,24 @@ export function documentHeldByAnotherInstanceV1(sessions: Iterable<DocumentHolde
 }
 
 /** 📖️ The instance's own archive bytes, or `null` when its identity changed while the archive was read. */
-export async function readDetachedDocumentArchiveV1(plugin: DetachedArchivePluginV1, instanceId: number, documentId: string): Promise<Uint8Array | null> {
+export async function readDetachedDocumentArchiveV1(plugin: DetachedArchivePluginV1, instanceId: number, documentId: string, signal: AbortSignal, current: () => boolean): Promise<Uint8Array | null> {
   const { readAppDocumentArchive, readAppDocumentIdentity } = plugin;
   if (!readAppDocumentArchive || !readAppDocumentIdentity) throw new Error("document-backbone.archive-reader-unavailable");
-  const owned = async (): Promise<boolean> => (await readAppDocumentIdentity(instanceId)).parent_document_id === documentId;
+  const held = (): boolean => !signal.aborted && current();
+  const owned = async (): Promise<boolean> => {
+    if (!held()) return false;
+    try {
+      const identity = await readAppDocumentIdentity(instanceId);
+      return held() && identity.app_instance_id === instanceId && identity.parent_document_id === documentId;
+    } catch (error) {
+      if (!held()) return false;
+      throw error;
+    }
+  };
   if (!(await owned())) return null;
-  const archive = encodeDocumentArchiveBytes(await readAppDocumentArchive(instanceId));
-  return (await owned()) ? archive : null;
+  const archive = await readAppDocumentArchive(instanceId, signal).catch(async (error: unknown) => {
+    if (await owned()) throw error;
+    return null;
+  });
+  return archive !== null && (await owned()) ? encodeDocumentArchiveBytes(archive) : null;
 }

@@ -1,0 +1,55 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "array",
+  "minItems": 1,
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "label",
+      "type",
+      "value",
+      "unit",
+      "related",
+      "admitted",
+      "name"
+    ],
+    "properties": {
+      "label": {
+        "type": "string",
+        "minLength": 1
+      },
+      "type": {
+        "enum": [
+          "IFCLABEL",
+          "IFCTEXT",
+          "IFCLENGTHMEASURE",
+          "IFCBOOLEAN"
+        ]
+      },
+      "value": {
+        "type": "string",
+        "minLength": 1
+      },
+      "unit": {
+        "enum": [
+          "$",
+          "#1302"
+        ]
+      },
+      "related": {
+        "enum": [
+          "#219",
+          "#219,#217"
+        ]
+      },
+      "admitted": {
+        "type": "boolean"
+      },
+      "name": {
+        "type": "string",
+        "minLength": 1
+      }
+    }
+  }
+}

@@ -1,0 +1,7 @@
+# Component headroom ledger observation
+
+At 06:10:35 UTC the managed image's `/Volumes/SemioBuild/state/b/r/m/u/h` directory had a waiting Remodel row `component/e44f721ee7ef` (PID 43731, requested 7,469,770,095 bytes) and one running `component/5f4a73c6b3bb` row (PID 42851, reserved 6,629,504,233 bytes). A bounded process-tree observation found the first under the Remodel browser-site owner and the second under a separate live Nest browser-site owner. The 5.8 GiB reported as still expected is the ledger's linearly declining reservation estimate over a 30-minute ramp, not observed remaining writes. Ledger state and process liveness are point-in-time observations.
+
+Read-only selected-lane advisory returned `eligible` at 06:11:15 for our older `q267af9`, `pe416cd`, and `p5b7b89` lanes. The two component lanes had last recorded sizes 669 and 879 bytes. Descriptor lane `q267af9` was used by cancelled run 294; current run 301 has since built the same descriptor in `q548805` and published it. Its last owner-recorded size at 05:56:11 was 2,926,216,678 bytes; APFS physical return is unproved. Current Remodel and Nest lanes, current descriptor and peer data were not touched.
+
+The exact advisory is `repo tools exec --light bun -- <unit-cache/📜️script.ts> --semio-unit-cache plan --root /Volumes/SemioBuild/state/b/r/m/u --lane q267af9`; the selected-lane collector uses the same arguments with `gc` instead of `plan`, with owner guards rechecked under its claim. No collection, process change or credential inspection was made by this audit.

@@ -1,0 +1,933 @@
+{
+  "$schema": "../../../../🧬️schema/🌱️habitat/🔣️.json",
+  "version": "semio.staffage-habitat/v1",
+  "habitat": {
+    "asset": "japanese-cherry",
+    "species": "Prunus serrulata 'Kanzan'",
+    "family": "Rosaceae",
+    "habit": "deciduous",
+    "origin": {
+      "en": "A Japanese garden cultivar of the Sato-zakura group, grafted; it has no wild range. Introduced to Europe and North America around 1900.",
+      "de": "Eine japanische Gartensorte der Sato-zakura-Gruppe, veredelt; ohne natürliches Areal. Um 1900 nach Europa und Nordamerika eingeführt."
+    },
+    "climate": {
+      "hardinessC": -28.9,
+      "chillDays": 0,
+      "coldestMonthC": 12.5,
+      "warmthK": 1500,
+      "warmestMonthC": [
+        15,
+        27.5
+      ],
+      "precipitationMm": [
+        500,
+        2500
+      ],
+      "limitC": -2
+    },
+    "site": {
+      "light": "full-sun",
+      "moisture": "fresh",
+      "soil": {
+        "en": "Deep, humus-rich, well-drained loam",
+        "de": "Tiefgründiger, humoser, durchlässiger Lehm"
+      },
+      "ph": [
+        5.5,
+        7.5
+      ],
+      "elevationM": [
+        0,
+        1200
+      ],
+      "spacingM": 8,
+      "notes": {
+        "en": "Intolerant of waterlogging and heavy pruning; give the broad vase crown room.",
+        "de": "Verträgt weder Staunässe noch starken Schnitt; die breite Trichterkrone braucht Platz."
+      }
+    },
+    "regions": [
+      {
+        "id": "japan-main",
+        "title": {
+          "en": "Japan (region of origin, cultivated)",
+          "de": "Japan (Herkunftsgebiet, kultiviert)"
+        },
+        "kind": "cultivated",
+        "ring": [
+          [
+            130.2,
+            31.3
+          ],
+          [
+            131.5,
+            31.4
+          ],
+          [
+            132,
+            33
+          ],
+          [
+            134.7,
+            33.5
+          ],
+          [
+            136.8,
+            34.3
+          ],
+          [
+            139.8,
+            34.9
+          ],
+          [
+            140.9,
+            35.7
+          ],
+          [
+            141.1,
+            38.3
+          ],
+          [
+            142,
+            39.6
+          ],
+          [
+            141.4,
+            41.4
+          ],
+          [
+            140.2,
+            41.2
+          ],
+          [
+            139.8,
+            39.8
+          ],
+          [
+            138.5,
+            37.2
+          ],
+          [
+            136.8,
+            37.4
+          ],
+          [
+            135.9,
+            35.7
+          ],
+          [
+            133,
+            35.6
+          ],
+          [
+            130.9,
+            34.3
+          ],
+          [
+            129.8,
+            33.2
+          ]
+        ]
+      },
+      {
+        "id": "hokkaido",
+        "title": {
+          "en": "Southern Hokkaido",
+          "de": "Südliches Hokkaido"
+        },
+        "kind": "cultivated",
+        "ring": [
+          [
+            139.8,
+            42.2
+          ],
+          [
+            140.2,
+            41.4
+          ],
+          [
+            141,
+            41.8
+          ],
+          [
+            141.6,
+            42.6
+          ],
+          [
+            143.3,
+            42
+          ],
+          [
+            145.5,
+            43.2
+          ],
+          [
+            144.5,
+            44
+          ],
+          [
+            142.5,
+            43.8
+          ],
+          [
+            141.7,
+            43.6
+          ],
+          [
+            141.3,
+            43.2
+          ],
+          [
+            140.4,
+            43.3
+          ],
+          [
+            139.9,
+            42.7
+          ]
+        ]
+      },
+      {
+        "id": "korea",
+        "title": {
+          "en": "Korea",
+          "de": "Korea"
+        },
+        "kind": "cultivated",
+        "ring": [
+          [
+            126.3,
+            34.4
+          ],
+          [
+            127.7,
+            34.6
+          ],
+          [
+            129.1,
+            35.1
+          ],
+          [
+            129.4,
+            36
+          ],
+          [
+            129.4,
+            37.2
+          ],
+          [
+            128.4,
+            38.5
+          ],
+          [
+            127,
+            38.2
+          ],
+          [
+            126.1,
+            37.7
+          ],
+          [
+            126.6,
+            37
+          ],
+          [
+            126.2,
+            36.6
+          ],
+          [
+            126.7,
+            35.9
+          ],
+          [
+            126.3,
+            35.2
+          ]
+        ]
+      },
+      {
+        "id": "eastern-china",
+        "title": {
+          "en": "Eastern China",
+          "de": "Ostchina"
+        },
+        "kind": "cultivated",
+        "ring": [
+          [
+            108,
+            30
+          ],
+          [
+            113,
+            28
+          ],
+          [
+            118,
+            27.5
+          ],
+          [
+            120.5,
+            28.5
+          ],
+          [
+            122,
+            30.5
+          ],
+          [
+            121,
+            32
+          ],
+          [
+            119.3,
+            34.8
+          ],
+          [
+            120.5,
+            36
+          ],
+          [
+            122.5,
+            37.3
+          ],
+          [
+            119,
+            37.3
+          ],
+          [
+            118,
+            39
+          ],
+          [
+            112,
+            38.5
+          ],
+          [
+            108,
+            34.5
+          ]
+        ]
+      },
+      {
+        "id": "europe",
+        "title": {
+          "en": "Temperate Europe",
+          "de": "Gemäßigtes Europa"
+        },
+        "kind": "cultivated",
+        "ring": [
+          [
+            -9,
+            43
+          ],
+          [
+            -1.5,
+            43.5
+          ],
+          [
+            -4.5,
+            48.5
+          ],
+          [
+            -5.5,
+            50
+          ],
+          [
+            -10,
+            52
+          ],
+          [
+            -6,
+            57
+          ],
+          [
+            1.7,
+            52.5
+          ],
+          [
+            8,
+            55
+          ],
+          [
+            11,
+            59.5
+          ],
+          [
+            18,
+            59.5
+          ],
+          [
+            30,
+            56
+          ],
+          [
+            30,
+            47
+          ],
+          [
+            26,
+            44
+          ],
+          [
+            14,
+            45
+          ],
+          [
+            7,
+            44
+          ],
+          [
+            3,
+            43
+          ],
+          [
+            -2,
+            39
+          ],
+          [
+            -9,
+            39
+          ]
+        ]
+      },
+      {
+        "id": "eastern-north-america",
+        "title": {
+          "en": "Eastern North America",
+          "de": "Östliches Nordamerika"
+        },
+        "kind": "cultivated",
+        "ring": [
+          [
+            -95,
+            35
+          ],
+          [
+            -84,
+            33
+          ],
+          [
+            -76,
+            35
+          ],
+          [
+            -74,
+            40
+          ],
+          [
+            -70,
+            42
+          ],
+          [
+            -66,
+            45
+          ],
+          [
+            -71,
+            46.5
+          ],
+          [
+            -79,
+            44
+          ],
+          [
+            -83,
+            45
+          ],
+          [
+            -90,
+            44
+          ],
+          [
+            -96,
+            42
+          ],
+          [
+            -97,
+            37
+          ]
+        ]
+      },
+      {
+        "id": "pacific-northwest",
+        "title": {
+          "en": "Pacific coast of North America",
+          "de": "Pazifikküste Nordamerikas"
+        },
+        "kind": "cultivated",
+        "ring": [
+          [
+            -123.5,
+            37
+          ],
+          [
+            -121,
+            37
+          ],
+          [
+            -121,
+            42
+          ],
+          [
+            -121,
+            47
+          ],
+          [
+            -121.5,
+            49.5
+          ],
+          [
+            -125,
+            50.5
+          ],
+          [
+            -128,
+            50.5
+          ],
+          [
+            -125,
+            48.5
+          ],
+          [
+            -124,
+            46
+          ],
+          [
+            -124.3,
+            43
+          ],
+          [
+            -124,
+            40
+          ],
+          [
+            -122.8,
+            38
+          ]
+        ]
+      },
+      {
+        "id": "new-zealand",
+        "title": {
+          "en": "New Zealand",
+          "de": "Neuseeland"
+        },
+        "kind": "cultivated",
+        "ring": [
+          [
+            166.5,
+            -46
+          ],
+          [
+            168.5,
+            -46.6
+          ],
+          [
+            171,
+            -45
+          ],
+          [
+            173,
+            -43.5
+          ],
+          [
+            174.5,
+            -41.5
+          ],
+          [
+            176.8,
+            -39.8
+          ],
+          [
+            178,
+            -38
+          ],
+          [
+            176,
+            -37.5
+          ],
+          [
+            173.5,
+            -35
+          ],
+          [
+            174.5,
+            -39
+          ],
+          [
+            172.5,
+            -40.6
+          ],
+          [
+            170,
+            -43
+          ]
+        ]
+      },
+      {
+        "id": "southeast-australia",
+        "title": {
+          "en": "Southeastern Australia",
+          "de": "Südostaustralien"
+        },
+        "kind": "cultivated",
+        "ring": [
+          [
+            141,
+            -38
+          ],
+          [
+            146,
+            -39
+          ],
+          [
+            147,
+            -43.5
+          ],
+          [
+            148.3,
+            -41
+          ],
+          [
+            150,
+            -37.5
+          ],
+          [
+            151.5,
+            -33
+          ],
+          [
+            150,
+            -30
+          ],
+          [
+            148,
+            -33
+          ],
+          [
+            146,
+            -36
+          ],
+          [
+            143,
+            -36
+          ],
+          [
+            141,
+            -36.5
+          ],
+          [
+            140.5,
+            -37.5
+          ]
+        ]
+      }
+    ],
+    "indoor": false,
+    "planting": [
+      {
+        "id": "bare-root",
+        "title": {
+          "en": "Bare-root tree",
+          "de": "Wurzelnackte Pflanze"
+        },
+        "meanC": [
+          0,
+          12
+        ],
+        "stages": [
+          "leaf-fall",
+          "dormant"
+        ],
+        "depthM": 0.3
+      },
+      {
+        "id": "root-ball",
+        "title": {
+          "en": "Balled and burlapped tree",
+          "de": "Ballenware"
+        },
+        "meanC": [
+          1,
+          15
+        ],
+        "stages": [
+          "leaf-fall",
+          "dormant",
+          "bud-swell"
+        ],
+        "depthM": 0.5
+      },
+      {
+        "id": "container",
+        "title": {
+          "en": "Container-grown tree",
+          "de": "Containerpflanze"
+        },
+        "meanC": [
+          5,
+          20
+        ],
+        "depthM": 0.4
+      }
+    ],
+    "calendar": [
+      {
+        "id": "dormant",
+        "title": {
+          "en": "Winter rest",
+          "de": "Winterruhe"
+        },
+        "description": {
+          "en": "Bare vase crown of stiffly ascending branches, glossy red-brown bark with horizontal lenticel bands; pointed brown buds 4–6 mm, clustered on short spurs; graft swelling below the fork.",
+          "de": "Kahle Trichterkrone aus steif aufstrebenden Ästen, glänzend rotbraune Rinde mit quer verlaufenden Korkporen; spitze braune Knospen 4–6 mm, gehäuft an Kurztrieben; Veredelungswulst unter der Gabelung."
+        },
+        "all": [
+          {
+            "kind": "after",
+            "since": "leaf-fall",
+            "days": 15
+          }
+        ]
+      },
+      {
+        "id": "bud-swell",
+        "title": {
+          "en": "Buds swelling",
+          "de": "Knospenschwellen"
+        },
+        "description": {
+          "en": "Fat flower buds 1–1.5 cm in clusters on long stalks, showing deep carmine tips; no leaves open yet.",
+          "de": "Dicke Blütenknospen von 1–1,5 cm in Büscheln an langen Stielen mit tief karminroten Spitzen; noch keine offenen Blätter."
+        },
+        "all": [
+          {
+            "kind": "chill",
+            "since": "dormant",
+            "days": 60
+          },
+          {
+            "kind": "day-length",
+            "when": "above",
+            "hours": 10.5
+          }
+        ],
+        "latest": [
+          {
+            "kind": "day-length",
+            "when": "above",
+            "hours": 12.25
+          },
+          {
+            "kind": "mean",
+            "when": "above",
+            "valueC": 6
+          }
+        ]
+      },
+      {
+        "id": "flowering",
+        "title": {
+          "en": "Full bloom",
+          "de": "Vollblüte"
+        },
+        "description": {
+          "en": "Branches wrapped in hanging clusters of 2–5 double flowers, 4–6 cm, with 20–30 rich pink petals, together with young bronze-red leaves 3–5 cm long.",
+          "de": "Äste dicht besetzt mit hängenden Büscheln aus 2–5 gefüllten Blüten, 4–6 cm, mit 20–30 kräftig rosa Kronblättern, dazu junge bronzerote Blätter von 3–5 cm."
+        },
+        "all": [
+          {
+            "kind": "warmth",
+            "since": "bud-swell",
+            "baseC": 5,
+            "sumK": 195
+          }
+        ]
+      },
+      {
+        "id": "petal-fall",
+        "title": {
+          "en": "Petals falling",
+          "de": "Blütenfall"
+        },
+        "description": {
+          "en": "Faded pale pink blossom drifting down and carpeting the ground; leaves 6–9 cm, turning from bronze to fresh green. Double flowers set no fruit.",
+          "de": "Verblasste hellrosa Blüten rieseln herab und bedecken den Boden; Blätter 6–9 cm, von Bronze zu frischem Grün wechselnd. Die gefüllten Blüten setzen keine Früchte an."
+        },
+        "all": [
+          {
+            "kind": "after",
+            "since": "flowering",
+            "days": 16
+          }
+        ]
+      },
+      {
+        "id": "full-leaf",
+        "title": {
+          "en": "Full leaf",
+          "de": "Volles Laub"
+        },
+        "description": {
+          "en": "Dense foliage of ovate, long-pointed, finely bristle-toothed leaves 8–14 cm, mid to dark green, on red stalks with two small glands; no fruit.",
+          "de": "Dichtes Laub aus eiförmigen, lang zugespitzten, fein grannig gesägten Blättern von 8–14 cm, mittel- bis dunkelgrün, an roten Stielen mit zwei kleinen Drüsen; keine Früchte."
+        },
+        "all": [
+          {
+            "kind": "warmth",
+            "since": "petal-fall",
+            "baseC": 5,
+            "sumK": 250
+          }
+        ]
+      },
+      {
+        "id": "autumn-colour",
+        "title": {
+          "en": "Autumn colour",
+          "de": "Herbstfärbung"
+        },
+        "description": {
+          "en": "Leaves turn yellow, orange and coppery red, unevenly across the crown; first leaves on the ground.",
+          "de": "Die Blätter färben sich gelb, orange und kupferrot, ungleichmäßig über die Krone; erste Blätter liegen am Boden."
+        },
+        "all": [
+          {
+            "kind": "day-length",
+            "when": "below",
+            "hours": 11.8
+          },
+          {
+            "kind": "cold",
+            "since": "full-leaf",
+            "baseC": 14,
+            "sumK": 50
+          }
+        ],
+        "latest": [
+          {
+            "kind": "day-length",
+            "when": "below",
+            "hours": 10.5
+          }
+        ]
+      },
+      {
+        "id": "leaf-fall",
+        "title": {
+          "en": "Leaf fall",
+          "de": "Blattfall"
+        },
+        "description": {
+          "en": "Thinning crown with scattered orange-yellow leaves, litter below; branch structure and next year's buds visible.",
+          "de": "Lichter werdende Krone mit vereinzelten orangegelben Blättern, Laub am Boden; Astgerüst und Knospen für das nächste Jahr sichtbar."
+        },
+        "all": [
+          {
+            "kind": "cold",
+            "since": "autumn-colour",
+            "baseC": 11,
+            "sumK": 50
+          }
+        ],
+        "latest": [
+          {
+            "kind": "after",
+            "since": "autumn-colour",
+            "days": 28
+          }
+        ]
+      }
+    ],
+    "authored": "flowering",
+    "steady": "full-leaf",
+    "observations": [
+      {
+        "station": "frankfurt-am-main",
+        "stage": "flowering",
+        "from": 95,
+        "to": 120,
+        "reference": "bonn-cherry"
+      },
+      {
+        "station": "tokyo",
+        "stage": "flowering",
+        "from": 94,
+        "to": 115,
+        "reference": "nps-cherry"
+      }
+    ],
+    "source": "literature",
+    "estimates": [
+      "climate.chillDays",
+      "climate.warmthK",
+      "climate.precipitationMm",
+      "climate.limitC",
+      "site.light",
+      "site.moisture",
+      "site.soil",
+      "site.ph",
+      "site.elevationM",
+      "site.spacingM",
+      "site.notes",
+      "regions.japan-main",
+      "regions.hokkaido",
+      "regions.korea",
+      "regions.eastern-china",
+      "regions.europe",
+      "regions.eastern-north-america",
+      "regions.pacific-northwest",
+      "regions.new-zealand",
+      "regions.southeast-australia",
+      "planting",
+      "calendar",
+      "climate.coldestMonthC"
+    ],
+    "references": [
+      {
+        "id": "bonn-cherry",
+        "citation": "Bundesstadt Bonn. Kirschblüte: the Kanzan cherries of the Altstadt.",
+        "url": "https://www.bonn.de/bonn-erleben/besichtigen-entdecken/kirschbluete.php"
+      },
+      {
+        "id": "nps-cherry",
+        "citation": "US National Park Service. Types of cherry trees (Kwanzan blooms two weeks after Yoshino).",
+        "url": "https://www.nps.gov/subjects/cherryblossom/types-of-trees.htm"
+      },
+      {
+        "id": "jma-sakura",
+        "citation": "Japan Meteorological Agency, Tokyo. Cherry (Somei-yoshino) full bloom 2026 with the 1991-2020 normal.",
+        "url": "https://www.data.jma.go.jp/tokyo/shosai/news/pdf/2026/sakuramankai2026.pdf"
+      },
+      {
+        "id": "nc-prunus-serrulata",
+        "citation": "North Carolina State University Extension. Gardener Plant Toolbox: Prunus serrulata. Hardiness: USDA zones 5a to 8b.",
+        "url": "https://plants.ces.ncsu.edu/plants/prunus-serrulata/"
+      },
+      {
+        "id": "wiki-prunus-kanzan",
+        "citation": "Wikipedia. Prunus 'Kanzan'.",
+        "url": "https://en.wikipedia.org/wiki/Prunus_%27Kanzan%27"
+      },
+      {
+        "id": "ncsu-prunus-serrulata-kanzan",
+        "citation": "NC State Extension Gardener Plant Toolbox, prunus-serrulata-kanzan",
+        "url": "https://plants.ces.ncsu.edu/plants/prunus-serrulata-kanzan/"
+      },
+      {
+        "id": "shinjuku",
+        "citation": "Ministry of the Environment Japan, Shinjuku Gyoen cherries",
+        "url": "https://policies.env.go.jp/national-garden/shinjukugyoen/english/highlights/sakura/"
+      },
+      {
+        "id": "wiki-seattle-cherry",
+        "citation": "Wikipedia, Cherry blossoms in Seattle",
+        "url": "https://en.wikipedia.org/wiki/Cherry_blossoms_in_Seattle"
+      },
+      {
+        "id": "ala-serrulata",
+        "citation": "Atlas of Living Australia, Prunus serrulata records within 100 km of western Sydney",
+        "url": "https://biocache.ala.org.au/ws/occurrences/search?q=taxa:%22Prunus+serrulata%22&lat=-33.87&lon=151.0&radius=100&pageSize=20"
+      }
+    ]
+  }
+}

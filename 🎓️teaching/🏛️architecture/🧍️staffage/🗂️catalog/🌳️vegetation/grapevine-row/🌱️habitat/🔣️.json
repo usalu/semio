@@ -1,0 +1,720 @@
+{
+  "$schema": "../../../../🧬️schema/🌱️habitat/🔣️.json",
+  "version": "semio.staffage-habitat/v1",
+  "habitat": {
+    "asset": "grapevine-row",
+    "species": "Vitis vinifera L.",
+    "family": "Vitaceae",
+    "habit": "deciduous",
+    "origin": {
+      "en": "Domesticated from Vitis vinifera subsp. sylvestris between the Mediterranean and the Caucasus; grown in the wine belts of both hemispheres.",
+      "de": "Aus Vitis vinifera subsp. sylvestris zwischen Mittelmeer und Kaukasus domestiziert; in den Weinbaugürteln beider Hemisphären angebaut."
+    },
+    "climate": {
+      "hardinessC": -23.3,
+      "chillDays": 15,
+      "coldestMonthC": 14,
+      "warmthK": 1800,
+      "warmestMonthC": [
+        16.5,
+        28
+      ],
+      "precipitationMm": [
+        350,
+        1200
+      ],
+      "limitC": -1.5
+    },
+    "site": {
+      "light": "full-sun",
+      "moisture": "dry-to-fresh",
+      "soil": {
+        "en": "Deep-rooting, well-drained, stony or loamy soils",
+        "de": "Tief durchwurzelbare, durchlässige, steinige oder lehmige Böden"
+      },
+      "ph": [
+        5.5,
+        8.5
+      ],
+      "elevationM": [
+        0,
+        1500
+      ],
+      "spacingM": 1,
+      "notes": {
+        "en": "Sunny slopes without frost pockets; trained on wires, pruned in winter and hedged in summer.",
+        "de": "Sonnige Hänge ohne Frostlöcher; am Draht erzogen, im Winter geschnitten und im Sommer gegipfelt."
+      }
+    },
+    "regions": [
+      {
+        "id": "europe-wine-belt",
+        "title": {
+          "en": "European wine belt (region of origin and main cultivation)",
+          "de": "Europäischer Weinbaugürtel (Herkunfts- und Hauptanbaugebiet)"
+        },
+        "kind": "cultivated",
+        "ring": [
+          [
+            -9,
+            37
+          ],
+          [
+            -9,
+            43
+          ],
+          [
+            -1.5,
+            44
+          ],
+          [
+            -2,
+            47.5
+          ],
+          [
+            2,
+            49.5
+          ],
+          [
+            7,
+            51
+          ],
+          [
+            14,
+            51.5
+          ],
+          [
+            17,
+            49
+          ],
+          [
+            30,
+            48
+          ],
+          [
+            40,
+            47
+          ],
+          [
+            45,
+            42
+          ],
+          [
+            50,
+            40
+          ],
+          [
+            48,
+            37
+          ],
+          [
+            36,
+            34
+          ],
+          [
+            35,
+            31
+          ],
+          [
+            32,
+            34
+          ],
+          [
+            27,
+            37
+          ],
+          [
+            22,
+            37
+          ],
+          [
+            16,
+            38
+          ],
+          [
+            12,
+            37
+          ],
+          [
+            9,
+            39
+          ],
+          [
+            8,
+            44
+          ],
+          [
+            3,
+            43
+          ],
+          [
+            0,
+            38.5
+          ],
+          [
+            -5,
+            36
+          ]
+        ]
+      },
+      {
+        "id": "california-cultivated",
+        "title": {
+          "en": "California and the north-western USA",
+          "de": "Kalifornien und Nordwesten der USA"
+        },
+        "kind": "cultivated",
+        "ring": [
+          [
+            -124,
+            40
+          ],
+          [
+            -121,
+            35
+          ],
+          [
+            -117,
+            32.5
+          ],
+          [
+            -117,
+            36
+          ],
+          [
+            -117,
+            44
+          ],
+          [
+            -117,
+            48
+          ],
+          [
+            -123,
+            48
+          ],
+          [
+            -124,
+            44
+          ]
+        ]
+      },
+      {
+        "id": "chile-argentina",
+        "title": {
+          "en": "Central Chile and western Argentina",
+          "de": "Mittelchile und Westargentinien"
+        },
+        "kind": "cultivated",
+        "ring": [
+          [
+            -72,
+            -30
+          ],
+          [
+            -65,
+            -30
+          ],
+          [
+            -65,
+            -40
+          ],
+          [
+            -71,
+            -40
+          ],
+          [
+            -73.5,
+            -38
+          ]
+        ]
+      },
+      {
+        "id": "south-africa",
+        "title": {
+          "en": "Western Cape",
+          "de": "Westkap"
+        },
+        "kind": "cultivated",
+        "ring": [
+          [
+            18,
+            -32
+          ],
+          [
+            23,
+            -33
+          ],
+          [
+            21,
+            -34.4
+          ],
+          [
+            19,
+            -34.6
+          ],
+          [
+            18,
+            -33.8
+          ]
+        ]
+      },
+      {
+        "id": "australia-south",
+        "title": {
+          "en": "Southern Australia",
+          "de": "Südaustralien"
+        },
+        "kind": "cultivated",
+        "ring": [
+          [
+            115,
+            -32
+          ],
+          [
+            118,
+            -35
+          ],
+          [
+            115,
+            -34.5
+          ]
+        ]
+      },
+      {
+        "id": "china-north",
+        "title": {
+          "en": "Northern China",
+          "de": "Nordchina"
+        },
+        "kind": "cultivated",
+        "ring": [
+          [
+            80,
+            42
+          ],
+          [
+            90,
+            41
+          ],
+          [
+            105,
+            37
+          ],
+          [
+            122,
+            37
+          ],
+          [
+            121,
+            41
+          ],
+          [
+            105,
+            42
+          ],
+          [
+            88,
+            45
+          ],
+          [
+            81,
+            45
+          ]
+        ]
+      },
+      {
+        "id": "new-zealand-cultivated",
+        "title": {
+          "en": "New Zealand",
+          "de": "Neuseeland"
+        },
+        "kind": "cultivated",
+        "ring": [
+          [
+            166,
+            -46
+          ],
+          [
+            171,
+            -44
+          ],
+          [
+            173,
+            -40
+          ],
+          [
+            173,
+            -35
+          ],
+          [
+            178,
+            -38
+          ],
+          [
+            175,
+            -42
+          ],
+          [
+            171,
+            -46
+          ],
+          [
+            168,
+            -47
+          ]
+        ]
+      },
+      {
+        "id": "south-east-australia-cultivated",
+        "title": {
+          "en": "South-eastern Australia",
+          "de": "Südostaustralien"
+        },
+        "kind": "cultivated",
+        "ring": [
+          [
+            138,
+            -35
+          ],
+          [
+            144,
+            -39
+          ],
+          [
+            148,
+            -43
+          ],
+          [
+            151,
+            -34
+          ],
+          [
+            150,
+            -30
+          ],
+          [
+            145,
+            -35
+          ],
+          [
+            140,
+            -33
+          ]
+        ]
+      }
+    ],
+    "indoor": false,
+    "planting": [
+      {
+        "id": "bare-root",
+        "title": {
+          "en": "Bare-root",
+          "de": "Wurzelnackt"
+        },
+        "meanC": [
+          7,
+          16
+        ],
+        "depthM": 0.35,
+        "stages": [
+          "dormant",
+          "bud-burst"
+        ]
+      },
+      {
+        "id": "container",
+        "title": {
+          "en": "Container",
+          "de": "Containerware"
+        },
+        "meanC": [
+          10,
+          22
+        ],
+        "depthM": 0.35
+      }
+    ],
+    "calendar": [
+      {
+        "id": "dormant",
+        "title": {
+          "en": "Dormant",
+          "de": "Winterruhe"
+        },
+        "description": {
+          "en": "Pruned vines: gnarled trunks with shaggy bark, horizontal cordons with short two-bud spurs, bare wires and posts.",
+          "de": "Geschnittene Reben: knorrige Stämme mit faseriger Borke, waagrechte Kordons mit kurzen Zapfen zu zwei Augen, kahle Drähte und Pfähle."
+        },
+        "all": [
+          {
+            "kind": "after",
+            "since": "leaf-fall",
+            "days": 25
+          }
+        ]
+      },
+      {
+        "id": "bud-burst",
+        "title": {
+          "en": "Bud burst",
+          "de": "Austrieb"
+        },
+        "description": {
+          "en": "Woolly buds open into pink-edged leaf tufts 1 to 4 cm along the cordons.",
+          "de": "Wollige Augen brechen zu rosa gerandeten Blattbüscheln von 1 bis 4 cm entlang der Kordons auf."
+        },
+        "all": [
+          {
+            "kind": "after",
+            "since": "dormant",
+            "days": 30
+          },
+          {
+            "kind": "warmth",
+            "since": "dormant",
+            "baseC": 8,
+            "sumK": 50
+          }
+        ]
+      },
+      {
+        "id": "shooting",
+        "title": {
+          "en": "Shoot growth",
+          "de": "Triebwachstum"
+        },
+        "description": {
+          "en": "Light green shoots 20 to 60 cm with lobed leaves 5 to 10 cm grow up between the wires; small green flower clusters show.",
+          "de": "Hellgrüne Triebe von 20 bis 60 cm mit gelappten Blättern von 5 bis 10 cm wachsen zwischen den Drähten hoch; kleine grüne Gescheine sind sichtbar."
+        },
+        "all": [
+          {
+            "kind": "warmth",
+            "since": "bud-burst",
+            "baseC": 10,
+            "sumK": 60
+          }
+        ],
+        "latest": [
+          {
+            "kind": "day-length",
+            "when": "below",
+            "hours": 13.5
+          },
+          {
+            "kind": "after",
+            "since": "bud-burst",
+            "days": 75
+          }
+        ]
+      },
+      {
+        "id": "flowering",
+        "title": {
+          "en": "Flowering",
+          "de": "Blüte"
+        },
+        "description": {
+          "en": "A leaf wall to the top wire; loose yellow-green clusters of tiny flowers 8 to 12 cm long in the fruit zone.",
+          "de": "Eine Laubwand bis zum obersten Draht; lockere gelbgrüne Gescheine winziger Blüten von 8 bis 12 cm in der Traubenzone."
+        },
+        "all": [
+          {
+            "kind": "warmth",
+            "since": "shooting",
+            "baseC": 10,
+            "sumK": 220
+          }
+        ],
+        "latest": [
+          {
+            "kind": "day-length",
+            "when": "below",
+            "hours": 13.5
+          },
+          {
+            "kind": "after",
+            "since": "shooting",
+            "days": 75
+          }
+        ]
+      },
+      {
+        "id": "fruit-green",
+        "title": {
+          "en": "Green grapes",
+          "de": "Grüne Trauben"
+        },
+        "description": {
+          "en": "Hedged dense leaf wall, dark green leaves 10 to 15 cm, compact bunches of hard green berries 5 to 12 mm in the open fruit zone.",
+          "de": "Gegipfelte dichte Laubwand, dunkelgrüne Blätter von 10 bis 15 cm, kompakte Trauben harter grüner Beeren von 5 bis 12 mm in der freigestellten Traubenzone."
+        },
+        "all": [
+          {
+            "kind": "after",
+            "since": "flowering",
+            "days": 14
+          }
+        ]
+      },
+      {
+        "id": "fruit-ripe",
+        "title": {
+          "en": "Ripe grapes",
+          "de": "Reife Trauben"
+        },
+        "description": {
+          "en": "Bunches 12 to 18 cm long of soft blue-black berries 14 mm with a grey bloom; lower leaves begin to yellow, shoots turn brown.",
+          "de": "Trauben von 12 bis 18 cm aus weichen blauschwarzen, 14 mm großen Beeren mit grauem Duftfilm; die unteren Blätter vergilben, die Triebe verholzen braun."
+        },
+        "all": [
+          {
+            "kind": "warmth",
+            "since": "fruit-green",
+            "baseC": 10,
+            "sumK": 920
+          }
+        ],
+        "latest": [
+          {
+            "kind": "day-length",
+            "when": "below",
+            "hours": 11.5
+          },
+          {
+            "kind": "after",
+            "since": "fruit-green",
+            "days": 60
+          }
+        ]
+      },
+      {
+        "id": "autumn-colour",
+        "title": {
+          "en": "Autumn colour",
+          "de": "Herbstfärbung"
+        },
+        "description": {
+          "en": "The grapes are harvested; the leaf wall turns yellow with red-brown patches.",
+          "de": "Die Trauben sind gelesen; die Laubwand färbt sich gelb mit rotbraunen Flecken."
+        },
+        "all": [
+          {
+            "kind": "day-length",
+            "when": "below",
+            "hours": 11.8
+          },
+          {
+            "kind": "cold",
+            "since": "fruit-ripe",
+            "baseC": 15,
+            "sumK": 30
+          }
+        ],
+        "latest": [
+          {
+            "kind": "day-length",
+            "when": "below",
+            "hours": 10.4
+          },
+          {
+            "kind": "after",
+            "since": "fruit-ripe",
+            "days": 60
+          }
+        ]
+      },
+      {
+        "id": "leaf-fall",
+        "title": {
+          "en": "Leaf fall",
+          "de": "Laubfall"
+        },
+        "description": {
+          "en": "Leaves wither and drop, leaving long tan canes standing in the wires.",
+          "de": "Die Blätter welken und fallen, lange hellbraune Ruten bleiben in den Drähten stehen."
+        },
+        "all": [
+          {
+            "kind": "after",
+            "since": "autumn-colour",
+            "days": 18
+          }
+        ]
+      }
+    ],
+    "authored": "fruit-green",
+    "steady": "fruit-green",
+    "references": [
+      {
+        "id": "rp-darmstadt-2026",
+        "citation": "Regierungspräsidium Darmstadt, Dezernat Weinbau (2026): Rebschutzbroschüre Integrierter Weinbau, review of the 2025 season in the Rheingau with 1991-2020 means.",
+        "url": "https://rp-darmstadt.hessen.de/sites/rp-darmstadt.hessen.de/files/2026-03/rebschutz-broschuere-integrierter_weinbau_2026.pdf"
+      },
+      {
+        "id": "ncsu-vitis-vinifera",
+        "citation": "North Carolina State University Extension, Plant Toolbox: Vitis vinifera. Hardiness: USDA zones 6a to 10b.",
+        "url": "https://plants.ces.ncsu.edu/plants/vitis-vinifera/"
+      },
+      {
+        "id": "msu-chill-hours",
+        "citation": "Mississippi State University Extension: Chilling-Hour Requirements for Fruit Crops (fig 100-200 h, grape 100-600 h).",
+        "url": "https://extension.msstate.edu/publications/chilling-hour-requirements-fruit-crops"
+      },
+      {
+        "id": "irishtimes-maipo",
+        "citation": "Irish Times, Chile's wine producers and water",
+        "url": "https://www.irishtimes.com/life-style/travel/2023/01/21/how-chiles-wine-producers-are-trying-to-address-their-countrys-water-problem"
+      }
+    ],
+    "observations": [
+      {
+        "station": "frankfurt-am-main",
+        "stage": "bud-burst",
+        "from": 102,
+        "to": 122,
+        "reference": "rp-darmstadt-2026"
+      },
+      {
+        "station": "frankfurt-am-main",
+        "stage": "flowering",
+        "from": 150,
+        "to": 170,
+        "reference": "rp-darmstadt-2026"
+      },
+      {
+        "station": "frankfurt-am-main",
+        "stage": "fruit-ripe",
+        "from": 258,
+        "to": 288,
+        "reference": "rp-darmstadt-2026"
+      }
+    ],
+    "source": "literature",
+    "estimates": [
+      "climate.warmthK",
+      "climate.warmestMonthC",
+      "climate.precipitationMm",
+      "climate.limitC",
+      "site.light",
+      "site.moisture",
+      "site.soil",
+      "site.ph",
+      "site.elevationM",
+      "site.spacingM",
+      "site.notes",
+      "regions.europe-wine-belt",
+      "regions.california-cultivated",
+      "regions.chile-argentina",
+      "regions.south-africa",
+      "regions.australia-south",
+      "regions.china-north",
+      "regions.new-zealand-cultivated",
+      "regions.south-east-australia-cultivated",
+      "planting",
+      "calendar",
+      "climate.coldestMonthC"
+    ]
+  }
+}

@@ -38,6 +38,7 @@ pub fn snapshot() -> Nest3dSnapshot {
         ],
         containers: vec![Container3d { id: "container-20ft".into(), label: Some("20 ft container".into()), shape: ContainerShape3d::Box { width: 5898.0, depth: 2352.0, height: 2393.0 }, quantity: 1, cost: 950.0, max_mass: Some(21700.0), loading_side: LoadingSide::PlusX, ..Default::default() }],
         rules: Rules3d { objective: Objective3d::MinimiseCount, min_support_ratio: 0.75, lifo_unload: true, seed: SEED, ..Default::default() },
+        waiting_reservations: Vec::new(),
         placements: block("stop-1-parcel", 8, 2400.0, 4, 500.0, 400.0).chain(block("stop-2-pallet", 4, 1200.0, 2, 1000.0, 1100.0)).chain(block("stop-3-crate", 4, 0.0, 2, 800.0, 1000.0)).collect(),
     }
 }

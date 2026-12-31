@@ -26,6 +26,10 @@
       },
       "table": {
         "type": "string"
+      },
+      "ordinal": {
+        "type": "integer",
+        "minimum": 0
       }
     },
     "additionalProperties": false

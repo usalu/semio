@@ -1,0 +1,42 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/nest/nest2d/1/any/transient/mutation/set-projection/schema.json",
+  "title": "SetProjection",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "projectionStock",
+    "projectionCopy",
+    "projectionFit",
+    "projectionOffsets"
+  ],
+  "properties": {
+    "projectionStock": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "projectionCopy": {
+      "type": "array",
+      "items": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 4294967295
+      }
+    },
+    "projectionOffsets": {
+      "description": "Captured layout x and y offsets for each stock copy in order.",
+      "type": "array",
+      "items": {
+        "type": "number"
+      }
+    },
+    "projectionFit": {
+      "type": "array",
+      "items": {
+        "type": "number"
+      }
+    }
+  }
+}

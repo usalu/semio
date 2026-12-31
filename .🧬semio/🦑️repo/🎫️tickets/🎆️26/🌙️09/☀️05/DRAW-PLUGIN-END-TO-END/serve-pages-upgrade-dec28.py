@@ -12,7 +12,7 @@ def pages_upgrade_server(baseline: Path, candidate: Path, port: int):
 
     class Handler(SimpleHTTPRequestHandler):
         def send_head(self):
-            self.directory = root
+            self.directory = str(root)
             del self.headers["If-Modified-Since"]
             return super().send_head()
 

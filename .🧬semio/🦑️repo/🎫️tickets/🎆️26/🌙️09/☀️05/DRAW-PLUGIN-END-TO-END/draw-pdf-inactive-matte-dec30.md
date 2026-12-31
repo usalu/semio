@@ -1,0 +1,11 @@
+# PDF and EPS inactive mattes
+
+A matte belongs to the group even when all of its artwork is hidden or transparent. The PDF scan previously ignored such members and rendered the full red source over a white page. PDF.js reproduces red instead of white in run 20261230T172011549Z-82430-ec6nmc. Both PDF writers now recognise the structural matte before checking visibility or opacity. An inactive-only matte emits an empty clip, and a visible later member contributes its outline normally. The Rust soft-mask subtype is taken from the observed matte group.
+
+The PDF.js regression uses the same language-neutral fixture as SVG and EPS. It covers zero-opacity, hidden and hidden-before-visible matte members. The PDF and shared geometry selection passed 25 cases and 1,450,521 assertions in 20261230T172118978Z-14537-1g1kmp. The earlier capacity-bound PDFium case was excluded. The independent EPS regression was red in 20261230T171933001Z-64395-cubxt2 and the full EPS suite passed 29 cases against Sharp and the raster oracle in 20261230T172029830Z-92121-hyqjai.
+
+Six focused Rust tests across PDF, EPS, SVG and the shared raster budget were requested in 20261230T172237942Z-49972-4vsalo. This has no native pass yet.
+
+The PDF writers now also skip groups proven empty by their matte before emitting vector paint or allocating a filtered raster. The unfiltered group originally exceeded a 4 KiB export budget while preparing an invisible conic mesh in 20261230T172457530Z-16928-9i3n8n. The filtered case still emitted an all-transparent image in 20261230T172726592Z-93297-h25dlm. Both pass after the change, with PDF.js verifying the following blue object and clear background. The final PDF and shared geometry selection passed 26 tests and 1,460,469 assertions in 20261230T172827929Z-26117-2jbcex.
+
+Prepared scene selection and framing passed the matching hidden, zero-opacity and mixed tests in 20261230T172446717Z-10779-4adpf7, with a follow-up at work grants 1, 7 and 4096. The Canvas production-paint composition and effect-cache suites completed 14 tests apiece in 20261230T172730274Z-94809-lxxt85 and 20261230T172730274Z-94808-fa283j. Browser/core native release-build verification remains pending.

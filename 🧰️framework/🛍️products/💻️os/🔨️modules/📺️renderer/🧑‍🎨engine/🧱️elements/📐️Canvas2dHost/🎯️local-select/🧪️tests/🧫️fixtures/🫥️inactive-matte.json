@@ -1,0 +1,68 @@
+{
+  "cases": [
+    {
+      "name": "hidden only",
+      "mattes": [
+        {
+          "visible": false
+        }
+      ],
+      "hit": false
+    },
+    {
+      "name": "zero opacity only",
+      "mattes": [
+        {
+          "opacity": 0
+        }
+      ],
+      "hit": false
+    },
+    {
+      "name": "hidden and visible",
+      "mattes": [
+        {
+          "visible": false
+        },
+        {
+          "visible": true
+        }
+      ],
+      "hit": true
+    },
+    {
+      "name": "zero opacity and visible",
+      "mattes": [
+        {
+          "opacity": 0
+        },
+        {
+          "visible": true
+        }
+      ],
+      "hit": true
+    }
+  ],
+  "point": [
+    10,
+    10
+  ],
+  "polygon": [
+    [
+      0,
+      0
+    ],
+    [
+      20,
+      0
+    ],
+    [
+      20,
+      20
+    ],
+    [
+      0,
+      20
+    ]
+  ]
+}

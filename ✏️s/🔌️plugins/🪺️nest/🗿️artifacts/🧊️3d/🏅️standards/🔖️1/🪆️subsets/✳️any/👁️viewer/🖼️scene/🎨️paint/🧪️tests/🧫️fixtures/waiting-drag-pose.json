@@ -1,0 +1,7 @@
+{
+  "key": {"partId":"stock", "copy":0},
+  "authoredPosition": [15,-40,0],
+  "initialBounds": [[15,-40,0],[25,-30,10]],
+  "heldPosition": [55,-30,5],
+  "heldBounds": [[55,-30,5],[65,-20,15]]
+}

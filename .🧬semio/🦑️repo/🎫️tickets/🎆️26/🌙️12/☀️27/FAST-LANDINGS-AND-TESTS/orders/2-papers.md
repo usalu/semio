@@ -1,0 +1,7 @@
+- Tests: 17 of 20 files green (03:51). The red cases of the other three are red on live too: worker (unsteady, 2 and 3 of 6 to 7 runs on live), `dedicated-policy`, `need-and-wait` (03:58, 04:36). List: `red-on-live-2026-12-31.md`.
+- would-promote: promotable, captured again at 06:05 after all landings of the night (with `a-foreign-owner-stop-first` and `images-of-gone-lanes-are-let-go` behind it).
+- After the landing, for g1-m03: `who-has.py --ask --only m03 --stage bundle-2-stage`; its free disk swung between 1.5 and 6 GiB tonight.
+- Not run: tests that name the changed files only by path (listed at the end of `🗑️generated/bundle-2.log`).
+- Exported types (`exports-changed.py`, 05:36): no TypeScript type changes; one new name, `checkoutTestUnpinnedStoreV1`. `🛰️remote-operation/🧬️schema/🔣️.json` changes its shape, which its direct importers read; they are judged. The importers of importers are judged afterwards in the same check.
+- Types: CLEAN at 05:54, 61 of 61 files, parts 1 to 3 of joint check 27, no new error. The importers of importers are judged in the following parts of the same check.
+- Call for the types: from FAST-LANDINGS-AND-TESTS, `python3 -I judged.py joint-types-27-CHECK-ONLY bundle-2`.

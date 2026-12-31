@@ -226,12 +226,24 @@ pub fn step_world3d_snapshot(state: &mut World3dState, context: &mut semio_frame
                 state.bridge.snapshot_apply = Some(cursor);
                 return World3dSnapshotApplyStep::Fault;
             };
-            let position = [item.numbers[0] as f32, item.numbers[1] as f32, item.numbers[2] as f32];
-            let rotation = [item.numbers[3] as f32, item.numbers[4] as f32, item.numbers[5] as f32, item.numbers[6] as f32];
-            let scale = [item.numbers[7] as f32, item.numbers[8] as f32, item.numbers[9] as f32];
-            let color = [item.numbers[10] as f32, item.numbers[11] as f32, item.numbers[12] as f32, item.numbers[13] as f32];
-            let model = Instance3d::model_from_trs(position, rotation, scale);
-            if world3d_draw_rebuild_admit_retained_instance(&mut state.scene, cursor.draw_index, id, model, color, SceneColorSource3d::from_snapshot_flag(item.flags), false, false, component_source).is_err() {
+            let (model, color) = if item.flags & WORLD3D_INSTANCE_MATRIX_FLAG != 0 {
+                if item.number_len != 16 || item.index_len < 4 {
+                    state.session.snapshot_fault = Some(World3dSnapshotFault::PageState);
+                    cursor.faulted = true;
+                    state.bridge.snapshot_apply = Some(cursor);
+                    return World3dSnapshotApplyStep::Fault;
+                }
+                let model = Mat4 { cols: std::array::from_fn(|column| std::array::from_fn(|row| item.numbers[column * 4 + row] as f32)) };
+                let color = std::array::from_fn(|index| f32::from_bits(item.indexes[index]));
+                (model, color)
+            } else {
+                let position = [item.numbers[0] as f32, item.numbers[1] as f32, item.numbers[2] as f32];
+                let rotation = [item.numbers[3] as f32, item.numbers[4] as f32, item.numbers[5] as f32, item.numbers[6] as f32];
+                let scale = [item.numbers[7] as f32, item.numbers[8] as f32, item.numbers[9] as f32];
+                let color = [item.numbers[10] as f32, item.numbers[11] as f32, item.numbers[12] as f32, item.numbers[13] as f32];
+                (Instance3d::model_from_trs(position, rotation, scale), color)
+            };
+            if world3d_draw_rebuild_admit_retained_instance(&mut state.scene, cursor.draw_index, id, model, color, SceneColorSource3d::from_snapshot_flag(item.flags & !WORLD3D_INSTANCE_MATRIX_FLAG), false, false, component_source).is_err() {
                 state.session.snapshot_fault = Some(World3dSnapshotFault::Capacity);
                 cursor.faulted = true;
                 state.bridge.snapshot_apply = Some(cursor);

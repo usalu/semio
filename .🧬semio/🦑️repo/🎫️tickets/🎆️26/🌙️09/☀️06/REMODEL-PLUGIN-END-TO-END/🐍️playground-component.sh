@@ -22,11 +22,16 @@ export SEMIO_UNIT_CACHE_REMOTE=off SEMIO_FLEET_FETCH=off SEMIO_OFFLOAD=never SEM
 export SEMIO_PLUGIN_SYMBOLS="${SEMIO_PLUGIN_SYMBOLS:-0}"
 mode="${SEMIO_PLAYGROUND_MODE:-release}"
 export SEMIO_BUILD_MODE="$mode" CARGO_BUILD_JOBS=3 SEMIO_BUILD_PARALLEL=2 SEMIO_COMPILER_PARALLELISM=2
+if [ -n "${SEMIO_PLAYGROUND_SNAPSHOT_ROOT:-}" ]; then
+  set -- --snapshot-root "$SEMIO_PLAYGROUND_SNAPSHOT_ROOT"
+else
+  set -- --snapshot-sources
+fi
 until [ "$(vm_stat | awk '/page size of/ {size=$8} /Pages (free|inactive|purgeable)/ {gsub("\\.", "", $NF); pages+=$NF} END {print int(pages*size/1048576)}')" -ge 5120 ]; do
   echo "waiting for 5 GB of free memory"
   sleep 15
 done
-{ "$bun" ./📜️script.ts components describe remodel --profile "$([ "$mode" = release ] && echo release || echo wasm-prototype)" --facet browser --snapshot-sources 2>&1; echo $? > "$out/component-build$suffix.status"; } | perl -MPOSIX -pe 'BEGIN { $| = 1 } print strftime("%T ", localtime)' > "$out/component-build$suffix.log"
+{ "$bun" ./📜️script.ts components describe remodel --profile "$([ "$mode" = release ] && echo release || echo wasm-prototype)" --facet browser "$@" 2>&1; echo $? > "$out/component-build$suffix.status"; } | perl -MPOSIX -pe 'BEGIN { $| = 1 } print strftime("%T ", localtime)' > "$out/component-build$suffix.log"
 status=$(cat "$out/component-build$suffix.status")
 echo "component build exit $status ($(date '+%F %T'))"
 [ "$status" != 0 ] || [ "$mode" != release ] || [ "$copy" != "$HOME/.rb/pg" ] || sh "$ticket/🐍️playground-stop.sh" || exit 6

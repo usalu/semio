@@ -1,0 +1,39 @@
+{
+  "archive": [
+    3,
+    1,
+    4
+  ],
+  "copy": [
+    2,
+    7,
+    1
+  ],
+  "hashes": [
+    "one",
+    "two",
+    "three"
+  ],
+  "cases": [
+    {
+      "failure": "none",
+      "rows": 1,
+      "holds": 3
+    },
+    {
+      "failure": "missing",
+      "rows": 0,
+      "holds": 0
+    },
+    {
+      "failure": "cancel",
+      "rows": 0,
+      "holds": 0
+    },
+    {
+      "failure": "transform",
+      "rows": 0,
+      "holds": 0
+    }
+  ]
+}

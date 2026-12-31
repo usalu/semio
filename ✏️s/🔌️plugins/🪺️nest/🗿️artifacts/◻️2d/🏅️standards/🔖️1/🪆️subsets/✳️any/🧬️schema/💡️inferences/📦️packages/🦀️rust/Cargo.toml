@@ -26,6 +26,7 @@ semio-framework-value = { workspace = true }
 semio-framework-value-derive = { workspace = true }
 semio-framework-value-native-owned = { workspace = true }
 semio-os-kernel = { workspace = true }
+semio-s-artifact-nest-2d-diff = { workspace = true }
 semio-s-artifact-nest-2d-schema = { workspace = true }
 semio-s-plugin-nest-engine = { workspace = true }
 

@@ -1,0 +1,8 @@
+[
+  {"name":"wide English World3d","kind":"world","width":640,"height":480,"locale":"en","panelWidth":0},
+  {"name":"narrow German World3d","kind":"world","width":120,"height":320,"locale":"de","panelWidth":0},
+  {"name":"German World3d after clearing a panel","kind":"world","width":640,"height":480,"locale":"de","panelWidth":360},
+  {"name":"wide English graph","kind":"graph","width":640,"height":480,"locale":"en","panelWidth":0},
+  {"name":"narrow German graph","kind":"graph","width":120,"height":320,"locale":"de","panelWidth":0},
+  {"name":"World3d status without an action","kind":"world","width":120,"height":320,"locale":"de","panelWidth":0,"hasAction":false}
+]

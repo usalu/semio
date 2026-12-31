@@ -1,0 +1,9 @@
+# Interaural correlation
+
+The headphone panel calculates the maximum absolute normalized interaural correlation and signed lag over ±1 ms. It reports broadband and nominal octave-band values for 0–80 ms after the earliest modeled direct arrival, 80 ms through the end of the rendered response, and the complete response from arrival. Positive lag means the right ear follows. An unavailable value means either ear lacks meaningful energy in that window. The calculation uses the rendered headphone impulse, with a coherent sum when multiple sources are active. It describes the modeled response using generic browser HRTF and a finite tail. [Room-acoustics context](https://www.mdpi.com/2076-3417/10/12/4370)
+
+Chromium, WebKit and Firefox passed the focused staged UI, keyboard, CSV and audition-scope tests in English and German (`20261230T162433945Z-39266-nmiir9`, `20261230T162531147Z-42077-jybvy3`). The standalone [Rust and browser parity suite](iacc-parity.mjs) passed 38 tests, including six shared fixtures comparing every reported octave, correlation coefficient and lag (`20261230T162902228Z-51960-f3331k`). Math.js supplies independent broadband dot products, and Ajv independently validates the output. The 169,372-byte Pages release publishes the correlation schema and the worker supports cancellation.
+
+Chromium, WebKit and Firefox also calculated the seven correlation rows in the cached app while the server refused requests (runs `20261230T162852709Z-52621-oqz45c` and `20261230T163016663Z-57333-nak50e`). All 18 precache asset hashes matched the staged release.
+
+The full staged interaction and accessibility harness passed in Chromium, WebKit and Firefox (`20261230T163424285Z-68989-8lll5l`). An earlier combined run exceeded its 12-second reload timeout; the rerun waited for DOM readiness and for IndexedDB to restore persisted values.

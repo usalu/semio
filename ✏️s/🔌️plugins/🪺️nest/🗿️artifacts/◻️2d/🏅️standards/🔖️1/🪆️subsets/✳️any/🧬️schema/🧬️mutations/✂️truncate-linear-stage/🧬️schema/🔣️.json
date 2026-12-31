@@ -1,0 +1,53 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/nest/nest2d/1/any/mutation/truncate-linear-stage/schema.json",
+  "title": "TruncateLinearStage",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "runId",
+    "source",
+    "placementOffset",
+    "unplacedOffset",
+    "expectedPlacements",
+    "expectedUnplaced",
+    "expectedTail"
+  ],
+  "properties": {
+    "runId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "source": {
+      "type": "string",
+      "minLength": 1
+    },
+    "placementOffset": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 4294967295
+    },
+    "unplacedOffset": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 4294967295
+    },
+    "expectedPlacements": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 4294967295
+    },
+    "expectedUnplaced": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 4294967295
+    },
+    "expectedTail": {
+      "type": "string",
+      "pattern": "^linear-result-v1:[0-9a-f]{64}$"
+    }
+  },
+  "x-semio-inverse-rows": {
+    "fixed": 1
+  }
+}

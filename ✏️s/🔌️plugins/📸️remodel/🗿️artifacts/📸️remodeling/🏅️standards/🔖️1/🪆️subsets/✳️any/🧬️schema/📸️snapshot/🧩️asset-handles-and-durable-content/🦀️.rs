@@ -2,7 +2,7 @@
 
 use super::buffers::ByteBuffer;
 use super::media_and_calibration::ImageAsset;
-use super::mesh_handles::mesh_from_durable_chunks;
+use super::mesh_handles::durable_mesh_is_valid;
 use super::RemodelingSnapshot;
 use semio_framework_value_derive::{FromValue, ToValue};
 use semio_s_artifact_stdio_semio_image::schema::snapshot::SemioImageSnapshot;
@@ -51,7 +51,7 @@ pub type RemodelingMeshChild = store::os_store::artifact_child::ArtifactChild<Se
 
 /// 🧩️ Restart-stable content authority. Every literal leaf contains at most 4 KiB; values carry
 /// only bounded metadata and content-addressed leaves, never a whole image or mesh object.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize, ToValue, FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetainedClone)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize, ToValue, FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetainedClone, semio_framework_dsl_record_derive::DslOwnedReceiving)]
 #[canonical_json(owner = semio_framework_pack_json)]
 #[value(rename_all = "camelCase", default)]
 #[serde(rename_all = "camelCase", default)]
@@ -164,6 +164,36 @@ pub fn sparse_cloud_colours(snapshot: &RemodelingSnapshot) -> Option<Vec<u8>> {
         bytes.extend_from_slice(&leaf);
     }
     Some(bytes)
+}
+
+/// 🎨️ The asset holding one RGB triple per point of a reconstructed dense cloud.
+pub const DENSE_COLOURS_ASSET_ID: &str = "dense-colours";
+
+/// 🎨️ RGB per dense point: inline with an imported cloud, in [`DENSE_COLOURS_ASSET_ID`] with a
+/// reconstructed one; absent unless it holds exactly one triple per point.
+pub fn dense_cloud_colours(snapshot: &RemodelingSnapshot) -> Option<Vec<u8>> {
+    let cloud = snapshot.results.dense.as_ref()?;
+    if let Some(colors) = &cloud.colors {
+        return Some(colors.to_u8_vec());
+    }
+    cloud.positions.content_reference()?;
+    let source = remodeling_asset_chunk_source(snapshot, DENSE_COLOURS_ASSET_ID).filter(|source| source.mime == SPARSE_COLOURS_MIME)?;
+    let points = cloud.positions.to_f32_vec_from(&snapshot.durable_artifacts).len() / 3;
+    let mut bytes = Vec::with_capacity(source.byte_len);
+    for leaf in source.leaves {
+        bytes.extend_from_slice(&leaf);
+    }
+    (bytes.len() == points * 3).then_some(bytes)
+}
+
+/// 🚫️ The asset naming, one per line, the pictures the next run leaves out.
+pub const EXCLUDED_PHOTOS_ASSET_ID: &str = "excluded-photos";
+pub const EXCLUDED_PHOTOS_MIME: &str = "text/plain";
+
+/// 🚫️ The asset ids of the pictures the person excluded.
+pub fn excluded_photos(snapshot: &RemodelingSnapshot) -> std::collections::BTreeSet<String> {
+    let text: Vec<u8> = remodeling_asset_chunk_source(snapshot, EXCLUDED_PHOTOS_ASSET_ID).into_iter().flat_map(|source| source.leaves).flat_map(|leaf| leaf.to_vec()).collect();
+    String::from_utf8_lossy(&text).lines().map(str::to_string).collect()
 }
 
 /// 🖼️ Reconstructs a bounded API value for export and UI presentation only. Active reconstruction
@@ -296,7 +326,7 @@ pub fn remodeling_content_is_complete(store: &RemodelingDurableArtifactStore, co
         return false;
     }
     match kind {
-        RemodelingContentKind::Mesh => mesh_from_durable_chunks(&artifact.chunks).is_some(),
+        RemodelingContentKind::Mesh => durable_mesh_is_valid(&artifact.chunks),
         RemodelingContentKind::Sparse | RemodelingContentKind::Image => {
             let mut bytes = 0usize;
             artifact.chunks.iter().all(|encoded| remodeling_durable_chunk(encoded).and_then(|chunk| bytes.checked_add(chunk.len())).is_some_and(|total| {

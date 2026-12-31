@@ -1,0 +1,13 @@
+{
+  "magic": "8953454d0d0a1a0a",
+  "token": "nest.nest3d.pack v1",
+  "valueBridgeField": 1,
+  "valueBridgeShape": "Value",
+  "snapshotProperties": [
+    "parts",
+    "containers",
+    "rules",
+    "placements",
+    "waitingReservations"
+  ]
+}

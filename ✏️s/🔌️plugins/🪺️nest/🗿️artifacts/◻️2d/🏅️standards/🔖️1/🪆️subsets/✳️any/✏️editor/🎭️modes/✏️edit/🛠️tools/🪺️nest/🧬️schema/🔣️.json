@@ -21,6 +21,33 @@
     "conflicts"
   ],
   "properties": {
+    "sourceRevision": {
+      "description": "Canonical document revision from which this preview was calculated.",
+      "type": [
+        "array",
+        "null"
+      ],
+      "minItems": 32,
+      "maxItems": 32,
+      "items": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 255
+      }
+    },
+    "linear": {
+      "anyOf": [
+        {
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/nest/nest2d/1/any/snapshot/schema.json#/definitions/LinearResult"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "linearProvisional": {
+      "type": "boolean"
+    },
     "phase": {
       "enum": [
         "constructing",
@@ -32,13 +59,13 @@
     "live": {
       "type": "array",
       "items": {
-        "$ref": "https://json.schemas.assets.semio-tech.com/s/nest/nest2d/1/any/snapshot/schema.json#/$defs/Placement"
+        "$ref": "https://json.schemas.assets.semio-tech.com/s/nest/nest2d/1/any/snapshot/schema.json#/definitions/Placement"
       }
     },
     "best": {
       "type": "array",
       "items": {
-        "$ref": "https://json.schemas.assets.semio-tech.com/s/nest/nest2d/1/any/snapshot/schema.json#/$defs/Placement"
+        "$ref": "https://json.schemas.assets.semio-tech.com/s/nest/nest2d/1/any/snapshot/schema.json#/definitions/Placement"
       }
     },
     "placed": {
@@ -76,16 +103,22 @@
       "type": "integer",
       "minimum": 0
     },
+    "heldReservationsInTargets": {
+      "type": "array",
+      "items": {
+        "$ref": "https://json.schemas.assets.semio-tech.com/s/nest/nest2d/1/any/snapshot/schema.json#/definitions/InstanceKey"
+      }
+    },
     "unplacedKeys": {
       "type": "array",
       "items": {
-        "$ref": "https://json.schemas.assets.semio-tech.com/s/nest/nest2d/1/any/snapshot/schema.json#/$defs/InstanceKey"
+        "$ref": "https://json.schemas.assets.semio-tech.com/s/nest/nest2d/1/any/snapshot/schema.json#/definitions/InstanceKey"
       }
     },
     "overlapping": {
       "type": "array",
       "items": {
-        "$ref": "https://json.schemas.assets.semio-tech.com/s/nest/nest2d/1/any/snapshot/schema.json#/$defs/InstanceKey"
+        "$ref": "https://json.schemas.assets.semio-tech.com/s/nest/nest2d/1/any/snapshot/schema.json#/definitions/InstanceKey"
       }
     },
     "conflicts": {
@@ -104,7 +137,7 @@
           "instances": {
             "type": "array",
             "items": {
-              "$ref": "https://json.schemas.assets.semio-tech.com/s/nest/nest2d/1/any/snapshot/schema.json#/$defs/InstanceKey"
+              "$ref": "https://json.schemas.assets.semio-tech.com/s/nest/nest2d/1/any/snapshot/schema.json#/definitions/InstanceKey"
             }
           }
         }

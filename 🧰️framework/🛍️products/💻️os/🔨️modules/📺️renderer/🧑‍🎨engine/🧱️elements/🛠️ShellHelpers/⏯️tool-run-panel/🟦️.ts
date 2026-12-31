@@ -12,10 +12,12 @@ import { TOOL_RUN_ABORT_ACTION_ID, TOOL_RUN_PAUSE_ACTION_ID, TOOL_RUN_RESUME_ACT
 
 //#region ⏯️ToolRunPanel
 /** 📣️ The runs the rendered ToolRun panel `body` holds, and the ones of them not in `seen` — a non-empty `added` asks the
- * shell to reveal the panel. A panel that has not rendered yet holds no runs. */
+ * shell to reveal the panel. A run whose log is folded away (`<group>.details`) is followed in its tool's own windows and
+ * never asks for the panel. A panel that has not rendered yet holds no runs. */
 export function toolRunPanelReveal(seen: ReadonlySet<bigint>, body: BuiltNode | undefined): { readonly runs: ReadonlySet<bigint>; readonly added: readonly bigint[] } {
   const { current, added } = toolRunPanelNewRuns(seen, (body?.children ?? []).map((group) => group.key));
-  return { runs: current, added };
+  const quiet = new Set((body?.children ?? []).filter((group) => toolRunPanelNode(group, `${group.key}.details`)).map((group) => toolRunPanelGroupRun(group.key)));
+  return { runs: current, added: added.filter((run) => !quiet.has(run)) };
 }
 
 /** 🤫️ Whether a started run of these tools opens the panel. A run that edits nothing is a live preview: the windows it names already show its state, so an app with only such runs keeps the user's panels as they are. */
@@ -53,6 +55,16 @@ function toolRunPanelNode(group: BuiltNode, key: string): BuiltNode | undefined 
     pending.push(...node.children);
   }
   return undefined;
+}
+
+/** 🏁️ Terminal panel identities newly observed since the previous rendered body. */
+export function toolRunPanelTerminalV1(previous: ReadonlySet<bigint>, body: BuiltNode): { readonly terminal: ReadonlySet<bigint>; readonly refresh: boolean } {
+  const terminal = new Set<bigint>();
+  for (const group of body.children) {
+    const run = toolRunPanelGroupRun(group.key);
+    if (run !== null && toolRunPanelNode(group, `${group.key}.toolRunDismiss`)) terminal.add(run);
+  }
+  return { terminal, refresh: [...terminal].some((run) => !previous.has(run)) };
 }
 
 function toolRunPanelControl(group: BuiltNode, action: string): ToolRunPanelControlV1 | null {

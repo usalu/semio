@@ -16,6 +16,7 @@ workspace = true
 path = "🦀️.rs"
 
 [dependencies]
+semio-s-artifact-nest-2d-interchange = { workspace = true }
 pack = { workspace = true }
 semio-framework = { workspace = true }
 semio-framework-artifact-reference = { workspace = true }
@@ -41,3 +42,11 @@ semio-ui-contract = { workspace = true }
 [dev-dependencies]
 semio-os-kernel = { workspace = true, features = ["protocol-laws", "mutation-testing"] }
 serde_json = { workspace = true }
+
+[[test]]
+name = "scene-laws"
+path = "../../🪆️subsets/✳️any/🖼️scene/🧪️tests/🔬️unit/🦀️.rs"
+
+[[test]]
+name = "interchange-laws"
+path = "../../🪆️subsets/✳️any/🚪️io/🔁️interchange/🧪️tests/🦀️.rs"

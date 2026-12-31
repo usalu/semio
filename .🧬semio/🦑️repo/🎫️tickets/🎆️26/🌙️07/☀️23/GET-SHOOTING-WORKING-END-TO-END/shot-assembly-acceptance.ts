@@ -24,10 +24,11 @@ const coincident = { name: "Coincident mesh", layer: "Coincident faces", x: 0 };
 const cutter = { name: "Assembly cutter", layer: "Cutter faces", x: source[0]!.x };
 const roundStock = { name: "Spherical stock", layer: "Spherical stock faces", x: -0.5 };
 const roundTool = { name: "Spherical tool", layer: "Spherical tool faces", x: 0.5 };
+const roundOpposite = { name: "Opposite spherical tool", layer: "Opposite spherical tool faces", x: -1.75 };
 
 /** 🧊️ Builds one closed, named test body in its own GLB. */
 function modelGlb(part: typeof source[number]): Buffer {
-  const spherical = part === roundStock || part === roundTool;
+  const spherical = part === roundStock || part === roundTool || part === roundOpposite;
   const exact = part === solid || spherical;
   const unit = part === solid || part === coincident;
   const tetrahedron = unit && polyhedron;
@@ -99,6 +100,13 @@ async function drawing(layers: string[], absent: string[] = [], opacity?: { laye
   }, { image, layers, absent, opacity, section }, { timeout: 30000 });
 }
 
+async function changedDrawing(previous: string | null) {
+  await page.waitForFunction(({ image, previous }) => {
+    const current = document.querySelector<HTMLImageElement>(image);
+    return current?.complete && current.naturalWidth > 0 && current.getAttribute("src") !== previous;
+  }, { image, previous }, { timeout: 30000 });
+}
+
 async function sceneAppearance(label: string, opacity: number, highlighted = false) {
   await page.waitForFunction(({ label, opacity, highlighted }) => {
     const world = document.querySelector("[data-world-geometry-revision][data-instances-json][data-selection-json]");
@@ -136,11 +144,12 @@ async function startAssembly() {
 try {
   const response = await page.goto(url, { waitUntil: "domcontentloaded", timeout: 120000 }); assert(response?.ok());
   await ready();
-  const models = round ? [roundStock, roundTool] : analytic ? [solid] : mode === "--cutters" ? [...source, cutter] : source;
+  const models = round ? [roundStock, roundTool, roundOpposite] : analytic ? [solid] : mode === "--cutters" ? [...source, cutter] : source;
   for (const part of models) await importModel(part);
   if (round) {
     await startAssembly();
     const include = (name: string) => controls(name).getByRole("checkbox", { name: "Include in drawing", exact: true });
+    await include(roundOpposite.name).uncheck();
     await include(roundStock.name).check();
     await include(roundTool.name).check();
     await drawing([roundStock.layer, roundTool.layer]);
@@ -148,10 +157,14 @@ try {
     await controls(roundTool.name).getByRole("combobox", { name: "Contribution", exact: true }).click();
     await page.getByRole("option", { name: "Cutter", exact: true }).click();
     await sceneAppearance(roundTool.name, 0.35, true);
-    await page.waitForFunction(({ image, combined }) => {
-      const current = document.querySelector<HTMLImageElement>(image);
-      return current?.complete && current.naturalWidth > 0 && current.getAttribute("src") !== combined;
-    }, { image, combined }, { timeout: 30000 });
+    await changedDrawing(combined);
+    await drawing([roundStock.layer]);
+    await include(roundOpposite.name).check();
+    await drawing([roundStock.layer, roundOpposite.layer]);
+    const withOppositeSubject = await page.locator(image).first().getAttribute("src");
+    await controls(roundOpposite.name).getByRole("combobox", { name: "Contribution", exact: true }).click();
+    await page.getByRole("option", { name: "Cutter", exact: true }).click();
+    await changedDrawing(withOppositeSubject);
     await drawing([roundStock.layer]);
     await fileMenu().click();
     const download = page.waitForEvent("download", { timeout: 30000 });
@@ -162,9 +175,10 @@ try {
     await page.reload({ waitUntil: "domcontentloaded" });
     await ready();
     await sceneAppearance(roundTool.name, 0.35, true);
+    await sceneAppearance(roundOpposite.name, 0.35, true);
     await drawing([roundStock.layer]);
     assert.deepEqual(errors, []);
-    console.log(JSON.stringify({ cases: ["import analytic spheres", "transverse sphere cutter", "export and reload"] }));
+    console.log(JSON.stringify({ cases: ["import analytic spheres", "transverse sphere cutter", "opposed spherical cutters", "export and reload"] }));
   } else if (analytic) {
     await fileMenu().click();
     const download = page.waitForEvent("download", { timeout: 30000 });

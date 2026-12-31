@@ -241,6 +241,9 @@ fn ventilation_section(builder: PanelTreeBuilder, view: &EnergyModelView<'_>, in
     let fan = if schedule { fan.map(|value| shown_number(system.convert(Dimension::Capacity, value))) } else { None }.unwrap_or_else(|| unavailable.to_string());
     push(&mut rows, read_only_row("ventilation.ach", &format!("{} (1/h)", say(locale, "Design air changes", "Auslegungs-Luftwechsel")), ach))?;
     push(&mut rows, read_only_row("ventilation.fan", &units::caption(say(locale, "Design fan power", "Ventilatorleistung bei Auslegung"), Dimension::Capacity, system), fan))?;
+    if !ventilation.fan_total_efficiency.is_finite() || !(0.0 < ventilation.fan_total_efficiency && ventilation.fan_total_efficiency <= 1.0) {
+        push(&mut rows, read_only_row("ventilation.efficiency-invalid", say(locale, "Fan efficiency", "Ventilatorwirkungsgrad"), say(locale, "Fan efficiency must be greater than 0% and at most 100%", "Der Ventilatorwirkungsgrad muss größer als 0 % und höchstens 100 % sein").to_string()))?;
+    }
     if !schedule {
         push(&mut rows, read_only_row("ventilation.schedule-missing", say(locale, "Schedule", "Zeitplan"), say(locale, "Referenced schedule is missing", "Referenzierter Zeitplan fehlt").to_string()))?;
     } else if volume.is_none_or(|value| !value.is_finite() || value <= 0.0) {

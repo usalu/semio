@@ -1,0 +1,17 @@
+{
+  "refusals": [
+    {
+      "from": "#291= IFCRELVOIDSELEMENT('2YBv7SEgLBUhzsLDHHCSwZ',#41,$,$,#246,#286);",
+      "to": "#291= IFCRELVOIDSELEMENT('2YBv7SEgLBUhzsLDHHCSwZ',#41,$,$,#270549,#286);"
+    },
+    {
+      "from": "#42= IFCSIUNIT(*,.LENGTHUNIT.,.MILLI.,.METRE.);",
+      "to": "#42= IFCSIUNIT(*,.LENGTHUNIT.,.BANANA.,.METRE.);"
+    },
+    {
+      "from": "#270608= IFCRELDEFINESBYPROPERTIES('1HMjInRWL3Q8qz_DnfOEgT',#41,$,$,(#270549),#270594);",
+      "to": "#270608= IFCRELDEFINESBYPROPERTIES('1HMjInRWL3Q8qz_DnfOEgT',#41,$,$,(#270549),#900002);\n#900001=IFCQUANTITYLENGTH('Height',$,$,450.);\n#900002=IFCELEMENTQUANTITY('0123456789ABCDEFGHIJKL',#41,'BaseQuantities',$,$,(#900001));"
+    }
+  ],
+  "fixture": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️2x3/🪆️subsets/🧱️base/🧪️tests/🧫️fixtures/🏥️wellness-center-sama-street-level/🏥️wellness-center-sama-street-level.ifc"
+}

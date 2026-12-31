@@ -1,0 +1,737 @@
+[
+  {
+    "name": "exact",
+    "before": {
+      "id": "source",
+      "head": {
+        "revision": 3,
+        "savedAt": 22,
+        "bytes": 14,
+        "hash": "fault-hash"
+      },
+      "previous": {
+        "revision": 2,
+        "savedAt": 11,
+        "bytes": 12,
+        "hash": "prior-hash"
+      },
+      "proven": {
+        "revision": 2,
+        "savedAt": 11,
+        "hash": "prior-hash"
+      },
+      "references": [
+        "a",
+        "b"
+      ]
+    },
+    "after": {
+      "id": "source",
+      "head": {
+        "revision": 3,
+        "savedAt": 22,
+        "bytes": 14,
+        "hash": "fault-hash"
+      },
+      "previous": {
+        "revision": 2,
+        "savedAt": 11,
+        "bytes": 12,
+        "hash": "prior-hash"
+      },
+      "proven": {
+        "revision": 2,
+        "savedAt": 11,
+        "hash": "prior-hash"
+      },
+      "references": [
+        "a",
+        "b"
+      ]
+    },
+    "copy": {
+      "id": "copy",
+      "head": {
+        "revision": 1,
+        "savedAt": 33,
+        "bytes": 12,
+        "hash": "prior-hash"
+      },
+      "previous": null,
+      "proven": null,
+      "references": [
+        "a",
+        "b"
+      ]
+    },
+    "accepted": true
+  },
+  {
+    "name": "same identity",
+    "before": {
+      "id": "source",
+      "head": {
+        "revision": 3,
+        "savedAt": 22,
+        "bytes": 14,
+        "hash": "fault-hash"
+      },
+      "previous": {
+        "revision": 2,
+        "savedAt": 11,
+        "bytes": 12,
+        "hash": "prior-hash"
+      },
+      "proven": {
+        "revision": 2,
+        "savedAt": 11,
+        "hash": "prior-hash"
+      },
+      "references": [
+        "a",
+        "b"
+      ]
+    },
+    "after": {
+      "id": "source",
+      "head": {
+        "revision": 3,
+        "savedAt": 22,
+        "bytes": 14,
+        "hash": "fault-hash"
+      },
+      "previous": {
+        "revision": 2,
+        "savedAt": 11,
+        "bytes": 12,
+        "hash": "prior-hash"
+      },
+      "proven": {
+        "revision": 2,
+        "savedAt": 11,
+        "hash": "prior-hash"
+      },
+      "references": [
+        "a",
+        "b"
+      ]
+    },
+    "copy": {
+      "id": "source",
+      "head": {
+        "revision": 1,
+        "savedAt": 33,
+        "bytes": 12,
+        "hash": "prior-hash"
+      },
+      "previous": null,
+      "proven": null,
+      "references": [
+        "a",
+        "b"
+      ]
+    },
+    "accepted": false
+  },
+  {
+    "name": "source head advanced",
+    "before": {
+      "id": "source",
+      "head": {
+        "revision": 3,
+        "savedAt": 22,
+        "bytes": 14,
+        "hash": "fault-hash"
+      },
+      "previous": {
+        "revision": 2,
+        "savedAt": 11,
+        "bytes": 12,
+        "hash": "prior-hash"
+      },
+      "proven": {
+        "revision": 2,
+        "savedAt": 11,
+        "hash": "prior-hash"
+      },
+      "references": [
+        "a",
+        "b"
+      ]
+    },
+    "after": {
+      "id": "source",
+      "head": {
+        "revision": 4,
+        "savedAt": 22,
+        "bytes": 14,
+        "hash": "fault-hash"
+      },
+      "previous": {
+        "revision": 2,
+        "savedAt": 11,
+        "bytes": 12,
+        "hash": "prior-hash"
+      },
+      "proven": {
+        "revision": 2,
+        "savedAt": 11,
+        "hash": "prior-hash"
+      },
+      "references": [
+        "a",
+        "b"
+      ]
+    },
+    "copy": {
+      "id": "copy",
+      "head": {
+        "revision": 1,
+        "savedAt": 33,
+        "bytes": 12,
+        "hash": "prior-hash"
+      },
+      "previous": null,
+      "proven": null,
+      "references": [
+        "a",
+        "b"
+      ]
+    },
+    "accepted": false
+  },
+  {
+    "name": "source proof changed",
+    "before": {
+      "id": "source",
+      "head": {
+        "revision": 3,
+        "savedAt": 22,
+        "bytes": 14,
+        "hash": "fault-hash"
+      },
+      "previous": {
+        "revision": 2,
+        "savedAt": 11,
+        "bytes": 12,
+        "hash": "prior-hash"
+      },
+      "proven": {
+        "revision": 2,
+        "savedAt": 11,
+        "hash": "prior-hash"
+      },
+      "references": [
+        "a",
+        "b"
+      ]
+    },
+    "after": {
+      "id": "source",
+      "head": {
+        "revision": 3,
+        "savedAt": 22,
+        "bytes": 14,
+        "hash": "fault-hash"
+      },
+      "previous": {
+        "revision": 2,
+        "savedAt": 11,
+        "bytes": 12,
+        "hash": "prior-hash"
+      },
+      "proven": {
+        "revision": 2,
+        "savedAt": 12,
+        "hash": "prior-hash"
+      },
+      "references": [
+        "a",
+        "b"
+      ]
+    },
+    "copy": {
+      "id": "copy",
+      "head": {
+        "revision": 1,
+        "savedAt": 33,
+        "bytes": 12,
+        "hash": "prior-hash"
+      },
+      "previous": null,
+      "proven": null,
+      "references": [
+        "a",
+        "b"
+      ]
+    },
+    "accepted": false
+  },
+  {
+    "name": "source references changed",
+    "before": {
+      "id": "source",
+      "head": {
+        "revision": 3,
+        "savedAt": 22,
+        "bytes": 14,
+        "hash": "fault-hash"
+      },
+      "previous": {
+        "revision": 2,
+        "savedAt": 11,
+        "bytes": 12,
+        "hash": "prior-hash"
+      },
+      "proven": {
+        "revision": 2,
+        "savedAt": 11,
+        "hash": "prior-hash"
+      },
+      "references": [
+        "a",
+        "b"
+      ]
+    },
+    "after": {
+      "id": "source",
+      "head": {
+        "revision": 3,
+        "savedAt": 22,
+        "bytes": 14,
+        "hash": "fault-hash"
+      },
+      "previous": {
+        "revision": 2,
+        "savedAt": 11,
+        "bytes": 12,
+        "hash": "prior-hash"
+      },
+      "proven": {
+        "revision": 2,
+        "savedAt": 11,
+        "hash": "prior-hash"
+      },
+      "references": [
+        "b"
+      ]
+    },
+    "copy": {
+      "id": "copy",
+      "head": {
+        "revision": 1,
+        "savedAt": 33,
+        "bytes": 12,
+        "hash": "prior-hash"
+      },
+      "previous": null,
+      "proven": null,
+      "references": [
+        "a",
+        "b"
+      ]
+    },
+    "accepted": false
+  },
+  {
+    "name": "wrong copy content",
+    "before": {
+      "id": "source",
+      "head": {
+        "revision": 3,
+        "savedAt": 22,
+        "bytes": 14,
+        "hash": "fault-hash"
+      },
+      "previous": {
+        "revision": 2,
+        "savedAt": 11,
+        "bytes": 12,
+        "hash": "prior-hash"
+      },
+      "proven": {
+        "revision": 2,
+        "savedAt": 11,
+        "hash": "prior-hash"
+      },
+      "references": [
+        "a",
+        "b"
+      ]
+    },
+    "after": {
+      "id": "source",
+      "head": {
+        "revision": 3,
+        "savedAt": 22,
+        "bytes": 14,
+        "hash": "fault-hash"
+      },
+      "previous": {
+        "revision": 2,
+        "savedAt": 11,
+        "bytes": 12,
+        "hash": "prior-hash"
+      },
+      "proven": {
+        "revision": 2,
+        "savedAt": 11,
+        "hash": "prior-hash"
+      },
+      "references": [
+        "a",
+        "b"
+      ]
+    },
+    "copy": {
+      "id": "copy",
+      "head": {
+        "revision": 1,
+        "savedAt": 33,
+        "bytes": 12,
+        "hash": "wrong"
+      },
+      "previous": null,
+      "proven": null,
+      "references": [
+        "a",
+        "b"
+      ]
+    },
+    "accepted": false
+  },
+  {
+    "name": "wrong copied byte length",
+    "before": {
+      "id": "source",
+      "head": {
+        "revision": 3,
+        "savedAt": 22,
+        "bytes": 14,
+        "hash": "fault-hash"
+      },
+      "previous": {
+        "revision": 2,
+        "savedAt": 11,
+        "bytes": 12,
+        "hash": "prior-hash"
+      },
+      "proven": {
+        "revision": 2,
+        "savedAt": 11,
+        "hash": "prior-hash"
+      },
+      "references": [
+        "a",
+        "b"
+      ]
+    },
+    "after": {
+      "id": "source",
+      "head": {
+        "revision": 3,
+        "savedAt": 22,
+        "bytes": 14,
+        "hash": "fault-hash"
+      },
+      "previous": {
+        "revision": 2,
+        "savedAt": 11,
+        "bytes": 12,
+        "hash": "prior-hash"
+      },
+      "proven": {
+        "revision": 2,
+        "savedAt": 11,
+        "hash": "prior-hash"
+      },
+      "references": [
+        "a",
+        "b"
+      ]
+    },
+    "copy": {
+      "id": "copy",
+      "head": {
+        "revision": 1,
+        "savedAt": 33,
+        "bytes": 13,
+        "hash": "prior-hash"
+      },
+      "previous": null,
+      "proven": null,
+      "references": [
+        "a",
+        "b"
+      ]
+    },
+    "accepted": false
+  },
+  {
+    "name": "not a new first revision",
+    "before": {
+      "id": "source",
+      "head": {
+        "revision": 3,
+        "savedAt": 22,
+        "bytes": 14,
+        "hash": "fault-hash"
+      },
+      "previous": {
+        "revision": 2,
+        "savedAt": 11,
+        "bytes": 12,
+        "hash": "prior-hash"
+      },
+      "proven": {
+        "revision": 2,
+        "savedAt": 11,
+        "hash": "prior-hash"
+      },
+      "references": [
+        "a",
+        "b"
+      ]
+    },
+    "after": {
+      "id": "source",
+      "head": {
+        "revision": 3,
+        "savedAt": 22,
+        "bytes": 14,
+        "hash": "fault-hash"
+      },
+      "previous": {
+        "revision": 2,
+        "savedAt": 11,
+        "bytes": 12,
+        "hash": "prior-hash"
+      },
+      "proven": {
+        "revision": 2,
+        "savedAt": 11,
+        "hash": "prior-hash"
+      },
+      "references": [
+        "a",
+        "b"
+      ]
+    },
+    "copy": {
+      "id": "copy",
+      "head": {
+        "revision": 2,
+        "savedAt": 33,
+        "bytes": 12,
+        "hash": "prior-hash"
+      },
+      "previous": null,
+      "proven": null,
+      "references": [
+        "a",
+        "b"
+      ]
+    },
+    "accepted": false
+  },
+  {
+    "name": "copy lost referenced asset",
+    "before": {
+      "id": "source",
+      "head": {
+        "revision": 3,
+        "savedAt": 22,
+        "bytes": 14,
+        "hash": "fault-hash"
+      },
+      "previous": {
+        "revision": 2,
+        "savedAt": 11,
+        "bytes": 12,
+        "hash": "prior-hash"
+      },
+      "proven": {
+        "revision": 2,
+        "savedAt": 11,
+        "hash": "prior-hash"
+      },
+      "references": [
+        "a",
+        "b"
+      ]
+    },
+    "after": {
+      "id": "source",
+      "head": {
+        "revision": 3,
+        "savedAt": 22,
+        "bytes": 14,
+        "hash": "fault-hash"
+      },
+      "previous": {
+        "revision": 2,
+        "savedAt": 11,
+        "bytes": 12,
+        "hash": "prior-hash"
+      },
+      "proven": {
+        "revision": 2,
+        "savedAt": 11,
+        "hash": "prior-hash"
+      },
+      "references": [
+        "a",
+        "b"
+      ]
+    },
+    "copy": {
+      "id": "copy",
+      "head": {
+        "revision": 1,
+        "savedAt": 33,
+        "bytes": 12,
+        "hash": "prior-hash"
+      },
+      "previous": null,
+      "proven": null,
+      "references": [
+        "a"
+      ]
+    },
+    "accepted": false
+  },
+  {
+    "name": "empty copy identity",
+    "before": {
+      "id": "source",
+      "head": {
+        "revision": 3,
+        "savedAt": 22,
+        "bytes": 14,
+        "hash": "fault-hash"
+      },
+      "previous": {
+        "revision": 2,
+        "savedAt": 11,
+        "bytes": 12,
+        "hash": "prior-hash"
+      },
+      "proven": {
+        "revision": 2,
+        "savedAt": 11,
+        "hash": "prior-hash"
+      },
+      "references": [
+        "a",
+        "b"
+      ]
+    },
+    "after": {
+      "id": "source",
+      "head": {
+        "revision": 3,
+        "savedAt": 22,
+        "bytes": 14,
+        "hash": "fault-hash"
+      },
+      "previous": {
+        "revision": 2,
+        "savedAt": 11,
+        "bytes": 12,
+        "hash": "prior-hash"
+      },
+      "proven": {
+        "revision": 2,
+        "savedAt": 11,
+        "hash": "prior-hash"
+      },
+      "references": [
+        "a",
+        "b"
+      ]
+    },
+    "copy": {
+      "id": "",
+      "head": {
+        "revision": 1,
+        "savedAt": 33,
+        "bytes": 12,
+        "hash": "prior-hash"
+      },
+      "previous": null,
+      "proven": null,
+      "references": [
+        "a",
+        "b"
+      ]
+    },
+    "accepted": false
+  },
+  {
+    "name": "prior is not older",
+    "before": {
+      "id": "source",
+      "head": {
+        "revision": 3,
+        "savedAt": 22,
+        "bytes": 14,
+        "hash": "fault-hash"
+      },
+      "previous": {
+        "revision": 3,
+        "savedAt": 11,
+        "bytes": 12,
+        "hash": "prior-hash"
+      },
+      "proven": {
+        "revision": 2,
+        "savedAt": 11,
+        "hash": "prior-hash"
+      },
+      "references": [
+        "a",
+        "b"
+      ]
+    },
+    "after": {
+      "id": "source",
+      "head": {
+        "revision": 3,
+        "savedAt": 22,
+        "bytes": 14,
+        "hash": "fault-hash"
+      },
+      "previous": {
+        "revision": 3,
+        "savedAt": 11,
+        "bytes": 12,
+        "hash": "prior-hash"
+      },
+      "proven": {
+        "revision": 2,
+        "savedAt": 11,
+        "hash": "prior-hash"
+      },
+      "references": [
+        "a",
+        "b"
+      ]
+    },
+    "copy": {
+      "id": "copy",
+      "head": {
+        "revision": 1,
+        "savedAt": 33,
+        "bytes": 12,
+        "hash": "prior-hash"
+      },
+      "previous": null,
+      "proven": null,
+      "references": [
+        "a",
+        "b"
+      ]
+    },
+    "accepted": false
+  }
+]

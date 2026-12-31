@@ -1,0 +1,21 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/📦️dependencies/💾️storage/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/📦️dependencies/💾️storage/🟦️.ts
+@@ -1291,2 +1291,4 @@ -1343,2 +1345,10 @@
+ export type JavascriptDependencyCapturedProvidersV1=Readonly<{root:string;maximum:number;acquire:(prefix:string)=>Promise<JavascriptDependencyCapturedProviderV1>}>;
+-export function withJavascriptDependencyCaptureBindingsV1<T>(workspace:string,invocation:ScriptInvocation,phase:ResourceLeaseControl,body:(bindings:ReadonlyMap<string,string>,control:ResourceLeaseControl,generations:ReadonlyMap<string,Readonly<{generation:string;verify:()=>Promise<JavascriptDependencyInstalledPathsV1>}>>,providers:JavascriptDependencyCapturedProvidersV1)=>Promise<T>):Promise<T>{
++export const JAVASCRIPT_DEPENDENCY_CAPTURE_PLANNED_V1=true as const;
++export type JavascriptDependencyCapturedPlanV1=Readonly<{current:Awaited<ReturnType<typeof readJavascriptDependencyCurrentBindingsV1>>;inputs:Awaited<ReturnType<typeof inspectJavascriptDependencyInputPlansReadV1>>}>;
++export function withJavascriptDependencyCaptureBindingsV1<T>(workspace:string,invocation:ScriptInvocation,phase:ResourceLeaseControl,body:(bindings:ReadonlyMap<string,string>,control:ResourceLeaseControl,generations:ReadonlyMap<string,Readonly<{generation:string;verify:()=>Promise<JavascriptDependencyInstalledPathsV1>}>>,providers:JavascriptDependencyCapturedProvidersV1,planned:()=>Promise<JavascriptDependencyCapturedPlanV1>)=>Promise<T>):Promise<T>{
+@@
+-    let result:T|undefined,failed=false,failure:unknown;
+-    try{result=await body(bindings,control,generations,providers);live=false;await Promise.allSettled([...pending]);if(taskFailures.length)throw taskFailures.length===1?taskFailures[0]:new AggregateError(taskFailures,"Dependency capture work failed");await custody.recheck();await context.recheck(control);if(observeJavascriptDependencyBindingsReadV1(context,pairs,control)!==before)throw concurrentEditV1("generation",root,"Captured dependency bindings changed","snapshot");}catch(error){failed=true;failure=error;}finally{live=false;await Promise.allSettled([...pending]);const errors:unknown[]=[];for(const pin of pins.reverse())try{pin.release();}catch(error){errors.push(error);}if(errors.length){if(failed)failure=new AggregateError([failure,...errors],"Dependency capture and pin release failed");else{failed=true;failure=errors.length===1?errors[0]:new AggregateError(errors,"Dependency pin release failed");}}}
++    const planned=()=>tracked(async()=>{
++     await custody.recheck();const first=await readJavascriptDependencyCurrentBindingsV1(root,context,control,ownership,"planned");
++     const inputs=await inspectJavascriptDependencyInputPlansReadV1(root,context,control,ownership,"sync");
++     const current=await readJavascriptDependencyCurrentBindingsV1(root,context,control,ownership,"planned");
++     if(first.sha256!==current.sha256)throw concurrentEditV1("generation",root,"Candidate planned bindings changed","snapshot");
++     await custody.recheck();await context.recheck(control);
++     return Object.freeze({current,inputs});
++    });
++    let result:T|undefined,failed=false,failure:unknown;
++    try{result=await body(bindings,control,generations,providers,planned);live=false;await Promise.allSettled([...pending]);if(taskFailures.length)throw taskFailures.length===1?taskFailures[0]:new AggregateError(taskFailures,"Dependency capture work failed");await custody.recheck();await context.recheck(control);if(observeJavascriptDependencyBindingsReadV1(context,pairs,control)!==before)throw concurrentEditV1("generation",root,"Captured dependency bindings changed","snapshot");}catch(error){failed=true;failure=error;}finally{live=false;await Promise.allSettled([...pending]);const errors:unknown[]=[];for(const pin of pins.reverse())try{pin.release();}catch(error){errors.push(error);}if(errors.length){if(failed)failure=new AggregateError([failure,...errors],"Dependency capture and pin release failed");else{failed=true;failure=errors.length===1?errors[0]:new AggregateError(errors,"Dependency pin release failed");}}}

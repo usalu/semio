@@ -44,7 +44,7 @@ const PLUGIN_DISTRIBUTION_PORT_V1: PluginDistributionPortV1 = Object.freeze({
 });
 
 /** 🪝️ Every port the React shell host reads, bound to this product; a product root supplies the ports only it can know, such as its Open file format catalog. */
-export function createFrameworkOsHostPortsV1(productPorts: Pick<ShellHostPortsV1, "formatCatalog" | "samples"> = {}): ShellHostPortsV1 {
+export function createFrameworkOsHostPortsV1(productPorts: Pick<ShellHostPortsV1, "formatCatalog" | "samples" | "product" | "exactSolidWorkerFactory"> = {}): ShellHostPortsV1 {
   return Object.freeze({
     ...productPorts,
     catalogAdmission: CATALOG_ADMISSION_PORT_V1,

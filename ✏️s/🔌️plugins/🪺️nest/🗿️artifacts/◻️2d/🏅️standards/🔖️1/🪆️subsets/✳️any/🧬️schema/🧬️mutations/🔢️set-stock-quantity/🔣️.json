@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "owner": "✏️s/🔌️plugins/🪺️nest/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🔢️set-stock-quantity",
+  "semanticKind": "set-stock-quantity",
+  "displayName": "Set Stock Quantity",
+  "emoji": "🔢",
+  "aggregateVariant": "SetStockQuantity",
+  "payloadSchema": "🧬️schema/🔣️.json",
+  "textOpcode": "set-stock-quantity",
+  "binaryTag": null,
+  "invertibility": "explicit-mutation",
+  "diffParticipation": "detect",
+  "outcomeClasses": [
+    "applied",
+    "no-op",
+    "rejected"
+  ],
+  "composition": "atomic",
+  "requiredLanguageSurfaces": [
+    "rust",
+    "json-schema",
+    "text",
+    "binary"
+  ]
+}

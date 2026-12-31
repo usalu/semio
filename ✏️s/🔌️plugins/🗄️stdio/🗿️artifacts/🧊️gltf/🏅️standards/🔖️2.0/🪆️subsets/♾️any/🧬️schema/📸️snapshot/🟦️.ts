@@ -345,6 +345,7 @@ export interface GltfSnapshot {
   /** 📄️ @state artifact */ document: GltfDocument;
   /** 💾️ @state artifact */ buffers: number[][];
   /** ⌨️ @state artifact */ sourceForm: GltfSourceForm;
+  /** 🧩️ @state artifact */ omittedOpaqueGlbChunks: boolean;
 }
 //#endregion 🧾️Records
 
@@ -523,5 +524,6 @@ export const parseGltfSnapshot = gltfWireObject<GltfSnapshot>({
   document: gltfWireRequired(parseGltfDocument),
   buffers: gltfWireRequired(gltfWireArray(gltfWireArray(gltfWireByte))),
   sourceForm: gltfWireRequired(parseGltfSourceForm),
+  omittedOpaqueGlbChunks: gltfWireDefault(gltfWireBoolean, () => false),
 });
 //#endregion 📥️Parsers

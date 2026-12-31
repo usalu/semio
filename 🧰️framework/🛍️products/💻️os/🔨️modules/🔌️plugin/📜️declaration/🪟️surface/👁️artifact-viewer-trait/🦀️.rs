@@ -4,10 +4,7 @@ use super::*;
 use semio_plugin_decl_emission::surface_contract::ViewEmit;
 use semio_framework_2d_compute::EngineHandles;
 
-/// 👁️ Authoring trait for a read-only surface (contract §2.2) — the mutation-incapable twin of
-/// `ArtifactEditor`. `Mutation` stays decode-only (the store's op log must still decode past
-/// edits an `ArtifactEditor` made) but `handle` returns `ViewEmit`, which cannot structurally
-/// carry an artifact or draft mutation. `ViewerApp<V>` below is the sole `ArtifactApp` implementor.
+/// 👁️ Read-only surface: historical mutations decode, but `ViewEmit` cannot mutate the artifact or draft.
 pub trait ArtifactViewer: Default + Send + 'static {
     /// 📏️ Quotes the complete physical demand for retirement admission of the original completion.
     fn completion_retirement_demand(value:&ArtifactToolCompletionValue<ViewerApp<Self>>)->Result<semio_framework_value::RetirementDemand,semio_framework_value::ValueError>{semio_plugin_decl_app::completion_retirement::derived_completion_retirement_demand(value)}
@@ -39,10 +36,7 @@ pub trait ArtifactViewer: Default + Send + 'static {
         Ok(bounded_document_store_initialization_job::<_,_,ViewerDocumentStoreOwnerProducer<Self>>(envelope, Self::DOCUMENT_SCHEMA, operation, generation, actor))
     }
 
-    /// 🔐️ Framework-owned owner catalogs, paired with this trait's default disposers below — the
-    /// adapter forwards these answers to `ArtifactApp`, so a `None` here beside a default disposer
-    /// faulted every viewer close (the trusted codec probe's throwaway viewer included) with
-    /// `artifact store has no owner-supplied bounded disposer`.
+    /// 🔐️ Quotes the forwarded framework-owned document catalog.
     fn document_store_owners_source_demands()->Result<RetirementDemand,ValueError>{store::os_store::document_store_owners::bounded_artifact_store_owners_shared_semantic_source_demands::<Self::Snapshot,Self::Mutation,store::ColdMutationApplyFactory<Self::Snapshot,Self::Mutation>>(semio_framework_value::retained_clone::RetainedCloneBirthDemand{capacity_bytes:0,depth:0},0)}
     fn build_document_store_owners(grant: RetainedCloneGrant) -> Option<Result<(store::os_store::document_store_owners::DocumentStoreOwners<Self::Snapshot, Self::Mutation>, RetainedCloneProgress), store::os_store::document_store_owners::DocumentStoreOwnersAdmissionError<Self::Snapshot, Self::Mutation>>> {
         Some(store::os_store::document_store_owners::bounded_artifact_store_owners_with_shared_semantic_preparation(grant, semio_framework_value::retained_clone::RetainedCloneBirthDemand { capacity_bytes: 0, depth: 0 }, 0, store::ColdMutationApplyFactory::<Self::Snapshot, Self::Mutation>::default))
@@ -53,11 +47,7 @@ pub trait ArtifactViewer: Default + Send + 'static {
         Some(store::os_store::document_store_owners::bounded_artifact_store_owners_with_shared_semantic_preparation(grant, semio_framework_value::retained_clone::RetainedCloneBirthDemand { capacity_bytes: 0, depth: 0 }, 0, store::ColdMutationApplyFactory::<Self::Config, Self::ConfigMutation>::default))
     }
 
-    /// 🧹️ The bounded close lanes are FRAMEWORK-owned by default — see `ArtifactApp`'s own
-    /// defaults for the measurement. The adapter (`EditorApp`/`ViewerApp`) FORWARDS this trait's
-    /// answer to `ArtifactApp`, so a `None` here overrides the framework default one layer up
-    /// and reinstates `interactive-job.close-owned-disposer-missing`; the defaults therefore
-    /// live on both traits (ticket 26/09/18 slice TC4 §3).
+    /// 🚪️ Builds the forwarded bounded disposer; see [`ArtifactApp::build_document_store_disposer`].
     fn build_document_store_disposer() -> ArtifactDisposal<ArtifactStore<Self::Snapshot, Self::Mutation>> {
         Some(bounded_document_store_disposer::<Self::Snapshot, Self::Mutation>())
     }
@@ -149,13 +139,7 @@ pub trait ArtifactViewer: Default + Send + 'static {
         Ok(())
     }
 
-    /// 📜️ Exact owner-local bounded reducer proofs forwarded by `ViewerApp<Self>` — the read-only
-    /// twin of `ArtifactEditor::bounded_first_step_tool_proofs`. A viewer that declares view-only
-    /// actions (camera orbit, show-mode, sun) needs them for exactly the same reason an editor
-    /// does: `InteractiveJobClassification::Migrated` is the only UI-dispatchable classification,
-    /// and a `Migrated` verb without an exact app-owned reducer is rejected with
-    /// `interactive-job.missing-owned-reducer`. The emitted mutations stay config-only by
-    /// construction — a viewer's publication contracts may never name the artifact lane.
+    /// 📜️ Supplies bounded viewer reducer proofs; see [`ArtifactApp::bounded_first_step_tool_proofs`].
     fn bounded_first_step_tool_proofs() -> Vec<ArtifactBoundedFirstStepProof> {
         Vec::new()
     }
@@ -166,6 +150,10 @@ pub trait ArtifactViewer: Default + Send + 'static {
         Ok(())
     }
 
+    /// 🧭️ Declares whether a command depends on the current child content frontier.
+    fn command_reads_child_content(_verb: &str) -> bool { false }
+    /// 🔑️ Identifies the child inputs for a tool run, or declares no child dependency.
+    fn tool_run_child_input_key(_tool_id: &str, _snapshot: &Self::Snapshot) -> Option<[u8; 32]> { None }
     /// 🚧️ Why `tool_id` cannot run on this document yet: the ToolRun panel says it instead of "Ready to start" and
     /// disables Start. Default: nothing blocks.
     fn tool_run_blocker(_tool_id: &str, _snapshot: &Self::Snapshot) -> Option<semio_ui_locale::LocalizedLabel> {
@@ -259,9 +247,7 @@ pub trait ArtifactViewer: Default + Send + 'static {
         None
     }
 
-    /// 🧹️ Grants bounded displaced-presence-root retirement to this viewer adapter.
-    /// Framework-owned by default — `ViewerApp<V>` forwards THIS answer, so a `None` here
-    /// would strip the `ArtifactApp` default and break registered-fixture close.
+    /// 🧹️ Builds the forwarded local-presence retirement factory.
     fn build_presence_local_root_retirement_factory() -> Option<std::sync::Arc<dyn store::SnapshotRetirementFactory<Self::Presence>>> {
         Some(semio_plugin_decl_views::presence_retirement::bounded_presence_root_retirement_factory::<Self::Presence>())
     }
@@ -295,9 +281,7 @@ pub trait ArtifactViewer: Default + Send + 'static {
     fn initial_config() -> Self::Config {
         Self::Config::default()
     }
-    /// 👁️ The pure heart of a viewer — same shape as `ArtifactEditor::handle` minus `draft` (a
-    /// viewer never has a draft lane), returning `ViewEmit` instead of `Emit`: structurally
-    /// incapable of an artifact or draft mutation (contract §2.2).
+    /// 👁️ Handles a viewer command without artifact or draft mutations.
     fn handle(
         command: &Self::Command,
         doc: &ArtifactView<'_, Self::Snapshot>,
@@ -370,10 +354,7 @@ pub trait ArtifactViewer: Default + Send + 'static {
         Err(ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated, "viewer did not implement retained render work").into())
     }
 
-    /// 🕹️ `interaction` reads the framework-owned interaction mechanism (hover + selection) so a
-    /// window can paint its own hovered/selected state instead of ever storing it again itself —
-    /// see `26/08/14/FIRST-CLASS-HOVER-AND-SELECTION-MECHANISM`.
-    /// 👥️ [`Self::render_with_request_context`] plus every other collaborator's typed presence, as last broadcast. Renders that draw collaborators override this; the default ignores the peers, so existing renders are unchanged.
+    /// 👥️ Renders with collaborator presence; the default ignores peers.
     fn render_with_peers(
         owner: &ArtifactInstanceOperationOwnerHandle,
         body_key: &str,

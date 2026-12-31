@@ -65,6 +65,34 @@ fn dsl(value:&serde_json::Value)->DslValue{match value{serde_json::Value::Null=>
 fn json(value:&DslValue)->serde_json::Value{match value{DslValue::Null=>serde_json::Value::Null,DslValue::Bool(flag)=>serde_json::Value::Bool(*flag),DslValue::Number(Number::UInt(number))=>serde_json::json!(*number),DslValue::Number(Number::Int(number))=>serde_json::json!(*number),DslValue::Number(Number::Float(number))=>serde_json::json!(*number),DslValue::String(text)=>serde_json::Value::String(text.clone()),DslValue::Array(items)=>serde_json::Value::Array(items.iter().map(json).collect()),DslValue::Object(entries)=>serde_json::Value::Object(entries.iter().map(|(key,value)|(key.clone(),json(value))).collect()),_=>panic!("corpus literal has no JSON form")}}
 fn cuts(law:&serde_json::Value)->impl Iterator<Item=Option<usize>>+'_{std::iter::once(None).chain(law["cancelAt"].as_array().unwrap().iter().map(|cut|Some(cut.as_u64().unwrap()as usize)))}
 fn cases<'a>(law:&'a serde_json::Value,kind:&'a str)->impl Iterator<Item=&'a serde_json::Value>+'a{law["cases"].as_array().unwrap().iter().filter(move|case|case["kind"]==kind)}
+
+#[derive(Debug,PartialEq,serde::Deserialize,semio_framework_dsl_record_derive::DslReceiving,semio_framework_value::RetireOwned)]
+#[dsl(block)]
+#[serde(tag="kind",rename_all="camelCase",rename_all_fields="camelCase")]
+enum BlockSamples {
+    #[dsl(key="inline")]
+    Inline { values: Vec<f32> },
+    #[dsl(key="content")]
+    Content { content_id: String, chunk_count: u64 },
+}
+
+#[test]
+fn block_statement_variants_match_serde_and_close_every_cancelled_frontier() {
+    let rows: serde_json::Value = serde_json::from_str(include_str!("block-variants.json")).unwrap();
+    let law = law();
+    for row in rows.as_array().unwrap() {
+        let expected: BlockSamples = serde_json::from_value(row["value"].clone()).unwrap();
+        for cut in cuts(&law) {
+            let fields = match &expected {
+                BlockSamples::Inline { values } => [(0, FieldValue::List(values.iter().map(|value| FieldValue::Float(f64::from(*value))).collect()))].into_iter().collect(),
+                BlockSamples::Content { content_id, chunk_count } => [(0, FieldValue::Text(content_id.clone())), (1, FieldValue::UInt(*chunk_count))].into_iter().collect(),
+            };
+            let source = FieldValue::Block(Box::new(FieldValue::Statements(vec![(row["keyword"].as_str().unwrap().into(), RecordValue { fields })])));
+            let received = receive(BlockSamples::receiving_cursor(), source, &mut bank(&law), cut, |value| assert_eq!(value, &expected));
+            if cut.is_none() { assert!(received); }
+        }
+    }
+}
 #[test]
 fn set_receiving_equals_btreeset_and_sqlite_oracle_at_every_cancel_prefix(){
     let law=law();let mut completed=0;

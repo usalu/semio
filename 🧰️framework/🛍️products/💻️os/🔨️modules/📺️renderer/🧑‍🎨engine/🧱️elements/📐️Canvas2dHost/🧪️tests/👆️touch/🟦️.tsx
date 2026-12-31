@@ -13,6 +13,7 @@ import { windowInputReadersV1 } from "../../../🏛️ShellHost/📋️panel-hos
 import { beginActiveInput, WindowActiveUtilityContext, WindowInstanceIdContext } from "../../../🗣️Interpreter/🌉️scene-host-contract/🟦️.ts";
 import { useSceneState } from "../../🔶️scene/🟦️.tsx";
 import { Canvas2dHost } from "../../🟦️.tsx";
+import chartFixture from "../../../../../../🔌️plugin/🪟️window-kits/📈️chart/🎯️readout/🧪️tests/🧫️fixtures/🔣️.json" with { type: "json" };
 import lateScene from "../🧫️fixtures/canvas-late-scene.json";
 import viewportFixture from "../🧫️fixtures/canvas-viewport-publication.json";
 import { useCanvasViewportPublication } from "../../📏️viewport-publication/🟦️.ts";
@@ -373,4 +374,41 @@ it("withdraws a zero-size pane without withdrawing its visible sibling", async (
   expect(rightHidden?.args).toEqual({ viewport: null, sequence: sibling.hiddenSequence });
   expect(onAction).toHaveBeenCalledTimes(3);
   owners.retire(owner.identity);
+});
+
+it("connects a chart touch tap through the mounted canvas host", async () => {
+  const view = chartFixture.charts[0]!, inside = chartFixture.pointer[1]!, outside = chartFixture.pointer[3]!;
+  const scope = createShellScope({storage: createMemoryStoragePort(), initialLocale: "de"});
+  const node = {
+    surfaceId: "energy.results.monthly-chart",
+    controllerId: "energy.results",
+    canvas2d: {layersJson: JSON.stringify(view.records), cameraX: 320, cameraY: 160, zoom: 1},
+  } as Parameters<typeof Canvas2dHost>[0]["node"];
+  vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({x: 0, y: 0, left: 0, top: 0, right: 640, bottom: 320, width: 640, height: 320, toJSON() {}} as DOMRect);
+  vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
+  const mounted = render(<ShellScopeProvider scope={scope}><Canvas2dHost node={node} onAction={() => {}} /></ShellScopeProvider>);
+  await act(async () => {});
+  const canvas = mounted.container.querySelector("canvas")!;
+  const send = (type: "pointerdown" | "pointerup", pointerId: number, x: number, y: number) => {
+    canvas.dispatchEvent(new PointerEvent(type, {bubbles: true, pointerId, pointerType: "touch", clientX: x, clientY: y, button: 0, buttons: type === "pointerdown" ? 1 : 0}));
+  };
+  const tip = () => mounted.container.querySelector("[data-chart-readout-tip]");
+  const slider = mounted.container.querySelector('[data-chart-readout][role="slider"]')!;
+  expect(tip()).toBeNull();
+  act(() => {
+    send("pointerdown", 1, inside.at[0]!, inside.at[1]!);
+    send("pointerup", 1, inside.at[0]!, inside.at[1]!);
+  });
+  expect(tip()?.textContent).toBe(inside.sentence);
+  expect(slider.getAttribute("aria-valuetext")).toBe(inside.sentence);
+  act(() => {
+    send("pointerdown", 2, outside.at[0]!, outside.at[1]!);
+    send("pointerup", 2, outside.at[0]!, outside.at[1]!);
+  });
+  expect(tip()).toBeNull();
+  act(() => {
+    send("pointerdown", 3, inside.at[0]! - 40, inside.at[1]!);
+    send("pointerup", 3, inside.at[0]!, inside.at[1]!);
+  });
+  expect(tip()).toBeNull();
 });

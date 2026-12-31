@@ -142,8 +142,10 @@ type Scope = typeof globalThis & {
 };
 
 class StaticCoreTransferError extends Error {
-  constructor(readonly code: PackedLoadCode, message: string, options?: ErrorOptions) {
+  readonly code: PackedLoadCode;
+  constructor(code: PackedLoadCode, message: string, options?: ErrorOptions) {
     super(message, options);
+    this.code = code;
   }
 }
 type Row = Readonly<{ revision: number; body: Uint8Array<ArrayBuffer> }>;
@@ -151,7 +153,8 @@ type Owner = Readonly<{ epoch: number; state: "reserved" | "published" | "retire
 type Store = Readonly<{ get<T>(store: string, key: string): Promise<T | undefined>; put(store: string, key: string, value: unknown): void; refuse(status: number): never }>;
 
 class Refusal extends Error {
-  constructor(readonly status: number) { super(`refused ${status}`); }
+  readonly status: number;
+  constructor(status: number) { super(`refused ${status}`); this.status = status; }
 }
 
 function splitRoutePath(path: string): string | undefined {

@@ -1,3 +1,4 @@
+import reachSchema from "../../../📚️library/🏗️build/🌐️remote-cache/🛜️store-reach/🧬️schema/🔣️.json" with {type:"json"};
 import {closeSync,openSync,readFileSync,readSync,readdirSync,statSync,type Dirent} from "node:fs";
 import {join} from "node:path";
 import {parseHlcV1,salvageCorruptLineV1,storePathsV1,winsV1,type FleetEventV1} from "../../📒️journal/🟦️.ts";
@@ -83,6 +84,7 @@ export function fleetDeletionsSyncV1(worktree:string,questions:readonly Deletion
  try{
   let machine:string;
   try{machine=readFileSync(join(worktree,".cache","f","machine.json"),"utf8");}catch(error){if(absent(error))return {kind:"no-replica"};throw error;}
+  if(process.env.SEMIO_FLEET_STORE_ROOT===reachSchema.definitions.Policy.const.unreachableRoot)return {kind:"unreachable",reason:"fleet store unavailable"};
   const storeRoot=(JSON.parse(machine) as {storeRoot?:unknown}).storeRoot;
   if(typeof storeRoot!=="string"||storeRoot==="")throw Error("machine.json: storeRoot");
   const origins=entries(storePathsV1(storeRoot).origins).filter(entry=>entry.isDirectory()).map(entry=>entry.name);

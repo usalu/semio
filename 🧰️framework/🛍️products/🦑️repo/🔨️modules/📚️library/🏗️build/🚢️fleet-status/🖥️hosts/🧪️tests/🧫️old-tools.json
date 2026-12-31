@@ -24,10 +24,10 @@
    ],
    "lines": {
     "en": [
-     "WARNING: g1-m11 runs repo tools from 2026-12-30T01:40Z: changes have waited for 420 min to be renewed there, so landings since then are not in effect on it."
+     "WARNING: g1-m11 runs repo tools from 2026-12-30T01:40Z: changes have waited for 420 min to be renewed there, so landings since then are not in effect on it. Why: no reason recorded."
     ],
     "de": [
-     "WARNUNG: g1-m11 führt Repo-Werkzeuge vom 2026-12-30T01:40Z aus: Änderungen warten seit 420 min darauf, dort erneuert zu werden, Landungen seither sind dort also nicht wirksam."
+     "WARNUNG: g1-m11 führt Repo-Werkzeuge vom 2026-12-30T01:40Z aus: Änderungen warten seit 420 min darauf, dort erneuert zu werden, Landungen seither sind dort also nicht wirksam. Grund: keiner vermerkt."
     ]
    }
   },
@@ -90,10 +90,10 @@
    ],
    "lines": {
     "en": [
-     "WARNING: g1-m11 runs repo tools from 2026-12-30T01:40Z: changes have waited for 60 min to be renewed there, so landings since then are not in effect on it."
+     "WARNING: g1-m11 runs repo tools from 2026-12-30T01:40Z: changes have waited for 60 min to be renewed there, so landings since then are not in effect on it. Why: no reason recorded."
     ],
     "de": [
-     "WARNUNG: g1-m11 führt Repo-Werkzeuge vom 2026-12-30T01:40Z aus: Änderungen warten seit 60 min darauf, dort erneuert zu werden, Landungen seither sind dort also nicht wirksam."
+     "WARNUNG: g1-m11 führt Repo-Werkzeuge vom 2026-12-30T01:40Z aus: Änderungen warten seit 60 min darauf, dort erneuert zu werden, Landungen seither sind dort also nicht wirksam. Grund: keiner vermerkt."
     ]
    }
   },
@@ -208,12 +208,12 @@
    ],
    "lines": {
     "en": [
-     "ALERT: g1-server runs repo tools from 2026-12-30T04:40Z: changes have waited for 180 min to be renewed there, so landings since then are not in effect on it.",
-     "WARNING: g1-m01 runs repo tools from 2026-12-30T01:40Z: changes have waited for 120 min to be renewed there, so landings since then are not in effect on it."
+     "ALERT: g1-server runs repo tools from 2026-12-30T04:40Z: changes have waited for 180 min to be renewed there, so landings since then are not in effect on it. Why: no reason recorded.",
+     "WARNING: g1-m01 runs repo tools from 2026-12-30T01:40Z: changes have waited for 120 min to be renewed there, so landings since then are not in effect on it. Why: no reason recorded."
     ],
     "de": [
-     "ALARM: g1-server führt Repo-Werkzeuge vom 2026-12-30T04:40Z aus: Änderungen warten seit 180 min darauf, dort erneuert zu werden, Landungen seither sind dort also nicht wirksam.",
-     "WARNUNG: g1-m01 führt Repo-Werkzeuge vom 2026-12-30T01:40Z aus: Änderungen warten seit 120 min darauf, dort erneuert zu werden, Landungen seither sind dort also nicht wirksam."
+     "ALARM: g1-server führt Repo-Werkzeuge vom 2026-12-30T04:40Z aus: Änderungen warten seit 180 min darauf, dort erneuert zu werden, Landungen seither sind dort also nicht wirksam. Grund: keiner vermerkt.",
+     "WARNUNG: g1-m01 führt Repo-Werkzeuge vom 2026-12-30T01:40Z aus: Änderungen warten seit 120 min darauf, dort erneuert zu werden, Landungen seither sind dort also nicht wirksam. Grund: keiner vermerkt."
     ]
    }
   },
@@ -255,12 +255,1532 @@
    ],
    "lines": {
     "en": [
-     "WARNING: g1-m11 runs repo tools from 2026-12-30T02:40Z: changes have waited for 300 min to be renewed there, so landings since then are not in effect on it.",
-     "WARNING: g1-m12 runs repo tools from 2026-12-30T01:40Z: changes have waited for 120 min to be renewed there, so landings since then are not in effect on it."
+     "WARNING: g1-m11 runs repo tools from 2026-12-30T02:40Z: changes have waited for 300 min to be renewed there, so landings since then are not in effect on it. Why: no reason recorded.",
+     "WARNING: g1-m12 runs repo tools from 2026-12-30T01:40Z: changes have waited for 120 min to be renewed there, so landings since then are not in effect on it. Why: no reason recorded."
     ],
     "de": [
-     "WARNUNG: g1-m11 führt Repo-Werkzeuge vom 2026-12-30T02:40Z aus: Änderungen warten seit 300 min darauf, dort erneuert zu werden, Landungen seither sind dort also nicht wirksam.",
-     "WARNUNG: g1-m12 führt Repo-Werkzeuge vom 2026-12-30T01:40Z aus: Änderungen warten seit 120 min darauf, dort erneuert zu werden, Landungen seither sind dort also nicht wirksam."
+     "WARNUNG: g1-m11 führt Repo-Werkzeuge vom 2026-12-30T02:40Z aus: Änderungen warten seit 300 min darauf, dort erneuert zu werden, Landungen seither sind dort also nicht wirksam. Grund: keiner vermerkt.",
+     "WARNUNG: g1-m12 führt Repo-Werkzeuge vom 2026-12-30T01:40Z aus: Änderungen warten seit 120 min darauf, dort erneuert zu werden, Landungen seither sind dort also nicht wirksam. Grund: keiner vermerkt."
+    ]
+   }
+  },
+  {
+   "name": "a refused renewal is told with its sentence",
+   "promoted": {
+    "g1-m20": {
+     "version": 1,
+     "origin": "g1-m20",
+     "updatedMs": 1798619995000,
+     "promotedAtMs": 1798594800000,
+     "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "behindSinceMs": 1798596000000
+    }
+   },
+   "refusals": {
+    "g1-m20": {
+     "version": 1,
+     "origin": "g1-m20",
+     "updatedMs": 1798619940000,
+     "code": 1,
+     "lines": [
+      "Run <redacted>: output and log are kept on this machine in .cache/f/runs/<redacted>",
+      "[capacity] admitted command: 1 job(s), 768 MB reserved (6435 MB available, 2457 MB floor)",
+      "[implementation] Promoting the live tree to a sealed snapshot of 🩺️preflight/🟦️.ts.",
+      "[implementation] The live tree is not promoted: (capture):0:0 Computed entry site not declared: a/🧑‍💻dev/📦️pack/🟦️.ts:65 (1 site, 0 dec",
+      "[implementation] Not promoted: the candidate is blocked; the sealed snapshot 59cba1f9f2b4 keeps running, no pointer moved.",
+      "Run <redacted> ended with exit code 1: output and log in .cache/f/runs/<redacted>"
+     ]
+    }
+   },
+   "expected": [
+    {
+     "id": "old-tools",
+     "severity": "warn",
+     "origin": "g1-m20",
+     "promotedAt": "2026-12-30T01:40Z",
+     "ageSeconds": 24000,
+     "why": {
+      "kind": "refused",
+      "refusal": "[implementation] The live tree is not promoted: (capture):0:0 Computed entry site not declared: a/🧑‍💻dev/📦️pack/🟦️.ts:65 (1 site, 0 dec"
+     }
+    }
+   ],
+   "lines": {
+    "en": [
+     "WARNING: g1-m20 runs repo tools from 2026-12-30T01:40Z: changes have waited for 400 min to be renewed there, so landings since then are not in effect on it. Why: the renewal was refused: [implementation] The live tree is not promoted: (capture):0:0 Computed entry site not declared: a/🧑‍💻dev/📦️pack/🟦️.ts:65 (1 site, 0 dec"
+    ],
+    "de": [
+     "WARNUNG: g1-m20 führt Repo-Werkzeuge vom 2026-12-30T01:40Z aus: Änderungen warten seit 400 min darauf, dort erneuert zu werden, Landungen seither sind dort also nicht wirksam. Grund: die Erneuerung wurde verweigert: [implementation] The live tree is not promoted: (capture):0:0 Computed entry site not declared: a/🧑‍💻dev/📦️pack/🟦️.ts:65 (1 site, 0 dec"
+    ]
+   }
+  },
+  {
+   "name": "a refusal without the sentence shows its last line that is no wrapper",
+   "promoted": {
+    "g1-m20": {
+     "version": 1,
+     "origin": "g1-m20",
+     "updatedMs": 1798619995000,
+     "promotedAtMs": 1798594800000,
+     "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "behindSinceMs": 1798596000000
+    }
+   },
+   "refusals": {
+    "g1-m20": {
+     "version": 1,
+     "origin": "g1-m20",
+     "updatedMs": 1798619940000,
+     "code": null,
+     "lines": [
+      "[capacity] admitted command",
+      "did not get its memory",
+      "[capacity] released",
+      "Run x ended with exit code 1"
+     ]
+    }
+   },
+   "expected": [
+    {
+     "id": "old-tools",
+     "severity": "warn",
+     "origin": "g1-m20",
+     "promotedAt": "2026-12-30T01:40Z",
+     "ageSeconds": 24000,
+     "why": {
+      "kind": "refused",
+      "refusal": "did not get its memory"
+     }
+    }
+   ],
+   "lines": {
+    "en": [
+     "WARNING: g1-m20 runs repo tools from 2026-12-30T01:40Z: changes have waited for 400 min to be renewed there, so landings since then are not in effect on it. Why: the renewal was refused: did not get its memory"
+    ],
+    "de": [
+     "WARNUNG: g1-m20 führt Repo-Werkzeuge vom 2026-12-30T01:40Z aus: Änderungen warten seit 400 min darauf, dort erneuert zu werden, Landungen seither sind dort also nicht wirksam. Grund: die Erneuerung wurde verweigert: did not get its memory"
+    ]
+   }
+  },
+  {
+   "name": "a waiting renewal is told since when",
+   "promoted": {
+    "g1-m20": {
+     "version": 1,
+     "origin": "g1-m20",
+     "updatedMs": 1798619995000,
+     "promotedAtMs": 1798594800000,
+     "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "behindSinceMs": 1798596000000
+    }
+   },
+   "waiters": {
+    "g1-m20": {
+     "version": 1,
+     "origin": "g1-m20",
+     "atMs": 1798619990000,
+     "count": 4,
+     "wantedMegabytes": 0,
+     "grantableMegabytes": 0,
+     "measure": "footprint",
+     "programs": 1,
+     "heldMegabytes": 1,
+     "callerGone": 0,
+     "longest": [
+      {
+       "operation": "command",
+       "priority": "batch",
+       "wantedMegabytes": 989,
+       "leastMegabytes": 989,
+       "waitingSeconds": 18206,
+       "reason": "swap",
+       "programs": 2,
+       "heldMegabytes": 98,
+       "grantMegabytes": 0,
+       "callerAlive": true
+      },
+      {
+       "operation": "command",
+       "priority": "tooling",
+       "wantedMegabytes": 989,
+       "leastMegabytes": 989,
+       "waitingSeconds": 608,
+       "reason": "swap",
+       "programs": 2,
+       "heldMegabytes": 98,
+       "grantMegabytes": 0,
+       "callerAlive": true
+      },
+      {
+       "operation": "command",
+       "priority": "tooling",
+       "wantedMegabytes": 989,
+       "leastMegabytes": 989,
+       "waitingSeconds": 100,
+       "reason": "swap",
+       "programs": 2,
+       "heldMegabytes": 98,
+       "grantMegabytes": 0,
+       "callerAlive": true
+      },
+      {
+       "operation": "command",
+       "priority": "interactive",
+       "wantedMegabytes": 989,
+       "leastMegabytes": 989,
+       "waitingSeconds": 486,
+       "reason": "swap",
+       "programs": 2,
+       "heldMegabytes": 98,
+       "grantMegabytes": 0,
+       "callerAlive": true
+      }
+     ]
+    }
+   },
+   "expected": [
+    {
+     "id": "old-tools",
+     "severity": "warn",
+     "origin": "g1-m20",
+     "promotedAt": "2026-12-30T01:40Z",
+     "ageSeconds": 24000,
+     "why": {
+      "kind": "waiting",
+      "since": "2026-12-30T08:29Z"
+     }
+    }
+   ],
+   "lines": {
+    "en": [
+     "WARNING: g1-m20 runs repo tools from 2026-12-30T01:40Z: changes have waited for 400 min to be renewed there, so landings since then are not in effect on it. Why: the renewal waits for memory, in its present try since 2026-12-30T08:29Z."
+    ],
+    "de": [
+     "WARNUNG: g1-m20 führt Repo-Werkzeuge vom 2026-12-30T01:40Z aus: Änderungen warten seit 400 min darauf, dort erneuert zu werden, Landungen seither sind dort also nicht wirksam. Grund: die Erneuerung wartet auf Speicher, in ihrem jetzigen Versuch seit 2026-12-30T08:29Z."
+    ]
+   }
+  },
+  {
+   "name": "a refusal wins over waiting",
+   "promoted": {
+    "g1-m20": {
+     "version": 1,
+     "origin": "g1-m20",
+     "updatedMs": 1798619995000,
+     "promotedAtMs": 1798594800000,
+     "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "behindSinceMs": 1798596000000
+    }
+   },
+   "refusals": {
+    "g1-m20": {
+     "version": 1,
+     "origin": "g1-m20",
+     "updatedMs": 1798619940000,
+     "code": 1,
+     "lines": [
+      "Run <redacted>: output and log are kept on this machine in .cache/f/runs/<redacted>",
+      "[capacity] admitted command: 1 job(s), 768 MB reserved (6435 MB available, 2457 MB floor)",
+      "[implementation] Promoting the live tree to a sealed snapshot of 🩺️preflight/🟦️.ts.",
+      "[implementation] The live tree is not promoted: (capture):0:0 Computed entry site not declared: a/🧑‍💻dev/📦️pack/🟦️.ts:65 (1 site, 0 dec",
+      "[implementation] Not promoted: the candidate is blocked; the sealed snapshot 59cba1f9f2b4 keeps running, no pointer moved.",
+      "Run <redacted> ended with exit code 1: output and log in .cache/f/runs/<redacted>"
+     ]
+    }
+   },
+   "waiters": {
+    "g1-m20": {
+     "version": 1,
+     "origin": "g1-m20",
+     "atMs": 1798619990000,
+     "count": 4,
+     "wantedMegabytes": 0,
+     "grantableMegabytes": 0,
+     "measure": "footprint",
+     "programs": 1,
+     "heldMegabytes": 1,
+     "callerGone": 0,
+     "longest": [
+      {
+       "operation": "command",
+       "priority": "batch",
+       "wantedMegabytes": 989,
+       "leastMegabytes": 989,
+       "waitingSeconds": 18206,
+       "reason": "swap",
+       "programs": 2,
+       "heldMegabytes": 98,
+       "grantMegabytes": 0,
+       "callerAlive": true
+      },
+      {
+       "operation": "command",
+       "priority": "tooling",
+       "wantedMegabytes": 989,
+       "leastMegabytes": 989,
+       "waitingSeconds": 608,
+       "reason": "swap",
+       "programs": 2,
+       "heldMegabytes": 98,
+       "grantMegabytes": 0,
+       "callerAlive": true
+      },
+      {
+       "operation": "command",
+       "priority": "tooling",
+       "wantedMegabytes": 989,
+       "leastMegabytes": 989,
+       "waitingSeconds": 100,
+       "reason": "swap",
+       "programs": 2,
+       "heldMegabytes": 98,
+       "grantMegabytes": 0,
+       "callerAlive": true
+      },
+      {
+       "operation": "command",
+       "priority": "interactive",
+       "wantedMegabytes": 989,
+       "leastMegabytes": 989,
+       "waitingSeconds": 486,
+       "reason": "swap",
+       "programs": 2,
+       "heldMegabytes": 98,
+       "grantMegabytes": 0,
+       "callerAlive": true
+      }
+     ]
+    }
+   },
+   "expected": [
+    {
+     "id": "old-tools",
+     "severity": "warn",
+     "origin": "g1-m20",
+     "promotedAt": "2026-12-30T01:40Z",
+     "ageSeconds": 24000,
+     "why": {
+      "kind": "refused",
+      "refusal": "[implementation] The live tree is not promoted: (capture):0:0 Computed entry site not declared: a/🧑‍💻dev/📦️pack/🟦️.ts:65 (1 site, 0 dec"
+     }
+    }
+   ],
+   "lines": {
+    "en": [
+     "WARNING: g1-m20 runs repo tools from 2026-12-30T01:40Z: changes have waited for 400 min to be renewed there, so landings since then are not in effect on it. Why: the renewal was refused: [implementation] The live tree is not promoted: (capture):0:0 Computed entry site not declared: a/🧑‍💻dev/📦️pack/🟦️.ts:65 (1 site, 0 dec"
+    ],
+    "de": [
+     "WARNUNG: g1-m20 führt Repo-Werkzeuge vom 2026-12-30T01:40Z aus: Änderungen warten seit 400 min darauf, dort erneuert zu werden, Landungen seither sind dort also nicht wirksam. Grund: die Erneuerung wurde verweigert: [implementation] The live tree is not promoted: (capture):0:0 Computed entry site not declared: a/🧑‍💻dev/📦️pack/🟦️.ts:65 (1 site, 0 dec"
+    ]
+   }
+  },
+  {
+   "name": "a refusal older than the waiting changes says nothing",
+   "promoted": {
+    "g1-m20": {
+     "version": 1,
+     "origin": "g1-m20",
+     "updatedMs": 1798619995000,
+     "promotedAtMs": 1798594800000,
+     "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "behindSinceMs": 1798596000000
+    }
+   },
+   "refusals": {
+    "g1-m20": {
+     "version": 1,
+     "origin": "g1-m20",
+     "updatedMs": 1798595999999,
+     "code": 1,
+     "lines": [
+      "Run <redacted>: output and log are kept on this machine in .cache/f/runs/<redacted>",
+      "[capacity] admitted command: 1 job(s), 768 MB reserved (6435 MB available, 2457 MB floor)",
+      "[implementation] Promoting the live tree to a sealed snapshot of 🩺️preflight/🟦️.ts.",
+      "[implementation] The live tree is not promoted: (capture):0:0 Computed entry site not declared: a/🧑‍💻dev/📦️pack/🟦️.ts:65 (1 site, 0 dec",
+      "[implementation] Not promoted: the candidate is blocked; the sealed snapshot 59cba1f9f2b4 keeps running, no pointer moved.",
+      "Run <redacted> ended with exit code 1: output and log in .cache/f/runs/<redacted>"
+     ]
+    }
+   },
+   "expected": [
+    {
+     "id": "old-tools",
+     "severity": "warn",
+     "origin": "g1-m20",
+     "promotedAt": "2026-12-30T01:40Z",
+     "ageSeconds": 24000
+    }
+   ],
+   "lines": {
+    "en": [
+     "WARNING: g1-m20 runs repo tools from 2026-12-30T01:40Z: changes have waited for 400 min to be renewed there, so landings since then are not in effect on it. Why: no reason recorded."
+    ],
+    "de": [
+     "WARNUNG: g1-m20 führt Repo-Werkzeuge vom 2026-12-30T01:40Z aus: Änderungen warten seit 400 min darauf, dort erneuert zu werden, Landungen seither sind dort also nicht wirksam. Grund: keiner vermerkt."
+    ]
+   }
+  },
+  {
+   "name": "a refusal older than the last promotion says nothing",
+   "promoted": {
+    "g1-m20": {
+     "version": 1,
+     "origin": "g1-m20",
+     "updatedMs": 1798619995000,
+     "promotedAtMs": 1798616400000,
+     "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "behindSinceMs": 1798596000000
+    }
+   },
+   "refusals": {
+    "g1-m20": {
+     "version": 1,
+     "origin": "g1-m20",
+     "updatedMs": 1798616399999,
+     "code": 1,
+     "lines": [
+      "Run <redacted>: output and log are kept on this machine in .cache/f/runs/<redacted>",
+      "[capacity] admitted command: 1 job(s), 768 MB reserved (6435 MB available, 2457 MB floor)",
+      "[implementation] Promoting the live tree to a sealed snapshot of 🩺️preflight/🟦️.ts.",
+      "[implementation] The live tree is not promoted: (capture):0:0 Computed entry site not declared: a/🧑‍💻dev/📦️pack/🟦️.ts:65 (1 site, 0 dec",
+      "[implementation] Not promoted: the candidate is blocked; the sealed snapshot 59cba1f9f2b4 keeps running, no pointer moved.",
+      "Run <redacted> ended with exit code 1: output and log in .cache/f/runs/<redacted>"
+     ]
+    }
+   },
+   "expected": [
+    {
+     "id": "old-tools",
+     "severity": "warn",
+     "origin": "g1-m20",
+     "promotedAt": "2026-12-30T07:40Z",
+     "ageSeconds": 24000
+    }
+   ],
+   "lines": {
+    "en": [
+     "WARNING: g1-m20 runs repo tools from 2026-12-30T07:40Z: changes have waited for 400 min to be renewed there, so landings since then are not in effect on it. Why: no reason recorded."
+    ],
+    "de": [
+     "WARNUNG: g1-m20 führt Repo-Werkzeuge vom 2026-12-30T07:40Z aus: Änderungen warten seit 400 min darauf, dort erneuert zu werden, Landungen seither sind dort also nicht wirksam. Grund: keiner vermerkt."
+    ]
+   }
+  },
+  {
+   "name": "an outdated refusal leaves the word to the waiting",
+   "promoted": {
+    "g1-m20": {
+     "version": 1,
+     "origin": "g1-m20",
+     "updatedMs": 1798619995000,
+     "promotedAtMs": 1798594800000,
+     "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "behindSinceMs": 1798596000000
+    }
+   },
+   "refusals": {
+    "g1-m20": {
+     "version": 1,
+     "origin": "g1-m20",
+     "updatedMs": 1798595999999,
+     "code": 1,
+     "lines": [
+      "Run <redacted>: output and log are kept on this machine in .cache/f/runs/<redacted>",
+      "[capacity] admitted command: 1 job(s), 768 MB reserved (6435 MB available, 2457 MB floor)",
+      "[implementation] Promoting the live tree to a sealed snapshot of 🩺️preflight/🟦️.ts.",
+      "[implementation] The live tree is not promoted: (capture):0:0 Computed entry site not declared: a/🧑‍💻dev/📦️pack/🟦️.ts:65 (1 site, 0 dec",
+      "[implementation] Not promoted: the candidate is blocked; the sealed snapshot 59cba1f9f2b4 keeps running, no pointer moved.",
+      "Run <redacted> ended with exit code 1: output and log in .cache/f/runs/<redacted>"
+     ]
+    }
+   },
+   "waiters": {
+    "g1-m20": {
+     "version": 1,
+     "origin": "g1-m20",
+     "atMs": 1798619990000,
+     "count": 4,
+     "wantedMegabytes": 0,
+     "grantableMegabytes": 0,
+     "measure": "footprint",
+     "programs": 1,
+     "heldMegabytes": 1,
+     "callerGone": 0,
+     "longest": [
+      {
+       "operation": "command",
+       "priority": "batch",
+       "wantedMegabytes": 989,
+       "leastMegabytes": 989,
+       "waitingSeconds": 18206,
+       "reason": "swap",
+       "programs": 2,
+       "heldMegabytes": 98,
+       "grantMegabytes": 0,
+       "callerAlive": true
+      },
+      {
+       "operation": "command",
+       "priority": "tooling",
+       "wantedMegabytes": 989,
+       "leastMegabytes": 989,
+       "waitingSeconds": 608,
+       "reason": "swap",
+       "programs": 2,
+       "heldMegabytes": 98,
+       "grantMegabytes": 0,
+       "callerAlive": true
+      },
+      {
+       "operation": "command",
+       "priority": "tooling",
+       "wantedMegabytes": 989,
+       "leastMegabytes": 989,
+       "waitingSeconds": 100,
+       "reason": "swap",
+       "programs": 2,
+       "heldMegabytes": 98,
+       "grantMegabytes": 0,
+       "callerAlive": true
+      },
+      {
+       "operation": "command",
+       "priority": "interactive",
+       "wantedMegabytes": 989,
+       "leastMegabytes": 989,
+       "waitingSeconds": 486,
+       "reason": "swap",
+       "programs": 2,
+       "heldMegabytes": 98,
+       "grantMegabytes": 0,
+       "callerAlive": true
+      }
+     ]
+    }
+   },
+   "expected": [
+    {
+     "id": "old-tools",
+     "severity": "warn",
+     "origin": "g1-m20",
+     "promotedAt": "2026-12-30T01:40Z",
+     "ageSeconds": 24000,
+     "why": {
+      "kind": "waiting",
+      "since": "2026-12-30T08:29Z"
+     }
+    }
+   ],
+   "lines": {
+    "en": [
+     "WARNING: g1-m20 runs repo tools from 2026-12-30T01:40Z: changes have waited for 400 min to be renewed there, so landings since then are not in effect on it. Why: the renewal waits for memory, in its present try since 2026-12-30T08:29Z."
+    ],
+    "de": [
+     "WARNUNG: g1-m20 führt Repo-Werkzeuge vom 2026-12-30T01:40Z aus: Änderungen warten seit 400 min darauf, dort erneuert zu werden, Landungen seither sind dort also nicht wirksam. Grund: die Erneuerung wartet auf Speicher, in ihrem jetzigen Versuch seit 2026-12-30T08:29Z."
+    ]
+   }
+  },
+  {
+   "name": "a refusal of another origin says nothing",
+   "promoted": {
+    "g1-m20": {
+     "version": 1,
+     "origin": "g1-m20",
+     "updatedMs": 1798619995000,
+     "promotedAtMs": 1798594800000,
+     "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "behindSinceMs": 1798596000000
+    }
+   },
+   "refusals": {
+    "g1-m20": {
+     "version": 1,
+     "origin": "g1-m15",
+     "updatedMs": 1798619940000,
+     "code": 1,
+     "lines": [
+      "Run <redacted>: output and log are kept on this machine in .cache/f/runs/<redacted>",
+      "[capacity] admitted command: 1 job(s), 768 MB reserved (6435 MB available, 2457 MB floor)",
+      "[implementation] Promoting the live tree to a sealed snapshot of 🩺️preflight/🟦️.ts.",
+      "[implementation] The live tree is not promoted: (capture):0:0 Computed entry site not declared: a/🧑‍💻dev/📦️pack/🟦️.ts:65 (1 site, 0 dec",
+      "[implementation] Not promoted: the candidate is blocked; the sealed snapshot 59cba1f9f2b4 keeps running, no pointer moved.",
+      "Run <redacted> ended with exit code 1: output and log in .cache/f/runs/<redacted>"
+     ]
+    }
+   },
+   "expected": [
+    {
+     "id": "old-tools",
+     "severity": "warn",
+     "origin": "g1-m20",
+     "promotedAt": "2026-12-30T01:40Z",
+     "ageSeconds": 24000
+    }
+   ],
+   "lines": {
+    "en": [
+     "WARNING: g1-m20 runs repo tools from 2026-12-30T01:40Z: changes have waited for 400 min to be renewed there, so landings since then are not in effect on it. Why: no reason recorded."
+    ],
+    "de": [
+     "WARNUNG: g1-m20 führt Repo-Werkzeuge vom 2026-12-30T01:40Z aus: Änderungen warten seit 400 min darauf, dort erneuert zu werden, Landungen seither sind dort also nicht wirksam. Grund: keiner vermerkt."
+    ]
+   }
+  },
+  {
+   "name": "a broken refusal record says nothing",
+   "promoted": {
+    "g1-m20": {
+     "version": 1,
+     "origin": "g1-m20",
+     "updatedMs": 1798619995000,
+     "promotedAtMs": 1798594800000,
+     "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "behindSinceMs": 1798596000000
+    }
+   },
+   "refusals": {
+    "g1-m20": "{\"version\":1,"
+   },
+   "expected": [
+    {
+     "id": "old-tools",
+     "severity": "warn",
+     "origin": "g1-m20",
+     "promotedAt": "2026-12-30T01:40Z",
+     "ageSeconds": 24000
+    }
+   ],
+   "lines": {
+    "en": [
+     "WARNING: g1-m20 runs repo tools from 2026-12-30T01:40Z: changes have waited for 400 min to be renewed there, so landings since then are not in effect on it. Why: no reason recorded."
+    ],
+    "de": [
+     "WARNUNG: g1-m20 führt Repo-Werkzeuge vom 2026-12-30T01:40Z aus: Änderungen warten seit 400 min darauf, dort erneuert zu werden, Landungen seither sind dort also nicht wirksam. Grund: keiner vermerkt."
+    ]
+   }
+  },
+  {
+   "name": "a refusal record with an unknown key says nothing",
+   "promoted": {
+    "g1-m20": {
+     "version": 1,
+     "origin": "g1-m20",
+     "updatedMs": 1798619995000,
+     "promotedAtMs": 1798594800000,
+     "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "behindSinceMs": 1798596000000
+    }
+   },
+   "refusals": {
+    "g1-m20": {
+     "version": 1,
+     "origin": "g1-m20",
+     "updatedMs": 1798619940000,
+     "code": 1,
+     "lines": [
+      "Run <redacted>: output and log are kept on this machine in .cache/f/runs/<redacted>",
+      "[capacity] admitted command: 1 job(s), 768 MB reserved (6435 MB available, 2457 MB floor)",
+      "[implementation] Promoting the live tree to a sealed snapshot of 🩺️preflight/🟦️.ts.",
+      "[implementation] The live tree is not promoted: (capture):0:0 Computed entry site not declared: a/🧑‍💻dev/📦️pack/🟦️.ts:65 (1 site, 0 dec",
+      "[implementation] Not promoted: the candidate is blocked; the sealed snapshot 59cba1f9f2b4 keeps running, no pointer moved.",
+      "Run <redacted> ended with exit code 1: output and log in .cache/f/runs/<redacted>"
+     ],
+     "extra": 1
+    }
+   },
+   "expected": [
+    {
+     "id": "old-tools",
+     "severity": "warn",
+     "origin": "g1-m20",
+     "promotedAt": "2026-12-30T01:40Z",
+     "ageSeconds": 24000
+    }
+   ],
+   "lines": {
+    "en": [
+     "WARNING: g1-m20 runs repo tools from 2026-12-30T01:40Z: changes have waited for 400 min to be renewed there, so landings since then are not in effect on it. Why: no reason recorded."
+    ],
+    "de": [
+     "WARNUNG: g1-m20 führt Repo-Werkzeuge vom 2026-12-30T01:40Z aus: Änderungen warten seit 400 min darauf, dort erneuert zu werden, Landungen seither sind dort also nicht wirksam. Grund: keiner vermerkt."
+    ]
+   }
+  },
+  {
+   "name": "a refusal without lines says nothing",
+   "promoted": {
+    "g1-m20": {
+     "version": 1,
+     "origin": "g1-m20",
+     "updatedMs": 1798619995000,
+     "promotedAtMs": 1798594800000,
+     "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "behindSinceMs": 1798596000000
+    }
+   },
+   "refusals": {
+    "g1-m20": {
+     "version": 1,
+     "origin": "g1-m20",
+     "updatedMs": 1798619940000,
+     "code": 1,
+     "lines": []
+    }
+   },
+   "expected": [
+    {
+     "id": "old-tools",
+     "severity": "warn",
+     "origin": "g1-m20",
+     "promotedAt": "2026-12-30T01:40Z",
+     "ageSeconds": 24000
+    }
+   ],
+   "lines": {
+    "en": [
+     "WARNING: g1-m20 runs repo tools from 2026-12-30T01:40Z: changes have waited for 400 min to be renewed there, so landings since then are not in effect on it. Why: no reason recorded."
+    ],
+    "de": [
+     "WARNUNG: g1-m20 führt Repo-Werkzeuge vom 2026-12-30T01:40Z aus: Änderungen warten seit 400 min darauf, dort erneuert zu werden, Landungen seither sind dort also nicht wirksam. Grund: keiner vermerkt."
+    ]
+   }
+  },
+  {
+   "name": "a broken waiting record says nothing",
+   "promoted": {
+    "g1-m20": {
+     "version": 1,
+     "origin": "g1-m20",
+     "updatedMs": 1798619995000,
+     "promotedAtMs": 1798594800000,
+     "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "behindSinceMs": 1798596000000
+    }
+   },
+   "waiters": {
+    "g1-m20": {
+     "version": 1,
+     "origin": "g1-m20",
+     "atMs": 1798620000000
+    }
+   },
+   "expected": [
+    {
+     "id": "old-tools",
+     "severity": "warn",
+     "origin": "g1-m20",
+     "promotedAt": "2026-12-30T01:40Z",
+     "ageSeconds": 24000
+    }
+   ],
+   "lines": {
+    "en": [
+     "WARNING: g1-m20 runs repo tools from 2026-12-30T01:40Z: changes have waited for 400 min to be renewed there, so landings since then are not in effect on it. Why: no reason recorded."
+    ],
+    "de": [
+     "WARNUNG: g1-m20 führt Repo-Werkzeuge vom 2026-12-30T01:40Z aus: Änderungen warten seit 400 min darauf, dort erneuert zu werden, Landungen seither sind dort also nicht wirksam. Grund: keiner vermerkt."
+    ]
+   }
+  },
+  {
+   "name": "a stale waiting record says nothing",
+   "promoted": {
+    "g1-m20": {
+     "version": 1,
+     "origin": "g1-m20",
+     "updatedMs": 1798619995000,
+     "promotedAtMs": 1798594800000,
+     "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "behindSinceMs": 1798596000000
+    }
+   },
+   "waiters": {
+    "g1-m20": {
+     "version": 1,
+     "origin": "g1-m20",
+     "atMs": 1798619879999,
+     "count": 4,
+     "wantedMegabytes": 0,
+     "grantableMegabytes": 0,
+     "measure": "footprint",
+     "programs": 1,
+     "heldMegabytes": 1,
+     "callerGone": 0,
+     "longest": [
+      {
+       "operation": "command",
+       "priority": "batch",
+       "wantedMegabytes": 989,
+       "leastMegabytes": 989,
+       "waitingSeconds": 18206,
+       "reason": "swap",
+       "programs": 2,
+       "heldMegabytes": 98,
+       "grantMegabytes": 0,
+       "callerAlive": true
+      },
+      {
+       "operation": "command",
+       "priority": "tooling",
+       "wantedMegabytes": 989,
+       "leastMegabytes": 989,
+       "waitingSeconds": 608,
+       "reason": "swap",
+       "programs": 2,
+       "heldMegabytes": 98,
+       "grantMegabytes": 0,
+       "callerAlive": true
+      },
+      {
+       "operation": "command",
+       "priority": "tooling",
+       "wantedMegabytes": 989,
+       "leastMegabytes": 989,
+       "waitingSeconds": 100,
+       "reason": "swap",
+       "programs": 2,
+       "heldMegabytes": 98,
+       "grantMegabytes": 0,
+       "callerAlive": true
+      },
+      {
+       "operation": "command",
+       "priority": "interactive",
+       "wantedMegabytes": 989,
+       "leastMegabytes": 989,
+       "waitingSeconds": 486,
+       "reason": "swap",
+       "programs": 2,
+       "heldMegabytes": 98,
+       "grantMegabytes": 0,
+       "callerAlive": true
+      }
+     ]
+    }
+   },
+   "expected": [
+    {
+     "id": "old-tools",
+     "severity": "warn",
+     "origin": "g1-m20",
+     "promotedAt": "2026-12-30T01:40Z",
+     "ageSeconds": 24000
+    }
+   ],
+   "lines": {
+    "en": [
+     "WARNING: g1-m20 runs repo tools from 2026-12-30T01:40Z: changes have waited for 400 min to be renewed there, so landings since then are not in effect on it. Why: no reason recorded."
+    ],
+    "de": [
+     "WARNUNG: g1-m20 führt Repo-Werkzeuge vom 2026-12-30T01:40Z aus: Änderungen warten seit 400 min darauf, dort erneuert zu werden, Landungen seither sind dort also nicht wirksam. Grund: keiner vermerkt."
+    ]
+   }
+  },
+  {
+   "name": "a waiting record of another origin says nothing",
+   "promoted": {
+    "g1-m20": {
+     "version": 1,
+     "origin": "g1-m20",
+     "updatedMs": 1798619995000,
+     "promotedAtMs": 1798594800000,
+     "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "behindSinceMs": 1798596000000
+    }
+   },
+   "waiters": {
+    "g1-m20": {
+     "version": 1,
+     "origin": "g1-m15",
+     "atMs": 1798619990000,
+     "count": 4,
+     "wantedMegabytes": 0,
+     "grantableMegabytes": 0,
+     "measure": "footprint",
+     "programs": 1,
+     "heldMegabytes": 1,
+     "callerGone": 0,
+     "longest": [
+      {
+       "operation": "command",
+       "priority": "batch",
+       "wantedMegabytes": 989,
+       "leastMegabytes": 989,
+       "waitingSeconds": 18206,
+       "reason": "swap",
+       "programs": 2,
+       "heldMegabytes": 98,
+       "grantMegabytes": 0,
+       "callerAlive": true
+      },
+      {
+       "operation": "command",
+       "priority": "tooling",
+       "wantedMegabytes": 989,
+       "leastMegabytes": 989,
+       "waitingSeconds": 608,
+       "reason": "swap",
+       "programs": 2,
+       "heldMegabytes": 98,
+       "grantMegabytes": 0,
+       "callerAlive": true
+      },
+      {
+       "operation": "command",
+       "priority": "tooling",
+       "wantedMegabytes": 989,
+       "leastMegabytes": 989,
+       "waitingSeconds": 100,
+       "reason": "swap",
+       "programs": 2,
+       "heldMegabytes": 98,
+       "grantMegabytes": 0,
+       "callerAlive": true
+      },
+      {
+       "operation": "command",
+       "priority": "interactive",
+       "wantedMegabytes": 989,
+       "leastMegabytes": 989,
+       "waitingSeconds": 486,
+       "reason": "swap",
+       "programs": 2,
+       "heldMegabytes": 98,
+       "grantMegabytes": 0,
+       "callerAlive": true
+      }
+     ]
+    }
+   },
+   "expected": [
+    {
+     "id": "old-tools",
+     "severity": "warn",
+     "origin": "g1-m20",
+     "promotedAt": "2026-12-30T01:40Z",
+     "ageSeconds": 24000
+    }
+   ],
+   "lines": {
+    "en": [
+     "WARNING: g1-m20 runs repo tools from 2026-12-30T01:40Z: changes have waited for 400 min to be renewed there, so landings since then are not in effect on it. Why: no reason recorded."
+    ],
+    "de": [
+     "WARNUNG: g1-m20 führt Repo-Werkzeuge vom 2026-12-30T01:40Z aus: Änderungen warten seit 400 min darauf, dort erneuert zu werden, Landungen seither sind dort also nicht wirksam. Grund: keiner vermerkt."
+    ]
+   }
+  },
+  {
+   "name": "a complete list without a renewal says none waits and none was refused",
+   "promoted": {
+    "g1-m20": {
+     "version": 1,
+     "origin": "g1-m20",
+     "updatedMs": 1798619995000,
+     "promotedAtMs": 1798594800000,
+     "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "behindSinceMs": 1798596000000
+    }
+   },
+   "waiters": {
+    "g1-m20": {
+     "version": 1,
+     "origin": "g1-m20",
+     "atMs": 1798619990000,
+     "count": 2,
+     "wantedMegabytes": 0,
+     "grantableMegabytes": 0,
+     "measure": "footprint",
+     "programs": 1,
+     "heldMegabytes": 1,
+     "callerGone": 0,
+     "longest": [
+      {
+       "operation": "command",
+       "priority": "batch",
+       "wantedMegabytes": 989,
+       "leastMegabytes": 989,
+       "waitingSeconds": 18206,
+       "reason": "swap",
+       "programs": 2,
+       "heldMegabytes": 98,
+       "grantMegabytes": 0,
+       "callerAlive": true
+      },
+      {
+       "operation": "command",
+       "priority": "interactive",
+       "wantedMegabytes": 989,
+       "leastMegabytes": 989,
+       "waitingSeconds": 486,
+       "reason": "swap",
+       "programs": 2,
+       "heldMegabytes": 98,
+       "grantMegabytes": 0,
+       "callerAlive": true
+      }
+     ]
+    }
+   },
+   "expected": [
+    {
+     "id": "old-tools",
+     "severity": "warn",
+     "origin": "g1-m20",
+     "promotedAt": "2026-12-30T01:40Z",
+     "ageSeconds": 24000,
+     "why": {
+      "kind": "idle"
+     }
+    }
+   ],
+   "lines": {
+    "en": [
+     "WARNING: g1-m20 runs repo tools from 2026-12-30T01:40Z: changes have waited for 400 min to be renewed there, so landings since then are not in effect on it. Why: no renewal is waiting and none was refused."
+    ],
+    "de": [
+     "WARNUNG: g1-m20 führt Repo-Werkzeuge vom 2026-12-30T01:40Z aus: Änderungen warten seit 400 min darauf, dort erneuert zu werden, Landungen seither sind dort also nicht wirksam. Grund: es wartet keine Erneuerung und keine wurde verweigert."
+    ]
+   }
+  },
+  {
+   "name": "a cut list without a tooling row is no recorded reason",
+   "promoted": {
+    "g1-m20": {
+     "version": 1,
+     "origin": "g1-m20",
+     "updatedMs": 1798619995000,
+     "promotedAtMs": 1798594800000,
+     "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "behindSinceMs": 1798596000000
+    }
+   },
+   "waiters": {
+    "g1-m20": {
+     "version": 1,
+     "origin": "g1-m20",
+     "atMs": 1798619990000,
+     "count": 20,
+     "wantedMegabytes": 0,
+     "grantableMegabytes": 0,
+     "measure": "footprint",
+     "programs": 1,
+     "heldMegabytes": 1,
+     "callerGone": 0,
+     "longest": [
+      {
+       "operation": "command",
+       "priority": "batch",
+       "wantedMegabytes": 989,
+       "leastMegabytes": 989,
+       "waitingSeconds": 18206,
+       "reason": "swap",
+       "programs": 2,
+       "heldMegabytes": 98,
+       "grantMegabytes": 0,
+       "callerAlive": true
+      },
+      {
+       "operation": "command",
+       "priority": "interactive",
+       "wantedMegabytes": 989,
+       "leastMegabytes": 989,
+       "waitingSeconds": 486,
+       "reason": "swap",
+       "programs": 2,
+       "heldMegabytes": 98,
+       "grantMegabytes": 0,
+       "callerAlive": true
+      }
+     ]
+    }
+   },
+   "expected": [
+    {
+     "id": "old-tools",
+     "severity": "warn",
+     "origin": "g1-m20",
+     "promotedAt": "2026-12-30T01:40Z",
+     "ageSeconds": 24000
+    }
+   ],
+   "lines": {
+    "en": [
+     "WARNING: g1-m20 runs repo tools from 2026-12-30T01:40Z: changes have waited for 400 min to be renewed there, so landings since then are not in effect on it. Why: no reason recorded."
+    ],
+    "de": [
+     "WARNUNG: g1-m20 führt Repo-Werkzeuge vom 2026-12-30T01:40Z aus: Änderungen warten seit 400 min darauf, dort erneuert zu werden, Landungen seither sind dort also nicht wirksam. Grund: keiner vermerkt."
+    ]
+   }
+  },
+  {
+   "name": "an empty queue says none waits and none was refused",
+   "promoted": {
+    "g1-m20": {
+     "version": 1,
+     "origin": "g1-m20",
+     "updatedMs": 1798619995000,
+     "promotedAtMs": 1798594800000,
+     "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "behindSinceMs": 1798596000000
+    }
+   },
+   "waiters": {
+    "g1-m20": {
+     "version": 1,
+     "origin": "g1-m20",
+     "atMs": 1798619990000,
+     "count": 0,
+     "wantedMegabytes": 0,
+     "grantableMegabytes": 0,
+     "measure": "footprint",
+     "programs": 1,
+     "heldMegabytes": 1,
+     "callerGone": 0,
+     "longest": []
+    }
+   },
+   "expected": [
+    {
+     "id": "old-tools",
+     "severity": "warn",
+     "origin": "g1-m20",
+     "promotedAt": "2026-12-30T01:40Z",
+     "ageSeconds": 24000,
+     "why": {
+      "kind": "idle"
+     }
+    }
+   ],
+   "lines": {
+    "en": [
+     "WARNING: g1-m20 runs repo tools from 2026-12-30T01:40Z: changes have waited for 400 min to be renewed there, so landings since then are not in effect on it. Why: no renewal is waiting and none was refused."
+    ],
+    "de": [
+     "WARNUNG: g1-m20 führt Repo-Werkzeuge vom 2026-12-30T01:40Z aus: Änderungen warten seit 400 min darauf, dort erneuert zu werden, Landungen seither sind dort also nicht wirksam. Grund: es wartet keine Erneuerung und keine wurde verweigert."
+    ]
+   }
+  },
+  {
+   "name": "an outdated refusal does not count as refused",
+   "promoted": {
+    "g1-m20": {
+     "version": 1,
+     "origin": "g1-m20",
+     "updatedMs": 1798619995000,
+     "promotedAtMs": 1798594800000,
+     "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "behindSinceMs": 1798596000000
+    }
+   },
+   "waiters": {
+    "g1-m20": {
+     "version": 1,
+     "origin": "g1-m20",
+     "atMs": 1798619990000,
+     "count": 1,
+     "wantedMegabytes": 0,
+     "grantableMegabytes": 0,
+     "measure": "footprint",
+     "programs": 1,
+     "heldMegabytes": 1,
+     "callerGone": 0,
+     "longest": [
+      {
+       "operation": "command",
+       "priority": "batch",
+       "wantedMegabytes": 989,
+       "leastMegabytes": 989,
+       "waitingSeconds": 18206,
+       "reason": "swap",
+       "programs": 2,
+       "heldMegabytes": 98,
+       "grantMegabytes": 0,
+       "callerAlive": true
+      }
+     ]
+    }
+   },
+   "expected": [
+    {
+     "id": "old-tools",
+     "severity": "warn",
+     "origin": "g1-m20",
+     "promotedAt": "2026-12-30T01:40Z",
+     "ageSeconds": 24000,
+     "why": {
+      "kind": "idle"
+     }
+    }
+   ],
+   "lines": {
+    "en": [
+     "WARNING: g1-m20 runs repo tools from 2026-12-30T01:40Z: changes have waited for 400 min to be renewed there, so landings since then are not in effect on it. Why: no renewal is waiting and none was refused."
+    ],
+    "de": [
+     "WARNUNG: g1-m20 führt Repo-Werkzeuge vom 2026-12-30T01:40Z aus: Änderungen warten seit 400 min darauf, dort erneuert zu werden, Landungen seither sind dort also nicht wirksam. Grund: es wartet keine Erneuerung und keine wurde verweigert."
+    ]
+   },
+   "refusals": {
+    "g1-m20": {
+     "version": 1,
+     "origin": "g1-m20",
+     "updatedMs": 1798595999999,
+     "code": 1,
+     "lines": [
+      "Run <redacted>: output and log are kept on this machine in .cache/f/runs/<redacted>",
+      "[capacity] admitted command: 1 job(s), 768 MB reserved (6435 MB available, 2457 MB floor)",
+      "[implementation] Promoting the live tree to a sealed snapshot of 🩺️preflight/🟦️.ts.",
+      "[implementation] The live tree is not promoted: (capture):0:0 Computed entry site not declared: a/🧑‍💻dev/📦️pack/🟦️.ts:65 (1 site, 0 dec",
+      "[implementation] Not promoted: the candidate is blocked; the sealed snapshot 59cba1f9f2b4 keeps running, no pointer moved.",
+      "Run <redacted> ended with exit code 1: output and log in .cache/f/runs/<redacted>"
+     ]
+    }
+   }
+  },
+  {
+   "name": "a background row may be the renewal: no recorded reason",
+   "promoted": {
+    "g1-m20": {
+     "version": 1,
+     "origin": "g1-m20",
+     "updatedMs": 1798619995000,
+     "promotedAtMs": 1798594800000,
+     "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "behindSinceMs": 1798596000000
+    }
+   },
+   "waiters": {
+    "g1-m20": {
+     "version": 1,
+     "origin": "g1-m20",
+     "atMs": 1798619990000,
+     "count": 2,
+     "wantedMegabytes": 0,
+     "grantableMegabytes": 0,
+     "measure": "footprint",
+     "programs": 1,
+     "heldMegabytes": 1,
+     "callerGone": 0,
+     "longest": [
+      {
+       "operation": "command",
+       "priority": "batch",
+       "wantedMegabytes": 989,
+       "leastMegabytes": 989,
+       "waitingSeconds": 18206,
+       "reason": "swap",
+       "programs": 2,
+       "heldMegabytes": 98,
+       "grantMegabytes": 0,
+       "callerAlive": true
+      },
+      {
+       "operation": "command",
+       "priority": "background",
+       "wantedMegabytes": 989,
+       "leastMegabytes": 989,
+       "waitingSeconds": 900,
+       "reason": "swap",
+       "programs": 2,
+       "heldMegabytes": 98,
+       "grantMegabytes": 0,
+       "callerAlive": true
+      }
+     ]
+    }
+   },
+   "expected": [
+    {
+     "id": "old-tools",
+     "severity": "warn",
+     "origin": "g1-m20",
+     "promotedAt": "2026-12-30T01:40Z",
+     "ageSeconds": 24000
+    }
+   ],
+   "lines": {
+    "en": [
+     "WARNING: g1-m20 runs repo tools from 2026-12-30T01:40Z: changes have waited for 400 min to be renewed there, so landings since then are not in effect on it. Why: no reason recorded."
+    ],
+    "de": [
+     "WARNUNG: g1-m20 führt Repo-Werkzeuge vom 2026-12-30T01:40Z aus: Änderungen warten seit 400 min darauf, dort erneuert zu werden, Landungen seither sind dort also nicht wirksam. Grund: keiner vermerkt."
+    ]
+   }
+  },
+  {
+   "name": "a broken refusal record claims no absence of a refusal",
+   "promoted": {
+    "g1-m20": {
+     "version": 1,
+     "origin": "g1-m20",
+     "updatedMs": 1798619995000,
+     "promotedAtMs": 1798594800000,
+     "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "behindSinceMs": 1798596000000
+    }
+   },
+   "waiters": {
+    "g1-m20": {
+     "version": 1,
+     "origin": "g1-m20",
+     "atMs": 1798619990000,
+     "count": 1,
+     "wantedMegabytes": 0,
+     "grantableMegabytes": 0,
+     "measure": "footprint",
+     "programs": 1,
+     "heldMegabytes": 1,
+     "callerGone": 0,
+     "longest": [
+      {
+       "operation": "command",
+       "priority": "batch",
+       "wantedMegabytes": 989,
+       "leastMegabytes": 989,
+       "waitingSeconds": 18206,
+       "reason": "swap",
+       "programs": 2,
+       "heldMegabytes": 98,
+       "grantMegabytes": 0,
+       "callerAlive": true
+      }
+     ]
+    }
+   },
+   "expected": [
+    {
+     "id": "old-tools",
+     "severity": "warn",
+     "origin": "g1-m20",
+     "promotedAt": "2026-12-30T01:40Z",
+     "ageSeconds": 24000
+    }
+   ],
+   "lines": {
+    "en": [
+     "WARNING: g1-m20 runs repo tools from 2026-12-30T01:40Z: changes have waited for 400 min to be renewed there, so landings since then are not in effect on it. Why: no reason recorded."
+    ],
+    "de": [
+     "WARNUNG: g1-m20 führt Repo-Werkzeuge vom 2026-12-30T01:40Z aus: Änderungen warten seit 400 min darauf, dort erneuert zu werden, Landungen seither sind dort also nicht wirksam. Grund: keiner vermerkt."
+    ]
+   },
+   "refusals": {
+    "g1-m20": "{\"version\":1,"
+   }
+  },
+  {
+   "name": "a current refusal without lines claims no absence of a refusal",
+   "promoted": {
+    "g1-m20": {
+     "version": 1,
+     "origin": "g1-m20",
+     "updatedMs": 1798619995000,
+     "promotedAtMs": 1798594800000,
+     "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "behindSinceMs": 1798596000000
+    }
+   },
+   "waiters": {
+    "g1-m20": {
+     "version": 1,
+     "origin": "g1-m20",
+     "atMs": 1798619990000,
+     "count": 1,
+     "wantedMegabytes": 0,
+     "grantableMegabytes": 0,
+     "measure": "footprint",
+     "programs": 1,
+     "heldMegabytes": 1,
+     "callerGone": 0,
+     "longest": [
+      {
+       "operation": "command",
+       "priority": "batch",
+       "wantedMegabytes": 989,
+       "leastMegabytes": 989,
+       "waitingSeconds": 18206,
+       "reason": "swap",
+       "programs": 2,
+       "heldMegabytes": 98,
+       "grantMegabytes": 0,
+       "callerAlive": true
+      }
+     ]
+    }
+   },
+   "expected": [
+    {
+     "id": "old-tools",
+     "severity": "warn",
+     "origin": "g1-m20",
+     "promotedAt": "2026-12-30T01:40Z",
+     "ageSeconds": 24000
+    }
+   ],
+   "lines": {
+    "en": [
+     "WARNING: g1-m20 runs repo tools from 2026-12-30T01:40Z: changes have waited for 400 min to be renewed there, so landings since then are not in effect on it. Why: no reason recorded."
+    ],
+    "de": [
+     "WARNUNG: g1-m20 führt Repo-Werkzeuge vom 2026-12-30T01:40Z aus: Änderungen warten seit 400 min darauf, dort erneuert zu werden, Landungen seither sind dort also nicht wirksam. Grund: keiner vermerkt."
+    ]
+   },
+   "refusals": {
+    "g1-m20": {
+     "version": 1,
+     "origin": "g1-m20",
+     "updatedMs": 1798619940000,
+     "code": 1,
+     "lines": []
+    }
+   }
+  },
+  {
+   "name": "a waiting time beyond all time says nothing",
+   "promoted": {
+    "g1-m20": {
+     "version": 1,
+     "origin": "g1-m20",
+     "updatedMs": 1798619995000,
+     "promotedAtMs": 1798594800000,
+     "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "behindSinceMs": 1798596000000
+    }
+   },
+   "waiters": {
+    "g1-m20": {
+     "version": 1,
+     "origin": "g1-m20",
+     "atMs": 1798619990000,
+     "count": 1,
+     "wantedMegabytes": 0,
+     "grantableMegabytes": 0,
+     "measure": "footprint",
+     "programs": 1,
+     "heldMegabytes": 1,
+     "callerGone": 0,
+     "longest": [
+      {
+       "operation": "command",
+       "priority": "tooling",
+       "wantedMegabytes": 989,
+       "leastMegabytes": 989,
+       "waitingSeconds": 1000000000000000,
+       "reason": "swap",
+       "programs": 2,
+       "heldMegabytes": 98,
+       "grantMegabytes": 0,
+       "callerAlive": true
+      }
+     ]
+    }
+   },
+   "expected": [
+    {
+     "id": "old-tools",
+     "severity": "warn",
+     "origin": "g1-m20",
+     "promotedAt": "2026-12-30T01:40Z",
+     "ageSeconds": 24000
+    }
+   ],
+   "lines": {
+    "en": [
+     "WARNING: g1-m20 runs repo tools from 2026-12-30T01:40Z: changes have waited for 400 min to be renewed there, so landings since then are not in effect on it. Why: no reason recorded."
+    ],
+    "de": [
+     "WARNUNG: g1-m20 führt Repo-Werkzeuge vom 2026-12-30T01:40Z aus: Änderungen warten seit 400 min darauf, dort erneuert zu werden, Landungen seither sind dort also nicht wirksam. Grund: keiner vermerkt."
+    ]
+   }
+  },
+  {
+   "name": "control characters are removed and the refusal stays one line",
+   "promoted": {
+    "g1-m20": {
+     "version": 1,
+     "origin": "g1-m20",
+     "updatedMs": 1798619995000,
+     "promotedAtMs": 1798594800000,
+     "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "behindSinceMs": 1798596000000
+    }
+   },
+   "refusals": {
+    "g1-m20": {
+     "version": 1,
+     "origin": "g1-m20",
+     "updatedMs": 1798619940000,
+     "code": 1,
+     "lines": [
+      "[implementation] The live tree is not promoted: \u001b[31mred\u001b[0m\tnext\r\nline\u0007 \u202eflip\u2028end\u0000 a/\ud83e\uddd1\u200d\ud83d\udcbbdev"
+     ]
+    }
+   },
+   "expected": [
+    {
+     "id": "old-tools",
+     "severity": "warn",
+     "origin": "g1-m20",
+     "promotedAt": "2026-12-30T01:40Z",
+     "ageSeconds": 24000,
+     "why": {
+      "kind": "refused",
+      "refusal": "[implementation] The live tree is not promoted: red next line flip end a/\ud83e\uddd1\u200d\ud83d\udcbbdev"
+     }
+    }
+   ],
+   "lines": {
+    "en": [
+     "WARNING: g1-m20 runs repo tools from 2026-12-30T01:40Z: changes have waited for 400 min to be renewed there, so landings since then are not in effect on it. Why: the renewal was refused: [implementation] The live tree is not promoted: red next line flip end a/\ud83e\uddd1\u200d\ud83d\udcbbdev"
+    ],
+    "de": [
+     "WARNUNG: g1-m20 f\u00fchrt Repo-Werkzeuge vom 2026-12-30T01:40Z aus: \u00c4nderungen warten seit 400 min darauf, dort erneuert zu werden, Landungen seither sind dort also nicht wirksam. Grund: die Erneuerung wurde verweigert: [implementation] The live tree is not promoted: red next line flip end a/\ud83e\uddd1\u200d\ud83d\udcbbdev"
+    ]
+   }
+  },
+  {
+   "name": "an overlong refusal is cut at the policy length",
+   "promoted": {
+    "g1-m20": {
+     "version": 1,
+     "origin": "g1-m20",
+     "updatedMs": 1798619995000,
+     "promotedAtMs": 1798594800000,
+     "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "behindSinceMs": 1798596000000
+    }
+   },
+   "refusals": {
+    "g1-m20": {
+     "version": 1,
+     "origin": "g1-m20",
+     "updatedMs": 1798619940000,
+     "code": 1,
+     "lines": [
+      "[implementation] The live tree is not promoted: xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+     ]
+    }
+   },
+   "expected": [
+    {
+     "id": "old-tools",
+     "severity": "warn",
+     "origin": "g1-m20",
+     "promotedAt": "2026-12-30T01:40Z",
+     "ageSeconds": 24000,
+     "why": {
+      "kind": "refused",
+      "refusal": "[implementation] The live tree is not promoted: xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx…"
+     }
+    }
+   ],
+   "lines": {
+    "en": [
+     "WARNING: g1-m20 runs repo tools from 2026-12-30T01:40Z: changes have waited for 400 min to be renewed there, so landings since then are not in effect on it. Why: the renewal was refused: [implementation] The live tree is not promoted: xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx…"
+    ],
+    "de": [
+     "WARNUNG: g1-m20 führt Repo-Werkzeuge vom 2026-12-30T01:40Z aus: Änderungen warten seit 400 min darauf, dort erneuert zu werden, Landungen seither sind dort also nicht wirksam. Grund: die Erneuerung wurde verweigert: [implementation] The live tree is not promoted: xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx…"
     ]
    }
   }

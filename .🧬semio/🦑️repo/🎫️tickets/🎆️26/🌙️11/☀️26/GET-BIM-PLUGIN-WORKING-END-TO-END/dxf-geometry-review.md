@@ -1,0 +1,7 @@
+# Incremental sheet DXF geometry
+
+The immutable fragment `bim-dxf-geometry-fragment.json` has SHA-256 `f1d96757857008e29dc123d51875c6d764f67011e8b5e99b42b3ff3e4a49ce46`. Its Rust source and unit test derive from the exact 1614 sheet draft; its manifest adds the existing workspace `semio-framework-value` dependency and requires a separately resolved Cargo lock closure.
+
+`SheetDxfGeometry::new(layout, labels)` prepares sheet marks, `advance(layout, inferred, references, budget)` builds entities in canonical order, and `take_writer()` transfers the completed snapshot once. The existing shared marks generator and conversion of all marks are synchronous in `new`. Each later budget unit processes at most one mark, reference stroke, region ring, polyline, text, or state transition; clipping and caption rendering within a single primitive can still scale with its vertices or lines. Final snapshot table construction is also synchronous.
+
+The pinned Rust source and test passed Tree-sitter parsing and the manifest passed TOML parsing via `dxf-geometry-syntax.mjs`. The parity unit test compares every house sheet with the existing canonical snapshot at a budget of one and checks zero-budget and single-transfer behavior. It has not been run. `dxf-geometry-stub.mjs` extracts the exact advance method into a typed Rust test of ordering and small budgets, but execution remains pending: governed `rustc` requested 3584 MB while host headroom was negative, so its request was cancelled. No Rust type check, native test, or third-party DXF round trip is claimed.

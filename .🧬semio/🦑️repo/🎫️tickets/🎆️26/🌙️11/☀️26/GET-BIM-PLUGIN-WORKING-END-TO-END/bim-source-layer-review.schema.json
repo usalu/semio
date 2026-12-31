@@ -55,6 +55,9 @@
           }
         }
       }
+    },
+    "dependencyMode": {
+      "const": "cargo"
     }
   },
   "definitions": {

@@ -329,8 +329,505 @@
   }
  },
  "expected": {
-  "outlived": [],
-  "mixed": [],
+  "standing": [
+   "crest",
+   "skirt",
+   "skirt",
+   null
+  ],
+  "outliving": [
+   [
+    "wash",
+    "disc",
+    "bloom"
+   ],
+   [
+    "bloom"
+   ],
+   [
+    "disc"
+   ],
+   [],
+   []
+  ],
+  "stems": [
+   [],
+   [
+    0.375,
+    0.625,
+    0.875,
+    1.125
+   ],
+   [
+    0.125,
+    0.375,
+    0.625,
+    0.875,
+    1.125,
+    1.375,
+    1.625,
+    1.875
+   ],
+   [
+    0.625,
+    0.875
+   ],
+   [
+    0.7,
+    0.9,
+    1.1,
+    1.3,
+    1.5,
+    1.7,
+    1.9
+   ],
+   []
+  ],
+  "pens": [
+   "own-hair"
+  ],
+  "dyes": [
+   "visor",
+   "magenta",
+   "cyan"
+  ],
+  "standins": [
+   [
+    1.0,
+    0.353553
+   ],
+   [
+    0.125,
+    0.8
+   ],
+   [
+    1.0,
+    0.56921
+   ],
+   [
+    1.0,
+    1.0
+   ],
+   [
+    0.0,
+    1.0
+   ],
+   [
+    0.0,
+    1.0
+   ],
+   [
+    1.0,
+    0.316228
+   ]
+  ],
+  "blades": [
+   0.021016,
+   0.020608
+  ],
+  "outlived": {
+   "plants": [
+    [
+     "multi-stem-birch",
+     "dormant",
+     100,
+     0,
+     [
+      [
+       "aquarell",
+       0
+      ],
+      [
+       "futuristic",
+       0
+      ],
+      [
+       "goofy",
+       0
+      ],
+      [
+       "manga",
+       0
+      ],
+      [
+       "retro",
+       0
+      ]
+     ]
+    ],
+    [
+     "multi-stem-birch",
+     "leaf-fall",
+     100,
+     155,
+     null
+    ],
+    [
+     "hawthorn",
+     "dormant",
+     200,
+     0,
+     [
+      [
+       "aquarell",
+       0
+      ],
+      [
+       "futuristic",
+       0
+      ],
+      [
+       "goofy",
+       0
+      ],
+      [
+       "manga",
+       0
+      ],
+      [
+       "retro",
+       0
+      ]
+     ]
+    ]
+   ],
+   "stale": []
+  },
+  "mixed": {
+   "worn": [
+    [
+     "autumn-colour",
+     "fruit-w1-5",
+     null
+    ],
+    [
+     "autumn-colour",
+     "fruit-w1-6",
+     null
+    ],
+    [
+     "autumn-colour",
+     "fruit-e1-5",
+     null
+    ],
+    [
+     "autumn-colour",
+     "fruit-e1-6",
+     null
+    ],
+    [
+     "autumn-colour",
+     "fruit-e1-7",
+     null
+    ],
+    [
+     "autumn-colour",
+     "fruit-w1-7",
+     null
+    ],
+    [
+     "autumn-colour",
+     "fruit-w1-8",
+     null
+    ],
+    [
+     "autumn-colour",
+     "fruit-e1-8",
+     null
+    ],
+    [
+     "autumn-colour",
+     "fruit-e1-9",
+     null
+    ],
+    [
+     "autumn-colour",
+     "fruit-w1-9",
+     null
+    ],
+    [
+     "autumn-colour",
+     "fruit-w2-1",
+     null
+    ],
+    [
+     "autumn-colour",
+     "fruit-w2-2",
+     null
+    ],
+    [
+     "autumn-colour",
+     "fruit-e2-5",
+     null
+    ],
+    [
+     "autumn-colour",
+     "fruit-e2-6",
+     null
+    ],
+    [
+     "autumn-colour",
+     "fruit-w2-5",
+     null
+    ],
+    [
+     "autumn-colour",
+     "fruit-e1-10",
+     null
+    ],
+    [
+     "autumn-colour",
+     "fruit-w1-10",
+     null
+    ],
+    [
+     "autumn-colour",
+     "fruit-e1-11",
+     null
+    ],
+    [
+     "autumn-colour",
+     "fruit-w2-6",
+     null
+    ],
+    [
+     "autumn-colour",
+     "fruit-e2-8",
+     null
+    ],
+    [
+     "autumn-colour",
+     "fruit-top-3",
+     null
+    ],
+    [
+     "autumn-colour",
+     "fruit-e1-12",
+     null
+    ],
+    [
+     "flowering",
+     "fruit-w1-5",
+     null
+    ],
+    [
+     "flowering",
+     "fruit-w1-6",
+     null
+    ],
+    [
+     "flowering",
+     "fruit-e1-5",
+     null
+    ],
+    [
+     "flowering",
+     "fruit-e1-6",
+     null
+    ],
+    [
+     "flowering",
+     "fruit-e1-7",
+     null
+    ],
+    [
+     "flowering",
+     "fruit-w1-7",
+     null
+    ],
+    [
+     "flowering",
+     "fruit-w1-8",
+     null
+    ],
+    [
+     "flowering",
+     "fruit-e1-8",
+     null
+    ],
+    [
+     "flowering",
+     "fruit-e1-9",
+     null
+    ],
+    [
+     "flowering",
+     "fruit-w1-9",
+     null
+    ],
+    [
+     "flowering",
+     "fruit-w2-1",
+     null
+    ],
+    [
+     "flowering",
+     "fruit-w2-2",
+     null
+    ],
+    [
+     "flowering",
+     "fruit-e2-5",
+     null
+    ],
+    [
+     "flowering",
+     "fruit-e2-6",
+     null
+    ],
+    [
+     "flowering",
+     "fruit-w2-5",
+     null
+    ],
+    [
+     "flowering",
+     "fruit-e1-10",
+     null
+    ],
+    [
+     "flowering",
+     "fruit-w1-10",
+     null
+    ],
+    [
+     "flowering",
+     "fruit-e1-11",
+     null
+    ],
+    [
+     "flowering",
+     "fruit-w2-6",
+     null
+    ],
+    [
+     "flowering",
+     "fruit-e2-8",
+     null
+    ],
+    [
+     "flowering",
+     "fruit-top-3",
+     null
+    ],
+    [
+     "flowering",
+     "fruit-e1-12",
+     null
+    ],
+    [
+     "fruit-ripe",
+     "fruit-w1-5",
+     "apple-fruit-ripe"
+    ],
+    [
+     "fruit-ripe",
+     "fruit-w1-6",
+     "apple-fruit-ripe"
+    ],
+    [
+     "fruit-ripe",
+     "fruit-e1-5",
+     "apple-fruit-ripe"
+    ],
+    [
+     "fruit-ripe",
+     "fruit-e1-6",
+     "apple-fruit-ripe"
+    ],
+    [
+     "fruit-ripe",
+     "fruit-e1-7",
+     "apple-fruit-ripe"
+    ],
+    [
+     "fruit-ripe",
+     "fruit-w1-7",
+     "apple-fruit-ripe"
+    ],
+    [
+     "fruit-ripe",
+     "fruit-w1-8",
+     "apple-fruit-ripe"
+    ],
+    [
+     "fruit-ripe",
+     "fruit-e1-8",
+     "apple-fruit-ripe"
+    ],
+    [
+     "fruit-ripe",
+     "fruit-e1-9",
+     "apple-fruit-ripe"
+    ],
+    [
+     "fruit-ripe",
+     "fruit-w1-9",
+     "apple-fruit-ripe"
+    ],
+    [
+     "fruit-ripe",
+     "fruit-w2-1",
+     "apple-fruit-ripe"
+    ],
+    [
+     "fruit-ripe",
+     "fruit-w2-2",
+     "apple-fruit-ripe"
+    ],
+    [
+     "fruit-ripe",
+     "fruit-e2-5",
+     "apple-fruit-ripe"
+    ],
+    [
+     "fruit-ripe",
+     "fruit-e2-6",
+     "apple-fruit-ripe"
+    ],
+    [
+     "fruit-ripe",
+     "fruit-w2-5",
+     "apple-fruit-ripe"
+    ],
+    [
+     "fruit-ripe",
+     "fruit-e1-10",
+     "apple-fruit-ripe"
+    ],
+    [
+     "fruit-ripe",
+     "fruit-w1-10",
+     "apple-fruit-ripe"
+    ],
+    [
+     "fruit-ripe",
+     "fruit-e1-11",
+     null
+    ],
+    [
+     "fruit-ripe",
+     "fruit-w2-6",
+     null
+    ],
+    [
+     "fruit-ripe",
+     "fruit-e2-8",
+     "apple-fruit-ripe"
+    ],
+    [
+     "fruit-ripe",
+     "fruit-top-3",
+     "apple-fruit-ripe"
+    ],
+    [
+     "fruit-ripe",
+     "fruit-e1-12",
+     "apple-fruit-ripe"
+    ]
+   ],
+   "off": []
+  },
   "underlayer": [
    true
   ],
@@ -380,7 +877,68 @@
    ],
    null
   ],
-  "kept": [],
+  "kept": [
+   [
+    "winter-rest",
+    [
+     "root-collar",
+     "stem-back",
+     "stem-left",
+     "stem-right",
+     "stem-centre"
+    ]
+   ],
+   [
+    "new-growth",
+    [
+     "root-collar",
+     "stem-back",
+     "stem-left",
+     "stem-right",
+     "stem-centre"
+    ]
+   ],
+   [
+    "flower-stalks",
+    [
+     "root-collar",
+     "stem-back",
+     "stem-left",
+     "stem-right",
+     "stem-centre"
+    ]
+   ],
+   [
+    "flowering",
+    [
+     "root-collar",
+     "stem-back",
+     "stem-left",
+     "stem-right",
+     "stem-centre"
+    ]
+   ],
+   [
+    "seed-heads",
+    [
+     "root-collar",
+     "stem-back",
+     "stem-left",
+     "stem-right",
+     "stem-centre"
+    ]
+   ],
+   [
+    "pruned",
+    [
+     "root-collar",
+     "stem-back",
+     "stem-left",
+     "stem-right",
+     "stem-centre"
+    ]
+   ]
+  ],
   "worn": [
    "leaf",
    "cork",
@@ -1057,7 +1615,6 @@
     "stalk-54",
     "stalk-55",
     "tuft-a-010",
-    "tuft-a-014",
     "tuft-a-022",
     "tuft-a-028",
     "tuft-a-029",
@@ -1073,7 +1630,6 @@
     "tuft-a-097",
     "tuft-a-113",
     "tuft-a-121",
-    "tuft-a-124",
     "tuft-a-136",
     "tuft-a-137",
     "tuft-a-140",
@@ -1089,6 +1645,42 @@
     "tuft-a-206",
     "tuft-a-209",
     "tuft-a-218",
+    "tuft-a-230",
+    "tuft-a-232",
+    "tuft-a-233",
+    "tuft-a-242",
+    "tuft-a-244",
+    "tuft-a-253",
+    "tuft-a-265",
+    "tuft-a-266",
+    "tuft-a-275",
+    "tuft-a-281",
+    "tuft-a-287",
+    "tuft-a-295",
+    "tuft-a-308",
+    "tuft-a-313",
+    "tuft-a-319",
+    "tuft-a-323",
+    "tuft-a-332",
+    "tuft-a-334",
+    "tuft-a-338",
+    "tuft-a-341",
+    "tuft-a-347",
+    "tuft-a-353",
+    "tuft-a-356",
+    "tuft-a-362",
+    "tuft-a-365",
+    "tuft-a-371",
+    "tuft-a-376",
+    "tuft-a-386",
+    "tuft-a-389",
+    "tuft-a-392",
+    "tuft-a-395",
+    "tuft-a-403",
+    "tuft-a-407",
+    "tuft-a-413",
+    "tuft-a-416",
+    "tuft-a-418",
     "tuft-b-003",
     "tuft-b-009",
     "tuft-b-012",
@@ -1107,10 +1699,29 @@
     "tuft-b-159",
     "tuft-b-168",
     "tuft-b-180",
-    "tuft-b-198",
     "tuft-b-201",
     "tuft-b-213",
-    "tuft-b-216"
+    "tuft-b-216",
+    "tuft-b-225",
+    "tuft-b-228",
+    "tuft-b-237",
+    "tuft-b-240",
+    "tuft-b-249",
+    "tuft-b-267",
+    "tuft-b-288",
+    "tuft-b-306",
+    "tuft-b-315",
+    "tuft-b-333",
+    "tuft-b-342",
+    "tuft-b-345",
+    "tuft-b-348",
+    "tuft-b-366",
+    "tuft-b-381",
+    "tuft-b-387",
+    "tuft-b-393",
+    "tuft-b-408",
+    "tuft-b-417",
+    "tuft-b-426"
    ],
    "new-growth": [
     "spike-01",
@@ -1229,7 +1840,6 @@
     "tuft-a-035",
     "tuft-a-062",
     "tuft-a-064",
-    "tuft-a-080",
     "tuft-a-088",
     "tuft-a-140",
     "tuft-a-145",
@@ -1239,12 +1849,34 @@
     "tuft-a-206",
     "tuft-a-209",
     "tuft-a-218",
+    "tuft-a-230",
+    "tuft-a-233",
+    "tuft-a-295",
+    "tuft-a-308",
+    "tuft-a-319",
+    "tuft-a-334",
+    "tuft-a-341",
+    "tuft-a-356",
+    "tuft-a-362",
+    "tuft-a-376",
+    "tuft-a-395",
+    "tuft-a-407",
+    "tuft-a-416",
     "tuft-b-033",
     "tuft-b-039",
     "tuft-b-051",
     "tuft-b-099",
     "tuft-b-159",
-    "tuft-b-216"
+    "tuft-b-216",
+    "tuft-b-288",
+    "tuft-b-306",
+    "tuft-b-315",
+    "tuft-b-333",
+    "tuft-b-342",
+    "tuft-b-348",
+    "tuft-b-381",
+    "tuft-b-393",
+    "tuft-b-426"
    ],
    "flower-stalks": [
     "spike-09",
@@ -1461,6 +2093,24 @@
     "tuft-a-206",
     "tuft-a-209",
     "tuft-a-218",
+    "tuft-a-230",
+    "tuft-a-233",
+    "tuft-a-244",
+    "tuft-a-295",
+    "tuft-a-308",
+    "tuft-a-319",
+    "tuft-a-332",
+    "tuft-a-334",
+    "tuft-a-341",
+    "tuft-a-347",
+    "tuft-a-356",
+    "tuft-a-362",
+    "tuft-a-376",
+    "tuft-a-392",
+    "tuft-a-395",
+    "tuft-a-403",
+    "tuft-a-407",
+    "tuft-a-416",
     "tuft-b-003",
     "tuft-b-009",
     "tuft-b-018",
@@ -1472,7 +2122,21 @@
     "tuft-b-141",
     "tuft-b-159",
     "tuft-b-168",
-    "tuft-b-216"
+    "tuft-b-216",
+    "tuft-b-228",
+    "tuft-b-237",
+    "tuft-b-249",
+    "tuft-b-267",
+    "tuft-b-288",
+    "tuft-b-306",
+    "tuft-b-315",
+    "tuft-b-333",
+    "tuft-b-342",
+    "tuft-b-348",
+    "tuft-b-366",
+    "tuft-b-381",
+    "tuft-b-393",
+    "tuft-b-426"
    ]
   },
   "seasoned": {
@@ -4570,8 +5234,979 @@
   "view": "elevation"
  },
  "outlived": {
-  "assets": [
-   "multi-stem-birch"
+  "plants": [
+   {
+    "asset": "multi-stem-birch",
+    "stages": [
+     "dormant",
+     "leaf-fall"
+    ],
+    "scales": [
+     100
+    ]
+   },
+   {
+    "asset": "hawthorn",
+    "stages": [
+     "dormant"
+    ],
+    "scales": [
+     200
+    ]
+   }
   ]
- }
+ },
+ "standing": {
+  "leafy": [
+   "leaf-sun",
+   "leaf-shade"
+  ],
+  "solids": [
+   {
+    "material": "leaf-sun",
+    "bone": "crown",
+    "at": [
+     0,
+     2,
+     0
+    ],
+    "size": 1,
+    "tissue": "crest"
+   },
+   {
+    "material": "leaf-sun",
+    "bone": "crown",
+    "at": [
+     1,
+     1,
+     0
+    ],
+    "size": 1,
+    "tissue": "skirt"
+   },
+   {
+    "material": "bark",
+    "bone": "stem",
+    "at": [
+     0,
+     0,
+     0
+    ],
+    "size": 2
+   }
+  ],
+  "asked": [
+   {
+    "material": "leaf-shade",
+    "bone": "crown",
+    "at": [
+     0.1,
+     1.9,
+     0
+    ],
+    "size": 1
+   },
+   {
+    "material": "leaf-shade",
+    "bone": "tip",
+    "at": [
+     0.9,
+     0.8,
+     0
+    ],
+    "size": 9
+   },
+   {
+    "material": "leaf-sun",
+    "bone": "crown",
+    "at": [
+     0.8,
+     1,
+     0
+    ],
+    "size": 1
+   },
+   {
+    "material": "cork",
+    "bone": "crown",
+    "at": [
+     0,
+     2,
+     0
+    ],
+    "size": 1
+   }
+  ]
+ },
+ "outliving": {
+  "leafy": [
+   "leaf-sun",
+   "leaf-shade",
+   "petal"
+  ],
+  "cases": [
+   {
+    "plant": [
+     {
+      "id": "sun-1",
+      "material": "leaf-sun"
+     },
+     {
+      "id": "sun-2",
+      "material": "leaf-sun"
+     },
+     {
+      "id": "petal-1",
+      "material": "petal"
+     },
+     {
+      "id": "stem",
+      "material": "bark"
+     }
+    ],
+    "left": [
+     "stem"
+    ],
+    "own": [
+     {
+      "id": "wash",
+      "material": "leaf-shade"
+     },
+     {
+      "id": "disc",
+      "material": "leaf-sun"
+     },
+     {
+      "id": "bloom",
+      "material": "petal"
+     },
+     {
+      "id": "bole",
+      "material": "bark"
+     }
+    ],
+    "kept": [
+     "wash",
+     "disc",
+     "bloom",
+     "bole"
+    ]
+   },
+   {
+    "plant": [
+     {
+      "id": "sun-1",
+      "material": "leaf-sun"
+     },
+     {
+      "id": "sun-2",
+      "material": "leaf-sun"
+     },
+     {
+      "id": "petal-1",
+      "material": "petal"
+     },
+     {
+      "id": "stem",
+      "material": "bark"
+     }
+    ],
+    "left": [
+     "stem",
+     "sun-2"
+    ],
+    "own": [
+     {
+      "id": "wash",
+      "material": "leaf-shade"
+     },
+     {
+      "id": "disc",
+      "material": "leaf-sun"
+     },
+     {
+      "id": "bloom",
+      "material": "petal"
+     },
+     {
+      "id": "bole",
+      "material": "bark"
+     }
+    ],
+    "kept": [
+     "wash",
+     "disc",
+     "bloom",
+     "bole"
+    ]
+   },
+   {
+    "plant": [
+     {
+      "id": "sun-1",
+      "material": "leaf-sun"
+     },
+     {
+      "id": "sun-2",
+      "material": "leaf-sun"
+     },
+     {
+      "id": "petal-1",
+      "material": "petal"
+     },
+     {
+      "id": "stem",
+      "material": "bark"
+     }
+    ],
+    "left": [
+     "stem",
+     "petal-1"
+    ],
+    "own": [
+     {
+      "id": "wash",
+      "material": "leaf-shade"
+     },
+     {
+      "id": "disc",
+      "material": "leaf-sun"
+     },
+     {
+      "id": "bloom",
+      "material": "petal"
+     },
+     {
+      "id": "bole",
+      "material": "bark"
+     }
+    ],
+    "kept": [
+     "wash",
+     "disc",
+     "bloom",
+     "bole"
+    ]
+   },
+   {
+    "plant": [
+     {
+      "id": "sun-1",
+      "material": "leaf-sun"
+     },
+     {
+      "id": "sun-2",
+      "material": "leaf-sun"
+     },
+     {
+      "id": "petal-1",
+      "material": "petal"
+     },
+     {
+      "id": "stem",
+      "material": "bark"
+     }
+    ],
+    "left": [
+     "stem"
+    ],
+    "own": [
+     {
+      "id": "wash",
+      "material": "leaf-shade"
+     },
+     {
+      "id": "disc",
+      "material": "leaf-sun"
+     },
+     {
+      "id": "bloom",
+      "material": "petal"
+     },
+     {
+      "id": "bole",
+      "material": "bark"
+     }
+    ],
+    "kept": [
+     "bole"
+    ]
+   },
+   {
+    "plant": [
+     {
+      "id": "stem",
+      "material": "bark"
+     }
+    ],
+    "left": [
+     "stem"
+    ],
+    "own": [
+     {
+      "id": "wash",
+      "material": "leaf-shade"
+     },
+     {
+      "id": "disc",
+      "material": "leaf-sun"
+     },
+     {
+      "id": "bloom",
+      "material": "petal"
+     },
+     {
+      "id": "bole",
+      "material": "bark"
+     }
+    ],
+    "kept": [
+     "wash",
+     "disc",
+     "bloom",
+     "bole"
+    ]
+   }
+  ]
+ },
+ "stems": [
+  {
+   "wood": [
+    [
+     [
+      [
+       -0.1,
+       0
+      ],
+      [
+       0.1,
+       0
+      ],
+      [
+       0.1,
+       2
+      ],
+      [
+       -0.1,
+       2
+      ]
+     ]
+    ]
+   ],
+   "drawn": [
+    [
+     [
+      [
+       -0.1,
+       0
+      ],
+      [
+       0.1,
+       0
+      ],
+      [
+       0.1,
+       2
+      ],
+      [
+       -0.1,
+       2
+      ]
+     ]
+    ]
+   ],
+   "top": 2,
+   "bands": 8
+  },
+  {
+   "wood": [
+    [
+     [
+      [
+       -0.1,
+       0
+      ],
+      [
+       0.1,
+       0
+      ],
+      [
+       0.1,
+       2
+      ],
+      [
+       -0.1,
+       2
+      ]
+     ]
+    ]
+   ],
+   "drawn": [
+    [
+     [
+      [
+       -0.2,
+       0
+      ],
+      [
+       0.2,
+       0
+      ],
+      [
+       0.2,
+       0.3
+      ],
+      [
+       -0.2,
+       0.3
+      ]
+     ]
+    ],
+    [
+     [
+      [
+       -1,
+       1.2
+      ],
+      [
+       1,
+       1.2
+      ],
+      [
+       1,
+       2
+      ],
+      [
+       -1,
+       2
+      ]
+     ]
+    ]
+   ],
+   "top": 2,
+   "bands": 8
+  },
+  {
+   "wood": [
+    [
+     [
+      [
+       -0.1,
+       0
+      ],
+      [
+       0.1,
+       0
+      ],
+      [
+       0.1,
+       2
+      ],
+      [
+       -0.1,
+       2
+      ]
+     ]
+    ]
+   ],
+   "drawn": [
+    [
+     [
+      [
+       -3,
+       0
+      ],
+      [
+       3,
+       0
+      ],
+      [
+       3,
+       2
+      ],
+      [
+       -3,
+       2
+      ]
+     ],
+     [
+      [
+       -1,
+       -0.1
+      ],
+      [
+       1,
+       -0.1
+      ],
+      [
+       1,
+       2.1
+      ],
+      [
+       -1,
+       2.1
+      ]
+     ]
+    ]
+   ],
+   "top": 2,
+   "bands": 8
+  },
+  {
+   "wood": [
+    [
+     [
+      [
+       -0.1,
+       0
+      ],
+      [
+       0.1,
+       0
+      ],
+      [
+       0.1,
+       1
+      ],
+      [
+       -0.1,
+       1
+      ]
+     ]
+    ],
+    [
+     [
+      [
+       1,
+       1.5
+      ],
+      [
+       1.2,
+       1.5
+      ],
+      [
+       1.2,
+       2
+      ],
+      [
+       1,
+       2
+      ]
+     ]
+    ]
+   ],
+   "drawn": [
+    [
+     [
+      [
+       0.05,
+       0
+      ],
+      [
+       0.5,
+       0
+      ],
+      [
+       0.5,
+       0.6
+      ],
+      [
+       0.05,
+       0.6
+      ]
+     ]
+    ]
+   ],
+   "top": 2,
+   "bands": 8
+  },
+  {
+   "wood": [
+    [
+     [
+      [
+       -0.3,
+       0
+      ],
+      [
+       0.3,
+       0
+      ],
+      [
+       0,
+       2
+      ]
+     ]
+    ]
+   ],
+   "drawn": [
+    [
+     [
+      [
+       0.1,
+       0
+      ],
+      [
+       0.6,
+       0
+      ],
+      [
+       0.6,
+       2
+      ],
+      [
+       0.5,
+       2
+      ]
+     ]
+    ]
+   ],
+   "top": 2,
+   "bands": 10
+  },
+  {
+   "wood": [],
+   "drawn": [
+    [
+     [
+      [
+       -0.1,
+       0
+      ],
+      [
+       0.1,
+       0
+      ],
+      [
+       0.1,
+       2
+      ],
+      [
+       -0.1,
+       2
+      ]
+     ]
+    ]
+   ],
+   "top": 1,
+   "bands": 4
+  }
+ ],
+ "pens": [
+  {
+   "id": "own-hair",
+   "penMm": 0.08
+  },
+  {
+   "id": "own-line",
+   "penMm": 0.1
+  },
+  {
+   "id": "of-role"
+  },
+  {
+   "id": "own-thick",
+   "penMm": 0.2
+  }
+ ],
+ "dyes": [
+  [
+   "holo",
+   "holo",
+   "visor"
+  ],
+  [
+   "holo",
+   "magenta",
+   "visor"
+  ],
+  [
+   null,
+   "cyan",
+   "holo"
+  ]
+ ],
+ "standins": [
+  {
+   "share": 0.125,
+   "size": 1,
+   "each": 4,
+   "count": 40
+  },
+  {
+   "share": 0.125,
+   "size": 0.8,
+   "each": 1.2,
+   "count": 40
+  },
+  {
+   "share": 0.4,
+   "size": 0.9,
+   "each": 1.5,
+   "count": 2
+  },
+  {
+   "share": 1,
+   "size": 1,
+   "each": 9,
+   "count": 3
+  },
+  {
+   "share": 0,
+   "size": 1,
+   "each": 9,
+   "count": 3
+  },
+  {
+   "share": 0.1,
+   "size": 1,
+   "each": 3,
+   "count": 4
+  },
+  {
+   "share": 0.1,
+   "size": 1,
+   "each": 3,
+   "count": 6
+  }
+ ],
+ "blades": [
+  {
+   "id": "flat",
+   "bone": "b",
+   "material": "leaf",
+   "role": "body",
+   "tone": 0.5,
+   "kind": "polyhedron",
+   "vertices": [
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     1,
+     0,
+     0
+    ],
+    [
+     1,
+     0.02,
+     0
+    ],
+    [
+     0,
+     0.02,
+     0
+    ],
+    [
+     0,
+     0,
+     0.001
+    ],
+    [
+     1,
+     0,
+     0.001
+    ],
+    [
+     1,
+     0.02,
+     0.001
+    ],
+    [
+     0,
+     0.02,
+     0.001
+    ]
+   ],
+   "triangles": [
+    [
+     0,
+     2,
+     1
+    ],
+    [
+     0,
+     3,
+     2
+    ],
+    [
+     4,
+     5,
+     6
+    ],
+    [
+     4,
+     6,
+     7
+    ],
+    [
+     0,
+     1,
+     5
+    ],
+    [
+     0,
+     5,
+     4
+    ],
+    [
+     1,
+     2,
+     6
+    ],
+    [
+     1,
+     6,
+     5
+    ],
+    [
+     2,
+     3,
+     7
+    ],
+    [
+     2,
+     7,
+     6
+    ],
+    [
+     3,
+     0,
+     4
+    ],
+    [
+     3,
+     4,
+     7
+    ]
+   ]
+  },
+  {
+   "id": "turned",
+   "bone": "b",
+   "material": "leaf",
+   "role": "body",
+   "tone": 0.5,
+   "kind": "polyhedron",
+   "vertices": [
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     1,
+     0,
+     0
+    ],
+    [
+     1,
+     0.02,
+     0
+    ],
+    [
+     0,
+     0.02,
+     0
+    ],
+    [
+     0,
+     0,
+     0.001
+    ],
+    [
+     1,
+     0,
+     0.001
+    ],
+    [
+     1,
+     0.02,
+     0.001
+    ],
+    [
+     0,
+     0.02,
+     0.001
+    ]
+   ],
+   "triangles": [
+    [
+     0,
+     2,
+     1
+    ],
+    [
+     0,
+     3,
+     2
+    ],
+    [
+     4,
+     5,
+     6
+    ],
+    [
+     4,
+     6,
+     7
+    ],
+    [
+     0,
+     1,
+     5
+    ],
+    [
+     0,
+     5,
+     4
+    ],
+    [
+     1,
+     2,
+     6
+    ],
+    [
+     1,
+     6,
+     5
+    ],
+    [
+     2,
+     3,
+     7
+    ],
+    [
+     2,
+     7,
+     6
+    ],
+    [
+     3,
+     0,
+     4
+    ],
+    [
+     3,
+     4,
+     7
+    ]
+   ],
+   "transform": {
+    "rotation": [
+     0,
+     0,
+     0.382683,
+     0.92388
+    ],
+    "translation": [
+     0.3,
+     0.1,
+     0
+    ]
+   }
+  }
+ ]
 }

@@ -19,6 +19,8 @@ import { installStorageFallbackV1 } from "./🧯️blocked-storage/🟦️.ts";
 import { ShellSiteContext, shellSiteNavigationItem, type ShellSiteNavigationV1 } from "../🧭️SiteNavigation/🟦️.tsx";
 import { readUiPreferences } from "../🎚️UiPreferences/🟦️.ts";
 import { clearDurableShellStorage, type FrameworkOsDefaults, type FrameworkOsLocks, isEphemeralShellBrand, mergeShellLockSources, resolveBootAppRole, resolveShellDefaults, resolveShellLocks } from "./🔒️boot-and-locks/🟦️.ts";
+import { ShellProductContext, WHOLE_SHELL_PRODUCT_V1 } from "../🏛️ShellHost/🛍️product/🟦️.ts";
+import { WorldProjectionOfferContext } from "@semio-tech/framework/infinite/world/r3f";
 
 // #endregion 🔌️Adapters
 //#region 🔖️types
@@ -63,7 +65,14 @@ export async function bootFrameworkOs(options: FrameworkOsBootOptions, execution
   bootstrapElementsSurfaceChromeDocument(locks.appearance ?? readUiPreferences(storage).appearance ?? "system");
   const appRole = resolveBootAppRole(options.appRole);
   const mounted = createRoot(root);
-  mounted.render(<ShellSiteContext.Provider value={options.siteNavigation}><FrameworkOsShell navbarTrailingItems={options.siteNavigation && [shellSiteNavigationItem(options.siteNavigation)]} catalog={composition.catalog} backboneWorkerFactory={execution.backboneWorkerFactory} documentServices={execution.documentServices} hostPorts={execution.hostPorts} pluginFilter={options.plugin} plugins={options.plugins ?? composition.boot.plugins} surfaceSessionFactories={options.surfaceSessionFactories} appId={options.appId} appRole={appRole} locks={locks} defaults={defaults} brand={options.brand} ownsPage /></ShellSiteContext.Provider>);
+  const product = execution.hostPorts?.product ?? WHOLE_SHELL_PRODUCT_V1;
+  mounted.render(
+    <ShellProductContext.Provider value={product}>
+      <WorldProjectionOfferContext.Provider value={product.projections}>
+        <ShellSiteContext.Provider value={options.siteNavigation}><FrameworkOsShell navbarTrailingItems={options.siteNavigation && [shellSiteNavigationItem(options.siteNavigation)]} catalog={composition.catalog} backboneWorkerFactory={execution.backboneWorkerFactory} documentServices={execution.documentServices} hostPorts={execution.hostPorts} pluginFilter={options.plugin} plugins={options.plugins ?? composition.boot.plugins} surfaceSessionFactories={options.surfaceSessionFactories} appId={options.appId} appRole={appRole} locks={locks} defaults={defaults} brand={options.brand} ownsPage /></ShellSiteContext.Provider>
+      </WorldProjectionOfferContext.Provider>
+    </ShellProductContext.Provider>,
+  );
   return { dispose: () => mounted.unmount() };
 }
 //#endregion Boot

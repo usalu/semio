@@ -120,18 +120,15 @@ pub fn drawing_point_select_all(snapshot:&DrawingSnapshot,selected:&[String])->V
 
 pub const DRAWING_PLAY_CONTROLLER_ID: &str = "drawing-play";
 
-/// 🧰️ The utility the canvas returns to after committing a shape/draft/trace (first UtilityRef default).
+/// 🧰️ The effective selection fallback when no window utility or app tool is active.
 pub const DRAWING_DEFAULT_UTILITY: &str = "selectDirect";
 
-/// 🧰️ The utility armed for THIS window. The React host keeps utilities per window
-/// (`ViewModel::active_utility_by_window_id`, keyed by window instance id) and only mirrors the
-/// ACTIVE window's utility into the flat `active_utility_id`; a gesture dispatched into a pane that
-/// is not the shell's active window therefore carried `None` and every rectangle drag ran as a
-/// marquee select (ticket 26/09/05/DRAW-PLUGIN-END-TO-END, 2026-09-17). Resolution order: the
-/// addressed window's entry, the focused window's entry, the flat field, the default.
+/// 🖌️ The drawing tools exposed app-wide in the edit mode.
+pub const DRAWING_AUTHORING_TOOLS: &[&str] = &["pen", "pencil", "brush", "eraser", "text", "shapeRect", "shapeRoundedRect", "shapeEllipse", "shapeLine", "shapePolygon", "shapeRegularPolygon", "shapeStar", "shapeArc", "shapeSpiral", "trace"];
+
+/// 🧰️ The window utility takes precedence over the app-wide authoring tool.
 pub fn drawing_active_utility(view: &semio_plugin::ViewModel) -> &str {
-    view.contextual_utility()
-        .unwrap_or(DRAWING_DEFAULT_UTILITY)
+    view.window_input().unwrap_or(DRAWING_DEFAULT_UTILITY)
 }
 
 /// 🔘️ Admits one boolean UI action value.
@@ -240,3 +237,7 @@ pub mod clipboard;
 pub trait DrawingApp: semio_plugin::ArtifactApp<Snapshot = DrawingSnapshot, Mutation = DrawingMutation, Config = semio_plugin::NoConfig, ConfigMutation = semio_plugin::NoConfigMutation, Draft = semio_plugin::NoDraft, DraftMutation = semio_plugin::NoDraftMutation, Presence = presence::DrawingPresence, PresenceMutation = presence::DrawingPresenceMutation, Transient = semio_plugin::NoTransient, TransientMutation = semio_plugin::NoTransientMutation> {}
 
 impl<A: semio_plugin::ArtifactApp<Snapshot = DrawingSnapshot, Mutation = DrawingMutation, Config = semio_plugin::NoConfig, ConfigMutation = semio_plugin::NoConfigMutation, Draft = semio_plugin::NoDraft, DraftMutation = semio_plugin::NoDraftMutation, Presence = presence::DrawingPresence, PresenceMutation = presence::DrawingPresenceMutation, Transient = semio_plugin::NoTransient, TransientMutation = semio_plugin::NoTransientMutation>> DrawingApp for A {}
+
+#[cfg(test)]
+#[path = "🧪️tests/🦀️.rs"]
+mod input_scope_tests;

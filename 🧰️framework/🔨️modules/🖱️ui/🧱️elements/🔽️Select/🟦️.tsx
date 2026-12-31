@@ -87,6 +87,7 @@ export interface SelectItemProps extends Omit<React.HTMLAttributes<HTMLDivElemen
   disabled?: boolean;
   textValue?: string;
   icon?: IconSource;
+  showSelectionIndicator?: boolean;
 }
 
 interface SelectOption {
@@ -776,7 +777,7 @@ const SelectLabel = React.forwardRef<HTMLDivElement, SelectLabelProps>(function 
 });
 
 /** ✅️ Renders one stable owned option and delegates value authority to its root. */
-const SelectItem = React.forwardRef<HTMLDivElement, SelectItemProps>(function SelectItem({ className, children, id, value, disabled = false, textValue, icon, onClick, onPointerDown, onPointerMove, onFocus, ...props }, forwardedRef) {
+const SelectItem = React.forwardRef<HTMLDivElement, SelectItemProps>(function SelectItem({ className, children, id, value, disabled = false, textValue, icon, showSelectionIndicator = false, onClick, onPointerDown, onPointerMove, onFocus, ...props }, forwardedRef) {
   const context = useSelectContext();
   const generatedId = React.useId().replace(/[^A-Za-z0-9_-]/g, "");
   const itemId = id ?? `${context.token}-item-${generatedId}`;
@@ -829,6 +830,7 @@ const SelectItem = React.forwardRef<HTMLDivElement, SelectItemProps>(function Se
         </span>
       ) : null}
       <span data-slot="select-item-text">{children}</span>
+      {showSelectionIndicator && selected ? <span data-slot="select-item-indicator" aria-hidden="true" className="ms-auto inline-flex shrink-0"><Icon icon="check" size="small" /></span> : null}
     </div>
   );
 });

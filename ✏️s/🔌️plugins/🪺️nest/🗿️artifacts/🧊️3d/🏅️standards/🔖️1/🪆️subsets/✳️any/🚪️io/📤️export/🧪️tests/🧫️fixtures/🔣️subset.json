@@ -1,0 +1,5 @@
+{
+  "target": 7000,
+  "inside": { "x": 0, "packed": 6000 },
+  "outside": { "x": -10, "clipped": 3000 }
+}

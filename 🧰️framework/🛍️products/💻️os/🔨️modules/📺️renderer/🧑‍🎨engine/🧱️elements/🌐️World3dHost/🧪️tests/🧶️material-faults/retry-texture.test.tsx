@@ -7,6 +7,7 @@ import { createComponentVisualBarrierV1 } from "../../🧱️instance-layers/�
 import { worldTextureRetryMatchesV1 } from "../../🧱️instance-layers/🧶️texture-retry/🟦️.ts";
 import { WorldSurfaceStatusPane } from "../../🎯️marquee-and-bridges/🟦️.tsx";
 import fixture from "./retry-texture.json";
+import { createWorldImageStore } from "../../🎨️mesh-render/🖼️image-store/🟦️.ts";
 
 afterEach(() => { cleanup(); vi.runAllTimers(); vi.useRealTimers(); vi.unstubAllGlobals(); });
 
@@ -93,4 +94,30 @@ test("a queued retry cannot replace a newer barrier candidate", () => {
   expect(held).toBe(replacement);
   expect(worldTextureRetryMatchesV1(pending, fixture.barrier.id, held)).toBe(false);
   expect(pending.size).toBe(0);
+});
+
+
+test("mesh visuals retain textures in their own viewport", async () => {
+  vi.useFakeTimers();
+  const store = createWorldImageStore(async () => document.createElement("canvas"), sweep => sweep());
+  const first = store.forViewport(), second = store.forViewport();
+  const meshes = [{ id: fixture.image, image: { mime: fixture.mime, base64: fixture.base64 } }, { id: "mesh", data: { positions: [0,0,0,1,0,0,0,1,0], normals: [], indices: [0,1,2], uvs: [0,0,1,0,0,1] }, material: { baseColorTexture: fixture.image } }];
+  const visuals: ReturnType<typeof useWorldMeshVisuals>[] = [];
+  function Probe({ viewport }: { viewport: typeof first }) {
+    visuals.push(useWorldMeshVisuals(meshes, 0, viewport));
+    return null;
+  }
+  const view = render(<><Probe viewport={first} /><Probe viewport={second} /></>);
+  await act(async () => { await vi.runAllTimersAsync(); });
+  const textures = visuals.map(rows => (rows.get("mesh")!.appearance!.materials[0] as unknown as { map: import("three").Texture }).map);
+  expect(textures[0]).toBeTruthy();
+  expect(textures[0]).not.toBe(textures[1]);
+  expect(textures[0]!.source).toBe(textures[1]!.source);
+  const disposedFirst = vi.fn(), disposedSecond = vi.fn();
+  textures[0]!.addEventListener("dispose", disposedFirst);
+  textures[1]!.addEventListener("dispose", disposedSecond);
+  first.retireGpu();
+  expect(disposedFirst).toHaveBeenCalledOnce();
+  expect(disposedSecond).not.toHaveBeenCalled();
+  view.unmount();
 });

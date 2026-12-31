@@ -805,13 +805,18 @@ test("a command queued behind another advance reports the typed base-queue reaso
 }));
 
 test("lanes copy from the persistent snapshot in parallel: two commands refreshing their own lane do not wait for each other",scratch(async directory=>{
- const root=live(directory),options=ports(directory),delay=400;
+ const root=live(directory),options=ports(directory,{sleep:milliseconds=>new Promise(done=>setTimeout(done,milliseconds))}),limit=30_000,entered=new Set<string>();
  await acquire(root,"h95",options);
  const {snapshotCloneTreeV1}=await import("../../🪟️copy/🟦️.ts");
- const slow={...options,clone:async(source:string,target:string,signal?:AbortSignal)=>{await new Promise(done=>setTimeout(done,delay));await snapshotCloneTreeV1(source,target,signal);}};
- const began=Date.now();
- const [one,two]=await Promise.all([acquire(root,"par-1",slow),acquire(root,"par-2",slow)]);
- expect(Date.now()-began).toBeLessThan(delay*2-50);
+ let open=():void=>undefined;const both=new Promise<void>(done=>{open=done;});
+ const meeting=(lane:string)=>({...options,clone:async(source:string,target:string,signal?:AbortSignal)=>{
+  if(entered.add(lane).size===2)open();
+  let timer:ReturnType<typeof setTimeout>|undefined;
+  try{await Promise.race([both,new Promise<never>((_,fail)=>{timer=setTimeout(()=>fail(Error("lane "+lane+" copies while the other one waits for it")),limit);})]);}finally{clearTimeout(timer);}
+  await snapshotCloneTreeV1(source,target,signal);
+ }});
+ const [one,two]=await Promise.all([acquire(root,"par-1",meeting("par-1")),acquire(root,"par-2",meeting("par-2"))]);
+ expect([...entered].sort()).toEqual(["par-1","par-2"]);
  expect(one!.digest).toBe(two!.digest);expect(one!.digest).toBe(oracle(root,all));
  expect(snapshotBaseReadersV1(options.base!,Date.now())).toBe(0);
 }));

@@ -1,0 +1,9 @@
+# Native exact difference lifecycle
+
+The session cursor captures two certified handles in one session, plans the existing exact Boolean difference, and advances the solid topology, staged claim, and publication under retained allocation grants. Publication transfers the exact result handle to the caller on the same turn; the remaining publication journal and unused key allocations require explicit retirement. Cancellation before publication discards the staged claim and unpublished topology. A caller that no longer wants a handle after publication owns its disposal.
+
+The planner exposes a single solid or a group. A group is refused explicitly: at planning time its disconnected pattern has no allocated backing, no drafts, and no inserted topology. Empty results propagate the planner's explicit empty-result error. The planner represents unchanged material as a newly planned solid, not a source-handle result.
+
+Planning constructs a fixed-size journal and consumes labels without allocating topology. Admission quotes and charges the retained frame and places it into the caller's slot before settlement. Callers must keep the original session alive until the job retires. The language-neutral box difference fixture checks a volume of seven against the independent Parry cuboid volume calculation. Cancellation and cross-session isolation are also exercised by the native tests. Test execution is coordinated with the existing session Rust build to avoid duplicate builds.
+
+The same solid publication cursor also admits a row-major 3×4 affine placement. Finite, nonsingular transforms are validated before the exact solid planner decides whether the image has a certified representation; unsupported images are refused. The neutral fixture checks a translated box center with an independent nalgebra matrix multiplication, and checks singular and nonfinite refusal. These new tests have not yet produced a Rust test receipt.

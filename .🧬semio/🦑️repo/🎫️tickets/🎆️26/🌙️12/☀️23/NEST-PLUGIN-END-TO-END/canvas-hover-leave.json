@@ -1,0 +1,52 @@
+[
+  {
+    "name": "idle-leave",
+    "events": [
+      "hover:a",
+      "leave"
+    ],
+    "expected": "",
+    "cursor": false
+  },
+  {
+    "name": "leave-reenter",
+    "events": [
+      "hover:a",
+      "leave",
+      "hover:b"
+    ],
+    "expected": "b",
+    "cursor": true
+  },
+  {
+    "name": "leave-after-queued-hover",
+    "events": [
+      "hover:a",
+      "hover:b",
+      "leave"
+    ],
+    "expected": "",
+    "cursor": false
+  },
+  {
+    "name": "captured-leave",
+    "events": [
+      "hover:a",
+      "press",
+      "leave"
+    ],
+    "expected": "a",
+    "cursor": true
+  },
+  {
+    "name": "unrelated-peer",
+    "events": [
+      "peer:b",
+      "hover:a",
+      "leave"
+    ],
+    "expected": "",
+    "cursor": false,
+    "peer": "b"
+  }
+]

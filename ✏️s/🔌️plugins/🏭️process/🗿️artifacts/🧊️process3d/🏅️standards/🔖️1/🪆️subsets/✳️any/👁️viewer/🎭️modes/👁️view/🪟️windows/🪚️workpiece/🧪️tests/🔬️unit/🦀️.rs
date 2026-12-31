@@ -57,9 +57,27 @@ fn imported_mesh_frame_bounds_include_the_transformed_vertices() {
         let positions = values("positions").into_iter().map(|v| v as f32).collect::<Vec<_>>();
         let position: [f64; 3] = values("position").try_into().unwrap();
         let rotation: [f64; 4] = values("rotation").try_into().unwrap();
-        let (minimum, maximum) = imported_bounds(&positions, position, rotation).unwrap();
+        let (minimum, maximum) = mesh_bounds(&positions, position, rotation).unwrap();
         for (actual, expected) in minimum.into_iter().zip(values("minimum")).chain(maximum.into_iter().zip(values("maximum"))) {
             assert!((actual - expected).abs() < 1e-9);
         }
+    }
+}
+
+#[test]
+fn translated_solid_is_framed_in_viewer() {
+    use semio_s_artifact_process_process3d_model::snapshot::WorkingSolid;
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("solid-frame.json")).unwrap();
+    let vector = |key: &str| std::array::from_fn(|i| fixture[key][i].as_f64().unwrap());
+    let [width, depth, height] = vector("size");
+    let mut snapshot = semio_s_artifact_process_process3d_model::snapshot::empty_process3d_snapshot();
+    snapshot.stock_payload.solid = WorkingSolid::Box { width, depth, height };
+    snapshot.stock_pose.position = vector("position");
+    let node = render(&snapshot, semio_plugin::Locale::En).unwrap();
+    let scene: semio_plugin::World3dScene = semio_plugin::artifact_app_laws::built_surface_scene(&node).unwrap();
+    let fit: serde_json::Value = serde_json::from_str(scene.fit_json.as_deref().expect("solid fit")).unwrap();
+    assert_eq!(fit["enabled"], true);
+    for (actual, expected) in fit["boundsMin"].as_array().unwrap().iter().zip(fixture["minimum"].as_array().unwrap()).chain(fit["boundsMax"].as_array().unwrap().iter().zip(fixture["maximum"].as_array().unwrap())) {
+        assert!((actual.as_f64().unwrap() - expected.as_f64().unwrap()).abs() < 1e-5);
     }
 }

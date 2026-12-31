@@ -1,0 +1,21 @@
+{
+  "turnDegrees": 90,
+  "peerOffset": 7,
+  "pivot": [
+    0,
+    0
+  ],
+  "from": [
+    1,
+    0
+  ],
+  "to": [
+    0,
+    1
+  ],
+  "second": [
+    -1,
+    0
+  ],
+  "secondDegrees": 180
+}

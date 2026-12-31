@@ -1,0 +1,37 @@
+[
+  {
+    "stage": "unresolved",
+    "directory": "/owned",
+    "leases": "/leases",
+    "held": true,
+    "queued": false
+  },
+  {
+    "stage": "unresolved",
+    "directory": "/other",
+    "leases": "/leases",
+    "held": true,
+    "queued": true
+  },
+  {
+    "stage": "unresolved",
+    "directory": "/owned",
+    "leases": "/other",
+    "held": true,
+    "queued": true
+  },
+  {
+    "stage": "unresolved",
+    "directory": "/owned",
+    "leases": "/leases",
+    "held": false,
+    "queued": true
+  },
+  {
+    "stage": "closed",
+    "directory": "/owned",
+    "leases": "/leases",
+    "held": true,
+    "queued": true
+  }
+]

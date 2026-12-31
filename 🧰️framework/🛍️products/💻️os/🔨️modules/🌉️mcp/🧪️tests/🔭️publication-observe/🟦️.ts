@@ -1,4 +1,4 @@
-import { expect, test } from "bun:test";
+import { describe, expect, test } from "bun:test";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -6,6 +6,7 @@ import corpus from "./🔣️.json";
 import policy from "../../📡️stdio/🚪️gateway/🧬️schema/🔣️.json";
 import { createMcpPublicationProbeV1, type McpPublicationProbeV1 } from "../../🟦️.ts";
 import { extractPortedFunctionSyncV1 } from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🔌️port-extraction/🟦️.ts";
+import { mcpLaunchPathsV1, mcpLaunchV1, type McpLaunchPathV1 } from "../../📡️stdio/🪶️front/🧪️tests/🛤️paths.ts";
 
 const mcpModule = new URL("../../🟦️.ts", import.meta.url), source = readFileSync(mcpModule, "utf8").replace(/^\s*const \{[^\n]+await import\([^\n]+$/gmu, "");
 const marker = policy.definitions.Publication.const.marker, binaryName = "semio-os-mcp", sourcesName = "semio-os-mcp.sources.json";
@@ -24,7 +25,7 @@ const write = (directory: string, content: string, files: readonly string[]): vo
 };
 
 /** 🔭️ Replays a journey through the real launcher body, probe fingerprints and private snapshots against a temporary publication; only the publication reader, the component readers and the gateway are ports. */
-const journey = async (steps: readonly Record<string, unknown>[]): Promise<{ served: string[]; restarted: string[]; log: string[]; oracle: string[] }> => {
+const journey = async (path: McpLaunchPathV1, steps: readonly Record<string, unknown>[]): Promise<{ served: string[]; restarted: string[]; log: string[]; oracle: string[] }> => {
   const directory = mkdtempSync(join(tmpdir(), "semio-observe-")), publication = join(directory, "prototype"), binary = join(publication, binaryName);
   try {
     write(publication, "v1", [binaryName, sourcesName]);
@@ -55,24 +56,26 @@ const journey = async (steps: readonly Record<string, unknown>[]): Promise<{ ser
       options.onStop();
       return 0;
     };
-    const actual = extractPortedFunctionSyncV1({ module: mcpModule, name: "servePublishedMcpStdioV1", source, ports: { awaitMcpServiceCapacityV1:async()=>{}, MCP_BINARY_NAME: binaryName, MCP_COMPONENT_MODELS_ENV: "SEMIO_MCP_COMPONENT_MODELS", mcpStagingTargetV1: (target: string, mode: string) => target + ":" + mode, withAdmittedPublishedCargoExecutableV1: reader, readBuildMode: (mode: string) => mode, createRequestedIssuedResourceControlV1: (_parent: unknown, _time: number, signal: AbortSignal) => ({ signal }), serveWarmMcpGateway: gateway, withMcpHostDriverPolicy: (args: string[]) => args, MCP_MANIFEST_REL: "owner/Cargo.toml", MCP_BINARY_TARGET: "mcp:build", MCP_STDIO_BUILD_MODE_V1: "prototype", process: { platform: "linux" }, withMcpComponentEnvironmentV1: components, ...Object.fromEntries(["readNativeCallerAuthorityV1", "sameCallerCheckoutV1", "verifyMcpSnapshotCatalogV1", "resolveHeldMcpModelRequestV1", "buildMcpComponentModelV1"].map(name => [name, unissued(name)])) } });
+    const actual = mcpLaunchV1(path, { awaitMcpServiceCapacityV1:async()=>{}, MCP_BINARY_NAME: binaryName, MCP_COMPONENT_MODELS_ENV: "SEMIO_MCP_COMPONENT_MODELS", mcpStagingTargetV1: (target: string, mode: string) => target + ":" + mode, withAdmittedPublishedCargoExecutableV1: reader, readBuildMode: (mode: string) => mode, createRequestedIssuedResourceControlV1: (_parent: unknown, _time: number, signal: AbortSignal) => ({ signal }), serveWarmMcpGateway: gateway, withMcpHostDriverPolicy: (args: string[]) => args, MCP_MANIFEST_REL: "owner/Cargo.toml", MCP_BINARY_TARGET: "mcp:build", MCP_STDIO_BUILD_MODE_V1: "prototype", process: { platform: "linux" }, withMcpComponentEnvironmentV1: components, ...Object.fromEntries(["readNativeCallerAuthorityV1", "sameCallerCheckoutV1", "verifyMcpSnapshotCatalogV1", "resolveHeldMcpModelRequestV1", "buildMcpComponentModelV1"].map(name => [name, unissued(name)])) }, ports => extractPortedFunctionSyncV1({ module: mcpModule, name: "servePublishedMcpStdioV1", source, ports: ports }));
     expect(await actual("repo", [], {}, {}, {}, undefined, async () => 0, undefined, probe)).toBe(0);
     return { served, restarted, log, oracle };
   } finally { rmSync(directory, { recursive: true, force: true }); }
 };
 
-for (const row of corpus.journeys) test(`published server observation: ${row.name}`, async () => {
-  const result = await journey(row.steps);
+for (const path of mcpLaunchPathsV1) for (const row of corpus.journeys) test(`published server observation (${path}): ${row.name}`, async () => {
+  const result = await journey(path, row.steps);
   expect(result.served).toEqual(row.served);
   expect(result.log).toEqual(row.log);
   expect(result.restarted).toEqual((row as { restarted?: string[] }).restarted ?? []);
 });
 
+for (const path of mcpLaunchPathsV1) describe(path, () => {
 test("observed swaps agree with an independent digest oracle over the complete publications", async () => {
   const row = corpus.journeys.find(entry => entry.name === "two-newer-publications-swap-in-order")!;
-  const result = await journey(row.steps);
+  const result = await journey(path, row.steps);
   expect(result.served.map(digest)).toEqual(result.oracle.map(digest));
   expect(new Set(result.served.map(digest)).size).toBe(result.served.length);
+});
 });
 
 for (const row of corpus.complete) test(`publication completeness: ${row.name}`, () => {

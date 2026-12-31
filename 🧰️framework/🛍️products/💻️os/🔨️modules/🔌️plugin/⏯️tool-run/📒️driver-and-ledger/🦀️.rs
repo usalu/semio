@@ -171,6 +171,31 @@ impl<A: ArtifactApp> ToolRunLedger<A> {
         self.entries.iter().position(|entry| entry.definition.mutating && !entry.slot.state.is_terminal()).or_else(|| self.entries.iter().enumerate().max_by_key(|(_, entry)| entry.slot.run).map(|(index, _)| index))
     }
 
+    /// ↩️ Whether the primary run holds a pending edit that `undo`, `redo` and Escape cancel instead of stepping the history: a
+    /// mutating run that a restart rebuilds and that is not yet finalizing.
+    pub fn holds_pending_edit(&self) -> bool {
+        self.primary_index().is_some_and(|index| {
+            let entry = &self.entries[index];
+            entry.definition.mutating
+                && entry.definition.reconfigure == semio_framework_tool_run::ToolRunReconfigurePolicy::Restart
+                && matches!(entry.slot.state, ToolRunState::Starting | ToolRunState::Running | ToolRunState::Paused | ToolRunState::Complete)
+        })
+    }
+
+    /// ⛔️ Aborts the pending edit [`Self::holds_pending_edit`] names; `false` when there is none.
+    pub fn cancel_pending_edit(&mut self) -> bool {
+        if !self.holds_pending_edit() {
+            return false;
+        }
+        self.select_primary();
+        let Some(slot) = self.slot() else { return false };
+        let cancelled = matches!(self.apply_event(semio_framework_tool_run::ToolRunEvent::Abort { run: slot.run, generation: slot.generation, publishing: false }), Ok(semio_framework_tool_run::ToolRunEffect::CloseJob));
+        if cancelled {
+            self.close_current_job();
+        }
+        cancelled
+    }
+
     /// 👑️ Selects the primary run.
     pub fn select_primary(&mut self) {
         self.selected = self.primary_index();
@@ -189,14 +214,17 @@ impl<A: ArtifactApp> ToolRunLedger<A> {
 
     /// 🪟️ The run a window renders: the most recent read-only run started from `window_id`, else the primary run.
     /// 🪟️ Fixed original reads stay borrowed from the selected entry's immutable native presentation.
-    pub fn original_view_for(&self,window_id:Option<&str>)->Option<semio_framework_tool_run_presentation::ToolRunView<'_>>{
+    pub fn original_view_for(&self,window_id:Option<&str>,child_generation:u64)->Option<semio_framework_tool_run_presentation::ToolRunView<'_>>{
         let index=self.window_index(window_id).or_else(||self.primary_index())?;
-        let entry=&self.entries[index];entry.native.borrowed_view(entry.identity,entry.slot.state)
+        let entry=&self.entries[index];
+        if !entry.child_inputs_current(child_generation) { return None; }
+        entry.native.borrowed_view(entry.identity,entry.slot.state)
     }
 
     /// 📸️ One paid strong alias retains the exact original presentation for an owned command context.
-    pub fn capture_original_view_for(&self,window_id:Option<&str>,cx:&mut semio_framework_job::StepContext<'_>)->Result<Option<semio_framework_tool_run_presentation::ToolRunCapturedView>,ValueError>{
+    pub fn capture_original_view_for(&self,window_id:Option<&str>,child_generation:u64,cx:&mut semio_framework_job::StepContext<'_>)->Result<Option<semio_framework_tool_run_presentation::ToolRunCapturedView>,ValueError>{
         let Some(index)=self.window_index(window_id).or_else(||self.primary_index())else{return Ok(None)};let entry=&self.entries[index];
+        if !entry.child_inputs_current(child_generation) { return Ok(None); }
         let Some((captured,performed))=cx.with_original_source_effect(cx.retained_grant(),|_,effect|entry.native.capture(entry.identity,entry.slot.state,effect))?else{return Ok(None)};
         if let Some((capture,receipt))=captured?{cx.consume_retained(receipt)?;cx.consume_fuel(1u64.max(u64::try_from(performed).unwrap_or(u64::MAX)));Ok(Some(capture))}else{Ok(None)}
     }
@@ -284,9 +312,9 @@ impl<A: ArtifactApp> ToolRunLedger<A> {
 
     /// 🪞️ The document a renderer reads: the mutating run's overlay while it holds provisional state, else `committed`.
     /// Read-only runs author no provisional edit, so their overlays never compose.
-    pub fn overlay_or<'a>(&'a self, committed: &'a Arc<A::Snapshot>) -> &'a Arc<A::Snapshot> {
+    pub fn overlay_or<'a>(&'a self, committed: &'a Arc<A::Snapshot>, child_generation: u64) -> &'a Arc<A::Snapshot> {
         match self.entries.iter().find(|entry| entry.definition.mutating && !entry.slot.state.is_terminal()) {
-            Some(entry) if matches!(entry.slot.state, ToolRunState::Starting | ToolRunState::Running | ToolRunState::Paused | ToolRunState::Complete | ToolRunState::Finalizing) && !Arc::ptr_eq(&entry.overlay, &entry.base) => &entry.overlay,
+            Some(entry) if matches!(entry.slot.state, ToolRunState::Starting | ToolRunState::Running | ToolRunState::Paused | ToolRunState::Complete | ToolRunState::Finalizing) && entry.child_inputs_current(child_generation) && !Arc::ptr_eq(&entry.overlay, &entry.base) => &entry.overlay,
             _ => committed,
         }
     }

@@ -1,6 +1,6 @@
 /** 📄️ What the page does for the durable outbox: asks for persistent storage once the first edit awaits acknowledgement, when
  * there is something worth keeping, and counts and discards a user's unacknowledged edits at sign-out. */
-import { requestPersistentStorage } from "../../🧱️blob-cache/🗄️store/🟦️.ts";
+import { browserBlobStore, requestPersistentStorage } from "../../🧱️blob-cache/🗄️store/🟦️.ts";
 import { durableOutbox } from "../🗄️durable/🟦️.ts";
 
 let requested = false;
@@ -26,5 +26,5 @@ export async function unacknowledgedEditCount(userId: string | undefined, factor
 /** 🚮️ Answers how many stored edits were discarded. */
 export async function discardUnacknowledgedEdits(userId: string | undefined, factory: IDBFactory | undefined = globalThis.indexedDB): Promise<number> {
   pendingHubEdits.clear();
-  return userId === undefined || factory === undefined ? 0 : durableOutbox({ factory }).clear(userId);
+  return userId === undefined || factory === undefined ? 0 : durableOutbox({ factory, blobs: browserBlobStore({ factory }) }).clear(userId);
 }

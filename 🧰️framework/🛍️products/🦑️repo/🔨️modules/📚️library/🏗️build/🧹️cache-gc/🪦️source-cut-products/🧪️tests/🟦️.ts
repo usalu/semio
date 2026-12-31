@@ -7,7 +7,7 @@ import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {testPythonV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🧰️toolchain/🟦️.ts";
 import {checkoutSnapshotBaseV1,checkoutSnapshotIdV1} from "../../../../../../../../🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🟦️.ts";
-import {sourceCutMaintenanceOutcomeV1,collectSourceCutProductsForGcV1,liveSourceCutIdsV1,retireSourceCutProductsInDirectoryV1,reclaimDeadSourceCutProductsV1,reclaimSourceCutProductsV1,retiredSourceCutProductsV1,sourceCutProductsNoticeBothV1,unreceiptedProductsDirectoryV1,sourceCutProductsNoticeV1,type SourceCutProductsOutcomeV1,type SourceCutProductsReasonV1,type SourceCutProductsVerdictV1} from "../🟦️.ts";
+import {sourceCutMaintenanceOutcomeV1,collectSourceCutProductsForArgsV1,collectSourceCutProductsForGcV1,liveSourceCutIdsV1,retireSourceCutProductsInDirectoryV1,reclaimDeadSourceCutProductsV1,reclaimSourceCutProductsV1,retiredSourceCutProductsV1,sourceCutProductsNoticeBothV1,unreceiptedProductsDirectoryV1,sourceCutProductsNoticeV1,type SourceCutProductsOutcomeV1,type SourceCutProductsReasonV1,type SourceCutProductsVerdictV1} from "../🟦️.ts";
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 import fixture from "./🔣️.json" with {type:"json"};
 
@@ -96,6 +96,13 @@ test("the collector retires them for the declared selections, once per language 
 test("a retirement that fails is a line of the collection, never its end",async()=>{
  const run=await collected(selections[1]!.command,false,"EACCES\nstack");
  expect(run.written).toEqual(["Produkte toter Quellschnitte konnten nicht freigegeben werden: EACCES."]);
+});
+
+test("CAS status and a dry-run collection skip the ledger parser and retirement",async()=>{
+ const unexpected=()=>{throw Error("CAS must skip the ledger postphase");};
+ for(const args of [["cas","status"],["cas","gc","--unreferenced","--dry-run"]]){
+  await collectSourceCutProductsForArgsV1(args,unexpected,unexpected,unexpected);
+ }
 });
 
 test("the collector command calls the retirement",()=>{

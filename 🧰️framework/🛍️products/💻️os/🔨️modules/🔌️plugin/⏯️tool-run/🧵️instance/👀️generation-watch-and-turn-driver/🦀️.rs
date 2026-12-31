@@ -4,6 +4,54 @@ use super::*;
 use semio_framework::Fault;
 
 impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X: InstanceExtension> ToolRunCtx<'ctx, A, M, X> {
+    pub(super) fn live_tool_run_child_inputs(&self, entry: &ToolRunEntry<A>) -> Option<(u64, [u8; 32])> {
+        let key = if entry.base_generation == self.stores.store.generation() {
+            entry.child_inputs.map(|(_, key)| key)
+        } else {
+            A::tool_run_child_input_key(&entry.tool_id, self.stores.store.snapshot_ref())
+        };
+        key.map(|key| (self.child_composition.child_content_generation, key))
+    }
+
+    pub(super) fn restart_tool_run_child_inputs(&mut self, inputs: Option<(u64, [u8; 32])>) {
+        let Some(entry) = selected_entry!(self.tool_runs) else { return };
+        let (run, generation) = (entry.slot.run, entry.slot.generation);
+        if self.apply_tool_run_driver_event(ToolRunEvent::ChildInputsChanged { run, generation }) != Some(ToolRunEffect::SpawnJob) {
+            return;
+        }
+        self.tool_runs.close_current_job();
+        let Some(entry) = selected_entry_mut!(self.tool_runs) else { return };
+        entry.replace_base(self.stores.store.snapshot_owner());
+        entry.base_generation = self.stores.store.generation();
+        entry.identity.base_revision = self.stores.store.content_revision();
+        entry.trace.rebind(entry.identity);
+        entry.child_inputs = inputs;
+        entry.restarting_child_inputs = true;
+        entry.held = None;
+        entry.holding = false;
+        entry.restate = false;
+        entry.framework_step(ToolRunStepKind::Warning, TOOL_RUN_REASON_REBASING, &[]);
+        self.tool_runs.discard_provisional();
+        self.mark_tool_run_document_dirty();
+    }
+
+    fn settle_tool_run_child_restart(&mut self, cx: &mut semio_framework_job::StepContext<'_>) -> Result<bool, semio_framework_job::OriginalTurnFailure> {
+        let Some(entry) = selected_entry_mut!(self.tool_runs).filter(|entry| entry.restarting_child_inputs) else { return Ok(true) };
+        if !entry.operations.terminal_is_empty() {
+            entry.operations.close_step(&self.stores.store, cx)?;
+            return Ok(false);
+        }
+        let demand = RetirementDemand { copy_bytes: std::mem::size_of_val(&entry.operations) + size_of::<bool>(), depth: 1, ..Default::default() };
+        if !cx.retained_work_can_enter(demand) {
+            return Ok(false);
+        }
+        entry.operations = Default::default();
+        entry.restarting_child_inputs = false;
+        cx.consume_retained(RetainedCloneProgress { copied_items: 1, copied_bytes: demand.copy_bytes, ..Default::default() })?;
+        cx.consume_fuel(1);
+        Ok(true)
+    }
+
     /// 👀️ Store and settings watch (§3.3): emits `baseChanged` / `settingsChanged` with their policies.
     ///
     /// - A base change rebinds a retargetable job to the new identity in place; any other job is closed and
@@ -26,6 +74,11 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
         };
         let settings_moved = entry.settings_generation != settings_generation;
         if !matches!(state, ToolRunState::Running | ToolRunState::Paused | ToolRunState::Complete) {
+            return;
+        }
+        let child_inputs = self.live_tool_run_child_inputs(entry);
+        if child_inputs != entry.child_inputs {
+            self.restart_tool_run_child_inputs(child_inputs);
             return;
         }
         if rebase != ToolRunRebasePolicy::Restart && entry.job.as_ref().is_some_and(|job| job.purpose == ToolRunJobPurpose::Run && job.is_retargetable() && !job.at_tick_boundary()) {
@@ -148,7 +201,7 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
         let retiring=match self.retire_tool_runs_until(cx){Ok(retiring)=>retiring,Err(failure)=>{self.report_tool_run_retirement_refusal(run,failure)?;true}};
         if retiring{self.tool_runs.select_primary();return Ok(());}
         let injected=self.tool_runs.entries.iter().find(|entry|entry.slot.run==run&&entry.slot.state==ToolRunState::Running).and_then(|entry|semio_framework_job::injected_fault(semio_framework_job::InjectionSite::ToolRun,&entry.tool_id));
-        let outcome=if let Some(fault)=injected{Err(fault.into())}else if self.tool_runs.select_run(run){if self.refold_tool_run(cx)?{Ok(())}else{self.drive_selected_tool_run(cx).await}}else{Ok(())};
+        let outcome=if let Some(fault)=injected{Err(fault.into())}else if self.tool_runs.select_run(run){if selected_entry!(self.tool_runs).is_some_and(|entry|entry.restarting_child_inputs)||!self.refold_tool_run(cx)?{self.drive_selected_tool_run(cx).await}else{Ok(())}}else{Ok(())};
         if self.tool_runs.original_receipt_fits(cx.retained_grant()){if let Some((_,progress))=self.tool_runs.take_original_receipt(){cx.consume_retained(progress)?;cx.consume_fuel(progress.copied_items as u64);}}
         let outcome=match outcome{Err(failure)=>self.contain_tool_run_failure(run,failure),settled=>settled};
         self.tool_runs.select_primary();
@@ -202,6 +255,7 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
     /// ⏯️ The selected run retains its original caller across native receiving and descriptor acknowledgement.
     async fn drive_selected_tool_run(&mut self,cx:&mut semio_framework_job::StepContext<'_>)->Result<(),semio_framework_job::OriginalTurnFailure>{
         let Some(state)=self.tool_runs.state()else{return Ok(())};
+        if !self.settle_tool_run_child_restart(cx)? { return Ok(()); }
         match state{
             ToolRunState::Starting=>self.admit_tool_run_job().await.map_err(Into::into),
             ToolRunState::Running|ToolRunState::Paused=>{

@@ -196,7 +196,7 @@ Feature: A plant goes through its year as a plain asset
   Scenario: What no season touches stays drawn
     Given the lavender season on the catalog plant
     When every stage is applied
-    Then every filled authored shape outside the tissues is still drawn
+    Then in every stage the filled authored shapes outside the tissues, as the reference reads them from the plant, are all drawn
 
   @id-plane
   @level-quick
@@ -244,12 +244,68 @@ Feature: A plant goes through its year as a plain asset
   Scenario: Every mass keeps its own colour
     Given the apple tree whose crown masses belong to several tissues
     When its stages dress them differently
-    Then no outline of one mass wears another colour than that mass
+    Then every mass wears the material the reference blends for its tissue or is shed with it, and no outline of one mass wears another colour than that mass
 
   @id-outlived
   @level-quick
   @mode-differential
   Scenario: No rendition keeps foliage the plant has dropped
-    Given the multi-stem birch in its five styles
-    When every stage is applied
-    Then where the tissues holding a leaf or flower material have a share of 0 none of it is left in any rendition
+    Given the multi-stem birch and the hawthorn in leafless stages, each in its five styles
+    When the foliage rule judges them
+    Then every stage leaves as many leaf and flower solids on the plant as the reference ranks, where they are gone none is left in any rendition, and no rendition keeps foliage whose counterparts are gone
+
+  @id-outliving
+  @level-quick
+  @mode-differential
+  Scenario: Foliage is known to have outlived the plant by what it stands for
+    Given a plant in leaf, thinned, in blossom only, bare and without foliage, and a rendition that also uses a leaf tone the plant has no solid in
+    When the kept solids of the rendition are judged
+    Then those are named whose counterparts, the solids in their material or else the whole crown, are all gone
+
+  @id-standing
+  @level-quick
+  @mode-differential
+  Scenario: A second leaf tone follows the crown
+    Given a crown in one leaf material and rendition solids in it, in another leaf material and in a bark the plant does not have
+    When their tissue is asked
+    Then both leaf tones follow the nearest crown solid as numpy measures it and the bark follows none
+
+  @id-stems
+  @level-quick
+  @mode-differential
+  Scenario: The stem of a rendition reaches the ground
+    Given stems drawn whole, with a gap, behind a crown with a hole, beside the wood and none at all
+    When every height from the ground up is scanned
+    Then the heights without anything over the wood are those shapely finds with a cutting line
+
+  @id-pens
+  @level-quick
+  @mode-differential
+  Scenario: A rendition states no pen that does not print
+    Given shapes with thin, thickest and no pens of their own
+    When the pens are read
+    Then those under a tenth of a millimetre are named
+
+  @id-dyes
+  @level-quick
+  @mode-differential
+  Scenario: Light and shade of a rendition outlast a change of leaf tone
+    Given solids drawn in a shade tone whose material changes within one swatch, to another swatch and from none
+    When they are painted anew
+    Then the shade tone stays within the swatch and gives way to another one
+
+  @id-standins
+  @level-quick
+  @mode-differential
+  Scenario: A crown of few masses opens like the crown it stands for
+    Given thinned, whole and empty tissues and renditions whose masses stand for one or for several of the plant
+    When the masses of the rendition are thinned
+    Then all of them stay and the square of their size is the share of the plant, where the plant keeps no mass the rendition keeps none, and masses that stand for one, whole and empty tissues stay as they are
+
+  @id-blades
+  @level-quick
+  @mode-differential
+  Scenario: A thin blade is known by its width
+    Given a flat blade lying along an axis and turned
+    When its width is measured
+    Then it is half the surface over the diagonal of its box as numpy measures them, however it lies

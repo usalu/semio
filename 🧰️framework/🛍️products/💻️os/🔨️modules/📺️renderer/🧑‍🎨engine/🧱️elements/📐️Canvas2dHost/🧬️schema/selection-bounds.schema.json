@@ -1,0 +1,13 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "description": "World-space selection bounds from the current authoritative canvas picture, or null when it has none.",
+  "type": [
+    "array",
+    "null"
+  ],
+  "items": {
+    "type": "number"
+  },
+  "minItems": 4,
+  "maxItems": 4
+}

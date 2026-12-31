@@ -1,0 +1,566 @@
+{
+  "$schema": "../../../../🧬️schema/🌱️habitat/🔣️.json",
+  "version": "semio.staffage-habitat/v1",
+  "habitat": {
+    "asset": "atlas-cedar",
+    "species": "Cedrus atlantica (Endl.) G.Manetti ex Carrière",
+    "family": "Pinaceae",
+    "habit": "evergreen",
+    "origin": {
+      "en": "Mountains of Morocco and Algeria (Rif, Middle and High Atlas, Aurès); a long-established park tree in temperate Europe.",
+      "de": "Gebirge Marokkos und Algeriens (Rif, Mittlerer und Hoher Atlas, Aurès); seit Langem Parkbaum im gemäßigten Europa."
+    },
+    "climate": {
+      "hardinessC": -23.3,
+      "chillDays": 0,
+      "coldestMonthC": 14,
+      "warmthK": 1200,
+      "warmestMonthC": [
+        14,
+        27
+      ],
+      "precipitationMm": [
+        400,
+        2000
+      ],
+      "limitC": -6
+    },
+    "site": {
+      "light": "full-sun",
+      "moisture": "dry-to-fresh",
+      "soil": {
+        "en": "Well-drained loam, also calcareous or stony",
+        "de": "Durchlässiger Lehm, auch kalkhaltig oder steinig"
+      },
+      "ph": [
+        5.5,
+        8
+      ],
+      "elevationM": [
+        0,
+        2500
+      ],
+      "spacingM": 12,
+      "notes": {
+        "en": "Drought-tolerant once established; give it room for the wide tiers.",
+        "de": "Nach dem Anwachsen trockenheitsverträglich; braucht Platz für die breiten Etagen."
+      }
+    },
+    "regions": [
+      {
+        "id": "rif",
+        "title": {
+          "en": "Rif Mountains",
+          "de": "Rifgebirge"
+        },
+        "kind": "native",
+        "ring": [
+          [
+            -5.3,
+            35.0
+          ],
+          [
+            -4.8,
+            35.1
+          ],
+          [
+            -4.2,
+            35.0
+          ],
+          [
+            -3.9,
+            34.8
+          ],
+          [
+            -4.2,
+            34.7
+          ],
+          [
+            -4.7,
+            34.8
+          ],
+          [
+            -5.0,
+            34.8
+          ],
+          [
+            -5.3,
+            34.9
+          ],
+          [
+            -5.4,
+            34.95
+          ],
+          [
+            -5.35,
+            35.0
+          ],
+          [
+            -5.33,
+            35.02
+          ],
+          [
+            -5.32,
+            35.01
+          ]
+        ]
+      },
+      {
+        "id": "middle-high-atlas",
+        "title": {
+          "en": "Middle and High Atlas",
+          "de": "Mittlerer und Hoher Atlas"
+        },
+        "kind": "native",
+        "ring": [
+          [
+            -5.8,
+            32.6
+          ],
+          [
+            -5.3,
+            33.3
+          ],
+          [
+            -4.8,
+            33.9
+          ],
+          [
+            -4.0,
+            34.1
+          ],
+          [
+            -3.6,
+            33.6
+          ],
+          [
+            -4.0,
+            33.1
+          ],
+          [
+            -4.5,
+            32.6
+          ],
+          [
+            -5.2,
+            32.2
+          ],
+          [
+            -6.0,
+            31.9
+          ],
+          [
+            -6.3,
+            32.1
+          ],
+          [
+            -6.2,
+            32.3
+          ],
+          [
+            -6.0,
+            32.4
+          ]
+        ]
+      },
+      {
+        "id": "algeria",
+        "title": {
+          "en": "Mountains of northern Algeria",
+          "de": "Gebirge Nordalgeriens"
+        },
+        "kind": "native",
+        "ring": [
+          [
+            1.8,
+            35.8
+          ],
+          [
+            3.0,
+            36.3
+          ],
+          [
+            4.2,
+            36.5
+          ],
+          [
+            5.0,
+            36.2
+          ],
+          [
+            6.2,
+            35.7
+          ],
+          [
+            7.1,
+            35.4
+          ],
+          [
+            6.8,
+            35.1
+          ],
+          [
+            6.0,
+            35.2
+          ],
+          [
+            5.0,
+            35.6
+          ],
+          [
+            4.0,
+            36.0
+          ],
+          [
+            3.0,
+            35.9
+          ],
+          [
+            2.0,
+            35.6
+          ]
+        ]
+      },
+      {
+        "id": "europe",
+        "title": {
+          "en": "Parks and forests of western and southern Europe",
+          "de": "Parks und Wälder West- und Südeuropas"
+        },
+        "kind": "cultivated",
+        "ring": [
+          [
+            -9,
+            38
+          ],
+          [
+            -4,
+            48
+          ],
+          [
+            -6,
+            54
+          ],
+          [
+            -3,
+            56
+          ],
+          [
+            8,
+            54
+          ],
+          [
+            14,
+            52
+          ],
+          [
+            18,
+            48
+          ],
+          [
+            20,
+            42
+          ],
+          [
+            15,
+            40
+          ],
+          [
+            3,
+            42
+          ],
+          [
+            0,
+            39
+          ]
+        ]
+      },
+      {
+        "id": "north-america-west",
+        "title": {
+          "en": "Western North America",
+          "de": "Westliches Nordamerika"
+        },
+        "kind": "cultivated",
+        "ring": [
+          [
+            -124,
+            48
+          ],
+          [
+            -120,
+            47
+          ],
+          [
+            -117,
+            33
+          ],
+          [
+            -121,
+            35
+          ],
+          [
+            -124,
+            41
+          ]
+        ]
+      }
+    ],
+    "indoor": false,
+    "planting": [
+      {
+        "id": "container",
+        "title": {
+          "en": "Container planting",
+          "de": "Containerpflanzung"
+        },
+        "meanC": [
+          6,
+          20
+        ],
+        "depthM": 0.4
+      },
+      {
+        "id": "root-ball",
+        "title": {
+          "en": "Root-ball planting",
+          "de": "Ballenpflanzung"
+        },
+        "meanC": [
+          5,
+          16
+        ],
+        "depthM": 0.6
+      }
+    ],
+    "calendar": [
+      {
+        "id": "winter-rest",
+        "title": {
+          "en": "Winter rest",
+          "de": "Winterruhe"
+        },
+        "description": {
+          "en": "Blue-green needles 1.5 to 2.5 cm in rosettes; erect, pale green to purplish barrel cones 5 to 8 cm sit on top of the plates.",
+          "de": "Blaugrüne Nadeln von 1,5 bis 2,5 cm in Rosetten; aufrechte, blassgrüne bis violette, tonnenförmige Zapfen von 5 bis 8 cm sitzen auf den Etagen."
+        },
+        "all": [
+          {
+            "kind": "day-length",
+            "when": "below",
+            "hours": 10.4
+          },
+          {
+            "kind": "mean",
+            "when": "below",
+            "valueC": 10
+          }
+        ],
+        "latest": [
+          {
+            "kind": "day-length",
+            "when": "below",
+            "hours": 10.3
+          }
+        ]
+      },
+      {
+        "id": "new-shoots",
+        "title": {
+          "en": "New growth",
+          "de": "Neuaustrieb"
+        },
+        "description": {
+          "en": "Fresh, pale silvery blue-green needle tufts and short soft long shoots brighten the edges of the plates.",
+          "de": "Frische, blass silbrig blaugrüne Nadelbüschel und kurze weiche Langtriebe hellen die Ränder der Etagen auf."
+        },
+        "all": [
+          {
+            "kind": "warmth",
+            "since": "winter-rest",
+            "baseC": 5,
+            "sumK": 250
+          },
+          {
+            "kind": "day-length",
+            "when": "above",
+            "hours": 12.5
+          }
+        ],
+        "latest": [
+          {
+            "kind": "after",
+            "since": "winter-rest",
+            "days": 220
+          },
+          {
+            "kind": "mean",
+            "when": "above",
+            "valueC": 10
+          }
+        ]
+      },
+      {
+        "id": "full-foliage",
+        "title": {
+          "en": "Summer foliage",
+          "de": "Sommerbenadelung"
+        },
+        "description": {
+          "en": "Dense blue-green rosettes; some of the oldest needles yellow and fall; young cones small, upright, greenish.",
+          "de": "Dichte blaugrüne Rosetten; einige der ältesten Nadeln vergilben und fallen; junge Zapfen klein, aufrecht, grünlich."
+        },
+        "all": [
+          {
+            "kind": "warmth",
+            "since": "new-shoots",
+            "baseC": 5,
+            "sumK": 450
+          }
+        ]
+      },
+      {
+        "id": "flowering",
+        "title": {
+          "en": "Autumn flowering",
+          "de": "Herbstblüte"
+        },
+        "description": {
+          "en": "Upright cylindrical pollen cones 3 to 4 cm, first rosy yellow then pale brown and shedding clouds of pollen, mainly on the lower plates; tiny green female conelets above.",
+          "de": "Aufrechte walzenförmige Pollenzapfen von 3 bis 4 cm, erst rosagelb, dann hellbraun und stäubend, vor allem an den unteren Etagen; darüber winzige grüne weibliche Zäpfchen."
+        },
+        "all": [
+          {
+            "kind": "day-length",
+            "when": "below",
+            "hours": 12.3
+          },
+          {
+            "kind": "after",
+            "since": "full-foliage",
+            "days": 45
+          },
+          {
+            "kind": "mean",
+            "when": "below",
+            "valueC": 25
+          }
+        ],
+        "latest": [
+          {
+            "kind": "day-length",
+            "when": "below",
+            "hours": 11.3
+          }
+        ]
+      },
+      {
+        "id": "cones-breaking",
+        "title": {
+          "en": "Cones breaking up",
+          "de": "Zapfenzerfall"
+        },
+        "description": {
+          "en": "Spent brown pollen cones drop; ripe brown barrel cones disintegrate scale by scale, leaving bare upright spindles on the plates.",
+          "de": "Verblühte braune Pollenzapfen fallen ab; reife braune Tonnenzapfen zerfallen Schuppe für Schuppe und hinterlassen kahle aufrechte Spindeln auf den Etagen."
+        },
+        "all": [
+          {
+            "kind": "after",
+            "since": "flowering",
+            "days": 35
+          }
+        ]
+      }
+    ],
+    "authored": "full-foliage",
+    "steady": "full-foliage",
+    "observations": [
+      {
+        "station": "frankfurt-am-main",
+        "stage": "flowering",
+        "from": 244,
+        "to": 334,
+        "reference": "wikipedia-en-cedrus"
+      },
+      {
+        "station": "rome",
+        "stage": "flowering",
+        "from": 244,
+        "to": 334,
+        "reference": "wikipedia-en-cedrus"
+      },
+      {
+        "station": "rome",
+        "stage": "cones-breaking",
+        "from": 274,
+        "to": 365,
+        "reference": "pfaf"
+      }
+    ],
+    "source": "literature",
+    "estimates": [
+      "climate.chillDays",
+      "climate.warmthK",
+      "climate.limitC",
+      "site.light",
+      "site.moisture",
+      "site.soil",
+      "site.ph",
+      "site.elevationM",
+      "site.spacingM",
+      "site.notes",
+      "regions.europe",
+      "regions.north-america-west",
+      "planting",
+      "calendar"
+    ],
+    "references": [
+      {
+        "id": "wikipedia-en-cedrus",
+        "citation": "Wikipedia (English): Cedrus.",
+        "url": "https://en.wikipedia.org/wiki/Cedrus"
+      },
+      {
+        "id": "wikipedia-en",
+        "citation": "Wikipedia (English): Cedrus atlantica.",
+        "url": "https://en.wikipedia.org/wiki/Cedrus_atlantica"
+      },
+      {
+        "id": "wikipedia-de",
+        "citation": "Wikipedia (German): Atlas-Zeder.",
+        "url": "https://de.wikipedia.org/wiki/Atlas-Zeder"
+      },
+      {
+        "id": "gymnosperm-database",
+        "citation": "Earle, C. J. (ed.). The Gymnosperm Database: Cedrus atlantica.",
+        "url": "https://www.conifers.org/pi/Cedrus_atlantica.php"
+      },
+      {
+        "id": "ncsu-toolbox",
+        "citation": "North Carolina Extension Gardener Plant Toolbox: Cedrus atlantica. Hardiness: USDA zones 6a to 9b.",
+        "url": "https://plants.ces.ncsu.edu/plants/cedrus-atlantica/"
+      },
+      {
+        "id": "pfaf",
+        "citation": "Plants For A Future: Cedrus atlantica.",
+        "url": "https://pfaf.org/user/Plant.aspx?LatinName=Cedrus+atlantica"
+      },
+      {
+        "id": "ncsu-cedrus",
+        "citation": "NC State Extension Gardener Plant Toolbox: Cedrus atlantica",
+        "url": "https://plants.ces.ncsu.edu/plants/cedrus-atlantica/"
+      },
+      {
+        "id": "tso-cedrus",
+        "citation": "Trees and Shrubs Online (IDS): Cedrus atlantica",
+        "url": "https://www.treesandshrubsonline.org/articles/cedrus/cedrus-atlantica/"
+      },
+      {
+        "id": "wp-cedrus",
+        "citation": "Wikipedia: Cedrus atlantica",
+        "url": "https://en.wikipedia.org/wiki/Cedrus_atlantica"
+      }
+    ]
+  }
+}

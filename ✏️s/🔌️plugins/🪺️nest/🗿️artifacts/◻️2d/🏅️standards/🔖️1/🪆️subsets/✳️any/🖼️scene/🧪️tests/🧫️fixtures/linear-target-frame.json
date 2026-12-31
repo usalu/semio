@@ -1,0 +1,88 @@
+{
+  "curve": [
+    [
+      0,
+      0
+    ],
+    [
+      100,
+      0
+    ],
+    [
+      100,
+      50
+    ]
+  ],
+  "delta": [
+    14,
+    -9
+  ],
+  "elements": [
+    {
+      "part": "beam",
+      "copy": 0,
+      "start": [
+        0,
+        0
+      ],
+      "end": [
+        10,
+        0
+      ],
+      "pin": 20,
+      "distance": 20,
+      "angle": 0,
+      "oldTranslation": [
+        15,
+        0
+      ],
+      "newTranslation": [
+        29,
+        -9
+      ],
+      "expected": [
+        [
+          29,
+          -9
+        ],
+        [
+          39,
+          -9
+        ]
+      ]
+    },
+    {
+      "part": "beam",
+      "copy": 1,
+      "start": [
+        0,
+        0
+      ],
+      "end": [
+        10,
+        0
+      ],
+      "pin": null,
+      "distance": 120,
+      "angle": 1.5707963267948966,
+      "oldTranslation": [
+        100,
+        15
+      ],
+      "newTranslation": [
+        114,
+        6
+      ],
+      "expected": [
+        [
+          114,
+          6
+        ],
+        [
+          114,
+          16
+        ]
+      ]
+    }
+  ]
+}

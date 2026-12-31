@@ -1,0 +1,26 @@
+[
+  {
+    "change": "none",
+    "allowed": true
+  },
+  {
+    "change": "shell",
+    "allowed": false
+  },
+  {
+    "change": "shell-id",
+    "allowed": false
+  },
+  {
+    "change": "inert",
+    "allowed": false
+  },
+  {
+    "change": "fault",
+    "allowed": false
+  },
+  {
+    "change": "identity",
+    "allowed": false
+  }
+]

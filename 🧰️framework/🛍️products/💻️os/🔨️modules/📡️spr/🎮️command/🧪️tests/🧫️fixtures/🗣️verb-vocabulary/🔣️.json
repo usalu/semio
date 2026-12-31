@@ -13,6 +13,9 @@
     { "verb": "verify", "record": "Verified" },
     { "verb": "paint", "record": "Painted" },
     { "verb": "splice", "record": "Spliced" },
+    { "verb": "begin", "record": "Began" },
+    { "verb": "truncate", "record": "Truncated" },
+    { "verb": "unseal", "record": "Unsealed" },
     { "verb": "modify", "record": null },
     { "verb": "set-snapshot", "record": null }
   ]

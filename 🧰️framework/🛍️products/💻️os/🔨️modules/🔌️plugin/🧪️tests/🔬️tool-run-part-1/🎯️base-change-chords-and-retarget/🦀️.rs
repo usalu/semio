@@ -56,6 +56,44 @@ async fn tool_run_base_change_rebinds_the_running_job_so_ticks_never_carry_a_sta
     }.await;let fuel=cx.fuel_remaining();drop(original_context);original_caller.retire(fuel).expect("original external fixture paid terminal retirement");result
 }
 
+#[semio_framework_async_macros::async_test]
+async fn tool_run_child_input_change_discards_the_accepted_preview_before_store_commit() {
+    let mut original_caller = semio_plugin_testing_caller::OriginalFixtureCaller::admit().unwrap();
+    let mut context = original_caller.context();
+    let (policy, maximum_identity_bytes) = toy_fixture_caller_policy();
+    let mut observer = |_| true;
+    let identity = semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority::<semio_os_kernel::os_vcs::io::binary::entity_identity::control::Observer<'_>>::new(maximum_identity_bytes, &mut observer).unwrap();
+    let mut caller = ToyFixtureCaller { context: &mut context, policy, identity, receipts: Vec::new() };
+    let fixture = fixture();
+    let inputs = &fixture["childInputs"];
+    let mut app = toy_app(number(&inputs["target"]), &mut caller).await;
+    assert_eq!(app.child_composition.child_content_generation, number(&inputs["initialChildGeneration"]));
+    start(&mut app, text(&fixture["retarget"]["toolId"]), &mut caller).await;
+    pump_until(&mut app, "child-dependent preview completes", |app| app.tool_runs.state() == Some(ToolRunState::Complete) && computed_ops(app) > 0, &mut caller).await;
+    let store_revision = app.stores.store.content_revision();
+    let accepted = run_action(&mut app, "toolRunFinalize", &mut caller).await;
+    assert_eq!(accepted.get("toolRun").and_then(DslValue::as_str), Some("beginFinalize"));
+    assert_eq!(app.tool_runs.state(), Some(ToolRunState::Finalizing));
+    let committed = app.stores.store.snapshot_owner();
+    let current_generation = app.child_composition.child_content_generation;
+    assert!(!std::sync::Arc::ptr_eq(app.time_travel.render_snapshot_or(&app.tool_runs, &committed, current_generation), &committed), "current child input retains the provisional render overlay");
+    app.child_composition.child_content_generation = number(&inputs["updatedChildGeneration"]);
+    assert!(app.tool_runs.original_view_for(None, app.child_composition.child_content_generation).is_none());
+    assert!(std::sync::Arc::ptr_eq(app.time_travel.render_snapshot_or(&app.tool_runs, &committed, app.child_composition.child_content_generation), &committed), "a changed child generation hides the stale render overlay");
+    drop(committed);
+    pump_until(&mut app, "new child input restarts the job", |app| {
+        app.tool_runs.slot().is_some_and(|slot| u64::from(slot.generation) == number(&inputs["expectedRunGeneration"]) && slot.state == ToolRunState::Complete)
+    }, &mut caller).await;
+    assert_eq!(app.stores.store.content_revision(), store_revision);
+    assert_eq!(computed_ops(&app), number(&inputs["target"]) * number(&fixture["opsPerUnit"]));
+    assert!(app.tool_runs.original_view_for(None, app.child_composition.child_content_generation).is_some());
+    abort_and_close(&mut app, &mut caller).await;
+    drop(caller);
+    let fuel = context.fuel_remaining();
+    drop(context);
+    original_caller.retire(fuel).unwrap();
+}
+
 /// ⚖️ LAW: a §2.5 action that names no identity (a keyboard chord) targets the instance's live run at its
 /// generation of the dispatch; an identity argument that is stale still no-ops.
 #[semio_framework_async_macros::async_test]

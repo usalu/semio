@@ -1,0 +1,9 @@
+# Browser rig instance transforms
+
+The rig accepts optional `instanceOffsets` records with an exact render instance ID, node index, and sixteen finite column-major matrix entries. Records with malformed or ambiguous IDs, invalid nodes, or conflicting skin binding nodes are reported as data problems and excluded from posing. The map belongs to the current lane; replacement and release retire the previous pose.
+
+For each valid offset, placement composes scene frame, animated node world pose, and the original instance-local matrix. Such instances are marked animated for draw arbitration and retain distinct render IDs while sharing their authored interaction target. Skin deformation computes the inverse of the uninstanced mesh world including descendants, so the instance offset remains outside the skin transform; it never requires inverting a potentially singular instance matrix. Morph deformation remains in mesh-local coordinates.
+
+The language-neutral `instance-offset.json` fixture exercises animated ancestor and node transforms, translation, rotation, nonuniform scale and zero scale. `instance-offset.test.ts` compares placement and skinned/morphed vertices against independently loaded Three.js animation and skeleton calculations, checks exact instance identity and shared targets, and checks pose retirement. The lane tests cover malformed and duplicate offset rows.
+
+Focused light Bun verification: 48 rig lane, pose, draw, stage, skin and morph tests passed with 4,762 assertions (run 20261230T173800986Z-22926-5ev8zy). Existing interaction alias, batching and marquee tests passed 17 tests with 32 assertions (run 20261230T173830123Z-36667-29cuoz). No native build or browser end-to-end run was started in this slice. Native scene publishing and WGPU handling remain separate work.

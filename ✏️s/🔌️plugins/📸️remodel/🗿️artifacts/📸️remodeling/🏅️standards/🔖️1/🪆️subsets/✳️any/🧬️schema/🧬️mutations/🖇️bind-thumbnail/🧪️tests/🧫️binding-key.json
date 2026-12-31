@@ -1,0 +1,25 @@
+{
+  "recipe": "rgba-box-png-v1",
+  "cases": [
+    {
+      "source": "x",
+      "key": "1:xrgba-box-png-v1",
+      "valid": true
+    },
+    {
+      "source": "x",
+      "key": "01:xrgba-box-png-v1",
+      "valid": false
+    },
+    {
+      "source": "image:abc",
+      "key": "9:image:abcrgba-box-png-v1",
+      "valid": true
+    },
+    {
+      "source": "image:abc",
+      "key": "9:image:abcrgba-box-png-v1x",
+      "valid": false
+    }
+  ]
+}

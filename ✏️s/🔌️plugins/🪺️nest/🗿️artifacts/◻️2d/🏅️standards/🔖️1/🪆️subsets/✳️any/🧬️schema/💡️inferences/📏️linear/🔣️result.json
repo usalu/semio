@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Nest 2D linear solve result",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["placements", "unplaced"],
+  "properties": {
+    "placements": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["instance", "distance", "translation", "angle"], "properties": {"instance": {"$ref": "#/$defs/instance"}, "distance": {"type": "number", "minimum": 0}, "translation": {"$ref": "#/$defs/point"}, "angle": {"type": "number"}}}},
+    "unplaced": {"type": "array", "items": {"$ref": "#/$defs/instance"}}
+  },
+  "$defs": {
+    "point": {"type": "array", "minItems": 2, "prefixItems": [{"type": "number"}, {"type": "number"}], "items": false},
+    "instance": {"type": "object", "additionalProperties": false, "required": ["partId", "copy"], "properties": {"partId": {"type": "string", "minLength": 1}, "copy": {"type": "integer", "minimum": 0, "maximum": 4294967295}}}
+  }
+}

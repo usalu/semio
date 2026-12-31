@@ -38,6 +38,8 @@ semio-s-artifact-remodel-remodeling-viewer = { workspace = true }
 semio-s-artifact-remodel-remodeling-write = { workspace = true }
 
 [dev-dependencies]
+semio-s-artifact-stdio-semio-mesh = { workspace = true }
+serde = { workspace = true }
 semio-framework-pixels = { workspace = true }
 semio-ui-runtime = { workspace = true }
 semio-ui-runtime-reconcile = { workspace = true, features = ["testkit"] }
@@ -86,6 +88,10 @@ semio-s-artifact-remodel-remodeling-model = { workspace = true, features = ["tes
 [[test]]
 name = "editor"
 path = "../../🧪️tests/🔬️editor/🦀️.rs"
+
+[[test]]
+name = "editor-surfaces"
+path = "../../🧪️tests/🖥️editor-surfaces/🦀️.rs"
 
 [package.metadata.semio.preparation]
 script = "📜️script.ts"

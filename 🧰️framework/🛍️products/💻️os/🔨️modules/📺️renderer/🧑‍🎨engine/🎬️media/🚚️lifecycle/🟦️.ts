@@ -113,6 +113,8 @@ async function receiveExport(operation: MediaExportOperation, receiver: MediaExp
   if (operation.cancelled()) { sample(now(), "caller-cancelled"); return null; }
   const handle = await operation.port.submitMediaExport(operation.instanceId, operation.outputPort, operation.parentDocumentId, operation.revision);
   if (!exactHandle(handle, operation, generation)) throw new Error("media-export.owner");
+  let cancellation: Promise<void> | undefined;
+  const cancelOnce = () => cancellation ??= cancelRunning(operation, handle);
   phase = "poll";
   sample(now(), "submit");
   let status: MediaExportStatus;
@@ -121,7 +123,7 @@ async function receiveExport(operation: MediaExportOperation, receiver: MediaExp
     checkpoint();
     if (operation.cancelled()) {
       sample(now(), "caller-cancelled");
-      await cancelRunning(operation, handle);
+      await cancelOnce();
       return null;
     }
     for (;;) {
@@ -149,14 +151,14 @@ async function receiveExport(operation: MediaExportOperation, receiver: MediaExp
       progress = status.applied_progress;
       if (operation.cancelled()) {
         sample(now(), "caller-cancelled");
-        await cancelRunning(operation, handle);
+        await cancelOnce();
         return null;
       }
       operation.progress(status);
       await yieldTurn();
     }
   } catch (error) {
-    await cancelRunning(operation, handle).catch(() => {});
+    await cancelOnce().catch(() => {});
     throw error;
   }
   if (status.state === "cancelled") { sample(now(), "producer-cancelled"); return null; }
@@ -185,7 +187,7 @@ async function receiveExport(operation: MediaExportOperation, receiver: MediaExp
       checkpoint();
       if (operation.cancelled()) {
         sample(now(), "caller-cancelled");
-        await cancelRunning(operation, handle);
+        await cancelOnce();
         return null;
       }
       const chunk = await operation.port.takeMediaExportChunk(operation.instanceId, handle);
@@ -207,7 +209,7 @@ async function receiveExport(operation: MediaExportOperation, receiver: MediaExp
       }
       if (operation.cancelled()) {
         sample(now(), "caller-cancelled");
-        if (!chunk.terminal) await cancelRunning(operation, handle);
+        if (!chunk.terminal) await cancelOnce();
         return null;
       }
       if (chunk.terminal) {
@@ -223,7 +225,7 @@ async function receiveExport(operation: MediaExportOperation, receiver: MediaExp
     }
     throw refusal ?? new Error("media-export.pages");
   } catch (error) {
-    if (!drained) await cancelRunning(operation, handle).catch(() => {});
+    if (!drained) await cancelOnce().catch(() => {});
     throw error;
   }
 }

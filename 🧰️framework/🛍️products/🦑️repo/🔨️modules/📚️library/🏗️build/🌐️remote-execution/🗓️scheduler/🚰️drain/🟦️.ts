@@ -18,8 +18,20 @@ export type SchedulerDrainsV1=(nowMs:number)=>ReadonlyMap<string,SchedulerDrainV
 /** 🧷️ The name under which a mark holds back a class of actions from every worker (`class.test-file`); `undefined` for a class no mark can name. */
 export const schedulerHeldClassV1=(klass:string|undefined):string|undefined=>klass!==undefined&&(SCHEDULER_DRAIN_POLICY_V1.classes as readonly string[]).includes(klass)?SCHEDULER_DRAIN_POLICY_V1.classPrefix+klass:undefined;
 
+/** 🏷️ The class a held-back mark judges an action by: the one it declares (`declared`), else the one of its fleet operation; `undefined` for an action no class covers. */
+export const schedulerClassOfActionV1=(platform:readonly Readonly<{name:string;value:string}>[],declared:string|undefined):string|undefined=>{const policy=SCHEDULER_DRAIN_POLICY_V1,kind=declared===undefined?platform.find(row=>row.name===policy.operationProperty)?.value:undefined,classes=policy.operations as Readonly<Record<string,string>>;return declared??(kind!==undefined&&Object.hasOwn(classes,kind)?classes[kind]:undefined);};
+
+/** 🔢️ The kind of the fleet operation an action comes from and the class it would have but is only counted for; `undefined` for an action no fleet run sent. */
+export const schedulerFleetRunOfActionV1=(platform:readonly Readonly<{name:string;value:string}>[]):Readonly<{kind:string;counted?:string}>|undefined=>{const policy=SCHEDULER_DRAIN_POLICY_V1,kind=platform.find(row=>row.name===policy.operationProperty)?.value,counted=policy.counted as Readonly<Record<string,string>>;return kind===undefined?undefined:{kind,...Object.hasOwn(counted,kind)?{counted:counted[kind]!}:{}};};
+
 /** 🏷️ The class a mark holds back, `undefined` for the mark of a machine. */
 export const schedulerClassOfMarkV1=(origin:string):string|undefined=>SCHEDULER_DRAIN_POLICY_V1.classes.find(klass=>SCHEDULER_DRAIN_POLICY_V1.classPrefix+klass===origin);
+
+/** 🚪️ The name of a row that opens a held class on one machine (`open.typecheck.g1-m16`); it opens nothing by itself, and a scheduler that does not know it keeps the class shut everywhere. `undefined` for a class no mark can name. */
+export const schedulerOpenedClassV1=(klass:string|undefined,origin:string):string|undefined=>klass!==undefined&&(SCHEDULER_DRAIN_POLICY_V1.classes as readonly string[]).includes(klass)?`${SCHEDULER_DRAIN_POLICY_V1.openPrefix}${klass}.${origin}`:undefined;
+
+/** 🚪️ The class and the machine a row opens, `undefined` for every other row. */
+export const schedulerOpeningOfMarkV1=(mark:string):Readonly<{klass:string;origin:string}>|undefined=>{for(const klass of SCHEDULER_DRAIN_POLICY_V1.classes){const start=`${SCHEDULER_DRAIN_POLICY_V1.openPrefix}${klass}.`;if(mark.startsWith(start)&&mark.length>start.length)return {klass,origin:mark.slice(start.length)};}return undefined;};
 
 /** 📁️ Where the marks of a checkout lie: beside the state of its scheduler sidecar. */
 export const schedulerDrainPathV1=(root:string):string=>join(machinePathV1(root,".cache","f","sidecars"),SCHEDULER_DRAIN_POLICY_V1.file);

@@ -1,0 +1,10 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Progress mark of a copier / Fortschrittsmarke eines Kopierers",
+  "$comment": "EN: `beatMilliseconds` is the shortest time between two progress marks of one copier. DE: `beatMilliseconds` ist der kürzeste Abstand zweier Fortschrittsmarken eines Kopierers.",
+  "definitions": {
+    "Policy": {
+      "const": {"version": 1, "beatMilliseconds": 1000}
+    }
+  }
+}

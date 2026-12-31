@@ -1,0 +1,6 @@
+[
+  {"field":"linearEnabled", "en":"Nesting mode", "de":"Verschachtelungsmodus", "choices":[["false","Sheets","Platten"],["true","Curve","Kurve"]]},
+  {"field":"partInHole", "en":"Parts in holes", "de":"Teile in Löchern", "choices":[["false","Off","Aus"],["true","On","Ein"]]},
+  {"field":"commonLine", "en":"Common-line cutting", "de":"Gemeinsame Schnittlinie", "choices":[["false","Off","Aus"],["true","On","Ein"]]},
+  {"field":"guillotine", "en":"Guillotine cuts", "de":"Guillotineschnitte", "choices":[["false","Off","Aus"],["true","On","Ein"]]}
+]

@@ -1,6 +1,6 @@
 //! 🧵️ Resumable XML document builder of `stdio.xml` (1.0/🧱️base): builds exactly the tree `xml_document_from_text` builds, one token per step on an explicit element stack instead of one recursion per document.
 
-use super::{parse_attrs, parse_misc, parse_name, parse_xml_declaration_prolog, skip_ws, xml_unescape_text};
+use super::{parse_attrs, parse_element_head, parse_misc, parse_name, parse_xml_declaration_prolog, skip_ws, xml_unescape_text};
 use crate::schema::snapshot::{validate_xml_document_boundaries, XmlAttr, XmlDeclaration, XmlDoctype, XmlDocument, XmlNode};
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -65,16 +65,33 @@ impl XmlDocumentCursor {
 
     /// ➡️ Consumes at least `budget` bytes (or the rest of the document) and reports the finished document once the last token is read.
     pub fn advance(&mut self, budget: usize) -> Result<XmlCursorStep, String> {
+        match self.advance_if_root(budget, &|_, _| true)? {
+            Some(step) => Ok(step),
+            None => unreachable!("ordinary XML parsing accepts every root"),
+        }
+    }
+
+    pub(super) fn advance_if_root(
+        &mut self,
+        budget: usize,
+        accept: &impl Fn(&str, &[XmlAttr]) -> bool,
+    ) -> Result<Option<XmlCursorStep>, String> {
         let goal = self.pos.saturating_add(budget.max(1));
         loop {
             match self.phase {
                 Phase::Done => return Err("XML document cursor already completed".into()),
                 Phase::Prolog => self.prolog_step()?,
+                Phase::Content if self.open.is_empty() => {
+                    if !self.open_root(accept)? {
+                        self.phase = Phase::Done;
+                        return Ok(None);
+                    }
+                }
                 Phase::Content => self.token()?,
-                Phase::Epilog => return self.epilog_step().map(XmlCursorStep::Complete),
+                Phase::Epilog => return self.epilog_step().map(|document| Some(XmlCursorStep::Complete(document))),
             }
             if self.pos >= goal {
-                return Ok(XmlCursorStep::More);
+                return Ok(Some(XmlCursorStep::More));
             }
         }
     }
@@ -151,23 +168,25 @@ impl XmlDocumentCursor {
         }
     }
 
+    fn open_root(&mut self, accept: &impl Fn(&str, &[XmlAttr]) -> bool) -> Result<bool, String> {
+        let source = &self.text[self.start..self.end];
+        let head = parse_element_head(source, &mut self.pos)?;
+        if !accept(&head.name, &head.attrs) {
+            return Ok(false);
+        }
+        let children = Vec::new();
+        if head.empty {
+            self.attach(XmlNode::Element { name: head.name, attrs: head.attrs, children });
+        } else {
+            self.open.push(OpenElement { name: head.name, attrs: head.attrs, children });
+        }
+        Ok(true)
+    }
+
     fn token(&mut self) -> Result<(), String> {
         let source = &self.text[self.start..self.end];
         let mut pos = self.pos;
-        let Some(parent) = self.open.last_mut() else {
-            if pos >= source.len() || !source[pos..].starts_with('<') {
-                return Err("expected element start".into());
-            }
-            if source[pos..].starts_with("</") {
-                return Err("unexpected closing tag".into());
-            }
-            let node = Self::start_tag(source, &mut pos, &mut self.open)?;
-            self.pos = pos;
-            if let Some(node) = node {
-                self.attach(node);
-            }
-            return Ok(());
-        };
+        let parent = self.open.last().expect("XML child decoding requires an open element");
         if pos >= source.len() {
             return Err(format!("unclosed element <{}>: unexpected end of input", parent.name));
         }

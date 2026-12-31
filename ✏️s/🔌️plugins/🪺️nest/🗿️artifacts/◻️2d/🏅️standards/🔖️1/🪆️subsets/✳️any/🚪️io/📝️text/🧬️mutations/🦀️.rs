@@ -10,10 +10,24 @@ pub const COMPONENT_GRAMMAR_PATH: &str = concat!(module_path!(), "::📖️.gram
 use crate::schema::mutations::create_part::CreatePart;
 use crate::schema::mutations::delete_part::DeletePart;
 use crate::schema::mutations::change_part::ChangePart;
+use crate::schema::mutations::set_part_quantity::SetPartQuantity;
 use crate::schema::mutations::create_stock::CreateStock;
 use crate::schema::mutations::delete_stock::DeleteStock;
 use crate::schema::mutations::change_stock::ChangeStock;
+use crate::schema::mutations::set_stock_quantity::SetStockQuantity;
 use crate::schema::mutations::change_rules::ChangeRules;
+use crate::schema::mutations::change_linear::ChangeLinear;
+use crate::schema::mutations::begin_linear_result::BeginLinearResult;
+use crate::schema::mutations::append_linear_result::AppendLinearResult;
+use crate::schema::mutations::seal_linear_result::SealLinearResult;
+use crate::schema::mutations::linear_result::ClearLinearStage;
+use crate::schema::mutations::linear_result::TruncateLinearStage;
+use crate::schema::mutations::linear_result::UnsealLinearResult;
+use crate::schema::mutations::resize_stock::ResizeStock;
+use crate::schema::mutations::move_stock_anchor::MoveStockAnchor;
+use crate::schema::mutations::change_placement::ChangePlacement;
+use crate::schema::mutations::change_placements::ChangePlacements;
+use crate::schema::mutations::change_copy_states::ChangeCopyStates;
 use crate::schema::mutations::move_placements::MovePlacements;
 use crate::schema::mutations::set_placements::SetPlacements;
 use crate::schema::mutations::pin_placements::PinPlacements;
@@ -35,6 +49,7 @@ pub enum Nest2dOperationDsl {
     ChangePart {
         payload: DslValue,
     },
+    SetPartQuantity { payload: DslValue },
     CreateStock {
         payload: DslValue,
     },
@@ -44,9 +59,40 @@ pub enum Nest2dOperationDsl {
     ChangeStock {
         payload: DslValue,
     },
+    SetStockQuantity { payload: DslValue },
     ChangeRules {
         payload: DslValue,
     },
+    ChangeLinear {
+        payload: DslValue,
+    },
+    BeginLinearResult {
+        payload: DslValue,
+    },
+    AppendLinearResult {
+        payload: DslValue,
+    },
+    SealLinearResult {
+        payload: DslValue,
+    },
+    ClearLinearStage {
+        payload: DslValue,
+    },
+    TruncateLinearStage {
+        payload: DslValue,
+    },
+    UnsealLinearResult {
+        payload: DslValue,
+    },
+    ResizeStock {
+        payload: DslValue,
+    },
+    MoveStockAnchor { payload: DslValue },
+    ChangePlacement {
+        payload: DslValue,
+    },
+    ChangePlacements { payload: DslValue },
+    ChangeCopyStates { payload: DslValue },
     MovePlacements {
         payload: DslValue,
     },
@@ -73,10 +119,24 @@ pub fn operation_to_dsl(operation: &Nest2dMutation) -> Nest2dOperationDsl {
         Nest2dMutation::CreatePart(payload) => Nest2dOperationDsl::CreatePart { payload: payload.to_value() },
         Nest2dMutation::DeletePart(payload) => Nest2dOperationDsl::DeletePart { payload: payload.to_value() },
         Nest2dMutation::ChangePart(payload) => Nest2dOperationDsl::ChangePart { payload: payload.to_value() },
+        Nest2dMutation::SetPartQuantity(payload) => Nest2dOperationDsl::SetPartQuantity { payload: payload.to_value() },
         Nest2dMutation::CreateStock(payload) => Nest2dOperationDsl::CreateStock { payload: payload.to_value() },
         Nest2dMutation::DeleteStock(payload) => Nest2dOperationDsl::DeleteStock { payload: payload.to_value() },
         Nest2dMutation::ChangeStock(payload) => Nest2dOperationDsl::ChangeStock { payload: payload.to_value() },
+        Nest2dMutation::SetStockQuantity(payload) => Nest2dOperationDsl::SetStockQuantity { payload: payload.to_value() },
         Nest2dMutation::ChangeRules(payload) => Nest2dOperationDsl::ChangeRules { payload: payload.to_value() },
+        Nest2dMutation::ChangeLinear(payload) => Nest2dOperationDsl::ChangeLinear { payload: payload.to_value() },
+        Nest2dMutation::BeginLinearResult(payload) => Nest2dOperationDsl::BeginLinearResult { payload: payload.to_value() },
+        Nest2dMutation::AppendLinearResult(payload) => Nest2dOperationDsl::AppendLinearResult { payload: payload.to_value() },
+        Nest2dMutation::SealLinearResult(payload) => Nest2dOperationDsl::SealLinearResult { payload: payload.to_value() },
+        Nest2dMutation::ClearLinearStage(payload) => Nest2dOperationDsl::ClearLinearStage { payload: payload.to_value() },
+        Nest2dMutation::TruncateLinearStage(payload) => Nest2dOperationDsl::TruncateLinearStage { payload: payload.to_value() },
+        Nest2dMutation::UnsealLinearResult(payload) => Nest2dOperationDsl::UnsealLinearResult { payload: payload.to_value() },
+        Nest2dMutation::ResizeStock(payload) => Nest2dOperationDsl::ResizeStock { payload: payload.to_value() },
+        Nest2dMutation::MoveStockAnchor(payload) => Nest2dOperationDsl::MoveStockAnchor { payload: payload.to_value() },
+        Nest2dMutation::ChangePlacement(payload) => Nest2dOperationDsl::ChangePlacement { payload: payload.to_value() },
+        Nest2dMutation::ChangePlacements(payload) => Nest2dOperationDsl::ChangePlacements { payload: payload.to_value() },
+        Nest2dMutation::ChangeCopyStates(payload) => Nest2dOperationDsl::ChangeCopyStates { payload: payload.to_value() },
         Nest2dMutation::MovePlacements(payload) => Nest2dOperationDsl::MovePlacements { payload: payload.to_value() },
         Nest2dMutation::SetPlacements(payload) => Nest2dOperationDsl::SetPlacements { payload: payload.to_value() },
         Nest2dMutation::PinPlacements(payload) => Nest2dOperationDsl::PinPlacements { payload: payload.to_value() },
@@ -96,10 +156,24 @@ pub fn operation_from_dsl(operation: Nest2dOperationDsl) -> Result<Nest2dMutatio
         Nest2dOperationDsl::CreatePart { payload } => Nest2dMutation::CreatePart(CreatePart::from_value(payload).map_err(refused)?),
         Nest2dOperationDsl::DeletePart { payload } => Nest2dMutation::DeletePart(DeletePart::from_value(payload).map_err(refused)?),
         Nest2dOperationDsl::ChangePart { payload } => Nest2dMutation::ChangePart(ChangePart::from_value(payload).map_err(refused)?),
+        Nest2dOperationDsl::SetPartQuantity { payload } => Nest2dMutation::SetPartQuantity(SetPartQuantity::from_value(payload).map_err(refused)?),
         Nest2dOperationDsl::CreateStock { payload } => Nest2dMutation::CreateStock(CreateStock::from_value(payload).map_err(refused)?),
         Nest2dOperationDsl::DeleteStock { payload } => Nest2dMutation::DeleteStock(DeleteStock::from_value(payload).map_err(refused)?),
         Nest2dOperationDsl::ChangeStock { payload } => Nest2dMutation::ChangeStock(ChangeStock::from_value(payload).map_err(refused)?),
+        Nest2dOperationDsl::SetStockQuantity { payload } => Nest2dMutation::SetStockQuantity(SetStockQuantity::from_value(payload).map_err(refused)?),
         Nest2dOperationDsl::ChangeRules { payload } => Nest2dMutation::ChangeRules(ChangeRules::from_value(payload).map_err(refused)?),
+        Nest2dOperationDsl::ChangeLinear { payload } => Nest2dMutation::ChangeLinear(ChangeLinear::from_value(payload).map_err(refused)?),
+        Nest2dOperationDsl::BeginLinearResult { payload } => Nest2dMutation::BeginLinearResult(BeginLinearResult::from_value(payload).map_err(refused)?),
+        Nest2dOperationDsl::AppendLinearResult { payload } => Nest2dMutation::AppendLinearResult(AppendLinearResult::from_value(payload).map_err(refused)?),
+        Nest2dOperationDsl::SealLinearResult { payload } => Nest2dMutation::SealLinearResult(SealLinearResult::from_value(payload).map_err(refused)?),
+        Nest2dOperationDsl::ClearLinearStage { payload } => Nest2dMutation::ClearLinearStage(ClearLinearStage::from_value(payload).map_err(refused)?),
+        Nest2dOperationDsl::TruncateLinearStage { payload } => Nest2dMutation::TruncateLinearStage(TruncateLinearStage::from_value(payload).map_err(refused)?),
+        Nest2dOperationDsl::UnsealLinearResult { payload } => Nest2dMutation::UnsealLinearResult(UnsealLinearResult::from_value(payload).map_err(refused)?),
+        Nest2dOperationDsl::ResizeStock { payload } => Nest2dMutation::ResizeStock(ResizeStock::from_value(payload).map_err(refused)?),
+        Nest2dOperationDsl::MoveStockAnchor { payload } => Nest2dMutation::MoveStockAnchor(MoveStockAnchor::from_value(payload).map_err(refused)?),
+        Nest2dOperationDsl::ChangePlacement { payload } => Nest2dMutation::ChangePlacement(ChangePlacement::from_value(payload).map_err(refused)?),
+        Nest2dOperationDsl::ChangePlacements { payload } => Nest2dMutation::ChangePlacements(ChangePlacements::from_value(payload).map_err(refused)?),
+        Nest2dOperationDsl::ChangeCopyStates { payload } => Nest2dMutation::ChangeCopyStates(ChangeCopyStates::from_value(payload).map_err(refused)?),
         Nest2dOperationDsl::MovePlacements { payload } => Nest2dMutation::MovePlacements(MovePlacements::from_value(payload).map_err(refused)?),
         Nest2dOperationDsl::SetPlacements { payload } => Nest2dMutation::SetPlacements(SetPlacements::from_value(payload).map_err(refused)?),
         Nest2dOperationDsl::PinPlacements { payload } => Nest2dMutation::PinPlacements(PinPlacements::from_value(payload).map_err(refused)?),

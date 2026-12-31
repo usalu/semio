@@ -3,6 +3,8 @@
 use super::room_codec::{AcousticMutation, AcousticSnapshot};
 #[path = "🎚️specular-config.rs"]
 mod specular_config;
+#[path = "🎛️room-controls.rs"]
+mod room_controls;
 #[path = "📊️specular-result.rs"]
 mod specular_result;
 #[path = "📋️specular-table.rs"]
@@ -28,6 +30,7 @@ use std::sync::Arc;
 const KIND: &str = "s.acoustic.room";
 const SCHEMA: &str = "acoustic.room";
 const TOOL: &str = "setTemperature";
+const FIELD: &str = "setField";
 const AIR: &str = "setAirAbsorption";
 const SET_SPECULAR: &str = "setSpecularSelection";
 const DIMENSIONS: &str = "setDimensions";
@@ -56,6 +59,63 @@ impl protocol::SemanticMutation<AcousticSnapshot> for AcousticMutation {
 }
 impl protocol::ArtifactPersistedOperation for AcousticMutation {
     fn install_persisted_receiving(wire: protocol::os_store::ArtifactOperationWire<Self>) -> protocol::os_store::ArtifactOperationWire<Self> { wire.with_original_encoded_binary_receiving() }
+}
+
+pub mod set_field {
+    use super::*;
+    #[derive(Clone, Debug, PartialEq, semio_framework_value::ToValue, semio_framework_value::FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetireOwned)]
+    #[canonical_json(owner = semio_framework_pack_json)]
+    #[dsl(keyword = "set-field")]
+    pub struct SetField { pub group:String, pub field:String, pub value:String, pub id:String }
+    pub fn handle(payload: &SetField, doc: &ArtifactView<'_, AcousticSnapshot>, cfg: &ConfigView<'_, NoConfig>) -> Result<Emit<AcousticMutation, NoConfigMutation>, Fault> {
+        let allowed = match payload.group.as_str() {
+            DIMENSIONS => ["width", "depth", "height"].contains(&payload.field.as_str()),
+            TOOL => payload.field == "temperature",
+            AIR => ["relativeHumidity", "airAbsorption"].contains(&payload.field.as_str()),
+            ABSORPTION => ["hz125", "hz250", "hz500", "hz1000", "hz2000", "hz4000"].contains(&payload.field.as_str()),
+            MOVE_SOURCE | MOVE_RECEIVER => ["x", "y", "z"].contains(&payload.field.as_str()),
+            SOURCE_POWER => payload.field == "power",
+            SOURCE_DIRECTIVITY => ["heading", "directivity"].contains(&payload.field.as_str()),
+            RECEIVER_HEADING => payload.field == "heading",
+            _ => false,
+        };
+        if !allowed { return Err(Fault::from("acoustic.invalid-field")); }
+        let scene = &doc.snapshot.scene;
+        let room = scene.get("room").ok_or_else(|| Fault::from("acoustic.room-required"))?;
+        let number = |value: &DslValue, key: &str| value.get(key).and_then(DslValue::as_f64).ok_or_else(|| Fault::from("acoustic.number-required"));
+        let changed = |value: &DslValue, key: &str| if payload.field == key { payload.value.parse::<f64>().map_err(|_| Fault::from("acoustic.number-required")) } else { number(value, key) };
+        let point = |collection: &str| scene.get(collection).and_then(DslValue::as_array).and_then(|points| points.iter().find(|point| point.get("id").and_then(DslValue::as_str) == Some(payload.id.as_str()))).ok_or_else(|| Fault::from("acoustic.point-required"));
+        match payload.group.as_str() {
+            DIMENSIONS => set_dimensions::handle(&set_dimensions::SetDimensions { width:changed(room,"width")?, depth:changed(room,"depth")?, height:changed(room,"height")? }, doc, cfg),
+            TOOL => set_temperature::handle(&set_temperature::SetTemperature { temperature:changed(room,"temperature")? }, doc, cfg),
+            AIR => {
+                let enabled = if payload.field == "airAbsorption" { payload.value.parse::<bool>().map_err(|_| Fault::from("acoustic.air-absorption-flag-required"))? } else { matches!(room.get("airAbsorption"), Some(DslValue::Bool(true))) };
+                set_air_absorption::handle(&set_air_absorption::SetAirAbsorption { relative_humidity:changed(room,"relativeHumidity")?, air_absorption:enabled }, doc, cfg)
+            }
+            ABSORPTION => {
+                let values = room.get("boundaries").and_then(|b| b.get(&payload.id)).and_then(DslValue::as_array).ok_or_else(|| Fault::from("acoustic.boundary-required"))?;
+                if values.len() != 6 { return Err(Fault::from("acoustic.invalid-absorption")); }
+                let mut coefficients = [0.0; 6];
+                for (index, key) in ["hz125","hz250","hz500","hz1000","hz2000","hz4000"].iter().enumerate() {
+                    coefficients[index] = if payload.field == *key { payload.value.parse().map_err(|_| Fault::from("acoustic.number-required"))? } else { values[index].as_f64().ok_or_else(|| Fault::from("acoustic.number-required"))? };
+                }
+                set_absorption::handle(&set_absorption::SetAbsorption { boundary:payload.id.clone(), hz125:coefficients[0], hz250:coefficients[1], hz500:coefficients[2], hz1000:coefficients[3], hz2000:coefficients[4], hz4000:coefficients[5] }, doc, cfg)
+            }
+            MOVE_SOURCE | MOVE_RECEIVER => {
+                let value = point(if payload.group == MOVE_SOURCE { "sources" } else { "receivers" })?.get("position").ok_or_else(|| Fault::from("acoustic.invalid-position"))?;
+                let (x,y,z) = (changed(value,"x")?,changed(value,"y")?,changed(value,"z")?);
+                if payload.group == MOVE_SOURCE { move_source::handle(&move_source::MoveSource { id:payload.id.clone(), x,y,z }, doc,cfg) } else { move_receiver::handle(&move_receiver::MoveReceiver { id:payload.id.clone(), x,y,z }, doc,cfg) }
+            }
+            SOURCE_POWER => set_source_power::handle(&set_source_power::SetSourcePower { id:payload.id.clone(), power:changed(point("sources")?,"power")? }, doc,cfg),
+            SOURCE_DIRECTIVITY => {
+                let source = point("sources")?;
+                let directivity = if payload.field == "directivity" { payload.value.as_str() } else { source.get("directivity").and_then(DslValue::as_str).ok_or_else(|| Fault::from("acoustic.directivity-required"))? };
+                set_source_directivity::handle(&set_source_directivity::SetSourceDirectivity { id:payload.id.clone(), heading:changed(source,"heading")?, directivity:directivity.into() }, doc,cfg)
+            }
+            RECEIVER_HEADING => set_receiver_heading::handle(&set_receiver_heading::SetReceiverHeading { id:payload.id.clone(), heading:changed(point("receivers")?,"heading")? }, doc,cfg),
+            _ => Err(Fault::from("acoustic.unsupported-command")),
+        }
+    }
 }
 
 pub mod set_temperature {
@@ -291,6 +351,7 @@ pub mod set_specular_selection {
 
 semio_plugin::app_commands! {
     pub enum AcousticCommand for AcousticSnapshot, AcousticMutation, NoConfig, NoConfigMutation {
+        "setField" as "set-field" => set_field::SetField,
         "setSpecularSelection" as "set-specular-selection" => set_specular_selection::SetSpecularSelection,
         "setTemperature" as "set-temperature" => set_temperature::SetTemperature,
         "setAirAbsorption" as "set-air-absorption" => set_air_absorption::SetAirAbsorption,
@@ -312,7 +373,7 @@ semio_plugin::app_commands! {
 pub struct AcousticEditor;
 
 fn extent(command: &AcousticCommand, _snapshot: &AcousticSnapshot, _interaction: &protocol::InteractionState) -> Option<usize> {
-    match command { AcousticCommand::SetSpecularSelection(value) if specular_config::SpecularSelection::default().changed(&value.field, &value.value).is_some() => Some(1), AcousticCommand::SetTemperature(value) if (-20.0..=50.0).contains(&value.temperature) => Some(1), AcousticCommand::SetAirAbsorption(value) if value.valid() => Some(1), AcousticCommand::SetDimensions(value) if value.valid() => Some(1), AcousticCommand::SetAbsorption(value) if value.valid() => Some(1), AcousticCommand::MoveSource(value) if value.valid() => Some(1), AcousticCommand::MoveReceiver(value) if value.valid() => Some(1), AcousticCommand::SetSourcePower(value) if value.valid() => Some(1), AcousticCommand::SetSourceDirectivity(value) if value.valid() => Some(1), AcousticCommand::SetReceiverHeading(value) if value.valid() => Some(1), AcousticCommand::AddSource(value) if value.valid() => Some(1), AcousticCommand::RemoveSource(value) if value.valid() => Some(1), AcousticCommand::AddReceiver(value) if value.valid() => Some(1), AcousticCommand::RemoveReceiver(value) if value.valid() => Some(1), _ => None }
+    match command { AcousticCommand::SetField(value) if value.group.len() <= 64 && value.field.len() <= 64 && value.value.len() <= 128 && value.id.len() <= 512 => Some(1), AcousticCommand::SetSpecularSelection(value) if specular_config::SpecularSelection::default().changed(&value.field, &value.value).is_some() => Some(1), AcousticCommand::SetTemperature(value) if (-20.0..=50.0).contains(&value.temperature) => Some(1), AcousticCommand::SetAirAbsorption(value) if value.valid() => Some(1), AcousticCommand::SetDimensions(value) if value.valid() => Some(1), AcousticCommand::SetAbsorption(value) if value.valid() => Some(1), AcousticCommand::MoveSource(value) if value.valid() => Some(1), AcousticCommand::MoveReceiver(value) if value.valid() => Some(1), AcousticCommand::SetSourcePower(value) if value.valid() => Some(1), AcousticCommand::SetSourceDirectivity(value) if value.valid() => Some(1), AcousticCommand::SetReceiverHeading(value) if value.valid() => Some(1), AcousticCommand::AddSource(value) if value.valid() => Some(1), AcousticCommand::RemoveSource(value) if value.valid() => Some(1), AcousticCommand::AddReceiver(value) if value.valid() => Some(1), AcousticCommand::RemoveReceiver(value) if value.valid() => Some(1), _ => None }
 }
 fn selection_mutation(command: &AcousticCommand, window: Option<&semio_plugin::WindowConfigSnapshot>, view: Option<&ViewModel>) -> Result<Option<semio_plugin::WindowConfigMutation>, Fault> {
     let AcousticCommand::SetSpecularSelection(value) = command else { return Ok(None); };
@@ -330,7 +391,7 @@ fn reduce(command: &AcousticCommand, snapshot: &AcousticSnapshot, config: &NoCon
 }
 pub struct AcousticCommandJobFactory { keys: Vec<ToolFactoryKey> }
 impl AcousticCommandJobFactory {
-    fn new(controller: &str) -> Self { Self { keys: [SET_SPECULAR, TOOL, DIMENSIONS, ABSORPTION, MOVE_SOURCE, MOVE_RECEIVER, SOURCE_POWER, RECEIVER_HEADING, ADD_SOURCE, REMOVE_SOURCE, ADD_RECEIVER, REMOVE_RECEIVER].into_iter().map(|tool| ToolFactoryKey::new(controller, tool)).collect() } }
+    fn new(controller: &str) -> Self { Self { keys: [FIELD, SET_SPECULAR, TOOL, AIR, DIMENSIONS, ABSORPTION, MOVE_SOURCE, MOVE_RECEIVER, SOURCE_POWER, SOURCE_DIRECTIVITY, RECEIVER_HEADING, ADD_SOURCE, REMOVE_SOURCE, ADD_RECEIVER, REMOVE_RECEIVER].into_iter().map(|tool| ToolFactoryKey::new(controller, tool)).collect() } }
 }
 impl ToolJobFactory for AcousticCommandJobFactory {
     type Payload = ArtifactRetainedCommandPayload<EditorApp<AcousticEditor>>;
@@ -343,9 +404,9 @@ impl ToolJobFactory for AcousticCommandJobFactory {
 }
 impl semio_plugin::ArtifactOwnedToolJobFactory for AcousticCommandJobFactory {
     type Owner = EditorApp<AcousticEditor>;
-    const TOOL_IDS: &'static [&'static str] = &[SET_SPECULAR, TOOL, DIMENSIONS, ABSORPTION, MOVE_SOURCE, MOVE_RECEIVER, SOURCE_POWER, RECEIVER_HEADING, ADD_SOURCE, REMOVE_SOURCE, ADD_RECEIVER, REMOVE_RECEIVER];
+    const TOOL_IDS: &'static [&'static str] = &[FIELD, SET_SPECULAR, TOOL, AIR, DIMENSIONS, ABSORPTION, MOVE_SOURCE, MOVE_RECEIVER, SOURCE_POWER, SOURCE_DIRECTIVITY, RECEIVER_HEADING, ADD_SOURCE, REMOVE_SOURCE, ADD_RECEIVER, REMOVE_RECEIVER];
     const DOCUMENT_SCHEMA: &'static str = SCHEMA;
-    const PUBLICATION_CONTRACTS: &'static [ArtifactToolPublicationContract] = &[ArtifactToolPublicationContract { tool_id:SET_SPECULAR, lanes:&[ArtifactToolPublicationLane::WindowConfig] }, ArtifactToolPublicationContract { tool_id:TOOL, lanes:&[ArtifactToolPublicationLane::Artifact] }, ArtifactToolPublicationContract { tool_id:DIMENSIONS, lanes:&[ArtifactToolPublicationLane::Artifact] }, ArtifactToolPublicationContract { tool_id:ABSORPTION, lanes:&[ArtifactToolPublicationLane::Artifact] }, ArtifactToolPublicationContract { tool_id:MOVE_SOURCE, lanes:&[ArtifactToolPublicationLane::Artifact] }, ArtifactToolPublicationContract { tool_id:MOVE_RECEIVER, lanes:&[ArtifactToolPublicationLane::Artifact] }, ArtifactToolPublicationContract { tool_id:SOURCE_POWER, lanes:&[ArtifactToolPublicationLane::Artifact] }, ArtifactToolPublicationContract { tool_id:RECEIVER_HEADING, lanes:&[ArtifactToolPublicationLane::Artifact] }, ArtifactToolPublicationContract { tool_id:ADD_SOURCE, lanes:&[ArtifactToolPublicationLane::Artifact] }, ArtifactToolPublicationContract { tool_id:REMOVE_SOURCE, lanes:&[ArtifactToolPublicationLane::Artifact] }, ArtifactToolPublicationContract { tool_id:ADD_RECEIVER, lanes:&[ArtifactToolPublicationLane::Artifact] }, ArtifactToolPublicationContract { tool_id:REMOVE_RECEIVER, lanes:&[ArtifactToolPublicationLane::Artifact] }];
+    const PUBLICATION_CONTRACTS: &'static [ArtifactToolPublicationContract] = &[ArtifactToolPublicationContract { tool_id:FIELD, lanes:&[ArtifactToolPublicationLane::Artifact] }, ArtifactToolPublicationContract { tool_id:SET_SPECULAR, lanes:&[ArtifactToolPublicationLane::WindowConfig] }, ArtifactToolPublicationContract { tool_id:TOOL, lanes:&[ArtifactToolPublicationLane::Artifact] }, ArtifactToolPublicationContract { tool_id:AIR, lanes:&[ArtifactToolPublicationLane::Artifact] }, ArtifactToolPublicationContract { tool_id:DIMENSIONS, lanes:&[ArtifactToolPublicationLane::Artifact] }, ArtifactToolPublicationContract { tool_id:ABSORPTION, lanes:&[ArtifactToolPublicationLane::Artifact] }, ArtifactToolPublicationContract { tool_id:MOVE_SOURCE, lanes:&[ArtifactToolPublicationLane::Artifact] }, ArtifactToolPublicationContract { tool_id:MOVE_RECEIVER, lanes:&[ArtifactToolPublicationLane::Artifact] }, ArtifactToolPublicationContract { tool_id:SOURCE_POWER, lanes:&[ArtifactToolPublicationLane::Artifact] }, ArtifactToolPublicationContract { tool_id:SOURCE_DIRECTIVITY, lanes:&[ArtifactToolPublicationLane::Artifact] }, ArtifactToolPublicationContract { tool_id:RECEIVER_HEADING, lanes:&[ArtifactToolPublicationLane::Artifact] }, ArtifactToolPublicationContract { tool_id:ADD_SOURCE, lanes:&[ArtifactToolPublicationLane::Artifact] }, ArtifactToolPublicationContract { tool_id:REMOVE_SOURCE, lanes:&[ArtifactToolPublicationLane::Artifact] }, ArtifactToolPublicationContract { tool_id:ADD_RECEIVER, lanes:&[ArtifactToolPublicationLane::Artifact] }, ArtifactToolPublicationContract { tool_id:REMOVE_RECEIVER, lanes:&[ArtifactToolPublicationLane::Artifact] }];
 }
 
 impl ArtifactEditor for AcousticEditor {
@@ -429,7 +490,7 @@ impl ArtifactEditor for AcousticEditor {
         artifact_schema: "acoustic.room",
         factory: "AcousticCommandJobFactory",
         factory_type: AcousticCommandJobFactory,
-        tools: { "setTemperature" => ToolExecutionContract::bounded_first_step(4096,32,32,16384,7500), "setAirAbsorption" => ToolExecutionContract::bounded_first_step(4096,32,32,16384,7500), "setDimensions" => ToolExecutionContract::bounded_first_step(4096,32,32,16384,7500), "setAbsorption" => ToolExecutionContract::bounded_first_step(4096,32,32,16384,7500), "moveSource" => ToolExecutionContract::bounded_first_step(4096,32,32,16384,7500), "moveReceiver" => ToolExecutionContract::bounded_first_step(4096,32,32,16384,7500), "setSourcePower" => ToolExecutionContract::bounded_first_step(4096,32,32,16384,7500), "setSourceDirectivity" => ToolExecutionContract::bounded_first_step(4096,32,32,16384,7500), "setReceiverHeading" => ToolExecutionContract::bounded_first_step(4096,32,32,16384,7500), "addSource" => ToolExecutionContract::bounded_first_step(4096,32,32,16384,7500), "removeSource" => ToolExecutionContract::bounded_first_step(4096,32,32,16384,7500), "addReceiver" => ToolExecutionContract::bounded_first_step(4096,32,32,16384,7500), "removeReceiver" => ToolExecutionContract::bounded_first_step(4096,32,32,16384,7500), }
+        tools: { "setField" => ToolExecutionContract::bounded_first_step(4096,32,32,16384,7500), "setTemperature" => ToolExecutionContract::bounded_first_step(4096,32,32,16384,7500), "setAirAbsorption" => ToolExecutionContract::bounded_first_step(4096,32,32,16384,7500), "setDimensions" => ToolExecutionContract::bounded_first_step(4096,32,32,16384,7500), "setAbsorption" => ToolExecutionContract::bounded_first_step(4096,32,32,16384,7500), "moveSource" => ToolExecutionContract::bounded_first_step(4096,32,32,16384,7500), "moveReceiver" => ToolExecutionContract::bounded_first_step(4096,32,32,16384,7500), "setSourcePower" => ToolExecutionContract::bounded_first_step(4096,32,32,16384,7500), "setSourceDirectivity" => ToolExecutionContract::bounded_first_step(4096,32,32,16384,7500), "setReceiverHeading" => ToolExecutionContract::bounded_first_step(4096,32,32,16384,7500), "addSource" => ToolExecutionContract::bounded_first_step(4096,32,32,16384,7500), "removeSource" => ToolExecutionContract::bounded_first_step(4096,32,32,16384,7500), "addReceiver" => ToolExecutionContract::bounded_first_step(4096,32,32,16384,7500), "removeReceiver" => ToolExecutionContract::bounded_first_step(4096,32,32,16384,7500), }
     }
     fn original_action_command_producer() -> Option<&'static dyn semio_plugin::ArtifactOriginalCommandProducerFactory<Self::Command>> {
         Some(&semio_plugin::OriginalActionCommandBridge(Self::command_from_action, |_| 4096))
@@ -442,7 +503,7 @@ impl ArtifactEditor for AcousticEditor {
     fn build_tool_job(request: &mut Option<ArtifactOwnedToolJobRequest<EditorApp<Self>>>, output: &mut Option<semio_plugin::ErasedToolJob>, _construction: &mut semio_plugin::__job::OriginalConstructionAdmission, cx: &mut semio_plugin::__job::StepContext<'_>) -> Result<bool, semio_plugin::__job::OriginalTurnFailure> {
         let original = request.as_ref().ok_or_else(|| ValueError::literal(ValueRefusalKind::InvariantViolated, "Acoustic command request is absent"))?;
         let tool = original.command.command_id();
-        if ![SET_SPECULAR, TOOL, DIMENSIONS, ABSORPTION, MOVE_SOURCE, MOVE_RECEIVER, SOURCE_POWER, RECEIVER_HEADING, ADD_SOURCE, REMOVE_SOURCE, ADD_RECEIVER, REMOVE_RECEIVER].contains(&original.tool_id.as_str()) { return Ok(false); }
+        if ![FIELD, SET_SPECULAR, TOOL, AIR, DIMENSIONS, ABSORPTION, MOVE_SOURCE, MOVE_RECEIVER, SOURCE_POWER, SOURCE_DIRECTIVITY, RECEIVER_HEADING, ADD_SOURCE, REMOVE_SOURCE, ADD_RECEIVER, REMOVE_RECEIVER].contains(&original.tool_id.as_str()) { return Ok(false); }
         if original.tool_id != tool || extent(&original.command, &original.snapshot, &original.interaction_state).is_none() {
             return Err(ValueError::literal(ValueRefusalKind::InvalidValue, "Invalid Acoustic room command").into());
         }
@@ -451,8 +512,18 @@ impl ArtifactEditor for AcousticEditor {
     fn command_id(command: &Self::Command) -> &'static str { command.command_id() }
     fn command_from_action(action: &str, args: &mut Option<DslValue>, original_fault: &mut Option<Fault>) -> Result<Self::Command, Fault> {
         if let Some(error) = original_fault.take() { return Err(error); }
-        let number = |key| args.as_ref().and_then(|value| value.get(key)).and_then(DslValue::as_f64).filter(|n| n.is_finite()).ok_or_else(|| Fault::from("acoustic.number-required"));
+        let number = |key| {
+            let value = args.as_ref().and_then(|args| {
+                if args.get("field").and_then(DslValue::as_str) == Some(key) { args.get("value") } else { args.get(key) }
+            });
+            value.and_then(|value| value.as_f64().or_else(|| value.as_str().and_then(|text| text.parse::<f64>().ok())))
+                .filter(|number| number.is_finite()).ok_or_else(|| Fault::from("acoustic.number-required"))
+        };
         match action {
+            FIELD => {
+                let text = |key| args.as_ref().and_then(|v| v.get(key)).and_then(DslValue::as_str).map(str::to_owned);
+                Ok(AcousticCommand::SetField(set_field::SetField { group:text("group").ok_or_else(|| Fault::from("acoustic.group-required"))?, field:text("field").ok_or_else(|| Fault::from("acoustic.field-required"))?, value:args.as_ref().and_then(|v| v.get("value")).and_then(|v| v.as_str().map(str::to_owned).or_else(|| v.as_f64().filter(|n| n.is_finite()).map(|n| n.to_string()))).ok_or_else(|| Fault::from("acoustic.value-required"))?, id:text("id").unwrap_or_default() }))
+            }
             SET_SPECULAR => {
                 let field = args.as_ref().and_then(|v| v.get("field")).and_then(DslValue::as_str).ok_or_else(|| Fault::from("acoustic.specular-field-required"))?.to_owned();
                 let value = args.as_ref().and_then(|v| v.get("value")).and_then(DslValue::as_str).ok_or_else(|| Fault::from("acoustic.specular-value-required"))?.to_owned();
@@ -461,10 +532,11 @@ impl ArtifactEditor for AcousticEditor {
             }
             TOOL => { let temperature = number("temperature")?; if !(-20.0..=50.0).contains(&temperature) { return Err(Fault::from("acoustic.invalid-temperature")); } Ok(AcousticCommand::SetTemperature(set_temperature::SetTemperature { temperature })) }
             AIR => {
-                let Some(DslValue::Bool(enabled)) = args.as_ref().and_then(|value| value.get("airAbsorption")) else {
-                    return Err(Fault::from("acoustic.air-absorption-flag-required"));
-                };
-                let value = set_air_absorption::SetAirAbsorption { relative_humidity:number("relativeHumidity")?, air_absorption:*enabled };
+                let enabled = args.as_ref().and_then(|args| {
+                    let value = if args.get("field").and_then(DslValue::as_str) == Some("airAbsorption") { args.get("value") } else { args.get("airAbsorption") }?;
+                    match value { DslValue::Bool(value) => Some(*value), DslValue::String(value) if value == "true" => Some(true), DslValue::String(value) if value == "false" => Some(false), _ => None }
+                }).ok_or_else(|| Fault::from("acoustic.air-absorption-flag-required"))?;
+                let value = set_air_absorption::SetAirAbsorption { relative_humidity:number("relativeHumidity")?, air_absorption:enabled };
                 if !value.valid() { return Err(Fault::from("acoustic.invalid-relative-humidity")); }
                 Ok(AcousticCommand::SetAirAbsorption(value))
             }
@@ -476,7 +548,7 @@ impl ArtifactEditor for AcousticEditor {
             SOURCE_DIRECTIVITY => {
                 let field = |key| args.as_ref().and_then(|v| v.get(key)).and_then(DslValue::as_str).map(str::to_owned);
                 let id = field("id").ok_or_else(|| Fault::from("acoustic.id-required"))?;
-                let directivity = field("directivity").ok_or_else(|| Fault::from("acoustic.directivity-required"))?;
+                let directivity = if field("field").as_deref() == Some("directivity") { field("value") } else { field("directivity") }.ok_or_else(|| Fault::from("acoustic.directivity-required"))?;
                 let value = set_source_directivity::SetSourceDirectivity { id, heading:number("heading")?, directivity };
                 if !value.valid() { return Err(Fault::from("acoustic.invalid-source-directivity")); }
                 Ok(AcousticCommand::SetSourceDirectivity(value))
@@ -538,15 +610,12 @@ impl ArtifactEditor for AcousticEditor {
             };
             return Ok(semio_plugin::built_to_component_tree(node));
         }
-        let room = doc.snapshot.scene.get("room");
-        let value = |key| room.and_then(|room| room.get(key)).and_then(DslValue::as_f64).unwrap_or_default();
-        let state = match room.and_then(|room| room.get("airAbsorption")) {
-            Some(DslValue::Bool(true)) => semio_plugin::surface_name(view.locale, "Air absorption enabled", "Luftabsorption aktiv"),
-            _ => semio_plugin::surface_name(view.locale, "Air absorption disabled", "Luftabsorption deaktiviert"),
-        };
-        let text = format!("{} × {} × {} m\n{} °C · {} % · {state}", value("width"), value("depth"), value("height"), value("temperature"), value("relativeHumidity"));
-        let node = semio_plugin::app::TextWindowKit::render(&semio_plugin::app::TextView { text, language:None }, view.locale)?;
-        Ok(semio_plugin::built_to_component_tree(node))
+        for (collection, keys) in [("sources", &room_controls::SOURCE_KEYS[..]), ("receivers", &room_controls::RECEIVER_KEYS[..])] {
+            if let Some(page) = keys.iter().position(|key| *key == body_key) {
+                return room_controls::render_points(&doc.snapshot.scene, view.locale, collection, page).map(semio_plugin::built_to_component_tree);
+            }
+        }
+        room_controls::render_room(&doc.snapshot.scene, view.locale).map(semio_plugin::built_to_component_tree)
     }
 }
 
@@ -588,14 +657,25 @@ pub fn definition() -> AppDefinition {
         .mode_def(ModeDefinition { id:"edit".into(), label:LocalizedLabel::native("Edit", "Bearbeiten"), icon_id:"pencil".into(), tools:vec![], layout_id:None, commands:vec![] })
         .default_mode_id("edit")
         .window_kind_def(WindowKindDefinition { label:LocalizedLabel::native("Room", "Raum"), ..TextWindowKit::window_kind() })
+        .window_kind_def(WindowKindDefinition { id:room_controls::SOURCE_KEYS[0].into(), body_key:room_controls::SOURCE_KEYS[0].into(), label:LocalizedLabel::native("Sources", "Quellen"), ..TextWindowKit::window_kind() })
+        .window_kind_def(WindowKindDefinition { id:room_controls::SOURCE_KEYS[1].into(), body_key:room_controls::SOURCE_KEYS[1].into(), label:LocalizedLabel::native("More sources", "Weitere Quellen"), ..TextWindowKit::window_kind() })
+        .window_kind_def(WindowKindDefinition { id:room_controls::RECEIVER_KEYS[0].into(), body_key:room_controls::RECEIVER_KEYS[0].into(), label:LocalizedLabel::native("Listeners", "Hörpositionen"), ..TextWindowKit::window_kind() })
         .window_kind_def(super::room_preview::definition())
         .window_kind_def(WindowKindDefinition { label: LocalizedLabel::native("Room decay", "Nachhall"), ..TableWindowKit::window_kind() })
         .window_kind_def(super::room_modes::definition())
         .window_kind_def(WindowKindDefinition { label: LocalizedLabel::native("Acoustic impulse preview", "Akustische Impulsvorschau"), ..MediaWindowKit::window_kind() })
         .default_layout(create_stack_layout(&[
-            super::room_preview::KEY.into(), BODY.into(), TableWindowKit::KIND_ID.into(),
+            super::room_preview::KEY.into(), BODY.into(), room_controls::SOURCE_KEYS[0].into(), room_controls::RECEIVER_KEYS[0].into(), TableWindowKit::KIND_ID.into(),
             super::room_modes::WINDOW_KEY.into(), MediaWindowKit::KIND_ID.into(),
         ], None))
+        .app_command(FIELD, LocalizedLabel::native("Edit Room Field", "Raumfeld bearbeiten"), "room", ActionKind::Mutation)
+        .command_args(FIELD, vec![
+            ActionArgDef::text("group", LocalizedLabel::native("Property group", "Eigenschaftsgruppe")).required(),
+            ActionArgDef::text("field", LocalizedLabel::native("Field", "Feld")).required(),
+            ActionArgDef::text("value", LocalizedLabel::native("Value", "Wert")).required(),
+            ActionArgDef::text("id", LocalizedLabel::native("Point or boundary ID", "Punkt- oder Grenzflächen-ID")),
+        ])
+        .action_interactive_job(FIELD, InteractiveJobClassification::Migrated)
         .app_command(TOOL, LocalizedLabel::native("Set Air Temperature", "Lufttemperatur festlegen"), "room", ActionKind::Mutation)
         .command_args(TOOL, vec![ActionArgDef::number("temperature", LocalizedLabel::native("Air temperature (°C)", "Lufttemperatur (°C)")).required().default_value(&20.0)])
         .app_command(AIR, LocalizedLabel::native("Set Air Absorption", "Luftabsorption einstellen"), "room", ActionKind::Mutation)
@@ -637,6 +717,8 @@ pub fn definition() -> AppDefinition {
         .action_interactive_job(MOVE_SOURCE, InteractiveJobClassification::Migrated)
         .action_interactive_job(MOVE_RECEIVER, InteractiveJobClassification::Migrated)
         .action_interactive_job(SOURCE_POWER, InteractiveJobClassification::Migrated)
+        .action_interactive_job(SOURCE_DIRECTIVITY, InteractiveJobClassification::Migrated)
+        .action_interactive_job(AIR, InteractiveJobClassification::Migrated)
         .action_interactive_job(DIMENSIONS, InteractiveJobClassification::Migrated)
         .action_interactive_job(ABSORPTION, InteractiveJobClassification::Migrated)
         .action_interactive_job(TOOL, InteractiveJobClassification::Migrated)
@@ -722,6 +804,55 @@ mod tests {
         assert_eq!(declared.len(), publications.len());
         for (id, contract) in declared.iter().zip(publications) { assert_eq!(*id, contract.tool_id); }
         assert_eq!(AcousticCommandJobFactory::new("s.acoustic.room@1/*#editor").keys().len(), declared.len());
+    }
+
+    #[test]
+    fn field_action_changes_only_the_named_argument() {
+        let mut args = Some(DslValue::object([
+            ("field".into(), DslValue::String("width".into())),
+            ("value".into(), DslValue::String("12.5".into())),
+            ("width".into(), DslValue::json_number(10.0)),
+            ("depth".into(), DslValue::json_number(8.0)),
+            ("height".into(), DslValue::json_number(3.0)),
+        ]));
+        let AcousticCommand::SetDimensions(value) = AcousticEditor::command_from_action(DIMENSIONS, &mut args, &mut None).unwrap() else { panic!("expected dimensions") };
+        assert_eq!((value.width, value.depth, value.height), (12.5, 8.0, 3.0));
+    }
+
+    #[test]
+    fn selection_changes_preserve_other_air_and_source_values() {
+        let air = DslValue::object([("field".into(), DslValue::String("airAbsorption".into())), ("value".into(), DslValue::String("true".into())), ("relativeHumidity".into(), DslValue::json_number(62.5))]);
+        let AcousticCommand::SetAirAbsorption(air) = AcousticEditor::command_from_action(AIR, &mut Some(air), &mut None).unwrap() else { panic!("expected air") };
+        assert_eq!(air.relative_humidity, 62.5);
+        assert!(air.air_absorption);
+        let source = DslValue::object([("field".into(), DslValue::String("directivity".into())), ("value".into(), DslValue::String("cardioid".into())), ("heading".into(), DslValue::json_number(30.0)), ("id".into(), DslValue::String("source-1".into()))]);
+        let AcousticCommand::SetSourceDirectivity(source) = AcousticEditor::command_from_action(SOURCE_DIRECTIVITY, &mut Some(source), &mut None).unwrap() else { panic!("expected source") };
+        assert_eq!(source.heading, 30.0);
+        assert_eq!(source.directivity, "cardioid");
+    }
+
+    #[test]
+    fn field_action_accepts_numeric_native_input() {
+        let args = DslValue::object([("group".into(), DslValue::String(TOOL.into())), ("field".into(), DslValue::String("temperature".into())), ("value".into(), DslValue::json_number(22.5))]);
+        let AcousticCommand::SetField(value) = AcousticEditor::command_from_action(FIELD, &mut Some(args), &mut None).unwrap() else { panic!("expected field command") };
+        assert_eq!(value.value, "22.5");
+    }
+
+    #[test]
+    fn field_edit_preserves_the_current_snapshot_not_rendered_siblings() {
+        let mut scene = super::super::wire::decode_scene(&AcousticSnapshot::default().scene).unwrap();
+        scene.room.width = 12.0;
+        let snapshot = AcousticSnapshot { revision: 3, scene: super::super::wire::encode_scene(scene) };
+        let history = HistoryView::empty();
+        let view = ArtifactView::new(&snapshot, &history);
+        let config = NoConfig::default();
+        let cfg = ConfigView { snapshot:&config, window:None };
+        let edit = set_field::SetField { group:DIMENSIONS.into(), field:"height".into(), value:"4.0".into(), id:String::new() };
+        let emitted = set_field::handle(&edit, &view, &cfg).unwrap();
+        let outcome = <AcousticMutation as protocol::ColdMutation<AcousticSnapshot>>::diff(&emitted.artifact_mutations[0], &snapshot);
+        let result = super::super::wire::decode_scene(&outcome.diff().edits[0].after.scene).unwrap();
+        assert_eq!((result.room.width, result.room.height), (12.0, 4.0));
+        assert_eq!(emitted.artifact_mutations[0].expected_revision, 3);
     }
 
     #[test]

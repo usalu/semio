@@ -17,6 +17,8 @@ import { useArchive } from "../🧭️context/🟦️.tsx";
 import { type StaffageClock } from "../⏱️clock/🟦️.ts";
 import { Button, Notice, cn } from "../🪟️chrome/🟦️.tsx";
 import { useCatalog } from "../📚️catalog/🟦️.ts";
+import { useSeasoned } from "../🌍️conditions/🪝️season/🟦️.ts";
+import { seasonTag } from "../🌍️conditions/🧬️origin/🟦️.ts";
 import { AssetVolumesGate } from "../📚️catalog/🧩️parts/⚛️gate/🟦️.tsx";
 import { isIndexedAsset } from "../📚️catalog/🧩️parts/🧱️asset.ts";
 import type { Row } from "../🔎️search/🟦️.ts";
@@ -170,13 +172,14 @@ function PreviewDrawing({ asset, clock, query, view, viewpoint, scale, language 
 }
 
 function ReadyPreview(props: { readonly asset: Asset; readonly viewpoint: Viewpoint; readonly solid?: boolean; readonly scale: number; readonly query?: EvaluationQuery; readonly className?: string; readonly compact?: boolean; readonly view?: View }): ReactElement {
-  const { asset, viewpoint, solid, scale, query, className, compact, view } = props;
+  const { viewpoint, solid, scale, query, className, compact, view } = props;
+  const { asset } = useSeasoned(props.asset);
   const { language, ambient } = useArchive();
   const dark = useDarkSurface();
   const resolution = useMemo(() => viewpoint === "axonometric" ? resolveSpatial(asset).axonometric : resolveViewpoint(asset, viewpoint, scale, language), [asset, viewpoint, scale, language]);
   if (!resolution.available) return <Notice kind="unavailable" compact plain className={cn("h-full overflow-hidden", className)} title={viewpointWord("viewpoints.unavailable", language, { view: VIEWPOINT_PHRASES[viewpoint][language] })}>{compact ? null : resolution.message[language]}</Notice>;
   return (
-    <div aria-hidden="true" inert className={cn("relative h-full min-h-0 w-full overflow-hidden", className)} data-preview={asset.id}>
+    <div aria-hidden="true" inert className={cn("relative h-full min-h-0 w-full overflow-hidden", className)} data-preview={asset.id} data-season={seasonTag(asset) || undefined}>
       <FigureBoundary resetKey={asset} fallback={(message) => <Notice kind="error" compact plain title={asset.title[language]}>{compact ? null : message}</Notice>}>
         <ViewpointGate viewpoint={viewpoint} language={language} passive>
           <PreviewDrawing asset={asset} {...(query === undefined ? {} : { query })} clock={ambient} view={view ?? surfaceView(dark, solid)} viewpoint={viewpoint} scale={scale} language={language} />

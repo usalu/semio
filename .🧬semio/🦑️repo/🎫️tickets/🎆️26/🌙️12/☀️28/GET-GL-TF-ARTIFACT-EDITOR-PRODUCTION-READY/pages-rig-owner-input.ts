@@ -8,7 +8,7 @@ type PlaybackSpec = { name: string; camera: string; duration: number };
 export async function makeRigOwnerInputs() {
   const relative = "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🎞️rig/🧪️tests/⏯️transport/rig-open.json";
   const fixture = await Bun.file(resolve(relative)).json() as { before: PlaybackSpec; after: PlaybackSpec };
-  const make = async (spec: PlaybackSpec) => {
+  const make = async (spec: PlaybackSpec, durations: readonly number[]) => {
     const io = new NodeIO();
     const document = new Document();
     const buffer = document.createBuffer();
@@ -19,10 +19,12 @@ export async function makeRigOwnerInputs() {
     const model = document.createNode(title).setMesh(document.createMesh().addPrimitive(primitive));
     const lens = document.createCamera().setType("perspective").setYFov(0.7).setZNear(0.1).setZFar(100);
     const cameraNode = document.createNode(spec.camera).setCamera(lens).setTranslation([0, 0, 5]);
-    const sampler = document.createAnimationSampler()
-      .setInput(accessor("SCALAR", [0, spec.duration])).setOutput(accessor("VEC3", [0, 0, 0, 1, 0, 0]));
-    const channel = document.createAnimationChannel().setTargetNode(model).setTargetPath("translation").setSampler(sampler);
-    document.createAnimation(spec.name).addChannel(channel).addSampler(sampler);
+    for (const duration of durations) {
+      const sampler = document.createAnimationSampler()
+        .setInput(accessor("SCALAR", [0, duration])).setOutput(accessor("VEC3", [0, 0, 0, 1, 0, 0]));
+      const channel = document.createAnimationChannel().setTargetNode(model).setTargetPath("translation").setSampler(sampler);
+      document.createAnimation(spec.name).addChannel(channel).addSampler(sampler);
+    }
     document.getRoot().setDefaultScene(document.createScene().addChild(model).addChild(cameraNode));
 
     const bytes = await io.writeBinary(document);
@@ -30,10 +32,10 @@ export async function makeRigOwnerInputs() {
     assert.equal(report.issues.numErrors, 0, JSON.stringify(report.issues.messages));
     const root = (await io.readBinary(bytes)).getRoot();
     const anim = root.listAnimations();
-    assert.deepEqual(anim.map(item => item.getName()), [spec.name]);
+    assert.deepEqual(anim.map(item => item.getName()), durations.map(() => spec.name));
     assert.deepEqual(root.listNodes().filter(node => node.getCamera()).map(node => node.getName()), [spec.camera]);
-    assert.deepEqual(Array.from(anim[0]!.listSamplers()[0]!.getInput()!.getArray()!), [0, spec.duration]);
-    return { spec, title, bytes };
+    assert.deepEqual(anim.map(item => Array.from(item.listSamplers()[0]!.getInput()!.getArray()!)), durations.map(duration => [0, duration]));
+    return { spec, title, bytes, durations };
   };
-  return Promise.all([make(fixture.before), make(fixture.after)]);
+  return Promise.all([make(fixture.before, [fixture.before.duration, fixture.before.duration * 2]), make(fixture.after, [fixture.after.duration])]);
 }

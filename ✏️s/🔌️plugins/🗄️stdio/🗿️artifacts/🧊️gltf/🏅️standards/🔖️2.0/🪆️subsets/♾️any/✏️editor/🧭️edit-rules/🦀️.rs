@@ -1,7 +1,8 @@
 //! 🧭️ The glTF editor's edit rules: which snapshot pointer raises which ONE concrete glTF mutation kind. [`RULES`] is the declarative table the stdio contract resolves (names, weights, material flags, topology mode, row insert/delete); [`resolve_special`] answers the gestures whose payload is computed from the addressed entry (binds and unbinds, extras and extensions, node transforms, reorders, moves, removals by value). An edit that no kind expresses is refused, never approximated and never replayed through a whole-document diff.
 
 use super::editing::{EditRules, EntityRule, InsertRule, RemoveRule, Selector, SnapshotEditEvent};
-use super::{kinds, Fault, GltfMutation, GltfSnapshot};
+use super::{Fault, GltfMutation, GltfSnapshot};
+use semio_s_artifact_stdio_gltf_mutations::standards::v2_0::subsets::any::schema::mutations as kinds;
 use semio_s_artifact_stdio_gltf_model::standards::v2_0::subsets::any::schema::snapshot::*;
 use semio_framework_value::{DslValue, FromValue};
 

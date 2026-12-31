@@ -11,9 +11,10 @@ import type { SeasonDocument } from "../../../../🧬️schema/🍂️season/�
 import type { Rendition } from "../../../../🧬️schema/🎭️style/🟦️.ts";
 import type { Asset, Environment } from "../../../../🧬️schema/🟦️.ts";
 import { getHouseSite } from "../../../🗂️catalog/🏠️house/🌍️context/🟦️.ts";
-import { houseFinish, houseGardenSeason, outdoorActivity, withHouseContext } from "../../../🗂️catalog/🏠️house/🌳️context/🟦️.ts";
+import { withHouseContext } from "../../../🗂️catalog/🏠️house/🌳️context/🟦️.ts";
+import { houseCalendar, houseSceneAppearance } from "../../../🗂️catalog/🏠️house/🌳️context/🏞️scene/🟦️.ts";
 import { houseWeatherNormals } from "../../../🗂️catalog/🏠️house/🌦️weather/🌍️normals/🟦️.ts";
-import { houseExteriorWeather, houseWeather } from "../../../🗂️catalog/🏠️house/🌦️weather/🟦️.ts";
+import { houseExteriorWeather } from "../../../🗂️catalog/🏠️house/🌦️weather/🟦️.ts";
 import { climateAt, dailyClimate, environmentOf } from "../../../🌍️climate/🟦️.ts";
 import { civilFileTag, climateOrdinal, validCalendar } from "../../../🌍️climate/📅️calendar/🟦️.ts";
 import { houseSun } from "../../../🌍️climate/☀️solar/🟦️.ts";
@@ -107,14 +108,10 @@ export async function seasonOf(root: string, loaded: LoadedAsset, request: Seaso
   const period = calendar === undefined ? `d${day}` : civilFileTag(calendar);
   const where = `${authoredPlace ? "site" : place.station ?? `${place.latitude}_${place.longitude}`}-${period}`;
   if (site !== undefined) {
-    const month = calendar?.month ?? new Date(Date.UTC(2001, 0, day)).getUTCMonth() + 1;
     const siteNormals = local ?? (authoredPlace ? normals : climateAt(climate.stations, site.longitude, site.latitude, site.elevationM));
     const actual = dailyClimate(siteNormals, houseExteriorWeather(weather), day);
-    const outside = houseWeather(weather, actual[day - 1]);
-    const garden = houseGardenSeason(site, day, { normal: dailyClimate(siteNormals), actual });
-    const daylight = calendar === undefined || (houseSun(site, calendar)?.elevation ?? -90) > 0;
-    const finish = houseFinish(outside);
-    const asset = withHouseContext(loaded.asset, month, outdoorActivity(month, calendar?.hour ?? 12, outside, daylight), finish, garden, outside.snowM);
+    const { month, staffage, finish, garden, snowM } = houseSceneAppearance(site, houseCalendar(day, calendar), weather, { normal: dailyClimate(siteNormals), actual });
+    const asset = withHouseContext(loaded.asset, month, staffage, finish, garden, snowM);
     return { asset, ...(rendition && { rendition }), environment, tag: `${where}-${finish}` };
   }
   const folder = join(loaded.path, "..");

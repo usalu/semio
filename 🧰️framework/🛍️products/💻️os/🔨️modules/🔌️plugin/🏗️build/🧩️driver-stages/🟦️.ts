@@ -216,7 +216,7 @@ export async function captureComponentRunSourceV1(repoRoot:string,options:Readon
  const owners=componentDescriptorCargoOwnersV1(repoRoot,mode,options.pluginIds.size>0,cargo);
  await prepareComponentOwnersV1(repoRoot,livePlan,options.invocation,environment,options.control,owners);
  const {step,owner}=snapshotStepOwnerV1(environment),extra=owners.map(row=>relative(repoRoot,row.manifest).split(sep).join("/"));
- const root=await captureRepositoryComponentSnapshotV1(repoRoot,mode,{invocation:options.invocation,control:options.control,environment},{onEvent:text=>say("[snapshot] "+text),...step!==undefined&&owner!==undefined?{step,owner}:{}},componentSnapshotLockSettlementV1(repoRoot,options.pluginIds,mode,livePlan,extra,cause=>say("[snapshot] cargo-lock-scope: "+cause)));
+ const root=await captureRepositoryComponentSnapshotV1(repoRoot,mode,{invocation:options.invocation,control:options.control,environment},{onEvent:text=>say("[snapshot] "+text),onProgress:event=>say("[snapshot] "+event.text),...step!==undefined&&owner!==undefined?{step,owner}:{}},componentSnapshotLockSettlementV1(repoRoot,options.pluginIds,mode,livePlan,extra,cause=>say("[snapshot] cargo-lock-scope: "+cause)));
  const source=await holdRunSourceV1(root,repoRoot);
  say(`[snapshot] run source ${source.root} digest ${source.digest}`);
  return source;
@@ -267,6 +267,18 @@ function componentCompilerWorkspaceV1(invocation:ScriptInvocation,control:Compil
   return repoRoot;
 }
 
+/** 🧹️ Retires completed, unheld descriptor handoffs before an ordinary release needs compiler space. */
+async function collectOrdinaryDescriptorHandoffsV1(repoRoot:string,invocation:ScriptInvocation,control:CompilerAdmissionControl,report:(line:string)=>void):Promise<void>{
+ checkResourceLeaseControl(control);
+ try{
+  const leases=machinePathV1(repoRoot,".cache/b/l/m/data");
+  await withRepositoryCacheStoreV1(repoRoot,"products",invocation,control,async(store,phase)=>{
+   await store.recheck();
+   try{await collectDescriptorEmitterReleaseHandoffsV1(store.root,leases,phase);}finally{await store.recheck();}
+  });
+ }catch(error){checkResourceLeaseControl(control);report("[descriptor-emitter-handoff] collection unavailable: "+String(error instanceof Error?error.message:error));}
+}
+
 /** 🏪️ Runs one build driver over `plan` inside the repository's charged compiler store of `mode`, the one owner every component driver run goes through:
  * the store issues the native storage reservation, the configured Source boundary, the Cargo home, target and build directories and the stage cache root,
  * and the bounded registry custody of every pass manifest is held under the caller's own network grant BEFORE the compiler writer custody is taken, so the
@@ -295,6 +307,7 @@ async function runRepositoryComponentDriverRootedV1(repoRoot: string, sourceRoot
   if(options.retainedFactoryClaim&&!factoryGroups.length)throw Error("Exact retained factory roster required");
   const factoryEmissions=new Map<string,Readonly<{jsonBytes:Uint8Array;packBytes:Uint8Array}>>(),factories=new Map<string,FactoryMemberV1>(),completedFactories=new Map<string,Readonly<{component:string;package:string;cratePath:string;apps:readonly string[];modelGeneration:string;browserPath:string;byteReceiptPath:string}>>();
   for(const group of factoryGroups)for(const shard of group.shards){const manifest=resolve(repoRoot,shard.manifest),target=targets.find(row=>resolve(repoRoot,row.cratePath,"Cargo.toml")===manifest&&row.packageName===shard.package);if(!target||factories.has(manifest))throw Error("The driver must include each held factory exactly once");factories.set(manifest,{group,shard});}
+  if(mode==="release"&&!options.releaseEmitter)await collectOrdinaryDescriptorHandoffsV1(repoRoot,options.invocation,options.control,options.log??console.log);
   let selectedEmitterPin=options.emitterPin;
   if(selectedEmitterPin){
    if(mode!=="prototype"||options.emitterHeld||options.releaseEmitter||planEmitterJobV1(repoRoot,plan))throw Error("Published descriptor emitter selection requires an independent prototype component build");

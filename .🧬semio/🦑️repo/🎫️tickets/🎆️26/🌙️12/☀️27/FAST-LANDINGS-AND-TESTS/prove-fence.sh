@@ -11,6 +11,7 @@ G="$D/🧾️generation/🧪️tests/🟦️.ts"; P="$D/💾️storage/🧪️te
 case "$1" in
  red) "$O/../FIT-EVERY-BUILD-STEP-TO-SMALL-WORKERS/no-write-to-live.sh" python3 -I "$O/join-stages.py" fence-and-sentence-red-CHECK-stage fence-red-CHECK-ONLY-stage sentence-CHECK-ONLY-stage || exit 6; S="$HOME/.local/share/semio/fence-and-sentence-red-CHECK-stage"; set -- "$G" "$P/🔁️reuse/🟦️.ts" "$B/🌐️remote-execution/🧪️tests/🏷️refusal-cause/🗣️sentence.test.ts";;
  green) S="$HOME/.local/share/semio/producer-knows-the-fence-stage"; set -- "$G" "$P/🔁️reuse/🟦️.ts" "$W" "$P/📋️ready/🟦️.ts" "$P/📦️complete/🟦️.ts";;
+ producers) S="$HOME/.local/share/semio/producer-knows-the-fence-stage"; set -- "$P/🔁️reuse/🟦️.ts" "$P/📋️ready/🟦️.ts" "$P/📦️complete/🟦️.ts";;
  *) exit 2;; esac
 python3 -I "/Users/ueli/Documents/semio/.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/EVERY-WORKER-READY-AND-SELF-HEALING/overlay-holds-stage.py" "$S" timeout --signal=TERM 2580 repo stage test "$S" --language=en -- "$@"
 r=$?; echo "prove-fence exit $r $(date +%H:%M:%S)"; exit $r

@@ -8,7 +8,7 @@
     "src/selected.ts": "export const selected = true;\n",
     "🖥️renderer/🧊️wgpu.ts": "export { absentUnused } from \"../src/unused.ts\";\n",
     "src/unused.ts": "export const unused = true;\n",
-    "src/commonjs-entry.ts": "import authored from \"./authored.cjs\";\nexport const message = authored.message;\n",
+    "src/commonjs-entry.ts": "import authored, { message } from \"./authored.cjs\";\nexport const result = [authored.message, message];\n",
     "src/authored.cjs": "module.exports = { message: \"canvas runtime assets\" };\n",
     "src/worker-entry.ts": "new Worker(new URL(\"./worker.ts\", import.meta.url), { type: \"module\" });\n// new Worker(new URL(\"./ignored.ts\", import.meta.url));\n",
     "src/worker.ts": "import \"./worker-dependency.ts\";\n"

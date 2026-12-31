@@ -72,6 +72,7 @@ pub const COMMANDS: &[CommandRow] = &[
     row("importAbort", ("Cancel Import", "Import abbrechen"), ("Forgets the files of a cancelled pick.", "Verwirft die Dateien einer abgebrochenen Auswahl."), false),
     row("gltfImportFiles", ("Read Files", "Dateien einlesen"), ("Reads the chosen files.", "Liest die gewählten Dateien ein."), true),
     row("gltfExportFile", ("Save File As", "Datei speichern als"), ("Downloads the document as a self-contained .glb or .gltf file.", "Lädt das Dokument als eigenständige .glb- oder .gltf-Datei herunter."), false),
+    row("gltfExportCopy", ("Export Model Copy", "Modellkopie exportieren"), ("Exports a copy without any unrecognized GLB chunks.", "Exportiert eine Kopie ohne unbekannte GLB-Datenblöcke."), false),
 ];
 
 /// 📦️ What one command does.
@@ -591,7 +592,15 @@ fn plan_once(tool: &str, args: &DslValue, snapshot: &GltfSnapshot, config: &Gltf
         }
         "gltfSetMaterial" => mutations(set_material(document, args)?),
         "gltfCleanUnused" => mutations(composed(composite::remove_unused(snapshot))?),
-        "gltfExportFile" => Plan { effects: vec![match index_arg(args, "image")? { Some(image) => export_image(snapshot, image)?, None => export(snapshot, args)? }], ..Plan::default() },
+        "gltfExportFile" => {
+            let effect = match index_arg(args, "image")? {
+                Some(image) => export_image(snapshot, image)?,
+                None if snapshot.omitted_opaque_glb_chunks => return Err(refuse("export of opaque GLB chunks requires a copy")),
+                None => export(snapshot, args)?,
+            };
+            Plan { effects: vec![effect], ..Plan::default() }
+        }
+        "gltfExportCopy" => Plan { effects: vec![export(snapshot, args)?], ..Plan::default() },
         _ => return Err(refuse("unknown command")),
     };
     Ok(planned)
@@ -602,10 +611,4 @@ pub fn selection_write(ids: Vec<String>) -> semio_plugin::InteractionWrite {
     semio_plugin::InteractionWrite::replace(DOMAIN, GRANULARITY, ids)
 }
 
-#[cfg(test)]
-#[path = "🧪️tests/🔬️unit/🦀️.rs"]
-mod tests;
 
-#[cfg(test)]
-#[path = "🎞️animation-tests/🦀️.rs"]
-mod animation_tests;

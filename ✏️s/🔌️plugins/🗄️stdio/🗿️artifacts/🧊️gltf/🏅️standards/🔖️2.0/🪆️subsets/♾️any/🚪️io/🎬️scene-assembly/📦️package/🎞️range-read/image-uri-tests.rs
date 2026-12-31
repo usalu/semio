@@ -41,7 +41,7 @@ fn paged_original_images_match_neutral_uri_under_exact_denial(){
 #[test]
 fn cancelled_page_offer_and_refused_length_retire_without_handoff(){
  let bytes=vec![42u8;5000];let source=snapshot_for(&bytes);let(d,w)=PackageImageUri::birth_demand();let mut uri=effect_fixture::with_effect(exact(d),w,&mut None,|e|PackageImageUri::new(&source,0,bytes.len(),None,1<<20,e)).unwrap().unwrap().0;
- while uri.pending==0{let(d,w)=uri.next_demand(&source,None,512,1<<20).unwrap().unwrap();effect_fixture::with_effect(exact(d),w,&mut None,|e|uri.advance(&source,None,e)).unwrap().unwrap()}close_image(&mut uri);
+ while uri.pending==0{let(d,w)=uri.next_demand(&source,None,512,1<<20).unwrap().unwrap();effect_fixture::with_effect(exact(d),w,&mut None,|e|uri.advance(&source,None,e)).unwrap().unwrap();}close_image(&mut uri);
  let mut refused=effect_fixture::with_effect(exact(d),w,&mut None,|e|PackageImageUri::new(&source,0,bytes.len(),None,1,e)).unwrap().unwrap().0;
  let mut saw_error=false;for _ in 0..100_000{let(d,w)=refused.next_demand(&source,None,512,1<<20).unwrap().unwrap();if effect_fixture::with_effect(exact(d),w,&mut None,|e|refused.advance(&source,None,e)).is_err(){saw_error=true;break}}assert!(saw_error&&refused.output.is_none());close_image(&mut refused);close_source(source);
 }

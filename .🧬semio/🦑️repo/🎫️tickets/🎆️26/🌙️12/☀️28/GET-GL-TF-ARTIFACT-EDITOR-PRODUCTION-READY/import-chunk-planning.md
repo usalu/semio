@@ -1,0 +1,7 @@
+# Browser import chunk planning
+
+The bounded file sender plans UTF-8 byte boundaries over the original string and slices one payload when sending each chunk. Planning yields through the existing host continuation scheduler and checks cancellation before the next scan. The shared 32 KiB wire ceiling, exact chunk counts, ordered reservations and final reassembly stay the same.
+
+Chromium measured 18.4–19.5 ms total planning and a 0.6–0.7 ms longest scan on a 24 MiB data URL. On an 8 MiB mixed script it measured 8.2–8.3 ms total with scans of at most 1.2 ms. The previous synchronous mixed-script splitter measured 113.6–149.4 ms in one uninterrupted pass. The profile checks exact text reassembly and every UTF-8 chunk against TextEncoder. These measurements cover planning and materializing the chunks. They exclude native decoding and actor dispatch.
+
+The kernel contract passed seven effect shapes, nine chunk cases and three argument cases with the independent Node Buffer byte-length oracle. The media tests passed 20 cases, including cancelling a large text import before it dispatches any bytes. Current-worktree verification found two definitions of the same file-set limit export. The surviving helper shares the manifest command lookup and byte limit with drop and requires a nonempty document list. After consolidation, 57 intake, 22 folder and 26 drop-port tests passed. The new port test covers a mode-level command, an unrelated command, absent or empty document options, and a fractional size limit.

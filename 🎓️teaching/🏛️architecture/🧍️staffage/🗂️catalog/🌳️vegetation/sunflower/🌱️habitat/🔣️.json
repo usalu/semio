@@ -1,0 +1,634 @@
+{
+  "$schema": "../../../../🧬️schema/🌱️habitat/🔣️.json",
+  "version": "semio.staffage-habitat/v1",
+  "habitat": {
+    "asset": "sunflower",
+    "species": "Helianthus annuus L.",
+    "family": "Asteraceae",
+    "habit": "annual",
+    "origin": {
+      "en": "Native to the southwestern United States and Mexico, introduced across much of North America; grown as an oil and ornamental crop in all warm-summer regions.",
+      "de": "Heimisch im Südwesten der USA und in Mexiko, in weiten Teilen Nordamerikas eingeführt; als Öl- und Zierpflanze in allen Regionen mit warmem Sommer angebaut."
+    },
+    "climate": {
+      "hardinessC": -45.6,
+      "chillDays": 0,
+      "coldestMonthC": 30,
+      "warmthK": 1300,
+      "warmestMonthC": [
+        17,
+        36.0
+      ],
+      "precipitationMm": [
+        350,
+        1500
+      ],
+      "limitC": -3
+    },
+    "site": {
+      "light": "full-sun",
+      "moisture": "fresh",
+      "soil": {
+        "en": "Deep, well-drained, nutrient-rich loam",
+        "de": "Tiefgründiger, durchlässiger, nährstoffreicher Lehm"
+      },
+      "ph": [
+        6.0,
+        7.8
+      ],
+      "elevationM": [
+        0,
+        2500
+      ],
+      "spacingM": 0.4,
+      "notes": {
+        "en": "Heads of this tall form need shelter from strong wind; rotate the crop every four years.",
+        "de": "Die Köpfe dieser hohen Form brauchen Windschutz; Anbaupause von vier Jahren einhalten."
+      }
+    },
+    "regions": [
+      {
+        "id": "native-southwest-mexico",
+        "title": {
+          "en": "Southwestern United States and Mexico",
+          "de": "Südwesten der USA und Mexiko"
+        },
+        "kind": "native",
+        "ring": [
+          [
+            -124.0,
+            42.0
+          ],
+          [
+            -114.0,
+            42.0
+          ],
+          [
+            -109.0,
+            37.0
+          ],
+          [
+            -109.0,
+            31.5
+          ],
+          [
+            -104.0,
+            29.5
+          ],
+          [
+            -99.0,
+            26.0
+          ],
+          [
+            -97.0,
+            22.0
+          ],
+          [
+            -96.0,
+            18.0
+          ],
+          [
+            -101.0,
+            17.0
+          ],
+          [
+            -106.0,
+            21.0
+          ],
+          [
+            -110.0,
+            23.0
+          ],
+          [
+            -116.0,
+            30.0
+          ],
+          [
+            -121.0,
+            35.0
+          ]
+        ]
+      },
+      {
+        "id": "cultivated-north-america",
+        "title": {
+          "en": "Plains and eastern North America",
+          "de": "Prärien und östliches Nordamerika"
+        },
+        "kind": "cultivated",
+        "ring": [
+          [
+            -108.0,
+            32.0
+          ],
+          [
+            -97.0,
+            27.0
+          ],
+          [
+            -82.0,
+            28.0
+          ],
+          [
+            -75.0,
+            36.0
+          ],
+          [
+            -70.0,
+            44.0
+          ],
+          [
+            -83.0,
+            46.0
+          ],
+          [
+            -97.0,
+            49.0
+          ],
+          [
+            -110.0,
+            49.0
+          ]
+        ]
+      },
+      {
+        "id": "cultivated-europe",
+        "title": {
+          "en": "Europe",
+          "de": "Europa"
+        },
+        "kind": "cultivated",
+        "ring": [
+          [
+            -9.0,
+            37.0
+          ],
+          [
+            -9.0,
+            44.0
+          ],
+          [
+            -2.0,
+            49.0
+          ],
+          [
+            -5.0,
+            58.0
+          ],
+          [
+            8.0,
+            58.0
+          ],
+          [
+            18.0,
+            60.0
+          ],
+          [
+            30.0,
+            60.0
+          ],
+          [
+            40.0,
+            52.0
+          ],
+          [
+            40.0,
+            46.0
+          ],
+          [
+            28.0,
+            42.0
+          ],
+          [
+            22.0,
+            37.0
+          ],
+          [
+            12.0,
+            38.0
+          ],
+          [
+            3.0,
+            42.0
+          ],
+          [
+            -2.0,
+            36.0
+          ]
+        ]
+      },
+      {
+        "id": "cultivated-pampas",
+        "title": {
+          "en": "Argentina",
+          "de": "Argentinien"
+        },
+        "kind": "cultivated",
+        "ring": [
+          [
+            -66.0,
+            -40.0
+          ],
+          [
+            -57.0,
+            -38.0
+          ],
+          [
+            -54.0,
+            -30.0
+          ],
+          [
+            -60.0,
+            -26.0
+          ],
+          [
+            -66.0,
+            -30.0
+          ]
+        ]
+      },
+      {
+        "id": "cultivated-asia",
+        "title": {
+          "en": "Northern China and Central Asia",
+          "de": "Nordchina und Zentralasien"
+        },
+        "kind": "cultivated",
+        "ring": [
+          [
+            55.0,
+            40.0
+          ],
+          [
+            80.0,
+            42.0
+          ],
+          [
+            105.0,
+            35.0
+          ],
+          [
+            120.0,
+            35.0
+          ],
+          [
+            130.0,
+            45.0
+          ],
+          [
+            120.0,
+            50.0
+          ],
+          [
+            80.0,
+            54.0
+          ],
+          [
+            55.0,
+            52.0
+          ]
+        ]
+      }
+    ],
+    "indoor": false,
+    "planting": [
+      {
+        "id": "seed",
+        "title": {
+          "en": "Direct sowing",
+          "de": "Direktsaat"
+        },
+        "meanC": [
+          10,
+          24
+        ],
+        "depthM": 0.04,
+        "stages": [
+          "stubble"
+        ]
+      },
+      {
+        "id": "container",
+        "title": {
+          "en": "Pre-grown pot plant",
+          "de": "Vorgezogene Topfpflanze"
+        },
+        "meanC": [
+          13,
+          26
+        ],
+        "depthM": 0.1,
+        "stages": [
+          "seedling",
+          "growing"
+        ]
+      }
+    ],
+    "calendar": [
+      {
+        "id": "stubble",
+        "title": {
+          "en": "Stubble and bare ridge",
+          "de": "Stoppeln und kahler Damm"
+        },
+        "description": {
+          "en": "Only the hilled soil ridge with three cut, grey-brown hollow stem stubs 10 to 20 cm high and scattered dry leaf litter and seed husks.",
+          "de": "Nur der angehäufelte Erddamm mit drei abgeschnittenen, graubraunen, hohlen Stängelstümpfen von 10 bis 20 cm sowie verstreutem trockenem Laub und Samenschalen."
+        },
+        "all": [
+          {
+            "kind": "after",
+            "since": "ripe-dry",
+            "days": 75
+          }
+        ],
+        "latest": [
+          {
+            "kind": "day-length",
+            "when": "below",
+            "hours": 10
+          }
+        ]
+      },
+      {
+        "id": "seedling",
+        "title": {
+          "en": "Seedlings",
+          "de": "Keimlinge"
+        },
+        "description": {
+          "en": "Plants 10 to 20 cm high: two fleshy oval cotyledons 3 cm long and two to four small bright-green hairy true leaves on a thin stem.",
+          "de": "Pflanzen von 10 bis 20 cm: zwei fleischige ovale Keimblätter von 3 cm und zwei bis vier kleine, hellgrüne, behaarte Laubblätter an dünnem Stängel."
+        },
+        "all": [
+          {
+            "kind": "day-length",
+            "when": "above",
+            "hours": 12.5
+          },
+          {
+            "kind": "mean",
+            "when": "above",
+            "valueC": 12
+          },
+          {
+            "kind": "after",
+            "since": "stubble",
+            "days": 120
+          }
+        ],
+        "latest": [
+          {
+            "kind": "mean",
+            "when": "above",
+            "valueC": 13
+          },
+          {
+            "kind": "after",
+            "since": "stubble",
+            "days": 150
+          }
+        ]
+      },
+      {
+        "id": "growing",
+        "title": {
+          "en": "Leafy growth",
+          "de": "Blattwachstum"
+        },
+        "description": {
+          "en": "Stems 0.6 to 1.2 m, green and bristly, with eight to twelve fresh heart-shaped leaves 10 to 25 cm long; no bud visible yet.",
+          "de": "Stängel 0,6 bis 1,2 m, grün und borstig, mit acht bis zwölf frischen herzförmigen Blättern von 10 bis 25 cm; noch keine Knospe sichtbar."
+        },
+        "all": [
+          {
+            "kind": "warmth",
+            "since": "seedling",
+            "baseC": 6.7,
+            "sumK": 250
+          }
+        ],
+        "latest": [
+          {
+            "kind": "day-length",
+            "when": "below",
+            "hours": 11.0
+          },
+          {
+            "kind": "after",
+            "since": "seedling",
+            "days": 140
+          }
+        ]
+      },
+      {
+        "id": "budding",
+        "title": {
+          "en": "Bud stage",
+          "de": "Knospenstadium"
+        },
+        "description": {
+          "en": "Stems about 2 m with all leaves; each ends in an upright, closed green head 6 to 10 cm across wrapped in pointed bracts, turned to the sun.",
+          "de": "Stängel etwa 2 m mit allen Blättern; jeder endet in einem aufrechten, geschlossenen grünen Kopf von 6 bis 10 cm mit spitzen Hüllblättern, zur Sonne gewandt."
+        },
+        "all": [
+          {
+            "kind": "warmth",
+            "since": "seedling",
+            "baseC": 6.7,
+            "sumK": 500
+          }
+        ],
+        "latest": [
+          {
+            "kind": "day-length",
+            "when": "below",
+            "hours": 11.0
+          },
+          {
+            "kind": "after",
+            "since": "seedling",
+            "days": 140
+          }
+        ]
+      },
+      {
+        "id": "flowering",
+        "title": {
+          "en": "Flowering",
+          "de": "Blüte"
+        },
+        "description": {
+          "en": "Full height 2.5 m; nodding heads up to 34 cm with golden-yellow ray florets 6 to 9 cm long around a dark brown disc, facing east; leaves dark green.",
+          "de": "Volle Höhe 2,5 m; nickende Köpfe bis 34 cm mit goldgelben, 6 bis 9 cm langen Zungenblüten um eine dunkelbraune Scheibe, nach Osten gewandt; Blätter dunkelgrün."
+        },
+        "all": [
+          {
+            "kind": "warmth",
+            "since": "seedling",
+            "baseC": 6.7,
+            "sumK": 800
+          }
+        ],
+        "latest": [
+          {
+            "kind": "day-length",
+            "when": "below",
+            "hours": 11.0
+          },
+          {
+            "kind": "after",
+            "since": "seedling",
+            "days": 140
+          }
+        ]
+      },
+      {
+        "id": "seed-filling",
+        "title": {
+          "en": "Seed filling",
+          "de": "Kornfüllung"
+        },
+        "description": {
+          "en": "Rays wilted to brown tatters; heavy heads bent downwards, back pale yellow with green bracts, disc packed with grey-striped seeds; lower leaves yellow.",
+          "de": "Zungenblüten zu braunen Fetzen verwelkt; schwere Köpfe nach unten geneigt, Rückseite blassgelb mit grünen Hüllblättern, Scheibe voller grau gestreifter Kerne; untere Blätter gelb."
+        },
+        "all": [
+          {
+            "kind": "warmth",
+            "since": "seedling",
+            "baseC": 6.7,
+            "sumK": 1050
+          }
+        ],
+        "latest": [
+          {
+            "kind": "day-length",
+            "when": "below",
+            "hours": 11.0
+          },
+          {
+            "kind": "after",
+            "since": "seedling",
+            "days": 140
+          }
+        ]
+      },
+      {
+        "id": "ripe-dry",
+        "title": {
+          "en": "Ripe and dry",
+          "de": "Reif und trocken"
+        },
+        "description": {
+          "en": "Whole plant dry: tan to dark brown stems, shrivelled brown leaves hanging, heads brown and fully drooping with dark seeds, partly pecked out by birds.",
+          "de": "Ganze Pflanze dürr: hell- bis dunkelbraune Stängel, verschrumpelte braune Blätter, braune, ganz herabhängende Köpfe mit dunklen Kernen, teils von Vögeln ausgepickt."
+        },
+        "all": [
+          {
+            "kind": "warmth",
+            "since": "seedling",
+            "baseC": 6.7,
+            "sumK": 1490
+          }
+        ],
+        "latest": [
+          {
+            "kind": "day-length",
+            "when": "below",
+            "hours": 11
+          }
+        ]
+      }
+    ],
+    "authored": "flowering",
+    "steady": "flowering",
+    "observations": [
+      {
+        "station": "frankfurt-am-main",
+        "stage": "seedling",
+        "from": 91,
+        "to": 151,
+        "reference": "lko-sunflower"
+      },
+      {
+        "station": "frankfurt-am-main",
+        "stage": "flowering",
+        "from": 152,
+        "to": 273,
+        "reference": "pladias"
+      },
+      {
+        "station": "zurich",
+        "stage": "flowering",
+        "from": 152,
+        "to": 273,
+        "reference": "pladias"
+      },
+      {
+        "station": "frankfurt-am-main",
+        "stage": "ripe-dry",
+        "from": 244,
+        "to": 304,
+        "reference": "pfaf-helianthus-annuus"
+      }
+    ],
+    "source": "literature",
+    "estimates": [
+      "climate.chillDays",
+      "climate.warmthK",
+      "climate.warmestMonthC",
+      "climate.precipitationMm",
+      "climate.limitC",
+      "site.moisture",
+      "site.soil",
+      "site.elevationM",
+      "site.spacingM",
+      "site.notes",
+      "regions.cultivated-north-america",
+      "regions.cultivated-europe",
+      "regions.cultivated-pampas",
+      "regions.cultivated-asia",
+      "planting",
+      "calendar",
+      "climate.coldestMonthC"
+    ],
+    "references": [
+      {
+        "id": "ncsu-helianthus-annuus",
+        "citation": "North Carolina Extension Gardener Plant Toolbox: Helianthus annuus.",
+        "url": "https://plants.ces.ncsu.edu/plants/helianthus-annuus/"
+      },
+      {
+        "id": "pladias",
+        "citation": "Pladias, Database of the Czech Flora and Vegetation: Helianthus annuus, flowering period June to September.",
+        "url": "https://pladias.cz/en/taxon/data/Helianthus%20annuus"
+      },
+      {
+        "id": "lko-sunflower",
+        "citation": "Landwirtschaftskammer Österreich (lko.at): Bio-Sonnenblume (Helianthus annuus), sowing from early April at 7 to 8 °C soil temperature.",
+        "url": "https://cms2.lko.at/bio-sonnenblume-helianthus-annuus+2400+3413450"
+      },
+      {
+        "id": "ndsu-sunflower",
+        "citation": "North Dakota State University Extension: Sunflower production guide (growth stages and growing degree days, base 44 °F).",
+        "url": "https://www.ndsu.edu/agriculture/extension/publications/sunflower-production-guide"
+      },
+      {
+        "id": "pfaf-helianthus-annuus",
+        "citation": "Plants For A Future: Helianthus annuus. Hardiness: USDA zones 2 to 11 (an annual: the limit only bounds perennation in the data).",
+        "url": "https://pfaf.org/user/Plant.aspx?LatinName=Helianthus+annuus"
+      },
+      {
+        "id": "ferns-helianthus-annuus",
+        "citation": "Useful Temperate Plants (Ken Fern), citing FAO EcoCrop and others: Helianthus annuus",
+        "url": "https://temperate.theferns.info/plant/Helianthus+annuus"
+      },
+      {
+        "id": "fao-iraq",
+        "citation": "FAO country pasture profile: Iraq",
+        "url": "https://www.fao.org/4/Y9870E/y9870e07.htm"
+      }
+    ]
+  }
+}

@@ -1,0 +1,130 @@
+[
+  {
+    "name": "completed exact subset",
+    "state": "finished",
+    "exitCode": 0,
+    "result": "exact",
+    "entries": [
+      [
+        "s/Cargo.lock",
+        "write"
+      ],
+      [
+        "retired/Cargo.lock",
+        "delete"
+      ]
+    ],
+    "valid": true
+  },
+  {
+    "name": "unchanged selected locks omitted",
+    "state": "finished",
+    "exitCode": 0,
+    "result": "exact",
+    "entries": [],
+    "valid": true
+  },
+  {
+    "name": "error after publishing",
+    "state": "finished",
+    "exitCode": 1,
+    "result": "exact",
+    "entries": [],
+    "valid": false
+  },
+  {
+    "name": "abandoned owner",
+    "state": "abandoned",
+    "exitCode": null,
+    "result": "exact",
+    "entries": [],
+    "valid": false
+  },
+  {
+    "name": "field replaced by another batch",
+    "state": "finished",
+    "exitCode": 0,
+    "result": "different",
+    "entries": [],
+    "valid": false
+  },
+  {
+    "name": "unexpected lock path",
+    "state": "finished",
+    "exitCode": 0,
+    "result": "exact",
+    "entries": [
+      [
+        "other/Cargo.lock",
+        "write"
+      ]
+    ],
+    "valid": false
+  },
+  {
+    "name": "operation disagrees with workspace plan",
+    "state": "finished",
+    "exitCode": 0,
+    "result": "exact",
+    "entries": [
+      [
+        "retired/Cargo.lock",
+        "write"
+      ]
+    ],
+    "valid": false
+  },
+  {
+    "name": "duplicate custody across slices",
+    "state": "finished",
+    "exitCode": 0,
+    "result": "exact",
+    "entries": [
+      [
+        "s/Cargo.lock",
+        "write"
+      ],
+      [
+        "s/Cargo.lock",
+        "write"
+      ]
+    ],
+    "valid": false
+  },
+  {
+    "name": "repo record truncation",
+    "state": "finished",
+    "exitCode": 0,
+    "result": "exact",
+    "entries": [
+      [
+        "s/Cargo.lock",
+        "write"
+      ],
+      [
+        "retired/Cargo.lock",
+        "delete"
+      ]
+    ],
+    "valid": true,
+    "record": "short"
+  },
+  {
+    "name": "record and full log disagree",
+    "state": "finished",
+    "exitCode": 0,
+    "result": "exact",
+    "entries": [
+      [
+        "s/Cargo.lock",
+        "write"
+      ],
+      [
+        "retired/Cargo.lock",
+        "delete"
+      ]
+    ],
+    "valid": false,
+    "record": "different"
+  }
+]

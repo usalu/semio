@@ -91,7 +91,12 @@ pub fn handle_viewed(payload: &ImportModelFile, doc: &ArtifactView<'_, Remodelin
         };
         emit.effects.push(notify(label.fill(&[("name", &payload.name)]).into_string()));
         if imported.kind == ImportedKind::Surface {
-            emit.effects.push(notify(labels.model_size_notice.fill(&[("name", &payload.name), ("size", &model_size(&imported.scene))]).into_string()));
+            let size = model_size(&imported.scene);
+            let notice = match imported.unit {
+                Some(unit) => if unit.stated { labels.model_unit_stated } else { labels.model_unit_assumed }.fill(&[("name", &payload.name), ("size", &size), ("unit", unit.symbol)]),
+                None => labels.model_size_notice.fill(&[("name", &payload.name), ("size", &size)]),
+            };
+            emit.effects.push(notify(notice.into_string()));
         }
         if !imported.skipped.is_empty() {
             let entities = imported.skipped.iter().map(|(kind, count)| format!("{count} {kind}")).collect::<Vec<_>>().join(", ");

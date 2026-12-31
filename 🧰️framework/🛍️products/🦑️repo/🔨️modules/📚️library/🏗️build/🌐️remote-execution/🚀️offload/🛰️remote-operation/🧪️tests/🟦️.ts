@@ -602,17 +602,17 @@ test("named remote operations decline before opening a session when setup author
  expect(missing.kind).toBe("refuse");
 });
 
-test("Cargo build and check inherit the worker's own reservation",async()=>{
+test("Cargo build, Cargo check and the type check inherit the worker's own reservation",async()=>{
  const {checkoutRunEnvironmentV1}=await import("../../🔬️checkout-test/👷️worker/🟦️.ts");
  const localReservation={SEMIO_HOST_CAPACITY_GRANT:"local-fleet-reservation",SEMIO_HOST_CAPACITY_PLAN:"local-fleet-plan"};
  const sql=new Database(":memory:");
  try{
   for(const row of cargoWorkerReservation){
-   const begun=await workerOf({capabilities:["tools","cargo"]}).begin(request({operation:{id:row.operation,arguments:row.arguments}}) as never,signal);
+   const begun=await workerOf({capabilities:["tools","cargo","typecheck"]}).begin(request({operation:{id:row.operation,arguments:row.arguments}}) as never,signal);
    expect(begun.kind,JSON.stringify(begun)).toBe("run");
    if(begun.kind!=="run")throw Error(JSON.stringify(begun));
    try{
-    const independent=sql.query("select ?1 in ('cargo build', 'cargo check') as inherits").get(row.operation);
+    const independent=sql.query("select ?1 in ('cargo build', 'cargo check', 'typecheck') as inherits").get(row.operation);
     expect(independent).toEqual({inherits:Number(row.inherits)});
     expect(checkoutRunEnvironmentV1(begun,localReservation).SEMIO_HOST_CAPACITY_GRANT).toBe(row.inherits?localReservation.SEMIO_HOST_CAPACITY_GRANT:undefined);
     expect(checkoutRunEnvironmentV1(begun,undefined).SEMIO_HOST_CAPACITY_GRANT).toBeUndefined();

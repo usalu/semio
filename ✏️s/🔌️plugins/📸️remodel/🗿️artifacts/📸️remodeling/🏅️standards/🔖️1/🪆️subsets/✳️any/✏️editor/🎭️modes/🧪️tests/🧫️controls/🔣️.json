@@ -14,7 +14,7 @@
   },
   {
     "locale": "de", "play": "Abspielen", "pause": "Anhalten",
-    "stream": "Stream",
+    "stream": "Datenstrom",
     "frame": "Bild",
     "table": "Berichtstabelle",
     "tables": [

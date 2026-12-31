@@ -3,6 +3,10 @@
 //! Members of tier-1 crates are methods of their component struct with the lower components as parameters; use-case members stay `impl ShellState` and address the components as `self.<component>.<field>`; a private item that crossed a module boundary was widened to `pub(super)`.
 
 use super::*;
+use semio_renderer_wgpu_shell_docs::FRAMEWORK_TOOL_PANEL_TAB_PREFIX;
+
+/// 🛠️ Identifies the Tool category shared by the dock and the mobile sheet.
+pub const FRAMEWORK_CATEGORY_TOOL_ID: &str = "framework.category.tool";
 
 //#region ShellLifecycle
 //#region 🧭️PanelAnchorModel
@@ -58,8 +62,9 @@ impl ShellDock {
     pub fn default_path(&self, anchor: PanelAnchor) -> Vec<String> {
         let mut path = Vec::new();
         let mut nodes = self.tabs(anchor);
-        while let Some(node) = nodes.first() {
+        while let Some(node) = nodes.iter().find(|node| !node.id.starts_with(FRAMEWORK_TOOL_PANEL_TAB_PREFIX)) {
             path.push(node.id.clone());
+            if node.id == FRAMEWORK_CATEGORY_TOOL_ID { break; }
             nodes = &node.children;
         }
         path
@@ -82,7 +87,9 @@ impl ShellDock {
         if kept.is_empty() {
             return self.default_path(anchor);
         }
-        while let Some(node) = kept.last().and_then(|parent| memory.get(parent)).and_then(|child| nodes.iter().find(|node| &node.id == child)).or_else(|| nodes.first()) {
+        while let Some(parent) = kept.last().filter(|parent| parent.as_str() != FRAMEWORK_CATEGORY_TOOL_ID) {
+            let candidates = || nodes.iter().filter(|node| !node.id.starts_with(FRAMEWORK_TOOL_PANEL_TAB_PREFIX));
+            let Some(node) = memory.get(parent).and_then(|child| candidates().find(|node| &node.id == child)).or_else(|| candidates().next()) else { break; };
             kept.push(node.id.clone());
             nodes = &node.children;
         }
@@ -107,8 +114,7 @@ impl Default for PanelAnchorState {
 }
 
 impl PanelAnchorState {
-    /// 🧭️ The leaf this anchor currently paints — the last path segment, which is always a leaf id
-    /// because every path write runs through `ShellDock::reconcile_path`.
+    /// 🧭️ The anchor's last selected segment, including the Tool category when its body is folded.
     pub fn active_tab(&self) -> Option<&str> {
         self.path.last().map(String::as_str)
     }

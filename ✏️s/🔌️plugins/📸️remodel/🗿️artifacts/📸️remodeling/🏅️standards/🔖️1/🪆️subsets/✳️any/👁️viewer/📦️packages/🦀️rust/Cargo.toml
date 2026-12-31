@@ -30,6 +30,8 @@ semio-plugin = { workspace = true }
 semio-ui-contract = { workspace = true }
 semio-ui-locale = { workspace = true }
 semio-framework-value = { workspace = true }
+semio-framework-pixels = { workspace = true }
+semio-s-artifact-remodel-remodeling-thumbnail-staging = { workspace = true }
 semio-framework-value-derive = { workspace = true }
 semio-s-artifact-remodel-remodeling-examples = { workspace = true }
 semio-s-artifact-remodel-remodeling-io = { workspace = true }

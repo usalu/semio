@@ -23,7 +23,7 @@ STOREY = F1 - F0
 PARAPET = 9.80
 CLEAR = 2.70
 T_FLOOR = 0.40
-CEILING = 9.05
+CEILING = 8.95
 Y_GROUND_SLAB, FOOT = F0 - T_FLOOR, -0.85
 """🧱 Underside of the ground slab and of the strip foundations below it."""
 SOFFIT = 5.75
@@ -76,6 +76,13 @@ SLIDE_TRAVEL = 1.15
 SCALES = (50, 100, 200, 500)
 GF, FF, SF = "ground-floor", "first-floor", "second-floor"
 LEVEL = {GF: F0, FF: F1, SF: F2}
+
+
+def clear(storey):
+    """📏 Clear height of a storey, metres: the top one lies under the deep roof of the court, whose lower skin stays whole and which hums above the beat of a game."""
+    return CEILING - F2 if storey == SF else CLEAR
+
+
 STOREY_TITLE = {GF: ("Ground floor", "Erdgeschoss"), FF: ("First floor", "1. Obergeschoss"), SF: ("Second floor", "2. Obergeschoss")}
 FOOTPRINT = {GF: (-XI, XI), FF: (-XI, XI), SF: (X_TOP_REAR + T_WALL, X_GLASS)}
 HEAD = {GF: 2.45, FF: 5.55}
@@ -175,7 +182,7 @@ INNER = [
     inner(FF, "door-store", "door", "hall", "store", (2.7, 0.82), (3.6, 0.82), "start", "store"),
     inner(FF, "door-bedroom-4", "door", "hall", "bedroom-4", (5.2, 0.82), (6.1, 0.82), "start", "bedroom-4"),
     inner(FF, "door-family", "door", "hall", "family", (6.26, -0.42), (6.26, 0.48), "start", "family"),
-    inner(SF, "passage-hall-stair", "passage", "hall", "stair", (CORE_X0, STAIR_Z0), (SPINE_X0, STAIR_Z0), height=CLEAR),
+    inner(SF, "passage-hall-stair", "passage", "hall", "stair", (CORE_X0, STAIR_Z0), (SPINE_X0, STAIR_Z0), height=clear(SF)),
     inner(SF, "door-study", "door", "hall", "study", (-1.5, -0.76), (-0.6, -0.76), "end", "study"),
     inner(SF, "door-guest", "door", "hall", "guest", (-3.7, 0.82), (-2.8, 0.82), "start", "guest"),
     inner(SF, "door-shower", "door", "hall", "shower", (0.8, -0.76), (1.6, -0.76), "end", "shower"),
@@ -239,10 +246,10 @@ FACADE = [
     outer(FF, "north", "window-bedroom-4-north", "win", 1.3, 3.9, F1 + 0.9, HEAD[FF], "bedroom-4"),
     outer(SF, "top-south", "door-terrace", "french", -0.45, 0.45, TERRACE, F2 + DOOR_H, "hall", "terrace", "start", "hall"),
     outer(SF, "top-south", "door-guest-terrace", "french", 1.75, 2.65, TERRACE, F2 + DOOR_H, "guest", "terrace", "end", "guest"),
-    outer(SF, "front", "glass-front-1", "win", -ZI, -2.05, F2, 9.05, "main-bedroom", "loggia"),
-    outer(SF, "front", "sliding-loggia", "slide", -2.05, 0.0, F2, 9.05, "main-bedroom", "loggia"),
-    outer(SF, "front", "glass-front-3", "win", 0.0, 2.05, F2, 9.05, "main-bedroom", "loggia"),
-    outer(SF, "front", "glass-front-4", "win", 2.05, ZI, F2, 9.05, "main-bedroom", "loggia"),
+    outer(SF, "front", "glass-front-1", "win", -ZI, -2.05, F2, CEILING, "main-bedroom", "loggia"),
+    outer(SF, "front", "sliding-loggia", "slide", -2.05, 0.0, F2, CEILING, "main-bedroom", "loggia"),
+    outer(SF, "front", "glass-front-3", "win", 0.0, 2.05, F2, CEILING, "main-bedroom", "loggia"),
+    outer(SF, "front", "glass-front-4", "win", 2.05, ZI, F2, CEILING, "main-bedroom", "loggia"),
 ] + bridge_windows()
 """🪟 Every opening of the facades; the bridge walls belong to the side walls, which run from the foundation to the parapet in one piece."""
 WALL_AT = {"east": ("x", -ZH + T_WALL / 2), "west": ("x", ZH - T_WALL / 2), "south": ("z", X_REAR + T_WALL / 2), "north": ("z", X_FRONT - T_WALL / 2), "top-south": ("z", X_TOP_REAR + T_WALL / 2), "front": ("z", (X_GLASS + X_LOGGIA) / 2)}
@@ -258,7 +265,7 @@ def fx(storey, room, id, kind, x0, x1, z0, z1, h=None, solid=True):
 
 def shafts(storey, room):
     """🚿 The two service shafts of the east wet rooms, stacked in the same place on every storey."""
-    return [fx(storey, room, f"shaft-{n}", "shaft", x0, x1, *SHAFT_Z) for n, (x0, x1) in SHAFTS.items()]
+    return [fx(storey, room, f"shaft-{n}", "shaft", x0, x1, *SHAFT_Z, h=clear(storey)) for n, (x0, x1) in SHAFTS.items()]
 
 
 def chairs(storey, room, stem, x0, x1, z0, z1, per_side, ends=True):
@@ -464,11 +471,11 @@ def layout(storey):
             d["swing"] = {"hinge": o["hinge"], "into": o["into"]}
         openings.append(d)
     floor = LEVEL[storey]
-    crossing = [o for o in FACADE if o["room"] == "stair" and min(o["y1"], floor + CLEAR) - max(o["y0"], floor) >= 0.2]
+    crossing = [o for o in FACADE if o["room"] == "stair" and min(o["y1"], floor + clear(storey)) - max(o["y0"], floor) >= 0.2]
     for o in [o for o in of(FACADE, storey) if o["room"] != "stair"] + crossing:
         kind = {"win": "window", "slide": "sliding", "garage": "sliding", "door": "door", "french": "door", "entry": "door"}[o["kind"]]
         p, q = door_line(o) if o["kind"] == "entry" else facade_line(o)
-        d = {"id": o["id"] if storey == o["storey"] else o["id"] + "-2", "kind": kind, "between": [o["room"], o["other"]], "line": [pt(p), pt(q)], "headM": R(min(CLEAR, o["y1"] - floor)), "sillM": R(max(0.0, o["y0"] - floor)) if kind == "window" else 0}
+        d = {"id": o["id"] if storey == o["storey"] else o["id"] + "-2", "kind": kind, "between": [o["room"], o["other"]], "line": [pt(p), pt(q)], "headM": R(min(clear(storey), o["y1"] - floor)), "sillM": R(max(0.0, o["y0"] - floor)) if kind == "window" else 0}
         if kind == "door":
             d["swing"] = {"hinge": o["hinge"], "into": o["into"]}
         openings.append(d)

@@ -360,7 +360,6 @@ fn initial_window_utility_decisions_follow_the_neutral_contract() {
             utility_ids: &utilities,
             initial_utility_id: initial.as_ref(),
             active_utility_by_window_id: &current,
-            active_tool_id: row["activeToolId"].as_str(),
         };
         let actual = semio_framework::resolve_initial_window_utility(input).unwrap();
         assert_eq!(serde_json::json!({"write":actual.write,"utilityId":actual.utility_id}), row["expected"], "{}", row["id"]);

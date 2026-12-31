@@ -1,6 +1,0 @@
-m22-held-4-stage
-m22-held-5-stage
-m18-held-14-stage
-m18-held-15-stage
-m18-held-16-stage
-m18-held-17-stage

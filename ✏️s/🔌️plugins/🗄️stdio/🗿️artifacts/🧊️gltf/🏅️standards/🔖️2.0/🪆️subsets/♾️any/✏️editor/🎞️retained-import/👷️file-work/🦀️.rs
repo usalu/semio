@@ -223,7 +223,7 @@ impl FileWork{
     let buffers = self.buffer_rows.as_mut().and_then(|rows| rows.settled_slot(cx))
         .ok_or_else(|| ValueError::invariant("glTF settled buffer directory slot is absent"))?;
     let budget = cx.fuel_remaining();
-    let ready = self.snapshot.advance(document, buffers, form, cx)?;
+    let ready = self.snapshot.advance(document, buffers, form, self.wire.opaque_count() != 0, cx)?;
     let stage = if ready { "gltf-import-publication" } else { "gltf-import-snapshot" };
     Ok(if cx.fuel_remaining() < budget {
         ArtifactCommandWorkStep::Progress { stage, preview: PREVIEW }

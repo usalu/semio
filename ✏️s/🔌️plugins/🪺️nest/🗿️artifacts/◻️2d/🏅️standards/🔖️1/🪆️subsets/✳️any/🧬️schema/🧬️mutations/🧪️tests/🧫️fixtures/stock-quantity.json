@@ -1,0 +1,9 @@
+{
+  "id": "sheet",
+  "expected": 2,
+  "quantity": 1,
+  "concurrentLabel": "renamed",
+  "newWidth": 1200,
+  "removedPart": "bracket",
+  "removedCopy": 2
+}

@@ -83,6 +83,15 @@ export const SHARD_COMMAND_MAXIMUM_PAGES = GUEST_HOST_ANSWER_CEILING_BYTES / ACT
 /** 🚦️ Pages a command of `kind` may occupy: loading (32), merging (43), copying (52), and inspecting (53) a document archive exceed the answer budget. */
 export const shardCommandMaximumPages = (kind: number): number => (kind === 32 || kind === 43 || kind === 52 || kind === 53 ? DOCUMENT_ARCHIVE_COMMAND_CEILING_BYTES / ACTOR_BYTE_PAGE_BYTES : SHARD_COMMAND_MAXIMUM_PAGES);
 
+/** 📏️ Admits a command extent under the shard ingress page authority before its bytes are allocated. */
+export function requireShardCommandIngressPageCountV1(kind: number, byteLength: number): number {
+  if (!Number.isSafeInteger(byteLength) || byteLength <= 0) throw new Error("command ingress cannot encode an empty or invalid command");
+  const pageCount = Math.ceil(byteLength / ACTOR_BYTE_PAGE_BYTES);
+  const maximumPages = shardCommandMaximumPages(kind);
+  if (pageCount > maximumPages) throw new Error(`command ingress exceeds ${maximumPages} pages`);
+  return pageCount;
+}
+
 /** 📥️ Splits channel command bytes into the `reactor.stage-command-page` pages shared with Rust — a
  * cursor and the page's live bytes, never a fixed 4 KiB block record. */
 export function createShardCommandIngressPages(input: {
@@ -99,9 +108,7 @@ export function createShardCommandIngressPages(input: {
   if (input.command.length === 0) throw new Error("command ingress cannot encode an empty command");
   if(input.windowSelectionReceipt && input.command[0]!==1)throw new Error("selection receipt requires an action command");
   if(input.commitWitness && input.command[0]!==1)throw new Error("commit witness requires an action command");
-  const pageCount = Math.ceil(input.command.length / ACTOR_BYTE_PAGE_BYTES);
-  const maximumPages = shardCommandMaximumPages(input.command[0]!);
-  if (pageCount > maximumPages) throw new Error(`command ingress exceeds ${maximumPages} pages`);
+  const pageCount = requireShardCommandIngressPageCountV1(input.command[0]!, input.command.length);
   const pages: ShardCommandIngressPage[] = [];
   for (let pageIndex = 0; pageIndex < pageCount; pageIndex += 1) {
     const start = pageIndex * ACTOR_BYTE_PAGE_BYTES;

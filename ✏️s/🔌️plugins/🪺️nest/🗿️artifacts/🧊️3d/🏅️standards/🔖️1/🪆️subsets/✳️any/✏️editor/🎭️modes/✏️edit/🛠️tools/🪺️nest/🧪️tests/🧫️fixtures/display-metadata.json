@@ -1,0 +1,42 @@
+{
+  "part": {
+    "display": [
+      "label",
+      "material",
+      "color"
+    ],
+    "solver": [
+      "id",
+      "shape",
+      "quantity",
+      "priority",
+      "value",
+      "mass",
+      "centre_of_mass",
+      "orientation",
+      "stackable",
+      "max_load",
+      "fragile",
+      "group",
+      "unload_order",
+      "clearance",
+      "allowed_container_ids"
+    ]
+  },
+  "container": {
+    "display": [
+      "label",
+      "material"
+    ],
+    "solver": [
+      "id",
+      "shape",
+      "obstacles",
+      "quantity",
+      "cost",
+      "max_mass",
+      "wall_clearance",
+      "loading_side"
+    ]
+  }
+}

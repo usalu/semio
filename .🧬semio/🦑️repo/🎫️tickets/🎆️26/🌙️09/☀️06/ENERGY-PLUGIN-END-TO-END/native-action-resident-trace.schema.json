@@ -1,0 +1,109 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Resident original close trace",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "identity",
+    "steps"
+  ],
+  "properties": {
+    "identity": {
+      "$ref": "#/$defs/identity"
+    },
+    "steps": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "event",
+          "mode",
+          "identity",
+          "accepted",
+          "phase"
+        ],
+        "properties": {
+          "event": {
+            "enum": [
+              "pending",
+              "recover-pending",
+              "recover-complete",
+              "cancel",
+              "close"
+            ]
+          },
+          "mode": {
+            "enum": [
+              "receive",
+              "recover",
+              "none"
+            ]
+          },
+          "identity": {
+            "$ref": "#/$defs/identity"
+          },
+          "accepted": {
+            "type": "boolean"
+          },
+          "phase": {
+            "enum": [
+              "idle",
+              "pending",
+              "settled",
+              "closed"
+            ]
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "identity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "receiver",
+        "frame",
+        "authority",
+        "action",
+        "source",
+        "originalWork",
+        "loan"
+      ],
+      "properties": {
+        "receiver": {
+          "type": "string",
+          "minLength": 1
+        },
+        "frame": {
+          "type": "string",
+          "minLength": 1
+        },
+        "authority": {
+          "type": "string",
+          "minLength": 1
+        },
+        "action": {
+          "type": "string",
+          "minLength": 1
+        },
+        "source": {
+          "type": "string",
+          "minLength": 1
+        },
+        "originalWork": {
+          "type": "string",
+          "minLength": 1
+        },
+        "loan": {
+          "enum": [
+            "original",
+            "ordinary"
+          ]
+        }
+      }
+    }
+  }
+}

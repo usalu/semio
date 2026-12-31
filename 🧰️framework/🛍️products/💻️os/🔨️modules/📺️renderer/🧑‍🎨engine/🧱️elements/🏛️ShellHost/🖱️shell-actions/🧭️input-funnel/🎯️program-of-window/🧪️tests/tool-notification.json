@@ -1,0 +1,17 @@
+{
+  "panes": {
+    "pane-top": "pane.transform",
+    "pane-perspective": "pane.brush",
+    "pane-review": "pane.transform",
+    "pane-detail": "pane.brush"
+  },
+  "cases": [
+    {"owner":"primary","open":["pane-top","pane-perspective"],"remembered":"pane-top","nativeFocus":"pane-perspective","browserFocus":"pane-perspective","expected":"pane-perspective"},
+    {"owner":"primary","open":["pane-top"],"remembered":"pane-top","nativeFocus":"pane-perspective","browserFocus":"pane-perspective","expected":null},
+    {"owner":"primary","open":["pane-top"],"remembered":"pane-top","nativeFocus":"spawned","browserFocus":"child::pane-detail","expected":null},
+    {"owner":"detached","open":["pane-review","pane-detail"],"remembered":"pane-review","nativeFocus":"spawned","browserFocus":"child::pane-detail","focusedGuest":"pane-detail","expected":"pane-detail"},
+    {"owner":"detached","open":["pane-review","pane-detail"],"remembered":"pane-review","nativeFocus":"pane-top","browserFocus":"pane-top","expected":null},
+    {"owner":"detached","open":["pane-review"],"remembered":"pane-review","nativeFocus":"spawned","browserFocus":"child::pane-detail","focusedGuest":"pane-detail","expected":null},
+    {"owner":"primary","open":[],"remembered":"pane-top","nativeFocus":null,"browserFocus":null,"expected":null}
+  ]
+}

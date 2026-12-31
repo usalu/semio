@@ -10,35 +10,59 @@ const find = { panelTabId: "notes.find", fieldKey: "notes-find.query" };
 it("focuses and selects the query field, also when the panel mounts later", () => {
   const { container } = render(<div />);
   const paints: (() => void)[] = [];
-  focusAppFindFieldV1(container, find.fieldKey, (work) => paints.push(work));
+  focusAppFindFieldV1(container, find.fieldKey, { panel: () => container.querySelector("section"), schedule: (work) => paints.push(work) });
   expect(paints.length).toBe(1);
   const field = document.createElement("input");
   field.setAttribute("data-ui-node-key", find.fieldKey);
   field.value = "word";
-  container.append(field);
+  const panel = document.createElement("section");
+  panel.append(field);
+  container.append(panel);
   paints.shift()!();
   expect(document.activeElement).toBe(field);
   expect([field.selectionStart, field.selectionEnd]).toEqual([0, 4]);
 });
 
+it("waits for the query to become operable after the panel mounts", () => {
+  const { container } = render(<input data-ui-node-key={find.fieldKey} disabled />);
+  const field = container.querySelector("input")!;
+  const paints: (() => void)[] = [];
+  focusAppFindFieldV1(container, find.fieldKey, { schedule: work => paints.push(work) });
+  expect(document.activeElement).toBe(document.body);
+  expect(paints).toHaveLength(1);
+  field.disabled = false;
+  paints.shift()!();
+  expect(document.activeElement).toBe(field);
+});
+
 it("returns Escape to the canvas that last held the keyboard", () => {
   const { container } = render(
-    <div>
+    <div data-shell-id="outer">
+      <div data-shell-id="nested">
+        <div data-window-instance-id="nested" tabIndex={0} />
+        <div data-panel-visible="true" data-active-tab-id="notes.find"><input id="nested-query" data-ui-node-key="notes-find.query" /></div>
+      </div>
       <div data-window-instance-id="first" tabIndex={0} />
       <div data-window-instance-id="second" tabIndex={0} />
-      <input data-ui-node-key="notes-find.query" />
-      <input data-ui-node-key="other" />
+      <div data-panel-visible="true" data-active-tab-id="notes.find"><input id="query" data-ui-node-key="notes-find.query" /></div>
+      <div data-panel-visible="true" data-active-tab-id="other"><input id="other" data-ui-node-key="notes-find.query" /></div>
     </div>,
   );
-  const remove = installAppFindEscapeV1(document, find, (work) => work());
-  const [field, other] = [...container.querySelectorAll("input")];
+  const remove = installAppFindEscapeV1(container.firstElementChild as HTMLElement, find, (work) => work());
+  const field = container.querySelector<HTMLInputElement>("#query")!;
+  const other = container.querySelector<HTMLInputElement>("#other")!;
+  const nested = container.querySelector<HTMLInputElement>("#nested-query")!;
   const second = container.querySelector<HTMLElement>("[data-window-instance-id=second]")!;
   second.focus();
-  other!.focus();
-  fireEvent.keyDown(other!, { key: "Escape" });
+  container.querySelector<HTMLElement>("[data-window-instance-id=nested]")!.focus();
+  nested.focus();
+  fireEvent.keyDown(nested, { key: "Escape" });
+  expect(document.activeElement).toBe(nested);
+  other.focus();
+  fireEvent.keyDown(other, { key: "Escape" });
   expect(document.activeElement).toBe(other);
-  field!.focus();
-  fireEvent.keyDown(field!, { key: "Escape" });
+  field.focus();
+  fireEvent.keyDown(field, { key: "Escape" });
   expect(document.activeElement).toBe(second);
   remove();
 });
@@ -60,6 +84,17 @@ it("focuses the originating window and cancels a stale request", () => {
   container.querySelector('[data-slot="window"]#second [data-slot="search"]')!.append(second);
   paints.shift()!();
   expect(document.activeElement).not.toBe(second);
+});
+
+it("keeps worksheet focus in the originating shell when window ids collide", () => {
+  const { container } = render(<main data-shell-id="owner">
+    <section data-shell-id="nested"><div data-slot="window" id="sheet"><div data-slot="search" data-active="true"><input data-slot="input" id="xlsx-find/nested" /></div></div></section>
+    <div data-slot="window" id="sheet"><div data-slot="search" data-active="true"><input data-slot="input" id="xlsx-find/owner" /></div></div>
+  </main>);
+  const root = container.firstElementChild as HTMLElement;
+  expect(windowFindOwnsTargetV1(root, "sheet", "xlsx-find/", container.querySelector('[id="xlsx-find/nested"]'), true)).toBe(false);
+  focusWindowFindV1(root, "sheet", "xlsx-find/", () => true);
+  expect(document.activeElement?.id).toBe("xlsx-find/owner");
 });
 
 it("asks the originating window to unfold its search pane", () => {

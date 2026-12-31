@@ -1,0 +1,58 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "volumeM3",
+    "states"
+  ],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "volumeM3": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "states": {
+      "type": "array",
+      "minItems": 5,
+      "maxItems": 5,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "flowM3h",
+          "pressurePa",
+          "efficiencyPercent",
+          "ach",
+          "watts"
+        ],
+        "properties": {
+          "flowM3h": {
+            "type": "number",
+            "minimum": 0
+          },
+          "pressurePa": {
+            "type": "number",
+            "minimum": 0
+          },
+          "efficiencyPercent": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "maximum": 100
+          },
+          "ach": {
+            "type": "number",
+            "minimum": 0
+          },
+          "watts": {
+            "type": "number",
+            "minimum": 0
+          }
+        }
+      }
+    }
+  }
+}

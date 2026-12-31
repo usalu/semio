@@ -2,6 +2,7 @@
   "width": 400,
   "height": 28,
   "toggleWidth": 32,
+  "clearance": { "initial": 44, "intermediate": 62, "latest": 106 },
   "bands": [
     { "slot": "navbar", "edge": "bottom", "top": 0 },
     { "slot": "footer", "edge": "top", "top": 72 }

@@ -1,3 +1,5 @@
+import modifierGestures from "../🧫️fixtures/🎯️keyboard-cursor/modifier-gesture.json";
+import {Box2, Vector2} from "three";
 /** 🧪️ The canvas keyboard cursor: the step law against the language-agnostic fixture and against lattice lines of `d3-array`, the
  * rate of its speech, and the hook that binds it to a surface. */
 import { act, cleanup, fireEvent, render } from "@testing-library/react";
@@ -20,6 +22,9 @@ import { canvasKeyboardCursorRecordV1, canvasKeyboardCursorStepV1, createCanvasK
 import { observedCameraRefV1 } from "../../📷️camera-math/🟦️.ts";
 import { JsonLayersCanvasSession } from "../../🗂️layers-session/🟦️.ts";
 import { canvasInteractionV1 } from "../../🧾️meta/🟦️.ts";
+import { useSceneState } from "../../🔶️scene/🟦️.tsx";
+import { createMemoryStoragePort } from "@semio-tech/framework";
+import { createShellScope, ShellScopeProvider } from "@semio-tech/ui-react";
 import metadata from "../🧫️fixtures/🎯️keyboard-cursor/meta.json" with { type: "json" };
 import windows from "../🧫️fixtures/🎯️keyboard-cursor/windows.json" with { type: "json" };
 import { canvasGestureFlagsV1, canvasFitKeyScopeV1, canvasSpaceHeldV1, trackCanvasSpaceV1 } from "../../🧭️navigation/🟦️.ts";
@@ -75,7 +80,7 @@ describe("canvas keyboard cursor", () => {
       held = step!.cursor;
       finished = step!.finish ?? finished;
       if (step!.camera) camera = { ...camera, ...step!.camera };
-      made.push(...step!.calls.map(([phase, x, y, extend]) => [phase, round(x), round(y), extend]));
+      made.push(...step!.calls.map(([phase, x, y, shift, alt]) => [phase, round(x), round(y), shift, alt]));
     });
     carried = held;
     const cursor = held as CanvasKeyboardCursorV1 | null;
@@ -113,6 +118,17 @@ describe("canvas keyboard cursor", () => {
               checked++;
             }
     expect(checked).toBe(9 * 5 * 3 * 6 * 2);
+  });
+
+  it("keeps Alt-arrow lattice ownership while allowing Alt-Enter only to release a held drag", () => {
+    const state = {x: 0, y: 0, down: true, clicked: null, cycle: null};
+    const view = {camera: {x: 0, y: 0, zoom: 1}, size};
+    expect(canvasKeyboardCursorStepV1(recordOf({mode:"drag"}), state, keyOf("Alt+ArrowRight"), view)).toBeNull();
+    const lattice = canvasKeyboardCursorStepV1(recordOf({mode:"drag",step:{minimum:1}}), state, keyOf("Alt+ArrowRight"), view)!;
+    expect(lattice.cursor!.x).toBe(1);
+    expect(lattice.calls[0]).toEqual(["move", 401, 300, false, true]);
+    expect(canvasKeyboardCursorStepV1(recordOf({mode:"drag"}), state, keyOf("Alt+Enter"), view)!.calls[0]).toEqual(["up",400,300,false,true]);
+    expect(canvasKeyboardCursorStepV1(recordOf({mode:"click"}), {...state,down:false}, keyOf("Alt+Enter"), view)).toBeNull();
   });
 
   it.each(fixture.announcements as readonly any[])("speech: $name", ({ events, spoken }) => {
@@ -395,4 +411,67 @@ it("reads the same gesture from split picture metadata for the toolbar and keybo
   expect({ utility: cursor?.utility, mode: cursor?.mode, running: cursor?.drafting, cycle: cursor?.cycles }).toEqual(metadata.expected);
   expect(flags.running).toBe(cursor?.drafting);
   expect(flags.cycle).toBe(cursor?.cycles);
+});
+
+
+describe("keyboard and pointer modifier parity", () => {
+  afterEach(() => cleanup());
+  it.each(modifierGestures)("$name", async row => {
+    const json = JSON.stringify([{role:"meta",utility:"shapeRect",hover:false,keyboardCursor:{mode:"drag",finish:null}}]);
+    const camera=observedCameraRefV1({x:0,y:0,zoom:1});
+    const actions: Array<{action:string;args:Record<string,unknown>}> = [];
+    const session=new JsonLayersCanvasSession(() => json,camera.current,()=>{},(action,args={})=>{actions.push({action,args});});
+    session.setSize(800,600,1);
+    function Canvas(){const cursor=useCanvasKeyboardCursorV1({layersJson:json,camera,pointer:()=>session,onFinish:()=>{}});return createElement("div",{tabIndex:0,onKeyDown:cursor.onKeyDown},cursor.crosshair);}
+    const view=render(createElement(Canvas)),surface=view.container.firstElementChild as HTMLElement;
+    surface.getBoundingClientRect=()=>({x:0,y:0,left:0,top:0,right:800,bottom:600,width:800,height:600,toJSON:()=>({})});
+    const gesture=()=>{const start=actions.findIndex(item=>item.action==="canvasPointerDown");return start<0?[]:actions.slice(start).filter(item=>item.action.startsWith("canvasPointer"));};
+    let sent=0;
+    for(const event of row.events){
+      if(event.type === "up") fireEvent.keyUp(surface,event); else fireEvent.keyDown(surface,event);
+      if(event.key === "Enter" || event.key.startsWith("Arrow") && sent>0){
+        sent++;await vi.waitFor(()=>expect(gesture().length).toBeGreaterThanOrEqual(sent));
+      }
+    }
+    const actual=gesture().map(({action,args})=>({phase:action.replace("canvasPointer","").toLowerCase(),x:args.x,y:args.y,shift:args.shift,alt:args.alt}));
+    expect(actual).toEqual(row.samples);
+    const physical:Array<{action:string;args:Record<string,unknown>}> = [];
+    const mouse=new JsonLayersCanvasSession(()=>json,camera.current,()=>{},(action,args={})=>{physical.push({action,args});});mouse.setSize(800,600,1);
+    for(const [index,sample] of row.samples.entries()){const modifiers={shift:sample.shift,alt:sample.alt,ctrl:false,meta:false};
+      if(sample.phase==="down")mouse.pointerDown(sample.x,sample.y,0,sample.shift,modifiers);else if(sample.phase==="move")mouse.pointerMove(sample.x,sample.y,modifiers);else mouse.pointerUp(sample.x,sample.y,modifiers);
+      await vi.waitFor(()=>expect(physical.filter(item=>item.action.startsWith("canvasPointer")).length).toBe(index+1));
+    }
+    expect(physical.map(({action,args})=>({phase:action.replace("canvasPointer","").toLowerCase(),x:args.x,y:args.y,shift:args.shift,alt:args.alt}))).toEqual(actual);
+    const first=row.samples[0]!,last=row.samples.at(-1)!,delta=new Vector2(last.x-first.x,last.y-first.y);
+    if(last.shift){const side=Math.max(Math.abs(delta.x),Math.abs(delta.y));delta.set(Math.sign(delta.x||1)*side,Math.sign(delta.y||1)*side);}
+    const origin=new Vector2(first.x-400,first.y-300),box=new Box2().setFromPoints([origin.clone().add(delta),last.alt?origin.clone().sub(delta):origin]);
+    expect([box.min.x,box.min.y,box.max.x,box.max.y]).toEqual(row.bounds);
+  });
+});
+
+it("updates the held keyboard preview on ordinary modifier keydown and keyup", async () => {
+  const json=JSON.stringify([{role:"meta",utility:"shapeRect",keyboardCursor:{mode:"drag",finish:null}}]);
+  const node={surfaceId:"plan",controllerId:"editor",canvas2d:{layersJson:json}};
+  const calls:Array<{action:string;args:Record<string,unknown>}> = [];
+  const scope=createShellScope({storage:createMemoryStoragePort(),initialLocale:"en"});
+  function Canvas(){
+    const state=useSceneState({node:node as Parameters<typeof useSceneState>[0]["node"],onAction:event=>{calls.push({action:event.action,args:(event.args??{}) as Record<string,unknown>});}});
+    const cursor=useCanvasKeyboardCursorV1({layersJson:json,camera:state.cameraRef,pointer:()=>state.sessionRef.current,onFinish:()=>{}});
+    useEffect(()=>{const session=state.sessionFactory();session.setSize(800,600,1);return ()=>session.detachGpu();},[]);
+    return createElement("div",{ref:state.containerRef,tabIndex:0,onKeyDown:cursor.onKeyDown},cursor.crosshair);
+  }
+  vi.stubGlobal("ResizeObserver",class{observe(){} unobserve(){} disconnect(){}});
+  try{
+    const view=render(createElement(ShellScopeProvider,{scope},createElement(Canvas))),surface=view.container.firstElementChild as HTMLElement;
+    surface.getBoundingClientRect=()=>({x:0,y:0,left:0,top:0,right:800,bottom:600,width:800,height:600,toJSON:()=>({})});
+    fireEvent.keyDown(surface,{key:"ArrowRight"});fireEvent.keyDown(surface,{key:"Enter"});
+    await vi.waitFor(()=>expect(calls.some(call=>call.action==="canvasPointerDown")).toBe(true));
+    let count=calls.filter(call=>call.action==="canvasPointerMove").length;
+    for(const [type,key,shiftKey,altKey] of [["down","Shift",true,false],["up","Shift",false,false],["down","Alt",false,true],["up","Alt",false,false]] as const){
+      if(type==="down")fireEvent.keyDown(surface,{key,shiftKey,altKey});else fireEvent.keyUp(surface,{key,shiftKey,altKey});
+      count++;await vi.waitFor(()=>expect(calls.filter(call=>call.action==="canvasPointerMove")).toHaveLength(count));
+      expect(calls.filter(call=>call.action==="canvasPointerMove").at(-1)!.args).toMatchObject({shift:shiftKey,alt:altKey});
+    }
+    fireEvent.keyDown(surface,{key:"Enter"});await vi.waitFor(()=>expect(calls.some(call=>call.action==="canvasPointerUp")).toBe(true));
+  }finally{cleanup();vi.unstubAllGlobals();}
 });

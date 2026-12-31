@@ -1,0 +1,7 @@
+[
+  { "sequence": "0", "operation": null },
+  { "sequence": "1", "operation": "4611686018427387905" },
+  { "sequence": "3", "operation": "4611686018427387907" },
+  { "sequence": "4611686018427387903", "operation": "9223372036854775807" },
+  { "sequence": "4611686018427387904", "operation": null }
+]

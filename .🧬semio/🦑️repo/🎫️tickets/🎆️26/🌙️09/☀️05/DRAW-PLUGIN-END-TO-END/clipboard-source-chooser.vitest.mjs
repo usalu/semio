@@ -1,0 +1,1 @@
+export default { test: { environment: "jsdom", include: ["🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/🪢️editor-controls/📋️clipboard-source.test.tsx", "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/🪢️editor-controls/🟦️.tsx"] } };

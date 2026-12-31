@@ -1,0 +1,1 @@
+{"cases":[{"id":"foreign-replaced","sealed":"A","ordinaryAfter":"B","expected":"A"},{"id":"same-workspace-new-cut","sealed":"cut-1","ordinaryAfter":"cut-2","expected":"cut-1"}]}

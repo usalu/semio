@@ -4,7 +4,13 @@ export class SharedRequestActivation<T, A = undefined> {
   private closed = false;
   private readonly retirement = new AbortController();
   private normalWaiters = 0;
-  constructor(private readonly start: (argument: A, mode: "normal" | "deferred") => Promise<T>, private readonly cancel: () => void) {}
+  private readonly start: (argument: A, mode: "normal" | "deferred") => Promise<T>;
+  private readonly cancel: () => void;
+
+  constructor(start: (argument: A, mode: "normal" | "deferred") => Promise<T>, cancel: () => void) {
+    this.start = start;
+    this.cancel = cancel;
+  }
 
   /** 📥️ Joins one activation; a normal claimant supersedes only a still-pending deferred generation. */
   async ensure(signal?: AbortSignal, argument?: A, mode: "normal" | "deferred" = "normal"): Promise<T> {
@@ -97,22 +103,35 @@ export class SharedRequestActivation<T, A = undefined> {
 
 }
 
-/** 🛑️ Cancels invocations belonging to one retiring requester instance. */
-export class InvocationCancellationScope {
-  private readonly claims = new Map<number, Set<AbortController>>();
-  begin(instance: number): { signal: AbortSignal; finish: () => void } {
-    const controller = new AbortController(), claims = this.claims.get(instance) ?? new Set<AbortController>();
+/** 🛑️ Cancels in-flight invocations belonging to the addressed requester. */
+export class InvocationCancellationScope<Key> {
+  private readonly claims = new Map<Key, Set<AbortController>>();
+
+  begin(key: Key): { signal: AbortSignal; finish: () => void } {
+    const controller = new AbortController();
+    const claims = this.claims.get(key) ?? new Set<AbortController>();
     claims.add(controller);
-    this.claims.set(instance, claims);
-    return { signal: controller.signal, finish: () => { claims.delete(controller); if (claims.size === 0 && this.claims.get(instance) === claims) this.claims.delete(instance); } };
+    this.claims.set(key, claims);
+    return {
+      signal: controller.signal,
+      finish: () => {
+        claims.delete(controller);
+        if (claims.size === 0 && this.claims.get(key) === claims) this.claims.delete(key);
+      },
+    };
   }
-  abort(instance: number): number {
-    const claims = this.claims.get(instance);
+
+  abort(key: Key, reason?: string): number {
+    const claims = this.claims.get(key);
     if (!claims) return 0;
-    this.claims.delete(instance);
+    this.claims.delete(key);
     const count = claims.size;
-    for (const controller of claims) controller.abort();
+    for (const controller of claims) controller.abort(reason);
     return count;
+  }
+
+  count(key: Key): number {
+    return this.claims.get(key)?.size ?? 0;
   }
 }
 

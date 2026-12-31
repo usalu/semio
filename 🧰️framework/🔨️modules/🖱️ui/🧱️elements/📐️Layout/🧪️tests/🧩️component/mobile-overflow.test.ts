@@ -24,8 +24,9 @@ it("keeps every mobile panel tab reachable across resize and keyboard selection"
       const scope = createShellScope({storage:createMemoryStoragePort(), initialLocale:locale});
       scope.rootRef.current = document.body;
       const icon = () => <Icon icon="layers" size="small" />;
+      const explicitSelection = document.body.dataset.explicit === "true";
       const tabs = sample.labels[locale].map((name,i) => ({id:"root"+i,name,icon,kind:"branch", children:
-        sample.labels[locale].map((label,j) => ({id:"item"+i+"-"+j, name:label, kind:"leaf",icon,trees:[]}))}));
+        sample.labels[locale].map((label,j) => ({id:"item"+i+"-"+j, name:label, kind:"leaf",icon,trees:[],explicitSelection}))}));
       createRoot(document.querySelector("main")).render(<ShellScopeProvider scope={scope}>
         <Layout mobile canvas={<div/>} mobilePanel={{visible:true,tabs}} />
       </ShellScopeProvider>);
@@ -125,6 +126,25 @@ it("keeps every mobile panel tab reachable across resize and keyboard selection"
         const remaining = await rows.first().evaluate((row, back) => back ? row.scrollLeft : row.scrollWidth - row.clientWidth - row.scrollLeft, arrow === previous);
         expect(remaining).toBe(0);
       }
+      await page.setContent(`<!doctype html><html lang="${locale}"><body data-explicit="true" class="semio-scope touch"><main style="position:fixed;inset:0"></main></body></html>`);
+      await page.addScriptTag({ type: "module", content: bundle.outputFiles[0]!.text });
+      await rows.last().waitFor({ state: "attached", timeout: 5000 });
+      const settleFolded = await observeFixtureStyles(page, theme);
+      await settleFolded();
+      const sheet = page.locator('[data-panel="mobilePanel"]');
+      const scrollBody = page.locator('[data-slot="mobile-panel-content"]');
+      const foldedHeight = (await sheet.boundingBox())!.height;
+      const tabBottom = await rows.last().evaluate(row => row.getBoundingClientRect().bottom);
+      expect(foldedHeight, locale).toBeLessThan(fixture.height / 3);
+      expect((await sheet.boundingBox())!.y + foldedHeight - tabBottom, locale).toBe(fixture.seam);
+      expect(await scrollBody.count()).toBe(0);
+      const explicitTab = rows.last().getByRole("tab").first();
+      await explicitTab.focus();
+      await page.keyboard.press("Enter");
+      await settleFolded();
+      expect(await scrollBody.count()).toBe(1);
+      expect((await sheet.boundingBox())!.height, locale).toBeGreaterThan(foldedHeight * 2);
+      expect(await explicitTab.evaluate(tab => document.activeElement === tab), locale).toBe(true);
       await page.close();
     }
   } finally {

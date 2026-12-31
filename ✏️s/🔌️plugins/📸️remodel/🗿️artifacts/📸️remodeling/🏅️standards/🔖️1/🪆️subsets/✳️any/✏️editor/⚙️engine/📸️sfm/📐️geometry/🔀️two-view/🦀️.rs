@@ -21,7 +21,7 @@ pub struct TwoViewResult {
 /// 🧮️ Hartley normalization: translates `pts` to a zero centroid and scales so the mean distance from
 /// the origin is `sqrt(2)`, returning the normalized points and the `3x3` similarity transform.
 /// <https://en.wikipedia.org/wiki/Eight-point_algorithm#Normalized_eight-point_algorithm>
-fn normalize_pts(pts: &[[f64; 2]]) -> (Vec<[f64; 2]>, [[f64; 3]; 3]) {
+pub(super) fn normalize_pts(pts: &[[f64; 2]]) -> (Vec<[f64; 2]>, [[f64; 3]; 3]) {
     let n = pts.len() as f64;
     let mean = pts.iter().fold([0.0, 0.0], |acc, p| [acc[0] + p[0], acc[1] + p[1]]);
     let mean = [mean[0] / n, mean[1] / n];
@@ -32,7 +32,7 @@ fn normalize_pts(pts: &[[f64; 2]]) -> (Vec<[f64; 2]>, [[f64; 3]; 3]) {
     (normalized, t)
 }
 
-fn invert_similarity(t: &[[f64; 3]; 3]) -> [[f64; 3]; 3] {
+pub(super) fn invert_similarity(t: &[[f64; 3]; 3]) -> [[f64; 3]; 3] {
     let s = t[0][0];
     let mx = -t[0][2] / s;
     let my = -t[1][2] / s;
@@ -57,7 +57,7 @@ fn enforce_rank2(m: &[[f64; 3]; 3]) -> Option<[[f64; 3]; 3]> {
 /// solves the homogeneous `Af = 0` system via [`svd_nullvector`], projects to rank 2, then denormalizes
 /// `F = Tbᵀ F̃ Ta`.
 /// <https://en.wikipedia.org/wiki/Eight-point_algorithm>
-fn fit_fundamental_dlt(corr: &[([f64; 2], [f64; 2])]) -> Option<[[f64; 3]; 3]> {
+pub(super) fn fit_fundamental_dlt(corr: &[([f64; 2], [f64; 2])]) -> Option<[[f64; 3]; 3]> {
     if corr.len() < 8 {
         return None;
     }
@@ -88,7 +88,7 @@ fn fit_fundamental_dlt(corr: &[([f64; 2], [f64; 2])]) -> Option<[[f64; 3]; 3]> {
 /// square root of [`sampson_distance`]'s squared error, sign-preserved so it doubles as a proper
 /// nonlinear-least-squares residual (e.g. [`EssentialRefineProblem`]).
 /// <https://en.wikipedia.org/wiki/Epipolar_geometry>
-fn signed_sampson_residual(f: &[[f64; 3]; 3], a: [f64; 2], b: [f64; 2]) -> f64 {
+pub(super) fn signed_sampson_residual(f: &[[f64; 3]; 3], a: [f64; 2], b: [f64; 2]) -> f64 {
     let x = [a[0], a[1], 1.0];
     let xp = [b[0], b[1], 1.0];
     let fx = mat3_vec(f, x);
@@ -137,7 +137,7 @@ pub fn estimate_fundamental(matches: &[([f64; 2], [f64; 2])]) -> Option<TwoViewR
 
 /// 📐️ Normalized 4-point DLT homography (Hartley-normalizes both point sets, nullspace of the `2n x 9`
 /// design matrix via [`svd_nullvector`], denormalized `H = Tb⁻¹ H̃ Ta`).
-fn fit_homography_dlt(corr: &[([f64; 2], [f64; 2])]) -> Option<[[f64; 3]; 3]> {
+pub(super) fn fit_homography_dlt(corr: &[([f64; 2], [f64; 2])]) -> Option<[[f64; 3]; 3]> {
     if corr.len() < 4 {
         return None;
     }
@@ -166,7 +166,7 @@ fn fit_homography_dlt(corr: &[([f64; 2], [f64; 2])]) -> Option<[[f64; 3]; 3]> {
     Some(mat3_mul(&mat3_mul(&tb_inv, &h_tilde), &ta))
 }
 
-fn homography_residual(h: &[[f64; 3]; 3], a: [f64; 2], b: [f64; 2]) -> f64 {
+pub(super) fn homography_residual(h: &[[f64; 3]; 3], a: [f64; 2], b: [f64; 2]) -> f64 {
     let p = mat3_vec(h, [a[0], a[1], 1.0]);
     if p[2].abs() < 1e-12 {
         return f64::MAX;
@@ -376,7 +376,7 @@ fn refine_essential_lm(initial: &Se3, corr: &[([f64; 2], [f64; 2])]) -> Se3 {
 
 /// 🎯️ [`refine_essential_lm`] with the Levenberg–Marquardt iteration count as a parameter, for the
 /// interactive polish whose unit must stay inside the worker law.
-fn refine_essential_lm_bounded(initial: &Se3, corr: &[([f64; 2], [f64; 2])], max_iters: usize) -> Se3 {
+pub(super) fn refine_essential_lm_bounded(initial: &Se3, corr: &[([f64; 2], [f64; 2])], max_iters: usize) -> Se3 {
     let t0 = vec3d_normalize(initial.t);
     let (tangent_u, tangent_v) = sphere_tangent_basis(t0);
     let problem = EssentialRefineProblem { corr, t0, tangent_u, tangent_v };
@@ -513,73 +513,115 @@ impl Poly3 {
     }
 }
 
-/// 🎥️ The five-correspondence linear system `[xb*xa, xb*ya, xb, yb*xa, yb*ya, yb, xa, ya, 1] . e = 0`
-/// (same row layout as [`fit_fundamental_dlt`]'s 8-point design matrix, just five rows instead of eight)
-/// whose 4-dimensional null space (via [`nullspace_via_gram`], since 5 rows/9 cols is exactly the wide,
-/// full-row-rank shape [`svd_nullvector`] cannot reach directly) parameterizes every essential matrix
-/// consistent with the 5 correspondences as `E(x, y, z) = x X + y Y + z Z + W`.
-fn essential_five_point_null_basis(corr: &[([f64; 2], [f64; 2]); 5]) -> Option<[[[f64; 3]; 3]; 4]> {
-    let mut design = MatD::zeros(5, 9);
-    for (row, ((xa, ya), (xb, yb))) in corr.iter().map(|&(a, b)| ((a[0], a[1]), (b[0], b[1]))).enumerate() {
-        design.set(row, 0, xb * xa);
-        design.set(row, 1, xb * ya);
-        design.set(row, 2, xb);
-        design.set(row, 3, yb * xa);
-        design.set(row, 4, yb * ya);
-        design.set(row, 5, yb);
-        design.set(row, 6, xa);
-        design.set(row, 7, ya);
-        design.set(row, 8, 1.0);
-    }
-    let null_vecs = nullspace_via_gram(&design, 4)?;
-    let reshape = |v: &VecD| -> [[f64; 3]; 3] { [[v.get(0), v.get(1), v.get(2)], [v.get(3), v.get(4), v.get(5)], [v.get(6), v.get(7), v.get(8)]] };
-    Some(std::array::from_fn(|i| reshape(&null_vecs[i])))
-}
-
-/// 🌱️ Reduces `m` (`rows >= k`) to reduced row-echelon form with partial pivoting, restricted to pivoting
-/// on the first `k` columns; returns `None` if that leading `k x k` block is singular (a degenerate 5-point
-/// sample). On success the first `k` columns are the `k x k` identity and the rest hold the eliminated
-/// system, i.e. `[I | B]`.
-fn gauss_jordan_leading(mut m: MatD, k: usize) -> Option<MatD> {
-    for pivot in 0..k {
-        let mut best_row = pivot;
-        let mut best_val = m.get(pivot, pivot).abs();
-        for r in (pivot + 1)..m.rows {
-            let v = m.get(r, pivot).abs();
-            if v > best_val {
-                best_val = v;
-                best_row = r;
-            }
-        }
-        if best_val < 1e-9 {
+/// 🕳️ An orthonormal basis of the null space of `R` independent rows of length nine: the last `9 - R` columns of the
+/// Householder `Q` of their transpose. `None` when the rows are dependent.
+pub(super) fn minimal_kernel<const R: usize>(mut columns: [[f64; 9]; R]) -> Option<Vec<[f64; 9]>> {
+    let mut reflectors = [[0.0f64; 9]; R];
+    for step in 0..R {
+        let norm = columns[step][step..].iter().map(|value| value * value).sum::<f64>().sqrt();
+        if norm < 1e-12 {
             return None;
         }
-        if best_row != pivot {
-            for c in 0..m.cols {
-                let tmp = m.get(pivot, c);
-                m.set(pivot, c, m.get(best_row, c));
-                m.set(best_row, c, tmp);
-            }
+        let mut reflector = [0.0f64; 9];
+        reflector[step..].copy_from_slice(&columns[step][step..]);
+        reflector[step] += norm.copysign(reflector[step]);
+        let length = reflector.iter().map(|value| value * value).sum::<f64>().sqrt();
+        reflector.iter_mut().for_each(|value| *value /= length);
+        columns[step..].iter_mut().for_each(|column| reflect(&reflector, column));
+        reflectors[step] = reflector;
+    }
+    Some((R..9)
+        .map(|free| {
+            let mut vector = [0.0f64; 9];
+            vector[free] = 1.0;
+            reflectors.iter().rev().for_each(|reflector| reflect(reflector, &mut vector));
+            vector
+        })
+        .collect())
+}
+
+/// 🎥️ The four matrices `X, Y, Z, W` spanning every essential matrix consistent with five correspondences as
+/// `E(x, y, z) = x X + y Y + z Z + W`: the [`minimal_kernel`] of the five epipolar rows
+/// `[xb*xa, xb*ya, xb, yb*xa, yb*ya, yb, xa, ya, 1]`.
+fn essential_five_point_null_basis(corr: &[([f64; 2], [f64; 2]); 5]) -> Option<[[[f64; 3]; 3]; 4]> {
+    let kernel = minimal_kernel(std::array::from_fn::<_, 5, _>(|row| epipolar_row(corr[row])))?;
+    Some(std::array::from_fn(|k| mat3_from_vector(&kernel[k])))
+}
+
+/// 📏️ The row of the linear system `xbᵀ E xa = 0` one correspondence contributes, `E` row-major.
+pub(super) fn epipolar_row(([xa, ya], [xb, yb]): ([f64; 2], [f64; 2])) -> [f64; 9] {
+    [xb * xa, xb * ya, xb, yb * xa, yb * ya, yb, xa, ya, 1.0]
+}
+
+/// 🧱️ A row-major `3x3` matrix from its nine entries.
+pub(super) fn mat3_from_vector(vector: &[f64; 9]) -> [[f64; 3]; 3] {
+    [[vector[0], vector[1], vector[2]], [vector[3], vector[4], vector[5]], [vector[6], vector[7], vector[8]]]
+}
+
+/// 🪞️ Applies the Householder reflection of the unit vector `reflector` to `vector`.
+fn reflect(reflector: &[f64; 9], vector: &mut [f64; 9]) {
+    let dot = 2.0 * reflector.iter().zip(vector.iter()).map(|(a, b)| a * b).sum::<f64>();
+    vector.iter_mut().zip(reflector).for_each(|(value, direction)| *value -= dot * direction);
+}
+
+/// 🌱️ Reduces `m` to reduced row-echelon form with partial pivoting on its first ten columns, i.e. `[I | B]`;
+/// `None` if that leading `10x10` block is singular (a degenerate 5-point sample).
+fn gauss_jordan_leading(m: &mut [[f64; 20]; 10]) -> Option<()> {
+    for pivot in 0..10 {
+        let best_row = (pivot + 1..10).fold(pivot, |best, row| if m[row][pivot].abs() > m[best][pivot].abs() { row } else { best });
+        if m[best_row][pivot].abs() < 1e-9 {
+            return None;
         }
-        let pv = m.get(pivot, pivot);
-        for c in 0..m.cols {
-            m.set(pivot, c, m.get(pivot, c) / pv);
-        }
-        for r in 0..m.rows {
-            if r == pivot {
-                continue;
-            }
-            let factor = m.get(r, pivot);
-            if factor == 0.0 {
-                continue;
-            }
-            for c in 0..m.cols {
-                let v = m.get(r, c) - factor * m.get(pivot, c);
-                m.set(r, c, v);
+        m.swap(pivot, best_row);
+        let scale = m[pivot][pivot];
+        m[pivot].iter_mut().for_each(|value| *value /= scale);
+        let lead = m[pivot];
+        for (row, values) in m.iter_mut().enumerate() {
+            let factor = values[pivot];
+            if row != pivot && factor != 0.0 {
+                values.iter_mut().zip(&lead).for_each(|(value, lead)| *value -= factor * lead);
             }
         }
     }
-    Some(m)
+    Some(())
+}
+
+/// 🕳️ The unit null vector of a `10x10` matrix of rank nine: Gaussian elimination with complete pivoting
+/// leaves one free unknown, which back substitution completes; `None` if the rank is lower.
+fn null_vector_of_rank_nine(mut m: [[f64; 10]; 10]) -> Option<[f64; 10]> {
+    let mut order: [usize; 10] = std::array::from_fn(|column| column);
+    for step in 0..9 {
+        let (mut best_row, mut best_column) = (step, step);
+        for row in step..10 {
+            for column in step..10 {
+                if m[row][column].abs() > m[best_row][best_column].abs() {
+                    (best_row, best_column) = (row, column);
+                }
+            }
+        }
+        if m[best_row][best_column].abs() < 1e-12 {
+            return None;
+        }
+        m.swap(step, best_row);
+        order.swap(step, best_column);
+        m.iter_mut().for_each(|row| row.swap(step, best_column));
+        let lead = m[step];
+        for row in m.iter_mut().skip(step + 1) {
+            let factor = row[step] / lead[step];
+            row.iter_mut().zip(&lead).skip(step).for_each(|(value, lead)| *value -= factor * lead);
+        }
+    }
+    let mut solution = [0.0f64; 10];
+    solution[9] = 1.0;
+    for step in (0..9).rev() {
+        solution[step] = -(step + 1..10).map(|column| m[step][column] * solution[column]).sum::<f64>() / m[step][step];
+    }
+    let length = solution.iter().map(|value| value * value).sum::<f64>().sqrt();
+    let mut unpermuted = [0.0f64; 10];
+    for (step, &column) in order.iter().enumerate() {
+        unpermuted[column] = solution[step] / length;
+    }
+    Some(unpermuted)
 }
 
 /// 🎥️ Nistér's five-point essential-matrix solver: recovers up to 10 candidate essential matrices from
@@ -594,8 +636,7 @@ fn gauss_jordan_leading(mut m: MatD, k: usize) -> Option<MatD> {
 /// `[I | B]`; multiplication-by-`z` on the resulting 10-dimensional quotient ring (basis: the ten
 /// degree-`<=2` monomials) is then a `10x10` "action matrix" built directly from `B` (see the inline
 /// column-by-column derivation below), whose eigenvalues are exactly the solutions' `z` values
-/// (Stickelberger's theorem) and whose eigenvectors (recovered as nullvectors of `action_matrix - z*I`,
-/// since the matrix is small and square) recover `x, y` from the eigenvector's monomial ratios.
+/// (Stickelberger's theorem) and whose eigenvectors ([`null_vector_of_rank_nine`] of `action_matrix - z*I`) recover `x, y` from the eigenvector's monomial ratios.
 /// <https://www.cs.unc.edu/~marc/tutorial/node51.html>
 pub fn essential_five_point_candidates(corr: &[([f64; 2], [f64; 2]); 5]) -> Vec<[[f64; 3]; 3]> {
     let Some([x_mat, y_mat, z_mat, w_mat]) = essential_five_point_null_basis(corr) else {
@@ -618,7 +659,7 @@ pub fn essential_five_point_candidates(corr: &[([f64; 2], [f64; 2]); 5]) -> Vec<
         }
     }
     let trace_poly = eet_poly[0][0].add(&eet_poly[1][1]).add(&eet_poly[2][2]);
-    let mut rows: Vec<Poly3> = Vec::with_capacity(10);
+    let mut rows = [Poly3::zero(); 10];
     #[allow(clippy::needless_range_loop, reason = "r/c/k jointly index a 3x3x3 tensor contraction; iterator rewrites would need per-iteration column copies for no clarity gain")]
     for r in 0..3 {
         for c in 0..3 {
@@ -626,24 +667,19 @@ pub fn essential_five_point_candidates(corr: &[([f64; 2], [f64; 2]); 5]) -> Vec<
             for k in 0..3 {
                 eete = eete.add(&eet_poly[r][k].mul(&e_poly[k][c]));
             }
-            rows.push(eete.scale(2.0).sub(&trace_poly.mul(&e_poly[r][c])));
+            rows[3 * r + c] = eete.scale(2.0).sub(&trace_poly.mul(&e_poly[r][c]));
         }
     }
     let det_poly = e_poly[0][0]
         .mul(&e_poly[1][1].mul(&e_poly[2][2]).sub(&e_poly[1][2].mul(&e_poly[2][1])))
         .sub(&e_poly[0][1].mul(&e_poly[1][0].mul(&e_poly[2][2]).sub(&e_poly[1][2].mul(&e_poly[2][0]))))
         .add(&e_poly[0][2].mul(&e_poly[1][0].mul(&e_poly[2][1]).sub(&e_poly[1][1].mul(&e_poly[2][0]))));
-    rows.push(det_poly);
+    rows[9] = det_poly;
 
-    let mut a20 = MatD::zeros(10, 20);
-    for (row_idx, poly) in rows.iter().enumerate() {
-        for col in 0..20 {
-            a20.set(row_idx, col, poly.c[col]);
-        }
-    }
-    let Some(reduced) = gauss_jordan_leading(a20, 10) else {
+    let mut reduced = rows.map(|poly| poly.c);
+    if gauss_jordan_leading(&mut reduced).is_none() {
         return Vec::new();
-    };
+    }
 
     let mut t_z = MatD::zeros(10, 10);
     t_z.set(3, 0, 1.0);
@@ -652,31 +688,27 @@ pub fn essential_five_point_candidates(corr: &[([f64; 2], [f64; 2]); 5]) -> Vec<
     t_z.set(6, 3, 1.0);
     for (q_col, d3_row) in [(4usize, 4usize), (5, 6), (6, 2), (7, 9), (8, 7), (9, 8)] {
         for k in 0..10 {
-            t_z.set(k, q_col, -reduced.get(d3_row, 10 + k));
+            t_z.set(k, q_col, -reduced[d3_row][10 + k]);
         }
     }
 
     let Ok(eigs) = real_eigenvalues(&t_z) else {
         return Vec::new();
     };
-    let t_z_transpose = t_z.transpose();
-    let mut candidates = Vec::new();
+    let mut candidates = Vec::with_capacity(10);
     for (re, im) in eigs {
         if im.abs() > 1e-5 {
             continue;
         }
-        let mut shifted = t_z_transpose.clone();
-        for i in 0..10 {
-            shifted.add_at(i, i, -re);
-        }
-        let Ok(v) = svd_nullvector(&shifted) else {
+        let shifted: [[f64; 10]; 10] = std::array::from_fn(|r| std::array::from_fn(|c| t_z.get(c, r) - if r == c { re } else { 0.0 }));
+        let Some(v) = null_vector_of_rank_nine(shifted) else {
             continue;
         };
-        let w = v.get(0);
+        let w = v[0];
         if w.abs() < 1e-9 {
             continue;
         }
-        let (x, y, z) = (v.get(1) / w, v.get(2) / w, v.get(3) / w);
+        let (x, y, z) = (v[1] / w, v[2] / w, v[3] / w);
         let e_candidate: [[f64; 3]; 3] = std::array::from_fn(|r| std::array::from_fn(|c| x_mat[r][c] * x + y_mat[r][c] * y + z_mat[r][c] * z + w_mat[r][c]));
         candidates.push(e_candidate);
     }
@@ -768,7 +800,7 @@ fn polish_essential_normalized(estimate: TwoViewResult, normalized: &[([f64; 2],
     polish_essential_normalized_with(estimate, normalized, threshold, polish_rounds, 50, usize::MAX)
 }
 
-fn polish_essential_normalized_with(estimate: TwoViewResult, normalized: &[([f64; 2], [f64; 2])], threshold: f64, polish_rounds: usize, max_iters: usize, max_correspondences: usize) -> TwoViewResult {
+pub(super) fn polish_essential_normalized_with(estimate: TwoViewResult, normalized: &[([f64; 2], [f64; 2])], threshold: f64, polish_rounds: usize, max_iters: usize, max_correspondences: usize) -> TwoViewResult {
     let TwoViewModel::Fundamental(mut model) = estimate.model else { return estimate };
     let mut inliers = estimate.inliers.clone();
     for _ in 0..polish_rounds {

@@ -1,0 +1,14 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": ["schema", "mode", "language", "metrics", "placements", "unplaced"],
+  "properties": {
+    "schema": {"const": "s.nest.nest2d.report"},
+    "mode": {"const": "linear"},
+    "language": {"enum": ["en", "de"]},
+    "metrics": {"type": "object", "required": ["placedCount", "unplacedCount", "targetLengthMm", "materialLengthMm", "utilisation"]},
+    "placements": {"type": "array", "items": {"type": "object", "required": ["partId", "copy", "distanceMm", "translationMm", "angleRadians"]}},
+    "unplaced": {"type": "array", "items": {"type": "object", "required": ["partId", "copy"]}}
+  },
+  "additionalProperties": false
+}

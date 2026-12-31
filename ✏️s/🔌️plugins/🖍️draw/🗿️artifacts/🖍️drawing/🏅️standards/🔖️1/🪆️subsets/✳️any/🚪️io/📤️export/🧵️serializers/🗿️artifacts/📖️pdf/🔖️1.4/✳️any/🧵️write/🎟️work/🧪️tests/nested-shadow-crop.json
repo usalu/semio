@@ -1,0 +1,10 @@
+{
+  "viewBox":[40,12,8,8],
+  "segments":[{"kind":"move","to":[10,10]},{"kind":"line","to":[22,10]},{"kind":"line","to":[22,24]},{"kind":"line","to":[10,24]},{"kind":"close"}],
+  "outer":{"blur":1},
+  "inner":{"blur":0,"shadow":{"dx":28,"dy":0,"blur":0,"color":[1,0,0,1]}},
+  "sample":[4,4],
+  "widerViewBox":[0,0,64,48],
+  "effectImage":[94,44],
+  "rgba":[255,0,0,255]
+}

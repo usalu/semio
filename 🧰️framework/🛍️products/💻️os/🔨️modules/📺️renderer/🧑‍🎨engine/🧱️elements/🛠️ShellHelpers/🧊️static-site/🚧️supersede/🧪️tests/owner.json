@@ -1,0 +1,6 @@
+[
+  {"instance":7,"document":"a","revision":"3","currentInstance":7,"currentDocument":"a","currentRevision":"3","expected":true},
+  {"instance":7,"document":"a","revision":"3","currentInstance":8,"currentDocument":"a","currentRevision":"3","expected":false},
+  {"instance":7,"document":"a","revision":"3","currentInstance":7,"currentDocument":"b","currentRevision":"3","expected":false},
+  {"instance":7,"document":"a","revision":"3","currentInstance":7,"currentDocument":"a","currentRevision":"4","expected":false}
+]

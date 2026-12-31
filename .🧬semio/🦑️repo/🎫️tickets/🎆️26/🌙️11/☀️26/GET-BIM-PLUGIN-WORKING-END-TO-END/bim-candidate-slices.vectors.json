@@ -1,0 +1,16 @@
+{
+  "workspaces": [
+    {
+      "directory": "✏️s/a",
+      "before": "layer-a",
+      "after": "layer-a-new"
+    },
+    {
+      "directory": "✏️s/b",
+      "before": "layer-b",
+      "after": "layer-b-new"
+    }
+  ],
+  "source": "pub fn layer() -> u8 { 2 }\n",
+  "padding": 300
+}

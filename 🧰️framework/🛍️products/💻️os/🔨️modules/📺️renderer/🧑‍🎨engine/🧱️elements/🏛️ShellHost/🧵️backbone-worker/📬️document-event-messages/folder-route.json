@@ -1,0 +1,28 @@
+{
+  "cases": [
+    {
+      "name": "memberless folder",
+      "saved": true,
+      "members": 0,
+      "paged": true
+    },
+    {
+      "name": "memberful folder",
+      "saved": true,
+      "members": 1,
+      "paged": false
+    },
+    {
+      "name": "multiple members",
+      "saved": true,
+      "members": 2,
+      "paged": false
+    },
+    {
+      "name": "non-folder",
+      "saved": false,
+      "members": 0,
+      "paged": false
+    }
+  ]
+}

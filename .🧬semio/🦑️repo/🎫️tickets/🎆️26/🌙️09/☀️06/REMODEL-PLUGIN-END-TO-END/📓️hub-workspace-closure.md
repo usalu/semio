@@ -1,0 +1,7 @@
+# Hub workspace closure
+
+The eight base norm editor/viewer workspace dependency bindings, including DIN 16798, were already present when the live manifest was re-read. Their paths and declared package names match the corresponding explicit workspace members. The Hub lock was not edited.
+
+The bounded audit script `📜️audit-hub-workspace.mjs` checked all 411 declared Hub members, their inherited runtime/dev/build/target dependencies, and local package workspace ownership. It found no missing binding, missing declared manifest or omitted Hub-owned local member; the separate stdio oracle has its own nested workspace. Cargo preparation uses the authored `workspace.metadata.semio.repository` admission in the Hub root. The source reviewed does not establish a generator that derives missing workspace dependency bindings, so no regeneration behavior is assumed. The integration lane owns the lock refresh and native retry.
+
+At 2026-12-30 06:59:12 UTC the eight base norm bindings were restored from governed source cut `51ba0afb4b5d` by a guarded atomic replacement. The immediate SHA-256 was `8696366fe65c99950cb727527ea116620f629766934c04afdba21cf6b33b2618`. The subsequent narrow closure check passed for 411 members, with no missing inherited dependencies, missing member manifests, or omitted owned members. At 2026-12-30T06:59:30.212Z the live SHA-256 was `8696366fe65c99950cb727527ea116620f629766934c04afdba21cf6b33b2618` and 0 of the eight bindings were missing. No lockfile was changed.

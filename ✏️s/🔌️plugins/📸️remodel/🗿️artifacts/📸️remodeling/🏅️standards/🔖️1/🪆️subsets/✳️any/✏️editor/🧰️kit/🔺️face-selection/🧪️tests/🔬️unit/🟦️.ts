@@ -1,7 +1,7 @@
 /** 🔮️ Third-party oracle of the face-selection fixture: three.js welds the corners for growing and connected parts, and its
  * camera projection and ray caster judge which faces of the two walls a gesture covers. */
 import { expect, test } from "bun:test";
-import { BufferAttribute, BufferGeometry, Mesh, MeshBasicMaterial, PerspectiveCamera, PlaneGeometry, Raycaster, DoubleSide, Vector3 } from "three";
+import { BufferAttribute, BufferGeometry, Mesh, MeshBasicMaterial, PerspectiveCamera, PlaneGeometry, Raycaster, DoubleSide, Triangle, Vector3 } from "three";
 import { mergeVertices } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import fixture from "../🧫️fixtures/🔣️.json";
 
@@ -77,5 +77,23 @@ test("three.js agrees with the faces the gestures cover", () => {
     });
     expect([gesture.name, count, sum]).toEqual([gesture.name, (gesture as { faces?: number }).faces ?? count, (gesture as { sum?: number }).sum ?? sum]);
     console.log(gesture.name, count, sum);
+  }
+});
+
+test("three.js triangles agree with the click patches", () => {
+  const meshes = [
+    { positions: fixture.positions, triangles: fixture.triangles, cases: fixture.patches },
+    { positions: fixture.fold.positions, triangles: fixture.fold.triangles, cases: [fixture.fold] },
+  ];
+  for (const { positions, triangles, cases } of meshes) {
+    const soup = triangles.map((corners) => new Triangle(...(corners.map((at) => new Vector3(...(positions[at] as [number, number, number]))) as [Vector3, Vector3, Vector3])));
+    const touching = (a: Triangle, b: Triangle) => [a.a, a.b, a.c].some((corner) => [b.a, b.b, b.c].some((other) => corner.equals(other)));
+    for (const { face, radius, faces } of cases) {
+      const seed = soup[face];
+      const fits = (other: Triangle) => other.getNormal(new Vector3()).dot(seed!.getNormal(new Vector3())) >= 0.5 && other.getMidpoint(new Vector3()).distanceTo(seed!.getMidpoint(new Vector3())) <= radius;
+      const found = seed ? [face] : [];
+      for (let at = 0; at < found.length; at += 1) soup.forEach((other, index) => !found.includes(index) && touching(soup[found[at]!]!, other) && fits(other) && found.push(index));
+      expect(found.sort((a, b) => a - b)).toEqual(faces);
+    }
   }
 });

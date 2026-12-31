@@ -1,0 +1,111 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Active Fill lifecycle scenarios",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "initial",
+    "cases"
+  ],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "initial": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "instance",
+        "run",
+        "generation",
+        "request",
+        "source",
+        "child"
+      ],
+      "properties": {
+        "instance": {
+          "type": "string",
+          "minLength": 1
+        },
+        "run": {
+          "type": "string",
+          "minLength": 1
+        },
+        "request": {
+          "type": "string",
+          "minLength": 1
+        },
+        "source": {
+          "type": "string",
+          "minLength": 1
+        },
+        "child": {
+          "type": "string",
+          "minLength": 1
+        },
+        "generation": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "cases": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "dimension",
+          "events",
+          "outcome"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "dimension": {
+            "enum": [
+              "curve",
+              "sheet",
+              "volume"
+            ]
+          },
+          "events": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "enum": [
+                "start",
+                "progress",
+                "ready",
+                "hold",
+                "release",
+                "source-change",
+                "child-change",
+                "run-replaced",
+                "publish",
+                "cancel",
+                "abort-parent",
+                "finalize-parent"
+              ]
+            }
+          },
+          "outcome": {
+            "enum": [
+              "working",
+              "ready",
+              "waiting",
+              "committed",
+              "conflict",
+              "cancelled"
+            ]
+          }
+        }
+      }
+    }
+  }
+}

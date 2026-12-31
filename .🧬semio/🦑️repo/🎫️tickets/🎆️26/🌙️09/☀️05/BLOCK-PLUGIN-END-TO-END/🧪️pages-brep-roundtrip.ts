@@ -2,12 +2,14 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { chromium, type Locator, type Page } from "playwright";
-import { validateBytes } from "gltf-validator";
+import gltfValidator from "gltf-validator";
 import { type Mesh, Vector3 } from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { verifyThroughHoleTriangles } from "./🧪️brep-through-hole-oracle.mjs";
-import { verifyTetrahedronTriangles } from "./🧪️brep-tetrahedron-oracle.mjs";
+import { verifyWindowBrepLines } from "./🧪️brep-window-linework-oracle.mjs";
+import { verifyExactSimplexBrepLines, verifyTetrahedronTriangles } from "./🧪️brep-tetrahedron-oracle.mjs";
 import { catalogBrep3dKind } from "./🧪️puzzle3d-brep-catalog.ts";
+import { verifyBrepOffline } from "./🧪️browser-raw-brep-offline.ts";
 
 const origin = new URL(process.argv[2] ?? "");
 assert.ok(["localhost", "127.0.0.1", "[::1]"].includes(origin.hostname));
@@ -30,20 +32,24 @@ function makeCarrier(name: string) {
 }
 
 const throughHolePath = process.env.SEMIO_BREP_THROUGH_HOLE_CARRIER;
+const tetraPcurvePath = process.env.SEMIO_BREP_TETRA_PCURVE_CARRIER;
 const periodicPath = process.env.SEMIO_BREP_PERIODIC_CARRIER;
 const spherePath = process.env.SEMIO_BREP_SPHERE_CARRIER;
 const openFacePath = process.env.SEMIO_BREP_OPEN_FACE_CARRIER;
 const dropOriginal = process.env.SEMIO_BREP_DROP === "1";
 const meshFixture = process.env.SEMIO_BREP_IMPORT_GLB === "1" ?
   JSON.parse(await readFile("✏️s/🔌️plugins/🧱️block/🧪️tests/🧫️fixtures/🧊️brep-imported-mesh/🔣️.json", "utf8")) : undefined;
-assert.ok([throughHolePath, periodicPath, spherePath, openFacePath].filter(Boolean).length <= 1, "A fixture run accepts one native carrier");
-const nativeCarrier = throughHolePath || periodicPath || spherePath || openFacePath;
+assert.ok([throughHolePath, periodicPath, spherePath, openFacePath, tetraPcurvePath].filter(Boolean).length <= 1, "A fixture run accepts one native carrier");
+const nativeCarrier = throughHolePath || periodicPath || spherePath || openFacePath || tetraPcurvePath;
+const rawOffline = process.env.SEMIO_BREP_RAW_OFFLINE === "1";
 assert.ok(!(meshFixture && (nativeCarrier || dropOriginal)), "A mesh import uses the portable inline source fixture");
+assert.ok(!rawOffline || (!meshFixture && !nativeCarrier && !dropOriginal && !puzzle3d), "The offline original check requires the default raw picker fixture");
 const cases = throughHolePath || periodicPath || openFacePath ? JSON.parse(await readFile("✏️s/🔌️plugins/🧱️block/🧪️tests/🧫️fixtures/🧊️brep-admission/🔣️.json", "utf8")) : undefined;
 const perforated = throughHolePath ? cases.throughHole : undefined;
 const periodic = periodicPath ? cases.periodicCylinder : undefined;
 const sphere = spherePath ? JSON.parse(await readFile("✏️s/🔌️plugins/🧱️block/🧪️tests/🧫️fixtures/🧊️brep-sphere/🔣️.json", "utf8")).completeSphere : undefined;
-const sourceName = openFacePath ? "triangle-source" : meshFixture ? meshFixture.sourceId : sphere ? "Sphere" : periodic ? "Cylinder" : perforated ? "Window" : "Panel";
+const tetraPcurve = tetraPcurvePath ? JSON.parse(await readFile("✏️s/🔌️plugins/🧱️block/🌉️hubs/🧊️brep/🧪️tests/🔣️tetra-pcurve.json", "utf8")) : undefined;
+const sourceName = tetraPcurve ? tetraPcurve.sourceId : openFacePath ? "triangle-source" : meshFixture ? meshFixture.sourceId : sphere ? "Sphere" : periodic ? "Cylinder" : perforated ? "Window" : "Panel";
 const carrier = nativeCarrier ? await readFile(nativeCarrier) : makeCarrier(sourceName);
 const exportName = sourceName + ".sbrep";
 
@@ -89,7 +95,7 @@ function largeGlb(attachment: Buffer, model: { positions: number[][]; indices: n
 const importedGlb = meshFixture ? largeGlb(carrier, meshFixture) : undefined;
 if (nativeCarrier) {
   assert.ok(carrier.readUInt32LE(9) <= fixture.inlinePackLimit);
-  assert.deepEqual([...carrier.subarray(0, 7)], openFacePath ? [83, 66, 82, 80, 1, 2, 2] : [83, 66, 82, 80, 1, 1, 2]);
+  assert.deepEqual([...carrier.subarray(0, 7)], openFacePath || tetraPcurve ? [83, 66, 82, 80, 1, 2, 2] : [83, 66, 82, 80, 1, 1, 2]);
   assert.equal(carrier.toString("utf8", 13, 13 + carrier.readUInt16LE(7)), sourceName);
   assert.equal(13 + carrier.readUInt16LE(7) + carrier.readUInt32LE(9), carrier.length);
 }
@@ -115,7 +121,7 @@ async function assertAttachedPreview(url: string) {
   const bytes = Buffer.from(url.slice(url.indexOf(",") + 1), "base64");
   assert.equal(bytes.toString("ascii", 0, 4), "glTF");
   if (importedGlb) assert.deepEqual(bytes, importedGlb);
-  const report = await validateBytes(bytes, { uri: "preview.glb" });
+  const report = await gltfValidator.validateBytes(bytes, { uri: "preview.glb" });
   assert.equal(report.issues.numErrors, 0, JSON.stringify(report.issues.messages));
   const jsonEnd = 20 + bytes.readUInt32LE(12);
   const json = JSON.parse(bytes.toString("utf8", 20, jsonEnd));
@@ -129,6 +135,14 @@ async function assertAttachedPreview(url: string) {
   const attachment = json.bufferViews[json.extensions.SEMIO_brep.bufferView];
   const start = jsonEnd + 8 + (attachment.byteOffset ?? 0);
   assert.deepEqual(bytes.subarray(start, start + attachment.byteLength), carrier);
+  if (perforated) verifyWindowBrepLines(bytes, json, jsonEnd + 8, carrier);
+  if (!meshFixture && (!nativeCarrier || tetraPcurve)) {
+    verifyExactSimplexBrepLines(bytes, json, jsonEnd + 8, solidFixture.expected.previewVerticesMetresYUp);
+  }
+  if (openFacePath) {
+    const expected = cases.positions.map(([x, y, z]: number[]) => [x * 0.001, z * 0.001, -y * 0.001]);
+    verifyExactSimplexBrepLines(bytes, json, jsonEnd + 8, expected);
+  }
   if (!meshFixture) {
     const gltf = await new GLTFLoader().parseAsync(Uint8Array.from(bytes).buffer, "");
     const rendered = gltf.scene.getObjectsByProperty("isMesh", true);
@@ -177,7 +191,7 @@ async function assertAttachedPreview(url: string) {
       }, 0);
       assert.ok(Math.abs(volume - sphere.analyticVolume) < sphere.analyticVolume * sphere.maximumRelativeVolumeError);
     }
-    if (!nativeCarrier) verifyTetrahedronTriangles(triangles, solidFixture.expected);
+    if (!nativeCarrier || tetraPcurve) verifyTetrahedronTriangles(triangles, solidFixture.expected);
     if (perforated) verifyThroughHoleTriangles(triangles, perforated.expectedVolume);
     if (periodic) {
       assert.equal(positions.count, periodic.solidVertices);
@@ -358,7 +372,7 @@ try {
       await page.getByText("“Empty.sbrep” is empty. Choose a file that contains data.", { exact: true }).waitFor({ timeout: 15_000 });
       assert.deepEqual(await scene(world), after);
       await pick(page, world, Buffer.alloc(64 * 1024), "Oversized.sbrep");
-      await page.getByText("“Oversized.sbrep” exceeds the 5 KiB limit for this import.", { exact: true }).waitFor({ timeout: 15_000 });
+      await page.getByText("“Oversized.sbrep” was not imported. The original-file limit for this import is 5,133 bytes. Choose a smaller original file.", { exact: true }).waitFor({ timeout: 15_000 });
       assert.deepEqual(await scene(world), after);
 
       const malformed = Buffer.from(carrier);
@@ -399,4 +413,35 @@ try {
     assert.deepEqual(errors, []);
     console.log(`Block 3D imported and downloaded ${exportName} with an independently validated preview`);
   } finally { await context.close(); }
+  if (rawOffline) await verifyBrepOffline(browser, worldSelector, async page => {
+    assert.ok((await page.goto(new URL("/block3d/", origin).href))?.ok());
+    await page.locator("html[data-semio-os-ready]").waitFor({ state: "attached", timeout: 45_000 });
+    await page.locator("[data-semio-document-switch]").waitFor({ state: "hidden", timeout: 45_000 });
+    const world = page.locator(`${worldSelector}:visible`).first();
+    await world.locator("canvas").first().waitFor({ timeout: 45_000 });
+    return world;
+  }, async (page, world) => {
+    await world.focus();
+    await page.keyboard.press("ControlOrMeta+P");
+    const palette = page.getByRole("dialog").filter({ has: page.getByRole("combobox") });
+    await palette.getByRole("combobox").fill("Documents");
+    await palette.locator('[data-command-item-id="documents.show"]').click({ timeout: 15_000 });
+    const library = page.locator("[data-semio-document-library]");
+    await library.waitFor({ timeout: 30_000 });
+    return library;
+  }, async (page, world) => {
+    await pick(page, world, carrier);
+    await page.waitForFunction(selector => {
+      const view = document.querySelector(selector);
+      const meshes = JSON.parse(view?.getAttribute("data-meshes-json") ?? "[]") as { id: string; url: string }[];
+      const instances = JSON.parse(view?.getAttribute("data-instances-json") ?? "[]") as { id: string; meshId: string }[];
+      return instances.length === 1 && meshes.some(mesh => mesh.id === instances[0].meshId && mesh.url.startsWith("data:model/gltf-binary;base64,"));
+    }, worldSelector, { timeout: 45_000 });
+    const result = await scene(world);
+    assert.equal(result.instances.length, 1);
+    const instance = result.instances[0], mesh = result.meshes.find(row => row.id === instance.meshId);
+    assert.ok(mesh);
+    await assertAttachedPreview(mesh.url);
+    return { id: instance.id, url: mesh.url };
+  }, (page, world) => downloadOriginal(page, world, exportName, carrier));
 } finally { await browser.close(); }

@@ -1,0 +1,19 @@
+{
+  "quote": {
+    "depth": 1,
+    "releaseBytes": 0
+  },
+  "deniedPreserves": [
+    "actor",
+    "envelope"
+  ],
+  "acceptedTransfers": [
+    "actor",
+    "envelope"
+  ],
+  "head": {
+    "coveredEdits": 2,
+    "snapshotValue": 41,
+    "deniedItems": 0
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "previous": "retired asset",
+  "incoming": "current index",
+  "unmanaged": "manual deployment notes",
+  "gitMetadata": "excluded repository data",
+  "cases": [
+    { "id": "exact total", "adjustTotal": 0, "oversized": false, "allowed": true },
+    { "id": "unmanaged total over limit", "adjustTotal": -1, "oversized": false, "allowed": false },
+    { "id": "unmanaged file over limit", "adjustTotal": 500, "oversized": true, "allowed": false }
+  ]
+}

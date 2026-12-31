@@ -5,7 +5,7 @@ import { NORMAL_WEATHER, type DayClimate } from "../../../🌍️climate/🟦️
 /** 🌤️ The outdoor weather of a house, using normals without a selection and independent of plant shelter. */
 export const houseExteriorWeather = (weather: Weather = NORMAL_WEATHER): Weather => weather.shelter === "open" ? weather : { ...weather, shelter: "open" };
 
-export type HouseWeather = Pick<Weather, "rainShare" | "rainMm" | "windMS" | "snowM">;
+export type HouseWeather = Pick<Weather, "rainShare" | "rainMm" | "windMS" | "snowM"> & Partial<Pick<Weather, "anomalyK">>;
 type LocalDay = Pick<DayClimate, "windMS" | "snowM"> & Partial<Pick<DayClimate, "rainMm">>;
 
 /** 🧤 Resolve outdoor weather, preserving explicit overrides including zero. */

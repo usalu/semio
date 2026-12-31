@@ -30,6 +30,30 @@ export type FileDropPortV1 = Readonly<{ action: string; accept: readonly string[
 
 type DeclaredCommand = Readonly<{ id: string; args?: readonly Readonly<{ id: string; schema: unknown }>[] }>;
 
+function declaredFileCommandsV1(app: AppDefinition | undefined): readonly DeclaredCommand[] {
+  const declared = app as Readonly<{ commands?: readonly DeclaredCommand[]; modes?: readonly Readonly<{ commands?: readonly DeclaredCommand[] }>[] }> | undefined;
+  return [...(declared?.commands ?? []), ...(declared?.modes ?? []).flatMap((mode) => mode.commands ?? [])];
+}
+
+function fileSetMaximumBytesV1(command: DeclaredCommand): number | undefined {
+  if (command.args?.some(arg => arg.id === FILE_DROP_PICK_ARG)) return undefined;
+  const schema = command.args?.find(arg => arg.id === FILE_DROP_SET_ARG)?.schema as { max?: number } | undefined;
+  const limit = schema?.max;
+  return typeof limit === "number" && Number.isSafeInteger(limit) && limit >= 0 ? limit : undefined;
+}
+
+/** 🗂️ The shared chooser and drop bound for a command that declares distinct document entries. */
+export function droppedDocumentSetLimitV1(app: AppDefinition | undefined, action: string): number | undefined {
+  const commands = declaredFileCommandsV1(app);
+  for (const command of commands) {
+    if (command.id !== action) continue;
+    const documents = command.args?.find(arg => arg.id === FILE_DROP_SET_DOCUMENTS_ARG)?.schema as { options?: unknown } | undefined;
+    const limit = fileSetMaximumBytesV1(command);
+    if (limit !== undefined && limit > 0 && Array.isArray(documents?.options) && documents.options.length > 0) return limit;
+  }
+  return undefined;
+}
+
 /** 🎯️ Whether an accept list takes a file, by extension or by media type, ignoring case. */
 export function acceptsDroppedFileV1(accept: readonly string[], file: Pick<File, "name" | "type">): boolean {
   const name = file.name.toLowerCase();
@@ -39,27 +63,16 @@ export function acceptsDroppedFileV1(accept: readonly string[], file: Pick<File,
 
 /** 🔎️ The first command of an app that takes this dropped file, or undefined when the file belongs to Open File. */
 export function fileDropPortV1(app: AppDefinition | undefined, file: Pick<File, "name" | "type">): FileDropPortV1 | undefined {
-  const declared = app as Readonly<{ commands?: readonly DeclaredCommand[]; modes?: readonly Readonly<{ commands?: readonly DeclaredCommand[] }>[] }> | undefined;
-  for (const command of [...(declared?.commands ?? []), ...(declared?.modes ?? []).flatMap((mode) => mode.commands ?? [])]) {
+  for (const command of declaredFileCommandsV1(app)) {
     const types = command.args?.find((arg) => arg.id === FILE_DROP_TYPES_ARG)?.schema as { options?: readonly { value: string }[] } | undefined;
     const bytes = command.args?.find((arg) => arg.id === FILE_DROP_BYTES_ARG)?.schema as { max?: number } | undefined;
     const accept = types?.options?.map((option) => option.value) ?? [];
     const picked = command.args?.some((arg) => arg.id === FILE_DROP_PICK_ARG) === true;
-    const set = picked ? undefined : (command.args?.find((arg) => arg.id === FILE_DROP_SET_ARG)?.schema as { max?: number } | undefined);
-    const documents = set === undefined ? undefined : (command.args?.find((arg) => arg.id === FILE_DROP_SET_DOCUMENTS_ARG)?.schema as { options?: readonly { value: string }[] } | undefined);
-    if (typeof bytes?.max === "number" && acceptsDroppedFileV1(accept, file)) return { action: command.id, accept, maximumBytes: bytes.max, ...(command.args?.some((arg) => arg.id === FILE_DROP_TEXT_ARG) ? { readAs: "text" as const } : {}), ...(picked ? { picked: true as const } : {}), ...(typeof set?.max === "number" ? { maximumSetBytes: set.max } : {}), ...(documents?.options === undefined ? {} : { documents: documents.options.map((option) => option.value) }) };
+    const maximumSetBytes = fileSetMaximumBytesV1(command);
+    const documents = maximumSetBytes === undefined ? undefined : (command.args?.find((arg) => arg.id === FILE_DROP_SET_DOCUMENTS_ARG)?.schema as { options?: readonly { value: string }[] } | undefined);
+    if (typeof bytes?.max === "number" && acceptsDroppedFileV1(accept, file)) return { action: command.id, accept, maximumBytes: bytes.max, ...(command.args?.some((arg) => arg.id === FILE_DROP_TEXT_ARG) ? { readAs: "text" as const } : {}), ...(picked ? { picked: true as const } : {}), ...(maximumSetBytes === undefined ? {} : { maximumSetBytes }), ...(documents?.options === undefined ? {} : { documents: documents.options.map((option) => option.value) }) };
   }
   return undefined;
-}
-
-/** 📏️ The selected document-set import action's bounded whole-set size. */
-export function droppedDocumentSetLimitV1(app: AppDefinition | undefined, action: string): number | undefined {
-  const declared = app as Readonly<{ commands?: readonly DeclaredCommand[]; modes?: readonly Readonly<{ commands?: readonly DeclaredCommand[] }>[] }> | undefined;
-  const command = [...(declared?.commands ?? []), ...(declared?.modes ?? []).flatMap(mode => mode.commands ?? [])].find(command => command.id === action);
-  if (!command || command.args?.some(arg => arg.id === FILE_DROP_PICK_ARG)) return undefined;
-  const set = command.args?.find(arg => arg.id === FILE_DROP_SET_ARG)?.schema as { max?: number } | undefined;
-  const documents = command.args?.find(arg => arg.id === FILE_DROP_SET_DOCUMENTS_ARG)?.schema as { options?: readonly { value: string }[] } | undefined;
-  return typeof set?.max === "number" && Number.isFinite(set.max) && set.max > 0 && Array.isArray(documents?.options) && documents.options.length > 0 ? set.max : undefined;
 }
 
 type DroppedPickOwner = Readonly<{ pluginId: string; instanceId: number; inputSeq: number | null }>;
@@ -91,8 +104,7 @@ export function takeDroppedPickV1(owner: DroppedPickOwner): File | null | undefi
 
 /** 🌳️ Whether an app has a port that takes a set, so that a folder dropped on it is worth reading. */
 export function takesDroppedSetV1(app: AppDefinition | undefined): boolean {
-  const declared = app as Readonly<{ commands?: readonly DeclaredCommand[]; modes?: readonly Readonly<{ commands?: readonly DeclaredCommand[] }>[] }> | undefined;
-  const commands = [...(declared?.commands ?? []), ...(declared?.modes ?? []).flatMap((mode) => mode.commands ?? [])];
+  const commands = declaredFileCommandsV1(app);
   if (commands.some(command => command.args?.some(arg => arg.id === FILE_DROP_SET_ARG) === true && !command.args.some(arg => arg.id === FILE_DROP_PICK_ARG))) return true;
   const primary = { name: "model.gltf", type: "" };
   const port = fileDropPortV1(app, primary);

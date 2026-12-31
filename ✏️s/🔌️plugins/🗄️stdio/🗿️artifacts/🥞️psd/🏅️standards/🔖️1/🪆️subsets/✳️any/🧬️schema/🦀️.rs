@@ -1,7 +1,7 @@
 //! 🧬️ The PSD document model. Layers are a tree, bottom-most first; samples are big-endian bytes at the document depth.
 
 /// 🔢️ `8BPS` version: PSD (1) or the large-document PSB (2).
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, semio_framework_value::RetireOwned)]
 pub enum PsdVersion {
     #[default]
     Psd,
@@ -19,7 +19,7 @@ impl PsdVersion {
 }
 
 /// 🎨️ Colour mode of a header. A decoded document is always [`Self::Rgb`] or [`Self::Grayscale`].
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, semio_framework_value::RetireOwned)]
 pub enum PsdColorMode {
     Grayscale,
     Indexed,
@@ -121,7 +121,7 @@ blends!(
 );
 
 /// 📐️ A rectangle in document pixels; right and bottom are exclusive.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, semio_framework_value::RetireOwned)]
 pub struct PsdRect {
     pub top: i32,
     pub left: i32,

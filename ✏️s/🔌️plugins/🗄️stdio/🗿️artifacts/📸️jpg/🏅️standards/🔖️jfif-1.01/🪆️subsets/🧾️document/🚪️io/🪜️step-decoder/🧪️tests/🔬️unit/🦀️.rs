@@ -114,3 +114,31 @@ fn large_frames_decode_within_their_memory_budget() {
         assert!(u64::try_from(peak).unwrap() <= case["maximumBytes"].as_u64().unwrap(), "{} progressive={progressive}: peak {peak} bytes", case["name"]);
     }
 }
+
+#[test]
+fn rgba_initialization_follows_completed_rows() {
+    let fixture = scaled_fixture();
+    let case = &fixture["rowBudget"];
+    let (width, height, budget) = (number(&case["width"]), number(&case["height"]), number(&case["rows"]) as usize);
+    let bytes = flat_jpg(width as u16, height as u16, false);
+    let mut decoder = JpgStepDecoder::new(&bytes.as_slice()).unwrap();
+    while decoder.row == 0 {
+        assert!(decoder.step(&bytes.as_slice(), budget).unwrap().is_none());
+        assert_eq!(decoder.rgba.len(), decoder.row * width as usize * 4);
+    }
+    assert_eq!(decoder.rgba.len(), number(&case["initializedBytes"]) as usize);
+    for image in fixture["images"].as_array().unwrap() {
+        let (_, _, bytes) = gradient_jpg(image);
+        let expected = decode_jpg_reduced(&bytes, 1).unwrap().image.pixels;
+        for budget in [1, 4] {
+            let mut decoder = JpgStepDecoder::new(&bytes.as_slice()).unwrap();
+            let actual = loop {
+                match decoder.step(&bytes.as_slice(), budget).unwrap() {
+                    Some(result) => break result.image.pixels,
+                    None => assert_eq!(decoder.rgba.len(), decoder.row * decoder.output.0 * 4),
+                }
+            };
+            assert_eq!(actual, expected);
+        }
+    }
+}

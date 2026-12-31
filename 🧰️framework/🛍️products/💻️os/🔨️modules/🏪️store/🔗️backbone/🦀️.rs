@@ -4,14 +4,14 @@
 //! Layering: `📓️2026-10-13-wave-e1-os-kernel.md` (ticket BUILD-SEMIO-TECH-PLAY-FOR-CDN-DEPLOYMENT).
 #[path = "♻️retirement/🦀️.rs"]
 pub mod backbone_retirement;
-#[path = "replay-large-source.rs"]
-pub mod replay_large_source;
-#[path = "replay-source.rs"]
-pub mod replay_source;
-#[path = "replay-ordinary.rs"]
-pub mod replay_ordinary;
 #[path = "member-inbound.rs"]
 pub mod member_inbound;
+#[path = "replay-source.rs"]
+pub mod replay_source;
+#[path = "replay-large-source.rs"]
+pub mod replay_large_source;
+#[path = "replay-ordinary.rs"]
+pub mod replay_ordinary;
 use semio_framework_value::{ArtifactOwnedValueRetirementFactory, ErasedSnapshotRetirement, SnapshotRetirementFactory};
 use semio_os_spr::command::ArtifactMessageSource;
 use semio_framework_value::FromValue;

@@ -48,11 +48,14 @@ fn axis_aligned(m: &[V3; 3]) -> bool {
 /// 🌀️ Rotation matrix applied to a shape's triangles.
 #[inline]
 pub fn turned(shape: &SpatialShape, m: &[V3; 3]) -> Vec<Triangle> {
-    let local: Vec<Triangle> = match shape {
-        SpatialShape::Box { size } => box_triangles(*size),
-        SpatialShape::Mesh { vertices, triangles } => triangles.iter().map(|t| t.map(|i| vertices[i as usize])).collect(),
-    };
-    local.into_iter().map(|t| t.map(|v| rotate(m, v))).collect()
+    match shape {
+        SpatialShape::Box { size } => box_triangles(*size).into_iter().map(|t| t.map(|v| rotate(m, v))).collect(),
+        SpatialShape::Mesh { vertices, triangles } => turned_mesh(vertices, triangles, m),
+    }
+}
+
+fn turned_mesh(vertices: &[V3], indices: &[[u32; 3]], m: &[V3; 3]) -> Vec<Triangle> {
+    indices.iter().map(|t| t.map(|i| rotate(m, vertices[i as usize]))).collect()
 }
 
 impl Solid {
@@ -62,6 +65,11 @@ impl Solid {
         let m = crate::math::matrix(q);
         let boxy = matches!(shape, SpatialShape::Box { .. }) && axis_aligned(&m);
         Self::from_triangles(turned(shape, &m), boxy)
+    }
+
+    pub(crate) fn from_mesh(vertices: &[V3], indices: &[[u32; 3]], q: Quat) -> Self {
+        let m = crate::math::matrix(q);
+        Self::from_triangles(turned_mesh(vertices, indices, &m), false)
     }
 
     /// 🔺️ A solid from a closed triangle soup; inward wound input is flipped.

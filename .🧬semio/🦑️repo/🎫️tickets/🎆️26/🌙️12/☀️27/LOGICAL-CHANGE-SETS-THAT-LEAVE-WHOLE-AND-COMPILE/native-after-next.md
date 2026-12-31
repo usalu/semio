@@ -1,5 +1,15 @@
 # Native work for the program after the next: the sealed code
 
+## FIRST OF ALL: a restart must not let paused deletions out, and a worker must not lose an old pack too early (30 December, worker-readiness)
+Case: the hub's sync was ended twice (20:19, 20:23) and started anew. 96 deletions went out that waited for a person, 60 of them the files of 15 git packs, 6 of norm. Page: `☀️27/EVERY-WORKER-READY-AND-SELF-HEALING/old-packs-removed-by-a-restart-2026-12-30.md`.
+1. **The pause survives a restart.** The installed program keeps it in memory only. Live's source keeps it in `.cache/f/delete-breaker-publish.json` (`🚪️engine-gate/🦀️.rs`, `keep_publish`, `restore_publish`), so it belongs into the NEXT release, not the one after. Still to show by a test: a restart between the pause and the next round, and a missing or damaged file. A trial agent works on it.
+2. **An old pack goes only when a pack that covers it is there.** `replacement_held` (`🛬️engine-follow/🦀️.rs`) is content with any other complete pack. g1-m02 and g1-m20 dropped the 8.56 GiB pack about ten minutes before they had the new one. Red test and cure in work, held.
+3. Until both are installed: no restart of the hub's sync on purpose.
+
+## Old waiting files get a guaranteed share of every round (30 December, worker-readiness)
+What waits to be written is taken newest first (`apply_key`, `🛬️engine-follow/🦀️.rs`). On machines with long rounds new files keep coming, so the old ones never have their turn: at 21:12 m18 still lacked 43, m15 42, m10 30 and m21 19 of 66 files that the hub had sent from 19:30 to 20:00; m16 had all of them within 1.3 minutes. A landing is there only in part, in no fixed order, and code meets half of a change.
+Wanted: a fixed part of every round (for example a third) goes to the oldest waiting files, or the order of publication for source. Test: a queue into which more new files come per round than it writes; every file is written within a bounded number of rounds. Belongs together with the "receiver order" in `next-binary-progress.md`. Page: `☀️27/EVERY-WORKER-READY-AND-SELF-HEALING/arrival-delay-2026-12-30-evening.md`.
+
 
 ## FIRST: take nothing without the holds
 The updater (`🏃️daemon/🔄️update/🦀️.rs`, called by `Ports::check` in `🛡️fleet/🦀️.rs`) takes a sealed binary whose digest equals the sources in the folder, without approval and without asking `native` or `self-reinstall`. Way 1 (`🛟️supervise`) asks them already. Rule: both ways ask the same function; unreadable holds count as held; a withdrawn binary is refused in its sealed copy too. Tests: held, released for this machine, released for another, file missing, withdrawn. Reasons: `one-machine-only.md`. If case 3 of the trial (the new program goes back to an older sealed one) is red, this rule moves into the present version.
@@ -197,3 +207,29 @@ From `sync-memory-2026-12-30.md` (ticket SATURATE…), calculated from the sourc
 - After "resumed", an older write only needs extra proof when its content is an earlier version of the head (a revert). So the resumes on g1-m10 do not explain its waiting edits.
 - **Still open:** 63 of the 93 edits on g1-m10 are on files it sent last itself. They should have a base. Why they wait is not explained.
 - **For the next version:** a path that the hub's entry gave a head to and whose text on disk was that text before the edit has a base: that head. No question to git is needed.
+
+## The list of file events has no upper limit (worker-readiness, 30 December, 23:36; not urgent)
+`👁️watcher/🍎️fsevents/🦀️.rs`: the receiving function adds every event to a list in memory until the round takes it. In a round of several minutes with many events this list grows without a bound. Cure: above a bound, drop the list and put one "overflow" in its place; the program already answers that with a scan. Read, not measured.
+
+- **Warden source list (31 December, from worker-readiness):** add `../🧩️fleet-roles/🧬️schema/🔣️.json` to `Sources` in `🛡️warden/🧬️schema/🔣️.json`, and name the role rows in the description of `Other`. Only after `roles-say-their-memory-stage` is live. Kept out of that stage because native programs embed this schema.
+
+## One landing arrives in parts (31 December, 02:36; wish of lean-builds and the main session, taken up HERE only)
+
+- **What happened:** at 02:21 a landing of three program files reached g1-m10 in part: the changed gate was there, its new words file was not. It was taken back at 02:29. On 30 December g1-m02 missed one export in the same way.
+- **Wanted:** a machine applies the files of one landing together, or holds the changed ones back until the new ones that came with them are there.
+- **What the source has already** (read, not tried; `🛬️engine-follow/🧳️sets/🦀️.rs`): a set whose members are all ready is committed with one atomic swap; nothing of a set lands before its author has marked it complete. Three ways out of it: a member in conflict LEAVES the set and is applied alone; a set older than the horizon is released; a file whose put carries no set mark is not in one.
+- **So first the question, before any code:** why did the set not hold tonight? Look up the events of the landing of 02:21 in the hub's journal: do its puts carry one set id, or none? The hub runs an older program (`b39454b6`) and the machine the one of 21 December. Then g1-m10's own record of the set.
+- **Rule for a member that cannot be applied** (the machine holds its own version): proposal of lean-builds: hold the whole set back and name it. That changes today's rule "a conflicting member leaves the set". It needs a bound, because one unsent edit would otherwise keep a whole landing away from that machine.
+- **A machine far behind does not wait for ever:** today's horizon does that; it must say so when it releases a set.
+- **Until then:** landing in steps by hand, named by `landing-steps.py` (beside `stage-reach.py`).
+- **Not in the speed program A.** The next release after it at the earliest.
+
+**Looked up by lean-builds (31 December, 02:45), in the hub's own journal (`origins/g1-server/segments`, last segment).** The landing did NOT carry one set. Its three program files left the hub in three puts within six seconds:
+
+| Put at | File below `🌡️host-capacity/` | Set |
+|---|---|---|
+| 02:21:42 | `⛓️hold-and-wait/📖️texts/🔣️.json` (new) | `1798680098229-000000-g1-server`, size 9 |
+| 02:21:48 | `🎫️gate/🟦️.ts` (changed) | none |
+| 02:21:48 | `⛓️hold-and-wait/🟦️.ts` (changed) | `1798680108693-000000-g1-server`, size 3 |
+
+So the first question is answered as far as the journal goes: the sets follow the publisher's rounds, not the landing, and one file had none. A receiver could not know that the three belong together, whatever its rule. Which files are the other members of the two sets, and why the gate had none, I have not looked at. The way back was two single puts without a set (02:29:12 gate, 02:31:22 hold-and-wait).

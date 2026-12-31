@@ -8,11 +8,12 @@ use FieldProjectionView as V;
  let mut snapshot=GltfSnapshot::default();
  snapshot.schema=fixture["schema"].as_str().unwrap().into();
  snapshot.buffers=fixture["buffers"].as_array().unwrap().iter().map(|row|row.as_array().unwrap().iter().map(|byte|u8::try_from(byte.as_u64().unwrap()).unwrap()).collect()).collect();
+ snapshot.omitted_opaque_glb_chunks=fixture["omittedOpaqueGlbChunks"].as_bool().unwrap();
  snapshot.source_form=match fixture["sourceForm"].as_str().unwrap(){"glb"=>GltfSourceForm::Glb,"json"=>GltfSourceForm::Json,_=>panic!("fixture source form")};
  let source=SnapshotSource(&snapshot);
  assert_eq!(source.projection_identity(),&snapshot as *const GltfSnapshot as usize);
- let V::Record(fields)=source.projection_view(&[]).unwrap() else{panic!("snapshot record")};assert_eq!(fields,&[0,1,2,3]);
- assert_eq!(SnapshotSource::record_spec().fields.iter().map(|field|field.id).collect::<Vec<_>>(),vec![0,1,2,3]);
+ let V::Record(fields)=source.projection_view(&[]).unwrap() else{panic!("snapshot record")};assert_eq!(fields,&[0,1,2,3,4]);
+ assert_eq!(SnapshotSource::record_spec().fields.iter().map(|field|field.id).collect::<Vec<_>>(),vec![0,1,2,3,4]);
  let V::Text(schema)=source.projection_view(&[0]).unwrap() else{panic!("schema text")};assert_eq!(schema,fixture["schema"].as_str().unwrap());assert_eq!(schema.as_ptr(),snapshot.schema.as_ptr());
  let V::Text(version)=source.projection_view(&[1,0,0]).unwrap() else{panic!("asset version")};assert_eq!(version,fixture["assetVersion"].as_str().unwrap());assert_eq!(version.as_ptr(),snapshot.document.asset.version.as_ptr());
  assert!(matches!(source.projection_view(&[2]).unwrap(),V::List(count) if count==snapshot.buffers.len()));
@@ -71,7 +72,7 @@ pub(super) fn materialize_for_test(source:&impl FieldProjectionSource,path:&mut 
  assert!(matches!(source.projection_view(&[1,4,0,0,0,6]).unwrap(),V::Absent));
  assert!(source.projection_view(&[1,4,0,0,0,0,primitive.attributes.len()]).is_err());
  let semio_framework_dsl_record::FieldValue::Record(projected)=materialize_for_test(&source,&mut Vec::new()) else{panic!("snapshot record")};
- let reference=super::Snapshot{schema:snapshot.schema.clone(),document:snapshot.document.clone(),buffers:snapshot.buffers.iter().map(|bytes|super::super::ResolvedBuffer{bytes:bytes.clone()}).collect(),source_form:snapshot.source_form};
+ let reference=super::Snapshot{schema:snapshot.schema.clone(),document:snapshot.document.clone(),buffers:snapshot.buffers.iter().map(|bytes|super::super::ResolvedBuffer{bytes:bytes.clone()}).collect(),source_form:snapshot.source_form,omitted_opaque_glb_chunks:snapshot.omitted_opaque_glb_chunks};
  let expected=reference.__dsl_to_record();assert_eq!(projected,expected);
  let projected_bytes=store::pack_rt::encode_document(&super::Snapshot::__dsl_spec(),&projected,&Default::default()).unwrap();
  let expected_bytes=store::pack_rt::encode_document(&super::Snapshot::__dsl_spec(),&expected,&Default::default()).unwrap();
@@ -105,7 +106,7 @@ pub(super) fn materialize_for_test(source:&impl FieldProjectionSource,path:&mut 
  assert!(matches!(source.projection_view(&[1,14,1,0,1]).unwrap(),V::Absent));
  assert!(matches!(source.projection_view(&[1,14,1,0,2,0]).unwrap(),V::Float(value) if value==fixture["xmag"].as_f64().unwrap()));
  assert!(source.projection_view(&[1,14,0,0,2,0]).is_err());
- let reference=super::Snapshot{schema:snapshot.schema.clone(),document:snapshot.document.clone(),buffers:Vec::new(),source_form:snapshot.source_form};
+ let reference=super::Snapshot{schema:snapshot.schema.clone(),document:snapshot.document.clone(),buffers:Vec::new(),source_form:snapshot.source_form,omitted_opaque_glb_chunks:snapshot.omitted_opaque_glb_chunks};
  assert_eq!(materialize_for_test(&source,&mut Vec::new()),DslField::to_value(&reference));
 }
 

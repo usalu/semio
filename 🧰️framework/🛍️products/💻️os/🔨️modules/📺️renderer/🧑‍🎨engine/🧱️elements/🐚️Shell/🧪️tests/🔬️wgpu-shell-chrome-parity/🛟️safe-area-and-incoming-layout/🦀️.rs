@@ -52,29 +52,62 @@ fn the_overlay_row_steps_clear_of_an_open_floating_panel() {
     let computing = "{\"computing\":true,\"phase\":\"meshingFaces\",\"cancellable\":true,\"cancelAction\":\"cancelPreviewEval\",\"progress\":{\"unitsDone\":3,\"unitsTotal\":8}}";
     let bounds = Rect::new(4.0, 44.0, 952.0, 592.0);
     let worlds = [("window:procedural-preview", bounds, Some(computing))];
-    let graphs = [("window:procedural-flow", bounds)];
     let panel = Rect::new(4.0, 44.0, 300.0, 592.0);
 
     let flush_pills = surface_status_pills_for(&worlds, &[], &theme, false);
-    let flush_controls = surface_overlay_controls_for(&graphs, &worlds, &[], &theme, false);
+    let flush_controls = surface_overlay_controls_for(&worlds, &[], &theme, false);
     assert_eq!(flush_pills[0].1.x, bounds.x + theme.gap_standard, "🛟️ with no panel open the row stays flush in its own corner");
     assert_eq!(
-        flush_controls[0].1[0],
-        flush_pills[0].1.x + flush_pills[0].1.w + theme.gap_standard,
-        "🛟️ the cancel FOLLOWS the pill in the same row — React paints the cancel button inside the status container, after the phase and progress spans (`🌐️World3dHost/🟦️.tsx:4001,4018`, one `flex items-center gap-single` row)"
+        flush_controls[0].1.x,
+        flush_pills[0].1.x + flush_pills[0].1.w,
+        "the cancel and pill share their adjoining edge"
     );
 
     let reserved_pills = surface_status_pills_for(&worlds, &[panel], &theme, false);
-    let reserved_controls = surface_overlay_controls_for(&graphs, &worlds, &[panel], &theme, false);
+    let reserved_controls = surface_overlay_controls_for(&worlds, &[panel], &theme, false);
     let pill_rect = reserved_pills[0].1;
     assert!(pill_rect.x >= panel.x + panel.w, "🛟️ the status pill starts past the open panel's right edge");
     assert_eq!(pill_rect.y, flush_pills[0].1.y, "🛟️ a full-height column is cleared inline, never by dropping the row");
     assert!(pill_rect.x + pill_rect.w <= bounds.x + bounds.w, "🛟️ the reserved pill still paints inside its own surface");
     for (control, anchor) in &reserved_controls {
-        assert!(anchor[0] >= panel.x + panel.w, "🛟️ {} starts past the open panel's right edge", control.control_id);
+        assert!(anchor.x >= panel.x + panel.w, "🛟️ {} starts past the open panel's right edge", control.control_id);
     }
     let cancel = reserved_controls.iter().find(|(control, _)| control.control_id.starts_with("shell.world3d.cancel")).expect("🛟️ the cancel control is offered");
-    assert!(cancel.1[0] >= pill_rect.x + pill_rect.w, "🛟️ the cancel still follows the pill on the reserved row");
+    assert_eq!(cancel.1.x, pill_rect.x + pill_rect.w, "the reserved row keeps its shared edge");
+}
+
+#[test]
+fn surface_status_and_action_share_one_bounded_row() {
+    let rows: Vec<Value> = serde_json::from_str(include_str!("surface-status-row.json")).unwrap();
+    let theme = semio_renderer_wgpu_host_base::resolve_theme("light");
+    let computing = "{\"computing\":true,\"phase\":\"meshingFaces\",\"phaseLabel\":{\"en\":\"Meshing faces\",\"de\":\"Flächen werden vernetzt\"},\"cancellable\":true,\"cancelAction\":\"cancelPreviewEval\",\"progress\":{\"unitsDone\":3,\"unitsTotal\":8}}";
+    for row in rows {
+        let px = |key: &str| row[key].as_f64().unwrap() as f32;
+        let bounds = Rect::new(4.0, 40.0, px("width"), px("height"));
+        let panels = (px("panelWidth") > 0.0).then(|| Rect::new(bounds.x, bounds.y, px("panelWidth"), bounds.h)).into_iter().collect::<Vec<_>>();
+        let is_de = row["locale"] == "de";
+        let (pill, control) = if row["kind"] == "world" {
+            let has_action = row["hasAction"].as_bool().unwrap_or(true);
+            let status = if has_action { computing } else { "{\"phase\":\"cancelled\"}" };
+            let worlds = [("world", bounds, Some(status))];
+            let pills = surface_status_pills_for(&worlds, &panels, &theme, is_de);
+            let controls = surface_overlay_controls_for(&worlds, &panels, &theme, is_de);
+            assert_eq!(pills[0].0.has_action, has_action, "{}", row["name"]);
+            if !has_action {
+                assert!(controls.is_empty(), "{}", row["name"]);
+                continue;
+            }
+            (pills[0].1, controls[0].1)
+        } else {
+            let overlays = semio_renderer_wgpu_shell_view_chrome::graph_evaluation_overlays_for(&[("graph", bounds, true, 3, 8)], &panels, &theme, is_de);
+            (overlays[0].1, overlays[0].3)
+        };
+        assert_eq!(pill.x + pill.w, control.x, "{}", row["name"]);
+        assert_eq!((pill.y, pill.h), (control.y, control.h), "{}", row["name"]);
+        assert!(control.w >= theme.control_height, "{}", row["name"]);
+        assert!(control.x + control.w <= bounds.x + bounds.w, "{}", row["name"]);
+        assert!(pill.x >= bounds.x + px("panelWidth"), "{}", row["name"]);
+    }
 }
 
 #[test]

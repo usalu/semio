@@ -1,0 +1,96 @@
+{
+  "fragment": {
+    "schema": "text.plain",
+    "mediaType": {
+      "class": "text",
+      "form": "document"
+    },
+    "dslText": "retained clipboard",
+    "sourceApp": "editor",
+    "label": ""
+  },
+  "png": [
+    137,
+    80,
+    78,
+    71,
+    13,
+    10,
+    26,
+    10
+  ],
+  "cases": [
+    {
+      "name": "retained",
+      "payload": "image",
+      "choice": "retained",
+      "outcome": "applied",
+      "paste": 1,
+      "imports": 0
+    },
+    {
+      "name": "system image",
+      "payload": "image",
+      "choice": "system",
+      "outcome": "applied",
+      "paste": 0,
+      "imports": 1
+    },
+    {
+      "name": "system text",
+      "payload": "text",
+      "choice": "system",
+      "outcome": "applied",
+      "paste": 1,
+      "imports": 0
+    },
+    {
+      "name": "cancel",
+      "payload": "image",
+      "choice": "cancel",
+      "outcome": "applied",
+      "paste": 0,
+      "imports": 0
+    },
+    {
+      "name": "changed document",
+      "payload": "image",
+      "choice": "stale",
+      "outcome": "refused",
+      "paste": 0,
+      "imports": 0
+    },
+    {
+      "name": "closed window",
+      "payload": "image",
+      "choice": "window",
+      "outcome": "refused",
+      "paste": 0,
+      "imports": 0
+    },
+    {
+      "name": "remounted window",
+      "payload": "image",
+      "choice": "remount",
+      "outcome": "refused",
+      "paste": 0,
+      "imports": 0
+    },
+    {
+      "name": "changed focus",
+      "payload": "image",
+      "choice": "focus",
+      "outcome": "applied",
+      "paste": 0,
+      "imports": 1
+    },
+    {
+      "name": "abandoned document",
+      "payload": "image",
+      "choice": "auto-stale",
+      "outcome": "refused",
+      "paste": 0,
+      "imports": 0
+    }
+  ]
+}

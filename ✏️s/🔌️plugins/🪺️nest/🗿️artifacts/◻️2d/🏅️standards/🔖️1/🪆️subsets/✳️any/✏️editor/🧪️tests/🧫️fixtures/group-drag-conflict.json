@@ -1,0 +1,8 @@
+{
+  "keys": [
+    "copy:a#0",
+    "copy:a#1"
+  ],
+  "peerShift": 7,
+  "solverOnlyCopy": 2
+}

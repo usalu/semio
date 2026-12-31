@@ -1,5 +1,9 @@
 //! 🧪️ Transform clip creation and deletion use the shared fixture and the independent glTF reader.
-use super::*;
+use semio_framework_value::DslValue;
+use semio_os_kernel as protocol;
+use semio_s_artifact_stdio_gltf_editor::{editor::gltf::commands::plan, viewer::gltf::surface::config::GltfViewConfig};
+use semio_s_artifact_stdio_gltf_model::standards::v2_0::subsets::any::schema::snapshot::{GltfAnimationPath, GltfSnapshot};
+use semio_s_artifact_stdio_gltf_mutations::standards::v2_0::subsets::any::schema::mutations::GltfMutation;
 use semio_s_artifact_stdio_gltf_model::standards::v2_0::subsets::any::io::{decode_accessor, export::encode_glb, import::parse_gltf_document};
 
 #[test]

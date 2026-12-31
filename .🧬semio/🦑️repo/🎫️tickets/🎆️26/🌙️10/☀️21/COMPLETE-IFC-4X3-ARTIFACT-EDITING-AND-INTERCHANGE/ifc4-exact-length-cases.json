@@ -1,0 +1,50 @@
+{
+  "version": 1,
+  "fixtureSha256": "58bb9b2cae96edf2c368de95f526650f3f282e4e7fc37c0065c501bdbeed00a1",
+  "cases": [
+    {
+      "name": "inch",
+      "numerator": "127",
+      "denominator": "5000",
+      "factorLexemes": [
+        "0.0254"
+      ]
+    },
+    {
+      "name": "foot",
+      "numerator": "381",
+      "denominator": "1250",
+      "factorLexemes": [
+        "0.3048"
+      ]
+    },
+    {
+      "name": "foot-via-inch",
+      "numerator": "381",
+      "denominator": "1250",
+      "factorLexemes": [
+        "12.",
+        "0.0254"
+      ]
+    },
+    {
+      "name": "metre",
+      "numerator": "1",
+      "denominator": "1",
+      "factorLexemes": []
+    }
+  ],
+  "refusals": [
+    "duplicate-project",
+    "duplicate-length-unit",
+    "missing-unit",
+    "bad-dimensions",
+    "cycle",
+    "bad-typed-measure",
+    "nonzero-offset",
+    "zero-factor",
+    "negative-factor",
+    "stale",
+    "cancelled"
+  ]
+}

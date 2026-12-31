@@ -11,6 +11,7 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import type { Asset, Material, Quaternion, ScaleDenominator, ShapeRole, Slug, Text, Vector2, VolumeSolid } from "../../../../../../../../../🎓️teaching/🏛️architecture/🧍️staffage/🧬️schema/🟦️.ts";
 import type { Course, Look, Part, PartScale, Season, SeasonDocument, StageBody } from "../../../../../../../../../🎓️teaching/🏛️architecture/🧍️staffage/🧬️schema/🍂️season/🟦️.ts";
+import { tableOf } from "../r7/palette.ts";
 import { restFrames } from "../../../../../../../../../🎓️teaching/🏛️architecture/🧍️staffage/🔨️modules/🦴️rig/🟦️.ts";
 
 //#region 🧮️ Vectors and chance
@@ -75,7 +76,7 @@ export type Level = { readonly scale: Scale; readonly featureM: number; readonly
 export type Plant = { readonly id: Slug; readonly folder: string; readonly asset: Asset; readonly frames: Readonly<Record<Slug, Frame>>; readonly levels: Readonly<Record<Scale, Level>>; readonly crown: { readonly centre: Vec; readonly radius: number; readonly base: number; readonly top: number } };
 
 /** 📁️ The staffage folder. */
-export const STAFFAGE = resolve(import.meta.dirname, "../../../../../../../../../🎓️teaching/🏛️architecture/🧍️staffage");
+export const STAFFAGE = process.env.STAFFAGE_DRAFT ?? resolve(import.meta.dirname, "../../../../../../../../../🎓️teaching/🏛️architecture/🧍️staffage");
 
 const spin = (q: Quaternion, v: Vec): Vec => {
   const u: Vec = [q[0], q[1], q[2]];
@@ -951,7 +952,7 @@ export function census(plant: Plant, season: Season, scale: Scale): { readonly s
   });
 }
 
-/** 💾️ Writes `🍂️season/🔣️.json` of the plant (or `to`), one solid a line, numbers as authored (the kit rounds to 4 decimals); returns the path and the size in bytes. Refuses a solid id used twice in a scale or already used by the asset. */
+/** 💾️ Writes `🍂️season/🔣️.json` of the plant (or `to`) with the swatches of the common palette (`r7/palette.ts`, whatever the generator states), one solid a line, numbers as authored (the kit rounds to 4 decimals); returns the path and the size in bytes. Refuses a solid id used twice in a scale or already used by the asset. */
 export function writeSeason(plant: Plant, season: Season, to?: string): { readonly path: string; readonly bytes: number } {
   for (const scale of SCALES) {
     const seen = new Set<Slug>(plant.levels[scale].ids);
@@ -960,7 +961,7 @@ export function writeSeason(plant: Plant, season: Season, to?: string): { readon
       seen.add(solid.id);
     }
   }
-  const document: SeasonDocument = { $schema: "../../../../🧬️schema/🍂️season/🔣️.json", version: "semio.staffage-season/v1", season };
+  const document: SeasonDocument = { $schema: "../../../../🧬️schema/🍂️season/🔣️.json", version: "semio.staffage-season/v1", season: { ...season, swatches: tableOf(plant.asset, season) as Season["swatches"] } };
   const lines = JSON.stringify(document, (key, value) => (key === "body" && Array.isArray(value) ? value.map((solid) => `\u0000${JSON.stringify(solid)}\u0000`) : value), 1).replace(/"\\u0000(.*?)\\u0000"/gu, (_, solid: string) => JSON.parse(`"${solid}"`) as string);
   const path = to ?? join(plant.folder, "🍂️season/🔣️.json");
   mkdirSync(dirname(path), { recursive: true });

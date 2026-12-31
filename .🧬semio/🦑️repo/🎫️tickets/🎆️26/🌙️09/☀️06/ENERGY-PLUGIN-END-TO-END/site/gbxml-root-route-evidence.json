@@ -1,0 +1,24 @@
+{
+  "scenario": "import",
+  "checks": [
+    "qualified gbXML accepted by the file dialog",
+    "qualified gbXML opens",
+    "qualified gbXML notice",
+    "nested root lookalike refused",
+    "nested root lookalike leaves model intact",
+    "foreign default namespace refused",
+    "foreign default namespace leaves model intact",
+    "UTF-16LE gbXML accepted by the file dialog",
+    "UTF-16LE gbXML opens",
+    "UTF-16LE gbXML notice",
+    "UTF-16BE gbXML accepted by the file dialog",
+    "UTF-16BE gbXML opens",
+    "UTF-16BE gbXML notice",
+    "en: malformed gbXML accepted by the file dialog",
+    "en: malformed gbXML refusal is localized",
+    "en: malformed gbXML leaves model intact",
+    "de: malformed gbXML accepted by the file dialog",
+    "de: malformed gbXML refusal is localized",
+    "de: malformed gbXML leaves model intact"
+  ]
+}

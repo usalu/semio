@@ -1,0 +1,5 @@
+[
+  {"operation":"9007199254740997","cancel":false,"terminal":"ready","commands":["poll","ack"],"clearCache":true},
+  {"operation":"9007199254740998","cancel":true,"terminal":"cancelled","commands":["cancel","poll","ack"],"clearCache":false},
+  {"operation":"9007199254740999","cancel":true,"terminal":"ready","commands":["cancel","poll","ack"],"clearCache":true}
+]

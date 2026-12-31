@@ -67,3 +67,15 @@ mod original_entity_column_tests;
 
 #[path = "../../🎞️tick/🛬️receive/🪪️identity/🧪️tests/🦀️.rs"]
 mod original_identity_receiving_tests;
+
+#[path = "../../🗄️trace-store/🎟️funded/🧪️tests/🦀️.rs"]
+mod original_funded_trace_tests;
+
+#[path = "../../📨️payload/🌊️stream/🧪️tests/🦀️.rs"]
+mod original_payload_stream_tests;
+
+#[path = "../../🤝️shared-work/🧪️tests/🦀️.rs"]
+mod shared_work_tests;
+
+#[path = "../../🪪️group/🦀️.rs"]
+mod original_group_tests;

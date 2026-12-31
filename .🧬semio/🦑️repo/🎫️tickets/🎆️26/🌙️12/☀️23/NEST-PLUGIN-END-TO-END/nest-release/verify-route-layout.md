@@ -1,0 +1,5 @@
+# Route-local release verification
+
+The release verifier hashes every filtered deployable file against its own 2D or 3D managed build under that route, including mirrored shared assets and variant-specific worker files. It independently checks the exact equal-content union under each shared root, rejects extra root runtime entries, and requires route HTML to equal its authored entry with only the exact title and route-base changes. Empty packed indexes are required at root and both routes. Each route's component receipt, browser receipt, compressed cores, and corresponding native candidate observations are checked independently; the existing candidate-binding command still authenticates both managed source outputs and candidate results.
+
+`verify-route-selftest.py` passes the exact two-route fixture and rejects cross-route worker substitution, root or mirrored shared asset tampering, and altered route HTML. This is a focused fixture check; actual staged release verification is coordinated separately.

@@ -1,0 +1,88 @@
+{
+  "width": 8,
+  "height": 4,
+  "control": {
+    "x": 1,
+    "y": 1,
+    "width": 2,
+    "height": 2,
+    "rgb": [
+      5,
+      110,
+      15
+    ]
+  },
+  "response": {
+    "x": 5,
+    "y": 1,
+    "width": 2,
+    "height": 2,
+    "rgb": [
+      18,
+      20,
+      24
+    ]
+  },
+  "cases": [
+    {
+      "id": "right triangle brightens",
+      "lit": [
+        50,
+        36,
+        32
+      ],
+      "control": [
+        5,
+        110,
+        15
+      ],
+      "litPixels": 4,
+      "stableGreenPixels": 4
+    },
+    {
+      "id": "no spotlight response",
+      "lit": [
+        18,
+        20,
+        24
+      ],
+      "control": [
+        5,
+        110,
+        15
+      ],
+      "litPixels": 0,
+      "stableGreenPixels": 4
+    },
+    {
+      "id": "unlit control changes",
+      "lit": [
+        50,
+        36,
+        32
+      ],
+      "control": [
+        5,
+        70,
+        15
+      ],
+      "litPixels": 4,
+      "stableGreenPixels": 0
+    },
+    {
+      "id": "darker surroundings are not illumination",
+      "lit": [
+        2,
+        4,
+        8
+      ],
+      "control": [
+        5,
+        110,
+        15
+      ],
+      "litPixels": 0,
+      "stableGreenPixels": 4
+    }
+  ]
+}

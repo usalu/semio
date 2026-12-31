@@ -3913,7 +3913,9 @@ version = "0.1.0"
 dependencies = [
  "semio-framework-hash",
  "semio-framework-io-control",
+ "semio-framework-replication-codec",
  "semio-framework-replication-ids",
+ "semio-framework-replication-mutation",
  "semio-framework-value",
  "semio-framework-value-native-decoding",
  "semio-framework-value-native-decoding-loan",
@@ -4457,6 +4459,7 @@ dependencies = [
  "semio-framework-diagnostic",
  "semio-framework-dsl-record",
  "semio-framework-dsl-record-derive",
+ "semio-framework-job-payload",
  "semio-framework-pack-json",
  "semio-framework-value",
  "semio-framework-value-paged-list",
@@ -4971,12 +4974,14 @@ dependencies = [
 name = "semio-os-store-engine-derived"
 version = "0.1.0"
 dependencies = [
+ "semio-framework-replication-ids",
  "semio-framework-value",
  "semio-framework-value-native-decoding",
  "semio-framework-value-native-decoding-loan",
  "semio-framework-value-native-owned",
  "semio-framework-value-snapshot-read",
  "semio-os-spr",
+ "semio-os-store-backbone",
  "semio-os-store-engine-core",
  "semio-os-store-engine-live",
  "semio-os-store-ledger",
@@ -6340,13 +6345,11 @@ name = "semio-plugin-decl-media"
 version = "0.1.0"
 dependencies = [
  "semio-framework",
- "semio-framework-hash",
  "semio-framework-job",
  "semio-framework-job-payload",
- "semio-framework-replication-command-ingress",
  "semio-framework-value",
  "semio-framework-value-native-owned",
- "semio-framework-value-persistent",
+ "semio-plugin-decl-media-ingress",
  "semio-plugin-decl-views",
  "semio-plugin-ownership",
  "semio-plugin-store-lifecycle",
@@ -6364,6 +6367,18 @@ dependencies = [
  "semio-plugin-decl-views",
  "semio-plugin-ownership",
  "semio-plugin-store-lifecycle",
+]
+
+[[package]]
+name = "semio-plugin-decl-media-ingress"
+version = "0.1.0"
+dependencies = [
+ "semio-framework",
+ "semio-framework-hash",
+ "semio-framework-job",
+ "semio-framework-replication-command-ingress",
+ "semio-framework-value",
+ "semio-framework-value-persistent",
 ]
 
 [[package]]
@@ -6565,6 +6580,7 @@ dependencies = [
  "semio-plugin-transient-publication",
  "semio-plugin-window-config",
  "semio-plugin-window-config-registry",
+ "semio-plugin-window-transient",
  "semio-ui-contract",
  "semio-ui-locale",
  "serde_json",
@@ -7394,6 +7410,7 @@ dependencies = [
  "semio-plugin-job",
  "semio-plugin-ownership",
  "semio-plugin-store-lifecycle",
+ "semio-plugin-tool-machine",
 ]
 
 [[package]]
@@ -9208,6 +9225,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "semio-s-artifact-norm-din4108-airtightness-plans"
+version = "0.1.0"
+dependencies = [
+ "semio-s-plugin-norm-compliance",
+]
+
+[[package]]
 name = "semio-s-artifact-norm-din4108-bonding-cases"
 version = "0.1.0"
 dependencies = [
@@ -9222,14 +9246,17 @@ dependencies = [
  "semio-framework-schema",
  "semio-framework-value-derive",
  "semio-os-kernel",
+ "semio-s-artifact-norm-din4108-airtightness-plans",
  "semio-s-artifact-norm-din4108-bonding-cases",
  "semio-s-artifact-norm-din4108-connection-cases",
  "semio-s-artifact-norm-din4108-construction-rules",
  "semio-s-artifact-norm-din4108-detail-cases",
  "semio-s-artifact-norm-din4108-model",
+ "semio-s-artifact-norm-din4108-moisture-catalogue",
  "semio-s-artifact-norm-din4108-mould-cases",
  "semio-s-artifact-norm-din4108-rain-cases",
  "semio-s-artifact-norm-din4108-roof-cases",
+ "semio-s-artifact-norm-din4108-room-scope",
  "semio-s-plugin-norm-compliance",
  "serde_json",
 ]
@@ -9256,6 +9283,7 @@ dependencies = [
 name = "semio-s-artifact-norm-din4108-diff"
 version = "0.1.0"
 dependencies = [
+ "semio-framework-async-macros",
  "semio-framework-diagnostic",
  "semio-framework-dsl-record",
  "semio-framework-dsl-record-derive",
@@ -9285,6 +9313,7 @@ dependencies = [
  "semio-framework-dsl-record",
  "semio-framework-dsl-record-derive",
  "semio-framework-job",
+ "semio-framework-job-receiving",
  "semio-framework-pack-json",
  "semio-framework-schema",
  "semio-framework-schema-registry",
@@ -9299,6 +9328,7 @@ dependencies = [
  "semio-s-artifact-norm-din4108-model",
  "semio-s-artifact-norm-din4108-mutations",
  "semio-s-artifact-norm-din4108-scene",
+ "semio-s-artifact-norm-din4108-spec-trace",
  "semio-s-plugin-norm-app-surface",
  "semio-s-plugin-norm-compliance",
  "semio-s-plugin-norm-results-config",
@@ -9403,8 +9433,19 @@ dependencies = [
  "semio-plugin",
  "semio-s-artifact-norm-contract",
  "semio-s-plugin-norm-app-surface",
+ "semio-s-plugin-norm-app-surface-live-core",
  "semio-s-plugin-norm-compliance",
  "serde",
+]
+
+[[package]]
+name = "semio-s-artifact-norm-din4108-moisture-catalogue"
+version = "0.1.0"
+dependencies = [
+ "semio-s-artifact-norm-din4108-construction-rules",
+ "semio-s-artifact-norm-din4108-roof-cases",
+ "semio-s-plugin-norm-compliance",
+ "serde_json",
 ]
 
 [[package]]
@@ -9570,6 +9611,7 @@ dependencies = [
  "semio-s-artifact-norm-din4108-mutations",
  "semio-s-mutation-vectors",
  "semio-s-plugin-norm-app-surface",
+ "semio-s-plugin-norm-app-surface-live-core",
  "semio-s-plugin-norm-compliance",
  "semio-ui-locale",
  "serde",
@@ -9588,6 +9630,14 @@ version = "0.1.0"
 dependencies = [
  "semio-s-artifact-norm-din4108-construction-rules",
  "semio-s-plugin-norm-compliance",
+]
+
+[[package]]
+name = "semio-s-artifact-norm-din4108-room-scope"
+version = "0.1.0"
+dependencies = [
+ "semio-s-plugin-norm-compliance",
+ "serde_json",
 ]
 
 [[package]]
@@ -9619,6 +9669,13 @@ dependencies = [
  "semio-s-artifact-norm-din4108-mutations",
  "semio-s-plugin-norm-compliance",
  "serde",
+]
+
+[[package]]
+name = "semio-s-artifact-norm-din4108-spec-trace"
+version = "0.1.0"
+dependencies = [
+ "semio-s-plugin-norm-compliance",
 ]
 
 [[package]]
@@ -13405,6 +13462,7 @@ dependencies = [
  "semio-s-artifact-stdio-xlsx-base-retained-relationship",
  "semio-s-artifact-stdio-xlsx-base-retained-remove",
  "semio-s-artifact-stdio-xlsx-base-retained-store",
+ "semio-s-artifact-stdio-xlsx-base-worksheet-cells",
  "semio-s-artifact-stdio-xml",
  "semio-s-artifact-stdio-zip",
  "semio-ui-locale",
@@ -13682,6 +13740,19 @@ name = "semio-s-artifact-stdio-xlsx-base-worksheet-authority"
 version = "0.1.0"
 dependencies = [
  "semio-framework-value",
+ "semio-s-artifact-stdio-xlsx-base-inferences",
+ "semio-s-artifact-stdio-xlsx-base-model",
+ "semio-s-artifact-stdio-xml",
+]
+
+[[package]]
+name = "semio-s-artifact-stdio-xlsx-base-worksheet-cells"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-pack-json",
+ "semio-framework-value",
+ "semio-framework-value-derive",
+ "semio-os-kernel",
  "semio-s-artifact-stdio-xlsx-base-inferences",
  "semio-s-artifact-stdio-xlsx-base-model",
  "semio-s-artifact-stdio-xml",
@@ -14469,7 +14540,6 @@ dependencies = [
  "semio-framework-action-bus",
  "semio-framework-artifact-reference",
  "semio-framework-dsl-record",
- "semio-framework-dsl-record-derive",
  "semio-framework-hash",
  "semio-framework-io-base64",
  "semio-framework-job",
@@ -14657,6 +14727,7 @@ dependencies = [
  "semio-framework-dispatch-macros",
  "semio-framework-dsl-record",
  "semio-framework-dsl-record-derive",
+ "semio-framework-job",
  "semio-framework-pack",
  "semio-framework-pack-json",
  "semio-framework-schema",
@@ -14777,6 +14848,7 @@ name = "semio-s-plugin-norm-ndp"
 version = "0.1.0"
 dependencies = [
  "semio-s-plugin-norm-ndp-din16798",
+ "semio-s-plugin-norm-ndp-din18599",
  "semio-s-plugin-norm-ndp-din4108",
  "semio-s-plugin-norm-ndp-en1990",
  "semio-s-plugin-norm-ndp-en1991",
@@ -14788,11 +14860,20 @@ dependencies = [
  "semio-s-plugin-norm-ndp-en1997",
  "semio-s-plugin-norm-ndp-en1998",
  "semio-s-plugin-norm-ndp-en1999",
+ "semio-s-plugin-norm-ndp-iso16757",
  "semio-s-plugin-norm-ndp-model",
+ "semio-s-plugin-norm-ndp-vdi3805",
 ]
 
 [[package]]
 name = "semio-s-plugin-norm-ndp-din16798"
+version = "0.1.0"
+dependencies = [
+ "semio-s-plugin-norm-ndp-model",
+]
+
+[[package]]
+name = "semio-s-plugin-norm-ndp-din18599"
 version = "0.1.0"
 dependencies = [
  "semio-s-plugin-norm-ndp-model",
@@ -14876,8 +14957,22 @@ dependencies = [
 ]
 
 [[package]]
+name = "semio-s-plugin-norm-ndp-iso16757"
+version = "0.1.0"
+dependencies = [
+ "semio-s-plugin-norm-ndp-model",
+]
+
+[[package]]
 name = "semio-s-plugin-norm-ndp-model"
 version = "0.1.0"
+
+[[package]]
+name = "semio-s-plugin-norm-ndp-vdi3805"
+version = "0.1.0"
+dependencies = [
+ "semio-s-plugin-norm-ndp-model",
+]
 
 [[package]]
 name = "semio-s-plugin-norm-results-config"

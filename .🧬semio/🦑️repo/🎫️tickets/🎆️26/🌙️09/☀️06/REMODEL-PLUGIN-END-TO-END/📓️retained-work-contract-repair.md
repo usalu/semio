@@ -1,0 +1,5 @@
+# Retained work contract and admission
+
+Restored the original-grant-aware work quote and mounted-owner-aware close hooks, including trait-object forwarding. Both retained-command close paths now pass their still-retained mounted owner; gallery and Viewer preview work settle their tickets through that owner. Box forwarding also preserves the existing post-publication hooks. The existing refusal and cancellation laws now witness quote and owner-aware close dispatch. A small source wiring test passed (repo run 20261230T164939395Z-85446-v51vdc). No Rust build or companion law was run in this lane; the rustfmt probe waited for capacity and was cancelled.
+
+The operation host-test unit initially measured 265,724 / 262,144 bytes. Concise contract descriptions and moving the two public forwarded-identity laws to their own Cargo test target reduced the unit to 259,789 bytes; repo limits reported zero over. The two moved test bodies remain unchanged. The retained-command-job eprintln diagnostic is separately owned by the coordinator.

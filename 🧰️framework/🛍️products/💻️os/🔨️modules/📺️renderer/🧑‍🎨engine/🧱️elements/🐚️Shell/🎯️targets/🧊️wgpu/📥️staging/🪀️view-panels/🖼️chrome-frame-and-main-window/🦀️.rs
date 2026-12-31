@@ -261,6 +261,7 @@ impl<'ctx> PanelsViewCtx<'ctx> {
                 cursor.phase = ShellChromeFramePhase::PersistLayout;
             }
             ShellChromeFramePhase::PersistLayout => {
+                self.as_session().sync_focused_tool_dock();
                 self.dock.request_panel_layout_persist(&mut self.chrome);
                 cursor.phase = ShellChromeFramePhase::FrameSetup;
             }

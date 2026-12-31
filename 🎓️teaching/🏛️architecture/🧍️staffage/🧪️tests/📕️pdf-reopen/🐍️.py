@@ -12,12 +12,15 @@ import io
 import json
 import math
 import re
+from pathlib import Path
 
 import pikepdf
 import pypdfium2
 from reportlab.pdfbase.pdfmetrics import stringWidth
 
 from semio_repo_test import Adapter, Outcome
+
+FIXTURE = Path(__file__).resolve().parents[2] / "🧫️fixtures" / "📕️pdf-reopen" / "🔣️.json"
 
 
 def raw(ctx):
@@ -43,6 +46,7 @@ def problems(pdf):
 
 
 def structure(ctx):
+    query = json.loads(FIXTURE.read_text(encoding="utf-8"))["metadata"]["queryTitle"]
     with pikepdf.open(io.BytesIO(pdf_bytes(ctx))) as pdf:
         info = pdf.docinfo
         subject = str(info.get("/Subject", ""))
@@ -51,7 +55,7 @@ def structure(ctx):
             "version": pdf.pdf_version,
             "pages": len(pdf.pages),
             "title": str(info.get("/Title", "")),
-            "subjectPrefix": re.match(r"^Staffage walking-commuter, scale 1:100 \(10 mm/m\), t = 1\.25 s", subject) is not None,
+            "subjectPrefix": subject.startswith("Staffage walking-commuter, %s / %s, scale 1:100 (10 mm/m), t = 1.25 s" % (query["en"], query["de"])),
             "subjectRepresentation": re.search(r"representation Dark line / Dunkle Strichzeichnung, viewpoint [^,\n]+ / Seitenansicht, Physical drawing, to scale / Physikalische Zeichnung, ma", subject) is not None,
             "rawIdAbsent": re.search(r"dark-line", subject) is None,
             "mediaBoxes": [[cents(float(value)) for value in page.MediaBox] for page in pdf.pages],

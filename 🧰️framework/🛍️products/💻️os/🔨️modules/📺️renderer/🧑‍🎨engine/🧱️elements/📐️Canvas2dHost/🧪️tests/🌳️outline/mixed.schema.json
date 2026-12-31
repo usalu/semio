@@ -1,0 +1,217 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": [
+    "label",
+    "hint",
+    "domainId",
+    "total",
+    "offset",
+    "rows",
+    "before",
+    "after",
+    "summary",
+    "page"
+  ],
+  "properties": {
+    "label": {
+      "type": "string"
+    },
+    "hint": {
+      "type": "string"
+    },
+    "domainId": {
+      "type": "string"
+    },
+    "total": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "offset": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "before": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "after": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "summary": {
+      "type": "string"
+    },
+    "page": {
+      "type": "object",
+      "required": [
+        "anchor",
+        "step"
+      ],
+      "properties": {
+        "anchor": {
+          "type": "string"
+        },
+        "step": {
+          "type": "number"
+        },
+        "earlier": {
+          "type": "string",
+          "minLength": 1
+        },
+        "later": {
+          "type": "string",
+          "minLength": 1
+        },
+        "action": {
+          "type": "string",
+          "minLength": 1
+        },
+        "domainId": {
+          "type": "string"
+        },
+        "granularity": {
+          "type": "string"
+        },
+        "keep": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "oneOf": [
+        {
+          "required": [
+            "action"
+          ],
+          "not": {
+            "anyOf": [
+              {
+                "required": [
+                  "domainId"
+                ]
+              },
+              {
+                "required": [
+                  "granularity"
+                ]
+              },
+              {
+                "required": [
+                  "keep"
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "required": [
+            "domainId",
+            "granularity",
+            "keep"
+          ],
+          "not": {
+            "required": [
+              "action"
+            ]
+          }
+        }
+      ]
+    }
+  },
+  "oneOf": [
+    {
+      "properties": {
+        "mode": {
+          "enum": [
+            "homogeneous"
+          ]
+        },
+        "granularity": {
+          "type": "string",
+          "minLength": 1
+        },
+        "rows": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "id",
+              "label",
+              "selected"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "label": {
+                "type": "string"
+              },
+              "selected": {
+                "type": "boolean"
+              }
+            },
+            "not": {
+              "required": [
+                "granularity"
+              ]
+            }
+          }
+        }
+      },
+      "required": [
+        "granularity"
+      ]
+    },
+    {
+      "properties": {
+        "mode": {
+          "const": "mixed"
+        },
+        "rows": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "id",
+              "label",
+              "selected",
+              "granularity"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "label": {
+                "type": "string"
+              },
+              "selected": {
+                "type": "boolean"
+              },
+              "granularity": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
+        }
+      },
+      "required": [
+        "mode"
+      ],
+      "not": {
+        "required": [
+          "granularity"
+        ]
+      }
+    }
+  ],
+  "$comment": "Row IDs must be unique within each page; the runtime enforces property uniqueness, which JSON Schema cannot express."
+}

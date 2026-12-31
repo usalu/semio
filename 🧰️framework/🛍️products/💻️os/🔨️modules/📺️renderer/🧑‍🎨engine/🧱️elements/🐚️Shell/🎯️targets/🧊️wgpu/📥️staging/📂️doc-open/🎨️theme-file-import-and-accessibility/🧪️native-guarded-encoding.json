@@ -1,0 +1,27 @@
+{
+  "contract": "native-guarded-file-encoding-v1",
+  "cases": [
+    {
+      "text": "",
+      "base64": ""
+    },
+    {
+      "text": "f",
+      "base64": "Zg=="
+    },
+    {
+      "text": "fo",
+      "base64": "Zm8="
+    },
+    {
+      "text": "foo",
+      "base64": "Zm9v"
+    },
+    {
+      "text": "foobar",
+      "base64": "Zm9vYmFy"
+    }
+  ],
+  "largeBytes": 10000,
+  "cancelAfterChecks": 2
+}

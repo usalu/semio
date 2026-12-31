@@ -1,0 +1,22 @@
+{
+  "cases": [
+    {
+      "id": "without-fleet",
+      "fleet": false,
+      "events": [
+        "start",
+        "end"
+      ]
+    },
+    {
+      "id": "claimed",
+      "fleet": true,
+      "events": [
+        "claim",
+        "start",
+        "release",
+        "end"
+      ]
+    }
+  ]
+}

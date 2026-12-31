@@ -21,6 +21,7 @@ export interface VerifiedPromotionDepsV1{
  readonly run?:(candidate:Readonly<{store:SealedEntryV1;pointer:SealedPointerV1;pin?:string;pinned?:string;pinRoot?:string}>)=>Promise<number|SealedNotRunV1>;
 }
 
+const deferredV1=(error:unknown):boolean=>(error as{code?:string}|null)?.code==="SEMIO_PUBLICATION_DEFERRED";
 const compactStageV1=(value:SealedResolutionV1):SealedStagedV1=>{const {text,loader,...metadata}=value;return metadata;};
 
 const outcomeOfV1=(status:string):SealedStageOutcomeV1=>status==="staged"?"staged":status==="blocked"||status==="unstable"?status:status==="load-timeout"?"load-timeout":status==="busy"||status==="no-lock"?"lock-timeout":"current";
@@ -34,7 +35,7 @@ export function runCandidateDoorV1(root:string,argv:readonly string[],environmen
  return runSealedDoorV1({onNotStarted:value=>{detail=value;},launch:capturedLoaderArgumentsV1(loader,[candidate.pointer.digest,"--semio-role=door",...argv],candidate.store.directory),snapshotPath:candidate.store.snapshot(candidate.pointer.digest),root,environment,readsGraph,...candidate.pin!==undefined&&candidate.pinned!==undefined?{pin:candidate.pin,pinned:candidate.pinned,...candidate.pinRoot!==undefined?{pinRoot:candidate.pinRoot}:{}}:{},overrides:{[policy.modeVariable]:"sealed"},startReportMilliseconds:policy.startReportMilliseconds,timeoutMilliseconds:policy.promotion.verify.maximumMilliseconds}).then(status=>status??sealedNotRunOfDoorV1(detail??{stage:"spawn",exit:null,signal:null,error:"",line:""}));
 }
 
-/** 🧪️ Promotes with testing before sealing: every entry (the door and each kernel) is staged as an inert candidate, the start that asked for the promotion runs against the candidate group when it is a test operation of the policy, and only a green run moves the pointers (kernels, then door, then the group); any refusal, a failed run, a peer that promoted meanwhile or a failure while committing moves none, or puts back the pointers it moved. The promotion record of the door says what was tested. Answers the exit status of the start.
+/** 🧪️ Promotes with testing before sealing: every entry (the door and each kernel) is staged as an inert candidate, the start that asked for the promotion runs against the candidate group when it is a test operation of the policy, and only a green run moves the pointers (kernels, then door, then the group); any refusal, a failed run, a peer that promoted meanwhile or a failure while committing moves none, or puts back the pointers it moved. A publication that did not get its memory is no verdict on the content: it moves nothing, records nothing and leaves as that refusal (`SEMIO_PUBLICATION_DEFERRED`). The promotion record of the door says what was tested. Answers the exit status of the start.
  * @see ../🟦️.ts the decision, ../../📤️promotion/🟦️.ts the staging and the commit, ../🧪️tests/🟦️.ts */
 export async function promoteVerifiedV1(deps:VerifiedPromotionDepsV1):Promise<number>{
  const policy=deps.policy??sealedPolicyV1,now=deps.now??Date.now,languages=sealedLanguagesV1(deps.environment,policy),entries=[deps.door,...deps.kernels],say=(key:string,values:Readonly<Record<string,string|number>>)=>deps.say(sealedTextV1(languages,key,values,policy)+"\n");
@@ -55,7 +56,7 @@ export async function promoteVerifiedV1(deps:VerifiedPromotionDepsV1):Promise<nu
  }));
  for(const [index,row] of results.entries()){
   if(row===undefined)break;const entry=entries[index]!;
-  if(row.error!==undefined){deps.say(sealedErrorTextV1(row.error,languages)+"\n");outcomes.push("blocked");statuses.set(entry,"blocked");break;}
+  if(row.error!==undefined){if(deferredV1(row.error))throw row.error;deps.say(sealedErrorTextV1(row.error,languages)+"\n");outcomes.push("blocked");statuses.set(entry,"blocked");break;}
   statuses.set(entry,row.status);outcomes.push(outcomeOfV1(row.status));if(row.status==="staged")staged.set(entry,row.result!);
  }
  for(const [index,row] of results.entries())if(row?.status==="staged"&&row.result!==undefined&&!staged.has(entries[index]!)){try{await deps.discard(entries[index]!,row.result);}catch{}}
@@ -72,7 +73,7 @@ export async function promoteVerifiedV1(deps:VerifiedPromotionDepsV1):Promise<nu
   const unusable=partitionUnusableV1(deps.root,candidate,policy);if(unusable===undefined)break;
   if(repairs>=policy.promotion.verify.restageAttempts||!sealedRestageableV1(unusable.kind)||!entries.includes(unusable.entry)){notRun=sealedNotRunOfGroupV1(unusable);break;}
   try{const again=await staging(unusable.entry),old=staged.get(unusable.entry);statuses.set(unusable.entry,again.status);if(again.status==="staged"){if(old!==undefined&&old.pointer.digest!==again.pointer.digest)try{await deps.discard(unusable.entry,old);}catch{}staged.set(unusable.entry,compactStageV1(again as SealedResolutionV1));}else if(again.status!=="current"&&again.status!=="fresh"&&again.status!=="refreshed"){notRun=sealedNotRunOfGroupV1(unusable);break;}}
-  catch{if(generation.exhausted()){outcomes.push("blocked");ready=false;}notRun=sealedNotRunOfGroupV1(unusable);break;}
+  catch(error){if(deferredV1(error)){await discardAll();for(const release of leases.values())release();throw error;}if(generation.exhausted()){outcomes.push("blocked");ready=false;}notRun=sealedNotRunOfGroupV1(unusable);break;}
   if(generation.exhausted()){outcomes.push("blocked");ready=false;break;}
   assemble();
  }
@@ -139,7 +140,7 @@ export async function promoteVerifiedV1(deps:VerifiedPromotionDepsV1):Promise<nu
      if(done.status!=="promoted")break;
      if(!committed.includes(target))committed.push(target);
     }
-   }catch{if(deps.signal?.aborted)return await rollBack("group-failed","cancelled");if(repair.exhausted())return await rollBack("group-failed","authorizer generation byte budget exhausted");break;}
+   }catch(error){if(deferredV1(error)){for(const entry of committed)restoreSealedPointerV1(store(entry),before.get(entry));releasePin();await discardAll();throw error;}if(deps.signal?.aborted)return await rollBack("group-failed","cancelled");if(repair.exhausted())return await rollBack("group-failed","authorizer generation byte budget exhausted");break;}
    if(deps.signal?.aborted)return await rollBack("group-failed","cancelled");
    group=committedGroup();
   }

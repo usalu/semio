@@ -6,18 +6,40 @@ import { FormatResolutionErrorV1, pickRevisionV1, resolveFormatV1, type FormatCl
 
 export type PickedFileRefusalReasonV1 = keyof typeof vocabulary.reasons;
 
+export type PickedFilePreviewRowV1 = Readonly<{ id: string; label: Readonly<Record<string, string>>; value: string }>;
+export type PickedFilePreviewProviderV1 = Readonly<{ headBytes: number; inspect(head: Uint8Array): readonly PickedFilePreviewRowV1[] | null }>;
+export type PickedFilePreviewStateV1 = Readonly<{ kind: "pending" | "unavailable" }> | Readonly<{ kind: "ready"; rows: readonly PickedFilePreviewRowV1[] }>;
+export const PICKED_FILE_PREVIEW_BYTES_V1 = 65536;
+
+/** 🔎️ Read only the bounded file head and pass it to the registered inspector. */
+export async function inspectPickedFilePreviewV1(blob: Pick<Blob, "slice">, provider: PickedFilePreviewProviderV1, signal: AbortSignal, retained?: Readonly<{ bytes: Uint8Array; totalBytes: number }>): Promise<readonly PickedFilePreviewRowV1[] | null> {
+  signal.throwIfAborted();
+  if (!Number.isSafeInteger(provider.headBytes) || provider.headBytes <= 0) return null;
+  const limit = Math.min(provider.headBytes, PICKED_FILE_PREVIEW_BYTES_V1);
+  if (retained !== undefined) {
+    const head = retained.bytes.subarray(0, limit);
+    const rows = provider.inspect(head);
+    signal.throwIfAborted();
+    if (rows !== null || head.length >= limit || head.length >= retained.totalBytes) return rows;
+  }
+  const head = await readPickedFileHeadV1(blob, limit, signal);
+  signal.throwIfAborted();
+  return provider.inspect(head);
+}
+
 /** 🪝️ What the shell's Open file needs from its composition root: the registered format claims and the dialect coordinate (`kind@standard/subset`) whose owner opens each format. */
 export type PickedFileFormatCatalogPortV1 = Readonly<{
   descriptors(): readonly FormatClaimsV1[];
   artifactRefOf(kindId: string): string | undefined;
   revisionsOf?(kindId: string): readonly RevisionSniffV1[];
   packageOf?(kindId: string): PackageClaimV1 | undefined;
+  previewOf?(kindId: string): PickedFilePreviewProviderV1 | undefined;
 }>;
 
 /** 🔬️ How many leading bytes of a picked file the revision sniff may read. */
 export const PICKED_FILE_SNIFF_BYTES_V1 = 4096;
 
-export type PickedFileRouteV1 = Readonly<{ kind: "routed"; artifactRef: string; resolution: FormatResolutionV1 }> | Readonly<{ kind: "refused"; reason: PickedFileRefusalReasonV1 }>;
+export type PickedFileRouteV1 = Readonly<{ kind: "routed"; artifactRef: string; resolution: FormatResolutionV1; kindId?: string }> | Readonly<{ kind: "refused"; reason: PickedFileRefusalReasonV1 }>;
 
 /** 📂️ Routes one picked file to the dialect whose owner editor opens it, picking among a format\'s revisions by sniffing the file head and, for a format that claims a package check, verifying the package content and routing by the dialect its root namespace declares; every dead end is a named refusal, never a guess or a fallback format. */
 export async function routePickedFileV1(catalog: PickedFileFormatCatalogPortV1 | undefined, file: Readonly<{ name: string; type?: string }>, readHead: (bytes: number) => Promise<Uint8Array>, content?: Readonly<{ source: PackageSourceV1; signal: AbortSignal }>): Promise<PickedFileRouteV1> {
@@ -35,7 +57,7 @@ export async function routePickedFileV1(catalog: PickedFileFormatCatalogPortV1 |
   const verdict = claim === undefined || content === undefined ? null : await inspectPackageV1(content.source, claim, content.signal);
   if (verdict?.kind === "mismatch") return { kind: "refused", reason: "content-mismatch" };
   const artifactRef = verdict?.kind === "match" && verdict.artifactRef !== null ? verdict.artifactRef : catalog.artifactRefOf(kindId);
-  return artifactRef === undefined ? { kind: "refused", reason: "owner-unavailable" } : { kind: "routed", artifactRef, resolution };
+  return artifactRef === undefined ? { kind: "refused", reason: "owner-unavailable" } : { kind: "routed", artifactRef, resolution, kindId };
 }
 
 /** 🗣️ Refusal notice text with `{file}` filled; an unknown locale renders every language. */

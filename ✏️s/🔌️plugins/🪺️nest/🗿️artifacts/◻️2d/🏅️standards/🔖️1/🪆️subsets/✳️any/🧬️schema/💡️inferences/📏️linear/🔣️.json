@@ -1,0 +1,76 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Nest 2D linear snapshot",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "curve",
+    "elements",
+    "gap"
+  ],
+  "properties": {
+    "curve": {
+      "type": "array",
+      "minItems": 2,
+      "items": {
+        "$ref": "#/$defs/point"
+      }
+    },
+    "elements": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/element"
+      }
+    },
+    "gap": {
+      "type": "number",
+      "minimum": 0
+    }
+  },
+  "$defs": {
+    "point": {
+      "type": "array",
+      "minItems": 2,
+      "prefixItems": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "number"
+        }
+      ],
+      "items": false
+    },
+    "element": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "partId",
+        "copy",
+        "start",
+        "end"
+      ],
+      "properties": {
+        "partId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "copy": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4294967295
+        },
+        "start": {
+          "$ref": "#/$defs/point"
+        },
+        "end": {
+          "$ref": "#/$defs/point"
+        },
+        "pinnedDistance": {
+          "type": "number",
+          "minimum": 0
+        }
+      }
+    }
+  }
+}

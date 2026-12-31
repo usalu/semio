@@ -169,7 +169,8 @@
         },
         "pinned": false
       }
-    ]
+    ],
+    "waitingReservations": []
   },
   "figures": {
     "placed": 3,
@@ -221,7 +222,7 @@
       "id": "move",
       "command": "shift",
       "keys": [
-        "a#1"
+        "copy:a#1"
       ],
       "by": [
         5,
@@ -239,8 +240,8 @@
       "id": "align-left",
       "command": "align-left",
       "keys": [
-        "a#0",
-        "a#1"
+        "copy:a#0",
+        "copy:a#1"
       ],
       "poses": {
         "a#1": [
@@ -254,7 +255,7 @@
       "id": "rotate",
       "command": "rotate",
       "keys": [
-        "a#1"
+        "copy:a#1"
       ],
       "degrees": 90,
       "poses": {
@@ -269,7 +270,7 @@
       "id": "mirror-refused",
       "command": "mirror",
       "keys": [
-        "a#1"
+        "copy:a#1"
       ],
       "poses": {}
     },
@@ -277,7 +278,7 @@
       "id": "duplicate",
       "command": "duplicate",
       "keys": [
-        "a#1"
+        "copy:a#1"
       ],
       "poses": {
         "a#3": [
@@ -373,29 +374,29 @@
   "snaps": [
     {
       "keys": [
-        "a#1"
+        "copy:a#1"
       ],
       "degrees": 70,
       "snapped": 90
     },
     {
       "keys": [
-        "a#1"
+        "copy:a#1"
       ],
       "degrees": 40,
       "snapped": 0
     },
     {
       "keys": [
-        "a#1"
+        "copy:a#1"
       ],
       "degrees": -80,
       "snapped": 270
     },
     {
       "keys": [
-        "a#0",
-        "a#1"
+        "copy:a#0",
+        "copy:a#1"
       ],
       "degrees": 52,
       "snapped": 45
@@ -413,5 +414,130 @@
       25,
       0
     ]
+  },
+  "preview": {
+    "hole": {
+      "start": [
+        2,
+        2
+      ],
+      "segments": [
+        {
+          "Line": {
+            "to": [
+              6,
+              2
+            ]
+          }
+        },
+        {
+          "Line": {
+            "to": [
+              6,
+              6
+            ]
+          }
+        },
+        {
+          "Line": {
+            "to": [
+              2,
+              6
+            ]
+          }
+        }
+      ]
+    },
+    "key": "a#0",
+    "rings": 2,
+    "faultLabel": "!",
+    "holeStart": [
+      2,
+      2
+    ]
+  },
+  "projection": {
+    "stock": [
+      {
+        "id": "a",
+        "width": 100,
+        "height": 50,
+        "quantity": 3
+      },
+      {
+        "id": "b",
+        "width": 60,
+        "height": 40,
+        "quantity": 1
+      }
+    ],
+    "committed": [
+      {
+        "stockId": "a",
+        "stockCopy": 0
+      },
+      {
+        "stockId": "b",
+        "stockCopy": 0
+      }
+    ],
+    "preview": [
+      {
+        "stockId": "a",
+        "stockCopy": 1,
+        "local": [
+          10,
+          10
+        ]
+      }
+    ],
+    "nextPreview": [
+      {
+        "stockId": "a",
+        "stockCopy": 2,
+        "local": [
+          10,
+          10
+        ]
+      }
+    ],
+    "gap": 6,
+    "sheets": [
+      {
+        "stockId": "a",
+        "copy": 0,
+        "x": 0,
+        "width": 100,
+        "height": 50
+      },
+      {
+        "stockId": "b",
+        "copy": 0,
+        "x": 106,
+        "width": 60,
+        "height": 40
+      },
+      {
+        "stockId": "a",
+        "copy": 1,
+        "x": 172,
+        "width": 100,
+        "height": 50
+      }
+    ],
+    "canvasExtent": 520,
+    "candidateWorld": [
+      182,
+      10
+    ],
+    "dropWorld": [
+      192,
+      20
+    ],
+    "dropLocal": [
+      20,
+      20
+    ],
+    "peerWidth": 95
   }
 }

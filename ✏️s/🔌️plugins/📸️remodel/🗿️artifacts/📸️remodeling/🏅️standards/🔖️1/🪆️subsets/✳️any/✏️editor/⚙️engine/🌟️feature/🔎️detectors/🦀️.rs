@@ -15,6 +15,13 @@ const ORB_STRUCTURE_TENSOR_SIGMA: f32 = 1.5;
 
 const ORB_FAST_THRESHOLD: f32 = 0.08;
 
+/// 🌒️ FAST threshold of a grid cell without a single corner at [`ORB_FAST_THRESHOLD`] (a shaded, underexposed or faintly
+/// textured surface): half of it, reducing sensitivity to 8-bit sensor noise.
+const ORB_FAINT_FAST_THRESHOLD: f32 = 0.04;
+/// 🌒️ Faint corners take at most this fraction (one in so many) of a level's keypoints: on a noisy or blurred photo the
+/// flat cells hold noise, which must not crowd out the corners that can be matched.
+const ORB_FAINT_SHARE: usize = 8;
+
 pub(super) const ORB_GRID_CELL: u32 = 24;
 
 pub(super) const ORB_CENTROID_RADIUS: i32 = 9;
@@ -37,44 +44,28 @@ fn fast_longest_arc(signs: &[i8; 16]) -> Option<(usize, usize)> {
     best
 }
 
-/// 🟢️ Classic FAST-9 corner response: for every pixel with a 3px border margin, samples the 16-point Bresenham radius-3 circle and looks for a contiguous arc of at least 9 points all brighter than `center + threshold` or all darker than `center - threshold`; the returned score is the summed absolute intensity difference from the center over the qualifying arc.
+/// 🟢️ The FAST-9 test: whether 9 contiguous points of the radius-3 circle around `(x, y)` are all brighter than the centre
+/// by more than `threshold`, or all darker.
 /// <https://www.edwardrosten.com/work/fast.html>
-pub fn fast_corners(img: &ImageGray, threshold: f32) -> Vec<(u32, u32, f32)> {
-    let (w, h) = (i64::from(img.width), i64::from(img.height));
-    let mut out = Vec::new();
-    if w <= 2 * FAST_BORDER_MARGIN || h <= 2 * FAST_BORDER_MARGIN {
-        return out;
-    }
-    for y in FAST_BORDER_MARGIN..(h - FAST_BORDER_MARGIN) {
-        for x in FAST_BORDER_MARGIN..(w - FAST_BORDER_MARGIN) {
-            let center = img.get(x as u32, y as u32);
-            let circle: [f32; 16] = std::array::from_fn(|i| {
-                let (dx, dy) = FAST_CIRCLE_OFFSETS[i];
-                img.get((x + i64::from(dx)) as u32, (y + i64::from(dy)) as u32)
-            });
-            let signs: [i8; 16] = std::array::from_fn(|i| {
-                if circle[i] > center + threshold {
-                    1
-                } else if circle[i] < center - threshold {
-                    -1
-                } else {
-                    0
-                }
-            });
-            if let Some((start, len)) = fast_longest_arc(&signs) {
-                if len >= FAST_ARC_LENGTH {
-                    let score = (0..len).map(|k| (circle[(start + k) % 16] - center).abs()).sum();
-                    out.push((x as u32, y as u32, score));
-                }
-            }
+fn is_fast_corner(img: &ImageGray, x: i64, y: i64, threshold: f32) -> bool {
+    let center = img.get(x as u32, y as u32);
+    let signs: [i8; 16] = std::array::from_fn(|i| {
+        let (dx, dy) = FAST_CIRCLE_OFFSETS[i];
+        let value = img.get((x + i64::from(dx)) as u32, (y + i64::from(dy)) as u32);
+        if value > center + threshold {
+            1
+        } else if value < center - threshold {
+            -1
+        } else {
+            0
         }
-    }
-    out
+    });
+    fast_longest_arc(&signs).is_some_and(|(_, len)| len >= FAST_ARC_LENGTH)
 }
 
-/// 🟢️ [`fast_corners`]'s test restricted to rows `[first, last)` (clamped to the border margin),
-/// answering only the corner positions.
-fn fast_corner_rows(img: &ImageGray, threshold: f32, first: u32, last: u32) -> Vec<(u32, u32)> {
+/// 🟢️ [`is_fast_corner`] over rows `[first, last)` (clamped to the border margin), answering the corner
+/// positions at [`ORB_FAINT_FAST_THRESHOLD`] with whether each is also one at [`ORB_FAST_THRESHOLD`].
+fn fast_corner_rows(img: &ImageGray, first: u32, last: u32) -> Vec<(u32, u32, bool)> {
     let (w, h) = (i64::from(img.width), i64::from(img.height));
     let mut out = Vec::new();
     if w <= 2 * FAST_BORDER_MARGIN || h <= 2 * FAST_BORDER_MARGIN {
@@ -84,22 +75,8 @@ fn fast_corner_rows(img: &ImageGray, threshold: f32, first: u32, last: u32) -> V
     let last = i64::from(last).min(h - FAST_BORDER_MARGIN);
     for y in first..last {
         for x in FAST_BORDER_MARGIN..(w - FAST_BORDER_MARGIN) {
-            let center = img.get(x as u32, y as u32);
-            let circle: [f32; 16] = std::array::from_fn(|i| {
-                let (dx, dy) = FAST_CIRCLE_OFFSETS[i];
-                img.get((x + i64::from(dx)) as u32, (y + i64::from(dy)) as u32)
-            });
-            let signs: [i8; 16] = std::array::from_fn(|i| {
-                if circle[i] > center + threshold {
-                    1
-                } else if circle[i] < center - threshold {
-                    -1
-                } else {
-                    0
-                }
-            });
-            if fast_longest_arc(&signs).is_some_and(|(_, len)| len >= FAST_ARC_LENGTH) {
-                out.push((x as u32, y as u32));
+            if is_fast_corner(img, x, y, ORB_FAINT_FAST_THRESHOLD) {
+                out.push((x as u32, y as u32, is_fast_corner(img, x, y, ORB_FAST_THRESHOLD)));
             }
         }
     }
@@ -195,26 +172,30 @@ pub(super) fn centroid_orientation(m01: f32, m10: f32) -> f32 {
     f64::from(m01).atan2(f64::from(m10)) as f32
 }
 
-/// 🎯️ Oriented-FAST keypoint detector across a pyramid: runs [`fast_corners`] per level, rescoring survivors with [`harris_response`] (dropping edge/flat responses), distributes `target_count` across levels and over each level with [`share_corners`], and assigns an orientation via the intensity centroid `atan2(sum(y I), sum(x I))` over a circular neighbourhood.
+/// 🎯️ Oriented-FAST keypoint detector across a pyramid: runs the FAST test ([`is_fast_corner`]) per level, rescoring survivors with [`harris_response`] (dropping edge/flat responses), distributes `target_count` across levels and over each level with [`share_corners`], and assigns an orientation via the intensity centroid `atan2(sum(y I), sum(x I))` over a circular neighbourhood.
 /// <https://en.wikipedia.org/wiki/Oriented_FAST_and_rotated_BRIEF>
 pub fn detect_orb_keypoints(pyramid: &Pyramid, target_count: usize) -> Vec<Keypoint> {
     if pyramid.levels.is_empty() || target_count == 0 {
         return Vec::new();
     }
-    let candidates: Vec<Vec<(u32, u32, f32)>> = pyramid
-        .levels
-        .iter()
-        .take(usize::from(u8::MAX) + 1)
-        .map(|level| {
-            if level.width <= 2 * FAST_BORDER_MARGIN as u32 || level.height <= 2 * FAST_BORDER_MARGIN as u32 {
-                return Vec::new();
-            }
+    let (mut candidates, mut faint) = (Vec::new(), Vec::new());
+    for level in pyramid.levels.iter().take(usize::from(u8::MAX) + 1) {
+        let (mut strong_level, mut faint_level) = (Vec::new(), Vec::new());
+        if level.width > 2 * FAST_BORDER_MARGIN as u32 && level.height > 2 * FAST_BORDER_MARGIN as u32 {
             let harris = harris_response(level, ORB_HARRIS_K);
-            fast_corners(level, ORB_FAST_THRESHOLD).into_iter().map(|(x, y, _)| (x, y, harris[(y * level.width + x) as usize])).filter(|&(_, _, score)| score > 0.0).collect()
-        })
-        .collect();
+            for (x, y, strong) in fast_corner_rows(level, 0, level.height) {
+                let score = harris[(y * level.width + x) as usize];
+                if score > 0.0 {
+                    let level_corners = if strong { &mut strong_level } else { &mut faint_level };
+                    level_corners.push((x, y, score));
+                }
+            }
+        }
+        candidates.push(strong_level);
+        faint.push(faint_level);
+    }
     let sizes: Vec<(u32, u32)> = pyramid.levels.iter().map(|level| (level.width, level.height)).collect();
-    share_corners(&candidates, &sizes, target_count, DetectorPolicy::Orb)
+    share_corners(&candidates, &faint, &sizes, target_count, DetectorPolicy::Orb)
         .into_iter()
         .map(|(octave, (x, y, response))| {
             let angle = intensity_centroid_angle(&pyramid.levels[usize::from(octave)], x as f32, y as f32, ORB_CENTROID_RADIUS);
@@ -223,8 +204,8 @@ pub fn detect_orb_keypoints(pyramid: &Pyramid, target_count: usize) -> Vec<Keypo
         .collect()
 }
 
-/// 🧺️ Chooses the corners of each level. The pyramid detectors split `target_count` in proportion to the level's pixel area, and what a level cannot fill passes on to the next coarser one (an enlarged, soft or noisy photo has few corners at full resolution); [`DetectorPolicy::Harris`] has one level with the whole count. Within a level the strongest corners of every grid cell are kept, for spatial spread.
-fn share_corners(candidates: &[Vec<(u32, u32, f32)>], sizes: &[(u32, u32)], target_count: usize, policy: DetectorPolicy) -> Vec<(u8, (u32, u32, f32))> {
+/// 🧺️ Chooses the corners of each level. The pyramid detectors split `target_count` in proportion to the level's pixel area, and what a level cannot fill passes on to the next coarser one (an enlarged, soft or noisy photo has few corners at full resolution); [`DetectorPolicy::Harris`] has one level with the whole count. Within a level the strongest corners of every grid cell are kept, for spatial spread; a cell without a corner keeps its strongest `faint` ones, ahead of the weakest others.
+fn share_corners(candidates: &[Vec<(u32, u32, f32)>], faint: &[Vec<(u32, u32, f32)>], sizes: &[(u32, u32)], target_count: usize, policy: DetectorPolicy) -> Vec<(u8, (u32, u32, f32))> {
     let areas: Vec<f64> = sizes.iter().take(candidates.len()).map(|&(width, height)| f64::from(width) * f64::from(height)).collect();
     let total_area: f64 = areas.iter().sum::<f64>().max(1.0);
     let (mut shared, mut unused) = (Vec::new(), 0usize);
@@ -232,9 +213,23 @@ fn share_corners(candidates: &[Vec<(u32, u32, f32)>], sizes: &[(u32, u32)], targ
         let level_target = if policy == DetectorPolicy::Harris { target_count } else { ((area / total_area) * target_count as f64).round() as usize + unused };
         let cells_x = width.div_ceil(ORB_GRID_CELL).max(1);
         let cells_y = height.div_ceil(ORB_GRID_CELL).max(1);
-        let mut selected = bucket_top_k(level, ORB_GRID_CELL, cells_x, level_target.div_ceil((cells_x * cells_y) as usize).max(1));
-        selected.sort_by(|a, b| b.2.partial_cmp(&a.2).unwrap_or(std::cmp::Ordering::Equal));
-        selected.truncate(level_target);
+        let per_cell = level_target.div_ceil((cells_x * cells_y) as usize).max(1);
+        let strongest = |corners: &[(u32, u32, f32)], count: usize| {
+            let mut selected = bucket_top_k(corners, ORB_GRID_CELL, cells_x, per_cell);
+            selected.sort_by(|a, b| b.2.partial_cmp(&a.2).unwrap_or(std::cmp::Ordering::Equal));
+            selected.truncate(count);
+            selected
+        };
+        let cell = |&(x, y, _): &(u32, u32, f32)| (y / ORB_GRID_CELL) * cells_x + x / ORB_GRID_CELL;
+        let filled: std::collections::BTreeSet<u32> = level.iter().map(cell).collect();
+        let dim: Vec<(u32, u32, f32)> = faint.get(octave).into_iter().flatten().filter(|&corner| !filled.contains(&cell(corner))).copied().collect();
+        let faint_budget = level_target / ORB_FAINT_SHARE;
+        let dim_cells = dim.iter().map(cell).collect::<std::collections::BTreeSet<u32>>().len().max(1);
+        let mut dim = bucket_top_k(&dim, ORB_GRID_CELL, cells_x, (faint_budget / dim_cells).max(1));
+        dim.sort_by(|a, b| b.2.partial_cmp(&a.2).unwrap_or(std::cmp::Ordering::Equal));
+        dim.truncate(faint_budget);
+        let mut selected = strongest(level, level_target - dim.len());
+        selected.extend(dim);
         unused = level_target - selected.len();
         shared.extend(selected.into_iter().map(|corner| (octave as u8, corner)));
     }
@@ -342,6 +337,8 @@ pub struct BoundedDetectionPreparation {
     akaze: Option<AkazeStream>,
     /// 🟢️ The active level's corners by row: `(x, score)`, from the FAST pass, for the suppression.
     corner_rows: Vec<Vec<(u32, f32)>>,
+    /// 🌒️ The corners of the active level that only pass [`ORB_FAINT_FAST_THRESHOLD`], by row.
+    faint_rows: Vec<Vec<(u32, f32)>>,
     /// 🧭️ Leave every keypoint at angle `0` (an upright descriptor) instead of steering it by the
     /// intensity centroid. Steering wins on the orbit fixture at every step size measured (5°–36°,
     /// `diagnose_orb_matching_vs_orbit_step`), so it is the default; upright is the option for
@@ -351,6 +348,8 @@ pub struct BoundedDetectionPreparation {
     pub(super) levels: Vec<ImageGray>,
     level_count: usize,
     pub(super) candidates: Vec<Vec<(u32, u32, f32)>>,
+    /// 🌒️ Per level, the faint corners that may fill a cell without any other.
+    faint: Vec<Vec<(u32, u32, f32)>>,
     pub(super) keypoints: Vec<Keypoint>,
     phase: BoundedDetectionPhase,
 }
@@ -668,7 +667,7 @@ impl BoundedDetectionPreparation {
             DetectorPolicy::Orb | DetectorPolicy::Akaze => detector.octaves.map_or(levels, usize::from).max(1),
         };
         let pyramid = level_count > 1 && base.width > 1 && base.height > 1;
-        let mut preparation = Self { detector, harris: None, akaze: None, corner_rows: Vec::new(), upright, target_count, levels: vec![base], level_count, candidates: Vec::new(), keypoints: Vec::new(), phase: BoundedDetectionPhase::Level { level: 0, row: 0 } };
+        let mut preparation = Self { detector, harris: None, akaze: None, corner_rows: Vec::new(), faint_rows: Vec::new(), upright, target_count, levels: vec![base], level_count, candidates: Vec::new(), faint: Vec::new(), keypoints: Vec::new(), phase: BoundedDetectionPhase::Level { level: 0, row: 0 } };
         if !pyramid {
             preparation.phase = preparation.scoring(0);
         }
@@ -757,17 +756,19 @@ impl BoundedDetectionPreparation {
                 let stream = self.harris.as_ref().expect("harris stream");
                 if self.corner_rows.len() != image.height as usize {
                     self.corner_rows = vec![Vec::new(); image.height as usize];
+                    self.faint_rows = vec![Vec::new(); image.height as usize];
                 }
                 let end = (row + rows).min(image.height);
                 if image.width > 2 * FAST_BORDER_MARGIN as u32 && image.height > 2 * FAST_BORDER_MARGIN as u32 {
-                    let positions: Vec<(u32, u32)> = match self.detector.policy {
-                        DetectorPolicy::Orb => fast_corner_rows(image, ORB_FAST_THRESHOLD, row, end),
-                        DetectorPolicy::Harris | DetectorPolicy::Akaze => (row..end).flat_map(|y| (0..image.width).map(move |x| (x, y))).collect(),
+                    let positions: Vec<(u32, u32, bool)> = match self.detector.policy {
+                        DetectorPolicy::Orb => fast_corner_rows(image, row, end),
+                        DetectorPolicy::Harris | DetectorPolicy::Akaze => (row..end).flat_map(|y| (0..image.width).map(move |x| (x, y, true))).collect(),
                     };
-                    for (x, y) in positions {
+                    for (x, y, strong) in positions {
                         let score = stream.score[(y * image.width + x) as usize];
                         if score > 0.0 {
-                            self.corner_rows[y as usize].push((x, score));
+                            let rows = if strong { &mut self.corner_rows } else { &mut self.faint_rows };
+                            rows[y as usize].push((x, score));
                         }
                     }
                 }
@@ -776,49 +777,59 @@ impl BoundedDetectionPreparation {
             BoundedDetectionPhase::Suppress { level, row } => {
                 if self.candidates.len() == level {
                     self.candidates.push(Vec::new());
+                    self.faint.push(Vec::new());
                 }
                 let height = self.levels[level].height;
                 let end = (row + rows).min(height);
                 let (halo_first, halo_last) = (row.saturating_sub(CORNER_HALO_ROWS), end.saturating_add(CORNER_HALO_ROWS).min(height));
                 let width = self.levels[level].width as usize;
                 let grid_rows = (halo_last - halo_first) as usize;
-                let mut grid = vec![0.0f32; grid_rows * width];
-                for y in halo_first..halo_last {
-                    for &(x, score) in &self.corner_rows[y as usize] {
-                        grid[(y - halo_first) as usize * width + x as usize] = score;
-                    }
-                }
-                let radius = CANDIDATE_SUPPRESSION_RADIUS as i64;
-                let mut found: Vec<(u32, u32, f32)> = Vec::new();
-                for y in row..end {
-                    for &(x, score) in &self.corner_rows[y as usize] {
-                        let mut suppressed = false;
-                        'window: for dy in -radius..=radius {
-                            let gy = i64::from(y - halo_first) + dy;
-                            if gy < 0 || gy >= grid_rows as i64 {
-                                continue;
-                            }
-                            for dx in -radius..=radius {
-                                let gx = i64::from(x) + dx;
-                                if gx < 0 || gx >= width as i64 || (dx == 0 && dy == 0) {
-                                    continue;
-                                }
-                                let other = grid[gy as usize * width + gx as usize];
-                                if other > score || (other == score && (dy < 0 || (dy == 0 && dx < 0))) {
-                                    suppressed = true;
-                                    break 'window;
-                                }
-                            }
+                let scored = |corner_rows: &[Vec<(u32, f32)>]| {
+                    let mut grid = vec![0.0f32; grid_rows * width];
+                    for y in halo_first..halo_last {
+                        for &(x, score) in corner_rows.get(y as usize).into_iter().flatten() {
+                            grid[(y - halo_first) as usize * width + x as usize] = score;
                         }
-                        if !suppressed && !self.harris.as_ref().is_some_and(|stream| stream.is_edge_at(x, y)) {
+                    }
+                    grid
+                };
+                let grid = scored(&self.corner_rows);
+                let faint_grid = scored(&self.faint_rows);
+                let radius = CANDIDATE_SUPPRESSION_RADIUS as i64;
+                let is_edge = |x: u32, y: u32| self.harris.as_ref().is_some_and(|stream| stream.is_edge_at(x, y));
+                let peak = |x: u32, y: u32, score: f32, grids: &[&[f32]]| {
+                    (-radius..=radius).all(|dy| {
+                        let gy = i64::from(y - halo_first) + dy;
+                        gy < 0
+                            || gy >= grid_rows as i64
+                            || (-radius..=radius).all(|dx| {
+                                let gx = i64::from(x) + dx;
+                                gx < 0 || gx >= width as i64 || (dx == 0 && dy == 0) || grids.iter().all(|grid| {
+                                    let other = grid[gy as usize * width + gx as usize];
+                                    !(other > score || (other == score && (dy < 0 || (dy == 0 && dx < 0))))
+                                })
+                            })
+                    })
+                };
+                let (mut found, mut found_faint): (Vec<(u32, u32, f32)>, Vec<(u32, u32, f32)>) = (Vec::new(), Vec::new());
+                for y in row..end {
+                    for &(x, score) in self.corner_rows.get(y as usize).into_iter().flatten() {
+                        if peak(x, y, score, &[&grid]) && !is_edge(x, y) {
                             found.push((x, y, score));
+                        }
+                    }
+                    for &(x, score) in self.faint_rows.get(y as usize).into_iter().flatten() {
+                        if peak(x, y, score, &[&grid, &faint_grid]) && !is_edge(x, y) {
+                            found_faint.push((x, y, score));
                         }
                     }
                 }
                 self.candidates[level].extend(found);
+                self.faint[level].extend(found_faint);
                 if end == height {
                     self.harris = None;
                     self.corner_rows = Vec::new();
+                    self.faint_rows = Vec::new();
                     self.phase = if level + 1 < self.levels.len() && self.detector.policy != DetectorPolicy::Harris { self.scoring(level + 1) } else { BoundedDetectionPhase::Select };
                 } else {
                     self.phase = BoundedDetectionPhase::Suppress { level, row: end };
@@ -826,8 +837,9 @@ impl BoundedDetectionPreparation {
             }
             BoundedDetectionPhase::Select => {
                 let candidates = std::mem::take(&mut self.candidates);
+                let faint = std::mem::take(&mut self.faint);
                 let sizes: Vec<(u32, u32)> = self.levels.iter().map(|level| (level.width, level.height)).collect();
-                self.keypoints.extend(share_corners(&candidates, &sizes, self.target_count, self.detector.policy).into_iter().map(|(octave, (x, y, response))| Keypoint { x: x as f32, y: y as f32, octave, angle: 0.0, response }));
+                self.keypoints.extend(share_corners(&candidates, &faint, &sizes, self.target_count, self.detector.policy).into_iter().map(|(octave, (x, y, response))| Keypoint { x: x as f32, y: y as f32, octave, angle: 0.0, response }));
                 self.phase = if self.upright { BoundedDetectionPhase::Done } else { BoundedDetectionPhase::Orient { cursor: 0 } };
             }
             BoundedDetectionPhase::Orient { cursor } => {

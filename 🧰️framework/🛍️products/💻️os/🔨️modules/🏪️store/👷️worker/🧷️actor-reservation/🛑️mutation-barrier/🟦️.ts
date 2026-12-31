@@ -58,6 +58,7 @@ export class ActorMutationBarrierV1 {
     };
     this.paused = settle;
     return {
+      current: () => !this.closed && !this.invalid && this.paused === settle,
       wait: (signal: AbortSignal) => new Promise<boolean>(resolve => {
         if (signal.aborted || this.closed || this.invalid || this.paused !== settle) return resolve(false);
         if (!this.pending) return resolve(true);

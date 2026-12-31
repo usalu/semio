@@ -1,0 +1,40 @@
+{
+  "schema": "semio.bim.source-layer-review/v1",
+  "changes": [
+    {
+      "stage": "guest",
+      "path": "🧰️framework/🔨️modules/🗜️deflate/🧱️inflate-state/🦀️.rs",
+      "before": "d29f648a0fb775237e4de82eaf6a6daaf46931ffa73a983f5dc1fc3e15618e6c",
+      "after": "6fe659e5baa563c7372d4b17be0d76601cdc817ee64657d81fc0a59bfa333c03",
+      "source": "object"
+    },
+    {
+      "stage": "guest",
+      "path": "🧰️framework/🔨️modules/🗜️deflate/🚰️inflater/🦀️.rs",
+      "before": "7dae1e38a526f82b2e2ff6f6bd58b2a82e0be459c956158199d3ca844a7d0765",
+      "after": "e1752011773524e1dcb19ba6635cfd20234483126a8a6a11755958a8d4dbbb2d",
+      "source": "object"
+    },
+    {
+      "stage": "guest",
+      "path": "🧰️framework/🔨️modules/🗜️deflate/🚰️inflater/🧪️tests/🔬️limit/🦀️.rs",
+      "before": null,
+      "after": "4a73fc4b12033e52613e1b2cac44bd4bdca3108af7289966a5785f7ab878c297",
+      "source": "object"
+    },
+    {
+      "stage": "guest",
+      "path": "🧰️framework/🔨️modules/🗜️deflate/🚰️inflater/🧪️tests/🔬️limit/🧫️history-limit.json",
+      "before": null,
+      "after": "9acf05a5755dd0fa5fb2ac2ce3e95bd2cb96f589aac73c7ee6cd7fe412e77d13",
+      "source": "object"
+    },
+    {
+      "stage": "host",
+      "path": "🧰️framework/🔨️modules/🗜️deflate/🚰️inflater/🧪️tests/🔬️limit/🧫️history-limit.schema.json",
+      "before": null,
+      "after": "8b86e5ec9aac9d0e56c076acc691ed31762aea6531e1fb11c7aa612118eac0f8",
+      "source": "object"
+    }
+  ]
+}

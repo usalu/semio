@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "stills": [
+    {
+      "width": 65535,
+      "height": 1,
+      "accepted": true
+    },
+    {
+      "width": 65536,
+      "height": 1,
+      "accepted": false
+    },
+    {
+      "width": 1,
+      "height": 70000,
+      "accepted": false
+    }
+  ]
+}

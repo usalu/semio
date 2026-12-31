@@ -2,6 +2,34 @@
 
 use super::*;
 
+fn world_model_mirrors(m: [f32; 16]) -> bool {
+    let [a, b, c, _, d, e, f, _, g, h, i, ..] = m;
+    a * (e * i - f * h) - d * (b * i - c * h) + g * (b * f - c * e) < 0.0
+}
+
+fn winding_pipeline<'a, T>(normal: &'a T, mirrored: &'a T, reversed: bool) -> &'a T {
+    if reversed { mirrored } else { normal }
+}
+
+#[cfg(test)]
+mod winding_tests {
+    use super::{winding_pipeline, world_model_mirrors};
+    #[test]
+    fn winding_follows_the_linear_transform() {
+        let identity = [1., 0., 0., 0., 0., 1., 0., 0., 0., 0., 1., 0., 2., 3., 4., 1.];
+        let mut reflected = identity;
+        reflected[0] = -1.;
+        let mut double = reflected;
+        double[5] = -1.;
+        let mut singular = identity;
+        singular[10] = 0.;
+        for (matrix, expected) in [(identity, false), (reflected, true), (double, false), (singular, false)] {
+            assert_eq!(world_model_mirrors(matrix), expected);
+            assert_eq!(*winding_pipeline(&0, &1, expected), if expected { 1 } else { 0 });
+        }
+    }
+}
+
 impl UiPipelines {
     pub fn update_globals(&self, queue: &gpu_device::Queue, width: f32, height: f32, time_seconds: f32) {
         queue.write_buffer(&self.resources.globals_buffer, 0, bytemuck::bytes_of(&UiGlobals { screen_size: [width, height], _pad: [time_seconds, 0.0] }));
@@ -204,7 +232,7 @@ impl UiPipelines {
             occlusion_query_set: None,
             multiview_mask: None,
         });
-        pass.set_pipeline(&self.resources.world_shadow_pipeline);
+        pass.set_pipeline(winding_pipeline(&self.resources.world_shadow_pipeline, &self.resources.world_shadow_pipeline_mirrored, world_model_mirrors(instance.model.to_cols_array_m())));
         pass.set_bind_group(0, &self.resources.world_globals_ring.bind_group, &[self.resources.world_globals_ring.offset_for_slot(0)]);
         pass.set_vertex_buffer(0, vertex_buffer.slice(..));
         pass.set_vertex_buffer(1, instance_buffer);
@@ -253,11 +281,11 @@ impl UiPipelines {
         let Some(instance_buffer) = frame_buffers.world_instances.upload(device, queue, std::slice::from_ref(&gpu_instance), gpu_device::BufferUsages::VERTEX | gpu_device::BufferUsages::COPY_DST, "prepared_world_instance") else {
             return Err("prepared world instance buffer admission failed");
         };
-        self.draw_prepared_world_instances(encoder, color_view, depth_view, (vertex_buffer, index_buffer, mesh.index_count), (instance_buffer, 1), pass_owner, instance.material.section, translucent, scissor, width, height);
+        self.draw_prepared_world_instances(encoder, color_view, depth_view, (vertex_buffer, index_buffer, mesh.index_count), (instance_buffer, 1), pass_owner, instance.material.section, translucent, world_model_mirrors(instance.model.to_cols_array_m()), scissor, width, height);
         Ok(true)
     }
 
-    /// 🧱️ Encodes a whole retained batch of one mesh with one instanced draw call, answering whether the mesh is resident.
+    /// 🧱️ Encodes one retained batch of a mesh whose instances share the supplied winding.
     #[allow(clippy::too_many_arguments, reason = "one fixed owner per GPU boundary")]
     pub fn encode_prepared_world_batch(
         &mut self,
@@ -272,6 +300,7 @@ impl UiPipelines {
         mesh_version: u64,
         batch: &RetainedInstanceBuffer,
         translucent: bool,
+        mirrored: bool,
         scissor: ScissorRect,
         width: f32,
         height: f32,
@@ -282,7 +311,7 @@ impl UiPipelines {
         let globals = self.world_globals(pass_owner);
         self.resources.world_globals_ring.ensure_slots(device, &self.resources.world_bind_group_layout, 1);
         self.resources.world_globals_ring.write_passes(queue, std::slice::from_ref(&globals));
-        self.draw_prepared_world_instances(encoder, color_view, depth_view, (vertex_buffer, index_buffer, mesh.index_count), instances, pass_owner, Default::default(), translucent, scissor, width, height);
+        self.draw_prepared_world_instances(encoder, color_view, depth_view, (vertex_buffer, index_buffer, mesh.index_count), instances, pass_owner, Default::default(), translucent, mirrored, scissor, width, height);
         Ok(true)
     }
 
@@ -298,6 +327,7 @@ impl UiPipelines {
         pass_owner: &ScenePass3d,
         section: crate::kernel_3d_scene::SceneSectionRole3d,
         translucent: bool,
+        mirrored: bool,
         scissor: ScissorRect,
         width: f32,
         height: f32,
@@ -324,7 +354,7 @@ impl UiPipelines {
                 pass.set_pipeline(&self.resources.world_section_cap_pipeline);
                 pass.set_stencil_reference(SECTION_STENCIL_BIT);
             }
-            _ => pass.set_pipeline(if translucent { &self.resources.world_pipeline_translucent } else { &self.resources.world_pipeline }),
+            _ => pass.set_pipeline(if translucent { winding_pipeline(&self.resources.world_pipeline_translucent, &self.resources.world_pipeline_translucent_mirrored, mirrored) } else { winding_pipeline(&self.resources.world_pipeline, &self.resources.world_pipeline_mirrored, mirrored) }),
         }
         pass.set_bind_group(0, &self.resources.world_globals_ring.bind_group, &[self.resources.world_globals_ring.offset_for_slot(0)]);
         pass.set_bind_group(1, &self.resources.world_shadow_target.bind_group, &[]);

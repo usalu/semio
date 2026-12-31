@@ -1,0 +1,6 @@
+process	✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d	semio-s-artifact-process-process3d-kit,semio-s-artifact-process-process3d-editor
+cad	✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad	semio-s-artifact-cad-cad-editor
+sourcing	✏️s/🔌️plugins/🪵️sourcing/🗿️artifacts/🗂️curation	semio-s-artifact-sourcing-curation
+sequence	✏️s/🔌️plugins/🎬️sequence/🗿️artifacts/🎬️sequence	semio-s-artifact-sequence-sequence-v1
+vcs	✏️s/🔌️plugins/🌿️vcs/🗿️artifacts/🌿️vcs	semio-s-artifact-vcs-vcs-v1
+renderer	.	semio-renderer-wgpu-frame-actions,semio-renderer-wgpu-shell-pointer

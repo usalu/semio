@@ -1,4 +1,9 @@
 {
+  "openSheet": { "cells": 24, "holeFrom": 8, "holeTo": 16, "expected": { "filledArea": 64, "openEdges": 96 } },
+  "brimmedBoxes": [
+    { "cells": 10, "openFrom": 1, "openTo": 9, "height": 8, "expected": { "filledArea": 100, "openEdges": 0 } },
+    { "cells": 10, "openFrom": 1, "openTo": 9, "height": 1, "expected": { "filledArea": 0, "openEdges": 40 } }
+  ],
   "coincidentRimPair": { "cells": 6, "gap": 1e-10 },
   "curvedHole": { "radius": 1.0, "stacks": 40, "slices": 60, "capDegrees": 20, "maximumRadiusErrorShare": 0.01, "minimumNewVertices": 10 },
   "raggedRim": { "cells": 48, "domeRadius": 1.5, "keptRadius": 0.85, "spikeEvery": 6, "smoothingWindow": 4, "minimumRoughnessBefore": 1.5, "maximumRoughnessAfter": 1.05 },

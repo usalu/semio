@@ -54,7 +54,7 @@ export function createDarwinCompilerChildRebirthPortsV1(input:Readonly<{workspac
    const neededBytes=Math.max(nativeImageSparseInitialBytesV1(quoted.filesystemBytes),hostCommitmentNeededBytesV1(hostCommitmentChargeBytesV1(quoted.maximumPhysicalBytes)));
    return {fits:compilerChildRebirthRoomV1({freeBytes:stat.bavail*stat.bsize,reclaimedBytes:(backing?.blocks??0)*512,neededBytes,floorBytes,creationBytes:nativeImageSparseAdmissionBytesV1(quoted.maximumPhysicalBytes)}),floorBytes};
   },
-  holders:()=>compilerLeftoverHoldersV1(child.leaseDirectory,child.directory).filter(row=>row.pid!==process.pid),
+  holders:()=>compilerLeftoverHoldersV1(child.leaseDirectory,child.directory,undefined,pid=>pid===process.pid),
   gate:async(wait,timeoutMs)=>{
    const options={directory:child.leaseDirectory,resource,mode:"exclusive" as const,control,signal:control.signal};
    try{return wait?await waitingCompilerChildLeaseV1(()=>acquireQueuedResourceLease({...options,owner:randomBytes(16).toString("hex"),timeoutMs})):await acquireFreshResourceLeaseV1(options);}

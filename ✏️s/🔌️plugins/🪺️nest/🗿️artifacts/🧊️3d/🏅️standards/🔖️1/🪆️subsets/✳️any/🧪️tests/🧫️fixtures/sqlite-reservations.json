@@ -1,0 +1,30 @@
+[
+  {
+    "copies": [
+      0,
+      1
+    ],
+    "accepted": true
+  },
+  {
+    "copies": [
+      0,
+      0
+    ],
+    "accepted": false
+  },
+  {
+    "copies": [
+      1,
+      0
+    ],
+    "accepted": false
+  },
+  {
+    "copies": [
+      0,
+      2
+    ],
+    "accepted": false
+  }
+]

@@ -1,0 +1,197 @@
+[
+  {
+    "name": "shift constrains release after live toggle",
+    "events": [
+      {
+        "key": "ArrowRight"
+      },
+      {
+        "key": "Shift",
+        "shiftKey": true
+      },
+      {
+        "key": "Enter",
+        "shiftKey": true
+      },
+      {
+        "key": "ArrowRight",
+        "shiftKey": true
+      },
+      {
+        "key": "Shift",
+        "type": "up"
+      },
+      {
+        "key": "ArrowDown"
+      },
+      {
+        "key": "Shift",
+        "shiftKey": true
+      },
+      {
+        "key": "Enter",
+        "shiftKey": true
+      }
+    ],
+    "samples": [
+      {
+        "phase": "down",
+        "x": 400,
+        "y": 300,
+        "shift": true,
+        "alt": false
+      },
+      {
+        "phase": "move",
+        "x": 440,
+        "y": 300,
+        "shift": true,
+        "alt": false
+      },
+      {
+        "phase": "move",
+        "x": 440,
+        "y": 308,
+        "shift": false,
+        "alt": false
+      },
+      {
+        "phase": "up",
+        "x": 440,
+        "y": 308,
+        "shift": true,
+        "alt": false
+      }
+    ],
+    "bounds": [
+      0,
+      0,
+      40,
+      40
+    ]
+  },
+  {
+    "name": "alt enter releases centered drag",
+    "events": [
+      {
+        "key": "ArrowRight"
+      },
+      {
+        "key": "Enter"
+      },
+      {
+        "key": "ArrowRight"
+      },
+      {
+        "key": "ArrowDown"
+      },
+      {
+        "key": "Alt",
+        "altKey": true
+      },
+      {
+        "key": "Enter",
+        "altKey": true
+      },
+      {
+        "key": "Alt",
+        "type": "up"
+      }
+    ],
+    "samples": [
+      {
+        "phase": "down",
+        "x": 400,
+        "y": 300,
+        "shift": false,
+        "alt": false
+      },
+      {
+        "phase": "move",
+        "x": 408,
+        "y": 300,
+        "shift": false,
+        "alt": false
+      },
+      {
+        "phase": "move",
+        "x": 408,
+        "y": 308,
+        "shift": false,
+        "alt": false
+      },
+      {
+        "phase": "up",
+        "x": 408,
+        "y": 308,
+        "shift": false,
+        "alt": true
+      }
+    ],
+    "bounds": [
+      -8,
+      -8,
+      8,
+      8
+    ]
+  },
+  {
+    "name": "shift and alt release together",
+    "events": [
+      {
+        "key": "ArrowRight"
+      },
+      {
+        "key": "Enter"
+      },
+      {
+        "key": "ArrowRight"
+      },
+      {
+        "key": "ArrowDown",
+        "shiftKey": true
+      },
+      {
+        "key": "Enter",
+        "shiftKey": true,
+        "altKey": true
+      }
+    ],
+    "samples": [
+      {
+        "phase": "down",
+        "x": 400,
+        "y": 300,
+        "shift": false,
+        "alt": false
+      },
+      {
+        "phase": "move",
+        "x": 408,
+        "y": 300,
+        "shift": false,
+        "alt": false
+      },
+      {
+        "phase": "move",
+        "x": 408,
+        "y": 340,
+        "shift": true,
+        "alt": false
+      },
+      {
+        "phase": "up",
+        "x": 408,
+        "y": 340,
+        "shift": true,
+        "alt": true
+      }
+    ],
+    "bounds": [
+      -40,
+      -40,
+      40,
+      40
+    ]
+  }
+]

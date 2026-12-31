@@ -1,0 +1,44 @@
+[
+  {
+    "stage": "guest",
+    "path": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🖇️underlay-kit/〰️paths/🦀️.rs",
+    "before": "594ca6b4b9a5612c645d09a959c3c68353638cae4862d113e19c054dacf2e4c9",
+    "after": "e9e2f785114b9a48e0291510a7fe4fba2cd4d9a42a12dc00efb96969c9effa97",
+    "source": "object"
+  },
+  {
+    "stage": "guest",
+    "path": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🖇️underlays/🦀️.rs",
+    "before": "6fd6d461309eccbe90bf50afad1b9535de0aec4083bb81fbb69901bc1aeb95d2",
+    "after": "85b3b8806836d53cce98d0113ef61695e179c50b1932482212ef73437413c193",
+    "source": "object"
+  },
+  {
+    "stage": "guest",
+    "path": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/📄️sheets/🖇️vectors/🦀️.rs",
+    "before": "af76039b231d70245d5771f1284292ff2a0ca356b716cae29fbbc479a62ab4ba",
+    "after": "29b09e3eb14e11f7ae0f0fed8fb6d8c8674a9428c792efd63f419ff45f524a25",
+    "source": "object"
+  },
+  {
+    "stage": "guest",
+    "path": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🖇️underlays/🧪️tests/🔬️unit/🦀️.rs",
+    "before": "7ab29cbc9620892f9e798900fce91f1f88cfff942e4cf0b1eb9f2460acc625de",
+    "after": "3bd48cb65a6380a779344105277b0bd3c9aa5c231dc62c4fa20399e2bc1f6ee5",
+    "source": "object"
+  },
+  {
+    "stage": "guest",
+    "path": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/📄️sheets/🖇️vectors/🧫️retire.json",
+    "before": "65c02d95bc7a09eb803bd7b22f371c41f9851303c8152a0e22abd4461b1fdcae",
+    "after": "9799cf53576ca2455f143bd8dee4940ad3e8edb1058cff09d5ef92dd3b5a3f8e",
+    "source": "object"
+  },
+  {
+    "stage": "guest",
+    "path": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/📄️sheets/🖇️vectors/🧫️retire.schema.json",
+    "before": "7071ff2914f04cabc4f00c72f55849a7e34371ca0d829bb22ebc8cb4cd1fafdf",
+    "after": "d92087e933b05682d02c54bd7d569166b1ce843ecd145b3827f20a9e418ab0fb",
+    "source": "object"
+  }
+]

@@ -13,3 +13,7 @@
 
 ## Answer of g1-m03
 
+
+## 30 December, 16:52: arrived by itself
+
+g1-m18 published its own text of `packed/protocol` (0bd4341e, event time 15:04:57). It is byte for byte the text of our stage, so nothing is left to land. The stage folder is set aside as `m18-packed-protocol-ARRIVED-BY-ITSELF`. The tests of the protocol have not been run on live by us since.

@@ -1,0 +1,9 @@
+# Release admission owner audit
+
+Read-only snapshot, 2026-12-30. The canonical `🗑️generated/release-browser-descriptors-dec30-resume.log` remained at capacity wait; its last sampled line reported 1,244 seconds waiting for the 768 MB command, with the host itself blocking admission. The preceding detailed sample reported 2,835 MB available and -1,769 MB spare, with swap crowded. No descriptor completion or new source receipt was observed in that tail.
+
+`repo capacity status` sampled 3,070 MB available, -1,670 MB spare, 15,449 MB swap, and a critical enforcing memory guard. Its largest unmanaged groups were the fleet boot group, fseventsd, and ChatGPT; no evidence established that they were idle or safe to terminate. The host can fluctuate. A scheduler test attributed to the same agent ID is visible, but that identity alone does not establish that the descriptor owns it or that stopping it is safe.
+
+`repo scheduler prioritize` is an official queue-order control; it does not create physical memory or override the capacity host hard stop, and changes competing jobs’ ordering. `scheduler cancel` stops the selected job and cannot safely be used without its owner’s authorization. The capacity gate automatically reclaims grants of dead processes; no dead owned process was demonstrated. `repo cache gc` honors leases and recent use, but is itself admitted, concerns disk rather than this memory refusal, and the active warden’s latest soft disk reclaim freed zero bytes and was cooling. The volume had 21.77 GiB free, below the 25 GiB soft watermark and above the 13.5 GiB hard watermark.
+
+No safe owner-scoped cleanup or admission action was established that would help the present request without disrupting other work or weakening the gate. Continue observing the existing command and capacity status; do not infer stale ownership from process age or duplicate the producer. No cancellation, priority change, collection or other mutation was performed.

@@ -1,6 +1,60 @@
 {
   "cases": [
-    { "name": "a folder of the website is told about every load", "path": "/semio/os/autosave/map", "routes": ["POST opened", "GET aside", "POST cancelled", "POST failed"] },
-    { "name": "the browser's own store asks no server", "path": "/@browser/os/autosave/map", "routes": [] }
+    {
+      "name": "a folder of the website is told about every load",
+      "path": "/semio/os/autosave/map",
+      "routes": [
+        "POST opened",
+        "GET aside",
+        "POST cancelled",
+        "POST failed"
+      ]
+    },
+    {
+      "name": "the browser's own store asks no server",
+      "path": "/@browser/os/autosave/map",
+      "routes": []
+    }
+  ],
+  "notifications": [
+    {
+      "name": "no prior recovery",
+      "told": null,
+      "aside": [],
+      "notice": false
+    },
+    {
+      "name": "new recovery",
+      "told": null,
+      "aside": [
+        {
+          "at": 1000
+        }
+      ],
+      "notice": true
+    },
+    {
+      "name": "already announced",
+      "told": "1000",
+      "aside": [
+        {
+          "at": 1000
+        }
+      ],
+      "notice": false
+    },
+    {
+      "name": "newer recovery",
+      "told": "1000",
+      "aside": [
+        {
+          "at": 2000
+        },
+        {
+          "at": 1000
+        }
+      ],
+      "notice": true
+    }
   ]
 }

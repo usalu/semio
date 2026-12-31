@@ -1,0 +1,12 @@
+{
+  "layers": [
+    {"id":"anchor","kind":"shape"},
+    {"id":"light","kind":"path","transform":{"x":12,"y":50}},
+    {"id":"heavy","kind":"path","transform":{"x":12,"y":90}}
+  ],
+  "cases":[
+    {"name":"same strokes","expectedPass":true},
+    {"name":"missing stroke","remove":"heavy","expectedPass":false},
+    {"name":"altered stroke","move":"light","expectedPass":false}
+  ]
+}

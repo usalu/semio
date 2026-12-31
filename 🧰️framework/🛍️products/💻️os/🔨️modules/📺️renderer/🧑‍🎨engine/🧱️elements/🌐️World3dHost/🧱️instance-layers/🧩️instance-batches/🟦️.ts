@@ -198,16 +198,25 @@ export type WorldBatchStatus = {
 export function createWorldBatchStatusStore() {
   let status: WorldBatchStatus | null = null;
   const listeners = new Set<() => void>();
+  const drawnListeners = new Set<() => void>();
+  const drawn = (): boolean => status === null || status.drawn >= status.total;
   return {
     get: (): WorldBatchStatus | null => status,
+    drawn,
     subscribe: (listener: () => void): (() => void) => {
       listeners.add(listener);
       return () => void listeners.delete(listener);
     },
+    subscribeDrawn: (listener: () => void): (() => void) => {
+      drawnListeners.add(listener);
+      return () => void drawnListeners.delete(listener);
+    },
     publish: (next: WorldBatchStatus | null): void => {
       if (status?.drawn === next?.drawn && status?.total === next?.total && status?.outlined === next?.outlined && status?.outlinable === next?.outlinable) return;
+      const wasDrawn = drawn();
       status = next;
       for (const listener of listeners) listener();
+      if (wasDrawn !== drawn()) for (const listener of drawnListeners) listener();
     },
   };
 }

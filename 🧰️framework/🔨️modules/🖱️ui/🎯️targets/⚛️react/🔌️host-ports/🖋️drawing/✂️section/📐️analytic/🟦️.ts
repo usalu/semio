@@ -76,7 +76,7 @@ export async function analyticSectionBodies(view: View): Promise<ReadonlyMap<num
       if (sphere) refined = await sectionSphere(view, projection, section, sphere, matrix);
       else if (torus) refined = await sectionTorus(view, projection, section, torus, matrix);
       else if (cone) refined = await sectionCone(view, projection, section, cone, matrix);
-      if (refined && (!cone || await corroborates(view, section, refined.loops[0] ?? []))) result.set(section.body, refined);
+      if (refined && (torus || await corroborates(view, section, refined.loops[0] ?? []))) result.set(section.body, refined);
       continue;
     }
     const loop = cylinder && sectionCylinder(cylinder, matrix, view.section, view.camera, view.width, view.height);

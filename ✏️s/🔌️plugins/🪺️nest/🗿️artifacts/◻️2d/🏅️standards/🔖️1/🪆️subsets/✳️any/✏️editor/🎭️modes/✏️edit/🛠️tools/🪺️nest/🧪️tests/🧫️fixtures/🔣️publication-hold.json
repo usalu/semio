@@ -1,0 +1,5 @@
+{
+  "queued": {"chunks": 2, "operations": 2, "owed": true, "replacing": true},
+  "held": {"partId": "square", "copy": 0, "stockId": "sheet", "stockCopy": 0, "pose": {"x": 1, "y": 2, "angle": 0, "mirrored": false}, "pinned": false},
+  "afterHold": {"chunks": 0, "operations": 0, "owed": false, "replacing": false, "restate": true, "restating": true, "discardUndelivered": true}
+}

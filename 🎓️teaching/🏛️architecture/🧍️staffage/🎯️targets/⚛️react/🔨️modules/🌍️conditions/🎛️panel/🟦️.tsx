@@ -11,9 +11,9 @@ import { useState, type ReactElement } from "react";
 import { formatNumber, type Asset } from "@teaching/staffage";
 import { useArchive } from "../../🧭️context/🟦️.tsx";
 import { useBreakpoint } from "../../🥞️levels/📏️breakpoint/🟦️.ts";
-import { Bar, Button, Cell, Column, NumberField, Note, Notice, SharedBorderRow, TextField } from "../../🪟️chrome/🟦️.tsx";
+import { Bar, Button, Cell, Column, NumberField, Note, Notice, ScrollPane, SharedBorderRow, TextField } from "../../🪟️chrome/🟦️.tsx";
 import { Fold } from "../../🎛️viewer/🌬️air/🟦️.tsx";
-import { LIMITS, NORMAL_WEATHER, dateText, dayOfDate, houseSeasonLabel, placeAt, placeOfStation, startingConditions, stationOf, type Conditions, type Place } from "../🟦️.ts";
+import { LIMITS, NORMAL_WEATHER, dateText, dayOfDate, houseSeasonLabel, placeAt, placeOfStation, shiftMonth, startingConditions, stationOf, type Conditions, type Place } from "../🟦️.ts";
 import { liveConditions, useConditions } from "../📡️live/🟦️.ts";
 import { useEngine } from "../🪝️season/🟦️.ts";
 import { WorldMap } from "../🗺️map/🟦️.tsx";
@@ -139,15 +139,50 @@ export function SeasonControls({ asset, open: opened, wide }: { readonly asset?:
   );
 }
 
-/** 🎛️ The panel behind its one disclosure button. */
-export function SeasonPanel({ asset, open: initially, wide, className }: { readonly asset?: Asset; readonly open?: boolean; readonly wide?: boolean; readonly className?: string }): ReactElement {
+/** 🗜️ The set conditions in one row: the place, the year under one slider, the climate of the day and the way back to the plants as drawn. */
+function CompactSeason({ conditions }: { readonly conditions: Conditions }): ReactElement {
+  const { t, language, store } = useArchive();
+  const [, set] = useConditions();
+  const engine = useEngine(true);
+  const placeName = usePlaceName();
+  const { place, day, weather } = conditions;
+  const date = dateText(day, language);
+  const climate = engine === null || engine.stations().length === 0 ? null : engine.siteClimate(place, weather, undefined, day).days[day - 1]!;
+  const onDay = (next: number): void => set({ ...conditions, day: next });
+  return (
+    <Bar data-season-compact="">
+      <Cell className="min-w-0 text-xs"><span className="truncate">{placeName(place)}</span></Cell>
+      <Cell className="min-w-48 flex-1 flex-nowrap py-single">
+        <output className="w-28 shrink-0 font-mono text-xs">{date}</output>
+        <input type="range" min={1} max={365} step={1} value={day} aria-label={t("season.day")} aria-valuetext={date} title={t("season.dayKeys")} onKeyDown={(event) => { const step = event.key === "PageUp" ? 1 : event.key === "PageDown" ? -1 : 0; if (step === 0) return; event.preventDefault(); onDay(shiftMonth(day, step)); }} onChange={(event) => onDay(Number(event.target.value))} onPointerUp={() => liveConditions(store).settle()} className="min-h-11 w-full min-w-0 accent-[var(--accent)] sm:min-h-6" />
+      </Cell>
+      <Cell className="text-xs text-muted-foreground">
+        <span data-season-summary="">{climate === null || engine === null ? t("season.loading") : `${t("season.temperature")} ${formatNumber(climate.meanC, 1, language)} °C · ${t("season.daylight")} ${formatNumber(engine.dayLengthHours(place.latitude, day), 1, language)} h`}</span>
+      </Cell>
+      <Button grouped icon="rotate-ccw" className="min-h-11 sm:min-h-6" onClick={() => { set(null); liveConditions(store).settle(); }}>{t("season.asDrawn")}</Button>
+    </Bar>
+  );
+}
+
+/** 🎛️ The panel behind its one disclosure button. `dense` keeps the page below it in sight: one row while closed, the full controls in a bounded pane once the reader opens them. */
+export function SeasonPanel({ asset, open: initially, wide, dense, className }: { readonly asset?: Asset; readonly open?: boolean; readonly wide?: boolean; readonly dense?: boolean; readonly className?: string }): ReactElement {
   const { t } = useArchive();
   const [conditions] = useConditions();
   const [chosen, setChosen] = useState<boolean | null>(initially ?? null);
-  const open = chosen ?? conditions !== null;
+  const open = chosen ?? (dense !== true && conditions !== null);
+  const controls = <SeasonControls {...(asset === undefined ? {} : { asset })} wide={wide === true} />;
+  if (dense === true)
+    return (
+      <Column data-season-dense="" {...(className === undefined ? {} : { className })}>
+        <Fold name="season" title={t("season.title")} count={0} open={open} onToggle={setChosen} t={t}>
+          <ScrollPane className="max-h-[45dvh] overflow-y-auto">{controls}</ScrollPane>
+        </Fold>
+        {open || conditions === null ? null : <CompactSeason conditions={conditions} />}
+      </Column>
+    );
   return (
     <Fold name="season" title={t("season.title")} count={0} open={open} onToggle={setChosen} t={t} {...(className === undefined ? {} : { className })}>
-      <SeasonControls {...(asset === undefined ? {} : { asset })} wide={wide === true} />
+      {controls}
     </Fold>
   );
 }

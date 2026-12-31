@@ -1,0 +1,59 @@
+{
+  "note": "Centre of picture `at` of `count` on the contact sheet: cells of 160 x 120 with a gap of 8, as many columns as the square root of the count rounded up, the grid centred on the origin.",
+  "pages": [
+    { "streams": [13, 37, 11], "requested": 0, "first": 0, "last": 23 },
+    { "streams": [13, 37, 11], "requested": 1, "first": 24, "last": 47 },
+    { "streams": [13, 37, 11], "requested": 2, "first": 48, "last": 60 },
+    { "streams": [13, 37, 11], "requested": 4294967295, "first": 48, "last": 60 }
+  ],
+  "cases": [
+    {
+      "at": 0,
+      "count": 1,
+      "centre": [
+        0,
+        0
+      ]
+    },
+    {
+      "at": 0,
+      "count": 2,
+      "centre": [
+        -84,
+        0
+      ]
+    },
+    {
+      "at": 1,
+      "count": 2,
+      "centre": [
+        84,
+        0
+      ]
+    },
+    {
+      "at": 0,
+      "count": 24,
+      "centre": [
+        -336,
+        -256
+      ]
+    },
+    {
+      "at": 23,
+      "count": 24,
+      "centre": [
+        168,
+        256
+      ]
+    },
+    {
+      "at": 6,
+      "count": 24,
+      "centre": [
+        -168,
+        -128
+      ]
+    }
+  ]
+}

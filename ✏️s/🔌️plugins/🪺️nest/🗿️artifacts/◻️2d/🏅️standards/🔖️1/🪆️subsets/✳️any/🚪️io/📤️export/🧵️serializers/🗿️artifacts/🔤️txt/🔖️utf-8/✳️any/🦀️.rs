@@ -55,3 +55,22 @@ pub fn serialize(report: &Report, language: Language) -> String {
     }
     lines.join("\n") + "\n"
 }
+
+/// 📏️ The stock-independent linear report as readable text.
+pub fn serialize_linear(report: &super::report::LinearReport, language: Language) -> String {
+    let t = |en: &'static str, de: &'static str| if language == Language::En { en } else { de };
+    let n = |value| number(value, 2, language);
+    let mut lines = vec![
+        t("Linear nesting report", "Linearer Verschachtelungsbericht").to_string(), String::new(),
+        format!("{}: {}", t("Placed elements", "Platzierte Elemente"), report.placements.len()),
+        format!("{}: {}", t("Unplaced elements", "Nicht platzierte Elemente"), report.unplaced.len()),
+        format!("{}: {} mm", t("Curve length", "Kurvenlänge"), n(report.target_length)),
+        format!("{}: {} mm", t("Placed material length", "Länge des platzierten Materials"), n(report.material_length)),
+        format!("{}: {} %", t("Curve utilisation", "Kurvenauslastung"), n(report.utilisation * 100.0)),
+    ];
+    if !report.unplaced.is_empty() {
+        lines.extend([String::new(), t("Unplaced", "Nicht platziert").to_string()]);
+        lines.extend(report.unplaced.iter().map(|key| format!("- {key}")));
+    }
+    lines.join("\n") + "\n"
+}

@@ -269,11 +269,13 @@ export interface WasmCanvasProps {
   readonly onContextLost?: (physicalInterrupted: boolean) => void;
   /** 🖱️ Physical input is about to take this canvas session. */
   readonly onPointerStart?: () => void;
+  /** 🫳️ Observes a completed single-touch tap in client coordinates. */
+  readonly onTouchTap?: (clientX: number, clientY: number) => void;
   /** ✋️ Whether this canvas has any accepted physical contacts. */
   readonly onPhysicalContactChange?: (held: boolean) => void;
 }
 
-export function WasmCanvas({ className, sessionFactory, onSessionReady, onAttachFailure, onResize, onContextLost: onContextLostCallback, onPointerStart, onPhysicalContactChange, enablePointer = true }: WasmCanvasProps): React.JSX.Element {
+export function WasmCanvas({ className, sessionFactory, onSessionReady, onAttachFailure, onResize, onContextLost: onContextLostCallback, onPointerStart, onTouchTap, onPhysicalContactChange, enablePointer = true }: WasmCanvasProps): React.JSX.Element {
   const containerRef = React.useRef<HTMLDivElement>(null);
   const canvasRef = React.useRef<HTMLCanvasElement>(null);
   const sessionRef = React.useRef<WasmCanvasSession | null>(null);
@@ -285,6 +287,8 @@ export function WasmCanvas({ className, sessionFactory, onSessionReady, onAttach
   contextLostRef.current = onContextLostCallback;
   const pointerStartRef = React.useRef(onPointerStart);
   pointerStartRef.current = onPointerStart;
+  const touchTapRef = React.useRef(onTouchTap);
+  touchTapRef.current = onTouchTap;
   const physicalContactRef = React.useRef(onPhysicalContactChange);
   physicalContactRef.current = onPhysicalContactChange;
 
@@ -359,7 +363,7 @@ export function WasmCanvas({ className, sessionFactory, onSessionReady, onAttach
       aborted = pointerId;
       gestures = new GestureRecognizer();
       syncPhysicalContact();
-      palm.reset();
+      if (cause !== "palm") palm.reset();
       if (pointerId === null) return;
       if (canvas.hasPointerCapture(pointerId)) canvas.releasePointerCapture(pointerId);
       if (cause === "palm") session.pointerCancel?.(pointerId);
@@ -466,6 +470,7 @@ export function WasmCanvas({ className, sessionFactory, onSessionReady, onAttach
       session.pointerUp?.(x, y, modifiersOf(ev), ev.pointerId);
       syncPhysicalContact();
       if (tapped) {
+        touchTapRef.current?.(ev.clientX, ev.clientY);
         const second = tap !== null && ev.timeStamp - tap.at <= CANVAS_DOUBLE_TAP.windowMs && Math.hypot(x - tap.x, y - tap.y) <= CANVAS_DOUBLE_TAP.slopPx;
         tap = second ? null : { x, y, at: ev.timeStamp };
         if (second) session.doubleClick?.(x, y);
@@ -497,7 +502,9 @@ export function WasmCanvas({ className, sessionFactory, onSessionReady, onAttach
       scheduler.paintNow();
     };
     const onStrayPointerUp = (ev: PointerEvent) => {
-      if (ev.target !== canvas && pressed === ev.pointerId) onPointerUp(ev);
+      if (ev.target === canvas) return;
+      if (pressed === ev.pointerId) onPointerUp(ev);
+      else if (ev.pointerType === "touch") palm.read("up", ev.pointerType, ev.pointerId, ev.timeStamp);
     };
     const onDoubleClick = (ev: MouseEvent) => {
       if (touched) return;
@@ -537,7 +544,7 @@ export function WasmCanvas({ className, sessionFactory, onSessionReady, onAttach
         resize();
         localRo = new ResizeObserver(resize);
         localRo.observe(container);
-        stopPixelRatioWatch = watchCanvasPixelRatio(view, resize);
+        if (view) stopPixelRatioWatch = watchCanvasPixelRatio(view, resize);
         canvas.addEventListener("contextlost", onContextLost);
         canvas.addEventListener("contextrestored", onContextRestored);
         if (enablePointer) {

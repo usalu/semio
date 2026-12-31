@@ -1,0 +1,30 @@
+{
+ "version": 1,
+ "withinMilliseconds": 60000,
+ "cases": [
+  {
+   "origin": "g1-server",
+   "coordinator": true,
+   "registers": false,
+   "servesOthers": false
+  },
+  {
+   "origin": "g2-server",
+   "coordinator": true,
+   "registers": false,
+   "servesOthers": false
+  },
+  {
+   "origin": "g1-m05",
+   "coordinator": false,
+   "registers": true,
+   "servesOthers": true
+  },
+  {
+   "origin": "g1-serverx",
+   "coordinator": false,
+   "registers": true,
+   "servesOthers": true
+  }
+ ]
+}

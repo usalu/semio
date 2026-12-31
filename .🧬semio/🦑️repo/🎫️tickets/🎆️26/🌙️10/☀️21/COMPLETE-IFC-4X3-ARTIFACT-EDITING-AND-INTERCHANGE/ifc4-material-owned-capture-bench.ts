@@ -1,0 +1,4 @@
+/** 🧮 Compare warm owner-open elapsed time with and without capture. */
+import {resolve} from "node:path";
+if(process.env.IFC4_MATERIAL_CAPTURE_OVERLAY==="1")(await import("./ifc4-material-capture-overlay.ts")).register();
+const root=resolve("✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/4️⃣4/🪆️subsets/✳️any/🚪️io"),{Ifc4NameOwner}=await import(root+"/name-owner.ts"),file=resolve("✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🏢️ifc4/🏢️example-office/🏢️example-office.ifc"),text=await Bun.file(file).text();Ifc4NameOwner.openSource(text);const samples=[];for(let i=0;i<5;i++){const start=performance.now(),{model}=Ifc4NameOwner.openSource(text);samples.push({ms:performance.now()-start,entities:model.entities.length})}console.log(JSON.stringify({capture:process.env.IFC4_MATERIAL_CAPTURE_OVERLAY==="1",units:text.length,samples}));

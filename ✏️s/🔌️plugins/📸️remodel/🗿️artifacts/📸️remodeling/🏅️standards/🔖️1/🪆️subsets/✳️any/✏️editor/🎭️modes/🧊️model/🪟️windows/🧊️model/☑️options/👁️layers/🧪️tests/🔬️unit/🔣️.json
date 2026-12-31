@@ -1,0 +1,18 @@
+[
+  {
+    "cameras": true,
+    "photos": false
+  },
+  {
+    "cameras": false,
+    "photos": true
+  },
+  {
+    "cameras": true,
+    "photos": true
+  },
+  {
+    "cameras": false,
+    "photos": false
+  }
+]

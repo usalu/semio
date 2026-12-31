@@ -27,7 +27,7 @@
      "implementation-refresh",
      "stale-daemon",
      "fsmonitor-daemons",
-     "repository-partitions", "source-snapshots"
+     "repository-partitions", "source-snapshots", "setup-folder"
     ],
     "implementation": {
      "variable": "SEMIO_REPO_SEAL",
@@ -84,6 +84,14 @@
      "done": [],
      "refused": [],
      "cancelled": []
+    },
+    "setupFolder": {
+     "name": "semio-{origin}-setup",
+     "origin": "^g[0-9]+-m[0-9]{2}$",
+     "mark": ".git",
+     "version": "(?:meshGateVersionV1=|\"gateVersion\": ?)([0-9]+)",
+     "installed": ["mesh.mjs", "mesh-schema.json", "🚨️emergency/🧽️reclaim/🟨️.mjs"],
+     "sealed": ["🟨️.mjs", "🧬️schema/🔣️.json", "🚨️emergency/🧽️reclaim/🟨️.mjs"]
     },
     "maximumListed": 20,
     "maximumKept": 12,
@@ -643,6 +651,38 @@
      "reason.daemon-candidate-fails": {
       "en": "the newer code of the worktree fails its own check (see the attestation): a restart would run the old code again",
       "de": "der neuere Code des Arbeitsverzeichnisses besteht seine Prüfung nicht (siehe Attestierung): ein Neustart führte wieder den alten Code aus"
+     },
+     "reason.setup-protected": {
+      "en": "the setup folder holds an empty .git now: a clean-up of the mesh spares it",
+      "de": "der Einrichtungsordner enthält jetzt ein leeres .git: ein Aufräumen des Mesh verschont ihn"
+     },
+     "reason.setup-was-protected": {
+      "en": "the setup folder already holds a .git",
+      "de": "der Einrichtungsordner enthält schon ein .git"
+     },
+     "reason.setup-unprotected": {
+      "en": "the setup folder holds no .git: a real run would put an empty one there",
+      "de": "der Einrichtungsordner enthält kein .git: ein echter Lauf legte ein leeres an"
+     },
+     "reason.setup-missing": {
+      "en": "this machine has no such folder",
+      "de": "diese Maschine hat keinen solchen Ordner"
+     },
+     "reason.setup-no-folder": {
+      "en": "the name is no real folder of the home directory (a link or a file): nothing was touched",
+      "de": "der Name ist kein echter Ordner des Benutzerverzeichnisses (ein Link oder eine Datei): nichts wurde angefasst"
+     },
+     "reason.setup-no-origin": {
+      "en": "this machine has no fleet name with a setup folder",
+      "de": "diese Maschine hat keinen Flottennamen mit einem Einrichtungsordner"
+     },
+     "reason.program-copy": {
+      "en": "version and checksum of a mesh program file",
+      "de": "Version und Prüfsumme einer Datei des Mesh-Programms"
+     },
+     "reason.program-missing": {
+      "en": "this mesh program file is missing",
+      "de": "diese Datei des Mesh-Programms fehlt"
      },
      "reason.superseded": {
       "en": "git started a newer file system monitor daemon for the same repository: only the newest serves",

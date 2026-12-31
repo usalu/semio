@@ -1,0 +1,162 @@
+{
+  "cases": [
+    {
+      "metadata": {
+        "byteLength": 9,
+        "uri": "old.bin",
+        "name": "mesh",
+        "extensions": {
+          "EXT_test": {
+            "nested": [
+              true,
+              null,
+              3
+            ]
+          }
+        },
+        "extras": {
+          "quote": "a\"b"
+        }
+      },
+      "bytes": [
+        1,
+        2,
+        3
+      ],
+      "suppress": false,
+      "expected": {
+        "byteLength": 3,
+        "uri": "data:application/octet-stream;base64,AQID",
+        "name": "mesh",
+        "extensions": {
+          "EXT_test": {
+            "nested": [
+              true,
+              null,
+              3
+            ]
+          }
+        },
+        "extras": {
+          "quote": "a\"b"
+        }
+      },
+      "keys": [
+        "byteLength",
+        "uri",
+        "name",
+        "extensions",
+        "extras"
+      ]
+    },
+    {
+      "metadata": {
+        "byteLength": 5,
+        "uri": "external.bin",
+        "extras": {
+          "note": "kept"
+        }
+      },
+      "bytes": [],
+      "suppress": false,
+      "expected": {
+        "byteLength": 5,
+        "uri": "external.bin",
+        "extras": {
+          "note": "kept"
+        }
+      },
+      "keys": [
+        "byteLength",
+        "uri",
+        "extras"
+      ]
+    },
+    {
+      "metadata": {
+        "byteLength": 4,
+        "name": "empty"
+      },
+      "bytes": [],
+      "suppress": false,
+      "expected": {
+        "byteLength": 4,
+        "uri": "data:application/octet-stream;base64,",
+        "name": "empty"
+      },
+      "keys": [
+        "byteLength",
+        "uri",
+        "name"
+      ]
+    },
+    {
+      "metadata": {
+        "byteLength": 9,
+        "name": "bin"
+      },
+      "bytes": [
+        1,
+        2
+      ],
+      "suppress": true,
+      "expected": {
+        "byteLength": 2,
+        "name": "bin"
+      },
+      "keys": [
+        "byteLength",
+        "name"
+      ],
+      "bin": true
+    },
+    {
+      "metadata": {
+        "byteLength": 3,
+        "uri": "unknown.bin"
+      },
+      "suppress": true,
+      "expected": {
+        "byteLength": 3,
+        "uri": "unknown.bin"
+      },
+      "keys": [
+        "byteLength",
+        "uri"
+      ]
+    },
+    {
+      "metadata": {
+        "byteLength": 0,
+        "extras": null
+      },
+      "bytes": [],
+      "suppress": true,
+      "expected": {
+        "byteLength": 0,
+        "extras": null
+      },
+      "keys": [
+        "byteLength",
+        "extras"
+      ]
+    },
+    {
+      "metadata": {
+        "byteLength": 7,
+        "name": "empty bin"
+      },
+      "bytes": [],
+      "suppress": true,
+      "bin": true,
+      "expected": {
+        "byteLength": 0,
+        "name": "empty bin"
+      },
+      "keys": [
+        "byteLength",
+        "name"
+      ]
+    }
+  ]
+}

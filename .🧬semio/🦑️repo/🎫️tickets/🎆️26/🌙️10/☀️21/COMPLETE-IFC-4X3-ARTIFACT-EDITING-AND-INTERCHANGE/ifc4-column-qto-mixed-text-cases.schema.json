@@ -1,0 +1,70 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "product",
+    "rootSlots",
+    "sourceFragment",
+    "namedFragment",
+    "namedAndDescribedFragment",
+    "descriptionFragment",
+    "clearedAndDescribedFragment",
+    "depthBefore",
+    "depthAfter",
+    "quantityIds"
+  ],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "product": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "rootSlots": {
+      "const": [
+        2,
+        3
+      ]
+    },
+    "sourceFragment": {
+      "type": "string",
+      "minLength": 1
+    },
+    "namedFragment": {
+      "type": "string",
+      "minLength": 1
+    },
+    "namedAndDescribedFragment": {
+      "type": "string",
+      "minLength": 1
+    },
+    "descriptionFragment": {
+      "type": "string",
+      "minLength": 1
+    },
+    "clearedAndDescribedFragment": {
+      "type": "string",
+      "minLength": 1
+    },
+    "depthBefore": {
+      "type": "string",
+      "minLength": 1
+    },
+    "depthAfter": {
+      "type": "string",
+      "minLength": 1
+    },
+    "quantityIds": {
+      "type": "array",
+      "minItems": 4,
+      "maxItems": 4,
+      "items": {
+        "type": "integer",
+        "minimum": 1
+      }
+    }
+  }
+}

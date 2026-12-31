@@ -56,9 +56,9 @@
   "size": {
    "marginBasisPoints": 2500,
    "sets": [
-    {"name": "library and server build", "types": ["bun", "node"], "baseFiles": 268, "points": [[269, 82], [348, 125], [369, 139], [435, 210], [438, 209], [583, 331], [693, 431], [761, 419]]},
-    {"name": "server next", "types": ["bun", "node", "react", "react-dom"], "baseFiles": 272, "points": [[273, 93], [281, 116]]},
-    {"name": "root configuration: every installed type package", "installed": "8be7f0f8a009b2c6f85bbf508e2bc80febd9be198719310e798820a2b633bcc5", "baseFiles": 644, "points": [[645, 149], [659, 161], [1065, 385]]}
+    {"id": "library", "name": "library and server build", "types": ["bun", "node"], "baseFiles": 268, "points": [[269, 82], [348, 125], [369, 139], [435, 210], [438, 209], [583, 331], [693, 431], [761, 419], [1167, 632]]},
+    {"id": "server-next", "name": "server next", "types": ["bun", "node", "react", "react-dom"], "baseFiles": 272, "points": [[273, 93], [281, 116]]},
+    {"id": "root", "name": "root configuration: every installed type package", "installed": "8be7f0f8a009b2c6f85bbf508e2bc80febd9be198719310e798820a2b633bcc5", "baseFiles": 644, "points": [[645, 149], [659, 161], [1065, 385]]}
    ]
   }
  },

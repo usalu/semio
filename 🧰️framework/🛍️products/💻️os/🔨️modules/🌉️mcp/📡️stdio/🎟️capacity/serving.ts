@@ -1,6 +1,8 @@
+import {AsyncLocalStorage} from "node:async_hooks";
 import type { ScriptServiceCapacityV1 } from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 
-/** 🛎️ Serializes every admitted activity against the original root service grant. */
+/** 🛎️ Serializes every admitted activity against the original root service grant. The port is called in the async context the owner was made in: activity also ends and begins in events of streams that were opened outside the root's capacity frame (the client's input), where the port would refuse as not live.
+ * @see ./🧪️tests/serving.test.ts */
 export function createMcpServingCapacityV1(port: ScriptServiceCapacityV1 | undefined) {
   let active = 0;
   let live = 0;
@@ -10,6 +12,7 @@ export function createMcpServingCapacityV1(port: ScriptServiceCapacityV1 | undef
   let failure: { error: unknown } | undefined;
   let tail = Promise.resolve();
   let drained = () => {};
+  const owned = AsyncLocalStorage.snapshot();
 
   const serial = <T>(body: () => Promise<T>): Promise<T> => {
     const next = tail.then(body);
@@ -18,7 +21,7 @@ export function createMcpServingCapacityV1(port: ScriptServiceCapacityV1 | undef
   };
   const idle = () => serial(async () => {
     if (closed || failure || active > 0 || (!warm && live === 0) || reduced || !port) return;
-    try { reduced = await port.serve(); }
+    try { reduced = await owned(() => port.serve()); }
     catch (error) { failure = { error }; }
   });
   const requireOpen = () => {
@@ -41,7 +44,7 @@ export function createMcpServingCapacityV1(port: ScriptServiceCapacityV1 | undef
         signal.throwIfAborted();
         requireOpen();
         if (reduced && port) {
-          if (!await port.rebuild(signal)) throw Error("MCP capacity could not be rebooked");
+          if (!await owned(() => port.rebuild(signal))) throw Error("MCP capacity could not be rebooked");
           reduced = false;
         }
         signal.throwIfAborted();

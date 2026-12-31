@@ -28,6 +28,16 @@
   },
   "materials": [
    {
+    "id": "ficus-vein",
+    "title": {
+     "en": "Pale vein of a fig leaf",
+     "de": "Helle Ader eines Feigenblatts"
+    },
+    "emissivity": 0.96,
+    "colour": "#769a5c",
+    "source": "authored-estimate"
+   },
+   {
     "id": "ficus-winter",
     "title": {
      "en": "Fig leaf in winter rest (dark, leathery)",
@@ -147,115 +157,18 @@
     "ids": [
      "blade-03$",
      "blade-04$",
-     "blade-04-vein$",
      "blade-05$",
      "blade-06$",
-     "blade-06-vein$",
      "blade-07$",
      "blade-08$",
-     "blade-08-vein$",
      "blade-09$",
      "blade-10$",
-     "blade-10-vein$",
      "blade-11$",
      "blade-12$",
-     "blade-12-vein$",
      "blade-13$",
      "blade-14$",
-     "blade-14-vein$",
      "blade-15$",
-     "blade-16$",
-     "blade-16-vein$",
-     "cream-vein-03$",
-     "cream-vein-04$",
-     "cream-vein-06$",
-     "cream-vein-08$",
-     "cream-vein-09$",
-     "cream-vein-10$",
-     "cream-vein-12$",
-     "cream-vein-14$",
-     "cream-vein-16$",
-     "fiddle-03$",
-     "fiddle-04$",
-     "fiddle-05$",
-     "fiddle-06$",
-     "fiddle-07$",
-     "fiddle-08$",
-     "fiddle-09$",
-     "fiddle-10$",
-     "fiddle-11$",
-     "fiddle-12$",
-     "fiddle-13$",
-     "fiddle-14$",
-     "fiddle-15$",
-     "fiddle-16$",
-     "forward-lip$",
-     "front-mid$",
-     "leaf-10$",
-     "leaf-11$",
-     "leaf-12$",
-     "leaf-13$",
-     "leaf-14$",
-     "leaf-15$",
-     "leaf-16$",
-     "leaf-3$",
-     "leaf-4$",
-     "leaf-5$",
-     "leaf-6$",
-     "leaf-7$",
-     "leaf-8$",
-     "leaf-9$",
-     "left-mid$",
-     "low-back$",
-     "low-forward$",
-     "lyre-blade-03$",
-     "lyre-blade-04$",
-     "lyre-blade-05$",
-     "lyre-blade-06$",
-     "lyre-blade-07$",
-     "lyre-blade-08$",
-     "lyre-blade-09$",
-     "lyre-blade-10$",
-     "lyre-blade-11$",
-     "lyre-blade-12$",
-     "lyre-blade-13$",
-     "lyre-blade-14$",
-     "lyre-blade-15$",
-     "lyre-blade-16$",
-     "midrib-04$",
-     "midrib-09$",
-     "midrib-16$",
-     "rear-lip$",
-     "right-mid$",
-     "upper-east$",
-     "vein-10$",
-     "vein-11$",
-     "vein-12$",
-     "vein-14$",
-     "vein-15$",
-     "vein-16$",
-     "vein-3$",
-     "vein-4$",
-     "vein-6$",
-     "vein-7$",
-     "vein-9$",
-     "wide-right$"
-    ],
-    "strokes": [
-     "blade-03",
-     "blade-04",
-     "blade-05",
-     "blade-06",
-     "blade-07",
-     "blade-08",
-     "blade-09",
-     "blade-10",
-     "blade-11",
-     "blade-12",
-     "blade-13",
-     "blade-14",
-     "blade-15",
-     "blade-16"
+     "blade-16$"
     ],
     "pivot": "centre"
    },
@@ -271,51 +184,10 @@
     "ids": [
      "blade-17$",
      "blade-18$",
-     "blade-18-vein$",
      "blade-19$",
      "blade-20$",
-     "blade-20-vein$",
      "blade-21$",
-     "blade-22$",
-     "blade-22-vein$",
-     "cream-vein-18$",
-     "cream-vein-20$",
-     "cream-vein-22$",
-     "fiddle-17$",
-     "fiddle-18$",
-     "fiddle-19$",
-     "fiddle-20$",
-     "fiddle-21$",
-     "fiddle-22$",
-     "leaf-17$",
-     "leaf-18$",
-     "leaf-19$",
-     "leaf-20$",
-     "leaf-21$",
-     "leaf-22$",
-     "lyre-blade-17$",
-     "lyre-blade-18$",
-     "lyre-blade-19$",
-     "lyre-blade-20$",
-     "lyre-blade-21$",
-     "lyre-blade-22$",
-     "midrib-20$",
-     "top-east$",
-     "top-west$",
-     "upper-front$",
-     "upper-west$",
-     "vein-18$",
-     "vein-19$",
-     "vein-21$",
-     "vein-22$"
-    ],
-    "strokes": [
-     "blade-17",
-     "blade-18",
-     "blade-19",
-     "blade-20",
-     "blade-21",
-     "blade-22"
+     "blade-22$"
     ],
     "pivot": "centre"
    },
@@ -330,25 +202,7 @@
     ],
     "ids": [
      "blade-01$",
-     "blade-02$",
-     "blade-02-vein$",
-     "cream-vein-01$",
-     "cream-vein-02$",
-     "fiddle-01$",
-     "fiddle-02$",
-     "leaf-1$",
-     "leaf-2$",
-     "low-east$",
-     "low-west$",
-     "lyre-blade-01$",
-     "lyre-blade-02$",
-     "midrib-01$",
-     "midrib-02$",
-     "vein-1$"
-    ],
-    "strokes": [
-     "blade-01",
-     "blade-02"
+     "blade-02$"
     ],
     "pivot": "centre"
    },
@@ -363,9 +217,37 @@
     ],
     "ids": [
      "petiole-01$",
-     "petiole-02$",
-     "stalk-1$",
-     "stalk-2$"
+     "petiole-02$"
+    ],
+    "pivot": "centre"
+   },
+   {
+    "id": "veins",
+    "title": {
+     "en": "Midribs and side veins",
+     "de": "Mittelrippen und Seitenadern"
+    },
+    "materials": [
+     "ficus-leaf"
+    ],
+    "ids": [
+     "vein-0",
+     "vein-1",
+     "vein-2"
+    ],
+    "pivot": "centre"
+   },
+   {
+    "id": "lowest-veins",
+    "title": {
+     "en": "Veins of the two lowest blades",
+     "de": "Adern der zwei untersten Spreiten"
+    },
+    "materials": [
+     "ficus-leaf"
+    ],
+    "ids": [
+     "vein-low-"
     ],
     "pivot": "centre"
    },
@@ -508,6 +390,15 @@
       "share": 0,
       "size": 1
      },
+     "veins": {
+      "share": 1,
+      "size": 1,
+      "material": "ficus-vein"
+     },
+     "lowest-veins": {
+      "share": 0,
+      "size": 1
+     },
      "lowest-petioles": {
       "share": 0,
       "size": 1
@@ -551,6 +442,15 @@
       "material": "ficus-winter"
      },
      "lowest-leaves": {
+      "share": 0,
+      "size": 1
+     },
+     "veins": {
+      "share": 1,
+      "size": 1,
+      "material": "ficus-vein"
+     },
+     "lowest-veins": {
       "share": 0,
       "size": 1
      },
@@ -617,6 +517,16 @@
        "ficus-leaf"
       ]
      },
+     "veins": {
+      "share": 1,
+      "size": 1,
+      "material": "ficus-vein"
+     },
+     "lowest-veins": {
+      "share": 1,
+      "size": 1,
+      "material": "ficus-vein"
+     },
      "lowest-petioles": {
       "share": 1,
       "size": 1
@@ -664,6 +574,16 @@
      "lowest-leaves": {
       "share": 1,
       "size": 1
+     },
+     "veins": {
+      "share": 1,
+      "size": 1,
+      "material": "ficus-vein"
+     },
+     "lowest-veins": {
+      "share": 1,
+      "size": 1,
+      "material": "ficus-vein"
      },
      "lowest-petioles": {
       "share": 1,
@@ -730,6 +650,16 @@
        "ficus-yellow"
       ]
      },
+     "veins": {
+      "share": 1,
+      "size": 1,
+      "material": "ficus-vein"
+     },
+     "lowest-veins": {
+      "share": 1,
+      "size": 1,
+      "material": "ficus-vein"
+     },
      "lowest-petioles": {
       "share": 1,
       "size": 1
@@ -766,7 +696,7 @@
    "drought": {
     "tissues": {
      "leaves": {
-      "share": 0.86,
+      "share": 1,
       "size": 1,
       "material": "ficus-dry"
      },
@@ -776,7 +706,7 @@
       "material": "ficus-dry"
      },
      "lowest-leaves": {
-      "share": 0.5,
+      "share": 1,
       "size": 1,
       "material": "ficus-yellow"
      },
@@ -795,85 +725,90 @@
    }
   },
   "swatches": {
+   "aquarell": {
+    "ficus-leaf": "sap-green-pale",
+    "ficus-wood": "sepia",
+    "terracotta": "burnt-sienna",
+    "potting-compost": "sepia",
+    "ficus-vein": "sap-green-pale",
+    "ficus-winter": "sap-green",
+    "ficus-upper": "sap-green-pale",
+    "ficus-fresh": "sap-green-pale",
+    "ficus-young": "sap-green-pale",
+    "ficus-yellow": "yellow-ochre",
+    "ficus-dry": "sap-green-pale",
+    "ficus-bud": "burnt-sienna",
+    "ficus-bud-swollen": "sap-green-pale",
+    "ficus-scale": "burnt-sienna-pale",
+    "compost-dry": "burnt-sienna"
+   },
+   "futuristic": {
+    "ficus-leaf": "holo",
+    "ficus-wood": "hull",
+    "terracotta": "hull-lift",
+    "potting-compost": "hull-deep",
+    "ficus-vein": "holo",
+    "ficus-winter": "visor",
+    "ficus-upper": "holo",
+    "ficus-fresh": "holo",
+    "ficus-young": "holo",
+    "ficus-yellow": "cyan",
+    "ficus-dry": "holo",
+    "ficus-bud": "hull-lift",
+    "ficus-bud-swollen": "holo",
+    "ficus-scale": "hull-lift",
+    "compost-dry": "hull-lift"
+   },
    "goofy": {
     "ficus-leaf": "grass",
     "ficus-wood": "shade",
-    "terracotta": "cherry",
-    "potting-compost": "shade",
+    "terracotta": "shade",
+    "potting-compost": "ink",
+    "ficus-vein": "grass",
     "ficus-winter": "grass",
     "ficus-upper": "grass",
     "ficus-fresh": "grass",
     "ficus-young": "grass",
     "ficus-yellow": "sunflower",
-    "ficus-dry": "shade",
+    "ficus-dry": "grass",
     "ficus-bud": "shade",
-    "ficus-bud-swollen": "sunflower",
+    "ficus-bud-swollen": "grass",
     "ficus-scale": "shade",
     "compost-dry": "shade"
-   },
-   "aquarell": {
-    "ficus-leaf": "sap-green",
-    "ficus-wood": "sepia",
-    "terracotta": "burnt-sienna",
-    "potting-compost": "sepia",
-    "ficus-winter": "sap-green",
-    "ficus-upper": "sap-green",
-    "ficus-fresh": "sap-green",
-    "ficus-young": "sap-green-pale",
-    "ficus-yellow": "yellow-ochre",
-    "ficus-dry": "yellow-ochre-pale",
-    "ficus-bud": "burnt-sienna",
-    "ficus-bud-swollen": "yellow-ochre",
-    "ficus-scale": "burnt-sienna",
-    "compost-dry": "burnt-sienna-pale"
    },
    "manga": {
     "ficus-leaf": "tone-light",
     "ficus-wood": "black",
-    "terracotta": "white",
-    "potting-compost": "tone-dark",
+    "terracotta": "tone-dark",
+    "potting-compost": "black",
+    "ficus-vein": "tone-light",
     "ficus-winter": "tone-light",
     "ficus-upper": "tone-light",
     "ficus-fresh": "tone-light",
-    "ficus-young": "white",
-    "ficus-yellow": "tone-light",
+    "ficus-young": "tone-light",
+    "ficus-yellow": "white",
     "ficus-dry": "tone-light",
     "ficus-bud": "tone-dark",
     "ficus-bud-swollen": "tone-light",
     "ficus-scale": "tone-dark",
-    "compost-dry": "tone-light"
-   },
-   "futuristic": {
-    "ficus-leaf": "holo",
-    "ficus-wood": "hull",
-    "terracotta": "hull-deep",
-    "potting-compost": "hull-deep",
-    "ficus-winter": "holo",
-    "ficus-upper": "holo",
-    "ficus-fresh": "holo",
-    "ficus-young": "cyan",
-    "ficus-yellow": "hull-lift",
-    "ficus-dry": "visor",
-    "ficus-bud": "hull",
-    "ficus-bud-swollen": "hull-lift",
-    "ficus-scale": "hull",
-    "compost-dry": "hull"
+    "compost-dry": "tone-dark"
    },
    "retro": {
     "ficus-leaf": "teal-flat",
     "ficus-wood": "brown-black",
-    "terracotta": "burnt-orange-flat",
+    "terracotta": "burnt-orange",
     "potting-compost": "brown-black",
+    "ficus-vein": "teal-flat",
     "ficus-winter": "teal-flat",
     "ficus-upper": "teal-flat",
     "ficus-fresh": "teal-flat",
-    "ficus-young": "mustard-flat",
-    "ficus-yellow": "mustard",
-    "ficus-dry": "cream",
-    "ficus-bud": "burnt-orange-flat",
-    "ficus-bud-swollen": "mustard",
-    "ficus-scale": "burnt-orange-flat",
-    "compost-dry": "brown-black"
+    "ficus-young": "teal-flat",
+    "ficus-yellow": "mustard-flat",
+    "ficus-dry": "teal-flat",
+    "ficus-bud": "burnt-orange",
+    "ficus-bud-swollen": "teal-flat",
+    "ficus-scale": "burnt-orange",
+    "compost-dry": "burnt-orange"
    }
   }
  }

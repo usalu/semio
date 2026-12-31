@@ -1,0 +1,18 @@
+{
+  "outline": [[0, 0], [100, 0], [100, 40], [50, 40], [50, 90], [0, 90]],
+  "hole": [20, 20, 30, 30],
+  "defect": [5, 55, 15, 65],
+  "zone": [0, 0, 20, 20],
+  "size": [5, 5],
+  "cases": [
+    {"at": [25, 65], "margin": 0, "violations": []},
+    {"at": [70, 60], "margin": 0, "violations": ["outside"]},
+    {"at": [48, 42], "margin": 0, "violations": ["outside"]},
+    {"at": [20, 20], "margin": 0, "violations": ["defect"]},
+    {"at": [5, 55], "margin": 0, "violations": ["defect"]},
+    {"at": [2, 2], "margin": 0, "violations": ["quality"]},
+    {"at": [0, 40], "margin": 2, "violations": ["outside"]},
+    {"at": [31, 20], "margin": 2, "violations": ["defect"]},
+    {"at": [44, 60], "margin": 2, "violations": ["outside"]}
+  ]
+}

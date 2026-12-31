@@ -1,0 +1,11 @@
+{
+  "window": "model",
+  "owners": ["open-document", "opening-picture", "detached-picture", "other-open-document"],
+  "drawn": [false, true],
+  "progress": [
+    { "drawn": 0, "total": 5, "outlined": 0, "outlinable": 5 },
+    { "drawn": 2, "total": 5, "outlined": 1, "outlinable": 5 },
+    { "drawn": 5, "total": 5, "outlined": 1, "outlinable": 5 },
+    { "drawn": 5, "total": 5, "outlined": 4, "outlinable": 5 }
+  ]
+}

@@ -21,6 +21,9 @@ use semio_os_store_envelope::owner::OwnerRef;
 use crate::{ArtifactPackFiles, decode_document_pack_bytes, encode_document_pack_bytes};
 use semio_os_store_space_history::lifted_serialization::ArtifactSqliteSnapshotHost;
 
+#[path = "📇️history-head-retirement/🦀️.rs"]
+pub mod history_head_retirement;
+
 use semio_framework_diagnostic::TextError;
 use semio_framework_diagnostic::TextSpan;
 use semio_os_pack::pack_rt;
@@ -62,12 +65,12 @@ mod document_spr_pack_and_history_composition;
 pub use document_spr_pack_and_history_composition::{
     append_history_events_to_spr, apply_history_composition, empty_document_spr,
     genesis_member_envelope_pack, history_composition_from_envelope, parse_decoded_document_spr,
-    parse_decoded_document_spr_headed, parse_decoded_document_spr_observed, parse_document_spr, print_document_pack, print_document_pack_sealed, print_document_pair_sealed, print_history_records_from, print_document_spr, print_document_spr_after, print_fresh_document_spr, SavedDocumentSpr, rebind_member_envelope_pack, stamp_document_spr_identity,
+    parse_decoded_document_spr_headed, parse_decoded_document_spr_observed, parse_document_spr, print_document_pack, print_document_pack_sealed, print_document_pair_sealed, print_document_pair_bounded, print_history_records_from, print_document_spr, measure_document_spr, measure_document_spr_sealed, print_document_spr_after, print_fresh_document_spr, SavedDocumentSpr, rebind_member_envelope_pack, stamp_document_spr_identity,
 };
 
 #[path = "📇️head/🦀️.rs"]
 mod head;
-pub use head::{adopt_history_head, current_history_head, CurrentHistoryHead, HistoryHeadPosition, HistoryHeadSeal, HistoryHeadState};
+pub use head::{adopt_history_head, current_history_head, CurrentHistoryHead, HistoryHeadPosition, HistoryHeadSeal, HistoryHeadState, HISTORY_FOLD_VERSION};
 
 #[path = "📥️kept-document/🦀️.rs"]
 mod kept_document;

@@ -277,7 +277,7 @@ export function DocumentLibraryV1(props: DocumentLibraryPropsV1): React.ReactEle
     const due = setTimeout(() => void (kind === "create" ? create() : openFile()));
     return () => clearTimeout(due);
   }, [serial]);
-  const save = (entry: BrowserEntryV1) => run("failedSave", entry, async (signal, finishCancellation) => { const bytes = await library.file(entry.id, undefined, signal); if (!signal.aborted) { finishCancellation(); await files.save(title(entry), bytes, text("fileKind")); } });
+  const save = (entry: BrowserEntryV1) => run("failedSave", entry, async (signal, finishCancellation) => { await files.save(title(entry), () => library.file(entry.id, undefined, signal), text("fileKind"), signal, finishCancellation); });
   const change = (entry: BrowserEntryV1, task: (signal: AbortSignal) => Promise<void>, canCancel = false) => run("failedChange", entry, async (signal) => { await task(signal); await reload(); }, canCancel, canCancel);
   const rename = (entry: BrowserEntryV1, value: string | null) => {
     renameFocusOrigin.current = document.activeElement;

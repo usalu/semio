@@ -43,7 +43,11 @@ async fn open_saved_pair(turn: &str, grant: RetainedCloneGrant, count: u64, batc
     if by_head {
         let head = semio_os_store_text_io::text_format::current_history_head(&files.spr).await.expect("the saved pair carries its head");
         let snapshot = <DemoSnapshot as ArtifactPack>::decode_pack(&head.state.snapshot).expect("the head snapshot decodes");
-        assert!(hydration.open_from_head(HydrationHead { state: head.state, edits: head.edits, snapshot: Some(snapshot) }), "hydration takes the head");
+        let mut head = Some(HydrationHead { state: head.state, edits: head.edits, snapshot: Some(snapshot) });
+        let demand = RetainedPersistedDocumentHydration::<DemoSnapshot, DemoMutation>::head_offer_demand();
+        let offer_grant = RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: demand.copy_bytes, maximum_capacity_bytes: demand.capacity_bytes, maximum_release_bytes: demand.release_bytes, maximum_depth: demand.depth };
+        assert_eq!(hydration.offer_history_head(&mut head, offer_grant).0, semio_os_store_document::persisted_document_hydration::HeadOfferV1::Accepted, "hydration takes the head");
+        assert!(head.is_none());
     }
     let stock = RetainedCloneGrant { maximum_items: 1 << 40, maximum_copy_bytes: 1 << 50, maximum_capacity_bytes: 1 << 50, maximum_release_bytes: 1 << 50, maximum_depth: grant.maximum_depth };
     let mut caller = semio_framework_job::OriginalJobFixtureCaller::admit(operation, generation, stock, || Some(1), u64::MAX, 1 << 50);

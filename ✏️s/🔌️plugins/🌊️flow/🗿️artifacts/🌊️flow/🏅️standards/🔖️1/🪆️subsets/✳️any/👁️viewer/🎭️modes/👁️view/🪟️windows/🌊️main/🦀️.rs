@@ -8,6 +8,7 @@
 use crate::schema::{FLOW_DEFAULT_GRID_FACTOR, FLOW_DEFAULT_PROXIMITY_DISTANCE};
 use crate::FlowSnapshot;
 use flow::{flow_backed_node_graph_extras, FLOW_LOD_MODE_AUTOMATIC};
+use semio_framework_artifact_flow_flow::FlowSnapshotSource;
 use semio_os_infinite_directed_presentation::DagHostSnapshot;
 use semio_plugin::scene_surface;
 use semio_plugin::BuiltNode;
@@ -88,7 +89,8 @@ fn dag_host_snapshot_to_workflow(host_snapshot: &DagHostSnapshot) -> (Vec<NodeGr
 /// 👁️ Projects the original composed scene and its comments and frames with the viewer canvas defaults.
 pub fn render(document: &FlowSnapshot, annotations: &str, locale: semio_plugin::Locale) -> UiAssemblyResult<BuiltNode> {
     let live=document.read_source().map_err(|error|semio_plugin::PluginAssemblyError::new("flow.source",error.into_message()))?;
-    let (nodes,edges)=dag_host_snapshot_to_workflow(&flow::FlowHost::project_dag_snapshot(&live,&flow::flow_neuron_kind_infos_ref()));
+    let (mut nodes,edges)=dag_host_snapshot_to_workflow(&flow::FlowHost::project_dag_snapshot(&live,&flow::flow_neuron_kind_infos_ref()));
+    flow::catalogue::flow_label_builtin_ports(&mut nodes, live.widgets(), if locale == semio_plugin::Locale::De { "de" } else { "en" });
     let viewport = Viewport2d { x: 0.0, y: 0.0, zoom: 1.0 };
     let snapshot_json = Some(semio_framework_pack_json::to_json_string(document));
     let mut flow_extras = flow_backed_node_graph_extras(&live, FLOW_LOD_MODE_AUTOMATIC, FLOW_DEFAULT_PROXIMITY_DISTANCE, true, false, FLOW_DEFAULT_GRID_FACTOR, None);

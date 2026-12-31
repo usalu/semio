@@ -1,0 +1,10 @@
+{
+  "frames": [
+    { "camera": "canvas-default", "key": "7", "userMoved": false, "framed": true },
+    { "camera": "canvas-default", "key": "7", "userMoved": false, "framed": false },
+    { "camera": "rig", "key": "7", "userMoved": false, "framed": true },
+    { "camera": "rig", "key": "7", "userMoved": false, "framed": false },
+    { "camera": "rig", "key": "8", "userMoved": true, "framed": false },
+    { "camera": "rig", "key": "8", "userMoved": false, "framed": true }
+  ]
+}

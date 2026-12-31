@@ -1,0 +1,44 @@
+{
+  "components": [
+    {
+      "id": "triangle",
+      "name": "Triangle",
+      "positions": [
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        1,
+        0
+      ],
+      "indices": [
+        0,
+        1,
+        2
+      ]
+    }
+  ],
+  "instances": [
+    {
+      "id": "left",
+      "componentId": "triangle",
+      "translation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "right",
+      "componentId": "triangle",
+      "translation": [
+        2,
+        0,
+        0
+      ]
+    }
+  ]
+}

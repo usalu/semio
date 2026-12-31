@@ -39,6 +39,8 @@ pub fn definition(label: LocalizedLabel) -> UtilityDefinition {
 pub fn run_definition() -> ToolRunDefinition {
     ToolRunDefinition { receiving: semio_framework_tool_run::ToolRunReceivingLimits::REPORTS,
         mutating: false,
+        finalization: Default::default(),
+        surface: Default::default(),
         rebase: ToolRunRebasePolicy::Restart,
         reconfigure: ToolRunReconfigurePolicy::Restart,
         unit: puzzle5d_brush_suggestions_run_unit(),

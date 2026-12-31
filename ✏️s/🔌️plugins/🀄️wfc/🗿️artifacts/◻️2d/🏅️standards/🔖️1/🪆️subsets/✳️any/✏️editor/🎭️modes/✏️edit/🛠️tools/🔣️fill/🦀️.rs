@@ -964,6 +964,8 @@ pub fn definition() -> ToolDefinition {
 pub fn run_definition() -> ToolRunDefinition {
     ToolRunDefinition { receiving: semio_framework_tool_run::ToolRunReceivingLimits::REPORTS,
         mutating: false,
+        finalization: Default::default(),
+        surface: Default::default(),
         rebase: ToolRunRebasePolicy::Restart,
         reconfigure: ToolRunReconfigurePolicy::Restart,
         unit: LocalizedLabel::native("steps", "Schritte"),

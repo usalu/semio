@@ -1,0 +1,978 @@
+{
+  "$schema": "../../../../🧬️schema/🌱️habitat/🔣️.json",
+  "version": "semio.staffage-habitat/v1",
+  "habitat": {
+    "asset": "field-maple",
+    "species": "Acer campestre L.",
+    "family": "Sapindaceae",
+    "habit": "deciduous",
+    "origin": {
+      "en": "Native from England across Europe to the Caucasus and northern Iran, with outposts in northwestern Africa; a tree of hedges and warm woodland edges.",
+      "de": "Heimisch von England über Europa bis zum Kaukasus und Nordiran, mit Vorposten in Nordwestafrika; ein Baum der Hecken und warmen Waldränder."
+    },
+    "climate": {
+      "hardinessC": -28.9,
+      "chillDays": 55,
+      "coldestMonthC": 14,
+      "warmthK": 1300,
+      "warmestMonthC": [
+        15,
+        26.5
+      ],
+      "precipitationMm": [
+        500,
+        1800
+      ],
+      "limitC": -3
+    },
+    "site": {
+      "light": "sun-to-half-shade",
+      "moisture": "dry-to-fresh",
+      "soil": {
+        "en": "Base-rich loam and limestone soils",
+        "de": "Basenreicher Lehm und Kalkböden"
+      },
+      "ph": [
+        5.5,
+        8.5
+      ],
+      "elevationM": [
+        0,
+        1500
+      ],
+      "spacingM": 6,
+      "notes": {
+        "en": "Heat, drought and pruning tolerant; good hedge and street tree.",
+        "de": "Hitze-, trocken- und schnittverträglich; guter Hecken- und Straßenbaum."
+      }
+    },
+    "regions": [
+      {
+        "id": "europe",
+        "title": {
+          "en": "Western, central and southern Europe",
+          "de": "West-, Mittel- und Südeuropa"
+        },
+        "kind": "native",
+        "ring": [
+          [
+            -1.8,
+            43.4
+          ],
+          [
+            -1.2,
+            46
+          ],
+          [
+            -2,
+            47.3
+          ],
+          [
+            -1.5,
+            48.7
+          ],
+          [
+            1.6,
+            50.9
+          ],
+          [
+            4.5,
+            52
+          ],
+          [
+            8.5,
+            54
+          ],
+          [
+            8.2,
+            55.5
+          ],
+          [
+            10.5,
+            56.5
+          ],
+          [
+            12.5,
+            55.9
+          ],
+          [
+            14.2,
+            54
+          ],
+          [
+            18.8,
+            54.6
+          ],
+          [
+            24,
+            53
+          ],
+          [
+            32,
+            52.5
+          ],
+          [
+            40,
+            51.5
+          ],
+          [
+            40,
+            49
+          ],
+          [
+            35,
+            47.5
+          ],
+          [
+            30,
+            46
+          ],
+          [
+            28.7,
+            44.5
+          ],
+          [
+            28,
+            42
+          ],
+          [
+            26,
+            41
+          ],
+          [
+            23,
+            40
+          ],
+          [
+            22.5,
+            37
+          ],
+          [
+            21,
+            38
+          ],
+          [
+            19.5,
+            41
+          ],
+          [
+            14.5,
+            45
+          ],
+          [
+            12.5,
+            44.5
+          ],
+          [
+            16,
+            41.5
+          ],
+          [
+            16,
+            38.5
+          ],
+          [
+            12,
+            42
+          ],
+          [
+            8.8,
+            44.3
+          ],
+          [
+            6,
+            43.2
+          ],
+          [
+            3,
+            42.6
+          ],
+          [
+            -3,
+            41.5
+          ],
+          [
+            -6,
+            42.5
+          ],
+          [
+            -5,
+            43.4
+          ]
+        ]
+      },
+      {
+        "id": "england",
+        "title": {
+          "en": "England",
+          "de": "England"
+        },
+        "kind": "native",
+        "ring": [
+          [
+            -3,
+            51.3
+          ],
+          [
+            -1.2,
+            50.7
+          ],
+          [
+            1.4,
+            51.2
+          ],
+          [
+            1.7,
+            52.7
+          ],
+          [
+            0.3,
+            53.1
+          ],
+          [
+            -0.1,
+            53.6
+          ],
+          [
+            -1.2,
+            54.6
+          ],
+          [
+            -2.6,
+            54.3
+          ],
+          [
+            -3,
+            53.3
+          ],
+          [
+            -3,
+            52.5
+          ],
+          [
+            -2.7,
+            51.8
+          ],
+          [
+            -2.6,
+            51.5
+          ]
+        ]
+      },
+      {
+        "id": "atlas",
+        "title": {
+          "en": "Northwestern African mountains",
+          "de": "Gebirge Nordwestafrikas"
+        },
+        "kind": "native",
+        "ring": [
+          [
+            -6,
+            34
+          ],
+          [
+            -5.5,
+            35.3
+          ],
+          [
+            -4,
+            35
+          ],
+          [
+            -2,
+            35
+          ],
+          [
+            1,
+            36
+          ],
+          [
+            4,
+            36.7
+          ],
+          [
+            8,
+            36.9
+          ],
+          [
+            8,
+            36
+          ],
+          [
+            5,
+            36
+          ],
+          [
+            2,
+            35.3
+          ],
+          [
+            -2,
+            34
+          ],
+          [
+            -4,
+            32.8
+          ]
+        ]
+      },
+      {
+        "id": "caucasus-anatolia",
+        "title": {
+          "en": "Caucasus, northern Anatolia and Iran",
+          "de": "Kaukasus, Nordanatolien und Iran"
+        },
+        "kind": "native",
+        "ring": [
+          [
+            29,
+            41
+          ],
+          [
+            33.5,
+            42
+          ],
+          [
+            37,
+            41
+          ],
+          [
+            41.5,
+            41.6
+          ],
+          [
+            40,
+            43.5
+          ],
+          [
+            37.5,
+            44.7
+          ],
+          [
+            45,
+            43.5
+          ],
+          [
+            48.5,
+            42
+          ],
+          [
+            49,
+            40.5
+          ],
+          [
+            50,
+            37.3
+          ],
+          [
+            54.5,
+            36.9
+          ],
+          [
+            52,
+            36.1
+          ],
+          [
+            48.5,
+            37.8
+          ],
+          [
+            44,
+            40
+          ],
+          [
+            39,
+            40.2
+          ],
+          [
+            33,
+            40.6
+          ]
+        ]
+      },
+      {
+        "id": "ireland",
+        "title": {
+          "en": "Ireland",
+          "de": "Irland"
+        },
+        "kind": "naturalised",
+        "ring": [
+          [
+            -10,
+            51.6
+          ],
+          [
+            -8.2,
+            51.8
+          ],
+          [
+            -6.4,
+            52.2
+          ],
+          [
+            -6.1,
+            53.3
+          ],
+          [
+            -6,
+            54.2
+          ],
+          [
+            -5.7,
+            54.7
+          ],
+          [
+            -7.3,
+            55.3
+          ],
+          [
+            -8.4,
+            55
+          ],
+          [
+            -8.5,
+            54.3
+          ],
+          [
+            -10,
+            54.2
+          ],
+          [
+            -9.5,
+            53.2
+          ],
+          [
+            -10.2,
+            52.2
+          ]
+        ]
+      },
+      {
+        "id": "north-america",
+        "title": {
+          "en": "Northeastern North America",
+          "de": "Nordöstliches Nordamerika"
+        },
+        "kind": "cultivated",
+        "ring": [
+          [
+            -92,
+            43
+          ],
+          [
+            -83,
+            41
+          ],
+          [
+            -76,
+            39
+          ],
+          [
+            -74,
+            40.5
+          ],
+          [
+            -70,
+            42
+          ],
+          [
+            -67,
+            44.5
+          ],
+          [
+            -64,
+            45.5
+          ],
+          [
+            -66,
+            48
+          ],
+          [
+            -72,
+            47.5
+          ],
+          [
+            -79,
+            46
+          ],
+          [
+            -85,
+            47
+          ],
+          [
+            -92,
+            47
+          ]
+        ]
+      },
+      {
+        "id": "new-zealand",
+        "title": {
+          "en": "New Zealand",
+          "de": "Neuseeland"
+        },
+        "kind": "cultivated",
+        "ring": [
+          [
+            166.5,
+            -46
+          ],
+          [
+            168.5,
+            -46.6
+          ],
+          [
+            171,
+            -45
+          ],
+          [
+            173,
+            -43.5
+          ],
+          [
+            174.5,
+            -41.5
+          ],
+          [
+            176.8,
+            -39.8
+          ],
+          [
+            178,
+            -38
+          ],
+          [
+            176,
+            -37.5
+          ],
+          [
+            173.5,
+            -35
+          ],
+          [
+            174.5,
+            -39
+          ],
+          [
+            172.5,
+            -40.6
+          ],
+          [
+            170,
+            -43
+          ]
+        ]
+      },
+      {
+        "id": "southeast-australia",
+        "title": {
+          "en": "Southeastern Australia",
+          "de": "Südostaustralien"
+        },
+        "kind": "cultivated",
+        "ring": [
+          [
+            141,
+            -38
+          ],
+          [
+            146,
+            -39
+          ],
+          [
+            147,
+            -43.5
+          ],
+          [
+            148.3,
+            -41
+          ],
+          [
+            150,
+            -37.5
+          ],
+          [
+            151.5,
+            -33
+          ],
+          [
+            150,
+            -30
+          ],
+          [
+            148,
+            -33
+          ],
+          [
+            146,
+            -36
+          ],
+          [
+            143,
+            -36
+          ],
+          [
+            141,
+            -36.5
+          ],
+          [
+            140.5,
+            -37.5
+          ]
+        ]
+      }
+    ],
+    "indoor": false,
+    "planting": [
+      {
+        "id": "bare-root",
+        "title": {
+          "en": "Bare-root tree",
+          "de": "Wurzelnackte Pflanze"
+        },
+        "meanC": [
+          0,
+          12
+        ],
+        "stages": [
+          "leaf-fall",
+          "dormant"
+        ],
+        "depthM": 0.3
+      },
+      {
+        "id": "root-ball",
+        "title": {
+          "en": "Balled and burlapped tree",
+          "de": "Ballenware"
+        },
+        "meanC": [
+          1,
+          15
+        ],
+        "stages": [
+          "leaf-fall",
+          "dormant",
+          "bud-swell"
+        ],
+        "depthM": 0.5
+      },
+      {
+        "id": "container",
+        "title": {
+          "en": "Container-grown tree",
+          "de": "Containerpflanze"
+        },
+        "meanC": [
+          5,
+          20
+        ],
+        "depthM": 0.4
+      },
+      {
+        "id": "seed",
+        "title": {
+          "en": "Sowing",
+          "de": "Aussaat"
+        },
+        "meanC": [
+          0,
+          14
+        ],
+        "stages": [
+          "autumn-colour",
+          "leaf-fall"
+        ],
+        "depthM": 0.02
+      }
+    ],
+    "calendar": [
+      {
+        "id": "dormant",
+        "title": {
+          "en": "Winter rest",
+          "de": "Winterruhe"
+        },
+        "description": {
+          "en": "Bare rounded crown; thin brown twigs, older ones often with corky ridges; small opposite grey-brown buds (3–5 mm).",
+          "de": "Kahle rundliche Krone; dünne braune Zweige, ältere oft mit Korkleisten; kleine gegenständige graubraune Knospen (3–5 mm)."
+        },
+        "all": [
+          {
+            "kind": "after",
+            "since": "leaf-fall",
+            "days": 15
+          }
+        ]
+      },
+      {
+        "id": "bud-swell",
+        "title": {
+          "en": "Buds swelling",
+          "de": "Knospenschwellen"
+        },
+        "description": {
+          "en": "Still bare; buds swell to 7 mm and show green tips.",
+          "de": "Noch kahl; die Knospen schwellen auf 7 mm und zeigen grüne Spitzen."
+        },
+        "all": [
+          {
+            "kind": "chill",
+            "since": "dormant",
+            "days": 55
+          },
+          {
+            "kind": "day-length",
+            "when": "above",
+            "hours": 10.5
+          }
+        ],
+        "latest": [
+          {
+            "kind": "day-length",
+            "when": "above",
+            "hours": 12.25
+          },
+          {
+            "kind": "mean",
+            "when": "above",
+            "valueC": 6
+          }
+        ]
+      },
+      {
+        "id": "leaf-out",
+        "title": {
+          "en": "Leafing out",
+          "de": "Blattaustrieb"
+        },
+        "description": {
+          "en": "Small downy lobed leaves 2–4 cm unfold, yellow-green with a reddish tinge.",
+          "de": "Kleine flaumige gelappte Blätter von 2–4 cm entfalten sich, gelbgrün mit rötlichem Hauch."
+        },
+        "all": [
+          {
+            "kind": "warmth",
+            "since": "bud-swell",
+            "baseC": 5,
+            "sumK": 165
+          }
+        ]
+      },
+      {
+        "id": "flowering",
+        "title": {
+          "en": "Flowering",
+          "de": "Blüte"
+        },
+        "description": {
+          "en": "With the young leaves: erect loose clusters (4–6 cm) of small yellow-green flowers, barely distinct from the foliage.",
+          "de": "Mit dem jungen Laub: aufrechte lockere Rispen (4–6 cm) kleiner gelbgrüner Blüten, kaum vom Laub zu unterscheiden."
+        },
+        "all": [
+          {
+            "kind": "after",
+            "since": "leaf-out",
+            "days": 10
+          }
+        ]
+      },
+      {
+        "id": "full-leaf",
+        "title": {
+          "en": "Full leaf",
+          "de": "Volles Laub"
+        },
+        "description": {
+          "en": "Dense crown of dull dark green leaves 5–10 cm with 3–5 blunt lobes; green downy winged fruits with wings spread flat (2.5 cm).",
+          "de": "Dichte Krone aus stumpf dunkelgrünen Blättern von 5–10 cm mit 3–5 stumpfen Lappen; grüne flaumige Flügelfrüchte mit waagrecht gespreizten Flügeln (2,5 cm)."
+        },
+        "all": [
+          {
+            "kind": "warmth",
+            "since": "flowering",
+            "baseC": 5,
+            "sumK": 220
+          }
+        ]
+      },
+      {
+        "id": "fruit-ripe",
+        "title": {
+          "en": "Samaras ripe",
+          "de": "Fruchtreife"
+        },
+        "description": {
+          "en": "Fruit wings turn reddish, then brown, in clusters among green leaves.",
+          "de": "Die Fruchtflügel werden rötlich, dann braun, in Büscheln zwischen grünem Laub."
+        },
+        "all": [
+          {
+            "kind": "warmth",
+            "since": "full-leaf",
+            "baseC": 5,
+            "sumK": 1300
+          }
+        ],
+        "latest": [
+          {
+            "kind": "day-length",
+            "when": "below",
+            "hours": 12.3
+          }
+        ]
+      },
+      {
+        "id": "autumn-colour",
+        "title": {
+          "en": "Autumn colour",
+          "de": "Herbstfärbung"
+        },
+        "description": {
+          "en": "Clear butter to golden yellow, sometimes orange.",
+          "de": "Klares Butter- bis Goldgelb, manchmal Orange."
+        },
+        "all": [
+          {
+            "kind": "day-length",
+            "when": "below",
+            "hours": 11.8
+          },
+          {
+            "kind": "cold",
+            "since": "fruit-ripe",
+            "baseC": 14,
+            "sumK": 50
+          }
+        ],
+        "latest": [
+          {
+            "kind": "day-length",
+            "when": "below",
+            "hours": 10.5
+          }
+        ]
+      },
+      {
+        "id": "leaf-fall",
+        "title": {
+          "en": "Leaf fall",
+          "de": "Blattfall"
+        },
+        "description": {
+          "en": "Yellow leaves fall; corky twigs and a few brown fruits show.",
+          "de": "Gelbes Laub fällt; Korkzweige und einzelne braune Früchte treten hervor."
+        },
+        "all": [
+          {
+            "kind": "cold",
+            "since": "autumn-colour",
+            "baseC": 11,
+            "sumK": 50
+          }
+        ],
+        "latest": [
+          {
+            "kind": "after",
+            "since": "autumn-colour",
+            "days": 25
+          }
+        ]
+      }
+    ],
+    "authored": "full-leaf",
+    "steady": "full-leaf",
+    "observations": [
+      {
+        "station": "frankfurt-am-main",
+        "stage": "flowering",
+        "from": 105,
+        "to": 135,
+        "reference": "lwf-field-maple"
+      },
+      {
+        "station": "london",
+        "stage": "leaf-out",
+        "from": 84,
+        "to": 128,
+        "reference": "nc-field-maple-leaf"
+      },
+      {
+        "station": "london",
+        "stage": "leaf-fall",
+        "from": 271,
+        "to": 318,
+        "reference": "nc-autumn-2025"
+      }
+    ],
+    "source": "literature",
+    "estimates": [
+      "climate.chillDays",
+      "climate.warmthK",
+      "climate.precipitationMm",
+      "climate.limitC",
+      "site.light",
+      "site.moisture",
+      "site.ph",
+      "site.elevationM",
+      "site.spacingM",
+      "site.notes",
+      "regions.ireland",
+      "regions.north-america",
+      "regions.new-zealand",
+      "regions.southeast-australia",
+      "planting",
+      "calendar",
+      "climate.coldestMonthC"
+    ],
+    "references": [
+      {
+        "id": "lwf-field-maple",
+        "citation": "Aas, G. Der Feldahorn: Verwandtschaft, Morphologie und Ökologie. LWF Wissen 77.",
+        "url": "https://www.lwf.bayern.de/mam/cms04/service/dateien/w77_der_feldahorn_verwandtschaft_morphologie_bf_gesch.pdf"
+      },
+      {
+        "id": "nc-field-maple-leaf",
+        "citation": "Woodland Trust, Nature's Calendar. Field maple, first leaf (expected UK date range).",
+        "url": "https://naturescalendar.woodlandtrust.org.uk/what-we-record-and-why/species-we-record/trees/field-maple/first-leaf/"
+      },
+      {
+        "id": "nc-autumn-2025",
+        "citation": "Woodland Trust, Nature's Calendar. Autumn 2025 analysis (UK average dates). UK average first leaf fall 13 October 2025.",
+        "url": "https://naturescalendar.woodlandtrust.org.uk/media/2870/nc-autumn-analysis-2026_for-web.pdf"
+      },
+      {
+        "id": "nc-acer-campestre",
+        "citation": "North Carolina State University Extension. Gardener Plant Toolbox: Acer campestre. Hardiness: USDA zones 5a to 8b.",
+        "url": "https://plants.ces.ncsu.edu/plants/acer-campestre/"
+      },
+      {
+        "id": "euforgen",
+        "citation": "EUFORGEN. Acer campestre: distribution and ecology.",
+        "url": "https://euforgen.org/species/acer-campestre"
+      },
+      {
+        "id": "wiki-acer-campestre",
+        "citation": "Wikipedia. Acer campestre.",
+        "url": "https://en.wikipedia.org/wiki/Acer_campestre"
+      },
+      {
+        "id": "mel",
+        "citation": "City of Melbourne open data, urban forest trees (species counts)",
+        "url": "https://data.melbourne.vic.gov.au/api/explore/v2.1/catalog/datasets/trees-with-species-and-dimensions-urban-forest/records?select=scientific_name,count(*)&group_by=scientific_name&where=search(scientific_name,%22Quercus%22)%20or%20search(scientific_name,%22Acer%22)%20or%20search(scientific_name,%22Tilia%22)%20or%20search(scientific_name,%22Aesculus%22)%20or%20search(scientific_name,%22Fagus%22)%20or%20search(scientific_name,%22excelsior%22)&limit=100"
+      },
+      {
+        "id": "ncsu-acer-campestre",
+        "citation": "NC State Extension Gardener Plant Toolbox, acer-campestre",
+        "url": "https://plants.ces.ncsu.edu/plants/acer-campestre/"
+      },
+      {
+        "id": "wiki-campestre",
+        "citation": "Wikipedia, Acer campestre",
+        "url": "https://en.wikipedia.org/wiki/Acer_campestre"
+      }
+    ]
+  }
+}

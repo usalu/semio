@@ -28,9 +28,25 @@ fn depth_maps_of_many_views_are_reduced_until_they_fit() {
 #[test]
 fn source_views_from_the_same_place_are_passed_over() {
     let centres = [[0.0, 0.0, 0.0], [1.0, 0.0, 0.0], [1.0, 0.0, 0.0], [2.0, 0.0, 0.0], [3.0, 0.0, 0.0]];
-    assert_eq!(source_camera_indices(2, &centres, 0.1, 2), [0, 3]);
-    assert_eq!(source_camera_indices(3, &centres, 0.1, 2), [2, 4]);
-    assert_eq!(source_camera_indices(0, &[[0.0; 3]; 3], 0.1, 2), [1, 2]);
+    let axes = [[0.0, 0.0, 1.0]; 5];
+    assert_eq!(source_camera_indices(2, &centres, &axes, 0.1, 2), [0, 3]);
+    assert_eq!(source_camera_indices(3, &centres, &axes, 0.1, 2), [2, 4]);
+    assert_eq!(source_camera_indices(0, &[[0.0; 3]; 3], &axes[..3], 0.1, 2), [1, 2]);
+}
+
+/// 🔀️ Photos of a ring taken in no particular order take their neighbours on the ring as sources, not those of the order.
+#[test]
+fn source_views_of_a_shuffled_ring_are_its_neighbours_on_the_ring() {
+    const PHOTOS: usize = 20;
+    let place = |picture: usize| picture * 7 % PHOTOS;
+    let angle = |picture: usize| std::f64::consts::TAU * place(picture) as f64 / PHOTOS as f64;
+    let centres: Vec<[f64; 3]> = (0..PHOTOS).map(|picture| [2.0 * angle(picture).cos(), 2.0 * angle(picture).sin(), 1.0]).collect();
+    let axes: Vec<[f64; 3]> = centres.iter().map(|centre| centre.map(|value| -value / 5.0_f64.sqrt())).collect();
+    for view in 0..PHOTOS {
+        let mut apart: Vec<usize> = source_camera_indices(view, &centres, &axes, 0.1, 4).into_iter().map(|other| place(other).abs_diff(place(view)).min(PHOTOS - place(other).abs_diff(place(view)))).collect();
+        apart.sort_unstable();
+        assert_eq!(apart, [1, 1, 2, 2], "view {view}");
+    }
 }
 
 #[test]

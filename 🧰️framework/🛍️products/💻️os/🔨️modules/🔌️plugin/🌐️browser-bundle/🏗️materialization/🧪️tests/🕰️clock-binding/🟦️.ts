@@ -24,7 +24,7 @@ const component = `(component
 
 test("the per-activation clock has canonical hybrid behavior and the standard fallback", async () => {
   const bytes = await parse(component);
-  const create = evaluateGeneratedSourceV1(hostShimSource().replace("export function createActorHost", "function createActorHost"), "createActorHost");
+  const create = evaluateGeneratedSourceV1(hostShimSource().replace("export function createActorHost", "function createActorHost").replace("import.meta.url", JSON.stringify("file:///shim.js")), "createActorHost");
   let value: bigint | undefined, calls = 0, fail = false;
   const host = create("clock-actor", 1n);
   host.__bindOriginalClock(() => { calls++; if (fail) throw Error(spec.refusal); return value; });
@@ -84,7 +84,7 @@ const shortcuts = `(component
 
 test("the shortcut clock imports answer as the standard lowering does and leave the imported functions untouched", async () => {
   const bytes = await parse(shortcuts);
-  const create = evaluateGeneratedSourceV1(hostShimSource().replace("export function createActorHost", "function createActorHost"), "createActorHost");
+  const create = evaluateGeneratedSourceV1(hostShimSource().replace("export function createActorHost", "function createActorHost").replace("import.meta.url", JSON.stringify("file:///shim.js")), "createActorHost");
   const host = create("shortcut-actor", 1n);
   let value = 0n;
   const clock = { now: () => value, resolution: () => 1n };

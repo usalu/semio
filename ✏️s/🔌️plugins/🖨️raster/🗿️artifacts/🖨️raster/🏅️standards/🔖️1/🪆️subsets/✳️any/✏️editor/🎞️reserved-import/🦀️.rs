@@ -52,7 +52,7 @@ impl RasterImportJob{
  }
  fn decode_step(&mut self,source:Option<&mut String>,cx:&mut StepContext<'_>)->Result<(),OriginalTurnFailure>{
   if self.ingress.failure.is_some(){let source=&mut self.ingress.failure;self.codec_failure.capture_original(cx,||base64_ingress::CodecFailure::Base64(source.take().unwrap()))?;return Ok(())}
-  if self.png.failure.is_some(){let source=&mut self.png.failure;self.codec_failure.capture_original(cx,||base64_ingress::CodecFailure::Png(source.take().unwrap()))?;return Ok(())}
+  if self.png.failure.is_some(){let is_psd=self.png.flattened_psd();let source=&mut self.png.failure;self.codec_failure.capture_original(cx,||{let error=source.take().unwrap();if is_psd{base64_ingress::CodecFailure::Psd(error)}else{base64_ingress::CodecFailure::Png(error)}})?;return Ok(())}
   if self.codec_failure.pending(){if let Some(failure)=semio_framework_job::admit_original_domain_failure(&mut self.codec_failure,cx)?{return Err(failure)}return Ok(())}
   if !self.codec_failure.ready(){self.codec_failure.prepare(cx)?;return Ok(())}
   let Self{ingress,png,builder,candidate,codec_failure,..}=self;
@@ -146,10 +146,13 @@ impl RasterImportJob{
     let properties=self.png.properties.ok_or_else(import_invalid)?;
     let notice=base64_ingress::image_storage::admit_new_image(&request.snapshot,properties.width,properties.height,request.ui_axes.map_or("en",|(locale,_)|locale.as_str()))?;
     let notice=match self.builder.fitted_from{Some(from)=>Some(base64_ingress::image_storage::fit_notice(from,(properties.width,properties.height),notice,request.ui_axes.map_or("en",|(locale,_)|locale.as_str()))),None=>notice};
-    let notice_bytes=notice.as_ref().map_or(0,|message|message.capacity()+std::mem::size_of::<semio_framework::kernel::Effect>());
-    admit_original_construction_settled(cx,&mut self.construction,&mut self.emission,OriginalConstructionDemand{items:1,copy_bytes:bytes,capacity_bytes:notice_bytes,release_bytes:0,depth:1},1,|_,_|{
+    let locale=request.ui_axes.map_or("",|(locale,_)|locale.as_str());
+    let warning=self.png.flattened_psd().then(||base64_ingress::psd_flatten_warning(locale));
+    let effect_count=usize::from(notice.is_some())+usize::from(warning.is_some());
+    let notice_bytes=notice.as_ref().map_or(0,|message|message.capacity())+warning.map_or(0,str::len)+effect_count*std::mem::size_of::<semio_framework::kernel::Effect>();
+    admit_original_construction_settled(cx,&mut self.construction,&mut self.emission,OriginalConstructionDemand{items:1,copy_bytes:bytes,capacity_bytes:notice_bytes,release_bytes:0,depth:1},1,|_,actual|{
      let taken=self.mutations.take();
-     let result=taken.ok_or_else(import_invalid).map(|artifact_mutations|{let effects=notice.map(|message|semio_framework::kernel::Effect::Notify{message}).into_iter().collect();let emit=Emit{artifact_mutations,effects,ui_scope:semio_framework::kernel::UiDirtyScope::Full,..Default::default()};((Ok(emit),EphemeralEmit::default()),semio_framework_value::RetainedCloneProgress{copied_items:1,copied_bytes:bytes,retained_capacity_bytes:notice_bytes,..Default::default()})});
+     let result=taken.ok_or_else(import_invalid).map(|artifact_mutations|{let mut effects=Vec::with_capacity(effect_count);let mut message_bytes=0;if let Some(message)=notice{message_bytes+=message.capacity();effects.push(semio_framework::kernel::Effect::Notify{message});}if let Some(warning)=warning{let message=warning.to_owned();message_bytes+=message.capacity();effects.push(semio_framework::kernel::Effect::Notify{message});}let capacity=effects.capacity()*std::mem::size_of::<semio_framework::kernel::Effect>()+message_bytes;if capacity!=0{*actual=Some(capacity);}let emit=Emit{artifact_mutations,effects,ui_scope:semio_framework::kernel::UiDirtyScope::Full,..Default::default()};((Ok(emit),EphemeralEmit::default()),semio_framework_value::RetainedCloneProgress{copied_items:1,copied_bytes:bytes,retained_capacity_bytes:capacity,..Default::default()})});
      RetainedWorkOutcome{result,work:1}
     })?;
     return JobOutcomeBorrow::admit_yield(cx).map_err(Into::into)

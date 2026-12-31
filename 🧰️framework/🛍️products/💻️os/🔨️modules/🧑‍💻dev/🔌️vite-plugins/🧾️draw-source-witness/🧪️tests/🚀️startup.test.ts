@@ -6,7 +6,7 @@ import Ajv2020 from "ajv/dist/2020";
 import fixture from "./startup-graph.json";
 import schema from "./startup-graph.schema.json";
 import {deriveDrawStartupV1} from "../🚀️startup/🟦️.ts";
-import {drawSourceWitnessPluginsV2} from "../🟦️.ts";
+import {DRAW_VITE_WITNESS_INPUTS,drawSourceWitnessPluginsV2} from "../🟦️.ts";
 
 const ticket=join(process.cwd(),".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️05/DRAW-PLUGIN-END-TO-END/🗑️generated");
 const chunk=(fileName:string,imports:string[]=[],css:string[]=[])=>({type:"chunk",fileName,imports,viteMetadata:{importedCss:new Set(css)}});
@@ -26,7 +26,7 @@ test("derives only static chunks and styles from strict HTML and graph",()=>{
 test("real Vite witness captures static transitive chunks and CSS but excludes lazy assets",async()=>{
  await mkdir(ticket,{recursive:true});const root=await mkdtemp(join(ticket,"start-graph-"));
  try {
-  const inputs=Array.from({length:10},(_,i)=>`s${i}.ts`);
+  const inputs=Array.from({length:DRAW_VITE_WITNESS_INPUTS.length},(_,i)=>`s${i}.ts`);
   for(const [i,name] of inputs.entries())await writeFile(join(root,name),`export const n${i}=${i};`);
   const imports=inputs.map((name,i)=>`import {n${i}} from "./${name}";`).join("\n"),values=inputs.map((_,i)=>`n${i}`).join(",");
   await writeFile(join(root,"index.html"),'<html><head></head><body><script type="module" src="/entry.ts"></script></body></html>');

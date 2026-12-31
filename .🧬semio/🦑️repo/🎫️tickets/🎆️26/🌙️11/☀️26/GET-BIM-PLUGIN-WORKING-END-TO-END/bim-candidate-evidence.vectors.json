@@ -1,0 +1,77 @@
+[
+  {
+    "name": "fresh evidence",
+    "retained": [],
+    "tasks": [
+      "browser",
+      "speed",
+      "upgrade"
+    ],
+    "valid": true
+  },
+  {
+    "name": "resume speed and upgrade",
+    "retained": [
+      "browser"
+    ],
+    "tasks": [
+      "speed",
+      "upgrade"
+    ],
+    "valid": true
+  },
+  {
+    "name": "recheck completed evidence",
+    "retained": [
+      "browser",
+      "speed",
+      "upgrade"
+    ],
+    "tasks": [],
+    "valid": true
+  },
+  {
+    "name": "reject orphan speed",
+    "retained": [
+      "speed"
+    ],
+    "tasks": [],
+    "valid": false
+  },
+  {
+    "name": "reject changed browser proof",
+    "retained": [
+      "browser"
+    ],
+    "changed": "browser",
+    "tasks": [],
+    "valid": false
+  },
+  {
+    "name": "stop after failed browser",
+    "retained": [],
+    "fail": "browser",
+    "tasks": [
+      "browser"
+    ],
+    "valid": false
+  },
+  {
+    "name": "reject foreign proof path",
+    "retained": [],
+    "foreign": "browser",
+    "tasks": [
+      "browser"
+    ],
+    "valid": false
+  },
+  {
+    "name": "reject null checkpoint",
+    "retained": [
+      "browser"
+    ],
+    "changed": "marker",
+    "tasks": [],
+    "valid": false
+  }
+]

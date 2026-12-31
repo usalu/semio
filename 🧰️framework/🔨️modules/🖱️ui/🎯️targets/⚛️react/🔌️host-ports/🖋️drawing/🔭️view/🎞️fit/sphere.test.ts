@@ -8,7 +8,7 @@ import cases from "./sphere.cases.json" with { type: "json" };
 
 test("certified sphere fit encloses an independently tessellated affine sphere", async () => {
   const payload = decodePayload(new TextEncoder().encode(JSON.stringify(unitSphere)));
-  expect(payload.sphere).toEqual({ center: [0, 0, 0], radius: 1 });
+  expect(payload.sphere).toEqual({ frame: { origin: [0, 0, 0], x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1] }, radius: 1 });
   for (const row of cases) {
     const center = row.center as [number, number, number];
     const matrix = new Matrix4().set(...row.matrix as Parameters<Matrix4["set"]>);

@@ -6,7 +6,8 @@ use serde::{Deserialize, Serialize};
 
 //#region 🔖️Buffers
 /// ☁️ Literal samples or an explicit reference to snapshot-owned raw content.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, ToValue, FromValue, semio_framework_dsl_record_derive::DslEnum, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, ToValue, FromValue, semio_framework_dsl_record_derive::DslEnum, semio_framework_dsl_record_derive::DslReceiving, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone)]
+#[dsl(block)]
 #[canonical_json(owner = semio_framework_pack_json)]
 #[value(tag = "kind", rename_all = "camelCase", rename_all_fields = "camelCase")]
 #[serde(tag = "kind", rename_all = "camelCase", rename_all_fields = "camelCase")]
@@ -40,7 +41,13 @@ impl Float32Buffer {
     pub fn is_empty(&self) -> bool { match self { Self::Inline { values } => values.is_empty(), Self::Content { chunk_count, .. } => *chunk_count == 0 } }
 }
 
-impl semio_framework_dsl_record::BorrowedDslField for Float32Buffer { const SHAPE: semio_framework_dsl_record::BorrowedShape = semio_framework_dsl_record::BorrowedShape::Value; }
+fn float32_buffer_variants() -> semio_framework_dsl_record::BorrowedShape {
+    semio_framework_dsl_record::BorrowedShape::Statements(<Float32Buffer as semio_framework_dsl_record::BorrowedDslVariants>::VARIANTS)
+}
+
+impl semio_framework_dsl_record::BorrowedDslField for Float32Buffer {
+    const SHAPE: semio_framework_dsl_record::BorrowedShape = semio_framework_dsl_record::BorrowedShape::Block(float32_buffer_variants);
+}
 
 impl semio_framework_dsl_record::DslField for Float32Buffer {
     fn shape() -> semio_framework_dsl_record::Shape { semio_framework_dsl_record::Shape::Block(Box::new(semio_framework_dsl_record::Shape::Statements(<Self as semio_framework_dsl_record::DslVariants>::variants()))) }
@@ -138,3 +145,85 @@ impl semio_framework_dsl_record::DslField for ByteBuffer {
     fn from_value_controlled(value: &semio_framework_dsl_record::FieldValue, control: &mut semio_framework_value_native_owned::native_decoding::NativeDecodeControl<'_>) -> Result<Self, semio_framework_value::ValueError> { match value { semio_framework_dsl_record::FieldValue::Bytes64(bytes) => control.copy_bytes(bytes).map(Self), _ => Err(semio_framework_value::ValueError::new(semio_framework_value::ValueRefusalKind::InvalidValue, "expected literal octets")) } }
 }
 //#endregion 🔖️Buffers
+
+#[cfg(test)]
+mod receiving_tests {
+    use super::*;
+    use semio_framework_dsl_record::{DslField, FieldValue};
+
+    #[derive(Debug, Default, PartialEq, serde::Serialize, serde::Deserialize, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::RetireOwned)]
+    struct OptionalBufferLaw { value: Option<Float32Buffer> }
+    #[derive(Debug, Default, PartialEq, serde::Serialize, serde::Deserialize, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::RetireOwned)]
+    struct PointLaw { number: u64 }
+    #[derive(Debug, Default, PartialEq, serde::Serialize, serde::Deserialize, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::RetireOwned)]
+    struct OptionalPointLaw { value: Option<PointLaw> }
+
+    fn optional_record_shapes<T: DslField + semio_framework_dsl_record::BorrowedDslField>() -> (semio_framework_dsl_record::Shape, semio_framework_dsl_record::BorrowedShape) {
+        use semio_framework_dsl_record::{BorrowedShape, Shape};
+        let Shape::Block(ordinary) = <Option<T> as DslField>::shape() else { panic!("optional field requires a block") };
+        let Shape::Record(ordinary) = *ordinary else { panic!("optional block requires a record") };
+        let ordinary = (ordinary.ordinary)();
+        let BorrowedShape::Block(borrowed) = <Option<T> as semio_framework_dsl_record::BorrowedDslField>::SHAPE else { panic!("borrowed optional field requires a block") };
+        let BorrowedShape::Record(borrowed) = borrowed() else { panic!("borrowed optional block requires a record") };
+        let borrowed = borrowed();
+        assert_eq!(ordinary.fields.len(), 1);
+        assert_eq!(borrowed.fields.len(), 1);
+        assert_eq!(ordinary.fields[0].id, borrowed.fields[0].id);
+        assert_eq!(ordinary.fields[0].key, borrowed.fields[0].key);
+        assert_eq!(ordinary.fields[0].optional, borrowed.fields[0].optional);
+        (ordinary.fields.into_iter().next().unwrap().shape, borrowed.fields[0].shape)
+    }
+
+    #[test]
+    fn float_buffer_variants_keep_the_neutral_block_shape() {
+        fn receiving<T: semio_framework_dsl_record::receiving::owned::DslOwnedReceivingField>() {}
+        receiving::<Float32Buffer>();
+        assert!(!<Float32Buffer as semio_framework_dsl_record::receiving::owned::DslOwnedReceivingField>::RECEIVES_STATEMENT);
+        assert!(!<Float32Buffer as semio_framework_dsl_record::DslReceivingField>::RECEIVES_STATEMENT);
+        let semio_framework_dsl_record::BorrowedShape::Block(variants) = <Float32Buffer as semio_framework_dsl_record::BorrowedDslField>::SHAPE else { panic!("borrowed float buffer requires a block") };
+        let semio_framework_dsl_record::BorrowedShape::Statements(variants) = variants() else { panic!("borrowed float buffer requires statements") };
+        assert_eq!(variants.iter().map(|(keyword, _)| *keyword).collect::<Vec<_>>(), ["inline", "content"]);
+        let rows: serde_json::Value = serde_json::from_str(include_str!("🧫️fixtures/float-buffer.json")).unwrap();
+        for row in rows.as_array().unwrap() {
+            let expected: Float32Buffer = serde_json::from_value(row["value"].clone()).unwrap();
+            let wire = expected.to_value();
+            let FieldValue::Block(inner) = &wire else { panic!("float buffer requires a block") };
+            let FieldValue::Statements(statements) = inner.as_ref() else { panic!("float buffer requires statements") };
+            assert_eq!(statements.len(), 1);
+            assert_eq!(statements[0].0, row["keyword"].as_str().unwrap());
+            assert_eq!(Float32Buffer::from_value(&wire).unwrap(), expected);
+            assert_eq!(serde_json::to_value(&expected).unwrap(), row["value"]);
+        }
+    }
+
+    #[test]
+    fn optional_float_buffers_keep_the_borrowed_record_and_pack_round_trip() {
+        use semio_framework_dsl_record::{BorrowedShape, Shape};
+        assert!(matches!(optional_record_shapes::<u64>(), (Shape::UInt, BorrowedShape::UInt)));
+        assert!(matches!(optional_record_shapes::<PointLaw>(), (Shape::Record(_), BorrowedShape::Record(_))));
+        let (Shape::Block(ordinary), BorrowedShape::Block(borrowed)) = optional_record_shapes::<Float32Buffer>() else { panic!("optional buffer must retain its inner block") };
+        assert!(matches!(*ordinary, Shape::Statements(_)));
+        assert!(matches!(borrowed(), BorrowedShape::Statements(_)));
+        let rows: serde_json::Value = serde_json::from_str(include_str!("🧫️fixtures/optional-float-buffer.json")).unwrap();
+        for row in rows.as_array().unwrap() {
+            let expected: OptionalBufferLaw = serde_json::from_value(row.clone()).unwrap();
+            let spec = OptionalBufferLaw::__dsl_spec();
+            let record = expected.__dsl_to_record();
+            let bytes = pack::record::encode_document(&spec, &record, &Default::default()).unwrap();
+            let (decoded, _) = pack::record::decode_document(&bytes, &spec, &Default::default()).unwrap();
+            let actual = OptionalBufferLaw::__dsl_from_record(&decoded).unwrap();
+            assert_eq!(serde_json::to_value(&actual).unwrap(), *row);
+            assert_eq!(actual, expected);
+        }
+        let rows: serde_json::Value = serde_json::from_str(include_str!("🧫️fixtures/optional-record.json")).unwrap();
+        for row in rows.as_array().unwrap() {
+            let expected: OptionalPointLaw = serde_json::from_value(row.clone()).unwrap();
+            let spec = OptionalPointLaw::__dsl_spec();
+            let bytes = pack::record::encode_document(&spec, &expected.__dsl_to_record(), &Default::default()).unwrap();
+            let (decoded, _) = pack::record::decode_document(&bytes, &spec, &Default::default()).unwrap();
+            let actual = OptionalPointLaw::__dsl_from_record(&decoded).unwrap();
+            assert_eq!(serde_json::to_value(&actual).unwrap(), *row);
+            assert_eq!(actual, expected);
+        }
+    }
+}

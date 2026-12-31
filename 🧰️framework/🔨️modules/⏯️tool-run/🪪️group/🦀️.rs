@@ -1,5 +1,5 @@
 //! 🧪️ Original full-range group identity keeps its caller-owned bytes.
-use super::*;
+use semio_framework_tool_run::ToolRunId;
 
 #[test]
 fn original_group_identity_uses_caller_owned_fixed_storage(){

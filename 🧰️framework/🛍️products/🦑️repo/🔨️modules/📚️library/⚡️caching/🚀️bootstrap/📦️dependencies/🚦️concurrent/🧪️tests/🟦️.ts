@@ -326,16 +326,15 @@ test("concurrent wiring laws: lock order build then bindings, shared image only,
  expect(receipt).toContain('acquireConcurrentLeaseV1("writer"');expect(receipt).not.toContain('"build"');expect(receipt).not.toContain('"bindings"');
  const orchestrator=slice(text,"async function runJavascriptDependencyStoreGenerationsV1(","/** 📌️ Pins the generations a producer is about to create");
  expect(orchestrator.indexOf("withJavascriptDependencyBindingsGateReleaseV1(")).toBeLessThan(orchestrator.indexOf("runJavascriptDependencyStoreProducerV1("));
- expect(orchestrator.indexOf("runJavascriptDependencyStoreProducerV1(")).toBeLessThan(orchestrator.indexOf("retireJavascriptDependencyPreservationsInStoreV1("));
  expect(text.match(/acquireConcurrentLeaseV1\("build"/gu)?.length).toBe(1);
  expect(text.match(/acquireConcurrentLeaseV1\("bindings",[^,]+,"exclusive"/gu)?.length).toBe(2);
  expect(text.match(/acquireConcurrentLeaseV1\("bindings",[^,]+,"shared"/gu)?.length).toBe(1);
  expect(text.match(/acquireConcurrentLeaseV1\("writer"/gu)?.length).toBe(2);
  const producer=slice(text,"async function runJavascriptDependencyStoreProducerV1(","/** 📗️ Matches an inactive candidate");
  const transfer=producer.slice(producer.indexOf("const attempt=()=>withPublishedBunWorkspaceOwnershipV1("));
- const order=['produce(custody,"build")','acquireJavascriptDependencyBindingsGateV1(frame)','produce(custody,"publish")'].map(part=>transfer.indexOf(part));
+ const order=['produce(custody,"build")','acquireJavascriptDependencyBindingsGateV1(frame)','produce(custody,"publish")','retireJavascriptDependencyPreservationsInStoreV1('].map(part=>transfer.indexOf(part));
  expect(order.every(index=>index>=0)).toBe(true);
- expect(order[0]).toBeLessThan(order[1]!);expect(order[1]).toBeLessThan(order[2]!);
+ expect(order[0]).toBeLessThan(order[1]!);expect(order[1]).toBeLessThan(order[2]!);expect(order[2]).toBeLessThan(order[3]!);
  expect(transfer.slice(order[1],order[2])).toContain("await custody.recheck()");
  expect(producer).not.toContain("retire-obsolete");expect(producer).not.toContain("removeJavascriptDependencyTreeV1(join(container");
  expect(producer.indexOf('if(phase==="build")return;')).toBeGreaterThan(producer.indexOf("await verifyReady();"));

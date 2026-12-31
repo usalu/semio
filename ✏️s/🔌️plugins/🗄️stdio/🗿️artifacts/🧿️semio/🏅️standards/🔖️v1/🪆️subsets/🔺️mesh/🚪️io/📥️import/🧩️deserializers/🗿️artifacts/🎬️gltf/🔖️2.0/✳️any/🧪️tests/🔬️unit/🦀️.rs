@@ -76,7 +76,7 @@ fn sample_gltf() -> GltfSnapshot {
     document.accessors = accessors;
     document.buffers = vec![GltfBuffer { byte_length: buf.len(), uri: None, name: None, extensions: None, extras: None }];
 
-    GltfSnapshot { schema: "stdio.gltf".into(), document, buffers: vec![buf], source_form: semio_s_artifact_stdio_gltf_model::standards::v2_0::subsets::any::schema::snapshot::GltfSourceForm::Json }
+    GltfSnapshot { schema: "stdio.gltf".into(), document, buffers: vec![buf], source_form: semio_s_artifact_stdio_gltf_model::standards::v2_0::subsets::any::schema::snapshot::GltfSourceForm::Json, omitted_opaque_glb_chunks: false }
 }
 
 #[semio_framework_async_macros::async_test]

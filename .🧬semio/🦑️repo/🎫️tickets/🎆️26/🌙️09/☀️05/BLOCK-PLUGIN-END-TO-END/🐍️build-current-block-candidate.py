@@ -29,17 +29,10 @@ def main():
     receipt = Path(".cache/b/p/m/browser/release/modules/🧱️block/🧾️receipt.json")
     content = receipt.read_bytes()
     guest = verify["read_guest_receipt"](content)
-    subprocess.run([*root_command, "dev", "browser-build", "block2d", "release"], env=environment, check=True)
-    built = verify["BROWSER_BUILD"] / verify["BLOCK_MODULE"] / "🧾️receipt.json"
-    if receipt.read_bytes() != content or built.read_bytes() != content:
-        raise RuntimeError("The browser assembly did not retain the exact Block guest")
     destination = ticket / "🗑️generated" / ("b-" + sha256(content).hexdigest()[:10])
-    subprocess.run(
-        ["repo", verify["SITE_SCRIPT"], "publish", "--build", str(verify["BROWSER_BUILD"]),
-         "--contribution", "✏️s/🧑‍💻dev/🎭️variants/🧱️block/🧬️schema/🔣️.json",
-         "--variants", "block2d,block3d,block5d", "--destination", str(destination)],
-        env=environment, check=True,
-    )
+    verify["stage_block_browser"](content, destination, environment)
+    if receipt.read_bytes() != content:
+        raise RuntimeError("The current Block guest changed during browser staging")
     verify["verify_guest"](destination, content)
     site_receipt = sha256((destination / ".semio-site.json").read_bytes()).hexdigest()
     print(json.dumps({"site": str(destination), "guestWasm": guest["wasmSha256"], "siteReceipt": site_receipt}), flush=True)

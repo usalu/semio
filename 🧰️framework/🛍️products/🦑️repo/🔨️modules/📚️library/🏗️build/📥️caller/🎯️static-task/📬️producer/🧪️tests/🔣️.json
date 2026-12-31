@@ -1,0 +1,13 @@
+{
+  "producer": "semio-framework-canvas:stage-runtime-assets:release",
+  "holder": "abababababababababababababababab",
+  "graph": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "sourceDigest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+  "outputs": ["canvas-one", "canvas-two"],
+  "cases": [
+    { "name": "unpublished", "attempt": "read", "terminal": false },
+    { "name": "foreign publication", "attempt": "foreign", "terminal": false },
+    { "name": "settled publication", "attempt": "correct", "terminal": true },
+    { "name": "duplicate publication", "attempt": "duplicate", "terminal": true }
+  ]
+}

@@ -1,0 +1,139 @@
+{
+ "$schema": "http://json-schema.org/draft-07/schema#",
+ "$id": "https://semio.tech/framework/build/fleet-status/mesh/lines/v1",
+ "title": "Fleet mesh call --lines: many reading questions in one process, one JSON line each way",
+ "definitions": {
+  "Policy": {
+   "const": {
+    "version": 1,
+    "readVerbs": [
+     "ping",
+     "status",
+     "stopped",
+     "log",
+     "listing",
+     "read",
+     "lost"
+    ],
+    "exit": {
+     "broken": 1,
+     "refused": 2,
+     "cancelled": 130
+    }
+   }
+  },
+  "Request": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "id",
+    "origin",
+    "verb"
+   ],
+   "properties": {
+    "id": {
+     "type": [
+      "string",
+      "integer"
+     ]
+    },
+    "origin": {
+     "type": "string"
+    },
+    "verb": {
+     "type": "string"
+    },
+    "input": {
+     "type": "object"
+    }
+   }
+  },
+  "Answer": {
+   "oneOf": [
+    {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "id",
+      "status",
+      "answer"
+     ],
+     "properties": {
+      "id": {
+       "type": [
+        "string",
+        "integer"
+       ]
+      },
+      "status": {
+       "type": "integer"
+      },
+      "answer": {
+       "type": "object",
+       "required": [
+        "target"
+       ]
+      }
+     }
+    },
+    {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "id",
+      "status",
+      "refusal",
+      "error"
+     ],
+     "properties": {
+      "id": {
+       "type": [
+        "string",
+        "integer",
+        "null"
+       ]
+      },
+      "status": {
+       "const": 2
+      },
+      "refusal": {
+       "type": "string"
+      },
+      "line": {
+       "type": "integer",
+       "minimum": 1
+      },
+      "error": {
+       "type": "string",
+       "minLength": 1
+      }
+     }
+    }
+   ]
+  },
+  "Messages": {
+   "const": {
+    "lines.usage": {
+     "en": "Or: repo fleet mesh call --lines reads one request per line from standard input, {\"id\":…,\"origin\":\"g1-m03\",\"verb\":\"listing\",\"input\":{…}}, and writes one JSON answer per line; only reading verbs.",
+     "de": "Oder: repo fleet mesh call --lines liest je Zeile der Standardeingabe eine Anfrage, {\"id\":…,\"origin\":\"g1-m03\",\"verb\":\"listing\",\"input\":{…}}, und schreibt je Zeile eine JSON-Antwort; nur lesende Verben."
+    },
+    "lines.refuse.broken": {
+     "en": "Line {line} is no JSON object.",
+     "de": "Zeile {line} ist kein JSON-Objekt."
+    },
+    "lines.refuse.request": {
+     "en": "Line {line} is no request: it takes id (text or whole number), origin, verb and at most an input object.",
+     "de": "Zeile {line} ist keine Anfrage: sie nimmt id (Text oder ganze Zahl), origin, verb und höchstens ein Objekt input."
+    },
+    "lines.refuse.changes": {
+     "en": "`{verb}` changes a machine and is refused in --lines; ask it as a single call. The reading verbs are: {list}.",
+     "de": "`{verb}` verändert eine Maschine und wird in --lines abgelehnt; stelle es als einzelnen Aufruf. Die lesenden Verben sind: {list}."
+    },
+    "lines.refuse.stream": {
+     "en": "The stream of --lines broke: {error}",
+     "de": "Der Strom von --lines ist abgerissen: {error}"
+    }
+   }
+  }
+ }
+}

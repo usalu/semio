@@ -1,0 +1,34 @@
+{
+  "cases": [
+    {
+      "name": "dependencies and absent prerequisites",
+      "entries": [
+        {"id": "c", "label": "c", "dependencies": ["b"]},
+        {"id": "x", "label": "x", "dependencies": []},
+        {"id": "b", "label": "b", "dependencies": ["a"]},
+        {"id": "a", "label": "a", "dependencies": []},
+        {"id": "y", "label": "y", "dependencies": ["absent"]}
+      ],
+      "order": ["a", "b", "c", "x", "y"]
+    },
+    {
+      "name": "duplicate references and IDs",
+      "entries": [
+        {"id": "b", "label": "b", "dependencies": ["a", "a"]},
+        {"id": "a", "label": "first a", "dependencies": []},
+        {"id": "a", "label": "second a", "dependencies": []}
+      ],
+      "order": ["second a", "b", "first a"]
+    },
+    {
+      "name": "cycle and shared dependency",
+      "entries": [
+        {"id": "x", "label": "x", "dependencies": ["y", "z"]},
+        {"id": "y", "label": "y", "dependencies": ["x", "z"]},
+        {"id": "z", "label": "z", "dependencies": ["z"]}
+      ],
+      "order": ["z", "y", "x"]
+    }
+  ],
+  "wideDependencyCount": 1500
+}

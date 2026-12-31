@@ -18,6 +18,7 @@ import { canvasKeepsEscapeV1, escapeLeavesUtilityV1, createEntryStepsV1, createG
 import { handleGripFocusKeyV1 } from "../../🎯️grip-focus/🟦️.ts";
 import { KEYBINDING_UNOWNED_CODE, effectiveChordsV1, resolveUtilityChordV1, historyVerbForChordV1, keybindingUnownedTextV1, modeLayoutStacksV1, reservedShellChordsV1, toolRunStartArgsV1, routeAppKeybindingV1, type WindowScopeInstanceV1, type WindowScopeKindV1 } from "../../⌨️window-scope/🟦️.ts";
 import { appFindV1, declaredAppFindV1, keybindingControlIdV1, shellOverridesForAppV1 } from "../../../../../../../../../🔨️modules/🛂️manifest/⌨️shortcuts/🟦️.ts";
+import { windowFindOwnsTargetV1 } from "../../🔎️app-find/🟦️.ts";
 import { DOCUMENT_SWITCH_CONTRACT_V1, documentSwitchTextV1, heldForOpeningV1 } from "../../🔀️document-switch/🟦️.ts";
 import { claimKeyboardEvent, SEARCH_LINE_RELEASE_EVENT_V1, SHELL_KEYBINDINGS, formatKeybindingShortcut, registerEscapeKeeperV1, shellOwnsInputV1, useShellKeydown } from "@semio-tech/ui-react";
 import { localDocumentOwnerIdentityForSessionV1 } from "../../../🗣️Interpreter/🧭️local-document-owner/🟦️.ts";
@@ -29,7 +30,7 @@ import { panelAnchorForGroup } from "../../../🛠️ShellHelpers/🛣️route-a
 import type { BrowserActorPanelHostV1 } from "../../../🛠️ShellHelpers/🌳️tree-windows/🟦️.tsx";
 import { uiIntentToActionDescriptor } from "../../../🗣️Interpreter/🎬️intent-descriptor/🟦️.ts";
 import { captureSystemMediaPaste, workspacePasteKeybinding } from "../../../🛠️ShellHelpers/🪟️window-panes/📋️clipboard-activation/🟦️.ts";
-import { MEDIA_SIZE_REFUSED_CODE_V1, mediaClipboardNoticeCodeV1, mediaClipboardNoticeTextV1, mediaClipboardPortsV1, offerPastedMediaV1, routeMediaFilesV1, SYSTEM_MEDIA_ARG, SYSTEM_MEDIA_PLACE_ARG, systemPasteArgsV1 } from "../../../🛠️ShellHelpers/🖼️media-clipboard/🟦️.ts";
+import { MEDIA_SIZE_REFUSED_CODE_V1, mediaClipboardNoticeCodeV1, mediaClipboardNoticeTextV1, mediaClipboardPortsV1, offerPastedMediaV1, routeMediaFilesV1, SYSTEM_MEDIA_ARG, SYSTEM_MEDIA_PLACE_ARG, systemPasteArgsV1, takePastedMediaV1 } from "../../../🛠️ShellHelpers/🖼️media-clipboard/🟦️.ts";
 import { droppedSetNoticeTextV1, importDroppedFilesV1, takesDroppedSetV1 } from "../../../🛠️ShellHelpers/🛬️file-drop-port/🟦️.ts";
 import { parsePanelState } from "../../../🛠️ShellHelpers/📌️panel/🟦️.ts";
 import { liveChromeTargetV1 } from "../../🖱️shell-actions/🧭️input-funnel/🎯️dispatch-target-and-view-state/🟦️.ts";
@@ -308,7 +309,13 @@ export function useDocumentTransferRefState({ openKeptFile, returnToProgram, exp
       if (entry && entryWindowId !== null && (!running || event.key === "Enter" || event.key === "Escape")) entrySteps.reset(entryWindowId);
       const gestureOverridesFocus = editable ? entry && (event.key === "Tab" ? (running || cycle) && !event.defaultPrevented : event.key === "Escape" && running) : running && (event.key === "Escape" || event.key === "Backspace" || event.key === "Delete");
       const shortcutUtilityId = shortcut?.utilityId ?? null;
-      if (appShortcutBlockedByFocusV1(event) && !gestureOverridesFocus && shortcutUtilityId === null) return;
+      const addressedShortcut: ShellInputActionV1 | undefined = shortcut?.utilityId === null
+        ? withDeclaredCommandAddressV1(shortcut.binding.action, { pluginId, app: keyApp, activeModeId }) : undefined;
+      const find = addressedShortcut && !addressedShortcut.commandAddress ? appFindV1(addressedShortcut.action, addressedShortcut.args) : null;
+      const root = scope.rootRef.current;
+      const findOwnsFocus = find !== null && "toolId" in find && focusedWindowId !== null && targetKindId === find.windowKindId
+        && root !== null && windowFindOwnsTargetV1(root, focusedWindowId, find.inputIdPrefix, event.target, isEditableEventTarget(event.target));
+      if (appShortcutBlockedByFocusV1(event) && !gestureOverridesFocus && !findOwnsFocus && shortcutUtilityId === null) return;
       const declares = (actionId: string) => scopeKinds.some((kind) => kind.actionIds.includes(actionId)) ? scopeKinds.some((kind) => kind.id === targetKindId && kind.actionIds.includes(actionId)) : keyApp.keybindings.some((binding) => binding.action.action === actionId);
       const gestureBinding = keyApp.keybindings.find((binding) => binding.action.action.startsWith("gesture") && declares(binding.action.action) && effectiveChordsV1(binding.keys, keybindingControlIdV1(binding.action.action, binding.action.args), uiKeybindingOverrides).some((chord) => keyboardEventMatchesChord(event, chord)));
       const decision = resolveGestureKeyV1({
@@ -385,18 +392,18 @@ export function useDocumentTransferRefState({ openKeptFile, returnToProgram, exp
           return;
         }
       }
-      if (shortcut && shortcut.utilityId === null) {
+      if (shortcut && addressedShortcut) {
         const { binding, chord } = shortcut;
         if (event.repeat && actsOncePerPressV1(binding.action.action, [...(keyApp.commands ?? []), ...(keyApp.modes.find((mode) => mode.id === activeModeId)?.commands ?? [])])) {
           event.preventDefault();
           return;
         }
-        if (appFindV1(binding.action.action, binding.action.args)) {
+        if (find) {
           event.preventDefault();
-          void submit(binding.action);
+          void chainKeyDispatch(() => runAfterGestureLanesV1(core.scope.rootRef, () => submit(addressedShortcut)));
           return;
         }
-        const addressed: ShellInputActionV1 = withDeclaredCommandAddressV1(binding.action, { pluginId, app: keyApp, activeModeId });
+        const addressed = addressedShortcut;
         const { commandAddress } = addressed;
         const route = routeAppKeybindingV1({ kinds: scopeKinds, mounted, focusedWindowId, actionId: binding.action.action, editableFocused: appShortcutBlockedByFocusV1(event), isCommand: commandAddress !== undefined });
         if (route.kind === "suppressed") return;
@@ -406,10 +413,17 @@ export function useDocumentTransferRefState({ openKeptFile, returnToProgram, exp
           const args = { ...(typeof binding.action.args === "object" && binding.action.args !== null ? binding.action.args : {}), ...(windowId ? { windowId } : {}) };
           if (binding.action.action === "paste") {
             claimKeyboardEvent(event);
-            const readPaste = captureSystemMediaPaste(document);
+            const origin = core.captureDialogOrigin(session);
+            const readPaste = captureSystemMediaPaste(document, true);
             void chainKeyDispatch(() => runAfterGestureLanesV1(core.scope.rootRef, async () => {
-              const pasted = systemPasteArgsV1(mediaClipboardPortsV1(keyApp), await readPaste());
-              return submit({ ...addressed, args: { ...args, ...pasted } });
+              const captured = await readPaste();
+              if (captured.needsSourceChoice && !core.isCurrentDialogOrigin(origin)) return;
+              const pasted = systemPasteArgsV1(mediaClipboardPortsV1(keyApp), captured);
+              try {
+                return await submit({ ...addressed, args: { ...args, ...pasted } });
+              } finally {
+                takePastedMediaV1(pasted[SYSTEM_MEDIA_ARG]);
+              }
             }));
           } else {
             event.preventDefault();

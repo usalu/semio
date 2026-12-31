@@ -1,0 +1,88 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "IFC extrusion depth source length unit",
+  "oneOf": [
+    {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "si"
+        },
+        "scale10": {
+          "enum": [
+            -18,
+            -15,
+            -12,
+            -9,
+            -6,
+            -3,
+            -2,
+            -1,
+            0,
+            1,
+            2,
+            3,
+            6,
+            9,
+            12,
+            15,
+            18
+          ]
+        }
+      },
+      "required": [
+        "kind",
+        "scale10"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "conversion"
+        },
+        "symbol": {
+          "const": "in"
+        },
+        "numerator": {
+          "const": "127"
+        },
+        "denominator": {
+          "const": "5000"
+        }
+      },
+      "required": [
+        "kind",
+        "symbol",
+        "numerator",
+        "denominator"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "conversion"
+        },
+        "symbol": {
+          "const": "ft"
+        },
+        "numerator": {
+          "const": "381"
+        },
+        "denominator": {
+          "const": "1250"
+        }
+      },
+      "required": [
+        "kind",
+        "symbol",
+        "numerator",
+        "denominator"
+      ],
+      "additionalProperties": false
+    }
+  ]
+}

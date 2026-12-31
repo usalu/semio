@@ -7,6 +7,7 @@ import { serveStaticSite } from "../../../../../../../🧰️framework/🛍️pr
 import { artifactDockSelector, artifactObjectRowSelector } from "./cad-materials-plane-ui.mjs";
 import { close, session, shape, sleep } from "./production/checks-lib.mjs";
 import { finishBoxWithPointer } from "./production/box-height-browser.mjs";
+import boxInventory from "./production/cad-brep-box-tree.json" with { type: "json" };
 
 const root = process.argv[2];
 const release = process.env.CAD_EXPECTED_RELEASE;
@@ -67,13 +68,33 @@ try {
   const open = async row => {
     await row.waitFor({ state: "visible" });
     if (await row.getAttribute("aria-expanded") !== "true") {
+      await row.evaluate(element => element.scrollIntoView({ block: "center", inline: "nearest" }));
       await row.focus();
       await row.press("ArrowRight");
       await row.and(page.locator('[aria-expanded="true"]')).waitFor({ state: "visible" });
     }
   };
+  const collapse = async row => {
+    await row.focus();
+    await row.press("ArrowLeft");
+    await row.and(page.locator('[aria-expanded="false"]')).waitFor({ state: "visible" });
+  };
   const raw = key => `[role=treeitem][data-ui-node-key=${JSON.stringify(key)}]`;
   const scoped = (parent, key) => `[role=treeitem][id^=${JSON.stringify(parent + "␟")}][data-ui-node-key=${JSON.stringify(key)}]`;
+  const firstOwnedRow = async (parent, keyPrefix, position) => {
+    const parentId = await parent.getAttribute("id");
+    const level = Number(await parent.getAttribute("aria-level"));
+    assert.ok(parentId && Number.isInteger(level) && level > 0, "A topology parent must have an address and level");
+    const prefix = keyPrefix ? `[data-ui-node-key^=${JSON.stringify(keyPrefix)}]` : "";
+    const positionFilter = position ? `[aria-posinset="${position}"]` : "";
+    return page.locator(`[role=treeitem][id^=${JSON.stringify(parentId + "␟")}][aria-level="${level + 1}"]${prefix}${positionFilter}`).first();
+  };
+  const topologyTitle = async (row, kind) => {
+    await row.waitFor({ state: "visible" });
+    const text = await row.locator("[data-slot=tree-label]").innerText();
+    assert.match(text.trim(), new RegExp(`^${kind} [1-9][0-9]*$`, "u"));
+    return text.trim();
+  };
   const objectRow = page.locator(artifactObjectRowSelector(object));
   await open(objectRow);
   const branch = page.locator(scoped(await objectRow.getAttribute("id"), "brep"));
@@ -86,23 +107,59 @@ try {
     assert.match(await group.innerText(), new RegExp(name, "u"));
     groups[key] = group;
   }
+  const inventory = {};
+  for (const [key, count] of Object.entries(boxInventory)) {
+    await open(groups[key]);
+    const child = await firstOwnedRow(groups[key], "");
+    await child.waitFor({ state: "visible" });
+    inventory[key] = Number(await child.getAttribute("aria-setsize"));
+    assert.equal(inventory[key], count, `The Box ${key} window must report its full inventory`);
+    await collapse(groups[key]);
+  }
+  evidence.phases.push({ phase, inventory });
+
   await open(groups.solids);
-  const solidsId = await groups.solids.getAttribute("id");
-  let nested = page.locator(`[role=treeitem][id^=${JSON.stringify(solidsId + "␟")}][data-ui-node-key^="entity-"]`).first();
+  let nested = await firstOwnedRow(groups.solids, "entity-", 1);
   const lineage = [];
   for (const word of ["Solid", "Shell", "Face", "Loop", "Edge", "Vertex"]) {
-    await nested.waitFor({ state: "visible" });
-    const text = (await nested.innerText()).split("\n")[0];
-    assert.match(text, new RegExp(`^${word} [1-9][0-9]*`, "u"));
-    lineage.push(text);
+    lineage.push(await topologyTitle(nested, word));
     if (word !== "Vertex") {
       await open(nested);
-      nested = word === "Edge"
-        ? page.locator(raw(`brep:${object}:solids-0-0-0-0-0-0`))
-        : page.locator(scoped(await nested.getAttribute("id"), "use-0"));
+      nested = page.locator(scoped(await nested.getAttribute("id"),
+        word === "Edge" ? `brep:${object}:solids-0-0-0-0-0-0` : "use-0"));
     }
   }
   evidence.phases.push({ phase, lineage });
+  await collapse(groups.solids);
+
+  phase = "inspect canonical Coedge, Edge and Vertex ownership";
+  const canonical = {};
+  for (const [group, kind, keyPrefix] of [
+    ["coedges", "Coedge", "entity-"],
+    ["edges", "Edge", object + ".edge."],
+    ["vertices", "Vertex", object + ".vertex."],
+  ]) {
+    await open(groups[group]);
+    const entity = await firstOwnedRow(groups[group], keyPrefix);
+    canonical[group] = await topologyTitle(entity, kind);
+    if (group === "coedges") {
+      const coedgeId = await entity.getAttribute("id");
+      const position = Number(await entity.getAttribute("aria-posinset"));
+      assert.ok(Number.isInteger(position) && position > 0, "A canonical coedge must expose its group position");
+      await open(entity);
+      const edge = page.locator(scoped(coedgeId, "use-0"));
+      await topologyTitle(edge, "Edge");
+      const incidences = [];
+      for (const [index, target] of [[1, "Loop"], [2, "Coedge"], [3, "Coedge"]]) {
+        const leaf = page.locator(scoped(coedgeId, `brep:${object}:coedges-${position - 1}-${index}`));
+        incidences.push(await topologyTitle(leaf, target));
+      }
+      assert.notEqual(incidences[1], incidences[2], "A box loop has distinct next and previous coedges");
+      canonical.coedgeIncidences = incidences;
+    }
+    await collapse(groups[group]);
+  }
+  evidence.phases.push({ phase, canonical });
 
   phase = "select canonical Face by persistent guest identity";
   await open(groups.faces);

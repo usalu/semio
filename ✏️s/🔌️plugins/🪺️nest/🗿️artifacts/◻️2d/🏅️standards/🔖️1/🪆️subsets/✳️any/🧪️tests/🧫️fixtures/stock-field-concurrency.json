@@ -1,0 +1,33 @@
+{
+  "stockId": "offcut",
+  "cost": {
+    "expected": 1.0,
+    "replacement": 9.0
+  },
+  "marginLeft": {
+    "expected": 5.0,
+    "replacement": 7.0
+  },
+  "marginRight": {
+    "expected": 5.0,
+    "replacement": 8.0
+  },
+  "label": {
+    "expected": null,
+    "replacement": "reclaimed"
+  },
+  "outline": {
+    "expected": {
+      "Rectangle": {
+        "width": 400.0,
+        "height": 300.0
+      }
+    },
+    "replacement": {
+      "Rectangle": {
+        "width": 350.0,
+        "height": 300.0
+      }
+    }
+  }
+}

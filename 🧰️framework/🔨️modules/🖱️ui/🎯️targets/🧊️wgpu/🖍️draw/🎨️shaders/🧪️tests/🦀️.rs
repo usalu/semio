@@ -18,3 +18,9 @@ fn point_sprite_shader_and_extent_follow_the_points_material_law() {
     assert_eq!(world3d_point_extent(2.0, true, 200.0, 100.0), [0.5, 1.0, 0.0, 0.0]);
     assert_eq!(world3d_point_extent(4.0, false, 200.0, 100.0), [0.02, 0.04, 1.0, 0.0]);
 }
+
+#[test]
+fn authored_shader_preserves_reflected_tangent_handedness() {
+    let shader = world3d_authored_shader();
+    assert!(shader.contains("vertex.tangent.w * select(1.0, -1.0, determinant < 0.0)"));
+}

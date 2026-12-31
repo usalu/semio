@@ -1,0 +1,1 @@
+{"$schema":"http://json-schema.org/draft-07/schema#","type":"object","additionalProperties":false,"required":["id","schema","hex"],"properties":{"id":{"type":"string"},"schema":{"type":"string"},"hex":{"type":"string","pattern":"^(?:[0-9a-f]{2})*$"}}}

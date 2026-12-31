@@ -1093,6 +1093,110 @@
    }
   },
   {
+   "name": "conic gradient covers radius-corrected eccentric arc",
+   "meshCenter": [32, 300],
+   "meshMinimumRadius": 300,
+   "viewBox": [
+    0,
+    0,
+    64,
+    32
+   ],
+   "title": "",
+   "assets": [],
+   "nodes": [
+    {
+     "id": "a",
+     "transform": [
+      1,
+      0,
+      0,
+      0.1,
+      0,
+      0
+     ],
+     "opacity": 1,
+     "blendMode": "normal",
+     "groups": [],
+     "content": {
+      "kind": "path",
+      "segments": [
+       {
+        "kind": "move",
+        "to": [
+         2,
+         300
+        ]
+       },
+       {
+        "kind": "arc",
+        "rx": 1,
+        "ry": 10,
+        "rotation": 0,
+        "largeArc": false,
+        "sweep": true,
+        "to": [
+         62,
+         300
+        ]
+       },
+       {
+        "kind": "close"
+       }
+      ],
+      "fillRule": "nonzero",
+      "fill": {
+       "kind": "conicGradient",
+       "cx": 32,
+       "cy": 300,
+       "angle": 0,
+       "stops": [
+        {
+         "offset": 0,
+         "color": [
+          1,
+          0,
+          0,
+          1
+         ]
+        },
+        {
+         "offset": 0.5,
+         "color": [
+          0,
+          1,
+          0,
+          1
+         ]
+        },
+        {
+         "offset": 1,
+         "color": [
+          0,
+          0,
+          1,
+          1
+         ]
+        }
+       ]
+      },
+      "stroke": null
+     }
+    }
+   ],
+   "rasterised": 0,
+   "samples": [],
+   "contains": [
+    "/ShadingType 4"
+   ],
+   "absent": [
+    "image"
+   ],
+   "counts": {
+    "shfill": 360
+   }
+  },
+  {
    "name": "hard clip and nested transform",
    "viewBox": [
     0,
@@ -2048,6 +2152,495 @@
    ],
    "absent": [],
    "counts": {}
+  },
+  {
+   "name": "overlapping hard masks include corrected eccentric arc",
+   "viewBox": [
+    0,
+    0,
+    64,
+    48
+   ],
+   "title": "",
+   "assets": [],
+   "nodes": [
+    {
+     "id": "a",
+     "transform": [
+      1,
+      0,
+      0,
+      1,
+      0,
+      0
+     ],
+     "opacity": 1,
+     "blendMode": "normal",
+     "groups": [
+      {
+       "id": "g",
+       "opacity": 1,
+       "blendMode": "normal"
+      }
+     ],
+     "content": {
+      "kind": "path",
+      "segments": [
+       {
+        "kind": "move",
+        "to": [
+         0,
+         0
+        ]
+       },
+       {
+        "kind": "line",
+        "to": [
+         64,
+         0
+        ]
+       },
+       {
+        "kind": "line",
+        "to": [
+         64,
+         48
+        ]
+       },
+       {
+        "kind": "line",
+        "to": [
+         0,
+         48
+        ]
+       },
+       {
+        "kind": "close"
+       }
+      ],
+      "fillRule": "nonzero",
+      "fill": {
+       "kind": "solid",
+       "color": [
+        1,
+        0,
+        0,
+        1
+       ]
+      },
+      "stroke": null
+     }
+    },
+    {
+     "id": "m",
+     "transform": [
+      1,
+      0,
+      0,
+      0.1,
+      0,
+      30
+     ],
+     "opacity": 1,
+     "blendMode": "normal",
+     "groups": [
+      {
+       "id": "g",
+       "opacity": 1,
+       "blendMode": "normal"
+      },
+      {
+       "id": "g#mask",
+       "opacity": 1,
+       "blendMode": "maskAlpha"
+      }
+     ],
+     "content": {
+      "kind": "path",
+      "segments": [
+       {
+        "kind": "move",
+        "to": [
+         2,
+         300
+        ]
+       },
+       {
+        "kind": "arc",
+        "rx": 0.01,
+        "ry": 0.1,
+        "rotation": 0,
+        "largeArc": false,
+        "sweep": true,
+        "to": [
+         62,
+         300
+        ]
+       },
+       {
+        "kind": "close"
+       }
+      ],
+      "fillRule": "evenodd",
+      "fill": {
+       "kind": "solid",
+       "color": [
+        0,
+        0,
+        0,
+        1
+       ]
+      },
+      "stroke": null
+     }
+    },
+    {
+     "id": "m2",
+     "transform": [
+      1,
+      0,
+      0,
+      1,
+      0,
+      0
+     ],
+     "opacity": 1,
+     "blendMode": "normal",
+     "groups": [
+      {
+       "id": "g",
+       "opacity": 1,
+       "blendMode": "normal"
+      },
+      {
+       "id": "g#mask",
+       "opacity": 1,
+       "blendMode": "maskAlpha"
+      }
+     ],
+     "content": {
+      "kind": "path",
+      "segments": [
+       {
+        "kind": "move",
+        "to": [
+         26,
+         36
+        ]
+       },
+       {
+        "kind": "line",
+        "to": [
+         38,
+         36
+        ]
+       },
+       {
+        "kind": "line",
+        "to": [
+         38,
+         45
+        ]
+       },
+       {
+        "kind": "line",
+        "to": [
+         26,
+         45
+        ]
+       },
+       {
+        "kind": "close"
+       }
+      ],
+      "fillRule": "evenodd",
+      "fill": {
+       "kind": "solid",
+       "color": [
+        0,
+        0,
+        0,
+        1
+       ]
+      },
+      "stroke": null
+     }
+    }
+   ],
+   "rasterised": 1,
+   "samples": [
+    {
+     "at": [
+      32,
+      40
+     ],
+     "rgb": [
+      255,
+      0,
+      0
+     ]
+    },
+    {
+     "at": [
+      2,
+      2
+     ],
+     "rgb": [
+      255,
+      255,
+      255
+     ]
+    }
+   ],
+   "contains": [
+    "/SemioRasterB exch def"
+   ],
+   "absent": [],
+   "counts": {},
+   "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"256\" height=\"192\" viewBox=\"0 0 64 48\"><path transform=\"matrix(1 0 0 .1 0 30)\" d=\"M2 300 A.01 .1 0 0 1 62 300 Z\" fill=\"red\"/><rect x=\"26\" y=\"36\" width=\"12\" height=\"9\" fill=\"red\"/></svg>"
+  },
+  {
+   "name": "effect covers radius-corrected eccentric arc",
+   "viewBox": [
+    0,
+    0,
+    64,
+    48
+   ],
+   "title": "",
+   "assets": [],
+   "nodes": [
+    {
+     "id": "a",
+     "transform": [
+      1,
+      0,
+      0,
+      0.1,
+      0,
+      30
+     ],
+     "opacity": 1,
+     "blendMode": "normal",
+     "groups": [
+      {
+       "id": "g",
+       "opacity": 1,
+       "blendMode": "normal",
+       "effect": {
+        "blur": 0.1
+       }
+      }
+     ],
+     "content": {
+      "kind": "path",
+      "segments": [
+       {
+        "kind": "move",
+        "to": [
+         2,
+         300
+        ]
+       },
+       {
+        "kind": "arc",
+        "rx": 0.01,
+        "ry": 0.1,
+        "rotation": 0,
+        "largeArc": false,
+        "sweep": true,
+        "to": [
+         62,
+         300
+        ]
+       },
+       {
+        "kind": "close"
+       }
+      ],
+      "fillRule": "nonzero",
+      "fill": {
+       "kind": "solid",
+       "color": [
+        1,
+        0,
+        0,
+        1
+       ]
+      },
+      "stroke": null
+     }
+    }
+   ],
+   "rasterised": 1,
+   "samples": [
+    {
+     "at": [
+      32,
+      40
+     ],
+     "rgb": [
+      255,
+      0,
+      0
+     ]
+    },
+    {
+     "at": [
+      2,
+      2
+     ],
+     "rgb": [
+      255,
+      255,
+      255
+     ]
+    }
+   ],
+   "contains": [
+    "/MaskColor [255 0 255]",
+    "/SemioRasterB exch def"
+   ],
+   "absent": [],
+   "counts": {},
+   "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"256\" height=\"192\" viewBox=\"0 0 64 48\"><defs><filter id=\"b\" x=\"-100%\" y=\"-100%\" width=\"300%\" height=\"300%\"><feGaussianBlur stdDeviation=\"0.1\"/></filter></defs><g filter=\"url(#b)\"><path transform=\"matrix(1 0 0 .1 0 30)\" d=\"M2 300 A.01 .1 0 0 1 62 300 Z\" fill=\"red\"/></g></svg>"
+  },
+  {
+   "name": "horizontal shadow keeps narrow raster",
+   "viewBox": [
+    0,
+    0,
+    240,
+    100
+   ],
+   "title": "",
+   "assets": [],
+   "nodes": [
+    {
+     "id": "a",
+     "transform": [
+      1,
+      0,
+      0,
+      1,
+      0,
+      0
+     ],
+     "opacity": 1,
+     "blendMode": "normal",
+     "groups": [
+      {
+       "id": "g",
+       "opacity": 1,
+       "blendMode": "normal",
+       "effect": {
+        "blur": 0,
+        "shadow": {
+         "dx": 200,
+         "dy": 0,
+         "blur": 0,
+         "color": [
+          1,
+          0,
+          0,
+          1
+         ]
+        }
+       }
+      }
+     ],
+     "content": {
+      "kind": "path",
+      "segments": [
+       {
+        "kind": "move",
+        "to": [
+         10,
+         40
+        ]
+       },
+       {
+        "kind": "line",
+        "to": [
+         20,
+         40
+        ]
+       },
+       {
+        "kind": "line",
+        "to": [
+         20,
+         50
+        ]
+       },
+       {
+        "kind": "line",
+        "to": [
+         10,
+         50
+        ]
+       },
+       {
+        "kind": "close"
+       }
+      ],
+      "fillRule": "nonzero",
+      "fill": {
+       "kind": "solid",
+       "color": [
+        0,
+        0,
+        1,
+        1
+       ]
+      },
+      "stroke": null
+     }
+    }
+   ],
+   "rasterised": 1,
+   "samples": [
+    {
+     "at": [
+      15,
+      45
+     ],
+     "rgb": [
+      0,
+      0,
+      255
+     ]
+    },
+    {
+     "at": [
+      215,
+      45
+     ],
+     "rgb": [
+      255,
+      0,
+      0
+     ]
+    },
+    {
+     "at": [
+      100,
+      45
+     ],
+     "rgb": [
+      255,
+      255,
+      255
+     ]
+    }
+   ],
+   "contains": [
+    "/Width 422 /Height 24",
+    "/SemioRasterB exch def"
+   ],
+   "absent": [],
+   "counts": {},
+   "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"960\" height=\"400\" viewBox=\"0 0 240 100\"><rect x=\"210\" y=\"40\" width=\"10\" height=\"10\" fill=\"red\"/><rect x=\"10\" y=\"40\" width=\"10\" height=\"10\" fill=\"blue\"/></svg>"
   },
   {
    "name": "translucent paint is rasterised",
@@ -4584,5 +5177,85 @@
    "maxWork": 5,
    "reason": "drawing.export.eps-work-limit-exceeded"
   }
- ]
+ ],
+ "thinCase": {
+  "name": "thin raster respects child side limit",
+  "viewBox": [
+   0,
+   0,
+   17000,
+   2
+  ],
+  "title": "",
+  "assets": [],
+  "nodes": [
+   {
+    "id": "a",
+    "transform": [
+     1,
+     0,
+     0,
+     1,
+     0,
+     0
+    ],
+    "opacity": 1,
+    "blendMode": "normal",
+    "groups": [],
+    "content": {
+     "kind": "path",
+     "segments": [
+      {
+       "kind": "move",
+       "to": [
+        0,
+        0
+       ]
+      },
+      {
+       "kind": "line",
+       "to": [
+        17000,
+        0
+       ]
+      },
+      {
+       "kind": "line",
+       "to": [
+        17000,
+        2
+       ]
+      },
+      {
+       "kind": "line",
+       "to": [
+        0,
+        2
+       ]
+      },
+      {
+       "kind": "close"
+      }
+     ],
+     "fillRule": "nonzero",
+     "fill": {
+      "kind": "solid",
+      "color": [
+       1,
+       0,
+       0,
+       0.5
+      ]
+     },
+     "stroke": null
+    }
+   }
+  ],
+  "rasterised": 1,
+  "samples": [],
+  "contains": [],
+  "absent": [],
+  "counts": {},
+  "maxSide": 16384
+ }
 }

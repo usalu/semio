@@ -410,6 +410,8 @@ impl<'c, 'p> Reconstruction<'c, 'p> {
     }
     /// 🎒️ Checks the aggregate native byte bound before copying one borrowed binary field.
     pub fn blob(&mut self, blob: &[u8]) -> Result<Vec<u8>, ValueError> { self.reserve(blob.len())?; copy_blob(blob, self.control, SqliteSnapshotPhase::ReconstructSnapshot) }
+    /// 🪢️ Reborrows the same control for relationship reads without ending ownership accounting.
+    pub fn control(&mut self) -> &mut SqliteSnapshotControl<'p> { self.control }
     /// 👤️ Accounts for one explicitly restored numeric or boolean field.
     pub fn scalar(&mut self) -> Result<(), ValueError> { self.reserve(8) }
     /// 🩺️ Checks cancellation around relationship traversal and prior to returning native ownership.

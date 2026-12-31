@@ -4,9 +4,27 @@ import type {RemodelingSnapshot} from "./📸️snapshot/🟦️.ts";
 export * from "./📸️snapshot/🟦️.ts";
 export interface RemodelingArtifact extends RemodelingSnapshot {}
 export const REMODELING_ARTIFACT_SPEC=snapshot.REMODELING_SNAPSHOT_SPEC;
-export const REMODELING_SNAPSHOT_FIELDS=["schema","id","streams","assets","durableArtifacts","calibration","params","gcps","results","framePriors","placement","region"] as const;
-/** 📸️ Persist the twelve actual native artifact fields. */
-export const remodelingArtifactToSnapshot=(v:RemodelingArtifact):snapshot.RemodelingSnapshot=>({schema:v.schema,id:v.id,streams:v.streams,assets:v.assets,durableArtifacts:v.durableArtifacts,calibration:v.calibration,params:v.params,gcps:v.gcps,results:v.results,framePriors:v.framePriors,placement:v.placement,region:v.region});
+export const REMODELING_SNAPSHOT_FIELDS = [
+  "schema", "id", "streams", "assets", "durableArtifacts", "calibration", "params",
+  "gcps", "results", "framePriors", "placement", "region", "thumbnailBindings", "componentAssembly",
+] as const satisfies readonly (keyof RemodelingSnapshot)[];
+/** 📸️ Persist the native artifact fields. */
+export const remodelingArtifactToSnapshot = (v: RemodelingArtifact): RemodelingSnapshot => ({
+  schema: v.schema,
+  id: v.id,
+  streams: v.streams,
+  assets: v.assets,
+  durableArtifacts: v.durableArtifacts,
+  calibration: v.calibration,
+  params: v.params,
+  gcps: v.gcps,
+  results: v.results,
+  framePriors: v.framePriors,
+  placement: v.placement,
+  region: v.region,
+  thumbnailBindings: v.thumbnailBindings,
+  componentAssembly: v.componentAssembly,
+});
 /** 🧩️ Restore the artifact's actual persisted state. */
 export const remodelingArtifactFromSnapshot=(v:snapshot.RemodelingSnapshot):RemodelingArtifact=>remodelingArtifactToSnapshot(v);
 /** 🛂️ Validate the canonical artifact without transport coercion. */

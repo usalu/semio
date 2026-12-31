@@ -1,0 +1,66 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "array",
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "loaded",
+      "incoming",
+      "document",
+      "incomingDocument",
+      "instance",
+      "incomingInstance",
+      "plugin",
+      "incomingPlugin",
+      "current",
+      "expected"
+    ],
+    "properties": {
+      "loaded": {
+        "type": "array",
+        "items": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 255
+        }
+      },
+      "incoming": {
+        "type": "array",
+        "items": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 255
+        }
+      },
+      "document": {
+        "type": "string"
+      },
+      "incomingDocument": {
+        "type": "string"
+      },
+      "instance": {
+        "type": "integer"
+      },
+      "incomingInstance": {
+        "type": "integer"
+      },
+      "plugin": {
+        "type": "string"
+      },
+      "incomingPlugin": {
+        "type": "string"
+      },
+      "current": {
+        "type": "boolean"
+      },
+      "expected": {
+        "enum": [
+          "same",
+          "different",
+          "retired"
+        ]
+      }
+    }
+  }
+}

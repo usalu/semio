@@ -1,0 +1,7 @@
+- Two files, bases equal live 13:30 (change-sets) and 13:52 (compared by me). Sum 77adf8e8….
+- **Restarts two roles on every machine whose sidecars run**, both because of `🧩️change-group/🟦️.ts`: `agent` 5 minutes after the last change, 30 at the latest; `spool` after 2 minutes, 9 at the latest. `🏃️check/📜️script.ts` restarts nothing (restarts-roles.ts on live, 06:32; an earlier word that nothing restarts was wrong).
+- The sync program loads neither file and does not restart (read by change-sets, not tried).
+- What changes: nothing while the switch is off. New: a set refused by a compile gate stays held and no gate runs. `repo land` takes the text with its next call; the arrival check on the hub at once, its two new inputs are used by nobody yet.
+- Way back: the usual rollback, the same two restarts once more; nothing in the log of open sets has to be undone.
+- Order of the coordinating session (13:55): lands within minutes of sandbox step 3, because both restart `agent`.
+- Still missing: types of its 2 last files (joint check 42), would-promote repeated.

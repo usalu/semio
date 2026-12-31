@@ -1,0 +1,123 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Hosted mixed opening thermal cutout law",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "host",
+    "normal",
+    "sun",
+    "window",
+    "door",
+    "caster",
+    "expected"
+  ],
+  "properties": {
+    "host": {
+      "$ref": "#/$defs/ring"
+    },
+    "normal": {
+      "$ref": "#/$defs/point"
+    },
+    "sun": {
+      "$ref": "#/$defs/point"
+    },
+    "window": {
+      "$ref": "#/$defs/opening"
+    },
+    "door": {
+      "$ref": "#/$defs/opening"
+    },
+    "caster": {
+      "$ref": "#/$defs/ring"
+    },
+    "expected": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "grossM2",
+        "windowM2",
+        "doorM2",
+        "windowOnlyNetM2",
+        "mixedNetM2",
+        "windowOnlyHostSunlit",
+        "mixedHostSunlit",
+        "windowSunlit",
+        "doorSunlit"
+      ],
+      "properties": {
+        "grossM2": {
+          "type": "number",
+          "minimum": 0
+        },
+        "windowM2": {
+          "type": "number",
+          "minimum": 0
+        },
+        "doorM2": {
+          "type": "number",
+          "minimum": 0
+        },
+        "windowOnlyNetM2": {
+          "type": "number",
+          "minimum": 0
+        },
+        "mixedNetM2": {
+          "type": "number",
+          "minimum": 0
+        },
+        "windowOnlyHostSunlit": {
+          "type": "number",
+          "minimum": 0
+        },
+        "mixedHostSunlit": {
+          "type": "number",
+          "minimum": 0
+        },
+        "windowSunlit": {
+          "type": "number",
+          "minimum": 0
+        },
+        "doorSunlit": {
+          "type": "number",
+          "minimum": 0
+        }
+      }
+    }
+  },
+  "$defs": {
+    "point": {
+      "type": "array",
+      "minItems": 3,
+      "maxItems": 3,
+      "items": {
+        "type": "number"
+      }
+    },
+    "ring": {
+      "type": "array",
+      "minItems": 4,
+      "maxItems": 4,
+      "items": {
+        "$ref": "#/$defs/point"
+      }
+    },
+    "opening": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "polygon"
+      ],
+      "properties": {
+        "id": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "polygon": {
+          "$ref": "#/$defs/ring"
+        }
+      }
+    }
+  }
+}

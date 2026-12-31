@@ -1,0 +1,329 @@
+{
+  "version": 1,
+  "original": {
+    "curve": [
+      [
+        0,
+        0
+      ],
+      [
+        100,
+        0
+      ],
+      [
+        100,
+        50
+      ]
+    ],
+    "gap": 2,
+    "elements": [
+      {
+        "id": "a",
+        "pin": 30
+      },
+      {
+        "id": "b",
+        "pin": null
+      }
+    ]
+  },
+  "stagingDistances": [
+    -8
+  ],
+  "cases": [
+    {
+      "name": "raw-delta",
+      "kind": "target",
+      "from": [
+        0,
+        0
+      ],
+      "to": [
+        14,
+        -9
+      ],
+      "current": {
+        "curve": [
+          [
+            0,
+            0
+          ],
+          [
+            100,
+            0
+          ],
+          [
+            100,
+            50
+          ]
+        ],
+        "gap": 2,
+        "elements": [
+          {
+            "id": "a",
+            "pin": 30
+          },
+          {
+            "id": "b",
+            "pin": null
+          }
+        ]
+      },
+      "expected": [
+        [
+          14,
+          -9
+        ],
+        [
+          114,
+          -9
+        ],
+        [
+          114,
+          41
+        ]
+      ]
+    },
+    {
+      "name": "fractional-no-point-snap",
+      "kind": "target",
+      "from": [
+        0,
+        0
+      ],
+      "to": [
+        0.6,
+        1.4
+      ],
+      "current": {
+        "curve": [
+          [
+            0,
+            0
+          ],
+          [
+            100,
+            0
+          ],
+          [
+            100,
+            50
+          ]
+        ],
+        "gap": 2,
+        "elements": [
+          {
+            "id": "a",
+            "pin": 30
+          },
+          {
+            "id": "b",
+            "pin": null
+          }
+        ]
+      },
+      "expected": [
+        [
+          0.6,
+          1.4
+        ],
+        [
+          100.6,
+          1.4
+        ],
+        [
+          100.6,
+          51.4
+        ]
+      ]
+    },
+    {
+      "name": "cancel",
+      "kind": "target",
+      "from": [
+        0,
+        0
+      ],
+      "to": [
+        14,
+        -9
+      ],
+      "cancel": true,
+      "current": {
+        "curve": [
+          [
+            0,
+            0
+          ],
+          [
+            100,
+            0
+          ],
+          [
+            100,
+            50
+          ]
+        ],
+        "gap": 2,
+        "elements": [
+          {
+            "id": "a",
+            "pin": 30
+          },
+          {
+            "id": "b",
+            "pin": null
+          }
+        ]
+      },
+      "expected": null
+    },
+    {
+      "name": "stale-curve",
+      "kind": "target",
+      "from": [
+        0,
+        0
+      ],
+      "to": [
+        14,
+        -9
+      ],
+      "current": {
+        "curve": [
+          [
+            0,
+            0
+          ],
+          [
+            101,
+            0
+          ],
+          [
+            100,
+            50
+          ]
+        ],
+        "gap": 2,
+        "elements": [
+          {
+            "id": "a",
+            "pin": 30
+          },
+          {
+            "id": "b",
+            "pin": null
+          }
+        ]
+      },
+      "expected": null
+    },
+    {
+      "name": "peer-gap-and-pin",
+      "kind": "target",
+      "from": [
+        0,
+        0
+      ],
+      "to": [
+        14,
+        -9
+      ],
+      "current": {
+        "curve": [
+          [
+            0,
+            0
+          ],
+          [
+            100,
+            0
+          ],
+          [
+            100,
+            50
+          ]
+        ],
+        "gap": 4,
+        "elements": [
+          {
+            "id": "a",
+            "pin": 31
+          },
+          {
+            "id": "b",
+            "pin": null
+          }
+        ]
+      },
+      "expected": [
+        [
+          14,
+          -9
+        ],
+        [
+          114,
+          -9
+        ],
+        [
+          114,
+          41
+        ]
+      ]
+    },
+    {
+      "name": "vertex-only",
+      "kind": "vertex",
+      "vertex": 1,
+      "from": [
+        0,
+        0
+      ],
+      "to": [
+        14,
+        -9
+      ],
+      "current": {
+        "curve": [
+          [
+            0,
+            0
+          ],
+          [
+            100,
+            0
+          ],
+          [
+            100,
+            50
+          ]
+        ],
+        "gap": 2,
+        "elements": [
+          {
+            "id": "a",
+            "pin": 30
+          },
+          {
+            "id": "b",
+            "pin": null
+          }
+        ]
+      },
+      "expected": [
+        [
+          0,
+          0
+        ],
+        [
+          114,
+          -9
+        ],
+        [
+          100,
+          50
+        ]
+      ]
+    }
+  ]
+}

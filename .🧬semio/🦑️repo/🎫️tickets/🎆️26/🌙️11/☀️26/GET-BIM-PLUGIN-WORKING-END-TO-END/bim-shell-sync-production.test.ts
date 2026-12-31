@@ -9,8 +9,8 @@ const session=(instanceId:number)=>({pluginId:"bim",instanceId,app:{id:"model"},
 const plan=(id:string)=>({id,windowKindId:"plan"});
 
 test("the seven landed integration sources match their reviewed bytes and transpile",async()=>{
- const receipt=await readFile(new URL("./🗑️generated/bim-shell-sync-live-0650.json",import.meta.url));
- expect(Bun.SHA256.hash(receipt,"hex")).toBe("57900411eee3aeab363f6bb1f65d5fed66cb1a6763c84bd61fbd68498b90c3c4");
+ const receipt=await readFile(new URL("./🗑️generated/bim-shell-sync-live-1608.json",import.meta.url));
+ expect(Bun.SHA256.hash(receipt,"hex")).toBe("38916609d37c6d70e36a0d9aa5f359b63d834767cd06cc9a36f5823447b5627e");
  const rows=JSON.parse(receipt.toString("utf8")) as {path:string;after:string}[];
  expect(rows).toHaveLength(7);
  for(const item of rows){

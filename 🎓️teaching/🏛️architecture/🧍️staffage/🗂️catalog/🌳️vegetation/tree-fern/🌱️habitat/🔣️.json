@@ -1,0 +1,418 @@
+{
+  "$schema": "../../../../🧬️schema/🌱️habitat/🔣️.json",
+  "version": "semio.staffage-habitat/v1",
+  "habitat": {
+    "asset": "tree-fern",
+    "species": "Dicksonia antarctica Labill.",
+    "family": "Dicksoniaceae",
+    "habit": "evergreen",
+    "origin": {
+      "en": "Cool, moist forest gullies of south-eastern Australia including Tasmania.",
+      "de": "Kühlfeuchte Waldschluchten Südostaustraliens einschließlich Tasmaniens."
+    },
+    "climate": {
+      "hardinessC": -6.7,
+      "chillDays": 0,
+      "coldestMonthC": 30,
+      "warmthK": 1500,
+      "warmestMonthC": [
+        12.0,
+        24.0
+      ],
+      "precipitationMm": [
+        510,
+        3000
+      ],
+      "limitC": -4.0
+    },
+    "site": {
+      "light": "half-shade",
+      "moisture": "moist",
+      "soil": {
+        "en": "Humus-rich, moist, acid to neutral soil; the trunk itself takes up water.",
+        "de": "Humoser, feuchter, saurer bis neutraler Boden; auch der Stamm nimmt Wasser auf."
+      },
+      "ph": [
+        4.5,
+        7.0
+      ],
+      "elevationM": [
+        0,
+        1400
+      ],
+      "spacingM": 3.0,
+      "notes": {
+        "en": "Sheltered, humid, out of drying wind; water the trunk and protect the crown in frost.",
+        "de": "Geschützt, luftfeucht, ohne austrocknenden Wind; den Stamm wässern und bei Frost das Herz schützen."
+      }
+    },
+    "regions": [
+      {
+        "id": "eastern-australia",
+        "title": {
+          "en": "South-eastern Australia",
+          "de": "Südostaustralien"
+        },
+        "kind": "native",
+        "ring": [
+          [
+            152.5,
+            -26.5
+          ],
+          [
+            153.4,
+            -29.0
+          ],
+          [
+            152.5,
+            -32.5
+          ],
+          [
+            151.0,
+            -34.5
+          ],
+          [
+            150.0,
+            -37.0
+          ],
+          [
+            147.5,
+            -38.3
+          ],
+          [
+            146.3,
+            -39.0
+          ],
+          [
+            143.5,
+            -38.8
+          ],
+          [
+            141.0,
+            -38.2
+          ],
+          [
+            141.5,
+            -37.3
+          ],
+          [
+            145.0,
+            -37.0
+          ],
+          [
+            148.0,
+            -36.0
+          ],
+          [
+            149.5,
+            -33.5
+          ],
+          [
+            150.5,
+            -31.0
+          ],
+          [
+            151.5,
+            -28.0
+          ]
+        ]
+      },
+      {
+        "id": "tasmania",
+        "title": {
+          "en": "Tasmania",
+          "de": "Tasmanien"
+        },
+        "kind": "native",
+        "ring": [
+          [
+            144.7,
+            -40.8
+          ],
+          [
+            146.5,
+            -41.1
+          ],
+          [
+            148.0,
+            -40.8
+          ],
+          [
+            148.3,
+            -42.0
+          ],
+          [
+            147.9,
+            -43.0
+          ],
+          [
+            147.0,
+            -43.6
+          ],
+          [
+            146.0,
+            -43.5
+          ],
+          [
+            145.4,
+            -42.6
+          ],
+          [
+            145.1,
+            -42.0
+          ]
+        ]
+      },
+      {
+        "id": "british-isles",
+        "title": {
+          "en": "Mild coasts of Britain and Ireland",
+          "de": "Milde Küsten Großbritanniens und Irlands"
+        },
+        "kind": "cultivated",
+        "ring": [
+          [
+            -10.5,
+            51.5
+          ],
+          [
+            -10.0,
+            54.5
+          ],
+          [
+            -6.0,
+            57.5
+          ],
+          [
+            -4.5,
+            55.0
+          ],
+          [
+            -3.0,
+            53.5
+          ],
+          [
+            -4.5,
+            52.0
+          ],
+          [
+            1.0,
+            51.0
+          ],
+          [
+            -5.5,
+            50.0
+          ]
+        ]
+      }
+    ],
+    "indoor": false,
+    "planting": [
+      {
+        "id": "container",
+        "title": {
+          "en": "Container plant",
+          "de": "Containerpflanze"
+        },
+        "meanC": [
+          10.0,
+          22.0
+        ],
+        "depthM": 0.3
+      },
+      {
+        "id": "trunk",
+        "title": {
+          "en": "Set a rootless trunk",
+          "de": "Wurzellosen Stamm setzen"
+        },
+        "meanC": [
+          10.0,
+          20.0
+        ],
+        "depthM": 0.3,
+        "stages": [
+          "winter-rest",
+          "crosiers"
+        ]
+      }
+    ],
+    "calendar": [
+      {
+        "id": "winter-rest",
+        "title": {
+          "en": "Winter rest",
+          "de": "Winterruhe"
+        },
+        "description": {
+          "en": "Flat-spreading dark, somewhat dull green fronds 2-2.5 m with browned tips; a brown hairy knot of furled buds in the crown; skirt of dead fronds on the fibrous trunk.",
+          "de": "Flach ausgebreitete, dunkel- bis mattgrüne Wedel von 2-2,5 m mit braunen Spitzen; in der Mitte ein braun behaarter Knoten eingerollter Anlagen; Rock aus toten Wedeln am Faserstamm."
+        },
+        "all": [
+          {
+            "kind": "after",
+            "since": "old-fronds",
+            "days": 40
+          }
+        ]
+      },
+      {
+        "id": "crosiers",
+        "title": {
+          "en": "Crosiers",
+          "de": "Wedelschnecken"
+        },
+        "description": {
+          "en": "Thick brown-haired crosiers coiled like shepherds' crooks rise 20-60 cm from the centre above the old fronds.",
+          "de": "Dicke, braun behaarte, bischofsstabartig eingerollte Wedelschnecken erheben sich 20-60 cm aus der Mitte über die alten Wedel."
+        },
+        "all": [
+          {
+            "kind": "day-length",
+            "when": "above",
+            "hours": 11.5
+          },
+          {
+            "kind": "warmth",
+            "since": "winter-rest",
+            "baseC": 5.0,
+            "sumK": 430
+          }
+        ]
+      },
+      {
+        "id": "unfurling",
+        "title": {
+          "en": "Fronds unfurling",
+          "de": "Wedelentfaltung"
+        },
+        "description": {
+          "en": "Half-uncoiled, soft, bright light green fronds standing upright, tips still rolled.",
+          "de": "Halb entrollte, weiche, leuchtend hellgrüne Wedel stehen aufrecht, die Spitzen noch eingerollt."
+        },
+        "all": [
+          {
+            "kind": "warmth",
+            "since": "crosiers",
+            "baseC": 5.0,
+            "sumK": 250
+          }
+        ]
+      },
+      {
+        "id": "full-crown",
+        "title": {
+          "en": "Full crown",
+          "de": "Volle Krone"
+        },
+        "description": {
+          "en": "Dense arching umbrella of harsh dark green fronds 2-2.5 m, the newest still lighter; a few crosiers in the centre.",
+          "de": "Dichter, überhängender Schirm aus derben dunkelgrünen Wedeln von 2-2,5 m, die jüngsten noch heller; einzelne Schnecken in der Mitte."
+        },
+        "all": [
+          {
+            "kind": "warmth",
+            "since": "unfurling",
+            "baseC": 5.0,
+            "sumK": 500
+          }
+        ]
+      },
+      {
+        "id": "old-fronds",
+        "title": {
+          "en": "Ageing fronds",
+          "de": "Alternde Wedel"
+        },
+        "description": {
+          "en": "Brown spore clusters under the fertile fronds; the lowest fronds yellow, brown and fold down to the skirt.",
+          "de": "Braune Sporenhäufchen unter den fertilen Wedeln; die untersten Wedel vergilben, bräunen und klappen an den Stamm."
+        },
+        "all": [
+          {
+            "kind": "day-length",
+            "when": "below",
+            "hours": 11.0
+          },
+          {
+            "kind": "after",
+            "since": "full-crown",
+            "days": 45
+          }
+        ]
+      }
+    ],
+    "authored": "full-crown",
+    "steady": "full-crown",
+    "observations": [
+      {
+        "station": "london",
+        "stage": "crosiers",
+        "from": 60,
+        "to": 243,
+        "reference": "rhs-tree-fern"
+      },
+      {
+        "station": "sydney",
+        "stage": "crosiers",
+        "from": 244,
+        "to": 59,
+        "reference": "anbg-dicksonia"
+      },
+      {
+        "station": "london",
+        "stage": "unfurling",
+        "from": 60,
+        "to": 243,
+        "reference": "rhs-tree-fern"
+      }
+    ],
+    "source": "literature",
+    "estimates": [
+      "climate.hardinessC",
+      "climate.chillDays",
+      "climate.warmthK",
+      "climate.warmestMonthC",
+      "climate.precipitationMm",
+      "climate.limitC",
+      "site.light",
+      "site.moisture",
+      "site.soil",
+      "site.ph",
+      "site.elevationM",
+      "site.spacingM",
+      "site.notes",
+      "regions.british-isles",
+      "planting",
+      "calendar",
+      "climate.coldestMonthC"
+    ],
+    "references": [
+      {
+        "id": "rhs-tree-fern",
+        "citation": "Royal Horticultural Society: How to grow tree ferns, growing guide. Does not tolerate temperatures below -5 °C; the file's -6.7 °C is an estimate between this and USDA zones 7 to 10 of Plants For A Future. In growth from mid-spring to mid-summer; the window is the whole spring and summer.",
+        "url": "https://www.rhs.org.uk/plants/types/ferns/tree-ferns/growing-guide"
+      },
+      {
+        "id": "rhs-dicksonia",
+        "citation": "Royal Horticultural Society: Dicksonia antarctica, plant details.",
+        "url": "https://www.rhs.org.uk/plants/5794/i-dicksonia-antarctica-i/details"
+      },
+      {
+        "id": "anbg-dicksonia",
+        "citation": "Hicks M. (2003): Dicksonia antarctica, Growing Native Plants, Australian National Botanic Gardens. New fronds in spring and summer: the window is both whole seasons.",
+        "url": "https://anbg.gov.au/gnp/interns-2003/dicksonia-antarctica.html"
+      },
+      {
+        "id": "wp-dick",
+        "citation": "Wikipedia, Dicksonia antarctica",
+        "url": "https://en.wikipedia.org/wiki/Dicksonia_antarctica"
+      },
+      {
+        "id": "pfaf-dicksonia",
+        "citation": "Plants For A Future: Dicksonia antarctica. Hardiness: USDA zones 7 to 10.",
+        "url": "https://pfaf.org/user/Plant.aspx?LatinName=Dicksonia+antarctica"
+      }
+    ]
+  }
+}

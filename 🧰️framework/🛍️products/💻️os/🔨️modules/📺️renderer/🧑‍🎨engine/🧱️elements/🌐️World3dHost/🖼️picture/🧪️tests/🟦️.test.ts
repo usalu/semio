@@ -1,11 +1,15 @@
 import { expect, test } from "bun:test";
 import rows from "./🔣️.json";
-import { worldPictureSizeV1 } from "../🟦️.tsx";
+import { parseWorldPictureRequest, worldPictureSize } from "../🟦️.ts";
 
 for (const row of rows) test("picture dimensions " + row.request.id, () => {
-  expect(worldPictureSizeV1(row.request, row.view[0]!, row.view[1]!, 4096)).toEqual(row.expected);
+  const request = parseWorldPictureRequest({ pictureRequest: row.request });
+  expect(request).not.toBeNull();
+  expect(worldPictureSize(request!, row.view[0]!, row.view[1]!, 4096)).toEqual(row.expected);
 });
-test("rejects invalid and excessive dimensions", () => {
-  expect(() => worldPictureSizeV1({ id: 1, width: 0 }, 800, 600, 4096)).toThrow();
-  expect(() => worldPictureSizeV1({ id: 1, width: 5000 }, 800, 600, 4096)).toThrow();
+test("invalid dimensions fall back to the view and large dimensions fit the device", () => {
+  const invalid = parseWorldPictureRequest({ pictureRequest: { id: 1, width: 0 } })!;
+  const large = parseWorldPictureRequest({ pictureRequest: { id: 2, width: 5000 } })!;
+  expect(worldPictureSize(invalid, 800, 600, 4096)).toEqual([800, 600]);
+  expect(worldPictureSize(large, 800, 600, 4096)).toEqual([4096, 3072]);
 });

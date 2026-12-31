@@ -1,0 +1,682 @@
+[
+ {
+  "machine": "g1-m15",
+  "at": "29. 22:39:19",
+  "path": "Cargo.lock",
+  "sent": "2c9dd458e69d20356085e9d949c6016f33e96540fb44a7f31ab63f58f384a46a",
+  "replaced": "9ec839716a9369d5396717bd3a98b6f45bfd8da080c678e9caa46573258ccdac",
+  "replaced_by_origin": "g1-m15",
+  "kind": "old version again",
+  "now": "changed since by g1-server 30. 07:53:18"
+ },
+ {
+  "machine": "g1-m15",
+  "at": "30. 03:48:04",
+  "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️06/ENERGY-PLUGIN-END-TO-END/central-air-raw-admission.py",
+  "sent": "115118dcdc247a605ee6ea4a238d4b20435fafc67c4815875d91dd0136b76397",
+  "replaced": "8a5cf857cd3ff8fe34402f679deabf065a80819119946386dbe7dbd41c3c3000",
+  "replaced_by_origin": "g1-server",
+  "kind": "over another text",
+  "now": "STILL the sent text"
+ },
+ {
+  "machine": "g1-m15",
+  "at": "30. 03:48:05",
+  "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️06/ENERGY-PLUGIN-END-TO-END/upgrade-idf-oracle.py",
+  "sent": "853fa733198ef40addc3c7052e54cf4a199753700d38bb28d085cecfe08f11f0",
+  "replaced": "a325088a28a276dcdfed54f6ea4cf5d71f54fd017cd59d62c0a4d2fc30f7ce80",
+  "replaced_by_origin": "g1-server",
+  "kind": "over another text",
+  "now": "STILL the sent text"
+ },
+ {
+  "machine": "g1-m15",
+  "at": "30. 03:48:07",
+  "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️26/GET-BIM-PLUGIN-WORKING-END-TO-END/bim-wall-preview.test.ts",
+  "sent": "91959b95bd28c64a9f13b28291ea2d23ba2b0c6005a0e46b3c261a6be5dae34d",
+  "replaced": "6c96871405eea239e0c6b9e8b908af2b401c8caf0a5d75f2a8c14d58140949e3",
+  "replaced_by_origin": "g1-server",
+  "kind": "over another text",
+  "now": "STILL the sent text"
+ },
+ {
+  "machine": "g1-m15",
+  "at": "30. 03:48:07",
+  "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️26/GET-BIM-PLUGIN-WORKING-END-TO-END/bim-wall-preview.ts",
+  "sent": "8a692db42f0e557423989857f3a0316d43206b8235b57ef70577002f840a66cd",
+  "replaced": "585aa36ceb9adf1eac635a4714ffd733502a9c64deed773dff818dbec64c51cf",
+  "replaced_by_origin": "g1-server",
+  "kind": "over another text",
+  "now": "STILL the sent text"
+ },
+ {
+  "machine": "g1-m15",
+  "at": "30. 03:48:08",
+  "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️26/GET-BIM-PLUGIN-WORKING-END-TO-END/release-invocation-audit-0118.md",
+  "sent": "c098f09f5e885a3b89edacd11afb0fd4978bd732325ec229a227635fccd2951b",
+  "replaced": "27f4509f9e50e57d8092d149d494a324839c224fe6b25d5136815d060e72438f",
+  "replaced_by_origin": "g1-server",
+  "kind": "over another text",
+  "now": "STILL the sent text"
+ },
+ {
+  "machine": "g1-m15",
+  "at": "30. 03:48:09",
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🌐️browser-store/🗄️indexed-db/🟦️.ts",
+  "sent": "be6622f30903185d5d4084a93bbbf16a333b58f49ea875e2de9cdd05f7c610ae",
+  "replaced": "e6611dc21963922d52b20ef89d969473d59649482c0a414bd267f3064e49668a",
+  "replaced_by_origin": "g1-m16",
+  "kind": "over another text",
+  "now": "changed since by g1-server 30. 04:06:54"
+ },
+ {
+  "machine": "g1-m15",
+  "at": "30. 03:48:45",
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🌐️browser-store/🛟️backup/🟦️.ts",
+  "sent": "661d1e5e5f5ebbd9b82bd93a8e4d494c13d2d96381894e41153f34427525e7f5",
+  "replaced": "668737eaea7bb7240c9593d9acfdbb122db7aeaaa94cec5fe93d96ca5aceb59c",
+  "replaced_by_origin": "g1-server",
+  "kind": "over another text",
+  "now": "STILL the sent text"
+ },
+ {
+  "machine": "g1-m15",
+  "at": "30. 03:48:46",
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🍔️MenuBar/🟦️.tsx",
+  "sent": "d74fa027463f798469027986017c2f68d1404d1fafcd7a75e2422861bba49f69",
+  "replaced": "4b577fb8d46462e1e27a2685bacb0f1a77b38a14dbc0936d39d0ad17ed0a1d00",
+  "replaced_by_origin": "g1-m10",
+  "kind": "over another text",
+  "now": "changed since by g1-server 30. 03:51:56"
+ },
+ {
+  "machine": "g1-m15",
+  "at": "30. 03:49:22",
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🍔️MenuBar/🧪️tests/📄️folded-document/keyboard-owners.json",
+  "sent": "3e43b4b71c59ffc7e2ad7fdefa6ef62c24440cb0a1977c7a3b41cab64646728e",
+  "replaced": "7d71887041e3ca43efe52234e66e7e65f031749344740fa9f92098e7e4a2731e",
+  "replaced_by_origin": "g1-m10",
+  "kind": "over another text",
+  "now": "the replaced text is back"
+ },
+ {
+  "machine": "g1-m03",
+  "at": "30. 04:58:43",
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🐚️plugin-bridge/🔌️plugin-module-loader/📞️extension-and-request-actors/🟦️.ts",
+  "sent": "f005aeca14cc3751e8a9580a64aabaeed1fbf14d9743f9cbe4de4a3499bd9d50",
+  "replaced": "90fe1eb9065fc426e255f33f989bc9f5176bd047846e8b13a7e6996ea7179671",
+  "replaced_by_origin": "g1-m16",
+  "kind": "over another text",
+  "now": "changed since by g1-m21 30. 07:01:39"
+ },
+ {
+  "machine": "g1-m03",
+  "at": "30. 05:08:44",
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧵️request-activation/🟦️.ts",
+  "sent": "bdbc02272025ab98ca7828bfc1d749a82f20ca659d6376288ba307f2bb866d7b",
+  "replaced": "c11a4a3b9c27a58f2f95a967b8b266099794852372b9c14a80d96e1e24e534e0",
+  "replaced_by_origin": "g1-m16",
+  "kind": "over another text",
+  "now": "changed since by g1-m16 30. 17:23:26"
+ },
+ {
+  "machine": "g1-m15",
+  "at": "30. 05:20:52",
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/📦️distribution/🗜️packed/📥️loader/🟦️.ts",
+  "sent": "7ab7442d462960069f31276208633e7e168cfff810a23aa61db48f413a9b0647",
+  "replaced": "5681d8cd381d1b0648943b4ce1b08aedbd90655fb54c7aa330cdaf32b993bd1d",
+  "replaced_by_origin": "g1-m03",
+  "kind": "over another text",
+  "now": "STILL the sent text"
+ },
+ {
+  "machine": "g1-m15",
+  "at": "30. 05:20:53",
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/📦️distribution/🗜️packed/🧪️tests/🟦️.ts",
+  "sent": "ead5ac4f04f6aa8955623097d26a018f55815bb811abb8f8ccc8b666a9a557e1",
+  "replaced": "481139fe3c7dbee3144b6ce49320e077445b63fa7bc5f92540c2ac95aa1045ec",
+  "replaced_by_origin": "g1-m03",
+  "kind": "over another text",
+  "now": "STILL the sent text"
+ },
+ {
+  "machine": "g1-m03",
+  "at": "30. 05:26:08",
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/📦️distribution/🗜️packed/🔁️deferred/🟦️.ts",
+  "sent": "7bd06953f6c71b3c624840ddda75868b26180541bd169662b270e33f7dd16ac0",
+  "replaced": "69f4cd5a2479f9befde8d82c79f7ee8090635dbecc8e559f2b003d484e89892f",
+  "replaced_by_origin": "g1-m15",
+  "kind": "over another text",
+  "now": "changed since by g1-m18 30. 05:58:10"
+ },
+ {
+  "machine": "g1-m15",
+  "at": "30. 05:27:25",
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/⚛️react/🧪️tests/🎚️config/🟦️.ts",
+  "sent": "34225b800ea030b10f8e9241f4ddfd88677b30fbaf55a9a647e59a41be4ee27e",
+  "replaced": "6b023606fa16d5867f020d61edb07ecf762e6ba0eaa5022780801580c9134444",
+  "replaced_by_origin": "g1-m16",
+  "kind": "over another text",
+  "now": "changed since by g1-m21 30. 20:28:32"
+ },
+ {
+  "machine": "g1-m15",
+  "at": "30. 06:54:49",
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/⚛️react/🧪️tests/🎚️config/🟦️.ts",
+  "sent": "2ca0e6e966d943c5eecb21aeca944ff4a6204656fcb8e6f8e6df083dbc78598e",
+  "replaced": "74f7b767497e19bcf1f77c5a8fc4e95362ddcaa6fbde660707b2c236e4c89e64",
+  "replaced_by_origin": "g1-m16",
+  "kind": "over another text",
+  "now": "changed since by g1-m21 30. 20:28:32"
+ },
+ {
+  "machine": "g1-m03",
+  "at": "30. 07:07:55",
+  "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🧪️tests/🗂️grid-scroll/🟦️.tsx",
+  "sent": "f4022b12f28b9d9277f25ba855980d8f96eced4ac21a40b9627e79c0e06816c2",
+  "replaced": "0e08c46a2423ae9930945823080bba82983f395eeec2f993656041bb67c6d5d7",
+  "replaced_by_origin": "g1-m03",
+  "kind": "old version again",
+  "now": "STILL the sent text"
+ },
+ {
+  "machine": "g1-m15",
+  "at": "30. 07:39:01",
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📚️DocumentLibrary/🪝️shell/🟦️.tsx",
+  "sent": "fe3bb10a4219abc76682d9a6f6d8e5126779e9bb138c17944e0bb77a85950fa2",
+  "replaced": "f789a73de2cef9690fb04e019e66dda2994a06d5edd914dc36f86f019eda0649",
+  "replaced_by_origin": "g1-m10",
+  "kind": "over another text",
+  "now": "changed since by g1-m10 30. 20:35:11"
+ },
+ {
+  "machine": "g1-m03",
+  "at": "30. 07:51:25",
+  "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/small-leaved-lime/🍂️season/🔣️.json",
+  "sent": "fd150694e5285ff5b2c130618a5948999667e56bea27b6994e6cd9db8410eabe",
+  "replaced": "98087ca1b85af7be103e89c446c1c0f79ed9eb945b662a078ec04152139fa3e4",
+  "replaced_by_origin": "g1-m03",
+  "kind": "old version again",
+  "now": "changed since by g1-m03 31. 00:14:44"
+ },
+ {
+  "machine": "g1-m03",
+  "at": "30. 07:52:47",
+  "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️30/PLANT-STAFFAGE-THROUGH-THE-SEASONS-WITH-HABITAT-AND-WEATHER-CONTROLS/scripts/m03/small-leaved-lime.ts",
+  "sent": "79510e560fc31623456afd54b9a39c3dc3d3bc4606277c4eb3c8a96f806b66f7",
+  "replaced": "baadb00f94c121796a3375accf1aba9ed6c8fa96b8bb8cb917829d1c7b97bc5b",
+  "replaced_by_origin": "g1-m03",
+  "kind": "old version again",
+  "now": "changed since by g1-m03 31. 00:34:40"
+ },
+ {
+  "machine": "g1-m03",
+  "at": "30. 08:22:15",
+  "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️01/PROCESS-END-TO-END/workshop-recovery-acceptance.md",
+  "sent": "085f0e6bc99fd08553ad0cf3d4fc7b7f830abbf6bd6a46ff036a987013df3dbc",
+  "replaced": "9e8d6b2409598dfebfa32bf6d6c8ada9ca691d0466e8378317f23ce7226c3839",
+  "replaced_by_origin": "g1-server",
+  "kind": "over another text",
+  "now": "STILL the sent text"
+ },
+ {
+  "machine": "g1-m03",
+  "at": "30. 08:22:17",
+  "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️10/SINGLE-FAMILY-HOUSES-STAFFAGE-CATEGORY/REGIONAL-RELIEF.md",
+  "sent": "6d27c97f304507b4eecb56d3a8a6d0d9de65d1e9493e9e8ad087455fd06f877a",
+  "replaced": "e7970ba4e8344c03d44d11f5bb932558b94d9f9f2e134738a5b9ec7c2993375f",
+  "replaced_by_origin": "g1-server",
+  "kind": "over another text",
+  "now": "STILL the sent text"
+ },
+ {
+  "machine": "g1-m03",
+  "at": "30. 08:22:17",
+  "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️10/SINGLE-FAMILY-HOUSES-STAFFAGE-CATEGORY/SITE-CONTEXT.md",
+  "sent": "4b3fa057f3511560633a41063788f66c34e7377dfe5b5a4341a3255a59cca501",
+  "replaced": "0bde868f43f22614b260dc7651ee85461b019ca70b4951d8653daee2b9ec0412",
+  "replaced_by_origin": "g1-server",
+  "kind": "over another text",
+  "now": "changed since by g1-m03 30. 08:28:32"
+ },
+ {
+  "machine": "g1-m03",
+  "at": "30. 08:22:18",
+  "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️10/SINGLE-FAMILY-HOUSES-STAFFAGE-CATEGORY/calendar-check.cjs",
+  "sent": "09e35dd17992e579c728e8a2c977be2eb5311824d6640adf989d905121351026",
+  "replaced": "be724ad03d22ed9d7fb0aba68d510542b9e72a08f2d23fe9f0957ec020beae4c",
+  "replaced_by_origin": "g1-server",
+  "kind": "over another text",
+  "now": "STILL the sent text"
+ },
+ {
+  "machine": "g1-m03",
+  "at": "30. 08:22:19",
+  "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️10/SINGLE-FAMILY-HOUSES-STAFFAGE-CATEGORY/context-ground.test.ts",
+  "sent": "0800a0820ad915eb789de4bff569914b2468c50b60cd72bf2958239bd6069952",
+  "replaced": "e586c384608ff399d4e03ba522272426bb1c14c0b7f1f7b5a5bb33ae191c1c87",
+  "replaced_by_origin": "g1-server",
+  "kind": "over another text",
+  "now": "changed since by g1-m03 30. 08:56:45"
+ },
+ {
+  "machine": "g1-m03",
+  "at": "30. 08:22:20",
+  "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️10/SINGLE-FAMILY-HOUSES-STAFFAGE-CATEGORY/context-model.md",
+  "sent": "4a048489072671c31ae62753f0a6e0ccf724b42fd562cd42abc10d5e09264413",
+  "replaced": "78e859680ca2909d4d833f9a8365ac6fa573d4961d481de63d934ebbec769b2e",
+  "replaced_by_origin": "g1-server",
+  "kind": "over another text",
+  "now": "STILL the sent text"
+ },
+ {
+  "machine": "g1-m03",
+  "at": "30. 08:22:22",
+  "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️10/SINGLE-FAMILY-HOUSES-STAFFAGE-CATEGORY/context-preview.ts",
+  "sent": "9bdcc7832c92beb70e091f96c59628fa45abd66d97b7a0fc5bb595417950c77c",
+  "replaced": "776516e50c45027488261a26309808e0ffb6d690943d8178bd6a59a64886402c",
+  "replaced_by_origin": "g1-server",
+  "kind": "over another text",
+  "now": "changed since by g1-m03 30. 09:16:28"
+ },
+ {
+  "machine": "g1-m03",
+  "at": "30. 08:22:23",
+  "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️10/SINGLE-FAMILY-HOUSES-STAFFAGE-CATEGORY/context-visual-audit.md",
+  "sent": "493394de89a42470b16b23558d2a8851793bf521ee0a3f0018b9da173abce233",
+  "replaced": "b1ed1ac10ef50ecb6830ba10205a0f220fcb04e767d46a9ebe349960d5500a4f",
+  "replaced_by_origin": "g1-server",
+  "kind": "over another text",
+  "now": "STILL the sent text"
+ },
+ {
+  "machine": "g1-m03",
+  "at": "30. 08:22:24",
+  "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️10/SINGLE-FAMILY-HOUSES-STAFFAGE-CATEGORY/context.test.ts",
+  "sent": "4ae0db192fb1cc65016c74338f9843c4084bf8dcfafb492ccadc7eb9f0fcd118",
+  "replaced": "1a2baa1d271eb8c7a1b99a8eb5377bc1e2221a81379358401542db15a4356b7d",
+  "replaced_by_origin": "g1-server",
+  "kind": "over another text",
+  "now": "STILL the sent text"
+ },
+ {
+  "machine": "g1-m15",
+  "at": "30. 09:34:15",
+  "path": "🧰️framework/🔨️modules/🧊️3d/📐️brep/📸️representation/🕸️topology/🧬️schema/solid-exchange/topology.cjs",
+  "sent": "c806d7dc8c720f3e5e7b32ce04a79f6647b653dde0b8ce9b40083ac112529e37",
+  "replaced": "ddb98773e15ce746e94b7b8f14e7bacb5306c8dcd9b2834e5a976161e5d6364b",
+  "replaced_by_origin": "g1-m10",
+  "kind": "over another text",
+  "now": "STILL the sent text"
+ },
+ {
+  "machine": "g1-m15",
+  "at": "30. 09:34:15",
+  "path": "🧰️framework/🔨️modules/🧊️3d/📐️brep/📸️representation/🕸️topology/🧬️schema/solid-exchange/topology.d.cts",
+  "sent": "9d6049c09c10c83944bc444c6f39b9040f788b7c9f76267a80eb0b8821b81908",
+  "replaced": "23bbbfe529dd929ca02643370628da06c67d0239537594cf9aeaaba9052d4569",
+  "replaced_by_origin": "g1-m10",
+  "kind": "over another text",
+  "now": "changed since by g1-server 30. 09:34:34"
+ },
+ {
+  "machine": "g1-m15",
+  "at": "30. 09:48:23",
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🖼️canvas-footer/🔸️canvas/🟦️.tsx",
+  "sent": "d0090d9f129185db727ce417ac65f2f2c2faf9212e9cdda97f0bbe5775d40003",
+  "replaced": "5c4ebaff13104e3c68273810fe6411169959eb9e4b5170d97405b951d861b458",
+  "replaced_by_origin": "g1-m21",
+  "kind": "over another text",
+  "now": "STILL the sent text"
+ },
+ {
+  "machine": "g1-m15",
+  "at": "30. 10:34:11",
+  "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️06/ENERGY-PLUGIN-END-TO-END/production-readiness-current.md",
+  "sent": "01a6ccea1f5a4e0dacd112f1e0ef6b5d691c20d1329a2a42b6e36d03e435910a",
+  "replaced": "6040be8fb1b6d3d5816e53aed74e23e49360a29f4a06f8e9d9f13d83334ac7ec",
+  "replaced_by_origin": "g1-server",
+  "kind": "over another text",
+  "now": "changed since by g1-m15 30. 20:52:08"
+ },
+ {
+  "machine": "g1-m15",
+  "at": "30. 10:34:13",
+  "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️06/ENERGY-PLUGIN-END-TO-END/renderer-activation-reconcile.md",
+  "sent": "0c205049ef68adcc27bae35b9602da5f08a63510f56c56b67a0f29b9d1b6bf4b",
+  "replaced": "2d3d9f236cf90c7b7c650923858b7a468d01055ff46e45b94b904cb1ef0a685f",
+  "replaced_by_origin": "g1-server",
+  "kind": "over another text",
+  "now": "STILL the sent text"
+ },
+ {
+  "machine": "g1-m15",
+  "at": "30. 10:37:50",
+  "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️26/GET-BIM-PLUGIN-WORKING-END-TO-END/bim-draft-armed-view.test.ts",
+  "sent": "d98a61fd40054f4f23af759315f0dc31ba6a76b8b6be91623c1a03398212d4de",
+  "replaced": "b9b811b8e24aeddd6a43683a2371ae0e09e0d0660b9f0651c29fcc6bc9e53d98",
+  "replaced_by_origin": "g1-server",
+  "kind": "over another text",
+  "now": "STILL the sent text"
+ },
+ {
+  "machine": "g1-m15",
+  "at": "30. 10:38:23",
+  "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️26/GET-BIM-PLUGIN-WORKING-END-TO-END/bim-materialize-sheet-draft.mjs",
+  "sent": "d7f1c0d67f6e134768579b9a34da605cfff5587e5049cd12e899f96a60ff94f9",
+  "replaced": "5629480c140abde039647cb46e840e6bbc60a90e998a1c71bf67ed9e533c4bb4",
+  "replaced_by_origin": "g1-server",
+  "kind": "over another text",
+  "now": "changed since by g1-m15 30. 17:27:17"
+ },
+ {
+  "machine": "g1-m03",
+  "at": "30. 10:38:40",
+  "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️30/PLANT-STAFFAGE-THROUGH-THE-SEASONS-WITH-HABITAT-AND-WEATHER-CONTROLS/scripts/m06/black-locust.ts",
+  "sent": "d0f89fba7c57d7a3835946c511d45e79ac77a9280f004429529f9200fb650b94",
+  "replaced": "8b60173dec76cfe0ee531bc31764b1aec67eb89906b1014bc473388023087f7e",
+  "replaced_by_origin": "g1-m03",
+  "kind": "old version again",
+  "now": "changed since by g1-m03 30. 20:04:37"
+ },
+ {
+  "machine": "g1-m15",
+  "at": "30. 10:39:08",
+  "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️26/GET-BIM-PLUGIN-WORKING-END-TO-END/bim-sheet-subwindow-dispatch.test.ts",
+  "sent": "6365c0ad3417d637cc52d4cb91930e47934cee253c64dc8a4e63863e66736afb",
+  "replaced": "9030db74348ecc401459f0eb9327d3e442dc33f09c7d29604cccaec9c1764095",
+  "replaced_by_origin": "g1-server",
+  "kind": "over another text",
+  "now": "STILL the sent text"
+ },
+ {
+  "machine": "g1-m15",
+  "at": "30. 10:39:09",
+  "path": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🖼️viewports/🧪️tests/🔬️unit/🧫️ceiling-preview.json",
+  "sent": "9c15ba3174aed8d6e36f2a84caea9396e54931146f296eb0e4069314a0dd23cf",
+  "replaced": "8473ae2b72758ec1f8d5febfd671bdc061a469d88060dd35ff87ba10e5d17a5a",
+  "replaced_by_origin": "g1-server",
+  "kind": "over another text",
+  "now": "STILL the sent text"
+ },
+ {
+  "machine": "g1-m15",
+  "at": "30. 10:39:10",
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧵️request-activation/🟦️.ts",
+  "sent": "58582251f79f028b788172422c89453d57b119cbe6b5e3103c8be37edb33c922",
+  "replaced": "661a685584ccaa62f274445738bac1d1b3a715a5f2a1f98930a1574c21af6b90",
+  "replaced_by_origin": "g1-m16",
+  "kind": "over another text",
+  "now": "changed since by g1-m16 30. 17:23:26"
+ },
+ {
+  "machine": "g1-m03",
+  "at": "30. 10:39:16",
+  "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/black-locust/🍂️season/🔣️.json",
+  "sent": "80a37e7196899ee2e27f7dde695336c8485f5d9d32ce7d57344db8043dc0513b",
+  "replaced": "295655f21521ba5beeea0258eb27af351cb2088d91eee43276672813c1523324",
+  "replaced_by_origin": "g1-m03",
+  "kind": "old version again",
+  "now": "changed since by g1-m03 30. 22:37:10"
+ },
+ {
+  "machine": "g1-m15",
+  "at": "30. 10:39:51",
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧵️request-activation/🧪️tests/🟦️.test.ts",
+  "sent": "038d950979e80bd2ff0f1634b1d3649a88a79701ed056a1f5b9a6b9ed9478b67",
+  "replaced": "d10f7dc7e3083482f85d10933ae73a572bdd3a7f76d4ad342c29b87f9cdcd59e",
+  "replaced_by_origin": "g1-m16",
+  "kind": "over another text",
+  "now": "changed since by g1-m10 30. 23:49:23"
+ },
+ {
+  "machine": "g1-m03",
+  "at": "30. 12:51:00",
+  "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️30/PLANT-STAFFAGE-THROUGH-THE-SEASONS-WITH-HABITAT-AND-WEATHER-CONTROLS/scripts/black-alder.ts",
+  "sent": "afb995fbadd8336cfda6ff11011117cd9ecf99c586447e727fe28ee5133d70c5",
+  "replaced": "2de2fc3707984517e90f0eddd3ebc09ed442692e4acdae808b5f0dad73d46d75",
+  "replaced_by_origin": "g1-server",
+  "kind": "over another text",
+  "now": "changed since by g1-m03 30. 22:06:01"
+ },
+ {
+  "machine": "g1-m03",
+  "at": "30. 12:51:04",
+  "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️30/PLANT-STAFFAGE-THROUGH-THE-SEASONS-WITH-HABITAT-AND-WEATHER-CONTROLS/scripts/lombardy-poplar.ts",
+  "sent": "5ec454019e3107dea42d561c470815b185dc8c26943568a52ccf67d851b7bee8",
+  "replaced": "323cdd6d9b37b3b0a7d224f0072f70ed7464752f338a8120c3be63d6cc48a228",
+  "replaced_by_origin": "g1-server",
+  "kind": "over another text",
+  "now": "STILL the sent text"
+ },
+ {
+  "machine": "g1-m03",
+  "at": "30. 12:57:37",
+  "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️30/PLANT-STAFFAGE-THROUGH-THE-SEASONS-WITH-HABITAT-AND-WEATHER-CONTROLS/scripts/weeping-willow.ts",
+  "sent": "ba003873897e2e5786eeca7c1fa19552121cb390fdcafe949a830b83e54b28e1",
+  "replaced": "3112d147480a64511a113de8ef6c9f5b9e5bbf6e3fc94222cb482fcb616fbb00",
+  "replaced_by_origin": "g1-server",
+  "kind": "over another text",
+  "now": "changed since by g1-m03 30. 21:34:21"
+ },
+ {
+  "machine": "g1-m15",
+  "at": "30. 13:26:06",
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🔌️extension-runtime/🟦️.ts",
+  "sent": "e434961b961ceeaf3157a179102c0cb3260ea238fcc2c7e929f39d372789a5d8",
+  "replaced": "9dfdf8a80e067fe2f58523c0b37d7edf0cb8c616791d21a491701555e19cccf0",
+  "replaced_by_origin": "g1-m16",
+  "kind": "over another text",
+  "now": "changed since by g1-m16 30. 17:22:08"
+ },
+ {
+  "machine": "g1-m15",
+  "at": "30. 13:26:45",
+  "path": "🧰️framework/🔨️modules/🖱️ui/🎯️targets/⚛️react/🔌️host-ports/📦️model-cache/🟦️.ts",
+  "sent": "746aa92069508a09c8eee44e3160289f1224c954bbe9cf33d33b68e6ae2941db",
+  "replaced": "4f13a6ae34ed679b9c47d6046ae00afca1524a17b1ef96b2b9cb7f036aa88737",
+  "replaced_by_origin": "g1-m16",
+  "kind": "over another text",
+  "now": "changed since by g1-m16 30. 17:19:00"
+ },
+ {
+  "machine": "g1-m15",
+  "at": "30. 13:26:51",
+  "path": "🧰️framework/🔨️modules/🖱️ui/🎯️targets/⚛️react/🔌️host-ports/📦️model-cache/🧊️estimate/🟦️.ts",
+  "sent": "40cbf0411a34a88ed2b6a178d28257f6353fa5d5c101e80600d1bf8c8c2ab1cd",
+  "replaced": "c52a442b8f1e09f7321cfca86df54df04bb7a99856d91754322a399e864a2e5f",
+  "replaced_by_origin": "g1-m16",
+  "kind": "over another text",
+  "now": "changed since by g1-m16 30. 17:19:01"
+ },
+ {
+  "machine": "g1-m15",
+  "at": "30. 13:26:52",
+  "path": "🧰️framework/🔨️modules/🖱️ui/🎯️targets/⚛️react/🔌️host-ports/🧊️scene-objects/🟦️.ts",
+  "sent": "620eadba1e99093afa4ae0def0214fa0c4bd39901547d96afeab90afa463132a",
+  "replaced": "089d5a3a66ee74d49dedfcd42a9127104e8fbb0fe89aa812dbb94a6d859df38a",
+  "replaced_by_origin": "g1-m21",
+  "kind": "over another text",
+  "now": "changed since by g1-m21 30. 19:45:44"
+ },
+ {
+  "machine": "g1-m15",
+  "at": "30. 13:39:27",
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/📦️distribution/🗜️packed/🧪️tests/🪟️notice/🟦️.test.ts",
+  "sent": "65841bbf435718b2efc30b57d79a0ac95e2bc0786175322286de1445f83fbe73",
+  "replaced": "cf3cda232193511f2cd64e61c7d0e19a4bab8603ebb8f71937f5f95ad5242efe",
+  "replaced_by_origin": "g1-m03",
+  "kind": "over another text",
+  "now": "STILL the sent text"
+ },
+ {
+  "machine": "g1-m03",
+  "at": "30. 15:43:38",
+  "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️30/PLANT-STAFFAGE-THROUGH-THE-SEASONS-WITH-HABITAT-AND-WEATHER-CONTROLS/scripts/m08/common-lilac.ts",
+  "sent": "cec0773d089403524eb5be2899490a595a981cf7bba53fee9313abc881bfc967",
+  "replaced": "f9e6744679a1649dd9ec5715addfb1e062a65733c467122ed1f4a51571d75ad1",
+  "replaced_by_origin": "g1-m03",
+  "kind": "old version again",
+  "now": "changed since by g1-m03 30. 18:03:02"
+ },
+ {
+  "machine": "g1-m03",
+  "at": "30. 15:43:38",
+  "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️30/PLANT-STAFFAGE-THROUGH-THE-SEASONS-WITH-HABITAT-AND-WEATHER-CONTROLS/scripts/m08/hydrangea.ts",
+  "sent": "7bd195367dc27c845694b7789998aae3c6234edcaab1241d68352af26b0e3ef6",
+  "replaced": "74768f9b509624ca3d72ee58980e805a7e8f7657dec2a1d933d16b3bf56379cf",
+  "replaced_by_origin": "g1-m03",
+  "kind": "old version again",
+  "now": "changed since by g1-m03 31. 00:34:41"
+ },
+ {
+  "machine": "g1-m03",
+  "at": "30. 15:43:38",
+  "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️30/PLANT-STAFFAGE-THROUGH-THE-SEASONS-WITH-HABITAT-AND-WEATHER-CONTROLS/scripts/m08/shrub-rose.ts",
+  "sent": "7f8ae63ba043b0f2b26c50f8e8de23e132a453c6053db322a80f0ff5e28d389c",
+  "replaced": "98e0267e1d2a8aa21de44cdb718e0692193b6f369b331d1f93289e29a6833619",
+  "replaced_by_origin": "g1-m03",
+  "kind": "old version again",
+  "now": "changed since by g1-m03 30. 21:23:47"
+ },
+ {
+  "machine": "g1-m03",
+  "at": "30. 15:44:51",
+  "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/common-lilac/🍂️season/🔣️.json",
+  "sent": "a39cfc67f752124533d6d63fd48c0ab5931a2d020c0a07ad7b6f3de840b048c9",
+  "replaced": "5fe99509e63bc9d5a801c27a2973bfa6585e258eae6938333c0fc4d5a3f2c970",
+  "replaced_by_origin": "g1-m03",
+  "kind": "old version again",
+  "now": "changed since by g1-m03 30. 23:00:20"
+ },
+ {
+  "machine": "g1-m03",
+  "at": "30. 15:44:56",
+  "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/hydrangea/🍂️season/🔣️.json",
+  "sent": "6be17798bd25de14c3c9157fcd67724afb5d9c8387d674dfe73e23b5b46c006e",
+  "replaced": "bef64aee444d24430266d952799413469c69061e1ef42309fe9ad698eee7a543",
+  "replaced_by_origin": "g1-m03",
+  "kind": "old version again",
+  "now": "changed since by g1-m03 31. 00:30:58"
+ },
+ {
+  "machine": "g1-m03",
+  "at": "30. 15:45:07",
+  "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/shrub-rose/🍂️season/🔣️.json",
+  "sent": "0510010427de73fbeabd3756e2995d20d53c97d66749e91f0d2c57737b5b86da",
+  "replaced": "74ce74e7c9c41dd77ae5bffc58c301c68b8c55b471ab0bc6d0308b6f55345a87",
+  "replaced_by_origin": "g1-m03",
+  "kind": "old version again",
+  "now": "changed since by g1-m03 30. 22:39:48"
+ },
+ {
+  "machine": "g1-m15",
+  "at": "30. 17:21:35",
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📚️DocumentLibrary/🧱️storage-limit/🔣️.json",
+  "sent": "b499f535b66b17720ea341fda5ea40d88f76b75ca2720e6dfae936ac3ef3a816",
+  "replaced": "48d33f653025396fd4f7d7fe43e67681f806889995eee667d26343e3ebfa0a13",
+  "replaced_by_origin": "g1-m21",
+  "kind": "old version again",
+  "now": "STILL the sent text"
+ },
+ {
+  "machine": "g1-m03",
+  "at": "30. 17:29:04",
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🗣️dsl/✨️derive/🗂️schema-document-index/🧰️framework/🔨️modules/🏃️process.json",
+  "sent": "0ada1b6c9228db67bada2ac9ac81e9f7b1070c6f7a086eaab1365c95fb52cbea",
+  "replaced": "cd356e4b5a841b2e219a07d2a812dd35f3757534aae12eab9ccd3f33e65747fe",
+  "replaced_by_origin": "g1-m21",
+  "kind": "old version again",
+  "now": "the replaced text is back"
+ },
+ {
+  "machine": "g1-m03",
+  "at": "30. 18:09:12",
+  "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️30/PLANT-STAFFAGE-THROUGH-THE-SEASONS-WITH-HABITAT-AND-WEATHER-CONTROLS/scripts/m08/hydrangea.ts",
+  "sent": "74768f9b509624ca3d72ee58980e805a7e8f7657dec2a1d933d16b3bf56379cf",
+  "replaced": "7bd195367dc27c845694b7789998aae3c6234edcaab1241d68352af26b0e3ef6",
+  "replaced_by_origin": "g1-m03",
+  "kind": "old version again",
+  "now": "changed since by g1-m03 31. 00:34:41"
+ },
+ {
+  "machine": "g1-m03",
+  "at": "30. 18:28:52",
+  "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/hawthorn/🔣️.json",
+  "sent": "8d8748441c327d9dd4a199774a74a788d7214a9f0980bf2025747fd17b8b27a6",
+  "replaced": "510693449050369aef251905d2b14a9d5e2c55fb8abd35c7f221963554b37473",
+  "replaced_by_origin": "g1-m01",
+  "kind": "over another text",
+  "now": "changed since by g1-m03 31. 00:26:23"
+ },
+ {
+  "machine": "g1-m03",
+  "at": "30. 18:36:59",
+  "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/honey-locust/🔣️.json",
+  "sent": "9dcf487a3e6957817b326971f1d35851155a2008acd60910b473ed1655be8328",
+  "replaced": "f32723005b153fea0e3a93916e80f4998a11472c550b5ec38eb92abb16ed43b9",
+  "replaced_by_origin": "g1-m01",
+  "kind": "over another text",
+  "now": "STILL the sent text"
+ },
+ {
+  "machine": "g1-m03",
+  "at": "30. 18:55:52",
+  "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/rowan/🔣️.json",
+  "sent": "4d8bf91f0ecc4bacbf31c14ce67846b375f0227060536706acdd51bcbdfecb35",
+  "replaced": "2a0f6ff51f8dc82a7db6147a01485c8e2c4df3ce72162aed5036cc4e661d373a",
+  "replaced_by_origin": "g1-m01",
+  "kind": "over another text",
+  "now": "changed since by g1-m03 30. 20:48:58"
+ },
+ {
+  "machine": "g1-m03",
+  "at": "30. 19:03:04",
+  "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️10/SINGLE-FAMILY-HOUSES-STAFFAGE-CATEGORY/prototype-browser.test.ts",
+  "sent": "845fba28209f2d5cc5e1758eae9bce139dadeaffb9202c3bae312b478d6efdd7",
+  "replaced": "167c34bb7c38ae3c0b12b591c716028f3d508ddf73bbd7e5591913d825ee3e06",
+  "replaced_by_origin": "g1-m03",
+  "kind": "old version again",
+  "now": "STILL the sent text"
+ },
+ {
+  "machine": "g1-m03",
+  "at": "30. 19:07:24",
+  "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️30/PLANT-STAFFAGE-THROUGH-THE-SEASONS-WITH-HABITAT-AND-WEATHER-CONTROLS/scripts/m03/hornbeam-hedge.ts",
+  "sent": "eadaa7be2882780b4275ff858656213e3a234e58995ab7f73ba39591c6778f63",
+  "replaced": "3a6b8e035b03afc5af86ff28c3cde27a6bd268e783ed83bcbdce606fdf51d290",
+  "replaced_by_origin": "g1-m03",
+  "kind": "old version again",
+  "now": "changed since by g1-m03 31. 00:37:24"
+ },
+ {
+  "machine": "g1-m03",
+  "at": "30. 19:07:37",
+  "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/hornbeam-hedge/🍂️season/🔣️.json",
+  "sent": "3bfd112f1d3d2b933aa15c484bcaeeb796ffe30b935278143bbbb006c1760ce4",
+  "replaced": "acfa30bd3dd8bad251cbe1691f7c7b0fac32e3a452192a458abc644d21db5bc2",
+  "replaced_by_origin": "g1-m03",
+  "kind": "old version again",
+  "now": "changed since by g1-m03 31. 00:35:58"
+ },
+ {
+  "machine": "g1-m03",
+  "at": "30. 19:56:12",
+  "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/stone-pine/🔣️.json",
+  "sent": "27405955ab3ec1ee9c908329d2a3590b9f7edab20cf430590abfb5f2437a2b73",
+  "replaced": "64de6041711dfbee5ce672d3004b6c490b658bc71f49a1e947c3f275375832f2",
+  "replaced_by_origin": "g1-m01",
+  "kind": "over another text",
+  "now": "changed since by g1-m03 30. 20:23:12"
+ },
+ {
+  "machine": "g1-m03",
+  "at": "31. 00:24:46",
+  "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/field-maple/🍂️season/🔣️.json",
+  "sent": "f12da282f3fd64aa1dd347db2ce72fd816f87a06e911cb7df715e65d566ba958",
+  "replaced": "f46f403974ecb0bbc5b6e15aa2c3ba37f7c2e83f891e767bc4148a0974b0313b",
+  "replaced_by_origin": "g1-m03",
+  "kind": "old version again",
+  "now": "STILL the sent text"
+ }
+]

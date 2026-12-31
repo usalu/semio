@@ -18,7 +18,7 @@ import type { MediaTransportOwnerV1 } from "@semio-tech/framework-os/modules/ren
 import { ShellFaultBoundary } from "../../../🐚️Shell/🧯️fault-boundary/🟦️.tsx";
 import { KeptViewDocumentContext } from "../../../💾️kept-view/🟦️.ts";
 import { useKeptPaneFoldsV1 } from "../../🪟️pane-folds/🟦️.ts";
-import { allowsWorld3dCameraSync, World3dCameraSyncContext, World3dWindowViewStoreContext } from "../../../🌐️World3dHost/🪟️window-view-store/🟦️.tsx";
+import { allowsWorld3dCameraSync, allowsWorld3dHoverSync, World3dCameraSyncContext, World3dHoverSyncContext, World3dWindowViewStoreContext } from "../../../🌐️World3dHost/🪟️window-view-store/🟦️.tsx";
 import { allowsCanvas2dCameraSync, Canvas2dCameraSyncContext, Canvas2dWindowInputContext, resolveCanvas2dWindowInput } from "../../../📐️Canvas2dHost/📷️camera-owner/🟦️.ts";
 import { wireLabel, WindowInstanceIdContext, WindowProgramIdContext, windowProgramIdV1 } from "../../../🗣️Interpreter/🌉️scene-host-contract/🟦️.ts";
 import { appBreadcrumb, appWindowLabel, resolveAppBreadcrumb, resolveFrameworkLayoutSeed, resolveWindowEngagement, spawnedWindowChromeForKind, windowEngagementToSearchSpec, otherWindowToolCommandsV1, toolNamesV1, windowSearchCommandsV1, windowEngagementToSpec } from "../../../🛠️ShellHelpers/🛣️route-and-chrome/🟦️.tsx";
@@ -150,6 +150,7 @@ export function useModeWindows({ scope, focusedModeId, utilityRegisterCell, tool
           children: (
             <ChromeAwareWindowScrollSurface data-window-focus-boundary="" data-window-content-layout={surfaceContentLayout(windowKind.surfaceKind)} {...windowIdentityAttributesV1({ app: spawnedApp.id, role: spawnedApp.role, instance: spawned.instanceId, window: windowId, kind: windowKind.id, document: spawnedScope })} id={childElementId("framework.window", windowId)} className="relative flex h-full min-h-0 min-w-0 flex-1 flex-col overflow-hidden" style={cursorFor(spawnedApp, windowId)} {...windowHostEventHandlersV1(spawnedApp.controllerId, windowId, ownedAction(windowId), gestureMayBeOpen(windowId, resolveWindowEngagement(windowKind, windowId, spawnedWindowEngagements)))}>
               <World3dWindowViewStoreContext.Provider key={`${spawned.pluginId}:${spawned.appId}:${spawned.instanceId}`} value={spawnedWorld3dViews}>
+                <World3dHoverSyncContext.Provider value={allowsWorld3dHoverSync(spawnedApp)}>
                 <World3dCameraSyncContext.Provider value={cameraSync}>
                 <Canvas2dWindowInputContext.Provider value={resolveCanvas2dWindowInput(spawnedApp, windowKind)}>
                 <Canvas2dCameraSyncContext.Provider value={allowsCanvas2dCameraSync(spawnedApp, windowKind)}>
@@ -165,6 +166,7 @@ export function useModeWindows({ scope, focusedModeId, utilityRegisterCell, tool
                 </Canvas2dCameraSyncContext.Provider>
                 </Canvas2dWindowInputContext.Provider>
                 </World3dCameraSyncContext.Provider>
+                </World3dHoverSyncContext.Provider>
               </World3dWindowViewStoreContext.Provider>
             </ChromeAwareWindowScrollSurface>
           ),
@@ -209,6 +211,7 @@ export function useModeWindows({ scope, focusedModeId, utilityRegisterCell, tool
           <ChromeAwareWindowScrollSurface data-window-focus-boundary="" data-window-content-layout={surfaceContentLayout(kind.surfaceKind)} {...windowIdentityAttributesV1({ app: session.app.id, role: session.app.role, instance: session.instanceId, window: kind.id, kind: kind.id, document: primaryScope })} id={childElementId("framework.window", kind.id)} className="relative flex h-full min-h-0 min-w-0 flex-1 flex-col overflow-hidden" style={cursorFor(session.app, kind.id)} {...windowHostEventHandlersV1(session.app.controllerId, kind.id, ownedAction(kind.id), gestureMayBeOpen(kind.id, resolvedEngagement))}>
             <KeptViewDocumentContext.Provider key={`${primaryWorld3dOwner}/${currentDocumentRuntimeKey ?? ""}`} value={currentDocumentRuntimeKey}>
               <World3dWindowViewStoreContext.Provider key={primaryWorld3dOwner} value={world3dWindowViews}>
+              <World3dHoverSyncContext.Provider value={allowsWorld3dHoverSync(session.app)}>
               <World3dCameraSyncContext.Provider value={cameraSync}>
               <Canvas2dWindowInputContext.Provider value={resolveCanvas2dWindowInput(session.app, kind)}>
               <Canvas2dCameraSyncContext.Provider value={allowsCanvas2dCameraSync(session.app, kind)}>
@@ -227,6 +230,7 @@ export function useModeWindows({ scope, focusedModeId, utilityRegisterCell, tool
               </Canvas2dCameraSyncContext.Provider>
               </Canvas2dWindowInputContext.Provider>
               </World3dCameraSyncContext.Provider>
+              </World3dHoverSyncContext.Provider>
             </World3dWindowViewStoreContext.Provider>
               </KeptViewDocumentContext.Provider>
           </ChromeAwareWindowScrollSurface>
@@ -273,6 +277,7 @@ export function useModeWindows({ scope, focusedModeId, utilityRegisterCell, tool
             >
               <KeptViewDocumentContext.Provider key={`${primaryWorld3dOwner}/${currentDocumentRuntimeKey ?? ""}`} value={currentDocumentRuntimeKey}>
               <World3dWindowViewStoreContext.Provider key={primaryWorld3dOwner} value={world3dWindowViews}>
+                <World3dHoverSyncContext.Provider value={allowsWorld3dHoverSync(session.app)}>
                 <World3dCameraSyncContext.Provider value={cameraSync}>
                 <Canvas2dWindowInputContext.Provider value={resolveCanvas2dWindowInput(session.app, kind)}>
                 <Canvas2dCameraSyncContext.Provider value={allowsCanvas2dCameraSync(session.app, kind)}>
@@ -291,6 +296,7 @@ export function useModeWindows({ scope, focusedModeId, utilityRegisterCell, tool
                 </Canvas2dCameraSyncContext.Provider>
                 </Canvas2dWindowInputContext.Provider>
                 </World3dCameraSyncContext.Provider>
+                </World3dHoverSyncContext.Provider>
               </World3dWindowViewStoreContext.Provider>
               </KeptViewDocumentContext.Provider>
             </ChromeAwareWindowScrollSurface>

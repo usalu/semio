@@ -1,5 +1,11 @@
 {
   "sparseRead": {"leaves": 2048, "fill": 173, "leafIndex": 1597, "localOffset": 9, "length": 3, "links": 1},
+  "writeCancellation": [
+    {"name": "read interrupted", "byteSize": 1, "stop": "read", "stores": 0, "progress": []},
+    {"name": "single leaf interrupted", "byteSize": 1, "stop": 1, "stores": 1, "progress": []},
+    {"name": "progress aborts before publishing a single leaf", "byteSize": 1, "stop": "progress", "stores": 1, "progress": [1]},
+    {"name": "final tree node interrupted", "byteSize": 65537, "stop": 2, "stores": 2, "progress": [65537]}
+  ],
   "content": "byte i of a file = (i + seed + floor(i / 65536) * 7) mod 251",
   "files": [
     {

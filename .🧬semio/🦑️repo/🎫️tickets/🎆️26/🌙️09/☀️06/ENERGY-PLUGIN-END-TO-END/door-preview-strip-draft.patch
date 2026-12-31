@@ -1,0 +1,95 @@
+===================================================================
+--- a/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖼️preview/🚪️frame/🦀️.rs	
++++ b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖼️preview/🚪️frame/🦀️.rs	
+@@ -17,8 +17,15 @@
+ pub struct FrameWork { host_rank: usize, source: Option<SourceId>, scan: OpeningFrameScan }
+ impl FrameWork {
+     pub fn new(host_rank: usize) -> Self { Self { host_rank, source: None, scan: OpeningFrameScan::new() } }
+     pub fn frame(&self) -> Option<OpeningFrame> { self.scan.frame() }
++    /// 📍️ Places an admitted face projection at its finite horizontal layout offset.
++    pub fn svg_point_at(&self, point: [f64; 3], offset: f64) -> Option<[f64; 2]> {
++        if !offset.is_finite() { return None; }
++        let [x, y] = self.svg_point(point)?;
++        let placed = x + offset;
++        placed.is_finite().then_some([placed, y])
++    }
+     /// 🖼️ Projects a point through the admitted host frame into SVG coordinates.
+     pub fn svg_point(&self, point: [f64; 3]) -> Option<[f64; 2]> {
+         if !point.iter().all(|value| value.is_finite()) { return None; }
+         let [x, y] = self.frame()?.flat(point);
+===================================================================
+--- a/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖼️preview/🚪️frame/🧪️tests/🦀️.rs	
++++ b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖼️preview/🚪️frame/🧪️tests/🦀️.rs	
+@@ -42,4 +42,72 @@
+         for (point, expected) in vec![[8.0, 1.0, 0.0], [8.0, 2.0, 0.0], [8.0, 2.0, 2.0], [8.0, 1.0, 2.0]].into_iter().zip(vec![[1.0, 0.0], [2.0, 0.0], [2.0, -2.0], [1.0, -2.0]]) { let actual = work.svg_point(point).expect("finite projection"); for axis in 0..2 { assert!((actual[axis] - expected[axis]).abs() < 1e-10); } }
+         assert!(work.svg_point([f64::NAN, 0.0, 0.0]).is_none());
+     }
+ }
++
++#[test]
++fn canonical_650_connected_wall_strip_preserves_openings() {
++    let mut offset = 0.0_f64;
++    let mut first: Option<[f64; 3]> = None;
++    let mut last: Option<[f64; 3]> = None;
++    {
++        let host = vec![[0.0, 0.0, 0.0], [8.0, 0.0, 0.0], [8.0, 0.0, 2.7], [0.0, 0.0, 2.7]];
++        if let Some(end) = last { assert_eq!(end, host[0]); } else { first = Some(host[0]); }
++        assert!((offset - 0.0).abs() < 1e-10);
++        let mut scan = OpeningFrameScan::new();
++        let mut complete = false;
++        for _ in 0..100 { if let Some(valid) = scan.advance_with(&HostRing(&host), semio_s_plugin_energy_engine_geometry::surface_triangle_area_m2).unwrap() { assert!(valid); complete = true; break; } }
++        assert!(complete);
++        let work = FrameWork { host_rank: 0, source: None, scan };
++        for (point, expected) in vec![[0.0, 0.0, 0.0], [8.0, 0.0, 0.0], [8.0, 0.0, 2.7], [0.0, 0.0, 2.7]].into_iter().zip(vec![[0.0, 0.0], [8.0, 0.0], [8.0, -2.7], [0.0, -2.7]]) { let actual = work.svg_point_at(point, offset).expect("finite projection"); for axis in 0..2 { assert!((actual[axis] - expected[axis]).abs() < 1e-10); } }
++        for (point, expected) in vec![[0.5, 0.0, 0.2], [3.5, 0.0, 0.2], [3.5, 0.0, 2.2], [0.5, 0.0, 2.2]].into_iter().zip(vec![[0.5, -0.2], [3.5, -0.2], [3.5, -2.2], [0.5, -2.2]]) { let actual = work.svg_point_at(point, offset).expect("finite projection"); for axis in 0..2 { assert!((actual[axis] - expected[axis]).abs() < 1e-10); } }
++        for (point, expected) in vec![[4.5, 0.0, 0.2], [7.5, 0.0, 0.2], [7.5, 0.0, 2.2], [4.5, 0.0, 2.2]].into_iter().zip(vec![[4.5, -0.2], [7.5, -0.2], [7.5, -2.2], [4.5, -2.2]]) { let actual = work.svg_point_at(point, offset).expect("finite projection"); for axis in 0..2 { assert!((actual[axis] - expected[axis]).abs() < 1e-10); } }
++        assert!(work.svg_point_at(host[0], f64::INFINITY).is_none());
++        last = Some(host[1]);
++        offset += (host[1][0] - host[0][0]).hypot(host[1][1] - host[0][1]);
++    }
++    {
++        let host = vec![[8.0, 0.0, 0.0], [8.0, 6.0, 0.0], [8.0, 6.0, 2.7], [8.0, 0.0, 2.7]];
++        if let Some(end) = last { assert_eq!(end, host[0]); } else { first = Some(host[0]); }
++        assert!((offset - 8.0).abs() < 1e-10);
++        let mut scan = OpeningFrameScan::new();
++        let mut complete = false;
++        for _ in 0..100 { if let Some(valid) = scan.advance_with(&HostRing(&host), semio_s_plugin_energy_engine_geometry::surface_triangle_area_m2).unwrap() { assert!(valid); complete = true; break; } }
++        assert!(complete);
++        let work = FrameWork { host_rank: 0, source: None, scan };
++        for (point, expected) in vec![[8.0, 0.0, 0.0], [8.0, 6.0, 0.0], [8.0, 6.0, 2.7], [8.0, 0.0, 2.7]].into_iter().zip(vec![[8.0, 0.0], [14.0, 0.0], [14.0, -2.7], [8.0, -2.7]]) { let actual = work.svg_point_at(point, offset).expect("finite projection"); for axis in 0..2 { assert!((actual[axis] - expected[axis]).abs() < 1e-10); } }
++        for (point, expected) in vec![[8.0, 1.0, 0.0], [8.0, 2.0, 0.0], [8.0, 2.0, 2.0], [8.0, 1.0, 2.0]].into_iter().zip(vec![[9.0, 0.0], [10.0, 0.0], [10.0, -2.0], [9.0, -2.0]]) { let actual = work.svg_point_at(point, offset).expect("finite projection"); for axis in 0..2 { assert!((actual[axis] - expected[axis]).abs() < 1e-10); } }
++        assert!(work.svg_point_at(host[0], f64::INFINITY).is_none());
++        last = Some(host[1]);
++        offset += (host[1][0] - host[0][0]).hypot(host[1][1] - host[0][1]);
++    }
++    {
++        let host = vec![[8.0, 6.0, 0.0], [0.0, 6.0, 0.0], [0.0, 6.0, 2.7], [8.0, 6.0, 2.7]];
++        if let Some(end) = last { assert_eq!(end, host[0]); } else { first = Some(host[0]); }
++        assert!((offset - 14.0).abs() < 1e-10);
++        let mut scan = OpeningFrameScan::new();
++        let mut complete = false;
++        for _ in 0..100 { if let Some(valid) = scan.advance_with(&HostRing(&host), semio_s_plugin_energy_engine_geometry::surface_triangle_area_m2).unwrap() { assert!(valid); complete = true; break; } }
++        assert!(complete);
++        let work = FrameWork { host_rank: 0, source: None, scan };
++        for (point, expected) in vec![[8.0, 6.0, 0.0], [0.0, 6.0, 0.0], [0.0, 6.0, 2.7], [8.0, 6.0, 2.7]].into_iter().zip(vec![[14.0, 0.0], [22.0, 0.0], [22.0, -2.7], [14.0, -2.7]]) { let actual = work.svg_point_at(point, offset).expect("finite projection"); for axis in 0..2 { assert!((actual[axis] - expected[axis]).abs() < 1e-10); } }
++        assert!(work.svg_point_at(host[0], f64::INFINITY).is_none());
++        last = Some(host[1]);
++        offset += (host[1][0] - host[0][0]).hypot(host[1][1] - host[0][1]);
++    }
++    {
++        let host = vec![[0.0, 6.0, 0.0], [0.0, 0.0, 0.0], [0.0, 0.0, 2.7], [0.0, 6.0, 2.7]];
++        if let Some(end) = last { assert_eq!(end, host[0]); } else { first = Some(host[0]); }
++        assert!((offset - 22.0).abs() < 1e-10);
++        let mut scan = OpeningFrameScan::new();
++        let mut complete = false;
++        for _ in 0..100 { if let Some(valid) = scan.advance_with(&HostRing(&host), semio_s_plugin_energy_engine_geometry::surface_triangle_area_m2).unwrap() { assert!(valid); complete = true; break; } }
++        assert!(complete);
++        let work = FrameWork { host_rank: 0, source: None, scan };
++        for (point, expected) in vec![[0.0, 6.0, 0.0], [0.0, 0.0, 0.0], [0.0, 0.0, 2.7], [0.0, 6.0, 2.7]].into_iter().zip(vec![[22.0, 0.0], [28.0, 0.0], [28.0, -2.7], [22.0, -2.7]]) { let actual = work.svg_point_at(point, offset).expect("finite projection"); for axis in 0..2 { assert!((actual[axis] - expected[axis]).abs() < 1e-10); } }
++        assert!(work.svg_point_at(host[0], f64::INFINITY).is_none());
++        last = Some(host[1]);
++        offset += (host[1][0] - host[0][0]).hypot(host[1][1] - host[0][1]);
++    }
++    assert_eq!(last, first);
++    assert!((offset - 28.0).abs() < 1e-10);
++}

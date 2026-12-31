@@ -1,0 +1,5 @@
+# R338 absent historic mesh
+
+The stage guard permits no matching viewport mesh only for Undo or Redo in a limited preview. It still refuses duplicate meshes, mismatched representation, non-limited absences, and scoped edits with no mesh. The loaded preview base is preserved and independently checked.
+
+The regression truncates the authentic Wellness opened preview by withholding wall #270549 and companion #523123, marks the resulting preview limited, and loads each through the real selected-body worker. Against prior authenticated pin `5fcb8d64edc9866e59aa8bf64c09b8be4b868dc4c582cc339e005364ce3f7527`, Undo failed to enable Redo after replacing the wall with the companion (run `20261230T164232264Z-8818-q5jj0i`). Against candidate pin `9b6593d99692eaa1bf5ff49b0172029961b1df8c1e98205e83ae42d2171e5a84`, Chromium passed 17 assertions (run `20261230T164521156Z-16070-ldio8y`): exact source export after Undo, exact edited export after Redo, unchanged companion raster and focus, reloaded wall readout, and retained base mesh.

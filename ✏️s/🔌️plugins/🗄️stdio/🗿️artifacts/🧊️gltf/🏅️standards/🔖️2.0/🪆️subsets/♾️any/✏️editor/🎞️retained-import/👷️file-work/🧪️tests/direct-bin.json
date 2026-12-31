@@ -20,5 +20,17 @@
       53,
       127
     ]
+  },
+  {
+    "name": "opaque.glb",
+    "payload": "data:application/octet-stream;base64,Z2xURgIAAABkAAAAOAAAAEpTT057ImFzc2V0Ijp7InZlcnNpb24iOiIyLjAifSwiYnVmZmVycyI6W3siYnl0ZUxlbmd0aCI6M31dfQQAAABCSU4AEzV/AAQAAABYVFJBY1RSTA==",
+    "result": "bin",
+    "rawBytes": 100,
+    "bin": [
+      19,
+      53,
+      127
+    ],
+    "omittedOpaqueGlbChunks": true
   }
 ]

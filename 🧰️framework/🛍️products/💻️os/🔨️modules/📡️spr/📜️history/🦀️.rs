@@ -684,11 +684,32 @@ pub const SAVED_HISTORY_REFUSAL: &str = "The history is larger than the 128 MiB 
 
 /// 📇️ [`encode_history`] closed by the head `seal`, when one is given that this log can cover.
 pub async fn encode_history_sealed(log: &HistoryLog, seal: Option<HistorySeal<'_>>, options: &EncodeOptions) -> Result<Vec<u8>, ProtocolError> {
+    write_history_sealed(log, seal, options, Vec::new()).await
+}
+
+/// 📏️ Measures the exact sealed encoding without retaining the resulting history bytes.
+pub async fn measure_history_sealed(log: &HistoryLog, seal: Option<HistorySeal<'_>>, options: &EncodeOptions) -> Result<u64, ProtocolError> {
+    Ok(write_history_sealed(log, seal, options, HistoryMeasureSink(0)).await?.0)
+}
+
+struct HistoryMeasureSink(u64);
+
+impl PackSink for HistoryMeasureSink {
+    type Error = ProtocolError;
+    async fn write_all(&mut self, bytes: &[u8]) -> Result<(), Self::Error> {
+        self.0 = self.0.checked_add(bytes.len() as u64).ok_or(ProtocolError::LimitExceeded(SAVED_HISTORY_REFUSAL))?;
+        Ok(())
+    }
+    async fn position(&self) -> u64 { self.0 }
+}
+
+async fn write_history_sealed<S: PackSink>(log: &HistoryLog, seal: Option<HistorySeal<'_>>, options: &EncodeOptions, sink: S) -> Result<S, ProtocolError>
+where ProtocolError: From<S::Error> {
     if log.edits.len() as u64 > options.limits.max_record_count {
         return Err(ProtocolError::LimitExceeded("edit count exceeds ProtocolLimits::max_record_count"));
     }
     let write_options = WriteOptions { required_flags: protocol::REQUIRED_HASH_CHAIN, optional_flags: if options.canonical { protocol::OPTIONAL_CANONICAL } else { 0 } };
-    let mut writer = SprWriter::begin(Vec::<u8>::new(), &write_options).await?;
+    let mut writer = SprWriter::begin(sink, &write_options).await?;
     let mut dict = DictBuilder::new();
     let mut dict_base = 0u32;
 
@@ -746,11 +767,11 @@ pub async fn encode_history_sealed(log: &HistoryLog, seal: Option<HistorySeal<'_
     }
 
     writer.commit().await?;
-    let bytes = writer.into_sink().await;
-    if bytes.len() > HistoryReadLimits::DOCUMENT.file_bytes as usize {
+    let sink = writer.into_sink().await;
+    if sink.position().await > u64::from(HistoryReadLimits::DOCUMENT.file_bytes) {
         return Err(ProtocolError::LimitExceeded(SAVED_HISTORY_REFUSAL));
     }
-    Ok(bytes)
+    Ok(sink)
 }
 
 async fn decode_history_from<B>(trusted: &[u8], options: &DecodeOptions, observe: &mut impl FnMut(usize, usize) -> ControlFlow<B>) -> Result<ControlFlow<B, HistoryLog>, ProtocolError> {

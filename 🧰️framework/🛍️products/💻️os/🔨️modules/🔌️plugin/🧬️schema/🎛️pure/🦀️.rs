@@ -29,6 +29,12 @@ pub trait NativePureHost {
     fn post_apply_edge_context(&self, _index: u32) -> i32 { -1 }
     /// 📏️ `pure.trace-span`.
     fn trace_span(&self, name: &str);
+    /// 🧵️ `pure.offload-capacity`; a host without helpers has none.
+    fn offload_capacity(&self) -> u32 { 0 }
+    /// 📤️ `pure.offload-submit`.
+    fn offload_submit(&self, _task: &str, _input: &[u8]) -> u64 { 0 }
+    /// 📥️ `pure.offload-poll`.
+    fn offload_poll(&self, _ticket: u64) -> Option<Vec<u8>> { Some(Vec::new()) }
     /// 🎟️ `pure.operation-begin`.
     fn operation_begin(&self) -> Result<u64, u32>;
     /// 📊️ `pure.operation-progress`.
@@ -152,4 +158,19 @@ pub fn operation_finish(owned: u64) -> u32 {
 /// 🩹️ `pure.report-fault`; a host ends the current call with this fault, an unbound native thread drops it.
 pub fn report_fault(fault: &[u8]) {
     pure_call!(wit::report_fault(fault), |host| host.report_fault(fault), || ())
+}
+
+/// 🧵️ `pure.offload-capacity`; an unbound native thread has no helpers.
+pub fn offload_capacity() -> u32 {
+    pure_call!(wit::offload_capacity(), |host| host.offload_capacity(), || 0)
+}
+
+/// 📤️ `pure.offload-submit`.
+pub fn offload_submit(task: &str, input: &[u8]) -> u64 {
+    pure_call!(wit::offload_submit(task, input), |host| host.offload_submit(task, input), || 0)
+}
+
+/// 📥️ `pure.offload-poll`.
+pub fn offload_poll(ticket: u64) -> Option<Vec<u8>> {
+    pure_call!(wit::offload_poll(ticket), |host| host.offload_poll(ticket), || Some(Vec::new()))
 }

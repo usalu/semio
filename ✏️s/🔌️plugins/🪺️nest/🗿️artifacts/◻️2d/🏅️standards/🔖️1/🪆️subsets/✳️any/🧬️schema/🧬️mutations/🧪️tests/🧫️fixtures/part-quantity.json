@@ -1,0 +1,10 @@
+{
+  "id": "bracket",
+  "expected": 3,
+  "quantity": 1,
+  "previewX": 77,
+  "offset": 10,
+  "previewCopy": 0,
+  "waitingCopy": 1,
+  "duplicateQuantity": 5
+}

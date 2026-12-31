@@ -22,6 +22,9 @@ const storePort=(root:string):CheckoutTestPinnedStorePortV1=>({
  release:token=>{releasePartitionPinV1(root,token);},
 });
 
+/** 🏛️ The sealed store of the checkout at `root` for a machine that offers no group to anybody (the coordinator): it reads the same groups and pins none, so no old snapshot is held against collection. */
+export const checkoutTestUnpinnedStoreV1=(root:string,store:CheckoutTestPinnedStorePortV1=storePort(root)):CheckoutTestPinnedStorePortV1=>Object.freeze({...store,pin:()=>({token:"",door:""}),alive:()=>true,release:()=>{}});
+
 /** 🏗️ The previous-state port over the sealed store of the checkout at `root`: `held` pins the newest whole groups and lists only the digests it holds pinned (so no collection removes an offered group), `previous` answers the last good group that may run the request: the named digest; for the worker as a whole (`any`) the newest whole group; for a request that names its tool sources the newest group that carries exactly those; for a request that names neither, none; a group that does not pin is not tried again while the store lists it, and a group that left the store is released. */
 export function createCheckoutTestPinnedStateV1(root:string,store:CheckoutTestPinnedStorePortV1=storePort(root)):Readonly<{previous:CheckoutTestPreviousStatePortV1;held:()=>readonly string[]}>{
  const pins=new Map<string,Readonly<{token:string;door:string}>>(),broken=new Set<string>();

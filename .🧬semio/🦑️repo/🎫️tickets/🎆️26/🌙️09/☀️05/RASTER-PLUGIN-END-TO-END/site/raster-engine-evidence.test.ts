@@ -1,16 +1,26 @@
 import { expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
-import { spawnSync } from "node:child_process";
-import { fileURLToPath } from "node:url";
-import { requirePinnedTestToolV1 } from "../../../../../../../../🧰️framework/🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🧰️toolchain/🟦️.ts";
+import { Database } from "bun:sqlite";
 import fixture from "./raster-engine-evidence.json" with { type: "json" };
 import { assertRasterEngineEvidenceV1, rasterReleaseInventoryArgsV1, rasterPreviewReadmeV1 } from "./release/engine-evidence.ts";
 
 test("publication binds exact engine bytes, with proof exempt", () => {
-  const oracle = spawnSync(requirePinnedTestToolV1("python"), [fileURLToPath(new URL("./raster-engine-evidence-oracle.py", import.meta.url)), fileURLToPath(new URL("./raster-engine-evidence.json", import.meta.url))], { encoding: "utf8" });
-  expect(oracle.status, oracle.stderr).toBe(0);
-  expect(oracle.stdout.trim().split("\n").map(row => JSON.parse(row))).toEqual(fixture.map(row => row.valid));
+  using oracle = new Database(":memory:");
+  const compare = oracle.query(`
+    select json_type($expected) = 'object'
+      and exists (select 1 from json_each($expected))
+      and not exists (
+        select 1 from json_each($expected)
+        where length(key) <= 5 or substr(key, -5) != '.wasm' or instr(key, '/') or instr(key, char(92))
+          or type != 'text' or length(value) != 64 or value glob '*[^0-9a-f]*'
+      )
+      and not exists (select key, value from json_each($expected) except select key, value from json_each($actual))
+      and not exists (select key, value from json_each($actual) except select key, value from json_each($expected))
+      as valid
+  `);
   for (const row of fixture) {
+    const result = compare.get({ $expected: JSON.stringify(row.expected), $actual: JSON.stringify(row.actual) }) as { valid: number };
+    expect(row.proof || result.valid === 1, row.name).toBe(row.valid);
     if (row.valid) expect(() => assertRasterEngineEvidenceV1(row.proof, row.expected, row.actual), row.name).not.toThrow();
     else expect(() => assertRasterEngineEvidenceV1(row.proof, row.expected, row.actual), row.name).toThrow();
   }
@@ -36,6 +46,7 @@ test("the release entrypoint checks both boundaries and never writes checkout RE
   expect(input).toBeLessThan(stage.indexOf("await packStaticSite("));
   expect(packed).toBeGreaterThan(stage.indexOf("await packStaticSite("));
   expect(packed).toBeLessThan(stage.indexOf("await completeRasterStage("));
+  expect(stage).toContain('sourceArtifactOwner: proofOnly ? undefined : "os-dev:local-site:raster:react"');
   expect(stage).not.toContain("appendFile(readmePath");
   const chain = readFileSync(new URL("./release-chain.ts", import.meta.url), "utf8");
   const release = chain.slice(chain.indexOf("  release: async () => {"));

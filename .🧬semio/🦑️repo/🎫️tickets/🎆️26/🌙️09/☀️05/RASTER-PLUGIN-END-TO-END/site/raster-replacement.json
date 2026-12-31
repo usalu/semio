@@ -3,16 +3,7 @@
     "width": 64,
     "height": 48
   },
+  "catalogName": "Locked drawing before New",
   "archiveExtension": ".semio-archive",
-  "newLayerCount": 0,
-  "dialogTraversal": [
-    {
-      "key": "Shift+Tab",
-      "focused": "cancel"
-    },
-    {
-      "key": "Tab",
-      "focused": "save"
-    }
-  ]
+  "newLayerCount": 0
 }

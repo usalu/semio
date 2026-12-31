@@ -1,3 +1,4 @@
+import { SphereGeometry } from "three";
 import assert from "node:assert/strict";
 import { chromium } from "playwright";
 
@@ -47,6 +48,28 @@ async function nativeBrepCarrier(): Promise<Buffer> {
 const carrier = await nativeBrepCarrier();
 const topology = { version: 1, edges: [{ id: "base", curve: { kind: "line", origin: [-3, -2, 0], direction: [6, 0, 0], range: [0, 1] }, layer: "Placed trim" }] };
 const input = glb([-3, -2, 0, 3, -2, 0, 0, 2, 0], [[0, 1, 2]], carrier, undefined, undefined, topology);
+
+const sphere = new SphereGeometry(1, 16, 12);
+const sphereTopology = await Bun.file(new URL("../../../../../../../🧰️framework/🔨️modules/🧊️3d/📐️brep/📸️representation/🕸️topology/🧬️schema/solid-exchange/unit-sphere.json", import.meta.url)).json();
+const sphereBytes = glb(Array.from(sphere.getAttribute("position").array), [Array.from(sphere.index!.array)], sphereTopology);
+sphere.dispose();
+
+const verifyNative = process.argv.includes("--verify-native");
+const dual = verifyNative ? Buffer.from(await Bun.file(new URL("./🗑️generated/tetra-linework.glb", import.meta.url)).arrayBuffer()) : undefined;
+function withoutDrawingTopology(bytes: Buffer): Buffer {
+  const length = bytes.readUInt32LE(12);
+  const document = JSON.parse(bytes.toString("utf8", 20, 20 + length));
+  delete document.extensions.SEMIO_brep_topology;
+  document.extensionsUsed = document.extensionsUsed.filter((name: string) => name !== "SEMIO_brep_topology");
+  const text = Buffer.from(JSON.stringify(document));
+  const padded = Buffer.concat([text, Buffer.alloc((4 - text.length % 4) % 4, 0x20)]);
+  const binary = bytes.subarray(20 + length);
+  const header = Buffer.from(bytes.subarray(0, 20));
+  header.writeUInt32LE(header.length + padded.length + binary.length, 8);
+  header.writeUInt32LE(padded.length, 12);
+  return Buffer.concat([header, padded, binary]);
+}
+const sourceOnly = dual && withoutDrawingTopology(dual);
 const build = await Bun.build({
   entrypoints: [new URL("./🧪️placed-brep-browser-fixture.ts", import.meta.url).pathname].map(decodeURIComponent),
   target: "browser", format: "esm", external: ["pdfjs-dist/build/pdf.worker.min.mjs?url"],
@@ -64,6 +87,9 @@ try {
   await page.route(origin + "/**", route => {
     const path = new URL(route.request().url()).pathname;
     if (path === "/proof.js") return route.fulfill({ contentType: "text/javascript", body: module });
+    if (path === "/native-dual.glb" && dual) return route.fulfill({ contentType: "model/gltf-binary", body: dual });
+    if (path === "/native-source.glb" && sourceOnly) return route.fulfill({ contentType: "model/gltf-binary", body: sourceOnly });
+    if (path === "/sphere.glb") return route.fulfill({ contentType: "model/gltf-binary", body: sphereBytes });
     if (path === "/source.glb") return route.fulfill({ contentType: "model/gltf-binary", body: input });
     return route.fulfill({ contentType: "text/html", body: "<!doctype html><title>Placed BRep drawing</title>" });
   });
@@ -76,7 +102,18 @@ try {
   assert.deepEqual(proof.exported, proof.direct);
   assert.equal(proof.exact, true);
   assert.equal(proof.width, 240);
-  console.log(JSON.stringify(proof));
+  const cavity = await page.evaluate(async () => {
+    const { proveCavity } = await import("/proof.js");
+    const asset = location.origin + "/sphere.glb";
+    return { enclosed: await proveCavity(asset), mixed: await proveCavity(asset, true) };
+  });
+  assert.deepEqual(cavity, { enclosed: { loops: 3, matched: true }, mixed: { loops: 2, matched: true } });
+  const native = verifyNative ? await page.evaluate(async () => {
+    const { proveNativeAttachments } = await import("/proof.js");
+    return proveNativeAttachments(location.origin + "/native-dual.glb", location.origin + "/native-source.glb");
+  }) : undefined;
+  if (verifyNative) assert.deepEqual(native, { exact: true, lineworkChanged: true });
+  console.log(JSON.stringify({ ...proof, cavity, native }));
 } finally {
   await browser.close();
 }

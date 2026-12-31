@@ -1,0 +1,79 @@
+{
+  "cases": [
+    {
+      "name": "inline",
+      "inline": [
+        31,
+        101
+      ],
+      "paged": [
+        0,
+        0
+      ],
+      "members": [
+        12,
+        7
+      ],
+      "expected": 151
+    },
+    {
+      "name": "paged",
+      "inline": [
+        0,
+        0
+      ],
+      "paged": [
+        4096,
+        9000
+      ],
+      "members": [
+        73
+      ],
+      "expected": 13169
+    },
+    {
+      "name": "mixed",
+      "inline": [
+        524288,
+        0
+      ],
+      "paged": [
+        0,
+        8388609
+      ],
+      "members": [
+        17,
+        29
+      ],
+      "expected": 8912943
+    },
+    {
+      "name": "empty",
+      "inline": [
+        0,
+        0
+      ],
+      "paged": [
+        0,
+        0
+      ],
+      "members": [],
+      "expected": 0
+    },
+    {
+      "name": "invalid-double-backing-conservative",
+      "inline": [
+        40,
+        0
+      ],
+      "paged": [
+        42,
+        90
+      ],
+      "members": [
+        3
+      ],
+      "expected": 175
+    }
+  ]
+}

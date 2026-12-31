@@ -4,7 +4,7 @@ import { basename, join } from "node:path";
 import { expectedGapChecksV1, pagesGapScenariosV1 } from "./bim-acceptance-runner.mjs";
 
 const digest = value => createHash("sha256").update(value).digest("hex");
-const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a0AAAAABJRU5ErkJggg==", "base64");
+const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAAEUlEQVR4AWP8DwQMQMDEAAUAPfgEADYYS7QAAAAASUVORK5CYII=", "base64");
 
 /** 🧪 Creates complete synthetic reports and screenshots for the disposable release-verifier fixtures. */
 export async function writeGapReportFixtureV1(root, visuals = []) {

@@ -19,6 +19,12 @@ interface pure {
   /// 🔒️ Reads the exact Source-owned edge context once; negative means refused.
   post-apply-edge-context: async func(index: u32) -> s32;
   trace-span: func(name: string);
+  /// 🧵️ Pure tasks the host can run beside this actor at once; `0` when it has no helpers.
+  offload-capacity: func() -> u32;
+  /// 📤️ Hands the named pure task with its input to a helper; `0` when none takes it.
+  offload-submit: func(task: string, input: list<u8>) -> u64;
+  /// 📥️ `none` while the ticket runs, then its answer once; an empty answer is a failed or unknown task.
+  offload-poll: func(ticket: u64) -> option<list<u8>>;
   /// 🩹️ The guest's last word before its call ends: one encoded `Fault` (code `plugin.guest-panic`, params `export`,
   /// `file`, `line`, `column`, `event`). The host ends the current call with this typed fault at once, so a panic never
   /// reaches the caller as an anonymous `unreachable` trap with its call left in flight.

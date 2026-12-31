@@ -1,0 +1,6 @@
+[
+  { "id": "missing picture", "picture": "none", "archiveReads": 0 },
+  { "id": "different page version", "picture": "older", "archiveReads": 0 },
+  { "id": "different document identity", "picture": "foreign", "archiveReads": 0 },
+  { "id": "current picture", "picture": "current", "archiveReads": 1 }
+]

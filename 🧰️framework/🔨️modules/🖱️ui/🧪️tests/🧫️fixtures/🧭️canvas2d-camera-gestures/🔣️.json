@@ -13,7 +13,9 @@
     "zoomInDeltaY": -120,
     "zoomOutDeltaY": 120,
     "zoomInFactor": 1.1,
-    "zoomOutFactor": 0.9,
+    "zoomOutFactor": 0.9090909090909091,
+    "roundTripPairs": 100,
+    "roundTripTolerance": 1e-10,
     "zoomMinimum": 0.05,
     "zoomMaximum": 32,
     "settleDelayMs": 120,
@@ -29,7 +31,7 @@
     {
       "id": "zoom-in-then-out-events",
       "deltas": [-120, 120],
-      "expectedFactors": [1.1, 0.9],
+      "expectedFactors": [1.1, 0.9090909090909091],
       "expectedActionCount": 1
     }
   ],

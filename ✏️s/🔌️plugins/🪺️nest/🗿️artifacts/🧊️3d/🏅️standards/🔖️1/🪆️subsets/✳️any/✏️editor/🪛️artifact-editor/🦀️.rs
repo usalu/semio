@@ -59,54 +59,88 @@ fn arg_numbers(args: Option<&DslValue>, key: &str) -> Vec<f64> {
 }
 
 /// 🖍️ What one pane shows: the shared selection, the held copies, a running preview and its own view settings.
-pub fn marks(config: &Nest3dConfig, transient: &Nest3dTransient, selection: &[String], peer_held: &[String], run: Option<&tools::nest::Nest3dRunView>) -> Marks {
+pub fn marks<'a>(config: &Nest3dConfig, transient: &Nest3dTransient, selection: &[String], peer_held: &[String], run: Option<&'a tools::nest::Nest3dRunView>) -> Marks<'a> {
     let set = |ids: &[String]| ids.iter().cloned().collect::<BTreeSet<_>>();
-    Marks {
+    let mut marks = Marks {
         selected: set(selection),
         held: set(&transient.held),
         peer_held: set(peer_held),
-        preview: run.map(|run| if run.live.is_empty() { run.best.clone() } else { run.live.clone() }).unwrap_or_default(),
         measure: transient.measure.chunks_exact(3).map(|point| [point[0], point[1], point[2]]).collect(),
+        measure_selection: config.active_tool == tools::measure::TOOL_ID,
         labels: config.show_labels,
         load_step: usize::try_from(config.load_step).unwrap_or(usize::MAX),
+        waiting_page: transient.waiting_page,
         section: ["x", "y", "z"].iter().position(|axis| *axis == config.section_axis).map(|axis| (axis, config.section_fraction)),
+        ..Default::default()
+    };
+    if let Some((run, placements)) = run.and_then(|run| run.placement_preview().map(|placements| (run, placements))) {
+        let best = run.live.is_empty() || run.live == run.best;
+        marks.preview = placements;
+        for drag in &run.waiting_drag {
+            marks.held.insert(crate::scene::key_id(&drag.key));
+            marks.waiting_drag.insert(drag.key.clone(), drag.position);
+        }
+        marks.has_preview = true;
+        marks.preview_faulty = crate::scene::violating(&run.conflicts);
+        if best {
+            marks.preview_order = &run.sequence;
+        } else {
+            marks.preview_faulty.extend(run.overlapping.iter().map(crate::scene::key_id));
+        }
     }
+    marks
 }
 
 /// 📏️ The tape the armed measure tool stretches between the first two selected copies; none for fewer.
 pub fn measured_between(document: &Nest3dSnapshot, selection: &[String]) -> Vec<[f64; 3]> {
-    let centres: Vec<[f64; 3]> = crate::scene::bodies(document, &document.placements).into_iter().filter(|body| selection.contains(&body.id)).map(|body| body.centre()).take(2).collect();
-    if centres.len() == 2 { centres } else { Vec::new() }
+    let bodies = crate::scene::bodies_selected(document, &document.placements, selection);
+    crate::scene::paint::selection_measurement(&bodies, |id| selection.iter().any(|selected| selected == id)).map_or_else(Vec::new, |centres| centres.to_vec())
 }
 
 /// 🖼️ Every body of the editor, free of the framework's view bundle so a test can drive it.
 #[allow(clippy::too_many_arguments)]
 pub fn render_body(body_key: &str, document: &Nest3dSnapshot, config: &Nest3dConfig, transient: &Nest3dTransient, selection: &[String], peer_held: &[String], run: Option<tools::nest::Nest3dRunView>, view: &semio_plugin::ViewModel) -> semio_plugin::UiAssemblyResult<semio_plugin::ComponentTree> {
+    render_body_with_hover(body_key, document, config, transient, selection, peer_held, run, view, windows::layout::PointerHover::default(), None)
+}
+
+#[allow(clippy::too_many_arguments)]
+fn render_body_with_hover(body_key: &str, document: &Nest3dSnapshot, config: &Nest3dConfig, transient: &Nest3dTransient, selection: &[String], peer_held: &[String], run: Option<tools::nest::Nest3dRunView>, view: &semio_plugin::ViewModel, hover: windows::layout::PointerHover<'_>, children: Option<&crate::scene::ViewerChildMeshes>) -> semio_plugin::UiAssemblyResult<semio_plugin::ComponentTree> {
     let locale = view.locale;
     let config = &armed(config, view.active_tool_id.as_deref());
+    let displayed = run.as_ref().and_then(tools::nest::Nest3dRunView::placement_preview).unwrap_or(&document.placements);
     let built = match body_key {
         windows::layout::BODY => {
-            let mut marks = marks(config, transient, selection, peer_held, run.as_ref());
-            if marks.measure.is_empty() && config.active_tool == tools::measure::TOOL_ID {
-                marks.measure = measured_between(document, selection);
-            }
-            windows::layout::render(document, config, &marks, selection, locale)
+            let marks = marks(config, transient, selection, peer_held, run.as_ref());
+            windows::layout::render_with_child_capture(document, config, &marks, selection, locale, hover, children)
         }
-        windows::parts::BODY => windows::parts::render(document, locale),
-        windows::containers::BODY => windows::containers::render(document, locale),
-        windows::report::BODY => windows::report::render(document, locale),
-        panels::artifact::BODY => panels::artifact::render(document, view),
-        panels::inspection::BODY => panels::inspection::render(document, selection, view),
+        windows::parts::BODY => windows::parts::render(document, displayed, locale, children),
+        windows::containers::BODY => windows::containers::render(document, displayed, locale, children),
+        windows::report::BODY => windows::report::render(document, run.as_ref(), locale, children),
+        panels::artifact::BODY => panels::artifact::render(document, displayed, view),
+        panels::inspection::BODY => panels::inspection::render_with_page(document, displayed, selection, view, transient.waiting_page, config),
         _ => return semio_plugin::built_text_to_component_tree(semio_ui_locale::Label::data(semio_plugin::surface_name(locale, "Unknown view", "Unbekannte Ansicht"))),
     };
     built.map(semio_plugin::built_to_component_tree)
 }
 
-fn rendered(body_key: &str, doc: &ArtifactView<'_, Nest3dSnapshot>, cfg: &ConfigView<'_, Nest3dConfig>, transient: &Nest3dTransient, selection: &[String], peer_held: &[String], view: &semio_plugin::ViewModel) -> semio_plugin::UiAssemblyResult<semio_plugin::ComponentTree> {
-    render_body(body_key, doc.snapshot, cfg.snapshot, transient, selection, peer_held, tools::nest::run_view(doc.original_tool_run()), view)
+fn rendered(body_key: &str, doc: &ArtifactView<'_, Nest3dSnapshot>, cfg: &ConfigView<'_, Nest3dConfig>, transient: &Nest3dTransient, interaction: Option<&semio_plugin::app::InteractionView<'_>>, peer_held: &[String], view: &semio_plugin::ViewModel) -> semio_plugin::UiAssemblyResult<semio_plugin::ComponentTree> {
+    let selection = interaction.map_or(&[][..], |lane| lane.selection(DOMAIN).ids.as_slice());
+    let hover = interaction.map_or_else(windows::layout::PointerHover::default, |lane| windows::layout::PointerHover {
+        ids: &lane.hover(DOMAIN, "pointer").ids,
+        source: lane.hover_source_window(DOMAIN, "pointer"),
+    });
+    let document = doc.snapshot;
+    let revision = doc.render_operation().map(|operation| operation.canonical_base_revision);
+    let run = dispatch_commands::preview_for_document(document, doc.original_tool_run(), revision);
+    let both = body_key == windows::layout::BODY || body_key == windows::report::BODY && run.is_none();
+    let parts = both || body_key == windows::parts::BODY;
+    let targets = both || body_key == windows::containers::BODY;
+    let children = (parts || targets).then(|| crate::viewer::nest3d::children::capture_for(document, &doc.children, parts, targets));
+    render_body_with_hover(body_key, document, cfg.snapshot, transient, selection, peer_held, run, view, hover, children.as_ref())
 }
 
 impl ArtifactEditor for Nest3dEditor {
+    type Members = semio_s_artifact_stdio_semio_mesh_member::SemioMeshMember;
     type Snapshot = Nest3dSnapshot;
     type Mutation = Nest3dMutation;
     type Config = Nest3dConfig;
@@ -121,6 +155,23 @@ impl ArtifactEditor for Nest3dEditor {
 
     const DIALECT: semio_framework_artifact_reference::Dialect = NEST_3D_DIALECT;
     const DOCUMENT_SCHEMA: &'static str = NEST3D_DOCUMENT_SCHEMA;
+
+    fn child_restore_projection(snapshot: &Self::Snapshot) -> Result<semio_framework_composition_admission::ChildRestoreProjection<'_>, Fault> {
+        semio_framework_composition_admission::ChildRestoreProjection::from_snapshot(snapshot).map_err(|error| Fault::from(format!("nest 3d child projection failed: {error}")))
+    }
+
+    fn child_restore_projection_paid_demand() -> Option<semio_framework_value::RetirementDemand> {
+        Some(semio_plugin::child_projection_paid_demand())
+    }
+
+    fn child_restore_row_scoped<'a>(snapshot: &'a Self::Snapshot, index: usize, frame: &mut semio_framework_composition_admission::ChildRestoreProjection<'a>, effect: &mut semio_framework_value::RetainedAllocationEffect<'_>, progress: &mut semio_framework_value::RetainedCloneProgress) -> semio_framework_value::RetainedWorkOutcome<Option<Option<(&'static str, semio_framework_schema_composition::ChildRefFields<'a>)>>, semio_framework_value::ValueError> {
+        semio_plugin::child_row_from_snapshot_scoped_paid(snapshot, index, frame, effect, progress)
+    }
+
+    fn child_restore_projection_paid<'a>(snapshot: &'a Self::Snapshot, effect: &mut semio_framework_value::RetainedAllocationEffect<'_>, progress: &mut semio_framework_value::RetainedCloneProgress) -> semio_framework_value::RetainedWorkOutcome<Option<semio_framework_composition_admission::ChildRestoreProjection<'a>>, semio_framework_value::ValueError> {
+        semio_plugin::child_projection_from_snapshot_paid(snapshot, effect, progress)
+    }
+
 
     fn mounted_job_close_demands(_instance_id: u32, _body: usize) -> Result<semio_framework_value::RetirementDemand, semio_framework_value::ValueError> {
         Ok(Default::default())
@@ -221,6 +272,37 @@ impl ArtifactEditor for Nest3dEditor {
         Some(semio_plugin::bounded_transient_root_retirement_factory::<Self::Transient>())
     }
 
+    fn command_reads_child_content(verb: &str) -> bool {
+        verb.starts_with("nudge-") || matches!(verb, "translateSelection" | "rotateSelection" | "place-waiting" | "fill-remaining" | "pin" | "pin-all" | "change-container" | "rotate-left" | "rotate-right" | "rotate-tip")
+    }
+
+    fn tool_run_child_input_key(tool_id: &str, snapshot: &Self::Snapshot) -> Option<[u8; 32]> {
+        use crate::schema::snapshot::{ContainerShape3d, Shape3d};
+        if tool_id != tools::nest::TOOL_ID && tool_id != tools::nest::FILL_TOOL_ID {
+            return None;
+        }
+        let parts = snapshot.parts.iter().filter_map(|part| match &part.shape {
+            Shape3d::MeshChild { child } => Some(("parts", part.id.as_str(), child)),
+            _ => None,
+        });
+        let targets = snapshot.containers.iter().filter_map(|target| match &target.shape {
+            ContainerShape3d::MeshChild { child, .. } => Some(("containers", target.id.as_str(), child)),
+            _ => None,
+        });
+        let mut inputs = parts.chain(targets).peekable();
+        inputs.peek()?;
+        let mut hash = semio_framework_hash::Sha256::new();
+        hash.update(b"semio.nest3d.linked-inputs.v1");
+        for (slot, kind_id, child) in inputs {
+            let dialect = &child.target.dialect;
+            for field in [slot, kind_id, child.child_id.as_str(), child.target.artifact_id.as_str(), dialect.artifact_kind.as_str(), dialect.standard.as_str(), dialect.subset.as_str()] {
+                hash.update(&(field.len() as u64).to_le_bytes());
+                hash.update(field.as_bytes());
+            }
+        }
+        Some(hash.finalize())
+    }
+
     fn build_retargetable_tool_run_job(request: ToolRunJobRequest<'_, EditorApp<Self>>) -> Result<Option<Box<dyn semio_plugin::ToolRunRetargetableJob<Self::Config, Self::Snapshot, Self::Mutation>>>, Fault> {
         tools::nest::build_retargetable_tool_run_job(request)
     }
@@ -254,10 +336,14 @@ impl ArtifactEditor for Nest3dEditor {
             "delete-container" => C::DeleteContainer { id: arg_string(args, "id") },
             "change-part" => C::ChangePart { id: arg_string(args, "id"), field: arg_string(args, "field"), value: arg_string(args, "value") },
             "change-container" => C::ChangeContainer { id: arg_string(args, "id"), field: arg_string(args, "field"), value: arg_string(args, "value") },
+            "add-obstacle" => C::AddObstacle { id: arg_string(args, "id"), value: arg_string(args, "value") },
+            "change-obstacle" => C::ChangeObstacle { id: arg_string(args, "id"), obstacle: arg_string(args, "obstacle"), field: arg_string(args, "field"), value: arg_string(args, "value") },
+            "delete-obstacle" => C::DeleteObstacle { id: arg_string(args, "id"), value: arg_string(args, "value") },
             "change-rules" => C::ChangeRules { field: arg_string(args, "field"), value: arg_string(args, "value") },
+            "place-waiting" => C::PlaceWaiting { key: arg_string(args, "key"), value: arg_string(args, "value") },
             "move-placements" => C::MovePlacements { keys: arg_list(args, "keys"), dx: arg_f64(args, "dx", 0.0), dy: arg_f64(args, "dy", 0.0), dz: arg_f64(args, "dz", 0.0) },
-            "translateSelection" => C::TranslateSelection { ids: arg_list(args, "ids"), dx: arg_f64(args, "dx", 0.0), dy: arg_f64(args, "dy", 0.0), dz: arg_f64(args, "dz", 0.0) },
-            "rotateSelection" => C::RotateSelection { ids: arg_list(args, "ids"), ax: arg_f64(args, "ax", 0.0), ay: arg_f64(args, "ay", 0.0), az: arg_f64(args, "az", 1.0), angle: arg_f64(args, "angle", 0.0) },
+            "translateSelection" => C::TranslateSelection { ids: arg_list(args, "ids"), dx: arg_f64(args, "dx", 0.0), dy: arg_f64(args, "dy", 0.0), dz: arg_f64(args, "dz", 0.0), phase: arg_optional(args, "phase"), reason: arg_optional(args, "reason") },
+            "rotateSelection" => C::RotateSelection { ids: arg_list(args, "ids"), ax: arg_f64(args, "ax", 0.0), ay: arg_f64(args, "ay", 0.0), az: arg_f64(args, "az", 1.0), angle: arg_f64(args, "angle", 0.0), phase: arg_optional(args, "phase"), reason: arg_optional(args, "reason") },
             "nudge-left" => C::Nudge { direction: "left".into(), far: false },
             "nudge-left-far" => C::Nudge { direction: "left".into(), far: true },
             "nudge-right" => C::Nudge { direction: "right".into(), far: false },
@@ -324,8 +410,10 @@ impl ArtifactEditor for Nest3dEditor {
             "load-step-next" => C::LoadStep { step: "next".into(), value: arg_u64(args, "value", 0) },
             "load-step-previous" => C::LoadStep { step: "previous".into(), value: arg_u64(args, "value", 0) },
             "load-step-all" => C::LoadStep { step: "all".into(), value: arg_u64(args, "value", 0) },
+            "set-waiting-page" => C::SetWaitingPage { value: arg_u64(args, "value", 1) },
             "set-load-step" => C::LoadStep { step: "set".into(), value: arg_u64(args, "value", 0) },
             "import-document" => C::ImportDocument { format: arg_string(args, "format"), content: arg_string(args, "content"), id: arg_string(args, "id"), quantity: arg_u64(args, "quantity", 1), scale: arg_f64(args, "scale", 1.0) },
+            "import-target" => C::ImportTarget { format: arg_string(args, "format"), content: arg_string(args, "content"), id: arg_string(args, "id"), quantity: arg_u64(args, "quantity", 1), scale: arg_f64(args, "scale", 1.0) },
             "export-document" => C::ExportDocument { format: arg_string(args, "format"), language: arg_string(args, "language") },
             "setActiveExample" => C::SetActiveExample { example_id: arg_string(args, "exampleId") },
             other => return Err(refusal("nest3d.action.unknown", format!("the nest3d editor has no action {other}"))),
@@ -357,7 +445,7 @@ impl ArtifactEditor for Nest3dEditor {
         factory: "Nest3dRetainedCommandJobFactory",
         factory_type: Nest3dRetainedCommandJobFactory,
         contract: ToolExecutionContract::bounded_first_step(NEST_3D_RETAINED_RAW_BYTES, 4_096, 1, NEST_3D_RETAINED_OUTPUT_BYTES, 7_500),
-        tools: ["add-part", "delete-part", "change-part", "add-container", "delete-container", "change-container", "change-rules", "move-placements", "translateSelection", "rotateSelection", "nudge-left", "nudge-left-far", "nudge-right", "nudge-right-far", "nudge-back", "nudge-back-far", "nudge-front", "nudge-front-far", "nudge-up", "nudge-up-far", "nudge-down", "nudge-down-far", "rotate-placements", "rotate-left", "rotate-right", "rotate-tip", "mirror", "align-left", "align-right", "align-front", "align-back", "align-bottom", "align-top", "align-centre-x", "align-centre-y", "distribute-x", "distribute-y", "distribute-z", "compact", "fill-remaining", "duplicate", "unplace", "pin", "unpin", "pin-all", "unpin-all", "clear-unpinned", "select-next", "select-previous", "toggle-pin-on-drop", "toggle-snapping", "toggle-labels", "tool-transform", "tool-measure", "toggle-hold", "measure", "measure-selection", "cancel-gesture", "setCamera", "orbit-left", "orbit-right", "orbit-up", "orbit-down", "zoom-in", "zoom-out", "frame-all", "section-x", "section-y", "section-z", "section-forward", "section-back", "section-off", "load-step-next", "load-step-previous", "load-step-all", "set-load-step", "import-document", "export-document", "setActiveExample", "nest-start"]
+        tools: ["add-part", "delete-part", "change-part", "add-container", "delete-container", "change-container", "add-obstacle", "change-obstacle", "delete-obstacle", "change-rules", "place-waiting", "move-placements", "translateSelection", "rotateSelection", "nudge-left", "nudge-left-far", "nudge-right", "nudge-right-far", "nudge-back", "nudge-back-far", "nudge-front", "nudge-front-far", "nudge-up", "nudge-up-far", "nudge-down", "nudge-down-far", "rotate-placements", "rotate-left", "rotate-right", "rotate-tip", "mirror", "align-left", "align-right", "align-front", "align-back", "align-bottom", "align-top", "align-centre-x", "align-centre-y", "distribute-x", "distribute-y", "distribute-z", "compact", "fill-remaining", "duplicate", "unplace", "pin", "unpin", "pin-all", "unpin-all", "clear-unpinned", "select-next", "select-previous", "toggle-pin-on-drop", "toggle-snapping", "toggle-labels", "tool-transform", "tool-measure", "toggle-hold", "measure", "measure-selection", "cancel-gesture", "setCamera", "orbit-left", "orbit-right", "orbit-up", "orbit-down", "zoom-in", "zoom-out", "frame-all", "section-x", "section-y", "section-z", "section-forward", "section-back", "section-off", "load-step-next", "load-step-previous", "load-step-all", "set-load-step", "set-waiting-page", "import-document", "import-target", "export-document", "setActiveExample", "nest-start"]
     }
 
     fn handle(
@@ -372,12 +460,28 @@ impl ArtifactEditor for Nest3dEditor {
         let transient = Nest3dTransient::default();
         let selection = interaction.selection(DOMAIN).ids.clone();
         let config = armed(cfg.snapshot, view_state.and_then(|view| view.active_tool_id.as_deref()));
-        let session = Session { document: doc.snapshot, config: &config, transient: &transient, selection: &selection, window_id: view_state.and_then(|view| view.window_id.as_deref()), locale: view_state.map(|view| view.locale) };
+        let original_run = doc.original_tool_run();
+        let nest_run = tools::nest::active_kind(original_run.as_ref());
+        let revision = doc.operation_optional().map(|operation| operation.canonical_base_revision);
+        let preview = dispatch_commands::preview_for_action(doc.snapshot, command, &config, original_run, revision, view_state.map(|view| view.locale))?;
+        let session = Session {
+            document: doc.snapshot,
+            children: Some(&doc.children),
+            config: &config,
+            transient: &transient,
+            selection: &selection,
+            window_id: view_state.and_then(|view| view.window_id.as_deref()),
+            locale: view_state.map(|view| view.locale),
+            preview_placed: tools::nest::preview_placed(original_run),
+            preview_rows: preview.as_ref().and_then(tools::nest::Nest3dRunView::placement_preview),
+            preview_run: preview.as_ref(),
+            nest_run,
+        };
         dispatch(command, &session).map(|outcome| outcome.emit)
     }
 
     fn render(body_key: &str, doc: &ArtifactView<'_, Self::Snapshot>, cfg: &ConfigView<'_, Self::Config>, view_state: &semio_plugin::ViewModel) -> semio_plugin::UiAssemblyResult<semio_plugin::ComponentTree> {
-        rendered(body_key, doc, cfg, &Nest3dTransient::default(), &[], &[], view_state)
+        rendered(body_key, doc, cfg, &Nest3dTransient::default(), None, &[], view_state)
     }
 
     fn peer_overlay_fingerprint(peers: &semio_plugin::PresencePeersView<'_, Self::Presence>) -> u64 {
@@ -394,7 +498,7 @@ impl ArtifactEditor for Nest3dEditor {
         interaction: &semio_plugin::app::InteractionView<'_>,
         _cx: &mut semio_plugin::StepContext<'_>,
     ) -> semio_plugin::OriginalRenderResult<semio_plugin::ComponentTree> {
-        rendered(body_key, doc, cfg, transient.snapshot, &interaction.selection(DOMAIN).ids, &[], view_state).map(Some).map_err(Into::into)
+        rendered(body_key, doc, cfg, transient.snapshot, Some(interaction), &[], view_state).map(Some).map_err(Into::into)
     }
 
     fn render_with_peers(
@@ -409,6 +513,6 @@ impl ArtifactEditor for Nest3dEditor {
         _cx: &mut semio_plugin::StepContext<'_>,
     ) -> semio_plugin::OriginalRenderResult<semio_plugin::ComponentTree> {
         let peer_held: Vec<String> = peers.iter().flat_map(|(_, presence)| presence.held.clone()).collect();
-        rendered(body_key, doc, cfg, transient.snapshot, &interaction.selection(DOMAIN).ids, &peer_held, view_state).map(Some).map_err(Into::into)
+        rendered(body_key, doc, cfg, transient.snapshot, Some(interaction), &peer_held, view_state).map(Some).map_err(Into::into)
     }
 }

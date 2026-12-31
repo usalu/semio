@@ -7,7 +7,7 @@ mod resize;
 pub use resize::{resize_bilinear,resize_triangle};
 #[path="../🧭️orientation/🦀️.rs"]
 mod orientation;
-pub use orientation::{Orientation,tiff_orientation,encoded_orientation,apply_orientation};
+pub use orientation::{Orientation,EncodedOrientationCursor,tiff_orientation,encoded_orientation,apply_orientation};
 #[path="../🧼️metadata/🦀️.rs"]
 mod metadata;
 pub use metadata::{CleanImage,CleanImageBytes,ImagePart,MetadataRemovalJob,METADATA_PART_LIMIT,remove_image_metadata};

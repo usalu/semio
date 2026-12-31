@@ -139,7 +139,7 @@ async function capSection(picture: Picture, section: "section-fills" | "section-
 
 async function caps(picture: Picture, slices: Slices): Promise<string> {
   const fills = await capSection(picture, "section-fills", picture.caps, async ({ paint, loops }) => element("path", { d: await joined(loops, loopData, slices), fill: paint.color, "fill-opacity": paint.opacity < 1 ? Number(paint.opacity.toFixed(6)) : undefined, "fill-rule": "evenodd" }), {});
-  const hatch = await capSection(picture, "section-hatch", picture.hatches, async ({ paint, loops }) => element("path", { d: await joined(loops, ([from, to]) => `M${at(from!)}L${at(to!)}`, slices), stroke: paint.color }), { fill: "none", "stroke-width": picture.hatchWidth });
+  const hatch = await capSection(picture, "section-hatch", picture.hatches, async ({ paint, loops }) => element("path", { d: await joined(loops, ([from, to]) => `M${at(from!)}L${at(to!)}`, slices), stroke: paint.color, "stroke-opacity": paint.opacity < 1 ? Number(paint.opacity.toFixed(6)) : undefined }), { fill: "none", "stroke-width": picture.hatchWidth });
   return fills + hatch;
 }
 

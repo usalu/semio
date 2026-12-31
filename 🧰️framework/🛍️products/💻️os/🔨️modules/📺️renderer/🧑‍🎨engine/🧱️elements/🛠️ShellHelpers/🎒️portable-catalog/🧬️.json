@@ -4,9 +4,16 @@
   "$comment": "Produced only from validated members of the selected ZIP. The original manifest text is forwarded separately as payload.",
   "type": "object",
   "additionalProperties": false,
-  "required": ["fileCatalog", "fileCatalogAssets"],
+  "required": [
+    "fileCatalog",
+    "fileCatalogAssets"
+  ],
   "properties": {
-    "fileCatalog": { "type": "string", "minLength": 1, "maxLength": 100 },
+    "fileCatalog": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 100
+    },
     "fileCatalogAssets": {
       "type": "string",
       "contentMediaType": "application/json",
@@ -14,8 +21,91 @@
         "type": "object",
         "minProperties": 1,
         "maxProperties": 32,
-        "propertyNames": { "pattern": "^(?:[0-9]|[12][0-9]|3[01])$" },
-        "additionalProperties": { "type": "string", "pattern": "^semio-blob:[0-9a-f]{64}:[1-9][0-9]*b$" }
+        "propertyNames": {
+          "pattern": "^(?:[0-9]|[12][0-9]|3[01])$"
+        },
+        "additionalProperties": {
+          "type": "string",
+          "pattern": "^semio-blob:[0-9a-f]{64}:[1-9][0-9]*b$"
+        }
+      }
+    }
+  },
+  "$defs": {
+    "representations3d": {
+      "type": "array",
+      "maxItems": 32,
+      "items": {
+        "type": "object",
+        "required": [
+          "url"
+        ],
+        "properties": {
+          "url": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "representations5d": {
+      "type": "array",
+      "maxItems": 32,
+      "items": {
+        "type": "object",
+        "required": [
+          "url"
+        ],
+        "properties": {
+          "url": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      }
+    },
+    "manifest3d": {
+      "type": "object",
+      "required": [
+        "schema",
+        "objectKinds"
+      ],
+      "properties": {
+        "schema": {
+          "const": "manifest"
+        },
+        "objectKinds": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 1,
+          "items": {
+            "type": "object",
+            "required": [
+              "representations"
+            ],
+            "properties": {
+              "representations": {
+                "$ref": "#/$defs/representations3d"
+              }
+            }
+          }
+        }
+      }
+    },
+    "manifest5d": {
+      "type": "object",
+      "required": [
+        "schema",
+        "representations"
+      ],
+      "properties": {
+        "schema": {
+          "const": "block5d.catalog.geometry.v2"
+        },
+        "representations": {
+          "$ref": "#/$defs/representations5d"
+        }
       }
     }
   }

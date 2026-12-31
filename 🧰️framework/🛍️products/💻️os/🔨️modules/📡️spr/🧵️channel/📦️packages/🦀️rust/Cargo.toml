@@ -27,6 +27,7 @@ testkit = []
 
 [dependencies]
 semio-framework-hash = { workspace = true }
+semio-os-channel-presence = { path = "../../👥️presence-roster/📦️packages/🦀️rust" }
 semio-os-channel-projection = { path = "../../📸️projection/📦️packages/🦀️rust" }
 semio-os-channel-archive = { path = "../../📦️archive/📦️packages/🦀️rust" }
 semio-os-channel-archive-ingress = { path = "../../📦️archive/🛬️ingress/📦️packages/🦀️rust" }

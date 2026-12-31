@@ -1,0 +1,9 @@
+# Pixel test browser provisioning
+
+Read-only, 2026-12-30. The broad run’s `cap-pixel.test.ts` and `opacity-pixel.test.ts` both call the shared `🧰️framework/🔨️modules/🖱️ui/🧪️tests/🌐️chromium-launch/🟦️.ts`, which always launches Playwright with `channel: "chromium"`. Its API has no channel override. The pinned Chromium 1248 executable was missing at the default user Playwright cache. `/Applications/Google Chrome.app/Contents/MacOS/Google Chrome` exists, and prior ticket browser smokes choose `channel: "chrome"` when the pinned browser is absent; these tests do not expose that fallback. This does not establish a supported no-download route for the exact unchanged tests.
+
+The repository tool’s `playwright install --dry-run --no-shell chromium` selected Chrome for Testing 156.0.8078.4 / Chromium 1248 plus ffmpeg. The actual command is `repo tools exec playwright -- install --no-shell chromium`. The tool registry defaults its installation to `.🧬semio/🦑️repo/⚡️cache/tools/ms-playwright`, whereas the failed Bun process sought the user cache. Set `PLAYWRIGHT_BROWSERS_PATH` to the same absolute directory for both install and test; a harmless probe confirmed that this variable survives `repo tools exec bun`. The dry-run gives no archive or expanded size; size remains unverified. No install or browser test was performed.
+
+## Pages smoke runtime
+
+The active Pages watcher did not inherit a browser-cache override. The smoke harness now resolves the repository-managed Playwright cache before importing Playwright, while respecting an explicit override and retaining the existing system Chrome fallback. Its standalone launch probe used the same launch function as candidate and installed-checkout smoke and opened pinned Chromium 156.0.8078.4 in run `20261230T182511664Z-15395-qhrsrc`. The updated harness passed strict TypeScript in run `20261230T182511828Z-15396-wxvq9o`. No packed candidate was present for this probe.

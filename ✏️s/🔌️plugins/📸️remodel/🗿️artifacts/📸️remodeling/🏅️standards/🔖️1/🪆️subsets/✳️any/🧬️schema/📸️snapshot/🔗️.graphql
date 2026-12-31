@@ -14,6 +14,49 @@ type RemodelingSnapshot {
   placement: Placement! @state(class: ARTIFACT)
   """Reconstruction coordinates (before placement), null for the whole scene."""
   region: RegionBox @state(class: ARTIFACT)
+  thumbnailBindings: [ThumbnailBindingEntry!]! @state(class: ARTIFACT)
+  componentAssembly: RemodelingComponentAssembly @state(class: ARTIFACT)
+}
+
+type ThumbnailBindingEntry {
+  key: String!
+  value: ThumbnailBinding!
+}
+
+type ThumbnailBinding {
+  sourceContentId: String!
+  recipe: String!
+  blob: ThumbnailBlob
+  failure: String
+}
+
+type ThumbnailBlob {
+  contentId: String!
+  mime: String!
+  width: Int!
+  height: Int!
+  byteLength: Int!
+  leafCount: Int!
+}
+
+type RemodelingComponent {
+  id: String!
+  name: String!
+  mesh: RemodelingMeshChild!
+}
+
+type RemodelingComponentInstance {
+  id: String!
+  componentId: String!
+  translation: [Float!]!
+  rotationWxyz: [Float!]!
+  scale: [Float!]!
+}
+
+type RemodelingComponentAssembly {
+  schema: String!
+  components: [RemodelingComponent!]!
+  instances: [RemodelingComponentInstance!]!
 }
 
 type ArtifactDialect {
@@ -46,10 +89,17 @@ type CameraCalibration {
   locked: Boolean!
 }
 
+type CameraCapture {
+  streamId: String!
+  frameIndex: Int!
+  assetId: String!
+}
+
 type CameraPosePreview {
   cameraId: String!
   rotationWxyz: [Float!]!
   translation: [Float!]!
+  capture: CameraCapture
 }
 
 type CameraTrajectory {

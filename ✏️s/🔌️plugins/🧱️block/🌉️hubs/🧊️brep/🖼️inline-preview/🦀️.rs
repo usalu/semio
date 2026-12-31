@@ -137,6 +137,7 @@ fn tetrahedral(source: &SemioBrepSnapshot) -> bool {
         && source.solids.len() == 1 && source.loops.iter().all(|ring| ring.edges.len() == 3)
         && source.faces.iter().all(|face| face.orientation && face.inner_loops.is_empty())
         && source.edges.iter().all(|edge| matches!(&edge.curve, super::BrepCurve::Line { .. }))
+        && source.coedges.iter().all(|coedge| coedge.pcurve.is_none())
         && source.shells[0].faces.iter().all(|face| face.orientation)
 }
 

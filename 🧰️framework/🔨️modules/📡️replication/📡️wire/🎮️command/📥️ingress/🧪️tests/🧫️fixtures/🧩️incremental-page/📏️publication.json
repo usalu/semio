@@ -1,0 +1,25 @@
+{
+  "pageBytes": 4096,
+  "work": 256,
+  "modulus": 251,
+  "offset": 1,
+  "cases": [
+    {
+      "length": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "length": 1,
+      "sha256": "4bf5122f344554c53bde2ebb8cd2b7e3d1600ad631c385a5d7cce23c7785459a"
+    },
+    {
+      "length": 4095,
+      "sha256": "37e8608edfd09e1b11843b39d004da2884568a91871a3453844722a84aeca8de"
+    },
+    {
+      "length": 4096,
+      "sha256": "fe3210fbc33c9e62bd9abb7526439cb3658c4d4fb4ec41d7ccbd7ad0e54975b5"
+    }
+  ],
+  "refusedLength": 4097
+}

@@ -8,7 +8,7 @@ use semio_s_artifact_remodel_remodeling_camera::editor::remodeling::engine::came
 fn orbit_engine_at(stage: EngineStage) -> ReconstructionEngine {
     let scene = <semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::RemodelingSnapshot as pack::snapshot::ArtifactDsl>::parse_dsl(semio_s_artifact_remodel_remodeling_examples::examples::synthetic_orbit::PRIMARY_TEXT).expect("parses");
     let params = crate::editor::remodeling::engine::build_engine_params(&scene.params);
-    let capture = FrameCapture { stream: 0, intrinsics: crate::editor::remodeling::engine::stream_intrinsics(&scene.calibration, scene.streams[0].camera_id.as_deref()), locked: scene.calibration.cameras[0].locked };
+    let capture = FrameCapture { stream: 0, intrinsics: crate::editor::remodeling::engine::stream_intrinsics(&scene.calibration, scene.streams[0].camera_id.as_deref()), locked: scene.calibration.cameras[0].locked, source_row: None };
     let mut engine = ReconstructionEngine::new(&params);
     for (index, (_, bytes)) in semio_s_artifact_remodel_remodeling_examples::examples::synthetic_orbit::frames().enumerate() {
         let image = semio_s_artifact_remodel_remodeling_editor_kit::editor::remodeling::kit::decode_still_image("image/png", bytes).expect("decodes");

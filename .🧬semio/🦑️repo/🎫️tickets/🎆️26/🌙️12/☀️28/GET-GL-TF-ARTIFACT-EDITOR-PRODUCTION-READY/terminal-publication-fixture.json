@@ -1,0 +1,48 @@
+{
+  "cases": [
+    {
+      "name": "cancel while terminal publish busy",
+      "events": [
+        "seal",
+        "busy",
+        "cancel",
+        "retry",
+        "drain"
+      ],
+      "state": "retired",
+      "published": 0
+    },
+    {
+      "name": "busy then successful publish",
+      "events": [
+        "seal",
+        "busy",
+        "retry"
+      ],
+      "state": "published",
+      "published": 1
+    },
+    {
+      "name": "cancel before seal",
+      "events": [
+        "cancel",
+        "seal",
+        "retry",
+        "drain"
+      ],
+      "state": "retired",
+      "published": 0
+    },
+    {
+      "name": "published before cancel",
+      "events": [
+        "seal",
+        "retry",
+        "cancel",
+        "drain"
+      ],
+      "state": "published",
+      "published": 1
+    }
+  ]
+}

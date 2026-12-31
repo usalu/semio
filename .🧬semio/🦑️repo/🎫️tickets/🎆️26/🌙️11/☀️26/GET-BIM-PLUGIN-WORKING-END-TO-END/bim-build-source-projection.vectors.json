@@ -1,0 +1,38 @@
+[
+  {
+    "name": "issued projection",
+    "output": "missing",
+    "drift": "none",
+    "valid": true
+  },
+  {
+    "name": "regular declared output after build",
+    "output": "regular",
+    "drift": "none",
+    "valid": true
+  },
+  {
+    "name": "unexpected output before build",
+    "output": "unexpected",
+    "drift": "none",
+    "valid": false
+  },
+  {
+    "name": "symlink at output coordinate",
+    "output": "link",
+    "drift": "none",
+    "valid": false
+  },
+  {
+    "name": "unissued node_modules link",
+    "output": "missing",
+    "drift": "binding",
+    "valid": false
+  },
+  {
+    "name": "modified authenticated source",
+    "output": "missing",
+    "drift": "source",
+    "valid": false
+  }
+]

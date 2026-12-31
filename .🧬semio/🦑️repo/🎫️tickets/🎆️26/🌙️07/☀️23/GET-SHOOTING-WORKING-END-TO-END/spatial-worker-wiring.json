@@ -1,0 +1,8 @@
+{
+  "version": 1,
+  "variant": "shooting",
+  "entry": "✏️s/🧑‍💻dev/🎭️variants/🎥️shooting/🚀️entry/🟦️.ts",
+  "worker": "✏️s/🧑‍💻dev/🎭️variants/🎥️shooting/👷️exact-worker/🟦️.ts",
+  "server": "✏️s/🔨️modules/🌐️spatial-kernel/⚙️engine/🧠️semio/🌊️session/👷️exact-worker/🟦️.ts",
+  "output": "📐️spatial-session/👷️worker-[hash].js"
+}

@@ -81,18 +81,43 @@ async fn bounded_history_read_cursors_obey_the_neutral_law() {
     assert_eq!(hot_path_census::take(), hot_path_census::HotPathCensus::default(), "starting does not scan/hash/fold history");
     let mut receiving=semio_os_store_testing_prelude::FixtureStoreReceiving::new(semio_framework_value::testing::physical_test_close_grant());
     let mut pending_steps = 0;
+    let mut saw_original_edit = false;
+    let source_frontiers:serde_json::Value=serde_json::from_str(include_str!("🧫️source-frontier.json")).unwrap();
+    let mut checked_source_frontiers = false;
     loop {
         let mut work = 0;
         let grant=fixture_planning_policy();
+        if !checked_source_frontiers && preview.as_ref().is_some_and(|p|p.history_issuer.is_some()&&p.history_source.is_none()&&p.plan.is_none()) {
+            let original_generation=preview.as_ref().unwrap().generation;
+            let original_revision=preview.as_ref().unwrap().revision;
+            for row in source_frontiers.as_array().unwrap() {
+                let owner=preview.as_mut().unwrap();
+                owner.generation=original_generation+row["generationDelta"].as_u64().unwrap();
+                owner.revision=original_revision;
+                if let Some(byte)=row["revisionByte"].as_u64(){owner.revision[byte as usize]^=1;}
+                assert!(receiving.receive_with_work(|control|store.step_derived_history_preview(preview.as_mut().unwrap(),grant,control,64,&mut ||false)).is_err(),"{}",row["name"]);
+                assert!(preview.as_ref().unwrap().history_source.is_none());
+            }
+            let owner=preview.as_mut().unwrap();owner.generation=original_generation;owner.revision=original_revision;
+            checked_source_frontiers = true;
+        }
         let step = receiving.receive_with_work(|control| store.step_derived_history_preview(preview.as_mut().unwrap(), grant, control, 64, &mut || { work += 1; false })).unwrap();
         assert!(work <= law["maximumWorkPerStep"].as_u64().unwrap() as usize);
         assert_eq!(hot_path_census::take().digested, 0, "trusted prefixes need no history digest scan");
         assert_eq!(store.snapshot_ref().n, head);
+        if let Some(source) = preview.as_ref().and_then(|owner| owner.history_source.as_ref()) {
+            if let Ok(edit) = source.borrow_original() {
+                assert!(!edit.get().forwards.is_empty());
+                saw_original_edit = true;
+            }
+        }
         if matches!(step, ReplayStep::Finished(_)) { break; }
         pending_steps += 1;
         assert!(pending_steps < 100_000, "history preview made no progress in {pending_steps} steps; last step {step:?} spent {work} work under grant {grant:?}; {}", preview.as_ref().map(|p| format!("cursor={} operation={} target={:?} plan={} derived={} source={} input={} issuer={} issuer_close={:?} displaced={} closing={} adopted={} replacing={} receipt={:?} work={:?}", p.cursor, p.operation, p.target, p.plan.is_some(), p.derived_operation.is_some(), p.history_source.is_some(), p.history_input.is_some(), p.history_issuer.is_some(), p.history_issuer_close.as_ref().map(|f| (f.has_ticket(), f.original().is_some(), f.demands(grant.maximum_copy_bytes))), p.displaced_operation.is_some(), p.operation_close.is_some(), p.operation_adopted, p.replacement.operation.is_some(), p.preparation_receipt, p.preparation_work)).unwrap_or_default());
     }
     assert!(pending_steps > 2, "planning and same-edit prefix operations yield separately");
+    assert!(saw_original_edit, "the real history preview borrows an original edit source");
+    assert!(checked_source_frontiers, "source admission rejects stale Store frontiers");
     let before = store.finish_derived_history_preview(&mut preview).unwrap();
     assert!(preview.as_ref().unwrap().state.is_none());
     let grant=physical_test_close_grant();

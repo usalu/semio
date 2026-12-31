@@ -1,0 +1,36 @@
+{
+  "toolId": "findCells",
+  "windowKindId": "sheet",
+  "inputIdPrefix": "cell-find/",
+  "panel": {"panelTabId":"find","fieldKey":"find-query"},
+  "panelRouting": [
+    {"shell":"nested","anchor":"top-left","tab":"find","field":"nested-query"},
+    {"shell":"nested","anchor":"mobile","tab":"find","field":"nested-mobile-query"},
+    {"shell":"owner","anchor":"top-right","tab":"find","field":"sibling-query"},
+    {"shell":"owner","anchor":"mobile","tab":"other","field":"mobile-other-query"},
+    {"shell":"owner","anchor":"left-middle","tab":"find","field":"desktop-query"},
+    {"shell":"owner","anchor":"mobile","tab":"find","field":"mobile-query"}
+  ],
+  "panelCases": [
+    {"mobile":false,"shell":"owner","anchor":"left-middle","path":["user-branch","find"],"expect":"desktop-query"},
+    {"mobile":true,"shell":"owner","anchor":"mobile","path":["find"],"expect":"mobile-query"}
+  ],
+  "windows": ["sheet-one", "sheet-two"],
+  "retainedFocus": [
+    {"change":"none","current":true},
+    {"change":"pane","current":false},
+    {"change":"mount","current":false},
+    {"change":"app","current":false},
+    {"change":"instance","current":false},
+    {"change":"tool","current":false},
+    {"change":"document","current":false},
+    {"change":"deadline","current":false}
+  ],
+  "cases": [
+    {"name":"arms the app tool and focuses the submitting worksheet","requested":"sheet-one","kind":"sheet","mounted":true,"armed":false,"command":false,"expect":"applied"},
+    {"name":"a repeated find keeps the app tool armed","requested":"sheet-two","kind":"sheet","mounted":true,"armed":true,"command":false,"expect":"applied"},
+    {"name":"a retired worksheet cannot arm or focus Find","requested":"sheet-one","kind":"sheet","mounted":false,"armed":false,"command":false,"expect":"owner-mismatch"},
+    {"name":"another window kind cannot offer worksheet Find","requested":"editor","kind":"other","mounted":true,"armed":false,"command":false,"expect":"undeclared-action"},
+    {"name":"a declared command keeps the matching shortcut verb","requested":"sheet-one","kind":"sheet","mounted":true,"armed":false,"command":true,"expect":"command"}
+  ]
+}

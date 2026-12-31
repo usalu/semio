@@ -6,6 +6,7 @@ pub enum ArtifactCanonicalJsonText<'a> {
     Contiguous(&'a str),
     Native(&'a (dyn Utf8Text + Sync)),
     Octets(ArtifactCanonicalOctetSource<'a>),
+    PrefixedOctets { prefix: &'a str, source: ArtifactCanonicalOctetSource<'a> },
 }
 
 /// 🫳️ Octets lent to the canonical text cursor, which presents them as one padded base64 literal.
@@ -29,6 +30,7 @@ impl std::fmt::Debug for ArtifactCanonicalJsonText<'_> {
         match self {
             Self::Contiguous(text) => formatter.debug_tuple("Contiguous").field(text).finish(),
             Self::Octets(source) => formatter.debug_struct("Octets").field("bytes", &source.byte_len()).finish(),
+            Self::PrefixedOctets { prefix, source } => formatter.debug_struct("PrefixedOctets").field("prefix", &prefix).field("bytes", &source.byte_len()).finish(),
             Self::Native(text) => formatter.debug_struct("Native").field("bytes", &text.text_bytes()).field("chunks", &text.text_chunk_count()).finish(),
         }
     }
@@ -43,13 +45,22 @@ impl ArtifactCanonicalJsonText<'_> {
         match self {
             Self::Contiguous(text) => { let Some(byte) = text.as_bytes().get(*offset) else { return Ok(None); }; *offset += 1; Ok(Some(*byte)) }
             Self::Octets(source) => {
-                let group = *offset / 4;
+                let start = (*offset / 4).checked_mul(3).ok_or("canonical-edit.octet-offset")?;
+                let expected = source.byte_len().saturating_sub(start).min(3);
+                if expected == 0 { return Ok(None); }
                 let mut raw = [0u8; 3];
-                let count = source.read_bytes(group * 3, &mut raw);
-                if count == 0 { return Ok(None); }
+                let count = source.read_bytes(start, &mut raw[..expected]);
+                if count != expected { return Err("canonical-edit.octet-short-read"); }
                 let word = semio_framework_value::bytes::base64_word(&raw[..count]);
-                *offset += 1;
+                *offset = offset.checked_add(1).ok_or("canonical-edit.octet-offset")?;
                 Ok(Some(word[(*offset - 1) % 4]))
+            }
+            Self::PrefixedOctets { prefix, source } => {
+                if let Some(byte) = prefix.as_bytes().get(*offset) { *offset += 1; return Ok(Some(*byte)); }
+                let mut octet_offset = offset.checked_sub(prefix.len()).ok_or("canonical-edit.prefix-offset")?;
+                let byte = Self::Octets(source).next_byte(chunk, &mut octet_offset)?;
+                *offset = prefix.len().checked_add(octet_offset).ok_or("canonical-edit.prefix-overflow")?;
+                Ok(byte)
             }
             Self::Native(text) => {
                 if text.text_bytes() == 0 || *chunk >= text.text_chunk_count() { return Ok(None); }

@@ -176,3 +176,160 @@ fn paid_buffer_lens_batches_original_bytes_and_closes_after_partial_output() {
     }
     assert!(source.terminal_is_empty());
 }
+
+#[test]
+fn paid_gltf_buffer_supplies_canonical_uri_and_retries_alias_close() {
+    use semio_framework_pack_json::ArtifactCanonicalJsonTextCursor;
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("uri-lens.json")).unwrap();
+    let case = &fixture["cases"][1];
+    let bytes: Vec<u8> = serde_json::from_value(case["bytes"].clone()).unwrap();
+    let expected = serde_json::to_string(case["uri"].as_str().unwrap()).unwrap();
+    let mut snapshot = GltfSnapshot::default();
+    snapshot.document.buffers.push(buffer(bytes.len()));
+    snapshot.buffers.push(bytes);
+    let pointer = snapshot.buffers[0].as_ptr();
+    let mut payer = Authorities::new();
+    let mut observe = |_| true;
+    let mut control = NativeDecodeControl::new(1 << 24, &mut observe);
+    let mut admission = RetainedCloneSource::<GltfSnapshot>::admission_owned(snapshot, ());
+    let mut output = None;
+    for _ in 0..64 {
+        let turn = payer.effect(&mut control, grant(1 << 20), WORK, |_, effect| match admission.phase() {
+            "ready" => admission.take_output(&mut output, effect),
+            "projectionStart" => admission.project_owned(effect),
+            _ => admission.advance(effect),
+        });
+        turn.result.unwrap();
+        if admission.terminal_is_empty() { break; }
+    }
+    let mut source = output.expect("snapshot source");
+    let (mut lens, _) = payer.effect(&mut control, grant(1 << 20), WORK, |_, effect| BufferUriLens::admit(source.borrow(), 0, effect)).unwrap().unwrap();
+    assert_eq!(lens.source_ptr().unwrap(), pointer);
+    {
+        let text = lens.canonical_text().unwrap();
+        let (mut cursor, _) = ArtifactCanonicalJsonTextCursor::admit(text, grant(1 << 20)).unwrap();
+        let mut page = [0; 1];
+        let blocked = cursor.advance(&mut page, grant(0)).unwrap();
+        assert_eq!(blocked.written_bytes, 0);
+        let mut actual = Vec::new();
+        for _ in 0..10000 {
+            if cursor.is_complete() { break; }
+            let step = payer.effect(&mut control, grant(64), WORK, |_, effect| {
+                assert!(effect.performed(1).unwrap());
+                cursor.advance(&mut page, effect.grant()).unwrap()
+            });
+            assert!(step.step.progress().fits(grant(64)));
+            actual.extend_from_slice(&page[..step.written_bytes]);
+        }
+        assert!(cursor.is_complete());
+        assert_eq!(actual, expected.as_bytes());
+        cursor.begin_close();
+        assert_eq!(cursor.close_step(grant(0)).unwrap().progress(), Default::default());
+        assert!(!cursor.terminal_is_empty());
+        cursor.close_step(grant(1 << 20)).unwrap();
+        assert!(cursor.terminal_is_empty());
+    }
+    let denied = payer.effect(&mut control, RetainedCloneGrant::default(), WORK, |_, effect| lens.close_alias(effect));
+    let RetainedWorkPoll::Complete(denied) = denied else { panic!("denied alias close remained pending") };
+    assert_eq!(denied.result.unwrap().progress(), Default::default());
+    assert!(!lens.alias_is_empty());
+    for _ in 0..1024 {
+        if lens.alias_is_empty() { break; }
+        let turn = payer.effect(&mut control, grant(1 << 20), WORK, |_, effect| lens.close_alias(effect));
+        let RetainedWorkPoll::Complete(turn) = turn else { panic!("alias close remained pending") };
+        turn.result.unwrap();
+    }
+    assert!(lens.alias_is_empty());
+    payer.effect(&mut control, grant(64), WORK, |_, effect| lens.finish_close(effect)).unwrap();
+    assert!(lens.terminal_is_empty());
+    for _ in 0..100_000 {
+        if source.terminal_is_empty() { break; }
+        let turn = payer.effect(&mut control, grant(1 << 20), WORK, |_, effect| source.close_step(effect.grant().maximum_copy_bytes, effect));
+        let RetainedWorkPoll::Complete(turn) = turn else { panic!("source close remained pending") };
+        turn.result.unwrap();
+    }
+    assert!(source.terminal_is_empty());
+}
+
+#[derive(semio_framework_value::RetireOwned)]
+struct SnapshotUriNode { snapshot: GltfSnapshot }
+
+impl semio_framework_pack_json::ArtifactCanonicalJsonTree for SnapshotUriNode {
+    fn canonical_tree_node(&self) -> Result<semio_framework_pack_json::ArtifactCanonicalJsonNode<'_>, semio_framework_value::ValueError> {
+        let bytes = self.snapshot.buffers.first().ok_or_else(|| semio_framework_value::ValueError::invariant("fixture buffer absent"))?;
+        Ok(semio_framework_pack_json::ArtifactCanonicalJsonNode::Text(semio_framework_pack_json::ArtifactCanonicalJsonText::PrefixedOctets {
+            prefix: input_uri::PREFIX_TEXT, source: semio_framework_pack_json::ArtifactCanonicalOctetSource::Slice(bytes),
+        }))
+    }
+}
+
+#[derive(semio_framework_value::RetireOwned)]
+struct SnapshotUriDocument { uri: SnapshotUriNode }
+
+impl semio_framework_pack_json::ArtifactCanonicalJsonTree for SnapshotUriDocument {
+    fn canonical_tree_node(&self) -> Result<semio_framework_pack_json::ArtifactCanonicalJsonNode<'_>, semio_framework_value::ValueError> { Ok(semio_framework_pack_json::ArtifactCanonicalJsonNode::Object(1)) }
+    fn canonical_tree_key(&self, ordinal: usize) -> Result<semio_framework_pack_json::ArtifactCanonicalJsonText<'_>, semio_framework_value::ValueError> {
+        if ordinal == 0 { Ok("uri".into()) } else { Err(semio_framework_value::ValueError::invariant("fixture key absent")) }
+    }
+    fn canonical_tree_child(&self, ordinal: usize) -> Result<&dyn semio_framework_pack_json::ArtifactCanonicalJsonTree, semio_framework_value::ValueError> {
+        if ordinal == 0 { Ok(&self.uri) } else { Err(semio_framework_value::ValueError::invariant("fixture child absent")) }
+    }
+}
+
+#[test]
+fn canonical_tree_streams_actual_gltf_buffer_child_and_retries_close() {
+    use semio_framework_pack_json::{retained_alias, ArtifactCanonicalJsonTree, ArtifactCanonicalJsonTreeCursor};
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("uri-lens.json")).unwrap();
+    let case = &fixture["cases"][1];
+    let bytes: Vec<u8> = serde_json::from_value(case["bytes"].clone()).unwrap();
+    let expected = serde_json::to_string(&serde_json::json!({ "uri": case["uri"].as_str().unwrap() })).unwrap();
+    let mut snapshot = GltfSnapshot::default();
+    snapshot.document.buffers.push(buffer(bytes.len()));
+    snapshot.buffers.push(bytes);
+    let pointer = snapshot.buffers[0].as_ptr();
+    let mut payer = Authorities::new();
+    let mut observe = |_| true;
+    let mut control = NativeDecodeControl::new(1 << 24, &mut observe);
+    let mut admission = RetainedCloneSource::<SnapshotUriDocument>::admission_owned(SnapshotUriDocument { uri: SnapshotUriNode { snapshot } }, ());
+    let mut output = None;
+    for _ in 0..64 {
+        let turn = payer.effect(&mut control, grant(1 << 20), WORK, |_, effect| match admission.phase() {
+            "ready" => admission.take_output(&mut output, effect),
+            "projectionStart" => admission.project_owned(effect),
+            _ => admission.advance(effect),
+        });
+        turn.result.unwrap();
+        if admission.terminal_is_empty() { break; }
+    }
+    let mut source = output.expect("glTF synthetic document source");
+    assert_eq!(source.borrow().get().uri.snapshot.buffers[0].as_ptr(), pointer);
+    let reference = source.borrow().project(0, |value| value as &dyn ArtifactCanonicalJsonTree);
+    let (alias, _) = payer.effect(&mut control, grant(1 << 20), WORK, |_, effect| retained_alias(reference, effect)).unwrap().unwrap();
+    let (mut cursor, _) = ArtifactCanonicalJsonTreeCursor::admit(alias, grant(1 << 20)).unwrap_or_else(|(error, _)| panic!("cursor admission: {error}"));
+    let mut page = [0; 1];
+    let blocked = payer.effect(&mut control, grant(0), WORK, |_, effect| cursor.advance(&mut page, effect)).unwrap();
+    assert_eq!(blocked.written_bytes, 0);
+    let mut actual = Vec::new();
+    for _ in 0..100_000 {
+        if cursor.terminal_is_empty() { break; }
+        let step = payer.effect(&mut control, grant(1 << 20), WORK, |_, effect| cursor.advance(&mut page, effect)).unwrap();
+        assert!(step.ownership.progress().fits(grant(1 << 20)));
+        actual.extend_from_slice(&page[..step.written_bytes]);
+    }
+    assert!(cursor.is_complete());
+    assert_eq!(actual, expected.as_bytes());
+    let denied = payer.effect(&mut control, RetainedCloneGrant::default(), WORK, |_, effect| source.close_step(effect.grant().maximum_copy_bytes, effect));
+    let RetainedWorkPoll::Complete(denied) = denied else { panic!("denied source close remained pending") };
+    assert_eq!(denied.result.unwrap().progress(), Default::default());
+    assert!(!source.terminal_is_empty());
+    for _ in 0..100_000 {
+        if source.terminal_is_empty() { break; }
+        let turn = payer.effect(&mut control, grant(1 << 20), WORK, |_, effect| source.close_step(effect.grant().maximum_copy_bytes, effect));
+        let RetainedWorkPoll::Complete(turn) = turn else { panic!("source close remained pending") };
+        turn.result.unwrap();
+    }
+    assert!(source.terminal_is_empty());
+}
+
+#[path = "nested-alias.rs"]
+mod nested_alias;

@@ -4,7 +4,7 @@ import { createReadStream } from "node:fs";
 import { lstat, readFile, readdir, realpath } from "node:fs/promises";
 import { isAbsolute, join, relative, resolve, sep } from "node:path";
 import { validateJsonSchemaSubset } from "../../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
-import { DRAW_VITE_WITNESS, DRAW_VITE_WITNESS_BYTE_LIMIT, DRAW_VITE_WITNESS_INPUTS, isDrawViteSourcePath } from "../../../../../../../💻️os/🔨️modules/🧑‍💻dev/🔌️vite-plugins/🧾️draw-source-witness/🟦️.ts";
+import { DRAW_VITE_WITNESS, DRAW_VITE_WITNESS_BYTE_LIMIT, DRAW_VITE_WITNESS_INPUTS, GLTF_VITE_WITNESS_INPUTS, GLTF_VITE_WITNESS_OWNER, isDrawViteSourcePath } from "../../../../../../../💻️os/🔨️modules/🧑‍💻dev/🔌️vite-plugins/🧾️draw-source-witness/🟦️.ts";
 import type { Release } from "../../../../../../../💻️os/🔨️modules/🧑‍💻dev/🚚️distribution/🏷️release/🟦️.ts";
 import schema from "../../../../../../../💻️os/🔨️modules/🧑‍💻dev/🔌️vite-plugins/🧾️draw-source-witness/🔣️.schema.json" with { type: "json" };
 
@@ -25,21 +25,24 @@ async function verifyFile(path: string, expected: Row, signal?: AbortSignal): Pr
 }
 
 /** 🔍️ Checks the recorded authored graph and exact held Vite asset bytes. */
-export async function verifyDrawViteSourcesV2(workspace: string, viteOutput: string, signal?: AbortSignal): Promise<DrawViteSourceEvidenceV2> {
+export async function verifyDrawViteSourcesV2(workspace: string, viteOutput: string, signal?: AbortSignal, variant: "draw" | "stdio-gltf" = "draw"): Promise<DrawViteSourceEvidenceV2> {
+  const owner = variant === "draw" ? "os-dev:draw:react" : GLTF_VITE_WITNESS_OWNER;
+  const required = variant === "draw" ? DRAW_VITE_WITNESS_INPUTS : GLTF_VITE_WITNESS_INPUTS;
   signal?.throwIfAborted();
   const root = resolve(workspace), output = resolve(viteOutput), manifest = join(output, DRAW_VITE_WITNESS);
   const info = await lstat(manifest).catch(() => { throw Error("Draw Vite witness is missing or unreadable"); });
   if (!info.isFile() || info.isSymbolicLink() || info.size > DRAW_VITE_WITNESS_BYTE_LIMIT) throw Error("Draw Vite witness is missing or invalid");
   const raw = await readFile(manifest, { signal });
   const value: unknown = JSON.parse(raw.toString("utf8"));
-  if (validateJsonSchemaSubset(schema, value).length) throw Error("Draw Vite witness schema is invalid");
+  const ownerSchema = { ...schema, properties: { ...schema.properties, owner: { const: owner }, inputs: { ...schema.properties.inputs, minItems: required.length } } };
+  if (validateJsonSchemaSubset(ownerSchema, value).length) throw Error("Draw Vite witness schema is invalid");
   const { inputs, outputs, startup } = value as { inputs: Row[]; outputs: Row[]; startup: string[] };
   const assets = new Map(outputs.map(row => [row.path, row]));
   if (!startup.length || startup.some((path, i) => !assets.has(path) || (i > 0 && order(startup[i - 1]!, path) >= 0))) throw Error("Draw Vite witness startup set is invalid");
   const paths = inputs.map(row => row.path);
   if (paths.some((path, i) => !isDrawViteSourcePath(path) || (i > 0 && order(paths[i - 1]!, path) >= 0))) throw Error("Draw Vite witness source set is invalid");
   const present = new Set(paths);
-  if (DRAW_VITE_WITNESS_INPUTS.some(path => !present.has(path))) throw Error("Draw Vite witness is missing a required source");
+  if (required.some(path => !present.has(path))) throw Error("Draw Vite witness is missing a required source");
   const physicalRoot = await realpath(root);
   for (const row of inputs) {
     signal?.throwIfAborted();

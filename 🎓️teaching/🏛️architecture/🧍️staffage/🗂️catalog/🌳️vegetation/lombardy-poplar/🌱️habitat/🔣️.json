@@ -1,0 +1,755 @@
+{
+  "$schema": "../../../../🧬️schema/🌱️habitat/🔣️.json",
+  "version": "semio.staffage-habitat/v1",
+  "habitat": {
+    "asset": "lombardy-poplar",
+    "species": "Populus nigra 'Italica'",
+    "family": "Salicaceae",
+    "habit": "deciduous",
+    "origin": {
+      "en": "Male clone of the black poplar selected in Lombardy or further east and spread from Italy in the 18th century; a cultivar without a native range.",
+      "de": "Männlicher Klon der Schwarz-Pappel, in der Lombardei oder weiter östlich ausgelesen und im 18. Jahrhundert von Italien aus verbreitet; eine Sorte ohne natürliches Areal."
+    },
+    "climate": {
+      "hardinessC": -34.4,
+      "chillDays": 25,
+      "coldestMonthC": 14,
+      "warmthK": 1400,
+      "warmestMonthC": [
+        14,
+        30
+      ],
+      "precipitationMm": [
+        350,
+        1500
+      ],
+      "limitC": -4
+    },
+    "site": {
+      "light": "full-sun",
+      "moisture": "fresh-to-moist",
+      "soil": {
+        "en": "Deep, moist, loamy to sandy soil; grows on dry sites only with ground water or watering",
+        "de": "Tiefgründiger, feuchter, lehmiger bis sandiger Boden; auf trockenen Standorten nur mit Grundwasser oder Bewässerung"
+      },
+      "ph": [
+        5.5,
+        8.0
+      ],
+      "elevationM": [
+        0,
+        2000
+      ],
+      "spacingM": 4,
+      "notes": {
+        "en": "Aggressive roots; keep away from drains and foundations. Short-lived.",
+        "de": "Aggressive Wurzeln; Abstand zu Leitungen und Fundamenten halten. Kurzlebig."
+      }
+    },
+    "regions": [
+      {
+        "id": "northern-italy",
+        "title": {
+          "en": "Northern Italy, region of origin",
+          "de": "Norditalien, Herkunftsgebiet"
+        },
+        "kind": "cultivated",
+        "ring": [
+          [
+            7.0,
+            45.0
+          ],
+          [
+            8.0,
+            44.0
+          ],
+          [
+            10.0,
+            44.0
+          ],
+          [
+            12.3,
+            44.5
+          ],
+          [
+            13.5,
+            45.8
+          ],
+          [
+            12.0,
+            46.2
+          ],
+          [
+            10.0,
+            46.2
+          ],
+          [
+            8.5,
+            46.0
+          ]
+        ]
+      },
+      {
+        "id": "europe",
+        "title": {
+          "en": "Europe",
+          "de": "Europa"
+        },
+        "kind": "cultivated",
+        "ring": [
+          [
+            -9.0,
+            37.0
+          ],
+          [
+            -9.0,
+            43.0
+          ],
+          [
+            -2.0,
+            44.0
+          ],
+          [
+            -4.5,
+            48.5
+          ],
+          [
+            -5.0,
+            52.0
+          ],
+          [
+            -6.0,
+            55.0
+          ],
+          [
+            -3.0,
+            58.0
+          ],
+          [
+            5.0,
+            58.0
+          ],
+          [
+            11.0,
+            59.0
+          ],
+          [
+            18.0,
+            59.5
+          ],
+          [
+            24.0,
+            57.0
+          ],
+          [
+            30.0,
+            52.0
+          ],
+          [
+            32.0,
+            47.0
+          ],
+          [
+            28.0,
+            45.0
+          ],
+          [
+            24.0,
+            41.0
+          ],
+          [
+            16.0,
+            40.0
+          ],
+          [
+            8.0,
+            44.0
+          ],
+          [
+            3.0,
+            42.0
+          ],
+          [
+            -1.0,
+            37.0
+          ]
+        ]
+      },
+      {
+        "id": "central-asia",
+        "title": {
+          "en": "Turkey to Central Asia and Kashmir",
+          "de": "Türkei bis Zentralasien und Kaschmir"
+        },
+        "kind": "cultivated",
+        "ring": [
+          [
+            27.0,
+            37.0
+          ],
+          [
+            36.0,
+            36.0
+          ],
+          [
+            45.0,
+            35.0
+          ],
+          [
+            60.0,
+            33.0
+          ],
+          [
+            72.0,
+            33.0
+          ],
+          [
+            78.0,
+            34.0
+          ],
+          [
+            80.0,
+            40.0
+          ],
+          [
+            75.0,
+            44.0
+          ],
+          [
+            60.0,
+            44.0
+          ],
+          [
+            50.0,
+            40.0
+          ],
+          [
+            40.0,
+            41.5
+          ],
+          [
+            29.0,
+            41.0
+          ]
+        ]
+      },
+      {
+        "id": "eastern-north-america",
+        "title": {
+          "en": "Eastern North America",
+          "de": "Östliches Nordamerika"
+        },
+        "kind": "cultivated",
+        "ring": [
+          [
+            -97.0,
+            30.0
+          ],
+          [
+            -90.0,
+            29.0
+          ],
+          [
+            -83.0,
+            28.0
+          ],
+          [
+            -80.0,
+            31.0
+          ],
+          [
+            -75.0,
+            36.0
+          ],
+          [
+            -70.0,
+            42.0
+          ],
+          [
+            -67.0,
+            45.0
+          ],
+          [
+            -75.0,
+            46.0
+          ],
+          [
+            -84.0,
+            46.0
+          ],
+          [
+            -95.0,
+            45.0
+          ],
+          [
+            -99.0,
+            40.0
+          ],
+          [
+            -99.0,
+            33.0
+          ]
+        ]
+      },
+      {
+        "id": "western-north-america",
+        "title": {
+          "en": "Pacific coast of North America",
+          "de": "Pazifikküste Nordamerikas"
+        },
+        "kind": "cultivated",
+        "ring": [
+          [
+            -124.0,
+            49.0
+          ],
+          [
+            -121.0,
+            49.0
+          ],
+          [
+            -119.0,
+            45.0
+          ],
+          [
+            -117.0,
+            34.0
+          ],
+          [
+            -119.0,
+            34.0
+          ],
+          [
+            -122.5,
+            37.0
+          ],
+          [
+            -124.5,
+            41.0
+          ]
+        ]
+      },
+      {
+        "id": "south-eastern-australia",
+        "title": {
+          "en": "South-eastern Australia",
+          "de": "Südostaustralien"
+        },
+        "kind": "cultivated",
+        "ring": [
+          [
+            138.0,
+            -35.0
+          ],
+          [
+            141.0,
+            -38.5
+          ],
+          [
+            147.0,
+            -39.0
+          ],
+          [
+            150.0,
+            -37.0
+          ],
+          [
+            153.0,
+            -30.0
+          ],
+          [
+            150.0,
+            -30.0
+          ],
+          [
+            144.0,
+            -34.0
+          ]
+        ]
+      },
+      {
+        "id": "new-zealand",
+        "title": {
+          "en": "New Zealand",
+          "de": "Neuseeland"
+        },
+        "kind": "cultivated",
+        "ring": [
+          [
+            172.6,
+            -34.4
+          ],
+          [
+            176.0,
+            -37.0
+          ],
+          [
+            178.5,
+            -37.7
+          ],
+          [
+            176.5,
+            -41.3
+          ],
+          [
+            174.8,
+            -41.4
+          ],
+          [
+            171.2,
+            -44.9
+          ],
+          [
+            168.3,
+            -46.6
+          ],
+          [
+            166.5,
+            -46.0
+          ],
+          [
+            168.0,
+            -44.0
+          ],
+          [
+            172.5,
+            -40.5
+          ]
+        ]
+      },
+      {
+        "id": "argentina-chile",
+        "title": {
+          "en": "Argentina and Chile",
+          "de": "Argentinien und Chile"
+        },
+        "kind": "cultivated",
+        "ring": [
+          [
+            -73.5,
+            -33.0
+          ],
+          [
+            -73.5,
+            -45.0
+          ],
+          [
+            -66.0,
+            -45.0
+          ],
+          [
+            -62.0,
+            -39.0
+          ],
+          [
+            -65.0,
+            -32.0
+          ],
+          [
+            -71.0,
+            -30.0
+          ]
+        ]
+      }
+    ],
+    "indoor": false,
+    "planting": [
+      {
+        "id": "bare-root",
+        "title": {
+          "en": "Bare-root",
+          "de": "Wurzelnackt"
+        },
+        "meanC": [
+          2,
+          12
+        ],
+        "stages": [
+          "dormant",
+          "leaf-fall"
+        ],
+        "depthM": 0.3
+      },
+      {
+        "id": "root-ball",
+        "title": {
+          "en": "Root ball",
+          "de": "Ballenware"
+        },
+        "meanC": [
+          3,
+          14
+        ],
+        "stages": [
+          "dormant",
+          "leaf-fall"
+        ],
+        "depthM": 0.5
+      },
+      {
+        "id": "container",
+        "title": {
+          "en": "Container-grown",
+          "de": "Containerware"
+        },
+        "meanC": [
+          5,
+          22
+        ],
+        "depthM": 0.4
+      },
+      {
+        "id": "cutting",
+        "title": {
+          "en": "Hardwood cutting",
+          "de": "Steckholz"
+        },
+        "meanC": [
+          2,
+          12
+        ],
+        "stages": [
+          "dormant"
+        ],
+        "depthM": 0.3
+      }
+    ],
+    "calendar": [
+      {
+        "id": "dormant",
+        "title": {
+          "en": "Dormant",
+          "de": "Winterruhe"
+        },
+        "description": {
+          "en": "Narrow bare column of steeply ascending grey-brown limbs and yellowish twigs with pointed sticky buds.",
+          "de": "Schmale, kahle Säule aus steil aufstrebenden graubraunen Ästen und gelblichen Zweigen mit spitzen, klebrigen Knospen."
+        },
+        "all": [
+          {
+            "kind": "after",
+            "since": "leaf-fall",
+            "days": 25
+          }
+        ]
+      },
+      {
+        "id": "flowering",
+        "title": {
+          "en": "Flowering",
+          "de": "Blüte"
+        },
+        "description": {
+          "en": "Before the leaves: crimson male catkins 5–8 cm hang in the upper column.",
+          "de": "Vor dem Laub: karminrote männliche Kätzchen von 5–8 cm hängen im oberen Teil der Säule."
+        },
+        "all": [
+          {
+            "kind": "chill",
+            "since": "dormant",
+            "days": 40
+          },
+          {
+            "kind": "warmth",
+            "since": "dormant",
+            "baseC": 5,
+            "sumK": 75
+          },
+          {
+            "kind": "day-length",
+            "when": "above",
+            "hours": 10
+          }
+        ],
+        "latest": [
+          {
+            "kind": "warmth",
+            "since": "dormant",
+            "baseC": 5,
+            "sumK": 250
+          },
+          {
+            "kind": "day-length",
+            "when": "above",
+            "hours": 11.5
+          }
+        ]
+      },
+      {
+        "id": "leaf-out",
+        "title": {
+          "en": "Leafing out",
+          "de": "Blattaustrieb"
+        },
+        "description": {
+          "en": "Young diamond-shaped leaves of 2–4 cm, bronze to yellow-green and sticky; catkins fallen.",
+          "de": "Junge rautenförmige Blätter von 2–4 cm, bronzefarben bis gelbgrün und klebrig; Kätzchen abgefallen."
+        },
+        "all": [
+          {
+            "kind": "warmth",
+            "since": "flowering",
+            "baseC": 5,
+            "sumK": 100
+          }
+        ]
+      },
+      {
+        "id": "full-leaf",
+        "title": {
+          "en": "Full leaf",
+          "de": "Volles Laub"
+        },
+        "description": {
+          "en": "Dense narrow flame of glossy green, diamond-shaped leaves of 5–8 cm that flicker in the wind.",
+          "de": "Dichte schmale Flamme aus glänzend grünen, rautenförmigen Blättern von 5–8 cm, die im Wind flimmern."
+        },
+        "all": [
+          {
+            "kind": "warmth",
+            "since": "leaf-out",
+            "baseC": 5,
+            "sumK": 200
+          }
+        ]
+      },
+      {
+        "id": "autumn-colour",
+        "title": {
+          "en": "Autumn colour",
+          "de": "Herbstfärbung"
+        },
+        "description": {
+          "en": "Foliage turns bright butter yellow, often from the top or inside first.",
+          "de": "Das Laub wird leuchtend buttergelb, oft zuerst oben oder im Inneren."
+        },
+        "all": [
+          {
+            "kind": "day-length",
+            "when": "below",
+            "hours": 12.4
+          },
+          {
+            "kind": "cold",
+            "since": "full-leaf",
+            "baseC": 16,
+            "sumK": 30
+          }
+        ],
+        "latest": [
+          {
+            "kind": "day-length",
+            "when": "below",
+            "hours": 11.1
+          }
+        ]
+      },
+      {
+        "id": "leaf-fall",
+        "title": {
+          "en": "Leaf fall",
+          "de": "Laubfall"
+        },
+        "description": {
+          "en": "Column thins; yellow to brown leaves fall, bare limbs show.",
+          "de": "Die Säule lichtet sich; gelbe bis braune Blätter fallen, die Äste werden sichtbar."
+        },
+        "all": [
+          {
+            "kind": "cold",
+            "since": "autumn-colour",
+            "baseC": 12,
+            "sumK": 40
+          }
+        ],
+        "latest": [
+          {
+            "kind": "after",
+            "since": "autumn-colour",
+            "days": 28
+          }
+        ]
+      }
+    ],
+    "authored": "full-leaf",
+    "steady": "full-leaf",
+    "observations": [
+      {
+        "station": "oslo-blindern",
+        "stage": "flowering",
+        "from": 60,
+        "to": 151,
+        "reference": "ncsu-populus-nigra"
+      },
+      {
+        "station": "frankfurt-am-main",
+        "stage": "flowering",
+        "from": 80,
+        "to": 120,
+        "reference": "lwf-schwarzpappel"
+      },
+      {
+        "station": "frankfurt-am-main",
+        "stage": "autumn-colour",
+        "from": 244,
+        "to": 334,
+        "reference": "naturadb-populus-nigra-italica"
+      }
+    ],
+    "source": "literature",
+    "estimates": [
+      "climate.chillDays",
+      "climate.warmthK",
+      "climate.warmestMonthC",
+      "climate.precipitationMm",
+      "climate.limitC",
+      "site.moisture",
+      "site.soil",
+      "site.elevationM",
+      "site.spacingM",
+      "site.notes",
+      "regions.northern-italy",
+      "regions.europe",
+      "regions.central-asia",
+      "regions.eastern-north-america",
+      "regions.western-north-america",
+      "regions.south-eastern-australia",
+      "regions.new-zealand",
+      "regions.argentina-chile",
+      "planting",
+      "calendar"
+    ],
+    "references": [
+      {
+        "id": "ncsu-populus-nigra",
+        "citation": "North Carolina Extension Gardener Plant Toolbox: Populus nigra. Flowers in spring: the window is the whole spring.",
+        "url": "https://plants.ces.ncsu.edu/plants/populus-nigra/"
+      },
+      {
+        "id": "lwf-schwarzpappel",
+        "citation": "Bayerische Landesanstalt für Wald und Forstwirtschaft: Die Schwarzpappel, zur Biologie einer bedrohten Baumart (LWF Wissen 52). Flowers late March to April.",
+        "url": "https://www.lwf.bayern.de/mam/cms04/boden-klima/dateien/w52-01-schwarzpappel-populus-nigra-zur-biologie-bedrohten-baumart-1.pdf"
+      },
+      {
+        "id": "naturadb-populus-nigra-italica",
+        "citation": "NaturaDB: Pyramiden-Pappel. Hardiness of 'Italica': to -34 °C, climate zone 4.",
+        "url": "https://www.naturadb.de/pflanzen/populus-nigra-italica/"
+      },
+      {
+        "id": "minnesota-lombardy",
+        "citation": "Minnesota Seasons: Lombardy poplar",
+        "url": "https://www.minnesotaseasons.com/Plants/Lombardy_poplar.html"
+      },
+      {
+        "id": "wikipedia-populus-nigra",
+        "citation": "Wikipedia: Populus nigra",
+        "url": "https://en.wikipedia.org/wiki/Populus_nigra"
+      },
+      {
+        "id": "ba-plan",
+        "citation": "Ciudad de Buenos Aires, Plan Maestro de Arbolado, Tomo II",
+        "url": "https://static.buenosaires.gob.ar/sites/default/files/2023-08/Plan%20Maestro%20de%20Arbolado%20Tomo%20II.pdf"
+      }
+    ]
+  }
+}

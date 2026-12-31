@@ -1,0 +1,7 @@
+#!/bin/sh
+# usage: worker-test.sh <name> <worker> <workspace folder> <crates> <folders a test reads, comma separated> [--stage=<name>] ; SENT=<digest> takes the source already in the store and lays nothing, so the job goes out within seconds; the command start-when-free.py starts: lays <name>-folder anew from live (and the stage) with the folders the tests read at run time, and RUNS the crates' tests there (`cargo carried --action=test --tests`, one compile job). They run in the worker's own account without a sandbox: only for crates whose tests write nothing outside temporary folders (read them first). The log names every test; the real exit code stands in its last line.
+C="$(cd "$(dirname "$0")" && pwd)"; G="$C/🗑️generated"; H="$HOME/.local/share/semio"; cd "${C%/.🧬semio/*}" || exit 9; export SEMIO_FLEET_RUN_FALLBACK=off SEMIO_REPO_SELF_REINSTALL=off
+F="${SENT:-$H/$1-folder}"; [ -n "$SENT" ] || { [ -d "$F" ] && mv "$F" "$F-old-$(date +%H%M%S)"
+nice -n 19 python3 -I "$C/crate-folder.py" "$3" "$4" "$F" --tests "--with=$5" $6 > "$G/folder-$1.log" 2>&1 || { echo "$(date +%T) $1: folder refused"; tail -3 "$G/folder-$1.log"; exit 6; }; }
+echo "$(date +%T) $1: laid"; repo --language=en fleet run --on "$2" cargo carried --platform=darwin-arm64 --source="$F" --action=test --configuration=prototype --parallelism=1 --tests "--packages=$4" --output="$H/$1-out" "$3" < /dev/null > "$G/$1-run.log" 2>&1; r=$?; echo "EXIT $r" >> "$G/$1-run.log"
+grep -aE '^test result|^test .*FAILED$' "$G/$1-run.log" | sort | uniq -c | head -20; exit $r

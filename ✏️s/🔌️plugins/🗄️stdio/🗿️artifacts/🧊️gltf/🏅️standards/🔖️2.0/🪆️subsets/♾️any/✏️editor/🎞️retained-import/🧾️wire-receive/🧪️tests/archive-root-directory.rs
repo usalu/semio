@@ -181,7 +181,7 @@ fn captures_the_elected_nested_root_directory_and_can_cancel_partway() {
             }).unwrap());
             assert_eq!(retired_uri.original().unwrap(), "textures/buf%66er.bin?rev=1#data");
             assert!((0..100_000).any(|_| session.caller.turn_with_decoder(grant, &mut session.decoder, |cx| {
-                candidate.advance(receiver.released_slot(cx).unwrap(), rows.settled_slot(cx).unwrap(), GltfSourceForm::Json, cx)
+                candidate.advance(receiver.released_slot(cx).unwrap(), rows.settled_slot(cx).unwrap(), GltfSourceForm::Json, false, cx)
             }).unwrap()));
             let snapshot = candidate.output().unwrap();
             assert_eq!(snapshot.document.images[0].uri.as_ref().unwrap().as_ptr() as usize, image_address);

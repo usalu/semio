@@ -19,6 +19,8 @@ path = "🦀️.rs"
 pack = { workspace = true }
 semio-framework-artifact-reference = { workspace = true }
 semio-framework-diagnostic = { workspace = true }
+semio-framework-hash = { workspace = true }
+semio-s-plugin-nest-engine = { workspace = true }
 semio-framework-dsl = { workspace = true }
 semio-framework-dsl-record = { workspace = true }
 semio-framework-dsl-record-derive = { workspace = true }
@@ -33,4 +35,5 @@ semio-framework-value-native-owned = { workspace = true }
 semio-os-kernel = { workspace = true }
 
 [dev-dependencies]
+serde_json = { workspace = true }
 semio-os-kernel = { workspace = true, features = ["protocol-laws", "mutation-testing"] }

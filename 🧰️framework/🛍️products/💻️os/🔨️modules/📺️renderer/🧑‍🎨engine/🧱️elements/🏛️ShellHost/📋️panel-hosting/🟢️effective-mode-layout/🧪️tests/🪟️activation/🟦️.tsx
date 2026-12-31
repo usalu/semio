@@ -2,6 +2,7 @@
 import { act, cleanup, render } from "@semio-tech/ui-react/test";
 import { afterEach, expect, it } from "vitest";
 import { useEffectiveModeLayoutState } from "../../🟦️.tsx";
+import { createWindowMountRegistryV1 } from "../../../../⌨️window-scope/mount.ts";
 
 afterEach(cleanup);
 
@@ -18,7 +19,7 @@ it("notes a window activation only when another window than the last noted one i
     mountedWindowIdsRef: ref(new Set()),
     sessionRef: ref(null),
     unmountedSkippedWindowBodiesRef: ref(new Map()),
-    mountedWindowOwnersRef: ref(new Map()),
+    mountedWindowOwnersRef: createWindowMountRegistryV1(),
     spawnedWorkspacesRef: ref(null),
     dispatch: () => {},
     noteShellCommand: (_: string, __: unknown, detail: { windowId: string }) => void noted.push(detail.windowId),

@@ -1,0 +1,54 @@
+[
+  {
+    "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M1, Unspecified Version)",
+    "hardware": true
+  },
+  {
+    "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3080 Direct3D11)",
+    "hardware": true
+  },
+  {
+    "renderer": "Mesa Intel(R) UHD Graphics 630",
+    "hardware": true
+  },
+  {
+    "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero)))",
+    "hardware": false
+  },
+  {
+    "renderer": "llvmpipe (LLVM 17.0, 256 bits)",
+    "hardware": false
+  },
+  {
+    "renderer": "softpipe",
+    "hardware": false
+  },
+  {
+    "renderer": "Microsoft Basic Render Driver",
+    "hardware": false
+  },
+  {
+    "renderer": "ANGLE (Microsoft, Direct3D11 WARP)",
+    "hardware": false
+  },
+  {
+    "renderer": "Software Rasterizer",
+    "hardware": false
+  },
+  {
+    "renderer": "unknown",
+    "hardware": false
+  },
+  {
+    "renderer": "WebKit WebGL",
+    "hardware": false
+  },
+  {
+    "renderer": "",
+    "hardware": false
+  },
+  {
+    "renderer": null,
+    "hardware": false
+  }
+]

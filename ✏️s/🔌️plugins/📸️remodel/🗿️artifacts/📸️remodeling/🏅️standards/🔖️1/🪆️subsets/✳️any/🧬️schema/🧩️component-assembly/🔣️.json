@@ -1,0 +1,156 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://semio.tech/schemas/remodeling/component-assembly/v1",
+  "title": "Remodeling reusable component assembly",
+  "description": "Component definitions own durable mesh child handles; occurrence identifiers and component references must be unique and resolved, mesh content complete, transforms finite, rotations unit length, and scales nonzero.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "schema": {
+      "const": "remodeling.reusable-assembly.v1"
+    },
+    "components": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "mesh": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "childId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128
+              },
+              "target": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "artifactId": {
+                    "type": "string",
+                    "pattern": "^remodeling-mesh-content:[1-9][0-9]*$"
+                  },
+                  "dialect": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                      "artifactKind": {
+                        "const": "s.stdio.semio"
+                      },
+                      "standard": {
+                        "const": "v1"
+                      },
+                      "subset": {
+                        "const": "mesh"
+                      }
+                    },
+                    "required": [
+                      "artifactKind",
+                      "standard",
+                      "subset"
+                    ]
+                  }
+                },
+                "required": [
+                  "artifactId",
+                  "dialect"
+                ]
+              }
+            },
+            "required": [
+              "childId",
+              "target"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "mesh"
+        ]
+      }
+    },
+    "instances": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "componentId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "translation": {
+            "type": "array",
+            "minItems": 3,
+            "maxItems": 3,
+            "items": {
+              "$ref": "#/$defs/binary64"
+            }
+          },
+          "scale": {
+            "type": "array",
+            "minItems": 3,
+            "maxItems": 3,
+            "items": {
+              "$ref": "#/$defs/binary64"
+            }
+          },
+          "rotationWxyz": {
+            "type": "array",
+            "minItems": 4,
+            "maxItems": 4,
+            "items": {
+              "$ref": "#/$defs/binary64"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "componentId",
+          "translation",
+          "rotationWxyz",
+          "scale"
+        ]
+      }
+    }
+  },
+  "required": [
+    "schema",
+    "components",
+    "instances"
+  ],
+  "$defs": {
+    "binary64": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "bits": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{16}$"
+        }
+      },
+      "required": [
+        "bits"
+      ]
+    }
+  }
+}

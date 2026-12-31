@@ -49,10 +49,13 @@ pub(super) fn build_world_layouts_and_targets(device: &gpu_device::Device) -> Wo
 /// 🏗 The world mesh, section, shadow and line pipelines and the line depth state.
 pub(super) struct WorldGeometryPipelines {
     pub(super) world_pipeline: gpu_device::RenderPipeline,
+    pub(super) world_pipeline_mirrored: gpu_device::RenderPipeline,
     pub(super) world_pipeline_translucent: gpu_device::RenderPipeline,
+    pub(super) world_pipeline_translucent_mirrored: gpu_device::RenderPipeline,
     pub(super) world_section_stencil_pipeline: gpu_device::RenderPipeline,
     pub(super) world_section_cap_pipeline: gpu_device::RenderPipeline,
     pub(super) world_shadow_pipeline: gpu_device::RenderPipeline,
+    pub(super) world_shadow_pipeline_mirrored: gpu_device::RenderPipeline,
     pub(super) world_line_pipeline: gpu_device::RenderPipeline,
     pub(super) world_points_pipeline: gpu_device::RenderPipeline,
 }
@@ -68,7 +71,7 @@ pub(super) fn build_world_geometry_pipelines(
     world_pipeline_layout: &gpu_device::PipelineLayout,
     world_mesh_pipeline_layout: &gpu_device::PipelineLayout,
 ) -> WorldGeometryPipelines {
-    let world_pipeline = device.create_render_pipeline(&gpu_device::RenderPipelineDescriptor {
+    let (world_pipeline, world_pipeline_mirrored) = build_winding_pipeline_pair(device, gpu_device::RenderPipelineDescriptor {
         label: Some("world3d_pipeline"),
         layout: Some(world_mesh_pipeline_layout),
         vertex: gpu_device::VertexState { module: world_shader, entry_point: Some("vs_main"), buffers: &[world_vertex_layout(), world_instance_layout()], compilation_options: Default::default() },
@@ -98,7 +101,7 @@ pub(super) fn build_world_geometry_pipelines(
         stencil: content_stencil_state(),
         bias: gpu_device::DepthBiasState::default(),
     });
-    let world_pipeline_translucent = device.create_render_pipeline(&gpu_device::RenderPipelineDescriptor {
+    let (world_pipeline_translucent, world_pipeline_translucent_mirrored) = build_winding_pipeline_pair(device, gpu_device::RenderPipelineDescriptor {
         label: Some("world3d_pipeline_translucent"),
         layout: Some(world_mesh_pipeline_layout),
         vertex: gpu_device::VertexState { module: world_shader, entry_point: Some("vs_main"), buffers: &[world_vertex_layout(), world_instance_layout()], compilation_options: Default::default() },
@@ -160,7 +163,7 @@ pub(super) fn build_world_geometry_pipelines(
         multiview_mask: None,
         cache: None,
     });
-    let world_shadow_pipeline = device.create_render_pipeline(&gpu_device::RenderPipelineDescriptor {
+    let (world_shadow_pipeline, world_shadow_pipeline_mirrored) = build_winding_pipeline_pair(device, gpu_device::RenderPipelineDescriptor {
         label: Some("world3d_shadow_pipeline"),
         layout: Some(world_pipeline_layout),
         vertex: gpu_device::VertexState { module: world_shader, entry_point: Some("vs_shadow"), buffers: &[world_vertex_layout(), world_instance_layout()], compilation_options: Default::default() },
@@ -232,5 +235,5 @@ pub(super) fn build_world_geometry_pipelines(
         multiview_mask: None,
         cache: None,
     });
-    WorldGeometryPipelines { world_pipeline, world_pipeline_translucent, world_section_stencil_pipeline, world_section_cap_pipeline, world_shadow_pipeline, world_line_pipeline, world_points_pipeline }
+    WorldGeometryPipelines { world_pipeline, world_pipeline_mirrored, world_pipeline_translucent, world_pipeline_translucent_mirrored, world_section_stencil_pipeline, world_section_cap_pipeline, world_shadow_pipeline, world_shadow_pipeline_mirrored, world_line_pipeline, world_points_pipeline }
 }

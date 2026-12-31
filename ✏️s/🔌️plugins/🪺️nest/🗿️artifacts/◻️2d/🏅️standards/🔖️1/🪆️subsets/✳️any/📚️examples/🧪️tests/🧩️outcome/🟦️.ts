@@ -5,6 +5,7 @@ import { describe, expect, it } from "bun:test";
 import { polygonArea } from "d3-polygon";
 
 import expected from "../🧫️fixtures/🔣️.json" with { type: "json" };
+import { document as curvedRails } from "../../🛤️curved-rails/🟦️.ts";
 import { document as cabinetPanels } from "../../🗄️cabinet-panels/🟦️.ts";
 import { document as leatherHide } from "../../🐄️leather-hide/🟦️.ts";
 import { document as sweatshirtMarker } from "../../👕️sweatshirt-marker/🟦️.ts";
@@ -14,6 +15,7 @@ const documents: Record<string, Problem> = {
   "cabinet-panels": cabinetPanels() as unknown as Problem,
   "sweatshirt-marker": sweatshirtMarker() as unknown as Problem,
   "leather-hide": leatherHide() as unknown as Problem,
+  "curved-rails": curvedRails() as unknown as Problem,
 };
 
 const ascending = (ids: readonly string[]) => ids.every((id, index) => index === 0 || ids[index - 1]! < id);

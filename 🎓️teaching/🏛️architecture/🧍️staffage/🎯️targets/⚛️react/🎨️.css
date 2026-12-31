@@ -86,9 +86,13 @@
   line-height: 1.25;
 }
 
-/* 🏷️ Asset titles keep a visible corner in narrow cards while the full name remains in the link. */
+/* 🏷️ An asset's name takes its tile up to the menu button and is cut only where it does not fit; the full name remains in the link. */
+.staffage-app [data-card^="asset:"] {
+  container-type: inline-size;
+}
+
 .staffage-app [data-card^="asset:"] [data-slot="staffage-card-title-chip"] {
-  max-inline-size: 70%;
+  max-inline-size: calc(100cqi - 3.25rem);
   white-space: nowrap;
 }
 

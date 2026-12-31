@@ -1,0 +1,56 @@
+{
+  "vertices": [
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    1,
+    0
+  ],
+  "triangles": [
+    0,
+    1,
+    2
+  ],
+  "document": {
+    "scale": 2,
+    "translation": [
+      5,
+      0,
+      0
+    ]
+  },
+  "occurrences": [
+    {
+      "id": "left",
+      "translation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "right",
+      "translation": [
+        2,
+        0,
+        0
+      ]
+    }
+  ],
+  "expected": [
+    [
+      5,
+      0,
+      0
+    ],
+    [
+      11,
+      2,
+      0
+    ]
+  ]
+}

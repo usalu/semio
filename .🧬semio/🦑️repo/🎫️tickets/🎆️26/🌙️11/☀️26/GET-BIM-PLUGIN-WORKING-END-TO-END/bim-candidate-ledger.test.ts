@@ -1,9 +1,9 @@
 import { test, expect } from "bun:test";
 import { createHash } from "node:crypto";
 import { CheckoutRowTableV1 } from "../../../../../../../🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/📦️row-table/🟦️.ts";
-import { bimCandidateLedgerV1,publishBimCandidateReceiptV1 } from "./bim-candidate-ledger.ts";
+import { bimCandidateLedgerV1,publishBimCandidateReceiptV1,restoreCandidateDependencyLinksV1 } from "./bim-candidate-ledger.ts";
 import fixture from "./bim-candidate-ledger.vectors.json";
-import { mkdir, mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, readlink, readdir, rm, symlink, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { withCheckoutSnapshotV1 } from "../../../../../../../🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🟦️.ts";
 const sha=(x:string)=>createHash("sha256").update(x).digest("hex");
@@ -31,3 +31,24 @@ test("publishes only a complete new candidate receipt when cancelled and duplica
   expect(await readdir(root)).toEqual(["receipt.json"]);
  }finally{await rm(root,{recursive:true,force:true});}
 });
+
+test("restores literal missing and mismatched dependency links without traversing or replacing other entries",async()=>{
+ const root=await mkdtemp(join(import.meta.dirname,"🗑️generated","links-"));
+ try {
+  await mkdir(join(root,"pkg"));await symlink("wrong",join(root,"pkg","node_modules"));
+  const baseline=rows([{kind:"link",path:"node_modules",target:"/missing/provider"},{kind:"link",path:"pkg/node_modules",target:"/missing/other"}]);
+  await restoreCandidateDependencyLinksV1(root,baseline);
+  expect(await readlink(join(root,"node_modules"))).toBe("/missing/provider");
+  expect(await readlink(join(root,"pkg","node_modules"))).toBe("/missing/other");
+  await rm(join(root,"node_modules"));await writeFile(join(root,"node_modules"),"keep");
+  await expect(restoreCandidateDependencyLinksV1(root,baseline)).rejects.toThrow();
+  expect(await readFile(join(root,"node_modules"),"utf8")).toBe("keep");
+  await rm(join(root,"node_modules"));await rm(join(root,"pkg"),{recursive:true});await symlink("/tmp",join(root,"pkg"));
+  await expect(restoreCandidateDependencyLinksV1(root,baseline)).rejects.toThrow();
+ }finally{await rm(root,{recursive:true,force:true});}
+});
+
+test("native candidate capture retains a restored dangling dependency link",async()=>{
+ const base=await mkdtemp(join(import.meta.dirname,"🗑️generated","lc-")),workspace=join(base,"w");
+ try{await mkdir(workspace);const baseline=rows([{kind:"link",path:"node_modules",target:"/missing/candidate-provider"}]);const expected=await bimCandidateLedgerV1(baseline,{stage:{},entries:[],bytes:new Map()} as any);await restoreCandidateDependencyLinksV1(workspace,baseline);await withCheckoutSnapshotV1({workspace,state:join(base,"state"),entries:expected.entries,omitGeneratedOutputs:true,settle:false,environment:{...process.env,SEMIO_LAND_CACHE:base},expectedDigest:expected.digest},async snapshot=>{expect(snapshot.digest).toBe(expected.digest);expect(await readlink(join(snapshot.root,"node_modules"))).toBe("/missing/candidate-provider");});}finally{await rm(base,{recursive:true,force:true});}
+},30000);

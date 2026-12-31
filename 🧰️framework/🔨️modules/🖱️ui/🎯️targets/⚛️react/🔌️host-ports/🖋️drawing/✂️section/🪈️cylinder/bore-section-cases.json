@@ -1,0 +1,19 @@
+{
+  "bore": {"min":[-2,-2,-1], "max":[2,2,1], "axis":2, "center":[0,0,0], "radius":0.5},
+  "planes": [
+    {"name":"perpendicular annulus", "origin":[0,0,0], "normal":[0,0,1], "loops":2, "area":15.2146018366},
+    {"name":"oblique annulus", "origin":[0,0,0], "normal":[1,0,4], "loops":2, "area":15.6828680056},
+    {"name":"axial strip through hole", "origin":[0,0,0], "normal":[0,1,0], "loops":2, "area":6},
+    {"name":"axial plane away from hole", "origin":[0,0.9,0], "normal":[0,1,0], "loops":1, "area":8},
+    {"name": "steep oblique section clipped at both ends", "origin": [0, 0, 0], "normal": [3, 0, 1], "loops": 2, "area": 6.493265493150508},
+    {"name": "off-center oblique section clipped at one end", "origin": [0, 0, 0.5], "normal": [2, 0, 1], "loops": 1, "area": 7.531407995687742},
+    {"name":"blind recess above its floor","origin":[0,0,0.75],"normal":[0,0,1],"blind":true,"loops":2,"area":15.2146018366},
+    {"name":"blind recess below its floor","origin":[0,0,0],"normal":[0,0,1],"blind":true,"loops":1,"area":16},
+    {"name":"axial notch in a blind recess","origin":[0,0,0],"normal":[0,1,0],"blind":true,"loops":1,"area":7.25},
+    {"name": "oblique section clipped by blind floor", "origin": [0, 0, 0.1875], "normal": [1, 0, 4], "blind": true, "loops": 2, "area": 16.334150689512143},
+    {"name": "oblique recess opens through stock and terminates at the floor", "origin": [0, 0, 0], "normal": [3, 0, 1], "blind": true, "loops": 1, "area": 7.72530094943471},
+    {"name":"axial notch from the lower stock face","origin":[0,0,0],"normal":[0,1,0],"blind":true,"opening":"lower","loops":1,"area":7.25},
+    {"name":"oblique lower recess clipped by its floor","origin":[0,0,-0.1875],"normal":[1,0,-4],"blind":true,"opening":"lower","loops":2,"area":16.334150689512143},
+    {"name":"oblique lower recess clipped at both floor and stock opening","origin":[0,0,0],"normal":[3,0,-1],"blind":true,"opening":"lower","loops":1,"area":7.72530094943471}
+  ]
+}

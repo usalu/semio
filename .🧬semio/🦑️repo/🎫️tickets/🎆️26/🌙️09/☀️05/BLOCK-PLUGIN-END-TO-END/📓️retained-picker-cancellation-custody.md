@@ -1,0 +1,9 @@
+# Model picker cancellation and signed refusal custody
+
+Closing a temporary model staging owner now cancels and waits for every in-flight write before returning. A staged root cannot enter the picker after closure. Unsubmitted holders are released, while holders already transferred to the document path retain their existing durable acknowledgement rule. The normal model picker and catalog intake use the same staging owner. The low-level browser byte-tree writer now checks cancellation after asynchronous reads and writes and before returning a root, including the final leaf or node.
+
+The signed original picker tracks staged bytes before complete-frame delivery so an immediate browser save can resolve the model. A receipt that explicitly refuses that exact completion and carries no commit now releases the tracked model. Stale, mismatched and publication-ambiguous outcomes retain the existing custody behavior. An accepted complete receipt can arrive without a commit. Its temporary holder stays pinned until the same document’s durable tree is recorded.
+
+- The new root-write race reproduced before the fix in `20261230T180226423Z-27182-46dvpt`. All eight real staging tests then passed, including a 40 MB retained model, cross-page reads, handoffs, catalog assets, and the controlled race with the final root write in `20261230T180302106Z-34541-v2ku5m`. The test verifies the exact root with the independent BLAKE3 implementation.
+- All 16 byte-tree tests passed with independent BLAKE3 and Ajv coverage and four new cancellation boundaries in `20261230T180535540Z-64055-5extcx`.
+- The focused signed refusal, signed text cancellation and user-facing size-limit checkpoint passed 13 tests in `20261230T180711233Z-82785-xki6mm`. All seven final receipt cases passed in `20261230T180817080Z-93195-rydhca`. The signed actor transport uses a controlled driver in these tests. The mounted browser and fresh Pages build remain unverified.

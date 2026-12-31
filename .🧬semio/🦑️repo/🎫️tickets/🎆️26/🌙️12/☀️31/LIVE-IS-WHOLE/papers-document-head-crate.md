@@ -1,0 +1,5 @@
+- **What is broken on live since 31 December, 10:00:** g1-m01 sent new code of the plugin's document crate (`semio-plugin-document-media`). It uses `semio_os_history_head_receiving` in two files, and the crate's manifest does not declare that crate. The crate lies under every plugin, so by reading nothing that uses the plugin SDK compiles.
+- **How it came about (read):** the set of 10:00:33 holds 53 files, this manifest is not among them. The locks of the root and of `✏️s` already list the dependency for this crate, so the author's manifest had it.
+- **The mend:** one line, the path dependency on `📡️spr/📜️history/📇️head-receiving`, whose manifest has been on live since 09:47:55 from the same machine.
+- **Effect on locks:** the root lock and that of `✏️s` fit after it. The other locks need this edge too and refuse until they are renewed; nearly all of them refuse already. `relock.py` runs once more directly after this landing.
+- **Not run:** a compile. Carried jobs wait for the hub's disk. The reading rests on Rust's rule that an undeclared crate cannot be named.

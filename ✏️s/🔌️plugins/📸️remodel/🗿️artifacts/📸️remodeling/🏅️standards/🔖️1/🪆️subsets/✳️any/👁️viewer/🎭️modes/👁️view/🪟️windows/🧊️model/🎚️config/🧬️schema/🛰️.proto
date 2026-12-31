@@ -15,6 +15,9 @@ message RemodelingViewerShow {
   uint32 depth_view = 11;
   uint32 match_pair = 12;
   uint32 match_number = 13;
+  bool photos = 14;
+  string representation = 15;
+  string selected_occurrence = 16;
 }
 
 message RemodelingViewerWindowConfig {

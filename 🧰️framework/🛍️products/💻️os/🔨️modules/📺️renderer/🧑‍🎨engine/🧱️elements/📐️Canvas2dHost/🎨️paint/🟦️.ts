@@ -1,9 +1,10 @@
 /** 🎨️ Platform canvas painting for typed scene geometry and authored appearance. */
 import { canvasInkCss, type CanvasInk, type CanvasInkPalette } from "../🖋️ink/🟦️.ts";
-import { effectSpread, type CompositeEffect } from "@semio-tech/framework/pixels/compositing";
+import { effectOutsets, effectSpread, type CompositeEffect } from "@semio-tech/framework/pixels/compositing";
 import { effectFilter, filterSurface, surfaceEffect, type CanvasEffectCache, type EffectBox } from "./✨️effects/🟦️.ts";
 export { CanvasEffectCache, effectFilter, surfaceEffect, type EffectBox } from "./✨️effects/🟦️.ts";
 import { pathSegmentsToSvgD, drawingTextLines, DRAWING_TEXT_LINE_HEIGHT, constantGradientColor, type PathSegment } from "@semio-tech/framework/2d";
+import { includePathExtremaV1 } from "../../../../../../../../🔨️modules/◻️2d/🛤️path/📐️bounds/🟦️.ts";
 import { countRuntime } from "../../../../../../../../🔨️modules/🎭️actor/🩺️diagnostics/🟦️.ts";
 
 type CanvasPoint = readonly [x: number, y: number];
@@ -170,7 +171,12 @@ function screenSpaceStrokeScale(ctx: CanvasRenderingContext2D, pixelRatio: numbe
   return scale > 0 && Number.isFinite(scale) ? scale : 1;
 }
 
-/** 🗂️ Resolves the authored image against its current raster lane. */
+/** 📏️ Resolves the two local dimensions painted by the image node. */
+export function canvasImageSizeV1(layer: CanvasSceneNode): readonly [number, number] {
+  return [layer.image?.width ?? layer.width ?? 64, layer.image?.height ?? layer.height ?? 64];
+}
+
+/** 🖼️ Resolves the current raster source for a scene image. */
 export function canvasImageSource(layer: CanvasSceneNode, rasterSources?: ReadonlyMap<string, string>): string | undefined {
   const image = layer.image;
   return image?.assetId === undefined ? image?.src : rasterSources?.get(image.assetId);
@@ -183,15 +189,15 @@ export function drawCanvasOriginalV1(ctx: CanvasRenderingContext2D, layer: Canva
   const node = { ...layer, image: { ...layer.image, crop: layer.image?.originalWindow ?? layer.image?.crop }, opacity: (layer.opacity ?? 1) * (look?.opacity ?? 1) };
   ctx.save();
   if (look?.grayscale) ctx.filter = "grayscale(1)";
-  drawSceneNode(ctx, node, new Map(imageCache).set(layer.image!.src!, original), pixelRatio, rasterSources, inks);
+  drawSceneNode(ctx, node, imageCache, pixelRatio, rasterSources, inks, original);
   ctx.restore();
 }
 
-export function drawSceneNode(ctx: CanvasRenderingContext2D, layer: CanvasSceneNode, imageCache: ReadonlyMap<string, HTMLImageElement>, pixelRatio = 1, rasterSources?: ReadonlyMap<string, string>, inks?: CanvasInkPalette): void {
+export function drawSceneNode(ctx: CanvasRenderingContext2D, layer: CanvasSceneNode, imageCache: ReadonlyMap<string, HTMLImageElement>, pixelRatio = 1, rasterSources?: ReadonlyMap<string, string>, inks?: CanvasInkPalette, original?: HTMLImageElement): void {
   if (layer.viewportAnchored) {
     ctx.save();
     ctx.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
-    drawSceneNode(ctx, { ...layer, viewportAnchored: false }, imageCache, pixelRatio, rasterSources, inks);
+    drawSceneNode(ctx, { ...layer, viewportAnchored: false }, imageCache, pixelRatio, rasterSources, inks, original);
     ctx.restore();
     return;
   }
@@ -276,10 +282,9 @@ export function drawSceneNode(ctx: CanvasRenderingContext2D, layer: CanvasSceneN
     }
   }
   const source = canvasImageSource(layer, rasterSources);
-  if (layer.image && source) {
-    const width = layer.image.width ?? layer.width ?? 64;
-    const height = layer.image.height ?? layer.height ?? 64;
-    const image = imageCache.get(source);
+  if (layer.image && (source || original)) {
+    const [width, height] = canvasImageSizeV1(layer);
+    const image = original ?? (source ? imageCache.get(source) : undefined);
     if (isDecodedImage(image)) {
       ctx.globalAlpha = opacity;
       const crop = layer.image.crop;
@@ -302,58 +307,59 @@ function luminanceToAlpha(ctx: CanvasRenderingContext2D): void {
 type ContentAffine = readonly [a: number, b: number, c: number, d: number, e: number, f: number];
 type ContentGeometry = readonly [...ContentAffine, stroke: number, width: number, height: number];
 type MeasureContent = (segments: readonly PathSegment[] | undefined, geometry: ContentGeometry) => EffectBox;
-const CONTENT_IDENTITY: ContentAffine = [1, 0, 0, 1, 0, 0];
 
-const measureContent: MeasureContent = (segments, [a, b, c, d, e, f, stroke, width, height]) => {
+const measureContent: MeasureContent = (segments, geometry) => {
+  const [a, b, c, d, e, f, stroke, width, height] = geometry;
   let left = Infinity, top = Infinity, right = -Infinity, bottom = -Infinity;
   const pad = stroke * 4 * Math.sqrt(a * a + b * b + c * c + d * d);
   const include = (x: number, y: number) => {
-    const px = a * x + c * y + e, py = b * x + d * y + f;
-    left = Math.min(left, px - pad);
-    top = Math.min(top, py - pad);
-    right = Math.max(right, px + pad);
-    bottom = Math.max(bottom, py + pad);
+    left = Math.min(left, x - pad);
+    top = Math.min(top, y - pad);
+    right = Math.max(right, x + pad);
+    bottom = Math.max(bottom, y + pad);
   };
   if (width && height) {
-    include(0, 0);
-    include(width, 0);
-    include(0, height);
-    include(width, height);
+    include(e, f);
+    include(a * width + e, b * width + f);
+    include(c * height + e, d * height + f);
+    include(a * width + c * height + e, b * width + d * height + f);
   }
-  for (const segment of segments ?? []) {
-    const row = segment as { to?: CanvasPoint; ctrl?: CanvasPoint; ctrl1?: CanvasPoint; ctrl2?: CanvasPoint; rx?: number; ry?: number };
-    if (row.to) include(...row.to);
-    if (row.ctrl) include(...row.ctrl);
-    if (row.ctrl1) include(...row.ctrl1);
-    if (row.ctrl2) include(...row.ctrl2);
-    if (row.to && row.rx !== undefined && row.ry !== undefined) {
-      const reach = 2 * Math.max(Math.abs(row.rx), Math.abs(row.ry));
-      include(row.to[0] - reach, row.to[1] - reach);
-      include(row.to[0] + reach, row.to[1] + reach);
-    }
-  }
+  if (segments?.length) includePathExtremaV1(segments, geometry, include);
   return [left, top, right, bottom];
 };
 
-function contentBox(layers: readonly CanvasSceneNode[], measure: MeasureContent): EffectBox | null {
+function contentBox(layers: readonly CanvasSceneNode[], measure: MeasureContent, firstNestedGroup?: number): EffectBox | null {
   let left = Infinity, top = Infinity, right = -Infinity, bottom = -Infinity;
   for (const layer of layers) {
-    if (layer.viewportAnchored) continue;
-    const width = layer.image?.width ?? 0, height = layer.image?.height ?? 0, segments = layer.segments;
+    if (layer.visible === false || layer.viewportAnchored) continue;
+    const size = layer.image && canvasImageSizeV1(layer);
+    const width = size?.[0] ?? 0, height = size?.[1] ?? 0, segments = layer.segments;
     if (layer.text || (!segments?.length && !(width && height))) return null;
-    const [a, b, c, d, e, f] = (layer.transform ?? CONTENT_IDENTITY) as ContentAffine;
+    const [a = 1, b = 0, c = 0, d = 1, e = 0, f = 0] = layer.transform ?? [];
     const box = measure(segments, [a, b, c, d, e, f, layer.stroke?.width ?? 0, width, height]);
-    left = Math.min(left, box[0]);
-    top = Math.min(top, box[1]);
-    right = Math.max(right, box[2]);
-    bottom = Math.max(bottom, box[3]);
+    let padLeft = 0, padTop = 0, padRight = 0, padBottom = 0;
+    if (firstNestedGroup !== undefined && layer.groups) {
+      for (let depth = firstNestedGroup; depth < layer.groups.length; depth++) {
+        const effect = layer.groups[depth]!.effect;
+        if (!effect) continue;
+        const [left, top, right, bottom] = effectOutsets(effect);
+        padLeft += left;
+        padTop += top;
+        padRight += right;
+        padBottom += bottom;
+      }
+    }
+    left = Math.min(left, box[0] - padLeft);
+    top = Math.min(top, box[1] - padTop);
+    right = Math.max(right, box[2] + padRight);
+    bottom = Math.max(bottom, box[3] + padBottom);
   }
   return [left, top, right, bottom];
 }
 
 /** 📦️ Measures authored scene geometry, returning null when a layer has no computable extent. */
-export function canvasContentBox(layers: readonly CanvasSceneNode[]): EffectBox | null {
-  return contentBox(layers, measureContent);
+export function canvasContentBox(layers: readonly CanvasSceneNode[], firstNestedGroup?: number): EffectBox | null {
+  return contentBox(layers, measureContent, firstNestedGroup);
 }
 
 /** 📐️ Reuses bounds for immutable path records owned by one retained scene reader. */
@@ -367,7 +373,7 @@ export function createRetainedCanvasContentBox(): typeof canvasContentBox {
     paths.set(segments, { geometry, box });
     return box;
   };
-  return layers => contentBox(layers, measure);
+  return (layers, firstNestedGroup) => contentBox(layers, measure, firstNestedGroup);
 }
 
 /** ✨️ What a repaint shares with the effect cache: whether a gesture is dragging, and what else changes the picture. */
@@ -384,13 +390,12 @@ export function paintCompositedLayers<T extends CanvasSceneNode>(root:CanvasRend
     return depth;
   };
   for(const layer of layers) {
-    if(layer.visible===false) continue;
     const groups=layer.groups??[],common=commonDepth(previous,groups);
     for(const group of groups.slice(common)) {
       if(typeof group.id!=="string" || !group.id || opened.has(group.id) || !Number.isFinite(group.opacity) || group.opacity<0 || group.opacity>1 || !Object.hasOwn(BLEND_MODE_TO_COMPOSITE,group.blendMode)) throw new Error("Invalid canvas compositing hierarchy");
       opened.add(group.id);
-      if(group.effect) activeEffects?.add(group.id);
     }
+    if(layer.visible!==false) for(const group of groups) if(group.effect) activeEffects?.add(group.id);
     if(!Number.isFinite(layer.opacity??1)) throw new Error("Canvas opacity must be finite");
     previous=groups;
   }
@@ -422,28 +427,31 @@ export function paintCompositedLayers<T extends CanvasSceneNode>(root:CanvasRend
   previous=[];
   let skipped=0;
   for(const [index,layer] of layers.entries()) {
-    if(index<skipped||layer.visible===false) continue;
+    if(index<skipped) continue;
     const groups=layer.groups??[],common=commonDepth(previous,groups);
     while(scopes.length>common) close();
     for(let depth=common;depth<groups.length;depth++) {
       const group=groups[depth]!;
-      if(group.effect&&cached) {
+      if(group.effect&&cached&&group.blendMode!=="maskAlpha"&&group.blendMode!=="maskLuminance") {
         let end=index;
-        while(end<layers.length&&(layers[end]!.visible===false||layers[end]!.groups?.[depth]?.id===group.id)) end++;
+        while(end<layers.length&&layers[end]!.groups?.[depth]?.id===group.id) end++;
         const sources=layers.slice(index,end),level=(effects.level??0)+1;
-        const inner=()=>sources.map(source=>({...source,groups:source.groups?.slice(depth+1)}));
-        const shown=effects.cache.show(group.id,{sources,effect:group.effect,scaleX:camera.a,scaleY:camera.d,view:[-camera.e/camera.a,-camera.f/camera.d,(width-camera.e)/camera.a,(height-camera.f)/camera.d],content:(effects.contentBounds??canvasContentBox)(sources),draft:effects.draft,stamp:effects.stamp,parentScope:effects.parentScope},
-          surface=>paintCompositedLayers(surface,inner(),paint,(nested,columns,rows)=>allocate(level*64+nested,columns,rows),{...effects,level,parentScope:group.id}));
-        if(shown) {
-          const target=scopes.at(-1)?.ctx??root,[left,top,right,bottom]=shown.region;
-          target.save();target.setTransform(1,0,0,1,0,0);target.globalAlpha=Math.min(1,Math.max(0,group.opacity));target.globalCompositeOperation=blendModeToComposite(group.blendMode);
-          target.drawImage(shown.bitmap,Math.round(left*camera.a+camera.e),Math.round(top*camera.d+camera.f),Math.round((right-left)*camera.a),Math.round((bottom-top)*camera.d));target.restore();
+        if(sources.some(source=>source.visible!==false)) {
+          const inner=()=>sources.map(source=>({...source,groups:source.groups?.slice(depth+1)}));
+          const shown=effects.cache.show(group.id,{sources,effect:group.effect,scaleX:camera.a,scaleY:camera.d,view:[-camera.e/camera.a,-camera.f/camera.d,(width-camera.e)/camera.a,(height-camera.f)/camera.d],content:(effects.contentBounds??canvasContentBox)(sources,depth+1),draft:effects.draft,stamp:effects.stamp,parentScope:effects.parentScope},
+            surface=>paintCompositedLayers(surface,inner(),paint,(nested,columns,rows)=>allocate(level*64+nested,columns,rows),{...effects,level,parentScope:group.id}));
+          if(shown) {
+            const target=scopes.at(-1)?.ctx??root,[left,top,right,bottom]=shown.region;
+            target.save();target.setTransform(1,0,0,1,0,0);target.globalAlpha=Math.min(1,Math.max(0,group.opacity));target.globalCompositeOperation=blendModeToComposite(group.blendMode);
+            target.drawImage(shown.bitmap,Math.round(left*camera.a+camera.e),Math.round(top*camera.d+camera.f),Math.round((right-left)*camera.a),Math.round((bottom-top)*camera.d));target.restore();
+          }
+          skipped=end;previous=groups.slice(0,depth);break;
         }
-        skipped=end;previous=groups.slice(0,depth);break;
       }
       scopes.push({group,ctx:surface(scopes.length)});
     }
     if(index<skipped) continue;
+    if(layer.visible===false) {previous=groups;continue;}
     const target=scopes.at(-1)?.ctx??root,opacity=layer.opacity??1,blendMode=layer.blendMode??"normal";
     if(opacity!==1 || blendMode!=="normal") {
       const ctx=surface(scopes.length);
@@ -453,4 +461,5 @@ export function paintCompositedLayers<T extends CanvasSceneNode>(root:CanvasRend
     previous=groups;
   }
   while(scopes.length) close();
+  if(activeEffects) effects?.cache.trimOffscreen();
 }

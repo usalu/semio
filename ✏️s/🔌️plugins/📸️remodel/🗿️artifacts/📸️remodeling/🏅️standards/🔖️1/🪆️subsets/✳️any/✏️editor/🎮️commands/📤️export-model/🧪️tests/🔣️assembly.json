@@ -1,0 +1,9 @@
+{
+  "component": "wall",
+  "instances": [
+    "first",
+    "second"
+  ],
+  "meshCount": 1,
+  "nodeCount": 2
+}

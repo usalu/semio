@@ -3,7 +3,7 @@ import {createBrowserStoreV1,memoryRecordStoreV1} from "../🟦️.ts";
 import {withBrowserCustodyV1} from "../🔒️custody/🟦️.ts";
 import {browserLibraryV1} from "../📚️library/🟦️.ts";
 
-const locks={request:async(name:string,_options:LockOptions,run:LockGrantedCallback)=>run({name,mode:"exclusive"} as Lock)} as Pick<LockManager,"request">;
+const locks={request:async<T>(name:string,_options:LockOptions,run:LockGrantedCallback<T>)=>await run({name,mode:"exclusive"} as Lock)} as Pick<LockManager,"request">;
 
 test("the issued document owner controls reservation, writes and retirement",async()=>{
  const records=memoryRecordStoreV1(),store=await createBrowserStoreV1(records);

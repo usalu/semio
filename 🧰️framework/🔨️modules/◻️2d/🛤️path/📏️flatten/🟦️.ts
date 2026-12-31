@@ -1,3 +1,4 @@
+import {endpointArcV1} from "../🟠️arc/🟦️.ts";
 import {RetainedWorkBuffer,RetainedWorkRetirement,type RetainedWorkLedger,type RetainedWorkDemand,type RetainedWorkRetirementCursor,type RetainedWorkInputSequence} from "../../../🌱️value/📋️list/🔗️persistent/🎟️work/🟦️.ts";
 import {RetainedWorkProducerRuntime,type RetainedWorkProducerStep} from "../../../🌱️value/📋️list/🔗️persistent/🎟️work/📈️producer/🟦️.ts";
 /** 📏️ Adaptive original path geometry retains actual caller-funded rows and borrowed source identity. */
@@ -28,21 +29,12 @@ function ellipsePoint(ellipse:Ellipse,angle:number):Vec2 {
  const c=Math.cos(angle),s=Math.sin(angle);return point([ellipse.center[0]+ellipse.u[0]*c+ellipse.v[0]*s,ellipse.center[1]+ellipse.u[1]*c+ellipse.v[1]*s]);
 }
 function arc(from:Vec2,segment:Extract<PathSegment,{kind:"arc"}>,m:RetainedWorkInputSequence<number>):Curve|null {
- let rx=Math.abs(segment.rx),ry=Math.abs(segment.ry);const to=point(segment.to);
+ const to=point(segment.to);
  if(![segment.rx,segment.ry,segment.rotation].every(valid)||typeof segment.largeArc!=="boolean"||typeof segment.sweep!=="boolean")invalid("Invalid path preparation arc");
  if(from[0]===to[0]&&from[1]===to[1])return null;
- if(rx===0||ry===0)return {kind:"bezier",points:[from,to],depth:0};
- const phi=(segment.rotation%360)*Math.PI/180,c=Math.cos(phi),s=Math.sin(phi),dx=(from[0]-to[0])/2,dy=(from[1]-to[1])/2,x=c*dx+s*dy,y=-s*dx+c*dy;
- let norm=Math.hypot(x/rx,y/ry);
- if(!Number.isFinite(norm)) {
-  const correctedRx=Math.hypot(x,y*(rx/ry)),correctedRy=Math.hypot(x*(ry/rx),y);
-  rx=correctedRx;ry=correctedRy;norm=Math.hypot(x/rx,y/ry);
- }else if(norm>1){rx*=norm;ry*=norm;norm=Math.hypot(x/rx,y/ry);}
- if(!Number.isFinite(rx)||!Number.isFinite(ry)||!Number.isFinite(norm)||norm===0)invalid("Arc preparation exceeds numeric limits");
- const sign=segment.largeArc===segment.sweep?-1:1,root=sign*Math.sqrt(Math.max(0,1-norm*norm)),cx=rx*(y/ry/norm)*root,cy=-ry*(x/rx/norm)*root;
- const center:Vec2=[c*cx-s*cy+(from[0]+to[0])/2,s*cx+c*cy+(from[1]+to[1])/2],u:Vec2=[rx*c,rx*s],v:Vec2=[-ry*s,ry*c];
- const ux=(x-cx)/rx,uy=(y-cy)/ry,vx=(-x-cx)/rx,vy=(-y-cy)/ry,a=Math.atan2(uy,ux);
- let delta=Math.atan2(ux*vy-uy*vx,ux*vx+uy*vy);if(!segment.sweep&&delta>0)delta-=2*Math.PI;else if(segment.sweep&&delta<0)delta+=2*Math.PI;
+ if(segment.rx===0||segment.ry===0)return {kind:"bezier",points:[from,to],depth:0};
+ const resolved=endpointArcV1(from,segment)??invalid("Arc preparation exceeds numeric limits");
+ const {center,u,v,start:a,sweep:delta}=resolved;
  const bound=Math.hypot(m.at(0)!*u[0]+m.at(2)!*u[1],m.at(1)!*u[0]+m.at(3)!*u[1])+Math.hypot(m.at(0)!*v[0]+m.at(2)!*v[1],m.at(1)!*v[0]+m.at(3)!*v[1]);
  if(!Number.isFinite(bound)||!center.every(Number.isFinite))invalid("Arc preparation exceeds numeric limits");
  return {kind:"arc",ellipse:{center,u,v,bound},a,b:a+delta,to,depth:0};

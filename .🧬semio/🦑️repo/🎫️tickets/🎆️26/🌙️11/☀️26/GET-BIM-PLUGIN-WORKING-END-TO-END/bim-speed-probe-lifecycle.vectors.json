@@ -1,0 +1,110 @@
+{
+  "cases": [
+    {
+      "name": "missing preview input",
+      "event": null,
+      "kind": "preview",
+      "frame": null,
+      "deadline": 45,
+      "expected": null,
+      "ports": 0,
+      "disconnects": 0
+    },
+    {
+      "name": "preview pixels before deadline",
+      "event": 1,
+      "kind": "preview",
+      "frame": 34,
+      "deadline": 45,
+      "expected": 33,
+      "ports": 2,
+      "disconnects": 0
+    },
+    {
+      "name": "preview pixels at deadline",
+      "event": 1,
+      "kind": "preview",
+      "frame": 46,
+      "deadline": 45,
+      "expected": null,
+      "ports": 2,
+      "disconnects": 0
+    },
+    {
+      "name": "schedule observer expires",
+      "event": 1,
+      "kind": "schedule",
+      "frame": null,
+      "deadline": 45,
+      "expected": null,
+      "ports": 0,
+      "disconnects": 1
+    },
+    {
+      "name": "schedule mutation paints",
+      "event": 1,
+      "kind": "schedule",
+      "frame": 34,
+      "deadline": 45,
+      "expected": 33,
+      "ports": 2,
+      "disconnects": 1
+    },
+    {
+      "name": "commit witness 7:window:sheet",
+      "event": 1,
+      "kind": "commit",
+      "frame": 34,
+      "deadline": 45,
+      "expected": 33,
+      "ports": 2,
+      "disconnects": 0,
+      "mark": {
+        "surface": "7:window:sheet",
+        "instance": 7
+      }
+    },
+    {
+      "name": "commit witness 7:window:sheet-preview",
+      "event": 1,
+      "kind": "commit",
+      "frame": 34,
+      "deadline": 45,
+      "expected": null,
+      "ports": 2,
+      "disconnects": 0,
+      "mark": {
+        "surface": "7:window:sheet-preview",
+        "instance": 7
+      }
+    },
+    {
+      "name": "commit witness 7:panel:sheet",
+      "event": 1,
+      "kind": "commit",
+      "frame": 34,
+      "deadline": 45,
+      "expected": null,
+      "ports": 2,
+      "disconnects": 0,
+      "mark": {
+        "surface": "7:panel:sheet",
+        "instance": 7
+      }
+    },
+    {
+      "name": "commit witness 8:window:sheet",
+      "event": 1,
+      "kind": "commit",
+      "frame": 34,
+      "deadline": 45,
+      "expected": null,
+      "ports": 2,
+      "disconnects": 0,
+      "mark": {
+        "surface": "8:window:sheet",
+        "instance": 7
+      }
+    }
+  ]
+}

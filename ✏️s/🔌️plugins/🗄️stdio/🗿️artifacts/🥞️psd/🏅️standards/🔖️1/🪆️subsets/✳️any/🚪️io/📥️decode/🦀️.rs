@@ -134,6 +134,13 @@ impl Job<'_> {
     }
 }
 
+pub(crate) fn raw_composite_extent(width: usize, height: usize, sample: usize, planes: usize, available: usize) -> Result<usize, PsdError> {
+    let plane = width.checked_mul(height).and_then(|value| value.checked_mul(sample)).ok_or(PsdError::Malformed("the composite extent"))?;
+    let total = plane.checked_mul(planes).ok_or(PsdError::Malformed("the composite extent"))?;
+    if total > available { return Err(PsdError::Truncated("the composite image")) }
+    Ok(plane)
+}
+
 /// 🧩️ Copies at most the admitted bytes into ordered composite planes.
 pub(crate) fn split_composite_chunk(source:&[u8],plane_size:usize,planes:&mut Vec<Vec<u8>>,partial:&mut Vec<u8>,cursor:&mut usize,budget:usize)->Result<usize,PsdError> {
     if plane_size==0 || source.len()%plane_size!=0 || *cursor>source.len() || partial.len()!=*cursor%plane_size { return Err(PsdError::Malformed("composite plane boundaries")); }
@@ -320,12 +327,8 @@ impl<'a> PsdDecoder<'a> {
     }
 
     fn layer_info(&mut self, mut info: Reader<'a>) -> Result<(), PsdError> {
-        let declared = info.i16()?;
-        self.document.merged_alpha = declared < 0;
-        let count = usize::from(declared.unsigned_abs());
-        if count > self.limits.maximum_layers {
-            return Err(PsdError::Limit { what: "layers", requested: count as u64, limit: self.limits.maximum_layers as u64 });
-        }
+        let (count, merged_alpha) = layer_record::read_info_header(&mut info, self.limits.maximum_layers)?;
+        self.document.merged_alpha = merged_alpha;
         let wide = self.document.version == PsdVersion::Psb;
         let mut lengths = Vec::new();
         for _ in 0..count {
@@ -454,6 +457,7 @@ impl<'a> PsdDecoder<'a> {
                 let width = if self.document.version == PsdVersion::Psb { 4 } else { 2 };
                 let counts = if compression == PsdCompression::Rle { file.take(planes * height * width)? } else { &[][..] };
                 let mut data = file.rest();
+                if compression == PsdCompression::Raw { raw_composite_extent(self.document.width as usize, height, sample, planes, data.len())?; }
                 for plane in 0..planes {
                     let counts = if compression == PsdCompression::Rle { &counts[plane * height * width..(plane + 1) * height * width] } else { &[][..] };
                     let length = if compression == PsdCompression::Rle {

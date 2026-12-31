@@ -56,6 +56,13 @@ export interface ArtifactChild {
 export type RemodelingAssetChild = ArtifactChild;
 export type RemodelingMeshChild = ArtifactChild;
 
+/** 🧱️ One durable reusable mesh definition. */
+export interface RemodelingComponent { id: string; name: string; mesh: RemodelingMeshChild }
+/** 📍️ One component occurrence in reconstruction coordinates. */
+export interface RemodelingComponentInstance { id: string; componentId: string; translation: [Binary64, Binary64, Binary64]; rotationWxyz: [Binary64, Binary64, Binary64, Binary64]; scale: [Binary64, Binary64, Binary64] }
+/** 🏘️ Reusable definitions and their named placements. */
+export interface RemodelingComponentAssembly { schema: string; components: RemodelingComponent[]; instances: RemodelingComponentInstance[] }
+
 export interface ImageAsset {
   mime: string;
   data: string;
@@ -220,10 +227,17 @@ export interface ReconstructionParams {
   geo: GeoParams;
 }
 
+export interface CameraCapture {
+  streamId: string;
+  frameIndex: number;
+  assetId: string;
+}
+
 export interface CameraPosePreview {
   cameraId: string;
   rotationWxyz: Vec4;
   translation: Vec3;
+  capture?: CameraCapture | null;
 }
 
 export interface WatertightReportSnapshot {
@@ -368,6 +382,20 @@ export interface RegionBox {
   halfExtents: [Binary64, Binary64, Binary64];
 }
 
+export interface ThumbnailBlob {
+  contentId: string;
+  mime: "image/png" | "image/jpeg";
+  width: number;
+  height: number;
+  byteLength: number;
+  leafCount: number;
+}
+
+export type ThumbnailBinding = {
+  sourceContentId: string;
+  recipe: string;
+} & ({ blob: ThumbnailBlob; failure: null } | { blob: null; failure: string });
+
 export interface RemodelingSnapshot {
   schema: string;
   id: string;
@@ -381,6 +409,8 @@ export interface RemodelingSnapshot {
   framePriors: FramePrior[];
   placement: Placement;
   region: RegionBox | null;
+  thumbnailBindings: Record<string, ThumbnailBinding>;
+  componentAssembly: RemodelingComponentAssembly | null;
 }
 //#endregion 🔖️Domain
 
@@ -470,6 +500,10 @@ export const ARTIFACT_CHILD_SPEC: RecordSpec = {
   fields: [f("child_id", text, () => "", { dslKey: "child_id" }), f("target", rec(() => ARTIFACT_REF_SPEC), () => defaultsOf(ARTIFACT_REF_SPEC), { dslKey: "target" })],
 };
 
+export const REMODELING_COMPONENT_SPEC: RecordSpec = { title: "RemodelingComponent", serdeDefault: false, fields: [f("id", text, () => ""), f("name", text, () => ""), f("mesh", rec(() => ARTIFACT_CHILD_SPEC), () => emptyRemodelingMeshHandle())] };
+export const REMODELING_COMPONENT_INSTANCE_SPEC: RecordSpec = { title: "RemodelingComponentInstance", serdeDefault: false, fields: [f("id", text, () => ""), f("component_id", text, () => ""), f("translation", tuple(3), () => zeros(3)), f("rotation_wxyz", tuple(4), identityQuat), f("scale", tuple(3), () => [1, 1, 1])] };
+export const REMODELING_COMPONENT_ASSEMBLY_SPEC: RecordSpec = { title: "RemodelingComponentAssembly", serdeDefault: false, fields: [f("schema", text, () => "remodeling.reusable-assembly.v1"), f("components", list(rec(() => REMODELING_COMPONENT_SPEC)), () => []), f("instances", list(rec(() => REMODELING_COMPONENT_INSTANCE_SPEC)), () => [])] };
+
 export const IMAGE_ASSET_SPEC: RecordSpec = {
   title: "ImageAsset",
   serdeDefault: false,
@@ -480,6 +514,25 @@ export const DURABLE_ARTIFACT_SPEC: RecordSpec = {
   title: "RemodelingDurableArtifact",
   serdeDefault: true,
   fields: [f("kind", text, () => ""), f("mime", opt(text), () => null), f("width", uint, () => 0), f("height", uint, () => 0), f("chunks", list({k:"bytes"}), () => [])],
+};
+
+export const THUMBNAIL_BLOB_SPEC: RecordSpec = {
+  title: "ThumbnailBlob",
+  serdeDefault: false,
+  fields: [
+    f("content_id", text, () => ""), f("mime", text, () => ""),
+    f("width", uint, () => 0), f("height", uint, () => 0),
+    f("byte_length", uint, () => 0), f("leaf_count", uint, () => 0),
+  ],
+};
+
+export const THUMBNAIL_BINDING_SPEC: RecordSpec = {
+  title: "ThumbnailBinding",
+  serdeDefault: false,
+  fields: [
+    f("source_content_id", text, () => ""), f("recipe", text, () => ""),
+    f("blob", opt(rec(() => THUMBNAIL_BLOB_SPEC)), () => null), f("failure", opt(text), () => null),
+  ],
 };
 
 export const VIDEO_SOURCE_SPEC: RecordSpec = {
@@ -661,10 +714,16 @@ export const RECONSTRUCTION_PARAMS_SPEC: RecordSpec = {
   ],
 };
 
+export const CAMERA_CAPTURE_SPEC: RecordSpec = {
+  title: "CameraCapture",
+  serdeDefault: false,
+  fields: [f("stream_id", text, () => ""), f("frame_index", uint, () => 0), f("asset_id", text, () => "")],
+};
+
 export const CAMERA_POSE_PREVIEW_SPEC: RecordSpec = {
   title: "CameraPosePreview",
   serdeDefault: false,
-  fields: [f("camera_id", text, () => ""), f("rotation_wxyz", tuple(4, 32), identityQuat), f("translation", tuple(3, 32), () => zeros(3))],
+  fields: [f("camera_id", text, () => ""), f("rotation_wxyz", tuple(4, 32), identityQuat), f("translation", tuple(3, 32), () => zeros(3)), f("capture", opt(rec(() => CAMERA_CAPTURE_SPEC)), () => null, { jsonOptional: true, omittedWhenNone: true })],
 };
 
 export const WATERTIGHT_REPORT_SPEC: RecordSpec = {
@@ -840,6 +899,8 @@ export const REMODELING_SNAPSHOT_SPEC: RecordSpec = {
     f("frame_priors", list(rec(() => FRAME_PRIOR_SPEC)), () => [], { jsonOptional: true, omittedWhenDefault: true }),
     f("placement", rec(() => PLACEMENT_SPEC), () => defaultsOf(PLACEMENT_SPEC), { jsonOptional: true, omittedWhenDefault: true }),
     f("region", opt(rec(() => REGION_BOX_SPEC)), () => null, { jsonOptional: true, omittedWhenDefault: true }),
+    f("thumbnail_bindings", map(rec(() => THUMBNAIL_BINDING_SPEC)), () => ({}), { jsonOptional: true, omittedWhenDefault: true }),
+    f("component_assembly", opt(rec(() => REMODELING_COMPONENT_ASSEMBLY_SPEC)), () => null, { jsonOptional: true, omittedWhenNone: true }),
   ],
 };
 //#endregion 🔖️Spec
@@ -904,7 +965,35 @@ function canonicalDefault(value:unknown,spec:ValueSpec):unknown {
 //#endregion 🔖️Codec
 
 /** 🛂️ Validate only the complete canonical typed snapshot. */
-export const parseRemodelingSnapshot=(value:unknown,at="$"):RemodelingSnapshot=>decodeRecord(value,REMODELING_SNAPSHOT_SPEC,at) as unknown as RemodelingSnapshot;
+/** 📖️ Decodes the canonical assembly value; durable references need owner validation. */
+export function parseRemodelingComponentAssembly(value: unknown, at = "$"): RemodelingComponentAssembly {
+  return decodeRecord(value, REMODELING_COMPONENT_ASSEMBLY_SPEC, at) as unknown as RemodelingComponentAssembly;
+}
+
+export function parseRemodelingSnapshot(value: unknown, at = "$"): RemodelingSnapshot {
+  const snapshot = decodeRecord(value, REMODELING_SNAPSHOT_SPEC, at) as unknown as RemodelingSnapshot;
+  validateThumbnailBindings(snapshot.thumbnailBindings, `${at}.thumbnailBindings`);
+  return snapshot;
+}
+
+/** 🖼️ Checks a decoded thumbnail map's identities and encoded size bounds. */
+export function validateThumbnailBindings(bindings: RemodelingSnapshot["thumbnailBindings"], at = "$.thumbnailBindings"): void {
+  const identifier = (word: string, maximum: number) => word.length > 0 && word.length <= maximum && !/[^A-Za-z0-9._:-]/u.test(word);
+  for (const [key, { sourceContentId, recipe, blob, failure }] of Object.entries(bindings)) {
+    const path = `${at}.${key}`;
+    if (!identifier(sourceContentId, 160) || !identifier(recipe, 80) || key !== `${sourceContentId.length}:${sourceContentId}${recipe}`) {
+      fail(path, "invalid source and recipe key");
+    }
+    if (blob === null ? failure === null || !identifier(failure, 80) : failure !== null) {
+      fail(path, "expected exactly one thumbnail result");
+    }
+    if (blob !== null && (
+      !identifier(blob.contentId, 160) || (blob.mime !== "image/png" && blob.mime !== "image/jpeg") ||
+      blob.width < 1 || blob.width > 256 || blob.height < 1 || blob.height > 256 ||
+      blob.leafCount < 1 || blob.leafCount > 16 || blob.byteLength < blob.leafCount || blob.byteLength > blob.leafCount * 4096
+    )) fail(path, "invalid thumbnail content descriptor");
+  }
+}
 
 /** 🛂️ Canonical owned value admission without physical coercion. */
 function exactFloat(value:unknown,width:32|64,path:string):Binary32|Binary64 {

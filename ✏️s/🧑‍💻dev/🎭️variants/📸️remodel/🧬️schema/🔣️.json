@@ -1,5 +1,9 @@
 {
   "ownerRoot": "✏️s/🧑‍💻dev/🎭️variants/📸️remodel",
   "viteConfig": "✏️s/🧑‍💻dev/🎭️variants/📸️remodel/🏗️builder/🌐️vite/🟦️.ts",
-  "browserEntry": "✏️s/🧑‍💻dev/🎭️variants/📸️remodel/🚀️entry/🟦️.ts"
+  "releaseViteConfig": "✏️s/🧑‍💻dev/🎭️variants/📸️remodel/🏗️builder/🌐️vite/📦️release.ts",
+  "browserSessionFactories": [],
+  "engines": ["surface", "editor", "graph"],
+  "browserEntry": "✏️s/🧑‍💻dev/🎭️variants/📸️remodel/🚀️entry/🟦️.ts",
+  "site": "✏️s/🧑‍💻dev/🎭️variants/📸️remodel/🌐️site/🔣️.json"
 }

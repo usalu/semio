@@ -2,6 +2,7 @@
 
 use super::*;
 use semio_plugin_operation::ArtifactOperationProgress;
+use semio_plugin_window_config::WindowConfigBorrow;
 
 /// 🧾️ Read-only view of an app's document handed to `ArtifactApp::handle_action`/`render`:
 /// the materialized snapshot plus the history metadata (checkpoints/alternatives/undo state)
@@ -28,11 +29,11 @@ pub struct ArtifactView<'a, P> {
 }
 
 /// 🧵️ A poll borrows original committed inputs without materializing a renderer history projection.
- pub struct ArtifactPendingView<'a,P>{pub snapshot:&'a P,pub children:&'a ChildContentView,pub(super) render_operation:AppRenderOperationContext,pub(super) parent_document_id:&'a str,snapshot_read:std::sync::Mutex<Option<store::os_store::snapshot_read::SnapshotRead<P>>>,tool_run:Option<crate::ToolRunPollView<'a>>,provisional_generation:u64,peer_overlay:u64,instance:&'a ArtifactInstanceOperationOwnerHandle}
+ pub struct ArtifactPendingView<'a,P>{pub snapshot:&'a P,pub children:&'a ChildContentView,pub(super) render_operation:AppRenderOperationContext,pub(super) parent_document_id:&'a str,snapshot_read:std::sync::Mutex<Option<store::os_store::snapshot_read::SnapshotRead<P>>>,tool_run:Option<crate::ToolRunPollView<'a>>,provisional_generation:u64,peer_overlay:u64,observed_at_us:Option<u64>,window_config:Option<WindowConfigBorrow<'a>>,instance:&'a ArtifactInstanceOperationOwnerHandle}
 
  impl<'a,P> ArtifactPendingView<'a,P>{
  /// 🌱️ Binds the original store, admitted read and live run for one mounted poll.
- pub fn new(snapshot:&'a P,children:&'a ChildContentView,render_operation:AppRenderOperationContext,parent_document_id:&'a str,snapshot_read:Option<store::os_store::snapshot_read::SnapshotRead<P>>,tool_run:Option<crate::ToolRunPollView<'a>>,provisional_generation:u64,instance:&'a ArtifactInstanceOperationOwnerHandle)->Self{Self{snapshot,children,render_operation,parent_document_id,snapshot_read:std::sync::Mutex::new(snapshot_read),tool_run,provisional_generation,peer_overlay:0,instance}}
+ pub fn new(snapshot:&'a P,children:&'a ChildContentView,render_operation:AppRenderOperationContext,parent_document_id:&'a str,snapshot_read:Option<store::os_store::snapshot_read::SnapshotRead<P>>,tool_run:Option<crate::ToolRunPollView<'a>>,provisional_generation:u64,instance:&'a ArtifactInstanceOperationOwnerHandle)->Self{Self{snapshot,children,render_operation,parent_document_id,snapshot_read:std::sync::Mutex::new(snapshot_read),tool_run,provisional_generation,peer_overlay:0,observed_at_us:None,window_config:None,instance}}
  pub fn render_operation(&self)->AppRenderOperationContext{self.render_operation}
  pub fn parent_document_id(&self)->&str{self.parent_document_id}
  pub fn instance(&self)->&ArtifactInstanceOperationOwnerHandle{self.instance}
@@ -41,6 +42,14 @@ pub struct ArtifactView<'a, P> {
  pub fn with_peer_overlay(mut self,fingerprint:u64)->Self{self.peer_overlay=fingerprint;self}
  /// 👥️ The fingerprint of the peers' overlay as of this poll: a derived view owes a fresh evaluation whenever it moves.
  pub fn peer_overlay(&self)->u64{self.peer_overlay}
+ /// 🕰️ Binds the time observed by the mounted polling turn.
+ pub fn with_observed_at_us(mut self,observed_at_us:Option<u64>)->Self{self.observed_at_us=observed_at_us;self}
+ /// ⏱️ Lends the mounted turn's clock observation when available.
+ pub fn observed_at_us(&self)->Option<u64>{self.observed_at_us}
+ /// 🪟️ Binds the addressed window's original configuration borrow for this poll.
+ pub fn with_window_config(mut self,window_config:Option<WindowConfigBorrow<'a>>)->Self{self.window_config=window_config;self}
+ /// 🗝️ Lends the addressed original window partition without copying it.
+ pub fn window_config(&self)->Option<&WindowConfigBorrow<'a>>{self.window_config.as_ref()}
  pub fn tool_run(&self)->Option<crate::ToolRunPollView<'a>>{self.tool_run}
  pub fn source_version(&self)->semio_framework_value_registry::fixed_request_owners::RequestSourceVersion{semio_framework_value_registry::fixed_request_owners::RequestSourceVersion{base_revision:self.render_operation.base_revision.0,generation:self.render_operation.generation.0,canonical_revision:self.render_operation.canonical_base_revision}}
  pub fn take_snapshot_read(&self)->Result<store::os_store::snapshot_read::SnapshotRead<P>,Fault>{let mut owner=self.snapshot_read.try_lock().map_err(|_|plugin_sdk_fault("original poll snapshot-read lease is busy"))?;owner.take().ok_or_else(||plugin_sdk_fault("original poll has no admitted snapshot-read lease"))}

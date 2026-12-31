@@ -140,3 +140,50 @@ fn indexed_snapshot_rings_preserve_authored_order_and_face_local_seams() {
     }
     assert_ne!(face_curves[0], face_curves[1]);
 }
+
+#[test]
+fn body_conversion_rejects_dangling_topology_references() {
+    use crate::schema::snapshot::body::{body_from_snapshot, body_from_snapshot_with_face_ids};
+    use semio_framework_3d_brep_representation::error::KernelError;
+
+    let cases: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🕸️topology-references.json")).unwrap();
+    for case in cases.as_array().unwrap() {
+        let reference = case["reference"].as_str().unwrap();
+        let target = case["target"].as_str().unwrap();
+        let mut snapshot = populated_snapshot();
+        match reference {
+            "valid" => {}
+            "untrimmedSphere" => {
+                let face = &mut snapshot.faces[0];
+                face.outer_loop.clear();
+                face.surface = BrepSurface::Sphere {
+                    center: SemioPoint3::default(),
+                    radius: 2.0,
+                };
+            }
+            "edgeVertex" => snapshot.edges[0].start_vertex = target.into(),
+            "faceOuter" => snapshot.faces[0].outer_loop = target.into(),
+            "faceInner" => snapshot.faces[0].inner_loops.push(target.into()),
+            "loopEdge" => snapshot.loops[0].edges[0].edge = target.into(),
+            "shellFace" => snapshot.shells[0].faces[0].face = target.into(),
+            "solidOuter" => snapshot.solids[0].shells[0].shell = target.into(),
+            "solidInner" | "solidAdditionalOuter" => snapshot.solids[0].shells.push(BrepSolidShell {
+                shell: target.into(),
+                is_void: reference == "solidInner",
+            }),
+            _ => panic!("unknown topology reference case {reference}"),
+        }
+        let plain = body_from_snapshot(&snapshot);
+        let mapped = body_from_snapshot_with_face_ids(&snapshot);
+        if matches!(reference, "valid" | "untrimmedSphere") {
+            assert!(plain.is_ok(), "{reference}");
+            let (body, faces) = mapped.unwrap();
+            assert_eq!(faces.len(), 1);
+            assert_eq!(faces[0].0, "f1");
+            assert_eq!(body.face_loops(faces[0].1).len(), usize::from(reference == "valid"));
+        } else {
+            assert!(matches!(plain, Err(KernelError::MissingEntity(id)) if id == target), "{case}");
+            assert!(matches!(mapped, Err(KernelError::MissingEntity(id)) if id == target), "{case}");
+        }
+    }
+}

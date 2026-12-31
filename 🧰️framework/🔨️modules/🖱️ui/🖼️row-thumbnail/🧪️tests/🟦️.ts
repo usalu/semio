@@ -53,6 +53,15 @@ describe("row thumbnail", () => {
     expect(error).toBeLessThan(32);
   });
 
+  test("preserves occupancy through a many-color palette", async () => {
+    const { visibleCells, alpha, multipliers, background } = fixture.occupancy;
+    const cells = Array.from({ length: THUMBNAIL_SIDE ** 2 }, (_, i) => i < visibleCells
+      ? [i * multipliers[0]!, i * multipliers[1]!, i * multipliers[2]!, alpha] as const
+      : background as [number, number, number, number]);
+    const pixels = await decoded(thumbnailDataUrlV1(cells));
+    expect(cells.every((cell, i) => (pixels[i * 4 + 3]! !== 0) === (cell[3] !== 0))).toBe(true);
+  });
+
   test("refuses an empty or short image", () => {
     expect(sampleThumbnailV1(new Uint8Array(3), 1, 1)).toBeUndefined();
     expect(sampleThumbnailV1(new Uint8Array(), 0, 4)).toBeUndefined();

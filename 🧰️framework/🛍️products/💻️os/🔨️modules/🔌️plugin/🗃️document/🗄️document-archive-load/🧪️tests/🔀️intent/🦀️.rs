@@ -14,3 +14,4 @@ fn command_intent_matches_only_its_exact_recipient() {
         assert_eq!(intent == ArchiveLoadIntent::from_merge(row["merge"].as_bool().unwrap()), row["matches"].as_bool().unwrap());
     }
 }
+

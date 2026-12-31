@@ -1,0 +1,7 @@
+{
+  "scope": {"user": "journal-user", "document": "journal-document"},
+  "other": {"user": "other-user", "document": "other-document"},
+  "journalKey": "semio-outbox-pin-intent:fixture-1",
+  "journal": {"kind": "pin-intent", "holder": "semio-outbox-pin:fixture-1", "scope": {"user": "journal-user", "document": "journal-document"}, "edit": "draft-a"},
+  "drafts": ["draft-a", "draft-b", "draft-c"]
+}

@@ -167,7 +167,7 @@ return {
   cacheDir: playgroundCacheDir,
   publicDir: path.join(playDir, "public"),
   assetsInclude: ["**/*.wasm"],
-  worker: { format: "es" as const, plugins: () => [...(drawWitness ? [drawWitness.worker()] : []), semioProductionTestBoundaryVitePlugin()], ...(distributionRollupOutput ? { rollupOptions: { output: distributionRollupOutput } } : {}) },
+  worker: { format: "es" as const, plugins: () => [...(drawWitness ? [drawWitness.worker()] : []), managedWasmPackagesVitePluginV1(managedEngineDeliveries.map(({packageName,root,entry,files,entrypoint})=>({packageName,root,entry,files,entrypoint}))), semioProductionTestBoundaryVitePlugin()], ...(distributionRollupOutput ? { rollupOptions: { output: distributionRollupOutput } } : {}) },
   build: {
     ...semioViteBuild(undefined, buildModePolicy(readBuildMode(mode))),
     outDir: path.join(playDir, DISTRIBUTION_LAYOUT.directory, buildMode),

@@ -5,72 +5,14 @@
   "type": "object",
   "additionalProperties": false,
   "required": [
-    "rules"
+    "edit"
   ],
   "properties": {
-    "rules": {
-      "$ref": "#/definitions/Rules",
-      "x-semio-ui": {
-        "widget": "record",
-        "role": "value",
-        "label": {
-          "en": "Rules",
-          "de": "Regeln"
-        },
-        "group": "value",
-        "order": 10
-      }
+    "edit": {
+      "$ref": "#/definitions/RuleFieldEdit"
     }
   },
   "definitions": {
-    "Rules": {
-      "type": "object",
-      "description": "The nesting rules.",
-      "additionalProperties": false,
-      "required": [
-        "spacing",
-        "kerf",
-        "objective",
-        "partInHole",
-        "commonLine",
-        "guillotine",
-        "startCorner",
-        "seed"
-      ],
-      "properties": {
-        "spacing": {
-          "type": "number",
-          "minimum": 0
-        },
-        "kerf": {
-          "type": "number",
-          "minimum": 0
-        },
-        "objective": {
-          "$ref": "#/definitions/Objective"
-        },
-        "partInHole": {
-          "type": "boolean"
-        },
-        "commonLine": {
-          "type": "boolean"
-        },
-        "guillotine": {
-          "type": "boolean"
-        },
-        "startCorner": {
-          "$ref": "#/definitions/Corner"
-        },
-        "workLimit": {
-          "type": "integer",
-          "minimum": 0
-        },
-        "seed": {
-          "type": "integer",
-          "minimum": 0
-        }
-      }
-    },
     "Objective": {
       "type": "string",
       "enum": [
@@ -90,6 +32,396 @@
         "TopRight"
       ],
       "description": "The corner a layout grows from."
+    },
+    "LinearElement": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "partId",
+        "copy",
+        "start",
+        "end"
+      ],
+      "properties": {
+        "partId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "copy": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4294967295
+        },
+        "start": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": {
+            "type": "number"
+          }
+        },
+        "end": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": {
+            "type": "number"
+          }
+        },
+        "pinnedDistance": {
+          "type": "number",
+          "minimum": 0
+        }
+      }
+    },
+    "LinearSnapshot": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "curve",
+        "elements",
+        "gap"
+      ],
+      "properties": {
+        "curve": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 10000,
+          "items": {
+            "type": "array",
+            "minItems": 2,
+            "maxItems": 2,
+            "items": {
+              "type": "number"
+            }
+          }
+        },
+        "elements": {
+          "type": "array",
+          "maxItems": 20000,
+          "items": {
+            "$ref": "#/definitions/LinearElement"
+          }
+        },
+        "gap": {
+          "type": "number",
+          "minimum": 0
+        }
+      }
+    },
+    "RuleFieldEdit": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "expected",
+            "replacement"
+          ],
+          "properties": {
+            "kind": {
+              "const": "spacing"
+            },
+            "expected": {
+              "type": "number",
+              "minimum": 0
+            },
+            "replacement": {
+              "type": "number",
+              "minimum": 0
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "expected",
+            "replacement"
+          ],
+          "properties": {
+            "kind": {
+              "const": "kerf"
+            },
+            "expected": {
+              "type": "number",
+              "minimum": 0
+            },
+            "replacement": {
+              "type": "number",
+              "minimum": 0
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "expected",
+            "replacement"
+          ],
+          "properties": {
+            "kind": {
+              "const": "objective"
+            },
+            "expected": {
+              "$ref": "#/definitions/Objective"
+            },
+            "replacement": {
+              "$ref": "#/definitions/Objective"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "expected",
+            "replacement"
+          ],
+          "properties": {
+            "kind": {
+              "const": "partInHole"
+            },
+            "expected": {
+              "type": "boolean"
+            },
+            "replacement": {
+              "type": "boolean"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "expected",
+            "replacement"
+          ],
+          "properties": {
+            "kind": {
+              "const": "commonLine"
+            },
+            "expected": {
+              "type": "boolean"
+            },
+            "replacement": {
+              "type": "boolean"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "expected",
+            "replacement"
+          ],
+          "properties": {
+            "kind": {
+              "const": "guillotine"
+            },
+            "expected": {
+              "type": "boolean"
+            },
+            "replacement": {
+              "type": "boolean"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "expected",
+            "replacement"
+          ],
+          "properties": {
+            "kind": {
+              "const": "startCorner"
+            },
+            "expected": {
+              "$ref": "#/definitions/Corner"
+            },
+            "replacement": {
+              "$ref": "#/definitions/Corner"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "expected",
+            "replacement"
+          ],
+          "properties": {
+            "kind": {
+              "const": "workLimit"
+            },
+            "expected": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "replacement": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "expected",
+            "replacement"
+          ],
+          "properties": {
+            "kind": {
+              "const": "seed"
+            },
+            "expected": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "replacement": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "expected",
+            "replacement"
+          ],
+          "properties": {
+            "kind": {
+              "const": "searchLanes"
+            },
+            "expected": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 16
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "replacement": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 16
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "expected",
+            "replacement"
+          ],
+          "properties": {
+            "kind": {
+              "const": "curveTolerance"
+            },
+            "expected": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "minimum": 0.0001
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "replacement": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "minimum": 0.0001
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "expected",
+            "replacement"
+          ],
+          "properties": {
+            "kind": {
+              "const": "linear"
+            },
+            "expected": {
+              "anyOf": [
+                {
+                  "$ref": "#/definitions/LinearSnapshot"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "replacement": {
+              "anyOf": [
+                {
+                  "$ref": "#/definitions/LinearSnapshot"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          }
+        }
+      ]
     }
   }
 }

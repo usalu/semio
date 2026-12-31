@@ -294,13 +294,24 @@ pub struct GltfRigVariant {
     pub materials: Vec<GltfRigVariantMaterial>,
 }
 
+/// 📐️ A placed copy's local transform, before its authored node's pose and the scene frame.
+#[derive(Clone, Debug, PartialEq, value_derive::ToValue)]
+pub struct GltfRigInstanceOffset {
+    pub instance: String,
+    pub node: usize,
+    pub matrix: [f64; 16],
+}
+
 /// 🎞️ The rig lane: everything the host needs to animate, light and frame the scene itself.
 #[derive(Clone, Debug, Default, PartialEq, value_derive::ToValue)]
+#[value(rename_all = "camelCase")]
 pub struct GltfRig {
     pub nodes: Vec<GltfRigNode>,
     pub frame: [f64; 16],
     pub skins: Vec<GltfRigSkin>,
     pub bindings: Vec<GltfRigBinding>,
+    #[value(skip_serializing_if = "Vec::is_empty")]
+    pub instance_offsets: Vec<GltfRigInstanceOffset>,
     pub clips: Vec<GltfRigClip>,
     pub lights: Vec<GltfRigLight>,
     pub cameras: Vec<GltfRigCamera>,

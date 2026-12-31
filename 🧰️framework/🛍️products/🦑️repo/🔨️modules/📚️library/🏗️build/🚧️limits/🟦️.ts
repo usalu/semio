@@ -27,8 +27,8 @@ export type LimitsPolicyV1=Readonly<typeof policy>;
 export type LimitsStatusV1="ok"|"near"|"over";
 /** 📋️ A measured finding: a source file against the line limit, a crate's source closure against its active line boundary, a compile unit against the memory ceiling (recorded peak) or against its predicted peak, with the share in basis points (10000 = the limit). */
 export type LimitsMeasureRowV1=Readonly<{change?:LimitsChangeV1;kind:"lines"|"memory"|"estimate"|"crate"|"predict"|"source-files"|"source-bytes"|"path";subject:string;value:number;limit:number;basisPoints:number;status:LimitsStatusV1;origin?:string;atMs?:number;detail?:Readonly<Record<string,string|number>>}>;
-/** 🧯️ A typed finding that is always over: a `Cargo.lock` that does not resolve its manifest, a `#[derive(Mutations)]` type the derive refuses or that drops a hot value, or a temporary debug probe (a marker, a print macro in library code, a `debugger` statement); it names the file, the item and the facts of its message. */
-export type LimitsFindingRowV1=Readonly<{change?:LimitsChangeV1;kind:"lock"|"module"|"derive"|"debug"|"reference";code:string;subject:string;file:string;item:string;status:"over";detail:Readonly<Record<string,string|number>>;line?:number}>;
+/** 🧯️ A typed finding, over when new or worsened and near when inherited: a `Cargo.lock` that does not resolve its manifest, a `#[derive(Mutations)]` type the derive refuses or that drops a hot value, or a temporary debug probe (a marker, a print macro in library code, a `debugger` statement); it names the file, the item and the facts of its message. */
+export type LimitsFindingRowV1=Readonly<{change?:LimitsChangeV1;kind:"lock"|"module"|"derive"|"debug"|"reference";code:string;subject:string;file:string;item:string;status:"near"|"over";detail:Readonly<Record<string,string|number>>;line?:number}>;
 /** 📋️ One row of a report. */
 export type LimitsRowV1=LimitsMeasureRowV1|LimitsFindingRowV1;
 /** 🧾️ What a check found. A check of many crates is paged (`page` of `pages`, the declared number of crates per page, ordered by manifest). */
@@ -288,7 +288,7 @@ export async function limitsRunV1(root:string,paths:readonly string[],ports:Limi
   await new Promise<void>(resolve=>setImmediate(resolve));
   result=check.next();
  }
- const {report,crates:known}=result.value,{measured:crates,page,pages}=await limitsCratesV1(root,inventory,ports,limits),now=ports.nowMs??Date.now(),records=crates.length?limitsRecordsV1(ports.telemetry??join(root,...limits.telemetry.directory),now,limits):new Map(),extra:LimitsMeasureRowV1[]=[];
+ const {report,crates:known}=result.value,{measured:crates,page,pages}=await limitsCratesV1(root,inventory,ports,limits),now=ports.nowMs??Date.now(),records=crates.length?limitsRecordsV1(ports.telemetry??join(root,...limits.telemetry.directory),now,limits):new Map(),extra:LimitsRowV1[]=[];
  for(const {crate,closure} of crates){
   for(const [axis,kind] of [["files","source-files"],["bytes","source-bytes"],["lines","crate"]] as const){
    const peak=closure.source[axis];

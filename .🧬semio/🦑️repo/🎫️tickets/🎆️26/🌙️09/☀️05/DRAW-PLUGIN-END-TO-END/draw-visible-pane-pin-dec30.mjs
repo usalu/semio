@@ -14,8 +14,13 @@ const server=createServer((request,response)=>{const path=decodeURIComponent(new
 try{
  server.listen(0,"127.0.0.1");await once(server,"listening");
  const origin=`http://127.0.0.1:${server.address().port}/`;
- const child=spawn("repo",["tools","exec","--light","node","--",join(here,"draw-visible-pane-raster-journey-dec30.mjs"),origin,"en",join(here,"🗑️generated","visible-pin"),wasm,version,sha],{stdio:["ignore","pipe","pipe"]});
- let output="";child.stdout.on("data",data=>{output+=data});child.stderr.on("data",data=>{output+=data});
- assert.equal((await once(child,"close"))[0],1,output);assert.match(output,/served Draw component mismatch/);assert.doesNotMatch(output,/browserType\.launch/);
- assert.deepEqual(seen,["/semio-release.json",receipt]);console.log("The visible-pane journey rejected the wrong Wasm receipt before browser launch.");
+ for(const [journey,output] of [["draw-visible-pane-raster-journey-dec30.mjs","visible-pin"],["draw-raster-handoff-journey-dec30.mjs","handoff-pin"]]){
+  seen.length=0;
+  const child=spawn("repo",["tools","exec","--light","node","--",join(here,journey),origin,"en",join(here,"🗑️generated",output),wasm,version,sha],{stdio:["ignore","pipe","pipe"]});
+  let text="";child.stdout.on("data",data=>{text+=data});child.stderr.on("data",data=>{text+=data});
+  assert.equal((await once(child,"close"))[0],1,text);assert.match(text,/served Draw component mismatch/);assert.doesNotMatch(text,/browserType\.launch/);
+  assert.deepEqual(seen,["/semio-release.json",receipt]);
+ }
+ console.log("Both raster journeys rejected the wrong Wasm receipt before browser launch.");
+
 }finally{server.close();}

@@ -34,7 +34,7 @@ test("retirement detaches mounted images below each namespace, removes the names
   mkdirSync(join(root,"manifests"));writeFileSync(join(root,"manifests","kept"),"x");writeFileSync(journal,text(row,root));
   const attached=new Set([join(root,row.targets[0]!,"native","m")]),detached:string[]=[];
   const plan=planStaleNativeStorageRetirementV1(root,text(row,root))!;
-  await retireStaleNativeStorageV1(root,journal,plan,{mountPoints:()=>[...attached],detach:mountPoint=>{detached.push(mountPoint);attached.delete(mountPoint);}});
+  await retireStaleNativeStorageV1(root,journal,plan,{mountTable:()=>unmounted,mountPoints:()=>[...attached],detach:mountPoint=>{detached.push(mountPoint);attached.delete(mountPoint);}});
   expect(detached).toEqual([join(root,row.targets[0]!,"native","m")]);
   expect(readdirSync(root).sort()).toEqual(["manifests"]);expect(existsSync(join(root,"manifests","kept"))).toBe(true);
  }finally{rmSync(root,{recursive:true,force:true});}
@@ -45,7 +45,7 @@ test("retirement refuses to remove a namespace while an image below it stays att
  try{const row=corpus.cases[0]!,journal=join(root,"storage-events.jsonl"),target=join(root,row.targets[0]!);
   mkdirSync(join(target,"native","m"),{recursive:true});writeFileSync(journal,text(row,root));
   const plan=planStaleNativeStorageRetirementV1(root,text(row,root))!;
-  await expect(retireStaleNativeStorageV1(root,journal,plan,{mountPoints:()=>[join(target,"native","m")],detach:()=>{}})).rejects.toThrow();
+  await expect(retireStaleNativeStorageV1(root,journal,plan,{mountTable:()=>unmounted,mountPoints:()=>[join(target,"native","m")],detach:()=>{}})).rejects.toThrow();
   expect(existsSync(target)).toBe(true);expect(existsSync(journal)).toBe(true);
  }finally{rmSync(root,{recursive:true,force:true});}
 });
@@ -53,6 +53,7 @@ test("retirement refuses to remove a namespace while an image below it stays att
 import*as issuer from"../../../../../🧭️routing/📥️invocation/🏃️process/🟦️.ts";
 import{observeNativeStorageStateV1}from"../../🟦️.ts";
 import type{ResourceLeaseControl}from"../../../../../🔒️leases/🎛️control/🟦️.ts";
+const unmounted={kind:"read" as const,rows:[{device:"x",path:"/",type:"apfs"}]};
 
 test("the store opens a pre-sibling journal cleanly: it retires the journal with its nested namespaces and starts a fresh valid journal, also under concurrent openers",async()=>{
  const base=fixture(),root=join(base,"m"),leaseDirectory=join(base,"l"),row=corpus.cases[0]!;
@@ -67,3 +68,15 @@ test("the store opens a pre-sibling journal cleanly: it retires the journal with
   expect(readdirSync(root).sort()).toEqual(["manifests"]);
  }finally{rmSync(base,{recursive:true,force:true});}
 },60000);
+
+test("retirement keeps a namespace with a mounted volume the backend does not list, and every namespace while the mount table is unread",async()=>{
+ const root=fixture();
+ try{const row=corpus.cases[0]!,journal=join(root,"storage-events.jsonl"),target=join(root,row.targets[0]!),mount=join(target,"native","m");
+  mkdirSync(mount,{recursive:true});writeFileSync(journal,text(row,root));
+  const plan=planStaleNativeStorageRetirementV1(root,text(row,root))!;
+  for(const table of [{kind:"read" as const,rows:[...unmounted.rows,{device:"y",path:mount,type:"apfs"}]},{kind:"unknown" as const,reason:"timeout" as const}]){
+   await expect(retireStaleNativeStorageV1(root,journal,plan,{mountTable:()=>table,mountPoints:()=>[],detach:()=>{}})).rejects.toThrow(/may be mounted below/u);
+   expect(existsSync(mount)).toBe(true);expect(existsSync(journal)).toBe(true);
+  }
+ }finally{rmSync(root,{recursive:true,force:true});}
+});

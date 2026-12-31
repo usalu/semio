@@ -7,6 +7,9 @@ export interface OpenedUiV1 {
   canvas(selector: string): Promise<Readonly<{ width: number; height: number; visiblePixels: number; colors: number }> | null>;
   /** 🧮️ Summarizes every match without returning them: how many, how many render text, and a digest of one attribute in document order. */
   census(selector: string, attribute: string): Promise<Readonly<{ count: number; rendered: number; digest: string }>>;
+  fill(selector: string, value: string): Promise<void>;
+  inputValue(selector: string): Promise<string>;
+  blur(selector: string): Promise<void>;
   click(selector: string): Promise<void>;
   press(selector: string, key: string): Promise<void>;
   chooseFiles(selector: string, paths: readonly string[]): Promise<void>;

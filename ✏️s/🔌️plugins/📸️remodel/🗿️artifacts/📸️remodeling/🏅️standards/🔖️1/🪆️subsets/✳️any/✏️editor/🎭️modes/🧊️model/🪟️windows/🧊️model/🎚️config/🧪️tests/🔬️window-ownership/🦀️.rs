@@ -141,8 +141,8 @@ fn remodel_window_ownership_runtime_isolates_renders_and_reopens_six_windows() {
                 let publications =
                     dispatch(&mut app, RemodelingCommand::SetCamera(set_camera::SetCamera { camera: store::Viewport3dOrbit { position: [12.0, -8.0, 4.0], target: [1.0, 2.0, 3.0], zoom: 1.25, up: None } }), &model_left, scope.cx()).await?
                     + dispatch(&mut app, RemodelingCommand::SetLayerVisibility(set_layer_visibility::SetLayerVisibility { layer: "mesh".into(), visible: false }), &model_right, scope.cx()).await?
-                    + dispatch(&mut app, RemodelingCommand::SetFrameCursor(set_frame_cursor::SetFrameCursor { stream_id: Some(stream_id), frame_index: 0 }), &frames_left, scope.cx()).await?
-                    + dispatch(&mut app, RemodelingCommand::SetFrameCursor(set_frame_cursor::SetFrameCursor { stream_id: Some("missing-stream".into()), frame_index: 9 }), &frames_right, scope.cx()).await?
+                    + dispatch(&mut app, RemodelingCommand::SetFrameCursor(set_frame_cursor::SetFrameCursor { frame_ordinal: None, stream_id: Some(stream_id), frame_index: 0 }), &frames_left, scope.cx()).await?
+                    + dispatch(&mut app, RemodelingCommand::SetFrameCursor(set_frame_cursor::SetFrameCursor { frame_ordinal: None, stream_id: Some("missing-stream".into()), frame_index: 9 }), &frames_right, scope.cx()).await?
                     + dispatch(&mut app, RemodelingCommand::SetReportTable(set_report_table::SetReportTable { table: "cameras".into() }), &report_left, scope.cx()).await?
                     + dispatch(&mut app, RemodelingCommand::SetReportTable(set_report_table::SetReportTable { table: "gcps".into() }), &report_right, scope.cx()).await?;
                 if publications != 6 { return Err(format!("Remodel exact-window lane count changed: {publications}")); }

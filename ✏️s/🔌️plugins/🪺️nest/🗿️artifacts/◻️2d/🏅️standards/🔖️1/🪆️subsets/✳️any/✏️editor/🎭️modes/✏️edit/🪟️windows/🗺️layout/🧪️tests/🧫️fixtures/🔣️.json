@@ -3,6 +3,7 @@
   "hostActions": [
     { "id": "canvasPointerDown", "kind": "view" },
     { "id": "canvasPointerMove", "kind": "view" },
+    { "id": "canvasPointerLeave", "kind": "view" },
     { "id": "canvasPointerUp", "kind": "mutation" },
     { "id": "canvasDragOver", "kind": "view" },
     { "id": "canvasDragLeave", "kind": "view" },

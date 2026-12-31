@@ -1,0 +1,19 @@
+{
+  "scope": {
+    "user": "local",
+    "document": "same-document"
+  },
+  "before": "predecessor-before",
+  "after": "predecessor-after",
+  "current": "current-source-edit",
+  "databaseVersion": 1,
+  "late": "old-writer-after-snapshot",
+  "deferredText": {
+    "en": "Earlier edits remain stored on this device. This session could not verify which tab owns them.",
+    "de": "Frühere Änderungen bleiben auf diesem Gerät gespeichert. Diese Sitzung konnte nicht prüfen, welchem Tab sie gehören."
+  },
+  "acknowledgement": {
+    "blob": "0000000000000000000000000000000000000000000000000000000000000000",
+    "pinPattern": "^semio-outbox-pin:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+  }
+}

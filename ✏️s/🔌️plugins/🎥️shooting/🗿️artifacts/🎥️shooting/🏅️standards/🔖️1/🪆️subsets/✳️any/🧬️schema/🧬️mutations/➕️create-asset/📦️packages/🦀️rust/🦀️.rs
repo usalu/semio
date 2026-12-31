@@ -109,8 +109,8 @@ pub mod standards {
                 }
                 #[path = "."]
                 pub mod io {
-                    #[path = "../../../../../🚪️io/🪶️sqlite/🦀️.rs"]
-                    pub mod sqlite;
+                    /// 🪶️ Reserved SQLite representation boundary.
+                    pub mod sqlite {}
                 }
             }
         }
@@ -139,8 +139,7 @@ pub mod editor {
         pub use semio_s_artifact_shooting_shooting_config::editor::shooting::*;
         #[path = "."]
         pub mod config {
-            #[path = "../../../../../✏️editor/🎚️config/🚪️io/🦀️.rs"]
-            pub mod io;
+            pub use semio_s_artifact_shooting_shooting_config::editor::shooting::config::io;
         }
         #[path = "../../../../../✏️editor/📚️examples/🎬️demo-session/🦀️.rs"]
         pub mod demo_session;
@@ -150,8 +149,7 @@ pub mod editor {
             #[cfg(test)]
             #[path = "../../../../../✏️editor/👥️presence/🧪️tests/🔬️contract-vectors/🦀️.rs"]
             pub mod contract_vectors;
-            #[path = "../../../../../✏️editor/👥️presence/🚪️io/🦀️.rs"]
-            pub mod io;
+            pub use semio_s_artifact_shooting_shooting_config::editor::shooting::presence::io;
         }
         #[path = "../../../../../✏️editor/🗣️terminology/🦀️.rs"]
         pub mod terminology;

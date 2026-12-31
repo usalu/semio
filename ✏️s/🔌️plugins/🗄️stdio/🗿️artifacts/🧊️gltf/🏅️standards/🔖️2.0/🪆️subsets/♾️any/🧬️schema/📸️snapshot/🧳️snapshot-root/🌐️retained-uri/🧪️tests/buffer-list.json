@@ -1,0 +1,120 @@
+{
+  "cases": [
+    {
+      "glb": false,
+      "buffers": [
+        {
+          "byteLength": 8,
+          "name": "a"
+        },
+        {
+          "byteLength": 5,
+          "uri": "ext.bin"
+        }
+      ],
+      "bytes": [
+        [
+          1,
+          2,
+          3
+        ],
+        []
+      ],
+      "placeholders": [
+        false,
+        false
+      ],
+      "expected": [
+        {
+          "byteLength": 3,
+          "uri": "data:application/octet-stream;base64,AQID",
+          "name": "a"
+        },
+        {
+          "byteLength": 5,
+          "uri": "ext.bin"
+        }
+      ]
+    },
+    {
+      "glb": true,
+      "primary": 2,
+      "buffers": [
+        {
+          "byteLength": 7,
+          "extensions": {
+            "EXT_meshopt_compression": {
+              "fallback": true
+            }
+          }
+        },
+        {
+          "byteLength": 4,
+          "name": "empty"
+        },
+        {
+          "byteLength": 9,
+          "name": "bin"
+        }
+      ],
+      "bytes": [
+        [],
+        [],
+        [
+          9,
+          8
+        ]
+      ],
+      "placeholders": [
+        true,
+        false,
+        false
+      ],
+      "expected": [
+        {
+          "byteLength": 2,
+          "name": "bin"
+        },
+        {
+          "byteLength": 4,
+          "uri": "data:application/octet-stream;base64,",
+          "name": "empty"
+        },
+        {
+          "byteLength": 7,
+          "extensions": {
+            "EXT_meshopt_compression": {
+              "fallback": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "glb": true,
+      "buffers": [
+        {
+          "byteLength": 4
+        }
+      ],
+      "bytes": [
+        []
+      ],
+      "placeholders": [
+        false
+      ],
+      "expected": [
+        {
+          "byteLength": 0
+        }
+      ]
+    },
+    {
+      "glb": false,
+      "buffers": [],
+      "bytes": [],
+      "placeholders": [],
+      "expected": []
+    }
+  ]
+}

@@ -11,5 +11,10 @@
     "close_step",
     "release_demand"
   ],
-  "advanceArgumentCount": 4
+  "advanceArgumentCount": 4,
+  "initializer": {
+    "method": "build_original_archive_initializer",
+    "constructor": "awaiting_envelope",
+    "demand": "original_genesis_initializer_demand"
+  }
 }

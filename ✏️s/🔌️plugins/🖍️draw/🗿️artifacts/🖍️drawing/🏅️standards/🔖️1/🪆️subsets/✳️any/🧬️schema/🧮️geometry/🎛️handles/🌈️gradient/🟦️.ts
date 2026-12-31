@@ -39,7 +39,7 @@ export function gradientHit(handles:GradientHandles,point:Point,tolerance:number
 export function gradientDrag(source:Fill,part:GradientPart,matrix:Matrix,start:Point,cursor:Point,tolerance:number):Fill|null {
   const handles=gradientHandles(source,matrix,tolerance),local=invert(matrix);
   if(!handles||!local||source.kind==="solid"||source.kind==="pattern") return null;
-  const [from,to]=axis(source),delta:Point=[cursor[0]-start[0],cursor[1]-start[1]];
+  const [from]=axis(source),delta:Point=[cursor[0]-start[0],cursor[1]-start[1]];
   if(!delta.every(Number.isFinite)) return null;
   if(part.kind!=="line"&&delta[0]===0&&delta[1]===0) return null;
   const moved=(handle:Point):Point=>apply(local,[handle[0]+delta[0],handle[1]+delta[1]]);
@@ -50,12 +50,13 @@ export function gradientDrag(source:Fill,part:GradientPart,matrix:Matrix,start:P
   if(part.kind==="start"){const [x,y]=moved(handles.start);next=coordinates([[linear?"x1":"cx",x],[linear?"y1":"cy",y]]);}
   else if(part.kind==="end"){const target=moved(handles.end);next=coordinates(linear?[["x2",target[0]],["y2",target[1]]]:source.kind==="conicGradient"?[["angle",Math.atan2(target[1]-from[1],target[0]-from[0])]]:[["r",Math.max(distance(from,target),MINIMUM_RADIUS)]]);}
   else if(part.kind==="stop"){
-    const marker=handles.stops[part.index];
-    if(!marker) return null;
-    const target:Point=[marker[0]+delta[0],marker[1]+delta[1]];
+    const stop=source.stops[part.index];
+    if(!stop) return null;
     const away=Math.abs(delta[0]*handles.normal[0]+delta[1]*handles.normal[1]);
-    next=away>tolerance*REMOVE_DISTANCE&&source.stops.length>2?edit(source,{kind:"removeStop",index:part.index}):edit(source,{kind:"offset",index:part.index,value:clamp(parameter(apply(local,target),from,to))});
+    const axisVector:Point=[handles.end[0]-handles.start[0],handles.end[1]-handles.start[1]];
+    const offset=clamp(stop.offset+parameter(delta,[0,0],axisVector));
+    next=away>tolerance*REMOVE_DISTANCE&&source.stops.length>2?edit(source,{kind:"removeStop",index:part.index}):edit(source,{kind:"offset",index:part.index,value:offset});
   }
-  else next=edit(source,{kind:"addStop",offset:clamp(parameter(apply(local,cursor),from,to))});
+  else next=edit(source,{kind:"addStop",offset:clamp(parameter(cursor,handles.start,handles.end))});
   return next&&JSON.stringify(next)!==JSON.stringify(source)?next:null;
 }

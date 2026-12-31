@@ -1,9 +1,42 @@
+type Nest2dOptionalU64 { value: String }
+type Nest2dOptionalLinear { value: Nest2dLinearSnapshot }
+type Nest2dRulesPatch {
+  spacing: Float
+  kerf: Float
+  objective: Nest2dObjective
+  partInHole: Boolean
+  commonLine: Boolean
+  guillotine: Boolean
+  startCorner: Nest2dCorner
+  workLimit: Nest2dOptionalU64
+  seed: String
+  searchLanes: Nest2dOptionalGrade
+  curveTolerance: Nest2dOptionalNumber
+  linear: Nest2dOptionalLinear
+}
+
 """The sparse delta of mutations."""
 type Nest2dDiff {
-  rules: Nest2dRules
+  rules: Nest2dRulesPatch
+  linearResult: Nest2dOptionalLinearResult
+  linearStage: Nest2dOptionalLinearStage
+  linearStageEdits: [Nest2dLinearStageEdit!]!
   parts: Nest2dPartsDelta!
   stock: Nest2dStockDelta!
   placements: Nest2dPlacementsDelta!
+  waitingReservations: Nest2dReservationsDelta!
+}
+
+"""A checked splice at the end of each staged result collection."""
+type Nest2dLinearStageEdit {
+  runId: String!
+  source: String!
+  placementOffset: Int!
+  unplacedOffset: Int!
+  removePlacements: Int!
+  removeUnplaced: Int!
+  placements: [Nest2dLinearPlacement!]!
+  unplaced: [Nest2dInstanceKey!]!
 }
 
 """Row delta over the parts."""
@@ -107,14 +140,18 @@ type Nest2dStockModification {
 }
 
 """Field patch over one stock."""
+type Nest2dContourPointChange { expected: [Float!]! replacement: [Float!]! }
+type Nest2dContourAnchorEdit { anchor: Int! point: Nest2dContourPointChange! incoming: Nest2dContourPointChange outgoing: Nest2dContourPointChange }
+type Nest2dMarginPatch { left: Float right: Float top: Float bottom: Float }
 type Nest2dStockPatch {
+  contourEdits: [Nest2dContourAnchorEdit!]!
   outline: Nest2dStockOutline
   holes: [Nest2dContour!]
   zones: [Nest2dZone!]
   quantity: Int
   cost: Float
   remnant: Boolean
-  margin: Nest2dMargin
+  margin: Nest2dMarginPatch
   label: Nest2dOptionalText
   material: Nest2dOptionalText
   thickness: Nest2dOptionalNumber
@@ -160,4 +197,40 @@ type Nest2dPlacementPatch {
   stockCopy: Int
   pose: Nest2dPose
   pinned: Boolean
+}
+
+type Nest2dOptionalLinearResult { value: Nest2dStoredLinearResult }
+type Nest2dOptionalLinearStage { value: Nest2dLinearResultStage }
+
+type Nest2dReservationsDelta {
+  removed: [Nest2dReservationsRemoval!]!
+  inserted: [Nest2dReservationsInsertion!]!
+  moved: [Nest2dReservationsRelocation!]!
+  modified: [Nest2dReservationsModification!]!
+}
+
+type Nest2dReservationsRemoval {
+  id: String!
+  index: Int!
+}
+
+type Nest2dReservationsInsertion {
+  index: Int!
+  row: Nest2dInstanceKey!
+}
+
+type Nest2dReservationsRelocation {
+  id: String!
+  from: Int!
+  to: Int!
+}
+
+type Nest2dReservationsModification {
+  id: String!
+  patch: Nest2dReservationPatch!
+}
+
+type Nest2dReservationPatch {
+  partId: String
+  copy: Int
 }

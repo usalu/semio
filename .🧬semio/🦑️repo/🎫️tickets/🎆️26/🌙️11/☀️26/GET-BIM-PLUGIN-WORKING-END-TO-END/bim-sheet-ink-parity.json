@@ -1,0 +1,189 @@
+{
+  "captions": [
+    {
+      "id": "plan",
+      "label": "Ground level",
+      "scale": 100,
+      "north": 0.72,
+      "table": false
+    },
+    {
+      "id": "doors",
+      "label": "Doors – ground",
+      "scale": 50,
+      "north": null,
+      "table": true
+    },
+    {
+      "id": "empty",
+      "label": "Empty schedule",
+      "scale": 100,
+      "north": null,
+      "table": false
+    }
+  ],
+  "columns": [
+    {
+      "width": 9.125,
+      "key": "name",
+      "field": "name",
+      "heading": "Name",
+      "numeric": false
+    },
+    {
+      "width": 16.013,
+      "key": "status",
+      "field": "status",
+      "heading": "Status",
+      "numeric": false
+    },
+    {
+      "width": 8.735,
+      "key": "count",
+      "field": null,
+      "heading": "Count",
+      "numeric": true
+    }
+  ],
+  "rows": [
+    {
+      "cells": [
+        [
+          "D01",
+          ""
+        ],
+        [
+          "open"
+        ],
+        [
+          "1"
+        ]
+      ],
+      "group": false,
+      "total": false
+    },
+    {
+      "cells": [
+        [
+          "",
+          "D03"
+        ],
+        [
+          "closed",
+          "locked"
+        ],
+        [
+          "40"
+        ]
+      ],
+      "group": true,
+      "total": false
+    },
+    {
+      "cells": [
+        [
+          ""
+        ],
+        [
+          ""
+        ],
+        [
+          "41"
+        ]
+      ],
+      "group": false,
+      "total": true
+    },
+    {
+      "cells": [
+        [],
+        [
+          "unknown"
+        ],
+        []
+      ],
+      "group": false,
+      "total": false
+    }
+  ],
+  "title": [
+    {
+      "field": "Project",
+      "value": "Laubengang",
+      "height": 17
+    },
+    {
+      "field": "Title",
+      "value": "Grundriss Süd",
+      "height": 9
+    },
+    {
+      "field": "Number",
+      "value": "A-103",
+      "height": 8
+    }
+  ],
+  "revisions": [
+    [
+      "A",
+      "30.12.2026",
+      "Fenster angepasst",
+      "JD"
+    ],
+    [
+      "B",
+      "31.12.2026",
+      "Türen",
+      "QW"
+    ]
+  ],
+  "clouds": [
+    [],
+    [
+      [
+        7,
+        7
+      ]
+    ],
+    [
+      [
+        4,
+        8
+      ],
+      [
+        9,
+        8
+      ],
+      [
+        9,
+        9
+      ]
+    ]
+  ],
+  "locales": [
+    {
+      "id": "en",
+      "total": "total",
+      "headings": {
+        "name": "Door name",
+        "status": "Fire rating in minutes"
+      },
+      "values": {
+        "status/open": "Released",
+        "status/closed locked": "Closed and locked"
+      }
+    },
+    {
+      "id": "de",
+      "total": "Summe",
+      "headings": {
+        "name": "Türname",
+        "status": "Feuerwiderstand in Minuten"
+      },
+      "values": {
+        "status/open": "Freigegeben",
+        "status/closed locked": "Geschlossen und verriegelt"
+      }
+    }
+  ]
+}

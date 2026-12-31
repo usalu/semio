@@ -43,7 +43,7 @@ async function withLocalSiteModelsAtSourceV1<T>(workspace:string,invocation:Scri
 export type PinnedLocalSiteSourceV1=Readonly<{lane:FrozenReleaseSourceLaneV1;control:ResourceLeaseControl}>;
 /** 🎯️ Requires the coordinator's selected source and lane to agree before any pinned consumer effect. */
 export function requirePinnedLocalSiteSelectionV1(invocation:ScriptInvocation,pinned?:PinnedLocalSiteSourceV1):Readonly<{sourceRoot:string;sourceDigest:string}>|undefined{
- const authority=readNativeCallerAuthorityV1(invocation.capabilities),selection=nativeBrowserSiteSelectionV1((authority.original as {arguments?:readonly string[]}).arguments),selected=selection?.componentSource;
+ const authority=readNativeCallerAuthorityV1(invocation.capabilities),selection=nativeBrowserSiteSelectionV1((authority.original as {arguments?:readonly string[]}).arguments ?? []),selected=selection?.componentSource;
  if(Boolean(selected)!==Boolean(pinned))throw Error("Exact selected native component source required");
  if(pinned){const cut=requireFrozenReleaseSourceLaneV1(invocation,pinned.lane,pinned.control);if(authority.repositoryRoot!==authority.originalRoot||authority.sourceRoot!==authority.repositoryRoot||authority.codeRoot!==authority.repositoryRoot||authority.original.buildMode!=="release"||cut.sourceDigest!==selected)throw Error("Exact selected native component source required");return cut;}
 }

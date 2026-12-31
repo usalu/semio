@@ -1,4 +1,4 @@
-use super::GltfJson;
+use semio_s_artifact_stdio_gltf_model_snapshot::standards::v2_0::subsets::any::schema::snapshot::GltfJson;
 use semio_framework_pack_json::{JsonMemberPolicy, from_json_str};
 use semio_framework_value::{DslValue, NativeReceive, NativeReceiver};
 use semio_framework_value_native_owned::owned::tree::bulk::NativeTreeValue;

@@ -1,0 +1,9 @@
+[
+  {"before":"waiting","after":"pinned","shift":0,"reported":true,"refused":true},
+  {"before":"waiting","after":"reserved","shift":0,"reported":true,"refused":false},
+  {"before":"placed","after":"pinned","shift":0,"reported":true,"refused":false},
+  {"before":"placed","after":"pinned","shift":1,"reported":true,"refused":true},
+  {"before":"placed","after":"pinned","shift":1,"reported":false,"refused":false},
+  {"before":"placed","after":"placed","shift":1,"reported":true,"refused":false},
+  {"before":"placed","after":"waiting","shift":0,"reported":true,"refused":false}
+]

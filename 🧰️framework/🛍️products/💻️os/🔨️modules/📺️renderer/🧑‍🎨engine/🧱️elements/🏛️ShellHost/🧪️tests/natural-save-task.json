@@ -1,0 +1,14 @@
+{
+  "lane": "documentExport",
+  "owner": "example-plugin",
+  "format": {
+    "formatKind": "draw",
+    "extension": ".draw",
+    "mediaType": "application/example-draw",
+    "binary": true
+  },
+  "interruptions": [
+    "cancel",
+    "retire"
+  ]
+}

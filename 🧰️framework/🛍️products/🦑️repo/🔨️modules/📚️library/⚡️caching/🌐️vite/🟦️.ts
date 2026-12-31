@@ -147,7 +147,7 @@ export async function serveVite(options: ViteService): Promise<void> {
   const mode=readBuildMode(options.mode??readNativeCallerAuthorityV1(options.invocation.capabilities).original.buildMode),workspace=requireViteBuildIntentV1(options.invocation,mode),owner=`vite-service:${options.root}`;
   return withRepositoryCacheStoreV1(workspace,"dependencies",options.invocation,phase,(_dependencies,dependencyPhase)=>withViteStorageV1(workspace,mode,owner,options.invocation,dependencyPhase,async(store,layout,temporary,storePhase)=>{
   const inputs = { workspace, invocation: options.invocation, store, control: storePhase, requests: options.artifactInputs ?? [] };
-  const run = async (control: ResourceLeaseControl, captured?: ViteCapturedInputsV1) => {
+  const run = async (control: ResourceLeaseControl, recheckInputs: () => Promise<void>, captured?: ViteCapturedInputsV1) => {
   const capacity = readViteServiceCompilerCapacityV1(options.compilerPolicy, captured !== undefined);
   const { createServer, mergeConfig, resolveConfig } = await import("vite");
   const cache = captured ? join(temporary, "optimizer") : temporary;
@@ -250,10 +250,10 @@ export async function serveVite(options: ViteService): Promise<void> {
     if(server){const drained=await Promise.allSettled(Object.values(server.environments).map(async environment=>{await environment.waitForRequestsIdle();await environment.depsOptimizer?.scanProcessing;}));for(const row of drained)if(row.status==="rejected")failures.push(row.reason);}
     try {
       const stopped=await Promise.allSettled([closed,Promise.resolve().then(()=>server?.close())]);for(const row of stopped)if(row.status==="rejected")failures.push(row.reason);
-      if (captured) await captured.recheck();
+      if (captured) await recheckInputs();
       if (!captured && !failures.length && server && !control.signal.aborted) await withRequestedIssuedResourceControlV1(control,30000,snapshotControl=>withCompilerState({ ...state, capacity: null, control:snapshotControl, storage:store.storage,storageControl:store.control, files: ["snapshot/.semio-artifact.json"] }, async (directory,_environment,actualPhase) => {
         const files = await collectArtifactFiles(cache,actualPhase.signal);
-        requireNativeStoragePathV1(store.root,directory);await store.recheck();
+        requireNativeStoragePathV1(store.root,directory);await store.recheck();await recheckInputs();
         await withRepositoryArtifactDestinationV1({workspace,invocation:options.invocation,storage:store.storage,control:store.control,phaseControl:actualPhase,directory:join(directory,"snapshot")},destination=>stageRepositoryArtifacts(destination,"vite-service:optimizer",files));
       }));
     }catch(error){failures.push(error);}finally{try{await rm(cache,{recursive:true,force:true});}catch(error){failures.push(error);}}
@@ -262,6 +262,6 @@ export async function serveVite(options: ViteService): Promise<void> {
   };
   if (!options.projectArtifactConfig) return withViteArtifactInputsV1(inputs, run);
   const captured = await captureViteArtifactInputsV1({ ...inputs, temporary, ...(options.expectedArtifactDigests ? {expectedArtifactDigests:options.expectedArtifactDigests} : {}) });
-  return run(storePhase, captured);
+  return run(storePhase, captured.recheck, captured);
   }));
 }

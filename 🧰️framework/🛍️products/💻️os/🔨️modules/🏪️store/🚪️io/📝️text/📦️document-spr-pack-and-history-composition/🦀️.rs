@@ -137,6 +137,56 @@ async fn print_document_spr_sealed<P, Mutation>(envelope: &ArtifactEnvelopeOwner
 where
     Mutation: OpBinary,
 {
+    let log = document_spr_history(envelope).await?;
+    let options = semio_os_spr::EncodeOptions { write_backwards_section: true, ..semio_os_spr::EncodeOptions::default() };
+    semio_os_spr::encode_history_sealed(&log, head, &options).await.map_err(|error| VcsError::Serialize(error.to_string()))
+}
+
+/// 📏️ Measures the validated document history using the same options as its encoder.
+pub async fn measure_document_spr<P, Mutation>(envelope: &ArtifactEnvelopeOwners<P, Mutation>) -> Result<usize, VcsError>
+where
+    Mutation: OpBinary,
+{
+    measure_document_spr_sealed(envelope, None).await
+}
+
+/// 📏️ Measures the same history and optional acceleration head that the sealed pair encoder writes.
+pub async fn measure_document_spr_sealed<P, Mutation>(envelope: &ArtifactEnvelopeOwners<P, Mutation>, head: Option<semio_os_spr::HistorySeal<'_>>) -> Result<usize, VcsError>
+where
+    Mutation: OpBinary,
+{
+    let log = document_spr_history(envelope).await?;
+    let options = semio_os_spr::EncodeOptions { write_backwards_section: true, ..semio_os_spr::EncodeOptions::default() };
+    let length = semio_os_spr::measure_history_sealed(&log, head, &options).await.map_err(|error| VcsError::Serialize(error.to_string()))?;
+    usize::try_from(length).map_err(|error| VcsError::Serialize(error.to_string()))
+}
+
+/// 📏️ Selects and prints one bounded pair from the same validated history projection.
+pub async fn print_document_pair_bounded<P, Mutation, F>(envelope: &ArtifactEnvelopeOwners<P, Mutation>, head: Option<semio_os_spr::HistorySeal<'_>>, fits: F) -> Result<Option<(Vec<u8>, Vec<u8>)>, VcsError>
+where
+    Mutation: OpBinary,
+    F: Fn(usize, usize) -> bool,
+{
+    let log = document_spr_history(envelope).await?;
+    let options = semio_os_spr::EncodeOptions { write_backwards_section: true, ..semio_os_spr::EncodeOptions::default() };
+    let pack = semio_framework_value::ByteReadSource::byte_len(envelope.vcs.genesis.pack());
+    let headed = semio_os_spr::measure_history_sealed(&log, head, &options).await.map_err(|error| VcsError::Serialize(error.to_string()))?;
+    let headed = usize::try_from(headed).map_err(|error| VcsError::Serialize(error.to_string()))?;
+    let selected = if fits(pack, headed) { head }
+        else if head.is_some() {
+            let headless = semio_os_spr::measure_history_sealed(&log, None, &options).await.map_err(|error| VcsError::Serialize(error.to_string()))?;
+            let headless = usize::try_from(headless).map_err(|error| VcsError::Serialize(error.to_string()))?;
+            if fits(pack, headless) { None } else { return Ok(None) }
+        } else { return Ok(None) };
+    let pack = envelope.vcs.genesis.pack().to_vec();
+    let spr = semio_os_spr::encode_history_sealed(&log, selected, &options).await.map_err(|error| VcsError::Serialize(error.to_string()))?;
+    Ok(Some((pack, spr)))
+}
+
+async fn document_spr_history<P, Mutation>(envelope: &ArtifactEnvelopeOwners<P, Mutation>) -> Result<semio_os_spr::HistoryLog, VcsError>
+where
+    Mutation: OpBinary,
+{
     validate_persisted_conflicts(envelope).await?;
     let mut message_ledger = BTreeMap::new();
     for entry in envelope.edit_messages.iter().filter(|entry| envelope.holds_committed_edit(&entry.edit_id)) {
@@ -155,9 +205,7 @@ where
     for edit in envelope.vcs.edits.iter().filter(|edit| envelope.holds_committed_edit(&edit.id)) {
         edits.push(history_edit_from_edit::<Mutation>(edit, message_ledger.get(edit.id.as_str()).copied().unwrap_or(&[]), envelope.lanes.get(&edit.id).copied()).await?);
     }
-    let log = history_log_of(envelope, edits, 0).await;
-    let options = semio_os_spr::EncodeOptions { write_backwards_section: true, ..semio_os_spr::EncodeOptions::default() };
-    semio_os_spr::encode_history_sealed(&log, head, &options).await.map_err(|error| VcsError::Serialize(error.to_string()))
+    Ok(history_log_of(envelope, edits, 0).await)
 }
 
 /// 🎯️ Inverse of [`print_document_spr`]: rebuilds an envelope's event log — `edits` (with

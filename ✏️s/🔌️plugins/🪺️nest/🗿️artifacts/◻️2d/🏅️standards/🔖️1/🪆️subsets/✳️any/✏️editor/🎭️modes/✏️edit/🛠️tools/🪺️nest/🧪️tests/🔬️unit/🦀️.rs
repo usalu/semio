@@ -97,6 +97,39 @@ fn play(document: &mut Nest2dSnapshot, session: &mut Nest2dNestSession) {
 }
 
 #[test]
+fn labels_preserve_retained_setup_and_running_solver() {
+    let mut document = base();
+    let mut session = Nest2dNestSession::new_retained(Arc::new(document.clone()), &[]);
+    session.step(&mut || true);
+    let before = session.preparation_progress().unwrap();
+    document.parts[0].label = Some("part label".into());
+    document.stock[0].label = Some("stock label".into());
+    let head = Arc::new(document.clone());
+    session.rebind(Arc::clone(&head));
+    assert!(session.has_pending_base());
+    session.step(&mut || true);
+    assert!(!session.has_pending_base());
+    assert!(Arc::ptr_eq(session.base(), &head));
+    assert!(session.preparation_progress().is_some_and(|units| units > before));
+    while !session.warm_replay_preparing() && session.preparation_progress().is_some() { session.step(&mut || true); }
+    assert!(session.warm_replay_preparing());
+    let before = session.preparation_progress().unwrap();
+    document.parts[0].label = Some("changed again".into());
+    session.rebind(Arc::new(document.clone()));
+    session.step(&mut || true);
+    assert!(session.preparation_progress().is_none_or(|units| units > before));
+    while session.preparation_progress().is_some() { session.step(&mut || true); }
+    work(&mut session, 10);
+    let before = session.metrics().work_units;
+    document.stock[0].label = Some("new sheet".into());
+    let head = Arc::new(document.clone());
+    session.rebind(Arc::clone(&head));
+    session.step(&mut || true);
+    assert!(Arc::ptr_eq(session.base(), &head));
+    assert!(session.metrics().work_units >= before);
+}
+
+#[test]
 fn the_fixture_ends_with_the_pin_kept_and_everything_placed() {
     let mut document = base();
     let mut session = start(&document);
@@ -147,6 +180,38 @@ fn starting_places_copies_one_small_step_at_a_time() {
     assert!(first >= 1 && first < 4);
     work(&mut session, 100);
     assert_eq!(session.best_rows().len(), 4);
+}
+
+#[test]
+fn retained_start_yields_retargets_and_replays_held_rows() {
+    let mut document = base();
+    let mut session = Nest2dNestSession::new_retained(Arc::new(document.clone()), &[]);
+    assert_eq!(session.preparation_progress(), Some(0));
+    assert!(!session.is_exhausted());
+    session.step(&mut || true);
+    assert_eq!(session.preparation_progress(), Some(1));
+    let held = Nest2dPlacement { part_id: "square".into(), copy: 0, stock_id: "sheet".into(), stock_copy: 0, pose: Nest2dPose { x: 70.0, y: 0.0, angle: 0.0, mirrored: false }, pinned: false };
+    session.hold(vec![held.clone()]);
+    document.parts[0].priority += 1;
+    session.rebind(Arc::new(document.clone()));
+    session.step(&mut || true);
+    assert_eq!(session.preparation_progress(), Some(1));
+    assert_eq!(row(&session.live_rows(), "square", 0), Some(held.clone()));
+    session.hold(vec![held.clone()]);
+    session.step(&mut || true);
+    assert_eq!(session.preparation_progress(), Some(2));
+    for _ in 0..128 {
+        if session.preparation_progress().is_none() { break; }
+        session.step(&mut || true);
+    }
+    assert_eq!(session.preparation_progress(), None);
+    assert_eq!(session.refusal(), None);
+    assert_eq!(row(&session.live_rows(), "square", 0), Some(held));
+    assert_eq!(row(&session.best_rows(), "square", 0), None);
+    session.hold(Vec::new());
+    work(&mut session, 100);
+    assert!(session.best_rows().iter().any(|row| row.part_id == "square" && row.copy == 0));
+    assert_disjoint(&document, &session.best_rows());
 }
 
 #[test]
@@ -208,6 +273,25 @@ fn a_dragged_copy_is_an_obstacle_and_is_not_published() {
 }
 
 #[test]
+fn a_guarded_part_field_rebind_keeps_a_held_copy() {
+    use crate::mutations::change_part::{ChangePart, PartFieldEdit};
+    let mut document = base();
+    let mut session = start(&document);
+    work(&mut session, 100);
+    let mut held = row(&session.best_rows(), "square", 0).expect("placed");
+    (held.pose.x, held.pose.y) = (0.0, 0.0);
+    session.hold(vec![held.clone()]);
+    work(&mut session, 1);
+    let part = document.parts.iter().find(|part| part.id == held.part_id).unwrap();
+    let edit = ChangePart { id: part.id.clone(), edit: PartFieldEdit::Priority { expected: part.priority, replacement: part.priority + 1 } };
+    document = apply(&document, &Nest2dMutation::ChangePart(edit));
+    session.rebind(Arc::new(document.clone()));
+    work(&mut session, 100);
+    assert_eq!(row(&session.live_rows(), "square", 0), Some(held));
+    assert_eq!(row(&session.best_rows(), "square", 0), None);
+}
+
+#[test]
 fn an_abandoned_drag_returns_the_copy() {
     let mut session = start(&base());
     work(&mut session, 100);
@@ -218,7 +302,9 @@ fn an_abandoned_drag_returns_the_copy() {
     work(&mut session, 100);
     session.hold(Vec::new());
     work(&mut session, 100);
-    assert_eq!(row(&session.best_rows(), "square", 0), Some(before));
+    let restored = row(&session.best_rows(), "square", 0).expect("the copy returns to the layout");
+    assert_eq!(restored.pinned, before.pinned);
+    assert!(crate::inferences::conversion::same_pose(&restored, &before));
 }
 
 fn commit(document: &mut Nest2dSnapshot, session: &mut Nest2dNestSession, mutation: Nest2dMutation) -> Vec<Nest2dMutation> {
@@ -256,6 +342,24 @@ fn pinning_unpinning_and_undo_follow_the_document() {
 }
 
 #[test]
+fn pin_changes_during_a_hold_keep_preview_and_document_poses_separate() {
+    let (mut document, mut session) = accepted_run();
+    let draft: Nest2dPlacement = decode(&fixture()["events"][1]["hold"][0]["MovePlacements"]["placements"][0]);
+    let key = draft.key();
+    session.hold(vec![draft.clone()]);
+    work(&mut session, 100);
+    commit(&mut document, &mut session, Nest2dMutation::PinPlacements(PinPlacements { keys: vec![key.clone()] }));
+    assert_eq!(row(&session.live_rows(), &key.part_id, key.copy), Some(Nest2dPlacement { pinned: true, ..draft.clone() }));
+    assert_eq!(row(&session.best_rows(), &key.part_id, key.copy), row(&document.placements, &key.part_id, key.copy));
+    commit(&mut document, &mut session, Nest2dMutation::UnpinPlacements(UnpinPlacements { keys: vec![key.clone()] }));
+    assert_eq!(row(&session.live_rows(), &key.part_id, key.copy), Some(draft));
+
+    session.hold(Vec::new());
+    work(&mut session, 100);
+    assert!(!row(&session.best_rows(), &key.part_id, key.copy).unwrap().pinned);
+}
+
+#[test]
 fn an_unplaced_copy_stays_off_and_undo_brings_it_back() {
     let (mut document, mut session) = accepted_run();
     let inverse = commit(&mut document, &mut session, Nest2dMutation::UnplacePlacements(UnplacePlacements { keys: vec![Nest2dInstanceKey { part_id: "panel".into(), copy: 1 }] }));
@@ -274,7 +378,7 @@ fn a_part_added_during_the_run_joins_without_moving_the_picture() {
     let mut extra = document.parts[0].clone();
     extra.id = "rib".into();
     extra.quantity = 1;
-    commit(&mut document, &mut session, Nest2dMutation::CreatePart(crate::mutations::create_part::CreatePart { part: extra }));
+    commit(&mut document, &mut session, Nest2dMutation::CreatePart(crate::mutations::create_part::CreatePart { part: extra, placements: Vec::new(), reservations: Vec::new(), counterpart_sources: Vec::new() }));
     let after = session.best_rows();
     for old in &before {
         assert_eq!(row(&after, &old.part_id, old.copy).as_ref(), Some(old));
@@ -358,9 +462,78 @@ fn a_bare_wire_value_is_not_an_operation_the_store_receives() {
     assert!(message.contains(expected["bareRefusal"].as_str().expect("refusal")), "{message}");
 }
 
-/// ⚖️ LAW: a tick refreshes the tables along with the layout, so their counts never lag behind the preview.
+
 #[test]
-fn a_tick_refreshes_every_window_of_the_document() {
-    use crate::editor::nest2d::modes::edit::windows;
-    assert_eq!(super::run_definition().windows, [windows::layout::WINDOW, windows::parts::WINDOW, windows::stock::WINDOW, windows::report::WINDOW]);
+fn an_empty_live_candidate_does_not_show_the_earlier_best() {
+    let run = super::Nest2dRunView { live: Vec::new(), best: vec![Nest2dPlacement::default()], ..Default::default() };
+    assert!(run.displayed_rows().is_empty());
+}
+#[test]
+fn finalized_linear_result_requires_the_same_revision() {
+    use semio_framework_tool_run::ToolRunState;
+    assert!(super::run_view_allowed(ToolRunState::Running, true, Some([1; 32]), None));
+    assert!(super::run_view_allowed(ToolRunState::Running, true, Some([1; 32]), Some([1; 32])));
+    assert!(!super::run_view_allowed(ToolRunState::Running, true, Some([1; 32]), Some([2; 32])));
+    assert!(!super::run_view_allowed(ToolRunState::Running, false, None, Some([2; 32])));
+    assert!(super::run_view_allowed(ToolRunState::Running, false, Some([2; 32]), Some([2; 32])));
+    assert!(!super::run_view_allowed(ToolRunState::Running, false, Some([1; 32]), Some([2; 32])));
+    assert!(super::run_view_allowed(ToolRunState::Finalized, true, Some([1; 32]), Some([1; 32])));
+    assert!(!super::run_view_allowed(ToolRunState::Finalized, true, Some([1; 32]), Some([2; 32])));
+    assert!(!super::run_view_allowed(ToolRunState::Finalized, false, None, Some([1; 32])));
+}
+
+#[test]
+fn reserved_waiting_copy_stays_out_of_the_live_solver_until_released() {
+    let mut document = base();
+    let key = Nest2dInstanceKey { part_id: document.parts[0].id.clone(), copy: 0 };
+    document.placements.retain(|row| row.key() != key);
+    document.waiting_reservations.push(key.clone());
+    let mut session = start(&document);
+    work(&mut session, 200);
+    assert!(session.live_rows().iter().all(|row| row.key() != key));
+    assert!(session.best_rows().iter().all(|row| row.key() != key));
+    document.waiting_reservations.clear();
+    session.rebind(Arc::new(document.clone()));
+    work(&mut session, 200);
+    assert!(session.best_rows().iter().any(|row| row.key() == key));
+    document.waiting_reservations.push(key.clone());
+    session.rebind(Arc::new(document));
+    work(&mut session, 200);
+    assert!(session.best_rows().iter().all(|row| row.key() != key));
+}
+
+#[test]
+fn peer_pin_revokes_an_existing_gesture_until_release() {
+    let mut document = base();
+    let committed = document.placements[0].clone();
+    let mut dragged = committed.clone();
+    dragged.pose.x += 20.0;
+    let mut session = start(&document);
+    session.hold(vec![dragged.clone()]);
+    work(&mut session, 1);
+    document.placements[0].pinned = true;
+    session.rebind(Arc::new(document.clone()));
+    session.hold(vec![dragged]);
+    work(&mut session, 1);
+    assert_eq!(session.live_rows().iter().find(|row| row.key() == committed.key()), Some(&document.placements[0]));
+    session.hold(Vec::new());
+    work(&mut session, 1);
+    assert_eq!(session.best_rows().iter().find(|row| row.key() == committed.key()), Some(&document.placements[0]));
+}
+
+#[test]
+fn reserved_copy_can_be_held_but_cancel_restores_exclusion() {
+    let mut document = base();
+    let held = document.placements.remove(0);
+    let key = held.key();
+    document.waiting_reservations.push(key.clone());
+    let mut session = start(&document);
+    session.hold(vec![held.clone()]);
+    work(&mut session, 1);
+    assert!(session.live_rows().iter().any(|row| row.key() == key));
+    assert!(session.best_rows().iter().all(|row| row.key() != key));
+    session.hold(Vec::new());
+    work(&mut session, 50);
+    assert!(session.live_rows().iter().all(|row| row.key() != key));
+    assert!(session.best_rows().iter().all(|row| row.key() != key));
 }

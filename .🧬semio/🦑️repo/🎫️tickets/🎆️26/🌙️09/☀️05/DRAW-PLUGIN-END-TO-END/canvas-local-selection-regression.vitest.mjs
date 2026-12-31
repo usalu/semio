@@ -1,0 +1,1 @@
+export default { test: { environment: "jsdom", include: ["**/🧪️tests/🎯️local-select/🟦️.ts", "**/🎯️local-select/🧪️tests/🫥️inactive-matte.test.ts", "**/🎯️local-select/🧪️tests/🎭️active-matte.test.ts"] } };

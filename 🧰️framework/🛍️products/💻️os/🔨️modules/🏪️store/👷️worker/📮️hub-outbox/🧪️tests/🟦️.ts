@@ -4,6 +4,7 @@ import { afterAll, beforeAll, expect, test } from "bun:test";
 import Ajv from "ajv";
 
 import { IndexedDbDouble } from "../../🧱️blob-cache/🧪️tests/🗄️indexeddb-double/🟦️.ts";
+import replayLaw from "./replay-order.json" with { type: "json" };
 import { durableOutbox, OUTBOX_DATABASE_NAME as DATABASE, OUTBOX_STORE, replayOrder } from "../🗄️durable/🟦️.ts";
 import schema from "../🗄️durable/🧬️schema/🔣️.json";
 import { authorityBody, hubSubmit, openTab, signIn, type HubOperation, type Tab } from "./🧰️harness/🟦️.ts";
@@ -16,16 +17,21 @@ import { releaseDocumentBackboneOwnership, durableOutboxBound } from "../🟦️
 
 const held = new Set<string>();
 const locks = {
-  async request(name: string, body: () => Promise<unknown>) {
+  async request<T>(name: string, options: LockOptions | LockGrantedCallback<T>, callback?: LockGrantedCallback<T>): Promise<T> {
+    const body = typeof options === "function" ? options : callback!;
+    if (held.has(name)) {
+      if (typeof options !== "function" && options.ifAvailable) return body(null);
+      throw new Error("unexpected blocking lock request");
+    }
     held.add(name);
     try {
-      return await body();
+      return await body({ name, mode: "exclusive" });
     } finally {
       held.delete(name);
     }
   },
   async query() {
-    return { held: [...held].map((name) => ({ name })) };
+    return { held: [...held].map((name) => ({ name, mode: "exclusive" as const, clientId: "test" })) };
   },
 };
 let double = new IndexedDbDouble();
@@ -208,18 +214,26 @@ test("a full quota keeps the edit, tells the user and stores it once there is ro
   await tab.close();
 });
 
+const draftRows = (local: IndexedDbDouble) => local.rows(DATABASE, OUTBOX_STORE).filter(row => typeof row.sequence === "number");
+
 test("blobs are pinned before the entry is written and released after it is removed", async () => {
   const order: string[] = [], local = new IndexedDbDouble();
   const blobs = {
-    pin: async (holder: string) => void order.push(`pin ${holder} with ${local.rows(DATABASE, OUTBOX_STORE).length} entries`),
-    acknowledge: async (holder: string) => (order.push(`release ${holder} with ${local.rows(DATABASE, OUTBOX_STORE).length} entries`), { released: 1, retained: 0 }),
+    pin: async (holder: string) => void order.push(`pin ${holder} with ${draftRows(local).length} entries`),
+    acknowledge: async (holder: string) => (order.push(`release ${holder} with ${draftRows(local).length} entries`), { released: 1, retained: 0 }),
   };
   const writer = durableOutbox({ factory: local.factory, blobs: blobs as never }).writer({ user: "u", document: "d" });
   writer.append([{ id: "e1", dependencies: [], payload: 1, blobs: [{ hash: "h", mediaType: "", bytes: new Uint8Array(1) }] }]);
   await writer.settled();
+  const [row] = draftRows(local);
+  const validate = new Ajv().compile(schema);
+  expect(validate(row)).toBe(true);
+  expect(validate({ ...row, pinned: false })).toBe(false);
+  expect(validate({ ...row, pinHolder: "u/d/e1" })).toBe(false);
+  const holder = row!.pinHolder;
   writer.remove(["e1"]);
   await writer.settled();
-  expect(order).toEqual(["pin u/d/e1 with 0 entries", "release u/d/e1 with 0 entries"]);
+  expect(order).toEqual([`pin ${holder} with 0 entries`, `release ${holder} with 0 entries`]);
 });
 
 test("replay order keeps write order except across dependencies", () => {
@@ -228,19 +242,47 @@ test("replay order keeps write order except across dependencies", () => {
 });
 
 test("discarding unreplayed edits only removes the claimed rows of one document and user", async () => {
-  const local = new IndexedDbDouble();
-  const box = durableOutbox({ factory: local.factory });
+  const local = new IndexedDbDouble(), pins = new Set<string>();
+  const blobs = {
+    async pin(holder: string) { pins.add(holder); },
+    async acknowledge(holder: string) { pins.delete(holder); return { released: 1, retained: 0 }; },
+  };
+  const box = durableOutbox({ factory: local.factory, blobs: blobs as never });
+  const edit = (id: string) => ({ id, dependencies: [], payload: id, blobs: [{ hash: id, bytes: new Uint8Array(1) }] });
   const writers = [discard.scope, discard.scope, ...discard.otherScopes].map(scope => box.writer(scope));
   for (const [index, id] of ["lost", ...discard.retained].entries()) {
-    writers[index]!.append([{ id, dependencies: [], payload: id }]);
+    writers[index]!.append([edit(id)]);
     await writers[index]!.settled();
   }
-  const through = Number(local.rows(DATABASE, OUTBOX_STORE)[0]!.sequence);
-  writers[0]!.append([{ id: "later", dependencies: [], payload: "later" }]);
+  const through = Number(draftRows(local)[0]!.sequence);
+  writers[0]!.append([edit("later")]);
   await writers[0]!.settled();
+  const expectedPins = draftRows(local).slice(1).map(row => row.pinHolder);
   await box.discard({ ...discard.scope, writer: writers[0]!.writer, through });
-  expect(local.rows(DATABASE, OUTBOX_STORE).map(row => row.id)).toEqual([...discard.retained, "later"]);
-  await box.discard(discard.scope);
-  expect(local.rows(DATABASE, OUTBOX_STORE).map(row => row.id)).toEqual(discard.retained.slice(1));
+  expect(draftRows(local).map(row => row.id)).toEqual([...discard.retained, "later"]);
+  expect([...pins]).toEqual(expectedPins);
+  await expect(box.discard(discard.scope as never)).rejects.toThrow("unreplayed draft selection");
+  expect(draftRows(local).map(row => row.id)).toEqual([...discard.retained, "later"]);
   for (const writer of writers) await writer.close();
+});
+
+
+test("durable replay preserves the exact order of existing dependency cases", () => {
+  for (const { entries, order } of replayLaw.cases) {
+    expect(replayOrder([...entries, entries[0]!]).map(entry => entry.label)).toEqual(order);
+  }
+});
+
+test("durable replay inspects each dependency once in a wide edit", () => {
+  const prior = Array.from({ length: replayLaw.wideDependencyCount }, (_, index) => ({ id: String(index), dependencies: [] as string[] }));
+  let reads = 0;
+  const dependencies = new Proxy(prior.map(entry => entry.id), {
+    get(target, key, receiver) {
+      if (typeof key === "string" && /^[0-9]+$/u.test(key)) reads++;
+      return Reflect.get(target, key, receiver);
+    },
+  });
+  const result = replayOrder([{ id: "last", dependencies }, ...prior]);
+  expect(result.map(entry => entry.id)).toEqual([...prior.map(entry => entry.id), "last"]);
+  expect(reads).toBe(replayLaw.wideDependencyCount);
 });

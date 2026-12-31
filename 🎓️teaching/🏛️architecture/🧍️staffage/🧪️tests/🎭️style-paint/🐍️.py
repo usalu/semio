@@ -123,6 +123,7 @@ def outlines(ctx):
         "glow": [[round(WEIGHT * factor, 6) for factor in glow["widthFactors"]], glow["opacities"]],
         "pencil": [round(WEIGHT * 0.5, 6), 0.75],
         "roles": [roles["bodyInSolid"], roles["detailInSolid"], roles["bodyInLine"]],
+        "twig": [1 if role == "body" or role in roles["roles"] else 0 for role in ("body", "detail", "texture")],
         "lineRoles": [1, 0, 0, 1],
     })
 

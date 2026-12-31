@@ -770,6 +770,21 @@ fn a_prepared_photo_is_upright_within_the_limits_and_keeps_an_admissible_file_ve
 }
 
 #[test]
+fn photo_format_comes_from_bytes_not_the_browser_mime() {
+    let jpeg = photo_fixture(include_str!("../🧫️fixtures/📷️photos/🔣️exif.json"));
+    let jpeg = hex_bytes(&jpeg["cases"].as_array().unwrap().iter().find(|case| case["name"] == "no-exif").unwrap()["jpeg"]);
+    let png = photo_fixture(include_str!("../🧫️fixtures/📷️photos/🔣️focal-ratio.json"));
+    let png = hex_bytes(&png["libvipsPng"]["hex"]);
+    for (bytes, expected) in [(jpeg, "image/jpeg"), (png, "image/png")] {
+        for declared in ["", "application/octet-stream", "image/jpeg", "image/png"] {
+            let photo = prepare_photo(bytes.clone(), declared, 1600, 262_144).unwrap();
+            assert_eq!(photo.mime, expected);
+            assert_eq!(photo.bytes, bytes);
+        }
+    }
+}
+
+#[test]
 fn a_photo_far_above_the_kept_size_is_decoded_reduced_and_keeps_the_focal_length_of_the_stored_raster() {
     let cases = photo_fixture(include_str!("../🧫️fixtures/📷️photos/🔣️exif.json"));
     let phone = hex_bytes(&cases["cases"].as_array().unwrap().iter().find(|case| case["name"] == "phone").unwrap()["jpeg"]);
@@ -895,5 +910,38 @@ fn photos_of_one_camera_share_a_stream_and_other_lenses_get_their_own() {
         }).collect();
         let expected: Vec<usize> = case["streams"].as_array().unwrap().iter().map(|stream| stream.as_u64().unwrap() as usize).collect();
         assert_eq!(taken, expected, "{name}");
+    }
+}
+
+/// 📏️ A still longer than a JPEG can be is refused instead of failing while it is stored.
+#[test]
+fn a_still_longer_than_a_jpeg_can_be_is_refused() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/📏️still-extents/🔣️.json")).expect("still extents");
+    for still in fixture["stills"].as_array().expect("stills") {
+        let [width, height] = [&still["width"], &still["height"]].map(|side| side.as_u64().expect("side") as u32);
+        let prepared = prepare_photo(encode_png(&ImageRgba8::new(width, height)).expect("encodes"), "image/png", 0, MAX_STILL_PIXELS as usize);
+        match still["accepted"].as_bool().expect("verdict") {
+            true => assert_eq!(prepared.map(|photo| [photo.width, photo.height]).ok(), Some([width, height]), "{still}"),
+            false => assert_eq!(prepared.err(), Some(ImageError::Dimensions), "{still}"),
+        }
+    }
+}
+
+#[test]
+fn bilinear_samples_match_the_pixel_blend_at_and_beyond_every_border() {
+    for (width, height) in [(1u32, 1u32), (1, 5), (7, 1), (7, 5)] {
+        let image = lcg_image(width, height, 9);
+        for row in -6..=30 {
+            for column in -6..=40 {
+                let (x, y) = (column as f32 * 0.25, row as f32 * 0.25);
+                let (xf, yf) = (x.clamp(0.0, (width - 1) as f32), y.clamp(0.0, (height - 1) as f32));
+                let (x0, y0) = (xf.floor() as u32, yf.floor() as u32);
+                let (x1, y1) = ((x0 + 1).min(width - 1), (y0 + 1).min(height - 1));
+                let (fx, fy) = (xf - x0 as f32, yf - y0 as f32);
+                let top = image.get(x0, y0) * (1.0 - fx) + image.get(x1, y0) * fx;
+                let bottom = image.get(x0, y1) * (1.0 - fx) + image.get(x1, y1) * fx;
+                assert_eq!(image.sample(x, y), top * (1.0 - fy) + bottom * fy, "{width}×{height} at {x}, {y}");
+            }
+        }
     }
 }

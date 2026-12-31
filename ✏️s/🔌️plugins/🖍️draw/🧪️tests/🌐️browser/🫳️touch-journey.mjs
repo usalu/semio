@@ -3,10 +3,11 @@ import { setTimeout as delay } from "node:timers/promises";
 import { renderedColourBoundsV1 } from "./🎯️pixel-target.mjs";
 import { canvasPixelsV1 } from "./📷️canvas-picture.mjs";
 import { touchPinchPlanV1, touchDragPlanV1 } from "./🫳️touch-plan.mjs";
+import { verifyTouchPersistenceV1 } from "./🫳️touch-persistence.mjs";
 import fixture from "./🫳️touch-plan.json" with { type: "json" };
 
 /** 🫳️ Pinches the mounted canvas with native Chromium touch, then checks the picture and document. */
-export async function touchPinchJourneyV1(draw, colour) {
+export async function touchPinchJourneyV1(draw, colour, persistence) {
   await draw.rectangle(fixture.anchor, 1);
   await draw.recolour();
   const baseline = JSON.parse(await draw.saved()).layers;
@@ -72,8 +73,13 @@ export async function touchPinchJourneyV1(draw, colour) {
   const shape=edited[1];
   assert.equal(shape.kind,"shape");
   assert(shape.rect && Number.isFinite(shape.rect.width) && Number.isFinite(shape.rect.height) && shape.rect.width>0 && shape.rect.height>0,"The touch drag commits a non-degenerate rectangle");
-  await draw.key(process.platform === "darwin" ? "Meta+z" : "Control+z");
+  const mod = process.platform === "darwin" ? "Meta" : "Control";
+  await draw.key(`${mod}+z`);
   await draw.counts(1);
   assert.deepEqual(JSON.parse(await draw.saved()).layers,baseline,"One undo removes the touch edit");
-  return {viewport:fixture.viewport,before,after,touchPointerIds:[...new Set(presses.map(event=>event.id))],editPointerId:editPresses[0].id,rectangle:shape.rect,protocol:"Input.dispatchTouchEvent"};
+  await draw.key(`${mod}+Shift+z`);
+  await draw.counts(2);
+  assert.deepEqual(JSON.parse(await draw.saved()).layers,edited,"One redo restores the exact authored touch edit");
+  const restored = await verifyTouchPersistenceV1(draw, edited, persistence);
+  return {viewport:fixture.viewport,before,after,touchPointerIds:[...new Set(presses.map(event=>event.id))],editPointerId:editPresses[0].id,rectangle:shape.rect,restored,protocol:"Input.dispatchTouchEvent"};
 }

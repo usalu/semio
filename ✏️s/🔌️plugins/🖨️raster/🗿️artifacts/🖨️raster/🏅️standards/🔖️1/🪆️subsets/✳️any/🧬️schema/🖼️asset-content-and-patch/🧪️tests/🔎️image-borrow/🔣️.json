@@ -1,0 +1,16 @@
+{
+  "cases": [
+    {
+      "owner": "absent",
+      "available": false
+    },
+    {
+      "owner": "other",
+      "available": false
+    },
+    {
+      "owner": "image",
+      "available": true
+    }
+  ]
+}

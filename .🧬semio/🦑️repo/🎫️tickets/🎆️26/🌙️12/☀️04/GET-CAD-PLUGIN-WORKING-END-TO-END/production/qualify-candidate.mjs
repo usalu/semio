@@ -1,6 +1,7 @@
 import { lstat, realpath } from "node:fs/promises";
 import { basename, dirname, join, relative, resolve, sep } from "node:path";
 import { createQualificationReceipt, productionGates, publishQualificationReceipt } from "./cad-qualification-receipt.mjs";
+import { verifyPackedCadCore } from "./cad-packed-core.mjs";
 import { qualificationChild } from "./qualification-child-environment.mjs";
 import { serveStaticSite } from "../../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🚚️distribution/🌐️static-site/🗄️host/🟦️.ts";
 
@@ -20,10 +21,10 @@ async function sha256(name) {
 }
 const manifestName = "semio-site.json";
 const manifest = await Bun.file(join(stage, manifestName)).json();
-const cadCore = manifest.files?.find(file => /\/semio_hub_cad_component\.core\.wasm$/u.test(file.path));
-if (manifest.release !== release || cadCore?.sha256 !== core) {
-  throw new Error("The candidate release or CAD core differs from the requested identity");
-}
+const receiptFile = Bun.file(join(stage, ".static-site.json"));
+const packedReceipt = await receiptFile.exists() ? await receiptFile.json() : undefined;
+if (manifest.release !== release) throw new Error("The candidate release differs from the requested identity");
+await verifyPackedCadCore(stage, manifest, packedReceipt, core);
 const ticket = join(import.meta.dirname, "..");
 const pins = {
   CAD_NATIVE_STATIC_SITE: "1",
@@ -70,6 +71,7 @@ const gates = {
   save: ["cad-release-workflows-dec26.mjs", [stage, release, "--core-sha256=" + core], {}],
   offline: ["cad-release-workflows-dec26.mjs", [stage, release, "--core-sha256=" + core, "--offline-edit"], {}],
   camera: ["cad-release-workflows-dec26.mjs", [stage, release, "--core-sha256=" + core, "--window-camera"], {}],
+  "camera-stability": ["cad-camera-scene-updates-dec28.mjs", [stage, release, "moved"], {...pins, CAD_CAMERA_RIG_TRACE: "0"}],
   workspace: ["cad-workspaces-browser-dec26.mjs", [stage, release], {}],
   preview: ["production/preview-commit-run.mjs", [web], {}],
   responsive: ["cad-responsive-browser-dec26.mjs", [stage, release], {CAD_VERIFY_TOUCH_TARGETS: "1"}],

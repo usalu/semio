@@ -194,12 +194,26 @@ impl<'ctx> PointerCtx<'ctx> {
         Ok(())
     }
 
-    pub async fn select_panel_tab(&mut self, anchor: PanelAnchor, tab_id: &str) -> Result<(), String> {
+    /// 📑 Applies panel navigation and retains the selected tool's owner before journaling the press.
+    pub async fn select_panel_tab(&mut self, anchor: PanelAnchor, tab_id: &str, toggle: bool) -> Result<(), String> {
         let was_visible = self.dock.anchor_open(anchor);
         let was_path = self.dock.anchor_state(anchor).path.first().cloned();
-        let outcome = self.as_actions().select_panel_tab_step(anchor, tab_id).await;
+        let tool_press = self.panel_tool_press(tab_id);
+        let selection = if tool_press.is_some() {
+            self.dock.reveal_dock_tab(tab_id);
+            Ok(())
+        } else if toggle {
+            self.dock.toggle_anchor_tab(anchor, tab_id);
+            Ok(())
+        } else {
+            self.as_actions().select_panel_tab_step(anchor, tab_id).await
+        };
         self.as_actions().journal_panel_selection(anchor, tab_id, was_visible, was_path).await?;
-        outcome
+        selection?;
+        if let Some((descriptor, owner)) = tool_press {
+            self.as_actions().dispatch_action_for_owner(descriptor, Some(owner)).await?;
+        }
+        Ok(())
     }
 
     /// 📇️ P3 redirect: focus the hosting window, unfold its Actions rail, expand the form.
@@ -299,9 +313,6 @@ impl<'ctx> PointerCtx<'ctx> {
         let Some(session) = self.docs.input_session(self.windows.active_window_id.as_deref(), &self.plugins) else {
             return Ok(false);
         };
-        if let Some(find) = semio_framework::manifest::shortcuts::app_find(&descriptor.action, descriptor.args.as_ref()) {
-            return Ok(self.as_session().open_app_find(&find));
-        }
         let owner = Some((session.plugin_id.clone(), session.instance_id));
         let mounted: Vec<WindowScopeInstanceV1> = self.dock.dock.window_instances().into_iter().map(|(id, window_kind_id)| WindowScopeInstanceV1 { id, window_kind_id }).collect();
         let focused = self.windows.active_window_id.clone();
@@ -319,7 +330,39 @@ impl<'ctx> PointerCtx<'ctx> {
                 UtilityChordV1::Unowned => Ok(false),
             };
         }
-        let target_window_id = match route_app_keybinding_v1(&session.plugin_id, &session.app, session.view_state.active_mode_id.as_deref(), &mounted, focused.as_deref(), &descriptor.action, false) {
+        let mode = session.view_state.active_mode_id.as_deref().unwrap_or(&session.app.default_mode_id);
+        let route = route_app_keybinding_v1(&session.plugin_id, &session.app, Some(mode), &mounted, focused.as_deref(), &descriptor.action, false);
+        if !matches!(route, AppKeybindingRouteV1::Command) {
+            if let Some(find) = semio_framework::manifest::shortcuts::app_find(&descriptor.action, descriptor.args.as_ref()) {
+                use semio_framework::manifest::shortcuts::AppFind;
+                let AppFind::Tool { tool_id, window_kind_id, input_id_prefix } = find else {
+                    return Ok(self.as_session().open_app_find(&find));
+                };
+                let window_id = if focused.as_deref() == Some("spawned") { session.view_state.window_id.clone() } else { focused };
+                let Some(window_id) = window_id else { return Ok(false); };
+                let Some((source, kind)) = self.dock.mounted_window(self.docs, self.plugins, &window_id) else { return Ok(false); };
+                if source.plugin_id != session.plugin_id || source.instance_id != session.instance_id || source.app.id != session.app.id
+                    || kind.id != window_kind_id || !semio_framework::resolve_mode_tools(&source.app, mode).iter().any(|tool| tool.id == tool_id) {
+                    return Ok(false);
+                }
+                let Some(mount) = self.windows.window_control_mounts.get(&window_id) else { return Ok(false); };
+                let owner_key = (source.plugin_id.clone(), source.instance_id);
+                let pending = semio_renderer_wgpu_shell_input::PendingAppFindFocus {
+                    window_id, window_mount: mount.into(), plugin_id: source.plugin_id.clone(), app_id: source.app.id.clone(),
+                    instance_id: source.instance_id, document_generation: self.docs.app_document_identities.generation(&owner_key),
+                    tool_id, input_prefix: input_id_prefix, input_id: None, key: None,
+                    deadline: chrome_now_ms() + semio_renderer_wgpu_shell_input::APP_FIND_FOCUS_SETTLE_MS,
+                };
+                if source.view_state.active_tool_id.as_deref() != Some(pending.tool_id.as_str()) {
+                    let press = self.docs.tool_press(source, &pending.tool_id);
+                    self.as_actions().dispatch_action_for_owner(press, Some(owner_key)).await?;
+                }
+                self.input.pending_app_find_focus = Some(pending);
+                self.settle.owe_settle();
+                return Ok(true);
+            }
+        }
+        let target_window_id = match route {
             AppKeybindingRouteV1::Suppressed => return Ok(false),
             AppKeybindingRouteV1::Command => {
                 if matches!(descriptor.action.as_str(), "copy" | "cut" | "paste") {
@@ -402,24 +445,16 @@ impl<'ctx> PointerCtx<'ctx> {
 //#region ShellInput
 //#region ⌨️ShellShortcutDispatch
 impl<'ctx> PointerCtx<'ctx> {
-    /// 🛠️ A selected `tool.<id>` leaf IS that tool's activation — React's `reconcileToolTabSelection`,
-    /// whose whole point is that activation and selection are one state with two representations, so
-    /// every route into the path (a press, a restored arrangement, a tour step) ends at the same place.
-    /// A path that selects no tool leaf is left alone rather than deactivating, so browsing another
-    /// category keeps the armed tool live exactly as React's "skip while not the active root" rule does.
-    pub async fn arm_tool_for_panel_tab(&mut self, path: &[String]) -> Result<(), String> {
-        let Some(tool_id) = path.last().and_then(|id| id.strip_prefix(FRAMEWORK_TOOL_PANEL_TAB_PREFIX)).map(ToOwned::to_owned) else {
-            return Ok(());
-        };
-        let Some(session) = self.docs.input_session(self.windows.active_window_id.as_deref(), &self.plugins) else { return Ok(()) };
+    /// 🛠️ Captures a selected Tool leaf with the visible instance and its current register generation.
+    pub fn panel_tool_press(&self, tab_id: &str) -> Option<(ActionDescriptor, (String, u32))> {
+        let tool_id = tab_id.strip_prefix(FRAMEWORK_TOOL_PANEL_TAB_PREFIX)?;
+        let session = self.docs.input_session(self.windows.active_window_id.as_deref(), &self.plugins)?;
         let mode = session.view_state.active_mode_id.as_deref().unwrap_or(&session.app.default_mode_id);
-        if session.view_state.active_tool_id.as_deref() == Some(tool_id.as_str())
-            || !semio_framework::resolve_mode_tools(&session.app, mode).iter().any(|tool| tool.id == tool_id) {
-            return Ok(());
+        if !semio_framework::resolve_mode_tools(&session.app, mode).iter().any(|tool| tool.id == tool_id) {
+            return None;
         }
         let owner = (session.plugin_id.clone(), session.instance_id);
-        let descriptor = ActionDescriptor { controller_id: session.app.controller_id.clone(), action: semio_framework::SET_ACTIVE_TOOL_ACTION_ID.into(), args: semio_renderer_wgpu_host_base::action_args_json!({ "toolId": tool_id }) };
-        self.as_actions().dispatch_action_for_owner(descriptor, Some(owner)).await
+        Some((self.docs.tool_press(session, tool_id), owner))
     }
 
     /// ⌨️ Applies the shell verbs that need the async funnel — the other half of the same table.

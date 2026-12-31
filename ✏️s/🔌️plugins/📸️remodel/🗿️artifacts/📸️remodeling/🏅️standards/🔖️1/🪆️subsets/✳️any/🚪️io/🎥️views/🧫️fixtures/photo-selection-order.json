@@ -1,0 +1,92 @@
+{
+  "poses": [
+    {
+      "id": "x",
+      "stream": "b",
+      "frame": 2
+    },
+    {
+      "id": "dup",
+      "stream": "a",
+      "frame": 3
+    },
+    {
+      "id": "dup",
+      "stream": "a",
+      "frame": 1
+    },
+    {
+      "id": "z",
+      "stream": "a",
+      "frame": 1
+    },
+    {
+      "id": "none",
+      "stream": null,
+      "frame": 0
+    },
+    {
+      "id": "a",
+      "stream": "a",
+      "frame": 1
+    },
+    {
+      "id": "dup",
+      "stream": "a",
+      "frame": 1
+    }
+  ],
+  "cases": [
+    {
+      "id": "quantiles",
+      "budget": 4,
+      "selected": "",
+      "through": false,
+      "shown": [
+        5,
+        2,
+        3,
+        0
+      ]
+    },
+    {
+      "id": "selected-first-tie",
+      "budget": 3,
+      "selected": "dup",
+      "through": false,
+      "shown": [
+        5,
+        2,
+        6
+      ]
+    },
+    {
+      "id": "through-omits-first-tie",
+      "budget": 3,
+      "selected": "dup",
+      "through": true,
+      "shown": [
+        5,
+        6
+      ]
+    },
+    {
+      "id": "missing",
+      "budget": 3,
+      "selected": "missing",
+      "through": false,
+      "shown": [
+        5,
+        6,
+        1
+      ]
+    },
+    {
+      "id": "zero",
+      "budget": 0,
+      "selected": "dup",
+      "through": false,
+      "shown": []
+    }
+  ]
+}

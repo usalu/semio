@@ -102,3 +102,23 @@ The 2D retry `20261230T074751546Z-12340-0xj800` passed the earlier Trinity and 3
 - [🔬️rewrite-port/🦀️.rs](../../../../../../../✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️rewrite-port/🦀️.rs)
 - [🧪️select-tool-transactions/🦀️.rs](../../../../../../../✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🧪️select-tool-transactions/🦀️.rs)
 - [🧪️recorded-kinds/🦀️.rs](../../../../../../../✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🧪️recorded-kinds/🦀️.rs)
+
+The subsequent 2D run `20261230T083256799Z-44565-14rdbo` reached the test crate and found four further compiler diagnostics: a test-only unexported empty-snapshot helper and ambiguous object key conversions. The test now constructs the typed default and passes string keys directly. The 40-file Rust parser check passed again (`20261230T162449793Z-40146-03788s`); native rerun is pending the shared lane.
+
+The 2D rerun `20261230T162509679Z-41440-hw3gl0` failed before Puzzle in the glTF snapshot root: SQLite document backing referenced absent `GltfSnapshot.omitted_opaque_glb_chunks` at `🚪️io/🪶️sqlite/📸️snapshot/📄️document/💰️backing/🦀️.rs:5,25` (E0609 and E0560). This is separate from the corrected Puzzle test compilation errors; the owning workers were notified. Native 2D, 3D and 5D integration results remain pending.
+
+Current source checks reran: all six portable scope cases and same-kind ownership passed (`20261230T172154193Z-13965-98394d`); extracted 2D/3D/5D Escape handlers passed priority, collision and active-run checks (`20261230T172209496Z-15523-xpdv9q`). These use test doubles and do not establish native integration.
+
+The 2D rerun `20261230T173247162Z-58751-zanmo9` passed compilation diagnostics but the host memory warden terminated the monolithic unit-test link at 4,790 MB against a 4,096 MB final-link ceiling. The two gesture tests have been moved to a dedicated [gesture-scope integration target](../../../../../../../✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🎯️gesture-scope.rs), declared in the existing [test manifest](../../../../../../../✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/📦️packages/🦀️rust/Cargo.toml). The new target has not yet been compiled.
+
+The carved integration run `20261230T182117609Z-95865-yza6f5` failed before Puzzle in the glTF model scene assembly, reporting five errors including missing `GltfRigInstanceOffset`, `GltfRig.instance_offsets`, and the `declared_buffer_contains` re-export. The glTF worker and coordinator were notified. The carved target remains unverified.
+
+Carved target retry `20261230T184329397Z-85520-6tbbqo` did not reach Puzzle: the host memory warden terminated the DOCX mutation rustc process after prolonged suspension under memory pressure (382 MB process, swap 191 MB/s). It does not establish a pass or failure of the carved tests.
+
+## Async generated wire declaration
+
+The root async TypeScript export is intentional: [Rust schema metadata](../../../../../../../🧰️framework/🔨️modules/⏳️async/🏷️schema-metadata/🦀️.rs) owns the eight type declarations and the existing API contract requires their generated owner. The canonical `repo run @semio-tech/framework-async-rs:typegen` stalled in graph planning and was stopped. An isolated Rust executable invoked the actual `validate` and `render_typescript` functions, recreating the ignored generated declaration (`20261230T191303122Z-96134-ebhuzb`). The scoped API suite passed 6/6, including a TypeScript compiler client, owner checks, and an independent runtime bundle (`20261230T191347162Z-98890-25dmka`).
+
+The [OS project manifest](../../../../../../../🧰️framework/🛍️products/💻️os/📦️packages/🟦️typescript/📋️project.json) typecheck and [async TypeScript project manifest](../../../../../../../🧰️framework/🔨️modules/⏳️async/📦️packages/🟦️typescript/📋️project.json) API contract now depend on the existing Rust typegen target. Direct manifest validation resolved both edges to its declared output (`20261230T191631952Z-8384-mn2e5s`). The repository graph dry run `20261230T191512277Z-3573-nqai9s` remains in graph planning under memory pressure; a resolved task graph is not yet verified.
+
+The graph dry run was cancelled after more than seven minutes in planning without producing a plan (exit 130); the direct manifest-edge check and scoped compiler contract above are the completed evidence.

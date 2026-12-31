@@ -65,3 +65,16 @@ pub fn serialize(report: &Report, language: Language) -> String {
         ("notes", notes),
     ]) + "\n"
 }
+
+/// 📏️ The stock-independent linear report as one JSON document.
+pub fn serialize_linear(report: &super::report::LinearReport, language: Language) -> String {
+    let placements = array(report.placements.iter().map(|p| object(&[("partId", string(&p.instance.part_id)), ("copy", p.instance.copy.to_string()), ("distanceMm", number(p.distance)), ("translationMm", array(p.translation.iter().map(|v| number(*v)))), ("angleRadians", number(p.angle))])));
+    object(&[
+        ("schema", string("s.nest.nest2d.report")),
+        ("mode", string("linear")),
+        ("language", string(match language { Language::En => "en", Language::De => "de" })),
+        ("metrics", object(&[("placedCount", report.placements.len().to_string()), ("unplacedCount", report.unplaced.len().to_string()), ("targetLengthMm", number(report.target_length)), ("materialLengthMm", number(report.material_length)), ("utilisation", number(report.utilisation))])),
+        ("placements", placements),
+        ("unplaced", instances(&report.unplaced)),
+    ]) + "\n"
+}

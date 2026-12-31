@@ -48,9 +48,31 @@ function holdsOversizedEditV1(archive: Uint8Array, limit: number): boolean {
  * reader's bound of operations per edit (the operation identities stand literally in the archive, `edit-<id>#<ordinal>`),
  * or its records are larger than {@link BYTES_PER_EDIT_V1}. */
 export function beyondStorageV1(archive: Uint8Array, bytesPerEdit: number = BYTES_PER_EDIT_V1): boolean {
-  let text = "";
-  for (let at = 0; at < archive.length; at += 0x8000) text += String.fromCharCode(...archive.subarray(at, at + 0x8000));
-  for (const [, ordinal] of text.matchAll(/edit-[0-9a-f]{16}#(\d+)/g)) if (Number(ordinal) >= OPERATIONS_PER_EDIT_V1) return true;
+  const lastStart = archive.length - 22;
+  for (let next = archive.indexOf(0x65); next >= 0 && next < lastStart;) {
+    const end = Math.min(next + 256, lastStart);
+    for (let start = next; start < end; start++) {
+      if (archive[start] !== 0x65 || archive[start + 1] !== 0x64 || archive[start + 2] !== 0x69 ||
+          archive[start + 3] !== 0x74 || archive[start + 4] !== 0x2d || archive[start + 21] !== 0x23) continue;
+      let valid = true;
+      for (let at = start + 5; at < start + 21; at++) {
+        const byte = archive[at]!;
+        if (!(byte >= 0x30 && byte <= 0x39 || byte >= 0x61 && byte <= 0x66)) {
+          valid = false;
+          break;
+        }
+      }
+      if (!valid) continue;
+      let ordinal = 0;
+      for (let at = start + 22; at < archive.length; at++) {
+        const byte = archive[at]!;
+        if (byte < 0x30 || byte > 0x39) break;
+        ordinal = ordinal * 10 + byte - 0x30;
+        if (ordinal >= OPERATIONS_PER_EDIT_V1) return true;
+      }
+    }
+    next = archive.indexOf(0x65, end);
+  }
   return holdsOversizedEditV1(archive, bytesPerEdit);
 }
 

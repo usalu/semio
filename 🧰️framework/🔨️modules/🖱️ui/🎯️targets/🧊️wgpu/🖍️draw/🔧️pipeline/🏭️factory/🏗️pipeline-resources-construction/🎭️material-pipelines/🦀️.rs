@@ -98,14 +98,23 @@ pub(super) fn build_material_layouts_and_shaders(
 /// 🖍 The thirteen material pipelines.
 pub(super) struct MaterialPipelines {
     pub(super) world_standard_translucent_pipeline: gpu_device::RenderPipeline,
+    pub(super) world_standard_translucent_pipeline_mirrored: gpu_device::RenderPipeline,
     pub(super) world_authored_front_pipeline: gpu_device::RenderPipeline,
+    pub(super) world_authored_front_pipeline_mirrored: gpu_device::RenderPipeline,
     pub(super) world_authored_double_translucent_pipeline: gpu_device::RenderPipeline,
+    pub(super) world_authored_double_translucent_pipeline_mirrored: gpu_device::RenderPipeline,
     pub(super) world_painted_pipeline: gpu_device::RenderPipeline,
+    pub(super) world_painted_pipeline_mirrored: gpu_device::RenderPipeline,
     pub(super) world_authored_painted_double_pipeline: gpu_device::RenderPipeline,
+    pub(super) world_authored_painted_double_pipeline_mirrored: gpu_device::RenderPipeline,
     pub(super) world_authored_painted_double_translucent_pipeline: gpu_device::RenderPipeline,
+    pub(super) world_authored_painted_double_translucent_pipeline_mirrored: gpu_device::RenderPipeline,
     pub(super) world_authored_painted_front_pipeline: gpu_device::RenderPipeline,
+    pub(super) world_authored_painted_front_pipeline_mirrored: gpu_device::RenderPipeline,
     pub(super) world_authored_painted_front_translucent_pipeline: gpu_device::RenderPipeline,
+    pub(super) world_authored_painted_front_translucent_pipeline_mirrored: gpu_device::RenderPipeline,
     pub(super) world_painted_pipeline_translucent: gpu_device::RenderPipeline,
+    pub(super) world_painted_pipeline_translucent_mirrored: gpu_device::RenderPipeline,
     pub(super) world_celebration_pipeline: gpu_device::RenderPipeline,
     pub(super) world_celebration_pipeline_translucent: gpu_device::RenderPipeline,
 }
@@ -124,7 +133,7 @@ pub(super) fn build_material_pipelines(
     world_painted_pipeline_layout: &gpu_device::PipelineLayout,
     world_celebration_pipeline_layout: &gpu_device::PipelineLayout,
 ) -> MaterialPipelines {
-    let world_standard_translucent_pipeline = device.create_render_pipeline(&gpu_device::RenderPipelineDescriptor {
+    let (world_standard_translucent_pipeline, world_standard_translucent_pipeline_mirrored) = build_winding_pipeline_pair(device, gpu_device::RenderPipelineDescriptor {
         label: Some("world3d_standard_translucent_pipeline"),
         layout: Some(world_mesh_pipeline_layout),
         vertex: gpu_device::VertexState { module: world_shader, entry_point: Some("vs_main"), buffers: &[world_vertex_layout(), world_instance_layout()], compilation_options: Default::default() },
@@ -140,7 +149,7 @@ pub(super) fn build_material_pipelines(
         multiview_mask: None,
         cache: None,
     });
-    let world_authored_front_pipeline = device.create_render_pipeline(&gpu_device::RenderPipelineDescriptor {
+    let (world_authored_front_pipeline, world_authored_front_pipeline_mirrored) = build_winding_pipeline_pair(device, gpu_device::RenderPipelineDescriptor {
         label: Some("world3d_authored_front_pipeline"),
         layout: Some(world_mesh_pipeline_layout),
         vertex: gpu_device::VertexState { module: world_shader, entry_point: Some("vs_main"), buffers: &[world_vertex_layout(), world_instance_layout()], compilation_options: Default::default() },
@@ -156,7 +165,7 @@ pub(super) fn build_material_pipelines(
         multiview_mask: None,
         cache: None,
     });
-    let world_authored_double_translucent_pipeline = device.create_render_pipeline(&gpu_device::RenderPipelineDescriptor {
+    let (world_authored_double_translucent_pipeline, world_authored_double_translucent_pipeline_mirrored) = build_winding_pipeline_pair(device, gpu_device::RenderPipelineDescriptor {
         label: Some("world3d_authored_double_translucent_pipeline"),
         layout: Some(world_mesh_pipeline_layout),
         vertex: gpu_device::VertexState { module: world_shader, entry_point: Some("vs_main"), buffers: &[world_vertex_layout(), world_instance_layout()], compilation_options: Default::default() },
@@ -172,7 +181,7 @@ pub(super) fn build_material_pipelines(
         multiview_mask: None,
         cache: None,
     });
-    let world_painted_pipeline = device.create_render_pipeline(&gpu_device::RenderPipelineDescriptor {
+    let (world_painted_pipeline, world_painted_pipeline_mirrored) = build_winding_pipeline_pair(device, gpu_device::RenderPipelineDescriptor {
         label: Some("world3d_painted_pipeline"),
         layout: Some(world_painted_pipeline_layout),
         vertex: gpu_device::VertexState { module: world_painted_shader, entry_point: Some("vs_main"), buffers: &[world_vertex_layout(), world_instance_layout()], compilation_options: Default::default() },
@@ -188,7 +197,7 @@ pub(super) fn build_material_pipelines(
         multiview_mask: None,
         cache: None,
     });
-    let world_authored_painted_double_pipeline = device.create_render_pipeline(&gpu_device::RenderPipelineDescriptor {
+    let (world_authored_painted_double_pipeline, world_authored_painted_double_pipeline_mirrored) = build_winding_pipeline_pair(device, gpu_device::RenderPipelineDescriptor {
         label: Some("world3d_authored_painted_double_pipeline"),
         layout: Some(world_authored_pipeline_layout),
         vertex: gpu_device::VertexState { module: world_authored_shader, entry_point: Some("vs_main"), buffers: &[world_surface_vertex_layout(), world_surface_instance_layout()], compilation_options: Default::default() },
@@ -204,7 +213,7 @@ pub(super) fn build_material_pipelines(
         multiview_mask: None,
         cache: None,
     });
-    let world_authored_painted_double_translucent_pipeline = device.create_render_pipeline(&gpu_device::RenderPipelineDescriptor {
+    let (world_authored_painted_double_translucent_pipeline, world_authored_painted_double_translucent_pipeline_mirrored) = build_winding_pipeline_pair(device, gpu_device::RenderPipelineDescriptor {
         label: Some("world3d_authored_painted_double_translucent_pipeline"),
         layout: Some(world_authored_pipeline_layout),
         vertex: gpu_device::VertexState { module: world_authored_shader, entry_point: Some("vs_main"), buffers: &[world_surface_vertex_layout(), world_surface_instance_layout()], compilation_options: Default::default() },
@@ -220,7 +229,7 @@ pub(super) fn build_material_pipelines(
         multiview_mask: None,
         cache: None,
     });
-    let world_authored_painted_front_pipeline = device.create_render_pipeline(&gpu_device::RenderPipelineDescriptor {
+    let (world_authored_painted_front_pipeline, world_authored_painted_front_pipeline_mirrored) = build_winding_pipeline_pair(device, gpu_device::RenderPipelineDescriptor {
         label: Some("world3d_authored_painted_front_pipeline"),
         layout: Some(world_authored_pipeline_layout),
         vertex: gpu_device::VertexState { module: world_authored_shader, entry_point: Some("vs_main"), buffers: &[world_surface_vertex_layout(), world_surface_instance_layout()], compilation_options: Default::default() },
@@ -236,7 +245,7 @@ pub(super) fn build_material_pipelines(
         multiview_mask: None,
         cache: None,
     });
-    let world_authored_painted_front_translucent_pipeline = device.create_render_pipeline(&gpu_device::RenderPipelineDescriptor {
+    let (world_authored_painted_front_translucent_pipeline, world_authored_painted_front_translucent_pipeline_mirrored) = build_winding_pipeline_pair(device, gpu_device::RenderPipelineDescriptor {
         label: Some("world3d_authored_painted_front_translucent_pipeline"),
         layout: Some(world_authored_pipeline_layout),
         vertex: gpu_device::VertexState { module: world_authored_shader, entry_point: Some("vs_main"), buffers: &[world_surface_vertex_layout(), world_surface_instance_layout()], compilation_options: Default::default() },
@@ -252,7 +261,7 @@ pub(super) fn build_material_pipelines(
         multiview_mask: None,
         cache: None,
     });
-    let world_painted_pipeline_translucent = device.create_render_pipeline(&gpu_device::RenderPipelineDescriptor {
+    let (world_painted_pipeline_translucent, world_painted_pipeline_translucent_mirrored) = build_winding_pipeline_pair(device, gpu_device::RenderPipelineDescriptor {
         label: Some("world3d_painted_pipeline_translucent"),
         layout: Some(world_painted_pipeline_layout),
         vertex: gpu_device::VertexState { module: world_painted_shader, entry_point: Some("vs_main"), buffers: &[world_vertex_layout(), world_instance_layout()], compilation_options: Default::default() },
@@ -300,5 +309,5 @@ pub(super) fn build_material_pipelines(
         multiview_mask: None,
         cache: None,
     });
-    MaterialPipelines { world_standard_translucent_pipeline, world_authored_front_pipeline, world_authored_double_translucent_pipeline, world_painted_pipeline, world_authored_painted_double_pipeline, world_authored_painted_double_translucent_pipeline, world_authored_painted_front_pipeline, world_authored_painted_front_translucent_pipeline, world_painted_pipeline_translucent, world_celebration_pipeline, world_celebration_pipeline_translucent }
+    MaterialPipelines { world_standard_translucent_pipeline, world_standard_translucent_pipeline_mirrored, world_authored_front_pipeline, world_authored_front_pipeline_mirrored, world_authored_double_translucent_pipeline, world_authored_double_translucent_pipeline_mirrored, world_painted_pipeline, world_painted_pipeline_mirrored, world_authored_painted_double_pipeline, world_authored_painted_double_pipeline_mirrored, world_authored_painted_double_translucent_pipeline, world_authored_painted_double_translucent_pipeline_mirrored, world_authored_painted_front_pipeline, world_authored_painted_front_pipeline_mirrored, world_authored_painted_front_translucent_pipeline, world_authored_painted_front_translucent_pipeline_mirrored, world_painted_pipeline_translucent, world_painted_pipeline_translucent_mirrored, world_celebration_pipeline, world_celebration_pipeline_translucent }
 }

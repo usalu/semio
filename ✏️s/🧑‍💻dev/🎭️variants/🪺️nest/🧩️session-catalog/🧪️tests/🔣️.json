@@ -1,0 +1,77 @@
+{
+  "entries": [
+    {
+      "pluginId": "nest",
+      "packageId": "semio:nest",
+      "cratePath": "🌎️hub/🧩️compositions/🪺️nest/🧩️component/📦️packages/🦀️rust",
+      "packageName": "semio-hub-nest-component",
+      "wasmOut": "semio_hub_nest_component.wasm",
+      "directoryName": "🪺️nest",
+      "role": "plugin",
+      "consumes": [],
+      "dependsOn": [],
+      "capabilities": [
+        "artifacts.write"
+      ],
+      "contributes": [],
+      "activationEvents": [
+        "on-artifact-kind:2d.nest2d",
+        "on-artifact-kind:3d.nest3d",
+        "on-artifact-kind:s.nest.nest2d",
+        "on-artifact-kind:s.nest.nest3d",
+        "on-artifact-create:s.nest.nest2d",
+        "on-artifact-create:s.nest.nest3d"
+      ],
+      "extensionPoints": [],
+      "executionMode": "isolated"
+    }
+  ],
+  "playgrounds": [
+    {
+      "variant": "nest2d",
+      "pluginId": "nest",
+      "cratePath": "🌎️hub/🧩️compositions/🪺️nest/🧩️component/📦️packages/🦀️rust",
+      "app": "s.nest.nest2d@1/*#editor",
+      "devContribution": "✏️s/🧑‍💻dev/🎭️variants/🪺️nest/🧬️schema/🔣️.json",
+      "compositionConfigPath": "✏️s/🧑‍💻dev/🧩️catalog/🧊️wgpu/🟦️.ts",
+      "aliases": [
+        "nest 2d"
+      ],
+      "ports": {
+        "react": 6046,
+        "wgpu": 6146
+      },
+      "examples": [
+        "leather-hide",
+        "sweatshirt-marker",
+        "cabinet-panels",
+        "curved-rails"
+      ],
+      "engines": [],
+      "assets": []
+    },
+    {
+      "variant": "nest3d",
+      "pluginId": "nest",
+      "cratePath": "🌎️hub/🧩️compositions/🪺️nest/🧩️component/📦️packages/🦀️rust",
+      "app": "s.nest.nest3d@1/*#editor",
+      "devContribution": "✏️s/🧑‍💻dev/🎭️variants/🪺️nest/🧬️schema/🔣️.json",
+      "compositionConfigPath": "✏️s/🧑‍💻dev/🧩️catalog/🧊️wgpu/🟦️.ts",
+      "aliases": [
+        "nest 3d"
+      ],
+      "ports": {
+        "react": 6047,
+        "wgpu": 6147
+      },
+      "examples": [
+        "mixed-carton-pallet",
+        "additive-build-volume"
+      ],
+      "engines": [],
+      "assets": []
+    }
+  ],
+  "base": "https://site.test/editor/",
+  "expectedModule": "https://site.test/%F0%9F%94%8C%EF%B8%8Fplugin-modules/%F0%9F%AA%BA%EF%B8%8Fnest/%F0%9F%8C%89%EF%B8%8Fbridge.js"
+}

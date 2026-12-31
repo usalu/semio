@@ -1,0 +1,114 @@
+[
+  {
+    "name": "same",
+    "before": {
+      "revision": "0000000000000000000000000000000000000000000000000000000000000000",
+      "generation": 12,
+      "children": 5,
+      "incarnation": 2
+    },
+    "after": {
+      "revision": "0000000000000000000000000000000000000000000000000000000000000000",
+      "generation": 12,
+      "children": 5,
+      "incarnation": 2
+    },
+    "same": true
+  },
+  {
+    "name": "store generation",
+    "before": {
+      "revision": "0000000000000000000000000000000000000000000000000000000000000000",
+      "generation": 12,
+      "children": 5,
+      "incarnation": 2
+    },
+    "after": {
+      "revision": "0000000000000000000000000000000000000000000000000000000000000000",
+      "generation": 13,
+      "children": 5,
+      "incarnation": 2
+    },
+    "same": false
+  },
+  {
+    "name": "child publication",
+    "before": {
+      "revision": "0000000000000000000000000000000000000000000000000000000000000000",
+      "generation": 12,
+      "children": 5,
+      "incarnation": 2
+    },
+    "after": {
+      "revision": "0000000000000000000000000000000000000000000000000000000000000000",
+      "generation": 12,
+      "children": 6,
+      "incarnation": 2
+    },
+    "same": false
+  },
+  {
+    "name": "replaced document",
+    "before": {
+      "revision": "0000000000000000000000000000000000000000000000000000000000000000",
+      "generation": 12,
+      "children": 5,
+      "incarnation": 2
+    },
+    "after": {
+      "revision": "0000000000000000000000000000000000000000000000000000000000000000",
+      "generation": 12,
+      "children": 5,
+      "incarnation": 3
+    },
+    "same": false
+  },
+  {
+    "name": "first revision byte",
+    "before": {
+      "revision": "0000000000000000000000000000000000000000000000000000000000000000",
+      "generation": 12,
+      "children": 5,
+      "incarnation": 2
+    },
+    "after": {
+      "revision": "0100000000000000000000000000000000000000000000000000000000000000",
+      "generation": 12,
+      "children": 5,
+      "incarnation": 2
+    },
+    "same": false
+  },
+  {
+    "name": "last revision byte",
+    "before": {
+      "revision": "0000000000000000000000000000000000000000000000000000000000000000",
+      "generation": 12,
+      "children": 5,
+      "incarnation": 2
+    },
+    "after": {
+      "revision": "0000000000000000000000000000000000000000000000000000000000000001",
+      "generation": 12,
+      "children": 5,
+      "incarnation": 2
+    },
+    "same": false
+  },
+  {
+    "name": "revision returned but generation advanced",
+    "before": {
+      "revision": "0000000000000000000000000000000000000000000000000000000000000000",
+      "generation": 12,
+      "children": 5,
+      "incarnation": 2
+    },
+    "after": {
+      "revision": "0000000000000000000000000000000000000000000000000000000000000000",
+      "generation": 14,
+      "children": 5,
+      "incarnation": 2
+    },
+    "same": false
+  }
+]

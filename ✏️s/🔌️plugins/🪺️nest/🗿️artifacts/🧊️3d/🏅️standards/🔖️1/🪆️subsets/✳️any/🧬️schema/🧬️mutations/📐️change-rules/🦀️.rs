@@ -1,17 +1,17 @@
-//! 📐️ `change-rules`: Replaces the rules record.
+//! 📐️ `change-rules`: Changes one guarded packing rule.
 
-use crate::diff::Nest3dDiff;
-use crate::schema::snapshot::{Nest3dSnapshot, Rules3d};
+use crate::diff::{Nest3dDiff, Rules3dEdit};
+use crate::schema::snapshot::Nest3dSnapshot;
 use protocol::{MutationKind, SemanticDescriptor};
 use semio_framework_value_derive::{FromValue, ToValue};
 
-/// 📐️ Replaces the rules record.
+/// 📐️ Changes one guarded packing rule.
 #[derive(Clone, Debug, PartialEq, ToValue, FromValue, dsl::MutationLeaf, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetainedClone, semio_framework_value::NativeReceive)]
 #[canonical_json(owner = semio_framework_pack_json)]
 #[value(rename_all = "camelCase")]
 #[mutation_leaf(contract = ::protocol)]
 pub struct ChangeRules {
-    pub rules: Rules3d,
+    pub edit: Rules3dEdit,
 }
 
 impl<Op> MutationKind<Nest3dSnapshot, Op> for ChangeRules
@@ -21,7 +21,7 @@ where
     const SEMANTICS: SemanticDescriptor = SemanticDescriptor { verb: "change", entity: "rules", kind: "change-rules", record: "ChangedRules" };
 
     fn label(&self) -> semio_ui_locale::LocalizedLabel {
-        semio_ui_locale::LocalizedLabel::native(&format!("Change packing rules (seed {})", self.rules.seed), &format!("Packregeln ändern (Startwert {})", self.rules.seed))
+        semio_ui_locale::LocalizedLabel::native("Change packing rule", "Packregel ändern")
     }
 
     fn target(&self) -> Vec<String> {

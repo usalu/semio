@@ -1,0 +1,24 @@
+{
+  "cases": [
+    {
+      "id": "remodeling-instance:left",
+      "occurrence": "left"
+    },
+    {
+      "id": "remodeling-instance:right",
+      "occurrence": "right"
+    },
+    {
+      "id": "remodeling-instance:missing",
+      "occurrence": null
+    },
+    {
+      "id": "cam-0",
+      "occurrence": null
+    },
+    {
+      "id": "",
+      "occurrence": null
+    }
+  ]
+}

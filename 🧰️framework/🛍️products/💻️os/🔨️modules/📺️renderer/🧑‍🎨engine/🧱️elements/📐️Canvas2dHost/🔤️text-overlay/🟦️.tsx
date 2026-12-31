@@ -236,7 +236,10 @@ export function Canvas2dTextOverlay({ layersJson, camera, viewportWidth, viewpor
       if (["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Home", "End", "PageUp", "PageDown"].includes(event.key)) goal.current = null;
       return;
     }
-    if (last?.stops[last.stops.length - 1]?.offset !== element.value.length) return;
+    if (shown.value !== element.value || last?.stops[last.stops.length - 1]?.offset !== element.value.length) {
+      goal.current = null;
+      return;
+    }
     const from = element.selectionDirection === "backward" ? element.selectionStart : element.selectionEnd;
     const anchor = element.selectionDirection === "backward" ? element.selectionEnd : element.selectionStart;
     let to: number;

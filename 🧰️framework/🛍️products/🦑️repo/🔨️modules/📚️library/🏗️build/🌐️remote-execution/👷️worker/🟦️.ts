@@ -621,8 +621,8 @@ export async function executeRemoteExecutionActionV1(input:RemoteExecutionExecut
    const absent=new Set((await retryRemoteExecutionContentOutageV1(()=>run.content.missing(run.instance,rows.map(row=>row.digest),run.signal),outage,run.signal)).map(digest=>digest.hash));
    await limited(rows.filter(row=>absent.has(row.digest.hash)),8,row=>retryRemoteExecutionContentOutageV1(()=>{
     if(typeof row.source!=="string")return run.content.write(run.instance,row.digest,row.source,run.signal);
-    const stream=createReadStream(row.source);
-    return run.content.write(run.instance,row.digest,(async function*(){for await(const chunk of stream as unknown as AsyncIterable<Uint8Array>)yield chunk;})(),run.signal);
+    const source=row.source;
+    return run.content.write(run.instance,row.digest,(async function*(){yield* createReadStream(source) as unknown as AsyncIterable<Uint8Array>;})(),run.signal);
    },outage,run.signal));
   };
   await upload([...uploads.values()]);

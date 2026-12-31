@@ -1,0 +1,26 @@
+[package]
+workspace = "../../../../../../../../.."
+name = "semio-s-artifact-remodel-remodeling-capture"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+description = "remodeling engine capture: capture priors and capture diagnosis."
+
+[package.metadata.semio]
+role = "library"
+
+[lints]
+workspace = true
+
+[lib]
+path = "🦀️.rs"
+
+[dependencies]
+semio-framework-value = { workspace = true }
+semio-s-artifact-remodel-remodeling-camera = { workspace = true }
+semio-s-artifact-remodel-remodeling-dense = { workspace = true }
+semio-s-artifact-remodel-remodeling-lie = { workspace = true }
+semio-s-artifact-remodel-remodeling-sfm = { workspace = true }
+
+[dev-dependencies]
+serde_json = { workspace = true }

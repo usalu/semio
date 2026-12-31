@@ -38,6 +38,18 @@
       },
       "x-semio-state": "artifact"
     },
+    "componentAssembly": {
+      "$ref": "https://json.schemas.assets.semio-tech.com/s/remodel/remodeling/artifact.json#/$defs/RemodelingComponentAssembly",
+      "x-semio-state": "artifact"
+    },
+    "thumbnailBindings": {
+      "type": "object",
+      "propertyNames": { "pattern": "^[1-9][0-9]{0,2}:[A-Za-z0-9._:-]{2,240}$" },
+      "additionalProperties": {
+        "$ref": "https://json.schemas.assets.semio-tech.com/s/remodel/remodeling/artifact.json#/$defs/ThumbnailBinding"
+      },
+      "x-semio-state": "artifact"
+    },
     "durableArtifacts": {
       "type": "object",
       "additionalProperties": {

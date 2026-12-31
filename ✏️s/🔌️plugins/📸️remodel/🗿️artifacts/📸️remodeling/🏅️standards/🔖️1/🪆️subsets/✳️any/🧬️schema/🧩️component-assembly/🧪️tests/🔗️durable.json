@@ -1,0 +1,102 @@
+{
+  "schema": "remodeling.reusable-assembly.v1",
+  "components": [
+    {
+      "id": "triangle",
+      "name": "Triangle",
+      "mesh": {
+        "childId": "independent-mesh-tagged-twelve-chunks",
+        "target": {
+          "artifactId": "remodeling-mesh-content:12",
+          "dialect": {
+            "artifactKind": "s.stdio.semio",
+            "standard": "v1",
+            "subset": "mesh"
+          }
+        }
+      }
+    }
+  ],
+  "instances": [
+    {
+      "id": "left",
+      "componentId": "triangle",
+      "translation": [
+        {
+          "bits": "0000000000000000"
+        },
+        {
+          "bits": "0000000000000000"
+        },
+        {
+          "bits": "0000000000000000"
+        }
+      ],
+      "scale": [
+        {
+          "bits": "3ff0000000000000"
+        },
+        {
+          "bits": "3ff0000000000000"
+        },
+        {
+          "bits": "3ff0000000000000"
+        }
+      ],
+      "rotationWxyz": [
+        {
+          "bits": "3ff0000000000000"
+        },
+        {
+          "bits": "0000000000000000"
+        },
+        {
+          "bits": "0000000000000000"
+        },
+        {
+          "bits": "0000000000000000"
+        }
+      ]
+    },
+    {
+      "id": "right",
+      "componentId": "triangle",
+      "translation": [
+        {
+          "bits": "4000000000000000"
+        },
+        {
+          "bits": "0000000000000000"
+        },
+        {
+          "bits": "0000000000000000"
+        }
+      ],
+      "scale": [
+        {
+          "bits": "3ff0000000000000"
+        },
+        {
+          "bits": "3ff0000000000000"
+        },
+        {
+          "bits": "3ff0000000000000"
+        }
+      ],
+      "rotationWxyz": [
+        {
+          "bits": "3ff0000000000000"
+        },
+        {
+          "bits": "0000000000000000"
+        },
+        {
+          "bits": "0000000000000000"
+        },
+        {
+          "bits": "0000000000000000"
+        }
+      ]
+    }
+  ]
+}

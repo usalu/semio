@@ -1,0 +1,70 @@
+[
+  {
+    "name": "complete",
+    "edit": null,
+    "accepted": true
+  },
+  {
+    "name": "wrong angle",
+    "edit": [
+      "surfaces",
+      0,
+      "halfAngle",
+      0.3
+    ],
+    "accepted": false
+  },
+  {
+    "name": "partial side",
+    "edit": [
+      "curves2",
+      0,
+      "direction",
+      0,
+      -0.5
+    ],
+    "accepted": false
+  },
+  {
+    "name": "misplaced seam",
+    "edit": [
+      "curves2",
+      1,
+      "origin",
+      0,
+      0.2
+    ],
+    "accepted": false
+  },
+  {
+    "name": "incompatible cap",
+    "edit": [
+      "curves2",
+      3,
+      "radius",
+      0.9
+    ],
+    "accepted": false
+  },
+  {
+    "name": "inconsistent apex",
+    "edit": [
+      "vertices",
+      0,
+      "position",
+      2,
+      2.1
+    ],
+    "accepted": false
+  },
+  {
+    "name": "reversed cap",
+    "edit": [
+      "faces",
+      1,
+      "flipped",
+      true
+    ],
+    "accepted": false
+  }
+]

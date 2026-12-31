@@ -1,0 +1,18 @@
+# Paid source-borrowed JSON span: detached boundary
+
+The managed stage is `🗑️generated/h`. It contains a proposed source-borrowed byte-consumption primitive and a separate integration law. It is not connected to the grammar cursor and is not a product fix. The UTF-8 validation proposal remains in the separate `g` stage; neither stage is mounted. No native compiler was submitted.
+
+The existing `JsonReadSource` exposes a quoted contiguous span. The staged `PaidSpan<'a, S>` borrows the source for its lifetime and retains the returned `&'a [u8]`, rather than retaining a numeric source address or re-fetching bytes. It checks cancellation first, refuses sources without a nonzero span quote, funds and records lookup plus one byte before obtaining a span, charges one unit for each subsequent byte, and ends explicitly. This is a proposed narrow source-consumption law, not a proof of the complete grammar or its allocation receipts. The actual `PagedList<u8, N>` source span is borrowed directly from a bounded leaf; its lookup quote delegates to its get-source quote.
+
+The existing grammar cursor accepts a new `&S` on each call and its existing isolated lookahead uses a raw numeric address. That API does not provide safe retained source custody across calls. Connecting this boundary requires a source-bound cursor/receiver lifetime or another proved stable custody mechanism, and using the retained bytes in the actual demand and advance code. General `JsonReadSource` implementations also need an explicit stability and span-position contract; safe Rust protects an obtained slice but an arbitrary implementation can provide a semantically unrelated slice. Do not mount the primitive as a grammar fix. Depth quotation, retained-state progress accounting, effect settlement and actual parser cancellation still require proof, as do the other generic grammar reads tracked by g1-m15-693.
+
+The staged test exercises a fixture-derived quoted source and the actual paged-list span provider: insufficient funds and cancellation before reads, one paid source lookup and continuation through the borrowed span, midstream cancellation and resumption across pages, slice charging, and byte parity checked with serde_json. The normal slice grammar path is untouched; the standalone span adapter's first slice byte is explicitly charged two units. Neither native test has been compiled or run.
+
+Exact SHA-256 pins:
+
+- Live and staged borrowed-source base: `aef0b1121ee3d9b30bfe709377deb6c911f9a97c9d857cf4677cfcd03a533b1e`.
+- Inspected live paged span owner `🧰️framework/🔨️modules/🌱️value/📋️list/📦bytes-span/🦀️.rs`: `ef660990e266ef648b506d9b76463e421afd20cdb0c0101420bed4cd0ed5175f`.
+- New staged `🧰️framework/🔨️modules/🎒️pack/🔤️json/🧮️parser-and-grammar-cursor/🎟️work/👁️lookahead/📌️span/🦀️.rs`: `3d75d5c48df42d4129d02de3ab589aefe213fe47ca31c7fae4f6403e12ae78c0`; staged absolute path 222 UTF-16 units.
+- New staged `🧰️framework/🔨️modules/🎒️pack/🔤️json/🧱️core/📦️packages/🦀️rust/tests/paid_span.rs`: `42a3193227c97a9af87273b896217ec1395c7f0d4e3a598fc471ba415e068a74`; staged absolute path 204 UTF-16 units.
+
+`paid-span-stage.py` regenerates both staged files and `paid-span-check.ts` checks Rust syntax and the test's source closure. The check passed with two source files, 7,856 bytes and 69 active lines, plus one 429-byte fixture, within 32 files / 262,144 bytes / 4,000 lines. Tree-sitter and source-boundary analysis do not establish Rust type correctness or native admission; the tree-stage Cargo ingress and broader library test-boundary limitation described in `json-validation-work-admission.md` remain open. The live flat and paged parser paths and format dispatch are unchanged.

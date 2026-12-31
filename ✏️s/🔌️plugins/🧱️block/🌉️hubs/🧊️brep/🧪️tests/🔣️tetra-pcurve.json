@@ -1,0 +1,25 @@
+{
+  "sourceFixture": "brep-solid",
+  "sourceId": "tetra-with-linear-pcurve",
+  "unit": "mm",
+  "frame": "right-handed-z-up",
+  "coedgeId": "floor-loop-0-coedge-0",
+  "pcurve": {
+    "origin": [
+      0,
+      0
+    ],
+    "direction": [
+      -2,
+      0
+    ],
+    "range": [
+      0,
+      1
+    ]
+  },
+  "invalidOffset": 1,
+  "expectedFaces": 4,
+  "expectedTriangles": 4,
+  "expectedVertices": 12
+}

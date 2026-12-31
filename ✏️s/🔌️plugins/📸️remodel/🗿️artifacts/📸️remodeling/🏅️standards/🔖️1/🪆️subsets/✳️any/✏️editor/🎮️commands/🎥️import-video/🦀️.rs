@@ -7,10 +7,8 @@ use semio_plugin::{ArtifactView, ConfigView, Effect, Emit, Fault};
 use semio_framework_value_derive::{FromValue, ToValue};
 
 //#region 🔖️Constants
-/// 📥️ The drop zone's accepted extensions: still-image formats plus every container the `video` engine
-/// topic file can probe (decode is attempted in-process; an undecodable codec still records provenance).
-pub const REMODELING_MEDIA_ACCEPT: &str = "image/png,image/jpeg,video/mp4,video/quicktime,video/webm,video/x-msvideo,.png,.jpg,.jpeg,.mp4,.mov,.webm,.avi";
-pub const REMODELING_VIDEO_ACCEPT: &str = "video/mp4,video/quicktime,video/webm,video/x-msvideo,.mp4,.mov,.webm,.avi";
+/// 🎞️ The container formats the host or video engine can open.
+pub const REMODELING_VIDEO_ACCEPT: &str = "video/mp4,video/x-m4v,video/quicktime,video/webm,video/x-msvideo,.mp4,.m4v,.mov,.webm,.avi";
 //#endregion 🔖️Constants
 
 //#region 🔖️ImportFrames

@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "owner": "✏️s/🔌️plugins/🪺️nest/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🚧️change-obstacle",
+  "semanticKind": "change-obstacle",
+  "displayName": "Change Obstacle",
+  "emoji": "🚧",
+  "aggregateVariant": "ChangeObstacle",
+  "payloadSchema": "🧬️schema/🔣️.json",
+  "textOpcode": "change-obstacle",
+  "binaryTag": 22,
+  "invertibility": "explicit-mutation",
+  "diffParticipation": "detect",
+  "outcomeClasses": [
+    "applied",
+    "no-op",
+    "rejected"
+  ],
+  "composition": "atomic",
+  "requiredLanguageSurfaces": [
+    "rust",
+    "json-schema",
+    "text",
+    "binary"
+  ]
+}

@@ -1,6 +1,6 @@
 {
  "pressureClasses": ["worktree-cache", "build-outputs", "cache-images"],
- "onRequestOnly": ["overlays", "implementation", "implementation-refresh", "stale-daemon", "fsmonitor-daemons", "leaked-processes", "leaked-images", "source-snapshots", "content-store", "repository-partitions", "content-store-unreferenced"],
+ "onRequestOnly": ["overlays", "implementation", "implementation-refresh", "stale-daemon", "fsmonitor-daemons", "leaked-processes", "leaked-images", "source-snapshots", "setup-folder", "content-store", "repository-partitions", "content-store-unreferenced"],
  "comment": "Observed 2026-12-22: three self-started collections within seven minutes, each restart of the ready role forgetting the last one; the collections left the volume below the 41 GiB floor and freed less than a step.",
  "replay": {
   "floorGiB": 41,

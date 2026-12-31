@@ -1,7 +1,7 @@
 //! 🪶️ Relational snapshot: one row per part, container and placement, so a packing list is a plain query.
 
 use crate::io::text::snapshot::{parse_dsl, print_dsl};
-use crate::schema::snapshot::{Container3d, ContainerShape3d, Nest3dSnapshot, Part3d, Placement3d, Pose3d, Rules3d, Shape3d, NEST3D_DOCUMENT_SCHEMA};
+use crate::schema::snapshot::{validate_waiting_reservations, Container3d, ContainerShape3d, Nest3dSnapshot, Part3d, Placement3d, PlacementKey, Pose3d, Rules3d, Shape3d, NEST3D_DOCUMENT_SCHEMA};
 use pack::snapshot::ArtifactSqliteSnapshot;
 use semio_framework_pack_json::{from_json_str, to_json_string, JsonMemberPolicy};
 use semio_framework_value::ValueError;
@@ -34,6 +34,7 @@ impl ArtifactSqliteSnapshot for Nest3dSnapshot {
     const SQLITE_SCHEMA: &'static str = include_str!("🗄️.sql");
 
     fn to_sqlite_database(&self, control: &mut SqliteSnapshotControl<'_>) -> Result<SqliteDatabase, ValueError> {
+        validate_waiting_reservations(&self.parts, &self.placements, &self.waiting_reservations).map_err(invalid)?;
         let mut writer = RowWriter::new(Self::SQLITE_SCHEMA, control)?;
         writer.insert_key("nest3d_document", 1, &[Cell::Text(NEST3D_DOCUMENT_SCHEMA), Cell::Text(&to_json_string(&self.rules))])?;
         for (index, part) in self.parts.iter().enumerate() {
@@ -45,6 +46,9 @@ impl ArtifactSqliteSnapshot for Nest3dSnapshot {
         for (index, row) in self.placements.iter().enumerate() {
             let p = row.pose;
             writer.insert_float("nest3d_placement", &[Cell::Integer(1), Cell::Integer(index as i64), Cell::Text(&row.part_id), Cell::Integer(row.copy.into()), Cell::Text(&row.container_id), Cell::Integer(row.container_copy.into()), Cell::Real(p.x), Cell::Real(p.y), Cell::Real(p.z), Cell::Real(p.qx), Cell::Real(p.qy), Cell::Real(p.qz), Cell::Real(p.qw), Cell::Integer(row.pinned.into())], FLOATS)?;
+        }
+        for (index, key) in self.waiting_reservations.iter().enumerate() {
+            writer.insert("nest3d_waiting_reservation", &[Cell::Integer(1), Cell::Integer(index as i64), Cell::Text(&key.part_id), Cell::Integer(key.copy.into())])?;
         }
         writer.finish()
     }
@@ -82,14 +86,17 @@ impl ArtifactSqliteSnapshot for Nest3dSnapshot {
             let pose = Pose3d { x: row.real(7)?, y: row.real(8)?, z: row.real(9)?, qx: row.real(10)?, qy: row.real(11)?, qz: row.real(12)?, qw: row.real(13)? };
             placements.push(Placement3d { part_id: row.text(3)?.to_string(), copy: word(row.integer(4)?)?, container_id: row.text(5)?.to_string(), container_copy: word(row.integer(6)?)?, pose, pinned });
         }
-        Ok(Self { parts, containers, rules, placements })
+        let mut waiting_reservations = Vec::new();
+        for row in ordered(database, "nest3d_waiting_reservation", &[])? { waiting_reservations.push(PlacementKey { part_id: row.text(3)?.to_string(), copy: word(row.integer(4)?)? }); }
+        validate_waiting_reservations(&parts, &placements, &waiting_reservations).map_err(invalid)?;
+        Ok(Self { parts, containers, rules, placements, waiting_reservations })
     }
 }
 
 impl Nest3dSnapshot {
     /// 🔢️ The entity rows the projection writes.
     fn sqlite_row_count(&self) -> usize {
-        1usize.saturating_add(self.parts.len()).saturating_add(self.containers.len()).saturating_add(self.placements.len())
+        1usize.saturating_add(self.parts.len()).saturating_add(self.containers.len()).saturating_add(self.placements.len()).saturating_add(self.waiting_reservations.len())
     }
 }
 
@@ -165,7 +172,8 @@ impl ArtifactSqliteSnapshotHost for Nest3dSnapshot {
                 bound.repeated(text.len(), 16)?;
             }
             bound.repeated(container.obstacles.len(), 256)?;
-            if let ContainerShape3d::Mesh { positions, indices } = &container.shape {
+            if let ContainerShape3d::Mesh { positions, indices, source_id, .. } = &container.shape {
+                bound.repeated(source_id.len(), 16)?;
                 bound.repeated(positions.len(), 32)?;
                 bound.repeated(indices.len(), 16)?;
             }

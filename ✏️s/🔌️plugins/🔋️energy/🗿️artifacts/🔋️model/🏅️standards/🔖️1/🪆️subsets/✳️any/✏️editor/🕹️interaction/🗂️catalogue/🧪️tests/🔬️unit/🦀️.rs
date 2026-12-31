@@ -17,6 +17,19 @@ fn demo() -> Model {
     crate::examples::demo::model()
 }
 
+#[test]
+fn fan_efficiency_edit_uses_percent_and_preserves_the_original() {
+    let snapshot = snapshot_of(&crate::examples::bestest_650::model());
+    let before = plain(&snapshot);
+    for (text, valid) in [("0", false), ("-1", false), ("101", false), ("NaN", false), ("0.1", true), ("60", true), ("100", true)] {
+        assert_eq!(fan_efficiency_admissible(text), valid, "{text}");
+    }
+    assert_eq!(plain(&snapshot), before);
+    let next = apply(&snapshot, &set(&snapshot.model.read(), "64", "fan_total_efficiency", "75").unwrap());
+    assert_eq!(plain(&next)["mechanical_ventilations"][0]["fan_total_efficiency"].as_f64(), Some(0.75));
+    assert_eq!(plain(&snapshot), before);
+}
+
 fn plain(snapshot: &EnergyModelSnapshot) -> serde_json::Value {
     serde_json::from_str::<serde_json::Value>(&semio_framework_pack_json::to_json_string(snapshot)).expect("the snapshot is JSON")["model"].clone()
 }

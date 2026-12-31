@@ -1,0 +1,12 @@
+{
+  "pose": {"projection":"perspective","position":[8,-4,7],"target":[1,1,1],"up":[0,0,1],"fov":45,"zoom":1},
+  "cases":[
+    {"name":"same pose throughout", "samples":[{},{}], "stable":true},
+    {"name":"the default up vector is the same pose", "samples":[{"up":null}], "stable":true},
+    {"name":"a transient viewport jump followed by recovery", "samples":[{},{"position":[10,-4,7]},{}], "stable":false},
+    {"name":"target moved even though position stayed the same", "samples":[{"target":[1,2,1]}], "stable":false},
+    {"name":"projection changed", "samples":[{"projection":"orthographic"}], "stable":false},
+    {"name":"no viewport pose during selection", "samples":[{},null,{}], "stable":false},
+    {"name":"no sample means no evidence", "samples":[], "stable":false}
+  ]
+}

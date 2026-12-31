@@ -1,10 +1,10 @@
 /** ⏸️ Checks cancellation of a pending Cache Storage request on the exact browser release. */
 import assert from "node:assert/strict";
 import { chromium } from "playwright";
+import { assertPausedBeforeParts, assertStartupRequestOrder, observeCadStartup, startupRequestPaths } from "./cad-startup-request-order.mjs";
 
 const url = process.argv[2];
 if (!url) throw Error("Provide the URL of the pinned CAD candidate");
-const origin = new URL(url).origin;
 const browser = await chromium.launch({
   channel: process.env.CAD_BROWSER_CHANNEL ?? (process.platform === "darwin" ? "chrome" : undefined),
   headless: true,
@@ -12,11 +12,7 @@ const browser = await chromium.launch({
 });
 try {
   const page = await browser.newPage({ locale: "en-US", viewport: { width: 1400, height: 900 } });
-  const startupNetwork = [];
-  page.on("request", request => {
-    const target = new URL(request.url());
-    if (target.origin === origin && target.pathname.includes("/semio-parts/")) startupNetwork.push(target.pathname);
-  });
+  const network = await observeCadStartup(page, url);
   await page.addInitScript(() => {
     const open = CacheStorage.prototype.open;
     CacheStorage.prototype.open = function(name) {
@@ -31,17 +27,26 @@ try {
   await page.getByRole("button", { name: "Pause download", exact: true }).click({ timeout: 2000 });
   const resume = page.getByRole("button", { name: "Resume download", exact: true });
   await resume.waitFor({ timeout: 5000 });
-  assert.deepEqual(startupNetwork, [], "The first attempt must pause before any core request");
+  assertPausedBeforeParts(network.requests());
+  assert.equal(await page.evaluate(() => window.cadStartupMeasurements.renderer), null, "Pause must precede renderer activation");
   await page.evaluate(() => window.cadReleaseCacheOpen());
   await resume.click();
-  await page.locator("#cad-play-shape [data-instances-json]:visible").first().waitFor({ timeout: 120000 });
-  const manifest = await page.evaluate(async () => (await fetch("/semio-site.json")).json());
+  await page.waitForFunction(() => window.cadStartupMeasurements.scene !== null, undefined, { timeout: 120000 });
+  const { manifest, boundaries } = await page.evaluate(async () => {
+    const response = await fetch("/semio-site.json");
+    if (!response.ok) throw Error("Candidate release manifest unavailable");
+    const { timeOrigin, renderer, scene } = window.cadStartupMeasurements;
+    return { manifest: await response.json(), boundaries: { timeOrigin, renderer, scene } };
+  });
   assert.match(manifest.release, /^[0-9a-f]{12}$/u);
   if (process.env.CAD_EXPECTED_RELEASE) assert.equal(manifest.release, process.env.CAD_EXPECTED_RELEASE);
-  const expected = [...new Set(manifest.files.filter(file => file.load !== "on-demand").flatMap(file => file.parts.map(part => part.path)))].sort();
-  assert.ok(expected.length > 0);
-  assert.deepEqual(startupNetwork.toSorted(), expected, "Resume requests each required core part exactly once");
-  console.log(`CAD ${manifest.release} paused while opening Cache Storage and resumed all ${expected.length} required parts`);
+  const traffic = assertStartupRequestOrder(startupRequestPaths(manifest, page.url()), network.requests(), boundaries);
+  console.log(JSON.stringify({
+    release: manifest.release,
+    pausedBeforeFirstPart: true,
+    sceneMs: Math.round(boundaries.scene - boundaries.timeOrigin),
+    ...traffic,
+  }));
 } finally {
   await browser.close();
 }

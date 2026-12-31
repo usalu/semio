@@ -1,14 +1,14 @@
 import { sameReconstructionWitnessV1 } from "./🧪️remodel-live-journey/📜️reconstruction-witness.mjs";
 /** 🧭️ Verifies Remodel browser journeys against a pinned authored Pages site and optimized core. */
-import { completeNativeCopyRootsV1 } from "./🧪️remodel-live-journey/📜️copy-witness.mjs";
+import { completeNativeCopyRootsV1, largePortableExtentV1, nativeArchiveIdentityV1 } from "./🧪️remodel-live-journey/📜️copy-witness.mjs";
 import { createHash } from "node:crypto";
 import { existsSync } from "node:fs";
 import { mkdir, mkdtemp, readFile, realpath, writeFile } from "node:fs/promises";
-import { isAbsolute, join, relative, sep } from "node:path";
+import { basename, isAbsolute, join, relative, resolve, sep } from "node:path";
+import { focusedFileSha256V1 } from "./🧪️remodel-live-journey/📜️focused-browser-auth.mjs";
 import { servePagesV1 } from "./📜️pages-server.mjs";
 import { parseAuthoredSiteAuditV1 } from "./🧪️remodel-live-journey/📜️authored-site-pins.mjs";
 import { completeLocalRecoveryV1 } from "./🧪️remodel-live-journey/📜️local-recovery.mjs";
-import largeArchive from "./🧪️remodel-live-journey/🧫️large-archive.json" with { type: "json" };
 
 const sha256 = /^[a-f0-9]{64}$/u;
 const fingerprint = bytes => createHash("sha256").update(bytes).digest("hex");
@@ -23,6 +23,7 @@ const editing = [
 ].join(",");
 
 const groups = [
+  ["large-prepare", "chromium", "shell-large-archive-prepare"],
   ["canonical", "chromium", "shell-canonical-examples,shell-canonical-examples-catalog,shell-examples-keyboard-only,shell-examples-touch,shell-menu-keyboard-focus,shell-menu-tab-dismissal,tool-accessibility"],
   ["webkit", "webkit", "shell-canonical-examples,shell-menu-keyboard-focus,shell-menu-tab-dismissal,shell-width-375,shell-width-768,shell-two-tabs,shell-two-tabs-pending-edit,shell-model-controls,shell-model-keyboard"],
   ["firefox", "firefox", "shell-canonical-examples"],
@@ -69,7 +70,7 @@ function completeReopen(details) {
 }
 
 /** 🪪️ Checks that the requested steps, route and native core were observed together. */
-export function validateJourneyEvidenceV1(report, { audit, origin, browser, steps }) {
+export function validateJourneyEvidenceV1(report, { audit, origin, browser, steps, largeReceipt }) {
   const { core, passed } = report;
   const route = core?.browserRoute;
   if (passed !== true || report.browser !== browser || report.url !== origin ||
@@ -116,10 +117,22 @@ export function validateJourneyEvidenceV1(report, { audit, origin, browser, step
       throw Error("Library Duplicate evidence is incomplete");
     }
   }
+  if (steps.includes("shell-large-archive") || steps.includes("shell-large-archive-copy")) {
+    if (!largeReceipt || !sha256.test(largeReceipt.sha256 ?? "") || !sha256.test(largeReceipt.portableSha256 ?? "") ||
+        !Number.isSafeInteger(largeReceipt.bytes) || largeReceipt.bytes <= 8388608 || !Number.isSafeInteger(largeReceipt.photos) || largeReceipt.photos < 36 ||
+        !Number.isSafeInteger(largeReceipt.vertices) || largeReceipt.vertices < 102051 || !Number.isSafeInteger(largeReceipt.triangles) || largeReceipt.triangles < 159296) throw Error("A complete large archive preparation receipt is required");
+  }
+  if (steps.includes("shell-large-archive")) {
+    const proof = rows.find(row => row.id === "shell-large-archive")?.details;
+    if (proof?.archiveSha256 !== largeReceipt.sha256 || proof.portableSha256 !== largeReceipt.portableSha256 || proof.archiveBytes !== largeReceipt.bytes ||
+        proof.before?.photos !== largeReceipt.photos ||
+        !proof.before?.results?.[0]?.includes(largeReceipt.vertices + " vertices, " + largeReceipt.triangles + " triangles") ||
+        !completedReopenWithinBudget(proof.reloaded)) throw Error("Large archive reopen evidence is incomplete");
+  }
   if (steps.includes("shell-large-archive-copy")) {
     const proof = rows?.find(row => row.id === "shell-large-archive-copy")?.details;
-    if (proof?.fixtureSha256 !== largeArchive.sha256 || proof.before?.photos !== largeArchive.photos ||
-        !proof.before?.results?.[0]?.includes(largeArchive.vertices + " vertices, " + largeArchive.triangles + " triangles") ||
+    if (proof?.fixtureSha256 !== largeReceipt.sha256 || (largeReceipt.portableSha256 && proof.portableSha256 !== largeReceipt.portableSha256) || proof.before?.photos !== largeReceipt.photos ||
+        !proof.before?.results?.[0]?.includes(largeReceipt.vertices + " vertices, " + largeReceipt.triangles + " triangles") ||
         !Number.isSafeInteger(proof?.canonicalBytes) || proof.canonicalBytes <= 8388608 ||
         typeof proof.identities?.original !== "string" || !proof.identities.original ||
         typeof proof.identities?.copy !== "string" || !proof.identities.copy || proof.identities.original === proof.identities.copy ||
@@ -134,17 +147,119 @@ export function validateJourneyEvidenceV1(report, { audit, origin, browser, step
   }
 }
 
+const focusedGroups = ["fresh", "estimate", "walk", "pagination", "editor", "cold", "assembly"];
+const focusedSteps = {
+  fresh: ["Keyboard frame slider reached the first and last imported photos and their adjacent photos", "Reconstructed, saved and downloaded the current sample archive"],
+  estimate: ["Reopened saved reconstruction", "Started, cancelled, retried and cancelled camera estimation while retaining the existing reconstruction"],
+  walk: ["Reopened saved reconstruction", "Arrow keys moved focus between adjacent photos and Space opened the focused photo", "Hovered without changing selection, then selected and reopened all 24 shots", "Every selected shot exposes a camera position edit control"],
+  pagination: ["Both gallery pages loaded their own distinct image previews", "Initialized, edited and cleared an unplaced camera directly in Frames, then verified Undo", "Imported 26 shots and retained the selected photo on the second gallery page"],
+  editor: ["Reopened saved reconstruction", "Keyboard selection and return to the same photo", "Four camera and photo visibility combinations", "Multiple independently identified photo planes with camera outlines hidden"],
+  cold: ["Reopened saved reconstruction", "Four independent camera and photo visibility combinations in Viewer", "Several distinct 3D images in a fresh Viewer", "Selected Viewer camera images match labelled figure originals"],
+  assembly: ["Editor shares four definitions across thirteen occurrences and switches geometry independently", "Editor exported current assembly as GLB with four definitions and thirteen occurrences", "A portable backup reopened the same shared assembly in a fresh Editor and Viewer"],
+};
+
+/** 🪪️ Validates each authenticated focused journey and its exact source archive. */
+export function validateFocusedEvidenceV1(report, { group, audit, origin, archiveSha256 }) {
+  const required = focusedSteps[group], core = report?.core, route = core?.browserRoute;
+  if (!required || report?.origin !== origin || report?.browser !== "chromium" || report?.failure || !Array.isArray(report?.errors) || report.errors.length !== 0 ||
+      core?.candidateReceiptSha256 !== audit.candidateReceiptSha256 || core?.runtimeManifestSha256 !== audit.runtimeManifestSha256 || core?.sha256 !== audit.core.sha256 ||
+      route?.sha256 !== audit.core.sha256 || route?.bytes !== audit.core.bytes || route?.split !== (audit.core.format === "split-gzip") || route?.contentType !== "application/octet-stream") throw Error(`Focused ${group} is not authenticated to the pinned site`);
+  if (!Array.isArray(report.steps) || required.some(step => !report.steps.includes(step))) throw Error(`Focused ${group} evidence is incomplete`);
+  if (group === "assembly" && (!["Editor picked and highlighted remodeling-instance:", "Viewer picked and highlighted remodeling-instance:"].every(prefix => report.steps.some(step => typeof step === "string" && step.startsWith(prefix) && step.length > prefix.length)))) throw Error("Assembly selection evidence is incomplete");
+  if (group === "fresh" && (report.mode !== "sample gallery" || report.archiveSha256 !== archiveSha256)) throw Error("Fresh reconstruction archive is not bound to its report");
+  if ((["estimate", "walk", "editor", "cold"].includes(group)) && (report.mode !== "reconstructed model" || report.inputArchiveSha256 !== archiveSha256)) throw Error(`Focused ${group} did not use the fresh archive`);
+  if (group === "pagination" && (report.mode !== "sample gallery" || report.inputArchiveSha256 !== undefined)) throw Error("Pagination must import its own 26 pictures");
+  if (group === "editor" && (!Array.isArray(report.photoPlanes) || report.photoPlanes.length < 2 || report.photoPlanes.length > 8 ||
+      new Set(report.photoPlanes).size !== report.photoPlanes.length || report.photoPlanes.some(id => typeof id !== "string" || !id.endsWith("#picture")))) throw Error("Editor photo-plane evidence is incomplete");
+  if (group === "cold") {
+    const pixels = report.coldViewerCapturePixels;
+    if (!Array.isArray(pixels) || pixels.length !== 3 || new Set(pixels.map(row => row?.frame)).size !== 3 || pixels.some(row => !Number.isInteger(row?.frame) || row.frame < 0 || row.frame >= 24 || row.camera !== `cam-${row.frame}#picture` || row.textureFile !== `viewer-frame-${row.frame}.png` || !sha256.test(row.textureSha256 ?? "") || !sha256.test(row.originalSha256 ?? "") || !Number.isFinite(row.meanAbsoluteError) || row.meanAbsoluteError < 0 || row.meanAbsoluteError >= 5)) throw Error("Cold Viewer original-pixel evidence is incomplete");
+  }
+}
+
+async function focusedArtifact(directory, name, signal) {
+  if (typeof name !== "string" || !name || name !== basename(name) || name === "." || name === ".." || name.includes("\\")) throw Error("Focused artifact name is invalid");
+  const path = resolve(directory, name);
+  if (await realpath(path) !== path) throw Error("Focused artifact is redirected");
+  signal?.throwIfAborted();
+  return path;
+}
+
+async function readFocusedEvidence(directory, hashes, audit, origin, signal) {
+  if (!hashes || Object.keys(hashes).length !== focusedGroups.length || focusedGroups.some(group => !sha256.test(hashes[group] ?? ""))) throw Error("Focused browser verification roster is incomplete");
+  const reports = {};
+  for (const group of focusedGroups) {
+    const bytes = await readFile(join(directory, group, "report.json"), { signal });
+    if (fingerprint(bytes) !== hashes[group]) throw Error(`Focused report changed: ${group}`);
+    reports[group] = JSON.parse(bytes.toString("utf8"));
+  }
+  const freshDir = resolve(directory, "fresh");
+  const archiveName = basename(reports.fresh.archive ?? "");
+  if (reports.fresh.archive !== join(freshDir, archiveName)) throw Error("Fresh archive path is outside its witness directory");
+  const archive = await focusedArtifact(freshDir, archiveName, signal);
+  const archiveSha256 = await focusedFileSha256V1(archive, signal);
+  for (const group of focusedGroups) validateFocusedEvidenceV1(reports[group], { group, audit, origin, archiveSha256 });
+  const samples = join(resolve(import.meta.dir, "../../../../../../.."), "✏️s/🧑‍💻dev/🎭️variants/📸️remodel/🎁️samples");
+  const manifest = JSON.parse(await readFile(join(samples, "🔣️.json"), { signal }));
+  const originals = manifest.samples?.find(sample => sample.id === "figure-photos" && sample.action === "importFrames")?.files;
+  if (!Array.isArray(originals) || originals.length !== 24) throw Error("Cold Viewer original manifest changed");
+  for (const row of reports.cold.coldViewerCapturePixels) {
+    const texture = await focusedArtifact(resolve(directory, "cold"), row.textureFile, signal);
+    const original = await focusedArtifact(join(samples, "🖼️assets"), originals[row.frame]?.path, signal);
+    if (await focusedFileSha256V1(texture, signal) !== row.textureSha256 || await focusedFileSha256V1(original, signal) !== row.originalSha256) throw Error("Cold Viewer texture or original changed after verification");
+  }
+  const assemblyDir = resolve(directory, "assembly");
+  const glb = await focusedArtifact(assemblyDir, "current-assembly.glb", signal);
+  const backup = await focusedArtifact(assemblyDir, reports.assembly.backup, signal);
+  if (!sha256.test(reports.assembly.glbSha256 ?? "") || !sha256.test(reports.assembly.backupSha256 ?? "") || await focusedFileSha256V1(glb, signal) !== reports.assembly.glbSha256 || await focusedFileSha256V1(backup, signal) !== reports.assembly.backupSha256) throw Error("Assembly artifacts changed after verification");
+  const bytes = await readFile(glb, { signal });
+  if (bytes.length < 20 || bytes.toString("ascii", 0, 4) !== "glTF" || bytes.readUInt32LE(4) !== 2 || bytes.readUInt32LE(8) !== bytes.length || bytes.toString("ascii",16,20) !== "JSON") throw Error("Assembly GLB header is invalid");
+  const length = bytes.readUInt32LE(12); if (length > bytes.length - 20) throw Error("Assembly GLB JSON is truncated");
+  const scene = JSON.parse(bytes.toString("utf8",20,20+length));
+  if (!Array.isArray(scene.nodes) || scene.nodes.filter(node => Number.isInteger(node.mesh)).length !== 13 || !Array.isArray(scene.meshes) || scene.meshes.length !== 4) throw Error("Assembly GLB occurrence evidence is invalid");
+  return { reports, archive, archiveSha256 };
+}
+
 /** 📦️ Reads a complete exact browser verification before a Pages promotion can be planned. */
+/** 📦️ Verifies the public preparation report against the exact saved portable archive. */
+async function readLargePreparationV1(directory, gridSha256, signal) {
+  const [reportBytes, archive] = await Promise.all([
+    readFile(join(directory, "large-prepare", "report.json"), { signal }),
+    readFile(join(directory, "large-prepare", "large-composite.semio-archive"), { signal }),
+  ]);
+  const proof = JSON.parse(reportBytes.toString("utf8")).steps?.find(row => row.id === "shell-large-archive-prepare" && row.status === "passed")?.details;
+  const repo = resolve(import.meta.dir, "../../../../../../..");
+  const sampleRoot = join(repo, "✏️s/🧑‍💻dev/🎭️variants/📸️remodel/🎁️samples");
+  const manifest = JSON.parse(await readFile(join(sampleRoot, "🔣️.json"), { signal }));
+  const sample = manifest.samples.find(row => row.action === "importFrames" && row.enabled !== false);
+  if (sample?.files?.length !== 24) throw Error("The controlled photo sample changed");
+  const orbit = join(repo, "✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🛰️synthetic-orbit/🖼️assets");
+  const paths = [...sample.files.map(file => join(sampleRoot, "🖼️assets", file.path)),
+    ...Array.from({ length: 12 }, (_, index) => join(orbit, "🎞️frame-" + String(index).padStart(2, "0") + ".png"))];
+  const pictures = await Promise.all(paths.map(async path => fingerprint(await readFile(path, { signal }))));
+  if (!proof || proof.gridSha256 !== gridSha256 || !Array.isArray(proof.pictureSha256) || proof.pictureSha256.length !== 36 ||
+      new Set(proof.pictureSha256).size !== 36 || !proof.pictureSha256.every(hash => sha256.test(hash)) ||
+      JSON.stringify(proof.pictureSha256) !== JSON.stringify(pictures) ||
+      proof.before?.photos !== 36 || !proof.before?.results?.[0]?.includes("250000 vertices, 498002 triangles") ||
+      proof.portableBytes !== archive.length || proof.canonicalBytes !== largePortableExtentV1(archive) ||
+      proof.sha256 !== fingerprint(archive) || proof.canonicalSha256 !== fingerprint(archive.subarray(16, 16 + proof.canonicalBytes)) ||
+      JSON.stringify(proof.nativeRoot) !== JSON.stringify(nativeArchiveIdentityV1(archive))) {
+    throw Error("Generated large archive does not match the authenticated preparation");
+  }
+  return { sha256: proof.canonicalSha256, portableSha256: proof.sha256, bytes: proof.canonicalBytes, photos: 36, vertices: 250000, triangles: 498002 };
+}
+
 export async function readRemodelBrowserEvidenceV1(directory, receiptSha256, expectedCoreSha256, signal) {
-  const [auditBytes, markerBytes, gridBytes] = await Promise.all([
+  const [auditBytes, markerBytes, gridBytes, largeGridBytes] = await Promise.all([
     readFile(join(directory, "site-audit.json"), { signal }),
     readFile(join(directory, "browser-journeys-passed.json"), { signal }),
     readFile(join(directory, "grid.glb"), { signal }),
+    readFile(join(directory, "large-grid.glb"), { signal }),
   ]);
   const audit = parseAuthoredSiteAuditV1(JSON.parse(auditBytes.toString("utf8")), expectedCoreSha256);
   const marker = JSON.parse(markerBytes.toString("utf8"));
   if (marker?.version !== 1 || marker.candidateReceiptSha256 !== receiptSha256 || audit.candidateReceiptSha256 !== receiptSha256 ||
-      marker.coreSha256 !== expectedCoreSha256 || marker.auditSha256 !== fingerprint(auditBytes) || marker.gridSha256 !== fingerprint(gridBytes)) {
+      marker.coreSha256 !== expectedCoreSha256 || marker.auditSha256 !== fingerprint(auditBytes) || marker.gridSha256 !== fingerprint(gridBytes) || marker.largeGridSha256 !== fingerprint(largeGridBytes)) {
     throw Error("Browser verification does not match the candidate receipt, native core and site audit");
   }
   const required = remodelBrowserGroupsV1(audit.core.format);
@@ -152,6 +267,7 @@ export async function readRemodelBrowserEvidenceV1(directory, receiptSha256, exp
   if (!journeys || Object.keys(journeys).length !== required.length || required.some(([group]) => !sha256.test(journeys[group] ?? ""))) {
     throw Error("Browser verification group roster is incomplete or invalid");
   }
+  const largeReceipt = await readLargePreparationV1(directory, marker.largeGridSha256, signal);
   let origin;
   for (const [group, browser, selection] of required) {
     const bytes = await readFile(join(directory, group, "report.json"), { signal });
@@ -164,8 +280,9 @@ export async function readRemodelBrowserEvidenceV1(directory, receiptSha256, exp
       }
       origin = url.href;
     }
-    validateJourneyEvidenceV1(report, { audit, origin, browser, steps: selection.split(",") });
+    validateJourneyEvidenceV1(report, { audit, origin, browser, steps: selection.split(","), largeReceipt });
   }
+  await readFocusedEvidence(directory, marker.focusedJourneys, audit, origin, signal);
   return audit;
 }
 
@@ -192,10 +309,15 @@ async function verify(candidatePath, receipt, nativeCorePath) {
   await writeFile(auditPath, auditBytes, { flag: "wx" });
   console.log(`VERIFICATION_OUTPUT ${output}`);
   const grid = join(output, "grid.glb");
-  const generatedGrid = Bun.spawn(["repo", "tools", "exec", "--light", "python", "--", "-I", join(import.meta.dir, "🐍️export-grid-fixture.py"), grid], { stdio: ["ignore", "inherit", "inherit"] });
+  const generatedGrid = Bun.spawn(["repo", "tools", "exec", "--light", "bun", "--", join(import.meta.dir, "🐍️large-grid.mjs"), grid, "normal"], { stdio: ["ignore", "inherit", "inherit"] });
   if (await generatedGrid.exited !== 0) throw Error("Could not generate the authored verification grid");
   const gridSha256 = fingerprint(await readFile(grid));
-  const environment = remodelBrowserRunEnvironmentV1(process.env, grid);
+  const largeGrid = join(output, "large-grid.glb");
+  const generatedLargeGrid = Bun.spawn(["repo", "tools", "exec", "--light", "bun", "--", join(import.meta.dir, "🐍️large-grid.mjs"), largeGrid], { stdio: ["ignore", "inherit", "inherit"] });
+  if (await generatedLargeGrid.exited !== 0) throw Error("Could not generate the large archive grid");
+  const largeGridSha256 = fingerprint(await readFile(largeGrid));
+  const environment = { ...remodelBrowserRunEnvironmentV1(process.env, grid), SEMIO_REMODEL_LARGE_GRID: largeGrid,
+    SEMIO_REMODEL_LARGE_RECEIPT: join(output, "large-prepare", "report.json") };
   const control = new AbortController();
   let running;
   const server = servePagesV1(candidate, 0, { files, fault: error => {
@@ -205,6 +327,7 @@ async function verify(candidatePath, receipt, nativeCorePath) {
   } });
   const origin = server.url.href;
   const evidence = {};
+  let largeReceipt;
   const failures = [];
   const systemFirefox = "/Applications/Firefox.app/Contents/MacOS/firefox";
   const bidiFirefox = process.env.SEMIO_REMODEL_FIREFOX_EXECUTABLE ||
@@ -216,10 +339,39 @@ async function verify(candidatePath, receipt, nativeCorePath) {
   process.on("SIGINT", interrupt);
   process.on("SIGTERM", interrupt);
   try {
+    const focusedJourneys = {};
+    let archive, archiveSha256;
+    for (const group of focusedGroups) {
+      control.signal.throwIfAborted();
+      if (["estimate", "walk", "editor", "cold"].includes(group) && !archive) { failures.push(group); continue; }
+      const directory = join(output, group); await mkdir(directory);
+      console.log("Verifying " + group + " in Chromium");
+      const runner = group === "assembly"
+        ? [join(import.meta.dir, "🧪️assembly-interaction.mjs"), origin, directory]
+        : [join(import.meta.dir, "📜️shot-workspace.mjs"), origin, directory, ...(["fresh", "pagination"].includes(group) ? [] : [archive]), "--wait-ready", ...({ fresh: ["--save-fresh-reconstruction"], estimate: ["--estimate-from-frames"], walk: ["--walk-gallery"], pagination: ["--paginate-gallery", "--pose-mode", "--gallery-previews"], editor: ["--multi-photos"], cold: ["--cold-viewer-previews"] }[group])];
+      running = Bun.spawn(["repo", "tools", "exec", "--light", "bun", "--", ...runner], { stdio: ["ignore", "inherit", "inherit"], env: { ...environment, SEMIO_REMODEL_VERIFICATION_AUDIT: auditPath } });
+      try {
+        const status = await running.exited; control.signal.throwIfAborted();
+        if (status !== 0) throw Error(`journey exited with status ${status}`);
+        const bytes = await readFile(join(directory, "report.json")); const report = JSON.parse(bytes.toString("utf8"));
+        if (group === "fresh") {
+          const name = basename(report.archive ?? "");
+          if (report.archive !== join(resolve(directory), name)) throw Error("fresh archive path is outside its witness directory");
+          archive = await focusedArtifact(resolve(directory), name, control.signal);
+          archiveSha256 = await focusedFileSha256V1(archive, control.signal);
+        }
+        validateFocusedEvidenceV1(report, { group, audit, origin, archiveSha256 });
+        focusedJourneys[group] = fingerprint(bytes);
+      } catch (error) {
+        control.signal.throwIfAborted(); if (group === "fresh") { archive = undefined; archiveSha256 = undefined; }
+        failures.push(group); console.error(`${group}: ${error.message}`);
+      } finally { running = undefined; }
+    }
     for (const [group, browser, selection, args = []] of remodelBrowserGroupsV1(audit.core.format)) {
       control.signal.throwIfAborted();
       const directory = join(output, group);
       await mkdir(directory);
+      console.log("Verifying " + group + " in " + browser);
       const runner = browser === "firefox" && bidiFirefox
         ? [join(import.meta.dir, "🧪️firefox-smoke.mjs"), bidiFirefox, origin, directory, "0", auditPath]
         : [
@@ -236,7 +388,9 @@ async function verify(candidatePath, receipt, nativeCorePath) {
         control.signal.throwIfAborted();
         if (status !== 0) throw Error(`journey exited with status ${status}`);
         const bytes = await readFile(join(directory, "report.json"));
-        validateJourneyEvidenceV1(JSON.parse(bytes.toString("utf8")), { audit, origin, browser, steps: selection.split(",") });
+        const report = JSON.parse(bytes.toString("utf8"));
+        validateJourneyEvidenceV1(report, { audit, origin, browser, steps: selection.split(","), largeReceipt });
+        if (group === "large-prepare") largeReceipt = await readLargePreparationV1(output, largeGridSha256, control.signal);
         evidence[group] = fingerprint(bytes);
       } catch (error) {
         control.signal.throwIfAborted();
@@ -246,13 +400,14 @@ async function verify(candidatePath, receipt, nativeCorePath) {
         running = undefined;
       }
     }
-    if (failures.length) throw Error(`Authored site browser groups failed: ${failures.join(", ")}`);
+    if (failures.length) throw Error(`Authored site browser verification failed: ${failures.join(", ")}`);
+    await readFocusedEvidence(output, focusedJourneys, audit, origin, control.signal);
     const rechecked = await auditLocalSiteV1(candidate, receipt, nativeCore);
     control.signal.throwIfAborted();
-    if (JSON.stringify(rechecked, null, 2) + "\n" !== auditBytes || fingerprint(await readFile(grid)) !== gridSha256) throw Error("Candidate or grid fixture changed during the browser run");
+    if (JSON.stringify(rechecked, null, 2) + "\n" !== auditBytes || fingerprint(await readFile(grid)) !== gridSha256 || fingerprint(await readFile(largeGrid)) !== largeGridSha256) throw Error("Candidate or grid fixture changed during the browser run");
     const record = {
       version: 1, candidateReceiptSha256: receipt, coreSha256: expected,
-      auditSha256: fingerprint(auditBytes), gridSha256, browserJourneys: evidence,
+      auditSha256: fingerprint(auditBytes), gridSha256, largeGridSha256, browserJourneys: evidence, focusedJourneys,
     };
     await writeFile(join(output, "browser-journeys-passed.json"), JSON.stringify(record, null, 2) + "\n", { flag: "wx" });
   } finally {

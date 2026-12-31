@@ -8,12 +8,18 @@
         "dragTo": [],
         "measure": [],
         "turn": [],
-        "drop": []
+        "drop": [],
+        "projectionStock": [],
+        "projectionCopy": [],
+        "projectionFit": [],
+        "projectionOffsets": [],
+        "dragLinearBase": [],
+        "dragLinearDistances": []
       },
       "mutation": {
         "SetGesture": {
           "dragKeys": [
-            "a#0"
+            "copy:a#0"
           ],
           "dragFrom": [
             1,
@@ -30,12 +36,14 @@
             4
           ],
           "turn": [],
-          "drop": []
+          "drop": [],
+          "dragLinearBase": [],
+          "dragLinearDistances": []
         }
       },
       "after": {
         "dragKeys": [
-          "a#0"
+          "copy:a#0"
         ],
         "dragFrom": [
           1,
@@ -52,7 +60,13 @@
           4
         ],
         "turn": [],
-        "drop": []
+        "drop": [],
+        "projectionStock": [],
+        "projectionCopy": [],
+        "projectionFit": [],
+        "projectionOffsets": [],
+        "dragLinearBase": [],
+        "dragLinearDistances": []
       },
       "delta": [
         3,
@@ -68,12 +82,18 @@
         "dragTo": [],
         "measure": [],
         "turn": [],
-        "drop": []
+        "drop": [],
+        "projectionStock": [],
+        "projectionCopy": [],
+        "projectionFit": [],
+        "projectionOffsets": [],
+        "dragLinearBase": [],
+        "dragLinearDistances": []
       },
       "mutation": {
         "SetGesture": {
           "dragKeys": [
-            "a#0"
+            "copy:a#0"
           ],
           "dragFrom": [
             10,
@@ -88,12 +108,14 @@
             0,
             0
           ],
-          "drop": []
+          "drop": [],
+          "dragLinearBase": [],
+          "dragLinearDistances": []
         }
       },
       "after": {
         "dragKeys": [
-          "a#0"
+          "copy:a#0"
         ],
         "dragFrom": [
           10,
@@ -108,7 +130,13 @@
           0,
           0
         ],
-        "drop": []
+        "drop": [],
+        "projectionStock": [],
+        "projectionCopy": [],
+        "projectionFit": [],
+        "projectionOffsets": [],
+        "dragLinearBase": [],
+        "dragLinearDistances": []
       },
       "delta": null,
       "measured": null,
@@ -122,7 +150,13 @@
         "dragTo": [],
         "measure": [],
         "turn": [],
-        "drop": []
+        "drop": [],
+        "projectionStock": [],
+        "projectionCopy": [],
+        "projectionFit": [],
+        "projectionOffsets": [],
+        "dragLinearBase": [],
+        "dragLinearDistances": []
       },
       "mutation": {
         "SetGesture": {
@@ -134,7 +168,9 @@
           "drop": [
             12,
             7
-          ]
+          ],
+          "dragLinearBase": [],
+          "dragLinearDistances": []
         }
       },
       "after": {
@@ -146,10 +182,162 @@
         "drop": [
           12,
           7
-        ]
+        ],
+        "projectionStock": [],
+        "projectionCopy": [],
+        "projectionFit": [],
+        "projectionOffsets": [],
+        "dragLinearBase": [],
+        "dragLinearDistances": []
       },
       "delta": null,
       "measured": null
+    },
+    {
+      "id": "set-projection",
+      "before": {
+        "dragKeys": [],
+        "dragFrom": [],
+        "dragTo": [],
+        "measure": [],
+        "turn": [],
+        "drop": [],
+        "projectionStock": [],
+        "projectionCopy": [],
+        "projectionFit": [],
+        "projectionOffsets": [],
+        "dragLinearBase": [],
+        "dragLinearDistances": []
+      },
+      "mutation": {
+        "SetProjection": {
+          "projectionStock": [
+            "a",
+            "b",
+            "a"
+          ],
+          "projectionCopy": [
+            0,
+            0,
+            1
+          ],
+          "projectionOffsets": [0.0, 0.0, 106.0, 0.0, 172.0, 0.0],
+          "projectionFit": [
+            2.0,
+            -260.0,
+            50.0
+          ]
+        }
+      },
+      "after": {
+        "dragKeys": [],
+        "dragFrom": [],
+        "dragTo": [],
+        "measure": [],
+        "turn": [],
+        "drop": [],
+        "projectionStock": [
+          "a",
+          "b",
+          "a"
+        ],
+        "projectionCopy": [
+          0,
+          0,
+          1
+        ],
+        "projectionOffsets": [0.0, 0.0, 106.0, 0.0, 172.0, 0.0],
+        "projectionFit": [
+          2.0,
+          -260.0,
+          50.0
+        ],
+        "dragLinearBase": [],
+        "dragLinearDistances": []
+      },
+      "degrees": null
+    },
+    {
+      "id": "linear-grab",
+      "before": {
+        "dragKeys": [],
+        "dragFrom": [],
+        "dragTo": [],
+        "measure": [],
+        "turn": [],
+        "drop": [],
+        "projectionStock": [],
+        "projectionCopy": [],
+        "projectionFit": [],
+        "projectionOffsets": [],
+        "dragLinearBase": [],
+        "dragLinearDistances": []
+      },
+      "mutation": {
+        "SetGesture": {
+          "dragKeys": [
+            "linear:copy:beam#0"
+          ],
+          "dragFrom": [
+            1,
+            2
+          ],
+          "dragTo": [
+            4,
+            6
+          ],
+          "measure": [
+            0,
+            0,
+            3,
+            4
+          ],
+          "turn": [],
+          "drop": [],
+          "dragLinearBase": [
+            "authored linear plan"
+          ],
+          "dragLinearDistances": [
+            7.0
+          ]
+        }
+      },
+      "after": {
+        "dragKeys": [
+          "linear:copy:beam#0"
+        ],
+        "dragFrom": [
+          1,
+          2
+        ],
+        "dragTo": [
+          4,
+          6
+        ],
+        "measure": [
+          0,
+          0,
+          3,
+          4
+        ],
+        "turn": [],
+        "drop": [],
+        "projectionStock": [],
+        "projectionCopy": [],
+        "projectionFit": [],
+        "projectionOffsets": [],
+        "dragLinearBase": [
+          "authored linear plan"
+        ],
+        "dragLinearDistances": [
+          7.0
+        ]
+      },
+      "delta": [
+        3,
+        4
+      ],
+      "measured": 5
     }
   ]
 }

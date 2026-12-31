@@ -1,0 +1,16 @@
+{
+  "viewport": [40, 40],
+  "rect": [10, 10, 10, 10],
+  "shadow": [1, 0, 0, 1],
+  "sparseShadow": {
+    "viewport": [120, 40],
+    "offset": [60, 0],
+    "sample": [75, 15],
+    "bitmap": [71, 12]
+  },
+  "cases": [
+    {"name":"offscreen source with a visible shadow","offsets":[[60,0]],"camera":[-60,0],"sample":[15,15]},
+    {"name":"shadow cast into view from the right","offsets":[[-60,0]],"camera":[60,0],"sample":[15,15]},
+    {"name":"nested shadows add their reach","offsets":[[45,0],[35,0]],"camera":[-80,0],"sample":[15,15]}
+  ]
+}

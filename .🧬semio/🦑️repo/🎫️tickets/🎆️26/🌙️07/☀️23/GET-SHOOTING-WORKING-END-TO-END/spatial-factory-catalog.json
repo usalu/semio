@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "variants": [
+    "cad",
+    "shooting"
+  ],
+  "unrelated": "raster",
+  "id": "spatial-session",
+  "packageName": "@semio-tech/s-spatial-kernel-semio-session",
+  "sourceOwner": "✏️s/🔨️modules/🌐️spatial-kernel/⚙️engine/🧠️semio/🌊️session/📦️packages/🦀️rust",
+  "manifest": "✏️s/🔨️modules/🌐️spatial-kernel/⚙️engine/🧠️semio/🌊️session/🧩️component/📦️packages/🦀️rust/Cargo.toml",
+  "package": "semio-s-spatial-kernel-semio-session-component",
+  "base": "semio_session"
+}

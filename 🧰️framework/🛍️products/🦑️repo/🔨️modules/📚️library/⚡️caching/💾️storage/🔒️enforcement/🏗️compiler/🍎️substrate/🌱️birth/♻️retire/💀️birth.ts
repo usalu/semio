@@ -41,7 +41,7 @@ export const compilerLeftoverPortsV1=(declared:DeclaredCompilerImageGeometryV1):
  detach:detachCompilerImageV1,
  remove:rmdirSync,
  quarantine:quarantineOrphanedCompilerStoreV1,
- holders:(leaseDirectory,directory)=>compilerLeftoverHoldersV1(leaseDirectory,directory),
+ holders:(leaseDirectory,directory)=>{const census=compilerLeftoverHoldersV1(leaseDirectory,directory);return census.kind==="held"?census.holders:[];},
  pause:(milliseconds,control)=>sleep(milliseconds,undefined,{signal:control.signal}),
  now:Date.now
 });

@@ -11,5 +11,5 @@ where
     if super::diff::successor(payload, base).map_or(true, |next| next == *base) {
         return Ok(Vec::new());
     }
-    Ok(vec![ChangeRules { rules: base.rules }.into()])
+    Ok(vec![ChangeRules { edit: payload.edit.inverse() }.into()])
 }

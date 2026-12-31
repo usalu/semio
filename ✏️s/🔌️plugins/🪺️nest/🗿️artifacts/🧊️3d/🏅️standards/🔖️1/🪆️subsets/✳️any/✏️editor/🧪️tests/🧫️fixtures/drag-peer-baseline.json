@@ -1,0 +1,100 @@
+{
+  "baseline": [
+    {
+      "id": "p",
+      "copy": 0,
+      "target": "c",
+      "x": 0,
+      "pinned": false
+    }
+  ],
+  "selected": [
+    {
+      "id": "p",
+      "copy": 0
+    },
+    {
+      "id": "p",
+      "copy": 1
+    }
+  ],
+  "cases": [
+    {
+      "name": "unchanged",
+      "rows": [
+        {
+          "id": "p",
+          "copy": 0,
+          "target": "c",
+          "x": 0,
+          "pinned": false
+        }
+      ],
+      "accepted": true
+    },
+    {
+      "name": "pin",
+      "rows": [
+        {
+          "id": "p",
+          "copy": 0,
+          "target": "c",
+          "x": 0,
+          "pinned": true
+        }
+      ],
+      "accepted": true
+    },
+    {
+      "name": "pose",
+      "rows": [
+        {
+          "id": "p",
+          "copy": 0,
+          "target": "c",
+          "x": 1,
+          "pinned": false
+        }
+      ],
+      "accepted": false
+    },
+    {
+      "name": "target",
+      "rows": [
+        {
+          "id": "p",
+          "copy": 0,
+          "target": "d",
+          "x": 0,
+          "pinned": false
+        }
+      ],
+      "accepted": false
+    },
+    {
+      "name": "removed",
+      "rows": [],
+      "accepted": false
+    },
+    {
+      "name": "created",
+      "rows": [
+        {
+          "id": "p",
+          "copy": 0,
+          "target": "c",
+          "x": 0,
+          "pinned": false
+        },
+        {
+          "id": "p",
+          "copy": 1,
+          "target": "c",
+          "x": 0,
+          "pinned": false
+        }
+      ],
+      "accepted": false
+    }
+  ]
+}

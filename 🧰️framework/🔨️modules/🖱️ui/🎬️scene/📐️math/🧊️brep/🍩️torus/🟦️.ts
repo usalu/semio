@@ -1,4 +1,4 @@
-import type { Coordinates, Frame, SolidTopology } from "../../../../../🧊️3d/📐️brep/📸️representation/🕸️topology/🧬️schema/solid-exchange/topology.cjs";
+import type { Coordinates, Frame, SolidTopology } from "../../../../../🧊️3d/📐️brep/📸️representation/🕸️topology/🧬️schema/solid-exchange/topology.mjs";
 
 /** 🍩️ A complete outward-facing ring torus in its authored frame. */
 export interface TorusBand {

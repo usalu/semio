@@ -1,165 +1,45 @@
 //! ✅️ The independent exact check of a layout. It shares no geometry with the solver: its own
-//! flattening (ten times finer), its own transforms, segment tests, containment and rule tests, all
-//! pairs behind a plain box test.
+//! flattening (ten times finer), its own transforms, segment tests, containment and rule tests.
+//! Pair tests use a conservative sweep of independently computed bounds.
 
 use crate::layout::PlanarPlacement;
-use crate::problem::{Contour, Edge, PlanarPart, PlanarProblem, PlanarStock, Point, Rotation};
+use crate::problem::{Contour, PlanarPart, PlanarProblem, Point, Rotation};
+use semio_s_plugin_nest_foundation::violation_order::AuditOrdering;
 use semio_s_plugin_nest_foundation::{trig, InstanceId, StockId, Violation, ViolationKind};
+use std::borrow::Borrow;
 use std::collections::{BTreeMap, BTreeSet};
+use std::sync::Arc;
 use std::f64::consts::{PI, TAU};
 
-/// 🤏️ Rounding allowance on every distance.
-const EPSILON: f64 = 2e-8;
 /// 🪟️ How far material may stick out of a sheet (a tenth of a micrometre).
 const PLAY: f64 = 1e-4;
 
 type Ring = Vec<Point>;
+type Bounds = AuditBounds;
+type Region = AuditRegion;
 
-#[derive(Clone, Copy)]
-struct Bounds {
-    low: Point,
-    high: Point,
-}
+use semio_s_plugin_nest_geometry::audit::{AuditBorderTraversal, ConflictTraversal};
+#[cfg(test)]
+use semio_s_plugin_nest_geometry::audit::{crosses, distance_to_segment, EPSILON};
+pub use semio_s_plugin_nest_geometry::audit::{AuditBounds, AuditConflictCursor, AuditConflictResult, AuditGuillotineCursor, AuditGuillotineRetirement, AuditRegion, AuditSweepCursor, AuditSweepRetirement};
 
-impl Bounds {
-    fn of(rings: &[Ring]) -> Self {
-        let mut bounds = Self { low: [f64::INFINITY; 2], high: [f64::NEG_INFINITY; 2] };
-        for point in rings.iter().flatten() {
-            for axis in 0..2 {
-                bounds.low[axis] = bounds.low[axis].min(point[axis]);
-                bounds.high[axis] = bounds.high[axis].max(point[axis]);
-            }
-        }
-        bounds
-    }
-
-    fn apart(&self, other: &Self, gap: f64) -> bool {
-        (0..2).any(|axis| self.low[axis] > other.high[axis] + gap || other.low[axis] > self.high[axis] + gap)
-    }
+#[cfg(test)]
+fn sweep_candidates(bounds: &[Bounds], gap: f64, mut visit: impl FnMut(usize, usize)) {
+    let mut cursor = AuditSweepCursor::new(bounds.to_vec(), gap);
+    while !cursor.advance(usize::MAX, &mut visit).1 {}
 }
 
 /// 🔶️ Material bounded by rings (even-odd).
-struct Region {
-    rings: Vec<Ring>,
-    bounds: Bounds,
-    /// 📍️ Points strictly inside the material, used when boundaries merely touch.
-    probes: Vec<Point>,
-}
+#[cfg(test)]
+#[path = "🧪️tests/🔬️unit/🦀️.rs"]
+mod tests;
 
-fn edges(rings: &[Ring]) -> impl Iterator<Item = (Point, Point)> + '_ {
-    rings.iter().flat_map(|ring| (0..ring.len()).map(move |i| (ring[i], ring[(i + 1) % ring.len()])))
-}
-
-fn distance_to_segment(p: Point, a: Point, b: Point) -> f64 {
-    let along = [b[0] - a[0], b[1] - a[1]];
-    let squared = along[0] * along[0] + along[1] * along[1];
-    let t = if squared == 0.0 { 0.0 } else { (((p[0] - a[0]) * along[0] + (p[1] - a[1]) * along[1]) / squared).max(0.0).min(1.0) };
-    (p[0] - (a[0] + t * along[0])).hypot(p[1] - (a[1] + t * along[1]))
-}
-
-fn orientation(a: Point, b: Point, c: Point) -> f64 {
-    (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])
-}
-
-fn crosses(a: Point, b: Point, c: Point, d: Point) -> bool {
-    let strictly = |x: f64, y: f64| (x > 0.0 && y < 0.0) || (x < 0.0 && y > 0.0);
-    let along = |p: Point, q: Point, r: Point| orientation(p, q, r).abs() <= EPSILON * (q[0] - p[0]).hypot(q[1] - p[1]);
-    strictly(orientation(a, b, c), orientation(a, b, d)) && strictly(orientation(c, d, a), orientation(c, d, b)) && !along(a, b, c) && !along(a, b, d) && !along(c, d, a) && !along(c, d, b)
-}
-
-fn inside(rings: &[Ring], p: Point) -> bool {
-    edges(rings).filter(|(a, b)| (a[1] <= p[1] && p[1] < b[1]) || (b[1] <= p[1] && p[1] < a[1])).filter(|(a, b)| a[0] + (b[0] - a[0]) * (p[1] - a[1]) / (b[1] - a[1]) > p[0]).count() % 2 == 1
-}
-
-fn deep_inside(rings: &[Ring], p: Point) -> bool {
-    inside(rings, p) && edges(rings).all(|(a, b)| distance_to_segment(p, a, b) > EPSILON)
-}
-
-impl Region {
-    fn new(rings: Vec<Ring>) -> Self {
-        let bounds = Bounds::of(&rings);
-        let mut levels: Vec<f64> = rings.iter().flatten().map(|p| p[1]).collect();
-        levels.sort_by(f64::total_cmp);
-        levels.dedup_by(|a, b| (*a - *b).abs() < 1e-6);
-        let widest = levels.windows(2).max_by(|a, b| (a[1] - a[0]).total_cmp(&(b[1] - b[0])));
-        let mut probes = Vec::new();
-        if let Some(band) = widest {
-            let y = (band[0] + band[1]) * 0.5;
-            let mut hits: Vec<f64> = edges(&rings).filter(|(a, b)| (a[1] <= y && y < b[1]) || (b[1] <= y && y < a[1])).map(|(a, b)| a[0] + (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1])).collect();
-            hits.sort_by(f64::total_cmp);
-            probes.extend(hits.chunks_exact(2).map(|pair| [(pair[0] + pair[1]) * 0.5, y]));
-        }
-        probes.extend(edges(&rings).flat_map(|(a, b)| [a, [(a[0] + b[0]) * 0.5, (a[1] + b[1]) * 0.5]]));
-        Self { rings, bounds, probes }
-    }
-
-    /// 💥️ Whether the materials share area, or come closer than `gap` when it is positive.
-    fn conflicts(&self, other: &Self, gap: f64) -> Option<ViolationKind> {
-        if self.bounds.apart(&other.bounds, gap) {
-            return None;
-        }
-        let overlap = edges(&self.rings).any(|(a, b)| edges(&other.rings).any(|(c, d)| crosses(a, b, c, d)))
-            || self.probes.iter().any(|&p| deep_inside(&other.rings, p))
-            || other.probes.iter().any(|&p| deep_inside(&self.rings, p));
-        if overlap {
-            return Some(ViolationKind::Overlap);
-        }
-        let near = gap > 0.0
-            && edges(&self.rings).any(|(a, b)| {
-                edges(&other.rings).any(|(c, d)| distance_to_segment(a, c, d).min(distance_to_segment(b, c, d)).min(distance_to_segment(c, a, b)).min(distance_to_segment(d, a, b)) < gap - EPSILON)
-            });
-        near.then_some(ViolationKind::Spacing)
-    }
-}
-
-fn flatten(contour: &Contour, tolerance: f64) -> Ring {
-    let fine = tolerance / 10.0;
-    let mut ring = vec![contour.start];
-    let mut from = contour.start;
-    let pieces = |length: f64| ((length / fine.sqrt()).ceil() as usize).clamp(8, 2048);
-    for edge in &contour.edges {
-        match *edge {
-            Edge::Line { to } => ring.push(to),
-            Edge::Arc { to, bulge } if bulge != 0.0 => {
-                let chord = [to[0] - from[0], to[1] - from[1]];
-                let length = chord[0].hypot(chord[1]);
-                let half = 2.0 * trig::atan2(bulge, 1.0);
-                let (sine, cosine) = trig::sin_cos(half);
-                let radius = length / (2.0 * sine);
-                let centre = [(from[0] + to[0]) * 0.5 - chord[1] / length * radius * cosine, (from[1] + to[1]) * 0.5 + chord[0] / length * radius * cosine];
-                let count = pieces((radius * half).abs() * 2.0);
-                for i in 1..count {
-                    let (s, c) = trig::sin_cos(2.0 * half * i as f64 / count as f64);
-                    let spoke = [from[0] - centre[0], from[1] - centre[1]];
-                    ring.push([centre[0] + spoke[0] * c - spoke[1] * s, centre[1] + spoke[0] * s + spoke[1] * c]);
-                }
-                ring.push(to);
-            }
-            Edge::Arc { to, .. } => ring.push(to),
-            Edge::Quadratic { control, to } => {
-                let count = pieces((control[0] - from[0]).hypot(control[1] - from[1]) + (to[0] - control[0]).hypot(to[1] - control[1]));
-                for i in 1..=count {
-                    let t = i as f64 / count as f64;
-                    ring.push([0, 1].map(|k| (1.0 - t) * ((1.0 - t) * from[k] + t * control[k]) + t * ((1.0 - t) * control[k] + t * to[k])));
-                }
-            }
-            Edge::Cubic { first, second, to } => {
-                let count = pieces((first[0] - from[0]).hypot(first[1] - from[1]) + (second[0] - first[0]).hypot(second[1] - first[1]) + (to[0] - second[0]).hypot(to[1] - second[1]));
-                for i in 1..=count {
-                    let t = i as f64 / count as f64;
-                    let u = 1.0 - t;
-                    ring.push([0, 1].map(|k| u * u * u * from[k] + 3.0 * u * u * t * first[k] + 3.0 * u * t * t * second[k] + t * t * t * to[k]));
-                }
-            }
-        }
-        from = edge.to();
-    }
-    ring.dedup_by(|a, b| (a[0] - b[0]).abs() <= 1e-9 && (a[1] - b[1]).abs() <= 1e-9);
-    if ring.len() > 1 && (ring[0][0] - ring[ring.len() - 1][0]).abs() <= 1e-9 && (ring[0][1] - ring[ring.len() - 1][1]).abs() <= 1e-9 {
-        ring.pop();
-    }
-    ring
-}
+#[path = "🏗️preparation/🦀️.rs"]
+mod preparation;
+pub use preparation::{AuditorPreparation, AuditorPreparationRetirement};
+#[path = "🧹️retirement/🦀️.rs"]
+mod retirement;
+pub use retirement::{AuditPairRetirement, AuditPreparationRetirement, AuditPreparedRetirement};
 
 struct Sheet {
     outline: Ring,
@@ -187,6 +67,298 @@ pub struct Auditor {
     seats: BTreeMap<InstanceId, Seat>,
 }
 
+enum IndividualStage { Basic, Border, Holes, Defects, Zones, Done }
+
+struct IndividualAudit {
+    placement: PlanarPlacement,
+    stage: IndividualStage,
+    index: usize,
+    border: Option<AuditBorderTraversal>,
+    conflict: Option<ConflictTraversal>,
+    findings: Vec<ViolationKind>,
+}
+
+impl IndividualAudit {
+    fn new(placement: PlanarPlacement) -> Self {
+        Self { placement, stage: IndividualStage::Basic, index: 0, border: None, conflict: None, findings: Vec::new() }
+    }
+
+    fn advance(&mut self, auditor: &Auditor, region: &Region, budget: usize) -> (usize, bool) {
+        let mut spent = 0;
+        let part = &auditor.problem.parts[self.placement.instance.part as usize];
+        let stock = &auditor.problem.stock[self.placement.stock.stock as usize];
+        let sheet = &auditor.sheets[self.placement.stock.stock as usize];
+        let margins = stock.margins;
+        let widest = margins.left.max(margins.right).max(margins.bottom).max(margins.top);
+        while spent < budget && !matches!(self.stage, IndividualStage::Done) {
+            match self.stage {
+                IndividualStage::Basic => {
+                    self.findings.extend(auditor.alone_basics(&self.placement));
+                    self.stage = IndividualStage::Border;
+                }
+                IndividualStage::Border => {
+                    if let Some(bounds) = &sheet.rectangle {
+                        let low = [bounds.low[0] + margins.left, bounds.low[1] + margins.bottom];
+                        let high = [bounds.high[0] - margins.right, bounds.high[1] - margins.top];
+                        if (0..2).any(|k| region.bounds().low[k] < low[k] - PLAY || region.bounds().high[k] > high[k] + PLAY) { self.findings.push(ViolationKind::OutsideStock); }
+                        self.stage = IndividualStage::Holes;
+                    } else if let Some(border) = &mut self.border {
+                        let (_, result) = border.advance(region, &sheet.outline, 1);
+                        if let Some(outside) = result {
+                            if outside { self.findings.push(ViolationKind::OutsideStock); }
+                            self.border = None;
+                            self.stage = IndividualStage::Holes;
+                        }
+                    } else {
+                        self.border = Some(AuditBorderTraversal::new(widest, PLAY));
+                    }
+                }
+                IndividualStage::Holes | IndividualStage::Defects | IndividualStage::Zones => {
+                    if matches!(self.stage, IndividualStage::Zones) && part.minimum_grade.is_none() {
+                        self.stage = IndividualStage::Done;
+                        spent += 1;
+                        continue;
+                    }
+                    let (target, gap) = match self.stage {
+                        IndividualStage::Holes => (sheet.holes.get(self.index), widest),
+                        IndividualStage::Defects => (sheet.defects.get(self.index), 0.0),
+                        IndividualStage::Zones => (sheet.zones.get(self.index).and_then(|(grade, zone)| part.minimum_grade.filter(|least| grade < least).map(|_| zone)), 0.0),
+                        _ => unreachable!(),
+                    };
+                    let len = match self.stage { IndividualStage::Holes => sheet.holes.len(), IndividualStage::Defects => sheet.defects.len(), _ => sheet.zones.len() };
+                    if self.index == len {
+                        self.index = 0;
+                        self.stage = match self.stage { IndividualStage::Holes => IndividualStage::Defects, IndividualStage::Defects => IndividualStage::Zones, _ => IndividualStage::Done };
+                    } else if let Some(target) = target {
+                        if let Some(conflict) = &mut self.conflict {
+                            let (_, result) = conflict.advance(region, target, 1);
+                            if result != AuditConflictResult::Pending {
+                                self.conflict = None;
+                                if matches!(result, AuditConflictResult::Conflict(_)) {
+                                    self.findings.push(if matches!(self.stage, IndividualStage::Zones) { ViolationKind::QualityZone } else { ViolationKind::Defect });
+                                    self.index = 0;
+                                    self.stage = if matches!(self.stage, IndividualStage::Zones) { IndividualStage::Done } else { IndividualStage::Zones };
+                                } else { self.index += 1; }
+                            }
+                        } else { self.conflict = Some(ConflictTraversal::new(gap)); }
+                    } else { self.index += 1; }
+                }
+                IndividualStage::Done => unreachable!(),
+            }
+            spent += 1;
+        }
+        (spent, matches!(self.stage, IndividualStage::Done))
+    }
+}
+
+/// 🌱️ Retained preparation of individual placements for a full layout check.
+pub struct AuditPreparation<A, I: Iterator<Item = PlanarPlacement>> {
+    auditor: A,
+    layout: I,
+    seats: BTreeMap<InstanceId, Seat>,
+    current: Option<(Region, IndividualAudit)>,
+    violations: Vec<Violation>,
+    processed: usize,
+    done: bool,
+}
+
+/// 📋️ Individual checks and seats prepared for the remaining whole-layout audit.
+pub struct AuditPrepared<A> {
+    auditor: A,
+    seats: BTreeMap<InstanceId, Seat>,
+    violations: Vec<Violation>,
+}
+
+struct AuditSheet {
+    stock: StockId,
+    rows: Vec<usize>,
+    bounds: Vec<Bounds>,
+    cursor: Option<AuditSweepCursor>,
+    swept: bool,
+    cut_bounds: Vec<Bounds>,
+    cut_instances: Vec<InstanceId>,
+    cut: Option<AuditGuillotineCursor>,
+    cut_done: bool,
+}
+
+struct AuditGroup {
+    sheets: BTreeSet<StockId>,
+    count: usize,
+    instances: Vec<InstanceId>,
+}
+
+/// 🌐️ Retained stock partition, broad-phase sweep and exact pair checks for prepared seats.
+pub struct AuditPairPreparation<A> {
+    auditor: A,
+    pending: BTreeMap<InstanceId, Seat>,
+    seats: Vec<Seat>,
+    groups: BTreeMap<u32, (BTreeSet<StockId>, Vec<InstanceId>)>,
+    group: Option<AuditGroup>,
+    sheets: BTreeMap<StockId, Vec<usize>>,
+    sheet: Option<AuditSheet>,
+    pair: Option<(usize, usize, ConflictTraversal)>,
+    violations: Vec<Violation>,
+    gap: f64,
+    ordering: Option<AuditOrdering>,
+    done: bool,
+    result_taken: bool,
+}
+
+impl<A: Borrow<Auditor>, I: Iterator<Item = PlanarPlacement>> AuditPreparation<A, I> {
+    fn new(auditor: A, layout: I) -> Self {
+        Self { auditor, layout, seats: BTreeMap::new(), current: None, violations: Vec::new(), processed: 0, done: false }
+    }
+
+    /// 📊️ Number of input placements examined, including refused or duplicate rows.
+    pub fn processed(&self) -> usize { self.processed }
+
+    /// 🚨️ Completed individual violations; the current seat and global checks may still be pending.
+    pub fn violations(&self) -> &[Violation] { &self.violations }
+
+    /// ⏱️ Advances at most `budget` seat, border or obstacle units. Seat geometry creation is synchronous.
+    pub fn advance(&mut self, budget: usize) -> (usize, bool) {
+        let mut spent = 0;
+        while spent < budget && !self.done {
+            if let Some((region, individual)) = &mut self.current {
+                let (_, done) = individual.advance(self.auditor.borrow(), region, 1);
+                if done {
+                    let (region, individual) = self.current.take().unwrap();
+                    self.violations.extend(individual.findings.into_iter().map(|kind| Auditor::violation(kind, &individual.placement)));
+                    self.seats.insert(individual.placement.instance, Seat { placement: individual.placement, region });
+                }
+                spent += 1;
+                continue;
+            }
+            let Some(placement) = self.layout.next() else { self.done = true; break; };
+            spent += 1;
+            self.processed += 1;
+            if let Some(kind) = self.auditor.borrow().known(&placement) {
+                self.violations.push(Auditor::violation(kind, &placement));
+                continue;
+            }
+            if self.seats.contains_key(&placement.instance) {
+                self.violations.push(Auditor::violation(ViolationKind::Duplicate, &placement));
+                continue;
+            }
+            let region = self.auditor.borrow().place(&placement);
+            self.current = Some((region, IndividualAudit::new(placement)));
+        }
+        (spent, self.done)
+    }
+
+    /// 📤️ Transfers completed seats to the remaining check, or returns this preparation if unfinished.
+    pub fn into_prepared(self) -> Result<AuditPrepared<A>, Self> {
+        if !self.done { return Err(self); }
+        Ok(AuditPrepared { auditor: self.auditor, seats: self.seats, violations: self.violations })
+    }
+}
+
+impl<A: Borrow<Auditor>> AuditPrepared<A> {
+    /// 🌱️ Starts retained stock partitioning and pair traversal.
+    pub fn into_pairs(self) -> AuditPairPreparation<A> {
+        let gap = self.auditor.borrow().maximum_gap();
+        AuditPairPreparation { auditor: self.auditor, pending: self.seats, seats: Vec::new(), groups: BTreeMap::new(), group: None, sheets: BTreeMap::new(), sheet: None, pair: None, violations: self.violations, gap, ordering: None, done: false, result_taken: false }
+    }
+
+    /// ✅️ Runs the remaining pair and global checks and orders the complete violations synchronously.
+    pub fn finish(self) -> Vec<Violation> {
+        let mut pairs = self.into_pairs();
+        while !pairs.advance(usize::MAX).1 {}
+        pairs.into_violations().ok().unwrap()
+    }
+}
+
+impl<A: Borrow<Auditor>> AuditPairPreparation<A> {
+    /// 🚨️ Violations found so far; a partial traversal is not a complete audit.
+    pub fn violations(&self) -> &[Violation] { &self.violations }
+
+    /// ⏱️ Advances stock partitioning, sweep or pair checks by at most `budget` logical units.
+    /// Sweep sorting, indexed-edge searches and individual geometry predicates remain synchronous.
+    pub fn advance(&mut self, budget: usize) -> (usize, bool) {
+        let mut spent = 0;
+        while spent < budget && !self.done {
+            if let Some((a, b, traversal)) = &mut self.pair {
+                let first = &self.seats[*a];
+                let second = &self.seats[*b];
+                let (used, result) = traversal.advance(&first.region, &second.region, 1);
+                if result != AuditConflictResult::Pending {
+                    if let AuditConflictResult::Conflict(kind) = result {
+                        let mut instances = vec![first.placement.instance, second.placement.instance];
+                        instances.sort_unstable();
+                        self.violations.push(Violation { kind, instances, stock: Some(first.placement.stock) });
+                    }
+                    self.pair = None;
+                }
+                if used == 0 { continue; }
+            } else if let Some((id, seat)) = self.pending.pop_first() {
+                self.sheets.entry(seat.placement.stock).or_default().push(self.seats.len());
+                if let Some(group) = self.auditor.borrow().problem.parts[id.part as usize].group {
+                    let entry = self.groups.entry(group).or_default();
+                    entry.0.insert(seat.placement.stock);
+                    entry.1.push(id);
+                }
+                self.seats.push(seat);
+            } else if let Some(group) = &mut self.group {
+                if group.sheets.pop_first().is_some() {
+                    group.count += 1;
+                } else {
+                    let group = self.group.take().unwrap();
+                    if group.count > 1 { self.violations.push(Violation { kind: ViolationKind::Group, instances: group.instances, stock: None }); }
+                }
+            } else if let Some((_, (sheets, instances))) = self.groups.pop_first() {
+                self.group = Some(AuditGroup { sheets, count: 0, instances });
+            } else if let Some(sheet) = self.sheet.as_mut() {
+                if sheet.cursor.is_none() && sheet.bounds.len() < sheet.rows.len() {
+                    sheet.bounds.push(self.seats[sheet.rows[sheet.bounds.len()]].region.bounds());
+                } else if sheet.cursor.is_none() {
+                    sheet.cursor = Some(AuditSweepCursor::new(std::mem::take(&mut sheet.bounds), self.gap));
+                } else if !sheet.swept {
+                    let rows = &sheet.rows;
+                    let mut candidate = None;
+                    let (used, done) = sheet.cursor.as_mut().unwrap().advance(1, |a, b| candidate = Some((rows[a], rows[b])));
+                    sheet.swept = done;
+                    if let Some((a, b)) = candidate {
+                        let gap = self.auditor.borrow().gap(self.seats[a].placement.instance.part as usize, self.seats[b].placement.instance.part as usize);
+                        self.pair = Some((a, b, ConflictTraversal::new(gap)));
+                    }
+                    if used == 0 { continue; }
+                } else if self.auditor.borrow().problem.rules.guillotine && !sheet.cut_done {
+                    if sheet.cut_bounds.len() < sheet.rows.len() && sheet.cut.is_none() {
+                        let seat = &self.seats[sheet.rows[sheet.cut_bounds.len()]];
+                        sheet.cut_bounds.push(seat.region.bounds());
+                        sheet.cut_instances.push(seat.placement.instance);
+                    } else if sheet.cut.is_none() {
+                        sheet.cut = Some(AuditGuillotineCursor::new(std::mem::take(&mut sheet.cut_bounds)));
+                    } else {
+                        let (used, result) = sheet.cut.as_mut().unwrap().advance(1);
+                        if let Some(cuttable) = result {
+                            if !cuttable { self.violations.push(Violation { kind: ViolationKind::Guillotine, instances: std::mem::take(&mut sheet.cut_instances), stock: Some(sheet.stock) }); }
+                            sheet.cut_done = true;
+                        }
+                        if used == 0 { continue; }
+                    }
+                } else {
+                    self.sheet = None;
+                }
+            } else if let Some((stock, rows)) = self.sheets.pop_first() {
+                self.sheet = Some(AuditSheet { stock, rows, bounds: Vec::new(), cursor: None, swept: false, cut_bounds: Vec::new(), cut_instances: Vec::new(), cut: None, cut_done: false });
+            } else if let Some(ordering) = &mut self.ordering {
+                self.done = ordering.step(&mut self.violations);
+            } else {
+                self.ordering = Some(AuditOrdering::new());
+            }
+            spent += 1;
+        }
+        (spent, self.done)
+    }
+
+    /// 📤️ Returns complete ordered violations, or the unfinished or already handed-off traversal intact.
+    pub fn into_violations(self) -> Result<Vec<Violation>, Self> {
+        if !self.done || self.result_taken { return Err(self); }
+        Ok(self.violations)
+    }
+}
+
 fn same_angle(a: f64, b: f64, period: f64) -> bool {
     let off = (a - b).rem_euclid(period);
     off < 1e-6 || period - off < 1e-6
@@ -202,30 +374,21 @@ fn turns(part: &PlanarPart, angle: f64) -> bool {
 }
 
 impl Auditor {
+    /// 🌱️ Starts retained individual checks without copying the input iterator.
+    pub fn prepare_check<I: Iterator<Item = PlanarPlacement>>(&self, layout: I) -> AuditPreparation<&Self, I> {
+        AuditPreparation::new(self, layout)
+    }
+
+    /// 🧳️ Retains the exact auditor with the work, independently of the caller's lifetime.
+    pub fn prepare_owned_check<I: Iterator<Item = PlanarPlacement>>(self: Arc<Self>, layout: I) -> AuditPreparation<Arc<Self>, I> {
+        AuditPreparation::new(self, layout)
+    }
+
     /// 🏗️ Prepares the outlines; assumes a problem the engine accepted.
     pub fn new(problem: &PlanarProblem) -> Self {
-        let tolerance = problem.rules.tolerance.max(1e-4);
-        let ring = |contour: &Contour| flatten(contour, tolerance);
-        let shapes = problem
-            .parts
-            .iter()
-            .map(|part| {
-                let holes: &[Contour] = if problem.rules.part_in_hole { &part.holes } else { &[] };
-                Shape { rings: std::iter::once(&part.outline).chain(holes).map(ring).collect() }
-            })
-            .collect();
-        let sheets = problem
-            .stock
-            .iter()
-            .map(|stock: &PlanarStock| {
-                let outline = ring(&stock.outline);
-                let bounds = Bounds::of(std::slice::from_ref(&outline));
-                let boxed = outline.len() == 4 && outline.iter().all(|p| (p[0] == bounds.low[0] || p[0] == bounds.high[0]) && (p[1] == bounds.low[1] || p[1] == bounds.high[1]));
-                let region = |contour: &Contour| Region::new(vec![ring(contour)]);
-                Sheet { rectangle: boxed.then_some(bounds), holes: stock.holes.iter().map(region).collect(), defects: stock.defects.iter().map(region).collect(), zones: stock.zones.iter().map(|z| (z.grade, region(&z.contour))).collect(), outline }
-            })
-            .collect();
-        Self { problem: problem.clone(), shapes, sheets, seats: BTreeMap::new() }
+        let mut preparation = AuditorPreparation::new(problem.clone());
+        while !preparation.advance(usize::MAX).1 {}
+        preparation.into_auditor().ok().unwrap()
     }
 
     fn place(&self, placement: &PlanarPlacement) -> Region {
@@ -242,7 +405,13 @@ impl Auditor {
             return Some(ViolationKind::UnknownInstance);
         }
         let StockId { stock, copy } = placement.stock;
-        self.problem.stock.get(stock as usize).is_none_or(|s| s.quantity.is_some_and(|q| copy >= q)).then_some(ViolationKind::UnknownStock)
+        if self.problem.stock.get(stock as usize).is_none_or(|s| s.quantity.is_some_and(|q| copy >= q)) {
+            return Some(ViolationKind::UnknownStock);
+        }
+        if !placement.pose.x.is_finite() || !placement.pose.y.is_finite() {
+            return Some(ViolationKind::OutsideStock);
+        }
+        (!placement.pose.angle.is_finite()).then_some(ViolationKind::Rotation)
     }
 
     /// 📏️ Least distance between two parts.
@@ -252,14 +421,18 @@ impl Auditor {
         rules.kerf + spacing
     }
 
-    /// 🔍️ Rules that concern one placement and its sheet.
-    fn alone(&self, placement: &PlanarPlacement, region: &Region) -> Vec<ViolationKind> {
+    fn maximum_gap(&self) -> f64 {
+        let rules = &self.problem.rules;
+        let spacing = if rules.common_line { 0.0 } else { self.problem.parts.iter().map(|part| part.spacing).fold(rules.spacing, f64::max) };
+        rules.kerf + spacing
+    }
+
+    fn alone_basics(&self, placement: &PlanarPlacement) -> Vec<ViolationKind> {
         let mut found = Vec::new();
         let part = &self.problem.parts[placement.instance.part as usize];
         let stock = &self.problem.stock[placement.stock.stock as usize];
-        let sheet = &self.sheets[placement.stock.stock as usize];
         let pose = placement.pose;
-        if !part.allowed_stock.is_empty() && !part.allowed_stock.contains(&placement.stock.stock) {
+        if !part.allows_stock(placement.stock.stock) {
             found.push(ViolationKind::StockNotAllowed);
         }
         let material = part.material.is_some() && stock.material.is_some() && part.material != stock.material;
@@ -278,31 +451,14 @@ impl Auditor {
                 found.push(ViolationKind::Grain);
             }
         }
-        let margins = stock.margins;
-        let widest = margins.left.max(margins.right).max(margins.bottom).max(margins.top);
-        let outside = match &sheet.rectangle {
-            Some(bounds) => {
-                let low = [bounds.low[0] + margins.left, bounds.low[1] + margins.bottom];
-                let high = [bounds.high[0] - margins.right, bounds.high[1] - margins.top];
-                (0..2).any(|k| region.bounds.low[k] < low[k] - PLAY || region.bounds.high[k] > high[k] + PLAY)
-            }
-            None => {
-                let border = std::slice::from_ref(&sheet.outline);
-                edges(&region.rings).any(|(a, b)| edges(border).any(|(c, d)| crosses(a, b, c, d)))
-                    || region.probes.iter().any(|&p| !inside(border, p) && edges(border).all(|(a, b)| distance_to_segment(p, a, b) > PLAY))
-                    || (widest > 0.0 && edges(&region.rings).any(|(a, b)| edges(border).any(|(c, d)| distance_to_segment(a, c, d).min(distance_to_segment(c, a, b)) < widest - PLAY)))
-            }
-        };
-        if outside {
-            found.push(ViolationKind::OutsideStock);
-        }
-        if sheet.holes.iter().any(|hole| region.conflicts(hole, widest).is_some()) || sheet.defects.iter().any(|defect| region.conflicts(defect, 0.0).is_some()) {
-            found.push(ViolationKind::Defect);
-        }
-        if part.minimum_grade.is_some_and(|least| sheet.zones.iter().any(|(grade, zone)| *grade < least && region.conflicts(zone, 0.0).is_some())) {
-            found.push(ViolationKind::QualityZone);
-        }
         found
+    }
+
+    /// 🔍️ Rules that concern one placement and its sheet.
+    fn alone(&self, placement: &PlanarPlacement, region: &Region) -> Vec<ViolationKind> {
+        let mut individual = IndividualAudit::new(*placement);
+        while !individual.advance(self, region, usize::MAX).1 {}
+        individual.findings
     }
 
     fn violation(kind: ViolationKind, placement: &PlanarPlacement) -> Violation {
@@ -321,44 +477,9 @@ impl Auditor {
 
     /// ✅️ Every rule the whole layout breaks; empty means it may be cut.
     pub fn check(&self, layout: &[PlanarPlacement]) -> Vec<Violation> {
-        let mut out = Vec::new();
-        let mut seats: BTreeMap<InstanceId, Seat> = BTreeMap::new();
-        for placement in layout {
-            if let Some(kind) = self.known(placement) {
-                out.push(Self::violation(kind, placement));
-                continue;
-            }
-            if seats.contains_key(&placement.instance) {
-                out.push(Self::violation(ViolationKind::Duplicate, placement));
-                continue;
-            }
-            let region = self.place(placement);
-            out.extend(self.alone(placement, &region).into_iter().map(|kind| Self::violation(kind, placement)));
-            out.extend(seats.values().filter_map(|seat| self.pair(placement, &region, seat)));
-            seats.insert(placement.instance, Seat { placement: *placement, region });
-        }
-        let mut groups: BTreeMap<u32, (BTreeSet<StockId>, Vec<InstanceId>)> = BTreeMap::new();
-        for seat in seats.values() {
-            if let Some(group) = self.problem.parts[seat.placement.instance.part as usize].group {
-                let entry = groups.entry(group).or_default();
-                entry.0.insert(seat.placement.stock);
-                entry.1.push(seat.placement.instance);
-            }
-        }
-        out.extend(groups.into_values().filter(|(sheets, _)| sheets.len() > 1).map(|(_, instances)| Violation { kind: ViolationKind::Group, instances, stock: None }));
-        if self.problem.rules.guillotine {
-            let mut sheets: BTreeMap<StockId, Vec<(InstanceId, Bounds)>> = BTreeMap::new();
-            for seat in seats.values() {
-                sheets.entry(seat.placement.stock).or_default().push((seat.placement.instance, seat.region.bounds));
-            }
-            for (stock, boxes) in sheets {
-                if !cuttable(&boxes.iter().map(|(_, b)| *b).collect::<Vec<_>>()) {
-                    out.push(Violation { kind: ViolationKind::Guillotine, instances: boxes.iter().map(|(i, _)| *i).collect(), stock: Some(stock) });
-                }
-            }
-        }
-        out.sort_by(|a, b| a.kind.cmp(&b.kind).then_with(|| a.instances.cmp(&b.instances)));
-        out
+        let mut preparation = self.prepare_check(layout.iter().copied());
+        while !preparation.advance(usize::MAX).1 {}
+        preparation.into_prepared().ok().unwrap().finish()
     }
 
     /// 🚨️ Free placements of `layout` that break a rule, checking only those new or moved since the last
@@ -385,8 +506,7 @@ impl Auditor {
     }
 }
 
-/// 🪚️ Whether full straight cuts can separate the boxes: some cut line along a box edge must cross no
-/// box and leave fewer on each side.
+#[cfg(test)]
 fn cuttable(boxes: &[Bounds]) -> bool {
     if boxes.len() < 2 {
         return true;

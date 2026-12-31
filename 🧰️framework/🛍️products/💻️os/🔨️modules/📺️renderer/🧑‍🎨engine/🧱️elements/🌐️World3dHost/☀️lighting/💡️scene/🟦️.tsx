@@ -1,10 +1,13 @@
 /** 💡️ The lights and the shadow-catching ground of a world canvas; while `frozen` (the camera moves) the shadow map stays as it is, since only the view changes. */
 import { useLayoutEffect, useMemo, useRef } from "../../../⚛️react-port/🟦️.ts";
 import { useThree } from "../../🎨️mesh-render/🟦️.tsx";
+import { WorldHeadlight } from "../../🔦️headlight/🎥️.tsx";
 import type { WorldBoundsV1 } from "../../🔍️view-fit/🟦️.ts";
 import { applyWorld3dShadowFrustumV1, world3dGroundDatumV1, world3dShadowFrustumV1, type World3dLightRigV1, type World3dShadowLightV1 } from "../🟦️.ts";
 
 const noRaycast = () => null;
+/** 🔦️ The camera-following light of a sunless world, small enough that no face passes its albedo. */
+const HEADLIGHT_SHARE = 0.09;
 const UNIT_BOUNDS: WorldBoundsV1 = [[-1, -1, -1], [1, 1, 1]];
 
 export function World3dLightingV1({ rig, bounds, shadows, mapSize, frozen }: {
@@ -39,6 +42,7 @@ export function World3dLightingV1({ rig, bounds, shadows, mapSize, frozen }: {
       {rig.fills.map((light, at) => (
         <directionalLight key={at} color={light.color} intensity={light.intensity} position={light.direction} />
       ))}
+      {rig.fills.length > 0 ? <WorldHeadlight intensity={HEADLIGHT_SHARE * Math.PI} /> : null}
       {cast && frustum ? (
         <mesh name="world3d-shadow-catcher" position={frustum.ground.center} receiveShadow raycast={noRaycast} userData={{ world3dShadowCatcher: true }}>
           <planeGeometry args={frustum.ground.size} />

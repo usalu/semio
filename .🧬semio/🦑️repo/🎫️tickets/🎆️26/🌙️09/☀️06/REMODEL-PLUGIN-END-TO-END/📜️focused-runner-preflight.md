@@ -1,0 +1,5 @@
+# Focused browser runner preflight
+
+One actionable conditional false rejection exists in the Editor journey. `📜️shot-workspace.mjs` takes the entire second gallery button's `innerText` as `cameraLabel` and expects it inside the Model camera note. The authored gallery button renders both the photo label and an optional badge, while the Model's `camera_note` uses only the source filename. A successfully recovered photo marked blurred or otherwise badged therefore has a gallery text different from the correct Model note. Use the card's explicit filename label rather than its complete text when matching the Model note, preserving the selected-card check.
+
+The focused roster's labels match the corresponding exclusive branches, and the fresh archive hash is bound into the estimate, walk, Editor and cold Viewer reports. Pagination imports its own 26 pictures. The inspected gallery, pose, estimate, layer and Viewer labels match the live authored source. The controlled single-stream solver uses stream ordinal zero and frame identity for its camera ids. These are source observations only; no browser, candidate rendering, timing, or build was exercised.

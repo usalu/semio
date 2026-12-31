@@ -215,7 +215,7 @@ export class SharedCommandExitV1 extends Error{
 }
 
 /** 🛫️ Uses a short host reservation for the working-directory fingerprint before submitting the exact single-flight key. A nested request reuses its scheduler job. */
-export async function runSingleFlightCommandV1(options:Readonly<{args:readonly string[];cwd:string;environment:NodeJS.ProcessEnv;write:(line:string)=>void;run:(context:InvocationWorkContextV1)=>Promise<number>;signal?:AbortSignal;onAttached?:()=>void;store?:SchedulerStoreV1;estimate?:JobRequestV1["estimate"];fingerprint?:typeof commandFingerprintV1;fingerprintCapacity?:typeof import("../../🌡️host-capacity/🟦️.ts").withCommandFingerprintCapacityV1}>):Promise<number>{
+export async function runSingleFlightCommandV1(options:Readonly<{args:readonly string[];cwd:string;environment:NodeJS.ProcessEnv;write:(line:string)=>void;run:(context:InvocationWorkContextV1)=>Promise<number>;signal?:AbortSignal;onAttached?:()=>void;store?:SchedulerStoreV1;estimate?:JobRequestV1["estimate"];joinable?:boolean;fingerprint?:typeof commandFingerprintV1;fingerprintCapacity?:typeof import("../../🌡️host-capacity/🟦️.ts").withCommandFingerprintCapacityV1}>):Promise<number>{
  const {args,cwd,environment,write,signal}=options;
  if(signal?.aborted)return 130;
  try{
@@ -224,9 +224,9 @@ export async function runSingleFlightCommandV1(options:Readonly<{args:readonly s
   const policy=options.store?.policy??SCHEDULER_POLICY_V1,asked=explicitCapacityMemoryV1(args)??options.estimate?.floorMegabytes;
   const megabytes=Math.min(policy.fingerprintMegabytes,Math.max(1,asked??policy.fingerprintMegabytes));
   const fingerprintEntries=Math.max(1,Math.floor(policy.fingerprintEntries*megabytes/policy.fingerprintMegabytes));
-  const admit=options.fingerprintCapacity??(await import("../../🌡️host-capacity/🟦️.ts")).withCommandFingerprintCapacityV1;
-  const observed=await admit({environment,megabytes,write,...signal?{signal}:{}},
+  const observe=async():Promise<string|undefined>=>(options.fingerprintCapacity??(await import("../../🌡️host-capacity/🟦️.ts")).withCommandFingerprintCapacityV1)({environment,megabytes,write,...signal?{signal}:{}},
    admitted=> (options.fingerprint??commandFingerprintV1)(cwd,{...policy,fingerprintEntries},admitted));
+  const observed=options.joinable===false?"private:"+randomUUID():await observe();
   if(signal?.aborted)return 130;
   const fingerprint=observed??"unresolved:"+randomUUID();
   const outcome=await runScheduledInvocationV1({args,fingerprint,workspace:cwd,environment,write,...options.store?{store:options.store}:{},

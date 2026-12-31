@@ -1,6 +1,20 @@
 use super::*;
 use semio_s_artifact_remodel_remodeling_editor_kit::editor::remodeling::motion_paths::MotionPaths;
 
+/// 📷️ The camera of the current frame is marked only while the cameras are shown.
+#[test]
+fn the_current_camera_is_marked_with_the_cameras_layer_only() {
+    use semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::{CameraCapture, CameraPosePreview, CameraTrajectory, FrameRef, MediaStream};
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../🏗️run-view/🧫️fixtures/🔣️.json")).expect("fixture");
+    let mut scene = RemodelingSnapshot::default();
+    scene.streams = vec![MediaStream { id: "left".into(), frames: vec![FrameRef { asset_id: "photo".into(), ..Default::default() }], ..Default::default() }];
+    scene.results.trajectory = Some(CameraTrajectory { poses: vec![CameraPosePreview { camera_id: "cam-0".into(), capture: Some(CameraCapture { stream_id: "left".into(), frame_index: 0, asset_id: "photo".into() }), ..Default::default() }] });
+    for case in fixture["marker"].as_array().expect("marker") {
+        let layers = point_layers(&scene, Some("left"), 0, case["camerasShown"].as_bool().expect("shown"));
+        assert_eq!(layers.iter().any(|layer| layer.contains("remodeling-current-camera")), case["drawn"].as_bool().expect("drawn"), "{case}");
+    }
+}
+
 /// 🛤️ A path is dotted up to the cursor, breaks where a sample has no position and marks where the point is now.
 #[test]
 fn a_path_is_drawn_up_to_the_cursor_and_breaks_where_the_position_is_unknown() {

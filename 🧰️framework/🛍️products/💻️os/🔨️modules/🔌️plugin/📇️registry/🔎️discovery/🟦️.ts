@@ -396,7 +396,18 @@ export function generatePluginRegistry(repoRoot = findWorkspaceRoot(), options: 
 export function generatePluginRegistryReport(repoRoot = findWorkspaceRoot(), options: GeneratePluginRegistryOptions = {}): PluginRegistryReportV1 {
   const filterPlaygroundPlugin = options.filterPlaygroundPlugin;
   const filterIds = filterPlaygroundPlugin && !isHostPluginFilter(filterPlaygroundPlugin) ? resolveRegistryPluginIdsForFilter(filterPlaygroundPlugin) : undefined;
-  const manifestPaths = filterIds ? findPluginCargoPathsForIds(repoRoot, filterIds) : findPluginCargoFiles(repoRoot, options.packages ?? (options.view ? discoverCatalogPackages(repoRoot, TAXONOMY, options.view) : undefined), options.view);
+  const candidates = filterIds ? findPluginCargoPathsForIds(repoRoot, filterIds) : findPluginCargoFiles(repoRoot, options.packages ?? (options.view ? discoverCatalogPackages(repoRoot, TAXONOMY, options.view) : undefined), options.view);
+  const selected = options.selectedPluginIds && new Set(options.selectedPluginIds);
+  if (selected && selected.size !== options.selectedPluginIds?.length) throw new Error("Unique selected catalog owners required");
+  const found = new Set<string>();
+  const manifestPaths = selected ? candidates.filter(path => {
+    const { pluginId } = parseComponentSourceOwnerV1(path, repoRoot, options.view);
+    if (!selected.has(pluginId)) return false;
+    if (found.has(pluginId)) throw new Error(`Multiple authored catalog owners for ${pluginId}`);
+    found.add(pluginId);
+    return true;
+  }) : candidates;
+  if (selected && found.size !== selected.size) throw new Error("Every selected catalog owner must exist");
   const admitted: DeployedRegistryEntryV1[] = [];
   const diagnostics: RegistryChannelDiagnosticV1[] = [];
   for (const path of manifestPaths) {
@@ -500,6 +511,7 @@ export function parseSemioDependsOnIds(semioText: string, ownId: string, manifes
 
 export type GeneratePluginRegistryOptions = {
   readonly filterPlaygroundPlugin?: string;
+  readonly selectedPluginIds?: readonly string[];
   readonly packages?: readonly DiscoveredPackage[];
   readonly view?: RegistryCatalogInputView;
   /** 🕰️ `exclude` (dev `generate` only) withholds stale-channel plugins with a diagnostic; every release gate keeps the refusing default. */

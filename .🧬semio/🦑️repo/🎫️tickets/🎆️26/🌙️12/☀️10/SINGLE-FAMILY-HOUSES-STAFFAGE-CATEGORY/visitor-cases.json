@@ -1,0 +1,14 @@
+[
+  ["walk","cold",null,false,"scarf","scarf-tail","beanie"],
+  ["garden","mild",null,false,"garden","spout","rose"],
+  ["harvest","mild",null,false,"harvest","apple-0","apple-2"],
+  ["rain","wet",null,true,"umbrella","shaft","grip"],
+  ["rain","wet",null,false,"hood","visor","boot-left"],
+  ["rest","summer",null,false,"sunhat","brim","bottle"],
+  ["snow","snow",null,false,"pompom","scarf","boot-right"],
+  ["indoor","mild",null,false,"book-left","book-right"],
+  ["play","summer",null,false,"disc"],
+  ["play","summer","football",false,"football"],
+  ["play","mild","basketball",false,"basketball"],
+  ["play","summer","badminton",false,"shuttle","racket","rim-0"]
+]

@@ -1,14 +1,9 @@
 {
   "ChangeRules": {
-    "rules": {
-      "spacing": 2.0,
-      "kerf": 0.2,
-      "objective": "MinimiseExtent",
-      "partInHole": true,
-      "commonLine": false,
-      "guillotine": false,
-      "startCorner": "BottomLeft",
-      "seed": 7
+    "edit": {
+      "kind": "spacing",
+      "expected": 2.0,
+      "replacement": 2.0
     }
   }
 }

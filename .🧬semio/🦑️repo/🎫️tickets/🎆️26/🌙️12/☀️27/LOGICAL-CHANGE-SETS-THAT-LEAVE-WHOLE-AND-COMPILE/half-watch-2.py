@@ -7,6 +7,9 @@ source=open(HERE+"/half-sets.py",encoding="utf8").read().rsplit("\nmain()",1)[0]
 ROOT,STORE,names,blob,SKIP=(half[k] for k in("ROOT","STORE","names","blob","SKIP"))
 SOURCE=re.compile(r"(\.(ts|tsx|mts|mjs|js|rs)|(^|/)Cargo\.toml)$");HOLDS=os.path.expanduser("~/.local/share/semio/code-holds.txt")
 offsets,watched,due={},{},{}
+def calm():
+    """🤫️ Waits while the main session's mark file lies there."""
+    while os.path.exists(os.path.expanduser("~/.local/share/semio/hub-slots/quiet")):time.sleep(10)
 def say(**row):
     with open(LOG,"a",encoding="utf8") as out:out.write(json.dumps({"at":time.strftime("%d %H:%M:%S"),**row},ensure_ascii=False)+"\n")
 def gained(since):
@@ -37,6 +40,7 @@ def bring(machine,ready):
 def main():
     end=time.time()+float(sys.argv[1]);since=time.time()-3600*float(sys.argv[2] if len(sys.argv)>2 else 1)
     while time.time()<end:
+        calm()
         for hlc,origin,path,operation,sha,base in gained(since):
             if operation=="delete":watched.pop(path,None);continue
             if not SOURCE.search(path) or SKIP.search(path) or not sha:continue

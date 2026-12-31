@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "zero",
+      "efficiency": 0,
+      "invalid": true
+    },
+    {
+      "id": "negative",
+      "efficiency": -0.2,
+      "invalid": true
+    },
+    {
+      "id": "above-one",
+      "efficiency": 1.01,
+      "invalid": true
+    },
+    {
+      "id": "small-positive",
+      "efficiency": 0.001,
+      "invalid": false
+    },
+    {
+      "id": "usual",
+      "efficiency": 0.6,
+      "invalid": false
+    },
+    {
+      "id": "one",
+      "efficiency": 1,
+      "invalid": false
+    }
+  ]
+}

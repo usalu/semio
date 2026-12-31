@@ -81,7 +81,7 @@ try {
   await page.locator('[data-path="room.width"]').fill("7");
   await page.locator('[data-path="room.width"]').dispatchEvent("change");
   await waitLedger(page,record=>record?.revision>=1,"initial revision");
-  await page.reload();
+  await page.reload({ waitUntil: "domcontentloaded", timeout: 30_000 });
   await page.waitForFunction(() => document.querySelector('[data-path="room.width"]')?.value === "7", null, { polling: 100 });
   checkpoint = "same-origin editing";
   const peer = peerPage = await context.newPage();
@@ -163,7 +163,7 @@ try {
   await waitLedger(page,record=>record?.events.at(-1)?.event?.change?.width===7,"width 7");
   await page.locator('[data-action="audition-current"]').click();
   assert.equal(await page.locator('[data-action="audition-current"]').getAttribute("aria-pressed"), "true");
-  await page.reload();
+  await page.reload({ waitUntil: "domcontentloaded", timeout: 30_000 });
   await page.waitForFunction(() => document.querySelector('[data-path="room.width"]')?.value === "7");
   assert.equal(await page.locator('[data-action="audition-reference"]').isEnabled(), true);
   await page.locator('[data-action="reference-clear"]').click();
@@ -394,7 +394,8 @@ try {
     return input && Math.abs(Number(input.max) - Number(input.value)) < 0.001;
   });
 
-  await page.reload();
+  await page.reload({ waitUntil: "domcontentloaded", timeout: 30_000 });
+  await page.waitForFunction(() => document.querySelector('[data-path="room.temperature"]')?.value === "40");
   assert.equal(await resolution.inputValue(), "20");
   assert.equal(await temperature.inputValue(), "40");
   assert.equal(await page.locator('[data-select="coverageMetric"]').inputValue(), "clarity50");

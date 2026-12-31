@@ -9,6 +9,8 @@ import stopped from "./🔣️stopped.json";
 import replacement from "./🔣️replacement.json";
 import { JSDOM } from "jsdom";
 import { Blob as PlatformBlob } from "node:buffer";
+import { DatabaseSync } from "node:sqlite";
+import incompleteBackups from "./incomplete-backups.json";
 import { webcrypto } from "node:crypto";
 import { takeRecoveryIntentV1 } from "../../../📚️DocumentLibrary/🧭️session/🟦️.ts";
 import { libraryRecoveryV1, type LibraryRecoveryV1 } from "../📚️library/🟦️.ts";
@@ -223,8 +225,25 @@ describe("a saved document that does not load whole", () => {
     expect(opening.held("one")).toBe(false);
   });
 
-  const library = (more: Partial<LibraryRecoveryV1> = {}): LibraryRecoveryV1 => ({ open: { key: "entry-1", saved: true }, copy: async () => new Uint8Array([9]), states: async () => null, download: async () => undefined, leave: async () => undefined, ...more });
+  const library = (more: Partial<LibraryRecoveryV1> = {}): LibraryRecoveryV1 => ({ open: { key: "entry-1", saved: true }, copy: async () => new Uint8Array([9]), states: async () => null, download: async () => true, leave: async () => undefined, ...more });
   const keeper = (held: LibraryRecoveryV1, onRestore = async () => true) => render(<BrowserRecoveryKeeperV1 folder={folder} path={null} appId="s.cad.cad" open={null} onForget={() => undefined} onRestore={onRestore} library={held} />);
+
+  it("ignores superseded backup results and reports a current save failure", async () => {
+    rememberRecoveryDocumentV1(localStorage, { key: "library:entry-1", path: "library", documentId: "entry-1" });
+    const first = Promise.withResolvers<boolean>(), second = Promise.withResolvers<boolean>(), third = Promise.withResolvers<boolean>();
+    const download = vi.fn().mockReturnValueOnce(first.promise).mockReturnValueOnce(second.promise).mockReturnValueOnce(third.promise);
+    const held = library({ download }), logged = vi.spyOn(console, "error").mockImplementation(() => {});
+    render(<BrowserRecoveryPanelV1 folder={folder} path={null} appId="draw" open={null} onForget={() => undefined} onRestore={async () => true} copies={copies()} library={held} locale="en" />);
+    try {
+      const button = screen.getByRole("button", { name: "Download backup" });
+      fireEvent.click(button); fireEvent.click(button);
+      await act(async () => { second.resolve(true); });
+      await act(async () => { first.resolve(false); });
+      expect(screen.queryByText("The backup was saved without some images.")).toBeNull();
+      fireEvent.click(button); await act(async () => { third.reject(new Error("unavailable")); });
+      expect(screen.getByRole("status").textContent).toBe("The backup could not be saved.");
+    } finally { logged.mockRestore(); }
+  });
 
   it("remembers the library document on screen and restores its copy into another one", async () => {
     keeper(library());
@@ -323,6 +342,28 @@ describe("a saved document that does not load whole", () => {
     expect([...stored.values()]).toEqual(["fresh"]);
     expect(takeRecoveryIntentV1(() => sessionStorage)).toBe("fresh");
     expect(takeRecoveryIntentV1(() => sessionStorage)).toBeNull();
+  });
+
+  it.each(incompleteBackups)("reports incomplete recovery backup in $locale: available=$available", async ({ locale, available, warning }) => {
+    vi.stubGlobal("Blob", PlatformBlob); vi.stubGlobal("crypto", webcrypto);
+    const store = await createBrowserStoreV1(memoryRecordStoreV1());
+    const locks = { request: async (name: string, _options: LockOptions, run: LockGrantedCallback) => run({ name, mode: "exclusive" } as Lock) } as Pick<LockManager, "request">;
+    const image = new TextEncoder().encode("TEST_IMAGE"), archive = new TextEncoder().encode("TEST_ARCHIVE");
+    const blobs: BrowserBlobsV1 = { get: async () => available ? { hash: "image", mediaType: "image/png", encoding: "identity", bytes: image } : undefined, pin: async () => {}, hold: async () => [], acknowledge: async () => ({ released: 0, retained: 0 }) };
+    await browserLibraryV1(store, blobs, () => "entry-1", locks).create("Drawing", "drawing");
+    await withActiveBrowserCustodyV1(store, locks, "entry-1", ({ custody }) => store.write("entry-1", archive, null, { custody, references: ["image"] }));
+    const saved: Uint8Array[] = [];
+    const held = libraryRecoveryV1(null, async () => store, localStorage, async () => "unused", () => blobs, async (_, bytes) => { saved.push(bytes); });
+    rememberRecoveryDocumentV1(localStorage, { key: "library:entry-1", path: "library", documentId: "entry-1" });
+    const view = render(<BrowserRecoveryPanelV1 folder={folder} path={null} appId="draw" open={null} onForget={() => undefined} onRestore={async () => true} copies={copies()} library={held} locale={locale} />);
+    try {
+      fireEvent.click(await screen.findByRole("button", { name: /Download|herunterladen/u }));
+      await waitFor(() => expect(saved).toHaveLength(1));
+      await waitFor(() => expect(Boolean(screen.queryByText(warning))).toBe(!available));
+      const output = new TextDecoder().decode(saved[0]); expect(output).toContain("TEST_ARCHIVE");
+      using db = new DatabaseSync(":memory:");const oracle = db.prepare("select ? = 0 as warn").get(Number(available)) as { warn: number };
+      expect(Boolean(screen.queryByText(warning))).toBe(Boolean(oracle.warn)); expect(output.includes("TEST_IMAGE")).toBe(available);
+    } finally { view.unmount(); store.close(); }
   });
 
   it("downloads the newest stored state and restores the older one that opened into a new entry, naming both with their times", async () => {

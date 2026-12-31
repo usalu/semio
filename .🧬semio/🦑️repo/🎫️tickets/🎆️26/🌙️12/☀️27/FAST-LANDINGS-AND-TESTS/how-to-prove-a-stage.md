@@ -22,3 +22,10 @@ Always `SEMIO_REPO_CHANGES=off SEMIO_LAND_REMOTE=never SEMIO_REPO_SELF_REINSTALL
 2. **A package of others that imports one of ours** would find live's text: the package store has its own links to our 134 packages, and they lead to live. No case known (read: none looked for).
 3. `.nx` is a link to live: results stored there are shared.
 4. Two Vite cache folders of 🌎️hub/🧩️compositions/🗄️stdio/📇️publication lead to live.
+
+## Rules since 30 December, 16:50
+
+- Never interrupt `repo typecheck`, `repo test-file` or `repo stage test` while it says "Capturing a consistent source snapshot": the next capture then rebuilds everything (650 to 730 s). Background, or a limit of 15 minutes and more. Holds until lean-builds' snapshot repair is live. To take a step out of the hub's queue, end it only while it says "waiting, place N".
+- A small stage of pure TypeScript is proven on g1-m16: `test-on-m16.py` (ticket RAISE-DEMAND-…); its last line `HAND-OVER …` says whether the run counts.
+- Every copy is made, used and cleared under `no-write-to-live.sh`; light runs under `bounded.py` with `BOUNDED_NO_WRITE` and `BOUNDED_NO_READ`.
+- Tests of a pair of stages prove the pair only. A stage that will be live alone, even for minutes, is run alone.

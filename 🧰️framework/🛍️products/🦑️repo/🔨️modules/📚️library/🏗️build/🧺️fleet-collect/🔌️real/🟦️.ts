@@ -2,7 +2,7 @@ import type {CasCollectionV1} from "../../🗄️cas/🧹️collector/🟦️.ts
 import { refuseBuildV1 } from "../../📖️texts/🟦️.ts";
 import{execFile,spawnSync}from"node:child_process";
 import{detachDiskImageAsyncV1}from"../../../../../../../🔨️modules/🏃️process/💿️image-detach/🟦️.ts";
-import{existsSync,lstatSync,mkdirSync,readFileSync,readdirSync,renameSync,statSync,writeFileSync}from"node:fs";
+import{existsSync,lstatSync,mkdirSync,readFileSync,readdirSync,realpathSync,renameSync,statSync,writeFileSync}from"node:fs";
 import{casPartitionBudgetV1}from"../../🗄️cas/🌡️partition/🟦️.ts";
 import {nativeStatfsSyncV1} from "../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/📋️contract/🟦️.ts";
 import{rm}from"node:fs/promises";
@@ -10,9 +10,10 @@ import{homedir,tmpdir}from"node:os";
 import{dirname,join,sep}from"node:path";
 import{machinePathV1}from"../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts";
 import{createFleetRegistryV1,readFleetMachineV1,signFleetDocumentV1,verifyFleetDocumentV1,type FleetRegistryV1,type FleetRoleV1}from"../../🌐️remote-cache/🛰️fleet/🪪️identity/🟦️.ts";
-import{FLEET_COLLECT_POLICY_V1 as P,FleetCollectCasBusyV1,fleetCollectRefusalV1,type FleetCollectClassOutcomeV1,type FleetCollectPickupV1,createFleetCollectPickupV1,fleetCollectFilesV1,fleetCollectProblemV1,type FleetCollectPressureRunV1,type FleetCollectCollectorV1,type FleetCollectItemV1,type FleetCollectKeptV1,type FleetCollectSigningV1}from"../🟦️.ts";
+import{FLEET_COLLECT_POLICY_V1 as P,FleetCollectCasBusyV1,fleetCollectBothV1,fleetCollectRefusalV1,type FleetCollectClassOutcomeV1,type FleetCollectPickupV1,createFleetCollectPickupV1,fleetCollectFilesV1,fleetCollectProblemV1,type FleetCollectPressureRunV1,type FleetCollectCollectorV1,type FleetCollectItemV1,type FleetCollectKeptV1,type FleetCollectSigningV1}from"../🟦️.ts";
 import{collectImplementationV1,realImplementationPortsV1}from"../🚀️implementation/🟦️.ts";
 import{collectImplementationRefreshV1}from"../🔁️implementation-refresh/🟦️.ts";
+import{formatDiskBytesV1}from"../../../../../../../🔨️modules/🏃️process/🏗️build/💽️disk/🟦️.ts";
 import{collectLeakedImagesV1,type LeakedImagePortsV1}from"../🧹️leaked-images/🟦️.ts";
 import{collectLeakedProcessesV1,type LeakedProcessPortsV1}from"../🧹️leaked-processes/🟦️.ts";
 import{collectFsmonitorDaemonsV1}from"../👯️fsmonitor-daemons/🟦️.ts";
@@ -256,7 +257,12 @@ export function realFleetCollectorsV1(context:Readonly<{root:string;environment:
   if(dryRun&&freed>0)taken.push({path:"land-overlays",bytes:freed,reason:"land-rule-preview"});
   return{bytes:taken.reduce((sum,item)=>sum+item.bytes,0),kept:grouped(kept),keptItems:listed(keptItems),items:listed(taken)};
  };
- const leakedImages:FleetCollectCollectorV1=({dryRun,signal,report})=>collectLeakedImagesV1(context.root,realLeakedImagePortsV1(),{dryRun,signal,report,remove:async path=>{await rm(path,{recursive:true,force:true});}});
+ const leakedImages:FleetCollectCollectorV1=async({dryRun,signal,report})=>{
+  const{sweepLeakedLaneImagesV1}=await import("../../../⚡️caching/🦀️cargo/🗃️unit-cache/🧵️lane/🏊️pool/🧩️image/🟦️.ts"),lanes=await sweepLeakedLaneImagesV1(context.root,{dryRun,signal}),gone=[...lanes.retired,...lanes.removed].map(id=>({path:"lane "+id,bytes:0,reason:"creator-gone"}));
+  for(const row of gone)report(fleetCollectBothV1(dryRun?"item.would-remove":"item.remove",{path:row.path,bytes:formatDiskBytesV1(row.bytes),reason:fleetCollectBothV1("reason.creator-gone")}));
+  const found=await collectLeakedImagesV1(context.root,realLeakedImagePortsV1(),{dryRun,signal,report,remove:async path=>{await rm(path,{recursive:true,force:true});}});
+  return{...found,items:[...gone,...found.items??[]]};
+ };
  const leakedProcesses:FleetCollectCollectorV1=({dryRun,signal,report})=>collectLeakedProcessesV1(context.root,realLeakedProcessPortsV1(),{dryRun,signal,report});
  const cacheImages:FleetCollectCollectorV1=async({dryRun,signal,report})=>collectCacheImagesV1(context.root,await realCacheImagePortsV1(context),{dryRun,signal,report,environment:context.environment});
  const implementationPorts=async()=>{
@@ -288,7 +294,12 @@ const repositoryPartitions:FleetCollectCollectorV1=({dryRun,signal,report,advanc
   const workspace=context.environment.SEMIO_SOURCE_SNAPSHOT_LIVE_ROOT??context.root,protocol=checkoutSnapshotProtocolV1();
   return collectSourceSnapshotsV1({workspace,environment:context.environment,lanes:()=>snapshotBaseV1(workspace,context.environment,undefined,context.home),cuts:()=>checkoutSnapshotBaseV1(workspace,context.environment),retired:()=>protocol.retiredDirectories.map(name=>join(machinePathV1(workspace,protocol.stateDirectory),name)),openPaths:sourceSnapshotOpenPathsV1,mounts:snapshotMountsV1,free:()=>volume()?.freeBytes??null,size:sourceCutSizeV1,now:()=>Date.now()},{dryRun,signal,advance});
  };
- return Object.freeze({"unit-cache":unitCache,"content-store":contentStore,"ticket-output":ticketOutput,overlays,"leaked-images":leakedImages,"leaked-processes":leakedProcesses,"worktree-cache":worktreeCache,"cache-images":cacheImages,"build-outputs":buildOutputs,implementation,"implementation-refresh":implementationRefresh,"stale-daemon":staleDaemon,"fsmonitor-daemons":fsmonitorDaemons,"repository-partitions":repositoryPartitions,"source-snapshots":sourceSnapshots});
+ const setupFolder:FleetCollectCollectorV1=async({dryRun,signal,report})=>{
+  const[{protectSetupFolderV1},{entryDirectoryV1}]=await Promise.all([import("../🛟️setup-folder/🟦️.ts"),import("../../../../🤝️shared-worktree/🔁️replica/🥾️entry/🟨️.mjs")]);
+  const entry=entryDirectoryV1(context.environment);
+  return protectSetupFolderV1({home:context.home??homedir(),origin:readFleetMachineV1(context.root)?.originId,installed:context.environment.SEMIO_FLEET_MESH_DIR??join(entry,"..","mesh"),sealed:join(entry,"gate"),lstat:path=>lstatSync(path,{throwIfNoEntry:false}),realpath:path=>realpathSync(path),read:path=>{try{return readFileSync(path);}catch{return undefined;}},mkdir:path=>{mkdirSync(path,{mode:0o700});}},{dryRun,signal,report});
+ };
+ return Object.freeze({"unit-cache":unitCache,"content-store":contentStore,"ticket-output":ticketOutput,overlays,"leaked-images":leakedImages,"leaked-processes":leakedProcesses,"worktree-cache":worktreeCache,"cache-images":cacheImages,"build-outputs":buildOutputs,implementation,"implementation-refresh":implementationRefresh,"stale-daemon":staleDaemon,"fsmonitor-daemons":fsmonitorDaemons,"repository-partitions":repositoryPartitions,"source-snapshots":sourceSnapshots,"setup-folder":setupFolder});
 }
 
 /** 🔒️ Reports a locked CAS with its observed holder and rejects unfinished preview scans. */

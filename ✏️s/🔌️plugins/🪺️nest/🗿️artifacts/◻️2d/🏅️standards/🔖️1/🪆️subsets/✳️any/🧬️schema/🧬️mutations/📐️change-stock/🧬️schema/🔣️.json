@@ -5,89 +5,364 @@
   "type": "object",
   "additionalProperties": false,
   "x-semio-inverse-rows": {
-    "fixed": 2
+    "fixed": 1
   },
   "required": [
-    "stock"
+    "id",
+    "edit"
   ],
   "properties": {
-    "stock": {
-      "$ref": "#/definitions/Stock",
-      "x-semio-ui": {
-        "widget": "record",
-        "role": "value",
-        "label": {
-          "en": "Stock",
-          "de": "Material"
-        },
-        "group": "value",
-        "order": 10
-      }
+    "id": {
+      "type": "string"
+    },
+    "edit": {
+      "$ref": "#/definitions/StockFieldEdit"
     }
   },
   "definitions": {
-    "Stock": {
-      "type": "object",
-      "description": "One kind of stock sheet.",
-      "additionalProperties": false,
-      "required": [
-        "id",
-        "outline",
-        "holes",
-        "zones",
-        "quantity",
-        "cost",
-        "remnant",
-        "margin"
-      ],
-      "properties": {
-        "id": {
-          "type": "string"
-        },
-        "label": {
-          "type": "string"
-        },
-        "outline": {
-          "$ref": "#/definitions/StockOutline"
-        },
-        "holes": {
-          "type": "array",
-          "items": {
-            "$ref": "#/definitions/Contour"
+    "StockFieldEdit": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "expected",
+            "replacement"
+          ],
+          "properties": {
+            "kind": {
+              "const": "label"
+            },
+            "expected": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "replacement": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
           }
         },
-        "zones": {
-          "type": "array",
-          "items": {
-            "$ref": "#/definitions/Zone"
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "expected",
+            "replacement"
+          ],
+          "properties": {
+            "kind": {
+              "const": "outline"
+            },
+            "expected": {
+              "$ref": "#/definitions/StockOutline"
+            },
+            "replacement": {
+              "$ref": "#/definitions/StockOutline"
+            }
           }
         },
-        "quantity": {
-          "type": "integer",
-          "minimum": 1,
-          "maximum": 4294967295
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "expected",
+            "replacement"
+          ],
+          "properties": {
+            "kind": {
+              "const": "holes"
+            },
+            "expected": {
+              "type": "array",
+              "items": {
+                "$ref": "#/definitions/Contour"
+              }
+            },
+            "replacement": {
+              "type": "array",
+              "items": {
+                "$ref": "#/definitions/Contour"
+              }
+            }
+          }
         },
-        "cost": {
-          "type": "number",
-          "minimum": 0
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "expected",
+            "replacement"
+          ],
+          "properties": {
+            "kind": {
+              "const": "zones"
+            },
+            "expected": {
+              "type": "array",
+              "items": {
+                "$ref": "#/definitions/Zone"
+              }
+            },
+            "replacement": {
+              "type": "array",
+              "items": {
+                "$ref": "#/definitions/Zone"
+              }
+            }
+          }
         },
-        "material": {
-          "type": "string"
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "expected",
+            "replacement"
+          ],
+          "properties": {
+            "kind": {
+              "const": "cost"
+            },
+            "expected": {
+              "type": "number",
+              "minimum": 0
+            },
+            "replacement": {
+              "type": "number",
+              "minimum": 0
+            }
+          }
         },
-        "thickness": {
-          "type": "number",
-          "minimum": 0
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "expected",
+            "replacement"
+          ],
+          "properties": {
+            "kind": {
+              "const": "material"
+            },
+            "expected": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "replacement": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          }
         },
-        "grainDegrees": {
-          "type": "number"
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "expected",
+            "replacement"
+          ],
+          "properties": {
+            "kind": {
+              "const": "thickness"
+            },
+            "expected": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "minimum": 0
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "replacement": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "minimum": 0
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          }
         },
-        "remnant": {
-          "type": "boolean"
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "expected",
+            "replacement"
+          ],
+          "properties": {
+            "kind": {
+              "const": "grainDegrees"
+            },
+            "expected": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "replacement": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          }
         },
-        "margin": {
-          "$ref": "#/definitions/Margin"
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "expected",
+            "replacement"
+          ],
+          "properties": {
+            "kind": {
+              "const": "remnant"
+            },
+            "expected": {
+              "type": "boolean"
+            },
+            "replacement": {
+              "type": "boolean"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "expected",
+            "replacement"
+          ],
+          "properties": {
+            "kind": {
+              "const": "marginLeft"
+            },
+            "expected": {
+              "type": "number",
+              "minimum": 0
+            },
+            "replacement": {
+              "type": "number",
+              "minimum": 0
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "expected",
+            "replacement"
+          ],
+          "properties": {
+            "kind": {
+              "const": "marginRight"
+            },
+            "expected": {
+              "type": "number",
+              "minimum": 0
+            },
+            "replacement": {
+              "type": "number",
+              "minimum": 0
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "expected",
+            "replacement"
+          ],
+          "properties": {
+            "kind": {
+              "const": "marginTop"
+            },
+            "expected": {
+              "type": "number",
+              "minimum": 0
+            },
+            "replacement": {
+              "type": "number",
+              "minimum": 0
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "expected",
+            "replacement"
+          ],
+          "properties": {
+            "kind": {
+              "const": "marginBottom"
+            },
+            "expected": {
+              "type": "number",
+              "minimum": 0
+            },
+            "replacement": {
+              "type": "number",
+              "minimum": 0
+            }
+          }
         }
-      }
+      ]
     },
     "StockOutline": {
       "description": "The outline of a stock piece.",
@@ -337,35 +612,7 @@
           "maximum": 4294967295
         }
       }
-    },
-    "Margin": {
-      "type": "object",
-      "description": "The unusable border per side.",
-      "additionalProperties": false,
-      "required": [
-        "left",
-        "right",
-        "top",
-        "bottom"
-      ],
-      "properties": {
-        "left": {
-          "type": "number",
-          "minimum": 0
-        },
-        "right": {
-          "type": "number",
-          "minimum": 0
-        },
-        "top": {
-          "type": "number",
-          "minimum": 0
-        },
-        "bottom": {
-          "type": "number",
-          "minimum": 0
-        }
-      }
     }
-  }
+  },
+  "description": "Changes one stock field while preserving independent concurrent changes."
 }

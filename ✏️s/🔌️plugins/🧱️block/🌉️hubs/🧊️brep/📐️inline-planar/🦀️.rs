@@ -1,6 +1,6 @@
 //! 📐️ A bounded indexed BRep preview borrowing the exact admitted BRep snapshot.
 
-use super::{BrepSurface, Frame, Refusal, SemioBrepSnapshot, Unit, bounded_direct_glb::{PLAN_WORK, PreviewGeometry}, validate_planar_snapshot};
+use super::{BrepSurface, Frame, Refusal, SemioBrepSnapshot, Unit, bounded_direct_glb::{ExactLines, GLB_CAP, LINEWORK_LIMIT, MAX_STAGED_EDGES, PLAN_WORK, PreviewGeometry}, validate_planar_snapshot};
 use semio_framework_value::{RetainedAllocationEffect, RetainedCloneProgress, RetirementDemand, ValueError, ValueRefusalKind};
 
 const MAX_SOURCE_CORNERS: usize = 64;
@@ -13,6 +13,10 @@ fn invalid() -> ValueError { ValueError::literal(ValueRefusalKind::InvalidValue,
 pub(super) struct PlanarPlan {
     source: usize,
     revision: u64,
+    unit: u8,
+    frame: u8,
+    planar: bool,
+    line_count: usize,
     positions: [[f32; 3]; MAX_PREVIEW_VERTICES],
     normals: [[f32; 3]; MAX_PREVIEW_VERTICES],
     indices: [u8; MAX_INDICES],
@@ -38,7 +42,10 @@ impl PlanarPlan {
             return Err(invalid());
         }
         let mut plan = Self {
-            source: std::ptr::from_ref(source) as usize, revision, positions: [[0.0; 3]; MAX_PREVIEW_VERTICES],
+            source: std::ptr::from_ref(source) as usize, revision,
+            unit: if unit == Unit::Metre { 1 } else { 2 }, frame: if frame == Frame::YUp { 1 } else { 2 },
+            planar: !source.edges.is_empty() && source.edges.len() <= MAX_STAGED_EDGES && source.faces.iter().all(|face| matches!(&face.surface, BrepSurface::Plane { .. })),
+            line_count: source.edges.len(), positions: [[0.0; 3]; MAX_PREVIEW_VERTICES],
             normals: [[0.0; 3]; MAX_PREVIEW_VERTICES], indices: [0; MAX_INDICES], vertices: 0, index_count: 0,
         };
         let scale = if unit == Unit::Metre { 1.0 } else { 0.001 };
@@ -107,6 +114,18 @@ impl PlanarPlan {
 impl PreviewGeometry for PlanarPlan {
     fn matches(&self, source: &SemioBrepSnapshot, revision: u64) -> bool {
         self.source == std::ptr::from_ref(source) as usize && self.revision == revision
+    }
+    fn drawing_lines(&self, source: &SemioBrepSnapshot) -> Option<ExactLines> {
+        self.planar.then(|| ExactLines::from_snapshot(source, self.unit, self.frame)).flatten()
+    }
+    fn admits_drawing_lines(&self, carrier_extent: usize) -> bool {
+        const OVERHEAD: usize = 28 + 2048 + 6 + LINEWORK_LIMIT;
+        self.planar && self.line_count <= 6 && carrier_extent.checked_add(OVERHEAD).and_then(|n| n.checked_add(self.vertices * 24))
+            .and_then(|n| n.checked_add(self.index_count * 4)).is_some_and(|n| n <= GLB_CAP)
+    }
+    fn staged_linework(&self, source: &SemioBrepSnapshot) -> Option<(u8, u8)> {
+        (self.planar && self.line_count > 6 && self.line_count <= MAX_STAGED_EDGES && source.edges.len() == self.line_count && source.vertices.len() <= 64)
+            .then_some((self.unit, self.frame))
     }
     fn vertices(&self) -> usize { self.vertices }
     fn indices(&self) -> usize { self.index_count }

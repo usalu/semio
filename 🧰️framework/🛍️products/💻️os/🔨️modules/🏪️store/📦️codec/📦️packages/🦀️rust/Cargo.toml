@@ -22,6 +22,7 @@ workspace = true
 path = "../../🦀️.rs"
 
 [dependencies]
+semio-os-store-snapshot-receiving = { path = "../../📸️native-snapshot/🫴️receiving/📦️packages/🦀️rust" }
 semio-framework-value-native-decoding = { path = "../../../../../../../🔨️modules/🌱️value/🛬️decode/📦️packages/🦀️rust" }
 semio-framework-job-failure = { path = "../../../../../../../🔨️modules/🧵️job/⚠️failure/📦️packages/🦀️rust" }
 semio-framework-pack-json = { path = "../../../../../../../🔨️modules/🎒️pack/🔤️json/📦️packages/🦀️rust" }

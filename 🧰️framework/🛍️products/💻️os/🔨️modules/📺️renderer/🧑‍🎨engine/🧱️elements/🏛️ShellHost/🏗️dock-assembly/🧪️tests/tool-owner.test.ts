@@ -14,7 +14,7 @@ const ref = <T>(current: T) => ({ current });
 
 test("an inherited selection follows the new program even while the old program has a pending activation", () => {
   const dispatch = vi.fn();
-  const onActionStable = vi.fn();
+  const onActionStable = vi.fn<Parameters<typeof useToolTabSelectionEffects>[0]["onActionStable"]>(() => new Promise(() => {}));
   const focusedApp = { id: "edit", controllerId: "draw" };
   const branch = { kind: "branch", id: FRAMEWORK_CATEGORY_TOOL_ID, children: ["brush", "fill"].map(id => ({ kind: "leaf", id: `tool.${id}` })) };
   const dock = { anchors: Object.fromEntries(ANCHORS.map(anchor => [anchor, anchor === "bottom-middle" ? [branch] : []])) };
@@ -33,7 +33,7 @@ test("an inherited selection follows the new program even while the old program 
   }, { initialProps: { owner: 0, active: null, selected: "brush" } });
   for (const [index, { owner, active, selected, outcome, tool }] of trace.entries()) {
     if (index > 0) view.rerender({ owner, active, selected });
-    expect.soft(onActionStable.mock.calls.map(([action]) => [action.action, action.args.toolId]), String(index)).toEqual(outcome === "activate" ? [[SET_ACTIVE_TOOL_ACTION_ID, tool ?? ""]] : []);
+    expect.soft(onActionStable.mock.calls.map(([action]) => [action.action, action.args]), String(index)).toEqual(outcome === "activate" ? [[SET_ACTIVE_TOOL_ACTION_ID, { toolId: tool ?? "", expectedGeneration: 0 }]] : []);
     expect.soft(dispatch.mock.calls.map(([event]) => [event.type, event.value]), String(index)).toEqual(outcome === "select" ? [["SET_PANEL_PATH", path(tool)]] : []);
     dispatch.mockClear();
     onActionStable.mockClear();
@@ -48,6 +48,7 @@ test("a primary editor requests the tool section as soon as its focused pane cha
     scope: { rootRef: ref(null) }, focusedApp: app, focusedProgram: { pluginId: "draw", appId: app.id, instanceId: 1, spawnedId: null },
     agentArtifactRouteRef: ref(null), agentDeferredPlansRef: ref(new Map()), sessionRef: ref(session), spawnedIdsRef: ref([]),
     leftoverInspectionIdsRef: ref([]), leftoverInspectionEpoch: 0, dock: { anchors: Object.fromEntries(ANCHORS.map(anchor => [anchor, []])) },
+    panelActivePaths: {},
     refreshUi,
   };
   const view = renderHook(activeWindowId => useToolTabSelectionEffects({ ...state, activeWindowId } as never), {

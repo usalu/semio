@@ -51,12 +51,15 @@ impl RetainedCloneProgress {
         Self { copied_items: self.copied_items.saturating_add(other.copied_items), copied_bytes: self.copied_bytes.saturating_add(other.copied_bytes), retained_capacity_bytes: self.retained_capacity_bytes.saturating_add(other.retained_capacity_bytes), released_bytes: self.released_bytes.saturating_add(other.released_bytes) }
     }
 
+    #[track_caller]
     pub fn checked_add(self, other: Self) -> Result<Self, ValueError> {
+        let caller = std::panic::Location::caller();
+        let add = |kind: ValueRefusalKind, currency: &str, held: usize, more: usize| held.checked_add(more).ok_or_else(|| ValueError::new(kind, format!("retained clone {currency} progress overflow: {held} + {more} at {}:{}", caller.file(), caller.line())));
         Ok(Self {
-            copied_items: self.copied_items.checked_add(other.copied_items).ok_or_else(|| ValueError::literal(ValueRefusalKind::WorkLimit, "retained clone item progress overflow"))?,
-            copied_bytes: self.copied_bytes.checked_add(other.copied_bytes).ok_or_else(|| ValueError::literal(ValueRefusalKind::WorkLimit, "retained clone byte progress overflow"))?,
-            released_bytes: self.released_bytes.checked_add(other.released_bytes).ok_or_else(|| ValueError::literal(ValueRefusalKind::WorkLimit, "retained clone release progress overflow"))?,
-            retained_capacity_bytes: self.retained_capacity_bytes.checked_add(other.retained_capacity_bytes).ok_or_else(|| ValueError::literal(ValueRefusalKind::OwnershipLimit, "retained clone capacity progress overflow"))?,
+            copied_items: add(ValueRefusalKind::WorkLimit, "item", self.copied_items, other.copied_items)?,
+            copied_bytes: add(ValueRefusalKind::WorkLimit, "byte", self.copied_bytes, other.copied_bytes)?,
+            released_bytes: add(ValueRefusalKind::WorkLimit, "release", self.released_bytes, other.released_bytes)?,
+            retained_capacity_bytes: add(ValueRefusalKind::OwnershipLimit, "capacity", self.retained_capacity_bytes, other.retained_capacity_bytes)?,
         })
     }
 

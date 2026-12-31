@@ -9,6 +9,10 @@ fn ephemeral_rejection_fault(reason:String)->Fault{
     if reason.ends_with("generation is stale"){Fault::new(FaultOrigin::Framework,FaultCode::new("interactive-job.stale"),reason)}else{plugin_sdk_fault(reason)}
 }
 
+fn child_frontier_stale(reads: bool, committed: bool, captured: Option<u64>, live: u64) -> bool {
+    reads && !committed && captured != Some(live)
+}
+
 enum OriginalPublicationAdvanceFailure{Primary(semio_plugin_ownership::bounded_ownership::PluginLifecyclePrimary),Domain(store::VcsError)}
 
 use semio_plugin_ownership::bounded_ownership::granted_effect;
@@ -129,6 +133,10 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
             mounted.ui_pending=matches!(mounted.publication,Some(ArtifactToolCompletionValue::Emit(Ok(_),_)));
             cx.consume_retained(RetainedCloneProgress{copied_items:1,copied_bytes:bytes,..Default::default()})?;cx.consume_fuel(1);
             return Ok(())
+        }
+        let child_generation = mounted.captured_child_content.as_ref().map(|_| mounted.captured_child_content_generation);
+        if child_frontier_stale(A::command_reads_child_content(&mounted.verb), mounted.published_artifact, child_generation, self.child_composition.child_content_generation) {
+            return self.cancel_stale_publication(mounted, cx, "typed-operation pending publication rejected a stale child-content frontier");
         }
         if let Some(ArtifactToolCompletionValue::Genesis(original,slot))=mounted.publication.as_mut() {
             let expected=(mounted.artifact_generation,mounted.canonical_revision);
@@ -941,3 +949,7 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
     }
 
 }
+
+#[cfg(test)]
+#[path = "🧪️tests/child-frontier.rs"]
+mod child_frontier_tests;

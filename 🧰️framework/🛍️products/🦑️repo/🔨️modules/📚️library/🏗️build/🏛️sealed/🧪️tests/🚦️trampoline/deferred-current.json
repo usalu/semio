@@ -1,0 +1,6 @@
+{
+  "arguments": ["dev", "browser-site", "remodel", "release", "--compiler-placement=repository"],
+  "requestedMegabytes": 2048,
+  "waitSeconds": 300,
+  "expectedStatus": 75
+}

@@ -1,0 +1,137 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/nest/nest2d/1/any/mutation/unseal-linear-result/schema.json",
+  "title": "UnsealLinearResult",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "runId",
+    "source",
+    "previous",
+    "expectedResult"
+  ],
+  "properties": {
+    "runId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "source": {
+      "type": "string",
+      "minLength": 1
+    },
+    "previous": {
+      "anyOf": [
+        {
+          "$ref": "#/definitions/StoredLinearResult"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "expectedResult": {
+      "type": "string",
+      "pattern": "^linear-result-v1:[0-9a-f]{64}$"
+    }
+  },
+  "definitions": {
+    "StoredLinearResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "source",
+        "result",
+        "runId"
+      ],
+      "properties": {
+        "source": {
+          "type": "string",
+          "pattern": "^linear-v1:[0-9a-f]{64}$"
+        },
+        "result": {
+          "$ref": "#/definitions/LinearResult"
+        },
+        "runId": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "LinearResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "placements",
+        "unplaced"
+      ],
+      "properties": {
+        "placements": {
+          "type": "array",
+          "maxItems": 20000,
+          "items": {
+            "$ref": "#/definitions/LinearPlacement"
+          }
+        },
+        "unplaced": {
+          "type": "array",
+          "maxItems": 20000,
+          "items": {
+            "$ref": "#/definitions/InstanceKey"
+          }
+        }
+      }
+    },
+    "LinearPlacement": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "instance",
+        "distance",
+        "translation",
+        "angle"
+      ],
+      "properties": {
+        "instance": {
+          "$ref": "#/definitions/InstanceKey"
+        },
+        "distance": {
+          "type": "number",
+          "minimum": 0
+        },
+        "translation": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": {
+            "type": "number"
+          }
+        },
+        "angle": {
+          "type": "number"
+        }
+      }
+    },
+    "InstanceKey": {
+      "type": "object",
+      "description": "One copy of one part.",
+      "additionalProperties": false,
+      "required": [
+        "partId",
+        "copy"
+      ],
+      "properties": {
+        "partId": {
+          "type": "string"
+        },
+        "copy": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4294967295
+        }
+      }
+    }
+  },
+  "x-semio-inverse-rows": {
+    "fixed": 1
+  }
+}

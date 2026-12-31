@@ -2,9 +2,25 @@ import assert from "node:assert/strict";
 import fixture from "./🖌️pressure-profile.json" with { type: "json" };
 import { assertPressureProfilesV1, pressureImageV1 } from "./🖌️pressure-profile.mjs";
 import { renderedColourBoundsV1 } from "./🎯️pixel-target.mjs";
+import { pinnedNavigationV1, settleDrawSaveV1 } from "./🤝️tab-handover.mjs";
+
+/** 💾️ Compares the complete authored layers exported before and after a stored drawing is reopened. */
+export async function verifyPressurePersistenceV1(draw, reload) {
+  const { layers } = JSON.parse(await draw.saved());
+  assert.equal(layers.length, 3, "The calibration and both strokes must be authored before saving");
+  const saved = () => draw.page.locator('[data-semio-save-state="saved"]').first().waitFor({ state: "visible", timeout: 90000 });
+  await settleDrawSaveV1(draw.page);
+  await saved();
+  await reload();
+  await draw.counts(layers.length);
+  await saved();
+  assert.deepEqual(JSON.parse(await draw.saved()).layers, layers, "The restored pressure strokes must preserve the authored layers");
+  return layers.length;
+}
 
 /** 🖊️ Compares two simulated pen strokes at one tool, canvas scale and colour. */
-export async function pressureJourneyV1(draw, colour) {
+export async function pressureJourneyV1(draw, colour, { manifestUrl, pin, validate, ready }) {
+  assert(pin?.manifestSha256, "The brush journey requires an exact production manifest pin");
   await draw.rectangle(fixture.anchor, 1); await draw.recolour(); await draw.key("Shift+1");
   await draw.key("k"); await draw.keyboardReady("brush");
   const frame = await draw.canvas.evaluate(canvas => { const r = canvas.getBoundingClientRect(); return { x:r.x, y:r.y, width:r.width, height:r.height, pixelWidth:canvas.width, pixelHeight:canvas.height }; });
@@ -26,5 +42,13 @@ export async function pressureJourneyV1(draw, colour) {
   assert.deepEqual(after, frame, "Brush comparison requires an unchanged canvas frame");
   assert.deepEqual(await renderedColourBoundsV1(low, colour), calibration, "Camera changed after low pressure stroke");
   assert.deepEqual(await renderedColourBoundsV1(high, colour), calibration, "Camera changed after high pressure stroke");
-  return { frame, pressure:[fixture.low,fixture.high], profiles:assertPressureProfilesV1(...await Promise.all([before, low, high].map(pressureImageV1)), fixture) };
+  const profiles = assertPressureProfilesV1(...await Promise.all([before, low, high].map(pressureImageV1)), fixture);
+  const { page } = draw;
+  const layersAfterReload = await verifyPressurePersistenceV1(draw, async () => {
+    await pinnedNavigationV1(page, manifestUrl, pin, validate, () => page.reload({ waitUntil: "domcontentloaded", timeout: 60000 }));
+    await page.waitForFunction(() => document.documentElement.dataset.semioOsReady || document.documentElement.dataset.semioOsError, undefined, { timeout: 90000 });
+    assert.equal(await page.evaluate(() => document.documentElement.dataset.semioOsReady), ready);
+    await draw.canvas.waitFor({ state: "visible", timeout: 90000 });
+  });
+  return { frame, pressure: [fixture.low, fixture.high], profiles, layersAfterReload };
 }

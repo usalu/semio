@@ -1,0 +1,513 @@
+{
+  "$schema": "../../../../🧬️schema/🌱️habitat/🔣️.json",
+  "version": "semio.staffage-habitat/v1",
+  "habitat": {
+    "asset": "windmill-palm",
+    "species": "Trachycarpus fortunei (Hook.) H.Wendl.",
+    "family": "Arecaceae",
+    "habit": "evergreen",
+    "origin": {
+      "en": "Mountain forests of central and southern China to northern Myanmar.",
+      "de": "Bergwälder Mittel- und Südchinas bis Nord-Myanmar."
+    },
+    "climate": {
+      "hardinessC": -12.2,
+      "chillDays": 0,
+      "coldestMonthC": 14,
+      "warmthK": 1700,
+      "warmestMonthC": [
+        15.0,
+        29.5
+      ],
+      "precipitationMm": [
+        600,
+        2500
+      ],
+      "limitC": -12.0
+    },
+    "site": {
+      "light": "sun-to-half-shade",
+      "moisture": "fresh",
+      "soil": {
+        "en": "Deep, humus-rich, well-drained soil.",
+        "de": "Tiefgründiger, humoser, durchlässiger Boden."
+      },
+      "ph": [
+        5.5,
+        8.0
+      ],
+      "elevationM": [
+        0,
+        2400
+      ],
+      "spacingM": 2.0,
+      "notes": {
+        "en": "The hardiest palm with a stem; shelter from wind, tie up the leaves over the crown in hard frost.",
+        "de": "Die härteste Stammpalme; windgeschützt pflanzen, bei strengem Frost die Blätter über dem Herz hochbinden."
+      }
+    },
+    "regions": [
+      {
+        "id": "china",
+        "title": {
+          "en": "Central and southern China",
+          "de": "Mittel- und Südchina"
+        },
+        "kind": "native",
+        "ring": [
+          [
+            98.0,
+            25.0
+          ],
+          [
+            100.0,
+            29.0
+          ],
+          [
+            103.0,
+            32.0
+          ],
+          [
+            108.0,
+            33.5
+          ],
+          [
+            113.0,
+            32.5
+          ],
+          [
+            119.0,
+            31.5
+          ],
+          [
+            121.5,
+            29.0
+          ],
+          [
+            118.0,
+            25.0
+          ],
+          [
+            113.0,
+            23.5
+          ],
+          [
+            108.0,
+            23.0
+          ],
+          [
+            104.0,
+            23.0
+          ],
+          [
+            100.0,
+            23.0
+          ],
+          [
+            98.5,
+            24.0
+          ]
+        ]
+      },
+      {
+        "id": "kyushu",
+        "title": {
+          "en": "Kyushu",
+          "de": "Kyushu"
+        },
+        "kind": "native",
+        "ring": [
+          [
+            129.6,
+            31.2
+          ],
+          [
+            129.5,
+            32.2
+          ],
+          [
+            129.4,
+            33.3
+          ],
+          [
+            130.3,
+            33.8
+          ],
+          [
+            131.0,
+            34.0
+          ],
+          [
+            131.8,
+            33.5
+          ],
+          [
+            132.1,
+            32.9
+          ],
+          [
+            131.8,
+            32.3
+          ],
+          [
+            131.6,
+            31.6
+          ],
+          [
+            131.2,
+            31.2
+          ],
+          [
+            130.7,
+            30.9
+          ],
+          [
+            130.1,
+            31.0
+          ]
+        ]
+      },
+      {
+        "id": "japan",
+        "title": {
+          "en": "Southern Japan",
+          "de": "Südjapan"
+        },
+        "kind": "naturalised",
+        "ring": [
+          [
+            130.0,
+            31.0
+          ],
+          [
+            130.0,
+            33.8
+          ],
+          [
+            135.0,
+            35.5
+          ],
+          [
+            140.5,
+            37.0
+          ],
+          [
+            140.8,
+            35.5
+          ],
+          [
+            136.0,
+            33.5
+          ],
+          [
+            131.5,
+            31.0
+          ]
+        ]
+      },
+      {
+        "id": "insubria",
+        "title": {
+          "en": "Southern Alpine lake region",
+          "de": "Südalpenraum (Insubrien)"
+        },
+        "kind": "naturalised",
+        "ring": [
+          [
+            8.4,
+            45.7
+          ],
+          [
+            8.4,
+            46.3
+          ],
+          [
+            9.5,
+            46.3
+          ],
+          [
+            10.8,
+            45.9
+          ],
+          [
+            10.6,
+            45.5
+          ],
+          [
+            9.0,
+            45.6
+          ]
+        ]
+      },
+      {
+        "id": "western-europe",
+        "title": {
+          "en": "Mild western and southern Europe",
+          "de": "Mildes West- und Südeuropa"
+        },
+        "kind": "cultivated",
+        "ring": [
+          [
+            -9.5,
+            37.0
+          ],
+          [
+            -10.0,
+            52.0
+          ],
+          [
+            -5.0,
+            56.0
+          ],
+          [
+            2.0,
+            52.0
+          ],
+          [
+            8.0,
+            48.0
+          ],
+          [
+            14.0,
+            46.0
+          ],
+          [
+            20.0,
+            42.0
+          ],
+          [
+            14.0,
+            37.0
+          ],
+          [
+            0.0,
+            37.0
+          ]
+        ]
+      }
+    ],
+    "indoor": false,
+    "planting": [
+      {
+        "id": "container",
+        "title": {
+          "en": "Container plant",
+          "de": "Containerpflanze"
+        },
+        "meanC": [
+          12.0,
+          26.0
+        ],
+        "depthM": 0.5
+      },
+      {
+        "id": "seed",
+        "title": {
+          "en": "Seed",
+          "de": "Aussaat"
+        },
+        "meanC": [
+          18.0,
+          28.0
+        ],
+        "depthM": 0.02,
+        "stages": [
+          "fruit-ripe",
+          "winter-rest"
+        ]
+      }
+    ],
+    "calendar": [
+      {
+        "id": "winter-rest",
+        "title": {
+          "en": "Winter rest",
+          "de": "Winterruhe"
+        },
+        "description": {
+          "en": "Stiff dark green fan leaves 80-120 cm across, the central spear short and closed; brown fibre coat on the stem, dry dead fans hanging below the crown; no inflorescences.",
+          "de": "Steife dunkelgrüne Fächer von 80-120 cm, der mittlere Speer kurz und geschlossen; brauner Fasermantel am Stamm, trockene tote Fächer unter der Krone; keine Blütenstände."
+        },
+        "all": [
+          {
+            "kind": "day-length",
+            "when": "below",
+            "hours": 11.0
+          },
+          {
+            "kind": "after",
+            "since": "fruit-ripe",
+            "days": 40
+          }
+        ]
+      },
+      {
+        "id": "new-leaves",
+        "title": {
+          "en": "New leaves",
+          "de": "Neue Blätter"
+        },
+        "description": {
+          "en": "Folded, lighter green spears rising from the centre and opening into new fans.",
+          "de": "Gefaltete, hellgrüne Speere schieben aus der Mitte und öffnen sich zu neuen Fächern."
+        },
+        "all": [
+          {
+            "kind": "day-length",
+            "when": "above",
+            "hours": 10.9
+          },
+          {
+            "kind": "warmth",
+            "since": "winter-rest",
+            "baseC": 10.0,
+            "sumK": 60
+          }
+        ]
+      },
+      {
+        "id": "flowering",
+        "title": {
+          "en": "Flowering",
+          "de": "Blüte"
+        },
+        "description": {
+          "en": "Dense drooping panicles 40-60 cm of tiny bright yellow flowers emerge from between the leaf bases on thick orange-yellow sheathed stalks.",
+          "de": "Dichte, überhängende Rispen von 40-60 cm mit winzigen leuchtend gelben Blüten auf dicken, orangegelb umscheideten Stielen zwischen den Blattbasen."
+        },
+        "all": [
+          {
+            "kind": "warmth",
+            "since": "new-leaves",
+            "baseC": 10.0,
+            "sumK": 70
+          }
+        ]
+      },
+      {
+        "id": "fruit-green",
+        "title": {
+          "en": "Green fruit",
+          "de": "Grüne Früchte"
+        },
+        "description": {
+          "en": "Hanging panicles with green kidney-shaped drupes about 1 cm, turning yellowish.",
+          "de": "Hängende Rispen mit grünen, nierenförmigen Steinfrüchten von etwa 1 cm, gelblich werdend."
+        },
+        "all": [
+          {
+            "kind": "after",
+            "since": "flowering",
+            "days": 40
+          }
+        ]
+      },
+      {
+        "id": "fruit-ripe",
+        "title": {
+          "en": "Ripe fruit",
+          "de": "Reife Früchte"
+        },
+        "description": {
+          "en": "Heavy panicles of blue-black, white-bloomed drupes 10-12 mm on yellow stalks below the crown.",
+          "de": "Schwere Rispen blauschwarzer, weiß bereifter Früchte von 10-12 mm an gelben Stielen unter der Krone."
+        },
+        "all": [
+          {
+            "kind": "warmth",
+            "since": "fruit-green",
+            "baseC": 10.0,
+            "sumK": 1500
+          }
+        ],
+        "latest": [
+          {
+            "kind": "day-length",
+            "when": "below",
+            "hours": 11.0
+          },
+          {
+            "kind": "after",
+            "since": "fruit-green",
+            "days": 90
+          }
+        ]
+      }
+    ],
+    "authored": "new-leaves",
+    "steady": "new-leaves",
+    "observations": [
+      {
+        "station": "yichang",
+        "stage": "flowering",
+        "from": 60,
+        "to": 151,
+        "reference": "wikipedia-trachycarpus"
+      },
+      {
+        "station": "zurich",
+        "stage": "flowering",
+        "from": 60,
+        "to": 151,
+        "reference": "vt-trachycarpus"
+      },
+      {
+        "station": "rome",
+        "stage": "fruit-ripe",
+        "from": 244,
+        "to": 334,
+        "reference": "wikipedia-trachycarpus"
+      }
+    ],
+    "source": "literature",
+    "estimates": [
+      "climate.chillDays",
+      "climate.warmestMonthC",
+      "climate.precipitationMm",
+      "climate.limitC",
+      "site.light",
+      "site.moisture",
+      "site.soil",
+      "site.ph",
+      "site.elevationM",
+      "site.notes",
+      "regions.japan",
+      "regions.insubria",
+      "regions.western-europe",
+      "planting",
+      "calendar"
+    ],
+    "references": [
+      {
+        "id": "vt-trachycarpus",
+        "citation": "Virginia Tech Dendrology: Chinese windmill palm, Trachycarpus fortunei, fact sheet. Season only (spring): the window is the whole spring.",
+        "url": "https://dendro.cnre.vt.edu/dendrology/syllabus/factsheet.cfm?ID=1105"
+      },
+      {
+        "id": "wikipedia-trachycarpus",
+        "citation": "Wikipedia: Trachycarpus fortunei. Season only (spring): the window is the whole spring. Season only (autumn): the window is the whole autumn.",
+        "url": "https://en.wikipedia.org/wiki/Trachycarpus_fortunei"
+      },
+      {
+        "id": "pfaf-trachycarpus",
+        "citation": "Plants For A Future: Trachycarpus fortunei, plant database entry. Hardiness: USDA zones 8 to 11 (NC State gives 7a to 11b).",
+        "url": "https://pfaf.org/user/Plant.aspx?LatinName=Trachycarpus+fortunei"
+      },
+      {
+        "id": "ncsu-toolbox-size",
+        "citation": "North Carolina Extension Gardener Plant Toolbox: Trachycarpus fortunei (sizes and site).",
+        "url": "https://plants.ces.ncsu.edu/plants/trachycarpus-fortunei/"
+      },
+      {
+        "id": "wp-palms",
+        "citation": "Wikipedia, List of hardy palms",
+        "url": "https://en.wikipedia.org/wiki/List_of_hardy_palms"
+      },
+      {
+        "id": "wp-trach",
+        "citation": "Wikipedia, Trachycarpus fortunei",
+        "url": "https://en.wikipedia.org/wiki/Trachycarpus_fortunei"
+      }
+    ]
+  }
+}

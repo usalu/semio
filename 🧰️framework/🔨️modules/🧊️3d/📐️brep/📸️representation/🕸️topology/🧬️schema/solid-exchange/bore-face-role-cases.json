@@ -1,0 +1,66 @@
+[
+  {
+    "span": [
+      0,
+      2
+    ],
+    "roles": [
+      "stock",
+      "stock",
+      "stock",
+      "stock",
+      "stock",
+      "stock",
+      "cutter"
+    ]
+  },
+  {
+    "span": [
+      0,
+      1
+    ],
+    "roles": [
+      "stock",
+      "stock",
+      "stock",
+      "stock",
+      "stock",
+      "stock",
+      "cutter",
+      "cutter"
+    ]
+  },
+  {
+    "span": [
+      1,
+      2
+    ],
+    "roles": [
+      "stock",
+      "stock",
+      "stock",
+      "stock",
+      "stock",
+      "stock",
+      "cutter",
+      "cutter"
+    ]
+  },
+  {
+    "span": [
+      0.5,
+      1.5
+    ],
+    "roles": [
+      "stock",
+      "stock",
+      "stock",
+      "stock",
+      "stock",
+      "stock",
+      "cutter",
+      "cutter",
+      "cutter"
+    ]
+  }
+]

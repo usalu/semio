@@ -1,0 +1,8 @@
+[
+  {"locale":"en","word":"copyKept","text":"The copy is saved in Documents. It could not be opened yet.","close":"Close","kind":"warning","role":"alert"},
+  {"locale":"en","word":"copyFailed","text":"The copy could not be saved. Try downloading the drawing as a file.","close":"Close","kind":"error","role":"alert"},
+  {"locale":"en","word":"saveFileFailed","text":"The drawing could not be saved as a file. Try again.","close":"Close","kind":"error","role":"alert"},
+  {"locale":"de","word":"copyKept","text":"Die Kopie ist unter Dokumente gespeichert. Sie konnte noch nicht geöffnet werden.","close":"Schließen","kind":"warning","role":"alert"},
+  {"locale":"de","word":"copyFailed","text":"Die Kopie konnte nicht gespeichert werden. Versuche, die Zeichnung als Datei herunterzuladen.","close":"Schließen","kind":"error","role":"alert"},
+  {"locale":"de","word":"saveFileFailed","text":"Die Zeichnung konnte nicht als Datei gespeichert werden. Versuche es erneut.","close":"Schließen","kind":"error","role":"alert"}
+]

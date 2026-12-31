@@ -35,7 +35,7 @@ export function allowsCanvas2dCameraSync(app: Parameters<typeof resolveWindowAct
   return resolveWindowActions(app, kind).some(action => action.id === "setCamera" && action.kind === "view");
 }
 
-const POINTER_ACTION_IDS: ReadonlySet<string> = new Set(["canvasPointerDown", "canvasPointerMove", "canvasPointerUp", "canvasDoubleClick"]);
+const POINTER_ACTION_IDS: ReadonlySet<string> = new Set(["canvasPointerDown", "canvasPointerMove", "canvasPointerLeave", "canvasPointerUp", "canvasDoubleClick"]);
 
 type Canvas2dWindowInput = { readonly pointerActions: ReadonlySet<string>; readonly catalogueDrag: boolean; readonly escape: boolean; readonly textHover: boolean; readonly camera: boolean; readonly viewport: boolean };
 

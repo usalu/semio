@@ -1,0 +1,80 @@
+{
+  "instances": [
+    {
+      "id": "container:target@0/0",
+      "target": "container:target"
+    },
+    {
+      "id": "container:target@1/3",
+      "target": "container:target"
+    },
+    {
+      "id": "container:other@0/2",
+      "target": "container:other"
+    },
+    {
+      "id": "copy:part#0",
+      "target": "copy:part#0"
+    },
+    {
+      "id": "copy:part#0/pin0",
+      "target": "copy:part#0"
+    },
+    {
+      "id": "copy:part#1",
+      "target": "copy:part#1"
+    }
+  ],
+  "groups": [
+    {
+      "id": "container:target",
+      "granularity": "container",
+      "instances": [
+        "container:target@0/0",
+        "container:target@1/3"
+      ]
+    },
+    {
+      "id": "container:other",
+      "granularity": "container",
+      "instances": [
+        "container:other@0/2"
+      ]
+    },
+    {
+      "id": "copy:part#0",
+      "granularity": "instance",
+      "instances": [
+        "copy:part#0",
+        "copy:part#0/pin0"
+      ]
+    },
+    {
+      "id": "copy:part#1",
+      "granularity": "instance",
+      "instances": [
+        "copy:part#1"
+      ]
+    }
+  ],
+  "obstacleCopies": [
+    {
+      "container": "箱:1",
+      "copy": 0,
+      "obstacle": "a:b",
+      "target": "obstacle:5:箱:1a:b"
+    },
+    {
+      "container": "箱:1",
+      "copy": 1,
+      "obstacle": "a:b",
+      "target": "obstacle:5:箱:1a:b"
+    },
+    {
+      "container": "other",
+      "copy": 0,
+      "obstacle": "a:b",
+      "target": "obstacle:5:othera:b"
+    }
+  ]
+}

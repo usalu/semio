@@ -847,6 +847,21 @@ test("promotion receipt and arguments follow the schema and reject linked files"
 }));
 
 
+test("publication excludes only the root build marker", () => studio(async ({ build, data, destination }) => {
+  const declaration = { ...site, budgetBytes: staticLocal.budgetBytes, staticLocalStorage: true };
+  await tree(build, { ".semio-artifact.json": "private-one", "nested/.semio-artifact.json": "nested" });
+  const first = await publishSiteV1({ buildOutput: build, siteRoot: data, destination, site: declaration });
+  const receipt = JSON.parse(await readFile(join(destination, SITE_MANIFEST), "utf8"));
+  const paths = receipt.files.map((file: { path: string }) => file.path);
+  assert.equal(paths.includes(".semio-artifact.json"), false);
+  assert.ok(paths.includes("nested/.semio-artifact.json"));
+  assert.equal(await readFile(join(destination, "CNAME"), "utf8"), fixture.destination.CNAME);
+  await writeFile(join(build, ".semio-artifact.json"), "private-two");
+  const second = await publishSiteV1({ buildOutput: build, siteRoot: data, destination, site: declaration });
+  assert.deepEqual(second.files, first.files);
+  assert.deepEqual(second.written, []);
+}));
+
 test("a pinned static-local candidate promotes the exact tested bytes", () => studio(async ({ build, data, destination }) => {
   const candidate = join(dirname(destination), "accepted");
   const declaration = { ...site, budgetBytes: staticLocal.budgetBytes, staticLocalStorage: true };

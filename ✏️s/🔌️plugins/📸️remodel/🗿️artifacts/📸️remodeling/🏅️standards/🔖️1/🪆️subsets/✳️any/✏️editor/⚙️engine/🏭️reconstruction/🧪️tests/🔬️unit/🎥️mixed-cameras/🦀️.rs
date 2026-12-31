@@ -34,7 +34,7 @@ fn streams_of_other_lenses_and_orientations_join_into_one_model() {
             let photo = if quarter_turn { turned(photo) } else { photo };
             let stated = focal * (1.0 + number(&fixture["statedFocalError"]));
             let intrinsics = Intrinsics { fx: stated, fy: stated, cx: f64::from(photo.width) / 2.0, cy: f64::from(photo.height) / 2.0, skew: 0.0, distortion: params.distortion }.in_pixel_centres();
-            let capture = FrameCapture { stream: stream as u32, intrinsics: Some(intrinsics), locked: false };
+            let capture = FrameCapture { stream: stream as u32, intrinsics: Some(intrinsics), locked: false, source_row: None };
             let sharpness = sharpness_score(&photo);
             let verdict = engine.push_frame_with_sharpness(index as u32, photo, taken as f64 * 500.0, sharpness, capture);
             assert!(matches!(verdict, FrameAcceptance::Accepted), "stream {stream} frame {index}: {verdict:?}");

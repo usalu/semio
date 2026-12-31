@@ -1,0 +1,34 @@
+[
+  {
+    "name": "private slab",
+    "product": 44,
+    "relation": 51,
+    "original": 52,
+    "replacement": 217,
+    "admitted": true
+  },
+  {
+    "name": "shared wall relation",
+    "product": 319,
+    "relation": 320,
+    "original": 321,
+    "replacement": 217,
+    "admitted": false
+  },
+  {
+    "name": "same material",
+    "product": 44,
+    "relation": 51,
+    "original": 52,
+    "replacement": 52,
+    "admitted": false
+  },
+  {
+    "name": "wrong original",
+    "product": 44,
+    "relation": 51,
+    "original": 217,
+    "replacement": 52,
+    "admitted": false
+  }
+]

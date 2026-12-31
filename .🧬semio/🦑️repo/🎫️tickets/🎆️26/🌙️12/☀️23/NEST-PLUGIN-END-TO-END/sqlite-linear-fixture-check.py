@@ -14,7 +14,9 @@ for row in plan["elements"]:
     name = row["partId"].encode(); word(len(name)); h.update(name); h.update(struct.pack(">I", row["copy"]))
     for point in (row["start"],row["end"]):
         for value in point: real(value)
-    h.update(b"\0")
+    pinned = row.get("pinnedDistance")
+    h.update(b"\0" if pinned is None else b"\1")
+    if pinned is not None: real(pinned)
 real(plan["gap"])
 assert "linear-v1:" + h.hexdigest() == fixture["linearStage"]["source"]
 with sqlite3.connect(":memory:") as db:
@@ -23,9 +25,15 @@ with sqlite3.connect(":memory:") as db:
     prefix=fixture["linearStage"]["result"]["unplaced"]
     assert db.execute("select part,copy from elements where ordinal=0").fetchone()==(prefix[0]["partId"],prefix[0]["copy"])
     assert db.execute("select count(*) from elements").fetchone()[0]==fixture["linearStage"]["placementTotal"]+fixture["linearStage"]["unplacedTotal"]
-rows=",".join("Nest2dLinearElement{part_id:"+json.dumps(e["partId"])+".into(),copy:"+str(e["copy"])+",start:[0.0,0.0],end:[1.0,0.0],pinned_distance:None}" for e in plan["elements"])
-source=json.dumps(fixture["linearStage"]["source"])
-check="let fixture_plan=Nest2dLinearSnapshot{curve:vec![[0.0,0.0],[10.0,0.0]],elements:vec!["+rows+"],gap:0.5}; assert_eq!(linear_source_identity(&fixture_plan),"+source+"); let mut fixture_stage=Nest2dLinearResultStage{run_id:\"run\".into(),source:"+source+".into(),placement_total:1,unplaced_total:2,result:Nest2dLinearResult{placements:vec![],unplaced:vec![Nest2dInstanceKey{part_id:\"beam\".into(),copy:4}]}}; assert!(validate_linear_stage(&fixture_plan,&fixture_stage).is_ok()); fixture_stage.result.unplaced[0].copy=2; assert!(validate_linear_stage(&fixture_plan,&fixture_stage).is_err()); fixture_stage.result.unplaced[0].copy=4; fixture_stage.source.push_str(\"stale\"); assert!(validate_linear_stage(&fixture_plan,&fixture_stage).is_err());"
+def point(values): return "[" + ",".join(repr(float(value)) for value in values) + "]"
+def key(row): return "Nest2dInstanceKey{part_id:" + json.dumps(row["partId"]) + ".into(),copy:" + str(row["copy"]) + "}"
+def pin(value): return "None" if value is None else "Some(" + repr(float(value)) + ")"
+rows = ",".join("Nest2dLinearElement{part_id:" + json.dumps(e["partId"]) + ".into(),copy:" + str(e["copy"]) + ",start:" + point(e["start"]) + ",end:" + point(e["end"]) + ",pinned_distance:" + pin(e.get("pinnedDistance")) + "}" for e in plan["elements"])
+stage = fixture["linearStage"]
+assert not stage["result"]["placements"] and len(stage["result"]["unplaced"]) == 1 and len(plan["elements"]) > 1
+assert stage["result"]["unplaced"][0] != {"partId": plan["elements"][1]["partId"], "copy": plan["elements"][1]["copy"]}
+source = json.dumps(stage["source"])
+check = "let fixture_plan=Nest2dLinearSnapshot{curve:vec![" + ",".join(point(p) for p in plan["curve"]) + "],elements:vec![" + rows + "],gap:" + repr(float(plan["gap"])) + "}; assert_eq!(linear_source_identity(&fixture_plan)," + source + "); let mut fixture_stage=Nest2dLinearResultStage{run_id:" + json.dumps(stage["runId"]) + ".into(),source:" + source + ".into(),placement_total:" + str(stage["placementTotal"]) + ",unplaced_total:" + str(stage["unplacedTotal"]) + ",result:Nest2dLinearResult{placements:vec![],unplaced:vec![" + key(stage["result"]["unplaced"][0]) + "]}}; assert!(validate_linear_stage(&fixture_plan,&fixture_stage).is_ok()); fixture_stage.result.unplaced[0]=" + key(plan["elements"][1]) + "; assert!(validate_linear_stage(&fixture_plan,&fixture_stage).is_err()); fixture_stage.result.unplaced[0]=" + key(stage["result"]["unplaced"][0]) + "; fixture_stage.source.push_str(\"stale\"); assert!(validate_linear_stage(&fixture_plan,&fixture_stage).is_err());"
 base=(Path(__file__).parent / "linear-solution-check.py").read_text()
 preview = "{block(scene, " + chr(39) + "pub fn linear_preview" + chr(39) + ")}"
 variants = "{block(scene, " + chr(39) + "pub enum LinearPreview" + chr(39) + ")}\n" + "{block(scene, " + chr(39) + "impl std::ops::Deref for LinearPreview" + chr(39) + ")}\n" + preview

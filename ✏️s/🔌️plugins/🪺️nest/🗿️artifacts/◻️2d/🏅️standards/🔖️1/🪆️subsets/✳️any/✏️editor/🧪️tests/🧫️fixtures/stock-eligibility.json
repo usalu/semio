@@ -1,0 +1,33 @@
+{
+  "part": "panel",
+  "configured": [
+    "preferred"
+  ],
+  "unknown": "unknown",
+  "cases": [
+    {
+      "stocks": [
+        "alternate",
+        "preferred"
+      ],
+      "eligible": [
+        "preferred"
+      ]
+    },
+    {
+      "stocks": [
+        "alternate"
+      ],
+      "eligible": []
+    },
+    {
+      "stocks": [
+        "alternate",
+        "preferred"
+      ],
+      "eligible": [
+        "preferred"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,57 @@
+{
+  "version": 1,
+  "pathLimit": 256,
+  "sharedPrefix": {
+    "count": 256,
+    "start": [
+      1000,
+      1000
+    ],
+    "end": [
+      1001,
+      1000
+    ]
+  },
+  "frame": {
+    "min": [
+      0,
+      0
+    ],
+    "max": [
+      10,
+      10
+    ]
+  },
+  "cases": [
+    {
+      "id": "no-visible",
+      "last": {
+        "start": [
+          1100,
+          1100
+        ],
+        "end": [
+          1101,
+          1100
+        ]
+      },
+      "expected": []
+    },
+    {
+      "id": "late-visible",
+      "last": {
+        "start": [
+          2,
+          2
+        ],
+        "end": [
+          4,
+          2
+        ]
+      },
+      "expected": [
+        256
+      ]
+    }
+  ]
+}

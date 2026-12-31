@@ -1,0 +1,19 @@
+{
+  "tickBytes": 262144,
+  "floatsPerPose": 7,
+  "floatBytes": 9,
+  "quaternions": [
+    [
+      1,
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      0,
+      0
+    ]
+  ]
+}

@@ -899,26 +899,35 @@ impl<'ctx> PointerKeyboard for PointerCtx<'ctx> {
                 }
             }
         }
+        let graph = if idle {
+            let graph = self.surfaces.node_graph_states.iter().find(|(_, surface)| Some(surface.window_id.as_str()) == self.windows.active_window_id.as_deref());
+            if let Some((host_id, surface)) = graph {
+                let owner = self.dock.live_window_ids(self.docs).contains(&surface.window_id)
+                    .then(|| self.docs.mounted_window_action_owner(&surface.window_id, &surface.controller_id, self.plugins)).flatten();
+                let Some(owner) = owner else { return Ok(()) };
+                Some((host_id.clone(), surface.controller_id.clone(), surface.surface_id.clone(), surface.window_id.clone(), owner))
+            } else { None }
+        } else { None };
         if idle && self.as_session().retained_keyboard_focus().is_none() {
-            let german = self.prefs.locale_id == "de";
-            let notes = self.surfaces.node_graph_states.iter().find(|(_, surface)| Some(surface.window_id.as_str()) == self.windows.active_window_id.as_deref()).map(|(host_id, surface)| semio_renderer_wgpu_engine_graph::node_graph::node_graph_annotation_key(host_id, &surface.controller_id, &action, modifiers, german)).unwrap_or_default();
-            if !notes.is_empty() {
-                for descriptor in notes {
-                    self.as_actions().dispatch_action(descriptor).await?;
+            if let Some((host_id, controller_id, _, window_id, owner)) = &graph {
+                let german = self.prefs.locale_id == "de";
+                let notes = semio_renderer_wgpu_engine_graph::node_graph::node_graph_annotation_key(host_id, controller_id, &action, modifiers, german);
+                if !notes.is_empty() {
+                    for mut descriptor in notes {
+                        semio_renderer_wgpu_shell_window_actions::scope_action_to_window(&mut descriptor, window_id);
+                        self.as_actions().dispatch_action_for_owner(descriptor, Some(owner.clone())).await?;
+                    }
+                    self.settle.owe_settle();
+                    return Ok(());
                 }
-                self.settle.owe_settle();
-                return Ok(());
             }
         }
-        if idle {
-            let graph = self.surfaces.node_graph_states.iter().find(|(_, surface)| Some(surface.window_id.as_str()) == self.windows.active_window_id.as_deref());
-            let chord = graph.and_then(|(host_id, surface)| {
-                let evaluation = semio_renderer_wgpu_engine_graph::node_graph::node_graph_evaluation(host_id);
-                let cancel = evaluation.as_ref().filter(|evaluation| evaluation.phase == semio_renderer_wgpu_engine_graph::node_graph::GraphEvaluationPhase::Running).map(|evaluation| evaluation.cancel.as_str());
-                node_graph_chord_action(&action, modifiers, cancel, &surface.controller_id, &surface.surface_id, &surface.window_id)
-            });
-            if let Some(descriptor) = chord {
-                self.as_actions().dispatch_action(descriptor).await?;
+        if let Some((host_id, controller_id, surface_id, window_id, owner)) = graph {
+            let evaluation = semio_renderer_wgpu_engine_graph::node_graph::node_graph_evaluation(&host_id);
+            let cancel = evaluation.as_ref().filter(|evaluation| evaluation.phase == semio_renderer_wgpu_engine_graph::node_graph::GraphEvaluationPhase::Running).map(|evaluation| evaluation.cancel.as_str());
+            if let Some(mut descriptor) = node_graph_chord_action(&action, modifiers, cancel, &controller_id, &surface_id, &window_id) {
+                semio_renderer_wgpu_shell_window_actions::scope_action_to_window(&mut descriptor, &window_id);
+                self.as_actions().dispatch_action_for_owner(descriptor, Some(owner)).await?;
                 self.settle.owe_settle();
                 return Ok(());
             }
@@ -928,10 +937,25 @@ impl<'ctx> PointerKeyboard for PointerCtx<'ctx> {
             self.settle.owe_settle();
             return Ok(());
         }
-        if idle && self.input.context_menu.is_none() && self.as_session().retained_keyboard_focus().is_some() {
-            if let Some(descriptor) = app_binding.clone() {
-                if matches!(semio_framework::manifest::shortcuts::app_find(&descriptor.action, descriptor.args.as_ref()), Some(semio_framework::manifest::shortcuts::AppFind::Tool { .. }))
-                    && self.dispatch_app_keybinding(descriptor).await? {
+        if idle && self.input.context_menu.is_none() {
+            if let (Some(descriptor), Some((surface, node))) = (app_binding.clone(), self.as_session().retained_keyboard_focus()) {
+                let focused = self.windows.active_window_id.as_deref();
+                let scoped_find = self.docs.input_session(focused, &self.plugins).is_some_and(|session| {
+                    if semio_framework::resolve_declared_command_address(&session.plugin_id, &session.app, session.view_state.active_mode_id.as_deref().or(Some(session.app.default_mode_id.as_str())), &descriptor.action).is_some() {
+                        return false;
+                    }
+                    let Some(semio_framework::manifest::shortcuts::AppFind::Tool { window_kind_id, input_id_prefix, .. }) =
+                        semio_framework::manifest::shortcuts::app_find(&descriptor.action, descriptor.args.as_ref()) else { return false; };
+                    let window = if focused == Some("spawned") { session.view_state.window_id.as_deref() } else { focused };
+                    let Some(window) = window else { return false; };
+                    let query = surface == window_search_surface_id(window)
+                        && self.windows.window_engagements.get(window).and_then(|engagement| engagement.input.as_ref()).and_then(|input| input.id.as_deref())
+                            .is_some_and(|id| id.starts_with(&input_id_prefix));
+                    (query || window_pane_owner(&surface).unwrap_or(&surface) == window || focused == Some(surface.as_str()))
+                        && self.dock.mounted_window(self.docs, self.plugins, window).is_some_and(|(_, kind)| kind.id == window_kind_id)
+                        && semio_renderer_wgpu_ui_engine::retained_ui_engine::retained_focus_yields_tool_find(&surface, node, query)
+                });
+                if scoped_find && self.dispatch_app_keybinding(descriptor).await? {
                     self.as_actions().drain_gesture_bound_work().await;
                     self.settle.owe_settle();
                     return Ok(());
@@ -998,7 +1022,7 @@ impl<'ctx> PointerKeyboard for PointerCtx<'ctx> {
             }
             if let Some(session) = self.docs.input_session(self.windows.active_window_id.as_deref(), &self.plugins).filter(|session| session.view_state.active_tool_id.as_deref().is_some_and(|id| !id.is_empty())) {
                 let owner = (session.plugin_id.clone(), session.instance_id);
-                let descriptor = ActionDescriptor { controller_id: session.app.controller_id.clone(), action: semio_framework::SET_ACTIVE_TOOL_ACTION_ID.into(), args: semio_renderer_wgpu_host_base::action_args_json!({ "toolId": "" }) };
+                let descriptor = self.docs.tool_press(session, "");
                 self.as_actions().dispatch_action_for_owner(descriptor, Some(owner)).await?;
                 return Ok(());
             }
@@ -1007,10 +1031,10 @@ impl<'ctx> PointerKeyboard for PointerCtx<'ctx> {
             let shortcut = self.docs.input_session(self.windows.active_window_id.as_deref(), &self.plugins).and_then(|session| {
                 let mode_id = session.view_state.active_mode_id.as_deref().unwrap_or(&session.app.default_mode_id);
                 let tools = semio_framework::resolve_mode_tools(&session.app, mode_id);
-                resolve_tool_shortcut_id_v1(tools.iter().map(|tool| (tool.id.as_str(), semio_renderer_wgpu_shell_docs::tool_shortcut_keys(&self.chrome.chrome_build.preferences.keybinding_overrides, &tool.id, tool.keys.as_deref()))), &action, modifiers, false).map(|tool_id| (session.app.controller_id.clone(), tool_id.to_owned(), (session.plugin_id.clone(), session.instance_id)))
+                resolve_tool_shortcut_id_v1(tools.iter().map(|tool| (tool.id.as_str(), semio_renderer_wgpu_shell_docs::tool_shortcut_keys(&self.chrome.chrome_build.preferences.keybinding_overrides, &tool.id, tool.keys.as_deref()))), &action, modifiers, false).map(|tool_id| (self.docs.tool_press(session, tool_id), (session.plugin_id.clone(), session.instance_id)))
             });
-            if let Some((controller_id, tool_id, owner)) = shortcut {
-                self.as_actions().dispatch_action_for_owner(ActionDescriptor { controller_id, action: semio_framework::SET_ACTIVE_TOOL_ACTION_ID.into(), args: semio_renderer_wgpu_host_base::action_args_json!({ "toolId": tool_id }) }, Some(owner)).await?;
+            if let Some((descriptor, owner)) = shortcut {
+                self.as_actions().dispatch_action_for_owner(descriptor, Some(owner)).await?;
                 self.as_actions().drain_gesture_bound_work().await;
                 self.settle.owe_settle();
                 return Ok(());

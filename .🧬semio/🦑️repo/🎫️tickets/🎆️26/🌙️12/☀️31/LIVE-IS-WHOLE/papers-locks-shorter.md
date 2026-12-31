@@ -1,0 +1,8 @@
+- **What it changes:** four locks that refuse every `--locked` build today. In contrast to the portions, crates of our own fall out of them: 183 removed, 160 added (almost all in the norm bridge). Outside packages: 0 added, 0 removed, 0 changed (`lock-versions.py`).
+- **Cargo's answer** (`cargo metadata --locked --offline`, 31 December, by 05:23): all four fit.
+- **Why crates fall out** (`unjudged-locks-2026-12-31.md`, section 4; partly inferred, the journals keep versions, not differences):
+  - shooting bridge, 7 crates of the zip family: the stdio png artifact no longer depends on `semio-s-artifact-stdio-zip`.
+  - bim bridge, 1 crate (`semio-framework-value-testing-effect-bank`): nothing in this lock uses it any more; the crates found that name it do so for tests, which does not count here.
+  - norm bridge, 174 crates: the norm crates name `semio-s-plugin-norm-app-surface` only for their tests, so everything behind it falls out.
+  - jack, 1 crate (`semio-framework-graph-engine`): `semio-os-infinite-directed-presentation` no longer names it.
+- **Not run:** any build in these four workspaces.

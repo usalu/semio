@@ -1,12 +1,44 @@
 /** 🔺️ The sparse delta of the `s.nest.nest2d` mutations. */
-import type { Nest2dContour, Nest2dMargin, Nest2dOrientation, Nest2dPart, Nest2dPlacement, Nest2dPose, Nest2dRules, Nest2dStock, Nest2dStockOutline, Nest2dZone } from "../📸️snapshot/🟦️.ts";
+import type { Nest2dContour, Nest2dInstanceKey, Nest2dLinearPlacement, Nest2dLinearSnapshot, Nest2dObjective, Nest2dCorner, Nest2dMargin, Nest2dOrientation, Nest2dPart, Nest2dPlacement, Nest2dPose, Nest2dRules, Nest2dStoredLinearResult, Nest2dLinearResultStage, Nest2dStock, Nest2dStockOutline, Nest2dZone } from "../📸️snapshot/🟦️.ts";
+
+/** Independent rule field replacements. */
+export interface Nest2dRulesPatch {
+  spacing?: number | null;
+  kerf?: number | null;
+  objective?: Nest2dObjective | null;
+  partInHole?: boolean | null;
+  commonLine?: boolean | null;
+  guillotine?: boolean | null;
+  startCorner?: Nest2dCorner | null;
+  workLimit?: { value?: number | null } | null;
+  seed?: number | null;
+  searchLanes?: { value?: number | null } | null;
+  curveTolerance?: { value?: number | null } | null;
+  linear?: { value?: Nest2dLinearSnapshot | null } | null;
+}
 
 /** The sparse delta of mutations. */
 export interface Nest2dDiff {
-  rules?: Nest2dRules | null;
+  rules?: Nest2dRulesPatch | null;
+  linearResult?: { value?: Nest2dStoredLinearResult | null } | null;
+  linearStage?: { value?: Nest2dLinearResultStage | null } | null;
+  linearStageEdits?: Nest2dLinearStageEdit[];
   parts: Nest2dPartsDelta;
   stock: Nest2dStockDelta;
   placements: Nest2dPlacementsDelta;
+  waitingReservations: Nest2dReservationsDelta;
+}
+
+/** A checked splice at the end of each staged result collection. */
+export interface Nest2dLinearStageEdit {
+  runId: string;
+  source: string;
+  placementOffset: number;
+  unplacedOffset: number;
+  removePlacements: number;
+  removeUnplaced: number;
+  placements: Nest2dLinearPlacement[];
+  unplaced: Nest2dInstanceKey[];
 }
 
 /** Row delta over the parts. */
@@ -110,14 +142,22 @@ export interface Nest2dStockModification {
 }
 
 /** Field patch over one stock. */
+/** Exact observed and replacement point. */
+export interface ContourPointChange { expected: [number, number]; replacement: [number, number] }
+/** One anchor and optional adjacent cubic-control transitions. */
+export interface ContourAnchorEdit { anchor: number; point: ContourPointChange; incoming?: ContourPointChange; outgoing?: ContourPointChange }
+
+export type Nest2dMarginPatch = Partial<{ [Side in keyof Nest2dMargin]: number | null }>;
+
 export interface Nest2dStockPatch {
+  contourEdits?: ContourAnchorEdit[];
   outline?: Nest2dStockOutline | null;
   holes?: Nest2dContour[] | null;
   zones?: Nest2dZone[] | null;
   quantity?: number | null;
   cost?: number | null;
   remnant?: boolean | null;
-  margin?: Nest2dMargin | null;
+  margin?: Nest2dMarginPatch | null;
   label?: Nest2dOptionalText | null;
   material?: Nest2dOptionalText | null;
   thickness?: Nest2dOptionalNumber | null;
@@ -163,4 +203,37 @@ export interface Nest2dPlacementPatch {
   stockCopy?: number | null;
   pose?: Nest2dPose | null;
   pinned?: boolean | null;
+}
+
+export interface Nest2dReservationsDelta {
+  removed: Nest2dReservationsRemoval[];
+  inserted: Nest2dReservationsInsertion[];
+  moved: Nest2dReservationsRelocation[];
+  modified: Nest2dReservationsModification[];
+}
+
+export interface Nest2dReservationsRemoval {
+  id: string;
+  index: number;
+}
+
+export interface Nest2dReservationsInsertion {
+  index: number;
+  row: Nest2dInstanceKey;
+}
+
+export interface Nest2dReservationsRelocation {
+  id: string;
+  from: number;
+  to: number;
+}
+
+export interface Nest2dReservationsModification {
+  id: string;
+  patch: Nest2dReservationPatch;
+}
+
+export interface Nest2dReservationPatch {
+  partId?: string | null;
+  copy?: number | null;
 }

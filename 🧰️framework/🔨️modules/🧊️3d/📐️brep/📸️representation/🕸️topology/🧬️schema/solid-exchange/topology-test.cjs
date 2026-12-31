@@ -3,7 +3,10 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const Ajv = require('ajv');
-const { admitTopology } = require('./topology.cjs');
+(async () => {
+const { admitTopology, readTopology, MAX_BREP_TOPOLOGY_BYTES } = await import('./topology.mjs');
+assert.equal(typeof readTopology, 'function');
+assert.equal(MAX_BREP_TOPOLOGY_BYTES, 262144);
 const read = name => JSON.parse(fs.readFileSync(path.join(__dirname,name),'utf8'));
 const cube = read('unit-cube.json');
 const valid = new Ajv().compile(read('schema.json'));
@@ -57,3 +60,5 @@ assert.throws(()=>admitTopology('{'), /json/);
 const v1=structuredClone(cube); v1.version=1;
 assert.throws(()=>admitTopology(JSON.stringify(v1)), /version/);
 console.log('topology: six closed-solid fixtures accepted; invalid graphs and a reflected frame rejected; size, JSON and version rejected');
+
+})().catch(error => { console.error(error); process.exitCode = 1; });

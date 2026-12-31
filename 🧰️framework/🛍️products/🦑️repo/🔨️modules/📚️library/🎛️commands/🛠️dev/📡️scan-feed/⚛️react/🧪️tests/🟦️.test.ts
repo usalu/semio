@@ -7,7 +7,7 @@ import {mkdir,mkdtemp,rm,rmdir,writeFile} from "node:fs/promises";
 import fixture from "./🔣️.json";
 import projectSchema from "../../../../../🏗️build/🧬️schema/📋️project/🔣️.json";
 import {reactPlaygroundAncestorTargetsV1,reactPlaygroundGeneratedWorkV1,reactPlaygroundGeneratorTargetsV1,reactPlaygroundPendingProjectsV1,reactPlaygroundProjectTargetsV1,publicationPrerequisitePathsV1,publicationInputMissingV1} from "../🟦️.ts";
-test("React scan selects only owned generators in the selected Cargo closure",()=>{using db=new Database(":memory:");let roots:readonly string[]=[];const targets=reactPlaygroundGeneratorTargetsV1(fixture.entries,new Set(fixture.selected),fixture.owners,fixture.support,fixture.contracts,selected=>{roots=selected;return{crates:selected.map(directory=>({directory})),unsupported:[]};});const expected=db.query("select json_extract(c.value,'$.target') target from json_each(?1) c where json_extract(c.value,'$.ownership')='owned' and exists(select 1 from json_each(c.value,'$.nativeConsumers') n where n.value in (select r.value from json_each(?2) r))").all(JSON.stringify(fixture.contracts),JSON.stringify(fixture.expectedRoots)) as {target:string}[];expect(roots).toEqual(fixture.expectedRoots);expect([...targets]).toEqual(fixture.expectedTargets);expect(expected.map(row=>row.target)).toEqual(fixture.expectedTargets);});
+test("React scan selects only owned generators in the selected Cargo closure",()=>{using db=new Database(":memory:");let roots:readonly string[]=[];const targets=reactPlaygroundGeneratorTargetsV1(fixture.entries,new Set(fixture.selected),fixture.owners,fixture.support,fixture.contracts,selected=>{roots=selected;return{crates:selected.map(directory=>({directory})),unsupported:[]};});const expected=db.query("select json_extract(c.value,'$.target') target from json_each(?1) c where json_extract(c.value,'$.ownership')='owned' and json_type(c.value,'$.target')='text' and exists(select 1 from json_each(c.value,'$.nativeConsumers') n where n.value in (select r.value from json_each(?2) r))").all(JSON.stringify(fixture.contracts),JSON.stringify(fixture.expectedRoots)) as {target:string}[];expect(roots).toEqual(fixture.expectedRoots);expect([...targets]).toEqual(fixture.expectedTargets);expect(expected.map(row=>row.target)).toEqual(fixture.expectedTargets);});
 
 test("React scan admits only explicitly declared project generators",()=>{
  using db=new Database(":memory:");
@@ -34,7 +34,8 @@ test("warm guest still generates a missing owned browser output",async()=>{
  const records=[{request:fixture.expectedProjectArguments[0]!,outputs:["/workspace/s/generated.json"]}];
  for(const row of fixture.projectReadiness){
   const expected=db.query("select case when exists(select 1 from json_each(?1) where value=?2) then 0 else 1 end pending").get(JSON.stringify(row.present),records[0]!.outputs[0]) as {pending:number};
-  const actual=await reactPlaygroundPendingProjectsV1(records,async path=>row.present.includes(path));
+  const present: readonly string[]=row.present;
+  const actual=await reactPlaygroundPendingProjectsV1(records,async path=>present.includes(path));
   expect(actual,row.id).toEqual(row.expected);
   expect(actual.length,row.id).toBe(expected.pending);
  }

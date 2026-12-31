@@ -4,7 +4,7 @@ use super::*;
 
 #[path = "📇️head-seeding/🦀️.rs"]
 mod head_seeding;
-pub use head_seeding::HydrationHead;
+pub use head_seeding::{HydrationHead, HeadOfferV1};
 
 #[path = "📦️pack-scan-and-fold/🦀️.rs"]
 mod pack_scan_and_fold;
@@ -27,6 +27,15 @@ where
     M: semio_os_spr::StoreMutationFor<P>+protocol::OpBinaryReceiving,
 {
     pub fn step(&mut self, cx: &mut StepContext<'_>, grant: RetainedCloneGrant) -> PersistedDocumentHydrationStep<P, M> {
+        self.step_with_envelope_transfer(cx, grant, false)
+    }
+
+    /// 🛑️ Drives a mounted Envelope target up to the intact catalog handoff.
+    pub fn step_before_envelope_handoff(&mut self, cx: &mut StepContext<'_>, grant: RetainedCloneGrant) -> PersistedDocumentHydrationStep<P, M> {
+        self.step_with_envelope_transfer(cx, grant, true)
+    }
+
+    fn step_with_envelope_transfer(&mut self, cx: &mut StepContext<'_>, grant: RetainedCloneGrant, retain_catalog: bool) -> PersistedDocumentHydrationStep<P, M> {
         let grant = semio_framework_os_store_member_open::member_step_grant(cx, grant);
         if let Some(diagnostic) = self.diagnostic {
             return PersistedDocumentHydrationStep::Rejected(diagnostic);
@@ -42,12 +51,19 @@ where
         if cx.should_yield() {
             return PersistedDocumentHydrationStep::Pending(self.progress());
         }
+        if !self.head_cleanup_ready() {
+            return match self.advance_head_cleanup(cx, grant) {
+                Ok(_) => PersistedDocumentHydrationStep::Pending(self.progress()),
+                Err(diagnostic) => self.reject(diagnostic),
+            };
+        }
         match self.phase {
             Phase::ScanPack => self.step_scan_pack(cx),
             Phase::DecodePack => self.step_decode_pack(cx),
             Phase::Begin => self.step_begin(cx),
             Phase::Fold => self.step_fold(cx, grant),
-            Phase::SeedHead => self.step_seed_head(cx),
+            Phase::VerifyHeadSuffix => self.step_verify_head_suffix(cx, grant),
+            Phase::SeedHead => self.step_seed_head(cx, grant),
             Phase::AdmitInitializationCatalog => self.step_admit_initialization_catalog(cx, grant),
             Phase::BindGenesis => self.step_bind_genesis(cx, grant),
             Phase::AdmitEnvelope => self.step_admit_envelope(cx, grant),
@@ -72,6 +88,7 @@ where
             Phase::RetireHistory => self.step_retire_history(cx, grant),
             Phase::RetirePack => self.step_retire_pack(cx, grant),
             Phase::CloseEnvelopeRuntime => self.step_close_envelope_runtime(cx, grant),
+            Phase::CloseEnvelopeOwners if retain_catalog => self.step_prepare_envelope_owners(cx, grant),
             Phase::CloseEnvelopeOwners => self.step_close_envelope_owners(cx, grant),
             Phase::Finish => self.step_finish(),
             Phase::Rejected => PersistedDocumentHydrationStep::Rejected(self.diagnostic.unwrap_or(MemberOpenDiagnostic::Stale)),

@@ -519,6 +519,7 @@ impl<'ctx> SessionCtx<'ctx> {
         let Some(depth) = rows.iter().position(|row| row.iter().any(|tab| tab.id == tab_id)) else { return false };
         self.dock.mobile_panel_page = None;
         if path.get(depth).is_some_and(|id| id == tab_id) {
+            if tab_id.starts_with(FRAMEWORK_TOOL_PANEL_TAB_PREFIX) { return true; }
             if depth == 0 {
                 self.dock.mobile_panel_visible = false;
             } else {
@@ -557,6 +558,79 @@ impl<'ctx> SessionCtx<'ctx> {
         }
     }
 
+    /// 🛠️ Projects the focused app's armed tool onto the dock just before chrome is published.
+    pub fn sync_focused_tool_dock(&mut self) {
+        let focused = self.windows.active_window_id.as_deref();
+        let Some(session) = self.docs.input_session(focused, self.plugins) else {
+            if self.dock.tool_dock_focus.take().is_some() { self.sync_dock_tabs(); }
+            return;
+        };
+        let previous = self.dock.tool_dock_focus.as_ref();
+        let same_app = previous.is_some_and(|prior| prior.plugin == session.plugin_id && prior.app == session.app.id && prior.instance == session.instance_id);
+        let mode = session.view_state.active_mode_id.as_deref().unwrap_or(&session.app.default_mode_id);
+        let tool = session.view_state.active_tool_id.as_deref();
+        let same_mode = same_app && previous.is_some_and(|prior| prior.mode == mode);
+        let tool_changed = !same_app || previous.and_then(|prior| prior.tool.as_deref()) != tool;
+        if !same_mode || tool_changed {
+            self.dock.tool_dock_focus = Some(semio_renderer_wgpu_shell_dock::ToolDockFocus {
+                plugin: session.plugin_id.clone(), app: session.app.id.clone(), instance: session.instance_id, mode: mode.to_owned(), tool: tool.map(str::to_owned),
+            });
+        }
+        let tool_tab = tool.map(|id| format!("{FRAMEWORK_TOOL_PANEL_TAB_PREFIX}{id}"));
+        if !same_mode { self.sync_dock_tabs(); }
+        let changed = tool_changed || !same_mode;
+        if self.chrome.mobile_panel_active() {
+            let branch = [FRAMEWORK_CATEGORY_TOOL_ID.to_owned()];
+            let current = &self.dock.mobile_panel_path;
+            let desired = tool_tab.as_deref().unwrap_or(FRAMEWORK_CATEGORY_TOOL_ID);
+            if !changed && (!current.starts_with(&branch) || self.dock.mobile_panel_folded.is_some() || current.last().is_some_and(|id| id == desired)) {
+                return;
+            }
+            let tools = self.docs.tool_panel_tabs(self.windows.active_window_id.as_deref(), self.plugins, self.prefs);
+            if tools.is_empty() {
+                if current.starts_with(&branch) {
+                    self.dock.mobile_panel_path.clear();
+                    self.dock.mobile_panel_page = None;
+                    self.dock.mobile_panel_folded = None;
+                }
+                return;
+            }
+            let tool_path = tool_tab.filter(|id| tools.iter().any(|tool| &tool.id == id)).map(|tool| [branch[0].clone(), tool]);
+            if let Some((path, reveal)) = project_tool_dock_path(current, &branch, tool_path.as_ref().map(|path| path.as_slice()), changed) {
+                if self.dock.mobile_panel_path != path {
+                    self.dock.mobile_panel_path = path.to_vec();
+                    self.dock.mobile_panel_page = None;
+                    self.dock.mobile_panel_folded = None;
+                }
+                if reveal { self.dock.mobile_panel_visible = true; }
+            }
+        } else {
+            self.project_desktop_tool_dock(tool_tab.as_deref(), changed);
+        }
+    }
+
+    /// 📌 Keeps the selected Tool leaf at its actual desktop anchor after a dock move.
+    fn project_desktop_tool_dock(&mut self, tool_tab: Option<&str>, changed: bool) {
+        let category = self.dock.dock_tabs.locate(FRAMEWORK_CATEGORY_TOOL_ID);
+        let tool = tool_tab.and_then(|id| self.dock.dock_tabs.locate(id));
+        for anchor in PanelAnchor::ALL {
+            let state = self.dock.anchor_state(anchor);
+            let has_tool_leaf = state.active_tab().is_some_and(|id| id.starts_with(FRAMEWORK_TOOL_PANEL_TAB_PREFIX));
+            let Some((_, path)) = tool.as_ref().filter(|(target, _)| *target == anchor) else {
+                if has_tool_leaf { self.dock.anchor_state_mut(anchor).path.pop(); }
+                continue;
+            };
+            let category_open = category.as_ref().is_some_and(|(owner, branch)| *owner == anchor && state.path.starts_with(branch));
+            let reveal = changed && !category_open && !has_tool_leaf;
+            if !category_open && !has_tool_leaf && !reveal { continue; }
+            if state.path != *path { self.dock.anchor_state_mut(anchor).path.clone_from(path); }
+            if reveal { self.dock.anchor_state_mut(anchor).visible = true; }
+            if changed {
+                self.dock.dock_collapsed_branches.remove(&format!("{}/{FRAMEWORK_CATEGORY_TOOL_ID}", anchor.as_str()));
+            }
+        }
+    }
+
     /// 🎯️ Completes a tab drag onto `target`, persisting the arrangement whenever it stops matching the
     /// computed default — React's `handleTabDockDrop`.
     pub fn move_dock_tab(&mut self, tab_id: &str, target: &DockTabMoveTarget) -> bool {
@@ -583,10 +657,27 @@ impl<'ctx> SessionCtx<'ctx> {
             self.docs.revoke_native_window_scopes();
             self.dock.apply_dock_ui(&state);
             self.sync_dock_tabs();
+            self.restore_initial_tool_tab(&state);
         }
         self.chrome.chrome_present.last_persisted_dock_ui = Some(self.dock.dock_ui_snapshot());
         self.chrome.chrome_present.last_persisted_dock_skeleton = Some(self.dock.dock_override.clone());
         self.dock.load_persisted_named_layouts(&self.docs);
+    }
+
+    /// 📂️ Restores an explicit initial Tool leaf through the same instance register as a live press.
+    fn restore_initial_tool_tab(&mut self, state: &DockUiState) {
+        if self.dock.tool_dock_focus.is_some() { return; }
+        let tool = PanelAnchor::ALL.into_iter().find_map(|anchor| {
+            let path = state.anchors.get(anchor.as_str())?.path.as_ref()?;
+            self.dock.dock_tabs.node_at(anchor, path)?.id.strip_prefix(FRAMEWORK_TOOL_PANEL_TAB_PREFIX)
+        });
+        let Some(tool) = tool else { return; };
+        let Some(owner) = self.docs.input_session(self.windows.active_window_id.as_deref(), self.plugins)
+            .filter(|session| self.docs.is_primary_session(session) && session.view_state.active_tool_id.is_none()) else { return; };
+        let (plugin, app, instance) = (owner.plugin_id.clone(), owner.app.id.clone(), owner.instance_id);
+        if let Some(scope) = self.docs.write_active_tool(|session| session.plugin_id == plugin && session.app.id == app && session.instance_id == instance, Some(tool)) {
+            self.settle.owe_refresh(scope);
+        }
     }
 
     /// 🖥️ Applies a builtin or saved layout by id — React's `applyNamedLayout`, which searches

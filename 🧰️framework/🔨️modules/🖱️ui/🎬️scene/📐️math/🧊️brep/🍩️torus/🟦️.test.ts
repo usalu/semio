@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import { Matrix4, TorusGeometry, Vector3 } from "three";
 import Ajv2020 from "ajv/dist/2020";
 import fixture from "../../../../../🧊️3d/📐️brep/📸️representation/🕸️topology/🧬️schema/solid-exchange/unit-torus.json";
-import { readTopology } from "../../../../../🧊️3d/📐️brep/📸️representation/🕸️topology/🧬️schema/solid-exchange/topology.cjs";
+import { readTopology } from "../../../../../🧊️3d/📐️brep/📸️representation/🕸️topology/🧬️schema/solid-exchange/topology.mjs";
 import cases from "./cases.json";
 import schema from "./cases.schema.json";
 import { recognizeTorus } from "./🟦️.ts";

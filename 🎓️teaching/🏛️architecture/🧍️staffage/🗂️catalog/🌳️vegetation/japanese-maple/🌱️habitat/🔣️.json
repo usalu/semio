@@ -1,0 +1,863 @@
+{
+  "$schema": "../../../../🧬️schema/🌱️habitat/🔣️.json",
+  "version": "semio.staffage-habitat/v1",
+  "habitat": {
+    "asset": "japanese-maple",
+    "species": "Acer palmatum Thunb.",
+    "family": "Sapindaceae",
+    "habit": "deciduous",
+    "origin": {
+      "en": "Native to the woodland understorey of Japan, Korea and eastern China; grown in gardens worldwide.",
+      "de": "Heimisch im Unterwuchs der Wälder Japans, Koreas und Ostchinas; weltweit in Gärten gepflanzt."
+    },
+    "climate": {
+      "hardinessC": -28.9,
+      "chillDays": 0,
+      "coldestMonthC": 14,
+      "warmthK": 1600,
+      "warmestMonthC": [
+        16,
+        28
+      ],
+      "precipitationMm": [
+        560,
+        2500
+      ],
+      "limitC": -2
+    },
+    "site": {
+      "light": "half-shade",
+      "moisture": "fresh",
+      "soil": {
+        "en": "Humus-rich, well-drained, slightly acid soil",
+        "de": "Humoser, durchlässiger, leicht saurer Boden"
+      },
+      "ph": [
+        5,
+        6.8
+      ],
+      "elevationM": [
+        0,
+        1300
+      ],
+      "spacingM": 4,
+      "notes": {
+        "en": "Shelter from wind, late frost and hot midday sun.",
+        "de": "Vor Wind, Spätfrost und heißer Mittagssonne schützen."
+      }
+    },
+    "regions": [
+      {
+        "id": "japan",
+        "title": {
+          "en": "Japan",
+          "de": "Japan"
+        },
+        "kind": "native",
+        "ring": [
+          [
+            130.2,
+            31.3
+          ],
+          [
+            131.5,
+            31.4
+          ],
+          [
+            132,
+            33
+          ],
+          [
+            134.7,
+            33.5
+          ],
+          [
+            136.8,
+            34.3
+          ],
+          [
+            139.8,
+            34.9
+          ],
+          [
+            140.9,
+            35.7
+          ],
+          [
+            141.1,
+            38.3
+          ],
+          [
+            141.5,
+            40.5
+          ],
+          [
+            140.2,
+            40.5
+          ],
+          [
+            139.8,
+            39.8
+          ],
+          [
+            138.5,
+            37.2
+          ],
+          [
+            136.8,
+            37.4
+          ],
+          [
+            135.9,
+            35.7
+          ],
+          [
+            133,
+            35.6
+          ],
+          [
+            130.9,
+            34.3
+          ],
+          [
+            129.8,
+            33.2
+          ]
+        ]
+      },
+      {
+        "id": "korea",
+        "title": {
+          "en": "Southern Korea",
+          "de": "Südliches Korea"
+        },
+        "kind": "native",
+        "ring": [
+          [
+            126.3,
+            34.4
+          ],
+          [
+            127.7,
+            34.6
+          ],
+          [
+            129.1,
+            35.1
+          ],
+          [
+            129.4,
+            36
+          ],
+          [
+            129.3,
+            36.8
+          ],
+          [
+            128.3,
+            37
+          ],
+          [
+            127.4,
+            36.9
+          ],
+          [
+            126.6,
+            36.9
+          ],
+          [
+            126.2,
+            36.6
+          ],
+          [
+            126.7,
+            35.9
+          ],
+          [
+            126.4,
+            35.4
+          ],
+          [
+            126.5,
+            35
+          ]
+        ]
+      },
+      {
+        "id": "eastern-china",
+        "title": {
+          "en": "Eastern China",
+          "de": "Ostchina"
+        },
+        "kind": "native",
+        "ring": [
+          [
+            110,
+            27
+          ],
+          [
+            113,
+            26
+          ],
+          [
+            117,
+            26.5
+          ],
+          [
+            120,
+            27.5
+          ],
+          [
+            121.8,
+            29.5
+          ],
+          [
+            121.5,
+            31
+          ],
+          [
+            119,
+            32.5
+          ],
+          [
+            116,
+            33
+          ],
+          [
+            113,
+            32.5
+          ],
+          [
+            111,
+            31.5
+          ],
+          [
+            109,
+            30
+          ],
+          [
+            109,
+            28
+          ]
+        ]
+      },
+      {
+        "id": "europe",
+        "title": {
+          "en": "Temperate Europe",
+          "de": "Gemäßigtes Europa"
+        },
+        "kind": "cultivated",
+        "ring": [
+          [
+            -9,
+            43
+          ],
+          [
+            -1.5,
+            43.5
+          ],
+          [
+            -4.5,
+            48.5
+          ],
+          [
+            -5.5,
+            50
+          ],
+          [
+            -10,
+            52
+          ],
+          [
+            -6,
+            57
+          ],
+          [
+            1.7,
+            52.5
+          ],
+          [
+            8,
+            55
+          ],
+          [
+            11,
+            59.5
+          ],
+          [
+            18,
+            59.5
+          ],
+          [
+            30,
+            56
+          ],
+          [
+            30,
+            47
+          ],
+          [
+            26,
+            44
+          ],
+          [
+            14,
+            45
+          ],
+          [
+            7,
+            44
+          ],
+          [
+            3,
+            43
+          ],
+          [
+            -2,
+            39
+          ],
+          [
+            -9,
+            39
+          ]
+        ]
+      },
+      {
+        "id": "eastern-north-america",
+        "title": {
+          "en": "Eastern North America",
+          "de": "Östliches Nordamerika"
+        },
+        "kind": "cultivated",
+        "ring": [
+          [
+            -95,
+            33
+          ],
+          [
+            -84,
+            32
+          ],
+          [
+            -76,
+            35
+          ],
+          [
+            -74,
+            40
+          ],
+          [
+            -70,
+            42
+          ],
+          [
+            -68,
+            44.5
+          ],
+          [
+            -73,
+            45
+          ],
+          [
+            -79,
+            43.5
+          ],
+          [
+            -83,
+            43
+          ],
+          [
+            -90,
+            42
+          ],
+          [
+            -96,
+            40
+          ],
+          [
+            -97,
+            36
+          ]
+        ]
+      },
+      {
+        "id": "pacific-northwest",
+        "title": {
+          "en": "Pacific Northwest",
+          "de": "Pazifischer Nordwesten"
+        },
+        "kind": "cultivated",
+        "ring": [
+          [
+            -124.3,
+            42
+          ],
+          [
+            -121.5,
+            42
+          ],
+          [
+            -121,
+            46
+          ],
+          [
+            -121,
+            49
+          ],
+          [
+            -124,
+            51
+          ],
+          [
+            -128,
+            52
+          ],
+          [
+            -128,
+            50.5
+          ],
+          [
+            -125,
+            48.5
+          ],
+          [
+            -124,
+            47
+          ],
+          [
+            -124.2,
+            45
+          ],
+          [
+            -124.5,
+            43.5
+          ],
+          [
+            -124.6,
+            42.8
+          ]
+        ]
+      },
+      {
+        "id": "new-zealand",
+        "title": {
+          "en": "New Zealand",
+          "de": "Neuseeland"
+        },
+        "kind": "cultivated",
+        "ring": [
+          [
+            166.5,
+            -46
+          ],
+          [
+            168.5,
+            -46.6
+          ],
+          [
+            171,
+            -45
+          ],
+          [
+            173,
+            -43.5
+          ],
+          [
+            174.5,
+            -41.5
+          ],
+          [
+            176.8,
+            -39.8
+          ],
+          [
+            178,
+            -38
+          ],
+          [
+            176,
+            -37.5
+          ],
+          [
+            173.5,
+            -35
+          ],
+          [
+            174.5,
+            -39
+          ],
+          [
+            172.5,
+            -40.6
+          ],
+          [
+            170,
+            -43
+          ]
+        ]
+      },
+      {
+        "id": "southeast-australia",
+        "title": {
+          "en": "Southeastern Australia",
+          "de": "Südostaustralien"
+        },
+        "kind": "cultivated",
+        "ring": [
+          [
+            141,
+            -38
+          ],
+          [
+            146,
+            -39
+          ],
+          [
+            147,
+            -43.5
+          ],
+          [
+            148.3,
+            -41
+          ],
+          [
+            150,
+            -37.5
+          ],
+          [
+            151.5,
+            -33
+          ],
+          [
+            150,
+            -30
+          ],
+          [
+            148,
+            -33
+          ],
+          [
+            146,
+            -36
+          ],
+          [
+            143,
+            -36
+          ],
+          [
+            141,
+            -36.5
+          ],
+          [
+            140.5,
+            -37.5
+          ]
+        ]
+      }
+    ],
+    "indoor": false,
+    "planting": [
+      {
+        "id": "bare-root",
+        "title": {
+          "en": "Bare-root tree",
+          "de": "Wurzelnackte Pflanze"
+        },
+        "meanC": [
+          0,
+          12
+        ],
+        "stages": [
+          "leaf-fall",
+          "dormant"
+        ],
+        "depthM": 0.3
+      },
+      {
+        "id": "root-ball",
+        "title": {
+          "en": "Balled and burlapped tree",
+          "de": "Ballenware"
+        },
+        "meanC": [
+          1,
+          15
+        ],
+        "stages": [
+          "leaf-fall",
+          "dormant",
+          "bud-swell"
+        ],
+        "depthM": 0.5
+      },
+      {
+        "id": "container",
+        "title": {
+          "en": "Container-grown tree",
+          "de": "Containerpflanze"
+        },
+        "meanC": [
+          5,
+          20
+        ],
+        "depthM": 0.4
+      },
+      {
+        "id": "seed",
+        "title": {
+          "en": "Sowing",
+          "de": "Aussaat"
+        },
+        "meanC": [
+          0,
+          14
+        ],
+        "stages": [
+          "autumn-colour",
+          "leaf-fall"
+        ],
+        "depthM": 0.01
+      }
+    ],
+    "calendar": [
+      {
+        "id": "dormant",
+        "title": {
+          "en": "Winter rest",
+          "de": "Winterruhe"
+        },
+        "description": {
+          "en": "Bare, low, spreading stems with smooth green to grey bark; fine red-green twigs in flat layers with tiny paired buds.",
+          "de": "Kahle, niedrige, ausladende Stämmchen mit glatter grüner bis grauer Rinde; feine rotgrüne Zweige in flachen Etagen mit winzigen paarigen Knospen."
+        },
+        "all": [
+          {
+            "kind": "after",
+            "since": "leaf-fall",
+            "days": 15
+          }
+        ]
+      },
+      {
+        "id": "bud-swell",
+        "title": {
+          "en": "Buds swelling",
+          "de": "Knospenschwellen"
+        },
+        "description": {
+          "en": "Still bare; the red paired buds swell to 5 mm.",
+          "de": "Noch kahl; die roten Knospenpaare schwellen auf 5 mm."
+        },
+        "all": [
+          {
+            "kind": "chill",
+            "since": "dormant",
+            "days": 50
+          },
+          {
+            "kind": "day-length",
+            "when": "above",
+            "hours": 10.5
+          }
+        ],
+        "latest": [
+          {
+            "kind": "day-length",
+            "when": "above",
+            "hours": 12.25
+          },
+          {
+            "kind": "mean",
+            "when": "above",
+            "valueC": 6
+          }
+        ]
+      },
+      {
+        "id": "leaf-out",
+        "title": {
+          "en": "Leafing out",
+          "de": "Blattaustrieb"
+        },
+        "description": {
+          "en": "Folded little hands of leaves 2–4 cm open, bright light green with reddish margins.",
+          "de": "Gefaltete Blatthändchen von 2–4 cm öffnen sich, leuchtend hellgrün mit rötlichem Rand."
+        },
+        "all": [
+          {
+            "kind": "warmth",
+            "since": "bud-swell",
+            "baseC": 5,
+            "sumK": 135
+          }
+        ]
+      },
+      {
+        "id": "flowering",
+        "title": {
+          "en": "Flowering",
+          "de": "Blüte"
+        },
+        "description": {
+          "en": "Small drooping clusters of purple-red flowers (6–8 mm) under the fresh leaves.",
+          "de": "Kleine hängende Büschel purpurroter Blüten (6–8 mm) unter dem frischen Laub."
+        },
+        "all": [
+          {
+            "kind": "after",
+            "since": "leaf-out",
+            "days": 10
+          }
+        ]
+      },
+      {
+        "id": "full-leaf",
+        "title": {
+          "en": "Full leaf",
+          "de": "Volles Laub"
+        },
+        "description": {
+          "en": "Layered flat tiers of deeply 5–7-lobed, toothed leaves 4–10 cm, fresh mid green; small paired red-tinged winged fruits (2 cm).",
+          "de": "Flache Etagen tief 5- bis 7-lappiger, gesägter Blätter von 4–10 cm, frisch mittelgrün; kleine paarige, rötlich überlaufene Flügelfrüchte (2 cm)."
+        },
+        "all": [
+          {
+            "kind": "warmth",
+            "since": "flowering",
+            "baseC": 5,
+            "sumK": 250
+          }
+        ]
+      },
+      {
+        "id": "autumn-colour",
+        "title": {
+          "en": "Autumn colour",
+          "de": "Herbstfärbung"
+        },
+        "description": {
+          "en": "Fiery autumn colour: orange, scarlet and crimson, outer leaves first.",
+          "de": "Feurige Herbstfärbung: Orange, Scharlach- und Karminrot, äußere Blätter zuerst."
+        },
+        "all": [
+          {
+            "kind": "day-length",
+            "when": "below",
+            "hours": 11.3
+          },
+          {
+            "kind": "cold",
+            "since": "full-leaf",
+            "baseC": 14,
+            "sumK": 60
+          }
+        ],
+        "latest": [
+          {
+            "kind": "day-length",
+            "when": "below",
+            "hours": 10.3
+          }
+        ]
+      },
+      {
+        "id": "leaf-fall",
+        "title": {
+          "en": "Leaf fall",
+          "de": "Blattfall"
+        },
+        "description": {
+          "en": "Red leaves shrivel and fall, forming a red ring below; brown winged fruits hang a while.",
+          "de": "Die roten Blätter rollen sich ein, fallen und bilden darunter einen roten Ring; braune Flügelfrüchte hängen noch eine Weile."
+        },
+        "all": [
+          {
+            "kind": "cold",
+            "since": "autumn-colour",
+            "baseC": 11,
+            "sumK": 50
+          }
+        ],
+        "latest": [
+          {
+            "kind": "after",
+            "since": "autumn-colour",
+            "days": 28
+          }
+        ]
+      }
+    ],
+    "authored": "full-leaf",
+    "steady": "full-leaf",
+    "observations": [
+      {
+        "station": "tokyo",
+        "stage": "autumn-colour",
+        "from": 320,
+        "to": 344,
+        "reference": "jma-maple"
+      },
+      {
+        "station": "frankfurt-am-main",
+        "stage": "flowering",
+        "from": 60,
+        "to": 151,
+        "reference": "nc-acer-palmatum"
+      }
+    ],
+    "source": "literature",
+    "estimates": [
+      "climate.chillDays",
+      "climate.warmthK",
+      "climate.precipitationMm",
+      "climate.limitC",
+      "site.light",
+      "site.moisture",
+      "site.soil",
+      "site.ph",
+      "site.elevationM",
+      "site.spacingM",
+      "site.notes",
+      "regions.europe",
+      "regions.eastern-north-america",
+      "regions.pacific-northwest",
+      "regions.new-zealand",
+      "regions.southeast-australia",
+      "planting",
+      "calendar"
+    ],
+    "references": [
+      {
+        "id": "jma-maple",
+        "citation": "Japan Meteorological Agency. Phenological observations: maple autumn colour dates.",
+        "url": "https://www.data.jma.go.jp/sakura/data/phn_014.html"
+      },
+      {
+        "id": "nc-acer-palmatum",
+        "citation": "North Carolina State University Extension. Gardener Plant Toolbox: Acer palmatum. Hardiness: USDA zones 5a to 8b.",
+        "url": "https://plants.ces.ncsu.edu/plants/acer-palmatum/"
+      },
+      {
+        "id": "ncsu-acer-palmatum",
+        "citation": "NC State Extension Gardener Plant Toolbox, acer-palmatum",
+        "url": "https://plants.ces.ncsu.edu/plants/acer-palmatum/"
+      },
+      {
+        "id": "sydney-tree-list",
+        "citation": "City of Sydney, Tree Species List: development and use report, June 2023",
+        "url": "https://www.cityofsydney.nsw.gov.au/-/media/corporate/files/publications/lists-maps-inventories/tree-species-list/tree_species_list-development_and_use_report-june_2023.pdf"
+      },
+      {
+        "id": "tso-jmaple",
+        "citation": "Trees and Shrubs Online, Acer palmatum",
+        "url": "https://www.treesandshrubsonline.org/articles/acer/acer-palmatum/"
+      },
+      {
+        "id": "wiki-palmatum",
+        "citation": "Wikipedia, Acer palmatum",
+        "url": "https://en.wikipedia.org/wiki/Acer_palmatum"
+      }
+    ]
+  }
+}

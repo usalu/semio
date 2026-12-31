@@ -1,0 +1,15 @@
+# m18 owner reclaim audit
+
+Read-only, 2026-12-30. `repo fleet collect g1-m18 --what=leaked-images --dry-run --wait=30` reported 0 B reclaimable; it kept two declared cache images. The worktree-cache dry run `dbb11e0394f1` reported 0 B and retained six unknown cache-root entries for a person to decide. The overlays dry run `ec7457007b78` was still running after the 30-second client wait; use `repo fleet collect status ec7457007b78` for its result. These are dry requests; no collection was performed. No sufficient safe action was established.
+
+The 15:51:53 UTC fleet host sample showed m18 with 22 GB free, while the earlier native attempt reported 6.8 GiB against an 8 GiB requirement. Those different-time readings are not a proof of the same volume or an adequate current admission. `repo fleet why-not-ready m18` reported degraded native preparation with unresolved `super::readiness::unanswered`; it is not evidence that the pinned run can succeed now.
+
+At this sample, m02, m14, m16, m20, m21 and m22 also reported native degraded, and m12’s readiness loop was stale. Fleet free-host telemetry alone does not establish a matching native source cut or admission. No alternate matching runner was established, and no new test or actual cleanup was started.
+
+## Recheck at 16:36 UTC
+
+The displayed native E0432 is the *last recorded cause*, ended 2026-12-22 06:13:57 UTC, not evidence of a current failure. The current readiness crate explicitly exports `pub fn unanswered`; the dashboard reexports that crate and its workers module imports the function. Live g1-m18 mesh reads match local SHA-256 for the observation source (`a7f6e915adc4001a16908f6967ad46c5651cf7173906c63690b0ee4469c46d8a`), workers (`b7a427d7c0c2356158cf6f8ff95f6683ca466fbec9d36fe315dd8cee3b020ee4`) and dashboard fleet module (`4af32abca0376ef79b03fb02f3bba2a34e8686638d69acedb8daf8c7d55b360e`). Local Git HEAD is `3647b391ae9178074dc850c3d573c173b11c5826`, but the content hashes, not HEAD, identify the shared WIP sources. Fleet status shows sealed serving and `capabilitiesWithheld: []`; it does not prove a newly compiled artifact or that a native job is admitted.
+
+Official owner-safe overlays dry receipt `ec7457007b78` completed at 0 B: 5,365,149,696 B was kept as foreign and 5,215,334,400 B under land rules. Ticket-output dry receipt `06c898464954` completed at 0 B and kept seven open-ticket generated folders. Earlier leaked-images and worktree-cache dry runs also reported 0 B. No actual collection, restart or bypass was performed; no specific safe reclaim sufficient to cross the floor was established.
+
+A later host sample, after the older native run ended, reports no running remote operation, one queued, `headroom: false`, 4,464 MB available memory and 14,783,676,416 B free disk. The worker's mesh status separately reported the 25,769,803,776 B hard disk floor. These readings are time-varying and do not establish which individual admission constraint is decisive. Use the existing owner-run reclaim and readiness background retry, recheck fleet host admission, and use only a freshly approved owner-safe dry plan if further reclaim is proposed.

@@ -1,0 +1,56 @@
+[
+  {
+    "name": "empty",
+    "indices": [],
+    "duplicate": null
+  },
+  {
+    "name": "sparse",
+    "indices": [
+      0,
+      7,
+      4294967295
+    ],
+    "duplicate": null
+  },
+  {
+    "name": "descending",
+    "indices": [
+      4294967295,
+      0,
+      9,
+      4
+    ],
+    "duplicate": null
+  },
+  {
+    "name": "adjacent",
+    "indices": [
+      2,
+      2,
+      5
+    ],
+    "duplicate": 2
+  },
+  {
+    "name": "separated",
+    "indices": [
+      5,
+      9,
+      2,
+      5
+    ],
+    "duplicate": 5
+  },
+  {
+    "name": "late",
+    "indices": [
+      0,
+      1,
+      2,
+      7,
+      0
+    ],
+    "duplicate": 0
+  }
+]

@@ -114,7 +114,7 @@ export function createRequestActor({ state, pluginId, requestActorId, registry, 
    * capability whose request pulled it up — the declared extension point, not the host's `manual`. */
   let requestOwner: { actorId: string; activation: ReturnType<ReturnType<typeof getShardClient>["captureActorActivation"]>; timers: ReturnType<typeof createWgpuRequestTimers>; retired: ReturnType<typeof createRetiredRequests>; release: () => void } | undefined;
   let requestFailure: unknown;
-  const invocationClaims = new InvocationCancellationScope();
+  const invocationClaims = new InvocationCancellationScope<number>();
   let retiring = false;
   let retirement: Promise<void> | null = null;
   const shared = new SharedRequestActivation<string, string>(async (capability, mode) => {

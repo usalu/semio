@@ -1,0 +1,247 @@
+{
+  "document": {
+    "asset": {
+      "version": "2.0"
+    },
+    "extensionsUsed": [
+      "EXT_mesh_gpu_instancing"
+    ],
+    "extensionsRequired": [
+      "EXT_mesh_gpu_instancing"
+    ],
+    "scene": 0,
+    "scenes": [
+      {
+        "nodes": [
+          0
+        ]
+      }
+    ],
+    "nodes": [
+      {
+        "name": "Rack root",
+        "translation": [
+          10,
+          0,
+          0
+        ],
+        "children": [
+          1
+        ]
+      },
+      {
+        "name": "GPU rack specimens",
+        "mesh": 0,
+        "translation": [
+          0,
+          2,
+          0
+        ],
+        "children": [
+          2
+        ],
+        "extensions": {
+          "EXT_mesh_gpu_instancing": {
+            "attributes": {
+              "TRANSLATION": 1,
+              "ROTATION": 2,
+              "SCALE": 3,
+              "_ID": 4
+            }
+          }
+        }
+      },
+      {
+        "name": "Ordinary child",
+        "mesh": 0,
+        "translation": [
+          0,
+          5,
+          0
+        ]
+      }
+    ],
+    "meshes": [
+      {
+        "primitives": [
+          {
+            "attributes": {
+              "POSITION": 0
+            }
+          }
+        ]
+      }
+    ],
+    "accessors": [
+      {
+        "bufferView": 0,
+        "componentType": 5126,
+        "count": 3,
+        "type": "VEC3",
+        "min": [
+          0,
+          0,
+          0
+        ],
+        "max": [
+          1,
+          1,
+          0
+        ]
+      },
+      {
+        "bufferView": 1,
+        "componentType": 5126,
+        "count": 2,
+        "type": "VEC3"
+      },
+      {
+        "bufferView": 2,
+        "componentType": 5122,
+        "count": 2,
+        "type": "VEC4",
+        "normalized": true
+      },
+      {
+        "bufferView": 3,
+        "componentType": 5126,
+        "count": 2,
+        "type": "VEC3"
+      },
+      {
+        "bufferView": 4,
+        "componentType": 5123,
+        "count": 2,
+        "type": "SCALAR"
+      },
+      {
+        "bufferView": 5,
+        "componentType": 5126,
+        "count": 2,
+        "type": "SCALAR",
+        "min": [
+          0
+        ],
+        "max": [
+          1
+        ]
+      },
+      {
+        "bufferView": 6,
+        "componentType": 5126,
+        "count": 2,
+        "type": "VEC3"
+      }
+    ],
+    "bufferViews": [
+      {
+        "buffer": 0,
+        "byteOffset": 0,
+        "byteLength": 36
+      },
+      {
+        "buffer": 0,
+        "byteOffset": 36,
+        "byteLength": 24
+      },
+      {
+        "buffer": 0,
+        "byteOffset": 60,
+        "byteLength": 16
+      },
+      {
+        "buffer": 0,
+        "byteOffset": 76,
+        "byteLength": 24
+      },
+      {
+        "buffer": 0,
+        "byteOffset": 100,
+        "byteLength": 4
+      },
+      {
+        "buffer": 0,
+        "byteOffset": 104,
+        "byteLength": 8
+      },
+      {
+        "buffer": 0,
+        "byteOffset": 112,
+        "byteLength": 24
+      }
+    ],
+    "buffers": [
+      {
+        "byteLength": 136,
+        "uri": "data:application/octet-stream;base64,AAAAAAAAAAAAAAAAAACAPwAAAAAAAAAAAAAAAAAAgD8AAAAAAACAPwAAAAAAAAAAAAAAAAAAAAAAAEBAAAAAAIJagloAAAAAAAD/fwAAgD8AAABAAACAPwAAAEAAAIA/AACAPwoAFAAAAAAAAACAPwAAIEEAAAAAAAAAAAAAMEEAAAAAAAAAAA=="
+      }
+    ],
+    "animations": [
+      {
+        "name": "Rack movement",
+        "samplers": [
+          {
+            "input": 5,
+            "output": 6
+          }
+        ],
+        "channels": [
+          {
+            "sampler": 0,
+            "target": {
+              "node": 0,
+              "path": "translation"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "sceneOrigins": [
+    [
+      11,
+      0,
+      2
+    ],
+    [
+      10,
+      -3,
+      2
+    ],
+    [
+      10,
+      0,
+      7
+    ]
+  ],
+  "sceneBounds": {
+    "min": [
+      9,
+      -3,
+      2
+    ],
+    "max": [
+      12,
+      0,
+      8
+    ]
+  },
+  "atHalfSecond": [
+    [
+      11.5,
+      0,
+      2
+    ],
+    [
+      10.5,
+      -3,
+      2
+    ],
+    [
+      10.5,
+      0,
+      7
+    ]
+  ],
+  "tooManyCount": 131073
+}

@@ -32,6 +32,11 @@ pub const REMODELING_EXAMPLES: &[RemodelingExample] = &[
         label_de: "Demo-Sitzung",
     },
     RemodelingExample { id: semio_s_artifact_remodel_remodeling_examples::examples::synthetic_orbit::ID, text: semio_s_artifact_remodel_remodeling_examples::examples::synthetic_orbit::PRIMARY_TEXT, icon: semio_s_artifact_remodel_remodeling_examples::examples::synthetic_orbit::ICON, label_en: "Synthetic Orbit", label_de: "Synthetischer Orbit" },
+    RemodelingExample { id: "authored-window", text: semio_s_artifact_remodel_remodeling_examples::examples::demo::PRIMARY_TEXT, icon: "box", label_en: "Authored window", label_de: "Modelliertes Fenster" },
+    RemodelingExample { id: "authored-door", text: semio_s_artifact_remodel_remodeling_examples::examples::demo::PRIMARY_TEXT, icon: "box", label_en: "Authored door", label_de: "Modellierte Tür" },
+    RemodelingExample { id: "authored-timber-wall", text: semio_s_artifact_remodel_remodeling_examples::examples::demo::PRIMARY_TEXT, icon: "box", label_en: "Authored prefabricated timber wall", label_de: "Modellierte Holzfertigwand" },
+    RemodelingExample { id: "authored-ribbed-plate", text: semio_s_artifact_remodel_remodeling_examples::examples::demo::PRIMARY_TEXT, icon: "box", label_en: "Authored ribbed plate", label_de: "Modellierte Rippenplatte" },
+    RemodelingExample { id: "authored-two-dwellings", text: semio_s_artifact_remodel_remodeling_examples::examples::demo::PRIMARY_TEXT, icon: "box", label_en: "Authored two dwellings: 2 windows, 2 doors, 3 timber walls, 6 ribbed plates", label_de: "Modellierter Zweifamilienbau: 2 Fenster, 2 Türen, 3 Holzwände, 6 Rippenplatten" },
 ];
 
 /// 📚️ Every registered example as a `&'static [ExampleSource]` — the exact borrow

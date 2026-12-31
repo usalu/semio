@@ -1,0 +1,688 @@
+{
+  "$schema": "../../../../🧬️schema/🌱️habitat/🔣️.json",
+  "version": "semio.staffage-habitat/v1",
+  "habitat": {
+    "asset": "shrub-rose",
+    "species": "Rosa (modern shrub rose, repeat-flowering)",
+    "family": "Rosaceae",
+    "habit": "deciduous",
+    "origin": {
+      "en": "Modern garden hybrid bred in Europe from many wild species; it has no native range.",
+      "de": "Moderne Gartenhybride aus europäischer Züchtung mit vielen Wildarten im Stammbaum; sie hat kein natürliches Verbreitungsgebiet."
+    },
+    "climate": {
+      "hardinessC": -28.9,
+      "chillDays": 0,
+      "coldestMonthC": 30,
+      "warmthK": 1200,
+      "warmestMonthC": [
+        14,
+        35.5
+      ],
+      "precipitationMm": [
+        500,
+        1500
+      ],
+      "limitC": -3
+    },
+    "site": {
+      "light": "full-sun",
+      "moisture": "fresh",
+      "soil": {
+        "en": "Deep, humus-rich, well-drained loam",
+        "de": "Tiefgründiger, humoser, durchlässiger Lehm"
+      },
+      "ph": [
+        5.5,
+        7.5
+      ],
+      "elevationM": [
+        0,
+        1500
+      ],
+      "spacingM": 1.2,
+      "notes": {
+        "en": "Plant the graft union 5 cm below ground; open, airy site against leaf diseases; prune in late winter.",
+        "de": "Veredelungsstelle 5 cm unter die Erde setzen; luftiger Standort gegen Blattkrankheiten; Schnitt am Winterende."
+      }
+    },
+    "regions": [
+      {
+        "id": "europe-origin",
+        "title": {
+          "en": "Europe (region of breeding)",
+          "de": "Europa (Züchtungsgebiet)"
+        },
+        "kind": "cultivated",
+        "ring": [
+          [
+            -9,
+            37
+          ],
+          [
+            -9,
+            43
+          ],
+          [
+            -2,
+            44
+          ],
+          [
+            -5,
+            48
+          ],
+          [
+            2,
+            51
+          ],
+          [
+            -5,
+            50
+          ],
+          [
+            -10,
+            52
+          ],
+          [
+            -7,
+            58
+          ],
+          [
+            5,
+            59
+          ],
+          [
+            12,
+            64
+          ],
+          [
+            25,
+            65
+          ],
+          [
+            40,
+            60
+          ],
+          [
+            42,
+            52
+          ],
+          [
+            38,
+            47
+          ],
+          [
+            28,
+            45
+          ],
+          [
+            28,
+            41
+          ],
+          [
+            22,
+            37
+          ],
+          [
+            13,
+            38
+          ],
+          [
+            8,
+            44
+          ],
+          [
+            0,
+            39
+          ],
+          [
+            -5,
+            36
+          ]
+        ]
+      },
+      {
+        "id": "east-north-america-cultivated",
+        "title": {
+          "en": "Eastern North America",
+          "de": "Östliches Nordamerika"
+        },
+        "kind": "cultivated",
+        "ring": [
+          [
+            -97,
+            33
+          ],
+          [
+            -84,
+            31
+          ],
+          [
+            -77,
+            34
+          ],
+          [
+            -70,
+            42
+          ],
+          [
+            -60,
+            46
+          ],
+          [
+            -67,
+            49
+          ],
+          [
+            -80,
+            46
+          ],
+          [
+            -90,
+            48
+          ],
+          [
+            -97,
+            49
+          ]
+        ]
+      },
+      {
+        "id": "west-north-america-cultivated",
+        "title": {
+          "en": "Western North America",
+          "de": "Westliches Nordamerika"
+        },
+        "kind": "cultivated",
+        "ring": [
+          [
+            -124,
+            39
+          ],
+          [
+            -119,
+            36
+          ],
+          [
+            -114,
+            42
+          ],
+          [
+            -115,
+            50
+          ],
+          [
+            -124,
+            52
+          ],
+          [
+            -128,
+            51
+          ],
+          [
+            -124,
+            46
+          ]
+        ]
+      },
+      {
+        "id": "east-asia-cultivated",
+        "title": {
+          "en": "East Asia",
+          "de": "Ostasien"
+        },
+        "kind": "cultivated",
+        "ring": [
+          [
+            102,
+            30
+          ],
+          [
+            108,
+            23
+          ],
+          [
+            121,
+            28
+          ],
+          [
+            122,
+            38
+          ],
+          [
+            130,
+            33
+          ],
+          [
+            141,
+            36
+          ],
+          [
+            145,
+            44
+          ],
+          [
+            135,
+            45
+          ],
+          [
+            126,
+            46
+          ],
+          [
+            110,
+            40
+          ],
+          [
+            103,
+            36
+          ]
+        ]
+      },
+      {
+        "id": "new-zealand-cultivated",
+        "title": {
+          "en": "New Zealand",
+          "de": "Neuseeland"
+        },
+        "kind": "cultivated",
+        "ring": [
+          [
+            166,
+            -46
+          ],
+          [
+            171,
+            -44
+          ],
+          [
+            173,
+            -40
+          ],
+          [
+            173,
+            -35
+          ],
+          [
+            178,
+            -38
+          ],
+          [
+            175,
+            -42
+          ],
+          [
+            171,
+            -46
+          ],
+          [
+            168,
+            -47
+          ]
+        ]
+      },
+      {
+        "id": "south-east-australia-cultivated",
+        "title": {
+          "en": "South-eastern Australia",
+          "de": "Südostaustralien"
+        },
+        "kind": "cultivated",
+        "ring": [
+          [
+            138,
+            -35
+          ],
+          [
+            144,
+            -39
+          ],
+          [
+            148,
+            -43
+          ],
+          [
+            151,
+            -34
+          ],
+          [
+            150,
+            -30
+          ],
+          [
+            145,
+            -35
+          ],
+          [
+            140,
+            -33
+          ]
+        ]
+      },
+      {
+        "id": "chile-cultivated",
+        "title": {
+          "en": "Central and southern Chile",
+          "de": "Mittel- und Südchile"
+        },
+        "kind": "cultivated",
+        "ring": [
+          [
+            -73,
+            -33
+          ],
+          [
+            -70,
+            -33
+          ],
+          [
+            -71,
+            -41
+          ],
+          [
+            -72,
+            -46
+          ],
+          [
+            -74,
+            -43
+          ],
+          [
+            -73,
+            -37
+          ]
+        ]
+      }
+    ],
+    "indoor": false,
+    "planting": [
+      {
+        "id": "bare-root",
+        "title": {
+          "en": "Bare-root",
+          "de": "Wurzelnackt"
+        },
+        "meanC": [
+          1,
+          12
+        ],
+        "depthM": 0.25,
+        "stages": [
+          "leaf-fall",
+          "dormant",
+          "leaf-out"
+        ]
+      },
+      {
+        "id": "container",
+        "title": {
+          "en": "Container",
+          "de": "Containerware"
+        },
+        "meanC": [
+          5,
+          22
+        ],
+        "depthM": 0.3
+      }
+    ],
+    "calendar": [
+      {
+        "id": "dormant",
+        "title": {
+          "en": "Dormant",
+          "de": "Winterruhe"
+        },
+        "description": {
+          "en": "Bare green-brown arching canes with reddish prickles, a few orange-red hips and dead leaf stalks.",
+          "de": "Kahle grünbraune, bogige Ruten mit rötlichen Stacheln, einige orangerote Hagebutten und tote Blattstiele."
+        },
+        "all": [
+          {
+            "kind": "after",
+            "since": "leaf-fall",
+            "days": 20
+          }
+        ]
+      },
+      {
+        "id": "leaf-out",
+        "title": {
+          "en": "Leaf out",
+          "de": "Laubaustrieb"
+        },
+        "description": {
+          "en": "Red-bronze young shoots and folded leaflets 1 to 3 cm long break from the canes.",
+          "de": "Rotbronzene Jungtriebe und gefaltete Fiederblättchen von 1 bis 3 cm brechen aus den Ruten."
+        },
+        "all": [
+          {
+            "kind": "after",
+            "since": "dormant",
+            "days": 20
+          },
+          {
+            "kind": "warmth",
+            "since": "dormant",
+            "baseC": 5,
+            "sumK": 55
+          }
+        ]
+      },
+      {
+        "id": "budding",
+        "title": {
+          "en": "Flower buds",
+          "de": "Knospen"
+        },
+        "description": {
+          "en": "Full glossy pinnate foliage with leaflets 3 to 6 cm and pointed green flower buds showing pink at the shoot tips.",
+          "de": "Volles glänzendes Fiederlaub mit Blättchen von 3 bis 6 cm und spitzen grünen Knospen mit rosa Spitze an den Triebenden."
+        },
+        "all": [
+          {
+            "kind": "warmth",
+            "since": "leaf-out",
+            "baseC": 5,
+            "sumK": 230
+          }
+        ],
+        "latest": [
+          {
+            "kind": "day-length",
+            "when": "below",
+            "hours": 13.5
+          },
+          {
+            "kind": "after",
+            "since": "leaf-out",
+            "days": 75
+          }
+        ]
+      },
+      {
+        "id": "flowering",
+        "title": {
+          "en": "First flush",
+          "de": "Hauptblüte"
+        },
+        "description": {
+          "en": "Clusters of open double blooms 9 cm across, pink, cover the arches and tips among dark green leaves.",
+          "de": "Büschel offener, gefüllter rosa Blüten von 9 cm bedecken Bögen und Spitzen im dunkelgrünen Laub."
+        },
+        "all": [
+          {
+            "kind": "warmth",
+            "since": "budding",
+            "baseC": 5,
+            "sumK": 260
+          }
+        ],
+        "latest": [
+          {
+            "kind": "day-length",
+            "when": "below",
+            "hours": 13.5
+          },
+          {
+            "kind": "after",
+            "since": "budding",
+            "days": 75
+          }
+        ]
+      },
+      {
+        "id": "repeat-flowering",
+        "title": {
+          "en": "Repeat bloom and young hips",
+          "de": "Nachblüte und junge Hagebutten"
+        },
+        "description": {
+          "en": "Fewer, scattered blooms of 7 cm, new buds and green to yellowing hips 1.5 cm; dense dark foliage.",
+          "de": "Weniger, verstreute Blüten von 7 cm, neue Knospen und grüne bis gelbliche Hagebutten von 1,5 cm; dichtes dunkles Laub."
+        },
+        "all": [
+          {
+            "kind": "after",
+            "since": "flowering",
+            "days": 35
+          }
+        ]
+      },
+      {
+        "id": "autumn-hips",
+        "title": {
+          "en": "Autumn hips",
+          "de": "Herbst mit Hagebutten"
+        },
+        "description": {
+          "en": "Orange-red hips 1.5 to 2 cm, a last few flowers, leaves turning partly yellow and reddish.",
+          "de": "Orangerote Hagebutten von 1,5 bis 2 cm, einzelne letzte Blüten, das Laub teils gelb und rötlich."
+        },
+        "all": [
+          {
+            "kind": "day-length",
+            "when": "below",
+            "hours": 11.8
+          },
+          {
+            "kind": "cold",
+            "since": "repeat-flowering",
+            "baseC": 15,
+            "sumK": 20
+          }
+        ],
+        "latest": [
+          {
+            "kind": "day-length",
+            "when": "below",
+            "hours": 10.6
+          },
+          {
+            "kind": "after",
+            "since": "repeat-flowering",
+            "days": 60
+          }
+        ]
+      },
+      {
+        "id": "leaf-fall",
+        "title": {
+          "en": "Leaf fall",
+          "de": "Laubfall"
+        },
+        "description": {
+          "en": "Most leaflets drop, the rest hang yellow and spotted; canes, prickles and hips show.",
+          "de": "Die meisten Blättchen fallen, der Rest hängt gelb und fleckig; Ruten, Stacheln und Hagebutten treten hervor."
+        },
+        "all": [
+          {
+            "kind": "day-length",
+            "when": "below",
+            "hours": 10
+          },
+          {
+            "kind": "cold",
+            "since": "autumn-hips",
+            "baseC": 10,
+            "sumK": 60
+          }
+        ],
+        "latest": [
+          {
+            "kind": "day-length",
+            "when": "below",
+            "hours": 10.8
+          },
+          {
+            "kind": "after",
+            "since": "autumn-hips",
+            "days": 75
+          }
+        ]
+      }
+    ],
+    "authored": "flowering",
+    "steady": "repeat-flowering",
+    "references": [
+      {
+        "id": "chicago-botanic-rosa",
+        "citation": "Chicago Botanic Garden, Plant Finder: Rosa Meipeporia (landscape rose). Hardiness: zones 5 to 9.",
+        "url": "https://www.chicagobotanic.org/plantcollections/plantfinder/rosa_meipeporia--landscape_rose"
+      },
+      {
+        "id": "az1304",
+        "citation": "University of Arizona Extension AZ1304, roses",
+        "url": "https://extension.arizona.edu/sites/extension.arizona.edu/files/pubs/az1304.pdf"
+      }
+    ],
+    "observations": [
+      {
+        "station": "frankfurt-am-main",
+        "stage": "flowering",
+        "from": 121,
+        "to": 181,
+        "reference": "chicago-botanic-rosa"
+      },
+      {
+        "station": "berlin",
+        "stage": "flowering",
+        "from": 121,
+        "to": 181,
+        "reference": "chicago-botanic-rosa"
+      },
+      {
+        "station": "frankfurt-am-main",
+        "stage": "repeat-flowering",
+        "from": 182,
+        "to": 243,
+        "reference": "chicago-botanic-rosa"
+      }
+    ],
+    "source": "literature",
+    "estimates": [
+      "climate.chillDays",
+      "climate.warmthK",
+      "climate.warmestMonthC",
+      "climate.precipitationMm",
+      "climate.limitC",
+      "site.light",
+      "site.moisture",
+      "site.soil",
+      "site.ph",
+      "site.elevationM",
+      "site.spacingM",
+      "site.notes",
+      "regions.europe-origin",
+      "regions.east-north-america-cultivated",
+      "regions.west-north-america-cultivated",
+      "regions.east-asia-cultivated",
+      "regions.new-zealand-cultivated",
+      "regions.south-east-australia-cultivated",
+      "regions.chile-cultivated",
+      "planting",
+      "calendar",
+      "climate.coldestMonthC"
+    ]
+  }
+}

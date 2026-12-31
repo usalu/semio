@@ -11,13 +11,14 @@ vi.mock("@semio-tech/canvas-react-renderer", async (importOriginal) => {
   const React = await import("../../../⚛️react-port/🟦️.ts");
   return {
     ...actual,
-    WasmCanvas: ({ className, sessionFactory }: { readonly className?: string; readonly sessionFactory: () => any }) => {
+    WasmCanvas: ({ className, sessionFactory, onResize }: { readonly className?: string; readonly sessionFactory: () => any; readonly onResize?: (viewport: { readonly width: number; readonly height: number; readonly dpr: number }) => void }) => {
       const session = React.useMemo(sessionFactory, [sessionFactory]);
       React.useEffect(() => {
         session.setSize(fixture.surface.width, fixture.surface.height, 1);
+        onResize?.({ width: fixture.surface.width, height: fixture.surface.height, dpr: 1 });
         seam.sessions.push(session);
         return () => session.dispose?.();
-      }, [session]);
+      }, [session, onResize]);
       const local = (event: { readonly clientX: number; readonly clientY: number; readonly currentTarget: Element }) => {
         const rect = event.currentTarget.getBoundingClientRect();
         return [event.clientX - rect.left, event.clientY - rect.top] as const;

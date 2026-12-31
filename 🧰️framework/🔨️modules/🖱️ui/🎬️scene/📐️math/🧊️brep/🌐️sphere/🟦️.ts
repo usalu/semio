@@ -1,4 +1,4 @@
-import { readTopology, type Coordinates, type SolidTopology } from "../../../../../🧊️3d/📐️brep/📸️representation/🕸️topology/🧬️schema/solid-exchange/topology.cjs";
+import { readTopology, type Coordinates, type SolidTopology } from "../../../../../🧊️3d/📐️brep/📸️representation/🕸️topology/🧬️schema/solid-exchange/topology.mjs";
 
 /** 🌐️ A certified complete sphere in its authored coordinates. */
 export interface CertifiedSphere {

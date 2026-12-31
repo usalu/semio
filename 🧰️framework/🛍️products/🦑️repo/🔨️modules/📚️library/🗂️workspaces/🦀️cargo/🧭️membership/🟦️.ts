@@ -1,3 +1,4 @@
+import reachSchema from "../../../🏗️build/🌐️remote-cache/🛜️store-reach/🧬️schema/🔣️.json" with {type:"json"};
 import { machinePathV1 } from "../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts";
 import { existsSync, lstatSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
@@ -56,6 +57,7 @@ const behindPolicy = schema.definitions.BehindPolicy.const;
 /** 🐢️ Whether the attestation this machine's replica published says, freshly, that more files of the checkout wait to be applied than `maximumQueuedCheckout`. Without a replica, without a readable record or with an old one nothing is known and the answer is no.
  * @see ./🧬️schema/🔣️.json `BehindPolicy` */
 export function cargoReplicaBehindV1(root: string, now: number = Date.now()): boolean {
+  if (process.env.SEMIO_FLEET_STORE_ROOT === reachSchema.definitions.Policy.const.unreachableRoot) return false;
   let record: FleetAttestationV1;
   try {
     const machine = JSON.parse(readFileSync(machinePathV1(root, ".cache", "f", "machine.json"), "utf8")) as Readonly<{ storeRoot: string; originId: string }>;

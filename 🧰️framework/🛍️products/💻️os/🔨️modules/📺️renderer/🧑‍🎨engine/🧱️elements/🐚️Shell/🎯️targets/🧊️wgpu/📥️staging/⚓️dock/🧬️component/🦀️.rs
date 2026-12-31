@@ -32,9 +32,16 @@ mod agent_window_commit_tests {
     }
 }
 
+/// 🎚️ Last focused program and selection projected by the Tool dock.
+pub struct ToolDockFocus {
+    pub plugin: String,
+    pub app: String,
+    pub instance: u32,
+    pub mode: String,
+    pub tool: Option<String>,
+}
+
 /// ⚓️ `ShellDockState`: the dock model, anchors, drags, splits, layouts and window content geometry.
-///
-/// Fields keep the names they had on the former `ShellState`; the composer owns one value of this struct as `dock`.
 pub struct ShellDockState {
     /// 🧭️ Every anchor's own open/size/active-path chrome, slotted by `PanelAnchor::index` — the
     /// wgpu twin of React's `panels[anchor]` reducer state.
@@ -54,6 +61,7 @@ pub struct ShellDockState {
     /// 🗄️ The app id whose persisted dock layer is currently loaded — the change detector that reloads
     /// the override on an app switch without clobbering a reveal on every other chrome sync.
     pub dock_loaded_app_id: Option<String>,
+    pub tool_dock_focus: Option<ToolDockFocus>,
     pub panel_resize_origin_width: f32,
     pub dock: DockState,
     pub split_resize_path: Option<Vec<usize>>,

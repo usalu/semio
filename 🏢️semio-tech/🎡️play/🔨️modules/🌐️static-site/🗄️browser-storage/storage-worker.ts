@@ -159,12 +159,20 @@ const pathOf = (url: string) => decodeURIComponent(new URL(url).pathname);
 const storing = new Map<string, { done: Promise<void>; stop: AbortController; client: string; downloadId: string | null }>();
 /** 🔬️ A large file is kept only if its bytes are the ones of the deployment; a full or refused cache only costs the next visit its speed. */
 async function keep(cache: Cache, key: string, reply: Response): Promise<void> {
-  const bytes = await reply.arrayBuffer();
+  let body: BodyInit | null = reply.body;
   if (key.startsWith(byContent)) {
+    const bytes = await reply.arrayBuffer();
     const hash = [...new Uint8Array(await crypto.subtle.digest("SHA-256", bytes)).slice(0, 8)].map(byte => byte.toString(16).padStart(2, "0")).join("");
     if (key !== `${byContent}${hash}`) return;
+    body = bytes;
   }
-  await cache.put(key, new Response(bytes, { headers: { "content-type": reply.headers.get("content-type") ?? "application/octet-stream" } }));
+  const retained = new Response(body, { headers: { "content-type": reply.headers.get("content-type") ?? "application/octet-stream" } });
+  try {
+    await cache.put(key, retained);
+  } catch (error) {
+    void retained.body?.cancel().catch(() => {});
+    throw error;
+  }
 }
 async function releaseRequest(event: any, key: string): Promise<Response> {
   const cache = await caches.open(releaseCache).catch(() => null);

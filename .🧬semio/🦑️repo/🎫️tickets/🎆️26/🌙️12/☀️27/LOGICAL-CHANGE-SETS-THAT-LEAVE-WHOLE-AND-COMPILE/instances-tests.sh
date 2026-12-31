@@ -1,0 +1,5 @@
+#!/bin/sh
+# usage: through hub-slot.py. The five test files around the joined instance layers of g1-m10 and g1-m21.
+cd "${0%/.🧬semio/*}" || exit 9
+nice -n 10 repo --language=en stage test $HOME/.local/share/semio/m10-m21-instances-joined-stage -- "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🧪️tests/🎨️gltf-material/🟦️.test.ts" "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🎞️rig/🧪️tests/🎭️stage/morph-strokes.test.ts" "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🧪️tests/🌲️raycast/🟦️.test.ts" "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🧪️tests/🧩️component/instance-node-props.test.ts" "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🧪️tests/🧶️material-faults/retry-texture.test.tsx"; echo "instances TESTS EXIT $?"
+nice -n 10 repo --language=en stage typecheck $HOME/.local/share/semio/m10-m21-instances-joined-stage; echo "instances TYPES EXIT $?"

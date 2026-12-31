@@ -1,0 +1,29 @@
+{
+  "cases": [
+    {
+      "id": "ifc2x3-unset-fillet",
+      "edition": "IFC2X3",
+      "width": 0.12,
+      "depth": 0.24,
+      "web": 0.0062,
+      "flange": 0.0098,
+      "fillet": null,
+      "length": 6.4,
+      "area": 0.0037184799999999997,
+      "volume": 0.023798272,
+      "expected": "sharp"
+    },
+    {
+      "id": "ifc4-unset-fillet",
+      "edition": "IFC4",
+      "width": 0.12,
+      "depth": 0.24,
+      "web": 0.0062,
+      "flange": 0.0098,
+      "fillet": null,
+      "edge": null,
+      "slope": null,
+      "expected": "unknown"
+    }
+  ]
+}

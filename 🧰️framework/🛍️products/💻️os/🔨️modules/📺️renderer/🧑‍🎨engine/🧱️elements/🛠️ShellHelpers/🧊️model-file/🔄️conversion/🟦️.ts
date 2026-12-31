@@ -4,7 +4,7 @@
  * @see https://registry.khronos.org/glTF/specs/2.0/glTF-2.0.html */
 import { BREP_ASSEMBLY_EXTENSION, brepAssemblyParts, validateBrepAssemblyOwnership } from "../../../../../../../../../🔨️modules/🧊️3d/📐️brep/📸️representation/🕸️topology/🧬️schema/solid-exchange/glb-assembly.ts";
 import { decodePayload } from "../../../../../../../../../🔨️modules/🖱️ui/🎬️scene/📐️math/🧊️brep/🟦️.ts";
-import { GLB_BREP_SOURCE_EXTENSION, GLB_BREP_TOPOLOGY_EXTENSION, MAX_BREP_SOURCE_BYTES, MAX_BREP_TOPOLOGY_BYTES, brepAttachmentIndex, brepAttachmentRangesOverlap, isBrepSourceCarrier } from "../../../../../../../../../🔨️modules/🧊️3d/📐️brep/📸️representation/🕸️topology/🧬️schema/solid-exchange/glb-attachments.ts";
+import { GLB_BREP_SOURCE_EXTENSION, GLB_BREP_TOPOLOGY_EXTENSION, MAX_BREP_ASSEMBLY_ATTACHMENT_BYTES, MAX_BREP_SOURCE_BYTES, MAX_BREP_SOURCE_PREFIX_BYTES, MAX_BREP_TOPOLOGY_BYTES, brepAttachmentIndex, brepAttachmentRangesOverlap, brepRawBufferView, isBrepSourceCarrier } from "../../../../../../../../../🔨️modules/🧊️3d/📐️brep/📸️representation/🕸️topology/🧬️schema/solid-exchange/glb-attachments.ts";
 import { triangulateFaceSteps, type FacePoint, type FaceTriangles } from "../../../../../../../../../🔨️modules/📐️geometry/🔺️triangulation/🟦️.ts";
 
 export type ModelFormat = "glb" | "gltf" | "obj" | "stl" | "ply";
@@ -85,16 +85,35 @@ function readJson(bytes: Uint8Array): Json {
   throw damaged();
 }
 
+type ByteRange = Readonly<{ offset: number; length: number; extent?: number }>;
+type RangedSteps<Result> = Generator<number | ByteRange, Result, Uint8Array | undefined>;
+
+function glbJsonEnd(prefix: Uint8Array, fileBytes: number): number {
+  if (prefix.length < 20 || !starts(prefix, "glTF") || !starts(prefix, "JSON", 16)) throw damaged();
+  const header = view(prefix);
+  const end = header.getUint32(12, true) + 20;
+  if (header.getUint32(4, true) !== 2 || header.getUint32(8, true) !== fileBytes || end > fileBytes) throw damaged();
+  return end;
+}
+
+function glbBinaryLength(prefix: Uint8Array, remaining: number): number {
+  if (prefix.length < 8 || !starts(prefix, "BIN\0", 4)) throw damaged();
+  const length = view(prefix).getUint32(0, true);
+  if (length > remaining - 8) throw damaged();
+  return length;
+}
+
+function* readRange(range: ByteRange): RangedSteps<Uint8Array> {
+  const bytes = yield range;
+  if (bytes?.byteLength !== range.length) throw damaged();
+  return bytes;
+}
+
 function readGlb(bytes: Uint8Array): { document: Json; binary: number; binaryOffset: number } {
-  const word = (at: number): number => (at + 4 <= bytes.length ? view(bytes).getUint32(at, true) : -1);
-  if (!starts(bytes, "glTF") || word(4) !== 2 || word(8) !== bytes.length || !starts(bytes, "JSON", 16)) throw damaged();
-  const end = word(12) + 20;
-  if (word(12) < 0 || end > bytes.length) throw damaged();
+  const end = glbJsonEnd(bytes, bytes.length);
   const document = readJson(bytes.subarray(20, end));
   if (end === bytes.length) return { document, binary: 0, binaryOffset: bytes.length };
-  const binary = word(end);
-  if (binary < 0 || !starts(bytes, "BIN\0", end + 4) || end + 8 + binary > bytes.length) throw damaged();
-  return { document, binary, binaryOffset: end + 8 };
+  return { document, binary: glbBinaryLength(bytes.subarray(end, end + 8), bytes.length - end), binaryOffset: end + 8 };
 }
 
 const record = (value: unknown): Json => {
@@ -164,7 +183,7 @@ function checkMeshoptView(entry: unknown, compressed: Json): number {
 }
 
 /** 🔎️ Every reference of a glTF document stays inside it and there is something to draw. */
-function* checkDocument(document: Json, binary: number, maximumBytes: number, parts: readonly Uint8Array[]): Steps<void> {
+function* checkDocument(document: Json, binary: number, maximumBytes: number): RangedSteps<void> {
   if (!text(document.asset, "version")?.startsWith("2.")) throw damaged();
   for (const entry of [...list(document, "buffers"), ...list(document, "images")]) {
     const uri = text(entry, "uri");
@@ -192,22 +211,23 @@ function* checkDocument(document: Json, binary: number, maximumBytes: number, pa
       decoded += checkMeshoptView(entry, compressed);
       if (decoded > maximumBytes) throw new ModelFault("too-large");
     }
-    return { size: span.size, stride: number(entry, "byteStride"), buffer: number(entry, "buffer"), offset: number(entry, "byteOffset"), fallback: span.fallback, compressed: compressed !== undefined, explicitBuffer: Object.hasOwn(record(entry), "buffer"), strided: Object.hasOwn(record(entry), "byteStride") };
+    return { size: span.size, stride: number(entry, "byteStride"), buffer: number(entry, "buffer"), offset: number(entry, "byteOffset"), fallback: span.fallback, compressed: compressed !== undefined };
   });
   const extensions = typeof document.extensions === "object" && document.extensions !== null && !Array.isArray(document.extensions) ? document.extensions as Json : undefined;
   if (extensions !== undefined) {
     try {
       const source = brepAttachmentIndex(extensions[GLB_BREP_SOURCE_EXTENSION]);
       const topology = brepAttachmentIndex(extensions[GLB_BREP_TOPOLOGY_EXTENSION]);
-      const attachment = (index: number, limit: number): Uint8Array => {
+      const attachment = (index: number, limit: number): { offset: number; length: number } => {
         const span = views[index];
-        if (!span || !span.explicitBuffer || span.buffer !== 0 || span.fallback || span.compressed || span.strided || span.size === 0 || span.size > limit || span.offset > binary - span.size) throw damaged();
-        let at = 0;
-        for (const part of parts) {
-          if (span.offset >= at && span.offset + span.size <= at + part.length) return part.subarray(span.offset - at,span.offset - at + span.size);
-          at += part.length;
-        }
-        throw damaged();
+        const view = brepRawBufferView(list(document, "bufferViews")[index], limit);
+        if (!span || !view || view.buffer !== 0 || span.fallback || span.offset > binary - span.size) throw damaged();
+        return { offset: span.offset, length: span.size };
+      };
+      const sourceCarrier = function* (range: ByteRange): RangedSteps<boolean> {
+        const { length } = range;
+        const prefix = yield* readRange({ ...range, length: Math.min(length, MAX_BREP_SOURCE_PREFIX_BYTES), extent: length });
+        return isBrepSourceCarrier(prefix, length);
       };
       const assembly = brepAssemblyParts(extensions[BREP_ASSEMBLY_EXTENSION]);
       if (assembly && (source !== undefined || topology !== undefined)) throw damaged();
@@ -218,22 +238,23 @@ function* checkDocument(document: Json, binary: number, maximumBytes: number, pa
         for (const row of assembly) for (const [kind,index] of [["source",row.sourceBufferView],["topology",row.topologyBufferView]] as const) {
           if (index === undefined) continue;
           yield 0.7;
-          const bytes = attachment(index,kind === "source" ? MAX_BREP_SOURCE_BYTES : MAX_BREP_TOPOLOGY_BYTES);
-          const span = views[index]!;
-          total += span.size;
-          if (total > 64 * 1024 * 1024) throw damaged();
-          ranges.push({ byteOffset: span.offset, byteLength: span.size });
-          if (kind === "source") { if (!isBrepSourceCarrier(bytes)) throw damaged(); }
-          else decodePayload(bytes);
+          const span = attachment(index, kind === "source" ? MAX_BREP_SOURCE_BYTES : MAX_BREP_TOPOLOGY_BYTES);
+          total += span.length;
+          if (total > MAX_BREP_ASSEMBLY_ATTACHMENT_BYTES) throw damaged();
+          ranges.push({ byteOffset: span.offset, byteLength: span.length });
+          if (kind === "source") {
+            if (!(yield* sourceCarrier(span))) throw damaged();
+          } else decodePayload(yield* readRange(span));
         }
         ranges.sort((a,b) => a.byteOffset-b.byteOffset);
         for (let i=1;i<ranges.length;i++) if (brepAttachmentRangesOverlap(ranges[i-1]!,ranges[i]!)) throw damaged();
       }
-      const sourceBytes = source === undefined ? undefined : attachment(source,MAX_BREP_SOURCE_BYTES);
-      const native = sourceBytes !== undefined && isBrepSourceCarrier(sourceBytes);
-      if (sourceBytes && !native && sourceBytes.length > MAX_BREP_TOPOLOGY_BYTES) throw damaged();
+      const sourceSpan = source === undefined ? undefined : attachment(source, MAX_BREP_SOURCE_BYTES);
+      const native = sourceSpan !== undefined && (yield* sourceCarrier(sourceSpan));
+      if (sourceSpan && !native && sourceSpan.length > MAX_BREP_TOPOLOGY_BYTES) throw damaged();
       if (topology !== undefined) {
-        attachment(topology,MAX_BREP_TOPOLOGY_BYTES);
+        const span = attachment(topology, MAX_BREP_TOPOLOGY_BYTES);
+        yield* readRange({ offset: span.offset, length: 0, extent: span.length });
         if (source !== undefined) {
           const first = views[source]!, second = views[topology]!;
           if (!native || brepAttachmentRangesOverlap({ byteOffset: first.offset, byteLength: first.size }, { byteOffset: second.offset, byteLength: second.size })) throw damaged();
@@ -259,6 +280,54 @@ function* checkDocument(document: Json, binary: number, maximumBytes: number, pa
       drawn ||= attributes.POSITION !== undefined;
     }
   if (!drawn) throw new ModelFault("empty");
+}
+
+function* checkDocumentParts(document: Json, binary: number, maximumBytes: number, parts: readonly Uint8Array[]): Steps<void> {
+  const check = checkDocument(document, binary, maximumBytes);
+  let step = check.next();
+  while (step.done !== true) {
+    const next = step.value;
+    if (typeof next === "number") {
+      yield next;
+      step = check.next();
+      continue;
+    }
+    const { offset, length, extent = length } = next;
+    let start = 0;
+    let bytes: Uint8Array | undefined;
+    for (const part of parts) {
+      if (offset >= start && offset + extent <= start + part.length) {
+        bytes = part.subarray(offset - start, offset - start + length);
+        break;
+      }
+      start += part.length;
+    }
+    step = check.next(bytes);
+  }
+}
+
+/** 🪟️ Validates stored GLB metadata and exact attachment ranges without reading the geometry chunk. */
+export function* modelGlbRangeStepsV1(fileBytes: number, maximumBytes: number): RangedSteps<{ document: Json; binary: number; binaryOffset: number }> {
+  if (fileBytes > maximumBytes) throw new ModelFault("too-large");
+  const prefix = yield* readRange({ offset: 0, length: Math.min(20, fileBytes) });
+  const end = glbJsonEnd(prefix, fileBytes);
+  const document = readJson(yield* readRange({ offset: 20, length: end - 20 }));
+  const remaining = fileBytes - end;
+  const binaryOffset = remaining === 0 ? end : end + 8;
+  const binary = remaining === 0 ? 0 : glbBinaryLength(yield* readRange({ offset: end, length: Math.min(8, remaining) }), remaining);
+  yield 0.5;
+  const check = checkDocument(document, binary, maximumBytes);
+  let step = check.next();
+  while (step.done !== true) {
+    const next = step.value;
+    if (typeof next === "number") {
+      yield next;
+      step = check.next();
+    } else {
+      step = check.next(yield* readRange({ offset: binaryOffset + next.offset, length: next.length }));
+    }
+  }
+  return { document, binary, binaryOffset };
 }
 
 function* writeGlb(document: Json, binary: readonly Uint8Array[], binaryBytes: number, maximumBytes = Number.MAX_SAFE_INTEGER): Steps<Uint8Array<ArrayBuffer>> {
@@ -388,7 +457,7 @@ function* packGltf(bytes: Uint8Array, resolve: (uri: string, mime?: string) => S
     document.buffers = [{ byteLength: size }, ...fallback];
     document.bufferViews = views;
   }
-  yield* checkDocument(document, size, maximumBytes, binary);
+  yield* checkDocumentParts(document, size, maximumBytes, binary);
   return yield* writeGlb(document, binary, size, maximumBytes);
 }
 //#endregion 🔖️Gltf
@@ -854,7 +923,7 @@ export function* modelGlbStepsV1(name: string, media: string, bytes: Uint8Array<
     if (bytes.length > maximumBytes) throw new ModelFault("too-large");
     const { document, binary, binaryOffset } = readGlb(bytes);
     yield 0.5;
-    yield* checkDocument(document, binary, maximumBytes, [bytes.subarray(binaryOffset,binaryOffset + binary)]);
+    yield* checkDocumentParts(document, binary, maximumBytes, [bytes.subarray(binaryOffset, binaryOffset + binary)]);
     return bytes;
   }
   if (format === "gltf") return yield* packGltf(bytes, dataUri, maximumBytes);

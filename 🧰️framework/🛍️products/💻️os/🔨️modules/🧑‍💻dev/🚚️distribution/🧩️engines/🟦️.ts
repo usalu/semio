@@ -1,7 +1,7 @@
 /** 🧩️ The staged inputs one distribution build asks for: everything but the engines it leaves out, so none of those is built or requested. */
 import { join } from "node:path";
 import { frameworkOsViteArtifactInputsV1, frameworkOsViteArtifactPathsV1 } from "../../🏗️builder/🌐️vite/📥️artifacts/🟦️.ts";
-import { frameworkOsEngineDeliveriesV1, frameworkOsEngineFacetV1 } from "../../🏗️builder/🌐️vite/📥️artifacts/🕸️engines/🟦️.ts";
+import { frameworkOsEngineDeliveriesV1, frameworkOsSelectedEngineDeliveriesV1, frameworkOsEngineFacetV1 } from "../../🏗️builder/🌐️vite/📥️artifacts/🕸️engines/🟦️.ts";
 import { declaredEnginesV1, omittedEnginesV1 } from "../../⚙️engine/🧭️omission/🟦️.ts";
 
 /** 🎛️ Applies a site's declared engines unless the caller explicitly selected engines. */
@@ -34,7 +34,7 @@ export function distributionEngineModulesV1(productsRoot: string, mode: "prototy
   });
 }
 
-export function distributionArtifactInputsV1(productsRoot: string, mode: "prototype" | "release", environment: Readonly<Record<string, string | undefined>>, browserSessionFactories?: unknown, omitUndeclaredGraph = false) {
+export function distributionArtifactInputsV1(productsRoot: string, mode: "prototype" | "release", environment: Readonly<Record<string, string | undefined>>, browserSessionFactories?: unknown, omitUndeclaredGraph = false, variant?: string) {
   const facet = browserSessionFactories === undefined ? "distribution" : frameworkOsEngineFacetV1(browserSessionFactories);
   const selected = declaredEnginesV1(environment);
   const omitted: readonly string[] = omittedEnginesV1(selected, omitUndeclaredGraph);
@@ -42,5 +42,5 @@ export function distributionArtifactInputsV1(productsRoot: string, mode: "protot
     ...frameworkOsEngineDeliveriesV1(productsRoot, { version: 1, mode, facet }).filter(row => omitted.includes(row.id)).map(row => row.request.path),
     ...(omitted.includes("flow") ? [frameworkOsViteArtifactPathsV1(productsRoot, mode).flow] : []),
   ]);
-  return frameworkOsViteArtifactInputsV1(productsRoot, { version: 1, mode, renderer: "react", command: "build", engines: facet }).filter(row => !absent.has(row.path));
+  return [...frameworkOsViteArtifactInputsV1(productsRoot, { version: 1, mode, renderer: "react", command: "build", engines: facet }).filter(row => !absent.has(row.path)), ...(variant === undefined ? [] : frameworkOsSelectedEngineDeliveriesV1(productsRoot, {version:1,mode,variant}).map(row => row.request))];
 }

@@ -1,0 +1,80 @@
+[
+  {
+    "label": "healthy pass",
+    "checks": [
+      "pass"
+    ],
+    "escape": "normal",
+    "crashed": false,
+    "expected": [
+      "pass"
+    ]
+  },
+  {
+    "label": "no evidence",
+    "checks": [],
+    "escape": "normal",
+    "crashed": false,
+    "expected": [
+      "FAIL"
+    ]
+  },
+  {
+    "label": "crashes while escaping after a successful check",
+    "checks": [
+      "pass"
+    ],
+    "escape": "crash",
+    "crashed": false,
+    "expected": [
+      "pass",
+      "FAIL"
+    ]
+  },
+  {
+    "label": "crashes while escaping after pending work",
+    "checks": [
+      "missing"
+    ],
+    "escape": "crash",
+    "crashed": false,
+    "expected": [
+      "missing",
+      "FAIL"
+    ]
+  },
+  {
+    "label": "already crashed with reported failure",
+    "checks": [
+      "FAIL"
+    ],
+    "escape": "normal",
+    "crashed": true,
+    "expected": [
+      "FAIL"
+    ]
+  },
+  {
+    "label": "ordinary escape error leaves evidence",
+    "checks": [
+      "pass"
+    ],
+    "escape": "error",
+    "crashed": false,
+    "expected": [
+      "pass"
+    ]
+  },
+  {
+    "label": "already crashed after a pending observation",
+    "checks": [
+      "missing"
+    ],
+    "escape": "normal",
+    "crashed": true,
+    "expected": [
+      "missing",
+      "FAIL"
+    ]
+  }
+]

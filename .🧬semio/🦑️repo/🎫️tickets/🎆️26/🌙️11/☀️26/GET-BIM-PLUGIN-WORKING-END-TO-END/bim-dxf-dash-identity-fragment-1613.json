@@ -1,0 +1,23 @@
+[
+  {
+    "stage": "guest",
+    "path": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/📄️sheets/🖋️dxf/🦀️.rs",
+    "before": "32b61f009e1af6e33377b61d073828110c31639b244052f7010bd799c1ccc72a",
+    "after": "3bf0ac0c602eed38b61aff4302549bdd63d0b87d01630c96ef8fb0d88993ea68",
+    "source": "object"
+  },
+  {
+    "stage": "guest",
+    "path": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/📄️sheets/🖋️dxf/🧪️tests/🔬️unit/🦀️.rs",
+    "before": "9fcdaafd4ea2394a0fc1146713e64e15b5cf09d1c8e2b4df83cb950129ecd701",
+    "after": "89aac4707fc7aee40bd68e2243e781579c7443b3e27dd00bc395fba97dc064b4",
+    "source": "object"
+  },
+  {
+    "stage": "guest",
+    "path": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/📄️sheets/🖋️dxf/🧪️tests/🔬️unit/🧫️dashes.json",
+    "before": null,
+    "after": "7775986978c283a5db8957870e4453d152ec15c0333f0e6bace0df8535d20403",
+    "source": "object"
+  }
+]

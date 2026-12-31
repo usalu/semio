@@ -1,0 +1,18 @@
+[
+  {
+    "locale": "en",
+    "labels": [
+      "Cancel mesh loading",
+      "Resume mesh loading",
+      "Retry mesh loading"
+    ]
+  },
+  {
+    "locale": "de",
+    "labels": [
+      "Laden der Netze abbrechen",
+      "Laden der Netze fortsetzen",
+      "Netze erneut laden"
+    ]
+  }
+]

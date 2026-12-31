@@ -121,10 +121,9 @@ export function readBool(bytes: Uint8Array, pos: [number]): boolean {
 }
 
 /** 🔢️ 8 raw little-endian bytes — the TS twin of `protocol_core::write_f64`. */
-export function writeF64(out: number[], value: number): void {
-  const buffer = new ArrayBuffer(8);
-  new DataView(buffer).setFloat64(0, value, true);
-  for (const byte of new Uint8Array(buffer)) out.push(byte);
+export function writeF64(out: number[], value: number, scratch = new DataView(new ArrayBuffer(8))): void {
+  scratch.setFloat64(0, value, true);
+  for (let index = 0; index < 8; index++) out.push(scratch.getUint8(index));
 }
 
 /** 🧮️ The inverse of {@link writeF64} — the TS twin of `protocol_core::read_f64`. */

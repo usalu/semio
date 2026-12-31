@@ -1,0 +1,7 @@
+{
+  "stockWidths": [200.0, 100.0],
+  "replacementWidth": 300.0,
+  "angleStepDegrees": 90.0,
+  "expectedOrientations": 8,
+  "pinPose": [2.0, 3.0]
+}

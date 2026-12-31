@@ -11,6 +11,7 @@ import {loadPlaywrightV1} from "../../../../../../../../🧰️framework/🔨️
 import {browserHome} from "./browser-home.ts";
 import {report, verdict, type Check, type Context, type Scenario} from "./lib.ts";
 import {newTimingMetadata} from "./timing-metadata.ts";
+import {finishScenarioEvidence} from "./scenario-evidence.ts";
 
 const repo = resolve(import.meta.dirname, "../../../../../../../.."), url = process.env.ENERGY_URL ?? "http://127.0.0.1:6106/?plugin=energy";
 const scenarioFolder = join(import.meta.dirname, "scenarios");
@@ -71,15 +72,14 @@ try {
     const started = performance.now();
     try {await scenario.run(context);}
     catch (error) {context.check("ran", false, String(error).split("\n")[0]); await context.shot("failure");}
-    if (crashed && !checks.some(check => check.scenario === scenario.id && !check.ok)) context.check("browser page stayed responsive", false);
-    if (!crashed) await page.keyboard.press("Escape").catch(() => {});
+    await finishScenarioEvidence(context, checks, scenario.id, () => crashed);
     console.log(`[scenario] ${scenario.id} ${Math.round(performance.now() - started)} ms`);
     report(out, url, checks, measures, errors, execution);
     if (crashed) break;
   }
   const count = (result: string) => checks.filter(check => verdict(check) === result).length;
   console.log(`[acceptance] ${count("pass")}/${checks.length} passed, ${count("FAIL")} failed, ${count("missing")} missing, report ${out}/report.md`);
-  exitCode = count("FAIL") ? 1 : count("missing") ? 2 : 0;
+  exitCode = crashed || count("FAIL") ? 1 : count("missing") ? 2 : 0;
 } finally {
   try { await browser.close(); } finally { home?.close(); }
 }

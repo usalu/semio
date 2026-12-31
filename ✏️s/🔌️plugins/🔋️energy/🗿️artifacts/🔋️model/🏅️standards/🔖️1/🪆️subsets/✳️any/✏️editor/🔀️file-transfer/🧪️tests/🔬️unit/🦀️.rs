@@ -72,6 +72,33 @@ fn natural_idf_import_retains_the_exact_reason_without_publishing_a_model() {
 }
 
 #[test]
+fn rejected_gbxml_reports_the_localized_refusal_at_the_stream_boundary() {
+    use crate::natural_file::{fault_notices, stream};
+    use semio_ui_locale::Terminology;
+
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("gbxml-refusal.json")).unwrap();
+    for row in fixture["cases"].as_array().unwrap() {
+        let xml = row["xml"].as_str().unwrap();
+        let body = match row["encoding"].as_str().unwrap() {
+            "utf8" => xml.as_bytes().to_vec(),
+            "utf16le-tail" => [0xfeff].into_iter().chain(xml.encode_utf16()).flat_map(u16::to_le_bytes).chain([0]).collect(),
+            encoding => panic!("unknown test encoding {encoding}"),
+        };
+        let mut decoder = stream();
+        for chunk in body.chunks(7) { decoder.push(chunk).unwrap(); }
+        assert!(decoder.finish().is_err(), "{}", row["label"]);
+        let notice = decoder.take_notice().unwrap();
+        assert!(notice.is_refusal());
+        assert_eq!(notice.code, row["code"].as_str().unwrap());
+        assert!(decoder.take_notice().is_none());
+        let (_, label) = fault_notices().iter().find(|(code, _)| *code == notice.code.as_str()).unwrap();
+        for (locale, key) in [(Locale::En, "en"), (Locale::De, "de")] {
+            assert_eq!(label.resolve(Terminology::ALL[0], locale), fixture["labels"][notice.code.as_str()][key].as_str().unwrap());
+        }
+    }
+}
+
+#[test]
 fn a_zip_export_is_a_zip_archive_to_a_third_party_reader() {
     let (name, bytes) = download(&export_model(&bestest(), "case 600", "zip", None).unwrap());
     assert!(name.ends_with(".zip"));
@@ -276,4 +303,39 @@ fn svg_preview_exports_the_fixture_geometry_and_rejects_excess_work() {
     assert!(export_model(&oversized, "model", "svg", None).is_err());
     let mut preview = ModelPreview::default();
     assert!(preview.advance(&oversized, 1).is_err());
+}
+
+#[test]
+fn svg_preview_ignores_undrawn_single_point_for_bounds() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("preview-bounds.json")).unwrap();
+    for case in fixture["cases"].as_array().unwrap() {
+        let mut model = semio_s_plugin_energy_engine_bestest::model(ADDRESS_MODEL).unwrap();
+        let mut host = model.surfaces[0].clone();
+        let mut window = model.fenestrations[0].clone();
+        host.vertices_m = serde_json::from_value(fixture["host"].clone()).unwrap();
+        window.vertices_m = serde_json::from_value(case["window"].clone()).unwrap();
+        model.surfaces = vec![host];
+        model.fenestrations = vec![window];
+        model.shading_surfaces.clear();
+        let snapshot = EnergyModelSnapshot::from_model(&model).unwrap();
+        let bytes = model_preview(&snapshot).unwrap();
+        let svg = std::str::from_utf8(&bytes).unwrap();
+        let mut reader = quick_xml::Reader::from_str(svg);
+        let actual = loop {
+            match reader.read_event().unwrap() {
+                quick_xml::events::Event::Start(element) if element.name().as_ref() == b"svg" => {
+                    let value = element.attributes().map(Result::unwrap).find(|attribute| attribute.key.as_ref() == b"viewBox").unwrap();
+                    break std::str::from_utf8(&value.value).unwrap().split_whitespace().map(|value| value.parse::<f64>().unwrap()).collect::<Vec<_>>();
+                }
+                quick_xml::events::Event::Eof => panic!("missing SVG root"),
+                _ => {}
+            }
+        };
+        let expected = case["viewBox"].as_array().unwrap();
+        assert_eq!(actual.len(), 4);
+        for (actual, expected) in actual.iter().zip(expected) { assert!((actual - expected.as_f64().unwrap()).abs() < 1e-10, "{}", case["name"]); }
+    }
+    let mut model = semio_s_plugin_energy_engine_bestest::model(ADDRESS_MODEL).unwrap();
+    model.fenestrations[0].vertices_m = vec![[f64::NAN, 0.0, 0.0]];
+    if let Ok(snapshot) = EnergyModelSnapshot::from_model(&model) { assert!(model_preview(&snapshot).is_err()); }
 }

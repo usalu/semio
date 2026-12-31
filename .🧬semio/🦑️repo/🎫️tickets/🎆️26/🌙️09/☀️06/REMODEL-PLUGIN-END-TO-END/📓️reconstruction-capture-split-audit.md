@@ -1,0 +1,5 @@
+# Reconstruction capture split source audit
+
+Inspected the live `reconstruction/📥️frame-ingest` package, its package root and manifest, the reconstruction crate's public re-export and feature forwarding, the engine frame admission calls, and capture source uses. The package root mounts the moved source, and reconstruction re-exports its public types. Production `accept_with_sharpness` remains public; the test-only frame and video methods are forwarded through the reconstruction testkit feature and dev-dependency. The moved implementation has no executable stale `crate::` or `super::` references. References to its private thumbnail constants and source fields were not found in reconstruction siblings.
+
+No definite source-only compiler issue was identified in the inspected paths. This is a static audit, not a Rust typecheck or behavioral validation. The coordinator's existing native check remains the authoritative compiler run. No source or manifest edits and no compiler invocation were made.

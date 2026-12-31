@@ -7,31 +7,7 @@ use crate::shape::Aabb;
 use semio_s_plugin_nest_foundation::{trig, InstanceId, StockId};
 use std::collections::BTreeMap;
 
-/// 🔪️ How a layout is cut.
-#[derive(Clone, Debug, Default, PartialEq)]
-pub struct CutPlan {
-    /// 📏️ Total cutter travel along contours, with shared straight edges counted once under common-line cutting.
-    pub length: f64,
-    pub shared_length: f64,
-    pub pierces: u32,
-    /// 📋️ Sheet by sheet, nearest part next; holes are cut before the outline of their part.
-    pub order: Vec<InstanceId>,
-}
-
-/// ♻️ A rectangle of sheet left over for later jobs.
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub struct Remnant {
-    pub stock: StockId,
-    pub min: Point,
-    pub max: Point,
-}
-
-impl Remnant {
-    /// 📐️ Area of the leftover.
-    pub fn area(&self) -> f64 {
-        (self.max[0] - self.min[0]) * (self.max[1] - self.min[1])
-    }
-}
+pub use semio_s_plugin_nest_geometry::layout::{CutPlan, Remnant};
 
 fn placed_rings(model: &Model, placement: &PlanarPlacement) -> Vec<Vec<Point>> {
     let Some(part) = model.parts.get(placement.instance.part as usize) else { return Vec::new() };

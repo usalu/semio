@@ -1,0 +1,38 @@
+{
+  "rules": null,
+  "parts": {
+    "removed": [],
+    "inserted": [],
+    "moved": [],
+    "modified": []
+  },
+  "containers": {
+    "removed": [],
+    "inserted": [],
+    "moved": [],
+    "modified": [
+      {
+        "id": "c",
+        "patch": {
+          "obstacles": [
+            {
+              "id": "o"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "placements": {
+    "removed": [],
+    "inserted": [],
+    "moved": [],
+    "modified": []
+  },
+  "waitingReservations": {
+    "removed": [],
+    "inserted": [],
+    "moved": [],
+    "modified": []
+  }
+}

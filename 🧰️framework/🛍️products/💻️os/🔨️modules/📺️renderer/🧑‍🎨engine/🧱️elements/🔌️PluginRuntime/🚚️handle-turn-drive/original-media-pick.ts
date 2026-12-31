@@ -1,13 +1,13 @@
 /** 📂️ Runs selection-only file intake without lending mutable placement to the browser. */
-import { OriginalMediaReadRefusal, sendOriginalMedia, type OriginalMediaFrame, type OriginalMediaSource } from "./original-media-sender.ts";
+import { OriginalMediaCompletionRefused, OriginalMediaReadRefusal, sendOriginalMedia, type OriginalMediaFrame, type OriginalMediaSource } from "./original-media-sender.ts";
 import { type OriginalMediaExchange, type OriginalMediaRequest } from "./original-media-wire.ts";
 
 /** 🗣️ The localized notice key for a refused original-file transfer. */
-export function originalMediaFailureNoticeV1(error: unknown) {
+export function originalMediaFailureNoticeV1(error: unknown, original = true) {
   if (error instanceof OriginalMediaReadRefusal) {
     switch (error.reason) {
       case "empty": return "import-empty-file";
-      case "limit": return "import-size-limit";
+      case "limit": return original ? "import-original-size-limit" : "import-size-limit";
       case "changed": return "import-file-changed";
     }
   }
@@ -17,6 +17,7 @@ export function originalMediaFailureNoticeV1(error: unknown) {
 type PrepareOriginalMedia<Selected> = Readonly<{
   source(file: Selected, control: { signal: AbortSignal; current: () => boolean; progress: (completed: number, total: number) => void }): Promise<OriginalMediaSource>;
   submit(): void;
+  refuse?(): Promise<void>;
 }>;
 
 export async function pickOriginalMedia<Selected extends OriginalMediaSource>(
@@ -42,13 +43,18 @@ export async function pickOriginalMedia<Selected extends OriginalMediaSource>(
     }
     return cancel;
   };
-  const sink = (frame: OriginalMediaFrame, bytes?: Uint8Array) => {
+  const sink = async (frame: OriginalMediaFrame, bytes?: Uint8Array) => {
     if (frame.kind === "cancel") return cancelIssued();
     if (frame.kind === "complete") {
       prepare?.submit();
       task?.progress(0, null);
     }
-    return exchange.cross(frame, bytes, owned, task?.signal);
+    try {
+      await exchange.cross(frame, bytes, owned, task?.signal);
+    } catch (error) {
+      if (frame.kind === "complete" && error instanceof OriginalMediaCompletionRefused) await prepare?.refuse?.();
+      throw error;
+    }
   };
   try {
     if (!owned()) { await cancelIssued(); return "cancelled"; }

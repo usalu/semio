@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { strToU8, zipSync } from "three/addons/libs/fflate.module.js";
 import descriptor from "./🔣️stored.json";
-import { readStoredZip, writeZip } from "./🟦️.ts";
+import { readStoredZip, readStoredZipRanges, writeZip } from "./🟦️.ts";
 
 test("reads exact portable members written by an independent ZIP implementation", () => {
   const members = { "catalog.json": strToU8('{"x":-0.0}'), "meshes/0.glb": Uint8Array.of(0, 3, 5, 255) };
@@ -31,4 +31,33 @@ test("reads and validates the data descriptor used by native catalog downloads",
   const position = entry!.bytes.byteOffset - zip.byteOffset + entry!.bytes.length;
   zip[position + 4] = zip[position + 4]! ^ 1;
   expect(() => readStoredZip(zip, 1)).toThrow();
+});
+
+test("ranged and contiguous ZIP readers agree on descriptors and commented directory endings", async () => {
+  const members = { "catalog.json": strToU8("A"), "meshes/0.glb": Uint8Array.of(3, 5, 255) };
+  const commented = Uint8Array.from(zipSync(members, { level: 0, comment: "stored suite comment" }));
+  const withDescriptor = Uint8Array.from(Buffer.from(descriptor.archive, "hex"));
+  for (const archive of [commented, withDescriptor]) {
+    const found = await readStoredZipRanges(archive.length, 2, async (from, to) => archive.slice(from, to), { signal: new AbortController().signal });
+    const direct = readStoredZip(archive, 2);
+    expect(found.map(({ name, start, length }) => ({ name, bytes: [...archive.subarray(start, start + length)] })))
+      .toEqual(direct.map(({ name, bytes }) => ({ name, bytes: [...bytes] })));
+  }
+  withDescriptor[withDescriptor.length - 22 - 46 - descriptor.member.length - 12] ^= 1;
+  await expect(readStoredZipRanges(withDescriptor.length, 1, async (from, to) => withDescriptor.slice(from, to),
+    { signal: new AbortController().signal })).rejects.toThrow("stored-zip.invalid");
+});
+
+test("ranged ZIP verification stops before another payload window after cancellation", async () => {
+  const archive = writeZip([{ name: "big", bytes: new Uint8Array(2 * 65536 + 1) }]);
+  const cancel = new AbortController();
+  const updates: number[] = [];
+  let afterCancel = 0;
+  const cancelled = readStoredZipRanges(archive.length, 1, async (from, to) => {
+    if (cancel.signal.aborted) afterCancel++;
+    return archive.slice(from, to);
+  }, { signal: cancel.signal, progress: done => { updates.push(done); cancel.abort(); } });
+  await expect(cancelled).rejects.toHaveProperty("name", "AbortError");
+  expect(updates).toEqual([65536]);
+  expect(afterCancel).toBe(0);
 });

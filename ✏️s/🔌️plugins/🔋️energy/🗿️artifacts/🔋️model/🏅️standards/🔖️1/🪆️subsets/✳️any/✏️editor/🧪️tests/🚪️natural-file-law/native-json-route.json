@@ -1,0 +1,74 @@
+[
+  {
+    "label": "escaped model name and exponent",
+    "nameMember": "\"na\\u006de\":\"Caf\\u00e9 \\uD83C\\uDF3F\"",
+    "axis": "2.5e-2",
+    "suffix": "",
+    "expectedName": "Caf\u00e9 \ud83c\udf3f",
+    "expectedNorth": 0.025,
+    "prefix": ""
+  },
+  {
+    "label": "literal Unicode and signed zero",
+    "nameMember": "\"name\":\"B\u00fcro Nord\"",
+    "axis": "-0.0",
+    "suffix": "\n",
+    "expectedName": "B\u00fcro Nord",
+    "expectedNorth": 0,
+    "prefix": ""
+  },
+  {
+    "label": "duplicate decoded member",
+    "nameMember": "\"name\":\"Left\",\"na\\u006de\":\"Right\"",
+    "axis": "0",
+    "suffix": "",
+    "expectedName": null,
+    "expectedNorth": null,
+    "prefix": ""
+  },
+  {
+    "label": "number outside finite range",
+    "nameMember": "\"name\":\"Overflow\"",
+    "axis": "1e309",
+    "suffix": "",
+    "expectedName": null,
+    "expectedNorth": null,
+    "prefix": ""
+  },
+  {
+    "label": "second JSON document",
+    "nameMember": "\"name\":\"Trailing\"",
+    "axis": "0",
+    "suffix": "\n{}",
+    "expectedName": null,
+    "expectedNorth": null,
+    "prefix": ""
+  },
+  {
+    "label": "leading UTF-8 BOM",
+    "nameMember": "\"name\":\"B\u00fcro Nord\"",
+    "axis": "0",
+    "prefix": "\ufeff",
+    "suffix": "",
+    "expectedName": "B\u00fcro Nord",
+    "expectedNorth": 0
+  },
+  {
+    "label": "second UTF-8 BOM",
+    "nameMember": "\"name\":\"B\u00fcro Nord\"",
+    "axis": "0",
+    "prefix": "\ufeff\ufeff",
+    "suffix": "",
+    "expectedName": null,
+    "expectedNorth": null
+  },
+  {
+    "label": "UTF-8 BOM after whitespace",
+    "nameMember": "\"name\":\"B\u00fcro Nord\"",
+    "axis": "0",
+    "prefix": " \ufeff",
+    "suffix": "",
+    "expectedName": null,
+    "expectedNorth": null
+  }
+]

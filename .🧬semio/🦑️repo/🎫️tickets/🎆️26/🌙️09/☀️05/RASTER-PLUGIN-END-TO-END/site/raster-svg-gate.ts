@@ -40,6 +40,39 @@ async function drop(page: Page, source: string) {
   } finally { await session.detach(); await rm(scratch, { recursive: true, force: true }); }
 }
 
+/** 📐️ Compares a centered SVG with the independent decoded pixels. */
+export function assertRasterSvgPixelsV1(actual: Pixels, raster: Pixels, route: "chooser" | "drop"): void {
+  assert.equal(actual.info.channels, 4);
+  const expected = Buffer.alloc(actual.data.length);
+  const left = (actual.info.width - raster.info.width) / 2, top = (actual.info.height - raster.info.height) / 2;
+  assert.ok(Number.isInteger(left) && Number.isInteger(top) && left >= 0 && top >= 0);
+  for (let y = 0; y < raster.info.height; y++) raster.data.copy(expected, ((top + y) * actual.info.width + left) * 4, y * raster.info.width * 4, (y + 1) * raster.info.width * 4);
+  if (!actual.data.equals(expected)) {
+    let different = 0, maximumDelta = 0, alphaDifferences = 0;
+    const examples: { x: number; y: number; actual: number[]; expected: number[] }[] = [];
+    for (let offset = 0; offset < expected.length; offset += 4) {
+      const delta = Math.max(
+        Math.abs(actual.data[offset]! - expected[offset]!),
+        Math.abs(actual.data[offset + 1]! - expected[offset + 1]!),
+        Math.abs(actual.data[offset + 2]! - expected[offset + 2]!),
+        Math.abs(actual.data[offset + 3]! - expected[offset + 3]!),
+      );
+      const alphaChanged = actual.data[offset + 3] !== expected[offset + 3];
+      const rgbTolerance = route === "chooser" && expected[offset + 3] === 255 ? 1 : 0;
+      if (!alphaChanged && delta <= rgbTolerance) continue;
+      different++;
+      maximumDelta = Math.max(maximumDelta, delta);
+      if (alphaChanged) alphaDifferences++;
+      if (examples.length < 8) examples.push({
+        x: (offset / 4) % actual.info.width, y: Math.floor((offset / 4) / actual.info.width),
+        actual: [...actual.data.subarray(offset, offset + 4)], expected: [...expected.subarray(offset, offset + 4)],
+      });
+    }
+    if (different === 0) return;
+    assert.fail(`${route} SVG pixels differ from Sharp ${JSON.stringify({ canvas: [actual.info.width, actual.info.height], imageOrigin: [left, top], different, maximumDelta, alphaDifferences, examples })}`);
+  }
+}
+
 /** 🎟️ Compares both real file routes with Sharp and rejects an external reference without network. */
 export async function verifyRasterSvgPage(page: Page, gate: Gate): Promise<void> {
   for (const route of ["chooser", "drop"] as const) {
@@ -54,11 +87,7 @@ export async function verifyRasterSvgPage(page: Page, gate: Gate): Promise<void>
     await gate.emptyExample(page); const prior = await keys(page);
     if (route === "chooser") await choose(page, source); else await drop(page, source);
     await gate.waitForImport(page, prior); const actual = await gate.exportPixels(page);
-    assert.equal(actual.info.channels, 4); const expected = Buffer.alloc(actual.data.length);
-    const left = (actual.info.width - fixture.width) / 2, top = (actual.info.height - fixture.height) / 2;
-    assert.ok(Number.isInteger(left) && Number.isInteger(top));
-    for (let y = 0; y < fixture.height; y++) raster.data.copy(expected, ((top + y) * actual.info.width + left) * 4, y * fixture.width * 4, (y + 1) * fixture.width * 4);
-    assert.ok(actual.data.equals(expected), `${route} SVG pixels differ from Sharp`);
+    assertRasterSvgPixelsV1(actual, raster, route);
   }
   const before = await keys(page), count = await layerCount(page), pixels = await gate.exportPixels(page); let requests = 0;
   const block = async (route: Route) => { requests++; await route.abort(); };

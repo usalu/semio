@@ -1,0 +1,1 @@
+{"type":"array","items":{"type":"object","required":["advanced","queue","delay"],"properties":{"advanced":{"type":"boolean"},"queue":{"enum":["continuation","timer"]},"delay":{"type":["integer","null"]}},"additionalProperties":false}}

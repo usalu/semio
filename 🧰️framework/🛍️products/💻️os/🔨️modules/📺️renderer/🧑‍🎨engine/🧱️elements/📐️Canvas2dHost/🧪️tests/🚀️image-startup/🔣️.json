@@ -1,6 +1,184 @@
 {
   "width": 640,
   "height": 480,
-  "press": [20, 30],
-  "image": "data:image/png;base64,AA=="
+  "press": [
+    20,
+    30
+  ],
+  "image": "data:image/png;base64,AA==",
+  "priority": {
+    "camera": {
+      "x": 1000,
+      "y": 500,
+      "zoom": 2
+    },
+    "width": 200,
+    "height": 100,
+    "layers": [
+      {
+        "kind": "image",
+        "dataUrl": "off-a",
+        "x": 0,
+        "y": 0,
+        "width": 20,
+        "height": 20
+      },
+      {
+        "kind": "image",
+        "dataUrl": "off-b",
+        "x": 20,
+        "y": 0,
+        "width": 20,
+        "height": 20
+      },
+      {
+        "kind": "image",
+        "dataUrl": "off-c",
+        "x": 40,
+        "y": 0,
+        "width": 20,
+        "height": 20
+      },
+      {
+        "kind": "image",
+        "dataUrl": "off-d",
+        "x": 60,
+        "y": 0,
+        "width": 20,
+        "height": 20
+      },
+      {
+        "image": {
+          "src": "transformed",
+          "width": 20,
+          "height": 10
+        },
+        "transform": [
+          0,
+          1,
+          -1,
+          0,
+          1005,
+          495
+        ]
+      },
+      {
+        "kind": "image",
+        "dataUrl": "rotated",
+        "x": 1044,
+        "y": 490,
+        "width": 20,
+        "height": 10,
+        "rotation": 1.5707963267948966
+      },
+      {
+        "kind": "image",
+        "dataUrl": "off-a",
+        "x": 995,
+        "y": 495,
+        "width": 10,
+        "height": 10
+      },
+      {
+        "kind": "image",
+        "dataUrl": "hidden",
+        "x": 995,
+        "y": 495,
+        "width": 10,
+        "height": 10,
+        "visible": false
+      }
+    ],
+    "initial": [
+      "off-a",
+      "transformed",
+      "rotated",
+      "off-b"
+    ],
+    "remaining": [
+      "off-c",
+      "off-d"
+    ]
+  },
+  "panPriority": {
+    "layers": [
+      {
+        "kind": "image",
+        "dataUrl": "a",
+        "x": 0,
+        "y": 0,
+        "width": 5,
+        "height": 5
+      },
+      {
+        "kind": "image",
+        "dataUrl": "b",
+        "x": 0,
+        "y": 0,
+        "width": 5,
+        "height": 5
+      },
+      {
+        "kind": "image",
+        "dataUrl": "c",
+        "x": 0,
+        "y": 0,
+        "width": 5,
+        "height": 5
+      },
+      {
+        "kind": "image",
+        "dataUrl": "d",
+        "x": 0,
+        "y": 0,
+        "width": 5,
+        "height": 5
+      },
+      {
+        "kind": "image",
+        "dataUrl": "background",
+        "x": 10000,
+        "y": 0,
+        "width": 5,
+        "height": 5
+      },
+      {
+        "kind": "image",
+        "dataUrl": "new-view",
+        "x": 1000,
+        "y": 0,
+        "width": 5,
+        "height": 5
+      },
+      {
+        "kind": "rectangle",
+        "x": 0,
+        "y": 0,
+        "width": 5,
+        "height": 5,
+        "fill": {
+          "kind": "pattern",
+          "asset": "tile"
+        }
+      }
+    ],
+    "initial": [
+      "a",
+      "b",
+      "c",
+      "d"
+    ],
+    "next": "new-view",
+    "last": "background",
+    "tile": "pattern"
+  },
+  "patternPriority": {
+    "offscreenPictures": ["remote-a", "remote-b", "remote-c", "remote-d"],
+    "remoteX": 600,
+    "affine": [0, 1, -1, 0, 8, 0],
+    "corners": [[0, 0], [20, 0], [20, 10], [0, 10]],
+    "lane": [["far", "tile-far"], ["fill", "tile-fill"], ["stroke", "tile-stroke"]],
+    "initial": ["tile-fill", "tile-stroke", "remote-a", "remote-b"],
+    "remaining": ["remote-c", "remote-d", "tile-far"]
+  }
 }

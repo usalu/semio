@@ -1,0 +1,103 @@
+{
+  "limit": 4096,
+  "cases": [
+    {
+      "name": "one below",
+      "idBytes": 1,
+      "packBytes": 4095,
+      "extentDelta": 0,
+      "result": "ok"
+    },
+    {
+      "name": "at limit",
+      "idBytes": 1,
+      "packBytes": 4096,
+      "extentDelta": 0,
+      "result": "ok"
+    },
+    {
+      "name": "one above",
+      "idBytes": 1,
+      "packBytes": 4097,
+      "extentDelta": 0,
+      "result": "pack-limit"
+    },
+    {
+      "name": "truncated oversized",
+      "idBytes": 1,
+      "packBytes": 4097,
+      "extentDelta": -1,
+      "result": "encoding"
+    },
+    {
+      "name": "oversized with suffix",
+      "idBytes": 1,
+      "packBytes": 4097,
+      "extentDelta": 1,
+      "result": "encoding"
+    },
+    {
+      "name": "empty pack",
+      "idBytes": 1,
+      "packBytes": 0,
+      "extentDelta": 0,
+      "result": "encoding"
+    },
+    {
+      "name": "empty id",
+      "idBytes": 0,
+      "packBytes": 4097,
+      "extentDelta": 0,
+      "result": "encoding"
+    },
+    {
+      "name": "oversized id",
+      "idBytes": 1025,
+      "packBytes": 4097,
+      "extentDelta": 0,
+      "result": "encoding"
+    },
+    {
+      "name": "short header",
+      "idBytes": 1,
+      "packBytes": 4097,
+      "extentDelta": 0,
+      "prefixBytes": 12,
+      "result": "encoding"
+    },
+    {
+      "name": "bad magic",
+      "idBytes": 1,
+      "packBytes": 4097,
+      "extentDelta": 0,
+      "magic": false,
+      "result": "encoding"
+    },
+    {
+      "name": "bad unit",
+      "idBytes": 1,
+      "packBytes": 4097,
+      "extentDelta": 0,
+      "unit": 0,
+      "result": "unit"
+    },
+    {
+      "name": "bad frame",
+      "idBytes": 1,
+      "packBytes": 4097,
+      "extentDelta": 0,
+      "frame": 0,
+      "result": "frame"
+    },
+    {
+      "name": "large archive pack",
+      "idBytes": 1,
+      "packBytes": 65536,
+      "extentDelta": 0,
+      "result": "pack-limit",
+      "fixtureId": "x",
+      "fixturePackByte": 7,
+      "archiveBlake3": "174adee63b808a99a921c91e061151fd368b8bd49aefea5ea5916f5a27787f1b"
+    }
+  ]
+}

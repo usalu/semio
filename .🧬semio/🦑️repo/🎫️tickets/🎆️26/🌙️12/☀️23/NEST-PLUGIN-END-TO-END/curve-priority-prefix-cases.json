@@ -1,0 +1,56 @@
+{
+  "authored": [
+    0,
+    1,
+    2
+  ],
+  "cases": [
+    {
+      "label": "first processed shortest",
+      "placed": [
+        1
+      ],
+      "unplaced": [],
+      "accepted": false
+    },
+    {
+      "label": "two processed shortest",
+      "placed": [
+        1,
+        2
+      ],
+      "unplaced": [],
+      "accepted": false
+    },
+    {
+      "label": "complete authored staged",
+      "placed": [
+        1,
+        2
+      ],
+      "unplaced": [
+        0
+      ],
+      "accepted": true
+    },
+    {
+      "label": "first authored completion",
+      "placed": [],
+      "unplaced": [
+        0
+      ],
+      "accepted": true
+    },
+    {
+      "label": "wrong sequence",
+      "placed": [
+        2,
+        1
+      ],
+      "unplaced": [
+        0
+      ],
+      "accepted": false
+    }
+  ]
+}

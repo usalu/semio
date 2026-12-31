@@ -19,3 +19,6 @@ path = "../../🦀️.rs"
 semio-s-plugin-nest-foundation = { workspace = true }
 semio-s-plugin-nest-planar = { workspace = true }
 semio-s-plugin-nest-spatial = { workspace = true }
+
+[dev-dependencies]
+serde_json = { workspace = true }

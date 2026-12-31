@@ -1,0 +1,5 @@
+# Canonical prefixed octets
+
+The canonical text owner supports a static UTF-8 prefix followed by an octet source. Prefix bytes pass through the existing canonical string escaping and the remaining bytes through the existing padded base64 source. The tree encoder quotes a bounded page that includes the worst-case prefix escaping and any pending escaped byte, streams that prefix, and then uses the existing bulk base64 path. The current cursor-size demand accounts for the enlarged owner. Exhaustive flow fixture matches include the new variant.
+
+The neutral JSON fixture covers empty bytes, base64 padding, an actual data URI, UTF-8, quotes, backslashes and a newline. Bun, Node base64, native JSON, SQLite JSON and Ajv independently validate the fixture and source wiring; the focused check passed 19 assertions. Rust laws exercise both source variants, exact grants, cancellation, page splits and a 1 MiB tree stream, but were not executed because this task did not start a build. Repo limits reported no units near or over limits for the text, tree and flow files.

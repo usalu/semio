@@ -2,6 +2,10 @@
 
 use super::*;
 
+#[path = "📦️parent-admission.rs"]
+mod parent_admission;
+pub use parent_admission::{ArchiveParentAdmission, ArchiveParentReplacementIdentity};
+
 /// 🎟️ The actual caller turn answers the archive history decoder's original work quotes.
 pub trait ArchiveWorkTurn:Sync{
     fn work_turn(&self)->Option<semio_framework_value_native_owned::native_decoding::OriginalSourceTurnIdentity>;
@@ -68,6 +72,10 @@ impl ArchiveCopyRoot {
     }
 }
 
+
+/// 📇️ Retains each exact-current saved-head transition until its owner is closed or transferred.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ArchiveHeadPhase { Scan, Select, Decode, CloseAccepted, Offer, Done, RetireFailure, CloseRejected }
 
 #[doc(hidden)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -313,8 +321,15 @@ where
     pub history: Option<protocol::RetainedHistoryDecode>,
     history_custody: Option<protocol::HistoryLog>,
     pub decoded_history: Option<protocol::HistoryLog>,
-    /// 📇️ The verified history head of the parent's saved bytes, read once they are decoded.
-    pub head: Option<store::HydrationHead<P>>,
+    pub head_job: Option<semio_os_history_head_receiving::RetainedHistoryHeadJob>,
+    pub head_layout: Option<semio_os_history_head_receiving::HistoryHeadStateLayout>,
+    pub head_phase: ArchiveHeadPhase,
+    pub head_snapshot: Option<P>,
+    pub head_failure: Option<semio_framework_job::OriginalTurnFailure>,
+    pub head_edits: Option<usize>,
+    /// 📇️ The saved snapshot was admitted as the initializer replay base.
+    pub from_head: bool,
+    pub parent_admission: Option<ArchiveParentAdmission<P, Mutation>>,
     /// 🧍️ Since when the parent hydration's own cursor has stood still.
     pub idle: LoadIdleWatch,
     pub member: Option<PendingDocumentArchiveMember>,
@@ -425,7 +440,14 @@ where
             history: Some(history),
             history_custody: None,
             decoded_history: None,
-            head: None,
+            head_job: None,
+            head_layout: None,
+            head_phase: ArchiveHeadPhase::Scan,
+            head_snapshot: None,
+            head_failure: None,
+            head_edits: None,
+            from_head: false,
+            parent_admission: None,
             idle: LoadIdleWatch::default(),
             member: None,
             rejected_ingress: None,
@@ -551,7 +573,7 @@ where
 
     /// 🫙️ Every original input owner is returned; only the encoded fault diagnostic the terminal Fault status carries may remain.
     pub fn inputs_are_empty(&self) -> bool {
-        self.archive.is_none() && self.paged_parent.is_none() && self.archive_retirement.is_none() && self.history.is_none() && self.history_custody.is_none() && self.decoded_history.is_none() && self.member.is_none() && self.rejected_ingress.is_none() && self.retained.is_none() && self.hydration.is_none() && self.replacement.is_none() && !self.work.has_live_actions()
+        self.archive.is_none() && self.paged_parent.is_none() && self.archive_retirement.is_none() && self.history.is_none() && self.history_custody.is_none() && self.decoded_history.is_none() && self.member.is_none() && self.rejected_ingress.is_none() && self.retained.is_none() && self.hydration.is_none() && self.parent_admission.is_none() && self.head_job.is_none() && self.head_snapshot.is_none() && self.head_failure.is_none() && self.replacement.is_none() && !self.work.has_live_actions()
     }
 
     pub fn terminal_is_empty(&self) -> bool {
@@ -601,11 +623,18 @@ where
         if self.replacement.is_some(){return Err(ValueError::literal(semio_framework_value::ValueRefusalKind::UnsupportedOwner,"archive replacement awaits its original operation recipient"));}
         if let Some(owner)=self.retained.as_ref(){return parent(store::os_store::snapshot_read::artifact_retirement_box_demands(owner,body)?);}
         if let Some(owner)=self.archive_retirement.as_ref(){return parent(store::os_store::snapshot_read::artifact_retirement_box_demands(owner,body)?);}
+        if let Some(job)=self.head_job.as_ref(){ return Ok(if job.terminal_is_empty(){semio_os_history_head_receiving::RetainedHistoryHeadJob::birth_demand()}else{job.close_demands()}); }
+        if self.head_failure.is_some(){ return Ok(RetirementDemand { capacity_bytes: semio_framework_value::retirement::owned_retirement_birth_bytes::<semio_framework_job::OriginalTurnFailure>(), depth: 2, ..Default::default() }); }
+        if let Some(snapshot)=self.head_snapshot.as_ref(){
+            let hydration=self.hydration.as_ref().ok_or_else(||ValueError::invariant("archive snapshot lost its hydration catalog"))?;
+            return parent(hydration.archive_snapshot_retirement_demand(snapshot)?);
+        }
         if let Some(hydration)=self.hydration.as_ref(){
             if let Some(demand) = hydration.original_failure_retirement_demands()? { return Ok(demand); }
             if store::ErasedSnapshotRetirement::terminal_is_empty(hydration){return Ok(RetirementDemand{depth:1,..Default::default()});}
             return parent(RetirementDemand{copy_bytes:store::ErasedSnapshotRetirement::next_copy_byte_demand(hydration)?,capacity_bytes:store::ErasedSnapshotRetirement::next_capacity_byte_demand(hydration,body)?,release_bytes:store::ErasedSnapshotRetirement::next_release_byte_demand(hydration)?,depth:store::ErasedSnapshotRetirement::next_depth_demand(hydration)?});
         }
+        if let Some(owner)=self.parent_admission.as_ref(){return if owner.terminal_is_empty(){Ok(RetirementDemand{depth:1,..Default::default()})}else{parent(owner.retirement_demands(body)?)};}
         if let Some(ingress)=self.rejected_ingress.as_ref(){return if ingress.terminal_is_empty(){Ok(RetirementDemand{depth:1,..Default::default()})}else{parent(ingress.retirement_demands(body)?)};}
         if let Some(member)=self.member.as_ref(){return if member.terminal_is_empty(){Ok(RetirementDemand{depth:1,..Default::default()})}else{parent(member.retirement_demands(body)?)};}
         if let Some(history)=self.history.as_ref(){return parent(history.demands(body)?);}
@@ -622,6 +651,22 @@ where
         Ok(Default::default())
     }
 
+    /// ♻️ Admits retirement of a rejected optional saved-head decoder failure.
+    pub fn retire_head_failure(&mut self, effect: &mut semio_framework_value::RetainedAllocationEffect<'_>) -> semio_framework_value::OriginalRetirementPoll {
+        use semio_framework_value::RetirementPollExit as Exit;
+        let result = (|| -> Result<RetainedCloneStep, Exit> {
+            let grant = effect.grant();
+            if grant.maximum_depth < 2 { return Ok(RetainedCloneStep::Progress(Default::default())); }
+            let child = RetainedCloneGrant { maximum_depth: grant.maximum_depth - 1, ..grant };
+            match semio_framework_value::retirement::admit_owned_retirement(&mut self.head_failure, &mut effect.nested(child)).result {
+                Ok(Some((owner, progress))) => { self.retained = Some(owner); Ok(RetainedCloneStep::Progress(progress)) },
+                Ok(None) => Ok(RetainedCloneStep::Progress(Default::default())),
+                Err(error) => Err(error.into()),
+            }
+        })();
+        Exit::settle(effect, result)
+    }
+
     /// 🎟️ Retains all original history and physical archive backing until full admission succeeds.
     pub fn close_step(&mut self, effect: &mut semio_framework_value::RetainedAllocationEffect<'_>,work_turn:&dyn ArchiveWorkTurn) -> semio_framework_value::OriginalRetirementPoll {
         use semio_framework_value::RetirementPollExit as Exit;
@@ -636,10 +681,22 @@ where
         let child=RetainedCloneGrant{maximum_depth:grant.maximum_depth-1,..grant};
         if self.retained.is_some(){let step=Exit::resume(store::os_store::snapshot_read::artifact_retirement_box_close_step(&mut self.retained,grant.maximum_copy_bytes,effect))?;return Ok(RetainedCloneStep::Progress(step.progress()));}
         if self.archive_retirement.is_some(){let step=Exit::resume(store::os_store::snapshot_read::artifact_retirement_box_close_step(&mut self.archive_retirement,grant.maximum_copy_bytes,effect))?;return Ok(RetainedCloneStep::Progress(step.progress()));}
+        if self.head_failure.is_some(){ return Exit::resume(self.retire_head_failure(effect)); }
+        if self.head_snapshot.is_some(){
+            let hydration=self.hydration.as_ref().ok_or_else(||ValueError::invariant("archive snapshot lost its hydration catalog"))?;
+            let (owner,progress)=Exit::resume(hydration.retire_archive_snapshot(&mut self.head_snapshot,&mut effect.nested(child))?)?;
+            self.retained=Some(owner);
+            return Ok(RetainedCloneStep::Progress(progress));
+        }
         if let Some(hydration)=self.hydration.as_mut(){
             if store::ErasedSnapshotRetirement::terminal_is_empty(hydration){drop(self.hydration.take());return Ok(RetainedCloneStep::Progress(RetainedCloneProgress{copied_items:1,..empty}));}
             let step=Exit::resume(store::ErasedSnapshotRetirement::close_step(hydration,grant.maximum_copy_bytes,effect))?;
             semio_framework_value::retained_clone::admit_retained_clone_close(child,step,store::ErasedSnapshotRetirement::terminal_is_empty(hydration),"original archive hydration")?;
+            return Ok(RetainedCloneStep::Progress(step.progress()));
+        }
+        if let Some(owner)=self.parent_admission.as_mut(){
+            if owner.terminal_is_empty(){self.parent_admission.take();return Ok(RetainedCloneStep::Progress(RetainedCloneProgress{copied_items:1,..empty}));}
+            let step=owner.close_original_values(&mut self.retained,&mut effect.nested(child))?;
             return Ok(RetainedCloneStep::Progress(step.progress()));
         }
         if let Some(ingress)=self.rejected_ingress.as_mut(){
@@ -720,6 +777,10 @@ where
                     && self.rejected_ingress.is_none()
                     && self.retained.is_none()
                     && self.hydration.is_none()
+                    && self.parent_admission.is_none()
+                    && self.head_job.is_none()
+                    && self.head_snapshot.is_none()
+                    && self.head_failure.is_none()
                     && self.replacement.is_none()
                     && self.fault.capacity() == 0),
             "recursive document archive operation reached Drop before its retained input owner was terminal empty",

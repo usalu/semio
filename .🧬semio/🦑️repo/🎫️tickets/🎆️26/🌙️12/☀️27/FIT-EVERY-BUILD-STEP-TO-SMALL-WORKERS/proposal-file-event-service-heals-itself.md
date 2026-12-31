@@ -1,5 +1,17 @@
 # 🩹 Machines restart an oversized file event service by themselves (29 December, 15:20; second version)
 
+**Changed on 30 December, 17:48 (relayed by the main session as the user's word): nobody is asked to do a step at another Mac any more. What a machine needs, another machine does for it through the fleet.**
+
+**What that means for this page: do not use steps 1 and 2 as they stand.**
+- **Step 1 is not needed any more.** Whether a restart helps was seen on the hub itself: after the user restarted the service there at about 15:01, the swap files shrank from 47 to 5 GB, 73 GiB of disk were free, and git answered again at once.
+- **Step 2 cannot become a fleet operation as it is.** The service belongs to the system. Restarting it takes an administrator's permission, once per machine, and no program of ours can or should give itself that.
+- **What the fleet can do without any such permission:**
+  1. Remove the causes: images without the two marker files, git's own file monitor on huge trees, folders that many programs watch. These are ordinary landings.
+  2. Report it: every machine already publishes the size of the service. A machine above 4 GB takes no work from others until it is small again.
+  3. For new machines: the permission belongs into the one setup that a person does anyway when a Mac joins the fleet.
+- **Open for the user, one decision:** whether the permission for the present machines is wanted at all, and by which way that needs nobody at the machine. If there is none, 1 and 2 have to be enough.
+
+
 **This replaces the version of 13:15: the self-healing is already built. It only lacks your permission.**
 
 **Kurz auf Deutsch:** Die Selbstheilung gibt es schon. Unser Speicherwächter sieht auf jedem Mac alle fünf Minuten nach, ob `fseventsd` zu groß ist, und versucht ihn neu zu starten. macOS lehnt das ab, weil die Erlaubnis fehlt. Es fehlt genau eine Zeile je Maschine. Vorher bitte einmal von Hand auf g1-m10 probieren, ob ein Neustart überhaupt hilft.

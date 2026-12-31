@@ -1,0 +1,77 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "owned",
+      "change": "none",
+      "fault": false,
+      "expected": "bytes"
+    },
+    {
+      "id": "foreign-instance-before",
+      "change": "foreign-before",
+      "fault": false,
+      "expected": "null"
+    },
+    {
+      "id": "foreign-instance-after",
+      "change": "foreign-after",
+      "fault": false,
+      "expected": "null"
+    },
+    {
+      "id": "aborted-before",
+      "change": "cancel-before",
+      "fault": false,
+      "expected": "null"
+    },
+    {
+      "id": "aborted-during",
+      "change": "cancel-during",
+      "fault": false,
+      "expected": "null"
+    },
+    {
+      "id": "owner-retired",
+      "change": "owner-during",
+      "fault": false,
+      "expected": "null"
+    },
+    {
+      "id": "owner-retired-fault",
+      "change": "owner-during",
+      "fault": true,
+      "expected": "null"
+    },
+    {
+      "id": "cancelled-fault",
+      "change": "cancel-during",
+      "fault": true,
+      "expected": "null"
+    },
+    {
+      "id": "current-fault",
+      "change": "none",
+      "fault": true,
+      "expected": "error"
+    },
+    {
+      "id": "native-identity-changed-fault",
+      "change": "foreign-after",
+      "fault": true,
+      "expected": "null"
+    },
+    {
+      "id": "identity-error-current",
+      "change": "identity-error",
+      "fault": false,
+      "expected": "error"
+    },
+    {
+      "id": "identity-error-retired",
+      "change": "identity-error-retired",
+      "fault": false,
+      "expected": "null"
+    }
+  ]
+}

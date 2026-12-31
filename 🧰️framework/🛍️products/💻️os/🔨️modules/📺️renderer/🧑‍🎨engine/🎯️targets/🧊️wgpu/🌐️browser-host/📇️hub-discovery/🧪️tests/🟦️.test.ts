@@ -10,7 +10,7 @@ import changeCases from "./📨️scope.json" with {type:"json"};
 import reissue from "./♻️reissue.json" with {type:"json"};
 
 test("explicit scope agrees with independent schema and membership oracle",()=>{
- const oracle=new Ajv2020({strict:false}).compile(schema),db=new Database(":memory:");try{for(const row of fixture){expect(oracle(row.value),row.name).toBe(row.accepted);if(row.accepted)expect(admitWgpuHubDiscoveryScopeV1(row.value).pluginIds).toEqual(row.value.pluginIds);else expect(()=>admitWgpuHubDiscoveryScopeV1(row.value)).toThrow();}expect(db.query("select ? in (?,?) as allowed").get("video","video","base")).toEqual({allowed:1});expect(db.query("select ? in (?,?) as allowed").get("hidden","video","base")).toEqual({allowed:0});}finally{db.close();}
+ const oracle=new Ajv2020({strict:false}).compile(schema),db=new Database(":memory:");try{for(const row of fixture){expect(oracle(row.value),row.name).toBe(row.accepted);if(row.accepted)expect(admitWgpuHubDiscoveryScopeV1(row.value).pluginIds).toEqual(row.value.pluginIds ?? []);else expect(()=>admitWgpuHubDiscoveryScopeV1(row.value)).toThrow();}expect(db.query("select ? in (?,?) as allowed").get("video","video","base")).toEqual({allowed:1});expect(db.query("select ? in (?,?) as allowed").get("hidden","video","base")).toEqual({allowed:0});}finally{db.close();}
 });
 
 test("real Hub source lists only issued IDs and never mounts",async()=>{

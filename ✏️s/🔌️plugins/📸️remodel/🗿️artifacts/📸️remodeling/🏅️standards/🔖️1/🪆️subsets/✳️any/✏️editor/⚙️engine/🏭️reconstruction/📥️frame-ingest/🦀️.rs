@@ -1,6 +1,7 @@
 //! 📥️ Frame ingest of the reconstruction engine: the ingest parameters, the frame acceptance with its blur gate and the frame source. See [`super`].
 
-use super::*;
+use semio_s_artifact_remodel_remodeling_camera::editor::remodeling::engine::camera as remodeling_camera;
+use semio_s_artifact_remodel_remodeling_images::editor::remodeling::engine::images as remodeling_image;
 
 // #region 🔖️Input
 /// 🖼️ Longest edge a frame keeps: a host reduces anything larger before pushing it, so one decoded
@@ -161,6 +162,8 @@ pub enum FrameAcceptance {
 #[derive(Clone, Copy, Debug, Default, PartialEq, semio_framework_value::RetireOwned)]
 pub struct FrameCapture {
     pub stream: u32,
+    /// 📍️ Exact row in the frozen original stream, absent for source-less engine inputs.
+    pub source_row: Option<usize>,
     pub intrinsics: Option<remodeling_camera::Intrinsics>,
     /// 🔒️ Whether the user holds the calibration fixed.
     pub locked: bool,
@@ -277,7 +280,7 @@ fn describe_probe(probe: &semio_s_artifact_remodel_remodeling_video::editor::rem
 /// direct-frame ([`push_frame`](Self::push_frame)) and video ([`push_video`](Self::push_video)) input.
 #[derive(semio_framework_value::RetireOwned)]
 pub struct FrameSource {
-    pub(super) ingest: IngestParams,
+    ingest: IngestParams,
     offered: u32,
     pub frames: Vec<AcceptedFrame>,
     rolling_scores: Vec<f32>,

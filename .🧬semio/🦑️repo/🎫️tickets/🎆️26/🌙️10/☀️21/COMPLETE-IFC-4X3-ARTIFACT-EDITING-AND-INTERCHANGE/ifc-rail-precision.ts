@@ -1,0 +1,21 @@
+/** 📏 Certifies one original cubic rail against its authored context precision. */
+import cases from './ifc-rail-precision-cases.json';
+const scale=10n**16n;
+type Point=[bigint,bigint,bigint];
+function decimal(s:string):bigint{const m=/^(-?)(\d+)(?:\.(\d{0,16}))?$/.exec(s);if(!m)throw Error('rail.decimal');const n=BigInt(m[2]!)*scale+BigInt((m[3]??'').padEnd(16,'0'));return m[1]?-n:n;}
+function point(source:string,id:number):Point{const m=new RegExp('(?:^|\\n)#'+id+'= IFCCARTESIANPOINT\\(\\(([^()]+)\\)\\);\\r?(?:\\n|$)').exec(source);if(!m)throw Error('rail.point');const values=m[1]!.split(',');if(values.length!==3)throw Error('rail.dimension');return values.map(decimal) as Point;}
+function has(source:string,record:string){if(!source.includes(record))throw Error('rail.ancestry');}
+const abs=(n:bigint)=>n<0n?-n:n;
+/** 🧮 Returns rational lower and upper distance bounds in source metres. */
+export async function certifyOriginalRail(source:string,options:{maxBytes?:number;signal?:AbortSignal;progress?:(done:number,total:number)=>void}){
+ const {signal,progress}=options;signal?.throwIfAborted();const limit=options.maxBytes??250000;if(!Number.isSafeInteger(limit)||limit<1||limit>250000||typeof source!=='string')throw RangeError('rail.source-limit');const bytes=new TextEncoder().encode(source);if(bytes.length>limit)throw RangeError('rail.source-limit');
+ const digest=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),n=>n.toString(16).padStart(2,'0')).join('');signal?.throwIfAborted();if(digest!==cases.sourceSha256)throw Error('rail.source-digest');
+ for(const line of ["#183= IFCSHAPEREPRESENTATION(#15,'Body','AdvancedBrep',(#180));","#182= IFCPRODUCTDEFINITIONSHAPE($,$,(#183));","#181= IFCBUILDINGELEMENTPROXY('1hMBdOkWj7WhC2kvgZp44F',#6,'BuildingElementProxy',$,$,#184,#182,$,.NOTDEFINED.);","#15= IFCGEOMETRICREPRESENTATIONCONTEXT('Body','Model',3,0.00001,#14,#16);","#25= IFCPROJECT('2oT9YYbSrBUghtexcAcblU',#6,'Grasshopper Project',$,$,'Grasshopper Project',$,(#15),#26);","#26= IFCUNITASSIGNMENT((#17,#18,#19,#27));","#17= IFCSIUNIT(*,.LENGTHUNIT.,$,.METRE.);","#180= IFCADVANCEDBREP(#29);","#29= IFCCLOSEDSHELL((#104,#115,#131,#147,#163,#179));","#36= IFCVERTEXPOINT(#37);","#38= IFCVERTEXPOINT(#39);","#93= IFCEDGECURVE(#36,#38,#92,.T.);","#92= IFCPOLYLINE((#91,#90));","#122= IFCBSPLINESURFACEWITHKNOTS(3,1,((#123,#124),(#125,#126),(#127,#128),(#129,#130)),.UNSPECIFIED.,.F.,.F.,.U.,(4,4),(2,2),(0.0,1224.74487139159),(3.0,4.0),.UNSPECIFIED.);","#131= IFCADVANCEDFACE((#121),#122,.F.);","#120= IFCEDGELOOP((#116,#117,#118,#119));","#121= IFCFACEOUTERBOUND(#120,.F.);","#116= IFCORIENTEDEDGE(*,*,#93,.T.);","#170= IFCBSPLINESURFACEWITHKNOTS(3,1,((#171,#172),(#173,#174),(#175,#176),(#177,#178)),.UNSPECIFIED.,.F.,.F.,.U.,(4,4),(2,2),(0.0,1224.74487139159),(2.0,3.0),.UNSPECIFIED.);","#179= IFCADVANCEDFACE((#169),#170,.F.);","#169= IFCFACEOUTERBOUND(#168,.F.);","#168= IFCEDGELOOP((#164,#165,#166,#167));","#167= IFCORIENTEDEDGE(*,*,#93,.F.);"])has(source,line);
+ progress?.(1,2);signal?.throwIfAborted();await Promise.resolve();
+ const p=cases.controlPoints.map(id=>point(source,id)),incident=cases.incidentControlPoints.map(id=>point(source,id));if(p.some((row,i)=>row.some((n,j)=>n!==incident[i]![j])))throw Error('rail.incident-controls');for(let j=0;j<2;j++){const a=p[j?3:0]!,b=point(source,cases.curvePoints[j]!),v=point(source,j?39:37);if(a.some((n,i)=>n!==b[i]||n!==v[i]))throw Error('rail.endpoints');}
+ const d1=p[1]!.map((n,i)=>3n*n-2n*p[0]![i]!-p[3]![i]!),d2=p[2]!.map((n,i)=>3n*n-p[0]![i]!-2n*p[3]![i]!);
+ const l1=(v:bigint[])=>v.reduce((sum,n)=>sum+abs(n),0n),upperNumerator=l1(d1)>l1(d2)?l1(d1):l1(d2),q=d1.map((n,i)=>27n*n+9n*d2[i]!),direction=p[3]!.map((n,i)=>n-p[0]![i]!);
+ const cross=[q[1]!*direction[2]!-q[2]!*direction[1]!,q[2]!*direction[0]!-q[0]!*direction[2]!,q[0]!*direction[1]!-q[1]!*direction[0]!],lowerNumerator=cross.reduce((max,n)=>abs(n)>max?abs(n):max,0n);
+ const upperDenominator=3n*scale,lowerDenominator=192n*scale*l1(direction);if(!lowerNumerator||upperNumerator*100000n>=upperDenominator)throw Error('rail.precision');
+ progress?.(2,2);signal?.throwIfAborted();return {sourceDigest:digest,unit:cases.unit,upperNumerator,upperDenominator,lowerNumerator,lowerDenominator,controls:p.map(row=>row.map(n=>Number(n)/Number(scale)) as [number,number,number])};
+}

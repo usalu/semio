@@ -1,0 +1,13 @@
+{
+  "size": [4, 6, 8],
+  "orderedCutterBounds": {"stock":[4,4,4],"first":{"size":[3,6,6],"x":1.5},"later":{"radius":0.25,"x":1.5},"remainingMaxX":0},
+  "examples": [
+    {"name": "corner triangulation", "divisions": [1, 1, 1], "edit": "keep", "accepted": true},
+    {"name": "subdivided planes", "divisions": [2, 3, 4], "edit": "reorder", "accepted": true},
+    {"name": "absent triangle", "divisions": [2, 3, 4], "edit": "remove", "accepted": false},
+    {"name": "duplicate in place of another triangle", "divisions": [2, 3, 4], "edit": "duplicate", "accepted": false},
+    {"name": "inward winding", "divisions": [2, 3, 4], "edit": "flip", "accepted": false},
+    {"name": "displaced vertex", "divisions": [2, 3, 4], "edit": "move", "accepted": false},
+    {"name": "degenerate triangle", "divisions": [2, 3, 4], "edit": "collapse", "accepted": false}
+  ]
+}

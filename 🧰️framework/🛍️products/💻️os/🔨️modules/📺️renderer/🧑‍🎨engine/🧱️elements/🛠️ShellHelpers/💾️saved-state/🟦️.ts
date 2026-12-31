@@ -33,7 +33,7 @@ export function notSharedTextV1(status: ArtifactSyncStatus | null, locale: strin
   return (status?.localOnly ?? 0) > 0 ? localizedLabelTextV1(NOT_SHARED_V1, locale) : null;
 }
 
-export const SAVE_FAILURE_CODES_V1 = ["write-not-confirmed", "browser-conflict", "browser-follower", "browser-quota", "browser-unavailable", "browser-newer", "browser-outdated", "browser-failed", "folder-write-failed", "folder-unreadable", "external-divergence", "hub-rejected", "quota-exceeded", "edit-not-stored", "document-too-large", "open-elsewhere"] as const;
+export const SAVE_FAILURE_CODES_V1 = ["write-not-confirmed", "browser-conflict", "browser-follower", "browser-quota", "browser-unavailable", "browser-newer", "browser-outdated", "browser-failed", "folder-write-failed", "folder-unreadable", "external-divergence", "hub-rejected", "quota-exceeded", "edit-not-stored", "draft-recovery-deferred", "document-too-large", "open-elsewhere"] as const;
 export type SaveFailureCodeV1 = (typeof SAVE_FAILURE_CODES_V1)[number];
 
 const browserWords = (notice: BrowserStoreNoticeV1): Readonly<Record<"en" | "de", string>> => ({ en: browserStoreTextV1("en", notice), de: browserStoreTextV1("de", notice) });
@@ -46,6 +46,7 @@ export const SAVE_FAILURE_LABELS_V1: Readonly<Record<SaveFailureCodeV1, Readonly
   "hub-rejected": { en: "The hub rejected the change.", de: "Der Hub hat die Änderung abgelehnt." },
   "quota-exceeded": { en: "The storage quota is exhausted.", de: "Das Speicherkontingent ist erschöpft." },
   "edit-not-stored": { en: "Your change is not safely stored on this device. Keep this page open until it is saved.", de: "Ihre Änderung ist auf diesem Gerät nicht sicher gespeichert. Lassen Sie diese Seite geöffnet, bis sie gespeichert ist." },
+  "draft-recovery-deferred": { en: "Earlier edits remain stored on this device. This session could not verify which tab owns them.", de: "Frühere Änderungen bleiben auf diesem Gerät gespeichert. Diese Sitzung konnte nicht prüfen, welchem Tab sie gehören." },
   "browser-conflict": browserWords("conflict"),
   "browser-follower": browserWords("follower"),
   "browser-quota": browserWords("quota"),

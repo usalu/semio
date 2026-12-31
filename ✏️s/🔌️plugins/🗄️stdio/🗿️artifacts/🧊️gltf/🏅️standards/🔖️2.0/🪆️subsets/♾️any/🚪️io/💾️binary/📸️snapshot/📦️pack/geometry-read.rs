@@ -148,7 +148,7 @@ fn empty() -> GltfSnapshot {
         },
         buffers: Vec::new(),
         source_form: GltfSourceForm::Json,
-    }
+     omitted_opaque_glb_chunks: false }
 }
 pub(super) fn receive(state: &mut Receiving, owner: &mut NativeSnapshotDecodeOwner<'_, '_>) -> RetainedWorkOutcome<(), NativeSnapshotFailure> {
     let mut sink: Option<()> = None;
@@ -169,6 +169,7 @@ pub(super) fn receive(state: &mut Receiving, owner: &mut NativeSnapshotDecodeOwn
                 Form::Json => GltfSourceForm::Json,
                 Form::Glb => GltfSourceForm::Glb,
             };
+            out.omitted_opaque_glb_chunks = source.omitted_opaque_glb_chunks;
             let r = &source.document.0;
             let d = &mut out.document;
             let asset = record(field(r, 0)?)?;

@@ -28,6 +28,8 @@ mod actor_construction_drive_and_commands;
 
 #[path = "📁️actor-folder-persistence-and-watcher/🦀️.rs"]
 mod actor_folder_persistence_and_watcher;
+#[cfg(feature = "testing")]
+pub use actor_folder_persistence_and_watcher::secure_folder_references;
 use actor_folder_persistence_and_watcher::{
     build_folder_endpoint, folder_watch_path_for, install_watcher,
 };
@@ -60,8 +62,6 @@ pub use actor_runner_types_and_handles::{
 
 #[path = "⏲️actor-runner-scheduling-terminal-and-spawn/🦀️.rs"]
 mod actor_runner_scheduling_terminal_and_spawn;
-#[cfg(any(test, feature = "testing"))]
-use actor_runner_scheduling_terminal_and_spawn::document_socket_io_reactor;
 pub(super) use actor_runner_scheduling_terminal_and_spawn::spawn_actor;
 
 #[path = "🏠️native-artifact-host/🦀️.rs"]

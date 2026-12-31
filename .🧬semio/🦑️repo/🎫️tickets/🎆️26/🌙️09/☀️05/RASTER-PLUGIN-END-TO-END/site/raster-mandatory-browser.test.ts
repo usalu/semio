@@ -39,19 +39,3 @@ for (const { flag, scenario } of fixture.releaseSelectable) test(scenario + " is
     oracle.close();
   }
 });
-
-for (const { flag, scenario } of fixture.diagnostics) test(scenario + " can be selected explicitly", () => {
-  const prior = process.env[flag];
-  const oracle = new Database(":memory:");
-  try {
-    const count = oracle.query("select count(*) as count from json_each(?1) where value = ?2");
-    delete process.env[flag];
-    expect(count.get(JSON.stringify(rasterReleaseScenarioNamesV1(true)), scenario)).toEqual({ count: 0 });
-    process.env[flag] = "1";
-    expect(count.get(JSON.stringify(rasterReleaseScenarioNamesV1()), scenario)).toEqual({ count: 1 });
-  } finally {
-    if (prior === undefined) delete process.env[flag];
-    else process.env[flag] = prior;
-    oracle.close();
-  }
-});

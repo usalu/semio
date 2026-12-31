@@ -1,0 +1,22 @@
+import {readFileSync} from "node:fs";
+import {dirname,relative,resolve} from "node:path";
+import {fileURLToPath} from "node:url";
+import Parser from "web-tree-sitter";
+import {readPatchStageV1} from "../../../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚉️land/🎭️stage-run/🩹️patch/🟦️.ts";
+import {readLandPolicyV1} from "../../../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚉️land/🟦️.ts";
+import {createRustSourceAnalysisV1,readRustSourceClosureV1,rustSourceCountsV1,rustEmbeddedCeilingV1} from "../../../../../../../🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/📥️source/🟦️.ts";
+import {effectiveCargoSourceBoundaryV1} from "../../../../../../../🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/📥️source/🎟️admission/🟦️.ts";
+import policy from "../../../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🔣️policy.json" with {type:"json"};
+const root=process.cwd(),stage=readPatchStageV1(root,resolve(import.meta.dir,"🗑️generated/native-receiver-cancel"),readLandPolicyV1());
+await Parser.init();const parser=new Parser();parser.setLanguage(await Parser.Language.load(fileURLToPath(import.meta.resolve("tree-sitter-wasms/out/tree-sitter-rust.wasm"))));
+const errors=(source:string)=>{const out:string[]=[];const visit=(node:any)=>{if(node.type==="ERROR"||node.isMissing())out.push(node.type+":"+node.text);else if(node.hasError())for(const child of node.children)visit(child)};visit(parser.parse(source).rootNode);return out};
+for(const [path,bytes] of stage.changeset.bytes){if(path.endsWith(".rs")){const before=errors(readFileSync(path,"utf8")),after=errors(new TextDecoder().decode(bytes));if(JSON.stringify(before)!==JSON.stringify(after))throw Error(`Rust grammar drift: ${path}`);console.log(JSON.stringify({path,unchangedBaselineGrammarErrors:before.length}))}}
+const owner=resolve(root,"✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🧪️tests"),manifest=resolve(owner,"📦️packages/🦀️rust/Cargo.toml");
+const doc=Bun.TOML.parse(readFileSync(manifest,"utf8")) as any;
+const cfg=["test","debug_assertions","target_arch=aarch64","target_os=macos","target_family=unix","target_vendor=apple","unix","target_pointer_width=64","target_endian=little","panic=unwind",...["8","16","32","64","ptr"].map(n=>`target_has_atomic=${n}`)];
+const inputs=await readRustSourceClosureV1([resolve(owner,"🦀️.rs")],root,cfg,async path=>{const bytes=stage.changeset.bytes.get(relative(root,path));if(bytes)return Buffer.from(bytes);try{return readFileSync(path)}catch{return null}},{manifestDirectory:dirname(manifest),generated(){},compilerGenerated(){}},createRustSourceAnalysisV1(),false);
+const counts=rustSourceCountsV1(inputs),maximum=effectiveCargoSourceBoundaryV1(policy.storage.sourceBoundary as any,doc.package.metadata?.semio?.["rust-source-boundary"],{manifest:relative(root,manifest),packageName:doc.package.name,target:doc.package.name.replaceAll("-","_"),kind:"test"});console.log(JSON.stringify({counts,maximum}));if(counts.bytes>maximum.maxSourceBytes||counts.files>maximum.maxSourceFiles||counts.lines>maximum.maxActiveLines||counts.embedded.bytes>rustEmbeddedCeilingV1.bytes||counts.embedded.files>rustEmbeddedCeilingV1.files)throw Error("Source boundary");
+
+const bridgeOwner=resolve(root,"✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🧬️original/🌉️bridge"),bridgeManifest=resolve(bridgeOwner,"📦️packages/🦀️rust/Cargo.toml"),bridgeDoc=Bun.TOML.parse(readFileSync(bridgeManifest,"utf8")) as any;
+const bridgeInputs=await readRustSourceClosureV1([resolve(bridgeOwner,"🦀️.rs")],root,cfg.filter(x=>x!=="test"),async path=>{const bytes=stage.changeset.bytes.get(relative(root,path));if(bytes)return Buffer.from(bytes);try{return readFileSync(path)}catch{return null}},{manifestDirectory:dirname(bridgeManifest),generated(){},compilerGenerated(){}},createRustSourceAnalysisV1(),false);
+const bridgeCounts=rustSourceCountsV1(bridgeInputs),bridgeMaximum=effectiveCargoSourceBoundaryV1(policy.storage.sourceBoundary as any,bridgeDoc.package.metadata?.semio?.["rust-source-boundary"],{manifest:relative(root,bridgeManifest),packageName:bridgeDoc.package.name,target:bridgeDoc.package.name.replaceAll("-","_"),kind:"lib"});console.log(JSON.stringify({bridgeCounts,bridgeMaximum}));if(bridgeCounts.bytes>bridgeMaximum.maxSourceBytes||bridgeCounts.files>bridgeMaximum.maxSourceFiles||bridgeCounts.lines>bridgeMaximum.maxActiveLines)throw Error("Bridge source boundary");

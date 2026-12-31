@@ -1,0 +1,23 @@
+[
+  {
+    "locale": "en",
+    "title": "Save this document first?",
+    "action": "Cancel",
+    "choice": "cancel",
+    "allowed": false
+  },
+  {
+    "locale": "de",
+    "title": "Dieses Dokument zuerst speichern?",
+    "action": "Ohne Speichern fortfahren",
+    "choice": "continue",
+    "allowed": true
+  },
+  {
+    "locale": "en",
+    "title": "Save this document first?",
+    "action": "Save and continue",
+    "choice": "save",
+    "allowed": true
+  }
+]

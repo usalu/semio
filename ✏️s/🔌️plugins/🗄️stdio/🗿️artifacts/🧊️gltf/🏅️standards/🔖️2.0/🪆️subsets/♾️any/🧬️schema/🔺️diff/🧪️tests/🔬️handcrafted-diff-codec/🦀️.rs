@@ -109,6 +109,7 @@ fn tristate_snapshot_a() -> GltfSnapshot {
         document: GltfDocument { asset: GltfAsset::default(), nodes: vec![node_tristate_a()], accessors: vec![accessor_sparse_a()], materials: vec![material_textures_a()], buffers: vec![buffer_uri_a()], cameras: vec![], ..GltfDocument::default() },
         buffers: vec![vec![1, 2, 3]],
         source_form: GltfSourceForm::Json,
+        omitted_opaque_glb_chunks: false,
     }
 }
 // 🚫️async: E1 pure inherent-impl helper (file verified I/O-free, consumed via opaque-type-hostile call site) — see R9
@@ -126,6 +127,7 @@ fn tristate_snapshot_b() -> GltfSnapshot {
         },
         buffers: vec![vec![1, 2, 3]],
         source_form: GltfSourceForm::Json,
+        omitted_opaque_glb_chunks: false,
     }
 }
 //#endregion 🔖️Fixtures
@@ -160,5 +162,15 @@ fn diff_codec_text_binary_roundtrip_law() {
         let encoded = d.encode_diff().unwrap_or_else(|e| panic!("encode_diff failed: {e}"));
         let decoded = GltfDiff::decode_diff(&encoded).unwrap_or_else(|e| panic!("decode_diff failed: {e}"));
         assert_eq!(decoded, d, "encode_diff/decode_diff round-trip mismatch");
+    }
+}
+
+#[test]
+fn omitted_glb_provenance_diff_roundtrips_both_values() {
+    for value in [false, true] {
+        let diff = GltfDiff { omitted_opaque_glb_chunks: Some(value), ..Default::default() };
+        assert!(!diff.is_empty());
+        assert_eq!(GltfDiff::parse_diff(&diff.print_diff()).unwrap(), diff);
+        assert_eq!(GltfDiff::decode_diff(&diff.encode_diff().unwrap()).unwrap(), diff);
     }
 }

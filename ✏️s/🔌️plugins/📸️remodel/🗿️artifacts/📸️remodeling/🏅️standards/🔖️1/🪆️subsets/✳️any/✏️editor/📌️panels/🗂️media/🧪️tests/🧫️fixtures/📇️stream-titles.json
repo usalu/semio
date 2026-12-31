@@ -41,7 +41,7 @@
     "durationMs": 1800
    },
    "en": "orbit.mp4 · 53 frames · 640 × 480 · 1.8 s",
-   "de": "orbit.mp4 · 53 Frames · 640 × 480 · 1,8 s"
+   "de": "orbit.mp4 · 53 Bilder · 640 × 480 · 1,8 s"
   },
   {
    "kind": "video",
@@ -54,7 +54,7 @@
     "durationMs": 40
    },
    "en": "one.mov · 1 frame · 1920 × 1080 · 0.0 s",
-   "de": "one.mov · 1 Frame · 1920 × 1080 · 0,0 s"
+   "de": "one.mov · 1 Bild · 1920 × 1080 · 0,0 s"
   }
  ]
 }

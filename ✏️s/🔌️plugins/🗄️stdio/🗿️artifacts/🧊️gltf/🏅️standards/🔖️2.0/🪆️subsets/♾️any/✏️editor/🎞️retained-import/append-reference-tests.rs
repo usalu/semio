@@ -3,7 +3,7 @@ use super::*;
 use semio_framework_value::RetainedCloneGrant;
 use semio_plugin::artifact_app_laws::OriginalWorkFixture;
 use semio_s_artifact_stdio_gltf_model::standards::v2_0::subsets::any::schema::{snapshot::{GltfDocument,GltfSourceForm},snapshot_root::STDIO_GLTF_DOCUMENT_SCHEMA};
-fn snapshot(case:&serde_json::Value)->GltfSnapshot{let document:GltfDocument=serde_json::from_value(case["document"].clone()).unwrap();GltfSnapshot{schema:STDIO_GLTF_DOCUMENT_SCHEMA.into(),document,buffers:Vec::new(),source_form:GltfSourceForm::Json}}
+fn snapshot(case:&serde_json::Value)->GltfSnapshot{let document:GltfDocument=serde_json::from_value(case["document"].clone()).unwrap();GltfSnapshot{schema:STDIO_GLTF_DOCUMENT_SCHEMA.into(),document,buffers:Vec::new(),source_form:GltfSourceForm::Json,omitted_opaque_glb_chunks:false}}
 #[test]
 fn exact_grant_and_first_invalid_reference(){
  let law:serde_json::Value=serde_json::from_str(include_str!("append-reference.json")).unwrap();

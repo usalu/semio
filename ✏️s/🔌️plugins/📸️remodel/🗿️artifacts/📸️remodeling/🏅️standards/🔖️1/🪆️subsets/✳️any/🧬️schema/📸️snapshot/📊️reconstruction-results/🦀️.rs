@@ -11,7 +11,7 @@ use serde::{Deserialize, Serialize};
 /// ✅️ A plain-JSON mirror of `remodeling_mesh::WatertightReport`'s summary fields (all scalars — the
 /// report itself carries no array data, so this is a snapshot only in the sense of avoiding a hard
 /// dependency on `remodeling_mesh`, not in the sense of trimming size).
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize, ToValue, FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize, ToValue, FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone, semio_framework_dsl_record_derive::DslOwnedReceiving)]
 #[canonical_json(owner = semio_framework_pack_json)]
 #[value(rename_all = "camelCase", default)]
 #[serde(rename_all = "camelCase", default)]
@@ -55,7 +55,7 @@ pub struct WatertightReportSnapshot {
 /// (a `MeshDataTwin` buffer-by-buffer bridge, needed only because `MeshData` is foreign and had no
 /// `DslField` impl reachable from this crate) is gone entirely: every field left on this struct now has
 /// a real `DslField` impl on its own.
-#[derive(Clone, Debug, PartialEq, ToValue, FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone)]
+#[derive(Clone, Debug, PartialEq, ToValue, FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone, semio_framework_dsl_record_derive::DslOwnedReceiving)]
 #[canonical_json(owner = semio_framework_pack_json)]
 #[value(rename_all = "camelCase", default)]
 pub struct RemodelingMesh {
@@ -75,7 +75,7 @@ impl Default for RemodelingMesh {
 }
 
 /// ☁️ Sparse point cloud from bundle adjustment (`points` = flat xyz triples).
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize, ToValue, FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize, ToValue, FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone, semio_framework_dsl_record_derive::DslOwnedReceiving)]
 #[canonical_json(owner = semio_framework_pack_json)]
 #[value(rename_all = "camelCase", default)]
 #[serde(rename_all = "camelCase", default)]
@@ -87,7 +87,7 @@ pub struct SparseCloud {
 /// ☁️ Dense point cloud with optional per-point LAS-style classification codes (0 unclassified, 2
 /// ground, 6 building, …) — `remodeling_dense::PointClass` is a bespoke enum without numeric LAS
 /// discriminants, so `remodeling_engine` maps it to LAS codes when it distills this snapshot.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize, ToValue, FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize, ToValue, FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone, semio_framework_dsl_record_derive::DslOwnedReceiving)]
 #[canonical_json(owner = semio_framework_pack_json)]
 #[value(rename_all = "camelCase", default)]
 #[serde(rename_all = "camelCase", default)]
@@ -99,7 +99,7 @@ pub struct DenseCloud {
 }
 
 /// 🎥️ Recovered camera trajectory across all registered frames.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize, ToValue, FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize, ToValue, FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone, semio_framework_dsl_record_derive::DslOwnedReceiving)]
 #[canonical_json(owner = semio_framework_pack_json)]
 #[value(rename_all = "camelCase", default)]
 #[serde(rename_all = "camelCase", default)]
@@ -108,7 +108,7 @@ pub struct CameraTrajectory {
     pub poses: Vec<CameraPosePreview>,
 }
 
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize, ToValue, FromValue, semio_framework_dsl_record_derive::DslScalar, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize, ToValue, FromValue, semio_framework_dsl_record_derive::DslScalar, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone, semio_framework_dsl_record_derive::DslReceiving)]
 #[canonical_json(owner = semio_framework_pack_json)]
 #[value(rename_all = "kebab-case")]
 #[serde(rename_all = "kebab-case")]
@@ -121,7 +121,7 @@ pub enum TrackClass {
 /// 🏃️ A distilled summary of one `remodeling_motion` track — full per-frame keyframe paths
 /// (`Track2d`/`Trajectory3d` in the motion crate) are plugin-runtime scratch, not durable document
 /// state; only enough is kept here to list/label tracks and drive the report table.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize, ToValue, FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize, ToValue, FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone, semio_framework_dsl_record_derive::DslOwnedReceiving)]
 #[canonical_json(owner = semio_framework_pack_json)]
 #[value(rename_all = "camelCase", default)]
 #[serde(rename_all = "camelCase", default)]
@@ -136,7 +136,7 @@ pub struct MotionTrackSummary {
 /// PNG, ortho as an RGB PNG) rather than an embedded float grid — rasters are pixels, so they follow
 /// the same persistence rule as every other image in this document instead of a bespoke height-grid
 /// packed-array shape.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize, ToValue, FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize, ToValue, FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone, semio_framework_dsl_record_derive::DslOwnedReceiving)]
 #[canonical_json(owner = semio_framework_pack_json)]
 #[value(rename_all = "camelCase", default)]
 #[serde(rename_all = "camelCase", default)]
@@ -150,7 +150,7 @@ pub struct GeoProducts {
 /// watertight snapshot (mirroring `QualityReport.watertight: Option<WatertightReport>`) and a few
 /// cheap scalar summaries (`remodeling_engine` computes these once at the end of a run; the underlying
 /// per-camera covariance/per-point-sigma arrays and density/overlap rasters stay plugin-runtime).
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize, ToValue, FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize, ToValue, FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone, semio_framework_dsl_record_derive::DslOwnedReceiving)]
 #[canonical_json(owner = semio_framework_pack_json)]
 #[value(rename_all = "camelCase", default)]
 #[serde(rename_all = "camelCase", default)]
@@ -172,7 +172,7 @@ pub const QC_WARNING_MESH_NOT_WATERTIGHT: &str = "mesh-not-watertight";
 pub const QC_WARNING_GCP_CHECKPOINT_RMSE_MISSING: &str = "gcp-checkpoint-rmse-missing";
 
 /// 📦️ Everything a completed (or partially completed) reconstruction run has produced so far.
-#[derive(Clone, Debug, Default, PartialEq, ToValue, FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone)]
+#[derive(Clone, Debug, Default, PartialEq, ToValue, FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone, semio_framework_dsl_record_derive::DslOwnedReceiving)]
 #[value(rename_all = "camelCase", default)]
 pub struct ReconstructionResults {
     #[dsl(block)]
@@ -191,3 +191,45 @@ pub struct ReconstructionResults {
     pub qc: Option<QcReportSnapshot>,
 }
 //#endregion 🔖️Domain
+
+impl super::RemodelingSnapshot {
+    fn unique_capture_stream(&self, id: &str) -> Option<&super::MediaStream> {
+        let mut streams = self.streams.iter().filter(|stream| stream.id == id);
+        let matching = streams.next()?;
+        streams.next().is_none().then_some(matching)
+    }
+
+    /// 🧷️ Resolves the exact live photograph that produced a camera.
+    pub fn reconstructed_capture(&self, pose: &CameraPosePreview) -> Option<(&super::MediaStream, &super::FrameRef)> {
+        let capture = pose.capture.as_ref()?;
+        let stream = self.unique_capture_stream(&capture.stream_id)?;
+        let frame = stream.frames.iter().find(|frame| frame.index == capture.frame_index && frame.asset_id == capture.asset_id)?;
+        Some((stream, frame))
+    }
+
+    /// 🎯️ Finds the reconstructed camera for a live photograph without interpreting its opaque ID.
+    pub fn reconstructed_camera_for(&self, stream_id: &str, frame_index: u32) -> Option<&CameraPosePreview> {
+        let stream = self.unique_capture_stream(stream_id)?;
+        let frame = stream.frames.iter().find(|frame| frame.index == frame_index)?;
+        self.results.trajectory.as_ref()?.poses.iter().find(|pose| pose.capture.as_ref().is_some_and(|capture| {
+            capture.stream_id == stream_id && capture.frame_index == frame_index && capture.asset_id == frame.asset_id
+        }))
+    }
+}
+
+#[cfg(test)]
+#[test]
+fn reconstructed_cameras_keep_their_capture_identity_when_media_changes() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("🧫️capture-identity.json")).unwrap();
+    let trajectory: CameraTrajectory = serde_json::from_value(fixture["trajectory"].clone()).unwrap();
+    for case in fixture["cases"].as_array().unwrap() {
+        let mut scene = super::default_remodeling_scene();
+        scene.results.trajectory = Some(trajectory.clone());
+        let selected = case["selectedStream"].as_str().unwrap();
+        scene.streams = serde_json::from_value(case["streams"].clone()).unwrap();
+        assert_eq!(scene.reconstructed_camera_for(selected, 0).map(|pose| pose.camera_id.as_str()), case["camera"].as_str(), "{}", case["name"]);
+        let actual: Vec<_> = trajectory.poses.iter().map(|pose| scene.reconstructed_capture(pose).map(|(_, frame)| frame.asset_id.as_str())).collect();
+        let expected: Vec<_> = case["sources"].as_array().unwrap().iter().map(serde_json::Value::as_str).collect();
+        assert_eq!(actual, expected, "{}", case["name"]);
+    }
+}

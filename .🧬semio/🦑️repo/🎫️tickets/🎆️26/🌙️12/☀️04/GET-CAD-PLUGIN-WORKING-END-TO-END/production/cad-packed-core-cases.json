@@ -1,0 +1,73 @@
+{
+  "wasmHex": "0061736d01000000",
+  "sha256": "93a44bbb96c751218e4c00d479e4c14358122a389acca16205b1e4d0dc5f9476",
+  "cases": [
+    {
+      "name": "raw core split",
+      "format": "wasm",
+      "split": true,
+      "valid": true
+    },
+    {
+      "name": "gzip core split",
+      "format": "gzip",
+      "split": true,
+      "valid": true
+    },
+    {
+      "name": "gzip core unsplit",
+      "format": "gzip",
+      "split": false,
+      "valid": true
+    },
+    {
+      "name": "wrong raw core pin",
+      "format": "gzip",
+      "split": true,
+      "mutation": "pin",
+      "valid": false
+    },
+    {
+      "name": "wrong part bytes",
+      "format": "gzip",
+      "split": true,
+      "mutation": "part",
+      "valid": false
+    },
+    {
+      "name": "wrong transport declaration",
+      "format": "gzip",
+      "split": true,
+      "mutation": "encoding",
+      "valid": false
+    },
+    {
+      "name": "duplicate core representation",
+      "format": "gzip",
+      "split": true,
+      "mutation": "duplicate",
+      "valid": false
+    },
+    {
+      "name": "on-demand startup core",
+      "format": "wasm",
+      "split": true,
+      "mutation": "load",
+      "valid": false
+    },
+    {
+      "name": "transport digest changed",
+      "format": "gzip",
+      "split": true,
+      "mutation": "hash",
+      "valid": false
+    },
+    {
+      "name": "unsplit receipt mismatch",
+      "format": "gzip",
+      "split": false,
+      "mutation": "receipt",
+      "valid": false
+    }
+  ]
+}

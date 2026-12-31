@@ -5,6 +5,7 @@ import { closeSync, existsSync, mkdirSync, openSync, readFileSync, readSync, rmS
 import { join, resolve } from "node:path";
 import { createHash } from "node:crypto";
 import { editedDocuments, matchesEditedDocument } from "./retained.mjs";
+import { appendUpgradeResultV1, sameUpgradeWallsV1 } from "./upgrade-wall.mjs";
 import { selectOwnedAssetV1, oldAssetCacheKeyV1 } from "./upgrade-owned.mjs";
 import { oldRootPinsV1 } from "./upgrade-custody.mjs";
 import { createDriver } from "../bim-editor-driver.ts";
@@ -41,7 +42,7 @@ for (const language of languages) {
     server.once("error", error => { clearTimeout(timer); reject(error); });
     server.once("exit", code => { clearTimeout(timer); reject(new Error("union host exited " + code)); });
   });
-  let context;
+  let context, ownedAsset;
   try {
     context = await chromium.launchPersistentContext(profile, { ...browserLaunchOptionsV1(), channel: "chromium", viewport: { width: 1600, height: 1000 }, locale: language === "de" ? "de-DE" : "en-GB" });
     const page = context.pages()[0] ?? (await context.newPage()); page.setDefaultTimeout(15000);
@@ -52,7 +53,7 @@ for (const language of languages) {
     const ready = async () => { await page.locator("[data-semio-os-ready]").first().waitFor({ state: "attached", timeout: 180000 }); await page.waitForTimeout(8000); await driver.show("plan"); };
     const wall = async (from) => { await driver.idle(); await driver.makeRoom(); await driver.arm("w"); await driver.enter(from); await driver.enter("4<0"); await page.keyboard.press("Escape"); await driver.idle(); await page.waitForTimeout(4000); };
     await page.goto(url); await ready();
-    let oldAsset, ownedAsset;
+    let oldAsset;
     if (existsSync(join(first, "release.json"))) {
       const previousBytes = readFileSync(join(first, "release.json"));
       if (strict && createHash("sha256").update(previousBytes).digest("hex") !== rootPins.get("release.json").sha256) throw Error("Old release changed");
@@ -85,6 +86,8 @@ for (const language of languages) {
     const edited = editedDocuments(before, await documents());
     check("the drawing changes a stored document", edited.length > 0, `${edited.length} changed`);
     check("wall on the first deployment", drawn === start + 1, `${start} to ${drawn}`);
+    const nativeModel = async (name) => JSON.parse((await driver.download(name, () => driver.action("plan", "exportModel", { format: "json" }))).toString("utf8"));
+    const oldModel = await nativeModel("upgrade-before-" + language + ".json").catch(() => null);
     const kept = async () => JSON.stringify((await documents()).map(([key, bytes]) => [key.slice(0, 110), bytes.length]));
     console.log(`${language} documents of the first deployment ${await kept()}`);
     point(second); errors.length = refused.length = 0;
@@ -125,15 +128,21 @@ for (const language of languages) {
       check("the edited file downloads unchanged", bytes !== null && matchesEditedDocument(edited, bytes), `${bytes?.length ?? 0} bytes`);
       await notice.first().getByRole("button", { name: /^(Hide notice|Hinweis ausblenden|Meldung ausblenden)/u }).first().click({ timeout: 3000 }).catch(() => {});
       if (!strict) errors.length = 0;
-    } else check("the drawing survives the update", (await walls()) === drawn, `${await walls()} of ${drawn}`);
+    } else {
+      const upgraded = await nativeModel("upgrade-after-" + language + ".json");
+      check("the original wall identities and axes survive the update", sameUpgradeWallsV1(oldModel, upgraded));
+    }
     const base = await walls();
     console.log(`${language} documents after the update ${await kept()}`);
     await wall("0, -5"); check("drawing goes on", (await walls()) === base + 1, `${base} to ${await walls()}`);
-    await page.reload(); await ready(); check("and is kept over a reload", (await walls()) === base + 1, `${await walls()}`); check("no notice after the reload", !(await notice.first().isVisible().catch(() => false)));
+    await page.reload(); await ready(); check("and is kept over a reload", (await walls()) === base + 1, `${await walls()}`);
+    if (!blocked) check("the original wall identities and axes survive reload", sameUpgradeWallsV1(oldModel, await nativeModel("upgrade-reloaded-" + language + ".json"), true));
+    check("no notice after the reload", !(await notice.first().isVisible().catch(() => false)));
     check("no refused request", refused.length === 0, refused.slice(0, 3).join(" ")); check("no error", errors.length === 0, JSON.stringify([...new Set(errors)].slice(0, 4)));
     console.log(`${language} documents at the end ${await kept()}`);
     await page.screenshot({ path: join(work, `upgrade-${language}.png`) });
   } catch (error) { check("run", false, String(error.message).split("\n")[0].slice(0, 220)); }
+  if (strict && ownedAsset) appendUpgradeResultV1(results, language, ownedAsset, checks);
   try { await context?.close(); } finally {
     await new Promise(resolve => { if (server.exitCode !== null || server.signalCode !== null) return resolve(); server.once("exit", resolve); server.kill(); });
     rmSync(profile, { recursive: true, force: true }); unlinkSync(link);

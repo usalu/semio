@@ -1,0 +1,11 @@
+# Host disk pressure, December 30 at 17:34–17:37 UTC
+
+The governor reported 4,635,148,288 free bytes at 17:34:20 and 3,080,826,880 at 17:37:40. The disk condition remained hard. The lowest observed free-space sample was 2,826,870,784 bytes at 17:37:07. The first automatic hard cleanup freed 266,240 bytes. The Data volume has no APFS snapshots and the swap volume holds five 1 GiB swapfiles. Only one of those swapfiles was created on December 30.
+
+The largest recent physical allocation found is the currently mounted funded native compiler image `~/.l/3f08/x/p-16c1dec9/fixed.dmg`. It held 8,126,189,568 allocated bytes at 17:37:07 and 8,152,338,432 at 17:37:23. Cargo PID 76865 and its Rust compiler children use that image for the other `semio-os-mcp` prototype build. The host CAS status also attributes 3,498,921,984 bytes to the active unit-cache holder rooted inside that image. The combined footprint explains a substantial part of the observed pressure, but the audit did not establish the earlier baseline of either scope. The owner unreferenced-only dry run found zero reclaimable CAS bytes.
+
+The general 12 GiB request was a read-only dry run bounded to eight seconds. It returned no eligible plans, no retired source-cut products, and only 93.8 MiB of Products image slack. The Products-only dry run offered 97,574,912 bytes of compile-cache ledger entries, with no eligible retired source cut. The detached backing found in an old native cache capsule holds 67,108,864 bytes. No registered reclaimed scope verified by this audit gives material relief.
+
+The requested `~/.sbc/rc5/node_modules` no-follow measurement was 0 KiB physical. The generated `~/.sbc/rc5/.cache` browser cache measured 19,524 KiB, and no rc5 target directory exists. A recursive open-file census on both generated directories returned no rows. The authored historical checkout and retained packed witnesses remain untouched.
+
+Evidence runs `20261230T173707838Z-39802-nt9s4i` (mount and active Cargo owner), `20261230T173728426Z-44272-suwgw1` (CAS owner), `20261230T173728369Z-44273-r4ltx4` (zero CAS candidates), `20261230T173520998Z-18316-72xxgw` (general dry run), and `20261230T173622207Z-31548-c6w0tq` (rc5). No cleanup was applied. The CAS queries reported an automatic repository implementation promotion in the background.

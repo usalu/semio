@@ -153,3 +153,78 @@ fn svg_write_text_on_a_path_stays_editable_text_along_its_baseline(){
  for key in ["head","text","tail"]{assert!(svg.contains(law[key].as_str().unwrap()),"{key}: {svg}");}
  let(retired,pages)=job.into_retirement();close(retired);close(pages.unwrap());
 }
+
+#[test]
+fn svg_write_filter_covers_the_radius_corrected_arc() {
+ let law: Value = serde_json::from_str(include_str!("🧫️fixtures/corrected-arc-filter.json")).unwrap();
+ let segments: Vec<PathSegment> = serde_json::from_value(law["segments"].clone()).unwrap();
+ let content = DocumentSceneContent::Path {
+  segments, fill_rule: semio_s_artifact_draw_drawing_model::fill_rule::FillRule::Nonzero,
+  fill: Some(FillStyle::Solid { color: [0.0, 0.0, 0.0, 1.0] }), stroke: None,
+ };
+ let node = DocumentSceneNode {
+  source_path: vec![0], locked_ancestors: 0, id: "arc".into(),
+  groups: vec![semio_s_artifact_draw_drawing_model::DrawingSceneGroup {
+   id: "blurred".into(), opacity: 1.0, blend_mode: "normal".into(),
+   effect: Some(DrawingSceneEffect { blur: 1.0, shadow: None }),
+  }],
+  transform: [1.0, 0.0, 0.0, 1.0, 0.0, 0.0], opacity: 1.0, blend_mode: "normal".into(), visible: true, content,
+ };
+ let mut budget = limits();
+ budget.view_box = serde_json::from_value(law["viewBox"].clone()).unwrap();
+ let mut job = SvgWriteJob::new(DocumentScenePlan { assets: Vec::new(), nodes: vec![node] }, budget);
+ let output = finish(&mut job, 1);
+ let [x, y, w, h]: [f64;4] = serde_json::from_value(law["filter"].clone()).unwrap();
+ let expected = format!("x=\"{x:.4}\" y=\"{y:.4}\" width=\"{w:.4}\" height=\"{h:.4}\"");
+ assert!(output.contains(&expected), "{output}");
+ let (retired, pages) = job.into_retirement();
+ close(retired);
+ close(pages.unwrap());
+}
+
+#[test]
+fn svg_write_conic_covers_the_radius_corrected_arc() {
+ let law: Value = serde_json::from_str(include_str!("🧫️fixtures/corrected-arc-conic.json")).unwrap();
+ let segments = serde_json::from_value(law["segments"].clone()).unwrap();
+ let content = DocumentSceneContent::Path {
+  segments, fill_rule: Default::default(), fill: Some(serde_json::from_value(law["fill"].clone()).unwrap()), stroke: None,
+ };
+ let node = DocumentSceneNode {
+  source_path: vec![0], locked_ancestors: 0, id: "conic".into(), groups: Vec::new(),
+  transform: [1.0, 0.0, 0.0, 1.0, 0.0, 0.0], opacity: 1.0, blend_mode: "normal".into(), visible: true, content,
+ };
+ let mut budget = limits();
+ budget.view_box = serde_json::from_value(law["viewBox"].clone()).unwrap();
+ let mut job = SvgWriteJob::new(DocumentScenePlan { assets: Vec::new(), nodes: vec![node] }, budget);
+ let output = finish(&mut job, 1);
+ let [x, y, width, height]: [i32; 4] = serde_json::from_value(law["pattern"].clone()).unwrap();
+ let expected = format!("patternUnits=\"userSpaceOnUse\" x=\"{x}\" y=\"{y}\" width=\"{width}\" height=\"{height}\"");
+ assert!(output.contains(&expected));
+ let (retired, pages) = job.into_retirement();
+ close(retired);
+ close(pages.unwrap());
+}
+
+#[test]
+fn svg_write_inactive_mattes_preserve_empty_coverage() {
+ let law: Value = serde_json::from_str(include_str!("🧫️fixtures/inactive-matte.json")).unwrap();
+ let segments: Vec<PathSegment> = serde_json::from_value(law["segments"].clone()).unwrap();
+ for row in law["cases"].as_array().unwrap() {
+  let group = semio_s_artifact_draw_drawing_model::DrawingSceneGroup { id: "g".into(), opacity: 1.0, blend_mode: "normal".into(), effect: None };
+  let mask = semio_s_artifact_draw_drawing_model::DrawingSceneGroup { id: "g#mask".into(), opacity: 1.0, blend_mode: "maskAlpha".into(), effect: None };
+  let node = |id: &str, groups: Vec<semio_s_artifact_draw_drawing_model::DrawingSceneGroup>, opacity: f64, visible: bool| DocumentSceneNode {
+   source_path: vec![0], locked_ancestors: 0, id: id.into(), groups, transform: [1.0,0.0,0.0,1.0,0.0,0.0], opacity, blend_mode: "normal".into(), visible,
+   content: DocumentSceneContent::Path { segments: segments.clone(), fill_rule: Default::default(), fill: Some(FillStyle::Solid { color: [1.0,1.0,1.0,1.0] }), stroke: None },
+  };
+  let mut nodes = vec![node("content", vec![group.clone()], 1.0, true), node("matte", vec![group.clone(),mask.clone()], row["opacity"].as_f64().unwrap(), row["visible"].as_bool().unwrap())];
+  let extra = row["extraVisible"].as_bool().unwrap_or(false);
+  if extra { nodes.push(node("matte2", vec![group,mask], 1.0, true)); }
+  let mut budget = limits(); budget.view_box = serde_json::from_value(law["viewBox"].clone()).unwrap();
+  let mut job = SvgWriteJob::new(DocumentScenePlan { assets: Vec::new(), nodes }, budget);
+  let output = finish(&mut job, 4096);
+  let id = if extra { 2 } else { 1 };
+  assert!(output.contains(&format!("clip-path=\"url(#draw-clip-{id})\"")), "{}", row["name"]);
+  if !extra { assert!(output.contains(&format!("<defs><clipPath id=\"draw-clip-{id}\"/></defs>"))); }
+  let (retired, pages) = job.into_retirement(); close(retired); close(pages.unwrap());
+ }
+}

@@ -119,7 +119,7 @@
       "heldOutput": false,
       "admittedInput": false,
       "outstanding": false,
-      "accepted": false
+      "accepted": true
     },
     {
       "name": "held output",

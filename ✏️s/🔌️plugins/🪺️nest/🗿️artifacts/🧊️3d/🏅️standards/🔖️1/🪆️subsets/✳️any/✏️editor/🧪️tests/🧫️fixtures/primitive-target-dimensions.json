@@ -1,0 +1,52 @@
+{
+  "cases": [
+    {
+      "kind": "box",
+      "field": "width",
+      "value": 12,
+      "expected": [
+        12,
+        20,
+        30
+      ]
+    },
+    {
+      "kind": "box",
+      "field": "depth",
+      "value": 24,
+      "expected": [
+        10,
+        24,
+        30
+      ]
+    },
+    {
+      "kind": "box",
+      "field": "height",
+      "value": 36,
+      "expected": [
+        10,
+        20,
+        36
+      ]
+    },
+    {
+      "kind": "cylinder",
+      "field": "radius",
+      "value": 7,
+      "expected": [
+        7,
+        30
+      ]
+    },
+    {
+      "kind": "cylinder",
+      "field": "height",
+      "value": 40,
+      "expected": [
+        5,
+        40
+      ]
+    }
+  ]
+}

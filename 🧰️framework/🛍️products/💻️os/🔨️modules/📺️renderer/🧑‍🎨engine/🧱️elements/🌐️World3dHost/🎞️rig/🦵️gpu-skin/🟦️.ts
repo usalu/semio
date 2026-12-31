@@ -17,7 +17,7 @@ export function createWorldSkinTexture(influences: WorldSkinInfluences, maxTextu
   const availableLayers = layers === 1 ? 1 : typeof maxArrayLayers === "function" ? maxArrayLayers() : maxArrayLayers;
   if (!Number.isInteger(availableLayers) || layers > availableLayers || texels > 0x7fff_ffff) throw new WorldSkinTextureLimit("skin influence data exceeds the renderer texture limit");
   const height = Math.ceil(rows / layers);
-  let data: Float32Array;
+  let data: Float32Array<ArrayBuffer>;
   try {
     data = new Float32Array(width * height * layers * 4);
   } catch (error) {

@@ -1,0 +1,21 @@
+g1-m18-1334	accepted	p1	-	26/12/27/FIT-EVERY-BUILD-STEP-TO-SMALL-WORKERS	Owner lean-builds. Light jobs (256 to 512 MB) wait behind requests of 2 to 5 GB on the same machine; small work needs a way in of its own. Thirteen reports of 30 December, 17:52 to 20:27, are gathered here.
+g1-m10-1099	duplicate	-	g1-m18-1334	-	Judged by the report's text: a light or focused job waits for memory on a busy machine.
+g1-m10-1098	duplicate	-	g1-m18-1334	-	Judged by the report's text: a light or focused job waits for memory on a busy machine.
+g1-m10-1100	duplicate	-	g1-m18-1334	-	Judged by the report's text: a light or focused job waits for memory on a busy machine.
+g1-m10-1103	duplicate	-	g1-m18-1334	-	Judged by the report's text: a light or focused job waits for memory on a busy machine.
+g1-m10-1097	duplicate	-	g1-m18-1334	-	Judged by the report's text: a light or focused job waits for memory on a busy machine.
+g1-m21-781	duplicate	-	g1-m18-1334	-	Judged by the report's text: a light or focused job waits for memory on a busy machine.
+g1-m21-783	duplicate	-	g1-m18-1334	-	Judged by the report's text: a light or focused job waits for memory on a busy machine.
+g1-m21-784	duplicate	-	g1-m18-1334	-	Judged by the report's text: a light or focused job waits for memory on a busy machine.
+g1-m18-1337	duplicate	-	g1-m18-1334	-	Judged by the report's text: a light or focused job waits for memory on a busy machine.
+g1-m18-1338	duplicate	-	g1-m18-1334	-	Judged by the report's text: a light or focused job waits for memory on a busy machine.
+g1-m18-1340	duplicate	-	g1-m18-1334	-	Judged by the report's text: a light or focused job waits for memory on a busy machine.
+g1-m07-992	duplicate	-	g1-m18-1334	-	Judged by the report's text: a light or focused job waits for memory on a busy machine.
+g1-m15-688	accepted	p1	-	26/12/27/FIT-EVERY-BUILD-STEP-TO-SMALL-WORKERS	Owner lean-builds. Requests of 4,944 MB (three at once) on a 16 GB machine: the unit must become smaller or be booked at its measured size.
+g1-m18-1339	duplicate	-	g1-m15-688	-	Same cause: the booking (2,112 MB) is larger than what the machine can give (1,960 MB).
+g1-m07-994	accepted	p1	-	26/12/27/FIT-EVERY-BUILD-STEP-TO-SMALL-WORKERS	Owner lean-builds. The compiler volume has a fixed size of 16,282 MiB; a release pass that needs 5,740 MiB finds 4,189 and cannot grow it.
+g1-m16-1233	accepted	p1	-	26/12/27/EVERY-WORKER-READY-AND-SELF-HEALING	Owner worker-readiness. Still true on 31 December, 04:30: 13.3 GiB free on g1-m16, swap in use.
+g1-m21-782	accepted	p1	-	26/12/27/FIT-EVERY-BUILD-STEP-TO-SMALL-WORKERS	Owner lean-builds. The memory guard ended compiles under pressure; the receipt does not name the event and nothing tries again when memory is back.
+g1-m15-691	accepted	p1	-	26/12/27/LOGICAL-CHANGE-SETS-THAT-LEAVE-WHOLE-AND-COMPILE	Owner change-sets. A lock run over 254 to 258 workspaces keeps nothing when it ends early and begins again at the first. It must keep each finished workspace. The run of 31 December, 04:02, on the hub was lost in the same way.
+g1-m16-1232	deferred	-	-	-	Waits for the user: g1-m01 is closed for our jobs and the sync of g1-m12 is off by their decision. No fault in the code. The other workers are opened by worker-readiness.
+g1-m18-1341	duplicate	-	g1-m16-1232	-	Same cause: no worker that may take the job.

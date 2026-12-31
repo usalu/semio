@@ -1,0 +1,81 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "events",
+    "downs",
+    "moves",
+    "ups",
+    "cancelled",
+    "completed"
+  ],
+  "properties": {
+    "events": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "type",
+          "id",
+          "kind",
+          "x",
+          "at"
+        ],
+        "properties": {
+          "type": {
+            "enum": [
+              "pointerdown",
+              "pointermove",
+              "pointerup"
+            ]
+          },
+          "id": {
+            "type": "integer"
+          },
+          "kind": {
+            "enum": [
+              "pen",
+              "touch"
+            ]
+          },
+          "x": {
+            "type": "number"
+          },
+          "at": {
+            "type": "number"
+          },
+          "target": {
+            "enum": [
+              "outside"
+            ]
+          }
+        }
+      }
+    },
+    "downs": {
+      "type": "array",
+      "items": {
+        "type": "integer"
+      }
+    },
+    "moves": {
+      "type": "array",
+      "items": {
+        "type": "integer"
+      }
+    },
+    "ups": {
+      "type": "array",
+      "items": {
+        "type": "integer"
+      }
+    },
+    "cancelled": {
+      "type": "integer"
+    },
+    "completed": {
+      "type": "integer"
+    }
+  }
+}

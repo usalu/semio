@@ -126,7 +126,7 @@ impl PagedPageCheckpoint {
     /// ➡️ Advances an authenticated retained text cursor without flattening its bytes.
     pub fn advance_cursor(&mut self, frontier: PageFrontier, cursor: &mut WorldResourceTextCursor, document: &UiDocumentTree, effect: &mut RetainedAllocationEffect<'_>) -> Result<RetainedCloneStep, ValueError> {
         self.current(frontier)?;
-        if self.initial_witness.begin(cursor.page()).is_err() || document.generation() != frontier.document_generation || document.revision().0 < frontier.document_revision { return Err(invalid()); }
+        if cursor.page().is_none_or(|page| self.initial_witness.begin(page).is_err()) || document.generation() != frontier.document_generation || document.revision().0 < frontier.document_revision { return Err(invalid()); }
         let grant = effect.grant();
         if grant.maximum_items == 0 || grant.maximum_depth == 0 || grant.maximum_copy_bytes < WorldResourceTextCursor::step_copy_bytes() || !effect.performed(cursor.next_work())? {
             return Ok(RetainedCloneStep::Progress(Default::default()));
@@ -194,6 +194,9 @@ impl Drop for PagedPageCheckpoint {
 
 #[path = "🏦️bank/🦀️.rs"]
 pub mod bank;
+
+#[path = "🧵️content-frames/🦀️.rs"]
+pub mod content_frames;
 
 #[path = "⏩️receive/🦀️.rs"]
 pub mod receive;

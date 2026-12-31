@@ -500,6 +500,98 @@ fn a_curved_hole_is_filled_along_the_surrounding_curvature() {
 }
 
 #[test]
+fn a_hole_in_an_open_sheet_is_filled_and_its_outer_rim_stays_open() {
+    let fixture = cleanup_fixture();
+    let law = &fixture["openSheet"];
+    let [cells, from, to] = ["cells", "holeFrom", "holeTo"].map(|key| cleanup_number(&law[key]) as u32);
+    let at = |column: u32, row: u32| row * (cells + 1) + column;
+    let mut mesh = TriMesh::new();
+    for row in 0..=cells {
+        for column in 0..=cells {
+            mesh.positions.push([f64::from(column), f64::from(row), 0.0]);
+        }
+    }
+    let hole = from..to;
+    for row in 0..cells {
+        for column in 0..cells {
+            if !(hole.contains(&row) && hole.contains(&column)) {
+                mesh.triangles.push([at(column, row), at(column + 1, row), at(column + 1, row + 1)]);
+                mesh.triangles.push([at(column, row), at(column + 1, row + 1), at(column, row + 1)]);
+            }
+        }
+    }
+    let observed = mesh.triangles.len();
+    let mut preparation = BoundedHoleFillPreparation::new(usize::MAX);
+    while !preparation.advance(&mut mesh, 1) {}
+    let filled: f64 = (observed..mesh.triangles.len()).map(|face| mesh.face_normal_unnormalized(face)[2] / 2.0).sum();
+    assert!((filled - cleanup_number(&law["expected"]["filledArea"])).abs() < 1e-6, "the fill covers the hole, facing as the sheet does: {filled}");
+    assert_eq!(boundary_edges_of(&mesh).len(), cleanup_number(&law["expected"]["openEdges"]) as usize, "the outer rim stays open");
+}
+
+#[test]
+fn a_brim_around_a_deep_box_is_closed_below_and_around_a_shallow_one_stays_open() {
+    let fixture = cleanup_fixture();
+    for law in fixture["brimmedBoxes"].as_array().expect("boxes") {
+        let [cells, from, to, height] = ["cells", "openFrom", "openTo", "height"].map(|key| cleanup_number(&law[key]) as u32);
+        let at = |column: u32, row: u32| row * (cells + 1) + column;
+        let mut mesh = TriMesh::new();
+        for row in 0..=cells {
+            for column in 0..=cells {
+                mesh.positions.push([f64::from(column), f64::from(row), 0.0]);
+            }
+        }
+        let opening = from..to;
+        let mut quad = |mesh: &mut TriMesh, [a, b, c, d]: [u32; 4]| mesh.triangles.extend([[a, b, c], [a, c, d]]);
+        for row in 0..cells {
+            for column in 0..cells {
+                if !(opening.contains(&row) && opening.contains(&column)) {
+                    quad(&mut mesh, [at(column, row), at(column + 1, row), at(column + 1, row + 1), at(column, row + 1)]);
+                }
+            }
+        }
+        let span = to - from;
+        let ring: Vec<[u32; 2]> = (0..span).map(|step| [from + step, from]).chain((0..span).map(|step| [to, from + step])).chain((0..span).map(|step| [to - step, to])).chain((0..span).map(|step| [from, to - step])).collect();
+        let mut below: Vec<u32> = ring.iter().map(|&[column, row]| at(column, row)).collect();
+        for level in 1..=height {
+            let above: Vec<u32> = ring.iter().map(|&[column, row]| {
+                mesh.positions.push([f64::from(column), f64::from(row), f64::from(level)]);
+                mesh.positions.len() as u32 - 1
+            }).collect();
+            for side in 0..ring.len() {
+                let next = (side + 1) % ring.len();
+                quad(&mut mesh, [below[side], below[next], above[next], above[side]]);
+            }
+            below = above;
+        }
+        let top = mesh.positions.len() as u32;
+        let around = |column: u32, row: u32| {
+            if row == from || row == to || column == from || column == to {
+                below[ring.iter().position(|&point| point == [column, row]).expect("rim point")]
+            } else {
+                top + (row - from - 1) * (span - 1) + column - from - 1
+            }
+        };
+        for row in from + 1..to {
+            for column in from + 1..to {
+                mesh.positions.push([f64::from(column), f64::from(row), f64::from(height)]);
+            }
+        }
+        for row in from..to {
+            for column in from..to {
+                quad(&mut mesh, [around(column, row), around(column + 1, row), around(column + 1, row + 1), around(column, row + 1)]);
+            }
+        }
+        let observed = mesh.triangles.len();
+        assert_eq!(boundary_edges_of(&mesh).len(), 4 * cells as usize, "only the brim is open");
+        let mut preparation = BoundedHoleFillPreparation::new(usize::MAX);
+        while !preparation.advance(&mut mesh, 1) {}
+        let filled: f64 = (observed..mesh.triangles.len()).map(|face| mesh.face_normal_unnormalized(face)[2] / 2.0).sum();
+        assert!((filled + cleanup_number(&law["expected"]["filledArea"])).abs() < 1e-6, "the cap covers the unseen side, facing away: {filled}");
+        assert_eq!(boundary_edges_of(&mesh).len(), cleanup_number(&law["expected"]["openEdges"]) as usize, "open edges of a box {height} high");
+    }
+}
+
+#[test]
 fn a_ragged_rim_is_trimmed_and_smoothed() {
     let fixture = cleanup_fixture();
     let law = &fixture["raggedRim"];
@@ -997,7 +1089,7 @@ fn bake_texture_is_empty_with_no_views() {
 }
 
 #[test]
-fn filled_holes_are_reported_by_area_and_left_neutral() {
+fn filled_holes_are_reported_by_area_and_take_the_colour_around_them() {
     let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️open-box/🔣️.json")).expect("open box fixture");
     let point = |value: &serde_json::Value| std::array::from_fn::<f64, 3, _>(|axis| value[axis].as_f64().expect("coordinate"));
     let mesh = TriMesh {
@@ -1017,14 +1109,44 @@ fn filled_holes_are_reported_by_area_and_left_neutral() {
     assert_eq!(pipeline.mesh.triangles.len() - observed, expected["filledTriangles"].as_u64().expect("count") as usize);
     assert!((f64::from(report.filled_area_share) - expected["filledAreaShare"].as_f64().expect("share")).abs() < 1e-5, "share={}", report.filled_area_share);
     let (uvs, atlas) = (pipeline.uvs.as_ref().expect("uvs"), pipeline.texture.as_ref().expect("texture"));
-    let neutral: [u8; 3] = std::array::from_fn(|channel| expected["neutralTexel"][channel].as_u64().expect("channel") as u8);
-    let plane = fixture["filledPlaneZ"].as_f64().expect("plane");
-    for triangle in &pipeline.mesh.triangles {
-        let [u, v] = std::array::from_fn(|axis| triangle.iter().map(|&vertex| f64::from(uvs[vertex as usize][axis])).sum::<f64>() / 3.0);
-        let at = (((1.0 - v) * f64::from(atlas.height)) as usize * atlas.width as usize + (u * f64::from(atlas.width)) as usize) * 4;
-        let filled = triangle.iter().all(|&vertex| (pipeline.mesh.positions[vertex as usize][2] - plane).abs() < 1e-9);
-        assert_eq!(atlas.data[at..at + 3], if filled { neutral } else { [gray; 3] }, "filled={filled}");
+    let tolerance = expected["colourTolerance"].as_u64().expect("tolerance") as u8;
+    for (face, colour) in face_colours(&pipeline.mesh, uvs, atlas).into_iter().enumerate() {
+        assert!(colour.iter().all(|channel| channel.abs_diff(gray) <= tolerance), "face {face}: {colour:?}");
     }
+}
+
+/// 🎯️ The texel under the centre of every face.
+fn face_colours(mesh: &TriMesh, uvs: &[[f32; 2]], atlas: &remodeling_image::ImageRgba8) -> Vec<[u8; 3]> {
+    mesh.triangles
+        .iter()
+        .map(|triangle| {
+            let [u, v] = std::array::from_fn(|axis| triangle.iter().map(|&vertex| f64::from(uvs[vertex as usize][axis])).sum::<f64>() / 3.0);
+            let at = (((1.0 - v) * f64::from(atlas.height)) as usize * atlas.width as usize + (u * f64::from(atlas.width)) as usize) * 4;
+            [atlas.data[at], atlas.data[at + 1], atlas.data[at + 2]]
+        })
+        .collect()
+}
+
+#[test]
+fn photos_of_different_exposure_texture_a_surface_of_one_colour_evenly() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️open-box/🔣️.json")).expect("open box fixture");
+    let point = |value: &serde_json::Value| std::array::from_fn::<f64, 3, _>(|axis| value[axis].as_f64().expect("coordinate"));
+    let exposure = &fixture["exposure"];
+    let gray = exposure["gray"].as_u64().expect("gray") as f64;
+    let factors = exposure["factors"].as_array().expect("factors");
+    let tolerance = exposure["colourTolerance"].as_u64().expect("tolerance") as u8;
+    let views: Vec<TextureView> = orbit_views(1.5).into_iter().enumerate().map(|(index, pose)| {
+        let level = (gray * factors[index % factors.len()].as_f64().expect("factor")).round() as u8;
+        TextureView { pose, intrinsics: intrinsics_for(128, 128), image: solid_color_image(128, 128, level) }
+    }).collect();
+    let mesh = make_uv_sphere(0.4, 24, 32);
+    let params = MeshParams { atlas_size: 512, taubin_iterations: 0, ..MeshParams::default() };
+    let mut pipeline = MeshPipeline::from_mesh(mesh, params).with_views(views);
+    pipeline.interactive = true;
+    while pipeline_status(&mut pipeline) {}
+    let colours = face_colours(&pipeline.mesh, pipeline.uvs.as_ref().expect("uvs"), pipeline.texture.as_ref().expect("texture"));
+    let (low, high) = colours.iter().fold((255u8, 0u8), |(low, high), colour| (low.min(colour[0]), high.max(colour[0])));
+    assert!(high - low <= tolerance, "one surface, {low}..{high}");
 }
 
 #[test]

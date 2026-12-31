@@ -1,0 +1,102 @@
+{
+  "durations": [
+    {
+      "preset": "fast",
+      "pictures": 24,
+      "en": "about 2 min",
+      "de": "etwa 2 min"
+    },
+    {
+      "preset": "balanced",
+      "pictures": 24,
+      "en": "about 3 min",
+      "de": "etwa 3 min"
+    },
+    {
+      "preset": "fast",
+      "pictures": 1,
+      "en": "about 1 min",
+      "de": "etwa 1 min"
+    },
+    {
+      "preset": "balanced",
+      "pictures": 1,
+      "en": "about 1 min",
+      "de": "etwa 1 min"
+    },
+    {
+      "preset": "detailed",
+      "pictures": 24,
+      "en": "about 4 min",
+      "de": "etwa 4 min"
+    }
+  ],
+  "marker": [
+    {
+      "camerasShown": true,
+      "drawn": true
+    },
+    {
+      "camerasShown": false,
+      "drawn": false
+    }
+  ],
+  "progress": [
+    {
+      "percent": 3,
+      "elapsed": 8,
+      "en": "3 % · 0:08 so far",
+      "de": "3 % · bisher 0:08"
+    },
+    {
+      "percent": 20,
+      "elapsed": 60,
+      "en": "20 % · 1:00 so far · about 4 min left",
+      "de": "20 % · bisher 1:00 · noch etwa 4 min"
+    },
+    {
+      "percent": 80,
+      "elapsed": 200,
+      "en": "80 % · 3:20 so far · less than a minute left",
+      "de": "80 % · bisher 3:20 · noch weniger als eine Minute"
+    },
+    {
+      "percent": 50,
+      "elapsed": 125,
+      "en": "50 % · 2:05 so far · about 3 min left",
+      "de": "50 % · bisher 2:05 · noch etwa 3 min"
+    }
+  ],
+  "idle": {
+    "en": [
+      "2 pictures are ready.",
+      "Create model",
+      "✓ Balanced (about 6 min)",
+      "Fast preview (about 4 min)",
+      "applyPreset",
+      "toolRunStart"
+    ],
+    "de": [
+      "2 Bilder sind bereit.",
+      "Modell erstellen",
+      "✓ Ausgewogen (etwa 6 min)",
+      "Schnelle Vorschau (etwa 4 min)"
+    ]
+  },
+  "transaction": [
+    {
+      "open": true,
+      "en": "Importing pictures",
+      "de": "Bilder werden importiert",
+      "cancel": true,
+      "create": false
+    },
+    {
+      "open": false,
+      "en": "Create model",
+      "de": "Modell erstellen",
+      "cancel": false,
+      "create": true
+    }
+  ]
+}

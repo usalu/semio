@@ -4,7 +4,7 @@ import { createRequire } from "node:module";
 import { resolve } from "node:path";
 
 const require = createRequire(resolve("package.json"));
-const { keyBy, find, map } = require("lodash");
+const { groupBy, find, map } = require("lodash");
 const Ajv = require("ajv").default;
 const schema = JSON.parse(await readFile(process.argv[3], "utf8"));
 const ajv = new Ajv({ strict: false, validateFormats: false });
@@ -22,11 +22,13 @@ for (const pose of trajectory.poses) {
 }
 for (const item of cases) {
   for (const stream of item.streams) assert.ok(validateStream(stream), JSON.stringify(validateStream.errors));
-  const streams = keyBy(item.streams, "id");
+  const streams = groupBy(item.streams, "id");
   const live = map(trajectory.poses, pose => {
     const capture = pose.capture;
     if (!capture) return null;
-    return find(streams[capture.streamId]?.frames, { index: capture.frameIndex, assetId: capture.assetId })?.assetId ?? null;
+    const containing = streams[capture.streamId];
+    if (containing?.length !== 1) return null;
+    return find(containing[0].frames, { index: capture.frameIndex, assetId: capture.assetId })?.assetId ?? null;
   });
   assert.deepEqual(live, item.sources, item.name);
   const selected = find(trajectory.poses, (pose, index) => {

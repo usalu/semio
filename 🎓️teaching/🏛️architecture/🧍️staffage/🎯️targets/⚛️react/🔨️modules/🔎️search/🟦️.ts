@@ -8,7 +8,7 @@ import { power } from "../📏️measure/🟦️.ts";
  * @see https://unicode.org/reports/tr15/ — normalisation behind accent folding
  */
 import { CATEGORIES, COMPLETION, STYLE_IDS, totalPowerW } from "@teaching/staffage";
-import type { Asset, CategoryId, Completion, Revision, Issue, Language, ManifestEntry, StyleId, Text } from "@teaching/staffage";
+import type { Asset, CategoryId, Completion, Revision, Issue, Language, ManifestEntry, StyleId, Text, Slug } from "@teaching/staffage";
 
 /** 🧮️ The analyses an asset can offer. */
 export const ANALYTICS = ["thermal", "structural"] as const;
@@ -33,13 +33,14 @@ export type Filters = {
   readonly powerMinW: number | null;
   readonly powerMaxW: number | null;
   readonly rootMotion: boolean;
+  readonly here: boolean;
   readonly completion: readonly Completion[];
   readonly sort: SortKey;
   readonly descending: boolean;
 };
 
 /** 🧹️ No narrowing, ordered by name. */
-export const NO_FILTERS: Filters = { q: "", categories: [], analytics: [], styles: [], heightMinM: null, heightMaxM: null, powerMinW: null, powerMaxW: null, rootMotion: false, completion: [], sort: "name", descending: false };
+export const NO_FILTERS: Filters = { q: "", categories: [], analytics: [], styles: [], heightMinM: null, heightMaxM: null, powerMinW: null, powerMaxW: null, rootMotion: false, here: false, completion: [], sort: "name", descending: false };
 
 /** 🗂️ One catalog row: the manifest entry, and the asset once it is loaded and valid. `pending`: neither the asset nor its category is loaded yet; `missing`: loaded, but the asset is not authored; `failed`: its file could not be read; `invalid`: authored, but it fails validation (`issues` say why).
  * A `ready` row carries `check` while the findings of its asset are still being computed: how many parts of the check are done, of how many, and which part was last; and `findings` once such a check ended with findings, beside the asset that stays offered. */
@@ -72,6 +73,7 @@ export function filtersFromParams(params: URLSearchParams): Filters {
     powerMinW: metres(powerLow),
     powerMaxW: metres(powerHigh),
     rootMotion: params.get("root") === "1",
+    here: params.get("here") === "1",
     completion: list(params.get("done"), COMPLETION),
     sort: (SORT_KEYS as readonly string[]).includes(sort ?? "") ? (sort as SortKey) : "name",
     descending: params.get("dir") === "desc",
@@ -87,6 +89,7 @@ export function filtersToParams(filters: Filters, into: URLSearchParams = new UR
   if (filters.heightMinM !== null || filters.heightMaxM !== null) into.set("h", `${filters.heightMinM ?? ""}-${filters.heightMaxM ?? ""}`);
   if (filters.powerMinW !== null || filters.powerMaxW !== null) into.set("w", `${filters.powerMinW ?? ""}-${filters.powerMaxW ?? ""}`);
   if (filters.rootMotion) into.set("root", "1");
+  if (filters.here) into.set("here", "1");
   if (filters.completion.length > 0) into.set("done", filters.completion.join(","));
   if (filters.sort !== "name") into.set("sort", filters.sort);
   if (filters.descending) into.set("dir", "desc");
@@ -95,7 +98,7 @@ export function filtersToParams(filters: Filters, into: URLSearchParams = new UR
 
 /** 🔢️ How many narrowing filters (not the query and not the order) are on. */
 export function activeFilterCount(filters: Filters): number {
-  return (filters.categories.length > 0 ? 1 : 0) + (filters.analytics.length > 0 ? 1 : 0) + (filters.styles.length > 0 ? 1 : 0) + (filters.heightMinM !== null || filters.heightMaxM !== null ? 1 : 0) + (filters.powerMinW !== null || filters.powerMaxW !== null ? 1 : 0) + (filters.rootMotion ? 1 : 0) + (filters.completion.length > 0 ? 1 : 0);
+  return (filters.categories.length > 0 ? 1 : 0) + (filters.analytics.length > 0 ? 1 : 0) + (filters.styles.length > 0 ? 1 : 0) + (filters.heightMinM !== null || filters.heightMaxM !== null ? 1 : 0) + (filters.powerMinW !== null || filters.powerMaxW !== null ? 1 : 0) + (filters.rootMotion ? 1 : 0) + (filters.here ? 1 : 0) + (filters.completion.length > 0 ? 1 : 0);
 }
 
 /** 📥️ Whether the filters read what only loaded assets carry. */
@@ -152,12 +155,12 @@ export function matches(row: Row, filters: Filters): boolean {
   return words.every((word) => haystack.includes(word));
 }
 
-/** ↕️ The rows that match, ordered; rows without the sort value (mass before load) go last in either direction. */
-export function filterAndSort(rows: readonly Row[], filters: Filters, language: Language): readonly Row[] {
+/** ↕️ The rows that match (with `here` on only the plants `growsHere` accepts, all while it is not known yet), ordered; rows without the sort value (mass before load) go last in either direction. */
+export function filterAndSort(rows: readonly Row[], filters: Filters, language: Language, growsHere?: (asset: Slug) => boolean): readonly Row[] {
   const direction = filters.descending ? -1 : 1;
   const byName = (a: Row, b: Row): number => a.entry.title[language].localeCompare(b.entry.title[language], language);
   const value = (row: Row): number | null => (filters.sort === "height" ? rowHeightM(row) : filters.sort === "mass" ? rowMassKg(row) : filters.sort === "power" ? rowPowerW(row) : filters.sort === "category" ? CATEGORIES.indexOf(row.entry.category) : null);
-  return rows.filter((row) => matches(row, filters)).sort((a, b) => {
+  return rows.filter((row) => matches(row, filters) && (!filters.here || growsHere === undefined || growsHere(row.entry.id))).sort((a, b) => {
     const [x, y] = [value(a), value(b)];
     if (filters.sort === "name") return direction * byName(a, b);
     if (x === null || y === null) return x === y ? byName(a, b) : x === null ? 1 : -1;

@@ -1,0 +1,632 @@
+{
+  "$schema": "../../../../🧬️schema/🌱️habitat/🔣️.json",
+  "version": "semio.staffage-habitat/v1",
+  "habitat": {
+    "asset": "miscanthus-grass",
+    "species": "Miscanthus sinensis Andersson",
+    "family": "Poaceae",
+    "habit": "herbaceous",
+    "origin": {
+      "en": "Native to East Asia from the Russian Far East through China, Korea and Japan to Malesia; a widely planted ornamental grass.",
+      "de": "Heimisch in Ostasien vom Russischen Fernen Osten über China, Korea und Japan bis Malesien; ein häufig gepflanztes Ziergras."
+    },
+    "climate": {
+      "hardinessC": -28.9,
+      "chillDays": 0,
+      "coldestMonthC": 19,
+      "warmthK": 1600,
+      "warmestMonthC": [
+        17,
+        30
+      ],
+      "precipitationMm": [
+        600,
+        3000
+      ],
+      "limitC": -3
+    },
+    "site": {
+      "light": "full-sun",
+      "moisture": "fresh",
+      "soil": {
+        "en": "Fertile, well-drained loam",
+        "de": "Nährstoffreicher, durchlässiger Lehm"
+      },
+      "ph": [
+        4.0,
+        7.5
+      ],
+      "elevationM": [
+        0,
+        2000
+      ],
+      "spacingM": 1.5,
+      "notes": {
+        "en": "Leave the dry clump standing over winter and cut it back before new shoots appear; self-seeds in warm regions.",
+        "de": "Den trockenen Horst über Winter stehen lassen und vor dem Austrieb zurückschneiden; sät sich in warmen Regionen aus."
+      }
+    },
+    "regions": [
+      {
+        "id": "native-east-asia",
+        "title": {
+          "en": "East Asia",
+          "de": "Ostasien"
+        },
+        "kind": "native",
+        "ring": [
+          [
+            102.0,
+            22.0
+          ],
+          [
+            108.0,
+            18.0
+          ],
+          [
+            118.0,
+            24.0
+          ],
+          [
+            122.0,
+            30.0
+          ],
+          [
+            121.0,
+            37.0
+          ],
+          [
+            126.0,
+            34.0
+          ],
+          [
+            130.0,
+            31.0
+          ],
+          [
+            141.0,
+            35.0
+          ],
+          [
+            146.0,
+            44.0
+          ],
+          [
+            142.0,
+            50.0
+          ],
+          [
+            135.0,
+            48.0
+          ],
+          [
+            127.0,
+            42.0
+          ],
+          [
+            122.0,
+            41.0
+          ],
+          [
+            115.0,
+            40.0
+          ],
+          [
+            105.0,
+            35.0
+          ],
+          [
+            100.0,
+            28.0
+          ]
+        ]
+      },
+      {
+        "id": "native-malesia",
+        "title": {
+          "en": "Borneo",
+          "de": "Borneo"
+        },
+        "kind": "native",
+        "ring": [
+          [
+            109.0,
+            1.0
+          ],
+          [
+            111.0,
+            -3.0
+          ],
+          [
+            116.0,
+            -4.0
+          ],
+          [
+            119.0,
+            1.0
+          ],
+          [
+            117.0,
+            7.0
+          ],
+          [
+            113.0,
+            4.0
+          ]
+        ]
+      },
+      {
+        "id": "native-indochina",
+        "title": {
+          "en": "Indochina",
+          "de": "Indochina"
+        },
+        "kind": "native",
+        "ring": [
+          [
+            100.0,
+            20.0
+          ],
+          [
+            102.0,
+            14.0
+          ],
+          [
+            106.0,
+            9.0
+          ],
+          [
+            109.0,
+            12.0
+          ],
+          [
+            108.0,
+            16.0
+          ],
+          [
+            106.0,
+            22.0
+          ],
+          [
+            102.0,
+            22.0
+          ]
+        ]
+      },
+      {
+        "id": "native-taiwan-philippines",
+        "title": {
+          "en": "Taiwan and the Philippines",
+          "de": "Taiwan und Philippinen"
+        },
+        "kind": "native",
+        "ring": [
+          [
+            120.0,
+            25.5
+          ],
+          [
+            122.0,
+            25.0
+          ],
+          [
+            122.0,
+            18.0
+          ],
+          [
+            127.0,
+            7.0
+          ],
+          [
+            125.0,
+            5.5
+          ],
+          [
+            119.0,
+            10.0
+          ],
+          [
+            120.0,
+            19.0
+          ],
+          [
+            119.8,
+            23.0
+          ]
+        ]
+      },
+      {
+        "id": "naturalised-eastern-north-america",
+        "title": {
+          "en": "Eastern North America",
+          "de": "Östliches Nordamerika"
+        },
+        "kind": "naturalised",
+        "ring": [
+          [
+            -92.0,
+            31.0
+          ],
+          [
+            -82.0,
+            30.0
+          ],
+          [
+            -75.0,
+            36.0
+          ],
+          [
+            -70.0,
+            43.0
+          ],
+          [
+            -84.0,
+            43.0
+          ],
+          [
+            -92.0,
+            38.0
+          ]
+        ]
+      },
+      {
+        "id": "cultivated-europe",
+        "title": {
+          "en": "Europe",
+          "de": "Europa"
+        },
+        "kind": "cultivated",
+        "ring": [
+          [
+            -9.0,
+            37.0
+          ],
+          [
+            -9.0,
+            44.0
+          ],
+          [
+            -2.0,
+            49.0
+          ],
+          [
+            -5.0,
+            58.0
+          ],
+          [
+            8.0,
+            58.0
+          ],
+          [
+            18.0,
+            60.0
+          ],
+          [
+            30.0,
+            60.0
+          ],
+          [
+            40.0,
+            52.0
+          ],
+          [
+            40.0,
+            46.0
+          ],
+          [
+            28.0,
+            42.0
+          ],
+          [
+            22.0,
+            37.0
+          ],
+          [
+            12.0,
+            38.0
+          ],
+          [
+            3.0,
+            42.0
+          ],
+          [
+            -2.0,
+            36.0
+          ]
+        ]
+      }
+    ],
+    "indoor": false,
+    "planting": [
+      {
+        "id": "container",
+        "title": {
+          "en": "Container plant",
+          "de": "Containerpflanze"
+        },
+        "meanC": [
+          10,
+          24
+        ],
+        "depthM": 0.2,
+        "stages": [
+          "new-shoots",
+          "leafing",
+          "full-foliage"
+        ]
+      },
+      {
+        "id": "division",
+        "title": {
+          "en": "Division",
+          "de": "Teilung"
+        },
+        "meanC": [
+          9,
+          18
+        ],
+        "depthM": 0.15,
+        "stages": [
+          "new-shoots"
+        ]
+      }
+    ],
+    "calendar": [
+      {
+        "id": "winter-straw",
+        "title": {
+          "en": "Winter straw",
+          "de": "Winterstroh"
+        },
+        "description": {
+          "en": "Buff to straw-coloured dry clump 1.2 to 1.6 m with curled dead blades and bleached, feathery panicles.",
+          "de": "Beigebrauner, strohiger Horst von 1,2 bis 1,6 m mit eingerollten toten Blättern und gebleichten, federigen Rispen."
+        },
+        "all": [
+          {
+            "kind": "cold",
+            "since": "autumn-colour",
+            "baseC": 7,
+            "sumK": 60
+          }
+        ],
+        "latest": [
+          {
+            "kind": "after",
+            "since": "autumn-colour",
+            "days": 90
+          }
+        ]
+      },
+      {
+        "id": "new-shoots",
+        "title": {
+          "en": "New shoots",
+          "de": "Neuaustrieb"
+        },
+        "description": {
+          "en": "Clump cut back to a 15 cm stubble crown with bright-green shoots 10 to 40 cm high.",
+          "de": "Horst auf 15 cm Stoppeln zurückgeschnitten, mit hellgrünen Trieben von 10 bis 40 cm."
+        },
+        "all": [
+          {
+            "kind": "day-length",
+            "when": "above",
+            "hours": 12
+          },
+          {
+            "kind": "mean",
+            "when": "above",
+            "valueC": 10
+          }
+        ]
+      },
+      {
+        "id": "leafing",
+        "title": {
+          "en": "Leaf growth",
+          "de": "Blattwachstum"
+        },
+        "description": {
+          "en": "Upright to arching narrow green blades with a white midrib, clump 0.5 to 0.9 m high.",
+          "de": "Aufrechte bis überhängende, schmale grüne Blätter mit weißer Mittelrippe, Horst 0,5 bis 0,9 m."
+        },
+        "all": [
+          {
+            "kind": "warmth",
+            "since": "new-shoots",
+            "baseC": 10,
+            "sumK": 80
+          }
+        ]
+      },
+      {
+        "id": "full-foliage",
+        "title": {
+          "en": "Full foliage",
+          "de": "Volles Laub"
+        },
+        "description": {
+          "en": "Dense fountain of blades 1.2 to 1.4 m high and 2 m across; no culms visible above the leaves.",
+          "de": "Dichte Blattfontäne von 1,2 bis 1,4 m Höhe und 2 m Breite; keine Halme über dem Laub."
+        },
+        "all": [
+          {
+            "kind": "warmth",
+            "since": "new-shoots",
+            "baseC": 10,
+            "sumK": 350
+          }
+        ]
+      },
+      {
+        "id": "flowering",
+        "title": {
+          "en": "Flowering",
+          "de": "Blüte"
+        },
+        "description": {
+          "en": "Four culms to 1.75 m with silky, fan-shaped, purplish-silver panicles 20 to 30 cm long nodding to one side.",
+          "de": "Vier Halme bis 1,75 m mit seidigen, fächerförmigen, rötlich-silbernen, einseitig nickenden Rispen von 20 bis 30 cm."
+        },
+        "all": [
+          {
+            "kind": "warmth",
+            "since": "new-shoots",
+            "baseC": 10,
+            "sumK": 850
+          }
+        ],
+        "latest": [
+          {
+            "kind": "day-length",
+            "when": "below",
+            "hours": 10.8
+          },
+          {
+            "kind": "after",
+            "since": "full-foliage",
+            "days": 30
+          }
+        ]
+      },
+      {
+        "id": "fluffy-seed",
+        "title": {
+          "en": "Fluffy seed heads",
+          "de": "Flauschige Samenstände"
+        },
+        "description": {
+          "en": "Panicles curled into silver-white fluffy plumes; foliage still green with first yellow streaks.",
+          "de": "Rispen zu silberweißen, flauschigen Wedeln eingerollt; Laub noch grün mit ersten gelben Streifen."
+        },
+        "all": [
+          {
+            "kind": "after",
+            "since": "flowering",
+            "days": 40
+          }
+        ]
+      },
+      {
+        "id": "autumn-colour",
+        "title": {
+          "en": "Autumn colour",
+          "de": "Herbstfärbung"
+        },
+        "description": {
+          "en": "Blades golden-yellow to copper-brown, plumes creamy white and fluffy.",
+          "de": "Blätter goldgelb bis kupferbraun, Wedel cremeweiß und flauschig."
+        },
+        "all": [
+          {
+            "kind": "day-length",
+            "when": "below",
+            "hours": 11.5
+          },
+          {
+            "kind": "mean",
+            "when": "below",
+            "valueC": 12
+          }
+        ],
+        "latest": [
+          {
+            "kind": "after",
+            "since": "fluffy-seed",
+            "days": 90
+          }
+        ]
+      }
+    ],
+    "authored": "flowering",
+    "steady": "full-foliage",
+    "observations": [
+      {
+        "station": "frankfurt-am-main",
+        "stage": "new-shoots",
+        "from": 60,
+        "to": 151,
+        "reference": "ncsu-miscanthus-sinensis"
+      },
+      {
+        "station": "frankfurt-am-main",
+        "stage": "flowering",
+        "from": 182,
+        "to": 304,
+        "reference": "pladias"
+      },
+      {
+        "station": "zurich",
+        "stage": "flowering",
+        "from": 213,
+        "to": 304,
+        "reference": "infoflora-miscanthus"
+      },
+      {
+        "station": "frankfurt-am-main",
+        "stage": "autumn-colour",
+        "from": 244,
+        "to": 334,
+        "reference": "t-online-herbststauden"
+      }
+    ],
+    "source": "literature",
+    "estimates": [
+      "climate.chillDays",
+      "climate.warmthK",
+      "climate.precipitationMm",
+      "climate.limitC",
+      "site.moisture",
+      "site.soil",
+      "site.elevationM",
+      "site.notes",
+      "regions.naturalised-eastern-north-america",
+      "regions.cultivated-europe",
+      "planting",
+      "calendar"
+    ],
+    "references": [
+      {
+        "id": "ncsu-miscanthus-sinensis",
+        "citation": "North Carolina Extension Gardener Plant Toolbox: Miscanthus sinensis. Hardiness: USDA zones 5a to 9b.",
+        "url": "https://plants.ces.ncsu.edu/plants/miscanthus-sinensis/"
+      },
+      {
+        "id": "pladias",
+        "citation": "Pladias, Database of the Czech Flora and Vegetation: Miscanthus sinensis, flowering period July to October.",
+        "url": "https://pladias.cz/en/taxon/data/Miscanthus%20sinensis"
+      },
+      {
+        "id": "infoflora-miscanthus",
+        "citation": "Info Flora: Miscanthus sinensis, flowering months 8 to 10 after Flora Helvetica (2018).",
+        "url": "https://www.infoflora.ch/de/flora/miscanthus-sinensis.html"
+      },
+      {
+        "id": "t-online-herbststauden",
+        "citation": "t-online (GMH/BdS): Diese Herbststauden färben den Garten bunt. Season only (autumn): the window is the whole autumn.",
+        "url": "https://www.t-online.de/heim-garten/garten/id_59884446/diese-herbststauden-faerben-den-garten-bunt.html"
+      },
+      {
+        "id": "ferns-miscanthus-sinensis",
+        "citation": "Useful Temperate Plants (Ken Fern), citing FAO EcoCrop and others: Miscanthus sinensis",
+        "url": "https://temperate.theferns.info/plant/Miscanthus+sinensis"
+      },
+      {
+        "id": "eppo-misc",
+        "citation": "EPPO Reporting Service article 223, Miscanthus sinensis",
+        "url": "https://gd.eppo.int/reporting/article-223"
+      },
+      {
+        "id": "gisd-misc",
+        "citation": "IUCN Global Invasive Species Database, Miscanthus sinensis",
+        "url": "https://www.iucngisd.org/gisd/species.php?sc=1121"
+      },
+      {
+        "id": "grin-misc",
+        "citation": "GRIN-Global, Miscanthus sinensis, distributional range",
+        "url": "https://apg.pir.sa.gov.au/gringlobal/taxon/taxonomydetail?id=24493"
+      }
+    ]
+  }
+}

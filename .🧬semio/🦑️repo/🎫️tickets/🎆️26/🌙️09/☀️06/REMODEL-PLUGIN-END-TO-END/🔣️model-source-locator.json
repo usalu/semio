@@ -1,0 +1,84 @@
+{
+  "cases": [
+    {
+      "id": "sparse-unsorted",
+      "stream": "a",
+      "frame": 9,
+      "streams": [
+        {
+          "id": "a",
+          "frames": [
+            {
+              "index": 9,
+              "asset": "x"
+            },
+            {
+              "index": 1,
+              "asset": "y"
+            }
+          ]
+        }
+      ],
+      "expected": "x"
+    },
+    {
+      "id": "duplicate-stream",
+      "stream": "a",
+      "frame": 9,
+      "streams": [
+        {
+          "id": "a",
+          "frames": [
+            {
+              "index": 9,
+              "asset": "x"
+            }
+          ]
+        },
+        {
+          "id": "a",
+          "frames": []
+        }
+      ],
+      "expected": null
+    },
+    {
+      "id": "duplicate-frame",
+      "stream": "a",
+      "frame": 9,
+      "streams": [
+        {
+          "id": "a",
+          "frames": [
+            {
+              "index": 9,
+              "asset": "x"
+            },
+            {
+              "index": 9,
+              "asset": "y"
+            }
+          ]
+        }
+      ],
+      "expected": null
+    },
+    {
+      "id": "missing",
+      "stream": "a",
+      "frame": 9,
+      "streams": [
+        {
+          "id": "b",
+          "frames": [
+            {
+              "index": 9,
+              "asset": "x"
+            }
+          ]
+        }
+      ],
+      "expected": null
+    }
+  ]
+}

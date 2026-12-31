@@ -102,9 +102,9 @@ export const remoteExecutionActionMegabytesV1=(policy:HostCapacityPolicyV1=BUILD
  * @see ./🧬️schema/🔣️.json */
 export const REMOTE_EXECUTION_ADMISSION_POLICY_V1=admissionSchema.definitions.Policy.const;
 
-/** 🧮️ The slots of a machine kept for its own interactive work: `coordinatorReservedSlots` for the coordinator (an origin ending in `coordinatorOriginSuffix`), none for any other machine.
+/** 🏛️ Whether an origin is the coordinator (it ends in `coordinatorOriginSuffix`), which executes nothing for any other machine.
  * @see ./🧬️schema/🔣️.json */
-export const remoteExecutionReservedSlotsV1=(origin:string,rules:typeof REMOTE_EXECUTION_ADMISSION_POLICY_V1=REMOTE_EXECUTION_ADMISSION_POLICY_V1):number=>origin.endsWith(rules.coordinatorOriginSuffix)?rules.coordinatorReservedSlots:0;
+export const remoteExecutionCoordinatorV1=(origin:string):boolean=>origin.endsWith(REMOTE_EXECUTION_ADMISSION_POLICY_V1.coordinatorOriginSuffix);
 
 /** 🔥️ Whether the CPU of the host is saturated: its one-minute load average per core is at or above the declared ceiling (`loadPerCoreCeilingPermille`); an unknown load is not saturated.
  * @see ./🧬️schema/🔣️.json */

@@ -20,8 +20,10 @@ type RemodelingMeshEditSettings {
 }
 
 type RemodelingModelView {
+  representation: String! @state(class: CONFIG)
   display: String! @state(class: CONFIG)
   viewing: Boolean! @state(class: CONFIG)
+  selectedOccurrence: String! @state(class: CONFIG)
 }
 
 type RemodelingModelWindowConfig {

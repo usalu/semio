@@ -2,7 +2,8 @@ import { createHash } from "node:crypto";
 import { constants } from "node:fs";
 import { lstat, mkdir, open, readdir, readFile, realpath, writeFile } from "node:fs/promises";
 import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
-import { spawnSync } from "node:child_process";
+import { execFile } from "node:child_process";
+import { promisify } from "node:util";
 
 import { BUNDLES, LARGE, TREES } from "./site/release.mjs";
 import { openCandidate } from "./site/compact-candidate.mjs";
@@ -15,6 +16,10 @@ import { verifyBimSpeedProofV1 } from "./bim-speed-proof.ts";
 import { verifyUpgradeProofV1 } from "./site/upgrade-proof.mjs";
 
 const os = "🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev";
+export const BIM_PAGES_BUDGET_PATHS_V1 = [
+  os + "/🌐️site/🧬️schema/🔣️.json",
+  "✏️s/🧑‍💻dev/🎭️variants/🏙️bim/🌐️site/🔣️.json",
+] as const;
 const moduleUrl = (path: string) => new URL("../../../../../../../" + os + "/" + path, import.meta.url).href;
 const { SITE_MANIFEST, readSitePromotionCandidateV1, sitePromotionReceiptTextV1 } = await import(moduleUrl("🌐️site/📤️publication/🟦️.ts"));
 const { parseComponentReceiptV1, SHIPPED_COMPONENT_PROFILE, COMPONENT_TARGET } = await import(new URL("../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🖨️describe/🏷️component-receipt/🧬️schema/🟦️.ts", import.meta.url).href);
@@ -32,6 +37,7 @@ type PinnedReceipt = Readonly<{ path: string; sha256: string }>;
 type Acceptance = PinnedReceipt & Readonly<{ build: PinnedReceipt }>;
 const preserved = new Set([".git", "CNAME", "README.md", ".nojekyll"]);
 const sha256Pattern = /^[a-f0-9]{64}$/u;
+const exec = promisify(execFile);
 
 /** 📋️ Validates inventory rows before using them to read or replace files. */
 function inventory(entries: readonly Entry[]): Map<string, Entry> {
@@ -92,8 +98,15 @@ function checkPaths(paths: readonly string[], expected: ReadonlySet<string>): vo
 
 /** 🧬️ Verifies the pinned Git identity without changing repository state. */
 async function checkGit(root: string, baseline: Baseline, signal?: AbortSignal): Promise<void> {
-  const result = spawnSync("repo", ["tools", "exec", "--light", "git", "--", "--no-optional-locks", "-C", root, "rev-parse", "--verify", "HEAD"], { encoding: "utf8" });
-  if (result.status !== 0 || result.stdout.trim() !== baseline.head) throw new Error("Pages HEAD changed");
+  signal?.throwIfAborted();
+  const stdout = await exec("repo", ["tools", "exec", "--light", "git", "--", "--no-optional-locks", "-C", root, "rev-parse", "--verify", "HEAD"], {
+    encoding: "utf8", maxBuffer: 65536, signal,
+  }).then(result => result.stdout, error => {
+    signal?.throwIfAborted();
+    throw new Error("Pages HEAD could not be verified", { cause: error });
+  });
+  signal?.throwIfAborted();
+  if (stdout.trim() !== baseline.head) throw new Error("Pages HEAD changed");
   if (!(await lstat(join(root, ".git"))).isDirectory()) throw new Error("Expected the physical Pages Git directory");
   if ((await fingerprint(join(root, ".git", "index"), signal)).sha256 !== baseline.indexSha256) throw new Error("Pages index changed");
 }
@@ -124,7 +137,7 @@ async function checkCheckout(root: string, baseline: Baseline, known: ReadonlyMa
 }
 
 /** 🔏️ Seals the immutable Pages layout with the normal transactional publication receipt. */
-export async function sealBimPagesCandidateV1(candidatePath: string, componentSha256: string, signal?: AbortSignal, compiler?: Parameters<typeof assertGuardedBimComponentReceiptV1>[1]) {
+export async function sealBimPagesCandidateV1(candidatePath: string, componentSha256: string, signal?: AbortSignal, compiler?: Parameters<typeof assertGuardedBimComponentReceiptV1>[1], sourceRoot = process.cwd()) {
   if (!sha256Pattern.test(componentSha256)) throw new Error("Expected the accepted component SHA-256");
   const candidate = resolve(candidatePath);
   const view = await openCandidate(candidate, { signal });
@@ -158,11 +171,15 @@ export async function sealBimPagesCandidateV1(candidatePath: string, componentSh
   const receipt = compiler ? assertGuardedBimComponentReceiptV1(receiptText, compiler) : parseComponentReceiptV1(receiptText);
   const transpile = await readModule("🧾️transpile.json");
   if (receipt.pluginId !== "bim" || receipt.packageId !== "semio:bim" || receipt.profile !== SHIPPED_COMPONENT_PROFILE || receipt.target !== COMPONENT_TARGET || receipt.wasmSha256 !== componentSha256 || transpile.rawComponentSha256 !== componentSha256) throw new Error("Pages component differs from the accepted build");
-  const siteLimits = JSON.parse(await readFile(resolve(os, "🌐️site/🧬️schema/🔣️.json"), "utf8"))["x-semio-host-limits"];
-  const declaration = JSON.parse(await readFile(resolve("✏️s/🧑‍💻dev/🎭️variants/🏙️bim/🌐️site/🔣️.json"), "utf8"));
+  if (!isAbsolute(sourceRoot)) throw new Error("An absolute BIM Pages source root is required");
+  const [schema, declaration] = await Promise.all(BIM_PAGES_BUDGET_PATHS_V1.map(async path =>
+    JSON.parse(await readFile(join(sourceRoot, path), { encoding: "utf8", signal }))));
+  const { maxFileBytes, maxTotalBytes } = schema?.["x-semio-host-limits"] ?? {};
+  const budgetBytes = declaration?.budgetBytes;
+  if (![maxFileBytes, maxTotalBytes, budgetBytes].every(value => Number.isSafeInteger(value) && value > 0)) throw new Error("Invalid BIM Pages budget policy");
   const text = sitePromotionReceiptTextV1(files);
   const bytes = files.reduce((total, file) => total + file.bytes, Buffer.byteLength(text));
-  if (bytes > Math.min(declaration.budgetBytes, siteLimits.maxTotalBytes) || files.some(file => file.bytes > siteLimits.maxFileBytes)) throw new Error("The BIM Pages candidate exceeds the host budget");
+  if (bytes > Math.min(budgetBytes, maxTotalBytes) || files.some(file => file.bytes > maxFileBytes)) throw new Error("The BIM Pages candidate exceeds the host budget");
   signal?.throwIfAborted();
   await writeFile(join(candidate, SITE_MANIFEST), text, { flag: "wx" });
   return { receiptSha256: createHash("sha256").update(text).digest("hex"), componentSha256, bytes, files: files.length };
@@ -207,11 +224,11 @@ async function verifyBimPagesAcceptanceV1(view: Awaited<ReturnType<typeof openCa
   signal?.throwIfAborted();
   await verifyPagesVisualVerdictV1({ evidenceDir: dirname(records.browser.path), candidateSha256, browserProofBytes: records.browser.bytes, verdictBytes: records.visual.bytes, signal });
   signal?.throwIfAborted();
-  await verifyBimSpeedProofV1(records.speed.bytes, browser, dirname(records.speed.path));
+  await verifyBimSpeedProofV1(records.speed.bytes, browser, dirname(records.speed.path),signal);
   signal?.throwIfAborted();
   const { expectedUpgradeCohortPinsV1 } = await import("./site/upgrade-custody.mjs");
   const cohorts = await expectedUpgradeCohortPinsV1(baseline, checkout, signal);
-  verifyUpgradeProofV1(JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(records.upgrade.bytes)), { candidateSha256, releaseSha256, baselineSha256, cohorts });
+  verifyUpgradeProofV1(JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(records.upgrade.bytes)), { candidateSha256, releaseSha256, baselineSha256, suiteSha256: browser.suiteSha256, cohorts });
   signal?.throwIfAborted();
 }
 
@@ -331,8 +348,8 @@ if (import.meta.main) {
     } else {
       const [candidate, destination, baseline, baselinePin, pin, mode, evidencePath, evidencePin, buildPath, buildPin, extra] = values;
       const acceptanceArgs = [evidencePath, evidencePin, buildPath, buildPin];
-      if (!candidate || !destination || !baseline || !baselinePin || !pin || (mode !== "--check" && mode !== "--apply") || extra || (acceptanceArgs.some(Boolean) && !acceptanceArgs.every(Boolean))) {
-        throw new Error("Usage: pages-install.ts CANDIDATE CHECKOUT BASELINE BASELINE_SHA256 RECEIPT_SHA256 --check|--apply [EVIDENCE_JSON EVIDENCE_SHA256 GUARDED_BUILD_JSON GUARDED_BUILD_SHA256]");
+      if (!candidate || !destination || !baseline || !baselinePin || !pin || !["--plan", "--check", "--apply"].includes(mode ?? "") || extra || (mode === "--plan" ? acceptanceArgs.some(Boolean) : !acceptanceArgs.every(Boolean))) {
+        throw new Error("Usage: pages-install.ts CANDIDATE CHECKOUT BASELINE BASELINE_SHA256 RECEIPT_SHA256 --plan | --check|--apply EVIDENCE_JSON EVIDENCE_SHA256 GUARDED_BUILD_JSON GUARDED_BUILD_SHA256 (complete acceptance required for check and apply)");
       }
       const acceptance = evidencePath && evidencePin && buildPath && buildPin ? { path: evidencePath, sha256: evidencePin, build: { path: buildPath, sha256: buildPin } } : undefined;
       console.log(JSON.stringify(await installBimPages(candidate, destination, baseline, baselinePin, pin, mode === "--apply", controller.signal, acceptance)));

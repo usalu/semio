@@ -1,0 +1,71 @@
+[
+  {
+    "kind": "previous",
+    "version": {
+      "revision": 7,
+      "savedAt": 123.5,
+      "bytes": [
+        0,
+        127,
+        255
+      ]
+    },
+    "accepted": true
+  },
+  {
+    "kind": "proven",
+    "version": {
+      "revision": 1,
+      "savedAt": 0,
+      "bytes": []
+    },
+    "accepted": true
+  },
+  {
+    "kind": "previous",
+    "version": null,
+    "accepted": false
+  },
+  {
+    "kind": "previous",
+    "version": {
+      "revision": 0,
+      "savedAt": 1,
+      "bytes": [
+        1
+      ]
+    },
+    "accepted": false
+  },
+  {
+    "kind": "proven",
+    "version": {
+      "revision": 1.5,
+      "savedAt": 1,
+      "bytes": [
+        1
+      ]
+    },
+    "accepted": false
+  },
+  {
+    "kind": "previous",
+    "version": {
+      "revision": 1,
+      "savedAt": "unknown",
+      "bytes": [
+        1
+      ]
+    },
+    "accepted": false
+  },
+  {
+    "kind": "previous",
+    "version": {
+      "revision": 1,
+      "savedAt": 1,
+      "bytes": "unknown"
+    },
+    "accepted": false
+  }
+]

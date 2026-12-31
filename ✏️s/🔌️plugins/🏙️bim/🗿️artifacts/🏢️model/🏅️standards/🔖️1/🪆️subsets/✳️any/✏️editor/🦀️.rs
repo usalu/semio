@@ -62,6 +62,9 @@ use semio_ui_locale::Label;
 use semio_ui_locale::LocalizedLabel;
 use std::collections::HashMap;
 
+#[path = "🎮️commands/🌳️outline-page/🦀️.rs"]
+pub mod bim_outline_page;
+
 //#region 🔖️Constants
 pub const BIM_EDITOR_APP_ID: &str = "s.bim.model@1/*#editor";
 pub const BIM_RETAINED_PAYLOAD_SCHEMA: &str = "bim.model.tool-command.v1";
@@ -219,6 +222,7 @@ macro_rules! bim_command_table {
             "cursorUpFar" as "cursor-up-far" => cursor_keys::CursorUpFar, [Artifact, WindowTransient]; Mutation, cmd_cursor_up_far, cmd_cursor_up_far_describe;
             "cursorDownFar" as "cursor-down-far" => cursor_keys::CursorDownFar, [Artifact, WindowTransient]; Mutation, cmd_cursor_down_far, cmd_cursor_down_far_describe;
             "cursorPlace" as "cursor-place" => cursor_keys::CursorPlace, [Config, Artifact, WindowTransient]; Mutation, cmd_cursor_place, cmd_cursor_place_describe;
+            "bimOutlinePage" as "bim-outline-page" => bim_outline_page::BimOutlinePage, [WindowTransient]; View, cmd_bim_outline_page, cmd_bim_outline_page_describe;
             "engagementInput" as "engagement-input" => engagement_input::EngagementInput, [WindowTransient, Presence]; View, cmd_engagement_input, cmd_engagement_input_describe;
             "engagementSubmit" as "engagement-submit" => engagement_submit::EngagementSubmit, [Config, Artifact, WindowTransient, Presence]; Mutation, cmd_engagement_submit, cmd_engagement_submit_describe;
             "applyConditions" as "apply-conditions" => conditions::ApplyConditions, [Artifact]; Mutation, cmd_apply_conditions, cmd_apply_conditions_describe;

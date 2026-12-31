@@ -14,6 +14,7 @@ export type RigChannel = { readonly node: number; readonly path: RigPath; readon
 export type RigClip = { readonly id: string; readonly name: string; readonly duration: number; readonly channels: readonly RigChannel[]; readonly disabled: RigProblemCode | null };
 export type RigSkin = { readonly joints: readonly number[]; readonly inverseBind: Float32Array };
 export type RigBinding = { readonly instance: string; readonly node: number; readonly skin: number };
+export type RigInstanceOffset = { readonly node: number; readonly matrix: readonly number[] };
 export type RigLight = { readonly node: number; readonly type: "directional" | "point" | "spot"; readonly color: readonly number[]; readonly intensity: number; readonly range: number | null; readonly innerConeAngle: number; readonly outerConeAngle: number };
 export type RigCamera = { readonly node: number; readonly id: string; readonly name: string; readonly type: "perspective" | "orthographic"; readonly yfov: number; readonly aspectRatio: number | null; readonly znear: number; readonly zfar: number | null; readonly xmag: number; readonly ymag: number };
 
@@ -26,6 +27,8 @@ export type RigLane = {
   readonly frame: readonly number[];
   readonly skins: readonly (RigSkin | null)[];
   readonly bindings: readonly RigBinding[];
+  readonly instanceOffsets: ReadonlyMap<string, RigInstanceOffset>;
+  readonly invalidInstanceOffsets: ReadonlySet<string>;
   readonly clips: readonly RigClip[];
   readonly lights: readonly RigLight[];
   readonly cameras: readonly RigCamera[];
@@ -175,6 +178,23 @@ function read(source: Unknown, decode: FloatDecoder): RigReading {
     const skin = index(binding.skin, skins.length);
     return typeof binding.instance === "string" && node !== null && skin !== null && skins[skin] ? [{ instance: binding.instance, node, skin }] : [];
   });
+  const instanceOffsets = new Map<string, RigInstanceOffset>();
+  const invalidInstanceOffsets = new Set<string>();
+  const bindingNodes = new Map(bindings.map(binding => [binding.instance, binding.node]));
+  if (source.instanceOffsets !== undefined && !Array.isArray(source.instanceOffsets)) report("data", "instanceOffsets");
+  for (const raw of list(source.instanceOffsets)) {
+    const offset = record(raw), node = index(offset.node, count), matrix = list(offset.matrix);
+    const instance = typeof offset.instance === "string" ? offset.instance : "";
+    if (!instance || node === null || broken.has(node) || (bindingNodes.has(instance) && bindingNodes.get(instance) !== node) || matrix.length !== 16 || !matrix.every(value => typeof value === "number" && Number.isFinite(value))) {
+      report("data", instance || "instanceOffsets");
+      if (instance) { invalidInstanceOffsets.add(instance); instanceOffsets.delete(instance); }
+      continue;
+    }
+    if (invalidInstanceOffsets.has(instance) || instanceOffsets.has(instance)) {
+      report("data", instance); invalidInstanceOffsets.add(instance); instanceOffsets.delete(instance); continue;
+    }
+    instanceOffsets.set(instance, { node, matrix: matrix as number[] });
+  }
   const clips = list(source.clips).map((raw, at): RigClip => {
     const clip = record(raw);
     const id = text(clip.id, `animation-${at}`);
@@ -225,7 +245,7 @@ function read(source: Unknown, decode: FloatDecoder): RigReading {
   if (moving.size > 0) for (const at of order) if (moving.has(nodes[at]!.parent)) moving.add(at);
   const animatedNodes = new Set([...moving].map(at => nodes[at]!.id));
   const skinnedInstances = new Set(bindings.map(binding => binding.instance));
-  return { lane: { variants, animatedNodes, skinnedInstances, nodes, order, frame: tuple(source.frame, RIG_FRAME), skins, bindings, clips, lights, cameras }, problems };
+  return { lane: { variants, animatedNodes, skinnedInstances, nodes, order, frame: tuple(source.frame, RIG_FRAME), skins, bindings, instanceOffsets, invalidInstanceOffsets, clips, lights, cameras }, problems };
 }
 
 const EMPTY_RIG: RigReading = { lane: null, problems: [] };

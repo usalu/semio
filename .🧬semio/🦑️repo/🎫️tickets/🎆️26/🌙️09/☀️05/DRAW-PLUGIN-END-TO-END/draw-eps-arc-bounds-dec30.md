@@ -1,0 +1,7 @@
+# EPS extent and hard-mask bounds for corrected arcs
+
+The raster extent and hard-mask overlap scans bounded arcs using authored radii without the start point. A (0.01, 0.1) ellipse connecting points 60 units apart expands to (30, 300). After transformation its arc crosses the viewport even though its endpoints and old estimated bounds lie below it. An effect scope was consequently omitted. Separately, an even-odd mask arc overlapped a rectangular mask while their old bounds appeared disjoint; combining them into a single hard clip could cancel the overlap.
+
+Both EPS writers use PaintPathCursor for extent planning, raster input collection and hard-mask scans, resetting it for each independent node. Images use transformed corner bounds. Incremental scans remain one segment per turn.
+
+The shared effect and overlapping-mask fixtures were red before the change: runs 20261230T170009813Z-18718-pdwidg and 20261230T170044254Z-34328-npxfcy each found zero rasterised scopes where one was required. Afterward the complete TypeScript EPS suite passed 26 tests and 515 assertions in 20261230T170136200Z-59196-610h1g, including comparisons with Sharp-rendered independent SVG and the raster-scene reference. Native shared-fixture run 20261230T165820230Z-69911-al0b72 timed out and was cancelled (exit 130) while waiting for host capacity. Nested effect extent propagation is a separate issue and is not changed here.

@@ -7,7 +7,7 @@ import { Slices } from "../../../⏱️slices/🟦️.ts";
 import cases from "./cases.json";
 import schema from "./cases.schema.json";
 
-const torus = { frame: { origin: [0,0,0], x: [1,0,0], y: [0,1,0], z: [0,0,1] }, major: 2, minor: 1 } as const;
+const torus = { frame: { origin: [0,0,0], x: [1,0,0], y: [0,1,0], z: [0,0,1] }, major: 2, minor: 1 } satisfies Parameters<typeof sectionTorus>[3];
 const camera = new THREE.OrthographicCamera(-4,4,4,-4,0.1,100); camera.position.z=10; camera.lookAt(0,0,0); camera.updateMatrixWorld(true); camera.updateProjectionMatrix();
 const projection = camera.projectionMatrix.clone().multiply(camera.matrixWorldInverse);
 

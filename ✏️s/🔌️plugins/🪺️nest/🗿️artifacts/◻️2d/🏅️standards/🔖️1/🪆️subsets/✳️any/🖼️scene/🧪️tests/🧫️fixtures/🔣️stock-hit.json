@@ -1,0 +1,125 @@
+{
+  "outline": [
+    [
+      0,
+      0
+    ],
+    [
+      20,
+      0
+    ],
+    [
+      0,
+      20
+    ]
+  ],
+  "hole": [
+    [
+      2,
+      2
+    ],
+    [
+      4,
+      2
+    ],
+    [
+      4,
+      4
+    ],
+    [
+      2,
+      4
+    ]
+  ],
+  "copyOffset": [25, 15],
+  "copyPose": { "x": 8, "y": 17, "angle": 37, "mirrored": true },
+  "cases": [
+    {
+      "point": [
+        10,
+        4
+      ],
+      "hit": true
+    },
+    {
+      "point": [
+        3,
+        3
+      ],
+      "hit": false
+    },
+    {
+      "point": [
+        15,
+        15
+      ],
+      "hit": false
+    },
+    {
+      "point": [
+        24,
+        5
+      ],
+      "hit": false
+    }
+  ],
+  "previewCases": [
+    {
+      "copy": 0,
+      "stockCopy": 0,
+      "x": 90
+    },
+    {
+      "copy": 1,
+      "stockCopy": 0,
+      "x": 70
+    },
+    {
+      "copy": 1,
+      "stockCopy": 5,
+      "x": 75
+    },
+    {
+      "copy": 2,
+      "stockCopy": 0,
+      "x": 80
+    }
+  ],
+  "keptPoses": [
+    [
+      0,
+      10
+    ],
+    [
+      1,
+      70
+    ]
+  ],
+  "largeInventory": {
+    "quantity": 1000000000,
+    "expectedUnplaced": 1000000000
+  },
+  "headingCases": [
+    {
+      "local": [
+        0,
+        30
+      ],
+      "hit": true
+    },
+    {
+      "local": [
+        20,
+        30
+      ],
+      "hit": false
+    },
+    {
+      "local": [
+        0,
+        20
+      ],
+      "hit": false
+    }
+  ]
+}

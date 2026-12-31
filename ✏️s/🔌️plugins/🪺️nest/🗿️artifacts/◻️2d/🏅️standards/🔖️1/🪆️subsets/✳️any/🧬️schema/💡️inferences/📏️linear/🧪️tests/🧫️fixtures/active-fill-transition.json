@@ -1,0 +1,45 @@
+{
+  "oldLength": 12,
+  "newLength": 20,
+  "sizes": [
+    4,
+    10,
+    4
+  ],
+  "currentDistances": [
+    2,
+    6
+  ],
+  "filledDistances": [
+    2,
+    13,
+    6
+  ],
+  "processedBeforeRestart": 1,
+  "previewCopies": [
+    [
+      0,
+      2
+    ],
+    [
+      0,
+      2
+    ],
+    [
+      0,
+      1,
+      2
+    ],
+    [
+      0,
+      1,
+      2
+    ]
+  ],
+  "examinedRows": [
+    2,
+    3,
+    4,
+    5
+  ]
+}

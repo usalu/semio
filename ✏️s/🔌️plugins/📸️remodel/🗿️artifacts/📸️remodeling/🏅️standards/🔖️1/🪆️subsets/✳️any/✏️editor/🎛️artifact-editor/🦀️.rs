@@ -33,7 +33,7 @@ impl RemodelingRetainedProofs {
         contract: remodeling_retained_contract(),
         tools: [
             "importFramePayload", "importVideoFramePayload", "importVideoDone", "importVideoBytesPayload",
-            "addStream", "removeStream", "setStreamSync",
+            "addStream", "removeStream", "togglePhoto", "removePhoto", "setStreamSync",
             "editCalibration", "calibrateCameras", "addGcp", "removeGcp", "placeGcpObservation",
             "setIngestParams", "setFeatureParams", "setMatchParams", "setSfmParams", "setDenseParams", "setMeshParams", "setMotionParams", "setGeoParams",
             "resetPlaceholderMesh", "clearSparse", "clearDense", "clearMeshResult", "clearTracks", "clearGeoProducts", "clearResult",
@@ -41,7 +41,7 @@ impl RemodelingRetainedProofs {
             "setActiveExample", "importAbort", "playFrames", "applyPreset", "setMeshEdit", "setInspection", "faceSelection", "worldPointerDown", "worldPointerMove", "worldPointerUp",
             "setDisplayMode", "worldPick", "previousCamera", "nextCamera", "viewCamera",
             "alignTool", "worldToolPick", "alignScale", "alignUnit", "alignGround", "resetPlacement", "setPlacement", "proposeRegion", "clearRegion", "setRegion", "relocateTargetVolume",
-            "importModel", "importModelFile", "exportModel"
+            "importModel", "importModelFile", "exportModel", "setExportOption", "setCameraPosition", "setCameraPoseMode"
         ]
     }
 }
@@ -62,7 +62,24 @@ impl RemodelingMeshFileProofs {
     }
 }
 
+struct GalleryPreviewProofs;
+impl GalleryPreviewProofs {
+    semio_plugin::bounded_first_step_tool_proofs! {
+        owner: EditorApp<RemodelingPlayApp>,
+        owner_file: "✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs",
+        controller: "s.remodel.remodeling@1/*#editor",
+        artifact_schema: "remodeling.scene",
+        factory: "GalleryPreviewFactory",
+        factory_type: gallery_preview::GalleryPreviewFactory,
+        contract: gallery_preview::contract(),
+        tools: ["prepareGalleryPreview"]
+    }
+}
+
 impl ArtifactEditor for RemodelingPlayApp {
+    fn build_instance_operation_owner() -> Box<dyn semio_plugin::ArtifactInstanceOperationOwner> {
+        Box::new(semio_s_artifact_remodel_remodeling_thumbnail_staging::standards::v1::subsets::any::io::frames_cache::ModelPreviewCache::new())
+    }
     /// 📢️ The localized notices of this editor's user-reachable refusals (design §20.12).
     fn fault_notices() -> &'static [(&'static str, LocalizedLabel)] {
         use semio_ui_locale::LocalizedLabel;
@@ -200,6 +217,7 @@ impl ArtifactEditor for RemodelingPlayApp {
     fn bounded_first_step_tool_proofs() -> Vec<semio_plugin::ArtifactBoundedFirstStepProof> {
         let mut proofs = RemodelingRetainedProofs::bounded_first_step_tool_proofs();
         proofs.extend(RemodelingMeshFileProofs::bounded_first_step_tool_proofs());
+        proofs.extend(GalleryPreviewProofs::bounded_first_step_tool_proofs());
         proofs
     }
 
@@ -228,6 +246,10 @@ impl ArtifactEditor for RemodelingPlayApp {
             let cursor = transient.snapshot;
             config.frame_cursor = capture::windows::frames::followed(&config.frame_cursor, cursor.stream_id.as_deref(), cursor.frame_index);
             *shown = capture::windows::frames::window_measures(doc.snapshot, &config, remodeling_labels(view_state));
+            shown.extend(capture::windows::frames::camera_position_measure(doc.snapshot, &config, view_state.locale));
+        }
+        if let Some(shown) = measures.get_mut(model::windows::model::REMODELING_PLAY_WINDOW_MAIN) {
+            shown.extend(model::windows::model::camera_position_measure(doc.snapshot, transient.snapshot, view_state.locale));
         }
         measures
     }
@@ -274,6 +296,7 @@ impl ArtifactEditor for RemodelingPlayApp {
     fn register_tool_job_factories(registry: &mut ArtifactToolFactoryRegistry<'_, EditorApp<Self>>) -> Result<(), Fault> {
         let controller = registry.controller_id().to_string();
         registry.register(RemodelingRetainedCommandJobFactory::new(&controller))?;
+        registry.register(gallery_preview::GalleryPreviewFactory::new(&controller))?;
         registry.register(RemodelingMeshFileJobFactory::new(&controller))?;
         registry.register(mesh_export::MeshExportFactory::<EditorApp<Self>>::new(&controller))?;
         registry.register(semio_plugin::native_snapshot_export::NativeSnapshotPackExportFactory::<EditorApp<Self>>::new(&controller))
@@ -289,6 +312,9 @@ impl ArtifactEditor for RemodelingPlayApp {
 
     fn build_tool_job(request: &mut Option<ArtifactOwnedToolJobRequest<EditorApp<Self>>>, output: &mut Option<semio_plugin::ErasedToolJob>, _construction:&mut semio_plugin::__job::OriginalConstructionAdmission,cx: &mut semio_plugin::__job::StepContext<'_>) -> Result<bool, semio_plugin::__job::OriginalTurnFailure> {
         let original = request.as_ref().ok_or_else(|| semio_plugin::__value::ValueError::literal(semio_plugin::__value::ValueRefusalKind::InvariantViolated, "original retained producer request is absent"))?;
+        if original.tool_id == PREPARE_GALLERY_PREVIEW {
+            return semio_plugin::retained_command::producer::admit_retained_tool_producer(request, output, cx, RemodelingCommand::command_id, 8192, 1, false, |_| gallery_preview::PhotoPreviewWork::new());
+        }
         if original.tool_id == file_work::TOOL_ID {
             if original.command.command_id() != file_work::TOOL_ID {
                 return Err(semio_plugin::__value::ValueError::literal(semio_plugin::__value::ValueRefusalKind::InvariantViolated, "Remodeling command does not match its exact registered tool").into());
@@ -433,12 +459,23 @@ impl ArtifactEditor for RemodelingPlayApp {
         Ok(emit)
     }
 
+    /// 📣️ Announces an ended reconstruction run once, to whoever looked away.
+    fn pending_effects(owner: &semio_plugin::ArtifactInstanceOperationOwnerHandle, doc: &semio_plugin::ArtifactPendingView<'_, RemodelingSnapshot>, cfg: &ConfigView<'_, NoConfig>, view: Option<&semio_plugin::ViewModel>) -> Vec<semio_plugin::Effect> {
+        let mut effects = gallery_preview_schedule::pending_effects(owner, doc, cfg, view);
+        effects.extend(model_preview_schedule::pending_effects(owner, doc, cfg, view));
+        if let (Some(view), Some(run)) = (view, doc.tool_run().filter(|run| run.tool_id == model::tools::reconstruction::TOOL_ID)) {
+            effects.extend(semio_s_artifact_remodel_remodeling_session::editor::remodeling::reconstruction_session::announce_run_end(run.identity.id, run.state, remodeling_labels(view)).map(|message| semio_plugin::Effect::Notify { message }));
+        }
+        effects
+    }
+
     fn render(body_key: &str, doc: &ArtifactView<'_, RemodelingSnapshot>, cfg: &ConfigView<'_, NoConfig>, view_state: &semio_plugin::ViewModel) -> semio_plugin::UiAssemblyResult<semio_plugin::ComponentTree> {
-        remodeling_render_body(body_key, doc, cfg, view_state, &transient::RemodelingTransient::default(), None)
+        let no_preview = |_: &str| -> Option<&[u8]> { None };
+        remodeling_render_body(body_key, doc, cfg, view_state, &transient::RemodelingTransient::default(), None, None, Some(&no_preview))
     }
 
     fn render_with_request_context(
-        _owner: &semio_plugin::ArtifactInstanceOperationOwnerHandle,
+        owner: &semio_plugin::ArtifactInstanceOperationOwnerHandle,
         body_key: &str,
         doc: &ArtifactView<'_, RemodelingSnapshot>,
         cfg: &ConfigView<'_, NoConfig>,
@@ -448,13 +485,54 @@ impl ArtifactEditor for RemodelingPlayApp {
         _cx: &mut semio_framework_job::StepContext<'_>,
     ) -> semio_plugin::OriginalRenderResult<semio_plugin::ComponentTree> {
         let faces = face_commands::face_utility(view_state);
-        let rendered = remodeling_render_body(body_key, doc, cfg, view_state, transient.snapshot, faces);
+        let measuring = face_commands::armed_utility(view_state) == Some(model::windows::model::MEASURE_TOOL) && transient.snapshot.align_tool.is_none();
+        let measured = measuring.then(|| transient::RemodelingTransient { align_tool: Some(model::windows::model::MEASURE_TOOL.into()), ..transient.snapshot.clone() });
+        if body_key == capture::windows::frames::REMODELING_PLAY_BODY_FRAMES {
+            if let Some(operation) = doc.render_operation() {
+                if let Some(rendered) = owner.inspect_original::<semio_s_artifact_remodel_remodeling_thumbnail_staging::standards::v1::subsets::any::io::frames_cache::ModelPreviewCache, _>(|cache| {
+                    let preview = |asset: &str| {
+                        let source = &doc.snapshot.assets.get(asset)?.child_id;
+                        let png = cache.lookup(operation.generation.0, source)?;
+                        Some(format!("data:image/png;base64,{}", base64_codec::base64_standard_encode(png)))
+                    };
+                    remodeling_render_body(body_key, doc, cfg, view_state, measured.as_ref().unwrap_or(transient.snapshot), faces, Some(&preview), None)
+                })? { return rendered.map(Some).map_err(Into::into); }
+            }
+        }
+        if body_key == model::windows::model::REMODELING_PLAY_BODY_MAIN {
+            if let (Some(operation), Some(window)) = (doc.render_operation(), cfg.window.filter(|window| window.get::<model::windows::model::config::RemodelingModelWindowConfigOwner>().is_some() && view_state.window_id.as_deref().or(view_state.focused_window_id.as_deref()) == Some(window.window_id()))) {
+                use semio_s_artifact_remodel_remodeling_thumbnail_staging::standards::v1::subsets::any::io::frames_cache::{ModelPreviewCache, PreviewDocumentStamp};
+                let cursor = measured.as_ref().unwrap_or(transient.snapshot);
+                let selected = model::windows::model::selected_camera(doc.snapshot, cursor).unwrap_or_default();
+                let stamp = PreviewDocumentStamp { generation: operation.generation.0, revision: operation.canonical_base_revision, provisional: doc.provisional_generation() };
+                let (bytes, work) = ModelPreviewCache::model_selection_cost(window.window_id(), &selected);
+                if !_cx.charge_work_units(work) || !_cx.charge_retained_item(bytes, 0, 0)? { return Ok(None); }
+                if owner.with_original_mut::<ModelPreviewCache, _>(|cache| {
+                    cache.observe_model_selection(stamp, window.window_id(), window.revision(), &selected);
+                    Ok(())
+                })?.is_none() { return Ok(None); }
+                if let Some(rendered) = owner.inspect_original::<ModelPreviewCache, _>(|cache| {
+                    let preview = |source: &str| cache.lookup(operation.generation.0, source);
+                    remodeling_render_body(body_key, doc, cfg, view_state, cursor, faces, None, Some(&preview))
+                })? { return rendered.map(Some).map_err(Into::into); }
+            }
+        }
+        let no_preview = |_: &str| -> Option<&[u8]> { None };
+        let rendered = remodeling_render_body(body_key, doc, cfg, view_state, measured.as_ref().unwrap_or(transient.snapshot), faces, None, Some(&no_preview));
         rendered.map(Some).map_err(Into::into)
     }
 
     /// 👁️ Dynamic per-render window measures — the Model window's layer toggles must reflect the LIVE
     /// config, so they are supplied here rather than frozen into the manifest.
     fn retained_typed_window_config_target<'a>(verb: &str, command: &'a Self::Command, view: Option<&'a semio_plugin::ViewModel>) -> Result<Option<(&'a str, &'static str)>, semio_plugin::Fault> {
+        if let RemodelingCommand::PrepareGalleryPreview(payload) = command {
+            let kind = view.and_then(|view| view.window_instances.iter().find(|window| window.id == payload.window_id)).map(|window| window.window_kind_id.as_str());
+            return Ok(match kind {
+                Some(model::windows::model::REMODELING_PLAY_WINDOW_MAIN) => Some((&payload.window_id, model::windows::model::REMODELING_PLAY_WINDOW_MAIN)),
+                Some(capture::windows::frames::REMODELING_PLAY_WINDOW_FRAMES) | None => Some((&payload.window_id, capture::windows::frames::REMODELING_PLAY_WINDOW_FRAMES)),
+                _ => None,
+            });
+        }
         if let RemodelingCommand::PlayFrames(play) = command {
             if let Some(window_id) = play.window_id.as_deref() {
                 return Ok(Some((window_id, capture::windows::frames::REMODELING_PLAY_WINDOW_FRAMES)));
@@ -476,24 +554,34 @@ impl ArtifactEditor for RemodelingPlayApp {
     }
 }
 
+/// ⏯️ The run a window of this document shows: the ledger's identity and state, and the progress the run last published.
+fn shown_run<'a>(doc: &'a ArtifactView<'_, RemodelingSnapshot>) -> Option<model::windows::model::run_view::RunState<'a>> {
+    let run = doc.tool_run_poll()?;
+    Some(model::windows::model::run_view::RunState { tool_id: run.tool_id, state: run.state, progress: doc.original_tool_run().filter(|shown| shown.identity == run.identity).map(|shown| shown.progress), ending: semio_s_artifact_remodel_remodeling_session::editor::remodeling::reconstruction_session::run_ending(run.identity.id) })
+}
+
 /// 🖼️ One window or panel body over the document, the window's config and the time cursor.
-fn remodeling_render_body(body_key: &str, doc: &ArtifactView<'_, RemodelingSnapshot>, cfg: &ConfigView<'_, NoConfig>, view_state: &semio_plugin::ViewModel, cursor: &transient::RemodelingTransient, faces: Option<bool>) -> semio_plugin::UiAssemblyResult<semio_plugin::ComponentTree> {
+fn remodeling_render_body<'a>(body_key: &str, doc: &ArtifactView<'_, RemodelingSnapshot>, cfg: &ConfigView<'_, NoConfig>, view_state: &semio_plugin::ViewModel, cursor: &transient::RemodelingTransient, faces: Option<bool>, prepared: Option<&dyn Fn(&str) -> Option<String>>, model_prepared: Option<&dyn Fn(&str) -> Option<&'a [u8]>>) -> semio_plugin::UiAssemblyResult<semio_plugin::ComponentTree> {
         let scene = doc.snapshot;
         let labels = remodeling_labels(view_state);
         let built = match body_key {
-            model::windows::model::REMODELING_PLAY_BODY_MAIN => model::windows::model::render_picking_faces(scene, &model::windows::model::config::current(cfg), cursor, view_state.locale, semio_plugin::WindowResourceRequests::scene(view_state, body_key).as_ref(), faces),
+            model::windows::model::REMODELING_PLAY_BODY_MAIN => {
+                let mut config = model::windows::model::config::current(cfg);
+                if doc.open_transaction_tool() == Some(model::tools::mesh_edit::TOOL_ID) { config.view.representation = "reconstruction".into(); }
+                model::windows::model::render_picking_faces_with_previews(scene, &config, cursor, view_state.locale, semio_plugin::WindowResourceRequests::scene(view_state, body_key).as_ref(), faces, shown_run(doc), doc.open_transaction_tool() == Some(import_video_frame_payload::REMODELING_IMPORT_TOOL_ID), model_prepared)
+            },
             capture::windows::frames::REMODELING_PLAY_BODY_FRAMES => capture::windows::frames::render_inspected(scene, &{
                 let mut shown = capture::windows::frames::config::current(cfg);
                 shown.frame_cursor = capture::windows::frames::followed(&shown.frame_cursor, cursor.stream_id.as_deref(), cursor.frame_index);
                 shown
-            }, view_state.window_id.as_deref().is_some_and(|window| cursor.playing_window.as_deref() == Some(window)), cursor, view_state.locale, labels),
+            }, view_state.window_id.as_deref().is_some_and(|window| cursor.playing_window.as_deref() == Some(window)), cursor, view_state.locale, labels, semio_plugin::WindowResourceRequests::scene(view_state, body_key).as_ref(), prepared, shown_run(doc), doc.open_transaction_tool() == Some(import_video_frame_payload::REMODELING_IMPORT_TOOL_ID), doc.open_transaction_tool().is_some()),
             analyze::windows::report::REMODELING_PLAY_BODY_REPORT => analyze::windows::report::render(scene, &analyze::windows::report::config::current(cfg), cursor, labels, view_state.locale),
             media::REMODELING_PLAY_BODY_MEDIA => media::render(scene, labels, &semio_plugin::TreeWindows::for_body(view_state, media::REMODELING_PLAY_BODY_MEDIA)),
             document::REMODELING_PLAY_BODY_ARTIFACT => document::render(scene, labels, &semio_plugin::TreeWindows::for_body(view_state, document::REMODELING_PLAY_BODY_ARTIFACT)),
             results::REMODELING_PLAY_BODY_RESULTS => results::render(scene, labels, &semio_plugin::TreeWindows::for_body(view_state, results::REMODELING_PLAY_BODY_RESULTS)),
             align_panel::REMODELING_PLAY_BODY_ALIGN => align_panel::render(scene, cursor, view_state.locale),
             mesh_panel::REMODELING_PLAY_BODY_MESH => mesh_panel::render(scene, &model::windows::model::config::current(cfg).mesh_edit, view_state.locale),
-            export_panel::REMODELING_PLAY_BODY_EXPORT => export_panel::render(scene, doc.operations(), view_state.locale),
+            export_panel::REMODELING_PLAY_BODY_EXPORT => export_panel::render(scene, cursor, doc.operations(), view_state.locale),
             parameters::REMODELING_PLAY_BODY_PARAMETERS => parameters::render(scene, view_state.locale, &semio_plugin::TreeWindows::for_body(view_state, parameters::REMODELING_PLAY_BODY_PARAMETERS)),
             calibration_panel::REMODELING_PLAY_BODY_CALIBRATION => calibration_panel::render(scene, labels, &semio_plugin::TreeWindows::for_body(view_state, calibration_panel::REMODELING_PLAY_BODY_CALIBRATION)),
             tracks::REMODELING_PLAY_BODY_TRACKS => tracks::render(scene, labels, &semio_plugin::TreeWindows::for_body(view_state, tracks::REMODELING_PLAY_BODY_TRACKS)),

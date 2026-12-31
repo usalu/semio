@@ -12,8 +12,15 @@ import{nativeImageRootV1,nativeImageAttachedV1}from"../../🌐️platform/📋�
 import{nativeImageBackingAllocatedBytesV1,nativeImageBackingPhysicalBytesV1}from"../../🪶️extent/🟦️.ts";
 import{readNativeImageRetirementFileV1}from"../../📄️retirement-file/🟦️.ts";
 import{readNativeImagePublicationRequestV1}from"../🟦️.ts";
+import{observeNativeDirectoryStateV1,readNativeDirectoryAnchorFileV1}from"../../📁️directory/🟦️.ts";
 import type{NativeImagePublicationOptionsV1}from"../🎛️owner/🟦️.ts";
 type ObservationOptions=Pick<NativeImagePublicationOptionsV1,"directory"|"maximumPhysicalBytes">;
+
+/** 🪪️ A held directory may remap its device only when its published placeholder still identifies the attached original. */
+function directoryPublicationRemapV1(directory:string,receipt:any,bindMounted:boolean):boolean{
+ if(!bindMounted||nativeStorageBackendOfDirectoryV1(directory).id!=="directory-partition")return false;
+ try{const anchor=readNativeDirectoryAnchorFileV1(directory),published=receipt.mountDirectory,held=anchor.underlying;return String(receipt.dev)===held.dev&&published?.dev===held.dev&&published?.ino===held.ino&&published?.mode===held.mode&&receipt.filesystemBytes===anchor.filesystemBytes&&receipt.maximumPhysicalBytes===anchor.maximumPhysicalBytes&&observeNativeDirectoryStateV1(directory)==="attached";}catch{return false;}
+}
 
 function readObservedNativeImagePublicationV1(options:ObservationOptions,check:()=>void,bindMounted:boolean){
  check();
@@ -24,10 +31,11 @@ function readObservedNativeImagePublicationV1(options:ObservationOptions,check:(
  const record=readNativeImageRetirementFileV1(receiptPath,4096);check();
  const mountedBackend=nativeStorageMountedAtV1(options.directory);
  const receipt=JSON.parse(record.bytes.toString()),asif=mountedBackend&&receipt.format==="asif",identity=asif?captureNativeBackingIdentityV1(image):undefined,allocated=(asif?nativeImageBackingPhysicalBytesV1(backing):nativeImageBackingAllocatedBytesV1(backing));
+ const remapped=String(receipt.dev)!==String(backing.dev)&&directoryPublicationRemapV1(options.directory,receipt,bindMounted);
  if(nativeStoragePublicationReceiptViolationsV1(options.directory,receipt).length||
   !directory.isDirectory()||directory.isSymbolicLink()||!root.isDirectory()||root.isSymbolicLink()||
   !backing.isFile()||backing.isSymbolicLink()||backing.nlink!==1n||backing.dev!==directory.dev||
-  (!(mountedBackend&&bindMounted)&&String(receipt.dev)!==String(backing.dev))||
+  (!(mountedBackend&&bindMounted)&&String(receipt.dev)!==String(backing.dev)&&!remapped)||
   String(receipt.ino)!==String(backing.ino)||(!asif&&BigInt(receipt.size)!==backing.size)||(asif&&(identity?.format!=="asif"||identity.dev!==String(backing.dev)||identity.ino!==String(backing.ino)))||backing.size<1n||
   allocated<1n||(!asif&&backing.size>BigInt(options.maximumPhysicalBytes))||allocated>BigInt(options.maximumPhysicalBytes))
   throw refuseNativeBuildV1("invalid","storage.exact-bounded-current-published-backing-required");
@@ -44,7 +52,7 @@ function readObservedNativeImagePublicationV1(options:ObservationOptions,check:(
   if(afterDirectory.dev!==directory.dev||afterDirectory.ino!==directory.ino||afterBacking.dev!==backing.dev||
    afterBacking.ino!==backing.ino||afterBacking.nlink!==1n||
    (asif?!sameNativeBackingIdentityV1(identity!,captureNativeBackingIdentityV1(image))||nativeImageBackingPhysicalBytesV1(afterBacking)>BigInt(options.maximumPhysicalBytes):afterBacking.size!==backing.size||nativeImageBackingAllocatedBytesV1(afterBacking)!==allocated)||afterRoot.dev!==root.dev||afterRoot.ino!==root.ino||
-   afterRecord.stamp!==record.stamp||!afterRecord.bytes.equals(record.bytes))
+   afterRecord.stamp!==record.stamp||!afterRecord.bytes.equals(record.bytes)||(remapped&&!directoryPublicationRemapV1(options.directory,receipt,bindMounted)))
    throw refuseNativeBuildV1("failed","storage.observed-publication-facts-changed-under-custody");
   check();
  };

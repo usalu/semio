@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "trees": [
+    "tree-a",
+    "tree-b"
+  ],
+  "files": [
+    "storage-worker.js",
+    "release.json",
+    "404.html",
+    "index.html"
+  ],
+  "points": [
+    "tree-a",
+    "tree-b",
+    "storage-worker.js",
+    "release.json",
+    "404.html",
+    "index.html"
+  ],
+  "edges": [
+    "before",
+    "after"
+  ]
+}

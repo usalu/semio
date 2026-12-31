@@ -18,6 +18,9 @@ const compare = (left: Key, right: Key): number => {
     }
     return left.length - right.length;
   }
+  if (Array.isArray(left)) return 1;
+  if (Array.isArray(right)) return -1;
+  if (typeof left !== typeof right) return typeof left === "number" ? -1 : 1;
   return left < right ? -1 : left > right ? 1 : 0;
 };
 const footprint = (tables: Map<string, Table>): number =>
@@ -125,12 +128,16 @@ export class IndexedDbDouble {
       return pending;
     };
 
-    const cursor = (entries: () => { key: Key; primaryKey: string | number }[]) => {
+    const cursor = (entries: () => { key: Key; primaryKey: string | number }[], direction = "next") => {
       const pending: Value = {};
       let found: { key: Key; primaryKey: string | number }[] | undefined, at = 0;
-      const advance = () => {
+      const advance = (target?: Key) => {
         jobs.push(() => {
           found ??= entries();
+          if (target !== undefined) {
+            const order = direction === "prev" ? -1 : 1;
+            while (at < found.length && compare(found[at]!.key, target) * order < 0) at++;
+          }
           const entry = found[at++];
           pending.result = entry ? { ...entry, continue: advance } : null;
           (pending.onsuccess as () => void)?.();
@@ -150,7 +157,10 @@ export class IndexedDbDouble {
         if (mode !== "readwrite") throw new DOMException("readonly", "ReadOnlyError");
       };
       return {
-        get: (key: string) => request(() => structuredClone(table().rows.get(key))),
+        get: (key: string | number) => request(() => structuredClone(table().rows.get(key))),
+        openKeyCursor: (_range: null, direction = "next") => cursor(() => [...table().rows.keys()]
+          .sort((left, right) => compare(left, right) * (direction === "prev" ? -1 : 1))
+          .map(key => ({ key, primaryKey: key })), direction),
         put: (value: Value) => {
           writable();
           const copy = structuredClone(value);
@@ -177,7 +187,12 @@ export class IndexedDbDouble {
             return [...table().rows.entries()]
               .flatMap(([primaryKey, row]) => {
                 const key = Array.isArray(keyPath) ? keyPath.map(path => row[path] as number) : (row[keyPath] as Key);
-                return multiEntry ? (key as string[]).map(part => ({ key: part as Key, primaryKey })) : [{ key, primaryKey }];
+                const valid = (part: unknown): part is string | number => typeof part === "string" || typeof part === "number";
+                if (Array.isArray(key)) {
+                  if (multiEntry) return key.filter(valid).map(part => ({ key: part, primaryKey }));
+                  return key.every(valid) ? [{ key, primaryKey }] : [];
+                }
+                return valid(key) ? [{ key, primaryKey }] : [];
               })
               .sort((left, right) => compare(left.key, right.key) || compare(left.primaryKey, right.primaryKey));
           };

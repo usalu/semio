@@ -1,0 +1,5 @@
+# Checkout retention check
+
+At 07:08–07:09 UTC the repository checkout owner `pruneCheckoutSnapshotsV1` was called with `dryRun: true`, normal retention and free-space policy, and a 30-minute quiet window. The active checkout base was `/Users/ueli/.l/3f08/c`. The plan named no candidates and reported all three observed generations young. Repeating with `/Volumes/SemioBuild/state` as the retired-state root produced the same result. This advisory does not claim unique physical bytes and must be repeated with current holds if circumstances change.
+
+The exact managed unit-cache plans returned eligible for this ticket's old component lanes `pcd16a9`, `pe416cd`, and `p5b7b89`; existing lane-size receipts put these under 1.1 KiB each, not material space. The descriptor lane `q548805` became unavailable after its separately owned retirement. No peer or active lane was collected. The inspected sources and receipts establish no further safe several-GiB candidate. No cleanup or process signals were performed in this check.

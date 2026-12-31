@@ -1,0 +1,26 @@
+{
+  "schema": "semio.bim.source-layer-review/v1",
+  "changes": [
+    {
+      "stage": "guest",
+      "path": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📄️export-sheets/🧪️tests/🔬️unit/🦀️.rs",
+      "before": "276f81b2869777199e226c073548fc48d77198b5ba552143485c31e314178109",
+      "after": "786e55fe51b952364898b890f95a3543992e7bf7b21b6cf5abf53da8d36f7f08",
+      "source": "object"
+    },
+    {
+      "stage": "guest",
+      "path": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📄️export-sheets/🧪️tests/🔬️unit/🧫️dxf-cancel.json",
+      "before": null,
+      "after": "529004663b09dbcc31c3439add1fc57155a00e748236b18354458a42db69885f",
+      "source": "object"
+    },
+    {
+      "stage": "host",
+      "path": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📄️export-sheets/🧪️tests/🔬️unit/🧫️dxf-cancel.schema.json",
+      "before": null,
+      "after": "e6c77bb3708303ada8d2a3bcfa1e3e245ce7301358c2da33bda052cb0ff085d4",
+      "source": "object"
+    }
+  ]
+}

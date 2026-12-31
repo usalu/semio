@@ -41,13 +41,52 @@ where
     Op: protocol::ColdMutation<RewritingSnapshot, ReferenceDiff = RewritingDiff> + From<RemoveParameterBinding> + From<crate::standards::v1::subsets::any::schema::mutations::change_parameter_binding::ChangeParameterBinding>,
 {
     fn diff(&self, base: &RewritingSnapshot) -> protocol::MutationOutcome<RewritingDiff> {
-        super::diff::diff(self, base)
+        diff::diff(self, base)
     }
     fn inverse(&self, base: &RewritingSnapshot) -> Result<Vec<Op>, semio_framework_value::ValueError> {
     Ok({
-        super::inverse::inverse(self, base)?
+        inverse::inverse(self, base)?
     
     })
 }
 }
 //#endregion 🔖️Mutation
+
+pub mod diff {
+    //! 🔺️ Sparse diff builder for `RemoveParameterBinding` — `None` signals a clear.
+    use crate::standards::v1::subsets::any::schema::diff::RewritingDiff;
+    use crate::standards::v1::subsets::any::schema::snapshot::RewritingSnapshot;
+    use replication::MapDelta;
+
+    //#region 🔖️Diff
+    pub fn diff(payload: &super::RemoveParameterBinding, base: &RewritingSnapshot) -> protocol::MutationOutcome<RewritingDiff> {
+        if !base.parameter_bindings.contains_key(&payload.key) {
+            return protocol::MutationOutcome::empty().warning("mutation.no-op", format!("Parameter binding \"{}\" is already absent.", payload.key));
+        }
+        let bindings = MapDelta::remove(payload.key.clone());
+        protocol::MutationOutcome::new(RewritingDiff { parameter_bindings: Some(bindings), ..Default::default() })
+    }
+    //#endregion 🔖️Diff
+
+}
+
+pub mod inverse {
+    //! ↩️ Inverse for `RemoveParameterBinding` — the OLD value looked up from BASE, restored via
+    //! `change-parameter-binding`. Missing key ⇒ `Vec::new()`.
+    use crate::standards::v1::subsets::any::schema::mutations::change_parameter_binding::change_parameter_binding;
+
+    use crate::standards::v1::subsets::any::schema::snapshot::RewritingSnapshot;
+
+    //#region 🔖️Inverse
+    pub fn inverse<Op>(payload: &super::RemoveParameterBinding, base: &RewritingSnapshot) -> Result<Vec<Op>, semio_framework_value::ValueError>
+    where
+        Op: From<crate::standards::v1::subsets::any::schema::mutations::change_parameter_binding::ChangeParameterBinding>,
+    {
+        Ok((|| {
+        base.parameter_bindings.get(&payload.key).map(|old| vec![change_parameter_binding(payload.key.clone(), old.clone())]).unwrap_or_default()
+
+        })())
+    }
+    //#endregion 🔖️Inverse
+
+}

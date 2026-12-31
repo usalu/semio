@@ -1,10 +1,10 @@
 /** 🗂️ Checks a packed CAD release through its public browser save and reopen lifecycle. */
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { createReadStream } from "node:fs";
 import { lstat, readFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { serveStaticSite } from "../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🚚️distribution/🌐️static-site/🗄️host/🟦️.ts";
+import { verifyPackedCadCore } from "./production/cad-packed-core.mjs";
 import { close, session, shape } from "./production/checks-lib.mjs";
 
 const [stage, release, ...flags] = process.argv.slice(2);
@@ -21,9 +21,10 @@ const manifestBytes = await readFile(join(stage, "semio-site.json"));
 const manifest = JSON.parse(manifestBytes);
 assert.equal(manifest.release, release);
 assert.equal(manifest.documentStorage, "application");
-const core = manifest.files.find(file => /\/semio_hub_cad_component\.core\.wasm$/u.test(file.path));
-assert.ok(core?.parts?.length && /^[a-f0-9]{64}$/u.test(core.sha256), "The manifest does not describe the CAD runtime core");
-if (expectedCore) assert.equal(core.sha256, expectedCore, "The packed CAD core differs from the selected guest");
+const receiptBytes = await readFile(join(stage, ".static-site.json")).catch(error => {
+  if (error.code !== "ENOENT") throw error;
+});
+const core = await verifyPackedCadCore(stage, manifest, receiptBytes && JSON.parse(receiptBytes), expectedCore);
 assert.ok(manifest.entries?.length, "The manifest does not describe an application entry");
 
 const localAsset = pathname => {
@@ -35,19 +36,8 @@ const localAsset = pathname => {
 
 const assets = new Set(manifest.entries);
 for (const entry of assets) assert.ok((await lstat(localAsset(entry))).isFile(), `Missing release entry ${entry}`);
-for (const part of core.parts) {
-  const location = localAsset(part.path);
-  const stat = await lstat(location);
-  assert.ok(stat.isFile());
-  assert.equal(stat.size, part.bytes, `Wrong part length: ${part.path}`);
-  const expected = /\/([a-f0-9]{64})\.[^/]+$/u.exec(part.path)?.[1];
-  assert.ok(expected, `Part URL does not carry its digest: ${part.path}`);
-  const hash = createHash("sha256");
-  for await (const chunk of createReadStream(location)) hash.update(chunk);
-  assert.equal(hash.digest("hex"), expected, `Wrong part digest: ${part.path}`);
-  assets.add(part.path);
-}
-const staticEvidence = { release, indexSha256, manifestSha256: createHash("sha256").update(manifestBytes).digest("hex"), coreSha256: core.sha256, coreParts: core.parts.length, entries: manifest.entries.length };
+for (const payload of core.payloads) assets.add(payload.path);
+const staticEvidence = { release, indexSha256, manifestSha256: createHash("sha256").update(manifestBytes).digest("hex"), coreSha256: core.sha256, coreParts: core.payloads.length, entries: manifest.entries.length };
 console.log(JSON.stringify({ phase: "packed assets verified", ...staticEvidence }));
 
 if (!flags.includes("--static-only")) await browserSmoke();
@@ -61,7 +51,7 @@ async function browserSmoke() {
   let deadline;
   const results = { ...staticEvidence, origin, phases: [], runtime: [], network: [], navigationAborts: [] };
   const seen = new Map();
-  const partPaths = core.parts.map(part => new URL(part.path, origin).pathname);
+  const partPaths = core.payloads.map(part => new URL(part.path, origin).pathname);
   const entryPaths = manifest.entries.map(entry => new URL(entry, origin).pathname);
   const httpFailures = new Set();
   const identity = url => { const { origin: host, pathname } = new URL(url); return host === origin ? pathname : host + pathname; };
@@ -197,7 +187,7 @@ async function browserSmoke() {
     const elapsed = timestamp => Math.round(timestamp - openedAt);
     const firstPaint = await page.evaluate(() => performance.getEntriesByName("first-contentful-paint")[0]?.startTime ?? null);
     results.phases.push({ phase, seedObjects: seed.length, requiredAssets: required.size,
-      compressedCoreBytes: core.parts.reduce((sum, part) => sum + part.bytes, 0),
+      compressedCoreBytes: core.payloads.reduce((sum, part) => sum + part.bytes, 0),
       coreNetworkCompleteMs: elapsed(Math.max(...partPaths.map(path => seen.get(path)))),
       entryNetworkCompleteMs: elapsed(Math.max(...entryPaths.map(path => seen.get(path)))),
       stableSceneMs: elapsed(performance.now()), firstContentfulPaintMs: firstPaint === null ? null : Math.round(firstPaint) });

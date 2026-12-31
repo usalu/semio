@@ -1,5 +1,6 @@
 /** 🪪️ Carries a single picked file under one guest-issued loan and actor command cursor. */
-import { ACTOR_BYTE_PAGE_BYTES, createActorBytePage } from "@semio-tech/framework-actor/page";
+import { parseOriginalTextDraftV1, type SignedOriginalMediaLoan } from "@semio-tech/framework/browser-bundle/action-handoff";
+import { ACTOR_BYTE_PAGE_BYTES } from "@semio-tech/framework-actor/page";
 import { SHARD_COMMAND_MAXIMUM_PAGES, type ShardCommandIngressPage, type ShardEventEnvelope } from "@semio-tech/framework/actor/shard-client/wire";
 import { ORIGINAL_MEDIA_PAGE_BYTES, type OriginalMediaFrame, type OriginalMediaLoan } from "./original-media-sender.ts";
 
@@ -7,6 +8,7 @@ export type OriginalMediaRequest = Readonly<{
   loan: OriginalMediaLoan;
   kind: number;
   maximumFileBytes: number;
+  source?: SignedOriginalMediaLoan["source"];
 }>;
 
 export type OriginalMediaExchange = Readonly<{
@@ -57,7 +59,8 @@ export function originalMediaRequest(value: unknown, instance: number): Original
       !boundedText(loan.documentId, 256) || !exactHex(loan.baseRevision, 64)) {
     throw new Error("original-media.invalid-issued-request");
   }
-  return Object.freeze({ kind, maximumFileBytes, loan: Object.freeze({
+  const source = Object.hasOwn(request!, "source") ? parseOriginalTextDraftV1(request!.source, loan.baseRevision as string) : undefined;
+  return Object.freeze({ kind, maximumFileBytes, ...(source ? { source: Object.freeze(source) } : {}), loan: Object.freeze({
     operationId: loan.operationId, generation: loan.generation, instanceId: instance,
     documentId: loan.documentId, baseRevision: loan.baseRevision,
   }) });
@@ -97,7 +100,7 @@ export function originalMediaCrossing(
       owner, seq, kind, generation: BigInt("0x" + loan.generation), instance: loan.instanceId,
       commandIndex: 0, commandCount: 1, itemCount: 1, metadata: extent, pageIndex: frame.index, pageCount,
     },
-    bytes, page: createActorBytePage(bytes),
+    bytes,
   } };
 }
 
@@ -108,4 +111,10 @@ export function rawPageBackpressure(status: unknown, page: ShardCommandIngressPa
   if (!page || variant?.tag !== "backpressure") return false;
   const cursor = record(variant.val);
   return Object.entries(page.cursor).every(([key, value]) => cursor?.[key] === value);
+}
+
+/** 🛑️ Retires a draft request that has no bound source. */
+export async function refuseUnboundOriginalText(request: OriginalMediaRequest, exchange: OriginalMediaExchange): Promise<never> {
+  await exchange.cross({ kind: "cancel", loan: request.loan }, undefined, () => true);
+  throw new Error("original-media.draft-unavailable");
 }

@@ -38,3 +38,5 @@ semio-s-artifact-remodel-remodeling-mutations = { workspace = true }
 semio-s-artifact-remodel-remodeling-reconstruct = { workspace = true }
 semio-s-artifact-remodel-remodeling-schema = { workspace = true }
 semio-s-artifact-remodel-remodeling-video = { workspace = true }
+semio-framework = { path = "../../../../../../../../../../../../../../🧰️framework/📦️packages/🦀️rust" }
+semio-s-artifact-remodel-remodeling-write = { path = "../../../../../🚪️io/📤️export/📦️packages/🦀️rust" }

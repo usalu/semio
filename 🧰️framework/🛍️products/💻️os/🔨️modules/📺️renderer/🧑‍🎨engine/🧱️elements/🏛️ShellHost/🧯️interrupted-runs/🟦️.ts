@@ -21,7 +21,7 @@ export type InterruptedRunProgramV1 = Readonly<{ pluginId: string; appId: string
 export type InterruptedRunMarkerV1 = InterruptedRunProgramV1 & UnfinishedRunV1 & Readonly<{ session: string }>;
 
 export type InterruptedRunEventV1 =
-  | (InterruptedRunProgramV1 & Readonly<{ mutation: "observeRuns"; session: string; runs: readonly UnfinishedRunV1[] }>)
+  | (InterruptedRunProgramV1 & Readonly<{ mutation: "observeRuns"; session: string; runs: readonly UnfinishedRunV1[]; ended?: readonly string[] }>)
   | (InterruptedRunProgramV1 & Readonly<{ mutation: "dismissInterruptedRun"; label: string }>);
 
 /** 🗃️ Where the log is kept: this device's shell storage. */
@@ -35,12 +35,12 @@ export const INTERRUPTED_RUN_LOG_EVENTS_MAXIMUM = 64;
 
 const sameDocument = (left: InterruptedRunProgramV1, right: InterruptedRunProgramV1): boolean => left.pluginId === right.pluginId && left.appId === right.appId && left.documentId === right.documentId;
 
-/** 🧮️ An observation replaces everything its program instance held, and a run of the same tool observed again on the same
- * document supersedes the marker an earlier instance left. */
+/** 🧮️ An observation replaces everything its program instance held, and a run of the same tool seen again, running or
+ * ended (`ended`), supersedes the marker an earlier instance of the program left, whichever document it read. */
 export function applyInterruptedRunEventV1(markers: readonly InterruptedRunMarkerV1[], event: InterruptedRunEventV1): readonly InterruptedRunMarkerV1[] {
   if (event.mutation === "dismissInterruptedRun") return markers.filter((marker) => !(sameDocument(marker, event) && marker.label === event.label));
-  const labels = new Set(event.runs.map((run) => run.label));
-  const kept = markers.filter((marker) => marker.session !== event.session && !(sameDocument(marker, event) && labels.has(marker.label)));
+  const labels = new Set([...event.runs.map((run) => run.label), ...(event.ended ?? [])]);
+  const kept = markers.filter((marker) => marker.session !== event.session && !(marker.pluginId === event.pluginId && marker.appId === event.appId && labels.has(marker.label)));
   const observed = [...new Map(event.runs.map((run) => [run.label, run])).values()].map((run) => ({ pluginId: event.pluginId, appId: event.appId, documentId: event.documentId, label: run.label, toolId: run.toolId, session: event.session }));
   return [...kept, ...observed];
 }
@@ -53,6 +53,7 @@ function interruptedRunEventOfValueV1(value: unknown): InterruptedRunEventV1 | n
   if (!text(row.pluginId) || !text(row.appId) || !text(row.documentId)) return null;
   if (row.mutation === "dismissInterruptedRun") return text(row.label) ? (row as unknown as InterruptedRunEventV1) : null;
   if (row.mutation !== "observeRuns" || !text(row.session) || !Array.isArray(row.runs)) return null;
+  if (row.ended !== undefined && !(Array.isArray(row.ended) && row.ended.every(text))) return null;
   return row.runs.every((run: unknown) => typeof run === "object" && run !== null && text((run as Record<string, unknown>).label) && ((run as Record<string, unknown>).toolId === null || text((run as Record<string, unknown>).toolId))) ? (row as unknown as InterruptedRunEventV1) : null;
 }
 
@@ -124,13 +125,14 @@ function panelNode(group: BuiltNode, key: string): BuiltNode | undefined {
 
 /** 🪧️ What a rendered ToolRun panel says: the runs that still hold unfinalized work (their group offers Abort, so a
  * completed run awaiting Finalize counts) and the Start it offers. */
-export function toolRunPanelUnfinishedV1(body: BuiltNode): Readonly<{ labels: readonly string[]; ready: ToolRunReadyStartV1 | null }> {
+export function toolRunPanelUnfinishedV1(body: BuiltNode): Readonly<{ labels: readonly string[]; ended: readonly string[]; ready: ToolRunReadyStartV1 | null }> {
   const labels: string[] = [];
+  const ended: string[] = [];
   let ready: ToolRunReadyStartV1 | null = null;
   for (const group of body.children) {
     const label = group.accessibility.label ?? "";
     if (toolRunPanelGroupRun(group.key) !== null) {
-      if (panelNode(group, `${group.key}.${TOOL_RUN_ABORT_ACTION_ID}`) !== undefined) labels.push(label);
+      (panelNode(group, `${group.key}.${TOOL_RUN_ABORT_ACTION_ID}`) !== undefined ? labels : ended).push(label);
       continue;
     }
     const button = panelNode(group, `${group.key}.toolRunStart`);
@@ -138,6 +140,6 @@ export function toolRunPanelUnfinishedV1(body: BuiltNode): Readonly<{ labels: re
     const toolId = (binding?.args as { readonly toolId?: unknown } | null | undefined)?.toolId;
     if (button && binding && typeof toolId === "string") ready = { label, toolId, binding, disabled: button.disabled };
   }
-  return { labels, ready };
+  return { labels, ended, ready };
 }
 //#endregion 🔖️Panel

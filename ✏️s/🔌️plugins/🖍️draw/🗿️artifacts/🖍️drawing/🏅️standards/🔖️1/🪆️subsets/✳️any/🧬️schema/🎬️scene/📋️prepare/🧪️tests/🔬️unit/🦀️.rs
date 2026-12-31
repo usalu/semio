@@ -452,3 +452,22 @@ fn raster_only_preparation_borrows_the_exact_catalogue_without_visiting_roots(){
  for _ in 0..100000{if wallet.turn_effect(4096,|work,effect|cursor.advance_refining(&source,4096,work,effect,Some(RasterRefinementBudget{baseline:&wrong,additional_bytes:1_000_000,selection:None}))).is_err(){refused=true;break;}}assert!(refused);
  let(mut close,plan)=cursor.into_retirement();assert!(plan.is_none());semio_s_artifact_draw_drawing_scene::draw_scene_funded_close!(close,wallet,4096);drop(wrong);wallet.close_owned(baseline_full);wallet.close_owned(baseline);
 }
+
+#[test]
+fn authored_inactive_matte_remains_a_mask_through_vector_preparation(){
+ let fixture:Value=serde_json::from_str(include_str!("authored-inactive-matte.json")).unwrap();
+ let cases:Value=serde_json::from_str(fixture_text!("../../../../../../🧪️tests/🧫️fixtures/🎬️scene/📋️prepare/🔣️.json")).unwrap();
+ let source=cases.as_array().unwrap().iter().find(|row|row["name"]==fixture["source"]).unwrap();
+ for row in fixture["cases"].as_array().unwrap(){
+  let mut raw=source["document"].clone();
+  let group=&mut raw["layers"][0];
+  group["children"][0]["visible"]=row["visible"].clone();group["children"][0]["opacity"]=row["opacity"].clone();group["children"][0]["attributes"]["fill"]["color"]=json!([1,1,1,1]);
+  group["attributes"]["compositing"]["mask"]=if row["explicit"]==true{json!({"mode":row["mode"],"source":"mask"})}else{json!({"mode":row["mode"]})};
+  if row["explicit"]==true{group["children"].as_array_mut().unwrap().reverse();}
+  let document:DrawingSnapshot=serde_json::from_value(raw).unwrap();
+  for grant in [1,7,4096]{let mut job=DocumentVectorJob::new(&document,limits(&source["limits"]),resolution_limits()).unwrap();let mut wallet=scene_test_work();while !semio_s_artifact_draw_drawing_scene::draw_scene_funded_turn!(job,grant,wallet).done{}let(mut cleanup,plan)=job.into_retirement();semio_s_artifact_draw_drawing_scene::draw_scene_funded_close!(cleanup,wallet,grant);let plan=plan.unwrap();
+   let mask=plan.nodes.iter().find(|node|node.id=="mask").unwrap();assert_eq!(mask.groups.last().map(|group|group.id.as_str()),Some("group#mask"),"{}",row["name"]);assert_eq!(mask.visible,row["visible"].as_bool().unwrap());assert_eq!(mask.opacity,if row["mode"]=="clip"{1.0}else{row["opacity"].as_f64().unwrap()});
+   let bounds=semio_s_artifact_draw_drawing_scene::view::selection_bounds(&plan,&["content".into()]).unwrap();assert_eq!(bounds,if row["alpha"]==255{Some([0.0,0.0,1.0,1.0])}else{None},"{}",row["name"]);wallet.close_owned(plan);
+  }
+ }
+}

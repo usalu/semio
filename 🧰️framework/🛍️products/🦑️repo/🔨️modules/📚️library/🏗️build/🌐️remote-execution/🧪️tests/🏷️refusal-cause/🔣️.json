@@ -1,0 +1,227 @@
+{
+ "floorMegabytes": 2457,
+ "class": "test-file",
+ "report": {
+  "version": 1,
+  "origin": "g1-m03",
+  "platform": {
+   "key": "macos-arm64",
+   "os": "macos",
+   "arch": "arm64",
+   "toolchain": null,
+   "target": null
+  },
+  "capacity": {
+   "cores": 10,
+   "memoryMegabytes": 16384
+  },
+  "running": 0,
+  "queued": 0,
+  "pressure": "normal",
+  "freeMegabytes": 0,
+  "load": 1,
+  "headroom": false,
+  "wallMs": 0,
+  "worker": {
+   "state": "idle",
+   "concurrency": 10,
+   "running": 0,
+   "sandbox": null,
+   "confinement": null,
+   "network": null
+  },
+  "counters": {
+   "unit": {
+    "localHit": 0,
+    "remoteHit": 0,
+    "miss": 0,
+    "stored": 0
+   },
+   "offload": {
+    "out": 0,
+    "refused": 0,
+    "fellBack": 0
+   }
+  },
+  "need": {
+   "admits": true,
+   "availableMegabytes": 6000,
+   "floorMegabytes": 2457,
+   "swapOutMegabytesPerSecond": 0,
+   "warden": null,
+   "background": []
+  }
+ },
+ "accepted": [
+  {
+   "withheld": null,
+   "expected": true
+  },
+  {
+   "withheld": [
+    "disk",
+    "load"
+   ],
+   "expected": true
+  },
+  {
+   "withheld": [
+    "memory"
+   ],
+   "expected": false
+  },
+  {
+   "withheld": [],
+   "expected": false
+  }
+ ],
+ "decisions": [
+  {
+   "name": "room 0, smallest need",
+   "need": 512,
+   "available": 9000,
+   "ungrown": 0,
+   "ledger": 0,
+   "expected": "ledger"
+  },
+  {
+   "name": "room 0, smallest need, ungrown memory",
+   "need": 512,
+   "available": 9000,
+   "ungrown": 1024,
+   "ledger": 0,
+   "expected": "ledger"
+  },
+  {
+   "name": "room 0 and physically short",
+   "need": 512,
+   "available": 2800,
+   "ungrown": 0,
+   "ledger": 0,
+   "expected": "memory"
+  },
+  {
+   "name": "753 against 1408 less 1024 not yet resident",
+   "need": 753,
+   "available": 9000,
+   "ungrown": 1024,
+   "ledger": 1408,
+   "expected": "ledger"
+  },
+  {
+   "name": "753 against 1408",
+   "need": 753,
+   "available": 9000,
+   "ungrown": 0,
+   "ledger": 1408,
+   "expected": "admit"
+  },
+  {
+   "name": "753 against 1408 less 512",
+   "need": 753,
+   "available": 9000,
+   "ungrown": 512,
+   "ledger": 1408,
+   "expected": "admit"
+  }
+ ],
+ "why": [
+  {
+   "withheld": [
+    "disk",
+    "load"
+   ],
+   "refused": null,
+   "expected": {
+    "en": "takes no gate work now: its disk is full, its CPU load is at the ceiling",
+    "de": "nimmt jetzt keine Gate-Arbeit: ihr Datenträger ist voll, ihre CPU-Last ist an der Obergrenze"
+   }
+  },
+  {
+   "withheld": null,
+   "refused": null,
+   "expected": {
+    "en": "takes no gate work now and gives no cause",
+    "de": "nimmt jetzt keine Gate-Arbeit und nennt keinen Grund"
+   }
+  },
+  {
+   "withheld": null,
+   "refused": "memory",
+   "expected": {
+    "en": "refused a gate action a moment ago: memory",
+    "de": "hat gerade eine Gate-Arbeit abgelehnt: memory"
+   }
+  },
+  {
+   "withheld": [
+    "draining"
+   ],
+   "refused": "pressure-warn",
+   "expected": {
+    "en": "refused a gate action a moment ago: pressure-warn",
+    "de": "hat gerade eine Gate-Arbeit abgelehnt: pressure-warn"
+   }
+  }
+ ],
+ "shortage": {
+  "need": 1536,
+  "run": {
+   "megabytes": 2000,
+   "elapsedMs": 1000,
+   "expectedMs": 5000
+  },
+  "cases": [
+   {
+    "name": "ledger room 0",
+    "available": 9000,
+    "ledger": 0,
+    "withheld": [],
+    "soonest": null,
+    "headroom": false
+   },
+   {
+    "name": "ledger room 0 and physically short",
+    "available": 3000,
+    "ledger": 0,
+    "withheld": [],
+    "soonest": null,
+    "headroom": false
+   },
+   {
+    "name": "ledger below the need",
+    "available": 9000,
+    "ledger": 1024,
+    "withheld": [],
+    "soonest": 4000,
+    "headroom": false
+   },
+   {
+    "name": "physically short",
+    "available": 3000,
+    "ledger": 4096,
+    "withheld": [],
+    "soonest": 4000,
+    "headroom": false
+   },
+   {
+    "name": "withheld by load",
+    "available": 3000,
+    "ledger": 4096,
+    "withheld": [
+     "load"
+    ],
+    "soonest": null,
+    "headroom": false
+   },
+   {
+    "name": "room for it",
+    "available": 9000,
+    "ledger": 4096,
+    "withheld": [],
+    "soonest": null,
+    "headroom": true
+   }
+  ]
+ }
+}

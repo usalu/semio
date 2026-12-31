@@ -1,4 +1,11 @@
 {
+  "documentSetTerminal": {
+    "names": ["scene.gltf", "scene.bin"],
+    "cases": [
+      { "terminal": "cancelled", "code": "operation.cancelled", "commands": ["scene.gltf", "importAbort"], "settlements": 1, "notices": [["import-cancelled", "scene.gltf, scene.bin", "info"]] },
+      { "terminal": "landed", "code": null, "commands": ["scene.gltf", "scene.bin"], "settlements": 2, "notices": [] }
+    ]
+  },
   "documentSetLimit": [
     { "name": "accepts the exact combined limit", "files": [{ "name": "scene.gltf", "bytes": 6 }, { "name": "scene.bin", "bytes": 4 }], "maximumBytes": 10, "accepted": true },
     { "name": "rejects one byte over before reading either file", "files": [{ "name": "scene.gltf", "bytes": 6 }, { "name": "scene.bin", "bytes": 5 }], "maximumBytes": 10, "accepted": false }

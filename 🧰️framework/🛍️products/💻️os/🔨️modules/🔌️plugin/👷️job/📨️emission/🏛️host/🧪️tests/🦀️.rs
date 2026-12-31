@@ -154,7 +154,18 @@ fn structured_original_source_filters_and_retires_under_caller_custody(){
         let mut foreign=OriginalJobDecodeOwner::empty();turn(&mut caller,&mut foreign,g,|cx|{assert!(source.as_mut().unwrap().advance(cx).is_err());Ok(())});
         if mode==1{caller.cancel().cancel_now();}else if mode>=3{
             let mut refused=false;
-            for _ in 0..1000000{if turn(&mut caller,&mut decoder,g,|cx|match source.as_mut().unwrap().advance(cx){Ok(_)=>Ok(false),Err(_)=>Ok(true)}){refused=true;break}}
+            for _ in 0..1000000 {
+                let (turn, heap) = semio_framework_trace::observe_heap_allocations_on_this_thread(||
+                    caller.turn_with_decoder(g, &mut decoder, |cx| Ok(source.as_mut().unwrap().advance(cx))));
+                let result = turn.unwrap();
+                let receipt = caller.receipt();
+                assert_eq!(
+                    (heap.requested_bytes, heap.released_bytes),
+                    (receipt.retained_capacity_bytes, receipt.released_bytes),
+                    "structured input mode {mode}: {result:?}",
+                );
+                if result.is_err() { refused = true; break; }
+            }
             assert!(refused);assert!(source.as_ref().unwrap().entries().is_none());
         }else{
             for _ in 0..1000000{if turn(&mut caller,&mut decoder,g,|cx|source.as_mut().unwrap().advance(cx)){break}}

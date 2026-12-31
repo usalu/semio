@@ -1,6 +1,7 @@
 //! 🧊️ The read-only 3D layout.
 
-use crate::scene::paint::{world, Marks, Orbit};
+use crate::scene::paint::{world_with_children, Marks, Orbit};
+use crate::scene::ViewerChildMeshes;
 use crate::Nest3dSnapshot;
 use semio_plugin::{BuiltNode, SurfaceKind, UiAssemblyResult, WindowKindDefinition, WindowOptions};
 use semio_ui_locale::{Locale, LocalizedLabel};
@@ -33,6 +34,10 @@ pub fn definition() -> WindowKindDefinition {
 
 /// 🖼️ Paints the document without marks, framing its containers.
 pub fn render(document: &Nest3dSnapshot, locale: Locale) -> UiAssemblyResult<BuiltNode> {
-    let scene = world(document, &Orbit::default(), &Marks::default(), semio_plugin::world3d_selection_json("rectangle", &[], None));
+    render_with_children(document, locale, None)
+}
+
+pub(crate) fn render_with_children(document: &Nest3dSnapshot, locale: Locale, children: Option<&ViewerChildMeshes>) -> UiAssemblyResult<BuiltNode> {
+    let scene = world_with_children(document, &Orbit::default(), &Marks::default(), semio_plugin::world3d_selection_json("rectangle", &[], None), children);
     semio_plugin::scene_surface(WINDOW, semio_ui_contract::SurfaceKind::World3d, &scene, semio_plugin::surface_name(locale, "Packing layout", "Packanordnung"), None)
 }

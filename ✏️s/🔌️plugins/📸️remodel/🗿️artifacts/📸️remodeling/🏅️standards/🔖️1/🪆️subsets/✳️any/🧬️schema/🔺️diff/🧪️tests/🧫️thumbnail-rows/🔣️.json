@@ -1,0 +1,43 @@
+{
+  "cases": [
+    {
+      "id": "first-bind",
+      "initial": [],
+      "operation": "insert",
+      "key": "8:source-argba-box-png-v1",
+      "expected": [
+        "8:source-argba-box-png-v1"
+      ]
+    },
+    {
+      "id": "remove-existing",
+      "initial": [
+        "8:source-argba-box-png-v1"
+      ],
+      "operation": "remove",
+      "key": "8:source-argba-box-png-v1",
+      "expected": []
+    },
+    {
+      "id": "duplicate-rejected",
+      "initial": [
+        "8:source-argba-box-png-v1"
+      ],
+      "operation": "insert",
+      "key": "8:source-argba-box-png-v1",
+      "refused": true
+    },
+    {
+      "id": "missing-remove-rejected",
+      "initial": [],
+      "operation": "remove",
+      "key": "8:source-argba-box-png-v1",
+      "refused": true
+    }
+  ],
+  "sharedPrefixScan": {
+    "prefix": "thumb-gallery-source-thumb-gallery-source-thumb-gallery-source-thumb-gallery-source-",
+    "maximumTurns": 38,
+    "comparedBytesPerTurn": 16
+  }
+}

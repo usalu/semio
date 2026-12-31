@@ -1,0 +1,10 @@
+{
+  "id": "part",
+  "priority": 1,
+  "nextPriority": 3,
+  "spacing": 2.0,
+  "nextSpacing": 4.0,
+  "label": "old",
+  "peerLabel": "peer",
+  "stalePriority": 9
+}

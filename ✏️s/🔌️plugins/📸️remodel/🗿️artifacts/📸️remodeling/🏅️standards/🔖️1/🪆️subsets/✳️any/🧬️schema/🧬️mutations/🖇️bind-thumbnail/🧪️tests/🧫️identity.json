@@ -1,0 +1,158 @@
+{
+  "workUnits": 1,
+  "cases": [
+    {
+      "id": "insert",
+      "currentSource": "source-a",
+      "existing": null,
+      "proposed": {
+        "sourceContentId": "source-a",
+        "recipe": "rgba-box-png-v1",
+        "blob": null,
+        "failure": "decode-failed"
+      },
+      "expected": "insert"
+    },
+    {
+      "id": "replay",
+      "currentSource": "source-a",
+      "existing": {
+        "sourceContentId": "source-a",
+        "recipe": "rgba-box-png-v1",
+        "blob": null,
+        "failure": "decode-failed"
+      },
+      "proposed": {
+        "sourceContentId": "source-a",
+        "recipe": "rgba-box-png-v1",
+        "blob": null,
+        "failure": "decode-failed"
+      },
+      "expected": "unchanged"
+    },
+    {
+      "id": "conflict",
+      "currentSource": "source-a",
+      "existing": {
+        "sourceContentId": "source-a",
+        "recipe": "rgba-box-png-v1",
+        "blob": null,
+        "failure": "other"
+      },
+      "proposed": {
+        "sourceContentId": "source-a",
+        "recipe": "rgba-box-png-v1",
+        "blob": null,
+        "failure": "decode-failed"
+      },
+      "expected": "conflict"
+    },
+    {
+      "id": "stale",
+      "currentSource": "source-b",
+      "existing": null,
+      "proposed": {
+        "sourceContentId": "source-a",
+        "recipe": "rgba-box-png-v1",
+        "blob": null,
+        "failure": "decode-failed"
+      },
+      "expected": "stale"
+    },
+    {
+      "id": "missing",
+      "currentSource": null,
+      "existing": null,
+      "proposed": {
+        "sourceContentId": "source-a",
+        "recipe": "rgba-box-png-v1",
+        "blob": null,
+        "failure": "decode-failed"
+      },
+      "expected": "stale"
+    },
+    {
+      "id": "wrong-recipe",
+      "currentSource": "source-a",
+      "existing": null,
+      "proposed": {
+        "sourceContentId": "source-a",
+        "recipe": "other",
+        "blob": null,
+        "failure": "decode-failed"
+      },
+      "expected": "invalid"
+    },
+    {
+      "id": "bad-identifier",
+      "currentSource": "bad source",
+      "existing": null,
+      "proposed": {
+        "sourceContentId": "bad source",
+        "recipe": "rgba-box-png-v1",
+        "blob": null,
+        "failure": "decode-failed"
+      },
+      "expected": "invalid"
+    },
+    {
+      "id": "alien-existing",
+      "currentSource": "source-a",
+      "existing": {
+        "sourceContentId": "source-b",
+        "recipe": "rgba-box-png-v1",
+        "blob": null,
+        "failure": "decode-failed"
+      },
+      "proposed": {
+        "sourceContentId": "source-a",
+        "recipe": "rgba-box-png-v1",
+        "blob": null,
+        "failure": "decode-failed"
+      },
+      "expected": "invalid"
+    },
+    {
+      "id": "maximum-identifier",
+      "currentSource": "ssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssss",
+      "existing": null,
+      "proposed": {
+        "sourceContentId": "ssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssss",
+        "recipe": "rgba-box-png-v1",
+        "blob": null,
+        "failure": "decode-failed"
+      },
+      "expected": "insert"
+    },
+    {
+      "id": "oversized-identifier",
+      "currentSource": "sssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssss",
+      "existing": null,
+      "proposed": {
+        "sourceContentId": "sssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssss",
+        "recipe": "rgba-box-png-v1",
+        "blob": null,
+        "failure": "decode-failed"
+      },
+      "expected": "invalid"
+    },
+    {
+      "id": "oversized-existing",
+      "currentSource": "source-a",
+      "existing": {
+        "sourceContentId": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+        "recipe": "rgba-box-png-v1",
+        "blob": null,
+        "failure": "decode-failed"
+      },
+      "proposed": {
+        "sourceContentId": "source-a",
+        "recipe": "rgba-box-png-v1",
+        "blob": null,
+        "failure": "decode-failed"
+      },
+      "expected": "invalid"
+    }
+  ],
+  "maxMetadataBytes": 2048
+}

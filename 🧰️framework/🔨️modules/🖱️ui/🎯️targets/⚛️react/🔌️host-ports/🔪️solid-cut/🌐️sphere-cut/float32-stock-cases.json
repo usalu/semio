@@ -1,0 +1,33 @@
+[
+  {
+    "name": "two separated non-coaxial cap rims",
+    "subject": {
+      "center": [
+        0,
+        0,
+        0
+      ],
+      "radius": 3
+    },
+    "cutters": [
+      {
+        "center": [
+          3,
+          0,
+          0
+        ],
+        "radius": 1
+      },
+      {
+        "center": [
+          0,
+          3,
+          0
+        ],
+        "radius": 1
+      }
+    ],
+    "segments": 16,
+    "latitude": 8
+  }
+]

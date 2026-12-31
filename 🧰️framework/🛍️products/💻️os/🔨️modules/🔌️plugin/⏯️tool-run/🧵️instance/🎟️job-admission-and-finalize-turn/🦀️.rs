@@ -42,6 +42,17 @@ fn advance_tool_run_trace(
 
 impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X: InstanceExtension> ToolRunCtx<'ctx, A, M, X> {
     pub(super) async fn admit_tool_run_job(&mut self) -> Result<(), Fault> {
+        if let Some(entry) = selected_entry_mut!(self.tool_runs).filter(|entry| entry.slot.state == ToolRunState::Starting) {
+            let generation = self.stores.store.generation();
+            if entry.base_generation != generation {
+                entry.replace_base(self.stores.store.snapshot_owner());
+                entry.replace_overlay(Arc::clone(&entry.base));
+                entry.base_generation = generation;
+                entry.identity.base_revision = self.stores.store.content_revision();
+                entry.trace.rebind(entry.identity);
+            }
+            entry.child_inputs = A::tool_run_child_input_key(&entry.tool_id, &entry.base).map(|key| (self.child_composition.child_content_generation, key));
+        }
         let Some(entry) = selected_entry!(self.tool_runs) else { return Ok(()) };
         let (run, generation, state) = (entry.slot.run, entry.slot.generation, entry.slot.state);
         entry.port.wake();
@@ -163,7 +174,7 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
         Ok(())
     }
 
-    /// 🏁️ A finished job's completion — and, for a READ-ONLY run, its finalization too.
+    /// 🏁️ A finished job's completion — and, for a run whose declaration accepts itself, its finalization too.
     ///
     /// 🪪️ `Complete` means "the job is done and the run awaits the finalize that publishes its
     /// provisional edits". A run that declares `mutating: false` authors no provisional edit at all, so
@@ -187,11 +198,11 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
         if let Some(entry) = selected_entry_mut!(self.tool_runs) {
             entry.pending_step = false;
         }
-        if selected_entry!(self.tool_runs).is_some_and(|entry| !entry.definition.mutating && entry.slot.state == ToolRunState::Complete) {
+        if selected_entry!(self.tool_runs).is_some_and(|entry| entry.definition.accepts_automatically() && entry.slot.state == ToolRunState::Complete) {
             let (run, generation) = self.tool_runs.slot().map_or((run, generation), |slot| (slot.run, slot.generation));
             if let Some(ToolRunEffect::BeginFinalize) = self.apply_tool_run_driver_event(ToolRunEvent::Finalize { run, generation }) {
                 if let Some(entry) = selected_entry_mut!(self.tool_runs) {
-                    entry.finalize = Some(ToolRunFinalize { phase: ToolRunFinalizePhase::Pending, publication: None, ingress:Default::default(),rejected:false,retracted: 0, published: false, waited: 0 });
+                    entry.finalize = Some(ToolRunFinalize { phase: ToolRunFinalizePhase::Pending, publication: None, ingress:Default::default(),rejected:false,restart_for_child_inputs:false,retracted: 0, published: false, waited: 0 });
                 }
             }
         }
@@ -270,8 +281,23 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
         let grant=cx.retained_grant();
         let store_generation = self.stores.store.generation();
         let member_generation = self.shared().tool_run_member_generation();
+        let child_inputs = selected_entry!(self.tool_runs).and_then(|entry| self.live_tool_run_child_inputs(entry));
         let entry = selected_entry_required!(self.tool_runs,"finalize")?;
         let phase = entry.finalize.as_ref().map_or(ToolRunFinalizePhase::Pending, |finalize| finalize.phase);
+        if child_inputs != entry.child_inputs && entry.finalize.as_ref().is_some_and(|finalize| {
+            !finalize.restart_for_child_inputs && !finalize.published
+                && !finalize.publication.as_ref().is_some_and(|publication| publication.published)
+        }) {
+            let entry = selected_entry_required!(self.tool_runs, "child inputs invalidated finalization")?;
+            if let Some(finalize) = entry.finalize.as_mut() {
+                finalize.restart_for_child_inputs = true;
+                finalize.phase = ToolRunFinalizePhase::Closing;
+            }
+            self.tool_runs.close_current_job();
+            self.tool_runs.discard_provisional();
+            self.mark_tool_run_document_dirty();
+            return Ok(());
+        }
         if phase == ToolRunFinalizePhase::Pending && self.tools.document_edit_pending() {
             return self.wait_for_accept().map(drop).map_err(Into::into);
         }
@@ -348,7 +374,9 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
             ToolRunFinalizePhase::Revalidating => self.step_tool_run_job(cx),
             ToolRunFinalizePhase::Publishing => loop {
                 let before = (cx.fuel_remaining(), cx.retained_progress());
+                let abort_publishing = selected_entry!(self.tool_runs).is_some_and(ToolRunEntry::abort_publishing);
                 self.publish_tool_run(cx).await?;
+                if abort_publishing != selected_entry!(self.tool_runs).is_some_and(ToolRunEntry::abort_publishing) { self.mark_tool_run_ui_dirty(); }
                 let publishing = selected_entry_mut!(self.tool_runs).and_then(|entry| entry.finalize.as_ref()).is_some_and(|finalize| finalize.phase == ToolRunFinalizePhase::Publishing);
                 if !publishing || cx.should_yield() || before == (cx.fuel_remaining(), cx.retained_progress()) {
                     break Ok(());

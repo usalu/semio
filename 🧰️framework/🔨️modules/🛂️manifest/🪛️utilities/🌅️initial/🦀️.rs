@@ -9,7 +9,6 @@ pub struct InitialWindowUtilityInput<'a> {
     pub utility_ids: &'a [UtilityRef],
     pub initial_utility_id: Option<&'a UtilityRef>,
     pub active_utility_by_window_id: &'a HashMap<String, Option<String>>,
-    pub active_tool_id: Option<&'a str>,
 }
 
 /// 🪛️ An authority write, or the already resolved value which must be preserved.
@@ -27,5 +26,5 @@ pub fn resolve_initial_window_utility(input: InitialWindowUtilityInput<'_>) -> R
     if let Some(current) = input.active_utility_by_window_id.get(input.window_id) {
         return Ok(InitialWindowUtilityResolution { write: false, utility_id: current.as_deref() });
     }
-    Ok(InitialWindowUtilityResolution { write: true, utility_id: input.initial_utility_id.filter(|_| input.active_tool_id.is_none()).map(UtilityRef::as_str) })
+    Ok(InitialWindowUtilityResolution { write: true, utility_id: input.initial_utility_id.map(UtilityRef::as_str) })
 }

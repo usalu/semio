@@ -1,0 +1,21 @@
+# R326 exact IFC4 material values and sharp IFC2X3 I-profile previews
+
+The IFC4 edition owner now captures original material layer thickness, usage offset and extent tokens during its existing validated STEP decode. It keeps bounded exact tokens privately and does no second source scan. The material inspector labels a verified source decimal separately from available binary64 data for a slot. The original source ownership and current revision fence remain prerequisites. Native reopening, label history and export retain the exact original decimal spelling, including the verified source derivative `1.E-400`. Negative nonzero thickness still refuses. A verified signed zero is visible as written. Future owner events that modify the captured numeric slots must invalidate or replace their slot tokens even when the binary64 value has not changed.
+
+The original IFC2X3 support beam #1916 in energy-2x3.ifc now previews its sharp I-profile with a closed extruded mesh. IFC2X3 TC1 specifies that an omitted fillet is interpreted as zero. IFC4 FINAL leaves the omitted radius unknown, and the original IFC4 beam #1872 remains explicitly unsupported on those source declarations. Independent WebIFC 0.0.81 found 0.023798264086 m³ for the actual IFC2X3 beam. The analytic value from the authored dimensions and depth is 0.023798272 m³. [IFC2X3 I-profile definition](https://standards.buildingsmart.org/IFC/RELEASE/IFC2x3/TC1/HTML/ifcprofileresource/lexical/ifcishapeprofiledef.htm) · [IFC4 I-profile definition](https://standards.buildingsmart.org/IFC/RELEASE/IFC4/FINAL/HTML/schema/ifcprofileresource/lexical/ifcishapeprofiledef.htm)
+
+Two independent composed builds authenticated ten files totaling 6,787,347 bytes under `1eb7d6e27b9e3bdb5a60ae14655f264fd1bb32df3882a244b567d54c0c6a69f0`. The ordinary-source plan has eleven files at `e177bb9758c2a7f109d39cd98b0f29d066fb0e139019d0a475ff1452e3e8ace4` and was installed after R325 acceptance (`20261230T065941442Z-9991-grltx5`). The ordinary build verified the exact package (`20261230T070003061Z-10954-f22nds`).
+
+| Evidence | Managed run |
+| --- | --- |
+| Combined strict and double build inventory | `20261230T064524395Z-71377-q2oxbz`, `20261230T064537565Z-72050-mca7pv` |
+| Exact combined Chromium material and geometry, native history, and both offline ceiling draft restores | 12 cases and 1,873 assertions, `20261230T064735984Z-77691-tfybzu` |
+| Additional exact Chromium inspector cancellation, ordering and refusal | 7 cases and 57 assertions, `20261230T065021520Z-84925-4jqxul` |
+| Exact combined stock Firefox 162.0.1, original-source exact decimal EN/DE, edited native bytes, Undo and Redo | `20261230T064953867Z-83825-5iinzc` |
+| Exact combined Chromium 320 px viewport, keyboard focus and byte-exact download | 1 case and 4 assertions, `20261230T065356309Z-94660-eodh5v` |
+| Independent sharp I-profile WebIFC geometry, authentic source and volume | `20261230T063916729Z-54050-k30p1u` |
+| Separate guarded sharp-I compose, stock Firefox true IFC2X3 preview and IFC4 refusal with exact exports | `20261230T064633446Z-74631-cfi3a1` |
+
+[IFC4 source decimal verification](ifc4-material-owned-capture-report.md) · [IFC2X3 sharp I evidence](ifc2x3-sharp-i-audit.md)
+
+The full R326 batch `20261230T070003061Z-10953-0yyget` returned nonzero after three older assertions still expected binary64 display or a projected-signed-zero refusal. The source-owned output intentionally preserves the official slab's original `200.0` and `-200.0`. The two proven signs of exact zero meet the IFC4 layer-thickness domain. The binary64 fallback still refuses a negative signed zero whose true mathematical sign cannot be verified, and the negative nonzero underflow remains refused. The corrected owner and browser contracts passed 19 cases and 222 assertions on unchanged R326 bytes (`20261230T071230081Z-42619-ya5gpl`). R326 was superseded by R327 before staging. [IfcMaterialLayer](https://standards.buildingsmart.org/IFC/RELEASE/IFC4/ADD2_TC1/HTML/schema/ifcmaterialresource/lexical/ifcmateriallayer.htm) · [IfcNonNegativeLengthMeasure](https://standards.buildingsmart.org/IFC/RELEASE/IFC4/ADD2_TC1/HTML/schema/ifcmeasureresource/lexical/ifcnonnegativelengthmeasure.htm)

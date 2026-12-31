@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "extraRecords": 5000,
+  "firstId": 30000,
+  "product": 512,
+  "solid": 509,
+  "sourceDepth": "120.",
+  "nextDepth": "144.",
+  "maxBytes": 2097152,
+  "maxRecords": 32768
+}

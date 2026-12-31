@@ -1,0 +1,5 @@
+# Remodel manifest and run 312 preflight
+
+The completed 312 log reports the already assigned Viewer missing direct pixels and thumbnail-staging dependencies, along with modes' missing `scene_surface_within_credits` and an explicit lifetime error. The separate `public-io` test also fails E0282 at `🚪️io/🧪️tests/🌐️public-io/🦀️.rs:203`: its JSON fixture binding requires `serde_json::Value`. The unresolved Viewer cache names and the inferred result error occur after the missing thumbnail crate and should be reevaluated after that repair.
+
+A lexical pass covered Remodel Editor, Viewer, modes, session and IO Rust files and package manifests. Apparent missing imports from `editor/🫧️transient` belong to the modes crate, which declares pack-json; those from `editor/🧰️kit/📦️mesh-files` belong to mesh-export, which declares pixels and JPG. Other apparent matches included unmounted old IO mutation files, reexport-qualified nested modules, or files owned by other crates. No additional high-confidence production manifest miss was established by this bounded pass. It is not a full Rust name-resolution proof; no compiler was started.

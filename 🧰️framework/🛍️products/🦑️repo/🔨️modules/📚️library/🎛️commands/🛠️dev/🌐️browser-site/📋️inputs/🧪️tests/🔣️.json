@@ -1,0 +1,5 @@
+{
+  "engineIds": ["surface", "editor", "graph"],
+  "canvasOutputs": 7,
+  "refusals": ["missing-runtime-tree", "wrong-owner", "duplicate-asset", "unregistered-asset"]
+}

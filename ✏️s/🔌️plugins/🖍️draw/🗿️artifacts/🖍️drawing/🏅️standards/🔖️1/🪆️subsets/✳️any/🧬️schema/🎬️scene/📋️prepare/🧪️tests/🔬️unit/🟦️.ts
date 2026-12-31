@@ -12,6 +12,7 @@ import addressRows from "../../../../../🧪️tests/🧫️fixtures/🎬️scen
 import { validateSceneSourceAddress } from "../../../🗺️plan-model/🟦️.ts";
 import Ajv from "ajv";
 import sharp from "sharp";
+import authoredMatte from "./authored-inactive-matte.json";
 import cases from "../../../../../🧪️tests/🧫️fixtures/🎬️scene/📋️prepare/🔣️.json";
 import invalids from "../../../../../🧪️tests/🧫️fixtures/🎬️scene/📋️prepare/⚠️invalid/🔣️.json";
 import schema from "../../🧬️schema/🔣️.json";
@@ -126,3 +127,11 @@ test("prepared scene selection refuses invalid unused addresses",()=>{
 });
 
 import "../../../🎨️paint/🧪️tests/🔬️unit/🟦️.ts";
+
+test("authored inactive matte remains a mask through vector preparation",async()=>{
+ for(const row of authoredMatte.cases){const fixture=structuredClone(cases.find(item=>item.name===authoredMatte.source)!) as any,group=fixture.document.layers[0],matte=group.children[0];matte.visible=row.visible;matte.opacity=row.opacity;matte.attributes.fill.color=[1,1,1,1];group.attributes.compositing.mask={mode:row.mode,...(row.explicit?{source:"mask"}:{})};if(row.explicit)group.children.reverse();
+  for(const grant of [1,7,4096]){const job=new DocumentVectorJob(input(fixture),fixture.limits,resolutionLimits);while(!job.advance(grant,stock(grant)).done){}const plan=job.result(),prepared=Array.from({length:plan.nodes.length},(_,at)=>plan.nodes.at(at)!),mask=prepared.find(node=>node.id==="mask")!;expect(mask.groups.at(-1)?.id,row.name).toBe("group#mask");expect(mask.visible).toBe(row.visible);expect(mask.opacity).toBe(row.mode==="clip"?1:row.opacity);const raster=new RasterSceneJob(resolvedSceneInput(plan,viewport));while(!raster.advance(4096,stock(4096)).done){}
+   const source=`<svg xmlns="http://www.w3.org/2000/svg" width="2" height="1"><defs><mask id="m" mask-type="alpha"><rect width="1" height="1" fill="white" opacity="${row.alpha/255}"/></mask></defs><rect width="2" height="1" fill="red" mask="url(#m)"/></svg>`,expected=await sharp(Buffer.from(source)).ensureAlpha().raw().toBuffer();expect([...raster.result().pixels],row.name).toEqual([...expected]);expect(expected[3]).toBe(row.alpha);const moved=job.intoRetirement();drain(moved.job,grant);drain(new ScenePlanCloseJob(moved.output!),grant);
+  }
+ }
+});

@@ -9,6 +9,8 @@ export const ICON_SOURCE_LAYER = "semio.sourceLayer";
 export const ICON_SOURCE_NODE = "semio.sourceNode";
 /** 🗃️ Marks the root of one loaded glTF instance, whose node indices are local to it. */
 export const ICON_SOURCE_ROOT = "semio.sourceRoot";
+/** 🪓️ Associates a generated cut surface with the source that removed it. */
+export const ICON_CUTTER_SOURCE = "semioIconCutterSource";
 
 /** 🎯️ One target layer with the style its mappings give it. */
 export interface TargetLayer {

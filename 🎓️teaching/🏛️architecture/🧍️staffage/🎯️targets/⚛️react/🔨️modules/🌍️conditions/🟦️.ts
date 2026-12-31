@@ -35,6 +35,12 @@ export function loadStations(): Promise<readonly Station[]> {
 /** 🔎️ A known station by id. */
 export const stationOf = (id: Slug | undefined): Station | undefined => (id === undefined ? undefined : stations.find((station) => station.id === id));
 
+/** 🔎️ The station a written place names: its id, or the beginning of exactly one id (`frankfurt`). */
+export function stationNamed(at: string): Station | undefined {
+  const begun = stations.filter((station) => station.id.startsWith(`${at}-`));
+  return stationOf(at as Slug) ?? (begun.length === 1 ? begun[0] : undefined);
+}
+
 /** ❓️ Whether a written place names a station rather than coordinates, so the stations must be loaded to read it. */
 export const namesStation = (at: string | null | undefined): boolean => typeof at === "string" && /^[a-z0-9]+(?:-[a-z0-9]+)*$/u.test(at.trim()) && /[a-z]/u.test(at);
 
@@ -134,7 +140,7 @@ export function readConditions(get: (name: ConditionParam) => string | null | un
     const value = text === null || text === undefined || text.trim() === "" ? Number.NaN : Number(text);
     return Number.isFinite(value) ? value : undefined;
   };
-  const station = stationOf(at as Slug);
+  const station = stationNamed(at);
   const match = /^(\d{4})-(\d{2})-(\d{2})$/u.exec(get("date") ?? "");
   const hourText = get("hour");
   const hour = number("hour");

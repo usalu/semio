@@ -1,0 +1,112 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Curve priority fixture",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "curveLength",
+    "gap",
+    "elements",
+    "cases",
+    "pinned"
+  ],
+  "properties": {
+    "curveLength": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "gap": {
+      "type": "number",
+      "minimum": 0
+    },
+    "elements": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "copy",
+          "length"
+        ],
+        "properties": {
+          "copy": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "length": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          }
+        }
+      }
+    },
+    "cases": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "priority",
+          "placed",
+          "unplaced"
+        ],
+        "properties": {
+          "priority": {
+            "enum": [
+              "input",
+              "shortest",
+              "longest"
+            ]
+          },
+          "placed": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "unplaced": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        }
+      }
+    },
+    "pinned": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "copy",
+        "distance",
+        "placed",
+        "unplaced"
+      ],
+      "properties": {
+        "copy": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "distance": {
+          "type": "number"
+        },
+        "placed": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "unplaced": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      }
+    }
+  }
+}

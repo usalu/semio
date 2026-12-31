@@ -40,8 +40,9 @@ impl BundleBudget {
         if self.entries == BUNDLE_ENTRY_CAPACITY {
             return Err(BundleRefusal::Count);
         }
-        let body = self.body.saturating_add(bundle_entry_bytes(name_bytes, data_bytes));
-        if body.saturating_add(END_BYTES) > maximum {
+        let body = self.body.checked_add(bundle_entry_bytes(name_bytes, data_bytes)).ok_or(BundleRefusal::Size)?;
+        let archive = body.checked_add(END_BYTES).ok_or(BundleRefusal::Size)?;
+        if archive > maximum {
             return Err(BundleRefusal::Size);
         }
         self.body = body;

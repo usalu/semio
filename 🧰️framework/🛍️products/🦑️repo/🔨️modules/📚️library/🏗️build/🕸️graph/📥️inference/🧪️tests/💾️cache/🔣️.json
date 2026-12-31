@@ -966,11 +966,13 @@
       }
     ],
     "localSite": {
-      "declaration": { "version": 1, "staticLocalStorage": true },
+      "declaration": { "version": 1, "staticLocalStorage": true, "editors": [{ "variant": "alpha" }] },
+      "runtimeRefusal": { "withoutManifest": "components/b/Cargo.toml", "stage": "stage-local-site-alpha-react-release", "missing": { "kind": "component", "value": "b" } },
       "targets": [
         { "name": "local-site-session-alpha", "class": "side-effecting", "reason": "mutates-workspace", "cache": false, "continuous": false },
         { "name": "build-local-site-alpha-react-release", "class": "deterministic", "reason": "pure-function-of-inputs", "cache": true, "continuous": false },
-        { "name": "build-local-bundle-alpha-react-release", "class": "deterministic", "reason": "pure-function-of-inputs", "cache": true, "continuous": false }
+        { "name": "build-local-bundle-alpha-react-release", "class": "deterministic", "reason": "pure-function-of-inputs", "cache": true, "continuous": false },
+        { "name": "stage-local-site-alpha-react-release", "class": "side-effecting", "reason": "mutates-workspace", "cache": false, "continuous": false }
       ]
     },
     "once": [

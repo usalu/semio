@@ -1,0 +1,5 @@
+[
+  {"radius": 100.0, "tolerance": 0.1, "fits": true},
+  {"radius": 100000000.0, "tolerance": 0.1, "fits": false},
+  {"radius": 100.0, "tolerance": 0.00001, "fits": false}
+]

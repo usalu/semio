@@ -115,3 +115,13 @@ fn retained_decoder_roundtrips_nonzero_original_range_and_refuses_frame_substitu
  let fault=cursor.advance(&source,grant(left)).unwrap_err();let w=cursor.last_turn_work();assert_eq!(w,1);assert_eq!(fault.retained_progress().copied_items,0);assert_eq!(fault.kind,ValueRefusalKind::InvalidValue);debit(&mut left,&mut fuel,fault.retained_progress(),w);assert_eq!(source.as_ptr(),address);assert!(cursor.output.as_ref().unwrap().is_empty());
  cursor.cancel();for _ in 0..10000{if cursor.terminal_is_empty(){break}close_step(&mut cursor,grant(left)).unwrap();let w=cursor.last_turn_work();let p=cursor.take_receipt().map_or(Default::default(),|(_,p)|p);debit(&mut left,&mut fuel,p,w);}assert!(cursor.terminal_is_empty());assert_eq!(close_step(&mut cursor,Default::default()).unwrap(),RetainedWireFieldStep::Closed);assert_eq!(cursor.last_turn_work(),0);
 }
+
+#[test]
+fn paged_wire_contiguous_borrows_only_the_requested_original_page_range() {
+ let bytes:Vec<u8>=(0..8193).map(|i|(i%251)as u8).collect();
+ let paged=semio_framework_value::paged::PagedBytes::<{isize::MAX as usize}>::try_from_slice(&bytes).unwrap();
+ for (start,length) in [(0,0),(0,1),(0,4096),(4095,1),(4096,4096),(8192,1),(8193,0)] {
+  assert_eq!(paged.contiguous(start,length),Some(&bytes[start..start+length]));
+ }
+ for (start,length) in [(4095,2),(8192,2),(8194,0),(usize::MAX,1)] { assert_eq!(paged.contiguous(start,length),None); }
+}

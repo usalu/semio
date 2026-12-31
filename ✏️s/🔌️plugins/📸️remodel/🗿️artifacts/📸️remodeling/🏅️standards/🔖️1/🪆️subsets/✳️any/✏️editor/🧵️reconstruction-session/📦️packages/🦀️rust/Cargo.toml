@@ -15,12 +15,17 @@ workspace = true
 [lib]
 path = "🦀️.rs"
 
+[[test]]
+name = "reconstruction"
+path = "../../🧪️tests/🌐️integration/🦀️.rs"
+
 [dependencies]
 base64_codec = { workspace = true }
 semio-framework-job-publication = { path = "../../../../../../../../../../../../../🧰️framework/🔨️modules/🧵️job/📬️outcome/📤️publication/📦️packages/🦀️rust" }
 semio-framework-mesh-engine = { workspace = true }
 semio-framework-job = { workspace = true }
 semio-os-kernel = { workspace = true }
+semio-plugin-abi = { path = "../../../../../../../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🚪️io/📦️packages/🦀️rust" }
 semio-framework-pack-json = { workspace = true }
 semio-framework-pixels = { workspace = true }
 semio-framework-tool-run = { workspace = true }
@@ -33,10 +38,13 @@ semio-s-artifact-remodel-remodeling-geo = { workspace = true }
 semio-s-artifact-remodel-remodeling-images = { workspace = true }
 semio-s-artifact-remodel-remodeling-model = { workspace = true }
 semio-s-artifact-remodel-remodeling-mut-media = { workspace = true }
+semio-s-artifact-remodel-remodeling-mut-params = { workspace = true }
 semio-s-artifact-remodel-remodeling-mut-results = { workspace = true }
 semio-s-artifact-remodel-remodeling-mutations = { workspace = true }
 semio-s-artifact-remodel-remodeling-reconstruct = { workspace = true }
 semio-s-artifact-remodel-remodeling-editor-kit = { workspace = true }
+semio-s-artifact-remodel-remodeling-session-contract = { path = "../../🧭️run-contract/📦️packages/🦀️rust" }
+semio-s-artifact-remodel-remodeling-session-products = { path = "../../🎁️products-and-outbox/📦️packages/🦀️rust" }
 
 [dev-dependencies]
 semio-framework-trace-memory-testing = { path = "../../../../../../../../../../../../../🧰️framework/🔨️modules/⏱️trace/🧮️memory/🧪️testing/📥️requests/📦️packages/🦀️rust" }
@@ -49,7 +57,6 @@ semio-framework-diagnostic = { workspace = true }
 semio-s-artifact-remodel-remodeling-editor-kit = { workspace = true }
 semio-s-artifact-remodel-remodeling-examples = { workspace = true }
 semio-s-artifact-remodel-remodeling-mut-calib = { workspace = true }
-semio-s-artifact-remodel-remodeling-mut-params = { workspace = true }
 serde_json = { workspace = true }
 image = { version = "0.25", default-features = false }
 gltf = { version = "1.4.1", default-features = false, features = ["utils"] }

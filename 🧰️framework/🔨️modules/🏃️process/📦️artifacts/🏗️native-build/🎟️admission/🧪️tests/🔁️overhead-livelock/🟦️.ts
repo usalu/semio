@@ -83,14 +83,25 @@ test("the only compiler that has just grown can account for driver overhead on t
 });
 
 
-test("reuses an overhead timeout only while host headroom stays scarce", async () => {
- let availableMegabytes=2100, asks=0;
+for(const sample of corpus.headroomSamples)test(`reuses the overhead timeout with a ${sample.name}`, async () => {
+ let availableMegabytes:number|undefined=2100, asks=0;
  const growth: GrantGrowthPortV1={local:()=>({...local,availableMegabytes}),fleet:()=>[],acquire:async()=>{asks++;return {granted:false,reason:"timeout"};}};
  const broker=await startAdmissionBrokerV1({physicalBytes:16384*MiB,history:history({first:256,second:256,third:256}),parentMemoryAllowanceBytes:768*MiB,growth,available:()=>undefined,warden:()=>"calm",cancels:()=>[],growthPolicy:{overheadWaitMilliseconds:30},bounds:{growthGraceMilliseconds:20}});
  broker.registerPass(pass); broker.observe({nonRustcBytes:1041*MiB,swapOutBytesPerSecond:null});
  const clients: ReturnType<typeof connect>[]=[];
  const run=async(name:string)=>{const c=connect(broker.endpoint,unit(name));clients.push(c);const start=Date.now();while(!c.replies.some(r=>r.admitted===true)&&Date.now()-start<2000)await new Promise(r=>setTimeout(r,5));expect(c.replies.some(r=>r.admitted===true)).toBe(true);c.socket.destroy();await new Promise(r=>setTimeout(r,30));};
- try {await run("first");expect(asks).toBe(1);await run("second");expect(asks).toBe(1);availableMegabytes=9000;await run("third");expect(asks).toBe(2);} finally {for(const c of clients)c.socket.destroy();await broker.close();}
+ const db=new Database(":memory:");
+ const retry=(available:number|null)=>(db.query("SELECT CASE WHEN ?1 - 2048 - 2048 > 1041 THEN 1 ELSE 0 END AS retry").get(available) as {retry:number}).retry;
+ try {
+  await run("first");
+  expect(asks).toBe(1);
+  availableMegabytes=sample.availableMegabytes??undefined;
+  await run("second");
+  expect(asks).toBe(1+retry(sample.availableMegabytes));
+  availableMegabytes=9000;
+  await run("third");
+  expect(asks).toBe(1+retry(sample.availableMegabytes)+retry(availableMegabytes));
+ } finally {db.close();for(const c of clients)c.socket.destroy();await broker.close();}
 });
 
 

@@ -23,6 +23,7 @@ workspace = true
 path = "../../🦀️.rs"
 
 [dependencies]
+semio-framework-replication-mutation = { path = "../../../../../../../../../🔨️modules/📡️replication/🎮️mutation/📦️packages/🦀️rust" }
 blake3 = "1.8"
 semio-framework-async = { workspace = true, features = ["entrypoint"] }
 semio-framework-async-macros = { path = "../../../../../../../../../🔨️modules/⏳️async/✨️macros/📦️packages/🦀️rust" }

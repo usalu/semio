@@ -66,9 +66,12 @@ pub fn tutorial_capture_ui_snapshot(state: &WindowActionsCtx<'_>) -> semio_frame
 
 /// 🧮️ `TutorialUiSnapshot` → `ShellState`, applied as a snap (single field writes — Design Decision 5).
 pub fn tutorial_apply_ui_snapshot(state: &mut WindowActionsCtx<'_>, snapshot: &semio_framework::onboarding::TutorialUiSnapshot) {
+    let primary = state.docs.session.as_ref();
+    if let Some((plugin, app, instance)) = primary.map(|session| (session.plugin_id.clone(), session.app.id.clone(), session.instance_id)) {
+        state.docs.write_active_tool(|session| session.plugin_id == plugin && session.app.id == app && session.instance_id == instance, snapshot.active_tool_id.as_deref());
+    }
     if let Some(session) = state.docs.session.as_mut() {
         session.view_state.active_mode_id = snapshot.active_mode_id.clone();
-        session.view_state.active_tool_id = snapshot.active_tool_id.clone();
         session.view_state.panel_json = snapshot.panel_json.clone();
     }
     state.windows.active_window_id = snapshot.focused_window_id.clone();

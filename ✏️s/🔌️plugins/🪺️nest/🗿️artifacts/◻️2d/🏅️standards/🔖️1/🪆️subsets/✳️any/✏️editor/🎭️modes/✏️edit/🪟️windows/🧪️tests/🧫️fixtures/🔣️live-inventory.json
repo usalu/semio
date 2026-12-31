@@ -1,0 +1,9 @@
+{
+  "parts": [["a", 3], ["b", 1], ["c", 1]],
+  "stock": [["board", 2], ["roll", 1], ["offcut", 1]],
+  "base": [["a", 0, "offcut", 0], ["a", 1, "board", 0], ["c", 0, "board", 0]],
+  "preview": [["a", 0, "roll", 0], ["a", 1, "board", 2], ["a", 2, "board", 1], ["a", 3, "board", 0], ["b", 0, "board", 1], ["removed", 0, "board", 1]],
+  "placed": {"a": 3, "b": 1, "c": 1},
+  "used": {"board": 2, "roll": 1, "offcut": 0},
+  "manual": ["a", "b"]
+}

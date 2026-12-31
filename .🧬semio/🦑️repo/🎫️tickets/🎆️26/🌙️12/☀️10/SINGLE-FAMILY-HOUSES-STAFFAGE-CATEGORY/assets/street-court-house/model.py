@@ -205,7 +205,9 @@ def terrain(add):
 def slabs(add, s):
     """🟫 The strip foundations, the floors and the roofs, each two concrete skins on an EPS core under its finish; the stair well is a bay cut from the west edge of the two upper floors. Upper skin and finish of the second floor and the roof run on into the cantilever, whose underside is the pigmented soffit skin."""
     layered = s <= 100
-    well = lambda x0, x1: [(x0, -ZI), (x1, -ZI), (x1, ZI), (CORE_X1, ZI), (CORE_X1, STAIR_Z0), (CORE_X0, STAIR_Z0), (CORE_X0, ZI), (x0, ZI)]
+    e = shell.INNER
+    well = lambda x0, x1, e=0.0: [(x0, -ZI), (x1, -ZI), (x1, ZI), (CORE_X1 + e, ZI), (CORE_X1 + e, STAIR_Z0 - e), (CORE_X0 - e, STAIR_Z0 - e), (CORE_X0 - e, ZI), (x0, ZI)]
+    well_edge = [(CORE_X0 - e, ZI), (CORE_X0 - e, STAIR_Z0 - e), (CORE_X1 + e, STAIR_Z0 - e), (CORE_X1 + e, ZI), (CORE_X1, ZI), (CORE_X1, STAIR_Z0), (CORE_X0, STAIR_Z0), (CORE_X0, ZI)]
     bay = lambda x0, x1: rect(x0, x1, -ZI, ZI)
     con = dict(cls="slab", struct=True, tone=0.78)
     ins = dict(mat="eps", tone=0.97, cls="insulation")
@@ -215,20 +217,22 @@ def slabs(add, s):
     foot = dict(cls="footing", struct=True, tone=0.74)
     add(slab("strip-foundations", FOOT, Y_GROUND_SLAB, rect(X_REAR, X_FRONT, -ZH, ZH), [rect(x0, x1, -FOOTING_Z, FOOTING_Z) for (_, x0), (x1, _) in zip(FOOTINGS_X, FOOTINGS_X[1:])], **foot))
 
-    def deck(id, y0, y1, ring, finish, roof=False, open_below=False, labels=None, **k):
+    def deck(id, y0, y1, ring, finish, roof=False, open_below=False, labels=None, core=None, **k):
         labels = labels or {}
         for part, a, b in shell.slab(y0, y1, roof) if layered else [("over", y0, y1 - (shell.ROOF_FINISH if roof else shell.FLOOR_FINISH)), ("finish", y1 - (shell.ROOF_FINISH if roof else shell.FLOOR_FINISH), y1)]:
             if part == "under" and open_below or part == "finish" and finish is None:
                 continue
             a = Y_BRIDGE if part == "core" and open_below else a
-            add(slab(f"{id}-{part}", a, b, ring, **{**(ins if part == "core" else finish if part == "finish" else con), **({"layer": labels[part]} if part in labels else {}), **k}))
+            if part == "core" and core:
+                add(slab(f"{id}-edge", a, b, well_edge, **con))
+            add(slab(f"{id}-{part}", a, b, core if part == "core" and core else ring, **{**(ins if part == "core" else finish if part == "finish" else con), **({"layer": labels[part]} if part in labels else {}), **k}))
 
     roofing = dict(region="roof", labels={"under": "roof-under", "core": "roof-eps", "over": "roof-over", "finish": "roof-surface"})
     soffit = dict(bone="cantilever", region="cantilever-soffit", labels={"core": "soffit-eps", "over": "soffit-over"})
     set_back, street, tip, under = (X_TOP_REAR + RELIEF, X_FRONT - RELIEF, X_TIP - D_SKIN, F2 - T_FLOOR) if layered else (X_TOP_REAR, X_FRONT, X_FASCIA, F2 - T_FLOOR)
     deck("ground-floor", Y_GROUND_SLAB, F0, bay(-XI, XI), screed)
-    deck("first-floor", F1 - T_FLOOR, F1, well(-XI, XI), screed)
-    deck("second-floor", under, F2, well(set_back, street), None)
+    deck("first-floor", F1 - T_FLOOR, F1, well(-XI, XI), screed, core=well(-XI, XI, e))
+    deck("second-floor", under, F2, well(set_back, street), None, core=well(set_back, street, e))
     add(slab("second-floor-finish", F2 - shell.FLOOR_FINISH, F2, well(X_TOP_REAR + T_WALL, X_GLASS), **screed))
     deck("terrace-roof", under, TERRACE, bay(-XI, set_back), paved, True, **roofing)
     deck("cantilever-floor", SOFFIT, F2, bay(street, tip), None, open_below=layered, **soffit)
@@ -310,7 +314,7 @@ def interior(add, s):
     white = dict(mat="door-white", role="detail", cls="door")
     for storey, f in LEVEL.items():
         tag = storey.split("-")[0]
-        doors = [o for o in of(INNER, storey) if o["kind"] == "door" or o["height"] < CLEAR]
+        doors = [o for o in of(INNER, storey) if o["kind"] == "door" or o["height"] < clear(storey)]
         for n, (x0, x1, z0, z1, along) in enumerate(partitions(storey)):
             normal, n0, n1, h0, h1 = ("z", z0, z1, x0, x1) if along == "x" else ("x", x0, x1, z0, z1)
             thick = n1 - n0
@@ -324,7 +328,9 @@ def interior(add, s):
             core = thick >= 0.19
             t = shell.INNER
             for name, a0, a1, mat in [("-skin-1", n0, n0 + t, "concrete"), ("-eps", n0 + t, n1 - t, "eps"), ("-skin-2", n1 - t, n1, "concrete")] if core and mid else [("", n0, n1, "concrete" if core else "plasterboard")]:
-                add(wall(f"{tag}-wall-{n + 1:02d}{name}", normal, a0, a1, h0, h1, f, f + CLEAR, [(a, b, f, f + DOOR_H) for _, a, b in mine], mat=mat, tone={"concrete": 0.78, "eps": 0.97}.get(mat, 0.9), cls="partition", struct=mat == "concrete"))
+                add(wall(f"{tag}-wall-{n + 1:02d}{name}", normal, a0, a1, *((h0 + t, h1 - t) if mat == "eps" else (h0, h1)), f, f + clear(storey), [(a, b, f, f + DOOR_H) for _, a, b in mine], mat=mat, tone={"concrete": 0.78, "eps": 0.97}.get(mat, 0.9), cls="partition", struct=mat == "concrete"))
+            for end, a, b in (("start", h0, h0 + t), ("end", h1 - t, h1)) if core and mid else ():
+                add(wall(f"{tag}-wall-{n + 1:02d}-{end}", normal, n0 + t, n1 - t, a, b, f, f + clear(storey), mat="concrete", tone=0.78, cls="partition"))
             if mid:
                 for o, a, b in mine:
                     if o["kind"] != "door":
@@ -477,6 +483,9 @@ def court(add, s):
             if half > 0.3:
                 add(rod(f"court-net-{name}-row-{k + 1:02d}", "z", -half, half, x, y, STRAND_D, 6, **net))
     add(Pipe("court-gate-frame", "x", x0, fillet([(RF, -GATE_Z), (gate_top, -GATE_Z), (gate_top, GATE_Z), (RF, GATE_Z)], 0.2, 8 if mid else 6), PURLIN_D / 2, 0.004, mat="pipe-steel", tone=0.3, role="detail" if s < 500 else "body", bone="court-fence", cls="pipe", slender=s == 500))
+    if fine:
+        for side, z in (("east", -GATE_Z), ("west", GATE_Z)):
+            add(box(f"court-gate-foot-{side}", x0 - 0.08, x0 + 0.08, RF, RF + 0.012, z - 0.08, z + 0.08, axis="y", **plate))
     if mid:
         paint = dict(mat="line-paint", role="texture", tone=1.0, cls="marking", texture=True, thermal=False, cut=False, omit=("standard", "drawing", "plan", "elevation"))
         for name, line in court_marks().items():

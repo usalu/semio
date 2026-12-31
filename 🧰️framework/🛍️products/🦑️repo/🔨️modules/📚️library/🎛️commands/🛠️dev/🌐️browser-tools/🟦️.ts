@@ -3,7 +3,7 @@ import {pathToFileURL} from "node:url";
 import {BundleScript, type ScriptCommand} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import {scriptCompilerAdmissionControlV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🎟️capacity/🟦️.ts";
 import {validateJsonSchemaSubset} from "../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
-import {frameworkOsEngineDeliveriesV1} from "../../../../../../💻️os/🔨️modules/🧑‍💻dev/🏗️builder/🌐️vite/📥️artifacts/🕸️engines/🟦️.ts";
+import {frameworkOsEngineDeliveriesV1,frameworkOsSelectedEngineDeliveriesV1} from "../../../../../../💻️os/🔨️modules/🧑‍💻dev/🏗️builder/🌐️vite/📥️artifacts/🕸️engines/🟦️.ts";
 import {frameworkOsViteArtifactInputsV1} from "../../../../../../💻️os/🔨️modules/🧑‍💻dev/🏗️builder/🌐️vite/📥️artifacts/🟦️.ts";
 import {flowBrowserPackageRequestV1} from "../../../../../../💻️os/🔨️modules/🌊️flow/🕸️wasm/🌐️browser/📦️publication/📋️contract/🟦️.ts";
 import flowProject from "../../../../../../💻️os/🔨️modules/🌊️flow/🎁️browser-package/📦️packages/🦀️rust/📋️project.json" with {type:"json"};
@@ -15,9 +15,9 @@ import {prepareBrowserWasmToolingV1} from "../🎮️playground/🕸️tooling/�
 import schema from "./🧬️schema/🔣️.json" with {type:"json"};
 
 /** 📋️ Adds the authored Flow browser producer to the registered engine deliveries. */
-export function browserToolDeliveriesV1(productsRoot:string,mode:"prototype"|"release"){
+export function browserToolDeliveriesV1(productsRoot:string,mode:"prototype"|"release",variant?:string){
  if(flowProject.targets.wasm.options.command!=="repo \"../../🏗️build/📜️script.ts\" wasm")throw Error("Exact Flow browser producer declaration required");
- return Object.freeze([...frameworkOsEngineDeliveriesV1(productsRoot,{version:1,mode,facet:"distribution"}),Object.freeze({id:"flow-browser",sourceOwner:join(flowProject.root,"../../🏗️build"),request:flowBrowserPackageRequestV1(productsRoot,{version:1,mode})})]);
+ return Object.freeze([...frameworkOsEngineDeliveriesV1(productsRoot,{version:1,mode,facet:"distribution"}),Object.freeze({id:"flow-browser",sourceOwner:join(flowProject.root,"../../🏗️build"),request:flowBrowserPackageRequestV1(productsRoot,{version:1,mode})}),...(variant===undefined?[]:frameworkOsSelectedEngineDeliveriesV1(productsRoot,{version:1,mode,variant}).map(row=>Object.freeze({...row,sourceOwner:join(row.sourceOwner,"../../🏗️build")})))]);
 }
 
 /** 🎯️ Selects registered engines or the standalone font publisher. */
@@ -45,10 +45,10 @@ export function runNativeBrowserToolPublicationV1(collector:NativeSiteGeneration
 
 /** 🌐️ Publishes selected registered browser engines and fonts under the genuine Original. */
 export class BrowserToolsScript extends BundleScript{
- async run(args:string[],collector?:NativeSiteGenerationsV1):Promise<void>{
+ async run(args:string[],collector?:NativeSiteGenerationsV1,variant?:string):Promise<void>{
   const workspace=this.repoRoot,invocation=this.invocation,authority=readNativeCallerAuthorityV1(invocation.capabilities),mode=authority.original.buildMode;
   if(!sameCallerCheckoutV1(authority.original,workspace)||resolve(authority.sourceRoot)!==resolve(workspace))throw Error("Actual live browser tools checkout required");
-   const productsRoot=repositoryCachePartitionRootDataV1(workspace,"products"),deliveries=browserToolDeliveriesV1(productsRoot,mode),selected=selectBrowserToolsV1(args,deliveries),control=scriptCompilerAdmissionControlV1(invocation,"browser-tools:prepare",0);
+   const productsRoot=repositoryCachePartitionRootDataV1(workspace,"products"),deliveries=browserToolDeliveriesV1(productsRoot,mode,variant),selected=selectBrowserToolsV1(args,deliveries),control=scriptCompilerAdmissionControlV1(invocation,"browser-tools:prepare",0);
   await runBrowserToolPlanV1(selected,{
    signal:control.signal,
    prepare:()=>prepareBrowserWasmToolingV1(true,async()=>{const {NativeDependenciesScript}=await import("../../../⚡️caching/🚀️bootstrap/📦️dependencies/🏗️native/🟦️.ts");await new NativeDependenciesScript(workspace,workspace,invocation).runWithControl(["browser-wasm"],control);},async()=>{const [{withRepositoryToolingStoreV1},{prepareBinaryen}]=await Promise.all([import("../../../⚡️caching/💾️storage/🔒️enforcement/🛠️tools/🟦️.ts"),import("../../../⚡️caching/🚀️bootstrap/🛠️tools/🕸️wasm/🟦️.ts")]);await withRepositoryToolingStoreV1(workspace,invocation,control,async store=>{await prepareBinaryen(workspace,store,authority.network.offline);});}),

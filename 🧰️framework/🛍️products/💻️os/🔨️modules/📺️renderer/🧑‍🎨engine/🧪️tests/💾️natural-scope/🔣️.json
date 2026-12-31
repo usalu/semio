@@ -1,4 +1,8 @@
 {
+  "copyLimitWords": {
+    "en": "This document is too large to open as a copy here. Your current document is unchanged; save it as a file to keep a backup.",
+    "de": "Dieses Dokument ist zu groß, um es hier als Kopie zu öffnen. Dein aktuelles Dokument bleibt unverändert; speichere es als Datei, um eine Sicherung zu behalten."
+  },
   "schema": {
     "type": "array",
     "minItems": 7,

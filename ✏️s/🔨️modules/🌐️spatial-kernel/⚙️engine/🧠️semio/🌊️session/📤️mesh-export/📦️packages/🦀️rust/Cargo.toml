@@ -25,6 +25,7 @@ semio-framework-3d-brep-engine-session-cursors = { path = "../../../../../../../
 semio-framework-3d-brep-curve = { path = "../../../../../../../../../🧰️framework/🔨️modules/🧊️3d/📐️brep/📸️representation/➰️curve/📦️packages/🦀️rust" }
 
 semio-framework-3d-brep-representation = { path = "../../../../../../../../../🧰️framework/🔨️modules/🧊️3d/📐️brep/📸️representation/📦️packages/🦀️rust" }
+semio-framework-3d-brep-surface = { path = "../../../../../../../../../🧰️framework/🔨️modules/🧊️3d/📐️brep/📸️representation/🏄️surface/📦️packages/🦀️rust" }
 
 [dev-dependencies]
 semio-framework-job = { workspace = true, features = ["testkit"] }

@@ -1,0 +1,8 @@
+{
+  "layers": [
+    {"id":"reference","kind":"shape","rect":{"x":8,"y":12,"width":44,"height":18}},
+    {"id":"touch","kind":"shape","rect":{"x":29,"y":38,"width":23,"height":14}}
+  ],
+  "rgba": [28,60,130,255,255,255,255,255,80,40,12,255,255,255,255,255],
+  "extent": [2,2]
+}

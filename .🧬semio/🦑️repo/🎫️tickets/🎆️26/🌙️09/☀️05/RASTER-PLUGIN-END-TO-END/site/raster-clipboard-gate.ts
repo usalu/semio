@@ -12,7 +12,7 @@ const timeout = 180_000;
 
 /** 🧪️ Install before navigation using `context.addInitScript`; no real clipboard method is called. */
 export function installRasterMemoryClipboardV1(): void {
-  let items: ClipboardItem[] = [], text = "";
+  let items: ClipboardItem[] = [], text = "", image: Blob | undefined;
   const trace: Record<string, unknown>[] = [];
   (globalThis as any).__rasterClipboardTrace = trace;
   const record = (event: Record<string, unknown>) => { if (trace.length < 80) trace.push(event); };
@@ -52,18 +52,23 @@ export function installRasterMemoryClipboardV1(): void {
       const copies: ClipboardItem[] = [];
       record({ kind: "write-start", types: value.map(item => [...item.types]) });
       try {
+        let nextText = "", nextImage: Blob | undefined;
         for (const item of value) {
           const data: Record<string, Blob> = {};
           for (const type of item.types) data[type] = await item.getType(type);
           copies.push(new ClipboardItem(data));
+          nextText ||= await data["text/plain"]?.text() ?? "";
+          nextImage ??= data["image/png"];
         }
         items = copies;
+        text = nextText;
+        image = nextImage;
         if (items.some(item => item.types.includes("image/png"))) (globalThis as any).__rasterMemoryPngWrites++;
         record({ kind: "write-done", types: items.map(item => [...item.types]) });
       } catch (error) { record({ kind: "write-failed", name: error instanceof Error ? error.name : "unknown" }); throw error; }
     },
     read: async () => { record({ kind: "read", types: items.map(item => [...item.types]) }); return items; },
-    writeText: async (value: string) => { record({ kind: "write-text", length: value.length }); text = value; items = [new ClipboardItem({ "text/plain": new Blob([value], { type: "text/plain" }) })]; },
+    writeText: async (value: string) => { record({ kind: "write-text", length: value.length }); text = value; image = undefined; items = [new ClipboardItem({ "text/plain": new Blob([value], { type: "text/plain" }) })]; },
     readText: async () => { record({ kind: "read-text", length: text.length }); return text; },
   } });
   for (const kind of ["copy", "cut"] as const) window.addEventListener(kind, event => { if (event.isTrusted) event.preventDefault(); }, true);
@@ -72,7 +77,8 @@ export function installRasterMemoryClipboardV1(): void {
     event.preventDefault(); event.stopImmediatePropagation();
     const data = new DataTransfer();
     if (text) data.setData("text/plain", text);
-    document.dispatchEvent(new ClipboardEvent("paste", { clipboardData: data, bubbles: true, cancelable: true }));
+    if (image) data.items.add(new File([image], "clipboard.png", { type: "image/png" }));
+    (event.target ?? document).dispatchEvent(new ClipboardEvent("paste", { clipboardData: data, bubbles: true, cancelable: true, composed: true }));
   }, true);
 }
 
@@ -200,9 +206,30 @@ export async function verifyRasterClipboardV1(page: Page, gate: Gate, mode: "rel
   assert.deepEqual((await gate.exportPixels(page)).data, expected, "Undo restores Cut");
   await editor.focus(); await page.keyboard.press("ControlOrMeta+Shift+z"); await gate.waitForImport(page, beforeCut);
   assert.deepEqual((await gate.exportPixels(page)).data, cut, "Redo restores Cut");
-  await editor.focus(); await page.keyboard.press("ControlOrMeta+v");
-  const pasted = async (present: boolean) => void (await (await page.waitForFunction(({ selector, present }) => (JSON.parse(document.querySelector(selector)?.getAttribute("data-layers-json") ?? "[]") as { name?: string }[]).some(layer => layer.name === "Pasted Image") === present, { selector: composite, present }, { timeout })).dispose());
-  await pasted(true); assert.deepEqual((await gate.exportPixels(page)).data, expected, "Paste restores exactly the cut pixels");
+  const pasteBase = await keys();
+  await editor.focus();
+  await page.evaluate(() => (globalThis as any).__rasterClipboardObserve());
+  await page.keyboard.press("ControlOrMeta+v");
+  const pasted = async (present: boolean) => {
+    const witness = await page.waitForFunction(({ selector, present, pasteBase }) => {
+      const layers = JSON.parse(document.querySelector(selector)?.getAttribute("data-layers-json") ?? "[]") as { imageKey?: string; name?: string }[];
+      const images = layers.filter(layer => layer.imageKey);
+      if (images.length !== pasteBase.length + Number(present) || !pasteBase.every(key => images.some(layer => layer.imageKey === key))) return false;
+      return !present || images.some(layer => !pasteBase.includes(layer.imageKey!) && layer.name === "Imported Image");
+    }, { selector: composite, present, pasteBase }, { timeout });
+    await witness.dispose();
+  };
+  try { await pasted(true); }
+  catch (error) {
+    const state = await page.evaluate(selector => ({
+      trace: (globalThis as any).__rasterClipboardTrace,
+      layers: (JSON.parse(document.querySelector(selector)?.getAttribute("data-layers-json") ?? "[]") as { name?: string; imageKey?: string }[])
+        .map(layer => ({ name: layer.name, imageKey: layer.imageKey })),
+    }), composite).catch(() => undefined);
+    console.error("[PACKED CLIPBOARD PASTE]", JSON.stringify(state));
+    throw error;
+  }
+  assert.deepEqual((await gate.exportPixels(page)).data, expected, "Paste restores exactly the cut pixels");
   await editor.focus(); await page.keyboard.press("ControlOrMeta+z"); await pasted(false); assert.deepEqual((await gate.exportPixels(page)).data, cut, "Undo removes Paste");
   await editor.focus(); await page.keyboard.press("ControlOrMeta+Shift+z"); await pasted(true); assert.deepEqual((await gate.exportPixels(page)).data, expected, "Redo restores Paste");
   console.log("Passed isolated keyboard Copy/Cut/Paste, PNG bytes and pixel-exact history.");

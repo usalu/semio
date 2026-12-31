@@ -1,0 +1,35 @@
+{
+  "index": 7,
+  "inlineLength": 49152,
+  "largeLength": 49153,
+  "formats": [
+    {"mime":"image/jpeg","signature":[255,216,255],"source":"scene-image:image-7"},
+    {"mime":"image/webp","signature":[82,73,70,70,0,0,0,0,87,69,66,80],"source":"scene-image:image-7"},
+    {"mime":"image/jpeg","signature":[82,73,70,70,0,0,0,0,87,69,66,80],"source":null},
+    {"mime":"image/gif","signature":[71,73,70,56,57,97],"source":null}
+  ],
+  "embedded": {
+    "mime": "image/png",
+    "rgba": [
+      40,
+      100,
+      160,
+      255
+    ],
+    "bytes": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAADUlEQVR4nGPQSFnwHwAEEAIsd4Wo3QAAAABJRU5ErkJggg==",
+    "headers": [
+      {
+        "value": "data:image/png",
+        "encoding": "percent"
+      },
+      {
+        "value": "DaTa:ImAgE/PnG;profile=default;BaSe64",
+        "encoding": "base64"
+      },
+      {
+        "value": "DATA:IMAGE/PNG;profile=default",
+        "encoding": "percent"
+      }
+    ]
+  }
+}

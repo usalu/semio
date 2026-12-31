@@ -1,0 +1,7 @@
+{
+  "beforeActivationLoads": 0,
+  "activeLoads": 1,
+  "waitingLabel": "os.hub.workspace.loading",
+  "readyLabel": "signed-in workspace test surface",
+  "dismissLabel": "ui.common.close"
+}

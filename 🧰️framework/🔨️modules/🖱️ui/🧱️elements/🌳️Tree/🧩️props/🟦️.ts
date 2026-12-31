@@ -145,6 +145,8 @@ export interface TreeItemProps extends TreeBranchProps {
    * for the name and carries the description in the label's tooltip, a plain row shows it beside the label. A property row's
    * description is named by the row's control through `aria-describedby` ({@link useTreeRowDescribedControls}). */
   description?: React.ReactNode;
+  /** 🗨️ The visible explanation line of a property row. */
+  caption?: string;
   /** 🔰️ `"handle"` restricts native drag start to the trailing grip (arms `draggable` only while the grip is pressed); `"surface"` keeps the whole row draggable. */
   dragInitiation?: "handle" | "surface";
   /** 🔃️ Explicit drag handles for sort vs palette transfer; overrides {@link dragInitiation} when set. */

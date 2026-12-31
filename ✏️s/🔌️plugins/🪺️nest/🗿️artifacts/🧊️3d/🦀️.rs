@@ -8,23 +8,19 @@ extern crate semio_os_kernel as store;
 
 pub use semio_s_artifact_nest_3d_mut_any::{diff, schema, Nest3dMutation, Nest3dSnapshot};
 pub use schema::snapshot::NEST3D_DOCUMENT_SCHEMA;
-pub use semio_s_artifact_nest_3d_run::{host, problem, scene};
+pub use semio_s_artifact_nest_3d_run::{host, problem};
+pub use semio_s_artifact_nest_3d_scene::scene;
 
 use semio_plugin::{ArtifactKindSpec, MediaClass, MediaForm, MediaType, OsMediaCapability};
 
-#[path = "🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🦀️.rs"]
-pub mod io;
-#[path = "🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🦀️.rs"]
-pub mod examples;
+pub use semio_s_artifact_nest_3d_v1::{examples, io};
 #[path = "."]
 pub mod editor {
     #[path = "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs"]
     pub mod nest3d;
 }
-#[path = "."]
 pub mod viewer {
-    #[path = "🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🦀️.rs"]
-    pub mod nest3d;
+    pub use semio_s_artifact_nest_3d_v1::nest3d;
 }
 
 /// 🏷️ The media types of the native codec.
@@ -112,20 +108,22 @@ pub fn artifact<PA: ArtifactApps>() -> semio_plugin::app::declarations::Artifact
     semio_plugin::app::declarations::ArtifactDeclaration { kind: ArtifactKindId::parse("s.nest.nest3d").expect("canonical nest3d kind"), localization: &[], standards: vec![standard::<PA>()] }
 }
 
-/// 🧾️ The app bounds of the declaration functions: one editor app and one viewer app.
-pub trait ArtifactApps:
-    semio_plugin::PluginApp
-    + From<semio_plugin::app::VcsArtifactApp<semio_plugin::app::EditorApp<editor::nest3d::Nest3dEditor>>>
-    + From<semio_plugin::app::VcsArtifactApp<semio_plugin::app::ViewerApp<viewer::nest3d::Nest3dViewer>>>
-{
-}
+/// 🧩️ The 3D editor mounted with its declared child member authority.
+pub type Nest3dEditorApp = semio_plugin::app::VcsArtifactApp<
+    semio_plugin::app::EditorApp<editor::nest3d::Nest3dEditor>,
+    <editor::nest3d::Nest3dEditor as semio_plugin::ArtifactEditor>::Members,
+>;
 
-impl<PA> ArtifactApps for PA where
-    PA: semio_plugin::PluginApp
-        + From<semio_plugin::app::VcsArtifactApp<semio_plugin::app::EditorApp<editor::nest3d::Nest3dEditor>>>
-        + From<semio_plugin::app::VcsArtifactApp<semio_plugin::app::ViewerApp<viewer::nest3d::Nest3dViewer>>>
-{
-}
+/// 👁️ The 3D viewer mounted with its declared child member authority.
+pub type Nest3dViewerApp = semio_plugin::app::VcsArtifactApp<
+    semio_plugin::app::ViewerApp<viewer::nest3d::Nest3dViewer>,
+    <viewer::nest3d::Nest3dViewer as semio_plugin::ArtifactViewer>::Members,
+>;
+
+/// 🧾️ The app bounds of the declaration functions: one editor app and one viewer app.
+pub trait ArtifactApps: semio_plugin::PluginApp + From<Nest3dEditorApp> + From<Nest3dViewerApp> {}
+
+impl<PA> ArtifactApps for PA where PA: semio_plugin::PluginApp + From<Nest3dEditorApp> + From<Nest3dViewerApp> {}
 
 /// 🧾️ The immutable runtime capability leaves of `s.nest.nest3d`.
 pub fn definition() -> Result<semio_plugin::ArtifactDefinition, semio_plugin::ArtifactDefinitionError> {

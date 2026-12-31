@@ -25,7 +25,7 @@ import { type Canvas, type Ctx } from "../🧱️canvas/🟦️.ts";
 import { commandsOf } from "../📐️geometry/🟦️.ts";
 import { legendOf, overlayColours, tx } from "../🖍️palette/🟦️.ts";
 import { type AnalyticView, type Prepared, type Source, type Style, baseStyle, shapePaints, surfaceKey } from "../🧩️shapes/🟦️.ts";
-import { paintsOf } from "../🖌️paint/🟦️.ts";
+import { DEFAULT_PAINT, NARROW_PENS, meanWidth, narrowTone, paintsOf } from "../🖌️paint/🟦️.ts";
 import { thermalView } from "../🌡️thermal-view/🟦️.ts";
 import { ViewMissingError, type AxonometricCamera } from "../🔭️views/🟦️.ts";
 import type { Checkpoint } from "../⏳️steps/🟦️.ts";
@@ -268,6 +268,8 @@ export function* drawAxonometric(canvas: Canvas, ctx: Ctx, source: Source, analy
 
   yield { done: 600, total: PERMILLE, label: LABELS.paint };
   const order = [...pieces.keys()].sort((a, b) => Number(glazing[a]) - Number(glazing[b]) || a - b);
+  const tones = new Map<number, string>();
+  const toned = style === undefined && view.endsWith("-solid") && (options.paint ?? DEFAULT_PAINT) === "material";
   const slotOf = (p: Part): { readonly kind: "arrow" | "arc" | "mass"; readonly material: Slug; readonly detail: string } | undefined => [...slots.map.values()].find((s) => p.material === s.material);
   for (const part of order) {
     const p = parts[part]!;
@@ -285,6 +287,7 @@ export function* drawAxonometric(canvas: Canvas, ctx: Ctx, source: Source, analy
       value = undefined;
     }
     if (base === null) continue;
+    if (toned && p.kind === "solid" && base.color !== undefined && base.opacity === undefined && prepared.get(part)!.paint !== null && meanWidth([...byBand.values()].flat().map((ring) => pointsOf(ring, toPaper))) < NARROW_PENS * (pens[p.role] ?? 0) * 0.5) tones.set(part, narrowTone(theme, base.color));
     for (const band of [...byBand.keys()].sort((a, b) => a - b)) {
       const rings = byBand.get(band)!;
       if (rings.length === 0) continue;
@@ -304,13 +307,13 @@ export function* drawAxonometric(canvas: Canvas, ctx: Ctx, source: Source, analy
   yield { done: 600, total: PERMILLE, label: LABELS.lines };
   const multiplier = view.endsWith("-line") ? 1 : view.endsWith("-solid") ? (style === undefined ? (denominator <= 100 ? 0.5 : 0) : outline === undefined ? 0 : 1) : 0.5;
   const include = (part: number): boolean => drawn[part] === true && (parts[part]!.kind === "solid" || figure.glyphEdges === true);
-  const groups = new Map<string, { id: string; layer: LayerId; widthMm: number; segments: Segment[]; bone: Slug | null }>();
+  const groups = new Map<string, { id: string; layer: LayerId; widthMm: number; colour: string; segments: Segment[]; bone: Slug | null }>();
   const penOf = (part: number): number => {
     if (parts[part]!.kind === "glyph") return GLYPH_PEN_MM;
     const pen = pens[parts[part]!.role] ?? 0;
     return pen > 0 && outline !== undefined && view.endsWith("-solid") ? outline : pen;
   };
-  const group = (key: string, id: string, layer: LayerId, widthMm: number, bone: Slug | null): Segment[] => (groups.get(key) ?? groups.set(key, { id, layer, widthMm, segments: [], bone }).get(key)!).segments;
+  const group = (key: string, id: string, layer: LayerId, widthMm: number, colour: string, bone: Slug | null): Segment[] => (groups.get(key) ?? groups.set(key, { id, layer, widthMm, colour, segments: [], bone }).get(key)!).segments;
   const surfaceOf = (part: number): string | null => prepared.get(part)?.surface ?? null;
   let seams: ReturnType<typeof seamsOf> | null = null;
   const mesh = { vertices, indices: soup.indices, part: soup.part };
@@ -324,7 +327,7 @@ export function* drawAxonometric(canvas: Canvas, ctx: Ctx, source: Source, analy
     if (c.kind === "join") owner = penOf(c.part) <= penOf(c.other) ? c.part : c.other;
     const p = parts[owner]!;
     const key = c.kind === "join" ? `join:${parts[c.part]!.id}:${parts[c.other]!.id}` : `edge:${p.id}`;
-    const target = group(key, key, p.kind === "glyph" ? "forces" : layerOf(p.role), penOf(owner) * multiplier, p.bone);
+    const target = group(key, key, p.kind === "glyph" ? "forces" : layerOf(p.role), penOf(owner) * multiplier, tones.get(owner) ?? (c.kind === "join" ? (tones.get(c.part) ?? tones.get(c.other)) : undefined) ?? colours.ink, p.bone);
     for (const [t0, t1] of intervals) target.push([c.a[0] + (c.b[0] - c.a[0]) * t0, c.a[1] + (c.b[1] - c.a[1]) * t0, c.a[0] + (c.b[0] - c.a[0]) * t1, c.a[1] + (c.b[1] - c.a[1]) * t1]);
   };
   if (vis !== null && multiplier !== 0) {
@@ -355,7 +358,7 @@ export function* drawAxonometric(canvas: Canvas, ctx: Ctx, source: Source, analy
     if (!(g.widthMm > 0)) continue;
     const commands = chainOf(g.segments, QUANTUM).flatMap((path) => commandsOf(pointsOf(path, toPaper), path.closed));
     if (commands.length === 0) continue;
-    canvas.path(g.layer, g.id, commands, { stroke: { color: colours.ink, widthMm: g.widthMm, cap: "round", join: "round" }, ...(g.bone === null ? {} : { bone: g.bone }) });
+    canvas.path(g.layer, g.id, commands, { stroke: { color: g.colour, widthMm: g.widthMm, cap: "round", join: "round" }, ...(g.bone === null ? {} : { bone: g.bone }) });
   }
 
   if (figure.groundOverhangM !== null && count > 0) {

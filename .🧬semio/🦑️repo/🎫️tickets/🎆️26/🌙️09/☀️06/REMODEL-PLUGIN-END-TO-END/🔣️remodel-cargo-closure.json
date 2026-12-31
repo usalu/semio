@@ -1,0 +1,98 @@
+{
+  "workspace": "✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling",
+  "members": [
+    "semio-s-artifact-remodel-remodeling-capture",
+    "semio-s-artifact-remodel-remodeling-reconstruction-ingest",
+    "semio-s-artifact-remodel-remodeling-reconstruction-vocabulary",
+    "semio-s-artifact-remodel-remodeling-thumbnail-staging"
+  ],
+  "targets": [
+    {
+      "manifest": "✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📦️packages/🦀️rust/Cargo.toml",
+      "test": "public-io",
+      "runtime": [
+        "semio-s-artifact-remodel-remodeling-thumbnail-staging"
+      ]
+    },
+    {
+      "manifest": "✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️reconstruction-session/📦️packages/🦀️rust/Cargo.toml",
+      "test": "reconstruction",
+      "runtime": [
+        "semio-plugin-abi",
+        "semio-s-artifact-remodel-remodeling-mut-params",
+        "semio-s-artifact-remodel-remodeling-session-contract",
+        "semio-s-artifact-remodel-remodeling-session-products"
+      ]
+    },
+    {
+      "manifest": "✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/⚙️engine/🖼️images/📦️packages/🦀️rust/Cargo.toml",
+      "runtime": [
+        "semio-s-artifact-remodel-remodeling-model"
+      ]
+    },
+    {
+      "manifest": "✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust/Cargo.toml",
+      "runtime": [
+        "semio-framework-value-derive",
+        "semio-s-artifact-remodel-remodeling-thumbnail-staging"
+      ]
+    },
+    {
+      "manifest": "✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/📦️packages/🦀️rust/Cargo.toml",
+      "runtime": [
+        "semio-framework-pixels",
+        "semio-s-artifact-remodel-remodeling-thumbnail-staging"
+      ]
+    },
+    {
+      "manifest": "✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/⚙️engine/🏭️reconstruction/📦️packages/🦀️rust/Cargo.toml",
+      "runtime": [
+        "semio-s-artifact-remodel-remodeling-capture",
+        "semio-s-artifact-remodel-remodeling-reconstruction-ingest",
+        "semio-s-artifact-remodel-remodeling-reconstruction-vocabulary"
+      ],
+      "test": "exact-surface"
+    },
+    {
+      "manifest": "✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/📦️packages/🦀️rust/Cargo.toml",
+      "runtime": [],
+      "dev": [
+        "semio-s-artifact-stdio-semio-mesh",
+        "serde"
+      ],
+      "test": "editor-surfaces"
+    }
+  ],
+  "locks": [
+    "✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/Cargo.lock",
+    "🌎️hub/Cargo.lock",
+    "✏️s/🧑‍💻dev/🧹️fixture-sweep/Cargo.lock"
+  ],
+  "edges": {
+    "semio-s-artifact-remodel-remodeling-reconstruct": [
+      "semio-s-artifact-remodel-remodeling-capture",
+      "semio-s-artifact-remodel-remodeling-reconstruction-ingest",
+      "semio-s-artifact-remodel-remodeling-reconstruction-vocabulary"
+    ],
+    "semio-s-artifact-remodel-remodeling-editor": [
+      "semio-framework-value-derive",
+      "semio-s-artifact-remodel-remodeling-thumbnail-staging"
+    ],
+    "semio-s-artifact-remodel-remodeling-io": [
+      "semio-s-artifact-remodel-remodeling-thumbnail-staging"
+    ],
+    "semio-s-artifact-remodel-remodeling-session": [
+      "semio-plugin-abi",
+      "semio-s-artifact-remodel-remodeling-mut-params",
+      "semio-s-artifact-remodel-remodeling-session-contract",
+      "semio-s-artifact-remodel-remodeling-session-products"
+    ],
+    "semio-s-artifact-remodel-remodeling-images": [
+      "semio-s-artifact-remodel-remodeling-model"
+    ],
+    "semio-s-artifact-remodel-remodeling-viewer": [
+      "semio-framework-pixels",
+      "semio-s-artifact-remodel-remodeling-thumbnail-staging"
+    ]
+  }
+}

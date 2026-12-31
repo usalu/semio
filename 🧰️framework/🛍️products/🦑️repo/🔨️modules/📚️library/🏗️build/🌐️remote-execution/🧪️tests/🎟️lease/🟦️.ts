@@ -95,7 +95,7 @@ test("a class that finished jobs is sized from the peak it measured, never from 
 test("the load admission judges a job by the same learned need as its grant: the learned 700 MB admits what the 1536 MB default declines, as the oracle says",()=>{
  const total=16384,floor=2048;
  for(const row of fixture.admissions){
-  const klass=row.class as RemoteExecutionNeedClassV1,report=remoteExecutionNeedReportV1({admits:true,floorMegabytes:floor,host:{availableMegabytes:floor+row.room,swapOutMegabytesPerSecond:0},warden:null,nowMs:0,staleMilliseconds:1,...row.learned===null?{}:{learned:{[klass]:row.learned}}});
+  const klass=row.class as RemoteExecutionNeedClassV1,report=remoteExecutionNeedReportV1({withheld:[],floorMegabytes:floor,host:{availableMegabytes:floor+row.room,swapOutMegabytesPerSecond:0},warden:null,nowMs:0,staleMilliseconds:1,...row.learned===null?{}:{learned:{[klass]:row.learned}}});
   const input=remoteExecutionNeedInputV1(klass,report,{totalMegabytes:total,pressure:"normal"});
   expect(input.need,JSON.stringify(row)).toBe(row.need);
   expect(input.need,JSON.stringify(row)).toBe(remoteExecutionLeaseMegabytesV1({megabytes:0,needClass:klass},policy,row.learned??undefined));
@@ -131,7 +131,7 @@ test("the published ledger room is the largest size the lease decision itself ad
 
 test("a load report carries the ledger room and the learned peak of a class through its closed schema",()=>{
  const host=hostOf(6000),view={host,grants:[],waiters:[]} as RemoteExecutionHostViewV1,ledger=remoteExecutionLeaseRoomV1(view,policy,Date.now());
- const need=remoteExecutionNeedReportV1({admits:true,floorMegabytes:hostFloorMegabytesV1(policy,host),host,warden:null,nowMs:0,staleMilliseconds:1,learned:{"test-file":700},ledger});
+ const need=remoteExecutionNeedReportV1({withheld:[],floorMegabytes:hostFloorMegabytesV1(policy,host),host,warden:null,nowMs:0,staleMilliseconds:1,learned:{"test-file":700},ledger});
  const report=buildRemoteExecutionLoadReportV1({origin:"g1-m13",identity:{key:"macos-arm64-none",os:"macos",arch:"arm64",toolchain:null,target:null},view,worker:{state:"idle",concurrency:4,running:0,sandbox:"isolated-root",confinement:"none",network:"unenforced"},counters:{unit:{localHit:0,remoteHit:0,miss:0,stored:0},offload:{out:0,refused:0,fellBack:0}},nowMs:Date.now(),need});
  expect(report.need).toMatchObject({learned:{"test-file":700},ledger});
  const verdict=(declared?:number)=>decideRemoteExecutionNeedV1(remoteExecutionNeedInputV1("test-file",report.need!,{totalMegabytes:16384,pressure:"normal"},0,declared)).verdict;
@@ -144,7 +144,7 @@ test("a machine whose ledger has more room than any lent job may ask for publish
  const host={...hostOf(60000),totalMegabytes:65536},view={host,grants:[],waiters:[]} as RemoteExecutionHostViewV1,ledger=remoteExecutionLeaseRoomV1(view,policy,Date.now()),{maximumMegabytes}=REMOTE_EXECUTION_NEED_POLICY_V1.declared;
  expect(ledger).toEqual({roomMegabytes:maximumMegabytes,limit:"none"});
  expect(protocol.definitions.NeedReport.properties.ledger.properties.roomMegabytes.maximum).toBe(maximumMegabytes);
- const need=remoteExecutionNeedReportV1({admits:true,floorMegabytes:3276,host,warden:null,nowMs:0,staleMilliseconds:1,learned:{},ledger});
+ const need=remoteExecutionNeedReportV1({withheld:[],floorMegabytes:3276,host,warden:null,nowMs:0,staleMilliseconds:1,learned:{},ledger});
  const report=buildRemoteExecutionLoadReportV1({origin:"g1-m13",identity:{key:"macos-arm64-none",os:"macos",arch:"arm64",toolchain:null,target:null},view,worker:{state:"idle",concurrency:4,running:0,sandbox:"isolated-root",confinement:"none",network:"unenforced"},counters:{unit:{localHit:0,remoteHit:0,miss:0,stored:0},offload:{out:0,refused:0,fellBack:0}},nowMs:Date.now(),need});
  expect(report.need).toMatchObject({ledger});
 });

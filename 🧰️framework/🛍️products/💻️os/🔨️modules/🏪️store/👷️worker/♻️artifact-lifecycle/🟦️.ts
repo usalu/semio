@@ -1,3 +1,4 @@
+import { enqueueLocalMutation, LocalMutationIngressCapacityV1, type LocalMutationResult } from "./📨️mutation-ingress.ts";
 import { relayAtomicHubPart } from "../📦️atomic-hub-group/🟦️.ts";
 import { parseDocumentBackboneTransportMessage } from "../../../../../../🔨️modules/🛰️backbone/🔀️message/🟦️.ts";
 import type { ArtifactActorConfig, ArtifactActorMsg } from "../../../../🟦️";
@@ -47,6 +48,7 @@ export function newArtifactState(config: ArtifactActorConfig, runtimeKey: string
     watchHealthy: false,
     revalidateFolder: async () => {},
     folderArchive: null,
+    folderCaptureUnsettled: false,
     folderBootstrapped: false,
         facetValue: undefined,
     facetBacklog: [],
@@ -171,45 +173,75 @@ async function admitLocalAtomicPart(state: ArtifactState, part: Parameters<typeo
   return edit.rows;
 }
 
+/** 📥️ Validates and ingests a message when it reaches the document write owner. */
+async function receiveLocalDocumentBackbone(state: ArtifactState, bytes: Uint8Array): Promise<LocalMutationResult> {
+  if (hubBinding(state.config) !== null && !documentBackboneAdmissionReady(state)) {
+    rejectDocumentBackboneBootstrapAdmission(state, bytes.byteLength);
+    return null;
+  }
+  let parsed: ReturnType<typeof parseDocumentBackboneTransportMessage>;
+  try {
+    parsed = parseDocumentBackboneTransportMessage(bytes);
+  } catch (error) {
+    const tooLarge = bytes.byteLength > BACKBONE_HOT_MESSAGE_MAXIMUM_BYTES || (error instanceof DocumentBackboneBatchError && error.outcome === "limit");
+    rejectLocally(state, localCommandRejectionV1(tooLarge ? "local.backbone-capacity" : "local.backbone-malformed", error instanceof Error ? error.message : String(error), { bytes: bytes.byteLength }));
+    return null;
+  }
+  if (parsed.kind === "atomic-part") {
+    const hub = hubBinding(state.config) !== null;
+    if (!hub && state.executionTargetLease?.live && !state.executionTargetLease.fields().grant.write) {
+      rejectLocally(state, localCommandRejectionV1("local.backbone-scope-mismatch", "document backbone write authority is unavailable"));
+      return null;
+    }
+    return hub ? relayAtomicHubPart(state, parsed) : admitLocalAtomicPart(state, parsed);
+  }
+  if (parsed.envelopes.some((envelope) => envelope.document_id !== state.config.documentId)) {
+    rejectLocally(state, localCommandRejectionV1("local.backbone-scope-mismatch", "document backbone scope mismatch", { envelopes: parsed.envelopes.length }));
+    return null;
+  }
+  const rows = parsed.envelopes.map(opaqueEnvelopeFromWire);
+  return admitLocalMutations(state, rows, { kind: "documentBackbone", message: parsed.message }, parsed.envelopes, parsed.message.byteLength) ? rows : null;
+}
+
+function trackLocalMutation(state: ArtifactState, pending: Promise<LocalMutationResult>): Promise<LocalMutationResult> {
+  const reported = pending.catch(error => {
+    if (error instanceof LocalMutationIngressCapacityV1) rejectLocally(state, localCommandRejectionV1("local.queue-full", error.message));
+    throw error;
+  });
+  if (archiveBinding(state.config)) trackSealingEdit(state, reported.then(rows => rows ?? []));
+  return reported;
+}
+
+/** 📮️ Reports this message's local admission after earlier writes take their turn. */
+export async function admitLocalDocumentBackboneV1(state: ArtifactState, bytes: Uint8Array, owner?: {
+  readonly assertCurrent: () => void;
+  readonly refuse: (error: unknown) => void;
+}): Promise<boolean> {
+  const pending = enqueueLocalMutation(state, bytes.byteLength, 0, async () => {
+    owner?.assertCurrent();
+    const result = await receiveLocalDocumentBackbone(state, bytes);
+    if (result === null && owner) throw new Error("actor-document-port.admission-refused");
+    return result;
+  }, owner?.refuse);
+  return await trackLocalMutation(state, pending) !== null;
+}
+
 export async function handleLocalMsg(state: ArtifactState, message: ArtifactActorMsg): Promise<void> {
   switch (message.kind) {
-    case "documentBackbone": {
-      if (hubBinding(state.config) !== null && !documentBackboneAdmissionReady(state)) {
-        rejectDocumentBackboneBootstrapAdmission(state, message.message.byteLength);
-        break;
-      }
-      let parsed: ReturnType<typeof parseDocumentBackboneTransportMessage>;
-      try {
-        parsed = parseDocumentBackboneTransportMessage(message.message);
-      } catch (error) {
-        const tooLarge = message.message.byteLength > BACKBONE_HOT_MESSAGE_MAXIMUM_BYTES || (error instanceof DocumentBackboneBatchError && error.outcome === "limit");
-        rejectLocally(state, localCommandRejectionV1(tooLarge ? "local.backbone-capacity" : "local.backbone-malformed", error instanceof Error ? error.message : String(error), { bytes: message.message.byteLength }));
-        break;
-      }
-      if (parsed.kind === "atomic-part") {
-        const hub = hubBinding(state.config) !== null;
-        if (!hub && state.executionTargetLease?.live && !state.executionTargetLease.fields().grant.write) {
-          rejectLocally(state, localCommandRejectionV1("local.backbone-scope-mismatch", "document backbone write authority is unavailable"));
-          break;
-        }
-        const sealing = hub ? relayAtomicHubPart(state, parsed) : admitLocalAtomicPart(state, parsed);
-        trackSealingEdit(state, sealing);
-        await sealing;
-        break;
-      }
-      if (parsed.envelopes.some((envelope) => envelope.document_id !== state.config.documentId)) {
-        rejectLocally(state, localCommandRejectionV1("local.backbone-scope-mismatch", "document backbone scope mismatch", { envelopes: parsed.envelopes.length }));
-        break;
-      }
-      admitLocalMutations(state, parsed.envelopes.map(opaqueEnvelopeFromWire), { kind: "documentBackbone", message: parsed.message }, parsed.envelopes, parsed.message.byteLength);
+    case "documentBackbone":
+      await admitLocalDocumentBackboneV1(state, message.message);
       break;
-    }
     case "localMutations": {
-      if (hubBinding(state.config) && !documentBackboneAdmissionReady(state)) {
-        rejectDocumentBackboneBootstrapAdmission(state, 0);
-        break;
-      }
-      if (admitLocalMutations(state, message.envelopes, message.envelopes)) foldConfigFacet(state, message.envelopes);
+      const { envelopes } = message;
+      await trackLocalMutation(state, enqueueLocalMutation(state, 0, envelopes.length, () => {
+        if (hubBinding(state.config) && !documentBackboneAdmissionReady(state)) {
+          rejectDocumentBackboneBootstrapAdmission(state, 0);
+          return null;
+        }
+        if (!admitLocalMutations(state, envelopes, envelopes)) return null;
+        foldConfigFacet(state, envelopes);
+        return envelopes;
+      }));
       break;
     }
     case "localDocumentArchive": {

@@ -21,6 +21,8 @@ use semio_plugin::UiAssemblyResult;
 //#region 🔖️Constants
 pub const REMODELING_PANEL_PARAMETERS_ID: &str = "remodeling.parameters";
 pub const REMODELING_PLAY_BODY_PARAMETERS: &str = "remodeling.play.parameters";
+/// 🌱️ The one settings group that is open at first; every other one is for advanced use.
+const BASIC_GROUP: &str = "ingest";
 //#endregion 🔖️Constants
 
 //#region 🔖️Definition
@@ -62,7 +64,8 @@ fn control(params: &ReconstructionParams, group: &ParamGroup, field: &ParamField
     let help = semio_plugin::UiText::clipped(&localized(field.help_en, field.help_de, locale));
     control.accessibility.label = Some(ui_label(&label)?);
     control.accessibility.description = Some(semio_ui_contract::Label(help.clone()));
-    ui::tree_item(ui_label(&label)?).description(help).try_id(row).map_err(|_| failed())?.try_child(control).map_err(|_| failed())?.try_build().map_err(|_| failed())
+    let explained = ui::text(ui_label(help.as_str())?).try_id(format!("{row}.help")).map_err(|_| failed())?.try_build().map_err(|_| failed())?;
+    ui::tree_item(ui_label(&label)?).description(help).try_id(row).map_err(|_| failed())?.try_child(control).map_err(|_| failed())?.try_child(explained).map_err(|_| failed())?.try_build().map_err(|_| failed())
 }
 
 /// 🎚️ The preset choice above the settings: what the document holds, or "Custom" once a setting differs from all.
@@ -104,8 +107,10 @@ fn text(value: &str) -> UiAssemblyResult<semio_plugin::UiText> {
 pub fn render(scene: &RemodelingSnapshot, locale: Locale, windows: &TreeWindows<'_>) -> UiAssemblyResult<BuiltNode> {
     let mut tree = PanelTreeBuilder::new("remodeling-parameters")?.section("remodeling-parameters.presets", None, true, semio_plugin::ui_node_list([preset_row(&scene.params, locale)])?)?;
     for group in PARAM_GROUPS {
-        let title = ui_label(&localized(group.en, group.de, locale))?;
-        tree = tree.window_section(windows, &format!("remodeling-parameters.{}", group.record), Some(title), true, group.fields, |field| control(&scene.params, group, field, locale))?;
+        let basic = group.record == BASIC_GROUP;
+        let name = localized(group.en, group.de, locale);
+        let title = ui_label(&if basic { name } else { format!("{}: {name}", localized("Advanced", "Erweitert", locale)) })?;
+        tree = tree.window_section(windows, &format!("remodeling-parameters.{}", group.record), Some(title), basic, group.fields, |field| control(&scene.params, group, field, locale))?;
     }
     tree.build()
 }

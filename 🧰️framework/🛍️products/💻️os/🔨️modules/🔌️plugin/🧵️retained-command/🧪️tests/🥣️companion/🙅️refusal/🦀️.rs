@@ -23,6 +23,8 @@ const MAXIMUM_TURNS: usize = 4096;
 #[derive(Default)]
 struct Witness {
     calls: AtomicUsize,
+    quoted: AtomicUsize,
+    owner_close_calls: AtomicUsize,
     released: AtomicUsize,
     dropped: AtomicUsize,
 }
@@ -52,6 +54,11 @@ impl ArtifactCommandWork<TestApp> for RefusingWork {
         Some(1)
     }
 
+    fn admitted_work_demands(&self, input: &ArtifactCommandInputs<'_, TestApp>, cx: &StepContext<'_>) -> Result<semio_framework_value::RetirementDemand, ValueError> {
+        self.witness.quoted.fetch_add(1, Ordering::SeqCst);
+        self.work_demands(input, cx.retained_grant().maximum_copy_bytes)
+    }
+
     fn step(&mut self, _: &ArtifactCommandInputs<'_, TestApp>, _: &mut StepContext<'_>) -> Result<ArtifactCommandWorkStep<TestApp>, OriginalTurnFailure> {
         if self.witness.calls.fetch_add(1, Ordering::SeqCst) < self.pending_steps {
             return Ok(ArtifactCommandWorkStep::Pending { stage: "refusal", preview: b"refusal" });
@@ -72,6 +79,11 @@ impl ArtifactCommandWork<TestApp> for RefusingWork {
         drop(std::mem::take(&mut self.held));
         self.witness.released.fetch_add(bytes, Ordering::SeqCst);
         Ok(semio_framework_job::InteractiveJobCloseStep::Pending { progress: RetainedCloneProgress { copied_items: 1, released_bytes: bytes, ..Default::default() } })
+    }
+
+    fn close_step_with_instance_owner(&mut self, _: Option<&semio_plugin_retained_command::ArtifactInstanceOperationOwnerHandle>, cx: &mut StepContext<'_>) -> Result<semio_framework_job::InteractiveJobCloseStep, OriginalTurnFailure> {
+        self.witness.owner_close_calls.fetch_add(1, Ordering::SeqCst);
+        self.close_step(cx)
     }
 
     fn next_close_copy_byte_demand(&self) -> Result<usize, ValueError> {
@@ -234,6 +246,8 @@ async fn refusal_law(name: &str) {
         }
     }
     assert_eq!(witness.calls.load(Ordering::SeqCst), pending_steps + 1, "{name}: a refused work is never stepped again");
+    assert!(witness.quoted.load(Ordering::SeqCst) > 0, "{name}: work demand is quoted through its vtable");
+    assert!(witness.owner_close_calls.load(Ordering::SeqCst) > 0, "{name}: close is dispatched through the owner-aware hook");
     assert_eq!(witness.released.load(Ordering::SeqCst), held_bytes, "{name}: held memory is released exactly once");
     assert_eq!(witness.dropped.load(Ordering::SeqCst), 1, "{name}: the work itself is retired");
     assert!(released >= held_bytes + std::mem::size_of::<RefusingWork>(), "{name}: the close receipts account for the held memory and the work frame, got {released}");

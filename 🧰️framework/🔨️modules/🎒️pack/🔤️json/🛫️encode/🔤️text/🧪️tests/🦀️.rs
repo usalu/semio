@@ -64,3 +64,49 @@ assert_eq!(octet_text(crate::ArtifactCanonicalOctetSource::Slice(&bytes)),expect
 assert_eq!(octet_text(crate::ArtifactCanonicalOctetSource::Source(&bytes)),expected,"source {length}");
 }
 }
+
+#[test]
+fn canonical_prefixed_octets_match_neutral_json_and_independent_base64() {
+ use base64::Engine;
+ let fixture: serde_json::Value = serde_json::from_str(crate::text("🛫️encode/🔤️text/🧪️tests/🧫️fixtures/prefixed-octets.json")).unwrap();
+ for row in fixture["cases"].as_array().unwrap() {
+  let prefix = row["prefix"].as_str().unwrap();
+  let bytes: Vec<u8> = serde_json::from_value(row["bytes"].clone()).unwrap();
+  let expected = row["json"].as_str().unwrap();
+  let independent = format!("{}{}", prefix, base64::engine::general_purpose::STANDARD.encode(&bytes));
+  assert_eq!(serde_json::to_string(&independent).unwrap(), expected);
+  for source in [crate::ArtifactCanonicalOctetSource::Slice(&bytes), crate::ArtifactCanonicalOctetSource::Source(&bytes)] {
+  for width in [1, 2, 7] {
+   let text = ArtifactCanonicalJsonText::PrefixedOctets { prefix, source };
+   let (mut cursor, _) = ArtifactCanonicalJsonTextCursor::admit(text, grant(usize::MAX)).unwrap();
+   let mut output = Vec::new();
+   let mut page = vec![0; width];
+   let blocked = cursor.advance(&mut page, grant(0)).unwrap();
+   assert_eq!(blocked.written_bytes, 0);
+   assert_eq!(blocked.step.progress(), RetainedCloneProgress::default());
+   for _ in 0..10000 {
+    if cursor.is_complete() { break; }
+    let step = cursor.advance(&mut page, grant(usize::MAX)).unwrap();
+    output.extend_from_slice(&page[..step.written_bytes]);
+   }
+   assert!(cursor.is_complete());
+   assert_eq!(output, expected.as_bytes());
+   close(&mut cursor);
+  }
+  }
+ }
+}
+
+#[test]
+fn canonical_octets_refuse_short_source_reads() {
+ struct Short;
+ impl semio_framework_value::ByteReadSource for Short {
+  fn byte_len(&self) -> usize { 3 }
+  fn byte_at(&self, index: usize) -> Option<u8> { [1, 2, 3].get(index).copied() }
+  fn read_bytes(&self, _: usize, output: &mut [u8]) -> usize { if output.is_empty() { 0 } else { output[0] = 1; 1 } }
+ }
+ let source = Short;
+ for text in [ArtifactCanonicalJsonText::Octets(crate::ArtifactCanonicalOctetSource::Source(&source)), ArtifactCanonicalJsonText::PrefixedOctets { prefix: "", source: crate::ArtifactCanonicalOctetSource::Source(&source) }] {
+  assert!(text.next_byte(&mut 0, &mut 0).is_err());
+ }
+}

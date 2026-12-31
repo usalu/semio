@@ -1,0 +1,38 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Offline entry restoration vectors",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "entry",
+    "currentTitle",
+    "otherVersionTitle",
+    "successfulNavigation",
+    "unavailableOrigin",
+    "slowOriginMilliseconds"
+  ],
+  "properties": {
+    "entry": {
+      "const": "index.html"
+    },
+    "currentTitle": {
+      "const": "IFC"
+    },
+    "otherVersionTitle": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 20
+    },
+    "successfulNavigation": {
+      "const": 200
+    },
+    "unavailableOrigin": {
+      "const": 503
+    },
+    "slowOriginMilliseconds": {
+      "type": "integer",
+      "minimum": 3000,
+      "maximum": 4000
+    }
+  }
+}

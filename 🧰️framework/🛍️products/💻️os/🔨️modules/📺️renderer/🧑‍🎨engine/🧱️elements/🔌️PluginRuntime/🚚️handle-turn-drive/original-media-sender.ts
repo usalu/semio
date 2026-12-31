@@ -24,7 +24,13 @@ type OriginalMediaSink = (frame: OriginalMediaFrame, bytes?: Uint8Array) => Prom
 /** 📄️ A selected file that cannot be read within the admitted extent. */
 export class OriginalMediaReadRefusal extends Error {
   readonly reason: "empty" | "limit" | "changed";
-  constructor(reason: "empty" | "limit" | "changed", message: string) { super(message); this.reason = reason; }
+  readonly maximumBytes?: number;
+  constructor(reason: "empty" | "limit" | "changed", message: string, maximumBytes?: number) { super(message); this.reason = reason; this.maximumBytes = maximumBytes; }
+}
+
+/** 🛑 The issued operation explicitly refused completion without a mutation. */
+export class OriginalMediaCompletionRefused extends Error {
+  constructor() { super("original-media.refused"); }
 }
 
 export const ORIGINAL_MEDIA_PAGE_BYTES = 4096;
@@ -71,8 +77,9 @@ export async function sendOriginalMedia(
   const {size, name} = source;
   if (size === 0) throw new OriginalMediaReadRefusal("empty", "The selected file is empty");
   if (!Number.isSafeInteger(size) || size < 0 || !Number.isSafeInteger(maximumFileBytes)) throw Error("The selected media extent is invalid");
-  if (size > Math.min(maximumFileBytes, 512 * 1024 * 1024)) {
-    throw new OriginalMediaReadRefusal("limit", "The selected media exceeds its admitted source extent");
+  const maximumBytes = Math.min(maximumFileBytes, 512 * 1024 * 1024);
+  if (size > maximumBytes) {
+    throw new OriginalMediaReadRefusal("limit", "The selected media exceeds its admitted source extent", maximumBytes);
   }
   const mediaType = source.type || "application/octet-stream";
   const {operationId, generation, instanceId, documentId, baseRevision} = loan;

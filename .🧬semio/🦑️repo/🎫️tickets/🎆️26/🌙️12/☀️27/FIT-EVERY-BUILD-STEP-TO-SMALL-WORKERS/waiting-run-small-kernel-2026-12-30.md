@@ -206,3 +206,55 @@ Specification for the native route (not built, native files are held):
 3. It does not block itself with its own 256. Inside a command's grant it grows that enclosing grant instead: a booking waiting inside another. Others lose the 256.
 4. It gives back: after 20 s it releases and books a smaller step; the last step holds again, up to 300 s while nothing moves, then it defers and releases.
 5. Inferred: not the 512 and 768 of `g1-m18-1322`, which are the fingerprint and the run.
+
+# `would-promote.py`: would the tools still be promotable with this stage?
+
+`T/would-promote.py <stage | --live>` with `T/would-promote-capture.ts`. It books its own memory (`bounded.py`); run it plain: `python3 -I would-promote.py <stage>`. Exit 0 promotable (one line), 1 refused with the promoter's rows, 2 anything else.
+
+How: a copy of live with the stage over it under `/private/tmp/wp…` (a shorter root than live's, so the path limit gives no false red; `node_modules` cloned as a whole), the promoter of that copy run with `stage: true` into a private store, all writes below live refused by the kernel. Entries: one kernel that holds every changed file (more if none holds them all), the door when it holds one, the largest kernel when no file of the stage is in a closure. A one-second look for undeclared computed sites runs first and can only refuse (`WOULD_PROMOTE_QUICK=0` skips it).
+
+Measured on the hub: about 3 to 3.5 minutes plus about 1 minute to remove the copy, peak 0.1 to 0.95 GB (`WOULD_PROMOTE_MEMORY`, default 1536 MB booked).
+
+| Case | Exit | |
+|---|---|---|
+| untouched live | 0 | 5,554 of 5,554 files of the promoted manifest |
+| 14:15 stage without the row | 1 | first look 0 s; full capture 171 s, the promoter's sentence |
+| 14:15 stage with the row | 0 | |
+| a new site with its declaration in the stage | 0 | |
+| the same without the declaration | 1 | |
+| a missing import | 1 | |
+| a file that does not parse | 1 | |
+| a stage folder that does not exist | 2 | |
+
+Limits: the text of 14:15 is rebuilt (that stage over today's live, the row taken out). No case changed a file of the door or removed a file. Hub only: it lays the copy from this machine's promoted manifests. It does not run the promotion's suites.
+
+## `would-promote.py`: further paths, and no command from a copy
+
+`python3 -I would-promote.py <stage>... | --live`. Several stages are laid over live in the order given. Each run has its own copy, store and memo.
+
+- **Copy rule (read).** No collector, clean-up, retirement or watermark is on the path: a staged promotion returns before the store is collected. But the load check of the sealed door ran `repo leases status` and `repo capacity status` through the candidate, from the copy, while only live was closed for writing. Now the copy declares no check commands, and `/Users`, `/private/tmp`, `/private/var/folders` and `/Volumes` are closed for writing except the run's own folder, which is also its HOME and TMPDIR. One run of mine (the first harmless-door test) ran the two commands the old way.
+- **Nothing promoted.** Changed, new and deleted files that no promoted file reaches, followed over today's imports and not only over the last manifests: one line, exit 0, in seconds.
+- Fixed on the way: a file imported since the last promotion was only linked into the copy, so the run ended in doubt.
+
+| Case | Exit |
+|---|---|
+| sealed door, harmless change (door and one kernel captured) | 0 |
+| sealed door, undeclared site (first look and full capture) | 1 |
+| door body (`🚪️door/🟦️.ts`), undeclared site | 1 |
+| `finished-command-leaves-stage` | 0 |
+| a deleted file nothing imports | 0 |
+| a deleted file still imported | 1 |
+| `old-images-test-goes-stage` (read only); a stage of tests only | 0, nothing of it is promoted |
+| two stages, the second made on the first; two files, site and declaration | 0 |
+| two stages changing one file, not built on each other | 2 |
+
+A run takes 3 to 5 minutes alone, up to 10 with others beside it. The self-check commands and the suites of a promotion are not run.
+
+## would-promote: a false 2, cured (2026-12-30, evening)
+
+- **Fault (measured).** `workers-name-what-withholds-stage producer-knows-the-fence-stage` gave 2, "No-follow authorizer DATA directory required". The copy only linked 16 `🧬️schema` folders beside modules newer than every promoted manifest; in live all 16 are real folders, none comes from the two stages.
+- **Cause (read).** The discovery walks `<folder of every captured source>/🧬️schema` with everything below, and follows relative `.json` literals. The copy took its folders from the last promotion's manifests, which cannot name a folder added since.
+- **Cure (in the script, installed by rename).** For every code file it holds, the copy makes the whole `🧬️schema` subtree and every relatively named `.json` real, whatever kernel. A folder of that set that is still a link now ends the run with a sentence naming it.
+- **New.** `WOULD_PROMOTE_KERNEL=<kernel folder name>` captures that kernel too, e.g. `preflight`.
+- **Measured after.** The two stages: 0, preflight, 5,413 files, 221 s, 6 of 17 stage files in these closures. Untouched live, preflight: 0, 5,407 files, 283 s.
+- **Real promotion (inferred).** It would not have refused for this reason. The self-check commands and suites of a promotion are still not run by this script.

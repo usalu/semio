@@ -840,11 +840,12 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
             let capture_fuel = cx.fuel_remaining() - 1;
             let deadline = cx.original_absolute_deadline_us();
             let window_id = meta.view_state.as_deref().and_then(|view| view.window_id.as_deref());
-            let expects_tool_run = self.tool_runs.original_view_for(window_id).is_some();
+            let child_generation = self.child_composition.child_content_generation;
+            let expects_tool_run = self.tool_runs.original_view_for(window_id, child_generation).is_some();
             let mut tool_run = None;
             let captured = cx.with_original_work_loan(capture_fuel, deadline, |cx| {
                 cx.with_retained_loan(capture_grant, |cx| {
-                    tool_run = self.tool_runs.capture_original_view_for(window_id, cx)?;
+                    tool_run = self.tool_runs.capture_original_view_for(window_id, child_generation, cx)?;
                     Ok(())
                 })
             });

@@ -1,0 +1,45 @@
+{
+  "type": "object",
+  "required": [
+    "kind",
+    "documentId",
+    "clientInstanceId",
+    "requestId",
+    "message"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "kind": {
+      "const": "send"
+    },
+    "documentId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "clientInstanceId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "spaceId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "requestId": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+    },
+    "message": {
+      "type": "object",
+      "required": [
+        "kind",
+        "message"
+      ],
+      "properties": {
+        "kind": {
+          "const": "documentBackbone"
+        }
+      },
+      "additionalProperties": true
+    }
+  }
+}

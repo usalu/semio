@@ -1,0 +1,11 @@
+[
+  {"digest":"initial","at":0,"valid":true,"builds":0,"restart":false},
+  {"digest":"editing","at":1000,"valid":true,"builds":0,"restart":false},
+  {"digest":"broken","at":2000,"valid":false,"builds":0,"restart":false},
+  {"digest":"broken","at":7000,"valid":false,"builds":1,"restart":false},
+  {"digest":"broken","at":12000,"valid":false,"builds":1,"restart":false},
+  {"digest":"changing","at":13000,"valid":true,"builds":1,"restart":false},
+  {"digest":"changing","at":18000,"valid":true,"afterBuild":"next","builds":2,"restart":false},
+  {"digest":"next","at":19000,"valid":true,"builds":2,"restart":false},
+  {"digest":"next","at":24000,"valid":true,"builds":3,"restart":true}
+]

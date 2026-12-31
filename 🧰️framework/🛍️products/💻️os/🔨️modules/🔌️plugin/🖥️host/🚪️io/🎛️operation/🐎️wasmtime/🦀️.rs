@@ -49,6 +49,9 @@ pub fn register<T:OperationHostStore>(linker:&mut Linker<T>)->wasm::Result<()>{
   interface.func_wrap("log",|mut store:wasm::StoreContextMut<'_,T>,(level,message):(String,String)|{store.data_mut().operation_log(level,message);Ok(())})?;
   interface.func_wrap("operation-clock-us",|mut store:wasm::StoreContextMut<'_,T>,(clock_binding,):(u64,)|Ok((store.data_mut().operation_clock_us(clock_binding),)))?;
   interface.func_wrap("actor-execution-clock-us",|_store:wasm::StoreContextMut<'_,T>,(_binding,):(u64,)|Ok((None::<u64>,)))?;
+  interface.func_wrap("offload-capacity",|_store:wasm::StoreContextMut<'_,T>,():()|Ok((0u32,)))?;
+  interface.func_wrap("offload-submit",|_store:wasm::StoreContextMut<'_,T>,(_task,_input):(String,Vec<u8>)|Ok((0u64,)))?;
+  interface.func_wrap("offload-poll",|_store:wasm::StoreContextMut<'_,T>,(_ticket,):(u64,)|Ok((Some(Vec::<u8>::new()),)))?;
   interface.func_wrap("now-ms",|mut store:wasm::StoreContextMut<'_,T>,():()|Ok((store.data_mut().operation_now_ms(),)))?;
   interface.func_wrap("trace-span",|mut store:wasm::StoreContextMut<'_,T>,(name,):(String,)|{store.data_mut().operation_trace_span(name);Ok(())})?;
   interface.func_wrap("report-fault",|mut store:wasm::StoreContextMut<'_,T>,(fault,):(Vec<u8>,)|store.data_mut().operation_report_fault(fault))?;

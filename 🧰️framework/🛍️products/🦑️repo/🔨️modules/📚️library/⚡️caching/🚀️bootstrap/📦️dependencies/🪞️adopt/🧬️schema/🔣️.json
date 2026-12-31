@@ -269,7 +269,14 @@
             "canceled",
             "verification-error",
             "input-drift",
-            "source-drift"
+            "source-drift",
+            "fleet-success",
+            "fleet-verify-failure",
+            "fleet-cancel",
+            "fleet-install-failure",
+            "fleet-acquire-failure",
+            "fleet-publish-failure",
+            "fleet-release-failure"
           ]
         },
         "reuse": {
@@ -309,6 +316,16 @@
         "allocated": {
           "type": "integer",
           "minimum": 0
+        },
+        "releases": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "publications": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1
         }
       }
     }

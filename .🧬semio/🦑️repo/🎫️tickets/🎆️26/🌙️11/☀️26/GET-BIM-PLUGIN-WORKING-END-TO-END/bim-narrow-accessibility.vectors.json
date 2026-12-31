@@ -1,21 +1,106 @@
 {
   "version": 1,
-  "viewport": {"width": 390, "height": 844},
+  "viewport": {
+    "width": 390,
+    "height": 844
+  },
   "maxTabs": 256,
-  "languages": ["en", "de"],
+  "languages": [
+    "en",
+    "de"
+  ],
   "fixture": {
     "path": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🏢️ifc4/🧗️wall-depth/🧗️wall-depth.ifc",
     "sha256": "de6799dc91d9618672dcfddf3e6b005bf7bf39ad50f18b5f8123b562fd0de935",
-    "expectedWalls": 8
+    "expectedWalls": 8,
+    "header": {
+      "schema": "IFC4",
+      "name": "Attic.ifc",
+      "tool": "semio BIM"
+    }
   },
   "texts": {
-    "en": {"open": "Open File…", "dialog": "Open with"},
-    "de": {"open": "Datei öffnen…", "dialog": "Öffnen mit"}
+    "en": {
+      "open": "Open File…",
+      "dialog": "Open with",
+      "preview": "File preview",
+      "schema": "IFC schema",
+      "name": "Model name",
+      "tool": "Originating software",
+      "cancel": "Cancel"
+    },
+    "de": {
+      "open": "Datei öffnen…",
+      "dialog": "Öffnen mit",
+      "preview": "Dateivorschau",
+      "schema": "IFC-Schema",
+      "name": "Modellname",
+      "tool": "Erstellungssoftware",
+      "cancel": "Abbrechen"
+    }
   },
   "audit": [
-    {"scrollWidth": 390, "clientWidth": 390, "focused": true, "visible": true, "unobscured": true, "expected": true},
-    {"scrollWidth": 400, "clientWidth": 390, "focused": true, "visible": true, "unobscured": true, "expected": false},
-    {"scrollWidth": 390, "clientWidth": 390, "focused": true, "visible": false, "unobscured": true, "expected": false},
-    {"scrollWidth": 390, "clientWidth": 390, "focused": true, "visible": true, "unobscured": false, "expected": false}
+    {
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "focused": true,
+      "visible": true,
+      "unobscured": true,
+      "expected": true
+    },
+    {
+      "scrollWidth": 400,
+      "clientWidth": 390,
+      "focused": true,
+      "visible": true,
+      "unobscured": true,
+      "expected": false
+    },
+    {
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "focused": true,
+      "visible": false,
+      "unobscured": true,
+      "expected": false
+    },
+    {
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "focused": true,
+      "visible": true,
+      "unobscured": false,
+      "expected": false
+    }
+  ],
+  "previewAudit": [
+    {
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "visible": true,
+      "unobscured": true,
+      "expected": true
+    },
+    {
+      "scrollWidth": 400,
+      "clientWidth": 390,
+      "visible": true,
+      "unobscured": true,
+      "expected": false
+    },
+    {
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "visible": false,
+      "unobscured": true,
+      "expected": false
+    },
+    {
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "visible": true,
+      "unobscured": false,
+      "expected": false
+    }
   ]
 }

@@ -1,0 +1,102 @@
+{
+ "checkout": "/Users/ueli/Documents/semio",
+ "work": "/Users/ueli/.l/rc-9046",
+ "stoppedBecause": null,
+ "completed": true,
+ "error": null,
+ "proof": {
+  "files": 15,
+  "same": 15,
+  "loaded": [
+   "🧰️framework/🔨️modules/📁️filesystem/🐜️tree-copy/🟦️.ts",
+   "🧰️framework/🔨️modules/📁️filesystem/🐜️tree-copy/🧬️schema/🔣️.json",
+   "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚉️land/🎭️stage-run/🐑️clone/🟦️.ts",
+   "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚉️land/🎭️stage-run/📖️texts/🔢️counts/🔣️.json",
+   "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚉️land/🎭️stage-run/🔁️change-sync/🟦️.ts",
+   "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚉️land/🎭️stage-run/🟦️.ts",
+   "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚉️land/🪟️overlay/🔄️refresh/🟦️.ts",
+   "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧺️tree-copy-log/🟦️.ts"
+  ],
+  "modules": 1400,
+  "changedLoadedFromLive": []
+ },
+ "seconds": 1122.452288166,
+ "freeBefore": 36535607296,
+ "freeLowest": 34414374912,
+ "freeAfter": 37842575360,
+ "longestWriteGapSeconds": 0.9376879579999695,
+ "longestWriteGapWithoutTheCopy": 0.14033308400000521,
+ "oldestBeatSeconds": 2.075129270553589,
+ "oldestBeatWithoutTheCopy": 0.8836660385131836,
+ "beatUnread": 0,
+ "load": {
+  "mean": 42.36999674769034,
+  "highest": 69.673828125
+ },
+ "calls": {
+  "count": 16074,
+  "laid": 16074,
+  "largest": [
+   {
+    "source": "🧰️framework",
+    "seconds": 299.7
+   },
+   {
+    "source": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests",
+    "seconds": 30.9
+   },
+   {
+    "source": "✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures",
+    "seconds": 25
+   },
+   {
+    "source": "🌎️hub",
+    "seconds": 19.6
+   },
+   {
+    "source": ".🧬semio/🦑️repo/⚡️cache/implementation",
+    "seconds": 16.6
+   },
+   {
+    "source": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests",
+    "seconds": 10.5
+   },
+   {
+    "source": "✏️s/🔌️plugins/🏛️architect/🗿️artifacts/🏛️program/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests",
+    "seconds": 10.1
+   },
+   {
+    "source": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests",
+    "seconds": 6.5
+   }
+  ]
+ },
+ "refusedAndCopiedByCp": [],
+ "longestSingleStepMilliseconds": 437,
+ "startedWithoutEnd": [],
+ "sample": {
+  "seed": 20261230,
+  "sampled": {
+   "files": 500,
+   "folders": 100,
+   "links": 50
+  },
+  "faults": [],
+  "changedOnLiveMeanwhile": [],
+  "filesAsLive": 500,
+  "timesWithinOneMillisecond": 42,
+  "foldersTimeKept": 91,
+  "foldersTimeNotKeptByTheWalker": 9,
+  "foldersWithMembersTheCopyAdds": [],
+  "linksAsLive": 48,
+  "linksIntoTheCopy": 0,
+  "linksToLiveByDesign": 2,
+  "leftOut": 0,
+  "rootFilesTimeNotKept": []
+ },
+ "entries": {
+  "files": 263280,
+  "folders": 178063,
+  "links": 29434
+ }
+}

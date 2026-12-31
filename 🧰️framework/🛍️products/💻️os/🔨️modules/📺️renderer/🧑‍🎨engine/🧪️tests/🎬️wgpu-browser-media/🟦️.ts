@@ -290,7 +290,7 @@ describe("imperative media DOM host", () => {
     const overlay = createBrowserMediaOverlay(root, () => source);
     overlay.accept([slot()]); await turn(); overlay.accept([]); release(); await turn();
     expect(create).not.toHaveBeenCalled(); expect(revoke).not.toHaveBeenCalled();
-    expect(calls).toEqual(["submit", "poll", "take"]); expect(root.querySelector("audio")).toBeNull();
+    expect(calls).toEqual(["submit", "poll", "cancel"]); expect(root.querySelector("audio")).toBeNull();
     overlay.dispose();
   });
 });

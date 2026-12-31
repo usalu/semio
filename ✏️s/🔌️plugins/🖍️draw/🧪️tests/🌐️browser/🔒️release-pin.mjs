@@ -35,3 +35,16 @@ function validateManifestIdentity(manifest, pin) {
   if (pin.entry !== undefined) assert.equal(entry, pin.entry, "Draw release entry changed");
   return { version: manifest.version, entry };
 }
+
+/** 📦️ Verifies the exact executable entry response received by a Draw tab. */
+export async function verifyDrawReleaseEntryV1(response, origin, manifest) {
+  const url = new URL(manifest.entry, origin).href;
+  const entry = manifest.files?.find(file => file.path === manifest.entry);
+  assert(entry, "entry is not in the release inventory");
+  assert.equal(response.url(), url, "wrong entry URL");
+  if (!response.ok()) throw Error(`entry returned HTTP ${response.status()}`);
+  assert.equal(response.request().redirectedFrom(), null, "entry redirect refused");
+  const bytes = await response.body();
+  assert.equal(bytes.byteLength, entry.bytes, "entry size changed");
+  assert.equal(createHash("sha256").update(bytes).digest("hex"), entry.sha256, "entry digest changed");
+}

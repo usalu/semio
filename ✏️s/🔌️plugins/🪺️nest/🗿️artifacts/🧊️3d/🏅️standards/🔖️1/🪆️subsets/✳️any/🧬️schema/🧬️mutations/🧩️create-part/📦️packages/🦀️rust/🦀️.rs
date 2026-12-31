@@ -16,24 +16,22 @@ pub mod schema {
     pub mod mutations {
         pub use semio_s_artifact_nest_3d_mut_placements::schema::mutations::*;
         #[path = "."]
+        pub mod change_copy_states {
+            #[path = "../../../🧷️change-copy-states/🦀️.rs"]
+            mod component;
+            pub use component::*;
+        }
+        #[path = "."]
         pub mod create_part {
             #[path = "../../../🧩️create-part/🦀️.rs"]
             mod component;
             pub use component::*;
-            #[path = "../../../🧩️create-part/🔺️diff/🦀️.rs"]
-            mod diff;
-            #[path = "../../../🧩️create-part/↩️inverse/🦀️.rs"]
-            mod inverse;
         }
         #[path = "."]
         pub mod delete_part {
             #[path = "../../../🗑️delete-part/🦀️.rs"]
             mod component;
             pub use component::*;
-            #[path = "../../../🗑️delete-part/🔺️diff/🦀️.rs"]
-            mod diff;
-            #[path = "../../../🗑️delete-part/↩️inverse/🦀️.rs"]
-            mod inverse;
         }
         #[path = "."]
         pub mod change_part {
@@ -50,20 +48,12 @@ pub mod schema {
             #[path = "../../../📦️create-container/🦀️.rs"]
             mod component;
             pub use component::*;
-            #[path = "../../../📦️create-container/🔺️diff/🦀️.rs"]
-            mod diff;
-            #[path = "../../../📦️create-container/↩️inverse/🦀️.rs"]
-            mod inverse;
         }
         #[path = "."]
         pub mod delete_container {
             #[path = "../../../🧹️delete-container/🦀️.rs"]
             mod component;
             pub use component::*;
-            #[path = "../../../🧹️delete-container/🔺️diff/🦀️.rs"]
-            mod diff;
-            #[path = "../../../🧹️delete-container/↩️inverse/🦀️.rs"]
-            mod inverse;
         }
         #[path = "."]
         pub mod change_container {
@@ -74,6 +64,48 @@ pub mod schema {
             mod diff;
             #[path = "../../../🛠️change-container/↩️inverse/🦀️.rs"]
             mod inverse;
+        }
+        #[path = "."]
+        pub mod resize_container {
+            #[path = "../../../📐️resize-container/🦀️.rs"]
+            mod component;
+            pub use component::*;
+        }
+        #[path = "."]
+        pub mod scale_mesh_container {
+            #[path = "../../../📏️scale-mesh-container/🦀️.rs"]
+            mod component;
+            pub use component::*;
+        }
+        #[path = "."]
+        pub mod set_part_metadata {
+            #[path = "../../../🏷️set-part-metadata/🦀️.rs"]
+            mod component;
+            pub use component::*;
+        }
+        #[path = "."]
+        pub mod set_part_quantity {
+            #[path = "../../../🔢️set-part-quantity/🦀️.rs"]
+            mod component;
+            pub use component::*;
+        }
+        #[path = "."]
+        pub mod change_obstacle {
+            #[path = "../../../🚧️change-obstacle/🦀️.rs"]
+            mod component;
+            pub use component::*;
+        }
+        #[path = "."]
+        pub mod set_container_metadata {
+            #[path = "../../../🏷️set-container-metadata/🦀️.rs"]
+            mod component;
+            pub use component::*;
+        }
+        #[path = "."]
+        pub mod set_container_quantity {
+            #[path = "../../../🔢️set-container-quantity/🦀️.rs"]
+            mod component;
+            pub use component::*;
         }
     }
 }

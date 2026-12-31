@@ -1,3 +1,5 @@
+import { assertApprovedBimLockReviewV1,bimLockReportNameV1 } from "./bim-lock-review.ts";
+import { readBimNativeLockCustodyV1 } from "./bim-lock-native-custody.ts";
 import assert from "node:assert/strict";
 import { readFileSync,readdirSync } from "node:fs";
 import { join } from "node:path";
@@ -6,12 +8,12 @@ import { landChangesetV1,readLandPolicyV1 } from "../../../../../../../🧰️fr
 import { withStageOverlayV1 } from "../../../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚉️land/🎭️stage-run/🟦️.ts";
 import { stageClosedLockInputsV1 } from "../../../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚉️land/🎭️stage-run/🧺️batch-input/🟦️.ts";
 import { readCheckoutSnapshotTableV1,withCheckoutSnapshotV1,withExistingCheckoutSnapshotV1 } from "../../../../../../../🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🟦️.ts";
-import { bimCandidateLedgerV1,publishBimCandidateReceiptV1 } from "./bim-candidate-ledger.ts";
+import { bimCandidateLedgerV1,publishBimCandidateReceiptV1,restoreCandidateDependencyLinksV1 } from "./bim-candidate-ledger.ts";
 import { verifyFrozenLockInputsV1 } from "./bim-frozen-lock.ts";
 
 const generated=fileURLToPath(new URL("./🗑️generated/",import.meta.url));
 const sha=(bytes:Uint8Array)=>Bun.SHA256.hash(bytes,"hex");
-const digest=/^[a-f0-9]{64}$/u, name=/^[a-z0-9-]{1,14}$/u;
+const digest=/^[a-f0-9]{64}$/u;
 const [mode,receiptFile,receiptPin,reportPin,reviewPin,previewReceipt,exportReceipt,compilerReceipt,extra]=process.argv.slice(2);
 assert.ok(!extra&&(mode==="--verify"||mode==="--capture")&&receiptFile&&[receiptPin,reportPin,reviewPin].every(pin=>digest.test(pin??"")),
   "Provide --verify or --capture, frozen receipt path, receipt hash, completed frozen lock report hash and exact lock review hash");
@@ -22,7 +24,7 @@ assert.ok([previewReceipt,exportReceipt,compilerReceipt].every(pin=>pin===undefi
 const receipt=readFileSync(receiptFile);
 assert.equal(sha(receipt),receiptPin,"Frozen candidate receipt differs from its pin");
 const anchor=JSON.parse(receipt.toString("utf8"));
-assert.ok(anchor?.schema==="semio.bim.frozen-lock-input/v1"&&anchor.stage==="am"&&name.test(anchor.output??"")&&
+assert.ok(anchor?.schema==="semio.bim.frozen-lock-input/v1"&&anchor.stage==="am"&&anchor.output==="anw"&&
   [anchor.sourceCut,anchor.closure,anchor.planPin].every(pin=>digest.test(pin??"")),"Unexpected frozen BIM candidate anchor");
 const planBytes=readFileSync(join(generated,"overlay-batch-plan.json"));
 assert.equal(sha(planBytes),anchor.planPin,"Audited plan differs from the frozen candidate");
@@ -32,7 +34,7 @@ const sources=readdirSync(sourceRoot).sort().map((part,index)=>{
   assert.equal(part,String(index+1).padStart(2,"0"),"Unexpected source stage part");
   return join(sourceRoot,part);
 });
-const reportFile=join(generated,"bim-lock-verification-frozen-pre-landing.json");
+const reportFile=join(generated,bimLockReportNameV1(anchor.output,"pre-landing",true,true));
 let reportBytes;
 try { reportBytes=readFileSync(reportFile); } catch (error) {
   if ((error as NodeJS.ErrnoException).code==="ENOENT") throw Error("Completed frozen native lock verification report is required",{cause:error});
@@ -43,13 +45,19 @@ const report=JSON.parse(reportBytes.toString("utf8"));
 assert.ok(report.mode==="pre-landing"&&report.frozenSourceCut===anchor.sourceCut&&report.planPin===anchor.planPin&&
   report.closure===anchor.closure&&report.reviewPin===reviewPin&&Array.isArray(report.base)&&report.base.length===0,
   "Frozen lock verification does not bind this exact candidate and review");
+assertApprovedBimLockReviewV1(report,reviewPin!);
 const lockRoot=join(generated,anchor.output);
 const first=landChangesetV1(lockRoot);
 const locks=[lockRoot,...Array.from({length:(first.stage.lockGroup?.count??1)-1},(_,index)=>join(lockRoot,"parts",String(index+1)))];
 assert.deepEqual(report.lockDirectories,locks,"Frozen native lock slices differ from the review");
-assert.deepEqual(report.lockStagePins,locks.map(directory=>({
-  id:landChangesetV1(directory).stage.id,sha256:sha(readFileSync(join(directory,"stage.json"))),
+const lockStages=[first,...locks.slice(1).map(directory=>landChangesetV1(directory))];
+assert.deepEqual(report.lockStagePins,locks.map((directory,index)=>({
+  id:lockStages[index]!.stage.id,sha256:sha(readFileSync(join(directory,"stage.json"))),
 })),"Frozen native lock receipts changed");
+assert.deepEqual(report.nativeCustody,readBimNativeLockCustodyV1(process.cwd(),generated,{
+  input:anchor.stage,output:anchor.output,planPin:anchor.planPin,sourceCut:anchor.sourceCut,anchorPin:receiptPin!,
+  paths:locks,entries:lockStages.flatMap(stage=>stage.entries),
+}),"Native resolver custody differs from the accepted report");
 
 const followups=[
   {directory:join(generated,"rff"),receipt:"98b588b81ea899bf8f5b2b37a97c02365475702375dfc5f8fabdaffed04ec05b"},
@@ -77,6 +85,7 @@ try {
       {journal:null},async (overlay,changeset)=>{
         const baseline=await readCheckoutSnapshotTableV1(held.root);
         const expected=await bimCandidateLedgerV1(baseline,changeset,signal);
+        await restoreCandidateDependencyLinksV1(overlay,baseline,signal);
         return withCheckoutSnapshotV1({workspace:overlay,environment,signal,entries:expected.entries,omitGeneratedOutputs:true,settle:false,
           expectedDigest:expected.digest,onProgress:event=>console.log(event.text)},async snapshot=>{
           assert.equal(snapshot.digest,expected.digest,"Assembled candidate differs from the exact selected ledger");

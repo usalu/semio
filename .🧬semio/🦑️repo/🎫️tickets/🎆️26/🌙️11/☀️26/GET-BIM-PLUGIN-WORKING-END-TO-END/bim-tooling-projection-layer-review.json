@@ -1,0 +1,19 @@
+{
+  "schema": "semio.bim.source-layer-review/v1",
+  "changes": [
+    {
+      "stage": "guest",
+      "path": "🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🟦️.ts",
+      "before": "7fb986ba6722c53e2d0dd78af91bf8847d405870986c20c843085b349d5658c0",
+      "after": "5a38fbb4cd406f8c4b3005cc17a7147c17f018645e9265b09416667d7dc487cc",
+      "source": "object"
+    },
+    {
+      "stage": "host",
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/📦️dependencies/💾️storage/🟦️.ts",
+      "before": "236c82ac5f1887bbe2579d085d454af005291aa3b6a2b7da8723c4b9675e9cd7",
+      "after": "368e6f8a2205ec6d689a8c2e595cecc94043c7f637fbe87c934ee5d378d3b96c",
+      "source": "object"
+    }
+  ]
+}

@@ -1,5 +1,8 @@
 //! 🪢️ Head-reachability law of the genesis member roster, run over the language-agnostic corpus `head-reachability.json`; the TypeScript twin `🟦️.ts` validates the same corpus against `graphlib`.
-use super::{reconcile_archive_member_progress, retain_head_reachable_members};
+extern crate semio_os_kernel as protocol;
+#[path = "../archive-roster.rs"]
+mod archive_roster;
+use archive_roster::{reconcile_archive_member_progress, retain_head_reachable_members};
 use protocol::{DocumentArchiveArtifactRef, DocumentArchiveOwnerRef, OwnedDocumentMemberPackEntry};
 
 fn reference(id: &str) -> DocumentArchiveArtifactRef {

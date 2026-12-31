@@ -5,7 +5,7 @@
  */
 import type { Asset, Slug, Vector3, VolumeSolid } from "../../../🧬️schema/🟦️.ts";
 import { restFrames } from "../../🦴️rig/🟦️.ts";
-import { copyMesh, repeatMaps } from "../../🧊️volume/🥽️posed/🟦️.ts";
+import { geometryOf, repeatMaps, unplacedMesh } from "../../🧊️volume/🥽️posed/🟦️.ts";
 import type { Organ } from "../🧫️tissue/🟦️.ts";
 
 type Point = readonly [number, number, number];
@@ -110,7 +110,7 @@ const turned = ([x, y, z, w]: readonly number[], [a, b, c]: Point): Point => {
 /** 🫧️ The vertices of one copy of a solid in its bone frame: its geometry is tessellated without the `transform`, which is applied here, so the states of a season that only resize a solid share one tessellation. */
 function placed(solid: VolumeSolid): { readonly points: readonly Point[]; readonly indices: ArrayLike<number> } {
   const { transform = {}, repeat: _repeat, ...plain } = solid;
-  const { positions, indices } = plain.kind === "polyhedron" ? { positions: plain.vertices.flat(), indices: plain.triangles.flat() } : copyMesh(plain as VolumeSolid, COARSE);
+  const { positions, indices } = plain.kind === "polyhedron" ? { positions: plain.vertices.flat(), indices: plain.triangles.flat() } : unplacedMesh(solid, COARSE);
   const { translation = [0, 0, 0], rotation, scale = [1, 1, 1] } = transform;
   const points: Point[] = [];
   for (let i = 0; i < positions.length; i += 3) {
@@ -125,8 +125,9 @@ const MESHES = new WeakMap<VolumeSolid, WeakMap<Asset["rig"], Mesh[]>>();
 
 /** 🧱️ The meshes of the copies of a solid in world coordinates at rest, made once per solid and rig. */
 export function worldMeshes(asset: Asset, solid: VolumeSolid): Mesh[] {
-  let rigs = MESHES.get(solid);
-  if (rigs === undefined) MESHES.set(solid, (rigs = new WeakMap()));
+  const twin = geometryOf(solid);
+  let rigs = MESHES.get(twin);
+  if (rigs === undefined) MESHES.set(twin, (rigs = new WeakMap()));
   let meshes = rigs.get(asset.rig);
   if (meshes === undefined) rigs.set(asset.rig, (meshes = meshed(asset, solid)));
   return meshes;

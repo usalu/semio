@@ -340,6 +340,7 @@ pub struct PluginExchangeOutput {
     pub tool_run_receipt: Option<(RetainedCloneGrant, RetainedCloneProgress)>,
     pub frames: Vec<Vec<u8>>,
     pub effects: Vec<Vec<u8>>,
+    pub original_effect: Option<semio_framework::kernel::Effect>,
     pub events: Vec<Vec<u8>>,
     pub command_terminal_fault: Option<Vec<u8>>,
     pub presence_pending: Option<u64>,

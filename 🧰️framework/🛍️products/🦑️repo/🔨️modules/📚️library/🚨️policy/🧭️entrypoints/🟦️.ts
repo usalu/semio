@@ -15,6 +15,7 @@ export function runRootCommandWithRestartV1(run:()=>Promise<void>,options:Omit<N
 
 /** 🚪️When argv contains `policy`, runs this bundle's policy lint and exits. */
 export async function dispatchPolicyArgv(segments: string[], scriptUrl: string): Promise<boolean> {
+  if (process.env.SEMIO_MCP_LIGHT_FRONT === "on" && segments[0] === "dev" && segments[1] === "mcp") await (await import("../../../../../💻️os/🔨️modules/🌉️mcp/📡️stdio/🪶️front/🔀️exchange/🟦️.ts")).replaceMcpLaunchWithFrontV1(segments, scriptUrl);
   if (segments[0] !== "policy") return false;
   setTimeout(async () => {
     try {

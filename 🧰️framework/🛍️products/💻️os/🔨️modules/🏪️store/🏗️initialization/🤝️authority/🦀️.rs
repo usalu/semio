@@ -2,6 +2,8 @@
 
 use semio_os_store_engine::lifted_store::ArtifactStore;
 use semio_os_spr::Mutation;
+use semio_os_store_engine_owners::DocumentStoreOwners;
+use semio_os_store_space_schema::ArtifactEnvelope;
 use semio_framework_value::{ToValue, FromValue};
 use semio_framework_value::retained_clone::RetainedCloneStep;
 use semio_framework_value::{RetirementDemand, ValueError};
@@ -40,9 +42,23 @@ where
     }
     /// 🧷️ Binds the replacement slot identity this initializer belongs to, so its staleness is judged against the store's current slot; an initializer without staleness semantics ignores it.
     fn bind_replacement(&mut self, _replacement: semio_framework_job::ReplacementIdentity) {}
-    /// 📇️ Offers the verified history head of the envelope before the first step: `covered` leading applied edits are
-    /// already in `snapshot`. An authority that cannot start from it drops it and folds the whole history.
-    fn open_from_head(&mut self, _covered: usize, _snapshot: P) {}
+    /// 📦️ Returns the original envelope and catalog when this authority cannot receive them.
+    fn receive_original_envelope_with_owners(
+        &mut self, envelope: ArtifactEnvelope<P, M>, owners: DocumentStoreOwners<P, M>,
+    ) -> Result<(), (ArtifactEnvelope<P, M>, DocumentStoreOwners<P, M>)> {
+        Err((envelope, owners))
+    }
+    /// 📐️ Quotes the scheduler floor for one archive head admission step.
+    fn original_head_demand(&self) -> Result<semio_framework_value::retained_clone::RetainedCloneGrant, ValueError> {
+        Err(ValueError::invariant("initializer does not admit a verified archive head"))
+    }
+    /// 📸️ Receives the archive head under the caller’s retained wallet.
+    fn receive_original_head(
+        &mut self, head: &mut Option<(usize, P)>, _cx: &mut semio_framework_job::StepContext<'_>,
+    ) -> Result<bool, semio_framework_job::OriginalTurnFailure> {
+        if head.is_none() { return Ok(true); }
+        Err(ValueError::invariant("initializer does not admit a verified archive head").into())
+    }
     fn request_cancel(&mut self);
     fn take_candidate(&mut self) -> Option<ArtifactStore<P, M>>;
     #[inline(never)]

@@ -40,6 +40,7 @@ fn mechanical_ventilation_bestest_authored_roundtrip_and_refusal() {
         assert_eq!((after.id, after.zone_id, after.schedule_id), (before.id, before.zone_id, before.schedule_id));
         assert_eq!((after.design_flow_m3_s, after.fan_delta_pressure_pa, after.fan_total_efficiency), (before.design_flow_m3_s, before.fan_delta_pressure_pa, before.fan_total_efficiency));
         assert_eq!(imported.schedules.daily.iter().find(|s| s.id == after.schedule_id).unwrap().hourly_values, model.schedules.daily.iter().find(|s| s.id == before.schedule_id).unwrap().hourly_values);
+        assert_eq!(imported.schedules.daily.iter().find(|s| s.id == after.schedule_id), model.schedules.daily.iter().find(|s| s.id == before.schedule_id));
         let records = crate::export::idf::epjson_to_records(&document, crate::export::idf::DICTIONARY).expect("IDF records");
         let text = crate::export::idf::write_records(&records).expect("IDF text");
         let idf = crate::import::idf::import_bytes(text.as_bytes()).expect("IDF import").model;
@@ -60,12 +61,40 @@ fn mechanical_ventilation_bestest_authored_roundtrip_and_refusal() {
         assert_eq!((after.id, after.zone_id, after.schedule_id), (before.id, before.zone_id, before.schedule_id));
         assert_eq!((after.design_flow_m3_s, after.fan_delta_pressure_pa, after.fan_total_efficiency), (before.design_flow_m3_s, before.fan_delta_pressure_pa, before.fan_total_efficiency));
         assert_eq!(idf.schedules.daily.iter().find(|s| s.id == after.schedule_id).unwrap().hourly_values, model.schedules.daily.iter().find(|s| s.id == before.schedule_id).unwrap().hourly_values);
+        assert_eq!(idf.schedules.daily.iter().find(|s| s.id == after.schedule_id), model.schedules.daily.iter().find(|s| s.id == before.schedule_id));
         let mut fan_model = model.clone();
         fan_model.mechanical_ventilations[0].fan_delta_pressure_pa = 300.0;
         fan_model.mechanical_ventilations[0].fan_total_efficiency = 0.6;
         let (fan_doc, _) = crate::export::epjson::encode_model_with_diagnostics(&fan_model);
         let fan_result = crate::import::epjson::decode_model(&fan_doc).expect("fan").model;
         assert_eq!((fan_result.mechanical_ventilations[0].fan_delta_pressure_pa, fan_result.mechanical_ventilations[0].fan_total_efficiency), (300.0, 0.6));
+        let fan_records = crate::export::idf::epjson_to_records(&fan_doc, crate::export::idf::DICTIONARY).expect("fan IDF records");
+        let fan_idf = crate::import::idf::import_bytes(crate::export::idf::write_records(&fan_records).unwrap().as_bytes()).expect("fan IDF import").model;
+        assert_eq!((fan_idf.mechanical_ventilations[0].fan_delta_pressure_pa, fan_idf.mechanical_ventilations[0].fan_total_efficiency), (300.0, 0.6));
+        for (field, invalid) in [("ventilation_type", "Balanced"), ("density_basis", "Indoor"), ("design_flow_rate_calculation_method", "Flow/Area")] {
+            let mut changed = document.clone();
+            changed.as_object_mut().unwrap().get_mut("ZoneVentilation:DesignFlowRate").unwrap().as_object_mut().unwrap().get_mut("MechanicalVentilation 64").unwrap().as_object_mut().unwrap().insert(field, invalid.into());
+            assert!(crate::import::epjson::decode_model(&changed).is_err(), "epJSON {field}");
+        }
+        {
+            let mut changed = document.clone();
+            changed.as_object_mut().unwrap().get_mut("ZoneVentilation:DesignFlowRate").unwrap().as_object_mut().unwrap().get_mut("MechanicalVentilation 64").unwrap().as_object_mut().unwrap().insert("delta_temperature", 2.0.into());
+            assert!(crate::import::epjson::decode_model(&changed).is_err(), "epJSON cutoff");
+        }
+        for (kind, original, duplicate_name) in [("ZoneVentilation:DesignFlowRate", "MechanicalVentilation 64", "mechanicalventilation 64"), ("Schedule:Compact", "Schedule 7", "SCHEDULE 7")] {
+            let mut changed = document.clone();
+            let group = changed.as_object_mut().unwrap().get_mut(kind).unwrap().as_object_mut().unwrap();
+            let duplicate = group.get(original).unwrap().clone();
+            group.insert(duplicate_name, duplicate);
+            assert!(crate::import::epjson::decode_model(&changed).is_err(), "epJSON duplicate {kind}");
+        }
+        {
+            let mut changed = document.clone();
+            let root = changed.as_object_mut().unwrap();
+            let unsupported = root.get("ZoneVentilation:DesignFlowRate").unwrap().clone();
+            root.insert("ZoneVentilation:WindandStackOpenArea", unsupported);
+            assert!(crate::import::epjson::decode_model(&changed).is_err(), "epJSON unsupported ventilation");
+        }
         let mut duplicate = model.clone();
         duplicate.mechanical_ventilations.push(before.clone());
         let (refused, diagnostics) = crate::export::epjson::encode_model_with_diagnostics(&duplicate);

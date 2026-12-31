@@ -1,0 +1,169 @@
+{
+  "version": 1,
+  "initial": {
+    "instance": "i1",
+    "run": "r1",
+    "generation": 1,
+    "request": "f1",
+    "source": "s1",
+    "child": "c1"
+  },
+  "cases": [
+    {
+      "id": "curve-success",
+      "dimension": "curve",
+      "events": [
+        "start",
+        "progress",
+        "ready",
+        "publish"
+      ],
+      "outcome": "committed"
+    },
+    {
+      "id": "sheet-success",
+      "dimension": "sheet",
+      "events": [
+        "start",
+        "progress",
+        "ready",
+        "publish"
+      ],
+      "outcome": "committed"
+    },
+    {
+      "id": "volume-success",
+      "dimension": "volume",
+      "events": [
+        "start",
+        "progress",
+        "ready",
+        "publish"
+      ],
+      "outcome": "committed"
+    },
+    {
+      "id": "cancel-before-ready",
+      "dimension": "sheet",
+      "events": [
+        "start",
+        "cancel",
+        "ready",
+        "publish"
+      ],
+      "outcome": "cancelled"
+    },
+    {
+      "id": "cancel-after-ready",
+      "dimension": "volume",
+      "events": [
+        "start",
+        "ready",
+        "cancel",
+        "publish"
+      ],
+      "outcome": "cancelled"
+    },
+    {
+      "id": "commit-before-cancel",
+      "dimension": "curve",
+      "events": [
+        "start",
+        "ready",
+        "publish",
+        "cancel"
+      ],
+      "outcome": "committed"
+    },
+    {
+      "id": "held-gesture",
+      "dimension": "sheet",
+      "events": [
+        "start",
+        "ready",
+        "hold",
+        "publish"
+      ],
+      "outcome": "waiting"
+    },
+    {
+      "id": "gesture-release",
+      "dimension": "volume",
+      "events": [
+        "start",
+        "ready",
+        "hold",
+        "publish",
+        "release",
+        "publish"
+      ],
+      "outcome": "committed"
+    },
+    {
+      "id": "source-change",
+      "dimension": "curve",
+      "events": [
+        "start",
+        "ready",
+        "source-change",
+        "publish"
+      ],
+      "outcome": "conflict"
+    },
+    {
+      "id": "child-change",
+      "dimension": "volume",
+      "events": [
+        "start",
+        "ready",
+        "child-change",
+        "publish"
+      ],
+      "outcome": "conflict"
+    },
+    {
+      "id": "run-replaced",
+      "dimension": "sheet",
+      "events": [
+        "start",
+        "ready",
+        "run-replaced",
+        "publish"
+      ],
+      "outcome": "conflict"
+    },
+    {
+      "id": "duplicate-request",
+      "dimension": "curve",
+      "events": [
+        "start",
+        "start",
+        "ready",
+        "publish"
+      ],
+      "outcome": "committed"
+    },
+    {
+      "id": "abort-parent",
+      "dimension": "volume",
+      "events": [
+        "start",
+        "ready",
+        "abort-parent",
+        "publish"
+      ],
+      "outcome": "cancelled"
+    },
+    {
+      "id": "finalize-parent",
+      "dimension": "sheet",
+      "events": [
+        "start",
+        "ready",
+        "finalize-parent",
+        "publish"
+      ],
+      "outcome": "cancelled"
+    }
+  ]
+}

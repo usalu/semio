@@ -8,6 +8,9 @@ members = [
     "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/⚙️engine/🎥️video/🎞️h264/📦️packages/🦀️rust",
     "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/⚙️engine/🎥️video/📦️packages/🦀️rust",
     "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/⚙️engine/🏃️motion/📦️packages/🦀️rust",
+    "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/⚙️engine/🩺️capture/📦️packages/🦀️rust",
+    "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/⚙️engine/🏭️reconstruction/📥️frame-ingest/📦️packages/🦀️rust",
+    "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/⚙️engine/🏭️reconstruction/🎛️engine-vocabulary/📦️packages/🦀️rust",
     "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/⚙️engine/🏭️reconstruction/📦️packages/🦀️rust",
     "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/⚙️engine/📦️packages/🦀️rust",
     "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/⚙️engine/📷️camera/📦️packages/🦀️rust",
@@ -37,6 +40,7 @@ members = [
     "🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🛰️synthetic-orbit/🌗️quarter-4/📦️packages/🦀️rust",
     "🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/📦️packages/🦀️rust",
     "🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/📦️packages/🦀️rust",
+    "🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🖼️thumbnails/📦️packages/🦀️rust",
     "🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📦️packages/🦀️rust",
     "🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/➕️algebra-internals/📦️packages/🦀️rust",
     "🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎯️optimize-internals/📦️packages/🦀️rust",
@@ -75,6 +79,7 @@ packages = [
   "semio-s-artifact-stdio-jpg",
   "semio-s-artifact-remodel-remodeling-algebra",
   "semio-s-artifact-remodel-remodeling-camera",
+  "semio-s-artifact-remodel-remodeling-capture",
   "semio-s-artifact-remodel-remodeling-dense",
   "semio-s-artifact-remodel-remodeling-engine",
   "semio-s-artifact-remodel-remodeling-feature",
@@ -88,6 +93,8 @@ packages = [
   "semio-s-artifact-remodel-remodeling-motion",
   "semio-s-artifact-remodel-remodeling-optimize",
   "semio-s-artifact-remodel-remodeling-reconstruct",
+  "semio-s-artifact-remodel-remodeling-reconstruction-ingest",
+  "semio-s-artifact-remodel-remodeling-reconstruction-vocabulary",
   "semio-s-artifact-remodel-remodeling-session",
   "semio-s-artifact-remodel-remodeling-sfm",
   "semio-s-artifact-remodel-remodeling-sfm-geometry",
@@ -364,6 +371,9 @@ path = "🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️impo
 [workspace.dependencies.semio-s-artifact-remodel-remodeling-write]
 path = "🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/📦️packages/🦀️rust"
 
+[workspace.dependencies.semio-s-artifact-remodel-remodeling-thumbnail-staging]
+path = "🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🖼️thumbnails/📦️packages/🦀️rust"
+
 [workspace.dependencies.semio-s-artifact-remodel-remodeling-io]
 path = "🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📦️packages/🦀️rust"
 
@@ -423,6 +433,15 @@ path = "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/⚙️en
 
 [workspace.dependencies.semio-s-artifact-remodel-remodeling-geo]
 path = "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/⚙️engine/🗺️geo/📦️packages/🦀️rust"
+
+[workspace.dependencies.semio-s-artifact-remodel-remodeling-capture]
+path = "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/⚙️engine/🩺️capture/📦️packages/🦀️rust"
+
+[workspace.dependencies.semio-s-artifact-remodel-remodeling-reconstruction-ingest]
+path = "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/⚙️engine/🏭️reconstruction/📥️frame-ingest/📦️packages/🦀️rust"
+
+[workspace.dependencies.semio-s-artifact-remodel-remodeling-reconstruction-vocabulary]
+path = "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/⚙️engine/🏭️reconstruction/🎛️engine-vocabulary/📦️packages/🦀️rust"
 
 [workspace.dependencies.semio-s-artifact-remodel-remodeling-reconstruct]
 path = "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/⚙️engine/🏭️reconstruction/📦️packages/🦀️rust"

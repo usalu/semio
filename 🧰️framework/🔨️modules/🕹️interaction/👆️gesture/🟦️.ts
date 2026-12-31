@@ -302,6 +302,8 @@ export class PalmGuard {
     }
     if (pointerType !== "touch") return "pass";
     if (phase === "down") {
+      this.#touches.delete(pointerId);
+      this.#rejected.delete(pointerId);
       const palm = this.#pens.size > 0 || atMs - this.#penAt < PALM_PEN_GRACE_MS;
       (palm ? this.#rejected : this.#touches).add(pointerId);
       return palm ? "reject" : "pass";

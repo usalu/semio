@@ -7,7 +7,7 @@ from semio_repo_test import Adapter, Outcome
 ROOT = Path(__file__).resolve().parents[2]
 FIXTURE = ROOT / "🧫️fixtures" / "🌱️house-phenology" / "🔣️.json"
 
-def shifts():
+def shifts(ctx):
     cases = json.loads(FIXTURE.read_text(encoding="utf-8"))["shift"]
     result = []
     for case in cases:
@@ -22,7 +22,7 @@ def shifts():
         result.append(int(nearest - start))
     return Outcome(result)
 
-def states():
+def states(ctx):
     fixture = json.loads(FIXTURE.read_text(encoding="utf-8"))
     plants = json.loads((ROOT / "🔨️modules" / "🗂️catalog" / "🏠️house" / "🌍️context" / "🔣️.json").read_text(encoding="utf-8"))
     lengths = np.array([31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31])

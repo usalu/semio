@@ -4,7 +4,7 @@
 import { directorySessionAuthorityIsCurrentV1 } from "@semio-tech/framework/directory/session-refresh";
 import { CLEAR_SELECTION_ACTION_ID, SET_ACTIVE_TOOL_ACTION_ID } from "@semio-tech/framework";
 import { encodeBackboneWorkerRequest } from "@semio-tech/framework/backbone";
-import { focusedProgramKeyV1, spawnedProgramViewStateV1, spawnedIdOfWindowInstanceV1, windowProgramGoneV1 } from "../../../🪟️spawned-program/🟦️.ts";
+import { focusedProgramKeyV1, programHistoryKeyV1, programHistoryProjectionV1, spawnedProgramViewStateV1, spawnedIdOfWindowInstanceV1, windowProgramGoneV1 } from "../../../🪟️spawned-program/🟦️.ts";
 import { inputActionWindowV1, type InputCommitReceiptV1, type InputDiagnosticV1, type InputDraftDispositionV1, type InputOutcomeV1, type InputRefusalReasonV1, type ShellInputActionV1 } from "../../../🎯️input-ledger/🟦️.ts";
 import { type ActiveSession } from "../../../../🐚️Shell/📦️program-sessions/🟦️.ts";
 import type { ViewModel } from "../../../../🔌️PluginRuntime/🧷️handle-contract/🟦️.ts";
@@ -13,6 +13,7 @@ import { shellHistoryUndoRouteV1 } from "../../../🪪️host-bootstrap/🟦️.
 import { liveNoteTargetV1, type SealedInstanceLedgerV1 } from "../../../🔀️surface-switch/🟦️.ts";
 import type { ShellCoreAfterShellUriAndDocuments } from "../../../🗄️shell-uri-documents/🟦️.ts";
 import { NOTE_SHELL_COMMAND_ACTION_ID } from "../../../../🛠️ShellHelpers/🔩️plumbing/🆔️action-ids/🟦️.ts";
+import { EMPTY_SHELL_HISTORY_PROJECTION_V1 } from "../../../../🛠️ShellHelpers/🔩️plumbing/🟦️.ts";
 
 /**
  * 🧲️ Resolves the spawned program that owns a dispatch from its controller and its window.
@@ -37,8 +38,13 @@ export function resolveDispatchTarget({ hostMode, panel, loadedPlugins, activeWi
   let targetSpawnedId: string | null = null;
   const captured = action.targetProgram;
   if (captured !== undefined) {
-    const hostWindowId = action.shortcutWindow?.id ?? undefined;
-    const foreign = hostWindowId !== undefined && (windowProgramGoneV1(hostWindowId, spawnedIdsRef.current) || spawnedIdOfWindowInstanceV1(hostWindowId, spawnedIdsRef.current) !== captured.spawnedId);
+    const ownsWindow = (id: string) => !windowProgramGoneV1(id, spawnedIdsRef.current) && spawnedIdOfWindowInstanceV1(id, spawnedIdsRef.current) === captured.spawnedId;
+    const shortcutWindowId = action.shortcutWindow?.id ?? undefined;
+    const foreign = shortcutWindowId !== undefined && !ownsWindow(shortcutWindowId);
+    const toolWindow = !action.shortcutWindow && !action.commandAddress && action.action === SET_ACTIVE_TOOL_ACTION_ID
+      ? inputActionWindowV1(action, activeWindowIdRef.current)
+      : null;
+    const hostWindowId = shortcutWindowId ?? (toolWindow !== null && ownsWindow(toolWindow) ? toolWindow : undefined);
     const matches = (entry: { pluginId: string; instanceId: number; appId: string }) => entry.pluginId === captured.pluginId && entry.instanceId === captured.instanceId && entry.appId === captured.appId;
     if (captured.spawnedId === null) {
       const targetMissing = foreign || !matches({ pluginId: session.pluginId, instanceId: session.instanceId, appId: session.app.id }) || session.app.controllerId !== action.controllerId;
@@ -101,31 +107,32 @@ export function liveChromeTargetV1(ports: Parameters<typeof resolveDispatchTarge
 /** ⏪️ Sends an undo to the mounted remote history owner when the undo route is remote. */
 const NOTHING_TO_UNDO = { en: "There is nothing to undo.", de: "Es gibt nichts rückgängig zu machen." } as const;
 
-export function routeRemoteUndo({ say, inferenceHistoryByRuntimeKeyRef, openDocumentSessionsRef, historyCanUndo, localHistoryOrderRef, verifiedSessionAuthorityRef, ensureBackboneWorker, action, targetSession, documentActorOwnsHistory, refuse, applied }: Pick<ShellCoreAfterShellUriAndDocuments, "inferenceHistoryByRuntimeKeyRef" | "openDocumentSessionsRef" | "historyCanUndo" | "localHistoryOrderRef" | "verifiedSessionAuthorityRef" | "ensureBackboneWorker"> & {
-  readonly action: ShellInputActionV1;
+export function routeRemoteUndo({ say, inferenceHistoryByRuntimeKeyRef, openDocumentSessionsRef, historyStore, historyOrderByProgramRef, verifiedSessionAuthorityRef, ensureBackboneWorker, targetSession, documentActorOwnsHistory, refuse, applied }: Pick<ShellCoreAfterShellUriAndDocuments, "inferenceHistoryByRuntimeKeyRef" | "openDocumentSessionsRef" | "historyStore" | "historyOrderByProgramRef" | "verifiedSessionAuthorityRef" | "ensureBackboneWorker"> & {
   readonly documentActorOwnsHistory: boolean;
   readonly say: (text: Readonly<Record<"en" | "de", string>>) => void;
   readonly targetSession: ActiveSession;
   readonly refuse: (reason: InputRefusalReasonV1, detail?: string, alreadyNotified?: boolean, diagnostic?: InputDiagnosticV1, draftDisposition?: InputDraftDispositionV1) => InputOutcomeV1;
   readonly applied: (commit?: InputCommitReceiptV1) => InputOutcomeV1;
 }) {
-  if (action.action === "undo") {
-    const mounted = Object.entries(inferenceHistoryByRuntimeKeyRef.current).filter(([runtimeKey, history]) => {
-      const document = openDocumentSessionsRef.current.get(runtimeKey);
-      return document?.session.pluginId === targetSession.pluginId && document.session.instanceId === targetSession.instanceId && document.clientInstanceId === history.clientInstanceId && history.sessionInstanceId === targetSession.instanceId;
-    });
-    const remote = mounted.length === 1 ? mounted[0] : undefined;
-    const route = shellHistoryUndoRouteV1(remote?.[1] === undefined ? null : { ...remote[1].status, order: remote[1].order }, { canUndo: historyCanUndo, order: localHistoryOrderRef.current });
-    if (route === "blocked" && !documentActorOwnsHistory) {
-      say(NOTHING_TO_UNDO);
-      return refuse("dispatch-failed", "undo route blocked: nothing to undo", true);
-    }
-    if (route === "remote") {
-      const history = remote![1];
-      if (!directorySessionAuthorityIsCurrentV1(history.authority, verifiedSessionAuthorityRef.current)) return refuse("owner-mismatch", "undo: directory session authority is not current");
-      ensureBackboneWorker().postMessage({ wire: encodeBackboneWorkerRequest({ kind: "service-operation", owner: history.owner, serviceId: history.serviceId, action: "undo", operationEpoch: history.historyEpoch, payload: { historyEpoch: history.historyEpoch, clientInstanceId: history.clientInstanceId, scope: history.scope } }) });
-      return applied();
-    }
+  const mounted = Object.entries(inferenceHistoryByRuntimeKeyRef.current).filter(([runtimeKey, history]) => {
+    const document = openDocumentSessionsRef.current.get(runtimeKey);
+    return document?.session.pluginId === targetSession.pluginId && document.session.instanceId === targetSession.instanceId && document.clientInstanceId === history.clientInstanceId && history.sessionInstanceId === targetSession.instanceId;
+  });
+  const history = mounted.length === 1 ? mounted[0]?.[1] : undefined;
+  const key = programHistoryKeyV1(targetSession);
+  const local = {
+    canUndo: programHistoryProjectionV1(historyStore.get(), key, EMPTY_SHELL_HISTORY_PROJECTION_V1).canUndo,
+    order: historyOrderByProgramRef.current.get(key) ?? 0,
+  };
+  const route = shellHistoryUndoRouteV1(history ? { ...history.status, order: history.order } : null, local);
+  if (route === "blocked" && !documentActorOwnsHistory) {
+    say(NOTHING_TO_UNDO);
+    return refuse("dispatch-failed", "undo route blocked: nothing to undo", true);
+  }
+  if (route === "remote" && history) {
+    if (!directorySessionAuthorityIsCurrentV1(history.authority, verifiedSessionAuthorityRef.current)) return refuse("owner-mismatch", "undo: directory session authority is not current");
+    ensureBackboneWorker().postMessage({ wire: encodeBackboneWorkerRequest({ kind: "service-operation", owner: history.owner, serviceId: history.serviceId, action: "undo", operationEpoch: history.historyEpoch, payload: { historyEpoch: history.historyEpoch, clientInstanceId: history.clientInstanceId, scope: history.scope } }) });
+    return applied();
   }
 }
 

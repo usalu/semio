@@ -1,0 +1,9 @@
+# Candidate chart touch browser draft
+
+Historical draft. The revised helper is now registered in scenario 98 and required by receipt v17. [Current release evidence](chart-touch-release-evidence.md)
+
+`acceptance/chart-touch-draft.ts` exports `checkChartTouchDraft(context)` for invocation after `98-chart-hover.ts` opens the monthly chart in its existing annual-results session. It lives outside `acceptance/scenarios` and is not registered or automatically discovered. It requires a supplied candidate path and a Chromium page, and records checks through the existing context. The caller must independently verify that the page is serving the actual candidate; a nonempty candidate path by itself is not provenance. No browser was started.
+
+The helper requires an initially non-touch desktop context so it can safely restore that known state. It creates a Chromium CDP session, enables touch emulation and sends trusted `Input.dispatchTouchEvent` taps, drag and pinch. A capture listener verifies trusted touch pointer events and two distinct pointer IDs for pinch. It compares the visible touched tooltip with the slider aria-valuetext and the original default, clears with an outside-plot tap, then checks drag and pinch leave both tooltip absent and aria-valuetext unchanged. It cancels any active contacts, disables emulation, detaches CDP, removes listeners and compares the touch baseline in `finally`. A failed cleanup is reported.
+
+The helper import and export were checked without opening a browser, run `20261230T181858322Z-55876-za42uz`. No candidate touch interaction, viewport layout, screenshot, browser-specific behavior or final receipt has been proven. It does not run or stand in for Firefox or WebKit. It should be admitted alongside the existing annual scenario only after review, using the genuine candidate and normal browser capacity; a hit-test failure or a missing chart is a failure, not synthetic evidence.

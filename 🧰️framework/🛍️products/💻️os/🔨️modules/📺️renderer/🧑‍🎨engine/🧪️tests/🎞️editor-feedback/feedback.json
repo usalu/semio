@@ -7,8 +7,8 @@
   "owner": { "plugin": "draw", "app": "edit", "instance": 5, "window": "canvas" },
   "others": [{ "plugin": "view" }, { "app": "plan" }, { "instance": 6 }, { "window": "inspector" }],
   "service": [
-    { "code": "installed-service.unavailable", "en": "This service is unavailable.", "de": "Dieser Dienst ist nicht verfügbar." },
-    { "code": "inference.capacity", "en": "Another request is running. Try again when it finishes.", "de": "Eine andere Anfrage läuft. Versuche es danach erneut." }
+    { "code": "installed-service.unavailable", "en": "This command needs a document in a shared space. Documents that are kept only on this device cannot use it.", "de": "Dieser Befehl braucht ein Dokument in einem gemeinsamen Bereich. Dokumente, die nur auf diesem Gerät liegen, können ihn nicht nutzen." },
+    { "code": "inference.capacity", "en": "The service is busy. Try again shortly.", "de": "Der Dienst ist ausgelastet. Versuchen Sie es in Kürze erneut." }
   ],
   "unknown": ["installed-service.foreign-owner", "inference-opening: owner retired", "unexpected"],
   "progress": [{ "fraction": 0.4, "value": 40 }, { "fraction": 0.1, "value": 40 }, { "fraction": 2, "value": 100 }]

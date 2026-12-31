@@ -65,12 +65,35 @@ export function registerCommandAndDocumentArchiveFrameTests(): void {
     const actual = await client.readDocumentArchive();
     expect(seen).toEqual([
       { LoadDocumentArchive: { seq: 1, archive: documentArchive } },
-      { PollDocumentArchiveLoad: { seq: 2, operation: 1 } },
-      { AcknowledgeDocumentArchiveLoad: { seq: 3, operation: 1 } },
+      { PollDocumentArchiveLoad: { seq: 2, operation: 1n } },
+      { AcknowledgeDocumentArchiveLoad: { seq: 3, operation: 1n } },
       { ReadDocumentArchive: { seq: 4 } },
     ]);
     expect(actual).toEqual(documentArchive);
     expect(client.documentPack()).toEqual({ pack: new Uint8Array([1, 2]), spr: new Uint8Array([3]) });
+  });
+  it("settles an externally admitted archive under its exact u64 and invalidates the root cache only on ready", async () => {
+    const operation = (1n << 62n) | 3n;
+    for (const outcome of ["ready", "cancelled", "refused"] as const) {
+      const seen: AppCommandValue[] = [], controller = new AbortController();
+      const handle = fakeHandle((_instanceId, commands) => {
+        const command = commands[0]!; seen.push(command);
+        if ("ReadDocumentArchive" in command) return [{ DocumentArchive: { in_reply_to: command.ReadDocumentArchive.seq, archive: documentArchive } }];
+        if ("PollDocumentArchiveLoad" in command) {
+          if (outcome === "refused") return [{ Error: { in_reply_to: command.PollDocumentArchiveLoad.seq, fault: [], report: [] } }];
+          return [{ DocumentArchiveLoad: { in_reply_to: command.PollDocumentArchiveLoad.seq, status: { operation, state: outcome, completed: 1, total: 1, ahead: 0, fault: [] } } }];
+        }
+        return [{ Done: { in_reply_to: commandSeq(command) } }];
+      });
+      const client = new AppChannelClient(handle, new AppChannelRequestSequence(), 1, "app.demo");
+      await client.readDocumentArchive();
+      const previous = client.documentPack();
+      if (outcome === "cancelled") controller.abort(new Error("cancel externally admitted load"));
+      const settled = await client.finishAdmittedDocumentArchiveLoad(operation, controller.signal).then(() => "ready", () => "rejected");
+      expect(settled).toBe(outcome === "ready" ? "ready" : "rejected");
+      expect(client.documentPack()).toEqual(outcome === "ready" ? null : previous);
+      expect(seen.flatMap(command => "PollDocumentArchiveLoad" in command ? [command.PollDocumentArchiveLoad.operation] : "CancelDocumentArchiveLoad" in command ? [command.CancelDocumentArchiveLoad.operation] : "AcknowledgeDocumentArchiveLoad" in command ? [command.AcknowledgeDocumentArchiveLoad.operation] : [])).toEqual(outcome === "cancelled" ? [operation, operation, operation] : outcome === "ready" ? [operation, operation] : [operation]);
+    }
   });
   it("readDocumentArchive() cancels at once, sends nothing for a cancel before admission, never caches a late reply and counts the archive's bytes", async () => {
     let answers = false;
@@ -117,9 +140,9 @@ export function registerCommandAndDocumentArchiveFrameTests(): void {
     await expect(client.loadDocumentArchive(documentArchive, controller.signal)).rejects.toThrow("caller cancelled archive");
     expect(seen).toEqual([
       { LoadDocumentArchive: { seq: 1, archive: documentArchive } },
-      { CancelDocumentArchiveLoad: { seq: 2, operation: 1 } },
-      { PollDocumentArchiveLoad: { seq: 3, operation: 1 } },
-      { AcknowledgeDocumentArchiveLoad: { seq: 4, operation: 1 } },
+      { CancelDocumentArchiveLoad: { seq: 2, operation: 1n } },
+      { PollDocumentArchiveLoad: { seq: 3, operation: 1n } },
+      { AcknowledgeDocumentArchiveLoad: { seq: 4, operation: 1n } },
     ]);
   });
   it("loadDocumentArchive() reports a cancel the guest decided on its own (a person's Cancel in the history body) as an AbortError, after its progress and acknowledgement", async () => {

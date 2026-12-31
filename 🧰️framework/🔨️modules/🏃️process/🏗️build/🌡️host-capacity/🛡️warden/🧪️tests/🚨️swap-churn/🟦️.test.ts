@@ -12,7 +12,7 @@ const ROOMY={...HOST_WARDEN_POLICY_V1,swapRoomMaximumBasisPoints:5000,swapRoomMa
 test("resume consumes only the expected page-in room above the physical guard floor (the recorded hosts had the swap room of the law before the repair: its bound is pinned in the fixtures)",()=>{
  const policy=ROOMY,db=new Database(":memory:");
  try{
-  const oracle=db.query("select case when (?1 is not null or ?6 = 'calm') and max(coalesce(?1, ?7) + ?2, ?5) <= ?3 then 'resume' when ?4 and ?8 then 'cancel' when ?4 and ?3 >= ?5 then 'resume' end as action");
+  const oracle=db.query("select case when (?1 is not null or ?6 = 'calm') and max(coalesce(?1, ?7) + ?2, ?5) <= ?3 then 'resume' when ?4 and ?8 and ?6 <> 'calm' then 'cancel' when ?4 and ?3 >= ?5 then 'resume' end as action");
   const floor=Math.min(policy.guardMaximumMegabytes,Math.max(policy.guardMinimumMegabytes,Math.floor(resumeRoom.host.totalMegabytes*policy.guardBasisPoints/10000)));
   const recoveryFloor=Math.max(floor,Math.floor(resumeRoom.host.totalMegabytes*policy.resumeBasisPoints/10000));
   for(const item of resumeRoom.cases){

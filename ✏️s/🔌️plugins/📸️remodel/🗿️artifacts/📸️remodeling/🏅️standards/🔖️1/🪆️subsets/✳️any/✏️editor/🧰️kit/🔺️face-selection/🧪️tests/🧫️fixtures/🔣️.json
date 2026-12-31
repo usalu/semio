@@ -8,6 +8,15 @@
     { "selected": [], "grown": [], "connected": [] },
     { "selected": [0, 4], "grown": [1, 2, 3], "connected": [1, 2, 3] }
   ],
+  "patches": [
+    { "face": 0, "radius": 0.25, "faces": [0] },
+    { "face": 0, "radius": 0.6, "faces": [0, 1] },
+    { "face": 0, "radius": 1.2, "faces": [0, 1, 3] },
+    { "face": 0, "radius": 10, "faces": [0, 1, 2, 3] },
+    { "face": 4, "radius": 10, "faces": [4] },
+    { "face": 9, "radius": 10, "faces": [] }
+  ],
+  "fold": { "positions": [[0, 0, 0], [1, 0, 0], [0, 1, 0], [0, 0, 1]], "triangles": [[0, 1, 2], [1, 0, 3]], "face": 0, "radius": 10, "faces": [0] },
   "encodings": [
     { "faces": [], "text": "" },
     { "faces": [0], "text": "1" },

@@ -1,0 +1,3 @@
+# Live stock mounted diagnostic
+
+Direct role Start after committing work limit starts a numbered Running solve in both preview routes. The count diagnostic now checks selected label before reading quantity and follows part before stock. The synthetic resident-stock probe passed. However, the headless preview timed out after clicking the first table row in both routes: the inspector remained on rules and no quantity field appeared. Closing the overlays before clicking did not change this result. The human IAB run successfully edited both parts and stock counts, so the headless selection failure is not established as a product defect. The stock-kind preview was interrupted before completion. The preview lacks final release receipts.

@@ -66,7 +66,7 @@ function ChromeHarness({ drive, footer, pressed }: { readonly drive: ShellDrive;
   const activePaths = useMemo(() => Object.fromEntries(ANCHORS.map((anchor) => [anchor, state.layout.panels[anchor].path])) as unknown as Record<Anchor, readonly string[]>, [state.layout.panels]);
   const selection = usePanelSelectionPropsV1(
     { anchors: NO_TABS, panels: state.layout.panels, activePaths, pathMemory: state.layout.panelPathMemory },
-    { onVisibleChange: () => pressed(state.actionPane.activeToolId), onActiveTabPathChange: () => {}, onPathMemoryChange: () => {}, drillOnOpen: (path) => path },
+    { onVisibleChange: () => pressed(state.actionPane.activeToolId), onActiveTabPathChange: () => {}, onPathMemoryChange: () => {} },
   );
   const entries = useMemo(() => Array.from({ length: historyRows }, (_, seq) => ({ seq })) as unknown as Parameters<typeof timeTravelPeerPresenceV1>[1], [historyRows]);
   const presence = useMemo(() => timeTravelPeerPresenceV1(NO_PEERS, entries, { terminology: "", locale: "en" }), [entries]);

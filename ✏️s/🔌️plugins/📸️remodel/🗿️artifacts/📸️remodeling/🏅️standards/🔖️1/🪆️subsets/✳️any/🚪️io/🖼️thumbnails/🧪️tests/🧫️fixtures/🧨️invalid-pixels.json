@@ -1,0 +1,17 @@
+{
+  "width": 1,
+  "height": 1,
+  "expectedFilteredBytes": 5,
+  "cases": [
+    {
+      "name": "bad-deflate",
+      "reason": "invalid-deflate",
+      "pngHex": "89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c4890000000749444154789c070000000139527fd60000000049454e44ae426082"
+    },
+    {
+      "name": "extra-inflated-byte",
+      "reason": "exceeds-declared-extent",
+      "pngHex": "89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c4890000000e49444154789c6390b389faaf050004c201de1b997c5b0000000049454e44ae426082"
+    }
+  ]
+}

@@ -1,0 +1,6 @@
+{
+  "cameraId": "opaque-solver-14",
+  "rotationWxyz": [1.0, 0.0, 0.0, 0.0],
+  "translation": [1.25, -2.0, 3.5],
+  "capture": { "streamId": "rig:left", "frameIndex": 7, "assetId": "photo-7" }
+}

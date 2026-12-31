@@ -37,8 +37,17 @@ export function clipEdge([a, b]: readonly [ClipPoint, ClipPoint]): [ClipPoint, C
 }
 
 export function clipTriangle(points: readonly [ClipPoint, ClipPoint, ClipPoint]): ClipPoint[] {
+  return clipPolygon(points, 0);
+}
+
+/** ✂️ Clips a closed contour against the camera's near and far planes. */
+export function clipDepthPolygon(points: readonly ClipPoint[]): ClipPoint[] {
+  return clipPolygon(points, 4);
+}
+
+function clipPolygon(points: readonly ClipPoint[], firstPlane: number): ClipPoint[] {
   let polygon = [...points];
-  for (let plane = 0; plane < 6 && polygon.length > 0; plane++) {
+  for (let plane = firstPlane; plane < 6 && polygon.length > 0; plane++) {
     const output: ClipPoint[] = [];
     for (let index = 0; index < polygon.length; index++) {
       const a = polygon[index]!, b = polygon[(index + 1) % polygon.length]!;

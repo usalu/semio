@@ -30,6 +30,8 @@ pub mod editor {
             pub mod import_video_done;
             #[path = "../../../📼️import-video-frame-payload/🦀️.rs"]
             pub mod import_video_frame_payload;
+            #[path = "../../../🖼️photos/🦀️.rs"]
+            pub mod photos;
             #[path = "../../../🪓️remove-stream/🦀️.rs"]
             pub mod remove_stream;
             #[path = "../../../🎬️set-active-example/🦀️.rs"]

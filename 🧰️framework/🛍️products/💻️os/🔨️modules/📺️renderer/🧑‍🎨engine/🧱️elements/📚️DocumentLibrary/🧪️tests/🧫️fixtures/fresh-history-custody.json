@@ -1,0 +1,51 @@
+{
+  "cases": [
+    {
+      "retiredAt": null,
+      "opened": true,
+      "steps": [
+        "capture",
+        "references",
+        "keep",
+        "prepare-open",
+        "open"
+      ]
+    },
+    {
+      "retiredAt": "capture",
+      "opened": false,
+      "steps": [
+        "capture"
+      ]
+    },
+    {
+      "retiredAt": "references",
+      "opened": false,
+      "steps": [
+        "capture",
+        "references"
+      ]
+    },
+    {
+      "retiredAt": "keep",
+      "opened": false,
+      "steps": [
+        "capture",
+        "references",
+        "keep",
+        "discard"
+      ]
+    },
+    {
+      "retiredAt": "prepare-open",
+      "opened": false,
+      "steps": [
+        "capture",
+        "references",
+        "keep",
+        "prepare-open",
+        "discard"
+      ]
+    }
+  ]
+}

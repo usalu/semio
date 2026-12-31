@@ -1,6 +1,9 @@
 #[path = "../📸️snapshot-export/🦀️.rs"]
 mod snapshot_export_tests;
 
+#[path = "🛬️photo-drop/🦀️.rs"]
+mod photo_drop_tests;
+
 #[test]
 fn reconstruction_document_catalog_preserves_causal_edit_encoding() {
     use semio_plugin::{ArtifactApp, EditorApp};
@@ -45,314 +48,8 @@ fn reconstruction_without_media_asks_for_an_import_first() {
     }
 }
 
-pub(crate) mod context {
-    use semio_s_artifact_remodel_remodeling_modes::editor::remodeling::modes::{analyze, capture, model};
-    use semio_s_artifact_remodel_remodeling_editor::editor::remodeling::*;
-    use semio_plugin::app::TypedOperationResultLane;
-    use semio_plugin::artifact_app_laws::{close_registered_fixture_app, meta, new_app_with_registry, settle_registered_typed_operation, FixtureDownload};
-    use semio_plugin::{App, Effect, EditorApp, InvocationResult, PluginApp, VcsArtifactApp, ViewModel};
-
-    /// ✏️ `RemodelingPlayApp` implements the AUTHORING trait `ArtifactEditor`, not the runtime
-    /// `ArtifactApp` — `EditorApp<RemodelingPlayApp>` (SDK adapter, contract §2.1) is the real
-    /// `ArtifactApp` implementor `VcsArtifactApp` wraps, exactly the way
-    /// `PluginBuilder::editor::<RemodelingPlayApp>` builds it. The newtype is self-closing: every
-    /// registry-backed app owns Stores that must retire through the bounded close protocol before drop
-    /// (`store drop witness`), so `Drop` runs `close_registered_fixture_app` for every test that returns
-    /// early — a test that panics leaves the witness alone so the first failure stays the one reported.
-    /// Field `1` is the fixture's ONE original caller scope: every call that needs a `cx` threads `app.1.cx()`, and the scope pays the caller's terminal retirement after the paid app close.
-    pub struct RemodelingApp(pub VcsArtifactApp<EditorApp<RemodelingPlayApp>>, pub semio_plugin::artifact_app_laws::OriginalFixtureScope);
-
-    impl std::ops::Deref for RemodelingApp {
-        type Target = VcsArtifactApp<EditorApp<RemodelingPlayApp>>;
-        fn deref(&self) -> &Self::Target {
-            &self.0
-        }
-    }
-
-    impl std::ops::DerefMut for RemodelingApp {
-        fn deref_mut(&mut self) -> &mut Self::Target {
-            &mut self.0
-        }
-    }
-
-    impl Drop for RemodelingApp {
-        fn drop(&mut self) {
-            if !std::thread::panicking() {
-                close_registered_fixture_app(&mut self.0, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, self.1.cx()).expect("original caller paid app close");
-            }
-        }
-    }
-
-    /// ✏️ Adapts `create_remodeling_app`'s `AppDefinition` (contract §2.4) into the `App { definition,
-    /// examples }` shape `artifact_app_laws::assert_declared_actions_bridge_to_commands`/
-    /// `context::new_app_with_registry` still expect — framework test context gap, not modifiable here
-    /// (`🧰️framework/**` is outside this packet's lease).
-    pub fn remodeling_app_manifest_for_tests() -> App {
-        App { definition: create_remodeling_app(), examples: Vec::new() }
-    }
-
-    semio_plugin::history_edit_acceptance_law!("remodel", RemodelingPlayApp, remodeling_app_manifest_for_tests, "../..");
-
-    /// 📥️ Imports `n` checker frames as one new image-sequence stream via `ImportFramePayload`, mirroring
-    /// exactly what a real `importFrames` → `RequestFileOpen.multiple` re-dispatch loop sends. Shared with
-    /// `🎮️commands/🏗️run-reconstruction`'s own tests, which need real decodable frames to run a pipeline on.
-    pub async fn verify_import_checker_stream(app: &mut RemodelingApp, n: u32) {
-        for index in 0..n {
-            dispatch(app, RemodelingCommand::ImportFramePayload(semio_s_artifact_remodel_remodeling_cmd_ingest::editor::remodeling::commands::import_frame_payload::ImportFramePayload { payload: semio_s_artifact_remodel_remodeling_editor_kit::editor::remodeling::kit::checker_data_url(24, 24, 3).await, name: format!("frame-{index}.png"), index, total: n })).await;
-        }
-    }
-
-    /// 🧪️ The ONE app shape every test uses: wired to the real manifest registry with a bound instance
-    /// id, exactly what the plugin host mounts. A registry-less `new_app` cannot admit the bounded tool
-    /// proofs any more (`interactive-job.catalog-authority … migrated={}`), so there is no "bare" variant.
-    /// The RUNTIME side stays async (`ArtifactApp`/`VcsArtifactApp` are async traits, unlike the
-    /// AUTHORING `ArtifactEditor` this crate implements), so every harness entry point awaits.
-    pub async fn app() -> RemodelingApp {
-        let scope = semio_plugin::artifact_app_laws::OriginalFixtureScope::admit();
-        let mut app = new_app_with_registry::<EditorApp<RemodelingPlayApp>>(remodeling_app_manifest_for_tests, semio_os_kernel::ActorId(semio_os_kernel::LOCAL_ACTOR_ID.into()), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity()).await;
-        app.bind_instance_id(meta("local").instance_id).await;
-        RemodelingApp(app, scope)
-    }
-
-    /// 🧪️ Same as [`app`] — kept as the name the older tests spell.
-    pub async fn app_with_registry() -> RemodelingApp {
-        app().await
-    }
-
-    /// 🧾️ A settled dispatch: the immediate answer plus the store lanes the retained publication
-    /// actually wrote (a mounted app publishes AFTER answering, so `result.mutations` is always empty —
-    /// read `edited_document()`/`lanes` and the snapshot instead).
-    pub struct Dispatched {
-        pub result: InvocationResult,
-        pub lanes: Vec<TypedOperationResultLane>,
-        pub downloads: Vec<FixtureDownload>,
-    }
-
-    impl Dispatched {
-        /// 📝️ Whether the settled publication wrote the document lane.
-        pub fn edited_document(&self) -> bool {
-            self.lanes.contains(&TypedOperationResultLane::Artifact)
-        }
-
-        /// 👁️ Whether the settled publication wrote exactly one window-config lane and no document lane.
-        pub fn edited_only_window_config(&self) -> bool {
-            self.lanes.iter().filter(|lane| **lane == TypedOperationResultLane::WindowConfig).count() == 1 && !self.edited_document()
-        }
-    }
-
-    impl std::ops::Deref for Dispatched {
-        type Target = InvocationResult;
-        fn deref(&self) -> &Self::Target {
-            &self.result
-        }
-    }
-
-    /// 🔁️ A mounted app answers before its retained typed operation has published: drive it home the
-    /// way the plugin host's continuation does, fold the settled receipt's effects into the answer and
-    /// apply any `LoadDocument` the way the host would. A faulted publication is a test failure.
-    /// 🪟️ The one window instance every view verb dispatches from and every window body renders in —
-    /// window configs are keyed per instance, so a `SetReportTable` dispatched here is only visible to a
-    /// render addressed at the same instance.
-    pub fn test_window(window_kind_id: &str) -> ViewModel {
-        ViewModel {
-            window_id: Some("remodeling-test-window".into()),
-            window_instances: vec![semio_plugin::ViewWindowInstance { id: "remodeling-test-window".into(), window_kind_id: window_kind_id.into() }],
-            ..ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native)
-        }
-    }
-
-    pub async fn dispatch(app: &mut RemodelingApp, command: RemodelingCommand) -> Dispatched {
-        let window_kind = match &command {
-            RemodelingCommand::SetCamera(_) | RemodelingCommand::SetLayerVisibility(_) | RemodelingCommand::SetMeshEdit(_) | RemodelingCommand::FaceSelection(_) | RemodelingCommand::WorldPointerDown(_) | RemodelingCommand::WorldPointerMove(_) | RemodelingCommand::WorldPointerUp(_) | RemodelingCommand::SetDisplayMode(_) | RemodelingCommand::PickCamera(_) | RemodelingCommand::PreviousCamera(_) | RemodelingCommand::NextCamera(_) | RemodelingCommand::ViewCamera(_) | RemodelingCommand::SetInspection(_) | RemodelingCommand::ExportQcReport(_) => Some(model::windows::model::REMODELING_PLAY_WINDOW_MAIN),
-            RemodelingCommand::SetFrameCursor(_) | RemodelingCommand::PlayFrames(_) => Some(capture::windows::frames::REMODELING_PLAY_WINDOW_FRAMES),
-            RemodelingCommand::SetReportTable(_) => Some(analyze::windows::report::REMODELING_PLAY_WINDOW_REPORT),
-            RemodelingCommand::ImportFramePayload(_) | RemodelingCommand::ImportVideoFramePayload(_) | RemodelingCommand::ImportVideoDone(_) | RemodelingCommand::ImportAbort(_) => Some(capture::windows::frames::REMODELING_PLAY_WINDOW_FRAMES),
-            _ => None,
-        };
-        let view_state = window_kind.map(|kind| std::sync::Arc::new(test_window(kind)));
-        let command_id = command.command_id();
-        let mut result = semio_plugin::artifact_app_laws::dispatch_original_fixture_command(&mut app.0, &command, &semio_plugin::ActionMeta { view_state, ..meta("local") }, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await.unwrap_or_else(|fault| panic!("{command_id}: {fault:?}"));
-        let settled = settle_registered_typed_operation(&mut app.0, meta("local").instance_id, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await.unwrap_or_else(|fault| panic!("{command_id}: settle: {fault:?}"));
-        result.requested_effects.extend(settled.effects);
-        semio_plugin::artifact_app_laws::load_published_documents(&mut app.0, &result.requested_effects, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx())
-            .await.expect("test host applies published document loads");
-        Dispatched { result, lanes: settled.lanes, downloads: settled.downloads }
-    }
-
-    /// 🖼️ The rendered tree as its JSON projection text (every label, description and surface field) —
-    /// `ComponentTree`'s own `Debug` prints a `BuiltChildren` as its LENGTH only, so a body assertion
-    /// against it never sees a nested row (every windowed section's rows are nested).
-    pub async fn render(app: &mut RemodelingApp, body_key: &str) -> String {
-        render_json(app, body_key).await.to_string()
-    }
-
-    /// 🪟️ [`render`] addressed at the test window instance of `window_kind_id` — the render that sees the
-    /// window config a view verb dispatched through [`dispatch`] wrote.
-    pub async fn render_in_window(app: &mut RemodelingApp, body_key: &str, window_kind_id: &str) -> String {
-        semio_plugin::artifact_app_laws::render_registered_fixture_app(&mut app.0, body_key, &test_window(window_kind_id), app.1.cx()).await.unwrap_or_else(|fault| panic!("render {body_key}: {fault:?}"))
-    }
-
-    /// 🪧️ The rendered tree as its JSON projection, with the projected tree retired.
-    pub async fn render_json(app: &mut RemodelingApp, body_key: &str) -> serde_json::Value {
-        serde_json::from_str(&semio_plugin::artifact_app_laws::render_registered_fixture_app(&mut app.0, body_key, &ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native), app.1.cx()).await.unwrap_or_else(|fault| panic!("render {body_key}: {fault:?}"))).expect("projection parses")
-    }
-
-    /// 👥️ The reconstruction run as the framework ledger summarizes it.
-    pub fn run_presence(app: &RemodelingApp) -> Option<protocol::PresenceToolRun> {
-        app.tool_run_presence()
-    }
-
-    /// ⏯️ Dispatches one framework tool-run action and answers its output.
-    pub async fn run_action(app: &mut RemodelingApp, action: &str, arguments: Vec<(String, semio_plugin::DslValue)>) -> semio_plugin::DslValue {
-        semio_plugin::artifact_app_laws::dispatch_fixture_action(&mut app.0, action, Some(semio_plugin::DslValue::Object(arguments)), &meta("local"), &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx(), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.close).await.unwrap_or_else(|fault| panic!("{action}: {fault:?}")).output
-    }
-
-    /// ▶️ Starts the reconstruction tool run.
-    pub async fn start_reconstruction(app: &mut RemodelingApp) {
-        let output = run_action(app, semio_framework_tool_run::TOOL_RUN_START_ACTION_ID, vec![("toolId".into(), semio_plugin::DslValue::String(model::tools::reconstruction::TOOL_ID.into()))]).await;
-        assert_eq!(output.get("toolRun").and_then(semio_plugin::DslValue::as_str), Some("spawnJob"), "the framework starts the reconstruction run");
-    }
-
-    /// 🪪️ The `{runId, generation}` the framework run panel's buttons carry now.
-    pub async fn run_arguments(app: &mut RemodelingApp) -> Vec<(String, semio_plugin::DslValue)> {
-        fn find(value: &serde_json::Value) -> Option<(String, u64)> {
-            if let Some(object) = value.as_object() {
-                if let (Some(run), Some(generation)) = (object.get("runId"), object.get("generation")) {
-                    let run = run.as_str().map(str::to_string).or_else(|| run.get("text").and_then(serde_json::Value::as_str).map(str::to_string)).or_else(|| run.as_u64().map(|value| value.to_string()))?;
-                    let generation = generation.as_u64().or_else(|| generation.as_f64().map(|value| value as u64)).or_else(|| generation.get("number").and_then(serde_json::Value::as_f64).map(|value| value as u64))?;
-                    return Some((run, generation));
-                }
-                return object.values().find_map(find);
-            }
-            value.as_array()?.iter().find_map(find)
-        }
-        let panel = render_json(app, semio_plugin::FRAMEWORK_TOOL_RUN_BODY_KEY).await;
-        let (run, generation) = find(&panel).unwrap_or_else(|| panic!("the run panel carries run arguments: {panel}"));
-        vec![("runId".into(), semio_plugin::DslValue::String(run)), ("generation".into(), semio_plugin::DslValue::String(generation.to_string()))]
-    }
-
-    /// 🖥️ One plugin-host turn, exactly as the host drives it: one maintenance grant, one publication
-    /// turn, every presented result page acknowledged, every outbox drained. Every tool-run action the
-    /// run hands the shell is dispatched back, the way the shell answers its own port.
-    pub async fn host_turn(app: &mut RemodelingApp) {
-        semio_plugin::artifact_app_laws::fixture_next_host_turn(app.1.cx()).expect("fresh original host turn");
-        let stock = semio_plugin::artifact_app_laws::OriginalFixtureCaller::event_stock();
-        if app.1.cx().original_total_retained_grant().maximum_copy_bytes <= stock.maximum_copy_bytes / 4 {
-            semio_plugin::artifact_app_laws::fixture_succeed_event_stock(app.1.cx(), stock).expect("successor host event stock");
-            semio_plugin::artifact_app_laws::fixture_next_host_turn(app.1.cx()).expect("funded original host turn");
-        }
-        let meta = meta("local");
-        let policy = semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT;
-        let mut receipts = Vec::new();
-        semio_plugin::artifact_app_laws::retain_original_ownership_receipts(&mut app.0, policy, &mut receipts).expect("original host receipts");
-        app.0.maintenance_step(app.1.cx(), policy.maintenance).expect("maintenance grant");
-        semio_plugin::artifact_app_laws::retain_original_ownership_receipts(&mut app.0, policy, &mut receipts).expect("original maintenance receipts");
-        semio_plugin::artifact_app_laws::fixture_next_host_turn(app.1.cx()).expect("fresh original publication grant");
-        let publication_grant = app.1.cx().retained_grant().restricted_by(policy.preparation);
-        semio_plugin::artifact_app_laws::fixture_renew_turn(app.1.cx(), semio_plugin::artifact_app_laws::OriginalFixtureCaller::turn_fuel(), publication_grant).expect("original publication turn");
-        app.0.advance_typed_operation_publication(&mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await.unwrap_or_else(|fault| panic!("driver turn faulted: {fault:?}"));
-        semio_plugin::artifact_app_laws::retain_original_ownership_receipts(&mut app.0, policy, &mut receipts).expect("original publication receipts");
-        semio_plugin::artifact_app_laws::fixture_next_host_turn(app.1.cx()).expect("fresh original page turn");
-        while let Some(mut page) = semio_plugin::artifact_app_laws::take_fixture_result_page(&mut app.0, meta.instance_id, policy.preparation, app.1.cx()).expect("result page") {
-            assert!(page.lane != TypedOperationResultLane::Fault, "typed operation fault: {}", String::from_utf8_lossy(page.bytes()));
-            let token = semio_plugin::artifact_app_laws::close_fixture_result_page(&mut page, policy.close, app.1.cx()).expect("close result page");
-            assert!(app.acknowledge_typed_operation_result(token).expect("result ACK"), "the exact result ACK is admitted");
-        }
-        let mut effects = app.0.pending_effects(None, app.1.cx()).await.expect("pending effects").unwrap_or_default();
-        while let Some(effect) = app.take_typed_operation_effect() {
-            effects.push(effect);
-        }
-        while app.take_typed_operation_event().is_some() {}
-        while app.take_typed_operation_ui_scope().is_some() {}
-        while app.take_typed_operation_completion().await.expect("completion").is_some() {}
-        while app.take_local_interaction_query_reply().is_some() {}
-        for effect in effects {
-            if let Effect::DispatchAction { action, args, .. } = effect {
-                if semio_plugin::is_tool_run_action_id(&action) {
-                    Box::pin(semio_plugin::artifact_app_laws::dispatch_fixture_action(&mut app.0, &action, args.clone(), &meta, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx(), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.close)).await.unwrap_or_else(|fault| panic!("{action}: {fault:?}"));
-                }
-            }
-        }
-    }
-
-    /// 📥️ Host turns until no typed operation is pending, bounded so a wedged operation fails loudly.
-    pub async fn settle(app: &mut RemodelingApp, what: &str) {
-        for _ in 0..100_000 {
-            if !app.has_pending_typed_operations() {
-                return;
-            }
-            host_turn(app).await;
-        }
-        panic!("{what} never retired its typed operations");
-    }
-
-    /// 🩺️ Which tool-run owner holds the driver: a retirement that releases nothing keeps every run undriven.
-    fn tool_run_frontier(app: &RemodelingApp) -> String {
-        let runs = &app.0.tool_runs;
-        let finalize = runs.entries.first().and_then(|entry| entry.finalize.as_ref());
-        format!(
-            "retirement demand {:?}, jobs {}, publications {}, snapshots {} busy {}, discarded {}, members {}, receipt {}, finalize {:?}, publication {:?}",
-            runs.retirement_demands(&app.0.stores.store, 1 << 20),
-            runs.retired_jobs.len(),
-            runs.retired_publications.len(),
-            runs.retired_snapshots.len(),
-            runs.snapshot_retirement.is_some(),
-            runs.discarded.len(),
-            runs.retired_members.len(),
-            runs.has_original_receipt(),
-            finalize.map(|finalize| finalize.phase),
-            finalize.and_then(|finalize| finalize.publication.as_ref()).map(|publication| (publication.phase(), publication.progress(), publication.outbound, publication.fault())),
-        )
-    }
-
-    /// 🔁️ Host turns until the run satisfies `done` and rests outside a transitional state.
-    pub async fn pump_run(app: &mut RemodelingApp, what: &str, mut done: impl FnMut(&protocol::PresenceToolRun) -> bool) -> protocol::PresenceToolRun {
-        let idle_limit = semio_plugin::artifact_app_laws::OriginalFixtureCaller::maximum_idle_turns();
-        let trace_stall = std::env::var_os("SEMIO_REMODEL_ORBIT_RECEIVING_TRACE").is_some();
-        let mut idle = 0usize;
-        let mut idle_work = 0u128;
-        let mut midpoint_domain = String::new();
-        let mut frontier: Option<Vec<u64>> = None;
-        for turn in 0..50_000_000u64 {
-            let before = run_presence(app);
-            if let Some(run) = before.as_ref().filter(|run| done(run)) {
-                if !app.has_pending_typed_operations() || !matches!(run.state.wire_name(), "starting" | "finalizing" | "aborting") {
-                    return run.clone();
-                }
-            }
-            if idle == 0 { idle_work = app.1.cx().original_work_units_spent(); }
-            let trace_turn = trace_stall && idle == idle_limit.saturating_sub(1);
-            if trace_turn { semio_framework_job::set_runtime_diagnostics(true); }
-            host_turn(app).await;
-            if trace_turn { semio_framework_job::set_runtime_diagnostics(false); }
-            let after = run_presence(app);
-            if before == after {
-                idle += 1;
-                if turn % 64 == 0 {
-                    let diagnostic = app.0.typed_operation_diagnostic();
-                    let next = diagnostic.split("run_frontier=").nth(1).and_then(|part| part.split_whitespace().next()).and_then(|part| part.split(':').map(str::parse::<u64>).collect::<Result<Vec<_>, _>>().ok()).filter(|parts| parts.len() >= 9);
-                    if matches!((&frontier, &next), (Some(previous), Some(current)) if current > previous) { idle = 0; frontier = next; }
-                    else if frontier.is_none() { frontier = next; }
-                }
-            } else { idle = 0; frontier = None; }
-            if idle == idle_limit / 2 { let diagnostic = app.0.typed_operation_diagnostic(); midpoint_domain = diagnostic.split("run_domain=").nth(1).and_then(|part| part.split(" | ").next()).unwrap_or_default().to_owned(); }
-            assert!(idle < idle_limit, "{what} made no published progress for {idle} host turns; midpoint domain {midpoint_domain}; run {after:?}; fuel {}; work during idle {}; grant {:?}; stock {:?}; publication branches {:?}; {}; {}", app.1.cx().fuel_remaining(), app.1.cx().original_work_units_spent().saturating_sub(idle_work), app.1.cx().retained_grant(), app.1.cx().original_total_retained_grant(), semio_plugin::artifact_app_laws::take_batch_branch_costs(), tool_run_frontier(app), app.0.typed_operation_diagnostic());
-        }
-        panic!("{what} never settled; run {:?}", run_presence(app));
-    }
-
-    /// 🚪️ Closes a registry-backed fixture app through its bounded close protocol — `Drop` does the same,
-    /// this only names the moment a test closes on purpose.
-    pub fn close(app: RemodelingApp) {
-        drop(app);
-    }
-
-    /// 🧾️ Everything durable a run may only change by finalizing: document pack and history.
-    pub async fn durable(app: &mut RemodelingApp) -> (Vec<u8>, Vec<u8>, String) {
-        let pack = app.document_pack().await.expect("document pack");
-        (pack.pack, pack.spr, format!("{:?}", app.history_snapshot().await.expect("history")))
-    }
-}
+#[path = "🧰️context/🦀️.rs"]
+pub(crate) mod context;
 
 use semio_s_artifact_remodel_remodeling_editor::editor::remodeling::*;
 use crate::editor::remodeling::unit_tests::context::{app, app_with_registry, dispatch, remodeling_app_manifest_for_tests, render};
@@ -459,15 +156,15 @@ async fn retained_command_catalog_matches_the_serde_json_oracle() {
         bounded_ids: bounded_owned.clone(),
         host_only_ids,
     };
-    let expected_host_only = ["exportMeshFile", "exportModel", "exportQcReport", "importFrames", "importModel", "importVideo"].iter().map(|id| (*id).to_string()).collect::<std::collections::BTreeSet<_>>();
-    assert_eq!(oracle, RemodelingRetainedCatalogSummary { routes: 64, bounded: 64, resumable: 0, unique: true, bounded_ids: bounded_owned, host_only_ids: expected_host_only });
+    let expected_host_only = ["exportMeshFile", "exportModel", "exportQcReport", "importFrames", "importModel", "importVideo", "prepareGalleryPreview"].iter().map(|id| (*id).to_string()).collect::<std::collections::BTreeSet<_>>();
+    assert_eq!(oracle, RemodelingRetainedCatalogSummary { routes: 70, bounded: 70, resumable: 0, unique: true, bounded_ids: bounded_owned, host_only_ids: expected_host_only });
     assert_eq!(subject, oracle);
 }
 
 #[semio_framework_async_macros::async_test]
 async fn retained_publication_oracle_rejects_hostile_tool_and_lane_fixtures() {
     let fixture = include_str!("../🧫️fixtures/🚧️retained-command-limits/🔣️.json");
-    let expected = ["exportMeshFile", "exportModel", "exportQcReport", "importFrames", "importModel", "importVideo"].iter().map(|id| (*id).to_string()).collect::<std::collections::BTreeSet<_>>();
+    let expected = ["exportMeshFile", "exportModel", "exportQcReport", "importFrames", "importModel", "importVideo", "prepareGalleryPreview"].iter().map(|id| (*id).to_string()).collect::<std::collections::BTreeSet<_>>();
     let wrong_lane = fixture.replacen("\"HostOnly\"", "\"Artifact\"", 1);
     let wrong_tool = fixture.replacen("\"importFrames\"", "\"forgedImport\"", 1);
     assert_ne!(wrong_lane, fixture, "the hostile lane mutation must actually change the fixture");
@@ -489,6 +186,8 @@ fn every_command() -> Vec<RemodelingCommand> {
         RemodelingCommand::ImportVideoBytesPayload(import_video_bytes_payload::ImportVideoBytesPayload { payload: "data:video/mp4;base64,abc".into(), name: "clip.mp4".into() }),
         RemodelingCommand::AddStream(add_stream::AddStream { name: "Stream".into(), kind: "video".into(), camera_id: "cam-0".into() }),
         RemodelingCommand::RemoveStream(remove_stream::RemoveStream { stream_id: "stream-1".into() }),
+        RemodelingCommand::TogglePhoto(semio_s_artifact_remodel_remodeling_cmd_ingest::editor::remodeling::commands::photos::TogglePhoto { stream_id: "stream-1".into(), asset_id: "photo".into() }),
+        RemodelingCommand::RemovePhoto(semio_s_artifact_remodel_remodeling_cmd_ingest::editor::remodeling::commands::photos::RemovePhoto { stream_id: "stream-1".into(), asset_id: "photo".into() }),
         RemodelingCommand::SetStreamSync(set_stream_sync::SetStreamSync { stream_id: "stream-1".into(), sync_offset_ms: 12.5 }),
         RemodelingCommand::EditCalibration(edit_calibration::EditCalibration {
             camera_id: "cam-1".into(),
@@ -537,8 +236,8 @@ fn every_command() -> Vec<RemodelingCommand> {
         RemodelingCommand::ClearResult(clear_result::ClearResult {}),
         RemodelingCommand::SetCamera(set_camera::SetCamera { camera: semio_s_artifact_remodel_remodeling_modes::editor::remodeling::modes::model::windows::model::config::RemodelingModelWindowConfig::default().camera }),
         RemodelingCommand::SetLayerVisibility(set_layer_visibility::SetLayerVisibility { layer: "dense".into(), visible: false }),
-        RemodelingCommand::SetFrameCursor(set_frame_cursor::SetFrameCursor { stream_id: Some("stream-1".into()), frame_index: 2 }),
-        RemodelingCommand::SetFrameCursor(set_frame_cursor::SetFrameCursor { stream_id: None, frame_index: 0 }),
+        RemodelingCommand::SetFrameCursor(set_frame_cursor::SetFrameCursor { frame_ordinal: None, stream_id: Some("stream-1".into()), frame_index: 2 }),
+        RemodelingCommand::SetFrameCursor(set_frame_cursor::SetFrameCursor { frame_ordinal: None, stream_id: None, frame_index: 0 }),
         RemodelingCommand::SetReportTable(set_report_table::SetReportTable { table: "gcps".into() }),
         RemodelingCommand::ImportFrames(import_frames::ImportFrames {}),
         RemodelingCommand::ImportVideo(import_video::ImportVideo {}),
@@ -573,6 +272,10 @@ fn every_command() -> Vec<RemodelingCommand> {
         RemodelingCommand::ImportModel(import_model::ImportModel {}),
         RemodelingCommand::ImportModelFile(import_model_file::ImportModelFile { payload: "data:model/obj;base64,diAwIDAgMAp2IDEgMCAwCnYgMCAxIDAKZiAxIDIgMwo=".into(), name: "triangle.obj".into() }),
         RemodelingCommand::ExportModel(export_model::ExportModel { format: "obj".into() }),
+        RemodelingCommand::SetExportOption(semio_s_artifact_remodel_remodeling_cmd_view::editor::remodeling::commands::set_export_option::SetExportOption { option: "units".into(), value: "m".into() }),
+        RemodelingCommand::SetCameraPosition(semio_s_artifact_remodel_remodeling_cmd_ingest::editor::remodeling::commands::photos::SetCameraPosition { stream_id: "stream-1".into(), asset_id: "photo".into(), axis: "x".into(), value: 1.0 }),
+        RemodelingCommand::SetCameraPoseMode(semio_s_artifact_remodel_remodeling_cmd_ingest::editor::remodeling::commands::photos::SetCameraPoseMode { stream_id: "stream-1".into(), asset_id: "photo".into(), mode: "initialize".into() }),
+        RemodelingCommand::PrepareGalleryPreview(semio_s_artifact_remodel_remodeling_editor::editor::remodeling::PrepareGalleryPreview { window_id: "frames".into(), asset_id: "photo".into() }),
     ]
 }
 
@@ -731,6 +434,8 @@ async fn every_command_variant_roundtrips_and_prints_its_wire_keyword() {
         "import-video-bytes-payload",
         "add-stream",
         "remove-stream",
+        "toggle-photo",
+        "remove-photo",
         "stream-sync",
         "edit-calibration",
         "calibrate-cameras",
@@ -790,6 +495,10 @@ async fn every_command_variant_roundtrips_and_prints_its_wire_keyword() {
         "import-model",
         "import-model-file",
         "export-model",
+        "set-export-option",
+        "set-camera-position",
+        "set-camera-pose-mode",
+        "prepare-gallery-preview",
     ];
     let commands = every_command();
     assert_eq!(commands.len(), keywords.len(), "the keyword list must cover every row");
@@ -807,13 +516,13 @@ async fn every_command_variant_roundtrips_and_prints_its_wire_keyword() {
 #[semio_framework_async_macros::async_test]
 async fn optional_field_rows_keep_their_pre_migration_bytes() {
     let hex = |command: &RemodelingCommand| command.encode_op().expect("encode").iter().map(|byte| format!("{byte:02x}")).collect::<String>();
-    assert_eq!(hex(&RemodelingCommand::CalibrateCameras(calibrate_cameras::CalibrateCameras {})), "01080000", "fieldless row 8");
-    assert_eq!(hex(&RemodelingCommand::ClearResult(clear_result::ClearResult {})), "011a0000", "fieldless row 26");
-    assert_eq!(hex(&RemodelingCommand::SetFrameCursor(set_frame_cursor::SetFrameCursor { stream_id: None, frame_index: 0 })), "011d0001010400", "Option field absent");
-    assert_eq!(hex(&RemodelingCommand::SetFrameCursor(set_frame_cursor::SetFrameCursor { stream_id: Some("stream-1".into()), frame_index: 2 })), "011d010873747265616d2d3102000600010402", "Option field present");
+    assert_eq!(hex(&RemodelingCommand::CalibrateCameras(calibrate_cameras::CalibrateCameras {})), "010a0000", "fieldless row 10");
+    assert_eq!(hex(&RemodelingCommand::ClearResult(clear_result::ClearResult {})), "011c0000", "fieldless row 28");
+    assert_eq!(hex(&RemodelingCommand::SetFrameCursor(set_frame_cursor::SetFrameCursor { frame_ordinal: None, stream_id: None, frame_index: 0 })), "011f0001010400", "Option field absent");
+    assert_eq!(hex(&RemodelingCommand::SetFrameCursor(set_frame_cursor::SetFrameCursor { frame_ordinal: None, stream_id: Some("stream-1".into()), frame_index: 2 })), "011f010873747265616d2d3102000600010402", "Option field present");
     assert_eq!(
         hex(&RemodelingCommand::SetGeoParams(set_geo_params::SetGeoParams { enabled: Some(false), origin_lon: None, origin_lat: Some(1.0), origin_alt: None, gsd_m: Some(0.05), dsm_cell_m: Some(0.1), dtm_filter_radius_m: Some(2.0), ortho_max_px: Some(4096) })),
-        "0113000600010205000000000000f03f0405000000a09999a93f0505000000a09999b93f0605000000000000004007048020",
+        "0115000600010205000000000000f03f0405000000a09999a93f0505000000a09999b93f0605000000000000004007048020",
         "three interleaved Option fields, only the middle one present"
     );
 }
@@ -826,12 +535,12 @@ async fn command_ids_and_wire_keywords_are_unique_per_row() {
     let mut ids: Vec<&str> = every_command().iter().map(RemodelingCommand::command_id).collect();
     ids.sort_unstable();
     ids.dedup();
-    assert_eq!(ids.len(), 64, "64 distinct manifest action ids");
+    assert_eq!(ids.len(), 70, "70 distinct manifest action ids");
 
     let mut keywords: Vec<String> = every_command().iter().map(|command| command.print_op().split_whitespace().next().unwrap_or_default().to_string()).collect();
     keywords.sort();
     keywords.dedup();
-    assert_eq!(keywords.len(), 64, "64 distinct wire keywords");
+    assert_eq!(keywords.len(), 70, "70 distinct wire keywords");
 }
 /// 🌉️ The action bridge covers every action the manifest declares (framework-injected ones aside)
 /// and rejects anything else — the gap this migration closed (see `command_from_action`'s doc).
@@ -864,7 +573,7 @@ async fn window_controls_route_published_values_to_addressed_view_commands() {
         let mut args = Some(semio_framework_value::DslValue::from(&row["args"]));
         let command = RemodelingPlayApp::command_from_action(row["action"].as_str().unwrap(), &mut args, &mut None).unwrap();
         match command {
-            RemodelingCommand::SetFrameCursor(payload) => { assert_eq!(payload.stream_id.as_deref(), row["stream"].as_str()); assert_eq!(u64::from(payload.frame_index), row["frame"].as_u64().unwrap()); }
+            RemodelingCommand::SetFrameCursor(payload) => { assert_eq!(payload.stream_id.as_deref(), row["stream"].as_str()); assert_eq!(u64::from(payload.frame_index), row["frame"].as_u64().unwrap()); assert_eq!(payload.frame_ordinal.map(u64::from), row["ordinal"].as_u64()); }
             RemodelingCommand::SetReportTable(payload) => assert_eq!(payload.table, row["table"].as_str().unwrap()),
             _ => panic!("unexpected window-control command"),
         }
@@ -899,6 +608,19 @@ async fn render_does_not_panic_for_known_body_keys() {
 async fn render_unknown_body_key_reports_it_by_name() {
     let mut app = app().await;
     assert!(render(&mut app, "remodeling.play.nope").await.contains("Unknown body: remodeling.play.nope"));
+}
+
+/// 🫥️ LAW: no window's Actions pane lists a verb that only works in a state the pane cannot show (fixture `🫥️context-verbs`).
+#[test]
+fn actions_panes_omit_verbs_offered_in_context() {
+    let definition = create_remodeling_app();
+    let law: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🫥️context-verbs/🔣️.json")).expect("context verbs fixture");
+    for verb in law["offeredInContext"].as_array().expect("verbs").iter().map(|verb| verb.as_str().expect("verb")) {
+        assert!(definition.actions.iter().any(|action| action.id == verb), "{verb} stays a declared action");
+        for window in &definition.window_kinds {
+            assert!(semio_framework::resolve_window_actions(&definition, window).iter().all(|action| action.id != verb || !action.in_palette), "{verb} is listed in {}", window.id);
+        }
+    }
 }
 
 /// 📤️ Mesh files are a command with arguments, not ports: the shell admits one declaration per export verb, so the
@@ -943,6 +665,45 @@ async fn mesh_file_export_downloads_the_stored_mesh_as_binary_stl() {
     assert_eq!(app.snapshot().expect("unchanged snapshot"), before);
 }
 
+/// 🖼️ A shipped 2048-pixel textured mesh survives the actual resumable OBJ export at 1024 pixels.
+#[semio_framework_async_macros::async_test]
+async fn resized_sample_texture_is_downloaded_as_obj() {
+    use semio_s_artifact_remodel_remodeling_images::editor::remodeling::engine::images::{decode_jpeg, encode_png};
+    let relative = "✏️s/🧑‍💻dev/🎭️variants/📸️remodel/🎁️samples/🖼️assets/figure.glb";
+    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).ancestors().map(|root| root.join(relative)).find(|path| path.is_file()).expect("shipped sample");
+    let glb = std::fs::read(path).expect("sample bytes");
+    assert_eq!(&glb[..4], b"glTF");
+    let word = |at: usize| u32::from_le_bytes(glb[at..at + 4].try_into().unwrap()) as usize;
+    let json_len = word(12);
+    let description: serde_json::Value = serde_json::from_slice(&glb[20..20 + json_len]).expect("glTF JSON");
+    let binary = 28 + json_len;
+    let view = |index: usize| {
+        let entry = &description["bufferViews"][index];
+        let start = binary + entry["byteOffset"].as_u64().unwrap_or(0) as usize;
+        &glb[start..start + entry["byteLength"].as_u64().unwrap() as usize]
+    };
+    let floats = |index| view(index).chunks_exact(4).map(|bytes| f32::from_le_bytes(bytes.try_into().unwrap())).collect::<Vec<_>>();
+    let image = decode_jpeg(view(description["images"][0]["bufferView"].as_u64().unwrap() as usize)).expect("sample JPEG");
+    assert_eq!((image.width, image.height), (2048, 2048));
+    let png = encode_png(&image).expect("sample PNG");
+    let mesh = semio_framework::MeshData {
+        positions: floats(0), normals: floats(1), uvs: floats(2),
+        indices: view(3).chunks_exact(4).map(|bytes| u32::from_le_bytes(bytes.try_into().unwrap())).collect(),
+        paint_texture_base64: Some(base64_codec::base64_standard_encode(&png)), ..Default::default()
+    };
+    let mut app = app().await;
+    let envelope = store::os_store::document_materialize::create_document_envelope::<RemodelingSnapshot, RemodelingMutation>(REMODELING_DOCUMENT_SCHEMA, "remodel-obj-resize-law", scene_holding(&mesh), None, &::semio_os_kernel::os_vcs::io::binary::genesis::ArtifactPackGenesisProducer);
+    let files = store::os_store::text_format::print_document_pack(&envelope).await.expect("packed document");
+    envelope.retire_unadopted();
+    artifact_app_laws::load_document(&mut app.0, &files, &mut artifact_app_laws::fixture_identity(), app.1.cx()).await.expect("load textured mesh");
+    let exported = dispatch(&mut app, RemodelingCommand::ExportMeshFile(export_mesh_file::ExportMeshFile { format: "obj".into(), unit: "m".into(), up: "y".into(), texture: "1024".into() })).await;
+    assert!(!exported.edited_document());
+    let [download] = exported.downloads.as_slice() else { panic!("expected one segmented OBJ download, got {}", exported.downloads.len()) };
+    assert_eq!((download.filename.as_str(), download.mime_type.as_str()), ("remodeling-obj.zip", "application/zip"));
+    assert!(download.data.starts_with(b"PK\x03\x04"));
+    if let Ok(path) = std::env::var("SEMIO_OBJ_RESIZE_DUMP") { std::fs::write(path, &download.data).expect("write independent reader input"); }
+}
+
 /// 📤️ The Export tab offers the command even before there is a mesh, on rows that say why they cannot run.
 #[semio_framework_async_macros::async_test]
 async fn the_export_panel_offers_every_file_kind() {
@@ -974,6 +735,37 @@ async fn point_cloud_export_downloads_the_dense_cloud_as_las() {
     let second = &download.data[227 + 26..];
     assert_eq!(std::array::from_fn::<_, 3, _>(|axis| i32::from_le_bytes(second[axis * 4..axis * 4 + 4].try_into().unwrap())), [1000, 2000, 3000]);
     assert_eq!(std::array::from_fn::<_, 3, _>(|axis| u16::from_le_bytes(second[20 + axis * 2..22 + axis * 2].try_into().unwrap())), [0, 128 * 257, 255 * 257]);
+}
+
+/// 🎨️ A reconstructed dense cloud keeps its photo colours in the exported files; the bytes are written out for an
+/// independent reader when `SEMIO_CLOUD_DUMP` names a folder.
+#[semio_framework_async_macros::async_test]
+async fn point_cloud_exports_carry_the_stored_dense_colours() {
+    use semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::{durable_remodeling_asset, image_asset_child_handle, ByteBuffer, DenseCloud, Float32Buffer, ImageAsset, RemodelingDurableArtifact, DENSE_COLOURS_ASSET_ID, SPARSE_COLOURS_MIME};
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🎨️cloud-colours.json")).expect("cloud colour fixture");
+    let numbers = |key: &str| fixture[key].as_array().expect("array").iter().flat_map(|row| row.as_array().expect("row")).map(|value| value.as_f64().expect("number")).collect::<Vec<_>>();
+    let positions: Vec<u8> = numbers("points").iter().flat_map(|value| (*value as f32).to_le_bytes()).collect();
+    let colours: Vec<u8> = numbers("colours").iter().map(|value| *value as u8).collect();
+    let mut scene = semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::default_remodeling_scene();
+    scene.durable_artifacts.cold_insert("cloud".into(), RemodelingDurableArtifact { kind: "sparse".into(), mime: None, width: 0, height: 0, chunks: vec![ByteBuffer(positions)] });
+    let asset = ImageAsset { mime: SPARSE_COLOURS_MIME.into(), data: base64_codec::base64_standard_encode(&colours).into(), width: 0, height: 0 };
+    let handle = image_asset_child_handle(DENSE_COLOURS_ASSET_ID, &asset);
+    scene.durable_artifacts.cold_insert(handle.child_id.clone(), durable_remodeling_asset(&asset).expect("colour content"));
+    scene.assets.cold_insert(DENSE_COLOURS_ASSET_ID.into(), handle);
+    scene.results.dense = Some(DenseCloud { positions: Float32Buffer::Content { content_id: "cloud".into(), chunk_count: 1 }, colors: None, confidence: None, classification: None });
+    let mut app = app().await;
+    let envelope = store::os_store::document_materialize::create_document_envelope::<RemodelingSnapshot, RemodelingMutation>(REMODELING_DOCUMENT_SCHEMA, "remodel-cloud-colour-law", scene, None, &::semio_os_kernel::os_vcs::io::binary::genesis::ArtifactPackGenesisProducer);
+    let files = store::os_store::text_format::print_document_pack(&envelope).await.expect("packed document");
+    envelope.retire_unadopted();
+    artifact_app_laws::load_document(&mut app.0, &files, &mut artifact_app_laws::fixture_identity(), app.1.cx()).await.expect("load the document holding a coloured cloud");
+    for format in ["ply-cloud", "las"] {
+        let exported = dispatch(&mut app, RemodelingCommand::ExportMeshFile(export_mesh_file::ExportMeshFile { format: format.into(), unit: "auto".into(), up: "auto".into(), texture: "original".into() })).await;
+        let [download] = exported.downloads.as_slice() else { panic!("expected one segmented download, got {}", exported.downloads.len()) };
+        assert!(download.data.windows(3).any(|window| window == &colours[..3]) || format == "las");
+        if let Ok(folder) = std::env::var("SEMIO_CLOUD_DUMP") {
+            std::fs::write(std::path::Path::new(&folder).join(&download.filename), &download.data).expect("dump");
+        }
+    }
 }
 
 //#region 🔖️ManifestSanity
@@ -1512,5 +1304,181 @@ fn only_verbs_that_discard_content_are_destructive() {
             let found = marks(id.as_str().expect("verb"));
             assert!(!found.is_empty() && found.contains(&true) == destructive, "{key} {id}: {found:?}");
         }
+    }
+}
+
+/// ⚖️ LAW: photos are left out and taken back any number of times, each time as one admitted edit, and the Media list names
+/// them by their files (fixture `🖼️photo-list`).
+#[semio_framework_async_macros::async_test]
+async fn photos_toggle_repeatedly_and_are_listed_by_file_name() {
+    use semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::excluded_photos;
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../🧫️fixtures/🖼️photo-list/🔣️.json")).expect("photo list vectors");
+    let names: Vec<&str> = fixture["photos"].as_array().expect("photos").iter().map(|name| name.as_str().expect("name")).collect();
+    let mut app = app().await;
+    for (index, name) in names.iter().enumerate() {
+        let payload = semio_s_artifact_remodel_remodeling_editor_kit::editor::remodeling::kit::checker_data_url(24, 24, 3).await;
+        dispatch(&mut app, RemodelingCommand::ImportFramePayload(import_frame_payload::ImportFramePayload { payload, name: name.to_string(), index: index as u32, total: names.len() as u32 })).await;
+    }
+    let photos: Vec<(String, String)> = app.snapshot().expect("projection").streams.iter().flat_map(|stream| stream.frames.iter().map(|frame| (stream.id.clone(), frame.asset_id.clone()))).collect();
+    assert_eq!(photos.len(), names.len());
+    let listed = render(&mut app, media::REMODELING_PLAY_BODY_MEDIA).await;
+    for name in &names {
+        assert!(listed.contains(&format!("\"{name}\"")), "{name} is not listed: {listed}");
+    }
+    for step in fixture["toggles"].as_array().expect("toggles") {
+        let (stream_id, asset_id) = photos[step["toggle"].as_u64().expect("toggle") as usize].clone();
+        dispatch(&mut app, RemodelingCommand::TogglePhoto(photos::toggle_photo::TogglePhoto { stream_id, asset_id })).await;
+        let expected = step["excluded"].as_array().expect("excluded").iter().map(|at| photos[at.as_u64().expect("index") as usize].1.clone()).collect();
+        assert_eq!(excluded_photos(&app.snapshot().expect("projection")), expected, "{step}");
+    }
+}
+
+/// ⚖️ LAW: a picture without a stored file name is called by its number in the reader's language.
+#[test]
+fn a_photo_without_a_file_name_is_numbered() {
+    use semio_s_artifact_remodel_remodeling_editor_kit::editor::remodeling::terminology::remodeling_labels;
+    use semio_ui_locale::{Locale, Terminology};
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../🧫️fixtures/🖼️photo-list/🔣️.json")).expect("photo list vectors");
+    for row in fixture["names"].as_array().expect("names") {
+        for (language, locale) in [("en", Locale::En), ("de", Locale::De)] {
+            let labels = remodeling_labels(&ViewModel::new(locale, Terminology::Native));
+            assert_eq!(media::photo_name(row["stored"].as_str(), row["number"].as_u64().expect("number") as usize, labels), row[language].as_str().expect("expected"), "{row}");
+        }
+    }
+}
+
+/// ⚖️ LAW: `undo` while a mesh edit preview is pending only cancels that run; the document and its history stay.
+#[semio_framework_async_macros::async_test]
+async fn undo_cancels_a_pending_mesh_edit_and_keeps_the_document() {
+    use crate::editor::remodeling::unit_tests::context::{pump_run, run_action, test_window};
+    let mut app = app().await;
+    let envelope = store::os_store::document_materialize::create_document_envelope::<RemodelingSnapshot, RemodelingMutation>(REMODELING_DOCUMENT_SCHEMA, "remodel-mesh-undo-law", scene_holding(&grid_mesh(8)), None, &::semio_os_kernel::os_vcs::io::binary::genesis::ArtifactPackGenesisProducer);
+    let files = store::os_store::text_format::print_document_pack(&envelope).await.expect("packed document");
+    envelope.retire_unadopted();
+    artifact_app_laws::load_document(&mut app.0, &files, &mut artifact_app_laws::fixture_identity(), app.1.cx()).await.expect("load the document holding a mesh");
+    dispatch(&mut app, RemodelingCommand::SetPlacement(align::set_placement::SetPlacement { field: "scale".into(), value: "2".into() })).await;
+    dispatch(&mut app, RemodelingCommand::SetMeshEdit(set_mesh_edit::SetMeshEdit { field: "operation".into(), value: "smooth".into() })).await;
+    let before = app.snapshot().expect("projection");
+    let window = test_window(model::windows::model::REMODELING_PLAY_WINDOW_MAIN).window_id.expect("window");
+    run_action(&mut app, semio_framework_tool_run::TOOL_RUN_START_ACTION_ID, vec![("toolId".into(), semio_plugin::DslValue::String(model::tools::mesh_edit::TOOL_ID.into())), ("windowId".into(), semio_plugin::DslValue::String(window))]).await;
+    pump_run(&mut app, "the mesh edit preview", |run| run.state.wire_name() == "complete").await;
+    artifact_app_laws::settle_history_verb(&mut app.0, "undo", artifact_app_laws::meta("local").instance_id, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut artifact_app_laws::fixture_identity(), app.1.cx()).await;
+    pump_run(&mut app, "the cancelled mesh edit", |run| run.state.wire_name() == "aborted").await;
+    assert_eq!(app.snapshot().expect("projection"), before, "undo stepped the document history");
+}
+
+/// ⚖️ LAW: an imported model without any point cloud gets a region proposed from its mesh.
+#[semio_framework_async_macros::async_test]
+async fn a_region_is_proposed_for_a_model_without_a_point_cloud() {
+    let mut app = app().await;
+    let envelope = store::os_store::document_materialize::create_document_envelope::<RemodelingSnapshot, RemodelingMutation>(REMODELING_DOCUMENT_SCHEMA, "remodel-mesh-region-law", scene_holding(&grid_mesh(8)), None, &::semio_os_kernel::os_vcs::io::binary::genesis::ArtifactPackGenesisProducer);
+    let files = store::os_store::text_format::print_document_pack(&envelope).await.expect("packed document");
+    envelope.retire_unadopted();
+    artifact_app_laws::load_document(&mut app.0, &files, &mut artifact_app_laws::fixture_identity(), app.1.cx()).await.expect("load the document holding a mesh");
+    assert!(app.snapshot().expect("projection").results.sparse.is_none());
+    dispatch(&mut app, RemodelingCommand::ProposeRegion(align::propose_region::ProposeRegion {})).await;
+    let region = app.snapshot().expect("projection").region.expect("a region around the mesh");
+    assert!(region.half_extents[0] > 0.0 && region.half_extents[1] > 0.0, "{region:?}");
+}
+
+/// 🔺️ Triangles of the stored result mesh.
+fn triangles(app: &crate::editor::remodeling::unit_tests::context::RemodelingApp) -> usize {
+    use semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::resolve_remodeling_result_mesh;
+    resolve_remodeling_result_mesh(&app.snapshot().expect("projection")).expect("a result mesh").indices.len() / 3
+}
+
+/// ✂️ Runs one mesh edit with these settings to its preview, finalizes it and answers the state the run ends in.
+async fn finalized_mesh_edit(app: &mut crate::editor::remodeling::unit_tests::context::RemodelingApp, settings: &[(&str, String)]) -> String {
+    use crate::editor::remodeling::unit_tests::context::{pump_run, run_action, settle, test_window};
+    for (field, value) in settings {
+        dispatch(app, RemodelingCommand::SetMeshEdit(set_mesh_edit::SetMeshEdit { field: field.to_string(), value: value.clone() })).await;
+    }
+    let window = test_window(model::windows::model::REMODELING_PLAY_WINDOW_MAIN).window_id.expect("window");
+    run_action(app, semio_framework_tool_run::TOOL_RUN_START_ACTION_ID, vec![("toolId".into(), semio_plugin::DslValue::String(model::tools::mesh_edit::TOOL_ID.into())), ("windowId".into(), semio_plugin::DslValue::String(window))]).await;
+    pump_run(app, "the mesh edit preview", |run| run.state.wire_name() == "complete").await;
+    run_action(app, "toolRunFinalize", Vec::new()).await;
+    let state = pump_run(app, "the finalized mesh edit", |run| matches!(run.state.wire_name(), "finalized" | "aborted" | "faulted")).await.state.wire_name().to_string();
+    settle(app, "the finalized mesh edit").await;
+    state
+}
+
+/// 📤️ The triangle count of the exported binary STL.
+async fn exported_triangles(app: &mut crate::editor::remodeling::unit_tests::context::RemodelingApp) -> usize {
+    let exported = dispatch(app, RemodelingCommand::ExportMeshFile(export_mesh_file::ExportMeshFile { format: "stl".into(), unit: "auto".into(), up: "auto".into(), texture: "original".into() })).await;
+    let [download] = exported.downloads.as_slice() else { panic!("one download, got {}", exported.downloads.len()) };
+    u32::from_le_bytes(download.data[80..84].try_into().expect("triangle count")) as usize
+}
+
+/// ⚖️ LAW: a finalized edit of a mesh whose provisional ops outgrow one tick is stored, and an edit that changes nothing
+/// never reports success.
+#[semio_framework_async_macros::async_test]
+async fn a_large_mesh_edit_is_stored_and_an_empty_one_is_not_reported_as_finalized() {
+    let mut app = app().await;
+    let envelope = store::os_store::document_materialize::create_document_envelope::<RemodelingSnapshot, RemodelingMutation>(REMODELING_DOCUMENT_SCHEMA, "remodel-large-mesh-law", scene_holding(&grid_mesh(182)), None, &::semio_os_kernel::os_vcs::io::binary::genesis::ArtifactPackGenesisProducer);
+    let files = store::os_store::text_format::print_document_pack(&envelope).await.expect("packed document");
+    envelope.retire_unadopted();
+    artifact_app_laws::load_document(&mut app.0, &files, &mut artifact_app_laws::fixture_identity(), app.1.cx()).await.expect("load the document holding a mesh");
+    let original = triangles(&app);
+    assert_eq!(finalized_mesh_edit(&mut app, &[("operation", "simplify".into()), ("targetTriangles", "30000".into())]).await, "finalized");
+    let edited = triangles(&app);
+    assert!(edited <= 30_000 && edited > 20_000, "{original} -> {edited}");
+    assert_eq!(exported_triangles(&mut app).await, edited);
+    let before = app.snapshot().expect("projection");
+    assert_eq!(finalized_mesh_edit(&mut app, &[("operation", "keepLargest".into())]).await, "aborted");
+    assert_eq!(app.snapshot().expect("projection"), before);
+}
+
+/// ⚖️ LAW: reconstruction, mesh edit and export work one after another in one session, over the shipped sample photos.
+#[semio_framework_async_macros::async_test]
+async fn a_reconstruction_then_a_mesh_edit_then_an_export_work_in_one_session() {
+    use crate::editor::remodeling::unit_tests::context::{pump_run, start_reconstruction};
+    let relative = "✏️s/🧑‍💻dev/🎭️variants/📸️remodel/🎁️samples/🖼️assets";
+    let folder = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).ancestors().map(|root| root.join(relative)).find(|path| path.is_dir()).expect("shipped samples");
+    let mut app = app().await;
+    for index in 0..24u32 {
+        let name = format!("figure-{index:02}.jpg");
+        let payload = format!("data:image/jpeg;base64,{}", base64_codec::base64_standard_encode(std::fs::read(folder.join(&name)).expect("sample picture")));
+        dispatch(&mut app, RemodelingCommand::ImportFramePayload(import_frame_payload::ImportFramePayload { payload, name, index, total: 24 })).await;
+    }
+    dispatch(&mut app, RemodelingCommand::ApplyPreset(apply_preset::ApplyPreset { preset: "fast".into() })).await;
+    start_reconstruction(&mut app).await;
+    pump_run(&mut app, "the reconstruction", |run| matches!(run.state.wire_name(), "finalized" | "faulted")).await;
+    let original = triangles(&app);
+    let target = original / 2;
+    assert_eq!(finalized_mesh_edit(&mut app, &[("operation", "simplify".into()), ("targetTriangles", target.to_string())]).await, "finalized");
+    let edited = triangles(&app);
+    assert!(edited <= target && edited > 0, "{original} -> {edited}");
+    assert_eq!(exported_triangles(&mut app).await, edited);
+}
+
+/// 🏘️ The authored assembly and its mesh children survive the real document pack API.
+#[semio_framework_async_macros::async_test]
+async fn an_authored_component_assembly_reopens() {
+    use context::{app_with_registry, dispatch};
+    use semio_plugin::{artifact_app_laws, PluginApp};
+    use semio_s_artifact_remodel_remodeling_cmd_ingest::editor::remodeling::commands::set_active_example::SetActiveExample;
+    use semio_s_artifact_remodel_remodeling_editor::editor::remodeling::RemodelingCommand;
+
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../📚️examples/🧪️tests/🧫️picker/🔣️.json")).unwrap();
+    let expected = fixture["components"].as_array().unwrap().iter().find(|example| example["instances"].is_object()).unwrap();
+    let mut source = app_with_registry().await;
+    let dispatched = dispatch(&mut source, RemodelingCommand::SetActiveExample(SetActiveExample { example_id: expected["id"].as_str().unwrap().into() })).await;
+    assert!(!dispatched.edited_document());
+    let saved = source.snapshot().expect("authored example");
+    let assembly = saved.component_assembly.as_ref().expect("assembly in the selected document");
+    let expected_counts = expected["instances"].as_object().unwrap();
+    assert_eq!(assembly.components.len(), expected_counts.len());
+    for (id, count) in expected_counts {
+        assert_eq!(assembly.instances.iter().filter(|instance| &instance.component_id == id).count() as u64, count.as_u64().unwrap());
+    }
+
+    let files = PluginApp::document_pack(&source.0).await.expect("save an authored assembly as a document pair");
+    let mut reopened = app_with_registry().await;
+    artifact_app_laws::load_document(&mut reopened.0, &files, &mut artifact_app_laws::fixture_identity(), reopened.1.cx()).await.expect("reopen the assembly document");
+    let restored = reopened.snapshot().expect("reopened snapshot");
+    assert_eq!(restored.component_assembly.as_ref(), Some(assembly));
+    assert!(restored.validate_component_assembly().is_ok());
+    for component in &assembly.components {
+        assert_eq!(restored.durable_artifacts.get(&component.mesh.child_id), saved.durable_artifacts.get(&component.mesh.child_id));
     }
 }

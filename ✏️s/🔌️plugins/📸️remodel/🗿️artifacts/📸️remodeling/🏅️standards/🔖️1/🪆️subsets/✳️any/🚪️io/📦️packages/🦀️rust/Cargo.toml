@@ -15,6 +15,10 @@ workspace = true
 [lib]
 path = "🦀️.rs"
 
+[[test]]
+name = "public-io"
+path = "../../🧪️tests/🌐️public-io/🦀️.rs"
+
 [dependencies]
 base64_codec = { workspace = true }
 geometry = { workspace = true }
@@ -35,6 +39,7 @@ semio-framework-value-derive = { workspace = true }
 semio-s-artifact-remodel-remodeling-model = { workspace = true }
 semio-s-artifact-remodel-remodeling-model-diff = { workspace = true }
 semio-s-artifact-remodel-remodeling-schema = { workspace = true }
+semio-s-artifact-remodel-remodeling-thumbnail-staging = { workspace = true }
 semio-s-artifact-stdio-dxf = { workspace = true }
 semio-s-artifact-stdio-gltf-model = { workspace = true }
 semio-s-artifact-stdio-jpg = { workspace = true }

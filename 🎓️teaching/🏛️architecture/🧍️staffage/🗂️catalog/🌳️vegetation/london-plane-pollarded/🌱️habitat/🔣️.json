@@ -1,0 +1,735 @@
+{
+  "$schema": "../../../../🧬️schema/🌱️habitat/🔣️.json",
+  "version": "semio.staffage-habitat/v1",
+  "habitat": {
+    "asset": "london-plane-pollarded",
+    "species": "Platanus × hispanica",
+    "family": "Platanaceae",
+    "habit": "deciduous",
+    "origin": {
+      "en": "Garden hybrid of Platanus orientalis and Platanus occidentalis from 17th-century Europe; no native range. Pollards are cut back to the head in winter every one or two years.",
+      "de": "Gartenhybride aus Platanus orientalis und Platanus occidentalis, im 17. Jahrhundert in Europa entstanden; ohne natürliches Areal. Kopfbäume werden im Winter alle ein bis zwei Jahre auf den Kopf zurückgeschnitten."
+    },
+    "climate": {
+      "hardinessC": -34.4,
+      "chillDays": 0,
+      "coldestMonthC": 14,
+      "warmthK": 1600,
+      "warmestMonthC": [
+        16,
+        30.0
+      ],
+      "precipitationMm": [
+        500,
+        1600
+      ],
+      "limitC": -3
+    },
+    "site": {
+      "light": "full-sun",
+      "moisture": "fresh",
+      "soil": {
+        "en": "Deep loam; tolerates compacted, sealed and dry urban soil",
+        "de": "Tiefgründiger Lehm; verträgt verdichtete, versiegelte und trockene Stadtböden"
+      },
+      "ph": [
+        5.5,
+        8.0
+      ],
+      "elevationM": [
+        0,
+        900
+      ],
+      "spacingM": 8,
+      "notes": {
+        "en": "Tolerates air pollution and hard pruning.",
+        "de": "Verträgt Luftverschmutzung und harten Rückschnitt."
+      }
+    },
+    "regions": [
+      {
+        "id": "europe-origin",
+        "title": {
+          "en": "Europe, region of origin",
+          "de": "Europa, Herkunftsgebiet"
+        },
+        "kind": "cultivated",
+        "ring": [
+          [
+            -9.0,
+            37.0
+          ],
+          [
+            -9.0,
+            43.0
+          ],
+          [
+            -2.0,
+            44.0
+          ],
+          [
+            -4.5,
+            48.5
+          ],
+          [
+            -5.0,
+            52.0
+          ],
+          [
+            -6.0,
+            55.0
+          ],
+          [
+            -3.0,
+            58.0
+          ],
+          [
+            5.0,
+            58.0
+          ],
+          [
+            11.0,
+            59.0
+          ],
+          [
+            18.0,
+            59.5
+          ],
+          [
+            24.0,
+            57.0
+          ],
+          [
+            30.0,
+            52.0
+          ],
+          [
+            32.0,
+            47.0
+          ],
+          [
+            28.0,
+            45.0
+          ],
+          [
+            24.0,
+            41.0
+          ],
+          [
+            16.0,
+            40.0
+          ],
+          [
+            8.0,
+            44.0
+          ],
+          [
+            3.0,
+            42.0
+          ],
+          [
+            -1.0,
+            37.0
+          ]
+        ]
+      },
+      {
+        "id": "mediterranean-east",
+        "title": {
+          "en": "Turkey and the Near East",
+          "de": "Türkei und Naher Osten"
+        },
+        "kind": "cultivated",
+        "ring": [
+          [
+            26.0,
+            37.0
+          ],
+          [
+            30.0,
+            36.3
+          ],
+          [
+            36.0,
+            36.0
+          ],
+          [
+            36.0,
+            33.0
+          ],
+          [
+            39.0,
+            34.0
+          ],
+          [
+            44.0,
+            37.0
+          ],
+          [
+            44.0,
+            40.0
+          ],
+          [
+            36.0,
+            41.5
+          ],
+          [
+            29.0,
+            41.0
+          ],
+          [
+            26.0,
+            40.0
+          ]
+        ]
+      },
+      {
+        "id": "eastern-north-america",
+        "title": {
+          "en": "Eastern North America",
+          "de": "Östliches Nordamerika"
+        },
+        "kind": "cultivated",
+        "ring": [
+          [
+            -97.0,
+            30.0
+          ],
+          [
+            -90.0,
+            29.0
+          ],
+          [
+            -83.0,
+            28.0
+          ],
+          [
+            -80.0,
+            31.0
+          ],
+          [
+            -75.0,
+            36.0
+          ],
+          [
+            -70.0,
+            42.0
+          ],
+          [
+            -67.0,
+            45.0
+          ],
+          [
+            -75.0,
+            46.0
+          ],
+          [
+            -84.0,
+            46.0
+          ],
+          [
+            -95.0,
+            45.0
+          ],
+          [
+            -99.0,
+            40.0
+          ],
+          [
+            -99.0,
+            33.0
+          ]
+        ]
+      },
+      {
+        "id": "western-north-america",
+        "title": {
+          "en": "Pacific coast of North America",
+          "de": "Pazifikküste Nordamerikas"
+        },
+        "kind": "cultivated",
+        "ring": [
+          [
+            -124.0,
+            49.0
+          ],
+          [
+            -121.0,
+            49.0
+          ],
+          [
+            -119.0,
+            45.0
+          ],
+          [
+            -117.0,
+            34.0
+          ],
+          [
+            -119.0,
+            34.0
+          ],
+          [
+            -122.5,
+            37.0
+          ],
+          [
+            -124.5,
+            41.0
+          ]
+        ]
+      },
+      {
+        "id": "east-asia",
+        "title": {
+          "en": "East Asia",
+          "de": "Ostasien"
+        },
+        "kind": "cultivated",
+        "ring": [
+          [
+            104.0,
+            30.0
+          ],
+          [
+            110.0,
+            28.0
+          ],
+          [
+            121.0,
+            29.0
+          ],
+          [
+            122.0,
+            32.0
+          ],
+          [
+            120.0,
+            37.0
+          ],
+          [
+            122.0,
+            39.0
+          ],
+          [
+            127.0,
+            35.0
+          ],
+          [
+            130.0,
+            32.0
+          ],
+          [
+            136.0,
+            34.0
+          ],
+          [
+            141.0,
+            36.0
+          ],
+          [
+            142.0,
+            40.0
+          ],
+          [
+            138.0,
+            38.0
+          ],
+          [
+            133.0,
+            36.0
+          ],
+          [
+            126.0,
+            39.0
+          ],
+          [
+            118.0,
+            41.0
+          ],
+          [
+            108.0,
+            38.0
+          ],
+          [
+            103.0,
+            34.0
+          ]
+        ]
+      },
+      {
+        "id": "south-eastern-australia",
+        "title": {
+          "en": "South-eastern Australia",
+          "de": "Südostaustralien"
+        },
+        "kind": "cultivated",
+        "ring": [
+          [
+            138.0,
+            -35.0
+          ],
+          [
+            141.0,
+            -38.5
+          ],
+          [
+            147.0,
+            -39.0
+          ],
+          [
+            150.0,
+            -37.0
+          ],
+          [
+            153.0,
+            -30.0
+          ],
+          [
+            150.0,
+            -30.0
+          ],
+          [
+            144.0,
+            -34.0
+          ]
+        ]
+      },
+      {
+        "id": "new-zealand",
+        "title": {
+          "en": "New Zealand",
+          "de": "Neuseeland"
+        },
+        "kind": "cultivated",
+        "ring": [
+          [
+            172.6,
+            -34.4
+          ],
+          [
+            176.0,
+            -37.0
+          ],
+          [
+            178.5,
+            -37.7
+          ],
+          [
+            176.5,
+            -41.3
+          ],
+          [
+            174.8,
+            -41.4
+          ],
+          [
+            171.2,
+            -44.9
+          ],
+          [
+            168.3,
+            -46.6
+          ],
+          [
+            166.5,
+            -46.0
+          ],
+          [
+            168.0,
+            -44.0
+          ],
+          [
+            172.5,
+            -40.5
+          ]
+        ]
+      }
+    ],
+    "indoor": false,
+    "planting": [
+      {
+        "id": "bare-root",
+        "title": {
+          "en": "Bare-root",
+          "de": "Wurzelnackt"
+        },
+        "meanC": [
+          2,
+          12
+        ],
+        "stages": [
+          "dormant",
+          "leaf-fall"
+        ],
+        "depthM": 0.3
+      },
+      {
+        "id": "root-ball",
+        "title": {
+          "en": "Root ball",
+          "de": "Ballenware"
+        },
+        "meanC": [
+          3,
+          14
+        ],
+        "stages": [
+          "dormant",
+          "leaf-fall"
+        ],
+        "depthM": 0.5
+      },
+      {
+        "id": "container",
+        "title": {
+          "en": "Container-grown",
+          "de": "Containerware"
+        },
+        "meanC": [
+          5,
+          22
+        ],
+        "depthM": 0.4
+      }
+    ],
+    "calendar": [
+      {
+        "id": "dormant",
+        "title": {
+          "en": "Dormant",
+          "de": "Winterruhe"
+        },
+        "description": {
+          "en": "Bare knuckled pollard head with long straight olive-brown whips (or short stubs after cutting); mottled cream, grey and olive flaking bark; a few bristly seed balls of 3 cm may hang.",
+          "de": "Kahler, knorriger Kopf mit langen, geraden, olivbraunen Ruten (oder kurzen Stummeln nach dem Schnitt); creme, grau und oliv gescheckte, abblätternde Borke; vereinzelt hängen borstige Fruchtkugeln von 3 cm."
+        },
+        "all": [
+          {
+            "kind": "after",
+            "since": "leaf-fall",
+            "days": 25
+          }
+        ]
+      },
+      {
+        "id": "bud-swell",
+        "title": {
+          "en": "Buds swelling",
+          "de": "Knospenschwellen"
+        },
+        "description": {
+          "en": "Conical buds swell, red-brown to green.",
+          "de": "Die kegelförmigen Knospen schwellen, rotbraun bis grün."
+        },
+        "all": [
+          {
+            "kind": "chill",
+            "since": "dormant",
+            "days": 25
+          },
+          {
+            "kind": "warmth",
+            "since": "dormant",
+            "baseC": 5,
+            "sumK": 80
+          }
+        ],
+        "latest": [
+          {
+            "kind": "warmth",
+            "since": "dormant",
+            "baseC": 5,
+            "sumK": 240
+          },
+          {
+            "kind": "day-length",
+            "when": "above",
+            "hours": 11.5
+          }
+        ]
+      },
+      {
+        "id": "leaf-out",
+        "title": {
+          "en": "Leafing out",
+          "de": "Blattaustrieb"
+        },
+        "description": {
+          "en": "Young leaves of 3–8 cm unfold, pale yellow-green and covered in tawny felt.",
+          "de": "Junge Blätter von 3–8 cm entfalten sich, blass gelbgrün und von gelbbraunem Filz bedeckt."
+        },
+        "all": [
+          {
+            "kind": "warmth",
+            "since": "bud-swell",
+            "baseC": 5,
+            "sumK": 130
+          }
+        ]
+      },
+      {
+        "id": "full-leaf",
+        "title": {
+          "en": "Full leaf",
+          "de": "Volles Laub"
+        },
+        "description": {
+          "en": "Dense upright crown of large, palmate, mid-green leaves of 15–30 cm on vigorous shoots.",
+          "de": "Dichte, aufrechte Krone aus großen, handförmig gelappten, mittelgrünen Blättern von 15–30 cm an kräftigen Trieben."
+        },
+        "all": [
+          {
+            "kind": "warmth",
+            "since": "leaf-out",
+            "baseC": 5,
+            "sumK": 280
+          }
+        ]
+      },
+      {
+        "id": "autumn-colour",
+        "title": {
+          "en": "Autumn colour",
+          "de": "Herbstfärbung"
+        },
+        "description": {
+          "en": "Leaves turn dull yellow to tan brown, many curled.",
+          "de": "Die Blätter färben sich stumpfgelb bis lederbraun, viele rollen sich ein."
+        },
+        "all": [
+          {
+            "kind": "day-length",
+            "when": "below",
+            "hours": 12.2
+          },
+          {
+            "kind": "cold",
+            "since": "full-leaf",
+            "baseC": 15,
+            "sumK": 35
+          }
+        ],
+        "latest": [
+          {
+            "kind": "day-length",
+            "when": "below",
+            "hours": 10.899999999999999
+          }
+        ]
+      },
+      {
+        "id": "leaf-fall",
+        "title": {
+          "en": "Leaf fall",
+          "de": "Laubfall"
+        },
+        "description": {
+          "en": "Large leathery brown leaves drop one by one and cover the ground; crown half bare.",
+          "de": "Große, ledrige braune Blätter fallen nach und nach und bedecken den Boden; Krone halb kahl."
+        },
+        "all": [
+          {
+            "kind": "cold",
+            "since": "autumn-colour",
+            "baseC": 12,
+            "sumK": 80
+          }
+        ],
+        "latest": [
+          {
+            "kind": "after",
+            "since": "autumn-colour",
+            "days": 40
+          }
+        ]
+      }
+    ],
+    "authored": "full-leaf",
+    "steady": "full-leaf",
+    "observations": [
+      {
+        "station": "frankfurt-am-main",
+        "stage": "autumn-colour",
+        "from": 244,
+        "to": 334,
+        "reference": "ncsu-platanus-x-acerifolia"
+      },
+      {
+        "station": "sarajevo",
+        "stage": "bud-swell",
+        "from": 66,
+        "to": 105,
+        "reference": "memisevic-2022"
+      },
+      {
+        "station": "sarajevo",
+        "stage": "leaf-out",
+        "from": 92,
+        "to": 129,
+        "reference": "memisevic-2022"
+      },
+      {
+        "station": "new-york",
+        "stage": "autumn-colour",
+        "from": 244,
+        "to": 334,
+        "reference": "uconn-platanus"
+      }
+    ],
+    "source": "literature",
+    "estimates": [
+      "climate.chillDays",
+      "climate.warmthK",
+      "climate.warmestMonthC",
+      "climate.precipitationMm",
+      "climate.limitC",
+      "site.moisture",
+      "site.soil",
+      "site.elevationM",
+      "site.spacingM",
+      "site.notes",
+      "regions.europe-origin",
+      "regions.mediterranean-east",
+      "regions.eastern-north-america",
+      "regions.western-north-america",
+      "regions.east-asia",
+      "regions.south-eastern-australia",
+      "regions.new-zealand",
+      "planting",
+      "calendar"
+    ],
+    "references": [
+      {
+        "id": "ncsu-platanus-x-acerifolia",
+        "citation": "North Carolina Extension Gardener Plant Toolbox: Platanus × acerifolia. Hardiness: USDA zones 4a to 9b.",
+        "url": "https://plants.ces.ncsu.edu/plants/platanus-x-acerifolia/"
+      },
+      {
+        "id": "memisevic-2022",
+        "citation": "Memišević Hodžić, Ballian (2022): Trends in the phenological pattern of hybrid plane trees in Sarajevo ecological conditions, SEEFOR 13(2): 79–87",
+        "url": "https://hrcak.srce.hr/file/415411"
+      },
+      {
+        "id": "uconn-platanus",
+        "citation": "University of Connecticut Plant Database: Platanus × acerifolia. Season only (autumn): the window is the whole autumn.",
+        "url": "https://plantdatabase.uconn.edu/detail.php?pid=335"
+      },
+      {
+        "id": "wikipedia-platanus",
+        "citation": "Wikipedia: Platanus × hispanica",
+        "url": "https://en.wikipedia.org/wiki/Platanus_%C3%97_hispanica"
+      },
+      {
+        "id": "sydney-tree-list",
+        "citation": "City of Sydney, Tree Species List: development and use report, June 2023",
+        "url": "https://www.cityofsydney.nsw.gov.au/-/media/corporate/files/publications/lists-maps-inventories/tree-species-list/tree_species_list-development_and_use_report-june_2023.pdf"
+      },
+      {
+        "id": "wp-plane",
+        "citation": "Wikipedia, Platanus × hispanica",
+        "url": "https://en.wikipedia.org/wiki/Platanus_%C3%97_hispanica"
+      }
+    ]
+  }
+}

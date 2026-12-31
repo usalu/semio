@@ -1,0 +1,267 @@
+{
+  "cases": [
+    {
+      "id": "idle",
+      "state": null,
+      "tool": null,
+      "importing": false,
+      "transaction": false,
+      "start": true,
+      "contains": null
+    },
+    {
+      "id": "starting",
+      "state": "starting",
+      "tool": "reconstruction",
+      "importing": false,
+      "transaction": false,
+      "start": false,
+      "contains": "toolRunAbort"
+    },
+    {
+      "id": "running",
+      "state": "running",
+      "tool": "reconstruction",
+      "importing": false,
+      "transaction": false,
+      "start": false,
+      "contains": "toolRunAbort"
+    },
+    {
+      "id": "paused",
+      "state": "paused",
+      "tool": "reconstruction",
+      "importing": false,
+      "transaction": false,
+      "start": false,
+      "contains": "toolRunResume"
+    },
+    {
+      "id": "aborting",
+      "state": "aborting",
+      "tool": "reconstruction",
+      "importing": false,
+      "transaction": false,
+      "start": false,
+      "contains": "Cancelling"
+    },
+    {
+      "id": "finalized",
+      "state": "finalized",
+      "tool": "reconstruction",
+      "importing": false,
+      "transaction": false,
+      "start": true,
+      "contains": null
+    },
+    {
+      "id": "faulted",
+      "state": "faulted",
+      "tool": "reconstruction",
+      "importing": false,
+      "transaction": false,
+      "start": true,
+      "contains": "Camera position estimation failed",
+      "containsDe": "Kamerapositionen konnten nicht geschätzt werden"
+    },
+    {
+      "id": "faulted-other-tool",
+      "state": "faulted",
+      "tool": "mesh-edit",
+      "importing": false,
+      "transaction": false,
+      "start": true,
+      "contains": null
+    },
+    {
+      "id": "faulted-while-editing",
+      "state": "faulted",
+      "tool": "reconstruction",
+      "importing": false,
+      "transaction": true,
+      "start": false,
+      "contains": "Finish the current edit"
+    },
+    {
+      "id": "other-tool",
+      "state": "running",
+      "tool": "mesh-edit",
+      "importing": false,
+      "transaction": false,
+      "start": false,
+      "contains": "another operation"
+    },
+    {
+      "id": "importing",
+      "state": null,
+      "tool": null,
+      "importing": true,
+      "transaction": true,
+      "start": false,
+      "contains": "importAbort"
+    },
+    {
+      "id": "other-transaction",
+      "state": null,
+      "tool": null,
+      "importing": false,
+      "transaction": true,
+      "start": false,
+      "contains": "Finish the current edit"
+    }
+  ],
+  "restored": {
+    "streamId": "s",
+    "frameIndex": 0,
+    "assetId": "photo",
+    "position": [
+      12.5,
+      -8.25,
+      3
+    ],
+    "axes": [
+      "x",
+      "y",
+      "z"
+    ],
+    "trace": [
+      "gallery",
+      "frame-detail",
+      "pose-prior"
+    ]
+  },
+  "surfaces": [
+    {
+      "id": "empty-idle",
+      "scope": "empty",
+      "state": "idle",
+      "showStatus": false,
+      "retry": false,
+      "importStarters": true,
+      "contains": "importFrames",
+      "absent": "importAbort"
+    },
+    {
+      "id": "empty-import",
+      "scope": "empty",
+      "state": "importing",
+      "showStatus": true,
+      "retry": false,
+      "importStarters": false,
+      "contains": "importAbort",
+      "absent": "importFrames",
+      "containsDe": "Bilder werden importiert"
+    },
+    {
+      "id": "sheet-idle",
+      "scope": "sheet",
+      "state": "idle",
+      "showStatus": false,
+      "retry": false,
+      "importStarters": false,
+      "contains": null,
+      "absent": "toolRunStart"
+    },
+    {
+      "id": "sheet-import",
+      "scope": "sheet",
+      "state": "importing",
+      "showStatus": true,
+      "retry": false,
+      "importStarters": false,
+      "contains": "importAbort",
+      "absent": "importFrames"
+    },
+    {
+      "id": "sheet-running",
+      "scope": "sheet",
+      "state": "running",
+      "showStatus": true,
+      "retry": false,
+      "importStarters": false,
+      "contains": "toolRunAbort",
+      "absent": "toolRunStart"
+    },
+    {
+      "id": "sheet-paused",
+      "scope": "sheet",
+      "state": "paused",
+      "showStatus": true,
+      "retry": false,
+      "importStarters": false,
+      "contains": "toolRunResume",
+      "absent": "toolRunStart"
+    },
+    {
+      "id": "sheet-fault",
+      "scope": "sheet",
+      "state": "faulted",
+      "showStatus": true,
+      "retry": true,
+      "importStarters": false,
+      "contains": "Camera position estimation failed",
+      "absent": "toolRunAbort",
+      "containsDe": "Kamerapositionen konnten nicht geschätzt werden"
+    },
+    {
+      "id": "sheet-fault-editing",
+      "scope": "sheet",
+      "state": "faulted-editing",
+      "showStatus": true,
+      "retry": false,
+      "importStarters": false,
+      "contains": "Finish the current edit",
+      "absent": "toolRunStart"
+    },
+    {
+      "id": "sheet-complete",
+      "scope": "sheet",
+      "state": "complete",
+      "showStatus": true,
+      "retry": false,
+      "importStarters": false,
+      "contains": "toolRunFinalize",
+      "absent": "toolRunStart"
+    },
+    {
+      "id": "sheet-finalizing",
+      "scope": "sheet",
+      "state": "finalizing",
+      "showStatus": true,
+      "retry": false,
+      "importStarters": false,
+      "contains": "toolRunAbort",
+      "absent": "toolRunStart"
+    },
+    {
+      "id": "sheet-aborting",
+      "scope": "sheet",
+      "state": "aborting",
+      "showStatus": true,
+      "retry": false,
+      "importStarters": false,
+      "contains": "Cancelling",
+      "absent": "toolRunStart"
+    },
+    {
+      "id": "sheet-finalized",
+      "scope": "sheet",
+      "state": "finalized",
+      "showStatus": false,
+      "retry": false,
+      "importStarters": false,
+      "contains": null,
+      "absent": "toolRunStart"
+    },
+    {
+      "id": "sheet-aborted",
+      "scope": "sheet",
+      "state": "aborted",
+      "showStatus": false,
+      "retry": false,
+      "importStarters": false,
+      "contains": null,
+      "absent": "toolRunStart"
+    }
+  ]
+}

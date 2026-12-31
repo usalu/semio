@@ -1,0 +1,42 @@
+{
+  "before": {
+    "schema": "lowpoly.document",
+    "objects": [
+      {
+        "id": "history-object",
+        "name": "Original",
+        "mesh": null,
+        "meshContent": "",
+        "meshState": null,
+        "paintLayers": [],
+        "smoothShading": false,
+        "transform": {
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        }
+      }
+    ]
+  },
+  "mutation": {
+    "DeleteObject": {
+      "id": "history-object"
+    }
+  },
+  "after": {
+    "schema": "lowpoly.document",
+    "objects": []
+  }
+}

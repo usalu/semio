@@ -4,7 +4,7 @@ import "../🧊️scene-refs/🟦️.ts";
 import law from "./ownership.json" with { type: "json" };
 import { act, cleanup, fireEvent, render } from "@semio-tech/ui-react/test";
 import { createElement, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from "react";
-import { afterEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
 // #endregion 🔌️Adapters
 
 // #region 🧪️SceneSeam
@@ -43,7 +43,10 @@ import sceneFixture from "../🧫️fixtures/⏯️tool-run-trace-mount.json" wi
 import { PerspectiveCamera, Vector3 } from "three";
 import { WindowInstanceIdContext } from "../../../🗣️Interpreter/🌉️scene-host-contract/🟦️.ts";
 
-afterEach(cleanup);
+beforeEach(() => {
+  vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue({} as ReturnType<HTMLCanvasElement["getContext"]>);
+});
+afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 
 const node = { type: "componentScene", surfaceId: "w", controllerId: "app", componentKind: "world-3d", world3d: { cameraJson: JSON.stringify({ position: [10, -10, 10], target: [0, 0, 0], zoom: 1, fov: 45 }), meshesJson: "{}", instancesJson: "[]", selectionJson: JSON.stringify({ ids: ["a"] }), vorticesJson: "[]", lodJson: "{}", sectionJson: "{}" } };
 
@@ -108,19 +111,30 @@ it.each(law.keyboardOwnership)("respects keyboard ownership for $key, composing=
   expect(request.mock.calls.length > 0).toBe(row.menuOpened);
 });
 
-it.each(law.arrowOwnership)("routes selected=$selected bound=$bound arrow to its owner", async (row) => {
+it.each(law.arrowOwnership)("routes selected=$selected bound=$bound alt=$alt shift=$shift arrow to its owner", async (row) => {
   const actions = vi.fn();
   const owner = vi.fn();
-  const bindings = row.bound ? [{ keys: "arrowright", action: { action: "fixture.action" } }] : [];
+  const bindings = row.bound ? [{ keys: row.alt ? "alt+arrowright" : "arrowright", action: { action: "fixture.action" } }] : [];
   const selectedNode = { ...node, world3d: { ...node.world3d, instancesJson: JSON.stringify([sceneFixture.instances[0]]), meshesJson: JSON.stringify(Object.fromEntries(sceneFixture.meshes.map((mesh) => [mesh.id, mesh.data]))), selectionJson: JSON.stringify({ ids: row.selected ? [sceneFixture.instances[0]!.id] : [] }) } };
   const view = render(createElement(AppArgumentKeybindingsContext.Provider, { value: bindings }, createElement("div", { onKeyDown: (event: ReactKeyboardEvent) => { if (editorBindsKeyV1(event.nativeEvent, bindings, new Map())) owner(); } }, createElement(WindowInstanceIdContext.Provider, { value: "model:1" }, createElement(World3dHost as never, { node: selectedNode, onAction: actions })))));
   const host = view.container.querySelector<HTMLElement>("[data-surface-id]")!;
   host.focus();
-  fireEvent.keyDown(host, { key: "ArrowRight" });
+  fireEvent.keyDown(host, { key: "ArrowRight", altKey: row.alt, shiftKey: row.shift });
   await act(async () => { await new Promise((resolve) => setTimeout(resolve, 450)); });
   expect(actions.mock.calls.some(([action]) => action.action === "translateSelection")).toBe(row.translation);
   if (row.translation) expect(actions).toHaveBeenCalledWith(expect.objectContaining({ action: "translateSelection", args: expect.objectContaining({ ids: [sceneFixture.instances[0]!.id], dx: 1, dy: 0, dz: 0 }) }));
   expect(actions.mock.calls.some(([action]) => action.action === "setCamera")).toBe(row.camera);
+  if (row.alt && row.camera) {
+    expect(host.getAttribute("aria-keyshortcuts")).toContain(row.shift ? "Alt+Shift+ArrowRight" : "Alt+ArrowRight");
+    expect(actions.mock.calls.some(([action]) => action.action === "clearSelection" || action.action === "worldPick")).toBe(false);
+    const camera = actions.mock.calls.find(([action]) => action.action === "setCamera")?.[0].args.camera;
+    const start = new Vector3(10, -10, 10);
+    const vertical = new Vector3(0, 0, 1);
+    const target = row.pan ? new Vector3().crossVectors(vertical, start).setLength(start.length() / 10) : new Vector3();
+    const position = row.pan ? start.clone().add(target) : start.clone().applyAxisAngle(vertical, -Math.PI / 12);
+    expect(new Vector3().fromArray(camera.position).distanceTo(position)).toBeLessThan(1e-8);
+    expect(new Vector3().fromArray(camera.target).distanceTo(target)).toBeLessThan(1e-8);
+  }
   expect(owner.mock.calls.length > 0).toBe(row.owner);
 });
 

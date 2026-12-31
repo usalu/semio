@@ -6,6 +6,7 @@ import { unzipSync, strFromU8 } from "fflate";
 import gltfValidator from "gltf-validator";
 import { parseByteFileUrl } from "../../../../../../../🧰️framework/🔨️modules/📡️replication/🎮️mutation/🧱️byte-reference/🟦️.ts";
 import { savedDocument } from "./🧪️browser-saved-document.ts";
+import { verifyBrepOffline } from "./🧪️browser-raw-brep-offline.ts";
 
 const paddingOracle = process.argv[2] === "--padding-oracle";
 if (!paddingOracle) assert.equal(process.env.SEMIO_BLOCK5D_BREP_PICKER, "1", "Set SEMIO_BLOCK5D_BREP_PICKER=1 for this mounted test");
@@ -124,6 +125,7 @@ async function verifyPreview(glb: Buffer, source: Buffer, name: string) {
 async function verifyRecoverableOriginalRefusals(page: Page, world: Locator) {
   const cases = [
     { name: "Empty.sbrep", source: Buffer.alloc(0), notice: "“Empty.sbrep” is empty. Choose a file that contains data." },
+    { name: "Oversized.sbrep", source: Buffer.alloc(5134), notice: "“Oversized.sbrep” was not imported. The original-file limit for this import is 5,133 bytes. Choose a smaller original file." },
     { name: "Incomplete.sbrep", source: carrier.subarray(0, -1), notice: "“Incomplete.sbrep” could not be imported. Check that the file uses a supported format." },
   ];
   const initial = await scene(world);
@@ -422,5 +424,30 @@ try {
     if (process.env.SEMIO_BLOCK5D_BREP_RETAINED_EXPORT === "1") await verifyRetainedSource(browser, glb);
     console.log("Block5D original picker, exact BRep download, SEMIO_brep attachment and catalog handoff passed");
   } finally { await context.close(); }
+  if (process.env.SEMIO_BREP_RAW_OFFLINE === "1") await verifyBrepOffline(browser, selector, async page => {
+    assert.ok((await page.goto(new URL("/block5d/", origin).href))?.ok());
+    await page.locator("html[data-semio-os-ready]").waitFor({ state: "attached", timeout: 45_000 });
+    await page.locator("[data-semio-document-switch]").waitFor({ state: "hidden", timeout: 45_000 });
+    const tab = page.getByRole("tab", { name: "World", exact: true });
+    if (await tab.isVisible()) await tab.click();
+    const world = page.locator(`${selector}:visible`).first();
+    await world.locator("canvas").first().waitFor({ timeout: 45_000 });
+    return world;
+  }, async (page, world) => {
+    await world.focus();
+    await page.keyboard.press("ControlOrMeta+P");
+    const palette = page.getByRole("dialog").filter({ has: page.getByRole("combobox") });
+    await palette.getByRole("combobox").fill("Documents");
+    await palette.locator('[data-command-item-id="documents.show"]').click({ timeout: 15_000 });
+    const library = page.locator("[data-semio-document-library]");
+    await library.waitFor({ timeout: 30_000 });
+    return library;
+  }, async (page, world) => {
+    const { id, url } = await pickOriginal(page, world, "Tetra.sbrep", carrier);
+    return { id, url };
+  }, (page, world) => downloadOriginal(page, world), async page => {
+    const tab = page.getByRole("tab", { name: "World", exact: true });
+    if (await tab.isVisible()) await tab.click();
+  });
   if (process.env.SEMIO_BLOCK5D_BREP_MOBILE === "1") await verifyTouchOriginalPicker(browser);
 } finally { await browser.close(); }

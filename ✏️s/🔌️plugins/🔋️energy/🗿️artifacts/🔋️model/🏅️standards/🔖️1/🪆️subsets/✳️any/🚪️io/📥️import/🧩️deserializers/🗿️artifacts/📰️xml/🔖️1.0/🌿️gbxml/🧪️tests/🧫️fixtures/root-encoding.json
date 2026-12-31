@@ -1,0 +1,83 @@
+[
+  {
+    "kind": "little endian BOM",
+    "endian": "le",
+    "bom": true,
+    "declaration": "UTF-16",
+    "element": "<g:gbXML xmlns:g=\"http://www.gbxml.org/schema\"><g:Campus>Räum 🌿</g:Campus></g:gbXML>",
+    "tail": "none",
+    "outcome": "gbxml"
+  },
+  {
+    "kind": "big endian BOM",
+    "endian": "be",
+    "bom": true,
+    "declaration": "UTF-16",
+    "element": "<gbXML><Campus>Räum 🌿</Campus></gbXML>",
+    "tail": "none",
+    "outcome": "gbxml"
+  },
+  {
+    "kind": "little endian signature",
+    "endian": "le",
+    "bom": false,
+    "declaration": "UTF-16LE",
+    "element": "<gbXML><Campus/></gbXML>",
+    "tail": "none",
+    "outcome": "gbxml"
+  },
+  {
+    "kind": "big endian signature",
+    "endian": "be",
+    "bom": false,
+    "declaration": "UTF-16BE",
+    "element": "<gbXML><Campus/></gbXML>",
+    "tail": "none",
+    "outcome": "gbxml"
+  },
+  {
+    "kind": "foreign root with nested lookalike",
+    "endian": "be",
+    "bom": true,
+    "declaration": "UTF-16",
+    "element": "<project><gbXML/></project>",
+    "tail": "none",
+    "outcome": "foreign"
+  },
+  {
+    "kind": "conflicting declaration",
+    "endian": "le",
+    "bom": true,
+    "declaration": "UTF-16BE",
+    "element": "<gbXML/>",
+    "tail": "none",
+    "outcome": "invalid"
+  },
+  {
+    "kind": "odd final byte",
+    "endian": "be",
+    "bom": true,
+    "declaration": "UTF-16",
+    "element": "<gbXML/>",
+    "tail": "odd",
+    "outcome": "invalid"
+  },
+  {
+    "kind": "unpaired final surrogate",
+    "endian": "le",
+    "bom": true,
+    "declaration": "UTF-16",
+    "element": "<gbXML/>",
+    "tail": "surrogate",
+    "outcome": "invalid"
+  },
+  {
+    "kind": "foreign children never parsed",
+    "endian": "be",
+    "bom": true,
+    "declaration": "UTF-16",
+    "element": "<project><unclosed",
+    "tail": "none",
+    "outcome": "foreign"
+  }
+]

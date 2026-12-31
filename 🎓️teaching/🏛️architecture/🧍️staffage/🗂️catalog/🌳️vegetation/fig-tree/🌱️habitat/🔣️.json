@@ -1,0 +1,596 @@
+{
+  "$schema": "../../../../🧬️schema/🌱️habitat/🔣️.json",
+  "version": "semio.staffage-habitat/v1",
+  "habitat": {
+    "asset": "fig-tree",
+    "species": "Ficus carica L.",
+    "family": "Moraceae",
+    "habit": "deciduous",
+    "origin": {
+      "en": "Eastern Mediterranean and western Asia; long cultivated and naturalised all round the Mediterranean.",
+      "de": "Östlicher Mittelmeerraum und Westasien; seit alters kultiviert und im ganzen Mittelmeerraum eingebürgert."
+    },
+    "climate": {
+      "hardinessC": -17.8,
+      "chillDays": 0,
+      "coldestMonthC": 15.5,
+      "warmthK": 2000,
+      "warmestMonthC": [
+        17.0,
+        34.0
+      ],
+      "precipitationMm": [
+        400,
+        1500
+      ],
+      "limitC": -2.0
+    },
+    "site": {
+      "light": "full-sun",
+      "moisture": "dry-to-fresh",
+      "soil": {
+        "en": "Well-drained, even stony or calcareous soil; rich wet soil gives leaves instead of fruit.",
+        "de": "Durchlässiger, auch steiniger oder kalkhaltiger Boden; fetter, nasser Boden bringt Blätter statt Früchte."
+      },
+      "ph": [
+        6.0,
+        7.5
+      ],
+      "elevationM": [
+        0,
+        1500
+      ],
+      "spacingM": 6.0,
+      "notes": {
+        "en": "In cool regions against a warm south wall; frosted wood sprouts again from the base.",
+        "de": "In kühlen Lagen an eine warme Südwand; erfrorenes Holz treibt von unten neu aus."
+      }
+    },
+    "regions": [
+      {
+        "id": "anatolia-west-asia",
+        "title": {
+          "en": "Turkey to Iran",
+          "de": "Türkei bis Iran"
+        },
+        "kind": "native",
+        "ring": [
+          [
+            26.0,
+            38.5
+          ],
+          [
+            27.5,
+            37.0
+          ],
+          [
+            30.5,
+            36.3
+          ],
+          [
+            36.0,
+            36.0
+          ],
+          [
+            40.0,
+            37.0
+          ],
+          [
+            46.0,
+            33.0
+          ],
+          [
+            50.0,
+            30.0
+          ],
+          [
+            56.0,
+            27.0
+          ],
+          [
+            57.0,
+            29.0
+          ],
+          [
+            52.0,
+            34.0
+          ],
+          [
+            54.0,
+            37.0
+          ],
+          [
+            50.0,
+            37.5
+          ],
+          [
+            46.0,
+            40.5
+          ],
+          [
+            41.5,
+            41.5
+          ],
+          [
+            35.0,
+            42.0
+          ],
+          [
+            29.0,
+            41.2
+          ],
+          [
+            26.5,
+            40.3
+          ]
+        ]
+      },
+      {
+        "id": "levant",
+        "title": {
+          "en": "Levant",
+          "de": "Levante"
+        },
+        "kind": "native",
+        "ring": [
+          [
+            35.5,
+            36.6
+          ],
+          [
+            36.6,
+            35.0
+          ],
+          [
+            36.3,
+            32.0
+          ],
+          [
+            35.4,
+            30.5
+          ],
+          [
+            34.5,
+            31.3
+          ],
+          [
+            34.9,
+            33.0
+          ],
+          [
+            35.8,
+            35.5
+          ]
+        ]
+      },
+      {
+        "id": "southern-europe",
+        "title": {
+          "en": "Southern Europe",
+          "de": "Südeuropa"
+        },
+        "kind": "native",
+        "ring": [
+          [
+            -9.4,
+            37.0
+          ],
+          [
+            -8.8,
+            41.8
+          ],
+          [
+            -2.0,
+            43.3
+          ],
+          [
+            3.0,
+            43.6
+          ],
+          [
+            7.5,
+            44.0
+          ],
+          [
+            13.5,
+            45.8
+          ],
+          [
+            19.5,
+            43.5
+          ],
+          [
+            24.0,
+            41.2
+          ],
+          [
+            26.0,
+            40.5
+          ],
+          [
+            23.0,
+            36.5
+          ],
+          [
+            20.0,
+            39.5
+          ],
+          [
+            16.0,
+            38.0
+          ],
+          [
+            12.5,
+            41.5
+          ],
+          [
+            10.0,
+            43.8
+          ],
+          [
+            3.0,
+            42.0
+          ],
+          [
+            0.0,
+            39.0
+          ],
+          [
+            -2.0,
+            36.7
+          ],
+          [
+            -6.0,
+            36.2
+          ]
+        ]
+      },
+      {
+        "id": "north-africa",
+        "title": {
+          "en": "North Africa",
+          "de": "Nordafrika"
+        },
+        "kind": "native",
+        "ring": [
+          [
+            -9.8,
+            30.0
+          ],
+          [
+            -6.0,
+            35.8
+          ],
+          [
+            3.0,
+            36.8
+          ],
+          [
+            11.0,
+            37.0
+          ],
+          [
+            10.0,
+            34.0
+          ],
+          [
+            0.0,
+            34.0
+          ],
+          [
+            -7.0,
+            30.0
+          ]
+        ]
+      },
+      {
+        "id": "california",
+        "title": {
+          "en": "California",
+          "de": "Kalifornien"
+        },
+        "kind": "cultivated",
+        "ring": [
+          [
+            -122.8,
+            39.8
+          ],
+          [
+            -121.0,
+            39.8
+          ],
+          [
+            -117.0,
+            33.0
+          ],
+          [
+            -118.5,
+            34.0
+          ],
+          [
+            -122.5,
+            37.5
+          ]
+        ]
+      }
+    ],
+    "indoor": false,
+    "planting": [
+      {
+        "id": "container",
+        "title": {
+          "en": "Container plant",
+          "de": "Containerpflanze"
+        },
+        "meanC": [
+          8.0,
+          25.0
+        ],
+        "depthM": 0.4
+      },
+      {
+        "id": "bare-root",
+        "title": {
+          "en": "Bare-root in the dormant season",
+          "de": "Wurzelnackt in der Ruhezeit"
+        },
+        "meanC": [
+          3.0,
+          14.0
+        ],
+        "depthM": 0.4,
+        "stages": [
+          "dormant"
+        ]
+      },
+      {
+        "id": "cutting",
+        "title": {
+          "en": "Hardwood cutting",
+          "de": "Steckholz"
+        },
+        "meanC": [
+          8.0,
+          18.0
+        ],
+        "depthM": 0.2,
+        "stages": [
+          "dormant",
+          "bud-swell"
+        ]
+      }
+    ],
+    "calendar": [
+      {
+        "id": "dormant",
+        "title": {
+          "en": "Bare",
+          "de": "Kahl"
+        },
+        "description": {
+          "en": "Leafless broad crown of thick, smooth, silver-grey limbs with blunt shoot tips, large pointed green terminal buds and pea-sized overwintering fig buds.",
+          "de": "Kahle, breite Krone aus dicken, glatten, silbergrauen Ästen mit stumpfen Triebenden, großen spitzen grünen Endknospen und erbsengroßen überwinternden Fruchtanlagen."
+        },
+        "all": [
+          {
+            "kind": "after",
+            "since": "leaf-fall",
+            "days": 30
+          }
+        ]
+      },
+      {
+        "id": "bud-swell",
+        "title": {
+          "en": "Buds swelling",
+          "de": "Knospenschwellen"
+        },
+        "description": {
+          "en": "Terminal buds swollen into green cones 1-2 cm long; small green breba figs 1-2 cm on last year's wood.",
+          "de": "Endknospen zu grünen Kegeln von 1-2 cm geschwollen; kleine grüne Blühfeigen (Brebas) von 1-2 cm am vorjährigen Holz."
+        },
+        "all": [
+          {
+            "kind": "day-length",
+            "when": "above",
+            "hours": 11.0
+          },
+          {
+            "kind": "warmth",
+            "since": "dormant",
+            "baseC": 8.0,
+            "sumK": 70
+          }
+        ]
+      },
+      {
+        "id": "leaf-out",
+        "title": {
+          "en": "Leafing out",
+          "de": "Blattaustrieb"
+        },
+        "description": {
+          "en": "Bright yellow-green young lobed leaves 3-10 cm unfolding in tufts at the shoot tips, crown still open; brebas 2-4 cm.",
+          "de": "Frisch gelbgrüne, gelappte junge Blätter von 3-10 cm entfalten sich büschelig an den Triebenden, Krone noch licht; Brebas 2-4 cm."
+        },
+        "all": [
+          {
+            "kind": "warmth",
+            "since": "bud-swell",
+            "baseC": 8.0,
+            "sumK": 90
+          }
+        ]
+      },
+      {
+        "id": "full-leaf",
+        "title": {
+          "en": "Full leaf, figs growing",
+          "de": "Volles Laub, Fruchtwachstum"
+        },
+        "description": {
+          "en": "Dense dome of rough, dark green leaves 12-25 cm with three to five lobes; hard green figs 2-5 cm in the leaf axils of the new shoots.",
+          "de": "Dichte Kuppel aus rauen, dunkelgrünen, drei- bis fünflappigen Blättern von 12-25 cm; harte grüne Feigen von 2-5 cm in den Blattachseln der neuen Triebe."
+        },
+        "all": [
+          {
+            "kind": "warmth",
+            "since": "leaf-out",
+            "baseC": 8.0,
+            "sumK": 250
+          }
+        ]
+      },
+      {
+        "id": "fruit-ripe",
+        "title": {
+          "en": "Ripe figs",
+          "de": "Reife Feigen"
+        },
+        "description": {
+          "en": "Full dark green crown; soft, drooping pear-shaped figs 4-8 cm, brown-violet or yellow-green, among green unripe ones.",
+          "de": "Volle dunkelgrüne Krone; weiche, hängende, birnenförmige Feigen von 4-8 cm, braunviolett oder gelbgrün, neben unreifen grünen."
+        },
+        "all": [
+          {
+            "kind": "warmth",
+            "since": "full-leaf",
+            "baseC": 10.0,
+            "sumK": 1150
+          }
+        ],
+        "latest": [
+          {
+            "kind": "day-length",
+            "when": "below",
+            "hours": 12.6
+          },
+          {
+            "kind": "after",
+            "since": "full-leaf",
+            "days": 60
+          }
+        ]
+      },
+      {
+        "id": "autumn-colour",
+        "title": {
+          "en": "Autumn yellow",
+          "de": "Herbstfärbung"
+        },
+        "description": {
+          "en": "Leaves turn dull to butter yellow with brown edges; a few shrivelled figs remain.",
+          "de": "Die Blätter färben sich matt- bis buttergelb mit braunen Rändern; einige verschrumpelte Feigen bleiben."
+        },
+        "all": [
+          {
+            "kind": "day-length",
+            "when": "below",
+            "hours": 11.8
+          },
+          {
+            "kind": "after",
+            "since": "fruit-ripe",
+            "days": 35
+          }
+        ],
+        "latest": [
+          {
+            "kind": "mean",
+            "when": "below",
+            "valueC": 10.0
+          },
+          {
+            "kind": "after",
+            "since": "fruit-ripe",
+            "days": 15
+          }
+        ]
+      },
+      {
+        "id": "leaf-fall",
+        "title": {
+          "en": "Leaf fall",
+          "de": "Laubfall"
+        },
+        "description": {
+          "en": "Crown thinning fast, large brown-yellow leaves on the ground, the grey limbs showing.",
+          "de": "Die Krone lichtet sich rasch, große braungelbe Blätter am Boden, die grauen Äste werden sichtbar."
+        },
+        "all": [
+          {
+            "kind": "after",
+            "since": "autumn-colour",
+            "days": 20
+          }
+        ]
+      }
+    ],
+    "authored": "full-leaf",
+    "steady": "full-leaf",
+    "observations": [
+      {
+        "station": "rome",
+        "stage": "fruit-ripe",
+        "from": 213,
+        "to": 334,
+        "reference": "ncsu-ficus"
+      },
+      {
+        "station": "frankfurt-am-main",
+        "stage": "fruit-ripe",
+        "from": 213,
+        "to": 273,
+        "reference": "pfaf-ficus"
+      }
+    ],
+    "source": "literature",
+    "estimates": [
+      "climate.warmthK",
+      "climate.warmestMonthC",
+      "climate.precipitationMm",
+      "climate.limitC",
+      "site.light",
+      "site.moisture",
+      "site.soil",
+      "site.elevationM",
+      "site.spacingM",
+      "site.notes",
+      "regions.california",
+      "planting",
+      "calendar"
+    ],
+    "references": [
+      {
+        "id": "pfaf-ficus",
+        "citation": "Plants For A Future: Ficus carica, plant database entry.",
+        "url": "https://pfaf.org/user/Plant.aspx?LatinName=Ficus+carica"
+      },
+      {
+        "id": "ncsu-ficus",
+        "citation": "North Carolina Extension Gardener Plant Toolbox: Ficus carica. Hardiness: USDA zones 7a to 10b.",
+        "url": "https://plants.ces.ncsu.edu/plants/ficus-carica/"
+      },
+      {
+        "id": "wikipedia-fig",
+        "citation": "Wikipedia: Fig.",
+        "url": "https://en.wikipedia.org/wiki/Fig"
+      },
+      {
+        "id": "msu-chill-hours",
+        "citation": "Mississippi State University Extension: Chilling-Hour Requirements for Fruit Crops (fig 100-200 h, grape 100-600 h).",
+        "url": "https://extension.msstate.edu/publications/chilling-hour-requirements-fruit-crops"
+      },
+      {
+        "id": "ishs-fig",
+        "citation": "Botti & Muchnik 1998, Fig production in Latin America, Acta Hortic. 480",
+        "url": "https://www.ishs.org/ishs-article/480_4"
+      },
+      {
+        "id": "wp-fig",
+        "citation": "Wikipedia, Common fig",
+        "url": "https://en.wikipedia.org/wiki/Common_fig"
+      }
+    ]
+  }
+}

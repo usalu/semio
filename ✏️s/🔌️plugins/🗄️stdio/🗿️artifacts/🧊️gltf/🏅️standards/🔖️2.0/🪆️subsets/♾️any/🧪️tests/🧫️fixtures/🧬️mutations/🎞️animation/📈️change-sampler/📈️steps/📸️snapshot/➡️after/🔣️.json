@@ -46,5 +46,5 @@
     ]
   },
   "buffers": [],
-  "sourceForm": "json"
+  "sourceForm": "json", "omittedOpaqueGlbChunks": false
 }

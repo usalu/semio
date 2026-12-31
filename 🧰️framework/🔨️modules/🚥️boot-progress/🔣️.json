@@ -6,7 +6,9 @@
       "amount": "{loaded} of {total} MB",
       "unsupported": "This browser cannot run {title} because it lacks {missing}. Try Chrome 137, Edge 137, Firefox 153, Safari 27, or a later version.",
       "failed": "Loading {title} failed. Check the connection and reload.",
-      "reload": "Reload",
+      "reload": "Try again",
+      "crashed": "{title} could not start.",
+      "details": "Download details",
       "requirements": { "webassembly": "WebAssembly", "jspi": "WebAssembly JavaScript Promise Integration (JSPI)", "workers": "Web Workers", "decompression": "DecompressionStream", "webgl2": "WebGL 2", "secure-context": "a secure connection (HTTPS)" }
     },
     "de": {
@@ -14,7 +16,9 @@
       "amount": "{loaded} von {total} MB",
       "unsupported": "Dieser Browser kann {title} nicht ausführen, da {missing} fehlt. Verwenden Sie Chrome 137, Edge 137, Firefox 153, Safari 27 oder eine neuere Version.",
       "failed": "{title} konnte nicht geladen werden. Prüfen Sie die Verbindung und laden Sie neu.",
-      "reload": "Neu laden",
+      "reload": "Erneut versuchen",
+      "crashed": "{title} konnte nicht gestartet werden.",
+      "details": "Details herunterladen",
       "requirements": { "webassembly": "WebAssembly", "jspi": "WebAssembly JavaScript Promise Integration (JSPI)", "workers": "Web Workers", "decompression": "DecompressionStream", "webgl2": "WebGL 2", "secure-context": "eine sichere Verbindung (HTTPS)" }
     }
   }

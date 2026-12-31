@@ -1,0 +1,71 @@
+{
+  "cases": [
+    {
+      "name": "current",
+      "claim": 4,
+      "current": 4,
+      "window": "left",
+      "live": "left",
+      "kind": "remodeling-view-model",
+      "source": "image:a",
+      "actual": "image:a",
+      "accepted": true
+    },
+    {
+      "name": "document-stale",
+      "claim": 3,
+      "current": 4,
+      "window": "left",
+      "live": "left",
+      "kind": "remodeling-view-model",
+      "source": "image:a",
+      "actual": "image:a",
+      "accepted": false
+    },
+    {
+      "name": "window-closed",
+      "claim": 4,
+      "current": 4,
+      "window": "left",
+      "live": "right",
+      "kind": "remodeling-view-model",
+      "source": "image:a",
+      "actual": "image:a",
+      "accepted": false
+    },
+    {
+      "name": "wrong-kind",
+      "claim": 4,
+      "current": 4,
+      "window": "left",
+      "live": "left",
+      "kind": "other",
+      "source": "image:a",
+      "actual": "image:a",
+      "accepted": false
+    },
+    {
+      "name": "source-stale",
+      "claim": 4,
+      "current": 4,
+      "window": "left",
+      "live": "left",
+      "kind": "remodeling-view-model",
+      "source": "image:a",
+      "actual": "image:b",
+      "accepted": false
+    },
+    {
+      "name": "addressed-not-focused",
+      "claim": 4,
+      "current": 4,
+      "window": "left",
+      "live": "left",
+      "view_target": "right",
+      "kind": "remodeling-view-model",
+      "source": "image:a",
+      "actual": "image:a",
+      "accepted": true
+    }
+  ]
+}

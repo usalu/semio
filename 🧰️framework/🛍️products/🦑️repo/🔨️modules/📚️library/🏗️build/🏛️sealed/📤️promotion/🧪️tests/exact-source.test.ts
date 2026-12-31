@@ -34,7 +34,7 @@ test.each(rows)("$name",async row=>{
   using db=new Database(":memory:");
   const oracle=db.query("select case when ?1 in ('held','hole','invalid','moves-in-load') then 'blocked' when ?2 then 'staged' else 'refreshed' end as status, case when ?1 = 'unchanged' then 0 when ?1 in ('held','hole','invalid') then 0 else 1 end as loads")
    .get(row.mode,+row.stage) as {status:string;loads:number};
-  expect(exact.status).toBe(oracle.status);
+  expect<string>(exact.status).toBe(oracle.status);
   expect(loads).toBe(oracle.loads);
   expect(reads).toBe(1);
   expect(readSealedPointerV1(entry)?.digest).toBe(ordinary.pointer.digest);
@@ -50,8 +50,8 @@ test("an unqualified peer result refuses live execution and preserves explicit G
  const root=makeFixtureWorkspaceV1(),entry=sealedEntryOfV1(root,fixtureEntryV1,testPolicyV1),prior=process.exitCode;
  try{
   const ordinary=await resolveSealedImplementationV1(root,entry,{capture:fixtureCaptureV1(root),loader:fixtureLoaderV1,policy:testPolicyV1});
-  expect(sealedAdoptionEnvironmentV1({SEMIO_REPO_INSTALL_SOURCE:"heal"},testPolicyV1)).toEqual(
-   sealedAdoptionEnvironmentV1({SEMIO_REPO_INSTALL_SOURCE:"green"},testPolicyV1));
+  expect(sealedAdoptionEnvironmentV1(["run","repo-mcp:install"],{SEMIO_REPO_INSTALL_SOURCE:"heal"},testPolicyV1)).toEqual(
+   sealedAdoptionEnvironmentV1(["run","repo-mcp:install"],{SEMIO_REPO_INSTALL_SOURCE:"green"},testPolicyV1));
   for(const [source,code] of [["live",75],["green",0]] as const){
    let attempts=0;
    await startImplementationV1(root,["run","repo-mcp:install"],{SEMIO_REPO_SEAL:"sealed",SEMIO_REPO_INSTALL_SOURCE:source,SEMIO_LANGUAGE:"en"},{

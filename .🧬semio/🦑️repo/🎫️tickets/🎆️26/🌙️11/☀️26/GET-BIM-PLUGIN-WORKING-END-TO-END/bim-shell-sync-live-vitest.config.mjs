@@ -3,8 +3,8 @@ import { readFileSync } from "node:fs";
 import { defineConfig } from "vitest/config";
 
 const digest=bytes=>createHash("sha256").update(bytes).digest("hex");
-const receipt=readFileSync(new URL("./🗑️generated/bim-shell-sync-live-0650.json",import.meta.url));
-if(digest(receipt)!=="57900411eee3aeab363f6bb1f65d5fed66cb1a6763c84bd61fbd68498b90c3c4")throw Error("ShellHost test has an unexpected source receipt");
+const receipt=readFileSync(new URL("./🗑️generated/bim-shell-sync-live-1608.json",import.meta.url));
+if(digest(receipt)!=="38916609d37c6d70e36a0d9aa5f359b63d834767cd06cc9a36f5823447b5627e")throw Error("ShellHost test has an unexpected source receipt");
 const rows=JSON.parse(receipt.toString("utf8"));
 
 function instrument(source, id){

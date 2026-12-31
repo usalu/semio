@@ -11,7 +11,7 @@ const admission = { maxBytes: 2097152, maxRows: 512, maxEdges: 4096, maxWork: 65
 try {
   const variant = import.meta.env.VITE_SEMIO_PLUGIN;
   if (variant !== "shooting") throw new Error("Shooting Dev entry requires its explicit selected variant");
-  const mounted = await bootFrameworkOsDev({ formatCatalog: S_FORMAT_CATALOG_V1, variant, admission, catalogRows: composeSpecificOsCatalogV1(window.location.href, admission).rows, brands: [] });
+  const mounted = await bootFrameworkOsDev({ formatCatalog: S_FORMAT_CATALOG_V1, exactSolidWorkerFactory: () => new Worker(new URL("../👷️exact-worker/🟦️.ts", import.meta.url), { type: "module" }), variant, admission, catalogRows: composeSpecificOsCatalogV1(window.location.href, admission).rows, brands: [] });
   if (operation.signal.aborted) mounted.dispose();
   else operation.signal.addEventListener("abort", () => mounted.dispose(), { once: true });
   if (import.meta.hot) import.meta.hot.dispose(dispose);

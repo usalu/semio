@@ -3,11 +3,80 @@
   "emoji": "📸️",
   "status": "open",
   "description": "Get the 📸️remodel plugin (✏️s/🔌️plugins/📸️remodel) working end to end: the crate builds natively and for wasm32-wasip2, every mutation of the 📸️remodeling artifact has an exhaustive real-world fixture test (Rust + third-party oracle), the descriptor is regenerated, and the remodel playground boots with every window rendering non-empty content, examples loading and switchable, and editor actions dispatching at runtime.",
+  "summary": "Remodel build 15 is installed in the Pages delivery folder (1206 files verified, audit without findings). Fixed: reopening of saved reconstructions, long runs and 60-photo sets, lost mesh edits, include/exclude crash, camera placement for phone-like captures, export panel, shell layout and wording. New: COLMAP and USDZ export, reasons for failed runs, measuring, parallel depth maps. State, measurements and open points: 📓️29-delivery.md.",
   "goal": "🎯runningframework🎯runningproducts🎯runningos🎯runnings",
   "sessions": [
     "⚪0b03f376-5325-4732-a1fa-4765f6959f2a",
     "⚪7a79fe18-09fa-4547-9fd9-cb45f83e70f6"
   ],
-  "reopenedAt": "2026-09-16",
-  "note": "Ticket bookkeeping manual on disk: repo MCP failed to connect (2026-09-06, 2026-09-16). Reopened 2026-09-16 by session ⚪7a79fe18; the mistaken duplicate folder 26/09/16/REMODEL-PLUGIN-END-TO-END was merged into this one."
+  "interactions": [
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-29 03:55:01",
+      "author": "ueli",
+      "system": "mac",
+      "client": "",
+      "checkpoint": "9351e548c80a2c8178521709eae1935595f10efa",
+      "summary": "Remodel build 15 is installed in the Pages delivery folder (1206 files verified, audit without findings). Fixed: reopening of saved reconstructions, long runs and 60-photo sets, lost mesh edits, include/exclude crash, camera placement for phone-like captures, export panel, shell layout and wording. New: COLMAP and USDZ export, reasons for failed runs, measuring, parallel depth maps. State, measurements and open points: 📓️29-delivery.md.",
+      "files": [
+        {
+          "path": "📓️29-delivery.md"
+        },
+        {
+          "path": "📓️29-backbone-cap.md"
+        },
+        {
+          "path": "📓️29-stock-exhaustion.md"
+        },
+        {
+          "path": "📓️28-ship-reopen.md"
+        },
+        {
+          "path": "📓️28-ship-defects.md"
+        },
+        {
+          "path": "📓️28-ship-engine.md"
+        },
+        {
+          "path": "📓️28-ship-features.md"
+        },
+        {
+          "path": "📓️28-ship-shell.md"
+        },
+        {
+          "path": "📓️28-ship-qa.md"
+        },
+        {
+          "path": "🐍️ship-update.py"
+        },
+        {
+          "path": "📜️ship-qa.mjs"
+        },
+        {
+          "path": "📜️ship-browsers.mjs"
+        },
+        {
+          "path": "📜️ship-webkit-idle.mjs"
+        },
+        {
+          "path": "🚢️ship/build.sh"
+        },
+        {
+          "path": "🚢️ship/pack.sh"
+        },
+        {
+          "path": "🚢️ship/finish.sh"
+        }
+      ]
+    },
+    {
+      "kind": "ticket.reopen",
+      "date": "2026-12-29 12:02:32",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "9351e548c80a2c8178521709eae1935595f10efa",
+      "prompt": "Finish Remodel production readiness and prepare the verified GitHub Pages build. Prioritize a complete interactive gallery, synchronized 2D and 3D shot views and camera editing, building-component reuse examples, performance, and reliability."
+    }
+  ]
 }

@@ -1,0 +1,20 @@
+{
+  "title": "Dashboard as complete fleet control plane",
+  "emoji": "🎛️",
+  "status": "open",
+  "description": "The repo dashboard must be a complete control plane for human devs over the complete work fleet. For now use herdr + pi on the complete fleet behind framework neutral interfaces without direct dependencies on the two frameworks. In the future semio-native tools are developed in parallel and the implementation is switched with a oneliner.",
+  "goal": "RUNNING-FRAMEWORK/RUNNING-PRODUCTS/RUNNING-REPO",
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-31 01:41:06",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "3647b391ae9178074dc850c3d573c173b11c5826",
+      "prompt": "The repo dashboard must be a complete control plane for human devs over the complete work fleet. For now use herdr + pi on the complete fleet behind framework neutral interfaces without direct dependencies on the two frameworks. In the future semio-native tools are developed in parallel and the implementation is switched with a oneliner.",
+      "llm": "opus-5-6",
+      "effort": "medium"
+    }
+  ]
+}

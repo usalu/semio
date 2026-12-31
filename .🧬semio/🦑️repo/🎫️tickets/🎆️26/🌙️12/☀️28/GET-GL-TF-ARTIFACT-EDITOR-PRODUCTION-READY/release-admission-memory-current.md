@@ -1,0 +1,7 @@
+# Current release admission memory
+
+Read-only capacity snapshot, 2026-12-30. `repo capacity status` reported 2,812 MB available of 16,384 MB, a 2,457 MB floor, -1,930 MB calculated spare, warn OS pressure, 16,841 MB swap, and a critical enforcing memory guard. Largest groups outside its ownership were fleet boot, 16 processes and 4,118 MB; ChatGPT, 82 processes and 2,910 MB; fseventsd, 1,015 MB; Finder, 154 MB; and Activity Monitor, 128 MB. These are grouped observed values, not proof the processes are idle or reclaimable. The bounded grant-charge view reported 699 MB committed and 384 MB unrealized across two grants. Measurements can change.
+
+The existing resume log remained at a 768 MB command capacity wait of 4,760 seconds. Its latest detailed free-memory sample said the host could supply 0 MB even after every managed run ended; intervening lines report crowded active swap. This is a host admission condition as well as a queue, so priority alone does not solve it. Scheduler rows have owners, and elapsed time does not establish a stale or safely cancellable job. The disk sample was 22.82 GiB free, soft watermark; its last automatic reclaim freed 2.22 MiB, and disk collection does not resolve the memory hard stop.
+
+No authorized zero-cost action was identified that immediately admits this existing job under unchanged capacity policy. Continue monitoring the existing request and allow the relevant process owners to release memory through their normal work. No process, grant, cache or policy was changed, and no new job was started.

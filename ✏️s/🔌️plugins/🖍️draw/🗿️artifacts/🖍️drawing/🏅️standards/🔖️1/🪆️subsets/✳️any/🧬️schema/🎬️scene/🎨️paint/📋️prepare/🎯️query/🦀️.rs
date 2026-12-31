@@ -5,8 +5,11 @@ use semio_s_artifact_draw_drawing_scene::preparation::{DocumentSceneNode,Documen
 #[path="🪢️lasso/🦀️.rs"]
 mod lasso;
 use lasso::{SegmentEnclosureCursor,LassoInteriorCursor};
+#[path="🎚️masked-crossing/🦀️.rs"]
+mod masked_crossing;
+use masked_crossing::{MaskedCrossing,MaskedLasso,Members};
 use semio_s_artifact_draw_drawing_scene::identity::SceneIdentity;
-use semio_s_artifact_draw_drawing_scene::view::{matte_scope,grow_mask,masked_extent,MaskExtents};
+use semio_s_artifact_draw_drawing_scene::view::{matte_scope,matte_scope_depth,matte_node_paint,grow_mask,masked_extent,MaskExtents};
 #[derive(Clone,Copy,Debug,PartialEq)]
 pub struct PreparedSceneIdentity{pub source:SceneIdentity,pub build:u64,pub flatness:f64}
 impl PreparedSceneIdentity{
@@ -28,18 +31,20 @@ fn reaches(bounds:Option<[f64;4]>,p:[f64;2],tolerance:f64)->bool{bounds.is_some_
 struct RectangleCursor{min:[f64;2],max:[f64;2],slot:usize,contour:usize,edge:usize}
 struct LassoCursor{slot:usize,contour:usize,edge:usize,seen:bool,segment:Option<SegmentEnclosureCursor>,interior:Option<LassoInteriorCursor>}
 /// 🎯️ Partial candidate indices stay private until the exact cache query is complete.
-pub struct PreparedScenePickJob{identity:PreparedSceneIdentity,query:PreparedScenePick,max_hits:usize,next:Option<usize>,active:usize,path:Option<PreparedRegionQueryJob>,rectangle:Option<RectangleCursor>,lasso_bounds:Option<[f64;4]>,lasso:Option<LassoCursor>,hits:Vec<usize>,masks:MaskExtents,inside:std::collections::BTreeSet<String>,phase:&'static str,work:u64,cancelled:bool,failure:Option<DocumentSceneError>}
+pub struct PreparedScenePickJob{identity:PreparedSceneIdentity,query:PreparedScenePick,max_hits:usize,next:Option<usize>,active:usize,path:Option<PreparedRegionQueryJob>,rectangle:Option<RectangleCursor>,lasso_bounds:Option<[f64;4]>,lasso:Option<LassoCursor>,hits:Vec<usize>,masks:MaskExtents,matte_members:Members,crossing:Option<MaskedCrossing>,masked_lasso:Option<MaskedLasso>,inside:std::collections::BTreeSet<String>,phase:&'static str,work:u64,cancelled:bool,failure:Option<DocumentSceneError>}
 impl PreparedScenePickJob{
  pub fn new(identity:PreparedSceneIdentity,query:PreparedScenePick,max_hits:usize)->Result<Self,DocumentSceneError>{
   if !identity.valid()||max_hits==0||max_hits>256{return Err("Invalid prepared scene query contract".into());}
   match &query{PreparedScenePick::Point{point:p,tolerance,required_flatness}=>{PreparedRegionQueryJob::new(identity.stamp(0),*p,*tolerance,*required_flatness)?;},PreparedScenePick::Rectangle{start,end,..}=>{if !point(*start)||!point(*end){return Err("Invalid prepared scene rectangle".into());}},PreparedScenePick::Lasso{points}=>{if !(3..=256).contains(&points.len())||!points.iter().copied().all(point){return Err("Invalid prepared scene lasso".into());}}}
   let lasso_bounds=if let PreparedScenePick::Lasso{points}=&query{Some(points.iter().fold([f64::INFINITY,f64::INFINITY,f64::NEG_INFINITY,f64::NEG_INFINITY],|[x,y,r,b],p|[x.min(p[0]),y.min(p[1]),r.max(p[0]),b.max(p[1])]))}else{None};
-  Ok(Self{identity,query,max_hits,next:None,active:0,path:None,rectangle:None,lasso_bounds,lasso:None,hits:Vec::new(),masks:MaskExtents::new(),inside:Default::default(),phase:"nodes",work:0,cancelled:false,failure:None})
+  Ok(Self{identity,query,max_hits,next:None,active:0,path:None,rectangle:None,lasso_bounds,lasso:None,hits:Vec::new(),masks:MaskExtents::new(),matte_members:Members::new(),crossing:None,masked_lasso:None,inside:Default::default(),phase:"nodes",work:0,cancelled:false,failure:None})
  }
  fn authority(&self,live:PreparedSceneIdentity)->Result<(),DocumentSceneError>{if self.cancelled{return Err("Prepared scene query cancelled".into());}if let Some(error)=&self.failure{return Err(error.clone());}if !self.identity.matches(live){return Err("Prepared scene query authority changed".into());}Ok(())}
  fn admit(&mut self,index:usize)->Result<(),DocumentSceneError>{if self.hits.len()>=self.max_hits{return Err("drawing.operation.prepared-scene-query-exceeds-result-capacity".into());}self.hits.push(index);Ok(())}
  fn step(&mut self,scene:&PreparedScene,live:PreparedSceneIdentity)->Result<(),DocumentSceneError>{
   if self.phase=="paint"{
+   if let Some(crossing)=self.crossing.as_mut(){if let Some(hit)=crossing.advance(scene,&self.matte_members,live)?{self.crossing=None;self.phase="nodes";if hit{self.admit(self.active)?;}}return Ok(());}
+   if let Some(lasso)=self.masked_lasso.as_mut(){if let Some(hit)=lasso.advance(scene,&self.matte_members,live)?{self.masked_lasso=None;self.phase="nodes";if hit{self.admit(self.active)?;}}return Ok(());}
    if let Some(cursor)=self.lasso.as_mut(){let PreparedScenePick::Lasso{points}=&self.query else{return Err("Prepared scene lasso owner changed".into());};let paint=&scene.geometry[self.active].paint;
     if let PreparedPaint::Path(regions)=paint{if regions.flatness!=live.flatness{return Err("Prepared scene cache precision changed".into());}}
     if let Some(interior)=cursor.interior.as_mut(){if let Some(enclosed)=interior.advance(points,paint){self.lasso=None;self.phase="nodes";if enclosed{self.admit(self.active)?;}}return Ok(());}
@@ -58,15 +63,26 @@ impl PreparedScenePickJob{
    let q=self.rectangle.as_mut().unwrap();if q.slot==2{if q.contour>=regions.lines.len(){self.rectangle=None;self.phase="nodes";}else if q.edge<regions.line_slots(q.contour){let hit=regions.line_piece(q.contour,q.edge).is_some_and(|piece|piece.meets_rectangle(q.min,q.max));q.edge+=1;if hit{self.admit(self.active)?;self.rectangle=None;self.phase="nodes";}}else{q.contour+=1;q.edge=0;}return Ok(());}let contours=if q.slot==0{&regions.fill}else{&regions.stroke};let Some(c)=contours.get(q.contour)else{q.slot+=1;q.contour=0;q.edge=0;return Ok(());};if q.edge>=c.len(){q.contour+=1;q.edge=0;return Ok(());}let hit=segment_crosses_rectangle(c[q.edge],c[(q.edge+1)%c.len()],q.min,q.max);q.edge+=1;if hit{self.admit(self.active)?;self.rectangle=None;self.phase="nodes";}return Ok(());
   }
   let Some(next)=self.next else{self.next=Some(scene.plan.nodes.len());return Ok(())};
-  if next==0{self.phase="complete";return Ok(());}let index=next-1;self.next=Some(index);let node=&scene.plan.nodes[index];if !visible(node){return Ok(());}let geometry=&scene.geometry[index];
-  if let Some(group)=matte_scope(&node.groups){grow_mask(&mut self.masks,group,geometry.bounds);if let PreparedScenePick::Point{point,required_flatness,..}=&self.query{match &geometry.paint{PreparedPaint::Path(regions)=>if reaches(regions.bounds,*point,0.0){self.path=Some(PreparedRegionQueryJob::new(live.stamp(index),*point,0.0,*required_flatness)?);self.active=index;self.phase="paint";},PreparedPaint::Image(quad)=>{if quad_contains(*quad,*point,0.0){self.inside.insert(group.to_string());}},PreparedPaint::Empty=>{}}}return Ok(());}
-  if node.locked_ancestors!=0{return Ok(());}
+  if next==0{self.phase="complete";return Ok(());}let index=next-1;self.next=Some(index);let node=&scene.plan.nodes[index];let shown=visible(node);let geometry=&scene.geometry[index];
+  if let Some((depth,group))=matte_scope_depth(&node.groups).and_then(|depth|node.groups[depth].id.strip_suffix("#mask").map(|group|(depth,group))){
+   let inner=&node.groups[depth..];
+   let bounds=if shown&&matte_node_paint(node,depth){geometry.bounds.and_then(|own|masked_extent(own,inner,&self.masks,false))}else{None};
+   grow_mask(&mut self.masks,group,bounds);
+   if matches!(self.query,PreparedScenePick::Rectangle{..}|PreparedScenePick::Lasso{..}){let members=self.matte_members.entry(group.to_string()).or_default();if bounds.is_some(){members.push(index);}}
+   if bounds.is_none(){return Ok(());}
+   if let PreparedScenePick::Point{point,required_flatness,..}=&self.query{
+    if inner.iter().any(|nested|self.masks.contains_key(nested.id.as_str())&&!self.inside.contains(nested.id.as_str())){return Ok(());}
+    match &geometry.paint{PreparedPaint::Path(regions)=>if reaches(regions.bounds,*point,0.0){self.path=Some(PreparedRegionQueryJob::new(live.stamp(index),*point,0.0,*required_flatness)?);self.active=index;self.phase="paint";},PreparedPaint::Image(quad)=>{if quad_contains(*quad,*point,0.0){self.inside.insert(group.to_string());}},PreparedPaint::Empty=>{}}
+   }
+   return Ok(());
+  }
+  if !shown||node.locked_ancestors!=0{return Ok(());}
   if matches!(self.query,PreparedScenePick::Point{..})&&node.groups.iter().any(|group|self.masks.contains_key(group.id.as_str())&&!self.inside.contains(group.id.as_str())){return Ok(());}
   let clipped=geometry.bounds.and_then(|bounds|masked_extent(bounds,&node.groups,&self.masks,false));
   match &self.query{
    PreparedScenePick::Point{point,tolerance,required_flatness}=>match &geometry.paint{PreparedPaint::Empty=>{},PreparedPaint::Path(regions)=>if reaches(regions.bounds,*point,*tolerance){self.path=Some(PreparedRegionQueryJob::new(live.stamp(index),*point,*tolerance,*required_flatness)?);self.active=index;self.phase="paint";},PreparedPaint::Image(quad)=>{if quad_contains(*quad,*point,*tolerance){self.admit(index)?;self.phase="complete";}}},
-   PreparedScenePick::Rectangle{start,end,crossing}=>{if let Some([x,y,r,b])=clipped{let min=[start[0].min(end[0]),start[1].min(end[1])];let max=[start[0].max(end[0]),start[1].max(end[1])];if !crossing{if x>=min[0]&&y>=min[1]&&r<=max[0]&&b<=max[1]{self.admit(index)?;}}else if min[0]<=r&&max[0]>=x&&min[1]<=b&&max[1]>=y{match &geometry.paint{PreparedPaint::Empty=>{},PreparedPaint::Path(_)=>{self.rectangle=Some(RectangleCursor{min,max,slot:0,contour:0,edge:0});self.path=Some(PreparedRegionQueryJob::new(live.stamp(index),min,0.0,live.flatness)?);self.active=index;self.phase="paint";},PreparedPaint::Image(quad)=>{if quad_contains(*quad,min,0.0)||(0..4).any(|i|segment_crosses_rectangle(quad[i],quad[(i+1)%4],min,max)){self.admit(index)?;}}}}}},
-   PreparedScenePick::Lasso{..}=>{if let Some([x,y,r,b])=clipped{let[min_x,min_y,max_x,max_y]=self.lasso_bounds.unwrap();if x>=min_x&&y>=min_y&&r<=max_x&&b<=max_y{self.lasso=Some(LassoCursor{slot:0,contour:0,edge:0,seen:false,segment:None,interior:None});self.active=index;self.phase="paint";}}}
+   PreparedScenePick::Rectangle{start,end,crossing}=>{if let Some([x,y,r,b])=clipped{let min=[start[0].min(end[0]),start[1].min(end[1])];let max=[start[0].max(end[0]),start[1].max(end[1])];if !crossing{if node.groups.iter().any(|group|self.masks.contains_key(group.id.as_str())){self.crossing=Some(MaskedCrossing::new(index,[x,y,r,b],Some([min[0],min[1],max[0],max[1]])));self.active=index;self.phase="paint";return Ok(());}if x>=min[0]&&y>=min[1]&&r<=max[0]&&b<=max[1]{self.admit(index)?;}}else if min[0]<=r&&max[0]>=x&&min[1]<=b&&max[1]>=y{if node.groups.iter().any(|group|self.masks.contains_key(group.id.as_str())){self.crossing=Some(MaskedCrossing::new(index,[min[0],min[1],max[0],max[1]],None));self.active=index;self.phase="paint";return Ok(());}match &geometry.paint{PreparedPaint::Empty=>{},PreparedPaint::Path(_)=>{self.rectangle=Some(RectangleCursor{min,max,slot:0,contour:0,edge:0});self.path=Some(PreparedRegionQueryJob::new(live.stamp(index),min,0.0,live.flatness)?);self.active=index;self.phase="paint";},PreparedPaint::Image(quad)=>{if quad_contains(*quad,min,0.0)||(0..4).any(|i|segment_crosses_rectangle(quad[i],quad[(i+1)%4],min,max)){self.admit(index)?;}}}}}},
+   PreparedScenePick::Lasso{points}=>{if let Some([x,y,r,b])=clipped{let[min_x,min_y,max_x,max_y]=self.lasso_bounds.unwrap();if x>max_x||r<min_x||y>max_y||b<min_y{return Ok(());}if node.groups.iter().any(|group|self.masks.contains_key(group.id.as_str())){self.masked_lasso=Some(MaskedLasso::new(index,points));self.active=index;self.phase="paint";return Ok(());}if x>=min_x&&y>=min_y&&r<=max_x&&b<=max_y{self.lasso=Some(LassoCursor{slot:0,contour:0,edge:0,seen:false,segment:None,interior:None});self.active=index;self.phase="paint";}}}
   }Ok(())
  }
  pub fn advance(&mut self,scene:&PreparedScene,live:PreparedSceneIdentity,grant:usize)->Result<PreparedScenePickProgress,DocumentSceneError>{
@@ -75,11 +91,34 @@ impl PreparedScenePickJob{
   for _ in 0..grant{if self.phase=="complete"{break;}if let Err(error)=self.step(scene,live){self.failure=Some(error.clone());return Err(error);}self.work+=1;}Ok(PreparedScenePickProgress{phase:self.phase,work:self.work,done:self.phase=="complete"})
  }
  pub fn result(&self,live:PreparedSceneIdentity)->Result<&[usize],DocumentSceneError>{self.authority(live)?;if self.phase!="complete"{return Err("Prepared scene query incomplete".into());}Ok(&self.hits)}
- pub fn cancel(&mut self){self.cancelled=true;}
+ pub fn cancel(&mut self){self.cancelled=true;self.crossing=None;self.masked_lasso=None;self.matte_members.clear();}
 }
 /// 📐️ Selection presentation and pointer handles share cached bounds and unlocked ancestry.
 pub fn prepared_selection_bounds(scene:&PreparedScene,ids:&[String])->Result<Option<[f64;4]>,String>{
- let selected=semio_s_artifact_draw_drawing_scene::preparation::selection::SelectedScenePaths::new(&scene.plan,ids);let mut bounds=None;let mut masks=MaskExtents::new();for(node,geometry)in scene.plan.nodes.iter().zip(&scene.geometry){if let Some(group)=matte_scope(&node.groups){if node.visible{grow_mask(&mut masks,group,geometry.bounds);}}}
- for(index,node)in scene.plan.nodes.iter().enumerate(){if !visible(node)||semio_s_artifact_draw_drawing_scene::preparation::selection::scene_selection_relation(&node.source_path,node.locked_ancestors,&selected.prefixes(&node.source_path)).map_err(|error|error.to_string())?.bounds_selection.is_none(){continue;}if let Some(next)=scene.geometry[index].bounds.or(scene.geometry[index].geometry_bounds).and_then(|own|masked_extent(own,&node.groups,&masks,true)){bounds=Some(semio_s_artifact_draw_drawing_scene::view::union(bounds,next));}}
- Ok(bounds)
+ Ok(prepared_selection_extents(scene,ids)?.0)
+}
+
+/// 🔍️ Uses one scene walk for editable handles and for fitting all visible selected artwork, including locked layers.
+pub fn prepared_selection_extents(scene:&PreparedScene,ids:&[String])->Result<(Option<[f64;4]>,Option<[f64;4]>),String>{
+ if ids.is_empty(){return Ok((None,None));}
+ use semio_s_artifact_draw_drawing_scene::preparation::selection::{scene_selection_relation,SelectedScenePaths};
+ use semio_s_artifact_draw_drawing_scene::view::union;
+ let selected=SelectedScenePaths::new(&scene.plan,ids);
+ let mut handles=None;let mut frame=None;let mut masks=MaskExtents::new();
+ for(node,geometry)in scene.plan.nodes.iter().zip(&scene.geometry).rev(){
+  let Some(depth)=matte_scope_depth(&node.groups)else{continue};
+  let Some(group)=node.groups[depth].id.strip_suffix("#mask")else{continue};
+  let bounds=if visible(node)&&matte_node_paint(node,depth){geometry.bounds.and_then(|own|masked_extent(own,&node.groups[depth..],&masks,true))}else{None};
+  grow_mask(&mut masks,group,bounds);
+ }
+ for(node,geometry)in scene.plan.nodes.iter().zip(&scene.geometry){
+  if !visible(node){continue;}
+  let prefixes=selected.prefixes(&node.source_path);
+  let editable=scene_selection_relation(&node.source_path,node.locked_ancestors,&prefixes).map_err(|error|error.to_string())?.bounds_selection.is_some();
+  if prefixes.is_empty(){continue;}
+  let Some(bounds)=geometry.bounds.or(geometry.geometry_bounds).and_then(|own|masked_extent(own,&node.groups,&masks,true))else{continue};
+  if editable{handles=Some(union(handles,bounds));}
+  if matte_scope_depth(&node.groups).is_none(){frame=Some(union(frame,bounds));}
+ }
+ Ok((handles,frame))
 }

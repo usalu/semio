@@ -3,6 +3,7 @@ import { afterAll, beforeAll, expect, test } from "bun:test";
 import { chromium, type Browser, type BrowserContext, type Page } from "playwright";
 import { join } from "node:path";
 import corpus from "../🧫️fixtures/🔣️.json" with { type: "json" };
+import recoveryKeys from "../🧫️fixtures/💾️save-state/recovery-keys.json" with { type: "json" };
 
 const origin = "https://document-library.test/";
 let browser: Browser, context: BrowserContext, script = "";
@@ -16,12 +17,17 @@ beforeAll(async () => {
 }, 120_000);
 afterAll(async () => { await browser?.close(); });
 
-const tab = async (database: string, locale: string, count: number): Promise<Page> => {
+const fixtureTab = async (): Promise<Page> => {
   const page = await context.newPage();
   page.on("pageerror", (error) => errors.push(error.message));
   await page.route(origin + "**", (route) => route.fulfill(route.request().url().endsWith("page.js") ? { contentType: "text/javascript", body: script } : { contentType: "text/html", body: '<!doctype html><meta charset="utf-8"><script type="module" src="page.js"></script>' }));
   await page.goto(origin);
   await page.waitForFunction(() => "harness" in window);
+  return page;
+};
+
+const tab = async (database: string, locale: string, count: number): Promise<Page> => {
+  const page = await fixtureTab();
   await page.evaluate(([name, language, total, pattern]) => (window as unknown as { harness: { mount(...args: unknown[]): Promise<void> } }).harness.mount(name, language, total, pattern), [database, locale, count, corpus.name] as const);
   return page;
 };
@@ -74,5 +80,25 @@ test("the list survives a reload, follows another tab and speaks German", async 
   await second.getByRole("button", { name: "Gelöschte Dokumente (1)" }).waitFor();
   await second.reload();
   await second.waitForFunction(() => "harness" in window);
+  expect(errors).toEqual([]);
+}, 120_000);
+
+test("the browser routes recovery keys through the lost-writer cover", async () => {
+  for (const phase of ["lost", "giving"] as const) {
+    const page = await fixtureTab();
+    try {
+      await page.evaluate(handover => (window as unknown as { harness: { recover(phase: string): void } }).harness.recover(handover), phase);
+      await page.getByRole("alert").waitFor();
+      expect(await page.getByText("Editor contents", { exact: true }).evaluate(button => (button as HTMLElement).inert)).toBe(true);
+      const expected: string[] = [];
+      for (const row of recoveryKeys.filter(item => item.handover === phase)) {
+        const name = row.target === "other" ? "Other shell action" : row.target === "save" ? "Save as file" : "Open as a copy";
+        await page.getByRole("button", { name, exact: true }).focus();
+        await page.keyboard.press(row.native === " " ? "Space" : row.native);
+        if (row.clicks > 0) expected.push(row.target);
+        expect(await log(page)).toEqual(expected);
+      }
+    } finally { await page.close(); }
+  }
   expect(errors).toEqual([]);
 }, 120_000);

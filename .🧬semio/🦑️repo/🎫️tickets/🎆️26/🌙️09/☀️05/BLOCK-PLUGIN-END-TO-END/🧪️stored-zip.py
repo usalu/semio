@@ -1,6 +1,5 @@
 from pathlib import Path
 import json
-import shutil
 import subprocess
 import zipfile
 from tempfile import TemporaryDirectory
@@ -29,10 +28,15 @@ fn main() {
  while let Some(chunk) = zip.finish_one().unwrap() { assert!(chunk.len() <= 302); output.write_all(&chunk).unwrap(); }
  assert!(zip.finish_one().unwrap().is_none());
  let mut bundled = bundle::BundleWriter::new(); let mut bytes = Vec::new();
+ let mut budget = bundle::BundleBudget::default();
+ assert_eq!(budget.admit(1, usize::MAX, usize::MAX), Err(bundle::BundleRefusal::Size));
+ assert_eq!(budget.archive_bytes(), 22);
  for (name, data) in [("manifest.json", b"{}".to_vec()), ("models/part.glb", (0..SIZE).map(|i| ((i + SEED) % 251) as u8).collect()), ("empty.txt", Vec::new())] {
+  budget.admit(name.len(), data.len(), 3 * 1024 * 1024).unwrap();
   while !bundled.entry(name, data.len(), |at| &data[at..], &mut bytes, 8192).unwrap() {}
  }
  while !bundled.finish(&mut bytes, 8192).unwrap() {}
+ assert_eq!(budget.archive_bytes(), bytes.len());
  assert_eq!(bytes, std::fs::read(std::env::args_os().nth(1).unwrap()).unwrap());
 }
 '''
@@ -42,8 +46,7 @@ generated.mkdir(exist_ok=True)
 with TemporaryDirectory(prefix="stored-zip-", dir=generated) as work_dir:
     work = Path(work_dir); source = work / "zip.rs"; exe = work / "zip"; archive = work / "test.zip"; again = work / "again.zip"
     source.write_text(constants + program)
-    rustc = shutil.which("rustc") or str(next(Path.home().glob(".rustup/toolchains/*/bin/rustc")))
-    subprocess.run([rustc, "--edition=2024", "-O", source, "-o", exe], check=True)
+    subprocess.run(["repo", "capacity", "run", "--memory=256", "--", "repo", "tools", "exec", "--light", "rustc", "--", "--edition=2024", "-O", source, "-o", exe], check=True)
     subprocess.run([exe, archive], check=True); subprocess.run([exe, again], check=True)
     assert archive.read_bytes() == again.read_bytes()
     with zipfile.ZipFile(archive) as check:

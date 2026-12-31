@@ -1,0 +1,10 @@
+[
+  {"shown":"fusion","engine":"fusion","entered":true,"completed":0,"previous":0,"due":false,"publish":true},
+  {"shown":"fusion","engine":"fusion","entered":false,"completed":1,"previous":0,"due":true,"publish":true},
+  {"shown":"fusion","engine":"fusion","entered":false,"completed":1,"previous":0,"due":false,"publish":false},
+  {"shown":"fusion","engine":"fusion","entered":false,"completed":1,"previous":1,"due":true,"publish":false},
+  {"shown":"fusion","engine":"dense","entered":false,"completed":1,"previous":0,"due":true,"publish":false},
+  {"shown":"dense","engine":"dense","entered":false,"completed":2,"previous":1,"due":true,"publish":true},
+  {"shown":"surface","engine":"surface","entered":false,"completed":2,"previous":1,"due":true,"publish":false},
+  {"shown":"surface","engine":"surface","entered":true,"completed":0,"previous":0,"due":false,"publish":true}
+]

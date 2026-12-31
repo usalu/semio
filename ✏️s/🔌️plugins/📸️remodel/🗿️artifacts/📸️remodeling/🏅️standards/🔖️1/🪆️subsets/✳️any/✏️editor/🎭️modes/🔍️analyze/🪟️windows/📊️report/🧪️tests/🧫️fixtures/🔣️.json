@@ -1,0 +1,104 @@
+{
+  "version": 1,
+  "report": {
+    "reprojectionRmsPx": 0.5349,
+    "registeredFrameRatio": 0.75,
+    "meanTrackLength": 3.24,
+    "gcpCheckpointRmse": 0.01234,
+    "watertight": {
+      "isWatertight": false,
+      "filledAreaShare": 0.127
+    },
+    "warnings": [
+      "frames-recorded",
+      "frame-unplaced:11:orbit:north:3:orbit:3",
+      "mesh-not-watertight"
+    ]
+  },
+  "languages": [
+    {
+      "locale": "en",
+      "frameColumns": ["Stream", "Index", "Timestamp (ms)", "Asset", "Current frame"],
+      "columns": [
+        "Measure",
+        "Value"
+      ],
+      "empty": [
+        "No quality report yet",
+        "After a reconstruction this table shows how exact the model is and how many photos were placed. Import photos or a video, then start the Reconstruction tool."
+      ],
+      "rows": [
+        [
+          "Reprojection error (RMS)",
+          "0.53 px"
+        ],
+        [
+          "Photos placed",
+          "75 %"
+        ],
+        [
+          "Photos per 3D point",
+          "3.2"
+        ],
+        [
+          "Control point error",
+          "0.012 m"
+        ],
+        [
+          "Watertight",
+          "No"
+        ],
+        [
+          "Filled area (never observed)",
+          "12 %"
+        ],
+        [
+          "Warning",
+          "The mesh is not watertight."
+        ]
+      ]
+    },
+    {
+      "locale": "de",
+      "frameColumns": ["Datenstrom", "Nummer", "Zeitpunkt (ms)", "Datei", "Aktuelles Bild"],
+      "columns": [
+        "Messgrösse",
+        "Wert"
+      ],
+      "empty": [
+        "Noch kein Qualitätsbericht",
+        "Nach einer Rekonstruktion zeigt diese Tabelle, wie genau das Modell ist und wie viele Fotos platziert wurden. Fotos oder ein Video importieren und dann das Werkzeug Rekonstruktion starten."
+      ],
+      "rows": [
+        [
+          "Reprojektionsfehler (RMS)",
+          "0,53 px"
+        ],
+        [
+          "Platzierte Fotos",
+          "75 %"
+        ],
+        [
+          "Fotos pro 3D-Punkt",
+          "3,2"
+        ],
+        [
+          "Passpunktfehler",
+          "0,012 m"
+        ],
+        [
+          "Wasserdicht",
+          "Nein"
+        ],
+        [
+          "Ergänzte Fläche (nie beobachtet)",
+          "12 %"
+        ],
+        [
+          "Warnung",
+          "Das Netz ist nicht wasserdicht."
+        ]
+      ]
+    }
+  ]
+}

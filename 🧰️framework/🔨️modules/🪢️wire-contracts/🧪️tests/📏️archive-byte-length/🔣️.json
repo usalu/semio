@@ -1,0 +1,38 @@
+[
+  {
+    "parent_pack_bytes": 1,
+    "parent_spr_bytes": 1,
+    "members": []
+  },
+  {
+    "parent_pack_bytes": 128,
+    "parent_spr_bytes": 16384,
+    "members": []
+  },
+  {
+    "parent_pack_bytes": 667,
+    "parent_spr_bytes": 5127654,
+    "members": [
+      {
+        "ordinal": 128,
+        "reference": {
+          "artifact_id": "🔬️labor",
+          "artifact_kind": "mesh",
+          "standard": "1",
+          "subset": "*"
+        },
+        "owner": {
+          "parent": {
+            "artifact_id": "🔬️labor",
+            "artifact_kind": "mesh",
+            "standard": "1",
+            "subset": "*"
+          },
+          "slot": "brücke",
+          "child_id": "mesh"
+        },
+        "envelope_bytes": 129
+      }
+    ]
+  }
+]

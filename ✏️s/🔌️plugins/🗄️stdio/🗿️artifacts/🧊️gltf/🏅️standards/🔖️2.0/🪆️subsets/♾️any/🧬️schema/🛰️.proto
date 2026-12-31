@@ -9,4 +9,5 @@ message GltfArtifact {
   semio.s_stdio_gltf.snapshot.GltfDocument document = 2;
   repeated bytes buffers = 3;
   string source_form = 4;
+  bool omitted_opaque_glb_chunks = 5;
 }

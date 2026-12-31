@@ -1,0 +1,50 @@
+[
+  {
+    "name": "a corrected-radius upper semicircle",
+    "rx": 5,
+    "ry": 3,
+    "sweep": true,
+    "correctedRadius": [
+      10,
+      6
+    ],
+    "matrix": [
+      1,
+      0,
+      0,
+      1,
+      0,
+      0
+    ],
+    "expected": [
+      -10,
+      -6,
+      10,
+      0
+    ]
+  },
+  {
+    "name": "a reflected lower semicircle",
+    "rx": 10,
+    "ry": 6,
+    "sweep": false,
+    "correctedRadius": [
+      10,
+      6
+    ],
+    "matrix": [
+      -2,
+      0,
+      0,
+      0.5,
+      7,
+      9
+    ],
+    "expected": [
+      -13,
+      9,
+      27,
+      12
+    ]
+  }
+]

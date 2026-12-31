@@ -1,0 +1,7 @@
+# Native reclaim control bootstrap
+
+The reclaim owner creates the single missing control parent with `create_dir` beneath the selected partition. It requires the partition, store and unit root to be existing directories by symlink metadata, checks the resulting control parent, and refuses an existing non-directory or symlinked per-store claim directory. The cross-process claim and collection policy remain unchanged. Disk stamp reading now follows control-path validation. This is path-based checking, not an atomic directory-handle guarantee against concurrent hostile replacement.
+
+The shared test stage now creates its real unit root. The language-neutral availability vectors cover existing and absent parents and blocked file/symlink parents; the native laws additionally exercise missing partition, the actual claim, and symlinked unit/claim paths. The independently implemented system filesystem oracle is `🧪️reclaim-control-oracle.mjs`; it passed. Both changed Rust files parse with tree-sitter, and scoped `repo limits` reports nothing near or over. Native tests were not run while the integrated native build is active.
+
+The native API accepts a unit-root path supplied by its caller; tests and observed selected compiler stores use ordinary directories. Store setup uses directory creation and the live machine paths were reported as regular directories. This inspection does not establish that every externally supplied alternate store path is never a symlink: such paths are now explicitly refused for reclaim rather than followed.

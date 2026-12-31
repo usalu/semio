@@ -3,6 +3,16 @@
   outline-offset: calc(-1 * var(--stroke-default, 2px));
 }
 
+[data-file-drop-target]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 100;
+  pointer-events: none;
+  border: 3px dashed var(--color-primary, Highlight);
+  background: color-mix(in srgb, var(--color-primary, Highlight) 10%, transparent);
+}
+
 @media (forced-colors: active) {
   [data-file-drop-target] {
     outline-color: Highlight;

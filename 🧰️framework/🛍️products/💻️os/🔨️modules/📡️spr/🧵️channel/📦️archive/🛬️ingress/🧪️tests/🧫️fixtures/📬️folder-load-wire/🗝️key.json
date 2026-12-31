@@ -1,0 +1,106 @@
+[
+  {
+    "action": "begin",
+    "instance": "1",
+    "activation": "0",
+    "lifetime": "0",
+    "sequence": "1",
+    "valid": true
+  },
+  {
+    "action": "begin-copy",
+    "instance": "1",
+    "activation": "0",
+    "lifetime": "0",
+    "sequence": "4611686018427387903",
+    "valid": true
+  },
+  {
+    "action": "begin-copy",
+    "instance": "1",
+    "activation": "1",
+    "lifetime": "0",
+    "sequence": "1",
+    "valid": false
+  },
+  {
+    "action": "begin",
+    "instance": "1",
+    "activation": "0",
+    "lifetime": "1",
+    "sequence": "1",
+    "valid": false
+  },
+  {
+    "action": "begin",
+    "instance": "0",
+    "activation": "0",
+    "lifetime": "0",
+    "sequence": "1",
+    "valid": false
+  },
+  {
+    "action": "begin",
+    "instance": "1",
+    "activation": "0",
+    "lifetime": "0",
+    "sequence": "0",
+    "valid": false
+  },
+  {
+    "action": "begin-copy",
+    "instance": "1",
+    "activation": "0",
+    "lifetime": "0",
+    "sequence": "4611686018427387904",
+    "valid": false
+  },
+  {
+    "action": "page",
+    "instance": "7",
+    "activation": "2",
+    "lifetime": "3",
+    "sequence": "1",
+    "valid": true
+  },
+  {
+    "action": "cancel",
+    "instance": "7",
+    "activation": "2",
+    "lifetime": "3",
+    "sequence": "4611686018427387903",
+    "valid": true
+  },
+  {
+    "action": "page",
+    "instance": "7",
+    "activation": "0",
+    "lifetime": "3",
+    "sequence": "1",
+    "valid": false
+  },
+  {
+    "action": "cancel",
+    "instance": "7",
+    "activation": "2",
+    "lifetime": "0",
+    "sequence": "1",
+    "valid": false
+  },
+  {
+    "action": "finish",
+    "instance": "7",
+    "activation": "0",
+    "lifetime": "0",
+    "sequence": "1",
+    "valid": false
+  },
+  {
+    "action": "publish",
+    "instance": "0",
+    "activation": "2",
+    "lifetime": "3",
+    "sequence": "1",
+    "valid": false
+  }
+]

@@ -1,0 +1,7 @@
+# Draw pen-pressure persistence acceptance
+
+The opt-in brush journey now compares the complete exported layer records before and after the drawing reloads. It exercises the existing browser save barrier, waits for the saved state on both sides, requires the calibration shape and two distinct pressure strokes, and verifies the browser-observed release manifest at reload. The runner requires the release version, the manifest SHA-256, and blank start before it can launch.
+
+The neutral persistence fixture covers preserved layers, a missing stroke, and an altered stroke. All three checks failed before the persistence assertion existed in run `20261230T155524797Z-29181-3tqtb6`. The brush profile and persistence tests and adjacent pinned two-tab tests passed together in run `20261230T155600331Z-37631-a2ij4s` (8 tests). The runner passed syntax checking in run `20261230T155600330Z-37630-9stujs`, and the CLI refused a version-only brush run before launch in `20261230T155619621Z-42338-d10evh`.
+
+The tests verify acceptance logic and independently use native Canvas raster fixtures for width. The opt-in positive journey still requires a current built release and a real browser. A physical stylus remains outside the synthetic path. At 15:56 UTC both exact Draw build producers were confirmed live in host recovery. Staging, pinned release acceptance and promotion were also live and waiting on their upstream runs.

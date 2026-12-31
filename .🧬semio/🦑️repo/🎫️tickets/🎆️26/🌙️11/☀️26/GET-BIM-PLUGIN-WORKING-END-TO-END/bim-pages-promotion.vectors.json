@@ -1,0 +1,77 @@
+[
+  {
+    "name": "check only",
+    "mode": "check",
+    "expected": [
+      false
+    ]
+  },
+  {
+    "name": "apply after successful check",
+    "mode": "apply",
+    "expected": [
+      false,
+      true
+    ]
+  },
+  {
+    "name": "refuse changed visual proof",
+    "mode": "apply",
+    "changed": "visual",
+    "expected": [],
+    "error": true
+  },
+  {
+    "name": "refuse changed speed proof",
+    "mode": "apply",
+    "changed": "speed",
+    "expected": [],
+    "error": true
+  },
+  {
+    "name": "refuse bundle rebind",
+    "mode": "apply",
+    "changed": "bundle",
+    "expected": [],
+    "error": true
+  },
+  {
+    "name": "refuse install after failed check",
+    "mode": "apply",
+    "changed": "check",
+    "expected": [
+      false
+    ],
+    "error": true
+  },
+  {
+    "name": "refuse failed mounted DXF native proof",
+    "mode": "apply",
+    "changed": "native",
+    "expected": [],
+    "error": true
+  },
+  {
+    "name": "refuse native proof from a different source",
+    "mode": "apply",
+    "changed": "source",
+    "expected": [],
+    "error": true
+  },
+  {
+    "name": "refuse omitted mounted DXF proof",
+    "mode": "apply",
+    "changed": "missing",
+    "expected": [],
+    "error": true
+  },
+  {
+    "name": "refuse a mounted proof removed during checkout check",
+    "mode": "apply",
+    "changed": "native-stale",
+    "expected": [
+      false
+    ],
+    "error": true
+  }
+]

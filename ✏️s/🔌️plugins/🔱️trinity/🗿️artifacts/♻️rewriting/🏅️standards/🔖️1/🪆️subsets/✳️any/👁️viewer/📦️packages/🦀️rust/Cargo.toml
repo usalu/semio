@@ -1,0 +1,38 @@
+[package]
+workspace = "../../../../../../.."
+name = "semio-s-artifact-trinity-rewriting-viewer"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+description = "Viewer component of semio-s-artifact-trinity-rewriting"
+
+[package.metadata.semio]
+role = "library"
+
+[lints]
+workspace = true
+
+[lib]
+path = "🦀️.rs"
+
+[dependencies]
+semio-framework-2d-compute = { path = "../../../../../../../../../../../../🧰️framework/🔨️modules/◻️2d/🧮️compute/📦️packages/🦀️rust" }
+semio-framework-artifact-reference = { workspace = true }
+semio-framework-composition-admission = { path = "../../../../../../../../../../../../🧰️framework/🔨️modules/🧬️schema/🧩️composition/📥️admission/📦️packages/🦀️rust" }
+semio-os-kernel = { workspace = true }
+semio-plugin = { workspace = true }
+semio-ui-locale = { path = "../../../../../../../../../../../../🧰️framework/🔨️modules/🖱️ui/🌐️locale/📦️packages/🦀️rust" }
+semio-framework-value = { path = "../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/📦️packages/🦀️rust" }
+semio-s-artifact-stdio-semio-graph-member = { workspace = true }
+semio-s-artifact-trinity-rewriting-inferences = { path = "../../../🧬️schema/💡️inferences/📦️packages/🦀️rust" }
+semio-s-artifact-trinity-rewriting-layout = { path = "../../../🧬️schema/🌳️typed/🗂️layout/📦️packages/🦀️rust" }
+semio-s-artifact-trinity-rewriting-model = { path = "../../../📦️packages/🦀️rust" }
+semio-s-artifact-trinity-rewriting-operations = { path = "../../../🧬️schema/⚙️operations/📦️packages/🦀️rust" }
+semio-s-artifact-trinity-rewriting-schema = { path = "../../../🧬️schema/📦️packages/🦀️rust" }
+semio-ui-scene = { path = "../../../../../../../../../../../../🧰️framework/🔨️modules/🖱️ui/🎬️scene/📦️packages/🦀️rust" }
+semio-s-trinity-rewriting-expression = { path = "../../../../../../../🔨️modules/🔤️expression-language/📦️packages/🦀️rust" }
+
+[dev-dependencies]
+semio-framework = { workspace = true }
+semio-framework-async-macros = { workspace = true }
+semio-s-artifact-trinity-rewriting-inferences = { path = "../../../🧬️schema/💡️inferences/📦️packages/🦀️rust", features = ["testkit"] }

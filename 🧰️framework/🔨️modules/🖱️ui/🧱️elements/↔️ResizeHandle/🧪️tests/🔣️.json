@@ -1,0 +1,1 @@
+{"cases":[{"anchor":"left","edges":["right"],"dx":10,"size":300,"expected":310},{"anchor":"right","edges":["left"],"dx":10,"size":300,"expected":290},{"anchor":"middle","edges":["left","right"],"dx":10,"size":300,"expected":280},{"anchor":"left","edges":["right"],"dx":1000,"size":300,"expected":600}]}

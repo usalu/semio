@@ -1,0 +1,67 @@
+{
+  "recipe": "rgba-box-png-96-v1",
+  "cases": [
+    {
+      "id": "selection-moves-during-decode",
+      "document": 7,
+      "selection": "source-b",
+      "entries": [
+        {
+          "document": 7,
+          "source": "source-a",
+          "recipe": "rgba-box-png-96-v1",
+          "pixels": "preview-a"
+        },
+        {
+          "document": 7,
+          "source": "source-b",
+          "recipe": "rgba-box-png-96-v1",
+          "pixels": "preview-b"
+        }
+      ],
+      "expected": "preview-b"
+    },
+    {
+      "id": "not-yet-ready",
+      "document": 7,
+      "selection": "source-b",
+      "entries": [
+        {
+          "document": 7,
+          "source": "source-a",
+          "recipe": "rgba-box-png-96-v1",
+          "pixels": "preview-a"
+        }
+      ],
+      "expected": null
+    },
+    {
+      "id": "new-document",
+      "document": 8,
+      "selection": "source-a",
+      "entries": [
+        {
+          "document": 7,
+          "source": "source-a",
+          "recipe": "rgba-box-png-96-v1",
+          "pixels": "preview-a"
+        }
+      ],
+      "expected": null
+    },
+    {
+      "id": "different-recipe",
+      "document": 7,
+      "selection": "source-a",
+      "entries": [
+        {
+          "document": 7,
+          "source": "source-a",
+          "recipe": "rgba-box-png-256-v1",
+          "pixels": "preview-a"
+        }
+      ],
+      "expected": null
+    }
+  ]
+}

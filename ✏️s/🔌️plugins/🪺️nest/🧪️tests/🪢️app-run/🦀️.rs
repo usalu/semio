@@ -10,7 +10,7 @@ pub struct NestAppRun<A: semio_plugin::ArtifactApp> {
     pub window: &'static str,
     pub window_kind: &'static str,
     pub load: A::Command,
-    pub start_action: &'static str,
+    pub start: A::Command,
     pub placed: fn(&A::Snapshot) -> usize,
     pub expected: usize,
 }
@@ -119,7 +119,7 @@ where
     let mut mounted = Mounted { scope, app, meta, refusals: Vec::new() };
     let loaded = mounted.document();
 
-    mounted.act(run.start_action).await;
+    laws::dispatch_original_fixture_command(&mut *mounted.app, &run.start, &mounted.meta, policy, &mut laws::fixture_identity(), mounted.scope.cx()).await.expect("the nest command is admitted");
     let (mut last, mut unchanged) = (0, 0);
     mounted
         .until("a settled layout", |mounted| {

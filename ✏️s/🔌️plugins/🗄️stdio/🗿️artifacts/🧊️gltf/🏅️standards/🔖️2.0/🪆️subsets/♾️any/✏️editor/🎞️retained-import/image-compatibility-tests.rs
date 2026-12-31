@@ -6,7 +6,7 @@ use semio_s_artifact_stdio_gltf_model::standards::v2_0::subsets::any::schema::{s
 use semio_s_artifact_stdio_gltf_mutations::standards::v2_0::subsets::any::schema::composite::replace_image;
 fn snapshot(case:&serde_json::Value)->GltfSnapshot{
  let image=case["image"].as_u64().unwrap() as usize;let document:GltfDocument=serde_json::from_value(serde_json::json!({"asset":{"version":"2.0"},"images":vec![serde_json::json!({});image+1],"textures":case["textures"]})).unwrap();
- GltfSnapshot{schema:STDIO_GLTF_DOCUMENT_SCHEMA.into(),document,buffers:Vec::new(),source_form:GltfSourceForm::Json}
+ GltfSnapshot{schema:STDIO_GLTF_DOCUMENT_SCHEMA.into(),document,buffers:Vec::new(),source_form:GltfSourceForm::Json, omitted_opaque_glb_chunks: false }
 }
 #[test]
 fn exact_grant_source_binding_and_shipped_replacement_agree(){

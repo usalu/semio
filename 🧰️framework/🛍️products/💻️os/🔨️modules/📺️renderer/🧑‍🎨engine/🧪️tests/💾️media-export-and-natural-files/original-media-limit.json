@@ -1,0 +1,11 @@
+{
+  "cases": [
+    { "size": 5132, "maximum": 5133, "outcome": "complete" },
+    { "size": 5133, "maximum": 5133, "outcome": "complete" },
+    { "size": 5134, "maximum": 5133, "outcome": "limit", "actualMaximum": 5133 },
+    { "size": 536870913, "maximum": 1073741824, "outcome": "limit", "actualMaximum": 536870912 }
+  ],
+  "name": "Model.sbrep",
+  "en": "“Model.sbrep” was not imported. The original-file limit for this import is 5,133 bytes. Choose a smaller original file.",
+  "de": "„Model.sbrep“ wurde nicht importiert. Die Grenze für Originaldateien bei diesem Import beträgt 5.133 Byte. Wähle eine kleinere Originaldatei."
+}

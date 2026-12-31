@@ -1,0 +1,12 @@
+{
+  "cases": [
+    {
+      "value": "true",
+      "expected": true
+    },
+    {
+      "value": "false",
+      "expected": false
+    }
+  ]
+}

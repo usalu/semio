@@ -5,7 +5,9 @@ import { DatabaseSync } from "node:sqlite";
 import handoff from "../🧫️fixtures/📝️text/type-ahead-limit.json" with { type: "json" };
 import pan from "../🧫️fixtures/📝️text/type-ahead-pan.json" with { type: "json" };
 import keyboardPlacement from "../🧫️fixtures/📝️text/keyboard-placement.json" with { type: "json" };
-import { trackCanvasSpaceV1 } from "../../🧭️navigation/🟦️.ts";
+import { canvasSpaceHeldV1, trackCanvasSpaceV1 } from "../../🧭️navigation/🟦️.ts";
+import { CanvasNavigatorV1 } from "../../🗺️navigator/🟦️.tsx";
+import navigatorFocus from "../🧫️fixtures/📝️text/navigator-focus.json" with { type: "json" };
 import lateFocus from "../🧫️fixtures/📝️text/late-focus.json" with { type: "json" };
 import cases from "../../../../🧪️tests/🪢️editor-controls/controls.json";
 import corpus from "../../../../../../../../../🔨️modules/🖱️ui/🎬️scene/🔤️text-overlay/🧪️tests/🧫️fixtures/🔣️.json" with { type: "json" };
@@ -21,7 +23,7 @@ const layers = (textEdit?: unknown, meta: object = { textAhead: true }) => JSON.
 const camera = observedCameraRefV1({ x: 0, y: 0, zoom: 1 });
 const labels = { name: "Drawing", kept: "kept", tooLong: handoff.notice, late: "late", retry: "retry", copy: "copy", discard: "discard" };
 
-function Host({ layersJson, onDispatch }: { readonly layersJson: string; readonly onDispatch: (action: string, args: Record<string, unknown>) => void }) {
+function Host({ layersJson, onDispatch, onMove }: { readonly layersJson: string; readonly onDispatch: (action: string, args: Record<string, unknown>) => void; readonly onMove?: (x: number, y: number) => void }) {
   const surface = useRef<HTMLDivElement>(null);
   const typeAhead = useCanvasTypeAheadV1({ surface, camera, ahead: canvasTextAheadV1(layersJson), editing: !!parseCanvas2dTextOverlay(layersJson), labels });
   const cursor = useCanvasKeyboardCursorV1({ layersJson, camera, pointer: () => ({ pointerDown: (x, y) => onDispatch("down", { x, y }), pointerMove: (x, y) => onDispatch("move", { x, y }), pointerUp: (x, y) => onDispatch("up", { x, y }), pointerInterrupted: () => {}, moveCamera: () => {} }), onFinish: () => {}, onRelease: typeAhead.keyboardRelease });
@@ -29,10 +31,37 @@ function Host({ layersJson, onDispatch }: { readonly layersJson: string; readonl
     <div ref={surface} tabIndex={0} onKeyDown={cursor.onKeyDown}>
       <canvas />{cursor.crosshair}
       {typeAhead.element}
+      {onMove && <CanvasNavigatorV1 layersJson={layersJson} camera={camera} viewport={navigatorFocus.viewport} onMove={onMove} />}
       <Canvas2dTextOverlay layersJson={layersJson} camera={{ x: 0, y: 0, zoom: 1 }} viewportWidth={800} viewportHeight={600} surface={surface} onDispatch={onDispatch} prepareTyped={typeAhead.prepare} takeTyped={typeAhead.take} />
     </div>
   );
 }
+
+it("keeps the navigator keyboard separate from drawing and delayed text input", () => {
+  const dispatch = vi.fn(), move = vi.fn();
+  const view = render(<Host layersJson={layers(undefined, { navigator: true, textAhead: true })} onDispatch={dispatch} onMove={move} />);
+  const surface = view.container.firstElementChild as HTMLElement;
+  const canvas = surface.querySelector("canvas")!;
+  const map = view.getByRole("application");
+  const buffer = surface.querySelector<HTMLTextAreaElement>("[data-text-ahead]")!;
+  const release = trackCanvasSpaceV1(() => surface);
+  try {
+    map.focus();
+    fireEvent.keyDown(map, { key: navigatorFocus.panKey });
+    expect.soft(canvasSpaceHeldV1(surface)).toBe(false);
+    fireEvent.keyUp(map, { key: navigatorFocus.panKey });
+    fireEvent.pointerUp(canvas, { button: 0 });
+    expect(document.activeElement).toBe(buffer);
+    map.focus();
+    fireEvent.keyDown(map, { key: navigatorFocus.mapKey });
+    using sqlite = new DatabaseSync(":memory:");
+    const result = sqlite.prepare("select json_extract(?, '$.width') * 0.1 as dx").get(JSON.stringify(navigatorFocus.viewport)) as { dx: number };
+    expect(move.mock.calls).toEqual([[result.dx, 0]]);
+    fireEvent.keyDown(map, { key: navigatorFocus.textKey });
+    expect(document.activeElement).toBe(map);
+    expect(dispatch).not.toHaveBeenCalled();
+  } finally { release(); }
+});
 
 it("is armed by the meta layer alone", () => {
   expect(canvasTextAheadV1(layers()).release).toBe(true);

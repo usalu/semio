@@ -1,0 +1,5 @@
+# Narrow IFC header preview acceptance
+
+The existing 390 × 844 acceptance now waits for the localized File preview / Dateivorschau region and checks semantic definition terms and adjacent descriptions. The pinned real IFC fixture header supplies IFC4, Attic.ifc, and semio BIM, paired with IFC schema / IFC-Schema, Model name / Modellname, and Originating software / Erstellungssoftware. The test scrolls each term and value into view and checks clipping, obscuration, and horizontal overflow, after keyboard traversal confirms visible focus within the dialog. It records the preview accessibility tree and continues the existing Escape, reopen, BIM import, world, and keyboard-wall checks.
+
+Neutral fixture and geometry vectors are checked by the repository schema validator, AJV, and a SQLite geometry oracle. Governed Bun run 20261230T190815044Z-98699-fx0icg passed three tests and 27 assertions. The real browser acceptance has not run and requires the final candidate build and its governed acceptance runner; this result does not establish browser visibility or successful import. No browser was started.

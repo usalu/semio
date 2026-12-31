@@ -93,8 +93,12 @@ pub mod derived_composition {
                         AnalyzeSource::Text(text) => text.as_bytes(),
                         AnalyzeSource::Binary(bytes) => bytes,
                     };
-                    let read = if source.dialect == DEP_EPJSON { crate::import::epjson::deserialize_bytes(bytes) } else { crate::import::gbxml::deserialize_bytes(bytes) };
-                    return read.map(composed).map_err(|error| ComposeError { message: error.to_string(), diagnostics: Vec::new() });
+                    let read = if source.dialect == DEP_EPJSON {
+                        crate::import::epjson::deserialize_bytes(bytes).map_err(|error| error.to_string())
+                    } else {
+                        crate::import::gbxml::deserialize_bytes(bytes).map_err(|error| error.to_string())
+                    };
+                    return read.map(composed).map_err(|message| ComposeError { message, diagnostics: Vec::new() });
                 }
                 if source.dialect == DEP_ZIP {
                     let bytes: Vec<u8> = match &source.payload {

@@ -1,7 +1,7 @@
 [
  {"name":"a grown renewal publishes in one section","path":"grown","freeMegabytes":1270,"heldMegabytes":256,"completed":[],"staleStops":[3569],"runs":true,"asked":[256,1024],"mode":"segmented"},
  {"name":"a renewal that starts at its size publishes in one section","path":"direct","freeMegabytes":1270,"heldMegabytes":0,"completed":[],"staleStops":[3569],"runs":true,"asked":[1024],"mode":"segmented"},
- {"name":"a grown renewal that measured 1900 MB asks for more first and then for one section","path":"grown","freeMegabytes":1270,"heldMegabytes":256,"completed":[1900],"staleStops":[],"runs":true,"asked":[256,2048,256,1024],"mode":"segmented"},
+ {"name":"a grown renewal that measured 1900 MB asks for more first and then for one section","path":"grown","freeMegabytes":1270,"heldMegabytes":256,"completed":[1900],"staleStops":[],"runs":true,"asked":[256,2048,1024],"mode":"segmented"},
  {"name":"a renewal at its size that measured 1900 MB asks for more first and then for one section","path":"direct","freeMegabytes":1270,"heldMegabytes":0,"completed":[1900],"staleStops":[],"runs":true,"asked":[2048,1024],"mode":"segmented"},
  {"name":"a rich machine grows to its full size","path":"grown","freeMegabytes":8000,"heldMegabytes":256,"completed":[1900],"staleStops":[],"runs":true,"asked":[256,2048],"mode":"full"},
  {"name":"a rich machine starts at its full size","path":"direct","freeMegabytes":8000,"heldMegabytes":0,"completed":[1900],"staleStops":[],"runs":true,"asked":[2048],"mode":"full"},

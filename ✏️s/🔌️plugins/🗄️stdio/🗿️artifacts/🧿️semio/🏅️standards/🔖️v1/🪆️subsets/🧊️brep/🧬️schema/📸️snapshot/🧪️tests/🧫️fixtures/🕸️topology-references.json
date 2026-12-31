@@ -1,0 +1,46 @@
+[
+  {
+    "reference": "valid",
+    "target": ""
+  },
+  {
+    "reference": "untrimmedSphere",
+    "target": ""
+  },
+  {
+    "reference": "edgeVertex",
+    "target": "missingVertex"
+  },
+  {
+    "reference": "faceOuter",
+    "target": "missingOuter"
+  },
+  {
+    "reference": "faceInner",
+    "target": "missingInner"
+  },
+  {
+    "reference": "faceInner",
+    "target": ""
+  },
+  {
+    "reference": "loopEdge",
+    "target": "missingEdge"
+  },
+  {
+    "reference": "shellFace",
+    "target": "missingFace"
+  },
+  {
+    "reference": "solidOuter",
+    "target": "missingOuterShell"
+  },
+  {
+    "reference": "solidInner",
+    "target": "missingVoidShell"
+  },
+  {
+    "reference": "solidAdditionalOuter",
+    "target": "missingAdditionalOuterShell"
+  }
+]

@@ -20,7 +20,7 @@ test("cancelled wait and actor close never grant readiness",async()=>{
  const barrier=new ActorMutationBarrierV1(4),work=barrier.admit()!,lease=barrier.pause()!,controller=new AbortController();const wait=lease.wait(controller.signal);controller.abort();expect(await wait).toBe(false);const again=lease.wait(new AbortController().signal);barrier.close();work.finish(true);expect(await again).toBe(false);expect(lease.current()).toBe(false);expect(barrier.admit()).toBeNull();
 });
 test("capacity refusal and failed child cannot produce a ready lease",async()=>{
- const barrier=new ActorMutationBarrierV1(1),work=barrier.admit()!;expect(barrier.admit()).toBeNull();expect(()=>work.hold()).toThrow("actor-mutation-barrier.capacity");work.finish(true);const lease=barrier.pause()!;expect(await lease.wait(new AbortController().signal)).toBe(false);
+ const barrier=new ActorMutationBarrierV1(1),work=barrier.admit()!;expect(barrier.admit()).toBeNull();expect(()=>work.hold()).toThrow("action-busy");work.finish(true);const lease=barrier.pause()!;expect(await lease.wait(new AbortController().signal)).toBe(false);
 });
 
 test("SQLite ledger independently agrees on the terminal and effect drain",async()=>{

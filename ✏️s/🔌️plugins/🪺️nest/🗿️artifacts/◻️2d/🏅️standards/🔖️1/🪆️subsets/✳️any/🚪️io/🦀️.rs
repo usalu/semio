@@ -15,8 +15,7 @@ pub mod sqlite {
     pub use semio_s_artifact_nest_2d_schema::standards::v1::subsets::any::io::sqlite::snapshot;
 }
 
-#[path = "🔁️interchange/🦀️.rs"]
-pub mod interchange;
+pub use semio_s_artifact_nest_2d_interchange::interchange;
 #[path = "📇️routes/🦀️.rs"]
 pub mod routes;
 

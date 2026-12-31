@@ -1,0 +1,65 @@
+{
+  "maximum": 134217728,
+  "memberMaximum": 4194304,
+  "tags": [
+    32,
+    43,
+    52
+  ],
+  "cases": [
+    {
+      "kind": "parent",
+      "used": 0,
+      "next": 134217728,
+      "accept": true
+    },
+    {
+      "kind": "parent",
+      "used": 0,
+      "next": 134217729,
+      "accept": false
+    },
+    {
+      "kind": "parent",
+      "used": 134217727,
+      "next": 1,
+      "accept": true
+    },
+    {
+      "kind": "parent",
+      "used": 134217727,
+      "next": 2,
+      "accept": false
+    },
+    {
+      "kind": "member",
+      "used": 134217727,
+      "next": 1,
+      "accept": true
+    },
+    {
+      "kind": "member",
+      "used": 134217727,
+      "next": 2,
+      "accept": false
+    },
+    {
+      "kind": "member",
+      "used": 0,
+      "next": 4194304,
+      "accept": true
+    },
+    {
+      "kind": "member",
+      "used": 0,
+      "next": 4194305,
+      "accept": false
+    },
+    {
+      "kind": "member",
+      "used": 134217728,
+      "next": 1,
+      "accept": false
+    }
+  ]
+}

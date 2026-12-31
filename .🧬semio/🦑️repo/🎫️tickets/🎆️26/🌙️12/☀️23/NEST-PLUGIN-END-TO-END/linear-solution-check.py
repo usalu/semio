@@ -7,7 +7,7 @@ import tempfile
 root = next(Path("✏️s").glob("*plugins/*nest/*artifacts/*2d/*standards/*1/*subsets/*any"))
 engine = next(Path("✏️s").glob("*plugins/*nest/*engine"))
 snapshot = next(root.glob("*schema/*snapshot/*.rs")).read_text()
-mutations = next(root.glob("*schema/*mutations/*linear-result/*.rs")).read_text()
+mutations = (root / "🧬️schema/🧬️mutations/📏️linear-result/🦀️.rs").read_text()
 scene = (root / "🖼️scene/🦀️.rs").read_text()
 validation = next(root.glob("*schema/*snapshot/*validation/*.rs")).read_text()
 linear_admission = validation.split("pub fn validate_snapshot", 1)[1]
@@ -65,9 +65,13 @@ placements = ", ".join(
 unplaced = ", ".join(map(key, result["unplaced"]))
 schema_functions = chr(10).join(block(snapshot, name) for name in ("pub fn linear_source_identity", "pub fn linear_result_identity", "pub fn linear_result_parts_match", "pub fn linear_result_matches", "pub fn linear_batch_matches"))
 validators = chr(10).join(block(validation, name) for name in ("fn positive(", "fn non_negative(", "fn identity(", "pub fn validate_linear(", "fn validate_linear_stage_relation(", "pub fn validate_linear_stage("))
-mutation_types = chr(10).join(block(mutations, f"pub struct {name}") for name in ("BeginLinearResult", "AppendLinearResult", "SealLinearResult", "UnsealLinearResult", "TruncateLinearStage", "ClearLinearStage"))
+mutation_types = chr(10).join(
+    block((root / "🧬️schema/🧬️mutations" / leaf / "🦀️.rs").read_text(), f"pub struct {name}")
+    for name, leaf in (("BeginLinearResult", "🏁️begin-linear-result"), ("AppendLinearResult", "📦️append-linear-result"), ("SealLinearResult", "🔒️seal-linear-result"), ("UnsealLinearResult", "↩️unseal-linear-result"), ("TruncateLinearStage", "✂️truncate-linear-stage"), ("ClearLinearStage", "🧹️clear-linear-stage"))
+)
 mutation_functions = chr(10).join(block(mutations, name) for name in ("fn refusal()", "pub fn begin(", "fn checked_append(", "pub fn append(", "pub fn seal(", "pub fn unseal(", "fn checked_truncate(", "pub fn truncate(", "pub fn clear("))
-rust = next(Path.home().glob(".rustup/toolchains/stable-*/bin/rustc"))
+rust = ["repo", "tools", "exec", "--light", "rustup", "--", "run", "stable", "rustc"]
+workspace = Path(__file__).resolve().parents[7]
 generated = Path(__file__).parent / "🗑️generated"
 generated.mkdir(exist_ok=True)
 with tempfile.TemporaryDirectory(prefix="linear-solution-", dir=generated) as work:
@@ -78,7 +82,7 @@ with tempfile.TemporaryDirectory(prefix="linear-solution-", dir=generated) as wo
         ("semio_framework_hash", next(Path("🧰️framework").glob("*modules/*hash/*packages/*rust/*.rs"))),
     ):
         library = work / f"lib{name}.rlib"
-        subprocess.run([str(rust), "--edition=2021", "--crate-name", name, "--crate-type=rlib", str(source), "-o", str(library)], check=True)
+        subprocess.run([*rust, "--edition=2021", "--crate-name", name, "--crate-type=rlib", str(source.resolve()), "-o", str(library)], cwd=workspace, check=True)
         bindings.extend(["--extern", f"{name}={library}"])
     engine_source = next(engine.glob("*linear/*.rs")).resolve()
     harness = work / "solution.rs"
@@ -190,6 +194,6 @@ fn main() {{
 }}
 """)
     binary = work / "solution"
-    subprocess.run([str(rust), "--edition=2021", "-Awarnings", *bindings, str(harness), "-o", str(binary)], check=True)
+    subprocess.run([*rust, "--edition=2021", "-Awarnings", *bindings, str(harness), "-o", str(binary)], cwd=workspace, check=True)
     subprocess.run([str(binary)], check=True)
 print("Actual plan identity, begin, append, seal, guarded undo and saved-frame selection passed. SQLite independently checked transaction guards.")

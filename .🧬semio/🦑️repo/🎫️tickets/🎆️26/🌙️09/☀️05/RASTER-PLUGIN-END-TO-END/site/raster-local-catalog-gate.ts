@@ -62,7 +62,8 @@ function expected(row: typeof cases[number]): Buffer {
   return bytes;
 }
 
-async function keepAndName(page: Page, name: string): Promise<string> {
+/** 🏷️ Saves the current browser document and returns its named catalog identity. */
+export async function keepAndName(page: Page, name: string): Promise<string> {
   const saved = page.locator("[data-notice-code=\"shell.documentTransfer.document-saved\"]").filter({ visible: true }).last();
   await saved.waitFor({ state: "hidden", timeout });
   await page.keyboard.press("ControlOrMeta+S");

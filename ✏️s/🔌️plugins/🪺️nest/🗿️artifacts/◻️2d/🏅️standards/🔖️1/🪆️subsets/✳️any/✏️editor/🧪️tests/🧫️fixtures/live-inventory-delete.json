@@ -1,0 +1,12 @@
+{
+  "cases": [
+    {"target": "part", "changed": "unchanged", "allowed": true},
+    {"target": "part", "changed": "kind", "allowed": false},
+    {"target": "part", "changed": "placement", "allowed": false},
+    {"target": "part", "changed": "reservation", "allowed": false},
+    {"target": "stock", "changed": "unchanged", "allowed": true},
+    {"target": "stock", "changed": "kind", "allowed": false},
+    {"target": "stock", "changed": "placement", "allowed": false},
+    {"target": "stock", "changed": "reservation", "allowed": true}
+  ]
+}

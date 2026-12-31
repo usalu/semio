@@ -57,3 +57,20 @@ test("garbage never throws", () => {
   expect(readRigLane(undefined)).toEqual({ lane: null, problems: [] });
   expect(readRigLane("{").problems.map((problem) => problem.code)).toEqual(["lane"]);
 });
+
+
+test("instance offsets retain exact ownership and reject ambiguous or malformed records", () => {
+  const source = laneOf(fixture);
+  const matrix = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 2, 3, 4, 1];
+  source.instanceOffsets = [
+    { instance: "node-1-0@0", node: 1, matrix },
+    { instance: "node-1-0@1", node: 1, matrix },
+    { instance: "node-1-0@1", node: 1, matrix },
+    { instance: "node-1-0@2", node: 1, matrix: [1, 2] },
+    { instance: "node-1-0@3", node: 99, matrix },
+  ];
+  const result = read(source);
+  expect([...result.lane!.instanceOffsets.keys()]).toEqual(["node-1-0@0"]);
+  expect([...result.lane!.invalidInstanceOffsets].sort()).toEqual(["node-1-0@1", "node-1-0@2", "node-1-0@3"]);
+  expect(result.problems.filter(problem => problem.code === "data").length).toBe(3);
+});

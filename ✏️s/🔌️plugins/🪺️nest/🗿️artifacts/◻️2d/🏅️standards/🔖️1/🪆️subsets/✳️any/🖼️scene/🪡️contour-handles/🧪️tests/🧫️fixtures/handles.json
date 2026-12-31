@@ -1,0 +1,31 @@
+{
+  "stockId": "metal:lot A",
+  "segments": 73,
+  "selected": 35,
+  "page": 1,
+  "pages": 3,
+  "expectedFirstInterior": 31,
+  "expectedLastInterior": 60,
+  "offset": [
+    100.0,
+    -20.0
+  ],
+  "origin": [
+    140.25,
+    15.5
+  ],
+  "pointer": [
+    143.25,
+    13.5
+  ],
+  "expectedDelta": [
+    3.0,
+    -2.0
+  ],
+  "draftMarker": [
+    123.0,
+    -22.0
+  ],
+  "witnessTag": "stock-contour-v1",
+  "witnessFields": 10
+}

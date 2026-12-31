@@ -1,0 +1,15 @@
+{
+  "shells": [
+    { "center": [0, 0, 0], "radius": 4 },
+    { "center": [-1.4, 0, 0.4], "radius": 0.9 },
+    { "center": [1.4, 0.2, -0.5], "radius": 1.1 }
+  ],
+  "planes": [
+    { "height": 0, "loops": 3 },
+    { "height": 0.95, "loops": 2 },
+    { "height": 2, "loops": 1 }
+  ],
+  "emptyPlanes": [4, 4.5],
+  "angle": 0.15,
+  "viewport": 300
+}

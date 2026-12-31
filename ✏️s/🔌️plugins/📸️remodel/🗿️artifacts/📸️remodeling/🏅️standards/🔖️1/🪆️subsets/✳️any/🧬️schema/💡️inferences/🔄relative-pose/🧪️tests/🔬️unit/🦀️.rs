@@ -5,7 +5,7 @@ use store::InferredField;
 fn two_pose_snapshot() -> RemodelingSnapshot {
     let mut snapshot = RemodelingSnapshot::default();
     snapshot.results.trajectory = Some(CameraTrajectory {
-        poses: vec![CameraPosePreview { camera_id: "c0".into(), rotation_wxyz: [1.0, 0.0, 0.0, 0.0], translation: [0.0, 0.0, 0.0] }, CameraPosePreview { camera_id: "c1".into(), rotation_wxyz: [1.0, 0.0, 0.0, 0.0], translation: [1.0, 0.0, 0.0] }],
+        poses: vec![CameraPosePreview { camera_id: "c0".into(), rotation_wxyz: [1.0, 0.0, 0.0, 0.0], translation: [0.0, 0.0, 0.0], capture: None }, CameraPosePreview { camera_id: "c1".into(), rotation_wxyz: [1.0, 0.0, 0.0, 0.0], translation: [1.0, 0.0, 0.0], capture: None }],
     });
     snapshot
 }

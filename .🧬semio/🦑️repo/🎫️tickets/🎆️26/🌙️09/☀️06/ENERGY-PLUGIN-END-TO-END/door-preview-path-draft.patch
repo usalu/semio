@@ -1,0 +1,70 @@
+===================================================================
+--- a/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖼️preview/🚪️frame/🦀️.rs	
++++ b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖼️preview/🚪️frame/🦀️.rs	
+@@ -4,8 +4,33 @@
+ use semio_s_artifact_energy_model_native_mutations_lifecycle::plane::{OpeningFrame, OpeningFrameScan, OpeningSpatialRing};
+ use semio_s_artifact_energy_model_snapshot::EnergyModelSnapshot;
+ use super::walk::SourceId;
+ 
++
++/// 🧭️ Fixed-state admission of an ordered horizontal connected wall path.
++#[derive(Clone, Copy, Debug, Default, PartialEq)]
++pub struct PreviewWallPath { first: Option<[f64; 3]>, end: Option<[f64; 3]>, offset: f64, edges: u32, closed: bool }
++impl PreviewWallPath {
++    /// 📍️ Admits one consecutive directed baseline and returns its starting layout offset.
++    pub fn push(&mut self, from: [f64; 3], to: [f64; 3]) -> Option<f64> {
++        if self.closed || !from.iter().chain(to.iter()).all(|value| value.is_finite()) || from[2] != to[2] || self.end.is_some_and(|end| end != from) { return None; }
++        let length = (to[0] - from[0]).hypot(to[1] - from[1]);
++        if !length.is_finite() || length <= 0.0 { return None; }
++        let edges = self.edges.checked_add(1)?;
++        let closed = self.first.is_some_and(|first| first == to);
++        if closed && edges < 3 { return None; }
++        let next = self.offset + length;
++        if !next.is_finite() { return None; }
++        let current = self.offset;
++        self.first = self.first.or(Some(from)); self.end = Some(to); self.offset = next; self.edges = edges; self.closed = closed;
++        Some(current)
++    }
++    /// 🏁️ Reports whether at least three admitted baselines return to the first point.
++    pub fn is_closed(&self) -> bool { self.closed }
++    /// 📏️ Returns the accumulated finite baseline length.
++    pub fn length(&self) -> f64 { self.offset }
++}
++
+ struct HostRing<'a>(&'a [[f64; 3]]);
+ impl OpeningSpatialRing for HostRing<'_> {
+     type Error = ValueError;
+     fn len(&self) -> Result<usize, ValueError> { Ok(self.0.len()) }
+===================================================================
+--- a/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖼️preview/🚪️frame/🧪️tests/🦀️.rs	
++++ b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖼️preview/🚪️frame/🧪️tests/🦀️.rs	
+@@ -134,4 +134,29 @@
+         for (point, expected) in host.into_iter().zip(vec![[0.0, 0.0], [0.0, 6.0], [8.0, 6.0], [8.0, 0.0]]) { let actual = work.svg_point_placed(point, false, [0.0, 0.0]).expect("finite projection"); for axis in 0..2 { assert!((actual[axis] - expected[axis]).abs() < 1e-10); } }
+         assert!(work.svg_point_placed([0.0, 0.0, 0.0], false, [f64::INFINITY, 0.0]).is_none());
+     }
+ }
++
++#[test]
++fn ordered_650_wall_path_is_connected_closed_and_refuses_without_mutation() {
++    let mut walk = PreviewWallPath::default();
++    assert!(walk.push([0.0, 0.0, 0.0], [f64::NAN, 1.0, 0.0]).is_none());
++    let first = walk;
++    assert!(walk.push([0.0, 0.0, 0.0], [0.0, 0.0, 0.0]).is_none());
++    assert_eq!(walk, first);
++    assert_eq!(walk.push([0.0, 0.0, 0.0], [8.0, 0.0, 0.0]), Some(0.0));
++    assert_eq!(walk.push([8.0, 0.0, 0.0], [8.0, 6.0, 0.0]), Some(8.0));
++    assert_eq!(walk.push([8.0, 6.0, 0.0], [0.0, 6.0, 0.0]), Some(14.0));
++    assert_eq!(walk.push([0.0, 6.0, 0.0], [0.0, 0.0, 0.0]), Some(22.0));
++    assert!(walk.is_closed());
++    assert_eq!(walk.length(), 28.0);
++    let complete = walk;
++    assert!(walk.push([0.0, 0.0, 0.0], [2.0, 0.0, 0.0]).is_none());
++    assert_eq!(walk, complete);
++    let mut gap = PreviewWallPath::default();
++    assert_eq!(gap.push([0.0, 0.0, 0.0], [1.0, 0.0, 0.0]), Some(0.0));
++    let before = gap;
++    assert!(gap.push([2.0, 0.0, 0.0], [3.0, 0.0, 0.0]).is_none());
++    assert_eq!(gap, before);
++    assert!(gap.push([1.0, 0.0, 0.0], [0.0, 0.0, 0.0]).is_none());
++    assert_eq!(gap, before);
++}

@@ -1,0 +1,9 @@
+# DXF dash allocation pre-fold
+
+The exact 1712 SheetVectors object computes a general underlay Paint per replayed path, allocating a dash-run Vec proportional to the pattern solely to obtain the DXF dashed boolean. The optional fragment bim-dxf-dash-noalloc-draft.json (SHA-256 a82558c1cc067cdfd39cfd0c60ac3a72a33f3ec0b09c514c4421922c212a0abf) computes that boolean directly, while using the existing solid/text paint path for identical colour. It applies to both path begin and line replay and preserves solid text. No runtime dependency, Cargo, lockfile, shared source, or release assembly is changed.
+
+The exact vector replacement object is a79e3e99e375451b4e555d9557a99851c14da54984d90aea6835df221e3e9208, layered over 1712 object 235a7334b302ecf164aebfe7db9bb158748aabbdbfa3b42e41770312e135cb14. The same draft lists language-neutral fixture and schema objects, all under 🗑️generated/sheet-objects. The staged native Rust test reads that fixture and compares against the original dash implementation; native compilation remains unrun.
+
+Run 20261230T173629430Z-24625-r2g45c exercised the exact helper and exact old dash function across the neutral fixture and finite/nonfinite combinations, with Lodash as the independent fixture comparator, AJV schema validation, and an allocation counter showing no allocations for a 100,000-element pattern. Run 20261230T173648799Z-25580-s5h1eb compiled the exact candidate SheetVectors call site with model, replay and retirement stubs and checked output, discovery and snapshot behavior. It is not a full native or effect-receipt test.
+
+The pattern still receives a linear scan for each path, and other vector growth and inflation limitations remain. The allocation optimization alone does not establish fully bounded per-turn work. 1712 remains the release fallback.

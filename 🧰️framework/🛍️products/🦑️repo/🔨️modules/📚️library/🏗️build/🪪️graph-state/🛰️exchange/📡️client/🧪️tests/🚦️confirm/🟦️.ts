@@ -1,5 +1,5 @@
 import {afterAll,expect,test} from "bun:test";
-import {existsSync,mkdtempSync,rmSync} from "node:fs";
+import {existsSync,mkdtempSync,readFileSync,rmSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {spawnSync} from "node:child_process";
@@ -35,3 +35,23 @@ test("a lookup whose timeout fired late is confirmed once before the breaker is 
   expect(client.open(),row.name).toBe(expected[index]!.marked);
  }
 },60000);
+
+test("a confirmation leaves the breaker marker of a live competing probe intact", async () => {
+ const directory=mkdtempSync(join(tmpdir(),"confirm-held-"));
+ scratch.push(directory);
+ const row=fixture.competingProbe,marker=join(directory,"down");
+ let requests=0;
+ const client=createGraphFleetClientV1({endpoint:"http://graph.invalid",instance:"test",token:undefined,upload:false,stateDirectory:directory},{
+  fetch:async()=>{
+   requests++;
+   Bun.sleepSync(policy.timeouts.lookupMilliseconds+policy.breaker.lateMilliseconds+10);
+   writeFileSync(marker,row.marker);
+   writeFileSync(join(directory,"probe"),JSON.stringify({pid:process.pid}));
+   throw new DOMException("Deadline reached","TimeoutError");
+  },
+ });
+ const answer=await client.getResult("0".repeat(64));
+ expect<string>(typeof answer==="string"?answer:"bytes").toBe(row.result);
+ expect(requests).toBe(row.requests);
+ expect(readFileSync(marker,"utf8")).toBe(row.marker);
+});

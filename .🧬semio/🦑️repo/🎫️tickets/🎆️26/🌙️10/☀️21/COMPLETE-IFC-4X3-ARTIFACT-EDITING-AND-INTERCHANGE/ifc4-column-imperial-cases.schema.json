@@ -1,0 +1,123 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "product",
+    "solid",
+    "conversionUnit",
+    "before",
+    "after",
+    "inch",
+    "foot",
+    "si",
+    "refusals",
+    "siMillimetre"
+  ],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "product": {
+      "type": "integer"
+    },
+    "solid": {
+      "type": "integer"
+    },
+    "conversionUnit": {
+      "type": "integer"
+    },
+    "before": {
+      "type": "string"
+    },
+    "after": {
+      "type": "string"
+    },
+    "inch": {
+      "type": "object",
+      "required": [
+        "kind",
+        "symbol",
+        "numerator",
+        "denominator"
+      ],
+      "properties": {
+        "kind": {
+          "const": "conversion"
+        },
+        "symbol": {
+          "const": "in"
+        },
+        "numerator": {
+          "const": "127"
+        },
+        "denominator": {
+          "const": "5000"
+        }
+      },
+      "additionalProperties": false
+    },
+    "foot": {
+      "type": "object",
+      "required": [
+        "kind",
+        "symbol",
+        "numerator",
+        "denominator"
+      ],
+      "properties": {
+        "kind": {
+          "const": "conversion"
+        },
+        "symbol": {
+          "const": "ft"
+        },
+        "numerator": {
+          "const": "381"
+        },
+        "denominator": {
+          "const": "1250"
+        }
+      },
+      "additionalProperties": false
+    },
+    "si": {
+      "type": "object",
+      "required": [
+        "kind",
+        "scale10"
+      ],
+      "properties": {
+        "kind": {
+          "const": "si"
+        },
+        "scale10": {
+          "const": 0
+        }
+      },
+      "additionalProperties": false
+    },
+    "refusals": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "siMillimetre": {
+      "type": "object",
+      "required": [
+        "kind",
+        "scale10"
+      ],
+      "properties": {
+        "kind": {
+          "const": "si"
+        },
+        "scale10": {
+          "const": -3
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}

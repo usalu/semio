@@ -1,0 +1,62 @@
+{
+  "camera": "opaque-shot",
+  "capture": {
+    "streamId": "east",
+    "frameIndex": 7,
+    "assetId": "photo-e"
+  },
+  "cases": [
+    {
+      "id": "reordered",
+      "streams": [
+        {
+          "id": "east",
+          "assetId": "photo-e"
+        },
+        {
+          "id": "west",
+          "assetId": "photo-w"
+        }
+      ],
+      "expected": "photo-e"
+    },
+    {
+      "id": "deleted-origin",
+      "streams": [
+        {
+          "id": "west",
+          "assetId": "photo-w"
+        }
+      ],
+      "expected": null
+    },
+    {
+      "id": "replaced-frame",
+      "streams": [
+        {
+          "id": "east",
+          "assetId": "photo-new"
+        },
+        {
+          "id": "west",
+          "assetId": "photo-w"
+        }
+      ],
+      "expected": null
+    },
+    {
+      "id": "unrelated-first",
+      "streams": [
+        {
+          "id": "west",
+          "assetId": "photo-w"
+        },
+        {
+          "id": "east",
+          "assetId": "photo-e"
+        }
+      ],
+      "expected": "photo-e"
+    }
+  ]
+}

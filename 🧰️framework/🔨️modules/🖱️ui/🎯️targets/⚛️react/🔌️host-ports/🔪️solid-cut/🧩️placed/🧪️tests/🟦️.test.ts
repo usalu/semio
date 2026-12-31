@@ -7,6 +7,8 @@ import { prepareCutModels, type PlacedCutModel } from "../🟦️.ts";
 import { Slices } from "../../../🖋️drawing/⏱️slices/🟦️.ts";
 import fixture from "./cases.json";
 import schema from "./cases.schema.json";
+import tripleCases from "../../🌐️sphere-cut/triple-cut-cases.json";
+import transverseCases from "../../🌐️sphere-cut/transverse-overlap-cases.json";
 
 const foreign = createRequire(import.meta.url)("three") as typeof THREE;
 const size = (v: number[]) => v as [number, number, number];
@@ -78,7 +80,7 @@ test("bounds disjoint instances independently of the face budget", async () => {
   for (let i = 0; i < instances.count; i++) instances.setMatrixAt(i, new foreign.Matrix4().makeTranslation(fixture.disjointTranslation, 0, 0));
   cutter.add(instances);
   expect(new foreign.Box3().setFromObject(cutter).intersectsBox(new foreign.Box3().setFromObject(subject))).toBe(false);
-  const result = await prepareCutModels([{ model: subject }, { model: cutter as unknown as THREE.Group, role: "cutter" }], new Slices());
+  const result = await prepareCutModels<PlacedCutModel>([{ model: subject }, { model: cutter as unknown as THREE.Group, role: "cutter" }], new Slices());
   expect(result[0]!.model).toBe(subject);
 });
 
@@ -114,7 +116,7 @@ test("out-of-range morph weights cannot hide an overlapping cutter", async () =>
   mesh.position.x = -3 * fixture.morphOffset;
   cutter.add(mesh);
   expect(new foreign.Box3().setFromObject(cutter).intersectsBox(new foreign.Box3().setFromObject(subject))).toBe(false);
-  const result = await prepareCutModels([{ model: subject }, { model: cutter as unknown as THREE.Group, role: "cutter" }], new Slices());
+  const result = await prepareCutModels<PlacedCutModel>([{ model: subject }, { model: cutter as unknown as THREE.Group, role: "cutter" }], new Slices());
   expect(volume(result[0]!.model)).toBeCloseTo(fixture.expectedVolume, 5);
   result[0]!.dispose?.();
 });
@@ -133,7 +135,7 @@ test("per-instance morph weights contribute to bounds", async () => {
   instances.setMorphAt(0, pose);
   cutter.add(instances);
   expect(new foreign.Box3().setFromObject(cutter).intersectsBox(new foreign.Box3().setFromObject(subject))).toBe(false);
-  const result = await prepareCutModels([{ model: subject }, { model: cutter as unknown as THREE.Group, role: "cutter" }], new Slices());
+  const result = await prepareCutModels<PlacedCutModel>([{ model: subject }, { model: cutter as unknown as THREE.Group, role: "cutter" }], new Slices());
   expect(volume(result[0]!.model)).toBeCloseTo(fixture.expectedVolume, 5);
   result[0]!.dispose?.();
 });
@@ -152,7 +154,7 @@ test("oversized posed bounds stay conservative without scanning every vertex", a
   const getVertex = mesh.getVertexPosition.bind(mesh);
   mesh.getVertexPosition = (index, target) => { visited++; return getVertex(index, target); };
   cutter.add(mesh);
-  const result = await prepareCutModels([{ model: subject }, { model: cutter as unknown as THREE.Group, role: "cutter" }], new Slices());
+  const result = await prepareCutModels<PlacedCutModel>([{ model: subject }, { model: cutter as unknown as THREE.Group, role: "cutter" }], new Slices());
   expect(volume(result[0]!.model)).toBeCloseTo(fixture.expectedVolume, 5);
   expect(visited).toBeLessThan(1000);
   result[0]!.dispose?.();
@@ -179,7 +181,51 @@ test("a stale skinned bounding box cannot hide the current pose", async () => {
   const posed = mesh.getVertexPosition(0, new foreign.Vector3()).applyMatrix4(mesh.matrixWorld);
   expect(new foreign.Box3().setFromObject(subject).containsPoint(posed)).toBe(false);
   expect(posed.x).toBeCloseTo(fixture.cutter[0]! / 2, 5);
-  const result = await prepareCutModels([{ model: subject }, { model: cutter as unknown as THREE.Group, role: "cutter" }], new Slices());
+  const result = await prepareCutModels<PlacedCutModel>([{ model: subject }, { model: cutter as unknown as THREE.Group, role: "cutter" }], new Slices());
   expect(volume(result[0]!.model)).toBeCloseTo(fixture.expectedVolume, 5);
   result[0]!.dispose?.();
+});
+
+const triple = tripleCases.cases[0]!;
+const placedSphereCases = [
+  { name: "placed triple cuts emit the three exposed analytic arcs", subject: triple.stock, cutters: triple.cutters, endpoints: triple.triplePoints },
+  { name: "placed triple cuts preserve an enclosed cavity", subject: triple.stock, cutters: [...triple.cutters, tripleCases.cavity], endpoints: triple.triplePoints },
+  { name: "placed exterior overlap preserves two full rims and an enclosed cavity", subject: transverseCases.subject, cutters: [...transverseCases.exteriorOverlap, transverseCases.cavity], endpoints: [], rimCount: 2 },
+  { name: "placed interior overlap emits the full cutter junction", subject: transverseCases.subject, cutters: transverseCases.interiorSeam, endpoints: [], rimCount: 3 },
+];
+for (const { name, subject, cutters, endpoints, rimCount = 3 } of placedSphereCases) test(name, async () => {
+  const material = new THREE.MeshBasicMaterial();
+  const inputs = [subject, ...cutters].map(({ center, radius }, index): PlacedCutModel => {
+    const model = new THREE.Group();
+    model.position.fromArray(center);
+    const mesh = new THREE.Mesh(new THREE.SphereGeometry(radius, 16, 8), material);
+    model.add(mesh);
+    model.updateMatrixWorld(true);
+    return {
+      model, role: index ? "cutter" : "subject",
+      sphere: { frame: mesh, band: { radius, frame: { origin: [0, 0, 0], x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1] } } },
+    };
+  });
+  const result = await prepareCutModels(inputs, new Slices());
+  try {
+    expect(result).toHaveLength(1);
+    const edges = result[0]!.cutLinework?.edges;
+    expect(edges).toHaveLength(rimCount);
+    expect(result[0]!.model.children).toHaveLength(inputs.length);
+    const vertices = endpoints.map(point => new THREE.Vector3().fromArray(point));
+    for (const { curve } of edges!) {
+      if (curve.kind !== "ellipse") throw new Error("Expected an analytic cut arc");
+      const angle = Math.abs(curve.range[1] - curve.range[0]);
+      if (endpoints.length) expect(angle).toBeLessThan(2 * Math.PI);
+      else expect(angle).toBeCloseTo(2 * Math.PI, 10);
+      const arcEnds = curve.range.map(parameter => new THREE.Vector3(...curve.center)
+        .addScaledVector(new THREE.Vector3(...curve.majorAxis), Math.cos(parameter))
+        .addScaledVector(new THREE.Vector3(...curve.minorAxis), Math.sin(parameter)));
+      for (const vertex of vertices) expect(Math.min(...arcEnds.map(endpoint => endpoint.distanceTo(vertex)))).toBeLessThan(1e-8);
+    }
+  } finally {
+    for (const model of result) model.dispose?.();
+    for (const input of inputs) (input.model.children[0] as THREE.Mesh).geometry.dispose();
+    material.dispose();
+  }
 });

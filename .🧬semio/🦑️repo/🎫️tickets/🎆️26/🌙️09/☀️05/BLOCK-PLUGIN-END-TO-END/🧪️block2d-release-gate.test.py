@@ -1,9 +1,12 @@
+from contextlib import redirect_stderr
 from hashlib import sha256
 import io
 import json
 from pathlib import Path
 import runpy
+import sys
 import unittest
+from unittest.mock import patch
 
 HERE = Path(__file__).parent
 VERIFY = runpy.run_path(str(HERE / "🐍️qualify-current-block-candidate.py"))
@@ -47,6 +50,27 @@ class ReleaseGate(unittest.TestCase):
             with self.subTest(rows=rows, run=run), self.assertRaises(ValueError):
                 self.check_receipt(*rows, run=run)
 
+
+    def test_direct_promotion_requires_each_consumer(self):
+        release_script = HERE / "🐍️verify-next-block-release.py"
+        release = runpy.run_path(str(release_script))
+        arguments = {
+            "puzzle2d": "--puzzle2d-candidate",
+            "puzzle3d": "--puzzle3d-candidate",
+            "puzzle5d": "--puzzle-candidate",
+        }
+        for missing in arguments:
+            command = [str(release_script), "--staged", str(SITE), "--component-receipt", str(SITE / "receipt.json"),
+                       "--promote-to", str(SITE)]
+            for variant, flag in arguments.items():
+                if variant != missing:
+                    command.extend([flag, str(SITE / variant)])
+            errors = io.StringIO()
+            with self.subTest(missing=missing), patch.object(sys, "argv", command), redirect_stderr(errors):
+                with self.assertRaises(SystemExit) as stopped:
+                    release["main"]()
+                self.assertEqual(stopped.exception.code, 2)
+                self.assertIn("requires Puzzle2D, Puzzle3D and Puzzle5D", errors.getvalue())
 
 if __name__ == "__main__":
     unittest.main()

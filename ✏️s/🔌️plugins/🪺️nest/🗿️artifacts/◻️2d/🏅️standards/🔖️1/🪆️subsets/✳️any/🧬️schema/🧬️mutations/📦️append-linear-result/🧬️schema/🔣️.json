@@ -1,0 +1,97 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/nest/nest2d/1/any/mutation/append-linear-result/schema.json",
+  "title": "AppendLinearResult",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "runId",
+    "source",
+    "placementOffset",
+    "unplacedOffset",
+    "placements",
+    "unplaced"
+  ],
+  "properties": {
+    "runId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "source": {
+      "type": "string",
+      "minLength": 1
+    },
+    "placementOffset": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 4294967295
+    },
+    "unplacedOffset": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 4294967295
+    },
+    "placements": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "instance",
+          "distance",
+          "translation",
+          "angle"
+        ],
+        "properties": {
+          "instance": {
+            "$ref": "#/definitions/InstanceKey"
+          },
+          "distance": {
+            "type": "number"
+          },
+          "translation": {
+            "type": "array",
+            "minItems": 2,
+            "maxItems": 2,
+            "items": {
+              "type": "number"
+            }
+          },
+          "angle": {
+            "type": "number"
+          }
+        }
+      }
+    },
+    "unplaced": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/InstanceKey"
+      }
+    }
+  },
+  "definitions": {
+    "InstanceKey": {
+      "type": "object",
+      "description": "One copy of one part.",
+      "additionalProperties": false,
+      "required": [
+        "partId",
+        "copy"
+      ],
+      "properties": {
+        "partId": {
+          "type": "string"
+        },
+        "copy": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4294967295
+        }
+      }
+    }
+  },
+  "x-semio-inverse-rows": {
+    "fixed": 1
+  }
+}

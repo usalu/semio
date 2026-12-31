@@ -5,6 +5,7 @@
  * (`🪟️instance-chrome-store`) live in the child folders beside this file; `World3dHost` re-exports
  * the public names from the module that owns each of them.
  */
+import { type WorldImageTextures } from "../🎨️mesh-render/🖼️image-store/🟦️.ts";
 import { worldInstanceOpacityRequiresNodeV1 } from "../🎨️mesh-render/🌫️instance-opacity/🟦️.ts";
 
 import type { PreviewChannel } from "../../🛠️ShellHelpers/👻️preview-peers/🟦️.ts";
@@ -71,7 +72,7 @@ function releaseVisualBarrier(owner: VisualOwner, barrier: VisualBarrier): void 
   for (const visual of barrier.take().values()) disposeMeshVisuals(visual);
   owner.refresh();
 }
-export function useWorldMeshVisuals(meshes:readonly WorldMeshRecord[], revision:number):Map<string,MeshVisuals>{
+export function useWorldMeshVisuals(meshes:readonly WorldMeshRecord[], revision:number, imageTextures?:WorldImageTextures):Map<string,MeshVisuals>{
   const meshVisualsRef = useRef(new Map<string, MeshVisuals>());
   const retiredMeshVisualsRef = useRef<MeshVisuals[]>([]);
   const pendingRef = useRef(false);
@@ -103,7 +104,7 @@ export function useWorldMeshVisuals(meshes:readonly WorldMeshRecord[], revision:
           if (built > 0 && performance.now() >= deadline) waiting += 1;
           else {
             let prepared: MeshVisuals;
-            try { prepared = buildMeshVisuals(mesh, images, existing); } catch (error) { prepared = emptyMeshVisuals(mesh, error instanceof Error ? error.message : String(error)); }
+            try { prepared = buildMeshVisuals(mesh, images, existing, imageTextures); } catch (error) { prepared = emptyMeshVisuals(mesh, error instanceof Error ? error.message : String(error)); }
             if (prepared.geometry) { const prior = barrier.replace(mesh.id, prepared); if (prior) retiredMeshVisualsRef.current.push(prior); }
             else retiredMeshVisualsRef.current.push(prepared);
             built += 1;
@@ -124,7 +125,7 @@ export function useWorldMeshVisuals(meshes:readonly WorldMeshRecord[], revision:
       }
       if (existing) retiredMeshVisualsRef.current.push(existing);
       visualOwner.current.retry.delete(mesh.id);
-      try{next.set(mesh.id, buildMeshVisuals(mesh, images, existing));}catch(error){next.set(mesh.id,emptyMeshVisuals(mesh,error instanceof Error?error.message:String(error)));}
+      try{next.set(mesh.id, buildMeshVisuals(mesh, images, existing, imageTextures));}catch(error){next.set(mesh.id,emptyMeshVisuals(mesh,error instanceof Error?error.message:String(error)));}
       const visual = next.get(mesh.id); if (visual) visualRevisions.set(visual, revision);
       built += 1;
     }
@@ -144,7 +145,7 @@ export function useWorldMeshVisuals(meshes:readonly WorldMeshRecord[], revision:
     pendingRef.current = waiting > 0 || (!visualOwner.current.barrier && visualOwner.current.retry.size > 0);
     closeSpan({ built, kept: meshes.length - built - waiting });
     return next;
-  }, [meshes, revision, slice]);
+  }, [meshes, revision, slice, imageTextures]);
   useEffect(() => {
     const retired = retiredMeshVisualsRef.current;
     retiredMeshVisualsRef.current = [];

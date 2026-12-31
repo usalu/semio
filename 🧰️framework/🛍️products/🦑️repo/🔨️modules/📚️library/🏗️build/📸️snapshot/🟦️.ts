@@ -5,7 +5,7 @@ import {spawn,spawnSync} from "node:child_process";
 import {createHash,randomBytes} from "node:crypto";
 import {snapshotBatchCopyV1,snapshotCopyMaximumV1} from "./🪟️copy/batch.ts";
 import {snapshotFillHashesV1,snapshotInsideTargetV1} from "./🧮️digest/📁️files/🟦️.ts";
-import {chmodSync,constants,copyFileSync,closeSync,existsSync,fstatSync,linkSync,lstatSync,openSync,mkdirSync,readFileSync,readdirSync,readlinkSync,readSync,realpathSync,renameSync,rmdirSync,rmSync,statSync,symlinkSync,unlinkSync,writeFileSync,type BigIntStats} from "node:fs";
+import {appendFileSync,chmodSync,constants,copyFileSync,closeSync,existsSync,fstatSync,linkSync,lstatSync,openSync,mkdirSync,readFileSync,readdirSync,readlinkSync,readSync,realpathSync,renameSync,rmdirSync,rmSync,statSync,symlinkSync,unlinkSync,writeFileSync,type BigIntStats} from "node:fs";
 import {rm as removeSnapshotDirectory} from "node:fs/promises";
 import {basename,dirname,isAbsolute,join,normalize,relative,resolve,sep} from "node:path";
 import policy from "./🔣️.json" with {type:"json"};
@@ -28,6 +28,7 @@ import {neverInputDirectoryV1,NEVER_INPUT_V1} from "../🕸️graph/🧭️roste
 import type {SnapshotAdvancePortsV1} from "./⏩️advance/🟦️.ts";
 import {snapshotDigestRowsV1,snapshotDigestValueV1,snapshotSealedDigestV1} from "./🧮️digest/🟦️.ts";
 import {snapshotFingerprintExecutableV1} from "./📋️inventory/🪪️fingerprint/🟦️.ts";
+import {snapshotVerifyTreeV1} from "./🩺️verification/🟦️.ts";
 import {discardSnapshotChildV1,discardSnapshotProvisionalV1,publishSnapshotTerminalV1,snapshotTerminalRequestOfV1} from "./🧾️terminal/🟦️.ts";
 import {snapshotAdjustmentLimitV1,snapshotUnmaterializedEntriesV1,snapshotNativeDeltaV1,snapshotNativeFingerprintsV1,type SnapshotAdjustmentsV1} from "./📋️inventory/🟦️.ts";
 import {snapshotExecutableV1,snapshotIdentityV1} from "./📋️inventory/🪪️fingerprint/🟦️.ts";
@@ -67,6 +68,21 @@ export function snapshotRemoveFileV1(directory:string,path:string):void{
   try{rmdirSync(parent);}catch{break;}
  }
 }
+/** 📒️ The entries a killed capture of a whole snapshot had recorded, one line per file as it was taken, the last line of a path counting; `undefined` when there is no record. */
+function progressReadV1(path:string):Readonly<{entries:ManifestV1["entries"];written:ReadonlyMap<string,string>}>|undefined{
+ let text:string;
+ try{text=readFileSync(path,"utf8");}catch{return undefined;}
+ const entries:ManifestV1["entries"]=Object.create(null),written=new Map<string,string>();
+ for(const line of text.split("\n")){
+  if(!line)continue;
+  try{
+   const [file,print,hash,left]=JSON.parse(line) as [string,string,string|null,string];
+   if(typeof file==="string"&&typeof print==="string"&&!file.split("/").some(part=>part===""||part==="."||part=="..")){entries[file]=[print,hash];written.set(file,left);}
+  }catch{}
+ }
+ return {entries,written};
+}
+
 /** 📌️ The tool code a snapshot run is pinned to: the entry the child runs (checkout-relative, `/`), the SHA-256 of its bytes in the snapshot and the runtime that runs it. */
 export type SnapshotToolV1=Readonly<{entry:string;sha256:string;runtime:string}>;
 /** 🧭️ Evidence requiring a full source snapshot clone. */
@@ -470,15 +486,24 @@ async function captureLaneV1(request:Readonly<{root:string;lane:string;mode?:Sna
  const established=existsSync(directory)&&packed!==undefined&&packed.size!==0;
  let open=false;
  const beginMutation=()=>{if(!open){writeAtomic(manifestPath,JSON.stringify({version:1,open:true,entries:{}}));open=true;}};
+ const progressPath=join(base,request.lane+".progress.jsonl");
+ let resumed=false;
  if(!established){
   ports.signal?.throwIfAborted();beginMutation();
-  live=Object.create(null);
-  rmSync(directory,{recursive:true,force:true});
-  try{live=(await snapshotSeedV1(base,request.lane,directory,ports,limits))?.entries??live;}catch{
-   await removeSnapshotDirectory(directory,{recursive:true,force:true});
-   ports.signal?.throwIfAborted();
+  const taken=existsSync(directory)?progressReadV1(progressPath):undefined;
+  if(taken!==undefined){await snapshotVerifyTreeV1(directory,taken.entries,snapshotRemoveFileV1,ports.signal,taken.written);live=taken.entries;resumed=true;}
+  else{
+   live=Object.create(null);
+   rmSync(progressPath,{force:true});
+   rmSync(directory,{recursive:true,force:true});
+   try{live=(await snapshotSeedV1(base,request.lane,directory,ports,limits))?.entries??live;}catch{
+    await removeSnapshotDirectory(directory,{recursive:true,force:true});
+    ports.signal?.throwIfAborted();
+   }
   }
- }
+ }else rmSync(progressPath,{force:true});
+ const whole=!established&&(resumed||Object.keys(live!).length===0);
+ let toldAt=-Infinity;
  let adjustments:Map<string,string|null>|undefined;
  mkdirSync(directory,{recursive:true});snapshotThawLinksV1(directory,heavy,limits,path=>live===undefined?packed!.find(path)>=0:Object.hasOwn(live,path));
  let copied=0,removed=0,rounds=0,consistent=false,moved:string[]=[],lastMoved:readonly string[]=[],recheck:readonly string[]|undefined;
@@ -510,7 +535,10 @@ async function captureLaneV1(request:Readonly<{root:string;lane:string;mode?:Sna
   }
   ports.progress?.(mutations%128);
   if(todo.length)await profilePhaseV1("snapshot.capture.copy",async()=>{
-   let native=todo.length>=64&&!ports.afterCopy,hashed=0;
+   let native=todo.length>=64&&!ports.afterCopy,hashed=0,done=0;
+   const kept=whole&&round===1?Object.keys(entries).length-todo.filter(path=>Object.hasOwn(entries,path)).length:0;
+   const tell=()=>{if(whole&&round===1&&(done===todo.length||now()-toldAt>=limits.capture.waitReportSeconds*1000)){toldAt=now();ports.wait?.({reason:"rebuild",seconds:Math.round((toldAt-began)/1000),count:kept+done,total:kept+todo.length});}};
+   tell();
    for(let start=0;start<todo.length;start+=snapshotCopyMaximumV1){
     const paths=todo.slice(start,start+snapshotCopyMaximumV1);
     const results=native?await snapshotBatchCopyV1(root,directory,paths,limits.capture.fileRetries,ports.signal):undefined;
@@ -527,11 +555,13 @@ async function captureLaneV1(request:Readonly<{root:string;lane:string;mode?:Sna
       entries[path]=typeof result==="string"?[result,null]:result;
       if(typeof result!=="string")hashed++;
       copied++;
+      if(whole)appendFileSync(progressPath,JSON.stringify([path,...entries[path]!,String(lstatSync(join(directory,path),{bigint:true}).mtimeNs)])+"\n");
      }
      if(++mutations%128===0)await new Promise<void>(resolve=>setImmediate(resolve));
     }
     ports.signal?.throwIfAborted();
     ports.progress?.(paths.length);
+    done+=paths.length;tell();
    }
    if(hashed)profileMarkV1("snapshot.capture.native-copy-hashes",String(hashed));
   });
@@ -556,6 +586,7 @@ async function captureLaneV1(request:Readonly<{root:string;lane:string;mode?:Sna
  await profilePhaseV1("snapshot.links",()=> (ports.link??defaultLinkV1)(root,directory));
  ports.signal?.throwIfAborted();
  if(open)profilePhaseV1("snapshot.manifest.publish",()=>writeAtomic(manifestPath,JSON.stringify({version:1,open:false,entries:entriesOf()})));
+ rmSync(progressPath,{force:true});
  const {digest,files}=await profilePhaseV1("snapshot.manifest.digest",()=>snapshotSealedDigestV1(manifestPath,entriesOf,ports.signal));
  const graphDigest=snapshotGraphDigestV1(graphRowsOfEntriesV1(entriesOf())),receipt:SnapshotReceiptV1={version:1,digest,files,copied,removed,rounds,consistent,graphDigest,graphConsistent:consistent||snapshotGraphQuietV1(lastMoved),...consistent?{}:{moved:moved.slice(0,limits.capture.movedExamples)},seconds:Math.round((now()-began)/10)/100,liveRoot:root,snapshotRoot:directory,mode:request.mode??"root"};
  return Object.freeze(receipt);
@@ -714,7 +745,7 @@ async function snapshotPrepareRunV1(asked:SnapshotRunRequestV1,ports:SnapshotRun
  const build=fresh||environment[names.mode]==="on"||environment[names.mode]===undefined&&request.mode==="root"&&limits.defaultMode==="on";
  let cloning:{lane:string;files:number}|undefined;
  const admit=ports.admit??(async(files:number,signal?:AbortSignal)=>{const {waitForSnapshotLaneInodesV1}=await import("../🌡️host-capacity/💽️disk/🟦️.ts");await waitForSnapshotLaneInodesV1(captureEnvironment,files,{...signal===undefined?{}:{signal},workspace:request.root,write:notice});});
- const acquire=async(signal?:AbortSignal)=>(await import("./⏩️advance/🟦️.ts")).snapshotAcquireV1({root:request.root,lane:taken.lane,mode:request.mode,base,build},{...ports,environment:captureEnvironment,admit,wait:wait=>{ports.wait?.(wait);for(const language of languages)notice(snapshotTextV1(language,`wait.${wait.reason}` as "wait.base-queue"|"wait.base-readers"|"wait.file-churn",wait.reason==="file-churn"?{count:wait.count,seconds:wait.seconds,first:wait.first??"-"}:{count:wait.count,seconds:wait.seconds}));},...signal===undefined?{}:{signal},progress,base,...store===undefined?{}:{store},extraPaths:request.extraPaths??[],extraDirectories:request.extraDirectories,fresh,cloning:(lane,files,reason,donor)=>{
+ const acquire=async(signal?:AbortSignal)=>(await import("./⏩️advance/🟦️.ts")).snapshotAcquireV1({root:request.root,lane:taken.lane,mode:request.mode,base,build},{...ports,environment:captureEnvironment,admit,wait:wait=>{ports.wait?.(wait);for(const language of languages)notice(snapshotTextV1(language,`wait.${wait.reason}` as "wait.base-queue"|"wait.base-readers"|"wait.file-churn"|"wait.rebuild",wait.reason==="file-churn"?{count:wait.count,seconds:wait.seconds,first:wait.first??"-"}:wait.reason==="rebuild"?{count:wait.count,total:wait.total??wait.count,seconds:wait.seconds}:{count:wait.count,seconds:wait.seconds}));},...signal===undefined?{}:{signal},progress,base,...store===undefined?{}:{store},extraPaths:request.extraPaths??[],extraDirectories:request.extraDirectories,fresh,cloning:(lane,files,reason,donor)=>{
   cloning={lane,files};
   for(const language of languages)notice(snapshotTextV1(language,"capture.clone",{lane,files,reason:snapshotTextV1(language,`capture.clone.reason.${reason}`,reason==="donor"?{donor:donor??""}:{})}));
   ports.cloning?.(lane,files,reason,donor);

@@ -3,6 +3,7 @@ import {expect,test} from "bun:test";
 import {StagedActionHost,type StagedActionSource,type StagedActionLease} from "./session.ts";
 import type {StagedOwnedSnapshot,StagedOwnedSubscription} from "../../🛠️ShellHelpers/🪟️window-panes/📝️staged-args/🛡️intents/owned.ts";
 import lifecycle from "./lifecycle-cases.json" with {type:"json"};
+import { captureWindowMountV1, createWindowMountRegistryV1 } from "../⌨️window-scope/mount.ts";
 import {STAGED_FORM_STATUS_EXTENSION} from "@semio-tech/framework/manifest/staging";
 import fixture from "../../../../../../../../🔨️modules/🛂️manifest/🧮️arg-schema/📝️staging/commit-cases.json" with {type:"json"};
 const tick=async()=>{for(let index=0;index<16;index++)await Promise.resolve();};
@@ -45,6 +46,38 @@ test("cancel during execution aborts that exact native continuation and waits fo
   expect(signal?.aborted).toBe(true);expect(closed).toBe(false);expect(owner.closeCalls()).toBe(0);
   settle.resolve();await closing;expect(await opened).toBe("cancelled");expect(owner.closeCalls()).toBe(1);
  }finally{settle.resolve();await host.close();await opened;}
+});
+
+test("retiring the source window aborts an executing continuation before its lease is released", async () => {
+  const host = new StagedActionHost<StagedActionLease>();
+  const mounts = createWindowMountRegistryV1();
+  mounts.reconcile(new Set([fixture.token.window]));
+  const current = captureWindowMountV1(() => mounts.current, fixture.token.window);
+  const settle = deferred();
+  let signal: AbortSignal | undefined;
+  const owner = fixtureSource("en", true, fixture.commitArgs, async (_args, _revision, original) => {
+    signal = original;
+    await settle.promise;
+    if (original.aborted) throw original.reason;
+  });
+  const opened = host.open({ ...owner.source, current, subscribe: mounts.subscribe }, fixture.draft);
+  try {
+    await tick();
+    expect(owner.publish(host)).toBe(true);
+    await tick();
+    expect(host.snapshot()?.executing).toBe(true);
+    mounts.reconcile(new Set());
+    mounts.reconcile(new Set([fixture.token.window]));
+    expect(signal?.aborted).toBe(true);
+    expect(owner.closeCalls()).toBe(0);
+    settle.resolve();
+    expect(await opened).toBe("cancelled");
+    expect(owner.closeCalls()).toBe(1);
+  } finally {
+    settle.resolve();
+    await host.close();
+    await opened;
+  }
 });
 for(const row of fixture.cases.filter(row=>!row.allowed||!row.ready))test("native status cannot execute "+JSON.stringify({ready:row.ready,commitArgs:row.commitArgs}),async()=>{
  const host=new StagedActionHost<StagedActionLease>();let executed=0;

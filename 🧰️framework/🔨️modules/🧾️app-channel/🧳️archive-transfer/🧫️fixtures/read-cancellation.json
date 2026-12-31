@@ -1,0 +1,51 @@
+[
+  {
+    "at": "before",
+    "sends": 0,
+    "progress": []
+  },
+  {
+    "at": "initial-progress",
+    "sends": 0,
+    "progress": [
+      {
+        "completed": 0,
+        "total": null
+      }
+    ]
+  },
+  {
+    "at": "pending",
+    "sends": 1,
+    "progress": [
+      {
+        "completed": 0,
+        "total": null
+      }
+    ]
+  },
+  {
+    "at": "reply-delivery",
+    "sends": 1,
+    "progress": [
+      {
+        "completed": 0,
+        "total": null
+      }
+    ]
+  },
+  {
+    "at": "final-progress",
+    "sends": 1,
+    "progress": [
+      {
+        "completed": 0,
+        "total": null
+      },
+      {
+        "completed": 3,
+        "total": 3
+      }
+    ]
+  }
+]

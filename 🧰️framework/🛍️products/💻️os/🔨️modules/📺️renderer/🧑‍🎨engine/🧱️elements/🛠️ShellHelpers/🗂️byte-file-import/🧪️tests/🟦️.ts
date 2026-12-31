@@ -54,6 +54,53 @@ test("a cancelled import leaves nothing pinned", async () => {
   assert.deepEqual(await store.holders(), []);
 });
 
+test("stages one source only when its flat content matches the completed reader claim", async () => {
+  const store = browserBlobStore({ factory: new IndexedDbDouble().factory });
+  const control = { signal: new AbortController().signal, progress: () => undefined };
+  const transaction = createByteFileStagingV1(store);
+  const bytes = model(handoff.verifiedSourceBytes);
+  const source = new Blob([bytes]);
+  const contentBlake3 = Buffer.from(blake3(bytes)).toString("hex");
+  await assert.rejects(transaction.keepVerified(source, { byteSize: bytes.length + 1, contentBlake3 }, control), /byte-file.content-claim/);
+  const corrupted = bytes.slice();
+  corrupted[corrupted.length - 1] ^= 1;
+  let stagedBeforeRefusal = 0;
+  await assert.rejects(transaction.keepVerified(new Blob([corrupted]), { byteSize: bytes.length, contentBlake3 }, {
+    ...control, progress: bytes => { stagedBeforeRefusal = bytes; },
+  }), /byte-file.content-claim/);
+  assert.ok(stagedBeforeRefusal > 0 && stagedBeforeRefusal < bytes.length);
+  assert.deepEqual(await store.holders(), []);
+  const url = await transaction.keepVerified(source, { byteSize: bytes.length, contentBlake3 }, control);
+  const reference = parseByteFileUrl(url)!;
+  assert.equal(reference.byteSize, source.size);
+  assert.notEqual(reference.root, contentBlake3);
+  assert.equal((await store.holders()).length, 1);
+  const handedOff = transaction.submit(url)!;
+  await transaction.release();
+  assert.equal((await store.holders()).length, 1);
+  await handedOff.release();
+  assert.deepEqual(await store.holders(), []);
+});
+
+test("a refused source remains eligible for exact holder retirement after a transient cleanup failure", async () => {
+  const store = browserBlobStore({ factory: new IndexedDbDouble().factory });
+  let failures = 1;
+  const transaction = createByteFileStagingV1({
+    pin: store.pin,
+    acknowledge: async holder => {
+      if (failures-- > 0) return { released: 0, retained: 1 };
+      return store.acknowledge(holder);
+    },
+  });
+  const bytes = model(handoff.verifiedSourceBytes);
+  const control = { signal: new AbortController().signal, progress: () => undefined };
+  await assert.rejects(transaction.keepVerified(new Blob([bytes]), { byteSize: bytes.length, contentBlake3: "0".repeat(64) }, control),
+    /byte-file.content-claim/);
+  assert.equal((await store.holders()).length, 1);
+  await transaction.release();
+  assert.deepEqual(await store.holders(), []);
+});
+
 test("releases undelivered and duplicate file holders without freeing a handed-off URL", async () => {
   const store = browserBlobStore({ factory: new IndexedDbDouble().factory });
   const control = { signal: new AbortController().signal, progress: () => undefined };
@@ -144,4 +191,40 @@ test("a catalog hands off all its selected meshes and only the attached save can
   await retireSavedByteFilesV1(owner, async () => hashes, () => true);
   assert.deepEqual(await store.holders(), ["browser:catalog"]);
   for (const hash of hashes) assert.ok((await store.get(hash))?.pinned);
+});
+
+test("closing a picker drains an in-flight root write and rejects late publication", async () => {
+  const local = browserBlobStore({ factory: new IndexedDbDouble().factory, budget: 0 });
+  const queued = Promise.withResolvers<void>();
+  const finish = Promise.withResolvers<void>();
+  let writes = 0;
+  const store = {
+    ...local,
+    async pin(...args: Parameters<typeof local.pin>) {
+      const result = await local.pin(...args);
+      if (++writes === 2) {
+        queued.resolve();
+        await finish.promise;
+      }
+      return result;
+    },
+  };
+  const transaction = createByteFileStagingV1(store);
+  const control = { signal: new AbortController().signal, progress: () => undefined };
+  const bytes = model(handoff.interruptedBytes);
+  const leafHashes = [blake3(bytes.subarray(0, 65536)), blake3(bytes.subarray(65536))];
+  const root = Buffer.from(blake3(Buffer.concat(leafHashes))).toString("hex");
+  const pending = transaction.keep(new Blob([bytes]), control);
+  void pending.catch(() => undefined);
+  await queued.promise;
+  assert.ok((await local.get(root))?.pinned);
+  const closing = transaction.release();
+  finish.resolve();
+  await closing;
+  await assert.rejects(pending, { name: "AbortError" });
+  assert.deepEqual(await local.holders(), []);
+  assert.equal((await local.get(root))?.pinned ?? false, false);
+  await assert.rejects(transaction.keep(new Blob([bytes]), control), { name: "AbortError" });
+  await transaction.release();
+  assert.equal(writes, 2);
 });

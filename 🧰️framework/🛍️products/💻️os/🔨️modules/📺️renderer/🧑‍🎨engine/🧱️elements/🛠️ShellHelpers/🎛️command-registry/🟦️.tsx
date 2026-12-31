@@ -79,7 +79,6 @@ import {
 } from "../🏷️labels/🟦️.tsx";
 import { localizedLabelTextV1 } from "../../🏛️ShellHost/📣️replay-refusal/🟦️.ts";
 import { FRAMEWORK_SETTINGS_DEFAULT_APPS_TAB_ID, FRAMEWORK_SETTINGS_PANEL_ID } from "../../📌️ChromePanels/🆔️panel-ids/🟦️.ts";
-import { FRAMEWORK_CATEGORY_TOOL_ID } from "../🔩️plumbing/🟦️.ts";
 import { NEW_DOCUMENT_COMMAND_V1 } from "../../🏛️ShellHost/🆕️new-document/🟦️.ts";
 import { LOCAL_DOCUMENT_COMMANDS_V1 } from "../../🏛️ShellHost/🗂️local-documents/🟦️.ts";
 import { staticSiteV1 } from "../🧊️static-site/🟦️.ts";
@@ -669,8 +668,8 @@ function buildToolTree(tool: ResolvedToolDefinition, measures: readonly WindowMe
  * reads those fresh off the ref at render time instead.
  */
 export function buildToolTabs(tools: readonly ResolvedToolDefinition[], toolMeasuresByToolIdRef: React.RefObject<Readonly<Record<string, readonly WindowMeasure[]>>>, onAction: (action: ActionDescriptor) => unknown): PanelTabNode[] {
-  return tools.map((tool) =>
-    singleTreeLeaf({
+  return tools.map((tool) => ({
+    ...singleTreeLeaf({
       id: `tool.${tool.id}`,
       icon: shellTabIcon(tool.iconId),
       name: tool.label,
@@ -682,7 +681,8 @@ export function buildToolTabs(tools: readonly ResolvedToolDefinition[], toolMeas
         },
       },
     }),
-  );
+    explicitSelection: true,
+  }));
 }
 
 /** 🛠️ Which of the two halves of the one tool state changed since the last reconciliation, and therefore what the shell owes the other half (see {@link reconcileToolTabSelection}). */
@@ -752,26 +752,14 @@ export function toolPanelTreeContentRevision<TStaged>(
 }
 
 /**
- * 🛠️ One press that opens the Tool category must land on a tool leaf (remembered, else the first
- * declared tool). `progressPanelTabSelection` does not auto-descend a branch with no memory; the
- * closed-panel open path used to swallow that press entirely, so Fill never became the selected leaf.
- */
-export function toolCategoryOpenPath(path: readonly string[], memory: Readonly<Record<string, string>>, toolTabIds: readonly string[]): readonly string[] {
-  if (path.length !== 1 || path[0] !== FRAMEWORK_CATEGORY_TOOL_ID || toolTabIds.length === 0) return path;
-  const remembered = memory[FRAMEWORK_CATEGORY_TOOL_ID];
-  const child = remembered && toolTabIds.includes(remembered) ? remembered : toolTabIds[0]!;
-  return [...path, child];
-}
-
-/**
  * 🛠️ A re-press of a selected `tool.<id>` leaf while that tool is inactive must arm it, not collapse
  * the leaf. `progressPanelTabSelection` treats the press as an active-segment re-press and walks up;
  * the host keeps the previous path and returns the tool id that `setActiveTool` must receive.
  */
 export function toolLeafInactiveRepress(previousPath: readonly string[], nextPath: readonly string[], activeToolId: string | null): { readonly path: readonly string[]; readonly toolId: string } | null {
   const previousToolId = toolIdFromPanelTabId(previousPath[previousPath.length - 1]);
-  const nextToolId = toolIdFromPanelTabId(nextPath[nextPath.length - 1]);
-  if (!previousToolId || nextToolId || (activeToolId ?? null) === previousToolId) return null;
+  if (!previousToolId || activeToolId === previousToolId || nextPath.length !== previousPath.length - 1
+      || !nextPath.every((id, index) => id === previousPath[index])) return null;
   return { path: previousPath, toolId: previousToolId };
 }
 //#endregion 🛠️ToolRegistry

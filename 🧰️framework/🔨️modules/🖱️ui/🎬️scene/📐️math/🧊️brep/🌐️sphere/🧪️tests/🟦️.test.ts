@@ -3,7 +3,7 @@ import { SphereGeometry, Vector3 } from "three";
 import { recognizeSphere } from "../🟦️.ts";
 import sphere from "../../../../../../🧊️3d/📐️brep/📸️representation/🕸️topology/🧬️schema/solid-exchange/unit-sphere.json";
 import cube from "../../../../../../🧊️3d/📐️brep/📸️representation/🕸️topology/🧬️schema/solid-exchange/unit-cube.json";
-import type { SolidTopology } from "../../../../../../🧊️3d/📐️brep/📸️representation/🕸️topology/🧬️schema/solid-exchange/topology.cjs";
+import type { SolidTopology } from "../../../../../../🧊️3d/📐️brep/📸️representation/🕸️topology/🧬️schema/solid-exchange/topology.mjs";
 
 test("certifies the canonical complete sphere against independent Three geometry", () => {
   const result = recognizeSphere(sphere as unknown as SolidTopology)!;

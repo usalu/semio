@@ -1,0 +1,15 @@
+{
+  "mutation": "changeObstacle",
+  "containerId": "c",
+  "obstacleId": "bracket",
+  "replacement": {
+    "id": "bracket",
+    "x": 400.0,
+    "y": 0.0,
+    "z": 0.0,
+    "width": 20.0,
+    "depth": 50.0,
+    "height": 300.0
+  },
+  "before": "o"
+}

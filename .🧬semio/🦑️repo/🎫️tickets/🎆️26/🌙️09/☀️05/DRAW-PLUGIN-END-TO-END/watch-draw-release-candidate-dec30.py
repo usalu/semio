@@ -8,10 +8,11 @@ import os
 from pathlib import Path
 import re
 import subprocess
+from tempfile import TemporaryDirectory
 import time
 
-DESCRIBE = "20261229T171758936Z-54141-8mzj14"
-FRONTEND = "20261229T165236508Z-93370-7llnjn"
+DESCRIBE = "20261230T152647370Z-22484-8gl5yg"
+FRONTEND = "20261230T152647381Z-22483-wus7xc"
 PRODUCERS = (
     (DESCRIBE, "repo capacity run --memory=1280 -- repo ./📜️script.ts dev browser-describe draw"),
     (FRONTEND, "repo capacity run --memory=1152 -- repo ./📜️script.ts dev browser-build draw release"),
@@ -33,10 +34,27 @@ def producer_ready(record: dict, run_id: str, expected_command: str) -> bool:
 
 
 def producer_record(run_id: str) -> dict:
-    response = subprocess.run(
-        ["repo", "run-record", "show", run_id, "--json"],
-        check=True, capture_output=True, encoding="utf-8", timeout=15,
-    )
+    if not re.fullmatch(r"[0-9]{8}T[0-9]{9}Z-[0-9]+-[a-z0-9]+", run_id):
+        raise ValueError(f"Invalid managed run ID: {run_id}")
+    try:
+        response = subprocess.run(
+            ["repo", "run-record", "show", run_id, "--json"],
+            check=True, capture_output=True, encoding="utf-8", timeout=15,
+        )
+    except (subprocess.TimeoutExpired, subprocess.CalledProcessError) as error:
+        local = Path.cwd() / ".cache" / "f" / "runs" / run_id / "run.json"
+        if not local.is_file() or local.is_symlink():
+            raise
+        try:
+            record = json.loads(local.read_bytes())
+        except (OSError, ValueError):
+            raise error from None
+        if (not isinstance(record, dict) or record.get("version") != 1
+                or record.get("id") != run_id or not isinstance(record.get("command"), str)
+                or not isinstance(record.get("state"), str)
+                or (record["state"] == "finished" and type(record.get("exitCode")) is not int)):
+            raise
+        return record
     return json.loads(response.stdout)
 
 
@@ -49,18 +67,23 @@ def stage(workspace: Path, candidate: Path) -> None:
     if candidate.exists() or candidate.is_symlink():
         raise ValueError(f"Candidate path already exists: {candidate}")
     print(f"Staging Draw release in {candidate}", flush=True)
-    subprocess.run(
-        ["repo", "./📜️script.ts", "dev", "browser-pack", "draw", str(vite), str(candidate)],
-        cwd=workspace, env={**os.environ, "SEMIO_RELEASE_KIND": "release"}, check=True,
-    )
-    subprocess.run(
-        [
-            "repo", "tools", "exec", "--light", "python", "--", "-B",
-            str(TICKET / "verify-pages-inventory-dec28.py"), str(candidate),
-            "--release", "--workspace", str(workspace), "--draw-core", str(core), "--vite-dist", str(vite),
-        ],
-        cwd=workspace, check=True,
-    )
+    with TemporaryDirectory(prefix="r-", dir=candidate.parent) as temporary:
+        staged = Path(temporary) / "out"
+        subprocess.run(
+            ["repo", "./📜️script.ts", "dev", "browser-pack", "draw", str(vite), str(staged)],
+            cwd=workspace, env={**os.environ, "SEMIO_RELEASE_KIND": "release"}, check=True,
+        )
+        subprocess.run(
+            [
+                "repo", "tools", "exec", "--light", "python", "--", "-B",
+                str(TICKET / "verify-pages-inventory-dec28.py"), str(staged),
+                "--release", "--workspace", str(workspace), "--draw-core", str(core), "--vite-dist", str(vite),
+            ],
+            cwd=workspace, check=True,
+        )
+        if candidate.exists() or candidate.is_symlink():
+            raise ValueError(f"Candidate path already exists: {candidate}")
+        staged.rename(candidate)
     print(f"Verified Draw release candidate ready for browser acceptance: {candidate}", flush=True)
 
 

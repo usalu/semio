@@ -1,0 +1,36 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/nest/nest2d/1/any/mutation/begin-linear-result/schema.json",
+  "title": "BeginLinearResult",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "runId",
+    "source",
+    "placements",
+    "unplaced"
+  ],
+  "properties": {
+    "runId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "source": {
+      "type": "string",
+      "minLength": 1
+    },
+    "placements": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 4294967295
+    },
+    "unplaced": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 4294967295
+    }
+  },
+  "x-semio-inverse-rows": {
+    "fixed": 1
+  }
+}

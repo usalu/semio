@@ -156,6 +156,157 @@
       },
       "expectedArchive": true,
       "expectedReads": 1
+    },
+    {
+      "name": "Cancelled Before Read",
+      "identities": [
+        {
+          "app_instance_id": 7,
+          "parent_document_id": "forms-a"
+        },
+        {
+          "app_instance_id": 7,
+          "parent_document_id": "forms-a"
+        }
+      ],
+      "cancel": "before-read",
+      "expectedArchive": false,
+      "expectedReads": 0
+    },
+    {
+      "name": "Cancelled During Read",
+      "identities": [
+        {
+          "app_instance_id": 7,
+          "parent_document_id": "forms-a"
+        },
+        {
+          "app_instance_id": 7,
+          "parent_document_id": "forms-a"
+        }
+      ],
+      "cancel": "during-read",
+      "expectedArchive": false,
+      "expectedReads": 1
+    },
+    {
+      "name": "Current Owner Receives a Read Fault",
+      "identities": [
+        {
+          "app_instance_id": 7,
+          "parent_document_id": "forms-a"
+        },
+        {
+          "app_instance_id": 7,
+          "parent_document_id": "forms-a"
+        }
+      ],
+      "expectedArchive": false,
+      "expectedReads": 1,
+      "fault": true,
+      "expectedFault": true
+    },
+    {
+      "name": "Changed Native Identity Discards a Read Fault",
+      "identities": [
+        {
+          "app_instance_id": 7,
+          "parent_document_id": "forms-a"
+        },
+        {
+          "app_instance_id": 7,
+          "parent_document_id": "forms-b"
+        }
+      ],
+      "expectedArchive": false,
+      "expectedReads": 1,
+      "fault": true
+    },
+    {
+      "name": "Retired Session Discards a Read Fault",
+      "identities": [
+        {
+          "app_instance_id": 7,
+          "parent_document_id": "forms-a"
+        },
+        {
+          "app_instance_id": 7,
+          "parent_document_id": "forms-a"
+        }
+      ],
+      "expectedArchive": false,
+      "expectedReads": 1,
+      "fault": true,
+      "replaceDuringRead": true
+    },
+    {
+      "name": "Cancelled Owner Discards a Read Fault",
+      "identities": [
+        {
+          "app_instance_id": 7,
+          "parent_document_id": "forms-a"
+        },
+        {
+          "app_instance_id": 7,
+          "parent_document_id": "forms-a"
+        }
+      ],
+      "expectedArchive": false,
+      "expectedReads": 1,
+      "fault": true,
+      "cancel": "during-read"
+    },
+    {
+      "name": "Unwritable Owner Requires an Explicit Close Proof",
+      "identities": [
+        {
+          "app_instance_id": 7,
+          "parent_document_id": "forms-a"
+        },
+        {
+          "app_instance_id": 7,
+          "parent_document_id": "forms-a"
+        }
+      ],
+      "readOnly": true,
+      "allowReadOnly": false,
+      "expectedArchive": false,
+      "expectedReads": 0
+    },
+    {
+      "name": "Close Proof Can Measure an Unwritable Owner",
+      "identities": [
+        {
+          "app_instance_id": 7,
+          "parent_document_id": "forms-a"
+        },
+        {
+          "app_instance_id": 7,
+          "parent_document_id": "forms-a"
+        }
+      ],
+      "readOnly": true,
+      "allowReadOnly": true,
+      "expectedArchive": true,
+      "expectedReads": 1
+    },
+    {
+      "name": "Close Proof Still Discards a Cancelled Read",
+      "identities": [
+        {
+          "app_instance_id": 7,
+          "parent_document_id": "forms-a"
+        },
+        {
+          "app_instance_id": 7,
+          "parent_document_id": "forms-a"
+        }
+      ],
+      "readOnly": true,
+      "allowReadOnly": true,
+      "expectedArchive": false,
+      "expectedReads": 1,
+      "cancel": "during-read"
     }
   ]
 }

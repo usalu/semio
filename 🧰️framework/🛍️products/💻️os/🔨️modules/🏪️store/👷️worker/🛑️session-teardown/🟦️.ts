@@ -1,3 +1,4 @@
+import { cancelLocalMutationIngress } from "../♻️artifact-lifecycle/📨️mutation-ingress.ts";
 import { retireAtomicHubDocument } from "../📦️atomic-hub-group/🟦️.ts";
 import { retireLocalAtomicDocumentFrames } from "../🧩️atomic-document-relay/🟦️.ts";
 import type { ArtifactBootstrapWorkerEvent, BackboneWorkerRequest, BackboneWorkerResponse } from "../../../../🟦️";
@@ -116,6 +117,7 @@ export function closeArtifactRuntime(runtimeKey: string): void {
   const state = artifacts.get(runtimeKey);
   if (!state) return;
   state.closed = true;
+  cancelLocalMutationIngress(state);
   retireLocalAtomicDocumentFrames(state);
   retireAtomicHubDocument(state);
   state.browserActorViewState = null;

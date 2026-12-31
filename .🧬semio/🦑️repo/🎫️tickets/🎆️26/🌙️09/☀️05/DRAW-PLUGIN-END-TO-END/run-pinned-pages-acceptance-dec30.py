@@ -14,7 +14,7 @@ from threading import Thread
 import time
 
 TICKET = Path(__file__).resolve().parent
-STAGE = "20261230T055000723Z-89415-pekbf2"
+STAGE = "20261230T152658052Z-23011-9jqxfg"
 CANDIDATE = TICKET / "🗑️generated" / "r0548"
 BASELINE = Path.home() / "Documents" / "draw.semio-tech.com"
 BASELINE_PIN = (
@@ -81,10 +81,14 @@ def visible_pane_command(origin: str, candidate: Path, output: Path, pin: tuple[
     return raster_journey_command("draw-visible-pane-raster-journey-dec30.mjs", origin, candidate, output, pin)
 
 
-def journey_command(origin: str, output: Path, pin: tuple[str, str], journey: str) -> list[str]:
+def raster_handoff_command(origin: str, candidate: Path, output: Path, pin: tuple[str, str]) -> list[str]:
+    return raster_journey_command("draw-raster-handoff-journey-dec30.mjs", origin, candidate, output, pin)
+
+
+def journey_command(origin: str, output: Path, pin: tuple[str, str], journey: str, *, locale: str = "en") -> list[str]:
     return [
         "repo", "capacity", "run", "--memory=1280", "--", "repo", "tools", "exec", "--light", "node", "--",
-        "✏️s/🔌️plugins/🖍️draw/🧪️tests/🌐️browser/🧭️journeys.mjs", "--serve", origin, "--locale", "en", "--output", str(output),
+        "✏️s/🔌️plugins/🖍️draw/🧪️tests/🌐️browser/🧭️journeys.mjs", "--serve", origin, "--locale", locale, "--output", str(output),
         "--journey", journey, "--release-version", pin[0], "--manifest-sha256", pin[1], "--blank-start",
     ]
 
@@ -133,8 +137,15 @@ def accept(workspace: Path) -> None:
             detail_command(origin, CANDIDATE, output / "zoom", pin),
             detail_command(origin, CANDIDATE, output / "display-scale", pin, display_scale_only=True),
             visible_pane_command(origin, CANDIDATE, output / "visible-pane", pin),
+            raster_handoff_command(origin, CANDIDATE, output / "raster-handoff", pin),
             journey_command(origin, output / "handover", pin, "tabHandover"),
             journey_command(origin, output / "touch", pin, "mobileTouch"),
+            *(journey_command(origin, output / ("gradient-" + locale), pin, "gradientHandles", locale=locale)
+              for locale in ("en", "de")),
+            *(journey_command(origin, output / ("keyboard-" + locale), pin, "keyboardShapeModifiers", locale=locale)
+              for locale in ("en", "de")),
+            *(journey_command(origin, output / ("clipboard-" + locale), pin, "clipboardSource", locale=locale)
+              for locale in ("en", "de")),
         ]:
             subprocess.run(command, cwd=workspace, env=env, check=True)
     baseline_pin = preview_pin(BASELINE, BASELINE_PIN)
@@ -158,7 +169,14 @@ def main() -> None:
     if args.watch_stage:
         print(f"Waiting for the verified Draw candidate from {STAGE}", flush=True)
     while True:
-        receipt = producer.producer_record(STAGE)
+        try:
+            receipt = producer.producer_record(STAGE)
+        except (subprocess.TimeoutExpired, subprocess.CalledProcessError):
+            if not args.watch_stage:
+                raise
+            print(f"Waiting to observe Draw run {STAGE} after a receipt read failed", flush=True)
+            time.sleep(30)
+            continue
         if receipt.get("id") != STAGE or "watch-draw-release-candidate-dec30.py" not in receipt.get("command", ""):
             raise ValueError("Unexpected Draw stage receipt")
         if receipt.get("state") == "finished" and receipt.get("exitCode") == 0:

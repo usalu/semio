@@ -256,7 +256,7 @@ export function ComparePage(props: { readonly view: PaneView }): ReactElement {
       {view.opened ? addressProblems(address.params, "compare").map((problem) => <Notice key={problem.en} kind="info" compact title={problem[language]} />) : null}
       {loading.busy ? <ProgressNotice label={t("state.loadingAssets")} done={loading.done} total={loading.total} cancelLabel={t("action.cancel")} onCancel={loading.cancel} /> : null}
       {loading.cancelled ? <Notice kind="info" compact title={t("state.cancelled.title")} actions={<Button onClick={loading.retry} icon="rotate-cw">{t("action.retry")}</Button>}>{t("state.cancelled.body")}</Notice> : null}
-      {view.opened ? <SeasonPanel wide /> : null}
+      {view.opened ? <SeasonPanel wide dense /> : null}
       {body}
     </PageFrame>
   );

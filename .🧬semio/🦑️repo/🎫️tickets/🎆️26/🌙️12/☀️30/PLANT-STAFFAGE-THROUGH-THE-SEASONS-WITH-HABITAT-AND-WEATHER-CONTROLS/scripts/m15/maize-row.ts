@@ -10,6 +10,7 @@ import type { Season } from "../../../../../../../../../🎓️teaching/🏛️a
 import { add, census, cross, dot, look, mul, part, rad, readPlant, rnd, SCALES, stage, sub, sway, tint, turn, unit, world, UP, DOWN, writeSeason, type Scale, type Vec } from "../kit/🟦️.ts";
 import { arc, blade, egg, join, shellOf, solid, tube, type Shell } from "./lib.ts";
 import { classes } from "../f10/lib.ts";
+import { skin } from "../r6/lib.ts";
 
 const plant = readPlant("maize-row", { wood: ["maize-stalk"], foliage: ["maize-leaf"] });
 const PLANTS = [1, 2, 3, 4, 5, 6] as const;
@@ -40,7 +41,9 @@ function strap(base: Vec, out: Vec, liftDeg: number, length: number, half: numbe
     const t = i / sections;
     return half * Math.max(0.06, round ? Math.sin(Math.PI * Math.min(1, 0.2 + 0.8 * t)) ** 0.6 : Math.min(1, 0.55 + 1.6 * t) * Math.min(1, 2.6 * (1 - t) ** 0.8));
   });
-  return blade(spine, widths, UP, Math.max(0.0015, feat(s) * 0.1), 0.25);
+  const roll = 0.55 + 0.6 * rnd(`maize-strap/${Math.round(length * 1e4)}/${Math.round(liftDeg * 10)}`);
+  const side = cross(UP, out);
+  return blade(spine, widths, unit(add(mul(UP, Math.cos(roll)), mul(side, (side[2] > 0 ? 1 : -1) * Math.sin(roll)))), Math.max(0.0015, feat(s) * 0.1), 0.25);
 }
 
 /** 🌱️ A seedling 20 cm high: a short sheath, the first round-tipped leaf and two to three narrow leaves unrolling from the whorl, all in one plane. */
@@ -73,9 +76,9 @@ function funnel(n: number, s: Scale): Shell {
   for (let k = 0; k < count; k++) {
     const t = k / (count - 1);
     const key = `maize-funnel/${n}/${k}`;
-    const out = turn(mul(a, k % 2 === 0 ? 1 : -1), UP, 0.25 * sway(`${key}/yaw`));
+    const out = turn(mul(a, k % 2 === 0 ? 1 : -1), UP, 0.8 * sway(`${key}/yaw`));
     const length = (0.3 + 0.36 * Math.sin(Math.PI * (0.25 + 0.6 * t))) * (0.93 + 0.14 * rnd(key));
-    shells.push(strap(at(0.04 + 0.2 * t), out, 48 + 36 * t + 6 * sway(`${key}/lift`), length, 0.024 * wide * (0.75 + 0.35 * Math.sin(Math.PI * (0.2 + 0.6 * t))), 0.62 - 0.3 * t, s, s === 50 ? 7 : 5));
+    shells.push(strap(at(0.04 + 0.2 * t), out, 44 + 38 * t + 10 * sway(`${key}/lift`), length, 0.032 * wide * (0.75 + 0.35 * Math.sin(Math.PI * (0.2 + 0.6 * t))), 0.62 - 0.3 * t, s, s === 50 ? 7 : 5));
   }
   return join(...shells);
 }
@@ -114,7 +117,7 @@ function litter(s: Scale): VolumeSolid[] {
   const count = s === 50 ? 22 : s === 100 ? 14 : s === 200 ? 8 : 4;
   return Array.from({ length: count }, (_, i) => {
     const key = `maize-litter/${s}/${i}`;
-    const x = -0.62 + (1.24 * (i + 0.5)) / count + 0.03 * sway(`${key}/x`);
+    const x = -0.52 + (1.04 * (i + 0.5)) / count + 0.03 * sway(`${key}/x`);
     const z = 0.1 * sway(`${key}/z`);
     const yaw = rnd(`${key}/yaw`) * Math.PI;
     const lay: Vec = [Math.cos(yaw), 0, Math.sin(yaw)];
@@ -174,7 +177,10 @@ function broken(s: Scale): VolumeSolid[] {
 }
 
 /** ❄️ A snow blanket over the ridge. */
-const blanket = (): VolumeSolid[] => [{ id: "snow-ridge", bone: "ridge", material: "season-snow", role: "body", tone: 0.96, kind: "extrude", profile: [[-0.235, 0], [-0.17, 0.075], [-0.09, 0.128], [0, 0.142], [0.09, 0.128], [0.17, 0.075], [0.235, 0]], plane: "xy", from: -0.7, to: 0.7 }];
+const blanket = (): VolumeSolid[] => {
+  const across = [[-0.235, 0], [-0.17, 0.075], [-0.09, 0.128], [0, 0.142], [0.09, 0.128], [0.17, 0.075], [0.235, 0]] as const;
+  return [skin(plant.frames as never, { id: "snow-ridge", bone: "ridge", material: "season-snow", tone: 0.96 }, Array.from({ length: 15 }, (_, i) => { const x = -0.73 + (1.46 * i) / 14; const end = Math.min(1, 0.1 + (0.73 - Math.abs(x)) / 0.16); return across.map(([z, y], k): Vec => [x, y * end * (1 + 0.05 * sway(`maize/snow/${i}/${k}`)), z * (0.6 + 0.4 * end)]); })).solid as VolumeSolid];
+};
 
 const whole = (id: string, make: (n: number, s: Scale) => Shell, dress: { material: string; tone: number }, s: Scale, flags = {}): VolumeSolid[] => per((n) => solid(plant, `stalk-${n}-lo`, `${id}-${n}`, make(n, s), dress, flags));
 

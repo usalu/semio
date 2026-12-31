@@ -1,0 +1,147 @@
+{
+  "version": 1,
+  "start": 40,
+  "cases": [
+    {
+      "name": "ordered",
+      "ids": [
+        40,
+        41,
+        42,
+        43
+      ],
+      "expected": [
+        40,
+        41,
+        42,
+        43
+      ]
+    },
+    {
+      "name": "shuffled",
+      "ids": [
+        42,
+        40,
+        43,
+        41
+      ],
+      "expected": [
+        40,
+        41,
+        42,
+        43
+      ]
+    },
+    {
+      "name": "disconnected",
+      "ids": [
+        40,
+        41,
+        43
+      ],
+      "refusal": "gap"
+    },
+    {
+      "name": "duplicate",
+      "ids": [
+        40,
+        41,
+        42,
+        43,
+        41
+      ],
+      "refusal": "duplicate"
+    },
+    {
+      "name": "branched",
+      "ids": [
+        40,
+        41,
+        42,
+        43,
+        900
+      ],
+      "extra": [
+        {
+          "id": 900,
+          "start": [
+            8,
+            0,
+            0
+          ],
+          "end": [
+            8,
+            -3,
+            0
+          ]
+        }
+      ],
+      "refusal": "branch"
+    },
+    {
+      "name": "bow-tie",
+      "start": 1,
+      "ids": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "extra": [
+        {
+          "id": 1,
+          "start": [
+            0,
+            0,
+            0
+          ],
+          "end": [
+            2,
+            2,
+            0
+          ]
+        },
+        {
+          "id": 2,
+          "start": [
+            2,
+            2,
+            0
+          ],
+          "end": [
+            0,
+            2,
+            0
+          ]
+        },
+        {
+          "id": 3,
+          "start": [
+            0,
+            2,
+            0
+          ],
+          "end": [
+            2,
+            0,
+            0
+          ]
+        },
+        {
+          "id": 4,
+          "start": [
+            2,
+            0,
+            0
+          ],
+          "end": [
+            0,
+            0,
+            0
+          ]
+        }
+      ],
+      "refusal": "crossing"
+    }
+  ]
+}

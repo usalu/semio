@@ -1,0 +1,1 @@
+[{"name":"guest hover","hover":true,"expected":["canvasPointerMove","canvasPointerLeave","canvasPointerMove"]},{"name":"local hover","hover":false,"expected":[]}]

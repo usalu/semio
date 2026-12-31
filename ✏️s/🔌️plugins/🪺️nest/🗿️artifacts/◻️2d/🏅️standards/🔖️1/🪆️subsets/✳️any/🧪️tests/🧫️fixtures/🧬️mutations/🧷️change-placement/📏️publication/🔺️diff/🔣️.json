@@ -1,0 +1,42 @@
+{
+  "rules": null,
+  "parts": {
+    "removed": [],
+    "inserted": [],
+    "moved": [],
+    "modified": []
+  },
+  "stock": {
+    "removed": [],
+    "inserted": [],
+    "moved": [],
+    "modified": []
+  },
+  "placements": {
+    "removed": [],
+    "inserted": [],
+    "moved": [],
+    "modified": [
+      {
+        "id": "a#0",
+        "patch": {
+          "stockId": null,
+          "stockCopy": null,
+          "pose": {
+            "x": 3,
+            "y": 0,
+            "angle": 0,
+            "mirrored": false
+          },
+          "pinned": null
+        }
+      }
+    ]
+  },
+  "waitingReservations": {
+    "removed": [],
+    "inserted": [],
+    "moved": [],
+    "modified": []
+  }
+}

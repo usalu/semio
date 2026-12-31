@@ -7,6 +7,15 @@ use semio_s_artifact_remodel_remodeling_mesh_export::editor::remodeling::mesh_fi
 use semio_s_artifact_remodel_remodeling_editor_kit::editor::remodeling::params::{presets, ParamControl, ParamGroup, PARAM_GROUPS};
 
 //#region 🔖️Manifest
+
+fn photo_drop_args() -> Vec<ActionArgDef> {
+    let maximum = ((super::artifact_editor::REMODELING_IMPORT_MAXIMUM_BYTES - 128) / 4 * 3) as u32;
+    let mut args = ActionArgDef::file_drop(&["image/png", "image/jpeg", ".png", ".jpg", ".jpeg"], maximum);
+    args.push(ActionArgDef::with_schema("fileDropSet", LocalizedLabel::native("Dropped photo set byte limit", "Größengrenze abgelegter Fotos"), ArgSchema::number(None, Some(f64::from(512 * 1024 * 1024)), None, true)).hidden());
+    args.push(ActionArgDef::file_drop_payload_action("importFramePayload"));
+    args
+}
+
 /// 🗂️ The settings group a parameter command changes.
 fn param_group(action: &str) -> &'static ParamGroup {
     PARAM_GROUPS.iter().find(|group| group.action == action).expect("every parameter command has a settings group")
@@ -120,23 +129,35 @@ pub fn create_remodeling_app() -> AppDefinition {
             .tool(model::tools::mesh_edit::definition())
             .command(media_file_export_command_definition(semio_framework::EXPORT_MEDIA_FILE_ACTION_ID, LocalizedLabel::native("Export Mesh", "Netz exportieren"), "mesh:out", "remodeling-mesh.glb", "model/gltf-binary", "glb"))
             .command(media_file_export_command_definition(semio_framework::EXPORT_SNAPSHOT_FILE_ACTION_ID, LocalizedLabel::native("Export Snapshot", "Momentaufnahme exportieren"), "semio.snapshot.pack", "remodeling-snapshot.pack", "application/vnd.semio.pack", "semio.snapshot.pack.v1"))
-            .command(semio_plugin::CommandDefinition::new("importFrames", LocalizedLabel::native("Import Frames", "Frames importieren"), "transfer", "hard-drive", ActionKind::Shell))
+            .command(semio_plugin::CommandDefinition::new("importFrames", LocalizedLabel::native("Import Frames", "Bilder importieren"), "transfer", "hard-drive", ActionKind::Shell))
+            .command_args("importFrames", photo_drop_args())
             .action_with(ActionDefinition { in_palette: false, ..ActionDefinition::bounded_catalog("importFramePayload", LocalizedLabel::native("Import Frame Payload", "Bild-Payload importieren"), ActionKind::Mutation) })
             .command(semio_plugin::CommandDefinition::new("importVideo", LocalizedLabel::native("Import Video", "Video importieren"), "transfer", "hard-drive", ActionKind::Shell))
-            .action_with(ActionDefinition { in_palette: false, ..ActionDefinition::bounded_catalog("importVideoFramePayload", LocalizedLabel::native("Import Video Frame Payload", "Video-Frame-Payload importieren"), ActionKind::Mutation) })
+            .action_with(ActionDefinition { in_palette: false, ..ActionDefinition::bounded_catalog("importVideoFramePayload", LocalizedLabel::native("Import Video Frame Payload", "Videobild-Daten importieren"), ActionKind::Mutation) })
             .action_with(ActionDefinition { in_palette: false, ..ActionDefinition::bounded_catalog("importVideoDone", LocalizedLabel::native("Import Video Done", "Video-Import abgeschlossen"), ActionKind::Mutation) })
             .command(semio_plugin::CommandDefinition { in_palette: false, ..semio_plugin::CommandDefinition::bounded_catalog("importVideoBytesPayload", LocalizedLabel::native("Import Video Bytes Payload", "Video-Byte-Payload importieren"), "transfer", ActionKind::Mutation) })
-            .action_with(ActionDefinition::bounded_catalog("importAbort", LocalizedLabel::native("Abort Import", "Import abbrechen"), ActionKind::Mutation))
-            .mutation_command("addStream", LocalizedLabel::native("Add Stream", "Stream hinzufügen"), "document")
+            .action_with(ActionDefinition { in_palette: false, ..ActionDefinition::bounded_catalog("importAbort", LocalizedLabel::native("Abort Import", "Import abbrechen"), ActionKind::Mutation) })
+            .mutation_command("addStream", LocalizedLabel::native("Add Stream", "Datenstrom hinzufügen"), "document")
             .command_args("addStream", vec![
                 ActionArgDef::text("name", LocalizedLabel::native("Name", "Name")).default_value(&"Stream"),
                 ActionArgDef::select("kind", LocalizedLabel::native("Kind", "Art"), vec![ActionArgOption::new("image-sequence", LocalizedLabel::native("Image Sequence", "Bildsequenz")), ActionArgOption::new("video", LocalizedLabel::native("Video", "Video"))]).default_value(&"image-sequence"),
                 ActionArgDef::text("cameraId", LocalizedLabel::native("Camera Id", "Kamera-Id")).default_value(&""),
             ])
-            .mutation_command("removeStream", LocalizedLabel::native("Remove Stream", "Stream entfernen"), "document")
+            .mutation_command("removeStream", LocalizedLabel::native("Remove Stream", "Datenstrom entfernen"), "document")
             .action_destructive("removeStream")
             .command_args("removeStream", vec![ActionArgDef::text("streamId", LocalizedLabel::native("Stream Id", "Stream-Id")).required()])
-            .mutation_command("setStreamSync", LocalizedLabel::native("Set Stream Sync", "Stream-Synchronisation festlegen"), "document")
+            .command(semio_plugin::CommandDefinition { in_palette: false, ..semio_plugin::CommandDefinition::bounded_catalog("prepareGalleryPreview", LocalizedLabel::native("Prepare Gallery Preview", "Galerievorschau vorbereiten"), "document", ActionKind::View) })
+            .command_args("prepareGalleryPreview", vec![ActionArgDef::text("windowId", LocalizedLabel::native("Window", "Fenster")).required(), ActionArgDef::text("assetId", LocalizedLabel::native("Photo", "Foto")).required()])
+            .mutation_command("setCameraPoseMode", LocalizedLabel::native("Set Camera Pose Prior", "Kamerapose-Vorgabe setzen"), "document")
+            .command_args("setCameraPoseMode", vec![ActionArgDef::text("streamId", LocalizedLabel::native("Stream", "Stream")).required(), ActionArgDef::text("assetId", LocalizedLabel::native("Photo", "Foto")).required(), ActionArgDef::text("mode", LocalizedLabel::native("Action", "Aktion")).required()])
+            .mutation_command("setCameraPosition", LocalizedLabel::native("Set Camera Position Constraint", "Kameraposition festlegen"), "document")
+            .command_args("setCameraPosition", vec![ActionArgDef::text("streamId", LocalizedLabel::native("Stream", "Stream")).required(), ActionArgDef::text("assetId", LocalizedLabel::native("Photo", "Foto")).required(), ActionArgDef::text("axis", LocalizedLabel::native("Axis", "Achse")).required(), ActionArgDef::number("value", LocalizedLabel::native("Position", "Position")).required()])
+            .mutation_command("togglePhoto", LocalizedLabel::native("Include or Exclude Photo", "Foto ein- oder ausschließen"), "document")
+            .command_args("togglePhoto", vec![ActionArgDef::text("streamId", LocalizedLabel::native("Stream Id", "Stream-Id")).required(), ActionArgDef::text("assetId", LocalizedLabel::native("Photo", "Foto")).required()])
+            .mutation_command("removePhoto", LocalizedLabel::native("Remove Photo", "Foto entfernen"), "document")
+            .action_destructive("removePhoto")
+            .command_args("removePhoto", vec![ActionArgDef::text("streamId", LocalizedLabel::native("Stream Id", "Stream-Id")).required(), ActionArgDef::text("assetId", LocalizedLabel::native("Photo", "Foto")).required()])
+            .mutation_command("setStreamSync", LocalizedLabel::native("Set Stream Sync", "Datenstrom-Synchronisation festlegen"), "document")
             .command_args("setStreamSync", vec![ActionArgDef::text("streamId", LocalizedLabel::native("Stream Id", "Stream-Id")).required(), ActionArgDef::number("syncOffsetMs", LocalizedLabel::native("Sync Offset (ms)", "Sync-Versatz (ms)")).required()])
             .mutation_command("editCalibration", LocalizedLabel::native("Edit Calibration", "Kalibrierung bearbeiten"), "document")
             .command_args("editCalibration", vec![
@@ -170,7 +191,7 @@ pub fn create_remodeling_app() -> AppDefinition {
             .command_args("placeGcpObservation", vec![
                 ActionArgDef::text("gcpId", LocalizedLabel::native("GCP Id", "Passpunkt-Id")).required(),
                 ActionArgDef::text("streamId", LocalizedLabel::native("Stream Id", "Stream-Id")).required(),
-                ActionArgDef::number("frameIndex", LocalizedLabel::native("Frame Index", "Frame-Index")).required(),
+                ActionArgDef::number("frameIndex", LocalizedLabel::native("Frame Index", "Bildnummer")).required(),
                 ActionArgDef::number("pixelX", LocalizedLabel::native("Pixel X", "Pixel X")).required(),
                 ActionArgDef::number("pixelY", LocalizedLabel::native("Pixel Y", "Pixel Y")).required(),
             ])
@@ -192,12 +213,12 @@ pub fn create_remodeling_app() -> AppDefinition {
             .command_args("setMotionParams", param_args("setMotionParams"))
             .mutation_command("setGeoParams", param_group_label("setGeoParams"), "settings")
             .command_args("setGeoParams", param_args("setGeoParams"))
-            .mutation_command("resetPlaceholderMesh", LocalizedLabel::native("Reset Placeholder Mesh", "Platzhalter-Mesh zurücksetzen"), "document")
+            .mutation_command("resetPlaceholderMesh", LocalizedLabel::native("Reset Placeholder Mesh", "Platzhalter-Netz zurücksetzen"), "document")
             .mutation_command("clearSparse", LocalizedLabel::native("Clear Sparse Cloud", "Dünne Punktwolke löschen"), "document")
             .action_destructive("clearSparse")
             .mutation_command("clearDense", LocalizedLabel::native("Clear Dense Cloud", "Dichte Punktwolke löschen"), "document")
             .action_destructive("clearDense")
-            .mutation_command("clearMeshResult", LocalizedLabel::native("Clear Mesh", "Mesh löschen"), "document")
+            .mutation_command("clearMeshResult", LocalizedLabel::native("Clear Mesh", "Netz löschen"), "document")
             .action_destructive("clearMeshResult")
             .mutation_command("clearTracks", LocalizedLabel::native("Clear Tracks", "Spuren löschen"), "document")
             .action_destructive("clearTracks")
@@ -211,11 +232,12 @@ pub fn create_remodeling_app() -> AppDefinition {
             .action_with(ActionDefinition { in_palette: false, ..ActionDefinition::bounded_catalog("setDisplayMode", LocalizedLabel::native("Set Display Mode", "Darstellung festlegen"), ActionKind::View) })
             .command_args("setDisplayMode", vec![ActionArgDef::select("display", LocalizedLabel::native("Display", "Darstellung"), RemodelingDisplay::ALL.into_iter().map(|display| ActionArgOption::new(display.word(), LocalizedLabel::native(display.names().0, display.names().1))).collect())])
             .action_with(ActionDefinition { in_palette: false, ..ActionDefinition::bounded_catalog("worldPick", LocalizedLabel::native("Pick in the Model View", "In der Modellansicht wählen"), ActionKind::View) })
-            .action_with(ActionDefinition::bounded_catalog("previousCamera", LocalizedLabel::native("Previous Camera", "Vorherige Kamera"), ActionKind::View))
-            .action_with(ActionDefinition::bounded_catalog("nextCamera", LocalizedLabel::native("Next Camera", "Nächste Kamera"), ActionKind::View))
-            .action_with(ActionDefinition::bounded_catalog("viewCamera", LocalizedLabel::native("View from Camera", "Aus der Kamera ansehen"), ActionKind::View))
-            .action_with(ActionDefinition::bounded_catalog("faceSelection", LocalizedLabel::native("Edit Face Selection", "Flächenauswahl bearbeiten"), ActionKind::View))
-            .command_args("faceSelection", vec![ActionArgDef::select("verb", LocalizedLabel::native("Step", "Schritt"), vec![ActionArgOption::new("delete", LocalizedLabel::native("Delete selected faces", "Ausgewählte Flächen löschen")), ActionArgOption::new("grow", LocalizedLabel::native("Grow selection", "Auswahl erweitern")), ActionArgOption::new("connected", LocalizedLabel::native("Select connected part", "Zusammenhängendes Teil wählen")), ActionArgOption::new("invert", LocalizedLabel::native("Invert selection", "Auswahl umkehren")), ActionArgOption::new("all", LocalizedLabel::native("Select all faces", "Alle Flächen wählen")), ActionArgOption::new("clear", LocalizedLabel::native("Clear selection", "Auswahl aufheben"))]).required()])
+            .action_with(ActionDefinition { in_palette: false, ..ActionDefinition::bounded_catalog("previousCamera", LocalizedLabel::native("Previous Camera", "Vorherige Kamera"), ActionKind::View) })
+            .action_with(ActionDefinition { in_palette: false, ..ActionDefinition::bounded_catalog("nextCamera", LocalizedLabel::native("Next Camera", "Nächste Kamera"), ActionKind::View) })
+            .action_with(ActionDefinition { in_palette: false, ..ActionDefinition::bounded_catalog("viewCamera", LocalizedLabel::native("View from Camera", "Aus der Kamera ansehen"), ActionKind::View) })
+            .action_with(ActionDefinition { in_palette: false, ..ActionDefinition::bounded_catalog("faceSelection", LocalizedLabel::native("Edit Face Selection", "Flächenauswahl bearbeiten"), ActionKind::View) })
+            .command_args("faceSelection", vec![ActionArgDef::select("verb", LocalizedLabel::native("Step", "Schritt"), vec![ActionArgOption::new("delete", LocalizedLabel::native("Delete selected faces", "Ausgewählte Flächen löschen")), ActionArgOption::new("grow", LocalizedLabel::native("Grow selection", "Auswahl erweitern")), ActionArgOption::new("connected", LocalizedLabel::native("Select connected part", "Zusammenhängendes Teil wählen")), ActionArgOption::new("invert", LocalizedLabel::native("Invert selection", "Auswahl umkehren")), ActionArgOption::new("all", LocalizedLabel::native("Select all faces", "Alle Flächen wählen")), ActionArgOption::new("clear", LocalizedLabel::native("Clear selection", "Auswahl aufheben")), ActionArgOption::new("cancel", LocalizedLabel::native("Cancel pending edit", "Ausstehende Änderung abbrechen"))]).required()])
+            .keybinding_with_args("escape", "faceSelection", semio_framework_value::DslValue::object([("verb".to_string(), semio_framework_value::DslValue::String("cancel".to_string()))]))
             .keybinding_with_args("delete", "faceSelection", semio_framework_value::DslValue::object([("verb".to_string(), semio_framework_value::DslValue::String("delete".to_string()))]))
             .keybinding_with_args("backspace", "faceSelection", semio_framework_value::DslValue::object([("verb".to_string(), semio_framework_value::DslValue::String("delete".to_string()))]))
             .keybinding_with_args("shift+g", "faceSelection", semio_framework_value::DslValue::object([("verb".to_string(), semio_framework_value::DslValue::String("grow".to_string()))]))
@@ -232,19 +254,20 @@ pub fn create_remodeling_app() -> AppDefinition {
             .action_with(ActionDefinition { in_palette: false, ..ActionDefinition::bounded_catalog("setInspection", LocalizedLabel::native("Choose What to Inspect", "Prüfansicht wählen"), ActionKind::View) })
             .action_with(ActionDefinition { in_palette: false, ..ActionDefinition::bounded_catalog("alignTool", LocalizedLabel::native("Choose Alignment Tool", "Ausrichtwerkzeug wählen"), ActionKind::View) })
             .action_with(ActionDefinition { in_palette: false, ..ActionDefinition::bounded_catalog("worldToolPick", LocalizedLabel::native("Pick a Point on the Mesh", "Punkt auf dem Netz wählen"), ActionKind::Mutation) })
-            .action_with(ActionDefinition::bounded_catalog("alignScale", LocalizedLabel::native("Set Scale from Picked Points", "Maßstab aus gewählten Punkten"), ActionKind::Mutation))
+            .action_with(ActionDefinition { in_palette: false, ..ActionDefinition::bounded_catalog("alignScale", LocalizedLabel::native("Set Scale from Picked Points", "Maßstab aus gewählten Punkten"), ActionKind::Mutation) })
+            .action_with(ActionDefinition { in_palette: false, ..ActionDefinition::bounded_catalog("setExportOption", LocalizedLabel::native("Choose an Export Option", "Exportoption wählen"), ActionKind::View) })
             .action_with(ActionDefinition { in_palette: false, ..ActionDefinition::bounded_catalog("alignUnit", LocalizedLabel::native("Set Distance Unit", "Abstandseinheit festlegen"), ActionKind::View) })
-            .action_with(ActionDefinition::bounded_catalog("alignGround", LocalizedLabel::native("Detect Ground", "Boden erkennen"), ActionKind::Mutation))
-            .action_with(ActionDefinition::bounded_catalog("resetPlacement", LocalizedLabel::native("Reset Scale and Position", "Maßstab und Lage zurücksetzen"), ActionKind::Mutation))
-            .action_with(ActionDefinition::bounded_catalog("setPlacement", LocalizedLabel::native("Type Scale, Position or Rotation", "Maßstab, Lage oder Drehung eingeben"), ActionKind::Mutation))
-            .action_with(ActionDefinition::bounded_catalog("proposeRegion", LocalizedLabel::native("Propose Region", "Arbeitsbereich vorschlagen"), ActionKind::Mutation))
-            .action_with(ActionDefinition::bounded_catalog("clearRegion", LocalizedLabel::native("Remove Region", "Arbeitsbereich entfernen"), ActionKind::Mutation))
-            .action_with(ActionDefinition::bounded_catalog("setRegion", LocalizedLabel::native("Type Region Values", "Arbeitsbereich eingeben"), ActionKind::Mutation))
+            .action_with(ActionDefinition { in_palette: false, ..ActionDefinition::bounded_catalog("alignGround", LocalizedLabel::native("Detect Ground", "Boden erkennen"), ActionKind::Mutation) })
+            .action_with(ActionDefinition { in_palette: false, ..ActionDefinition::bounded_catalog("resetPlacement", LocalizedLabel::native("Reset Scale and Position", "Maßstab und Lage zurücksetzen"), ActionKind::Mutation) })
+            .action_with(ActionDefinition { in_palette: false, ..ActionDefinition::bounded_catalog("setPlacement", LocalizedLabel::native("Type Scale, Position or Rotation", "Maßstab, Lage oder Drehung eingeben"), ActionKind::Mutation) })
+            .action_with(ActionDefinition { in_palette: false, ..ActionDefinition::bounded_catalog("proposeRegion", LocalizedLabel::native("Propose Region", "Arbeitsbereich vorschlagen"), ActionKind::Mutation) })
+            .action_with(ActionDefinition { in_palette: false, ..ActionDefinition::bounded_catalog("clearRegion", LocalizedLabel::native("Remove Region", "Arbeitsbereich entfernen"), ActionKind::Mutation) })
+            .action_with(ActionDefinition { in_palette: false, ..ActionDefinition::bounded_catalog("setRegion", LocalizedLabel::native("Type Region Values", "Arbeitsbereich eingeben"), ActionKind::Mutation) })
             .action_with(ActionDefinition { in_palette: false, ..ActionDefinition::bounded_catalog("relocateTargetVolume", LocalizedLabel::native("Move Region", "Arbeitsbereich verschieben"), ActionKind::Mutation) })
             .command_args("alignScale", vec![ActionArgDef::with_schema("distance", LocalizedLabel::native("Distance", "Abstand"), ArgSchema::number(Some(0.0), None, None, false))])
             .command_args("setPlacement", value_args(&["scale", "x", "y", "z", "rx", "ry", "rz"]))
             .command_args("setRegion", value_args(&["cx", "cy", "cz", "wx", "wy", "wz", "rx", "ry", "rz"]))
-            .action_with(ActionDefinition { in_palette: false, ..ActionDefinition::bounded_catalog("setFrameCursor", LocalizedLabel::native("Set Frame Cursor", "Frame-Cursor festlegen"), ActionKind::View) })
+            .action_with(ActionDefinition { in_palette: false, ..ActionDefinition::bounded_catalog("setFrameCursor", LocalizedLabel::native("Set Frame Cursor", "Bildzeiger festlegen"), ActionKind::View) })
             .action_with(ActionDefinition { in_palette: false, ..ActionDefinition::bounded_catalog("playFrames", LocalizedLabel::native("Play or Pause Frames", "Bilder abspielen oder anhalten"), ActionKind::View) })
             .action_with(ActionDefinition { in_palette: false, ..ActionDefinition::bounded_catalog("setReportTable", LocalizedLabel::native("Set Report Table", "Berichtstabelle festlegen"), ActionKind::View) })
             .command(semio_plugin::CommandDefinition::new("importModel", LocalizedLabel::native("Import Model…", "Modell importieren…"), "transfer", "hard-drive", ActionKind::Shell))
@@ -253,7 +276,7 @@ pub fn create_remodeling_app() -> AppDefinition {
             .command_args("exportModel", vec![ActionArgDef::select(
                 "format",
                 LocalizedLabel::native("Format", "Format"),
-                semio_s_artifact_remodel_remodeling_io::standards::v1::subsets::any::io::exchange::exchange_export_formats().map(|format| ActionArgOption::new(format.id, LocalizedLabel::native(format.label, format.label))).collect(),
+                semio_s_artifact_remodel_remodeling_io::standards::v1::subsets::any::io::exchange::exchange_export_formats().map(|format| ActionArgOption::new(format.id, LocalizedLabel::native(format.label, format.label))).chain(std::iter::once(ActionArgOption::new(export_model::ORIGINAL_ASSEMBLY_FORMAT, LocalizedLabel::native(export_model::ORIGINAL_ASSEMBLY_EN, export_model::ORIGINAL_ASSEMBLY_DE)))).collect(),
             )
             .default_value(&"glb")])
             .command(semio_plugin::CommandDefinition::bounded_catalog("exportQcReport", LocalizedLabel::native("Export QC Report", "QC-Bericht exportieren"), "transfer", ActionKind::Shell))
@@ -285,6 +308,11 @@ pub fn create_remodeling_app() -> AppDefinition {
             .action_interactive_job("exportModel", InteractiveJobClassification::Migrated)
             .action_interactive_job("addStream", InteractiveJobClassification::Migrated)
             .action_interactive_job("removeStream", InteractiveJobClassification::Migrated)
+            .action_interactive_job("prepareGalleryPreview", InteractiveJobClassification::Migrated)
+            .action_interactive_job("setCameraPoseMode", InteractiveJobClassification::Migrated)
+            .action_interactive_job("setCameraPosition", InteractiveJobClassification::Migrated)
+            .action_interactive_job("togglePhoto", InteractiveJobClassification::Migrated)
+            .action_interactive_job("removePhoto", InteractiveJobClassification::Migrated)
             .action_interactive_job("setStreamSync", InteractiveJobClassification::Migrated)
             .action_interactive_job("editCalibration", InteractiveJobClassification::Migrated)
             .action_interactive_job("calibrateCameras", InteractiveJobClassification::Migrated)
@@ -331,6 +359,7 @@ pub fn create_remodeling_app() -> AppDefinition {
             .action_interactive_job("worldToolPick", InteractiveJobClassification::Migrated)
             .action_interactive_job("alignScale", InteractiveJobClassification::Migrated)
             .action_interactive_job("alignUnit", InteractiveJobClassification::Migrated)
+            .action_interactive_job("setExportOption", InteractiveJobClassification::Migrated)
             .action_interactive_job("alignGround", InteractiveJobClassification::Migrated)
             .action_interactive_job("resetPlacement", InteractiveJobClassification::Migrated)
             .action_interactive_job("setPlacement", InteractiveJobClassification::Migrated)
@@ -351,6 +380,10 @@ pub fn create_remodeling_app() -> AppDefinition {
             .action_describe("importVideoBytesPayload", LocalizedLabel::native("Imports a whole video file as bytes when the host cannot sample frames itself; the plugin decodes and samples it.", "Importiert eine ganze Videodatei als Bytes, wenn der Host keine Einzelbilder abtasten kann; das Plugin dekodiert und tastet sie selbst ab."))
             .action_describe("addStream", LocalizedLabel::native("Adds an empty media stream (image sequence or video) with the given name, optionally bound to a calibrated camera by id.", "Fügt einen leeren Medien-Stream (Bildsequenz oder Video) mit dem angegebenen Namen hinzu, optional an eine kalibrierte Kamera gebunden."))
             .action_describe("removeStream", LocalizedLabel::native("Removes one media stream by id together with all of its frames.", "Entfernt einen Medien-Stream anhand seiner Id samt aller seiner Einzelbilder."))
+            .action_describe("setCameraPoseMode", LocalizedLabel::native("Initialize or clear the camera pose prior.", "Die Kamerapose-Vorgabe initialisieren oder entfernen."))
+            .action_describe("setCameraPosition", LocalizedLabel::native("Constrains this camera position in the next reconstruction.", "Legt diese Kameraposition für die nächste Rekonstruktion fest."))
+            .action_describe("togglePhoto", LocalizedLabel::native("Leaves one photo out of the next run, or takes it back in.", "Lässt ein Foto beim nächsten Lauf aus oder nimmt es wieder auf."))
+            .action_describe("removePhoto", LocalizedLabel::native("Removes one photo from its stream.", "Entfernt ein Foto aus seinem Stream."))
             .action_describe("setStreamSync", LocalizedLabel::native("Sets one stream's time offset in milliseconds. You type the value; nothing measures it, and motion tracking follows each stream on its own.", "Legt den Zeitversatz eines Streams in Millisekunden fest. Den Wert geben Sie ein; nichts misst ihn, und die Bewegungsverfolgung betrachtet jeden Stream einzeln."))
             .action_describe("editCalibration", LocalizedLabel::native("Sets the intrinsics of one camera: model, focal lengths fx and fy, principal point cx and cy, skew, radial k1 to k3 and tangential p1 and p2 distortion, and whether it is locked.", "Legt die inneren Parameter einer Kamera fest: Modell, Brennweiten fx und fy, Hauptpunkt cx und cy, Scherung, radiale Verzeichnung k1 bis k3, tangentiale p1 und p2 und ob sie gesperrt ist."))
             .action_describe("calibrateCameras", LocalizedLabel::native("Writes the focal length, principal point and distortion the last reconstruction measured into the cameras that are not locked. A camera without a measurement gets default intrinsics guessed from the size of its first frame, which the next reconstruction refines.", "Schreibt Brennweite, Hauptpunkt und Verzeichnung, die die letzte Rekonstruktion gemessen hat, in die nicht gesperrten Kameras. Eine Kamera ohne Messung erhält aus der Größe ihres ersten Bildes geschätzte Standard-Intrinsik, die die nächste Rekonstruktion verfeinert."))
@@ -383,7 +416,7 @@ pub fn create_remodeling_app() -> AppDefinition {
             .action_describe("clearGeoProducts", LocalizedLabel::native("Discards the georeferenced products (surface and terrain models and orthophoto) of the reconstruction.", "Verwirft die georeferenzierten Produkte (Oberflächen- und Geländemodell sowie Orthofoto) der Rekonstruktion."))
             .action_describe("clearResult", LocalizedLabel::native("Discards every reconstruction result at once: mesh, sparse and dense clouds, camera trajectory, tracks, geo products and QC report.", "Verwirft alle Rekonstruktionsergebnisse auf einmal: Netz, dünne und dichte Punktwolke, Kameratrajektorie, Spuren, Geoprodukte und QS-Bericht."))
             .action_describe("exportQcReport", LocalizedLabel::native("Writes the reconstruction's quality-control report to a downloaded remodeling-qc-report.json file on the user's machine; without a report nothing happens.", "Schreibt den Qualitätsbericht der Rekonstruktion in eine heruntergeladene Datei remodeling-qc-report.json auf dem Rechner des Nutzers; ohne Bericht geschieht nichts."))
-            .action_describe("exportMeshFile", LocalizedLabel::native("Downloads the reconstructed mesh as an OBJ zip, binary STL, PLY mesh, 3MF or GLB file, or the point cloud as PLY or LAS (Z up only), in the chosen unit, up axis and texture size; runs in the background and can be cancelled.", "Lädt das rekonstruierte Netz als OBJ-Zip, binäre STL-, PLY-Netz-, 3MF- oder GLB-Datei oder die Punktwolke als PLY oder LAS (nur Z oben) in der gewählten Einheit, Hochachse und Texturgröße herunter; läuft im Hintergrund und kann abgebrochen werden."))
+            .action_describe("exportMeshFile", LocalizedLabel::native("Downloads the reconstructed mesh as an OBJ zip, binary STL, PLY mesh, 3MF, GLB or USDZ file, the point cloud as PLY or LAS (Z up only), or the camera positions and sparse points as a COLMAP zip, in the chosen unit, up axis and texture size; runs in the background and can be cancelled.", "Lädt das rekonstruierte Netz als OBJ-Zip, binäre STL-, PLY-Netz-, 3MF-, GLB- oder USDZ-Datei, die Punktwolke als PLY oder LAS (nur Z oben) oder die Kamerapositionen und dünnen Punkte als COLMAP-Zip in der gewählten Einheit, Hochachse und Texturgröße herunter; läuft im Hintergrund und kann abgebrochen werden."))
             .action_describe("previousCamera", LocalizedLabel::native("Selects the recovered camera before the selected one in capture order; the Model window shows its frame.", "Wählt die rekonstruierte Kamera vor der gewählten in Aufnahmereihenfolge; das Modellfenster zeigt ihr Bild."))
             .action_describe("nextCamera", LocalizedLabel::native("Selects the recovered camera after the selected one in capture order; the Model window shows its frame.", "Wählt die rekonstruierte Kamera nach der gewählten in Aufnahmereihenfolge; das Modellfenster zeigt ihr Bild."))
             .action_describe("viewCamera", LocalizedLabel::native("Looks through the selected recovered camera, or returns to the free view; selects the first camera when none is selected.", "Blickt durch die gewählte rekonstruierte Kamera oder kehrt zur freien Ansicht zurück; ohne Auswahl wird die erste Kamera gewählt."))
@@ -391,6 +424,7 @@ pub fn create_remodeling_app() -> AppDefinition {
             .action_describe("alignTool", LocalizedLabel::native("Chooses what the next clicks in the Model view set: scale, ground, origin or region handles; choosing it again cancels.", "Wählt, was die nächsten Klicks in der Modellansicht festlegen: Maßstab, Boden, Ursprung oder Griffe des Arbeitsbereichs; erneutes Wählen bricht ab."))
             .action_describe("worldToolPick", LocalizedLabel::native("Takes a point clicked on the mesh for the active alignment tool.", "Übernimmt einen auf dem Netz angeklickten Punkt für das aktive Ausrichtwerkzeug."))
             .action_describe("alignScale", LocalizedLabel::native("Scales the model so that the two picked points are the typed distance apart.", "Skaliert das Modell so, dass die zwei gewählten Punkte den eingegebenen Abstand haben."))
+            .action_describe("setExportOption", LocalizedLabel::native("Chooses the unit, up axis or texture size the rows of the Export panel use.", "Wählt Einheit, Hochachse oder Texturgröße für die Zeilen des Export-Panels."))
             .action_describe("alignUnit", LocalizedLabel::native("Chooses the unit of the typed distance: metres, centimetres or millimetres.", "Wählt die Einheit des eingegebenen Abstands: Meter, Zentimeter oder Millimeter."))
             .action_describe("alignGround", LocalizedLabel::native("Turns and moves the model so the dominant plane below the cameras is the ground.", "Dreht und verschiebt das Modell, sodass die größte Ebene unter den Kameras der Boden ist."))
             .action_describe("resetPlacement", LocalizedLabel::native("Returns the model to where the reconstruction put it.", "Setzt das Modell dorthin zurück, wo die Rekonstruktion es abgelegt hat."))

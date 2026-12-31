@@ -1,16 +1,16 @@
 /** 🔄️ The shell-intercepted recovery, camera navigation, sync card and panel tab actions of the input funnel.
  *
  * 🧱️ Child module of {@link ../../🟦️.ts | useShellActions}: each function is one stage of the shell input funnel (`onAction`), moved verbatim. */
-import { panelTabKindId, windowElementId } from "@semio-tech/framework";
+import { windowElementId } from "@semio-tech/framework";
+import { shellOwnsInputV1 } from "@semio-tech/ui-react";
 import { type InputCommitReceiptV1, type InputDiagnosticV1, type InputDraftDispositionV1, type InputOutcomeV1, type InputRefusalReasonV1, type ShellInputActionV1 } from "../../../🎯️input-ledger/🟦️.ts";
 import { type ActiveSession } from "../../../../🐚️Shell/📦️program-sessions/🟦️.ts";
 import { type SyncCardKind } from "../../../../🐚️Shell/👥️peer-interaction/🟦️.ts";
 import { buildSpacePanelState, parsePanelState } from "../../../../🛠️ShellHelpers/📌️panel/🟦️.ts";
-import { flattenPanelTabLeaves, panelAnchorForGroup } from "../../../../🛠️ShellHelpers/🛣️route-and-chrome/🟦️.tsx";
 import { introductionTargetsWindow, sessionWindowInstances } from "../../../../🛠️ShellHelpers/🔄️ui-refresh/🟦️.ts";
 import { syncAttachTargetV1 } from "../../../../🔄️ShellSync/🟦️.tsx";
-import { APP_FIND_ACTION_ID, type AppFindV1 } from "../../../../../../../../../../🔨️modules/🛂️manifest/⌨️shortcuts/🟦️.ts";
-import { focusAppFindFieldV1 } from "../../../🔎️app-find/🟦️.ts";
+import { APP_FIND_ACTION_ID, type AppFindPanelV1 } from "../../../../../../../../../../🔨️modules/🛂️manifest/⌨️shortcuts/🟦️.ts";
+import { focusAppFindFieldV1, type PanelTabLocationV1 } from "../../../🔎️app-find/🟦️.ts";
 import { panelDefinitionPath, requiredHostPanelLeafId } from "../../../🧱️built-node-stores/🟦️.ts";
 import type { ShellCoreAfterShellUriAndDocuments } from "../../../🗄️shell-uri-documents/🟦️.ts";
 
@@ -105,31 +105,44 @@ export function handleSyncCardAction({ dispatch, browseSyncBackbonePath, syncCar
 }
 
 /** 🔎️ Reveals the panel tab of an app's declared find and moves the keyboard into its query field. */
-export function handleAppFindAction({ mobile, dispatch, session, find, refuse, applied }: Pick<ShellCoreAfterShellUriAndDocuments, "mobile" | "dispatch"> & {
+export function handleAppFindAction({ dispatch, session, root, locate, current, find, refuse, applied }: Pick<ShellCoreAfterShellUriAndDocuments, "dispatch"> & {
   readonly session: ActiveSession;
-  readonly find: AppFindV1;
+  readonly root: HTMLElement;
+  readonly locate: ShellCoreAfterShellUriAndDocuments["resolvePanelTabLocation"];
+  readonly current: () => boolean;
+  readonly find: AppFindPanelV1;
   readonly refuse: (reason: InputRefusalReasonV1, detail?: string) => InputOutcomeV1;
   readonly applied: (commit?: InputCommitReceiptV1) => InputOutcomeV1;
 }) {
-  if (!("panelTabId" in find)) return refuse("undeclared-action", "openAppFind requires a window");
-  const leaf = flattenPanelTabLeaves(session.app.panelTabs).find((tab) => panelTabKindId(tab.kind) === find.panelTabId);
-  const path = panelDefinitionPath(session.app.panelTabs, find.panelTabId);
-  if (!leaf || !path) return refuse("undeclared-action", `${APP_FIND_ACTION_ID}: unknown tab "${find.panelTabId}"`);
-  if (mobile) {
-    dispatch({ type: "SET_MOBILE_PANEL_PATH", value: path });
-    dispatch({ type: "SET_MOBILE_PANEL_VISIBLE", value: true });
-  } else {
-    const anchor = panelAnchorForGroup(leaf.group);
-    dispatch({ type: "SET_PANEL_PATH", anchor, value: path });
-    dispatch({ type: "SET_PANEL_VISIBLE", anchor, value: true });
-  }
-  focusAppFindFieldV1(document, find.fieldKey);
+  if (!current()) return refuse("owner-mismatch", "Find panel owner is no longer mounted");
+  if (!panelDefinitionPath(session.app.panelTabs, find.panelTabId)) return refuse("undeclared-action", `${APP_FIND_ACTION_ID}: unknown tab "${find.panelTabId}"`);
+  const location = locate(session, find.panelTabId);
+  if (!location) return refuse("owner-mismatch", "Find panel is not presented for its owner");
+  const { anchor } = location;
+  revealPanelTab(location, dispatch);
+  const panelSelector = anchor === null ? '[data-panel="mobilePanel"]' : `[data-slot="panel"][data-anchor="${anchor}"]`;
+  const panel = () => [...root.querySelectorAll<HTMLElement>(`${panelSelector}[data-panel-visible="true"]`)].find(
+    (element) => element.dataset.activeTabId === find.panelTabId && shellOwnsInputV1(root, element),
+  ) ?? null;
+  focusAppFindFieldV1(root, find.fieldKey, { panel, current: () => current() && locate(session, find.panelTabId)?.anchor === anchor });
   return applied();
 }
 
+/** 🧷️ Reveals a tab at its presented location on either layout. */
+function revealPanelTab({ anchor, path }: PanelTabLocationV1, dispatch: ShellCoreAfterShellUriAndDocuments["dispatch"]): void {
+  if (anchor === null) {
+    dispatch({ type: "SET_MOBILE_PANEL_PATH", value: path });
+    dispatch({ type: "SET_MOBILE_PANEL_VISIBLE", value: true });
+  } else {
+    dispatch({ type: "SET_PANEL_PATH", anchor, value: path });
+    dispatch({ type: "SET_PANEL_VISIBLE", anchor, value: true });
+  }
+}
+
 /** 🗂️ Validates and applies a panel tab activation on the host or the session program. */
-export function handleSetActivePanelTabAction({ hostApp, updateSpacePanel, mobile, dispatch, session, action, refuse, applied }: Pick<ShellCoreAfterShellUriAndDocuments, "hostApp" | "updateSpacePanel" | "mobile" | "dispatch"> & {
+export function handleSetActivePanelTabAction({ hostApp, updateSpacePanel, dispatch, session, locate, action, refuse, applied }: Pick<ShellCoreAfterShellUriAndDocuments, "hostApp" | "updateSpacePanel" | "dispatch"> & {
   readonly session: ActiveSession;
+  readonly locate: ShellCoreAfterShellUriAndDocuments["resolvePanelTabLocation"];
   readonly action: ShellInputActionV1;
   readonly refuse: (reason: InputRefusalReasonV1, detail?: string, alreadyNotified?: boolean, diagnostic?: InputDiagnosticV1, draftDisposition?: InputDraftDispositionV1) => InputOutcomeV1;
   readonly applied: (commit?: InputCommitReceiptV1) => InputOutcomeV1;
@@ -137,20 +150,13 @@ export function handleSetActivePanelTabAction({ hostApp, updateSpacePanel, mobil
   const tabId = typeof action.args === "object" && action.args != null && typeof (action.args as { tabId?: unknown }).tabId === "string" ? (action.args as { tabId: string }).tabId : "";
   const targetApp = action.controllerId === session.app.controllerId ? session.app : hostApp;
   if (!targetApp || tabId.length === 0 || Array.from(tabId).length > 256 || /[\0-]/u.test(tabId)) return refuse("dispatch-failed", "setActivePanelTab: invalid tab id");
-  const leaf = flattenPanelTabLeaves(targetApp.panelTabs).find((tab) => panelTabKindId(tab.kind) === tabId);
-  const path = panelDefinitionPath(targetApp.panelTabs, tabId);
-  if (!leaf || !path) return refuse("undeclared-action", `setActivePanelTab: unknown tab "${tabId}"`);
+  if (!panelDefinitionPath(targetApp.panelTabs, tabId)) return refuse("undeclared-action", `setActivePanelTab: unknown tab "${tabId}"`);
+  const location = targetApp === session.app ? locate(session, tabId) : null;
+  if (!location && !hostApp) return refuse("owner-mismatch", "Panel tab is not presented for its owner");
   if (hostApp) {
     const currentPanel = parsePanelState(session.viewState) ?? buildSpacePanelState([], requiredHostPanelLeafId(hostApp));
     updateSpacePanel(buildSpacePanelState(currentPanel.spawnedApps, tabId, currentPanel.activeSpawnedId));
   }
-  if (mobile) {
-    dispatch({ type: "SET_MOBILE_PANEL_PATH", value: path });
-    dispatch({ type: "SET_MOBILE_PANEL_VISIBLE", value: true });
-  } else {
-    const anchor = panelAnchorForGroup(leaf.group);
-    dispatch({ type: "SET_PANEL_PATH", anchor, value: path });
-    dispatch({ type: "SET_PANEL_VISIBLE", anchor, value: true });
-  }
+  if (location) revealPanelTab(location, dispatch);
   return applied();
 }

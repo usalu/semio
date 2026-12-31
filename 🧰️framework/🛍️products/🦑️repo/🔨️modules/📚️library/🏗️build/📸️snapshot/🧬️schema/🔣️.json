@@ -243,6 +243,7 @@
               "minimum": 1
             },
             "lockWaitSeconds": {
+              "description": "EN: Seconds a command waits for the persistent snapshot without any progress of a copier before it gives up; while the progress mark changes, it keeps waiting. DE: Sekunden, die ein Befehl ohne jeden Fortschritt eines Kopierers auf die dauerhafte Momentaufnahme wartet, bevor er aufgibt; solange sich die Fortschrittsmarke ändert, wartet er weiter.",
               "type": "integer",
               "minimum": 1
             },

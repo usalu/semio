@@ -1,7 +1,7 @@
 //! 🧩️ The parts table: what must be packed and how much of it is placed.
 
 use crate::editor::nest3d::panels::artifact::DOMAIN;
-use crate::scene::tables::{part_rows, table, PART_COLUMNS};
+use crate::scene::tables::{part_rows_with_children, table, PART_COLUMNS};
 use crate::Nest3dSnapshot;
 use semio_plugin::{BuiltNode, SurfaceKind, UiAssemblyResult, WindowKindDefinition, WindowOptions};
 use semio_ui_locale::{Locale, LocalizedLabel};
@@ -33,6 +33,6 @@ pub fn definition() -> WindowKindDefinition {
 }
 
 /// 🖼️ The table.
-pub fn render(document: &Nest3dSnapshot, locale: Locale) -> UiAssemblyResult<BuiltNode> {
-    table(WINDOW, locale, ("Parts", "Teile"), &PART_COLUMNS, part_rows(document, locale), Some((DOMAIN, "part")))
+pub fn render(document: &Nest3dSnapshot, rows: &[crate::schema::snapshot::Placement3d], locale: Locale, children: Option<&crate::scene::ViewerChildMeshes>) -> UiAssemblyResult<BuiltNode> {
+    table(WINDOW, locale, ("Parts", "Teile"), &PART_COLUMNS, part_rows_with_children(document, rows, locale, children), Some((DOMAIN, "part")))
 }

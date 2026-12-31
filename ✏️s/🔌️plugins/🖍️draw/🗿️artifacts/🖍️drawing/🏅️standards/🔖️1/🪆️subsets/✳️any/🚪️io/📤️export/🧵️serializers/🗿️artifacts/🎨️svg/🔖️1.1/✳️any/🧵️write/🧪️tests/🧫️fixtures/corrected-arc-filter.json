@@ -1,0 +1,11 @@
+{
+  "viewBox":[-210,-210,420,220],
+  "segments":[
+    {"kind":"move","to":[-200,0]},
+    {"kind":"arc","rx":1,"ry":1,"rotation":0,"largeArc":false,"sweep":true,"to":[200,0]},
+    {"kind":"close"}
+  ],
+  "filter":[-204,-204,408,208],
+  "sample":[210,110],
+  "rgba":[0,0,0,255]
+}

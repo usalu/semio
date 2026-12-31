@@ -6,7 +6,7 @@ export function parseCurve(text) {
   return points;
 }
 
-export async function inspectCurve(page, { startupTimeout = 90000 } = {}) {
+export async function inspectCurve(page, { startupTimeout = 90000, awaitReady } = {}) {
   const expected = [[0, 0], [600, 0], [600, 400], [1000, 400]];
   const copies = ["linear:copy:long-rail#0", "linear:copy:long-rail#1", "linear:copy:short-rail#0", "linear:copy:short-rail#1", "linear:copy:short-rail#2"];
   const layout = page.getByRole("tab", { name: "Layout", exact: true }).first();
@@ -22,6 +22,7 @@ export async function inspectCurve(page, { startupTimeout = 90000 } = {}) {
   };
   await openTree();
   const initialCopies = await readCopies();
+  await awaitReady?.();
   await target.locator("[data-slot=\"tree-label\"]").first().click();
   const field = page.getByRole("textbox", { name: "Target points: x,y; x,y", exact: true });
   if (!await field.isVisible()) await page.getByRole("button", { name: "Inspection", exact: true }).click();
@@ -37,12 +38,15 @@ export async function inspectCurve(page, { startupTimeout = 90000 } = {}) {
     const actual = input.value.split(";").map((row) => row.split(",").map(Number));
     return actual.length === points.length && actual.every((point, index) => point.length === 2 && point.every((value, axis) => value === points[index][axis]));
   }, { points }, { timeout: startupTimeout });
-  await layout.focus();
+  const drawing = page.getByRole("group", { name: "Nesting layout", exact: true })
+    .and(page.locator("[data-drawing-surface]")).first();
+  await drawing.waitFor({ state: "visible", timeout: startupTimeout });
+  await drawing.focus();
   await page.keyboard.press("ArrowRight");
   const moved = initial.map(([x, y]) => [x + 1, y]);
   await waitPoints(moved);
   assert.deepEqual(parseCurve(await field.inputValue()), moved, "Every target point must move by the same 1 mm");
-  await layout.focus();
+  await drawing.focus();
   await page.keyboard.press("ArrowLeft");
   await waitPoints(initial);
   const restored = parseCurve(await field.inputValue());

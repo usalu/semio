@@ -1,0 +1,15 @@
+# Solid exchange source admission
+
+Browser 301 failed admission because `📸️representation/🕸️topology/🦀️.rs` mounts `📦️solid-exchange/🦀️.rs`, which is absent in both the live tree and the failed captured source. The earlier capture does not contain this topology source path, and no such file appears in the five local captures searched.
+
+The mount is used: the BRep session calls `exact_box_glb_payload` and `decode_json`, then requires a recognized axis box before constructing the imported body. The authored `🧬️schema/solid-exchange/topology.mjs` and cube/cylinder fixtures describe bounded v2 topology, analytic frames, references, manifold ownership and connectivity; the existing engine solid-exchange-codecs package instead delegates STL/OBJ/GLB to the engine and does not provide the missing topology module. Implementing only the two caller names or removing the mount would discard that contract.
+
+`repo claim who` reported no active claimant, but reported 10,442 pending stale fleet records; this is not proof of no peer work. No authoritative Rust implementation was located and no BRep files were changed. A complete schema-backed Rust exchange implementation and its mounted laws require a dedicated owner or recovery from the author.
+
+The missing owner is now implemented using the existing pack JSON runtime. It validates the authored v2 graph, analytic shape and ownership rules, and only recognizes an origin-aligned box after checking distinct vertices and edges, line endpoints, planar loops and pcurves. The separately authored GLB module is mounted and re-exported. Rust fixture laws cover cube and cylinder admission, malformed references, duplicate labels, analytic frames, manifold orientation, bounded size, duplicate-member last-value semantics and conservative recognition failures. The authored JavaScript validator independently confirmed the matching acceptance and refusal cases. Tree-sitter reports no Rust syntax errors and scoped `repo limits` passes. Native typechecking and tests remain pending in the integration lane.
+
+A read-only Rust preflight found no concrete type, borrow, or missing-API blocker in the topology module, GLB child or tests. The pack JSON and public mesh-engine attachment APIs and the runtime/dev dependency declarations were checked against their owners. This is not a compiler or runtime result; the shared native check and tests remain necessary.
+
+Native run 311 compiled the new module, passed the GLB attachment law, and exposed a box-recognizer regression: repeating a coedge in one face could still yield four corner IDs. The recognizer now requires four distinct edge indices per face. The existing backtracking Rust law exercises the case; the authored JavaScript topology oracle independently rejected the same mutation. A focused native rerun is in progress.
+
+The stalled test-file runner was canceled cleanly (exit 130) and replaced by the two exact named `repo test-rust` tests. The managed retry writes `🗑️generated/326-brep-solid-exchange-retest.log`; at handoff it had identified both tests but had not reported compiler or test results.

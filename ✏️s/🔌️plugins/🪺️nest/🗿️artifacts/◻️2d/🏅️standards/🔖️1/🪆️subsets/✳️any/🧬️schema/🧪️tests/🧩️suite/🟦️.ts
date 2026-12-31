@@ -27,6 +27,16 @@ describe("nest2d vectors", () => {
     expect(diff(read(path, "🔺️diff")), JSON.stringify(diff.errors)).toBe(true);
   });
 
+  it("validates saved and staged linear results separately", () => {
+    const { base, stored, stage } = JSON.parse(readFileSync(join(import.meta.dirname, "../../../🧪️tests/🧫️fixtures/linear-result-wire.json"), "utf8"));
+    for (const document of [base, { ...base, linearResult: stored }, { ...base, linearResult: stored, linearStage: stage }]) {
+      expect(snapshot(document), JSON.stringify(snapshot.errors)).toBe(true);
+    }
+    expect(snapshot({ ...base, linearResult: { ...stored, source: "obsolete" } })).toBe(false);
+    expect(snapshot({ ...base, linearStage: { ...stage, placementTotal: 20_001 } })).toBe(false);
+    expect(snapshot({ ...base, linearStage: { ...stage, result: { placements: [] } } })).toBe(false);
+  });
+
   it("refuses documents outside the schema", () => {
     const document = read(cases[0], "📸️snapshot", "⬅️before");
     expect(snapshot({ ...document, extra: 1 })).toBe(false);

@@ -21,3 +21,23 @@ DWG registers every drawing and modification mode in `utilities()` and never rea
 ## Scope
 
 These findings follow the actual code paths and have not yet been executed as failing native end-to-end tests. Other similarly named lookups may be correct because they consume the addressed view projected by the host. The audit did not establish full monorepo coverage.
+
+## Initial utility suppressed by app tool
+
+[`resolve_initial_window_utility`](../../../../../../../../🧰️framework/🔨️modules/🛂️manifest/🪛️utilities/🌅️initial/🦀️.rs) filters out the authored window initial utility whenever an app tool is active. The TypeScript twin applies the same condition. Both then write an explicit null, so clearing the app tool does not restore the authored initial utility. The native dock calls this resolver while admitting window actions and the renderer calls the TypeScript resolver when populating windows. This changes a new window-local register based on an unrelated app-wide register and makes opening a second window depend on the previously selected tool. Extend the existing shared fixture consumed by `🧪️tests/🪪️window-action-panel/🟦️.ts` and native initial utility tests with simultaneous tool and initial utility, plus a two-window mount sequence.
+
+## Closed and sibling window command audit
+
+The WGPU `input_session` chooses the primary session when focus is absent and resolves a focused sibling through its owning document session. Palette admission resolves command addresses against that selected session. The agent route also checks the command against the selected session before staging arguments. This inspection did not establish a definite scope leak in those paths. No browser/WGPU equivalence claim is made without a mounted two-app and zero-pane execution test.
+
+## Browser action and command collisions
+
+`withDeclaredCommandAddressV1` promotes any unaddressed input using its verb before the funnel resolves the target window kind. A window-local action whose ID equals an active mode or app command is consequently sent to the command port instead of the action port. Preserve the ingress classification and use the explicitly addressed window action before considering a command.
+
+`shellPerformsDocumentTransferV1`, `shellPerformsNaturalFileTransferV1` and the remote undo route classify explicitly addressed commands using the verb and declaration, without checking the reserved command owner. A plugin command named `undo` or an import/export command may be intercepted by shell behavior. Classify framework-owned operations by their canonical owner address. Extend the agent artifact route fixture with collisions and assert the resulting port and side effect. WGPU parity was not established in this read-only audit.
+
+## Staged window actions after replacement
+
+`input-funnel/🟦️.ts` opens a window action with a constant staging generation and a `current` callback that checks document, app owner, dialog and locale but omits `windowIsCurrent()`. A pending staged form may remain live after its pane closes or is remounted with the same ID. The later action execution independently rechecks window ownership, so this finding concerns the stale form and query lifecycle. Include the captured mount in the staging currentness predicate and test closure and remount while the query is pending in the staging lifecycle and command funnel tests.
+
+The earlier suggestion that bare local actions are always promoted to commands was incorrect. The current manifest resolvers explicitly preserve local action precedence, as verified by the coordinating agent.

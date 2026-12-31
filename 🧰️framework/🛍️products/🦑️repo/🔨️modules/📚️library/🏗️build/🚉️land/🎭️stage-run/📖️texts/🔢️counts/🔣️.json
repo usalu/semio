@@ -1,5 +1,9 @@
 {
   "messages": {
+    "progress.mirroring": {
+      "en": "[stage] {folder}: {entries} entries laid so far",
+      "de": "[stage] {folder}: bisher {entries} Einträge ausgelegt"
+    },
     "fleet.counted.passed": {
       "en": "{file}: passed on {worker} in {seconds} s, {passed} passed, {failed} failed, {skipped} skipped, staged text {text}",
       "de": "{file}: auf {worker} bestanden, {seconds} s, {passed} bestanden, {failed} gescheitert, {skipped} übersprungen, vorbereiteter Text {text}"

@@ -1,0 +1,13 @@
+{
+ "version": 1,
+ "texts": {
+  "unknown": {
+   "en": "[capacity] the end of the command (process {pid}) was never reported; the process has ended and its status cannot be known any more: it counts as failed, nothing is verified",
+   "de": "[capacity] das Ende des Befehls (Prozess {pid}) wurde nie gemeldet; der Prozess ist beendet und sein Status nicht mehr feststellbar: er gilt als fehlgeschlagen, nichts ist bestätigt"
+  },
+  "known": {
+   "en": "[capacity] the end of the command (process {pid}) was never reported; the runtime knows its status {status} and it counts",
+   "de": "[capacity] das Ende des Befehls (Prozess {pid}) wurde nie gemeldet; die Laufzeit kennt seinen Status {status}, er gilt"
+  }
+ }
+}

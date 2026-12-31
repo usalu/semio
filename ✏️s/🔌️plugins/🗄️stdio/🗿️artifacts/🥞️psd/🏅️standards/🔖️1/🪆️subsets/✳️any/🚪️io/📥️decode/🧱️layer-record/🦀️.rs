@@ -37,6 +37,13 @@ impl<'a> PsdLayerRecordCursor<'a> {
     pub fn next_record(&mut self) -> Result<PsdLayerRecordRef<'a>, PsdError> { read(&mut self.info, self.version) }
 }
 
+pub(super) fn read_info_header(info: &mut Reader<'_>, maximum: usize) -> Result<(usize, bool), PsdError> {
+    let mut next = *info;
+    let declared = next.i16()?; let count = usize::from(declared.unsigned_abs());
+    if count > maximum { return Err(PsdError::Limit { what: "layers", requested: count as u64, limit: maximum as u64 }) }
+    *info = next; Ok((count, declared < 0))
+}
+
 pub(super) fn read<'a>(info: &mut Reader<'a>, version: PsdVersion) -> Result<PsdLayerRecordRef<'a>, PsdError> {
     let mut next = *info;
     let rect = next.rect()?; let count = usize::from(next.u16()?);

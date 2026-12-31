@@ -38,7 +38,7 @@ import { openPickedFileV1, type PickedFileFlowPortV1, pickedFileOtherEntryTextV1
 import { spacePanelOwnerLeafIdV1 } from "../../🧱️built-node-stores/🟦️.ts";
 import type { ShellCoreAfterThemeDriverSettings } from "../../🎨️theme-driver-settings/🟦️.tsx";
 import { admitLocalDocument, retireLocalDocument, type LocalDocument } from "@semio-tech/framework/config/mutations";
-import { createNewDocumentV1, rememberNewDocumentFallbackV1, emptyDocumentArchiveV1, NEW_DOCUMENT_COMMAND_V1, newDocumentViewStateV1, newDocumentBySwitchV1, offersNewDocumentV1 } from "../../🆕️new-document/🟦️.ts";
+import { createNewDocumentV1, rememberNewDocumentFallbackV1, emptyDocumentArchiveV1, NEW_DOCUMENT_COMMAND_V1, newDocumentViewStateV1, offersNewDocumentV1 } from "../../🆕️new-document/🟦️.ts";
 import { encodeWindowActionInvocation } from "../../📨️window-invocation/🟦️.ts";
 import { appOffersRegisteredExamples, buildActiveExampleAction, EMPTY_EXAMPLE_ID } from "../../../🛠️ShellHelpers/🔩️plumbing/🔀️example-switching/🟦️.ts";
 import { coerceWireBytes } from "../../../🔌️PluginRuntime/🟦️.tsx";
@@ -295,13 +295,14 @@ export function buildScopeState({ core, currentOwner }: { readonly core: ShellCo
   });
   /** 📥️ Import Document: a picked archive opens as a NEW document of the focused program, loaded with progress and
    * cancellation from the Tasks window; the focused document stays untouched. */
-  const importDocumentArchive = async (): Promise<void> => {
-    const owned = documentTransferTarget();
+  const importDocumentArchive = async (origin?: NonNullable<ReturnType<typeof documentTransferTarget>>): Promise<void> => {
+    const owned = origin ?? documentTransferTarget();
     if (owned === null || session === null) return notifyDocumentTransfer("no-document", "", "info");
     const hostOwner = core.sessionRef.current;
+    const effectOwner = origin ? core.captureProgramEffectOwner(owned.target) : null;
     const stillOwned = (): boolean => {
-      const target = documentTransferTarget(), host = core.sessionRef.current;
-      return hostOwner !== null && host?.pluginId === hostOwner.pluginId && host.app.id === hostOwner.app.id && host.instanceId === hostOwner.instanceId && target !== null && target.handle === owned.handle && target.target.pluginId === owned.target.pluginId && target.target.app.id === owned.target.app.id && target.target.instanceId === owned.target.instanceId && currentOwner(owned.target);
+      const target = origin ?? documentTransferTarget(), host = core.sessionRef.current;
+      return hostOwner !== null && host?.pluginId === hostOwner.pluginId && host.app.id === hostOwner.app.id && host.instanceId === hostOwner.instanceId && target !== null && target.handle === owned.handle && target.target.pluginId === owned.target.pluginId && target.target.app.id === owned.target.app.id && target.target.instanceId === owned.target.instanceId && core.loadedPluginsRef.current.some(entry => entry.handle === owned.handle) && (effectOwner === null ? currentOwner(owned.target) : core.isCurrentEffectOwner(effectOwner));
     };
     let picked: File | undefined;
     try {
@@ -314,30 +315,34 @@ export function buildScopeState({ core, currentOwner }: { readonly core: ShellCo
     if (!stillOwned()) return notifyDocumentTransfer("import-cancelled", picked.name, "info");
     if (!(await supersedeGateV1(core.sessionRef).allow())) return;
     if (!stillOwned()) return notifyDocumentTransfer("import-cancelled", picked.name, "info");
-    await importDocumentArchiveFile(picked);
+    await importDocumentArchiveFile(picked, undefined, origin);
   };
   /** 📥️ Opens the given archive as a new document of the focused program. */
-  const importDocumentArchiveFile = async (picked: File, accepted?: () => void): Promise<boolean> => {
-    const owned = documentTransferTarget();
+  const importDocumentArchiveFile = async (picked: File, accepted?: () => void, origin?: NonNullable<ReturnType<typeof documentTransferTarget>>): Promise<boolean> => {
+    const owned = origin ?? documentTransferTarget();
     if (owned === null || session === null) {
       notifyDocumentTransfer("no-document", "", "info");
       return false;
     }
-    if (!currentOwner(owned.target)) return false;
+    const effectOwner = origin ? core.captureProgramEffectOwner(owned.target) : null;
+    const ownerCurrent = (): boolean => core.loadedPluginsRef.current.some(entry => entry.handle === owned.handle) && (effectOwner === null ? currentOwner(owned.target) : core.isCurrentEffectOwner(effectOwner));
+    if (!ownerCurrent()) return false;
     if (!beginDocumentTransferV1(transferInFlightRef)) {
       notifyDocumentTransfer("transfer-busy", picked.name, "info");
       return false;
     }
     try {
-      return await importDocumentArchiveOnce(owned, session, picked, accepted);
+      return await importDocumentArchiveOnce(owned, session, picked, accepted, origin !== undefined);
     } finally {
       transferInFlightRef.current = false;
     }
   };
-  const importDocumentArchiveOnce = async (owned: NonNullable<ReturnType<typeof documentTransferTarget>>, hostOwner: ActiveSession, picked: File, accepted?: () => void): Promise<boolean> => {
+  const importDocumentArchiveOnce = async (owned: NonNullable<ReturnType<typeof documentTransferTarget>>, hostOwner: ActiveSession, picked: File, accepted?: () => void, explicit = false): Promise<boolean> => {
+    const effectOwner = explicit ? core.captureProgramEffectOwner(owned.target) : null;
+    const ownerCurrent = (): boolean => effectOwner === null ? currentOwner(owned.target) : core.isCurrentEffectOwner(effectOwner);
     const current = (): boolean => {
       const host = core.sessionRef.current;
-      return currentOwner(owned.target) && host?.pluginId === hostOwner.pluginId && host.app.id === hostOwner.app.id && host.instanceId === hostOwner.instanceId && core.loadedPluginsRef.current.some(entry => entry.handle === owned.handle) && !core.pluginOpInFlightRef.current.has(owned.handle.pluginId);
+      return ownerCurrent() && host?.pluginId === hostOwner.pluginId && host.app.id === hostOwner.app.id && host.instanceId === hostOwner.instanceId && core.loadedPluginsRef.current.some(entry => entry.handle === owned.handle) && !core.pluginOpInFlightRef.current.has(owned.handle.pluginId);
     };
     const copy = owned.handle.copyAppDocumentArchive;
     const task = trackDocumentTransfer(picked.name, owned.target.pluginId);
@@ -407,13 +412,13 @@ export function buildScopeState({ core, currentOwner }: { readonly core: ShellCo
       const successors = (): Readonly<{ target: ActiveSession; host: ActiveSession }> | null => {
         const hostHandle = core.loadedPluginsRef.current.find((entry) => entry.handle.pluginId === hostOwner.pluginId)?.handle;
         const target = successorOf(owned.handle, owned.target), host = hostHandle === undefined ? null : successorOf(hostHandle, hostOwner);
-        return target === null || !currentOwner(target) || host === null ? null : { target, host };
+        return target === null || host === null || (explicit ? !core.isCurrentEffectOwner(core.captureProgramEffectOwner(target)) : !currentOwner(target)) ? null : { target, host };
       };
       notifyDocumentTransfer(notice, picked.name, task.signal.aborted ? "info" : "error", { available: () => successors() !== null, retry: () => {
         const now = successors();
         if (now === null) return;
         if (!beginDocumentTransferV1(transferInFlightRef)) return notifyDocumentTransfer("transfer-busy", picked.name, "info");
-        void importDocumentArchiveOnce({ handle: owned.handle, target: now.target }, now.host, picked, accepted).finally(() => { transferInFlightRef.current = false; });
+        void importDocumentArchiveOnce({ handle: owned.handle, target: now.target }, now.host, picked, accepted, explicit).finally(() => { transferInFlightRef.current = false; });
       } });
       if (instanceId !== null && !published) await owned.handle.destroyApp(instanceId).catch((destroyError: unknown) => console.error(`[os-shell] imported instance ${instanceId} could not be closed`, destroyError));
       return false;
@@ -708,8 +713,8 @@ export function buildScopeState({ core, currentOwner }: { readonly core: ShellCo
       transferInFlightRef.current = false;
     }
   };
-  const saveNaturalFile = async (): Promise<void> => {
-    const owned = documentTransferTarget();
+  const saveNaturalFile = async (origin?: NonNullable<ReturnType<typeof documentTransferTarget>>): Promise<void> => {
+    const owned = origin ?? documentTransferTarget();
     if (owned === null) return notifyDocumentTransfer("no-document", "", "info");
     const { handle, target } = owned;
     const saveBlock = (): DocumentTransferNoticeV1 | undefined => {
@@ -1083,15 +1088,6 @@ export function buildScopeState({ core, currentOwner }: { readonly core: ShellCo
       return false;
     }
     if (!(await supersededForNewDocumentV1(supersedeGateV1(core.sessionRef), () => core.sessionRef.current?.instanceId, hostSession.instanceId, externalSignal)) || externalSignal?.aborted) return false;
-    const switched = await newDocumentBySwitchV1({
-      library: documentLibraryModeV1(core.localDataDir),
-      examples: appOffersRegisteredExamples(app, examplesForApp(core.loadedPluginsRef.current.find((entry) => entry.handle === handle)?.manifest?.examples ?? [], app).length) ? 1 : 0,
-      switchToEmpty: () => core.onActionRef.current(buildActiveExampleAction(app.controllerId, EMPTY_EXAMPLE_ID)),
-    });
-    if (switched !== null) {
-      if (switched) core.dispatch({ type: "SET_ACTIVE_EXAMPLE_ID", value: EMPTY_EXAMPLE_ID });
-      return switched;
-    }
     const name = untitledDocumentName();
     if (!beginDocumentTransferV1(transferInFlightRef)) {
       notifyDocumentTransfer("transfer-busy", name, "info");
@@ -1102,8 +1098,11 @@ export function buildScopeState({ core, currentOwner }: { readonly core: ShellCo
     const opening = { signal, progress: task.progress };
     const held = (): boolean => !core.pluginOpInFlightRef.current.has(handle.pluginId);
     try {
+      const previousIdentity = (await handle.readAppDocumentIdentity(target.instanceId)).parent_document_id;
       return await createNewDocumentV1({
         signal,
+        previousIdentity,
+        identity: async instanceId => (await handle.readAppDocumentIdentity(instanceId)).parent_document_id,
         create: async () => {
           const open = [...core.openDocumentSessionsRef.current.values()].find((entry) => entry.plugin === handle && entry.session.instanceId === hostSession.instanceId);
           const previous = core.localCatalogRef.current.documents.find((entry) => entry.documentId === open?.documentId);
@@ -1143,7 +1142,7 @@ export function buildScopeState({ core, currentOwner }: { readonly core: ShellCo
     const primary = core.sessionRef.current;
     if (program !== null && program.instanceId !== primary?.instanceId) focusSpawnedProgram({ pluginId: program.pluginId, appId: program.app.id, instanceId: program.instanceId, label: undefined, breadcrumb: undefined });
   };
-  const openNaturalFile = (dropped?: File, bind: NaturalBindV1 | null = null): Promise<void> => {
+  const openNaturalFile = (dropped?: File, bind: NaturalBindV1 | null = null, origin?: NonNullable<ReturnType<typeof documentTransferTarget>>): Promise<void> => {
     const catalog = core.hostPorts?.formatCatalog;
     const acceptedExtensions = catalog === undefined ? "" : openFileExtensionsV1(catalog.descriptors().flatMap((descriptor) => descriptor.extensions), core.loadedPluginsRef.current.flatMap((entry) => entry.manifest.apps)).join(",");
     if (session === null) return Promise.resolve(notifyDocumentTransfer("no-document", "", "info"));
@@ -1154,7 +1153,7 @@ export function buildScopeState({ core, currentOwner }: { readonly core: ShellCo
     let converted = false;
     let viewOnly = false;
     let refusal: ReturnType<typeof settledFaultNoticeV1> | null = null;
-    const invoking = resolveSyncTargetSession();
+    const invoking = origin?.target ?? resolveSyncTargetSession();
     const invokingOwner = invoking === null ? null : core.captureProgramEffectOwner(invoking);
     const flow: PickedFileFlowPortV1<{ readonly handle: PluginWasmHandle; readonly app: AppDefinition }, File> = {
       select: async () => {

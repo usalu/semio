@@ -1,0 +1,24 @@
+[package]
+workspace = "../../../../../../../../.."
+name = "semio-os-store-document-mounted-pack"
+version = "0.1.0"
+edition = "2021"
+rust-version.workspace = true
+description = "Retained typed mounted pack session"
+
+[package.metadata.semio]
+role = "framework"
+id = "os-store-document-mounted-pack"
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-framework-pack = { path = "../../../../../../../../🔨️modules/🎒️pack/📦️packages/🦀️rust" }
+semio-framework-value = { path = "../../../../../../../../🔨️modules/🌱️value/📦️packages/🦀️rust" }
+semio-framework-value-persistent = { path = "../../../../../../../../🔨️modules/🌱️value/📋️list/🔗️persistent/📦️packages/🦀️rust" }
+semio-os-pack = { path = "../../../../../🎒️pack/📦️packages/🦀️rust" }
+semio-os-store-owned-schema-decode = { path = "../../../../📦️codec/🧬️owned-schema/📦️packages/🦀️rust" }

@@ -1,0 +1,22 @@
+{
+  "cameras": [
+    {
+      "mapKey": 2,
+      "entity": 7,
+      "stream": "east",
+      "frame": 7,
+      "asset": "a:雪"
+    },
+    {
+      "mapKey": 8,
+      "entity": 4294967305,
+      "stream": "west",
+      "frame": 9,
+      "asset": "b:2"
+    }
+  ],
+  "expectedIds": [
+    "cam-7",
+    "cam-4294967305"
+  ]
+}

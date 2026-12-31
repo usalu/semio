@@ -52,7 +52,12 @@ pub(crate) fn construct(record: &RecordValue, control: &mut NativeDecodeControl<
         control.checkpoint()?;
         Ok(placements)
     })?;
-    admit(Nest2dSnapshot { parts, stock, rules, placements })
+    let linear_result = Option::<Nest2dStoredLinearResult>::from_value_controlled(&parsed.linear_result, control)?;
+    let linear_stage = Option::<Nest2dLinearResultStage>::from_value_controlled(&parsed.linear_stage, control)?;
+    let waiting_reservations = Vec::<Nest2dInstanceKey>::from_value_controlled(&parsed.waiting_reservations, control)?;
+    let result_rows = linear_result.iter().map(|v| &v.result).chain(linear_stage.iter().map(|v| &v.result)).fold(0usize, |n, v| n.saturating_add(1).saturating_add(v.placements.len()).saturating_add(v.unplaced.len()));
+    rows_within(parts.len().saturating_add(stock.len()).saturating_add(placements.len()).saturating_add(waiting_reservations.len()).saturating_add(result_rows), maximum)?;
+    admit(Nest2dSnapshot { parts, stock, rules, placements, linear_result, linear_stage, waiting_reservations })
 }
 
 /// 🛬️ Moves the text grammar into persisted fields under one native ownership control.
@@ -105,12 +110,17 @@ pub(crate) fn project(document: &Nest2dSnapshot, control: &mut NativeEncodeContr
         control.checkpoint()?;
         Ok(placements)
     })?;
-    Nest2dSnapshotDsl { rules, parts, stock, placements }.__dsl_to_record_controlled(control)
+    let linear_result = document.linear_result.to_value_controlled(control)?;
+    let linear_stage = document.linear_stage.to_value_controlled(control)?;
+    let waiting_reservations = document.waiting_reservations.to_value_controlled(control)?;
+    Nest2dSnapshotDsl { rules, parts, stock, placements, linear_result, linear_stage, waiting_reservations }.__dsl_to_record_controlled(control)
 }
 
 /// 🛫️ Encodes a document into the native payload of the sqlite snapshot channel.
 pub(crate) fn encode_sqlite_snapshot_native(document: &Nest2dSnapshot, encoding: SnapshotEncoding, control: &mut SqliteSnapshotControl<'_>, native_owner: &mut semio_os_kernel::NativeSnapshotEncodeOwner<'_, '_>, output: &mut Option<store::os_store::serialization::SnapshotReceivingOutput<store::io_schema::IoPayload>>) -> store::os_store::serialization::SnapshotReceivingOutcome {
-    if let Err(error) = rows_within(document.parts.len() + document.stock.len() + document.placements.len(), control.limits().max_rows) {
+    let result_rows = document.linear_result.iter().map(|v| &v.result).chain(document.linear_stage.iter().map(|v| &v.result)).fold(0usize, |n, v| n.saturating_add(1).saturating_add(v.placements.len()).saturating_add(v.unplaced.len()));
+    let rows = document.parts.len().saturating_add(document.stock.len()).saturating_add(document.placements.len()).saturating_add(result_rows);
+    if let Err(error) = rows_within(rows, control.limits().max_rows) {
         return semio_framework_value::RetainedWorkOutcome { result: Err(store::sqlite_snapshot::SqliteStageFailure::NotStarted(error)), work: 0 };
     }
     store::encode_sqlite_snapshot_record_native(encoding, <Nest2dSnapshot as pack::snapshot::ArtifactDsl>::envelope_id(), Nest2dSnapshotDsl::__dsl_spec_producer(), &mut |native| project(document, native), control, native_owner, output)

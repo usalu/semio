@@ -1,0 +1,55 @@
+{
+  "edgeCount": 24,
+  "glbCap": 8192,
+  "cases": [
+    {
+      "id": 0,
+      "name": "exact",
+      "topology": true,
+      "carrierBytes": 2446,
+      "glbBytes": 7120
+    },
+    {
+      "id": 1,
+      "name": "cap-fallback",
+      "topology": false,
+      "carrierBytes": 4000,
+      "glbBytes": 6000
+    },
+    {
+      "id": 2,
+      "name": "denied-funding",
+      "topology": false,
+      "carrierBytes": 2446,
+      "glbBytes": 4448
+    },
+    {
+      "id": 3,
+      "name": "off-line",
+      "topology": false,
+      "carrierBytes": 2446,
+      "glbBytes": 4448
+    },
+    {
+      "id": 5,
+      "name": "minimum-grants",
+      "topology": true,
+      "carrierBytes": 2446,
+      "glbBytes": 7120
+    },
+    {
+      "id": 6,
+      "name": "curved",
+      "topology": false,
+      "carrierBytes": 2446,
+      "glbBytes": 4448
+    },
+    {
+      "id": 7,
+      "name": "payload-overflow",
+      "topology": false,
+      "carrierBytes": 2446,
+      "glbBytes": 4448
+    }
+  ]
+}

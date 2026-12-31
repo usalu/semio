@@ -1,0 +1,3 @@
+# Candidate acceptance chain follow-up
+
+No new deterministic failure was established in this read-only pass. `run-pinned-pages-acceptance-dec30.py:127–157` verifies the candidate, runs the pinned browser journeys, then checks the installed preview before upgrade. The installed preview manifest currently matches the hard-coded version and SHA-256 at lines 20–23. The configured Playwright cache contains the installed package’s Chromium, headless Chromium and WebKit revisions. The raster journey output filenames checked remain below the 256-character path limit, and the 4096×128 zoom fixture matches its oracle’s fixed source and preview dimensions. No browser journey or build was run.

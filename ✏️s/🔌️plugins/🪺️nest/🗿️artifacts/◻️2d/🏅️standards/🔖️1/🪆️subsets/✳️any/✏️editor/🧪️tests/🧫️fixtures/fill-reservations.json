@@ -1,0 +1,34 @@
+{
+  "reserved": {
+    "partId": "a",
+    "copy": 2
+  },
+  "eligible": {
+    "partId": "b",
+    "copy": 0
+  },
+  "width": 200,
+  "height": 100,
+  "partWidth": 10,
+  "partHeight": 10,
+  "suggestion": [80, 35],
+  "warmReplayUnits": 4,
+  "packingSourceCases": [
+    {"edit": "placement", "accepted": false},
+    {"edit": "part", "accepted": false},
+    {"edit": "stock", "accepted": false},
+    {"edit": "rules", "accepted": false},
+    {"edit": "reservation", "accepted": false},
+    {"edit": "none", "accepted": true}
+  ],
+  "positions": [
+    [
+      0,
+      0
+    ],
+    [
+      30,
+      0
+    ]
+  ]
+}

@@ -51,27 +51,6 @@ pub enum ActiveArtifactEnvelopeDecodeState {
     Complete,
 }
 
-/// 🧮️ A worker job reports only its fresh effects; the receipt of the enclosing lifecycle turn also covers the reserved returns it redeemed.
-fn original_redeeming_lifecycle_step(cx:&mut semio_framework_job::StepContext<'_>,grant:RetainedCloneGrant,demand:RetirementDemand,advance:impl FnOnce(&mut semio_framework_job::StepContext<'_>,RetainedCloneGrant)->Result<(PluginLifecycleStep,bool),semio_plugin_ownership::bounded_ownership::PluginLifecycleFailure>)->Result<PluginLifecycleStep,semio_plugin_ownership::bounded_ownership::PluginLifecycleFailure>{
-    let reserved=cx.reserved_return_progress();
-    let mut step=semio_plugin_ownership::bounded_ownership::original_lifecycle_step(cx,grant,demand,advance)?;
-    if let PluginLifecycleStep::Progress(progress)|PluginLifecycleStep::Complete(progress)=&mut step{*progress=progress.checked_add(semio_plugin_ownership::bounded_ownership::original_lifecycle_delta(reserved,cx.reserved_return_progress())?)?}
-    Ok(step)
-}
-
-/// 🎟️ Keeps original worker receipts and child terminal evidence through one admitted lifecycle turn.
-pub(crate) fn original_worker_lifecycle(cx:&mut semio_framework_job::StepContext<'_>,demand:RetirementDemand,grant:RetainedCloneGrant,reason:&'static str,owner:impl FnOnce(&mut semio_framework_job::StepContext<'_>)->Result<(semio_framework_job_worker_authority::WorkerJobCloseStep,bool),semio_framework_job::OriginalTurnFailure>)->Result<PluginLifecycleStep,semio_plugin_ownership::bounded_ownership::PluginLifecycleFailure>{
-    original_redeeming_lifecycle_step(cx,grant,demand,|cx,grant|{
-        let(step,terminal)=cx.with_retained_loan(grant,owner)?;
-        let step=match step{
-            semio_framework_job_worker_authority::WorkerJobCloseStep::Pending{progress}if progress.fits(grant)=>PluginLifecycleStep::Progress(progress),
-            semio_framework_job_worker_authority::WorkerJobCloseStep::Complete{progress}if progress.fits(grant)&&terminal=>PluginLifecycleStep::Progress(progress),
-            semio_framework_job_worker_authority::WorkerJobCloseStep::Blocked=>PluginLifecycleStep::AwaitingInput{reason},
-            _=>return Err(ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated,"original worker retirement violated its grant or terminal witness").with_retained_progress(step.progress()).into())
-        };Ok((step,false))
-    })
-}
-
 /// 🪙️ Lends the phase to an owner whose nested sources post reserved return effects on the same context: its receipt covers them, so they leave the unposted debit once and rejoin the returned receipt.
 #[doc(hidden)]
 pub fn original_composed_lifecycle_step(cx:&mut semio_framework_job::StepContext<'_>,loan:RetainedCloneGrant,demand:RetirementDemand,advance:impl FnOnce(&mut semio_framework_job::StepContext<'_>,RetainedCloneGrant)->Result<(PluginLifecycleStep,bool),semio_plugin_ownership::bounded_ownership::PluginLifecycleFailure>)->Result<PluginLifecycleStep,semio_plugin_ownership::bounded_ownership::PluginLifecycleFailure>{
@@ -84,17 +63,6 @@ pub fn original_composed_lifecycle_step(cx:&mut semio_framework_job::StepContext
     })?;
     if let PluginLifecycleStep::Progress(progress)|PluginLifecycleStep::Complete(progress)=&mut step{let reserved=original_lifecycle_delta(reserved_before,cx.reserved_return_progress())?;*progress=progress.checked_add(reserved)?}
     Ok(step)
-}
-
-/// 🎟️ Retains the whole original rejected source through its actual context and paid terminal witness.
-#[doc(hidden)]
-pub fn original_rejection_lifecycle(cx:&mut semio_framework_job::StepContext<'_>,demand:RetirementDemand,grant:RetainedCloneGrant,reason:&'static str,owner:impl FnOnce(&mut semio_framework_job::StepContext<'_>)->Result<(semio_framework_job::InteractiveJobCloseStep,bool),semio_framework_job::OriginalTurnFailure>)->Result<PluginLifecycleStep,semio_plugin_ownership::bounded_ownership::PluginLifecycleFailure>{
-    original_redeeming_lifecycle_step(cx,grant,demand,|cx,grant|{
-        let(step,terminal)=cx.with_retained_loan(grant,owner)?;let step=match step.admit(grant,terminal)?{
-            semio_framework_job::InteractiveJobCloseStep::Pending{progress}|semio_framework_job::InteractiveJobCloseStep::Complete{progress}=>PluginLifecycleStep::Progress(progress),
-            semio_framework_job::InteractiveJobCloseStep::Blocked=>PluginLifecycleStep::AwaitingInput{reason},
-        };Ok((step,false))
-    })
 }
 
 #[doc(hidden)]

@@ -1,0 +1,7 @@
+# Standalone lock check 379
+
+379 stopped before compilation: Cargo refused to update the Remodel standalone Cargo.lock under --locked. At inspection the live lock was 460,223 bytes, SHA-256 e4d50e91b1adf70e33eb438364237d28fe036f063f3d8bad612994119e0026ec, byte-identical to frozen ddf3757dfb45. The standalone workspace root manifest was also byte-identical. No differing dependency, feature or workspace sections were found in the matched locked-package manifests scanned under framework and s relative to that frozen source.
+
+An independent Bun TOML structural scan found all nonoptional direct dependencies, including dev and build, of explicitly listed standalone workspace members represented in their lock records after resolving workspace aliases. A wider scan found no missing nonoptional normal/build semio edges in matched framework and s packages. These are lexical checks, not Cargo resolution; they do not prove feature, target, version, registry or checksum resolution. Some optional external-package edges are absent, which alone is not evidence that they should be active.
+
+Consequently the exact Cargo resolution delta and reason for --locked refusal were not established by this read-only audit. The frozen cut itself carries the same lock bytes, so equality to that cut is not proof of freshness. The managed minimal refresh and its structured before/after record are required to identify the precise delta. No Cargo, build, lock or product mutation was performed in this audit.

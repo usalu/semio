@@ -1,3 +1,5 @@
+import { publishBimProofV1 } from "./bim-proof-publication.mjs";
+import { PNG_EVIDENCE_MAX_BYTES_V1, validatePngEvidenceV1 } from "./bim-png-evidence.mjs";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { closeSync, existsSync, openSync, readdirSync, writeSync } from "node:fs";
@@ -99,6 +101,9 @@ export function argumentsV1(args) {
   if (values["--gbxml-diagnostics"] !== undefined) {
     assert.equal(values["--gbxml-diagnostics"], "observe", "Unknown gbXML diagnostics mode");
     assert.ok(isolated !== undefined && values.scenarios.some(row => row.name === "house-gbxml"), "gbXML diagnostics require an isolated House gbXML phase");
+  }
+  if (values["--candidate-pin"] && values["--source-cut"] && hasFullPagesBrowserCoverage(values.scenarios.map(row => row.name))) {
+    assert.ok(values["--source-origin"] && values["--guarded-build"] && values["--guarded-build-sha256"], "Full Pages acceptance requires managed source origin and guarded build receipt and SHA-256");
   }
   const url = new URL(values["--url"] ?? "http://127.0.0.1:6307");
   assert.ok(["http:", "https:"].includes(url.protocol) && url.pathname === "/" && !(url.search || url.hash || url.username || url.password), "Provide an HTTP(S) playground origin");
@@ -300,7 +305,6 @@ export async function runScenariosV1(runScenario, scenarios = scenariosV1, { kee
   return failures;
 }
 
-const pngSignature = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
 
 /** 🧾 Resolves the exact checks and locales a gap scenario must execute. */
 export async function expectedGapChecksV1(group, checks) {
@@ -354,10 +358,10 @@ export async function readGapReportV1(output, group, origin, signal, expected) {
       if (error.code === "ENOENT") throw new Error("Missing visual evidence for " + check);
       throw error;
     });
-    assert.ok(before.isFile() && before.size <= 128 * 1024 * 1024, "Missing visual evidence for " + check);
+    assert.ok(before.isFile() && before.size <= PNG_EVIDENCE_MAX_BYTES_V1, "Missing visual evidence for " + check);
     const bytes = await readFile(screenshot, { signal });
     const after = await lstat(screenshot);
-    assert.ok(bytes.subarray(0, pngSignature.length).equals(pngSignature), "Invalid PNG evidence for " + check);
+    await validatePngEvidenceV1(bytes, signal);
     assert.ok(before.dev === after.dev && before.ino === after.ino && before.size === bytes.length
       && after.size === bytes.length && before.ctimeMs === after.ctimeMs && before.mtimeMs === after.mtimeMs,
     "Visual evidence changed for " + check);
@@ -463,26 +467,31 @@ export async function openAcceptanceSiteV1(options, signal, ports = {}) {
 /** 🧾 Binds browser verification to the held source and separate compiler publication. */
 export function acceptanceBrowserEnvironmentV1(environment, options, publicationModule) {
   const clean = Object.fromEntries(Object.entries(environment).filter(([key]) => !key.startsWith("BIM_")));
-  return { ...clean, BIM_SMOKE_URL: options.home, BIM_SOURCE_ROOT: options["--source-root"], BIM_NATIVE_PROVENANCE: options["--provenance"], BIM_PUBLICATION_MODULE: publicationModule, BIM_VERIFY_CORES: "1", BIM_STATIC_CORES: options["--publication"] === "release" ? "1" : "0", BIM_REQUIRE_CURRENT: "1", ...(options["--site"] ? { BIM_LOCAL_SITE: "1" } : {}), ...(options["--candidate-pin"] ? { BIM_COMPACT_SITE: "1" } : {}), ...(options["--ifc-reader"] === "installed" ? { BIM_IFC_READER: "installed" } : {}), ...(options["--publication"] === "release" ? { BIM_RELEASE_COMPONENT_SHA256: options["--component-sha256"] } : {}), PYTHONDONTWRITEBYTECODE: "1" };
+  return { ...clean, BIM_SMOKE_URL: options.home, BIM_SOURCE_ROOT: options.runtimeRoot ?? options["--source-root"], BIM_NATIVE_PROVENANCE: options["--provenance"], BIM_PUBLICATION_MODULE: publicationModule, BIM_VERIFY_CORES: "1", BIM_STATIC_CORES: options["--publication"] === "release" ? "1" : "0", BIM_REQUIRE_CURRENT: "1", ...(options["--site"] ? { BIM_LOCAL_SITE: "1" } : {}), ...(options["--candidate-pin"] ? { BIM_COMPACT_SITE: "1" } : {}), ...(options["--ifc-reader"] === "installed" ? { BIM_IFC_READER: "installed" } : {}), ...(options["--publication"] === "release" ? { BIM_RELEASE_COMPONENT_SHA256: options["--component-sha256"] } : {}), PYTHONDONTWRITEBYTECODE: "1" };
 }
 
 export async function main(args) {
   const options = argumentsV1(args);
+  let withdraw;
   const controller = new AbortController();
   const interrupt = () => controller.abort(new Error("Acceptance interrupted"));
   process.once("SIGINT", interrupt);
   process.once("SIGTERM", interrupt);
   try {
-    const accept = async () => {
+    const accept = async runtime => {
       const signal = controller.signal;
       const full = options["--candidate-pin"] && options["--source-cut"] && hasFullPagesBrowserCoverage(options.scenarios.map(row => row.name));
       if (!full) return runAcceptanceSessionV1(options, signal);
+      if (!runtime) {
+        const { withBimBrowserRuntimeV1 } = await import("./bim-browser-runtime.ts");
+        return withBimBrowserRuntimeV1({sourceRoot:options["--source-root"],sourceCut:options["--source-cut"],buildPath:options["--guarded-build"],buildPin:options["--guarded-build-sha256"],signal},accept);
+      }
       const { captureBrowserSuiteV1 } = await import("./bim-browser-suite.mjs");
-      const suite = await captureBrowserSuiteV1({ folder: generated, sourceRoot: options["--source-root"], signal });
+      const suite = await captureBrowserSuiteV1({ folder: generated, sourceRoot: options["--source-root"], runtime, signal });
       try {
         await suite.verify();
         const runner = await import(pathToFileURL(join(suite.root, "bim-acceptance-runner.mjs")).href);
-        return await runner.runAcceptanceSessionV1(runner.argumentsV1(args), signal, { suite, outputRoot: generated });
+        return await runner.runAcceptanceSessionV1({...runner.argumentsV1(args),runtimeRoot:suite.runtimeRoot}, signal, { suite, outputRoot: generated, onPublish: value => { withdraw = value; } });
       } finally {
         await suite.close();
       }
@@ -498,8 +507,10 @@ export async function main(args) {
       result = await withAcceptanceSourceCutV1(origin, options["--source-root"], options["--source-cut"], controller.signal, hold, accept);
     } else result = await accept();
     controller.signal.throwIfAborted();
-    if (result.proof) await writeFile(join(result.folder, "pages-browser-proof.json"), JSON.stringify(result.proof, null, 2) + "\n", { flag: "wx" });
     console.log(acceptanceEvidenceV1(result.folder, options.scenarios, result.visualCount));
+  } catch (error) {
+    if (withdraw) await withdraw();
+    throw error;
   } finally {
     process.removeListener("SIGINT", interrupt);
     process.removeListener("SIGTERM", interrupt);
@@ -521,7 +532,7 @@ export async function runAcceptanceSessionV1(options, signal, execution) {
   }
 }
 
-async function runAcceptanceV1(options, signal, { suite, outputRoot = generated } = {}) {
+async function runAcceptanceV1(options, signal, { suite, outputRoot = generated, onPublish } = {}) {
   const { home } = options;
   const { siteReleaseV1 } = await import("./bim-site-route.mjs");
   const release = options["--site"] ? await siteReleaseV1(home, signal) : null;
@@ -558,7 +569,7 @@ async function runAcceptanceV1(options, signal, { suite, outputRoot = generated 
   const env = { ...acceptanceBrowserEnvironmentV1(process.env, options, publicationModule),
     BIM_COMPILER_SOURCE_ROOT: compilerRoot, BIM_NATIVE_PROVENANCE_SHA256: provenanceDigest,
     ...(release?.text ? { BIM_MODULE_ROUTE: release.route } : {}) };
-  const verify = name => run("repo", ["tools", "exec", "--light", "bun", "--", join(ticket, "verify-bim-publication.ts"), ...options.sources], env, join(folder, name + ".log"), signal);
+  const verify = name => run("repo", ["tools", "exec", "--light", "bun", "--", join(ticket, "verify-bim-publication.ts"), ...options.sources], {...env,BIM_SOURCE_ROOT:sourceRoot}, join(folder, name + ".log"), signal);
   signal.throwIfAborted();
   await verify("publication-before");
   signal.throwIfAborted();
@@ -652,6 +663,11 @@ async function runAcceptanceV1(options, signal, { suite, outputRoot = generated 
       provenanceSha256: provenanceDigest, releaseSha256: sha256(release.text),
       visualManifestSha256: sha256(visualManifest), suiteSha256: suite.digest, scenarios: plannedScenarios,
     });
+    assert.equal(typeof onPublish,"function","A held browser proof publication scope is required");
+    const bytes=Buffer.from(JSON.stringify(proof,null,2)+"\n");
+    const {verifyPagesPendingVisualV1}=await import("./bim-pages-visual-verdict.mjs");
+    const verifyEvidence=async()=>{await recheckPublication();await verifyPagesPendingVisualV1({evidenceDir:folder,candidateSha256:options["--candidate-pin"],browserProofBytes:bytes,signal});};
+    onPublish(await publishBimProofV1(join(folder,"pages-browser-proof.json"),bytes,verifyEvidence,signal));
   }
   return { folder, proof, visualCount: visualReview.length };
 }

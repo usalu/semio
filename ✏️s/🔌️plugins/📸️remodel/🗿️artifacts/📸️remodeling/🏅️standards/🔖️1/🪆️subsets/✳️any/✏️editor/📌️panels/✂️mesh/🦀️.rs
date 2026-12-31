@@ -85,7 +85,8 @@ fn row(id: &str, label: &str, help: &str, mut control: BuiltNode) -> UiAssemblyR
     let help = semio_plugin::UiText::clipped(help);
     control.accessibility.label = Some(ui_label(label)?);
     control.accessibility.description = Some(semio_ui_contract::Label(help.clone()));
-    ui::tree_item(ui_label(label)?).description(help).try_id(id).map_err(|_| failed())?.try_child(control).map_err(|_| failed())?.try_build().map_err(|_| failed())
+    let explained = ui::text(ui_label(help.as_str())?).try_id(format!("{id}.help")).map_err(|_| failed())?.try_build().map_err(|_| failed())?;
+    ui::tree_item(ui_label(label)?).description(help).try_id(id).map_err(|_| failed())?.try_child(control).map_err(|_| failed())?.try_child(explained).map_err(|_| failed())?.try_build().map_err(|_| failed())
 }
 
 /// 🎛️ The operation choice; a stored mesh is required.
@@ -119,7 +120,12 @@ fn field_row(settings: &RemodelingMeshEditSettings, field: &MeshField, blocked: 
 pub fn render(scene: &RemodelingSnapshot, settings: &RemodelingMeshEditSettings, locale: Locale) -> UiAssemblyResult<BuiltNode> {
     let reason = localized("Needs a mesh: run a reconstruction or import one first.", "Braucht ein Netz: zuerst rekonstruieren oder eines importieren.", locale);
     let blocked = remodeling_mesh_content_handle_parts(&scene.results.mesh.mesh).is_none().then_some(reason.as_str());
+    let unbounded = localized("Needs a region: press Propose in the Align and region tab, then shrink the box.", "Braucht einen Arbeitsbereich: im Reiter Ausrichten und Bereich auf Vorschlagen drücken und den Quader verkleinern.", locale);
+    let chosen = blocked.or((settings.operation == "crop" && scene.region.is_none()).then_some(unbounded.as_str()));
     let mut rows = vec![operation_row(settings, blocked, locale)?];
+    if let Some(reason) = chosen.filter(|_| blocked.is_none()) {
+        rows.push(ui::text(ui_label(reason)?).try_id("remodeling-mesh.blocked").map_err(|_| failed())?.try_build().map_err(|_| failed())?);
+    }
     for field in FIELDS.iter().filter(|field| field.operation == settings.operation) {
         rows.push(field_row(settings, field, blocked, locale)?);
     }

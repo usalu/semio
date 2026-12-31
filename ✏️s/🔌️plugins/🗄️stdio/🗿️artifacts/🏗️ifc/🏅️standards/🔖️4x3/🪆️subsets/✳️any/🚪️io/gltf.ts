@@ -58,7 +58,7 @@ export async function ifc4x3ToGltf(snapshot:IfcSnapshot,control:IfcGeometryContr
   }
   await ifcCheckpoint(control,"gltf-buffer-bytes",byteOffset,byteOffset);
   await ifcCheckpoint(control,"gltf",extracted.artifact.length,extracted.artifact.length);
-  return {artifact:{schema:"stdio.gltf",document,buffers:[bytes],sourceForm:"glb"},fidelity:normalOmitted?'partial':extracted.fidelity,diagnostics:[...diagnostics,unsupported("glTF retains represented triangles, projected authored unit normals and product identities; IFC relationships, authored parameters, materials, properties and analysis semantics are omitted; positions use float32")]};
+  return {artifact:{schema:"stdio.gltf",document,buffers:[bytes],sourceForm:"glb",omittedOpaqueGlbChunks:false},fidelity:normalOmitted?'partial':extracted.fidelity,diagnostics:[...diagnostics,unsupported("glTF retains represented triangles, projected authored unit normals and product identities; IFC relationships, authored parameters, materials, properties and analysis semantics are omitted; positions use float32")]};
 }
 
 async function copyGlbBytes(source:ArrayLike<number>,target:Uint8Array|number[],count:number,control:IfcIoControl):Promise<void> {
@@ -69,12 +69,16 @@ async function copyGlbBytes(source:ArrayLike<number>,target:Uint8Array|number[],
   await ifcCheckpoint(control,"glb-bytes",count,count);
 }
 
+export type IfcGltfWriteOptions = { acknowledgeOpaqueChunkOmission?: boolean };
+
 /** 💾 Frame an embedded glTF artifact as GLB 2.0 without external URI dependencies. */
-export async function writeIfcGltfGlb(snapshot:GltfSnapshot,control:IfcIoControl={}):Promise<Uint8Array> {
+export async function writeIfcGltfGlb(snapshot:GltfSnapshot,control:IfcIoControl={},options:IfcGltfWriteOptions={}):Promise<Uint8Array> {
+  const acknowledgeOpaqueChunkOmission=options.acknowledgeOpaqueChunkOmission===true;
   control=captureIfcIoControl(control);
   const captured=await captureIfcGltfSource(snapshot,control);
   if(!captured.artifact){const diagnostic=captured.diagnostics[0];throw new IfcStepError(diagnostic?.code==="gltf.bytes"?"glb.bytes":"exchange.source",diagnostic?.message??"glTF source admission refused");}
   snapshot=captured.artifact;
+  if(snapshot.omittedOpaqueGlbChunks && !acknowledgeOpaqueChunkOmission)throw new IfcStepError("glb.opaque-chunks-omitted","The source GLB contained opaque chunks that this copy cannot preserve");
   await ifcCheckpoint(control,"glb",0,1);
   if(!supportedVersion(snapshot.document.asset))throw new IfcStepError("gltf.version","Supported glTF 2.0 asset version required");
   if(snapshot.document.buffers.length!==1||snapshot.buffers.length!==1||snapshot.document.buffers[0]!.uri)throw new IfcStepError("glb.buffers","Exactly one embedded buffer is required");
@@ -108,7 +112,7 @@ export async function readIfcGltfGlb(bytes:Uint8Array,control:IfcIoControl={}):P
   if(bytes.length<20)throw new IfcStepError("glb.header","Truncated GLB");
   const view=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength);
   if(view.getUint32(0,true)!==0x46546c67||view.getUint32(4,true)!==2||view.getUint32(8,true)!==bytes.length)throw new IfcStepError("glb.header","Invalid GLB 2.0 header");
-  let at=12,chunks=0,document:GltfDocument|undefined,binary:Uint8Array|undefined;
+  let at=12,chunks=0,omittedOpaqueGlbChunks=false,document:GltfDocument|undefined,binary:Uint8Array|undefined;
   while(at<bytes.length) {
     if(at+8>bytes.length)throw new IfcStepError("glb.chunk","Truncated chunk");
     const length=view.getUint32(at,true),type=view.getUint32(at+4,true);at+=8;
@@ -116,6 +120,7 @@ export async function readIfcGltfGlb(bytes:Uint8Array,control:IfcIoControl={}):P
     if(!document) {if(type!==0x4e4f534a)throw new IfcStepError("glb.chunk","JSON must be first");document=await decodeIfcGltfJson(bytes.subarray(at,at+length),control);}
     else if(type===0x004e4942&&!binary&&chunks===1)binary=bytes.subarray(at,at+length);
     else if(type===0x4e4f534a||type===0x004e4942||!binary)throw new IfcStepError("glb.chunk","Duplicate or misplaced GLB chunk");
+    else omittedOpaqueGlbChunks=true;
     at+=length;chunks++;
   }
   if(!document||!binary||document.buffers.length!==1||document.buffers[0]!.uri)throw new IfcStepError("glb.buffers","One embedded buffer required");
@@ -126,7 +131,7 @@ export async function readIfcGltfGlb(bytes:Uint8Array,control:IfcIoControl={}):P
   if(binary.subarray(size).some(byte=>byte!==0))throw new IfcStepError("glb.padding","BIN padding must contain zero bytes");
   const buffer=new Array<number>(size);await copyGlbBytes(binary,buffer,size,control);
   await ifcCheckpoint(control,"glb",1,1);
-  return {schema:"stdio.gltf",document,buffers:[buffer],sourceForm:"glb"};
+  return {schema:"stdio.gltf",document,buffers:[buffer],sourceForm:"glb",omittedOpaqueGlbChunks};
 }
 
 const aggregate=(value:IfcValue[]):IfcValue=>({kind:"aggregate",value});
@@ -184,7 +189,8 @@ export async function gltfToIfc4x3(snapshot:GltfSnapshot,control:IfcIoControl={}
   const scope=captureIfcIoControlScope(control);control=scope.control;
   const captured=await captureIfcGltfSource(snapshot,control);if(!captured.artifact)return{fidelity:captured.fidelity,diagnostics:captured.diagnostics};snapshot=captured.artifact;
   const doc=snapshot.document,diagnostics:IfcExchangeDiagnostic[]=[];
-  if(!supportedVersion(doc.asset)||doc.extensionsRequired.length||doc.animations.length||doc.skins.length)return {fidelity:"unsupported",diagnostics:[{code:"gltf.unsupported-semantics",severity:"error",message:"Only static glTF 2.0 without required extensions or skinning is supported",entityIds:[]}]};
+  if(snapshot.omittedOpaqueGlbChunks)diagnostics.push(unsupported("Unrecognized opaque GLB chunks were omitted from the source snapshot"));
+  if(!supportedVersion(doc.asset)||doc.extensionsRequired.length||doc.animations.length||doc.skins.length)return {fidelity:"unsupported",diagnostics:[...diagnostics,{code:"gltf.unsupported-semantics",severity:"error",message:"Only static glTF 2.0 without required extensions or skinning is supported",entityIds:[]}]};
   const graph=createIfc4x3ExchangeGraph("glTF geometry"),placement=graph.add("IFCLOCALPLACEMENT",[unset,graph.worldCoordinateSystem]),active=new Set<bigint>();let primitiveCount=0;
   const visit=async(index:bigint,parent:IfcMatrix):Promise<void>=>{
     if(active.has(index)||active.size>256)throw new IfcStepError("gltf.cycle","Cyclic or too deep node hierarchy");
@@ -233,7 +239,7 @@ export async function gltfToIfc4x3(snapshot:GltfSnapshot,control:IfcIoControl={}
     const scene=doc.scene===undefined?doc.scenes[0]:doc.scenes[Number(doc.scene)];if(!scene)throw new IfcStepError("gltf.scene","An explicit scene is required");
     for(const root of scene.nodes)await visit(root,ifcIdentity());
   } catch(error) {scope.rethrowCallerFailure();if(error instanceof IfcStepError&&error.code==="io.cancelled")throw error;return {fidelity:"unsupported",diagnostics:[...diagnostics,{code:"gltf.unsupported",severity:"error",message:String(error),entityIds:[]}]};}
-  if(!primitiveCount)return {fidelity:"unsupported",diagnostics:[{code:"gltf.empty",severity:"error",message:"Scene has no triangle geometry",entityIds:[]}]};
+  if(!primitiveCount)return {fidelity:"unsupported",diagnostics:[...diagnostics,{code:"gltf.empty",severity:"error",message:"Scene has no triangle geometry",entityIds:[]}]};
   await ifcCheckpoint(control,"gltf-import",doc.nodes.length,doc.nodes.length);
   return {artifact:graph.snapshot,fidelity:"geometry",diagnostics:[...diagnostics,unsupported("Triangle proxies cannot reconstruct authored BIM parameters, structural analysis, spatial containment or original IFC relationships")]};
 }

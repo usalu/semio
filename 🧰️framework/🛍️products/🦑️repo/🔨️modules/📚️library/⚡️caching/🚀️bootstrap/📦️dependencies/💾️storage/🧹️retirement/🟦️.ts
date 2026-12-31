@@ -55,3 +55,8 @@ export async function queryJavascriptDependencyPreservationDescriptorsV1(sourceD
  for(const path of parents){checkpoint();const present=await withArtifactRelativeDirectoryV1(path,checkpoint,async parent=>{const identity=stamp(parent.stat());observed++;await charge();const names=await parent.names();if(names.length>policy.maximumEntries-work||new Set(names).size!==names.length)throw refuseCachingV1("invalid","bootstrap.complete-bounded-preservation-parent-roster-required");let found=false;for(const name of names){await charge();entries++;if(isCapsule(name)||isJournal(name))found=true;}checkpoint();if(stamp(parent.stat())!==identity)throw refuseCachingV1("failed","bootstrap.preservation-presence-parent-changed");snapshots.push({path,identity});return found;});if(present)return result("present");}
  for(const before of snapshots){await charge();await withArtifactRelativeDirectoryV1(before.path,checkpoint,async parent=>{checkpoint();if(stamp(parent.stat())!==before.identity)throw refuseCachingV1("failed","bootstrap.preservation-presence-parent-changed");});}checkpoint();return result("empty");
 }
+
+/** 🕊️ Uses the complete no-follow parent observation under the caller’s held Source and bindings custody. */
+export async function retireIfPreservationPresentV1(sources:readonly string[],checkpoint:()=>void,advance:(work:number)=>Promise<void>,retire:()=>Promise<void>):Promise<void>{
+ checkpoint();const presence=await queryJavascriptDependencyPreservationDescriptorsV1(sources,checkpoint,advance);checkpoint();if(presence.state==="present")await retire();
+}

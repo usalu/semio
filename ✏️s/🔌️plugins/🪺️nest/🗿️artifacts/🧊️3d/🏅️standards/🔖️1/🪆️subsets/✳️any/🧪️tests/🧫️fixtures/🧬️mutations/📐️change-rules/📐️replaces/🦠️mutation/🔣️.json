@@ -1,1 +1,8 @@
-{"mutation":"changeRules","rules":{"clearance":1.0,"objective":"MaximiseValue","minSupportRatio":0.8,"gravity":false,"lifoUnload":false,"noInterlocking":true,"cavityNesting":false,"seed":8}}
+{
+  "mutation": "changeRules",
+  "edit": {
+    "kind": "seed",
+    "expected": 7,
+    "replacement": 8
+  }
+}

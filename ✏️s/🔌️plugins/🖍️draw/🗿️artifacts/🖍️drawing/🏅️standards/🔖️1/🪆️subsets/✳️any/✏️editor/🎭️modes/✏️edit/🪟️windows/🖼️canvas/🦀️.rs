@@ -41,9 +41,11 @@ const DRAWING_OVERLAY_VEIL_FILL: [f64; 4] = [0.5, 0.5, 0.5, 0.35];
 const DRAWING_VEIL_EXTENT: f64 = 1.0e6;
 
 fn overlay_record<T: semio_framework_value::ToValue + ?Sized>(id: &str, transform: [f64; 6], segments: &T, fill: Option<[f64; 4]>, stroke_color: [f64; 4], stroke_width: f64) -> DslValue {
+    let is_artboard = id == "artboard:frame";
     DslValue::object([
         ("id".to_string(), DslValue::String(id.to_string())),
         ("role".to_string(), DslValue::String("overlay".to_string())),
+        ("framing".to_string(), DslValue::Bool(is_artboard)),
         ("chrome".to_string(), DslValue::Bool(!id.starts_with("artboard:"))),
         ("transform".to_string(), semio_framework_value::ToValue::to_value(&transform.to_vec())),
         ("segments".to_string(), semio_framework_value::ToValue::to_value(segments)),
@@ -383,7 +385,8 @@ fn project(prepared: Option<&semio_s_artifact_draw_drawing_scene_paint::scene::P
     let views=|transformation:Option<&(Vec<String>,[f64;6])>|match plan{Some(plan) if all=>semio_s_artifact_draw_drawing_scene::view::nodes(plan,transformation),Some(plan)=>semio_s_artifact_draw_drawing_scene::view::nodes_of(plan,transformation,&wanted),None=>Ok(Vec::new())};
     let effected=match plan{Some(plan) if !previews.is_empty()=>semio_s_artifact_draw_drawing_scene::view::preview_scopes(plan,&if all{semio_s_artifact_draw_drawing_scene::view::nodes(plan,None)}else{semio_s_artifact_draw_drawing_scene::view::nodes_of(plan,None,&wanted)}.map_err(|error|semio_plugin::PluginAssemblyError::new("drawing.geometry.canvas",error.to_string()))?,&previews),_=>Vec::new()};
     let mut scene_nodes=match plan{Some(_)=>views(preview.transformation.as_ref().filter(|_|!preview.duplicate&&moved.is_none())).map_err(|error|semio_plugin::PluginAssemblyError::new("drawing.geometry.canvas",error.to_string()))?,None=>Vec::new()};
-    let selected_bounds=if let Some(scene)=prepared{semio_s_artifact_draw_drawing_scene_paint::scene::query::prepared_selection_bounds(scene,selection).map_err(|error|semio_plugin::PluginAssemblyError::new("drawing.geometry.selection",error.to_string()))?.map(|[x,y,r,b]|[x,y,r-x,b-y])}else{None};
+    let (handle_bounds,selection_bounds)=if let Some(scene)=prepared{semio_s_artifact_draw_drawing_scene_paint::scene::query::prepared_selection_extents(scene,selection).map_err(|error|semio_plugin::PluginAssemblyError::new("drawing.geometry.selection",error.to_string()))?}else{(None,None)};
+    let selected_bounds=handle_bounds.map(|[x,y,r,b]|[x,y,r-x,b-y]);
     if let Some(movement)=&preview.node_translation {
         let outlined=scene_nodes.windows(2).filter(|pair|pair[0].id==pair[1].id&&movement.targets.iter().any(|target|target.layer_id==pair[0].id)).map(|pair|pair[0].id).collect::<std::collections::BTreeSet<_>>();
         let mut steps=semio_s_artifact_draw_drawing_scene::decoration::DECORATION_PREVIEW_STEPS;
@@ -445,6 +448,7 @@ fn project(prepared: Option<&semio_s_artifact_draw_drawing_scene_paint::scene::P
     if preview.phase == DrawingGesturePreviewPhase::Draft { meta.push(("gesture".to_string(), DslValue::Bool(true))); }
     if !effected.is_empty() { meta.push(("effectDraft".to_string(), DslValue::Bool(true))); }
     if !shared { meta.push(("selectionIds".to_string(), DslValue::Array(selection.iter().cloned().map(DslValue::String).collect()))); }
+    if prepared.is_some() { meta.push(("selectionBounds".to_string(), selection_bounds.map_or(DslValue::Null, |bounds| DslValue::Array(bounds.into_iter().map(DslValue::float).collect())))); }
     if !selection.is_empty() && active_utility.starts_with("select") { meta.push(("gestureCycle".to_string(), DslValue::Bool(true))); }
     if active_utility=="text" { meta.push(("textAhead".to_string(), DslValue::Bool(true))); }
     if preview.text_edit.is_none()&&active_utility.starts_with("select") { let boxes=text_boxes(document); if !boxes.is_empty() { meta.push(("textBoxes".to_string(), DslValue::Array(boxes))); } }

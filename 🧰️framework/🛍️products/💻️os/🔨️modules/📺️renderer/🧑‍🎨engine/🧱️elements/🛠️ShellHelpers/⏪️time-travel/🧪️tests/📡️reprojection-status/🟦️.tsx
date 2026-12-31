@@ -121,6 +121,8 @@ describe("📡️ a history change replaying before adoption is announced outsid
     let projections: Record<string, ShellHistoryProjectionV1> = { [program]: EMPTY_SHELL_HISTORY_PROJECTION_V1 };
     const seen: unknown[] = [];
     const core = {
+      sessionRef: { current: baseSession },
+      documents: { documentSwitchesV1: { current: () => null } },
       documentTransferRef: { current: { trackDocumentTransfer: () => ({ signal: abort.signal, progress() {}, finish() {} }), notifyDocumentTransfer() {} } },
       openDocumentSessionsRef: { current: new Map() },
       documentLoadGateRef: { current: { markCancelling() {}, cancelling: () => false, noteEnd() {} } },

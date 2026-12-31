@@ -41,6 +41,9 @@
       "orientation": "Fixed",
       "mirrorable": false,
       "allowedStockIds": []
-    }
+    },
+    "placements": [],
+    "counterpartSources": [],
+    "reservations": []
   }
 }

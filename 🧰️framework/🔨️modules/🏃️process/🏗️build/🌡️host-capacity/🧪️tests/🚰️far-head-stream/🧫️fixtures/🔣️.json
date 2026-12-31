@@ -1,0 +1,11 @@
+{
+ "_comment": "Inputs hand-authored; every expectation is computed by the independent Python oracle (python3 🐍️.py), never by the TypeScript implementation. Blocker g1-m03-626: a 16 GB host on which several agents hold most of the memory, a type check that needs 3192 MB and fits once our own runs end, four runs that end one after the other just after the head waited 300 s, and every ten seconds one more 1280 MB request that runs for 90 s. `holders` rows are [megabytes, second they end]. `shippedWorld` is the same host under the shipped policy: its floor is higher and its light lane withholds 1024 MB, so the other programs hold less.",
+ "totalMegabytes": 16384,
+ "unmanagedMegabytes": 10400,
+ "headMegabytes": 3192,
+ "holders": [[700, 310], [700, 320], [700, 330], [700, 340]],
+ "stream": { "megabytes": 1280, "everySeconds": 10, "runSeconds": 90 },
+ "shippedWorld": { "unmanagedMegabytes": 9000, "holders": [[700, 310], [700, 320], [700, 330], [700, 340]] },
+ "tickSeconds": 10,
+ "untilSeconds": 3600
+}

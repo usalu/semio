@@ -1,0 +1,63 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "product",
+    "maxBytes",
+    "maxRecords",
+    "maxSelectedClosure",
+    "fieldIds",
+    "before",
+    "after",
+    "unrelatedFirstId",
+    "quotedDecoyId"
+  ],
+  "properties": {
+    "version": {
+      "type": "number"
+    },
+    "product": {
+      "type": "number"
+    },
+    "maxBytes": {
+      "type": "number"
+    },
+    "maxRecords": {
+      "type": "number"
+    },
+    "maxSelectedClosure": {
+      "type": "number"
+    },
+    "fieldIds": {
+      "type": "array",
+      "minItems": 6,
+      "maxItems": 6,
+      "items": {
+        "type": "number"
+      }
+    },
+    "before": {
+      "type": "array",
+      "minItems": 6,
+      "maxItems": 6,
+      "items": {
+        "type": "string"
+      }
+    },
+    "after": {
+      "type": "array",
+      "minItems": 6,
+      "maxItems": 6,
+      "items": {
+        "type": "string"
+      }
+    },
+    "unrelatedFirstId": {
+      "type": "number"
+    },
+    "quotedDecoyId": {
+      "type": "number"
+    }
+  }
+}

@@ -13,6 +13,7 @@ sys.path.insert(0, HERE)
 import model as M
 from kernel import AX, PROFILE, Field, Prism, area, centroid, clip, part_volume, rnd
 import drawings as D
+import shear
 import stability
 import ties
 import visible
@@ -500,6 +501,7 @@ def main():
     """🚀️ Writes the document."""
     document = {"$schema": "../../../🧬️schema/🔣️.json#/$defs/AssetDocument", "version": "semio.staffage/v2", "asset": asset()}
     document["asset"]["structure"]["assumptions"].append(stability.note("slope-cantilever-house"))
+    shear.set_note(document, "slope-cantilever-house")
     ties.set_ties(document, "slope-cantilever-house")
     visible.keep_visible(document)
     with open(os.path.join(HERE, "🔣️.json"), "w", encoding="utf-8") as handle:

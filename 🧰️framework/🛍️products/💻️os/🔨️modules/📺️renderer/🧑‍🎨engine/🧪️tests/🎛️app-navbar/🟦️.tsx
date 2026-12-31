@@ -18,6 +18,7 @@ function AppNavbar({ mobile, multipleModes, roleSwitcher, role, mode }: Scenario
     core: {
       mobile,
       mobilePanelTabs: [],
+      scope: { storage: null },
       hostMode: true,
       session: { app, viewState: { activeModeId: mode } },
       focusedApp: app,
@@ -29,6 +30,9 @@ function AppNavbar({ mobile, multipleModes, roleSwitcher, role, mode }: Scenario
       dock: { anchors: { "top-left": [], "top-middle": [], "top-right": [] } },
       panels: { "top-left": { visible: false }, "top-middle": { visible: false }, "top-right": { visible: false } },
       panelActivePaths: {},
+      shownPanelTabIdsRef: { current: new Set<string>() },
+      openDocumentSessionsRef: { current: new Map() },
+      localCatalog: { documents: [] },
       exampleOptions,
       dispatch: () => {},
       exampleSelectElement: <NavbarExampleSelect key="fixture" id="playground.navbar.fixture" value="demo" commitSequence={42} options={exampleOptions} onValueChange={() => {}} />,

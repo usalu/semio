@@ -1,5 +1,8 @@
 //! 🎯️ Every rule and result of the planar engine that must visibly change something.
 
+#[path = "🧭️session/🦀️.rs"]
+mod session;
+
 use semio_s_plugin_nest_planar::*;
 
 fn polygon(points: &[Point], quantity: u32) -> PlanarPart {
@@ -30,6 +33,29 @@ fn solve(problem: &PlanarProblem, seed: u64) -> PlanarNester {
     assert_eq!(verify(problem, &nester.best().placements), Vec::new());
     assert_eq!(nester.audit_rejections(), 0);
     nester
+}
+
+#[test]
+fn verification_rejects_non_finite_poses() {
+    let mut part = rectangle(10.0, 10.0, 1);
+    part.rotation = Rotation::Free;
+    let problem = problem(vec![part], vec![PlanarStock::rectangle(100.0, 100.0)], Objective::MinimiseCount, 100);
+    let cases: serde_json::Value = serde_json::from_str(include_str!("🚫️non-finite-pose.json")).unwrap();
+    for case in cases.as_array().unwrap() {
+        let value: f64 = case["value"].as_str().unwrap().parse().unwrap();
+        let mut pose = PlanarPose::default();
+        match case["field"].as_str().unwrap() {
+            "x" => pose.x = value,
+            "y" => pose.y = value,
+            "angle" => pose.angle = value,
+            _ => panic!("unknown field"),
+        }
+        let placement = PlanarPlacement { instance: InstanceId::new(0, 0), stock: StockId::new(0, 0), pose, hold: Hold::Free };
+        assert!(verify(&problem, &[placement]).iter().any(|v| v.kind.id() == case["violation"].as_str().unwrap()), "{case}");
+        assert!(PlanarNester::new(problem.clone(), &[placement], 1).is_err(), "{case}");
+        let mut nester = PlanarNester::new(problem.clone(), &[], 1).unwrap();
+        assert!(nester.amend(Amendment::Drag { instance: placement.instance, stock: placement.stock, pose }).is_err(), "{case}");
+    }
 }
 
 fn constructed_length(problem: &PlanarProblem) -> f64 {
@@ -161,6 +187,78 @@ fn remnants_are_free_and_holes_are_cut_before_their_host() {
             let mut layout = nester.best().placements.clone();
             layout.push(PlanarPlacement { instance: InstanceId::new(2, 0), stock: remnant.stock, pose: PlanarPose { x: remnant.min[0], y: remnant.min[1], angle: 0.0, mirrored: false }, hold: Hold::Free });
             assert_eq!(verify(&probe, &layout), Vec::new(), "remnant {index} {remnant:?}");
+        }
+    }
+}
+
+#[test]
+fn unchanged_geometry_is_shared_between_stock_and_live_heads() {
+    use semio_s_plugin_nest_geometry::compiled::Model;
+    use std::sync::Arc;
+    let case: serde_json::Value = serde_json::from_str(include_str!("shared-stock-orientations.json")).unwrap();
+    let mut part = rectangle(10.0, 5.0, 1);
+    part.mirrorable = true;
+    part.rotation = Rotation::Step(case["angleStepDegrees"].as_f64().unwrap().to_radians());
+    let stocks = case["stockWidths"].as_array().unwrap().iter().map(|width| PlanarStock::rectangle(width.as_f64().unwrap(), 80.0)).collect();
+    let mut input = problem(vec![part], stocks, Objective::MinimiseCount, 100);
+    let first = Model::new(input.clone()).unwrap();
+    input.stock[0] = PlanarStock::rectangle(case["replacementWidth"].as_f64().unwrap(), 80.0);
+    let mapping = ProblemMapping::identity(1, 2);
+    let next = Model::compile(input.clone(), Some((&first, &mapping))).unwrap();
+    assert!(!Arc::ptr_eq(&first.stock[0], &next.stock[0]));
+    assert!(Arc::ptr_eq(&first.stock[1], &next.stock[1]));
+    assert!(Arc::ptr_eq(&first.parts[0].base, &next.parts[0].base));
+    assert!(Arc::ptr_eq(&first.parts[0].rings, &next.parts[0].rings));
+    assert_eq!(next.parts[0].orientations[0].len() as u64, case["expectedOrientations"].as_u64().unwrap());
+    for (index, orientation) in next.parts[0].orientations[0].iter().enumerate() {
+        assert!(Arc::ptr_eq(orientation, &first.parts[0].orientations[0][index]));
+        assert!(Arc::ptr_eq(orientation, &next.parts[0].orientations[1][index]));
+    }
+    let mut reordered = input.clone();
+    reordered.stock.swap(0, 1);
+    reordered.stock[0].cost += 1.0;
+    let swapped = ProblemMapping { stock: vec![Some(1), Some(0)], ..mapping.clone() };
+    let mapped = Model::compile(reordered.clone(), Some((&next, &swapped))).unwrap();
+    assert!(Arc::ptr_eq(&next.stock[0], &mapped.stock[1]));
+    assert!(Arc::ptr_eq(&next.stock[1], &mapped.stock[0]));
+
+    let pose = PlanarPose { x: case["pinPose"][0].as_f64().unwrap(), y: case["pinPose"][1].as_f64().unwrap(), ..PlanarPose::default() };
+    let pin = PlanarPlacement { instance: InstanceId::new(0, 0), stock: StockId::new(0, 0), pose, hold: Hold::Pinned };
+    let mut run = PlanarNester::new(input.clone(), &[pin], 1).unwrap();
+    run.replace_problem(reordered.clone(), swapped).unwrap();
+    let remapped = PlanarPlacement { stock: StockId::new(1, 0), ..pin };
+    assert_eq!(run.best().placements, vec![remapped]);
+    assert!(verify(&reordered, &[remapped]).is_empty());
+    reordered.stock[0].cost = -1.0;
+    assert!(run.replace_problem(reordered, mapping.clone()).is_err());
+    assert_eq!(run.best().placements, vec![remapped]);
+
+    input.parts[0].allowed_stock = Some(vec![1]);
+    let restricted = Model::compile(input.clone(), Some((&next, &mapping))).unwrap();
+    assert!(Arc::ptr_eq(&next.parts[0].base, &restricted.parts[0].base));
+    assert!(restricted.parts[0].orientations[0].is_empty());
+    assert!(Arc::ptr_eq(&next.parts[0].orientations[1][0], &restricted.parts[0].orientations[1][0]));
+    input.rules.tolerance *= 2.0;
+    let changed = Model::compile(input, Some((&next, &mapping))).unwrap();
+    assert!(!Arc::ptr_eq(&next.parts[0].base, &changed.parts[0].base));
+    assert!(!Arc::ptr_eq(&next.stock[0], &changed.stock[0]));
+}
+
+#[test]
+fn rejects_a_solve_when_its_curve_budget_cannot_honor_tolerance() {
+    let cases: serde_json::Value = serde_json::from_str(include_str!("curve-tolerance-budget.json")).unwrap();
+    for case in cases.as_array().unwrap() {
+        let radius = case["radius"].as_f64().unwrap();
+        let outline = Contour { start: [-radius, 0.0], edges: vec![Edge::Arc { to: [radius, 0.0], bulge: 1.0 }] };
+        let mut input = problem(vec![rectangle(1.0, 1.0, 1)], vec![PlanarStock { outline, ..PlanarStock::default() }], Objective::MinimiseCount, 100);
+        input.rules.tolerance = case["tolerance"].as_f64().unwrap();
+        let prepared = PlanarNester::new(input, &[], 0);
+        if case["fits"].as_bool().unwrap() {
+            assert!(prepared.is_ok());
+        } else {
+            let refusal = prepared.err().unwrap();
+            assert_eq!(refusal.id(), "curve-tolerance-budget");
+            assert_eq!(refusal, NestRefusal::InvalidStock { stock: 0, reason: "curve-tolerance-budget" });
         }
     }
 }

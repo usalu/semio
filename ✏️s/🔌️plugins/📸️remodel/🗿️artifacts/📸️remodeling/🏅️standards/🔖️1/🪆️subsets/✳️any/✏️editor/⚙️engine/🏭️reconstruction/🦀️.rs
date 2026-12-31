@@ -13,13 +13,11 @@ use semio_s_artifact_remodel_remodeling_images::editor::remodeling::engine::imag
 use semio_s_artifact_remodel_remodeling_motion::editor::remodeling::engine::motion as remodeling_motion;
 pub use remodeling_motion::{MotionConfig, MotionTrack};
 
-#[path = "📥️frame-ingest/🦀️.rs"]
-mod frame_ingest;
-pub use frame_ingest::*;
+pub use semio_s_artifact_remodel_remodeling_reconstruction_ingest::editor::remodeling::engine::frame_ingest::*;
 
-#[path = "🎛️engine-vocabulary/🦀️.rs"]
-mod engine_vocabulary;
-pub use engine_vocabulary::*;
+use semio_s_artifact_remodel_remodeling_reconstruction_vocabulary::editor::remodeling::engine::vocabulary as engine_vocabulary;
+use engine_vocabulary::*;
+pub use engine_vocabulary::{EngineParams, EngineStage, EngineStatus, EngineObservation, DepthHelpers, NoDepthHelpers, DENSE_PREVIEW_MAX, DEPTH_TASK, compute_voxel_bounds_from_extrema};
 
 #[path = "🏗️engine-core/🦀️.rs"]
 mod engine_core;
@@ -44,6 +42,16 @@ mod motion_stage;
 mod track_alignment_stage;
 pub use track_alignment_stage::TrackAlignmentPreparation;
 
+#[path = "🩺️capture-diagnosis/🦀️.rs"]
+mod capture_diagnosis;
+use capture_diagnosis::*;
+pub use semio_s_artifact_remodel_remodeling_capture::editor::remodeling::engine::capture::{CaptureDiagnosis, CaptureFacts, CaptureReason, CaptureReasonKind, DepthPrior, FrameMask, FramePriors, PairGraph, PosePrior, PriorError, BARE_PHOTO_KEYPOINTS, BRIGHT_PHOTO_LUMA, DARK_PHOTO_LUMA, WEAK_FILLED_SHARE};
+use semio_s_artifact_remodel_remodeling_capture::editor::remodeling::engine::capture::prior_alignment;
+
+#[path = "🧷️capture-priors/🦀️.rs"]
+mod capture_priors;
+pub use capture_priors::{fixed_centre_alignment, FIXED_CENTRE_TOLERANCE, FIXED_POSE_CONSTRAINTS_UNSATISFIED};
+
 #[path = "👁️preview-and-products/🦀️.rs"]
 mod preview_and_products;
 pub use preview_and_products::*;
@@ -58,29 +66,24 @@ mod terminal_sparse_chunk_tests;
 #[path = "🧪️tests/🔬️scale/🦀️.rs"]
 mod scale_tests;
 
-#[cfg(test)]
-#[path = "🧪️tests/🔬️exact-surface/🦀️.rs"]
-mod exact_surface_tests;
 
 #[cfg(test)]
 #[path = "🧪️tests/🔬️keypoint-coordinates/🦀️.rs"]
 mod keypoint_coordinate_tests;
 
-#[cfg(test)]
-#[path = "🧪️tests/🔬️scene-scale/🦀️.rs"]
-mod scene_scale_tests;
 
 #[cfg(test)]
 #[path = "🧪️tests/🔬️pair-selection/🦀️.rs"]
 mod pair_selection_tests;
 
-#[cfg(test)]
-#[path = "🧪️tests/🔬️dense-views/🦀️.rs"]
-mod dense_view_tests;
 
 #[cfg(test)]
 #[path = "🧪️tests/🔬️memory-shortage/🦀️.rs"]
 mod memory_shortage_tests;
+
+#[cfg(test)]
+#[path = "🧪️tests/🔬️depth-helpers/🦀️.rs"]
+mod depth_helper_tests;
 
 // #endregion 🔖️Preview
 

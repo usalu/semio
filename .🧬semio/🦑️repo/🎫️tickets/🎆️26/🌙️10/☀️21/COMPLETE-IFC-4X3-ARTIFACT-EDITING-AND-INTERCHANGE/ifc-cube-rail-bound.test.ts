@@ -1,0 +1,13 @@
+/** 🧪 Cross-checks the exact-source rail diagnostic using Decimal and WebIFC. */
+import {expect,test} from 'bun:test';
+import {createRequire} from 'node:module';
+import {resolve} from 'node:path';
+import Decimal from 'decimal.js';
+import Ajv from 'ajv';
+import cases from './ifc-cube-rail-bound-cases.json';
+import schema from './ifc-cube-rail-bound.schema.json';
+import {inspectCubeRailBound} from './ifc-cube-rail-bound.ts';
+const file='✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧪️fixtures/official/cube-advanced-brep.ifc',web=createRequire(import.meta.url)(resolve(import.meta.dirname,'🗑️generated/web-ifc-proof/web-ifc-api-node.js'));
+test('pinned cubic rail has a rational bound, not an exact trim',async()=>{expect(new Ajv({strict:true}).validate(schema,cases)).toBe(true);const source=await Bun.file(file).text(),proof=await inspectCubeRailBound(source);expect(proof).toEqual({status:cases.status,e:cases.e,f:cases.f,coordinateBoundNumerators:cases.coordinateBoundNumerators,coordinateBoundDenominator:cases.coordinateBoundDenominator});await expect(inspectCubeRailBound(source+' ')).rejects.toThrow('rail.source-digest');await expect(inspectCubeRailBound(source,{maxBytes:1})).rejects.toThrow('rail.source-limit');const abort=new AbortController();abort.abort();await expect(inspectCubeRailBound(source,{signal:abort.signal})).rejects.toThrow();
+ Decimal.set({precision:60});const point=(id:number)=>{const s=new RegExp('(?:^|\\n)#'+id+'= IFCCARTESIANPOINT\\(\\(([^()]+)\\)\\);').exec(source)![1]!;return s.split(',').map(x=>new Decimal(x))},p=cases.controls.map(point),den=new Decimal(proof.coordinateBoundDenominator);for(let i=0;i<=100;i++){const t=new Decimal(i).div(100),s=new Decimal(1).minus(t);for(let k=0;k<3;k++){const a=p[0]![k]!,b=p[1]![k]!,c=p[2]![k]!,d=p[3]![k]!,curve=a.mul(s.pow(3)).plus(b.mul(3).mul(s.pow(2)).mul(t)).plus(c.mul(3).mul(s).mul(t.pow(2))).plus(d.mul(t.pow(3))),line=a.mul(s).plus(d.mul(t)),bound=new Decimal(proof.coordinateBoundNumerators[k]!).div(den);expect(curve.minus(line).abs().lte(bound)).toBe(true)}}
+ const api=new web.IfcAPI();await api.Init();const model=api.OpenModel(new TextEncoder().encode(source));try{const edge=api.GetLine(model,93),line=api.GetLine(model,92),surface=api.GetLine(model,122);expect([edge.EdgeStart.value,edge.EdgeEnd.value,edge.EdgeGeometry.value]).toEqual([36,38,92]);expect(line.Points.map((v:any)=>v.value)).toEqual(cases.curvePoints);expect(surface.ControlPointsList.map((row:any[])=>row[0].value)).toEqual(cases.controls);expect([surface.UDegree.value,surface.VDegree.value]).toEqual([3,1])}finally{api.CloseModel(model);api.Dispose()}});

@@ -124,6 +124,7 @@ export async function seedPartialSegmentsV1(input:{readonly directory:string;rea
  for(const candidate of found.slice(0,MAXIMUM_SEGMENTS_V1)){
   input.signal?.throwIfAborted();
   const unhold=holdScopeV1(input.directory,candidate.scope);
+  if(unhold===undefined)continue;
   try{
    const lent=await readAdmissionMemoV1(candidate.file,candidate.scope,value=>value.format===input.format&&value.partial===true);
    if(lent===undefined)continue;

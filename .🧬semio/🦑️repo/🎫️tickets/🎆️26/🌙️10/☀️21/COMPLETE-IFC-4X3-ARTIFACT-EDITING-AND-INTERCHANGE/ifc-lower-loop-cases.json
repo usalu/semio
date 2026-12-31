@@ -1,0 +1,102 @@
+{
+  "sourceSha256": "c3c5b0e6f4d659cef6efe7725ff6023d22126e3c471601804b7462f166624161",
+  "context": 15,
+  "precision": "0.00001",
+  "unit": "METRE",
+  "face": 104,
+  "bound": 99,
+  "loop": 98,
+  "surface": 100,
+  "placement": 101,
+  "vertexPoints": [
+    31,
+    37,
+    35,
+    33
+  ],
+  "orientedEdges": [
+    94,
+    95,
+    96,
+    97
+  ],
+  "edges": [
+    49,
+    61,
+    57,
+    53
+  ],
+  "curves": [
+    48,
+    60,
+    56,
+    52
+  ],
+  "curvePoints": [
+    [
+      47,
+      46
+    ],
+    [
+      59,
+      58
+    ],
+    [
+      55,
+      54
+    ],
+    [
+      51,
+      50
+    ]
+  ],
+  "incidentFaces": [
+    131,
+    179,
+    163,
+    147
+  ],
+  "incidentSurfaces": [
+    122,
+    170,
+    154,
+    138
+  ],
+  "incidentControls": [
+    [
+      123,
+      124
+    ],
+    [
+      171,
+      172
+    ],
+    [
+      155,
+      156
+    ],
+    [
+      139,
+      140
+    ]
+  ],
+  "expectedPlaneParameters": [
+    [
+      0,
+      0
+    ],
+    [
+      0,
+      -1
+    ],
+    [
+      1,
+      -1
+    ],
+    [
+      1,
+      0
+    ]
+  ],
+  "minimumPcurveMismatchSquared": "0.5"
+}

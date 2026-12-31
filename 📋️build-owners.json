@@ -3857,8 +3857,8 @@
     },
     {
       "name": "@semio-tech/norm-plugin",
-      "root": "🌎️hub/🧩️compositions/📕️norm/📦️packages/🦀️rust",
-      "manifest": "🌎️hub/🧩️compositions/📕️norm/📦️packages/🦀️rust/📋️project.json",
+      "root": "🌎️hub/🧩️compositions/📕️norm/📦️packages/🟦️typescript",
+      "manifest": "🌎️hub/🧩️compositions/📕️norm/📦️packages/🟦️typescript/📋️project.json",
       "packages": []
     },
     {
@@ -14256,30 +14256,6 @@
       "packages": []
     },
     {
-      "name": "semio-hub-norm-eurocode-en1997-editor",
-      "root": "🌎️hub/🧩️compositions/📕️norm/🧩️extensions/📗️eurocode/🗃️apps/🌍️en1997/✏️editor/📦️packages/🦀️rust",
-      "manifest": "🌎️hub/🧩️compositions/📕️norm/🧩️extensions/📗️eurocode/🗃️apps/🌍️en1997/✏️editor/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
-      "name": "semio-hub-norm-eurocode-en1997-viewer",
-      "root": "🌎️hub/🧩️compositions/📕️norm/🧩️extensions/📗️eurocode/🗃️apps/🌍️en1997/👁️viewer/📦️packages/🦀️rust",
-      "manifest": "🌎️hub/🧩️compositions/📕️norm/🧩️extensions/📗️eurocode/🗃️apps/🌍️en1997/👁️viewer/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
-      "name": "semio-hub-norm-eurocode-en1998-editor",
-      "root": "🌎️hub/🧩️compositions/📕️norm/🧩️extensions/📗️eurocode/🗃️apps/🫨️en1998/✏️editor/📦️packages/🦀️rust",
-      "manifest": "🌎️hub/🧩️compositions/📕️norm/🧩️extensions/📗️eurocode/🗃️apps/🫨️en1998/✏️editor/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
-      "name": "semio-hub-norm-eurocode-en1998-viewer",
-      "root": "🌎️hub/🧩️compositions/📕️norm/🧩️extensions/📗️eurocode/🗃️apps/🫨️en1998/👁️viewer/📦️packages/🦀️rust",
-      "manifest": "🌎️hub/🧩️compositions/📕️norm/🧩️extensions/📗️eurocode/🗃️apps/🫨️en1998/👁️viewer/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
       "name": "semio-hub-norm-eurocode-materials-en1995-editor",
       "root": "🌎️hub/🧩️compositions/📕️norm/🧩️extensions/📙️eurocode-materials/🗃️apps/🪵️en1995/✏️editor/📦️packages/🦀️rust",
       "manifest": "🌎️hub/🧩️compositions/📕️norm/🧩️extensions/📙️eurocode-materials/🗃️apps/🪵️en1995/✏️editor/📦️packages/🦀️rust/Cargo.toml",
@@ -14313,54 +14289,6 @@
       "name": "semio-hub-norm-eurocode-materials-en1999-viewer",
       "root": "🌎️hub/🧩️compositions/📕️norm/🧩️extensions/📙️eurocode-materials/🗃️apps/🪶️en1999/👁️viewer/📦️packages/🦀️rust",
       "manifest": "🌎️hub/🧩️compositions/📕️norm/🧩️extensions/📙️eurocode-materials/🗃️apps/🪶️en1999/👁️viewer/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
-      "name": "semio-hub-norm-din4108-editor",
-      "root": "🌎️hub/🧩️compositions/📕️norm/🗃️apps/🧱️din4108/✏️editor/📦️packages/🦀️rust",
-      "manifest": "🌎️hub/🧩️compositions/📕️norm/🗃️apps/🧱️din4108/✏️editor/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
-      "name": "semio-hub-norm-din4108-viewer",
-      "root": "🌎️hub/🧩️compositions/📕️norm/🗃️apps/🧱️din4108/👁️viewer/📦️packages/🦀️rust",
-      "manifest": "🌎️hub/🧩️compositions/📕️norm/🗃️apps/🧱️din4108/👁️viewer/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
-      "name": "semio-hub-norm-din16798-editor",
-      "root": "🌎️hub/🧩️compositions/📕️norm/🗃️apps/🌬️din16798/✏️editor/📦️packages/🦀️rust",
-      "manifest": "🌎️hub/🧩️compositions/📕️norm/🗃️apps/🌬️din16798/✏️editor/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
-      "name": "semio-hub-norm-din16798-viewer",
-      "root": "🌎️hub/🧩️compositions/📕️norm/🗃️apps/🌬️din16798/👁️viewer/📦️packages/🦀️rust",
-      "manifest": "🌎️hub/🧩️compositions/📕️norm/🗃️apps/🌬️din16798/👁️viewer/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
-      "name": "semio-hub-norm-iso16757-editor",
-      "root": "🌎️hub/🧩️compositions/📕️norm/🗃️apps/📇️iso16757/✏️editor/📦️packages/🦀️rust",
-      "manifest": "🌎️hub/🧩️compositions/📕️norm/🗃️apps/📇️iso16757/✏️editor/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
-      "name": "semio-hub-norm-iso16757-viewer",
-      "root": "🌎️hub/🧩️compositions/📕️norm/🗃️apps/📇️iso16757/👁️viewer/📦️packages/🦀️rust",
-      "manifest": "🌎️hub/🧩️compositions/📕️norm/🗃️apps/📇️iso16757/👁️viewer/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
-      "name": "semio-hub-norm-vdi3805-editor",
-      "root": "🌎️hub/🧩️compositions/📕️norm/🗃️apps/🏭️vdi3805/✏️editor/📦️packages/🦀️rust",
-      "manifest": "🌎️hub/🧩️compositions/📕️norm/🗃️apps/🏭️vdi3805/✏️editor/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
-      "name": "semio-hub-norm-vdi3805-viewer",
-      "root": "🌎️hub/🧩️compositions/📕️norm/🗃️apps/🏭️vdi3805/👁️viewer/📦️packages/🦀️rust",
-      "manifest": "🌎️hub/🧩️compositions/📕️norm/🗃️apps/🏭️vdi3805/👁️viewer/📦️packages/🦀️rust/Cargo.toml",
       "packages": []
     },
     {
@@ -19009,12 +18937,6 @@
       "name": "semio-hub-mathematical-component",
       "root": "🌎️hub/🧩️compositions/➗️mathematical/🧩️component/📦️packages/🦀️rust",
       "manifest": "🌎️hub/🧩️compositions/➗️mathematical/🧩️component/📦️packages/🦀️rust/Cargo.toml",
-      "packages": []
-    },
-    {
-      "name": "semio-hub-norm-component",
-      "root": "🌎️hub/🧩️compositions/📕️norm/🧩️component/📦️packages/🦀️rust",
-      "manifest": "🌎️hub/🧩️compositions/📕️norm/🧩️component/📦️packages/🦀️rust/Cargo.toml",
       "packages": []
     },
     {

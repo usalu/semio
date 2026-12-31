@@ -5,7 +5,7 @@
 use super::{EDIT_SLICE, LEAVES_PER_OP};
 use semio_s_artifact_remodel_remodeling_editor_kit::editor::remodeling::alignment::inside_box;
 use semio_s_artifact_remodel_remodeling_io::standards::v1::subsets::any::io::inspection::{decode_point_quality, point_quality_text, INSPECTION_MIME, POINT_QUALITY_ASSET_ID};
-use semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::{remodeling_durable_chunk, ByteBuffer, DenseCloud, Float32Buffer, RemodelingContentDigest, RemodelingContentKind, RemodelingSnapshot, SparseCloud, REMODELING_DURABLE_CHUNK_RAW_BYTES, SPARSE_COLOURS_ASSET_ID, SPARSE_COLOURS_MIME};
+use semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::{remodeling_durable_chunk, ByteBuffer, DenseCloud, Float32Buffer, RemodelingContentDigest, RemodelingContentKind, RemodelingSnapshot, SparseCloud, REMODELING_DURABLE_CHUNK_RAW_BYTES, DENSE_COLOURS_ASSET_ID, SPARSE_COLOURS_ASSET_ID, SPARSE_COLOURS_MIME};
 use semio_s_artifact_remodel_remodeling_mut_media::standards::v1::subsets::any::schema::mutations::append_content::{self, AppendContent};
 use semio_s_artifact_remodel_remodeling_mut_results::standards::v1::subsets::any::schema::mutations::commit_reconstruction::ReconstructionAssetCommit;
 use semio_s_artifact_remodel_remodeling_mutations::standards::v1::subsets::any::schema::mutations::RemodelingMutation;
@@ -20,25 +20,26 @@ enum Column {
     Quality,
     DensePoints,
     DenseColours,
+    DenseColourAsset,
     DenseConfidence,
     DenseClasses,
 }
 
-const COLUMNS: [Column; 8] = [Column::SparsePoints, Column::SparseColours, Column::ColourAsset, Column::Quality, Column::DensePoints, Column::DenseColours, Column::DenseConfidence, Column::DenseClasses];
+const COLUMNS: [Column; 9] = [Column::SparsePoints, Column::SparseColours, Column::ColourAsset, Column::Quality, Column::DensePoints, Column::DenseColours, Column::DenseColourAsset, Column::DenseConfidence, Column::DenseClasses];
 
 impl Column {
     /// 📏️ Bytes per point; the quality asset is one text.
     fn stride(self) -> usize {
         match self {
             Self::SparsePoints | Self::DensePoints => 12,
-            Self::SparseColours | Self::ColourAsset | Self::DenseColours => 3,
+            Self::SparseColours | Self::ColourAsset | Self::DenseColours | Self::DenseColourAsset => 3,
             Self::DenseConfidence => 4,
             Self::Quality | Self::DenseClasses => 1,
         }
     }
 
     fn dense(self) -> bool {
-        matches!(self, Self::DensePoints | Self::DenseColours | Self::DenseConfidence | Self::DenseClasses)
+        matches!(self, Self::DensePoints | Self::DenseColours | Self::DenseColourAsset | Self::DenseConfidence | Self::DenseClasses)
     }
 }
 
@@ -110,7 +111,7 @@ pub struct CloudCrop {
     work: Option<Work>,
     keep: Vec<bool>,
     kept: usize,
-    stored: [Option<Stored>; 8],
+    stored: [Option<Stored>; 9],
     appends: Vec<RemodelingMutation>,
     assets: Vec<ReconstructionAssetCommit>,
     sparse_changed: bool,
@@ -153,6 +154,7 @@ impl CloudCrop {
             Column::Quality => image(POINT_QUALITY_ASSET_ID, INSPECTION_MIME)?,
             Column::DensePoints => floats(&dense?.positions)?,
             Column::DenseColours => inline(dense?.colors.as_ref()?),
+            Column::DenseColourAsset => image(DENSE_COLOURS_ASSET_ID, SPARSE_COLOURS_MIME).filter(|_| dense.is_some_and(|cloud| cloud.colors.is_none()))?,
             Column::DenseConfidence => floats(dense?.confidence.as_ref()?)?,
             Column::DenseClasses => inline(dense?.classification.as_ref()?),
         };
@@ -271,6 +273,13 @@ impl CloudCrop {
                     self.assets.push(ReconstructionAssetCommit { id: id.to_string(), content_id });
                 }
             }
+        }
+        if self.dense_changed && self.scene.assets.get(DENSE_COLOURS_ASSET_ID).is_some() {
+            let content_id = take(Column::DenseColourAsset).and_then(|stored| match stored {
+                Stored::Content(content_id, _) => Some(content_id),
+                Stored::Inline(_) => None,
+            });
+            self.assets.push(ReconstructionAssetCommit { id: DENSE_COLOURS_ASSET_ID.to_string(), content_id });
         }
         let positions = take(Column::DensePoints);
         let colors = take(Column::DenseColours).and_then(Stored::bytes);

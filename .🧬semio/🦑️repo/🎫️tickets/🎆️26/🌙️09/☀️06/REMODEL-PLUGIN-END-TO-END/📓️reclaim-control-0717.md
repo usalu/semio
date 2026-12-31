@@ -1,0 +1,7 @@
+# Compiler reclaim control
+
+The native reclaim owner `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🗑️unit-hashes/♻️reclaim/🦀️.rs` derives the claim path as `<partition>/.rust-reclaim/<store>` from `<partition>/<store>/u`. For the managed unit root `/Volumes/SemioBuild/state/b/r/m/u`, this resolves to `/Volumes/SemioBuild/state/b/r/.rust-reclaim/m`.
+
+At 07:17 UTC read-only lstat found the unit root to be a directory and `/Volumes/SemioBuild/state/b/r/.rust-reclaim` absent. Lines 115–120 test that exact parent with symlink metadata, return `Unavailable`, and emit the observed message before attempting a claim or collection. This matches the log if the request uses that managed unit root; the message itself does not include the root. The same parent was also absent under the workspace cache.
+
+The TypeScript caller forwards the selected unit root to the native request. A bounded search of the Cargo and cache sources found test setup that creates this control directory but no supported zero-touch initializer for the alternate state. No environment switch was established that supplies the missing parent. A durable repair needs the actual storage owner to provision the control parent under its selected backing authority and a test for a fresh alternate state, preserving claim and pressure protections. Verification should check the derived physical path and a funded due request; no directory or process was changed in this audit.

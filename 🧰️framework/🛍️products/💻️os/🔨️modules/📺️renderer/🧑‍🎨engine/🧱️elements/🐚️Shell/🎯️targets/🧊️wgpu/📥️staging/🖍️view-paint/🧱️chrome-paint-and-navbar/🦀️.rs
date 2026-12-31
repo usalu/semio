@@ -131,6 +131,7 @@ pub struct World3dStatusPill {
     pub progress_text: Option<String>,
     pub ratio: Option<f32>,
     pub computing: bool,
+    pub has_action: bool,
 }
 
 impl World3dStatusPill {

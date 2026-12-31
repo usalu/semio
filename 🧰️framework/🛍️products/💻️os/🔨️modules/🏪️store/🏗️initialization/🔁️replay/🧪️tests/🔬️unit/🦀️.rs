@@ -203,6 +203,74 @@ async fn load_whole(source: &Source) -> Store {
     open(envelope(source).await).await
 }
 
+#[test]
+fn awaiting_envelope_quote_prices_the_initializer_frame() {
+    let law: serde_json::Value = serde_json::from_str(include_str!("🔣️paid-replay.json")).unwrap();
+    let quote = Initializer::awaiting_envelope_birth_demands();
+    assert_eq!(quote.capacity_bytes, std::mem::size_of::<Initializer>());
+    assert_eq!(quote.copy_bytes, std::mem::size_of::<Initializer>() + std::mem::size_of::<Option<ActorId>>());
+    assert_eq!(quote.release_bytes, law["quote"]["releaseBytes"].as_u64().unwrap() as usize);
+    assert_eq!(quote.depth, law["quote"]["depth"].as_u64().unwrap() as usize);
+}
+
+#[semio_framework_async_macros::async_test]
+async fn paid_initializer_denial_preserves_the_original_actor_and_envelope() {
+    let law: serde_json::Value = serde_json::from_str(include_str!("🔣️paid-replay.json")).unwrap();
+    let source = source("paid-original-envelope", 1, &[]).await;
+    let original_envelope = envelope(&source).await;
+    let original_id = original_envelope.id.as_ptr();
+    let mut actor = Some(ActorId(ACTOR.into()));
+    let mut admission = semio_framework_job::OriginalConstructionAdmission::default();
+    let mut failure = None;
+    let mut output: Option<Box<Initializer>> = None;
+    let mut original = ReplayOriginal::new();
+    let denied = original.turn(grant_with_items(0), |cx| Initializer::admit_awaiting_envelope(&mut actor, SCHEMA, cx, &mut admission, &mut failure, &mut output)).unwrap();
+    assert_eq!(law["deniedPreserves"].as_array().unwrap().len(), 2);
+    assert!(!denied && actor.is_some() && output.is_none());
+    let mut ready = false;
+    for _ in 0..65_536 {
+        if original.turn(WIDE, |cx| Initializer::admit_awaiting_envelope(&mut actor, SCHEMA, cx, &mut admission, &mut failure, &mut output)).unwrap() { ready = true; break; }
+    }
+    assert_eq!(law["acceptedTransfers"].as_array().unwrap().len(), 2);
+    assert!(ready && actor.is_none() && failure.is_none() && admission.terminal_is_empty());
+    let mut init = output.take().unwrap();
+    assert!(init.is_awaiting_envelope());
+    assert!(init.receive_original_envelope(original_envelope).is_ok());
+    assert_eq!(init.envelope.as_ref().unwrap().id.as_ptr(), original_id);
+    assert_eq!(init.actor.as_ref().unwrap().0.as_str(), ACTOR);
+    close_initializer(&mut init, &mut original);
+}
+
+#[test]
+fn archive_head_admission_preserves_denied_input_and_retires_before_envelope() {
+    let law: serde_json::Value = serde_json::from_str(include_str!("🔣️paid-replay.json")).unwrap();
+    let case = &law["head"];
+    let mut original = ReplayOriginal::new();
+    let mut init = Initializer::awaiting_envelope(SCHEMA, OperationId(7), Generation(3), ActorId(ACTOR.into()));
+    let covered = case["coveredEdits"].as_u64().unwrap() as usize;
+    let value = case["snapshotValue"].as_i64().unwrap() as i32;
+    let mut snapshot = DemoSnapshot::default();
+    snapshot.n = Some(value);
+    let mut head = Some((covered, snapshot));
+    let denied = grant_with_items(case["deniedItems"].as_u64().unwrap() as usize);
+    assert!(!original.turn(denied, |cx| init.receive_original_head(&mut head, cx)).unwrap());
+    assert_eq!(head.as_ref().map(|(count, snapshot)| (*count, snapshot.n)), Some((covered, Some(value))));
+    assert!(init.is_awaiting_envelope());
+
+    let floor = init.original_head_demand().unwrap();
+    assert!(floor.maximum_capacity_bytes >= semio_framework_value::shared_retirement_allocation_bytes::<DemoSnapshot>());
+    let mut settled = false;
+    for _ in 0..65_536 {
+        if original.turn(WIDE, |cx| init.receive_original_head(&mut head, cx)).unwrap() {
+            settled = true;
+            break;
+        }
+    }
+    assert!(settled && head.is_none());
+    assert!(init.is_awaiting_envelope());
+    close_initializer(&mut init, &mut original);
+}
+
 #[semio_framework_async_macros::async_test]
 async fn replay_equals_direct_application_under_every_funded_grant() {
     let source = source("replay-law", 6, &[(0, Some(10)), (2, None), (5, Some(4))]).await;

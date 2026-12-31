@@ -1,0 +1,94 @@
+{
+  "cases": [
+    {
+      "id": "native",
+      "hex": "7b22736368656d61223a22732e656e657267792e6d6f64656c222c226d6f64656c223a7b7d7d",
+      "route": "native"
+    },
+    {
+      "id": "native-bom",
+      "hex": "efbbbf7b22736368656d61223a22732e656e657267792e6d6f64656c222c226d6f64656c223a7b7d7d",
+      "route": "native"
+    },
+    {
+      "id": "epjson-late",
+      "hex": "7b226d6f64656c223a7b7d2c224275696c64696e67223a7b2241223a7b7d7d7d",
+      "route": "epjson"
+    },
+    {
+      "id": "epjson-escaped",
+      "hex": "7b224275695c753030366364696e67223a7b7d7d",
+      "route": "epjson"
+    },
+    {
+      "id": "building-null",
+      "hex": "7b224275696c64696e67223a6e756c6c7d",
+      "route": "native"
+    },
+    {
+      "id": "building-array",
+      "hex": "7b224275696c64696e67223a5b5d7d",
+      "route": "native"
+    },
+    {
+      "id": "nested-building",
+      "hex": "7b226d6f64656c223a7b224275696c64696e67223a7b7d7d7d",
+      "route": "native"
+    },
+    {
+      "id": "case-sensitive",
+      "hex": "7b226275696c64696e67223a7b7d7d",
+      "route": "native"
+    },
+    {
+      "id": "duplicate-escaped",
+      "hex": "7b224275696c64696e67223a7b7d2c224275695c753030366364696e67223a7b7d7d",
+      "route": "refuse-json"
+    },
+    {
+      "id": "malformed-after-building",
+      "hex": "7b224275696c64696e67223a7b7d2c227461696c223a",
+      "route": "refuse-json"
+    },
+    {
+      "id": "two-bom",
+      "hex": "efbbbfefbbbf7b226d6f64656c223a7b7d7d",
+      "route": "refuse-json"
+    },
+    {
+      "id": "leading-bom-after-space",
+      "hex": "20efbbbf7b226d6f64656c223a7b7d7d",
+      "route": "fallback"
+    },
+    {
+      "id": "xml",
+      "hex": "3c6762584d4c2f3e",
+      "route": "fallback"
+    },
+    {
+      "id": "idf",
+      "hex": "56657273696f6e2c32352e323b",
+      "route": "fallback"
+    },
+    {
+      "id": "zip",
+      "hex": "504b0304",
+      "route": "fallback"
+    },
+    {
+      "id": "invalid-utf8",
+      "hex": "7b22ff223a317d",
+      "route": "refuse-utf8"
+    },
+    {
+      "id": "utf16-xml",
+      "hex": "fffe3c006700620058004d004c002f003e00",
+      "route": "fallback"
+    },
+    {
+      "id": "multibyte-name",
+      "hex": "7b22736368656d61223a22732e656e657267792e6d6f64656c222c226e616d65223a224dc3bc6e6368656e20e29880227d",
+      "route": "native"
+    }
+  ]
+}

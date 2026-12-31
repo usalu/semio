@@ -3,11 +3,12 @@
  *  changes; `applyRemodelingDiff` is the twin of the Rust `MutationDiff::apply` and the only writer of a snapshot.
  *
  *  `RemodelingDiff` carries `#[value(rename_all = "camelCase", default)]`. An untouched lane is written as an explicit `null`,
- *  except `framePriors`, `placement` and `region`, which are skipped while untouched — the encoder here does the same.
+ *  except `framePriors`, `placement`, `region` and `thumbnailBindings`, which are skipped while untouched.
  */
 
 import {ARTIFACT_CHILD_SPEC, CAMERA_CALIBRATION_SPEC, CAMERA_TRAJECTORY_SPEC, DENSE_CLOUD_SPEC, DENSE_PARAMS_SPEC, FEATURE_PARAMS_SPEC, FRAME_PRIOR_SPEC, FRAME_REF_SPEC, GCP_OBSERVATION_SPEC, GEO_PARAMS_SPEC, GEO_PRODUCTS_SPEC, GROUND_CONTROL_POINT_SPEC, INGEST_PARAMS_SPEC, MATCH_PARAMS_SPEC, MEDIA_STREAM_SPEC, MESH_PARAMS_SPEC, MOTION_PARAMS_SPEC, MOTION_TRACK_SUMMARY_SPEC, PLACEMENT_SPEC, QC_REPORT_SPEC, REGION_BOX_SPEC, REMODELING_MESH_SPEC, RIG_EXTRINSIC_SPEC, SFM_PARAMS_SPEC, SPARSE_CLOUD_SPEC, VIDEO_SOURCE_SPEC, defaultsOf, type ByteBuffer, type CameraCalibration, type CameraTrajectory, type DenseCloud, type DenseParams, type FeatureParams, type FramePrior, type FrameRef, type GcpObservation, type GeoParams, type GeoProducts, type GroundControlPoint, type IngestParams, type MatchParams, type MediaStream, type MeshParams, type MotionParams, type MotionTrackSummary, type Placement, type QcReportSnapshot, type RegionBox, type RecordSpec, type RemodelingAssetChild, type RemodelingDurableArtifact, type RemodelingMesh, type RemodelingSnapshot, type RigExtrinsic, type SfmParams, type SparseCloud, type ValueSpec, type VideoSource} from "../📸️snapshot/🟦️.ts";
 import {binary32Value, binary64Value, type Binary32, type Binary64} from "@semio-tech/framework/value/ieee754";
+import { THUMBNAIL_BINDING_SPEC, REMODELING_COMPONENT_ASSEMBLY_SPEC, type RemodelingComponentAssembly, type ThumbnailBinding } from "../📸️snapshot/🟦️.ts";
 
 //#region 🔖️Types
 /** 🎯️ An explicitly assigned optional value, so assigning `null` stays distinct from leaving the slot untouched. */
@@ -43,12 +44,18 @@ export interface RemodelingAssetEntry {
   child: RemodelingAssetChild;
 }
 
+export interface RemodelingThumbnailBindingEntry {
+  key: string;
+  binding: ThumbnailBinding;
+}
+
 export type RemodelingStreamsDelta = RemodelingRows<MediaStream, MediaStreamPatch>;
 export type RemodelingGcpsDelta = RemodelingRows<GroundControlPoint, GroundControlPointPatch>;
 export type RemodelingCamerasDelta = RemodelingRows<CameraCalibration, RemodelingNoPatch>;
 export type RemodelingRigDelta = RemodelingRows<RigExtrinsic, RemodelingNoPatch>;
 export type RemodelingFramePriorsDelta = RemodelingRows<FramePrior, RemodelingNoPatch>;
 export type RemodelingAssetsDelta = RemodelingRows<RemodelingAssetEntry, RemodelingNoPatch>;
+export type RemodelingThumbnailBindingsDelta = RemodelingRows<RemodelingThumbnailBindingEntry, RemodelingNoPatch>;
 
 export interface RemodelingCalibrationDelta {
   cameras: RemodelingCamerasDelta;
@@ -102,6 +109,8 @@ export interface RemodelingDiff {
   framePriors: RemodelingFramePriorsDelta | null;
   placement: Placement | null;
   region: RemodelingAssigned<RegionBox | null> | null;
+  thumbnailBindings: RemodelingThumbnailBindingsDelta | null;
+  componentAssembly: RemodelingAssigned<RemodelingComponentAssembly | null> | null;
 }
 //#endregion 🔖️Types
 
@@ -142,12 +151,14 @@ export const ASSIGNED_VIDEO_SOURCE_SPEC: RecordSpec = assignedSpec("RemodelingAs
 export const MEDIA_STREAM_PATCH_SPEC: RecordSpec = record("MediaStreamPatch", [f("sync_offset_ms", opt(f64), nothing), f("source", opt(rec(() => ASSIGNED_VIDEO_SOURCE_SPEC)), nothing), f("frames", opt(rec(() => FRAME_MEMBERS_SPEC)), nothing)], true);
 export const GCP_PATCH_SPEC: RecordSpec = record("GroundControlPointPatch", [f("observations", opt(rec(() => OBSERVATION_MEMBERS_SPEC)), nothing)], true);
 export const REMODELING_ASSET_ENTRY_SPEC: RecordSpec = record("RemodelingAssetEntry", [f("key", text, required), f("child", rec(() => ARTIFACT_CHILD_SPEC), required)]);
+export const REMODELING_THUMBNAIL_BINDING_ENTRY_SPEC: RecordSpec = record("RemodelingThumbnailBindingEntry", [f("key", text, required), f("binding", rec(() => THUMBNAIL_BINDING_SPEC), required)]);
 export const REMODELING_STREAMS_DELTA_SPEC: RecordSpec = rowsSpec("RemodelingStreamsDelta", () => MEDIA_STREAM_SPEC, () => MEDIA_STREAM_PATCH_SPEC);
 export const REMODELING_GCPS_DELTA_SPEC: RecordSpec = rowsSpec("RemodelingGcpsDelta", () => GROUND_CONTROL_POINT_SPEC, () => GCP_PATCH_SPEC);
 export const REMODELING_CAMERAS_DELTA_SPEC: RecordSpec = rowsSpec("RemodelingCamerasDelta", () => CAMERA_CALIBRATION_SPEC, () => REMODELING_NO_PATCH_SPEC);
 export const REMODELING_RIG_DELTA_SPEC: RecordSpec = rowsSpec("RemodelingRigDelta", () => RIG_EXTRINSIC_SPEC, () => REMODELING_NO_PATCH_SPEC);
 export const REMODELING_FRAME_PRIORS_DELTA_SPEC: RecordSpec = rowsSpec("RemodelingFramePriorsDelta", () => FRAME_PRIOR_SPEC, () => REMODELING_NO_PATCH_SPEC);
 export const REMODELING_ASSETS_DELTA_SPEC: RecordSpec = rowsSpec("RemodelingAssetsDelta", () => REMODELING_ASSET_ENTRY_SPEC, () => REMODELING_NO_PATCH_SPEC);
+export const REMODELING_THUMBNAIL_BINDINGS_DELTA_SPEC: RecordSpec = rowsSpec("RemodelingThumbnailBindingsDelta", () => REMODELING_THUMBNAIL_BINDING_ENTRY_SPEC, () => REMODELING_NO_PATCH_SPEC);
 export const REMODELING_CALIBRATION_DELTA_SPEC: RecordSpec = record("RemodelingCalibrationDelta", [f("cameras", rec(() => REMODELING_CAMERAS_DELTA_SPEC), () => ({ rows: [] })), f("rig", rec(() => REMODELING_RIG_DELTA_SPEC), () => ({ rows: [] }))], true);
 export const REMODELING_CONTENT_HEADER_SPEC: RecordSpec = record("RemodelingContentHeader", [f("kind", text, required), f("mime", opt(text), nothing), f("width", uint, required), f("height", uint, required)]);
 export const REMODELING_CONTENT_DELTA_SPEC: RecordSpec = record(
@@ -213,6 +224,8 @@ export const REMODELING_DIFF_SPEC: RecordSpec = {
     { ...f("frame_priors", opt(rec(() => REMODELING_FRAME_PRIORS_DELTA_SPEC)), nothing), omittedWhenNone: true },
     { ...f("placement", opt(rec(() => PLACEMENT_SPEC)), nothing), omittedWhenNone: true },
     { ...f("region", assignedOf("RemodelingAssignedRegionBox", () => REGION_BOX_SPEC), nothing), omittedWhenNone: true },
+    { ...f("thumbnail_bindings", opt(rec(() => REMODELING_THUMBNAIL_BINDINGS_DELTA_SPEC)), nothing), omittedWhenNone: true },
+    { ...f("component_assembly", assignedOf("RemodelingAssignedComponentAssembly", () => REMODELING_COMPONENT_ASSEMBLY_SPEC), nothing), omittedWhenNone: true },
   ],
 };
 //#endregion 🔖️Spec
@@ -384,6 +397,11 @@ export function applyRemodelingDiff(diff: RemodelingDiff, snapshot: RemodelingSn
   if (diff.framePriors !== null) next.framePriors = writeRows(snapshot.framePriors, diff.framePriors, (prior) => prior.assetId, keepWhole, "framePriors");
   if (diff.placement !== null) next.placement = structuredClone(diff.placement);
   if (diff.region !== null) next.region = structuredClone(diff.region.value);
+  if (diff.componentAssembly !== null) next.componentAssembly = structuredClone(diff.componentAssembly.value);
+  if (diff.thumbnailBindings !== null) {
+    const entries = Object.entries(snapshot.thumbnailBindings).map(([key, binding]) => ({ key, binding }));
+    next.thumbnailBindings = Object.fromEntries(writeRows(entries, diff.thumbnailBindings, entry => entry.key, keepWhole, "thumbnailBindings").map(entry => [entry.key, entry.binding]));
+  }
   if (diff.results !== null) {
     const results = diff.results;
     if (results.sparse !== null) next.results.sparse = structuredClone(results.sparse.value);

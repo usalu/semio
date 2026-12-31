@@ -55,5 +55,11 @@
         }
       }
     ]
+  },
+  "waitingReservations": {
+    "removed": [],
+    "inserted": [],
+    "moved": [],
+    "modified": []
   }
 }

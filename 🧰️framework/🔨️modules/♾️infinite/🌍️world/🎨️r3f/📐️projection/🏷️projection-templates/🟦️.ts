@@ -30,6 +30,8 @@ export interface WorldProjectionTemplateDescriptor {
 export interface CreateWorldProjectionTemplatesConfig {
   readonly controllerId: string;
   readonly command?: string;
+  /** 🛍️ The only projections offered, as a flat list; none offers the whole taxonomy. */
+  readonly offered?: readonly string[];
 }
 
 function worldProjectionTemplateLeaf(controllerId: string, command: string, id: string, label: string, iconId: IconName, spec: WorldProjectionSpec): WorldProjectionTemplateDescriptor {
@@ -96,7 +98,16 @@ export function createWorldProjectionTemplates(config: CreateWorldProjectionTemp
     leaf("curvilinear", worldProjectionLabel("curvilinear"), "projection-curvilinear", worldProjectionDefaults("curvilinear")),
   ]);
 
-  return [parallel, perspective];
+  if (!config.offered?.length) return [parallel, perspective];
+  const view = (id: "top" | "front" | "right") => leaf(id, worldProjectionLabel(WORLD_ORTHOGRAPHIC_VIEW_LABEL_IDS[id]), "projection-orthographic", { mode: { kind: "orthographic" }, orientation: { type: "cardinal", view: id } });
+  const flat: Readonly<Record<string, () => WorldProjectionTemplateDescriptor>> = {
+    perspective: () => leaf("three-point", worldProjectionLabel("perspective"), "projection-perspective", worldProjectionDefaults("threePoint")),
+    top: () => view("top"),
+    front: () => view("front"),
+    right: () => view("right"),
+    isometric: () => axonometric.children![0]!,
+  };
+  return config.offered.flatMap((id) => (flat[id] ? [flat[id]()] : []));
 }
 
 const WORLD_PROJECTION_TEMPLATE_PREFIX = "world-projection:";

@@ -32,6 +32,10 @@ pub fn definition() -> WindowKindDefinition {
 
 /// 🖼️ The figures and broken rules.
 pub fn render(document: &Nest3dSnapshot, locale: Locale) -> UiAssemblyResult<BuiltNode> {
-    use crate::scene::tables::{report_rows, table, REPORT_COLUMNS};
-    table(WINDOW, locale, ("Nesting report", "Verschachtelungsbericht"), &REPORT_COLUMNS, report_rows(document, locale), None)
+    render_with_children(document, locale, None)
+}
+
+pub(crate) fn render_with_children(document: &Nest3dSnapshot, locale: Locale, children: Option<&crate::scene::ViewerChildMeshes>) -> UiAssemblyResult<BuiltNode> {
+    use crate::scene::tables::{report_rows_with_children, table, REPORT_COLUMNS};
+    table(WINDOW, locale, ("Nesting report", "Verschachtelungsbericht"), &REPORT_COLUMNS, report_rows_with_children(document, locale, children), None)
 }

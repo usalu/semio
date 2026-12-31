@@ -39,6 +39,7 @@ dependencies = [
  "semio-s-plugin-nest-foundation",
  "semio-s-plugin-nest-planar",
  "semio-s-plugin-nest-spatial",
+ "serde_json",
 ]
 
 [[package]]

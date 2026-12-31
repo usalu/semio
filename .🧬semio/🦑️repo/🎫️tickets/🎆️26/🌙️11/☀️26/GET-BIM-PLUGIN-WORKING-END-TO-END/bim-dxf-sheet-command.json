@@ -1,0 +1,27 @@
+{
+  "stages": [
+    "bim-sheets-dxf-references",
+    "bim-sheets-dxf-references",
+    "bim-sheets-dxf-references",
+    "bim-sheets-dxf-geometry",
+    "bim-sheets-dxf-write",
+    "bim-sheets-dxf-write",
+    "bim-sheets-dxf-write",
+    "bim-sheets-dxf-write"
+  ],
+  "format": "image/vnd.dxf",
+  "filename": "house-A-101.dxf",
+  "data": "0\nEOF\n",
+  "geometryDraftStages": [
+    "bim-sheets-dxf-references",
+    "bim-sheets-dxf-references",
+    "bim-sheets-dxf-references",
+    "bim-sheets-dxf-geometry",
+    "bim-sheets-dxf-geometry",
+    "bim-sheets-dxf-geometry",
+    "bim-sheets-dxf-write",
+    "bim-sheets-dxf-write",
+    "bim-sheets-dxf-write",
+    "bim-sheets-dxf-write"
+  ]
+}

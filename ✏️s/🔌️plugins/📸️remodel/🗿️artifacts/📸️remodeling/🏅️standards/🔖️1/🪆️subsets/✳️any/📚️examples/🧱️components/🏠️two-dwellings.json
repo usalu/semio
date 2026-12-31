@@ -1,0 +1,135 @@
+{
+  "schema": "remodeling.component-assembly.v1",
+  "instances": [
+    {
+      "id": "placement-01",
+      "component": "authored-timber-wall",
+      "translation": [
+        -2.4,
+        1.2,
+        0
+      ],
+      "quarterTurn": 1
+    },
+    {
+      "id": "placement-02",
+      "component": "authored-timber-wall",
+      "translation": [
+        0,
+        1.2,
+        0
+      ],
+      "quarterTurn": 1
+    },
+    {
+      "id": "placement-03",
+      "component": "authored-timber-wall",
+      "translation": [
+        2.4,
+        1.2,
+        0
+      ],
+      "quarterTurn": 1
+    },
+    {
+      "id": "placement-04",
+      "component": "authored-door",
+      "translation": [
+        -0.55,
+        0,
+        0
+      ],
+      "quarterTurn": 0
+    },
+    {
+      "id": "placement-05",
+      "component": "authored-door",
+      "translation": [
+        0.55,
+        0,
+        0
+      ],
+      "quarterTurn": 0
+    },
+    {
+      "id": "placement-06",
+      "component": "authored-window",
+      "translation": [
+        -1.75,
+        0,
+        0.7
+      ],
+      "quarterTurn": 0
+    },
+    {
+      "id": "placement-07",
+      "component": "authored-window",
+      "translation": [
+        1.75,
+        0,
+        0.7
+      ],
+      "quarterTurn": 0
+    },
+    {
+      "id": "placement-08",
+      "component": "authored-ribbed-plate",
+      "translation": [
+        -1.4,
+        0.6,
+        2.4
+      ],
+      "quarterTurn": 0
+    },
+    {
+      "id": "placement-09",
+      "component": "authored-ribbed-plate",
+      "translation": [
+        -1.4,
+        1.8,
+        2.4
+      ],
+      "quarterTurn": 0
+    },
+    {
+      "id": "placement-10",
+      "component": "authored-ribbed-plate",
+      "translation": [
+        0,
+        0.6,
+        2.4
+      ],
+      "quarterTurn": 0
+    },
+    {
+      "id": "placement-11",
+      "component": "authored-ribbed-plate",
+      "translation": [
+        0,
+        1.8,
+        2.4
+      ],
+      "quarterTurn": 0
+    },
+    {
+      "id": "placement-12",
+      "component": "authored-ribbed-plate",
+      "translation": [
+        1.4,
+        0.6,
+        2.4
+      ],
+      "quarterTurn": 0
+    },
+    {
+      "id": "placement-13",
+      "component": "authored-ribbed-plate",
+      "translation": [
+        1.4,
+        1.8,
+        2.4
+      ],
+      "quarterTurn": 0
+    }
+  ]
+}

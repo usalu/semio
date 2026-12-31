@@ -12,7 +12,7 @@
     },
     "WaitReason": {
       "description": "Why a capture waits, named so a progress line never says only that it works.",
-      "enum": ["base-queue", "base-readers", "file-churn"]
+      "enum": ["base-queue", "base-readers", "file-churn", "rebuild"]
     },
     "Case": {
       "type": "object",

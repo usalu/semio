@@ -6,6 +6,11 @@ use crate::standards::v2_0::subsets::any::schema::snapshot::{GltfAccessorType, G
 use crate::standards::v2_0::subsets::any::schema::snapshot_root::GltfSnapshot;
 use std::collections::HashMap;
 
+fn declared_buffer_contains(document: &GltfDocument, buffer: usize, offset: usize, length: usize) -> bool {
+    document.buffers.get(buffer).is_some_and(|entry| offset.checked_add(length).is_some_and(|end| end <= entry.byte_length))
+}
+
+
 #[path = "🧱️types/🦀️.rs"]
 mod types;
 pub use types::*;
@@ -28,6 +33,9 @@ pub use preview::{png as ktx2_preview_png, PREVIEW_SIDE};
 #[path = "🦴️rig/🦀️.rs"]
 mod rig;
 
+#[path = "gpu-instancing.rs"]
+mod gpu_instancing;
+
 #[path = "✅️validate/🦀️.rs"]
 mod validate;
 pub use validate::SUPPORTED_EXTENSIONS;
@@ -42,6 +50,17 @@ pub use package::{PackageMemberBytes, SourceArchive, SourceArchiveSet, SourceExc
 const MAX_INSTANCES: usize = 1 << 17;
 /// 🩺️ The most findings one assembly reports.
 const MAX_FINDINGS: usize = 1000;
+
+/// 🧾️ Describes the provenance warning shared by validation and the editor's export controls.
+pub fn opaque_glb_chunks_finding() -> GltfFinding {
+    GltfFinding::new(
+        GltfSeverity::Warning,
+        "omitted-opaque-glb-chunks",
+        "",
+        "This model includes content from a GLB with unrecognized chunks. Exported copies omit those chunks. Keep the original GLB.",
+        "Dieses Modell enthält Inhalte aus einer GLB-Datei mit unbekannten Datenblöcken. Diese Blöcke fehlen in exportierten Kopien. Behalten Sie die ursprüngliche GLB-Datei.",
+    )
+}
 
 /// 👗️ The most variant materials one assembly lists; variants times primitives would otherwise grow quadratically.
 const MAX_VARIANT_MATERIALS: usize = 1 << 14;
@@ -124,7 +143,7 @@ fn ktx2_availability(snapshot: &GltfSnapshot, index: usize, findings: &mut Vec<G
     material::ImageAvailability::Missing
 }
 
-pub use body::ImageBytes;
+pub use body::{ImageBytes, image_bytes};
 
 struct Keys<'a> {
     snapshot: &'a GltfSnapshot,
@@ -151,15 +170,19 @@ impl Keys<'_> {
             let bytes = snapshot.buffers.get(buffer).and_then(|bytes| bytes.get(offset..offset.checked_add(length)?)).unwrap_or_default();
             let mut key = hash(source.byte_stride.unwrap_or(0) as u64, bytes);
             if let Some(extension) = compressed {
-                key = hash(key, &[u8::from(oversized), u8::from(required)]);
+                let declared = declared_buffer_contains(&snapshot.document, buffer, offset, length);
+                key = hash(key, &[u8::from(oversized), u8::from(required), u8::from(declared)]);
+                key = hash(key, &(source.byte_length as u64).to_le_bytes());
                 for name in ["buffer", "byteOffset", "byteLength", "count", "byteStride"] {
-                    let value = json_index(json_member(Some(extension), name));
-                    key = hash(key, &[u8::from(value.is_some())]);
+                    let member = json_member(Some(extension), name);
+                    let value = json_index(member);
+                    key = hash(key, &[u8::from(member.is_some()), u8::from(value.is_some())]);
                     key = hash(key, &(value.unwrap_or(0) as u64).to_le_bytes());
                 }
                 for name in ["mode", "filter"] {
-                    let value = json_text(json_member(Some(extension), name));
-                    key = hash(key, &[u8::from(value.is_some())]);
+                    let member = json_member(Some(extension), name);
+                    let value = json_text(member);
+                    key = hash(key, &[u8::from(member.is_some()), u8::from(value.is_some())]);
                     let value = value.unwrap_or("");
                     key = hash(key, &(value.len() as u64).to_le_bytes());
                     key = hash(key, value.as_bytes());
@@ -292,13 +315,22 @@ fn geometry(reader: &GltfReadContext<'_>, snapshot: &GltfSnapshot, primitive: &G
     Ok(Some((render, position, local_bounds_with(reader, snapshot, position), skinned)))
 }
 
+struct Placement<'a> {
+    node: usize,
+    mesh: usize,
+    primitive: usize,
+    matrix: &'a transform::Matrix4,
+    local: Option<(usize, &'a transform::Matrix4)>,
+}
+
 fn traverse(
+    reader: &GltfReadContext<'_>,
     snapshot: &GltfSnapshot,
     scene: Option<usize>,
     parents: Option<&[Option<usize>]>,
     mut visit: impl FnMut(usize),
-    mut place: impl FnMut(usize, usize, usize, &[f64; 16]) -> bool,
-) {
+    mut place: impl FnMut(Placement<'_>),
+) -> (Vec<(usize, gpu_instancing::Problem)>, bool) {
     let document = &snapshot.document;
     let roots: Vec<usize> = match scene.filter(|scene| *scene < document.scenes.len()).or_else(|| shown_scene(document)) {
         Some(index) => document.scenes[index].nodes.clone(),
@@ -312,7 +344,9 @@ fn traverse(
         }
     };
     let mut visited = vec![false; document.nodes.len()];
-    let mut count = 0;
+    let mut remaining = MAX_INSTANCES;
+    let mut truncated = false;
+    let mut problems = Vec::new();
     let mut stack: Vec<(usize, transform::Matrix4)> = roots.into_iter().rev().map(|root| (root, transform::IDENTITY)).collect();
     while let Some((index, parent)) = stack.pop() {
         let Some(node) = document.nodes.get(index) else { continue };
@@ -320,13 +354,56 @@ fn traverse(
         visit(index);
         let world = transform::product(&parent, &transform::node_matrix(node));
         stack.extend(node.children.iter().rev().map(|child| (*child, world)));
+        if remaining == 0 {
+            truncated |= node.mesh.is_some();
+            continue;
+        }
+        let transforms = match gpu_instancing::read(reader, &snapshot.buffers, node) {
+            Ok(transforms) => transforms,
+            Err(problem) => {
+                if problems.len() < MAX_FINDINGS { problems.push((index, problem)); }
+                continue;
+            }
+        };
         let Some((mesh_index, mesh)) = node.mesh.and_then(|mesh| Some((mesh, document.meshes.get(mesh)?))) else { continue };
-        let matrix = to_scene(world);
-        for primitive_index in 0..mesh.primitives.len() {
-            if count >= MAX_INSTANCES { break; }
-            count += usize::from(place(index, mesh_index, primitive_index, &matrix));
+        if mesh.primitives.is_empty() { continue; }
+        'batch: for instance in 0..transforms.as_ref().map_or(1, |transforms| transforms.count) {
+            let local = transforms.as_ref().map(|transforms| transforms.matrix(instance));
+            let matrix = to_scene(local.as_ref().map_or(world, |local| transform::product(&world, local)));
+            for primitive in 0..mesh.primitives.len() {
+                if remaining == 0 {
+                    truncated = true;
+                    break 'batch;
+                }
+                remaining -= 1;
+                place(Placement {
+                    node: index, mesh: mesh_index, primitive, matrix: &matrix,
+                    local: local.as_ref().map(|matrix| (instance, matrix)),
+                });
+            }
         }
     }
+    (problems, truncated)
+}
+
+fn moving_instance_nodes(document: &GltfDocument) -> Vec<bool> {
+    use crate::standards::v2_0::subsets::any::schema::snapshot::GltfAnimationPath;
+    let mut moving = vec![false; document.nodes.len()];
+    let mut stack = Vec::new();
+    let add = |node: usize, moving: &mut [bool], stack: &mut Vec<usize>| {
+        if let Some(mark) = moving.get_mut(node) {
+            if !std::mem::replace(mark, true) { stack.push(node); }
+        }
+    };
+    for channel in document.animations.iter().flat_map(|animation| &animation.channels) {
+        if channel.target.path != GltfAnimationPath::Weights {
+            if let Some(node) = channel.target.node { add(node, &mut moving, &mut stack); }
+        }
+    }
+    while let Some(node) = stack.pop() {
+        for child in &document.nodes[node].children { add(*child, &mut moving, &mut stack); }
+    }
+    moving
 }
 
 /// 📦️ Bounds of the visible drawable scene, without constructing render records.
@@ -334,13 +411,12 @@ pub fn bounds(snapshot: &GltfSnapshot, scene: Option<usize>) -> Option<Bounds> {
     let reader = GltfReadContext::new(&snapshot.document);
     let mut records = HashMap::new();
     let mut bounds = None;
-    traverse(snapshot, scene, None, |_| {}, |_, mesh, primitive, matrix| {
+    let _ = traverse(&reader, snapshot, scene, None, |_| {}, |Placement { mesh, primitive, matrix, .. }| {
         let local = records.entry((mesh, primitive)).or_insert_with(|| {
             geometry(&reader, snapshot, &snapshot.document.meshes[mesh].primitives[primitive]).ok().flatten().map(|(_, _, local, _)| local)
         });
-        let Some(local) = *local else { return false };
+        let Some(local) = *local else { return };
         if let Some(local) = local { grow(&mut bounds, local, matrix); }
-        true
     });
     bounds
 }
@@ -394,8 +470,11 @@ pub fn assemble(snapshot: &GltfSnapshot, scene: Option<usize>) -> GltfAssembly {
     let mut keys = Keys { snapshot, oversized: reader.decoded_bytes() > crate::standards::v2_0::subsets::any::io::MAX_DECODED_VIEW_BYTES, meshopt_required: document.extensions_required.iter().any(|name| name == "EXT_meshopt_compression"), views: HashMap::new() };
     let mut records: HashMap<(usize, usize), Option<(usize, Option<Bounds>, bool)>> = HashMap::new();
     let mut bindings = Vec::new();
+    let mut offsets = Vec::new();
     let mut visible = Vec::new();
-    traverse(snapshot, scene, Some(&parents), |node| visible.push(node), |index, mesh_index, primitive_index, matrix| {
+    let moving = std::cell::OnceCell::new();
+    let (problems, truncated) = traverse(&reader, snapshot, scene, Some(&parents), |node| visible.push(node),
+        |Placement { node: index, mesh: mesh_index, primitive: primitive_index, matrix, local: offset }| {
         let node = &document.nodes[index];
         let mesh = &document.meshes[mesh_index];
         let primitive = &mesh.primitives[primitive_index];
@@ -425,7 +504,7 @@ pub fn assemble(snapshot: &GltfSnapshot, scene: Option<usize>) -> GltfAssembly {
             });
             Some((out.meshes.len() - 1, local, skinned))
         });
-        let Some((record, local, skinned)) = record else { return false };
+        let Some((record, local, skinned)) = record else { return };
         let record = &out.meshes[record];
         out.statistics.vertices += record.vertex_count as u64;
         if record.mode == GltfRenderMode::Triangles {
@@ -434,26 +513,49 @@ pub fn assemble(snapshot: &GltfSnapshot, scene: Option<usize>) -> GltfAssembly {
         if let Some(local) = local {
             grow(&mut out.bounds, local, matrix);
         }
+        let id = match offset {
+            Some((instance, _)) => format!("node-{index}-{primitive_index}@{instance}"),
+            None => format!("node-{index}-{primitive_index}"),
+        };
         if let Some(skin) = node.skin.filter(|_| skinned) {
-            bindings.push(GltfRigBinding { instance: format!("node-{index}-{primitive_index}"), node: index, skin });
+            bindings.push(GltfRigBinding { instance: id.clone(), node: index, skin });
         }
-        out.instances.push(GltfRenderInstance { id: format!("node-{index}-{primitive_index}"), interaction_id: format!("node-{index}"), mesh_id: record.id.clone(), node: index, name: node.name.clone().unwrap_or_default(), matrix: *matrix });
-        true
+        if let Some((_, local)) = offset {
+            if node.skin.is_some() || !primitive.targets.is_empty() || moving.get_or_init(|| moving_instance_nodes(document))[index] {
+                offsets.push(GltfRigInstanceOffset { instance: id.clone(), node: index, matrix: *local });
+            }
+        }
+        out.instances.push(GltfRenderInstance { id, interaction_id: format!("node-{index}"), mesh_id: record.id.clone(), node: index, name: node.name.clone().unwrap_or_default(), matrix: *matrix });
     });
-    if out.instances.len() >= MAX_INSTANCES {
+    for (node, problem) in problems {
+        let path = format!("/nodes/{node}/extensions/{}", gpu_instancing::EXTENSION);
+        let finding = match problem {
+            gpu_instancing::Problem::Invalid => GltfFinding::new(GltfSeverity::Error, "invalid-gpu-instancing", path,
+                "The mesh instance transforms are inconsistent.", "Die Transformationen der Mesh-Instanzen sind inkonsistent."),
+            gpu_instancing::Problem::TooMany => GltfFinding::new(GltfSeverity::Warning, "too-many-gpu-instances", path,
+                "This mesh has more instances than the viewport can display.", "Dieses Mesh hat mehr Instanzen, als die Ansicht darstellen kann."),
+        };
+        findings.push(finding);
+    }
+    if truncated {
         findings.push(GltfFinding::new(GltfSeverity::Warning, "too-many-instances", "/nodes", "The scene places too many primitives; the rest is not shown.", "Die Szene platziert zu viele Primitive; der Rest wird nicht angezeigt."));
     }
 
     let (rig, skins) = rig::assemble(snapshot, &parents, &visible, &mut findings);
     out.rig = rig;
+    out.rig.instance_offsets = offsets;
     out.rig.variants = variants(snapshot, &out.meshes, &images, &mut findings);
     out.rig.bindings = bindings.into_iter().filter_map(|binding| Some(GltfRigBinding { skin: skins.get(binding.skin).copied().flatten()?, ..binding })).collect();
     findings.sort_by_key(|finding| finding.severity);
-    findings.truncate(MAX_FINDINGS);
+    findings.truncate(MAX_FINDINGS - usize::from(snapshot.omitted_opaque_glb_chunks));
+    if snapshot.omitted_opaque_glb_chunks {
+        let first_warning = findings.partition_point(|finding| finding.severity == GltfSeverity::Error);
+        findings.insert(first_warning, opaque_glb_chunks_finding());
+    }
     out.findings = findings;
     out
 }
 
 #[cfg(test)]
-#[path = "🧪️tests/🔬️unit/🦀️.rs"]
+#[path = "🧪️tests/🔬️unit/private.rs"]
 mod tests;

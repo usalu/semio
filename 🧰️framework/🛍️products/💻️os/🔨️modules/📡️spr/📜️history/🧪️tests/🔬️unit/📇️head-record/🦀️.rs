@@ -91,6 +91,8 @@ async fn a_sealed_history_decodes_to_the_same_log_and_carries_its_head() {
     let seal = HistorySeal { state: b"state", edits: log.edits.len(), transitions: log.transitions.len() };
     let sealed = encode_history_sealed(&log, Some(seal), &options).await.unwrap();
     let plain = encode_history(&log, &options).await.unwrap();
+    assert_eq!(measure_history_sealed(&log, Some(seal), &options).await.unwrap(), sealed.len() as u64);
+    assert_eq!(measure_history_sealed(&log, None, &options).await.unwrap(), plain.len() as u64);
     assert_eq!(decode_history(&sealed, &DecodeOptions::default()).await.unwrap(), decode_history(&plain, &DecodeOptions::default()).await.unwrap());
     assert_eq!(history_head(&sealed).await.unwrap(), HistoryHead::Current { state: b"state".to_vec(), edits: seal.edits, transitions: seal.transitions, later_edits: 0, later_transitions: 0 });
     let earlier = encode_history_sealed(&log, Some(HistorySeal { edits: 1, transitions: 0, ..seal }), &options).await.unwrap();

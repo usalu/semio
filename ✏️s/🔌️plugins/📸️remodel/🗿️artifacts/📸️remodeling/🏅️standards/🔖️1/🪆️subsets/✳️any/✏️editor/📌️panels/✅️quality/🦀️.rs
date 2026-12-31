@@ -85,7 +85,7 @@ pub fn render(scene: &RemodelingSnapshot, labels: &RemodelingLabels, locale: Loc
                     warnings.extend(warning);
                 }
             }
-            warnings.extend(qc.warnings.iter().map(|code| labels.qc_warning(code)));
+            warnings.extend(qc.warnings.iter().filter_map(|code| labels.qc_warning(code)));
         }
     }
     let indexed: Vec<_> = warnings.iter().enumerate().collect();

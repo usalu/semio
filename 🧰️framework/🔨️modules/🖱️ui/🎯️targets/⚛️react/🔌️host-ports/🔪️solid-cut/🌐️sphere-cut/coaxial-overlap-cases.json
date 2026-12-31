@@ -1,0 +1,142 @@
+[
+  {
+    "name": "crossing and enclosed overlapping cutters",
+    "subject": {
+      "center": [
+        4,
+        -2,
+        3
+      ],
+      "radius": 3
+    },
+    "crossing": {
+      "center": [
+        7,
+        -2,
+        3
+      ],
+      "radius": 2
+    },
+    "enclosed": {
+      "center": [
+        5,
+        -2,
+        3
+      ],
+      "radius": 1
+    },
+    "volumeOverPi": 31.208333333333332
+  },
+  {
+    "name": "reversed axis with unequal cutters",
+    "subject": {
+      "center": [
+        4,
+        -2,
+        3
+      ],
+      "radius": 3
+    },
+    "crossing": {
+      "center": [
+        4,
+        -2,
+        0
+      ],
+      "radius": 1.5
+    },
+    "enclosed": {
+      "center": [
+        4,
+        -2,
+        1.5
+      ],
+      "radius": 0.8
+    },
+    "volumeOverPi": 33.762275
+  },
+  {
+    "name": "centered enclosed cutter",
+    "subject": {
+      "center": [
+        0,
+        0,
+        0
+      ],
+      "radius": 3
+    },
+    "crossing": {
+      "center": [
+        3,
+        0,
+        0
+      ],
+      "radius": 2
+    },
+    "enclosed": {
+      "center": [
+        0,
+        0,
+        0
+      ],
+      "radius": 1.5
+    },
+    "volumeOverPi": 27.703125
+  },
+  {
+    "name": "oblique translated axis",
+    "subject": {
+      "center": [
+        4,
+        -2,
+        3
+      ],
+      "radius": 3
+    },
+    "crossing": {
+      "center": [
+        5.8,
+        0.4,
+        3
+      ],
+      "radius": 2
+    },
+    "enclosed": {
+      "center": [
+        4.6,
+        -1.2,
+        3
+      ],
+      "radius": 1
+    },
+    "volumeOverPi": 31.208333333333332
+  },
+  {
+    "name": "diagonal three-dimensional axis",
+    "subject": {
+      "center": [
+        0,
+        0,
+        0
+      ],
+      "radius": 3
+    },
+    "crossing": {
+      "center": [
+        1.7320508075688772,
+        1.7320508075688772,
+        1.7320508075688772
+      ],
+      "radius": 2
+    },
+    "enclosed": {
+      "center": [
+        0.5773502691896258,
+        0.5773502691896258,
+        0.5773502691896258
+      ],
+      "radius": 1
+    },
+    "volumeOverPi": 31.208333333333332
+  }
+]

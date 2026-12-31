@@ -22,6 +22,20 @@ async fn large_document_of(edits: usize) -> (protocol::DocumentArchivePack, Stri
     (archive, label)
 }
 
+/// 🧫️ Re-seals the same history with an invalid optional snapshot and a valid current head receipt.
+async fn archive_with_malformed_head(archive: &protocol::DocumentArchivePack) -> protocol::DocumentArchivePack {
+    let law: serde_json::Value = serde_json::from_str(include_str!("🧫️malformed-head.json")).unwrap();
+    let mut result = archive.clone();
+    let current = store::os_store::text_format::current_history_head(&result.parent_spr).await.expect("fixture has a current head");
+    let mut state = current.state;
+    state.snapshot = law["snapshot"].as_array().unwrap().iter().map(|value| value.as_u64().unwrap() as u8).collect();
+    let bytes = state.encode();
+    let log = protocol::os_spr::decode_history(&result.parent_spr, &protocol::os_spr::DecodeOptions::default()).await.expect("fixture history decodes");
+    let seal = protocol::os_spr::HistorySeal { state: &bytes, edits: log.edits.len(), transitions: log.transitions.len() };
+    result.parent_spr = protocol::os_spr::encode_history_sealed(&log, Some(seal), &protocol::os_spr::EncodeOptions::default()).await.expect("malformed optional head is sealed");
+    result
+}
+
 /// ⏱️ Sends one load through the paged command ingress, drives it to its end and prints where its time and turns went: the
 /// pages' receipt, their admission and every phase of the load. The open document must stay as it was until the load swaps
 /// the loaded one in, in its replacement's commit.
@@ -62,7 +76,7 @@ async fn timed_document_load(runtime: &semio_plugin_reactor_lifecycle::life_inst
         let running = matches!(status.state, protocol::DocumentArchiveLoadState::Pending | protocol::DocumentArchiveLoadState::Running);
         let TestRuntimeApps::Test(app) = &mounted.app;
         let now = app.ingest.document_archive_loads.get(seq).map_or_else(String::new, |load| format!("{:?}{}", load.phase, if load.replacement.is_some() { " (replay)" } else { "" }));
-        from_head |= app.ingest.document_archive_loads.get(seq).is_some_and(|load| load.hydration.is_some() && load.head.is_some());
+        from_head |= app.ingest.document_archive_loads.get(seq).is_some_and(|load| load.from_head);
         if now != phase || !running {
             if !phase.is_empty() { eprintln!("  {phase}: {:?} in {phase_turns} turns", since.elapsed()); }
             (phase, since, phase_turns) = (now, std::time::Instant::now(), 0);
@@ -98,6 +112,10 @@ async fn timed_document_load(runtime: &semio_plugin_reactor_lifecycle::life_inst
 async fn a_large_document_with_history_loads_through_the_paged_command_ingress() {
     let (small, small_label) = large_document_of(20).await;
     let (large, large_label) = large_document_of(55).await;
+    let malformed = archive_with_malformed_head(&small).await;
+    let malformed_law: serde_json::Value = serde_json::from_str(include_str!("🧫️malformed-head.json")).unwrap();
+    assert_eq!(malformed_law["expectedState"], "ready");
+    let malformed_expected_head = malformed_law["expectedHead"].as_bool().unwrap();
     let mut host = semio_plugin_testing_caller::OriginalFixtureCaller::admit().expect("original ingress fixture native host admission");
     let result = async {
         let runtime = semio_plugin_reactor_lifecycle::life_instance_registry::PluginRuntime::<TestRuntimeApps>::new(semio_plugin_tests_05_4::plugin_runtime_plugin_builder_contract_support_1::reactor_native_lifecycle_policy()).expect("explicit test mounted owner policy");
@@ -107,12 +125,12 @@ async fn a_large_document_with_history_loads_through_the_paged_command_ingress()
         let captured = reactor_native_lifecycle_open_poll(&runtime, turn_state.as_ref(), vec![reactor_native_lifecycle_open(instance, 8, "large-document".into())], &mut host).await.lifecycle_receipt.expect("Captured receipt");
         let semio_framework::kernel::ActorInstanceLifecycleReceipt::Captured { lifetime, .. } = captured else { panic!("open must emit Captured") };
         reactor_native_lifecycle_ack(&runtime, turn_state.as_ref(), captured, &mut host).await;
-        for (seq, archive, label, cancel) in [(8_192, &small, &small_label, false), (8_193, &large, &large_label, true), (8_194, &large, &large_label, false)] {
+        for (seq, archive, label, cancel, expected_head) in [(8_192, &small, &small_label, false, true), (8_193, &large, &large_label, true, false), (8_194, &large, &large_label, false, true), (8_195, &malformed, &small_label, false, malformed_expected_head)] {
             let (status, from_head) = timed_document_load(&runtime, turn_state.as_ref(), &mut host, instance, seq, archive, cancel).await;
             let expected = if cancel { protocol::DocumentArchiveLoadState::Cancelled } else { protocol::DocumentArchiveLoadState::Ready };
             assert_eq!(status.state, expected, "{:?}", semio_framework_diagnostic::decode_fault_bytes(&status.fault));
             if !cancel {
-                assert!(from_head, "the hydration folded the whole history instead of opening from its saved head");
+                assert_eq!(from_head, expected_head, "the saved-head decision must match the verified snapshot outcome");
                 let cell = runtime.instances.borrow().get(instance).expect("the opened instance").clone();
                 let mounted = cell.host_instance().expect("original exclusive receiver");
                 let TestRuntimeApps::Test(app) = &mounted.app;

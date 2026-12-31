@@ -156,6 +156,8 @@ pub fn mesh_edit_run_definition() -> ToolRunDefinition {
     ToolRunDefinition {
         receiving: semio_framework_tool_run::ToolRunReceivingLimits::REPORTS,
         mutating: true,
+        finalization: Default::default(),
+        surface: Default::default(),
         rebase: ToolRunRebasePolicy::Revalidate,
         reconfigure: ToolRunReconfigurePolicy::Restart,
         unit: LocalizedLabel::native("steps", "Schritte"),

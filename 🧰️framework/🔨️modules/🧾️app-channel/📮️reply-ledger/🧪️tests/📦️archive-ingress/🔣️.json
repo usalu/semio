@@ -1,0 +1,6 @@
+[
+  {"command":"CopyDocumentArchive","parentBytes":134283264,"maximumPages":32784,"refusesBeforeRead":true},
+  {"command":"CopyDocumentArchive","parentBytes":134283255,"maximumPages":32784,"refusesBeforeRead":false},
+  {"command":"LoadDocumentArchive","parentBytes":8388608,"maximumPages":32784,"refusesBeforeRead":false},
+  {"command":"MergeDocumentArchive","parentBytes":134283264,"maximumPages":32784,"refusesBeforeRead":true}
+]

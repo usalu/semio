@@ -22,6 +22,7 @@ pub enum Distortion {
 }
 
 impl Distortion {
+    #[inline]
     pub(super) fn distort(&self, p: [f64; 2]) -> [f64; 2] {
         match *self {
             Self::None => p,

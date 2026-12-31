@@ -74,17 +74,24 @@ pub struct PlanarPart {
     pub material: Option<String>,
     pub thickness: Option<f64>,
     pub spacing: f64,
-    /// 📋️ Indices of usable stock; empty means any.
-    pub allowed_stock: Vec<u32>,
+    /// 📋️ Indices of usable stock. None allows all stock.
+    pub allowed_stock: Option<Vec<u32>>,
     /// 🧲️ Copies of parts sharing a group go on one sheet.
     pub group: Option<u32>,
     /// 💎️ Least sheet grade the part accepts (higher is better); `None` accepts any.
     pub minimum_grade: Option<u32>,
 }
 
+impl PlanarPart {
+    /// 🎯️ Whether this part allows the specified stock index.
+    pub fn allows_stock(&self, stock: u32) -> bool {
+        self.allowed_stock.as_ref().is_none_or(|allowed| allowed.contains(&stock))
+    }
+}
+
 impl Default for PlanarPart {
     fn default() -> Self {
-        Self { outline: Contour::default(), holes: Vec::new(), quantity: 1, priority: 0, value: 0.0, rotation: Rotation::Fixed, mirrorable: false, grain: None, material: None, thickness: None, spacing: 0.0, allowed_stock: Vec::new(), group: None, minimum_grade: None }
+        Self { outline: Contour::default(), holes: Vec::new(), quantity: 1, priority: 0, value: 0.0, rotation: Rotation::Fixed, mirrorable: false, grain: None, material: None, thickness: None, spacing: 0.0, allowed_stock: None, group: None, minimum_grade: None }
     }
 }
 

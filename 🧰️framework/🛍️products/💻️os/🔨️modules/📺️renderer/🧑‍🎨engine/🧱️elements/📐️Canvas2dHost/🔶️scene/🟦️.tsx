@@ -74,6 +74,7 @@ export function useSceneState({ node, onAction, onGestureCancelled }: { readonly
   framingRef.current = scene?.framing;
   const sessionRef = useRef<JsonLayersCanvasSession | null>(null);
   const demandingSessionRef = useRef<JsonLayersCanvasSession | null>(null);
+  const deactivateSession = useCallback(() => { sessionRef.current = null; demandingSessionRef.current = null; }, []);
   const onSessionReady = useCallback((session: WasmCanvasSession) => {
     if (session instanceof JsonLayersCanvasSession) demandingSessionRef.current = session;
   }, []);
@@ -351,5 +352,5 @@ export function useSceneState({ node, onAction, onGestureCancelled }: { readonly
   }, [dispatch, documentSwitchesV1, cameraRef]);
   /** 🗺️ Centres the view on a drawing point the way a gesture does, for the navigator map. */
   const moveView = useCallback((x: number, y: number) => (demandingSessionRef.current ?? sessionRef.current)?.moveCamera({ ...cameraRef.current, x, y }), [cameraRef]);
-  return { gestureOwner: shellScope?.rootRef ?? containerRef, sessionRef, moveView, windowInstanceId, containerRef, cameraRef, readLayers, dragOverStateRef, dispatch, mapContextMenu, shellContextMenuFallback, setContextMenu, onCanvasResize, scene, emptySceneLabel, onPresencePointerMove, onPresencePointerLeave, sessionFactory, onSessionReady, activeUtility, readUtility, viewportSize, presenceRuntimeKey, presenceWindowId, localPresenceActor, presenceCamera, contextMenuTitleLabel, contextMenu };
+  return { gestureOwner: shellScope?.rootRef ?? containerRef, sessionRef, deactivateSession, moveView, windowInstanceId, containerRef, cameraRef, readLayers, dragOverStateRef, dispatch, mapContextMenu, shellContextMenuFallback, setContextMenu, onCanvasResize, scene, emptySceneLabel, onPresencePointerMove, onPresencePointerLeave, sessionFactory, onSessionReady, activeUtility, readUtility, viewportSize, presenceRuntimeKey, presenceWindowId, localPresenceActor, presenceCamera, contextMenuTitleLabel, contextMenu };
 }

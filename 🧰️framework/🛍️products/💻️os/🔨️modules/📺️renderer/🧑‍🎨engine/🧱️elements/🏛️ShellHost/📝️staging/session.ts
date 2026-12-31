@@ -56,8 +56,9 @@ class StagedActionRun<Lease extends StagedActionLease> {
  presentation():StagedActionPresentation{return {locale:this.source.owner.locale,controls:this.#controls,pending:this.#query!==null,executing:this.#executing,closing:this.#closing!==null,error:this.#failure,ready:!this.#executing&&this.current()&&this.#lease?.current()===true&&this.session.canExecute()};}
  current():boolean{const request=this.session.request();return !this.#closed&&this.source.current()&&request!==undefined&&this.source.revision()===request.token.revision;}
  changed():void{
-  if(this.#closed||this.#executing)return;
+  if(this.#closed)return;
   if(!this.source.current()){void this.close("cancelled").catch(()=>{});return;}
+  if(this.#executing)return;
   const revision=this.source.revision(),request=this.session.request();
   if(revision!==null&&request){const revised=revision!==request.token.revision;if(revised){this.#initial=false;if(!this.session.revise(revision)){this.#query?.abort();this.#failure="staging.document-revision";this.publish();return;}}if(revised||this.#query===null&&!this.#lease?.current())void this.refresh();}
   this.publish();

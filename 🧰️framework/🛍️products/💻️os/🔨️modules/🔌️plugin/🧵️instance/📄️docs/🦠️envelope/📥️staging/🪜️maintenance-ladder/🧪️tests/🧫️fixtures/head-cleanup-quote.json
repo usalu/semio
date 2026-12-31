@@ -1,0 +1,26 @@
+{
+  "policyRelease": 1048576,
+  "wrapper": {
+    "copy": 0,
+    "capacity": 8240,
+    "release": 0,
+    "depth": 4
+  },
+  "cases": [
+    {
+      "name": "previous reconstruction",
+      "snapshotBytes": 617762,
+      "needsWiden": false
+    },
+    {
+      "name": "photos",
+      "snapshotBytes": 2615204,
+      "needsWiden": true
+    },
+    {
+      "name": "finished",
+      "snapshotBytes": 4142397,
+      "needsWiden": true
+    }
+  ]
+}

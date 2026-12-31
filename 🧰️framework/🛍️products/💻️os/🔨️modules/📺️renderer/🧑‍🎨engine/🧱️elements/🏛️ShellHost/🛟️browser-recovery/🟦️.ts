@@ -66,6 +66,8 @@ export const BROWSER_RECOVERY_TEXT_V1 = {
   restore: { en: "Open last working state", de: "Letzten funktionierenden Stand öffnen" },
   restoreFailed: { en: "Could not open the last working state. Reload to try again.", de: "Der letzte funktionierende Stand konnte nicht geöffnet werden. Laden Sie die Seite erneut, um es noch einmal zu versuchen." },
   backup: { en: "Download backup", de: "Sicherung herunterladen" },
+  backupIncomplete: { en: "The backup was saved without some images.", de: "Die Sicherung wurde ohne einige Bilder gespeichert." },
+  backupFailed: { en: "The backup could not be saved.", de: "Die Sicherung konnte nicht gespeichert werden." },
   backupLatest: { en: "Download the latest state ({time})", de: "Neuesten Stand herunterladen ({time})" },
   backupEarlier: { en: "The latest state cannot be read: download the one before ({time})", de: "Der neueste Stand ist nicht lesbar: den vorherigen herunterladen ({time})" },
   restoreOpened: { en: "Restore the last state that opened ({time})", de: "Letzten geöffneten Stand wiederherstellen ({time})" },

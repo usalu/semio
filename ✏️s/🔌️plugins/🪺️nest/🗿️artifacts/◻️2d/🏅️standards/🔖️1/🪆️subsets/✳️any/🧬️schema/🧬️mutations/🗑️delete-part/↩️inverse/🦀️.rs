@@ -1,21 +1,13 @@
-//! ↩️ Exact inverse of `delete-part`; empty when the mutation changes nothing.
+//! ↩️ An atomic restoration of the deleted kind and its placements.
 
-use crate::standards::v1::subsets::any::schema::mutations::create_part::CreatePart;
-use crate::standards::v1::subsets::any::schema::mutations::support::{restore};
-use crate::standards::v1::subsets::any::schema::mutations::move_placements::MovePlacements;
-use crate::schema::snapshot::Nest2dSnapshot;
+use crate::mutations::{create_part::CreatePart, kind_restore::Owner, support::missing_part};
+use crate::schema::snapshot::{part, Nest2dRefusal, Nest2dSnapshot};
 
-/// ↩️ The mutations that restore `base`, listed in undo order: the engine applies them last first.
-pub fn inverse<Op>(payload: &super::DeletePart, base: &Nest2dSnapshot) -> Result<Vec<Op>, semio_framework_value::ValueError>
-where
-    Op: From<CreatePart> + From<MovePlacements>,
-{
-    let Ok(next) = super::diff::successor(payload, base) else { return Ok(Vec::new()) };
-    if next == *base {
-        return Ok(Vec::new());
-    }
-    let Some(old) = base.parts.iter().find(|part| part.id == payload.id) else { return Ok(Vec::new()) };
-    let mut steps: Vec<Op> = restore(base, &next).into_iter().collect();
-    steps.push(CreatePart { part: old.clone() }.into());
-    Ok(steps)
+pub(super) fn leaf(payload: &super::DeletePart, base: &Nest2dSnapshot) -> Result<CreatePart, Nest2dRefusal> {
+    let part = part(base, &payload.id).ok_or_else(|| missing_part(&payload.id))?.clone();
+    let owner = Owner::Part(&payload.id);
+    let placements = owner.rows(base);
+    let counterpart_sources = owner.counterpart_sources(base, &placements)?;
+    let reservations = base.waiting_reservations.iter().filter(|key| key.part_id == payload.id).cloned().collect();
+    Ok(CreatePart { part, placements, reservations, counterpart_sources })
 }

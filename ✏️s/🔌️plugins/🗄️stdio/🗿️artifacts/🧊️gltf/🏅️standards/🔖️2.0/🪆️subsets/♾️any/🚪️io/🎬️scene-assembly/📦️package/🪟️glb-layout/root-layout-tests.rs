@@ -32,12 +32,17 @@ fn snapshot_for(input:&[u8])->(PackageSnapshotInput,usize){
  assert!(selector.ready());let mut returned=None;let (_,winner)=effect_fixture::with_effect(g,1<<20,&mut None,|e|selector.take(&mut returned,e)).unwrap().unwrap();
  (returned.unwrap(),winner.unwrap())
 }
-fn borrowed(source:&PackageSnapshotInput,ordinal:usize,maximum:usize)->Result<(Range<usize>,Option<Range<usize>>),GlbChunkError>{
+fn borrowed(source:&PackageSnapshotInput,ordinal:usize,maximum:usize)->Result<(Range<usize>,Option<Range<usize>>,usize),GlbChunkError>{
  let g=wide();let mut reader=effect_fixture::with_effect(g,1<<20,&mut None,|e|PackageGlbLayout::start(source,ordinal,maximum,e)).unwrap().unwrap();
  let error=loop{match effect_fixture::with_effect(g,1<<20,&mut None,|e|reader.advance(e)){Ok(Some(_))=>{},Ok(None)=>break None,Err(HeaderError::Layout(error))=>break Some(error),Err(HeaderError::Source(error))=>panic!("{error:?}")}};
  if let Some(error)=error{while !reader.is_closed(){effect_fixture::with_effect(g,1<<20,&mut None,|e|reader.close(e)).unwrap().unwrap();}return Err(error)}
  let mut selected=None;effect_fixture::with_effect(g,1<<20,&mut None,|e|reader.take_layout(&mut selected,e)).unwrap().unwrap();
- let result=selected.unwrap();Ok((result.ranges().json.clone(),result.ranges().bin.clone()))
+ let result=selected.unwrap();Ok((result.ranges().json.clone(),result.ranges().bin.clone(),result.ranges().opaque_count))
+}
+fn direct(input:&[u8])->Result<crate::standards::v2_0::subsets::any::io::import::GlbChunkRanges,GlbChunkError>{
+ let mut reader=crate::standards::v2_0::subsets::any::io::import::GlbChunkCursor::start(input)?;
+ while !reader.advance(input)?{}
+ reader.finish()
 }
 fn close(reader:&mut PackageGlbRootLayout){
  while let Some((d,w))=reader.close_demand(){
@@ -74,13 +79,15 @@ fn selected_package_glb_checks_all_chunks_without_retaining_a_source_borrow(){
     source=Some(current);if failure.is_some(){break}
    }
    if let Some(error)=failure{
-    assert_eq!(expected.err(),Some(error));assert!(format!("{error:?}").starts_with(case["error"].as_str().unwrap()));close(&mut reader);
+    assert_eq!(expected.err(),Some(error));assert_eq!(direct(&bytes).err(),Some(error));assert!(format!("{error:?}").starts_with(case["error"].as_str().unwrap()));close(&mut reader);
    }else{
     assert!(reader.ready());let(d,w)=PackageGlbRootLayout::take_demand();let mut output=None;
     assert!(effect_fixture::with_effect(RetainedCloneGrant::default(),w,&mut None,|e|reader.take(&mut output,e)).unwrap().is_none());
     effect_fixture::with_effect(exact(d),w,&mut None,|e|reader.take(&mut output,e)).unwrap().unwrap();
     let selected=output.unwrap();assert_eq!(selected.ordinal,ordinal);let expected=expected.unwrap();
-    assert_eq!(selected.ranges.json,expected.0);assert_eq!(selected.ranges.bin,expected.1);
+    assert_eq!(selected.ranges.json,expected.0);assert_eq!(selected.ranges.bin,expected.1);assert_eq!(selected.ranges.opaque_count,expected.2);
+    assert_eq!(selected.ranges.opaque_count,case["opaqueCount"].as_u64().unwrap() as usize);
+    assert_eq!(direct(&bytes).unwrap().opaque_count,selected.ranges.opaque_count);
     let extent=case["json"].as_array().unwrap();assert_eq!(selected.ranges.json,extent[0].as_u64().unwrap() as usize..extent[1].as_u64().unwrap() as usize);
     let decoded:serde_json::Value=serde_json::from_slice(&bytes[selected.ranges.json.clone()]).unwrap();assert_eq!(decoded["asset"]["version"],"2.0");
     let bin=case["bin"].as_array().map(|value|value[0].as_u64().unwrap() as usize..value[1].as_u64().unwrap() as usize);assert_eq!(selected.ranges.bin,bin);

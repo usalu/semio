@@ -6,7 +6,7 @@ import tapCases from "./tap-interruption.json" with { type: "json" };
 import tapSchema from "./tap-interruption.schema.json" with { type: "json" };
 import { afterEach, expect, it, vi } from "vitest";
 import fixture from "./pointer-identity.json" with { type: "json" };
-import { WasmCanvas } from "../🟦️.tsx";
+import { CANVAS_TOUCH_SLOP_PX, WasmCanvas } from "../🟦️.tsx";
 
 afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.unstubAllGlobals(); });
 
@@ -78,12 +78,13 @@ it("passes coalesced pen positions and pressure without replaying the parent mov
   expect(session.pointerUp).toHaveBeenCalledTimes(1);
 });
 
-it.each(tapCases.cases)("does not join taps across $name", async ({ events, doubleClicks }) => {
+it.each(tapCases.cases)("does not join taps across $name", async ({ events, doubleClicks, touchTaps }) => {
   expect(new Ajv().validate(tapSchema, tapCases)).toBe(true);
   vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} unobserve() {} });
   vi.spyOn(Element.prototype, "getBoundingClientRect").mockReturnValue({ x: 0, y: 0, left: 0, top: 0, right: 100, bottom: 100, width: 100, height: 100, toJSON() {} } as DOMRect);
   const session = { attachCanvas: async () => {}, setSize() {}, renderFrame() {}, pointerDown: vi.fn(), pointerUp: vi.fn(), pointerCancel: vi.fn(), pointerInterrupted: vi.fn(), doubleClick: vi.fn() };
-  const view = render(createElement(WasmCanvas, { sessionFactory: () => session })), canvas = view.container.querySelector("canvas")!;
+  const onTouchTap = vi.fn();
+  const view = render(createElement(WasmCanvas, { sessionFactory: () => session, onTouchTap })), canvas = view.container.querySelector("canvas")!;
   await new Promise(resolve => setTimeout(resolve, 0)); canvas.setPointerCapture = () => {}; canvas.hasPointerCapture = () => false;
   for (const [type, id, time, x] of events) {
     const event = Object.assign(new Event(type as string, { bubbles: true }), { pointerId: id, pointerType: "touch", clientX: x, clientY: 30, buttons: type === "pointerdown" ? 1 : 0, button: 0 });
@@ -91,4 +92,22 @@ it.each(tapCases.cases)("does not join taps across $name", async ({ events, doub
   }
   using sqlite = new DatabaseSync(":memory:"); const expected = sqlite.prepare("select ? as count").get(doubleClicks) as { count: number };
   expect(session.doubleClick).toHaveBeenCalledTimes(expected.count);
+  const taps = sqlite.prepare(`
+    with events as (
+      select value ->> 0 as kind, value ->> 1 as pointer, value ->> 2 as at, value ->> 3 as x from json_each(?)
+    ), contacts as (
+      select d.pointer, d.at as began, e.at as ended, d.x as startX, e.x as endX, e.kind
+      from events d join events e on d.pointer = e.pointer and d.at < e.at
+      where d.kind = 'pointerdown' and e.kind in ('pointerup', 'pointercancel')
+    )
+    select tap.endX as x from contacts tap
+    where tap.kind = 'pointerup' and abs(tap.endX - tap.startX) < ?
+      and not exists (
+        select 1 from contacts other where other.pointer != tap.pointer
+          and other.began < tap.ended and other.ended > tap.began
+      )
+    order by tap.ended
+  `).all(JSON.stringify(events), CANVAS_TOUCH_SLOP_PX) as {x: number}[];
+  expect(taps.map(({x}) => [x, 30])).toEqual(touchTaps);
+  expect(onTouchTap.mock.calls).toEqual(touchTaps);
 });

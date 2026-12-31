@@ -359,3 +359,139 @@ fn render_page(document: &[u8], width: usize, height: usize) -> Vec<u8> {
  assert_eq!(output.stdout.len(), width * height * 4);
  output.stdout
 }
+
+#[test]
+fn pdf_write_conic_covers_the_radius_corrected_arc() {
+ let law: Value = serde_json::from_str(include_str!("../../../../../🎨️svg/🔖️1.1/✳️any/🧵️write/🧪️tests/🧫️fixtures/corrected-arc-conic.json")).unwrap();
+ let content = DocumentSceneContent::Path {
+  segments: serde_json::from_value(law["segments"].clone()).unwrap(),
+  fill_rule: Default::default(), fill: Some(serde_json::from_value(law["fill"].clone()).unwrap()), stroke: None,
+ };
+ let node = DocumentSceneNode {
+  source_path: vec![0], locked_ancestors: 0, id: "conic".into(), groups: Vec::new(),
+  transform: [1.0, 0.0, 0.0, 1.0, 0.0, 0.0], opacity: 1.0, blend_mode: "normal".into(), visible: true, content,
+ };
+ let mut budget = limits();
+ budget.view_box = serde_json::from_value(law["viewBox"].clone()).unwrap();
+ let mut job = PdfWriteJob::new(DocumentScenePlan { assets: Vec::new(), nodes: vec![node] }, budget);
+ let output = finish(&mut job, 1);
+ let radius = 2.0 * law["explicitRadii"][0].as_f64().unwrap();
+ let expected = format!("/Decode [-{radius} {radius} -{radius} {radius} 0 1 0 1 0 1]");
+ assert!(output.windows(expected.len()).any(|bytes| bytes == expected.as_bytes()));
+ let (retired, pages) = job.into_retirement();
+ close(retired);
+ close(pages.unwrap());
+}
+
+#[test]
+fn pdf_write_effect_retains_the_radius_corrected_arc() {
+ let law: Value = serde_json::from_str(include_str!("../../../../../🎨️svg/🔖️1.1/✳️any/🧵️write/🧪️tests/🧫️fixtures/corrected-arc-conic.json")).unwrap();
+ let blur = DrawingSceneEffect { blur: 1.0, shadow: None };
+ assert_pdf_effect_exports_raster(&law, &[blur]);
+ let mut law: Value = serde_json::from_str(include_str!("../🎟️work/🧪️tests/nested-shadow-crop.json")).unwrap();
+ let inner = &law["inner"];
+ let parameters = &inner["shadow"];
+ let shadow = DrawingSceneEffect {
+  blur: inner["blur"].as_f64().unwrap(),
+  shadow: Some(DrawingSceneShadow {
+   dx: parameters["dx"].as_f64().unwrap(),
+   dy: parameters["dy"].as_f64().unwrap(),
+   blur: parameters["blur"].as_f64().unwrap(),
+   color: serde_json::from_value(parameters["color"].clone()).unwrap(),
+  }),
+ };
+ assert_pdf_effect_exports_raster(&law, &[blur, shadow]);
+ law["viewBox"] = law["widerViewBox"].clone();
+ let output = assert_pdf_effect_exports_raster(&law, &[blur, shadow]);
+ let [width, height]: [u32; 2] = serde_json::from_value(law["effectImage"].clone()).unwrap();
+ let expected = format!("/Subtype /Image /Width {width} /Height {height}");
+ assert!(output.windows(expected.len()).any(|bytes| bytes == expected.as_bytes()));
+}
+
+#[test]
+fn pdf_write_thin_effect_respects_the_image_side_limit() {
+ let law: Value = serde_json::from_str(include_str!("../../../../../../🎟️work/📐️scope-geometry/🧪️tests/🧫️fixtures/🔣️.json")).unwrap();
+ let thin = &law["effectRaster"]["thin"];
+ let [_, _, width, height]: [f64; 4] = serde_json::from_value(thin["page"].clone()).unwrap();
+ let input = serde_json::json!({"viewBox": thin["page"], "segments": [
+  {"kind":"move","to":[0.0,0.0]}, {"kind":"line","to":[width,0.0]},
+  {"kind":"line","to":[width,height]}, {"kind":"line","to":[0.0,height]}, {"kind":"close"}
+ ]});
+ let output = assert_pdf_effect_exports_raster(&input, &[DrawingSceneEffect { blur: 0.1, shadow: None }]);
+ let body = String::from_utf8_lossy(&output);
+ let width_in_pixels: u64 = body.split("/Subtype /Image /Width ").nth(1).unwrap().split_ascii_whitespace().next().unwrap().parse().unwrap();
+ assert!(width_in_pixels > width as u64 && width_in_pixels <= thin["maxSide"].as_u64().unwrap());
+}
+
+fn assert_pdf_effect_exports_raster(law: &Value, effects: &[DrawingSceneEffect]) -> Vec<u8> {
+ let content = DocumentSceneContent::Path {
+  segments: serde_json::from_value(law["segments"].clone()).unwrap(),
+  fill_rule: Default::default(), fill: Some(FillStyle::Solid { color: [1.0, 0.0, 0.0, 1.0] }), stroke: None,
+ };
+ let groups = effects.iter().copied().enumerate().map(|(index, effect)| semio_s_artifact_draw_drawing_model::DrawingSceneGroup {
+  id: index.to_string(), opacity: 1.0, blend_mode: "normal".into(), effect: Some(effect),
+ }).collect();
+ let node = DocumentSceneNode {
+  source_path: vec![0], locked_ancestors: 0, id: "blurred".into(), groups,
+  transform: [1.0, 0.0, 0.0, 1.0, 0.0, 0.0], opacity: 1.0, blend_mode: "normal".into(), visible: true, content,
+ };
+ let mut budget = limits();
+ budget.max_output_bytes = 1 << 20;
+ budget.view_box = serde_json::from_value(law["viewBox"].clone()).unwrap();
+ let mut job = PdfWriteJob::new(DocumentScenePlan { assets: Vec::new(), nodes: vec![node] }, budget);
+ let output = finish(&mut job, 1);
+ let image = b"/Subtype /Image";
+ assert!(output.windows(image.len()).any(|bytes| bytes == image));
+ let (retired, pages) = job.into_retirement();
+ close(retired);
+ close(pages.unwrap());
+ output
+}
+
+#[test]
+fn pdf_write_inactive_matte_preserves_empty_clip() {
+ let law: Value = serde_json::from_str(include_str!("../../../../../🎨️svg/🔖️1.1/✳️any/🧵️write/🧪️tests/🧫️fixtures/inactive-matte.json")).unwrap();
+ let conic: Value = serde_json::from_str(include_str!("../../../../../🎨️svg/🔖️1.1/✳️any/🧵️write/🧪️tests/🧫️fixtures/corrected-arc-conic.json")).unwrap();
+ let layer = |id: &str, mask: bool, visible: bool, opacity: f64| {
+  let ordinary = semio_s_artifact_draw_drawing_model::DrawingSceneGroup {
+   id: "painted".into(), opacity: 1.0, blend_mode: "normal".into(), effect: None,
+  };
+  let mut groups = vec![ordinary];
+  if mask {
+   groups.push(semio_s_artifact_draw_drawing_model::DrawingSceneGroup {
+    id: "painted#mask".into(), opacity: 1.0, blend_mode: "maskAlpha".into(), effect: None,
+   });
+  }
+  let color = if mask { [1.0; 4] } else { [1.0, 0.0, 0.0, 1.0] };
+  DocumentSceneNode {
+   source_path: vec![usize::from(mask)], locked_ancestors: 0, id: id.into(), groups,
+   transform: [1.0, 0.0, 0.0, 1.0, 0.0, 0.0], opacity, blend_mode: "normal".into(), visible,
+   content: DocumentSceneContent::Path {
+    segments: serde_json::from_value(law["segments"].clone()).unwrap(),
+    fill_rule: Default::default(), fill: Some(FillStyle::Solid { color }), stroke: None,
+   },
+  }
+ };
+ for row in law["cases"].as_array().unwrap() {
+  let active = row["extraVisible"].as_bool().unwrap_or_default();
+  let mut nodes = vec![layer("painted",false,true,1.0), layer("matte",true,row["visible"].as_bool().unwrap(),row["opacity"].as_f64().unwrap())];
+  if active {
+   nodes.push(layer("active",true,true,1.0));
+  } else if let DocumentSceneContent::Path { fill, .. } = &mut nodes[0].content {
+   *fill = Some(serde_json::from_value(conic["fill"].clone()).unwrap());
+  }
+  let mut budget = limits();
+  if !active { budget.max_output_bytes = 4096; }
+  budget.view_box = serde_json::from_value(law["viewBox"].clone()).unwrap();
+  let mut job = PdfWriteJob::new(DocumentScenePlan { assets: Vec::new(), nodes }, budget);
+  let output = finish(&mut job, 1);
+  let clip = b"0 0 0 0 re W n";
+  assert_eq!(output.windows(clip.len()).any(|bytes| bytes == clip), active, "{}", row["name"]);
+  let outline = b"8 8 l";
+  let outline_count = output.windows(outline.len()).filter(|bytes| *bytes == outline).count();
+  assert_eq!(outline_count, 2 * usize::from(active), "{}", row["name"]);
+  let (retired, pages) = job.into_retirement();
+  close(retired);
+  close(pages.unwrap());
+ }
+}

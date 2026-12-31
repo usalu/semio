@@ -1,0 +1,46 @@
+/** 🍎 Runs IFC4 authored column depth edits in the system WebKit host. */
+import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
+import {dirname,resolve} from "node:path";
+import {pathToFileURL} from "node:url";
+import {plugin} from "bun";
+import {metreDepth,millimetreDepth,millimetrePsets} from "./ifc-r335-fixture.ts";
+
+const file=resolve(import.meta.dirname,"ifc-system-webkit-runner.mjs");
+let source=readFileSync(file,"utf8");
+const probe="./ifc-system-webkit-quantity-probe.js";
+assert.equal(source.split(probe).length,2);
+source=source.replace(probe,"./ifc-r334-webkit-depth-probe.js");
+const millimetres=process.env.IFC_WEBKIT_DEPTH_UNITS==="1";
+const metreFixture=resolve("✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🏢️ifc4/🏷️psets/🏷️psets.ifc");
+const fixture=millimetres?resolve(import.meta.dirname,"🗑️generated/r335-mm.ifc"):metreFixture;
+if(millimetres)await Bun.write(fixture,millimetrePsets());
+const fixturePin=millimetres?"e15fe484e7fcdbf19b42181b5634cafdef2c48df5df9cfde14ad23371e5d25f4":"0fc7870a8c2a9a7883836b3e7445c1a11fe0d8c9f12dccce617754c7341d7e78";
+const step=millimetres?millimetreDepth:metreDepth,depth=millimetres?4000.5:4.5;
+const editedStep=step.replace(millimetres?"3000.":"3.",String(depth));
+const initial='resolve("✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️2x3/🪆️subsets/🧱️base/🧪️tests/🧫️fixtures/📐️geometry/official-architecture.ifc")';
+assert.equal(source.split(initial).length,2);
+source=source.replace(initial,JSON.stringify(fixture)).replace("c4db65ba847f6b369a95d6c54fa11f4750cbe6d59f021934e8923d8d578e5885",fixturePin);
+const spawnStart=source.indexOf("  child = spawn(");
+const spawnEnd=source.indexOf("    application.href",spawnStart);
+assert.ok(spawnStart>0&&spawnEnd>spawnStart);
+source=source.slice(0,spawnStart)+"  child = spawn(resolve(host), [\n"+source.slice(spawnEnd);
+source=source.replace("  let admissionTail = ","  timeout = setTimeout(cancel, 120000);\n  let admissionTail = ");
+const start=source.indexOf('    const area = Buffer.from('),end=source.indexOf('  } else if (mode === "real" || mode === "positive")',start);
+assert.ok(start>0&&end>start);
+source=source.slice(0,start)+`    const edited=Buffer.from(original.toString().replace(${JSON.stringify(step)},${JSON.stringify(editedStep)}));
+    assert.notDeepEqual(edited,original);
+    assert.deepEqual(receipt.history,[edited,original,edited,edited].map(sha));
+    assert.equal(receipt.ifc,edited.toString());
+    assert.equal(receipt.rasterChanged,true);
+    assert.equal(receipt.nativeDownload,true);
+    assert.deepEqual(await readFile(nativeOutput),edited);
+    assert.equal(sha(await readFile(join(root,".ifc-poc.json"))),expected);
+    await writeFile(resolve(output),edited,{flag:"wx"});
+    console.log(JSON.stringify({manifest:expected,engine:receipt.engine,product:512,solid:509,depth:${depth},unit:${JSON.stringify(millimetres?"mm":"m")},exactHistory:true,sha256:sha(edited),nativeDownload:true,rasterChanged:true}));
+`+source.slice(end);
+plugin({name:"ifc-webkit-depth-driver",setup(builder){
+  builder.onLoad({filter:/ifc-system-webkit-runner[.]mjs$/u},()=>({contents:source,loader:"js",resolveDir:dirname(file)}));
+}});
+process.argv.push("quantity");
+await import(pathToFileURL(file).href);

@@ -9,6 +9,10 @@ pub const COMPONENT_PROTOCOL_PATH: &str = concat!(module_path!(), "::📡️.pro
 use crate::standards::v1::subsets::any::schema::mutations::RemodelingMutation;
 use protocol::OpBinary;
 
+#[path = "📤️original/🦀️.rs"]
+mod original;
+pub use original::BorrowedCreateAssetWire;
+
 /// 📦️ Encodes a `RemodelingMutation` to its binary command form.
 pub fn encode_op(operation: &RemodelingMutation) -> Result<Vec<u8>, protocol::ProtocolError> {
     operation.encode_op()

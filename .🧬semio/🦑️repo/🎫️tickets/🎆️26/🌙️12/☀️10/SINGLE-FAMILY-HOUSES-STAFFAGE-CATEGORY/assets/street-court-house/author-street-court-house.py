@@ -15,6 +15,7 @@ from kernel import ORG, PENS, R, T, box, render
 from plan import *
 from model import build
 from drawings import drawings_of
+import shear
 import stability
 import ties
 import visible
@@ -88,7 +89,7 @@ REGIONS = [
 ]
 LAYERS = {
     "walls": [("inner-skin", "Inner concrete skin 60 mm", "Innere Betonschale 60 mm", "masonry", "concrete", 0.06, 0.026, 144000), ("eps", "EPS core 250 mm behind the 30 mm relief", "EPS-Kern 250 mm hinter dem 30-mm-Relief", "insulation", "eps", 0.25, 7.353, 9060), ("outer-skin", "Outer concrete skin 60 mm with larch timbers", "Äussere Betonschale 60 mm mit Lärchenhölzern", "shell", "skin", 0.06, 0.026, 144000)],
-    "roof": [("roof-under", "Lower concrete skin 60 mm", "Untere Betonschale 60 mm", "masonry", "concrete", 0.06, 0.026, 144000), ("roof-eps", "EPS core 250 mm", "EPS-Kern 250 mm", "insulation", "eps", 0.25, 7.353, 9060), ("roof-over", "Upper concrete skin 60 mm", "Obere Betonschale 60 mm", "masonry", "concrete", 0.06, 0.026, 144000), ("roof-surface", "Membrane with sports surface or pavers 80 mm", "Abdichtung mit Sportbelag oder Platten 80 mm", "shell", "court-surface", 0.08, 0.32, 144000)],
+    "roof": [("roof-under", "Lower concrete skin 60 mm", "Untere Betonschale 60 mm", "masonry", "concrete", 0.06, 0.026, 144000), ("roof-eps", "EPS core 350 mm, 250 mm under the terrace", "EPS-Kern 350 mm, 250 mm unter der Terrasse", "insulation", "eps", 0.35, 10.294, 12690), ("roof-over", "Upper concrete skin 60 mm", "Obere Betonschale 60 mm", "masonry", "concrete", 0.06, 0.026, 144000), ("roof-surface", "Membrane with sports surface or pavers 80 mm", "Abdichtung mit Sportbelag oder Platten 80 mm", "shell", "court-surface", 0.08, 0.32, 144000)],
     "soffit": [("soffit-over", "Upper concrete skin 60 mm", "Obere Betonschale 60 mm", "masonry", "concrete", 0.06, 0.026, 144000), ("soffit-eps", "EPS core 410 mm", "EPS-Kern 410 mm", "insulation", "eps", 0.41, 12.06, 14860), ("soffit-skin", "Outer faces: pigmented soffit skin 60 mm, larch deck of the loggia", "Äussere Flächen: pigmentierte Untersichtsschale 60 mm, Lärchendeck der Loggia", "shell", "skin", 0.06, 0.026, 144000)],
     "glass": [("glass-unit", "Triple glazing unit 48 mm", "Dreifachglas 48 mm", "glass", "glass", 0.05, 1.5, 30000)],
 }
@@ -192,7 +193,7 @@ def thermal_model():
         "environment": {"airTempC": 5, "meanRadiantTempC": 5, "skyTempC": -8, "groundTempC": 8, "relativeHumidity": 0.7, "windMS": 2, "windDirectionDeg": 90, "solarWM2": 450, "diffuseFraction": 0.25, "pressurePa": 101325},
         "passengers": [], "operating": [], "regions": regions, "emitters": [],
         "assumptions": [
-            T("Envelope regions are conditioned elements with an interior at 21 degC: walls U about 0.13 W/(m²K) (R_si 0.13 + 0.026 + 7.353 + 0.026 + R_se 0.04), roofs U about 0.13, the cantilever floor U about 0.08, triple glazing U about 0.6 W/(m²K) (R 1.5 plus surface films). Engineering estimates in the sense of EN ISO 6946, not an energy certificate.", "Hüllflächen sind konditionierte Bauteile mit 21 °C Innenraum: Wände U etwa 0,13 W/(m²K) (R_si 0,13 + 0,026 + 7,353 + 0,026 + R_se 0,04), Dächer U etwa 0,13, der Boden der Auskragung U etwa 0,08, Dreifachverglasung U etwa 0,6 W/(m²K) (R 1,5 plus Übergangswiderstände). Ingenieurschätzungen im Sinn der EN ISO 6946, kein Energieausweis."),
+            T("Envelope regions are conditioned elements with an interior at 21 degC: walls U about 0.13 W/(m²K) (R_si 0.13 + 0.026 + 7.353 + 0.026 + R_se 0.04), roofs U about 0.09 (terrace 0.13), the cantilever floor U about 0.08, triple glazing U about 0.6 W/(m²K) (R 1.5 plus surface films). Engineering estimates in the sense of EN ISO 6946, not an energy certificate.", "Hüllflächen sind konditionierte Bauteile mit 21 °C Innenraum: Wände U etwa 0,13 W/(m²K) (R_si 0,13 + 0,026 + 7,353 + 0,026 + R_se 0,04), Dächer U etwa 0,09 (Terrasse 0,13), der Boden der Auskragung U etwa 0,08, Dreifachverglasung U etwa 0,6 W/(m²K) (R 1,5 plus Übergangswiderstände). Ingenieurschätzungen im Sinn der EN ISO 6946, kein Energieausweis."),
             T("The nameplate power is the electrical input of the air-to-water heat pump (2.8 kW, outdoor unit on the roof behind the court) and 0.6 kW of installed lighting, stated on the cantilever floor whose soffit carries the forecourt downlights; both are authored estimates from catalogue-typical values.", "Die Nennleistung ist die elektrische Aufnahme der Luft-Wasser-Wärmepumpe (2,8 kW, Aussengerät auf dem Dach hinter dem Sportfeld) und 0,6 kW installierte Beleuchtung, angegeben am Boden der Auskragung, dessen Untersicht die Vorplatzleuchten trägt; beides Schätzwerte nach katalogüblichen Angaben."),
             T("The terrain is a passive surface of lawn, paving and asphalt; its cut faces at the plot boundary and its base are section faces and exchange no heat.", "Das Gelände ist eine passive Fläche aus Rasen, Belag und Asphalt; seine Schnittflächen an der Parzellengrenze und seine Basis sind Schnittflächen und tauschen keine Wärme aus."),
         ],
@@ -354,7 +355,7 @@ def document():
         "exports": ["svg", "pdf", "dxf", "dwg", "png-sequence", "mp4", "webm", "component", "glb", "fbx", "model", "model-zip"],
         "building": {
             "site": {"terrain": "plain", "access": "street", "slopePercent": 0, "terrainSolids": [p.id for p in models[50] if p.cls == "terrain"]},
-            "storeys": [{"id": id, "title": T(*STOREY_TITLE[id]), "floorLevelM": f, "heightM": CLEAR, "belowGrade": False, "layout": layout(id)} for id, f in LEVEL.items()],
+            "storeys": [{"id": id, "title": T(*STOREY_TITLE[id]), "floorLevelM": f, "heightM": clear(id), "belowGrade": False, "layout": layout(id)} for id, f in LEVEL.items()],
             "stairs": stairs(),
             "cantilevers": [{"id": "street-cantilever", "storey": SF, "spanM": SHIFT, "structure": "bridge-wall", "roof": "court"}],
             "pipes": [{"id": "court-pipes", "role": "court-fence", "colour": T("sky blue", "Himmelblau"), "ral": "RAL 5015", "outerDiameterM": PIPE_D}],
@@ -370,6 +371,7 @@ def document():
 if __name__ == "__main__":
     doc, models, mass = document()
     doc["asset"]["structure"]["assumptions"].append(stability.note(SLUG))
+    shear.set_note(doc, "street-court-house")
     ties.set_ties(doc, "street-court-house")
     visible.keep_visible(doc)
     with open(os.path.join(HERE, "🔣️.json"), "w", encoding="utf-8") as f:

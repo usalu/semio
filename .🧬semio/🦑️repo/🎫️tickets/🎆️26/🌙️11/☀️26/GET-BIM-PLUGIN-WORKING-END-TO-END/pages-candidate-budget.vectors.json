@@ -1,0 +1,42 @@
+[
+  {
+    "host": {
+      "maxFileBytes": 100000000,
+      "maxTotalBytes": 1000000000
+    },
+    "budgetBytes": 1,
+    "verdict": "budget"
+  },
+  {
+    "host": {
+      "maxFileBytes": 1,
+      "maxTotalBytes": 1000000000
+    },
+    "budgetBytes": 300000000,
+    "verdict": "budget"
+  },
+  {
+    "host": {
+      "maxFileBytes": 100000000,
+      "maxTotalBytes": 1
+    },
+    "budgetBytes": 300000000,
+    "verdict": "budget"
+  },
+  {
+    "host": {
+      "maxFileBytes": "100000000",
+      "maxTotalBytes": 1000000000
+    },
+    "budgetBytes": 300000000,
+    "verdict": "invalid"
+  },
+  {
+    "host": {
+      "maxFileBytes": 100000000,
+      "maxTotalBytes": 1000000000
+    },
+    "budgetBytes": 300000000,
+    "verdict": "seal"
+  }
+]

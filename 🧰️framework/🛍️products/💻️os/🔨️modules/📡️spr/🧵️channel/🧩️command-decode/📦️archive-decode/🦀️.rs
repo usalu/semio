@@ -5,6 +5,11 @@ use super::*;
 //#region 🔖️PagedAppCommandDecode
 pub(super) const APP_COMMAND_FIELD_MAXIMUM_BYTES: usize = COMMAND_ARCHIVE_MAXIMUM_BYTES;
 
+pub(super) const fn document_archive_member_field_maximum(identity: bool) -> usize {
+    if identity { crate::archive_schema::DOCUMENT_ARCHIVE_MEMBER_IDENTITY_MAXIMUM_BYTES }
+    else { crate::archive_schema::DOCUMENT_ARCHIVE_MEMBER_MAXIMUM_BYTES }
+}
+
 /// 🧮️ `AppCommand::PureCommand`'s two byte fields, in `encode_app_command`'s own order: `command`, then the `head`
 /// snapshot pack. One field per retained decode step, so a mutation's payload never costs more than one bounded read
 /// per host turn.
@@ -81,7 +86,7 @@ impl PagedDocumentArchiveDecode {
     }
 
     pub(super) fn read_string(&mut self, reader: &mut PagedCommandReader, label: &'static str) -> Result<String, semio_framework_diagnostic::Fault> {
-        let bytes = reader.read_bounded_bytes(APP_COMMAND_FIELD_MAXIMUM_BYTES)?;
+        let bytes = reader.read_bounded_bytes(document_archive_member_field_maximum(true))?;
         String::from_utf8(bytes).map_err(|error| {
             self.rejected = Some(error.into_bytes());
             semio_framework_diagnostic::Fault::new(semio_framework_diagnostic::FaultOrigin::Framework, semio_framework_diagnostic::FaultCode::new("plugin.document-archive-utf8"), label)
@@ -155,7 +160,7 @@ impl PagedDocumentArchiveDecode {
                 self.phase = DocumentArchiveDecodePhase::EnvelopePack;
             }
             DocumentArchiveDecodePhase::EnvelopePack => {
-                self.partial.envelope_pack = reader.read_bounded_bytes(APP_COMMAND_FIELD_MAXIMUM_BYTES)?;
+                self.partial.envelope_pack = reader.read_bounded_bytes(document_archive_member_field_maximum(false))?;
                 let partial = std::mem::take(&mut self.partial);
                 self.archive.members.push(OwnedDocumentMemberPackEntry { ordinal: partial.ordinal, reference: partial.reference, owner: partial.owner, envelope_pack: partial.envelope_pack });
                 self.remaining -= 1;

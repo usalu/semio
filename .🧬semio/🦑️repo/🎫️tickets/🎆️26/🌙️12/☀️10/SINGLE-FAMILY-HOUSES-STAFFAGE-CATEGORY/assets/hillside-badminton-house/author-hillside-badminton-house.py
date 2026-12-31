@@ -12,6 +12,7 @@ import json, math, os, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "shell"))
 import shell as kit
+import shear
 import stability
 import ties
 import visible
@@ -542,10 +543,10 @@ def lined_wall(E, id, run, outer, inward, skin, core, ribs, holes, rg, buried=la
         B(E, f"{id}-rib-{k + 1}", *((a, b, y0, y1, u0, u1) if run == "z" else (u0, u1, y0, y1, a, b)), "skin", None)
 
 
-def stepped(inset, end, top, step, cellar=None, notch=None):
+def stepped(inset, end, top, step, cellar=None, notch=None, foot=-BASE):
     """🪜️ The outline (z, y) of a side wall over all four storeys: every storey begins `inset` behind its valley front and `step` over its soffit, the hill side ends at `end`; `notch` (z0, z1, sill) is the gate of the roof."""
     zs = [s["zf"] + inset for s in STOREYS]; ys = [s["ffl"] - SOFFIT + step for s in STOREYS]
-    prof = [(zs[0] if cellar is None else cellar, -BASE), (end, -BASE), (end, top)]
+    prof = [(zs[0] if cellar is None else cellar, foot), (end, foot), (end, top)]
     if notch: prof += [(notch[1], top), (notch[1], notch[2]), (notch[0], notch[2]), (notch[0], top)]
     for i in (3, 2, 1): prof += [(zs[i], top if i == 3 else ys[i + 1]), (zs[i], ys[i])]
     return prof + [(prof[0][0], ys[1])]
@@ -561,6 +562,10 @@ def hill_holes():
     return [(GARDEN_DOOR[0], GARDEN_DOOR[1], f, f + GARDEN_DOOR[2]), north_window()]
 
 
+ON_SKIN = -BASE + kit.INNER
+"""🦶️ Where EPS and inner skin of the lowest walls stand: on the lower skin of the raft, which runs on to the outer skin."""
+
+
 def layered_walls(E, scale):
     """🥪️ The outer walls at 1:50 and 1:100, layer by layer. Valley fronts and hill wall run through with their skins and the side skins butt between them; the EPS and the inner skins of the side walls butt behind.
     Every soffit is the pigmented lower skin itself from outer face to outer face, turned up where the storey below begins, so that no EPS shows."""
@@ -568,21 +573,21 @@ def layered_walls(E, scale):
     for nm, sx in (("east", 1), ("west", -1)):
         wins = [w for s in STOREYS for w in wall_windows(s, nm)]; notch = (g0, g1, sill) if sx > 0 else None
         faces = [(s["zf"] + RELIEF, lev[i][0] + (o if i else 0.0), ZB - RELIEF, lev[i][1]) for i, s in enumerate(STOREYS)]
-        lined_wall(E, f"side-{nm}", "z", sx * XO, -sx, stepped(SKIN, end, pt, o, notch=notch), stepped(SKIN, back, pt, o, STOREYS[0]["zf"] + CORE, notch and (g0 - LINING, g1 + LINING, sill - LINING)), stepped(RELIEF, ZB - RELIEF, pt, o), wins, f"wall-{nm}",
+        lined_wall(E, f"side-{nm}", "z", sx * XO, -sx, stepped(SKIN, end, pt, o, notch=notch), stepped(SKIN, back, pt, o, STOREYS[0]["zf"] + CORE, notch and (g0 - LINING, g1 + LINING, sill - LINING), foot=ON_SKIN), stepped(RELIEF, ZB - RELIEF, pt, o), wins, f"wall-{nm}",
                    lambda y: (y + 0.3) / SLOPE, member=0, faces=faces, drawn=stepped(RELIEF, ZB - RELIEF, pt, o, notch=notch), gaps=[(g0, g1, sill, pt + 1.0)] if notch else [])
         for i, s in enumerate(STOREYS):
-            z0 = s["zf"] + (SKIN if i else CORE); y0 = lev[i][0] + (o if i else 0.0); y1 = pt if i == 3 else lev[i][1] + o
+            z0 = s["zf"] + (SKIN if i else CORE); y0 = lev[i][0] + (o if i else kit.INNER); y1 = pt if i == 3 else lev[i][1] + o
             ring = [(z0, y0), (back, y0), (back, y1)] + ([(g1, y1), (g1, sill), (g0, sill), (g0, y1)] if notch and i == 3 else []) + [(z0, y1)]
             layer(E, f"{SHORT[s['id']]}-wall-{nm}", "z", sx * XO, -sx, (CORE, WALL), ring, "concrete", None, wall_windows(s, nm), member=i)
         if notch:
             a, b = g0 - LINING, g1 + LINING; q = sill - LINING
             layer(E, "roof-gate-lining", "z", XO, -1, (SKIN, CORE), [(a, q), (b, q), (b, pt), (g1, pt), (g1, sill), (g0, sill), (g0, pt), (a, pt)], "skin")
-    full = lambda x, y1=pt: box_ring(-x, x, -BASE, y1)
-    lined_wall(E, "hill", "x", ZB, -1, full(xk), full(xe), full(XO), hill_holes(), "wall-north", member=0, flush="front", gaps=[(-XO, XO, -1.0, SLOPE * ZB - 0.15)])
-    layer(E, "hill-wall-north", "x", ZB, -1, (CORE, WALL), full(XI), "concrete", None, hill_holes(), member=0)
-    zf = STOREYS[0]["zf"]; head = STOREYS[1]["ffl"] - 0.40; ys = lev[1][0] + o; tee = lambda x: [(-x, -BASE), (x, -BASE), (x, ys), (XI, ys), (XI, head), (-XI, head), (-XI, ys), (-x, ys)]
-    lined_wall(E, "entrance-front", "x", zf, 1, tee(xk), tee(xe), box_ring(-XI, XI, -BASE, ys), FRONT_DOORS, "wall-south", flush="front")
-    layer(E, "entrance-front-wall", "x", zf, 1, (CORE, WALL), box_ring(-XI, XI, -BASE, head), "concrete", None, FRONT_DOORS)
+    full = lambda x, y0=-BASE: box_ring(-x, x, y0, pt)
+    lined_wall(E, "hill", "x", ZB, -1, full(xk), full(xe, ON_SKIN), full(XO), hill_holes(), "wall-north", member=0, flush="front", gaps=[(-XO, XO, -1.0, SLOPE * ZB - 0.15)])
+    layer(E, "hill-wall-north", "x", ZB, -1, (CORE, WALL), full(XI, ON_SKIN), "concrete", None, hill_holes(), member=0)
+    zf = STOREYS[0]["zf"]; head = STOREYS[1]["ffl"] - 0.40; ys = lev[1][0] + o; tee = lambda x, y0=-BASE: [(-x, y0), (x, y0), (x, ys), (XI, ys), (XI, head), (-XI, head), (-XI, ys), (-x, ys)]
+    lined_wall(E, "entrance-front", "x", zf, 1, tee(xk), tee(xe, ON_SKIN), box_ring(-XI, XI, -BASE, ys), FRONT_DOORS, "wall-south", flush="front")
+    layer(E, "entrance-front-wall", "x", zf, 1, (CORE, WALL), box_ring(-XI, XI, ON_SKIN, head), "concrete", None, FRONT_DOORS)
     for nm, sx in (("east", 1), ("west", -1)): B(E, f"entrance-front-edge-{nm}", sx * XI, sx * XO, -BASE, ys, zf, zf + RELIEF, "skin", None)
     for i, s in enumerate(STOREYS[1:], 1):
         sid = SHORT[s["id"]]; f = s["ffl"]; zf = s["zf"]; zs = support_z(i); base = lev[i][0]; y0 = base + o; loggia = (-XI, XI, f, f + CLEAR)
@@ -605,7 +610,7 @@ def layered_floors(E, scale):
     for i, s in enumerate(STOREYS):
         sid = SHORT[s["id"]]; f = s["ffl"]; zf = s["zf"]; zs = support_z(i)
         if i == 0:
-            for part, a, b in kit.slab(-BASE, f): B(E, f"{sid}-floor-finish" if part == "finish" else f"{sid}-slab-{part}", -XI, XI, a, b, zf + WALL, ZI, {"core": "eps", "finish": "finish"}.get(part, "concrete"), "interior" if part == "finish" else None)["member"] = None if part in ("core", "finish") else 0
+            for part, a, b in kit.slab(-BASE, f): B(E, f"{sid}-floor-finish" if part == "finish" else f"{sid}-slab-{part}", *((SKIN - XO, XO - SKIN, a, b, zf + SKIN, ZB - SKIN) if part == "under" else (-XI, XI, a, b, zf + WALL, ZI)), {"core": "eps", "finish": "finish"}.get(part, "concrete"), "interior" if part == "finish" else None)["member"] = None if part in ("core", "finish") else 0
             continue
         w = 0.06
         for part, a, b in kit.slab(f - 0.40, f):
@@ -685,8 +690,8 @@ def roof(E, scale):
         B(E, "roof-fascia-inner-skin", -XI, XI, parts["under"][1], pt, zf + CORE, zp, "concrete", None)
         PLAN(E, "coping", ring(XO, zf, ZB, PARAPET_T, RS_GATE), pt, PARAPET_TOP, "coping", "roof", role="body", bone="house")
         a, b = parts["finish"]; o = kit.OUTER
-        B(E, "lift-overrun", ov[0], ov[1], ROOF_TOP, ROOF_TOP + 0.6 - o, ov[2], ov[3], "skin", "roof", holes=[(ov[0] + o, ov[1] - o, ov[2] + o, ov[3] - o)], hn="y")["edge"] = True
-        B(E, "lift-overrun-core", ov[0] + o, ov[1] - o, ROOF_TOP, ROOF_TOP + 0.6 - o, ov[2] + o, ov[3] - o, "eps", None)
+        B(E, "lift-overrun", ov[0], ov[1], a, ROOF_TOP + 0.6 - o, ov[2], ov[3], "skin", "roof", holes=[(ov[0] + o, ov[1] - o, ov[2] + o, ov[3] - o)], hn="y")["edge"] = True
+        B(E, "lift-overrun-core", ov[0] + o, ov[1] - o, a, ROOF_TOP + 0.6 - o, ov[2] + o, ov[3] - o, "eps", None)
         B(E, "lift-overrun-lid", ov[0], ov[1], ROOF_TOP + 0.6 - o, ROOF_TOP + 0.6, ov[2], ov[3], "skin", "roof")["edge"] = True
     else:
         a, b = ROOF_TOP - {200: 0.1, 500: 0.2}[scale], ROOF_TOP
@@ -694,7 +699,8 @@ def roof(E, scale):
         B(E, "roof-fascia", -XI, XI, Y_ROOF, pt, zf, zp, "skin", "roof")
         B(E, "lift-overrun", ov[0], ov[1], ROOF_TOP, ROOF_TOP + 0.6, ov[2], ov[3], "skin", "roof")["edge"] = True
     B(E, "court-floor", -XI, XI, a, b, zp, COURT_Z[1], "sports-floor", "roof")
-    B(E, "roof-pavers", -XI, XI, a, b, COURT_Z[1], ZI, "paving", "roof")["edge"] = True
+    if scale <= 100: B(E, "roof-pavers", -XI, XI, a, b, COURT_Z[1], ZI, "paving", "roof", holes=[(ov[0], ov[1], ov[2], ov[3])], hn="y")["edge"] = True
+    else: B(E, "roof-pavers", -XI, XI, a, b, COURT_Z[1], ZI, "paving", "roof")["edge"] = True
     B(E, "roof-gate-sill", XI, XO, sill, ROOF_TOP, RS_GATE[0], RS_GATE[1], "coping", "roof")
     B(E, "heat-pump", HEAT_PUMP[0], HEAT_PUMP[1], ROOF_TOP, ROOF_TOP + 0.9, HEAT_PUMP[2], HEAT_PUMP[3], "unit", "heat-pump")
     rt = max(0.02, MINT[scale]); g = XI + 0.01 + rt
@@ -2314,6 +2320,7 @@ def main():
     a, VOL, m = asset()
     doc = {"$schema": "../../../🧬️schema/🔣️.json#/$defs/AssetDocument", "version": "semio.staffage/v2", "asset": a}
     doc["asset"]["structure"]["assumptions"].append(stability.note("hillside-badminton-house"))
+    shear.set_note(doc, "hillside-badminton-house")
     ties.set_ties(doc, "hillside-badminton-house")
     visible.keep_visible(doc)
     with open(os.path.join(HERE, "🔣️.json"), "w") as f: json.dump(doc, f, ensure_ascii=False, separators=(",", ":"))

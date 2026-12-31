@@ -39,6 +39,7 @@ import { parseChangeAssetExtensionDataMutation, type ChangeAssetExtensionDataMut
 import { parseChangeAssetExtraDataMutation, type ChangeAssetExtraDataMutation } from "./🪪️asset/🧾️change-extras/🟦️.ts";
 import { parseChangeAssetVersionMutation, type ChangeAssetVersionMutation } from "./🪪️asset/🔖️version/🟦️.ts";
 import { parseChangeDocumentExtensionDataMutation, type ChangeDocumentExtensionDataMutation } from "./📃️document/🧩️change-extensions/🟦️.ts";
+import { parseChangeOmittedOpaqueGlbChunksMutation, type ChangeOmittedOpaqueGlbChunksMutation } from "./📃️document/🧩️omitted-glb/🟦️.ts";
 import { parseChangeDocumentExtraDataMutation, type ChangeDocumentExtraDataMutation } from "./📃️document/📝️change-extras/🟦️.ts";
 import { parseChangeMaterialAlphaModeMutation, type ChangeMaterialAlphaModeMutation } from "./💎️material/🌫️change-alpha/🟦️.ts";
 import { parseChangeMaterialDoubleSidedMutation, type ChangeMaterialDoubleSidedMutation } from "./💎️material/🪞️change-sides/🟦️.ts";
@@ -172,6 +173,7 @@ export type GltfMutation =
   | { readonly mutation: "changeNodeExtraData"; readonly payload: ChangeNodeExtraDataMutation }
   | { readonly mutation: "changeNodeMorphWeights"; readonly payload: ChangeNodeMorphWeightsMutation }
   | { readonly mutation: "changeNodeName"; readonly payload: ChangeNodeNameMutation }
+  | { readonly mutation: "changeOmittedOpaqueGlbChunks"; readonly payload: ChangeOmittedOpaqueGlbChunksMutation }
   | { readonly mutation: "changePrimitiveExtensionData"; readonly payload: ChangePrimitiveExtensionDataMutation }
   | { readonly mutation: "changePrimitiveExtraData"; readonly payload: ChangePrimitiveExtraDataMutation }
   | { readonly mutation: "changePrimitiveTopologyMode"; readonly payload: ChangePrimitiveTopologyModeMutation }
@@ -316,6 +318,7 @@ const payloads: { readonly [K in GltfMutation["mutation"]]: GltfWireReader<Extra
   changeNodeExtraData: parseChangeNodeExtraDataMutation,
   changeNodeMorphWeights: parseChangeNodeMorphWeightsMutation,
   changeNodeName: parseChangeNodeNameMutation,
+  changeOmittedOpaqueGlbChunks: parseChangeOmittedOpaqueGlbChunksMutation,
   changePrimitiveExtensionData: parseChangePrimitiveExtensionDataMutation,
   changePrimitiveExtraData: parseChangePrimitiveExtraDataMutation,
   changePrimitiveTopologyMode: parseChangePrimitiveTopologyModeMutation,

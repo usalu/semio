@@ -12,6 +12,7 @@ test("creator verifier accepts a consistent rebound and still requires the origi
  const ports={readWitness:(v:unknown)=>v,readRequest:(v:unknown)=>v,requireMaterializedPathV1:(v:string)=>v,dirname,join,same:(a:unknown,b:unknown)=>JSON.stringify(a)===JSON.stringify(b),bindCreatorRetirementIdentitiesV1,witnessData:(v:unknown)=>v,stable:(a:any,b:any)=>a.ino===b.ino&&a.mode===b.mode,identity:async(path:string)=>path==="/work"?parent:current.directory,read:async()=>({bytes:content}),createHash,protocol:{filename:"claim-",suffix:".json"},readNativeCreatorClaimRecordsV1:()=>[witness],absent:async()=>{}};
  const run=new Function(...Object.keys(ports),code)(...Object.values(ports));
  await run(request,witness,"/work/child-retired",current,"original",()=>{checks++});expect(checks).toBeGreaterThan(0);
+ await expect(run(request,witness,"/work/child-retired",null,"original",()=>{})).rejects.toThrow("Exact creator witness intent required");
  await expect(run(request,witness,"/work/child-retired",{...current,root:{...current.root,dev:"8"}},"original",()=>{})).rejects.toThrow("Exact creator witness intent required");
  content=Buffer.from("changed");await expect(run(request,witness,"/work/child-retired",current,"original",()=>{})).rejects.toThrow("sidecar digest changed");
 });

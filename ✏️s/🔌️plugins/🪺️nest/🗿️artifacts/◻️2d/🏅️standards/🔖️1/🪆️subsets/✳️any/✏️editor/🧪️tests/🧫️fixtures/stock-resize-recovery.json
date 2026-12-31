@@ -1,0 +1,21 @@
+{
+  "width": 100,
+  "height": 50,
+  "origin": [
+    100,
+    50
+  ],
+  "first": [
+    120,
+    60
+  ],
+  "invalid": [
+    -1,
+    60
+  ],
+  "recovered": [
+    110,
+    55
+  ],
+  "peerWidth": 101
+}

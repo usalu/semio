@@ -9,6 +9,7 @@ import bimContribution from "../../../../../../../../../✏️s/🧑‍💻dev/�
 import { Database } from "bun:sqlite";
 import processContribution from "../../../../../../../../../✏️s/🧑‍💻dev/🎭️variants/🏭️process/🧬️schema/🔣️.json" with { type: "json" };
 import flowContribution from "../../../../../../../../../✏️s/🧑‍💻dev/🎭️variants/🌊️flow/🧬️schema/🔣️.json" with { type: "json" };
+import remodelContribution from "../../../../../../../../../✏️s/🧑‍💻dev/🎭️variants/📸️remodel/🧬️schema/🔣️.json" with { type: "json" };
 import { playgroundReleaseSourceScopeV1 } from "./🎯️release-source.mjs";
 
 const project = new Ajv({ strict: false }).compile({
@@ -92,8 +93,16 @@ test("Process declares its factory-free browser release closure", () => {
 });
 
 
-test("Process Vite and graph use the same authored session factories", () => {
-  const path = processContribution.viteConfig;
+test.each([["Process", processContribution], ["Remodel", remodelContribution]] as const)("%s Vite and graph use the same authored session factories", (_name, contribution) => {
+  expect(contribution.browserSessionFactories).toEqual([]);
+  const scope = playgroundReleaseSourceScopeV1(contribution, fixture.rendererRoot);
+  expect(project(scope.metadata.semio)).toBe(true);
+  expect(scope.metadata.semio.runtimeSourceEntries).toEqual([
+    "{workspaceRoot}/" + contribution.viteConfig,
+    "{workspaceRoot}/" + contribution.browserEntry,
+    "{workspaceRoot}/" + fixture.rendererRoot + "/🖥️renderer/⚛️react.ts",
+  ]);
+  const path = contribution.viteConfig;
   const tree = ts.createSourceFile(path, readFileSync(path, "utf8"), ts.ScriptTarget.Latest, true);
   let factoryExpression: ts.Expression | undefined;
   const visit = (node: ts.Node): void => {

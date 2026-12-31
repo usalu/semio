@@ -418,3 +418,89 @@ fn a_selected_and_hovered_entity_still_carries_both_flags() {
     assert_eq!((row["selected"].as_bool(), row["hovered"].as_bool()), (Some(true), Some(true)), "both flags are still published for the host's chrome: {row}");
 }
 //#endregion 🧱️InteractionFlags
+
+
+fn window_bay_fixture() -> Value {
+    serde_json::from_str(include_str!("../🧫️fixtures/window-bays.json")).expect("window bay fixture")
+}
+
+fn fixture_ring(value: &Value) -> Vec<[f64; 3]> {
+    value.as_array().unwrap().iter().map(|point| {
+        std::array::from_fn(|axis| point[axis].as_f64().unwrap())
+    }).collect()
+}
+
+#[test]
+fn scene_window_bays_preserve_order_and_exact_geometry() {
+    let law = window_bay_fixture();
+    let surfaces = law["surfaces"].as_array().unwrap().iter().map(|row| Surface {
+        vertices_m: fixture_ring(&row["ring"]),
+        ..quad(row["id"].as_u64().unwrap() as u32, SurfaceClass::ExteriorWall)
+    }).collect();
+    let fenestrations = law["windows"].as_array().unwrap().iter().map(|row| {
+        let mut window = authored_window(row["id"].as_u64().unwrap() as u32, row["host"].as_u64().unwrap() as u32, fixture_ring(&row["ring"]));
+        window.area_m2 = row["area"].as_f64().unwrap();
+        window.height_m = row["height"].as_f64().unwrap();
+        window.sill_height_m = row["sill"].as_f64().unwrap();
+        window
+    }).collect();
+    let model = Model { surfaces, fenestrations, ..Model::default() };
+    let (meshes, instances) = energy_model_scene_parts(&model, &EnergySceneStyle::default());
+    let meshes = parsed(&meshes);
+    let actual: Vec<_> = meshes.as_array().unwrap().iter().filter(|row| row["id"].as_str().unwrap().starts_with(ENERGY_SCENE_FENESTRATION_MESH_PREFIX)).collect();
+    let expected = law["rendered"].as_array().unwrap();
+    assert_eq!(actual.len(), expected.len());
+    let instances = parsed(&instances);
+    let instance_ids: Vec<_> = instances.as_array().unwrap().iter().filter(|row| row["objectKind"] == ENERGY_SCENE_OBJECT_KIND_FENESTRATION).map(|row| row["id"].as_str().unwrap()).collect();
+    let expected_ids: Vec<_> = expected.iter().map(|row| row["id"].to_string()).collect();
+    assert_eq!(instance_ids.iter().copied().collect::<Vec<_>>(), expected_ids.iter().map(String::as_str).collect::<Vec<_>>());
+    for (mesh, expected) in actual.into_iter().zip(expected) {
+        assert_eq!(mesh["id"], format!("{ENERGY_SCENE_FENESTRATION_MESH_PREFIX}{}", expected["id"]));
+        let ring = fixture_ring(&expected["ring"]);
+        let corners: Vec<_> = (1..ring.len() - 1).flat_map(|i| [ring[0], ring[i], ring[i + 1]]).flatten().collect();
+        let data = mesh["data"]["positions"].as_array().unwrap();
+        assert_eq!(data.len(), corners.len());
+        for (observed, expected) in data.iter().zip(corners) {
+            assert!((observed.as_f64().unwrap() - expected).abs() < 1e-10);
+        }
+    }
+}
+
+#[test]
+fn scene_window_bays_visit_borrowed_rows_linearly() {
+    use std::cell::Cell;
+    struct Counted {
+        model: Model,
+        surface_reads: Cell<usize>,
+        window_reads: Cell<usize>,
+    }
+    impl EnergySceneModel for Counted {
+        fn name(&self) -> &str { &self.model.name }
+        fn surfaces(&self) -> impl Iterator<Item = EnergySceneSurface<'_>> {
+            self.model.surfaces().inspect(|_| self.surface_reads.set(self.surface_reads.get() + 1))
+        }
+        fn fenestrations(&self) -> impl Iterator<Item = EnergySceneWindow<'_>> {
+            self.model.fenestrations().inspect(|_| self.window_reads.set(self.window_reads.get() + 1))
+        }
+        fn shading_surfaces(&self) -> impl Iterator<Item = EnergySceneShading<'_>> { self.model.shading_surfaces() }
+        fn zones(&self) -> impl Iterator<Item = EnergySceneZone<'_>> { self.model.zones() }
+    }
+
+    let law = window_bay_fixture();
+    let dense = &law["dense"];
+    let windows = dense["windows"].as_u64().unwrap() as usize;
+    let width = dense["wallSpan"].as_f64().unwrap();
+    let host = Surface {
+        vertices_m: vec![[0.0, 0.0, 0.0], [width, 0.0, 0.0], [width, 0.0, 3.0], [0.0, 0.0, 3.0]],
+        ..quad(40, SurfaceClass::ExteriorWall)
+    };
+    let fenestrations = (0..windows).map(|rank| Fenestration {
+        area_m2: 1.0, height_m: 1.0, sill_height_m: 0.5,
+        ..authored_window(50 + rank as u32, 40, Vec::new())
+    }).collect();
+    let model = Counted { model: Model { surfaces: vec![host], fenestrations, ..Model::default() }, surface_reads: Cell::new(0), window_reads: Cell::new(0) };
+    let (meshes, _) = energy_model_scene_parts(&model, &EnergySceneStyle::default());
+    assert_eq!(parsed(&meshes).as_array().unwrap().len(), windows + 1);
+    assert_eq!(model.surface_reads.get(), dense["surfaceReads"].as_u64().unwrap() as usize);
+    assert_eq!(model.window_reads.get(), dense["windowReads"].as_u64().unwrap() as usize);
+}

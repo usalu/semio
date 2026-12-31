@@ -77,6 +77,10 @@ impl<T: ?Sized + Sync> Drop for RetainedOwnedProjection<T> {
 
 
 
+#[path = "retirement.rs"]
+mod retirement;
+pub use retirement::ProjectionRetirement;
+
 semio_framework_value_native_clone_engine::retained_projection_admission_engine!();
 semio_framework_value_native_clone_engine::retained_native_field_projection_engine!();
 

@@ -291,7 +291,7 @@ fn archived_glb_json_reaches_the_editor_receiver_through_one_original_source(){
                     assert_eq!(rows.output().unwrap()[0].as_ptr() as usize,bin_address.unwrap());
                     assert!((0..100_000).any(|_|session.caller.turn_with_decoder(grant,&mut session.decoder,|cx|{
                         let document=receiver.released_slot(cx).unwrap();let buffers=rows.settled_slot(cx).unwrap();
-                        candidate.advance(document,buffers,GltfSourceForm::Glb,cx)
+                        candidate.advance(document,buffers,GltfSourceForm::Glb,false,cx)
                     }).unwrap()));
                     let snapshot=candidate.output().unwrap();assert_eq!(snapshot.document,oracle);assert_eq!(snapshot.source_form,GltfSourceForm::Glb);
                     assert_eq!(snapshot.buffers[0].as_slice(),[1,2,3]);assert_eq!(snapshot.buffers[0].as_ptr() as usize,bin_address.unwrap());

@@ -2,6 +2,7 @@
 
 use super::*;
 
+
 // #region 🔖️Preview
 /// 🔭️ A lightweight incremental-progress snapshot for downstream UI rendering, callable mid-reconstruction
 /// (not just once [`EngineStatus::Done`]): every currently-known camera pose, and every currently
@@ -29,6 +30,7 @@ pub struct TerminalQualityChunk {
     pub squared_error_sum: f64,
     pub observation_count: usize,
     pub point_indices: Vec<usize>,
+    pub point_residuals: Vec<(usize, Option<f64>)>,
     pub next_observation: usize,
     pub complete: bool,
 }
@@ -112,31 +114,42 @@ impl ReconstructionEngine {
     /// ⏱️ Reduces at most `max_observations` terminal reprojection rows for incremental QC.
     pub fn terminal_quality_chunk(&self, observation_cursor: usize, max_observations: usize) -> TerminalQualityChunk {
         let Some(reconstruction) = &self.reconstruction else {
-            return TerminalQualityChunk { squared_error_sum: 0.0, observation_count: 0, point_indices: Vec::new(), next_observation: observation_cursor, complete: true };
+            return TerminalQualityChunk { squared_error_sum: 0.0, observation_count: 0, point_indices: Vec::new(), point_residuals: Vec::new(), next_observation: observation_cursor, complete: true };
         };
         let start = observation_cursor.min(self.observations.len());
         let end = bounded_terminal_end(start, self.observations.len(), max_observations);
         let mut squared_error_sum = 0.0;
         let mut observation_count = 0;
         let mut point_indices = Vec::with_capacity(end - start);
+        let mut point_residuals = Vec::with_capacity(end - start);
         for &(camera_index, point_index, pixel) in &self.observations[start..end] {
             if camera_index >= reconstruction.cameras.len() || point_index >= reconstruction.points.len() {
+                point_residuals.push((point_index, None));
                 continue;
             }
             let (frame, pose) = reconstruction.cameras[camera_index];
-            let residual = remodeling_camera::reprojection_residual(&reconstruction.intrinsics[&frame], &pose, reconstruction.points[point_index], pixel);
-            squared_error_sum += residual[0] * residual[0] + residual[1] * residual[1];
+            let Some(intrinsics) = reconstruction.intrinsics.get(&frame) else {
+                point_residuals.push((point_index, None));
+                continue;
+            };
+            let residual = remodeling_camera::reprojection_residual(intrinsics, &pose, reconstruction.points[point_index], pixel);
+            let squared_error = residual[0] * residual[0] + residual[1] * residual[1];
+            squared_error_sum += squared_error;
+            point_residuals.push((point_index, Some(squared_error)));
             observation_count += 1;
             point_indices.push(point_index);
         }
-        TerminalQualityChunk { squared_error_sum, observation_count, point_indices, next_observation: end, complete: end == self.observations.len() }
+        TerminalQualityChunk { squared_error_sum, observation_count, point_indices, point_residuals, next_observation: end, complete: end == self.observations.len() }
     }
+
+    /// 🚫️ First point whose registered observation could not be read during finalization.
+    pub fn terminal_quality_invalid_point(&self) -> Option<usize> { self.quality_invalid_point }
 
     /// 🔬️ Which bounded unit the engine is on, for the worker-law diagnostics: the stage plus the
     /// cursors of whichever preparation is active.
     pub fn unit_label(&self) -> String {
         match self.stage {
-            EngineStage::EstimatingPoses => format!("poses cursor={} bundle={} registration={} seed={}", self.pose_cursor, self.bundle_iterations.is_some(), self.registration_preparation.is_some(), self.seed_pair_preparation.is_some()),
+            EngineStage::EstimatingPoses => format!("poses cursor={} solving={}", self.pose_cursor, self.pose_solver.is_some()),
             EngineStage::BundleAdjusting => format!("bundle substep={} adjustment={} cleanup={} finalization={}", self.ba_substep, self.bundle_iterations.is_some(), self.bundle_preparation.is_some(), self.finalization_preparation.as_ref().map_or("-".to_string(), |preparation| format!("{:?}", preparation.phase))),
             stage => format!("{stage:?} cursor={}", self.stage_cursor),
         }

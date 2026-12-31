@@ -13,6 +13,18 @@ pub use original_work::PngEncodeWork;
 mod paged_original_work;
 pub use paged_original_work::{PagedPngEncodeWork,PagedPngRasterSource};
 
+/// 🖼️ Moves an existing contiguous RGBA owner into the funded paged PNG encoder without copying its pixels.
+impl PagedPngRasterSource for RasterImage {
+    fn width(&self) -> u32 { self.width }
+    fn height(&self) -> u32 { self.height }
+    fn byte_len(&self) -> usize { self.pixels.len() }
+    fn byte_at(&self, index: usize) -> Option<u8> { self.pixels.get(index).copied() }
+    fn byte_depth(&self, index: usize) -> Result<usize, semio_framework_value::ValueError> {
+        if index < self.pixels.len() { Ok(1) }
+        else { Err(semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvalidValue, "png.raster-index")) }
+    }
+}
+
 impl PagedPngRasterSource for crate::retirement::PagedRasterLease {
     fn width(&self) -> u32 { self.width }
     fn height(&self) -> u32 { self.height }

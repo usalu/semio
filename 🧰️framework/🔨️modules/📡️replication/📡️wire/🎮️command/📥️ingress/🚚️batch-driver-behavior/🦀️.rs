@@ -65,9 +65,9 @@ impl CommandBatchDriver {
                 let Some(command) = self.batch.commands.front_mut() else {
                     return Err(semio_framework_diagnostic::Fault::new(semio_framework_diagnostic::FaultOrigin::Framework, semio_framework_diagnostic::FaultCode::new("plugin.command-owner-missing"), "accepted page has no exact host owner"));
                 };
-                let page_len =
+                let _page_len =
                     self.batch.pages.front().map(FixedCommandPage::len).ok_or_else(|| semio_framework_diagnostic::Fault::new(semio_framework_diagnostic::FaultOrigin::Framework, semio_framework_diagnostic::FaultCode::new("plugin.command-owner-missing"), "accepted page has no exact retained batch page"))?;
-                if page_len > maximum_release_bytes {
+                if COMMAND_PAGE_MAXIMUM_BYTES > maximum_release_bytes {
                     return Err(semio_framework_diagnostic::Fault::new(semio_framework_diagnostic::FaultOrigin::Framework, semio_framework_diagnostic::FaultCode::new("plugin.command-release-budget"), "accepted page exceeds its exact release grant"));
                 }
                 let page = self.batch.pages.pop_front().expect("accepted retained batch page was present");
@@ -99,13 +99,13 @@ impl CommandBatchDriver {
                     return Err(semio_framework_diagnostic::Fault::new(semio_framework_diagnostic::FaultOrigin::Framework, semio_framework_diagnostic::FaultCode::new("plugin.command-terminal-pages"), "terminal acknowledgement arrived before every exact page was released"));
                 }
                 if command.remaining_pages == 1 {
-                    let page_len = self
+                    let _page_len = self
                         .batch
                         .pages
                         .front()
                         .map(FixedCommandPage::len)
                         .ok_or_else(|| semio_framework_diagnostic::Fault::new(semio_framework_diagnostic::FaultOrigin::Framework, semio_framework_diagnostic::FaultCode::new("plugin.command-owner-missing"), "terminal command has no exact retained batch page"))?;
-                    if page_len > maximum_release_bytes {
+                    if COMMAND_PAGE_MAXIMUM_BYTES > maximum_release_bytes {
                         return Err(semio_framework_diagnostic::Fault::new(semio_framework_diagnostic::FaultOrigin::Framework, semio_framework_diagnostic::FaultCode::new("plugin.command-release-budget"), "terminal page exceeds its exact release grant"));
                     }
                     let page = self.batch.pages.pop_front().expect("terminal retained batch page was present");
@@ -128,6 +128,7 @@ impl CommandBatchDriver {
         }
     }
 
+    /// 📏️ Requires one full physical page of release capacity and returns logical payload credit.
     pub fn close_step(&mut self, maximum_bytes: usize) -> (bool, usize) {
         let Some(command) = self.batch.commands.front_mut() else {
             return (self.batch.pages.is_empty(), 0);
@@ -141,10 +142,10 @@ impl CommandBatchDriver {
             self.waiting = false;
             return (self.batch.terminal_is_empty(), 0);
         }
-        let Some(page_len) = self.batch.pages.front().map(FixedCommandPage::len) else {
+        let Some(_) = self.batch.pages.front() else {
             return (false, 0);
         };
-        if page_len > maximum_bytes {
+        if COMMAND_PAGE_MAXIMUM_BYTES > maximum_bytes {
             return (false, 0);
         }
         let page = self.batch.pages.pop_front().expect("retained batch close page was present");

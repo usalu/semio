@@ -1,0 +1,51 @@
+{
+  "patches": [
+    [
+      [
+        0.55,
+        0.68
+      ],
+      [
+        0.83,
+        0.84
+      ]
+    ]
+  ],
+  "colourStep": 10,
+  "minChangedFraction": 0.18,
+  "matchStep": 3,
+  "maxDriftFraction": 0.03,
+  "cases": [
+    {
+      "name": "initial fill",
+      "inside": 20,
+      "outside": 20,
+      "changed": false
+    },
+    {
+      "name": "overlay moves outside the sampled interior",
+      "inside": 20,
+      "outside": 240,
+      "changed": false
+    },
+    {
+      "name": "one changed interior pixel",
+      "inside": 20,
+      "outside": 20,
+      "spot": 240,
+      "changed": false
+    },
+    {
+      "name": "minor antialias drift",
+      "inside": 23,
+      "outside": 80,
+      "changed": false
+    },
+    {
+      "name": "live fill updates",
+      "inside": 90,
+      "outside": 240,
+      "changed": true
+    }
+  ]
+}

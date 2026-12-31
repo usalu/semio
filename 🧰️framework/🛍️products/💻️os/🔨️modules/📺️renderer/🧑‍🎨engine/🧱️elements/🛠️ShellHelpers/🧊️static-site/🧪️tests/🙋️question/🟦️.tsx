@@ -1,6 +1,6 @@
 /** 🙋️ The question File ▸ New asks before it replaces unsaved work: its words, its answers, Escape and where the focus goes back to. */
 import "../../../../../../../../../../🔨️modules/🖱️ui/🧪️tests/🧹️react-environment/🟦️.ts";
-import { act, cleanup, render, waitFor } from "@testing-library/react";
+import { act, cleanup, render, waitFor, within } from "@testing-library/react";
 import { useState } from "react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -33,7 +33,10 @@ describe("replacing unsaved work with a new document", () => {
         expect(dialog.contains(document.activeElement)).toBe(true);
         if (row.switched) shown += 1;
         if (row.answer === "Escape") await user.keyboard("{Escape}");
-        else await user.click(dialog.querySelector<HTMLElement>(`[data-semio-supersede-choice="${row.answer}"]`)!);
+        else {
+          const choices = law.choices[row.locale as keyof typeof law.choices];
+          await user.click(within(dialog).getByRole("button", { name: choices[row.answer as keyof typeof choices], exact: true }));
+        }
       }
       expect(await replaced).toBe(row.replaced);
       await waitFor(() => expect(view.queryByRole("alertdialog")).toBeNull());
@@ -76,7 +79,7 @@ describe("replacing unsaved work with a new document", () => {
         await user.keyboard(`{${step.key}}`);
         await waitFor(() => {
           expect(view.queryByRole("dialog", { name: "Top" }) !== null).toBe(step.top);
-          expect(document.querySelector("[data-semio-supersede]") !== null).toBe(step.supersede);
+          expect(view.queryByRole("alertdialog", { hidden: true }) !== null).toBe(step.supersede);
         });
       }
       expect(await replaced).toBe(false);
@@ -84,7 +87,7 @@ describe("replacing unsaved work with a new document", () => {
       await waitFor(() => expect(document.activeElement).toBe(opener));
     } finally { unregister(); }
   });
-  it("keeps keyboard and pointer focus in the question", async () => {
+  it("keeps keyboard and programmatic focus in the question", async () => {
     const gate = new SupersedeGateV1(), user = userEvent.setup();
     gate.connect({ capture: () => ({ name: "Plan", alive: () => true, current: () => true, atRisk: async () => true, save: async () => "saved" }) });
     const view = render(<><button type="button">New</button><button type="button">Outside</button><SupersedeDialogV1 gate={gate} locale="en" /></>);
@@ -93,11 +96,11 @@ describe("replacing unsaved work with a new document", () => {
     opener.focus();
     const replaced = supersededForNewDocumentV1(gate, () => law.shown, law.shown);
     const dialog = await view.findByRole("alertdialog");
-    const choice = (name: string) => dialog.querySelector<HTMLElement>(`[data-semio-supersede-choice="${name}"]`)!;
-    expect(document.activeElement).toBe(choice("save"));
+    const choice = (name: string) => within(dialog).getByRole("button", { name: law.choices.en[name as keyof typeof law.choices.en], exact: true });
+    expect(document.activeElement).toBe(choice(law.initialFocus));
     expect(outside.closest("[inert]")).not.toBeNull();
     for (const step of law.focus) {
-      if (step.action === "outside") await user.click(outside);
+      if (step.action === "outsideFocus") outside.focus();
       else await user.tab({ shift: step.action === "shiftTab" });
       expect(document.activeElement).toBe(choice(step.choice));
       expect(gate.current()).not.toBeNull();

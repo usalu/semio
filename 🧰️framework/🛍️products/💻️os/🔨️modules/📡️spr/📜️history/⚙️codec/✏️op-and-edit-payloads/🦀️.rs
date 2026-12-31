@@ -2,6 +2,10 @@
 
 use super::*;
 
+#[path = "🫳️projected/🦀️.rs"]
+mod projected;
+pub use projected::{BorrowedBinaryOperationCursor, BorrowedBinaryOperationProgress, BorrowedProjectedOperation, BorrowedProjectedOperationStep};
+
 //#region 🔖️Payloads
 //#region 🔖️Edit
 // REC_EDIT layout: format u8, presence u8 (bit0 actor, bit1 finished, bits 2-3 unassigned and refused,
@@ -19,6 +23,12 @@ use super::*;
 async fn write_op_payload(out: &mut ByteWriter, op: &OpPayload) -> Result<(), ProtocolError> {
     if op.text.is_none() && op.binary.is_none() {
         return Err(ProtocolError::Malformed { what: "op payload", offset: 0, detail: "requires text or binary".to_string() });
+    }
+    if let (None, Some(binary)) = (&op.text, &op.binary) {
+        let (prefix, length) = projected::binary_operation_prefix(binary.len())?;
+        out.write_bytes(&prefix[..length]);
+        out.write_bytes(binary);
+        return Ok(());
     }
     let tag = (op.text.is_some() as u8) | ((op.binary.is_some() as u8) << 1);
     out.write_u8(tag);

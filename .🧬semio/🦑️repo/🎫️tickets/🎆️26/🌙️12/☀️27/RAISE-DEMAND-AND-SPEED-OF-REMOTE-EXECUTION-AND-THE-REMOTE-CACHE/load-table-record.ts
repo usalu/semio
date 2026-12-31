@@ -4,7 +4,7 @@ const {readRemoteExecutionFleetLoadV1}=await import(base),rounds=Number(process.
 for(let round=0;round<rounds;round++){
  try{
   const got=await readRemoteExecutionFleetLoadV1({root,environment:process.env,timeoutMilliseconds:15000}),at=Date.now();
-  console.log(JSON.stringify({at,machines:(got?.table.machines??[]).map((row:any)=>({origin:row.origin,age:row.ageSeconds,code:row.code,headroom:row.headroom,running:row.running,state:row.worker.state,why:row.worker.why?.code,available:row.availableMegabytes??row.need?.availableMegabytes,room:row.need?.ledger?.roomMegabytes,limit:row.need?.ledger?.limit,floor:row.need?.floorMegabytes,admits:row.need?.admits}))}));
+  console.log(JSON.stringify({at,machines:(got?.table.machines??[]).map((row:any)=>({origin:row.origin,free:row.freeMegabytes,queued:row.queued,pressure:row.pressure,age:row.ageSeconds,code:row.code,headroom:row.headroom,running:row.running,state:row.worker.state,why:row.worker.why?.code,available:row.availableMegabytes??row.need?.availableMegabytes,room:row.need?.ledger?.roomMegabytes,limit:row.need?.ledger?.limit,floor:row.need?.floorMegabytes,admits:row.need?.admits}))}));
  }catch(error){console.log(JSON.stringify({at:Date.now(),error:String((error as Error).message).slice(0,200)}));}
  if(round+1<rounds)await Bun.sleep(pause);
 }

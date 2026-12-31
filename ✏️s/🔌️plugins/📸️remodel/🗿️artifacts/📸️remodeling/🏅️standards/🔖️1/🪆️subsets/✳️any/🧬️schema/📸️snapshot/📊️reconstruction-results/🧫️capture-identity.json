@@ -1,0 +1,260 @@
+{
+  "trajectory": {
+    "poses": [
+      {
+        "cameraId": "cam-0",
+        "translation": [
+          1,
+          2,
+          3
+        ],
+        "capture": {
+          "streamId": "stream-a",
+          "frameIndex": 0,
+          "assetId": "photo-a"
+        },
+        "rotationWxyz": [
+          1,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "cameraId": "cam-4294967296",
+        "translation": [
+          10,
+          20,
+          30
+        ],
+        "capture": {
+          "streamId": "stream:b",
+          "frameIndex": 0,
+          "assetId": "photo-b"
+        },
+        "rotationWxyz": [
+          1,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "cameraId": "detached",
+        "rotationWxyz": [
+          1,
+          0,
+          0,
+          0
+        ],
+        "translation": [
+          0,
+          0,
+          0
+        ]
+      }
+    ]
+  },
+  "cases": [
+    {
+      "name": "original capture order",
+      "selectedStream": "stream:b",
+      "camera": "cam-4294967296",
+      "sources": [
+        "photo-a",
+        "photo-b",
+        null
+      ],
+      "streams": [
+        {
+          "id": "stream-a",
+          "frames": [
+            {
+              "index": 0,
+              "assetId": "photo-a",
+              "timestampMs": 0
+            }
+          ],
+          "name": "stream-a",
+          "kind": "image-sequence",
+          "syncOffsetMs": 0,
+          "fpsHint": 1
+        },
+        {
+          "id": "stream:b",
+          "frames": [
+            {
+              "index": 0,
+              "assetId": "photo-b",
+              "timestampMs": 0
+            }
+          ],
+          "name": "stream:b",
+          "kind": "image-sequence",
+          "syncOffsetMs": 0,
+          "fpsHint": 1
+        }
+      ]
+    },
+    {
+      "name": "first stream removed",
+      "selectedStream": "stream:b",
+      "camera": "cam-4294967296",
+      "sources": [
+        null,
+        "photo-b",
+        null
+      ],
+      "streams": [
+        {
+          "id": "stream:b",
+          "frames": [
+            {
+              "index": 0,
+              "assetId": "photo-b",
+              "timestampMs": 0
+            }
+          ],
+          "name": "stream:b",
+          "kind": "image-sequence",
+          "syncOffsetMs": 0,
+          "fpsHint": 1
+        }
+      ]
+    },
+    {
+      "name": "new stream inserted before surviving stream",
+      "selectedStream": "stream:b",
+      "camera": "cam-4294967296",
+      "sources": [
+        null,
+        "photo-b",
+        null
+      ],
+      "streams": [
+        {
+          "id": "new",
+          "frames": [],
+          "name": "new",
+          "kind": "image-sequence",
+          "syncOffsetMs": 0,
+          "fpsHint": 1
+        },
+        {
+          "id": "stream:b",
+          "frames": [
+            {
+              "index": 0,
+              "assetId": "photo-b",
+              "timestampMs": 0
+            }
+          ],
+          "name": "stream:b",
+          "kind": "image-sequence",
+          "syncOffsetMs": 0,
+          "fpsHint": 1
+        }
+      ]
+    },
+    {
+      "name": "same stream and frame index with replacement photo",
+      "selectedStream": "stream:b",
+      "camera": null,
+      "sources": [
+        null,
+        null,
+        null
+      ],
+      "streams": [
+        {
+          "id": "stream:b",
+          "frames": [
+            {
+              "index": 0,
+              "assetId": "replacement",
+              "timestampMs": 0
+            }
+          ],
+          "name": "stream:b",
+          "kind": "image-sequence",
+          "syncOffsetMs": 0,
+          "fpsHint": 1
+        }
+      ]
+    },
+    {
+      "name": "no live frame at original index",
+      "selectedStream": "stream:b",
+      "camera": null,
+      "sources": [
+        null,
+        null,
+        null
+      ],
+      "streams": [
+        {
+          "id": "stream:b",
+          "frames": [],
+          "name": "stream:b",
+          "kind": "image-sequence",
+          "syncOffsetMs": 0,
+          "fpsHint": 1
+        }
+      ]
+    },
+    {
+      "name": "duplicate stream identity",
+      "selectedStream": "stream:b",
+      "camera": null,
+      "sources": [
+        "photo-a",
+        null,
+        null
+      ],
+      "streams": [
+        {
+          "id": "stream-a",
+          "frames": [
+            {
+              "index": 0,
+              "assetId": "photo-a",
+              "timestampMs": 0
+            }
+          ],
+          "name": "stream-a",
+          "kind": "image-sequence",
+          "syncOffsetMs": 0,
+          "fpsHint": 1
+        },
+        {
+          "id": "stream:b",
+          "frames": [
+            {
+              "index": 0,
+              "assetId": "photo-b",
+              "timestampMs": 0
+            }
+          ],
+          "name": "stream:b",
+          "kind": "image-sequence",
+          "syncOffsetMs": 0,
+          "fpsHint": 1
+        },
+        {
+          "id": "stream:b",
+          "frames": [
+            {
+              "index": 0,
+              "assetId": "replacement",
+              "timestampMs": 0
+            }
+          ],
+          "name": "stream:b",
+          "kind": "image-sequence",
+          "syncOffsetMs": 0,
+          "fpsHint": 1
+        }
+      ]
+    }
+  ]
+}

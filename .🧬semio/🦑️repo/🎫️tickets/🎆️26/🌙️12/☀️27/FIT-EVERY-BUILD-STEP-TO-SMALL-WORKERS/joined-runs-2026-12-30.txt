@@ -1,0 +1,22 @@
+20261230T0000036Z to 20261230T2004000Z, read in 12 s
+fleet mesh                   runs  14350 with fingerprint      0 joined     0
+capacity run                 runs   1342 with fingerprint    632 joined     0
+test-file                    runs    121 with fingerprint      0 joined     0
+fleet run                    runs    113 with fingerprint      0 joined     0
+cache gc                     runs     92 with fingerprint      0 joined     0
+--language=en                runs     86 with fingerprint      2 joined     0
+fleet collect                runs     72 with fingerprint      0 joined     0
+stage                        runs     47 with fingerprint      0 joined     0
+typecheck                    runs     24 with fingerprint      0 joined     0
+tools exec                   runs     22 with fingerprint      0 joined     0
+session                      runs      9 with fingerprint      0 joined     0
+show                         runs      3 with fingerprint      0 joined     0
+(no record)                  runs      2 with fingerprint      0 joined     0
+service                      runs      2 with fingerprint      0 joined     0
+joined: 0
+
+What this says (hub only, 30 December, 01:00 to 21:04 local time):
+- 632 `capacity run` calls booked and read a fingerprint of their inputs. None of them joined an equal run.
+- Why the 0 is believed: the line "Joined the identical build ..." goes through the same writer as the line of the fingerprint booking, which is in the logs 632 times. No joined run was found anywhere, so there is no positive example in these logs.
+- Cost, inferred: 632 x 63 s (median of 98 runs measured earlier) = about 11 hours of waiting in one day, each with 512 MB booked.
+- Not covered: workers; runs joined by another way than `capacity run` (graph, typecheck, stage test); logs are read up to their first 64 KB.

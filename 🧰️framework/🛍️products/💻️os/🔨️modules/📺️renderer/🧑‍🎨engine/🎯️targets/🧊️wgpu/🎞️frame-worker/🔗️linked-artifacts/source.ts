@@ -49,7 +49,7 @@ export function createWgpuLinkedArtifactSourceV1(port: SourcePort, lifetime: Abo
       signal.throwIfAborted();
       if (!identity || !port.current(program, handle) || identity.parentDocumentId !== link.target.artifactId || identity.appInstanceId !== program.instanceId) continue;
       const dialect = handle.manifest.apps.find(app => app.id === program.appId)?.dialect;
-      if (dialect?.artifactKind !== link.target.dialect.artifactKind || dialect.standard !== link.target.dialect.standard || dialect.subset !== link.target.dialect.subset) { foreign = true; continue; }
+      if (!dialect || typeof dialect !== "object" || !("artifactKind" in dialect) || !("standard" in dialect) || !("subset" in dialect) || dialect.artifactKind !== link.target.dialect.artifactKind || dialect.standard !== link.target.dialect.standard || dialect.subset !== link.target.dialect.subset) { foreign = true; continue; }
       if (!/^(0|[1-9][0-9]*)$/.test(identity.baseRevision)) throw new Error("link-read.stale-target");
       const revision = BigInt(identity.baseRevision);
       if (revision > 0xffffffffffffffffn) throw new Error("link-read.stale-target");

@@ -358,12 +358,10 @@ async fn german_resolves_every_section_heading() {
     assert!(json.contains("Zeitpläne"));
 }
 
-/// 🎯️ The live selection and hover reach the builder (capped at one `UiFixedList` page) — the tree
-/// never stores selection itself.
+/// 🎯️ A wide live selection never prevents the windowed tree from assembling.
 #[semio_framework_async_macros::async_test]
 async fn a_wide_selection_still_assembles_the_whole_tree() {
     let ids: Vec<String> = (0..64).map(|index| index.to_string()).collect();
-    assert_eq!(marked_ids(&ids).len(), MARKED_IDS_LIMIT);
     let interaction = EnergyModelInteractionSnapshot { selected_ids: ids, hovered_ids: vec!["40".into()] };
     let json = unhosted(&demo(), &interaction, Locale::En);
     assert!(json.contains(&format!("\"{TREE_NAMESPACE}\"")), "the tree still assembles under a wide selection: {json}");

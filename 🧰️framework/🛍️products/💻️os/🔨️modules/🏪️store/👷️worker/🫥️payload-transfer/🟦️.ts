@@ -34,7 +34,7 @@ export class PayloadStoreRefusal extends Error {
   }
 }
 
-export type PayloadResponse = Readonly<{ ok: boolean; status: number }>;
+export type PayloadResponse = Readonly<{ ok: boolean; status: number; arrayBuffer?(): Promise<ArrayBuffer> }>;
 
 /** 🛰️ The space's content-addressed blob routes behind one authenticated request function. */
 export function hubPayloadStore(spaceId: string, request: (path: string, init: RequestInit) => Promise<PayloadResponse>): PayloadStore {
@@ -55,7 +55,8 @@ export function hubPayloadStore(spaceId: string, request: (path: string, init: R
       const response = await request(path(hash), { method: "GET" });
       if (response.status === 404) return undefined;
       if (!response.ok) throw refused(response.status);
-      return new Uint8Array(await (response as unknown as Response).arrayBuffer());
+      if (!response.arrayBuffer) throw new Error("payload store response has no binary body reader");
+      return new Uint8Array(await response.arrayBuffer());
     },
   };
 }

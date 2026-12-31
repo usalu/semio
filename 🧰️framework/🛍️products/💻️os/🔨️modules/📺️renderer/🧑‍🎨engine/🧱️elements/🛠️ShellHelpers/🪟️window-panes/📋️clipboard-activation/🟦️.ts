@@ -1,6 +1,6 @@
 /** 📋️ Window panes, clipboard activation: the clipboard fragment of an effect, the paste action with its retained fragment and the utility activation. */
 import { keyboardEventMatchesChord, type KeyboardEventLike } from "../⌨️keyboard-chords/🟦️.ts";
-import { fragmentPngBytesV1, pastedFilesV1, SYSTEM_MEDIA_ARG, writeClipboardImageV1, type CapturedPasteV1, type MediaClipboardNoticeV1 } from "../../🖼️media-clipboard/🟦️.ts";
+import { fragmentPngBytesV1, pastedFilesV1, SYSTEM_MEDIA_ARG, SYSTEM_PASTE_CHOICE_ARG, writeClipboardImageV1, type CapturedPasteV1, type MediaClipboardNoticeV1 } from "../../🖼️media-clipboard/🟦️.ts";
 import { htmlClipboardItemTextV1, htmlClipboardTableTextV1 } from "./📊️table-paste/🟦️.ts";
 //#region ShellHelpers
 //#region 🧰️WindowActionPane
@@ -101,8 +101,8 @@ function argsRecord(action: ClipboardActionDescriptor): Record<string, unknown> 
 export function pasteActionWithRetainedFragment<T extends ClipboardActionDescriptor & { readonly commandAddress?: unknown }>(action: T, fragment: unknown | undefined, systemText?: string): T {
   const address = action.commandAddress as { readonly owner?: { readonly app?: { readonly pluginId?: unknown; readonly appId?: unknown } }; readonly commandId?: unknown } | undefined;
   if (action.action !== "paste" || address?.commandId !== "paste" || typeof address.owner?.app?.pluginId !== "string" || typeof address.owner.app.appId !== "string") return action;
-  const { [SYSTEM_TEXT_ARG]: carried, [SYSTEM_MEDIA_ARG]: _media, ...base } = argsRecord(action);
-  const hadCarried = SYSTEM_TEXT_ARG in argsRecord(action) || SYSTEM_MEDIA_ARG in argsRecord(action);
+  const { [SYSTEM_TEXT_ARG]: carried, [SYSTEM_MEDIA_ARG]: _media, [SYSTEM_PASTE_CHOICE_ARG]: _choice, ...base } = argsRecord(action);
+  const hadCarried = SYSTEM_TEXT_ARG in argsRecord(action) || SYSTEM_MEDIA_ARG in argsRecord(action) || SYSTEM_PASTE_CHOICE_ARG in argsRecord(action);
   if (pasteArgsFragment(action) !== undefined || carried === null) return hadCarried ? { ...action, args: base } : action;
   const routed = routePasteFragment(fragment, typeof carried === "string" ? carried : systemText);
   if (routed === undefined) return hadCarried ? { ...action, args: base } : action;
@@ -210,7 +210,7 @@ export function armSystemPaste(target: EventTarget, run: (systemText: CapturedPa
 
 /** 🕰️ Captures a native paste immediately, files included, and reads it after preceding shortcuts settle, rejecting what
  * was captured across a workspace clipboard publication. */
-export function captureSystemMediaPaste(target: EventTarget): () => Promise<CapturedPasteV1> {
+export function captureSystemMediaPaste(target: EventTarget, allowSourceChoice = false): () => Promise<CapturedPasteV1> {
   const generation = systemWriteGeneration;
   const settledAtCapture = settledSystemWriteGeneration === generation;
   let files: readonly File[] = [];
@@ -220,9 +220,32 @@ export function captureSystemMediaPaste(target: EventTarget): () => Promise<Capt
     const read = await text;
     await pendingSystemWrites;
     const current = settledAtCapture && systemWriteGeneration === generation;
+    if (allowSourceChoice && current && !latestSystemWriteSucceeded && captured && (typeof read === "string" || files.length > 0)) {
+      return { text: read, files, captured: true, needsSourceChoice: true };
+    }
     const usable = current && latestSystemWriteSucceeded;
     return { text: usable ? read : undefined, files: usable ? files : [], captured: latestSystemWriteSucceeded && captured };
   };
+}
+
+/** 🛂️ Keeps a clipboard source choice with the exact app, document, and window that requested it. */
+export async function chooseOwnedClipboardSourceV1(
+  current: () => boolean,
+  choose: (signal: AbortSignal) => Promise<"retained" | "system" | null>,
+): Promise<"retained" | "system" | null> {
+  if (!current()) return null;
+  const controller = new AbortController();
+  const interval = setInterval(() => { if (!current()) controller.abort(); }, 100);
+  const leaving = () => controller.abort();
+  if (typeof window !== "undefined") window.addEventListener("pagehide", leaving, { once: true });
+  try {
+    const source = await choose(controller.signal);
+    return !controller.signal.aborted && current() ? source : null;
+  } finally {
+    clearInterval(interval);
+    if (typeof window !== "undefined") window.removeEventListener("pagehide", leaving);
+    controller.abort();
+  }
 }
 
 /** 📝️ The plain text of a native paste, captured like {@link captureSystemMediaPaste}. */

@@ -314,8 +314,8 @@ async fn portable_block2d_catalog_merges_and_undoes_in_the_editor() {
     assert_eq!(fixture_of(&app), merged);
     let mut revised = catalog.clone();
     let rule = revised.get_mut("kindCompatibility").and_then(Value::as_array_mut).unwrap()[0].as_object_mut().unwrap();
-    rule.insert("id".into(), identities["renamed"].clone());
-    rule.insert("bidirectional".into(), json!(false));
+    rule.insert("id", identities["renamed"].clone());
+    rule.insert("bidirectional", json!(false));
     let refreshed = dispatch(&mut app, "importCatalog", Some(&json!({"name":file,"payload":revised.to_string()})), None).expect("revise existing compatibility rule");
     assert_eq!(committed_edits(&refreshed), 1);
     let revised_board = fixture_of(&app);

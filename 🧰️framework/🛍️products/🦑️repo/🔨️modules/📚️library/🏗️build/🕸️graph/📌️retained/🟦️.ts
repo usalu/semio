@@ -1,4 +1,4 @@
-import{machinePathV1}from"../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts";
+import{readNativeStorageReservationPolicyV1}from"../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🟦️.ts";
 import type {BuildGraphV1} from "../📋️model/🟦️.ts";
 import {checkResourceLeaseControl,type ResourceLeaseControl} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
 import {constants} from "node:fs";
@@ -21,9 +21,9 @@ type GraphProjectionV1<T> = (pin:Readonly<{store:string;digest:string}>,control:
 export type RetainedGraphChildProjectionV1=<T>(binding:GraphProjectionBindingV1,verifySource:()=>Promise<void>,body:(reference:GraphReadProjectionV1)=>Promise<T>)=>Promise<T>;
 
 /** 📌️ Reads immutable snapshot bytes while the original Graph store and exact content reader lease remain held. */
-async function withRetainedGraphSnapshotV1<T>(workspace:string,store:RepositoryCacheStoreV1,path:string,control:ResourceLeaseControl,
+async function withRetainedGraphSnapshotV1<T>(store:RepositoryCacheStoreV1,path:string,control:ResourceLeaseControl,
  digest:string,run:(source:Buffer,child:RetainedGraphChildProjectionV1)=>Promise<T>,project?:GraphProjectionV1<T>):Promise<T>{
- const policy=graphSnapshotPolicyV1,leaseDirectory=machinePathV1(workspace,".cache/b/l/m/data"),lease=await acquireQueuedResourceLease({directory:leaseDirectory,resource:"build-graph:"+path,mode:"shared",owner:randomBytes(16).toString("base64url"),control,signal:control.signal});
+ const policy=graphSnapshotPolicyV1,leaseDirectory=readNativeStorageReservationPolicyV1(store.storage,store.control).leaseDirectory,lease=await acquireQueuedResourceLease({directory:leaseDirectory,resource:"build-graph:"+path,mode:"shared",owner:randomBytes(16).toString("base64url"),control,signal:control.signal});
  let failed=false;
  try{
   await store.recheck();checkResourceLeaseControl(control);
@@ -74,7 +74,7 @@ export function withRepositoryBuildGraphPublicationV1<T>(root:string,control:Res
   await store.recheck();checkResourceLeaseControl(actual);
   const expected=requireNativeStoragePathV1(store.root,join(store.root,"snapshots",pin.digest+".json"));
   if(pin.path!==expected)throw refuseBuildV1("invalid","graph.original-retained-graph-snapshot-identity-required");
-  return withRetainedGraphSnapshotV1(root,store,expected,actual,pin.digest!,async(source,child)=>{
+  return withRetainedGraphSnapshotV1(store,expected,actual,pin.digest!,async(source,child)=>{
    if(createHash("sha256").update(source).digest("hex")!==pin.digest)throw refuseBuildV1("invalid","graph.pinned-build-graph-digest-differs-from-original");
    let reads=0;
    const records=dirname(expected),graph=await decodeGraphRecordsV1(source,async digest=>{

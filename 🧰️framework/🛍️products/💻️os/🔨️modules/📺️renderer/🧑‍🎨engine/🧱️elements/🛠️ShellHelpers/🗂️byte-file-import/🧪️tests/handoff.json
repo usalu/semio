@@ -2,6 +2,8 @@
   "retainedBytes": 1024,
   "withdrawnBytes": 2048,
   "durablySavedBytes": 196611,
+  "interruptedBytes": 65539,
   "holdersBeforeDispatch": 2,
-  "holdersAfterCleanup": 1
+  "holdersAfterCleanup": 1,
+  "verifiedSourceBytes": 4194307
 }

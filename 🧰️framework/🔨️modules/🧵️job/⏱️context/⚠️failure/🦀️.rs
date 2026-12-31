@@ -12,6 +12,7 @@ impl OriginalFailureContext for StepContext<'_>{
  fn original_total_fuel_remaining(&self)->u64{StepLedger::original_total_fuel_remaining(self)}
  fn fuel_remaining(&self)->u64{StepLedger::fuel_remaining(self)}
  fn original_absolute_deadline_us(&self)->u64{StepLedger::original_absolute_deadline_us(self)}
+ #[track_caller]
  fn consume_retained(&mut self,progress:RetainedCloneProgress)->Result<(),ValueError>{StepContext::consume_retained(self,progress)}
  fn consume_fuel(&mut self,work:u64){StepContext::consume_fuel(self,work)}
  fn with_retained_loan<R:Copy>(&mut self,grant:RetainedCloneGrant,run:impl FnOnce(&mut Self)->Result<R,OriginalTurnFailure>)->Result<R,OriginalTurnFailure>{StepContext::with_retained_loan(self,grant,run)}

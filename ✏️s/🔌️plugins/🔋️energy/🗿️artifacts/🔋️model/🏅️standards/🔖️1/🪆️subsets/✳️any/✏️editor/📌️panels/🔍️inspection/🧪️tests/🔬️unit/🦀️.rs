@@ -69,6 +69,23 @@ async fn mechanical_ventilation_design_preview_names_its_basis_and_values() {
 }
 
 #[semio_framework_async_macros::async_test]
+async fn mechanical_ventilation_explains_invalid_fan_efficiency() {
+    let mut model = crate::examples::bestest_650::model();
+    for (efficiency, invalid) in [(0.0, true), (1.01, true), (0.6, false), (1.0, false)] {
+        model.mechanical_ventilations[0].fan_total_efficiency = efficiency;
+        let snapshot = snapshot_of(&model);
+        for (locale, explanation) in [
+            (Locale::En, "Fan efficiency must be greater than 0% and at most 100%"),
+            (Locale::De, "Der Ventilatorwirkungsgrad muss größer als 0 % und höchstens 100 % sein"),
+        ] {
+            let json = panel(&snapshot, &["64"], locale);
+            assert_eq!(json.contains(explanation), invalid, "{efficiency}: {json}");
+            assert_eq!(json.contains("ventilation.efficiency-invalid"), invalid, "{efficiency}: {json}");
+        }
+    }
+}
+
+#[semio_framework_async_macros::async_test]
 async fn central_air_inspector_shows_design_in_both_languages() {
     use crate::model::{AirCoolingCoilDesign, AirEconomizerDesign, AirHeatingCoilDesign, AirSystemDesign, AirTerminalDesign, EntityId, HeatSourceKind, ModelAirLoop};
     let mut model = crate::examples::demo::model();

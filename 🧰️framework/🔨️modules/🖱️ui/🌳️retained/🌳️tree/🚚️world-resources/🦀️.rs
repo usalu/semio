@@ -99,7 +99,8 @@ pub struct WorldResourceTextCursor {
     generation: u64,
     revision: ui_contract::UiRevision,
     marker: UiNodeId,
-    page: WindowResourcePage,
+    page: Option<WindowResourcePage>,
+    content_surface: Option<UiNodeId>,
     stack: [TextFrame; UI_DOCUMENT_NODES],
     depth: usize,
     visited: usize,
@@ -124,13 +125,32 @@ impl WorldResourceTextCursor {
         if UI_DOCUMENT_NODES >= u8::MAX as usize || ui_contract::UI_FIXED_LIST_ITEMS + 1 >= u8::MAX as usize { return Err(WorldResourceScanFault::Extent); }
         let mut stack = [TextFrame::default(); UI_DOCUMENT_NODES];
         stack[0].id = marker;
-        let cursor = Self { source: document as *const UiDocumentTree as usize, generation: document.generation(), revision: document.revision(), marker, page, stack, depth: 1, visited: 0, awaiting: false };
+        let cursor = Self { source: document as *const UiDocumentTree as usize, generation: document.generation(), revision: document.revision(), marker, page: Some(page), content_surface: None, stack, depth: 1, visited: 0, awaiting: false };
         let progress = semio_framework_value::retained_clone::RetainedCloneProgress { copied_items: 1, copied_bytes: Self::birth_copy_bytes(), ..Default::default() };
         Ok(Some((cursor, progress)))
     }
 
-    /// 📄️ Identifies the selected page without reparsing it during subsequent turns.
-    pub fn page(&self) -> WindowResourcePage { self.page }
+    /// ⛽️ Maximum document probes needed to bind a content carrier to its surface.
+    pub const fn content_birth_work() -> u64 { (UI_DOCUMENT_NODES as u64) * 2 + ui_contract::UI_FIXED_LIST_ITEMS as u64 + 64 }
+
+    /// 🧊️ Binds packed content-carrier leaves to their exact World3d surface and document.
+    pub fn new_content(document: &UiDocumentTree, surface: UiNodeId, marker: UiNodeId, grant: semio_framework_value::retained_clone::RetainedCloneGrant) -> Result<Option<(Self, semio_framework_value::retained_clone::RetainedCloneProgress)>, WorldResourceScanFault> {
+        if grant.maximum_items < 1 || grant.maximum_depth < 1 || grant.maximum_copy_bytes < Self::birth_copy_bytes() { return Ok(None); }
+        if UI_DOCUMENT_NODES >= u8::MAX as usize || ui_contract::UI_FIXED_LIST_ITEMS + 1 >= u8::MAX as usize { return Err(WorldResourceScanFault::Extent); }
+        let owner = document.record(surface).ok_or(WorldResourceScanFault::Identity)?;
+        let root = document.record(marker).ok_or(WorldResourceScanFault::Identity)?;
+        if !matches!(&owner.component, ui_contract::Component::Surface(props) if props.kind == ui_contract::SurfaceKind::World3d) || !owner.children.iter().any(|id| *id == marker) || root.key.as_str() != ui_contract::window_resource::WINDOW_RESOURCE_CONTENT_BODY_KEY || !matches!(&root.component, ui_contract::Component::Container(_)) { return Err(WorldResourceScanFault::Identity); }
+        let mut stack = [TextFrame::default(); UI_DOCUMENT_NODES];
+        stack[0].id = marker;
+        let cursor = Self { source: document as *const UiDocumentTree as usize, generation: document.generation(), revision: document.revision(), marker, page: None, content_surface: Some(surface), stack, depth: 1, visited: 0, awaiting: false };
+        let progress = semio_framework_value::retained_clone::RetainedCloneProgress { copied_items: 1, copied_bytes: Self::birth_copy_bytes(), ..Default::default() };
+        Ok(Some((cursor, progress)))
+    }
+
+    /// 📄️ Identifies the selected page; a content-carrier cursor has no page marker.
+    pub fn page(&self) -> Option<WindowResourcePage> { self.page }
+    /// 🪪️ Returns the inspected World3d owner of a content carrier.
+    pub fn content_surface(&self) -> Option<UiNodeId> { self.content_surface }
     pub fn marker(&self) -> UiNodeId { self.marker }
 
     /// 🛡️ Checks whether a later turn still borrows the exact originating document.
@@ -159,7 +179,8 @@ impl WorldResourceTextCursor {
         if !frame.entered {
             if self.visited >= UI_DOCUMENT_NODES { return Err(WorldResourceScanFault::Tree); }
             if self.depth == 1 {
-                if WindowResourcePage::parse(record.key.as_str()) != Some(self.page) || !matches!(&record.component, ui_contract::Component::Container(_)) { return Err(WorldResourceScanFault::Marker); }
+                let matches = match self.page { Some(page) => WindowResourcePage::parse(record.key.as_str()) == Some(page), None => record.key.as_str() == ui_contract::window_resource::WINDOW_RESOURCE_CONTENT_BODY_KEY };
+                if !matches || !matches!(&record.component, ui_contract::Component::Container(_)) { return Err(WorldResourceScanFault::Marker); }
                 if record.children.is_empty() { return Ok(WorldResourceText::Pending); }
             }
             self.visited += 1; frame.entered = true;
@@ -342,6 +363,25 @@ mod tests {
         let foreign = make_document(vec![record(1,"section",ui_contract::Component::Surface(props),&[])]);
         let (mut wrong, _) = WorldManifestCursor::new(&foreign, 1, UiNodeId(1), "window", "section", lane, reference, grant).unwrap().unwrap();
         assert!(matches!(wrong.step(&foreign, 1, grant), Err(WorldResourceScanFault::Identity)));
+    }
+
+    #[test]
+    fn content_cursor_borrows_only_the_selected_world_surface() {
+        let scene = ui_scene::World3dScene::base("{}".into(), "[]".into(), "[]".into(), "{}".into());
+        let props = ui_scene::encode(ui_contract::SurfaceKind::World3d, &scene).unwrap();
+        let text: ui_contract::Component = serde_json::from_value(serde_json::json!({"type":"text","value":"one","dataAttributes":{"00":"two"}})).unwrap();
+        let doc = make_document(vec![record(1, "world", ui_contract::Component::Surface(props), &[2]), record(2, ui_contract::window_resource::WINDOW_RESOURCE_CONTENT_BODY_KEY, container(), &[3]), record(3, "leaf", text, &[])]);
+        let grant = semio_framework_value::retained_clone::RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: WorldResourceTextCursor::birth_copy_bytes().max(WorldResourceTextCursor::step_copy_bytes()), maximum_capacity_bytes: 0, maximum_release_bytes: 0, maximum_depth: 1 };
+        assert!(WorldResourceTextCursor::new_content(&doc, UiNodeId(3), UiNodeId(2), grant).is_err());
+        let (mut cursor, _) = WorldResourceTextCursor::new_content(&doc, UiNodeId(1), UiNodeId(2), grant).unwrap().unwrap();
+        let mut text = String::new();
+        for _ in 0..128 { match cursor.step(&doc, grant).unwrap() {
+            WorldResourceText::Chunk(chunk) => { text.push_str(chunk); cursor.commit_chunk(&doc, grant).unwrap().unwrap(); },
+            WorldResourceText::End => break,
+            _ => {}
+        } }
+        assert_eq!(text, "onetwo");
+        assert!(cursor.page().is_none());
     }
 
 }

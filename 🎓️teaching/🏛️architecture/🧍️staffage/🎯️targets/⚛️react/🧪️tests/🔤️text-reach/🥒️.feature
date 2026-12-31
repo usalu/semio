@@ -17,3 +17,7 @@ Feature: The window around a drawing takes in its texts as the page sets them
   Scenario: Nothing to measure with
     When there is no 2D canvas
     Then the extent of the scene is its paper
+
+  Scenario: A long caption wraps to the width of its drawing
+    Given a figure whose caption names a season and a place
+    Then the caption stands in lines no wider than the drawing with its dimension line, and the running time stays on the line of its title

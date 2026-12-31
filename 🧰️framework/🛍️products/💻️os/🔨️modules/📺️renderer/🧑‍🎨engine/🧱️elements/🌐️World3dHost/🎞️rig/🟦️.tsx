@@ -35,7 +35,7 @@ function RigPlayback({ keyBound, drawable, reading, hostRef, groupRef, locale }:
   const id = useId();
   const lane = reading.lane;
   const [store] = useState(createRigTransportStore);
-  const [limited, setLimited] = useState(false);
+  const [skinProblem, setSkinProblem] = useState<"skin" | "skin-limit" | null>(null);
   const previousLane = useRef<RigLane | null>(null);
   const refreshStage = useRef<(() => void) | null>(null);
   const needsStage = rigAwaitsStage(lane, drawable);
@@ -56,9 +56,9 @@ function RigPlayback({ keyBound, drawable, reading, hostRef, groupRef, locale }:
     let waiting = 0;
     let ticking = 0;
     let last = 0;
-    const publishLimit = (limited: boolean) => {
+    const publishLimit = (problem: "skin" | "skin-limit" | null) => {
       const revision = ++notice;
-      queueMicrotask(() => { if (revision === notice) setLimited(limited); });
+      queueMicrotask(() => { if (revision === notice) setSkinProblem(problem); });
     };
     const attach = () => {
       waiting = 0;
@@ -70,7 +70,7 @@ function RigPlayback({ keyBound, drawable, reading, hostRef, groupRef, locale }:
         return;
       }
       if (stage) {
-        publishLimit(false);
+        publishLimit(null);
         stage.release();
         stage = null;
       }
@@ -91,7 +91,7 @@ function RigPlayback({ keyBound, drawable, reading, hostRef, groupRef, locale }:
       last = performance.now();
       ticking = requestAnimationFrame(tick);
     };
-    publishLimit(false);
+    publishLimit(null);
     refreshStage.current = follow;
     const unsubscribe = store.subscribe(follow);
     follow();
@@ -131,9 +131,9 @@ function RigPlayback({ keyBound, drawable, reading, hostRef, groupRef, locale }:
   ) : null;
   if (!drawable) return null;
   return <>
-    {needsStage && limited ? (
+    {needsStage && skinProblem ? (
       <SharedBorderRow orientation="vertical" role="status" data-slot="rig-skin-limit" {...surfaceControlProps} className="pointer-events-auto z-30 min-h-0 shrink-0 bg-background text-sm text-foreground">
-        <p data-shared-border-cell="" className="m-0 px-single py-1 [overflow-wrap:anywhere]">{rigProblemMessage("skin-limit", locale)}</p>
+        <p data-shared-border-cell="" className="m-0 px-single py-1 [overflow-wrap:anywhere]">{rigProblemMessage(skinProblem, locale)}</p>
       </SharedBorderRow>
     ) : null}
     {lane.clips.length || lane.cameras.length ? <RigTransportBar id={id} store={store} clips={lane.clips} cameras={lane.cameras} locale={locale} /> : null}

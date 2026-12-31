@@ -18,36 +18,40 @@ type Entry = {
   total: number;
 };
 
-/** 🗃️ Shares replicated reads and bounds the unleased completed object URL cache. */
-export function byteFileSources(host: () => ByteFileSourceHost, limits: Readonly<{ maxBytes: number; maxEntries: number }> = { maxBytes: 64 * 1024 * 1024, maxEntries: 64 }) {
-  if (!Number.isSafeInteger(limits.maxBytes) || limits.maxBytes < 0 || !Number.isSafeInteger(limits.maxEntries) || limits.maxEntries < 0) throw new RangeError("invalid byte-file cache limits");
+/** 🗃️ Shares a replicated byte-file read until its last consumer releases it. Unleased object URLs are kept within the page cache budget. */
+export function byteFileSources(host: () => ByteFileSourceHost, limits: Readonly<{ maxBytes: number; maxEntries: number }> = { maxBytes: 256 * 1024 * 1024, maxEntries: 128 }) {
   const entries = new Map<string, Entry>();
   const owners = new Map<string, number>();
-  const listeners = new Set<(sourceUrl: string, objectUrl: string) => void>();
-  const idle = new Map<string, Entry>();
-  let idleBytes = 0;
-  const removeIdle = (url: string, entry: Entry) => {
-    if (idle.get(url) !== entry) return;
-    idle.delete(url);
-    idleBytes -= entry.total;
-  };
+  const listeners = new Set<(source: string, object: string) => void>();
+  let trimming = false;
   const trim = () => {
-    while (idle.size > limits.maxEntries || idleBytes > limits.maxBytes) {
-      const candidate = idle.entries().next().value;
-      if (!candidate) break;
-      const [url, entry] = candidate;
-      removeIdle(url, entry);
-      if (entries.get(url) !== entry || owners.has(url) || entry.url === undefined) continue;
-      entries.delete(url);
-      worldMeshProgressEvents.update();
-      for (const listener of [...listeners]) { try { listener(url, entry.url); } catch {} }
-      URL.revokeObjectURL(entry.url);
-    }
+    if (trimming) return;
+    trimming = true;
+    try {
+      for (;;) {
+        let count = 0, bytes = 0;
+        let candidate: [string, Entry] | undefined;
+        for (const [source, entry] of entries) {
+          if (entry.url === undefined) continue;
+          count++;
+          bytes += entry.total;
+          if (!candidate && !owners.has(source)) candidate = [source, entry];
+        }
+        if ((count <= limits.maxEntries && bytes <= limits.maxBytes) || !candidate) return;
+        const [source, entry] = candidate;
+        entries.delete(source);
+        const object = entry.url!;
+        URL.revokeObjectURL(object);
+        for (const listener of listeners) listener(source, object);
+        worldMeshProgressEvents.update();
+      }
+    } finally { trimming = false; }
   };
+  const touch = (url: string, entry: Entry) => { entries.delete(url); entries.set(url, entry); };
   const retain = (url: string) => {
     owners.set(url, (owners.get(url) ?? 0) + 1);
-    const entry = entries.get(url);
-    if (entry) removeIdle(url, entry);
+    const known = entries.get(url);
+    if (known) touch(url, known);
     let active = true;
     return () => {
       if (!active) return;
@@ -60,13 +64,9 @@ export function byteFileSources(host: () => ByteFileSourceHost, limits: Readonly
       owners.delete(url);
       const entry = entries.get(url);
       if (!entry) return;
+      if (entry.url) { queueMicrotask(trim); return; }
       queueMicrotask(() => {
-        if (owners.has(url) || entries.get(url) !== entry) return;
-        if (entry.url !== undefined) {
-          if (!idle.has(url)) { idle.set(url, entry); idleBytes += entry.total; }
-          trim();
-          return;
-        }
+        if (owners.has(url) || entries.get(url) !== entry || entry.url) return;
         entries.delete(url);
         worldMeshProgressEvents.update();
         if (!entry.settled) entry.controller.abort();
@@ -75,7 +75,7 @@ export function byteFileSources(host: () => ByteFileSourceHost, limits: Readonly
   };
   const open = (url: string): Entry => {
     const known = entries.get(url);
-    if (known) return known;
+    if (known) { touch(url, known); return known; }
     const file = parseByteFileUrl(url);
     if (file === null) throw new Error(`not a byte file URL: ${url}`);
     const controller = new AbortController();
@@ -110,34 +110,32 @@ export function byteFileSources(host: () => ByteFileSourceHost, limits: Readonly
   };
   return {
     retain,
-    onEvicted(listener: (sourceUrl: string, objectUrl: string) => void): () => void {
+    onEvicted(listener: (source: string, object: string) => void): () => void {
       listeners.add(listener);
       return () => { listeners.delete(listener); };
     },
     async load(url: string, signal?: AbortSignal): Promise<string> {
       signal?.throwIfAborted();
       const release = retain(url);
-      let abort: (() => void) | undefined;
       try {
         const entry = open(url);
         if (signal) {
+          let abortListener: () => void = () => {};
           await new Promise<void>((resolve, reject) => {
-            abort = () => reject(signal.reason);
-            signal.addEventListener("abort", abort, { once: true });
-            if (signal.aborted) abort();
+            abortListener = () => reject(signal.reason);
+            signal.addEventListener("abort", abortListener, { once: true });
+            if (signal.aborted) abortListener();
             entry.pending.then(resolve, reject);
-          });
+          }).finally(() => signal.removeEventListener("abort", abortListener));
         } else await entry.pending;
-        signal?.throwIfAborted();
         if (entry.url !== undefined) return entry.url;
         throw entry.error;
       } finally {
-        if (abort) signal?.removeEventListener("abort", abort);
-        release();
+        queueMicrotask(release);
       }
     },
     suspend(url: string): string {
-      if (!owners.has(url)) throw new Error("byte-file source requires a lease");
+      if (!owners.has(url)) throw new Error("a byte file suspension requires a lease");
       const entry = open(url);
       if (entry.url !== undefined) return entry.url;
       if (!entry.settled) throw entry.pending;

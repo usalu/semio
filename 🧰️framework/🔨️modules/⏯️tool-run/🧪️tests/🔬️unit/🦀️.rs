@@ -78,6 +78,7 @@ fn event(value: &Value) -> ToolRunEvent {
         "jobFault" => ToolRunEvent::JobFault { run: run(), generation: generation() },
         "settingsChanged" => ToolRunEvent::SettingsChanged { run: run() },
         "baseChanged" => ToolRunEvent::BaseChanged { run: run() },
+        "childInputsChanged" => ToolRunEvent::ChildInputsChanged { run: run(), generation: generation() },
         "finalize" => ToolRunEvent::Finalize { run: run(), generation: generation() },
         "publicationComplete" => ToolRunEvent::PublicationComplete { run: run(), generation: generation() },
         "revalidationConflicts" => ToolRunEvent::RevalidationConflicts { run: run(), generation: generation() },
@@ -102,6 +103,7 @@ fn matrix_event(key: ToolRunEventKey, run: u64, generation: u32) -> ToolRunEvent
         K::JobFault => ToolRunEvent::JobFault { run, generation },
         K::SettingsChanged => ToolRunEvent::SettingsChanged { run },
         K::BaseChanged => ToolRunEvent::BaseChanged { run },
+        K::ChildInputsChanged => ToolRunEvent::ChildInputsChanged { run, generation },
         K::Finalize => ToolRunEvent::Finalize { run, generation },
         K::PublicationComplete => ToolRunEvent::PublicationComplete { run, generation },
         K::RevalidationConflicts => ToolRunEvent::RevalidationConflicts { run, generation },
@@ -441,7 +443,7 @@ fn definition_round_trips_through_serde_and_value_and_validates() {
     assert_eq!(ToolRunDefinition::from_value(member.to_value()).expect("member value round trip"), member);
     assert!(serde_json::to_value(&definition).expect("serializes").get("member").is_none(), "a document-target run carries no member on the wire");
     assert_eq!(ToolRunDefinition { member: Some(String::new()), ..member.clone() }.validate(), Err(ToolRunDefinitionError::EmptyMember));
-    assert_eq!(ToolRunDefinition { mutating: false, ..member }.validate(), Err(ToolRunDefinitionError::ReadOnlyMember));
+    assert_eq!(ToolRunDefinition { mutating: false, finalization: Default::default(), surface: Default::default(), ..member }.validate(), Err(ToolRunDefinitionError::ReadOnlyMember));
     let mut invalid = definition;
     invalid.stages.clear();
     assert_eq!(invalid.validate(), Err(ToolRunDefinitionError::NoStages));

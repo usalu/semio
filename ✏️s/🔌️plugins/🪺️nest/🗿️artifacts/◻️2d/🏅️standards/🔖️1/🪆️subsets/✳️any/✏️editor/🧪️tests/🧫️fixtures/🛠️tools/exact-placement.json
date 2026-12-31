@@ -1,0 +1,9 @@
+{
+  "part": "a",
+  "partQuantity": 300,
+  "copyNumber": 250,
+  "copyIndex": 249,
+  "stock": "board",
+  "point": [70, 30],
+  "invalidCopyNumber": 301
+}

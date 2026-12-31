@@ -36,3 +36,15 @@ test("a fabricated held Flow task source is never authority",async()=>{
 test("site Original admits only a bounded Flow prerequisite reference",()=>{const validate=new Ajv({strict:false}).compile(callerSchema.properties.flowPrerequisite);for(const row of referenceCases)expect(validate(row.value)).toBe(row.expected);});
 
 test("scheduler forwards only one direct Flow outcome",()=>{const db=new Database(":memory:"),count=db.query("select count(*) as n from json_each(?1) where json_extract(value,'$.task') = ?2");try{for(const row of dependencyCases){const entries=row.tasks.map((task,index)=>({task,outcome:{index}})),matches=(count.get(JSON.stringify(entries),"semio-framework-os-flow-browser-package:wasm:release") as {n:number}).n;if(matches>1)expect(()=>flowPrerequisiteOutcomeV1(entries)).toThrow();else expect(flowPrerequisiteOutcomeV1(entries)).toBe(matches?entries.find(x=>x.task==="semio-framework-os-flow-browser-package:wasm:release")!.outcome:undefined);}}finally{db.close()}});
+
+test("Flow outcome accepts mixed scheduler rows without weakening identity",()=>{
+ const flow="semio-framework-os-flow-browser-package:wasm:release",db=new Database(":memory:"),oracle=db.query("select json_extract(value,'$.outcome.token') as token from json_each(?1) where json_extract(value,'$.task')=?2");
+ try{
+  const rows:ReadonlyArray<{task:string;outcome?:{token:string};staticOutcome?:{token:string}}>=[{task:"static:build:release",staticOutcome:{token:"static"}},{task:flow,outcome:{token:"flow"}}];
+  const expected=oracle.get(JSON.stringify(rows),flow) as {token:string};
+  expect(flowPrerequisiteOutcomeV1(rows)?.token).toBe(expected.token);
+  expect(flowPrerequisiteOutcomeV1([{task:"static:build:release"}])).toBeUndefined();
+  expect(flowPrerequisiteOutcomeV1([{task:flow}])).toBeUndefined();
+  expect(()=>flowPrerequisiteOutcomeV1([...rows,{task:flow}])).toThrow("Exactly one direct Flow prerequisite outcome required");
+ }finally{db.close();}
+});

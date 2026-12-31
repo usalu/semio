@@ -1,0 +1,39 @@
+{
+  "cases": [
+    {
+      "captured": 7,
+      "current": 7,
+      "restarting": false,
+      "visible": true
+    },
+    {
+      "captured": 7,
+      "current": 8,
+      "restarting": false,
+      "visible": false
+    },
+    {
+      "captured": 7,
+      "current": 7,
+      "restarting": true,
+      "visible": false
+    },
+    {
+      "captured": null,
+      "current": 8,
+      "restarting": false,
+      "visible": true
+    },
+    {
+      "captured": null,
+      "current": 8,
+      "restarting": true,
+      "visible": false
+    }
+  ],
+  "projections": [
+    "window_engagements",
+    "window_measures",
+    "tool_measures"
+  ]
+}

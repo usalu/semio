@@ -1,0 +1,84 @@
+{
+  "sourceSha256": "c3c5b0e6f4d659cef6efe7725ff6023d22126e3c471601804b7462f166624161",
+  "capFace": 115,
+  "edges": [
+    {
+      "face": 131,
+      "surface": 122,
+      "edge": 65,
+      "curve": 64,
+      "controls": [
+        129,
+        130
+      ],
+      "points": [
+        63,
+        62
+      ],
+      "orientedEdge": 117,
+      "vertexPoints": [
+        39,
+        45
+      ]
+    },
+    {
+      "face": 147,
+      "surface": 138,
+      "edge": 77,
+      "curve": 76,
+      "controls": [
+        145,
+        146
+      ],
+      "points": [
+        75,
+        74
+      ],
+      "orientedEdge": 134,
+      "vertexPoints": [
+        45,
+        43
+      ]
+    },
+    {
+      "face": 163,
+      "surface": 154,
+      "edge": 73,
+      "curve": 72,
+      "controls": [
+        161,
+        162
+      ],
+      "points": [
+        71,
+        70
+      ],
+      "orientedEdge": 150,
+      "vertexPoints": [
+        43,
+        41
+      ]
+    },
+    {
+      "face": 179,
+      "surface": 170,
+      "edge": 69,
+      "curve": 68,
+      "controls": [
+        177,
+        178
+      ],
+      "points": [
+        67,
+        66
+      ],
+      "orientedEdge": 166,
+      "vertexPoints": [
+        41,
+        39
+      ]
+    }
+  ],
+  "capDirection": 1,
+  "sideDirection": -1
+}

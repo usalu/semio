@@ -1,0 +1,77 @@
+{
+ "viewBox": [
+  0,
+  0,
+  8,
+  8
+ ],
+ "segments": [
+  {
+   "kind": "move",
+   "to": [
+    0,
+    0
+   ]
+  },
+  {
+   "kind": "line",
+   "to": [
+    8,
+    0
+   ]
+  },
+  {
+   "kind": "line",
+   "to": [
+    8,
+    8
+   ]
+  },
+  {
+   "kind": "line",
+   "to": [
+    0,
+    8
+   ]
+  },
+  {
+   "kind": "close"
+  }
+ ],
+ "cases": [
+  {
+   "name": "zero opacity",
+   "visible": true,
+   "opacity": 0,
+   "expected": [
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "hidden",
+   "visible": false,
+   "opacity": 1,
+   "expected": [
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "inactive followed by visible",
+   "visible": false,
+   "opacity": 1,
+   "extraVisible": true,
+   "expected": [
+    255,
+    255,
+    255,
+    255
+   ]
+  }
+ ]
+}

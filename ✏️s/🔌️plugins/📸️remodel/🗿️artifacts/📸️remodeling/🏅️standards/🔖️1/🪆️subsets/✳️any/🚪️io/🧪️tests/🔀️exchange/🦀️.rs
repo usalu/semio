@@ -85,7 +85,7 @@ fn oracle_triangles(id: &str, bytes: &[u8]) -> Option<Vec<Triangle>> {
             let mut triangles = Vec::new();
             for primitive in gltf.meshes().flat_map(|mesh| mesh.primitives()) {
                 let reader = primitive.reader(|_| Some(&blob[..]));
-                let positions: Vec<f32> = reader.read_positions().expect("positions").flatten().collect();
+                let positions: Vec<f32> = reader.read_positions().expect("positions").flat_map(|[x, y, z]| [x, -z, y]).collect();
                 let indices: Vec<u32> = reader.read_indices().map_or_else(|| (0..positions.len() as u32 / 3).collect(), |indices| indices.into_u32().collect());
                 triangles.extend(triangles_of(&positions, &indices));
             }
@@ -160,6 +160,27 @@ fn every_surface_format_is_read_by_its_oracle_and_imports_through_mutations() {
         assert_eq!(imported.kind, ImportedKind::Surface, "{id}");
         let document = applied(default_remodeling_scene(), &import_mutations(&default_remodeling_scene(), &imported));
         assert_eq!(scene_triangles(&document), expected, "{id}: document after import");
+    }
+}
+
+#[test]
+fn glb_is_y_up_in_the_file_and_z_up_in_the_world() {
+    let axes = &fixture()["axes"];
+    let (world, file_positions) = (floats(&axes["world"]), floats(&axes["gltf"]));
+    let mut scene = default_remodeling_scene();
+    seed_remodeling_mesh(&mut scene, &MeshData { positions: world.clone(), indices: vec![0, 1, 2], ..MeshData::default() }).expect("triangle");
+    let file = export_file(&scene, "glb").expect("glb export");
+    let gltf = gltf::Gltf::from_slice(&file.bytes).expect("gltf reads the export");
+    let blob = gltf.blob.clone().expect("glb carries its buffer");
+    let primitive = gltf.meshes().flat_map(|mesh| mesh.primitives()).next().expect("primitive");
+    let read: Vec<f32> = primitive.reader(|_| Some(&blob[..])).read_positions().expect("positions").flatten().collect();
+    assert_eq!(read, file_positions);
+    let imported = import_file(&file.name, &file.bytes).expect("glb import");
+    assert_eq!(scene_mesh_data(&imported.scene).expect("surface").positions, world);
+    for id in ["obj", "ply"] {
+        let file = export_file(&scene, id).expect("export");
+        let imported = import_file(&file.name, &file.bytes).expect("import");
+        assert_eq!(scene_triangles(&imported.scene), scene_triangles(&scene), "{id}");
     }
 }
 

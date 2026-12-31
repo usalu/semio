@@ -20,3 +20,9 @@ Import time of one photo with two small ones: 4.6 MB 9.7 s → 1.6 s, 11 MB 21.1
 ## Not done
 - `fault-notices.test.ts` runs only against live's newer module; the new rule has its own test file (3 of 3).
 - Frames preview limit: a stored picture of almost exactly 1 MiB exceeds `max_items` 4097 of a surface; new photos stay below it, the limit itself is unchanged.
+
+## Current staging procedure, December 27
+
+`🐍️site-publish.py` now stages the build in a plain candidate directory under the ticket generated folder. The Pages checkout is updated only by `📜️install-remodel-pages.ts` after exact asset and browser verification. Use `🐍️release-build-1226.sh` and `🐍️release-verify-1226.sh` to produce the audited build and its verification marker. Eight staging tests passed, including the seven-case filesystem scope fixture and refusal to change an existing repository page. The independent `pathe` path oracle agreed with all seven fixture cases. The new refusal test reproduced a direct write before the fix.
+
+The static-site build now invokes the pinned Vite project with `repo tools exec --cwd=… bun`, using the normal registered tool reservation. A read-only release configuration probe loaded the retained Remodel configuration, returned the physical retained renderer as its root, and selected `semio-production-browser-artifacts`. The registered CLI also reported Vite 7.3.7 from that directory. The private launcher bootstrap for the older renderer refused its foreign dependency namespace and was not used. No full new Vite bundle has run yet. [Configuration proof](🗑️generated/release-1226/retained-pages-registered-vite-proof.log).

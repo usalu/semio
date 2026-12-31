@@ -1,0 +1,33 @@
+{
+  "width": 2,
+  "height": 1,
+  "rgba": [
+    255,
+    0,
+    0,
+    255,
+    0,
+    0,
+    255,
+    128
+  ],
+  "encodedBytes": 77,
+  "cancelTurns": [
+    0,
+    1,
+    16,
+    80
+  ],
+  "batch": {
+    "width": 513,
+    "height": 3,
+    "patternMultiplier": 37,
+    "encodedBytes": 6232,
+    "bodies": [
+      1,
+      32,
+      256
+    ],
+    "maximumActions": 256
+  }
+}

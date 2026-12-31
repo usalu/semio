@@ -14,7 +14,7 @@ pub fn definition() -> ModeDefinition {
         id: NEST_3D_EDIT_MODE_ID.into(),
         label: LocalizedLabel::native("Edit", "Bearbeiten"),
         icon_id: "pencil".into(),
-        tools: [nest::TOOL_ID, transform::TOOL_ID, measure::TOOL_ID].map(Into::into).to_vec(),
+        tools: [nest::TOOL_ID, nest::FILL_TOOL_ID, transform::TOOL_ID, measure::TOOL_ID].map(Into::into).to_vec(),
         layout_id: None,
         commands: Vec::new(),
     }

@@ -6,6 +6,9 @@ type Nest2dSnapshot {
   stock: [Nest2dStock!]!
   rules: Nest2dRules!
   placements: [Nest2dPlacement!]!
+  waitingReservations: [Nest2dInstanceKey!]!
+  linearResult: Nest2dStoredLinearResult
+  linearStage: Nest2dLinearResultStage
 }
 
 """One part to nest."""
@@ -132,6 +135,20 @@ type Nest2dMargin {
 }
 
 """The nesting rules."""
+type Nest2dLinearElement {
+  partId: String!
+  copy: Int!
+  start: [Float!]!
+  end: [Float!]!
+  pinnedDistance: Float
+}
+
+type Nest2dLinearSnapshot {
+  curve: [[Float!]!]!
+  elements: [Nest2dLinearElement!]!
+  gap: Float!
+}
+
 type Nest2dRules {
   spacing: Float!
   kerf: Float!
@@ -141,6 +158,9 @@ type Nest2dRules {
   guillotine: Boolean!
   startCorner: Nest2dCorner!
   workLimit: String
+  searchLanes: Int
+  curveTolerance: Float
+  linear: Nest2dLinearSnapshot
   seed: String!
 }
 
@@ -182,4 +202,33 @@ type Nest2dPose {
 type Nest2dInstanceKey {
   partId: String!
   copy: Int!
+}
+
+"""A rigid placement along the linear target."""
+type Nest2dLinearPlacement {
+  instance: Nest2dInstanceKey!
+  distance: Float!
+  translation: [Float!]!
+  angle: Float!
+}
+
+type Nest2dLinearResult {
+  placements: [Nest2dLinearPlacement!]!
+  unplaced: [Nest2dInstanceKey!]!
+}
+
+"""An accepted linear layout bound to its authored plan."""
+type Nest2dStoredLinearResult {
+  runId: String!
+  source: String!
+  result: Nest2dLinearResult!
+}
+
+"""A linear layout assembled before acceptance."""
+type Nest2dLinearResultStage {
+  runId: String!
+  source: String!
+  placementTotal: Int!
+  unplacedTotal: Int!
+  result: Nest2dLinearResult!
 }

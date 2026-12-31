@@ -1,0 +1,48 @@
+[
+  {
+    "id": "different bytes then original",
+    "images": [
+      {
+        "mime": "image/png",
+        "base64": "AQID"
+      },
+      {
+        "mime": "image/png",
+        "base64": "BAUG"
+      },
+      {
+        "mime": "image/png",
+        "base64": "AQID"
+      }
+    ],
+    "resolved": false
+  },
+  {
+    "id": "different mime",
+    "images": [
+      {
+        "mime": "image/png",
+        "base64": "AQID"
+      },
+      {
+        "mime": "image/jpeg",
+        "base64": "AQID"
+      }
+    ],
+    "resolved": false
+  },
+  {
+    "id": "identical duplicates",
+    "images": [
+      {
+        "mime": "image/png",
+        "base64": "AQID"
+      },
+      {
+        "mime": "image/png",
+        "base64": "AQID"
+      }
+    ],
+    "resolved": true
+  }
+]

@@ -127,3 +127,18 @@ async fn registered_editor_natural_bytes_stay_untaken_while_unfunded_and_settle_
 
     }.await;let fuel=cx.fuel_remaining();drop(original_context);original_caller.retire(fuel).expect("original caller paid terminal retirement");result
 }
+
+#[test]
+fn surface_wrappers_preserve_authored_child_dependencies() {
+    type Editor = EditorApp<SurfaceEditorFixture>;
+    assert!(<Editor as ArtifactApp>::command_reads_child_content("child-dependent"));
+    assert!(!<Editor as ArtifactApp>::command_reads_child_content("independent"));
+    let snapshot = SurfaceSnapshot::default();
+    assert_eq!(<Editor as ArtifactApp>::tool_run_child_input_key("child-dependent", &snapshot), Some([snapshot.count as u8; 32]));
+    assert_eq!(<Editor as ArtifactApp>::tool_run_child_input_key("independent", &snapshot), None);
+    type Viewer = ViewerApp<SurfaceViewerFixture>;
+    assert!(<Viewer as ArtifactApp>::command_reads_child_content("child-dependent"));
+    assert!(!<Viewer as ArtifactApp>::command_reads_child_content("independent"));
+    assert_eq!(<Viewer as ArtifactApp>::tool_run_child_input_key("child-dependent", &snapshot), Some([snapshot.count as u8; 32]));
+    assert_eq!(<Viewer as ArtifactApp>::tool_run_child_input_key("independent", &snapshot), None);
+}

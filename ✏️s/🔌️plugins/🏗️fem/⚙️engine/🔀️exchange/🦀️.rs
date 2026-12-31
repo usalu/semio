@@ -340,7 +340,7 @@ fn xlsx_tables(bytes: &[u8]) -> Result<Vec<Table>, Notice> {
                 let text = |value: &XlsxCellValue| match value {
                     XlsxCellValue::Number(number) => number.to_string(),
                     XlsxCellValue::SharedString(index) => workbook.shared_strings.get(*index).cloned().unwrap_or_default(),
-                    XlsxCellValue::InlineString(text) | XlsxCellValue::Error(text) => text.clone(),
+                    XlsxCellValue::InlineString(text) | XlsxCellValue::IsoDate(text) | XlsxCellValue::Error(text) => text.clone(),
                     XlsxCellValue::Boolean(flag) => flag.to_string(),
                     XlsxCellValue::Formula { .. } | XlsxCellValue::Empty => String::new(),
                 };
@@ -502,3 +502,7 @@ pub fn notify_effect(notices: &[Notice], german: bool) -> Option<Effect> {
     let message = notices.iter().map(|notice| if german { notice.text.de.as_str() } else { notice.text.en.as_str() }).collect::<Vec<_>>().join(" ");
     (!message.is_empty()).then_some(Effect::Notify { message })
 }
+
+#[cfg(test)]
+#[path = "🧪️tests/🦀️.rs"]
+mod tests;

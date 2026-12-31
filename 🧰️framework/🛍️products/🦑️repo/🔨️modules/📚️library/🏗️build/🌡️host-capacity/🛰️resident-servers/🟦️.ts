@@ -44,7 +44,7 @@ export function residentRootReservationV1(args:readonly string[],policy:HostCapa
  const prior=residentRootPriorMegabytesV1(args,policy,rows);
  if(prior===undefined)return undefined;
  const measured=measuredHostPeakV1(policy,store,residentRootLineageV1(args),nowMs);
- return measured===undefined?prior:Math.min(policy.estimates.maximumPhaseMegabytes,Math.max(prior,policy.estimates.minimumMegabytes,stepUpV1(measured,rows.learning.stepMegabytes)));
+ return measured===undefined?prior:Math.min(policy.estimates.maximumPhaseMegabytes??Infinity,Math.max(prior,policy.estimates.minimumMegabytes,stepUpV1(measured,rows.learning.stepMegabytes)));
 }
 
 /** 📏️ Records completed post-admission tree peaks separately from the historical root class. */

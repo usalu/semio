@@ -20,7 +20,7 @@ import {
   type WireTurnResult,
   type WireVariant
 } from "../🪝️wire-codec/🟦️.ts";
-import { consumeTypedOperationEffects, typedOperationAcknowledgements, TypedOperationCall } from "../📬️typed-result/🟦️.ts";
+import { publishAcknowledgedImportTerminalsV1, consumeTypedOperationEffects, typedOperationAcknowledgements, TypedOperationCall } from "../📬️typed-result/🟦️.ts";
 import { DEFAULT_SHARD_BUDGET } from "../🛰️runtime-singletons/🟦️.ts";
 import { commandIngressQueuedV1, drainIngressBoundaryRunsV1, submitPluginTurn } from "../🧵️turn-dispatch/🟦️.ts";
 import { retainTurnPresence } from "../🖼️surface-refresh/🟦️.ts";
@@ -426,6 +426,8 @@ function pluginTurnStalledError(actorId: string, results: readonly WireTurnResul
  * outcomes of a publication-free streak. */
 export async function settlePluginTurn(actorId: string, initial: WireTurnResult, lane: Lane, requiredSurfaceIds?: ReadonlySet<string>, acceptPatches?: (result: WireTurnResult) => readonly ShardEventEnvelope[] | PluginPatchAcceptance | Promise<readonly ShardEventEnvelope[] | PluginPatchAcceptance>, drainOperations = false, activation?: ShardActorActivationLease, call?: TypedOperationCall, requestedSurfaceIds?: ReadonlySet<string>, report?: (outcome: SettleOutcomeV1) => void, cancellation?: Readonly<{signal:AbortSignal;events:readonly ShardEventEnvelope[]}>, handoffEffects?: (effects: WireTurnResult["effects"]) => WireTurnResult["effects"]): Promise<WireTurnResult> {
   const results: WireTurnResult[] = [initial];
+  const observed: WireTurnResult[] = [];
+  const sentAcknowledgements: ShardEventEnvelope[] = [];
   let cancellationSent=false;
   const cancelled=()=>cancellation?.signal.aborted===true;
   const cancellationPending=()=>cancelled()&&!cancellationSent;
@@ -436,12 +438,14 @@ export async function settlePluginTurn(actorId: string, initial: WireTurnResult,
     activation?.assertActive();
     retainTurnPresence(result);
     await call?.accept(result.effects);
+    observed.push(result);
     results[results.lastIndexOf(result)] = handOff(result);
     const accepted = await acceptPatches?.(result) ?? [];
     if (!isPluginPatchAcceptance(accepted)) return [...accepted, ...typedOperationAcknowledgements(result)];
     for (const turn of accepted.turns) {
       if (turn.deferredEvents !== undefined) deferredEvents = turn.deferredEvents;
       await call?.accept(turn.effects);
+      observed.push(turn);
       results.push(handOff(turn));
     }
     return [...accepted.acknowledgements, ...typedOperationAcknowledgements(result), ...accepted.turns.flatMap(typedOperationAcknowledgements)];
@@ -464,7 +468,9 @@ export async function settlePluginTurn(actorId: string, initial: WireTurnResult,
     const deferredBefore = deferredEvents;
     const cancellationEvents=cancellationPending()?cancellation!.events:[];
     cancellationSent||=cancelled();
-    const continued = await submitPluginTurn(actorId, [...acknowledgements,...cancellationEvents], lane, undefined, undefined, activation);
+    const sent = acknowledgements;
+    const continued = await submitPluginTurn(actorId, [...sent,...cancellationEvents], lane, undefined, undefined, activation);
+    sentAcknowledgements.push(...sent);
     results.push(continued);
     acknowledgements = await hopTrace.timeAsync("turn.accept", { actorId, patches: continued.uiPatches.length }, () => acknowledge(continued));
     const closeDecide = hopTrace.open("turn.decide", { actorId, results: results.length });
@@ -496,6 +502,7 @@ export async function settlePluginTurn(actorId: string, initial: WireTurnResult,
   }
   activation?.assertActive();
   if(cancelled())throw cancellation!.signal.reason??new Error("staging.cancelled");
+  if (!deferredPending()) publishAcknowledgedImportTerminalsV1(observed, sentAcknowledgements);
   report?.({
     stop: quiesced ? "quiesced" : sliced ? "sliced" : hasWork() ? "ceiling" : "idle",
     continuations,
@@ -522,6 +529,7 @@ export async function settleAcknowledgedPluginTurns(actorId: string, results: re
     deferredEvents: results.at(-1)?.deferredEvents,
   };
   const continued = await settlePluginTurn(actorId, initial, "Interactive", new Set(), (turn) => turn === initial ? acknowledgements : acceptPatches?.(turn) ?? [], false, activation, call);
+  publishAcknowledgedImportTerminalsV1(results, acknowledgements);
   return {
     ...continued,
     uiPatches: [...results.flatMap((turn) => turn.uiPatches), ...continued.uiPatches],

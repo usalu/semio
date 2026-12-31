@@ -4,9 +4,13 @@ import type {PathSegment} from "@semio-tech/framework/2d";
 import Ajv from "ajv";
 import sharp from "sharp";
 import {DOMParser} from "@xmldom/xmldom";
+import {RasterSceneJob} from "../../../../../../../../../🧬️schema/🎬️scene/📷️raster/🟦️.ts";
+import {resolvedSceneInput} from "../../../../../../../../../🧬️schema/🎬️scene/📋️prepare/🟦️.ts";
+import {stock} from "../../../../../../../../../🧬️schema/🎬️scene/🎨️paint/🧪️tests/🎟️funding/🟦️.ts";
 import {SvgWriteJob,type SvgWriteLimits} from "../🟦️.ts";
 import {sampleFill,samplePattern} from "../../../../../../../../../🧬️schema/🎨️fill/🎨️sampling/🟦️.ts";
 import rows from "./🧫️fixtures/🔣️.json";
+import inactiveMatte from "./🧫️fixtures/inactive-matte.json";
 import schema from "../🧬️schema/🔣️.json";
 import documents from "../../../../../../../../../🧪️tests/🧫️fixtures/🎬️scene/📋️prepare/🔣️.json";
 import styles from "../../../../../../../../../✏️editor/🎮️commands/📤️export-document/🧪️tests/🧫️fixtures/🎨️styles/🔣️.json";
@@ -68,4 +72,11 @@ test("an object blur and a drop shadow together both show in the independent ren
  for(let at=0;at<pixels.length;at++)expect(Math.abs(pixels[at]!-expected[at]!)).toBeLessThanOrEqual(3);
  for(const x of [3,21]){const green=pixels[(8*40+x)*3+1]!;expect(green).toBeGreaterThan(20);expect(green).toBeLessThan(235);}
  close(job,w);conserved(w);
+});
+
+test("SVG inactive mattes preserve empty coverage",async()=>{
+ const group={id:"g",opacity:1,blendMode:"normal"},mask={id:"g#mask",opacity:1,blendMode:"maskAlpha"};
+ const node=(id:string,groups:object[],opacity:number,visible:boolean)=>({id,sourcePath:[0],lockedAncestors:0,groups,transform:[1,0,0,1,0,0],visible,opacity,blendMode:"normal",content:{kind:"path",segments:inactiveMatte.segments,fillRule:"nonzero",fill:{kind:"solid",color:[1,1,1,1]},stroke:null}});
+ for(const row of inactiveMatte.cases){const plan={assets:[],nodes:[node("content",[group],1,true),node("matte",[group,mask],row.opacity,row.visible),...("extraVisible" in row&&row.extraVisible?[node("matte2",[group,mask],1,true)]:[])]} as unknown as ScenePlanRead,w=bank(),job=new SvgWriteJob(plan,{viewBox:inactiveMatte.viewBox as [number,number,number,number],maxOutputBytes:65536,maxWork:1e9});
+  const svg=finish(job,4096,w),pixels=await sharp(svg).ensureAlpha().raw().toBuffer(),raster=new RasterSceneJob(resolvedSceneInput(plan,{width:8,height:8,origin:[0,0],tolerance:.05,maxPixels:1000,maxSourceBytes:1000}));let done=false;while(!done)done=raster.advance(4096,stock(4096)).done;expect([...pixels]).toEqual([...raster.result().pixels]);expect([...pixels.subarray(0,4)]).toEqual(row.expected);const doc=new DOMParser().parseFromString(svg.toString(),"image/svg+xml");expect(doc.getElementsByTagName("clipPath").length).toBe(1);close(job,w);conserved(w);}
 });

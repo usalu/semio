@@ -46,7 +46,7 @@ export function useApplyNamedLayoutState({ canGoForward, goForward, uiKeybinding
     [],
     { overrides: uiKeybindingOverrides },
   );
-  const appFind = declaredAppFindV1(session?.app);
+  const appFind = declaredAppFindV1(core.focusedApp ?? session?.app);
   useActionHotkey(
     "ui.find.toggle",
     useCallback(() => dispatch({ type: "SET_FIND_OPEN", value: (open) => !open }), []),
@@ -55,9 +55,10 @@ export function useApplyNamedLayoutState({ canGoForward, goForward, uiKeybinding
     { overrides: shellOverridesForAppV1(uiKeybindingOverrides, appFind !== null) },
   );
   useEffect(() => {
-    if (!appFind || !("panelTabId" in appFind)) return;
-    return installAppFindEscapeV1(document, appFind);
-  }, [appFind && "panelTabId" in appFind ? appFind.panelTabId : null, appFind && "fieldKey" in appFind ? appFind.fieldKey : null]);
+    const root = core.scope.rootRef.current;
+    if (!root || !appFind || !("panelTabId" in appFind)) return;
+    return installAppFindEscapeV1(root, appFind);
+  }, [core.scope.rootRef, appFind && "panelTabId" in appFind ? appFind.panelTabId : null, appFind && "fieldKey" in appFind ? appFind.fieldKey : null]);
 
   const modeRefreshSequence = useRef(0);
   const applyNamedLayout = useCallback(

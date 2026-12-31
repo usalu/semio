@@ -1,0 +1,300 @@
+{
+  "schema": "remodel.provisional-uniform-sampling.v1",
+  "law": "Order-preserving evenly spaced index selection includes both endpoints when two or more are retained.",
+  "cases": [
+    {
+      "kind": "points",
+      "inputCount": 0,
+      "outputCount": 0,
+      "probes": []
+    },
+    {
+      "kind": "points",
+      "inputCount": 1,
+      "outputCount": 1,
+      "probes": [
+        {
+          "output": 0,
+          "input": 0
+        }
+      ]
+    },
+    {
+      "kind": "points",
+      "inputCount": 2,
+      "outputCount": 2,
+      "probes": [
+        {
+          "output": 0,
+          "input": 0
+        },
+        {
+          "output": 1,
+          "input": 1
+        }
+      ]
+    },
+    {
+      "kind": "points",
+      "inputCount": 4095,
+      "outputCount": 4095,
+      "probes": [
+        {
+          "output": 0,
+          "input": 0
+        },
+        {
+          "output": 1,
+          "input": 1
+        },
+        {
+          "output": 2047,
+          "input": 2047
+        },
+        {
+          "output": 4094,
+          "input": 4094
+        }
+      ]
+    },
+    {
+      "kind": "points",
+      "inputCount": 4096,
+      "outputCount": 4096,
+      "probes": [
+        {
+          "output": 0,
+          "input": 0
+        },
+        {
+          "output": 1,
+          "input": 1
+        },
+        {
+          "output": 2048,
+          "input": 2048
+        },
+        {
+          "output": 4095,
+          "input": 4095
+        }
+      ]
+    },
+    {
+      "kind": "points",
+      "inputCount": 4097,
+      "outputCount": 4096,
+      "probes": [
+        {
+          "output": 0,
+          "input": 0
+        },
+        {
+          "output": 1,
+          "input": 1
+        },
+        {
+          "output": 2048,
+          "input": 2048
+        },
+        {
+          "output": 4095,
+          "input": 4096
+        }
+      ]
+    },
+    {
+      "kind": "points",
+      "inputCount": 5000,
+      "outputCount": 4096,
+      "probes": [
+        {
+          "output": 0,
+          "input": 0
+        },
+        {
+          "output": 1,
+          "input": 1
+        },
+        {
+          "output": 2048,
+          "input": 2500
+        },
+        {
+          "output": 4095,
+          "input": 4999
+        }
+      ]
+    },
+    {
+      "kind": "points",
+      "inputCount": 8192,
+      "outputCount": 4096,
+      "probes": [
+        {
+          "output": 0,
+          "input": 0
+        },
+        {
+          "output": 1,
+          "input": 2
+        },
+        {
+          "output": 2048,
+          "input": 4096
+        },
+        {
+          "output": 4095,
+          "input": 8191
+        }
+      ]
+    },
+    {
+      "kind": "points",
+      "inputCount": 8193,
+      "outputCount": 4096,
+      "probes": [
+        {
+          "output": 0,
+          "input": 0
+        },
+        {
+          "output": 1,
+          "input": 2
+        },
+        {
+          "output": 2048,
+          "input": 4097
+        },
+        {
+          "output": 4095,
+          "input": 8192
+        }
+      ]
+    },
+    {
+      "kind": "cameras",
+      "inputCount": 0,
+      "outputCount": 0,
+      "probes": []
+    },
+    {
+      "kind": "cameras",
+      "inputCount": 1,
+      "outputCount": 1,
+      "probes": [
+        {
+          "output": 0,
+          "input": 0
+        }
+      ]
+    },
+    {
+      "kind": "cameras",
+      "inputCount": 2,
+      "outputCount": 2,
+      "probes": [
+        {
+          "output": 0,
+          "input": 0
+        },
+        {
+          "output": 1,
+          "input": 1
+        }
+      ]
+    },
+    {
+      "kind": "cameras",
+      "inputCount": 255,
+      "outputCount": 255,
+      "probes": [
+        {
+          "output": 0,
+          "input": 0
+        },
+        {
+          "output": 1,
+          "input": 1
+        },
+        {
+          "output": 127,
+          "input": 127
+        },
+        {
+          "output": 254,
+          "input": 254
+        }
+      ]
+    },
+    {
+      "kind": "cameras",
+      "inputCount": 256,
+      "outputCount": 256,
+      "probes": [
+        {
+          "output": 0,
+          "input": 0
+        },
+        {
+          "output": 1,
+          "input": 1
+        },
+        {
+          "output": 128,
+          "input": 128
+        },
+        {
+          "output": 255,
+          "input": 255
+        }
+      ]
+    },
+    {
+      "kind": "cameras",
+      "inputCount": 257,
+      "outputCount": 256,
+      "probes": [
+        {
+          "output": 0,
+          "input": 0
+        },
+        {
+          "output": 1,
+          "input": 1
+        },
+        {
+          "output": 128,
+          "input": 128
+        },
+        {
+          "output": 255,
+          "input": 256
+        }
+      ]
+    },
+    {
+      "kind": "cameras",
+      "inputCount": 1000,
+      "outputCount": 256,
+      "probes": [
+        {
+          "output": 0,
+          "input": 0
+        },
+        {
+          "output": 1,
+          "input": 3
+        },
+        {
+          "output": 128,
+          "input": 501
+        },
+        {
+          "output": 255,
+          "input": 999
+        }
+      ]
+    }
+  ]
+}

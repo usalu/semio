@@ -1,0 +1,59 @@
+[
+  {
+    "name": "explicit refusal without a commit",
+    "receipt": "refused",
+    "commit": false,
+    "publication": "applied",
+    "release": true,
+    "success": false
+  },
+  {
+    "name": "refusal for the wrong frame",
+    "phase": "page",
+    "receipt": "refused",
+    "commit": false,
+    "publication": "applied",
+    "release": false,
+    "success": false
+  },
+  {
+    "name": "stale completion",
+    "receipt": "stale",
+    "commit": false,
+    "publication": "applied",
+    "release": false,
+    "success": false
+  },
+  {
+    "name": "publication unavailable after refusal",
+    "receipt": "refused",
+    "commit": false,
+    "publication": "unavailable",
+    "release": false,
+    "success": false
+  },
+  {
+    "name": "inconsistent refusal with commit",
+    "receipt": "refused",
+    "commit": true,
+    "publication": "applied",
+    "release": false,
+    "success": false
+  },
+  {
+    "name": "accepted with no commit yet",
+    "receipt": "accepted",
+    "commit": false,
+    "publication": "applied",
+    "release": false,
+    "success": true
+  },
+  {
+    "name": "accepted with a commit",
+    "receipt": "accepted",
+    "commit": true,
+    "publication": "applied",
+    "release": false,
+    "success": true
+  }
+]

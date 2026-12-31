@@ -1,7 +1,7 @@
 {
   "$schema": "../../../../../../../../../../🧰️framework/🔨️modules/🧪️test/🧬️schema/🔣️.json",
   "schemaVersion": 2,
-  "_comment": "🧬️ The glTF 2.0 Any mutation catalog is an exact 120-row mirror of the direct semantic folders, derived aggregate variants, language-neutral descriptors, payload schemas, language surfaces, and json-rust differential vectors.",
+  "_comment": "🧬️ The glTF 2.0 Any mutation catalog records its direct semantic folders and differential evidence; artifact snapshot provenance has a separate capability.",
   "oracles": [
     {
       "id": "json-rust-gltf-2-0-mutate",
@@ -127,7 +127,42 @@
       "rationale": "📖️ A READER, and a THIRD one, because the other two provably cannot answer this question.\n\n`three`'s GLTFLoader builds a SCENE GRAPH: a resource that nothing references never becomes an object, so an unreferenced accessor, buffer, bufferView, image, sampler or texture is carried through as opaque JSON and interpreted by nothing. That reader's own projection says so and omits these six deliberately — which is why all 24 kinds over them were recorded `-uncarried`.\n\n`@gltf-transform/core` was evaluated next and rejected on measurement, not on principle: its Root exposes `listAccessors`, `listBuffers` and `listTextures` but NO `listBufferViews`, `listImages` or `listSamplers` — it folds glTF's separate `images`, `samplers` and `textures` arrays into a single `Texture`. It therefore cannot tell `create-image` from `create-texture`, and cannot see a bufferView at all. It would have covered 6 of the 24 while appearing to cover more.\n\n`gltf` 1.4 exposes `accessors()`, `buffers()`, `views()`, `images()`, `samplers()` and `textures()` as separate typed iterators matching the specification's own structure, so each of the 24 kinds lands on exactly one observable list. Verified: a document carrying an image with no texture entry reads back as images=1, textures=0 — the distinction gltf-transform structurally cannot make.\n\nThe reader parses the DOCUMENT only (`Gltf::open`, not `gltf::import`): the resource arrays are fully determined by it, and decoding pixel data would only add ways for a fixture to fail to read. Nothing here applies a mutation or predicts one — the expected state is the committed `after` half of each fixture, and this reader judges both sides."
     }
   ],
-  "noOracleDecisions": [],
+  "noOracleDecisions": [
+    {
+      "id": "gltf-snapshot-provenance-reference-gap",
+      "capabilities": [
+        "gltf-snapshot-provenance-mutate"
+      ],
+      "rationale": "The snapshot envelope and its provenance mutation are defined by this repository, outside glTF and its readers.",
+      "substitutes": [
+        "specification-vectors",
+        "metamorphic-laws",
+        "independent-implementations"
+      ],
+      "coversMutations": true,
+      "referenceSurvey": {
+        "ecosystemsSearched": [
+          "JavaScript glTF readers",
+          "SQLite"
+        ],
+        "candidatesConsidered": [
+          {
+            "package": "three GLTFLoader",
+            "ecosystem": "javascript",
+            "verdict": "cannot-express-the-mutation",
+            "reason": "It reads glTF documents, not this artifact snapshot envelope."
+          },
+          {
+            "package": "SQLite",
+            "ecosystem": "sqlite",
+            "verdict": "cannot-express-the-mutation",
+            "reason": "It independently stores the boolean but does not implement this repository-specific mutation."
+          }
+        ],
+        "whyNoneQualifies": "Neither candidate implements the semantics of this repository-defined snapshot provenance mutation."
+      }
+    }
+  ],
   "mutationCatalogs": [
     {
       "id": "gltf-2-0-any",
@@ -167,6 +202,10 @@
     {
       "id": "semantic-gltf-resource-v1",
       "description": "The six glTF RESOURCE arrays as ordered lists — accessors, buffers, bufferViews, images, samplers, textures — each entry carrying the fields a create/delete/move/reorder of it changes. Ordered, because `move` and `reorder` are observable only as order."
+    },
+    {
+      "id": "gltf-snapshot-provenance-v1",
+      "description": "Snapshot provenance boolean and Add truth table; independent SQLite checks storage only."
     }
   ],
   "mutationManifests": [
@@ -815,6 +854,28 @@
               "qualifyingKind": "third-party-library"
             }
           ]
+        },
+        {
+          "id": "change-omitted-opaque-glb-chunks",
+          "capability": "gltf-snapshot-provenance-mutate",
+          "payloadSchema": "🧬️schema/🔣️.json",
+          "outcomes": [
+            "applied",
+            "rejected"
+          ],
+          "productionDispatch": {
+            "operation": "change-omitted-opaque-glb-chunks",
+            "bridgeVersion": 1,
+            "variant": "ChangeOmittedOpaqueGlbChunks"
+          },
+          "oracleRequirements": [
+            {
+              "capability": "gltf-snapshot-provenance-mutate",
+              "qualifyingKind": "third-party-library"
+            }
+          ],
+          "carriers": [],
+          "notes": "Artifact snapshot provenance, outside the glTF document. The independent SQLite check covers persistence, not the mutation semantics."
         },
         {
           "id": "change-primitive-extension-data",
@@ -9359,6 +9420,39 @@
       "reproducible": true,
       "family": "structural",
       "notes": "Inserts one empty scene at position 0 and bumps the default scene pointer 0 -> 1 so it still names the real scene — create-scene{position:0}."
+    },
+    {
+      "id": "change-omitted-opaque-glb-chunks-add-applied",
+      "class": "handcrafted",
+      "target": {
+        "artifact": "s.stdio.gltf",
+        "standard": "2.0",
+        "subset": "any"
+      },
+      "mutation": "change-omitted-opaque-glb-chunks",
+      "outcome": "applied",
+      "units": {
+        "length": "unitless",
+        "angle": "radian"
+      },
+      "files": [
+        {
+          "role": "expected-truth-table",
+          "path": "../🧬️schema/🧬️mutations/🧩️composite/🧪️tests/🔬️unit/omitted-glb.json",
+          "mediaType": "application/json",
+          "sha256": "sha256:a7b62cf262da6862d8e24b24de38626cbd0309a70de59e30f1d20918ca46f776",
+          "bytes": 280
+        }
+      ],
+      "provenance": {
+        "source": "authored",
+        "license": "repository",
+        "security": "scanned-clean",
+        "privacy": "no-personal-data"
+      },
+      "comparisonProfile": "gltf-snapshot-provenance-v1",
+      "reproducible": true,
+      "notes": "The Add law emits the provenance mutation for false plus true; the Rust law checks inversion. Bun SQLite independently evaluates the four-row OR and restoration law and checks persisted state; it does not implement the full mutation."
     }
   ],
   "oracleHostPackages": []

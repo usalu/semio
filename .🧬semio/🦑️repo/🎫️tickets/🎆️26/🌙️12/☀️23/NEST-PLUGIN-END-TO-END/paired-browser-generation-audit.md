@@ -1,0 +1,5 @@
+# Paired browser generation audit
+
+`🌐️static-site/📥️candidate/🟦️.ts:47` requires a live release Original with sourceRoot equal to the checkout; no official frozen shared-frontend pairing or adoption route was established. The ticket assembler compares every common path byte-for-byte and rejects a difference; verifier compares staged browser assets to both accepted post-transform managed roots. A prior 2D root is usable only if its relevant frontend source provenance remains current and the new 3D output matches the shared bytes. Otherwise rebuild the stale side against the same stable live generation. Never patch the staged shard to hide a conflict.
+
+The managed component snapshot and prepared bundle proof do not alone prove that both live Vite builds consumed the same shared loader generation. Verify both source provenance and receipts, assemble to a fresh stage, verify both roots and independently accepted component hashes, then perform mounted and interactive acceptance. No build or production edit was made.

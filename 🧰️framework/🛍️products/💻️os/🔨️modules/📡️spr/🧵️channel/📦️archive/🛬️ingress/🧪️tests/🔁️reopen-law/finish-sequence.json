@@ -1,0 +1,8 @@
+{
+  "frameHex": "010161016200",
+  "sha256": "25b447778304535c52e44d029592462654e5d83c4d3326291f7b7cd0e13b179d",
+  "actions": [
+    { "action": "emptyPage", "ready": false },
+    { "action": "finish", "ready": true }
+  ]
+}

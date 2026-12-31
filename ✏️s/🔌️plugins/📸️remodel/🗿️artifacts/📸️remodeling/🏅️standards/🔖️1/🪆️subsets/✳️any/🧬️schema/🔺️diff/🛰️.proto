@@ -28,6 +28,37 @@ message RemodelingDiff {
   optional Placement placement = 11;
   // @state artifact
   optional RemodelingAssignedRegionBox region = 12;
+  // @state artifact
+  optional RemodelingThumbnailBindingsDelta thumbnail_bindings = 13;
+  // @state artifact
+  optional RemodelingAssignedComponentAssembly component_assembly = 14;
+}
+
+
+message RemodelingAssignedComponentAssembly { optional RemodelingComponentAssembly value = 1; }
+message RemodelingComponentAssembly { string schema = 1; repeated RemodelingComponent components = 2; repeated RemodelingComponentInstance instances = 3; }
+message RemodelingComponent { string id = 1; string name = 2; RemodelingMeshChild mesh = 3; }
+message RemodelingComponentInstance { string id = 1; string component_id = 2; repeated double translation = 3; repeated double rotation_wxyz = 4; repeated double scale = 5; }
+
+message RemodelingThumbnailBindingsDelta { repeated RemodelingThumbnailBindingRow rows = 1; }
+message RemodelingThumbnailBindingRow { RemodelingRowKind row = 1; optional RemodelingThumbnailBindingEntry entity = 2; optional string key = 3; optional RemodelingThumbnailNoPatch patch = 4; }
+message RemodelingThumbnailNoPatch {}
+message RemodelingThumbnailBindingEntry { string key = 1; ThumbnailBinding binding = 2; }
+message ThumbnailBinding {
+  string source_content_id = 1;
+  string recipe = 2;
+  oneof result {
+    ThumbnailBlob blob = 3;
+    string failure = 4;
+  }
+}
+message ThumbnailBlob {
+  string content_id = 1;
+  string mime = 2;
+  uint32 width = 3;
+  uint32 height = 4;
+  uint32 byte_length = 5;
+  uint32 leaf_count = 6;
 }
 
 enum RemodelingRowKind { REMODELING_ROW_KIND_INSERT = 0; REMODELING_ROW_KIND_REPLACE = 1; REMODELING_ROW_KIND_REMOVE = 2; REMODELING_ROW_KIND_PATCH = 3; }

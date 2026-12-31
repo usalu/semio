@@ -7,6 +7,9 @@ import { parseArgs } from "node:util";
 
 const { values: options } = parseArgs({ options: { source: { type: "string" }, out: { type: "string" }, component: { type: "string" }, transpiled: { type: "string" }, shared: { type: "string" }, transpiler: { type: "string" }, optimizer: { type: "string" }, toolchain: { type: "string" }, "expect-descriptor": { type: "string" } } });
 const { source, out, component, transpiled, shared, transpiler, optimizer, toolchain } = options;
+const optimizerProfile = process.env.SEMIO_REMODEL_WASM_PROFILE ?? "size";
+if (optimizerProfile !== "size" && optimizerProfile !== "moderate") throw Error("Unknown WebAssembly optimization profile");
+
 if (!source || !out || !shared || !optimizer || !!component === !!transpiled || (component && (!transpiler || !toolchain))) throw Error("usage: --source --out --shared --optimizer (--component --transpiler --toolchain | --transpiled)");
 
 const plugin = join(resolve(source), "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin");
@@ -61,14 +64,18 @@ const rows = (directory: string) => (readdirSync(directory, { recursive: true, w
 const transpiledRows = rows(module);
 const optimizerIdentity = sha(readFileSync(resolve(optimizer)));
 const optimizerVersion = spawnSync(resolve(optimizer), ["--version"], { encoding: "utf8" }).stdout.trim();
+const { captureOwnedCommandV1 } = await load(join(resolve(source), "🧰️framework/🔨️modules/🏃️process/📦️packages/🟦️typescript/🎛️execution/🟦️.ts"));
 const optimized: { core: string; observation: unknown }[] = [];
 const observe = (key: unknown, files: unknown) => ({ key, digest: stageCache.stageKeyDigestV1(key), files });
 for (const core of inputs) {
   const path = join(module, core), input = fileSha(path);
-  const { args } = wasmOpt.pluginWasmOptToolV1(context, wasmOpt.pluginCoreExtentV1(path), base);
+  const { command, args: policyArgs } = wasmOpt.pluginWasmOptToolV1(context, wasmOpt.pluginCoreExtentV1(path), base);
+  const args = optimizerProfile === "moderate" ? policyArgs.map((arg: string) => arg === "-Oz" ? "-O1" : arg) : policyArgs;
   const kept = join(cache, sha([input, optimizerIdentity, ...args].join("\n")) + ".wasm");
   if (!existsSync(kept)) {
-    await wasmOpt.optimizePluginCoreModuleAsync(path, path + ".opt", context);
+    await captureOwnedCommandV1(command, [path, ...args, "-o", path + ".opt"], context.repoRoot, {
+      env: { ...environment, ...(context.cores === undefined ? {} : { BINARYEN_CORES: String(context.cores) }) },
+    });
     renameSync(path + ".opt", kept);
   } else console.log(`[native-module] ${core}: reusing the optimized core of identical input, optimizer and arguments`);
   cpSync(kept, path);

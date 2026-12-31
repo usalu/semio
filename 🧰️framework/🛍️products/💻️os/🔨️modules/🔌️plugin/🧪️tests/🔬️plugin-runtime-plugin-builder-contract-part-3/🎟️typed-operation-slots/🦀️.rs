@@ -161,8 +161,18 @@
         artifact_app_laws::fixture_next_host_turn(cx).expect("renew the original Source turn");
         assert!(!instance.ingest.begin_projection_capture(&instance.stores.store,meta().instance_id,&instance.stores.store.local_actor_id().0,operation,receipt,maximum,cx).expect("funded retry admits the real birth"));
         assert!(instance.ingest.owns_projection_capture_source(cx));
+        let limits:serde_json::Value=serde_json::from_str(include_str!("projection-bound-limits.json")).unwrap();
+        assert_eq!(maximum,limits["admittedLimit"].as_u64().unwrap() as usize);
+        for changed in limits["changedLimits"].as_array().unwrap(){
+            let changed=changed.as_u64().unwrap() as usize;
+            assert!(instance.ingest.begin_projection_capture(&instance.stores.store,meta().instance_id,&instance.stores.store.local_actor_id().0,operation,receipt,changed,cx).is_err());
+            assert!(instance.ingest.owns_projection_capture_source(cx));
+        }
         artifact_app_laws::fixture_next_host_turn(cx).expect("renew the birth admission turn");
         assert!(!instance.ingest.begin_projection_capture(&instance.stores.store,meta().instance_id,&instance.stores.store.local_actor_id().0,operation,receipt,maximum,cx).expect("the retained identity admits its birth"));
+        artifact_app_laws::fixture_next_host_turn(cx).expect("renew the original cancellation turn");
+        assert!(instance.ingest.projection_capture_cancel_allowed(operation,cx));
+        assert!(instance.ingest.projection_capture_begin_cancel(operation,cx).expect("cancel the exact original capture"));
         for _ in 0..fixture["maximumCloseTurns"].as_u64().unwrap(){
             if instance.ingest.projection_capture_terminal_is_empty(){break}
             artifact_app_laws::fixture_next_host_turn(cx).expect("renew the paid close turn");

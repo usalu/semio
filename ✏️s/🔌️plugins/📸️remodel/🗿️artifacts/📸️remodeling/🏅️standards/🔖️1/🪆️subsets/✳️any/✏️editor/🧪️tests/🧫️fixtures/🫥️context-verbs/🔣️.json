@@ -1,0 +1,17 @@
+{
+  "reason": "Each needs a state the Actions pane cannot see; the place that offers it shows that state or says why it is unavailable.",
+  "offeredInContext": [
+    "importAbort",
+    "previousCamera",
+    "nextCamera",
+    "viewCamera",
+    "faceSelection",
+    "alignScale",
+    "alignGround",
+    "resetPlacement",
+    "setPlacement",
+    "proposeRegion",
+    "clearRegion",
+    "setRegion"
+  ]
+}

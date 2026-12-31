@@ -128,11 +128,11 @@ fn assemble(mut entries: BTreeMap<String, Vec<u8>>, mut resource_bytes: usize) -
         .min_by_key(|(name, _)| (name.matches('/').count(), name.as_str()))
         .ok_or_else(|| refusal("package-without-document", "", "The files contain no .glb or .gltf document.", "Die Dateien enthalten kein .glb- oder .gltf-Dokument."))?;
     let parsed = if bytes.starts_with(b"glTF") {
-        read_glb_document(bytes).map(|(document, bin)| (document, bin, GltfSourceForm::Glb))
+        read_glb_document(bytes).map(|glb| (glb.document, glb.bin, GltfSourceForm::Glb, glb.omitted_opaque_glb_chunks))
     } else {
-        read_gltf_document(bytes).map(|document| (document, None, GltfSourceForm::Json))
+        read_gltf_document(bytes).map(|document| (document, None, GltfSourceForm::Json, false))
     };
-    let (document, bin, source_form) = parsed.map_err(|error| refusal("invalid-document", name, &format!("The document cannot be read: {error}"), &format!("Das Dokument ist nicht lesbar: {error}")))?;
+    let (document, bin, source_form, omitted_opaque_glb_chunks) = parsed.map_err(|error| refusal("invalid-document", name, &format!("The document cannot be read: {error}"), &format!("Das Dokument ist nicht lesbar: {error}")))?;
     let embedded_uris = document.buffers.iter().filter_map(|buffer| buffer.uri.as_deref())
         .chain(document.images.iter().filter_map(|image| image.uri.as_deref()))
         .filter(|uri| has_scheme(uri));
@@ -160,7 +160,7 @@ fn assemble(mut entries: BTreeMap<String, Vec<u8>>, mut resource_bytes: usize) -
         };
         buffers.push(resolved);
     }
-    let mut snapshot = GltfSnapshot { schema: STDIO_GLTF_DOCUMENT_SCHEMA.into(), document, buffers, source_form };
+    let mut snapshot = GltfSnapshot { schema: STDIO_GLTF_DOCUMENT_SCHEMA.into(), document, buffers, source_form, omitted_opaque_glb_chunks };
     let base = name.rsplit_once('/').map_or("", |(base, _)| base);
     let mut last_buffer = BTreeMap::new();
     for (index, buffer) in snapshot.document.buffers.iter_mut().enumerate() {

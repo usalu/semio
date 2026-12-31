@@ -87,13 +87,13 @@ const SIZES: Readonly<Record<string, (above: boolean) => Uint8Array<ArrayBuffer>
   ply: (above) => ply(above ? ABOVE + 1 : ABOVE),
 };
 
-async function imported(name: string, bytes: Uint8Array<ArrayBuffer>, options: Readonly<{ action?: string; maximum?: number; signal?: AbortController; files?: readonly File[]; set?: boolean; drop?: boolean }> = {}) {
+async function imported(name: string, bytes: Uint8Array<ArrayBuffer>, options: Readonly<{ action?: string; maximum?: number; signal?: AbortController; files?: readonly File[]; set?: boolean; drop?: boolean; validate?: boolean }> = {}) {
   vi.clearAllMocks();
   const action = options.action ?? "importAsset", abort = options.signal ?? new AbortController();
   mocks.selection.mockResolvedValue(options.files ?? [new File([bytes], name)]);
   const notify = vi.fn(), release = vi.fn(), progress: number[] = [];
   const handle = { pluginId: "p", subscribeOperationCompletions: () => () => {}, subscribeOperationTerminals: () => () => {} };
-  const commands = [{ id: action, args: [{ id: "fileReferenceAbove", schema: { max: ABOVE } }, { id: MODEL_FILE_GLB_ARG }, ...(options.set ? [{ id: MODEL_FILE_SET_GLB_ARG }] : [])] }];
+  const commands = [{ id: action, args: options.validate ? [{ id: "fileValidateGlb" }] : [{ id: "fileReferenceAbove", schema: { max: ABOVE } }, { id: MODEL_FILE_GLB_ARG }, ...(options.set ? [{ id: MODEL_FILE_SET_GLB_ARG }] : [])] }];
   const session = { pluginId: "p", instanceId: 1, app: { id: "a", actions: [], windowKinds: [], commands }, viewState: { windowId: "w" } };
   const effectOwner = { inputSeq: 3, plugin: handle, session };
   const core = { openDocumentSessionsRef: { current: new Map() }, sessionWorkRef: { current: { begin: () => release } }, documentTransferRef: { current: { trackDocumentTransfer: () => ({ signal: abort.signal, progress: (value: number) => progress.push(value), finish: vi.fn() }), notifyDocumentTransfer: notify } } };
@@ -746,6 +746,22 @@ test.each(["glb", "gltf"])("dual BRep roots keep their exact independent embedde
 });
 
 
+test("Puzzle mixed picker declarations preserve non-model bytes and cancellation", async () => {
+  const roots = ["🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📋️manifest/🦀️.rs", "🖐️5d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🚀️app-assembly/🦀️.rs"];
+  for (const root of roots) {
+    const source = readFileSync(new URL(`../../../../../../../../../../../✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/${root}`, import.meta.url), "utf8");
+    const start = source.indexOf('.command_args("importSnapshot"');
+    const declaration = source.slice(start, source.indexOf('\n            })', start));
+    expect(declaration).toContain('ActionArgDef::text("fileValidateGlb"');
+  }
+  const zip = Uint8Array.from([80, 75, 3, 4, 1, 2, 3]);
+  const ordinary = await imported("puzzle.zip", zip, { action: "importSnapshot", validate: true });
+  expect(Buffer.from(ordinary.payload!.split(",")[1]!, "base64")).toEqual(Buffer.from(zip));
+  const abort = new AbortController(); abort.abort();
+  const cancelled = await imported("model.glb", glb(300), { action: "importSnapshot", validate: true, signal: abort });
+  expect(cancelled.chunks).toBe(0);
+});
+
 test.each(["glb","gltf"])("assembly BRep view custody survives %s normalization and rejects invalid ownership", async format => {
   const source = new Uint8Array(15); source.set(encoder.encode("SBRP")); source.set([1,1,1],4); const header=new DataView(source.buffer); header.setUint16(7,1,true); header.setUint32(9,1,true); source.set(encoder.encode(assemblyFixture.sourceId),13); source.set(assemblyFixture.pack,14);
   const topology=encoder.encode(JSON.stringify(assemblyFixture.topology));
@@ -772,6 +788,18 @@ test.each(["glb","gltf"])("assembly BRep view custody survives %s normalization 
     expect(new Uint8Array(await packed.parser.getDependency("bufferView",3))).toEqual(topology);
   }
   const missing=structuredClone(document); missing.extensions.SEMIO_brep_assembly.parts[1]!.node=5; expect(()=>convert(missing)).toThrow();
+  if (format === "glb") {
+    const valid = input(document, binary), picked = await imported("assembly.glb", valid, { action: "importSnapshot", validate: true });
+    expect(Buffer.from(picked.payload!.split(",")[1]!, "base64")).toEqual(Buffer.from(valid));
+    const refused = await imported("assembly.glb", input(missing, binary), { action: "importSnapshot", validate: true });
+    expect(refused.chunks).toBe(0);
+    expect(refused.notify).toHaveBeenCalled();
+    const disguised = await imported("puzzle.json", input(missing, binary), { action: "importSnapshot", validate: true });
+    expect(disguised.chunks).toBe(0);
+    const json = encoder.encode("{\"objects\":[]}");
+    const ordinary = await imported("puzzle.json", json, { action: "importSnapshot", validate: true });
+    expect(Buffer.from(ordinary.payload!.split(",")[1]!, "base64")).toEqual(Buffer.from(json));
+  }
   const overlap=structuredClone(document); overlap.bufferViews[3]!.byteOffset=36+source.length; expect(()=>convert(overlap)).toThrow();
   const nested=structuredClone(document); nested.scenes[0]!.nodes=[0]; Object.assign(nested.nodes[0]!,{children:[1]}); expect(()=>convert(nested)).toThrow();
   const mixed=structuredClone(document); Object.assign(mixed.extensions,{SEMIO_brep:{bufferView:1}}); expect(()=>convert(mixed)).toThrow();

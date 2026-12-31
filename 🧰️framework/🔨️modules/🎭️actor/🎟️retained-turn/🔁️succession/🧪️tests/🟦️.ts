@@ -48,7 +48,7 @@ class GuestModel {
     admitActorContext: async (budget: OriginalContextBudgetWit) => {
       const succession = this.input?.succession; this.input = undefined;
       const refuse = (refusal: string) => { this.refusals.push(refusal); return { ...this.#spend(budget, none, 0), ready: false, refusal }; };
-      if (this.held.size > 0 || this.outputHeld) { this.epoch = budget.input.epoch; return refuse("ownership-limit"); }
+      if (this.outputHeld) { this.epoch = budget.input.epoch; return refuse("ownership-limit"); }
       this.#begin(budget);
       if (BigInt(succession.operation) !== this.admission.operation || BigInt(succession.epoch) !== budget.input.epoch || BigInt(succession.successor) <= this.tenure) return refuse("invariant-violated");
       const reply = { ...this.#spend(budget, { ...none, copiedItems: 1, copiedBytes: 96 }, 1), ready: true };
@@ -149,17 +149,15 @@ test("without a successor the exhausted actor answers one typed fault that names
   expect(host.guest.document).not.toContain(-1);
 });
 
-test("a job that spans the whole stock faults typed, stays cancellable on the floor, and its release renews the actor", async () => {
+test("a job that spans several stocks is renewed between its steps, and only an empty kernel pool faults it typed", async () => {
   const host = actor(3);
   await host.start(7n);
   host.guest.held.set(7n, Number.MAX_SAFE_INTEGER);
-  const before = await (async () => { for (let step = 0; step < 100_000; step += 1) try { await host.step(7n); } catch (error) { return error; } throw new Error("never exhausted"); })();
-  expect(before).toBeInstanceOf(OriginalStockExhausted);
-  expect(host.guest.successions).toBe(0);
-  expect(host.draws).toBe(0);
+  const failure = await (async () => { for (let step = 0; step < 100_000; step += 1) try { await host.step(7n); } catch (error) { return error; } throw new Error("never exhausted"); })();
+  expect(failure).toBeInstanceOf(OriginalStockExhausted);
+  expect(host.guest.successions).toBe(2);
   await host.cancel(7n);
-  await host.edit(1);
-  expect([host.guest.successions, host.guest.document]).toEqual([1, [1]]);
+  expect(host.guest.held.size).toBe(0);
 });
 
 test("a quiescent host attempts nothing the guest must refuse, and a guest refusal defers without drawing twice", async () => {
@@ -177,11 +175,11 @@ test("a quiescent host attempts nothing the guest must refuse, and a guest refus
   }
   const host = actor(2);
   while (!host.source.lowWater) await host.edit(0);
-  host.guest.held.set(9n, 1);
+  host.guest.outputHeld = true;
   for (let attempt = 0; attempt < 64; attempt += 1) await host.succession.advance();
   expect(host.guest.refusals.length).toBeLessThan(8);
   expect([host.draws, host.succession.refusal]).toEqual([1, "ownership-limit"]);
-  host.guest.held.delete(9n);
+  host.guest.outputHeld = false;
   host.succession.settled(9n);
   await host.succession.advance();
   expect([host.guest.successions, host.draws, host.succession.refusal]).toEqual([1, 1, undefined]);

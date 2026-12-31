@@ -1,0 +1,417 @@
+{
+  "$schema": "../../../../🧬️schema/🌱️habitat/🔣️.json",
+  "version": "semio.staffage-habitat/v1",
+  "habitat": {
+    "asset": "banana-plant",
+    "species": "Musa basjoo Siebold",
+    "family": "Musaceae",
+    "habit": "herbaceous",
+    "origin": {
+      "en": "Southern China; long grown in Japan as a fibre plant.",
+      "de": "Südchina; in Japan seit Langem als Faserpflanze angebaut."
+    },
+    "climate": {
+      "hardinessC": -17.8,
+      "chillDays": 0,
+      "coldestMonthC": 30,
+      "warmthK": 1800,
+      "warmestMonthC": [
+        18.0,
+        32.0
+      ],
+      "precipitationMm": [
+        600,
+        4000
+      ],
+      "limitC": 0.0
+    },
+    "site": {
+      "light": "sun-to-half-shade",
+      "moisture": "moist",
+      "soil": {
+        "en": "Deep, rich, moist but well-drained humus soil.",
+        "de": "Tiefer, nährstoffreicher, feuchter, aber durchlässiger Humusboden."
+      },
+      "ph": [
+        5.5,
+        7.5
+      ],
+      "elevationM": [
+        0,
+        1500
+      ],
+      "spacingM": 3.0,
+      "notes": {
+        "en": "Out of the wind; in cold regions wrap the pseudostem and mulch the rhizome, which is what survives.",
+        "de": "Windgeschützt; in kalten Lagen den Scheinstamm einpacken und das Rhizom mulchen, das überdauert."
+      }
+    },
+    "regions": [
+      {
+        "id": "southern-china",
+        "title": {
+          "en": "Southern China",
+          "de": "Südchina"
+        },
+        "kind": "native",
+        "ring": [
+          [
+            101.0,
+            26.0
+          ],
+          [
+            103.0,
+            31.0
+          ],
+          [
+            108.0,
+            31.5
+          ],
+          [
+            111.0,
+            29.0
+          ],
+          [
+            113.0,
+            25.0
+          ],
+          [
+            110.0,
+            23.0
+          ],
+          [
+            106.0,
+            23.0
+          ],
+          [
+            102.0,
+            23.0
+          ],
+          [
+            100.5,
+            24.0
+          ],
+          [
+            99.5,
+            25.5
+          ],
+          [
+            100.0,
+            26.0
+          ],
+          [
+            100.5,
+            26.5
+          ]
+        ]
+      },
+      {
+        "id": "japan",
+        "title": {
+          "en": "Japan",
+          "de": "Japan"
+        },
+        "kind": "cultivated",
+        "ring": [
+          [
+            130.0,
+            31.0
+          ],
+          [
+            129.8,
+            33.8
+          ],
+          [
+            136.0,
+            36.0
+          ],
+          [
+            140.0,
+            38.0
+          ],
+          [
+            141.0,
+            36.0
+          ],
+          [
+            136.5,
+            34.0
+          ],
+          [
+            132.0,
+            32.0
+          ]
+        ]
+      },
+      {
+        "id": "europe-exotic-gardens",
+        "title": {
+          "en": "Mild parts of Europe",
+          "de": "Milde Lagen Europas"
+        },
+        "kind": "cultivated",
+        "ring": [
+          [
+            -9.5,
+            37.0
+          ],
+          [
+            -10.0,
+            52.0
+          ],
+          [
+            -3.0,
+            55.0
+          ],
+          [
+            8.0,
+            52.0
+          ],
+          [
+            14.0,
+            47.0
+          ],
+          [
+            20.0,
+            42.0
+          ],
+          [
+            14.0,
+            37.0
+          ],
+          [
+            0.0,
+            37.0
+          ]
+        ]
+      }
+    ],
+    "indoor": false,
+    "planting": [
+      {
+        "id": "container",
+        "title": {
+          "en": "Pot plant after the last frost",
+          "de": "Topfpflanze nach dem letzten Frost"
+        },
+        "meanC": [
+          13.0,
+          28.0
+        ],
+        "depthM": 0.3
+      },
+      {
+        "id": "division",
+        "title": {
+          "en": "Division of suckers",
+          "de": "Teilung der Schösslinge"
+        },
+        "meanC": [
+          12.0,
+          24.0
+        ],
+        "depthM": 0.25,
+        "stages": [
+          "regrowth",
+          "leaf-unfolding"
+        ]
+      }
+    ],
+    "calendar": [
+      {
+        "id": "winter-dieback",
+        "title": {
+          "en": "Winter dieback",
+          "de": "Winterlicher Rückzug"
+        },
+        "description": {
+          "en": "All leaves collapsed, brown and limp or cut off; the pseudostem brown-green and bare, possibly blackened at the top.",
+          "de": "Alle Blätter zusammengefallen, braun und schlaff oder abgeschnitten; der Scheinstamm braungrün und kahl, oben eventuell schwarz."
+        },
+        "all": [
+          {
+            "kind": "mean",
+            "when": "below",
+            "valueC": 6.0
+          },
+          {
+            "kind": "after",
+            "since": "frost-scorched",
+            "days": 10
+          }
+        ],
+        "latest": [
+          {
+            "kind": "after",
+            "since": "frost-scorched",
+            "days": 60
+          }
+        ]
+      },
+      {
+        "id": "regrowth",
+        "title": {
+          "en": "Regrowth",
+          "de": "Neuaustrieb"
+        },
+        "description": {
+          "en": "A rolled bright green cigar leaf and first small paddle leaves of 30-80 cm push from the stem and from suckers at the base.",
+          "de": "Ein gerolltes hellgrünes Zigarrenblatt und erste kleine Paddelblätter von 30-80 cm schieben aus Stamm und Basisschösslingen."
+        },
+        "all": [
+          {
+            "kind": "mean",
+            "when": "above",
+            "valueC": 11.0
+          },
+          {
+            "kind": "after",
+            "since": "winter-dieback",
+            "days": 45
+          }
+        ]
+      },
+      {
+        "id": "leaf-unfolding",
+        "title": {
+          "en": "Leaves unfolding",
+          "de": "Blattentfaltung"
+        },
+        "description": {
+          "en": "A crown of entire, fresh green leaves 1-1.8 m, the pseudostem lengthening.",
+          "de": "Ein Schopf unversehrter frischgrüner Blätter von 1-1,8 m; der Scheinstamm streckt sich."
+        },
+        "all": [
+          {
+            "kind": "warmth",
+            "since": "regrowth",
+            "baseC": 10.0,
+            "sumK": 150
+          }
+        ]
+      },
+      {
+        "id": "full-leaf",
+        "title": {
+          "en": "Full growth",
+          "de": "Volle Belaubung"
+        },
+        "description": {
+          "en": "Full crown of nine or more arching leaves up to 2 m, cigar leaf in the centre; in hot climates occasionally a drooping bud with reddish-brown to purple bracts.",
+          "de": "Volle Krone aus neun oder mehr überhängenden Blättern bis 2 m, in der Mitte das Zigarrenblatt; in heißen Lagen gelegentlich ein hängender Blütenstand mit rotbraunen bis violetten Hochblättern."
+        },
+        "all": [
+          {
+            "kind": "warmth",
+            "since": "leaf-unfolding",
+            "baseC": 10.0,
+            "sumK": 350
+          }
+        ]
+      },
+      {
+        "id": "wind-torn",
+        "title": {
+          "en": "Wind-torn late summer",
+          "de": "Sturmzerzauster Spätsommer"
+        },
+        "description": {
+          "en": "Large leaves slit along the veins into ragged strips, lower one or two leaves brown and hanging against the stem.",
+          "de": "Große Blätter entlang der Adern in Streifen zerschlitzt; ein bis zwei untere Blätter hängen braun am Stamm."
+        },
+        "all": [
+          {
+            "kind": "after",
+            "since": "full-leaf",
+            "days": 45
+          }
+        ]
+      },
+      {
+        "id": "frost-scorched",
+        "title": {
+          "en": "Frost-scorched",
+          "de": "Vom Frost versengt"
+        },
+        "description": {
+          "en": "Leaves yellowing and browning from the margins, drooping limp; pseudostem still green.",
+          "de": "Die Blätter vergilben und bräunen vom Rand her und hängen schlaff; der Scheinstamm noch grün."
+        },
+        "all": [
+          {
+            "kind": "mean",
+            "when": "below",
+            "valueC": 9.0
+          }
+        ]
+      }
+    ],
+    "authored": "wind-torn",
+    "steady": "full-leaf",
+    "observations": [
+      {
+        "station": "london",
+        "stage": "regrowth",
+        "from": 60,
+        "to": 151,
+        "reference": "rhs-banana"
+      },
+      {
+        "station": "frankfurt-am-main",
+        "stage": "regrowth",
+        "from": 60,
+        "to": 151,
+        "reference": "rhs-banana"
+      },
+      {
+        "station": "london",
+        "stage": "frost-scorched",
+        "from": 274,
+        "to": 365,
+        "reference": "rhs-banana"
+      }
+    ],
+    "source": "literature",
+    "estimates": [
+      "climate.chillDays",
+      "climate.warmthK",
+      "climate.warmestMonthC",
+      "climate.precipitationMm",
+      "climate.limitC",
+      "site.light",
+      "site.moisture",
+      "site.soil",
+      "site.ph",
+      "site.elevationM",
+      "site.spacingM",
+      "site.notes",
+      "regions.japan",
+      "regions.europe-exotic-gardens",
+      "planting",
+      "calendar",
+      "climate.coldestMonthC"
+    ],
+    "references": [
+      {
+        "id": "rhs-banana",
+        "citation": "Royal Horticultural Society: How to grow banana plants, growing guide.",
+        "url": "https://www.rhs.org.uk/plants/banana/growing-guide"
+      },
+      {
+        "id": "pfaf-musa",
+        "citation": "Plants For A Future: Musa basjoo, plant database entry. Hardiness: USDA zones 7 to 10 (NC State gives 5a to 10b, rootstock survival).",
+        "url": "https://pfaf.org/user/Plant.aspx?LatinName=Musa+basjoo"
+      },
+      {
+        "id": "wikipedia-musa",
+        "citation": "Wikipedia: Musa basjoo.",
+        "url": "https://en.wikipedia.org/wiki/Musa_basjoo"
+      },
+      {
+        "id": "ncsu-toolbox-size",
+        "citation": "North Carolina Extension Gardener Plant Toolbox: Musa basjoo (sizes and site).",
+        "url": "https://plants.ces.ncsu.edu/plants/musa-basjoo/"
+      }
+    ]
+  }
+}

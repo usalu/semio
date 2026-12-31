@@ -1,0 +1,42 @@
+{
+ "$schema": "http://json-schema.org/draft-07/schema#",
+ "$id": "https://semio.tech/framework/products/repo/build/remote-execution/sidecar/ready/early-repair.json",
+ "title": "Ready Early Repair",
+ "description": "EN: A stage whose missing need withholds a capability does not wait without end for the files the replica has still to apply: it is due after `repairBacklogWaitMaximumMilliseconds`, a wait kept in the local state counts on while it was seen at most `repairWaitGapMaximumMilliseconds` ago, and a waiting worker that stays ready says in the texts of its reason what it waits for (`shownWaitCodes`). DE: Eine Stufe, deren fehlender Bedarf eine Fähigkeit zurückhält, wartet nicht endlos auf die Dateien, die die Replik noch anwenden muss: sie ist nach `repairBacklogWaitMaximumMilliseconds` fällig, ein im lokalen Zustand gehaltenes Warten zählt weiter, wenn es vor höchstens `repairWaitGapMaximumMilliseconds` gesehen wurde, und ein wartender Worker, der bereit bleibt, sagt in den Texten seines Grundes, worauf er wartet (`shownWaitCodes`).",
+ "definitions": {
+  "Policy": {
+   "const": {
+    "version": 1,
+    "repairBacklogWaitMaximumMilliseconds": 600000,
+    "repairWaitGapMaximumMilliseconds": 300000,
+    "repairUnconfirmed": {
+     "en": "the inputs changed after a run that did not wait for every file",
+     "de": "die Eingaben haben sich nach einem Lauf geändert, der nicht auf alle Dateien gewartet hat"
+    },
+    "waitTexts": {
+     "en": {
+      "files": "it waits for {files} files of the sync",
+      "until": ", at most until {time} UTC",
+      "other": "it waits: {cause}"
+     },
+     "de": {
+      "files": "sie wartet auf {files} Dateien des Abgleichs",
+      "until": ", längstens bis {time} UTC",
+      "other": "sie wartet: {cause}"
+     }
+    },
+    "shownWaitCodes": [
+     "human-running",
+     "lease-held",
+     "plan-busy",
+     "replica-stalled",
+     "replica-catching-up",
+     "fleet-building",
+     "memory-low",
+     "disk-warden-hard",
+     "stage-held"
+    ]
+   }
+  }
+ }
+}

@@ -1,0 +1,1059 @@
+{
+  "$schema": "../../../../🧬️schema/🌱️habitat/🔣️.json",
+  "version": "semio.staffage-habitat/v1",
+  "habitat": {
+    "asset": "small-leaved-lime",
+    "species": "Tilia cordata Mill.",
+    "family": "Malvaceae",
+    "habit": "deciduous",
+    "origin": {
+      "en": "Native from England across Europe to western Siberia and the Caucasus; a classic village, avenue and park tree.",
+      "de": "Heimisch von England über Europa bis Westsibirien und zum Kaukasus; klassischer Dorf-, Allee- und Parkbaum."
+    },
+    "climate": {
+      "hardinessC": -37.2,
+      "chillDays": 64,
+      "coldestMonthC": 14,
+      "warmthK": 1300,
+      "warmestMonthC": [
+        15,
+        27.5
+      ],
+      "precipitationMm": [
+        500,
+        1800
+      ],
+      "limitC": -3
+    },
+    "site": {
+      "light": "sun-to-half-shade",
+      "moisture": "fresh",
+      "soil": {
+        "en": "Deep loam, from moderately acid to limestone soils",
+        "de": "Tiefgründiger Lehm, von mäßig sauer bis kalkreich"
+      },
+      "ph": [
+        5,
+        8
+      ],
+      "elevationM": [
+        0,
+        1500
+      ],
+      "spacingM": 12,
+      "notes": {
+        "en": "Takes hard pruning; an important bee pasture.",
+        "de": "Verträgt starken Schnitt; wichtige Bienenweide."
+      }
+    },
+    "regions": [
+      {
+        "id": "europe",
+        "title": {
+          "en": "Mainland Europe to the Urals",
+          "de": "Europäisches Festland bis zum Ural"
+        },
+        "kind": "native",
+        "ring": [
+          [
+            -1,
+            43
+          ],
+          [
+            0,
+            45.5
+          ],
+          [
+            1,
+            48
+          ],
+          [
+            3,
+            50
+          ],
+          [
+            4.5,
+            52
+          ],
+          [
+            8.5,
+            54
+          ],
+          [
+            8.2,
+            57
+          ],
+          [
+            10.6,
+            57.7
+          ],
+          [
+            12.6,
+            55.9
+          ],
+          [
+            14.2,
+            54
+          ],
+          [
+            19,
+            54.5
+          ],
+          [
+            21,
+            56.5
+          ],
+          [
+            24,
+            57.5
+          ],
+          [
+            23.5,
+            59.2
+          ],
+          [
+            22.3,
+            60.3
+          ],
+          [
+            23,
+            61.8
+          ],
+          [
+            29.5,
+            62
+          ],
+          [
+            40,
+            62
+          ],
+          [
+            50,
+            61
+          ],
+          [
+            60,
+            59.5
+          ],
+          [
+            66,
+            58
+          ],
+          [
+            62,
+            55
+          ],
+          [
+            55,
+            52.5
+          ],
+          [
+            45,
+            51
+          ],
+          [
+            40,
+            49
+          ],
+          [
+            39,
+            47.5
+          ],
+          [
+            33,
+            47
+          ],
+          [
+            29,
+            46
+          ],
+          [
+            27,
+            43
+          ],
+          [
+            24,
+            41.5
+          ],
+          [
+            21.5,
+            39.5
+          ],
+          [
+            19.5,
+            42
+          ],
+          [
+            15,
+            45
+          ],
+          [
+            12.5,
+            44.5
+          ],
+          [
+            15.5,
+            41
+          ],
+          [
+            14,
+            40.8
+          ],
+          [
+            10,
+            44
+          ],
+          [
+            7,
+            44
+          ],
+          [
+            3,
+            42.6
+          ],
+          [
+            0,
+            42.6
+          ]
+        ]
+      },
+      {
+        "id": "england",
+        "title": {
+          "en": "England and Wales",
+          "de": "England und Wales"
+        },
+        "kind": "native",
+        "ring": [
+          [
+            -3,
+            51.3
+          ],
+          [
+            -1.2,
+            50.7
+          ],
+          [
+            1.4,
+            51.2
+          ],
+          [
+            1.7,
+            52.7
+          ],
+          [
+            0.3,
+            53.1
+          ],
+          [
+            -0.1,
+            53.6
+          ],
+          [
+            -1.2,
+            54.6
+          ],
+          [
+            -2.8,
+            54.6
+          ],
+          [
+            -3,
+            53.3
+          ],
+          [
+            -4,
+            52.7
+          ],
+          [
+            -4.2,
+            52
+          ],
+          [
+            -3,
+            51.6
+          ]
+        ]
+      },
+      {
+        "id": "southern-scandinavia",
+        "title": {
+          "en": "Southern Scandinavia",
+          "de": "Südskandinavien"
+        },
+        "kind": "native",
+        "ring": [
+          [
+            5.2,
+            59
+          ],
+          [
+            5,
+            61.5
+          ],
+          [
+            8,
+            63
+          ],
+          [
+            11,
+            63.5
+          ],
+          [
+            12.5,
+            61
+          ],
+          [
+            16,
+            60.8
+          ],
+          [
+            19,
+            60.2
+          ],
+          [
+            17,
+            58
+          ],
+          [
+            16.5,
+            56.3
+          ],
+          [
+            14.2,
+            55.4
+          ],
+          [
+            12.8,
+            55.9
+          ],
+          [
+            11.5,
+            58.5
+          ],
+          [
+            10.5,
+            59.6
+          ],
+          [
+            8,
+            58.1
+          ],
+          [
+            5.8,
+            58.4
+          ]
+        ]
+      },
+      {
+        "id": "caucasus-anatolia",
+        "title": {
+          "en": "Caucasus, northern Anatolia and Iran",
+          "de": "Kaukasus, Nordanatolien und Iran"
+        },
+        "kind": "native",
+        "ring": [
+          [
+            29,
+            41
+          ],
+          [
+            33.5,
+            42
+          ],
+          [
+            37,
+            41
+          ],
+          [
+            41.5,
+            41.6
+          ],
+          [
+            40,
+            43.5
+          ],
+          [
+            37.5,
+            44.7
+          ],
+          [
+            45,
+            43.5
+          ],
+          [
+            48.5,
+            42
+          ],
+          [
+            49,
+            40.5
+          ],
+          [
+            50,
+            37.3
+          ],
+          [
+            54.5,
+            36.9
+          ],
+          [
+            52,
+            36.1
+          ],
+          [
+            48.5,
+            37.8
+          ],
+          [
+            44,
+            40
+          ],
+          [
+            39,
+            40.2
+          ],
+          [
+            33,
+            40.6
+          ]
+        ]
+      },
+      {
+        "id": "ireland",
+        "title": {
+          "en": "Ireland",
+          "de": "Irland"
+        },
+        "kind": "cultivated",
+        "ring": [
+          [
+            -10,
+            51.6
+          ],
+          [
+            -8.2,
+            51.8
+          ],
+          [
+            -6.4,
+            52.2
+          ],
+          [
+            -6.1,
+            53.3
+          ],
+          [
+            -6,
+            54.2
+          ],
+          [
+            -5.7,
+            54.7
+          ],
+          [
+            -7.3,
+            55.3
+          ],
+          [
+            -8.4,
+            55
+          ],
+          [
+            -8.5,
+            54.3
+          ],
+          [
+            -10,
+            54.2
+          ],
+          [
+            -9.5,
+            53.2
+          ],
+          [
+            -10.2,
+            52.2
+          ]
+        ]
+      },
+      {
+        "id": "north-america",
+        "title": {
+          "en": "Northeastern North America",
+          "de": "Nordöstliches Nordamerika"
+        },
+        "kind": "cultivated",
+        "ring": [
+          [
+            -92,
+            43
+          ],
+          [
+            -83,
+            41
+          ],
+          [
+            -76,
+            39
+          ],
+          [
+            -74,
+            40.5
+          ],
+          [
+            -70,
+            42
+          ],
+          [
+            -67,
+            44.5
+          ],
+          [
+            -64,
+            45.5
+          ],
+          [
+            -66,
+            48
+          ],
+          [
+            -72,
+            47.5
+          ],
+          [
+            -79,
+            46
+          ],
+          [
+            -85,
+            47
+          ],
+          [
+            -92,
+            47
+          ]
+        ]
+      },
+      {
+        "id": "pacific-northwest",
+        "title": {
+          "en": "Pacific Northwest",
+          "de": "Pazifischer Nordwesten"
+        },
+        "kind": "cultivated",
+        "ring": [
+          [
+            -124.3,
+            42
+          ],
+          [
+            -121.5,
+            42
+          ],
+          [
+            -121,
+            46
+          ],
+          [
+            -121,
+            49
+          ],
+          [
+            -124,
+            51
+          ],
+          [
+            -128,
+            52
+          ],
+          [
+            -128,
+            50.5
+          ],
+          [
+            -125,
+            48.5
+          ],
+          [
+            -124,
+            47
+          ],
+          [
+            -124.2,
+            45
+          ],
+          [
+            -124.5,
+            43.5
+          ],
+          [
+            -124.6,
+            42.8
+          ]
+        ]
+      },
+      {
+        "id": "new-zealand",
+        "title": {
+          "en": "New Zealand",
+          "de": "Neuseeland"
+        },
+        "kind": "cultivated",
+        "ring": [
+          [
+            166.5,
+            -46
+          ],
+          [
+            168.5,
+            -46.6
+          ],
+          [
+            171,
+            -45
+          ],
+          [
+            173,
+            -43.5
+          ],
+          [
+            174.5,
+            -41.5
+          ],
+          [
+            176.8,
+            -39.8
+          ],
+          [
+            178,
+            -38
+          ],
+          [
+            176,
+            -37.5
+          ],
+          [
+            173.5,
+            -35
+          ],
+          [
+            174.5,
+            -39
+          ],
+          [
+            172.5,
+            -40.6
+          ],
+          [
+            170,
+            -43
+          ]
+        ]
+      },
+      {
+        "id": "southeast-australia",
+        "title": {
+          "en": "Southeastern Australia",
+          "de": "Südostaustralien"
+        },
+        "kind": "cultivated",
+        "ring": [
+          [
+            141,
+            -38
+          ],
+          [
+            146,
+            -39
+          ],
+          [
+            147,
+            -43.5
+          ],
+          [
+            148.3,
+            -41
+          ],
+          [
+            150,
+            -37.5
+          ],
+          [
+            151.5,
+            -33
+          ],
+          [
+            150,
+            -30
+          ],
+          [
+            148,
+            -33
+          ],
+          [
+            146,
+            -36
+          ],
+          [
+            143,
+            -36
+          ],
+          [
+            141,
+            -36.5
+          ],
+          [
+            140.5,
+            -37.5
+          ]
+        ]
+      }
+    ],
+    "indoor": false,
+    "planting": [
+      {
+        "id": "bare-root",
+        "title": {
+          "en": "Bare-root tree",
+          "de": "Wurzelnackte Pflanze"
+        },
+        "meanC": [
+          0,
+          12
+        ],
+        "stages": [
+          "leaf-fall",
+          "dormant"
+        ],
+        "depthM": 0.3
+      },
+      {
+        "id": "root-ball",
+        "title": {
+          "en": "Balled and burlapped tree",
+          "de": "Ballenware"
+        },
+        "meanC": [
+          1,
+          15
+        ],
+        "stages": [
+          "leaf-fall",
+          "dormant",
+          "bud-swell"
+        ],
+        "depthM": 0.5
+      },
+      {
+        "id": "container",
+        "title": {
+          "en": "Container-grown tree",
+          "de": "Containerpflanze"
+        },
+        "meanC": [
+          5,
+          20
+        ],
+        "depthM": 0.4
+      },
+      {
+        "id": "seed",
+        "title": {
+          "en": "Sowing",
+          "de": "Aussaat"
+        },
+        "meanC": [
+          0,
+          14
+        ],
+        "stages": [
+          "autumn-colour",
+          "leaf-fall"
+        ],
+        "depthM": 0.02
+      }
+    ],
+    "calendar": [
+      {
+        "id": "dormant",
+        "title": {
+          "en": "Winter rest",
+          "de": "Winterruhe"
+        },
+        "description": {
+          "en": "Bare dense dome; smooth to ridged grey bark, thin zigzag red-brown twigs with plump blunt red buds (5 mm) showing two scales; bare sprouts at the stem base.",
+          "de": "Kahle dichte Kuppel; glatte bis gefurchte graue Rinde, dünne rotbraune Zickzackzweige mit prallen stumpfen roten Knospen (5 mm) mit zwei Schuppen; kahle Stockausschläge am Stammfuß."
+        },
+        "all": [
+          {
+            "kind": "after",
+            "since": "leaf-fall",
+            "days": 15
+          }
+        ]
+      },
+      {
+        "id": "bud-swell",
+        "title": {
+          "en": "Buds swelling",
+          "de": "Knospenschwellen"
+        },
+        "description": {
+          "en": "Still bare; buds swell to 8 mm, bright red, and green tips break out.",
+          "de": "Noch kahl; die Knospen schwellen leuchtend rot auf 8 mm, grüne Spitzen brechen hervor."
+        },
+        "all": [
+          {
+            "kind": "chill",
+            "since": "dormant",
+            "days": 65
+          },
+          {
+            "kind": "day-length",
+            "when": "above",
+            "hours": 10.5
+          }
+        ],
+        "latest": [
+          {
+            "kind": "day-length",
+            "when": "above",
+            "hours": 12.25
+          },
+          {
+            "kind": "mean",
+            "when": "above",
+            "valueC": 6
+          }
+        ]
+      },
+      {
+        "id": "leaf-out",
+        "title": {
+          "en": "Leafing out",
+          "de": "Blattaustrieb"
+        },
+        "description": {
+          "en": "Small folded heart-shaped leaves 2–4 cm, translucent light green, with pink scales.",
+          "de": "Kleine gefaltete herzförmige Blätter von 2–4 cm, durchscheinend hellgrün, mit rosa Schuppen."
+        },
+        "all": [
+          {
+            "kind": "warmth",
+            "since": "bud-swell",
+            "baseC": 5,
+            "sumK": 200
+          }
+        ]
+      },
+      {
+        "id": "full-leaf",
+        "title": {
+          "en": "Full leaf",
+          "de": "Volles Laub"
+        },
+        "description": {
+          "en": "Dense dome of heart-shaped leaves 3–8 cm, dark green above, bluish grey below with rusty hair tufts; pale flower buds with their strap-shaped bracts.",
+          "de": "Dichte Kuppel aus herzförmigen Blättern von 3–8 cm, oben dunkelgrün, unten blaugrau mit rostroten Haarbüscheln; helle Blütenknospen mit zungenförmigen Hochblättern."
+        },
+        "all": [
+          {
+            "kind": "warmth",
+            "since": "leaf-out",
+            "baseC": 5,
+            "sumK": 200
+          }
+        ]
+      },
+      {
+        "id": "flowering",
+        "title": {
+          "en": "Flowering",
+          "de": "Blüte"
+        },
+        "description": {
+          "en": "Clusters of 4–10 fragrant cream-yellow flowers (1.5 cm) on pale yellow-green wing bracts (6 cm) make the crown look lighter.",
+          "de": "Büschel aus 4–10 duftenden cremegelben Blüten (1,5 cm) an blass gelbgrünen Flügelblättern (6 cm) hellen die Krone auf."
+        },
+        "all": [
+          {
+            "kind": "warmth",
+            "since": "full-leaf",
+            "baseC": 5,
+            "sumK": 450
+          }
+        ]
+      },
+      {
+        "id": "fruit-ripe",
+        "title": {
+          "en": "Nutlets ripening",
+          "de": "Fruchtreife"
+        },
+        "description": {
+          "en": "Round grey-green, later brown nutlets (6 mm) hang from the dried tan bracts; leaves dark green.",
+          "de": "Kugelige graugrüne, später braune Nüsschen (6 mm) hängen an den strohbraunen Hochblättern; Laub dunkelgrün."
+        },
+        "all": [
+          {
+            "kind": "after",
+            "since": "flowering",
+            "days": 20
+          }
+        ]
+      },
+      {
+        "id": "autumn-colour",
+        "title": {
+          "en": "Autumn colour",
+          "de": "Herbstfärbung"
+        },
+        "description": {
+          "en": "Leaves turn soft pale to golden yellow; brown nutlet clusters remain.",
+          "de": "Das Laub färbt sich zart hell- bis goldgelb; braune Fruchtstände bleiben."
+        },
+        "all": [
+          {
+            "kind": "day-length",
+            "when": "below",
+            "hours": 12.3
+          },
+          {
+            "kind": "cold",
+            "since": "fruit-ripe",
+            "baseC": 14,
+            "sumK": 40
+          }
+        ],
+        "latest": [
+          {
+            "kind": "day-length",
+            "when": "below",
+            "hours": 10.6
+          }
+        ]
+      },
+      {
+        "id": "leaf-fall",
+        "title": {
+          "en": "Leaf fall",
+          "de": "Blattfall"
+        },
+        "description": {
+          "en": "Yellow hearts drift down; nutlets with bracts hang into winter.",
+          "de": "Gelbe Herzblätter rieseln herab; Nüsschen mit Flügelblättern hängen bis in den Winter."
+        },
+        "all": [
+          {
+            "kind": "cold",
+            "since": "autumn-colour",
+            "baseC": 11,
+            "sumK": 45
+          }
+        ],
+        "latest": [
+          {
+            "kind": "after",
+            "since": "autumn-colour",
+            "days": 25
+          }
+        ]
+      }
+    ],
+    "authored": "full-leaf",
+    "steady": "full-leaf",
+    "observations": [
+      {
+        "station": "frankfurt-am-main",
+        "stage": "leaf-out",
+        "from": 115,
+        "to": 135,
+        "reference": "nwfva-lime"
+      },
+      {
+        "station": "frankfurt-am-main",
+        "stage": "flowering",
+        "from": 172,
+        "to": 196,
+        "reference": "nwfva-lime"
+      },
+      {
+        "station": "frankfurt-am-main",
+        "stage": "autumn-colour",
+        "from": 288,
+        "to": 304,
+        "reference": "nwfva-lime"
+      }
+    ],
+    "source": "literature",
+    "estimates": [
+      "climate.chillDays",
+      "climate.warmthK",
+      "climate.precipitationMm",
+      "climate.limitC",
+      "site.light",
+      "site.moisture",
+      "site.soil",
+      "site.ph",
+      "site.elevationM",
+      "site.spacingM",
+      "site.notes",
+      "regions.ireland",
+      "regions.north-america",
+      "regions.pacific-northwest",
+      "regions.new-zealand",
+      "regions.southeast-australia",
+      "planting",
+      "calendar",
+      "climate.coldestMonthC"
+    ],
+    "references": [
+      {
+        "id": "hessen",
+        "citation": "Häfner, A. (2012). Umweltbeobachtungs- und Klimafolgenforschungsstation Linden, Anhang 6: Beurteilungsebene Hessen, Laubbäume (mean phenophase dates 1991-2010, stations below 200 m).",
+        "url": "https://uni-giessen.de/resolveuid/7dc0949f389140cc84053777f40eb960"
+      },
+      {
+        "id": "lwf-lime",
+        "citation": "Aas, G. Die Winterlinde (Tilia cordata): Verwandtschaft, Morphologie und Ökologie. LWF Wissen 78.",
+        "url": "https://www.lwf.bayern.de/mam/cms04/waldbau-bergwald/dateien/w78_winterlinde_verwandtschaft_morphologie_oekologie.pdf"
+      },
+      {
+        "id": "nwfva-lime",
+        "citation": "Nordwestdeutsche Forstliche Versuchsanstalt. Baum des Jahres: die Winterlinde (poster, 2016). Leaves turn yellow late in October.",
+        "url": "https://www.nw-fva.de/fileadmin/nwfva/common/veroeffentlichen/poster/BDJ_2016_Winterlinde_HJArndt_online.pdf"
+      },
+      {
+        "id": "nc-tilia-cordata",
+        "citation": "North Carolina State University Extension. Gardener Plant Toolbox: Tilia cordata. Hardiness: USDA zones 3b to 7b.",
+        "url": "https://plants.ces.ncsu.edu/plants/tilia-cordata/"
+      },
+      {
+        "id": "euforgen",
+        "citation": "EUFORGEN. Tilia cordata: distribution and ecology.",
+        "url": "https://euforgen.org/species/tilia-cordata"
+      },
+      {
+        "id": "wiki-tilia-cordata",
+        "citation": "Wikipedia. Tilia cordata.",
+        "url": "https://en.wikipedia.org/wiki/Tilia_cordata"
+      },
+      {
+        "id": "mel",
+        "citation": "City of Melbourne open data, urban forest trees (species counts)",
+        "url": "https://data.melbourne.vic.gov.au/api/explore/v2.1/catalog/datasets/trees-with-species-and-dimensions-urban-forest/records?select=scientific_name,count(*)&group_by=scientific_name&where=search(scientific_name,%22Quercus%22)%20or%20search(scientific_name,%22Acer%22)%20or%20search(scientific_name,%22Tilia%22)%20or%20search(scientific_name,%22Aesculus%22)%20or%20search(scientific_name,%22Fagus%22)%20or%20search(scientific_name,%22excelsior%22)&limit=100"
+      },
+      {
+        "id": "ncsu-tilia-cordata",
+        "citation": "NC State Extension Gardener Plant Toolbox, tilia-cordata",
+        "url": "https://plants.ces.ncsu.edu/plants/tilia-cordata/"
+      },
+      {
+        "id": "wiki-tilia",
+        "citation": "Wikipedia, Tilia cordata",
+        "url": "https://en.wikipedia.org/wiki/Tilia_cordata"
+      }
+    ]
+  }
+}

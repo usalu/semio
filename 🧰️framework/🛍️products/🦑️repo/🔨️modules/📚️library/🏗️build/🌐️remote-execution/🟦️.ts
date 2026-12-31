@@ -1,5 +1,6 @@
 import {validateJsonSchemaSubset} from "../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
-import schema from "../🏃️execution/🧬️schema/🌐️remote-execution.json" with {type:"json"};
+import shared from "../🏃️execution/🧬️schema/🌐️remote-execution.json" with {type:"json"};
+import withheld from "./🌡️load/🧮️need/🧬️schema/🏷️withheld/🔣️.json" with {type:"json"};
 import buildPolicy from "../🔣️policy.json" with {type:"json"};
 import processReadinessSchema from "./🚀️offload/🛰️remote-operation/🧾️process-matrix/🚦️readiness/🔣️.json" with {type:"json"};
 import {REMOTE_EXECUTION_NEED_POLICY_V1,type RemoteExecutionNeedClassV1} from "./🌡️load/🧮️need/🟦️.ts";
@@ -58,6 +59,9 @@ export type RemoteExecutionTaskStatusV1=Readonly<{code:number;message:string;mis
 /** 🏁️ A worker's report of one task. */
 export type RemoteExecutionTaskResultV1=Readonly<{version:1;outcome:"completed"|"failed"|"cancelled"|"refused";status:RemoteExecutionTaskStatusV1;actionResult:string|null;refusal?:RemoteExecutionRefusalV1|null;refusalMegabytes?:import("./🌡️load/🟦️.ts").RemoteExecutionRefusalMegabytesV1;momentary?:boolean}>;
 
+/** 🧩️ The schema every program reads, with the causes of a load report (`need.withheld`) that only TypeScript knows.
+ * @see ./🌡️load/🧮️need/🧬️schema/🏷️withheld/🔣️.json */
+const {$schema:_dialect,...causes}=withheld,schema={...shared,definitions:{...shared.definitions,NeedReport:{...shared.definitions.NeedReport,properties:{...shared.definitions.NeedReport.properties,withheld:causes}}}};
 const definitions=schema.definitions;
 
 /** 🛡️ Validates one value against a named definition of the schema and names the first problem. */

@@ -51,6 +51,22 @@ describe("spawned job ledger", () => {
     expect(listener).toHaveBeenCalledTimes(3);
   });
 
+  it("retains only the latest phase for the exact live job", () => {
+    const first = beginSpawnedJobV1({ ...JOB });
+    const duplicate = beginSpawnedJobV1({ ...JOB });
+    first.step(1, true, 1_001, { en: "Reading", de: "Lesen" });
+    first.step(2, true, 1_002, { en: "Resizing", de: "Verkleinern" });
+    duplicate.step(3, true, 1_003, { en: "Foreign", de: "Fremd" });
+    vi.advanceTimersByTime(SPAWNED_JOB_STEP_PUBLISH_MS);
+    expect(spawnedJobsSnapshotV1()[0]!.preview).toEqual({ en: "Resizing", de: "Verkleinern" });
+    first.end();
+    const replacement = beginSpawnedJobV1({ ...JOB });
+    first.step(4, true, 1_004, { en: "Stale", de: "Veraltet" });
+    vi.advanceTimersByTime(SPAWNED_JOB_STEP_PUBLISH_MS);
+    expect(spawnedJobsSnapshotV1()[0]!.preview).toBeUndefined();
+    replacement.end();
+  });
+
   it("asks the job's own owner to cancel once and only marks the row cancelling", () => {
     const cancel = vi.fn();
     const entry = beginSpawnedJobV1({ ...JOB, cancel });

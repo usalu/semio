@@ -1,0 +1,5 @@
+{
+  "engines": ["surface", "editor", "graph"],
+  "excluded": ["flow", "puzzle"],
+  "profiles": ["prototype", "release"]
+}

@@ -79,7 +79,7 @@ function matchesBand(band: DiskBand, s: number, t: number): boolean {
   return radius <= 1 + 1e-5 && (nearEnd || radius >= 0.49) && s >= band.min - 1e-5 && s <= band.max + 1e-5;
 }
 
-export async function makeCap(body: CutModelBody, points: SectionPoint[], centre: SectionPoint, slices: SectionView["slices"]): Promise<SectionBody> {
+export async function makeCap(body: SectionBody, points: SectionPoint[], centre: SectionPoint, slices: SectionView["slices"]): Promise<SectionBody> {
   const lines: SectionSegment[] = [], triangles: SectionTriangle[] = [];
   for (const [index, first] of points.entries()) {
     if (slices.due()) await slices.pause();
@@ -150,7 +150,7 @@ export async function conicCap(view: SectionView, projection: Matrix4, body: Cut
 }
 
 /** ✂️ Samples and triangulates a verified elliptic section. */
-export async function sampleDiskCap(view: SectionView, projection: Matrix4, body: CutModelBody, centre: Vector3, u: Vector3, v: Vector3, band: DiskBand): Promise<SectionBody | undefined> {
+export async function sampleDiskCap(view: SectionView, projection: Matrix4, body: SectionBody, centre: Vector3, u: Vector3, v: Vector3, band: DiskBand): Promise<SectionBody | undefined> {
   const cut = view.model.section;
   if (!cut) return;
   const sides = sideCount(projection, view.width, view.height, centre, u, v, band);
@@ -191,4 +191,26 @@ export async function conicArc(view: SectionView, projection: Matrix4, control: 
   }
   output.push(at(control[2]));
   return output;
+}
+
+/** 🌓 Samples an oriented ellipse arc with a screen-space error bound. */
+export async function ellipseArc(view: SectionView, projection: Matrix4, center: Vector3, u: Vector3, v: Vector3, from: number, to: number): Promise<SectionPoint[] | undefined> {
+  const segments = Math.ceil(Math.abs(to - from) / (Math.PI / 2));
+  if (!segments) return;
+  const points: SectionPoint[] = [];
+  const control = (angle: number, weight: number) => new Vector4(
+    weight * center.x + Math.cos(angle) * u.x + Math.sin(angle) * v.x,
+    weight * center.y + Math.cos(angle) * u.y + Math.sin(angle) * v.y,
+    weight * center.z + Math.cos(angle) * u.z + Math.sin(angle) * v.z,
+    weight,
+  );
+  for (let index = 0; index < segments; index++) {
+    const a = from + (to - from) * index / segments;
+    const b = from + (to - from) * (index + 1) / segments;
+    const pointsInArc = await conicArc(view, projection, [control(a, 1), control((a + b) / 2, Math.cos((b - a) / 2)), control(b, 1)]);
+    if (!pointsInArc) return;
+    if (index) pointsInArc.shift();
+    points.push(...pointsInArc);
+  }
+  return points;
 }

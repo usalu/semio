@@ -44,6 +44,9 @@ export function compilerChildRebirthRoomV1(input:Readonly<{freeBytes:number;recl
  return afterBytes-input.neededBytes>=input.floorBytes&&afterBytes>=input.creationBytes;
 }
 
+/** 🕵️ Who holds the child: the named holders, nobody, or unknown with the reason. Only `free` lets the rebirth go on. */
+export type CompilerChildCensusV1=Readonly<{kind:"held";holders:readonly CompilerChildHolderV1[]}|{kind:"free"}|{kind:"unknown";reason:string;detail:string}>;
+
 /** 🗣️ One bilingual line `en / de` of the declared texts, its placeholders filled. */
 export function compilerChildRebirthTextV1(key:keyof typeof rule.texts,values:Readonly<Record<string,string|number>>):string{
  const fill=(text:string)=>text.replace(/\{([a-z]+)\}/gu,(_,name:string)=>String(values[name]??""));
@@ -60,7 +63,7 @@ export type CompilerChildRebirthPortsV1=Readonly<{
  content:()=>Promise<readonly string[]>;
  cleanupEmpty:()=>Promise<void>;
  room:()=>Readonly<{fits:boolean;floorBytes:number}>;
- holders:()=>readonly CompilerChildHolderV1[];
+ holders:()=>CompilerChildCensusV1;
  gate:(wait:boolean,timeoutMs:number)=>Promise<Readonly<{release:()=>void}>|undefined>;
  retire:()=>Promise<void>;
  birth:()=>Promise<void>;
@@ -75,7 +78,8 @@ export type CompilerChildRebirthModeV1="opportunistic"|"waiting";
 /** 🧾️ What became of the child: a verdict of the decision, `busy` (still held after the bound), `no-room` (the host floor) or `reborn`. */
 export type CompilerChildRebirthOutcomeV1=Readonly<{verdict:CompilerChildRebirthVerdictV1|"busy"|"no-room"|"reborn";waitedMilliseconds?:number;holders?:readonly CompilerChildHolderV1[]}>;
 
-const named=(holders:readonly CompilerChildHolderV1[]):string=>holders.map(row=>`${row.pid}${row.command===undefined?"":" ("+row.command+")"}`).join(", ")||"unknown";
+const listed=(census:CompilerChildCensusV1|undefined):readonly CompilerChildHolderV1[]=>census?.kind==="held"?census.holders:[];
+const named=(census:CompilerChildCensusV1|undefined):string=>listed(census).map(row=>`${row.pid}${row.command===undefined?"":" ("+row.command+")"}`).join(", ")||(census?.kind==="unknown"?`unknown: ${census.reason}`:"unknown");
 
 /** 🔄️ Retires an undersized funded compiler child and births it again at the quoted size, under exclusive custody and without ever stopping a holder: the exclusive queued gate on the child image is granted only after every running compiler and held lane released it, and commands that arrive meanwhile wait in the queue instead of failing; while it waits, each poll publishes progress and the holders are named once. A child that is still held after the bound stays as it is (`busy`), `opportunistic` mode never waits. Once the gate is granted and the store holds nothing but declared rebuildable content, the gate is released and the child is retired (parent charge discharged, backing removed) and born again, mounted and verified. A failure after the retirement leaves no child, which the next command that needs the lane births at the new quote.
  * @see ./🧪️tests/🟦️.json
@@ -88,7 +92,7 @@ export async function rebirthCompilerChildV1(ports:CompilerChildRebirthPortsV1,c
  const values=(extra:Readonly<Record<string,string|number>>={})=>({path:ports.path,have:Math.round((first.pinnedFilesystemBytes??0)/MEBIBYTE),want:Math.round((first.quotedFilesystemBytes??0)/MEBIBYTE),...extra});
  const deadline=waiting?AbortSignal.any([control.signal,AbortSignal.timeout(bound)]):control.signal;
  const stop=new AbortController();
- let lease:Readonly<{release:()=>void}>|undefined,polling=waiting,observed:readonly CompilerChildHolderV1[]=[];
+ let lease:Readonly<{release:()=>void}>|undefined,polling=waiting,observed:CompilerChildCensusV1|undefined;
  const progress=waiting?(async()=>{
   ports.say(compilerChildRebirthTextV1("waiting",values({holders:named(ports.holders())})));
   while(polling){
@@ -102,13 +106,13 @@ export async function rebirthCompilerChildV1(ports:CompilerChildRebirthPortsV1,c
    lease=await ports.gate(waiting,Math.max(1,bound-(ports.now()-began)));
    if(lease!==undefined){
     observed=ports.holders();
-    if(observed.length===0)break;
+    if(observed.kind==="free")break;
     lease.release();lease=undefined;
    }else if(waiting)observed=ports.holders();
    if(!waiting||ports.now()-began>=bound||deadline.aborted){
     const waited=ports.now()-began;
     if(waiting)ports.say(compilerChildRebirthTextV1("busy",values({holders:named(observed),seconds:Math.round(waited/1000)})));
-    return {verdict:"busy",waitedMilliseconds:waited,holders:observed};
+    return {verdict:"busy",waitedMilliseconds:waited,holders:listed(observed)};
    }
    try{await ports.pause(rule.pollMilliseconds,deadline);}catch{control.signal.throwIfAborted();}
   }

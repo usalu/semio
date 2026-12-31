@@ -55,7 +55,7 @@ Feature: A style paints the shapes of a rendition as plain path items
   @mode-differential
   Scenario: Outline textures and roles
     Given the outline textures uniform, brush, glow and pencil on a pen of 0.25 mm and the roles of the style
-    Then the strokes are one round stroke of the pen, one of 2.5 times the pen, three strokes of 6, 3 and 1 pens at opacity 0.12, 0.3 and 1, and two passes of 0.5 pens at opacity 0.75, and a role left out has no key line in the solid views
+    Then the strokes are one round stroke of the pen, one of 2.5 times the pen, three strokes of 6, 3 and 1 pens at opacity 0.12, 0.3 and 1, and two passes of 0.5 pens at opacity 0.75, and a role left out has no key line in the solid views, while an unfilled body, a line itself, is always drawn
 
   @id-palette-raster
   @level-quick

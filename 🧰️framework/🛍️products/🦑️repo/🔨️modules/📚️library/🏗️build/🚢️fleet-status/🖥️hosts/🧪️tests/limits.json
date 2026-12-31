@@ -1,0 +1,43 @@
+[
+  {
+    "name": "current signed-in account with multiple windows and buckets",
+    "atMs": 1800000000000,
+    "account": {"account":{"type":"chatgpt","email":"local@example.invalid","planType":"pro"}},
+    "reply": {
+      "rateLimits":{"limitId":"codex","primary":{"usedPercent":99}},
+      "rateLimitsByLimitId":{
+        "codex":{"primary":{"usedPercent":0,"windowDurationMins":300,"resetsAt":1800006000},"secondary":{"usedPercent":61,"windowDurationMins":10080,"resetsAt":1800600000}},
+        "codex-other":{"primary":{"usedPercent":25,"windowDurationMins":60,"resetsAt":null}}
+      },
+      "rateLimitResetCredits":{"availableCount":2,"credits":[{"id":"private-credit-identifier"}]}
+    },
+    "expected":{"provider":"codex","account":null,"status":"signed-in","plan":"pro","resetCredits":2,"limits":[
+      {"name":"primary","usedPercent":0,"windowMinutes":300,"resetAt":1800006000000,"resetAvailable":true},
+      {"name":"secondary","usedPercent":61,"windowMinutes":10080,"resetAt":1800600000000,"resetAvailable":true},
+      {"name":"codex-other:primary","usedPercent":25,"windowMinutes":60,"resetAt":null,"resetAvailable":null}
+    ],"atMs":1800000000000}
+  },
+  {
+    "name": "signed out with previously reported usage",
+    "atMs": 1800000000000,
+    "account":{"account":null},
+    "reply":{"rateLimits":{"primary":{"usedPercent":40}}},
+    "expected":{"provider":"codex","account":null,"status":"unavailable","plan":null,"resetCredits":null,"limits":[],"atMs":1800000000000}
+  },
+  {
+    "name": "single bucket with malformed fields and no credits",
+    "atMs": 1800000000000,
+    "account":{"account":{"type":"chatgpt","planType":"not-a-plan@example.invalid"}},
+    "reply":{"rateLimits":{"limitId":"codex","primary":{"usedPercent":-1,"windowDurationMins":"300","resetsAt":1800001500},"secondary":{}},"rateLimitResetCredits":{"availableCount":0}},
+    "expected":{"provider":"codex","account":null,"status":"signed-in","plan":null,"resetCredits":0,"limits":[
+      {"name":"primary","usedPercent":null,"windowMinutes":null,"resetAt":1800001500000,"resetAvailable":false}
+    ],"atMs":1800000000000}
+  },
+  {
+    "name": "API key usage is separate from signed-in Codex quotas",
+    "atMs": 1800000000000,
+    "account":{"account":{"type":"apiKey"}},
+    "reply":null,
+    "expected":{"provider":"codex","account":null,"status":"unavailable","plan":null,"resetCredits":null,"limits":[],"atMs":1800000000000}
+  }
+]

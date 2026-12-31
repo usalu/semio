@@ -192,9 +192,17 @@
           "type": "string",
           "pattern": "^[0-9a-f]{64}$"
         },
+      "expectedDestinationReceipt": {
+        "type": "string",
+        "pattern": "^(absent|[0-9a-f]{64})$"
+      },
         "destination": {
           "type": "string",
           "minLength": 1
+        },
+        "previousManifestSha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
         },
         "dryRun": {
           "type": "boolean"

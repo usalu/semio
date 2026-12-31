@@ -1,0 +1,4 @@
+[
+  { "name": "retained lease", "projected": false, "captured": false },
+  { "name": "private projection", "projected": true, "captured": true }
+]

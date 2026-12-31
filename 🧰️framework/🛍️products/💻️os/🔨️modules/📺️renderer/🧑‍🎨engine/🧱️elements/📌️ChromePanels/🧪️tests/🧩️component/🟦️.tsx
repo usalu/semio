@@ -10,6 +10,8 @@ import selectorNames from "../🧫️fixtures/🔽️selector-names/🔣️.json
 import { themeAlphaInput, themeContrastBadgeText, themeContrastRatioFormatter, themeNumberInputRow, themeTextInputRow } from "../../🎨️settings-theme/🟦️.tsx";
 import { buildSettingsKeybindingsTree, keybindingCaptureStepV1, settingsShortcutRowsV1, useShortcutOverviewKey, type KeybindingCaptureKeyV1 } from "../../⌨️settings-keybindings/🟦️.tsx";
 import { buildSettingsDefaultAppsTree, type ConflictsHostApi, type DefaultAppsHostApi } from "../../📱️settings-defaults-and-conflicts/🟦️.tsx";
+import shortcutTruth from "../🧫️fixtures/⌨️shortcut-overview/🔣️.json";
+import shellShortcuts from "../../../../../../../../../🔨️modules/🛂️manifest/⌨️shortcuts/🔣️shell.json";
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -33,7 +35,7 @@ describe("Settings selector names", () => {
         syncShellLabelLocale(locale);
         const host = {
           locale, locks: {}, layout: "desktop", appearance: "system", terminology: "native", terminologies: ["native"],
-          driverId: "default", drivers: [], driverSaveLabel: "", mergePolicy: "Normal", setMergePolicy: vi.fn(),
+          driverId: "default", drivers: [], driverSaveLabel: "", mergePolicy: "Normal", setMergePolicy: vi.fn(), offers: () => true,
           driver: { labels: "full", labelTier: "normal", drag: "handle", chrome: "hover", gumball: "always", tooltips: "full", hotkeys: "inline" },
         } as unknown as SettingsHostApi;
         const config = buildSettingsGeneralTree(host);
@@ -381,5 +383,43 @@ describe("Open with… placement", () => {
     const { host } = hostFor(null);
     const settings = createFrameworkSettingsPanelTab(() => null, () => host);
     expect(settings.children.map((child) => child.id)).toContain("framework.settings.default-apps");
+  });
+});
+
+describe("shortcut overview truth", () => {
+  const host = (overrides: Record<string, string>) =>
+    ({
+      controlKeybindingLabel: () => null,
+      keybindingCaptureControlId: null,
+      shortcuts: { appRows: shortcutTruth.appRows.map((row) => ({ controlId: row.controlId, label: { en: row.controlId, de: row.controlId }, keys: row.keys, topic: "edit" as const, scope: "app" as const, yields: false, contexts: [] })), overrides, locale: "en", query: "", setQuery: () => {} },
+      setKeybindingCaptureControlId: vi.fn(),
+      setKeybindingOverride: vi.fn(),
+      resetKeybindingOverride: vi.fn(),
+      locks: {},
+    }) as unknown as SettingsHostApi;
+
+  it("lists for an app only the chords that reach it, so nothing is reported as a conflict that is none", () => {
+    const rows = settingsShortcutRowsV1(host({}));
+    for (const row of shortcutTruth.appRows) expect(rows.find((entry) => entry.controlId === row.controlId)?.keys).toBe(row.listed);
+    const labels = buildSettingsKeybindingsTree(host({})).sections.flatMap((section) => section.items ?? []).map((item) => String(item.label));
+    expect(labels.filter((label) => label.includes("(Conflict"))).toEqual([]);
+  });
+
+  it("names every shell control by what it does, once, in both languages", () => {
+    for (const locale of ["en", "de"] as const) {
+      const rows = settingsShortcutRowsV1({ ...host({}), shortcuts: { ...host({}).shortcuts, locale } } as SettingsHostApi);
+      const names = shellShortcuts.map((shell) => rows.find((row) => row.controlId === shell.controlId)!.label[locale]);
+      expect(new Set(names).size).toBe(shellShortcuts.length);
+      for (const name of names) expect(name).not.toMatch(/^(Top|Bottom|Left|Right|Next|Back|Skip|Cancel|Submit|Focus|Close)( (Left|Middle|Right))?$/u);
+    }
+  });
+
+  it("shows a reset only for a remapped control", () => {
+    const { controlId, keys } = shortcutTruth.remapped;
+    const item = (overrides: Record<string, string>) => buildSettingsKeybindingsTree(host(overrides)).sections.flatMap((section) => section.items ?? []).find((entry) => entry.id === `framework.settings.keybindings.${controlId}`)!;
+    const reset = `[id="framework.settings.keybindings.reset.${controlId}"]`;
+    expect(render(item({}).control as ReactElement).container.querySelector(reset)).toBeNull();
+    cleanup();
+    expect(render(item({ [controlId]: keys }).control as ReactElement).container.querySelector(reset)).not.toBeNull();
   });
 });

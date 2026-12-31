@@ -1,11 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { startingCoverV1 } from "../../../🚪️starting-cover/🟦️.ts";
+import { startingCoverV1, watchStartingPreviewV1 } from "../../../🚪️starting-cover/🟦️.ts";
 
 const cover = () => document.querySelector("[data-semio-starting-cover]");
 const ways = () => [...(cover()?.querySelectorAll("button") ?? [])].map((button) => button.textContent);
 const start = () => {
   const chosen: string[] = [], way = (name: string) => async () => { chosen.push(name); return name === "openPrevious" ? ("noPrevious" as const) : undefined; };
-  const end = startingCoverV1({ host: document, words: (word) => word, named: true, previous: way("openPrevious"), save: way("saveStored"), fresh: way("startNew"), cancel: () => {} });
+  const end = startingCoverV1({ host: document, locale: "en", words: (word) => word, named: true, previous: way("openPrevious"), save: way("saveStored"), fresh: way("startNew"), cancel: () => {} });
   return { end, chosen };
 };
 
@@ -39,7 +39,7 @@ describe("a start that takes long to open its drawing", () => {
   });
   it("reports progress and requests cancellation once while preserving stored recovery", async () => {
     const cancel = vi.fn(), chosen: string[] = [];
-    const end = startingCoverV1({ host: document, words: (word) => word, named: false, previous: async () => { chosen.push("previous"); }, save: async () => { chosen.push("save"); }, fresh: async () => { chosen.push("fresh"); }, cancel });
+    const end = startingCoverV1({ host: document, locale: "en", words: (word) => word, named: false, previous: async () => { chosen.push("previous"); }, save: async () => { chosen.push("save"); }, fresh: async () => { chosen.push("fresh"); }, cancel });
     end.progress({ completed: 2, total: 5 });
     await vi.advanceTimersByTimeAsync(4_000);
     const bar = cover()!.querySelector("progress")!;
@@ -54,19 +54,21 @@ describe("a start that takes long to open its drawing", () => {
     expect(chosen).toEqual([]);
     end();
   });
-  it("does not race an in-flight recovery action with cancellation", async () => {
+  it("lets cancellation stop an in-flight recovery action", async () => {
     const cancel = vi.fn();
     let finish!: () => void;
-    const end = startingCoverV1({ host: document, words: word => word, named: true, cancel, previous: () => new Promise<void>(resolve => { finish = resolve; }), save: async () => {}, fresh: async () => {} });
+    const end = startingCoverV1({ host: document, locale: "en", words: word => word, named: true, cancel, previous: () => new Promise<void>(resolve => { finish = resolve; }), save: async () => {}, fresh: async () => {} });
     await vi.advanceTimersByTimeAsync(20_000);
     const actions = cover()!.querySelectorAll<HTMLButtonElement>("button");
     actions[1]!.click();
-    expect([...actions].every(button => button.disabled)).toBe(true);
+    expect(actions[0]!.disabled).toBe(false);
+    expect([...actions].slice(1).every(button => button.disabled)).toBe(true);
     actions[0]!.click();
-    expect(cancel).not.toHaveBeenCalled();
+    expect(cancel).toHaveBeenCalledOnce();
+    expect([...actions].every(button => button.disabled)).toBe(true);
     finish();
     await vi.advanceTimersByTimeAsync(0);
-    expect([...actions].every(button => !button.disabled)).toBe(true);
+    expect([...actions].every(button => button.disabled)).toBe(true);
     end();
   });
   it("keeps the ways for a drawing that never opens", async () => {
@@ -74,4 +76,28 @@ describe("a start that takes long to open its drawing", () => {
     await vi.advanceTimersByTimeAsync(3_600_000);
     expect(ways()).toHaveLength(4);
   });
+});
+
+
+it("shows only the supplied saved preview and releases it on replacement or retirement", async () => {
+ const create=vi.fn(()=>"blob:preview"),revoke=vi.fn(); vi.stubGlobal("URL",{createObjectURL:create,revokeObjectURL:revoke});
+ try {
+  const {end}=start(); end.preview(new Uint8Array([137,80,78,71,13,10,26,10]));
+  await vi.advanceTimersByTimeAsync(4000);
+  const image=cover()!.querySelector("[data-semio-starting-preview]") as HTMLImageElement;
+  expect(image.getAttribute("src")).toBe("blob:preview"); expect(image.getAttribute("alt")).toBe("");
+  end.preview(null); expect(revoke).toHaveBeenCalledWith("blob:preview"); expect(cover()!.querySelector("img")).toBeNull();
+  end(); end.preview(new Uint8Array([137,80,78,71,13,10,26,10])); expect(create).toHaveBeenCalledTimes(1);
+ } finally { vi.unstubAllGlobals(); }
+});
+
+
+it("withdraws a superseded preview and ignores late readback or cancellation", async () => {
+ let notify!: (change:{id:string})=>void; const pending:((value:Uint8Array|null)=>void)[]=[]; const set=vi.fn(), stop=vi.fn(), abort=new AbortController();
+ const source={subscribe:(listener:typeof notify)=>{notify=listener;return stop},thumbnailForArchive:()=>new Promise<Uint8Array|null>(resolve=>pending.push(resolve))};
+ const dispose=watchStartingPreviewV1(source,"a",new Uint8Array([1]),abort.signal,set);
+ notify({id:"other"}); expect(pending).toHaveLength(1);
+ notify({id:"a"}); expect(pending).toHaveLength(2); pending[0]!(new Uint8Array([1])); await Promise.resolve();
+ expect(set).not.toHaveBeenCalledWith(new Uint8Array([1])); pending[1]!(new Uint8Array([2])); await Promise.resolve(); expect(set).toHaveBeenLastCalledWith(new Uint8Array([2]));
+ notify({id:"a"}); abort.abort(); pending[2]!(new Uint8Array([3])); await Promise.resolve(); expect(set).toHaveBeenLastCalledWith(null); expect(stop).toHaveBeenCalledOnce(); dispose();
 });

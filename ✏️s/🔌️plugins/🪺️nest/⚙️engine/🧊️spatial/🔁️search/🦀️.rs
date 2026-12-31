@@ -48,8 +48,15 @@ impl Holds {
 }
 
 /// ⚖️ Compares two scores.
-pub fn better(a: &Score, b: &Score) -> bool {
-    a.iter().zip(b).find(|(x, y)| (*x - *y).abs() > 1e-7).is_some_and(|(x, y)| x < y)
+pub fn better(context: &Context, a: &Score, b: &Score) -> bool {
+    let compared = if let Some(limit) = context.model.problem.rules.volume_limit() {
+        if a[0] != b[0] { return a[0] < b[0]; }
+        if (a[1] - b[1]).abs() > crate::subset_sum::epsilon(limit) { return a[1] < b[1]; }
+        2
+    } else {
+        0
+    };
+    a[compared..].iter().zip(&b[compared..]).find(|(x, y)| (*x - *y).abs() > 1e-7).is_some_and(|(x, y)| x < y)
 }
 
 /// 🏆️ Score of a set of bodies under the objective.
@@ -78,6 +85,11 @@ pub fn score(context: &Context, bodies: &[Body]) -> Score {
         SpatialObjective::MinimiseContainers => [-served, -volume, containers, emptiest, height, moment],
         SpatialObjective::MinimiseCost => [-served, -volume, cost, emptiest, height, moment],
         SpatialObjective::MaximiseValue => [-served, -value, -volume, containers, height, moment],
+        SpatialObjective::SubsetSum => {
+            let limit = problem.rules.volume_limit().expect("validated volume limit");
+            let overflow = (volume - limit - crate::subset_sum::epsilon(limit)).max(0.0);
+            [overflow, -volume, -served, containers, height, moment]
+        }
     }
 }
 
@@ -158,10 +170,18 @@ pub fn order(context: &Context, instances: &mut [InstanceId], rule: u8, noise: f
 impl Lane {
     /// 🆕️ A lane that has yet to place `instances` around the held bodies.
     pub fn new(context: &Context, holds: &Holds, index: u8, seed: u64, instances: &[InstanceId]) -> Self {
+        let mut lane = Self::unloaded(context, holds, index, seed, instances);
+        lane.load = Load::replay(context, holds.fixed.iter().cloned(), lane.load.resolution);
+        lane
+    }
+
+    /// 📥️ A lane whose initial load will be replayed by its owner.
+    pub fn unloaded(context: &Context, holds: &Holds, index: u8, seed: u64, instances: &[InstanceId]) -> Self {
         let mut rng = Rng::from_seed(seed ^ (u64::from(index) + 1).wrapping_mul(0x9E37_79B9_7F4A_7C15));
-        let mut queue: Vec<InstanceId> = instances.iter().copied().filter(|i| !holds.fixes(*i) && !holds.removed.contains(i)).collect();
+        let fixed: BTreeSet<_> = holds.fixed.iter().map(|body| body.instance).collect();
+        let mut queue: Vec<InstanceId> = instances.iter().copied().filter(|i| !fixed.contains(i) && !holds.removed.contains(i)).collect();
         order(context, &mut queue, index, if index == 0 { 0.0 } else { 0.4 }, &mut rng);
-        let load = Load::replay(context, holds.fixed.iter().cloned(), resolution(index));
+        let load = Load::new(resolution(index));
         Self { rng: LaneRng(rng), index, load, queue, failed: Vec::new(), incumbent: holds.fixed.clone(), incumbent_score: [f64::INFINITY; 6], building: true, stall: 0, iterations: 0, ceiling: f64::INFINITY, squeeze: None, pending: Vec::new(), probe: None, compacted: None }
     }
 
@@ -238,6 +258,15 @@ impl Lane {
 
     /// 🔍️ One slice of the search for a place for `instance`, the last of the queue.
     fn insert(&mut self, context: &Context, holds: &Holds, instance: InstanceId) {
+        if let Some(limit) = context.model.problem.rules.volume_limit() {
+            let volume = context.model.orientations[instance.part as usize][0].volume;
+            if crate::subset_sum::exceeds_limit(self.load.volume + volume, limit) {
+                self.queue.pop();
+                self.probe = None;
+                self.failed.push(instance);
+                return;
+            }
+        }
         let mut probe = self.probe.take().unwrap_or_else(|| Probe { stock: 0, next: 0, order: self.orientations(context, instance.part), best: None });
         let candidates = self.candidates(context, instance);
         let tried = Self::tried(context, &probe.order);
@@ -371,7 +400,7 @@ impl Lane {
     fn finish(&mut self, context: &Context, holds: &Holds) {
         let from = self.compacted.take().unwrap_or_else(|| {
             self.rebalance(context, holds);
-            let worthwhile = !context.boxes && self.load.bodies.len() <= 256 && !better(&self.incumbent_score, &score(context, &self.load.bodies));
+            let worthwhile = !context.boxes && self.load.bodies.len() <= 256 && !better(context, &self.incumbent_score, &score(context, &self.load.bodies));
             if worthwhile { 0 } else { self.load.bodies.len() }
         });
         if from < self.load.bodies.len() {
@@ -383,8 +412,8 @@ impl Lane {
 
     fn settle_round(&mut self, context: &Context) {
         let now = score(context, &self.load.bodies);
-        self.stall = if better(&now, &self.incumbent_score) { 0 } else { self.stall + 1 };
-        if !better(&self.incumbent_score, &now) {
+        self.stall = if better(context, &now, &self.incumbent_score) { 0 } else { self.stall + 1 };
+        if !better(context, &self.incumbent_score, &now) {
             self.incumbent = self.load.bodies.clone();
             self.incumbent_score = now;
         }
@@ -436,6 +465,9 @@ impl Lane {
         let mut pool: Vec<InstanceId> = context.model.problem.instances().filter(|i| !present.contains(i) && !holds.removed.contains(i) && !holds.fixes(*i)).collect();
         self.failed.clear();
         order(context, &mut pool, self.rng.0.next_range(0, 3) as u8, 0.8, &mut self.rng.0);
+        if self.index == 0 && self.iterations.is_multiple_of(8) {
+            crate::subset_sum::prioritize(context, &self.load.bodies, &mut pool);
+        }
         self.queue = pool;
     }
 

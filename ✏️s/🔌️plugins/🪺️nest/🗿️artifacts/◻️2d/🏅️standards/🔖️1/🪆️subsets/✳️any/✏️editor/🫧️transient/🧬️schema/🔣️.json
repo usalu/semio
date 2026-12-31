@@ -6,11 +6,17 @@
   "additionalProperties": false,
   "required": [
     "dragKeys",
+    "dragLinearBase",
+    "dragLinearDistances",
     "dragFrom",
     "dragTo",
     "measure",
     "turn",
-    "drop"
+    "drop",
+    "projectionStock",
+    "projectionCopy",
+    "projectionFit",
+    "projectionOffsets"
   ],
   "properties": {
     "dragKeys": {
@@ -19,6 +25,14 @@
         "type": "string"
       },
       "x-semio-state": "transient"
+    },
+    "dragLinearBase": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "x-semio-state": "transient",
+      "description": "Contour anchor drags carry exactly ten strings: stock-contour-v1, captured outline source, anchor x and y, incoming control x and y, outgoing control x and y, and the selected sheet offset x and y. An absent control uses two empty strings. Coordinates are finite and the associated drag key identifies the authored anchor."
     },
     "dragFrom": {
       "type": "array",
@@ -54,6 +68,44 @@
         "type": "number"
       },
       "x-semio-state": "transient"
+    },
+    "projectionStock": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "x-semio-state": "transient"
+    },
+    "projectionCopy": {
+      "type": "array",
+      "items": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 4294967295
+      },
+      "x-semio-state": "transient"
+    },
+    "projectionOffsets": {
+      "description": "Captured layout x and y offsets for each stock copy in order.",
+      "type": "array",
+      "items": {
+        "type": "number"
+      },
+      "x-semio-state": "transient"
+    },
+    "projectionFit": {
+      "type": "array",
+      "items": {
+        "type": "number"
+      },
+      "x-semio-state": "transient"
+    },
+    "dragLinearDistances": {
+      "description": "Captured nonnegative curve distances for placed-copy drags. A staged-copy drag uses [-1, tolerance], where tolerance is finite and nonnegative in layout units; an empty array identifies a target-vertex drag.",
+      "type": "array",
+      "items": {
+        "type": "number"
+      }
     }
   }
 }

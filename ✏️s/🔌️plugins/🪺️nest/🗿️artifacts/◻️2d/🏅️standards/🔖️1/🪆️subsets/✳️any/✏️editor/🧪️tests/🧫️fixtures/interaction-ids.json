@@ -1,0 +1,59 @@
+[
+  {
+    "kind": "copy",
+    "id": "stock:a",
+    "copy": 0,
+    "key": "copy:stock:a#0"
+  },
+  {
+    "kind": "stock",
+    "id": "a#0",
+    "key": "stock:a#0"
+  },
+  {
+    "kind": "copy",
+    "id": "a#雪",
+    "copy": 42,
+    "key": "copy:a#雪#42"
+  },
+  {
+    "kind": "linear-copy",
+    "id": "vertex:0",
+    "copy": 0,
+    "key": "linear:copy:vertex:0#0"
+  },
+  {
+    "kind": "linear-vertex",
+    "index": 0,
+    "key": "linear:vertex:0"
+  },
+  {
+    "kind": "linear-target",
+    "key": "linear:target"
+  },
+  {
+    "kind": "part",
+    "id": "linear:target",
+    "key": "part:linear:target"
+  },
+  {
+    "kind": "invalid",
+    "key": "copy:a#00"
+  },
+  {
+    "kind": "invalid",
+    "key": "copy:#1"
+  },
+  {
+    "kind": "invalid",
+    "key": "copy:a#+1"
+  },
+  {
+    "kind": "invalid",
+    "key": "copy:a#4294967296"
+  },
+  {
+    "kind": "invalid",
+    "key": "linear:vertex:0#0"
+  }
+]

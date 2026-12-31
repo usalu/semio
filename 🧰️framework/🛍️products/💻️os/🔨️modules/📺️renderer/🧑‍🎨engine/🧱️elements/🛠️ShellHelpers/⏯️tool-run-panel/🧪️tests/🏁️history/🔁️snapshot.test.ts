@@ -1,0 +1,33 @@
+import { readFileSync } from "node:fs";
+import { expect, test } from "bun:test";
+import ts from "typescript";
+
+test("a snapshot raced by a later edit is read again for its owner", async () => {
+  const path = new URL("../../../../🏛️ShellHost/🧩️shell-core-state/🟦️.ts", import.meta.url);
+  const file = ts.createSourceFile(path.pathname, readFileSync(path, "utf8"), ts.ScriptTarget.Latest, true);
+  let declaration: ts.VariableDeclaration | undefined;
+  const walk = (node: ts.Node): void => { if (ts.isVariableDeclaration(node) && node.name.getText(file) === "refreshHistorySnapshot") declaration = node; ts.forEachChild(node, walk); };
+  walk(file);
+  expect(declaration).toBeDefined();
+  const source = ts.transpileModule(`const ${declaration!.getText(file)};`, { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.None } }).outputText;
+  const order = new Map<string, number>();
+  const pending: ((value: { cursor: number }) => void)[] = [];
+  const plugin = { pluginId: "nest", readHistory: () => new Promise<{ cursor: number }>((resolve) => pending.push(resolve)) };
+  const core = { loadedPluginsRef: { current: [{ handle: plugin }] } };
+  const applied: number[] = [];
+  const run = new Function("useCallback", "core", "programHistoryKeyV1", "historyOrderByProgramRef", "applyHistoryPatch", `${source}\nreturn refreshHistorySnapshot;`)((fn: unknown) => fn, core, () => "nest#1", { current: order }, (patch: { cursor: number }) => applied.push(patch.cursor));
+  const work = run({ pluginId: "nest", instanceId: 1 });
+  order.set("nest#1", 1);
+  pending.shift()!({ cursor: 1 });
+  await Promise.resolve();
+  expect(applied).toEqual([]);
+  expect(pending.length).toBe(1);
+  pending.shift()!({ cursor: 2 });
+  await work;
+  expect(applied).toEqual([2]);
+  const retired = run({ pluginId: "nest", instanceId: 1 });
+  core.loadedPluginsRef.current = [];
+  pending.shift()!({ cursor: 3 });
+  await retired;
+  expect(applied).toEqual([2]);
+});

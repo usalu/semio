@@ -159,6 +159,17 @@ pub(crate) fn parse_misc(s: &str, pos: &mut usize, allow_doctype: bool) -> Resul
 
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 pub(crate) fn parse_node(s: &str, pos: &mut usize) -> Result<XmlNode, String> {
+    let head = parse_element_head(s, pos)?;
+    parse_element_body(s, pos, head)
+}
+
+pub(crate) struct ElementHead {
+    pub(crate) name: String,
+    pub(crate) attrs: Vec<XmlAttr>,
+    pub(crate) empty: bool,
+}
+
+pub(crate) fn parse_element_head(s: &str, pos: &mut usize) -> Result<ElementHead, String> {
     if *pos >= s.len() || !s[*pos..].starts_with('<') {
         return Err("expected element start".into());
     }
@@ -169,14 +180,19 @@ pub(crate) fn parse_node(s: &str, pos: &mut usize) -> Result<XmlNode, String> {
     let name = parse_name(s, pos)?;
     let attrs = parse_attrs(s, pos)?;
     skip_ws(s, pos);
-    if s[*pos..].starts_with("/>") {
-        *pos += 2;
-        return Ok(XmlNode::Element { name, attrs, children: vec![] });
-    }
-    if !s[*pos..].starts_with('>') {
+    let empty = s[*pos..].starts_with("/>");
+    if !empty && !s[*pos..].starts_with('>') {
         return Err("expected > or />".into());
     }
-    *pos += 1;
+    *pos += if empty { 2 } else { 1 };
+    Ok(ElementHead { name, attrs, empty })
+}
+
+pub(crate) fn parse_element_body(s: &str, pos: &mut usize, head: ElementHead) -> Result<XmlNode, String> {
+    let ElementHead { name, attrs, empty } = head;
+    if empty {
+        return Ok(XmlNode::Element { name, attrs, children: Vec::new() });
+    }
     let mut children = Vec::new();
     loop {
         if *pos >= s.len() {
@@ -757,43 +773,36 @@ fn xml_node_to_text(node: &XmlNode, depth: usize, out: &mut String) {
 
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 pub fn xml_document_from_text(text: &str) -> Result<XmlDocument, String> {
+    xml_document_from_text_if_root(text, |_, _| true).map(Option::unwrap_or_default)
+}
+
+/// 🧭️ Reads an XML document only when its parsed root name and attributes are accepted.
+pub fn xml_document_from_text_if_root(
+    text: &str,
+    accept: impl FnOnce(&str, &[crate::schema::snapshot::XmlAttr]) -> bool,
+) -> Result<Option<XmlDocument>, String> {
+    use super::{parse_element_body, parse_element_head, parse_misc, parse_xml_declaration_prolog};
+
     let trimmed = text.trim();
     if trimmed.is_empty() {
-        return Ok(XmlDocument::default());
+        return Ok(None);
     }
     let mut pos = 0;
-    let declaration = crate::standards::v1_0::subsets::base::io::text::snapshot::parse_xml_declaration_prolog(trimmed, &mut pos)?;
-    let (doctype, prolog) = crate::standards::v1_0::subsets::base::io::text::snapshot::parse_misc(trimmed, &mut pos, true)?;
-    let root = crate::standards::v1_0::subsets::base::io::text::snapshot::parse_node(trimmed, &mut pos)?;
+    let declaration = parse_xml_declaration_prolog(trimmed, &mut pos)?;
+    let (doctype, prolog) = parse_misc(trimmed, &mut pos, true)?;
+    let head = parse_element_head(trimmed, &mut pos)?;
+    if !accept(&head.name, &head.attrs) {
+        return Ok(None);
+    }
+    let root = parse_element_body(trimmed, &mut pos, head)?;
     let (_, epilog) = crate::standards::v1_0::subsets::base::io::text::snapshot::parse_misc(trimmed, &mut pos, false)?;
     if pos < trimmed.len() {
         return Err("trailing content after root element".into());
     }
     let document = XmlDocument { root: Some(root), doctype, declaration, prolog, epilog };
     validate_xml_document_boundaries(&document)?;
-    Ok(document)
+    Ok(Some(document))
 }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 //#endregion 🔖️XmlTextCodec
 }
@@ -809,6 +818,30 @@ pub use document_cursor::{XmlCursorStep, XmlDocumentCursor};
 
 /// 📄️ Parses XML physical bytes and normalizes a validated UTF-16 declaration for UTF-8 output.
 pub fn xml_document_from_bytes(bytes: &[u8]) -> Result<crate::schema::snapshot::XmlDocument, String> {
+    xml_document_from_bytes_if_root(bytes, |_, _| true).map(Option::unwrap_or_default)
+}
+
+/// 🔎️ Identifies UTF-16 transport for XML without allocating a text buffer.
+pub fn is_utf16_xml_document(bytes: &[u8]) -> bool {
+    use utf16::{utf16_signature, Utf16Order, Utf16Signature};
+
+    let Utf16Signature::Utf16 { order, bom_bytes } = utf16_signature(&bytes[..bytes.len().min(4)], true) else {
+        return false;
+    };
+    bytes[bom_bytes..].chunks_exact(2)
+        .map(|pair| match order {
+            Utf16Order::Little => u16::from_le_bytes([pair[0], pair[1]]),
+            Utf16Order::Big => u16::from_be_bytes([pair[0], pair[1]]),
+        })
+        .find(|&character| !matches!(character, 0x9 | 0xa | 0xd | 0x20))
+        .is_some_and(|character| character == u16::from(b'<'))
+}
+
+/// 🔤️ Selects the parsed root from UTF-8 or UTF-16 XML and checks the physical encoding.
+pub fn xml_document_from_bytes_if_root(
+    bytes: &[u8],
+    accept: impl Fn(&str, &[crate::schema::snapshot::XmlAttr]) -> bool,
+) -> Result<Option<crate::schema::snapshot::XmlDocument>, String> {
     use utf16::{utf16_signature, Utf16Decoder, Utf16Signature};
     match utf16_signature(&bytes[..bytes.len().min(4)], true) {
         Utf16Signature::Utf16 { order, bom_bytes } => {
@@ -820,9 +853,18 @@ pub fn xml_document_from_bytes(bytes: &[u8]) -> Result<crate::schema::snapshot::
             }
             decoder.finish().map_err(|_| "invalid UTF-16 XML tail".to_string())?;
             let mut cursor = XmlDocumentCursor::new_transcoded_utf16(text, order);
-            loop { match cursor.advance(4096)? { XmlCursorStep::More => {}, XmlCursorStep::Complete(document) => return Ok(document) } }
+            loop {
+                match cursor.advance_if_root(4096, &accept)? {
+                    Some(XmlCursorStep::More) => {}
+                    Some(XmlCursorStep::Complete(document)) => return Ok(Some(document)),
+                    None => return Ok(None),
+                }
+            }
         }
-        _ => xml_document_from_text(std::str::from_utf8(bytes).map_err(|_| "not valid UTF-8".to_string())?),
+        _ => {
+            let text = std::str::from_utf8(bytes).map_err(|_| "not valid UTF-8".to_string())?;
+            xml_document_from_text_if_root(text.trim_start_matches('\u{feff}'), accept)
+        }
     }
 }
 pub use semio_s_artifact_stdio_xml_snapshot_writer::{XmlWriteCursor, XmlWriteTurn};

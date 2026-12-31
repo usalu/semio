@@ -46,6 +46,49 @@ fn wide_grant() -> RetainedCloneGrant {
 }
 
 #[test]
+fn envelope_catalog_close_marks_only_admitted_progress() {
+    type Snapshot = semio_os_store_testing_fixtures::DemoSnapshot;
+    type Mutation = semio_os_store_testing_fixtures::demo::DemoMutation;
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/📏️store-entry/🔣️.json")).unwrap();
+    let law: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/📏️close-progress/🔣️.json")).unwrap();
+    let bytes: Vec<u8> = serde_json::from_value(fixture["pack"].clone()).unwrap();
+    let expected = semio_framework_pack_json::from_json_str::<ArtifactRef>(&fixture["expected"].to_string(), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
+    let genesis = semio_os_vcs::io::binary::genesis::AdmittedArtifactGenesis::from_decoded_pack(Snapshot::default(), bytes);
+    let identity = PersistedDocumentHydrationIdentity { id: expected.artifact_id, dialect: Some(expected.dialect) };
+    let mut hydration = RetainedPersistedDocumentHydration::<Snapshot, Mutation>::from_admitted_genesis(genesis, semio_os_spr::HistoryLog::default(), identity, None, "demo/v1".into(), semio_os_store_testing_doubles::demo_closable_store_owners(), OperationId(814), Generation(1), u64::MAX, PersistedDocumentHydrationTarget::Envelope, semio_os_spr::ActorId("catalog-progress".into()));
+    hydration.phase = Phase::CloseEnvelopeOwners;
+    let initial = hydration.progress_mark();
+    let mut sequence = 0;
+    let mut retained = RetainedCloneProgress::default();
+    let mut cx = StepContext::new(OperationId(814), Generation(1), semio_framework_job::StepBudget::new(1, u64::MAX, semio_framework_value::testing::physical_test_close_grant()), semio_framework_job::root_cancel_token(), || Some(1), &mut sequence, &mut retained);
+    let denied = RetainedCloneGrant { maximum_items: law["deniedItems"].as_u64().unwrap() as usize, ..wide_grant() };
+    let mut recipient: Option<Box<()>> = None;
+    assert!(hydration.envelope_with_owners_ready());
+    let refused = hydration.take_envelope_with_owners(&mut cx, denied, &mut recipient, |_, _, _| {
+        panic!("a denied handoff cannot call the recipient")
+    }).unwrap();
+    assert_eq!(refused, RetainedCloneProgress::default());
+    assert!(recipient.is_none() && hydration.envelope.is_some());
+    assert_eq!(hydration.progress_mark(), initial);
+    assert!(matches!(hydration.step(&mut cx, denied), semio_os_store_document::persisted_document_hydration::PersistedDocumentHydrationStep::Pending(_)));
+    assert_eq!(hydration.progress_mark() != initial, law["deniedMarkChange"].as_bool().unwrap());
+    assert_eq!(cx.original_work_units_spent(), law["deniedWork"].as_u64().unwrap() as u128);
+    assert_eq!(cx.retained_progress(), RetainedCloneProgress::default());
+    assert!(hydration.awaits_new_turn());
+    drop(cx);
+    let mut cx = StepContext::new(OperationId(814), Generation(1), semio_framework_job::StepBudget::new(1, u64::MAX, semio_framework_value::testing::physical_test_close_grant()), semio_framework_job::root_cancel_token(), || Some(1), &mut sequence, &mut retained);
+    assert!(matches!(hydration.step(&mut cx, wide_grant()), semio_os_store_document::persisted_document_hydration::PersistedDocumentHydrationStep::Pending(_)));
+    assert_eq!(hydration.progress_mark() != initial, law["fundedMarkChange"].as_bool().unwrap());
+    assert!(cx.original_work_units_spent() > 0);
+    assert!(!hydration.awaits_new_turn());
+    for _ in 0..fixture["maximumCloseTurns"].as_u64().unwrap() {
+        if hydration.terminal_is_empty() { break; }
+        close_turn!(hydration, semio_framework_value::testing::physical_test_close_grant()).result.unwrap();
+    }
+    assert!(hydration.terminal_is_empty());
+}
+
+#[test]
 fn admitted_genesis_hydration_retains_exact_snapshot_and_pack_through_rejection_and_close() {
     type Snapshot = semio_os_store_testing_fixtures::DemoSnapshot;
     type Mutation = semio_os_store_testing_fixtures::demo::DemoMutation;
@@ -608,3 +651,227 @@ fn a_fold_quote_beyond_the_step_grant_is_unfundable_instead_of_waiting_forever()
 }
 #[path = "../../📥️fold/📖️resolved-history/🧪️tests/🦀️.rs"]
 mod resolved_history_tests;
+
+
+#[test]
+fn history_head_original_metadata_closes_under_exact_physical_receipts() {
+    use semio_os_store_document::persisted_document_hydration::HistoryHeadStateRetirement;
+    use semio_os_store_text_io::text_format::{HistoryHeadPosition, HistoryHeadState};
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../📇️head-retirement/🧫️cases.json")).unwrap();
+    let strings = |name: &str| fixture[name].as_array().unwrap().iter().map(|value| value.as_str().unwrap().to_owned()).collect::<Vec<_>>();
+    let change = &fixture["change"];
+    let state = HistoryHeadState {
+        through: 2, revision: [0; 32], snapshot: fixture["snapshotBytes"].as_array().unwrap().iter().map(|value| value.as_u64().unwrap() as u8).collect(),
+        position: HistoryHeadPosition {
+            except: strings("except"), then: strings("then"), redo: strings("redo"),
+            checkpoint: Some(fixture["checkpoint"].as_str().unwrap().into()), alternative: Some(fixture["alternative"].as_str().unwrap().into()),
+            changes: vec![semio_os_vcs::Change { id: change["id"].as_str().unwrap().into(), edit_ids: change["edit_ids"].as_array().unwrap().iter().map(|value| value.as_str().unwrap().to_owned()).collect(), description: Some(change["description"].as_str().unwrap().into()), saved_at: change["saved_at"].as_str().unwrap().into() }],
+            ..Default::default()
+        },
+    };
+    let mut owner = HistoryHeadStateRetirement::new(state);
+    let denied = RetainedCloneGrant { maximum_items: 0, ..wide_grant() };
+    assert_eq!(close_turn!(owner, denied).result.unwrap().progress(), RetainedCloneProgress::default());
+    for _ in 0..10_000 {
+        if owner.terminal_is_empty() { break; }
+        let (turn, allocated, released) = semio_framework_trace_memory_testing::observe_backing(|| close_turn!(owner, wide_grant()));
+        let progress = turn.result.unwrap().progress();
+        assert_eq!((allocated, released), (progress.retained_capacity_bytes, progress.released_bytes));
+    }
+    assert!(owner.terminal_is_empty());
+}
+
+#[test]
+fn hydration_head_offer_retains_rejected_snapshot_and_refuses_duplicate_admission() {
+    use semio_os_store_document::persisted_document_hydration::{HeadOfferV1, HydrationHead};
+    use semio_os_store_text_io::text_format::{HistoryHeadPosition, HistoryHeadState};
+    type Snapshot = semio_os_store_testing_fixtures::DemoSnapshot;
+    type Mutation = semio_os_store_testing_fixtures::demo::DemoMutation;
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../📇️head-retirement/🧫️cases.json")).unwrap();
+    for case in fixture["cases"].as_array().unwrap() {
+        let mut hydration = RetainedPersistedDocumentHydration::<Snapshot, Mutation>::from_decoded_pack(
+            Snapshot::default(), Vec::<u8>::new(), [0; 32], semio_os_spr::HistoryLog::default(),
+            PersistedDocumentHydrationIdentity { id: "doc".into(), dialect: None }, None, "demo/v1".into(), semio_os_store_testing_doubles::demo_closable_store_owners(),
+            OperationId(911), Generation(1), u64::MAX, PersistedDocumentHydrationTarget::Envelope, semio_os_spr::ActorId("actor".into()),
+        );
+        let make = || HydrationHead { state: HistoryHeadState { through: 0, revision: [0; 32], position: HistoryHeadPosition::default(), snapshot: vec![1,2,3] }, edits: case["edits"].as_u64().unwrap() as usize, snapshot: Some(Snapshot::default()) };
+        let mut first = Some(make());
+        let expected = if case["expected"] == "accepted" { HeadOfferV1::Accepted } else { HeadOfferV1::Rejected };
+        let denied = RetainedCloneGrant { maximum_items: 0, ..wide_grant() };
+        let pointer = first.as_ref().unwrap().state.snapshot.as_ptr();
+        assert_eq!(hydration.offer_history_head(&mut first, denied), (HeadOfferV1::Pending, RetainedCloneProgress::default()));
+        assert_eq!(first.as_ref().unwrap().state.snapshot.as_ptr(), pointer);
+        let (offered, progress) = hydration.offer_history_head(&mut first, wide_grant());
+        assert_eq!(offered, expected);
+        assert_eq!(progress.copied_bytes, RetainedPersistedDocumentHydration::<Snapshot, Mutation>::head_offer_demand().copy_bytes);
+        assert!(first.is_none());
+        let mut second = Some(make());
+        let pointer = second.as_ref().unwrap().state.snapshot.as_ptr();
+        assert_eq!(hydration.offer_history_head(&mut second, wide_grant()).0, HeadOfferV1::Pending);
+        assert_eq!(second.as_ref().unwrap().state.snapshot.as_ptr(), pointer);
+        assert_eq!(close_turn!(hydration, RetainedCloneGrant { maximum_items: 0, ..wide_grant() }).result.unwrap().progress(), RetainedCloneProgress::default());
+        for _ in 0..100_000 {
+            if hydration.terminal_is_empty() { break; }
+            close_turn!(hydration, wide_grant()).result.unwrap();
+        }
+        assert!(hydration.terminal_is_empty());
+    }
+}
+
+#[test]
+fn current_archive_snapshot_moves_only_for_the_exact_history() {
+    type Snapshot = semio_os_store_testing_fixtures::DemoSnapshot;
+    type Mutation = semio_os_store_testing_fixtures::demo::DemoMutation;
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../📇️head-retirement/🧫️cases.json")).unwrap();
+    for case in fixture["verifiedSnapshotOffer"].as_array().unwrap() {
+        let history = semio_os_spr::HistoryLog::default();
+        assert_eq!(history.edits.len(), case["recordedEdits"].as_u64().unwrap() as usize);
+        let mut hydration = RetainedPersistedDocumentHydration::<Snapshot, Mutation>::from_decoded_pack(
+            Snapshot::default(), Vec::<u8>::new(), [0; 32], history,
+            PersistedDocumentHydrationIdentity { id: "doc".into(), dialect: None }, None, "demo/v1".into(),
+            semio_os_store_testing_doubles::demo_closable_store_owners(), OperationId(914), Generation(1), u64::MAX,
+            PersistedDocumentHydrationTarget::Envelope, semio_os_spr::ActorId("actor".into()),
+        );
+        let value = case["value"].as_i64().unwrap() as i32;
+        let mut model = Snapshot::default();
+        model.n = Some(value);
+        let mut staged = Some(model);
+        let mut sequence = 0;
+        let mut retained = RetainedCloneProgress::default();
+        let edits = case["suppliedEdits"].as_u64().unwrap() as usize;
+        let accepted = case["accepted"].as_bool().unwrap();
+        let mut cx = StepContext::new(OperationId(914), Generation(1), semio_framework_job::StepBudget::new(1, u64::MAX, wide_grant()), semio_framework_job::root_cancel_token(), || Some(1), &mut sequence, &mut retained);
+        assert_eq!(hydration.can_offer_current_history_snapshot(edits), accepted);
+        assert_eq!(hydration.offer_current_history_snapshot(&mut staged, edits, &mut cx).unwrap(), accepted);
+        assert_eq!(staged.as_ref().and_then(|snapshot| snapshot.n), (!accepted).then_some(value));
+        for _ in 0..100_000 {
+            if hydration.terminal_is_empty() { break; }
+            close_turn!(hydration, wide_grant()).result.unwrap();
+        }
+        assert!(hydration.terminal_is_empty());
+    }
+}
+
+#[test]
+fn saved_head_checks_its_suffix_in_bounded_turns() {
+    use semio_os_store_document::persisted_document_hydration::{HeadOfferV1, HydrationHead, PersistedDocumentHydrationStep};
+    use semio_os_store_text_io::text_format::{HistoryHeadPosition, HistoryHeadState};
+    use semio_os_store_testing_fixtures::{DemoSnapshot, demo::DemoMutation};
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../📇️head-retirement/🧫️cases.json")).unwrap();
+    for row in fixture["savedHeadSuffix"].as_array().unwrap() {
+        let length = row["length"].as_u64().unwrap() as usize;
+        let prefix = "a".repeat(length - 1);
+        let mut history = semio_os_spr::HistoryLog::default();
+        history.edits = std::iter::once(semio_os_spr::HistoryEdit {
+            id: "suffix".into(), actor: None, started_at: String::new(), finished_at: None, verb: None,
+            line: Some(prefix.clone() + row["line"].as_str().unwrap()), ops: Default::default(), inverse: Default::default(), meta: None, lane: None,
+        }).collect();
+        let mut hydration = RetainedPersistedDocumentHydration::<DemoSnapshot, DemoMutation>::from_decoded_pack(
+            DemoSnapshot::default(), Vec::<u8>::new(), [0; 32], history,
+            PersistedDocumentHydrationIdentity { id: "doc".into(), dialect: None }, None, "demo/v1".into(), semio_os_store_testing_doubles::demo_closable_store_owners(),
+            OperationId(913), Generation(1), u64::MAX, PersistedDocumentHydrationTarget::Store { generation: 1 }, semio_os_spr::ActorId("actor".into()),
+        );
+        let mut head = Some(HydrationHead {
+            state: HistoryHeadState { through: 0, revision: [0; 32], position: HistoryHeadPosition { alternative: Some(prefix + row["expectedLine"].as_str().unwrap()), ..Default::default() }, snapshot: Vec::new() },
+            edits: 0, snapshot: Some(DemoSnapshot::default()),
+        });
+        assert_eq!(hydration.offer_history_head(&mut head, wide_grant()).0, HeadOfferV1::Accepted);
+        assert!(head.is_none());
+        hydration.phase = Phase::VerifyHeadSuffix;
+        let mut sequence = 0;
+        for turn in 0..8 {
+            let mut retained = RetainedCloneProgress::default();
+            let mut cx = StepContext::new(OperationId(913), Generation(1), semio_framework_job::StepBudget::new(97, u64::MAX, semio_framework_value::testing::physical_test_close_grant()), semio_framework_job::root_cancel_token(), || Some(1), &mut sequence, &mut retained);
+            assert!(matches!(hydration.step(&mut cx, wide_grant()), PersistedDocumentHydrationStep::Pending(_)));
+            if turn == 0 { assert_eq!(hydration.phase, Phase::VerifyHeadSuffix); }
+            if hydration.phase != Phase::VerifyHeadSuffix { break; }
+        }
+        let seeded = row["seed"].as_bool().unwrap();
+        assert_eq!(hydration.phase, if seeded { Phase::SeedHead } else { Phase::Begin });
+        for _ in 0..100_000 {
+            if hydration.terminal_is_empty() { break; }
+            close_turn!(hydration, wide_grant()).result.unwrap();
+        }
+        assert!(hydration.terminal_is_empty());
+    }
+}
+
+#[test]
+fn cancelled_store_head_retires_seeded_snapshot_before_replay() {
+    use semio_os_store_document::persisted_document_hydration::{HeadOfferV1, HydrationHead, PersistedDocumentHydrationStep};
+    use semio_os_store_text_io::text_format::{HistoryHeadPosition, HistoryHeadState};
+    type Snapshot = semio_os_store_testing_fixtures::DemoSnapshot;
+    type Mutation = semio_os_store_testing_fixtures::demo::DemoMutation;
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../📇️head-retirement/🧫️cases.json")).unwrap();
+    let case = &fixture["cancelSeededStore"];
+    assert_eq!(case["expectedOwner"], "head_snapshot");
+    let owners = semio_os_store_testing_doubles::demo_closable_store_owners();
+    let expected = owners.initial_snapshot_retirement_demand(&Snapshot::default()).unwrap();
+    let mut hydration = RetainedPersistedDocumentHydration::<Snapshot, Mutation>::from_decoded_pack(
+        Snapshot::default(), Vec::<u8>::new(), [0; 32], semio_os_spr::HistoryLog::default(),
+        PersistedDocumentHydrationIdentity { id: "doc".into(), dialect: None }, None, "demo/v1".into(), owners,
+        OperationId(912), Generation(1), u64::MAX, PersistedDocumentHydrationTarget::Store { generation: 1 }, semio_os_spr::ActorId("actor".into()),
+    );
+    let mut head = Some(HydrationHead { state: HistoryHeadState { through: 0, revision: [0; 32], position: HistoryHeadPosition::default(), snapshot: vec![1, 2, 3] }, edits: case["edits"].as_u64().unwrap() as usize, snapshot: Some(Snapshot::default()) });
+    assert_eq!(hydration.offer_history_head(&mut head, wide_grant()).0, HeadOfferV1::Accepted);
+    hydration.phase = Phase::SeedHead;
+    let mut sequence = 0;
+    let mut retained = RetainedCloneProgress::default();
+    let mut cx = StepContext::new(OperationId(912), Generation(1), semio_framework_job::StepBudget::new(1, u64::MAX, semio_framework_value::testing::physical_test_close_grant()), semio_framework_job::root_cancel_token(), || Some(1), &mut sequence, &mut retained);
+    assert!(matches!(hydration.step(&mut cx, wide_grant()), PersistedDocumentHydrationStep::Pending(_)));
+    assert_eq!(hydration.phase, Phase::AdmitInitializationCatalog);
+    let pending = hydration.pending_head_cleanup_demand(wide_grant().maximum_copy_bytes).unwrap().expect("consumed head state is still owned");
+    assert_eq!(pending.release_bytes, 3);
+    drop(cx);
+    for _ in 0..100_000 {
+        if hydration.head_cleanup_ready() { break; }
+        close_turn!(hydration, wide_grant()).result.unwrap();
+    }
+    assert!(hydration.head_cleanup_ready());
+    assert_eq!(hydration.close_demands(wide_grant().maximum_copy_bytes).unwrap(), expected);
+    for _ in 0..100_000 {
+        if hydration.terminal_is_empty() { break; }
+        close_turn!(hydration, wide_grant()).result.unwrap();
+    }
+    assert!(hydration.terminal_is_empty());
+}
+
+#[test]
+fn mounted_envelope_waits_for_original_catalog_factory_tickets() {
+    type Snapshot = semio_os_store_testing_fixtures::DemoSnapshot;
+    type Mutation = semio_os_store_testing_fixtures::demo::DemoMutation;
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/📏️store-entry/🔣️.json")).unwrap();
+    let bytes: Vec<u8> = serde_json::from_value(fixture["pack"].clone()).unwrap();
+    let expected = semio_framework_pack_json::from_json_str::<ArtifactRef>(&fixture["expected"].to_string(), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
+    let genesis = semio_os_vcs::io::binary::genesis::AdmittedArtifactGenesis::from_decoded_pack(Snapshot::default(), bytes);
+    let (owners, _) = semio_os_store_engine_owners::bounded_artifact_store_owners::<Snapshot, Mutation>(wide_grant()).unwrap_or_else(|_| panic!("original catalog sources"));
+    assert!(!owners.constructor_is_complete());
+    let identity = PersistedDocumentHydrationIdentity { id: expected.artifact_id, dialect: Some(expected.dialect) };
+    let mut hydration = RetainedPersistedDocumentHydration::<Snapshot, Mutation>::from_admitted_genesis(genesis, semio_os_spr::HistoryLog::default(), identity, None, "demo/v1".into(), owners, OperationId(815), Generation(1), u64::MAX, PersistedDocumentHydrationTarget::Envelope, semio_os_spr::ActorId("mounted-tickets".into()));
+    hydration.phase = Phase::CloseEnvelopeOwners;
+    assert!(!hydration.envelope_with_owners_ready());
+    let original = hydration.owners.as_ref().unwrap() as *const DocumentStoreOwners<Snapshot, Mutation>;
+    let mut sequence = 0;
+    let mut retained = RetainedCloneProgress::default();
+    {
+        let mut cx = StepContext::new(OperationId(815), Generation(1), semio_framework_job::StepBudget::new(1, u64::MAX, semio_framework_value::testing::physical_test_close_grant()), semio_framework_job::root_cancel_token(), || Some(1), &mut sequence, &mut retained);
+        let denied = RetainedCloneGrant { maximum_items: 0, ..wide_grant() };
+        assert!(matches!(hydration.step_before_envelope_handoff(&mut cx, denied), semio_os_store_document::persisted_document_hydration::PersistedDocumentHydrationStep::Pending(_)));
+        assert_eq!(cx.retained_progress(), RetainedCloneProgress::default());
+        assert_eq!(cx.original_work_units_spent(), 0);
+    }
+    assert!(!hydration.envelope_with_owners_ready());
+    for _ in 0..fixture["maximumCloseTurns"].as_u64().unwrap() {
+        if hydration.envelope_with_owners_ready() { break; }
+        let mut cx = StepContext::new(OperationId(815), Generation(1), semio_framework_job::StepBudget::new(1, u64::MAX, semio_framework_value::testing::physical_test_close_grant()), semio_framework_job::root_cancel_token(), || Some(1), &mut sequence, &mut retained);
+        assert!(matches!(hydration.step_before_envelope_handoff(&mut cx, wide_grant()), semio_os_store_document::persisted_document_hydration::PersistedDocumentHydrationStep::Pending(_)));
+        assert_eq!(hydration.owners.as_ref().unwrap() as *const DocumentStoreOwners<Snapshot, Mutation>, original);
+    }
+    assert!(hydration.envelope_with_owners_ready());
+    assert!(hydration.owners.as_ref().unwrap().constructor_is_complete());
+    for _ in 0..fixture["maximumCloseTurns"].as_u64().unwrap() {
+        if hydration.terminal_is_empty() { break; }
+        close_turn!(hydration, semio_framework_value::testing::physical_test_close_grant()).result.unwrap();
+    }
+    assert!(hydration.terminal_is_empty());
+}

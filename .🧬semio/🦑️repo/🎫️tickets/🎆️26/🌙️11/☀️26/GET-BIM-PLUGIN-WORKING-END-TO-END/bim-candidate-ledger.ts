@@ -1,7 +1,7 @@
 /** 🧾 Derives the sealed checkout identity from an authenticated baseline and native net changes. */
 import { createHash } from "node:crypto";
-import { link,mkdtemp,rm,writeFile } from "node:fs/promises";
-import { dirname,join } from "node:path";
+import { link,lstat,mkdtemp,readlink,rm,symlink,unlink,writeFile } from "node:fs/promises";
+import { dirname,join,resolve } from "node:path";
 import { setImmediate as yieldTurn } from "node:timers/promises";
 import { CheckoutRowTableV1, compareUtf8PathsV1 } from "../../../../../../../🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/📦️row-table/🟦️.ts";
 import type { LandChangesetV1, LandEntryV1 } from "../../../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚉️land/🟦️.ts";
@@ -57,4 +57,21 @@ export async function publishBimCandidateReceiptV1(path:string,result:unknown,si
   await link(pending,path);
   return sha(bytes);
  }finally{await rm(work,{recursive:true,force:true});}
+}
+
+/** 🔗 Restores captured dependency link text in a private overlay without resolving providers. */
+export async function restoreCandidateDependencyLinksV1(overlay:string,baseline:CheckoutRowTableV1,signal?:AbortSignal):Promise<void>{
+ const root=resolve(overlay);
+ for(const chunk of baseline.textChunks())for(const line of chunk.split("\n")){
+  signal?.throwIfAborted();
+  const [kind,path,target]=line.split("\t");
+  if(kind!=="l"||!path||path.split("/").at(-1)!=="node_modules")continue;
+  if(!baselinePathOK(path)||!target)throw Error("Invalid captured dependency link");
+  const parts=path.split("/");let parent=root;
+  for(const part of parts.slice(0,-1)){parent=join(parent,part);const stat=await lstat(parent);if(!stat.isDirectory()||stat.isSymbolicLink())throw Error("Unsafe dependency link parent: "+path);}
+  const location=join(parent,"node_modules");let held;
+  try{held=await lstat(location);}catch(error){if((error as NodeJS.ErrnoException).code!=="ENOENT")throw error;}
+  if(held){if(!held.isSymbolicLink())throw Error("Dependency link would replace an entry: "+path);if(await readlink(location)===target)continue;await unlink(location);}
+  await symlink(target,location,"dir");
+ }
 }

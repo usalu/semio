@@ -1,0 +1,65 @@
+{
+  "keys": [
+    "alpha",
+    "camera-2",
+    "photo-1",
+    "photo-9",
+    "zulu"
+  ],
+  "cases": [
+    {
+      "key": "alpha",
+      "ordinal": 0
+    },
+    {
+      "key": "photo-1",
+      "ordinal": 2
+    },
+    {
+      "key": "zulu",
+      "ordinal": 4
+    },
+    {
+      "key": "camera-3",
+      "ordinal": null
+    },
+    {
+      "key": "zz",
+      "ordinal": null
+    }
+  ],
+  "funding": [
+    {
+      "id": "funded",
+      "demand": 4096,
+      "source": 67108864,
+      "operation": 67108864,
+      "turn": 8192,
+      "expected": "advance"
+    },
+    {
+      "id": "narrow-turn",
+      "demand": 4096,
+      "source": 67108864,
+      "operation": 67108864,
+      "turn": 2048,
+      "expected": "yield"
+    },
+    {
+      "id": "source-exhausted",
+      "demand": 4096,
+      "source": 3072,
+      "operation": 67108864,
+      "turn": 2048,
+      "expected": "missing"
+    },
+    {
+      "id": "operation-exhausted",
+      "demand": 4096,
+      "source": 67108864,
+      "operation": 3072,
+      "turn": 2048,
+      "expected": "missing"
+    }
+  ]
+}

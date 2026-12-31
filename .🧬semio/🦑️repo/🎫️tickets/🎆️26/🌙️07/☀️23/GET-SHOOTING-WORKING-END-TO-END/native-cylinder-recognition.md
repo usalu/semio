@@ -1,0 +1,13 @@
+# Canonical cylinder exchange recognition
+
+The recognizer accepts an origin-anchored cylinder along +Z with strictly positive radius and height greater than twice the kernel default tolerance and finite native area and volume, using either the unit-cylinder fixture or native constructor seam parameterization. It checks all three faces, three edges, both vertices, every curve and pcurve, the two distinct seam uses, face sense, and cap winding. Materialization first checks closed manifold ownership, connectedness and complete reference coverage. Record labels and shell order do not affect recognition; lateral loop rotation is allowed. Other placements and parameterizations remain unsupported.
+
+The existing language-neutral unit-cylinder fixture is checked independently by the Ajv and Three.js cylinder oracle. New Rust cases exercise exact recognition and reject changes to curves, pcurves, cap orientation, tolerance, face sense, edge range, open shell and unused geometry. The independent oracle passed through `repo tools exec --light bun` with 30 samples, two seam uses, and maximum deviation 2.45e-16. The Rust scoped suite submitted through repo MCP timed out after 300 seconds without a result while the machine capacity gate was busy. The repo test-file route does not accept `.cjs`; the oracle was run directly through repo’s light Bun tool. The tracked changes passed `git diff --check` through repo; the new untracked file is not included in that check.
+
+The neutral fixture parameterizes its seam over `[0,height]` with unit axial direction; the native constructor uses `[0,1]` with axial direction scaled by height. Both describe the same exact edge and corresponding pcurves.
+
+The independent oracle also evaluates the constructor seam law and passed with 60 samples and maximum deviation 2.45e-16.
+
+Review: native constructor uses `Tol::DEFAULT` (1e-7), so accepted entity tolerances are bounded by that same value. Dimensions must exceed twice that value to keep vertex tolerance regions disjoint. A fully permuted and relabeled fixture checks ordering and label independence. An exact `repo test-rust` request timed out at the MCP boundary after 300 seconds without a result while the machine capacity gate remained busy. The run receipt confirms cancellation (exit 130) without running the test. A second exact request was submitted after confirming no overlap. It selected the correct package and test but was also cancelled after 300 seconds while Cargo waited for 2112 MB of capacity; no compilation or test ran.
+
+The session dispatch review confirms that untransformed GLB payloads pass decoding and materialization before box, sphere and cylinder recognition, and accepted cylinders are reconstructed by the native primitive constructor.

@@ -192,7 +192,9 @@ fn retained_charge_preserves_physical_refusal_and_unspent_fuel() {
         let reserved = RetainedCloneProgress { copied_bytes: usize::MAX, ..Default::default() };
         cx.receive_original_reserved_return(reserved, 0).unwrap();
         let copy = RetainedCloneProgress { copied_bytes: 1, ..zero_copy };
-        assert_eq!(charge(&mut cx, copy, false), Err(ValueError::literal(ValueRefusalKind::WorkLimit, "retained clone byte progress overflow").with_retained_progress(copy)));
+        let refusal = charge(&mut cx, copy, false).unwrap_err();
+        assert_eq!((refusal.kind, refusal.retained_progress()), (ValueRefusalKind::WorkLimit, copy));
+        assert!(refusal.message.starts_with(&format!("retained clone byte progress overflow: {} + 1 at ", usize::MAX)), "{refusal}");
         assert_eq!(cx.retained_progress(), reserved);
         assert_eq!(cx.fuel_remaining(), 1);
     }

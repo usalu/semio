@@ -1,0 +1,192 @@
+{
+  "cases": [
+    {
+      "name": "json-unmodified-children",
+      "glb": false,
+      "document": {
+        "asset": {
+          "version": "2.0"
+        },
+        "scene": 0,
+        "scenes": [
+          {
+            "nodes": [
+              0
+            ]
+          }
+        ],
+        "nodes": [
+          {
+            "name": "root"
+          }
+        ],
+        "bufferViews": [
+          {
+            "buffer": 0,
+            "byteLength": 3
+          }
+        ],
+        "buffers": [
+          {
+            "byteLength": 7,
+            "uri": "before.bin",
+            "name": "mesh"
+          }
+        ],
+        "images": [
+          {
+            "uri": "textures/a.png"
+          }
+        ],
+        "extras": {
+          "nested": [
+            null,
+            true
+          ]
+        }
+      },
+      "bytes": [
+        [
+          1,
+          2,
+          3
+        ]
+      ],
+      "expected": {
+        "asset": {
+          "version": "2.0"
+        },
+        "scene": 0,
+        "scenes": [
+          {
+            "nodes": [
+              0
+            ]
+          }
+        ],
+        "nodes": [
+          {
+            "name": "root"
+          }
+        ],
+        "bufferViews": [
+          {
+            "buffer": 0,
+            "byteLength": 3
+          }
+        ],
+        "buffers": [
+          {
+            "byteLength": 3,
+            "uri": "data:application/octet-stream;base64,AQID",
+            "name": "mesh"
+          }
+        ],
+        "images": [
+          {
+            "uri": "textures/a.png"
+          }
+        ],
+        "extras": {
+          "nested": [
+            null,
+            true
+          ]
+        }
+      }
+    },
+    {
+      "name": "glb-promoted-primary",
+      "glb": true,
+      "primary": 1,
+      "document": {
+        "asset": {
+          "version": "2.0"
+        },
+        "nodes": [
+          {
+            "name": "untouched"
+          }
+        ],
+        "bufferViews": [
+          {
+            "buffer": 0,
+            "byteLength": 8
+          },
+          {
+            "buffer": 1,
+            "byteLength": 3
+          }
+        ],
+        "buffers": [
+          {
+            "byteLength": 8,
+            "extensions": {
+              "EXT_meshopt_compression": {
+                "fallback": true
+              }
+            }
+          },
+          {
+            "byteLength": 3,
+            "name": "binary"
+          }
+        ],
+        "extensionsRequired": [
+          "EXT_meshopt_compression"
+        ],
+        "extras": {
+          "keep": "x"
+        }
+      },
+      "bytes": [
+        [],
+        [
+          1,
+          2,
+          3
+        ]
+      ],
+      "expected": {
+        "asset": {
+          "version": "2.0"
+        },
+        "nodes": [
+          {
+            "name": "untouched"
+          }
+        ],
+        "bufferViews": [
+          {
+            "buffer": 1,
+            "byteLength": 8
+          },
+          {
+            "buffer": 0,
+            "byteLength": 3
+          }
+        ],
+        "buffers": [
+          {
+            "byteLength": 3,
+            "name": "binary"
+          },
+          {
+            "byteLength": 8,
+            "extensions": {
+              "EXT_meshopt_compression": {
+                "fallback": true
+              }
+            }
+          }
+        ],
+        "extensionsRequired": [
+          "EXT_meshopt_compression"
+        ],
+        "extras": {
+          "keep": "x"
+        }
+      }
+    }
+  ]
+}

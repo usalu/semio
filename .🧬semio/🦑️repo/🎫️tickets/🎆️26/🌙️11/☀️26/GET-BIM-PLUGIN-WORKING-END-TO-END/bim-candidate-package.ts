@@ -1,9 +1,14 @@
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
-import { lstat,mkdtemp,readFile,realpath } from "node:fs/promises";
+import { bimArtifactReceiptPathsV1 } from "./bim-candidate-artifacts.ts";
+import { publishBimCandidateReceiptV1 } from "./bim-candidate-ledger.ts";
+import { withBimCandidatePlannedRuntimeV1 } from "./bim-candidate-planned-runtime.ts";
+import { withBimPrivateBuildRuntimeV1 } from "./bim-private-build-runtime.ts";
+import { lstat,mkdtemp,readFile,realpath,rm } from "node:fs/promises";
 import { dirname,isAbsolute,join,relative,resolve,sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { assertGuardedBimComponentReceiptV1, readGuardedBimBuildV1 } from "./bim-compiled-component.ts";
+import { requireStoreReceiptV1,verifyStoreReceiptV1 } from "../../../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧾️store-receipt/🟨️.mjs";
 
 const digest=/^[a-f0-9]{64}$/u, sha=(bytes:Uint8Array)=>Bun.SHA256.hash(bytes,"hex");
 const generated=fileURLToPath(new URL("./🗑️generated/",import.meta.url));
@@ -26,6 +31,20 @@ export function bindBimRawExportV1(receipt:RawReceipt,boundary:Boundary){
     relative(receipt.source,receipt.output)!==""&&!inside(receipt.source,receipt.output)&&!inside(receipt.output,receipt.source),
     "The raw export does not identify this quarantined BIM product");
   return receipt.files.map(({path,size,sha256})=>({path,bytes:size,sha256}));
+}
+
+/** 📦 Requires the native Vite product to match the receipt issued by this release build. */
+export async function verifyBimRawStoreV1(workspace:string,source:string,value:unknown,signal:AbortSignal){
+  signal.throwIfAborted();
+  const receipt=requireStoreReceiptV1(value);
+  assert.ok(receipt.project==="@semio-tech/framework-os-dev"&&receipt.target==="build-bim-react-release","Store receipt belongs to a different BIM release target");
+  assert.ok(inside(workspace,source)&&await realpath(source)===source,"Expected a physical browser product inside the build workspace");
+  const path=relative(workspace,source).split(sep).join("/");
+  const entry=receipt.entries.find(row=>row.store===undefined&&row.path===path&&row.kind==="directory");
+  assert.ok(entry,"The build receipt does not identify the recorded browser product");
+  const verdict=await verifyStoreReceiptV1(workspace,{...receipt,entries:[entry],links:[]});
+  signal.throwIfAborted();
+  assert.ok(verdict.state==="valid","The recorded BIM browser product changed");
 }
 
 async function readPinned(file:string,pin:string){
@@ -56,7 +75,7 @@ async function main(){
   assert.ok(candidateFile&&buildFile&&output&&[candidatePin,buildPin].every(value=>digest.test(value??"")),
     "Provide candidate receipt and hash, quarantined build receipt and hash, compact output, and reviewed previous releases");
   const candidate=await readPinned(candidateFile!,candidatePin!),build=await readGuardedBimBuildV1(buildFile!,buildPin!);
-  const [{compileJsonSchemaSubset},{withVerifiedCheckoutSnapshotV1},{bootstrapRepoCommandV1},{verifyBimFileInventoryV1,sealBimPagesCandidateV1},{default:rawSchema}]=await Promise.all([
+  const [{compileJsonSchemaSubset},{withVerifiedCheckoutSnapshotV1},{bootstrapRepoCommandV1},{BIM_PAGES_BUDGET_PATHS_V1,verifyBimFileInventoryV1,sealBimPagesCandidateV1},{default:rawSchema}]=await Promise.all([
     import("../../../../../../../🧰️framework/🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts"),
     import("../../../../../../../🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🟦️.ts"),
     import("../../../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️caller/🚪️command/🟦️.ts"),
@@ -66,14 +85,20 @@ async function main(){
   assert.ok(candidate.schema==="semio.bim.candidate-source/v1"&&digest.test(candidate.digest??"")&&
     build.candidateReceipt===candidatePin&&build.candidateDigest===candidate.digest,
     "Quarantined build and BIM candidate source do not match");
+  const {package:reportFile}=bimArtifactReceiptPathsV1(generated,candidatePin!);
   const outputRoot=resolve(output!);
+  assert.notEqual(outputRoot,reportFile,"The compact output overlaps its release receipt");
+  try {await lstat(reportFile);throw Error("A BIM package receipt already exists for this source");}
+  catch(error){if((error as NodeJS.ErrnoException).code!=="ENOENT")throw error;}
   assert.equal(dirname(outputRoot),resolve(generated),"Compact output must be a fresh ticket-generated directory");
+  try {await lstat(outputRoot);throw Error("Compact output already exists");}
+  catch(error){if((error as NodeJS.ErrnoException).code!=="ENOENT")throw error;}
   assert.ok(previous.includes("--baseline")&&previous.includes("--checkout")&&previous.includes("--previous"),
     "Both reviewed Pages upgrade cohorts are required for an actual release");
   assert.ok(await realpath(build.workspace)===build.workspace&&build.state===join(build.workspace,".cache")&&
     await realpath(build.state)===build.state&&inside(build.state,build.raw)&&inside(build.workspace,build.storeReceipt),
     "Quarantined BIM product paths differ from the owned workspace");
-  await readPinned(build.storeReceipt,build.storeReceiptSha256);
+  const storeReceipt=await readPinned(build.storeReceipt,build.storeReceiptSha256);
 
   const controller=new AbortController(),{signal}=controller,cancel=()=>controller.abort(new Error("BIM packaging cancelled"));
   process.once("SIGINT",cancel);
@@ -81,30 +106,58 @@ async function main(){
   try {
     const packaged=await withVerifiedCheckoutSnapshotV1({workspace:candidate.origin,digest:candidate.digest,signal,immutableFiles:true},async held=>{
       assert.equal(held.root,candidate.root,"The held packaging source differs from the build candidate");
+      await held.requireFiles(BIM_PAGES_BUDGET_PATHS_V1);
+      console.log("Verifying the recorded BIM browser product.");
+      await verifyBimRawStoreV1(build.workspace,build.raw,storeReceipt,signal);
       const scratch=await mkdtemp(join(build.state,"pages-export-")),bundle=join(scratch,"raw");
-      const environment:NodeJS.ProcessEnv={...process.env,SEMIO_LANGUAGE:"en",SEMIO_BUILD_MODE:"release",SEMIO_MACHINE_STATE_DIRECTORY:build.state};
-      for(const key of ["SEMIO_SOURCE_SNAPSHOT","SEMIO_SOURCE_SNAPSHOT_RECEIPT","SEMIO_SOURCE_SNAPSHOT_LIVE_ROOT","SEMIO_OWNED_SOURCE_SNAPSHOT"])
-        delete environment[key];
-      const entry=join(build.workspace,"📜️script.ts");
-      const [executable,args,bound]=bootstrapRepoCommandV1(build.workspace,["dev","browser-pack",variant,build.raw,bundle,"--raw"],environment,
-        ["repo","tools","exec","--light","bun","--",entry]);
-      await command(executable,args,build.workspace,bound,signal);
-      const rawReceiptPath=bundle+".json";
-      assert.ok((await lstat(rawReceiptPath)).isFile()&&await realpath(rawReceiptPath)===rawReceiptPath,
-        "Expected the physical BIM raw export receipt");
-      const exportBytes=await readFile(rawReceiptPath);
-      const raw=JSON.parse(exportBytes.toString("utf8"));
-      assert.deepEqual(compileJsonSchemaSubset(rawSchema).validate(raw),[],"Invalid issued BIM raw export receipt");
-      const expected=bindBimRawExportV1(raw,{workspace:build.workspace,source:build.raw,output:bundle});
-      await verifyBimFileInventoryV1(bundle,expected,signal);
-      const receipt = join(bundle,"🔌️plugin-modules","🏬️bim","🧾️receipt.json");
-      assertGuardedBimComponentReceiptV1(await readFile(receipt,{encoding:"utf8",signal}),build.compiler);
-      await command("repo",["tools","exec","--light","bun","--",finisher,held.root,bundle,outputRoot,...previous],process.cwd(),process.env,signal);
-      await verifyBimFileInventoryV1(bundle,expected,signal);
-      const sealed = await sealBimPagesCandidateV1(outputRoot, build.compiler.componentSha256, signal, build.compiler);
-      return {candidateReceipt:candidatePin,buildReceipt:buildPin,sourceCut:build.candidateDigest,rawReceiptPath,rawReceiptSha256:sha(exportBytes),compact:outputRoot,candidateSha256:sealed.receiptSha256,componentSha256:sealed.componentSha256};
+      const identity=await lstat(scratch,{bigint:true});
+      let complete=false;
+      try{
+        const environment:NodeJS.ProcessEnv={...process.env,SEMIO_LANGUAGE:"en",SEMIO_BUILD_MODE:"release",SEMIO_MACHINE_STATE_DIRECTORY:build.state};
+        for(const key of ["SEMIO_SOURCE_SNAPSHOT","SEMIO_SOURCE_SNAPSHOT_RECEIPT","SEMIO_SOURCE_SNAPSHOT_LIVE_ROOT","SEMIO_OWNED_SOURCE_SNAPSHOT"])
+          delete environment[key];
+        const entry=join(build.workspace,"📜️script.ts");
+        const operation=["dev","browser-pack",variant,build.raw,bundle,"--raw"];
+        const [executable,args,bound]=bootstrapRepoCommandV1(build.workspace,operation,environment,
+          ["repo","tools","exec","--light","bun","--",entry]);
+        const capacityEnvironment=Object.fromEntries(Object.entries(bound).filter((entry):entry is [string,string]=>typeof entry[1]==="string"));
+        const previousState=process.env.SEMIO_MACHINE_STATE_DIRECTORY;
+        try{
+          process.env.SEMIO_MACHINE_STATE_DIRECTORY=build.state;
+          await withBimCandidatePlannedRuntimeV1({workspace:build.workspace,source:held.root,digest:candidate.digest,
+            argv:operation,commandId:"browser-pack",environment:bound,capacityEnvironment,signal},issued=>
+            withBimPrivateBuildRuntimeV1(issued,[relative(build.workspace,build.storeReceipt).split(sep).join("/")],()=>
+              command(executable,args,build.workspace,bound,signal)));
+        }finally{
+          if(previousState===undefined)delete process.env.SEMIO_MACHINE_STATE_DIRECTORY;
+          else process.env.SEMIO_MACHINE_STATE_DIRECTORY=previousState;
+        }
+        await verifyBimRawStoreV1(build.workspace,build.raw,storeReceipt,signal);
+        const rawReceiptPath=bundle+".json";
+        assert.ok((await lstat(rawReceiptPath)).isFile()&&await realpath(rawReceiptPath)===rawReceiptPath,
+          "Expected the physical BIM raw export receipt");
+        const exportBytes=await readFile(rawReceiptPath);
+        const raw=JSON.parse(exportBytes.toString("utf8"));
+        assert.deepEqual(compileJsonSchemaSubset(rawSchema).validate(raw),[],"Invalid issued BIM raw export receipt");
+        const expected=bindBimRawExportV1(raw,{workspace:build.workspace,source:build.raw,output:bundle});
+        await verifyBimFileInventoryV1(bundle,expected,signal);
+        const receipt = join(bundle,"🔌️plugin-modules","🏬️bim","🧾️receipt.json");
+        assertGuardedBimComponentReceiptV1(await readFile(receipt,{encoding:"utf8",signal}),build.compiler);
+        await command("repo",["tools","exec","--light","bun","--",finisher,held.root,bundle,outputRoot,...previous],process.cwd(),process.env,signal);
+        await verifyBimFileInventoryV1(bundle,expected,signal);
+        const sealed = await sealBimPagesCandidateV1(outputRoot, build.compiler.componentSha256, signal, build.compiler, held.root);
+        complete=true;
+        return {candidateReceipt:candidatePin,buildReceipt:buildPin,sourceCut:build.candidateDigest,rawReceiptPath,rawReceiptSha256:sha(exportBytes),compact:outputRoot,candidateSha256:sealed.receiptSha256,componentSha256:sealed.componentSha256};
+      }finally{
+        if(!complete){
+          const actual=await lstat(scratch,{bigint:true});
+          assert.ok(actual.isDirectory()&&actual.dev===identity.dev&&actual.ino===identity.ino,"Raw export scratch changed before cleanup");
+          await rm(scratch,{recursive:true,force:true});
+        }
+      }
     });
-    console.log(JSON.stringify(packaged));
+    const reportPin=await publishBimCandidateReceiptV1(reportFile,packaged,signal);
+    console.log(JSON.stringify({reportFile,reportPin,...packaged}));
   } finally {
     process.off("SIGINT",cancel);
     process.off("SIGTERM",cancel);

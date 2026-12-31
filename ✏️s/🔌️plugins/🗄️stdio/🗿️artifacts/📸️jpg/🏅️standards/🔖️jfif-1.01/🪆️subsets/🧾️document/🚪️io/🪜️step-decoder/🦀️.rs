@@ -213,10 +213,10 @@ impl JpgStepDecoder {
         let header=self.header.as_deref().ok_or_else(||JpgError::Malformed("JPEG decoder stepped after completion".into()))?;
         let frame=&header.frame;
         if self.rgba.is_empty() {
-            self.rgba.try_reserve_exact(width*height*4).map_err(|error|JpgError::Malformed(format!("JPEG raster allocation refused: {error}")))?;
-            self.rgba.resize(width*height*4,0);
+            let bytes = width.checked_mul(height).and_then(|pixels| pixels.checked_mul(4)).ok_or_else(|| JpgError::Malformed("JPEG raster extent overflow".into()))?;
+            self.rgba.try_reserve_exact(bytes).map_err(|error|JpgError::Malformed(format!("JPEG raster allocation refused: {error}")))?;
         }
-        let (hmax, vmax) = (self.hmax, self.vmax);
+        let hmax = self.hmax;
         let grayscale = frame.components.len() == 1;
         let y_idx = frame.components.iter().position(|c| c.id == 1).unwrap_or(0);
         let (cb_idx, cr_idx) = if grayscale { (None, None) } else { (frame.components.iter().position(|c| c.id == 2), frame.components.iter().position(|c| c.id == 3)) };
@@ -241,11 +241,7 @@ impl JpgStepDecoder {
                     let cr_idx = cr_idx.ok_or_else(|| JpgError::Malformed("missing Cr component".into()))?;
                     ycbcr_to_rgb(yy, sample(cb_idx), sample(cr_idx))
                 };
-                let idx = (y * width + x) * 4;
-                self.rgba[idx] = r;
-                self.rgba[idx + 1] = g;
-                self.rgba[idx + 2] = b;
-                self.rgba[idx + 3] = 255;
+                self.rgba.extend_from_slice(&[r, g, b, 255]);
             }
         }
         self.row = end;

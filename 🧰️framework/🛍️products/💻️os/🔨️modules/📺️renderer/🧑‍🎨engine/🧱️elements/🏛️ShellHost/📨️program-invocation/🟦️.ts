@@ -15,8 +15,15 @@ export type ProgramDispatchOwnerV1 = Readonly<{
     modes?: readonly Readonly<{ id: string; commands?: readonly CommandV1[] }>[];
   }>;
   pluginCommands?: readonly CommandV1[];
+  activeModeId?: string;
 }>;
 type OwnerV1 = ProgramDispatchOwnerV1;
+
+/** 📋️ Reads the mounted app and its own loaded plugin's command declarations. */
+export function programDispatchOwnerV1(session: Pick<ProgramDispatchOwnerV1, "pluginId" | "app">, loaded: readonly Readonly<{ handle: { readonly pluginId: string }; manifest: { readonly commands?: readonly CommandV1[] } }>[]): ProgramDispatchOwnerV1 {
+  const { pluginId, app } = session;
+  return { pluginId, app, pluginCommands: loaded.find(entry => entry.handle.pluginId === pluginId)?.manifest.commands };
+}
 
 /** 📦️ Preserves actual guest output only after the input has settled successfully. */
 export function programInputResultV1(outcome: InputOutcomeV1, output: unknown): InputOutcomeV1 {
@@ -33,7 +40,7 @@ export function programVerbV1(action: Pick<ShellInputActionV1, "action" | "comma
   return action.commandAddress?.commandId ?? action.action;
 }
 
-/** 🧭️ The ONE place a surface dispatch without `commandAddress` whose id is a declared command of the target program (active mode, then app, then plugin) gains that address; every surface (panel row, inspector, canvas, context menu, drop, MCP agent route, keybinding) then goes through the typed command port. */
+/** 🧭️ Addresses an unqualified surface input using active mode and app command declarations in order. */
 export function withDeclaredCommandAddressV1<A extends Pick<ShellInputActionV1, "action" | "commandAddress">>(action: A, target: CommandResolutionTargetV1): A {
   if (action.commandAddress) return action;
   const commandAddress = resolveProgramCommandAddressV1(target, action.action);
@@ -48,6 +55,7 @@ export function declaredProgramCommandV1(action: Pick<ShellInputActionV1, "comma
   if ("plugin" in owner) return owner.plugin.pluginId === target.pluginId ? target.pluginCommands?.find(command => command.id === address.commandId) ?? null : null;
   const scoped = "mode" in owner ? owner.mode : owner.app;
   if (scoped.pluginId !== target.pluginId || scoped.appId !== target.app.id) return null;
+  if ("mode" in owner && target.activeModeId !== undefined && owner.mode.modeId !== target.activeModeId) return null;
   const commands = "mode" in owner ? target.app.modes?.find(mode => mode.id === owner.mode.modeId)?.commands : target.app.commands;
   return commands?.find(command => command.id === address.commandId) ?? null;
 }
@@ -95,17 +103,18 @@ export function ownedCallerViewContextV1(caller: ResolvedPluginViewState, retain
   };
 }
 
-/** 🐚️ Whether the shell, never the program, performs the document transfer verb of an input: a surface that dispatched it as an action (the program declares it among its actions) or as a declared command; an undeclared command address is refused by the funnel instead. */
+/** 🐚️ Identifies shell-owned archive transfers from surfaces and declared app commands. */
 export function shellPerformsDocumentTransferV1(action: Pick<ShellInputActionV1, "action" | "commandAddress">, target: OwnerV1): boolean {
   const verb = programVerbV1(action);
-  return (verb === "exportArtifactDocument" || verb === "importArtifactDocument") && (!action.commandAddress || declaredProgramCommandV1(action, target) !== null);
+  return (verb === EXPORT_ARTIFACT_DOCUMENT_ACTION_ID || verb === IMPORT_ARTIFACT_DOCUMENT_ACTION_ID)
+    && (!action.commandAddress || ("app" in action.commandAddress.owner && declaredProgramCommandV1(action, target) !== null));
 }
 
-/** 📂️ Accepts natural-file transfers declared by the target surface or addressed to its command. */
+/** 📂️ Accepts natural-file transfers declared by the target surface or addressed to its app command. */
 export function shellPerformsNaturalFileTransferV1(action: Pick<ShellInputActionV1, "action" | "commandAddress">, target: OwnerV1 & Readonly<{ app: OwnerV1["app"] & Readonly<{ actions?: readonly CommandV1[]; windowKinds?: readonly Readonly<{ actions?: readonly CommandV1[] }>[] }> }>): boolean {
   const verb = programVerbV1(action);
   if (verb !== SAVE_ARTIFACT_FILE_ACTION_ID && verb !== OPEN_ARTIFACT_FILE_ACTION_ID) return false;
-  if (action.commandAddress) return declaredProgramCommandV1(action, target) !== null;
+  if (action.commandAddress) return "app" in action.commandAddress.owner && declaredProgramCommandV1(action, target) !== null;
   return (target.app.actions ?? []).some(entry => entry.id === verb) || (target.app.windowKinds ?? []).some(kind => (kind.actions ?? []).some(entry => entry.id === verb));
 }
 
@@ -120,19 +129,19 @@ export function isShellMediaExportV1(verb: string): boolean {
 }
 
 /** 🚢️ Performs the document transfer verb the shell itself owns for a declared program command (document archive export and import, natural file save and open) and tells whether the verb was one of them. */
-export function performShellOwnedTransferV1(verb: string, transfer: Readonly<{ exportDocumentArchive: () => unknown; importDocumentArchive: () => unknown; saveNaturalFile: () => unknown; openNaturalFile: (dropped?: File, bind?: NaturalBindV1 | null) => unknown }>, args?: unknown): boolean {
+export function performShellOwnedTransferV1<T>(verb: string, transfer: Readonly<{ exportDocumentArchive: (owner?: T) => unknown; importDocumentArchive: (owner?: T) => unknown; saveNaturalFile: (owner?: T) => unknown; openNaturalFile: (dropped?: File, bind?: NaturalBindV1 | null, owner?: T) => unknown }>, args?: unknown, owner?: T): boolean {
   switch (verb) {
     case EXPORT_ARTIFACT_DOCUMENT_ACTION_ID:
-      void transfer.exportDocumentArchive();
+      void transfer.exportDocumentArchive(owner);
       return true;
     case IMPORT_ARTIFACT_DOCUMENT_ACTION_ID:
-      void transfer.importDocumentArchive();
+      void transfer.importDocumentArchive(owner);
       return true;
     case SAVE_ARTIFACT_FILE_ACTION_ID:
-      void transfer.saveNaturalFile();
+      void transfer.saveNaturalFile(owner);
       return true;
     case OPEN_ARTIFACT_FILE_ACTION_ID:
-      void transfer.openNaturalFile(undefined, naturalBindV1(args));
+      void transfer.openNaturalFile(undefined, naturalBindV1(args), owner);
       return true;
     default:
       return false;

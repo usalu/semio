@@ -37,7 +37,8 @@ export async function prepareWithRequiredOwners<T, D>(preparation: Promise<Prepa
 export class SuppressedPluginInstalls<T> {
   private readonly pending = new Map<string, PendingOwner<T>>();
   private readonly issued = new WeakSet<object>();
-  constructor(private readonly report: (error: unknown) => void) {}
+  private readonly report: (error: unknown) => void;
+  constructor(report: (error: unknown) => void) { this.report = report; }
   has(pluginId: string): boolean { return this.pending.has(pluginId); }
   owns(bridge: unknown): boolean { return typeof bridge === "object" && bridge !== null && this.issued.has(bridge); }
   busy(): boolean { return this.pending.size !== 0; }

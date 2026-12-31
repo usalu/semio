@@ -1,0 +1,52 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "extraRecords",
+    "firstId",
+    "product",
+    "solid",
+    "sourceDepth",
+    "nextDepth",
+    "maxBytes",
+    "maxRecords"
+  ],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "extraRecords": {
+      "type": "integer",
+      "minimum": 4097,
+      "maximum": 32768
+    },
+    "firstId": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "product": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "solid": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "sourceDepth": {
+      "type": "string",
+      "minLength": 1
+    },
+    "nextDepth": {
+      "type": "string",
+      "minLength": 1
+    },
+    "maxBytes": {
+      "const": 2097152
+    },
+    "maxRecords": {
+      "const": 32768
+    }
+  }
+}

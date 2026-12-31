@@ -5,7 +5,9 @@
 //! edges of the cube are bounded by one cell instead. Where a mask keeps few pixels, voxels read their
 //! depth from the samples around them, so the law holds for 99 vertices in 100. See [`super`].
 
-use super::*;
+use semio_s_artifact_remodel_remodeling_camera::editor::remodeling::engine::camera as remodeling_camera;
+use semio_s_artifact_remodel_remodeling_dense::editor::remodeling::engine::dense as remodeling_dense;
+use semio_s_artifact_remodel_remodeling_reconstruct::editor::remodeling::engine::reconstruction::EngineParams;
 use semio_s_artifact_remodel_remodeling_lie::standards::v1::subsets::any::schema::lie_internals::{Se3, So3};
 
 const FIXTURE: &str = include_str!("../🧫️fixtures/🧊️exact-surface.json");

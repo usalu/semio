@@ -22,6 +22,8 @@ workspace = true
 path = "../../🦀️.rs"
 
 [dependencies]
+semio-os-directory-schema = { path = "../../../../../📇️directory/🧬️schema/📦️packages/🦀️rust" }
+semio-framework-artifact-reference = { workspace = true }
 semio-os-io = { path = "../../../../../🚪️io/📦️packages/🦀️rust" }
 semio-os-spr = { path = "../../../../../📡️spr/📦️packages/🦀️rust" }
 semio-os-store-ledger = { path = "../../../../📒️ledger/📦️packages/🦀️rust" }

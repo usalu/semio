@@ -49,10 +49,68 @@ where
     Op: protocol::ColdMutation<RewritingSnapshot, ReferenceDiff = RewritingDiff> + From<EditCondition>,
 {
     fn diff(&self, base: &RewritingSnapshot) -> protocol::MutationOutcome<RewritingDiff> {
-        super::diff::diff(self, base)
+        diff::diff(self, base)
     }
     fn inverse(&self, base: &RewritingSnapshot) -> Result<Vec<Op>, semio_framework_value::ValueError> {
-        super::inverse::inverse(self, base)
+        inverse::inverse(self, base)
     }
 }
 //#endregion 🔖️Mutation
+
+
+pub mod diff {
+    //! 🔺️ Sparse diff of `edit-condition`.
+    use crate::standards::v1::subsets::any::schema::diff::{RewritingDiff, RulePatch};
+    use crate::standards::v1::subsets::any::schema::snapshot::RewritingSnapshot;
+    use crate::standards::v1::subsets::any::schema::rule::RuleGroup;
+    use replication::MapDelta;
+
+    //#region 🔖️Diff
+    pub fn diff(payload: &super::EditCondition, base: &RewritingSnapshot) -> protocol::MutationOutcome<RewritingDiff> {
+        let current = match &payload.group {
+            None => base.rule.condition.as_deref(),
+            Some(group) => base.rule.group_condition(group),
+        };
+        if current == payload.new_condition.as_deref() {
+            return protocol::MutationOutcome::empty().warning("mutation.no-op", "The condition is already up to date.");
+        }
+        let patch = match &payload.group {
+            None => RulePatch { condition: Some(payload.new_condition.clone()), ..Default::default() },
+            Some(group) => {
+                if payload.new_condition.is_some() && !base.rule.forbidden_groups().contains(group.as_str()) {
+                    return protocol::MutationOutcome::error("mutation.target-missing", format!("The rule has no forbidden group \"{group}\"."), [group.clone()]);
+                }
+                let delta = match &payload.new_condition {
+                    Some(text) => MapDelta::set(group.clone(), RuleGroup { name: group.clone(), condition: Some(text.clone()) }),
+                    None => MapDelta::remove(group.clone()),
+                };
+                RulePatch { groups: Some(delta), ..Default::default() }
+            }
+        };
+        protocol::MutationOutcome::new(RewritingDiff { rule: Some(patch), ..Default::default() })
+    }
+    //#endregion 🔖️Diff
+}
+
+
+pub mod inverse {
+    //! ↩️ Inverse of `edit-condition`: concrete mutations built from the base, listed so that replay in reverse order restores it.
+    use crate::standards::v1::subsets::any::schema::mutations::edit_condition::edit_condition;
+    use crate::standards::v1::subsets::any::schema::snapshot::RewritingSnapshot;
+
+    //#region 🔖️Inverse
+    pub fn inverse<Op>(payload: &super::EditCondition, base: &RewritingSnapshot) -> Result<Vec<Op>, semio_framework_value::ValueError>
+    where
+        Op: From<crate::standards::v1::subsets::any::schema::mutations::edit_condition::EditCondition>,
+    {
+        if protocol::DiffAlgebra::<RewritingSnapshot>::is_empty(super::diff::diff(payload, base).diff()) {
+            return Ok(Vec::new());
+        }
+        let previous = match &payload.group {
+            None => base.rule.condition.clone(),
+            Some(group) => base.rule.group_condition(group).map(str::to_owned),
+        };
+        Ok(vec![edit_condition(payload.group.clone(), previous)])
+    }
+    //#endregion 🔖️Inverse
+}

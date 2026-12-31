@@ -1,0 +1,31 @@
+{
+  "app": [
+    "patchObject",
+    "patchSelection",
+    "deleteObject",
+    "duplicateObject",
+    "groupSelection",
+    "ungroupSelection",
+    "lockSelection",
+    "unlockSelection",
+    "hideSelection"
+  ],
+  "window": [
+    "translateSelection",
+    "worldPointerDown",
+    "engagementPossibleSelect",
+    "setConstructionPlane",
+    "startTool",
+    "setStandardView",
+    "zoomExtents",
+    "zoomSelection",
+    "setDisplayMode",
+    "setPickFilter",
+    "setSnap",
+    "setGridStep",
+    "setSectionPlane",
+    "isolateSelection",
+    "endIsolation",
+    "showAll"
+  ]
+}

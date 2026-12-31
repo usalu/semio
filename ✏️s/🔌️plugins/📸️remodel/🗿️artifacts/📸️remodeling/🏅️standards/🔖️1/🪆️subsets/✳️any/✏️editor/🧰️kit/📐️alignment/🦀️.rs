@@ -278,6 +278,3 @@ pub fn inside_box(center: Vec3, rotation: [f64; 4], half: Vec3, point: Vec3) -> 
     (0..3).all(|axis| local[axis].abs() <= half[axis])
 }
 
-#[cfg(test)]
-#[path = "🧪️tests/🔬️unit/🦀️.rs"]
-mod tests;

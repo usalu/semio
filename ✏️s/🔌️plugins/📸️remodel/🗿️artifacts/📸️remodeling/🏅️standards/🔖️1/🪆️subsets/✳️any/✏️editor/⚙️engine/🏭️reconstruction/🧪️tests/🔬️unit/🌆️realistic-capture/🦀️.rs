@@ -123,6 +123,56 @@ fn capture(spec: &Value, shrink: f64, long_edge: u32) -> Capture {
     Capture { scene, cameras, files, frame_ms: if kind == "phoneWalk" { PHONE_FRAME_MS } else { 500.0 }, stored, intrinsics: truth }
 }
 
+/// 📐️ Longest edge of the depth maps and masks a capture device would record.
+const PRIOR_LONG_EDGE: f64 = 256.0;
+
+/// 🎯️ The rotation of a camera-to-world matrix, given as its world-to-camera rows, as a quaternion `w, x, y, z`.
+fn camera_to_world_quaternion(rows: [V; 3]) -> [f64; 4] {
+    let m: [[f64; 3]; 3] = std::array::from_fn(|row| std::array::from_fn(|column| rows[column][row]));
+    let trace = m[0][0] + m[1][1] + m[2][2];
+    if trace > 0.0 {
+        let s = 2.0 * (trace + 1.0).sqrt();
+        return [s / 4.0, (m[2][1] - m[1][2]) / s, (m[0][2] - m[2][0]) / s, (m[1][0] - m[0][1]) / s];
+    }
+    let i = (0..3).max_by(|&a, &b| m[a][a].total_cmp(&m[b][b])).expect("three axes");
+    let (j, k) = ((i + 1) % 3, (i + 2) % 3);
+    let s = 2.0 * (1.0 + m[i][i] - m[j][j] - m[k][k]).sqrt();
+    let mut q = [(m[k][j] - m[j][k]) / s, 0.0, 0.0, 0.0];
+    q[i + 1] = s / 4.0;
+    q[j + 1] = (m[j][i] + m[i][j]) / s;
+    q[k + 1] = (m[k][i] + m[i][k]) / s;
+    q
+}
+
+/// 🧷️ The true pose, depth and object mask of photo `index`, for those the environment's `REALISTIC_PRIORS` names
+/// (`poses`, `depth`, `masks`).
+fn true_priors(capture: &Capture, index: usize, wanted: &str) -> FramePriors {
+    let camera = capture.cameras[index];
+    let shrink = PRIOR_LONG_EDGE / f64::from(capture.stored.0.max(capture.stored.1));
+    let (width, height) = ((f64::from(capture.stored.0) * shrink).round() as u32, (f64::from(capture.stored.1) * shrink).round() as u32);
+    let factor = f64::from(width) / f64::from(capture.stored.0);
+    let truth = capture.intrinsics;
+    let intrinsics = remodeling_camera::Intrinsics { fx: truth.fx * factor, fy: truth.fy * factor, cx: truth.cx * factor, cy: truth.cy * factor, ..truth };
+    let lens = Lens::new(intrinsics, width, height);
+    let (mut depth, mut keep) = (Vec::new(), Vec::new());
+    if wanted.contains("depth") || wanted.contains("masks") {
+        for row in 0..height {
+            for column in 0..width {
+                let ray = lens.ray(f64::from(column) + 0.5, f64::from(row) + 0.5);
+                let world: V = std::array::from_fn(|k| (0..3).map(|axis| camera.rows[axis][k] * ray[axis]).sum());
+                let hit = capture.scene.trace(camera.centre, normalize(world));
+                depth.push(hit.as_ref().map_or(0.0, |hit| (hit.t / length(ray)) as f32));
+                keep.push(u8::from(hit.is_some_and(|hit| hit.body.is_some_and(|body| capture.scene.bodies[body].target))));
+            }
+        }
+    }
+    FramePriors {
+        pose: wanted.contains("poses").then(|| PosePrior { centre: camera.centre, rotation_wxyz: Some(camera_to_world_quaternion(camera.rows)), centre_fixed: true, rotation_fixed: true, centre_sigma: None, rotation_sigma_deg: None }),
+        depth: wanted.contains("depth").then(|| DepthPrior { width, height, depth, confidence: None }),
+        mask: wanted.contains("masks").then(|| FrameMask { width, height, keep }),
+    }
+}
+
 /// 🎚️ Overrides a handful of engine parameters for tuning runs.
 fn overridden(params: &mut EngineParams, long_edge: &mut u32, overrides: &Value) {
     for (key, value) in overrides.as_object().into_iter().flatten() {
@@ -200,6 +250,14 @@ fn run(capture: &Capture, params: &EngineParams, until: Until, outcome: &mut Out
         let sharpness = sharpness_score(&picture);
         counted(&mut held, || engine.push_frame_with_sharpness(index as u32, picture, index as f64 * capture.frame_ms, sharpness, FrameCapture::default()));
     }
+    if let Some(wanted) = std::env::var("REALISTIC_PRIORS").ok().filter(|value| !value.is_empty()) {
+        for index in 0..capture.files.len() {
+            let priors = true_priors(capture, index, &wanted);
+            let entity = FrameCapture::entity(0, index as u32);
+            let taken = counted(&mut held, || engine.set_priors(entity, priors));
+            assert!(matches!(taken, Ok(()) | Err(PriorError::UnknownFrame)), "{taken:?}");
+        }
+    }
     outcome.accepted = engine.accepted_frame_count();
     outcome.peak_bytes = held;
     let (mut stage, mut entered, mut slowest) = (engine.stage(), Instant::now(), 0.0f64);
@@ -268,7 +326,7 @@ fn distortion_of(intrinsics: &remodeling_camera::Intrinsics) -> [f64; 2] {
 fn measured(spec: &Value, shrink: f64, overrides: &Value, until: Until, out: Option<&std::path::Path>) -> Value {
     let name = spec["name"].as_str().expect("name").to_string();
     let document = ReconstructionParams::default();
-    let mut params = crate::editor::remodeling::engine::build_engine_params(&document);
+    let mut params = semio_s_artifact_remodel_remodeling_engine::editor::remodeling::engine::build_engine_params(&document);
     let mut long_edge = document.ingest.downscale_long_edge_px;
     overridden(&mut params, &mut long_edge, overrides);
     let started = Instant::now();
@@ -360,6 +418,37 @@ fn measured(spec: &Value, shrink: f64, overrides: &Value, until: Until, out: Opt
         }
     }
     report
+}
+
+/// 📂️ Reconstructs the JPEG photos of `REALISTIC_PHOTOS` in name order and writes the mesh and atlas into `REALISTIC_OUT`.
+#[test]
+#[ignore = "reconstructs a folder of photos on demand in an optimised build"]
+fn reconstructs_the_photos_of_a_folder() {
+    let folder = std::env::var("REALISTIC_PHOTOS").expect("REALISTIC_PHOTOS names a folder");
+    let out = std::path::PathBuf::from(std::env::var("REALISTIC_OUT").expect("REALISTIC_OUT names a folder"));
+    let mut names: Vec<_> = std::fs::read_dir(folder).expect("photo folder").map(|entry| entry.expect("entry").path()).filter(|path| path.extension().is_some_and(|extension| extension == "jpg")).collect();
+    names.sort();
+    let files: Vec<Vec<u8>> = names.iter().map(|path| std::fs::read(path).expect("photo")).collect();
+    use semio_s_artifact_remodel_remodeling_editor_kit::editor::remodeling::params::{apply_preset, presets};
+    let mut document = ReconstructionParams::default();
+    if let Ok(id) = std::env::var("REMODEL_PRESET") {
+        document = apply_preset(&document, presets().iter().find(|preset| preset.id == id).expect("a preset")).expect("the preset applies");
+    }
+    let params = semio_s_artifact_remodel_remodeling_engine::editor::remodeling::engine::build_engine_params(&document);
+    let capture = Capture { scene: scene::build("statue", 7, light(&Value::Null)), cameras: Vec::new(), files, frame_ms: 500.0, stored: (0, 0), intrinsics: remodeling_camera::Intrinsics { fx: 1.0, fy: 1.0, cx: 0.0, cy: 0.0, skew: 0.0, distortion: remodeling_camera::Distortion::None } };
+    let mut outcome = Outcome::default();
+    run(&capture, &params, Until::Done, &mut outcome);
+    let unmoved = measures::Alignment { scale: 1.0, rotation: [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]], translation: [0.0; 3] };
+    let mesh = aligned(outcome.mesh.as_ref().expect("a mesh"), &unmoved);
+    std::fs::create_dir_all(&out).expect("output folder");
+    std::fs::write(out.join("mesh.obj"), measures::obj(&mesh)).expect("mesh");
+    std::fs::write(out.join("atlas.png"), remodeling_image::encode_png(mesh.texture.as_ref().expect("a texture")).expect("atlas png")).expect("atlas");
+    let cameras: Vec<Value> = outcome.cameras.iter().map(|(index, camera)| json!({ "photo": index, "centre": camera.centre, "rows": camera.rows })).collect();
+    let fx = outcome.intrinsics.expect("intrinsics").fx;
+    std::fs::write(out.join("cameras.json"), json!({ "fx": fx, "cameras": cameras }).to_string()).expect("cameras");
+    for (stage, seconds, _) in &outcome.stages {
+        eprintln!("[folder] {stage} {seconds:.2} s");
+    }
 }
 
 /// ⚖️ The fixture bounds a report misses.

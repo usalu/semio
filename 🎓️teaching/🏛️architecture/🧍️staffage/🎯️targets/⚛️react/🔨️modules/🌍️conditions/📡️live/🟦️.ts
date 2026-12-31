@@ -8,7 +8,7 @@ import type { Slug } from "@teaching/staffage";
 import type { ArchiveStore } from "../../💾️persistence/🟦️.ts";
 import { navigate, useAddress } from "../../🗺️routing/🟦️.ts";
 import { useArchive } from "../../🧭️context/🟦️.tsx";
-import { CONDITION_PARAMS, conditionsKey, dayOfDate, loadStations, namesStation, readConditions, sanitizeConditions, stationOf, writeConditions, type Conditions } from "../🟦️.ts";
+import { CONDITION_PARAMS, conditionsKey, dayOfDate, loadStations, namesStation, readConditions, sanitizeConditions, startingConditions, stationOf, writeConditions, type Conditions } from "../🟦️.ts";
 
 /** ⏳️ How long the reader rests before the live value is persisted and written into the address. */
 export const SETTLE_MS = 250;
@@ -79,6 +79,14 @@ export function useSeasonAir(): readonly [boolean, (follow: boolean) => void] {
   return [follow, useCallback((seasonAir: boolean) => store.dispatch({ type: "preferences-changed", patch: { seasonAir } }), [store])];
 }
 
+/** 📥️ What an explicit address shows: its own place and day; a part it leaves out or writes unreadably stays as the reader had it. */
+function addressed(params: URLSearchParams, remembered: Conditions | null): Conditions | null {
+  const today = dayOfDate(new Date());
+  const read = readConditions((name) => params.get(name), today);
+  const day = Number(params.get("day") ?? Number.NaN);
+  return read ?? (Number.isFinite(day) ? sanitizeConditions({ ...(remembered ?? startingConditions(today)), day, calendar: undefined }) : null);
+}
+
 /** 🗺️ Keeps the address and the persisted conditions one value; mounted once by the app. */
 export function useConditionsAddress(): void {
   const { store } = useArchive();
@@ -89,13 +97,14 @@ export function useConditionsAddress(): void {
   const [stationsReady, setStationsReady] = useState(false);
   useEffect(() => {
     const at = params.get("at");
-    if (namesStation(at) && stationOf(at as Slug) === undefined && !stationsReady) {
+    const explicit = params.has("at") || params.has("day");
+    if (explicit && !stationsReady && (at === null || (namesStation(at) && stationOf(at as Slug) === undefined))) {
       void loadStations().then(() => setStationsReady(true), () => undefined);
       return;
     }
     const arrived = seen.current !== hash;
     seen.current = hash;
-    const named = arrived ? readConditions((name) => params.get(name), dayOfDate(new Date())) : null;
+    const named = arrived && explicit ? addressed(params, store.getSnapshot().preferences.conditions ?? null) : null;
     if (named !== null && conditionsKey(named) !== persisted) {
       const live = liveConditions(store);
       live.set(named);

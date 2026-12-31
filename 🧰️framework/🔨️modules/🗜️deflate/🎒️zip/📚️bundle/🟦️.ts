@@ -20,8 +20,9 @@ export class BundleBudget {
     return this.body + END_BYTES;
   }
   admit(nameBytes: number, dataBytes: number, maximum: number): BundleRefusal | null {
-    if (nameBytes === 0 || nameBytes > BUNDLE_NAME_BYTES) return "name";
+    if (!Number.isSafeInteger(nameBytes) || nameBytes < 1 || nameBytes > BUNDLE_NAME_BYTES) return "name";
     if (this.entries === BUNDLE_ENTRY_CAPACITY) return "count";
+    if (!Number.isSafeInteger(dataBytes) || dataBytes < 0 || !Number.isSafeInteger(maximum)) return "size";
     const body = this.body + bundleEntryBytes(nameBytes, dataBytes);
     if (body + END_BYTES > maximum) return "size";
     this.body = body;

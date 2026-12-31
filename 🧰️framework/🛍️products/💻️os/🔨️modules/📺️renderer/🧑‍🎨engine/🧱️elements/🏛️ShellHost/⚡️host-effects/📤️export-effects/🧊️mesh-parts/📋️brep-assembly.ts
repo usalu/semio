@@ -1,5 +1,5 @@
 import { BREP_ASSEMBLY_EXTENSION, MAX_BREP_ASSEMBLY_PARTS, brepAssemblyParts, validateBrepAssemblyOwnership, type BrepAssemblyPart } from "../../../../../../../../../../🔨️modules/🧊️3d/📐️brep/📸️representation/🕸️topology/🧬️schema/solid-exchange/glb-assembly.ts";
-import { GLB_BREP_SOURCE_EXTENSION, GLB_BREP_TOPOLOGY_EXTENSION, MAX_BREP_SOURCE_BYTES, MAX_BREP_TOPOLOGY_BYTES, brepAttachmentIndex, brepAttachmentRangesOverlap, isBrepSourceCarrier } from "../../../../../../../../../../🔨️modules/🧊️3d/📐️brep/📸️representation/🕸️topology/🧬️schema/solid-exchange/glb-attachments.ts";
+import { GLB_BREP_SOURCE_EXTENSION, GLB_BREP_TOPOLOGY_EXTENSION, MAX_BREP_ASSEMBLY_ATTACHMENT_BYTES, MAX_BREP_SOURCE_BYTES, MAX_BREP_TOPOLOGY_BYTES, brepAttachmentIndex, brepAttachmentRangesOverlap, brepRawBufferView, isBrepSourceCarrier } from "../../../../../../../../../../🔨️modules/🧊️3d/📐️brep/📸️representation/🕸️topology/🧬️schema/solid-exchange/glb-attachments.ts";
 import { decodePayload } from "../../../../../../../../../../🔨️modules/🖱️ui/🎬️scene/📐️math/🧊️brep/🟦️.ts";
 
 type Json = Record<string, any>;
@@ -25,16 +25,15 @@ export async function readBrepAttachments(document: Json, buffers: readonly Uint
   for (const row of rows) for (const [kind, index] of [["source", row.sourceBufferView], ["topology", row.topologyBufferView]] as const) {
     if (index === undefined) continue;
     await pace();
-    const view = document.bufferViews?.[index];
-    const offset = view?.byteOffset ?? 0, length = view?.byteLength, buffer = view?.buffer;
-    if (!view || !Number.isSafeInteger(buffer) || buffer < 0 || !Number.isSafeInteger(offset) || offset < 0 || !Number.isSafeInteger(length) || length <= 0 || view.byteStride != null || view.extensions?.EXT_meshopt_compression || length > (kind === "source" ? MAX_BREP_SOURCE_BYTES : MAX_BREP_TOPOLOGY_BYTES) || !buffers[buffer] || offset + length > buffers[buffer]!.length) return invalid();
-    const range = { buffer, byteOffset: offset, byteLength: length };
+    const range = brepRawBufferView(document.bufferViews?.[index], kind === "source" ? MAX_BREP_SOURCE_BYTES : MAX_BREP_TOPOLOGY_BYTES);
+    const bytes = range && buffers[range.buffer];
+    if (!range || !bytes || range.byteOffset > bytes.length - range.byteLength) return invalid();
     ranges.push(range);
-    total += length;
-    if (total > 64 * 1024 * 1024) return invalid();
-    const bytes = buffers[buffer]!.subarray(offset, offset + length);
-    if (kind === "source") { if (!isBrepSourceCarrier(bytes)) return invalid(); }
-    else decodePayload(bytes);
+    total += range.byteLength;
+    if (total > MAX_BREP_ASSEMBLY_ATTACHMENT_BYTES) return invalid();
+    const attachment = bytes.subarray(range.byteOffset, range.byteOffset + range.byteLength);
+    if (kind === "source") { if (!isBrepSourceCarrier(attachment)) return invalid(); }
+    else decodePayload(attachment);
   }
   ranges.sort((a, b) => a.buffer - b.buffer || a.byteOffset - b.byteOffset);
   for (let i = 1; i < ranges.length; i++) {

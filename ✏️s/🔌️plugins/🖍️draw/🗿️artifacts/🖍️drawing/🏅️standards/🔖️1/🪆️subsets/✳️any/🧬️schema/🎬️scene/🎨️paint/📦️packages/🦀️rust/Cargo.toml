@@ -40,3 +40,19 @@ serde_json = { workspace = true }
 semio-framework-value-testing-allocator = { path = "../../../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/🧪️testing/💾️allocator/📦️packages/🦀️rust" }
 tiny-skia = { workspace = true }
 i_overlay = { workspace = true }
+
+[[test]]
+name = "scene_preparation"
+path = "../../📋️prepare/🧪️tests/🔬️unit/🦀️.rs"
+
+[[test]]
+name = "scene_query"
+path = "../../📋️prepare/🎯️query/🧪️tests/🔬️unit/🦀️.rs"
+
+[[test]]
+name = "geometry_picking"
+path = "../../../../🧮️geometry/🎯️picking/🎨️paint/🧪️tests/🔬️unit/🦀️.rs"
+
+[[test]]
+name = "placement"
+path = "../../../📍️placement/🧪️tests/🔬️unit/🦀️.rs"

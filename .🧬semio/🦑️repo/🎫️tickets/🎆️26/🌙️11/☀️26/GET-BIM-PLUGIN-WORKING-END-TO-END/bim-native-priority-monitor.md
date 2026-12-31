@@ -1,0 +1,7 @@
+# Frozen lock priority handoff monitor
+
+The monitor is scoped to resolver `20261230T160755434Z-88724-v4z5k0`, its exact frozen source and plan receipts, and ordered native readback SHA-256 `914d8e83be51730d5b8a409d4d6e7bff963ceea321132628bf735393352f6b0d`. It validates the current logged workspace index against that readback, requires an unchanged physical overlay and exact physical manifest, and matches the child run record, PID and start timestamp to the repository's system ancestry and the current 512 MB tool-query capacity request. It repeats observation before calling `repo scheduler prioritize <request> --priority=top`; it starts no Cargo process and never changes admission or warden controls. It skips the already promoted current request, polls at 15-second intervals, and stops when the parent is terminal.
+
+A read-only `--once` execution authenticated PID 51404, run `20261230T174634375Z-51404-4k9k3e`, request `fe48c18896c3d399299daabf376aea38`, and workspace 2/254. Native ancestry was 51404 → 88734 → 88724. No priority mutation was performed by the diagnostic.
+
+The monitor uses the repository's cross-platform `systemAncestryV1` interface. It requires a process start value that can be compared to the run record's UTC timestamp; the current Darwin representation passes, while unsupported representations such as Linux tick-only identity fail closed. Focused tests passed 4 tests and 21 assertions; four language-neutral vectors matched an independent SQLite oracle. The monitor has not been launched.

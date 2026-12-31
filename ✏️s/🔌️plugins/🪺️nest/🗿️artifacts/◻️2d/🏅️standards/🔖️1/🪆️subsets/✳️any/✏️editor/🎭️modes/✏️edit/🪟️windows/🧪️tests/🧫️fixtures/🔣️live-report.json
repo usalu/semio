@@ -1,0 +1,14 @@
+{
+  "runtime": {"phase": "improving", "placed": 3, "unplaced": 2, "usedStock": 2, "utilisation": 0.4375, "usedLength": 250.0, "workUnits": 9},
+  "expected": {"phase": "Improving layout", "placed": "3", "unplaced": "2", "utilisation": "43.8 %", "used-length": "250.0 mm"},
+  "linear": {
+    "curve": [[0, 0], [4, 0], [4, 6]],
+    "elements": [
+      {"partId": "beam", "copy": 0, "start": [0, 0], "end": [3, 0]},
+      {"partId": "beam", "copy": 1, "start": [0, 0], "end": [2, 0]},
+      {"partId": "beam", "copy": 2, "start": [0, 0], "end": [7, 0]}
+    ],
+    "gap": 0
+  },
+  "linearExpected": {"placed": "2", "unplaced": "1", "target-length": "10.0 mm", "material-length": "5.0 mm", "utilisation": "50.0 %"}
+}

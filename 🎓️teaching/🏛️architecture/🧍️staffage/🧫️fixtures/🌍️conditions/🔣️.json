@@ -1,0 +1,145 @@
+{
+  "addresses": [
+    {
+      "query": "",
+      "canonical": "",
+      "conditions": null
+    },
+    {
+      "query": "day=120&rain=2",
+      "canonical": "",
+      "conditions": null
+    },
+    {
+      "query": "at=zurich&day=135",
+      "canonical": "at=zurich&day=135",
+      "conditions": {
+        "place": {
+          "latitude": 47.38,
+          "longitude": 8.57,
+          "elevationM": 556,
+          "station": "zurich"
+        },
+        "day": 135,
+        "weather": {
+          "anomalyK": 0,
+          "rainShare": 1,
+          "irrigated": false,
+          "shelter": "open"
+        }
+      }
+    },
+    {
+      "query": "at=frankfurt&day=205",
+      "canonical": "at=frankfurt-am-main&day=205",
+      "conditions": {
+        "place": {
+          "latitude": 50.05,
+          "longitude": 8.6,
+          "elevationM": 100,
+          "station": "frankfurt-am-main"
+        },
+        "day": 205,
+        "weather": {
+          "anomalyK": 0,
+          "rainShare": 1,
+          "irrigated": false,
+          "shelter": "open"
+        }
+      }
+    },
+    {
+      "query": "at=-33.9,18.4,25&day=300&dt=2.5&rain=0.5&cl=80&ws=6&snow=12&irr=1&shel=greenhouse",
+      "canonical": "at=-33.9%2C18.4%2C25&day=300&dt=2.5&rain=0.5&cl=80&ws=6&snow=12&irr=1&shel=greenhouse",
+      "conditions": {
+        "place": {
+          "latitude": -33.9,
+          "longitude": 18.4,
+          "elevationM": 25
+        },
+        "day": 300,
+        "weather": {
+          "anomalyK": 2.5,
+          "rainShare": 0.5,
+          "cloud": 0.8,
+          "windMS": 6,
+          "snowM": 0.12,
+          "irrigated": true,
+          "shelter": "greenhouse"
+        }
+      }
+    },
+    {
+      "query": "at=1,2&day=400&dt=99&rain=-1&shel=cave",
+      "canonical": "at=1%2C2%2C0&day=35&dt=10&rain=0",
+      "conditions": {
+        "place": {
+          "latitude": 1,
+          "longitude": 2,
+          "elevationM": 0
+        },
+        "day": 35,
+        "weather": {
+          "anomalyK": 10,
+          "rainShare": 0,
+          "irrigated": false,
+          "shelter": "open"
+        }
+      }
+    },
+    {
+      "query": "at=nowhere&day=10",
+      "canonical": "",
+      "conditions": null
+    }
+  ],
+  "map": [
+    {
+      "x": 0,
+      "y": 0,
+      "longitude": -180,
+      "latitude": 90
+    },
+    {
+      "x": 360,
+      "y": 180,
+      "longitude": 0,
+      "latitude": 0
+    },
+    {
+      "x": 540,
+      "y": 90,
+      "longitude": 90,
+      "latitude": 45
+    },
+    {
+      "x": 100,
+      "y": 270,
+      "longitude": -130,
+      "latitude": -45
+    }
+  ],
+  "months": [
+    {
+      "day": 1,
+      "next": 32,
+      "previous": 335
+    },
+    {
+      "day": 31,
+      "next": 59,
+      "previous": 365
+    },
+    {
+      "day": 135,
+      "next": 166,
+      "previous": 105
+    },
+    {
+      "day": 365,
+      "next": 31,
+      "previous": 334
+    }
+  ],
+  "arrival": { "asset": "lavender-bush", "station": "zurich", "dates": [{ "day": 15, "stage": "winter-rest" }, { "day": 200, "stage": "flowering" }] }
+}

@@ -1,0 +1,54 @@
+{
+  "rules": null,
+  "parts": {
+    "removed": [],
+    "inserted": [],
+    "moved": [],
+    "modified": [
+      {
+        "id": "a",
+        "patch": {
+          "quantity": 4
+        }
+      }
+    ]
+  },
+  "containers": {
+    "removed": [],
+    "inserted": [],
+    "moved": [],
+    "modified": []
+  },
+  "placements": {
+    "removed": [],
+    "inserted": [
+      {
+        "index": 2,
+        "row": {
+          "partId": "a",
+          "copy": 3,
+          "containerId": "c",
+          "containerCopy": 1,
+          "pose": {
+            "x": 110.0,
+            "y": 0.0,
+            "z": 0.0,
+            "qx": 0.0,
+            "qy": 0.0,
+            "qz": 0.0,
+            "qw": 1.0
+          },
+          "pinned": false
+        }
+      }
+    ],
+    "moved": [],
+    "modified": []
+  },
+  "waitingReservations": {
+    "removed": [],
+    "inserted": [],
+    "moved": [],
+    "modified": []
+  }
+}

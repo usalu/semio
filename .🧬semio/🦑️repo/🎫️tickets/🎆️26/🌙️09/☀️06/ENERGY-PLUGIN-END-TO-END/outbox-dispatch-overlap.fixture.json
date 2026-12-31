@@ -1,0 +1,14 @@
+{
+  "document": "document",
+  "client": "00000000-0000-4000-8000-000000000001",
+  "firstGroup": "atomic-a",
+  "overlapGroup": "atomic-b",
+  "expected": {
+    "close": "ready",
+    "stored": [
+      "atomic-a#0",
+      "atomic-b#0"
+    ],
+    "retainedMessages": 4
+  }
+}

@@ -1,0 +1,37 @@
+{
+  "sourceSha256": "c3c5b0e6f4d659cef6efe7725ff6023d22126e3c471601804b7462f166624161",
+  "product": 181,
+  "productShape": 182,
+  "representation": 183,
+  "body": 180,
+  "context": 15,
+  "project": 25,
+  "unitAssignment": 26,
+  "lengthUnit": 17,
+  "precision": "0.00001",
+  "unit": "METRE",
+  "face": 131,
+  "surface": 122,
+  "edge": 93,
+  "curve": 92,
+  "controlPoints": [
+    123,
+    125,
+    127,
+    129
+  ],
+  "curvePoints": [
+    91,
+    90
+  ],
+  "sampleNumerator": 1,
+  "sampleDenominator": 4,
+  "incidentFace": 179,
+  "incidentSurface": 170,
+  "incidentControlPoints": [
+    172,
+    174,
+    176,
+    178
+  ]
+}

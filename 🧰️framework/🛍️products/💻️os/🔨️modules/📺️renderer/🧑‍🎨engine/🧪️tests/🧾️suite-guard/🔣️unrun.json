@@ -12,7 +12,6 @@
   "🔨️modules/🖱️ui/🧱️elements/🖼️Panel/🧪️tests/🧩️component/header-clipping.tsx": "red (26 Dec 2026), 3 of 4: bottom-left reserves the header row inside the clip box instead of overlaying a content-sized stack — AssertionError: expected 'relative flex min-w-0 flex-col text-f…' to match /(?:^|\\s)overflo",
   "🔨️modules/🖱️ui/🧱️elements/🧪️NavbarExampleSelect/🧪️tests/🟦️.tsx": "red (26 Dec 2026), 1 of 7: the selected example exposes its latest committed input — AssertionError: expected null to be '4' // Object.is equality",
   "🔨️modules/🖱️ui/🧱️elements/🪢️SharedBorderRow/frame-law-static.test.ts": "red (26 Dec 2026), 1 of 2: has no rounded-* or shadow-* class outside content shapes — AssertionError: expected [ { …(2) }, { …(2) }, { …(2) }, …(2) ] to deeply equal []",
-  "🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🎞️frame-worker/🖼️canvas-original-decode/🧪️tests/🟦️.ts": "red in one of the trees only (26 Dec 2026)",
   "🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🚪️host-io/📤️segmented-download/🧪️tests/🟦️.test.ts": "red in one of the trees only (26 Dec 2026)",
   "🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/⌨️keyboard-claim/🟦️.ts": "red (26 Dec 2026), 3 of 4: paste is owned by the app keybinding, the palette leaves it — TypeError: (0 , __vite_ssr_import_2__.claimKeyboardEvent) is not a function",
   "🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/♿️language-choice/🟦️.ts": "not run on 26 Dec 2026: new or unclassified",

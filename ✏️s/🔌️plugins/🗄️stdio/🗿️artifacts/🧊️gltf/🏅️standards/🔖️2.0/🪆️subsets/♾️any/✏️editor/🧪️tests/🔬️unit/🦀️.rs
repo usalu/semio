@@ -563,3 +563,17 @@ fn source_apply_enforces_asset_version_compatibility() {
         assert_eq!(applied.is_ok(), case["accept"].as_bool().unwrap(), "{}", case["name"]);
     }
 }
+
+#[test]
+fn opaque_glb_does_not_overwrite_the_natural_file() {
+    use semio_s_artifact_stdio_gltf_model::standards::v2_0::subsets::any::io::import::parse_gltf_document;
+    let mut snapshot = parse_gltf_document(br#"{"asset":{"version":"2.0"}}"#).unwrap();
+    assert!(<GltfAnyEditor as ArtifactEditor>::encode_natural_file(&snapshot).is_ok());
+    snapshot.omitted_opaque_glb_chunks = true;
+    assert!(<GltfAnyEditor as ArtifactEditor>::encode_natural_file(&snapshot).is_err());
+    let tool = "gltfExportCopy";
+    assert!(GLTF_ANY_RETAINED_TOOL_IDS.contains(&tool));
+    assert!(gltf_document_tool_ids().contains(&tool));
+    let contract = GLTF_ANY_PUBLICATION_CONTRACTS.iter().find(|contract| contract.tool_id == tool).expect("copy runs through the editor host");
+    assert!(matches!(contract.lanes, [ArtifactToolPublicationLane::HostOnly]));
+}

@@ -11,10 +11,6 @@ pub const FRAMEWORK_CATEGORY_DISPLAY_ID: &str = "framework.category.display";
 /// 🎛️ Byte-identical to React's `FRAMEWORK_CATEGORY_COMMAND_ID` — the bottom-middle Command branch.
 pub const FRAMEWORK_CATEGORY_COMMAND_ID: &str = "framework.category.command";
 
-/// 🛠️ Byte-identical to React's `FRAMEWORK_CATEGORY_TOOL_ID` — the bottom-middle Tool branch, ordered
-/// left of Command. wgpu has no mode-level tool leaves to nest under it yet (`📓️w1h-…` remaining gaps).
-pub const FRAMEWORK_CATEGORY_TOOL_ID: &str = "framework.category.tool";
-
 /// ⚙️ Byte-identical to React's `FRAMEWORK_SETTINGS_PANEL_ID`/`FRAMEWORK_SETTINGS_BRANCH_ID`
 /// (`📌️ChromePanels/🟦️.tsx`, `🛠️ShellHelpers/🟦️.tsx`) — the bottom-right Settings BRANCH whose children
 /// are the five framework settings leaves, with the app's own Settings-group tabs nested ahead of them.

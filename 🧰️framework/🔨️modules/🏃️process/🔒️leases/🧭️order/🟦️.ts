@@ -245,6 +245,19 @@ let nextId=1;
 const holds=new Map<number,Live>(),waits=new Map<number,Waiting>(),handles=new WeakMap<object,()=>void>(),ancestors=new Map<number,readonly number[]>(),custodians=new Map<number,LeaseScope>();
 let inherited:readonly HeldLeaseV1[]|undefined,inheritedKey:string|undefined;
 
+/** 🎒️ Collects the leases that are granted while its bodies run (their asynchronous descendants included) and still held: what one long-lived admission keeps, so another process can take the same claims before this one lets go. Recorded whether or not the lock order is checked. */
+export function createLeaseCustodyV1():Readonly<{run<T>(body:()=>T):T;held():readonly Readonly<{directory:string;resource:string;mode:LeaseModeV1}>[]}>{
+ const rows=new Set<Readonly<{directory:string;resource:string;mode:LeaseModeV1}>>();
+ return Object.freeze({run:<T>(body:()=>T):T=>custodies.run([...custodies.getStore()??[],rows],body),held:()=>[...new Map([...rows].map(row=>[JSON.stringify([row.directory,row.resource,row.mode]),row])).values()]});
+}
+const custodies=new AsyncLocalStorage<readonly Set<Readonly<{directory:string;resource:string;mode:LeaseModeV1}>>[]>();
+function enlist(request:Readonly<{directory:string;resource:string;mode:LeaseModeV1}>,lease:{release():void}):void{
+ const open=custodies.getStore();if(!open)return;
+ const row=Object.freeze({directory:request.directory,resource:request.resource,mode:request.mode}),release=lease.release;
+ for(const rows of open)rows.add(row);
+ lease.release=function(){try{release.call(lease);}finally{for(const rows of open)rows.delete(row);}};
+}
+
 /** 👪️ The leases a parent process declared in `SEMIO_LEASE_INHERITED`; they count as held by every task of this process. */
 export function inheritedLeasesV1(environment:Readonly<Record<string,string|undefined>>=process.env):readonly HeldLeaseV1[]{
  const text=environment[protocol.inheritedEnvironment]??"";
@@ -292,7 +305,7 @@ function react(policy:LeaseOrderPolicyV1,rule:LeaseOrderRuleV1,row:LeaseViolatio
 
 /** 🚦️ Begins one acquisition: runs the early checks, which throw under `enforce`, and returns the guard the wait loop and the success path use. */
 export function beginLeaseOrderV1(request:Request&Readonly<{task:number;ancestors?:readonly number[];queued:boolean}>,environment:Readonly<Record<string,string|undefined>>=process.env):LeaseOrderGuardV1{
- if(environment[protocol.modeEnvironment]==="off")return NOOP;
+ if(environment[protocol.modeEnvironment]==="off")return Object.freeze({...NOOP,hold:(lease:{release():void})=>enlist(request,lease)});
  const scope=scopes.getStore(),policy=leaseOrderPolicyV1(environment),started=Date.now(),held=heldLeasesV1(request.task,request.ancestors),early=checkLeaseOrderV1(policy,held,request);
  if(request.ancestors?.length)ancestors.set(request.task,request.ancestors);
  if(early&&!(request.mode==="shared"&&held.some(row=>row.mode==="shared"&&row.directory===request.directory&&row.resource===request.resource)))react(policy,policy.rules.outOfOrder,early,request.directory);
@@ -320,7 +333,7 @@ export function beginLeaseOrderV1(request:Request&Readonly<{task:number;ancestor
   if(strict)react(policy,policy.rules.strictWait??"off",strict,request.directory);
  };
  const hold=(lease:{release():void}):void=>{
-  finish();
+  finish();enlist(request,lease);
   const id=nextId++,live:Live=Object.freeze({id,directory:request.directory,resource:request.resource,mode:request.mode,atMs:Date.now(),task:request.task});
   holds.set(id,live);if(scope?.id===request.task)custodians.set(id,scope);leaseRegistryV1.changed(request.directory,policy);
   const release=lease.release;let open=true;

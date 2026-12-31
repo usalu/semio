@@ -1,0 +1,9 @@
+# Focused browser controls gate
+
+The verifier requires the fresh reconstruction and slider, 24-shot gallery walk, 26-shot pagination with one manual pose initialize/edit/clear/Undo, Editor four visibility combinations and independent photo planes, cold Viewer four combinations and original-image witnesses, the estimate cancellation journey and assembly. Walk, Editor, estimate and cold Viewer import the same fresh archive and bind its SHA-256; pagination imports its own 26 pictures. The walk checks hover does not alter selection and checks each selected picture has an enabled position field or initialization action.
+
+Source audit: Frames declares All photos, Next photos, Previous photos and the pose initialization action. The Canvas2d gallery renders a labelled section, list and buttons with aria-current, click and keyboard handlers. Recovered cameras expose the position measure; unplaced cameras expose initialization. The focused runner branches are exclusive: fresh, pagination/pose, walk, cold Viewer and Editor multi-photos each reach the required steps only after their UI assertions. Viewer and Editor each check all four combinations before recording completion. These findings are source inspection, not a browser run.
+
+Integrated non-browser validation used repo tools exec --light bun -- test over focused-gate, authored-site-handoff, site-journey-verdict, reconstruction-witness, copy-witness, authored-core-route, both large-archive fixture tests, large-grid and large-composite-raster: 61 passed, 0 failed, repo run 20261230T163035060Z-40445-cak4t1.
+
+The separate installed-Pages baseline smoke was cancelled at exit 130: its outer wrapper held a 512 MB reservation while its nested 2 GiB request was queued, contrary to the coordinator's condition. It never launched a browser and produced no archive; repo run 20261230T161127404Z-75913-hqbl2c.

@@ -33,7 +33,6 @@ use semio_plugin::FRAMEWORK_PANEL_TAB_ARTIFACT_ID;
 use semio_plugin::FRAMEWORK_PANEL_TAB_ARTIFACT_LABEL;
 use semio_ui_contract as ui;
 use semio_framework_ui_row_thumbnail as thumbnail;
-use semio_s_artifact_stdio_semio_image::schema::snapshot::SemioImageSnapshot;
 
 //#region 🔖️Constants
 pub const RASTER_PLAY_BODY_LAYERS: &str = "raster.play.layers";
@@ -88,7 +87,7 @@ fn empty_group_item(group_id: &str, labels: &RasterPlayLabels) -> UiAssemblyResu
 fn layer_thumbnail(layer: &RasterLayerNode, document: &RasterDocument, budget: &std::cell::Cell<usize>) -> Option<String> {
     let RasterLayerNode::Pixel { image_key: Some(key), .. } = layer else { return None };
     let asset = document.assets.get(key)?;
-    let image = asset.local_owner_ref::<SemioImageSnapshot>()?;
+    let image = semio_s_artifact_raster_raster_model::raster_asset_image_ref(asset)?;
     let frame = image.frames.first()?;
     let mut left = budget.get();
     let url = THUMBNAILS.with_borrow_mut(|cache| cache.resolve(&asset.child_id, &mut left, || thumbnail::render(&frame.rgba8, image.width as usize, image.height as usize)));

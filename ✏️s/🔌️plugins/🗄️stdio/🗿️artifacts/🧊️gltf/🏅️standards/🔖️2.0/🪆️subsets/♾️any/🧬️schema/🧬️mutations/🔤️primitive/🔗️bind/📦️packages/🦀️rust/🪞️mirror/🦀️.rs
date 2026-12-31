@@ -47,6 +47,7 @@ pub mod standards {
                         pub use semio_s_artifact_stdio_gltf_mutations_mut_any::standards::v2_0::subsets::any::schema::mutations::change_asset_version;
                         pub use semio_s_artifact_stdio_gltf_mutations_mut_any::standards::v2_0::subsets::any::schema::mutations::change_document_extension_data;
                         pub use semio_s_artifact_stdio_gltf_mutations_mut_any::standards::v2_0::subsets::any::schema::mutations::change_document_extra_data;
+                        pub use semio_s_artifact_stdio_gltf_mutations_mut_any::standards::v2_0::subsets::any::schema::mutations::change_omitted_opaque_glb_chunks;
                         pub use semio_s_artifact_stdio_gltf_mutations_mut_any_11::standards::v2_0::subsets::any::schema::mutations::change_material_name;
                         pub use semio_s_artifact_stdio_gltf_mutations_mut_any_11::standards::v2_0::subsets::any::schema::mutations::change_material_base_color;
                         pub use semio_s_artifact_stdio_gltf_mutations_mut_any_11::standards::v2_0::subsets::any::schema::mutations::change_material_metallic_roughness;

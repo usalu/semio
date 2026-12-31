@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Linear nesting problem",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["curve", "elements", "gap"],
+  "properties": {
+    "curve": {"type": "array", "minItems": 2, "items": {"$ref": "#/$defs/point"}},
+    "elements": {"type": "array", "items": {"$ref": "#/$defs/element"}},
+    "gap": {"type": "number", "minimum": 0}
+  },
+  "$defs": {
+    "point": {"type": "object", "additionalProperties": false, "required": ["x", "y"], "properties": {"x": {"type": "number"}, "y": {"type": "number"}}},
+    "element": {"type": "object", "additionalProperties": false, "required": ["part", "copy", "start", "end"], "properties": {"part": {"type": "integer", "minimum": 0}, "copy": {"type": "integer", "minimum": 0}, "start": {"$ref": "#/$defs/point"}, "end": {"$ref": "#/$defs/point"}}}
+  }
+}

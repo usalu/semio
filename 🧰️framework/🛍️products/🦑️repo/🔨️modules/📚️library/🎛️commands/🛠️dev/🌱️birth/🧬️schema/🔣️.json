@@ -38,6 +38,7 @@
         "freshLaneFlag": "--fresh-lane",
         "serveExistingFlag": "--serve-existing",
         "rendererSourceCutFlag": "--renderer-source-cut",
+        "sourceSnapshotFlag": "--source-snapshot",
         "drawAuthoredRasterFlag": "--draw-authored-raster",
         "nativeAppFlag": "--app"
       }
@@ -179,6 +180,8 @@
           "const": true
         },
         "rendererSourceCutDigest": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+        "sourceSnapshotDigest": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+        "compilerPlacement": {"const": "repository"},
         "drawAuthoredRaster": {
           "const": true
         },
@@ -187,6 +190,13 @@
         }
       },
       "allOf": [
+        {
+          "if": {"anyOf": [{"required": ["sourceSnapshotDigest"]}, {"required": ["compilerPlacement"]}]},
+          "then": {
+            "properties": {"variant": {"const": "flow"}, "renderer": {"const": "react"}, "profile": {"const": "prototype"}},
+            "not": {"anyOf": [{"required": ["sourceCut"]}, {"required": ["freshLane"]}, {"required": ["serveExisting"]}, {"required": ["publishedEmitter"]}, {"required": ["rendererSourceCutDigest"]}]}
+          }
+        },
         {"if": {"required": ["signedLayoutFixture"]}, "then": {"required": ["sourceCut"], "properties": {"variant": {"const": "layout"}, "renderer": {"const": "react"}, "profile": {"const": "release"}}, "not": {"anyOf": [{"required": ["serveExisting"]}, {"required": ["freshLane"]}, {"required": ["publishedEmitter"]}, {"required": ["sourceCutComponent"]}]}}},
         {
           "if": {"required": ["drawAuthoredRaster"]},

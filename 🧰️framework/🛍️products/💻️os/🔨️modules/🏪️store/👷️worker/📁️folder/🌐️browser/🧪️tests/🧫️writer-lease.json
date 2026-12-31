@@ -1,0 +1,8 @@
+[
+  { "path": "/@browser", "exclusiveWriter": true },
+  { "path": "/@browser/os", "exclusiveWriter": false },
+  { "path": "/@browser/os/autosave/remodel", "exclusiveWriter": true },
+  { "path": "/@browser/another-folder", "exclusiveWriter": true },
+  { "path": "/@browser-other/documents", "exclusiveWriter": false },
+  { "path": "/documents/remodel", "exclusiveWriter": false }
+]

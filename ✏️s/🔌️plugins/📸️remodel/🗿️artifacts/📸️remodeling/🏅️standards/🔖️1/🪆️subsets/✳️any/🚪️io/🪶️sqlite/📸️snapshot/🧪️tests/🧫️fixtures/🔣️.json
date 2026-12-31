@@ -1,7 +1,14 @@
 {
   "tableOrder": {
-    "admitted": ["ordered", "reversed", "rotated"],
-    "refused": ["renamed", "missing"]
+    "admitted": [
+      "ordered",
+      "reversed",
+      "rotated"
+    ],
+    "refused": [
+      "renamed",
+      "missing"
+    ]
   },
   "binary32Words": [
     "00000000",
@@ -78,7 +85,7 @@
     "standard": "",
     "subset": "dialect\u0000"
   },
-  "tableCount": 46,
+  "tableCount": 52,
   "control": {
     "largeCharacters": 65537,
     "maximumOwnedBytes": 200000,
@@ -367,7 +374,12 @@
               0,
               1,
               2
-            ]
+            ],
+            "capture": {
+              "streamId": "east",
+              "frameIndex": 7,
+              "assetId": "photo-e"
+            }
           }
         ]
       },
@@ -549,11 +561,27 @@
       ],
       [
         "remodel_camera_pose",
-        25
+        28
       ],
       [
         "remodel_cloud",
         3
+      ],
+      [
+        "remodel_component",
+        10
+      ],
+      [
+        "remodel_component_assembly",
+        3
+      ],
+      [
+        "remodel_component_instance",
+        5
+      ],
+      [
+        "remodel_component_transform",
+        32
       ],
       [
         "remodel_dense_parameters",
@@ -700,6 +728,14 @@
         13
       ],
       [
+        "remodel_thumbnail_binding",
+        7
+      ],
+      [
+        "remodel_thumbnail_blob",
+        8
+      ],
+      [
         "remodel_trajectory",
         2
       ],
@@ -711,6 +747,58 @@
         "remodel_watertight_report",
         24
       ]
+    ]
+  },
+  "thumbnailBindings": [
+    {
+      "sourceContentId": "source-a",
+      "recipe": "rgba-box-png-v1",
+      "blob": {
+        "contentId": "thumb-a",
+        "mime": "image/png",
+        "width": 4,
+        "height": 2,
+        "byteLength": 87,
+        "leafCount": 1
+      },
+      "failure": null
+    },
+    {
+      "sourceContentId": "source-b",
+      "recipe": "rgba-box-png-v1",
+      "blob": null,
+      "failure": "encode-failed"
+    }
+  ],
+  "componentAssembly": {
+    "schema": "remodeling.reusable-assembly.v1",
+    "componentId": "component 世界",
+    "name": "literal component",
+    "instanceId": "instance-1",
+    "words": [
+      "8000000000000000",
+      "3ff8000000000000",
+      "bff0000000000000",
+      "3ff0000000000000",
+      "0000000000000000",
+      "0000000000000000",
+      "0000000000000000",
+      "3ff0000000000000",
+      "4000000000000000",
+      "3fe0000000000000"
+    ],
+    "malformedSql": [
+      "UPDATE remodel_component SET assembly_id=999999",
+      "UPDATE remodel_component_instance SET ordinal=1",
+      "DELETE FROM remodel_component_transform",
+      "UPDATE remodel_component_transform SET translation_x_bits=4607182418800017408"
+    ],
+    "semanticInvalidSql": [
+      "UPDATE remodel_component_assembly SET schema='invalid'",
+      "UPDATE remodel_component_instance SET component_id='missing'",
+      "UPDATE remodel_component_transform SET scale_x=0,scale_x_bits=0",
+      "UPDATE remodel_component SET child_id='missing'",
+      "UPDATE remodel_component SET artifact_id='remodeling-mesh-content:01'"
     ]
   }
 }

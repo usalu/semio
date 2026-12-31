@@ -21,10 +21,8 @@ pub mod excess;
 #[path="🧲️candidates/🦀️.rs"]
 pub mod candidates;
 use candidates::SceneCandidates;
-#[path="📦owned-lane/🦀️.rs"]
-mod owned_lane;
-use owned_lane::SceneLaneBytes;
-pub use owned_lane::{LaneSegment,LaneView};
+use semio_s_artifact_draw_drawing_scene_canvas_output::lane::SceneLaneBytes;
+pub use semio_s_artifact_draw_drawing_scene_canvas_output::lane::{LaneSegment,LaneView};
 #[path="📃scene-json-source/🦀️.rs"]
 mod scene_json_source;
 use scene_json_source::RasterText;
@@ -38,10 +36,6 @@ mod candidate_raster;
 mod candidate_assets;
 #[path="🧮candidate-json/🦀️.rs"]
 mod candidate_json;
-#[path="📐artboard-work/🦀️.rs"]
-mod artboard_work;
-#[path="🖼framing-work/🦀️.rs"]
-mod framing_work;
 #[path="🖼️publication/🦀️.rs"]
 mod publication;
 const KIND:&str="semio.draw.mounted-vector";
@@ -153,9 +147,14 @@ impl State{
  fn empty(&self)->bool{self.producer.is_none()&&self.cache.is_none()&&self.paint_cleanup.is_none()&&self.cleanup.is_none()&&self.returned.is_none()&&self.visual.is_none()&&self.publication.is_none()&&self.discard.is_none()&&self.raw_discard.is_none()&&self.staged.is_none()}
 }
 #[derive(Clone,Copy)]
-struct Instance{identity:SceneIdentity,candidate:Option<usize>,visual:Option<usize>,detail:Option<usize>,pending:Option<usize>,pending_side:u32,pending_budget:Option<RefinementBudget>,blocked_demand:Option<RasterDemand>,raster_retry:bool,cancel_job:Option<u64>,failed:bool}
+struct Instance{identity:SceneIdentity,candidate:Option<usize>,visual:Option<usize>,detail:Option<usize>,pending:Option<usize>,pending_side:u32,pending_budget:Option<RefinementBudget>,wanted:Option<RasterDemand>,blocked_demand:Option<RasterDemand>,raster_retry:bool,cancel_job:Option<u64>,failed:bool}
 struct Registry{instances:[Option<Instance>;INSTANCES],shells:[Rc<RefCell<Option<State>>>;SHELLS],retiring:[bool;SHELLS],occupied:occupancy::Occupancy,counter:u64,cursor:usize}
 impl Registry{fn new()->Self{Self{instances:[None;INSTANCES],shells:std::array::from_fn(|_|Rc::new(RefCell::new(None))),retiring:[false;SHELLS],occupied:Default::default(),counter:0,cursor:0}}
+ fn instance_index(&self,instance:u32)->Option<usize>{(0..INSTANCES).map(|offset|(instance as usize%INSTANCES+offset)%INSTANCES).find(|&index|self.instances[index].is_some_and(|entry|entry.identity.instance==instance))}
+ fn instance_slot(&self,instance:u32)->Option<usize>{let mut vacant=None;for offset in 0..INSTANCES{let index=(instance as usize%INSTANCES+offset)%INSTANCES;match self.instances[index]{Some(entry) if entry.identity.instance==instance=>return Some(index),None if vacant.is_none()=>vacant=Some(index),_=>{}}}vacant}
+ fn instance(&self,instance:u32)->Option<Instance>{self.instance_index(instance).and_then(|index|self.instances[index])}
+ #[cfg(test)]
+ fn instance_mut(&mut self,instance:u32)->Option<&mut Instance>{let index=self.instance_index(instance)?;self.instances[index].as_mut()}
  fn occupied_shells(&self)->impl Iterator<Item=(usize,&Rc<RefCell<Option<State>>>)>{self.occupied.from(0).map(|slot|(slot,&self.shells[slot]))}
  fn free_shell(&self)->Option<usize>{
   self.shells.iter().enumerate().find_map(|(slot,shell)|(!self.retiring[slot]
@@ -163,17 +162,16 @@ impl Registry{fn new()->Self{Self{instances:[None;INSTANCES],shells:std::array::
    &&!self.instances.iter().flatten().any(|entry|entry.pending==Some(slot))).then_some(slot))
  }
  fn raster_retry_ready(&self,instance:u32)->bool{
-  self.instances[instance as usize%INSTANCES].is_some_and(|entry|entry.identity.instance==instance
-   &&entry.raster_retry&&entry.visual.is_some()&&entry.pending.is_none()&&entry.candidate.is_none())
+  self.instance(instance).is_some_and(|entry|entry.raster_retry&&entry.visual.is_some()&&entry.pending.is_none()&&entry.candidate.is_none())
    &&self.free_shell().is_some()
  }
 }
 thread_local!{static MOUNTED:RefCell<Registry>=RefCell::new(Registry::new());}
 struct GeometryJob{shell:Rc<RefCell<Option<State>>>,slot:usize,identity:SceneIdentity,job:u64,input:Option<Vec<u8>>,restored:Option<Vec<u8>>}
-fn fail_current(identity:SceneIdentity,slot:usize,refinement:Option<RefinementBudget>){MOUNTED.with(|r|{let mut r=r.borrow_mut();let index=identity.instance as usize%INSTANCES;if let Some(mut i)=r.instances[index].filter(|i|i.identity.matches(identity)&&i.candidate==Some(slot)){if let Some(budget)=refinement{i.raster_retry=false;i.blocked_demand=Some(budget.demand);i.candidate=None;r.retiring[slot]=true;}else{i.failed=true;}r.instances[index]=Some(i);}});}
+fn fail_current(identity:SceneIdentity,slot:usize,refinement:Option<RefinementBudget>){MOUNTED.with(|r|{let mut r=r.borrow_mut();let Some(index)=r.instance_index(identity.instance)else{return};if let Some(mut i)=r.instances[index].filter(|i|i.identity.matches(identity)&&i.candidate==Some(slot)){if let Some(budget)=refinement{i.raster_retry=false;i.blocked_demand=Some(budget.demand);i.candidate=None;r.retiring[slot]=true;}else{i.failed=true;}r.instances[index]=Some(i);}});}
 fn retire_visual(registry:&mut Registry,slot:usize){registry.retiring[slot]=true;let mut gone=false;if let Ok(mut owner)=registry.shells[slot].try_borrow_mut(){if let Some(state)=owner.as_mut(){state.begin_close();if state.empty(){*owner=None;gone=true;}}}if gone{registry.retiring[slot]=false;registry.occupied.clear(slot);}}
 /// 🔁️ The complete previous picture of the instance, if it is another shell than the candidate's own.
-fn visual_shell(identity:SceneIdentity,slot:usize)->Option<Rc<RefCell<Option<State>>>>{MOUNTED.with(|r|{let r=r.borrow();let visual=r.instances[identity.instance as usize%INSTANCES]?.visual.filter(|visual|*visual!=slot)?;Some(r.shells[visual].clone())})}
+fn visual_shell(identity:SceneIdentity,slot:usize)->Option<Rc<RefCell<Option<State>>>>{MOUNTED.with(|r|{let r=r.borrow();let visual=r.instance(identity.instance)?.visual.filter(|visual|*visual!=slot)?;Some(r.shells[visual].clone())})}
 /// 🚚️ Moves the reused geometry out of the previous picture at publication: `None` while that shell is busy, `Some(false)` when the source is gone or no longer matches.
 fn adopt(identity:SceneIdentity,slot:usize,cache:&mut ScenePaintJob)->Option<bool>{
  if cache.reused_count()==0{return Some(true)}
@@ -222,12 +220,17 @@ fn index_candidates(state:&mut State,cx:&mut StepContext<'_>)->JobStep{
 }
 impl GeometryJob{
  fn advance(&mut self,cx:&mut StepContext<'_>)->JobStep{
-  let current=MOUNTED.with(|r|r.borrow().instances[self.identity.instance as usize%INSTANCES].is_some_and(|i|i.identity.matches(self.identity)&&i.candidate==Some(self.slot)));
+  let (current,wanted)=MOUNTED.with(|r|r.borrow().instance(self.identity.instance).filter(|i|i.identity.matches(self.identity)&&i.candidate==Some(self.slot)).map_or((false,None),|i|(true,i.wanted)));
   let mut shell=match self.shell.try_borrow_mut(){Ok(shell)=>shell,Err(_)=>return JobStep::Running(None)};
   let Some(state)=shell.as_mut()else{return JobStep::Failed(b"drawing.geometry.owner-missing".to_vec())};
   if state.job_id!=self.job||!state.identity.matches(self.identity){return JobStep::Failed(b"drawing.geometry.factory-stale".to_vec());}
   if state.indexing{return if current&&!state.cancelled{index_candidates(state,cx)}else{JobStep::Done(Vec::new())};}
   if !current||state.cancelled{state.transfer(false);fail_current(self.identity,self.slot,state.refinement_budget);return JobStep::Failed(b"drawing.geometry.cancelled".to_vec());}
+  if state.refinement_budget.is_some_and(|budget|wanted.is_none_or(|wanted|!budget.demand.covers(wanted))){
+   state.cancelled=true;state.transfer(false);
+   MOUNTED.with(|r|{let mut r=r.borrow_mut();let Some(index)=r.instance_index(self.identity.instance)else{return};if let Some(mut i)=r.instances[index].filter(|i|i.identity.matches(self.identity)&&i.candidate==Some(self.slot)){i.candidate=None;i.raster_retry=i.wanted.is_some();i.blocked_demand=None;r.retiring[self.slot]=true;r.instances[index]=Some(i);}});
+   return JobStep::Failed(b"drawing.raster-demand-superseded".to_vec());
+  }
   let baseline = if state.refinement_budget.is_some() {
    let Some(baseline)=visual_shell(self.identity,self.slot)else{return abort(state,self.identity,self.slot,b"drawing.raster-baseline-missing")};
    Some(baseline)
@@ -285,7 +288,7 @@ impl GeometryJob{
      let actual=before.saturating_sub(cx.fuel_remaining());state.work+=actual;if actual==0{return JobStep::Running(None)}continue;
     }
     state.transfer(true);drop(shell);
-    MOUNTED.with(|r|{let mut r=r.borrow_mut();let index=self.identity.instance as usize%INSTANCES;if let Some(mut i)=r.instances[index]{if i.identity.matches(self.identity)&&i.candidate==Some(self.slot){if let Some(old)=i.detail.replace(self.slot){retire_visual(&mut r,old);}i.candidate=None;r.instances[index]=Some(i);}}});
+    MOUNTED.with(|r|{let mut r=r.borrow_mut();let Some(index)=r.instance_index(self.identity.instance)else{return};if let Some(mut i)=r.instances[index]{if i.identity.matches(self.identity)&&i.candidate==Some(self.slot){if let Some(old)=i.detail.replace(self.slot){retire_visual(&mut r,old);}i.candidate=None;r.instances[index]=Some(i);}}});
     return JobStep::Done(Vec::new());
    }
    if state.cache.is_some()||state.staged.is_some(){
@@ -321,7 +324,7 @@ impl GeometryJob{
      if authority&&state.delta.is_some(){match patch(self.identity,self.slot,state){None=>return JobStep::Running(None),Some(false)=>return abort(state,self.identity,self.slot,b"drawing.geometry.patch-lost"),Some(true)=>{}}}
      else if authority{let Some(cache)=state.cache.as_mut()else{return JobStep::Failed(b"drawing.geometry.owner-missing".to_vec())};match adopt(self.identity,self.slot,cache){None=>return JobStep::Running(None),Some(false)=>{if cache.forgo_reuse(){continue;}state.transfer(false);state.cancelled=true;fail_current(self.identity,self.slot,state.refinement_budget);return JobStep::Failed(b"drawing.geometry.reuse-lost".to_vec());},Some(true)=>{}}}
      state.transfer(authority&&state.delta.is_none());if !authority{state.cancelled=true;fail_current(self.identity,self.slot,state.refinement_budget);return JobStep::Failed(b"drawing.geometry.stale-source".to_vec());}state.indexing=true;excess::shown(self.identity.instance);drop(shell);
-     MOUNTED.with(|r|{let mut r=r.borrow_mut();let index=self.identity.instance as usize%INSTANCES;if let Some(mut i)=r.instances[index]{if i.identity.matches(self.identity)&&i.candidate==Some(self.slot){if let Some(old)=i.visual.filter(|old|*old!=self.slot){retire_visual(&mut r,old);}if let Some(detail)=i.detail.take(){retire_visual(&mut r,detail);}i.visual=Some(self.slot);r.instances[index]=Some(i);}}});return self.shell.try_borrow_mut().ok().and_then(|mut shell|shell.as_mut().filter(|state|state.indexing).map(|state|index_candidates(state,cx))).unwrap_or(JobStep::Done(Vec::new()));
+     MOUNTED.with(|r|{let mut r=r.borrow_mut();let Some(index)=r.instance_index(self.identity.instance)else{return};if let Some(mut i)=r.instances[index]{if i.identity.matches(self.identity)&&i.candidate==Some(self.slot){if let Some(old)=i.visual.filter(|old|*old!=self.slot){retire_visual(&mut r,old);}if let Some(detail)=i.detail.take(){retire_visual(&mut r,detail);}i.visual=Some(self.slot);r.instances[index]=Some(i);}}});return self.shell.try_borrow_mut().ok().and_then(|mut shell|shell.as_mut().filter(|state|state.indexing).map(|state|index_candidates(state,cx))).unwrap_or(JobStep::Done(Vec::new()));
     }
    }else{
     let Some(producer)=&mut state.producer else{return JobStep::Done(Vec::new())};
@@ -366,9 +369,8 @@ pub fn initialize(){MOUNTED.with(|r|{let _=r.borrow().counter;});if !REGISTERED.
 pub fn prepare(render:AppRenderOperationContext,document:&DrawingSnapshot)->bool{prepare_source(identity(render),document)}
 fn prepare_source(id:SceneIdentity,document:&DrawingSnapshot)->bool{
  initialize();
- excess::watch(id.instance,document);
- if id.instance==0||document.layers.len()>excess::SCENE_MAX_NODES||document.assets.len()>excess::SCENE_MAX_ASSETS{return false;}
- MOUNTED.with(|r|{let mut r=r.borrow_mut();let index=id.instance as usize%INSTANCES;let mut i=match r.instances[index]{Some(i)if i.identity.instance!=id.instance=>return false,Some(i)if i.identity.matches(id)=>return i.pending.is_some(),Some(i)=>i,None=>Instance{identity:id,candidate:None,visual:None,detail:None,pending:None,pending_side:BASE_RASTER_SIDE,pending_budget:None,blocked_demand:None,raster_retry:false,cancel_job:None,failed:false}};
+ if id.instance==0||document.layers.len()>excess::SCENE_MAX_NODES||document.assets.len()>excess::SCENE_MAX_ASSETS{excess::watch(id.instance,document);return false;}
+ MOUNTED.with(|r|{let mut r=r.borrow_mut();let Some(index)=r.instance_slot(id.instance)else{return false};excess::watch(id.instance,document);let mut i=match r.instances[index]{Some(i)if i.identity.matches(id)=>return i.pending.is_some(),Some(i)=>i,None=>Instance{identity:id,candidate:None,visual:None,detail:None,pending:None,pending_side:BASE_RASTER_SIDE,pending_budget:None,wanted:None,blocked_demand:None,raster_retry:false,cancel_job:None,failed:false}};
   i.raster_retry=false;
   let recycled=i.pending.take();
   if let Some(slot)=recycled{r.retiring[slot]=false;}
@@ -376,7 +378,7 @@ fn prepare_source(id:SceneIdentity,document:&DrawingSnapshot)->bool{
    if r.instances[index].is_some(){r.instances[index]=Some(i);}
    return false;
   };
-  i.identity=id;i.pending=Some(slot);i.pending_side=BASE_RASTER_SIDE;i.pending_budget=None;i.blocked_demand=None;i.failed=false;r.instances[index]=Some(i);true
+  i.identity=id;i.pending=Some(slot);i.pending_side=BASE_RASTER_SIDE;i.pending_budget=None;i.wanted=None;i.blocked_demand=None;i.failed=false;r.instances[index]=Some(i);true
  })
 }
 /// 🔎️ Decide whether a view detail demand needs private work.
@@ -398,12 +400,13 @@ pub fn prepare_asset_quality(render:AppRenderOperationContext,document:&DrawingS
 fn prepare_raster_demand(render:AppRenderOperationContext,document:&DrawingSnapshot,wanted:Option<RasterDemand>)->bool{
  let side=if wanted.is_some(){DETAIL_RASTER_SIDE}else{BASE_RASTER_SIDE};
  let id=identity(render);
- let known=MOUNTED.with(|r|r.borrow().instances[id.instance as usize%INSTANCES].is_some_and(|i|i.identity.matches(id)));
+ let known=MOUNTED.with(|r|r.borrow().instance(id.instance).is_some_and(|i|i.identity.matches(id)));
  if !known{return prepare_source(id,document)}
- MOUNTED.with(|r|{let mut r=r.borrow_mut();let index=id.instance as usize%INSTANCES;let Some(mut i)=r.instances[index].filter(|i|i.identity.matches(id))else{return false};
-  if wanted.is_none()&&i.raster_retry{i.raster_retry=false;r.instances[index]=Some(i);}
-  let Some(visual)=i.visual else{return i.pending.is_some()};
-  if wanted.is_some()&&i.blocked_demand==wanted{if i.raster_retry{i.raster_retry=false;r.instances[index]=Some(i);}return false}
+ MOUNTED.with(|r|{let mut r=r.borrow_mut();let Some(index)=r.instance_index(id.instance)else{return false};let Some(mut i)=r.instances[index].filter(|i|i.identity.matches(id))else{return false};
+  if i.wanted!=wanted{i.blocked_demand=None;}
+  if wanted.is_none(){i.raster_retry=false;}
+  i.wanted=wanted;r.instances[index]=Some(i);
+  let Some(visual)=i.visual else{r.instances[index]=Some(i);return i.pending.is_some()};
   let (baseline_job,used,can_refine)={
    let Ok(owner)=r.shells[visual].try_borrow()else{return false};
    let Some(state)=owner.as_ref().filter(|state|state.identity.matches(id))else{return i.pending.is_some()};
@@ -417,7 +420,6 @@ fn prepare_raster_demand(render:AppRenderOperationContext,document:&DrawingSnaps
    });
    (state.job_id,used,can_refine)
   };
-  if wanted.is_some()&&!can_refine{i.raster_retry=false;i.blocked_demand=wanted;r.instances[index]=Some(i);return false}
   let shown=if let Some(slot)=i.detail{
    let Ok(owner)=r.shells[slot].try_borrow()else{return false};
    owner.as_ref().filter(|state|state.identity.matches(id)&&state.publication.as_ref().is_some_and(publication::Publication::ready))
@@ -426,7 +428,11 @@ fn prepare_raster_demand(render:AppRenderOperationContext,document:&DrawingSnaps
   let visible=if wanted.is_some_and(|wanted|shown.is_some_and(|shown|shown.covers(wanted))){DETAIL_RASTER_SIDE}else{BASE_RASTER_SIDE};
   let pending_budget=wanted.map(|demand|RefinementBudget{baseline_job,additional_bytes:limits().max_source_bytes.saturating_sub(used),demand});
   let candidate=i.candidate.filter(|slot|*slot!=visual);
-  let running=if let Some(slot)=candidate{let Ok(owner)=r.shells[slot].try_borrow()else{return false};owner.as_ref().is_some_and(|state|state.refinement)}else{false};
+  let running_demand=if let Some(slot)=candidate{let Ok(owner)=r.shells[slot].try_borrow()else{return false};owner.as_ref().filter(|state|state.refinement).and_then(|state|state.refinement_budget).map(|budget|budget.demand)}else{None};
+  let obsolete=running_demand.is_some_and(|running|!can_refine||wanted.is_none_or(|wanted|!running.covers(wanted)));
+  if obsolete{let slot=candidate.unwrap();let Ok(mut owner)=r.shells[slot].try_borrow_mut()else{return false};if let Some(state)=owner.as_mut(){state.cancelled=true;state.transfer(false);i.cancel_job=Some(state.job_id);}drop(owner);r.retiring[slot]=true;i.candidate=None;}
+  let running=running_demand.is_some()&&!obsolete;
+  if wanted.is_some()&&!can_refine{if let Some(slot)=i.pending.take(){r.retiring[slot]=false;}i.pending_budget=None;i.raster_retry=false;i.blocked_demand=wanted;r.instances[index]=Some(i);return false}
   let pending=i.pending.is_some()&&i.pending_side>BASE_RASTER_SIDE;
   let decision=quality_decision(visible,side,pending,running,wanted.is_some()&&i.blocked_demand==wanted);
   if decision=="cancel"{
@@ -439,7 +445,7 @@ fn prepare_raster_demand(render:AppRenderOperationContext,document:&DrawingSnaps
    if side<=visible{i.blocked_demand=None;}
    i.raster_retry=false;r.instances[index]=Some(i);return false;
   }
-  if i.pending.is_some()||candidate.is_some(){return false}
+  if i.pending.is_some()||i.candidate.is_some_and(|slot|slot!=visual){r.instances[index]=Some(i);return false}
   let Some(slot)=r.free_shell()else{i.raster_retry=true;r.instances[index]=Some(i);return false};
   i.raster_retry=false;
   i.pending=Some(slot);i.pending_side=side;i.pending_budget=pending_budget;r.instances[index]=Some(i);true
@@ -447,16 +453,16 @@ fn prepare_raster_demand(render:AppRenderOperationContext,document:&DrawingSnaps
 }
 /// 🖱️ Reserve the current pointer source before the host supplies its genuine read.
 pub fn prepare_query(source:SceneIdentity,document:&DrawingSnapshot)->bool{
- let newer=MOUNTED.with(|r|r.borrow().instances[source.instance as usize%INSTANCES].is_some_and(|i|i.identity.instance==source.instance&&i.identity.generation>source.generation));
+ let newer=MOUNTED.with(|r|r.borrow().instance(source.instance).is_some_and(|i|i.identity.instance==source.instance&&i.identity.generation>source.generation));
  !newer&&prepare_source(source,document)
 }
 /// 🔁️ Start one revision job and cancel only its superseded private candidate.
-pub fn reconcile(render:Option<AppRenderOperationContext>,take:impl FnOnce()->Result<store::os_store::snapshot_read::SnapshotRead<DrawingSnapshot>,Fault>)->Vec<Effect>{let Some(render)=render else{return Vec::new()};MOUNTED.with(|r|{let mut r=r.borrow_mut();let index=render.app_instance_id as usize%INSTANCES;let Some(mut i)=r.instances[index].filter(|i|i.identity.matches(identity(render)))else{return Vec::new()};let mut effects=Vec::with_capacity(2);if let Some(job)=i.cancel_job.take(){effects.push(Effect::CancelJob{job});r.instances[index]=Some(i);}let Some(slot)=i.pending else{return effects};let Some(next)=r.counter.checked_add(1).filter(|next|*next<=COUNTER_MAX)else{return effects};let Ok(read)=take()else{return effects};r.counter=next;let job=TAG|next;
+pub fn reconcile(render:Option<AppRenderOperationContext>,take:impl FnOnce()->Result<store::os_store::snapshot_read::SnapshotRead<DrawingSnapshot>,Fault>)->Vec<Effect>{let Some(render)=render else{return Vec::new()};MOUNTED.with(|r|{let mut r=r.borrow_mut();let Some(index)=r.instance_index(render.app_instance_id)else{return Vec::new()};let Some(mut i)=r.instances[index].filter(|i|i.identity.matches(identity(render)))else{return Vec::new()};let mut effects=Vec::with_capacity(2);if let Some(job)=i.cancel_job.take(){effects.push(Effect::CancelJob{job});r.instances[index]=Some(i);}let Some(slot)=i.pending else{return effects};let Some(next)=r.counter.checked_add(1).filter(|next|*next<=COUNTER_MAX)else{return effects};let Ok(read)=take()else{return effects};r.counter=next;let job=TAG|next;
  if let Some(old)=i.candidate.filter(|old|Some(*old)!=i.visual){r.retiring[old]=true;if let Some(state)=r.shells[old].borrow_mut().as_mut(){state.cancelled=true;effects.push(Effect::CancelJob{job:state.job_id});}}
  *r.shells[slot].borrow_mut()=Some(State::new(i.identity,job,read,i.pending_side,i.pending_budget.take()));r.occupied.set(slot);i.pending=None;i.candidate=Some(slot);r.instances[index]=Some(i);effects.push(Effect::SpawnJob{job,kind:KIND.to_string(),input:input(slot,i.identity,job),placement:JobPlacement::Isolated});effects
 })}
 /// 👁️ Borrow the last complete picture while the current revision prepares its replacement.
-pub fn with_visual<R>(render:Option<AppRenderOperationContext>,build:impl FnOnce(Option<&PreparedScene>,u32,bool)->R)->R{let shell=render.and_then(|render|MOUNTED.with(|r|{let r=r.borrow();let i=r.instances[render.app_instance_id as usize%INSTANCES]?;if i.identity.instance!=render.app_instance_id{return None;}Some(r.shells[i.visual?].clone())}));let Some(shell)=shell else{return build(None,0,false)};let Ok(owner)=shell.try_borrow()else{return build(None,0,false)};let Some(state)=owner.as_ref()else{return build(None,0,false)};build(state.visual.as_ref(),(state.job_id&COUNTER_MAX)as u32,render.is_some_and(|render|state.identity.matches(identity(render))))}
+pub fn with_visual<R>(render:Option<AppRenderOperationContext>,build:impl FnOnce(Option<&PreparedScene>,u32,bool)->R)->R{let shell=render.and_then(|render|MOUNTED.with(|r|{let r=r.borrow();let i=r.instance(render.app_instance_id)?;Some(r.shells[i.visual?].clone())}));let Some(shell)=shell else{return build(None,0,false)};let Ok(owner)=shell.try_borrow()else{return build(None,0,false)};let Some(state)=owner.as_ref()else{return build(None,0,false)};build(state.visual.as_ref(),(state.job_id&COUNTER_MAX)as u32,render.is_some_and(|render|state.identity.matches(identity(render))))}
 /// 🔤️ The text rectangles of the prepared scene that draws exactly this instance's `revision`; empty while none is prepared.
 pub fn text_rectangles(instance:u32,revision:[u8;32])->std::collections::BTreeMap<String,[f64;4]>{MOUNTED.with(|r|r.borrow().shells.iter().find_map(|shell|{let owner=shell.try_borrow().ok()?;let state=owner.as_ref()?;if state.identity.instance!=instance||state.identity.revision!=revision{return None;}state.visual.as_ref().map(|scene|semio_s_artifact_draw_drawing_scene::view::text_rectangles(&scene.plan))}).unwrap_or_default())}
 /// 🔖️ The build of the complete visual being borrowed, the build it patched and the roots that patch replaced; `None` when `scene` is not a mounted one.
@@ -465,7 +471,7 @@ pub fn changes_of(scene:&PreparedScene)->Option<(u64,Option<u64>,Vec<usize>)>{MO
 #[derive(Clone,Copy,Debug,PartialEq)]
 pub struct MountedFrame{pub dimensions:[f64;2],pub bounds:[f64;4]}
 /// 🖼️ Borrow the complete visual and its sealed raster lane from the same publication.
-pub fn with_visual_raster<R>(render:Option<AppRenderOperationContext>,build:impl FnOnce(Option<&PreparedScene>,u32,bool,Option<LaneView<'_>>,Option<MountedFrame>)->R)->R{let shells=render.and_then(|render|MOUNTED.with(|r|{let r=r.borrow();let i=r.instances[render.app_instance_id as usize%INSTANCES]?;if i.identity.instance!=render.app_instance_id{return None;}Some((r.shells[i.visual?].clone(),i.detail.map(|slot|r.shells[slot].clone())))}));let Some((shell,detail))=shells else{return build(None,0,false,None,None)};let Ok(owner)=shell.try_borrow()else{return build(None,0,false,None,None)};let Some(state)=owner.as_ref()else{return build(None,0,false,None,None)};let detail_owner=detail.as_ref().and_then(|shell|shell.try_borrow().ok());let lane=detail_owner.as_ref().and_then(|owner|owner.as_ref()).filter(|detail|detail.identity.matches(state.alias.unwrap_or(state.identity))).and_then(|detail|detail.publication.as_ref()).and_then(publication::Publication::view).or_else(||state.publication.as_ref().and_then(publication::Publication::view));let frame=state.publication.as_ref().and_then(publication::Publication::frame);build(state.visual.as_ref(),(state.job_id&COUNTER_MAX)as u32,render.is_some_and(|render|state.identity.matches(identity(render))),lane,frame)}
+pub fn with_visual_raster<R>(render:Option<AppRenderOperationContext>,build:impl FnOnce(Option<&PreparedScene>,u32,bool,Option<LaneView<'_>>,Option<MountedFrame>)->R)->R{let shells=render.and_then(|render|MOUNTED.with(|r|{let r=r.borrow();let i=r.instance(render.app_instance_id)?;Some((r.shells[i.visual?].clone(),i.detail.map(|slot|r.shells[slot].clone())))}));let Some((shell,detail))=shells else{return build(None,0,false,None,None)};let Ok(owner)=shell.try_borrow()else{return build(None,0,false,None,None)};let Some(state)=owner.as_ref()else{return build(None,0,false,None,None)};let detail_owner=detail.as_ref().and_then(|shell|shell.try_borrow().ok());let lane=detail_owner.as_ref().and_then(|owner|owner.as_ref()).filter(|detail|detail.identity.matches(state.alias.unwrap_or(state.identity))).and_then(|detail|detail.publication.as_ref()).and_then(publication::Publication::view).or_else(||state.publication.as_ref().and_then(publication::Publication::view));let frame=state.publication.as_ref().and_then(publication::Publication::frame);build(state.visual.as_ref(),(state.job_id&COUNTER_MAX)as u32,render.is_some_and(|render|state.identity.matches(identity(render))),lane,frame)}
 /// 🎯️ Borrow geometry only while every captured source lane matches the mounted live revision.
 pub struct MountedSceneQuery<'a>{pub scene:&'a PreparedScene,pub source:SceneIdentity,pub build:u64}
 impl MountedSceneQuery<'_>{
@@ -473,7 +479,7 @@ impl MountedSceneQuery<'_>{
 }
 /// 🔐️ A short borrow supplies the actual complete cache and its exact source/build authority.
 pub fn with_query<R>(captured:SceneIdentity,query:impl FnOnce(SceneAdmissionStatus,Option<MountedSceneQuery<'_>>)->R)->R{
- let observed=MOUNTED.with(|r|{let r=r.borrow();let i=r.instances[captured.instance as usize%INSTANCES].filter(|i|i.identity.instance==captured.instance)?;Some((i,i.visual.map(|slot|r.shells[slot].clone())))});
+ let observed=MOUNTED.with(|r|{let r=r.borrow();let i=r.instance(captured.instance)?;Some((i,i.visual.map(|slot|r.shells[slot].clone())))});
  let Some((i,shell))=observed else{return query(scene_admission(captured,None,None,false,false),None)};
  let preparing=i.pending.is_some()||i.candidate.is_some();let baseline=scene_admission(captured,Some(i.identity),None,preparing,i.failed);
  if matches!(baseline,SceneAdmissionStatus::Stale)||captured.instance==0{return query(baseline,None);}
@@ -482,7 +488,7 @@ pub fn with_query<R>(captured:SceneIdentity,query:impl FnOnce(SceneAdmissionStat
 }
 /// 🧲️ Borrow the snapping candidates of the instance's picture, as far as the scene job has indexed them.
 pub fn with_candidates<R>(captured:SceneIdentity,read:impl FnOnce(Option<&SceneCandidates>)->R)->R{
- let shell=MOUNTED.with(|r|{let r=r.borrow();let i=r.instances[captured.instance as usize%INSTANCES].filter(|i|i.identity.instance==captured.instance)?;Some(r.shells[i.visual?].clone())});
+ let shell=MOUNTED.with(|r|{let r=r.borrow();let i=r.instance(captured.instance)?;Some(r.shells[i.visual?].clone())});
  let Some(shell)=shell else{return read(None)};let Ok(owner)=shell.try_borrow()else{return read(None)};
  read(owner.as_ref().map(|state|&state.candidates))
 }
@@ -499,7 +505,7 @@ impl GeometryOwner{
  pub fn next_depth_demand(&self)->Result<usize,ValueError>{Ok(self.demands(0)?[3])}
  pub fn close_step(&mut self,body:usize,effect:&mut RetainedAllocationEffect<'_>)->Result<RetainedCloneStep,PluginLifecycleFailure>{MOUNTED.with(|registry|{let mut registry=registry.borrow_mut();let Some(slot)=Self::slot(&registry,self.instance)?else{return Ok(if Self::terminal(&registry,self.instance){RetainedCloneStep::Complete(Default::default())}else{RetainedCloneStep::Progress(Default::default())})};let mut owner=registry.shells[slot].try_borrow_mut().map_err(|_|ValueError::literal(ValueRefusalKind::WorkLimit,"Drawing geometry worker is checked out"))?;let state=owner.as_mut().unwrap();let step=state.close_step(body,effect)?;let empty=state.empty();if empty{*owner=None;}drop(owner);if empty{for instance in registry.instances.iter_mut().flatten(){if instance.candidate==Some(slot){instance.candidate=None;}if instance.visual==Some(slot){instance.visual=None;}if instance.detail==Some(slot){instance.detail=None;}}registry.occupied.clear(slot);registry.retiring[slot]=false;}Ok(if Self::terminal(&registry,self.instance){RetainedCloneStep::Complete(step.progress())}else{RetainedCloneStep::Progress(step.progress())})})}
  /// 🚪️ Normal lifecycle handoff retains private children before caller-funded cleanup.
- pub fn begin_close(&mut self)->Result<(),ValueError>{MOUNTED.with(|registry|{let mut registry=registry.borrow_mut();let index=self.instance as usize%INSTANCES;if registry.instances[index].is_some_and(|instance|instance.identity.instance==self.instance){registry.instances[index]=None;}for slot in 0..SHELLS{let mut owner=registry.shells[slot].try_borrow_mut().map_err(|_|ValueError::literal(ValueRefusalKind::WorkLimit,"Drawing geometry worker is checked out"))?;if let Some(state)=owner.as_mut().filter(|state|state.identity.instance==self.instance){state.begin_close();drop(owner);registry.retiring[slot]=true;}}Ok(())})}
+ pub fn begin_close(&mut self)->Result<(),ValueError>{MOUNTED.with(|registry|{let mut registry=registry.borrow_mut();if let Some(index)=registry.instance_index(self.instance){registry.instances[index]=None;}for slot in 0..SHELLS{let mut owner=registry.shells[slot].try_borrow_mut().map_err(|_|ValueError::literal(ValueRefusalKind::WorkLimit,"Drawing geometry worker is checked out"))?;if let Some(state)=owner.as_mut().filter(|state|state.identity.instance==self.instance){state.begin_close();drop(owner);registry.retiring[slot]=true;}}Ok(())})}
  pub fn terminal_is_empty(&self)->bool{terminal_is_empty(self.instance)}
 }
 fn demand_of(demands:[usize;4])->RetirementDemand{RetirementDemand{copy_bytes:demands[0],capacity_bytes:demands[1],release_bytes:demands[2],depth:demands[3]}}
@@ -511,7 +517,8 @@ pub fn take_raster_preparation_retry(instance:u32)->bool{
  MOUNTED.with(|registry|{
   let mut registry=registry.borrow_mut();
   if !registry.raster_retry_ready(instance){return false}
-  registry.instances[instance as usize%INSTANCES].as_mut().unwrap().raster_retry=false;
+  let Some(index)=registry.instance_index(instance)else{return false};
+  registry.instances[index].as_mut().unwrap().raster_retry=false;
   true
  })
 }

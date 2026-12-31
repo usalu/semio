@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 
 /** 🗣️ Checks authored German example and solver labels through the mounted UI. */
-export async function inspectGerman(page, dimension, { startupTimeout = 90000 } = {}) {
+export async function inspectGerman(page, dimension, { startupTimeout = 90000, awaitReady } = {}) {
   assert.ok(dimension === "2d" || dimension === "3d");
   const language = await page.evaluate(() => navigator.languages[0]);
   assert.match(language, /^de(?:-|$)/i, "The browser context must request German");
@@ -10,10 +10,12 @@ export async function inspectGerman(page, dimension, { startupTimeout = 90000 } 
   await picker.click();
   const example = dimension === "2d" ? "Gebogene Schienen" : "Mischpalette mit Kartons";
   await page.getByRole("option", { name: example, exact: true }).click();
+  await awaitReady?.();
   const key = dimension === "2d" ? "linearCurve" : "objective";
   const control = page.locator(`[data-ui-node-key="nest-nest${dimension}-inspector.${key}.control"]`).first();
   if (!await control.isVisible()) await page.getByRole("button", { name: "Inspektion", exact: true }).click();
   await control.waitFor({ state: "visible", timeout: startupTimeout });
+  await awaitReady?.();
   if (dimension === "2d") {
     assert.equal(await control.getAttribute("aria-label"), "Zielpunkte: x,y; x,y");
     const value = await control.inputValue();

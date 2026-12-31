@@ -1,0 +1,1 @@
+{"extends":"../../../../../../../tsconfig.json","include":[],"exclude":[],"files":["ifc-top-shared-trim.ts","ifc-top-shared-trim.test.ts"]}

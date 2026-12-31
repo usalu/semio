@@ -1,0 +1,35 @@
+{
+  "working": [
+    {
+      "partId": "beam",
+      "copy": 0,
+      "x": 12
+    },
+    {
+      "partId": "beam",
+      "copy": 1,
+      "x": 32
+    }
+  ],
+  "held": [
+    {
+      "partId": "beam",
+      "copy": 0,
+      "x": 32
+    },
+    {
+      "partId": "beam",
+      "copy": 1,
+      "x": 52
+    }
+  ],
+  "expectedBefore": [
+    12,
+    32
+  ],
+  "expectedAfter": [
+    32,
+    52
+  ],
+  "previewReadsPerStart": 1
+}

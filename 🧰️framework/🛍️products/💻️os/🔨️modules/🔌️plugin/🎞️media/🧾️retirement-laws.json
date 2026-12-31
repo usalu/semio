@@ -1,0 +1,10 @@
+{
+  "title": "Exact segmented media retirement custody",
+  "cases": [
+    { "id": "no-grant", "phase": "output", "funded": false, "sameHandle": true, "terminal": false },
+    { "id": "handle-transferred", "phase": "output", "funded": true, "sameHandle": true, "terminal": false },
+    { "id": "output-closed", "phase": "handle", "funded": true, "sameHandle": true, "terminal": false },
+    { "id": "handle-close-pending", "phase": "handle-close", "funded": true, "sameHandle": false, "terminal": false },
+    { "id": "both-closed", "phase": "empty", "funded": true, "sameHandle": false, "terminal": true }
+  ]
+}

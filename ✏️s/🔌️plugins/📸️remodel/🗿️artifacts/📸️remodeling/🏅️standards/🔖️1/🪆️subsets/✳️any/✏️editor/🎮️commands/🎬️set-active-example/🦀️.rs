@@ -36,15 +36,62 @@ pub fn handle(payload: &SetActiveExample, doc: &ArtifactView<'_, RemodelingSnaps
         }
     };
     example_media_content(&payload.example_id, &mut next);
+    use semio_s_artifact_remodel_remodeling_examples::examples::components;
+    if payload.example_id == "authored-two-dwellings" || components::solids(&payload.example_id).is_some() {
+        use semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::RemodelingComponentInstance;
+        let source = components::instances(&payload.example_id).ok_or_else(|| Fault::from("remodeling.example.invalid-assembly"))?;
+        let mut geometry = std::collections::BTreeMap::new();
+        for item in &source {
+            if geometry.contains_key(&item.component) { continue; }
+            let solids = components::solids(&item.component).ok_or_else(|| Fault::from("remodeling.example.invalid-component"))?;
+            geometry.insert(item.component.clone(), authored_component_mesh(solids));
+        }
+        let definitions: Vec<_> = geometry.into_iter().map(|(id, mesh)| (id.clone(), id, mesh)).collect();
+        let instances = source.into_iter().map(|item| RemodelingComponentInstance {
+            id: item.id, component_id: item.component, translation: item.translation.map(f64::from),
+            rotation_wxyz: if item.quarter_turn { [std::f64::consts::FRAC_1_SQRT_2, 0.0, 0.0, std::f64::consts::FRAC_1_SQRT_2] } else { [1.0, 0.0, 0.0, 0.0] },
+            scale: [1.0; 3],
+        }).collect();
+        let prepared = semio_s_artifact_remodel_remodeling_io::standards::v1::subsets::any::io::prepare_remodeling_component_assembly(&definitions, instances).map_err(|_| Fault::from("remodeling.example.invalid-assembly"))?;
+        let mut mesh = semio_framework::MeshData::default();
+        for instance in &prepared.assembly().instances {
+            let part = &definitions.iter().find(|(id, _, _)| id == &instance.component_id).ok_or_else(|| Fault::from("remodeling.example.invalid-component"))?.2;
+            let base = mesh.positions.len() as u32 / 3;
+            let quarter_turn = instance.rotation_wxyz[3] != 0.0;
+            for point in part.positions.chunks_exact(3) {
+                let point = if quarter_turn { [-point[1], point[0], point[2]] } else { [point[0], point[1], point[2]] };
+                mesh.positions.extend(point.into_iter().zip(instance.translation).map(|(value, offset)| value + offset as f32));
+            }
+            mesh.indices.extend(part.indices.iter().map(|index| base + *index));
+        }
+        semio_s_artifact_remodel_remodeling_io::standards::v1::subsets::any::io::seed_remodeling_mesh(&mut next, &mesh).map_err(|_| Fault::from("remodeling.example.invalid-mesh"))?;
+        let (assembly, children) = prepared.into_parts();
+        for (id, child) in children.into_entries() {
+            if next.durable_artifacts.get(&id).is_none() { next.durable_artifacts.cold_insert(id, child); }
+        }
+        next.component_assembly = Some(assembly);
+    }
     match &next == doc.snapshot {
         true => Ok(Emit::default()),
         false => Ok(Emit { effects: vec![semio_s_artifact_remodel_remodeling_editor_kit::editor::remodeling::kit::reset_document_effect(&next)], ..Default::default() }),
     }
 }
 
+fn authored_component_mesh(solids: &[[[f32; 3]; 2]]) -> semio_framework::MeshData {
+    let mut mesh = semio_framework::MeshData::default();
+    for [low, high] in solids {
+        let base = mesh.positions.len() as u32 / 3;
+        for [x, y, z] in [[0,0,0],[1,0,0],[1,1,0],[0,1,0],[0,0,1],[1,0,1],[1,1,1],[0,1,1]] {
+            mesh.positions.extend([if x == 0 { low[0] } else { high[0] }, if y == 0 { low[1] } else { high[1] }, if z == 0 { low[2] } else { high[2] }]);
+        }
+        mesh.indices.extend([0,2,1,0,3,2,4,5,6,4,6,7,0,1,5,0,5,4,1,2,6,1,6,5,2,3,7,2,7,6,3,0,4,3,4,7].map(|index| base + index));
+    }
+    mesh
+}
+
 /// 🎞️ The media an example's DSL declares but cannot carry: `RemodelingSnapshot::assets` names pixel content a `.dsl.semio` document
 /// only references by asset id, so a selected example whose frames are committed PNGs loads each frame as asset-handle and durable
-/// content, the same content a file-picker drop mints. Only `📚️examples/🛰️synthetic-orbit` ships frames today.
+/// content, the same content a file-picker drop mints. The synthetic orbit ships frames; authored component examples materialize their schematic meshes separately.
 fn example_media_content(example_id: &str, next: &mut RemodelingSnapshot) {
     use semio_s_artifact_remodel_remodeling_examples::examples::synthetic_orbit;
     if example_id != synthetic_orbit::ID {

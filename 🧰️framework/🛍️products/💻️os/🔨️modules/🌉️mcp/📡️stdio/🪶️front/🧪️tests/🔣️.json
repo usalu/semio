@@ -1,0 +1,63 @@
+{
+  "lines": {
+    "preparer": [
+      { "line": "{\"type\":\"progress\",\"line\":\"staging\"}", "valid": true },
+      { "line": "{\"type\":\"expected\",\"value\":false}", "valid": true },
+      { "line": "{\"type\":\"modelled\",\"pluginId\":\"sketch\"}", "valid": true },
+      { "line": "{\"type\":\"failed\",\"request\":\"prepare\",\"status\":1,\"message\":\"no\"}", "valid": true },
+      { "line": "{\"type\":\"ready\",\"id\":1,\"payload\":{\"command\":\"/x\",\"args\":[\"stdio\"],\"cwd\":\"/\",\"environment\":{\"A\":\"b\"},\"claims\":[{\"directory\":\"/l\",\"resource\":\"artifact:/m\",\"mode\":\"shared\"}],\"copy\":false,\"fingerprint\":\"f\",\"heads\":[{\"path\":\"/h\",\"stamp\":\"\"}]}}", "valid": true },
+      { "line": "{\"type\":\"ready\",\"id\":1,\"payload\":{\"command\":\"/x\",\"args\":[],\"cwd\":\"/\",\"environment\":{},\"claims\":[{\"directory\":\"/l\",\"resource\":\"r\",\"mode\":\"exclusive\"}],\"copy\":false,\"fingerprint\":\"f\",\"heads\":[]}}", "valid": false },
+      { "line": "{\"type\":\"usable\",\"id\":0,\"payload\":{}}", "valid": false },
+      { "line": "{\"type\":\"progress\"}", "valid": false },
+      { "line": "[script] not a frame", "valid": false }
+    ],
+    "front": [
+      { "line": "{\"type\":\"prepare\"}", "valid": true },
+      { "line": "{\"type\":\"retire\"}", "valid": true },
+      { "line": "{\"type\":\"held\",\"id\":2}", "valid": true },
+      { "line": "{\"type\":\"model\",\"pluginId\":\"sketch\",\"cratePath\":\"a/b\"}", "valid": true },
+      { "line": "{\"type\":\"model\",\"pluginId\":\"sketch\"}", "valid": false },
+      { "line": "{\"type\":\"held\"}", "valid": false }
+    ]
+  },
+  "imports": {
+    "maximumModules": 110,
+    "forbidden": [
+      "/node_modules/",
+      "/🌉️mcp/🟦️.ts",
+      "/🎛️commands/",
+      "/🧪️testing/🦀️cargo/",
+      "/⚡️caching/",
+      "/📦️component-models/🟦️.ts",
+      "/🎟️capacity/",
+      "/📸️checkout-snapshot/",
+      "/🔌️plugin/",
+      "/🧭️routing/🟦️.ts"
+    ]
+  },
+  "copies": [
+    { "id": "preparer-retires", "idle": 200, "served": true, "preparers": 1, "reported": false },
+    { "id": "killed-before-ready", "die": "before", "served": true, "preparers": 2, "reported": false },
+    { "id": "killed-between-ready-and-held", "die": "during", "served": true, "preparers": 1 },
+    { "id": "cleaned-between-ready-and-held", "die": "during", "sweepFirst": true, "served": true, "preparers": 2, "reported": true },
+    { "id": "always-cleaned-between-ready-and-held", "die": "lost", "sweepFirst": true, "served": false, "preparers": 3, "reported": true },
+    { "id": "always-killed-before-ready", "die": "always", "served": false, "preparers": 3, "reported": false },
+    { "id": "killed-after-held", "die": "after", "served": true, "preparers": 1, "reported": false }
+  ],
+  "heads": [
+    { "id": "one", "writes": [{ "sketch": "b" }], "preparers": 2, "names": "b,a,a" },
+    { "id": "together", "writes": [{ "sketch": "b", "cad": "b" }, { "gis": "b" }, { "sketch": "c" }], "preparers": 2, "names": "c,b,b" },
+    { "id": "while-preparing", "writes": [{ "sketch": "b" }], "during": [{ "cad": "b" }], "preparers": 3, "names": "b,b,a" },
+    { "id": "nothing-new", "writes": [{ "sketch": "b" }], "stale": true, "preparers": 2, "names": "a,a,a" },
+    { "id": "rewritten", "writes": [{ "sketch": "a" }], "preparers": 1, "names": "a,a,a" }
+  ],
+  "scenarios": [
+    { "id": "handover", "order": ["preparer-claims", "writer-waits", "front-holds", "preparer-lets-go", "preparer-ends", "writer-waits", "client-leaves", "writer-acquires"] },
+    { "id": "die-before", "die": "before", "preparers": 2 },
+    { "id": "die-during", "die": "during", "preparers": 2 },
+    { "id": "die-after", "die": "after", "preparers": 1 },
+    { "id": "leave-before-usable", "stage": "hang", "leave": "started" },
+    { "id": "leave-before-ready", "stage": "hold", "leave": "usable" },
+    { "id": "leave-after-ready", "leave": "ready" }
+  ]
+}

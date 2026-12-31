@@ -1,6 +1,7 @@
 import { act, createElement } from "react";
 import { createRoot } from "react-dom/client";
 import { expect, it, vi } from "vitest";
+import { mat2d, vec2 } from "gl-matrix";
 import { WasmCanvas } from "@semio-tech/framework/canvas/react-renderer";
 import { JsonLayersCanvasSession } from "../../🗂️layers-session/🟦️.ts";
 import fixture from "./🔣️.json";
@@ -34,4 +35,90 @@ it("mounts the real canvas pointer path before an image finishes decoding", asyn
     finish(); await act(async () => root.unmount()); container.remove();
     bounds.mockRestore(); context.mockRestore(); delete (HTMLCanvasElement.prototype as any).setPointerCapture; vi.unstubAllGlobals();
   }
+});
+
+it("starts viewport images before offscreen prefetch using painted bounds", async () => {
+  const started: string[] = [];
+  const pending: (() => void)[] = [];
+  vi.stubGlobal("Image", class {
+    decoding = "";
+    set src(value: string) { started.push(value); }
+    decode() { return new Promise<void>(resolve => pending.push(resolve)); }
+    removeAttribute() {}
+  });
+  const scene = fixture.priority;
+  const matrix = mat2d.fromValues(0, 1, -1, 0, 1005, 495);
+  expect([...vec2.transformMat2d(vec2.create(), [20, 10], matrix)]).toEqual([995, 515]);
+  const session = new JsonLayersCanvasSession(() => JSON.stringify(scene.layers), scene.camera, () => {});
+  vi.spyOn(session, "renderFrame").mockImplementation(() => {});
+  const canvas = { getContext: () => ({}) } as unknown as HTMLCanvasElement;
+  try {
+    await session.attachCanvas(canvas, scene.width, scene.height, 1);
+    expect(started).toEqual(scene.initial);
+    pending[0]!(); pending[1]!();
+    await vi.waitFor(() => expect(started.slice(4)).toEqual(scene.remaining));
+  } finally { session.detachGpu(); vi.unstubAllGlobals(); }
+});
+
+it("reprioritizes pending images after the camera moves", async () => {
+  const started: string[] = [];
+  const pending: (() => void)[] = [];
+  vi.stubGlobal("Image", class {
+    decoding = "";
+    set src(value: string) { started.push(value); }
+    decode() { return new Promise<void>(resolve => pending.push(resolve)); }
+    removeAttribute() {}
+  });
+  const scene = fixture.panPriority;
+  const session = new JsonLayersCanvasSession(() => JSON.stringify(scene.layers), { x: 0, y: 0, zoom: 1 }, () => {}, undefined, undefined, undefined, undefined, undefined, () => JSON.stringify([["tile", scene.tile]]));
+  vi.spyOn(session, "renderFrame").mockImplementation(() => {});
+  const classify = vi.spyOn(session as any, "onScreen");
+  try {
+    await session.attachCanvas({ getContext: () => ({}) } as unknown as HTMLCanvasElement, 200, 100, 1);
+    expect(started).toEqual(scene.initial);
+    const initialClassifications = classify.mock.calls.length;
+    session.updateCamera({ x: 1000, y: 0, zoom: 1 });
+    pending[0]!();
+    await vi.waitFor(() => expect(started[4]).toBe(scene.next));
+    const movedClassifications = classify.mock.calls.length;
+    expect(movedClassifications).toBeGreaterThan(initialClassifications);
+    pending[1]!();
+    await vi.waitFor(() => expect(started[5]).toBe(scene.last));
+    pending[2]!();
+    await vi.waitFor(() => expect(started[6]).toBe(scene.tile));
+    expect(classify.mock.calls.length).toBe(movedClassifications);
+  } finally { session.detachGpu(); vi.unstubAllGlobals(); }
+});
+
+it("starts visible pattern fills and strokes before offscreen images and tiles", async () => {
+  const started: string[] = [];
+  const pending: (() => void)[] = [];
+  vi.stubGlobal("Image", class {
+    set src(value: string) { started.push(value); }
+    decode() { return new Promise<void>(resolve => pending.push(resolve)); }
+    removeAttribute() {}
+  });
+  const scene = fixture.patternPriority;
+  const affine = mat2d.fromValues(...scene.affine as [number, number, number, number, number, number]);
+  const points = scene.corners.map(point => vec2.transformMat2d(vec2.create(), point as [number, number], affine));
+  expect(points.every(([x, y]) => Math.abs(x) < 100 && Math.abs(y) < 50)).toBe(true);
+  const segments = [...scene.corners.map((to, i) => ({ kind: i === 0 ? "move" : "line", to })), { kind: "close" }];
+  const pattern = (asset: string) => ({ kind: "pattern", asset });
+  const layers = [
+    ...scene.offscreenPictures.map(src => ({ image: { src, width: 10, height: 10 }, transform: [1, 0, 0, 1, scene.remoteX, 0] })),
+    { segments, transform: [1, 0, 0, 1, scene.remoteX, 0], fill: pattern("far") },
+    { segments, transform: scene.affine, fill: pattern("fill"), stroke: { width: 2, paint: pattern("stroke") } },
+  ];
+  const session = new JsonLayersCanvasSession(() => JSON.stringify(layers), { x: 0, y: 0, zoom: 1 }, () => {}, undefined, undefined, undefined, undefined, undefined, () => JSON.stringify(scene.lane));
+  vi.spyOn(session, "renderFrame").mockImplementation(() => {});
+  const measure = vi.spyOn(session as any, "effectContentBounds");
+  try {
+    await session.attachCanvas({ getContext: () => ({}) } as unknown as HTMLCanvasElement, 200, 100, 1);
+    expect(started).toEqual(scene.initial);
+    expect(measure).toHaveBeenCalledTimes(2);
+    session.updateCamera({ x: scene.remoteX, y: 0, zoom: 1 });
+    for (const resolve of pending.slice(0, 3)) resolve();
+    await vi.waitFor(() => expect(started.slice(4)).toEqual(scene.remaining));
+    expect(measure).toHaveBeenCalledTimes(2);
+  } finally { session.detachGpu(); vi.unstubAllGlobals(); }
 });

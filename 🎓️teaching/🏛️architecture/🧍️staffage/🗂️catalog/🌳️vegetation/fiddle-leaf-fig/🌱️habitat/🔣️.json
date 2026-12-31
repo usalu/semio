@@ -1,0 +1,318 @@
+{
+  "$schema": "../../../../🧬️schema/🌱️habitat/🔣️.json",
+  "version": "semio.staffage-habitat/v1",
+  "habitat": {
+    "asset": "fiddle-leaf-fig",
+    "species": "Ficus lyrata Warb.",
+    "family": "Moraceae",
+    "habit": "evergreen",
+    "origin": {
+      "en": "Native to the lowland rainforests of western and central Africa; a popular indoor tree.",
+      "de": "Heimisch in den Tieflandregenwäldern West- und Zentralafrikas; ein beliebter Zimmerbaum."
+    },
+    "climate": {
+      "hardinessC": -1.1,
+      "chillDays": 0,
+      "coldestMonthC": 30,
+      "warmthK": 6000,
+      "warmestMonthC": [
+        21,
+        32
+      ],
+      "precipitationMm": [
+        1300,
+        4000
+      ],
+      "limitC": 10
+    },
+    "site": {
+      "light": "half-shade",
+      "moisture": "fresh",
+      "soil": {
+        "en": "Free-draining, slightly acid potting compost",
+        "de": "Durchlässige, leicht saure Topferde"
+      },
+      "ph": [
+        5.5,
+        6.8
+      ],
+      "elevationM": [
+        0,
+        1000
+      ],
+      "spacingM": 1.0,
+      "notes": {
+        "en": "Indoors: very bright spot above 13 °C, avoid draughts and moves, which cause leaf drop.",
+        "de": "Im Haus: sehr heller Platz über 13 °C, Zugluft und Umstellen vermeiden, sie führen zu Blattfall."
+      }
+    },
+    "regions": [
+      {
+        "id": "native-west-africa",
+        "title": {
+          "en": "Western and central Africa",
+          "de": "West- und Zentralafrika"
+        },
+        "kind": "native",
+        "ring": [
+          [
+            -14.0,
+            9.0
+          ],
+          [
+            -13.0,
+            7.5
+          ],
+          [
+            -8.0,
+            4.5
+          ],
+          [
+            -2.0,
+            5.0
+          ],
+          [
+            2.0,
+            6.0
+          ],
+          [
+            5.0,
+            4.3
+          ],
+          [
+            9.0,
+            4.0
+          ],
+          [
+            9.5,
+            0.0
+          ],
+          [
+            11.0,
+            -3.0
+          ],
+          [
+            14.0,
+            -1.0
+          ],
+          [
+            15.0,
+            3.0
+          ],
+          [
+            12.0,
+            7.0
+          ],
+          [
+            8.0,
+            8.0
+          ],
+          [
+            3.0,
+            8.5
+          ],
+          [
+            -2.0,
+            8.0
+          ],
+          [
+            -8.0,
+            9.0
+          ],
+          [
+            -11.0,
+            11.0
+          ]
+        ]
+      }
+    ],
+    "indoor": true,
+    "planting": [
+      {
+        "id": "container",
+        "title": {
+          "en": "Repotting",
+          "de": "Umtopfen"
+        },
+        "meanC": [
+          16,
+          28
+        ],
+        "depthM": 0.3,
+        "stages": [
+          "growth-resumes",
+          "bud-break",
+          "active-growth"
+        ]
+      },
+      {
+        "id": "cutting",
+        "title": {
+          "en": "Stem cutting",
+          "de": "Stecklinge"
+        },
+        "meanC": [
+          20,
+          30
+        ],
+        "depthM": 0.08,
+        "stages": [
+          "active-growth"
+        ]
+      }
+    ],
+    "calendar": [
+      {
+        "id": "winter-rest",
+        "title": {
+          "en": "Winter rest",
+          "de": "Winterruhe"
+        },
+        "description": {
+          "en": "About twenty-two dark-green leathery violin-shaped leaves 20 to 40 cm; terminal bud closed in a brown stipule sheath.",
+          "de": "Etwa zweiundzwanzig dunkelgrüne, ledrige, geigenförmige Blätter von 20 bis 40 cm; Endknospe in brauner Nebenblatthülle geschlossen."
+        },
+        "all": [
+          {
+            "kind": "day-length",
+            "when": "below",
+            "hours": 11.1
+          }
+        ]
+      },
+      {
+        "id": "growth-resumes",
+        "title": {
+          "en": "Buds swelling",
+          "de": "Knospenschwellen"
+        },
+        "description": {
+          "en": "The terminal bud lengthens to a green-brown cone 3 to 5 cm long at the top of the trunk.",
+          "de": "Die Endknospe streckt sich zu einem grünbraunen Kegel von 3 bis 5 cm an der Stammspitze."
+        },
+        "all": [
+          {
+            "kind": "day-length",
+            "when": "above",
+            "hours": 11.5
+          }
+        ]
+      },
+      {
+        "id": "bud-break",
+        "title": {
+          "en": "New leaves unfolding",
+          "de": "Blattaustrieb"
+        },
+        "description": {
+          "en": "Two or three small, soft, bright light-green leaves 8 to 15 cm unfold upright from the split stipule, papery brown scales beside them.",
+          "de": "Zwei bis drei kleine, weiche, leuchtend hellgrüne Blätter von 8 bis 15 cm entfalten sich aufrecht aus der geplatzten Hülle, daneben papierene braune Schuppen."
+        },
+        "all": [
+          {
+            "kind": "after",
+            "since": "growth-resumes",
+            "days": 30
+          }
+        ]
+      },
+      {
+        "id": "active-growth",
+        "title": {
+          "en": "Active growth",
+          "de": "Hauptwachstum"
+        },
+        "description": {
+          "en": "Large glossy leaves with cream veins in a spiral, young upper ones standing up and fresher green, lower ones hanging.",
+          "de": "Große glänzende Blätter mit cremefarbenen Adern in Spirale, junge obere aufrecht und frischer grün, untere hängend."
+        },
+        "all": [
+          {
+            "kind": "after",
+            "since": "bud-break",
+            "days": 25
+          }
+        ]
+      },
+      {
+        "id": "autumn-slowdown",
+        "title": {
+          "en": "Autumn slowdown",
+          "de": "Herbstliche Wachstumspause"
+        },
+        "description": {
+          "en": "All leaves hardened and dark, one or two lowest leaves yellow-brown and about to drop.",
+          "de": "Alle Blätter ausgehärtet und dunkel, ein bis zwei unterste gelbbraun und kurz vor dem Abfallen."
+        },
+        "all": [
+          {
+            "kind": "day-length",
+            "when": "below",
+            "hours": 11.4
+          }
+        ]
+      }
+    ],
+    "authored": "active-growth",
+    "steady": "active-growth",
+    "observations": [
+      {
+        "station": "frankfurt-am-main",
+        "stage": "growth-resumes",
+        "from": 60,
+        "to": 120,
+        "reference": "ncsu-winter-houseplants"
+      },
+      {
+        "station": "frankfurt-am-main",
+        "stage": "winter-rest",
+        "from": 274,
+        "to": 334,
+        "reference": "uvm-houseplants"
+      },
+      {
+        "station": "zurich",
+        "stage": "growth-resumes",
+        "from": 60,
+        "to": 120,
+        "reference": "ncsu-winter-houseplants"
+      }
+    ],
+    "source": "literature",
+    "estimates": [
+      "climate.chillDays",
+      "climate.warmthK",
+      "climate.warmestMonthC",
+      "climate.precipitationMm",
+      "site.moisture",
+      "site.soil",
+      "site.elevationM",
+      "site.spacingM",
+      "site.notes",
+      "planting",
+      "calendar"
+    ],
+    "references": [
+      {
+        "id": "ncsu-ficus-lyrata",
+        "citation": "North Carolina Extension Gardener Plant Toolbox: Ficus lyrata. Hardiness: USDA zones 10a to 12b.",
+        "url": "https://plants.ces.ncsu.edu/plants/ficus-lyrata/"
+      },
+      {
+        "id": "uvm-houseplants",
+        "citation": "University of Vermont Extension: Hibernating houseplants (no fertiliser from October until March, begin again with new growth).",
+        "url": "https://www.uvm.edu/extension/news/hibernating-houseplants"
+      },
+      {
+        "id": "ncsu-winter-houseplants",
+        "citation": "N.C. Cooperative Extension, Richmond County: Winter considerations for houseplants.",
+        "url": "https://richmond.ces.ncsu.edu/2023/12/winter-considerations-for-house-plants/"
+      },
+      {
+        "id": "ifas-ep429",
+        "citation": "UF/IFAS EDIS EP429: Cold protection of foliage plants in shadehouses and greenhouses",
+        "url": "https://journals.flvc.org/edis/article/download/118769/116695/174322"
+      }
+    ]
+  }
+}

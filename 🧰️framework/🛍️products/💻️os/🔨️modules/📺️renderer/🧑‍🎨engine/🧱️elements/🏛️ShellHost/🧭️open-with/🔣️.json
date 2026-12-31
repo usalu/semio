@@ -1,7 +1,38 @@
 {
-  "title": { "en": "Open with", "de": "Öffnen mit" },
-  "body": { "en": "Several editors can open “{file}”.", "de": "Mehrere Editoren können „{file}“ öffnen." },
-  "field": { "en": "Editor", "de": "Editor" },
-  "submit": { "en": "Open", "de": "Öffnen" },
-  "cancel": { "en": "Cancel", "de": "Abbrechen" }
+  "title": {
+    "en": "Open with",
+    "de": "Öffnen mit"
+  },
+  "body": {
+    "en": "Several editors can open “{file}”.",
+    "de": "Mehrere Editoren können „{file}“ öffnen."
+  },
+  "field": {
+    "en": "Editor",
+    "de": "Editor"
+  },
+  "submit": {
+    "en": "Open",
+    "de": "Öffnen"
+  },
+  "cancel": {
+    "en": "Cancel",
+    "de": "Abbrechen"
+  },
+  "singleBody": {
+    "en": "Open “{file}”?",
+    "de": "„{file}“ öffnen?"
+  },
+  "previewTitle": {
+    "en": "File preview",
+    "de": "Dateivorschau"
+  },
+  "previewPending": {
+    "en": "Reading file preview…",
+    "de": "Dateivorschau wird gelesen…"
+  },
+  "previewUnavailable": {
+    "en": "Preview unavailable",
+    "de": "Vorschau nicht verfügbar"
+  }
 }

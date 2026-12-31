@@ -1,0 +1,110 @@
+g1-m02: waiting 5 (held 396 MB), listed small 5 longest 2228 s, large 0 longest 0 s; grants 12, small ones 3074 MB
+    command None batch reserved 1568 held 2290 338 s 
+    command None interactive reserved 1536 held 655 4659 s 
+    cargo-growth unit-growth:vV9xuwmUZ8jE8FfU2Ad4ug batch reserved 843 held 0 38 s 
+    interactive-service None interactive reserved 750 held 2289 2957 s 
+    interactive-service None interactive reserved 609 held 481 3635 s 
+    maintenance gc interactive reserved 512 held 263 15 s 
+    command None interactive reserved 2048 held 503 339 s 
+    interactive-service None interactive reserved 360 held 232 860 s 
+g1-m03: waiting 8 (held 1683 MB), listed small 7 longest 1013 s, large 1 longest 740 s; grants 12, small ones 2365 MB
+    run None batch reserved 2481 held 1932 4971 s 
+    command None batch reserved 1415 held 2075 1711 s 
+    interactive-service None interactive reserved 345 held 2039 4828 s 
+    interactive-service None interactive reserved 345 held 540 5062 s 
+    run None batch reserved 640 held 449 774 s 
+    interactive-service None interactive reserved 345 held 220 623 s 
+    interactive-service None interactive reserved 345 held 219 622 s 
+    interactive-service None interactive reserved 345 held 242 1042 s 
+g1-m06: waiting 3 (held 696 MB), listed small 3 longest 1244 s, large 0 longest 0 s; grants 7, small ones 2949 MB
+    command None batch reserved 2048 held 1043 1281 s 
+    interactive-service None interactive reserved 963 held 1042 1657 s 
+    interactive-service None interactive reserved 405 held 564 5436 s 
+    interactive-service None interactive reserved 405 held 544 5542 s 
+    interactive-service None interactive reserved 405 held 428 5424 s 
+    interactive-service None interactive reserved 405 held 413 5469 s 
+    interactive-service graph-service interactive reserved 366 held 238 2147 s 
+g1-m07: waiting 2 (held 29 MB), listed small 1 longest 1458 s, large 1 longest 3026 s; grants 10, small ones 4257 MB
+    command None interactive reserved 768 held 4241 2352 s 
+    cargo-growth unit-growth:a0c5b7cf779bffd2c3ef5e01c9104aac batch reserved 1539 held 0 39 s 
+    interactive-service None interactive reserved 770 held 642 5761 s 
+    command None batch reserved 640 held None 5487 s 
+    interactive-service None interactive reserved 596 held 468 3457 s 
+    interactive-service None interactive reserved 586 held 458 5707 s 
+    cargo-growth unit-growth:a0c5b7cf779bffd2c3ef5e01c9104aac batch reserved 518 held 0 32 s 
+    interactive-service graph-service interactive reserved 379 held 251 2447 s 
+g1-m10: waiting 19 (held 2703 MB), listed small 10 longest 7283 s, large 6 longest 6116 s; grants 1, small ones 352 MB
+    interactive-service None interactive reserved 352 held 224 7297 s 
+g1-m11: waiting 13 (held 1865 MB), listed small 10 longest 340 s, large 3 longest 3696 s; grants 8, small ones 2416 MB
+    command None batch reserved 1188 held 810 246 s 
+    interactive-service None interactive reserved 400 held 275 61 s 
+    interactive-service None interactive reserved 336 held 338 58 s 
+    interactive-service None interactive reserved 336 held 287 60 s 
+    interactive-service None interactive reserved 336 held 333 59 s 
+    interactive-service None interactive reserved 336 held 231 58 s 
+    interactive-service None interactive reserved 336 held 233 57 s 
+    interactive-service None interactive reserved 336 held 232 57 s 
+g1-m14: waiting 0 (held None MB), listed small 0 longest 0 s, large 0 longest 0 s; grants 1, small ones 1024 MB
+    unadmitted-run None lent reserved 1024 held 82 8656 s 
+g1-m15: waiting 9 (held 1591 MB), listed small 6 longest 4371 s, large 3 longest 4285 s; grants 7, small ones 3121 MB
+    interactive-service None interactive reserved 356 held 228 1037 s 
+    interactive-service None interactive reserved 353 held 225 901 s 
+    interactive-service None interactive reserved 351 held 223 4388 s 
+    interactive-service None interactive reserved 347 held 219 736 s 
+    interactive-service None interactive reserved 346 held 218 1530 s 
+    interactive-service None interactive reserved 344 held 216 1879 s 
+    unadmitted-run None lent reserved 1024 held 132 8691 s 
+g1-m16: waiting 3 (held 294 MB), listed small 1 longest 15 s, large 2 longest 138 s; grants 10, small ones 2971 MB
+    interactive-service None interactive reserved 381 held 253 4026 s 
+    interactive-service None interactive reserved 379 held 251 1570 s 
+    interactive-service None interactive reserved 370 held 242 1567 s 
+    interactive-service None interactive reserved 370 held 242 1569 s 
+    interactive-service None interactive reserved 368 held 240 1908 s 
+    interactive-service None interactive reserved 368 held 240 416 s 
+    interactive-service graph-service interactive reserved 368 held 240 567 s 
+    interactive-service None interactive reserved 367 held 239 758 s 
+g1-m17: waiting 3 (held 344 MB), listed small 0 longest 0 s, large 3 longest 2545 s; grants 6, small ones 3328 MB
+    interactive-service None interactive reserved 640 held 512 4261 s 
+    interactive-service None interactive reserved 490 held 362 4300 s 
+    interactive-service None interactive reserved 439 held 311 2449 s 
+    interactive-service None interactive reserved 368 held 240 624 s 
+    interactive-service None interactive reserved 367 held 239 2383 s 
+    unadmitted-run None lent reserved 1024 held 103 8662 s 
+g1-m18: waiting 8 (held 1688 MB), listed small 8 longest 459 s, large 0 longest 0 s; grants 10, small ones 2175 MB
+    command None batch reserved 128 held 765 438662 s 
+    interactive-service graph-service interactive reserved 331 held 203 261 s 
+    interactive-service None interactive reserved 286 held 210 1508 s 
+    interactive-service None interactive reserved 286 held 210 534 s 
+    interactive-service None interactive reserved 286 held 201 1569 s 
+    interactive-service None interactive reserved 286 held 207 623 s 
+    interactive-service None interactive reserved 286 held 202 1581 s 
+    interactive-service None interactive reserved 286 held 205 384 s 
+g1-m20: waiting 0 (held None MB), listed small 0 longest 0 s, large 0 longest 0 s; grants 11, small ones 4739 MB
+    command None batch reserved 1434 held 1962 416 s 
+    interactive-service None interactive reserved 836 held 1720 712 s 
+    interactive-service None interactive reserved 744 held 616 3914 s 
+    interactive-service None interactive reserved 699 held 571 2101 s 
+    interactive-service None interactive reserved 633 held 505 1825 s 
+    command None interactive reserved 768 held 588 946 s 
+    interactive-service None interactive reserved 547 held 419 2072 s 
+    cargo-growth unit-growth:8qngIYtDKPo0fi5aLQBc5A batch reserved 512 held 0 44 s 
+g1-m21: waiting 11 (held 2177 MB), listed small 3 longest 3412 s, large 8 longest 3355 s; grants 10, small ones 2684 MB
+    graph-plan graph-plan interactive reserved 4919 held 4026 1918 s 
+    interactive-service graph-service interactive reserved 395 held 267 3361 s 
+    run workspace:components batch reserved 640 held 394 3397 s 
+    interactive-service graph-service interactive reserved 357 held 229 824 s 
+    interactive-service None interactive reserved 323 held 336 3667 s 
+    interactive-service None interactive reserved 323 held 242 3570 s 
+    interactive-service None interactive reserved 323 held 245 1699 s 
+    interactive-service None interactive reserved 323 held 250 1697 s 
+g1-m22: waiting 6 (held 512 MB), listed small 2 longest 2769 s, large 4 longest 2838 s; grants 12, small ones 3728 MB
+    command None interactive reserved 768 held 1496 2574 s 
+    command None interactive reserved 768 held 708 996 s 
+    interactive-service None interactive reserved 437 held 309 2908 s 
+    interactive-service None interactive reserved 357 held 229 149 s 
+    interactive-service None interactive reserved 352 held 224 2202 s 
+    interactive-service None interactive reserved 350 held 222 192 s 
+    interactive-service None interactive reserved 348 held 220 2783 s 
+    interactive-service None interactive reserved 348 held 220 377 s 
+small 56 median 459 s, longest 7283 s
+large 31 median 2465 s, longest 6116 s

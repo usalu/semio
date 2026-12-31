@@ -1,0 +1,20 @@
+{
+  "declaration": [
+    "ArtifactStoreReplayInitializer::<Self::Snapshot,Self::Mutation,AppDocumentStoreOwnerProducer<Self>>::awaiting_envelope_birth_demands()",
+    "fn build_original_archive_initializer(",
+    "ArtifactStoreReplayInitializer::<Self::Snapshot,Self::Mutation,AppDocumentStoreOwnerProducer<Self>>::awaiting_envelope(Self::DOCUMENT_SCHEMA,operation,generation,actor)"
+  ],
+  "admission": [
+    "A::original_genesis_initializer_demand()",
+    "A::build_original_archive_initializer(actor, identity.operation, identity.generation)",
+    "parent.actor = Some(stores.store.local_actor_id().clone())"
+  ],
+  "replay": [
+    "pub fn awaiting_envelope_birth_demands()",
+    "pub fn awaiting_envelope(",
+    "operation,",
+    "generation,",
+    "schema,",
+    "actor: ManuallyDrop::new(Some(actor))"
+  ]
+}

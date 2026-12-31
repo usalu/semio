@@ -1,6 +1,7 @@
 /** 🔶️ The active utility phase of useWorldHoverAndPlacement. */
 import { editorOwnsEscape, editorWindowOwnsEvent } from "../../../⌨️editor-input/🟦️.ts";
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef } from "../../../⚛️react-port/🟦️.ts";
+import { useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef } from "../../../⚛️react-port/🟦️.ts";
+import { World3dHoverSyncContext } from "../../🪟️window-view-store/🟦️.tsx";
 import { isContextMenuPointerTarget, useShellScopeOptional } from "@semio-tech/ui-react";
 import { createCoalescingActionDispatcher } from "../../../🛠️ShellHelpers/🛑️extension-io/🟦️.ts";
 import { leftoverBrushRetainGuestHoverV1, leftoverWorldWindowOverlayV1, WORLD3D_DEFAULT_MARKER_GRANULARITY, world3dComponentInteractionTarget, world3dInstanceHoverTargetsJson, world3dInstanceInteractionTarget, world3dMarkerInteractionTarget, world3dSuggestionsAltHeld, world3dSuggestionsGestureArmed, type World3dSuggestionsRightDownRoute, registerWorld3dSuggestionsRoute } from "../../🔗️instance-selection/🟦️.ts";
@@ -21,6 +22,7 @@ type WorldHoverPublication = {
 
 /** 🔷 Builds activeUtility, altHeldRef, brushMode, cameraRef of useWorldHoverAndPlacement. */
 export function useActiveUtilityState({ core }: { readonly core: WorldCore3 }) {
+  const hoverSync = useContext(World3dHoverSyncContext);
   const { activeUtility, altHeldRef, brushMode, cameraRef, connectDropConsumedRef, dispatch, dispatchSettled, geometryRevisionRef, gridFactor, hostRef, hoveredInstanceInteractionTargetRef, hoveredVortexFullIdRef, instances, instancesRef, interactionDomainId, interactionGranularity, meshesRef, persistentSelectionMode, selection, selectionMode, setConnectDragHoverPosition, setConnectDragSource, setVortexPointerArm, setVoxelHoverOrigin, suggestionMenuOpen, suggestionMenuOwnsThisWindow, volumeBrushMode, vortices, vorticesRef, windowInstanceId, guestSelectionIds } = core;
   const handleWorldOrbitRightPointerDown = useCallback(
     (event: PointerEvent) => {
@@ -110,11 +112,11 @@ export function useActiveUtilityState({ core }: { readonly core: WorldCore3 }) {
       return dispatchSettled(mark.action, world3dHoverActionArgs(interactionDomainId ?? "", mark.granularity, mark.id, mark.aliasesJson));
     }
     if (mark.action === "worldVortexHover") return dispatchSettled(mark.action, mark.id === null ? {} : { fullId: mark.id });
-    return dispatchSettled(mark.action, mark.id === null ? {} : { objectId: mark.id, mode: "mesh", id: 0 });
+    return hoverSync ? dispatchSettled(mark.action, mark.id === null ? {} : { objectId: mark.id, mode: "mesh", id: 0 }) : undefined;
   }, (left, right) => left.action === right.action && (left.aliasesJson && right.aliasesJson && left.id !== null && right.id !== null
     ? left.aliasesJson === right.aliasesJson
     : left.id === right.id && left.aliasesJson === right.aliasesJson
-      && (left.id === null ? left.protectClear === right.protectClear : left.granularity === right.granularity))), [dispatchSettled, interactionDomainId, retainGuestHover]);
+      && (left.id === null ? left.protectClear === right.protectClear : left.granularity === right.granularity))), [dispatchSettled, hoverSync, interactionDomainId, retainGuestHover]);
 
   const localPointerHover = useRef<WorldHoverPublication | null>(null);
   useLayoutEffect(() => () => { localPointerHover.current = null; }, [interactionDomainId, windowInstanceId]);

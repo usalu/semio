@@ -98,6 +98,9 @@ export function worldProjectionTemplateApplySpec(templateSpec: WorldProjectionSp
   };
 }
 
+/** 🛍️ The projections a distribution offers; empty offers the whole taxonomy. */
+export const WorldProjectionOfferContext = reactHostPort.createContext<readonly string[]>([]);
+
 /** 🌲️ Maps {@link createWorldProjectionTemplates} into selectable {@link TreeDataItem}s for the live projection pane.
  * `id` is the OWNING pane's element id: `TreeSection`/`TreeItem` render their item id as the row's DOM `id`, and one
  * world surface is mounted per open window instance, so a bare `template.id` puts `orthographic` (and every sibling)
@@ -108,7 +111,7 @@ export function worldProjectionSwitchTreeItems(id: string, templates: readonly W
     label: template.label,
     icon: <Icon icon={template.iconId} size={12} className="size-tiny shrink-0" />,
     defaultOpen: true,
-    onClick: () => onSelect(worldProjectionTemplateApplySpec(template.args.spec, currentSpec)),
+    onClick: () => onSelect(worldProjectionTemplateApplySpec(template.args.spec, template.id === "top" || template.id === "front" || template.id === "right" ? undefined : currentSpec)),
     ...(template.children?.length ? { items: worldProjectionSwitchTreeItems(id, template.children, onSelect, currentSpec) } : {}),
   }));
 }
@@ -132,9 +135,11 @@ export function WorldProjectionKindSwitch(props: WorldProjectionKindSwitchProps)
       ? cn("pointer-events-auto min-w-40 text-2xs font-medium", floatingRibbonSurfaceClass)
       : cn("pointer-events-auto w-full min-w-0 text-tiny font-medium"));
   const language = useUiTranslation().i18n.resolvedLanguage;
-  const templates = reactHostPort.useMemo(() => createWorldProjectionTemplates({ controllerId: "projection-switch" }), [language]);
+  const offered = reactHostPort.useContext(WorldProjectionOfferContext);
+  const templates = reactHostPort.useMemo(() => createWorldProjectionTemplates({ controllerId: "projection-switch", offered }), [language, offered]);
   const items = reactHostPort.useMemo(() => worldProjectionSwitchTreeItems(props.id, templates, props.onSpecChange, props.spec), [props.id, templates, props.onSpecChange, props.spec]);
-  const selectedId = childElementId(props.id, worldProjectionTemplateSelectionId(props.spec));
+  const view = props.spec.mode.kind === "orthographic" && props.spec.orientation.type === "cardinal" ? props.spec.orientation.view : undefined;
+  const selectedId = childElementId(props.id, view !== undefined && offered.includes(view) ? view : worldProjectionTemplateSelectionId(props.spec));
   const tree = <Tree showLines={surface === "pane"} sortableSections={false} selectionMode="single" selectedIds={[selectedId]} sections={[{ id: childElementId(props.id, "projection-modes"), items }]} />;
   return (
     <div className={shellClass} data-world-projection-kind-switch {...(surface === "ribbon" ? { "data-level": "window" as const, "data-glass-chip": "" } : {})}>

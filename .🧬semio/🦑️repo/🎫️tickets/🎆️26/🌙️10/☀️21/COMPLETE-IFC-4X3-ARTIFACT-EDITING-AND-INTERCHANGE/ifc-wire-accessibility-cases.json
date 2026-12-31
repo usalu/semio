@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "label": "Show verified side boundaries",
+  "maximumSourceBytes": 250000,
+  "states": [
+    {"state": "eligible-idle", "pressed": false},
+    {"state": "verified-visible", "pressed": true},
+    {"state": "hidden-or-stale", "pressed": false},
+    {"state": "cancelled", "pressed": false}
+  ],
+  "viewports": [{"width": 1024, "height": 900}, {"width": 375, "height": 812}]
+}

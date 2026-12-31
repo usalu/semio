@@ -1,4 +1,4 @@
-import type { Coordinates, SolidTopology } from "../../../../../🧊️3d/📐️brep/📸️representation/🕸️topology/🧬️schema/solid-exchange/topology.cjs";
+import type { Coordinates, SolidTopology } from "../../../../../🧊️3d/📐️brep/📸️representation/🕸️topology/🧬️schema/solid-exchange/topology.mjs";
 
 export interface ConvexPolyhedron {
   readonly faces: readonly { readonly ring: readonly Coordinates[]; readonly normal: Coordinates }[];

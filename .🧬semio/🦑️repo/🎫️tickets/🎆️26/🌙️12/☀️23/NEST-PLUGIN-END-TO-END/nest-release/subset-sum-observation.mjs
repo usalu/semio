@@ -17,6 +17,7 @@ export async function inspectSubsetSum(page, { startNest, startupTimeout = 90000
     }, { value, label }, { timeout: startupTimeout });
   };
   const selectObjective = async (value, label) => {
+    await openInspection();
     if (await objective.evaluate(node => node instanceof HTMLSelectElement)) await objective.selectOption(value);
     else { await objective.click(); await page.getByRole("option", { name: label, exact: true }).click(); }
     await expectObjective(value, label);
@@ -31,8 +32,11 @@ export async function inspectSubsetSum(page, { startNest, startupTimeout = 90000
     return Number(await target.inputValue());
   };
   const remount = async () => {
-    await page.getByRole("button", { name: "Tool runs", exact: true }).click();
-    await page.getByRole("button", { name: "Inspection", exact: true }).click();
+    const runs = page.getByRole("button", { name: "Tool runs", exact: true });
+    if (await objective.isVisible()) {
+      await runs.click();
+      await objective.waitFor({ state: "hidden", timeout: startupTimeout });
+    }
     await openInspection();
   };
   await openInspection();
@@ -42,7 +46,7 @@ export async function inspectSubsetSum(page, { startNest, startupTimeout = 90000
   await remount();
   await expectObjective("subsetSum", "Subset sum (volume)");
   assert.equal(await waitTarget(automatic), automatic, "Automatically chosen target must survive inspector remount");
-  const explicit = automatic === 1234567.25 ? 2345678.5 : 1234567.25;
+  const explicit = automatic === 500000000 ? 600000000 : 500000000;
   await target.fill(String(explicit));
   await target.press("Tab");
   await remount();
@@ -63,7 +67,8 @@ export async function inspectSubsetSum(page, { startNest, startupTimeout = 90000
   });
   assert.match(prefix, /^framework\.toolRun\.\d+$/);
   const report = page.locator('[data-slot="mode-dock-tab"][data-window-id="nest3d-report"]').first();
-  await report.getByRole("tab").click();
+  const reportTab = report.getByRole("tab");
+  if (await reportTab.getAttribute("aria-selected") !== "true") await reportTab.click();
   const row = page.getByRole("row").filter({ hasText: "Best packed volume / target" }).first();
   await row.waitFor({ state: "visible", timeout: startupTimeout });
   const reportText = (await row.innerText()).replace(/\s+/g, " ").trim();

@@ -1,0 +1,30 @@
+{
+  "cases": [
+    {
+      "partId": "container:x",
+      "copy": 0,
+      "key": "copy:container:x#0",
+      "targetKey": "container:x#0"
+    },
+    {
+      "partId": "材料#A;🧊",
+      "copy": 42,
+      "key": "copy:材料#A;🧊#42",
+      "targetKey": "container:材料#A;🧊#42"
+    },
+    {
+      "partId": " copy:#0 ",
+      "copy": 4294967295,
+      "key": "copy: copy:#0 #4294967295",
+      "targetKey": "container: copy:#0 #4294967295"
+    }
+  ],
+  "invalid": [
+    "x#0",
+    "container:x#0",
+    "copy:#0",
+    "copy:x#-1",
+    "copy:x#4294967296",
+    "copy:x#00"
+  ]
+}

@@ -953,3 +953,100 @@ fn support_keeps_a_surface_two_views_saw_and_drops_a_fin_other_views_see_through
     }
 }
 // #endregion 🔖️FusionSupportTests
+
+// #region 🔖️MatchingCostTests
+#[test]
+fn the_reachable_score_matches_the_ranked_mean_vectors() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🔝️reachable-score.json")).expect("fixture json");
+    for case in fixture["cases"].as_array().expect("cases") {
+        let scores: Vec<f32> = case["scores"].as_array().expect("scores").iter().map(|score| score.as_f64().expect("score") as f32).collect();
+        let bound = reachable_score(&scores, case["open"].as_u64().expect("open") as usize, case["bestK"].as_u64().expect("bestK") as usize);
+        assert!((f64::from(bound) - case["bound"].as_f64().expect("bound")).abs() < 1e-5, "{case}: {bound}");
+    }
+}
+
+/// 🔮️ The aggregated cost computed with the camera model and [`remodeling_image::zncc`] alone: each window sample is cast
+/// onto the plane, carried to the world, projected into the source and sampled there.
+fn cost_by_projection(reference: &remodeling_image::ImageGray, camera: &(remodeling_camera::CameraPose, remodeling_camera::Intrinsics), sources: &[(remodeling_image::ImageGray, remodeling_camera::CameraPose, remodeling_camera::Intrinsics)], center: (u32, u32), depth: f64, normal: [f64; 3], best_k: usize) -> f32 {
+    let dot = |a: [f64; 3], b: [f64; 3]| a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+    let point = camera.1.unproject_ray([f64::from(center.0), f64::from(center.1)]).map(|value| value * depth);
+    let mut scores: Vec<f32> = sources
+        .iter()
+        .filter_map(|(image, pose, intrinsics)| {
+            let (mut own, mut other) = (Vec::new(), Vec::new());
+            for (dx, dy) in window_offsets(3) {
+                let ray = camera.1.unproject_ray([f64::from(center.0) + f64::from(dx), f64::from(center.1) + f64::from(dy)]);
+                let along = dot(normal, point) / dot(normal, ray);
+                if !along.is_finite() || along <= 1e-6 {
+                    return None;
+                }
+                let pixel = intrinsics.project(pose.0.act(camera.0 .0.inverse().act(ray.map(|value| value * along))))?;
+                own.push(reference.sample(center.0 as f32 + dx as f32, center.1 as f32 + dy as f32));
+                other.push(image.sample(pixel[0] as f32, pixel[1] as f32));
+            }
+            Some(remodeling_image::zncc(&remodeling_image::Patch { radius: 0, data: own }, &remodeling_image::Patch { radius: 0, data: other }))
+        })
+        .collect();
+    if scores.is_empty() {
+        return -1.0;
+    }
+    scores.sort_by(|a, b| b.total_cmp(a));
+    let take = best_k.min(scores.len());
+    scores[..take].iter().sum::<f32>() / take as f32
+}
+
+#[test]
+fn a_bounded_matching_cost_is_the_projected_cost_or_stays_below_its_floor() {
+    let (width, height) = (96u32, 72u32);
+    let plain = intrinsics_for(width, height);
+    let lens = remodeling_camera::Intrinsics { distortion: remodeling_camera::Distortion::BrownConrady { k1: -0.05, k2: 0.01, k3: 0.0, p1: 0.001, p2: -0.001 }, ..plain };
+    let poses = [translated_pose(0.0, 0.0, 0.0), translated_pose(0.3, 0.0, 0.0), translated_pose(-0.3, 0.0, 0.0), translated_pose(0.0, 0.25, 0.0), translated_pose(0.0, -0.25, 0.0)];
+    for intrinsics in [plain, lens] {
+        let render = |pose: &remodeling_camera::CameraPose| render_sphere_image(width, height, &intrinsics, pose, [0.0, 0.0, 4.0], 1.6);
+        let reference = render(&poses[0]);
+        let sources: Vec<_> = poses[1..].iter().map(|pose| (render(pose), *pose, intrinsics)).collect();
+        let mut rays = RayTable::new(width, height);
+        rays.extend(&intrinsics, usize::MAX);
+        let context = RefContext::new(&reference, &rays, &poses[0], &sources, 3);
+        let mut pruned = 0;
+        for index in 0..600u32 {
+            let center = (index * 37 % width, index * 53 % height);
+            let depth = 2.0 + (index % 41) as f32 * 0.1;
+            let normal = [(index % 7) as f32 * 0.1 - 0.3, (index % 5) as f32 * 0.1 - 0.2, -0.9];
+            let window = reference_window(&context, center);
+            let exact = multi_view_cost(&context, &window, &sources, center, depth, normal, 3, f32::NEG_INFINITY);
+            let oracle = cost_by_projection(&reference, &(poses[0], intrinsics), &sources, center, f64::from(depth), normal.map(f64::from), 3);
+            assert!((exact - oracle).abs() < 1e-3, "pixel {center:?} depth {depth}: {exact} against {oracle}");
+            for floor in [-0.5f32, 0.2, 0.6, 0.9, exact] {
+                let bounded = multi_view_cost(&context, &window, &sources, center, depth, normal, 3, floor);
+                if exact > floor + 1e-5 {
+                    assert_eq!(bounded, exact, "floor {floor}");
+                } else {
+                    assert!(bounded <= floor + 1e-5, "{bounded} above floor {floor}");
+                    pruned += usize::from(bounded != exact);
+                }
+            }
+        }
+        assert!(pruned > 100, "{pruned} hypotheses given up early");
+    }
+}
+// #endregion 🔖️MatchingCostTests
+
+#[test]
+fn a_depth_task_run_elsewhere_answers_the_map_computed_here() {
+    let (width, height) = (96u32, 72u32);
+    let intrinsics = remodeling_camera::Intrinsics { distortion: remodeling_camera::Distortion::BrownConrady { k1: -0.05, k2: 0.01, k3: 0.0, p1: 0.001, p2: -0.001 }, ..intrinsics_for(width, height) };
+    let poses = [translated_pose(0.0, 0.0, 0.0), translated_pose(0.3, 0.0, 0.0), translated_pose(-0.3, 0.0, 0.0), translated_pose(0.0, 0.25, 0.0)];
+    let render = |pose: &remodeling_camera::CameraPose| render_sphere_image(width, height, &intrinsics, pose, [0.0, 0.0, 4.0], 1.6);
+    let reference = render(&poses[0]);
+    let sources: Vec<_> = poses[1..].iter().map(|pose| (render(pose), *pose, intrinsics)).collect();
+    let config = PatchMatchConfig { depth_min: 2.0, depth_max: 6.0, confidence_floor: Some(0.6), ..PatchMatchConfig::default() };
+    let mut preparation = PatchMatchPreparation::new(width, height);
+    while !preparation.advance(&reference, &(poses[0], intrinsics), &sources, &config, 40) {}
+    let here = preparation.finish().expect("map");
+    let task = encode_depth_task(&reference, &(poses[0], intrinsics), &sources, &config);
+    let answer = run_depth_task(&task);
+    assert_eq!(decode_depth_map(&answer), Some(here));
+    assert_eq!(decode_depth_map(&answer[..answer.len() - 1]), None);
+    assert_eq!(run_depth_task(&task[..task.len() - 1]), Vec::<u8>::new());
+}

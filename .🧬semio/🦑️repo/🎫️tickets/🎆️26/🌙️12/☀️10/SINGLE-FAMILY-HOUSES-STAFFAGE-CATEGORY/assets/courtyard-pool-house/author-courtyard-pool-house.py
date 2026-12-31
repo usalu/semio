@@ -13,6 +13,7 @@ import sys
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "shell"))
 import shell
+import shear
 import stability
 import ties
 import visible
@@ -475,7 +476,7 @@ def foundations(lod):
     out.append(prism("plinth-eps", "zx", inset(HOUSE, SKIN), FOOT_TOP, SLAB_B, "eps", [inset(HOUSE, CORE_IN)], **core))
     out.append(prism("plinth-inner-skin", "zx", inset(HOUSE, CORE_IN), FOOT_TOP, SLAB_B, "concrete", [inset(HOUSE, WALL)], **inner))
     for name, d0, d1, mat, kw in (("outer-skin", 0, shell.OUTER, "concrete", inner), ("eps", shell.OUTER, CORE_IN, "eps", core), ("inner-skin", CORE_IN, WALL, "concrete", inner)):
-        out.append(prism(f"cellar-{name}", "zx", inset(CELLAR, d0), CELLAR_B, FOOT_TOP, mat, [inset(CELLAR, d1)], **kw))
+        out.append(prism(f"cellar-{name}", "zx", inset(CELLAR, d0), CELLAR_B + (shell.INNER if d0 else 0.0), FOOT_TOP, mat, [inset(CELLAR, d1)], **kw))
         out.append(box(f"cellar-cross-{name}", WALL, XB - WALL, FOOT_TOP, SLAB_B, ZC - d1, ZC - d0, mat, **kw))
     return out
 
@@ -484,7 +485,7 @@ def plates(lod):
     """🧇 Floors, roofs, the canopy and the soffit of the cantilever as shells of two skins on an EPS core, the frame of the loggia, the canopy edge, the kerb of the roof balcony and the coping."""
     out = []
     w, tip = WALL, TIP if lod <= 100 else 0.0
-    well, mouth = [rect(*STAIR_X, *STAIR_Z)], [rect(STAIR_X[0] - LINING, STAIR_X[1] + LINING, STAIR_Z[0] - LINING, STAIR_Z[1] + LINING)]
+    well, mouth = [rect(*STAIR_X, *STAIR_Z)], [rect(STAIR_X[0] - shell.INNER, STAIR_X[1] + shell.INNER, STAIR_Z[0] - shell.INNER, STAIR_Z[1] + shell.INNER)]
     floor = [(w, w), (XS - w, w), (XS - w, ZW - w), (XB - w, ZW - w), (XB - w, ZE + w), (XS, ZE + w), (XS, ZT - w), (w, ZT - w)]
     lever_floor = [(XS, ZE + w), (CHEEK_X, ZE + w), (CHEEK_X, ZE + CHEEK), (XE - tip, ZE + CHEEK), (XE - tip, ZT - CHEEK), (CHEEK_X, ZT - CHEEK), (CHEEK_X, ZT - w), (XS, ZT - w)]
     lever_roof = rect(XS, XE - w, ZE + w, ZT - w)
@@ -566,12 +567,12 @@ def ramp(x0, y0, direction, rise, going, count, waist):
 
 
 def interior(lod):
-    """🚪 The cellar floor, partitions with door leaves and frames, and the stair to the cellar with its handrail."""
+    """🚪 The cellar floor, whose lower skin runs under the walls to their outer skin, partitions with door leaves and frames, and the stair to the cellar with its handrail."""
     out = []
     house = dict(bone="house", role="body", hidden=True)
     if lod <= 100:
         for name, a, b in shell.slab(CELLAR_B, CELLAR_FFL):
-            out.append(prism(f"cellar-floor-{name}", "zx", CELLAR_IN, a, b, {"core": "eps", "finish": "screed"}.get(name, "concrete"), tone={"core": 0.97, "finish": 0.75}.get(name, 0.6), **({"member": 100} if name in ("under", "over") else {}), **house))
+            out.append(prism(f"cellar-floor-{name}", "zx", inset(CELLAR, shell.OUTER) if name == "under" else CELLAR_IN, a, b, {"core": "eps", "finish": "screed"}.get(name, "concrete"), tone={"core": 0.97, "finish": 0.75}.get(name, 0.6), **({"member": 100} if name in ("under", "over") else {}), **house))
     else:
         out.append(prism("cellar-slab", "zx", CELLAR_IN, CELLAR_B, CELLAR_FFL, "concrete", tone=0.6, member=500, **house))
     if lod == 500:
@@ -2286,6 +2287,7 @@ def main():
     here = os.path.dirname(os.path.abspath(__file__))
     doc = document(globals().get("drawings_of"))
     doc["asset"]["structure"]["assumptions"].append(stability.note("courtyard-pool-house"))
+    shear.set_note(doc, "courtyard-pool-house")
     ties.set_ties(doc, "courtyard-pool-house")
     visible.keep_visible(doc)
     write(os.path.join(here, "🔣️.json"), doc)

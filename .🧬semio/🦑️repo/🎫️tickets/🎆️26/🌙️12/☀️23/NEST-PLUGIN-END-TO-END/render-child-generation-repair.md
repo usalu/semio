@@ -1,0 +1,7 @@
+# Render child-generation repair
+
+The c4 native release's six E0061 errors were present in live `🧵️instance/🖼️render/📥️staging/🪟️projections/🦀️.rs`: window engagements, window measures and tool measures each omitted the child generation from both the projected snapshot and the original ToolRun view. All six now pass the live `child_composition.child_content_generation`. The time-travel owner uses that value to choose the current ToolRun overlay or committed snapshot; the ToolRun presentation owner suppresses views based on stale child content.
+
+The same missing arguments existed in `🧵️instance/🪢️members/📥️staging/🖼️render-surface/🦀️.rs`; both calls now use the same live child generation. In `🧵️instance/📨️dispatch/📥️staging/⌨️typed-command/🦀️.rs`, original ToolRun capture now passes the pending child's captured generation, after the existing equality check against the live child content. That binds the run presentation to the same admitted child root as the command context.
+
+A source audit of every live call to these three APIs found no remaining old-arity call. Existing language-neutral linked-child fixture and real `tool_run_child_input_change_discards_the_accepted_preview_before_store_commit` integration test specify that a current generation retains the preview, a changed generation hides the stale view and overlay, and a restarted run becomes visible again. This test and a native compiler check were not run during the coordinated release; no runtime or compile pass is claimed.

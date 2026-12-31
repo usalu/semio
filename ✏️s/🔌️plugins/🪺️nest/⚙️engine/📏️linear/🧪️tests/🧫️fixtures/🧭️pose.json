@@ -1,0 +1,60 @@
+{
+  "curve": [
+    {
+      "x": 0,
+      "y": 0
+    },
+    {
+      "x": 4,
+      "y": 0
+    },
+    {
+      "x": 4,
+      "y": 6
+    }
+  ],
+  "element": {
+    "part": 0,
+    "copy": 0,
+    "start": {
+      "x": 2,
+      "y": 3
+    },
+    "end": {
+      "x": 4,
+      "y": 3
+    }
+  },
+  "cases": [
+    {
+      "distance": 2,
+      "center": {
+        "x": 2,
+        "y": 0
+      },
+      "angle": 0,
+      "translation": {
+        "x": -1,
+        "y": -3
+      }
+    },
+    {
+      "distance": 7,
+      "center": {
+        "x": 4,
+        "y": 3
+      },
+      "angle": 1.5707963267948966,
+      "translation": {
+        "x": 7,
+        "y": 0
+      }
+    }
+  ],
+  "invalidDistances": [
+    0,
+    3.5,
+    4,
+    10
+  ]
+}

@@ -6,7 +6,7 @@ import fixture from "./incremental.json";
 import priority from "./priority.json";
 import segmentSchema from "../🧬️schema/🔣️.json" with { type: "json" };
 import Ajv from "ajv";
-import {existsSync,mkdtempSync,readdirSync,readFileSync,rmSync,truncateSync,utimesSync} from "node:fs";
+import {existsSync,mkdtempSync,readdirSync,readFileSync,rmSync,truncateSync,utimesSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {createPartialSegmentWriterV1,seedPartialSegmentsV1} from "../🟦️.ts";
@@ -43,8 +43,12 @@ test("a segment of another format or one that cannot be written is never seeded 
   await createPartialSegmentWriterV1({directory,scope,format:"e".repeat(64),maximumBytes:1<<20}).append([entry("a",1)]);
   const seeded:string[]=[];
   expect(await seedPartialSegmentsV1({directory,format,known:new Set(),seed:suffix=>seeded.push(suffix)})).toEqual({segments:0,owners:0});
-  const broken=await createPartialSegmentWriterV1({directory:"/dev/null/never",scope,format,maximumBytes:1<<20}).append([entry("a",1)]);
+  const file=join(directory,"regular-file");
+  writeFileSync(file,"");
+  const blocked=join(file,"segments");
+  const broken=await createPartialSegmentWriterV1({directory:blocked,scope,format,maximumBytes:1<<20}).append([entry("a",1)]);
   expect(broken.published).toBeUndefined();expect(typeof broken.error==="string"||broken.published===undefined).toBe(true);
+  expect(await seedPartialSegmentsV1({directory:blocked,format,known:new Set(),seed:suffix=>seeded.push(suffix)})).toEqual({segments:0,owners:0});
  }finally{rmSync(directory,{recursive:true,force:true});}
 });
 

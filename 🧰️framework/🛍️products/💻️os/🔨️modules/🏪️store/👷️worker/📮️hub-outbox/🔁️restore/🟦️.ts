@@ -7,7 +7,7 @@ import { acceptBrowserSessionAuthority, browserSessionAuthority, hubSessionCapab
 import { type ArtifactState, emitEvent } from "../../🧾️document-state/🟦️.ts";
 import { documentBackboneMessageFromDomain, emitLocalOnly, opaqueEnvelopeFromWire } from "../../🌉️wire-bridge/🟦️.ts";
 import { browserBlobStore } from "../../🧱️blob-cache/🗄️store/🟦️.ts";
-import { durableOutbox, type DurableRecord } from "../🗄️durable/🟦️.ts";
+import { DraftRecoveryDeferredV1, durableOutbox, type DurableRecord } from "../🗄️durable/🟦️.ts";
 import { atomicEditBackbone, bindDurableOutbox, durableOutboxBound, restoreToOutbox } from "../🟦️.ts";
 import { restoreAtomicHubEdit } from "../../📦️atomic-hub-group/🟦️.ts";
 import { hubBinding } from "../../🧩️actor-wire-helpers/🟦️.ts";
@@ -18,7 +18,15 @@ import { type AtomicEdit } from "../../📦️atomic-hub-group/🚿️queue/🟦
 type Group = Readonly<{ id: string; size: number; parts?: readonly Uint8Array[] }>;
 type Payload = Readonly<{ exact: ExactWireMutationEnvelope; group?: Group; localOnly?: true }> | Readonly<{ domain: MutationEnvelope }>;
 let shared: ReturnType<typeof durableOutbox> | undefined;
-const outbox = () => (globalThis.indexedDB === undefined ? undefined : (shared ??= durableOutbox({ factory: indexedDB, locks: globalThis.navigator?.locks, blobs: browserBlobStore({ factory: indexedDB }) })));
+const deferredRecovery = new WeakSet<ArtifactState>();
+const outbox = () => {
+  if (globalThis.indexedDB === undefined) return undefined;
+  if (!shared) {
+    shared = durableOutbox({ factory: indexedDB, locks: globalThis.navigator?.locks, blobs: browserBlobStore({ factory: indexedDB }) });
+    void shared.recoverPins().catch(() => undefined);
+  }
+  return shared;
+};
 
 async function sessionUser(state: ArtifactState): Promise<string | undefined> {
   if (browserSessionAuthority === null && hubSessionCapability !== undefined) {
@@ -31,7 +39,9 @@ function bind(state: ArtifactState, user: string): void {
   if (durableOutboxBound(state)) return;
   const writer = outbox()!.writer({ user, document: documentSharingKeyV1(state.config.bindings, state.runtimeKey) }, ({ fault }) => {
     if (fault !== undefined) setStatus(state, { writeFailure: { code: "edit-not-stored" } });
-    else if (state.status.writeFailure?.code === "edit-not-stored") setStatus(state, { writeFailure: undefined });
+    else if (state.status.writeFailure?.code === "edit-not-stored") {
+      setStatus(state, { writeFailure: deferredRecovery.has(state) ? { code: "draft-recovery-deferred" } : undefined });
+    }
   });
   bindDurableOutbox(state, writer);
   state.docAbort.signal.addEventListener("abort", () => void writer.close(), { once: true });
@@ -72,11 +82,24 @@ function restoreEdits(state: ArtifactState, records: readonly DurableRecord[], r
 }
 
 async function adopt(state: ArtifactState, replayed: boolean): Promise<Restored> {
-  const records = await durableOutboxBound(state)!.adopt().catch(error => {
-    console.error("[backbone-worker] the durable outbox could not be read", state.config.documentId, error);
-    setStatus(state, { writeFailure: { code: "edit-not-stored" } });
-    return [];
-  });
+  let records: DurableRecord[];
+  try {
+    records = await durableOutboxBound(state)!.adopt();
+  } catch (error) {
+    if (!state.closed) {
+      if (error instanceof DraftRecoveryDeferredV1) {
+        deferredRecovery.add(state);
+        if (state.status.writeFailure?.code !== "edit-not-stored") setStatus(state, { writeFailure: { code: "draft-recovery-deferred" } });
+      } else {
+        console.error("[backbone-worker] the durable outbox could not be read", state.config.documentId, error);
+        setStatus(state, { writeFailure: { code: "edit-not-stored" } });
+      }
+    }
+    return { singles: [], edits: [] };
+  }
+  if (state.closed) return { singles: [], edits: [] };
+  deferredRecovery.delete(state);
+  if (state.status.writeFailure?.code === "draft-recovery-deferred") setStatus(state, { writeFailure: undefined });
   if (beyondReplayV1(records)) {
     const channel = new BroadcastChannel(UNREPLAYED_CHANNEL_V1);
     const { user, document, writer } = records[0]!;

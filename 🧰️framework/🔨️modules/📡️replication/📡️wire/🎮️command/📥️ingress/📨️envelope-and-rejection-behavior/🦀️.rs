@@ -42,6 +42,7 @@ impl CommandEnvelopeSet {
         Ok(())
     }
 
+    /// 📏️ Requires one full physical page of release capacity and returns logical payload credit.
     pub fn close_step(&mut self, maximum_bytes: usize) -> (bool, usize) {
         let Some(command) = self.commands.front_mut() else {
             return (self.page_storage.is_empty(), 0);
@@ -50,10 +51,10 @@ impl CommandEnvelopeSet {
             let _terminal = self.commands.pop_front().expect("empty command-build shell was present");
             return (self.commands.is_empty() && self.page_storage.is_empty(), 0);
         }
-        let Some(page_len) = self.page_storage.front().map(FixedCommandPage::len) else {
+        let Some(_) = self.page_storage.front() else {
             return (false, 0);
         };
-        if page_len > maximum_bytes {
+        if COMMAND_PAGE_MAXIMUM_BYTES > maximum_bytes {
             return (false, 0);
         }
         let page = self.page_storage.pop_front().expect("command-build page was present");

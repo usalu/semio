@@ -1,4 +1,4 @@
-"""🧩 Build the current browser descriptor and its two Puzzle release consumers."""
+"""🧩 Build the current browser descriptor and its three Puzzle release consumers."""
 import os
 import subprocess
 
@@ -11,6 +11,7 @@ environment = {
 environment.pop("SEMIO_REPO_SEAL", None)
 for arguments in (
     ("components", "describe", "puzzle", "--profile", "release", "--facet", "browser"),
+    ("dev", "browser-build", "puzzle2d", "release"),
     ("dev", "browser-build", "puzzle3d", "release"),
     ("dev", "browser-build", "puzzle5d", "release"),
 ):

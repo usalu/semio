@@ -79,6 +79,24 @@
                 "type": "string"
               }
             }
+          },
+          "cancel": {
+            "enum": [
+              "before-read",
+              "during-read"
+            ]
+          },
+          "fault": {
+            "type": "boolean"
+          },
+          "expectedFault": {
+            "type": "boolean"
+          },
+          "readOnly": {
+            "type": "boolean"
+          },
+          "allowReadOnly": {
+            "type": "boolean"
           }
         }
       }

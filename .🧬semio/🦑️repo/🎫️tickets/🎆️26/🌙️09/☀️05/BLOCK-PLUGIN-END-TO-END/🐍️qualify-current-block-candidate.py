@@ -99,9 +99,9 @@ def main():
     puzzle_log = puzzle_run.with_name("output.log")
     print(f"Waiting on Puzzle release {args.puzzle_run}", flush=True)
     verify["wait_for_builds"]([puzzle_run], 14400)
-    generation = verify["read_puzzle_builds"](puzzle_log)
+    generation = verify["read_browser_builds"](puzzle_log, requested=("puzzle3d", "puzzle5d"))
     with TemporaryDirectory(prefix="v-", dir=generated) as folder:
-        copies = verify["snapshot_puzzle_builds"](generation, Path(folder) / "p")
+        copies = verify["snapshot_browser_builds"](generation, Path(folder) / "p", verify["PUZZLE_MODULE"] / "🧾️receipt.json")
         puzzle3d, puzzle5d = (copies[variant] for variant in ("puzzle3d", "puzzle5d"))
         print(f"Captured both Puzzle browser products. Waiting on Block stage {args.stage_run} and native carriers.", flush=True)
         verify["wait_for_builds"]([stage_run, carriers_run, open_face_run], 14400)

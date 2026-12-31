@@ -1,9 +1,18 @@
 //! 🧮️ Every editor command that rearranges placements, as pure functions from a document to the mutations of one history entry.
 
+#[path = "📝️fields/🦀️.rs"]
+pub mod fields;
+#[path = "📏️linear/🦀️.rs"]
+pub mod linear;
+#[path = "📌️pin-audit/🦀️.rs"]
+pub mod pin_audit;
+#[path = "🪵️stock/🦀️.rs"]
+pub mod stock;
+
 use crate::inferences::conversion;
 use crate::scene::{self, Shape};
 use semio_s_artifact_nest_2d_mut_any::standards::v1::subsets::any::schema::mutations::{
-    change_part::ChangePart, change_rules::ChangeRules, move_placements::MovePlacements, pin_placements::PinPlacements, unpin_placements::UnpinPlacements, unplace_placements::UnplacePlacements, Nest2dMutation,
+    change_copy_states::{ChangeCopyStates, CopyState2d, CopyStateChange}, change_linear::ChangeLinear, set_part_quantity::SetPartQuantity, change_rules::ChangeRules, move_placements::MovePlacements, Nest2dMutation,
 };
 use semio_s_artifact_nest_2d_schema::standards::v1::subsets::any::schema::snapshot::*;
 use semio_s_plugin_nest_engine::planar::{self, Hold, PlanarNester, PlanarPose};
@@ -12,27 +21,32 @@ use std::collections::{BTreeMap, BTreeSet};
 /// 📏️ Fine and coarse nudge distances in millimetres.
 pub const NUDGE_MM: [f64; 2] = [1.0, 10.0];
 const DUPLICATE_OFFSET_MM: f64 = 10.0;
-const FILL_QUANTA: usize = 4_096;
+pub const FILL_QUANTA: usize = 4_096;
 /// 🔄️ The most rotation steps searched for one that follows the grain.
 const FULL_TURN_STEPS: u32 = 3_600;
 /// 📐️ The rotation snap step in degrees where a part allows any angle.
 pub const SNAP_DEGREES: f64 = 15.0;
 
-/// 🔑️ The selection id of one copy, `partId#copy`.
+/// 🔑️ The selection id of one copy, `copy:partId#copy`.
 pub fn instance_target(key: &Nest2dInstanceKey) -> String {
-    key.to_string()
+    scene::interaction::copy_id(&key.part_id, key.copy)
 }
 
-/// 🔑️ Parses a `partId#copy` selection id.
+/// 🔑️ Parses a `copy:partId#copy` selection id.
 pub fn parse_instance(target: &str) -> Option<Nest2dInstanceKey> {
-    let (part, copy) = target.rsplit_once('#')?;
-    Some(Nest2dInstanceKey { part_id: part.to_string(), copy: copy.parse().ok()? })
+    let (part, copy) = scene::interaction::parse_copy(target)?;
+    Some(Nest2dInstanceKey { part_id: part.to_string(), copy })
 }
 
 /// 🎯️ The placements named by ids, in document order; ids that name no placed copy are ignored.
 pub fn targets(document: &Nest2dSnapshot, ids: &[String]) -> Vec<Nest2dPlacement> {
+    targets_in(&document.placements, ids)
+}
+
+/// 🪪️ Resolves selected copy IDs from the currently displayed placement rows.
+pub fn targets_in(placements: &[Nest2dPlacement], ids: &[String]) -> Vec<Nest2dPlacement> {
     let keys: BTreeSet<Nest2dInstanceKey> = ids.iter().filter_map(|id| parse_instance(id)).collect();
-    document.placements.iter().filter(|placement| keys.contains(&placement.key())).cloned().collect()
+    placements.iter().filter(|placement| keys.contains(&placement.key())).cloned().collect()
 }
 
 fn local_bounds(document: &Nest2dSnapshot, placement: &Nest2dPlacement) -> Option<[f64; 4]> {
@@ -44,6 +58,109 @@ fn translated(placement: &Nest2dPlacement, dx: f64, dy: f64) -> Nest2dPlacement 
     next.pose.x += dx;
     next.pose.y += dy;
     next
+}
+
+/// 🛡️ Freezes the document row expected by each authored placement change.
+pub fn copy_state(document: &Nest2dSnapshot, key: &Nest2dInstanceKey) -> CopyState2d {
+    observed_copy(document, key, document.placements.iter().find(|row| row.part_id == key.part_id && row.copy == key.copy))
+}
+
+fn observed_copy(document: &Nest2dSnapshot, key: &Nest2dInstanceKey, placement: Option<&Nest2dPlacement>) -> CopyState2d {
+    match placement {
+        Some(placement) => CopyState2d::Placed { placement: placement.clone() },
+        None if document.waiting_reservations.binary_search(key).is_ok() => CopyState2d::Reserved,
+        None => CopyState2d::Waiting,
+    }
+}
+
+/// 📌️ Pins the displayed pose of each selected copy and reserves copies still waiting.
+pub fn pin_copies(document: &Nest2dSnapshot, rows: &[Nest2dPlacement], ids: &[String], pinned: bool) -> Vec<Nest2dMutation> {
+    let keys: BTreeSet<_> = ids.iter().filter_map(|id| parse_instance(id)).collect();
+    let quantities: BTreeMap<_, _> = document.parts.iter().map(|part| (part.id.as_str(), part.quantity)).collect();
+    let authored: BTreeMap<_, _> = document.placements.iter().map(|row| ((row.part_id.as_str(), row.copy), row)).collect();
+    let visible: BTreeMap<_, _> = rows.iter().map(|row| ((row.part_id.as_str(), row.copy), row)).collect();
+    let changes = keys.into_iter().filter_map(|key| {
+        let index = (key.part_id.as_str(), key.copy);
+        if quantities.get(index.0).is_none_or(|&quantity| key.copy >= quantity) { return None; }
+        let current = authored.get(&index).copied();
+        let expected = observed_copy(document, &key, current);
+        let replacement = match (&expected, pinned) {
+            (CopyState2d::Reserved, true) | (CopyState2d::Waiting, false) => return None,
+            (CopyState2d::Reserved, false) => CopyState2d::Waiting,
+            (CopyState2d::Placed { placement }, _) if placement.pinned == pinned => return None,
+            (CopyState2d::Placed { placement }, false) => CopyState2d::Placed { placement: Nest2dPlacement { pinned: false, ..placement.clone() } },
+            (_, true) => visible.get(&index).copied().or(current).map_or(CopyState2d::Reserved, |row| {
+                CopyState2d::Placed { placement: Nest2dPlacement { pinned: true, ..row.clone() } }
+            }),
+        };
+        Some(CopyStateChange { key, expected, replacement })
+    }).collect();
+    change_copy_states(document, changes)
+}
+
+/// 🚧️ Detects pins adopting a pose the captured solver preview marks as overlapping.
+pub fn adopts_reported_overlap(mutations: &[Nest2dMutation], overlapping: &[Nest2dInstanceKey]) -> bool {
+    if overlapping.is_empty() { return false; }
+    let overlapping: BTreeSet<_> = overlapping.iter().collect();
+    mutations.iter().any(|mutation| {
+        let Nest2dMutation::ChangeCopyStates(batch) = mutation else { return false };
+        batch.changes.iter().any(|change| {
+            let CopyState2d::Placed { placement } = &change.replacement else { return false };
+            placement.pinned && overlapping.contains(&change.key)
+                && !matches!(&change.expected, CopyState2d::Placed { placement: previous }
+                    if previous.stock_id == placement.stock_id && previous.stock_copy == placement.stock_copy && previous.pose == placement.pose)
+        })
+    })
+}
+
+/// 🛡️ Freezes the combined state of each changed copy.
+pub fn change_copy_states(document: &Nest2dSnapshot, changes: Vec<CopyStateChange>) -> Vec<Nest2dMutation> {
+    if changes.is_empty() { return Vec::new(); }
+    vec![Nest2dMutation::ChangeCopyStates(copy_state_batch(document, changes))]
+}
+
+pub fn copy_state_batch(document: &Nest2dSnapshot, changes: Vec<CopyStateChange>) -> ChangeCopyStates {
+    let part_ids: BTreeSet<_> = changes.iter().map(|change| change.key.part_id.as_str()).collect();
+    let stock_ids: BTreeSet<_> = changes.iter().flat_map(|change| [&change.expected, &change.replacement]).filter_map(|state| match state { CopyState2d::Placed { placement } => Some(placement.stock_id.as_str()), _ => None }).collect();
+    let part_sources = part_ids.into_iter().filter_map(|id| part(document, id)).map(inventory_row_source).collect();
+    let stock_sources = stock_ids.into_iter().filter_map(|id| stock(document, id)).map(inventory_row_source).collect();
+    ChangeCopyStates { changes, part_sources: Some(part_sources), stock_sources: Some(stock_sources), packing_source: None }
+}
+
+/// 🛡️ Freezes the document state expected by each placement change.
+pub fn guarded_moves(document: &Nest2dSnapshot, rows: Vec<Nest2dPlacement>) -> Vec<Nest2dMutation> {
+    let changes = rows.into_iter().filter_map(|row| {
+        let key = row.key();
+        let expected = copy_state(document, &key);
+        let replacement = CopyState2d::Placed { placement: row };
+        (expected != replacement).then_some(CopyStateChange { key, expected, replacement })
+    }).collect();
+    change_copy_states(document, changes)
+}
+
+/// 🧷️ Keeps the whole drag only while authored copy states match their origins.
+pub fn reconcile_drag_rows(document: &Nest2dSnapshot, origin: &[Nest2dPlacement], rows: &mut Vec<Nest2dPlacement>) {
+    let expected: BTreeMap<_, _> = origin.iter().map(|row| ((row.part_id.as_str(), row.copy), row)).collect();
+    let authored: BTreeMap<_, _> = {
+        let held: BTreeSet<_> = rows.iter().map(|row| (row.part_id.as_str(), row.copy)).collect();
+        document.placements.iter().filter_map(|row| {
+            let key = (row.part_id.as_str(), row.copy);
+            held.contains(&key).then_some((key, row))
+        }).collect()
+    };
+    let count = rows.len();
+    rows.retain_mut(|row| {
+        let key = (row.part_id.as_str(), row.copy);
+        let current = authored.get(&key).copied();
+        let same = match (expected.get(&key).copied(), current) {
+            (None, None) => !document.waiting_reservations.binary_search(&row.key()).is_ok(),
+            (Some(before), Some(now)) => before == now,
+            _ => false,
+        };
+        row.pinned = current.is_some_and(|row| row.pinned);
+        same
+    });
+    if rows.len() != count { rows.clear(); }
 }
 
 fn moves(changed: Vec<Nest2dPlacement>) -> Vec<Nest2dMutation> {
@@ -61,37 +178,49 @@ pub fn shift(document: &Nest2dSnapshot, ids: &[String], dx: f64, dy: f64) -> Vec
     moves(targets(document, ids).iter().map(|placement| translated(placement, dx, dy)).collect())
 }
 
-/// 🫳️ Drops the dragged copies `to` where they were grabbed `from` (layout millimetres): they move to the sheet under their new centre, snap to whole millimetres and, for a single copy, to the closest valid pose, and are pinned in the same entry when asked.
-pub fn drop_at(document: &Nest2dSnapshot, ids: &[String], from: [f64; 2], to: [f64; 2], pin: bool, snap: bool) -> Vec<Nest2dMutation> {
-    let sheets = scene::sheets(document);
+/// 🖱️ Chooses free-movement preview or a release onto the stock material.
+#[derive(Clone, Copy)]
+pub enum DragIntent {
+    Preview,
+    Drop { pin: bool, snap: bool },
+}
+
+/// 🧲️ Places the grabbed shapes at their absolute drag offset, retaining sheet-local coordinates.
+pub fn drag_positions_at(document: &Nest2dSnapshot, sheets: &[scene::Sheet], grabbed: &[Nest2dPlacement], from: [f64; 2], to: [f64; 2], intent: DragIntent) -> Vec<Nest2dPlacement> {
     let delta = [to[0] - from[0], to[1] - from[1]];
-    let dragged = targets(document, ids);
-    let single = dragged.len() == 1;
-    let mut changed = Vec::new();
-    for placement in dragged {
-        let Some(origin) = scene::sheet_of(document, &sheets, &placement) else { continue };
-        let Some(shape) = scene::shape_of(document, &placement, origin.offset) else { continue };
-        let b = scene::bounds(&shape.outline);
-        let Some(target) = scene::sheet_at(&sheets, [(b[0] + b[2]) / 2.0 + delta[0], (b[1] + b[3]) / 2.0 + delta[1]]) else { continue };
-        let mut next = translated(&placement, delta[0] + origin.offset[0] - target.offset[0], delta[1] + origin.offset[1] - target.offset[1]);
-        next.stock_id = document.stock[target.stock].id.clone();
+    let mut positions = Vec::new();
+    for placement in grabbed {
+        let Some(origin) = scene::sheet_of(document, sheets, placement) else { continue };
+        let Some(shape) = scene::shape_of(document, placement, origin.offset) else { continue };
+        let [left, top, right, bottom] = scene::bounds(&shape.outline);
+        let center = [(left + right) / 2.0 + delta[0], (top + bottom) / 2.0 + delta[1]];
+        let target = scene::sheet_hit(document, sheets, center).or_else(||
+            matches!(intent, DragIntent::Preview).then(|| scene::sheet_at(sheets, center)).flatten()
+        );
+        let Some(target) = target else { continue };
+        let stock_id = &document.stock[target.stock].id;
+        if matches!(intent, DragIntent::Drop { .. }) && part(document, &placement.part_id).is_some_and(|part| !part.allows_stock(stock_id)) {
+            return Vec::new();
+        }
+        let mut next = translated(placement, delta[0] + origin.offset[0] - target.offset[0], delta[1] + origin.offset[1] - target.offset[1]);
+        next.stock_id = stock_id.clone();
         next.stock_copy = target.copy;
-        if snap {
-            next.pose.x = next.pose.x.round();
-            next.pose.y = next.pose.y.round();
-            if single {
-                if let Some(pose) = conversion::engine_placement(document, &next).and_then(|moved| planar::nearest_valid(&conversion::problem(document), &conversion::engine_placements(document, &document.placements), moved)) {
-                    next.pose.x = pose.x;
-                    next.pose.y = pose.y;
+        if let DragIntent::Drop { pin, snap } = intent {
+            next.pinned |= pin;
+            if snap {
+                next.pose.x = next.pose.x.round();
+                next.pose.y = next.pose.y.round();
+                if grabbed.len() == 1 {
+                    if let Some(pose) = conversion::engine_placement(document, &next).and_then(|moved| planar::nearest_valid(&conversion::problem(document), &conversion::engine_placements(document, &document.placements), moved)) {
+                        next.pose.x = pose.x;
+                        next.pose.y = pose.y;
+                    }
                 }
             }
         }
-        next.pinned |= pin;
-        if next != placement {
-            changed.push(next);
-        }
+        positions.push(next);
     }
-    moves(changed)
+    positions
 }
 
 fn reshaped(document: &Nest2dSnapshot, placement: &Nest2dPlacement, edit: impl Fn(&mut Nest2dPose)) -> Option<Nest2dPlacement> {
@@ -119,11 +248,13 @@ fn distance_degrees(a: f64, b: f64) -> f64 {
 
 /// 🧲️ The angle a rotate drag applies: free without snapping; with it the nearest angle the part of a single copy allows, else a multiple of [`SNAP_DEGREES`].
 pub fn turn_angle(document: &Nest2dSnapshot, ids: &[String], degrees: f64, snapping: bool) -> f64 {
-    if !snapping {
-        return degrees;
-    }
+    if !snapping { return degrees; }
+    snapped_turn_angle(document, &targets(document, ids), degrees)
+}
+
+fn snapped_turn_angle(document: &Nest2dSnapshot, rows: &[Nest2dPlacement], degrees: f64) -> f64 {
     let stepped = |value: f64, step: f64| (value / step).round() * step;
-    if let [only] = targets(document, ids).as_slice() {
+    if let [only] = rows {
         if let Some(found) = part(document, &only.part_id) {
             let wanted = only.pose.angle + degrees;
             let allowed = match &found.orientation {
@@ -142,7 +273,17 @@ pub fn turn_angle(document: &Nest2dSnapshot, ids: &[String], degrees: f64, snapp
 
 /// 🔄️ The named copies turned by `degrees` about the centres of their bounds, unchanged ones included.
 pub fn turned(document: &Nest2dSnapshot, ids: &[String], degrees: f64) -> Vec<Nest2dPlacement> {
-    targets(document, ids).iter().filter_map(|placement| reshaped(document, placement, |pose| pose.angle = (pose.angle + degrees).rem_euclid(360.0))).collect()
+    turned_rows(document, &targets(document, ids), degrees)
+}
+
+fn turned_rows(document: &Nest2dSnapshot, rows: &[Nest2dPlacement], degrees: f64) -> Vec<Nest2dPlacement> {
+    rows.iter().filter_map(|placement| reshaped(document, placement, |pose| pose.angle = (pose.angle + degrees).rem_euclid(360.0))).collect()
+}
+
+/// 🎛️ Turns the grabbed poses against borrowed inventory, including copies that only exist in the live layout.
+pub fn turn_grabbed(document: &Nest2dSnapshot, rows: &[Nest2dPlacement], degrees: f64, snapping: bool) -> (f64, Vec<Nest2dPlacement>) {
+    let degrees = if snapping { snapped_turn_angle(document, rows, degrees) } else { degrees };
+    (degrees, turned_rows(document, rows, degrees))
 }
 
 /// 🔄️ One entry finishing a rotate drag: the copies that changed, pinned when asked.
@@ -170,18 +311,40 @@ pub fn resting_angle(part: &Nest2dPart, stock: &Nest2dStock) -> f64 {
 }
 
 /// 🧩️ Places the first unplaced copy of a dragged part with its centre at the layout point, on the sheet under it, at the part's first allowed angle.
-pub fn place_part(document: &Nest2dSnapshot, part_id: &str, at: [f64; 2], pin: bool, snap: bool) -> Vec<Nest2dMutation> {
-    let Some(key) = scene::unplaced(document).into_iter().find(|key| key.part_id == part_id) else { return Vec::new() };
-    let Some(found) = part(document, part_id) else { return Vec::new() };
-    let sheets = scene::sheets(document);
-    let Some(sheet) = scene::sheet_at(&sheets, at) else { return Vec::new() };
-    let stock = &document.stock[sheet.stock];
+pub fn place_part(document: &Nest2dSnapshot, sheets: &[scene::Sheet], part_id: &str, at: [f64; 2], pin: bool, snap: bool) -> Vec<Nest2dMutation> {
+    let Some(sheet) = scene::sheet_at(sheets, at) else { return Vec::new() };
+    let local = [at[0] - sheet.offset[0], at[1] - sheet.offset[1]];
+    guarded_moves(document, place_part_on_sheet(document, sheet, part_id, local, pin, snap).into_iter().collect())
+}
+
+/// 🧩️ Places the next unplaced copy with its centre at sheet-local coordinates.
+pub fn place_part_on_sheet(document: &Nest2dSnapshot, sheet: &scene::Sheet, part_id: &str, at: [f64; 2], pin: bool, snap: bool) -> Option<Nest2dPlacement> {
+    let found = part(document, part_id)?;
+    let occupied: BTreeSet<_> = document.placements.iter().filter(|row| row.part_id == part_id).map(|row| row.copy).chain(document.waiting_reservations.iter().filter(|key| key.part_id == part_id).map(|key| key.copy)).collect();
+    let copy = (0..found.quantity).find(|copy| !occupied.contains(copy))?;
+    place_available_on_sheet(document, sheet, found, copy, at, pin, snap)
+}
+
+/// 🧷️ Places one named available copy at sheet-local coordinates.
+pub fn place_copy_on_sheet(document: &Nest2dSnapshot, sheet: &scene::Sheet, key: &Nest2dInstanceKey, at: [f64; 2], pin: bool, snap: bool) -> Option<Nest2dPlacement> {
+    let found = part(document, &key.part_id)?;
+    if key.copy >= found.quantity || document.placements.iter().any(|row| row.copy == key.copy && row.part_id == key.part_id) {
+        return None;
+    }
+    place_available_on_sheet(document, sheet, found, key.copy, at, pin || document.waiting_reservations.binary_search(key).is_ok(), snap)
+}
+
+fn place_available_on_sheet(document: &Nest2dSnapshot, sheet: &scene::Sheet, found: &Nest2dPart, copy: u32, at: [f64; 2], pin: bool, snap: bool) -> Option<Nest2dPlacement> {
+    let stock = document.stock.get(sheet.stock)?;
+    if sheet.copy >= stock.quantity || !found.allows_stock(&stock.id) {
+        return None;
+    }
     let angle = resting_angle(found, stock);
     let stock_id = stock.id.clone();
-    let mut next = Nest2dPlacement { part_id: key.part_id, copy: key.copy, stock_id, stock_copy: sheet.copy, pose: Nest2dPose { x: 0.0, y: 0.0, angle, mirrored: false }, pinned: pin };
-    let Some(b) = local_bounds(document, &next) else { return Vec::new() };
-    next.pose.x = at[0] - sheet.offset[0] - (b[0] + b[2]) / 2.0;
-    next.pose.y = at[1] - sheet.offset[1] - (b[1] + b[3]) / 2.0;
+    let mut next = Nest2dPlacement { part_id: found.id.clone(), copy, stock_id, stock_copy: sheet.copy, pose: Nest2dPose { x: 0.0, y: 0.0, angle, mirrored: false }, pinned: pin };
+    let b = local_bounds(document, &next)?;
+    next.pose.x = at[0] - (b[0] + b[2]) / 2.0;
+    next.pose.y = at[1] - (b[1] + b[3]) / 2.0;
     if snap {
         next.pose.x = next.pose.x.round();
         next.pose.y = next.pose.y.round();
@@ -190,7 +353,7 @@ pub fn place_part(document: &Nest2dSnapshot, part_id: &str, at: [f64; 2], pin: b
             next.pose.y = pose.y;
         }
     }
-    moves(vec![next])
+    Some(next)
 }
 
 /// 🪞️ Mirrors the named copies whose part allows it, about the centre of their bounds.
@@ -282,7 +445,7 @@ pub fn distribute(document: &Nest2dSnapshot, ids: &[String], horizontal: bool) -
 
 fn corner_target(document: &Nest2dSnapshot, placement: &Nest2dPlacement) -> Option<(f64, f64)> {
     let stock = stock(document, &placement.stock_id)?;
-    let sheet = scene::bounds(&scene::ring(&crate::inferences::conversion::stock_contour(stock)));
+    let sheet = scene::bounds(&scene::stock_ring(stock));
     let b = local_bounds(document, placement)?;
     let margin = stock.margin;
     let (right, top) = match document.rules.start_corner {
@@ -325,105 +488,180 @@ pub fn compact(document: &Nest2dSnapshot, ids: &[String]) -> Vec<Nest2dMutation>
 }
 
 /// 📥️ Places the unplaced copies around the existing layout, which stays untouched.
-pub fn fill_remaining(document: &Nest2dSnapshot) -> Result<Vec<Nest2dMutation>, planar::NestRefusal> {
-    let missing: BTreeSet<Nest2dInstanceKey> = scene::unplaced(document).into_iter().collect();
-    if missing.is_empty() {
-        return Ok(Vec::new());
-    }
-    let mut warm = conversion::engine_placements(document, &document.placements);
-    warm.iter_mut().for_each(|placement| placement.hold = Hold::Pinned);
-    let mut nester = PlanarNester::new(conversion::problem(document), &warm, document.rules.seed)?;
+pub fn fill_remaining(document: &Nest2dSnapshot, suggestions: &[Nest2dPlacement]) -> Result<Vec<Nest2dMutation>, planar::NestRefusal> {
+    let Some(mut work) = PlanarFillWork::prepare(document, suggestions)? else { return Ok(Vec::new()); };
     for _ in 0..FILL_QUANTA {
-        if matches!(nester.step(&mut || true), planar::Advance::Exhausted) || nester.best().unplaced.is_empty() {
-            break;
-        }
+        if work.advance(&mut || true) { break; }
     }
-    let placed: Vec<Nest2dPlacement> = nester.best().placements.iter().filter_map(|row| {
-        let key = conversion::instance_key(document, row.instance)?;
-        if !missing.contains(&key) {
-            return None;
+    Ok(work.mutations(document))
+}
+
+/// ⏱️ Warm sheet layout preparation retained between solver turns.
+pub struct PlanarFillPreparation {
+    nester: planar::PlanarNesterPreparation<std::vec::IntoIter<planar::PlanarPlacement>>,
+    reserved: Vec<planar::InstanceId>,
+    packing_source: String,
+}
+
+impl PlanarFillPreparation {
+    /// 🌱️ Advances warm placement replay and transfers the solver when it is ready.
+    pub fn advance(&mut self, should_yield: &mut dyn FnMut() -> bool) -> Result<Option<PlanarFillWork>, planar::NestRefusal> {
+        let Some(mut nester) = self.nester.advance(should_yield)? else { return Ok(None); };
+        nester.amend_exclusions(&self.reserved, &[])?;
+        Ok(Some(PlanarFillWork { nester, packing_source: std::mem::take(&mut self.packing_source), exhausted: false }))
+    }
+}
+
+/// 🧮️ Planar solver state retained between fill steps, separate from publication.
+pub struct PlanarFillWork {
+    nester: PlanarNester,
+    packing_source: String,
+    exhausted: bool,
+}
+
+impl PlanarFillWork {
+    /// 🏁️ Prepares a warm fill for synchronous callers.
+    pub fn prepare(document: &Nest2dSnapshot, suggestions: &[Nest2dPlacement]) -> Result<Option<Self>, planar::NestRefusal> {
+        let Some(mut preparation) = Self::begin(document, suggestions)? else { return Ok(None); };
+        preparation.advance(&mut || false)
+    }
+
+    /// 🚦️ Starts a warm fill that can yield between placement checks.
+    pub fn begin(document: &Nest2dSnapshot, suggestions: &[Nest2dPlacement]) -> Result<Option<PlanarFillPreparation>, planar::NestRefusal> {
+        let occupied: BTreeSet<_> = document.placements.iter().map(|row| (row.part_id.as_str(), row.copy))
+            .chain(document.waiting_reservations.iter().map(|key| (key.part_id.as_str(), key.copy))).collect();
+        let has_waiting = document.parts.iter().any(|part| {
+            let id = part.id.as_str();
+            occupied.range((id, 0)..(id, part.quantity)).count() < part.quantity as usize
+        });
+        if !has_waiting { return Ok(None); }
+
+        let mut warm = conversion::engine_placements(document, &document.placements);
+        warm.iter_mut().for_each(|placement| placement.hold = Hold::Pinned);
+        warm.extend(suggestions.iter()
+            .filter(|row| !occupied.contains(&(row.part_id.as_str(), row.copy)))
+            .filter_map(|row| conversion::engine_placement(document, row))
+            .map(|mut placement| { placement.hold = Hold::Free; placement }));
+        let nester = PlanarNester::prepare(conversion::problem(document), warm.into_iter(), document.rules.seed)?;
+        let reserved = document.waiting_reservations.iter().filter_map(|key| conversion::instance_id(document, key)).collect();
+        Ok(Some(PlanarFillPreparation { nester, reserved, packing_source: packing_source(document) }))
+    }
+
+    pub fn waiting(&self) -> usize {
+        self.nester.available_unplaced()
+    }
+
+    pub fn advance(&mut self, should_yield: &mut dyn FnMut() -> bool) -> bool {
+        if !self.exhausted && self.waiting() != 0 {
+            self.exhausted = self.nester.step(should_yield) == planar::Advance::Exhausted;
         }
-        let PlanarPose { x, y, angle, mirrored } = row.pose;
-        let stock = document.stock.get(row.stock.stock as usize)?;
-        Some(Nest2dPlacement { part_id: key.part_id, copy: key.copy, stock_id: stock.id.clone(), stock_copy: row.stock.copy, pose: Nest2dPose { x, y, angle: angle.to_degrees().rem_euclid(360.0), mirrored }, pinned: false })
-    }).collect();
-    let mut placed = placed;
-    placed.sort_by_key(Nest2dPlacement::key);
-    Ok(moves(placed))
+        self.exhausted || self.waiting() == 0
+    }
+
+    pub fn additions(&self, document: &Nest2dSnapshot) -> Vec<Nest2dPlacement> {
+        self.nester.best().placements.iter().filter_map(|row| {
+            let key = conversion::instance_key(document, row.instance)?;
+            if row.hold.fixed() {
+                return None;
+            }
+            let PlanarPose { x, y, angle, mirrored } = row.pose;
+            let stock = document.stock.get(row.stock.stock as usize)?;
+            Some(Nest2dPlacement { part_id: key.part_id, copy: key.copy, stock_id: stock.id.clone(), stock_copy: row.stock.copy, pose: Nest2dPose { x, y, angle: angle.to_degrees().rem_euclid(360.0), mirrored }, pinned: false })
+        }).collect()
+    }
+
+    pub fn mutations(self, document: &Nest2dSnapshot) -> Vec<Nest2dMutation> {
+        let placed = self.additions(document);
+        if placed.is_empty() { return Vec::new(); }
+        let mut changes: Vec<_> = placed.into_iter().map(|placement| CopyStateChange {
+            key: placement.key(),
+            expected: CopyState2d::Waiting,
+            replacement: CopyState2d::Placed { placement },
+        }).collect();
+        changes.sort_by(|first, second| first.key.cmp(&second.key));
+        let mut batch = copy_state_batch(document, changes);
+        batch.packing_source = Some(self.packing_source);
+        vec![Nest2dMutation::ChangeCopyStates(batch)]
+    }
 }
 
 /// ➕️ Raises each affected part's quantity and places the new copies beside the originals, as one entry.
 pub fn duplicate(document: &Nest2dSnapshot, ids: &[String]) -> Vec<Nest2dMutation> {
-    let mut by_part: BTreeMap<String, Vec<Nest2dPlacement>> = BTreeMap::new();
-    for placement in targets(document, ids) {
-        by_part.entry(placement.part_id.clone()).or_default().push(placement);
-    }
-    let mut changes = Vec::new();
-    let mut added = Vec::new();
-    for (id, copies) in by_part {
-        let Some(found) = part(document, &id) else { continue };
-        let mut grown = found.clone();
-        grown.quantity += u32::try_from(copies.len()).unwrap_or(0);
-        for (index, original) in copies.iter().enumerate() {
-            let mut copy = translated(original, DUPLICATE_OFFSET_MM, DUPLICATE_OFFSET_MM);
-            copy.copy = found.quantity + u32::try_from(index).unwrap_or(0);
-            copy.pinned = false;
-            added.push(copy);
+    let mut by_part: BTreeMap<String, BTreeSet<u32>> = BTreeMap::new();
+    for key in ids.iter().filter_map(|id| parse_instance(id)) {
+        if part(document, &key.part_id).is_some_and(|row| key.copy < row.quantity) {
+            by_part.entry(key.part_id).or_default().insert(key.copy);
         }
-        changes.push(Nest2dMutation::ChangePart(ChangePart { part: grown }));
     }
-    changes.extend(moves(added));
-    changes
+    let displayed: BTreeMap<_, _> = document.placements.iter().map(|row| (row.key(), row)).collect();
+    by_part.into_iter().filter_map(|(id, copies)| {
+        let found = part(document, &id)?;
+        let count = u32::try_from(copies.len()).ok()?;
+        let quantity = found.quantity.checked_add(count)?;
+        let restore = copies.into_iter().enumerate().filter_map(|(index, source)| {
+            let key = Nest2dInstanceKey { part_id: id.clone(), copy: source };
+            displayed.get(&key).map(|row| {
+                let mut copy = translated(row, DUPLICATE_OFFSET_MM, DUPLICATE_OFFSET_MM);
+                copy.copy = found.quantity + index as u32;
+                copy.pinned = false;
+                copy
+            })
+        }).collect();
+        Some(Nest2dMutation::SetPartQuantity(SetPartQuantity { id, expected: found.quantity, quantity, restore, expected_pruned: None, restore_reservations: Vec::new(), expected_pruned_reservations: None }))
+    }).collect()
 }
 
-fn keys_of(rows: &[Nest2dPlacement]) -> Vec<Nest2dInstanceKey> {
-    rows.iter().map(Nest2dPlacement::key).collect()
-}
-
-/// 📌️ Pins or releases the named copies that are not already there.
+/// 📌️ Pins or releases the named copies.
 pub fn set_pinned(document: &Nest2dSnapshot, ids: &[String], pinned: bool) -> Vec<Nest2dMutation> {
-    let rows: Vec<Nest2dPlacement> = targets(document, ids).into_iter().filter(|placement| placement.pinned != pinned).collect();
-    pin_rows(&rows, pinned)
+    let keys: BTreeSet<_> = ids.iter().filter_map(|id| parse_instance(id)).filter(|key| part(document, &key.part_id).is_some_and(|part| key.copy < part.quantity)).collect();
+    change_copy_states(document, keys.into_iter().filter_map(|key| {
+        let expected = copy_state(document, &key);
+        let replacement = match &expected {
+            CopyState2d::Waiting if pinned => CopyState2d::Reserved,
+            CopyState2d::Reserved if !pinned => CopyState2d::Waiting,
+            CopyState2d::Placed { placement } => { let mut placement = placement.clone(); placement.pinned = pinned; CopyState2d::Placed { placement } },
+            _ => expected.clone(),
+        };
+        (expected != replacement).then_some(CopyStateChange { key, expected, replacement })
+    }).collect())
 }
 
-/// 📌️ Pins or releases every placement.
+/// 📌️ Pins or releases every placed copy and releases waiting reservations.
 pub fn set_all_pinned(document: &Nest2dSnapshot, pinned: bool) -> Vec<Nest2dMutation> {
-    let rows: Vec<Nest2dPlacement> = document.placements.iter().filter(|placement| placement.pinned != pinned).cloned().collect();
-    pin_rows(&rows, pinned)
+    let ids = document.placements.iter().map(|row| instance_target(&row.key())).chain(document.waiting_reservations.iter().map(instance_target)).collect::<Vec<_>>();
+    set_pinned(document, &ids, pinned)
 }
 
-fn pin_rows(rows: &[Nest2dPlacement], pinned: bool) -> Vec<Nest2dMutation> {
-    if rows.is_empty() {
-        return Vec::new();
-    }
-    let keys = keys_of(rows);
-    vec![if pinned { Nest2dMutation::PinPlacements(PinPlacements { keys }) } else { Nest2dMutation::UnpinPlacements(UnpinPlacements { keys }) }]
+/// 🛡️ Removes selected authored copies only while their placement rows still match.
+pub fn guarded_unplace(document: &Nest2dSnapshot, ids: &[String]) -> Vec<Nest2dMutation> {
+    change_copy_states(document, targets(document, ids).into_iter().map(|row| CopyStateChange { key: row.key(), expected: CopyState2d::Placed { placement: row }, replacement: CopyState2d::Waiting }).collect())
 }
 
 /// 📤️ Takes the named copies off their sheets.
 pub fn unplace(document: &Nest2dSnapshot, ids: &[String]) -> Vec<Nest2dMutation> {
-    unplace_rows(&targets(document, ids))
+    guarded_unplace(document, ids)
 }
 
 /// 📤️ Takes every unpinned copy off its sheet.
 pub fn clear_unpinned(document: &Nest2dSnapshot) -> Vec<Nest2dMutation> {
-    let rows: Vec<Nest2dPlacement> = document.placements.iter().filter(|placement| !placement.pinned).cloned().collect();
-    unplace_rows(&rows)
-}
-
-fn unplace_rows(rows: &[Nest2dPlacement]) -> Vec<Nest2dMutation> {
-    if rows.is_empty() {
-        return Vec::new();
-    }
-    vec![Nest2dMutation::UnplacePlacements(UnplacePlacements { keys: keys_of(rows) })]
+    let ids = document.placements.iter().filter(|row| !row.pinned).map(|row| instance_target(&row.key())).collect::<Vec<_>>();
+    guarded_unplace(document, &ids)
 }
 
 /// ⚙️ Replaces the rules, or nothing when they already hold.
-pub fn change_rules(document: &Nest2dSnapshot, rules: Nest2dRules) -> Vec<Nest2dMutation> {
+pub fn change_rules(document: &Nest2dSnapshot, rules: Nest2dRules, field: &str) -> Vec<Nest2dMutation> {
     if rules == document.rules {
         return Vec::new();
     }
-    vec![Nest2dMutation::ChangeRules(ChangeRules { rules })]
+    ChangeRules::between(&document.rules, &rules, field).into_iter().map(Nest2dMutation::ChangeRules).collect()
+}
+
+/// 📏️ Atomically replaces the current linear plan.
+pub fn change_linear(document: &Nest2dSnapshot, replacement: Option<Nest2dLinearSnapshot>) -> Vec<Nest2dMutation> {
+    match (document.rules.linear.as_ref(), replacement) {
+        (Some(expected), Some(replacement)) if *expected != replacement => vec![Nest2dMutation::ChangeLinear(ChangeLinear { expected: expected.clone(), replacement })],
+        _ => Vec::new(),
+    }
 }
 
 #[cfg(test)]

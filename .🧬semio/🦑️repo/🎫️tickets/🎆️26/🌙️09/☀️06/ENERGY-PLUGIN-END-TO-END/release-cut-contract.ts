@@ -4,9 +4,12 @@ import contract from "./release-cut-contract.json" with {type: "json"};
 import {releaseExampleFindings} from "./release-cut-examples.ts";
 
 /** 🧷️ Checks the source landmarks associated with the known release regressions. */
-export async function releaseCutFindings(root: string, currentEnergy = false): Promise<string[]> {
+export async function releaseCutFindings(root: string, currentEnergy = false, sitePublisher = false): Promise<string[]> {
   const findings: string[] = [];
-  const checks = currentEnergy ? [...contract.checks, ...contract.currentEnergyChecks] : contract.checks;
+  const checks = [...contract.checks,
+    ...(currentEnergy ? contract.currentEnergyChecks : []),
+    ...(sitePublisher ? contract.sitePublisherChecks : []),
+  ];
   for (const {path, markers} of checks) {
     const source = (await readFile(resolve(root, path), "utf8")).replaceAll("\r\n", "\n");
     for (const marker of markers) {
@@ -37,7 +40,7 @@ export async function releaseCutFindings(root: string, currentEnergy = false): P
 
 if (import.meta.main) {
   const root = resolve(process.argv[2] ?? ".");
-  const findings = await releaseCutFindings(root, process.argv.includes("--current-energy"));
+  const findings = await releaseCutFindings(root, process.argv.includes("--current-energy"), process.argv.includes("--site-publisher"));
   if (findings.length) {
     console.error(findings.join("\n"));
     process.exitCode = 1;

@@ -6,7 +6,7 @@ import { applyPinchToCamera, type PinchStep } from "@semio-tech/framework";
 export const CANVAS_CAMERA_ZOOM_MIN = 0.05;
 export const CANVAS_CAMERA_ZOOM_MAX = 32;
 const WHEEL_ZOOM_IN_FACTOR = 1.1;
-const WHEEL_ZOOM_OUT_FACTOR = 0.9;
+const WHEEL_ZOOM_OUT_FACTOR = 1 / WHEEL_ZOOM_IN_FACTOR;
 
 export type CanvasCamera = {
   x: number;

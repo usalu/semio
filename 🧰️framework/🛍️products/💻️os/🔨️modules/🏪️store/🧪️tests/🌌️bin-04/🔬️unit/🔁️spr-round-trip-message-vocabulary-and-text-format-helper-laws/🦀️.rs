@@ -23,6 +23,7 @@ async fn spr_round_trip_preserves_state_dependent_error_codes() {
 
     let pack = initial.encode_pack();
     let spr = print_document_spr(store.envelope()).await.expect("state-dependent codes encode");
+    assert_eq!(text_format::measure_document_spr(store.envelope()).await.expect("measured history"), spr.len());
     let parsed = parse_document_spr::<DemoSnapshot, SeverityMutation>(&pack, &spr, &semio_os_vcs::io::binary::genesis::ArtifactPackGenesisProducer).await.expect("state-dependent codes decode");
     assert_eq!(parsed.envelope.conflicts, store.envelope().conflicts);
     let restored = ArtifactStore::new(parsed.envelope, &semio_os_store_testing_doubles::DemoMemberStoreProducer::<_>::new()).await;
@@ -33,6 +34,10 @@ async fn spr_round_trip_preserves_state_dependent_error_codes() {
     for message in &mut store.0.log.envelope.conflicts.last_mut().expect("the conflict").messages {
         message.level = semio_framework_diagnostic::Severity::Fatal;
     }
+    let measured_error = text_format::measure_document_spr(store.envelope()).await.expect_err("invalid history is not measured");
+    assert!(matches!(&measured_error, VcsError::ValidationFailed(detail) if detail.contains("malformed mutation message")));
+    let bounded_error = text_format::print_document_pair_bounded(store.envelope(), None, |_, _| true).await.expect_err("invalid history is not admitted by bounded capture");
+    assert!(matches!(&bounded_error, VcsError::ValidationFailed(detail) if detail.contains("malformed mutation message")));
     let error = print_document_spr(store.envelope()).await.expect_err("a state-dependent code is an Error, never Fatal");
     assert!(matches!(&error, VcsError::ValidationFailed(detail) if detail.contains("malformed mutation message")), "{error:?}");
     identity.encode(|control| { assert!(control.owned_bytes() <= IDENTITY_CEILING); Ok::<(), semio_framework_value::ValueError>(()) }).expect("same original cumulative identity observation");

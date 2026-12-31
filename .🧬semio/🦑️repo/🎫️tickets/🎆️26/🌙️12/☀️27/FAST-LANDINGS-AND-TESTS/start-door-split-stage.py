@@ -30,7 +30,7 @@ def parsed(line):
     default=clause.strip().rstrip(',').strip() or None
     return default,named,source,tail
 def bound(part):return part.split(' as ')[-1].replace('type ','').strip()
-def used(name,code):return re.search(r'(?<![\w$.])'+re.escape(name)+r'(?![\w$])',code) is not None
+def used(name,code):return re.search(r'(?:(?<![\w$.])|(?<=\.\.\.))'+re.escape(name)+r'(?![\w$])',code) is not None
 def needed(code,move):
     out=[]
     for line in imports:
@@ -39,7 +39,7 @@ def needed(code,move):
         clause=','.join(([first] if first else [])+(['{'+','.join(chosen)+'}'] if chosen else []))
         out.append(f'import {clause} from "{move(source)}"{tail};')
     return out
-helper_names=re.findall(r'^const (\w+)\s*=',body,re.M)+['removeRootsV1'];helpers=re.sub(r'^const ',"export const ",body,flags=re.M)
+helper_names=[n for n,*_ in re.findall(r'^(?:const|let|(?:async )?function|type) (\w+)()',body,re.M)]+['removeRootsV1'];helpers=re.sub(r'^(const|let|(?:async )?function|type) ',r'export \1 ',body,flags=re.M)
 old_cleanup=re.search(r'^afterAll\(.*$',helpers,re.M).group(0)
 assert old_cleanup=='afterAll(()=>{for(const root of roots)rmSync(root,{recursive:true,force:true});});'
 helpers=helpers.replace(old_cleanup,'export const removeRootsV1=()=>{for(const root of roots)rmSync(root,{recursive:true,force:true});};')

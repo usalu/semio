@@ -1,0 +1,1 @@
+{"cases":[{"id":"undefined","facet":"renderer","selected":null},{"id":"none","facet":"renderer","selected":[]},{"id":"surface","facet":"renderer","selected":["surface"]},{"id":"graph","facet":"renderer","selected":["graph"]},{"id":"editor-puzzle","facet":"distribution","selected":["editor","puzzle"]},{"id":"flow-only","facet":"distribution","selected":["flow"]}]}

@@ -38,6 +38,39 @@ pub enum ToolRunReconfigurePolicy {
     Restart,
 }
 
+/// 🤝️ Who accepts a complete run's result: the user with an explicit finalize, or the run itself at once, as one undoable edit.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, Serialize, Deserialize, semio_framework_value::ToValue, semio_framework_value::FromValue, semio_framework_value::RetireOwned)]
+#[serde(rename_all = "camelCase")]
+#[value(rename_all = "camelCase")]
+pub enum ToolRunFinalization {
+    #[default]
+    Explicit,
+    Automatic,
+}
+
+impl ToolRunFinalization {
+    pub fn is_explicit(&self) -> bool {
+        *self == Self::Explicit
+    }
+}
+
+/// 🪟️ Where a person follows a run: the ToolRun panel, which opens on a new run, or the tool's own windows, which leaves the
+/// panel closed and keeps the run's log folded away.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, Serialize, Deserialize, semio_framework_value::ToValue, semio_framework_value::FromValue, semio_framework_value::RetireOwned)]
+#[serde(rename_all = "camelCase")]
+#[value(rename_all = "camelCase")]
+pub enum ToolRunSurface {
+    #[default]
+    Panel,
+    Windows,
+}
+
+impl ToolRunSurface {
+    pub fn is_panel(&self) -> bool {
+        *self == Self::Panel
+    }
+}
+
 /// 🫥️ Trace subject kind a run emits.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize, semio_framework_value::ToValue, semio_framework_value::FromValue, semio_framework_value::RetireOwned)]
 #[serde(rename_all = "camelCase")]
@@ -130,6 +163,12 @@ pub fn tool_run_pointer_value<'a>(document: &'a semio_framework_value::DslValue,
 pub struct ToolRunDefinition {
     pub receiving: ToolRunReceivingLimits,
     pub mutating: bool,
+    #[serde(default, skip_serializing_if = "ToolRunFinalization::is_explicit")]
+    #[value(default, skip_serializing_if = "ToolRunFinalization::is_explicit")]
+    pub finalization: ToolRunFinalization,
+    #[serde(default, skip_serializing_if = "ToolRunSurface::is_panel")]
+    #[value(default, skip_serializing_if = "ToolRunSurface::is_panel")]
+    pub surface: ToolRunSurface,
     pub rebase: ToolRunRebasePolicy,
     pub reconfigure: ToolRunReconfigurePolicy,
     pub unit: LocalizedLabel,
@@ -238,6 +277,11 @@ impl ToolRunDefinition {
             Some(_) if !self.mutating => Err(ToolRunDefinitionError::ReadOnlyMember),
             _ => Ok(()),
         }
+    }
+
+    /// 🤝️ Whether a complete run is finalized without being asked: a read-only run publishes nothing to review.
+    pub fn accepts_automatically(&self) -> bool {
+        !self.mutating || self.finalization == ToolRunFinalization::Automatic
     }
 
     pub fn stage(&self, index: u16) -> Option<&ToolRunStageDefinition> {

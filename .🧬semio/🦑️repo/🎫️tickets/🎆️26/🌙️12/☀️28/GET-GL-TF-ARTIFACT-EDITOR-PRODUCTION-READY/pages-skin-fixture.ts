@@ -13,7 +13,7 @@ export async function makeSkinPagesInput() {
   const fixture = JSON.parse(await readFile("🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🎞️rig/🧪️tests/🎭️stage/skin-influences.json", "utf8")) as { joints: number[]; weights: number[] };
   const doc = new Document();
   const buffer = doc.createBuffer();
-  const accessor = (type: "SCALAR" | "VEC3" | "VEC4", values: Float32Array | Uint16Array) =>
+  const accessor = (type: "SCALAR" | "VEC3" | "VEC4", values: Float32Array<ArrayBuffer> | Uint16Array<ArrayBuffer>) =>
     doc.createAccessor().setBuffer(buffer).setType(type).setArray(values);
   const primary = [-1.6, -0.5, 0, -0.6, -0.5, 0, -1.1, 0.6, 0];
   const unlit = doc.createExtension(KHRMaterialsUnlit);

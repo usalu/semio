@@ -1,0 +1,43 @@
+/** 🍎 Runs IFC4 authored column depth edits in the system WebKit host. */
+import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
+import {dirname,resolve} from "node:path";
+import {pathToFileURL} from "node:url";
+import {plugin} from "bun";
+import cases from "./ifc2x3-wall-depth-cases.json";
+
+const file=resolve(import.meta.dirname,"ifc-system-webkit-runner.mjs");
+let source=readFileSync(file,"utf8");
+const probe="./ifc-system-webkit-quantity-probe.js";
+assert.equal(source.split(probe).length,2);
+source=source.replace(probe,"./ifc-r338-webkit-wall-probe.js");
+const fixture=resolve(cases.fixture);
+const fixturePin="727fd6bdef74a7d0a059bc21c24f3c4666b125e80bda64753f19a26b7c6df51e";
+const step="#270541= IFCEXTRUDEDAREASOLID(#270539,#270540,#19,450.);",depth=600.5;
+const editedStep=step.replace("450.",String(depth));
+const initial='resolve("✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️2x3/🪆️subsets/🧱️base/🧪️tests/🧫️fixtures/📐️geometry/official-architecture.ifc")';
+assert.equal(source.split(initial).length,2);
+source=source.replace(initial,JSON.stringify(fixture)).replace("c4db65ba847f6b369a95d6c54fa11f4750cbe6d59f021934e8923d8d578e5885",fixturePin);
+const spawnStart=source.indexOf("  child = spawn(");
+const spawnEnd=source.indexOf("    application.href",spawnStart);
+assert.ok(spawnStart>0&&spawnEnd>spawnStart);
+source=source.slice(0,spawnStart)+"  child = spawn(resolve(host), [\n"+source.slice(spawnEnd);
+source=source.replace("  let admissionTail = ","  timeout = setTimeout(cancel, 120000);\n  let admissionTail = ");
+const start=source.indexOf('    const area = Buffer.from('),end=source.indexOf('  } else if (mode === "real" || mode === "positive")',start);
+assert.ok(start>0&&end>start);
+source=source.slice(0,start)+`    const edited=Buffer.from(original.toString().replace(${JSON.stringify(step)},${JSON.stringify(editedStep)}));
+    assert.notDeepEqual(edited,original);
+    assert.deepEqual(receipt.history,[edited,original,edited,edited].map(sha));
+    assert.equal(receipt.ifc,edited.toString());
+    assert.equal(receipt.rasterChanged,true);
+    assert.equal(receipt.nativeDownload,true);
+    assert.deepEqual(await readFile(nativeOutput),edited);
+    assert.equal(sha(await readFile(join(root,".ifc-poc.json"))),expected);
+    await writeFile(resolve(output),edited,{flag:"wx"});
+    console.log(JSON.stringify({manifest:expected,engine:receipt.engine,product:270549,solid:270541,depth:${depth},unit:"mm",exactHistory:true,sha256:sha(edited),nativeDownload:true,rasterChanged:true}));
+`+source.slice(end);
+plugin({name:"ifc-webkit-depth-driver",setup(builder){
+  builder.onLoad({filter:/ifc-system-webkit-runner[.]mjs$/u},()=>({contents:source,loader:"js",resolveDir:dirname(file)}));
+}});
+process.argv.push("quantity");
+await import(pathToFileURL(file).href);

@@ -1,0 +1,16 @@
+{
+  "format": "authored-two-dwellings-source",
+  "filename": "two-dwellings-original-instanced.glb",
+  "mime": "model/gltf-binary",
+  "encoding": "base64",
+  "cases": [
+    {
+      "id": "empty",
+      "sceneId": "empty"
+    },
+    {
+      "id": "changed",
+      "sceneId": "edited-document"
+    }
+  ]
+}

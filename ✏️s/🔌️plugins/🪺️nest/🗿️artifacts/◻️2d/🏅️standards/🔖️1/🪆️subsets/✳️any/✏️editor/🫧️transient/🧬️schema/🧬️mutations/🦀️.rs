@@ -5,6 +5,9 @@ use crate::editor::nest2d::transient::{Nest2dTransient, Nest2dTransientDiff};
 #[path = "✋️set-gesture/🦀️.rs"]
 mod set_gesture;
 pub use set_gesture::SetGesture;
+#[path = "🆕️set-projection/🦀️.rs"]
+mod set_projection;
+pub use set_projection::SetProjection;
 
 /// 🧬️ Every change of `Nest2dTransient`.
 #[derive(Clone, Debug, PartialEq, semio_framework_value::ToValue, semio_framework_value::FromValue, semio_framework_dsl_record_derive::DslEnum, semio_framework_dsl_record_derive::DslReceiving, dsl::Mutations, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree)]
@@ -13,4 +16,6 @@ pub use set_gesture::SetGesture;
 pub enum Nest2dTransientMutation {
     #[dsl(key = "set-gesture")]
     SetGesture(SetGesture),
+    #[dsl(key = "set-projection")]
+    SetProjection(SetProjection),
 }

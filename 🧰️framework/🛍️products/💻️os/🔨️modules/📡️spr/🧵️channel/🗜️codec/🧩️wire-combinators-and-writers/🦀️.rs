@@ -100,8 +100,15 @@ pub(super) async fn read_vec_envelope(bytes: &[u8], pos: &mut usize) -> Result<V
 }
 //#endregion 🔖️Combinators
 
-/// 📤️ Encodes one `AppCommand`: `tag u8 | fields`.
+fn command_field_fits(written: usize, length: usize) -> bool {
+    if u64::try_from(length).is_err() { return false; }
+    let mut remaining = length;
+    let mut prefix = 1usize;
+    while remaining >= 128 { remaining >>= 7; prefix += 1; }
+    written.checked_add(prefix).and_then(|bytes| bytes.checked_add(length)).is_some_and(|bytes| bytes <= COMMAND_MAXIMUM_PAGES * COMMAND_PAGE_MAXIMUM_BYTES)
+}
 
+/// 📤️ Encodes one `AppCommand`: `tag u8 | fields`.
 pub(super) struct CommandPageWriter {
     pub(super) pages: CommandPageSet,
     pub(super) current: [u8; COMMAND_PAGE_MAXIMUM_BYTES],
@@ -157,7 +164,9 @@ impl CommandPageWriter {
     }
 
     pub(in super::super) fn bytes(&mut self,source:&(impl semio_framework_value::ByteReadSource+?Sized))->Result<(),semio_framework_diagnostic::Fault>{
-        self.varint(source.byte_len()as u64)?;let mut at=0;let mut page=[0;256];while at<source.byte_len(){let count=source.read_bytes(at,&mut page);assert!(count>0&&count<=source.byte_len()-at,"original byte source must preserve its declared length");self.write(&page[..count])?;at+=count;}Ok(())
+        let length=source.byte_len();
+        if !command_field_fits(self.bytes,length){return Err(semio_framework_diagnostic::Fault::new(semio_framework_diagnostic::FaultOrigin::Framework,semio_framework_diagnostic::FaultCode::new("plugin.command-page-count"),"command page authority is saturated"))}
+        self.varint(length as u64)?;let mut at=0;let mut page=[0;256];while at<length{let count=source.read_bytes(at,&mut page);assert!(count>0&&count<=length-at,"original byte source must preserve its declared length");self.write(&page[..count])?;at+=count;}Ok(())
     }
 
     pub(in super::super) fn string(&mut self, value: &str) -> Result<(), semio_framework_diagnostic::Fault> {
@@ -235,3 +244,50 @@ pub(super) fn read_media_export_handle(bytes: &[u8], pos: &mut usize) -> Result<
     })
 }
 //#endregion 🔖️Codec
+
+
+#[cfg(test)]
+mod field_preflight_tests {
+    use super::*;
+    use std::sync::atomic::{AtomicUsize, Ordering};
+
+    struct CountingSource { length: usize, reads: AtomicUsize }
+    impl semio_framework_value::ByteReadSource for CountingSource {
+        fn byte_len(&self) -> usize { self.length }
+        fn byte_at(&self, _: usize) -> Option<u8> { self.reads.fetch_add(1, Ordering::Relaxed); Some(0) }
+    }
+
+    #[test]
+    fn command_field_preflight_preserves_neutral_boundaries() {
+        let fixture: serde_json::Value = serde_json::from_str(include_str!("🧪️field-preflight.json")).unwrap();
+        assert_eq!(fixture["maximum"].as_u64().unwrap() as usize, COMMAND_MAXIMUM_PAGES * COMMAND_PAGE_MAXIMUM_BYTES);
+        for row in fixture["cases"].as_array().unwrap() {
+            let written = row["written"].as_u64().unwrap() as usize;
+            let length = row["length"].as_u64().unwrap() as usize;
+            assert_eq!(command_field_fits(written, length), row["fits"].as_bool().unwrap(), "{row}");
+        }
+        assert!(!command_field_fits(usize::MAX, usize::MAX));
+    }
+
+    #[test]
+    fn admitted_command_field_keeps_its_neutral_wire_bytes() {
+        let fixture: serde_json::Value = serde_json::from_str(include_str!("🧪️field-preflight.json")).unwrap();
+        let wire = &fixture["wire"];
+        let bytes = |name: &str| wire[name].as_array().unwrap().iter().map(|value| value.as_u64().unwrap() as u8).collect::<Vec<_>>();
+        let mut writer = CommandPageWriter::try_new().unwrap();
+        writer.write(&bytes("prefix")).unwrap();
+        writer.bytes(&bytes("bytes")).unwrap();
+        let command = writer.finish().unwrap();
+        assert_eq!(command.front_page().unwrap().as_slice(), bytes("encoded").as_slice());
+    }
+
+    #[test]
+    fn impossible_command_field_is_refused_before_any_source_read() {
+        let source = CountingSource { length: COMMAND_MAXIMUM_PAGES * COMMAND_PAGE_MAXIMUM_BYTES, reads: AtomicUsize::new(0) };
+        let mut writer = CommandPageWriter::try_new().unwrap();
+        let fault = writer.bytes(&source).unwrap_err();
+        assert_eq!(fault.code.0, "plugin.command-page-count");
+        assert_eq!(source.reads.load(Ordering::Relaxed), 0);
+        assert_eq!(writer.bytes, 0);
+    }
+}

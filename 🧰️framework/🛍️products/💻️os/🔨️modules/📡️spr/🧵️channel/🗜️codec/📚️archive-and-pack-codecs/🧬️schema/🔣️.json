@@ -1,0 +1,84 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Bounded canonical document archive encoder vector",
+  "description": "The encoder validates the archive extent, then emits canonical version, parent pack, parent head and members in order under caller byte budgets. Dropping it releases its borrow.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "parentPack",
+    "parentSpr",
+    "members",
+    "budgets",
+    "expectedHex"
+  ],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "parentPack": {
+      "type": "array",
+      "items": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 255
+      }
+    },
+    "parentSpr": {
+      "type": "array",
+      "items": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 255
+      }
+    },
+    "members": {
+      "type": "array",
+      "maxItems": 1024,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "ordinal",
+          "labels",
+          "envelope"
+        ],
+        "properties": {
+          "ordinal": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 4294967295
+          },
+          "labels": {
+            "type": "array",
+            "minItems": 10,
+            "maxItems": 10,
+            "items": {
+              "type": "string"
+            }
+          },
+          "envelope": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 255
+            }
+          }
+        }
+      }
+    },
+    "budgets": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "integer",
+        "minimum": 1
+      }
+    },
+    "expectedHex": {
+      "type": "string",
+      "pattern": "^([0-9a-f]{2})+$"
+    }
+  }
+}

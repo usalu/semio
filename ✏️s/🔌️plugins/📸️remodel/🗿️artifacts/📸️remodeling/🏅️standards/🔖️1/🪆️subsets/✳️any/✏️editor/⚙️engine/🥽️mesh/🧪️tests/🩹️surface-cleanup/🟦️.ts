@@ -118,3 +118,27 @@ test("merging the coincident pair drops both slivers and leaves the plain grid",
   for (let face = 0; face < index.count; face += 3) if (new Set([index.getX(face), index.getX(face + 1), index.getX(face + 2)]).size === 3) kept++;
   expect({ triangles: kept, vertices: merged.getAttribute("position").count }).toEqual(plain);
 });
+
+test("the depth of the surface under a rim tells an open sheet from a solid with an unseen side", () => {
+  const depthShare = (cells: number, from: number, to: number, height: number) => {
+    const faces: number[][][] = [];
+    const quad = (a: number[], b: number[], c: number[], d: number[]) => faces.push([a, b, c], [a, c, d]);
+    for (let row = 0; row < cells; row++)
+      for (let column = 0; column < cells; column++)
+        if (!(row >= from && row < to && column >= from && column < to)) quad([column, row, 0], [column + 1, row, 0], [column + 1, row + 1, 0], [column, row + 1, 0]);
+    const corners = [[from, from], [to, from], [to, to], [from, to]];
+    corners.forEach(([x, y], side) => {
+      const [u, v] = corners[(side + 1) % 4];
+      quad([x, y, 0], [u, v, 0], [u, v, height], [x, y, height]);
+    });
+    quad([from, from, height], [to, from, height], [to, to, height], [from, to, height]);
+    let volume = 0;
+    for (const face of faces) {
+      const triangle = new Triangle(...(face.map((point) => new Vector3(...point)) as [Vector3, Vector3, Vector3]));
+      volume += triangle.getMidpoint(new Vector3()).z * triangle.getNormal(new Vector3()).z * triangle.getArea();
+    }
+    return volume / (cells * cells) ** 1.5;
+  };
+  for (const box of fixture.brimmedBoxes) expect(depthShare(box.cells, box.openFrom, box.openTo, box.height) < 0.25).toBe(box.expected.openEdges > 0);
+  expect(depthShare(fixture.openSheet.cells, fixture.openSheet.holeFrom, fixture.openSheet.holeTo, 0)).toBeLessThan(0.25);
+});

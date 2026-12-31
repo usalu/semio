@@ -9,6 +9,12 @@ use semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::sche
 use semio_s_artifact_remodel_remodeling_mutations::standards::v1::subsets::any::schema::mutations::RemodelingMutation;
 use semio_framework_value_derive::{FromValue, ToValue};
 
+/// 🏘️ The explicitly separate original example download.
+pub const ORIGINAL_ASSEMBLY_FORMAT: &str = "authored-two-dwellings-source";
+/// 🏷️ English and German descriptions distinguish the source from document edits.
+pub const ORIGINAL_ASSEMBLY_EN: &str = "Two-dwelling example · original instanced GLB";
+pub const ORIGINAL_ASSEMBLY_DE: &str = "Zweifamilienhaus · Original-GLB mit Instanzen";
+
 #[derive(Clone, Debug, PartialEq, ToValue, FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::RetireOwned)]
 #[dsl(keyword = "export-model")]
 pub struct ExportModel {
@@ -18,6 +24,15 @@ pub struct ExportModel {
 /// 📤️ Downloads the document in the chosen format and says what the file does not hold.
 pub fn handle_viewed(payload: &ExportModel, doc: &ArtifactView<'_, RemodelingSnapshot>, view: Option<&ViewModel>) -> Result<Emit<RemodelingMutation, NoConfigMutation>, Fault> {
     let format = payload.format.trim().to_ascii_lowercase();
+    if format == ORIGINAL_ASSEMBLY_FORMAT {
+        let bytes = semio_s_artifact_remodel_remodeling_examples::examples::components::TWO_DWELLINGS_SOURCE_GLB;
+        return Ok(Emit::effect(Effect::DownloadMediaExport { filename: "two-dwellings-original-instanced.glb".into(), mime_type: "model/gltf-binary".into(), data: base64_codec::base64_standard_encode(bytes), encoding: Some("base64".into()) }));
+    }
+    if format == "glb" && doc.snapshot.component_assembly.is_some() {
+        let bytes = semio_s_artifact_remodel_remodeling_write::standards::v1::subsets::any::io::export::serializers::artifacts::gltf::v2_0::any::export_component_assembly_glb(doc.snapshot)
+            .map_err(|error| exchange_fault(&semio_s_artifact_remodel_remodeling_io::standards::v1::subsets::any::io::exchange::ExchangeError::Codec(error), &format, view))?;
+        return Ok(Emit::effect(Effect::DownloadMediaExport { filename: "remodeling.glb".into(), mime_type: "model/gltf-binary".into(), data: base64_codec::base64_standard_encode(&bytes), encoding: Some("base64".into()) }));
+    }
     let file = export_file(doc.snapshot, &format).map_err(|error| exchange_fault(&error, &format, view))?;
     let labels = view.map(remodeling_labels);
     let notice = labels.filter(|_| !file.omitted.is_empty()).map(|labels| {
@@ -44,3 +59,7 @@ pub fn handle_viewed(payload: &ExportModel, doc: &ArtifactView<'_, RemodelingSna
 pub fn handle(payload: &ExportModel, doc: &ArtifactView<'_, RemodelingSnapshot>, _cfg: &ConfigView<'_, NoConfig>) -> Result<Emit<RemodelingMutation, NoConfigMutation>, Fault> {
     handle_viewed(payload, doc, None)
 }
+
+#[cfg(test)]
+#[path = "🧪️tests/🦀️.rs"]
+mod tests;

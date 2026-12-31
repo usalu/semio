@@ -10,6 +10,7 @@ import { MEDIA_CLIPBOARD_BYTES_ARG, MEDIA_CLIPBOARD_TYPES_ARG, MEDIA_SNIFF_BYTES
 export { MEDIA_CLIPBOARD_BYTES_ARG, MEDIA_CLIPBOARD_TYPES_ARG, type MediaPortV1 };
 /** 🎟️ The paste argument naming the files one native paste event carried. */
 export const SYSTEM_MEDIA_ARG = "systemMedia";
+export const SYSTEM_PASTE_CHOICE_ARG = "systemPasteChoice";
 /** 📍️ The paste argument naming where a dropped file lands, handed on to the import command. */
 export const SYSTEM_MEDIA_PLACE_ARG = "systemMediaPlace";
 
@@ -26,30 +27,39 @@ export function pastedFilesV1(data: Pick<DataTransfer, "items"> | null | undefin
     .flatMap((item) => item.getAsFile() ?? []);
 }
 
-const offeredMedia = new Map<number, readonly File[]>();
+const offeredMedia = new Map<number, Readonly<{files: readonly File[]; text?: string}>>();
 let offeredMediaToken = 0;
 const OFFERED_MEDIA_LIMIT = 4;
 
 /** 🎟️ Holds the files of one paste event under a token, so the paste action stays plain data. */
-export function offerPastedMediaV1(files: readonly File[]): number {
-  offeredMedia.set(++offeredMediaToken, files);
+export function offerPastedMediaV1(files: readonly File[], text?: string): number {
+  offeredMedia.set(++offeredMediaToken, { files, ...(text === undefined ? {} : { text }) });
   for (const token of offeredMedia.keys()) if (offeredMedia.size > OFFERED_MEDIA_LIMIT) offeredMedia.delete(token);
   return offeredMediaToken;
 }
 
-/** 🎫️ Takes the files of one offered paste exactly once. */
-export function takePastedMediaV1(token: unknown): readonly File[] | undefined {
+/** 🎫️ Takes the native contents of one offered paste exactly once. */
+export function takeOfferedSystemPasteV1(token: unknown): Readonly<{files: readonly File[]; text?: string}> | undefined {
   if (typeof token !== "number") return undefined;
-  const files = offeredMedia.get(token);
+  const paste = offeredMedia.get(token);
   offeredMedia.delete(token);
-  return files;
+  return paste;
+}
+
+/** 🗂️ Takes only the files of one offered paste or drop. */
+export function takePastedMediaV1(token: unknown): readonly File[] | undefined {
+  return takeOfferedSystemPasteV1(token)?.files;
 }
 
 /** 📥️ What a captured native paste event carried. A null text marks external HTML that could not be pasted. */
-export type CapturedPasteV1 = Readonly<{ text: string | null | undefined; files: readonly File[]; captured: boolean }>;
+export type CapturedPasteV1 = Readonly<{ text: string | null | undefined; files: readonly File[]; captured: boolean; needsSourceChoice?: true }>;
 
 /** 🧷️ The paste arguments of a captured event: its text, and its files when a port may take them or the person has to be told none does. */
 export function systemPasteArgsV1(ports: readonly MediaPortV1[], pasted: CapturedPasteV1): Record<string, unknown> {
+  if (pasted.needsSourceChoice) return {
+    [SYSTEM_PASTE_CHOICE_ARG]: true,
+    [SYSTEM_MEDIA_ARG]: offerPastedMediaV1(pasted.files, typeof pasted.text === "string" ? pasted.text : undefined),
+  };
   return {
     ...(pasted.text === undefined ? {} : { systemText: pasted.text }),
     ...(pasted.captured && (ports.length > 0 || pasted.files.length > 0) ? { [SYSTEM_MEDIA_ARG]: offerPastedMediaV1(pasted.files) } : {}),

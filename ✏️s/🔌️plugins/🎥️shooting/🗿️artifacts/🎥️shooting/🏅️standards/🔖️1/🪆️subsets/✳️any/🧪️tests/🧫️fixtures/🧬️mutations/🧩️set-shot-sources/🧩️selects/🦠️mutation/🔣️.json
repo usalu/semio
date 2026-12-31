@@ -1,0 +1,14 @@
+{
+  "mutation": "setShotSources",
+  "id": "shot-close",
+  "sources": [
+    {
+      "assetId": "asset-prop",
+      "opacity": 0.375,
+      "role": "cutter"
+    },
+    {
+      "assetId": "asset-hero"
+    }
+  ]
+}

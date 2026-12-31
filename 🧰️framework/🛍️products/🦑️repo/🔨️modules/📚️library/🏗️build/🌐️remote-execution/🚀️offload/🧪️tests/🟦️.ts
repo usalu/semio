@@ -13,7 +13,7 @@ import finalsMode from "./finals-mode.json" with {type:"json"};
 import {OFFLOAD_REASONS_V1,OFFLOAD_POLICY_V1,offloadUnitModeAllowsV1,extractOffloadFlagV1,offloadLinksNativelyV1,offloadModeV1,offloadPinV1,offloadSettingV1,offloadTextV1} from "../📐️policy/🟦️.ts";
 import {offloadRustcCommandV1,offloadPlatformV1,parseRustcIdentityV1} from "../📜️action/🟦️.ts";
 import {placementIdleCountV1,RemoteExecutionLoadTableV1,type PlacementWorkerV1} from "../../🗓️scheduler/⚖️placement/🟦️.ts";
-import type {RemoteExecutionLoadReportV1} from "../../🌡️load/🟦️.ts";
+import {remoteExecutionActionMegabytesV1,type RemoteExecutionLoadReportV1} from "../../🌡️load/🟦️.ts";
 import {remoteExecutionMatchPropertiesV1,remoteExecutionPlatformMatchesV1} from "../../🟦️.ts";
 import {createTestCheckoutV1,externHash,testHostProbeV1,testRustEnvironmentV1} from "./🧰️workspace/🟦️.ts";
 import {spawnSync} from "node:child_process";
@@ -498,12 +498,12 @@ test("a cache endpoint that answered is remembered for a while: a build of many 
 });
 
 const TOOLCHAIN="aaaaaaaaaaaaaaaa",host=process.platform==="darwin"?"macos":process.platform==="win32"?"windows":process.platform,cpu=process.arch==="x64"?"amd64":process.arch;
-const loadReport=(origin:string,toolchain:string,headroom=true,pressure:"normal"|"warn"|"critical"="normal"):RemoteExecutionLoadReportV1=>({version:1,origin,platform:{key:`${host}-${cpu}-${toolchain}`,os:host,arch:cpu,toolchain,target:"aarch64-apple-darwin"},capacity:{cores:8,memoryMegabytes:16384},running:0,queued:0,pressure,freeMegabytes:8000,load:1,headroom,wallMs:1_000_000,worker:{state:"idle",concurrency:4,running:0,sandbox:null,confinement:null,network:null},counters:{unit:{localHit:0,remoteHit:0,miss:0,stored:0},offload:{out:0,refused:0,fellBack:0}}});
-const peer=(extra:Partial<{origin:string;toolchain:string;running:number;draining:boolean;headroom:boolean;pressure:"normal"|"warn"|"critical";os:string;format:boolean;refusedUntilMs:number;silent:boolean}>={})=>({origin:"peer",toolchain:TOOLCHAIN,running:0,draining:false,headroom:true,pressure:"normal" as const,os:host,format:true,refusedUntilMs:0,silent:false,...extra});
+const loadReport=(origin:string,toolchain:string,headroom=true,pressure:"normal"|"warn"|"critical"="normal",freeMegabytes=4*remoteExecutionActionMegabytesV1()):RemoteExecutionLoadReportV1=>({version:1,origin,platform:{key:`${host}-${cpu}-${toolchain}`,os:host,arch:cpu,toolchain,target:"aarch64-apple-darwin"},capacity:{cores:8,memoryMegabytes:16384},running:0,queued:0,pressure,freeMegabytes,load:1,headroom,wallMs:1_000_000,worker:{state:"idle",concurrency:4,running:0,sandbox:null,confinement:null,network:null},counters:{unit:{localHit:0,remoteHit:0,miss:0,stored:0},offload:{out:0,refused:0,fellBack:0}}});
+const peer=(extra:Partial<{origin:string;toolchain:string;running:number;draining:boolean;headroom:boolean;pressure:"normal"|"warn"|"critical";os:string;format:boolean;refusedUntilMs:number;silent:boolean;freeMegabytes:number}>={})=>({origin:"peer",freeMegabytes:4*remoteExecutionActionMegabytesV1(),toolchain:TOOLCHAIN,running:0,draining:false,headroom:true,pressure:"normal" as const,os:host,format:true,refusedUntilMs:0,silent:false,...extra});
 const schedulerOf=(rows:readonly ReturnType<typeof peer>[])=>({fetch:(async(url:string)=>{
  const table=new RemoteExecutionLoadTableV1(60_000,()=>1_000_000),origin=new URL(url).searchParams.get("origin")!;
  table.accept(loadReport(origin,TOOLCHAIN));
- const workers:PlacementWorkerV1[]=rows.map((row,index)=>{if(!row.silent)table.accept(loadReport(row.origin,row.toolchain,row.headroom,row.pressure));return{id:`w${index}`,name:`n${index}`,origin:row.origin,properties:[{name:"Arch",value:cpu},{name:"OSFamily",value:row.os},{name:"semio-toolchain",value:row.toolchain},{name:"semio-target",value:"aarch64-apple-darwin"},...row.format?[{name:OFFLOAD_POLICY_V1.property.format,value:OFFLOAD_POLICY_V1.property.formatValue}]:[]],concurrency:4,running:row.running,waiting:true,draining:row.draining,refusedUntilMs:row.refusedUntilMs};});
+ const workers:PlacementWorkerV1[]=rows.map((row,index)=>{if(!row.silent)table.accept(loadReport(row.origin,row.toolchain,row.headroom,row.pressure,row.freeMegabytes));return{id:`w${index}`,name:`n${index}`,origin:row.origin,properties:[{name:"Arch",value:cpu},{name:"OSFamily",value:row.os},{name:"semio-toolchain",value:row.toolchain},{name:"semio-target",value:"aarch64-apple-darwin"},...row.format?[{name:OFFLOAD_POLICY_V1.property.format,value:OFFLOAD_POLICY_V1.property.formatValue}]:[]],concurrency:4,running:row.running,waiting:true,draining:row.draining,refusedUntilMs:row.refusedUntilMs};});
  const property=OFFLOAD_POLICY_V1.property;
  return new Response(JSON.stringify(placementIdleCountV1({id:"probe",platform:[{name:property.format,value:property.formatValue}],tried:new Set<string>(),requester:origin},workers,table,1_000_000)));
 }) as unknown as typeof fetch});
@@ -514,6 +514,7 @@ test("the fleet fanout ceiling is available with offload enabled, a published sc
  expect(await offloadFanOutJobsV1(scheduler,busy),"the ceiling is capped by the free slots of the fleet (four idle ones)").toBe(spread);
  expect(await offloadFanOutJobsV1(scheduler,{...quiet,fleet:tableOf([peer()])}),"fleet-first: a calm machine spreads its jobs over the idle slots too").toBe(spread);
  expect(await offloadFanOutJobsV1(scheduler,{...quiet,fleet:tableOf([peer({running:3})])}),"one idle slot left caps the ceiling at one").toBe(1);
+ expect(await offloadFanOutJobsV1(scheduler,{...quiet,fleet:tableOf([peer({freeMegabytes:3*remoteExecutionActionMegabytesV1()+1})])}),"free memory for three units caps the ceiling at three although four slots are idle").toBe(Math.min(3,spread));
  expect(await offloadFanOutJobsV1({...scheduler,[first.environment]:first.off},{...quiet,fleet:tableOf([peer()])}),"with the rule off a calm machine queues normally").toBeUndefined();
  expect(await offloadFanOutJobsV1({...scheduler,[first.receivedEnvironment]:first.received},{...quiet,fleet:tableOf([peer()])}),"a machine that only received its work does not spread it again").toBeUndefined();
  expect(await offloadFanOutJobsV1({...scheduler,[first.environment]:first.off},busy),"with the rule off a busy machine keeps the old ceiling").toBe(Math.min(OFFLOAD_POLICY_V1.limits.fanOutJobs,availableParallelism()));

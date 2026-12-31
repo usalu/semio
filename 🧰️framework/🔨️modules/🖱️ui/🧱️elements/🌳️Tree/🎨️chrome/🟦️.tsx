@@ -50,7 +50,7 @@ export const treeItemSecondaryTextClassName = "text-2xs leading-none text-muted-
 
 /** 🏷️ The ONE read-only value text of a tree row, shared by the label-plus-description row and the data-view string control: it contributes its full width to the row, truncates only at the row's cap, never shrinks before its label, and carries its full text as a tooltip. */
 export const TreeValueText: React.FC<{ children: React.ReactNode; id?: string; secondary?: boolean }> = ({ children, id, secondary = false }) => (
-  <span id={id} data-slot={secondary ? "tree-description" : "tree-value-text"} title={typeof children === "string" || typeof children === "number" ? String(children) : undefined} className={cn(secondary && treeItemSecondaryTextClassName, "min-w-0 max-w-[60%] shrink-0 truncate")}>
+  <span id={id} data-slot={secondary ? "tree-description" : "tree-value-text"} title={typeof children === "string" || typeof children === "number" ? String(children) : undefined} className={cn(secondary && treeItemSecondaryTextClassName, "min-w-0 max-w-[60%] truncate", secondary ? "shrink-[999]" : "shrink-0")}>
     {children}
   </span>
 );

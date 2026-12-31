@@ -1,0 +1,7 @@
+# Inspector thumbnail URI handling
+
+The inspector now accepts percent-encoded inline image data and mixed-case scheme, media type and Base64 markers. MIME parameters are preserved on input and canonical thumbnail MIME types use their standard spelling. Buffer-view thumbnails use the same validated image read as scene assembly, including its meshopt path. Large JPEG and WebP previews can defer to the owning scene without copying their full inline payload. The percent decoder recognizes a large image from its first 12 decoded bytes when the encoded extent alone proves it exceeds the inline budget.
+
+The neutral `scene-thumbnail.json` includes a real one-pixel PNG and three URI headers. Node’s data URL parser recovered the original encoded bytes for every input and Sharp independently read the expected RGBA pixel in run `20261230T171904895Z-51088-rm0sgw`. Rust tests cover these inputs plus case-insensitive large formats and deferred percent payloads. The touched Rust files passed syntax parsing. The advisory WASI checks for the editor and viewer remained under their source limits.
+
+The packed smoke opens a glTF with all three representations, waits for its own mesh, opens each image in the inspector and checks its decoded pixel. The input-only preflight passed. The smoke and native thumbnail law still need the fresh release and native build respectively. Optional texture decode substitution and native World3d scene-image delivery remain distinct work.

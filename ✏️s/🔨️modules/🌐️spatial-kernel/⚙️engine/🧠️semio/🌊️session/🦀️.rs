@@ -37,6 +37,13 @@ pub use box_session::{BoxSessionSource,BoxSessionTopology};
 #[path="🏗️box-publication/🦀️.rs"]
 mod box_publication;
 pub use box_publication::BoxSessionPublication;
+#[path="🔀️exact-difference/🦀️.rs"]
+mod exact_difference;
+pub use exact_difference::{ExactSolidJob, ExactSolidJobStep};
+#[path="🖼️exact-preview/🦀️.rs"]
+mod exact_preview;
+pub use exact_preview::{ExactPreview,ExactPreviewFloatBuffer,ExactPreviewIndexBuffer,ExactPreviewStep};
+pub use semio_framework_3d_brep_representation::contract::BoreFaceRole;
 #[path="♻️retention/🦀️.rs"]
 mod retained_membership;
 use retained_membership::SessionRetention;

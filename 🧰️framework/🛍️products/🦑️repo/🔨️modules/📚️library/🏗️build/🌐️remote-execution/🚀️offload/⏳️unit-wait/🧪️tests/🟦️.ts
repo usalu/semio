@@ -8,8 +8,8 @@ import type {RemoteExecutionContentV1} from "../../../🗄️content/🟦️.ts"
 import {offloadCountersDirectoryV1} from "../../📊️counters/🟦️.ts";
 import {createTestCheckoutV1,testRustEnvironmentV1} from "../../🧪️tests/🧰️workspace/🟦️.ts";
 import {detectWorkerRustcV1,offloadRustcUnitV1,type OffloadPortsV1} from "../../🟦️.ts";
-import {foldUnitWaitsV1,publishUnitWaitsV1,recordUnitWaitV1,type UnitWaitRecordV1} from "../📒️record/🟦️.ts";
-import {announceUnitWaitV1,openWorkerHasRoomV1,unitWaitForWorkerMillisecondsV1,unitWaitLineV1,UNIT_WAIT_FOR_WORKER_V1,type UnitWaitClockV1} from "../🟦️.ts";
+import {countSmallUnitKeptV1,countSmallUnitWaitV1,foldUnitWaitsV1,publishUnitWaitsV1,readSmallUnitWaitsV1,recordUnitWaitV1,type UnitWaitRecordV1} from "../📒️record/🟦️.ts";
+import {announceUnitWaitV1,openWorkerHasRoomV1,unitWaitForWorkerMillisecondsV1,unitTooSmallToSendV1,unitWaitLineV1,UNIT_WAIT_FOR_WORKER_V1,type UnitWaitClockV1} from "../🟦️.ts";
 import vectors from "./🔣️.json" with {type:"json"};
 
 const DAY=86400000,NOON=Date.UTC(2026,11,30,12),scratch=(label:string):string=>realpathSync(mkdtempSync(join(process.env.SEMIO_TEST_ARTIFACT_DIR??tmpdir(),`unit-wait-${label}-`)));
@@ -58,6 +58,16 @@ test("a day ends at its size, old days go, and the folded days are published who
   const today=join(waits,"2026-12-30.jsonl");writeFileSync(today,readFileSync(today,"utf8").repeat(1).padEnd(UNIT_WAIT_FOR_WORKER_V1.record.maximumBytes-10,"\n"));for(let index=0;index<5;index++)recordUnitWaitV1(root,row(NOON));expect(statSync(today).size).toBeLessThanOrEqual(UNIT_WAIT_FOR_WORKER_V1.record.maximumBytes);
   expect(publishUnitWaitsV1({workspace:root,store,origin:"w1"})).toBe(false);mkdirSync(join(store,"v1","origins","w1"),{recursive:true});expect(publishUnitWaitsV1({workspace:root,store,origin:"w1",now:()=>NOON})).toBe(true);
   const published=JSON.parse(readFileSync(join(store,"v1","origins","w1","unit-waits.json"),"utf8"));expect(published.days.length).toBe(8);expect(published.days.at(-1)).toMatchObject({day:"2026-12-30",full:true,home:{count:1,buckets:[0,1,0,0,0]}});expect(readdirSync(join(store,"v1","origins","w1"))).toEqual(["unit-waits.json"]);
+ }finally{rmSync(root,{recursive:true,force:true});}
+});
+
+test("only a unit with a record below the bound is too small to send, and its wait at home is counted by bucket for the kept days",()=>{
+ const bound=UNIT_WAIT_FOR_WORKER_V1.small.belowMilliseconds,root=scratch("small"),store=join(root,"store"),count=(homeMs:number|undefined,slotMs:number,ranMs:number,runMs:number|undefined,atMs=NOON):void=>countSmallUnitWaitV1(root,{atMs,homeMs,slotMs,ranMs,runMs});try{
+  expect([undefined,Number.NaN,-1,0,bound-1,bound].map(unitTooSmallToSendV1)).toEqual([false,false,false,true,true,false]);
+  count(900,0,1000,900);count(900,400,1000,900);count(900,0,8000,900);count(900,500000,1000,900);count(undefined,9000,1000,900);count(bound,9000,1000,900);count(900,9000,1000,undefined);
+  const counts=readSmallUnitWaitsV1(root,"2026-12-30")!;expect(counts.length).toBe(UNIT_WAIT_FOR_WORKER_V1.small.bucketSeconds.length+1);expect(counts.reduce((sum,value)=>sum+value,0)).toBe(4);expect([counts[0],counts[1],counts[5],counts.at(-1)]).toEqual([1,1,1,1]);
+  for(let day=1;day<12;day++)count(900,0,1000,900,NOON+day*DAY);for(let unit=0;unit<3;unit++)countSmallUnitKeptV1(root,NOON+11*DAY);expect(readdirSync(join(offloadCountersDirectoryV1(root),"waits","small")).length).toBe(UNIT_WAIT_FOR_WORKER_V1.record.days);
+  mkdirSync(join(store,"v1","origins","w1"),{recursive:true});expect(publishUnitWaitsV1({workspace:root,store,origin:"w1"})).toBe(true);const published=JSON.parse(readFileSync(join(store,"v1","origins","w1","unit-waits.json"),"utf8"));expect(published.days.length).toBe(8);expect(published.days.at(-1).small[0]).toBe(1);expect(published.days.map((day:{kept:number})=>day.kept)).toEqual([0,0,0,0,0,0,0,3]);expect(published.smallBucketSeconds).toEqual(UNIT_WAIT_FOR_WORKER_V1.small.bucketSeconds);
  }finally{rmSync(root,{recursive:true,force:true});}
 });
 

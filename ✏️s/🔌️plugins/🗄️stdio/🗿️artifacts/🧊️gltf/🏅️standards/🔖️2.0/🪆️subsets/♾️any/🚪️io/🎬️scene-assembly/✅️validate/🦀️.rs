@@ -10,7 +10,8 @@ use crate::standards::v2_0::subsets::any::schema::snapshot_root::GltfSnapshot;
 use std::collections::HashMap;
 
 /// 🧩️ Extensions whose meaning the assembly honours.
-pub const SUPPORTED_EXTENSIONS: [&str; 20] = [
+pub const SUPPORTED_EXTENSIONS: [&str; 21] = [
+    super::gpu_instancing::EXTENSION,
     "EXT_meshopt_compression",
     "EXT_texture_webp",
     "KHR_draco_mesh_compression",

@@ -1,5 +1,9 @@
+import {readdirSync,readFileSync} from "node:fs";
+import {join} from "node:path";
+import {bindCatalogV1,textV1,type TextValuesV1} from "../../../📦️packages/🟦️typescript/🏗️build/🗣️language/📖️catalog/🟦️.ts";
+import outOfReachTexts from "./📖️texts/🔣️.json" with {type:"json"};
 import {observedTreeTotalsV1} from "../📏️decision/👁️observation/🟦️.ts";
-import {chargedHostMegabytesV1,hostFloorMegabytesV1,hostGrowthOfV1,hostGrowthParentV1,type HostCapacityPolicyV1,type HostDecisionV1,type HostGrantV1,type HostRequestV1,type HostSampleV1,type HostWaiterV1} from "../📏️decision/🟦️.ts";
+import {chargedHostMegabytesV1,hostFloorMegabytesV1,hostGrowthOfV1,hostGrowthParentV1,HostCapacityRefusedV1,type HostCapacityPolicyV1,type HostDecisionV1,type HostGrantV1,type HostRequestV1,type HostSampleV1,type HostWaiterV1} from "../📏️decision/🟦️.ts";
 
 /** ⛓️ What one resolution of a hold-and-wait looks at: the live grants, the queue, what the decision of this very round said about every request, the memory that is spare right now (the headroom of the evaluation) and the clock. */
 export type HostHoldAndWaitFactsV1=Readonly<{ledger:readonly HostGrantV1[];waiters:readonly HostWaiterV1[];decisions:readonly Pick<HostDecisionV1,"id"|"verdict">[];spareMegabytes:number;nowMs:number}>;
@@ -66,6 +70,44 @@ export function hostLeastMegabytesV1(policy:HostCapacityPolicyV1,request:Pick<Ho
 /** 🚧️ Starts, keeps or ends the timer of an unreachable request: the moment since which its least need exceeded everything the host could give out, `undefined` once it fits again, so memory that other applications give back for a moment restarts the count. */
 export function hostUnreachableSinceV1(previous:number|undefined,facts:Readonly<{leastMegabytes:number;possibleMegabytes:number;nowMs:number}>):number|undefined{
  return facts.leastMegabytes>facts.possibleMegabytes?previous??facts.nowMs:undefined;
+}
+
+/** 🧭️ What one waiting process has seen of a request that no release of ours can satisfy: since when without a break, when it looked last, and the most the host could have given in that time. */
+export type HostOutOfReachV1=Readonly<{sinceMs:number;seenMs:number;mostMegabytes:number}>;
+
+/** 🧭️ Follows a waiting request over its readings: `undefined` as soon as what can really come free (the figure the head of the line is judged by, `reachableMegabytes` of the decision) carries its least need. A break of more than `gapMilliseconds` between two readings starts anew, because nobody saw what could have come free meanwhile. A pure function.
+ * @see ../🧪️tests/🧭️out-of-reach/🟦️.ts */
+export function hostOutOfReachV1(previous:HostOutOfReachV1|undefined,facts:Readonly<{atMs:number;leastMegabytes:number;reachableMegabytes:number;gapMilliseconds:number}>):HostOutOfReachV1|undefined{
+ if(facts.leastMegabytes<=facts.reachableMegabytes)return undefined;
+ const held=previous!==undefined&&facts.atMs-previous.seenMs<=facts.gapMilliseconds?previous:undefined;
+ return Object.freeze({sinceMs:held?.sinceMs??facts.atMs,seenMs:facts.atMs,mostMegabytes:Math.max(held?.mostMegabytes??0,facts.reachableMegabytes)});
+}
+
+/** 🛰️ The other machine whose published line (`<store>/v1/origins/<origin>/waiters.json`, at most five minutes old) shows the most room that carries `needMegabytes` and fewest waiting calls first: `undefined` without a store or such a machine. The store is named by `SEMIO_FLEET_STORE_ROOT`, else by `.cache/f/machine.json` of the checkout of `SEMIO_WORKSPACE_ROOT`; only local files of the replica are read.
+ * @see ../🧪️tests/🧭️out-of-reach/🟦️.ts */
+export function hostRoomElsewhereV1(environment:Readonly<Record<string,string|undefined>>,needMegabytes:number,nowMs:number):Readonly<{machine:string;room:number}>|undefined{
+ const json=(path:string):Record<string,unknown>|undefined=>{try{return JSON.parse(readFileSync(path,"utf8")) as Record<string,unknown>;}catch{return undefined;}};
+ const workspace=environment.SEMIO_WORKSPACE_ROOT,store=environment.SEMIO_FLEET_STORE_ROOT||(workspace?json(join(workspace,".cache","f","machine.json"))?.storeRoot:undefined);
+ if(typeof store!=="string"||store==="")return undefined;
+ const origins=join(store,"v1","origins");let names:string[];
+ try{names=readdirSync(origins);}catch{return undefined;}
+ const found=names.flatMap(machine=>{const row=json(join(origins,machine,"waiters.json")),room=row?.grantableMegabytes,count=row?.count,at=row?.atMs;return typeof room==="number"&&typeof count==="number"&&typeof at==="number"&&nowMs-at<=300000&&room>=needMegabytes?[{machine,room,count}]:[];}).sort((left,right)=>left.count-right.count||right.room-left.room||(left.machine<right.machine?-1:1))[0];
+ return found===undefined?undefined:Object.freeze({machine:found.machine,room:found.room});
+}
+
+const OUT_OF_REACH_TEXTS_V1=bindCatalogV1("host-capacity-out-of-reach",outOfReachTexts).catalog;
+
+/** 🚫️ The refusal of a call that was out of reach for the whole window, with the words of `./📖️texts/🔣️.json`: the machine with the room is named when `values` carries `machine` and `room`. Its kind is `memoryUnreachable`, as for every need the machine cannot give.
+ * @see ./📖️texts/🔣️.json */
+export function hostOutOfReachRefusalV1(language:"en"|"de",values:TextValuesV1):HostCapacityRefusedV1{
+ const text=(spoken:"en"|"de"):string=>textV1(OUT_OF_REACH_TEXTS_V1,values.machine===undefined?"refused":"refused-elsewhere",spoken,values);
+ return new HostCapacityRefusedV1("memoryUnreachable",text(language),Object.freeze({en:text("en"),de:text("de")}),Object.freeze({...values}));
+}
+
+/** 🛟️ Whether a waiting call is never ended as out of reach: it asks to stand aside (`quiet`), shrinks by itself (`elastic`), is needed by another run (`prerequisite`), grows a grant it holds (`upgrade`), serves (`interactive-service`), takes part in another grant (`holder`) or is the growth of a unit.
+ * @see ../🧪️tests/🧭️out-of-reach/🟦️.ts */
+export function hostOutOfReachExemptV1(request:Pick<HostRequestV1,"operation"|"quiet"|"elastic"|"prerequisite"|"holder"|"label">,upgrade:boolean):boolean{
+ return upgrade||request.quiet===true||request.elastic===true||request.prerequisite===true||request.operation==="interactive-service"||request.holder!==undefined||hostGrowthParentV1(request.label)!==undefined;
 }
 
 /** 🚫️ Whether an unreachable request is refused now: its need exceeded everything the host could give out for `wait.unreachableMilliseconds`, so waiting cannot help and the stage that asked fails with an actionable message instead of queueing for ever. A policy without the field never refuses.

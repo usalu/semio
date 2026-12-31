@@ -21,6 +21,7 @@ export class DocumentPackCache {
 
   /** 💾️ Keeps exactly these bytes as the document's current pair. */
   remember(pack: Uint8Array, spr: Uint8Array): void {
+    if (this.lifecycle.closed) return;
     this.pack = pack;
     this.spr = spr;
   }
@@ -43,7 +44,7 @@ export class DocumentPackCache {
   /** 🔎️ Scans every frame one sent command's outcome carried for `AppFrame::Document` and refreshes
    * the pair — the "every `AppFrame::Document` reply" half of the cache-population contract. */
   capture(frames: readonly AppFrameValue[]): void {
-    if (this.lifecycle.disposed || frames.some(frame => "Error" in frame)) return;
+    if (this.lifecycle.closed || frames.some(frame => "Error" in frame)) return;
     for (const frame of frames) {
       if ("Document" in frame) {
         this.pack = new Uint8Array(frame.Document.pack);

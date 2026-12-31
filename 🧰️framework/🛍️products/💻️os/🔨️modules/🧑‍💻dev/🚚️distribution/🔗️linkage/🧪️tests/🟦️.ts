@@ -44,14 +44,14 @@ test("the selected adapter must exist and another selection follows its own adap
   expect(other.modules).toBe(3);
 });
 
-test("authored CommonJS has the default export Node and esbuild expose", async () => {
+test("authored CommonJS exposes default and named exports as Vite and esbuild do", async () => {
   const { entry, message } = fixture.commonjs;
   const linked = await linkDistributionEntry({ workspace: root, entry, rendererRoot: root, renderer: "react" });
   expect(linked.problems).toEqual([]);
   expect(linked.modules).toBe(2);
   const compiled = await build({ absWorkingDir: root, entryPoints: [entry], platform: "node", bundle: true, write: false, format: "esm" });
   const result = await import(`data:text/javascript;base64,${Buffer.from(compiled.outputFiles[0]!.contents).toString("base64")}`);
-  expect(result.message).toBe(message);
+  expect(result.result).toEqual([message, message]);
 });
 
 test("the browser linkage preflight reports a missing module inside its worker", async () => {

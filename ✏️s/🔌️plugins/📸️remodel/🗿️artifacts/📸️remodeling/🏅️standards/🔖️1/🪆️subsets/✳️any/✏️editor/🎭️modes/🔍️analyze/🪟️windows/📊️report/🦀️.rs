@@ -4,7 +4,7 @@
 use crate::editor::remodeling::modes::analyze::windows::report::config::RemodelingReportWindowConfig;
 use crate::editor::remodeling::transient::RemodelingTransient;
 use semio_s_artifact_remodel_remodeling_editor_kit::editor::remodeling::motion_paths::is_metric;
-use semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::RemodelingSnapshot;
+use semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::{QcReportSnapshot, RemodelingSnapshot, TrackClass};
 use semio_plugin::BuiltNode;
 use semio_ui_locale::LocalizedLabel;
 use semio_plugin::SurfaceKind;
@@ -74,13 +74,37 @@ fn optional_number(value: Option<f32>) -> Value {
     value.map_or(Value::Null, |number| Value::from(f64::from(number)))
 }
 
+/// 🧮️ `value` rounded to `digits` decimals with the language's decimal mark.
+fn rounded(value: f64, digits: usize, labels: &RemodelingLabels) -> String {
+    format!("{value:.digits$}").replace('.', labels.decimal_mark.as_str())
+}
+
+/// ✅️ The quality rows, each a plain name and a rounded value with its unit; without a report, what will appear and how
+/// to get it.
+fn quality_rows(qc: Option<&QcReportSnapshot>, labels: &RemodelingLabels) -> Vec<(String, String)> {
+    let named = |name: &str, value: String| (name.to_string(), value);
+    let Some(qc) = qc else { return vec![named(labels.qc_none.as_str(), labels.report_quality_empty.as_str().to_string())] };
+    let mut rows = vec![
+        named(labels.report_reprojection.as_str(), format!("{} px", rounded(f64::from(qc.reprojection_rms_px), 2, labels))),
+        named(labels.report_placed.as_str(), format!("{} %", rounded(f64::from(qc.registered_frame_ratio) * 100.0, 0, labels))),
+        named(labels.report_track_length.as_str(), rounded(f64::from(qc.mean_track_length), 1, labels)),
+    ];
+    rows.extend(qc.gcp_checkpoint_rmse.map(|rmse| named(labels.report_gcp_error.as_str(), format!("{} m", rounded(f64::from(rmse), 3, labels)))));
+    if let Some(watertight) = &qc.watertight {
+        rows.push(named(labels.qc_watertight.as_str(), labels.qc_truth(watertight.is_watertight).to_string()));
+        rows.extend(watertight.filled_area_share.map(|share| named(labels.qc_filled_area.as_str(), format!("{} %", (share * 100.0).floor()))));
+    }
+    rows.extend(qc.warnings.iter().filter_map(|code| labels.qc_warning(code)).map(|warning| named(labels.report_warning.as_str(), warning.to_string())));
+    rows
+}
+
 /// 📊️ The `(columns_json, rows_json)` pair for one dataset name; any unknown name falls back to the
 /// frame list, which marks the frame the time cursor is on. Speeds are metres per second only for a metric
 /// reconstruction.
 fn report_table_json(scene: &RemodelingSnapshot, table: &str, cursor: &RemodelingTransient, labels: &RemodelingLabels) -> (String, String) {
     let (columns, rows): (Vec<Value>, Vec<Value>) = match table {
         "cameras" => (
-            vec![column("id", "Id"), column("model", "Model"), column("fx", "fx"), column("fy", "fy"), column("rms", "RMS (px)")],
+            vec![column("id", "Id"), column("model", labels.model.as_str()), column("fx", "fx"), column("fy", "fy"), column("rms", "RMS (px)")],
             scene
                 .calibration
                 .cameras
@@ -91,18 +115,18 @@ fn report_table_json(scene: &RemodelingSnapshot, table: &str, cursor: &Remodelin
                 .collect(),
         ),
         "tracks" => (
-            vec![column("id", "Id"), column("length", "Length"), column("class", "Class"), column("speed", &format!("{} ({})", labels.mean_speed.as_str(), if is_metric(scene) { labels.speed_metres } else { labels.speed_units }.as_str()))],
+            vec![column("id", "Id"), column("length", labels.column_length.as_str()), column("class", labels.column_class.as_str()), column("speed", &format!("{} ({})", labels.mean_speed.as_str(), if is_metric(scene) { labels.speed_metres } else { labels.speed_units }.as_str()))],
             scene
                 .results
                 .tracks
                 .iter()
                 .map(|track| {
-                    row([("id", Value::from(track.id.as_str())), ("length", Value::from(u64::from(track.length))), ("class", Value::from(format!("{:?}", track.class))), ("speed", Value::from(f64::from(track.mean_speed)))])
+                    row([("id", Value::from(track.id.as_str())), ("length", Value::from(u64::from(track.length))), ("class", Value::from(match track.class { TrackClass::Moving => labels.track_moving.as_str(), TrackClass::Static => labels.track_static.as_str() })), ("speed", Value::from(f64::from(track.mean_speed)))])
                 })
                 .collect(),
         ),
         "gcps" => (
-            vec![column("id", "Id"), column("name", "Name"), column("x", "X"), column("y", "Y"), column("z", "Z"), column("observations", "Observations")],
+            vec![column("id", "Id"), column("name", "Name"), column("x", "X"), column("y", "Y"), column("z", "Z"), column("observations", labels.column_observations.as_str())],
             scene
                 .gcps
                 .iter()
@@ -119,16 +143,11 @@ fn report_table_json(scene: &RemodelingSnapshot, table: &str, cursor: &Remodelin
                 .collect(),
         ),
         "qcStages" => (
-            vec![column("check", "Check"), column("value", "Value")],
-            scene.results.qc.as_ref().map_or_else(Vec::new, |qc| {
-                let mut rows = vec![row([("check", Value::from("reprojectionRmsPx")), ("value", Value::from(qc.reprojection_rms_px))]), row([("check", Value::from("registeredFrameRatio")), ("value", Value::from(f64::from(qc.registered_frame_ratio)))])];
-                rows.extend(qc.watertight.as_ref().and_then(|watertight| watertight.filled_area_share).map(|share| row([("check", Value::from("filledAreaShare")), ("value", Value::from(f64::from(share)))])));
-                rows.extend(qc.warnings.iter().map(|code| row([("check", Value::from("warning")), ("value", Value::from(labels.qc_warning(code)))])));
-                rows
-            }),
+            vec![column("check", labels.report_check.as_str()), column("value", labels.report_value.as_str())],
+            quality_rows(scene.results.qc.as_ref(), labels).into_iter().map(|(check, value)| row([("check", Value::from(check)), ("value", Value::from(value))])).collect(),
         ),
         _ => (
-            vec![column("streamId", "Stream"), column("index", "Index"), column("timestampMs", "Timestamp (ms)"), column("assetId", "Asset"), column("current", labels.current_frame.as_str())],
+            vec![column("streamId", labels.frame_stream.as_str()), column("index", labels.column_index.as_str()), column("timestampMs", labels.column_timestamp.as_str()), column("assetId", labels.column_asset.as_str()), column("current", labels.current_frame.as_str())],
             scene
                 .streams
                 .iter()

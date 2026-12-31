@@ -15,7 +15,7 @@
   ],
   "properties": {
     "version": {
-      "const": 2
+      "const": 3
     },
     "host": {
       "const": "cad.semio-tech.com"
@@ -32,6 +32,7 @@
         "save",
         "offline",
         "camera",
+      "camera-stability",
         "workspace",
         "preview",
         "responsive",

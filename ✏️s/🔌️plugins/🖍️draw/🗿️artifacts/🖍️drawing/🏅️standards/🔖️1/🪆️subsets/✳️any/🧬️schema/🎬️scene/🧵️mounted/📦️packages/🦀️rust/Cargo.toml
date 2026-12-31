@@ -28,6 +28,7 @@ semio-os-kernel = { workspace = true }
 semio-plugin = { workspace = true }
 semio-s-artifact-draw-drawing-model = { workspace = true }
 semio-s-artifact-draw-drawing-scene = { workspace = true }
+semio-s-artifact-draw-drawing-scene-canvas-output = { workspace = true }
 semio-s-artifact-draw-drawing-scene-paint = { workspace = true }
 
 [dev-dependencies]
@@ -44,3 +45,7 @@ semio-s-artifact-draw-drawing-mutations = { workspace = true, features = ["testk
 semio-s-artifact-draw-drawing-scene = { workspace = true, features = ["testkit"] }
 semio-s-artifact-draw-drawing-scene-paint = { workspace = true, features = ["testkit"] }
 semio-s-artifact-draw-drawing-structure = { workspace = true, features = ["testkit"] }
+
+[[test]]
+name = "mounted_contract"
+path = "../../🧪️tests/🔬️integration/🦀️.rs"

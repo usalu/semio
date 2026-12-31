@@ -40,8 +40,13 @@ impl BackboneWorkerHost {
     #[wasm_bindgen(js_name = handleRequestBytes)]
     pub async fn handle_request_bytes(&mut self, bytes: &[u8]) -> Result<(), JsValue> {
         let _ = self.pool.pump(0);
-        let request = backbone_worker_wire::decode_request(bytes).map_err(|error| JsValue::from_str(&error))?;
+        let request = backbone_worker_wire::decode_request(bytes).await.map_err(|error| JsValue::from_str(&error))?;
+        if let Some(response) = backbone_worker_wire::folder_capture_unavailable_v1(&request) {
+            post_worker_message_bytes(&backbone_worker_wire::encode_response(&response)).await;
+            return Ok(());
+        }
         match request {
+            BackboneWorkerRequest::FolderCapturePrepare { .. } | BackboneWorkerRequest::FolderCaptureCancel { .. } | BackboneWorkerRequest::FolderCaptureSubmit { .. } => unreachable!("capture refusal handled above"),
             BackboneWorkerRequest::Open { document_id, client_instance_id, schema, bindings, watch_external, actor, actor_identity_grant } => {
                 let Some(client_instance_id) = client_instance_id else { return Ok(()) };
                 if self.documents.get(&document_id).is_some_and(|entry| entry.client_instance_id == client_instance_id) {

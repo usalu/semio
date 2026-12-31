@@ -38,3 +38,24 @@ test("the native codec schemas admit the shared room replay fixture", () => {
   assert.equal(snapshot({ ...state, revision: Number.MAX_SAFE_INTEGER + 1 }), false);
   assert.equal(mutation({ expected_revision: 0, change: fixture.steps[0].command.change }), false);
 });
+
+
+test("validates the artifact's named schema documents against real scene, journal and analysis values", async () => {
+  const declaration = readFileSync(resolve(facets, "..", "🗿️room-artifact.rs"), "utf8");
+  const descriptors = new Map(
+    Array.from(declaration.matchAll(/SchemaExport \{ id: "([^"]+)", leaves: facet\("", "", ([A-Z_]+)\) \}/g),
+      ([, id, constant]) => [id, constant])
+  );
+  assert.deepEqual([...descriptors.keys()], ["scene", "journal", "analysis"]);
+  const { simulate } = await import(pathToFileURL(resolve(app, "engine.mjs")).href);
+  const values = { scene: fixture.initialScene, journal: fixture.steps[0].command, analysis: simulate(fixture.initialScene) };
+  for (const [id, constant] of descriptors) {
+    const include = declaration.split("\n").find(line => line.startsWith("const " + constant + ":"));
+    const [, relative] = include.match(/include_str!\("([^"]+)"\)/);
+    const schema = read(resolve(facets, "..", relative));
+    const valid = ajv.compile(schema);
+    assert.ok(valid(values[id]), JSON.stringify(valid.errors));
+    assert.equal(valid({invalid:true}), false, id);
+  }
+  assert.match(declaration, /\.schema_documents\(ScopeSchemaExports \{ scope: KIND, exports: ROOM_CONTRACTS \}\)/);
+});

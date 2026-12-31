@@ -1,0 +1,94 @@
+{
+  "version": 1,
+  "refusals": [
+    {"id": "turned on the spot", "reason": "noCameraRegistered", "facts": {"accepted": 30, "featured": 30, "medianKeypoints": 500, "pairsTried": 200, "verifiedPairs": 120, "linked": 30, "groups": 1, "largestGroup": 30, "stillPairs": 100}, "refusal": "SameSpot"},
+    {"id": "unrelated pictures", "reason": "noCameraRegistered", "facts": {"accepted": 30, "featured": 30, "medianKeypoints": 500, "pairsTried": 200, "verifiedPairs": 2, "linked": 4, "groups": 2, "largestGroup": 2}, "refusal": "NoSharedDetail"},
+    {"id": "blank wall", "reason": "noCameraRegistered", "facts": {"accepted": 30, "featured": 30, "medianKeypoints": 20, "pairsTried": 200, "verifiedPairs": 0, "linked": 0, "groups": 0, "largestGroup": 0, "bare": 30}, "refusal": "NoTexture"},
+    {"id": "all blurred", "reason": "tooFewFrames", "facts": {"accepted": 1, "blurred": 29}, "refusal": "Blurred { sharp: 1, pictures: 30 }"},
+    {"id": "one picture", "reason": "tooFewFrames", "facts": {"accepted": 1}, "refusal": "TooFewPictures { usable: 1 }"},
+    {"id": "no surface", "reason": "resultWithoutMesh", "facts": {"accepted": 30, "featured": 30, "medianKeypoints": 500, "pairsTried": 200, "verifiedPairs": 120, "linked": 30, "groups": 1, "largestGroup": 30, "placed": 30}, "refusal": "NoSurface"},
+    {"id": "memory", "reason": "memoryCeiling", "facts": {"accepted": 30, "featured": 30, "medianKeypoints": 500, "pairsTried": 200, "verifiedPairs": 120, "linked": 30, "groups": 1, "largestGroup": 30}, "refusal": "Internal"},
+    {"id": "stopped pipeline", "reason": "pipelineFailed", "facts": {"accepted": 30, "featured": 30, "medianKeypoints": 500, "pairsTried": 200, "verifiedPairs": 120, "linked": 30, "groups": 1, "largestGroup": 30, "placed": 30}, "refusal": "Internal"},
+    {"id": "a stopped run without a reason", "reason": null, "facts": null, "refusal": "Internal"},
+    {"id": "inconsistent fixed centres", "reason": "fixedPosesUnsupported", "facts": {"accepted": 24, "placed": 24}, "refusal": "FixedCameraConstraints"},
+    {"id": "ambiguous frame coordinate", "reason": "duplicateFrameIndices", "facts": null, "refusal": null},
+    {"id": "unpublishable output", "reason": "outputTooLarge", "facts": null, "refusal": null},
+    {"id": "unusable picture", "reason": "frameUnusable", "facts": {"accepted": 30, "featured": 30, "medianKeypoints": 500, "pairsTried": 200, "verifiedPairs": 120, "linked": 30, "groups": 1, "largestGroup": 30}, "refusal": null}
+  ],
+  "cases": [
+    {
+      "id": "all-placed",
+      "state": "complete",
+      "ending": [
+        24,
+        24
+      ],
+      "en": "Reconstruction finished. The model is ready to review.",
+      "de": "Rekonstruktion abgeschlossen. Das Modell kann geprüft werden."
+    },
+    {
+      "id": "some-placed",
+      "state": "complete",
+      "ending": [
+        18,
+        24
+      ],
+      "en": "Reconstruction finished: 18 of 24 photos could be placed.",
+      "de": "Rekonstruktion abgeschlossen: 18 von 24 Fotos konnten platziert werden."
+    },
+    {
+      "id": "failed-partly",
+      "state": "faulted",
+      "ending": [
+        0,
+        24
+      ],
+      "en": "Reconstruction failed: 0 of 24 photos could be placed. The run panel shows why.",
+      "de": "Rekonstruktion fehlgeschlagen: 0 von 24 Fotos konnten platziert werden. Der Grund steht bei den Angaben zum Lauf."
+    },
+    {
+      "id": "failed-placed",
+      "state": "faulted",
+      "ending": [
+        24,
+        24
+      ],
+      "en": "Reconstruction failed. The run panel shows why.",
+      "de": "Rekonstruktion fehlgeschlagen. Der Grund steht bei den Angaben zum Lauf."
+    },
+    {
+      "id": "failed-unreported",
+      "state": "faulted",
+      "ending": null,
+      "en": "Reconstruction failed. The run panel shows why.",
+      "de": "Rekonstruktion fehlgeschlagen. Der Grund steht bei den Angaben zum Lauf."
+    },
+    {
+      "id": "revalidated",
+      "state": "complete",
+      "ending": null,
+      "en": null,
+      "de": null
+    },
+    {
+      "id": "running",
+      "state": "running",
+      "ending": [
+        3,
+        24
+      ],
+      "en": null,
+      "de": null
+    },
+    {
+      "id": "cancelled",
+      "state": "aborted",
+      "ending": [
+        3,
+        24
+      ],
+      "en": null,
+      "de": null
+    }
+  ]
+}

@@ -1,3 +1,5 @@
 # SBRP version 1
 
 A carrier contains `53 42 52 50 01`, one unit byte (1 metre, 2 millimetre), one frame byte (1 Y-up, 2 Z-up), a little-endian unsigned 16-bit UTF-8 claim byte length and a little-endian unsigned 32-bit Pack byte length, followed by the claim and exact native Semio BRep Pack. The claim is not authenticated. It must contain a non-whitespace character, at most 256 Unicode scalar values and at most 1024 bytes. The Pack is nonempty and at most 4,194,304 bytes. No trailing bytes are permitted. An inline receiver may impose a smaller Pack limit.
+
+A header decoder reports `pack-limit` with the declared byte count and the active Pack limit only after the fixed header, unit, frame, nonempty declared lengths and exact carrier extent have passed. A bad or truncated header, empty length or inconsistent extent is a format refusal even when its declared Pack length exceeds the limit. The limit classification validates the header and extent; it makes no claim that the source ID or Pack contents are valid.

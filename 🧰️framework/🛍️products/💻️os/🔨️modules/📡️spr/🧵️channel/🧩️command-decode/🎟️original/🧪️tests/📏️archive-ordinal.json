@@ -1,0 +1,39 @@
+{
+  "tags": [
+    32,
+    43,
+    52
+  ],
+  "sequence": 1,
+  "cases": [
+    {
+      "ordinal": 0,
+      "varint": [
+        0
+      ],
+      "accepted": true
+    },
+    {
+      "ordinal": 4294967295,
+      "varint": [
+        255,
+        255,
+        255,
+        255,
+        15
+      ],
+      "accepted": true
+    },
+    {
+      "ordinal": 4294967296,
+      "varint": [
+        128,
+        128,
+        128,
+        128,
+        16
+      ],
+      "accepted": false
+    }
+  ]
+}

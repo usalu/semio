@@ -27,3 +27,7 @@ pub use semio_s_artifact_stdio_csv_snapshot::{STDIO_CSV_DOCUMENT_SCHEMA};
 #[path = "🪞️mirror/🦀️.rs"]
 mod mirror;
 pub use mirror::*;
+
+#[cfg(test)]
+#[path = "🧪️tests/🦀️.rs"]
+mod txt_carrier_tests;

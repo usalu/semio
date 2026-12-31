@@ -1218,7 +1218,7 @@ export async function startAdmissionBrokerV1(options: Readonly<{ physicalBytes: 
             overheadGrowthTried = true;
             const allowance = parentAllowance, need = predictedBytes + nonCompiler(), extra = Math.ceil(need / 1048576) - Math.floor(allowance / 1048576);
             let host: GrowthHostV1 | undefined; try { host = options.growth.local(); } catch {}
-            const room = host === undefined ? undefined : host.availableMegabytes - host.floorMegabytes - host.interactiveReserveMegabytes;
+            const room = host?.availableMegabytes === undefined ? undefined : host.availableMegabytes - host.floorMegabytes - host.interactiveReserveMegabytes;
             const skip = !strictNativeLinkV1(request) && !strictWasmLinkV1(request) && (room === undefined || room < extra) && skipOverheadGrowthV1(overheadTimeout, now(), allowance, extra, growthPolicy.retryWaitMilliseconds);
             if (!skip) {
               const outcome = await growParent(request.crate === buildScriptCrateV1 ? key : request.crate, need, gone.signal, () => verdict(socket, false), growthPolicy.overheadWaitMilliseconds);

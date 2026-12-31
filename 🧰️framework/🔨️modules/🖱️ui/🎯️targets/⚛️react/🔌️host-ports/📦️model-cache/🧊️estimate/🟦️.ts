@@ -39,8 +39,8 @@ export async function estimateModelBytes(roots: readonly THREE.Object3D[], limit
     yield;
     if (bytes > ceiling) return;
     for (const key in value.attributes) { attribute(value.attributes[key]); yield; if (bytes > ceiling) return; }
-    for (const key in value.morphAttributes) {
-      for (const entry of value.morphAttributes[key] ?? []) { attribute(entry); yield; if (bytes > ceiling) return; }
+    for (const entries of Object.values(value.morphAttributes)) {
+      for (const entry of entries ?? []) { attribute(entry); yield; if (bytes > ceiling) return; }
     }
   }
   function* image(value: unknown, dimensions: boolean): Generator<void> {

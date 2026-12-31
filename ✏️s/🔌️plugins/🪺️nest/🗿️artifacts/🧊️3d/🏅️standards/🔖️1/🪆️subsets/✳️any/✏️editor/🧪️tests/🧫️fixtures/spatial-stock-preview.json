@@ -1,0 +1,50 @@
+{
+  "parts": {
+    "stock": 1,
+    "spare": 1
+  },
+  "targets": {
+    "bin": 1
+  },
+  "preview": [
+    {
+      "part": "stock",
+      "copy": 0,
+      "target": "bin",
+      "targetCopy": 0
+    },
+    {
+      "part": "stock",
+      "copy": 1,
+      "target": "bin",
+      "targetCopy": 0
+    },
+    {
+      "part": "spare",
+      "copy": 0,
+      "target": "bin",
+      "targetCopy": 1
+    },
+    {
+      "part": "removed",
+      "copy": 0,
+      "target": "bin",
+      "targetCopy": 0
+    },
+    {
+      "part": "spare",
+      "copy": 0,
+      "target": "removed",
+      "targetCopy": 0
+    }
+  ],
+  "measured": [
+    "copy:stock#0",
+    "copy:stock#1",
+    "copy:spare#0",
+    "copy:removed#0"
+  ],
+  "visible": [
+    "copy:stock#0"
+  ]
+}

@@ -1,0 +1,66 @@
+{
+ "boot": "sh /Users/u/Library/Application Support/semio/fleet/entry/boot.sh run",
+ "commands": {
+  "replica": "/Users/u/Library/Application Support/semio/fleet/entry/native/repo replica run --handover --worktree /work/semio",
+  "agent": "/Users/u/Library/Caches/semio/runtimes/bun/9098/bun /work/semio/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🟦️.ts agent",
+  "graph": "bun /work/semio/.cache/f/sidecars/ab12/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🟦️.ts graph",
+  "pool": "bun /work/semio/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🟦️.ts pool",
+  "ready": "C:\\Users\\Jo Doe\\AppData\\Local\\semio\\bun\\bun.exe \"C:\\semio\\🧰️framework\\🛍️products\\🦑️repo\\🔨️modules\\📚️library\\🏗️build\\🌐️remote-execution\\🛰️sidecar\\🟦️.ts\" ready",
+  "health": "bun /work/semio/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🟦️.ts health",
+  "power": "bun /work/semio/🧰️framework/🛍️products/🦑️repo/🔨️modules/🔋️power/🛰️sidecar.ts sidecar",
+  "hosts": "bun /work/semio/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚢️fleet-status/🖥️hosts/🛰️sidecar/🟦️.ts sidecar",
+  "mesh": "bun /work/semio/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🚑️healer/🟨️.mjs sidecar",
+  "compiler": "rustc --crate-name syn",
+  "git": "git cat-file --batch",
+  "shell": "/bin/zsh -c bun x/🌐️remote-execution/🛰️sidecar/🟦️.ts pool",
+  "test": "bun test ./x/🌐️remote-execution/🛰️sidecar/🟦️.ts"
+ },
+ "cases": [
+  {
+   "name": "every role, its own process and launcher apart from its children",
+   "rows": [[10, 1, 4000, 100, "boot"], [11, 10, 2700000, 2000000, "replica"], [12, 11, 35000, 0, "agent"], [13, 12, 232000, 100, "agent"], [14, 13, 210000, 0, "graph"], [15, 13, 110000, 0, "pool"], [16, 13, 147000, 0, "ready"], [17, 11, 34000, 0, "health"], [18, 11, 48000, 0, "power"], [19, 11, 57000, 0, "hosts"], [20, 11, 79000, 0, "mesh"], [21, 11, 90000, 0, "git"]],
+   "subjects": []
+  },
+  {
+   "name": "a child without a booking is counted below its role",
+   "rows": [[11, 1, 2700000, 0, "replica"], [13, 11, 232000, 0, "agent"], [30, 13, 500000, 0, "compiler"], [31, 30, 100000, 0, "compiler"]],
+   "subjects": []
+  },
+  {
+   "name": "a child with a booking of its own is left out with everything below it",
+   "rows": [[11, 1, 2700000, 0, "replica"], [13, 11, 232000, 0, "agent"], [30, 13, 500000, 0, "compiler"], [31, 30, 100000, 0, "compiler"], [32, 13, 70000, 0, "git"]],
+   "subjects": [30]
+  },
+  {
+   "name": "a role that holds a booking has no row",
+   "rows": [[11, 1, 2700000, 0, "replica"], [15, 11, 110000, 0, "pool"], [30, 15, 500000, 0, "compiler"]],
+   "subjects": [15]
+  },
+  {
+   "name": "a process that is gone has no row and its orphan stands alone",
+   "rows": [[11, 1, 2700000, 0, "replica"], [30, 999, 500000, 0, "compiler"]],
+   "subjects": []
+  },
+  {
+   "name": "a failed measurement reads resident and an unmeasured process has no row",
+   "rows": [[11, 1, 2700000, 0, "replica"], [13, 11, 232000, null, "agent"], [14, 13, 0, 0, "graph"], [15, 13, 110000, 0, "pool"], [30, 15, 500000, 0, "compiler"], [31, 15, 500000, null, "compiler"]],
+   "subjects": []
+  },
+  {
+   "name": "a platform without a footprint says resident",
+   "rows": [[11, 1, 2700000, null, "replica"], [13, 11, 232000, null, "agent"], [30, 13, 500000, null, "compiler"]],
+   "subjects": []
+  },
+  {
+   "name": "a command that only names a role script is no role",
+   "rows": [[10, 1, 4000, 0, "boot"], [40, 10, 300000, 0, "shell"], [41, 10, 200000, 0, "test"]],
+   "subjects": []
+  },
+  {
+   "name": "role rows never push another consumer out of the named ones",
+   "rows": [[11, 1, 2700000, 0, "replica"], [13, 11, 232000, 0, "agent"], [50, 1, 9000, 0, "compiler"], [51, 1, 8000, 0, "git"]],
+   "subjects": [],
+   "count": 2
+  }
+ ]
+}

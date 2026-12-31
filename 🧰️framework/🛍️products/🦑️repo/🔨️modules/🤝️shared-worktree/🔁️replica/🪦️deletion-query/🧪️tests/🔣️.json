@@ -1,0 +1,1 @@
+{"cases":[{"id":"no-replica","recorded":false,"disabled":true,"expected":"no-replica"},{"id":"disabled","recorded":true,"disabled":true,"expected":"unreachable"},{"id":"available","recorded":true,"disabled":false,"expected":"answered"}]}

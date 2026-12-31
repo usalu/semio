@@ -1,0 +1,431 @@
+{
+  "cases": [
+    {
+      "name": "a grab opens a hold before the first movement",
+      "live": true,
+      "cumulative": true,
+      "transformMode": "move",
+      "targets": {
+        "mode": "object",
+        "ids": [
+          "target"
+        ]
+      },
+      "steps": [
+        {
+          "event": {
+            "kind": "start",
+            "handle": "moveX",
+            "pose": {
+              "position": [
+                0,
+                0,
+                0
+              ],
+              "quaternion": [
+                0,
+                0,
+                0,
+                1
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            }
+          },
+          "dispatch": {
+            "action": "translateSelection",
+            "args": {
+              "mode": "object",
+              "ids": [
+                "target"
+              ],
+              "dx": 0,
+              "dy": 0,
+              "dz": 0,
+              "phase": "stream"
+            }
+          }
+        },
+        {
+          "event": {
+            "kind": "settled"
+          },
+          "dispatch": null
+        },
+        {
+          "event": {
+            "kind": "drag",
+            "handle": "moveX",
+            "pose": {
+              "position": [
+                0.25,
+                0,
+                0
+              ],
+              "quaternion": [
+                0,
+                0,
+                0,
+                1
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            }
+          },
+          "dispatch": {
+            "action": "translateSelection",
+            "args": {
+              "mode": "object",
+              "ids": [
+                "target"
+              ],
+              "dx": 0.25,
+              "dy": 0,
+              "dz": 0,
+              "phase": "stream"
+            }
+          }
+        },
+        {
+          "event": {
+            "kind": "drag",
+            "handle": "moveX",
+            "pose": {
+              "position": [
+                0.5,
+                0,
+                0
+              ],
+              "quaternion": [
+                0,
+                0,
+                0,
+                1
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            }
+          },
+          "dispatch": null
+        },
+        {
+          "event": {
+            "kind": "drag",
+            "handle": "moveX",
+            "pose": {
+              "position": [
+                0.75,
+                0,
+                0
+              ],
+              "quaternion": [
+                0,
+                0,
+                0,
+                1
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            }
+          },
+          "dispatch": null
+        },
+        {
+          "event": {
+            "kind": "settled"
+          },
+          "dispatch": {
+            "action": "translateSelection",
+            "args": {
+              "mode": "object",
+              "ids": [
+                "target"
+              ],
+              "dx": 0.75,
+              "dy": 0,
+              "dz": 0,
+              "phase": "stream"
+            }
+          }
+        },
+        {
+          "event": {
+            "kind": "settled"
+          },
+          "dispatch": null
+        },
+        {
+          "event": {
+            "kind": "release",
+            "handle": "moveX",
+            "before": {
+              "position": [
+                0,
+                0,
+                0
+              ],
+              "quaternion": [
+                0,
+                0,
+                0,
+                1
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            },
+            "after": {
+              "position": [
+                1,
+                0,
+                0
+              ],
+              "quaternion": [
+                0,
+                0,
+                0,
+                1
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            }
+          },
+          "dispatch": {
+            "action": "translateSelection",
+            "args": {
+              "mode": "object",
+              "ids": [
+                "target"
+              ],
+              "dx": 1,
+              "dy": 0,
+              "dz": 0,
+              "phase": "commit"
+            }
+          }
+        }
+      ],
+      "guest": {
+        "edits": 1,
+        "offset": [
+          1,
+          0,
+          0
+        ]
+      },
+      "grab": true
+    },
+    {
+      "name": "a cancelled grab retracts its hold",
+      "live": true,
+      "cumulative": true,
+      "transformMode": "move",
+      "targets": {
+        "mode": "object",
+        "ids": [
+          "target"
+        ]
+      },
+      "steps": [
+        {
+          "event": {
+            "kind": "start",
+            "handle": "moveX",
+            "pose": {
+              "position": [
+                0,
+                0,
+                0
+              ],
+              "quaternion": [
+                0,
+                0,
+                0,
+                1
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            }
+          },
+          "dispatch": {
+            "action": "translateSelection",
+            "args": {
+              "mode": "object",
+              "ids": [
+                "target"
+              ],
+              "dx": 0,
+              "dy": 0,
+              "dz": 0,
+              "phase": "stream"
+            }
+          }
+        },
+        {
+          "event": {
+            "kind": "cancel",
+            "reason": "captureLost"
+          },
+          "dispatch": {
+            "action": "translateSelection",
+            "args": {
+              "mode": "object",
+              "ids": [
+                "target"
+              ],
+              "dx": 0,
+              "dy": 0,
+              "dz": 0,
+              "phase": "abort",
+              "reason": "captureLost"
+            }
+          }
+        }
+      ],
+      "guest": {
+        "edits": 1,
+        "offset": [
+          1,
+          0,
+          0
+        ]
+      },
+      "grab": true
+    },
+    {
+      "name": "a stationary grab releases with an identity commit",
+      "live": true,
+      "cumulative": true,
+      "transformMode": "move",
+      "targets": {
+        "mode": "object",
+        "ids": [
+          "target"
+        ]
+      },
+      "steps": [
+        {
+          "event": {
+            "kind": "start",
+            "handle": "moveX",
+            "pose": {
+              "position": [
+                0,
+                0,
+                0
+              ],
+              "quaternion": [
+                0,
+                0,
+                0,
+                1
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            }
+          },
+          "dispatch": {
+            "action": "translateSelection",
+            "args": {
+              "mode": "object",
+              "ids": [
+                "target"
+              ],
+              "dx": 0,
+              "dy": 0,
+              "dz": 0,
+              "phase": "stream"
+            }
+          }
+        },
+        {
+          "event": {
+            "kind": "release",
+            "handle": "moveX",
+            "before": {
+              "position": [
+                0,
+                0,
+                0
+              ],
+              "quaternion": [
+                0,
+                0,
+                0,
+                1
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            },
+            "after": {
+              "position": [
+                0,
+                0,
+                0
+              ],
+              "quaternion": [
+                0,
+                0,
+                0,
+                1
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            }
+          },
+          "dispatch": {
+            "action": "translateSelection",
+            "args": {
+              "mode": "object",
+              "ids": [
+                "target"
+              ],
+              "dx": 0,
+              "dy": 0,
+              "dz": 0,
+              "phase": "commit"
+            }
+          }
+        }
+      ],
+      "guest": {
+        "edits": 1,
+        "offset": [
+          1,
+          0,
+          0
+        ]
+      },
+      "grab": true
+    }
+  ]
+}

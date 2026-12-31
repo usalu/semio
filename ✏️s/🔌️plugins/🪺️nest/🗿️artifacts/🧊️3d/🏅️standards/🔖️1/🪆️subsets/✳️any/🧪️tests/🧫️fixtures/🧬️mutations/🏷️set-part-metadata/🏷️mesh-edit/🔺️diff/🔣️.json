@@ -1,0 +1,59 @@
+{
+  "rules": null,
+  "parts": {
+    "removed": [],
+    "inserted": [],
+    "moved": [],
+    "modified": [
+      {
+        "id": "b",
+        "patch": {
+          "metadata": {
+            "priority": 0,
+            "value": 0.0,
+            "mass": 0.5,
+            "centreOfMass": [
+              2.5,
+              2.5,
+              2.5
+            ],
+            "orientation": {
+              "List": {
+                "quaternions": [
+                  [
+                    0.0,
+                    0.0,
+                    0.0,
+                    1.0
+                  ]
+                ]
+              }
+            },
+            "stackable": false,
+            "fragile": true,
+            "clearance": 1.5,
+            "material": "PETG"
+          }
+        }
+      }
+    ]
+  },
+  "containers": {
+    "removed": [],
+    "inserted": [],
+    "moved": [],
+    "modified": []
+  },
+  "placements": {
+    "removed": [],
+    "inserted": [],
+    "moved": [],
+    "modified": []
+  },
+  "waitingReservations": {
+    "removed": [],
+    "inserted": [],
+    "moved": [],
+    "modified": []
+  }
+}

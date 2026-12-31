@@ -1,0 +1,2517 @@
+{
+ "50": {
+  "s1-a": {
+   "kind": "capsule",
+   "bone": "s1-a",
+   "material": "lilac-bark",
+   "p0": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "p1": [
+    1.6378,
+    0.0,
+    0.22
+   ],
+   "r0": 0.0425,
+   "r1": 0.03
+  },
+  "s1-b": {
+   "kind": "capsule",
+   "bone": "s1-b",
+   "material": "lilac-bark",
+   "p0": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "p1": [
+    1.2663,
+    0.0,
+    0.28
+   ],
+   "r0": 0.03,
+   "r1": 0.0175
+  },
+  "s2-a": {
+   "kind": "capsule",
+   "bone": "s2-a",
+   "material": "lilac-bark",
+   "p0": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "p1": [
+    1.5959,
+    0.0,
+    0.46
+   ],
+   "r0": 0.04,
+   "r1": 0.0275
+  },
+  "s2-b": {
+   "kind": "capsule",
+   "bone": "s2-b",
+   "material": "lilac-bark",
+   "p0": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "p1": [
+    1.1748,
+    0.0,
+    0.47
+   ],
+   "r0": 0.0275,
+   "r1": 0.016
+  },
+  "s3-a": {
+   "kind": "capsule",
+   "bone": "s3-a",
+   "material": "lilac-bark",
+   "p0": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "p1": [
+    1.6932,
+    0.0,
+    -0.32
+   ],
+   "r0": 0.04,
+   "r1": 0.0275
+  },
+  "s3-b": {
+   "kind": "capsule",
+   "bone": "s3-b",
+   "material": "lilac-bark",
+   "p0": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "p1": [
+    1.254,
+    0.0,
+    -0.58
+   ],
+   "r0": 0.0275,
+   "r1": 0.016
+  },
+  "s4-a": {
+   "kind": "capsule",
+   "bone": "s4-a",
+   "material": "lilac-bark",
+   "p0": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "p1": [
+    1.6595,
+    0.0,
+    -0.34
+   ],
+   "r0": 0.0375,
+   "r1": 0.026
+  },
+  "s4-b": {
+   "kind": "capsule",
+   "bone": "s4-b",
+   "material": "lilac-bark",
+   "p0": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "p1": [
+    1.1259,
+    0.0,
+    -0.26
+   ],
+   "r0": 0.026,
+   "r1": 0.015
+  },
+  "s5-a": {
+   "kind": "capsule",
+   "bone": "s5-a",
+   "material": "lilac-bark",
+   "p0": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "p1": [
+    1.8507,
+    0.0,
+    0.03
+   ],
+   "r0": 0.0525,
+   "r1": 0.0375
+  },
+  "s5-b": {
+   "kind": "capsule",
+   "bone": "s5-b",
+   "material": "lilac-bark",
+   "p0": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "p1": [
+    1.201,
+    0.0,
+    0.03
+   ],
+   "r0": 0.0375,
+   "r1": 0.0225
+  },
+  "s6-a": {
+   "kind": "capsule",
+   "bone": "s6-a",
+   "material": "lilac-bark",
+   "p0": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "p1": [
+    1.6456,
+    0.0,
+    0.22
+   ],
+   "r0": 0.035,
+   "r1": 0.025
+  },
+  "s6-b": {
+   "kind": "capsule",
+   "bone": "s6-b",
+   "material": "lilac-bark",
+   "p0": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "p1": [
+    1.0155,
+    0.0,
+    0.06
+   ],
+   "r0": 0.025,
+   "r1": 0.015
+  },
+  "s7-a": {
+   "kind": "capsule",
+   "bone": "s7-a",
+   "material": "lilac-bark",
+   "p0": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "p1": [
+    1.6322,
+    0.0,
+    -0.25
+   ],
+   "r0": 0.035,
+   "r1": 0.025
+  },
+  "s7-b": {
+   "kind": "capsule",
+   "bone": "s7-b",
+   "material": "lilac-bark",
+   "p0": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "p1": [
+    1.0198,
+    0.0,
+    -0.06
+   ],
+   "r0": 0.025,
+   "r1": 0.015
+  },
+  "pan-s1-1": {
+   "kind": "capsule",
+   "bone": "f-s1-top",
+   "material": "lilac-flower",
+   "p0": [
+    0.4209,
+    0.6641,
+    0.0274
+   ],
+   "p1": [
+    0.4698,
+    0.8579,
+    0.0218
+   ],
+   "r0": 0.05,
+   "r1": 0.012
+  },
+  "pan-s1-2": {
+   "kind": "capsule",
+   "bone": "f-s1-top",
+   "material": "lilac-flower",
+   "p0": [
+    0.4505,
+    0.531,
+    0.3402
+   ],
+   "p1": [
+    0.5085,
+    0.7163,
+    0.3879
+   ],
+   "r0": 0.05,
+   "r1": 0.012
+  },
+  "pan-s1-3": {
+   "kind": "capsule",
+   "bone": "f-s1-top",
+   "material": "lilac-flower",
+   "p0": [
+    0.147,
+    0.7079,
+    0.2953
+   ],
+   "p1": [
+    0.1537,
+    0.9045,
+    0.3313
+   ],
+   "r0": 0.05,
+   "r1": 0.012
+  },
+  "pan-s1-sat": {
+   "kind": "capsule",
+   "bone": "f-s1-top",
+   "material": "lilac-flower",
+   "p0": [
+    0.4979,
+    0.7064,
+    0.3023
+   ],
+   "p1": [
+    0.5328,
+    0.8817,
+    0.3237
+   ],
+   "r0": 0.045,
+   "r1": 0.011
+  },
+  "pan-s1-mid": {
+   "kind": "capsule",
+   "bone": "f-s1-mid",
+   "material": "lilac-flower",
+   "p0": [
+    0.7125,
+    0.0994,
+    0.4279
+   ],
+   "p1": [
+    0.7799,
+    0.2611,
+    0.4692
+   ],
+   "r0": 0.045,
+   "r1": 0.011
+  },
+  "pan-s2-1": {
+   "kind": "capsule",
+   "bone": "f-s2-top",
+   "material": "lilac-flower",
+   "p0": [
+    0.0486,
+    -0.6574,
+    0.419
+   ],
+   "p1": [
+    0.0455,
+    -0.8513,
+    0.4681
+   ],
+   "r0": 0.05,
+   "r1": 0.012
+  },
+  "pan-s2-2": {
+   "kind": "capsule",
+   "bone": "f-s2-top",
+   "material": "lilac-flower",
+   "p0": [
+    0.3624,
+    -0.5268,
+    0.4318
+   ],
+   "p1": [
+    0.4131,
+    -0.7121,
+    0.4873
+   ],
+   "r0": 0.05,
+   "r1": 0.012
+  },
+  "pan-s2-3": {
+   "kind": "capsule",
+   "bone": "f-s2-top",
+   "material": "lilac-flower",
+   "p0": [
+    0.3024,
+    -0.7005,
+    0.1311
+   ],
+   "p1": [
+    0.3387,
+    -0.8971,
+    0.136
+   ],
+   "r0": 0.05,
+   "r1": 0.012
+  },
+  "pan-s2-sat": {
+   "kind": "capsule",
+   "bone": "f-s2-top",
+   "material": "lilac-flower",
+   "p0": [
+    0.3302,
+    -0.7064,
+    0.4775
+   ],
+   "p1": [
+    0.3533,
+    -0.8817,
+    0.5113
+   ],
+   "r0": 0.045,
+   "r1": 0.011
+  },
+  "pan-s2-mid": {
+   "kind": "capsule",
+   "bone": "f-s2-mid",
+   "material": "lilac-flower",
+   "p0": [
+    0.4725,
+    -0.0994,
+    0.6758
+   ],
+   "p1": [
+    0.5172,
+    -0.2611,
+    0.741
+   ],
+   "r0": 0.045,
+   "r1": 0.011
+  },
+  "pan-s3-1": {
+   "kind": "capsule",
+   "bone": "f-s3-top",
+   "material": "lilac-flower",
+   "p0": [
+    0.4082,
+    -0.6707,
+    -0.1227
+   ],
+   "p1": [
+    0.4571,
+    -0.8645,
+    -0.1287
+   ],
+   "r0": 0.05,
+   "r1": 0.012
+  },
+  "pan-s3-2": {
+   "kind": "capsule",
+   "bone": "f-s3-top",
+   "material": "lilac-flower",
+   "p0": [
+    0.3607,
+    -0.5352,
+    -0.4334
+   ],
+   "p1": [
+    0.4059,
+    -0.7205,
+    -0.4934
+   ],
+   "r0": 0.05,
+   "r1": 0.012
+  },
+  "pan-s3-3": {
+   "kind": "capsule",
+   "bone": "f-s3-top",
+   "material": "lilac-flower",
+   "p0": [
+    0.0719,
+    -0.7153,
+    -0.3211
+   ],
+   "p1": [
+    0.0699,
+    -0.912,
+    -0.3577
+   ],
+   "r0": 0.05,
+   "r1": 0.012
+  },
+  "pan-s3-sat": {
+   "kind": "capsule",
+   "bone": "f-s3-top",
+   "material": "lilac-flower",
+   "p0": [
+    0.4128,
+    -0.7064,
+    -0.4094
+   ],
+   "p1": [
+    0.4418,
+    -0.8817,
+    -0.4384
+   ],
+   "r0": 0.045,
+   "r1": 0.011
+  },
+  "pan-s3-mid": {
+   "kind": "capsule",
+   "bone": "f-s3-mid",
+   "material": "lilac-flower",
+   "p0": [
+    0.5907,
+    -0.0994,
+    -0.5794
+   ],
+   "p1": [
+    0.6466,
+    -0.2611,
+    -0.6353
+   ],
+   "r0": 0.045,
+   "r1": 0.011
+  },
+  "pan-s4-1": {
+   "kind": "capsule",
+   "bone": "f-s4-top",
+   "material": "lilac-flower",
+   "p0": [
+    0.1227,
+    0.6508,
+    -0.3928
+   ],
+   "p1": [
+    0.1287,
+    0.8447,
+    -0.4417
+   ],
+   "r0": 0.05,
+   "r1": 0.012
+  },
+  "pan-s4-2": {
+   "kind": "capsule",
+   "bone": "f-s4-top",
+   "material": "lilac-flower",
+   "p0": [
+    0.4334,
+    0.5226,
+    -0.3475
+   ],
+   "p1": [
+    0.4934,
+    0.7079,
+    -0.3927
+   ],
+   "r0": 0.05,
+   "r1": 0.012
+  },
+  "pan-s4-3": {
+   "kind": "capsule",
+   "bone": "f-s4-top",
+   "material": "lilac-flower",
+   "p0": [
+    0.3211,
+    0.6931,
+    -0.0725
+   ],
+   "p1": [
+    0.3577,
+    0.8897,
+    -0.0706
+   ],
+   "r0": 0.05,
+   "r1": 0.012
+  },
+  "pan-s4-sat": {
+   "kind": "capsule",
+   "bone": "f-s4-top",
+   "material": "lilac-flower",
+   "p0": [
+    0.4128,
+    0.7064,
+    -0.4094
+   ],
+   "p1": [
+    0.4418,
+    0.8817,
+    -0.4384
+   ],
+   "r0": 0.045,
+   "r1": 0.011
+  },
+  "pan-s4-mid": {
+   "kind": "capsule",
+   "bone": "f-s4-mid",
+   "material": "lilac-flower",
+   "p0": [
+    0.5907,
+    0.0994,
+    -0.5794
+   ],
+   "p1": [
+    0.6466,
+    0.2611,
+    -0.6353
+   ],
+   "r0": 0.045,
+   "r1": 0.011
+  },
+  "pan-s6-1": {
+   "kind": "capsule",
+   "bone": "f-s6-top",
+   "material": "lilac-flower",
+   "p0": [
+    0.3934,
+    0.6442,
+    -0.0758
+   ],
+   "p1": [
+    0.439,
+    0.8381,
+    -0.0943
+   ],
+   "r0": 0.05,
+   "r1": 0.012
+  },
+  "pan-s6-2": {
+   "kind": "capsule",
+   "bone": "f-s6-top",
+   "material": "lilac-flower",
+   "p0": [
+    0.501,
+    0.5184,
+    0.1983
+   ],
+   "p1": [
+    0.5697,
+    0.7037,
+    0.2288
+   ],
+   "r0": 0.05,
+   "r1": 0.012
+  },
+  "pan-s6-3": {
+   "kind": "capsule",
+   "bone": "f-s6-top",
+   "material": "lilac-flower",
+   "p0": [
+    0.2158,
+    0.6857,
+    0.2314
+   ],
+   "p1": [
+    0.2319,
+    0.8823,
+    0.2643
+   ],
+   "r0": 0.05,
+   "r1": 0.012
+  },
+  "pan-s6-sat": {
+   "kind": "capsule",
+   "bone": "f-s6-top",
+   "material": "lilac-flower",
+   "p0": [
+    0.5614,
+    0.7064,
+    0.1591
+   ],
+   "p1": [
+    0.6007,
+    0.8817,
+    0.1703
+   ],
+   "r0": 0.045,
+   "r1": 0.011
+  },
+  "pan-s6-mid": {
+   "kind": "capsule",
+   "bone": "f-s6-mid",
+   "material": "lilac-flower",
+   "p0": [
+    0.8033,
+    0.0994,
+    0.2251
+   ],
+   "p1": [
+    0.8793,
+    0.2611,
+    0.2468
+   ],
+   "r0": 0.045,
+   "r1": 0.011
+  },
+  "pan-s7-1": {
+   "kind": "capsule",
+   "bone": "f-s7-top",
+   "material": "lilac-flower",
+   "p0": [
+    0.3954,
+    -0.6442,
+    0.0655
+   ],
+   "p1": [
+    0.4415,
+    -0.8381,
+    0.0828
+   ],
+   "r0": 0.05,
+   "r1": 0.012
+  },
+  "pan-s7-2": {
+   "kind": "capsule",
+   "bone": "f-s7-top",
+   "material": "lilac-flower",
+   "p0": [
+    0.4954,
+    -0.5184,
+    -0.2113
+   ],
+   "p1": [
+    0.5632,
+    -0.7037,
+    -0.2436
+   ],
+   "r0": 0.05,
+   "r1": 0.012
+  },
+  "pan-s7-3": {
+   "kind": "capsule",
+   "bone": "f-s7-top",
+   "material": "lilac-flower",
+   "p0": [
+    0.2094,
+    -0.6857,
+    -0.2369
+   ],
+   "p1": [
+    0.2246,
+    -0.8823,
+    -0.2703
+   ],
+   "r0": 0.05,
+   "r1": 0.012
+  },
+  "pan-s7-sat": {
+   "kind": "capsule",
+   "bone": "f-s7-top",
+   "material": "lilac-flower",
+   "p0": [
+    0.5569,
+    -0.7064,
+    -0.1739
+   ],
+   "p1": [
+    0.5959,
+    -0.8817,
+    -0.1862
+   ],
+   "r0": 0.045,
+   "r1": 0.011
+  },
+  "pan-s7-mid": {
+   "kind": "capsule",
+   "bone": "f-s7-mid",
+   "material": "lilac-flower",
+   "p0": [
+    0.7969,
+    -0.0994,
+    -0.2461
+   ],
+   "p1": [
+    0.8723,
+    -0.2611,
+    -0.2698
+   ],
+   "r0": 0.045,
+   "r1": 0.011
+  },
+  "pan-s5-1": {
+   "kind": "capsule",
+   "bone": "f-s5-top",
+   "material": "lilac-flower",
+   "p0": [
+    0.0842,
+    0.7325,
+    0.0
+   ],
+   "p1": [
+    0.0948,
+    0.9323,
+    0.0
+   ],
+   "r0": 0.05,
+   "r1": 0.012
+  },
+  "pan-s5-2": {
+   "kind": "capsule",
+   "bone": "f-s5-top",
+   "material": "lilac-flower",
+   "p0": [
+    -0.0302,
+    0.6578,
+    0.336
+   ],
+   "p1": [
+    -0.0342,
+    0.8526,
+    0.3813
+   ],
+   "r0": 0.05,
+   "r1": 0.012
+  },
+  "pan-s5-3": {
+   "kind": "capsule",
+   "bone": "f-s5-top",
+   "material": "lilac-flower",
+   "p0": [
+    -0.3012,
+    0.6704,
+    -0.1066
+   ],
+   "p1": [
+    -0.3404,
+    0.866,
+    -0.1208
+   ],
+   "r0": 0.05,
+   "r1": 0.012
+  },
+  "lobe-s1-top": {
+   "kind": "ellipsoid",
+   "bone": "f-s1-top",
+   "material": "lilac-leaf-sun",
+   "radii": [
+    0.62,
+    0.55,
+    0.6
+   ],
+   "translation": [
+    0.1023,
+    0.3,
+    0.0627
+   ]
+  },
+  "lobe-s1-sat": {
+   "kind": "ellipsoid",
+   "bone": "f-s1-top",
+   "material": "lilac-leaf-sun",
+   "radii": [
+    0.34,
+    0.3,
+    0.33
+   ],
+   "translation": [
+    0.3582,
+    0.5,
+    0.2193
+   ]
+  },
+  "lobe-s1-mid": {
+   "kind": "ellipsoid",
+   "bone": "f-s1-mid",
+   "material": "lilac-leaf-sun",
+   "radii": [
+    0.52,
+    0.46,
+    0.5
+   ],
+   "translation": [
+    0.3582,
+    -0.02,
+    0.2193
+   ]
+  },
+  "lobe-s2-top": {
+   "kind": "ellipsoid",
+   "bone": "f-s2-top",
+   "material": "lilac-leaf-sun",
+   "radii": [
+    0.6,
+    0.54,
+    0.62
+   ],
+   "translation": [
+    0.0679,
+    -0.3,
+    0.099
+   ]
+  },
+  "lobe-s2-sat": {
+   "kind": "ellipsoid",
+   "bone": "f-s2-top",
+   "material": "lilac-leaf-sun",
+   "radii": [
+    0.34,
+    0.3,
+    0.33
+   ],
+   "translation": [
+    0.2375,
+    -0.5,
+    0.3464
+   ]
+  },
+  "lobe-s2-mid": {
+   "kind": "ellipsoid",
+   "bone": "f-s2-mid",
+   "material": "lilac-leaf-sun",
+   "radii": [
+    0.52,
+    0.46,
+    0.5
+   ],
+   "translation": [
+    0.2375,
+    0.02,
+    0.3464
+   ]
+  },
+  "lobe-s3-top": {
+   "kind": "ellipsoid",
+   "bone": "f-s3-top",
+   "material": "lilac-leaf-sun",
+   "radii": [
+    0.63,
+    0.56,
+    0.6
+   ],
+   "translation": [
+    0.0849,
+    -0.3,
+    -0.0849
+   ]
+  },
+  "lobe-s3-sat": {
+   "kind": "ellipsoid",
+   "bone": "f-s3-top",
+   "material": "lilac-leaf-sun",
+   "radii": [
+    0.34,
+    0.3,
+    0.33
+   ],
+   "translation": [
+    0.297,
+    -0.5,
+    -0.297
+   ]
+  },
+  "lobe-s3-mid": {
+   "kind": "ellipsoid",
+   "bone": "f-s3-mid",
+   "material": "lilac-leaf-sun",
+   "radii": [
+    0.52,
+    0.46,
+    0.5
+   ],
+   "translation": [
+    0.297,
+    0.02,
+    -0.297
+   ]
+  },
+  "lobe-s4-top": {
+   "kind": "ellipsoid",
+   "bone": "f-s4-top",
+   "material": "lilac-leaf-sun",
+   "radii": [
+    0.6,
+    0.53,
+    0.6
+   ],
+   "translation": [
+    0.0849,
+    0.3,
+    -0.0849
+   ]
+  },
+  "lobe-s4-sat": {
+   "kind": "ellipsoid",
+   "bone": "f-s4-top",
+   "material": "lilac-leaf-sun",
+   "radii": [
+    0.34,
+    0.3,
+    0.33
+   ],
+   "translation": [
+    0.297,
+    0.5,
+    -0.297
+   ]
+  },
+  "lobe-s4-mid": {
+   "kind": "ellipsoid",
+   "bone": "f-s4-mid",
+   "material": "lilac-leaf-sun",
+   "radii": [
+    0.52,
+    0.46,
+    0.5
+   ],
+   "translation": [
+    0.297,
+    -0.02,
+    -0.297
+   ]
+  },
+  "lobe-s6-top": {
+   "kind": "ellipsoid",
+   "bone": "f-s6-top",
+   "material": "lilac-leaf-sun",
+   "radii": [
+    0.58,
+    0.52,
+    0.56
+   ],
+   "translation": [
+    0.1154,
+    0.3,
+    0.033
+   ]
+  },
+  "lobe-s6-sat": {
+   "kind": "ellipsoid",
+   "bone": "f-s6-top",
+   "material": "lilac-leaf-sun",
+   "radii": [
+    0.34,
+    0.3,
+    0.33
+   ],
+   "translation": [
+    0.4038,
+    0.5,
+    0.1154
+   ]
+  },
+  "lobe-s6-mid": {
+   "kind": "ellipsoid",
+   "bone": "f-s6-mid",
+   "material": "lilac-leaf-sun",
+   "radii": [
+    0.52,
+    0.46,
+    0.5
+   ],
+   "translation": [
+    0.4038,
+    -0.02,
+    0.1154
+   ]
+  },
+  "lobe-s7-top": {
+   "kind": "ellipsoid",
+   "bone": "f-s7-top",
+   "material": "lilac-leaf-sun",
+   "radii": [
+    0.58,
+    0.52,
+    0.56
+   ],
+   "translation": [
+    0.1145,
+    -0.3,
+    -0.036
+   ]
+  },
+  "lobe-s7-sat": {
+   "kind": "ellipsoid",
+   "bone": "f-s7-top",
+   "material": "lilac-leaf-sun",
+   "radii": [
+    0.34,
+    0.3,
+    0.33
+   ],
+   "translation": [
+    0.4006,
+    -0.5,
+    -0.1261
+   ]
+  },
+  "lobe-s7-mid": {
+   "kind": "ellipsoid",
+   "bone": "f-s7-mid",
+   "material": "lilac-leaf-sun",
+   "radii": [
+    0.52,
+    0.46,
+    0.5
+   ],
+   "translation": [
+    0.4006,
+    0.02,
+    -0.1261
+   ]
+  },
+  "lobe-s5-top": {
+   "kind": "ellipsoid",
+   "bone": "f-s5-top",
+   "material": "lilac-leaf-sun",
+   "radii": [
+    0.72,
+    0.52,
+    0.7
+   ],
+   "translation": [
+    0.0,
+    0.3,
+    0.0
+   ]
+  },
+  "lobe-s5-sat-a": {
+   "kind": "ellipsoid",
+   "bone": "f-s5-top",
+   "material": "lilac-leaf-sun",
+   "radii": [
+    0.34,
+    0.28,
+    0.32
+   ],
+   "translation": [
+    0.32,
+    0.47,
+    0.24
+   ]
+  },
+  "lobe-s5-sat-b": {
+   "kind": "ellipsoid",
+   "bone": "f-s5-top",
+   "material": "lilac-leaf-sun",
+   "radii": [
+    0.36,
+    0.3,
+    0.34
+   ],
+   "translation": [
+    -0.4,
+    0.45,
+    -0.34
+   ]
+  },
+  "lobe-core-low": {
+   "kind": "ellipsoid",
+   "bone": "f-core-low",
+   "material": "lilac-leaf-shade",
+   "radii": [
+    0.95,
+    0.7,
+    0.9
+   ],
+   "translation": [
+    -0.0475,
+    0.4425,
+    -0.0285
+   ]
+  },
+  "lobe-core-up": {
+   "kind": "ellipsoid",
+   "bone": "f-core-up",
+   "material": "lilac-leaf-shade",
+   "radii": [
+    0.85,
+    0.55,
+    0.8
+   ],
+   "translation": [
+    -0.0225,
+    0.46,
+    -0.0235
+   ]
+  },
+  "lobe-suckers": {
+   "kind": "ellipsoid",
+   "bone": "f-suckers",
+   "material": "lilac-leaf-sun",
+   "radii": [
+    0.62,
+    0.42,
+    0.56
+   ],
+   "translation": [
+    0.0,
+    0.24,
+    0.0
+   ]
+  }
+ },
+ "100": {
+  "s1-a": {
+   "kind": "capsule",
+   "bone": "s1-a",
+   "material": "lilac-bark",
+   "p0": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "p1": [
+    1.6378,
+    0.0,
+    0.22
+   ],
+   "r0": 0.0425,
+   "r1": 0.03
+  },
+  "s1-b": {
+   "kind": "capsule",
+   "bone": "s1-b",
+   "material": "lilac-bark",
+   "p0": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "p1": [
+    1.2663,
+    0.0,
+    0.28
+   ],
+   "r0": 0.03,
+   "r1": 0.0175
+  },
+  "s2-a": {
+   "kind": "capsule",
+   "bone": "s2-a",
+   "material": "lilac-bark",
+   "p0": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "p1": [
+    1.5959,
+    0.0,
+    0.46
+   ],
+   "r0": 0.04,
+   "r1": 0.0275
+  },
+  "s2-b": {
+   "kind": "capsule",
+   "bone": "s2-b",
+   "material": "lilac-bark",
+   "p0": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "p1": [
+    1.1748,
+    0.0,
+    0.47
+   ],
+   "r0": 0.0275,
+   "r1": 0.016
+  },
+  "s3-a": {
+   "kind": "capsule",
+   "bone": "s3-a",
+   "material": "lilac-bark",
+   "p0": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "p1": [
+    1.6932,
+    0.0,
+    -0.32
+   ],
+   "r0": 0.04,
+   "r1": 0.0275
+  },
+  "s3-b": {
+   "kind": "capsule",
+   "bone": "s3-b",
+   "material": "lilac-bark",
+   "p0": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "p1": [
+    1.254,
+    0.0,
+    -0.58
+   ],
+   "r0": 0.0275,
+   "r1": 0.016
+  },
+  "s4-a": {
+   "kind": "capsule",
+   "bone": "s4-a",
+   "material": "lilac-bark",
+   "p0": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "p1": [
+    1.6595,
+    0.0,
+    -0.34
+   ],
+   "r0": 0.0375,
+   "r1": 0.026
+  },
+  "s4-b": {
+   "kind": "capsule",
+   "bone": "s4-b",
+   "material": "lilac-bark",
+   "p0": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "p1": [
+    1.1259,
+    0.0,
+    -0.26
+   ],
+   "r0": 0.026,
+   "r1": 0.015
+  },
+  "s5-a": {
+   "kind": "capsule",
+   "bone": "s5-a",
+   "material": "lilac-bark",
+   "p0": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "p1": [
+    1.8507,
+    0.0,
+    0.03
+   ],
+   "r0": 0.0525,
+   "r1": 0.0375
+  },
+  "s5-b": {
+   "kind": "capsule",
+   "bone": "s5-b",
+   "material": "lilac-bark",
+   "p0": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "p1": [
+    1.201,
+    0.0,
+    0.03
+   ],
+   "r0": 0.0375,
+   "r1": 0.0225
+  },
+  "s6-a": {
+   "kind": "capsule",
+   "bone": "s6-a",
+   "material": "lilac-bark",
+   "p0": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "p1": [
+    1.6456,
+    0.0,
+    0.22
+   ],
+   "r0": 0.035,
+   "r1": 0.025
+  },
+  "s6-b": {
+   "kind": "capsule",
+   "bone": "s6-b",
+   "material": "lilac-bark",
+   "p0": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "p1": [
+    1.0155,
+    0.0,
+    0.06
+   ],
+   "r0": 0.025,
+   "r1": 0.015
+  },
+  "s7-a": {
+   "kind": "capsule",
+   "bone": "s7-a",
+   "material": "lilac-bark",
+   "p0": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "p1": [
+    1.6322,
+    0.0,
+    -0.25
+   ],
+   "r0": 0.035,
+   "r1": 0.025
+  },
+  "s7-b": {
+   "kind": "capsule",
+   "bone": "s7-b",
+   "material": "lilac-bark",
+   "p0": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "p1": [
+    1.0198,
+    0.0,
+    -0.06
+   ],
+   "r0": 0.025,
+   "r1": 0.015
+  },
+  "pan-s1-1": {
+   "kind": "capsule",
+   "bone": "f-s1-top",
+   "material": "lilac-flower",
+   "p0": [
+    0.5087,
+    0.6604,
+    0.0769
+   ],
+   "p1": [
+    0.5693,
+    0.8615,
+    0.0785
+   ],
+   "r0": 0.055,
+   "r1": 0.014
+  },
+  "pan-s1-2": {
+   "kind": "capsule",
+   "bone": "f-s1-top",
+   "material": "lilac-flower",
+   "p0": [
+    0.2299,
+    0.7303,
+    0.3087
+   ],
+   "p1": [
+    0.2474,
+    0.9357,
+    0.3488
+   ],
+   "r0": 0.055,
+   "r1": 0.014
+  },
+  "pan-s2-1": {
+   "kind": "capsule",
+   "bone": "f-s2-top",
+   "material": "lilac-flower",
+   "p0": [
+    0.1034,
+    -0.6545,
+    0.4684
+   ],
+   "p1": [
+    0.1081,
+    -0.8555,
+    0.5289
+   ],
+   "r0": 0.055,
+   "r1": 0.014
+  },
+  "pan-s2-2": {
+   "kind": "capsule",
+   "bone": "f-s2-top",
+   "material": "lilac-flower",
+   "p0": [
+    0.3444,
+    -0.7232,
+    0.2026
+   ],
+   "p1": [
+    0.3854,
+    -0.9285,
+    0.218
+   ],
+   "r0": 0.055,
+   "r1": 0.014
+  },
+  "pan-s3-1": {
+   "kind": "capsule",
+   "bone": "f-s3-top",
+   "material": "lilac-flower",
+   "p0": [
+    0.4821,
+    -0.6664,
+    -0.1826
+   ],
+   "p1": [
+    0.5407,
+    -0.8674,
+    -0.1983
+   ],
+   "r0": 0.055,
+   "r1": 0.014
+  },
+  "pan-s3-2": {
+   "kind": "capsule",
+   "bone": "f-s3-top",
+   "material": "lilac-flower",
+   "p0": [
+    0.1445,
+    -0.7374,
+    -0.3506
+   ],
+   "p1": [
+    0.1521,
+    -0.9428,
+    -0.3937
+   ],
+   "r0": 0.055,
+   "r1": 0.014
+  },
+  "pan-s4-1": {
+   "kind": "capsule",
+   "bone": "f-s4-top",
+   "material": "lilac-flower",
+   "p0": [
+    0.1918,
+    0.6486,
+    -0.4304
+   ],
+   "p1": [
+    0.2075,
+    0.8496,
+    -0.489
+   ],
+   "r0": 0.055,
+   "r1": 0.014
+  },
+  "pan-s4-2": {
+   "kind": "capsule",
+   "bone": "f-s4-top",
+   "material": "lilac-flower",
+   "p0": [
+    0.3769,
+    0.716,
+    -0.1375
+   ],
+   "p1": [
+    0.42,
+    0.9214,
+    -0.1451
+   ],
+   "r0": 0.055,
+   "r1": 0.014
+  },
+  "pan-s6-1": {
+   "kind": "capsule",
+   "bone": "f-s6-top",
+   "material": "lilac-flower",
+   "p0": [
+    0.488,
+    0.6426,
+    -0.0436
+   ],
+   "p1": [
+    0.5468,
+    0.8437,
+    -0.0584
+   ],
+   "r0": 0.055,
+   "r1": 0.014
+  },
+  "pan-s6-2": {
+   "kind": "capsule",
+   "bone": "f-s6-top",
+   "material": "lilac-flower",
+   "p0": [
+    0.3017,
+    0.7089,
+    0.2258
+   ],
+   "p1": [
+    0.3293,
+    0.9143,
+    0.2598
+   ],
+   "r0": 0.055,
+   "r1": 0.014
+  },
+  "pan-s7-1": {
+   "kind": "capsule",
+   "bone": "f-s7-top",
+   "material": "lilac-flower",
+   "p0": [
+    0.4893,
+    -0.6426,
+    0.0318
+   ],
+   "p1": [
+    0.5485,
+    -0.8437,
+    0.045
+   ],
+   "r0": 0.055,
+   "r1": 0.014
+  },
+  "pan-s7-2": {
+   "kind": "capsule",
+   "bone": "f-s7-top",
+   "material": "lilac-flower",
+   "p0": [
+    0.2948,
+    -0.7089,
+    -0.2332
+   ],
+   "p1": [
+    0.3215,
+    -0.9143,
+    -0.2679
+   ],
+   "r0": 0.055,
+   "r1": 0.014
+  },
+  "pan-s5-1": {
+   "kind": "capsule",
+   "bone": "f-s5-top",
+   "material": "lilac-flower",
+   "p0": [
+    0.1167,
+    0.7507,
+    0.0
+   ],
+   "p1": [
+    0.1286,
+    0.9303,
+    0.0
+   ],
+   "r0": 0.055,
+   "r1": 0.014
+  },
+  "pan-s5-2": {
+   "kind": "capsule",
+   "bone": "f-s5-top",
+   "material": "lilac-flower",
+   "p0": [
+    -0.216,
+    0.6803,
+    0.3647
+   ],
+   "p1": [
+    -0.2392,
+    0.8542,
+    0.405
+   ],
+   "r0": 0.055,
+   "r1": 0.014
+  },
+  "pan-s5-3": {
+   "kind": "capsule",
+   "bone": "f-s5-top",
+   "material": "lilac-flower",
+   "p0": [
+    -0.216,
+    0.6803,
+    -0.3647
+   ],
+   "p1": [
+    -0.2392,
+    0.8542,
+    -0.405
+   ],
+   "r0": 0.055,
+   "r1": 0.014
+  },
+  "lobe-s1-top": {
+   "kind": "ellipsoid",
+   "bone": "f-s1-top",
+   "material": "lilac-leaf-sun",
+   "radii": [
+    0.67,
+    0.59,
+    0.59
+   ],
+   "translation": [
+    0.1109,
+    0.31,
+    0.0679
+   ]
+  },
+  "lobe-s1-mid": {
+   "kind": "ellipsoid",
+   "bone": "f-s1-mid",
+   "material": "lilac-leaf-sun",
+   "radii": [
+    0.53,
+    0.47,
+    0.51
+   ],
+   "translation": [
+    0.3582,
+    -0.02,
+    0.2193
+   ]
+  },
+  "lobe-s2-top": {
+   "kind": "ellipsoid",
+   "bone": "f-s2-top",
+   "material": "lilac-leaf-sun",
+   "radii": [
+    0.65,
+    0.58,
+    0.6109
+   ],
+   "translation": [
+    0.0735,
+    -0.31,
+    0.1081
+   ]
+  },
+  "lobe-s2-mid": {
+   "kind": "ellipsoid",
+   "bone": "f-s2-mid",
+   "material": "lilac-leaf-sun",
+   "radii": [
+    0.53,
+    0.47,
+    0.51
+   ],
+   "translation": [
+    0.2375,
+    0.02,
+    0.3464
+   ]
+  },
+  "lobe-s3-top": {
+   "kind": "ellipsoid",
+   "bone": "f-s3-top",
+   "material": "lilac-leaf-sun",
+   "radii": [
+    0.68,
+    0.6,
+    0.5915
+   ],
+   "translation": [
+    0.0919,
+    -0.31,
+    -0.0934
+   ]
+  },
+  "lobe-s3-mid": {
+   "kind": "ellipsoid",
+   "bone": "f-s3-mid",
+   "material": "lilac-leaf-sun",
+   "radii": [
+    0.53,
+    0.47,
+    0.51
+   ],
+   "translation": [
+    0.297,
+    0.02,
+    -0.297
+   ]
+  },
+  "lobe-s4-top": {
+   "kind": "ellipsoid",
+   "bone": "f-s4-top",
+   "material": "lilac-leaf-sun",
+   "radii": [
+    0.65,
+    0.57,
+    0.59
+   ],
+   "translation": [
+    0.0919,
+    0.31,
+    -0.0919
+   ]
+  },
+  "lobe-s4-mid": {
+   "kind": "ellipsoid",
+   "bone": "f-s4-mid",
+   "material": "lilac-leaf-sun",
+   "radii": [
+    0.53,
+    0.47,
+    0.51
+   ],
+   "translation": [
+    0.297,
+    -0.02,
+    -0.297
+   ]
+  },
+  "lobe-s6-top": {
+   "kind": "ellipsoid",
+   "bone": "f-s6-top",
+   "material": "lilac-leaf-sun",
+   "radii": [
+    0.6244,
+    0.56,
+    0.55
+   ],
+   "translation": [
+    0.1194,
+    0.31,
+    0.0357
+   ]
+  },
+  "lobe-s6-mid": {
+   "kind": "ellipsoid",
+   "bone": "f-s6-mid",
+   "material": "lilac-leaf-sun",
+   "radii": [
+    0.53,
+    0.47,
+    0.51
+   ],
+   "translation": [
+    0.4038,
+    -0.02,
+    0.1154
+   ]
+  },
+  "lobe-s7-top": {
+   "kind": "ellipsoid",
+   "bone": "f-s7-top",
+   "material": "lilac-leaf-sun",
+   "radii": [
+    0.6233,
+    0.56,
+    0.55
+   ],
+   "translation": [
+    0.1173,
+    -0.31,
+    -0.039
+   ]
+  },
+  "lobe-s7-mid": {
+   "kind": "ellipsoid",
+   "bone": "f-s7-mid",
+   "material": "lilac-leaf-sun",
+   "radii": [
+    0.53,
+    0.47,
+    0.51
+   ],
+   "translation": [
+    0.4006,
+    0.02,
+    -0.1261
+   ]
+  },
+  "lobe-s5-top": {
+   "kind": "ellipsoid",
+   "bone": "f-s5-top",
+   "material": "lilac-leaf-sun",
+   "radii": [
+    0.8,
+    0.56,
+    0.78
+   ],
+   "translation": [
+    0.0,
+    0.32,
+    0.0
+   ]
+  },
+  "lobe-core-low": {
+   "kind": "ellipsoid",
+   "bone": "f-core-low",
+   "material": "lilac-leaf-shade",
+   "radii": [
+    0.96,
+    0.71,
+    0.91
+   ],
+   "translation": [
+    -0.0475,
+    0.4425,
+    -0.0285
+   ]
+  },
+  "lobe-core-up": {
+   "kind": "ellipsoid",
+   "bone": "f-core-up",
+   "material": "lilac-leaf-shade",
+   "radii": [
+    0.86,
+    0.56,
+    0.81
+   ],
+   "translation": [
+    -0.0225,
+    0.46,
+    -0.0235
+   ]
+  },
+  "lobe-suckers": {
+   "kind": "ellipsoid",
+   "bone": "f-suckers",
+   "material": "lilac-leaf-sun",
+   "radii": [
+    0.63,
+    0.42,
+    0.57
+   ],
+   "translation": [
+    0.0,
+    0.24,
+    0.0
+   ]
+  }
+ },
+ "200": {
+  "s1-a": {
+   "kind": "capsule",
+   "bone": "s1-a",
+   "material": "lilac-bark",
+   "p0": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "p1": [
+    1.6378,
+    0.0,
+    0.22
+   ],
+   "r0": 0.0425,
+   "r1": 0.03
+  },
+  "s2-a": {
+   "kind": "capsule",
+   "bone": "s2-a",
+   "material": "lilac-bark",
+   "p0": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "p1": [
+    1.5959,
+    0.0,
+    0.46
+   ],
+   "r0": 0.04,
+   "r1": 0.0275
+  },
+  "s3-a": {
+   "kind": "capsule",
+   "bone": "s3-a",
+   "material": "lilac-bark",
+   "p0": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "p1": [
+    1.6932,
+    0.0,
+    -0.32
+   ],
+   "r0": 0.04,
+   "r1": 0.0275
+  },
+  "s4-a": {
+   "kind": "capsule",
+   "bone": "s4-a",
+   "material": "lilac-bark",
+   "p0": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "p1": [
+    1.6595,
+    0.0,
+    -0.34
+   ],
+   "r0": 0.0375,
+   "r1": 0.026
+  },
+  "s5-a": {
+   "kind": "capsule",
+   "bone": "s5-a",
+   "material": "lilac-bark",
+   "p0": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "p1": [
+    1.8507,
+    0.0,
+    0.03
+   ],
+   "r0": 0.0525,
+   "r1": 0.0375
+  },
+  "s6-a": {
+   "kind": "capsule",
+   "bone": "s6-a",
+   "material": "lilac-bark",
+   "p0": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "p1": [
+    1.6456,
+    0.0,
+    0.22
+   ],
+   "r0": 0.035,
+   "r1": 0.025
+  },
+  "s7-a": {
+   "kind": "capsule",
+   "bone": "s7-a",
+   "material": "lilac-bark",
+   "p0": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "p1": [
+    1.6322,
+    0.0,
+    -0.25
+   ],
+   "r0": 0.035,
+   "r1": 0.025
+  },
+  "pan-s1": {
+   "kind": "capsule",
+   "bone": "f-s1-top",
+   "material": "lilac-flower",
+   "p0": [
+    0.4139,
+    0.7066,
+    0.2285
+   ],
+   "p1": [
+    0.4643,
+    0.9392,
+    0.2594
+   ],
+   "r0": 0.07,
+   "r1": 0.02
+  },
+  "pan-s2": {
+   "kind": "capsule",
+   "bone": "f-s2-top",
+   "material": "lilac-flower",
+   "p0": [
+    0.2685,
+    -0.6998,
+    0.3697
+   ],
+   "p1": [
+    0.3019,
+    -0.9325,
+    0.4184
+   ],
+   "r0": 0.07,
+   "r1": 0.02
+  },
+  "pan-s3": {
+   "kind": "capsule",
+   "bone": "f-s3-top",
+   "material": "lilac-flower",
+   "p0": [
+    0.3469,
+    -0.7134,
+    -0.3095
+   ],
+   "p1": [
+    0.3887,
+    -0.946,
+    -0.3513
+   ],
+   "r0": 0.07,
+   "r1": 0.02
+  },
+  "pan-s4": {
+   "kind": "capsule",
+   "bone": "f-s4-top",
+   "material": "lilac-flower",
+   "p0": [
+    0.3357,
+    0.6931,
+    -0.3095
+   ],
+   "p1": [
+    0.3775,
+    0.9257,
+    -0.3513
+   ],
+   "r0": 0.07,
+   "r1": 0.02
+  },
+  "pan-s6": {
+   "kind": "capsule",
+   "bone": "f-s6-top",
+   "material": "lilac-flower",
+   "p0": [
+    0.4463,
+    0.6863,
+    0.1144
+   ],
+   "p1": [
+    0.5031,
+    0.9189,
+    0.1307
+   ],
+   "r0": 0.07,
+   "r1": 0.02
+  },
+  "pan-s7": {
+   "kind": "capsule",
+   "bone": "f-s7-top",
+   "material": "lilac-flower",
+   "p0": [
+    0.4427,
+    -0.6863,
+    -0.1251
+   ],
+   "p1": [
+    0.4991,
+    -0.9189,
+    -0.1428
+   ],
+   "r0": 0.07,
+   "r1": 0.02
+  },
+  "pan-s5-1": {
+   "kind": "capsule",
+   "bone": "f-s5-top",
+   "material": "lilac-flower",
+   "p0": [
+    0.199,
+    0.7062,
+    0.112
+   ],
+   "p1": [
+    0.2241,
+    0.9243,
+    0.1265
+   ],
+   "r0": 0.07,
+   "r1": 0.02
+  },
+  "pan-s5-2": {
+   "kind": "capsule",
+   "bone": "f-s5-top",
+   "material": "lilac-flower",
+   "p0": [
+    -0.2732,
+    0.7002,
+    -0.1538
+   ],
+   "p1": [
+    -0.3081,
+    0.9164,
+    -0.174
+   ],
+   "r0": 0.07,
+   "r1": 0.02
+  },
+  "lobe-s1-top": {
+   "kind": "ellipsoid",
+   "bone": "f-s1-top",
+   "material": "lilac-leaf-sun",
+   "radii": [
+    0.69,
+    0.6,
+    0.6
+   ],
+   "translation": [
+    0.1023,
+    0.3,
+    0.0627
+   ]
+  },
+  "lobe-s1-mid": {
+   "kind": "ellipsoid",
+   "bone": "f-s1-mid",
+   "material": "lilac-leaf-sun",
+   "radii": [
+    0.55,
+    0.5,
+    0.52
+   ],
+   "translation": [
+    0.3411,
+    0.0,
+    0.2089
+   ]
+  },
+  "lobe-s2-top": {
+   "kind": "ellipsoid",
+   "bone": "f-s2-top",
+   "material": "lilac-leaf-sun",
+   "radii": [
+    0.67,
+    0.59,
+    0.62
+   ],
+   "translation": [
+    0.0679,
+    -0.3,
+    0.099
+   ]
+  },
+  "lobe-s2-mid": {
+   "kind": "ellipsoid",
+   "bone": "f-s2-mid",
+   "material": "lilac-leaf-sun",
+   "radii": [
+    0.55,
+    0.5,
+    0.52
+   ],
+   "translation": [
+    0.2262,
+    0.0,
+    0.3299
+   ]
+  },
+  "lobe-s3-top": {
+   "kind": "ellipsoid",
+   "bone": "f-s3-top",
+   "material": "lilac-leaf-sun",
+   "radii": [
+    0.7,
+    0.61,
+    0.6
+   ],
+   "translation": [
+    0.0849,
+    -0.3,
+    -0.0849
+   ]
+  },
+  "lobe-s3-mid": {
+   "kind": "ellipsoid",
+   "bone": "f-s3-mid",
+   "material": "lilac-leaf-sun",
+   "radii": [
+    0.55,
+    0.5,
+    0.52
+   ],
+   "translation": [
+    0.2828,
+    0.0,
+    -0.2828
+   ]
+  },
+  "lobe-s4-top": {
+   "kind": "ellipsoid",
+   "bone": "f-s4-top",
+   "material": "lilac-leaf-sun",
+   "radii": [
+    0.67,
+    0.58,
+    0.6
+   ],
+   "translation": [
+    0.0849,
+    0.3,
+    -0.0849
+   ]
+  },
+  "lobe-s4-mid": {
+   "kind": "ellipsoid",
+   "bone": "f-s4-mid",
+   "material": "lilac-leaf-sun",
+   "radii": [
+    0.55,
+    0.5,
+    0.52
+   ],
+   "translation": [
+    0.2828,
+    0.0,
+    -0.2828
+   ]
+  },
+  "lobe-s6-top": {
+   "kind": "ellipsoid",
+   "bone": "f-s6-top",
+   "material": "lilac-leaf-sun",
+   "radii": [
+    0.6392,
+    0.57,
+    0.56
+   ],
+   "translation": [
+    0.1046,
+    0.3,
+    0.033
+   ]
+  },
+  "lobe-s6-mid": {
+   "kind": "ellipsoid",
+   "bone": "f-s6-mid",
+   "material": "lilac-leaf-sun",
+   "radii": [
+    0.55,
+    0.5,
+    0.52
+   ],
+   "translation": [
+    0.3846,
+    0.0,
+    0.1099
+   ]
+  },
+  "lobe-s7-top": {
+   "kind": "ellipsoid",
+   "bone": "f-s7-top",
+   "material": "lilac-leaf-sun",
+   "radii": [
+    0.6381,
+    0.57,
+    0.56
+   ],
+   "translation": [
+    0.1025,
+    -0.3,
+    -0.036
+   ]
+  },
+  "lobe-s7-mid": {
+   "kind": "ellipsoid",
+   "bone": "f-s7-mid",
+   "material": "lilac-leaf-sun",
+   "radii": [
+    0.55,
+    0.5,
+    0.52
+   ],
+   "translation": [
+    0.3815,
+    0.0,
+    -0.1201
+   ]
+  },
+  "lobe-s5-top": {
+   "kind": "ellipsoid",
+   "bone": "f-s5-top",
+   "material": "lilac-leaf-sun",
+   "radii": [
+    0.8,
+    0.58,
+    0.78
+   ],
+   "translation": [
+    0.0,
+    0.27,
+    0.0
+   ]
+  },
+  "lobe-core": {
+   "kind": "ellipsoid",
+   "bone": "f-core-low",
+   "material": "lilac-leaf-shade",
+   "radii": [
+    0.96,
+    0.95,
+    0.9
+   ],
+   "translation": [
+    -0.0275,
+    0.6925,
+    -0.0285
+   ]
+  },
+  "lobe-suckers": {
+   "kind": "ellipsoid",
+   "bone": "f-suckers",
+   "material": "lilac-leaf-sun",
+   "radii": [
+    0.64,
+    0.42,
+    0.58
+   ],
+   "translation": [
+    0.0,
+    0.24,
+    0.0
+   ]
+  }
+ },
+ "500": {
+  "crown-s1": {
+   "kind": "ellipsoid",
+   "bone": "f-s1-top",
+   "material": "lilac-leaf-sun",
+   "radii": [
+    0.7257,
+    0.71,
+    0.66
+   ],
+   "translation": [
+    0.0881,
+    0.16,
+    0.0627
+   ]
+  },
+  "crown-s2": {
+   "kind": "ellipsoid",
+   "bone": "f-s2-top",
+   "material": "lilac-leaf-sun",
+   "radii": [
+    0.72,
+    0.7,
+    0.65
+   ],
+   "translation": [
+    0.0679,
+    -0.16,
+    0.069
+   ]
+  },
+  "crown-s3": {
+   "kind": "ellipsoid",
+   "bone": "f-s3-top",
+   "material": "lilac-leaf-sun",
+   "radii": [
+    0.7429,
+    0.72,
+    0.63
+   ],
+   "translation": [
+    0.0777,
+    -0.16,
+    -0.0549
+   ]
+  },
+  "crown-s4": {
+   "kind": "ellipsoid",
+   "bone": "f-s4-top",
+   "material": "lilac-leaf-sun",
+   "radii": [
+    0.72,
+    0.69,
+    0.66
+   ],
+   "translation": [
+    0.0849,
+    0.16,
+    -0.0849
+   ]
+  },
+  "crown-s6": {
+   "kind": "ellipsoid",
+   "bone": "f-s6-top",
+   "material": "lilac-leaf-sun",
+   "radii": [
+    0.6642,
+    0.68,
+    0.62
+   ],
+   "translation": [
+    0.0796,
+    0.16,
+    0.033
+   ]
+  },
+  "crown-s7": {
+   "kind": "ellipsoid",
+   "bone": "f-s7-top",
+   "material": "lilac-leaf-sun",
+   "radii": [
+    0.6631,
+    0.68,
+    0.62
+   ],
+   "translation": [
+    0.0775,
+    -0.16,
+    -0.036
+   ]
+  },
+  "crown-top": {
+   "kind": "ellipsoid",
+   "bone": "f-s5-top",
+   "material": "lilac-leaf-sun",
+   "radii": [
+    0.8,
+    0.6271,
+    0.78
+   ],
+   "translation": [
+    0.0,
+    0.3171,
+    0.0
+   ]
+  },
+  "crown-core": {
+   "kind": "ellipsoid",
+   "bone": "f-core-low",
+   "material": "lilac-leaf-sun",
+   "radii": [
+    1.05,
+    1.06,
+    1.0
+   ],
+   "translation": [
+    -0.0275,
+    0.6025,
+    -0.0285
+   ]
+  },
+  "crown-suckers": {
+   "kind": "ellipsoid",
+   "bone": "f-suckers",
+   "material": "lilac-leaf-sun",
+   "radii": [
+    0.62,
+    0.42,
+    0.56
+   ],
+   "translation": [
+    0.0,
+    0.24,
+    0.0
+   ]
+  }
+ }
+}

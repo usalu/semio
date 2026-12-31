@@ -398,3 +398,73 @@ fn spawned_callback_cannot_load_the_focused_document() {
     assert_eq!(shell.docs.session.as_ref().unwrap().instance_id, focused.instance_id);
     semio_renderer_wgpu_fixtures::shell::retire_shell_documents(&mut shell);
 }
+
+#[test]
+fn surface_actions_require_one_live_mounted_owner_with_the_matching_controller() {
+    let mut shell = publication_shell();
+    let primary = shell.docs.session.as_mut().unwrap();
+    primary.view_state.window_instances = vec![semio_framework::ViewWindowInstance { id: "primary".into(), window_kind_id: "main".into() }];
+    let mut spawned = primary.clone();
+    spawned.instance_id += 1;
+    spawned.view_state.window_instances = vec![semio_framework::ViewWindowInstance { id: "spawned-pane".into(), window_kind_id: "main".into() }];
+    let controller = primary.app.controller_id.clone();
+    let primary_owner = (primary.plugin_id.clone(), primary.instance_id);
+    let spawned_owner = (spawned.plugin_id.clone(), spawned.instance_id);
+    shell.docs.spawned_session = Some(spawned);
+    shell.plugins.space_mode = true;
+    assert_eq!(shell.docs.mounted_window_action_owner("primary", &controller, &shell.plugins), Some(primary_owner));
+    assert_eq!(shell.docs.mounted_window_action_owner("spawned-pane", &controller, &shell.plugins), Some(spawned_owner));
+    assert_eq!(shell.docs.mounted_window_action_owner("spawned-pane", "wrong", &shell.plugins), None);
+    shell.docs.session.as_mut().unwrap().view_state.window_instances[0].id = "spawned-pane".into();
+    assert_eq!(shell.docs.mounted_window_action_owner("spawned-pane", &controller, &shell.plugins), None);
+    shell.docs.session.as_mut().unwrap().view_state.window_instances.clear();
+    shell.docs.spawned_session.as_mut().unwrap().view_state.window_instances.clear();
+    assert_eq!(shell.docs.mounted_window_action_owner("spawned-pane", &controller, &shell.plugins), None);
+    semio_renderer_wgpu_fixtures::shell::retire_shell_documents(&mut shell);
+}
+
+thread_local! {
+    static SURFACE_ACTIONS: std::cell::RefCell<Vec<(u32, String)>> = const { std::cell::RefCell::new(Vec::new()) };
+}
+
+fn record_surface_action(instance: u32, action: &str, view: &ViewModel) -> Result<InvocationResult, String> {
+    SURFACE_ACTIONS.with(|rows| rows.borrow_mut().push((instance, action.to_owned())));
+    record_owned_callback(instance, action, view)
+}
+
+#[test]
+fn world_cancel_hit_dispatches_to_the_mounted_instance_and_ignores_retired_windows() {
+    let _arena = semio_ui_contract_values::testkit::UiArenaFixture::new();
+    let mut shell = publication_shell();
+    let primary = shell.docs.session.as_mut().unwrap();
+    let kind = primary.app.window_kinds.first().id.clone();
+    primary.view_state.window_instances = vec![semio_framework::ViewWindowInstance { id: "primary".into(), window_kind_id: kind.clone() }];
+    let mut spawned = primary.clone();
+    spawned.instance_id += 1;
+    spawned.view_state.window_instances = vec![semio_framework::ViewWindowInstance { id: "guest-pane".into(), window_kind_id: kind.clone() }];
+    let controller = spawned.app.controller_id.clone();
+    let instance = spawned.instance_id;
+    let plugin = spawned.plugin_id.clone();
+    shell.docs.spawned_session = Some(spawned);
+    shell.plugins.space_mode = true;
+    shell.dock.dock.root = semio_renderer_wgpu_dock::DockNode::Stack { windows: vec![semio_renderer_wgpu_dock::DockStackTab::instance("guest-pane", &kind, semio_ui_layout::layout::WindowStackCorner::TopLeft)], active: "guest-pane".into() };
+    shell.plugins.plugins.iter_mut().find(|program| program.plugin_id == plugin).unwrap().install_fixture_action(record_surface_action);
+    SURFACE_ACTIONS.with(|rows| rows.borrow_mut().clear());
+    shell.surfaces.world3d_states.try_insert("guest-world".into(), infinite_world::world::World3dState::new("guest-surface".into(), controller)).unwrap_or_else(|_| panic!("surface admitted"));
+    shell.surfaces.world3d_window_ids.insert("guest-world".into(), "guest-pane".into());
+    shell.surfaces.world3d_status.insert("guest-world".into(), r#"{"computing":true,"cancellable":true,"cancelAction":"fill"}"#.into());
+    let hit = HitTarget { rect: Rect::new(0.0, 0.0, 10.0, 10.0), event: None, control_id: Some("shell.world3d.cancel::guest-world".into()), kind: HitKind::Button, drag_axis: None, drag_data: None };
+    semio_framework_async::block_on(PointerCtx::of(&mut shell).handle_shell_hit(&hit, &InputState::<ActionDescriptor>::default())).unwrap();
+    SURFACE_ACTIONS.with(|rows| {
+        let rows = rows.borrow();
+        assert_eq!(rows.len(), 1);
+        assert_eq!(rows[0].0, instance);
+        let action: serde_json::Value = serde_json::from_str(&rows[0].1).unwrap();
+        assert_eq!(action["arguments"]["surfaceId"], "guest-surface");
+        assert_eq!(action["arguments"]["windowId"], "guest-pane");
+    });
+    shell.dock.dock.root = semio_renderer_wgpu_dock::DockNode::Stack { windows: vec![], active: String::new() };
+    semio_framework_async::block_on(PointerCtx::of(&mut shell).handle_shell_hit(&hit, &InputState::<ActionDescriptor>::default())).unwrap();
+    assert_eq!(SURFACE_ACTIONS.with(|rows| rows.borrow().len()), 1);
+    semio_renderer_wgpu_fixtures::shell::retire_shell_documents(&mut shell);
+}

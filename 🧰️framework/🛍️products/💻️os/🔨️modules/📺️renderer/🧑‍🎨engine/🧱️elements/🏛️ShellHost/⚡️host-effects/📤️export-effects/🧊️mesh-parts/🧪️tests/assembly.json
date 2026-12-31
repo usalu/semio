@@ -48,5 +48,165 @@
     "skinned",
     "unreachable",
     "nested-overlap"
+  ],
+  "sceneOwnership": [
+    {
+      "name": "disjoint child anchors",
+      "roots": [
+        0
+      ],
+      "children": [
+        [
+          1,
+          2
+        ],
+        [],
+        []
+      ],
+      "anchors": [
+        1,
+        2
+      ],
+      "meshNodes": [
+        1,
+        2
+      ],
+      "invalidPrimitive": false,
+      "valid": true
+    },
+    {
+      "name": "child with two parents",
+      "roots": [
+        0,
+        1
+      ],
+      "children": [
+        [
+          2
+        ],
+        [
+          2
+        ],
+        []
+      ],
+      "anchors": [
+        2
+      ],
+      "meshNodes": [
+        2
+      ],
+      "invalidPrimitive": false,
+      "valid": false
+    },
+    {
+      "name": "active scene cycle",
+      "roots": [
+        0
+      ],
+      "children": [
+        [
+          1
+        ],
+        [
+          0
+        ]
+      ],
+      "anchors": [
+        1
+      ],
+      "meshNodes": [
+        1
+      ],
+      "invalidPrimitive": false,
+      "valid": false
+    },
+    {
+      "name": "null display primitive",
+      "roots": [
+        0
+      ],
+      "children": [
+        []
+      ],
+      "anchors": [
+        0
+      ],
+      "meshNodes": [
+        0
+      ],
+      "invalidPrimitive": true,
+      "valid": false
+    }
+  ],
+  "attachmentView": [
+    {
+      "name": "embedded unstrided attachment",
+      "view": {
+        "buffer": 0,
+        "byteLength": 24
+      },
+      "accepted": true
+    },
+    {
+      "name": "unstrided attachment at an offset",
+      "view": {
+        "buffer": 1,
+        "byteOffset": 12,
+        "byteLength": 24
+      },
+      "accepted": true
+    },
+    {
+      "name": "strided view",
+      "view": {
+        "buffer": 0,
+        "byteLength": 24,
+        "byteStride": 4
+      },
+      "accepted": false
+    },
+    {
+      "name": "untyped stride declaration",
+      "view": {
+        "buffer": 0,
+        "byteLength": 24,
+        "byteStride": null
+      },
+      "accepted": false
+    },
+    {
+      "name": "compressed view declaration",
+      "view": {
+        "buffer": 0,
+        "byteLength": 24,
+        "extensions": {
+          "EXT_meshopt_compression": {}
+        }
+      },
+      "accepted": false
+    },
+    {
+      "name": "zero-length view",
+      "view": {
+        "buffer": 0,
+        "byteLength": 0
+      },
+      "accepted": false
+    },
+    {
+      "name": "view beyond byte budget",
+      "view": {
+        "buffer": 0,
+        "byteLength": 33
+      },
+      "accepted": false
+    },
+    {
+      "name": "view with undeclared backing buffer",
+      "view": {
+        "byteLength": 24
+      },
+      "accepted": false
+    }
   ]
 }

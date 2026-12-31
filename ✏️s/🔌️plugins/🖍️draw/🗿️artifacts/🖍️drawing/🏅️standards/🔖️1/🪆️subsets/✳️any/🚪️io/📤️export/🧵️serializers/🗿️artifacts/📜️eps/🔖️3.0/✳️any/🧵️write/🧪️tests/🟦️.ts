@@ -3,6 +3,7 @@ import {test,expect} from "bun:test";
 import sharp from "sharp";
 import polygonClipping from "polygon-clipping";
 import fixture from "./🧫️fixtures/🔣️.json";
+import inactiveMatte from "../../../../../🎨️svg/🔖️1.1/✳️any/🧵️write/🧪️tests/🧫️fixtures/inactive-matte.json";
 import {EpsWriteJob} from "../🟦️.ts";
 import {interpret,render,type Segment} from "./🔮️interpreter/🟦️.ts";
 import {RasterSceneJob} from "../../../../../../../../../🧬️schema/🎬️scene/📷️raster/🟦️.ts";
@@ -10,7 +11,7 @@ import {resolvedSceneInput} from "../../../../../../../../../🧬️schema/🎬�
 import {stock} from "../../../../../../../../../🧬️schema/🎬️scene/🎨️paint/🧪️tests/🎟️funding/🟦️.ts";
 import type {ScenePlanRead,ScenePlanNode} from "../../../../../../../../../🧬️schema/🎬️scene/🗺️plan-model/🎟️owned/🟦️.ts";
 
-const plan=(row:any):ScenePlanRead=>({assets:row.assets.map((asset:any)=>({id:asset.id,image:{width:asset.width,height:asset.height,pixels:Uint8Array.from(asset.pixels)}})),nodes:row.nodes.map((node:any,index:number)=>({...node,sourcePath:[index],lockedAncestors:0,visible:true}) as unknown as ScenePlanNode)});
+const plan=(row:any):ScenePlanRead=>({assets:row.assets.map((asset:any)=>({id:asset.id,image:{width:asset.width,height:asset.height,pixels:Uint8Array.from(asset.pixels)}})),nodes:row.nodes.map((node:any,index:number)=>({...node,sourcePath:[index],lockedAncestors:0,visible:node.visible??true}) as unknown as ScenePlanNode)});
 function write(row:any,limits:{maxOutputBytes?:number;maxWork?:number;mergeRasters?:boolean}={},quantum=4096){
  const job=new EpsWriteJob(plan(row),{viewBox:row.viewBox,maxOutputBytes:limits.maxOutputBytes??4194304,maxWork:limits.maxWork??1e9},row.title,{mergeRasters:limits.mergeRasters});
  let progress=job.advance(quantum,stock(quantum));for(let at=0;!progress.done&&at<1e7;at++)progress=job.advance(quantum,stock(quantum));
@@ -51,6 +52,7 @@ for(const row of fixture.cases as any[])test(`EPS: ${row.name}`,async()=>{
  const[,,width,height]=row.viewBox;
  expect(text).toContain(`\n%%BoundingBox: 0 0 ${Math.ceil(width)} ${Math.ceil(height)}\n%%HiResBoundingBox: 0 0 ${width} ${height}\n`);
  expect(text.split("\n").filter(line=>line.startsWith("%%")).every(line=>/^%%(Creator|Title|\+|BoundingBox|HiResBoundingBox|LanguageLevel|DocumentData|Pages|EndComments|BeginProlog|EndProlog|Page|Trailer|SemioRasterisedScopes|EOF)/.test(line))).toBe(true);
+ if(row.meshMinimumRadius){const lines=text.split("/DataSource [\n")[1]!.split("\n"),vertex=lines[1]!.split(" ").map(Number);expect(Math.hypot(vertex[1]!-row.meshCenter[0],vertex[2]!-row.meshCenter[1])).toBeGreaterThanOrEqual(row.meshMinimumRadius);}
  for(const wanted of row.contains)expect(text).toContain(wanted);
  for(const absent of row.absent)expect(text).not.toContain(absent);
  for(const[word,count]of Object.entries(row.counts))expect(text.split(word).length-1).toBe(count as number);
@@ -84,5 +86,15 @@ test("EPS cancellation publishes nothing and releases the job",()=>{
   const moved=job.intoRetirement();expect(moved.output).toBeNull();
   for(let at=0;!moved.job.terminalIsEmpty()&&at<1e6;at++)moved.job.advance(4096,stock(4096));
   expect(moved.job.terminalIsEmpty()).toBe(true);
+ }
+});
+
+test("EPS thin rasters respect the child image side limit",()=>{const {bytes}=write((fixture as any).thinCase),image=/\/ImageType 4 \/Width (\d+) \/Height (\d+)/.exec(bytes.toString("latin1"));expect(image).not.toBeNull();expect(Math.max(Number(image![1]),Number(image![2]))).toBeLessThanOrEqual((fixture as any).thinCase.maxSide);});
+
+test("EPS inactive matte coverage agrees with SVG and raster",async()=>{
+ const group={id:"g",opacity:1,blendMode:"normal"},mask={id:"g#mask",opacity:1,blendMode:"maskAlpha"};
+ const node=(id:string,groups:object[],opacity:number,visible:boolean,color:number[])=>({id,groups,transform:[1,0,0,1,0,0],visible,opacity,blendMode:"normal",content:{kind:"path",segments:inactiveMatte.segments,fillRule:"nonzero",fill:{kind:"solid",color},stroke:null}});
+ for(const row of inactiveMatte.cases){const members=[node("content",[group],1,true,[1,0,0,1]),node("matte",[group,mask],row.opacity,row.visible,[1,1,1,1]),...("extraVisible" in row&&row.extraVisible?[node("matte2",[group,mask],1,true,[1,1,1,1])]:[])],scene={name:row.name,viewBox:inactiveMatte.viewBox,title:"",assets:[],nodes:members},written=write(scene).bytes.toString("latin1"),page=interpret(written),actual=await render(page,2),raster=painted(scene,2),expected=await sharp(Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16"><rect width="16" height="16" fill="${row.expected[3]?"red":"white"}"/></svg>`)).ensureAlpha().raw().toBuffer();
+  for(let at=0;at<actual.data.length;at++){expect(actual.data[at]).toBe(expected[at]);expect(actual.data[at]).toBe(raster[at]);}
  }
 });

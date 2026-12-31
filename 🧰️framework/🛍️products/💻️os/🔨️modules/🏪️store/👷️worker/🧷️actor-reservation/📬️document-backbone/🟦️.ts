@@ -7,7 +7,7 @@ import { BACKBONE_HOT_MESSAGE_MAXIMUM_BYTES, parseInboundDocumentBackboneMessage
 import { DOCUMENT_BACKBONE_RETENTION_LIMITS } from "@semio-tech/framework-replication";
 import { type DocumentBrowserActorChild, browserActorColdStatus, browserActorRecord, browserActorTurnResult, DOCUMENT_BROWSER_ACTOR_RENDER_TURN_LIMIT, hubBinding, wipeBrowserActorValue } from "../../🧩️actor-wire-helpers/🟦️.ts";
 import { emitExecutionTargetStatus } from "../../📥️execution-target-read/🟦️.ts";
-import { handleLocalMsg } from "../../♻️artifact-lifecycle/🟦️.ts";
+import { admitLocalDocumentBackboneV1 } from "../../♻️artifact-lifecycle/🟦️.ts";
 import { documentBrowserActorLease } from "../../🪪️execution-lease/🟦️.ts";
 
 declare module "../🧩️hub/🟦️.ts" {
@@ -42,18 +42,16 @@ export class ReservationDocumentBackbone {
         send: payload => {
           const kind = documentBackboneEffectV1(payload);
           if (kind === "remote-ingest-receipt") return;
-          const work = this.session.localEffectTail.then(async () => {
-            if (this.session.localEffectFailure !== null) throw this.session.localEffectFailure;
-            const priorBytes = this.session.artifact.pendingDocumentBackboneBytes,
-              priorMessages = this.session.artifact.pendingDocumentBackboneMessages,
-              priorKept = this.session.artifact.localOnly?.size;
-            await handleLocalMsg(this.session.artifact, { kind: "documentBackbone", message: payload });
-            if ((this.session.artifact.pendingDocumentBackboneMessages !== priorMessages + 1 || this.session.artifact.pendingDocumentBackboneBytes !== priorBytes + payload.byteLength) && this.session.artifact.localOnly?.size === priorKept) throw new Error("actor-document-port.admission-refused");
+          const work = admitLocalDocumentBackboneV1(this.session.artifact, payload, {
+            assertCurrent: () => {
+              if (this.session.localEffectFailure !== null) throw this.session.localEffectFailure;
+              this.assertDocumentOwnerCurrent();
+            },
+            refuse: error => {
+              this.session.localEffectFailure ??= error instanceof Error ? error : new Error("actor-document-port.admission-refused");
+            },
           });
-          this.session.localEffectTail = work.then(
-            () => {},
-            error => { this.session.localEffectFailure = error instanceof Error ? error : new Error("actor-document-port.admission-refused"); },
-          );
+          this.session.localEffectTail = Promise.allSettled([this.session.localEffectTail, work]).then(() => {});
         },
         takeControlOutbound: () => controlOutbound.splice(0),
         exchange: async command => {

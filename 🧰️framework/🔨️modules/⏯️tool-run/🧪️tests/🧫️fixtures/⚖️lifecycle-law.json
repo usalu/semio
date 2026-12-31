@@ -21,6 +21,7 @@
     "jobFault",
     "settingsChanged",
     "baseChanged",
+    "childInputsChanged",
     "finalize",
     "publicationComplete",
     "revalidationConflicts",
@@ -78,6 +79,11 @@
     {
       "from": "none",
       "event": "baseChanged",
+      "rejection": "toolRun.stale"
+    },
+    {
+      "from": "none",
+      "event": "childInputsChanged",
       "rejection": "toolRun.stale"
     },
     {
@@ -177,6 +183,11 @@
     {
       "from": "starting",
       "event": "baseChanged",
+      "rejection": "toolRun.illegal"
+    },
+    {
+      "from": "starting",
+      "event": "childInputsChanged",
       "rejection": "toolRun.illegal"
     },
     {
@@ -290,6 +301,14 @@
       "event": "baseChanged",
       "to": "running",
       "effect": "refold",
+      "generation": "increment",
+      "commits": false
+    },
+    {
+      "from": "running",
+      "event": "childInputsChanged",
+      "to": "running",
+      "effect": "spawnJob",
       "generation": "increment",
       "commits": false
     },
@@ -415,6 +434,14 @@
     },
     {
       "from": "paused",
+      "event": "childInputsChanged",
+      "to": "paused",
+      "effect": "spawnJob",
+      "generation": "increment",
+      "commits": false
+    },
+    {
+      "from": "paused",
       "event": "finalize",
       "to": "finalizing",
       "effect": "beginFinalize",
@@ -523,6 +550,14 @@
     },
     {
       "from": "complete",
+      "event": "childInputsChanged",
+      "to": "running",
+      "effect": "spawnJob",
+      "generation": "increment",
+      "commits": false
+    },
+    {
+      "from": "complete",
       "event": "finalize",
       "to": "finalizing",
       "effect": "beginFinalize",
@@ -622,6 +657,14 @@
       "from": "finalizing",
       "event": "baseChanged",
       "rejection": "toolRun.illegal"
+    },
+    {
+      "from": "finalizing",
+      "event": "childInputsChanged",
+      "to": "running",
+      "effect": "spawnJob",
+      "generation": "increment",
+      "commits": false
     },
     {
       "from": "finalizing",
@@ -733,6 +776,11 @@
     },
     {
       "from": "finalized",
+      "event": "childInputsChanged",
+      "rejection": "toolRun.illegal"
+    },
+    {
+      "from": "finalized",
       "event": "finalize",
       "rejection": "toolRun.illegal"
     },
@@ -825,6 +873,11 @@
     {
       "from": "aborting",
       "event": "baseChanged",
+      "rejection": "toolRun.illegal"
+    },
+    {
+      "from": "aborting",
+      "event": "childInputsChanged",
       "rejection": "toolRun.illegal"
     },
     {
@@ -928,6 +981,11 @@
     },
     {
       "from": "aborted",
+      "event": "childInputsChanged",
+      "rejection": "toolRun.illegal"
+    },
+    {
+      "from": "aborted",
       "event": "finalize",
       "rejection": "toolRun.illegal"
     },
@@ -1023,6 +1081,11 @@
     {
       "from": "faulted",
       "event": "baseChanged",
+      "rejection": "toolRun.illegal"
+    },
+    {
+      "from": "faulted",
+      "event": "childInputsChanged",
       "rejection": "toolRun.illegal"
     },
     {
@@ -1461,6 +1524,22 @@
       "expect": {
         "rejection": "toolRun.illegal"
       }
+    },
+    {
+      "name": "a result from the previous child inputs cannot acknowledge a restarted run",
+      "slot": {
+        "run": 33,
+        "generation": 1,
+        "state": "running"
+      },
+      "event": {
+        "type": "publicationComplete",
+        "run": 33,
+        "generation": 0
+      },
+      "expect": {
+        "rejection": "toolRun.stale"
+      }
     }
   ],
   "scenarios": [
@@ -1756,6 +1835,43 @@
         "starting",
         "toolRun.busy",
         "none"
+      ],
+      "commits": 0
+    },
+    {
+      "name": "changed child inputs replace an uncommitted acceptance",
+      "events": [
+        {
+          "type": "start",
+          "run": 33
+        },
+        {
+          "type": "jobAdmitted",
+          "run": 33,
+          "generation": 0
+        },
+        {
+          "type": "finalize",
+          "run": 33,
+          "generation": 0
+        },
+        {
+          "type": "childInputsChanged",
+          "run": 33,
+          "generation": 0
+        },
+        {
+          "type": "jobComplete",
+          "run": 33,
+          "generation": 1
+        }
+      ],
+      "states": [
+        "starting",
+        "running",
+        "finalizing",
+        "running",
+        "complete"
       ],
       "commits": 0
     }
@@ -2156,7 +2272,7 @@
   "limits": {
     "stepRingCapacity": 64,
     "stepArgsMax": 4,
-    "countersMax": 9,
+    "countersMax": 12,
     "provisionalOpsMax": 65536,
     "memberOpsMax": 4096,
     "traceResidentRecords": 1048576,

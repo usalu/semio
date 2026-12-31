@@ -169,10 +169,10 @@ export function landCloseRecordV1(manifest:string,held:StageSyncManifestV1,dirty
  return dirty.length;
 }
 
-/** 🐑️ Copies a folder by one directory clone, else file by file. */
+/** 🐑️ Copies a folder by the clone port, else by the clone of the operating system's `cp`. */
 const landCloneAnewV1=async(source:string,target:string,signal?:AbortSignal):Promise<void>=>{
  mkdirSync(dirname(target),{recursive:true});
- if(!cloneTreeV1(source,target))await landCloneTreeV1(source,target,signal);
+ if(!await cloneTreeV1(source,target,signal))await landCloneTreeV1(source,target,signal);
 };
 
 /** 🗄️ Renames every top folder of a warm overlay that the live checkout holds into one `trash-<overlay>-<6 hex>` folder beside it, so it is cloned anew; nothing is deleted. Returns that folder when anything moved. */

@@ -305,15 +305,26 @@
         "localSite": {
           "type": "object",
           "additionalProperties": false,
-          "required": ["declaration", "targets"],
+          "required": ["declaration", "runtimeRefusal", "targets"],
           "properties": {
             "declaration": {
               "type": "object",
               "additionalProperties": false,
-              "required": ["version", "staticLocalStorage"],
+              "required": ["version", "staticLocalStorage", "editors"],
               "properties": {
                 "version": { "const": 1 },
-                "staticLocalStorage": { "const": true }
+                "staticLocalStorage": { "const": true },
+                "editors": { "const": [{ "variant": "alpha" }] }
+              }
+            },
+            "runtimeRefusal": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["withoutManifest", "stage", "missing"],
+              "properties": {
+                "withoutManifest": { "type": "string" },
+                "stage": { "type": "string" },
+                "missing": { "const": { "kind": "component", "value": "b" } }
               }
             },
             "targets": { "$ref": "#/definitions/Rows" }

@@ -224,6 +224,8 @@ export const windowChromeTitleChipClass = cn(modeDockTabClassName, "relative z-3
 export interface WindowChromeProps {
   readonly active?: boolean;
   readonly chipOnly?: boolean;
+  /** 🪗️ Folds the content plane while retaining the mounted title controls. */
+  readonly bodyCollapsed?: boolean;
   readonly className?: string;
   readonly stackClassName?: string;
   readonly bodyClassName?: string;
@@ -391,6 +393,7 @@ export const WindowChrome = reactHostPort.forwardRef<HTMLDivElement, WindowChrom
       bodyRef,
       stackSlot = "window-chrome-stack",
       bodySlot = "window-chrome-body",
+      bodyCollapsed = false,
       bodyStyle,
       titleChips,
       capRightChips,
@@ -487,7 +490,7 @@ export const WindowChrome = reactHostPort.forwardRef<HTMLDivElement, WindowChrom
           data-dock={capDock}
           data-ui-reveal-region="window-cap"
           data-dim
-          className={cn("pointer-events-none flex min-w-0 items-stretch bg-transparent", capReservesHeight ? cn("relative col-start-1 row-start-1 min-h-0 max-h-[max(var(--panel-header-height),round(down,50%,var(--panel-header-height)))]", capDock === "bottom" ? "self-end" : "self-start") : cn("absolute inset-x-0", capDock === "bottom" ? "bottom-0" : "top-0"), centerCap ? "justify-center" : "justify-between", capFitContent ? "w-fit max-w-full" : "w-full")}
+          className={cn("pointer-events-none flex min-w-0 items-stretch bg-transparent", bodyCollapsed ? "relative" : capReservesHeight ? cn("relative col-start-1 row-start-1 min-h-0 max-h-[max(var(--panel-header-height),round(down,50%,var(--panel-header-height)))]", capDock === "bottom" ? "self-end" : "self-start") : cn("absolute inset-x-0", capDock === "bottom" ? "bottom-0" : "top-0"), centerCap ? "justify-center" : "justify-between", capFitContent ? "w-fit max-w-full" : "w-full")}
           style={WINDOW_CHROME_CHIP_ROW_STYLE}
         >
           {titleChips ? (
@@ -543,9 +546,9 @@ export const WindowChrome = reactHostPort.forwardRef<HTMLDivElement, WindowChrom
         {...stackDataAttrs}
       >
         <WindowChromeFrameBorder stack={stackEl} geometry={geometry} active={active} introduceTarget={introduceTarget} borderKind={borderKind} frameBorderSlot={frameBorderSlot} />
-        {bodySurfaceFill !== "inherit" && <div data-slot="window-chrome-body-surface" data-level={contentLevel} data-dim aria-hidden className={bodySurfaceClass} />}
+        {!bodyCollapsed && bodySurfaceFill !== "inherit" && <div data-slot="window-chrome-body-surface" data-level={contentLevel} data-dim aria-hidden className={bodySurfaceClass} />}
         {capDock === "bottom" ? null : capRow}
-        <div
+        {!bodyCollapsed && <div
           ref={bodyRef}
           data-slot={bodySlot}
           data-level={contentLevel}
@@ -558,7 +561,7 @@ export const WindowChrome = reactHostPort.forwardRef<HTMLDivElement, WindowChrom
           <SurfaceScope level={contentLevel} fill={bodyFill}>
             <WindowFrameHostContext.Provider value={true}>{body}</WindowFrameHostContext.Provider>
           </SurfaceScope>
-        </div>
+        </div>}
         {capDock === "bottom" ? capRow : null}
         {hasFooter ? (
           footerCenterChips ? (

@@ -1,0 +1,10 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Using an idle lane of another name / Eine ruhende Lane eines anderen Namens nutzen",
+  "$comment": "EN: `takeoverRestSeconds` is how long a lane must have been unused before a command of another name may use it: the next command of its owner usually follows within this time and still finds it. A released lane counts as just used (the time of its `.lane.json`), so the pruning also sees it as recent. `takeoverExcluded` names the lanes, also with a suffix after a hyphen, that no other name ever uses. A recorded task keeps its lane while its record is younger than the idle time of the snapshot policy, or while a process waits for it. LIMIT: on Windows nobody can list the processes standing in a folder; there a lane of another name is used only when its lease has ended and it has not been used for more than `unlistedRestSeconds`, instead of `takeoverRestSeconds`. DE: `takeoverRestSeconds` ist die Zeit, die eine Lane unbenutzt sein muss, bevor ein Befehl eines anderen Namens sie nutzen darf: der nächste Befehl ihres Besitzers folgt meist in dieser Zeit und findet sie noch vor. Eine freigegebene Lane gilt als eben benutzt (Zeit ihrer `.lane.json`), sodass auch die Bereinigung sie als jung sieht. `takeoverExcluded` nennt die Lanes, auch mit Zusatz nach einem Bindestrich, die nie ein anderer Name nutzt. Eine vermerkte Aufgabe behält ihre Lane, solange der Vermerk jünger als die Leerlaufzeit der Momentaufnahme-Richtlinie ist oder ein Prozess auf ihn wartet. GRENZE: Unter Windows kann niemand die Prozesse auflisten, die in einem Ordner stehen; dort wird eine Lane eines anderen Namens nur genutzt, wenn ihre Belegung beendet ist und sie länger als `unlistedRestSeconds` unbenutzt war, statt `takeoverRestSeconds`.",
+  "definitions": {
+    "Policy": {
+      "const": {"version": 1, "takeoverRestSeconds": 120, "unlistedRestSeconds": 3600, "takeoverExcluded": ["source", "compile-health", "broken-sweep"]}
+    }
+  }
+}

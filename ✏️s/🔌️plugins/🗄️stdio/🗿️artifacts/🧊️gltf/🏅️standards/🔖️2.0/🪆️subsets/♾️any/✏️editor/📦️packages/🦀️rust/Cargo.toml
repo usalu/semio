@@ -15,6 +15,14 @@ workspace = true
 [lib]
 path = "🦀️.rs"
 
+[[test]]
+name = "command-plans"
+path = "../../🎮️commands/🧪️tests/🔬️unit/🦀️.rs"
+
+[[test]]
+name = "animation-commands"
+path = "../../🎮️commands/🎞️animation-tests/🦀️.rs"
+
 [dependencies]
 semio-framework-pack = { path = "../../../../../../../../../../../../🧰️framework/🔨️modules/🎒️pack/📦️packages/🦀️rust" }
 semio-framework = { workspace = true }

@@ -2,7 +2,7 @@
  * @see ./🥒️.feature — the scenarios */
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { act, waitFor } from "@testing-library/react";
+import { act, fireEvent, screen, waitFor } from "@testing-library/react";
 import { expect, it } from "vitest";
 import type { Language, Manifest } from "@teaching/staffage";
 import { mountArchive } from "@teaching/staffage-react/app";
@@ -23,6 +23,35 @@ it.each(rows)("%s in %s", (address, language, title) => {
 
 it("keeps the kind of page while the catalog is not loaded", () => {
   expect(pageTitle(parseAddress("#/houses/street-court-house").route, null, "en", translator("en"))).toBe("Asset · Architectural Staffage Archive");
+});
+
+it.each([["en", "Autumn colour, 27 October, Zurich"], ["de", "Herbstfärbung, 27. Oktober, Zürich"]] as const)("puts the season of the shown plant first in %s, and no season of another one", (language, season) => {
+  const route = parseAddress("#/vegetation/norway-maple").route;
+  const t = translator(language);
+  const plain = pageTitle(route, manifest, language, t);
+  const text = { en: "Autumn colour, 27 October, Zurich", de: "Herbstfärbung, 27. Oktober, Zürich" };
+  expect(pageTitle(route, manifest, language, t, { asset: "norway-maple", text })).toBe(`${season} · ${plain}`);
+  expect(pageTitle(route, manifest, language, t, { asset: "sunflower", text })).toBe(plain);
+});
+
+it("composes the whole title anew after the language changes on a seasoned plant page", async () => {
+  location.hash = "#/vegetation/norway-maple?at=zurich&day=300";
+  const root = document.createElement("div");
+  document.body.replaceChildren(root);
+  const unmount = mountArchive(root, { storage: memoryStorage(), languages: ["en"] });
+  const entry = manifest.entries.find(({ id }) => id === "norway-maple")!;
+  await waitFor(() => expect(document.title).toMatch(new RegExp(`27 October, Zurich.* · ${entry.title.en} · `, "u")), { timeout: 120_000 });
+  fireEvent.click(await screen.findByRole("radio", { name: "Deutsch" }));
+  await waitFor(() => expect(document.title).toMatch(new RegExp(`27\\. Oktober, Zürich.* · ${entry.title.de} · `, "u")), { timeout: 60_000 });
+  for (const english of [entry.title.en, "October", "Architectural Staffage Archive"]) expect(document.title).not.toContain(english);
+  fireEvent.click(await screen.findByRole("radio", { name: "English" }));
+  await waitFor(() => expect(document.title).toMatch(new RegExp(`27 October, Zurich.* · ${entry.title.en} · `, "u")), { timeout: 60_000 });
+  act(() => {
+    location.hash = "#/houses";
+    dispatchEvent(new HashChangeEvent("hashchange"));
+  });
+  await waitFor(() => expect(document.title).toBe(pageTitle(parseAddress("#/houses").route, manifest, "en", translator("en"))));
+  unmount();
 });
 
 it("follows the address of the mounted archive", async () => {

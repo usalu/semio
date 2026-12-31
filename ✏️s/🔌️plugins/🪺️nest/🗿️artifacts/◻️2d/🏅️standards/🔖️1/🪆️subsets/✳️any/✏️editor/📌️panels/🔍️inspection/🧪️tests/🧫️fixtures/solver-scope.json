@@ -1,0 +1,14 @@
+{
+  "cases": [
+    {
+      "curve": false,
+      "en": null,
+      "de": null
+    },
+    {
+      "curve": true,
+      "en": "Seed, work limit, search lanes and sheet options apply to Sheets.",
+      "de": "Startwert, Arbeitslimit, Suchspuren und Plattenoptionen gelten für Platten."
+    }
+  ]
+}

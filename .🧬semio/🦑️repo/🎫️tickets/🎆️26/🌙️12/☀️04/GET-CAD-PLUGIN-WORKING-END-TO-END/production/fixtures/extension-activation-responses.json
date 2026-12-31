@@ -62,6 +62,9 @@
     "semio_s_plugin_cad_spatial_shape_component.js"
   ],
   "guestProof": [
+    { "id": "official-gzip", "factoryChannel": 29, "channel": 29, "descriptor": [1, 2, 3], "pack": [1, 2, 3], "encoding": "gzip", "result": "accepted" },
+    { "id": "truncated-gzip", "factoryChannel": 29, "channel": 29, "descriptor": [1, 2, 3], "pack": [1, 2, 3], "encoding": "truncated", "result": "core" },
+    { "id": "missing-gzip", "factoryChannel": 29, "channel": 29, "descriptor": [1, 2, 3], "pack": [1, 2, 3], "encoding": "missing", "result": "core" },
     {
       "id": "exact",
       "factoryChannel": 29,

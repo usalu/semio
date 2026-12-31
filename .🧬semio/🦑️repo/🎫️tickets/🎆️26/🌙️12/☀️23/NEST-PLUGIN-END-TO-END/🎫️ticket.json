@@ -3,6 +3,7 @@
   "emoji": "🪺",
   "status": "open",
   "description": "Create a new plugin: nest, with two artifacts, 2d and 3d. Production-grade, very fast nesting software with advanced features, integrated into the artifact system, tools, utilities, windows, history and MCP. Fully interactive with live state, interruptible, with redrag, pin and unpin. Fully end to end.",
+  "summary": "Built and installed the verified Nest 2D and 3D release in the local GitHub Pages checkout. Both editors and Viewers passed the browser checks, and the installed site matches the accepted production component and optimized cores. The production-readiness report records browser workflows, independent test coverage, run-control latency, and native suites still unverified.",
   "goal": "RUNNING-FRAMEWORK/RUNNING-PRODUCTS/RUNNING-OS/RUNNING-S/RUNNING-PLUGINS",
   "interactions": [
     {
@@ -15,6 +16,167 @@
       "prompt": "Create a new plugin: nest, with two artifacts, 2d and 3d. Production-grade, very fast nesting software with advanced features, integrated into the artifact system, tools, utilities, windows, history and MCP. Fully interactive with live state, interruptible, with redrag, pin and unpin. Fully end to end.",
       "llm": "opus-5-6",
       "effort": "medium"
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-27 14:21:03",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "50d29c53c111ca25e3ad8cdd60aba3915e9b435d",
+      "summary": "Built and installed the verified Nest 2D and 3D release in the local GitHub Pages checkout. Both editors and Viewers passed the browser checks, and the installed site matches the accepted production component and optimized cores. The production-readiness report records browser workflows, independent test coverage, run-control latency, and native suites still unverified.",
+      "files": [
+        {
+          "path": "✏️s/🔌️plugins/🪺️nest/⚙️engine/◻️planar"
+        },
+        {
+          "path": "✏️s/🔌️plugins/🪺️nest/⚙️engine/🧊️spatial"
+        },
+        {
+          "path": "✏️s/🔌️plugins/🪺️nest/🗿️artifacts/◻️2d"
+        },
+        {
+          "path": "✏️s/🔌️plugins/🪺️nest/🗿️artifacts/🧊️3d"
+        },
+        {
+          "path": "✏️s/🧑‍💻dev/🎭️variants/🪺️nest/🧬️schema/🔣️.json"
+        },
+        {
+          "path": "✏️s/🧑‍💻dev/🎭️variants/🪺️nest/🏗️builder/🌐️vite/🟦️.ts"
+        },
+        {
+          "path": "✏️s/🧑‍💻dev/🎭️variants/🪺️nest/🌐️site/🔣️.json"
+        },
+        {
+          "path": "✏️s/🧑‍💻dev/🎭️variants/🪺️nest/🌐️site/icon.svg"
+        },
+        {
+          "path": "✏️s/🧑‍💻dev/🎭️variants/🪺️nest/🌐️site/2d.svg"
+        },
+        {
+          "path": "✏️s/🧑‍💻dev/🎭️variants/🪺️nest/🌐️site/3d.svg"
+        },
+        {
+          "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🏗️builder/🌐️vite/📦️release.ts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📁️folder/✍️write/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📁️folder/🔐️capture/🧪️tests/🟦️.test.ts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🖼️canvas-footer/🟦️.tsx"
+        },
+        {
+          "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🖼️canvas-footer/🧪️tests"
+        },
+        {
+          "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🧩️shell-core-state/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🎮️focus-and-input/🎯️focused-program-and-introduction/🟦️.tsx"
+        },
+        {
+          "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📸️present-values/🧪️tests/🔌️shell-provider"
+        },
+        {
+          "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/⏯️tool-run-panel/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/⏯️tool-run-panel/🧪️tests/🏁️history"
+        },
+        {
+          "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📚️DocumentLibrary/🪝️shell/🟦️.tsx"
+        },
+        {
+          "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📚️DocumentLibrary/🧭️session/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📚️DocumentLibrary/🧪️tests/🔀️unattached-replacement"
+        },
+        {
+          "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📚️DocumentLibrary/🧪️tests/🧩️component/🩺️start-watch/🟦️.tsx"
+        },
+        {
+          "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🔶️scene/🟦️.tsx"
+        },
+        {
+          "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🔶️scene/🧪️tests/📷️camera-authorization"
+        },
+        {
+          "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🟦️.tsx"
+        },
+        {
+          "path": "🧰️framework/🔨️modules/🖱️ui/🧱️elements/↔️ResizeHandle/🟦️.tsx"
+        },
+        {
+          "path": "🧰️framework/🔨️modules/🖱️ui/🧱️elements/↔️ResizeHandle/🧪️tests"
+        },
+        {
+          "path": "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/📥️resources/🧮️compiler/🦀️.rs"
+        },
+        {
+          "path": "🧰️framework/🔨️modules/📡️replication"
+        },
+        {
+          "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⏯️tool-run"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️23/NEST-PLUGIN-END-TO-END/nest-release/assemble.py"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️23/NEST-PLUGIN-END-TO-END/nest-release/index.html"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️23/NEST-PLUGIN-END-TO-END/nest-release/verify.py"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️23/NEST-PLUGIN-END-TO-END/nest-deliver.sh"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️23/NEST-PLUGIN-END-TO-END/nest-site-oracle.mjs"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️23/NEST-PLUGIN-END-TO-END/📝️production-readiness-1226.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️23/NEST-PLUGIN-END-TO-END/📝️release-handoff-audit-1226.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️23/NEST-PLUGIN-END-TO-END/📝️opening-history-investigation.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️23/NEST-PLUGIN-END-TO-END/📝️canvas-footer-context-regression.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️23/NEST-PLUGIN-END-TO-END/📝️resize-handle-recovery.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️23/NEST-PLUGIN-END-TO-END/📝️folder-capture-recovery.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️23/NEST-PLUGIN-END-TO-END/📝️keyboard-placement-check.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️23/NEST-PLUGIN-END-TO-END/📝️worker-vite-link-audit.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️23/NEST-PLUGIN-END-TO-END/📝️storage-placement-investigation.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️23/NEST-PLUGIN-END-TO-END/structured-bytes-extent-assessment.md"
+        }
+      ]
+    },
+    {
+      "kind": "ticket.reopen",
+      "date": "2026-12-28 01:45:40",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "50d29c53c111ca25e3ad8cdd60aba3915e9b435d",
+      "prompt": "Implement co-editing of individual placements and targets during active optimization, fully editable stock counts, and explicit target geometry and solver strategies with tunable parameters for linear, planar, and volumetric workloads. Validate and refresh the GitHub Pages build."
     }
   ]
 }

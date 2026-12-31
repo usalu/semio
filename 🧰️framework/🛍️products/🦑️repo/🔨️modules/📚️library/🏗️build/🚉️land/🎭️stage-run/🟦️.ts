@@ -13,6 +13,8 @@ import {readPatchStageV1} from "./🩹️patch/🟦️.ts";
 import {connectChangeJournalV1} from "../../🏡️resident/📜️journal/🟦️.ts";
 import {STAGE_SYNC_POLICY_V1,readStageSyncManifestV1,stageBreatheV1,stagePlanSyncV1,stageSyncPaceV1,stageSyncRowsV1,stageSyncTreeV1,writeStageSyncManifestV1,type StageSyncHooksV1,type StageSyncJournalV1,type StageSyncManifestV1,type StageSyncPlanV1} from "./🔁️change-sync/🟦️.ts";
 import {STAGE_POOL_POLICY_V1,stagePoolCountV1,stagePoolUnfinishedV1,stagePoolHolderNameV1,stagePoolSetAsideV1,stagePoolTakeV1,writeStagePoolMarkerV1,type StagePoolPolicyV1} from "./🎰️pool/🟦️.ts";
+import {TREE_COPY_POLICY_V1} from "../../../../../../../🔨️modules/📁️filesystem/🐜️tree-copy/🟦️.ts";
+import {treeCopyTraceV1} from "../../🧺️tree-copy-log/🟦️.ts";
 import {STAGE_CLONE_POLICY_V1,cloneTreeV1,stageCloneIndexV1,stageCloneProofV1,stageCloneStraysV1,stageCloneWholeV1,type CloneTreeV1} from "./🐑️clone/🟦️.ts";
 import {stageProofV1,stageRestoreV1,type StageResidueV1} from "./🧽️residue/🟦️.ts";
 import {stageImagesHeldV1} from "./💿️images/🟦️.ts";
@@ -207,10 +209,14 @@ export async function withStageOverlayV1<T>(request:StageRunRequestV1,ports:Stag
   const cloneTop=async(source:string,target:string,signal?:AbortSignal):Promise<void>=>{
    mkdirSync(dirname(target),{recursive:true});
    const started=now();
-   if(!clone(source,target))await landCloneTreeV1(source,target,signal);
+   let reported=started;
+   const progress=(count:Readonly<{entries:number}>):void=>{if(now()-reported<TREE_COPY_POLICY_V1.reportMilliseconds)return;reported=now();notice(text("progress.mirroring",{folder:basename(source),entries:count.entries}));};
+   const laid=ports.cloneTree?await clone(source,target,signal):await cloneTreeV1(source,target,signal,{progress,trace:treeCopyTraceV1()});
+   throwIfCancelled(signal);
+   if(!laid)await landCloneTreeV1(source,target,signal);
    notice(text("progress.mirrored",{folder:basename(source),seconds:seconds(started,now)}));
   };
-  const cloning:StageSyncHooksV1=whole===undefined?hooks:{...hooks,clone:(source,target,relative)=>whole(relative)&&clone(source,target)};
+  const cloning:StageSyncHooksV1=whole===undefined?hooks:{...hooks,clone:(source,target,relative)=>whole(relative)&&clone(source,target,request.signal)};
   const bring=async(refresh:boolean):Promise<void>=>{
    const real=stageRealFoldersV1(request.root,overlay,changeset,rule,plan,request.signal,notice,request.language,false,refresh?hooks:cloning,()=>stageOmittedV1(request.root,overlay,[...named,...staged],omitted,hooks,plan.linked,request.signal));
    const update=async(source:string,target:string,signal?:AbortSignal):Promise<void>=>{

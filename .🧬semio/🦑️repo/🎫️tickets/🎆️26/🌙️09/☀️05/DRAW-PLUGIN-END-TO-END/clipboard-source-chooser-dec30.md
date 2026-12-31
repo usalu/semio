@@ -1,0 +1,5 @@
+# Clipboard source chooser
+
+`chooseClipboardSourceV1(host, locale, signal)` presents the existing ShellHost open-with prompt with a localized accessible radio-group label and two choices: retained cut first and selected by default, then current clipboard. It returns `retained`, `system` or `null`; unexpected host responses also return null. The chooser itself does not read, write or consume clipboard data. The host's existing request replacement, abort and disposal ownership remains authoritative. English and German are supplied, while unknown locales display both instead of assuming a default language.
+
+The neutral fixture and rendered UI tests cover EN and de-CH labels, radio-group accessible name, safe default, explicit system choice, Cancel, abort, disposed prompt, replacement and stale choice/abort, plus unknown-locale fallback. The new tests failed before implementation in run `20261230T183529202Z-19833-z6kvft`; the focused and existing open-with compatibility tests passed 5/5 in `20261230T183650354Z-96314-9t6gve`. No browser clipboard integration is claimed by this component test.

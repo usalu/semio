@@ -10,7 +10,7 @@ import bootstrapPins from "../../../🔩️native/🥾️bootstrap/🧬️schema
 import document from "./🔣️.json" with {type: "json"};
 import {toolchainMissingV1, toolchainQueriesV1, type ToolCompleteResultsV1, type ToolCompleteSpecV1, type ToolQueryResultV1} from "./🧩️complete/🟦️.ts";
 import {toolSetupRefusalLinesV1} from "./🛑️refusal/🟦️.ts";
-import {toolReceiptCurrentV1, toolReceiptKeptLineV1, type ToolReceiptStoreV1} from "./🧾️receipts/🟦️.ts";
+import {toolReceiptCurrentV1, toolReceiptKeptLineV1, type ToolReceiptStoreV1, type ToolReceiptV1} from "./🧾️receipts/🟦️.ts";
 import {ToolStepStalledV1, retryToolStepV1, runToolStepV1, toolStepAttemptsV1, type ToolStepPortsV1, type ToolStepReporterV1} from "./📈️step-progress/🟦️.ts";
 import { refuseBuildV1 } from "../📖️texts/🟦️.ts";
 
@@ -299,6 +299,25 @@ export type ToolProvisionerV1 = (row: ToolRowV1, pin: string, signal: AbortSigna
 /** 🧾️ The receipts a setup keeps: the store, the fingerprint of the located copy of a tool (`undefined` when it cannot be read) and the clock. A tool whose receipt is current is not verified again, so a stopped stage resumes at the tool that did not finish. */
 export type ToolSetupReceiptsV1 = Readonly<{store: ToolReceiptStoreV1; fingerprint: (row: ToolRowV1, location: string | null) => string | undefined; now: () => number}>;
 
+/** ✅️ The receipt of a tool when it still vouches for the copy it names: same pin, same size and time of the file, not older than a day. A tool that must hold more than its own program (`complete`) has none. Never throws. */
+export function currentToolReceiptV1(row: ToolRowV1, context: Pick<ToolContextV1, "root" | "read" | "resolvePackage" | "environment">, receipts: ToolSetupReceiptsV1): ToolReceiptV1 | undefined {
+  if (row.complete !== undefined) return undefined;
+  try {
+    const receipt = receipts.store.read(row.id);
+    return receipt !== undefined && toolReceiptCurrentV1(receipt, {id: row.id, pin: resolvePinV1(row, context), fingerprint: receipts.fingerprint(row, receipt.location), nowMs: receipts.now()}) ? receipt : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/** 🖊️ Leaves the receipt of a tool that was verified just now; a copy that cannot be read leaves none. Never throws. */
+export function rememberToolV1(row: ToolRowV1, report: ToolReportV1, receipts: ToolSetupReceiptsV1): void {
+  if (report.status !== "ok" || report.found === null) return;
+  const fingerprint = receipts.fingerprint(row, report.location);
+  if (fingerprint === undefined) return;
+  try { receipts.store.write({version: 1, id: row.id, pin: report.pin, found: report.found, location: report.location, fingerprint, verifiedAtMs: receipts.now()}); } catch {}
+}
+
 /** 🎛️ What a setup adds to the table: the ports of the watched steps (clock, timer, line sink, disk measurement), the check of the volume before a tool is downloaded, the removal of abandoned download areas (before the first tool and after each provisioning), the ports of a retry after a stall and the receipts of the verified tools. */
 export type ToolSetupOptionsV1 = Readonly<{steps?: ToolStepPortsV1; preflight?: (row: ToolRowV1) => void; cleanup?: (signal: AbortSignal) => Promise<unknown>; retry?: Parameters<typeof retryToolStepV1>[2]; receipts?: ToolSetupReceiptsV1}>;
 
@@ -314,22 +333,12 @@ export async function setupToolsV1(rows: readonly ToolRowV1[], context: ToolCont
   await options.cleanup?.(signal).catch(() => undefined);
   const receipts = options.receipts;
   const kept = (row: ToolRowV1): ToolReportV1 | undefined => {
-    if (receipts === undefined || row.complete !== undefined) return undefined;
-    try {
-      const pin = resolvePinV1(row, context), receipt = receipts.store.read(row.id), nowMs = receipts.now();
-      if (receipt === undefined || !toolReceiptCurrentV1(receipt, {id: row.id, pin, fingerprint: receipts.fingerprint(row, receipt.location), nowMs})) return undefined;
-      log(toolReceiptKeptLineV1(receipt, nowMs));
-      return Object.freeze({id: row.id, pin, found: receipt.found, location: receipt.location, status: "ok" as const});
-    } catch {
-      return undefined;
-    }
+    const receipt = receipts === undefined ? undefined : currentToolReceiptV1(row, context, receipts);
+    if (receipt === undefined) return undefined;
+    log(toolReceiptKeptLineV1(receipt, receipts!.now()));
+    return Object.freeze({id: row.id, pin: receipt.pin, found: receipt.found, location: receipt.location, status: "ok" as const});
   };
-  const remember = (row: ToolRowV1, report: ToolReportV1): void => {
-    if (receipts === undefined || report.status !== "ok" || report.found === null) return;
-    const fingerprint = receipts.fingerprint(row, report.location);
-    if (fingerprint === undefined) return;
-    try { receipts.store.write({version: 1, id: row.id, pin: report.pin, found: report.found, location: report.location, fingerprint, verifiedAtMs: receipts.now()}); } catch {}
-  };
+  const remember = (row: ToolRowV1, report: ToolReportV1): void => { if (receipts !== undefined) rememberToolV1(row, report, receipts); };
   for (const row of rows) {
     signal.throwIfAborted();
     const settled = kept(row);

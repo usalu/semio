@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "files": {
+    "a/📋️project.json": "{\"name\":\"a\",\"targets\":{\"check\":{\"executor\":\"repo:script\",\"cache\":true,\"metadata\":{\"semio\":{\"execution\":{\"version\":1,\"kind\":\"source\"}}},\"options\":{\"cwd\":\"a\",\"command\":\"repo ./📜️script.ts check\"}}}}",
+    "a/📜️script.ts": "export const value=1;\n",
+    "b/📋️project.json": "{\"name\":\"b\",\"targets\":{\"check\":{\"executor\":\"repo:script\",\"cache\":true,\"metadata\":{\"semio\":{\"execution\":{\"version\":1,\"kind\":\"source\"}}},\"options\":{\"cwd\":\"b\",\"command\":\"repo ./📜️script.ts check\"}}}}",
+    "b/📜️script.ts": "export const value=2;\n"
+  },
+  "stopped": "b",
+  "stoppedOwner": "a",
+  "takenMegabytes": 3000,
+  "limitMegabytes": 2048
+}

@@ -239,3 +239,23 @@ fn zero_budget_preserves_resource_frontier_and_cancel_refusal() {
     assert_eq!(decoder.step(0).unwrap(), before); assert_eq!(decoder.resource_turn_demand(4).unwrap(), demand);
     decoder.cancel(); assert_eq!(decoder.step(0).unwrap_err(), PsdError::Cancelled);
 }
+
+#[test]
+fn owned_source_resumes_resource_offsets_from_neutral_records() {
+    for line in include_str!("../../🧪️tests/🧫️fixtures/resource-records.txt").lines() {
+        let f: Vec<_> = line.split('|').collect();
+        let bytes: Vec<_> = f[2].as_bytes().chunks_exact(2).map(|p| u8::from_str_radix(std::str::from_utf8(p).unwrap(),16).unwrap()).collect();
+        let mut limits = super::super::PsdLimits::default(); limits.maximum_blocks = f[3].parse().unwrap();
+        let mut source = super::super::PsdOwnedAdmission::new(resource_document(f[1].parse().unwrap(), &bytes), limits).unwrap();
+        source.advance(1).unwrap(); source.advance(1).unwrap();
+        assert_eq!(source.advance_resource(0).unwrap().work, 0);
+        let mut found = Vec::new();
+        let status = loop { match source.advance_resource(1) {
+            Ok(turn) => { if let Some(record) = turn.record { found.push(format!("{}:{}:{}", record.id, hex(&source.bytes()[record.name.start..record.name.end]), hex(&source.bytes()[record.data.start..record.data.end]))); } if turn.done { break "ok" } },
+            Err(super::super::PsdSourceFailure { work: 1, error: PsdError::Limit { .. } }) => break "limit", Err(super::super::PsdSourceFailure { work: 1, error: PsdError::Truncated(_) }) => break "truncated", Err(e) => panic!("{e:?}"),
+        }};
+        assert_eq!(status, f[4], "{}", f[0]);
+        assert_eq!(if found.is_empty() { "-".to_owned() } else { found.join(",") }, f[5], "{}", f[0]);
+        source.cancel(); assert!(matches!(source.advance_resource(1), Err(super::super::PsdSourceFailure { work: 0, error: PsdError::Cancelled })));
+    }
+}

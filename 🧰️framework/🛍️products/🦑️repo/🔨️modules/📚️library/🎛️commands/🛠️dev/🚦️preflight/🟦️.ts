@@ -17,9 +17,10 @@ export type PreflightReportV1=Readonly<{version:1;variant:string;findings:readon
 export type PreflightRequestV1=Readonly<{variant:string;renderer:string;profile:"prototype"|"release";cut?:string}>;
 /** 💽️ The compiler image the next run writes into and what earlier runs measured there. */
 export type PreflightStorageV1=Readonly<{image:string;freeBytes:number;hostFreeBytes:number;stages:readonly Readonly<{stage:string;growthBytes:number}>[];batchBytes:readonly number[]}>;
+type PreflightWithheldV1=Readonly<{pluginId:string;descriptor?:string|number;host?:number;reason?:string}>;
 /** 🔌️ What a check asks of the repository; tests replace any of it. */
 export type PreflightPortsV1=Readonly<{
- withheld(root:string,variant:string):Promise<readonly Readonly<{pluginId:string;descriptor?:number;host?:number;reason?:string}>[]>;
+ withheld(root:string,variant:string):Promise<readonly PreflightWithheldV1[]>;
  storage(root:string):Promise<PreflightStorageV1|undefined>;
  entries(root:string,request:PreflightRequestV1):Promise<readonly string[]>;
  pages(root:string,request:PreflightRequestV1):Promise<readonly Readonly<{entry:string;target:"browser"|"bun"}>[]>;
@@ -125,7 +126,11 @@ export async function preflightV1(root:string,request:PreflightRequestV1,ports:P
  let closure:ReturnType<typeof preflightClosureV1>|undefined;
  const closed=async()=>closure??=preflightClosureV1(tree,await ports.entries(tree,request));
  const table:Readonly<Record<PreflightCheckV1,()=>Promise<readonly PreflightFindingV1[]>>>={
-  catalog:async()=>(await ports.withheld(tree,request.variant)).map(row=>({check:"catalog",code:row.reason===undefined?"withheld":"invalid",severity:"refuse",subject:row.pluginId,detail:row.reason===undefined?{descriptor:String(row.descriptor),host:String(row.host)}:{reason:row.reason}})),
+  catalog:async()=>(await ports.withheld(tree,request.variant)).map((row):PreflightFindingV1=>{
+   const base={check:"catalog",severity:"refuse",subject:row.pluginId} as const;
+   if(row.reason!==undefined)return {...base,code:"invalid",detail:{reason:row.reason}};
+   return {...base,code:"withheld",detail:{descriptor:String(row.descriptor),host:String(row.host)}};
+  }),
   storage:async()=>storage(await ports.storage(root)),
   graph:async()=>[...graph(tree),...tree===root?[]:graph(root).map(row=>({...row,subject:"live: "+row.subject}))],
   size:async()=>size(tree,(await closed()).manifests,progress,signal),
@@ -191,7 +196,10 @@ export const preflightPortsV1:PreflightPortsV1={
  },
  async withheld(root,variant){
   const {generatePluginRegistryReport}=await import("../../../../../../💻️os/🔨️modules/🔌️plugin/📇️registry/🔎️discovery/🟦️.ts");
-  return generatePluginRegistryReport(root,{staleChannel:"exclude",filterPlaygroundPlugin:variant}).diagnostics.flatMap(row=>row.code==="stale-channel"?[{pluginId:row.pluginId,descriptor:row.descriptorChannel,host:row.hostChannel}]:row.code==="invalid-descriptor"?[{pluginId:row.pluginId,reason:row.detail}]:[{pluginId:row.pluginId,reason:`depends on ${row.dependency}`}]);
+  return generatePluginRegistryReport(root,{staleChannel:"exclude",filterPlaygroundPlugin:variant}).diagnostics.map<PreflightWithheldV1>(row=>{
+   if(row.code==="stale-channel")return {pluginId:row.pluginId,descriptor:String(row.descriptorChannel),host:row.hostChannel};
+   return {pluginId:row.pluginId,reason:row.code==="invalid-descriptor"?row.detail:`depends on ${row.dependency}`};
+  });
  },
  async storage(){
   const lanes=join(homedir(),".l");
@@ -206,7 +214,7 @@ export const preflightPortsV1:PreflightPortsV1={
  },
  async entries(root,request){
   await withCatalogV1(root);
-  const [{preparedRendererRowsV1},{DESCRIPTOR_EMITTER_MANIFEST_V1},{findPluginCargoPathsForIds,resolveRegistryPluginIdsForFilter}]:any[]=await Promise.all([
+  const [{preparedRendererRowsV1},{DESCRIPTOR_EMITTER_MANIFEST_V1},{findPluginCargoPathsForIds,resolveRegistryPluginIdsForFilter}]=await Promise.all([
    import("../../../../../../💻️os/🔨️modules/🧑‍💻dev/🏗️builder/🌐️vite/📥️artifacts/🕸️engines/📸️prepared/📋️contract/🟦️.ts"),
    import("../../../../../../💻️os/🔨️modules/🔌️plugin/🖨️describe/🛠️emitter/📋️contract/🟦️.ts"),
    import("../../../../../../💻️os/🔨️modules/🔌️plugin/📇️registry/🔎️discovery/🟦️.ts"),

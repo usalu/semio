@@ -28,7 +28,17 @@
           20
         ]
       ],
-      "doubleClicks": 1
+      "doubleClicks": 1,
+      "touchTaps": [
+        [
+          20,
+          30
+        ],
+        [
+          20,
+          30
+        ]
+      ]
     },
     {
       "name": "cancelled intervening touch",
@@ -70,7 +80,17 @@
           20
         ]
       ],
-      "doubleClicks": 0
+      "doubleClicks": 0,
+      "touchTaps": [
+        [
+          20,
+          30
+        ],
+        [
+          20,
+          30
+        ]
+      ]
     },
     {
       "name": "intervening pinch",
@@ -124,7 +144,53 @@
           20
         ]
       ],
-      "doubleClicks": 0
+      "doubleClicks": 0,
+      "touchTaps": [
+        [
+          20,
+          30
+        ],
+        [
+          20,
+          30
+        ]
+      ]
+    },
+    {
+      "name": "travel visible only at release",
+      "events": [
+        [
+          "pointerdown",
+          1,
+          0,
+          20
+        ],
+        [
+          "pointerup",
+          1,
+          20,
+          48
+        ],
+        [
+          "pointerdown",
+          2,
+          80,
+          23
+        ],
+        [
+          "pointerup",
+          2,
+          100,
+          23
+        ]
+      ],
+      "doubleClicks": 0,
+      "touchTaps": [
+        [
+          23,
+          30
+        ]
+      ]
     }
   ]
 }

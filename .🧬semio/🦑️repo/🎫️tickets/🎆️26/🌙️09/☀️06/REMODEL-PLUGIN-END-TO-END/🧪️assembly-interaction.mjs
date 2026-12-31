@@ -1,5 +1,6 @@
 /** 🏘️ Verifies actual shared geometry in Model and through a portable document backup. */
 import assert from "node:assert/strict";
+import { focusedBrowserCoreV1, focusedFileSha256V1 } from "./🧪️remodel-live-journey/📜️focused-browser-auth.mjs";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { basename, dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -20,7 +21,7 @@ const ids = Object.keys(counts).sort();
 process.env.PLAYWRIGHT_BROWSERS_PATH ??= join(root, ".🧬semio/🦑️repo/⚡️cache/tools/ms-playwright");
 const { chromium, expect } = await import("@playwright/test");
 const browser = await chromium.launch({ channel: "chromium", args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"] });
-const report = { origin, steps: [], errors: [] };
+const report = { origin, browser: "chromium", steps: [], errors: [] };
 
 async function open() {
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, locale: "en-US", acceptDownloads: true });
@@ -97,6 +98,7 @@ async function pickOccurrence(panel, labelId) {
 }
 
 try {
+  report.core = await focusedBrowserCoreV1(browser, origin);
   const editor = await open();
   await editor.locator('[id="playground.navbar.fixture"]').click();
   const example = editor.getByRole("listbox").getByRole("option", { name: /^Authored two dwellings/ });
@@ -125,6 +127,7 @@ try {
   assert.equal(await glbDownload.failure(), null);
   const glbPath = join(out, "current-assembly.glb");
   await glbDownload.saveAs(glbPath);
+  report.glbSha256 = await focusedFileSha256V1(glbPath);
   const glbBytes = await readFile(glbPath);
   assert.equal(glbBytes.toString("ascii", 0, 4), "glTF");
   assert.equal(glbBytes.readUInt32LE(4), 2);
@@ -148,6 +151,7 @@ try {
   const backup = join(out, basename(file.suggestedFilename()));
   await file.saveAs(backup);
   assert.equal(await file.failure(), null);
+  report.backup = basename(backup); report.backupSha256 = await focusedFileSha256V1(backup);
   await editor.close();
 
   const reopened = await open();

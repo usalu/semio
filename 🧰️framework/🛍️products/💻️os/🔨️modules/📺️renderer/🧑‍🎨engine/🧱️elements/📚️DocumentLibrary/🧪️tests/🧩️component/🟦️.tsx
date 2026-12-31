@@ -51,8 +51,14 @@ const seeded = async (count: number, channel?: BrowserStoreChannelV1) => {
   }
   return { store, library, records };
 };
+const fileSave = (write: (name: string, bytes: Uint8Array) => Promise<boolean> = async () => true) => vi.fn(async (name: string, prepare: () => Promise<Uint8Array>, _description: string, signal: AbortSignal, onWrite: () => void) => {
+  const bytes = await prepare();
+  if (signal.aborted) return false;
+  onWrite();
+  return write(name, bytes);
+});
 const mount = (library: DocumentLibraryPropsV1["library"], more: Partial<DocumentLibraryPropsV1> = {}) => {
-  const props: DocumentLibraryPropsV1 = { library, locale: "en", activeId: null, protect, open: vi.fn(async () => {}), create: vi.fn(async () => {}), openArchive: vi.fn(async () => {}), files: { save: vi.fn(async () => true), open: vi.fn(async () => null) }, ...more };
+  const props: DocumentLibraryPropsV1 = { library, locale: "en", activeId: null, protect, open: vi.fn(async () => {}), create: vi.fn(async () => {}), openArchive: vi.fn(async () => {}), files: { save: fileSave(), open: vi.fn(async () => null) }, ...more };
   return { props, view: render(<DocumentLibraryV1 {...props} />) };
 };
 const within = (area: Element, label: string) => [...area.querySelectorAll("button")].find((found) => found.textContent === label || found.getAttribute("aria-label") === label)!;
@@ -62,6 +68,33 @@ const findByRole = (role: string, options?: { name: string }) => shown(() => scr
 const findByText = (matcher: RegExp) => shown(() => screen.getByText(matcher));
 
 describe("DocumentLibraryV1", () => {
+  it.each(["cancel", "unmount"] as const)("ignores a late save picker after %s", async (stop) => {
+    const { library, store } = await seeded(1), selected = Promise.withResolvers<{createWritable(): Promise<{write(): Promise<void>; close(): Promise<void>; abort(): Promise<void>}>}>();
+    const file = vi.fn(library.file), createWritable = vi.fn(async () => ({ write: async () => {}, close: async () => {}, abort: async () => {} }));
+    Object.defineProperty(window, "showSaveFilePicker", { configurable: true, value: () => selected.promise });
+    const { view } = mount({ ...library, file }, { files: undefined });
+    try {
+      fireEvent.click(await findByRole("button", { name: "Save “Drawing 0” as a file" }));
+      if (stop === "cancel") { fireEvent.click(await findByRole("button", { name: "Cancel" })); await waitFor(() => expect(screen.queryByText("Working…")).toBeNull()); }
+      else view.unmount();
+      await act(async () => { selected.resolve({ createWritable }); });
+      expect(file).not.toHaveBeenCalled(); expect(createWritable).not.toHaveBeenCalled();
+    } finally { view.unmount(); store.close(); delete (window as Window & {showSaveFilePicker?: unknown}).showSaveFilePicker; }
+  });
+
+  it("opens the native save picker before waiting for a delayed archive", async () => {
+    const { library, store } = await seeded(1), archive = Promise.withResolvers<Uint8Array>();
+    const file = vi.fn(() => archive.promise), picker = vi.fn(async () => ({ createWritable: async () => ({ write: async () => {}, close: async () => {}, abort: async () => {} }) }));
+    Object.defineProperty(window, "showSaveFilePicker", { configurable: true, value: picker });
+    const { view } = mount({ ...library, file }, { files: undefined });
+    try {
+      fireEvent.click(await findByRole("button", { name: "Save “Drawing 0” as a file" }));
+      expect(picker).toHaveBeenCalledTimes(1);
+      archive.resolve(Uint8Array.of(1));
+      await waitFor(() => expect(screen.queryByText("Working…")).toBeNull());
+    } finally { archive.resolve(Uint8Array.of(1)); view.unmount(); store.close(); delete (window as Window & {showSaveFilePicker?: unknown}).showSaveFilePicker; }
+  });
+
   it("cancels an unsettled picker without waiting for a late selection", async () => {
     const {library,store} = await seeded(0), picked = Promise.withResolvers<{name:string;bytes:Uint8Array}|null>();
     const open = vi.fn(library.open), openArchive = vi.fn(async () => {});
@@ -79,7 +112,7 @@ describe("DocumentLibraryV1", () => {
     const { library } = await seeded(0);
     const picked = Promise.withResolvers<{ name: string; bytes: Uint8Array } | null>();
     const open = vi.fn(library.open), openArchive = vi.fn(async () => {});
-    mount({ ...library, open }, { openArchive, files: { save: vi.fn(async () => true), open: () => picked.promise } });
+    mount({ ...library, open }, { openArchive, files: { save: fileSave(), open: () => picked.promise } });
     fireEvent.click(await findByRole("button", { name: "Open file" }));
     fireEvent.click(await findByRole("button", { name: "Cancel" }));
     picked.resolve({ name: "picked", bytes: new TextEncoder().encode(archive ? corpus.archiveFile.magic : "drawing") });
@@ -96,7 +129,7 @@ describe("DocumentLibraryV1", () => {
       entered.resolve(); expect(signal).toBeInstanceOf(AbortSignal); signal!.addEventListener("abort", () => reject(signal!.reason), { once: true });
     }));
     const switchDocument = vi.fn(async () => {});
-    const { view } = mount({ ...library, open }, { open: switchDocument, files: { save: vi.fn(async () => true), open: vi.fn(async () => ({ name: "picked", bytes: Uint8Array.of(1) })) } });
+    const { view } = mount({ ...library, open }, { open: switchDocument, files: { save: fileSave(), open: vi.fn(async () => ({ name: "picked", bytes: Uint8Array.of(1) })) } });
     fireEvent.click(await findByRole("button", { name: "Open file" }));
     await entered.promise;
     if (stop === "cancel") { fireEvent.click(await findByRole("button", { name: "Cancel" })); await waitFor(() => expect(screen.queryByRole("button", { name: "Cancel" })).toBeNull()); }
@@ -108,7 +141,7 @@ describe("DocumentLibraryV1", () => {
     const { library, store } = await seeded(1), prepared = Promise.withResolvers<void>(), finished = Promise.withResolvers<boolean>();
     const outside = document.createElement("button"); outside.textContent = "Outside"; document.body.append(outside);
     const file = vi.fn(async (id: string, present: undefined, signal: AbortSignal) => { const bytes = await library.file(id, present, signal); await prepared.promise; return bytes; });
-    const files = { save: vi.fn(() => finished.promise), open: vi.fn(async () => { await prepared.promise; return { name: corpus.archiveFile.name, bytes: new TextEncoder().encode(corpus.archiveFile.magic) }; }) };
+    const files = { save: fileSave(() => finished.promise), open: vi.fn(async () => { await prepared.promise; return { name: corpus.archiveFile.name, bytes: new TextEncoder().encode(corpus.archiveFile.magic) }; }) };
     const openArchive = vi.fn(async () => { await finished.promise; });
     const { view } = mount({ ...library, file }, { files, openArchive });
     try {
@@ -132,12 +165,12 @@ describe("DocumentLibraryV1", () => {
   it.each(savePickerStage)("reports $outcome after the save picker takes over", async ({ outcome, alert }) => {
     const { library } = await seeded(1), prepared = Promise.withResolvers<void>(), saved = Promise.withResolvers<boolean>();
     const file = vi.fn(async (id: string, present: undefined, signal: AbortSignal) => { const bytes = await library.file(id, present, signal); await prepared.promise; return bytes; });
-    const save = vi.fn(() => saved.promise);
+    const write = vi.fn(() => saved.promise), save = fileSave(write);
     mount({ ...library, file }, { files: { save, open: vi.fn(async () => null) } });
     fireEvent.click(await findByRole("button", { name: "Save “Drawing 0” as a file" }));
     await findByRole("button", { name: "Cancel" });
     await act(async () => { prepared.resolve(); });
-    await waitFor(() => expect(save).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(write).toHaveBeenCalledTimes(1));
     expect(screen.queryByRole("button", { name: "Cancel" })).toBeNull();
     await act(async () => { if (outcome === "success") saved.resolve(true); else saved.reject(new Error("write refused")); });
     await waitFor(() => expect(screen.queryByText("Working…")).toBeNull());
@@ -150,7 +183,7 @@ describe("DocumentLibraryV1", () => {
   it("does not start a file save after cancellation while export bytes are prepared", async () => {
     const { library } = await seeded(1);
     const pending = Promise.withResolvers<Uint8Array>();
-    const save = vi.fn(async () => true);
+    const write = vi.fn(async () => true), save = fileSave(write);
     const file = vi.fn((_id: string, _present: unknown, signal?: AbortSignal) => { expect(signal).toBeInstanceOf(AbortSignal); return pending.promise; });
     mount({ ...library, file }, { files: { save, open: vi.fn(async () => null) } });
     fireEvent.click(await findByRole("button", { name: "Save “Drawing 0” as a file" }));
@@ -161,14 +194,14 @@ describe("DocumentLibraryV1", () => {
     using sqlite = new DatabaseSync(":memory:");
     const expected = sqlite.prepare("select not ? as started").get(Number(cancelExport.cancelBeforePrepared)) as { started: number };
     expect(Boolean(expected.started)).toBe(cancelExport.saveStarted);
-    expect(save.mock.calls.length > 0).toBe(cancelExport.saveStarted);
+    expect(write.mock.calls.length > 0).toBe(cancelExport.saveStarted);
     expect(await library.list()).toHaveLength(1);
   });
 
   it.each(portableHandoff)("reports $outcome after the shell takes over a portable import", async ({ outcome, alert }) => {
     const { library, store } = await seeded(0), pending = Promise.withResolvers<void>();
     const openArchive = vi.fn(() => pending.promise);
-    mount(library, { openArchive, files: { save: vi.fn(async () => true), open: vi.fn(async () => ({ name: corpus.archiveFile.name, bytes: new TextEncoder().encode(corpus.archiveFile.magic) })) } });
+    mount(library, { openArchive, files: { save: fileSave(), open: vi.fn(async () => ({ name: corpus.archiveFile.name, bytes: new TextEncoder().encode(corpus.archiveFile.magic) })) } });
     fireEvent.click(await findByRole("button", { name: "Open file" }));
     await waitFor(() => expect(openArchive).toHaveBeenCalledTimes(1));
     expect(screen.queryByRole("button", { name: "Cancel" })).toBeNull();
@@ -184,7 +217,7 @@ describe("DocumentLibraryV1", () => {
 
   it("hands a document archive to the shell's import instead of calling it damaged", async () => {
     const { library } = await seeded(1), bytes = new TextEncoder().encode(corpus.archiveFile.magic);
-    const { props } = mount(library, { files: { save: vi.fn(async () => true), open: vi.fn(async () => ({ name: corpus.archiveFile.name, bytes })) } });
+    const { props } = mount(library, { files: { save: fileSave(), open: vi.fn(async () => ({ name: corpus.archiveFile.name, bytes })) } });
     fireEvent.click(await findByRole("button", { name: "Open file" }));
     await waitFor(() => expect(props.openArchive).toHaveBeenCalledTimes(1));
     expect(vi.mocked(props.openArchive).mock.calls[0]![0].name).toBe(corpus.archiveFile.name);
@@ -675,7 +708,7 @@ describe("DocumentLibraryV1", () => {
     const { library, store } = await seeded(3), prepared = Promise.withResolvers<void>();
     await library.remove("id-1");
     const file = vi.fn(async (id: string, present: undefined, signal: AbortSignal) => { const bytes = await library.file(id, present, signal); await prepared.promise; return bytes; });
-    const { view } = mount({ ...library, file }, { files: { save: vi.fn(async () => true), open: vi.fn(async () => null) } });
+    const { view } = mount({ ...library, file }, { files: { save: fileSave(), open: vi.fn(async () => null) } });
     try {
       fireEvent.click(await findByRole("button", { name: "Delete “Drawing 0”" }));
       await findByRole("button", { name: "Undo" });
@@ -748,7 +781,7 @@ describe("DocumentLibraryV1", () => {
 
   it("retains an in-progress rename while another operation is busy", async () => {
     const { library } = await seeded(1), pending = Promise.withResolvers<boolean>();
-    mount(library, { files: { save: () => pending.promise, open: vi.fn(async () => null) } });
+    mount(library, { files: { save: fileSave(() => pending.promise), open: vi.fn(async () => null) } });
     fireEvent.click(await findByRole("button", { name: "Rename “Drawing 0”" }));
     fireEvent.change(screen.getByRole("textbox", { name: "Name" }), { target: { value: busyRename.name } });
     fireEvent.click(button("Save “Drawing 0” as a file"));
@@ -822,7 +855,7 @@ describe("DocumentLibraryV1", () => {
   it("saves a file, opens the chosen file, and follows the library by itself", async () => {
     const { library } = await seeded(1);
     const saved: Uint8Array[] = [];
-    const { props } = mount(library, { files: { save: vi.fn(async (_name, bytes) => { saved.push(bytes); return true; }), open: vi.fn(async () => (saved[0] ? { name: "Drawing 0", bytes: saved[0] } : null)) } });
+    const { props } = mount(library, { files: { save: fileSave(async (_name, bytes) => { saved.push(bytes); return true; }), open: vi.fn(async () => (saved[0] ? { name: "Drawing 0", bytes: saved[0] } : null)) } });
     fireEvent.click(await findByRole("button", { name: "Save “Drawing 0” as a file" }));
     await waitFor(() => expect(saved).toHaveLength(1));
     fireEvent.click(button("Open file"));

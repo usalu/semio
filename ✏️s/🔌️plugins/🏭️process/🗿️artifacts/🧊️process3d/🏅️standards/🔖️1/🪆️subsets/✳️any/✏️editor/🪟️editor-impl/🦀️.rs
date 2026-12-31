@@ -63,6 +63,14 @@ fn process3d_selected_ids(interaction: &semio_plugin::app::InteractionView<'_>) 
 }
 
 impl ArtifactEditor for Process3dPlayApp {
+    fn retained_window_transient_target<'a>(command: &'a Self::Command, view: Option<&'a semio_plugin::ViewModel>) -> Result<Option<(&'a str, &'static str)>, Fault> {
+        Ok(if matches!(command, Process3dCommand::PlaceCapability(_)) {
+            view.and_then(|view| workpiece::placement_window_id(view, true)).map(|id| (id, workpiece::PROCESS_3D_PLAY_WINDOW_MAIN))
+        } else {
+            None
+        })
+    }
+
     /// 📶️ Refresh only the workpiece when a retained operation advances or closes.
     fn operation_progress_scope() -> semio_plugin::kernel::UiDirtyScope {
         semio_plugin::kernel::UiDirtyScope::Partial { window_bodies: vec![PROCESS_3D_PLAY_BODY_MAIN.into()], panel_bodies: Vec::new(), utilities: false, tools: false, engagements: false, measures: false, labels: false }

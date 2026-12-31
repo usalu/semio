@@ -1,10 +1,21 @@
 import { strict as assert } from "node:assert";
 import Ajv from "ajv";
 import { JSDOM } from "jsdom";
+import { visit } from "jsonc-parser";
 import React, { act } from "react";
 import { createRoot } from "react-dom/client";
 
 const dir = "../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📚️DocumentLibrary/🧱️storage-limit";
+const localizedKeys = new Set<string>();
+const localizedSource = await Bun.file(new URL(`${dir}/🔣️.json`, import.meta.url)).text();
+visit(localizedSource, {
+  onObjectProperty(name, _offset, _length, _line, _column, path) {
+    if (path().join(".") !== "texts") return;
+    assert(!localizedKeys.has(name), `Duplicate storage-limit text ${name}`);
+    localizedKeys.add(name);
+  },
+});
+assert(localizedKeys.has("saveStored"));
 const fixture = await Bun.file(new URL(`${dir}/🧪️tests/saved-copy.json`, import.meta.url)).json();
 const row = { type: "object", additionalProperties: false, required: ["locale", "label", "partial", "failed"], properties: Object.fromEntries(["locale", "label", "partial", "failed"].map(key => [key, { type: "string", minLength: 1 }])) };
 assert(new Ajv().validate({ type: "array", minItems: 2, maxItems: 2, items: row }, fixture));

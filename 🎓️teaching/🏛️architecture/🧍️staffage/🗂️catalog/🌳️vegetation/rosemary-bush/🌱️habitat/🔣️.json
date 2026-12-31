@@ -1,0 +1,532 @@
+{
+  "$schema": "../../../../🧬️schema/🌱️habitat/🔣️.json",
+  "version": "semio.staffage-habitat/v1",
+  "habitat": {
+    "asset": "rosemary-bush",
+    "species": "Salvia rosmarinus Spenn.",
+    "family": "Lamiaceae",
+    "habit": "evergreen",
+    "origin": {
+      "en": "Coastal scrub of the Mediterranean.",
+      "de": "Küstengebüsche des Mittelmeerraums."
+    },
+    "climate": {
+      "hardinessC": -12.2,
+      "chillDays": 0,
+      "coldestMonthC": 30,
+      "warmthK": 1800,
+      "warmestMonthC": [
+        17.0,
+        30.0
+      ],
+      "precipitationMm": [
+        300,
+        1200
+      ],
+      "limitC": -8.0
+    },
+    "site": {
+      "light": "full-sun",
+      "moisture": "dry",
+      "soil": {
+        "en": "Light, stony or sandy, well-drained soil, lime tolerated.",
+        "de": "Leichter, steiniger oder sandiger, durchlässiger Boden, kalkverträglich."
+      },
+      "ph": [
+        5.5,
+        8.5
+      ],
+      "elevationM": [
+        0,
+        1500
+      ],
+      "spacingM": 1.0,
+      "notes": {
+        "en": "In cold regions shelter it or overwinter in a cool bright room; trim after flowering.",
+        "de": "In kalten Lagen schützen oder kühl und hell überwintern; nach der Blüte stutzen."
+      }
+    },
+    "regions": [
+      {
+        "id": "iberia",
+        "title": {
+          "en": "Iberian Peninsula and Mediterranean France",
+          "de": "Iberische Halbinsel und Mittelmeerfrankreich"
+        },
+        "kind": "native",
+        "ring": [
+          [
+            -9.4,
+            37.0
+          ],
+          [
+            -9.0,
+            39.5
+          ],
+          [
+            -7.0,
+            41.0
+          ],
+          [
+            -3.0,
+            42.3
+          ],
+          [
+            1.0,
+            42.3
+          ],
+          [
+            3.0,
+            43.3
+          ],
+          [
+            5.0,
+            43.8
+          ],
+          [
+            7.3,
+            43.8
+          ],
+          [
+            6.0,
+            43.0
+          ],
+          [
+            3.0,
+            42.4
+          ],
+          [
+            0.5,
+            40.6
+          ],
+          [
+            -0.3,
+            39.3
+          ],
+          [
+            -0.8,
+            37.6
+          ],
+          [
+            -2.2,
+            36.8
+          ],
+          [
+            -5.6,
+            36.0
+          ],
+          [
+            -7.4,
+            37.2
+          ]
+        ]
+      },
+      {
+        "id": "italy-balkans",
+        "title": {
+          "en": "Italy, Dalmatia and Greece",
+          "de": "Italien, Dalmatien und Griechenland"
+        },
+        "kind": "native",
+        "ring": [
+          [
+            7.7,
+            43.9
+          ],
+          [
+            10.0,
+            44.1
+          ],
+          [
+            12.0,
+            42.3
+          ],
+          [
+            15.6,
+            40.0
+          ],
+          [
+            15.8,
+            38.0
+          ],
+          [
+            17.0,
+            39.0
+          ],
+          [
+            18.4,
+            40.0
+          ],
+          [
+            16.0,
+            41.6
+          ],
+          [
+            13.8,
+            43.2
+          ],
+          [
+            12.4,
+            44.5
+          ],
+          [
+            13.7,
+            45.6
+          ],
+          [
+            16.0,
+            43.7
+          ],
+          [
+            19.3,
+            42.0
+          ],
+          [
+            20.5,
+            39.5
+          ],
+          [
+            21.7,
+            36.7
+          ],
+          [
+            23.2,
+            36.4
+          ],
+          [
+            24.1,
+            37.7
+          ],
+          [
+            22.9,
+            40.4
+          ],
+          [
+            20.5,
+            40.5
+          ],
+          [
+            19.8,
+            42.6
+          ],
+          [
+            16.5,
+            44.2
+          ],
+          [
+            14.0,
+            45.7
+          ],
+          [
+            11.5,
+            45.2
+          ],
+          [
+            9.0,
+            44.8
+          ]
+        ]
+      },
+      {
+        "id": "maghreb",
+        "title": {
+          "en": "Maghreb",
+          "de": "Maghreb"
+        },
+        "kind": "native",
+        "ring": [
+          [
+            -9.8,
+            30.5
+          ],
+          [
+            -6.0,
+            35.8
+          ],
+          [
+            -2.0,
+            35.2
+          ],
+          [
+            3.0,
+            36.8
+          ],
+          [
+            11.0,
+            37.1
+          ],
+          [
+            10.5,
+            34.5
+          ],
+          [
+            6.0,
+            34.8
+          ],
+          [
+            0.0,
+            34.0
+          ],
+          [
+            -5.0,
+            32.0
+          ],
+          [
+            -8.5,
+            30.3
+          ]
+        ]
+      },
+      {
+        "id": "europe-gardens",
+        "title": {
+          "en": "Gardens of western and central Europe",
+          "de": "Gärten West- und Mitteleuropas"
+        },
+        "kind": "cultivated",
+        "ring": [
+          [
+            -10.0,
+            44.0
+          ],
+          [
+            -10.0,
+            55.0
+          ],
+          [
+            -3.0,
+            57.0
+          ],
+          [
+            8.0,
+            54.0
+          ],
+          [
+            18.0,
+            50.0
+          ],
+          [
+            16.0,
+            46.0
+          ],
+          [
+            7.0,
+            46.0
+          ],
+          [
+            0.0,
+            44.0
+          ]
+        ]
+      }
+    ],
+    "indoor": false,
+    "planting": [
+      {
+        "id": "container",
+        "title": {
+          "en": "Pot plant",
+          "de": "Topfpflanze"
+        },
+        "meanC": [
+          8.0,
+          24.0
+        ],
+        "depthM": 0.2
+      },
+      {
+        "id": "cutting",
+        "title": {
+          "en": "Semi-ripe cutting",
+          "de": "Halbreife Stecklinge"
+        },
+        "meanC": [
+          14.0,
+          24.0
+        ],
+        "depthM": 0.05,
+        "stages": [
+          "new-shoots",
+          "nutlets",
+          "summer-rest"
+        ]
+      }
+    ],
+    "calendar": [
+      {
+        "id": "winter-rest",
+        "title": {
+          "en": "Winter rest",
+          "de": "Winterruhe"
+        },
+        "description": {
+          "en": "Upright grey-woody stems densely set with dark green needle-like leaves 1.5-2.5 cm, whitish beneath; no flowers, at most tiny buds in the axils.",
+          "de": "Aufrechte, grau verholzte Triebe, dicht mit dunkelgrünen, nadelartigen, unterseits weißlichen Blättern von 1,5-2,5 cm; keine Blüten, höchstens winzige Knospen in den Achseln."
+        },
+        "all": [
+          {
+            "kind": "after",
+            "since": "autumn-flowering",
+            "days": 50
+          }
+        ]
+      },
+      {
+        "id": "flowering",
+        "title": {
+          "en": "Main flowering",
+          "de": "Hauptblüte"
+        },
+        "description": {
+          "en": "Clusters of pale blue lipped flowers about 1 cm along the upper stems.",
+          "de": "Büschel hellblauer Lippenblüten von etwa 1 cm entlang der oberen Triebe."
+        },
+        "all": [
+          {
+            "kind": "day-length",
+            "when": "above",
+            "hours": 10.3
+          },
+          {
+            "kind": "warmth",
+            "since": "winter-rest",
+            "baseC": 5.0,
+            "sumK": 150
+          }
+        ]
+      },
+      {
+        "id": "new-shoots",
+        "title": {
+          "en": "New shoots",
+          "de": "Neutrieb"
+        },
+        "description": {
+          "en": "Soft light green shoot tips 3-10 cm extend above the dark foliage, few last flowers.",
+          "de": "Weiche hellgrüne Triebspitzen von 3-10 cm überragen das dunkle Laub, letzte Einzelblüten."
+        },
+        "all": [
+          {
+            "kind": "after",
+            "since": "flowering",
+            "days": 45
+          }
+        ]
+      },
+      {
+        "id": "nutlets",
+        "title": {
+          "en": "Seed calyces",
+          "de": "Fruchtkelche"
+        },
+        "description": {
+          "en": "Small brown dry calyces with nutlets on the older shoot sections, new growth matured to dark green.",
+          "de": "Kleine braune, trockene Kelche mit Nüsschen an den älteren Triebteilen; der Neutrieb ist dunkelgrün ausgereift."
+        },
+        "all": [
+          {
+            "kind": "warmth",
+            "since": "new-shoots",
+            "baseC": 5.0,
+            "sumK": 1120
+          }
+        ]
+      },
+      {
+        "id": "summer-rest",
+        "title": {
+          "en": "Summer rest",
+          "de": "Sommerruhe"
+        },
+        "description": {
+          "en": "Grey-green, slightly narrowed and rolled leaves, a few yellow-brown old leaves shed inside the bush.",
+          "de": "Graugrüne, leicht eingerollte, schmalere Blätter; im Inneren fallen einige gelbbraune Altblätter."
+        },
+        "all": [
+          {
+            "kind": "after",
+            "since": "nutlets",
+            "days": 40
+          }
+        ]
+      },
+      {
+        "id": "autumn-flowering",
+        "title": {
+          "en": "Autumn flowering",
+          "de": "Herbstblüte"
+        },
+        "description": {
+          "en": "Dark green again with a sparse second flush of pale blue flowers.",
+          "de": "Wieder dunkelgrün mit spärlicher zweiter Blüte in Hellblau."
+        },
+        "all": [
+          {
+            "kind": "day-length",
+            "when": "below",
+            "hours": 12.5
+          },
+          {
+            "kind": "after",
+            "since": "summer-rest",
+            "days": 30
+          }
+        ]
+      }
+    ],
+    "authored": "flowering",
+    "steady": "new-shoots",
+    "observations": [
+      {
+        "station": "frankfurt-am-main",
+        "stage": "flowering",
+        "from": 60,
+        "to": 151,
+        "reference": "pfaf-rosmarinus"
+      },
+      {
+        "station": "zurich",
+        "stage": "flowering",
+        "from": 60,
+        "to": 151,
+        "reference": "pfaf-rosmarinus"
+      },
+      {
+        "station": "london",
+        "stage": "nutlets",
+        "from": 213,
+        "to": 304,
+        "reference": "pfaf-rosmarinus"
+      }
+    ],
+    "source": "literature",
+    "estimates": [
+      "climate.chillDays",
+      "climate.warmthK",
+      "climate.warmestMonthC",
+      "climate.precipitationMm",
+      "climate.limitC",
+      "site.light",
+      "site.moisture",
+      "site.soil",
+      "site.elevationM",
+      "site.notes",
+      "regions.europe-gardens",
+      "planting",
+      "calendar",
+      "climate.coldestMonthC"
+    ],
+    "references": [
+      {
+        "id": "pfaf-rosmarinus",
+        "citation": "Plants For A Future: Salvia rosmarinus (Rosmarinus officinalis), plant database entry.",
+        "url": "https://pfaf.org/user/Plant.aspx?LatinName=Rosmarinus+officinalis"
+      },
+      {
+        "id": "ncsu-rosmarinus",
+        "citation": "North Carolina Extension Gardener Plant Toolbox: Salvia rosmarinus. Hardiness: USDA zones 8a to 10b.",
+        "url": "https://plants.ces.ncsu.edu/plants/salvia-rosmarinus/"
+      }
+    ]
+  }
+}

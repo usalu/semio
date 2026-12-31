@@ -1,0 +1,35 @@
+{
+  "variant": "remodel",
+  "app": "s.remodel.remodeling@1/*#editor",
+  "entries": [
+    {
+      "pluginId": "remodel",
+      "packageId": "semio:remodel",
+      "cratePath": "🌎️hub/🧩️compositions/📸️remodel/🧩️component/📦️packages/🦀️rust",
+      "packageName": "semio-hub-remodel-component",
+      "wasmOut": "semio_hub_remodel_component.wasm",
+      "directoryName": "📸️remodel",
+      "role": "plugin",
+      "consumes": [],
+      "dependsOn": [],
+      "capabilities": [],
+      "contributes": [],
+      "activationEvents": [],
+      "extensionPoints": [],
+      "executionMode": "worker"
+    }
+  ],
+  "playgrounds": [
+    {
+      "variant": "remodel",
+      "pluginId": "remodel",
+      "cratePath": "🌎️hub/🧩️compositions/📸️remodel/🧩️component/📦️packages/🦀️rust",
+      "app": "s.remodel.remodeling@1/*#editor",
+      "aliases": [],
+      "ports": { "react": 6063, "wgpu": 6163 },
+      "examples": [],
+      "engines": [],
+      "assets": []
+    }
+  ]
+}

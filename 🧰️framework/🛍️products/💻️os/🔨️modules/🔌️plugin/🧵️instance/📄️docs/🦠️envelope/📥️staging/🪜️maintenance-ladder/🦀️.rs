@@ -4,7 +4,7 @@
 //! in which an empty stage never consumes the call. Every unit quotes its next demand on all axes and spends the caller's
 //! unchanged grant on exactly one owner; the same module drives the envelope-ingress, store-replacement and archive-load
 //! frontiers for both the live rotation and the close ladder.
-use semio_plugin_document_media::{STORE_REPLACEMENT_STAGES, ArchiveCopyRoot, ArchiveLoadIntent, ActiveArtifactStoreReplacementState, ActiveDocumentArchiveLoad, ActiveDocumentArchiveLoadPhase, ActiveDocumentArchiveLoadState, ArtifactEnvelopeDecodeOperationPoll, ArtifactStoreReplacementRefusal, PendingDocumentArchiveMember};
+use semio_plugin_document_media::{ArchiveHeadPhase as Head, STORE_REPLACEMENT_STAGES, ArchiveCopyRoot, ArchiveLoadIntent, ActiveArtifactStoreReplacementState, ActiveDocumentArchiveLoad, ActiveDocumentArchiveLoadPhase, ActiveDocumentArchiveLoadState, ArtifactEnvelopeDecodeOperationPoll, ArtifactStoreReplacementRefusal, PendingDocumentArchiveMember};
 use semio_plugin_decl_app::{ArtifactApp, DOCUMENT_LOAD_FAILED_CODE, DOCUMENT_LOAD_HISTORY_INVALID_CODE, document_load_fault};
 use store::os_store::store_schema::ArtifactEnvelope;
 use semio_plugin_store_lifecycle::store_lifecycle::ArtifactOwnedDisposer;
@@ -14,6 +14,8 @@ use semio_framework_artifact_reference::ArtifactRef;
 use semio_plugin_instance_children::children_components::ChildComposition;
 use semio_plugin_decl_emission::Emit;
 use crate::EnvelopeJobs;
+use semio_plugin_document_media::archive_turn::{StepTurn, archive_retirement_failure, optional_head_decode_refusal, store_owners_are_funded, owners_admission_fault};
+pub use semio_plugin_document_media::archive_turn::retire_document_archive_envelope;
 use semio_framework::{Fault, FaultFrom};
 use std::future::Future;
 use semio_plugin_instance_stores::stores_components::InstanceStores;
@@ -26,35 +28,6 @@ use semio_ui_contract::*;
 use semio_framework_value::{RetirementDemand, ValueError};
 use semio_framework_value::retained_clone::{RetainedCloneGrant, RetainedCloneProgress, RetainedCloneStep};
 
-/// 🚦️ The actual caller turn answers the parent history decoder's yield and cancellation checkpoints.
-struct StepTurn<'a,'b>{actual:std::sync::Mutex<&'a mut semio_framework_job::StepContext<'b>>,closing:bool}
-
-impl protocol::RetainedHistoryTurn for StepTurn<'_, '_> {
-    fn should_yield(&self)->bool{self.actual.try_lock().map_or(true,|cx|if self.closing{cx.retirement_should_yield()}else{cx.should_yield()})}
-    fn is_cancelled(&self)->bool{self.actual.try_lock().map_or(true,|cx|cx.is_cancelled())}
-}
-impl semio_plugin_document_media::ArchiveWorkTurn for StepTurn<'_,'_>{
-    fn work_turn(&self)->Option<semio_framework_value_native_owned::native_decoding::OriginalSourceTurnIdentity>{self.actual.try_lock().ok().and_then(|cx|cx.original_source_turn_identity())}
-    fn admits(&self,observed:u64,additional:u64)->Result<bool,ValueError>{
-        let cx=self.actual.try_lock().map_err(|_|ValueError::invariant("original archive caller is already borrowed"))?;
-        let paused=if self.closing{cx.retirement_should_yield()}else{cx.should_yield()};
-        Ok(!paused&&(self.closing||!cx.is_cancelled())&&observed.checked_add(additional).is_some_and(|work|work<=cx.fuel_remaining()))
-    }
-}
-
-/// 🧾️ Retains a producer's original failure beside any independent caller receiving refusal.
-fn archive_retirement_failure(error:semio_framework_value::OriginalRetirementFailure,receiving:Option<semio_framework_job::OriginalTurnFailure>,progress:RetainedCloneProgress)->semio_plugin_ownership::bounded_ownership::PluginLifecycleFailure{
- use semio_plugin_ownership::bounded_ownership::{PluginLifecycleFailure,PluginLifecyclePrimary};
- let primary=match receiving{
-  None=>PluginLifecyclePrimary::Retirement(error),
-  Some(receiving)=>{
-   let semio_framework_job::OriginalTurnFailure{effects,primary,receipt_refusal,context_refusal,work_refusal}=receiving;
-   let semio_framework_job::OriginalTurnPrimary::Value(receiving_primary)=primary else{unreachable!("native work reconciliation authors value refusals")};
-   PluginLifecyclePrimary::RetirementReceiving(semio_framework_job::OriginalRetirementReceivingPrimary{retirement:error,receiving_primary,receiving_effects:effects,receiving_receipt_refusal:receipt_refusal,receiving_context_refusal:context_refusal,receiving_work_refusal:work_refusal})
-  }
- };
- PluginLifecycleFailure{effects:progress,primary,receipt_refusal:None,context_refusal:None,work_refusal:None}
-}
 /// ⏱️ The shortest time one ladder call keeps taking hydration steps; a longer turn scales it.
 pub const HYDRATION_BATCH_SLICE_US: u64 = 8_000;
 
@@ -62,28 +35,6 @@ pub const HYDRATION_BATCH_SLICE_US: u64 = 8_000;
 /// yields or is cancelled, the grant ends or the pass slice is spent. Without a clock a call takes one step.
 pub fn hydration_batch_open(stop: bool, items_left: usize, elapsed_us: Option<u64>, slice_us: u64) -> bool {
     !stop && items_left > 0 && elapsed_us.is_some_and(|elapsed| elapsed < slice_us)
-}
-
-/// 📇️ Checks the history head against the saved history bytes and decodes its snapshot, one step each. An absent or stale
-/// head, and one whose snapshot does not decode, loads by replay.
-fn verified_history_head<P: ArtifactPack>(paged: Option<&dyn protocol::RetainedWireByteSource>, whole: Option<&[u8]>) -> Option<store::HydrationHead<P>> {
-    let paged = paged.and_then(|source| (0..source.original_source_identity().extent).map(|index| source.byte_at(index)).collect::<Option<Vec<u8>>>());
-    let head = ::semio_framework_async::poll::resolve_ready(store::os_store::text_format::current_history_head(paged.as_deref().or(whole)?))?;
-    let snapshot = P::decode_pack(&head.state.snapshot).ok()?;
-    Some(store::HydrationHead { state: head.state, edits: head.edits, snapshot: Some(snapshot) })
-}
-
-/// 📇️ Hands a fresh envelope hydration the head's position and keeps the snapshot for the store replacement that replays.
-/// A head the hydration does not take is dropped, so the replacement replays too.
-fn offer_history_head<P, M>(hydration: Option<&mut store::RetainedPersistedDocumentHydration<P, M>>, head: &mut Option<store::HydrationHead<P>>)
-where
-    P: ArtifactPack + store::os_store::serialization::ArtifactStoreSnapshot + store::StoreState,
-    M: store::StoreMutationFor<P> + protocol::OpBinaryReceiving,
-{
-    let taken = hydration.zip(head.as_ref()).is_some_and(|(hydration, head)| hydration.open_from_head(store::HydrationHead { state: head.state.clone(), edits: head.edits, snapshot: None }));
-    if !taken {
-        *head = None;
-    }
 }
 
 fn receive_archive<T>(cx:&mut semio_framework_job::StepContext<'_>,grant:RetainedCloneGrant,fuel:u64,turn:semio_framework_value::RetainedWorkOutcome<T,semio_framework_value::OriginalRetirementFailure>,progress:RetainedCloneProgress,observed:u128)->Result<T,semio_plugin_ownership::bounded_ownership::PluginLifecycleFailure> {
@@ -126,52 +77,8 @@ pub fn removed(progress: RetainedCloneProgress) -> PluginLifecycleStep {
 
 /// 🎟️ Whether this turn can still pay for the parent's owner catalog. A large archive spends most of a turn before it is due, and the
 /// catalog refuses a short grant for good instead of waiting, so the load has to go on in the next turn.
-fn store_owners_are_funded<A: ArtifactApp>(grant: RetainedCloneGrant) -> Result<bool, ValueError> {
-    Ok(semio_framework_value::retained_clone::retained_clone_grant_admits(grant, A::document_store_owners_source_demands()?))
-}
-
-/// 🧯️ Turns a refused owner-catalog admission into its fault, keeping the receipt the refused build actually spent.
-fn owners_admission_fault<P, Mutation>(refusal: store::os_store::document_store_owners::DocumentStoreOwnersAdmissionError<P, Mutation>) -> Fault
-where
-    P: store::StoreState,
-    Mutation: store::StoreMutationFor<P>,
-{
-    let store::os_store::document_store_owners::DocumentStoreOwnersAdmissionError { error, owners, progress } = refusal;
-    std::mem::forget(owners);
-    plugin_retirement_fault(error).with_retained_progress(progress)
-}
-
-/// 🧺️ Builds the app's exact owner catalog and hands a rejected envelope to its original retirement; the answer carries both receipts.
-pub fn retire_document_archive_envelope<A: ArtifactApp>(envelope: ArtifactEnvelope<A::Snapshot, A::Mutation>, grant: RetainedCloneGrant) -> Result<(Box<dyn store::ErasedSnapshotRetirement>, RetainedCloneProgress), Fault> {
-    let (owners, built) = match A::build_document_store_owners(grant) {
-        Some(Ok(built)) => built,
-        Some(Err(refusal)) => {
-            std::mem::forget(envelope);
-            return Err(owners_admission_fault(refusal));
-        }
-        None => {
-            std::mem::forget(envelope);
-            return Err(document_load_fault(DOCUMENT_LOAD_FAILED_CODE, "document archive hydration lost its exact owner catalog while retiring a rejected envelope"));
-        }
-    };
-    let remaining = RetainedCloneGrant {
-        maximum_items: grant.maximum_items.saturating_sub(built.copied_items),
-        maximum_copy_bytes: grant.maximum_copy_bytes.saturating_sub(built.copied_bytes),
-        maximum_capacity_bytes: grant.maximum_capacity_bytes.saturating_sub(built.retained_capacity_bytes),
-        maximum_release_bytes: grant.maximum_release_bytes.saturating_sub(built.released_bytes),
-        maximum_depth: grant.maximum_depth,
-    };
-    match owners.retire_envelope_uninstalled(envelope, remaining) {
-        Ok((retirement, progress)) => Ok((retirement, built.checked_add(progress).map_err(plugin_retirement_fault)?)),
-        Err((error, owners, envelope)) => {
-            std::mem::forget((owners, envelope));
-            Err(plugin_retirement_fault(error).with_retained_progress(built))
-        }
-    }
-}
-
 impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static> EnvelopeJobs<A, M> {
-    pub fn document_archive_load_demands(&self, active: &ActiveDocumentArchiveLoad<A::Snapshot, A::Mutation>, closing: bool, body: usize) -> Result<RetirementDemand, ValueError> {
+    pub fn document_archive_load_demands(&self, stores: &InstanceStores<A>, active: &ActiveDocumentArchiveLoad<A::Snapshot, A::Mutation>, closing: bool, body: usize) -> Result<RetirementDemand, ValueError> {
         let item = item_demand();
         if closing && active.terminal() && active.inputs_are_empty() {
             return Ok(active.terminal_removal_demands());
@@ -190,6 +97,29 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static> Envelope
             ActiveDocumentArchiveLoadPhase::DecodeHead => item,
             ActiveDocumentArchiveLoadPhase::MergeParent | ActiveDocumentArchiveLoadPhase::Terminal => RetirementDemand::default(),
             ActiveDocumentArchiveLoadPhase::HydrateParent => {
+                if let Some(owner) = active.parent_admission.as_ref() {
+                    return self.archive_parent_demands(stores, owner);
+                }
+                if let Some(owner) = active.hydration.as_ref() {
+                    if let Some(parent) = active.paged_parent.as_ref() {
+                        if active.head_phase == Head::Scan && parent.has_receiver() { return parent.receiver_close_demand(body); }
+                        match active.head_phase {
+                            Head::Scan => return Ok(active.head_job.as_ref().map_or_else(|| semio_plugin_document_media::RetainedHistoryHeadJob::birth_demand(), |job| if job.result().is_some() { RetirementDemand { copy_bytes: size_of_val(&active.head_job) + size_of_val(&active.head_layout), depth: 1, ..Default::default() } } else { job.demands(body) })),
+                            Head::Select => return Ok(parent.select_verified_history_snapshot_demand()),
+                            Head::Decode => {
+                                if parent.receiver_ready() { return parent.advance_demands(None, body); }
+                                let reserve = size_of_val(&active.head_failure);
+                                let mut demand = parent.advance_demands(None, body.saturating_sub(reserve))?;
+                                demand.copy_bytes = demand.copy_bytes.saturating_add(reserve); return Ok(demand);
+                            },
+                            Head::CloseAccepted | Head::CloseRejected => return parent.receiver_close_demand(body),
+                            Head::Offer => return Ok(store::RetainedPersistedDocumentHydration::<A::Snapshot, A::Mutation>::current_history_snapshot_offer_demand()),
+                            Head::RetireFailure => return active.retirement_demands(body),
+                            _ => {}
+                        }
+                    }
+                    if owner.envelope_with_owners_ready() { return Ok(owner.envelope_with_owners_handoff_demand::<semio_plugin_document_media::ArchiveParentAdmission<A::Snapshot,A::Mutation>>()); }
+                }
                 if active.hydration.is_none() {
                     let source = A::document_store_owners_source_demands()?;
                     RetirementDemand { depth: source.depth.max(item.depth), ..source }
@@ -223,7 +153,7 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static> Envelope
                 let poll = self.poll_artifact_store_replacement(handle);
                 if matches!(poll, ArtifactEnvelopeDecodeOperationPoll::Ready | ArtifactEnvelopeDecodeOperationPoll::Cancelled | ArtifactEnvelopeDecodeOperationPoll::Fault) && self.acknowledge_artifact_store_replacement(handle)? {
                     active.replacement = None;
-                    return Ok(PluginLifecycleStep::Progress(item()));
+                    return Ok(PluginLifecycleStep::Progress(self::item()));
                 }
                 return Ok(idle());
             }
@@ -239,6 +169,21 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static> Envelope
             active.state = target;
             active.phase = ActiveDocumentArchiveLoadPhase::Terminal;
             return Ok(removed(RetainedCloneProgress::default()));
+        }
+        if let Some(job) = active.head_job.as_mut() {
+            job.cancel();
+            if job.terminal_is_empty() {
+                let demand = semio_plugin_document_media::RetainedHistoryHeadJob::birth_demand();
+                let progress = RetainedCloneProgress { copied_items: 1, copied_bytes: demand.copy_bytes, ..Default::default() };
+                if cx.retirement_should_yield() || !progress.fits(cx.retained_grant()) { return Ok(idle()); }
+                cx.consume_retained(progress)?; cx.consume_fuel(1); active.head_job.take();
+                return Ok(PluginLifecycleStep::Progress(progress));
+            }
+            let source = active.paged_parent.as_ref().and_then(|parent| parent.spr()).ok_or_else(|| ValueError::invariant("head scanner lost its original archive pages"))?;
+            return Ok(PluginLifecycleStep::Progress(job.close_step(source, cx)?));
+        }
+        if let Some(owner) = active.parent_admission.as_mut() {
+            if let Some(progress) = owner.close_original_context(cx)? { return Ok(PluginLifecycleStep::Progress(progress)); }
         }
         if let Some(hydration) = active.hydration.as_mut().filter(|owner| {
             active.retained.is_none() && (owner.has_original_failure_to_retire())
@@ -374,7 +319,6 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static> Envelope
                     active.phase = ActiveDocumentArchiveLoadPhase::HydrateParent;
                     return Ok(PluginLifecycleStep::Progress(progress));
                 }
-                active.head = verified_history_head::<A::Snapshot>(active.paged_parent.as_ref().and_then(|parent| parent.spr()), active.archive.as_ref().map(|archive| archive.parent_spr.as_slice()));
                 active.phase = ActiveDocumentArchiveLoadPhase::HydrateParent;
                 let step = RetainedCloneProgress { copied_items: 1, ..empty };
                 cx.consume_retained(step)?;
@@ -383,6 +327,23 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static> Envelope
             }
             ActiveDocumentArchiveLoadPhase::MergeParent => Ok(PluginLifecycleStep::Progress(empty)),
             ActiveDocumentArchiveLoadPhase::HydrateParent => {
+                if let Some(parent) = active.parent_admission.as_mut() {
+                    let before = cx.retained_progress();
+                    let head_pending = parent.head_present;
+                    let handle = self.advance_archive_parent(stores, child_composition, parent, cx)?;
+                    if head_pending && !parent.head_present { active.from_head = true; }
+                    let progress = semio_plugin_ownership::bounded_ownership::original_lifecycle_delta(before, cx.retained_progress())?;
+                    if let Some(handle) = handle {
+                        if !parent.terminal_is_empty() { return Err(missing("admitted archive parent retained ownership").into()); }
+                        active.parent_admission.take();
+                        active.replacement = Some(handle);
+                        let hydration_total = std::mem::take(&mut active.fold).1;
+                        active.completed = active.completed.saturating_add(hydration_total).saturating_add(1);
+                        active.total = active.total.saturating_add(hydration_total).saturating_add(STORE_REPLACEMENT_STAGES).saturating_add(2 * active.archive.as_ref().map_or(0, |archive| archive.members.len() as u64));
+                        active.phase = ActiveDocumentArchiveLoadPhase::AwaitingMembers;
+                    }
+                    return Ok(PluginLifecycleStep::Progress(progress));
+                }
                 if let Some(parent) = active.paged_parent.as_mut() {
                     if active.hydration.is_none() {
                         let command_backing = parent.is_command_backing();
@@ -424,10 +385,9 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static> Envelope
                             initial, pack, parent.digest(), history, expected, owner, schema, owners,
                             cx.operation(), cx.generation(), u64::MAX, target, actor,
                         ));
-                        offer_history_head(active.hydration.as_mut(), &mut active.head);
                         return Ok(PluginLifecycleStep::Progress(built.checked_add(moved).map_err(plugin_retirement_fault)?));
                     }
-                    if parent.has_receiver() {
+                    if active.head_phase == Head::Scan && parent.has_receiver() {
                         let Some((closed, work)) = cx.with_original_effect(grant, |_, effect| parent.close_receiver(effect))? else {
                             return Ok(PluginLifecycleStep::Progress(empty));
                         };
@@ -463,13 +423,132 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static> Envelope
                         store::PersistedDocumentHydrationTarget::Envelope,
                         stores.store.local_actor_id().clone(),
                     ));
-                    offer_history_head(active.hydration.as_mut(), &mut active.head);
                     return Ok(PluginLifecycleStep::Progress(RetainedCloneProgress { copied_items: built.copied_items.max(1), ..built }));
+                }
+                if matches!(active.head_phase, Head::Scan | Head::Select | Head::Decode | Head::CloseAccepted | Head::Offer) {
+                    if active.intent == ArchiveLoadIntent::Copy || active.paged_parent.is_none()
+                        || <A::Snapshot as store::os_store::serialization::ArtifactStoreSnapshot>::paged_snapshot_birth_demand().is_err()
+                    {
+                        active.head_phase = Head::Done;
+                        return Ok(PluginLifecycleStep::Progress(self::item()));
+                    }
+                    let parent = active.paged_parent.as_mut().expect("paged archive head source retained");
+                    match active.head_phase {
+                        Head::Scan => {
+                            if active.head_job.is_none() {
+                                let demand = semio_plugin_document_media::RetainedHistoryHeadJob::birth_demand();
+                                if cx.should_yield() || cx.is_cancelled() || !cx.admit_work_step(demand)? { return Ok(idle()); }
+                                let progress = RetainedCloneProgress { copied_items: 1, copied_bytes: demand.copy_bytes, ..Default::default() };
+                                cx.consume_retained(progress)?; cx.consume_fuel(1);
+                                active.head_job = Some(semio_plugin_document_media::RetainedHistoryHeadJob::new(store::os_store::text_format::HISTORY_FOLD_VERSION));
+                                return Ok(PluginLifecycleStep::Progress(progress));
+                            }
+                            let move_bytes = size_of_val(&active.head_job) + size_of_val(&active.head_layout);
+                            let job = active.head_job.as_mut().expect("head scanner retained");
+                            if let Some(result) = job.result() {
+                                let demand = RetirementDemand { copy_bytes: move_bytes, depth: 1, ..Default::default() };
+                                if !cx.admit_work_step(demand)? { return Ok(idle()); }
+                                let progress = RetainedCloneProgress { copied_items: 1, copied_bytes: demand.copy_bytes, ..Default::default() };
+                                cx.consume_retained(progress)?; cx.consume_fuel(1);
+                                active.head_layout = result.filter(|layout| active.hydration.as_ref().is_some_and(|owner| owner.can_offer_current_history_snapshot(layout.edits)));
+                                job.cancel();
+                                if !job.terminal_is_empty() { return Err(ValueError::invariant("ready head scanner retained its source owner").into()); }
+                                active.head_job.take();
+                                active.head_phase = if active.head_layout.is_some() { Head::Select } else { Head::Done };
+                                return Ok(PluginLifecycleStep::Progress(progress));
+                            }
+                            let source = parent.spr().ok_or_else(|| ValueError::invariant("head scanner lost archive SPR pages"))?;
+                            let work_before = cx.original_work_units_spent();
+                            let progress = job.step(source, cx)?;
+                            if progress != empty || cx.original_work_units_spent() != work_before { active.note_hydration_work(); }
+                            return Ok(PluginLifecycleStep::Progress(progress));
+                        }
+                        Head::Select => {
+                            let layout = active.head_layout.ok_or_else(|| ValueError::invariant("verified head layout is absent"))?;
+                            let progress = parent.select_verified_history_snapshot(layout.source, layout.snapshot, cx)?;
+                            if progress != empty { active.head_edits = Some(layout.edits); active.head_layout = None; active.head_phase = Head::Decode; }
+                            return Ok(PluginLifecycleStep::Progress(progress));
+                        }
+                        Head::Decode => {
+                            if parent.receiver_ready() {
+                                let progress = parent.take_initial(&mut active.head_snapshot, grant)?;
+                                if active.head_snapshot.is_some() { active.head_phase = Head::CloseAccepted; }
+                                cx.consume_retained(progress)?;
+                                return Ok(PluginLifecycleStep::Progress(progress));
+                            }
+                            let before = cx.retained_progress();
+                            let work_before = cx.original_work_units_spent();
+                            let reserve = RetirementDemand { copy_bytes: size_of_val(&active.head_failure), depth: 1, ..Default::default() };
+                            if !cx.admit_work_step(reserve)? { return Ok(idle()); }
+                            cx.consume_retained(RetainedCloneProgress { copied_items: 1, copied_bytes: reserve.copy_bytes, ..Default::default() })?; cx.consume_fuel(1);
+                            match parent.advance(None, cx) {
+                                Ok(_) => {},
+                                Err(failure) if optional_head_decode_refusal(&failure) => { active.head_failure = Some(failure); active.head_phase = Head::RetireFailure; },
+                                Err(mut failure) => {
+                                    let paid = semio_plugin_ownership::bounded_ownership::original_lifecycle_delta(before, cx.retained_progress())?;
+                                    failure.effects = RetainedCloneProgress { copied_items: failure.effects.copied_items.max(paid.copied_items), copied_bytes: failure.effects.copied_bytes.max(paid.copied_bytes), retained_capacity_bytes: failure.effects.retained_capacity_bytes.max(paid.retained_capacity_bytes), released_bytes: failure.effects.released_bytes.max(paid.released_bytes) };
+                                    return Err(failure.into());
+                                },
+                            }
+                            let progress = semio_plugin_ownership::bounded_ownership::original_lifecycle_delta(before, cx.retained_progress())?;
+                            if progress != empty || cx.original_work_units_spent() != work_before { active.note_hydration_work(); }
+                            return Ok(PluginLifecycleStep::Progress(progress));
+                        }
+                        Head::CloseAccepted | Head::CloseRejected => {
+                            if !parent.has_receiver() { active.head_phase = if active.head_phase == Head::CloseAccepted { Head::Offer } else { Head::Done }; return Ok(PluginLifecycleStep::Progress(self::item())); }
+                            let Some((closed, work)) = cx.with_original_effect(grant, |_, effect| parent.close_receiver(effect))? else { return Ok(idle()); };
+                            cx.consume_work(work);
+                            return match closed {
+                                semio_framework_value::RetainedWorkPoll::Pending { .. } => Ok(idle()),
+                                semio_framework_value::RetainedWorkPoll::Complete(turn) => {
+                                    let progress = turn.result.map_err(|error| archive_retirement_failure(error, None, empty))?.progress();
+                                    cx.consume_retained(progress)?; Ok(PluginLifecycleStep::Progress(progress))
+                                }
+                            };
+                        }
+                        Head::Offer => {
+                            let edits = active.head_edits.ok_or_else(|| ValueError::invariant("verified head edit count is absent"))?;
+                            let before = cx.retained_progress();
+                            if active.hydration.as_mut().expect("head hydration retained").offer_current_history_snapshot(&mut active.head_snapshot, edits, cx)? {
+                                active.head_edits = None; active.head_phase = Head::Done;
+                            }
+                            return Ok(PluginLifecycleStep::Progress(semio_plugin_ownership::bounded_ownership::original_lifecycle_delta(before, cx.retained_progress())?));
+                        }
+                        _ => {}
+                    }
+                }
+                if active.head_phase == Head::RetireFailure {
+                    if active.head_failure.is_none() && active.retained.is_none() { active.head_phase = Head::CloseRejected; return Ok(PluginLifecycleStep::Progress(self::item())); }
+                    let fuel = cx.fuel_remaining();
+                    let Some((poll, _)) = cx.with_original_effect(grant, |cx, effect| { let turn = StepTurn { actual: std::sync::Mutex::new(&mut *cx), closing: true }; active.close_step(effect, &turn) })? else { return Ok(idle()); };
+                    let turn = match poll { semio_framework_value::RetainedWorkPoll::Complete(turn) => turn, semio_framework_value::RetainedWorkPoll::Pending { work } => semio_framework_value::RetainedWorkOutcome { result: Ok(RetainedCloneStep::Progress(Default::default())), work } };
+                    let progress = match &turn.result { Ok(step) => step.progress(), Err(error) => error.retained_progress() };
+                    let observed = active.last_turn_native_work();
+                    return Ok(progressed(receive_archive(cx, grant, fuel, turn, progress, observed)?));
+                }
+                if active.head_phase == Head::CloseRejected {
+                    let parent = active.paged_parent.as_mut().ok_or_else(|| ValueError::invariant("rejected head lost archive pages"))?;
+                    if !parent.has_receiver() { active.head_phase = Head::Done; return Ok(PluginLifecycleStep::Progress(self::item())); }
+                    let Some((closed, work)) = cx.with_original_effect(grant, |_, effect| parent.close_receiver(effect))? else { return Ok(idle()); };
+                    cx.consume_work(work);
+                    return match closed {
+                        semio_framework_value::RetainedWorkPoll::Pending { .. } => Ok(idle()),
+                        semio_framework_value::RetainedWorkPoll::Complete(turn) => { let progress = turn.result.map_err(|error| archive_retirement_failure(error, None, empty))?.progress(); cx.consume_retained(progress)?; Ok(PluginLifecycleStep::Progress(progress)) }
+                    };
+                }
+                if active.hydration.as_ref().is_some_and(|owner| owner.envelope_with_owners_ready()) {
+                    let owner = active.hydration.as_mut().expect("ready hydration remains retained");
+                    let progress = owner.take_envelope_with_owners(cx, grant, &mut active.parent_admission, semio_plugin_document_media::ArchiveParentAdmission::new)?;
+                    if active.parent_admission.is_some() {
+                        if !store::ErasedSnapshotRetirement::terminal_is_empty(owner) { return Err(missing("transferred hydration retained ownership").into()); }
+                        active.hydration.take();
+                    }
+                    return Ok(PluginLifecycleStep::Progress(progress));
                 }
                 let before=cx.retained_progress();
                 let started=cx.now_us();
                 let slice=semio_framework_trace::scaled_step_budget_us(HYDRATION_BATCH_SLICE_US,cx.deadline_us().saturating_sub(started.unwrap_or_default()));
-                let (envelope, spent, item) = loop {
+                loop {
                     let owner=active.hydration.as_mut().ok_or_else(||semio_framework_value::ValueError::invariant("recursive document parent hydration is not retained"))?;
                     owner.operation=cx.operation();
                     owner.generation=cx.generation();
@@ -478,7 +557,7 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static> Envelope
                     let mark=owner.progress_mark();
                     let unit_before=cx.retained_progress();
                     let left=semio_plugin_reactor_app::remaining_plugin_turn_grant(grant,semio_plugin_ownership::bounded_ownership::original_lifecycle_delta(before,unit_before)?);
-                    let step=owner.step(cx,left);
+                    let step=owner.step_before_envelope_handoff(cx,left);
                     let spent=semio_plugin_ownership::bounded_ownership::original_lifecycle_delta(before,cx.retained_progress())?;
                     let item=RetainedCloneProgress{copied_items:spent.copied_items.max(1),..spent};
                     match step {
@@ -510,33 +589,14 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static> Envelope
                             };
                             return Err(document_load_fault(DOCUMENT_LOAD_HISTORY_INVALID_CODE,message).with_retained_progress(spent).into());
                         }
-                        store::PersistedDocumentHydrationStep::Ready(store::PersistedDocumentHydrationOutput::Envelope(envelope)) => break (envelope, spent, item),
+                        store::PersistedDocumentHydrationStep::Ready(store::PersistedDocumentHydrationOutput::Envelope(envelope)) => {
+                            let (retained, retired) = retire_document_archive_envelope::<A>(envelope, left)?;
+                            active.retained = Some(retained);
+                            return Err(missing("archive hydration bypassed its original catalog handoff").with_retained_progress(spent.checked_add(retired).map_err(plugin_retirement_fault)?).into());
+                        }
                         store::PersistedDocumentHydrationStep::Ready(store::PersistedDocumentHydrationOutput::Store(_)) => {
                             return Err((missing("document archive parent hydration returned a store outside its requested envelope boundary")).into());
                         }
-                    }
-                };
-                let hydration = active.hydration.take().ok_or_else(|| plugin_sdk_fault("ready recursive document parent hydration owner changed before handoff"))?;
-                if !store::ErasedSnapshotRetirement::terminal_is_empty(&hydration) {
-                    active.hydration = Some(hydration);
-                    let (retained, retired) = retire_document_archive_envelope::<A>(envelope, grant)?;
-                    active.retained = Some(retained);
-                    return Err((plugin_sdk_fault("ready recursive document parent hydration retained nonterminal ownership").with_retained_progress(spent.checked_add(retired).map_err(plugin_retirement_fault)?)).into());
-                }
-                drop(hydration);
-                match self.begin_persisted_document_store_replacement(stores, child_composition, envelope, active.head.take(), cx) {
-                    Ok(handle) => {
-                        active.replacement = Some(handle);
-                        let hydration_total = std::mem::take(&mut active.fold).1;
-                        active.completed = active.completed.saturating_add(hydration_total).saturating_add(1);
-                        active.total = active.total.saturating_add(hydration_total).saturating_add(STORE_REPLACEMENT_STAGES).saturating_add(2 * active.archive.as_ref().map_or(0, |archive| archive.members.len() as u64));
-                        active.phase = ActiveDocumentArchiveLoadPhase::AwaitingMembers;
-                        Ok(PluginLifecycleStep::Progress(item))
-                    }
-                    Err((fault, envelope)) => {
-                        let (retained, retired) = retire_document_archive_envelope::<A>(envelope, grant)?;
-                        active.retained = Some(retained);
-                        Err((fault.with_retained_progress(spent.checked_add(retired).map_err(plugin_retirement_fault)?)).into())
                     }
                 }
             }
@@ -729,33 +789,10 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static> Envelope
     }
 }
 
-#[cfg(test)]
-mod archive_retirement_cause_tests {
- use super::*;
- use semio_framework_value::{OriginalRetirementFailure,ValueRefusalKind};
- use semio_framework_job::{OriginalJobFixtureCaller,OperationId,Generation};
- use semio_plugin_ownership::bounded_ownership::PluginLifecyclePrimary;
- fn grant()->RetainedCloneGrant{RetainedCloneGrant{maximum_items:4096,maximum_copy_bytes:1<<20,maximum_capacity_bytes:1<<20,maximum_release_bytes:1<<20,maximum_depth:256}}
- #[test]fn original_archive_failures_preserve_every_cause_and_retire_through_the_caller(){
-  let child=ValueError::new(ValueRefusalKind::InvalidValue,"archive child owns its prose");let child_ptr=child.message.as_ptr();let work=ValueError::new(ValueRefusalKind::WorkLimit,"archive work owns its prose");let work_ptr=work.message.as_ptr();let mut outer:semio_framework_job::OriginalTurnFailure=ValueError::literal(ValueRefusalKind::InvariantViolated,"outer quote").into();outer.receipt_refusal=Some(ValueError::literal(ValueRefusalKind::OwnershipLimit,"receipt"));outer.context_refusal=Some(ValueError::literal(ValueRefusalKind::DepthLimit,"context"));outer.work_refusal=Some(ValueError::literal(ValueRefusalKind::WorkLimit,"outer work"));outer.effects=RetainedCloneProgress{copied_items:1,copied_bytes:5,..Default::default()};
-  let mut caller=OriginalJobFixtureCaller::admit(OperationId(1771),Generation(1),grant(),||Some(1),u64::MAX,100_000);let mut failure=None;let mut probe=None;
-  caller.turn(grant(),|cx|cx.with_original_work_loan(4096,cx.deadline_us(),|cx|{let (bytes,heap)=semio_framework_trace::observe_heap_allocations_on_this_thread(||Vec::<u8>::with_capacity(73));assert_eq!(heap.requested_bytes,73);let progress=RetainedCloneProgress{copied_items:1,retained_capacity_bytes:heap.requested_bytes,..Default::default()};cx.consume_retained(progress)?;cx.consume_fuel(1);let (out,fold)=semio_framework_trace::observe_heap_allocations_on_this_thread(||archive_retirement_failure(OriginalRetirementFailure::from_primary_and_work(child,work),Some(outer),progress));assert_eq!((fold.requested_bytes,fold.released_bytes),(0,0));failure=Some(out);probe=Some(bytes);Ok(())})).unwrap();
-  let owned=failure.as_ref().unwrap();assert_eq!(owned.effects.retained_capacity_bytes,73);match &owned.primary{PluginLifecyclePrimary::RetirementReceiving(value)=>{assert_eq!(value.retirement.primary().unwrap().message.as_ptr(),child_ptr);assert_eq!(value.retirement.work_refusal().unwrap().message.as_ptr(),work_ptr);assert_eq!(value.receiving_primary.message,"outer quote");assert!(value.receiving_receipt_refusal.is_some());assert!(value.receiving_context_refusal.is_some());assert!(value.receiving_work_refusal.is_some());assert_eq!(value.receiving_effects.copied_bytes,5);},_=>panic!("original combined owner required")};
-  let mut owner=None;caller.turn(grant(),|cx|cx.with_original_retirement(|cx|{let ((turn,heap),_)=cx.with_original_effect(grant(),|_,effect|semio_framework_trace::observe_heap_allocations_on_this_thread(||semio_framework_value::retirement::admit_owned_retirement(&mut failure,effect)))?.expect("funded fixture turn");let (value,progress)=turn.result.unwrap().expect("admitted retirement owner");assert_eq!((heap.requested_bytes,heap.released_bytes),(progress.retained_capacity_bytes,progress.released_bytes));cx.consume_retained(progress)?;cx.consume_fuel(u64::try_from(turn.work).unwrap());owner=Some(value);Ok(())})).unwrap();
-  for _ in 0..100_000{if owner.is_none(){break}caller.turn(grant(),|cx|cx.with_original_retirement(|cx|{let ((poll,heap),_)=cx.with_original_effect(grant(),|_,effect|semio_framework_trace::observe_heap_allocations_on_this_thread(||store::os_store::snapshot_read::artifact_retirement_box_close_step(&mut owner,grant().maximum_copy_bytes,effect)))?.expect("funded fixture turn");let turn=match poll{semio_framework_value::RetainedWorkPoll::Complete(turn)=>turn,semio_framework_value::RetainedWorkPoll::Pending{..}=>panic!("fixture retirement turn stayed pending")};let progress=turn.result.as_ref().map(|step|step.progress()).unwrap_or_else(|error|error.retained_progress());assert_eq!((heap.requested_bytes,heap.released_bytes),(progress.retained_capacity_bytes,progress.released_bytes));cx.consume_retained(progress)?;cx.consume_fuel(u64::try_from(turn.work).unwrap());turn.result?;Ok(())})).unwrap();}assert!(owner.is_none());
-  caller.turn(grant(),|cx|cx.with_original_retirement(|cx|{let (_,heap)=semio_framework_trace::observe_heap_allocations_on_this_thread(||drop(probe.take().unwrap()));assert_eq!(heap.released_bytes,73);cx.consume_retained(RetainedCloneProgress{copied_items:1,released_bytes:heap.released_bytes,..Default::default()})?;cx.consume_fuel(1);Ok(())})).unwrap();caller.retire(grant());
-  let work_only=archive_retirement_failure(OriginalRetirementFailure::from_work_refusal(ValueError::literal(ValueRefusalKind::WorkLimit,"work only")),None,Default::default());assert!(matches!(work_only.primary,PluginLifecyclePrimary::Retirement(_)));
- }
-}
+
 
 #[cfg(test)]
-mod hydration_batch_tests {
-    #[test]
-    fn a_ladder_call_batches_steps_as_the_shared_cases_say() {
-        let cases: semio_framework_value::serde_json::Value = semio_framework_value::serde_json::from_str(include_str!("🧪️tests/🧫️fixtures/hydration-batch.json")).expect("corpus");
-        for case in cases.as_array().expect("cases") {
-            let open = super::hydration_batch_open(case["stop"].as_bool().expect("stop"), case["items"].as_u64().expect("items") as usize, case["elapsed"].as_u64(), case["slice"].as_u64().expect("slice"));
-            assert_eq!(open, case["open"].as_bool().expect("open"), "{}", case["id"]);
-        }
-    }
-}
+#[path = "🧪️tests/hydration-batch.rs"]
+mod hydration_batch_tests;
+
+

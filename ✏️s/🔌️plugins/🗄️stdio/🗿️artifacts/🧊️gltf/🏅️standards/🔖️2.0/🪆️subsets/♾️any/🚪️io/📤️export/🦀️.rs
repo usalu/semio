@@ -15,6 +15,10 @@ use crate::standards::v2_0::subsets::any::io::import::{decode_glb, parse_gltf_do
 use crate::standards::v2_0::subsets::any::io::{CHUNK_TYPE_BIN, CHUNK_TYPE_JSON, GLB_MAGIC, GLB_VERSION, append_base64, data_uri_encoded_len, encode_data_uri, validate_document};
 #[path = "🔗️buffer-references.rs"]
 pub mod buffer_references;
+#[path = "🧩️buffer-view.rs"]
+pub mod retained_buffer_view;
+#[path = "🧩️document-root.rs"]
+pub mod retained_document_root;
 use buffer_references::{BufferReferences, buffer_references};
 
 //#region 🔖️DocumentCodec

@@ -1,0 +1,6 @@
+{
+  "cases": [
+    { "id": "bin", "container": true, "reason": "target-mesh-unavailable", "position": 1 },
+    { "id": "slab", "container": false, "reason": "part-mesh-unavailable", "position": 2 }
+  ]
+}

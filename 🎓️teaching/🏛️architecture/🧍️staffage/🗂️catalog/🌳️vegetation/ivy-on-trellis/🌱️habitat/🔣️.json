@@ -1,0 +1,485 @@
+{
+  "$schema": "../../../../🧬️schema/🌱️habitat/🔣️.json",
+  "version": "semio.staffage-habitat/v1",
+  "habitat": {
+    "asset": "ivy-on-trellis",
+    "species": "Hedera helix L.",
+    "family": "Araliaceae",
+    "habit": "evergreen",
+    "origin": {
+      "en": "Native to Europe from the Atlantic coast and southern Scandinavia to western Russia and Asia Minor; naturalised in many temperate regions.",
+      "de": "Heimisch in Europa von der Atlantikküste und Südskandinavien bis Westrussland und Kleinasien; in vielen gemäßigten Regionen eingebürgert."
+    },
+    "climate": {
+      "hardinessC": -34.4,
+      "chillDays": 0,
+      "coldestMonthC": 30,
+      "warmthK": 1000,
+      "warmestMonthC": [
+        13,
+        33.5
+      ],
+      "precipitationMm": [
+        500,
+        3000
+      ],
+      "limitC": -20
+    },
+    "site": {
+      "light": "sun-to-half-shade",
+      "moisture": "fresh",
+      "soil": {
+        "en": "Humus-rich, fresh soil, tolerant of lime",
+        "de": "Humoser, frischer Boden, kalkverträglich"
+      },
+      "ph": [
+        5.5,
+        8.0
+      ],
+      "elevationM": [
+        0,
+        1500
+      ],
+      "spacingM": 0.5,
+      "notes": {
+        "en": "Flowers and berries appear only on old shoots that have reached the light; all parts are poisonous.",
+        "de": "Blüten und Beeren erscheinen nur an alten, besonnten Trieben; alle Teile sind giftig."
+      }
+    },
+    "regions": [
+      {
+        "id": "native-europe",
+        "title": {
+          "en": "Europe and Asia Minor",
+          "de": "Europa und Kleinasien"
+        },
+        "kind": "native",
+        "ring": [
+          [
+            -10.0,
+            36.0
+          ],
+          [
+            -10.0,
+            54.0
+          ],
+          [
+            -7.0,
+            58.0
+          ],
+          [
+            5.0,
+            62.0
+          ],
+          [
+            13.0,
+            59.0
+          ],
+          [
+            20.0,
+            58.0
+          ],
+          [
+            28.0,
+            57.0
+          ],
+          [
+            32.0,
+            52.0
+          ],
+          [
+            34.0,
+            46.0
+          ],
+          [
+            42.0,
+            42.0
+          ],
+          [
+            42.0,
+            37.0
+          ],
+          [
+            30.0,
+            36.0
+          ],
+          [
+            22.0,
+            36.0
+          ],
+          [
+            14.0,
+            37.0
+          ],
+          [
+            8.0,
+            43.0
+          ],
+          [
+            3.0,
+            42.0
+          ],
+          [
+            -2.0,
+            36.0
+          ]
+        ]
+      },
+      {
+        "id": "naturalised-north-america",
+        "title": {
+          "en": "Pacific coast of North America",
+          "de": "Pazifikküste Nordamerikas"
+        },
+        "kind": "naturalised",
+        "ring": [
+          [
+            -125.0,
+            49.0
+          ],
+          [
+            -122.0,
+            49.0
+          ],
+          [
+            -117.0,
+            34.0
+          ],
+          [
+            -122.0,
+            35.0
+          ]
+        ]
+      },
+      {
+        "id": "naturalised-eastern-usa",
+        "title": {
+          "en": "Eastern United States",
+          "de": "Östliche USA"
+        },
+        "kind": "naturalised",
+        "ring": [
+          [
+            -92.0,
+            31.0
+          ],
+          [
+            -82.0,
+            30.0
+          ],
+          [
+            -75.0,
+            36.0
+          ],
+          [
+            -72.0,
+            42.0
+          ],
+          [
+            -85.0,
+            40.0
+          ]
+        ]
+      },
+      {
+        "id": "naturalised-australia",
+        "title": {
+          "en": "South-eastern Australia and Tasmania",
+          "de": "Südostaustralien und Tasmanien"
+        },
+        "kind": "naturalised",
+        "ring": [
+          [
+            138.0,
+            -35.0
+          ],
+          [
+            150.0,
+            -33.0
+          ],
+          [
+            152.0,
+            -34.0
+          ],
+          [
+            148.0,
+            -44.0
+          ],
+          [
+            144.0,
+            -43.0
+          ],
+          [
+            140.0,
+            -38.0
+          ]
+        ]
+      },
+      {
+        "id": "naturalised-new-zealand",
+        "title": {
+          "en": "New Zealand",
+          "de": "Neuseeland"
+        },
+        "kind": "naturalised",
+        "ring": [
+          [
+            166.0,
+            -46.0
+          ],
+          [
+            170.0,
+            -47.0
+          ],
+          [
+            179.0,
+            -38.0
+          ],
+          [
+            173.0,
+            -34.0
+          ],
+          [
+            171.0,
+            -41.0
+          ]
+        ]
+      }
+    ],
+    "indoor": false,
+    "planting": [
+      {
+        "id": "container",
+        "title": {
+          "en": "Container plant",
+          "de": "Containerpflanze"
+        },
+        "meanC": [
+          6,
+          22
+        ],
+        "depthM": 0.2
+      },
+      {
+        "id": "cutting",
+        "title": {
+          "en": "Rooted cutting",
+          "de": "Bewurzelter Steckling"
+        },
+        "meanC": [
+          10,
+          22
+        ],
+        "depthM": 0.08,
+        "stages": [
+          "new-shoots",
+          "summer-leaf"
+        ]
+      }
+    ],
+    "calendar": [
+      {
+        "id": "winter-hue",
+        "title": {
+          "en": "Winter foliage",
+          "de": "Winterlaub"
+        },
+        "description": {
+          "en": "Dense dark-green leaf mats, often tinged bronze-purple with pale veins in cold exposure; unripe green-brown berries in umbels on the top shoots.",
+          "de": "Dichte dunkelgrüne Blattmatten, an kalten Stellen oft bronze-violett überlaufen mit hellen Adern; unreife grünbraune Beeren in Dolden an den oberen Trieben."
+        },
+        "all": [
+          {
+            "kind": "mean",
+            "when": "below",
+            "valueC": 6
+          }
+        ],
+        "latest": [
+          {
+            "kind": "after",
+            "since": "green-fruit",
+            "days": 60
+          }
+        ]
+      },
+      {
+        "id": "ripe-berries",
+        "title": {
+          "en": "Ripe berries",
+          "de": "Reife Beeren"
+        },
+        "description": {
+          "en": "Round blue-black berries 6 to 8 mm in umbels on the sunlit top shoots above dark evergreen leaves.",
+          "de": "Runde blauschwarze Beeren von 6 bis 8 mm in Dolden an den besonnten oberen Trieben über dunklem immergrünem Laub."
+        },
+        "all": [
+          {
+            "kind": "day-length",
+            "when": "above",
+            "hours": 10.5
+          }
+        ]
+      },
+      {
+        "id": "new-shoots",
+        "title": {
+          "en": "New shoots",
+          "de": "Neuaustrieb"
+        },
+        "description": {
+          "en": "Light-green soft shoot tips with small glossy leaves all over the surface and hanging from the edges; berries gone, some old yellow leaves dropping.",
+          "de": "Hellgrüne weiche Triebspitzen mit kleinen glänzenden Blättern auf der ganzen Fläche und an den Rändern; Beeren verschwunden, einzelne alte gelbe Blätter fallen."
+        },
+        "all": [
+          {
+            "kind": "warmth",
+            "since": "ripe-berries",
+            "baseC": 5,
+            "sumK": 180
+          }
+        ]
+      },
+      {
+        "id": "summer-leaf",
+        "title": {
+          "en": "Full summer leaf",
+          "de": "Volles Sommerlaub"
+        },
+        "description": {
+          "en": "Closed mats of glossy mid to dark-green, three- to five-lobed leaves 4 to 8 cm across; no flowers.",
+          "de": "Geschlossene Matten glänzend mittel- bis dunkelgrüner, drei- bis fünflappiger Blätter von 4 bis 8 cm; keine Blüten."
+        },
+        "all": [
+          {
+            "kind": "after",
+            "since": "new-shoots",
+            "days": 55
+          },
+          {
+            "kind": "day-length",
+            "when": "above",
+            "hours": 12.8
+          }
+        ]
+      },
+      {
+        "id": "flowering",
+        "title": {
+          "en": "Autumn flowering",
+          "de": "Herbstblüte"
+        },
+        "description": {
+          "en": "Spherical umbels of small yellow-green five-petalled flowers with prominent yellow anthers on the top shoots, among unlobed rhombic leaves.",
+          "de": "Kugelige Dolden kleiner gelbgrüner, fünfzähliger Blüten mit auffälligen gelben Staubbeuteln an den oberen Trieben, zwischen ungelappten rautenförmigen Blättern."
+        },
+        "all": [
+          {
+            "kind": "day-length",
+            "when": "below",
+            "hours": 13
+          },
+          {
+            "kind": "after",
+            "since": "summer-leaf",
+            "days": 60
+          }
+        ]
+      },
+      {
+        "id": "green-fruit",
+        "title": {
+          "en": "Green fruit",
+          "de": "Grüne Früchte"
+        },
+        "description": {
+          "en": "Flowers over; umbels of small hard green berries, foliage deep green.",
+          "de": "Blüte vorbei; Dolden kleiner harter grüner Beeren, Laub sattgrün."
+        },
+        "all": [
+          {
+            "kind": "after",
+            "since": "flowering",
+            "days": 50
+          }
+        ]
+      }
+    ],
+    "authored": "summer-leaf",
+    "steady": "summer-leaf",
+    "observations": [
+      {
+        "station": "frankfurt-am-main",
+        "stage": "ripe-berries",
+        "from": 32,
+        "to": 120,
+        "reference": "waldwissen-ivy"
+      },
+      {
+        "station": "frankfurt-am-main",
+        "stage": "flowering",
+        "from": 244,
+        "to": 304,
+        "reference": "pladias"
+      },
+      {
+        "station": "zurich",
+        "stage": "flowering",
+        "from": 244,
+        "to": 304,
+        "reference": "infoflora-hedera"
+      }
+    ],
+    "source": "literature",
+    "estimates": [
+      "climate.chillDays",
+      "climate.warmthK",
+      "climate.precipitationMm",
+      "climate.limitC",
+      "site.moisture",
+      "site.soil",
+      "site.elevationM",
+      "site.spacingM",
+      "site.notes",
+      "regions.naturalised-north-america",
+      "regions.naturalised-eastern-usa",
+      "regions.naturalised-australia",
+      "regions.naturalised-new-zealand",
+      "planting",
+      "calendar",
+      "climate.coldestMonthC"
+    ],
+    "references": [
+      {
+        "id": "ncsu-hedera-helix",
+        "citation": "North Carolina Extension Gardener Plant Toolbox: Hedera helix. Hardiness: USDA zones 4a to 13b.",
+        "url": "https://plants.ces.ncsu.edu/plants/hedera-helix/"
+      },
+      {
+        "id": "pladias",
+        "citation": "Pladias, Database of the Czech Flora and Vegetation: Hedera helix, flowering period September to October.",
+        "url": "https://pladias.cz/en/taxon/data/Hedera%20helix"
+      },
+      {
+        "id": "waldwissen-ivy",
+        "citation": "waldwissen.net (WSL): Efeu, der immergrüne Kletterer (flowers September to October, berries ripe February to April).",
+        "url": "https://www.waldwissen.net/de/lebensraum-wald/baeume-und-waldpflanzen/straeucher-krautpflanzen/efeu-der-immergruene-kletterer"
+      },
+      {
+        "id": "infoflora-hedera",
+        "citation": "Info Flora: Hedera helix, flowering months 9–10 and berries ripening in spring, after Flora Helvetica (2018).",
+        "url": "https://www.infoflora.ch/de/flora/hedera-helix.html"
+      },
+      {
+        "id": "wikipedia-hedera-helix",
+        "citation": "Wikipedia: Hedera helix",
+        "url": "https://en.wikipedia.org/wiki/Hedera_helix"
+      },
+      {
+        "id": "asu-hedera",
+        "citation": "Arizona State University, Hedera helix plant profile",
+        "url": "https://www.asu.edu/lib/camartin/plants/Plant%20html%20files/hederahelix.html"
+      }
+    ]
+  }
+}

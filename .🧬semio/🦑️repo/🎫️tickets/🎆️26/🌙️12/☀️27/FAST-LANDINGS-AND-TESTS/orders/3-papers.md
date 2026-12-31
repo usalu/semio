@@ -1,0 +1,9 @@
+- Tests: its own test 2 of 2, red on live's text (04:37). `set-aside` 3 of 3. `too-heavy` 6 of 7; the red case "a limited machine reads alone" is red on live too, where 5 of 7 are green: `~/.local/share/semio/light-turns/jobs/too-heavy-live-CHECK-ONLY-stage-9e162186-1798688326.log`. The stage mends the other red case of live.
+- would-promote: promotable, captured again at 06:05, behind bundle 2.
+- Open: 65 wider tests of `lean-builds`, log `FIT-EVERY-BUILD-STEP-TO-SMALL-WORKERS/🗑️generated/owed-stages/foreign-touched.log`.
+- Exported types (05:36): the only program file is `🟨️.mjs`; its declaration file does not change, so no exported type does.
+- Types: CLEAN at 05:50, 36 of 36 files, parts 1 and 2 of joint check 27.
+- The 65 wider tests of `lean-builds` (05:43, log `owed-stages/foreign-touched.log`): 43 files green, 5 red (7 cases), 17 not run (limit of memory or of 20 minutes). The 5 red files are red on live with the same 7 cases (`fetch-first` 1, `stale-line` 1, `look-job` 2, `preflight` 2, `closure-answer-refresh` 1; logs `owed-stages/stage-<name>.log` and `live-<name>.log`). The 17 run now with 1,536 MB.
+- Call for the types: from FAST-LANDINGS-AND-TESTS, `python3 -I judged.py joint-types-27-CHECK-ONLY a-foreign-owner-stop-first`.
+- The last 17 (06:24, log `owed-stages/foreign-notrun.log`): 8 files green, 6 red, 3 without a result (`borrowed-look` in two copies, over 20 minutes; `announced`, never begun). Red: `warm/progress` in two copies (1 case each; the tested function is the same text on live and in the stage), `capacity-failure` (1), `playground-selection` (1), `native-scope` (1), `repair-rounds` (30 of 36). Their live sides are queued.
+- `warm/progress` is red on live too, the same case (06:28).

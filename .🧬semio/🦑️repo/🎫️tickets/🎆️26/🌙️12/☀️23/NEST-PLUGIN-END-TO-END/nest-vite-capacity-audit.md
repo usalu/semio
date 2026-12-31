@@ -1,0 +1,7 @@
+# Nest Vite capacity audit
+
+The local-site caller is `🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🚚️distribution/📜️script.ts:120–132`. `buildViteArtifact` is `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🌐️vite/🟦️.ts:84–116`: a counted compiler capacity lease encloses input custody, Vite execution, output collection, and publication. The Vite child is awaited at line 103; collection and bounded output validation follow at 105, with protected staging and source/input rechecks at 106–112. Thus child completion does not mean the enclosing script or its capacity responsibility has ended.
+
+`vite/📥️inputs/🟦️.ts:41–45` requests counted compiler capacity and passes the granted parallelism through `SEMIO_COMPILER_PARALLELISM` and `GOMAXPROCS`; it does not specify a memory reservation. No build-specific supported heap or memory admission override was found in the inspected launcher. Inherited capacity environment markers cannot substitute for an issued lease. The Vite options include timeout, signal and authored environment, but no memory request or supported child heap setting is declared. Preserve the governor, lease and publication rechecks.
+
+Given the reported overlapping 2D and 3D runs, a sequential 2D retry after 3D completes is the supported first recovery step, subject to current host capacity. It removes one possible source of pressure but cannot guarantee success: 2D was terminated after its Vite child completed and unrelated system or script memory pressure may remain. No build or retry was run in this audit.

@@ -705,6 +705,25 @@ describe("Shell peer interaction (generic, app-agnostic)", () => {
     expect(shellReducer(retired, { type: "WINDOWS_RETIRED", windowIds: ["plain"], programIds: ["a"] })).toBe(retired);
   });
 
+  it("retiring or replacing a program keeps live nested program windows", () => {
+    const roster = ["root", "root::nested"];
+    const rootWindow = "root::main", nestedWindow = "root::nested::main";
+    let state = retirementBaseState();
+    for (const windowId of [rootWindow, nestedWindow]) {
+      state = shellReducer(state, { type: "SET_ACTIVE_UTILITY", windowId, utilityId: "pen" });
+      state = shellReducer(state, { type: "STAGE_ACTION_ARG", windowId, actionId: "go", argId: "x", value: 1 });
+      state = shellReducer(state, { type: "SET_WINDOW_TITLE", windowId, title: windowId });
+    }
+    const retired = shellReducer(state, { type: "WINDOWS_RETIRED", windowIds: [], programIds: ["root"], roster });
+    const replaced = shellReducer(state, { type: "PROGRAM_INSTANCE_REPLACED", programId: "root", replacedInstanceId: 1, liveWindowIds: [rootWindow], roster });
+    for (const next of [retired, replaced]) {
+      expect(next.actionPane.activeUtilityByWindowId).toEqual({ [nestedWindow]: "pen" });
+      expect(Object.keys(next.actionPane.stagedArgsByKey)).toEqual([actionStageKey(nestedWindow, "go")]);
+    }
+    expect(retired.layout.windowTitlesById).toEqual({ [nestedWindow]: nestedWindow });
+    expect(replaced.layout.windowTitlesById).toEqual({ [rootWindow]: rootWindow, [nestedWindow]: nestedWindow });
+  });
+
   it("a session owner change retires the replaced program's own window state and keeps spawned programs'", () => {
     const session = (instanceId: number) => ({ pluginId: "xlsx", instanceId, app: { id: "xlsx-editor" }, viewState: {} }) as never;
     let state = shellReducer(retirementBaseState(), { type: "SET_SESSION", value: session(1) });

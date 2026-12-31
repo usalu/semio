@@ -1,0 +1,7 @@
+# Draw startup evidence and queued handover
+
+A second close could not previously cancel a reopen queued behind an in-flight writer claim. The focused case reproduced this in `20261230T153209068Z-38798-rpxssq`. The queued claim now has its own cancellation state. The focused test passed in `20261230T153234035Z-40165-z9uopn`. The full Browser Store suite passed 169 tests and 880 assertions in `20261230T153242771Z-40473-e1rt7n`. These are controlled store and lock tests. The release Vite source witness must still match this current handover source.
+
+The pinned smoke now records observed same-origin resource counts and transferred, encoded and decoded bytes at both cold-start and reload canvas readiness. It reports zero-transfer resources with known nonzero encoded size without assuming a cache mechanism. These document-frame timing entries do not include worker-internal network requests and are distinct from the sizes declared in the manifest. The historical preview manifest declares 41,577,825 startup bytes, including 30,128,596 bytes for the compressed Draw core. This provides a baseline for comparison once a production candidate is served. A neutral timing fixture passed against the independent SQLite aggregate in `20261230T153249891Z-41291-p88rx8`.
+
+The fresh build and native tests are still waiting for machine capacity. Browser resource timing and real multi-tab acceptance are pending the candidate.

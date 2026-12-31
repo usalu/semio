@@ -1,0 +1,33 @@
+[
+  {
+    "name": "opposed transverse cutters",
+    "subject": {
+      "center": [
+        4,
+        -2,
+        3
+      ],
+      "radius": 3
+    },
+    "cutters": [
+      {
+        "center": [
+          7,
+          -2,
+          3
+        ],
+        "radius": 2
+      },
+      {
+        "center": [
+          1,
+          -2,
+          3
+        ],
+        "radius": 2
+      }
+    ],
+    "rimRadius": 1.885618083164127,
+    "planeOffset": 2.3333333333333335
+  }
+]

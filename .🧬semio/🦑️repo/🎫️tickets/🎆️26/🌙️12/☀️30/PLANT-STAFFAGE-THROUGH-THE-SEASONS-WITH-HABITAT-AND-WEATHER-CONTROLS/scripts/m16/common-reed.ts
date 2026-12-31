@@ -9,6 +9,9 @@ import type { VolumeSolid } from "../../../../../../../../../🎓️teaching/�
 import type { Season, StageBody } from "../../../../../../../../../🎓️teaching/🏛️architecture/🧍️staffage/🧬️schema/🍂️season/🟦️.ts";
 import { UP, add, blob, census, look, mul, part, readPlant, sub, tint, unit, writeSeason, type Scale, type Vec } from "../kit/🟦️.ts";
 import { arch, between, blade, bodyOf, compass, merged, pointsOf, round, solidOf, spineOf, stalk, sweep, swatchesOf, t, type Mesh } from "./grass.ts";
+import { meshes } from "../r8/asset.ts";
+import { turned as wavy } from "../r8/leaf.ts";
+import { keepSwatches } from "../r8/asset.ts";
 
 const plant = readPlant("common-reed", { wood: ["reed-culm"], foliage: ["reed-leaf"] });
 const CULMS = [1, 2, 3, 4, 5, 6, 7, 8, 9];
@@ -50,17 +53,38 @@ const spearPath = (bone: string, length: number): Vec[] => {
   return path;
 };
 
+/** 📌️ The buried point of a spear, on the axis of its bone, which holds the spear to its place while it grows. */
+const spike = (bone: string, girth: number): Mesh => {
+  const { o, u } = plant.frames[bone]!;
+  const at = add(o, mul(u, (matAt(o[0], o[2]) - 0.03 - o[1]) / u[1]));
+  return sweep([at, add(at, mul(u, 0.05))], (i) => round(i === 0 ? 0.0004 : girth, 6));
+};
+
 /** 🌱️ The spears of spring: one upright, pointed green shoot at the foot of every culm and side shoot, 30 to 80 cm at full size, stout below and drawn out to a point, the leaves still rolled around it. */
 function spears(scale: Scale): VolumeSolid[] {
-  const girth = scale === 50 ? 0.011 : scale === 100 ? 0.014 : scale === 200 ? 0.022 : 0.05;
-  return SPEARS.map(({ bone, length }, i) => solidOf(plant, "root-plate", `spear-${i + 1}`, sweep(spearPath(bone, length), (_, s) => round(girth * (s < 0.4 ? 1 : 1 - ((s - 0.4) / 0.6) ** 1.2 * 0.92), 6)), { material: "reed-shoot", tone: 0.45 }));
+  const girth = scale === 50 ? 0.014 : scale === 100 ? 0.018 : scale === 200 ? 0.022 : 0.05;
+  return SPEARS.map(({ bone, length }, i) => solidOf(plant, bone, `spear-${i + 1}`, sweep(spearPath(bone, length), (_, s) => round(girth * (s < 0.4 ? 1 : 1 - ((s - 0.4) / 0.6) ** 1.2 * 0.92), 6)), { material: "reed-shoot", tone: 0.45 })).concat(firstLeaves(scale), sheaths(scale), (scale === 500 ? [] : SPEARS).map(({ bone }, i) => solidOf(plant, bone, `root-${i + 1}`, spike(bone, girth), { material: "reed-shoot", tone: 0.45 }))).map((solid) => ({ ...solid, tags: [`organ-spear-${solid.id.split("-")[1]}`] }) as VolumeSolid);
+}
+
+/** 🍃️ The first leaves of the spears at 1:50 and 1:100: two or three a spear, narrow and pointed, leaving it one above the other to both sides, steep at first and arching over. */
+function firstLeaves(scale: Scale): VolumeSolid[] {
+  if (scale > 100) return [];
+  return SPEARS.flatMap(({ bone, length }, i) => { const path = spearPath(bone, length); const top = path.length - 1; return Array.from({ length: length > 0.6 ? 3 : 2 }, (_, k) => {
+    const s = 0.42 + 0.2 * k;
+    const j = Math.min(top - 1, Math.floor(s * top));
+    const from = add(path[j]!, mul(sub(path[j + 1]!, path[j]!), s * top - j));
+    const away = compass(0.5 + 2.4 * i + k * Math.PI + between(`first/${i}/${k}`, -0.4, 0.4));
+    const long = length * (0.42 - 0.07 * k);
+    const line = arch(from, unit(add(mul(away, 0.42), UP)), long, 7, (t0) => 1.25 * t0 * t0 + 0.2 * t0);
+    return blade(plant, bone, `first-${i + 1}-${k + 1}`, line, (t0) => (scale === 50 ? 0.026 : 0.036) * Math.max(0.12, Math.sin(Math.PI * Math.min(1, 0.16 + 0.84 * t0)) ** 0.8), scale === 50 ? 0.004 : 0.008, { material: "reed-leaf-young", tone: 0.6 });
+  }); });
 }
 
 /** 🧥️ The reddish sheaths around the lower third of every spear, a little stouter than the spear they wrap. */
 function sheaths(scale: Scale): VolumeSolid[] {
   if (scale === 500) return [];
-  const girth = scale === 50 ? 0.013 : scale === 100 ? 0.016 : 0.025;
-  return SPEARS.map(({ bone, length }, i) => solidOf(plant, "root-plate", `sheath-${i + 1}`, sweep(spearPath(bone, length).slice(0, 3), (_, s) => round(girth * (1 - 0.12 * s), 6)), { material: "reed-sheath", tone: 0.4 }));
+  const girth = scale === 50 ? 0.0175 : scale === 100 ? 0.022 : 0.025;
+  return SPEARS.map(({ bone, length }, i) => solidOf(plant, bone, `sheath-${i + 1}`, sweep(spearPath(bone, length).slice(0, 3), (_, s) => round(girth * (1 - 0.12 * s), 6)), { material: "reed-sheath", tone: 0.4 }));
 }
 
 /** 🎍️ The lower culm with its leaves as one solid per culm; with `spear` the rolled youngest leaf stands at its end. */
@@ -95,6 +119,23 @@ function sideShoots(scale: Scale): VolumeSolid[] {
 //#region 🍂️ Remains
 /** 🦴️ Last year's stand as straw stubble: many short, straw-yellow stubs of cut and snapped canes standing upright all over the litter, a few of them knee-high. */
 function stubs(scale: Scale): VolumeSolid[] {
+  if (scale === 50 || scale === 100) {
+    const wide = scale === 50 ? 0.019 : 0.026;
+    return Array.from({ length: scale === 50 ? 34 : 22 }, (_, i) => i).flatMap((i): VolumeSolid[] => {
+      const key = `cane/${i}`;
+      const azimuth = i * 2.39996 + 0.8;
+      const at = mul(compass(azimuth), 0.08 + 0.48 * Math.sqrt((i + 0.5) / 34));
+      if (at[2] < -0.3) return [];
+      const foot = add(at, [0, matAt(at[0], at[2]) - 0.01, 0]);
+      const lean = unit(add(UP, mul(compass(azimuth + between(`${key}/yaw`, -1.5, 1.5)), between(`${key}/lean`, 0.02, 0.24))));
+      const height = i % 5 === 2 ? between(`${key}/tall`, 0.36, 0.52) : between(`${key}/h`, 0.12, 0.28);
+      const node = (h: number): [number, number, number, number][] => [[h - 0.03, 0.4, 0.4, 0], [h, 0.52, 0.52, 0], [h + 0.03, 0.4, 0.4, 0]];
+      const cane = { ...meshes(plant, { material: "reed-stubble", tone: 0.7, prefix: "cane" }, [{ bone: "root-plate", mesh: wavy(foot, lean, height, wide, 3, [[0, 0.46, 0.44, 0], ...node(0.34), ...node(0.72), [1, 0.4, 0.38, i % 3 === 0 ? 0.12 : 0.05]]) }])[0], id: `stub-old-${i + 1}` } as VolumeSolid;
+      if (i % 3 !== 1) return [cane];
+      const line = arch(add(foot, mul(lean, height * 0.72)), unit(add(mul(compass(azimuth + 1.2), 0.9), mul(UP, 0.5))), 0.26 + 0.1 * between(`${key}/leaf`, 0, 1), 6, (t0) => 2.3 * t0);
+      return [cane, blade(plant, "root-plate", `rag-old-${i + 1}`, line, (t0) => (scale === 50 ? 0.024 : 0.034) * Math.max(0.15, Math.sin(Math.PI * Math.min(1, 0.2 + 0.8 * t0))), scale === 50 ? 0.004 : 0.008, { material: "reed-leaf-straw", tone: 0.75 })];
+    });
+  }
   const [count, radius] = scale === 50 ? [30, 0.003] : scale === 100 ? [20, 0.0055] : scale === 200 ? [10, 0.011] : [5, 0.05];
   return Array.from({ length: count }, (_, i) => {
     const key = `stub/${i}`;
@@ -182,19 +223,18 @@ const season: Season = {
     { id: "old-culms", title: t("Last year's leaning culms", "Schräg stehende Halme des Vorjahrs"), materials: ["reed-litter"], ids: ["dead-culm-"], pivot: "base" },
   ],
   parts: [
-    part("spring-spears", t("Spring spears", "Frühjahrssprosse"), "base", 0.3, each(spears), t("Twelve upright spears at every scale, one at the foot of every culm and side shoot, 22 mm thick at 1:50 and thickened towards the coarse scales.", "Zwölf aufrechte Sprosse in jedem Maßstab, je einer am Fuß jedes Halms und Seitentriebs, 22 mm dick bei 1:50 und zu den groben Maßstäben hin verdickt."), "culms"),
-    part("spear-sheaths", t("Reddish sheaths of the spears", "Rötliche Scheiden der Sprosse"), "base", 0.1, each(sheaths), t("One sheath around the lower third of every spear at 1:50 to 1:200; none at 1:500, where the spear alone prints.", "Je eine Scheide um das untere Drittel jedes Sprosses bei 1:50 bis 1:200; keine bei 1:500, wo nur der Spross druckt."), "culms"),
+    part("spring-spears", t("Spring spears", "Frühjahrssprosse"), "base", 0.3, each(spears), t("Twelve upright spears at every scale, one at the foot of every culm and side shoot, 28 mm thick at 1:50 and thickened towards the coarse scales; a reddish sheath wraps the lower third of each down to 1:200; at 1:50 and 1:100 each carries two or three narrow pointed first leaves that arch over to both sides.", "Zwölf aufrechte Sprosse in jedem Maßstab, je einer am Fuß jedes Halms und Seitentriebs, 28 mm dick bei 1:50 und zu den groben Maßstäben hin verdickt; eine rötliche Scheide umhüllt bis 1:200 das untere Drittel; bei 1:50 und 1:100 trägt jeder zwei bis drei schmale, spitze erste Blätter, die sich nach beiden Seiten überbiegen."), "culms"),
     part("young-culms", t("Young leafy culms", "Junge beblätterte Halme"), "base", 1.2, each(lowers("young", true)), merge, "leaves"),
     part("grown-lowers", t("Lower culms in leaf", "Untere Halme im Laub"), "base", 1.2, each(lowers("lower", false)), merge, "leaves"),
     part("rising-tops", t("Rising culm tops", "Aufsteigende Halmspitzen"), "base", 0.8, each(tops), merge, "leaves"),
     part("side-shoots", t("Growing side shoots", "Wachsende Seitentriebe"), "base", 0.3, each(sideShoots), merge, "leaves"),
-    part("old-stubs", t("Last year's broken canes", "Geknickte Halme des Vorjahrs"), "base", 0.5, each(stubs), t("1:50: 30 upright stubs of 6 to 26 cm and 6 mm, four of them knee-high at 34 to 50 cm; 20, 10 and 5 thicker ones at the coarser scales.", "1:50: 30 aufrechte Stoppeln von 6 bis 26 cm und 6 mm, vier davon kniehoch mit 34 bis 50 cm; 20, 10 und 5 dickere in den gröberen Maßstäben."), "culms"),
+    part("old-stubs", t("Last year's broken canes", "Geknickte Halme des Vorjahrs"), "base", 0.5, each(stubs), t("1:50: some 30 broken canes of 12 to 28 cm and 19 mm with two nodes each, every fifth knee-high, a dry leaf hanging from every third; 1:100: some 20 of 26 mm; 10 and 5 thicker ones at the coarser scales.", "1:50: rund 30 geknickte Halme von 12 bis 28 cm und 19 mm mit je zwei Knoten, jeder fünfte kniehoch, an jedem dritten ein trockenes Blatt; 1:100: rund 20 von 26 mm; 10 und 5 dickere in den gröberen Maßstäben."), "culms"),
     part("fallen-leaves", t("Shed leaves on the litter", "Abgeworfene Blätter auf der Streu"), "centre", 0.2, each(fallen), t("38 leaves at 1:50, 22 at 1:100, 10 broad ones at 1:200; none at 1:500, where they merge with the litter.", "38 Blätter bei 1:50, 22 bei 1:100, 10 breite bei 1:200; keine bei 1:500, wo sie in der Streu aufgehen.")),
     part("snow-litter", t("Snow on the litter", "Schnee auf der Streu"), "centre", 0, each(snowLitter), t("Seven lumps, four at 1:200, one cap at 1:500.", "Sieben Polster, vier bei 1:200, eine Decke bei 1:500.")),
   ],
   stages: [
     stage("winter-straw", { "culm-lower": look(1, 1, "reed-culm-straw"), "culm-upper": look(1, 1, "reed-culm-straw"), shoots: look(1, 1, "reed-culm-straw"), leaves: look([0.6, 0.08], 1, ["reed-leaf-golden", "reed-leaf-straw"]), "shoot-leaves": look([0.6, 0.1], 1, ["reed-leaf-golden", "reed-leaf-straw"]), panicles: look(1, [1.08, 0.95], ["reed-panicle-fluffy", "reed-panicle-faded"]), "panicle-branches": look([1, 0.5], [1.08, 0.95], ["reed-panicle-fluffy", "reed-panicle-faded"]), litter: look(1), "old-culms": look(0) }, { "fallen-leaves": look([0.6, 1]) }, "Straw-yellow culms, the leaves shed one after the other, the panicles thinned and faded.", "Strohgelbe Halme, die Blätter fallen nach und nach, die Rispen gelichtet und verblasst."),
-    stage("shoots", none, { "old-stubs": look(1), "spring-spears": look(1, [0.3, 1]), "spear-sheaths": look(1, [0.3, 1]), "fallen-leaves": look([1, 0.5]) }, "Pointed green spears in reddish sheaths push upright out of the straw stubble of last year's canes.", "Spitze grüne Sprosse in rötlichen Scheiden schieben sich aufrecht aus den Strohstoppeln der vorjährigen Halme."),
+    stage("shoots", none, { "old-stubs": look(1), "spring-spears": look(1, [0.3, 1]), "fallen-leaves": look([1, 0.5]) }, "Pointed green spears in reddish sheaths push upright, their first leaves arching over, out of the straw stubble of last year's canes.", "Spitze grüne Sprosse in rötlichen Scheiden, deren erste Blätter sich überbiegen, schieben sich aufrecht aus den Strohstoppeln der vorjährigen Halme."),
     stage("leafing", none, { "young-culms": look(1, [0.55, 1], ["reed-shoot", "reed-leaf-young"]), "old-stubs": look([1, 0.6]), "fallen-leaves": look([0.5, 0]) }, "The shoots lengthen and unfold two-ranked leaves; the youngest stands rolled as a spear at the tip.", "Die Triebe strecken sich und entfalten zweizeilige Blätter; das jüngste steht eingerollt als Spieß an der Spitze."),
     stage("full-leaf", none, { "grown-lowers": look(1, 1, ["reed-leaf-young", "reed-leaf"]), "rising-tops": look(1, [0.15, 1], ["reed-leaf-young", "reed-leaf"]), "side-shoots": look(1, [0.3, 1], ["reed-leaf-young", "reed-leaf"]), "old-stubs": look([0.6, 0]) }, "The culms rise to their full height near 3 m with all their leaves; no panicles yet.", "Die Halme steigen mit allen Blättern auf ihre volle Höhe nahe 3 m; noch keine Rispen."),
     stage("flowering", { "culm-lower": look(1), "culm-upper": look(1), shoots: look(1), leaves: look(1), "shoot-leaves": look(1), panicles: look([0, 1, 1, 1, 1, 1, 1, 1, 1], [0.4, 1, 1, 1, 1, 1, 1, 1, 1]), "panicle-branches": look([0, 0, 0.6, 1, 1, 1, 1, 1, 1]), litter: look(1), "old-culms": look(0) }, {}, "The panicles push out of the top leaves one after the other and spread their branches; from the middle of the stage the plant as drawn: dense purplish-brown panicles nodding above grey-green foliage.", "Die Rispen schieben sich nacheinander aus den obersten Blättern und breiten ihre Äste aus; ab der Mitte des Stadiums die Pflanze wie gezeichnet: dichte violettbraune Rispen nicken über graugrünem Laub."),
@@ -206,13 +246,13 @@ const season: Season = {
     drought: { tissues: { leaves: { share: 0.85, size: 0.95, material: "reed-leaf-dry" }, "shoot-leaves": { share: 0.8, size: 0.95, material: "reed-leaf-dry" } }, parts: [], notes: t("On a dried-out bank the leaves roll, yellow from the tip and the lowest fall.", "Am ausgetrockneten Ufer rollen sich die Blätter ein, vergilben von der Spitze her, die untersten fallen.") },
     frost: { tissues: { leaves: { share: 0.85, size: 1, material: "reed-leaf-straw" }, "shoot-leaves": { share: 0.8, size: 1, material: "reed-leaf-straw" } }, parts: [], notes: t("The first frosts kill the leaves: they turn straw-coloured at once.", "Die ersten Fröste töten die Blätter: sie werden schlagartig strohfarben.") },
   },
-  swatches: swatchesOf(plant, {
+  swatches: keepSwatches("common-reed", swatchesOf(plant, {
     goofy: { "reed-shoot": "grass", "reed-sheath": "cherry", "reed-stubble": "sunflower", "reed-leaf-young": "grass", "reed-leaf-dull": "grass", "reed-leaf-golden": "sunflower", "reed-leaf-straw": "cream", "reed-leaf-dry": "sunflower", "reed-leaf-snowed": "cream", "reed-culm-straw": "sunflower", "reed-bleached": "cream", "reed-panicle-ripe": "shade", "reed-panicle-fluffy": "cream", "reed-panicle-faded": "shade", "reed-panicle-snowed": "cream", snow: "cream" },
     aquarell: { "reed-shoot": "sap-green-pale", "reed-sheath": "alizarin-pale", "reed-stubble": "yellow-ochre", "reed-leaf-young": "sap-green-pale", "reed-leaf-dull": "sap-green", "reed-leaf-golden": "yellow-ochre", "reed-leaf-straw": "yellow-ochre-pale", "reed-leaf-dry": "yellow-ochre-pale", "reed-leaf-snowed": "shadow-blue", "reed-culm-straw": "yellow-ochre-pale", "reed-bleached": "neutral-tint-pale", "reed-panicle-ripe": "burnt-sienna-pale", "reed-panicle-fluffy": "neutral-tint-pale", "reed-panicle-faded": "neutral-tint-pale", "reed-panicle-snowed": "paper", snow: "paper" },
     manga: { "reed-shoot": "tone-light", "reed-sheath": "tone-dark", "reed-stubble": "white", "reed-leaf-young": "white", "reed-leaf-dull": "tone-light", "reed-leaf-golden": "tone-light", "reed-leaf-straw": "white", "reed-leaf-dry": "tone-light", "reed-leaf-snowed": "white", "reed-culm-straw": "white", "reed-bleached": "white", "reed-panicle-ripe": "tone-dark", "reed-panicle-fluffy": "tone-light", "reed-panicle-faded": "tone-light", "reed-panicle-snowed": "white", snow: "white" },
     futuristic: { "reed-shoot": "holo", "reed-sheath": "magenta", "reed-stubble": "hull-lift", "reed-leaf-young": "holo", "reed-leaf-dull": "visor", "reed-leaf-golden": "hull-lift", "reed-leaf-straw": "hull-lift", "reed-leaf-dry": "hull-lift", "reed-leaf-snowed": "holo", "reed-culm-straw": "hull-lift", "reed-bleached": "hull-lift", "reed-panicle-ripe": "hull", "reed-panicle-fluffy": "holo", "reed-panicle-faded": "hull", "reed-panicle-snowed": "glow", snow: "glow" },
     retro: { "reed-shoot": "teal-flat", "reed-sheath": "burnt-orange-flat", "reed-stubble": "mustard-flat", "reed-leaf-young": "teal-flat", "reed-leaf-dull": "teal-flat", "reed-leaf-golden": "mustard-flat", "reed-leaf-straw": "mustard-flat", "reed-leaf-dry": "mustard-flat", "reed-leaf-snowed": "cream", "reed-culm-straw": "mustard-flat", "reed-bleached": "cream", "reed-panicle-ripe": "burnt-orange-flat", "reed-panicle-fluffy": "cream", "reed-panicle-faded": "mustard-flat", "reed-panicle-snowed": "cream", snow: "cream" },
-  }),
+  })),
 };
 
 const written = writeSeason(plant, season, process.argv[2]);

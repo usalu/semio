@@ -37,7 +37,9 @@ export type ShellHostPortsV1 = Readonly<{
   documentAccess?: DocumentAccessPortV1;
   artifactAccess?: (bridge: ShellArtifactBridgeV1) => ArtifactAccessPortV1;
   formatCatalog?: PickedFileFormatCatalogPortV1;
+  exactSolidWorkerFactory?: () => Worker;
   samples?: import("../../🎁️sample-offer/🟦️.ts").ShellSamplesPortV1;
+  product?: import("../🛍️product/🟦️.ts").ShellProductV1;
   preferenceVocabulary?: UiPreferenceVocabularyV1;
   operationRevealDelay?: OperationRevealDelayBoundsV1;
   wasmBindings?: WasmBindingsV1;

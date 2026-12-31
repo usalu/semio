@@ -93,19 +93,7 @@ pub fn score(model: &Model, world: &World) -> [f64; 3] {
     [missing, sheets, length]
 }
 
-/// ⚖️ Whether `a` beats `b` by more than noise.
-pub fn better(a: [f64; 3], b: [f64; 3]) -> bool {
-    for i in 0..3 {
-        let slack = 1e-9 * (1.0 + b[i].abs());
-        if a[i] < b[i] - slack {
-            return true;
-        }
-        if a[i] > b[i] + slack {
-            return false;
-        }
-    }
-    false
-}
+pub use semio_s_plugin_nest_foundation::better;
 
 #[derive(Clone, Copy)]
 struct Value {
@@ -711,6 +699,27 @@ pub struct Search {
 }
 
 impl Search {
+    pub(crate) fn retired(&self) -> bool { self.lanes.is_empty() }
+
+    pub(crate) fn retire_one(&mut self) -> bool {
+        let Some(lane) = self.lanes.last_mut() else { return false; };
+        for world in [&mut lane.world, &mut lane.kept, &mut lane.found] {
+            if let Some(value) = world {
+                if value.retire_one() { return true; }
+                *world = None;
+                return true;
+            }
+        }
+        if let Some((_, world)) = lane.pool.last_mut() {
+            if world.retire_one() { return true; }
+            lane.pool.pop();
+            return true;
+        }
+        if lane.queue.pop().is_some() || lane.weights.pop_first().is_some() || lane.terms.pop().is_some() || lane.doubtful.pop().is_some() { return true; }
+        self.lanes.pop();
+        true
+    }
+
     /// 🆕️ One lane per `rules.lanes`, each with its own random stream.
     pub fn new(model: &Model, seed: u64) -> Self {
         Self { lanes: (0..u64::from(model.problem.rules.lanes.clamp(1, 64))).map(|i| Lane::new(seed, i)).collect(), settling: false, patience: stall_attempts(model.instances.len()) }
@@ -787,18 +796,7 @@ impl Search {
 
     /// ✍️ Applies a user edit to every working layout so the picture continues from where it is.
     pub fn amend(&mut self, model: &Model, amendment: &Amendment<PlanarPose>) {
-        self.settling = self.lanes.first().is_some_and(|l| l.world.is_some());
-        for lane in &mut self.lanes {
-            lane.failed = 0;
-            lane.queue.clear();
-            lane.weights.clear();
-            lane.least = f64::INFINITY;
-            lane.stall = 0;
-            lane.kept = None;
-            lane.pool.clear();
-            lane.retries = 0;
-            lane.strikes = 0;
-            let Some(world) = lane.world.as_mut() else { continue };
+        self.amend_layouts(|world| {
             match *amendment {
                 Amendment::Drag { instance, stock, pose } | Amendment::Drop { instance, stock, pose, .. } => {
                     if let Some(item) = model.index_of(instance) {
@@ -834,7 +832,32 @@ impl Search {
                     }
                 }
             }
-            lane.queue = Lane::touched(model, world, amendment);
+            Lane::touched(model, world, amendment)
+        });
+    }
+
+    /// 🧺️ Applies a reservation edit to each working layout with one reset of its search queue.
+    pub(crate) fn amend_exclusions(&mut self, exclude: &[usize], restore: &[usize]) {
+        self.amend_layouts(|world| {
+            world.amend_exclusions(exclude, restore);
+            Vec::new()
+        });
+    }
+
+    fn amend_layouts(&mut self, mut amend: impl FnMut(&mut World) -> Vec<usize>) {
+        self.settling = self.lanes.first().is_some_and(|l| l.world.is_some());
+        for lane in &mut self.lanes {
+            lane.failed = 0;
+            lane.queue.clear();
+            lane.weights.clear();
+            lane.least = f64::INFINITY;
+            lane.stall = 0;
+            lane.kept = None;
+            lane.pool.clear();
+            lane.retries = 0;
+            lane.strikes = 0;
+            let Some(world) = lane.world.as_mut() else { continue };
+            lane.queue = amend(world);
         }
     }
 

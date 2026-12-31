@@ -11,8 +11,8 @@ class Paint implements VectorPaintSourceV1{
  constructor(value:DrawingAttributes){this.value=value;}
  fillRule(){return this.value.fillRule}
  fill():VectorFillHead|undefined{const v=this.value.fill;if(!v)return;switch(v.kind){case'solid':return{kind:'solid',color:color(v.color)};case'linearGradient':return{kind:'linear',x1:n(v.x1),y1:n(v.y1),x2:n(v.x2),y2:n(v.y2)};case'radialGradient':return{kind:'radial',cx:n(v.cx),cy:n(v.cy),r:n(v.r)}}}
- stopCount(){const v=this.value.fill;return v&&v.kind!=='solid'?v.stops.length:0}
- stop(index:number):VectorGradientStop|undefined{const v=this.value.fill;if(!v||v.kind==='solid')return;const s=v.stops[index];return s?{offset:n(s.offset),color:color(s.color)}:undefined}
+ stopCount(){const v=this.value.fill;return v&&(v.kind==='linearGradient'||v.kind==='radialGradient'||v.kind==='conicGradient')?v.stops.length:0}
+ stop(index:number):VectorGradientStop|undefined{const v=this.value.fill;if(!v||(v.kind!=='linearGradient'&&v.kind!=='radialGradient'&&v.kind!=='conicGradient'))return;const s=v.stops[index];return s?{offset:n(s.offset),color:color(s.color)}:undefined}
  stroke():VectorStrokeHead|undefined{const v=this.value.stroke;return v?{color:color(v.color),width:n(v.width),cap:v.cap,join:v.join}:undefined}
  dashCount(){return this.value.stroke?.dash?.length??0}
  dash(index:number){const v=this.value.stroke?.dash?.[index];return v===undefined?undefined:n(v)}

@@ -1,0 +1,209 @@
+[
+  {
+    "case": "collision only in committed",
+    "committed": [
+      [
+        0,
+        0
+      ]
+    ],
+    "displayed": [
+      [
+        0,
+        40
+      ]
+    ],
+    "adopted": [
+      [
+        1,
+        0
+      ]
+    ],
+    "expected": "committed"
+  },
+  {
+    "case": "collision only in displayed",
+    "committed": [
+      [
+        0,
+        0
+      ]
+    ],
+    "displayed": [
+      [
+        0,
+        40
+      ]
+    ],
+    "adopted": [
+      [
+        1,
+        40
+      ]
+    ],
+    "expected": "displayed"
+  },
+  {
+    "case": "valid in both",
+    "committed": [
+      [
+        0,
+        0
+      ]
+    ],
+    "displayed": [
+      [
+        0,
+        40
+      ]
+    ],
+    "adopted": [
+      [
+        1,
+        20
+      ]
+    ],
+    "expected": "accepted"
+  },
+  {
+    "case": "unrelated conflict",
+    "committed": [
+      [
+        0,
+        0
+      ],
+      [
+        2,
+        0
+      ]
+    ],
+    "displayed": [
+      [
+        0,
+        0
+      ],
+      [
+        2,
+        0
+      ]
+    ],
+    "adopted": [
+      [
+        1,
+        35
+      ]
+    ],
+    "expected": "accepted"
+  },
+  {
+    "case": "existing conflict includes pin",
+    "committed": [
+      [
+        0,
+        0
+      ],
+      [
+        1,
+        0
+      ]
+    ],
+    "displayed": [
+      [
+        0,
+        0
+      ],
+      [
+        1,
+        0
+      ]
+    ],
+    "adopted": [
+      [
+        1,
+        1
+      ]
+    ],
+    "expected": "committed"
+  },
+  {
+    "case": "pins conflict with each other",
+    "committed": [
+      [
+        0,
+        0
+      ]
+    ],
+    "displayed": [
+      [
+        0,
+        40
+      ]
+    ],
+    "adopted": [
+      [
+        1,
+        20
+      ],
+      [
+        2,
+        21
+      ]
+    ],
+    "expected": "committed"
+  },
+  {
+    "case": "move overwrites a previous row",
+    "committed": [
+      [
+        0,
+        0
+      ],
+      [
+        1,
+        30
+      ]
+    ],
+    "displayed": [
+      [
+        0,
+        0
+      ],
+      [
+        1,
+        35
+      ]
+    ],
+    "adopted": [
+      [
+        1,
+        40
+      ]
+    ],
+    "expected": "accepted"
+  },
+  {
+    "case": "no geometric change",
+    "committed": [
+      [
+        0,
+        0
+      ],
+      [
+        1,
+        0
+      ]
+    ],
+    "displayed": [
+      [
+        0,
+        0
+      ],
+      [
+        1,
+        0
+      ]
+    ],
+    "adopted": [],
+    "expected": "accepted"
+  }
+]

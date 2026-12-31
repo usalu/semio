@@ -38,5 +38,9 @@ export function retainedCargoDiagnosticV1(value:unknown):string|null{
 
 /** 🛑️ Carries the failed Cargo status alongside its bounded compiler diagnostic. */
 export class RetainedCargoCheckFailureV1 extends Error{
- constructor(readonly status:number,diagnostic:string){super(`Held Cargo check failed with exit ${status}: ${diagnostic}`);}
+ readonly status:number;
+ constructor(status:number,diagnostic:string){
+  super(`Held Cargo check failed with exit ${status}: ${diagnostic}`);
+  this.status=status;
+ }
 }

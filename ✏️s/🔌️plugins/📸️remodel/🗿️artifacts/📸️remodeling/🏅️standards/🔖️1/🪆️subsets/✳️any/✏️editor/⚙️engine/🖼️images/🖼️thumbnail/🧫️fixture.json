@@ -1,0 +1,176 @@
+{
+  "recipe": "rgba-box-png-v1",
+  "mime": "image/png",
+  "cases": [
+    {
+      "name": "quadrants-and-alpha",
+      "width": 2,
+      "height": 2,
+      "rgba": [
+        255,
+        0,
+        0,
+        255,
+        0,
+        255,
+        0,
+        128,
+        0,
+        0,
+        255,
+        0,
+        255,
+        255,
+        255,
+        255
+      ],
+      "expectedWidth": 2,
+      "expectedHeight": 2,
+      "expectedRgba": [
+        255,
+        0,
+        0,
+        0,
+        0,
+        255,
+        0,
+        128,
+        0,
+        0,
+        255,
+        0,
+        255,
+        255,
+        255,
+        255
+      ]
+    },
+    {
+      "name": "row",
+      "width": 3,
+      "height": 1,
+      "rgba": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12
+      ],
+      "expectedWidth": 3,
+      "expectedHeight": 1,
+      "expectedRgba": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12
+      ]
+    }
+  ],
+  "reduction": {
+    "width": 512,
+    "height": 2,
+    "splitAt": 256,
+    "left": [
+      255,
+      0,
+      0,
+      255
+    ],
+    "right": [
+      0,
+      0,
+      255,
+      128
+    ],
+    "expectedWidth": 256,
+    "expectedHeight": 1
+  },
+  "alphaBlend": {
+    "width": 512,
+    "height": 1,
+    "alternatingRgba": [
+      255,
+      0,
+      0,
+      255,
+      0,
+      0,
+      255,
+      0
+    ],
+    "expectedRgba": [
+      255,
+      0,
+      0,
+      128
+    ]
+  },
+  "retirement": {
+    "width": 32,
+    "height": 32,
+    "budget": 100,
+    "cases": [
+      {
+        "name": "before-work",
+        "turns": 0,
+        "complete": false
+      },
+      {
+        "name": "accumulating",
+        "turns": 7,
+        "complete": false
+      },
+      {
+        "name": "encoding",
+        "turns": 37,
+        "complete": false
+      },
+      {
+        "name": "after-completion",
+        "turns": 1000,
+        "complete": true
+      }
+    ]
+  },
+  "outputBirth": {
+    "capacityBytes": 70272,
+    "deniedCapacityBytes": 70271,
+    "workUnits": 1
+  },
+  "intermediateBirth": {
+    "width": 4,
+    "height": 4,
+    "cellBytes": 40,
+    "accumulatorCapacityBytes": 640,
+    "pixelCapacityBytes": 64
+  },
+  "rasterWork": {
+    "width": 4,
+    "height": 4,
+    "items": 16,
+    "initCopiedBytes": 640,
+    "pixelCopiedBytes": 64
+  },
+  "pngWork": {
+    "width": 64,
+    "height": 64,
+    "copyBudget": 4736,
+    "workUnits": 4096,
+    "finalRowWorkUnits": 13
+  }
+}

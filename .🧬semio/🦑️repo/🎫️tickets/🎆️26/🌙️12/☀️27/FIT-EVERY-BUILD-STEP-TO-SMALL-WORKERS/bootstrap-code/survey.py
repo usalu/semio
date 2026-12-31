@@ -1,5 +1,5 @@
 """🔎️ Reads <store>/v1/bootstrap/code and writes only below the given output folder: `names` lists the top level with kinds and times, `sizes <count>` walks a sample spread over kinds and ages and records what each folder holds and what deleting it alone would free (APFS private size). Reads only; a pause after every folder; a rerun goes on where it stopped.
-usage: nice -n 19 taskpolicy -b python3 -I survey.py <names|sizes> <output folder> [count]"""
+usage: nice -n 19 python3 -I survey.py <names|sizes> <output folder> [count]"""
 import ctypes, json, os, re, stat, struct, sys, time
 
 CODE = "/Users/Shared/semio-store/v1/bootstrap/code"

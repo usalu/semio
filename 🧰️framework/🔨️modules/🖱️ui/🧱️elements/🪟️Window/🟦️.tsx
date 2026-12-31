@@ -176,6 +176,15 @@ export const WindowToolPrompt: React.FC<{ readonly engagement: EngagementSpec; r
   const visible = Boolean(engagement.sessionActive && step);
   useScrollFocus(prompt, visible);
   useOverflowTabStop(prompt, "horizontal", undefined, visible);
+  reactHostPort.useLayoutEffect(() => {
+    const node = prompt.current;
+    if (!node || !visible) return;
+    const sync = () => node.style.setProperty("--window-tool-prompt-width", `${node.clientWidth}px`);
+    sync();
+    const observer = typeof ResizeObserver === "undefined" ? undefined : new ResizeObserver(sync);
+    observer?.observe(node);
+    return () => observer?.disconnect();
+  }, [visible]);
   if (!engagement.sessionActive || !step) return null;
   const values = engagement.options?.filter(isToolValueOption) ?? [];
   const rows = engagement.status?.filter((row) => row.id !== "engagement-step" && row.id !== "engagement-progress" && row.id !== "engagement-result") ?? [];
@@ -198,9 +207,11 @@ export const WindowToolPrompt: React.FC<{ readonly engagement: EngagementSpec; r
               data-shared-border-cell=""
               type="button"
               data-slot="window-tool-value"
+              title={(option.icon as { readonly text: string }).text}
+              style={{ maxWidth: "var(--window-tool-prompt-width, 100%)" }}
               aria-pressed={option.pressed}
               data-state={option.pressed === undefined ? undefined : option.pressed ? "on" : "off"}
-              className={cn("pointer-events-auto max-w-full shrink-0 break-words px-single font-mono underline", option.pressed && interactiveActiveFillClass)}
+              className={cn("pointer-events-auto max-w-full shrink-0 break-words px-single font-mono underline @lg:truncate", option.pressed && interactiveActiveFillClass)}
               disabled={option.disabled || !option.onPress}
               onClick={option.onPress}
             >

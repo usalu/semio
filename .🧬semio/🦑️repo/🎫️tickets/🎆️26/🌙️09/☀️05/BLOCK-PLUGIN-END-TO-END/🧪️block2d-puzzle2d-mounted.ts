@@ -1,18 +1,23 @@
-import { chromium } from "playwright";
+import { chromium, type Page } from "playwright";
 import assert from "node:assert/strict";
 import { number, assertPlaced } from "./🧪️block2d-puzzle2d-oracle.ts";
+import { savedDocumentReceipt } from "./🧪️browser-saved-document.ts";
 
 const blockOrigin = new URL(process.argv[2] ?? "");
 const puzzleOrigin = new URL(process.argv[3] ?? "");
 for (const origin of [blockOrigin, puzzleOrigin]) assert.ok(["localhost", "127.0.0.1", "[::1]"].includes(origin.hostname));
+assert.notEqual(blockOrigin.origin, puzzleOrigin.origin);
 const kindId = "mounted-catalog-witness";
 const label = "Mounted Catalog Witness";
 const browser = await chromium.launch({ channel: process.argv[4] || "chrome", headless: true });
-const context = await browser.newContext({ acceptDownloads: true, viewport: { width: 1440, height: 900 } });
-const page = await context.newPage();
-const diagnostics: string[] = [];
-page.on("pageerror", error => diagnostics.push(error.message));
-page.on("console", message => { if (message.type() === "error") diagnostics.push(message.text()); });
+const context = await browser.newContext({ acceptDownloads: true, locale: "en-US", viewport: { width: 1440, height: 900 } });
+let page = await context.newPage();
+const diagnostics: string[] = [], pageErrors: string[] = [];
+function observe(target: Page) {
+  target.on("pageerror", error => pageErrors.push(error.message));
+  target.on("console", message => { if (message.type() === "error") diagnostics.push(message.text()); });
+}
+observe(page);
 
 async function ready() {
   await page.locator("html[data-semio-os-ready]").waitFor({ state: "attached", timeout: 45000 });
@@ -24,7 +29,7 @@ async function command(search: string, suffix: string) {
   await page.keyboard.press("ControlOrMeta+P");
   const palette = page.getByRole("dialog").filter({ has: page.getByRole("combobox") }).last();
   await palette.getByRole("combobox").fill(search, { timeout: 15000 });
-  await palette.locator(`[data-command-item-id$=".${suffix}"]`).click({ timeout: 15000 });
+  await palette.locator(`[data-command-item-id="${suffix}"], [data-command-item-id$=".${suffix}"]`).click({ timeout: 15000 });
 }
 function executeButton() {
   return page.getByRole("button", { name: "Execute", exact: true });
@@ -66,6 +71,21 @@ async function snapshot() {
   const file = await exportSnapshot();
   return JSON.parse(file.bytes.toString("utf8"));
 }
+async function documentLibrary() {
+  await command("Documents", "documents.show");
+  const panel = page.locator("[data-semio-document-library]");
+  await panel.waitFor({ timeout: 30000 });
+  return panel;
+}
+async function boardHas(id: string) {
+  await page.waitForFunction(value => {
+    const surfaces = document.querySelectorAll("[data-board-positions-json]");
+    return Array.from(surfaces).some(surface => {
+      const positions = JSON.parse(surface.getAttribute("data-board-positions-json") ?? "{}");
+      return Object.hasOwn(positions, value);
+    });
+  }, id, { timeout: 30000 });
+}
 
 try {
   await page.goto(new URL("/block2d/?example=hexagonal-cut-concrete-forest-left", blockOrigin).href);
@@ -89,16 +109,20 @@ try {
   assert.equal(number(catalog.nodeKinds[0].presentation.width), 73);
   assert.equal(number(catalog.nodeKinds[0].presentation.height), 41);
 
-  await page.goto(puzzleOrigin.href);
+  assert.ok((await page.goto(puzzleOrigin.href))?.ok());
   const board = page.locator("[data-board-positions-json]:visible").first();
   await board.waitFor({ timeout: 45000 });
   await pickFile(() => command("Import Puzzle 2D Catalog", "openImportCatalog"), exported);
   await ready();
   const row = page.getByText(label, { exact: true });
   if (!await row.count()) await page.getByRole("button", { name: /^(Catalogue|Catalog)$/ }).first().click();
+  const initialReceipt = await savedDocumentReceipt(page, []);
   await row.first().click({ timeout: 30000 });
   const placed = await snapshot();
   const node = assertPlaced(kindId, catalog, placed);
+  assert.ok(typeof node.id === "string" && node.id.length > 0);
+  await boardHas(node.id);
+  const placementReceipt = await savedDocumentReceipt(page, [], initialReceipt);
   await board.focus();
   await page.keyboard.press("ControlOrMeta+Z");
   await ready();
@@ -109,9 +133,37 @@ try {
   await ready();
   const redone = await snapshot();
   assert.deepEqual(assertPlaced(kindId, catalog, redone), node);
-  console.log(JSON.stringify({ stage: "block2d-puzzle2d-verified", kindId, handles: node.handles.length, diagnostics }));
+  const saved = await savedDocumentReceipt(page, [], placementReceipt);
+  const documents = await documentLibrary();
+  await documents.locator('[data-semio-action="create"]').click({ timeout: 15000 });
+  await documents.waitFor({ state: "hidden", timeout: 30000 });
+  await page.waitForFunction(id => localStorage.getItem("semio-local-documents:last") !== id, saved.id, { timeout: 30000 });
+  const blank = await savedDocumentReceipt(page, []);
+  assert.notEqual(blank.id, saved.id);
+  await page.close();
+
+  page = await context.newPage();
+  observe(page);
+  assert.ok((await page.goto(puzzleOrigin.href))?.ok());
+  await ready();
+  assert.equal((await savedDocumentReceipt(page, [])).id, blank.id);
+  const persisted = await documentLibrary();
+  await context.setOffline(true);
+  await page.waitForFunction(() => !navigator.onLine);
+  const savedRow = persisted.locator('[data-semio-document-id=' + JSON.stringify(saved.id) + ']');
+  await savedRow.locator('[data-semio-action="open"]').click({ timeout: 15000 });
+  await persisted.waitFor({ state: "hidden", timeout: 30000 });
+  await ready();
+  await boardHas(node.id);
+  assert.deepEqual(assertPlaced(kindId, catalog, await snapshot()), node);
+  const reopened = await savedDocumentReceipt(page, []);
+  assert.equal(reopened.id, saved.id);
+  assert.ok(reopened.revision >= saved.revision);
+  assert.deepEqual(pageErrors, []);
+  console.log(JSON.stringify({ stage: "block2d-puzzle2d-verified", kindId, handles: node.handles.length,
+    document: reopened.id, revision: reopened.revision, offline: true, diagnostics }));
 } catch (error) {
-  console.log(JSON.stringify({ stage: "failure", body: (await page.locator("body").innerText()).slice(-5000), diagnostics }));
+  console.log(JSON.stringify({ stage: "failure", body: (await page.locator("body").innerText().catch(() => "")).slice(-5000), diagnostics, pageErrors }));
   throw error;
 } finally {
   await context.close();

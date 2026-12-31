@@ -64,11 +64,13 @@ pub fn fit_json(stamp: u64, bounds: Bounds) -> String {
     ]))
 }
 
-/// 🎥️ The rig of the shown nodes: lights and cameras of hidden nodes leave it.
+/// 🎥️ Projects the draw records, lights and cameras of the shown nodes.
 pub fn shown_rig(rig: &scene_assembly::GltfRig, hidden: &BTreeSet<usize>) -> scene_assembly::GltfRig {
     let mut rig = rig.clone();
     rig.lights.retain(|light| !hidden.contains(&light.node));
     rig.cameras.retain(|camera| !hidden.contains(&camera.node));
+    rig.bindings.retain(|binding| !hidden.contains(&binding.node));
+    rig.instance_offsets.retain(|offset| !hidden.contains(&offset.node));
     rig
 }
 
@@ -273,6 +275,39 @@ pub fn render(snapshot: &GltfSnapshot, revision: Option<cache::Revision>, docume
         }
         None => semio_plugin::scene_surface(surface_id, SurfaceKind::World3d, &scene, name, None),
     }
+}
+
+/// ⚠️ Shows the affected document's warning and explicit copy-export actions beside the viewport.
+pub fn opaque_glb_export_controls(surface: semio_plugin::BuiltNode, locale: semio_ui_locale::Locale, controller: &'static str) -> semio_plugin::UiAssemblyResult<semio_plugin::BuiltNode> {
+    use super::panels::label;
+    use semio_plugin::{ActionFactory, ui_assembly_error};
+    use semio_ui_contract::{self as ui, Buildable, HasBase, HasChildren, HasStackLayout};
+    use semio_s_artifact_stdio_gltf_model::standards::v2_0::subsets::any::io::scene_assembly::opaque_glb_chunks_finding;
+
+    let fault = || ui_assembly_error("gltf-opaque-copy-controls");
+    let finding = opaque_glb_chunks_finding();
+    let message = finding.message.resolve(semio_ui_locale::Terminology::Native, locale);
+    let warning = ui::text(label(message)?).tone(ui::Tone::Warning).emphasize(true).live(ui::Liveness::Polite)
+        .try_id("gltf-opaque-copy-warning").map_err(|_| fault())?
+        .try_build().map_err(|_| fault())?;
+    let button = |format: &str, english: &'static str, german: &'static str| -> semio_plugin::UiAssemblyResult<semio_plugin::BuiltNode> {
+        let mut map = ui::UiMapBuilder::try_new().ok_or_else(fault)?;
+        let value = ui::UiText::try_from_str(format).ok_or_else(fault)?;
+        map.push("format".into(), ui::UiValue::Text(value)).map_err(|_| fault())?;
+        let (action, args) = ActionFactory::new(controller).action("gltfExportCopy", Some(ui::UiValue::Map(map.finish())))?;
+        ui::button(label(semio_plugin::surface_name(locale, english, german))?)
+            .try_id(format!("gltf-opaque-copy-{format}")).map_err(|_| fault())?
+            .try_on_with(ui::Trigger::Activate, action, args.ok_or_else(fault)?).map_err(|_| fault())?
+            .try_build().map_err(|_| fault())
+    };
+    let copies = ui::row().wrap(true).try_id("gltf-opaque-copy-actions").map_err(|_| fault())?
+        .try_children([
+            button("glb", "Export GLB copy", "GLB-Kopie exportieren")?,
+            button("gltf", "Export glTF copy", "glTF-Kopie exportieren")?,
+        ]).map_err(|_| fault())?.try_build().map_err(|_| fault())?;
+    ui::column().grow(true).try_id("gltf-opaque-document").map_err(|_| fault())?
+        .try_children([warning, copies, surface]).map_err(|_| fault())?
+        .try_build().map_err(|_| fault())
 }
 
 #[cfg(test)]

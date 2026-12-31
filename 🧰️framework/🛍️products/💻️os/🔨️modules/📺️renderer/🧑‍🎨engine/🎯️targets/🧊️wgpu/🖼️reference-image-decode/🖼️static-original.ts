@@ -1,7 +1,7 @@
-import { referenceImageSourceDimensions } from "./🟦️.ts";
+import { referenceImageSourceDimensions, type ReferenceImageDimensions } from "./🟦️.ts";
 
 /** 🔎️ Restricts browser decoding to bounded, non-animated raster images. */
-export function canvasOriginalImageInfo(bytes:Uint8Array,maximumSide=2048):{readonly width:number;readonly height:number;readonly mediaType:string} {
+export function canvasOriginalImageInfo(bytes: Uint8Array, maximumSide = 2048): ReferenceImageDimensions {
   const ascii=(start:number,n:number)=>String.fromCharCode(...bytes.subarray(start,start+n));
   const png=bytes.length>=24 && bytes[0]===137 && ascii(1,3)==="PNG";
   const gif=bytes.length>=13 && (ascii(0,6)==="GIF87a" || ascii(0,6)==="GIF89a");

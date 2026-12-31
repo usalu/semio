@@ -23,6 +23,7 @@
     {
       "id": "artboard:frame",
       "role": "overlay",
+      "framing": true,
       "transform": [
         1,
         0,

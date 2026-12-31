@@ -104,11 +104,13 @@ export function isLastPictureHeaderV1(value: unknown): value is LastPictureRecor
     value.body instanceof Uint8Array && value.bytes === value.body.byteLength && value.body.byteLength >= 1 && value.body.byteLength <= LAST_PICTURE_MAXIMUM_BYTES;
 }
 
-/** 📖️ The picture of `key` written by this page version for exactly the saved bytes, else `null`: any doubt is no picture. */
-export async function readLastPictureV1(records: LastPictureRecordsV1, key: string, saved: Uint8Array, page: string = LAST_PICTURE_PAGE): Promise<LastPictureV1 | null> {
+/** 📖️ Reads archive bytes only for a matching picture from this page version. */
+export async function readLastPictureV1(records: LastPictureRecordsV1, pointer: LastPicturePointerV1, readSaved: () => Promise<Uint8Array | undefined>, page: string = LAST_PICTURE_PAGE): Promise<LastPictureV1 | null> {
   try {
-    const record = await records.read(key);
-    if (!isLastPictureHeaderV1(record) || record.page !== page || record.key !== key || record.digest !== (await lastPictureDigestV1(saved))) return null;
+    const record = await records.read(pointer.key);
+    if (!isLastPictureHeaderV1(record) || record.page !== page || record.key !== pointer.key || record.documentId !== pointer.documentId) return null;
+    const saved = await readSaved();
+    if (saved === undefined || record.digest !== (await lastPictureDigestV1(saved))) return null;
     const body: unknown = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(await through(record.body, new DecompressionStream("gzip"), LAST_PICTURE_MAXIMUM_TEXT)));
     if (!isLastPictureBodyV1(body)) return null;
     const meshes = body.windows.flatMap((held) => JSON.parse(held.lanes.meshesJson) as readonly { readonly content?: string }[]);
@@ -119,9 +121,12 @@ export async function readLastPictureV1(records: LastPictureRecordsV1, key: stri
 }
 
 /** ✏️ Keeps one picture and the newest few documents only. */
-export async function writeLastPictureV1(records: LastPictureRecordsV1, taken: Readonly<{ key: string; documentId: string; digest: string; takenAtMs: number; body: LastPictureBodyV1; page?: string }>): Promise<number> {
+export async function writeLastPictureV1(records: LastPictureRecordsV1, taken: Readonly<{ key: string; documentId: string; digest: string; takenAtMs: number; body: LastPictureBodyV1; page?: string }>, current?: () => boolean): Promise<number | null> {
+  if (current?.() === false) return null;
   const body = await encodeLastPictureBodyV1(taken.body);
+  if (current?.() === false) return null;
   const others = (await records.list()).filter((held) => held.key !== taken.key).sort((left, right) => right.takenAtMs - left.takenAtMs);
+  if (current?.() === false) return null;
   await records.write(
     { format: LAST_PICTURE_FORMAT, page: taken.page ?? LAST_PICTURE_PAGE, key: taken.key, documentId: taken.documentId, digest: taken.digest, takenAtMs: taken.takenAtMs, bytes: body.byteLength, body },
     others.slice(LAST_PICTURE_DOCUMENTS - 1).map((held) => held.key),

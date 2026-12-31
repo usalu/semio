@@ -154,11 +154,11 @@ for (const failure of ["stale", "unavailable"]) test(`a ${failure} renderer publ
     ...shell, uiTerminologyRef: { current: "native" }, directBrowserActor: actor, targetSession: live.session,
     dispatchViewState: {}, action: { controllerId: "raster", action: "paintStroke", commandAddress: { owner: { app: { pluginId: "p", appId: "editor" } }, commandId: "paintStroke" } },
     dispatchExtraInstances: [], inputSeq: 1, inputOrigin: "gesture", core: live.core,
-    applied: () => ({ kind: "applied" }), refuse: (reason: string) => ({ kind: "refused", reason }),
+    applied: () => ({ kind: "applied" }), refuse: (reason: string) => ({ kind: "refused", inputSeq: 1, retryable: false, reason }),
     refusalReasonForError: () => ({ reason: "dispatch-failed" }), propagateFailure: false,
   } as never);
   expect(sendCount).toBe(1);
   expect(releaseCount).toBe(1);
   expect(observations).toEqual([true, "unavailable"]);
-  expect(outcome).toEqual({ kind: "refused", reason: "completion-unconfirmed" });
+  expect(outcome).toEqual({ kind: "refused", inputSeq: 1, retryable: false, reason: "completion-unconfirmed" });
 });

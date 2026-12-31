@@ -4,8 +4,12 @@ import cases from "./cases.json";
 import law from "../../../../../../🧊️3d/📐️brep/📸️representation/🕸️topology/🧬️schema/solid-exchange/sphere-cut-law.json";
 import { generateSphereCut, type SphereCutSphere } from "./🟦️.ts";
 
+const sphere = ({ center, radius }: { center: number[]; radius: number }): SphereCutSphere => ({
+  center: [center[0]!, center[1]!, center[2]!], radius,
+});
+
 for (const row of cases) test(row.name, () => {
-  const subject = row.subject as SphereCutSphere, cutter = row.cutter as SphereCutSphere;
+  const subject = sphere(row.subject), cutter = sphere(row.cutter);
   const generator = generateSphereCut(subject, cutter, { maxAngle: Math.PI / 96, maxTriangles: 200000 });
   let step = generator.next(), progress = 0;
   while (!step.done) { expect(step.value.completedRings).toBe(++progress); step = generator.next(); }
@@ -35,7 +39,7 @@ for (const row of cases) test(row.name, () => {
   expect(mesh.rim.radius ** 2).toBeCloseTo(row.rimRadiusSquared, 12);
   expect(volume / Math.PI).toBeCloseTo(row.remainingVolumeOverPi, 2);
   if (row.name === "equal spheres") {
-    expect(mesh.rim.center).toEqual(law.rimCenter);
+    expect(mesh.rim.center).toEqual([law.rimCenter[0]!, law.rimCenter[1]!, law.rimCenter[2]!]);
     expect(mesh.rim.radius ** 2).toBeCloseTo(law.rimRadiusSquared, 12);
     expect(volume / Math.PI).toBeCloseTo(law.remainingVolumeOverPi, 2);
   }

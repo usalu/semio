@@ -1,0 +1,4 @@
+[
+  { "keyword": "inline", "value": { "kind": "inline", "values": [0.25, -2.0, 3.5] } },
+  { "keyword": "content", "value": { "kind": "content", "contentId": "sample/42", "chunkCount": 3 } }
+]

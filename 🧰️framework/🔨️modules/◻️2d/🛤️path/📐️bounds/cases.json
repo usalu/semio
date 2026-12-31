@@ -1,0 +1,74 @@
+[
+  {
+    "name": "sheared quadratic",
+    "kind": "quad",
+    "start": [
+      0,
+      0
+    ],
+    "ctrl": [
+      2,
+      4
+    ],
+    "end": [
+      4,
+      0
+    ],
+    "transform": [
+      1,
+      0.2,
+      0.3,
+      1,
+      2,
+      -1
+    ]
+  },
+  {
+    "name": "transformed cubic",
+    "kind": "cubic",
+    "start": [
+      0,
+      0
+    ],
+    "ctrl1": [
+      1,
+      4
+    ],
+    "ctrl2": [
+      3,
+      -3
+    ],
+    "end": [
+      4,
+      0
+    ],
+    "transform": [
+      0.8,
+      0.4,
+      -0.5,
+      1.1,
+      2,
+      3
+    ]
+  },
+  {
+    "name": "half circle",
+    "kind": "arc",
+    "start": [
+      -1,
+      0
+    ],
+    "end": [
+      1,
+      0
+    ],
+    "transform": [
+      2,
+      0.3,
+      0.4,
+      1,
+      3,
+      -2
+    ]
+  }
+]

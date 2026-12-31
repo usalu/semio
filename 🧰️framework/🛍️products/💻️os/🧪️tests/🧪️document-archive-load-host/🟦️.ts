@@ -26,9 +26,9 @@ const text = (fault: readonly number[]): string => new TextDecoder().decode(new 
 function sent(command: AppCommandValue): readonly [string, number] {
   if ("LoadDocumentArchive" in command) return ["loadDocumentArchive", command.LoadDocumentArchive.seq];
   if ("MergeDocumentArchive" in command) return ["mergeDocumentArchive", command.MergeDocumentArchive.seq];
-  if ("PollDocumentArchiveLoad" in command) return ["pollDocumentArchiveLoad", command.PollDocumentArchiveLoad.operation];
-  if ("CancelDocumentArchiveLoad" in command) return ["cancelDocumentArchiveLoad", command.CancelDocumentArchiveLoad.operation];
-  if ("AcknowledgeDocumentArchiveLoad" in command) return ["acknowledgeDocumentArchiveLoad", command.AcknowledgeDocumentArchiveLoad.operation];
+  if ("PollDocumentArchiveLoad" in command) return ["pollDocumentArchiveLoad", Number(command.PollDocumentArchiveLoad.operation)];
+  if ("CancelDocumentArchiveLoad" in command) return ["cancelDocumentArchiveLoad", Number(command.CancelDocumentArchiveLoad.operation)];
+  if ("AcknowledgeDocumentArchiveLoad" in command) return ["acknowledgeDocumentArchiveLoad", Number(command.AcknowledgeDocumentArchiveLoad.operation)];
   throw new Error(`no archive load sends ${JSON.stringify(command)}`);
 }
 
@@ -36,7 +36,7 @@ function sent(command: AppCommandValue): readonly [string, number] {
 function frame(answer: Answer, seq: number, operation: number, fault: (text: string | undefined) => number[] = bytes): AppFrameValue {
   if (answer.kind === "done") return { Done: { in_reply_to: seq } };
   if (answer.kind === "error") return { Error: { in_reply_to: seq, fault: bytes(answer.fault), report: [] } };
-  const status: DocumentArchiveLoadStatus = { operation: answer.kind === "foreignStatus" ? operation + 1_000 : operation, state: answer.state, completed: answer.completed, total: answer.total, ahead: answer.ahead ?? 0, fault: fault(answer.fault) };
+  const status: DocumentArchiveLoadStatus = { operation: BigInt(answer.kind === "foreignStatus" ? operation + 1_000 : operation), state: answer.state, completed: answer.completed, total: answer.total, ahead: answer.ahead ?? 0, fault: fault(answer.fault) };
   return { DocumentArchiveLoad: { in_reply_to: seq, status } };
 }
 
@@ -48,7 +48,7 @@ const statusesOf = (row: Case): readonly (readonly [string, number, number])[] =
 
 test("DocumentArchiveLoadHost sends the scripted commands and ends in the scripted outcome", () => {
   for (const row of law.cases) {
-    const host = row.admittedByGuest ? DocumentArchiveLoadHost.admitted(law.firstSequence) : row.merging ? DocumentArchiveLoadHost.merging(archive) : new DocumentArchiveLoadHost(archive);
+    const host = row.admittedByGuest ? DocumentArchiveLoadHost.admitted(BigInt(law.firstSequence)) : row.merging ? DocumentArchiveLoadHost.merging(archive) : new DocumentArchiveLoadHost(archive);
     let seq = law.firstSequence + (row.admittedByGuest ? 1 : 0);
     let stopped: Outcome | null = null;
     const statuses: (readonly [string, number, number])[] = [];
@@ -57,7 +57,7 @@ test("DocumentArchiveLoadHost sends the scripted commands and ends in the script
       const step = host.step(() => seq);
       if (step.kind !== "send") throw new Error(`${row.name}: step ${index} finished early`);
       expect([row.name, step.seq]).toEqual([row.name, seq]);
-      expect([row.name, ...sent(step.command), host.operation]).toEqual([row.name, exchange.sends, law.firstSequence, law.firstSequence]);
+      expect([row.name, ...sent(step.command), Number(host.operation)]).toEqual([row.name, exchange.sends, law.firstSequence, law.firstSequence]);
       if ("LoadDocumentArchive" in step.command) expect([row.name, row.merging ?? false, step.command.LoadDocumentArchive.archive]).toEqual([row.name, false, archive]);
       if ("MergeDocumentArchive" in step.command) expect([row.name, row.merging ?? false, step.command.MergeDocumentArchive.archive]).toEqual([row.name, true, archive]);
       if (cancelInFlight(row) === index) host.requestCancel();
@@ -111,6 +111,8 @@ function scripted(row: Case, fault: (text: string | undefined) => number[]): { r
 
 test("AppChannelClient.loadDocumentArchive replays the corpus over a scripted channel", async () => {
   for (const row of law.cases.filter((row) => !row.admittedByGuest && !row.merging)) {
+    const measureName = "semio.document.archive.transfer";
+    performance.clearMeasures(measureName);
     const { client, controller, reason, seen, operation } = scripted(row, bytes);
     const statuses: (readonly [string, number, number])[] = [];
     const settled = await client.loadDocumentArchive(archive, row.cancel ? controller.signal : undefined, (status) => statuses.push([status.state, status.completed, status.total])).then(
@@ -120,6 +122,10 @@ test("AppChannelClient.loadDocumentArchive replays the corpus over a scripted ch
     expect([row.name, seen.map((command) => sent(command)[0])]).toEqual([row.name, row.exchanges.map((exchange) => exchange.sends)]);
     expect([row.name, seen.every((command) => sent(command)[1] === operation())]).toEqual([row.name, true]);
     expect([row.name, statuses]).toEqual([row.name, statusesOf(row).map((status) => [...status])]);
+    const timing = performance.getEntriesByName(measureName, "measure") as PerformanceMeasure[];
+    expect(timing).toHaveLength(1);
+    expect(timing[0]!.detail).toMatchObject({ name: "loadDocumentArchive", turns: seen.length });
+    performance.clearMeasures(measureName);
     const expected = row.outcome;
     if (expected.kind === "ready") {
       expect([row.name, settled.kind, client.documentPack()]).toEqual([row.name, "ready", { pack: new Uint8Array([7]), spr: new Uint8Array([9]) }]);
@@ -176,7 +182,7 @@ test("a merge that took events drops the cached root pair, and one that took non
           merging = "MergeDocumentArchive" in command;
         }
         const count = merging ? merged : 1;
-        const answer: AppFrameValue = "PollDocumentArchiveLoad" in command ? { DocumentArchiveLoad: { in_reply_to: seq, status: { operation, state: "ready", completed: count, total: count, ahead: 0, fault: [] } } } : { Done: { in_reply_to: seq } };
+        const answer: AppFrameValue = "PollDocumentArchiveLoad" in command ? { DocumentArchiveLoad: { in_reply_to: seq, status: { operation: BigInt(operation), state: "ready", completed: count, total: count, ahead: 0, fault: [] } } } : { Done: { in_reply_to: seq } };
         broadcast.push({ instanceId, frames: [encodeAppFrame(answer)] });
       },
       outcomes: broadcast.stream,

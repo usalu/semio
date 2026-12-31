@@ -110,10 +110,13 @@
   {"id": "disk-under-floor", "freeBytes": 7199760384, "loadPerCore": null, "unfit": "disk"},
   {"id": "disk-at-floor", "freeBytes": 8589934592, "loadPerCore": null, "unfit": null},
   {"id": "disk-unmeasured", "freeBytes": null, "loadPerCore": null, "unfit": null},
-  {"id": "load-under-limit", "freeBytes": 8589934592, "loadPerCore": 1.49, "unfit": null},
-  {"id": "load-at-limit", "freeBytes": 8589934592, "loadPerCore": 1.5, "unfit": "load"},
+  {"id": "load-at-limit", "freeBytes": 8589934592, "loadPerCore": 0, "unfit": "load"},
+  {"id": "load-above-limit", "freeBytes": 8589934592, "loadPerCore": 0.01, "unfit": "load"},
   {"id": "loaded-hub", "freeBytes": null, "loadPerCore": 5.3, "unfit": "load"},
-  {"id": "disk-before-load", "freeBytes": 7199760384, "loadPerCore": 5.3, "unfit": "disk"}
+  {"id": "disk-before-load", "freeBytes": 7199760384, "loadPerCore": 5.3, "unfit": "disk"},
+  {"id": "idle-hub", "origin": "g1-server", "freeBytes": 8589934592, "loadPerCore": null, "unfit": "load", "reason": "coordinator"},
+  {"id": "hub-before-disk", "origin": "g2-server", "freeBytes": 7199760384, "loadPerCore": 5.3, "unfit": "load", "reason": "coordinator"},
+  {"id": "worker-with-a-similar-name", "origin": "g1-serverx", "freeBytes": 8589934592, "loadPerCore": null, "unfit": null}
  ],
  "records": [
   {

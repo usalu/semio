@@ -11,6 +11,8 @@ pub struct PsdResourceCursor<'a> { section: Reader<'a>, count: usize, maximum: u
 impl<'a> PsdResourceCursor<'a> {
     /// 🎟️ Borrows the exact image-resource section and its record limit.
     pub fn new(section: &'a [u8], maximum: usize) -> Self { Self { section: Reader::new(section, "the image resources"), count: 0, maximum } }
+    pub(super) fn resume(section: &'a [u8], at: usize, count: usize, maximum: usize) -> Self { Self { section: Reader { bytes: section, at, context: "the image resources" }, count, maximum } }
+    pub(super) fn position(&self) -> usize { self.section.at }
     /// ⏭️ Admits one header and at most 255 name bytes; errors leave the cursor unchanged.
     pub fn next_record(&mut self) -> Result<Option<PsdResourceRef<'a>>, PsdError> {
         if self.section.left() == 0 { return Ok(None) }

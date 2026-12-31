@@ -1,0 +1,6 @@
+[
+  { "version": 1, "position": "{}", "snapshot": "pack", "valid": true },
+  { "version": 2, "position": "{}", "snapshot": "pack", "valid": false },
+  { "version": 1, "position": "{}", "snapshot": "pack", "declared": 9999, "valid": false },
+  { "version": 1, "position": "[]", "snapshot": "", "valid": true }
+]

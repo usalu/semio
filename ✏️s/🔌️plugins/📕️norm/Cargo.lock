@@ -4128,7 +4128,9 @@ version = "0.1.0"
 dependencies = [
  "semio-framework-hash",
  "semio-framework-io-control",
+ "semio-framework-replication-codec",
  "semio-framework-replication-ids",
+ "semio-framework-replication-mutation",
  "semio-framework-value",
  "semio-framework-value-native-decoding",
  "semio-framework-value-native-decoding-loan",
@@ -4672,6 +4674,7 @@ dependencies = [
  "semio-framework-diagnostic",
  "semio-framework-dsl-record",
  "semio-framework-dsl-record-derive",
+ "semio-framework-job-payload",
  "semio-framework-pack-json",
  "semio-framework-value",
  "semio-framework-value-paged-list",
@@ -5186,12 +5189,14 @@ dependencies = [
 name = "semio-os-store-engine-derived"
 version = "0.1.0"
 dependencies = [
+ "semio-framework-replication-ids",
  "semio-framework-value",
  "semio-framework-value-native-decoding",
  "semio-framework-value-native-decoding-loan",
  "semio-framework-value-native-owned",
  "semio-framework-value-snapshot-read",
  "semio-os-spr",
+ "semio-os-store-backbone",
  "semio-os-store-engine-core",
  "semio-os-store-engine-live",
  "semio-os-store-ledger",
@@ -6555,13 +6560,11 @@ name = "semio-plugin-decl-media"
 version = "0.1.0"
 dependencies = [
  "semio-framework",
- "semio-framework-hash",
  "semio-framework-job",
  "semio-framework-job-payload",
- "semio-framework-replication-command-ingress",
  "semio-framework-value",
  "semio-framework-value-native-owned",
- "semio-framework-value-persistent",
+ "semio-plugin-decl-media-ingress",
  "semio-plugin-decl-views",
  "semio-plugin-ownership",
  "semio-plugin-store-lifecycle",
@@ -6579,6 +6582,18 @@ dependencies = [
  "semio-plugin-decl-views",
  "semio-plugin-ownership",
  "semio-plugin-store-lifecycle",
+]
+
+[[package]]
+name = "semio-plugin-decl-media-ingress"
+version = "0.1.0"
+dependencies = [
+ "semio-framework",
+ "semio-framework-hash",
+ "semio-framework-job",
+ "semio-framework-replication-command-ingress",
+ "semio-framework-value",
+ "semio-framework-value-persistent",
 ]
 
 [[package]]
@@ -6780,6 +6795,7 @@ dependencies = [
  "semio-plugin-transient-publication",
  "semio-plugin-window-config",
  "semio-plugin-window-config-registry",
+ "semio-plugin-window-transient",
  "semio-ui-contract",
  "semio-ui-locale",
  "serde_json",
@@ -7609,6 +7625,7 @@ dependencies = [
  "semio-plugin-job",
  "semio-plugin-ownership",
  "semio-plugin-store-lifecycle",
+ "semio-plugin-tool-machine",
 ]
 
 [[package]]
@@ -9411,7 +9428,7 @@ dependencies = [
  "semio-os-kernel",
  "semio-plugin",
  "semio-s-artifact-norm-contract",
- "semio-s-plugin-norm-app-surface",
+ "semio-s-plugin-norm-app-surface-live-core",
  "semio-s-plugin-norm-compliance",
  "serde",
 ]
@@ -9440,7 +9457,7 @@ dependencies = [
  "semio-s-artifact-stdio-semio-table-member",
  "semio-s-artifact-stdio-semio-table-model",
  "semio-s-artifact-stdio-semio-value-model",
- "semio-s-plugin-norm-app-surface",
+ "semio-s-plugin-norm-app-surface-live-core",
  "semio-s-plugin-norm-compliance",
  "serde",
 ]
@@ -9463,7 +9480,7 @@ dependencies = [
  "semio-os-kernel",
  "semio-plugin",
  "semio-s-artifact-norm-contract",
- "semio-s-plugin-norm-app-surface",
+ "semio-s-plugin-norm-app-surface-live-core",
  "semio-s-plugin-norm-compliance",
  "serde",
 ]
@@ -9486,7 +9503,7 @@ dependencies = [
  "semio-os-kernel",
  "semio-plugin",
  "semio-s-artifact-norm-contract",
- "semio-s-plugin-norm-app-surface",
+ "semio-s-plugin-norm-app-surface-live-core",
  "semio-s-plugin-norm-compliance",
  "serde",
 ]
@@ -9513,7 +9530,7 @@ dependencies = [
  "semio-s-artifact-norm-en1991-model-json-schema",
  "semio-s-artifact-norm-en1991-model-proto",
  "semio-s-artifact-norm-en1991-model-typescript",
- "semio-s-plugin-norm-app-surface",
+ "semio-s-plugin-norm-app-surface-live-core",
  "semio-s-plugin-norm-compliance",
  "serde",
 ]
@@ -9556,7 +9573,7 @@ dependencies = [
  "semio-s-artifact-norm-en1992-model-json-schema",
  "semio-s-artifact-norm-en1992-model-proto",
  "semio-s-artifact-norm-en1992-model-typescript",
- "semio-s-plugin-norm-app-surface",
+ "semio-s-plugin-norm-app-surface-live-core",
  "semio-s-plugin-norm-compliance",
  "serde",
 ]
@@ -9608,7 +9625,7 @@ dependencies = [
  "semio-s-artifact-norm-en1993-model-rows-structures",
  "semio-s-artifact-norm-en1993-model-sqlite-ddl",
  "semio-s-artifact-norm-en1993-model-typescript",
- "semio-s-plugin-norm-app-surface",
+ "semio-s-plugin-norm-app-surface-live-core",
  "semio-s-plugin-norm-compliance",
  "serde",
 ]
@@ -9814,7 +9831,7 @@ dependencies = [
  "semio-s-artifact-norm-en1994-model-json-schema",
  "semio-s-artifact-norm-en1994-model-proto",
  "semio-s-artifact-norm-en1994-model-typescript",
- "semio-s-plugin-norm-app-surface",
+ "semio-s-plugin-norm-app-surface-live-core",
  "semio-s-plugin-norm-compliance",
  "serde",
 ]
@@ -9857,7 +9874,7 @@ dependencies = [
  "semio-s-artifact-norm-en1995-model-json-schema",
  "semio-s-artifact-norm-en1995-model-proto",
  "semio-s-artifact-norm-en1995-model-typescript",
- "semio-s-plugin-norm-app-surface",
+ "semio-s-plugin-norm-app-surface-live-core",
  "semio-s-plugin-norm-compliance",
  "serde",
 ]
@@ -9900,7 +9917,7 @@ dependencies = [
  "semio-s-artifact-norm-en1996-model-json-schema",
  "semio-s-artifact-norm-en1996-model-proto",
  "semio-s-artifact-norm-en1996-model-typescript",
- "semio-s-plugin-norm-app-surface",
+ "semio-s-plugin-norm-app-surface-live-core",
  "semio-s-plugin-norm-compliance",
  "serde",
 ]
@@ -9944,7 +9961,7 @@ dependencies = [
  "semio-s-artifact-norm-en1997-model-json-schema",
  "semio-s-artifact-norm-en1997-model-proto",
  "semio-s-artifact-norm-en1997-model-typescript",
- "semio-s-plugin-norm-app-surface",
+ "semio-s-plugin-norm-app-surface-live-core",
  "semio-s-plugin-norm-compliance",
  "serde",
 ]
@@ -9987,7 +10004,7 @@ dependencies = [
  "semio-s-artifact-norm-en1998-model-json-schema",
  "semio-s-artifact-norm-en1998-model-proto",
  "semio-s-artifact-norm-en1998-model-typescript",
- "semio-s-plugin-norm-app-surface",
+ "semio-s-plugin-norm-app-surface-live-core",
  "semio-s-plugin-norm-compliance",
  "serde",
 ]
@@ -10031,7 +10048,7 @@ dependencies = [
  "semio-s-artifact-norm-en1999-model-json-schema",
  "semio-s-artifact-norm-en1999-model-proto",
  "semio-s-artifact-norm-en1999-model-typescript",
- "semio-s-plugin-norm-app-surface",
+ "semio-s-plugin-norm-app-surface-live-core",
  "semio-s-plugin-norm-compliance",
  "serde",
 ]
@@ -10077,7 +10094,7 @@ dependencies = [
  "semio-s-artifact-norm-iso16757-model-json-schema",
  "semio-s-artifact-norm-iso16757-model-proto",
  "semio-s-artifact-norm-iso16757-model-typescript",
- "semio-s-plugin-norm-app-surface",
+ "semio-s-plugin-norm-app-surface-live-core",
  "semio-s-plugin-norm-compliance",
  "serde",
 ]
@@ -10092,6 +10109,7 @@ dependencies = [
  "semio-framework-value",
  "semio-framework-value-derive",
  "semio-s-plugin-norm-compliance",
+ "serde",
 ]
 
 [[package]]
@@ -10132,7 +10150,7 @@ dependencies = [
  "semio-s-artifact-norm-vdi3805-model-json-schema",
  "semio-s-artifact-norm-vdi3805-model-proto",
  "semio-s-artifact-norm-vdi3805-model-typescript",
- "semio-s-plugin-norm-app-surface",
+ "semio-s-plugin-norm-app-surface-live-core",
  "semio-s-plugin-norm-compliance",
  "serde",
 ]
@@ -15004,7 +15022,6 @@ dependencies = [
  "semio-framework-artifact-reference",
  "semio-framework-async-macros",
  "semio-framework-dsl-record",
- "semio-framework-dsl-record-derive",
  "semio-framework-hash",
  "semio-framework-io-base64",
  "semio-framework-job",
@@ -15272,6 +15289,7 @@ dependencies = [
  "semio-framework-dispatch-macros",
  "semio-framework-dsl-record",
  "semio-framework-dsl-record-derive",
+ "semio-framework-job",
  "semio-framework-pack",
  "semio-framework-pack-json",
  "semio-framework-schema",
@@ -15321,6 +15339,7 @@ dependencies = [
  "semio-framework-dispatch-macros",
  "semio-framework-dsl-record",
  "semio-framework-dsl-record-derive",
+ "semio-framework-job",
  "semio-framework-pack",
  "semio-framework-pack-json",
  "semio-framework-schema",
@@ -15466,6 +15485,7 @@ name = "semio-s-plugin-norm-ndp"
 version = "0.1.0"
 dependencies = [
  "semio-s-plugin-norm-ndp-din16798",
+ "semio-s-plugin-norm-ndp-din18599",
  "semio-s-plugin-norm-ndp-din4108",
  "semio-s-plugin-norm-ndp-en1990",
  "semio-s-plugin-norm-ndp-en1991",
@@ -15477,11 +15497,20 @@ dependencies = [
  "semio-s-plugin-norm-ndp-en1997",
  "semio-s-plugin-norm-ndp-en1998",
  "semio-s-plugin-norm-ndp-en1999",
+ "semio-s-plugin-norm-ndp-iso16757",
  "semio-s-plugin-norm-ndp-model",
+ "semio-s-plugin-norm-ndp-vdi3805",
 ]
 
 [[package]]
 name = "semio-s-plugin-norm-ndp-din16798"
+version = "0.1.0"
+dependencies = [
+ "semio-s-plugin-norm-ndp-model",
+]
+
+[[package]]
+name = "semio-s-plugin-norm-ndp-din18599"
 version = "0.1.0"
 dependencies = [
  "semio-s-plugin-norm-ndp-model",
@@ -15565,8 +15594,22 @@ dependencies = [
 ]
 
 [[package]]
+name = "semio-s-plugin-norm-ndp-iso16757"
+version = "0.1.0"
+dependencies = [
+ "semio-s-plugin-norm-ndp-model",
+]
+
+[[package]]
 name = "semio-s-plugin-norm-ndp-model"
 version = "0.1.0"
+
+[[package]]
+name = "semio-s-plugin-norm-ndp-vdi3805"
+version = "0.1.0"
+dependencies = [
+ "semio-s-plugin-norm-ndp-model",
+]
 
 [[package]]
 name = "semio-s-plugin-norm-results-config"

@@ -198,3 +198,18 @@ impl InteractiveJob for RetainedReceiptProbe{
 fn original_worker_job_retains_actual_step_receipt_of_its_birth_turn(){
  bind_clock(Some(1000));let grant=RetainedCloneGrant{maximum_items:3,maximum_copy_bytes:23,maximum_capacity_bytes:64,maximum_release_bytes:65536,maximum_depth:3};let params=BatchJobParams{operation:OperationId(98144),generation:Generation(17),cancel:root_cancel_token(),config:BatchDriveConfig{retained:grant,site:"actual-retained-receipt",stage:InteractiveStage::InteractiveStep,fuel_per_step:7,step_budget_us:500},now_us:now};let mut authority=Fixture::admit(RetainedReceiptProbe{output:Vec::new(),phase:0,panic_after_birth:false,closing:false},params);for _ in 0..64{authority.turns(grant,1);if authority.owner.job().phase>=1{break}}assert_eq!(authority.owner.job().phase,1);assert_eq!(authority.owner.retained_step_progress().retained_capacity_bytes,64);let pointer=authority.owner.job().output.as_ptr();assert_eq!(authority.owner.job().output.capacity(),64);assert_eq!(authority.owner.job().output.as_ptr(),pointer);authority.close();
 }
+
+struct WideReceiptProbe{input:[u8;17],output:[u8;17],closing:bool}
+impl InteractiveJob for WideReceiptProbe{
+ fn step<'a>(&'a mut self,cx:&mut StepContext<'_>,_:&mut OriginalJobReturnClaim<'_>)->InteractiveJobStep<'a>{let grant=cx.retained_grant();if grant.maximum_items==0||grant.maximum_copy_bytes<17||grant.maximum_depth==0{return InteractiveJobStep::from_callback(Ok(None))}self.output.copy_from_slice(&self.input);cx.consume_fuel(1);InteractiveJobStep::from_callback(cx.consume_retained(RetainedCloneProgress{copied_items:1,copied_bytes:17,..Default::default()}).map(|_|None).map_err(OriginalTurnFailure::from))}
+ fn borrow_outcome<'a>(&'a self,descriptor:&'a JobOutcomeDescriptor)->Result<JobOutcomeView<'a>,ValueError>{descriptor.yielded()}
+ fn begin_close(&mut self){self.closing=true;}
+ fn close_step(&mut self,_:&mut StepContext<'_>)->Result<InteractiveJobCloseStep,OriginalTurnFailure>{Ok(InteractiveJobCloseStep::Complete{progress:Default::default()})}
+ fn terminal_is_empty(&self)->bool{self.closing}
+}
+#[test]
+fn actual_worker_receipt_crosses_wasm_u32_lifetime_boundary(){
+ let law:serde_json::Value=serde_json::from_str(include_str!("📊️wide-receipt.json")).unwrap();bind_clock(Some(1000));let params=BatchJobParams{operation:OperationId(81299),generation:Generation(9),cancel:root_cancel_token(),config:BatchDriveConfig{retained:TEST_RETAINED_POLICY,site:"wide-receipt",stage:InteractiveStage::InteractiveStep,fuel_per_step:1,step_budget_us:500},now_us:now};
+ let mut fixture=Fixture::admit(WideReceiptProbe{input:[7;17],output:[0;17],closing:false},params);fixture.owner.original.retained_progress.copied_bytes=law["priorCopiedBytes"].as_u64().unwrap();
+ fixture.caller.turn(TEST_RETAINED_POLICY,|cx|fixture.owner.step_on_original_caller(cx)).unwrap();assert!(fixture.owner.retained_step_receipt().is_some());assert!(fixture.owner.job_mut().is_err());let(issued,receipt)=fixture.owner.take_retained_step_receipt().expect("actual receipt");assert!(fixture.owner.take_retained_step_receipt().is_none());assert!(receipt.fits(issued));assert_eq!(receipt.copied_bytes as u64,law["turnCopiedBytes"].as_u64().unwrap());assert_eq!(fixture.owner.retained_progress().copied_bytes,law["expectedCopiedBytes"].as_u64().unwrap());assert_eq!(fixture.owner.job().output,[7;17]);fixture.close();unbind_clock();
+}

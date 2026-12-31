@@ -1,12 +1,29 @@
-# 🧬️ The thirteen s.nest.nest3d mutations; the wire form is tagged by mutation.
+# 🧬️ The s.nest.nest3d mutations; the wire form is tagged by mutation.
 
-type Nest3dCreatePart { part: Part3d! }
-type Nest3dDeletePart { id: String! }
-type Nest3dChangePart { part: Part3d! }
-type Nest3dCreateContainer { container: Container3d! }
-type Nest3dDeleteContainer { id: String! }
-type Nest3dChangeContainer { container: Container3d! }
-type Nest3dChangeRules { rules: Rules3d! }
+type Nest3dCreatePart { part: Part3d! placements: [Placement3d!]! reservations: [PlacementKey!]! counterpartSources: [String!]! }
+type Nest3dDeletePart { id: String! expected: Part3d expectedPlacements: [Placement3d!] expectedReservations: [PlacementKey!] }
+"""The current part quantity is retained."""
+type Nest3dChangePart { id: String! expected: Shape3d! shape: Shape3d! }
+type Nest3dCreateContainer { container: Container3d! placements: [Placement3d!]! counterpartSources: [String!]! }
+type Nest3dDeleteContainer { id: String! expected: Container3d expectedPlacements: [Placement3d!] }
+"""The current container quantity is retained."""
+type Nest3dChangeContainer { id: String! expected: ContainerShape3d! shape: ContainerShape3d! }
+type Nest3dResizeContainer { id: String! expected: ContainerShape3d! shape: ContainerShape3d! }
+type Nest3dScaleMeshContainer { id: String! expectedSourceId: String! expectedScale: [Float!]! scale: [Float!]! }
+type Nest3dSetPartMetadata { id: String! expected: PartMetadata3d! metadata: PartMetadata3d! }
+type Nest3dSetPartQuantity { id: String! expected: Long! quantity: Long! restore: [Placement3d!]! restoreReservations: [PlacementKey!]! expectedPruned: [Placement3d!] expectedPrunedReservations: [PlacementKey!] }
+type CopyStateWaiting { kind: String! }
+type CopyStateReserved { kind: String! }
+type CopyStatePlaced { kind: String! placement: Placement3d! }
+union CopyState3d = CopyStateWaiting | CopyStateReserved | CopyStatePlaced
+type CopyStateChange { key: PlacementKey! expected: CopyState3d! replacement: CopyState3d! }
+type Nest3dChangeCopyStates { packingSource: String changes: [CopyStateChange!]! partSources: [String!] containerSources: [String!] }
+type Nest3dSetContainerMetadata { id: String! expected: ContainerMetadata3d! metadata: ContainerMetadata3d! }
+type Nest3dSetContainerQuantity { id: String! expected: Long! quantity: Long! restore: [Placement3d!]! expectedPruned: [Placement3d!] }
+type Nest3dChangeObstacle { containerId: String! obstacleId: String! expected: Obstacle replacement: Obstacle before: String }
+type Nest3dChangeRules { edit: Rules3dEdit! }
+type Nest3dChangePlacements { changes: [Nest3dChangePlacement!]! }
+type Nest3dChangePlacement { expected: Placement3d replacement: Placement3d }
 type Nest3dMovePlacements { placements: [Placement3d!]! }
 type Nest3dSetPlacements { placements: [Placement3d!]! }
 type Nest3dPinPlacements { keys: [PlacementKey!]! }
@@ -14,4 +31,4 @@ type Nest3dUnpinPlacements { keys: [PlacementKey!]! }
 type Nest3dUnplacePlacements { keys: [PlacementKey!]! }
 type Nest3dReplaceContent { content: Nest3dSnapshot! }
 
-union Nest3dMutation = Nest3dCreatePart | Nest3dDeletePart | Nest3dChangePart | Nest3dCreateContainer | Nest3dDeleteContainer | Nest3dChangeContainer | Nest3dChangeRules | Nest3dMovePlacements | Nest3dSetPlacements | Nest3dPinPlacements | Nest3dUnpinPlacements | Nest3dUnplacePlacements | Nest3dReplaceContent
+union Nest3dMutation = Nest3dChangeObstacle | Nest3dChangeCopyStates | Nest3dCreatePart | Nest3dDeletePart | Nest3dChangePart | Nest3dCreateContainer | Nest3dDeleteContainer | Nest3dChangeContainer | Nest3dResizeContainer | Nest3dScaleMeshContainer | Nest3dSetPartMetadata | Nest3dSetPartQuantity | Nest3dSetContainerMetadata | Nest3dSetContainerQuantity | Nest3dChangeRules | Nest3dChangePlacement | Nest3dChangePlacements | Nest3dMovePlacements | Nest3dSetPlacements | Nest3dPinPlacements | Nest3dUnpinPlacements | Nest3dUnplacePlacements | Nest3dReplaceContent

@@ -56,11 +56,11 @@ plate cantilever beam-e O@skin 50-500 -4.5 -4.3 10,5.75 13.7,5.75 14,6.05 14,9.8
 plate cantilever beam-w O@skin 50-500 4.3 4.5 10,5.75 13.7,5.75 14,6.05 14,9.8 10,9.8
 box cantilever block-c D@concrete 50-500 10 11.95 5.75 9.45 -4.3 4.3
 box cantilever loggia-floor O@skin 50-500 11.95 14 5.75 6.35 -4.3 4.3 e 0 .3 0 0
-box cantilever loggia-roof O@skin 50-500 11.95 14 9.05 9.45 -4.3 4.3
+box cantilever loggia-roof O@skin 50-500 11.95 14 8.95 9.45 -4.3 4.3
 box cantilever tip-upstand O@skin 50-500 13.8/13.8/13.7/13.7 14 9.45 9.8 -4.3 4.3
-box cantilever loggia-glass-1 V@glass 50-500 11.97-t 11.97+t 6.35 9.05 -4.3 -2.05
-box cantilever loggia-slide C@glass 50-500 11.97-t 11.97+t 6.35 9.05 -2.05 0
-box cantilever loggia-glass-3 V@glass 50-500 11.97-t 11.97+t 6.35 9.05 0 4.3
+box cantilever loggia-glass-1 V@glass 50-500 11.97-t 11.97+t 6.35 8.95 -4.3 -2.05
+box cantilever loggia-slide C@glass 50-500 11.97-t 11.97+t 6.35 8.95 -2.05 0
+box cantilever loggia-glass-3 V@glass 50-500 11.97-t 11.97+t 6.35 8.95 0 4.3
 box cantilever loggia-rail V@rail-glass 50-500 13.7-t 13.7+t 6.35 7.4 -4.3 4.3
 box cantilever loggia-rail-light C@rail-glass 50 13.7-t 13.7+t 7.4 7.4+E -4.3 4.3
 box cantilever under-glow C@skin 50-200 10.5 13.3 5.75-E 5.75 -3.8 3.8

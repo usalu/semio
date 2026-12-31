@@ -1,0 +1,19 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "holder", "producer", "sourceDigest", "graph", "path", "owner", "artifact"],
+  "properties": {
+    "version": { "const": 1 },
+    "holder": { "type": "string", "pattern": "^[a-f0-9]{32}$" },
+    "producer": { "type": "string", "minLength": 1, "maxLength": 512 },
+    "sourceDigest": { "type": "string", "pattern": "^(?:sha256:)?[a-f0-9]{64}$" },
+    "graph": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+    "path": { "type": "string", "minLength": 1, "maxLength": 256 },
+    "owner": { "type": "string", "minLength": 1, "maxLength": 4096 },
+    "artifact": { "type": ["array", "null"], "maxItems": 8192 }
+  },
+  "definitions": {
+    "Policy": { "const": { "prefix": "sg-", "maximumBytes": 4194304, "holderBytes": 16 } }
+  }
+}

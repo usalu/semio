@@ -6,5 +6,5 @@ start document
 document = header *line
 header = "semio" SP "nest.nest3d" OCTET+ NL
 line = keyword SP json NL
-keyword = "rules" / "part" / "container" / "placement"
+keyword = "rules" / "part" / "container" / "placement" / "reservation"
 json = OCTET+

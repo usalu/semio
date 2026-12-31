@@ -1,0 +1,36 @@
+{
+  "dependencies": [
+    {
+      "name": "semio-hub-norm-din4108-editor",
+      "workspacePath": "🧩️compositions/📕️norm/🗃️apps/🧱️din4108/✏️editor/📦️packages/🦀️rust"
+    },
+    {
+      "name": "semio-hub-norm-din4108-viewer",
+      "workspacePath": "🧩️compositions/📕️norm/🗃️apps/🧱️din4108/👁️viewer/📦️packages/🦀️rust"
+    },
+    {
+      "name": "semio-hub-norm-din16798-editor",
+      "workspacePath": "🧩️compositions/📕️norm/🗃️apps/🌬️din16798/✏️editor/📦️packages/🦀️rust"
+    },
+    {
+      "name": "semio-hub-norm-din16798-viewer",
+      "workspacePath": "🧩️compositions/📕️norm/🗃️apps/🌬️din16798/👁️viewer/📦️packages/🦀️rust"
+    },
+    {
+      "name": "semio-hub-norm-iso16757-editor",
+      "workspacePath": "🧩️compositions/📕️norm/🗃️apps/📇️iso16757/✏️editor/📦️packages/🦀️rust"
+    },
+    {
+      "name": "semio-hub-norm-iso16757-viewer",
+      "workspacePath": "🧩️compositions/📕️norm/🗃️apps/📇️iso16757/👁️viewer/📦️packages/🦀️rust"
+    },
+    {
+      "name": "semio-hub-norm-vdi3805-editor",
+      "workspacePath": "🧩️compositions/📕️norm/🗃️apps/🏭️vdi3805/✏️editor/📦️packages/🦀️rust"
+    },
+    {
+      "name": "semio-hub-norm-vdi3805-viewer",
+      "workspacePath": "🧩️compositions/📕️norm/🗃️apps/🏭️vdi3805/👁️viewer/📦️packages/🦀️rust"
+    }
+  ]
+}

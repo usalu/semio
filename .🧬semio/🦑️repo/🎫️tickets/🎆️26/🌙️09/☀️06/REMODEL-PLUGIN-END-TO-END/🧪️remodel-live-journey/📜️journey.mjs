@@ -1,21 +1,33 @@
-/** 🧭️ Live journey of the served remodel playground in a headless system Chrome: real file inputs, panel clicks, console watch.
+/** 🧭️ Live journey of the served remodel playground in a headless browser: real file inputs, panel clicks, console watch.
  * A server that does not answer on the default address is started for the run and stopped after it (--keep-server keeps it).
- * Usage: bun <this file> [--steps a,b] [--url http://127.0.0.1:60345/] [--out <dir>] [--list] [--panels tasks,tool-runs] [--soak-seconds 300] [--source example|import]
+ * Usage: bun <this file> [--steps a,b] [--url http://127.0.0.1:60345/] [--out <dir>] [--list] [--packed | --authored-site-audit <file>] [--panels tasks,tool-runs] [--soak-seconds 300] [--source example|import] [--max-repeats 1] [--browser chromium|firefox|webkit]
  * Writes <out>/report.json and one screenshot per step; exit 0 only when every selected step passed. Needs no Cargo. */
+import { saveCurrentBrowserDocumentV1, openBrowserDocumentFileV1, waitForBrowserDocumentSavedV1 } from "./📜️document-library-journey.mjs";
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
+import { verifyAuthoredCoreRouteInPageV1 } from "./📜️authored-core-route.mjs";
+import { checkAuthoredSitePinsV1, readAuthoredSiteAuditV1 } from "./📜️authored-site-pins.mjs";
+import { runLocalRecoveryV1 } from "./📜️local-recovery.mjs";
+import { fatalConsoleSince } from "./📜️console-window.mjs";
+import { secondaryFailureEvidence } from "./📜️secondary-evidence.mjs";
 import { createRequire } from "node:module";
-import { mkdirSync, readFileSync, writeFileSync, existsSync, readdirSync } from "node:fs";
+import { createReadStream, mkdirSync, readFileSync, writeFileSync, existsSync, readdirSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { shellSteps } from "./📜️shell-steps.mjs";
+import { exportPanelGlbV1, shellSteps } from "./📜️shell-steps.mjs";
+import { reconstructionMeshWitnessV1, sameReconstructionWitnessV1 } from "./📜️reconstruction-witness.mjs";
 import { toolSteps } from "./📜️tools-steps.mjs";
+import { pointQualityCounts } from "./📜️point-quality.mjs";
+import { createPackedCoreLoaderV1 } from "../../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/📦️distribution/🗜️packed/📥️loader/🟦️.ts";
+import { PACKED_SITE_POLICY_V1 } from "../../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/📦️distribution/🗜️packed/🟦️.ts";
+import { repoPlaywrightBrowsersPath } from "../../../../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🌿️environment/🟦️.ts";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const ticket = resolve(here, "..");
 const repo = resolve(ticket, "../../../../../../..");
-const copy = process.env.SEMIO_PLAYGROUND_COPY ?? `${process.env.HOME}/.rb/pg`;
-const { chromium } = createRequire(`${copy}/package.json`)("@playwright/test");
+const copy = process.env.SEMIO_PLAYGROUND_COPY;
+process.env.PLAYWRIGHT_BROWSERS_PATH ??= repoPlaywrightBrowsersPath(repo);
+const { chromium, firefox, webkit } = createRequire(copy ? resolve(copy, "package.json") : import.meta.url)("@playwright/test");
 const option = (name, fallback) => {
   const at = process.argv.indexOf(`--${name}`);
   return at < 0 ? fallback : process.argv[at + 1];
@@ -44,13 +56,20 @@ export async function openSession(browser, { example = "demo", query = "", local
       delete headers["content-encoding"];
       return route.fulfill({ response, headers, body: readFileSync(file) });
     });
+  const traceRuntime = process.env.SEMIO_REMODEL_TRACE_RUNTIME === "1";
+  if (traceRuntime) await context.addInitScript(() => localStorage.setItem("SEMIO_RUNTIME_DIAGNOSTICS", "1"));
   const page = await context.newPage();
   const console_ = [], started = Date.now();
   const record = (kind, value) => console_.push({ at: (Date.now() - started) / 1000, kind, text: String(value).slice(0, 1500) });
   page.on("console", message => {
-    if (message.type() === "error" || trapWords.some(word => message.text().includes(word))) record(message.type(), message.text());
+    const messageText = message.text();
+    if (traceRuntime && /command silent turns|typed-operation silent units|more-work streak/.test(messageText)) {
+      if (console_.filter(row => row.kind === "trace").length >= 160)
+        console_.splice(console_.findIndex(row => row.kind === "trace"), 1);
+      record("trace", messageText);
+    } else if (["error", "warning"].includes(message.type()) || trapWords.some(word => messageText.includes(word))) record(message.type(), messageText);
   });
-  page.on("pageerror", error => record("pageerror", error.stack ?? error));
+  page.on("pageerror", error => record("pageerror", [String(error), error.stack].filter(Boolean).join("\n")));
   page.on("crash", () => record("error", "page crashed"));
   page.on("response", response => {
     if (response.status() >= 400) record("error", `${response.status()} ${decodeURIComponent(response.url())}`);
@@ -64,10 +83,10 @@ export async function openSession(browser, { example = "demo", query = "", local
     panel: id => page.locator(`[id="${id}"]`),
     async healthy() {
       const text = await session.text();
-      const counted = /(\d+) (?:photos|Fotos)\b/.exec(text);
+      const counted = /(\d+) (?:photos?|Fotos?)\b/.exec(text);
       if (counted) session.marks.photos = Number(counted[1]);
       for (const word of trapWords) must(!text.includes(word), `page shows "${word}": …${text.slice(Math.max(0, text.indexOf(word) - 80), text.indexOf(word) + 300)}…`);
-      const bad = console_.filter(row => row.kind === "error" || row.kind === "pageerror" || trapWords.some(word => row.text.includes(word)));
+      const bad = fatalConsoleSince(console_, session.consoleStart ?? 0, trapWords);
       must(bad.length === 0, `console: ${bad[0]?.text.slice(0, 400)}`);
       return text;
     },
@@ -149,19 +168,66 @@ async function foldPanels(session) {
 /** 🔏️ Aborts unless the component core served over HTTP is byte for byte the one the last build published. */
 async function servedCore() {
   const root = option("published", "/Volumes/SemioBuild/state/b/p/m/browser/release/modules");
+  const expected = process.env.SEMIO_REMODEL_EXPECTED_CORE_SHA256;
+  must(expected === undefined || /^[0-9a-f]{64}$/u.test(expected), "SEMIO_REMODEL_EXPECTED_CORE_SHA256 requires a SHA-256 digest");
   const folder = readdirSync(root).find(name => name.endsWith("remodel"));
   must(folder, `no published remodel module under ${root}`);
   const name = "semio_hub_remodel_component.core.wasm";
-  const published = readFileSync(join(root, folder, name));
+  const fingerprint = async (stream) => {
+    const hash = createHash("sha256");
+    let bytes = 0;
+    for await (const chunk of stream) { bytes += chunk.length; hash.update(chunk); }
+    return { sha256: hash.digest("hex"), bytes };
+  };
   const url = new URL(`/${encodeURIComponent("🔌️plugin-modules")}/${encodeURIComponent(folder)}/${name}`, base);
-  const plain = await fetch(url);
-  const packed = plain.ok ? undefined : await fetch(`${url}.gz.bin`);
-  const response = packed?.ok ? new Response(packed.body.pipeThrough(new DecompressionStream("gzip"))) : plain;
-  must(response.ok, `served core ${url} answers ${plain.status}`);
-  const digest = bytes => createHash("sha256").update(bytes).digest("hex");
-  const [served, built] = [digest(Buffer.from(await response.arrayBuffer())), digest(published)];
-  must(served === built, `the server serves core ${served.slice(0, 16)}, the last build published ${built.slice(0, 16)}: restart it (sh 🐍️playground-serve.sh release)`);
-  return { sha256: served, bytes: published.length };
+  const packed = process.argv.includes("--packed");
+  const diagnostic = process.env.SEMIO_REMODEL_DIAGNOSTIC === "unoptimized-transpile-stage";
+  let provenance;
+  if (diagnostic) {
+    must(!packed && expected !== undefined && ["127.0.0.1", "localhost", "[::1]"].includes(new URL(base).hostname), "unoptimized diagnostic requires a loopback URL, an expected core SHA and no --packed flag");
+    const response = await fetch(new URL("/__semio_diagnostic__/provenance.json", base));
+    must(response.ok && response.headers.get("x-semio-diagnostic") === "unoptimized-transpile-stage", "unoptimized diagnostic provenance is unavailable");
+    const value = await response.json();
+    must(value.diagnostic === "packed-shell-unoptimized-override" && value.optimized === false && value.noOptimizedReceipt === true && value.coreSha256 === expected, "unoptimized diagnostic provenance disagrees with the expected core");
+    provenance = { diagnostic: value.diagnostic, optimized: false, coreSha256: value.coreSha256, componentSha256: value.componentSha256, sourceTreeDigest: value.sourceTreeDigest, stageKey: value.stageKey, candidateInventorySha256: value.candidateInventorySha256 };
+  }
+  const resource = packed ? `${url}.gz.bin` : url;
+  const verify = async () => {
+    if (packed) {
+      const split = await createPackedCoreLoaderV1(PACKED_SITE_POLICY_V1).load(resource, response => fingerprint(response.body));
+      if (split) return split;
+    }
+    const response = await fetch(resource);
+    must(response.ok && response.body, `served core ${resource} answers ${response.status}`);
+    return fingerprint(packed ? response.body.pipeThrough(new DecompressionStream("gzip")) : response.body);
+  };
+  const [served, built] = await Promise.all([verify(), fingerprint(createReadStream(join(root, folder, name)))]);
+  must(expected === undefined || built.sha256 === expected,
+    `the native materialization has core ${built.sha256}, expected the verified ${expected}`);
+  must(served.bytes === built.bytes && served.sha256 === built.sha256,
+    `the server serves core ${served.sha256.slice(0, 16)}, the last build published ${built.sha256.slice(0, 16)}: restart it (sh 🐍️playground-serve.sh release)`);
+  return provenance ? { ...served, provenance } : served;
+}
+
+/** 🛰️ Exercises the page's installed local routing, including its Wasm gzip response. */
+async function observeAuthoredCore(browser, audit) {
+  const { core } = audit;
+  const url = new URL("/" + core.path.split("/").map(encodeURIComponent).join("/"), base);
+  const context = await browser.newContext();
+  try {
+    const page = await context.newPage();
+    await page.goto(base, { waitUntil: "domcontentloaded", timeout: 30_000 });
+    await page.waitForFunction(() => typeof globalThis.__semioRoutes === "function", null, { timeout: 30_000 });
+    return await page.evaluate(verifyAuthoredCoreRouteInPageV1, {
+      url: url.href,
+      split: core.format === "split-gzip",
+      gzip: true,
+      sha256: core.sha256,
+      bytes: core.bytes,
+    });
+  } finally {
+    await context.close();
+  }
 }
 
 /** 🔌️ Starts the playground server when the default address does not answer; answers the function that stops it again. */
@@ -182,9 +248,10 @@ async function menu(session, name, verb) {
 
 /** 📥️ Runs a menu command that downloads a file and answers its bytes. */
 async function download(session, verb, file) {
-  const pending = session.page.waitForEvent("download", { timeout: 180000 });
-  await menu(session, "file", verb);
-  const got = await pending;
+  const [got] = await Promise.all([
+    session.page.waitForEvent("download", { timeout: 180000 }),
+    menu(session, "file", verb),
+  ]);
   const path = join(out, file ?? got.suggestedFilename());
   await got.saveAs(path);
   return { path, name: got.suggestedFilename(), bytes: readFileSync(path) };
@@ -199,7 +266,7 @@ async function results(session) {
   return text.slice(at, text.indexOf("Projection", at) > at ? text.indexOf(" Projection", at) : at + 500);
 }
 
-/** 🏃️ Starts the run, records when each stage first shows, finalizes and waits for quiet. */
+/** 🏃️ Records reconstruction stages and verifies that the finished run publishes a mesh. */
 async function reconstruct(session, { timeout = 1500, finalize = true, watch = watched } = {}) {
   const { page } = session;
   await session.show("remodeling.run");
@@ -215,6 +282,7 @@ async function reconstruct(session, { timeout = 1500, finalize = true, watch = w
     await page.waitForTimeout(800);
     await session.show("remodeling.run");
   }
+  if (finalize) await watchRefusals(page);
   await start.click({ timeout: 60000 });
   for (const panel of watch) await session.panel(panel).click({ timeout: 15000 });
   const started = Date.now(), stages = [];
@@ -226,7 +294,11 @@ async function reconstruct(session, { timeout = 1500, finalize = true, watch = w
     if (running) {
       seen = true;
       calm = 0;
-      if (stages.at(-1)?.stage !== running[1]) stages.push({ stage: running[1], index: Number(running[2]), at: (Date.now() - started) / 1000 });
+      if (stages.at(-1)?.stage !== running[1]) {
+        const stage = { stage: running[1], index: Number(running[2]), at: (Date.now() - started) / 1000 };
+        stages.push(stage);
+        console.log(`Reconstruction: ${stage.stage} at ${stage.at.toFixed(1)} s`);
+      }
       status = running[0];
       continue;
     }
@@ -238,12 +310,22 @@ async function reconstruct(session, { timeout = 1500, finalize = true, watch = w
   const out_ = { startMissingInRunPanel: detour, computeSeconds, stages, statusAfter: text.slice(text.indexOf("Results"), text.indexOf("Results") + 500) };
   if (!finalize) return out_;
   const button = page.locator('[id^="panel:remodeling.run/"][id$=".toolRunFinalize"]').first();
-  must(await button.isVisible(), `no Finalize after the run: ${out_.statusAfter}`);
+  if (!(await button.isVisible())) {
+    must(/\bFinalized\b/u.test(text), `no published result or Finalize after the run: ${out_.statusAfter}`);
+    await session.show("remodeling.results");
+    const reconstructed = /Reconstructed, [1-9]\d* vertices, [1-9]\d* triangles/u;
+    const mesh = page.locator('[id$="remodeling-results.mesh"]').filter({ visible: true, hasText: reconstructed }).first();
+    await mesh.waitFor({ timeout: 30000 });
+    const publishedMesh = await mesh.innerText();
+    return { ...out_, finalization: "automatic", publishedMesh, finalizeNotices: await page.evaluate(() => window.__refusals ?? []) };
+  }
   must(await button.isEnabled(), `Finalize is disabled after the run: ${out_.statusAfter}`);
+  await watchRefusals(page);
   const finalizing = Date.now();
   await button.click();
   await session.idle({ quiet: 5, timeout: 600 });
   out_.finalizeSeconds = (Date.now() - finalizing) / 1000;
+  out_.finalizeNotices = await page.evaluate(() => window.__refusals ?? []);
   return out_;
 }
 
@@ -276,7 +358,7 @@ async function changedShare(session, before, after) {
 }
 
 /** 🧊️ Checks a GLB holds positions, indices and an embedded texture image. */
-function readGlb(bytes) {
+function readGlb(bytes, requireTexture = true) {
   must(bytes.length > 20 && bytes.readUInt32LE(0) === 0x46546c67, "not a GLB");
   must(bytes.readUInt32LE(8) === bytes.length, `GLB length ${bytes.readUInt32LE(8)} is not the file length ${bytes.length}`);
   const jsonLength = bytes.readUInt32LE(12);
@@ -292,8 +374,29 @@ function readGlb(bytes) {
   });
   must(positions > 0, "GLB has no positions");
   must(indices >= 3 && indices % 3 === 0, `GLB has ${indices} indices`);
-  must(images.some(image => image.signature === "89504e47" || image.signature.startsWith("ffd8")), "GLB has no texture image");
+  if (requireTexture) must(images.some(image => image.signature === "89504e47" || image.signature.startsWith("ffd8")), "GLB has no texture image");
   return { vertices: positions, triangles: indices / 3, images, bytes: bytes.length };
+}
+
+/** 🧰 Parses the reconstructed GLB and releases a stalled test interaction before the next step. */
+async function exportReconstructionMesh(session, filename, verifyWitness = false) {
+  const started = await session.page.evaluate(() => performance.now());
+  const preexistingStall = await session.page.locator("[data-semio-command-stall]").first().textContent({ timeout: 500 }).catch(() => null);
+  const timings = () => session.page.evaluate(since => (
+    ["semio.media.export.poll", "semio.media.export.actor"].map(name => ({
+      name, entries: performance.getEntriesByName(name).filter(entry => entry.startTime >= since).slice(-4).map(entry => ({ ...entry.toJSON(), detail: entry.detail })),
+    }))
+  ), started);
+  const file = await exportPanelGlbV1(session, out, filename).catch(async error => {
+    const observed = JSON.stringify({ preexistingStall, timings: await timings().catch(() => []) });
+    const cancel = session.page.locator("[data-semio-command-stall-cancel]").first();
+    if (!(await cancel.isVisible())) throw new Failure(`${error.message}\n${observed}`);
+    const status = await session.page.locator("[data-semio-command-stall]").innerText();
+    await cancel.click({ timeout: 5000 });
+    await cancel.waitFor({ state: "detached", timeout: 15000 });
+    throw new Failure(`${error.message}\nCancelled the pending interaction: ${status}\n${observed}`);
+  });
+  return { file: file.path, ...readGlb(file.bytes), witness: verifyWitness ? await reconstructionMeshWitnessV1(file.bytes) : undefined, timings: await timings() };
 }
 
 /** 🖼️ Draws files in the page: the orbit frames resampled to a size, or unrelated pictures. */
@@ -416,7 +519,7 @@ export const steps = [
       const broken = [];
       const record = text => /SyntaxError|does not provide an export named/.test(text) && broken.push(String(text).slice(0, 600));
       page.on("console", message => message.type() === "error" && record(message.text()));
-      page.on("pageerror", error => record(error.stack ?? error));
+      page.on("pageerror", error => record([String(error), error.stack].filter(Boolean).join("\n")));
       const started = Date.now();
       let mounted = false;
       for (let attempt = 0; attempt < 2 && !mounted && !broken.length; attempt++) {
@@ -467,6 +570,25 @@ export const steps = [
     },
   },
   {
+    id: "import-photo-mime",
+    title: "JPEG and PNG with swapped extensions import through the photo picker",
+    async run(state) {
+      await state.session?.close();
+      const session = (state.session = await openSession(state.browser));
+      const files = await paint(session, [
+        { width: 320, height: 240, type: "image/jpeg", frame: 0, name: "jpeg-labelled-png.png" },
+        { width: 320, height: 240, type: "image/png", frame: 1, name: "png-labelled-jpeg.jpg" },
+      ]);
+      must(readFileSync(files[0]).subarray(0, 2).toString("hex") === "ffd8", "the JPEG fixture has the wrong signature");
+      must(readFileSync(files[1]).subarray(0, 4).toString("hex") === "89504e47", "the PNG fixture has the wrong signature");
+      await session.show("remodeling.media");
+      await session.importFiles("Import photos", files);
+      await session.awaitPhotos(2, 30);
+      await session.healthy();
+      return { photos: 2 };
+    },
+  },
+  {
     id: "import-large",
     title: "one photo over 30 MB and five small ones, 45 s without touching or reading the page: all six are in",
     async run(state) {
@@ -511,7 +633,7 @@ export const steps = [
   },
   {
     id: "run",
-    title: "Start → stages → Finalize on synthetic-orbit (--source import: on the imported photos)",
+    title: "Start reconstruction and confirm its published result from the synthetic orbit or imported photos",
     async run(state) {
       if (source !== "import") {
         await state.session?.close();
@@ -543,6 +665,42 @@ export const steps = [
     },
   },
   {
+    id: "point-quality",
+    needs: "run",
+    title: "Published sparse point quality selects both legends and restores photograph colours",
+    async run(state) {
+      const { session } = state, { page } = session;
+      await session.show("remodeling.results");
+      const sparseText = await page.locator("[id$=\"remodeling-results.sparse\"]").filter({ visible: true }).first().innerText();
+      const match = /(?:Sparse point cloud|Dünne Punktwolke):\s*(\d+)/u.exec(sparseText);
+      must(match, `missing sparse count: ${sparseText}`);
+      const sparse = Number(match[1]);
+      await foldPanels(session);
+      const select = page.getByRole("combobox", { name: /^(?:Point colours|Punktfarben)$/u }).first();
+      await select.waitFor({ state: "visible", timeout: 15000 });
+      const german = await page.getByRole("combobox", { name: "Punktfarben", exact: true }).first().isVisible();
+      const original = german ? "Wie fotografiert" : "As photographed";
+      must((await select.innerText()).includes(original), `unexpected initial point colours: ${await select.innerText()}`);
+      const legend = page.locator("[id$=\"remodeling-model.point-legend\"]").filter({ visible: true }).first();
+      const selectOption = async name => {
+        await select.click();
+        await page.getByRole("option", { name, exact: true }).first().click({ timeout: 15000 });
+        await session.idle({ quiet: 4, timeout: 120 });
+        must((await select.innerText()).includes(name), `point colours did not select ${name}`);
+      };
+      const bins = {};
+      for (const [kind, label] of [["error", german ? "Rückprojektionsfehler" : "Reprojection error"], ["views", german ? "Anzahl Bilder" : "Number of pictures"]]) {
+        await selectOption(label);
+        await legend.waitFor({ state: "visible", timeout: 15000 });
+        bins[kind] = pointQualityCounts(await legend.innerText(), sparse, kind);
+      }
+      await selectOption(original);
+      must((await select.innerText()).includes(original), "the original point colours were not restored");
+      must(!(await legend.isVisible()), "the quality legend remains after restoring photograph colours");
+      return { sparse, bins };
+    },
+  },
+  {
     id: "model-window",
     needs: "run",
     title: "Model window draws the mesh, no progress left, also after close and reopen",
@@ -564,6 +722,14 @@ export const steps = [
     },
   },
   {
+    id: "export-mesh-fresh",
+    needs: "run",
+    title: "Export Mesh from the finalized result before undo and redo",
+    async run(state) {
+      return exportReconstructionMesh(state.session, "fresh-reconstruction.glb");
+    },
+  },
+  {
     id: "undo-redo",
     needs: "run",
     title: "Undo removes the reconstruction, Redo brings the same counts back",
@@ -581,29 +747,42 @@ export const steps = [
     },
   },
   {
+    id: "save-reconstruction",
+    needs: "run",
+    title: "browser autosave accepts the finalized 36-photo reconstruction",
+    async run(state) {
+      const { session } = state;
+      await session.idle({ quiet: 5, timeout: 120 });
+      await waitForBrowserDocumentSavedV1(session);
+      return { status: "saved" };
+    },
+  },
+  {
     id: "export-mesh",
     needs: "run",
     title: "Export Mesh and parse the GLB",
     async run(state) {
-      const file = await download(state.session, "exportMediaFile");
-      return { file: file.path, ...readGlb(file.bytes) };
+      const exported = await exportReconstructionMesh(state.session, undefined, Boolean(state.authoredManifest));
+      state.reconstructionExport = exported.witness;
+      return exported;
     },
   },
   {
     id: "document",
     needs: "run",
-    title: "Export Document → Import Document into a fresh page brings the counts there, without a refusal",
+    title: "Download the saved document backup and reopen all results in a fresh page",
     async run(state) {
       const before = await results(state.session);
-      const file = await download(state.session, "exportArtifactDocument");
+      await waitForBrowserDocumentSavedV1(state.session);
+      const file = await saveCurrentBrowserDocumentV1(state.session, join(out, "reconstruction-backup.semio-document"), 120000);
+      const bytes = readFileSync(file).length;
+      must(bytes > 0, "the browser backup is empty");
       const fresh = await openSession(state.browser);
       try {
         const empty = await results(fresh);
         must(empty !== before, `the fresh page already shows the counts, so an import would prove nothing: ${empty}`);
         await watchRefusals(fresh.page);
-        const chooser = fresh.page.waitForEvent("filechooser", { timeout: 60000 });
-        await menu(fresh, "file", "importArtifactDocument");
-        await (await chooser).setFiles(file.path);
+        await openBrowserDocumentFileV1(fresh, file, 600000);
         const deadline = Date.now() + 600000;
         let after = empty;
         while (after !== before && Date.now() < deadline) {
@@ -615,10 +794,28 @@ export const steps = [
         must(after === before, `after import into a fresh page: ${after} instead of ${before}`);
         await fresh.healthy();
         await mustNotRefuse(fresh.page);
-        return { file: file.path, bytes: file.bytes.length, results: after };
+        let importedExport;
+        if (state.authoredManifest) {
+          importedExport = (await exportReconstructionMesh(fresh, "reconstruction-imported.glb", true)).witness;
+          must(sameReconstructionWitnessV1(state.reconstructionExport, importedExport), "Imported reconstruction exported different geometry or an invalid texture");
+        }
+        return { file, bytes, results: after, importedExport };
+      } catch (error) {
+        state.secondaryFailure = await secondaryFailureEvidence(fresh);
+        throw error;
       } finally {
-        await fresh.page.screenshot({ path: join(out, "document-imported.png") }).catch(() => {});
-        await fresh.close();
+        const screenshot = join(out, "document-imported.png");
+        try {
+          await fresh.page.screenshot({ path: screenshot });
+          if (state.secondaryFailure) state.secondaryFailure.screenshot = screenshot;
+        } catch (error) {
+          if (state.secondaryFailure) state.secondaryFailure.screenshotError = String(error);
+        }
+        try { await fresh.close(); }
+        catch (error) {
+          if (!state.secondaryFailure) throw error;
+          state.secondaryFailure.closeError = String(error);
+        }
       }
     },
   },
@@ -722,31 +919,68 @@ export const steps = [
 ];
 
 steps.push(...toolSteps({ openSession, foldPanels, menu, download, results, reconstruct, modelPicture, changedShare, paint, orbitFrames, must, out, repo }));
-steps.push(...shellSteps({ paint, orbitFrames, must, out, repo, base, reconstruct, modelPicture, changedShare }));
+steps.push(...shellSteps({ paint, orbitFrames, must, out, repo, base, reconstruct, modelPicture, changedShare, download, readGlb, watchRefusals, mustNotRefuse, menu, exportReconstructionMesh, sameReconstructionWitnessV1 }));
+steps.push(...[
+  ["authored-download-500", "500", "en-US", "an authored site recovers after a core download answers 500"],
+  ["authored-download-corrupt", "corrupt", "de-DE", "an authored site recovers after a split core part fails its checksum"],
+].map(([id, mode, locale, title]) => ({
+  id, title, optional: true,
+  async run(state) {
+    must(state.authoredManifest, "Core download recovery needs a receipt-verified authored site");
+    await state.session?.close();
+    state.session = null;
+    return runLocalRecoveryV1({ browser: state.browser, base, manifest: state.authoredManifest, mode, locale, screenshot: join(out, `${id}.png`) });
+  },
+})));
 
 /** ▶️ Runs the selected steps (with the steps they continue from) and writes the report. */
 export async function runJourney(selected) {
+  const maxRepeats = Number(option("max-repeats", Number.MAX_SAFE_INTEGER));
+  must(Number.isSafeInteger(maxRepeats) && maxRepeats > 0, "--max-repeats requires a positive integer");
   mkdirSync(out, { recursive: true });
-  const stopServer = await ensureServer();
-  const core = await servedCore().catch(error => {
+  const auditPath = option("authored-site-audit");
+  must(!process.argv.includes("--authored-site-audit") || (auditPath && !auditPath.startsWith("--")), "Supply the authored-site audit path");
+  let audit;
+  if (auditPath !== undefined) {
+    must(!process.argv.includes("--packed") && option("url"), "Authored-site verification requires its explicit loopback origin and no --packed flag");
+    audit = readAuthoredSiteAuditV1(auditPath, process.env.SEMIO_REMODEL_EXPECTED_CORE_SHA256);
+  }
+  const stopServer = audit ? () => {} : await ensureServer();
+  let authoredManifest;
+  const core = await (audit ? checkAuthoredSitePinsV1(base, audit).then(manifest => {
+    authoredManifest = manifest;
+    return { ...audit.core, candidateReceiptSha256: audit.candidateReceiptSha256, runtimeManifestSha256: audit.runtimeManifestSha256 };
+  }) : servedCore()).catch(error => {
     stopServer();
     throw error;
   });
   const wanted = new Set(selected);
   for (const step of [...steps].reverse()) if (wanted.has(step.id) && step.needs) wanted.add(step.needs);
-  const launch = () => chromium.launch({ channel: "chrome", args: ["--use-angle=metal", "--enable-unsafe-swiftshader"] });
-  const state = { browser: await launch(), session: null, results: {} };
-  const report = { url: base, core, startedAt: new Date().toISOString(), steps: [], passed: false };
+  const engine = option("browser", "chromium");
+  const browserType = new Map([["chromium", chromium], ["firefox", firefox], ["webkit", webkit]]).get(engine);
+  must(browserType, "--browser requires chromium, firefox or webkit");
+  const launch = () => browserType.launch(browserType !== chromium ? {} : {
+    channel: !audit && process.platform === "darwin" ? "chrome" : undefined,
+    args: process.platform === "darwin" ? ["--use-angle=metal", "--enable-unsafe-swiftshader"] : ["--enable-unsafe-swiftshader"],
+  });
+  const state = { browser: await launch(), session: null, results: {}, authoredManifest };
+  if (audit) {
+    try { core.browserRoute = await observeAuthoredCore(state.browser, audit); }
+    catch (error) { await state.browser.close().catch(() => {}); stopServer(); throw error; }
+  }
+  const report = { url: base, browser: engine, core, startedAt: new Date().toISOString(), steps: [], passed: false };
   const save = () => writeFileSync(join(out, "report.json"), JSON.stringify(report, null, 2));
-  const runs = steps.filter(step => wanted.has(step.id)).flatMap(step => Array.from({ length: step.repeats ?? 1 }, (_, index) => ({ step, id: step.repeats ? `${step.id}#${index + 1}` : step.id })));
+  const runs = steps.filter(step => wanted.has(step.id)).flatMap(step => Array.from({ length: Math.min(step.repeats ?? 1, maxRepeats) }, (_, index) => ({ step, id: step.repeats ? `${step.id}#${index + 1}` : step.id })));
   for (const { step, id } of runs) {
     const row = { id, title: step.title, status: "running" };
+    state.secondaryFailure = undefined;
     report.steps.push(row);
     save();
     if (!state.browser.isConnected()) [state.browser, state.session] = [await launch(), null];
     const failedNeed = step.needs && report.steps.find(other => other.id === step.needs)?.status !== "passed";
     const started = Date.now();
     const earlier = state.session, before = earlier?.console.length ?? 0;
+    if (earlier) earlier.consoleStart = earlier.consoleCheckpoint ?? 0;
     try {
       if (failedNeed) {
         row.status = "skipped";
@@ -761,21 +995,27 @@ export async function runJourney(selected) {
       row.reason = String(error.message ?? error).slice(0, 1500);
     }
     row.seconds = (Date.now() - started) / 1000;
+    if (state.secondaryFailure) row.secondary = state.secondaryFailure;
     const marks = state.session && state.session !== earlier ? state.session.marks : {};
+    if (marks.exampleSelection) row.exampleSelection = marks.exampleSelection;
     const trap = row.status === "failed" && marks.importStarted !== undefined ? state.session.console.find(entry => /original-turn|actor-trapped/.test(entry.text)) : undefined;
     if (trap) row.trap = { secondsAfterImportStart: trap.at - marks.importStarted, secondsAfterImportIdle: marks.idle === undefined ? null : trap.at - marks.idle, lastOpenedPanel: marks.panel ?? null, photos: marks.photos ?? 0 };
     if (state.session) {
       row.console = state.session.console.slice(state.session === earlier ? before : 0);
+      if (process.env.SEMIO_REMODEL_TRACE_RUNTIME === "1") row.trace = state.session.console.filter(entry => entry.kind === "trace");
       row.screenshot = join(out, `${id}.png`);
       await state.session.page.screenshot({ path: row.screenshot }).catch(() => {});
       if (row.status === "failed") row.text = (await state.session.text().catch(() => "")).slice(0, 2000);
+      if (state.session.lifecycle) row.lifecycle = state.session.lifecycle.slice();
+      state.session.consoleCheckpoint = state.session.console.length;
     }
     console.log(`${row.status.toUpperCase()} ${id} ${row.seconds.toFixed(1)} s${row.reason ? ` — ${row.reason.slice(0, 600)}` : ""}`);
     save();
   }
   await state.browser.close().catch(() => {});
+  if (audit) await checkAuthoredSitePinsV1(base, audit).catch(error => { report.authoredSiteVerificationError = String(error.message ?? error); });
   stopServer();
-  report.passed = report.steps.every(row => row.status === "passed");
+  report.passed = report.authoredSiteVerificationError === undefined && report.steps.every(row => row.status === "passed");
   save();
   console.log(`report ${join(out, "report.json")}`);
   return report;
@@ -786,7 +1026,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     for (const step of steps) console.log(`${step.id}\t${step.title}`);
     process.exit(0);
   }
-  const selected = option("steps", steps.map(step => step.id).join(",")).split(",");
+  const selected = option("steps", steps.filter(step => !step.optional).map(step => step.id).join(",")).split(",");
   const unknown = selected.filter(id => !steps.some(step => step.id === id));
   if (unknown.length) {
     console.error(`unknown step ${unknown.join(", ")}`);

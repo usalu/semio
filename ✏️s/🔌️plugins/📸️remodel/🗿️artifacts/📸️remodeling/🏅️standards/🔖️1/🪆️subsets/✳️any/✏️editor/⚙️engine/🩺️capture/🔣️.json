@@ -1,0 +1,83 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "remodeling.reconstruction.capture-diagnosis.v1",
+  "title": "Remodeling Capture Diagnosis",
+  "description": "The plain counts a run holds about its photos and the diagnosis derived from them: reasons most useful first, none for a good result. Texts of the reasons are the run vocabulary of the reconstruction session.",
+  "type": "object",
+  "required": ["cases", "graphs"],
+  "additionalProperties": false,
+  "properties": {
+    "cases": { "type": "array", "minItems": 14, "items": { "$ref": "#/definitions/case" } },
+    "graphs": { "type": "array", "minItems": 1, "items": { "$ref": "#/definitions/graph" } }
+  },
+  "definitions": {
+    "count": { "type": "integer", "minimum": 0 },
+    "facts": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["accepted", "blurred", "featured", "medianKeypoints", "bare", "pairsTried", "verifiedPairs", "stillPairs", "contradictingPairs", "linked", "groups", "largestGroup", "placed", "dark", "bright", "mesh", "filledShare"],
+      "properties": {
+        "accepted": { "$ref": "#/definitions/count" },
+        "blurred": { "$ref": "#/definitions/count" },
+        "featured": { "$ref": "#/definitions/count" },
+        "medianKeypoints": { "$ref": "#/definitions/count" },
+        "bare": { "$ref": "#/definitions/count" },
+        "pairsTried": { "$ref": "#/definitions/count" },
+        "verifiedPairs": { "$ref": "#/definitions/count" },
+        "stillPairs": { "$ref": "#/definitions/count" },
+        "contradictingPairs": { "$ref": "#/definitions/count" },
+        "linked": { "$ref": "#/definitions/count" },
+        "groups": { "$ref": "#/definitions/count" },
+        "largestGroup": { "$ref": "#/definitions/count" },
+        "placed": { "$ref": "#/definitions/count" },
+        "dark": { "$ref": "#/definitions/count" },
+        "bright": { "$ref": "#/definitions/count" },
+        "mesh": { "type": "boolean" },
+        "filledShare": { "type": "number", "minimum": 0, "maximum": 1 }
+      }
+    },
+    "reason": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "args"],
+      "properties": {
+        "id": { "enum": ["captureFewPhotos", "captureBlurred", "captureNoTexture", "captureNoOverlap", "captureTurnedOnly", "captureSeparateParts", "captureTooDark", "captureTooBright", "captureRepeatedPattern", "capturePhotosNotPlaced", "capturePartsUnseen"] },
+        "args": { "type": "array", "maxItems": 2, "items": { "$ref": "#/definitions/count" } }
+      }
+    },
+    "case": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "facts", "weak", "reasons"],
+      "properties": {
+        "name": { "type": "string", "minLength": 1 },
+        "facts": { "$ref": "#/definitions/facts" },
+        "weak": { "type": "boolean" },
+        "useless": { "type": "boolean" },
+        "reasons": { "type": "array", "items": { "$ref": "#/definitions/reason" } }
+      }
+    },
+    "graph": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "photos", "pairs", "expected"],
+      "properties": {
+        "name": { "type": "string" },
+        "photos": { "$ref": "#/definitions/count" },
+        "pairs": { "type": "array", "items": { "type": "array", "items": [{ "$ref": "#/definitions/count" }, { "$ref": "#/definitions/count" }, { "type": "boolean" }], "minItems": 3, "maxItems": 3 } },
+        "expected": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["verified", "still", "linked", "groups", "largest"],
+          "properties": {
+            "verified": { "$ref": "#/definitions/count" },
+            "still": { "$ref": "#/definitions/count" },
+            "linked": { "$ref": "#/definitions/count" },
+            "groups": { "$ref": "#/definitions/count" },
+            "largest": { "$ref": "#/definitions/count" }
+          }
+        }
+      }
+    }
+  }
+}

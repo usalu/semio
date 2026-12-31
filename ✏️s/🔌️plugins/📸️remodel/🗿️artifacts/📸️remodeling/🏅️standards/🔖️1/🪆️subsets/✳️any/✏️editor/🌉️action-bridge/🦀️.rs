@@ -88,6 +88,11 @@ pub(super) mod args_bridge {
             "importVideoBytesPayload" => RemodelingCommand::ImportVideoBytesPayload(import_video_bytes_payload::ImportVideoBytesPayload { payload: text_or("payload", ""), name: text_or("name", "") }),
             "addStream" => RemodelingCommand::AddStream(add_stream::AddStream { name: text_or("name", "Stream"), kind: text_or("kind", "image-sequence"), camera_id: text_or("cameraId", "") }),
             "removeStream" => RemodelingCommand::RemoveStream(remove_stream::RemoveStream { stream_id: text_or("streamId", "") }),
+            "prepareGalleryPreview" => RemodelingCommand::PrepareGalleryPreview(prepare_gallery_preview::PrepareGalleryPreview { window_id: text_or("windowId", ""), asset_id: text_or("assetId", "") }),
+            "setCameraPoseMode" => RemodelingCommand::SetCameraPoseMode(set_camera_pose_mode::SetCameraPoseMode { stream_id: text_or("streamId", ""), asset_id: text_or("assetId", ""), mode: text_or("mode", "") }),
+            "setCameraPosition" => RemodelingCommand::SetCameraPosition(set_camera_position::SetCameraPosition { stream_id: text_or("streamId", ""), asset_id: text_or("assetId", ""), axis: text_or("axis", ""), value: f64_or("value", f64::NAN) }),
+            "togglePhoto" => RemodelingCommand::TogglePhoto(toggle_photo::TogglePhoto { stream_id: text_or("streamId", ""), asset_id: text_or("assetId", "") }),
+            "removePhoto" => RemodelingCommand::RemovePhoto(remove_photo::RemovePhoto { stream_id: text_or("streamId", ""), asset_id: text_or("assetId", "") }),
             "setStreamSync" => RemodelingCommand::SetStreamSync(set_stream_sync::SetStreamSync { stream_id: text_or("streamId", ""), sync_offset_ms: f64_or("syncOffsetMs", 0.0) }),
             "editCalibration" => RemodelingCommand::EditCalibration(edit_calibration::EditCalibration {
                 camera_id: text_or("cameraId", ""),
@@ -214,7 +219,7 @@ pub(super) mod args_bridge {
                 RemodelingCommand::WorldPointerUp(face_pointer::WorldPointerUp { position, units_per_pixel, shift_key, ctrl_key, camera })
             }
             "setInspection" => RemodelingCommand::SetInspection(set_inspection::SetInspection { field: text_or("field", ""), value: text_or("value", "") }),
-            "setFrameCursor" => RemodelingCommand::SetFrameCursor(set_frame_cursor::SetFrameCursor { stream_id: text(args, "streamId").or_else(|| field(args, "frameIndex").and_then(|_| text(args, "value"))), frame_index: u32_or("frameIndex", u32_or("value", 0)) }),
+            "setFrameCursor" => RemodelingCommand::SetFrameCursor(set_frame_cursor::SetFrameCursor { frame_ordinal: flag(args, "frameOrdinal").filter(|value| *value).map(|_| u32_or("value", 0)), stream_id: text(args, "streamId").or_else(|| field(args, "frameIndex").and_then(|_| text(args, "value"))), frame_index: u32_or("frameIndex", u32_or("value", 0)) }),
             "playFrames" => RemodelingCommand::PlayFrames(play_frames::PlayFrames { window_id: text(args, "windowId"), playback: field(args, "playback").map(|_| u32_or("playback", 0)) }),
             "setDisplayMode" => RemodelingCommand::SetDisplayMode(set_display_mode::SetDisplayMode { display: text_or("display", &text_or("value", "textured")) }),
             "worldPick" => RemodelingCommand::PickCamera(pick_camera::PickCamera { id: text(args, "id") }),
@@ -228,6 +233,7 @@ pub(super) mod args_bridge {
             }
             "alignScale" => RemodelingCommand::AlignScale(align_scale::AlignScale { distance: text_or("distance", &text_or("value", "")) }),
             "alignUnit" => RemodelingCommand::AlignUnit(align_unit::AlignUnit { unit: text_or("unit", &text_or("value", "m")) }),
+            "setExportOption" => RemodelingCommand::SetExportOption(set_export_option::SetExportOption { option: text_or("option", "unit"), value: text_or("value", "auto") }),
             "alignGround" => RemodelingCommand::AlignGround(align_ground::AlignGround {}),
             "resetPlacement" => RemodelingCommand::ResetPlacement(reset_placement::ResetPlacement {}),
             "setPlacement" => RemodelingCommand::SetPlacement(set_placement::SetPlacement { field: text_or("field", ""), value: text_or("value", "") }),

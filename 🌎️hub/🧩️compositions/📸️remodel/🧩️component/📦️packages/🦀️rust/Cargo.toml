@@ -25,6 +25,13 @@ compositionConfigPath = "✏️s/🧑‍💻dev/🧩️catalog/🧊️wgpu/🟦�
 app = "s.remodel.remodeling@1/*#editor"
 ports = { react = 6063, wgpu = 6163 }
 
+[[package.metadata.semio.playground]]
+variant = "remodel-hub"
+hosted_by = "space"
+devContribution = "✏️s/🧑‍💻dev/🎭️variants/🤝️hosted/🧬️schema/🔣️.json"
+compositionConfigPath = "✏️s/🧑‍💻dev/🧩️catalog/🧊️wgpu/🟦️.ts"
+ports = { react = 6065, wgpu = 6165 }
+
 [package.metadata.semio.sources]
 artifacts = ["../../../../../../✏️s/🔌️plugins/📸️remodel/🗿️artifacts"]
 

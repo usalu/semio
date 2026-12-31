@@ -71,6 +71,7 @@
       "executor": "repo:script",
       "cache": true,
       "dependsOn": [
+        "@semio-tech/framework-async-rs:typegen",
         "semio-framework-os-flow-browser-package:wasm"
       ],
       "inputs": [

@@ -1,0 +1,13 @@
+import {runInNewContext} from "node:vm";
+import {webcrypto} from "node:crypto";
+const source=await Bun.file(new URL("🗑️generated/r330-final-auth/offline.js",import.meta.url)).text();
+const handlers={};
+const stream=new ReadableStream({start(c){c.enqueue(new TextEncoder().encode("<!doctype html>"))}});
+const context={URL,Response,Request,AbortController,AbortSignal,setTimeout,clearTimeout,Symbol,Uint8Array,crypto:webcrypto,fetch:async()=>new Response(stream,{headers:{"content-type":"text/html"}}),caches:{open:async()=>({match:async()=>undefined}),keys:async()=>[]},registration:{scope:"https://example.test/",update:async()=>{}},clients:{claim:async()=>{}},addEventListener:(name,fn)=>{handlers[name]=fn}};
+context.globalThis=context;
+runInNewContext(source,context);
+let result;
+handlers.fetch({request:{method:"GET",url:"https://example.test/",mode:"navigate",headers:new Headers(),signal:new AbortController().signal},respondWith(p){result=p},waitUntil(){}});
+const verdict=await Promise.race([result.then(()=>"settled",()=>"rejected"),new Promise(r=>setTimeout(()=>r("pending"),3200))]);
+console.log("incomplete cache + stalled HTML after 3.2 seconds:",verdict);
+if(verdict!=="pending")process.exitCode=1;

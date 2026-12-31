@@ -1,0 +1,598 @@
+{
+  "cases": [
+    {
+      "name": "one atomic part accepted",
+      "frames": [
+        {
+          "document": "d",
+          "client": "tab-a",
+          "session": "s1",
+          "request": "a",
+          "group": "g",
+          "owner": "current"
+        },
+        {
+          "document": "d",
+          "client": "tab-a",
+          "session": "s1",
+          "request": "b",
+          "group": "g",
+          "owner": "current"
+        },
+        {
+          "document": "d",
+          "client": "tab-a",
+          "session": "s1",
+          "request": "old",
+          "group": "g",
+          "owner": "predecessor"
+        }
+      ],
+      "events": [
+        {
+          "document": "d",
+          "client": "tab-a",
+          "session": "s1",
+          "request": "a",
+          "group": "g",
+          "outcome": "accepted"
+        }
+      ],
+      "remaining": [
+        "a",
+        "b",
+        "old"
+      ]
+    },
+    {
+      "name": "all accepted",
+      "frames": [
+        {
+          "document": "d",
+          "client": "tab-a",
+          "session": "s1",
+          "request": "a",
+          "group": "g",
+          "owner": "current"
+        },
+        {
+          "document": "d",
+          "client": "tab-a",
+          "session": "s1",
+          "request": "b",
+          "group": "g",
+          "owner": "current"
+        },
+        {
+          "document": "d",
+          "client": "tab-a",
+          "session": "s1",
+          "request": "old",
+          "group": "g",
+          "owner": "predecessor"
+        }
+      ],
+      "events": [
+        {
+          "document": "d",
+          "client": "tab-a",
+          "session": "s1",
+          "request": "a",
+          "group": "g",
+          "outcome": "accepted"
+        },
+        {
+          "document": "d",
+          "client": "tab-a",
+          "session": "s1",
+          "request": "b",
+          "group": "g",
+          "outcome": "accepted"
+        }
+      ],
+      "remaining": [
+        "old"
+      ]
+    },
+    {
+      "name": "all terminally refused",
+      "frames": [
+        {
+          "document": "d",
+          "client": "tab-a",
+          "session": "s1",
+          "request": "a",
+          "group": "g",
+          "owner": "current"
+        },
+        {
+          "document": "d",
+          "client": "tab-a",
+          "session": "s1",
+          "request": "b",
+          "group": "g",
+          "owner": "current"
+        },
+        {
+          "document": "d",
+          "client": "tab-a",
+          "session": "s1",
+          "request": "old",
+          "group": "g",
+          "owner": "predecessor"
+        }
+      ],
+      "events": [
+        {
+          "document": "d",
+          "client": "tab-a",
+          "session": "s1",
+          "request": "b",
+          "group": "g",
+          "outcome": "terminal"
+        },
+        {
+          "document": "d",
+          "client": "tab-a",
+          "session": "s1",
+          "request": "a",
+          "group": "g",
+          "outcome": "terminal"
+        }
+      ],
+      "remaining": [
+        "old"
+      ]
+    },
+    {
+      "name": "retry remains pending",
+      "frames": [
+        {
+          "document": "d",
+          "client": "tab-a",
+          "session": "s1",
+          "request": "a",
+          "group": "g",
+          "owner": "current"
+        },
+        {
+          "document": "d",
+          "client": "tab-a",
+          "session": "s1",
+          "request": "b",
+          "group": "g",
+          "owner": "current"
+        },
+        {
+          "document": "d",
+          "client": "tab-a",
+          "session": "s1",
+          "request": "old",
+          "group": "g",
+          "owner": "predecessor"
+        }
+      ],
+      "events": [
+        {
+          "document": "d",
+          "client": "tab-a",
+          "session": "s1",
+          "request": "a",
+          "group": "g",
+          "outcome": "retry"
+        },
+        {
+          "document": "d",
+          "client": "tab-a",
+          "session": "s1",
+          "request": "b",
+          "group": "g",
+          "outcome": "terminal"
+        }
+      ],
+      "remaining": [
+        "a",
+        "b",
+        "old"
+      ]
+    },
+    {
+      "name": "conflicting terminal outcomes",
+      "frames": [
+        {
+          "document": "d",
+          "client": "tab-a",
+          "session": "s1",
+          "request": "a",
+          "group": "g",
+          "owner": "current"
+        },
+        {
+          "document": "d",
+          "client": "tab-a",
+          "session": "s1",
+          "request": "b",
+          "group": "g",
+          "owner": "current"
+        },
+        {
+          "document": "d",
+          "client": "tab-a",
+          "session": "s1",
+          "request": "old",
+          "group": "g",
+          "owner": "predecessor"
+        }
+      ],
+      "events": [
+        {
+          "document": "d",
+          "client": "tab-a",
+          "session": "s1",
+          "request": "a",
+          "group": "g",
+          "outcome": "accepted"
+        },
+        {
+          "document": "d",
+          "client": "tab-a",
+          "session": "s1",
+          "request": "b",
+          "group": "g",
+          "outcome": "terminal"
+        }
+      ],
+      "remaining": [
+        "a",
+        "b",
+        "old"
+      ]
+    },
+    {
+      "name": "wrong client or session",
+      "frames": [
+        {
+          "document": "d",
+          "client": "tab-a",
+          "session": "s1",
+          "request": "a",
+          "group": "g",
+          "owner": "current"
+        },
+        {
+          "document": "d",
+          "client": "tab-a",
+          "session": "s1",
+          "request": "b",
+          "group": "g",
+          "owner": "current"
+        },
+        {
+          "document": "d",
+          "client": "tab-a",
+          "session": "s1",
+          "request": "old",
+          "group": "g",
+          "owner": "predecessor"
+        }
+      ],
+      "events": [
+        {
+          "document": "d",
+          "client": "tab-b",
+          "session": "s1",
+          "request": "a",
+          "group": "g",
+          "outcome": "terminal"
+        },
+        {
+          "document": "d",
+          "client": "tab-a",
+          "session": "s0",
+          "request": "b",
+          "group": "g",
+          "outcome": "terminal"
+        }
+      ],
+      "remaining": [
+        "a",
+        "b",
+        "old"
+      ]
+    },
+    {
+      "name": "wrong document or group",
+      "frames": [
+        {
+          "document": "d",
+          "client": "tab-a",
+          "session": "s1",
+          "request": "a",
+          "group": "g",
+          "owner": "current"
+        },
+        {
+          "document": "d",
+          "client": "tab-a",
+          "session": "s1",
+          "request": "b",
+          "group": "g",
+          "owner": "current"
+        },
+        {
+          "document": "d",
+          "client": "tab-a",
+          "session": "s1",
+          "request": "old",
+          "group": "g",
+          "owner": "predecessor"
+        }
+      ],
+      "events": [
+        {
+          "document": "other",
+          "client": "tab-a",
+          "session": "s1",
+          "request": "a",
+          "group": "g",
+          "outcome": "terminal"
+        },
+        {
+          "document": "d",
+          "client": "tab-a",
+          "session": "s1",
+          "request": "b",
+          "group": "other",
+          "outcome": "terminal"
+        }
+      ],
+      "remaining": [
+        "a",
+        "b",
+        "old"
+      ]
+    },
+    {
+      "name": "unknown and duplicate outcomes",
+      "frames": [
+        {
+          "document": "d",
+          "client": "tab-a",
+          "session": "s1",
+          "request": "a",
+          "group": "g",
+          "owner": "current"
+        },
+        {
+          "document": "d",
+          "client": "tab-a",
+          "session": "s1",
+          "request": "b",
+          "group": "g",
+          "owner": "current"
+        },
+        {
+          "document": "d",
+          "client": "tab-a",
+          "session": "s1",
+          "request": "old",
+          "group": "g",
+          "owner": "predecessor"
+        }
+      ],
+      "events": [
+        {
+          "document": "d",
+          "client": "tab-a",
+          "session": "s1",
+          "request": "unknown",
+          "group": "g",
+          "outcome": "terminal"
+        },
+        {
+          "document": "d",
+          "client": "tab-a",
+          "session": "s1",
+          "request": "a",
+          "group": "g",
+          "outcome": "terminal"
+        },
+        {
+          "document": "d",
+          "client": "tab-a",
+          "session": "s1",
+          "request": "a",
+          "group": "g",
+          "outcome": "accepted"
+        },
+        {
+          "document": "d",
+          "client": "tab-a",
+          "session": "s1",
+          "request": "b",
+          "group": "g",
+          "outcome": "terminal"
+        }
+      ],
+      "remaining": [
+        "old"
+      ]
+    },
+    {
+      "name": "predecessor cannot be retired",
+      "frames": [
+        {
+          "document": "d",
+          "client": "tab-a",
+          "session": "s1",
+          "request": "a",
+          "group": "g",
+          "owner": "current"
+        },
+        {
+          "document": "d",
+          "client": "tab-a",
+          "session": "s1",
+          "request": "b",
+          "group": "g",
+          "owner": "current"
+        },
+        {
+          "document": "d",
+          "client": "tab-a",
+          "session": "s1",
+          "request": "old",
+          "group": "g",
+          "owner": "predecessor"
+        }
+      ],
+      "events": [
+        {
+          "document": "d",
+          "client": "tab-a",
+          "session": "s1",
+          "request": "old",
+          "group": "g",
+          "outcome": "terminal"
+        },
+        {
+          "document": "d",
+          "client": "tab-a",
+          "session": "s1",
+          "request": "a",
+          "group": "g",
+          "outcome": "terminal"
+        },
+        {
+          "document": "d",
+          "client": "tab-a",
+          "session": "s1",
+          "request": "b",
+          "group": "g",
+          "outcome": "terminal"
+        }
+      ],
+      "remaining": [
+        "old"
+      ]
+    },
+    {
+      "name": "same request under different client",
+      "frames": [
+        {
+          "document": "d",
+          "client": "tab-a",
+          "session": "s1",
+          "request": "a",
+          "group": "g",
+          "owner": "current"
+        },
+        {
+          "document": "d",
+          "client": "tab-a",
+          "session": "s1",
+          "request": "b",
+          "group": "g",
+          "owner": "current"
+        },
+        {
+          "document": "d",
+          "client": "tab-b",
+          "session": "s1",
+          "request": "a",
+          "group": "g",
+          "owner": "current"
+        },
+        {
+          "document": "d",
+          "client": "tab-a",
+          "session": "s1",
+          "request": "old",
+          "group": "g",
+          "owner": "predecessor"
+        }
+      ],
+      "events": [
+        {
+          "document": "d",
+          "client": "tab-a",
+          "session": "s1",
+          "request": "a",
+          "group": "g",
+          "outcome": "terminal"
+        },
+        {
+          "document": "d",
+          "client": "tab-a",
+          "session": "s1",
+          "request": "b",
+          "group": "g",
+          "outcome": "terminal"
+        }
+      ],
+      "remaining": [
+        "a",
+        "old"
+      ]
+    },
+    {
+      "name": "separate independent group",
+      "frames": [
+        {
+          "document": "d",
+          "client": "tab-a",
+          "session": "s1",
+          "request": "a",
+          "group": "g",
+          "owner": "current"
+        },
+        {
+          "document": "d",
+          "client": "tab-a",
+          "session": "s1",
+          "request": "b",
+          "group": "g",
+          "owner": "current"
+        },
+        {
+          "document": "d",
+          "client": "tab-a",
+          "session": "s1",
+          "request": "c",
+          "group": "h",
+          "owner": "current"
+        },
+        {
+          "document": "d",
+          "client": "tab-a",
+          "session": "s1",
+          "request": "old",
+          "group": "g",
+          "owner": "predecessor"
+        }
+      ],
+      "events": [
+        {
+          "document": "d",
+          "client": "tab-a",
+          "session": "s1",
+          "request": "a",
+          "group": "g",
+          "outcome": "terminal"
+        },
+        {
+          "document": "d",
+          "client": "tab-a",
+          "session": "s1",
+          "request": "b",
+          "group": "g",
+          "outcome": "terminal"
+        }
+      ],
+      "remaining": [
+        "c",
+        "old"
+      ]
+    }
+  ]
+}

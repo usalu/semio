@@ -1,0 +1,16 @@
+g1-m02: waiting 0 (held None MB), listed small 0 longest 0 s, large 0 longest 0 s; grants 8, small ones 2584 MB
+g1-m03: waiting 8 (held 1162 MB), listed small 7 longest 4929 s, large 1 longest 8437 s; grants 13, small ones 2646 MB
+g1-m06: waiting 1 (held 618 MB), listed small 0 longest 0 s, large 1 longest 298 s; grants 7, small ones 3123 MB
+g1-m07: waiting 0 (held None MB), listed small 0 longest 0 s, large 0 longest 0 s; grants 5, small ones 3526 MB
+g1-m10: waiting 9 (held 1526 MB), listed small 0 longest 0 s, large 9 longest 18193 s; grants 9, small ones 2871 MB
+g1-m11: waiting 4 (held 645 MB), listed small 4 longest 32 s, large 0 longest 0 s; grants 10, small ones 2695 MB
+g1-m14: waiting 0 (held None MB), listed small 0 longest 0 s, large 0 longest 0 s; grants 2, small ones 1954 MB
+g1-m15: waiting 11 (held 1455 MB), listed small 7 longest 16463 s, large 4 longest 16378 s; grants 9, small ones 2823 MB
+g1-m16: waiting 2 (held 91 MB), listed small 1 longest 2325 s, large 1 longest 2326 s; grants 10, small ones 2906 MB
+g1-m17: waiting 0 (held None MB), listed small 0 longest 0 s, large 0 longest 0 s; grants 8, small ones 5219 MB
+g1-m18: waiting 10 (held 1506 MB), listed small 7 longest 3858 s, large 3 longest 4922 s; grants 10, small ones 2144 MB
+g1-m20: waiting 0 (held None MB), listed small 0 longest 0 s, large 0 longest 0 s; grants 5, small ones 3408 MB
+g1-m21: waiting 0 (held None MB), listed small 0 longest 0 s, large 0 longest 0 s; grants 9, small ones 2635 MB
+g1-m22: waiting 3 (held 338 MB), listed small 2 longest 3495 s, large 1 longest 8260 s; grants 9, small ones 2744 MB
+small 28 median 3273 s, longest 16463 s
+large 20 median 9258 s, longest 18193 s

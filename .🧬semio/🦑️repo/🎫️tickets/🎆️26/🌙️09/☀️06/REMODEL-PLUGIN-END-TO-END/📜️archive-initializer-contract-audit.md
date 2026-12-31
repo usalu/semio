@@ -1,0 +1,5 @@
+# Archive initializer contract
+
+The optimized release 394 source cut failed at the generic archive ingress call because its ArtifactApp trait did not declare the archive initializer. The live trait declares it at `📜️declaration/🧩️app/🎛️artifact-app-trait/🦀️.rs`, constructing the awaiting-envelope replay initializer using the app schema, operation, generation and retained actor. The ingress quotes the corresponding awaiting-envelope birth demand and passes its retained identity. Editor and Viewer expose no separate genesis initializer overrides and inherit the ArtifactApp default.
+
+The ticket's `🧫️archive-initializer-contract.json` and `🧪️archive-initializer-contract.test.ts` check the declaration, ingress and replay source boundary, including rejection of removed contract fragments. The focused Bun test passed with 14 expectations through the repo tool ingress. This is a source-level drift check, not a Rust type check or release build; the next pinned source and native compilation must include and validate the live trait.

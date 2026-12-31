@@ -1,0 +1,23 @@
+diff --git a/🧰️framework/🔨️modules/📐️geometry/🔺️triangulation/🧪️tests/🔬️unit/🦀️.rs b/🧰️framework/🔨️modules/📐️geometry/🔺️triangulation/🧪️tests/🔬️unit/🦀️.rs
+--- a/🧰️framework/🔨️modules/📐️geometry/🔺️triangulation/🧪️tests/🔬️unit/🦀️.rs
++++ b/🧰️framework/🔨️modules/📐️geometry/🔺️triangulation/🧪️tests/🔬️unit/🦀️.rs
+@@ -170,4 +170,19 @@
+     let outer = ring(&fixtures()[7]["outer"]);
+     let holes: Vec<Vec<Point>> = fixtures()[7]["holes"].as_array().unwrap().iter().map(ring).collect();
+     assert_eq!(triangulate(&outer, &holes), triangulate(&outer, &holes));
+ }
++
++#[test]
++fn authored_threshold_notch_preserves_wall_area_and_door_sightline() {
++    let outer = vec![Point::new(0.0, 0.0), Point::new(1.0, 0.0), Point::new(1.0, 2.0), Point::new(2.0, 2.0), Point::new(2.0, 0.0), Point::new(6.0, 0.0), Point::new(6.0, 2.7), Point::new(0.0, 2.7)];
++    check("authored threshold notch", &outer, &[], 14.2, None);
++    let result = triangulate(&outer, &[]);
++    let probe = Point::new(1.5, 1.0);
++    for tri in &result.triangles {
++        let [a, b, c] = tri.map(|i| result.vertices[i as usize]);
++        assert!(!(cross2(a, b, probe) >= 0.0 && cross2(b, c, probe) >= 0.0 && cross2(c, a, probe) >= 0.0), "triangle covers the doorway");
++    }
++    let boundary = boundary_edges(&result);
++    assert_eq!(boundary.len(), outer.len());
++    assert_eq!(boundary.iter().flat_map(|(a, b)| [*a, *b]).collect::<std::collections::BTreeSet<_>>().len(), outer.len());
++}

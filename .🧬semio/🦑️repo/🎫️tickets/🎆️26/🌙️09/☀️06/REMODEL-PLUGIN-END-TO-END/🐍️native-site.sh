@@ -26,7 +26,7 @@ case "$stages" in *module*)
         set -- --component "$component" --transpiler "$transpiler" \
             --toolchain "$("$HOME/.rustup/toolchains/nightly-2026-07-20-aarch64-apple-darwin/bin/rustc" -vV)"
     fi
-    BINARYEN_CORES="${BINARYEN_CORES:-4}" /usr/bin/time -l \
+    BINARYEN_CORES="${BINARYEN_CORES:-2}" /usr/bin/time -l \
         repo tools exec --light bun -- "$ticket/📜️native-module.ts" --source "$source" --out "$modules" --shared "$shared" --optimizer "$optimizer" "$@"
 ;; esac
 

@@ -139,6 +139,42 @@ fn every_picture_keeps_its_share_of_tracks() {
     assert!(tracks.len() <= TRACKS_PER_PICTURE * pictures, "{}", tracks.len());
 }
 
+/// 🔀️ Photos in no particular order: the pictures most alike supply the partners, so the pairs that truly share a view
+/// connect the whole capture, though its order says nothing about who those are.
+#[test]
+fn a_shuffled_ring_gets_a_connected_pair_graph() {
+    let law: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🔀️shuffled-ring.json")).expect("fixture");
+    let number = |key: &str| law[key].as_u64().expect("number") as usize;
+    let (stride, reach, partners) = (number("stride"), number("sharedViewLandmarks"), number("minimumPartners"));
+    for pictures in law["pictures"].as_array().expect("pictures").iter().map(|value| value.as_u64().expect("count") as usize) {
+        let ordered = ring_capture(pictures, 1);
+        let place = |picture: usize| picture * stride % pictures;
+        let mut engine = ReconstructionEngine::new(&EngineParams::default());
+        engine.descriptors_per_frame = (0..pictures).map(|picture| ordered[place(picture)].clone()).collect();
+        while !engine.step_build_match_pairs() {}
+        let mut group: Vec<usize> = (0..pictures).collect();
+        let mut held = vec![0; pictures];
+        for &(first, second) in &engine.match_pairs {
+            let apart = place(first).abs_diff(place(second));
+            if apart.min(pictures - apart) * 1_200 > reach * pictures {
+                continue;
+            }
+            held[first] += 1;
+            held[second] += 1;
+            let (mut one, mut other) = (first, second);
+            while group[one] != one {
+                one = group[one];
+            }
+            while group[other] != other {
+                other = group[other];
+            }
+            group[one] = other;
+        }
+        assert_eq!((0..pictures).filter(|&picture| group[picture] == picture).count(), 1, "{pictures} pictures fall apart");
+        assert!(held.iter().all(|&count| count >= partners), "{pictures} pictures: {held:?}");
+    }
+}
+
 /// 🥀️ A pair at chance level is given up early, a pair that may still be kept is not.
 #[test]
 fn a_pair_at_chance_level_is_given_up_after_a_few_hypotheses() {

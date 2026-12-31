@@ -7,6 +7,7 @@
 import {mkdir,readFile,rename,rm,writeFile} from "node:fs/promises";
 import {join} from "node:path";
 import {storeGateV1,type StoreGateV1} from "../../../../../../../../../🔨️modules/📁️filesystem/🔌️store-gate/🟦️.ts";
+import loadSchema from "../../../🌡️load/🧬️schema/🔣️.json" with {type:"json"};
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 
 export const READY_SERVING_POLICY_V1=schema.definitions.ServingPolicy.const;
@@ -37,11 +38,11 @@ export function readyServingOfV1(record:unknown,origin:string,nowMs:number):Read
  return Object.freeze({serves:verdict.serves,reason:verdict.reason as ReadyServingReasonV1,detail:verdict.detail,en:verdict.en,de:verdict.de});
 }
 
-/** 🔭️ Whether one of `origins` published, freshly, that it serves a proven implementation; `false` when the store does not answer. Never throws. */
+/** 🔭️ Whether one of `origins` published, freshly, that it serves a proven implementation; `false` when the store does not answer. A coordinator does not count: it publishes what its own tools are and takes no work of others. Never throws. */
 export async function readyServingSealedV1(input:Readonly<{store:string|undefined;origins:readonly string[];nowMs:number;gate?:StoreGateV1}>):Promise<boolean>{
  const store=input.store;
  if(store===undefined||store===""||(await(input.gate??storeGateV1).settle(store))!=="ok")return false;
- const records=await Promise.all(input.origins.map(async origin=>{try{return readyServingOfV1(JSON.parse(await readFile(join(store,"v1","origins",origin,policy.name),"utf8")),origin,input.nowMs);}catch{return null;}}));
+ const records=await Promise.all(input.origins.filter(origin=>!origin.endsWith(loadSchema.definitions.Policy.const.coordinatorOriginSuffix)).map(async origin=>{try{return readyServingOfV1(JSON.parse(await readFile(join(store,"v1","origins",origin,policy.name),"utf8")),origin,input.nowMs);}catch{return null;}}));
  return records.some(verdict=>verdict?.serves===true&&verdict.reason==="sealed");
 }
 

@@ -393,6 +393,10 @@ test("separate BRep drawing topology is used while the original Pack remains att
       doc.bufferViews[SEMIO_brep_topology.bufferView].byteOffset = originalView.byteOffset + 4;
     });
     await expect(draw(overlapping)).rejects.toThrow("disjoint buffer views");
+    const compressedSource = reviseGlbDocument(attached, (doc) => {
+      doc.bufferViews[SEMIO_brep.bufferView].extensions = { EXT_meshopt_compression: { buffer: 0 } };
+    });
+    await expect(draw(compressedSource)).rejects.toThrow("unstrided byte credits");
   } finally {
     if (previous) Object.defineProperty(globalThis, "document", previous);
     else Reflect.deleteProperty(globalThis, "document");
@@ -507,6 +511,126 @@ test("a complete spherical B-rep admits pole singularities and projects its exac
     const path = parse((await iconRenderPort.render(request)).svgMarkup!).querySelector("#section-fills path")?.getAttribute("d");
     expect(path).toBeTruthy();
     expect(Math.abs(area(path!) - Math.abs(ShapeUtils.area(oracle)))).toBeLessThan(maxAreaError);
+  } finally {
+    if (previous) Object.defineProperty(globalThis, "document", previous);
+    else Reflect.deleteProperty(globalThis, "document");
+  }
+});
+
+test("the registered placed bore produces a circular section through cached render clones", async () => {
+  const box = new BoxGeometry(1, 1, 1).translate(0.5, 0.5, 0.5);
+  const band = decodePayload(new TextEncoder().encode(JSON.stringify(exactCylinder))).cylinder!;
+  const { x, y, z, origin } = band.frame;
+  const axis = new Vector3(...z);
+  const local = new Matrix4().makeBasis(new Vector3(...x), axis, new Vector3(...y).negate())
+    .setPosition(new Vector3(...origin).addScaledVector(axis, (band.lower + band.upper) / 2));
+  const bore = new CylinderGeometry(band.radius, band.radius, band.upper - band.lower, 16).applyMatrix4(local);
+  const asset = (geometry: BufferGeometry, payload: object) => {
+    const bytes = glb(Array.from(geometry.getAttribute("position").array), [Array.from(geometry.index!.array)], payload);
+    return "data:model/gltf-binary;base64," + bytes.toString("base64");
+  };
+  const zoom = 200, radius = 0.25;
+  const request: IconRenderRequest = {
+    sources: [
+      { id: "stock", assetUrl: asset(box, exactSolid) },
+      { id: "bore", assetUrl: asset(bore, exactCylinder), role: "cutter",
+        transform: { position: [0.5, 0.5, 0.5], rotation: [0, 0, 0, 1], scale: [radius, 1, radius] } },
+    ],
+    width: 240, height: 240, format: "svg",
+    camera: { projection: "orthographic", position: [0.5, 12, 0.5], target: [0.5, -0.5, 0.5], up: [0, 0, 1], zoom },
+    drawing: { background: false, fill: false, visibleLines: false },
+    section: { origin: [0, -0.5, 0], normal: [0, 1, 0], hatch: "solid" },
+  };
+  box.dispose();
+  bore.dispose();
+  const previous = Object.getOwnPropertyDescriptor(globalThis, "document");
+  Object.defineProperty(globalThis, "document", { configurable: true, value: new JSDOM("", { url: "http://localhost/" }).window.document });
+  try {
+    let first: string | undefined;
+    for (let render = 0; render < 2; render++) {
+      const styled = render === 0 ? request : { ...request, material: { color: "#2050c0" } };
+      const result = await iconRenderPort.render(styled);
+      const path = parse(result.svgMarkup!).querySelector("#section-fills path")?.getAttribute("d");
+      expect(path).toBeTruthy();
+      if (first === undefined) first = path!;
+      else expect(path).toBe(first);
+      const boundaries = loops(path!);
+      expect(boundaries).toHaveLength(2);
+      expect(boundaries.some(points => points.every(([px, py]) => Math.abs(Math.hypot(px, py) - radius * zoom) < 0.08))).toBe(true);
+      near(area(path!), (1 - Math.PI * radius ** 2) * zoom ** 2, "box section less the bore");
+    }
+  } finally {
+    if (previous) Object.defineProperty(globalThis, "document", previous);
+    else Reflect.deleteProperty(globalThis, "document");
+  }
+});
+
+test("the registered cut preview draws two off-center spherical cavity holes", async () => {
+  const mesh = new SphereGeometry(1, 16, 12);
+  const bytes = glb(Array.from(mesh.getAttribute("position").array), [Array.from(mesh.index!.array)], exactSphere);
+  mesh.dispose();
+  const assetUrl = "data:model/gltf-binary;base64," + bytes.toString("base64");
+  const zoom = 100;
+  const request: IconRenderRequest = {
+    sources: [
+      { id: "stock", assetUrl },
+      { id: "left", assetUrl, role: "cutter", transform: { position: [-0.39, 0, 0.1], rotation: [0, 0, 0, 1], scale: [0.22, 0.22, 0.22] } },
+      { id: "right", assetUrl, role: "cutter", transform: { position: [0.38, 0.1, -0.16], rotation: [0, 0, 0, 1], scale: [0.27, 0.27, 0.27] } },
+    ],
+    width: 240, height: 240, format: "svg",
+    camera: { projection: "orthographic", position: [0, 12, 0], target: [0, 0, 0], up: [0, 0, 1], zoom },
+    drawing: { background: false, fill: false, visibleLines: false },
+    section: { origin: [0, 0, 0], normal: [0, 1, 0], hatch: "solid" },
+  };
+  const previous = Object.getOwnPropertyDescriptor(globalThis, "document");
+  Object.defineProperty(globalThis, "document", { configurable: true, value: new JSDOM("", { url: "http://localhost/" }).window.document });
+  try {
+    const result = await iconRenderPort.render(request);
+    const path = parse(result.svgMarkup!).querySelector("#section-fills path")?.getAttribute("d");
+    expect(path).toBeTruthy();
+    const boundaries = loops(path!);
+    expect(boundaries).toHaveLength(3);
+    const circles = [[0, 0, zoom], [39, -10, 22], [-38, 16, zoom * Math.sqrt(0.27 ** 2 - 0.1 ** 2)]];
+    for (const [x, y, radius] of circles) {
+      expect(boundaries.some(points => points.every(([px, py]) => Math.abs(Math.hypot(px - x!, py - y!) - radius!) < 0.08))).toBe(true);
+    }
+    const oracle = Math.PI * zoom ** 2 * (1 - 0.22 ** 2 - (0.27 ** 2 - 0.1 ** 2));
+    expect(Math.abs(area(path!) - oracle)).toBeLessThan(38);
+  } finally {
+    if (previous) Object.defineProperty(globalThis, "document", previous);
+    else Reflect.deleteProperty(globalThis, "document");
+  }
+});
+
+test("the registered cut preview combines a spherical recess and a separate cavity", async () => {
+  const mesh = new SphereGeometry(1, 16, 12);
+  const bytes = glb(Array.from(mesh.getAttribute("position").array), [Array.from(mesh.index!.array)], exactSphere);
+  mesh.dispose();
+  const assetUrl = "data:model/gltf-binary;base64," + bytes.toString("base64");
+  const distance = 0.84, cutter = 0.5, cavity = 0.21, zoom = 100;
+  const request: IconRenderRequest = {
+    sources: [
+      { id: "stock", assetUrl },
+      { id: "open", assetUrl, role: "cutter", transform: { position: [distance, 0, 0], rotation: [0, 0, 0, 1], scale: [cutter, cutter, cutter] } },
+      { id: "closed", assetUrl, role: "cutter", transform: { position: [-0.38, 0, 0.12], rotation: [0, 0, 0, 1], scale: [cavity, cavity, cavity] } },
+    ],
+    width: 240, height: 240, format: "svg",
+    camera: { projection: "orthographic", position: [0, 12, 0], target: [0, 0, 0], up: [0, 0, 1], zoom },
+    drawing: { background: false, fill: false, visibleLines: false },
+    section: { origin: [0, 0, 0], normal: [0, 1, 0], hatch: "solid" },
+  };
+  const previous = Object.getOwnPropertyDescriptor(globalThis, "document");
+  Object.defineProperty(globalThis, "document", { configurable: true, value: new JSDOM("", { url: "http://localhost/" }).window.document });
+  try {
+    const result = await iconRenderPort.render(request);
+    const path = parse(result.svgMarkup!).querySelector("#section-fills path")?.getAttribute("d");
+    expect(path).toBeTruthy();
+    expect(loops(path!)).toHaveLength(2);
+    const radical = (distance ** 2 + 1 - cutter ** 2) / (2 * distance);
+    const height = Math.sqrt(1 - radical ** 2);
+    const overlap = Math.acos(radical) + cutter ** 2 * Math.acos((distance - radical) / cutter) - distance * height;
+    const expected = (Math.PI - overlap - Math.PI * cavity ** 2) * zoom ** 2;
+    expect(Math.abs(area(path!) - expected)).toBeLessThan(80);
   } finally {
     if (previous) Object.defineProperty(globalThis, "document", previous);
     else Reflect.deleteProperty(globalThis, "document");

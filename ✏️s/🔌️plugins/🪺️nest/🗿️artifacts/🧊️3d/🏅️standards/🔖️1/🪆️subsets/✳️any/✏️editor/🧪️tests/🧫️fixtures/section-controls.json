@@ -1,0 +1,14 @@
+{
+  "cases": [
+    {
+      "axis": "none",
+      "fraction": 0.5,
+      "state": "Off"
+    },
+    {
+      "axis": "x",
+      "fraction": 0.35,
+      "state": "X \u00b7 35%"
+    }
+  ]
+}

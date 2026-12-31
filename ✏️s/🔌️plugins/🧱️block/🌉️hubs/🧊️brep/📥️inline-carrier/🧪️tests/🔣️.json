@@ -1,0 +1,14 @@
+{
+  "batchBytes": 64,
+  "valid": [
+    { "scalar": "a", "count": 130, "turnBytes": [64, 64, 2] },
+    { "scalar": "😀", "count": 17, "turnBytes": [64, 4] },
+    { "scalar": "é", "count": 33, "turnBytes": [64, 2] }
+  ],
+  "invalid": [
+    { "bytes": [255] },
+    { "bytes": [240, 159, 152] },
+    { "bytes": [192, 128] },
+    { "bytes": [32, 9] }
+  ]
+}

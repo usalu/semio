@@ -1,0 +1,5 @@
+window,focused,roster,id,kind
+frames,viewer,frames:remodeling-frames;viewer:remodeling-view-model,frames,remodeling-frames
+,viewer,frames:remodeling-frames;viewer:remodeling-view-model,viewer,remodeling-view-model
+gone,viewer,viewer:remodeling-view-model,,
+,,,,

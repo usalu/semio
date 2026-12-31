@@ -1,0 +1,9 @@
+{
+  "scenario": "import",
+  "checks": [
+    "native Energy JSON accepted by the file dialog",
+    "native Energy JSON opens",
+    "UTF-8 BOM native Energy JSON accepted by the file dialog",
+    "UTF-8 BOM native Energy JSON opens"
+  ]
+}

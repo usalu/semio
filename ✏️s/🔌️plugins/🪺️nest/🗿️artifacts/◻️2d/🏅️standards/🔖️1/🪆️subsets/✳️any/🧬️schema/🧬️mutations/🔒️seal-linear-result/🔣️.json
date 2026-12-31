@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "owner": "✏️s/🔌️plugins/🪺️nest/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🔒️seal-linear-result",
+  "semanticKind": "seal-linear-result",
+  "displayName": "Seal Linear Result",
+  "emoji": "🔒",
+  "aggregateVariant": "SealLinearResult",
+  "payloadSchema": "🧬️schema/🔣️.json",
+  "textOpcode": "seal-linear-result",
+  "binaryTag": null,
+  "invertibility": "explicit-mutation",
+  "diffParticipation": "detect",
+  "outcomeClasses": [
+    "applied",
+    "no-op",
+    "rejected"
+  ],
+  "composition": "atomic",
+  "editable": false,
+  "requiredLanguageSurfaces": [
+    "rust",
+    "json-schema",
+    "text",
+    "binary"
+  ]
+}

@@ -1,0 +1,7 @@
+# Site publication destination receipt condition
+
+`promote --expected-destination-receipt <sha256|absent>` optionally binds the raw destination receipt. The publisher checks it after recovery while holding the existing exclusive publication lock, and checks again immediately before the prepared installation. Dry runs use the same lock and check without modifying the destination; omission preserves existing behavior. The schema and direct TypeScript API validate the condition as well.
+
+Managed focused run `20261230T172018554Z-87066-gl8inp` passed two tests and 19 assertions covering independent AJV schema, parser, matching and stale receipts, absent targets, dry-run and real installation in temporary test directories. One test file changed after its snapshot to add an environment fallback; production inputs did not change. A second run adds lock contention and invalid direct API checks. No Pages installation was attempted.
+
+Final focused run `20261230T172327514Z-48611-r1qnxa` passed 25 assertions with all 498 inputs unchanged, including lock contention and simulated interrupted transaction recovery. Dry-run refuses a pending journal; after recovery the condition compares the restored receipt, not the in-flight receipt. Scoped typecheck `20261230T172353988Z-54685-zp07zf` was cancelled while queued: its compiler requested 3192 MB, above the 1809 MB currently possible, so static type verification remains unconfirmed.

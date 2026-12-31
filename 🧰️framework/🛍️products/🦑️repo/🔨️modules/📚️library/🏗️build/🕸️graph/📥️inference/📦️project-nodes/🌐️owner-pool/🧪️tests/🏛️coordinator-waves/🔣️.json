@@ -1,0 +1,64 @@
+{
+ "version": 1,
+ "cases": [
+  {
+   "name": "a coordinator starts no child for a wave another machine published",
+   "host": "semio-g1-server.fritz.box",
+   "publishers": [
+    "semio-g1-m21.fritz.box"
+   ],
+   "served": [
+    false
+   ],
+   "reason": "coordinator"
+  },
+  {
+   "name": "a coordinator works on the wave it published itself",
+   "host": "semio-g1-server.fritz.box",
+   "publishers": [
+    "semio-g1-server.fritz.box"
+   ],
+   "served": [
+    true
+   ],
+   "reason": null
+  },
+  {
+   "name": "of two waves a coordinator takes only its own",
+   "host": "semio-g1-server.fritz.box",
+   "publishers": [
+    "semio-g1-m21.fritz.box",
+    "semio-g1-server.fritz.box"
+   ],
+   "served": [
+    false,
+    true
+   ],
+   "reason": null
+  },
+  {
+   "name": "a host whose name only begins like the coordinator's is another machine",
+   "host": "semio-g1-server.fritz.box",
+   "publishers": [
+    "semio-g1-server.fritz.box.lan"
+   ],
+   "served": [
+    false
+   ],
+   "reason": "coordinator"
+  },
+  {
+   "name": "any other machine takes every wave",
+   "host": null,
+   "publishers": [
+    "semio-g1-m21.fritz.box",
+    "semio-g1-server.fritz.box"
+   ],
+   "served": [
+    true,
+    true
+   ],
+   "reason": null
+  }
+ ]
+}

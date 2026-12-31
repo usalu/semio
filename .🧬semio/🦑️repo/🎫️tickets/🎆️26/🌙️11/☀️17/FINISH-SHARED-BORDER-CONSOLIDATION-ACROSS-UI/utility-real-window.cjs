@@ -1,0 +1,18 @@
+const path=require("node:path"),fs=require("node:fs"),assert=require("node:assert/strict");
+const ui="🧰️framework/🔨️modules/🖱️ui", theme=ui+"/🧵️styles/🎨️.css";
+(async()=>{
+ const compiler=await require("@tailwindcss/node").compile(fs.readFileSync(theme,"utf8"),{base:path.dirname(path.resolve(theme)),onDependency(){}});
+ const bundle=await require("esbuild").build({stdin:{resolveDir:process.cwd(),loader:"tsx",contents:`
+ import React from "react"; import {createRoot} from "react-dom/client";
+ import {Window} from "./${ui}/🧱️elements/🪟️Window/🟦️.tsx";
+ import {Pane} from "./${ui}/🧱️elements/📌️WindowPane/🟦️.tsx";
+ import {uiDataLabel} from "./${ui}/🧱️elements/🎗️UiLabel/🟦️.tsx";
+ function Utility(){const [count,setCount]=React.useState(4);window.setCount=setCount;return <div>{Array.from({length:count},(_,i)=><button key={i} style={{display:"block",height:24,width:"100%"}}>Utility {i}</button>)}</div>}
+ const utility=<Utility/>;
+ function App(){const [compact,setCompact]=React.useState(false);window.setCompact=setCompact;return <Window id="audit" fill utilityBar={utility} utilityBarFolded={false} actionPane={<div style={{height:220}}><button>Upper</button></div>} actionsFolded={compact} />}; createRoot(document.querySelector("main")).render(<App/>);
+ `},bundle:true,jsx:"automatic",write:false,define:{"process.env.NODE_ENV":'"production"'},logLevel:"silent"});
+ const browser=await require("playwright").chromium.launch({channel:"chromium",headless:true,args:["--disable-gpu"]});
+ try { const page=await browser.newPage({viewport:{width:1200,height:600}}); await page.setContent('<!doctype html><html lang="de"><body class="semio-scope"><main style="width:640px;height:300px;--chip-row-height:24px"></main></body></html>'); await page.addScriptTag({content:bundle.outputFiles[0].text}); await page.waitForSelector('[data-slot="utility-bar-body"]'); const classes=await page.evaluate(()=>[...document.querySelectorAll("[class]")].flatMap(e=>[...e.classList])); await page.addStyleTag({content:compiler.build([...new Set(classes)])});
+ for(const width of [1024,320]) {await page.locator("main").evaluate((e,w)=>e.style.width=w+"px",width); await page.evaluate(w=>window.setCompact(w<500),width); for(const count of [4,12,24,5,4]) {await page.evaluate(n=>window.setCount(n),count); await page.waitForTimeout(150); const info=await page.evaluate(()=>{const body=document.querySelector('[data-slot="window-body"]'),upper=body.querySelector('[data-anchor="top-left"]'),rail=body.querySelector('[data-slot="utility-bar-body"]'); const a=upper.getBoundingClientRect(),b=rail.getBoundingClientRect();return {reserve:upper.style.getPropertyValue("--window-utility-reserve"), upper:[a.top,a.bottom,a.left,a.right],rail:[b.top,b.bottom,b.left,b.right],client:rail.clientHeight,scroll:rail.scrollHeight}}); console.log(width,count,info); const last=page.getByRole("button",{name:`Utility ${count-1}`,exact:true}); await page.getByRole("button",{name:"Utility 0",exact:true}).focus(); for(let i=1;i<count;i++) await page.keyboard.press("Tab"); await page.waitForTimeout(30); const focus=await last.evaluate(e=>{let r=e.getBoundingClientRect(),p=e.closest('[data-slot="utility-bar-body"]').getBoundingClientRect();return {active:document.activeElement===e,top:r.top,bottom:r.bottom,viewTop:p.top,viewBottom:p.bottom}}); console.log("focus",focus); assert(focus.active && focus.top>=focus.viewTop-1 && focus.bottom<=focus.viewBottom+1); assert(info.upper[1]<=info.rail[0]+1); if(width===1024) assert(Math.abs(info.upper[1]-info.rail[0])<0.5); assert.equal(Number.parseFloat(info.reserve), ({4:120,12:150,24:150,5:144})[count]); }}
+ } finally {await browser.close()}
+})().catch(e=>{console.error(e);process.exitCode=1});

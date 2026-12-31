@@ -98,12 +98,23 @@ pub fn reconstruction_inputs(snapshot: &RemodelingSnapshot) -> RemodelingContent
         for frame in &stream.frames {
             digest.record(&frame.index.to_le_bytes());
             digest.record(&frame.timestamp_ms.to_le_bytes());
+            record_text(&mut digest, &frame.asset_id);
             record_text(&mut digest, snapshot.assets.get(&frame.asset_id).map_or(frame.asset_id.as_str(), |handle| &handle.child_id));
         }
     }
+    let poses = snapshot.frame_priors.iter().filter(|prior| prior.pose.is_some());
+    digest.record(&(poses.clone().count() as u64).to_le_bytes());
+    for prior in poses {
+        record_text(&mut digest, &prior.asset_id);
+        record_text(&mut digest, &semio_framework_pack_json::to_json_string(&semio_framework_value::ToValue::to_value(&prior.pose)));
+    }
     record_text(&mut digest, &semio_framework_pack_json::to_json_string(&semio_framework_value::ToValue::to_value(&snapshot.params)));
     record_text(&mut digest, &semio_framework_pack_json::to_json_string(&semio_framework_value::ToValue::to_value(&snapshot.calibration)));
+    record_text(&mut digest, &semio_framework_pack_json::to_json_string(&semio_framework_value::ToValue::to_value(&snapshot.placement)));
     digest.record(&[u8::from(!snapshot.gcps.is_empty())]);
+    for asset_id in excluded_photos(snapshot) {
+        record_text(&mut digest, &asset_id);
+    }
     digest
 }
 //#endregion 🔖️Checkpoint

@@ -1,0 +1,35 @@
+{
+  "rules": null,
+  "parts": {
+    "removed": [],
+    "inserted": [],
+    "moved": [],
+    "modified": []
+  },
+  "containers": {
+    "removed": [],
+    "inserted": [],
+    "moved": [],
+    "modified": []
+  },
+  "placements": {
+    "removed": [],
+    "inserted": [],
+    "moved": [],
+    "modified": []
+  },
+  "waitingReservations": {
+    "removed": [],
+    "inserted": [
+      {
+        "index": 0,
+        "row": {
+          "partId": "a",
+          "copy": 1
+        }
+      }
+    ],
+    "moved": [],
+    "modified": []
+  }
+}

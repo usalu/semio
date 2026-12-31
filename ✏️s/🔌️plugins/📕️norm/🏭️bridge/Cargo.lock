@@ -813,14 +813,6 @@ name = "semio-framework-io-base64"
 version = "0.1.0"
 
 [[package]]
-name = "semio-framework-io-binary-source"
-version = "0.1.0"
-dependencies = [
- "semio-framework-io-base64",
- "semio-framework-value",
-]
-
-[[package]]
 name = "semio-framework-io-control"
 version = "0.1.0"
 dependencies = [
@@ -1534,10 +1526,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "semio-framework-number"
-version = "0.1.0"
-
-[[package]]
 name = "semio-framework-onboarding"
 version = "0.1.0"
 dependencies = [
@@ -1891,97 +1879,6 @@ version = "0.1.0"
 dependencies = [
  "semio-framework-pack-error",
 ]
-
-[[package]]
-name = "semio-framework-pixels"
-version = "0.1.0"
-dependencies = [
- "semio-framework-2d",
- "semio-framework-pixels-adjust",
- "semio-framework-pixels-codecs",
- "semio-framework-value",
- "semio-framework-value-persistent",
-]
-
-[[package]]
-name = "semio-framework-pixels-adjust"
-version = "0.1.0"
-dependencies = [
- "semio-framework-pixels-tiles",
- "semio-framework-value",
-]
-
-[[package]]
-name = "semio-framework-pixels-codecs"
-version = "0.1.0"
-dependencies = [
- "semio-framework-2d-retire",
- "semio-framework-pixels-image",
- "semio-framework-pixels-jpeg",
- "semio-framework-pixels-png",
- "semio-framework-pixels-raster",
-]
-
-[[package]]
-name = "semio-framework-pixels-gif"
-version = "0.1.0"
-dependencies = [
- "semio-framework-pixels-raster",
- "semio-framework-value",
- "semio-framework-value-persistent",
-]
-
-[[package]]
-name = "semio-framework-pixels-image"
-version = "0.1.0"
-dependencies = [
- "semio-framework-2d-retire",
- "semio-framework-io-binary-source",
- "semio-framework-pixels-gif",
- "semio-framework-pixels-jpeg",
- "semio-framework-pixels-png",
- "semio-framework-pixels-raster",
- "semio-framework-value",
-]
-
-[[package]]
-name = "semio-framework-pixels-jpeg"
-version = "0.1.0"
-dependencies = [
- "semio-framework-pixels-raster",
- "semio-framework-value",
-]
-
-[[package]]
-name = "semio-framework-pixels-png"
-version = "0.1.0"
-dependencies = [
- "semio-framework-deflate",
- "semio-framework-io-binary-source",
- "semio-framework-pixels-raster",
- "semio-framework-value",
- "semio-framework-value-persistent",
-]
-
-[[package]]
-name = "semio-framework-pixels-raster"
-version = "0.1.0"
-dependencies = [
- "semio-framework-value",
- "semio-framework-value-persistent",
-]
-
-[[package]]
-name = "semio-framework-pixels-tiles"
-version = "0.1.0"
-dependencies = [
- "semio-framework-deflate",
- "semio-framework-hash",
-]
-
-[[package]]
-name = "semio-framework-process-routing-workspace"
-version = "0.1.0"
 
 [[package]]
 name = "semio-framework-replication"
@@ -2377,13 +2274,6 @@ dependencies = [
 [[package]]
 name = "semio-framework-source-projection"
 version = "0.1.0"
-
-[[package]]
-name = "semio-framework-test-fixtures"
-version = "0.1.0"
-dependencies = [
- "semio-framework-process-routing-workspace",
-]
 
 [[package]]
 name = "semio-framework-time-travel"
@@ -3469,7 +3359,9 @@ version = "0.1.0"
 dependencies = [
  "semio-framework-hash",
  "semio-framework-io-control",
+ "semio-framework-replication-codec",
  "semio-framework-replication-ids",
+ "semio-framework-replication-mutation",
  "semio-framework-value",
  "semio-framework-value-native-decoding",
  "semio-framework-value-native-decoding-loan",
@@ -4011,6 +3903,7 @@ dependencies = [
  "semio-framework-diagnostic",
  "semio-framework-dsl-record",
  "semio-framework-dsl-record-derive",
+ "semio-framework-job-payload",
  "semio-framework-pack-json",
  "semio-framework-value",
  "semio-framework-value-paged-list",
@@ -4525,12 +4418,14 @@ dependencies = [
 name = "semio-os-store-engine-derived"
 version = "0.1.0"
 dependencies = [
+ "semio-framework-replication-ids",
  "semio-framework-value",
  "semio-framework-value-native-decoding",
  "semio-framework-value-native-decoding-loan",
  "semio-framework-value-native-owned",
  "semio-framework-value-snapshot-read",
  "semio-os-spr",
+ "semio-os-store-backbone",
  "semio-os-store-engine-core",
  "semio-os-store-engine-live",
  "semio-os-store-ledger",
@@ -5857,13 +5752,11 @@ name = "semio-plugin-decl-media"
 version = "0.1.0"
 dependencies = [
  "semio-framework",
- "semio-framework-hash",
  "semio-framework-job",
  "semio-framework-job-payload",
- "semio-framework-replication-command-ingress",
  "semio-framework-value",
  "semio-framework-value-native-owned",
- "semio-framework-value-persistent",
+ "semio-plugin-decl-media-ingress",
  "semio-plugin-decl-views",
  "semio-plugin-ownership",
  "semio-plugin-store-lifecycle",
@@ -5881,6 +5774,18 @@ dependencies = [
  "semio-plugin-decl-views",
  "semio-plugin-ownership",
  "semio-plugin-store-lifecycle",
+]
+
+[[package]]
+name = "semio-plugin-decl-media-ingress"
+version = "0.1.0"
+dependencies = [
+ "semio-framework",
+ "semio-framework-hash",
+ "semio-framework-job",
+ "semio-framework-replication-command-ingress",
+ "semio-framework-value",
+ "semio-framework-value-persistent",
 ]
 
 [[package]]
@@ -6082,6 +5987,7 @@ dependencies = [
  "semio-plugin-transient-publication",
  "semio-plugin-window-config",
  "semio-plugin-window-config-registry",
+ "semio-plugin-window-transient",
  "semio-ui-contract",
  "semio-ui-locale",
  "serde_json",
@@ -6899,6 +6805,7 @@ dependencies = [
  "semio-plugin-job",
  "semio-plugin-ownership",
  "semio-plugin-store-lifecycle",
+ "semio-plugin-tool-machine",
 ]
 
 [[package]]
@@ -8524,7 +8431,7 @@ dependencies = [
  "semio-os-kernel",
  "semio-plugin",
  "semio-s-artifact-norm-contract",
- "semio-s-plugin-norm-app-surface",
+ "semio-s-plugin-norm-app-surface-live-core",
  "semio-s-plugin-norm-compliance",
 ]
 
@@ -8713,7 +8620,7 @@ dependencies = [
  "semio-s-artifact-norm-din16798-mut-thermal",
  "semio-s-artifact-norm-din16798-mut-ventilation",
  "semio-s-artifact-norm-din16798-mut-zones",
- "semio-s-plugin-norm-app-surface",
+ "semio-s-plugin-norm-app-surface-live-core",
  "semio-s-plugin-norm-compliance",
  "semio-ui-locale",
 ]
@@ -8733,6 +8640,7 @@ dependencies = [
  "semio-framework-value-derive",
  "semio-os-kernel",
  "semio-s-artifact-norm-din18599-model",
+ "semio-s-plugin-norm-compliance",
 ]
 
 [[package]]
@@ -8759,7 +8667,7 @@ dependencies = [
  "semio-s-artifact-stdio-semio-table-member",
  "semio-s-artifact-stdio-semio-table-model",
  "semio-s-artifact-stdio-semio-value-model",
- "semio-s-plugin-norm-app-surface",
+ "semio-s-plugin-norm-app-surface-live-core",
  "semio-s-plugin-norm-compliance",
 ]
 
@@ -8789,6 +8697,7 @@ dependencies = [
  "semio-os-kernel",
  "semio-s-artifact-norm-din18599-diff",
  "semio-s-artifact-norm-din18599-model",
+ "semio-s-plugin-norm-compliance",
  "semio-ui-locale",
 ]
 
@@ -8831,6 +8740,7 @@ dependencies = [
  "semio-os-kernel",
  "semio-s-artifact-norm-din18599-diff",
  "semio-s-artifact-norm-din18599-model",
+ "semio-s-artifact-norm-din18599-mut-building-more",
  "semio-ui-locale",
 ]
 
@@ -8845,6 +8755,7 @@ dependencies = [
  "semio-os-kernel",
  "semio-s-artifact-norm-din18599-diff",
  "semio-s-artifact-norm-din18599-model",
+ "semio-s-artifact-norm-din18599-mut-building-more",
  "semio-ui-locale",
 ]
 
@@ -8859,6 +8770,7 @@ dependencies = [
  "semio-os-kernel",
  "semio-s-artifact-norm-din18599-diff",
  "semio-s-artifact-norm-din18599-model",
+ "semio-s-artifact-norm-din18599-mut-building-more",
  "semio-ui-locale",
 ]
 
@@ -8902,9 +8814,16 @@ dependencies = [
  "semio-s-artifact-norm-din18599-mut-zone-fields",
  "semio-s-artifact-norm-din18599-mut-zone-rows",
  "semio-s-artifact-norm-din18599-mut-zoning",
- "semio-s-plugin-norm-app-surface",
+ "semio-s-plugin-norm-app-surface-live-core",
  "semio-s-plugin-norm-compliance",
  "semio-ui-locale",
+]
+
+[[package]]
+name = "semio-s-artifact-norm-din4108-airtightness-plans"
+version = "0.1.0"
+dependencies = [
+ "semio-s-plugin-norm-compliance",
 ]
 
 [[package]]
@@ -8921,14 +8840,17 @@ dependencies = [
  "semio-framework-schema",
  "semio-framework-value-derive",
  "semio-os-kernel",
+ "semio-s-artifact-norm-din4108-airtightness-plans",
  "semio-s-artifact-norm-din4108-bonding-cases",
  "semio-s-artifact-norm-din4108-connection-cases",
  "semio-s-artifact-norm-din4108-construction-rules",
  "semio-s-artifact-norm-din4108-detail-cases",
  "semio-s-artifact-norm-din4108-model",
+ "semio-s-artifact-norm-din4108-moisture-catalogue",
  "semio-s-artifact-norm-din4108-mould-cases",
  "semio-s-artifact-norm-din4108-rain-cases",
  "semio-s-artifact-norm-din4108-roof-cases",
+ "semio-s-artifact-norm-din4108-room-scope",
  "semio-s-plugin-norm-compliance",
 ]
 
@@ -8987,7 +8909,16 @@ dependencies = [
  "semio-os-kernel",
  "semio-plugin",
  "semio-s-artifact-norm-contract",
- "semio-s-plugin-norm-app-surface",
+ "semio-s-plugin-norm-app-surface-live-core",
+ "semio-s-plugin-norm-compliance",
+]
+
+[[package]]
+name = "semio-s-artifact-norm-din4108-moisture-catalogue"
+version = "0.1.0"
+dependencies = [
+ "semio-s-artifact-norm-din4108-construction-rules",
+ "semio-s-artifact-norm-din4108-roof-cases",
  "semio-s-plugin-norm-compliance",
 ]
 
@@ -9139,7 +9070,7 @@ dependencies = [
  "semio-s-artifact-norm-din4108-mut-thermal-bridge",
  "semio-s-artifact-norm-din4108-mut-windows",
  "semio-s-artifact-norm-din4108-mut-zones",
- "semio-s-plugin-norm-app-surface",
+ "semio-s-plugin-norm-app-surface-live-core",
  "semio-s-plugin-norm-compliance",
  "semio-ui-locale",
 ]
@@ -9156,6 +9087,13 @@ name = "semio-s-artifact-norm-din4108-roof-cases"
 version = "0.1.0"
 dependencies = [
  "semio-s-artifact-norm-din4108-construction-rules",
+ "semio-s-plugin-norm-compliance",
+]
+
+[[package]]
+name = "semio-s-artifact-norm-din4108-room-scope"
+version = "0.1.0"
+dependencies = [
  "semio-s-plugin-norm-compliance",
 ]
 
@@ -9207,7 +9145,7 @@ dependencies = [
  "semio-os-kernel",
  "semio-plugin",
  "semio-s-artifact-norm-contract",
- "semio-s-plugin-norm-app-surface",
+ "semio-s-plugin-norm-app-surface-live-core",
  "semio-s-plugin-norm-compliance",
 ]
 
@@ -9878,7 +9816,7 @@ dependencies = [
  "semio-s-artifact-norm-en1991-model-json-schema",
  "semio-s-artifact-norm-en1991-model-proto",
  "semio-s-artifact-norm-en1991-model-typescript",
- "semio-s-plugin-norm-app-surface",
+ "semio-s-plugin-norm-app-surface-live-core",
  "semio-s-plugin-norm-compliance",
 ]
 
@@ -10948,7 +10886,7 @@ dependencies = [
  "semio-s-artifact-norm-en1991-mutations-proto",
  "semio-s-artifact-norm-en1991-mutations-protocol",
  "semio-s-artifact-norm-en1991-mutations-typescript",
- "semio-s-plugin-norm-app-surface",
+ "semio-s-plugin-norm-app-surface-live-core",
  "semio-s-plugin-norm-compliance",
  "semio-ui-locale",
 ]
@@ -10987,8 +10925,9 @@ dependencies = [
  "semio-framework-schema",
  "semio-framework-value-derive",
  "semio-os-kernel",
- "semio-s-artifact-norm-en1992-checks-case-inputs",
+ "semio-s-artifact-norm-en1992-checks-evidence",
  "semio-s-artifact-norm-en1992-checks-specials",
+ "semio-s-artifact-norm-en1992-member-resistance",
  "semio-s-artifact-norm-en1992-model",
  "semio-s-artifact-norm-en1992-spec-trace",
  "semio-s-plugin-norm-compliance",
@@ -11009,6 +10948,17 @@ dependencies = [
  "semio-framework-schema",
  "semio-framework-value-derive",
  "semio-os-kernel",
+ "semio-s-artifact-norm-en1992-model",
+ "semio-s-plugin-norm-compliance",
+ "semio-s-plugin-norm-mechanics",
+]
+
+[[package]]
+name = "semio-s-artifact-norm-en1992-checks-evidence"
+version = "0.1.0"
+dependencies = [
+ "semio-s-artifact-norm-en1992-checks-case-inputs",
+ "semio-s-artifact-norm-en1992-checks-specials",
  "semio-s-artifact-norm-en1992-model",
  "semio-s-plugin-norm-compliance",
  "semio-s-plugin-norm-mechanics",
@@ -11078,6 +11028,17 @@ name = "semio-s-artifact-norm-en1992-diff-typescript"
 version = "0.1.0"
 
 [[package]]
+name = "semio-s-artifact-norm-en1992-member-resistance"
+version = "0.1.0"
+dependencies = [
+ "semio-s-artifact-norm-en1992-checks-evidence",
+ "semio-s-artifact-norm-en1992-checks-specials",
+ "semio-s-artifact-norm-en1992-model",
+ "semio-s-plugin-norm-compliance",
+ "semio-s-plugin-norm-mechanics",
+]
+
+[[package]]
 name = "semio-s-artifact-norm-en1992-model"
 version = "0.1.0"
 dependencies = [
@@ -11099,7 +11060,7 @@ dependencies = [
  "semio-s-artifact-norm-en1992-model-json-schema",
  "semio-s-artifact-norm-en1992-model-proto",
  "semio-s-artifact-norm-en1992-model-typescript",
- "semio-s-plugin-norm-app-surface",
+ "semio-s-plugin-norm-app-surface-live-core",
  "semio-s-plugin-norm-compliance",
 ]
 
@@ -11685,7 +11646,7 @@ dependencies = [
  "semio-s-artifact-norm-en1992-mutations-json-schema",
  "semio-s-artifact-norm-en1992-mutations-proto",
  "semio-s-artifact-norm-en1992-mutations-typescript",
- "semio-s-plugin-norm-app-surface",
+ "semio-s-plugin-norm-app-surface-live-core",
  "semio-ui-locale",
 ]
 
@@ -11693,7 +11654,7 @@ dependencies = [
 name = "semio-s-artifact-norm-en1992-mutations-edit-rules"
 version = "0.1.0"
 dependencies = [
- "semio-s-plugin-norm-app-surface",
+ "semio-s-plugin-norm-app-surface-live-core",
 ]
 
 [[package]]
@@ -11734,6 +11695,16 @@ dependencies = [
  "semio-s-artifact-norm-en1993-parts",
  "semio-s-artifact-norm-en1993-spec-trace",
  "semio-s-plugin-norm-compliance",
+ "semio-s-plugin-norm-mechanics",
+]
+
+[[package]]
+name = "semio-s-artifact-norm-en1993-checks-catalogue"
+version = "0.1.0"
+dependencies = [
+ "semio-s-artifact-norm-en1993-checks-domain",
+ "semio-s-artifact-norm-en1993-clauses",
+ "semio-s-plugin-norm-compliance",
 ]
 
 [[package]]
@@ -11745,6 +11716,32 @@ dependencies = [
  "semio-framework-value",
  "semio-framework-value-derive",
  "semio-os-kernel",
+ "semio-s-artifact-norm-en1993-checks-catalogue",
+ "semio-s-artifact-norm-en1993-checks-domain",
+ "semio-s-artifact-norm-en1993-checks-frame-context",
+ "semio-s-artifact-norm-en1993-clauses",
+ "semio-s-artifact-norm-en1993-frame-eigen",
+ "semio-s-artifact-norm-en1993-model",
+ "semio-s-artifact-norm-en1993-parts",
+ "semio-s-plugin-norm-compliance",
+ "semio-s-plugin-norm-mechanics",
+]
+
+[[package]]
+name = "semio-s-artifact-norm-en1993-checks-domain"
+version = "0.1.0"
+dependencies = [
+ "semio-s-artifact-norm-en1993-checks-frame-context",
+ "semio-s-artifact-norm-en1993-clauses",
+ "semio-s-artifact-norm-en1993-model",
+ "semio-s-artifact-norm-en1993-parts",
+ "semio-s-plugin-norm-compliance",
+]
+
+[[package]]
+name = "semio-s-artifact-norm-en1993-checks-frame-context"
+version = "0.1.0"
+dependencies = [
  "semio-s-artifact-norm-en1993-clauses",
  "semio-s-artifact-norm-en1993-frame-eigen",
  "semio-s-artifact-norm-en1993-model",
@@ -11764,6 +11761,7 @@ dependencies = [
  "semio-os-kernel",
  "semio-s-artifact-norm-en1993-checks-core",
  "semio-s-artifact-norm-en1993-checks-special-frames",
+ "semio-s-artifact-norm-en1993-checks-special-parts",
  "semio-s-artifact-norm-en1993-clauses",
  "semio-s-artifact-norm-en1993-clauses-annex",
  "semio-s-artifact-norm-en1993-frame-eigen",
@@ -11787,6 +11785,16 @@ dependencies = [
  "semio-s-artifact-norm-en1993-model",
  "semio-s-plugin-norm-compliance",
  "semio-s-plugin-norm-mechanics",
+]
+
+[[package]]
+name = "semio-s-artifact-norm-en1993-checks-special-parts"
+version = "0.1.0"
+dependencies = [
+ "semio-s-artifact-norm-en1993-checks-core",
+ "semio-s-artifact-norm-en1993-checks-special-frames",
+ "semio-s-artifact-norm-en1993-model",
+ "semio-s-plugin-norm-compliance",
 ]
 
 [[package]]
@@ -11973,7 +11981,7 @@ dependencies = [
  "semio-s-artifact-norm-en1993-model-rows-structures",
  "semio-s-artifact-norm-en1993-model-sqlite-ddl",
  "semio-s-artifact-norm-en1993-model-typescript",
- "semio-s-plugin-norm-app-surface",
+ "semio-s-plugin-norm-app-surface-live-core",
  "semio-s-plugin-norm-compliance",
 ]
 
@@ -14480,7 +14488,7 @@ dependencies = [
  "semio-s-artifact-norm-en1993-mutations-proto",
  "semio-s-artifact-norm-en1993-mutations-protocol",
  "semio-s-artifact-norm-en1993-mutations-typescript",
- "semio-s-plugin-norm-app-surface",
+ "semio-s-plugin-norm-app-surface-live-core",
  "semio-ui-locale",
 ]
 
@@ -14488,7 +14496,7 @@ dependencies = [
 name = "semio-s-artifact-norm-en1993-mutations-edit-rules"
 version = "0.1.0"
 dependencies = [
- "semio-s-plugin-norm-app-surface",
+ "semio-s-plugin-norm-app-surface-live-core",
 ]
 
 [[package]]
@@ -14625,7 +14633,7 @@ dependencies = [
  "semio-s-artifact-norm-en1994-model-json-schema",
  "semio-s-artifact-norm-en1994-model-proto",
  "semio-s-artifact-norm-en1994-model-typescript",
- "semio-s-plugin-norm-app-surface",
+ "semio-s-plugin-norm-app-surface-live-core",
  "semio-s-plugin-norm-compliance",
 ]
 
@@ -15076,7 +15084,7 @@ dependencies = [
  "semio-s-artifact-norm-en1994-mutations-proto",
  "semio-s-artifact-norm-en1994-mutations-protocol",
  "semio-s-artifact-norm-en1994-mutations-typescript",
- "semio-s-plugin-norm-app-surface",
+ "semio-s-plugin-norm-app-surface-live-core",
  "semio-ui-locale",
 ]
 
@@ -15084,7 +15092,7 @@ dependencies = [
 name = "semio-s-artifact-norm-en1994-mutations-edit-rules"
 version = "0.1.0"
 dependencies = [
- "semio-s-plugin-norm-app-surface",
+ "semio-s-plugin-norm-app-surface-live-core",
 ]
 
 [[package]]
@@ -15129,9 +15137,26 @@ dependencies = [
 name = "semio-s-artifact-norm-en1995-kernel"
 version = "0.1.0"
 dependencies = [
+ "semio-s-artifact-norm-en1995-kernel-catalogue-data",
+ "semio-s-artifact-norm-en1995-kernel-primitives",
  "semio-s-artifact-norm-en1995-model",
+ "semio-s-artifact-norm-en1995-strength-tables",
  "semio-s-plugin-norm-compliance",
  "semio-s-plugin-norm-mechanics",
+]
+
+[[package]]
+name = "semio-s-artifact-norm-en1995-kernel-catalogue-data"
+version = "0.1.0"
+dependencies = [
+ "semio-s-plugin-norm-compliance",
+]
+
+[[package]]
+name = "semio-s-artifact-norm-en1995-kernel-primitives"
+version = "0.1.0"
+dependencies = [
+ "semio-s-plugin-norm-compliance",
 ]
 
 [[package]]
@@ -15156,7 +15181,7 @@ dependencies = [
  "semio-s-artifact-norm-en1995-model-json-schema",
  "semio-s-artifact-norm-en1995-model-proto",
  "semio-s-artifact-norm-en1995-model-typescript",
- "semio-s-plugin-norm-app-surface",
+ "semio-s-plugin-norm-app-surface-live-core",
  "semio-s-plugin-norm-compliance",
 ]
 
@@ -15801,6 +15826,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "semio-s-artifact-norm-en1995-strength-tables"
+version = "0.1.0"
+dependencies = [
+ "semio-s-artifact-norm-en1995-model",
+ "semio-s-plugin-norm-compliance",
+]
+
+[[package]]
 name = "semio-s-artifact-norm-en1996-diff"
 version = "0.1.0"
 dependencies = [
@@ -15899,7 +15932,7 @@ dependencies = [
  "semio-s-artifact-norm-en1996-model-json-schema",
  "semio-s-artifact-norm-en1996-model-proto",
  "semio-s-artifact-norm-en1996-model-typescript",
- "semio-s-plugin-norm-app-surface",
+ "semio-s-plugin-norm-app-surface-live-core",
  "semio-s-plugin-norm-compliance",
 ]
 
@@ -16396,6 +16429,8 @@ dependencies = [
  "semio-os-kernel",
  "semio-s-artifact-norm-en1997-checks-case-inputs",
  "semio-s-artifact-norm-en1997-model",
+ "semio-s-artifact-norm-en1997-pile-factors",
+ "semio-s-artifact-norm-en1997-settlement-formulas",
  "semio-s-plugin-norm-compliance",
  "semio-s-plugin-norm-mechanics",
 ]
@@ -16501,7 +16536,7 @@ dependencies = [
  "semio-s-artifact-norm-en1997-model-json-schema",
  "semio-s-artifact-norm-en1997-model-proto",
  "semio-s-artifact-norm-en1997-model-typescript",
- "semio-s-plugin-norm-app-surface",
+ "semio-s-plugin-norm-app-surface-live-core",
  "semio-s-plugin-norm-compliance",
 ]
 
@@ -17187,7 +17222,7 @@ dependencies = [
  "semio-s-artifact-norm-en1997-mutations-proto",
  "semio-s-artifact-norm-en1997-mutations-protocol",
  "semio-s-artifact-norm-en1997-mutations-typescript",
- "semio-s-plugin-norm-app-surface",
+ "semio-s-plugin-norm-app-surface-live-core",
  "semio-s-plugin-norm-compliance",
  "semio-ui-locale",
 ]
@@ -17211,6 +17246,22 @@ version = "0.1.0"
 [[package]]
 name = "semio-s-artifact-norm-en1997-mutations-typescript"
 version = "0.1.0"
+
+[[package]]
+name = "semio-s-artifact-norm-en1997-pile-factors"
+version = "0.1.0"
+dependencies = [
+ "semio-s-artifact-norm-en1997-model",
+ "semio-s-plugin-norm-compliance",
+]
+
+[[package]]
+name = "semio-s-artifact-norm-en1997-settlement-formulas"
+version = "0.1.0"
+dependencies = [
+ "semio-s-artifact-norm-en1997-model",
+ "semio-s-plugin-norm-compliance",
+]
 
 [[package]]
 name = "semio-s-artifact-norm-en1998-diff"
@@ -17340,7 +17391,7 @@ dependencies = [
  "semio-s-artifact-norm-en1998-model-json-schema",
  "semio-s-artifact-norm-en1998-model-proto",
  "semio-s-artifact-norm-en1998-model-typescript",
- "semio-s-plugin-norm-app-surface",
+ "semio-s-plugin-norm-app-surface-live-core",
  "semio-s-plugin-norm-compliance",
 ]
 
@@ -17708,6 +17759,7 @@ dependencies = [
  "semio-os-kernel",
  "semio-s-artifact-norm-en1998-diff",
  "semio-s-artifact-norm-en1998-model",
+ "semio-s-plugin-norm-compliance",
  "semio-ui-locale",
 ]
 
@@ -18506,7 +18558,8 @@ dependencies = [
  "semio-s-artifact-norm-en1998-mutations-typescript",
  "semio-s-artifact-norm-en1998-schema-formulas",
  "semio-s-artifact-norm-en1998-schema-formulas-catalogue",
- "semio-s-plugin-norm-app-surface",
+ "semio-s-plugin-norm-app-surface-live-core",
+ "semio-s-plugin-norm-compliance",
  "semio-ui-locale",
 ]
 
@@ -18736,7 +18789,7 @@ dependencies = [
  "semio-s-artifact-norm-en1999-model-json-schema",
  "semio-s-artifact-norm-en1999-model-proto",
  "semio-s-artifact-norm-en1999-model-typescript",
- "semio-s-plugin-norm-app-surface",
+ "semio-s-plugin-norm-app-surface-live-core",
  "semio-s-plugin-norm-compliance",
 ]
 
@@ -19519,7 +19572,7 @@ dependencies = [
  "semio-s-artifact-norm-en1999-mutations-json-schema",
  "semio-s-artifact-norm-en1999-mutations-proto",
  "semio-s-artifact-norm-en1999-mutations-typescript",
- "semio-s-plugin-norm-app-surface",
+ "semio-s-plugin-norm-app-surface-live-core",
  "semio-s-plugin-norm-compliance",
  "semio-ui-locale",
 ]
@@ -19583,7 +19636,7 @@ dependencies = [
  "semio-s-artifact-norm-iso16757-model-json-schema",
  "semio-s-artifact-norm-iso16757-model-proto",
  "semio-s-artifact-norm-iso16757-model-typescript",
- "semio-s-plugin-norm-app-surface",
+ "semio-s-plugin-norm-app-surface-live-core",
  "semio-s-plugin-norm-compliance",
 ]
 
@@ -19724,7 +19777,7 @@ dependencies = [
  "semio-s-artifact-norm-iso16757-mut-definitions",
  "semio-s-artifact-norm-iso16757-mut-products",
  "semio-s-artifact-norm-iso16757-mut-selection",
- "semio-s-plugin-norm-app-surface",
+ "semio-s-plugin-norm-app-surface-live-core",
  "semio-s-plugin-norm-compliance",
  "semio-ui-locale",
 ]
@@ -19769,7 +19822,7 @@ dependencies = [
  "semio-s-artifact-norm-vdi3805-model-json-schema",
  "semio-s-artifact-norm-vdi3805-model-proto",
  "semio-s-artifact-norm-vdi3805-model-typescript",
- "semio-s-plugin-norm-app-surface",
+ "semio-s-plugin-norm-app-surface-live-core",
  "semio-s-plugin-norm-compliance",
 ]
 
@@ -19800,6 +19853,7 @@ dependencies = [
  "semio-os-kernel",
  "semio-s-artifact-norm-vdi3805-diff",
  "semio-s-artifact-norm-vdi3805-model",
+ "semio-s-plugin-norm-compliance",
  "semio-ui-locale",
 ]
 
@@ -19814,6 +19868,7 @@ dependencies = [
  "semio-os-kernel",
  "semio-s-artifact-norm-vdi3805-diff",
  "semio-s-artifact-norm-vdi3805-model",
+ "semio-s-artifact-norm-vdi3805-mut-file",
  "semio-s-artifact-norm-vdi3805-mut-geometry-more",
  "semio-ui-locale",
 ]
@@ -19829,6 +19884,7 @@ dependencies = [
  "semio-os-kernel",
  "semio-s-artifact-norm-vdi3805-diff",
  "semio-s-artifact-norm-vdi3805-model",
+ "semio-s-artifact-norm-vdi3805-mut-file",
  "semio-ui-locale",
 ]
 
@@ -19843,6 +19899,7 @@ dependencies = [
  "semio-os-kernel",
  "semio-s-artifact-norm-vdi3805-diff",
  "semio-s-artifact-norm-vdi3805-model",
+ "semio-s-artifact-norm-vdi3805-mut-file",
  "semio-s-plugin-norm-compliance",
  "semio-ui-locale",
 ]
@@ -19869,195 +19926,9 @@ dependencies = [
  "semio-s-artifact-norm-vdi3805-mut-file",
  "semio-s-artifact-norm-vdi3805-mut-geometry",
  "semio-s-artifact-norm-vdi3805-mut-products",
- "semio-s-plugin-norm-app-surface",
+ "semio-s-plugin-norm-app-surface-live-core",
  "semio-s-plugin-norm-compliance",
  "semio-ui-locale",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-binary"
-version = "0.1.0"
-dependencies = [
- "semio-framework",
- "semio-framework-2d",
- "semio-framework-artifact-reference",
- "semio-framework-async",
- "semio-framework-diagnostic",
- "semio-framework-dispatch-macros",
- "semio-framework-dsl",
- "semio-framework-dsl-record",
- "semio-framework-dsl-record-derive",
- "semio-framework-job",
- "semio-framework-pack",
- "semio-framework-pack-json",
- "semio-framework-schema",
- "semio-framework-schema-composition",
- "semio-framework-schema-registry",
- "semio-framework-schema-state",
- "semio-framework-value-derive",
- "semio-framework-value-native-decoding",
- "semio-framework-value-native-decoding-loan",
- "semio-os-command",
- "semio-os-kernel",
- "semio-plugin",
- "semio-s-artifact-stdio-binary-editor",
- "semio-s-artifact-stdio-binary-io-registry",
- "semio-s-artifact-stdio-binary-mutations",
- "semio-s-artifact-stdio-binary-schema",
- "semio-s-artifact-stdio-binary-snapshot",
- "semio-s-artifact-stdio-contract",
- "semio-ui-locale",
- "serde_json",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-binary-editor"
-version = "0.1.0"
-dependencies = [
- "semio-framework-2d-compute",
- "semio-framework-artifact-reference",
- "semio-framework-diagnostic",
- "semio-framework-dispatch-macros",
- "semio-framework-dsl-record",
- "semio-framework-dsl-record-derive",
- "semio-framework-job",
- "semio-framework-schema-registry",
- "semio-framework-value",
- "semio-framework-value-derive",
- "semio-os-kernel",
- "semio-plugin",
- "semio-s-artifact-stdio-binary-mutations",
- "semio-s-artifact-stdio-binary-snapshot",
- "semio-s-artifact-stdio-contract",
- "semio-ui-locale",
- "serde_json",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-binary-io-registry"
-version = "0.1.0"
-dependencies = [
- "semio-framework",
- "semio-framework-2d-compute",
- "semio-framework-artifact-reference",
- "semio-framework-async",
- "semio-framework-diagnostic",
- "semio-framework-dispatch-macros",
- "semio-framework-dsl",
- "semio-framework-dsl-record",
- "semio-framework-dsl-record-derive",
- "semio-framework-job",
- "semio-framework-pack",
- "semio-framework-pack-json",
- "semio-framework-schema",
- "semio-framework-schema-composition",
- "semio-framework-schema-registry",
- "semio-framework-schema-state",
- "semio-framework-value",
- "semio-framework-value-derive",
- "semio-os-kernel",
- "semio-plugin",
- "semio-s-artifact-stdio-binary-editor",
- "semio-s-artifact-stdio-binary-mutations",
- "semio-s-artifact-stdio-binary-schema",
- "semio-s-artifact-stdio-binary-snapshot",
- "semio-s-artifact-stdio-contract",
- "semio-ui-locale",
- "serde_json",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-binary-mutations"
-version = "0.1.0"
-dependencies = [
- "semio-framework",
- "semio-framework-artifact-reference",
- "semio-framework-async",
- "semio-framework-diagnostic",
- "semio-framework-dispatch-macros",
- "semio-framework-dsl",
- "semio-framework-dsl-record",
- "semio-framework-dsl-record-derive",
- "semio-framework-job",
- "semio-framework-pack",
- "semio-framework-pack-json",
- "semio-framework-schema",
- "semio-framework-schema-composition",
- "semio-framework-schema-registry",
- "semio-framework-schema-state",
- "semio-framework-value",
- "semio-framework-value-derive",
- "semio-os-command",
- "semio-os-kernel",
- "semio-os-store-one-item",
- "semio-plugin",
- "semio-s-artifact-stdio-binary-schema",
- "semio-s-artifact-stdio-binary-snapshot",
- "semio-s-artifact-stdio-contract",
- "semio-ui-locale",
- "serde_json",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-binary-schema"
-version = "0.1.0"
-dependencies = [
- "semio-framework",
- "semio-framework-2d",
- "semio-framework-artifact-reference",
- "semio-framework-async",
- "semio-framework-diagnostic",
- "semio-framework-dispatch-macros",
- "semio-framework-dsl",
- "semio-framework-dsl-record",
- "semio-framework-dsl-record-derive",
- "semio-framework-job",
- "semio-framework-pack",
- "semio-framework-pack-json",
- "semio-framework-schema",
- "semio-framework-schema-composition",
- "semio-framework-schema-registry",
- "semio-framework-schema-state",
- "semio-framework-value",
- "semio-framework-value-derive",
- "semio-os-kernel",
- "semio-plugin",
- "semio-s-artifact-stdio-binary-snapshot",
- "semio-s-artifact-stdio-contract",
- "semio-ui-locale",
- "serde_json",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-binary-snapshot"
-version = "0.1.0"
-dependencies = [
- "semio-framework",
- "semio-framework-2d",
- "semio-framework-artifact-reference",
- "semio-framework-async",
- "semio-framework-diagnostic",
- "semio-framework-dispatch-macros",
- "semio-framework-dsl",
- "semio-framework-dsl-record",
- "semio-framework-dsl-record-derive",
- "semio-framework-job",
- "semio-framework-pack",
- "semio-framework-pack-json",
- "semio-framework-schema",
- "semio-framework-schema-composition",
- "semio-framework-schema-registry",
- "semio-framework-schema-state",
- "semio-framework-value",
- "semio-framework-value-derive",
- "semio-framework-value-native-decoding",
- "semio-framework-value-native-decoding-loan",
- "semio-framework-value-native-owned",
- "semio-os-kernel",
- "semio-plugin",
- "semio-s-artifact-stdio-contract",
- "semio-ui-locale",
- "serde_json",
 ]
 
 [[package]]
@@ -20236,2075 +20107,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "semio-s-artifact-stdio-csv"
-version = "0.1.0"
-dependencies = [
- "semio-framework-2d",
- "semio-framework-artifact-reference",
- "semio-framework-async",
- "semio-framework-diagnostic",
- "semio-framework-dsl",
- "semio-framework-dsl-record",
- "semio-framework-dsl-record-derive",
- "semio-framework-hash",
- "semio-framework-job",
- "semio-framework-pack",
- "semio-framework-pack-json",
- "semio-framework-schema",
- "semio-framework-schema-composition",
- "semio-framework-schema-registry",
- "semio-framework-schema-state",
- "semio-framework-value-derive",
- "semio-framework-value-native-decoding",
- "semio-os-command",
- "semio-os-kernel",
- "semio-plugin",
- "semio-s-artifact-stdio-contract",
- "semio-s-artifact-stdio-csv-editor",
- "semio-s-artifact-stdio-csv-io-registry",
- "semio-s-artifact-stdio-csv-mutations",
- "semio-s-artifact-stdio-csv-schema",
- "semio-s-artifact-stdio-csv-snapshot",
- "semio-s-artifact-stdio-txt",
- "semio-ui-locale",
- "serde_json",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-csv-editor"
-version = "0.1.0"
-dependencies = [
- "semio-framework-2d",
- "semio-framework-artifact-reference",
- "semio-framework-async",
- "semio-framework-diagnostic",
- "semio-framework-dsl",
- "semio-framework-dsl-record",
- "semio-framework-dsl-record-derive",
- "semio-framework-hash",
- "semio-framework-job",
- "semio-framework-pack",
- "semio-framework-pack-json",
- "semio-framework-schema",
- "semio-framework-schema-composition",
- "semio-framework-schema-registry",
- "semio-framework-schema-state",
- "semio-os-kernel",
- "semio-plugin",
- "semio-s-artifact-stdio-contract",
- "semio-s-artifact-stdio-txt",
- "semio-ui-locale",
- "serde_json",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-csv-io-registry"
-version = "0.1.0"
-dependencies = [
- "semio-framework-2d-compute",
- "semio-framework-action-bus",
- "semio-framework-artifact-reference",
- "semio-framework-async",
- "semio-framework-diagnostic",
- "semio-framework-dsl",
- "semio-framework-dsl-record",
- "semio-framework-dsl-record-derive",
- "semio-framework-hash",
- "semio-framework-job",
- "semio-framework-pack",
- "semio-framework-pack-json",
- "semio-framework-schema",
- "semio-framework-schema-composition",
- "semio-framework-schema-registry",
- "semio-framework-schema-state",
- "semio-framework-value",
- "semio-framework-value-derive",
- "semio-framework-value-native-decoding",
- "semio-framework-value-native-decoding-loan",
- "semio-os-kernel",
- "semio-plugin",
- "semio-s-artifact-stdio-contract",
- "semio-s-artifact-stdio-csv-editor",
- "semio-s-artifact-stdio-csv-mutations",
- "semio-s-artifact-stdio-csv-schema",
- "semio-s-artifact-stdio-csv-snapshot",
- "semio-s-artifact-stdio-txt",
- "semio-ui-locale",
- "serde_json",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-csv-mutations"
-version = "0.1.0"
-dependencies = [
- "semio-framework-2d",
- "semio-framework-artifact-reference",
- "semio-framework-async",
- "semio-framework-diagnostic",
- "semio-framework-dsl",
- "semio-framework-dsl-record",
- "semio-framework-dsl-record-derive",
- "semio-framework-hash",
- "semio-framework-job",
- "semio-framework-pack",
- "semio-framework-pack-json",
- "semio-framework-schema",
- "semio-framework-schema-composition",
- "semio-framework-schema-registry",
- "semio-framework-schema-state",
- "semio-framework-value",
- "semio-framework-value-derive",
- "semio-os-command",
- "semio-os-kernel",
- "semio-os-store-one-item",
- "semio-plugin",
- "semio-s-artifact-stdio-contract",
- "semio-s-artifact-stdio-csv-editor",
- "semio-s-artifact-stdio-csv-schema",
- "semio-s-artifact-stdio-csv-snapshot",
- "semio-s-artifact-stdio-txt",
- "semio-ui-locale",
- "serde_json",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-csv-schema"
-version = "0.1.0"
-dependencies = [
- "semio-framework-2d",
- "semio-framework-artifact-reference",
- "semio-framework-async",
- "semio-framework-diagnostic",
- "semio-framework-dsl",
- "semio-framework-dsl-record",
- "semio-framework-dsl-record-derive",
- "semio-framework-hash",
- "semio-framework-job",
- "semio-framework-pack",
- "semio-framework-pack-json",
- "semio-framework-schema",
- "semio-framework-schema-composition",
- "semio-framework-schema-registry",
- "semio-framework-schema-state",
- "semio-framework-value",
- "semio-framework-value-derive",
- "semio-os-kernel",
- "semio-plugin",
- "semio-s-artifact-stdio-contract",
- "semio-s-artifact-stdio-csv-snapshot",
- "semio-s-artifact-stdio-txt",
- "semio-ui-locale",
- "serde_json",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-csv-snapshot"
-version = "0.1.0"
-dependencies = [
- "semio-framework-2d",
- "semio-framework-artifact-reference",
- "semio-framework-async",
- "semio-framework-diagnostic",
- "semio-framework-dsl",
- "semio-framework-dsl-record",
- "semio-framework-dsl-record-derive",
- "semio-framework-hash",
- "semio-framework-job",
- "semio-framework-pack",
- "semio-framework-pack-json",
- "semio-framework-schema",
- "semio-framework-schema-composition",
- "semio-framework-schema-registry",
- "semio-framework-schema-state",
- "semio-framework-value",
- "semio-framework-value-derive",
- "semio-framework-value-native-owned",
- "semio-os-kernel",
- "semio-plugin",
- "semio-s-artifact-stdio-contract",
- "semio-s-artifact-stdio-csv-editor",
- "semio-s-artifact-stdio-txt",
- "semio-ui-locale",
- "serde_json",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-deflate"
-version = "0.1.0"
-dependencies = [
- "semio-framework-2d",
- "semio-framework-action-bus",
- "semio-framework-artifact-reference",
- "semio-framework-async",
- "semio-framework-deflate",
- "semio-framework-diagnostic",
- "semio-framework-dsl",
- "semio-framework-dsl-record",
- "semio-framework-dsl-record-derive",
- "semio-framework-hash",
- "semio-framework-job",
- "semio-framework-job-payload",
- "semio-framework-job-publication",
- "semio-framework-pack",
- "semio-framework-pack-json",
- "semio-framework-schema",
- "semio-framework-schema-composition",
- "semio-framework-schema-registry",
- "semio-framework-schema-state",
- "semio-framework-value-derive",
- "semio-os-command",
- "semio-os-kernel",
- "semio-plugin",
- "semio-s-artifact-stdio-binary",
- "semio-s-artifact-stdio-contract",
- "semio-s-artifact-stdio-deflate-examples",
- "semio-s-artifact-stdio-deflate-mutations",
- "semio-s-artifact-stdio-deflate-schema",
- "semio-s-artifact-stdio-deflate-snapshot",
- "semio-s-artifact-stdio-deflate-tests",
- "semio-s-artifact-stdio-deflate-zlib",
- "semio-ui-locale",
- "serde_json",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-deflate-examples"
-version = "0.1.0"
-dependencies = [
- "semio-framework-2d",
- "semio-framework-action-bus",
- "semio-framework-artifact-reference",
- "semio-framework-async",
- "semio-framework-deflate",
- "semio-framework-diagnostic",
- "semio-framework-dsl",
- "semio-framework-dsl-record",
- "semio-framework-dsl-record-derive",
- "semio-framework-hash",
- "semio-framework-job",
- "semio-framework-job-payload",
- "semio-framework-job-publication",
- "semio-framework-pack",
- "semio-framework-pack-json",
- "semio-framework-schema",
- "semio-framework-schema-composition",
- "semio-framework-schema-registry",
- "semio-framework-schema-state",
- "semio-framework-value",
- "semio-os-kernel",
- "semio-plugin",
- "semio-s-artifact-stdio-binary",
- "semio-s-artifact-stdio-contract",
- "semio-ui-locale",
- "serde_json",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-deflate-mutations"
-version = "0.1.0"
-dependencies = [
- "semio-framework-2d-compute",
- "semio-framework-action-bus",
- "semio-framework-artifact-reference",
- "semio-framework-async",
- "semio-framework-deflate",
- "semio-framework-diagnostic",
- "semio-framework-dsl",
- "semio-framework-dsl-record",
- "semio-framework-dsl-record-derive",
- "semio-framework-hash",
- "semio-framework-job",
- "semio-framework-job-publication",
- "semio-framework-pack",
- "semio-framework-pack-json",
- "semio-framework-schema",
- "semio-framework-schema-composition",
- "semio-framework-schema-registry",
- "semio-framework-schema-state",
- "semio-framework-value",
- "semio-framework-value-derive",
- "semio-os-command",
- "semio-os-kernel",
- "semio-os-store-one-item",
- "semio-plugin",
- "semio-s-artifact-stdio-binary",
- "semio-s-artifact-stdio-contract",
- "semio-s-artifact-stdio-deflate-examples",
- "semio-s-artifact-stdio-deflate-snapshot",
- "semio-ui-locale",
- "serde_json",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-deflate-schema"
-version = "0.1.0"
-dependencies = [
- "semio-framework-2d",
- "semio-framework-action-bus",
- "semio-framework-artifact-reference",
- "semio-framework-async",
- "semio-framework-deflate",
- "semio-framework-diagnostic",
- "semio-framework-dsl",
- "semio-framework-dsl-record",
- "semio-framework-dsl-record-derive",
- "semio-framework-hash",
- "semio-framework-job",
- "semio-framework-job-publication",
- "semio-framework-pack",
- "semio-framework-pack-json",
- "semio-framework-schema",
- "semio-framework-schema-composition",
- "semio-framework-schema-registry",
- "semio-framework-schema-state",
- "semio-framework-value",
- "semio-framework-value-derive",
- "semio-os-kernel",
- "semio-plugin",
- "semio-s-artifact-stdio-binary",
- "semio-s-artifact-stdio-contract",
- "semio-s-artifact-stdio-deflate-examples",
- "semio-s-artifact-stdio-deflate-mutations",
- "semio-s-artifact-stdio-deflate-snapshot",
- "semio-s-artifact-stdio-deflate-zlib",
- "semio-ui-locale",
- "serde_json",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-deflate-snapshot"
-version = "0.1.0"
-dependencies = [
- "semio-framework-2d",
- "semio-framework-action-bus",
- "semio-framework-artifact-reference",
- "semio-framework-async",
- "semio-framework-deflate",
- "semio-framework-diagnostic",
- "semio-framework-dsl",
- "semio-framework-dsl-record",
- "semio-framework-dsl-record-derive",
- "semio-framework-hash",
- "semio-framework-job",
- "semio-framework-job-publication",
- "semio-framework-pack",
- "semio-framework-pack-json",
- "semio-framework-schema",
- "semio-framework-schema-composition",
- "semio-framework-schema-registry",
- "semio-framework-schema-state",
- "semio-framework-value",
- "semio-framework-value-derive",
- "semio-framework-value-native-owned",
- "semio-os-kernel",
- "semio-plugin",
- "semio-s-artifact-stdio-binary",
- "semio-s-artifact-stdio-contract",
- "semio-s-artifact-stdio-deflate-zlib",
- "semio-ui-locale",
- "serde_json",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-deflate-tests"
-version = "0.1.0"
-dependencies = [
- "semio-framework-2d-compute",
- "semio-framework-action-bus",
- "semio-framework-artifact-reference",
- "semio-framework-async",
- "semio-framework-deflate",
- "semio-framework-diagnostic",
- "semio-framework-dsl",
- "semio-framework-dsl-record",
- "semio-framework-dsl-record-derive",
- "semio-framework-hash",
- "semio-framework-job",
- "semio-framework-job-publication",
- "semio-framework-pack",
- "semio-framework-pack-json",
- "semio-framework-schema",
- "semio-framework-schema-composition",
- "semio-framework-schema-registry",
- "semio-framework-schema-state",
- "semio-framework-value",
- "semio-framework-value-derive",
- "semio-os-kernel",
- "semio-plugin",
- "semio-s-artifact-stdio-binary",
- "semio-s-artifact-stdio-contract",
- "semio-s-artifact-stdio-deflate-examples",
- "semio-s-artifact-stdio-deflate-mutations",
- "semio-s-artifact-stdio-deflate-schema",
- "semio-s-artifact-stdio-deflate-snapshot",
- "semio-s-artifact-stdio-deflate-zlib",
- "semio-ui-locale",
- "serde_json",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-deflate-zlib"
-version = "0.1.0"
-dependencies = [
- "semio-framework-2d",
- "semio-framework-action-bus",
- "semio-framework-artifact-reference",
- "semio-framework-async",
- "semio-framework-deflate",
- "semio-framework-diagnostic",
- "semio-framework-dsl",
- "semio-framework-dsl-record",
- "semio-framework-dsl-record-derive",
- "semio-framework-hash",
- "semio-framework-job",
- "semio-framework-job-publication",
- "semio-framework-pack",
- "semio-framework-pack-json",
- "semio-framework-schema",
- "semio-framework-schema-composition",
- "semio-framework-schema-registry",
- "semio-framework-schema-state",
- "semio-framework-value",
- "semio-framework-value-derive",
- "semio-os-kernel",
- "semio-plugin",
- "semio-s-artifact-stdio-binary",
- "semio-s-artifact-stdio-contract",
- "semio-s-artifact-stdio-deflate-examples",
- "semio-ui-locale",
- "serde_json",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-docx-base"
-version = "0.1.0"
-dependencies = [
- "semio-framework-2d-compute",
- "semio-framework-artifact-reference",
- "semio-framework-diagnostic",
- "semio-framework-job",
- "semio-framework-pack",
- "semio-framework-pack-json",
- "semio-framework-value",
- "semio-framework-value-derive",
- "semio-framework-value-native-decoding",
- "semio-framework-value-native-decoding-loan",
- "semio-framework-value-native-owned",
- "semio-os-kernel",
- "semio-plugin",
- "semio-s-artifact-stdio-binary",
- "semio-s-artifact-stdio-contract",
- "semio-s-artifact-stdio-docx-base-diff",
- "semio-s-artifact-stdio-docx-base-edit-rules",
- "semio-s-artifact-stdio-docx-base-model",
- "semio-s-artifact-stdio-docx-base-mutations",
- "semio-s-artifact-stdio-xml",
- "semio-s-artifact-stdio-zip",
- "semio-ui-locale",
- "serde_json",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-docx-base-diff"
-version = "0.1.0"
-dependencies = [
- "semio-framework-diagnostic",
- "semio-framework-pack-json",
- "semio-framework-schema",
- "semio-framework-schema-composition",
- "semio-framework-schema-state",
- "semio-framework-value",
- "semio-framework-value-derive",
- "semio-os-kernel",
- "semio-s-artifact-stdio-contract",
- "semio-s-artifact-stdio-docx-base-model",
- "semio-s-artifact-stdio-xml",
- "semio-s-artifact-stdio-zip",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-docx-base-edit-rules"
-version = "0.1.0"
-dependencies = [
- "semio-framework-value",
- "semio-framework-value-derive",
- "semio-s-artifact-stdio-contract",
- "semio-s-artifact-stdio-docx-base-model",
- "semio-s-artifact-stdio-docx-base-mutations",
- "semio-s-artifact-stdio-xml",
- "semio-s-artifact-stdio-zip",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-docx-base-model"
-version = "0.1.0"
-dependencies = [
- "semio-framework-artifact-reference",
- "semio-framework-diagnostic",
- "semio-framework-pack",
- "semio-framework-pack-json",
- "semio-framework-schema",
- "semio-framework-schema-composition",
- "semio-framework-schema-state",
- "semio-framework-value",
- "semio-framework-value-derive",
- "semio-framework-value-native-owned",
- "semio-framework-value-persistent",
- "semio-os-kernel",
- "semio-s-artifact-stdio-xml",
- "semio-s-artifact-stdio-zip",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-docx-base-mutations"
-version = "0.1.0"
-dependencies = [
- "semio-framework-diagnostic",
- "semio-framework-dsl-record",
- "semio-framework-pack-json",
- "semio-framework-schema-state",
- "semio-framework-value",
- "semio-framework-value-derive",
- "semio-os-command",
- "semio-os-kernel",
- "semio-os-store-one-item",
- "semio-s-artifact-stdio-contract",
- "semio-s-artifact-stdio-docx-base-diff",
- "semio-s-artifact-stdio-docx-base-model",
- "semio-s-artifact-stdio-docx-base-xml-address",
- "semio-s-artifact-stdio-xml",
- "semio-s-artifact-stdio-zip",
- "semio-ui-locale",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-docx-base-xml-address"
-version = "0.1.0"
-dependencies = [
- "semio-framework-pack-json",
- "semio-framework-value",
- "semio-framework-value-derive",
- "semio-s-artifact-stdio-docx-base-diff",
- "semio-s-artifact-stdio-docx-base-model",
- "semio-s-artifact-stdio-xml",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-pdf-base14-mono"
-version = "0.1.0"
-
-[[package]]
-name = "semio-s-artifact-stdio-pdf-base14-mono-italic"
-version = "0.1.0"
-
-[[package]]
-name = "semio-s-artifact-stdio-pdf-base14-sans"
-version = "0.1.0"
-
-[[package]]
-name = "semio-s-artifact-stdio-pdf-base14-serif"
-version = "0.1.0"
-
-[[package]]
-name = "semio-s-artifact-stdio-pdf-base14-serif-italic"
-version = "0.1.0"
-
-[[package]]
-name = "semio-s-artifact-stdio-pdf-base14-symbol"
-version = "0.1.0"
-
-[[package]]
-name = "semio-s-artifact-stdio-pdf-conformance-support"
-version = "0.1.0"
-dependencies = [
- "semio-framework-2d",
- "semio-framework-artifact-reference",
- "semio-framework-async",
- "semio-framework-diagnostic",
- "semio-framework-dsl",
- "semio-framework-dsl-record",
- "semio-framework-dsl-record-derive",
- "semio-framework-hash",
- "semio-framework-pack",
- "semio-framework-pack-json",
- "semio-framework-schema",
- "semio-framework-schema-composition",
- "semio-framework-schema-registry",
- "semio-framework-schema-state",
- "semio-framework-value",
- "semio-framework-value-derive",
- "semio-os-kernel",
- "semio-plugin",
- "semio-s-artifact-stdio-binary",
- "semio-s-artifact-stdio-contract",
- "semio-s-artifact-stdio-deflate",
- "semio-s-artifact-stdio-pdf-diff",
- "semio-s-artifact-stdio-pdf-graph-projection",
- "semio-s-artifact-stdio-pdf-inferences",
- "semio-s-artifact-stdio-pdf-model",
- "semio-s-artifact-stdio-pdf-mut-base",
- "semio-s-artifact-stdio-pdf-mut-base-2",
- "semio-s-artifact-stdio-pdf-mutations",
- "semio-s-artifact-stdio-pdf-mutations-2",
- "semio-s-artifact-stdio-pdf-snapshot",
- "semio-s-artifact-stdio-pdf-snapshot-2",
- "semio-ui-contract",
- "semio-ui-locale",
- "serde_json",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-pdf-diff"
-version = "0.1.0"
-dependencies = [
- "semio-framework-2d",
- "semio-framework-artifact-reference",
- "semio-framework-async",
- "semio-framework-diagnostic",
- "semio-framework-dsl",
- "semio-framework-dsl-record",
- "semio-framework-dsl-record-derive",
- "semio-framework-hash",
- "semio-framework-pack",
- "semio-framework-pack-json",
- "semio-framework-schema",
- "semio-framework-schema-composition",
- "semio-framework-schema-registry",
- "semio-framework-schema-state",
- "semio-framework-value",
- "semio-framework-value-derive",
- "semio-os-kernel",
- "semio-plugin",
- "semio-s-artifact-stdio-binary",
- "semio-s-artifact-stdio-contract",
- "semio-s-artifact-stdio-deflate",
- "semio-s-artifact-stdio-pdf-model",
- "semio-s-artifact-stdio-pdf-snapshot",
- "semio-ui-contract",
- "semio-ui-locale",
- "serde_json",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-pdf-filters"
-version = "0.1.0"
-dependencies = [
- "semio-framework-deflate",
- "semio-framework-value",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-pdf-fonts"
-version = "0.1.0"
-dependencies = [
- "semio-framework-2d",
- "semio-framework-artifact-reference",
- "semio-framework-async",
- "semio-framework-diagnostic",
- "semio-framework-dsl",
- "semio-framework-dsl-record",
- "semio-framework-dsl-record-derive",
- "semio-framework-hash",
- "semio-framework-pack",
- "semio-framework-pack-json",
- "semio-framework-schema",
- "semio-framework-schema-composition",
- "semio-framework-schema-registry",
- "semio-framework-schema-state",
- "semio-framework-value",
- "semio-os-kernel",
- "semio-plugin",
- "semio-s-artifact-stdio-binary",
- "semio-s-artifact-stdio-contract",
- "semio-s-artifact-stdio-deflate",
- "semio-s-artifact-stdio-pdf-base14-mono",
- "semio-s-artifact-stdio-pdf-base14-mono-italic",
- "semio-s-artifact-stdio-pdf-base14-sans",
- "semio-s-artifact-stdio-pdf-base14-serif",
- "semio-s-artifact-stdio-pdf-base14-serif-italic",
- "semio-s-artifact-stdio-pdf-base14-symbol",
- "semio-s-artifact-stdio-pdf-glyph-list",
- "semio-s-artifact-stdio-pdf-inferences",
- "semio-s-artifact-stdio-pdf-model",
- "semio-s-artifact-stdio-pdf-snapshot-2",
- "semio-s-artifact-stdio-pdf-tables",
- "semio-ui-contract",
- "semio-ui-locale",
- "serde_json",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-pdf-glyph-list"
-version = "0.1.0"
-
-[[package]]
-name = "semio-s-artifact-stdio-pdf-graph-projection"
-version = "0.1.0"
-dependencies = [
- "semio-framework-2d",
- "semio-framework-artifact-reference",
- "semio-framework-async",
- "semio-framework-diagnostic",
- "semio-framework-dsl",
- "semio-framework-dsl-record",
- "semio-framework-dsl-record-derive",
- "semio-framework-hash",
- "semio-framework-pack",
- "semio-framework-pack-json",
- "semio-framework-schema",
- "semio-framework-schema-composition",
- "semio-framework-schema-registry",
- "semio-framework-schema-state",
- "semio-framework-value",
- "semio-os-kernel",
- "semio-plugin",
- "semio-s-artifact-stdio-binary",
- "semio-s-artifact-stdio-contract",
- "semio-s-artifact-stdio-deflate",
- "semio-s-artifact-stdio-pdf-diff",
- "semio-s-artifact-stdio-pdf-fonts",
- "semio-s-artifact-stdio-pdf-inferences",
- "semio-s-artifact-stdio-pdf-lexer",
- "semio-s-artifact-stdio-pdf-model",
- "semio-s-artifact-stdio-pdf-mut-base",
- "semio-s-artifact-stdio-pdf-schema-2",
- "semio-s-artifact-stdio-pdf-snapshot",
- "semio-s-artifact-stdio-pdf-snapshot-2",
- "semio-s-artifact-stdio-pdf-viewer-view-modes",
- "semio-s-artifact-stdio-pdf-xref-stream",
- "semio-ui-contract",
- "semio-ui-locale",
- "serde_json",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-pdf-inferences"
-version = "0.1.0"
-dependencies = [
- "semio-framework-2d",
- "semio-framework-artifact-reference",
- "semio-framework-async",
- "semio-framework-diagnostic",
- "semio-framework-dsl",
- "semio-framework-dsl-record",
- "semio-framework-dsl-record-derive",
- "semio-framework-hash",
- "semio-framework-pack",
- "semio-framework-pack-json",
- "semio-framework-pack-source",
- "semio-framework-pixels",
- "semio-framework-schema",
- "semio-framework-schema-composition",
- "semio-framework-schema-registry",
- "semio-framework-schema-state",
- "semio-framework-value",
- "semio-framework-value-derive",
- "semio-os-identity",
- "semio-os-kernel",
- "semio-plugin",
- "semio-s-artifact-stdio-binary",
- "semio-s-artifact-stdio-contract",
- "semio-s-artifact-stdio-deflate",
- "semio-s-artifact-stdio-pdf-diff",
- "semio-s-artifact-stdio-pdf-filters",
- "semio-s-artifact-stdio-pdf-lexer",
- "semio-s-artifact-stdio-pdf-model",
- "semio-s-artifact-stdio-pdf-schema-2",
- "semio-s-artifact-stdio-pdf-snapshot-2",
- "semio-s-artifact-stdio-pdf-tests",
- "semio-ui-contract",
- "semio-ui-locale",
- "serde_json",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-pdf-io-export"
-version = "0.1.0"
-dependencies = [
- "semio-framework-2d",
- "semio-framework-artifact-reference",
- "semio-framework-async",
- "semio-framework-diagnostic",
- "semio-framework-dsl",
- "semio-framework-dsl-record",
- "semio-framework-dsl-record-derive",
- "semio-framework-hash",
- "semio-framework-pack",
- "semio-framework-pack-json",
- "semio-framework-schema",
- "semio-framework-schema-composition",
- "semio-framework-schema-registry",
- "semio-framework-schema-state",
- "semio-framework-test-fixtures",
- "semio-framework-value",
- "semio-os-kernel",
- "semio-plugin",
- "semio-s-artifact-stdio-binary",
- "semio-s-artifact-stdio-contract",
- "semio-s-artifact-stdio-deflate",
- "semio-s-artifact-stdio-pdf-conformance-support",
- "semio-s-artifact-stdio-pdf-diff",
- "semio-s-artifact-stdio-pdf-fonts",
- "semio-s-artifact-stdio-pdf-graph-projection",
- "semio-s-artifact-stdio-pdf-inferences",
- "semio-s-artifact-stdio-pdf-lift",
- "semio-s-artifact-stdio-pdf-lower",
- "semio-s-artifact-stdio-pdf-model",
- "semio-s-artifact-stdio-pdf-mut-base-2",
- "semio-s-artifact-stdio-pdf-mut-base-3",
- "semio-s-artifact-stdio-pdf-mut-base-4",
- "semio-s-artifact-stdio-pdf-mut-family-10",
- "semio-s-artifact-stdio-pdf-mut-family-11",
- "semio-s-artifact-stdio-pdf-mut-family-5",
- "semio-s-artifact-stdio-pdf-mut-family-8",
- "semio-s-artifact-stdio-pdf-mut-family-9",
- "semio-s-artifact-stdio-pdf-snapshot-2",
- "semio-ui-contract",
- "semio-ui-locale",
- "serde_json",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-pdf-lexer"
-version = "0.1.0"
-dependencies = [
- "semio-framework-value",
- "semio-s-artifact-stdio-pdf-model",
- "semio-s-artifact-stdio-pdf-snapshot-2",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-pdf-lift"
-version = "0.1.0"
-dependencies = [
- "semio-framework-2d",
- "semio-framework-artifact-reference",
- "semio-framework-async",
- "semio-framework-diagnostic",
- "semio-framework-dsl",
- "semio-framework-dsl-record",
- "semio-framework-dsl-record-derive",
- "semio-framework-hash",
- "semio-framework-pack",
- "semio-framework-pack-json",
- "semio-framework-schema",
- "semio-framework-schema-composition",
- "semio-framework-schema-registry",
- "semio-framework-schema-state",
- "semio-framework-value",
- "semio-os-kernel",
- "semio-plugin",
- "semio-s-artifact-stdio-binary",
- "semio-s-artifact-stdio-contract",
- "semio-s-artifact-stdio-deflate",
- "semio-s-artifact-stdio-pdf-conformance-support",
- "semio-s-artifact-stdio-pdf-diff",
- "semio-s-artifact-stdio-pdf-fonts",
- "semio-s-artifact-stdio-pdf-inferences",
- "semio-s-artifact-stdio-pdf-lifter",
- "semio-s-artifact-stdio-pdf-model",
- "semio-s-artifact-stdio-pdf-mut-base-4",
- "semio-s-artifact-stdio-pdf-mut-family-5",
- "semio-s-artifact-stdio-pdf-page-content",
- "semio-s-artifact-stdio-pdf-page-tree",
- "semio-s-artifact-stdio-pdf-snapshot-2",
- "semio-ui-contract",
- "semio-ui-locale",
- "serde_json",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-pdf-lifter"
-version = "0.1.0"
-dependencies = [
- "semio-framework-value",
- "semio-s-artifact-stdio-pdf-conformance-support",
- "semio-s-artifact-stdio-pdf-diff",
- "semio-s-artifact-stdio-pdf-fonts",
- "semio-s-artifact-stdio-pdf-inferences",
- "semio-s-artifact-stdio-pdf-model",
- "semio-s-artifact-stdio-pdf-mut-base-4",
- "semio-s-artifact-stdio-pdf-mut-family-5",
- "semio-s-artifact-stdio-pdf-page-content",
- "semio-s-artifact-stdio-pdf-page-tree",
- "semio-s-artifact-stdio-pdf-snapshot-2",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-pdf-lower"
-version = "0.1.0"
-dependencies = [
- "semio-framework-2d",
- "semio-framework-artifact-reference",
- "semio-framework-async",
- "semio-framework-diagnostic",
- "semio-framework-dsl",
- "semio-framework-dsl-record",
- "semio-framework-dsl-record-derive",
- "semio-framework-hash",
- "semio-framework-pack",
- "semio-framework-pack-json",
- "semio-framework-schema",
- "semio-framework-schema-composition",
- "semio-framework-schema-registry",
- "semio-framework-schema-state",
- "semio-framework-value",
- "semio-os-kernel",
- "semio-plugin",
- "semio-s-artifact-stdio-binary",
- "semio-s-artifact-stdio-contract",
- "semio-s-artifact-stdio-deflate",
- "semio-s-artifact-stdio-pdf-conformance-support",
- "semio-s-artifact-stdio-pdf-fonts",
- "semio-s-artifact-stdio-pdf-graph-projection",
- "semio-s-artifact-stdio-pdf-inferences",
- "semio-s-artifact-stdio-pdf-lift",
- "semio-s-artifact-stdio-pdf-model",
- "semio-s-artifact-stdio-pdf-mut-base-4",
- "semio-s-artifact-stdio-pdf-mut-family-5",
- "semio-s-artifact-stdio-pdf-snapshot-2",
- "semio-ui-contract",
- "semio-ui-locale",
- "serde_json",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-pdf-model"
-version = "0.1.0"
-dependencies = [
- "semio-framework-2d",
- "semio-framework-artifact-reference",
- "semio-framework-async",
- "semio-framework-diagnostic",
- "semio-framework-dsl",
- "semio-framework-dsl-record",
- "semio-framework-dsl-record-derive",
- "semio-framework-hash",
- "semio-framework-pack",
- "semio-framework-pack-json",
- "semio-framework-schema",
- "semio-framework-schema-composition",
- "semio-framework-schema-registry",
- "semio-framework-schema-state",
- "semio-framework-value",
- "semio-framework-value-derive",
- "semio-framework-value-native-owned",
- "semio-os-kernel",
- "semio-plugin",
- "semio-s-artifact-stdio-binary",
- "semio-s-artifact-stdio-contract",
- "semio-s-artifact-stdio-deflate",
- "semio-s-artifact-stdio-pdf-model-font",
- "semio-s-artifact-stdio-pdf-model-graphics",
- "semio-s-artifact-stdio-pdf-model-object",
- "semio-s-artifact-stdio-pdf-model-page",
- "semio-ui-contract",
- "semio-ui-locale",
- "serde_json",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-pdf-model-content-values"
-version = "0.1.0"
-dependencies = [
- "semio-framework-artifact-reference",
- "semio-framework-pack",
- "semio-framework-pack-json",
- "semio-framework-value",
- "semio-framework-value-derive",
- "semio-s-artifact-stdio-pdf-model-object",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-pdf-model-font"
-version = "0.1.0"
-dependencies = [
- "semio-framework-artifact-reference",
- "semio-framework-pack-json",
- "semio-framework-value",
- "semio-framework-value-derive",
- "semio-s-artifact-stdio-pdf-model-graphics",
- "semio-s-artifact-stdio-pdf-model-object",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-pdf-model-graphics"
-version = "0.1.0"
-dependencies = [
- "semio-framework-artifact-reference",
- "semio-framework-pack",
- "semio-framework-pack-json",
- "semio-framework-value",
- "semio-framework-value-derive",
- "semio-framework-value-persistent",
- "semio-s-artifact-stdio-pdf-model-content-values",
- "semio-s-artifact-stdio-pdf-model-object",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-pdf-model-object"
-version = "0.1.0"
-dependencies = [
- "semio-framework-artifact-reference",
- "semio-framework-pack",
- "semio-framework-pack-json",
- "semio-framework-value",
- "semio-framework-value-derive",
- "semio-framework-value-native-owned",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-pdf-model-page"
-version = "0.1.0"
-dependencies = [
- "semio-framework-pack-json",
- "semio-framework-value",
- "semio-framework-value-derive",
- "semio-s-artifact-stdio-pdf-model-graphics",
- "semio-s-artifact-stdio-pdf-model-object",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-pdf-mut-base"
-version = "0.1.0"
-dependencies = [
- "semio-framework-2d",
- "semio-framework-artifact-reference",
- "semio-framework-async",
- "semio-framework-diagnostic",
- "semio-framework-dsl",
- "semio-framework-dsl-record",
- "semio-framework-dsl-record-derive",
- "semio-framework-hash",
- "semio-framework-pack",
- "semio-framework-pack-json",
- "semio-framework-schema",
- "semio-framework-schema-composition",
- "semio-framework-schema-registry",
- "semio-framework-schema-state",
- "semio-framework-value",
- "semio-framework-value-derive",
- "semio-os-command",
- "semio-os-kernel",
- "semio-os-store-one-item",
- "semio-plugin",
- "semio-s-artifact-stdio-binary",
- "semio-s-artifact-stdio-contract",
- "semio-s-artifact-stdio-deflate",
- "semio-s-artifact-stdio-pdf-diff",
- "semio-s-artifact-stdio-pdf-snapshot",
- "semio-s-artifact-stdio-pdf-tests",
- "semio-ui-contract",
- "semio-ui-locale",
- "serde_json",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-pdf-mut-base-2"
-version = "0.1.0"
-dependencies = [
- "semio-framework-2d",
- "semio-framework-artifact-reference",
- "semio-framework-async",
- "semio-framework-diagnostic",
- "semio-framework-dsl",
- "semio-framework-dsl-record",
- "semio-framework-dsl-record-derive",
- "semio-framework-hash",
- "semio-framework-pack",
- "semio-framework-pack-json",
- "semio-framework-schema",
- "semio-framework-schema-composition",
- "semio-framework-schema-registry",
- "semio-framework-schema-state",
- "semio-framework-value",
- "semio-framework-value-derive",
- "semio-os-kernel",
- "semio-plugin",
- "semio-s-artifact-stdio-binary",
- "semio-s-artifact-stdio-contract",
- "semio-s-artifact-stdio-deflate",
- "semio-s-artifact-stdio-pdf-diff",
- "semio-s-artifact-stdio-pdf-fonts",
- "semio-s-artifact-stdio-pdf-graph-projection",
- "semio-s-artifact-stdio-pdf-inferences",
- "semio-s-artifact-stdio-pdf-model",
- "semio-s-artifact-stdio-pdf-mut-base",
- "semio-s-artifact-stdio-pdf-snapshot",
- "semio-s-artifact-stdio-pdf-snapshot-2",
- "semio-s-artifact-stdio-pdf-tests",
- "semio-ui-contract",
- "semio-ui-locale",
- "serde_json",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-pdf-mut-base-3"
-version = "0.1.0"
-dependencies = [
- "semio-framework-2d",
- "semio-framework-artifact-reference",
- "semio-framework-async",
- "semio-framework-diagnostic",
- "semio-framework-dsl",
- "semio-framework-dsl-record",
- "semio-framework-dsl-record-derive",
- "semio-framework-hash",
- "semio-framework-pack",
- "semio-framework-pack-json",
- "semio-framework-schema",
- "semio-framework-schema-composition",
- "semio-framework-schema-registry",
- "semio-framework-schema-state",
- "semio-framework-value",
- "semio-framework-value-derive",
- "semio-os-kernel",
- "semio-plugin",
- "semio-s-artifact-stdio-binary",
- "semio-s-artifact-stdio-contract",
- "semio-s-artifact-stdio-deflate",
- "semio-s-artifact-stdio-pdf-mut-base-2",
- "semio-s-artifact-stdio-pdf-snapshot-2",
- "semio-ui-contract",
- "semio-ui-locale",
- "serde_json",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-pdf-mut-base-4"
-version = "0.1.0"
-dependencies = [
- "semio-framework-2d",
- "semio-framework-artifact-reference",
- "semio-framework-async",
- "semio-framework-diagnostic",
- "semio-framework-dsl",
- "semio-framework-dsl-record",
- "semio-framework-dsl-record-derive",
- "semio-framework-hash",
- "semio-framework-pack",
- "semio-framework-pack-json",
- "semio-framework-schema",
- "semio-framework-schema-composition",
- "semio-framework-schema-registry",
- "semio-framework-schema-state",
- "semio-framework-value",
- "semio-framework-value-derive",
- "semio-os-kernel",
- "semio-plugin",
- "semio-s-artifact-stdio-binary",
- "semio-s-artifact-stdio-contract",
- "semio-s-artifact-stdio-deflate",
- "semio-s-artifact-stdio-pdf-conformance-support",
- "semio-s-artifact-stdio-pdf-diff",
- "semio-s-artifact-stdio-pdf-graph-projection",
- "semio-s-artifact-stdio-pdf-inferences",
- "semio-s-artifact-stdio-pdf-model",
- "semio-s-artifact-stdio-pdf-mut-base-2",
- "semio-s-artifact-stdio-pdf-mut-base-3",
- "semio-s-artifact-stdio-pdf-mut-family",
- "semio-s-artifact-stdio-pdf-snapshot-2",
- "semio-ui-contract",
- "semio-ui-locale",
- "serde_json",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-pdf-mut-base-6"
-version = "0.1.0"
-dependencies = [
- "semio-framework-2d",
- "semio-framework-artifact-reference",
- "semio-framework-async",
- "semio-framework-diagnostic",
- "semio-framework-dsl",
- "semio-framework-dsl-record",
- "semio-framework-dsl-record-derive",
- "semio-framework-hash",
- "semio-framework-pack",
- "semio-framework-pack-json",
- "semio-framework-schema",
- "semio-framework-schema-composition",
- "semio-framework-schema-registry",
- "semio-framework-schema-state",
- "semio-framework-value",
- "semio-os-kernel",
- "semio-plugin",
- "semio-s-artifact-stdio-binary",
- "semio-s-artifact-stdio-contract",
- "semio-s-artifact-stdio-deflate",
- "semio-s-artifact-stdio-pdf-conformance-support",
- "semio-s-artifact-stdio-pdf-mut-base-2",
- "semio-s-artifact-stdio-pdf-mut-base-3",
- "semio-s-artifact-stdio-pdf-mut-family",
- "semio-ui-contract",
- "semio-ui-locale",
- "serde_json",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-pdf-mut-base-7"
-version = "0.1.0"
-dependencies = [
- "semio-framework-2d",
- "semio-framework-artifact-reference",
- "semio-framework-async",
- "semio-framework-diagnostic",
- "semio-framework-dsl",
- "semio-framework-dsl-record",
- "semio-framework-dsl-record-derive",
- "semio-framework-hash",
- "semio-framework-pack",
- "semio-framework-pack-json",
- "semio-framework-schema",
- "semio-framework-schema-composition",
- "semio-framework-schema-registry",
- "semio-framework-schema-state",
- "semio-os-kernel",
- "semio-plugin",
- "semio-s-artifact-stdio-binary",
- "semio-s-artifact-stdio-contract",
- "semio-s-artifact-stdio-deflate",
- "semio-s-artifact-stdio-pdf-conformance-support",
- "semio-s-artifact-stdio-pdf-mut-base-3",
- "semio-s-artifact-stdio-pdf-mut-family",
- "semio-ui-contract",
- "semio-ui-locale",
- "serde_json",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-pdf-mut-family"
-version = "0.1.0"
-dependencies = [
- "semio-framework-2d",
- "semio-framework-artifact-reference",
- "semio-framework-async",
- "semio-framework-diagnostic",
- "semio-framework-dsl",
- "semio-framework-dsl-record",
- "semio-framework-dsl-record-derive",
- "semio-framework-hash",
- "semio-framework-pack",
- "semio-framework-pack-json",
- "semio-framework-schema",
- "semio-framework-schema-composition",
- "semio-framework-schema-registry",
- "semio-framework-schema-state",
- "semio-framework-value",
- "semio-framework-value-derive",
- "semio-os-kernel",
- "semio-plugin",
- "semio-s-artifact-stdio-binary",
- "semio-s-artifact-stdio-contract",
- "semio-s-artifact-stdio-deflate",
- "semio-s-artifact-stdio-pdf-mut-base-2",
- "semio-s-artifact-stdio-pdf-snapshot-2",
- "semio-ui-contract",
- "semio-ui-locale",
- "serde_json",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-pdf-mut-family-10"
-version = "0.1.0"
-dependencies = [
- "semio-framework-2d",
- "semio-framework-artifact-reference",
- "semio-framework-async",
- "semio-framework-diagnostic",
- "semio-framework-dsl",
- "semio-framework-dsl-record",
- "semio-framework-dsl-record-derive",
- "semio-framework-hash",
- "semio-framework-pack",
- "semio-framework-pack-json",
- "semio-framework-schema",
- "semio-framework-schema-composition",
- "semio-framework-schema-registry",
- "semio-framework-schema-state",
- "semio-framework-value",
- "semio-framework-value-derive",
- "semio-os-command",
- "semio-os-kernel",
- "semio-os-store-one-item",
- "semio-plugin",
- "semio-s-artifact-stdio-binary",
- "semio-s-artifact-stdio-contract",
- "semio-s-artifact-stdio-deflate",
- "semio-s-artifact-stdio-pdf-mut-base-2",
- "semio-s-artifact-stdio-pdf-mut-family-4",
- "semio-s-artifact-stdio-pdf-mut-family-5",
- "semio-s-artifact-stdio-pdf-mut-family-6",
- "semio-s-artifact-stdio-pdf-mut-family-7",
- "semio-s-artifact-stdio-pdf-mut-family-8",
- "semio-s-artifact-stdio-pdf-mut-family-9",
- "semio-s-artifact-stdio-pdf-mut-vt",
- "semio-s-artifact-stdio-pdf-mut-x",
- "semio-s-artifact-stdio-pdf-snapshot-2",
- "semio-ui-contract",
- "semio-ui-locale",
- "serde_json",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-pdf-mut-family-11"
-version = "0.1.0"
-dependencies = [
- "semio-framework-2d",
- "semio-framework-artifact-reference",
- "semio-framework-async",
- "semio-framework-diagnostic",
- "semio-framework-dsl",
- "semio-framework-dsl-record",
- "semio-framework-dsl-record-derive",
- "semio-framework-hash",
- "semio-framework-pack",
- "semio-framework-pack-json",
- "semio-framework-schema",
- "semio-framework-schema-composition",
- "semio-framework-schema-registry",
- "semio-framework-schema-state",
- "semio-framework-value",
- "semio-framework-value-derive",
- "semio-os-command",
- "semio-os-kernel",
- "semio-os-store-one-item",
- "semio-plugin",
- "semio-s-artifact-stdio-binary",
- "semio-s-artifact-stdio-contract",
- "semio-s-artifact-stdio-deflate",
- "semio-s-artifact-stdio-pdf-conformance-support",
- "semio-s-artifact-stdio-pdf-diff",
- "semio-s-artifact-stdio-pdf-fonts",
- "semio-s-artifact-stdio-pdf-graph-projection",
- "semio-s-artifact-stdio-pdf-inferences",
- "semio-s-artifact-stdio-pdf-lift",
- "semio-s-artifact-stdio-pdf-model",
- "semio-s-artifact-stdio-pdf-mut-base-2",
- "semio-s-artifact-stdio-pdf-mut-family",
- "semio-s-artifact-stdio-pdf-mut-family-4",
- "semio-s-artifact-stdio-pdf-mut-family-5",
- "semio-s-artifact-stdio-pdf-mut-family-8",
- "semio-s-artifact-stdio-pdf-mut-family-9",
- "semio-s-artifact-stdio-pdf-mut-vt",
- "semio-s-artifact-stdio-pdf-snapshot-2",
- "semio-ui-contract",
- "semio-ui-locale",
- "serde_json",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-pdf-mut-family-2"
-version = "0.1.0"
-dependencies = [
- "semio-framework-2d",
- "semio-framework-artifact-reference",
- "semio-framework-async",
- "semio-framework-diagnostic",
- "semio-framework-dsl",
- "semio-framework-dsl-record",
- "semio-framework-dsl-record-derive",
- "semio-framework-hash",
- "semio-framework-pack",
- "semio-framework-pack-json",
- "semio-framework-schema",
- "semio-framework-schema-composition",
- "semio-framework-schema-registry",
- "semio-framework-schema-state",
- "semio-framework-value",
- "semio-framework-value-derive",
- "semio-os-kernel",
- "semio-plugin",
- "semio-s-artifact-stdio-binary",
- "semio-s-artifact-stdio-contract",
- "semio-s-artifact-stdio-deflate",
- "semio-s-artifact-stdio-pdf-conformance-support",
- "semio-s-artifact-stdio-pdf-mut-base-2",
- "semio-s-artifact-stdio-pdf-mut-base-3",
- "semio-s-artifact-stdio-pdf-mut-family",
- "semio-s-artifact-stdio-pdf-mut-family-3",
- "semio-s-artifact-stdio-pdf-snapshot-2",
- "semio-ui-contract",
- "semio-ui-locale",
- "serde_json",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-pdf-mut-family-3"
-version = "0.1.0"
-dependencies = [
- "semio-framework-2d",
- "semio-framework-artifact-reference",
- "semio-framework-async",
- "semio-framework-diagnostic",
- "semio-framework-dsl",
- "semio-framework-dsl-record",
- "semio-framework-dsl-record-derive",
- "semio-framework-hash",
- "semio-framework-pack",
- "semio-framework-pack-json",
- "semio-framework-schema",
- "semio-framework-schema-composition",
- "semio-framework-schema-registry",
- "semio-framework-schema-state",
- "semio-framework-value",
- "semio-framework-value-derive",
- "semio-os-kernel",
- "semio-plugin",
- "semio-s-artifact-stdio-binary",
- "semio-s-artifact-stdio-contract",
- "semio-s-artifact-stdio-deflate",
- "semio-s-artifact-stdio-pdf-conformance-support",
- "semio-s-artifact-stdio-pdf-mut-base-2",
- "semio-s-artifact-stdio-pdf-snapshot-2",
- "semio-ui-contract",
- "semio-ui-locale",
- "serde_json",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-pdf-mut-family-4"
-version = "0.1.0"
-dependencies = [
- "semio-framework-2d",
- "semio-framework-artifact-reference",
- "semio-framework-async",
- "semio-framework-diagnostic",
- "semio-framework-dsl",
- "semio-framework-dsl-record",
- "semio-framework-dsl-record-derive",
- "semio-framework-hash",
- "semio-framework-pack",
- "semio-framework-pack-json",
- "semio-framework-schema",
- "semio-framework-schema-composition",
- "semio-framework-schema-registry",
- "semio-framework-schema-state",
- "semio-framework-value",
- "semio-framework-value-derive",
- "semio-os-kernel",
- "semio-plugin",
- "semio-s-artifact-stdio-binary",
- "semio-s-artifact-stdio-contract",
- "semio-s-artifact-stdio-deflate",
- "semio-s-artifact-stdio-pdf-conformance-support",
- "semio-s-artifact-stdio-pdf-mut-base-2",
- "semio-s-artifact-stdio-pdf-mut-base-4",
- "semio-s-artifact-stdio-pdf-mut-family",
- "semio-s-artifact-stdio-pdf-snapshot-2",
- "semio-ui-contract",
- "semio-ui-locale",
- "serde_json",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-pdf-mut-family-5"
-version = "0.1.0"
-dependencies = [
- "semio-framework-2d",
- "semio-framework-artifact-reference",
- "semio-framework-async",
- "semio-framework-diagnostic",
- "semio-framework-dsl",
- "semio-framework-dsl-record",
- "semio-framework-dsl-record-derive",
- "semio-framework-hash",
- "semio-framework-pack",
- "semio-framework-pack-json",
- "semio-framework-schema",
- "semio-framework-schema-composition",
- "semio-framework-schema-registry",
- "semio-framework-schema-state",
- "semio-framework-value",
- "semio-framework-value-derive",
- "semio-os-kernel",
- "semio-plugin",
- "semio-s-artifact-stdio-binary",
- "semio-s-artifact-stdio-contract",
- "semio-s-artifact-stdio-deflate",
- "semio-s-artifact-stdio-pdf-conformance-support",
- "semio-s-artifact-stdio-pdf-fonts",
- "semio-s-artifact-stdio-pdf-inferences",
- "semio-s-artifact-stdio-pdf-model",
- "semio-s-artifact-stdio-pdf-mut-base-2",
- "semio-s-artifact-stdio-pdf-mut-base-4",
- "semio-s-artifact-stdio-pdf-mut-family",
- "semio-s-artifact-stdio-pdf-snapshot-2",
- "semio-ui-contract",
- "semio-ui-locale",
- "serde_json",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-pdf-mut-family-6"
-version = "0.1.0"
-dependencies = [
- "semio-framework-2d",
- "semio-framework-artifact-reference",
- "semio-framework-async",
- "semio-framework-diagnostic",
- "semio-framework-dsl",
- "semio-framework-dsl-record",
- "semio-framework-dsl-record-derive",
- "semio-framework-hash",
- "semio-framework-pack",
- "semio-framework-pack-json",
- "semio-framework-schema",
- "semio-framework-schema-composition",
- "semio-framework-schema-registry",
- "semio-framework-schema-state",
- "semio-framework-value",
- "semio-os-kernel",
- "semio-plugin",
- "semio-s-artifact-stdio-binary",
- "semio-s-artifact-stdio-contract",
- "semio-s-artifact-stdio-deflate",
- "semio-s-artifact-stdio-pdf-mut-family",
- "semio-s-artifact-stdio-pdf-mut-family-3",
- "semio-s-artifact-stdio-pdf-mut-family-4",
- "semio-ui-contract",
- "semio-ui-locale",
- "serde_json",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-pdf-mut-family-7"
-version = "0.1.0"
-dependencies = [
- "semio-framework-2d",
- "semio-framework-artifact-reference",
- "semio-framework-async",
- "semio-framework-diagnostic",
- "semio-framework-dsl",
- "semio-framework-dsl-record",
- "semio-framework-dsl-record-derive",
- "semio-framework-hash",
- "semio-framework-pack",
- "semio-framework-pack-json",
- "semio-framework-schema",
- "semio-framework-schema-composition",
- "semio-framework-schema-registry",
- "semio-framework-schema-state",
- "semio-framework-value",
- "semio-os-kernel",
- "semio-plugin",
- "semio-s-artifact-stdio-binary",
- "semio-s-artifact-stdio-contract",
- "semio-s-artifact-stdio-deflate",
- "semio-s-artifact-stdio-pdf-mut-family",
- "semio-s-artifact-stdio-pdf-mut-family-4",
- "semio-s-artifact-stdio-pdf-mut-family-5",
- "semio-ui-contract",
- "semio-ui-locale",
- "serde_json",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-pdf-mut-family-8"
-version = "0.1.0"
-dependencies = [
- "semio-framework-2d",
- "semio-framework-artifact-reference",
- "semio-framework-async",
- "semio-framework-diagnostic",
- "semio-framework-dsl",
- "semio-framework-dsl-record",
- "semio-framework-dsl-record-derive",
- "semio-framework-hash",
- "semio-framework-pack",
- "semio-framework-pack-json",
- "semio-framework-schema",
- "semio-framework-schema-composition",
- "semio-framework-schema-registry",
- "semio-framework-schema-state",
- "semio-framework-value",
- "semio-framework-value-derive",
- "semio-os-command",
- "semio-os-kernel",
- "semio-os-store-one-item",
- "semio-plugin",
- "semio-s-artifact-stdio-binary",
- "semio-s-artifact-stdio-contract",
- "semio-s-artifact-stdio-deflate",
- "semio-s-artifact-stdio-pdf-conformance-support",
- "semio-s-artifact-stdio-pdf-fonts",
- "semio-s-artifact-stdio-pdf-inferences",
- "semio-s-artifact-stdio-pdf-model",
- "semio-s-artifact-stdio-pdf-mut-base-2",
- "semio-s-artifact-stdio-pdf-mut-base-3",
- "semio-s-artifact-stdio-pdf-mut-base-4",
- "semio-s-artifact-stdio-pdf-mut-base-6",
- "semio-s-artifact-stdio-pdf-mut-base-7",
- "semio-s-artifact-stdio-pdf-mut-family",
- "semio-s-artifact-stdio-pdf-mut-family-2",
- "semio-s-artifact-stdio-pdf-mut-family-3",
- "semio-s-artifact-stdio-pdf-mut-family-4",
- "semio-s-artifact-stdio-pdf-mut-family-5",
- "semio-s-artifact-stdio-pdf-mut-x",
- "semio-s-artifact-stdio-pdf-snapshot-2",
- "semio-ui-contract",
- "semio-ui-locale",
- "serde_json",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-pdf-mut-family-9"
-version = "0.1.0"
-dependencies = [
- "semio-framework-2d",
- "semio-framework-artifact-reference",
- "semio-framework-async",
- "semio-framework-diagnostic",
- "semio-framework-dsl",
- "semio-framework-dsl-record",
- "semio-framework-dsl-record-derive",
- "semio-framework-hash",
- "semio-framework-pack",
- "semio-framework-pack-json",
- "semio-framework-schema",
- "semio-framework-schema-composition",
- "semio-framework-schema-registry",
- "semio-framework-schema-state",
- "semio-framework-value",
- "semio-framework-value-derive",
- "semio-os-command",
- "semio-os-kernel",
- "semio-os-store-one-item",
- "semio-plugin",
- "semio-s-artifact-stdio-binary",
- "semio-s-artifact-stdio-contract",
- "semio-s-artifact-stdio-deflate",
- "semio-s-artifact-stdio-pdf-mut-base-2",
- "semio-s-artifact-stdio-pdf-mut-family",
- "semio-s-artifact-stdio-pdf-mut-family-2",
- "semio-s-artifact-stdio-pdf-mut-family-3",
- "semio-s-artifact-stdio-pdf-mut-family-4",
- "semio-s-artifact-stdio-pdf-mut-family-5",
- "semio-s-artifact-stdio-pdf-mut-family-6",
- "semio-s-artifact-stdio-pdf-mut-family-7",
- "semio-s-artifact-stdio-pdf-mut-vt",
- "semio-s-artifact-stdio-pdf-snapshot-2",
- "semio-ui-contract",
- "semio-ui-locale",
- "serde_json",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-pdf-mut-vt"
-version = "0.1.0"
-dependencies = [
- "semio-framework-2d",
- "semio-framework-artifact-reference",
- "semio-framework-async",
- "semio-framework-diagnostic",
- "semio-framework-dsl",
- "semio-framework-dsl-record",
- "semio-framework-dsl-record-derive",
- "semio-framework-hash",
- "semio-framework-pack",
- "semio-framework-pack-json",
- "semio-framework-schema",
- "semio-framework-schema-composition",
- "semio-framework-schema-registry",
- "semio-framework-schema-state",
- "semio-framework-value",
- "semio-os-kernel",
- "semio-plugin",
- "semio-s-artifact-stdio-binary",
- "semio-s-artifact-stdio-contract",
- "semio-s-artifact-stdio-deflate",
- "semio-s-artifact-stdio-pdf-mut-family-4",
- "semio-s-artifact-stdio-pdf-mut-family-5",
- "semio-ui-contract",
- "semio-ui-locale",
- "serde_json",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-pdf-mut-x"
-version = "0.1.0"
-dependencies = [
- "semio-framework-2d",
- "semio-framework-artifact-reference",
- "semio-framework-async",
- "semio-framework-diagnostic",
- "semio-framework-dsl",
- "semio-framework-dsl-record",
- "semio-framework-dsl-record-derive",
- "semio-framework-hash",
- "semio-framework-pack",
- "semio-framework-pack-json",
- "semio-framework-schema",
- "semio-framework-schema-composition",
- "semio-framework-schema-registry",
- "semio-framework-schema-state",
- "semio-framework-value",
- "semio-framework-value-derive",
- "semio-os-command",
- "semio-os-kernel",
- "semio-os-store-one-item",
- "semio-plugin",
- "semio-s-artifact-stdio-binary",
- "semio-s-artifact-stdio-contract",
- "semio-s-artifact-stdio-deflate",
- "semio-s-artifact-stdio-pdf-mut-base-2",
- "semio-s-artifact-stdio-pdf-mut-family-2",
- "semio-s-artifact-stdio-pdf-mut-family-3",
- "semio-s-artifact-stdio-pdf-snapshot-2",
- "semio-ui-contract",
- "semio-ui-locale",
- "serde_json",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-pdf-mutations"
-version = "0.1.0"
-dependencies = [
- "semio-framework-2d",
- "semio-framework-artifact-reference",
- "semio-framework-async",
- "semio-framework-diagnostic",
- "semio-framework-dsl",
- "semio-framework-dsl-record",
- "semio-framework-dsl-record-derive",
- "semio-framework-hash",
- "semio-framework-pack",
- "semio-framework-pack-json",
- "semio-framework-schema",
- "semio-framework-schema-composition",
- "semio-framework-schema-registry",
- "semio-framework-schema-state",
- "semio-framework-value",
- "semio-framework-value-derive",
- "semio-os-command",
- "semio-os-kernel",
- "semio-os-store-one-item",
- "semio-plugin",
- "semio-s-artifact-stdio-binary",
- "semio-s-artifact-stdio-contract",
- "semio-s-artifact-stdio-deflate",
- "semio-s-artifact-stdio-pdf-diff",
- "semio-s-artifact-stdio-pdf-snapshot",
- "semio-s-artifact-stdio-pdf-tests",
- "semio-ui-contract",
- "semio-ui-locale",
- "serde_json",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-pdf-mutations-2"
-version = "0.1.0"
-dependencies = [
- "semio-framework-2d",
- "semio-framework-artifact-reference",
- "semio-framework-async",
- "semio-framework-diagnostic",
- "semio-framework-dsl",
- "semio-framework-dsl-record",
- "semio-framework-dsl-record-derive",
- "semio-framework-hash",
- "semio-framework-pack",
- "semio-framework-pack-json",
- "semio-framework-schema",
- "semio-framework-schema-composition",
- "semio-framework-schema-registry",
- "semio-framework-schema-state",
- "semio-framework-value",
- "semio-framework-value-derive",
- "semio-os-command",
- "semio-os-kernel",
- "semio-os-store-one-item",
- "semio-plugin",
- "semio-s-artifact-stdio-binary",
- "semio-s-artifact-stdio-contract",
- "semio-s-artifact-stdio-deflate",
- "semio-s-artifact-stdio-pdf-diff",
- "semio-s-artifact-stdio-pdf-snapshot",
- "semio-s-artifact-stdio-pdf-tests",
- "semio-ui-contract",
- "semio-ui-locale",
- "serde_json",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-pdf-page-content"
-version = "0.1.0"
-dependencies = [
- "semio-framework-value",
- "semio-s-artifact-stdio-pdf-diff",
- "semio-s-artifact-stdio-pdf-inferences",
- "semio-s-artifact-stdio-pdf-mut-family-5",
- "semio-s-artifact-stdio-pdf-snapshot-2",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-pdf-page-tree"
-version = "0.1.0"
-dependencies = [
- "semio-s-artifact-stdio-pdf-diff",
- "semio-s-artifact-stdio-pdf-inferences",
- "semio-s-artifact-stdio-pdf-snapshot-2",
- "semio-s-artifact-stdio-pdf-xref-stream",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-pdf-schema"
-version = "0.1.0"
-dependencies = [
- "semio-framework-2d",
- "semio-framework-artifact-reference",
- "semio-framework-async",
- "semio-framework-diagnostic",
- "semio-framework-dsl",
- "semio-framework-dsl-record",
- "semio-framework-dsl-record-derive",
- "semio-framework-hash",
- "semio-framework-pack",
- "semio-framework-pack-json",
- "semio-framework-schema",
- "semio-framework-schema-composition",
- "semio-framework-schema-registry",
- "semio-framework-schema-state",
- "semio-framework-value",
- "semio-framework-value-derive",
- "semio-os-kernel",
- "semio-plugin",
- "semio-s-artifact-stdio-binary",
- "semio-s-artifact-stdio-contract",
- "semio-s-artifact-stdio-deflate",
- "semio-s-artifact-stdio-pdf-model",
- "semio-s-artifact-stdio-pdf-snapshot",
- "semio-ui-contract",
- "semio-ui-locale",
- "serde_json",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-pdf-schema-2"
-version = "0.1.0"
-dependencies = [
- "semio-framework-2d",
- "semio-framework-artifact-reference",
- "semio-framework-async",
- "semio-framework-diagnostic",
- "semio-framework-dsl",
- "semio-framework-dsl-record",
- "semio-framework-dsl-record-derive",
- "semio-framework-hash",
- "semio-framework-pack",
- "semio-framework-pack-json",
- "semio-framework-schema",
- "semio-framework-schema-composition",
- "semio-framework-schema-registry",
- "semio-framework-schema-state",
- "semio-framework-value",
- "semio-os-kernel",
- "semio-plugin",
- "semio-s-artifact-stdio-binary",
- "semio-s-artifact-stdio-contract",
- "semio-s-artifact-stdio-deflate",
- "semio-s-artifact-stdio-pdf-diff",
- "semio-s-artifact-stdio-pdf-model",
- "semio-s-artifact-stdio-pdf-mut-base",
- "semio-s-artifact-stdio-pdf-mutations",
- "semio-s-artifact-stdio-pdf-mutations-2",
- "semio-s-artifact-stdio-pdf-schema",
- "semio-s-artifact-stdio-pdf-schema-3",
- "semio-s-artifact-stdio-pdf-snapshot",
- "semio-s-artifact-stdio-pdf-tests",
- "semio-ui-contract",
- "semio-ui-locale",
- "serde_json",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-pdf-schema-3"
-version = "0.1.0"
-dependencies = [
- "semio-framework-2d",
- "semio-framework-artifact-reference",
- "semio-framework-async",
- "semio-framework-diagnostic",
- "semio-framework-dsl",
- "semio-framework-dsl-record",
- "semio-framework-dsl-record-derive",
- "semio-framework-hash",
- "semio-framework-pack",
- "semio-framework-pack-json",
- "semio-framework-schema",
- "semio-framework-schema-composition",
- "semio-framework-schema-registry",
- "semio-framework-schema-state",
- "semio-framework-value",
- "semio-os-kernel",
- "semio-plugin",
- "semio-s-artifact-stdio-binary",
- "semio-s-artifact-stdio-contract",
- "semio-s-artifact-stdio-deflate",
- "semio-s-artifact-stdio-pdf-diff",
- "semio-s-artifact-stdio-pdf-mut-base",
- "semio-s-artifact-stdio-pdf-mutations",
- "semio-s-artifact-stdio-pdf-mutations-2",
- "semio-s-artifact-stdio-pdf-schema",
- "semio-s-artifact-stdio-pdf-snapshot",
- "semio-ui-contract",
- "semio-ui-locale",
- "serde_json",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-pdf-snapshot"
-version = "0.1.0"
-dependencies = [
- "semio-framework-2d",
- "semio-framework-artifact-reference",
- "semio-framework-async",
- "semio-framework-diagnostic",
- "semio-framework-dsl",
- "semio-framework-dsl-record",
- "semio-framework-dsl-record-derive",
- "semio-framework-hash",
- "semio-framework-pack",
- "semio-framework-pack-json",
- "semio-framework-schema",
- "semio-framework-schema-composition",
- "semio-framework-schema-registry",
- "semio-framework-schema-state",
- "semio-framework-value",
- "semio-framework-value-derive",
- "semio-os-kernel",
- "semio-plugin",
- "semio-s-artifact-stdio-binary",
- "semio-s-artifact-stdio-contract",
- "semio-s-artifact-stdio-deflate",
- "semio-ui-contract",
- "semio-ui-locale",
- "serde_json",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-pdf-snapshot-2"
-version = "0.1.0"
-dependencies = [
- "semio-framework-2d",
- "semio-framework-artifact-reference",
- "semio-framework-async",
- "semio-framework-diagnostic",
- "semio-framework-dsl",
- "semio-framework-dsl-record",
- "semio-framework-dsl-record-derive",
- "semio-framework-hash",
- "semio-framework-pack",
- "semio-framework-pack-json",
- "semio-framework-schema",
- "semio-framework-schema-composition",
- "semio-framework-schema-registry",
- "semio-framework-schema-state",
- "semio-framework-value",
- "semio-framework-value-derive",
- "semio-framework-value-native-owned",
- "semio-os-kernel",
- "semio-plugin",
- "semio-s-artifact-stdio-binary",
- "semio-s-artifact-stdio-contract",
- "semio-s-artifact-stdio-deflate",
- "semio-s-artifact-stdio-pdf-diff",
- "semio-s-artifact-stdio-pdf-model",
- "semio-s-artifact-stdio-pdf-schema-2",
- "semio-s-artifact-stdio-pdf-tests",
- "semio-ui-contract",
- "semio-ui-locale",
- "serde_json",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-pdf-tables"
-version = "0.1.0"
-dependencies = [
- "semio-framework-2d",
- "semio-framework-artifact-reference",
- "semio-framework-async",
- "semio-framework-diagnostic",
- "semio-framework-dsl",
- "semio-framework-dsl-record",
- "semio-framework-dsl-record-derive",
- "semio-framework-hash",
- "semio-framework-pack",
- "semio-framework-pack-json",
- "semio-framework-schema",
- "semio-framework-schema-composition",
- "semio-framework-schema-registry",
- "semio-framework-schema-state",
- "semio-os-kernel",
- "semio-plugin",
- "semio-s-artifact-stdio-binary",
- "semio-s-artifact-stdio-contract",
- "semio-s-artifact-stdio-deflate",
- "semio-s-artifact-stdio-pdf-model",
- "semio-ui-contract",
- "semio-ui-locale",
- "serde_json",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-pdf-tests"
-version = "0.1.0"
-dependencies = [
- "semio-framework-2d",
- "semio-framework-artifact-reference",
- "semio-framework-async",
- "semio-framework-diagnostic",
- "semio-framework-dsl",
- "semio-framework-dsl-record",
- "semio-framework-dsl-record-derive",
- "semio-framework-hash",
- "semio-framework-number",
- "semio-framework-pack",
- "semio-framework-pack-json",
- "semio-framework-schema",
- "semio-framework-schema-composition",
- "semio-framework-schema-registry",
- "semio-framework-schema-state",
- "semio-framework-value",
- "semio-framework-value-derive",
- "semio-framework-value-native-owned",
- "semio-os-kernel",
- "semio-plugin",
- "semio-s-artifact-stdio-binary",
- "semio-s-artifact-stdio-contract",
- "semio-s-artifact-stdio-deflate",
- "semio-s-artifact-stdio-pdf-diff",
- "semio-s-artifact-stdio-pdf-model",
- "semio-s-artifact-stdio-pdf-schema",
- "semio-s-artifact-stdio-pdf-snapshot",
- "semio-ui-contract",
- "semio-ui-locale",
- "serde_json",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-pdf-viewer-view-modes"
-version = "0.1.0"
-dependencies = [
- "semio-plugin",
- "semio-s-artifact-stdio-pdf-snapshot-2",
- "semio-ui-contract",
- "semio-ui-locale",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-pdf-xref-stream"
-version = "0.1.0"
-dependencies = [
- "semio-framework-value",
- "semio-s-artifact-stdio-pdf-inferences",
- "semio-s-artifact-stdio-pdf-lexer",
- "semio-s-artifact-stdio-pdf-model",
- "semio-s-artifact-stdio-pdf-snapshot-2",
-]
-
-[[package]]
 name = "semio-s-artifact-stdio-semio-base"
 version = "0.1.0"
 dependencies = [
@@ -22415,1522 +20217,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "semio-s-artifact-stdio-tsv"
-version = "0.1.0"
-dependencies = [
- "semio-framework-2d",
- "semio-framework-artifact-reference",
- "semio-framework-async",
- "semio-framework-diagnostic",
- "semio-framework-dsl",
- "semio-framework-dsl-record",
- "semio-framework-dsl-record-derive",
- "semio-framework-hash",
- "semio-framework-job",
- "semio-framework-pack",
- "semio-framework-pack-json",
- "semio-framework-schema",
- "semio-framework-schema-composition",
- "semio-framework-schema-registry",
- "semio-framework-schema-state",
- "semio-framework-value-derive",
- "semio-framework-value-native-decoding",
- "semio-framework-value-native-decoding-loan",
- "semio-os-command",
- "semio-os-kernel",
- "semio-plugin",
- "semio-s-artifact-stdio-contract",
- "semio-s-artifact-stdio-tsv-inferences",
- "semio-s-artifact-stdio-tsv-io-registry",
- "semio-s-artifact-stdio-tsv-mutations",
- "semio-s-artifact-stdio-tsv-schema",
- "semio-s-artifact-stdio-tsv-snapshot",
- "semio-ui-locale",
- "serde_json",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-tsv-inferences"
-version = "0.1.0"
-dependencies = [
- "semio-framework-2d",
- "semio-framework-artifact-reference",
- "semio-framework-async",
- "semio-framework-diagnostic",
- "semio-framework-dsl",
- "semio-framework-dsl-record",
- "semio-framework-dsl-record-derive",
- "semio-framework-hash",
- "semio-framework-job",
- "semio-framework-pack",
- "semio-framework-pack-json",
- "semio-framework-schema",
- "semio-framework-schema-composition",
- "semio-framework-schema-registry",
- "semio-framework-schema-state",
- "semio-framework-value",
- "semio-framework-value-derive",
- "semio-os-kernel",
- "semio-plugin",
- "semio-s-artifact-stdio-contract",
- "semio-s-artifact-stdio-tsv-snapshot",
- "semio-ui-locale",
- "serde_json",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-tsv-io-registry"
-version = "0.1.0"
-dependencies = [
- "semio-framework-2d",
- "semio-framework-artifact-reference",
- "semio-framework-async",
- "semio-framework-diagnostic",
- "semio-framework-dsl",
- "semio-framework-dsl-record",
- "semio-framework-dsl-record-derive",
- "semio-framework-hash",
- "semio-framework-job",
- "semio-framework-pack",
- "semio-framework-pack-json",
- "semio-framework-schema",
- "semio-framework-schema-composition",
- "semio-framework-schema-registry",
- "semio-framework-schema-state",
- "semio-os-kernel",
- "semio-plugin",
- "semio-s-artifact-stdio-contract",
- "semio-s-artifact-stdio-tsv-inferences",
- "semio-s-artifact-stdio-tsv-mutations",
- "semio-s-artifact-stdio-tsv-schema",
- "semio-s-artifact-stdio-tsv-snapshot",
- "semio-ui-locale",
- "serde_json",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-tsv-mutations"
-version = "0.1.0"
-dependencies = [
- "semio-framework-2d-compute",
- "semio-framework-action-bus",
- "semio-framework-artifact-reference",
- "semio-framework-async",
- "semio-framework-diagnostic",
- "semio-framework-dsl",
- "semio-framework-dsl-record",
- "semio-framework-dsl-record-derive",
- "semio-framework-hash",
- "semio-framework-job",
- "semio-framework-pack",
- "semio-framework-pack-json",
- "semio-framework-schema",
- "semio-framework-schema-composition",
- "semio-framework-schema-registry",
- "semio-framework-schema-state",
- "semio-framework-value",
- "semio-framework-value-derive",
- "semio-os-command",
- "semio-os-kernel",
- "semio-os-store-one-item",
- "semio-plugin",
- "semio-s-artifact-stdio-contract",
- "semio-s-artifact-stdio-tsv-inferences",
- "semio-s-artifact-stdio-tsv-schema",
- "semio-s-artifact-stdio-tsv-snapshot",
- "semio-ui-locale",
- "serde_json",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-tsv-schema"
-version = "0.1.0"
-dependencies = [
- "semio-framework-2d",
- "semio-framework-artifact-reference",
- "semio-framework-async",
- "semio-framework-diagnostic",
- "semio-framework-dsl",
- "semio-framework-dsl-record",
- "semio-framework-dsl-record-derive",
- "semio-framework-hash",
- "semio-framework-job",
- "semio-framework-pack",
- "semio-framework-pack-json",
- "semio-framework-schema",
- "semio-framework-schema-composition",
- "semio-framework-schema-registry",
- "semio-framework-schema-state",
- "semio-framework-value",
- "semio-framework-value-derive",
- "semio-os-kernel",
- "semio-plugin",
- "semio-s-artifact-stdio-contract",
- "semio-s-artifact-stdio-tsv-inferences",
- "semio-s-artifact-stdio-tsv-snapshot",
- "semio-ui-locale",
- "serde_json",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-tsv-snapshot"
-version = "0.1.0"
-dependencies = [
- "semio-framework-2d",
- "semio-framework-artifact-reference",
- "semio-framework-async",
- "semio-framework-diagnostic",
- "semio-framework-dsl",
- "semio-framework-dsl-record",
- "semio-framework-dsl-record-derive",
- "semio-framework-hash",
- "semio-framework-job",
- "semio-framework-pack",
- "semio-framework-pack-json",
- "semio-framework-schema",
- "semio-framework-schema-composition",
- "semio-framework-schema-registry",
- "semio-framework-schema-state",
- "semio-framework-value",
- "semio-framework-value-derive",
- "semio-framework-value-native-owned",
- "semio-os-kernel",
- "semio-plugin",
- "semio-s-artifact-stdio-contract",
- "semio-ui-locale",
- "serde_json",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-txt"
-version = "0.1.0"
-dependencies = [
- "semio-framework",
- "semio-framework-2d",
- "semio-framework-artifact-reference",
- "semio-framework-async",
- "semio-framework-diagnostic",
- "semio-framework-dispatch-macros",
- "semio-framework-dsl",
- "semio-framework-dsl-record",
- "semio-framework-dsl-record-derive",
- "semio-framework-hash",
- "semio-framework-job",
- "semio-framework-pack",
- "semio-framework-pack-json",
- "semio-framework-schema",
- "semio-framework-schema-composition",
- "semio-framework-schema-registry",
- "semio-framework-schema-state",
- "semio-framework-value",
- "semio-framework-value-derive",
- "semio-framework-value-native-decoding",
- "semio-framework-value-native-decoding-loan",
- "semio-os-command",
- "semio-os-kernel",
- "semio-plugin",
- "semio-s-artifact-stdio-binary",
- "semio-s-artifact-stdio-contract",
- "semio-s-artifact-stdio-txt-examples",
- "semio-s-artifact-stdio-txt-inferences",
- "semio-s-artifact-stdio-txt-mutations",
- "semio-s-artifact-stdio-txt-schema",
- "semio-s-artifact-stdio-txt-tests",
- "semio-ui-locale",
- "serde_json",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-txt-examples"
-version = "0.1.0"
-dependencies = [
- "semio-framework",
- "semio-framework-2d",
- "semio-framework-artifact-reference",
- "semio-framework-async",
- "semio-framework-diagnostic",
- "semio-framework-dispatch-macros",
- "semio-framework-dsl",
- "semio-framework-dsl-record",
- "semio-framework-dsl-record-derive",
- "semio-framework-hash",
- "semio-framework-job",
- "semio-framework-pack",
- "semio-framework-pack-json",
- "semio-framework-schema",
- "semio-framework-schema-composition",
- "semio-framework-schema-registry",
- "semio-framework-schema-state",
- "semio-os-kernel",
- "semio-plugin",
- "semio-s-artifact-stdio-binary",
- "semio-s-artifact-stdio-contract",
- "semio-ui-locale",
- "serde_json",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-txt-inferences"
-version = "0.1.0"
-dependencies = [
- "semio-framework",
- "semio-framework-2d",
- "semio-framework-artifact-reference",
- "semio-framework-async",
- "semio-framework-diagnostic",
- "semio-framework-dispatch-macros",
- "semio-framework-dsl",
- "semio-framework-dsl-record",
- "semio-framework-dsl-record-derive",
- "semio-framework-hash",
- "semio-framework-job",
- "semio-framework-pack",
- "semio-framework-pack-json",
- "semio-framework-schema",
- "semio-framework-schema-composition",
- "semio-framework-schema-registry",
- "semio-framework-schema-state",
- "semio-framework-value",
- "semio-framework-value-derive",
- "semio-os-kernel",
- "semio-plugin",
- "semio-s-artifact-stdio-binary",
- "semio-s-artifact-stdio-contract",
- "semio-s-artifact-stdio-txt-schema",
- "semio-ui-locale",
- "serde_json",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-txt-mutations"
-version = "0.1.0"
-dependencies = [
- "semio-framework",
- "semio-framework-2d",
- "semio-framework-artifact-reference",
- "semio-framework-async",
- "semio-framework-diagnostic",
- "semio-framework-dispatch-macros",
- "semio-framework-dsl",
- "semio-framework-dsl-record",
- "semio-framework-dsl-record-derive",
- "semio-framework-hash",
- "semio-framework-job",
- "semio-framework-pack",
- "semio-framework-pack-json",
- "semio-framework-schema",
- "semio-framework-schema-composition",
- "semio-framework-schema-registry",
- "semio-framework-schema-state",
- "semio-framework-value",
- "semio-framework-value-derive",
- "semio-os-command",
- "semio-os-kernel",
- "semio-os-store-one-item",
- "semio-plugin",
- "semio-s-artifact-stdio-binary",
- "semio-s-artifact-stdio-contract",
- "semio-s-artifact-stdio-txt-inferences",
- "semio-s-artifact-stdio-txt-schema",
- "semio-ui-locale",
- "serde_json",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-txt-schema"
-version = "0.1.0"
-dependencies = [
- "semio-framework",
- "semio-framework-2d",
- "semio-framework-artifact-reference",
- "semio-framework-async",
- "semio-framework-diagnostic",
- "semio-framework-dispatch-macros",
- "semio-framework-dsl",
- "semio-framework-dsl-record",
- "semio-framework-dsl-record-derive",
- "semio-framework-hash",
- "semio-framework-job",
- "semio-framework-pack",
- "semio-framework-pack-json",
- "semio-framework-schema",
- "semio-framework-schema-composition",
- "semio-framework-schema-registry",
- "semio-framework-schema-state",
- "semio-framework-value",
- "semio-framework-value-derive",
- "semio-framework-value-native-owned",
- "semio-os-kernel",
- "semio-plugin",
- "semio-s-artifact-stdio-binary",
- "semio-s-artifact-stdio-contract",
- "semio-s-artifact-stdio-txt-examples",
- "semio-ui-locale",
- "serde_json",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-txt-tests"
-version = "0.1.0"
-dependencies = [
- "semio-framework",
- "semio-framework-2d-compute",
- "semio-framework-action-bus",
- "semio-framework-artifact-reference",
- "semio-framework-async",
- "semio-framework-diagnostic",
- "semio-framework-dispatch-macros",
- "semio-framework-dsl",
- "semio-framework-dsl-record",
- "semio-framework-dsl-record-derive",
- "semio-framework-hash",
- "semio-framework-job",
- "semio-framework-pack",
- "semio-framework-pack-json",
- "semio-framework-schema",
- "semio-framework-schema-composition",
- "semio-framework-schema-registry",
- "semio-framework-schema-state",
- "semio-framework-value",
- "semio-framework-value-derive",
- "semio-os-kernel",
- "semio-plugin",
- "semio-s-artifact-stdio-binary",
- "semio-s-artifact-stdio-contract",
- "semio-s-artifact-stdio-txt-examples",
- "semio-s-artifact-stdio-txt-inferences",
- "semio-s-artifact-stdio-txt-mutations",
- "semio-s-artifact-stdio-txt-schema",
- "semio-ui-locale",
- "serde_json",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-xlsx-base"
-version = "0.1.0"
-dependencies = [
- "semio-framework-2d-compute",
- "semio-framework-artifact-reference",
- "semio-framework-deflate",
- "semio-framework-diagnostic",
- "semio-framework-pack",
- "semio-framework-pack-json",
- "semio-framework-value",
- "semio-framework-value-derive",
- "semio-os-kernel",
- "semio-plugin",
- "semio-s-artifact-stdio-binary",
- "semio-s-artifact-stdio-contract",
- "semio-s-artifact-stdio-xlsx-base-calculation",
- "semio-s-artifact-stdio-xlsx-base-commands",
- "semio-s-artifact-stdio-xlsx-base-inferences",
- "semio-s-artifact-stdio-xlsx-base-io",
- "semio-s-artifact-stdio-xlsx-base-model",
- "semio-s-artifact-stdio-xlsx-base-mutations",
- "semio-s-artifact-stdio-xlsx-base-number-format",
- "semio-s-artifact-stdio-xlsx-base-reference-work",
- "semio-s-artifact-stdio-xlsx-base-store-preparation",
- "semio-s-artifact-stdio-xlsx-worksheet-pin",
- "semio-s-artifact-stdio-xml",
- "semio-s-artifact-stdio-zip",
- "semio-ui-locale",
- "serde_json",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-xlsx-base-calculation"
-version = "0.1.0"
-dependencies = [
- "semio-s-artifact-stdio-xlsx-base-model",
- "semio-s-artifact-stdio-xlsx-base-vocabulary",
- "semio-s-artifact-stdio-xml",
- "serde_json",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-xlsx-base-commands"
-version = "0.1.0"
-dependencies = [
- "semio-framework-value",
- "semio-framework-value-derive",
- "semio-framework-value-native-storage",
- "semio-os-kernel",
- "semio-plugin",
- "semio-s-artifact-stdio-contract",
- "semio-s-artifact-stdio-xlsx-base-calculation",
- "semio-s-artifact-stdio-xlsx-base-model",
- "semio-s-artifact-stdio-xlsx-base-mutations",
- "semio-s-artifact-stdio-xlsx-base-numeric",
- "semio-s-artifact-stdio-xlsx-base-worksheet-source",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-xlsx-base-destination-work"
-version = "0.1.0"
-dependencies = [
- "semio-framework-value",
- "semio-plugin",
- "semio-s-artifact-stdio-xlsx-base-commands",
- "semio-s-artifact-stdio-xlsx-base-direct-work",
- "semio-s-artifact-stdio-xlsx-base-model",
- "semio-s-artifact-stdio-xlsx-base-mutations",
- "semio-s-artifact-stdio-xlsx-base-worksheet-source",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-xlsx-base-direct-work"
-version = "0.1.0"
-dependencies = [
- "semio-framework-value",
- "semio-plugin",
- "semio-s-artifact-stdio-xlsx-base-calculation",
- "semio-s-artifact-stdio-xlsx-base-commands",
- "semio-s-artifact-stdio-xlsx-base-model",
- "semio-s-artifact-stdio-xlsx-base-worksheet-source",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-xlsx-base-inferences"
-version = "0.1.0"
-dependencies = [
- "semio-framework-mutation-diff",
- "semio-framework-pack-json",
- "semio-framework-schema",
- "semio-framework-schema-composition",
- "semio-framework-schema-registry",
- "semio-framework-schema-state",
- "semio-framework-value",
- "semio-framework-value-derive",
- "semio-framework-value-snapshot-read",
- "semio-os-command",
- "semio-s-artifact-stdio-xlsx-base-model",
- "semio-s-artifact-stdio-xlsx-base-scratch-growth",
- "semio-s-artifact-stdio-xlsx-base-workbook-selection",
- "semio-s-artifact-stdio-xlsx-base-worksheet-primitives",
- "semio-s-artifact-stdio-xml",
- "semio-s-artifact-stdio-zip",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-xlsx-base-io"
-version = "0.1.0"
-dependencies = [
- "semio-framework-artifact-reference",
- "semio-framework-deflate",
- "semio-framework-diagnostic",
- "semio-framework-pack",
- "semio-framework-value",
- "semio-os-kernel",
- "semio-plugin",
- "semio-s-artifact-stdio-binary",
- "semio-s-artifact-stdio-xlsx-base-model",
- "semio-s-artifact-stdio-xlsx-base-mutations",
- "semio-s-artifact-stdio-xml",
- "semio-s-artifact-stdio-zip",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-xlsx-base-model"
-version = "0.1.0"
-dependencies = [
- "semio-framework-artifact-reference",
- "semio-framework-diagnostic",
- "semio-framework-pack",
- "semio-framework-pack-json",
- "semio-framework-schema",
- "semio-framework-schema-composition",
- "semio-framework-schema-state",
- "semio-framework-value",
- "semio-framework-value-derive",
- "semio-framework-value-native-decoding",
- "semio-framework-value-native-decoding-loan",
- "semio-framework-value-native-owned",
- "semio-os-kernel",
- "semio-s-artifact-stdio-contract",
- "semio-s-artifact-stdio-xlsx-base-shared-formula",
- "semio-s-artifact-stdio-xlsx-base-snapshot-model",
- "semio-s-artifact-stdio-xlsx-base-vocabulary",
- "semio-s-artifact-stdio-xlsx-base-workbook-physical-commit",
- "semio-s-artifact-stdio-xlsx-base-workbook-selection",
- "semio-s-artifact-stdio-xlsx-base-worksheet-edit",
- "semio-s-artifact-stdio-xml",
- "semio-s-artifact-stdio-zip",
- "semio-s-artifact-stdio-zip-opc-owner-retained",
- "semio-s-artifact-stdio-zip-opc-retained",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-xlsx-base-mutations"
-version = "0.1.0"
-dependencies = [
- "semio-framework-diagnostic",
- "semio-framework-pack-json",
- "semio-framework-replication-retained",
- "semio-framework-schema-state",
- "semio-framework-value",
- "semio-framework-value-derive",
- "semio-os-command",
- "semio-os-kernel",
- "semio-os-store-one-item",
- "semio-s-artifact-stdio-contract",
- "semio-s-artifact-stdio-xlsx-base-calculation",
- "semio-s-artifact-stdio-xlsx-base-inferences",
- "semio-s-artifact-stdio-xlsx-base-model",
- "semio-s-artifact-stdio-xlsx-base-opc-diff",
- "semio-s-artifact-stdio-xlsx-base-retained-calculation",
- "semio-s-artifact-stdio-xlsx-base-retained-insert",
- "semio-s-artifact-stdio-xlsx-base-retained-inverse",
- "semio-s-artifact-stdio-xlsx-base-retained-relationship",
- "semio-s-artifact-stdio-xlsx-base-retained-remove",
- "semio-s-artifact-stdio-xlsx-base-retained-store",
- "semio-s-artifact-stdio-xml",
- "semio-s-artifact-stdio-zip",
- "semio-ui-locale",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-xlsx-base-number-format"
-version = "0.1.0"
-dependencies = [
- "semio-s-artifact-stdio-xlsx-base-inferences",
- "semio-s-artifact-stdio-xlsx-base-model",
- "semio-s-artifact-stdio-xml",
- "semio-s-artifact-stdio-zip",
- "semio-ui-locale",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-xlsx-base-numeric"
-version = "0.1.0"
-
-[[package]]
-name = "semio-s-artifact-stdio-xlsx-base-opc-diff"
-version = "0.1.0"
-dependencies = [
- "semio-os-kernel",
- "semio-s-artifact-stdio-contract",
- "semio-s-artifact-stdio-xlsx-base-model",
- "semio-s-artifact-stdio-xml",
- "semio-s-artifact-stdio-zip",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-xlsx-base-rectangle-overlap"
-version = "0.1.0"
-dependencies = [
- "semio-framework-value",
- "semio-s-artifact-stdio-xlsx-base-scratch-growth",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-xlsx-base-reference-work"
-version = "0.1.0"
-dependencies = [
- "semio-framework-value",
- "semio-plugin",
- "semio-s-artifact-stdio-xlsx-base-calculation",
- "semio-s-artifact-stdio-xlsx-base-commands",
- "semio-s-artifact-stdio-xlsx-base-destination-work",
- "semio-s-artifact-stdio-xlsx-base-direct-work",
- "semio-s-artifact-stdio-xlsx-base-model",
- "semio-s-artifact-stdio-xlsx-base-mutations",
- "semio-s-artifact-stdio-xlsx-base-workbook-formulas",
- "semio-s-artifact-stdio-xlsx-base-worksheet-source",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-xlsx-base-replacement-equality"
-version = "0.1.0"
-dependencies = [
- "semio-framework-replication-retained",
- "semio-framework-value",
- "semio-s-artifact-stdio-xml",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-xlsx-base-replacement-revision"
-version = "0.1.0"
-dependencies = [
- "semio-framework-value",
- "semio-s-artifact-stdio-xlsx-base-inferences",
- "semio-s-artifact-stdio-xlsx-base-model",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-xlsx-base-retained-calculation"
-version = "0.1.0"
-dependencies = [
- "semio-framework-replication-mutation",
- "semio-framework-replication-retained",
- "semio-framework-value",
- "semio-framework-value-native-cursor-backing",
- "semio-s-artifact-stdio-xlsx-base-model",
- "semio-s-artifact-stdio-xlsx-base-replacement-equality",
- "semio-s-artifact-stdio-xlsx-base-workbook-selection",
- "semio-s-artifact-stdio-xml",
- "semio-s-artifact-stdio-zip",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-xlsx-base-retained-insert"
-version = "0.1.0"
-dependencies = [
- "semio-framework-replication-retained-field-prep",
- "semio-framework-value",
- "semio-s-artifact-stdio-xlsx-base-inferences",
- "semio-s-artifact-stdio-xlsx-base-model",
- "semio-s-artifact-stdio-xlsx-base-worksheet-authority",
- "semio-s-artifact-stdio-xml",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-xlsx-base-retained-inverse"
-version = "0.1.0"
-dependencies = [
- "semio-framework-replication-retained",
- "semio-framework-value",
- "semio-framework-value-factory",
- "semio-s-artifact-stdio-xlsx-base-inferences",
- "semio-s-artifact-stdio-xlsx-base-model",
- "semio-s-artifact-stdio-xlsx-base-replacement-equality",
- "semio-s-artifact-stdio-xlsx-base-replacement-revision",
- "semio-s-artifact-stdio-xlsx-base-retained-insert",
- "semio-s-artifact-stdio-xml",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-xlsx-base-retained-relationship"
-version = "0.1.0"
-dependencies = [
- "semio-framework-replication-mutation",
- "semio-framework-replication-retained",
- "semio-framework-value",
- "semio-framework-value-factory",
- "semio-s-artifact-stdio-xlsx-base-model",
- "semio-s-artifact-stdio-xlsx-base-retained-store",
- "semio-s-artifact-stdio-zip",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-xlsx-base-retained-remove"
-version = "0.1.0"
-dependencies = [
- "semio-framework-value",
- "semio-s-artifact-stdio-xlsx-base-inferences",
- "semio-s-artifact-stdio-xlsx-base-model",
- "semio-s-artifact-stdio-xlsx-base-retained-insert",
- "semio-s-artifact-stdio-xlsx-base-retained-inverse",
- "semio-s-artifact-stdio-xml",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-xlsx-base-retained-store"
-version = "0.1.0"
-dependencies = [
- "semio-framework-replication-mutation",
- "semio-framework-replication-retained",
- "semio-framework-value",
- "semio-framework-value-factory",
- "semio-s-artifact-stdio-xlsx-base-inferences",
- "semio-s-artifact-stdio-xlsx-base-model",
- "semio-s-artifact-stdio-xlsx-base-retained-insert",
- "semio-s-artifact-stdio-xlsx-base-retained-inverse",
- "semio-s-artifact-stdio-xlsx-base-retained-remove",
- "semio-s-artifact-stdio-zip",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-xlsx-base-scratch-growth"
-version = "0.1.0"
-dependencies = [
- "semio-framework-value",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-xlsx-base-shared-formula"
-version = "0.1.0"
-dependencies = [
- "semio-s-artifact-stdio-xlsx-base-vocabulary",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-xlsx-base-snapshot-model"
-version = "0.1.0"
-dependencies = [
- "semio-framework-artifact-reference",
- "semio-framework-diagnostic",
- "semio-framework-pack",
- "semio-framework-pack-json",
- "semio-framework-schema",
- "semio-framework-schema-composition",
- "semio-framework-schema-state",
- "semio-framework-value",
- "semio-framework-value-derive",
- "semio-framework-value-native-owned",
- "semio-os-kernel",
- "semio-s-artifact-stdio-contract",
- "semio-s-artifact-stdio-xlsx-base-shared-formula",
- "semio-s-artifact-stdio-xlsx-base-vocabulary",
- "semio-s-artifact-stdio-xlsx-base-workbook-selection",
- "semio-s-artifact-stdio-xlsx-base-worksheet-edit",
- "semio-s-artifact-stdio-xml",
- "semio-s-artifact-stdio-zip",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-xlsx-base-store-preparation"
-version = "0.1.0"
-dependencies = [
- "semio-framework-job",
- "semio-framework-value",
- "semio-framework-value-factory",
- "semio-framework-value-snapshot-read",
- "semio-os-kernel",
- "semio-s-artifact-stdio-xlsx-base-model",
- "semio-s-artifact-stdio-xlsx-base-mutations",
- "semio-s-artifact-stdio-xlsx-base-retained-inverse",
- "semio-s-artifact-stdio-xlsx-base-retained-store",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-xlsx-base-vocabulary"
-version = "0.1.0"
-dependencies = [
- "semio-framework-value",
- "semio-s-artifact-stdio-xlsx-base-rectangle-overlap",
- "semio-s-artifact-stdio-xlsx-base-scratch-growth",
- "semio-s-artifact-stdio-xml",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-xlsx-base-workbook-formulas"
-version = "0.1.0"
-dependencies = [
- "semio-framework-value",
- "semio-framework-value-persistent",
- "semio-plugin",
- "semio-s-artifact-stdio-xlsx-base-model",
- "semio-s-artifact-stdio-xlsx-base-mutations",
- "semio-s-artifact-stdio-xlsx-base-workbook-selection",
- "semio-s-artifact-stdio-xlsx-base-workbook-source",
- "semio-s-artifact-stdio-xml",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-xlsx-base-workbook-physical-commit"
-version = "0.1.0"
-dependencies = [
- "semio-framework-replication-retained",
- "semio-framework-value",
- "semio-framework-value-native-cursor-backing",
- "semio-framework-value-native-decoding",
- "semio-framework-value-native-decoding-loan",
- "semio-framework-value-native-storage",
- "semio-s-artifact-stdio-xlsx-base-replacement-equality",
- "semio-s-artifact-stdio-xlsx-base-workbook-selection",
- "semio-s-artifact-stdio-xlsx-base-worksheet-edit",
- "semio-s-artifact-stdio-xml",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-xlsx-base-workbook-selection"
-version = "0.1.0"
-dependencies = [
- "semio-framework-value",
- "semio-s-artifact-stdio-xlsx-base-vocabulary",
- "semio-s-artifact-stdio-xml",
- "semio-s-artifact-stdio-zip-opc",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-xlsx-base-workbook-source"
-version = "0.1.0"
-dependencies = [
- "semio-framework-value",
- "semio-plugin",
- "semio-s-artifact-stdio-xlsx-base-calculation",
- "semio-s-artifact-stdio-xlsx-base-commands",
- "semio-s-artifact-stdio-xlsx-base-model",
- "semio-s-artifact-stdio-xlsx-base-mutations",
- "semio-s-artifact-stdio-xlsx-base-worksheet-source",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-xlsx-base-worksheet-authority"
-version = "0.1.0"
-dependencies = [
- "semio-framework-value",
- "semio-s-artifact-stdio-xlsx-base-inferences",
- "semio-s-artifact-stdio-xlsx-base-model",
- "semio-s-artifact-stdio-xml",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-xlsx-base-worksheet-edit"
-version = "0.1.0"
-dependencies = [
- "semio-framework-replication-retained",
- "semio-framework-value",
- "semio-framework-value-edit",
- "semio-framework-value-native-decoding",
- "semio-framework-value-native-decoding-loan",
- "semio-framework-value-native-storage",
- "semio-s-artifact-stdio-xlsx-base-vocabulary",
- "semio-s-artifact-stdio-xlsx-base-worksheet-foundation",
- "semio-s-artifact-stdio-xml",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-xlsx-base-worksheet-foundation"
-version = "0.1.0"
-dependencies = [
- "semio-framework-value",
- "semio-framework-value-edit",
- "semio-framework-value-native-storage",
- "semio-s-artifact-stdio-xlsx-base-vocabulary",
- "semio-s-artifact-stdio-xlsx-base-workbook-selection",
- "semio-s-artifact-stdio-xml",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-xlsx-base-worksheet-primitives"
-version = "0.1.0"
-dependencies = [
- "semio-framework-mutation-diff",
- "semio-framework-schema",
- "semio-framework-value",
- "semio-framework-value-derive",
- "semio-os-command",
- "semio-s-artifact-stdio-xlsx-base-model",
- "semio-s-artifact-stdio-xml",
- "semio-s-artifact-stdio-zip",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-xlsx-base-worksheet-read"
-version = "0.1.0"
-dependencies = [
- "semio-framework-value",
- "semio-os-kernel",
- "semio-plugin",
- "semio-s-artifact-stdio-xlsx-base-model",
- "semio-s-artifact-stdio-xlsx-base-mutations",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-xlsx-base-worksheet-source"
-version = "0.1.0"
-dependencies = [
- "semio-framework-value",
- "semio-os-kernel",
- "semio-plugin",
- "semio-s-artifact-stdio-xlsx-base-model",
- "semio-s-artifact-stdio-xlsx-base-mutations",
- "semio-s-artifact-stdio-xlsx-base-workbook-selection",
- "semio-s-artifact-stdio-xlsx-base-worksheet-read",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-xlsx-worksheet-pin"
-version = "0.1.0"
-dependencies = [
- "semio-framework-diagnostic",
- "semio-framework-dsl-record",
- "semio-framework-dsl-record-derive",
- "semio-framework-pack",
- "semio-framework-pack-json",
- "semio-framework-schema-state",
- "semio-framework-value",
- "semio-framework-value-native-owned",
- "semio-os-command",
- "semio-os-kernel",
- "semio-plugin",
- "semio-s-artifact-stdio-contract",
- "semio-s-artifact-stdio-xlsx-base-commands",
- "semio-s-artifact-stdio-xlsx-base-model",
- "semio-s-artifact-stdio-xlsx-base-workbook-selection",
- "semio-s-artifact-stdio-zip-opc",
- "semio-ui-locale",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-xml"
-version = "0.1.0"
-dependencies = [
- "semio-framework-2d",
- "semio-framework-action-bus",
- "semio-framework-artifact-reference",
- "semio-framework-async",
- "semio-framework-diagnostic",
- "semio-framework-dsl",
- "semio-framework-hash",
- "semio-framework-job",
- "semio-framework-pack",
- "semio-framework-pack-json",
- "semio-framework-schema",
- "semio-framework-schema-composition",
- "semio-framework-schema-registry",
- "semio-framework-schema-state",
- "semio-framework-value-derive",
- "semio-os-command",
- "semio-plugin",
- "semio-s-artifact-stdio-contract",
- "semio-s-artifact-stdio-xml-inferences",
- "semio-s-artifact-stdio-xml-mutations",
- "semio-s-artifact-stdio-xml-schema",
- "semio-s-artifact-stdio-xml-schema-2",
- "semio-s-artifact-stdio-xml-snapshot",
- "semio-s-artifact-stdio-xml-tests",
- "semio-s-artifact-stdio-xml-tests-2",
- "semio-ui-locale",
- "serde_json",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-xml-inferences"
-version = "0.1.0"
-dependencies = [
- "semio-framework-2d",
- "semio-framework-action-bus",
- "semio-framework-artifact-reference",
- "semio-framework-async",
- "semio-framework-diagnostic",
- "semio-framework-dsl",
- "semio-framework-hash",
- "semio-framework-job",
- "semio-framework-pack",
- "semio-framework-pack-json",
- "semio-framework-schema",
- "semio-framework-schema-composition",
- "semio-framework-schema-registry",
- "semio-framework-schema-state",
- "semio-framework-value",
- "semio-framework-value-derive",
- "semio-os-kernel",
- "semio-plugin",
- "semio-s-artifact-stdio-contract",
- "semio-s-artifact-stdio-xml-snapshot",
- "semio-ui-locale",
- "serde_json",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-xml-mutations"
-version = "0.1.0"
-dependencies = [
- "semio-framework-2d",
- "semio-framework-action-bus",
- "semio-framework-artifact-reference",
- "semio-framework-async",
- "semio-framework-diagnostic",
- "semio-framework-dsl",
- "semio-framework-hash",
- "semio-framework-job",
- "semio-framework-pack",
- "semio-framework-pack-json",
- "semio-framework-schema",
- "semio-framework-schema-composition",
- "semio-framework-schema-registry",
- "semio-framework-schema-state",
- "semio-framework-value",
- "semio-framework-value-derive",
- "semio-os-command",
- "semio-os-kernel",
- "semio-os-store-one-item",
- "semio-plugin",
- "semio-s-artifact-stdio-contract",
- "semio-s-artifact-stdio-txt-schema",
- "semio-s-artifact-stdio-xml-inferences",
- "semio-s-artifact-stdio-xml-schema",
- "semio-s-artifact-stdio-xml-snapshot",
- "semio-ui-locale",
- "serde_json",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-xml-schema"
-version = "0.1.0"
-dependencies = [
- "semio-framework-2d",
- "semio-framework-action-bus",
- "semio-framework-artifact-reference",
- "semio-framework-async",
- "semio-framework-diagnostic",
- "semio-framework-dsl",
- "semio-framework-dsl-record",
- "semio-framework-hash",
- "semio-framework-job",
- "semio-framework-pack",
- "semio-framework-pack-json",
- "semio-framework-schema",
- "semio-framework-schema-composition",
- "semio-framework-schema-registry",
- "semio-framework-schema-state",
- "semio-framework-value",
- "semio-framework-value-derive",
- "semio-os-kernel",
- "semio-plugin",
- "semio-s-artifact-stdio-contract",
- "semio-s-artifact-stdio-txt-schema",
- "semio-s-artifact-stdio-xml-snapshot",
- "semio-ui-locale",
- "serde_json",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-xml-schema-2"
-version = "0.1.0"
-dependencies = [
- "semio-framework-2d-compute",
- "semio-framework-action-bus",
- "semio-framework-artifact-reference",
- "semio-framework-async",
- "semio-framework-diagnostic",
- "semio-framework-dsl",
- "semio-framework-hash",
- "semio-framework-job",
- "semio-framework-pack",
- "semio-framework-pack-json",
- "semio-framework-schema",
- "semio-framework-schema-composition",
- "semio-framework-schema-registry",
- "semio-framework-schema-state",
- "semio-framework-value",
- "semio-framework-value-derive",
- "semio-os-command",
- "semio-os-kernel",
- "semio-os-store-one-item",
- "semio-plugin",
- "semio-s-artifact-stdio-contract",
- "semio-s-artifact-stdio-xml-inferences",
- "semio-s-artifact-stdio-xml-mutations",
- "semio-s-artifact-stdio-xml-schema",
- "semio-s-artifact-stdio-xml-snapshot",
- "semio-s-artifact-stdio-xml-tests",
- "semio-ui-locale",
- "serde_json",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-xml-snapshot"
-version = "0.1.0"
-dependencies = [
- "semio-framework-2d",
- "semio-framework-action-bus",
- "semio-framework-artifact-reference",
- "semio-framework-async",
- "semio-framework-diagnostic",
- "semio-framework-dsl",
- "semio-framework-hash",
- "semio-framework-job",
- "semio-framework-pack",
- "semio-framework-pack-json",
- "semio-framework-schema",
- "semio-framework-schema-composition",
- "semio-framework-schema-registry",
- "semio-framework-schema-state",
- "semio-framework-value",
- "semio-framework-value-derive",
- "semio-framework-value-native-owned",
- "semio-framework-value-persistent",
- "semio-os-kernel",
- "semio-plugin",
- "semio-s-artifact-stdio-contract",
- "semio-s-artifact-stdio-xml-snapshot-document",
- "semio-s-artifact-stdio-xml-snapshot-writer",
- "semio-ui-locale",
- "serde_json",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-xml-snapshot-document"
-version = "0.1.0"
-dependencies = [
- "semio-framework-pack-json",
- "semio-framework-value",
- "semio-framework-value-derive",
- "semio-framework-value-equality",
- "semio-framework-value-native-owned",
- "semio-framework-value-persistent",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-xml-snapshot-writer"
-version = "0.1.0"
-dependencies = [
- "semio-framework-value",
- "semio-framework-value-persistent",
- "semio-s-artifact-stdio-xml-snapshot-document",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-xml-tests"
-version = "0.1.0"
-dependencies = [
- "semio-framework-2d",
- "semio-framework-action-bus",
- "semio-framework-artifact-reference",
- "semio-framework-async",
- "semio-framework-diagnostic",
- "semio-framework-dsl",
- "semio-framework-hash",
- "semio-framework-job",
- "semio-framework-pack",
- "semio-framework-pack-json",
- "semio-framework-schema",
- "semio-framework-schema-composition",
- "semio-framework-schema-registry",
- "semio-framework-schema-state",
- "semio-os-kernel",
- "semio-plugin",
- "semio-s-artifact-stdio-contract",
- "semio-s-artifact-stdio-xml-mutations",
- "semio-s-artifact-stdio-xml-schema",
- "semio-s-artifact-stdio-xml-snapshot",
- "semio-ui-locale",
- "serde_json",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-xml-tests-2"
-version = "0.1.0"
-dependencies = [
- "semio-framework-2d-compute",
- "semio-framework-action-bus",
- "semio-framework-artifact-reference",
- "semio-framework-async",
- "semio-framework-diagnostic",
- "semio-framework-dsl",
- "semio-framework-hash",
- "semio-framework-job",
- "semio-framework-pack",
- "semio-framework-pack-json",
- "semio-framework-schema",
- "semio-framework-schema-composition",
- "semio-framework-schema-registry",
- "semio-framework-schema-state",
- "semio-framework-value",
- "semio-framework-value-derive",
- "semio-os-kernel",
- "semio-plugin",
- "semio-s-artifact-stdio-contract",
- "semio-s-artifact-stdio-xml-inferences",
- "semio-s-artifact-stdio-xml-mutations",
- "semio-s-artifact-stdio-xml-schema",
- "semio-s-artifact-stdio-xml-schema-2",
- "semio-s-artifact-stdio-xml-snapshot",
- "semio-ui-locale",
- "serde_json",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-zip"
-version = "0.1.0"
-dependencies = [
- "semio-framework-2d",
- "semio-framework-action-bus",
- "semio-framework-artifact-reference",
- "semio-framework-async",
- "semio-framework-diagnostic",
- "semio-framework-dsl",
- "semio-framework-dsl-record",
- "semio-framework-dsl-record-derive",
- "semio-framework-hash",
- "semio-framework-job",
- "semio-framework-pack",
- "semio-framework-pack-json",
- "semio-framework-schema",
- "semio-framework-schema-composition",
- "semio-framework-schema-registry",
- "semio-framework-schema-state",
- "semio-framework-value-derive",
- "semio-framework-value-native-decoding",
- "semio-os-command",
- "semio-os-kernel",
- "semio-plugin",
- "semio-s-artifact-stdio-binary",
- "semio-s-artifact-stdio-contract",
- "semio-s-artifact-stdio-deflate",
- "semio-s-artifact-stdio-xml",
- "semio-s-artifact-stdio-zip-editor",
- "semio-s-artifact-stdio-zip-inferences",
- "semio-s-artifact-stdio-zip-mutations",
- "semio-s-artifact-stdio-zip-opc",
- "semio-s-artifact-stdio-zip-schema",
- "semio-s-artifact-stdio-zip-schema-2",
- "semio-ui-contract",
- "semio-ui-locale",
- "serde_json",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-zip-editor"
-version = "0.1.0"
-dependencies = [
- "semio-framework-2d-compute",
- "semio-framework-action-bus",
- "semio-framework-artifact-reference",
- "semio-framework-async",
- "semio-framework-diagnostic",
- "semio-framework-dsl",
- "semio-framework-dsl-record",
- "semio-framework-dsl-record-derive",
- "semio-framework-hash",
- "semio-framework-job",
- "semio-framework-pack",
- "semio-framework-pack-json",
- "semio-framework-schema",
- "semio-framework-schema-composition",
- "semio-framework-schema-registry",
- "semio-framework-schema-state",
- "semio-framework-value",
- "semio-framework-value-derive",
- "semio-framework-value-native-decoding",
- "semio-framework-value-native-decoding-loan",
- "semio-framework-value-native-owned",
- "semio-os-kernel",
- "semio-plugin",
- "semio-s-artifact-stdio-binary",
- "semio-s-artifact-stdio-contract",
- "semio-s-artifact-stdio-deflate",
- "semio-s-artifact-stdio-xml",
- "semio-s-artifact-stdio-zip-inferences",
- "semio-s-artifact-stdio-zip-mutations",
- "semio-s-artifact-stdio-zip-opc",
- "semio-s-artifact-stdio-zip-schema",
- "semio-s-artifact-stdio-zip-schema-2",
- "semio-ui-contract",
- "semio-ui-locale",
- "serde_json",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-zip-inferences"
-version = "0.1.0"
-dependencies = [
- "semio-framework-2d",
- "semio-framework-action-bus",
- "semio-framework-artifact-reference",
- "semio-framework-async",
- "semio-framework-diagnostic",
- "semio-framework-dsl",
- "semio-framework-dsl-record",
- "semio-framework-dsl-record-derive",
- "semio-framework-hash",
- "semio-framework-job",
- "semio-framework-pack",
- "semio-framework-pack-json",
- "semio-framework-schema",
- "semio-framework-schema-composition",
- "semio-framework-schema-registry",
- "semio-framework-schema-state",
- "semio-framework-value",
- "semio-framework-value-derive",
- "semio-framework-value-native-owned",
- "semio-os-kernel",
- "semio-plugin",
- "semio-s-artifact-stdio-binary",
- "semio-s-artifact-stdio-contract",
- "semio-s-artifact-stdio-deflate",
- "semio-s-artifact-stdio-xml",
- "semio-ui-contract",
- "semio-ui-locale",
- "serde_json",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-zip-mutations"
-version = "0.1.0"
-dependencies = [
- "semio-framework-2d",
- "semio-framework-action-bus",
- "semio-framework-artifact-reference",
- "semio-framework-async",
- "semio-framework-diagnostic",
- "semio-framework-dsl",
- "semio-framework-dsl-record",
- "semio-framework-dsl-record-derive",
- "semio-framework-hash",
- "semio-framework-job",
- "semio-framework-pack",
- "semio-framework-pack-json",
- "semio-framework-schema",
- "semio-framework-schema-composition",
- "semio-framework-schema-registry",
- "semio-framework-schema-state",
- "semio-framework-value",
- "semio-framework-value-derive",
- "semio-os-command",
- "semio-os-kernel",
- "semio-os-store-one-item",
- "semio-plugin",
- "semio-s-artifact-stdio-binary",
- "semio-s-artifact-stdio-contract",
- "semio-s-artifact-stdio-deflate",
- "semio-s-artifact-stdio-xml",
- "semio-s-artifact-stdio-zip-inferences",
- "semio-s-artifact-stdio-zip-schema-2",
- "semio-ui-contract",
- "semio-ui-locale",
- "serde_json",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-zip-opc"
-version = "0.1.0"
-dependencies = [
- "semio-framework-2d",
- "semio-framework-action-bus",
- "semio-framework-artifact-reference",
- "semio-framework-async",
- "semio-framework-diagnostic",
- "semio-framework-dsl",
- "semio-framework-dsl-record",
- "semio-framework-dsl-record-derive",
- "semio-framework-hash",
- "semio-framework-job",
- "semio-framework-pack",
- "semio-framework-pack-json",
- "semio-framework-schema",
- "semio-framework-schema-composition",
- "semio-framework-schema-registry",
- "semio-framework-schema-state",
- "semio-framework-value",
- "semio-framework-value-derive",
- "semio-framework-value-native-owned",
- "semio-framework-value-persistent",
- "semio-os-kernel",
- "semio-plugin",
- "semio-s-artifact-stdio-binary",
- "semio-s-artifact-stdio-contract",
- "semio-s-artifact-stdio-deflate",
- "semio-s-artifact-stdio-xml",
- "semio-s-artifact-stdio-zip-inferences",
- "semio-s-artifact-stdio-zip-mutations",
- "semio-s-artifact-stdio-zip-schema",
- "semio-ui-contract",
- "semio-ui-locale",
- "serde_json",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-zip-opc-owner-retained"
-version = "0.1.0"
-dependencies = [
- "semio-framework-value",
- "semio-os-kernel",
- "semio-s-artifact-stdio-zip-opc",
- "semio-s-artifact-stdio-zip-opc-retained",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-zip-opc-retained"
-version = "0.1.0"
-dependencies = [
- "semio-framework-value",
- "semio-os-kernel",
- "semio-s-artifact-stdio-zip-opc",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-zip-schema"
-version = "0.1.0"
-dependencies = [
- "semio-framework-2d-compute",
- "semio-framework-action-bus",
- "semio-framework-artifact-reference",
- "semio-framework-async",
- "semio-framework-diagnostic",
- "semio-framework-dsl",
- "semio-framework-dsl-record",
- "semio-framework-dsl-record-derive",
- "semio-framework-hash",
- "semio-framework-job",
- "semio-framework-pack",
- "semio-framework-pack-json",
- "semio-framework-schema",
- "semio-framework-schema-composition",
- "semio-framework-schema-registry",
- "semio-framework-schema-state",
- "semio-framework-value",
- "semio-framework-value-derive",
- "semio-os-kernel",
- "semio-plugin",
- "semio-s-artifact-stdio-binary",
- "semio-s-artifact-stdio-contract",
- "semio-s-artifact-stdio-deflate",
- "semio-s-artifact-stdio-xml",
- "semio-s-artifact-stdio-zip-inferences",
- "semio-s-artifact-stdio-zip-mutations",
- "semio-s-artifact-stdio-zip-schema-2",
- "semio-ui-contract",
- "semio-ui-locale",
- "serde_json",
-]
-
-[[package]]
-name = "semio-s-artifact-stdio-zip-schema-2"
-version = "0.1.0"
-dependencies = [
- "semio-framework-2d",
- "semio-framework-action-bus",
- "semio-framework-artifact-reference",
- "semio-framework-async",
- "semio-framework-diagnostic",
- "semio-framework-dsl",
- "semio-framework-dsl-record",
- "semio-framework-dsl-record-derive",
- "semio-framework-hash",
- "semio-framework-job",
- "semio-framework-pack",
- "semio-framework-pack-json",
- "semio-framework-schema",
- "semio-framework-schema-composition",
- "semio-framework-schema-registry",
- "semio-framework-schema-state",
- "semio-framework-value",
- "semio-framework-value-derive",
- "semio-os-kernel",
- "semio-plugin",
- "semio-s-artifact-stdio-binary",
- "semio-s-artifact-stdio-contract",
- "semio-s-artifact-stdio-deflate",
- "semio-s-artifact-stdio-xml",
- "semio-s-artifact-stdio-zip-inferences",
- "semio-ui-contract",
- "semio-ui-locale",
- "serde_json",
-]
-
-[[package]]
-name = "semio-s-plugin-norm-app-surface"
-version = "0.1.0"
-dependencies = [
- "semio-framework",
- "semio-framework-action-bus",
- "semio-framework-job",
- "semio-framework-pack",
- "semio-framework-pack-json",
- "semio-framework-schema",
- "semio-framework-schema-registry",
- "semio-framework-value",
- "semio-framework-value-derive",
- "semio-os-kernel",
- "semio-plugin",
- "semio-s-plugin-norm-app-surface-foundation",
- "semio-s-plugin-norm-app-surface-live-core",
- "semio-s-plugin-norm-app-surface-live-editor",
- "semio-s-plugin-norm-app-surface-panels",
- "semio-s-plugin-norm-app-surface-viewport3d",
- "semio-s-plugin-norm-app-surface-visual-chrome",
- "semio-s-plugin-norm-compliance",
- "semio-s-plugin-norm-results-config",
- "semio-s-plugin-norm-structural-scene",
- "semio-ui-contract",
- "semio-ui-locale",
-]
-
-[[package]]
 name = "semio-s-plugin-norm-app-surface-edit-rules"
 version = "0.1.0"
 dependencies = [
@@ -23940,31 +20226,6 @@ dependencies = [
  "semio-os-kernel",
  "semio-s-plugin-norm-app-surface-foundation",
  "semio-s-plugin-norm-inspector-forms",
-]
-
-[[package]]
-name = "semio-s-plugin-norm-app-surface-entity-editing"
-version = "0.1.0"
-dependencies = [
- "semio-framework",
- "semio-framework-job",
- "semio-framework-pack",
- "semio-framework-pack-json",
- "semio-framework-schema",
- "semio-framework-schema-registry",
- "semio-framework-value",
- "semio-framework-value-derive",
- "semio-os-kernel",
- "semio-plugin",
- "semio-s-plugin-norm-app-surface-foundation",
- "semio-s-plugin-norm-app-surface-live-core",
- "semio-s-plugin-norm-app-surface-viewport3d",
- "semio-s-plugin-norm-app-surface-visual-chrome",
- "semio-s-plugin-norm-compliance",
- "semio-s-plugin-norm-results-config",
- "semio-s-plugin-norm-structural-scene",
- "semio-ui-contract",
- "semio-ui-locale",
 ]
 
 [[package]]
@@ -23987,19 +20248,6 @@ dependencies = [
  "semio-s-plugin-norm-structural-scene",
  "semio-ui-contract",
  "semio-ui-locale",
-]
-
-[[package]]
-name = "semio-s-plugin-norm-app-surface-interaction-topology"
-version = "0.1.0"
-dependencies = [
- "semio-framework-value",
- "semio-os-kernel",
- "semio-plugin",
- "semio-s-plugin-norm-app-surface-foundation",
- "semio-s-plugin-norm-app-surface-viewport3d",
- "semio-s-plugin-norm-compliance",
- "semio-s-plugin-norm-structural-scene",
 ]
 
 [[package]]
@@ -24027,187 +20275,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "semio-s-plugin-norm-app-surface-live-editor"
-version = "0.1.0"
-dependencies = [
- "semio-framework",
- "semio-framework-action-bus",
- "semio-framework-dsl-record",
- "semio-framework-dsl-record-derive",
- "semio-framework-io-base64",
- "semio-framework-job",
- "semio-framework-pack",
- "semio-framework-pack-json",
- "semio-framework-schema",
- "semio-framework-schema-registry",
- "semio-framework-value",
- "semio-framework-value-derive",
- "semio-framework-value-native-owned",
- "semio-os-kernel",
- "semio-plugin",
- "semio-plugin-decl-staged-form",
- "semio-s-plugin-norm-app-surface-entity-editing",
- "semio-s-plugin-norm-app-surface-foundation",
- "semio-s-plugin-norm-app-surface-live-core",
- "semio-s-plugin-norm-app-surface-panels",
- "semio-s-plugin-norm-app-surface-viewport3d",
- "semio-s-plugin-norm-app-surface-visual-chrome",
- "semio-s-plugin-norm-compliance",
- "semio-s-plugin-norm-exchange",
- "semio-s-plugin-norm-inspector-forms",
- "semio-s-plugin-norm-results-config",
- "semio-s-plugin-norm-structural-scene",
- "semio-ui-contract",
- "semio-ui-locale",
-]
-
-[[package]]
-name = "semio-s-plugin-norm-app-surface-outliner"
-version = "0.1.0"
-dependencies = [
- "semio-framework",
- "semio-framework-pack-json",
- "semio-framework-schema",
- "semio-framework-value",
- "semio-framework-value-derive",
- "semio-os-kernel",
- "semio-plugin",
- "semio-s-plugin-norm-app-surface-foundation",
- "semio-s-plugin-norm-app-surface-interaction-topology",
- "semio-s-plugin-norm-app-surface-live-core",
- "semio-s-plugin-norm-compliance",
- "semio-ui-contract",
- "semio-ui-locale",
-]
-
-[[package]]
-name = "semio-s-plugin-norm-app-surface-panels"
-version = "0.1.0"
-dependencies = [
- "semio-framework",
- "semio-framework-action-bus",
- "semio-framework-job",
- "semio-framework-pack",
- "semio-framework-pack-json",
- "semio-framework-schema",
- "semio-framework-schema-registry",
- "semio-framework-value",
- "semio-framework-value-derive",
- "semio-os-kernel",
- "semio-plugin",
- "semio-s-plugin-norm-app-surface-foundation",
- "semio-s-plugin-norm-app-surface-live-core",
- "semio-s-plugin-norm-app-surface-panels-inspection",
- "semio-s-plugin-norm-app-surface-viewport3d",
- "semio-s-plugin-norm-app-surface-visual-chrome",
- "semio-s-plugin-norm-compliance",
- "semio-s-plugin-norm-results-config",
- "semio-s-plugin-norm-structural-scene",
- "semio-ui-contract",
- "semio-ui-locale",
-]
-
-[[package]]
-name = "semio-s-plugin-norm-app-surface-panels-inspection"
-version = "0.1.0"
-dependencies = [
- "semio-framework",
- "semio-framework-action-bus",
- "semio-framework-job",
- "semio-framework-pack",
- "semio-framework-pack-json",
- "semio-framework-schema",
- "semio-framework-schema-registry",
- "semio-framework-value",
- "semio-framework-value-derive",
- "semio-os-kernel",
- "semio-plugin",
- "semio-s-plugin-norm-app-surface-foundation",
- "semio-s-plugin-norm-app-surface-interaction-topology",
- "semio-s-plugin-norm-app-surface-live-core",
- "semio-s-plugin-norm-app-surface-outliner",
- "semio-s-plugin-norm-app-surface-shell-hooks",
- "semio-s-plugin-norm-app-surface-viewport3d",
- "semio-s-plugin-norm-app-surface-visual-chrome",
- "semio-s-plugin-norm-compliance",
- "semio-s-plugin-norm-results-config",
- "semio-s-plugin-norm-structural-scene",
- "semio-ui-contract",
- "semio-ui-locale",
-]
-
-[[package]]
-name = "semio-s-plugin-norm-app-surface-shell-hooks"
-version = "0.1.0"
-dependencies = [
- "semio-framework",
- "semio-framework-job",
- "semio-framework-pack",
- "semio-framework-pack-json",
- "semio-framework-schema",
- "semio-framework-schema-registry",
- "semio-framework-value",
- "semio-framework-value-derive",
- "semio-os-kernel",
- "semio-plugin",
- "semio-s-plugin-norm-app-surface-foundation",
- "semio-s-plugin-norm-app-surface-interaction-topology",
- "semio-s-plugin-norm-app-surface-live-core",
- "semio-s-plugin-norm-app-surface-viewport3d",
- "semio-s-plugin-norm-app-surface-visual-chrome",
- "semio-s-plugin-norm-compliance",
- "semio-s-plugin-norm-structural-scene",
- "semio-ui-contract",
- "semio-ui-locale",
-]
-
-[[package]]
-name = "semio-s-plugin-norm-app-surface-viewport3d"
-version = "0.1.0"
-dependencies = [
- "semio-framework",
- "semio-framework-action-bus",
- "semio-framework-job",
- "semio-framework-pack",
- "semio-framework-pack-json",
- "semio-framework-schema",
- "semio-framework-schema-registry",
- "semio-framework-value",
- "semio-framework-value-derive",
- "semio-os-kernel",
- "semio-plugin",
- "semio-s-plugin-norm-compliance",
- "semio-s-plugin-norm-results-config",
- "semio-s-plugin-norm-structural-scene",
- "semio-ui-contract",
- "semio-ui-locale",
-]
-
-[[package]]
-name = "semio-s-plugin-norm-app-surface-visual-chrome"
-version = "0.1.0"
-dependencies = [
- "semio-framework",
- "semio-framework-action-bus",
- "semio-framework-job",
- "semio-framework-pack",
- "semio-framework-pack-json",
- "semio-framework-schema",
- "semio-framework-schema-registry",
- "semio-framework-value",
- "semio-framework-value-derive",
- "semio-os-kernel",
- "semio-plugin",
- "semio-s-plugin-norm-app-surface-foundation",
- "semio-s-plugin-norm-app-surface-viewport3d",
- "semio-s-plugin-norm-compliance",
- "semio-s-plugin-norm-results-config",
- "semio-s-plugin-norm-structural-scene",
- "semio-ui-contract",
- "semio-ui-locale",
-]
-
-[[package]]
 name = "semio-s-plugin-norm-compliance"
 version = "0.1.0"
 dependencies = [
@@ -24215,6 +20282,7 @@ dependencies = [
  "semio-framework-dispatch-macros",
  "semio-framework-dsl-record",
  "semio-framework-dsl-record-derive",
+ "semio-framework-job",
  "semio-framework-pack",
  "semio-framework-pack-json",
  "semio-framework-schema",
@@ -24267,26 +20335,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "semio-s-plugin-norm-exchange"
-version = "0.1.0"
-dependencies = [
- "semio-framework-pack-json",
- "semio-framework-value",
- "semio-os-kernel",
- "semio-s-artifact-stdio-csv",
- "semio-s-artifact-stdio-docx-base",
- "semio-s-artifact-stdio-docx-base-model",
- "semio-s-artifact-stdio-pdf-inferences",
- "semio-s-artifact-stdio-pdf-io-export",
- "semio-s-artifact-stdio-pdf-snapshot-2",
- "semio-s-artifact-stdio-tsv",
- "semio-s-artifact-stdio-xlsx-base",
- "semio-s-artifact-stdio-xlsx-base-model",
- "semio-s-plugin-norm-compliance",
- "semio-ui-locale",
-]
-
-[[package]]
 name = "semio-s-plugin-norm-inspector-forms"
 version = "0.1.0"
 dependencies = [
@@ -24317,6 +20365,7 @@ name = "semio-s-plugin-norm-ndp"
 version = "0.1.0"
 dependencies = [
  "semio-s-plugin-norm-ndp-din16798",
+ "semio-s-plugin-norm-ndp-din18599",
  "semio-s-plugin-norm-ndp-din4108",
  "semio-s-plugin-norm-ndp-en1990",
  "semio-s-plugin-norm-ndp-en1991",
@@ -24328,11 +20377,20 @@ dependencies = [
  "semio-s-plugin-norm-ndp-en1997",
  "semio-s-plugin-norm-ndp-en1998",
  "semio-s-plugin-norm-ndp-en1999",
+ "semio-s-plugin-norm-ndp-iso16757",
  "semio-s-plugin-norm-ndp-model",
+ "semio-s-plugin-norm-ndp-vdi3805",
 ]
 
 [[package]]
 name = "semio-s-plugin-norm-ndp-din16798"
+version = "0.1.0"
+dependencies = [
+ "semio-s-plugin-norm-ndp-model",
+]
+
+[[package]]
+name = "semio-s-plugin-norm-ndp-din18599"
 version = "0.1.0"
 dependencies = [
  "semio-s-plugin-norm-ndp-model",
@@ -24416,8 +20474,22 @@ dependencies = [
 ]
 
 [[package]]
+name = "semio-s-plugin-norm-ndp-iso16757"
+version = "0.1.0"
+dependencies = [
+ "semio-s-plugin-norm-ndp-model",
+]
+
+[[package]]
 name = "semio-s-plugin-norm-ndp-model"
 version = "0.1.0"
+
+[[package]]
+name = "semio-s-plugin-norm-ndp-vdi3805"
+version = "0.1.0"
+dependencies = [
+ "semio-s-plugin-norm-ndp-model",
+]
 
 [[package]]
 name = "semio-s-plugin-norm-results-config"

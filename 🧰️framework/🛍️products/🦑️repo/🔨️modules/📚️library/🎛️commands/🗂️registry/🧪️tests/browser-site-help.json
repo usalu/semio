@@ -1,0 +1,7 @@
+{
+  "synopsis": "dev browser-site <variant> release [--compiler-placement=repository]",
+  "locales": [
+    "en",
+    "de"
+  ]
+}

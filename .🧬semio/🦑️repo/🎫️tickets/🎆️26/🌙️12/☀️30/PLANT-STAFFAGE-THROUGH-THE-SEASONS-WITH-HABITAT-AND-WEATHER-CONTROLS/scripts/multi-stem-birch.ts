@@ -11,40 +11,18 @@ import type { Season } from "../../../../../../../../🎓️teaching/🏛️arch
 import { add, blob, catkins, census, cross, DOWN, ends, exposure, len, mul, rnd, smooth, sub, sway, unit, UP, type Site, type Vec, fruit, grow, leaves, litter, look, nodes, part, readPlant, SCALES, snow, stage, take, tint, tips, twigSolids, writeSeason, type Habit, type Scale, type Twig } from "./kit/🟦️.ts";
 import { scatter, tissueOf, tufts } from "./f04/lib.ts";
 import { swatches } from "./m04/swatch.ts";
-import { reattached, withTubes } from "./m04/tube.ts";
+import { withTubes } from "./m04/tube.ts";
+import { birchTwigs } from "./m04/birch-twigs.ts";
+import { woodOf } from "./r8/asset.ts";
+import { tufted } from "./r8/small.ts";
+import { garlands } from "./r9b/birch.ts";
 
 const plant = withTubes(readPlant("multi-stem-birch"));
 const each = <T>(make: (s: Scale) => T): Record<Scale, T> => Object.fromEntries(SCALES.map((s) => [s, make(s)])) as unknown as Record<Scale, T>;
-const limbs = (w: { readonly id: string }): boolean => !w.id.startsWith("strand-");
-
-const habit: Habit = { seed: "birch", spacingM: 0.42, stepM: 0.16, killM: 0.34, inertia: 0.8, light: -0.1, hostRadiusM: 0.045, tipRadiusM: 0.005, maxLengthM: 1.6, reachM: 0.9, coneDeg: 80, turnDeg: 12, forkDeg: 50, slender: 60, lateralShare: 0.5, tip: "weeping", tipLift: 0.22, tipShare: 0.6, lofts: 240, minLengthM: 0.35, sections: 6 };
-const habits: Record<Scale, Habit> = {
-  50: habit,
-  100: { ...habit, spacingM: 0.5, stepM: 0.2, killM: 0.36, tipRadiusM: 0.01, lofts: 150, minLengthM: 0.5 },
-  200: { ...habit, spacingM: 0.7, stepM: 0.26, killM: 0.45, tipRadiusM: 0.02, reachM: 1.2, lofts: 70, minLengthM: 0.6, sections: 5 },
-  500: { ...habit, spacingM: 1.0, stepM: 0.4, killM: 0.6, tipRadiusM: 0.05, reachM: 1.6, maxLengthM: 2.2, hostRadiusM: 0.12, lofts: 46, minLengthM: 0.7, sections: 4 },
-};
-const grown = each((s) => reattached(plant.levels[s].wood.filter(limbs), grow(plant, s, habits[s], { from: limbs })));
-const forked: Record<Scale, Twig[]> = {
-  50: ends(plant, 50, grown[50], { seed: "birch", phyllotaxis: "alternate", nodes: 3, everyM: 0.17, angleDeg: 40, lengthM: 0.52, radiusM: 0.005, lift: -0.9, keep: 0.62 }),
-  100: ends(plant, 100, grown[100], { seed: "birch", phyllotaxis: "alternate", nodes: 2, everyM: 0.26, angleDeg: 40, lengthM: 0.6, radiusM: 0.01, lift: -0.9, keep: 0.55 }),
-  200: ends(plant, 200, grown[200], { seed: "birch", phyllotaxis: "alternate", nodes: 1, everyM: 0.4, angleDeg: 40, lengthM: 0.7, radiusM: 0.02, lift: -0.9, keep: 0.5 }),
-  500: [],
-};
-/** 🎋️ The hanging shoots of the tops: the thin top branches of the plant carry leaf sprays too slim for the grower to fill, so each gets its own shoots, leaving at half its length, beyond and at its end, arching out and ending plumb. */
-const topShoots = (s: Scale): Twig[] => plant.levels[s].wood.filter((w) => /^(branch-t|tip-)/u.test(w.id)).flatMap((w) => (s === 50 ? [0.45, 0.7, 1] : s === 500 ? [1] : [0.6, 1]).map((share, k) => {
-  const i = Math.min(w.path.length - 1, Math.round(share * (w.path.length - 1)));
-  const key = `top/${w.id}/${k}`;
-  const d = unit(sub(w.path[i]!, w.path[i - 1]!));
-  const side = mul(unit(cross(d, UP)), k % 2 === 0 ? 1 : -1);
-  const scale = (0.75 + 0.6 * rnd(`${key}/length`)) * (s === 50 ? 1 : s === 500 ? 2 : 1.25);
-  const steps: Vec[] = [unit(add(d, mul(side, 0.7))), unit(add(mul(d, 0.25), side)), unit(add(mul(side, 0.7), mul(DOWN, 0.5))), unit(add(mul(side, 0.25), DOWN)), unit(add(mul(side, 0.05 * sway(`${key}/sway`)), DOWN))];
-  const bent = steps.reduce<Vec[]>((points, step, n) => [...points, add(points.at(-1)!, mul(step, [0.12, 0.12, 0.13, 0.15, 0.2][n]! * scale))], [w.path[i]!]);
-  const path = smooth(bent, bent.map(() => 0), s === 50 ? 8 : 6).path;
-  const tip = habits[s].tipRadiusM;
-  return { key, bone: w.bone, order: 2, path, radii: path.map((_, n) => Math.max(tip, Math.min(w.radii[i]!, tip * (1.5 - (0.5 * n) / (path.length - 1))))), lengthM: 0.72 * scale };
-}));
-const twigs = each((s) => [...grown[s], ...forked[s], ...topShoots(s)]);
+const own = woodOf("multi-stem-birch") as Record<50 | 100, Twig[]>;
+const made = birchTwigs(plant);
+const grown = each((s) => (s <= 100 ? own[s as 50 | 100].filter((t) => t.key.startsWith("grown/")) : made[s].grown));
+const twigs = each((s) => (s <= 100 ? own[s as 50 | 100] : [...made[s].grown, ...made[s].forked, ...made[s].tops]));
 
 const hair = { material: "birch-twig", tone: 0.3, prefix: "twig" };
 const grey = { material: "birch-catkin", tone: 0.45 };
@@ -90,8 +68,8 @@ const parts = [
     500: tufts(plant, 500, shootEnds(500), { ...sprout, prefix: "tip", lengthM: 0.24, widthM: 0.13, hang: 1 }),
   }, { en: "The first green of the year at the places of the later leaf strands, drawn at its own size so that nothing has to be shrunk: 1:50: 600 bodies of 26 mm, a fifth of a stretch long; 1:100: 330 of 34 mm; 1:200: 150 of 6 cm; 1:500: one of 24 by 13 cm a shoot end.", de: "Das erste Grün des Jahres an den Stellen der späteren Laubstränge, in eigener Größe gezeichnet, damit nichts verkleinert werden muss: 1:50: 600 Körper von 26 mm, ein Fünftel eines Abschnitts lang; 1:100: 330 von 34 mm; 1:200: 150 von 6 cm; 1:500: einer von 24 auf 13 cm je Triebende." }, "leaf-crown"),
   part("leaf-tufts", { en: "Strands of young leaves along the hanging shoots", de: "Stränge jungen Laubs an den hängenden Trieben" }, "base", 8, {
-    50: strands(50, 600, 0.11, { ...young, prefix: "tuft" }),
-    100: strands(100, 330, 0.14, { ...young, prefix: "tuft" }),
+    50: garlands(plant, twigs[50], 50, 0.6).map(({ bone, tuft }, i) => tufted(plant.frames as never, { id: `tuft-${String(i + 1).padStart(3, "0")}`, bone, ...young }, tuft).solid),
+    100: garlands(plant, twigs[100], 100, 0.6).map(({ bone, tuft }, i) => tufted(plant.frames as never, { id: `tuft-${String(i + 1).padStart(3, "0")}`, bone, ...young }, tuft).solid),
     200: strands(200, 150, 0.2, { ...young, prefix: "tuft" }),
     500: tufts(plant, 500, shootEnds(500), { ...young, prefix: "tuft", lengthM: 0.75, widthM: 0.42, hang: 1 }),
   }, { en: "1:50: the leaves of 600 stretches of the hanging shoots as slim bodies about the shoot, 11 cm wide when full grown and as long as the stretch (the single leaf of 2 to 6 cm is 0.4 to 1.2 mm on paper and would not read); the stages grow them from a green tip to the full strand; 1:100: 330 strands of 14 cm; 1:200: 150 strands of 20 cm; 1:500: one hanging body of 75 by 42 cm at every shoot end, so that leafing out shows at this scale too.", de: "1:50: das Laub von 600 Abschnitten der hängenden Triebe als schlanke Körper um den Trieb, ausgewachsen 11 cm breit und so lang wie der Abschnitt (das einzelne Blatt von 2 bis 6 cm misst auf dem Papier 0,4 bis 1,2 mm und wäre nicht lesbar); die Stadien lassen sie von der grünen Spitze zum vollen Strang wachsen; 1:100: 330 Stränge von 14 cm; 1:200: 150 Stränge von 20 cm; 1:500: ein hängender Körper von 75 auf 42 cm an jedem Triebende, damit der Austrieb auch in diesem Maßstab sichtbar ist." }, "leaf-crown"),
@@ -114,8 +92,8 @@ const rest = { strands: look(0), "thin-branches": brown };
 /** 🍃️ The six leaf tissues: a spray is a spine along its branch, hangers on the spine and ends on the hangers; a hanger must not leave before its ends, nor a spine before its hangers, or what hangs on them hangs in the air. The tops and every second branch (`early`) turn and fall ahead of the six arms and the branches between (`late`). */
 const PACES = ["early", "late"] as const;
 const LEVELS = ["spines", "hangers", "ends"] as const;
-const paceOf = (id: string): (typeof PACES)[number] => (/^leaf-(t|fol-|stem-)/u.test(id) || /^leaf-[lcr][13579]/u.test(id) ? "early" : "late");
-const levelOf = (id: string): (typeof LEVELS)[number] => (/-s$/u.test(id) ? "spines" : /-v\d+-\d+$/u.test(id) ? "ends" : "hangers");
+const paceOf = (id: string): (typeof PACES)[number] => (id.startsWith("sun-") ? (rnd(`${id}/pace`) < 0.5 ? "early" : "late") : /^leaf-(t|fol-|stem-)/u.test(id) || /^leaf-[lcr][13579]/u.test(id) ? "early" : "late");
+const levelOf = (id: string): (typeof LEVELS)[number] => (id.startsWith("sun-") ? LEVELS[Math.floor(3 * rnd(`${id}/level`))]! : /-s$/u.test(id) ? "spines" : /-v\d+-\d+$/u.test(id) ? "ends" : "hangers");
 type Sprays<T> = { readonly spines: T; readonly hangers: T; readonly ends: T };
 const crown = <T>(early: Sprays<T> | T, late: Sprays<T> | T = early): Record<string, T> => Object.fromEntries(PACES.flatMap((pace) => LEVELS.map((level) => {
   const of = pace === "early" ? early : late;
@@ -152,7 +130,7 @@ const season: Season = {
     tint("birch-litter", { en: "Yellow leaf litter", de: "Gelbes Falllaub" }, "#c8a94a"),
     tint("birch-snow", { en: "Settled snow", de: "Liegender Schnee" }, "#f1f4f6", { emissivity: 0.97, solarAbsorptivity: 0.2 }),
   ],
-  colours: { "birch-bark": "#e6e3da", "birch-bark-base": "#3f3b37", "birch-leaf": "#6b9447", "birch-wood": "#dfd0ab" },
+  colours: { "birch-bark": "#e6e3da", "birch-bark-base": "#7b736a", "birch-leaf": "#6b9447", "birch-wood": "#dfd0ab" },
   tissues: [
     ...PACES.flatMap((pace) => LEVELS.map((level) => tissueOf(plant, `leaves-${pace}-${level}`, { en: `Leaf sprays, ${pace === "early" ? "turning first" : "turning last"}: ${level === "spines" ? "spines along the branches" : level === "hangers" ? "hanging pieces" : "hanging ends"}`, de: `Laubwedel, ${pace === "early" ? "zuerst" : "zuletzt"} färbend: ${level === "spines" ? "Rücken entlang der Äste" : level === "hangers" ? "hängende Stücke" : "hängende Enden"}` }, ["birch-leaf"], (id) => paceOf(id) === pace && levelOf(id) === level))),
     { id: "strands", title: { en: "Hanging strands inside the leaf sprays, replaced by the grown shoots", de: "Hängende Fäden in den Laubwedeln, durch die gewachsenen Triebe ersetzt" }, materials: ["birch-bark"], ids: ["strand-"], pivot: "base" },
@@ -163,11 +141,11 @@ const season: Season = {
     stage(plant, "dormant", { ...crown(look(0)), ...rest }, { twigs: look(1), catkins: look(1, 1, "birch-catkin"), litter: look([1, 0.3]) }, { en: "White stems under a veil of hanging purple-brown shoots; stiff grey-brown catkins at the ends.", de: "Weiße Stämme unter einem Schleier hängender, purpurbrauner Triebe; steife graubraune Kätzchen an den Enden." }),
     stage(plant, "bud-swell", { ...crown(look(0)), strands: look(0), "thin-branches": look(1, 1, ["birch-twig", "birch-twig-spring"]) }, { twigs: look(1, 1, ["birch-twig", "birch-twig-spring"]), catkins: look(1, [1, 1.25], ["birch-catkin", "birch-catkin-swell"]), "bud-tips": look([0, 0.5], 1, "birch-bud-green"), litter: look([0.3, 0]) }, { en: "The crown takes on a violet-brown haze with green bud tips, the catkins lengthen.", de: "Die Krone bekommt einen violettbraunen Schleier mit grünen Knospenspitzen, die Kätzchen strecken sich." }),
     stage(plant, "flowering", { ...crown(look(0)), strands: look(0), "thin-branches": look(1, 1, ["birch-twig-spring", "birch-twig"]) }, { twigs: look(1, 1, ["birch-twig-spring", "birch-twig"]), catkins: look(1, [1.25, 1.8, 1.8], ["birch-catkin-swell", "birch-catkin-flower"]), "bud-tips": look([0.5, 0.8], [1, 1.7], ["birch-bud-green", "birch-leaf-young"]) }, { en: "Yellow tassels hang from the shoot ends while the first leaves are only a green tinge.", de: "Gelbe Quasten hängen an den Triebenden, die ersten Blätter sind erst ein grüner Hauch." }),
-    stage(plant, "leaf-out", { ...crown(sprays([0, 0, 0, 0, 0, 0.9, 1, 1, 1], [0, 0, 0, 0, 0, 0, 1, 1, 1], [0, 0, 0, 0, 0, 0, 0, 1, 1], ["birch-leaf-young", "birch-leaf-fresh"]), sprays([0, 0, 0, 0, 0, 0.6, 1, 1, 1], [0, 0, 0, 0, 0, 0, 0.5, 1, 1], [0, 0, 0, 0, 0, 0, 0, 0.5, 1], ["birch-leaf-young", "birch-leaf-fresh"])), ...rest }, { twigs: look(1), catkins: look([1, 0.4, 0], 1.8, ["birch-catkin-flower", "birch-catkin-spent"]), "bud-tips": look([0.8, 0, 0], 1.7, "birch-leaf-young"), "leaf-tufts": look([0, 1, 1, 1, 1, 1, 1, 0.9, 0.75], [0.42, 0.65, 0.85, 1, 1], ["birch-leaf-young", "birch-leaf-fresh"]) }, { en: "A light green veil of small triangular leaves that closes into sprays at the end; the spent catkins drop.", de: "Ein hellgrüner Schleier kleiner, dreieckiger Blätter, der sich am Ende zu Wedeln schließt; die verblühten Kätzchen fallen." }),
-    stage(plant, "full-leaf", { ...crown(look(1, 1, ["birch-leaf-fresh", "birch-leaf"])), ...rest }, { twigs: look(1), "leaf-tufts": look([0.75, 0.45], 1, ["birch-leaf-fresh", "birch-leaf"]), "fruit-catkins": look([0, 1], [0.5, 1], "birch-fruit") }, { en: "Airy mid-green crown; small green fruit catkins hang among the leaves.", de: "Luftige, mittelgrüne Krone; kleine grüne Fruchtkätzchen hängen zwischen den Blättern." }),
-    stage(plant, "fruit-ripe", { ...crown(look(1, 1, ["birch-leaf", "birch-leaf-flag"]), look(1, 1, ["birch-leaf", "birch-leaf-late"])), ...rest }, { twigs: look(1), "leaf-tufts": look(0.45, 1, ["birch-leaf", "birch-leaf-late"]), "fruit-catkins": look([1, 0.5], 1, ["birch-fruit", "birch-fruit-ripe"]) }, { en: "Fruit catkins turn brown and crumble; the leaves dull, the tops and single branches show the first yellowish green.", de: "Die Fruchtkätzchen werden braun und zerfallen; das Laub wird stumpf, die Wipfel und einzelne Äste zeigen das erste Gelbgrün." }),
-    stage(plant, "autumn-colour", { ...crown(sprays(1, 1, [1, 0.5], ["birch-leaf-flag", "birch-leaf-lime", "birch-leaf-yellow", "birch-leaf-gold"]), sprays(1, 1, [1, 0.9], ["birch-leaf-late", "birch-leaf-late", "birch-leaf-flag", "birch-leaf-lingering"])), ...rest }, { twigs: look(1), "leaf-tufts": look(0.45, 1, ["birch-leaf-late", "birch-leaf-flag", "birch-leaf-lime", "birch-leaf-yellow", "birch-leaf-autumn"]), "fruit-catkins": look([0.5, 0.1], 1, "birch-fruit-ripe"), catkins: look([0, 1], 1, "birch-catkin-green"), litter: look([0, 0.35]) }, { en: "Clear golden yellow, the tops and every other branch ahead of the rest; next year's short green catkins already sit at the shoot ends.", de: "Klares Goldgelb, die Wipfel und jeder zweite Ast dem Rest voraus; die kurzen grünen Kätzchen fürs nächste Jahr sitzen schon an den Triebenden." }),
-    stage(plant, "leaf-fall", { ...crown(sprays([1, 1, 1, 0.8, 0.4, 0.1, 0], [1, 1, 0.5, 0.1, 0, 0, 0], [0.5, 0, 0, 0, 0, 0, 0], ["birch-leaf-gold", "birch-leaf-last"]), sprays([1, 1, 1, 1, 1, 0.5, 0], [1, 1, 1, 0.6, 0.1, 0, 0], [0.9, 0.5, 0, 0, 0, 0, 0], ["birch-leaf-lingering", "birch-leaf-lime", "birch-leaf-yellow", "birch-leaf-autumn"])), ...rest }, { twigs: look(1), "leaf-tufts": look([0.45, 0.45, 0.25, 0], [1, 0.8], ["birch-leaf-autumn", "birch-leaf-last"]), "fruit-catkins": look([0.1, 0], 1, "birch-fruit-ripe"), catkins: look(1, 1, ["birch-catkin-green", "birch-catkin"]), litter: look([0.35, 1]) }, { en: "The crown thins fast, every spray from its hanging ends up to its spine, down to a few single yellow-brown leaves; yellow litter lies around the stool.", de: "Die Krone lichtet sich rasch, jeder Wedel von den hängenden Enden zum Rücken hin, bis auf einzelne gelbbraune Blätter; gelbes Falllaub liegt um den Stock." }),
+    stage(plant, "leaf-out", { ...crown(look([0, 0, 0, 0, 0, 0.35, 0.8, 1, 1], 1, ["birch-leaf-young", "birch-leaf-fresh"])), ...rest }, { twigs: look(1), catkins: look([1, 0.4, 0], 1.8, ["birch-catkin-flower", "birch-catkin-spent"]), "bud-tips": look([0.8, 0, 0], 1.7, "birch-leaf-young"), "leaf-tufts": look([0, 0.7, 1, 1, 1, 0.6, 0.15, 0, 0], [0.7, 0.8, 0.9, 1, 1], ["birch-leaf-young", "birch-leaf-fresh"]) }, { en: "A light green veil of small triangular leaves that closes into sprays at the end; the spent catkins drop.", de: "Ein hellgrüner Schleier kleiner, dreieckiger Blätter, der sich am Ende zu Wedeln schließt; die verblühten Kätzchen fallen." }),
+    stage(plant, "full-leaf", { ...crown(look(1, 1, ["birch-leaf-fresh", "birch-leaf"])), ...rest }, { twigs: look(1), "fruit-catkins": look([0, 1], [0.5, 1], "birch-fruit") }, { en: "Airy mid-green crown; small green fruit catkins hang among the leaves.", de: "Luftige, mittelgrüne Krone; kleine grüne Fruchtkätzchen hängen zwischen den Blättern." }),
+    stage(plant, "fruit-ripe", { ...crown(look(1, 1, ["birch-leaf", "birch-leaf-flag"]), look(1, 1, ["birch-leaf", "birch-leaf-late"])), ...rest }, { twigs: look(1), "fruit-catkins": look([1, 0.5], 1, ["birch-fruit", "birch-fruit-ripe"]) }, { en: "Fruit catkins turn brown and crumble; the leaves dull, the tops and single branches show the first yellowish green.", de: "Die Fruchtkätzchen werden braun und zerfallen; das Laub wird stumpf, die Wipfel und einzelne Äste zeigen das erste Gelbgrün." }),
+    stage(plant, "autumn-colour", { ...crown(sprays(1, 1, [1, 0.5], ["birch-leaf-flag", "birch-leaf-lime", "birch-leaf-yellow", "birch-leaf-gold"]), sprays(1, 1, [1, 0.9], ["birch-leaf-late", "birch-leaf-flag", "birch-leaf-lime", "birch-leaf-yellow"])), ...rest }, { twigs: look(1), "fruit-catkins": look([0.5, 0.1], 1, "birch-fruit-ripe"), catkins: look([0, 1], 1, "birch-catkin-green"), litter: look([0, 0.35]) }, { en: "Clear golden yellow, the tops and every other branch ahead of the rest; next year's short green catkins already sit at the shoot ends.", de: "Klares Goldgelb, die Wipfel und jeder zweite Ast dem Rest voraus; die kurzen grünen Kätzchen fürs nächste Jahr sitzen schon an den Triebenden." }),
+    stage(plant, "leaf-fall", { ...crown(sprays([1, 1, 1, 0.8, 0.4, 0.1, 0], [1, 1, 0.5, 0.1, 0, 0, 0], [0.5, 0, 0, 0, 0, 0, 0], ["birch-leaf-gold", "birch-leaf-last"]), sprays([1, 1, 1, 1, 1, 0.5, 0], [1, 1, 1, 0.6, 0.1, 0, 0], [0.9, 0.5, 0.2, 0, 0, 0, 0], ["birch-leaf-yellow", "birch-leaf-yellow", "birch-leaf-autumn"])), ...rest }, { twigs: look(1), "fruit-catkins": look([0.1, 0], 1, "birch-fruit-ripe"), catkins: look(1, 1, ["birch-catkin-green", "birch-catkin"]), litter: look([0.35, 1]) }, { en: "The crown thins fast, every spray from its hanging ends up to its spine, down to a few single yellow-brown leaves; yellow litter lies around the stool.", de: "Die Krone lichtet sich rasch, jeder Wedel von den hängenden Enden zum Rücken hin, bis auf einzelne gelbbraune Blätter; gelbes Falllaub liegt um den Stock." }),
   ],
   weather: {
     snow: { tissues: crown({ share: 1, size: 1, material: "birch-snow" }), parts: ["snow"], notes: { en: "Thin snow ridges on the branches; leaves, where there are any, whiten.", de: "Dünne Schneegrate auf den Ästen; Laub, wo vorhanden, wird weiß." } },

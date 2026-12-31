@@ -40,7 +40,7 @@ pub fn example_media(example_id: &str) -> Vec<(String, semio_s_artifact_stdio_se
 /// 🌱️ The registered example as a complete document, its declared media already planted in the asset pool.
 pub fn example_document(example_id: &str) -> Option<RasterSnapshot> {
     let mut document = match example_id {
-        "" => semio_s_artifact_raster_raster_model::io::text::snapshot::snapshot_wire_codec::empty_raster_document(),
+        "" => semio_s_artifact_raster_raster_model::io::text::snapshot::snapshot_wire_codec::empty_raster_snapshot(),
         id => raster_example_document(id)?.ok()?,
     };
     for (asset_id, image) in example_media(example_id) {

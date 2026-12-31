@@ -7,6 +7,9 @@ pub const RECONSTRUCTION_RUN_JOB_KIND: &str = "remodeling.reconstruction.run";
 
 pub const RECONSTRUCTION_REVALIDATE_JOB_KIND: &str = "remodeling.reconstruction.revalidate";
 
+/// 🧾️ Most pictures of one kind a quality report names.
+pub const REMODELING_FRAME_NOTES_MAX: usize = 256;
+
 pub const RECONSTRUCTION_RUN_SCHEMA: &str = "remodeling.reconstruction.run.v1";
 
 /// 🧊️ The trace mesh lane the Model window publishes first, in this order; `instance3d` records index it.
@@ -27,31 +30,31 @@ pub const RECONSTRUCTION_DENSE_TRACE_MAX: usize = 65_536;
 
 /// 📦️ Trace bytes that make a tick full before its interval is over: about a thousand match verdicts, well inside the
 /// tool run's tick limit with a whole pair's verdicts to spare.
-pub(super) const TICK_FLUSH_BYTES: usize = 64 * 1024;
+pub const TICK_FLUSH_BYTES: usize = 64 * 1024;
 
-pub(super) const CHECKPOINT_DECISIONS: u64 = 64;
+pub const CHECKPOINT_DECISIONS: u64 = 64;
 /// 📣️ Microseconds of the job clock between two previews of a running stage: ten to twenty updates a second are all the
 /// display needs, and every preview ends the host's back-to-back driving of the job with a crossing to the page.
-pub(super) const PREVIEW_INTERVAL_US: u64 = 50_000;
+pub const PREVIEW_INTERVAL_US: u64 = 50_000;
 
-pub(super) const MAX_STILL_INPUT_BYTES: usize = 1_114_112;
+pub const MAX_STILL_INPUT_BYTES: usize = 1_114_112;
 
-pub(super) const SHARPNESS_PIXELS_PER_UNIT: usize = 4_096;
+pub const SHARPNESS_PIXELS_PER_UNIT: usize = 4_096;
 
-pub(super) const TERMINAL_CAMERA_WORK: usize = 64;
+pub const TERMINAL_CAMERA_WORK: usize = 64;
 
-pub(super) const TERMINAL_POINT_WORK: usize = 256;
+pub const TERMINAL_POINT_WORK: usize = 256;
 
-pub(super) const TERMINAL_QUALITY_WORK: usize = 256;
+pub const TERMINAL_QUALITY_WORK: usize = 256;
 
-pub(super) const TERMINAL_GEO_WORK: usize = 256;
+pub const TERMINAL_GEO_WORK: usize = 256;
 
-pub(super) const RASTER_CELL_WORK: usize = 4_096;
+pub const RASTER_CELL_WORK: usize = 4_096;
 
-pub(super) const REMODELING_RECONSTRUCTION_DSM_ASSET_ID: &str = "reconstruction-dsm";
-pub(super) const REMODELING_RECONSTRUCTION_TEXTURE_ASSET_ID: &str = "reconstruction-texture";
+pub const REMODELING_RECONSTRUCTION_DSM_ASSET_ID: &str = "reconstruction-dsm";
+pub const REMODELING_RECONSTRUCTION_TEXTURE_ASSET_ID: &str = "reconstruction-texture";
 
-pub(super) const REMODELING_RECONSTRUCTION_DTM_ASSET_ID: &str = "reconstruction-dtm";
+pub const REMODELING_RECONSTRUCTION_DTM_ASSET_ID: &str = "reconstruction-dtm";
 
 /// 🧭️ Stages of the run as the panel names them. `Ord` follows the pipeline order, which is what
 /// keeps the reported stage monotone.
@@ -95,17 +98,17 @@ impl ReconstructionRunStage {
 
     pub fn label(self) -> LocalizedLabel {
         match self {
-            Self::Ingest => LocalizedLabel::native("Ingesting frames", "Bilder werden eingelesen"),
-            Self::Features => LocalizedLabel::native("Extracting features", "Merkmale werden extrahiert"),
-            Self::Matching => LocalizedLabel::native("Matching features", "Merkmale werden zugeordnet"),
-            Self::Poses => LocalizedLabel::native("Estimating camera poses", "Kameraposen werden geschätzt"),
-            Self::Bundle => LocalizedLabel::native("Bundle adjusting", "Bündelausgleich"),
+            Self::Ingest => LocalizedLabel::native("Reading your pictures", "Bilder werden gelesen"),
+            Self::Features => LocalizedLabel::native("Finding details in the pictures", "Details in den Bildern werden gesucht"),
+            Self::Matching => LocalizedLabel::native("Comparing the pictures", "Bilder werden verglichen"),
+            Self::Poses => LocalizedLabel::native("Placing the cameras", "Kameras werden eingeordnet"),
+            Self::Bundle => LocalizedLabel::native("Refining the camera positions", "Kamerapositionen werden verfeinert"),
             Self::Motion => LocalizedLabel::native("Tracking motion", "Bewegung wird verfolgt"),
-            Self::Dense => LocalizedLabel::native("Dense stereo", "Dichtes Stereo"),
-            Self::Fusion => LocalizedLabel::native("Fusing the volume", "Volumen wird fusioniert"),
-            Self::Surface => LocalizedLabel::native("Extracting the surface", "Oberfläche wird extrahiert"),
-            Self::Texturing => LocalizedLabel::native("Texturing", "Texturierung"),
-            Self::Products => LocalizedLabel::native("Preparing the result", "Ergebnis wird vorbereitet"),
+            Self::Dense => LocalizedLabel::native("Measuring depth", "Tiefe wird gemessen"),
+            Self::Fusion => LocalizedLabel::native("Combining the depth", "Tiefen werden zusammengefügt"),
+            Self::Surface => LocalizedLabel::native("Building the surface", "Oberfläche wird aufgebaut"),
+            Self::Texturing => LocalizedLabel::native("Colouring the surface", "Oberfläche wird eingefärbt"),
+            Self::Products => LocalizedLabel::native("Saving the result", "Ergebnis wird gespeichert"),
         }
     }
 
@@ -175,7 +178,7 @@ impl ReconstructionRunCounter {
 }
 
 /// 🗒️ Trace and step reasons; codes are ordinals.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, semio_framework_value::RetireOwned)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ReconstructionRunReason {
     FrameAccepted,
     FrameSkipped,
@@ -234,10 +237,17 @@ pub enum ReconstructionRunReason {
     NotEnoughMemory,
     /// 🛑️ The worker's memory reached the share of its grant past which it starts no further work.
     MemoryCeiling,
+    FixedPosesUnsupported,
+    /// 📦️ A result exceeds the published operation envelope.
+    OutputTooLarge,
+    /// 📷️ Two original photos have the same stream and frame coordinate.
+    DuplicateFrameIndices,
+    /// 📋️ The input frame coordinates are being checked.
+    ValidatingFrameIndices,
 }
 
 impl ReconstructionRunReason {
-    pub const ALL: [Self; 50] = [
+    pub const ALL: [Self; 54] = [
         Self::FrameAccepted,
         Self::FrameSkipped,
         Self::FrameBlurred,
@@ -288,6 +298,10 @@ impl ReconstructionRunReason {
         Self::StillFramesSkipped,
         Self::NotEnoughMemory,
         Self::MemoryCeiling,
+        Self::FixedPosesUnsupported,
+        Self::OutputTooLarge,
+        Self::DuplicateFrameIndices,
+        Self::ValidatingFrameIndices,
     ];
 
     pub fn code(self) -> u16 {
@@ -350,18 +364,23 @@ impl ReconstructionRunReason {
             Self::StillFramesSkipped => "stillFramesSkipped",
             Self::NotEnoughMemory => "notEnoughMemory",
             Self::MemoryCeiling => "memoryCeiling",
+            Self::FixedPosesUnsupported => "fixedPosesUnsupported",
+            Self::OutputTooLarge => "outputTooLarge",
+            Self::DuplicateFrameIndices => "duplicateFrameIndices",
+            Self::ValidatingFrameIndices => "validatingFrameIndices",
         }
     }
 
     pub fn verdict(self) -> ToolRunVerdict {
         match self {
             Self::FrameSkipped | Self::FrameBlurred | Self::MatchAmbiguous | Self::CameraRejected | Self::DenseTraceCapped | Self::MeshOutsideEnvelope | Self::SparseCapped | Self::PairGeometryRejected | Self::SeedPairFailed | Self::FeaturesCapped | Self::MatchTraceCapped | Self::FrameReduced | Self::FewCamerasPlaced | Self::DenseCloudThinned | Self::DenseViewsChosen | Self::FrameStill | Self::StillFramesSkipped => ToolRunVerdict::Warning,
-            Self::FrameUnreadable | Self::MatchAsymmetric | Self::PointsPruned | Self::TooFewFrames | Self::PipelineFailed | Self::NotEnoughMemory | Self::MemoryCeiling | Self::RasterFailed | Self::InputsChanged | Self::MeshNotStored | Self::MeshEmpty | Self::FrameUnusable | Self::SurfaceFailed | Self::NoCameraRegistered | Self::ResultWithoutMesh | Self::TooManyFrames => ToolRunVerdict::Danger,
+            Self::FrameUnreadable | Self::MatchAsymmetric | Self::PointsPruned | Self::TooFewFrames | Self::PipelineFailed | Self::NotEnoughMemory | Self::MemoryCeiling | Self::FixedPosesUnsupported | Self::OutputTooLarge | Self::DuplicateFrameIndices | Self::RasterFailed | Self::InputsChanged | Self::MeshNotStored | Self::MeshEmpty | Self::FrameUnusable | Self::SurfaceFailed | Self::NoCameraRegistered | Self::ResultWithoutMesh | Self::TooManyFrames => ToolRunVerdict::Danger,
             _ => ToolRunVerdict::Success,
         }
     }
 
     pub fn step_kind(self) -> ToolRunStepKind {
+        if matches!(self, Self::ValidatingFrameIndices) { return ToolRunStepKind::Info; }
         match self.verdict() {
             ToolRunVerdict::Warning => ToolRunStepKind::Warning,
             ToolRunVerdict::Danger => ToolRunStepKind::Danger,
@@ -376,36 +395,36 @@ impl ReconstructionRunReason {
             Self::FrameSkipped => LocalizedLabel::native("Frame[ {0}] skipped by the sampling stride or frame limit", "Bild[ {0}] durch Abtastschritt oder Bildgrenze übersprungen"),
             Self::FrameBlurred => LocalizedLabel::native("Frame[ {0}] rejected as too blurred", "Bild[ {0}] als zu unscharf verworfen"),
             Self::FrameUnreadable => LocalizedLabel::native("Frame[ {0}] could not be decoded", "Bild[ {0}] konnte nicht dekodiert werden"),
-            Self::FeaturesExtracted => LocalizedLabel::native("Keypoints extracted[ from frame {0}: {1}]", "Schlüsselpunkte gefunden[ in Bild {0}: {1}]"),
+            Self::FeaturesExtracted => LocalizedLabel::native("Details found[ in picture {0}: {1}]", "Details gefunden[ in Bild {0}: {1}]"),
             Self::MatchAccepted => LocalizedLabel::native("Match[ between frames {0} and {1}] accepted", "Zuordnung[ zwischen Bild {0} und {1}] angenommen"),
-            Self::MatchAmbiguous => LocalizedLabel::native("Match[ between frames {0} and {1}] rejected by the ratio test", "Zuordnung[ zwischen Bild {0} und {1}] durch den Verhältnistest verworfen"),
-            Self::MatchAsymmetric => LocalizedLabel::native("Match[ between frames {0} and {1}] rejected by the cross check", "Zuordnung[ zwischen Bild {0} und {1}] durch die Kreuzprüfung verworfen"),
+            Self::MatchAmbiguous => LocalizedLabel::native("Match[ between frames {0} and {1}] dropped as ambiguous", "Zuordnung[ zwischen Bild {0} und {1}] als mehrdeutig verworfen"),
+            Self::MatchAsymmetric => LocalizedLabel::native("Match[ between frames {0} and {1}] dropped as one-sided", "Zuordnung[ zwischen Bild {0} und {1}] als einseitig verworfen"),
             Self::PairMatched => LocalizedLabel::native("Frames {0} and {1}: {2} matches", "Bilder {0} und {1}: {2} Zuordnungen"),
-            Self::TracksBuilt => LocalizedLabel::native("{0} feature tracks built", "{0} Merkmalsspuren gebildet"),
+            Self::TracksBuilt => LocalizedLabel::native("{0} details followed across pictures", "{0} Details über mehrere Bilder verfolgt"),
             Self::CameraRegistered => LocalizedLabel::native("Camera[ of frame {0}] registered", "Kamera[ von Bild {0}] registriert"),
             Self::CameraRejected => LocalizedLabel::native("Camera[ of frame {0}] could not be registered", "Kamera[ von Bild {0}] konnte nicht registriert werden"),
-            Self::PointsTriangulated => LocalizedLabel::native("Points triangulated[: {0}]", "Punkte trianguliert[: {0}]"),
-            Self::PointsPruned => LocalizedLabel::native("Points pruned by their reprojection error[: {0}]", "Punkte wegen ihres Reprojektionsfehlers entfernt[: {0}]"),
+            Self::PointsTriangulated => LocalizedLabel::native("Points located[: {0}]", "Punkte bestimmt[: {0}]"),
+            Self::PointsPruned => LocalizedLabel::native("Inaccurate points removed[: {0}]", "Ungenaue Punkte entfernt[: {0}]"),
             Self::DepthMapEstimated => LocalizedLabel::native("Depth map {0}: {1} valid samples", "Tiefenkarte {0}: {1} gültige Stichproben"),
-            Self::DenseCloudFused => LocalizedLabel::native("Dense points fused[: {0}]", "Dichte Punkte fusioniert[: {0}]"),
+            Self::DenseCloudFused => LocalizedLabel::native("Surface points combined[: {0}]", "Oberflächenpunkte zusammengefügt[: {0}]"),
             Self::DenseTraceCapped => LocalizedLabel::native("Showing {0} of {1} dense points", "{0} von {1} dichten Punkten werden gezeigt"),
             Self::MeshExtracted => LocalizedLabel::native("Mesh with {0} vertices and {1} triangles extracted", "Netz mit {0} Eckpunkten und {1} Dreiecken extrahiert"),
             Self::MeshOutsideEnvelope => LocalizedLabel::native("Mesh with {0} vertices and {1} triangles exceeds the storable envelope", "Netz mit {0} Eckpunkten und {1} Dreiecken überschreitet die speicherbare Grenze"),
             Self::SparseCapped => LocalizedLabel::native("Keeping {0} of {1} sparse points", "{0} von {1} dünnen Punkten werden behalten"),
-            Self::ContentPrepared => LocalizedLabel::native("Content of {0} leaves ({1} bytes) prepared", "Inhalt aus {0} Blättern ({1} Bytes) vorbereitet"),
-            Self::ResultReady => LocalizedLabel::native("Result ready: {0} provisional changes", "Ergebnis bereit: {0} vorläufige Änderungen"),
+            Self::ContentPrepared => LocalizedLabel::native("Result data prepared ({0} parts, {1} bytes)", "Ergebnisdaten vorbereitet ({0} Teile, {1} Bytes)"),
+            Self::ResultReady => LocalizedLabel::native("Result ready: {0} changes", "Ergebnis bereit: {0} Änderungen"),
             Self::TooFewFrames => LocalizedLabel::native("Only {0} frames accepted; at least 2 are needed", "Nur {0} Bilder angenommen; mindestens 2 werden benötigt"),
             Self::PipelineFailed => LocalizedLabel::native("Reconstruction failed in stage {0}", "Rekonstruktion in Stufe {0} fehlgeschlagen"),
             Self::RasterFailed => LocalizedLabel::native("A terrain raster could not be encoded", "Ein Geländeraster konnte nicht kodiert werden"),
             Self::Resuming => LocalizedLabel::native("Resumed; decisions so far: {0}", "Fortgesetzt; bisherige Entscheidungen: {0}"),
             Self::InputsChanged => LocalizedLabel::native("Frames, parameters or calibration changed since the run started; {0} provisional changes withdrawn", "Bilder, Parameter oder Kalibrierung haben sich seit dem Start geändert; {0} vorläufige Änderungen zurückgezogen"),
-            Self::PairGeometryRejected => LocalizedLabel::native("Frames {0} and {1}: {2} matches inconsistent with the pair's epipolar geometry dropped", "Bilder {0} und {1}: {2} Zuordnungen ohne epipolare Konsistenz verworfen"),
+            Self::PairGeometryRejected => LocalizedLabel::native("Pictures {0} and {1}: {2} matches that do not fit together dropped", "Bilder {0} und {1}: {2} unpassende Zuordnungen verworfen"),
             Self::SeedPairFailed => LocalizedLabel::native("No adjacent frames share enough consistent matches to solve a first camera pair; the run registers no cameras", "Keine benachbarten Bilder teilen genug konsistente Zuordnungen für ein erstes Kamerapaar; der Lauf registriert keine Kameras"),
             Self::MotionFrameTracked => LocalizedLabel::native("Frame {0}: {1} points tracked", "Bild {0}: {1} Punkte verfolgt"),
             Self::MotionTracksClassified => LocalizedLabel::native("{0} motion tracks, {1} moving", "{0} Bewegungsspuren, davon {1} bewegt"),
-            Self::BundleIteration => LocalizedLabel::native("Bundle adjustment pass {0}, iteration {1}: reprojection error {2} px", "Bündelausgleich Durchgang {0}, Iteration {1}: Reprojektionsfehler {2} px"),
+            Self::BundleIteration => LocalizedLabel::native("Camera positions refined, pass {0}, round {1}: average error {2} px", "Kamerapositionen verfeinert, Durchgang {0}, Runde {1}: mittlerer Fehler {2} px"),
             Self::MeshNotStored => LocalizedLabel::native("The mesh could not be stored in the document; the run failed", "Das Netz konnte nicht im Dokument gespeichert werden; der Lauf ist fehlgeschlagen"),
-            Self::SurfaceLattice => LocalizedLabel::native("Surface lattice of {0} voxels across the object (voxel size asked for: {1} across)", "Oberflächengitter mit {0} Voxeln quer über das Objekt (verlangte Voxelgröße: {1} quer)"),
+            Self::SurfaceLattice => LocalizedLabel::native("Surface detail: {0} steps across the object (asked for: {1})", "Oberflächendetail: {0} Schritte quer über das Objekt (verlangt: {1})"),
             Self::MeshEmpty => LocalizedLabel::native("No surface could be built from {0} dense points; take more overlapping, sharp photos of a textured object", "Aus {0} dichten Punkten ließ sich keine Oberfläche bilden; mehr überlappende, scharfe Fotos eines strukturierten Objekts aufnehmen"),
             Self::ResultWithoutMesh => LocalizedLabel::native("No mesh: the run failed and its {0} provisional changes were discarded", "Kein Netz: Der Lauf ist fehlgeschlagen, seine {0} vorläufigen Änderungen wurden verworfen"),
             Self::FeaturesCapped => LocalizedLabel::native("Keeping {0} instead of {1} keypoints per frame to fit this many frames", "{0} statt {1} Schlüsselpunkte je Bild werden behalten, damit so viele Bilder passen"),
@@ -422,6 +441,10 @@ impl ReconstructionRunReason {
             Self::StillFramesSkipped => LocalizedLabel::native("{0} frames without movement skipped", "{0} Bilder ohne Bewegung übersprungen"),
             Self::NotEnoughMemory => LocalizedLabel::native("Not enough memory: the next step needs {0} MB more. Use fewer photos or a smaller image size.", "Nicht genügend Arbeitsspeicher: Der nächste Schritt braucht {0} MB mehr. Weniger Fotos oder eine kleinere Bildgröße verwenden."),
             Self::MemoryCeiling => LocalizedLabel::native("Stopped: {0} of {1} MB of memory are in use, too much to go on. Nothing was changed. Reload the page, then use fewer photos or a smaller image size.", "Angehalten: {0} von {1} MB Arbeitsspeicher sind belegt, zu viel zum Weiterrechnen. Nichts wurde geändert. Die Seite neu laden, dann weniger Fotos oder eine kleinere Bildgröße verwenden."),
+            Self::FixedPosesUnsupported => LocalizedLabel::native("Fixed camera constraints could not be satisfied by one model transform within 1 mm, or a fixed camera was not placed. Partial fixed rotations are not yet supported; nothing was changed.", "Feste Kamerabedingungen konnten nicht durch eine Modelltransformation innerhalb von 1 mm erfüllt werden oder eine feste Kamera wurde nicht platziert. Teilweise feste Drehungen werden noch nicht unterstützt; nichts wurde geändert."),
+            Self::OutputTooLarge => LocalizedLabel::native("The reconstruction result is too large to publish. Use fewer photos or shorter photo identifiers; nothing was changed.", "Das Rekonstruktionsergebnis ist zu groß zum Veröffentlichen. Weniger Fotos oder kürzere Fotokennungen verwenden; es wurde nichts geändert."),
+            Self::DuplicateFrameIndices => LocalizedLabel::native("Two photos in one stream share a frame index. Give each photo a unique frame index; nothing was changed.", "Zwei Fotos in einem Stream teilen denselben Bildindex. Jedem Foto einen eindeutigen Bildindex zuweisen; es wurde nichts geändert."),
+            Self::ValidatingFrameIndices => LocalizedLabel::native("Checking photo frame indices", "Bildindizes der Fotos werden geprüft"),
         }
     }
 }
@@ -452,11 +475,13 @@ pub const RECONSTRUCTION_TRACED_REASONS: [ReconstructionRunReason; 14] = [
 pub fn reconstruction_run_definition() -> ToolRunDefinition {
     ToolRunDefinition { receiving: semio_framework_tool_run::ToolRunReceivingLimits::REPORTS,
         mutating: true,
+        finalization: semio_framework_tool_run::ToolRunFinalization::Automatic,
+        surface: semio_framework_tool_run::ToolRunSurface::Windows,
         rebase: ToolRunRebasePolicy::Revalidate,
         reconfigure: ToolRunReconfigurePolicy::Resume,
         unit: LocalizedLabel::native("decisions", "Entscheidungen"),
         stages: ReconstructionRunStage::ALL.iter().map(|stage| ToolRunStageDefinition { id: stage.id().into(), label: stage.label() }).collect(),
-        counters: ReconstructionRunCounter::ALL.iter().map(|counter| ToolRunCounterDefinition { id: counter.id().into(), label: counter.label() }).collect(),
+        counters: ReconstructionRunCounter::ALL.iter().map(|counter| ToolRunCounterDefinition { id: counter.id().into(), label: counter.label() }).chain([("elapsedSeconds", LocalizedLabel::native("Seconds elapsed", "Vergangene Sekunden")), ("percent", LocalizedLabel::native("Percent done", "Prozent erledigt"))].map(|(id, label)| ToolRunCounterDefinition { id: id.into(), label })).collect(),
         reasons: ReconstructionRunReason::ALL.iter().map(|reason| ToolRunReasonDefinition { code: reason.code(), id: reason.id().into(), verdict: reason.verdict(), template: reason.template() }).collect(),
         trace: ToolRunTraceKind::Instance3d,
         run_job: JobKindId::new(RECONSTRUCTION_RUN_JOB_KIND),

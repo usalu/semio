@@ -11,6 +11,7 @@ import fixture from "./rig-open.json";
 import cameraListChange from "../../🧫️fixtures/camera-list-change.json";
 import clipListChange from "../../🧫️fixtures/clip-list-change.json";
 import skin from "../🎭️stage/skin-influences.json";
+import shortened from "./skin-shortened.json";
 
 afterEach(() => {
   cleanup();
@@ -336,5 +337,71 @@ it("keeps the mounted skin geometry and skeleton across edits with the same layo
     disposeShellI18nInstance(ui);
     source.dispose();
     material.dispose();
+  }
+});
+
+
+it.each([
+  { language: "en", notice: "A skin is inconsistent and is not applied.", stride: 4 },
+  { language: "en", notice: "A skin is inconsistent and is not applied.", stride: 12 },
+  { language: "de", notice: "Eine Haut ist inkonsistent und wird nicht angewendet.", stride: 4 },
+  { language: "de", notice: "Eine Haut ist inkonsistent und wird nicht angewendet.", stride: 12 },
+] as const)("keeps morphs and other skins when a skin is shortened in $language with $stride influences", async ({ language, notice, stride }) => {
+  const ui = createShellI18nInstance(language);
+  const scene = new Scene();
+  const group = Object.assign(new Group(), { __r3f: { root: { getState: () => ({
+    scene, camera: new PerspectiveCamera(), controls: null, size: { width: 800, height: 600 }, invalidate: () => {}, gl: { capabilities: { maxTextureSize: 128 } },
+  }) } } });
+  const root = new Group();
+  root.userData.world3dInstanceId = "node-0-0";
+  const repeat = (values: number[]) => Array.from({ length: 3 }, () => values).flat();
+  const make = (joint: number, morph = false) => {
+    const geometry = geometryFromMesh({ positions: skin.positions, normals: [], indices: skin.indices,
+      joints: repeat([joint, ...Array(stride - 1).fill(0)]), weights: repeat([1, ...Array(stride - 1).fill(0)]),
+      ...(morph ? { morphs: [{ positions: repeat(shortened.morph) }] } : {}),
+    });
+    const mesh = new Mesh(geometry, new MeshBasicMaterial());
+    if (morph) mesh.updateMorphTargets();
+    return mesh;
+  };
+  const changed = make(shortened.joint, true), other = make(0);
+  root.add(changed, other); group.add(root); scene.add(group);
+  const input = (count: number) => {
+    const nodes = shortened.translations.map(x => ({ parent: -1, translation: [x, 0, 0], rotation: [0, 0, 0, 1], scale: [1, 1, 1], weights: [1] }));
+    const lane = laneOf({ nodes, clips: [] });
+    lane.frame = new Matrix4().toArray();
+    lane.skins = [{ joints: nodes.slice(0, count).map((_, i) => i), inverseBind: { f32: base64(nodes.slice(0, count).flatMap(() => new Matrix4().elements)) } }];
+    lane.bindings = [{ instance: "node-0-0", node: 0, skin: 0 }];
+    return JSON.stringify(lane);
+  };
+  function Window({ count }: { count: number }) {
+    return <UiI18nProvider instance={ui}><WorldRig owner="model" drawable keyBound={() => false} reading={useRigReading(input(count))} hostRef={{ current: null }} groupRef={{ current: group }} locale={language} /></UiI18nProvider>;
+  }
+  const draw = async () => { await act(async () => { scene.updateMatrixWorld(true); (scene.onBeforeRender as () => void)(); }); };
+  const view = render(<Window count={2} />);
+  try {
+    await draw();
+    expect(changed.getVertexPosition(0, new Vector3()).x).toBe(shortened.validWithMorph);
+    view.rerender(<Window count={1} />);
+    await draw();
+    expect(view.getByRole("status").textContent).toBe(notice);
+    expect(changed.getVertexPosition(0, new Vector3()).x).toBe(shortened.restWithMorph);
+    expect(other.getVertexPosition(0, new Vector3()).x).toBe(shortened.otherSkin);
+    view.rerender(<Window count={2} />);
+    await draw();
+    expect(view.queryByRole("status")).toBeNull();
+    expect(changed.getVertexPosition(0, new Vector3()).x).toBe(shortened.validWithMorph);
+    const indices = changed.geometry.getAttribute("skinIndex");
+    indices.setW(0, 5); indices.needsUpdate = true;
+    await draw();
+    expect(view.getByRole("status").textContent).toBe(notice);
+    expect(changed.getVertexPosition(0, new Vector3()).x).toBe(shortened.restWithMorph);
+    indices.setW(0, 0); indices.needsUpdate = true;
+    await draw();
+    expect(view.queryByRole("status")).toBeNull();
+    expect(changed.getVertexPosition(0, new Vector3()).x).toBe(shortened.validWithMorph);
+  } finally {
+    view.unmount(); disposeShellI18nInstance(ui);
+    for (const mesh of [changed, other]) { mesh.geometry.dispose(); mesh.material.dispose(); }
   }
 });

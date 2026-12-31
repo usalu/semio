@@ -1,0 +1,41 @@
+{
+  "width": 300,
+  "rows": [
+    {
+      "key": "frameSampleStride",
+      "value": "10",
+      "label": {
+        "en": "Frame Sample Stride",
+        "de": "Jedes n-te Bild"
+      },
+      "help": {
+        "en": "Takes every n-th video frame. Lower keeps more overlap but takes longer.",
+        "de": "Nimmt jedes n-te Videobild. Kleiner bedeutet mehr Überlappung, aber längere Laufzeit."
+      }
+    },
+    {
+      "key": "downscaleLongEdgePx",
+      "value": "1600",
+      "label": {
+        "en": "Downscale Long Edge (px)",
+        "de": "Längste Kante (px)"
+      },
+      "help": {
+        "en": "Video frames are shrunk to this long edge. Larger keeps more detail and needs more memory.",
+        "de": "Videobilder werden auf diese lange Kante verkleinert. Größer behält mehr Details und braucht mehr Speicher."
+      }
+    },
+    {
+      "key": "minSharpness",
+      "value": "0.3",
+      "label": {
+        "en": "Minimum Sharpness Threshold",
+        "de": "Mindestschärfeschwellenwert"
+      },
+      "help": {
+        "en": "Drops blurred frames. Raise it when the video shakes, lower it when too many frames are dropped.",
+        "de": "Verwirft unscharfe Bilder. Höher bei verwackeltem Video, niedriger, wenn zu viele Bilder wegfallen."
+      }
+    }
+  ]
+}

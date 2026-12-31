@@ -1,0 +1,152 @@
+{
+ "source": "A renewal whose small check is admitted and whose publication memory never comes. Times are milliseconds of a driven clock from the first ask; `held` are the megabytes all renewals hold together one second before and one second after `degradeAfterMilliseconds`.",
+ "checkMegabytes": 256,
+ "degradeAfterMilliseconds": 20000,
+ "deferAfterMilliseconds": 300000,
+ "cases": [
+  {
+   "name": "a renewal of one size gives the check back and then waits holding nothing",
+   "run": "promote",
+   "renewals": 1,
+   "need": 989,
+   "segment": 989,
+   "check": "granted",
+   "rest": "never",
+   "held": [
+    256,
+    0
+   ],
+   "asked": [
+    256,
+    989,
+    989
+   ],
+   "ends": "refused",
+   "refusedMegabytes": 989
+  },
+  {
+   "name": "two renewals at the same time both give theirs back",
+   "run": "promote",
+   "renewals": 2,
+   "need": 989,
+   "segment": 989,
+   "check": "granted",
+   "rest": "never",
+   "held": [
+    512,
+    0
+   ],
+   "asked": [
+    256,
+    989,
+    989
+   ],
+   "ends": "refused",
+   "refusedMegabytes": 989
+  },
+  {
+   "name": "a renewal with a smaller size asks for it outright after it gave the check back",
+   "run": "promote",
+   "renewals": 2,
+   "need": 2048,
+   "segment": 1024,
+   "check": "granted",
+   "rest": "never",
+   "held": [
+    512,
+    0
+   ],
+   "asked": [
+    256,
+    2048,
+    1024
+   ],
+   "ends": "refused",
+   "refusedMegabytes": 1024
+  },
+  {
+   "name": "a start gives the check back in the same way",
+   "run": "start",
+   "renewals": 2,
+   "need": 989,
+   "segment": 989,
+   "check": "granted",
+   "rest": "never",
+   "held": [
+    512,
+    0
+   ],
+   "asked": [
+    256,
+    989,
+    989
+   ],
+   "ends": "refused",
+   "refusedMegabytes": 989
+  },
+  {
+   "name": "a renewal gets its size once it is free after it gave the check back",
+   "run": "promote",
+   "renewals": 1,
+   "need": 989,
+   "segment": 989,
+   "check": "granted",
+   "rest": "after",
+   "held": [
+    256,
+    0
+   ],
+   "asked": [
+    256,
+    989,
+    989
+   ],
+   "ends": "published"
+  },
+  {
+   "name": "a renewal whose check never comes is refused at the same limit",
+   "run": "promote",
+   "renewals": 2,
+   "need": 989,
+   "segment": 989,
+   "check": "never",
+   "rest": "never",
+   "held": [
+    0,
+    0
+   ],
+   "asked": [
+    256
+   ],
+   "ends": "refused",
+   "refusedMegabytes": 256
+  },
+  {
+   "name": "a start whose check never comes goes on waiting until it is cancelled",
+   "run": "start",
+   "renewals": 1,
+   "need": 989,
+   "segment": 989,
+   "check": "never",
+   "rest": "never",
+   "held": [
+    0,
+    0
+   ],
+   "asked": [
+    256
+   ],
+   "ends": "waiting"
+  }
+ ],
+ "booking": {
+  "operation": "command",
+  "priority": "tooling",
+  "checkLabel": "tooling freshness check",
+  "publicationLabel": "tooling publication",
+  "availableMegabytes": 3700,
+  "totalMegabytes": 16384,
+  "need": 989,
+  "grantPriority": "batch"
+ }
+}

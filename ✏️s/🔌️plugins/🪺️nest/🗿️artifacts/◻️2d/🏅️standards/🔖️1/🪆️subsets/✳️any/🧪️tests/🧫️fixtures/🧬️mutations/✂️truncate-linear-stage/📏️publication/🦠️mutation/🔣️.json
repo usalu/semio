@@ -1,0 +1,11 @@
+{
+  "TruncateLinearStage": {
+    "runId": "fixture-run",
+    "source": "linear-v1:203afe1cb02d75b260bcafa8e27707283e70094c5840f11c98594fe9e5029a5c",
+    "placementOffset": 1,
+    "unplacedOffset": 1,
+    "expectedPlacements": 2,
+    "expectedUnplaced": 1,
+    "expectedTail": "linear-result-v1:246d21a890f85a63cd89b28f4dc7474b899fb8f20395c5cde8c22e78dd83922e"
+  }
+}

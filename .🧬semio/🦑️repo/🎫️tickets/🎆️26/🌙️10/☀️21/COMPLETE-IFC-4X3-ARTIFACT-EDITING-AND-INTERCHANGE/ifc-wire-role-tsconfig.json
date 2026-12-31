@@ -1,0 +1,1 @@
+{"extends":"../../../../../../../tsconfig.json","include":[],"exclude":[],"files":["ifc-wire-role.ts","ifc-wire-role-scan.ts","ifc-wire-role.test.ts"]}

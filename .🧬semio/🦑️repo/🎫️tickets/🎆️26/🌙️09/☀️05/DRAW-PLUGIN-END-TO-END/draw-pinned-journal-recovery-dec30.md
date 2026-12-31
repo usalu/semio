@@ -1,0 +1,9 @@
+# Draw pinned Pages journal recovery
+
+The native site publisher previously recovered any interrupted transaction in the destination folder before inspecting a new candidate. The regression test showed it could roll back a journal carrying a different release, then install the current candidate. The same test also exposed that the CLI had no way to bind the authorized preview manifest. The failure was reproduced in 20261230T181329941Z-45619-7veokn.
+
+The publisher now verifies the previous manifest SHA-256 inside its existing destination lock when a caller supplies the pin. For unfinished transactions it verifies both the original preview and accepted incoming manifest from the destination, staged, and backup paths before recovery. It also verifies the restored baseline before proceeding. Draw sends the exact preview pin on normal publication and replays its recorded adoption arguments when resuming an interrupted installation. It still requires the final checkout inventory, completion of the journal, and unchanged protected files before writing the receipt.
+
+The neutral fixture covers a normal publish, an owned newer checkout, three interruption positions, another candidate's journal, and a different baseline's journal. Eight tests passed in 20261230T181627766Z-15583-fynzp9, including the actual CLI with both an accepted and a refused destination. The Draw promotion contract passed eight tests in 20261230T181532405Z-62581-eryjo9. The full site suite passed 45 tests in 20261230T181711406Z-57492-8xwkm4, including existing transaction cancellation, asset retention, and Draw site publication.
+
+Promotion observer 20261230T181651153Z-37606-jn191j uses the journal-aware runner and waits for the same browser acceptance 20261230T180037551Z-99228-tx5at6. Both producers and the staging observer remain pinned to their original receipts. The compatible-worker native test request returned queue timeout. The local native test request remains the fallback.

@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "anchor": "plan:r7",
+      "offset": 64,
+      "query": "plan:r7",
+      "expected": 64
+    },
+    {
+      "anchor": "plan:r7",
+      "offset": 64,
+      "query": "section:r7",
+      "expected": 0
+    },
+    {
+      "anchor": "plan:r7",
+      "offset": 0,
+      "query": "plan:r7",
+      "expected": 0
+    }
+  ]
+}

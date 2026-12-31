@@ -11,15 +11,29 @@ pub(super) const MAX_INTERACTIVE_SEED_HYPOTHESES: usize = 32;
 /// 📍️ Points one camera is resected from, spread over its picture; the adjustment that follows uses all of them.
 pub(super) const MAX_INTERACTIVE_REGISTRATION_CORRESPONDENCES: usize = 256;
 
-pub(super) const MAX_INTERACTIVE_REGISTRATION_ATTEMPTS: u64 = 64;
+/// 🎯️ P3P samples one registration draws at least and at most; in between it draws until a sample of three inliers is
+/// all but certain at the best share seen.
+pub(super) const MIN_INTERACTIVE_REGISTRATION_ATTEMPTS: u64 = 32;
+pub(super) const MAX_INTERACTIVE_REGISTRATION_ATTEMPTS: u64 = 512;
 
-/// 🎯️ Hypotheses the bounded PnP registration draws before it commits when the running best already
-/// explains most correspondences; a poorer best keeps drawing up to
-/// [`MAX_INTERACTIVE_REGISTRATION_ATTEMPTS`].
-pub(super) const MIN_INTERACTIVE_REGISTRATION_ATTEMPTS: u64 = 8;
+/// ⏱️ P3P samples one unit draws.
+pub(super) const REGISTRATION_DRAWS_PER_CALL: u64 = 4;
 
-/// 🎯️ Inlier share of the 2D–3D correspondences a bounded PnP pose must explain to be committed.
+/// 🎯️ Confidence that at least one drawn sample holds inliers only.
+pub(super) const REGISTRATION_CONFIDENCE: f64 = 0.999;
+
+/// ⏱️ Inliers a new best sample, and the final pose, are refined over at most.
+pub(super) const REGISTRATION_SAMPLE_REFINE: usize = 48;
+pub(super) const REGISTRATION_FINAL_REFINE: usize = 128;
+
+/// 🎯️ What a PnP pose must explain to be committed: this many correspondences, this share of them, in this many cells
+/// of an 8 × 8 raster over the picture.
+pub(super) const MIN_REGISTRATION_INLIERS: usize = 12;
 pub(super) const MIN_INTERACTIVE_REGISTRATION_INLIER_SHARE: f64 = 0.25;
+pub(super) const MIN_REGISTRATION_CELLS: u32 = 4;
+
+/// 🎯️ Shared triangulated points the two-view fallback needs to agree on one scale and pose.
+pub(super) const MIN_FALLBACK_POINTS: usize = 6;
 
 /// 🎯️ Reprojection tolerance of the bounded PnP relative to the configured RANSAC threshold: the
 /// points it registers against were triangulated from neighbouring views a few degrees apart, from
@@ -27,9 +41,6 @@ pub(super) const MIN_INTERACTIVE_REGISTRATION_INLIER_SHARE: f64 = 0.25;
 /// held to the seed threshold, a correct pose on the orbit fixture explained 29 % of its
 /// correspondences and was refused.
 pub(super) const INTERACTIVE_REGISTRATION_THRESHOLD_FACTOR: f64 = 2.0;
-
-/// 🎯️ Inlier share past which the bounded PnP stops drawing early.
-pub(super) const EARLY_INTERACTIVE_REGISTRATION_INLIER_SHARE: f64 = 0.6;
 
 /// 🎯️ Bounded hypothesis batches the two-view registration fallback spends before it commits to the
 /// best essential matrix it found (each batch is one [`MAX_INTERACTIVE_SEED_HYPOTHESES`] draw from
@@ -345,6 +356,8 @@ impl SeedPairPreparation {
 pub enum RegistrationPhase {
     Collect,
     Solve,
+    /// 📍️ Refine the best sample over its inliers and judge it.
+    Refine,
     /// 📐️ PnP found no pose: pick the registered reference sharing the most direct matches.
     TwoViewSelect,
     /// 📐️ Collect that reference's correspondences (stride-subsampled to the bounded maximum).
@@ -361,8 +374,7 @@ pub enum RegistrationPhase {
 }
 
 /// 📐️ Bounded two-view fallback state for one frame PnP could not register: essential matrix
-/// against the best-connected registered camera, scaled by the shared triangulated points (or, when
-/// matching left none, by the seed pair's baseline). Every field is a cursor or a fixed-size buffer,
+/// against the best-connected registered camera, scaled by the shared triangulated points. Every field is a cursor or a fixed-size buffer,
 /// so no call materializes more than [`MAX_INTERACTIVE_REGISTRATION_CORRESPONDENCES`] items.
 #[derive(semio_framework_value::RetireOwned)]
 pub(super) struct TwoViewFallback {
@@ -376,6 +388,15 @@ pub(super) struct TwoViewFallback {
     pub(super) shared: Vec<([f64; 3], [f64; 2])>,
 }
 
+/// 🩺️ Why PnP gave a picture no pose.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, semio_framework_value::RetireOwned)]
+pub enum RegistrationRejection {
+    FewPoints,
+    FewInliers,
+    LowShare,
+    Clumped,
+}
+
 #[derive(semio_framework_value::RetireOwned)]
 pub struct RegistrationPreparation {
     pub(super) frame: usize,
@@ -385,17 +406,19 @@ pub struct RegistrationPreparation {
     pub(super) observations: Vec<[f64; 2]>,
     pub(super) phase: RegistrationPhase,
     pub(super) two_view: Option<Box<TwoViewFallback>>,
-    /// 🎯️ Best PnP hypothesis so far across the one-draw-per-call attempts: pose and inlier count.
-    /// One draw is one random 3-point sample, so committing the FIRST pose a call answers registers
-    /// the camera on whatever three correspondences came up — and every later triangulation and
-    /// registration inherits that pose's error (the orbit fixture's third camera came out 16° off,
-    /// the fourth 108°). The draws are kept and the best-supported pose is committed instead.
+    /// 🎯️ Best PnP hypothesis so far over all draws: pose and inlier count. One draw is one random 3-point sample, so
+    /// committing the FIRST pose registers the camera on whatever three correspondences came up — and every later
+    /// triangulation and registration inherits that pose's error (the orbit fixture's third camera came out 16° off,
+    /// the fourth 108°).
     pub(super) best: Option<(CameraPose, usize)>,
+    /// 🩺️ Inliers of the judged pose and why it was refused.
+    pub(super) inliers: usize,
+    pub(super) rejection: Option<RegistrationRejection>,
 }
 
 impl RegistrationPreparation {
     pub fn new(frame: usize) -> Self {
-        Self { frame, cursor: 0, attempts: 0, world_points: Vec::with_capacity(MAX_INTERACTIVE_REGISTRATION_CORRESPONDENCES), observations: Vec::with_capacity(MAX_INTERACTIVE_REGISTRATION_CORRESPONDENCES), phase: RegistrationPhase::Collect, two_view: None, best: None }
+        Self { frame, cursor: 0, attempts: 0, world_points: Vec::with_capacity(MAX_INTERACTIVE_REGISTRATION_CORRESPONDENCES), observations: Vec::with_capacity(MAX_INTERACTIVE_REGISTRATION_CORRESPONDENCES), phase: RegistrationPhase::Collect, two_view: None, best: None, inliers: 0, rejection: None }
     }
 }
 

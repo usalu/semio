@@ -1,0 +1,5 @@
+#!/bin/sh
+# usage: HUB_SLOT_FIRST=1 through hub-slot.py. unknown-holders once more, after the type check found a limit that live does not have.
+cd "${0%/.🧬semio/*}" || exit 9
+nice -n 10 repo --language=en stage test "$HOME/.local/share/semio/unknown-holders-stage" -- "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/🏗️compiler/🍎️substrate/🌱️birth/♻️retire/🔄️rebirth/🧪️tests/🕳️unknown-holders/🟦️.test.ts" "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/🏗️compiler/🍎️substrate/🌱️birth/♻️retire/🔄️rebirth/🧪️tests/🟦️.test.ts" "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/🏗️compiler/🍎️substrate/🌱️birth/♻️retire/🧪️tests/holders.test.ts" "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/🏗️compiler/🍎️substrate/🌱️birth/♻️retire/🧪️tests/open-files.test.ts"; echo "HOLDERS EXIT $?"
+nice -n 10 repo --language=en stage typecheck $HOME/.local/share/semio/unknown-holders-stage; echo "unknown-holders TYPES EXIT $?"

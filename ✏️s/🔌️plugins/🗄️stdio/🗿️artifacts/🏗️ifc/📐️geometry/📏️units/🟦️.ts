@@ -1,4 +1,8 @@
 import type {GeometryEntity,GeometryGraph} from "../📖️graph/🟦️.ts";
+/** 📐 Looks up the exact declared prefix of an IFC SI length unit. */
+export function ifcSiLengthPrefixPower(prefix:string|null|undefined):number|undefined {
+ return prefix===null?0:prefix!==undefined&&Object.hasOwn(powers,prefix)?powers[prefix]:undefined;
+}
 export type LengthUnitResult={status:"pending"}|{status:"resolved";project:string;unit:string;metresPerUnit:number}|{status:"invalid"|"limited";entity:string;reason:string}|{status:"cancelled"};
 export interface LengthUnitLimits{entities:number;references:number;depth:number}
 export const DEFAULT_LENGTH_UNIT_LIMITS:Readonly<LengthUnitLimits>=Object.freeze({entities:200_000,references:200_000,depth:64});
@@ -64,7 +68,7 @@ export class LengthUnitWork{
   if(entity.name==="IFCSIUNIT"){
    if(!values.derived(entity.args[0])){this.fail(id,"invalid-si-dimensions");return;}
    if(values.enumeration(entity.args[3])!=="METRE"){this.fail(id,"invalid-si-length-name");return;}
-   const prefix=values.enumeration(entity.args[2]),power=values.unset(entity.args[2])?0:prefix===undefined?undefined:powers[prefix];if(power===undefined){this.fail(id,"invalid-si-prefix");return;}
+   const power=ifcSiLengthPrefixPower(values.unset(entity.args[2])?null:values.enumeration(entity.args[2]));if(power===undefined){this.fail(id,"invalid-si-prefix");return;}
    const scale=this.scale*10**power;if(!Number.isFinite(scale)||scale<=0){this.fail(id,"unrepresentable-length-scale");return;}this.result={status:"resolved",project:this.project.toString(),unit:this.selected.toString(),metresPerUnit:scale};return;
   }
   if(!["IFCCONVERSIONBASEDUNIT","IFCCONVERSIONBASEDUNITWITHOFFSET"].includes(entity.name)){this.fail(id,"unsupported-length-unit");return;}

@@ -1,12 +1,12 @@
 //! 📦️ Block admission maps the shared source carrier's refusals.
 
 use super::Refusal;
-pub use semio_s_artifact_stdio_semio_brep_schema::carrier::{BrepSourceCarrier, SourceCarrierHeader, SOURCE_CARRIER_HEADER_BYTES, MAX_SOURCE_ID_BYTES, MAX_SOURCE_ID_CHARACTERS, parse_header};
+pub use semio_s_artifact_stdio_semio_brep_schema::carrier::{BrepSourceCarrier, SourceCarrierHeader, Refusal as SourceCarrierRefusal, SOURCE_CARRIER_HEADER_BYTES, MAX_SOURCE_ID_BYTES, MAX_SOURCE_ID_CHARACTERS, parse_header};
 use semio_s_artifact_stdio_semio_brep_schema::carrier::{self as shared, Frame, Unit};
 
 impl From<shared::Refusal> for Refusal {
     fn from(value: shared::Refusal) -> Self {
-        match value { shared::Refusal::SourceId => Self::SourceId, shared::Refusal::Unit => Self::Unit, shared::Refusal::Frame => Self::Frame, shared::Refusal::Encoding => Self::Encoding }
+        match value { shared::Refusal::SourceId => Self::SourceId, shared::Refusal::Unit => Self::Unit, shared::Refusal::Frame => Self::Frame, shared::Refusal::Encoding => Self::Encoding, shared::Refusal::PackLimit { bytes, maximum } => Self::PackLimit { bytes, maximum } }
     }
 }
 

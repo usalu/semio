@@ -1,0 +1,7 @@
+{
+ "version": 1,
+ "texts": {
+  "fingerprint": {"en": "[step: fingerprint of the inputs]", "de": "[Schritt: Fingerabdruck der Eingaben]"},
+  "run": {"en": "[step: run of the command]", "de": "[Schritt: Lauf des Befehls]"}
+ }
+}

@@ -26,7 +26,7 @@
       "imported": 2,
       "notice": {
         "en": "2 frames are spread over the whole video clip.mp4: the frame limit is reached, the sampling step would keep 5.",
-        "de": "2 Frames werden über das gesamte Video „clip.mp4“ verteilt: Das Frame-Limit ist erreicht, die Abtastschrittweite ergäbe 5."
+        "de": "2 Bilder werden über das gesamte Video „clip.mp4“ verteilt: Das Bildlimit ist erreicht, die Abtastschrittweite ergäbe 5."
       }
     }
   ],
@@ -51,7 +51,7 @@
       "imported": 2,
       "notice": {
         "en": "1 of 3 frames of clip.mp4 could not be decoded and were skipped.",
-        "de": "1 von 3 Frames aus „clip.mp4“ konnten nicht dekodiert werden und wurden übersprungen."
+        "de": "1 von 3 Bildern aus „clip.mp4“ konnten nicht dekodiert werden und wurden übersprungen."
       }
     },
     {
@@ -63,7 +63,7 @@
       "imported": 0,
       "notice": {
         "en": "Cannot import clip.mp4: none of its frames could be decoded.",
-        "de": "„clip.mp4“ kann nicht importiert werden: Kein Frame konnte dekodiert werden."
+        "de": "„clip.mp4“ kann nicht importiert werden: Kein Bild konnte dekodiert werden."
       }
     }
   ]

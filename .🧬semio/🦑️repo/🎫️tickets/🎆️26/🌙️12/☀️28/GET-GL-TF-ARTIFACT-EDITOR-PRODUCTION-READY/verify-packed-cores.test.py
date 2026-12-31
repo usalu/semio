@@ -17,6 +17,16 @@ LAW = json.loads((TICKET / "packed-core-fixture.json").read_text(encoding="utf-8
 GENERATED = TICKET / "🗑️generated"
 GENERATED.mkdir(exist_ok=True)
 
+builder = (TICKET / "build-candidate.sh").read_text(encoding="utf-8").splitlines()
+steps = [row for row in builder if row.startswith(("native_cores ", "step preflight ", "step smoke ", "SEMIO_RELEASE_KIND="))]
+assert steps == [
+    "native_cores sources",
+    'step preflight repo tools exec --light bun -- "$T/verify-store-replay-closure.ts"',
+    'SEMIO_RELEASE_KIND=release step pack repo ./📜️script.ts dev browser-pack stdio-gltf "$V" "$C"',
+    'native_cores native-cores --candidate "$C"',
+    'step smoke repo tools exec --light bun -- "$T/pages-smoke.ts" "$C"',
+]
+
 
 def compressed(raw):
     return subprocess.run(
@@ -88,6 +98,37 @@ with TemporaryDirectory(dir=GENERATED) as directory:
     checkout = root / "checkout"
     checkout.mkdir()
     main = WATCHER["main"]
+    for producer_status in (7, 0):
+        fresh_log = root / f"descriptor-{producer_status}.log"
+        args = [str(mock_ticket / "watch-release-descriptors.py"), str(fresh_log), "--describe", "--seconds", "0"]
+        stages = []
+
+        def run_descriptor(command, **kwargs):
+            if "--descriptors-only" in command:
+                stages.append("preflight")
+                return subprocess.CompletedProcess(command, 0)
+            assert command[-4:] == ["dev", "browser-describe", "stdio-mesh", "stdio"]
+            stages.append("describe")
+            kwargs["stdout"].write(report + complete if producer_status == 0 else "Compile failed.\n")
+            return subprocess.CompletedProcess(command, producer_status)
+
+        def build_fresh_candidate(command, **kwargs):
+            assert command[0] == "zsh"
+            assert kwargs["env"]["SEMIO_GLTF_DESCRIPTOR_LOG"] == str(fresh_log)
+            stages.append("build")
+            return 0
+
+        with patch.object(sys, "argv", args), patch.dict(main.__globals__, {"__file__": args[0]}), \
+                patch.object(subprocess, "run", run_descriptor), patch.object(subprocess, "call", build_fresh_candidate), redirect_stdout(io.StringIO()):
+            assert main() == producer_status
+            try:
+                main()
+            except SystemExit as error:
+                assert "already exists" in str(error)
+            else:
+                raise AssertionError("A previous descriptor log was reused")
+        assert stages == (["preflight", "describe", "build"] if producer_status == 0 else ["preflight", "describe"])
+
     args = [str(mock_ticket / "watch-release-descriptors.py"), str(retry_log), "--checkout", str(checkout)]
     for stale, smoke_status in ((True, 0), (False, 0), (False, 7)):
         seen = []

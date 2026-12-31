@@ -1,0 +1,7 @@
+# Portable Pages delivery
+
+`nest-release/deliver.py STAGED_SITE PAGES_CHECKOUT` validates the existing payload contract and rejects symlinks in the stage and unprotected destination. It copies the complete stage to ticket scratch before changing the destination, preserves `.git` and `README.md`, removes stale entries, and compares destination inventory and bytes to the held snapshot.
+
+`repo tools exec --light python -- .🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️23/NEST-PLUGIN-END-TO-END/nest-release/delivery-check.py` passed on macOS, including a comparison with the unchanged rsync delivery oracle on a synthetic fixture. It checks refusal of incomplete and symlink stages, stale removal, protected files and repeat delivery. No actual Pages checkout was modified.
+
+The scratch copy requires space for the stage. On the same filesystem, delivery renames existing top-level entries to a ticket-local backup and installs the held entries by rename; installation or verification errors trigger rollback. If rollback itself fails, the recovery directory is retained and named in the error. A destination on another filesystem is rejected before mutation. The fixture injects both installation and verification failures and confirms the previous tree is restored. Renames are atomic individually, not as one whole-tree operation; process or machine termination and concurrent mutations are not coordinated. Protected `.git` contents are not traversed.

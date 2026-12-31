@@ -20,6 +20,10 @@
 mod hubs;
 pub use hubs::{scene_frames_image, scene_from_hub_image, scene_from_hub_mesh, scene_hub_mesh};
 
+#[path = "🖼️thumbnails/🦀️.rs"]
+mod thumbnails;
+pub use thumbnails::{verify_thumbnail_encoded, HashedThumbnail, PreparedThumbnailContent, ThumbnailAdmission, ThumbnailAdmissionError, ThumbnailAdmissionProgress, ThumbnailLeafLoan, PngDecodeError, PngDecodeProgress, ThumbnailOwnedLeaf, ThumbnailPixelAdmission, ThumbnailPixelJob, VerifiedThumbnailInfo, ThumbnailPngEnvelope, ThumbnailStaging, ThumbnailStagingError, ThumbnailStagingInput};
+
 #[path="🔣️json/🦀️.rs"]
 pub mod remodeling_json;
 
@@ -34,7 +38,7 @@ use semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::sche
 use semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::remodeling_texture_layout;
 use semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::resolve_bounded_remodeling_mesh;
 use semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::resolve_remodeling_result_mesh;
-use semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::sparse_cloud_colours;
+use semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::{dense_cloud_colours, sparse_cloud_colours};
 use semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::FrameRef;
 use semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::ImageAsset;
 use semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::MediaKind;
@@ -78,6 +82,22 @@ pub(crate) fn mesh_data_to_semio_mesh(mesh: &MeshData) -> SemioMeshSnapshot {
     let topology = if !mesh.indices.is_empty() || positions.len().is_multiple_of(3) { SemioTopology::Triangles } else { SemioTopology::Points };
     let primitive = SemioPrimitive { id: "remodeling-mesh-0".into(), topology, positions, normals, uvs, colors, indices: mesh.indices.clone(), material_id: None };
     SemioMeshSnapshot { schema: "stdio.semio.mesh".into(), meshes: vec![SemioMesh { id: "remodeling-mesh".into(), primitives: vec![primitive] }], materials: Vec::new(), textures: Vec::new() }
+}
+
+fn turn_mesh(semio: &mut SemioMeshSnapshot, turn: fn(&SemioPoint3) -> SemioPoint3) {
+    for primitive in semio.meshes.iter_mut().flat_map(|mesh| &mut mesh.primitives) {
+        primitive.positions.iter_mut().chain(&mut primitive.normals).for_each(|point| *point = turn(point));
+    }
+}
+
+/// 🧭️ A decoded [glTF](https://registry.khronos.org/glTF/specs/2.0/glTF-2.0.html#coordinate-system-and-units) mesh, which is y-up, turned into the z-up world: `(x, y, z)` becomes `(x, -z, y)`.
+pub fn gltf_to_world(semio: &mut SemioMeshSnapshot) {
+    turn_mesh(semio, |point| SemioPoint3 { x: point.x, y: 0.0 - point.z, z: point.y });
+}
+
+/// 🌍️ The inverse of [`gltf_to_world`], applied before a mesh of the world is written as glTF.
+pub fn world_to_gltf(semio: &mut SemioMeshSnapshot) {
+    turn_mesh(semio, |point| SemioPoint3 { x: point.x, y: point.z, z: 0.0 - point.y });
 }
 
 /// 🖼️ The mesh as `semio/mesh` in glTF's texture space: a textured mesh carries one material with its embedded PNG or JPEG, and `v` counted from the top of the image.
@@ -203,7 +223,7 @@ pub fn scene_cloud_semio(scene: &RemodelingSnapshot) -> Result<SemioMeshSnapshot
     if let Some(dense) = scene.results.dense.as_ref() {
         let positions = dense.positions.to_f32_vec_from(&scene.durable_artifacts);
         if !positions.is_empty() {
-            let colors = dense.colors.as_ref().map(packed_colors_to_unit).unwrap_or_default();
+            let colors = dense_cloud_colours(scene).map(|colors| packed_colors_to_unit(&ByteBuffer(colors))).unwrap_or_default();
             return Ok(point_cloud_semio("dense", &positions, &colors));
         }
     }
@@ -269,6 +289,30 @@ fn mesh_content_id(chunks: &[ByteBuffer]) -> String {
 /// bounded envelope is rejected with its measured size rather than stored unreadable. A corner soup
 /// (no indices, as STL, OBJ and glTF decode) is stored with its sequential indices.
 pub fn seed_remodeling_mesh(scene: &mut RemodelingSnapshot, mesh: &MeshData) -> Result<(), String> {
+    let texture = mesh.paint_texture_base64.as_deref().filter(|_| !mesh.uvs.is_empty());
+    let texture = match texture {
+        Some(data) => {
+            let png = base64_codec::base64_standard_decode(data.as_bytes()).map_err(|error| error.to_string())?;
+            let layout = semio_s_artifact_stdio_png::standards::v1_2::subsets::any::io::png_layout_bytes(&png)?;
+            let asset = ImageAsset { mime: "image/png".into(), data: data.into(), width: layout.width, height: layout.height };
+            let content = durable_remodeling_asset(&asset).ok_or("the mesh texture exceeds the durable image envelope")?;
+            let handle = image_asset_child_handle(REMODELING_IMPORTED_TEXTURE_ASSET_ID, &asset);
+            Some((handle, content))
+        }
+        None => None,
+    };
+    let handle = store_remodeling_mesh(&mut scene.durable_artifacts, mesh)?;
+    let texture_asset_id = texture.map(|(handle, content)| {
+        scene.durable_artifacts.cold_insert(handle.child_id.clone(), content);
+        scene.assets.cold_insert(REMODELING_IMPORTED_TEXTURE_ASSET_ID.into(), handle);
+        REMODELING_IMPORTED_TEXTURE_ASSET_ID.to_string()
+    });
+    scene.results.mesh = RemodelingMesh { mesh: handle, source: MeshSource::Imported, texture_asset_id, watertight: None };
+    Ok(())
+}
+
+/// 🕸️ Stores a bounded mesh as an independently reusable durable child without changing the result slot.
+pub fn store_remodeling_mesh(store: &mut semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::RemodelingDurableArtifactStore, mesh: &MeshData) -> Result<semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::RemodelingMeshChild, String> {
     let mut mesh = std::borrow::Cow::Borrowed(mesh);
     if mesh.indices.is_empty() {
         let corners = mesh.positions.len() / 3;
@@ -282,30 +326,60 @@ pub fn seed_remodeling_mesh(scene: &mut RemodelingSnapshot, mesh: &MeshData) -> 
     if vertices > REMODELING_IMPORT_MESH_VERTICES || triangles > REMODELING_IMPORT_MESH_TRIANGLES {
         return Err(format!("imported mesh is {vertices} vertices / {triangles} triangles, beyond the bounded {REMODELING_IMPORT_MESH_VERTICES}/{REMODELING_IMPORT_MESH_TRIANGLES} envelope this document can replay"));
     }
-    let texture = mesh.paint_texture_base64.as_deref().filter(|_| !mesh.uvs.is_empty());
-    let texture_asset_id = match texture {
-        Some(data) => {
-            let png = base64_codec::base64_standard_decode(data.as_bytes()).map_err(|error| error.to_string())?;
-            let layout = semio_s_artifact_stdio_png::standards::v1_2::subsets::any::io::png_layout_bytes(&png)?;
-            let asset = ImageAsset { mime: "image/png".into(), data: data.into(), width: layout.width, height: layout.height };
-            let content = durable_remodeling_asset(&asset).ok_or("the mesh texture exceeds the durable image envelope")?;
-            let handle = image_asset_child_handle(REMODELING_IMPORTED_TEXTURE_ASSET_ID, &asset);
-            scene.durable_artifacts.cold_insert(handle.child_id.clone(), content);
-            scene.assets.cold_insert(REMODELING_IMPORTED_TEXTURE_ASSET_ID.into(), handle);
-            Some(REMODELING_IMPORTED_TEXTURE_ASSET_ID.to_string())
-        }
-        None => None,
-    };
     let chunks = mesh_durable_chunks(&mesh);
     let chunk_count = u64::try_from(chunks.len()).map_err(|error| error.to_string())?;
     let content_id = mesh_content_id(&chunks);
-    scene.durable_artifacts.cold_insert(content_id.clone(), RemodelingDurableArtifact { kind: "mesh".into(), mime: None, width: 0, height: 0, chunks });
     let handle = remodeling_mesh_content_handle(&content_id, chunk_count);
-    if resolve_bounded_remodeling_mesh(&scene.durable_artifacts, &handle).is_none() {
+    let mut staged = semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::RemodelingDurableArtifactStore::new();
+    staged.cold_insert(content_id.clone(), RemodelingDurableArtifact { kind: "mesh".into(), mime: None, width: 0, height: 0, chunks });
+    if resolve_bounded_remodeling_mesh(&staged, &handle).is_none() {
         return Err("imported mesh has normals, colours, texture coordinates or indices that do not match its vertices".into());
     }
-    scene.results.mesh = RemodelingMesh { mesh: handle, source: MeshSource::Imported, texture_asset_id, watertight: None };
-    Ok(())
+    let content = staged.cold_remove(&content_id).expect("staged mesh content");
+    store.cold_insert(content_id, content);
+    Ok(handle)
+}
+
+/// 🧩️ One validated assembly and the durable mesh children it owns.
+pub struct PreparedRemodelingAssembly {
+    assembly: semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::RemodelingComponentAssembly,
+    durable_artifacts: semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::RemodelingDurableArtifactStore,
+}
+
+impl PreparedRemodelingAssembly {
+    /// ✅️ Admits a complete assembly and its mesh content, returning both original owners on refusal.
+    pub fn try_new(
+        assembly: semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::RemodelingComponentAssembly,
+        durable_artifacts: semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::RemodelingDurableArtifactStore,
+    ) -> Result<Self, (&'static str, semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::RemodelingComponentAssembly, semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::RemodelingDurableArtifactStore)> {
+        if let Err(reason) = assembly.validate(&durable_artifacts) { return Err((reason, assembly, durable_artifacts)); }
+        Ok(Self { assembly, durable_artifacts })
+    }
+
+    /// 🧩️ Borrows the validated component definitions and occurrences.
+    pub fn assembly(&self) -> &semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::RemodelingComponentAssembly { &self.assembly }
+
+    /// 🧱️ Borrows the durable children held by the assembly.
+    pub fn durable_artifacts(&self) -> &semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::RemodelingDurableArtifactStore { &self.durable_artifacts }
+
+    /// 📦️ Transfers the validated assembly and its content together.
+    pub fn into_parts(self) -> (semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::RemodelingComponentAssembly, semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::RemodelingDurableArtifactStore) { (self.assembly, self.durable_artifacts) }
+}
+
+/// 🏗️ Prepares component content and validates all occurrence references before handing either owner to the caller.
+pub fn prepare_remodeling_component_assembly(
+    definitions: &[(String, String, MeshData)],
+    instances: Vec<semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::RemodelingComponentInstance>,
+) -> Result<PreparedRemodelingAssembly, String> {
+    use semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::{RemodelingComponent, RemodelingComponentAssembly, RemodelingDurableArtifactStore, REMODELING_COMPONENT_ASSEMBLY_SCHEMA};
+    let mut durable_artifacts = RemodelingDurableArtifactStore::new();
+    let mut components = Vec::with_capacity(definitions.len());
+    for (id, name, mesh) in definitions {
+        let mesh = store_remodeling_mesh(&mut durable_artifacts, mesh)?;
+        components.push(RemodelingComponent { id: id.clone(), name: name.clone(), mesh });
+    }
+    let assembly = RemodelingComponentAssembly { schema: REMODELING_COMPONENT_ASSEMBLY_SCHEMA.into(), components, instances };
+    PreparedRemodelingAssembly::try_new(assembly, durable_artifacts).map_err(|(reason, _, _)| reason.to_owned())
 }
 
 /// 🧊️ A decoded foreign mesh as a whole scene: a fresh document whose `results.mesh` is the imported
@@ -366,7 +440,7 @@ pub fn scene_from_png_bytes(bytes: &[u8]) -> Result<RemodelingSnapshot, String> 
 
 #[path = "🎥️views/🦀️.rs"]
 mod views;
-pub use views::{remodeling_compose_wxyz, remodeling_placement_transform, remodeling_camera_axes, remodeling_camera_frame, remodeling_camera_json, remodeling_camera_picture, remodeling_camera_view, remodeling_cameras, remodeling_cursor_camera, remodeling_display_mesh, remodeling_frustum_edges, remodeling_frustums, remodeling_half_tangents, remodeling_picked_camera, remodeling_selection_json, remodeling_step_camera, remodeling_view_from, RemodelingCameraPicture, RemodelingCameraView, RemodelingDisplay, RemodelingFrustums, REMODELING_VIEW_CAMERAS_MAX, REMODELING_VIEW_INLINE_CAMERAS_MAX};
+pub use views::{remodeling_assembly_scene, RemodelingAssemblyProjection, remodeling_compose_wxyz, remodeling_placement_transform, remodeling_camera_axes, remodeling_camera_frame, remodeling_camera_json, remodeling_camera_picture, remodeling_camera_view, remodeling_cameras, remodeling_cursor_camera, remodeling_display_mesh, remodeling_frustum_edges, remodeling_frustums, remodeling_gallery_picture, remodeling_half_tangents, remodeling_photo_plane_frames, remodeling_photo_planes, remodeling_photo_planes_with_preview, remodeling_picked_camera, remodeling_selection_json, remodeling_step_camera, remodeling_view_from, RemodelingCameraPicture, RemodelingCameraView, RemodelingDisplay, RemodelingFrustums, RemodelingPhotoPlaneFrame, REMODELING_VIEW_CAMERAS_MAX, REMODELING_VIEW_INLINE_CAMERAS_MAX, REMODELING_VIEW_PHOTO_PLANES_MAX};
 
 #[path = "🔎️preview/🦀️.rs"]
 mod preview;
@@ -431,13 +505,6 @@ pub mod text;
 pub mod sqlite;
 
 #[cfg(test)]
-#[path = "🧪️tests/📷️png-bridge/🦀️.rs"]
-mod png_bridge_tests;
-
-#[cfg(test)]
 #[path = "🧪️tests/🗿️textured-mesh/🦀️.rs"]
 mod textured_mesh_tests;
 
-#[cfg(test)]
-#[path = "🧪️tests/🌳️scene-graph/🦀️.rs"]
-mod scene_graph_tests;

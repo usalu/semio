@@ -52,7 +52,7 @@ type ProjectionState={layer():DrawingLayerNode;frame():PreparationFrame;index():
 /** 🎭️ Traversal order of a masked group: its mask source is visited last, so it composites over the finished content. */
 const maskOrder=(position:number,mask:number,count:number):number=>mask<0||position<mask?position:position<count-1?position+1:mask;
 function maskSource(layer:Extract<DrawingLayerNode,{kind:"group"}>):number{
- const mask=layer.attributes.compositing?.mask;if(!mask)return -1;const at=mask.source===undefined?0:layer.children.findIndex(child=>child.id===mask.source);return layer.children[at]?.visible?at:-1;
+ const mask=layer.attributes.compositing?.mask;if(!mask)return -1;const at=mask.source===undefined?0:layer.children.findIndex(child=>child.id===mask.source);return at>=0&&at<layer.children.length?at:-1;
 }
 /** ✨️ A layer's blur and shadow in document units: the offset follows the linear part of its world matrix, deviations its mean scale. */
 function sceneEffect(layer:DrawingLayerNode,m:Matrix):CompositeEffect|null{

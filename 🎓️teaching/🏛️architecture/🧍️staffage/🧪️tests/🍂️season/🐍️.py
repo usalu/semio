@@ -16,6 +16,7 @@ from referencing import Registry, Resource
 from referencing.jsonschema import DRAFT7
 from shapely import affinity
 from shapely.geometry import LinearRing, LineString, MultiPoint, Polygon
+from shapely.ops import unary_union
 
 ROOT = Path(__file__).resolve().parent.parent.parent
 FIXTURE = ROOT / "🧫️fixtures/🍂️season/🔣️.json"
@@ -105,9 +106,47 @@ def worn(fixture):
     return out
 
 
+def holds(tissue, solid):
+    return solid["material"] in tissue["materials"] and ("ids" not in tissue or claimed(solid["id"], tissue["ids"]))
+
+
+def plant_of(name):
+    return read(ROOT / f"🗂️catalog/🌳️vegetation/{name}/🔣️.json")["asset"]
+
+
+def year_of(name):
+    return read(ROOT / f"🗂️catalog/🌳️vegetation/{name}/🍂️season/🔣️.json")["season"]
+
+
+def shed(season, stage, body, progress):
+    """The solids a stage takes from a body: per tissue the organs whose rank is at or above its share, all of them at size nought."""
+    looks = next(s for s in season["stages"] if s["stage"] == stage)["tissues"]
+    out = set()
+    for tissue in season["tissues"]:
+        look = looks[tissue["id"]]
+        members = [s for s in body if holds(tissue, s)]
+        share = course_at(look["share"], progress) if course_at(look["size"], progress) > 0 else 0
+        out.update(gone(members, share, tissue.get("segmented", False)))
+    return out
+
+
 def kept_shapes(fixture):
-    """No authored shape outside the tissues is ever lost."""
-    return []
+    """Every filled elevation shape that depicts no solid of a tissue, listed for every stage: the solids of its bone and material and its namesake, else its namesake, else every solid of its material."""
+    season = read(ROOT / "🧫️fixtures/🍂️season" / fixture["season"])["season"]
+    asset = plant_of(season["asset"])
+    body = asset["volumes"]["50"]["body"]
+    untouched = []
+    for shape in asset["representations"]["50"]["geometry"]["elevation"]:
+        if not shape.get("filled") or shape.get("kind") == "body":
+            continue
+        material = shape.get("material")
+        bound = [s for s in body if s["bone"] == shape["bone"] and s["material"] == material]
+        named = [s for s in body if s["id"] == shape["id"]]
+        bearers = bound + [s for s in named if s["material"] == material and s["bone"] != shape["bone"]] if bound else named
+        bearers = bearers or [s for s in body if s["material"] == material]
+        if not any(holds(tissue, solid) for tissue in season["tissues"] for solid in bearers):
+            untouched.append(shape["id"])
+    return [[stage["stage"], untouched] for stage in season["stages"]]
 
 
 def plane(fixture):
@@ -139,8 +178,111 @@ def kin(fixture):
 
 
 def outlived(fixture):
-    """What the plant drops entirely, no rendition keeps: nothing outlives."""
-    return []
+    """The leaf and flower solids every stage leaves on the plant at every scale; where none is left, no rendition of the scale keeps one either."""
+    out = []
+    for case in fixture["outlived"]["plants"]:
+        asset, season = plant_of(case["asset"]), year_of(case["asset"])
+        leafy = {r["material"] for r in asset["thermal"]["regions"] if any(w in r["kind"] for w in ("foliage", "flower", "blossom", "petal", "leaf"))}
+        folder = ROOT / f"🗂️catalog/🌳️vegetation/{case['asset']}/🎭️styles"
+        renditions = {name: read(folder / name / "🔣️.json")["rendition"] for name in sorted(("aquarell", "manga", "goofy", "retro", "futuristic")) if (folder / name / "🔣️.json").exists()}
+        for stage in case["stages"]:
+            for scale in map(str, case["scales"]):
+                body = asset["volumes"][scale]["body"]
+                lost = shed(season, stage, body, fixture["stages"]["state"]["progress"])
+                left = sum(s["material"] in leafy and s["id"] not in lost for s in body)
+                bare = [[name, 0] for name, rendition in renditions.items() if scale in rendition["volumes"]] if left == 0 else None
+                out.append([case["asset"], stage, int(scale), left, bare])
+    return {"plants": out, "stale": []}
+
+
+def nearest_kin(solids, asked):
+    size = asked["size"]
+    near = [s for s in solids if s["bone"] == asked["bone"]]
+    if any("tissue" not in s and s["size"] >= size for s in near):
+        return None
+    closest = lambda pool: min(pool, key=lambda s: np.linalg.norm(np.subtract(s["at"], asked["at"])), default=None)
+    alike = lambda pool: closest([s for s in pool if size / 3 <= s["size"] <= size * 3])
+    found = alike(near) or alike(solids) or (closest(near) or closest(solids) if all("tissue" in s for s in solids) else None)
+    return None if found is None else found.get("tissue")
+
+
+def standing(fixture):
+    """A solid in a leaf material the plant has no solid of is sought among all its foliage, every other one among the solids of its material."""
+    given = fixture["standing"]
+    out = []
+    for asked in given["asked"]:
+        same = [s for s in given["solids"] if s["material"] == asked["material"]]
+        crown = [s for s in given["solids"] if s["material"] in given["leafy"]]
+        out.append(nearest_kin(same or (crown if asked["material"] in given["leafy"] else []), asked))
+    return out
+
+
+def outliving(fixture):
+    given = fixture["outliving"]
+    leafy = set(given["leafy"])
+    out = []
+    for case in given["cases"]:
+        crown = {s["id"]: s["material"] for s in case["plant"] if s["material"] in leafy}
+        rows = []
+        for solid in case["own"]:
+            if solid["material"] not in leafy or solid["id"] not in case["kept"]:
+                continue
+            stood = {i for i, m in crown.items() if m == solid["material"]} or set(crown)
+            if stood and stood.isdisjoint(case["left"]):
+                rows.append(solid["id"])
+        out.append(rows)
+    return out
+
+
+def stems(fixture):
+    """Shapely cuts the shapes with a line at every height; a height counts when the wood is cut and nothing drawn is met there."""
+
+    def shape(rings):
+        area = Polygon()
+        for ring in rings:
+            area = area.symmetric_difference(Polygon(ring))
+        return area
+
+    out = []
+    for case in fixture["stems"]:
+        wood, drawn = (unary_union([shape(rings) for rings in case[name]]) for name in ("wood", "drawn"))
+        gaps = []
+        for i in range(case["bands"]):
+            y = (i + 0.5) * case["top"] / case["bands"]
+            stem = wood.intersection(LineString([(-1e3, y), (1e3, y)]))
+            if stem.is_empty:
+                break
+            if not stem.intersects(drawn):
+                gaps.append(rounded(y))
+        out.append(gaps)
+    return out
+
+
+def pens(fixture):
+    return [shape["id"] for shape in fixture["pens"] if shape.get("penMm", 1) < 0.1]
+
+
+def standins(fixture):
+    """Masses that stand for several all stay and shrink so that their area is the share of the plant, unless the evenly spread ranks of the plant leave it none."""
+    out = []
+    for given in fixture["standins"]:
+        thinned = given["each"] >= 1.5 and 0 < given["share"] < 1
+        left = int(np.sum((np.arange(given["count"]) + 0.5) / given["count"] < given["share"]))
+        share = (1.0 if left else 0.0) if thinned else given["share"]
+        out.append([rounded(share), rounded(given["size"] * (np.sqrt(given["share"]) if thinned and left else 1))])
+    return out
+
+
+def blades(fixture):
+    out = []
+    for solid in fixture["blades"]:
+        points = mesh(solid)[0]
+        out.append(rounded(surface(*mesh(solid)) / 2 / np.linalg.norm(np.ptp(points, axis=0))))
+    return out
+
+
+def dyes(fixture):
+    return [own if before == after else after for before, after, own in fixture["dyes"]]
 
 
 def heirs(fixture):
@@ -193,8 +335,35 @@ def underlayer(fixture):
 
 
 def mixed(fixture):
-    """No outline of one mass wears anything but what that mass wears."""
-    return []
+    """What every filled outline that depicts one tissue solid must wear: the material of its tissue in the stage, a course blended by eighths, or nothing once the solid is shed."""
+    given = fixture["mixed"]
+    asset, season = plant_of(given["asset"]), year_of(given["asset"])
+    body = asset["volumes"]["50"]["body"]
+    progress = fixture["stages"]["state"]["progress"]
+    out = []
+    for stage in given["stages"]:
+        looks = next(s for s in season["stages"] if s["stage"] == stage)["tissues"]
+        lost = shed(season, stage, body, progress)
+        for shape in asset["representations"]["50"]["geometry"][given["view"]]:
+            if not shape.get("filled") or "material" not in shape:
+                continue
+            named = [s for s in body if s["id"] == shape["id"] and s["material"] == shape["material"]]
+            depicted = named or [s for s in body if s["bone"] == shape["bone"] and s["material"] == shape["material"]]
+            if len(depicted) != 1:
+                continue
+            solid = depicted[0]
+            tissue = next((t for t in season["tissues"] if holds(t, solid)), None)
+            if tissue is None:
+                continue
+            course = looks[tissue["id"]].get("material", solid["material"])
+            if isinstance(course, list):
+                at = progress * (len(course) - 1)
+                i = min(len(course) - 2, int(at))
+                step = int(np.floor((at - i) * 8 + 0.5))
+                a, b = course[i], course[i + 1]
+                course = a if step <= 0 or a == b else b if step >= 8 else f"{a}-to-{b}-{step}"
+            out.append([stage, shape["id"], None if solid["id"] in lost else course])
+    return {"worn": out, "off": []}
 
 
 def ranks(fixture):
@@ -221,8 +390,8 @@ def organs(fixture):
     return [[bone, key, ids] for group in groups for (bone, key), ids in group.items()]
 
 
-def gone(solids, share):
-    named = {(ids[0] if len(ids) == 1 else f"{bone}\n{key}"): ids for (bone, key), ids in organ_groups(solids).items()}
+def gone(solids, share, segmented=False):
+    named = {(ids[0] if len(ids) == 1 else f"{bone}\n{key}"): ids for (bone, key), ids in organ_groups(solids, segmented).items()}
     stay = set(kept(list(named), share))
     return [i for name, ids in named.items() if name not in stay for i in ids]
 
@@ -578,14 +747,14 @@ def sight(fixture):
 
 
 def compute(fixture):
-    return {"outlived": outlived(fixture), "mixed": mixed(fixture), "underlayer": underlayer(fixture), "width": width(fixture), "heirs": heirs(fixture), "kin": kin(fixture), "plane": plane(fixture), "kept": kept_shapes(fixture), "worn": worn(fixture), "weathered": weathered(fixture), "ranks": ranks(fixture), "organs": organs(fixture), "resize": resize(fixture), "blend": blend(fixture), "schema": schema(fixture), "stages": stages(fixture), "seasoned": seasoned(fixture), "colour": colour(fixture), "exact": exact(fixture), "girth": girth(fixture), "axis": axis(fixture), "strokes": strokes(fixture), "pose": pose(fixture), "courses": courses(fixture), "hang": hang(fixture), "layers": layers(fixture), "limbs": limbs(fixture), "carrier": carrier(fixture), "styles": styles(fixture), "words": words(fixture), "sight": sight(fixture)}
+    return {"standing": standing(fixture), "outliving": outliving(fixture), "stems": stems(fixture), "pens": pens(fixture), "dyes": dyes(fixture), "standins": standins(fixture), "blades": blades(fixture), "outlived": outlived(fixture), "mixed": mixed(fixture), "underlayer": underlayer(fixture), "width": width(fixture), "heirs": heirs(fixture), "kin": kin(fixture), "plane": plane(fixture), "kept": kept_shapes(fixture), "worn": worn(fixture), "weathered": weathered(fixture), "ranks": ranks(fixture), "organs": organs(fixture), "resize": resize(fixture), "blend": blend(fixture), "schema": schema(fixture), "stages": stages(fixture), "seasoned": seasoned(fixture), "colour": colour(fixture), "exact": exact(fixture), "girth": girth(fixture), "axis": axis(fixture), "strokes": strokes(fixture), "pose": pose(fixture), "courses": courses(fixture), "hang": hang(fixture), "layers": layers(fixture), "limbs": limbs(fixture), "carrier": carrier(fixture), "styles": styles(fixture), "words": words(fixture), "sight": sight(fixture)}
 
 
 def adapter():
     from semio_repo_test import Adapter, Outcome
 
     fixture = read(FIXTURE)
-    scenarios = {"outlived": outlived, "mixed": mixed, "underlayer": underlayer, "width": width, "heirs": heirs, "kin": kin, "plane": plane, "kept": kept_shapes, "worn": worn, "weathered": weathered, "ranks": ranks, "organs": organs, "resize": resize, "blend": blend, "schema": schema, "stages": stages, "seasoned": seasoned, "colour": colour, "exact": exact, "girth": girth, "axis": axis, "strokes": strokes, "pose": pose, "courses": courses, "hang": hang, "layers": layers, "limbs": limbs, "carrier": carrier, "styles": styles, "words": words, "sight": sight}
+    scenarios = {"standing": standing, "outliving": outliving, "stems": stems, "pens": pens, "dyes": dyes, "standins": standins, "blades": blades, "outlived": outlived, "mixed": mixed, "underlayer": underlayer, "width": width, "heirs": heirs, "kin": kin, "plane": plane, "kept": kept_shapes, "worn": worn, "weathered": weathered, "ranks": ranks, "organs": organs, "resize": resize, "blend": blend, "schema": schema, "stages": stages, "seasoned": seasoned, "colour": colour, "exact": exact, "girth": girth, "axis": axis, "strokes": strokes, "pose": pose, "courses": courses, "hang": hang, "layers": layers, "limbs": limbs, "carrier": carrier, "styles": styles, "words": words, "sight": sight}
     built = Adapter("python")
     for name, run in scenarios.items():
         built = built.oracle(name, lambda ctx, run=run: Outcome(run(fixture)))

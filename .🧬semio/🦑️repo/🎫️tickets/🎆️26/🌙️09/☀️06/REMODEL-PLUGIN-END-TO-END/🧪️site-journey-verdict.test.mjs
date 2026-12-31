@@ -47,7 +47,9 @@ test("large copy evidence cannot be replaced by a fresh import or head-only pass
   const report = { url: "http://127.0.0.1", browser: "chromium", passed: true,
     core: { sha256: "c", candidateReceiptSha256: "r", runtimeManifestSha256: "m", browserRoute: { sha256: "c", bytes: 8, split: true, contentType: "application/octet-stream" } },
     steps: [{ id: "shell-large-archive-copy", status: "passed", details: { fixtureSha256: "486ebda7858bb7a674265a231315b55636097b8fdcb7934bda9710fcca2e44ae", canonicalBytes: 8388609, identities: { original: "one", copy: "two" }, nativeRoots: { original: "root-one", copy: "root-two", retained: "root-one", schema: "remodeling.scene" }, before: { photos: 36, results: ["102051 vertices, 159296 triangles"] }, copied: { photos: 36, results: ["102051 vertices, 159296 triangles"] }, retained: { photos: 36, results: ["102051 vertices, 159296 triangles"] } } }] };
-  const verify = () => validateJourneyEvidenceV1(report, { audit, origin: report.url, browser: "chromium", steps: ["shell-large-archive-copy"] });
+  const largeReceipt = { sha256: "486ebda7858bb7a674265a231315b55636097b8fdcb7934bda9710fcca2e44ae", portableSha256: "f".repeat(64), bytes: 8388609, photos: 36, vertices: 102051, triangles: 159296 };
+  report.steps[0].details.portableSha256 = "f".repeat(64);
+  const verify = () => validateJourneyEvidenceV1(report, { audit, origin: report.url, browser: "chromium", steps: ["shell-large-archive-copy"], largeReceipt });
   expect(verify).not.toThrow();
   const details = report.steps[0].details;
   const roots = details.nativeRoots;

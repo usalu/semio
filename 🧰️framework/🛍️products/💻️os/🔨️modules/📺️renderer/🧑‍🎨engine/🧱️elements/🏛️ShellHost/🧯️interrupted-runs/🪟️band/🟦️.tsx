@@ -5,6 +5,7 @@
 // #endregion 🧲️Header
 
 // #region 🔌️Adapters
+import { useShellProduct } from "../../🛍️product/🟦️.ts";
 import { localizedLabelTextV1 } from "../../📣️replay-refusal/🟦️.ts";
 import * as React from "../../../⚛️react-port/🟦️.ts";
 import { OsShellConfig, type ActionBinding, type BuiltNode, type StoragePort } from "@semio-tech/framework";
@@ -98,7 +99,7 @@ export function useInterruptedRunsV1({ storage, program, documentId, instances, 
     observed.current = { panel, session };
     const scope = `${program.pluginId}/${program.appId}/`;
     if (unfinished.ready !== null) toolIds.current.set(`${scope}${unfinished.ready.label}`, unfinished.ready.toolId);
-    setMarkers(commitInterruptedRunEventV1(port, { mutation: "observeRuns", pluginId: program.pluginId, appId: program.appId, documentId, session, runs: unfinished.labels.map((label) => ({ label, toolId: toolIds.current.get(`${scope}${label}`) ?? null })) }));
+    setMarkers(commitInterruptedRunEventV1(port, { mutation: "observeRuns", pluginId: program.pluginId, appId: program.appId, documentId, session, ended: unfinished.ended, runs: unfinished.labels.map((label) => ({ label, toolId: toolIds.current.get(`${scope}${label}`) ?? null })) }));
   }, [port, panel, unfinished, session, documentId, program?.pluginId, program?.appId]);
   const dismiss = React.useCallback((marker: InterruptedRunMarkerV1) => {
     setMarkers(commitInterruptedRunEventV1(port, { mutation: "dismissInterruptedRun", pluginId: marker.pluginId, appId: marker.appId, documentId: marker.documentId, label: marker.label }));
@@ -110,18 +111,21 @@ export function useInterruptedRunsV1({ storage, program, documentId, instances, 
 
 //#region 🔖️Band
 const INTERRUPTED_RUN_TEXTS = {
-  en: { label: "Interrupted run", message: (run: string) => `The run “${run}” was interrupted when the page was reloaded or the program restarted. Results that were not finalized were not saved.`, restart: "Start again", dismiss: "Dismiss" },
-  de: { label: "Unterbrochener Lauf", message: (run: string) => `Der Lauf „${run}“ wurde durch Neuladen der Seite oder Neustart des Programms unterbrochen. Nicht abgeschlossene Ergebnisse wurden nicht gespeichert.`, restart: "Erneut starten", dismiss: "Ausblenden" },
+  en: { label: "Interrupted run", message: (run: string) => `“${run}” was interrupted because the page was reloaded. Your files are still here; start it again.`, restart: "Start again", dismiss: "Dismiss" },
+  de: { label: "Unterbrochener Lauf", message: (run: string) => `„${run}“ wurde durch das Neuladen der Seite unterbrochen. Ihre Dateien sind noch da; starten Sie erneut.`, restart: "Erneut starten", dismiss: "Ausblenden" },
 } as const;
 
 /** 🛎️ A polite status naming the interrupted run; "Start again" appears once the program's panel offers that Start. */
-export function InterruptedRunBand(props: Readonly<{ run: string; locale: string; onRestart: (() => void) | null; onDismiss: () => void }>): React.ReactElement {
+export function InterruptedRunBand(props: Readonly<{ run: string; toolId: string | null; locale: string; onRestart: (() => void) | null; onDismiss: () => void }>): React.ReactElement {
   const { en, de } = INTERRUPTED_RUN_TEXTS;
   const word = (english: string, german: string) => localizedLabelTextV1({ en: english, de: german }, props.locale);
   const texts = { label: word(en.label, de.label), message: (run: string) => word(en.message(run), de.message(run)), restart: word(en.restart, de.restart), dismiss: word(en.dismiss, de.dismiss) };
+  const product = useShellProduct();
+  const declared = props.toolId === null ? undefined : product.interruptedRunNotices?.[props.toolId];
+  const notice = declared === undefined ? undefined : word(declared.en, declared.de);
   return (
     <SharedBorderRow role="status" aria-live="polite" aria-label={texts.label} data-semio-interrupted-run="" className="max-w-[90vw] bg-menu text-sm">
-      <SharedBorderRowCell className="px-double py-single"><span id="s-interrupted-run-message">{texts.message(props.run)}</span></SharedBorderRowCell>
+      <SharedBorderRowCell className="px-double py-single"><span id="s-interrupted-run-message">{notice ?? texts.message(props.run)}</span></SharedBorderRowCell>
       {props.onRestart === null ? null : (
         <Button icon="play" type="button" variant="outline" id="s-interrupted-run-restart" onClick={props.onRestart}>
           {texts.restart}

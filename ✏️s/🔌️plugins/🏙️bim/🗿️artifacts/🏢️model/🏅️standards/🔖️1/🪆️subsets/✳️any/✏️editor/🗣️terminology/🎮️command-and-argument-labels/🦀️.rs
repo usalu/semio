@@ -238,6 +238,8 @@ macro_rules! bim_label_rows_commands {
     cmd_remove_property_describe: "Removes one property of the given elements, or of the selection.", "Entfernt eine Eigenschaft der angegebenen Bauteile oder der Auswahl.";
     cmd_place_elements: "Place Elements", "Elemente platzieren";
     cmd_place_elements_describe: "Places the given elements, or the selection, so that the reference point of the first one lands on the typed coordinates 'x, y'; all keep their shape.", "Platziert die angegebenen Bauteile oder die Auswahl so, dass der Bezugspunkt des ersten auf den getippten Koordinaten 'x, y' liegt; alle behalten ihre Form.";
+    cmd_bim_outline_page: "Page outline", "Gliederung blättern";
+    cmd_bim_outline_page_describe: "Changes the visible page of the window outline.", "Wechselt die sichtbare Seite der Fenstergliederung.";
     cmd_engagement_input: "Typed Entry", "Eingabe";
     cmd_engagement_input_describe: "Keeps the line typed into the entry field of the window (a point, an offset, a length or an angle) while it is being typed.", "Merkt die in das Eingabefeld des Fensters getippte Zeile (Punkt, Versatz, Länge oder Winkel) während des Tippens.";
     cmd_engagement_submit: "Enter Typed Value", "Eingabe übernehmen";

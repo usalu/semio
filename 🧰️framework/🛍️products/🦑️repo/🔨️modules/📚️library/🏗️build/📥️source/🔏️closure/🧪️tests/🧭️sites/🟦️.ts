@@ -4,7 +4,7 @@ import Ajv from"ajv";
 import{spawn}from"node:child_process";
 import{createHash}from"node:crypto";
 import{createRequire}from"node:module";
-import{mkdirSync,mkdtempSync,realpathSync,rmSync,symlinkSync,writeFileSync}from"node:fs";
+import{mkdirSync,mkdtempSync,readFileSync,realpathSync,rmSync,symlinkSync,writeFileSync}from"node:fs";
 import{tmpdir}from"node:os";
 import{dirname,join,relative,sep}from"node:path";
 import{buildSourceClosureIdentityV1,buildSourceClosureStreamLoaderV1}from"../../🟦️.ts";
@@ -104,6 +104,33 @@ ${fixture.cases.map(row=>` await t(${JSON.stringify(row.name)},async()=>(${row.e
   const linkedDrift=await runLoaderV1(linked,text,sha,"en");expect(typeof linkedDrift).toBe("string");expect(linkedDrift as string).toContain("fake-pkg@1.2.3 -> 8.8.8");expect(linkedDrift as string).not.toContain("-> 1.0.0");expect(linkedDrift as string).toContain(join(area,"elsewhere","fake-pkg"));
  }finally{rmSync(area,{recursive:true,force:true});}
 },120000);
+
+
+/** 🧭️ The builder's actual require expression is authorized by its declaring module and resolves the captured checkout package. */
+test("tool-check TypeScript require uses its captured declaring module",async()=>{
+ const area=mkdtempSync(join(realpathSync(process.env.SEMIO_TEST_ARTIFACT_DIR??tmpdir()),"ci-")),put=(path:string,text:string)=>{mkdirSync(dirname(join(area,path)),{recursive:true});writeFileSync(join(area,path),text);};
+ try{
+  const builder=readFileSync(new URL("../../../../../../🤝️shared-worktree/🧩️change-group/🧰️tool-check/🔌️builder/🟦️.ts",import.meta.url),"utf8"),expression=builder.match(/memberFactsV1\((createRequire.+?) as typeof import\("typescript"\)/u)?.[1];
+  expect(expression).toBeDefined();
+  put("package.json",JSON.stringify({private:true,dependencies:{typescript:"1.2.3"}}));
+  put("node_modules/typescript/package.json",JSON.stringify({name:"typescript",version:"1.2.3",main:"index.js"}));
+  put("node_modules/typescript/index.js",'module.exports={value:"checkout"}');
+  put("src/owner.ts",`import{createRequire}from"node:module";import{join,dirname}from"node:path";const root=dirname(import.meta.dir);export async function runCapturedBuildSourceV1(){let previous;try{previous=createRequire(join(root,"package.json"))("typescript").value;}catch(error){previous=String(error.message);}console.log("RESULT "+JSON.stringify({previous,typescript:{status:"ok",value:${expression}.value}}));}`);
+  expect(createRequire(join(area,"package.json"))("typescript").value).toBe("checkout");
+  expect(createRequire(join(area,"src/owner.ts"))("typescript").value).toBe("checkout");
+  const source=await captureNxAuthorizerSourcesV1(area,"src/owner.ts",new AbortController().signal,{installed:true}),bytes=new Map(nxAuthorizerCapturedBytesV1(source)),imports=new Map(nxAuthorizerCapturedImportsV1(area,source));
+  expect(imports.get("src/owner.ts")?.typescript).toBe("installed:typescript@1.2.3");
+  expect(imports.get("package.json")?.typescript).toBeUndefined();
+  bytes.set(closureRefusalCatalogPathV1,Buffer.from(JSON.stringify(sitesCatalog)));imports.set(closureRefusalCatalogPathV1,{});
+  const store=new ContentStoreV1(area),files=[...bytes].sort(([a],[b])=>Buffer.compare(Buffer.from(a),Buffer.from(b))).map(([path,value])=>{const sha256=createHash("sha256").update(value).digest("hex");store.put(sha256,Buffer.from(value));return{path,sha256,size:value.byteLength,imports:imports.get(path)!};}),snapshot={version:1 as const,root:area,entry:"src/owner.ts",files};contents=area;
+  put("runtime/node_modules/typescript/package.json",JSON.stringify({name:"typescript",version:"9.9.9",main:"index.js"}));
+  put("runtime/node_modules/typescript/index.js",'module.exports={value:"runtime"}');
+  expect(createRequire(join(area,"runtime/entry.ts"))("typescript").value).toBe("runtime");
+  const result=await runLoaderV1(join(area,"runtime"),manifestTextV1(snapshot),buildSourceClosureIdentityV1(snapshot),"en");
+  expect(typeof result).toBe("object");
+  const actual=result as Record<string,unknown>;expect(actual.previous).toContain('"kind":"require","importer":"package.json","specifier":"typescript","declaringImage":true,"declared":false,"targetImage":false');expect(actual.typescript).toEqual({status:"ok",value:"checkout"});
+ }finally{rmSync(area,{recursive:true,force:true});}
+},60000);
 
 /** 📦️ The pinned system Node loader accepts the same derived installed-package targets and loads them natively. */
 test("the Node loader serves installed package targets",async()=>{

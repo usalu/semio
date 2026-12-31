@@ -55,3 +55,204 @@ fn decoded_png_properties_preserve_original_color_and_depth_while_pixels_match_i
  assert_eq!(image::load_from_memory(&source).unwrap().to_rgba8().into_raw(),expected);let reference=png::Decoder::new(std::io::Cursor::new(&source)).read_info().unwrap();assert_eq!(reference.info().color_type as u8,case["colorType"].as_u64().unwrap()as u8);assert_eq!(reference.info().bit_depth as u8,case["bitDepth"].as_u64().unwrap()as u8);drop(reference);let mut job=PngDecodeJob::new(PngDecodeInput{data:source,max_pixels:2,max_bytes:67108864,max_chunks:65536}).unwrap();assert!(job.decoded_properties().is_err());let mut caller=caller();for _ in 0..10000{let mut done=false;caller.turn(grant(),|cx|{let result=effected(cx,|effect|job.advance(effect))?.unwrap().0;let progress=job.last_turn_progress();let result=result.map(|(state,_)|{done=state.done;RetainedCloneStep::Progress(progress)}).map_err(|_|semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvalidValue,"independent PNG properties fixture must decode").with_retained_progress(progress));semio_framework_job::receive_original_retained_work(cx,RetainedWorkOutcome{result,work:u128::from(job.last_turn_work())})?;Ok(())}).unwrap();if done{break}}
  let properties=job.decoded_properties().unwrap();assert_eq!([properties.width,properties.height],[2,1]);assert_eq!(properties.color_type,case["colorType"].as_u64().unwrap()as u8);assert_eq!(properties.bit_depth,case["bitDepth"].as_u64().unwrap()as u8);assert_eq!(job.result().unwrap().pixels,expected);retire(&mut caller,job);caller.retire(grant());}
 }
+
+#[test]
+fn paged_png_accepts_owned_raster_without_copy_and_retires_on_cancel() {
+ use semio_framework_pixels::png_encoding::PagedPngEncodeWork;
+ let fixture: serde_json::Value = serde_json::from_str(include_str!("🧫️owned-paged.json")).unwrap();
+ let pixels: Vec<u8> = fixture["rgba"].as_array().unwrap().iter().map(|value| value.as_u64().unwrap() as u8).collect();
+ let width = fixture["width"].as_u64().unwrap() as u32;
+ let height = fixture["height"].as_u64().unwrap() as u32;
+ for cut in fixture["cancelTurns"].as_array().unwrap() {
+  let input = RasterImage { width, height, pixels: pixels.clone() };
+  let pointer = input.pixels.as_ptr();
+  let mut work = PagedPngEncodeWork::new(input, 67_108_864).ok().unwrap();
+  assert_eq!(work.source_owner().pixels.as_ptr(), pointer);
+  let mut caller = caller();
+  for _ in 0..cut.as_u64().unwrap() {
+   if work.output_ready() { break; }
+   caller.turn(grant(), |cx| {
+    let Some((result, performed)) = effected(cx, |effect| work.advance(32, effect))? else { return Ok(()) };
+    semio_framework_job::receive_original_retained_work(cx, RetainedWorkOutcome { result, work: performed })?;
+    Ok(())
+   }).unwrap();
+  }
+  work.cancel();
+  assert!(!work.output_ready());
+  assert!(work.take_output(grant()).result.is_err());
+  for _ in 0..10000 {
+   if work.terminal_is_empty() { break; }
+   caller.turn(grant(), |cx| {
+    let demand = work.close_demands(4096)?;
+    let _ = semio_framework_job::close_original_source_effect_step(cx, demand, |effect| work.close_step(4096, effect))?;
+    Ok(())
+   }).unwrap();
+  }
+  assert!(work.terminal_is_empty());
+  caller.retire(grant());
+ }
+ let input = RasterImage { width, height, pixels: pixels.clone() };
+ let pointer = input.pixels.as_ptr();
+ let mut work = PagedPngEncodeWork::new(input, 67_108_864).ok().unwrap();
+ let mut caller = caller();
+ let denied = RetainedCloneGrant { maximum_items: 0, ..grant() };
+ caller.turn(denied, |cx| {
+  if let Some((result, performed)) = effected(cx, |effect| work.advance(1, effect))? {
+   assert_eq!(performed, 0);
+   assert_eq!(result.unwrap().progress(), Default::default());
+  }
+  Ok(())
+ }).unwrap();
+ assert_eq!(work.source_owner().pixels.as_ptr(), pointer);
+ assert!(!work.output_ready());
+ for _ in 0..10000 {
+  if work.output_ready() { break; }
+  assert_eq!(work.source_owner().pixels.as_ptr(), pointer);
+  caller.turn(grant(), |cx| {
+   let Some((result, performed)) = effected(cx, |effect| work.advance(1, effect))? else { return Ok(()) };
+   semio_framework_job::receive_original_retained_work(cx, RetainedWorkOutcome { result, work: performed })?;
+   Ok(())
+  }).unwrap();
+ }
+ assert!(work.output_ready());
+ let mut output = None;
+ caller.turn(grant(), |cx| {
+  let turn = work.take_output(cx.retained_grant());
+  let result = turn.result.map(|value| { let (bytes, progress) = value.unwrap(); output = Some(bytes); RetainedCloneStep::Progress(progress) });
+  semio_framework_job::receive_original_retained_work(cx, RetainedWorkOutcome { result, work: turn.work })?;
+  Ok(())
+ }).unwrap();
+ let output = output.unwrap();
+ let encoded: Vec<u8> = (0..output.len()).map(|index| *output.retained_bytes().get(index).unwrap()).collect();
+ assert_eq!(encoded.len(), fixture["encodedBytes"].as_u64().unwrap() as usize);
+ let mut decoder = png::Decoder::new(std::io::Cursor::new(encoded)).read_info().unwrap();
+ let mut actual = vec![0; decoder.output_buffer_size()];
+ let info = decoder.next_frame(&mut actual).unwrap();
+ assert_eq!(&actual[..info.buffer_size()], pixels);
+ drop(decoder);
+ work.cancel();
+ for _ in 0..10000 {
+  if work.terminal_is_empty() { break; }
+  caller.turn(grant(), |cx| { let demand = work.close_demands(4096)?; let _ = semio_framework_job::close_original_source_effect_step(cx, demand, |effect| work.close_step(4096, effect))?; Ok(()) }).unwrap();
+ }
+ assert!(work.terminal_is_empty());
+ retire(&mut caller, output);
+ caller.retire(grant());
+}
+
+#[test]
+fn paged_png_refusal_returns_the_exact_unmodified_owned_raster() {
+ use semio_framework_pixels::png_encoding::PagedPngEncodeWork;
+ let fixture: serde_json::Value = serde_json::from_str(include_str!("🧫️owned-paged.json")).unwrap();
+ let pixels: Vec<u8> = fixture["rgba"].as_array().unwrap().iter().map(|value| value.as_u64().unwrap() as u8).collect();
+ for (data, maximum) in [(pixels[..pixels.len() - 1].to_vec(), 67_108_864), (pixels.clone(), fixture["encodedBytes"].as_u64().unwrap() as usize - 1)] {
+  let input = RasterImage { width: 2, height: 1, pixels: data };
+  let pointer = input.pixels.as_ptr();
+  let length = input.pixels.len();
+  match PagedPngEncodeWork::new(input, maximum) {
+   Ok(_) => panic!("invalid raster or output bound must be refused"),
+   Err((_, returned)) => { assert_eq!(returned.pixels.as_ptr(), pointer); assert_eq!(returned.pixels.len(), length); }
+  }
+ }
+}
+
+#[test]
+fn paged_png_batched_output_matches_single_byte_and_independent_decoder() {
+ use semio_framework_pixels::png_encoding::PagedPngEncodeWork;
+ let fixture: serde_json::Value = serde_json::from_str(include_str!("🧫️owned-paged.json")).unwrap();
+ let law = &fixture["batch"];
+ let width = law["width"].as_u64().unwrap() as u32;
+ let height = law["height"].as_u64().unwrap() as u32;
+ let multiplier = law["patternMultiplier"].as_u64().unwrap() as usize;
+ let pixels: Vec<u8> = (0..width as usize * height as usize * 4).map(|index| (index * multiplier % 256) as u8).collect();
+ let mut reference = None;
+ for body in law["bodies"].as_array().unwrap().iter().map(|value| value.as_u64().unwrap() as usize) {
+  let input = RasterImage { width, height, pixels: pixels.clone() };
+  let pointer = input.pixels.as_ptr();
+  let mut work = PagedPngEncodeWork::new(input, 67_108_864).ok().unwrap();
+  let mut caller = caller();
+  let mut largest = 0;
+  for _ in 0..20000 {
+   if work.output_ready() { break; }
+   assert_eq!(work.source_owner().pixels.as_ptr(), pointer);
+   caller.turn(grant(), |cx| {
+    let allowed = cx.retained_grant();
+    let Some((result, performed)) = effected(cx, |effect| work.advance(body, effect))? else { return Ok(()) };
+    let result = result.map(|step| {
+     let progress = step.progress();
+     assert!(progress.fits(allowed));
+     assert!(progress.copied_items <= body.min(law["maximumActions"].as_u64().unwrap() as usize));
+     largest = largest.max(progress.copied_items);
+     step
+    });
+    semio_framework_job::receive_original_retained_work(cx, RetainedWorkOutcome { result, work: performed })?;
+    Ok(())
+   }).unwrap();
+  }
+  assert!(work.output_ready());
+  if body > 1 { assert!(largest > 1, "the funded body must batch actual actions"); }
+  let mut output = None;
+  caller.turn(grant(), |cx| {
+   let turn = work.take_output(cx.retained_grant());
+   let result = turn.result.map(|value| { let (bytes, progress) = value.unwrap(); output = Some(bytes); RetainedCloneStep::Progress(progress) });
+   semio_framework_job::receive_original_retained_work(cx, RetainedWorkOutcome { result, work: turn.work })?;
+   Ok(())
+  }).unwrap();
+  let output = output.unwrap();
+  let encoded: Vec<u8> = (0..output.len()).map(|index| *output.retained_bytes().get(index).unwrap()).collect();
+  assert_eq!(encoded.len(), law["encodedBytes"].as_u64().unwrap() as usize);
+  if let Some(expected) = &reference { assert_eq!(&encoded, expected); } else { reference = Some(encoded.clone()); }
+  let mut decoder = png::Decoder::new(std::io::Cursor::new(encoded)).read_info().unwrap();
+  let mut actual = vec![0; decoder.output_buffer_size()];
+  let info = decoder.next_frame(&mut actual).unwrap();
+  assert_eq!(&actual[..info.buffer_size()], pixels);
+  drop(decoder);
+  work.cancel();
+  for _ in 0..10000 {
+   if work.terminal_is_empty() { break; }
+   caller.turn(grant(), |cx| { let demand = work.close_demands(4096)?; let _ = semio_framework_job::close_original_source_effect_step(cx, demand, |effect| work.close_step(4096, effect))?; Ok(()) }).unwrap();
+  }
+  assert!(work.terminal_is_empty());
+  retire(&mut caller, output);
+  caller.retire(grant());
+ }
+}
+
+#[derive(semio_framework_value::RetireOwned)]
+struct FaultingPagedPngRaster { pixels: Vec<u8> }
+impl semio_framework_pixels::png_encoding::PagedPngRasterSource for FaultingPagedPngRaster {
+ fn width(&self) -> u32 { 2 }
+ fn height(&self) -> u32 { 1 }
+ fn byte_len(&self) -> usize { self.pixels.len() }
+ fn byte_at(&self, index: usize) -> Option<u8> { if index == 2 { None } else { self.pixels.get(index).copied() } }
+ fn byte_depth(&self, _index: usize) -> Result<usize, semio_framework_value::ValueError> { Ok(1) }
+}
+
+#[test]
+fn paged_png_batch_preserves_prior_physical_receipts_on_source_failure() {
+ use semio_framework_pixels::png_encoding::PagedPngEncodeWork;
+ let mut work = PagedPngEncodeWork::new(FaultingPagedPngRaster { pixels: vec![1; 8] }, 1024).ok().unwrap();
+ let mut caller = caller();
+ let mut refused = false;
+ for _ in 0..1000 {
+  let result = caller.turn(grant(), |cx| {
+   let Some((result, performed)) = effected(cx, |effect| work.advance(256, effect))? else { return Ok(()) };
+   if let Err(error) = &result {
+    assert!(error.retained_progress().copied_items > 0, "prior output actions remain in the failure receipt");
+    assert!(error.retained_progress().copied_bytes > 0);
+   }
+   semio_framework_job::receive_original_retained_work(cx, RetainedWorkOutcome { result, work: performed })?;
+   Ok(())
+  });
+  if result.is_err() { refused = true; break; }
+ }
+ assert!(refused);
+ assert!(!work.output_ready());
+ work.cancel();
+ for _ in 0..10000 {
+  if work.terminal_is_empty() { break; }
+  caller.turn(grant(), |cx| { let demand = work.close_demands(4096)?; let _ = semio_framework_job::close_original_source_effect_step(cx, demand, |effect| work.close_step(4096, effect))?; Ok(()) }).unwrap();
+ }
+ assert!(work.terminal_is_empty());
+ caller.retire(grant());
+}

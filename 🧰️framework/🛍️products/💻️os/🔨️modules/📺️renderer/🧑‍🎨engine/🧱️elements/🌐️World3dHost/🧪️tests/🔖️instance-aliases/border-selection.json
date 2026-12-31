@@ -1,0 +1,29 @@
+{
+  "selected": [
+    "a",
+    "shared",
+    "shared"
+  ],
+  "cases": [
+    {
+      "id": "a",
+      "interactionId": null,
+      "selected": true
+    },
+    {
+      "id": "b",
+      "interactionId": "shared",
+      "selected": true
+    },
+    {
+      "id": "a",
+      "interactionId": "other",
+      "selected": false
+    },
+    {
+      "id": "z",
+      "interactionId": null,
+      "selected": false
+    }
+  ]
+}

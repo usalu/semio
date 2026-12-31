@@ -58,7 +58,7 @@ function chainedOptionsV1(tsconfig:string):Record<string,unknown>{
 }
 
 /** 📏️ One measured set of type packages: the files the compiler loads for them alone, and the measured points over that. */
-export type TypecheckNativeSetV1=Readonly<{name:string;types?:readonly string[];installed?:string;baseFiles:number;points:readonly (readonly number[])[]}>;
+export type TypecheckNativeSetV1=Readonly<{id:string;name:string;types?:readonly string[];installed?:string;baseFiles:number;points:readonly (readonly number[])[]}>;
 
 /** 🗂️ The measured set a configuration checks with: the type packages its chain names, else every installed one (as the run adds them), recognised by the digest of their sorted names. `undefined` for any other set. */
 export function typecheckNativeSetV1(configuration:string,limits:TypecheckNativePolicyV1=policy):TypecheckNativeSetV1|undefined{
@@ -90,6 +90,12 @@ export function typecheckNativeNeedV1(loaded:number|undefined,limits:TypecheckNa
  if(above<0)return firstRunMegabytes;
  const peak=Math.max(...points.slice(0,above+1).map(point=>point[1]!));
  return Math.max(minimumMegabytes,Math.min(firstRunMegabytes,Math.ceil(peak*(10000+size.marginBasisPoints)/10000)+parentMegabytes));
+}
+
+/** 🗃️ The class a run learns in: its set and its step (the measured point that covers its loaded files), so that what a large run held never raises a smaller one; past the range or outside the table there is one class for all. */
+export function typecheckNativeClassV1(loaded:number|undefined,set:TypecheckNativeSetV1|undefined,limits:TypecheckNativePolicyV1=policy):string{
+ const step=loaded===undefined?undefined:set?.points.map(point=>point[0]!).sort((left,right)=>left-right).find(count=>count>=loaded);
+ return step===undefined?limits.capacity.classes.beyond:`${limits.capacity.classes.ranged}:${set!.id}:${step}`;
 }
 
 /** 🌍️ The options that keep the judgement of a project whose configuration chain sets none, where 7.0.2 changed the default: every installed type package as `types`, and no check of side-effect imports. */
@@ -125,13 +131,13 @@ export function typecheckNativeUnionV1(outputs:readonly string[]):string{
 class TypecheckNativeEndedV1 extends Error{}
 
 /** 🎟️ Admits one compiler run for so many megabytes, raised to what its class held before, and passes the ceiling inside the grant less what runs beside the compiler. A run ended for memory teaches its class that it needs more than it was booked. Inside an outer booking that holds less it says so in one line with both figures and runs within it; ended there it is not repeated, because the same booking would end it again. This doubles the booking of `../🛂️capacity/🟦️.ts` (`typecheckBookingV1`, `withTypecheckCompilerCapacityV1`) with this module's policy, because the sync service's code digest holds that file; part B of the switch removes this module and its copy. */
-async function withNativeCapacityV1<T>(environment:NodeJS.ProcessEnv,signal:AbortSignal|undefined,need:number,ranged:boolean,limits:TypecheckNativePolicyV1,body:(environment:NodeJS.ProcessEnv,signal:AbortSignal,heapMegabytes:number,preempted:AbortSignal|undefined,booked:number)=>Promise<T>,hold:typeof withHostCapacityV1,write:(line:string)=>void):Promise<T>{
+async function withNativeCapacityV1<T>(environment:NodeJS.ProcessEnv,signal:AbortSignal|undefined,need:number,learns:string,limits:TypecheckNativePolicyV1,body:(environment:NodeJS.ProcessEnv,signal:AbortSignal,heapMegabytes:number,preempted:AbortSignal|undefined,booked:number)=>Promise<T>,hold:typeof withHostCapacityV1,write:(line:string)=>void):Promise<T>{
  signal?.throwIfAborted();
  const controller=new AbortController(),forward=()=>controller.abort(signal?.reason);
  signal?.addEventListener("abort",forward,{once:true});
  const control={signal:controller.signal,remainingMilliseconds:()=>null,publish:()=>undefined,yieldContinuation:()=>new Promise<void>(done=>setImmediate(done))};
  const capacity=BUILD_HOST_CAPACITY_POLICY_V1,directory=hostCapacityDirectoryV1(environment),host=hostProfileV1(environment),cold=capacity.gates.typecheck;
- const lineage=Object.freeze([ranged?limits.capacity.classes.ranged:limits.capacity.classes.beyond]),store=readHostEstimateStoreV1(directory),nowMs=Date.now(),room=hostRunRoomMegabytesV1(capacity,{totalMegabytes:host.totalMegabytes});
+ const lineage=Object.freeze([learns]),store=readHostEstimateStoreV1(directory),nowMs=Date.now(),room=hostRunRoomMegabytesV1(capacity,{totalMegabytes:host.totalMegabytes});
  const grown=hostOutgrownFixedMegabytesV1(capacity,store,lineage,need,Number.MAX_SAFE_INTEGER),megabytes=grown>need?grown:need===limits.capacity.firstRunMegabytes?Math.min(need,room):need;
  const declared=requireHostCapacityV1<HostRequestV1>("Request",Object.freeze({id:newHostCapacityIdV1(),operation:"exec",priority:"batch",label:"typecheck compiler",minimumJobs:1,preferredJobs:1,fixedMegabytes:megabytes,minimumMegabytes:megabytes,perJobMegabytes:0,cpuPerJob:cold.cpu,retainReservation:true}));
  const request=rampHostRequestV1(declared,declared,estimateHostRatioV1(capacity,store,lineage,nowMs),grown>need);
@@ -196,7 +202,8 @@ export function typecheckNativeCompilerV1(limits:TypecheckNativePolicyV1=policy,
   if(!/\.[cm]?js$/u.test(program))verifyTypecheckNativeProgramV1(request.root,program,limits);
   const parts=typecheckNativeConfigurationsV1(request.configuration,limits),loaded=typecheckNativeLoadedV1(request.configuration,request.root,limits);
   const project=parseTypecheckConfigurationV1(basename(request.configuration))?.project??"selection";
-  const attempt=(need:number)=>withNativeCapacityV1(request.environment??process.env,request.signal,need,loaded!==undefined,limits,async(environment,signal,heapMegabytes,preempted,booked)=>{
+  const set=typecheckNativeSetV1(request.configuration,limits),learns=typecheckNativeClassV1(loaded,set,limits);
+  const attempt=(need:number)=>withNativeCapacityV1(request.environment??process.env,request.signal,need,learns,limits,async(environment,signal,heapMegabytes,preempted,booked)=>{
    const deadline=Date.now()+request.timeoutMs,results:{status:number|null;output:string}[]=[];
    for(const [index,part] of parts.entries()){
     const configuration=join(dirname(request.configuration),`native-${project}-${createHash("sha256").update(part).digest("hex").slice(0,24)}.json`);
@@ -210,7 +217,7 @@ export function typecheckNativeCompilerV1(limits:TypecheckNativePolicyV1=policy,
    if(!stopped&&request.includeProgram){const listed=typecheckCompilerFilesV1(output,request.root);return {status,output:listed.output,files:[...new Set(listed.files)]};}
    return {status,output:stopped?output+"\n[timeout]":request.listOnly===true?output:typecheckSplitFileListV1(output,request.root)};
   },request.capacity??withHostCapacityV1,write);
-  const need=typecheckNativeNeedV1(loaded,limits,typecheckNativeSetV1(request.configuration,limits)?.points);
+  const need=typecheckNativeNeedV1(loaded,limits,set?.points);
   try{return await attempt(need);}
   catch(first){
    if(!(first instanceof TypecheckNativeEndedV1))throw first;

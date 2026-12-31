@@ -1,0 +1,39 @@
+{
+  "version": 1,
+  "product": 512,
+  "solid": 509,
+  "conversionUnit": 1302,
+  "before": "120.",
+  "after": "144.",
+  "inch": {
+    "kind": "conversion",
+    "symbol": "in",
+    "numerator": "127",
+    "denominator": "5000"
+  },
+  "foot": {
+    "kind": "conversion",
+    "symbol": "ft",
+    "numerator": "381",
+    "denominator": "1250"
+  },
+  "si": {
+    "kind": "si",
+    "scale10": 0
+  },
+  "refusals": [
+    "name-factor-mismatch",
+    "rounded-collision",
+    "bad-dimensions",
+    "void",
+    "shared-profile",
+    "unit-assignment-drift",
+    "factor-drift",
+    "stale",
+    "cancelled"
+  ],
+  "siMillimetre": {
+    "kind": "si",
+    "scale10": -3
+  }
+}

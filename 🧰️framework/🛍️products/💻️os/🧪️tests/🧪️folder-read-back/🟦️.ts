@@ -217,7 +217,7 @@ test("a read-back that is no longer current re-reads and writes nothing", async 
   expect(calls).toEqual(["write"]);
 });
 
-test("one read-back is driven at a time, the newest waiting one replaces the one before it, and a superseded merge still refreshes what it took", async () => {
+test("one read-back is driven at a time and only the newest waiting one resumes persistence", async () => {
   const calls: string[] = [];
   const route = new FolderReadBackRouteV1<string>(new FolderArchivePersistenceV1(async () => { calls.push("write"); }));
   await route.absent();
@@ -245,11 +245,31 @@ test("one read-back is driven at a time, the newest waiting one replaces the one
   const third = route.archive("third", () => true, ports);
   expect(await second).toBe("superseded");
   gates.get("first")!();
-  expect(await first).toBe("held");
+  expect(await first).toBe("superseded");
   for (let turn = 0; turn < 8 && !gates.has("third"); turn += 1) await Promise.resolve();
   gates.get("third")!();
   expect(await third).toBe("held");
-  expect(calls).toEqual(["write", "merge first", "history", "refresh", "merge third", "history", "refresh"]);
+  expect(calls).toEqual(["write", "merge first", "merge third", "history", "refresh"]);
+});
+
+test("a taken superseded load keeps edits suspended and the newest archive merges", async () => {
+  const calls: string[] = [];
+  const persistence = new FolderArchivePersistenceV1(async () => { calls.push("write"); });
+  const route = new FolderReadBackRouteV1<string>(persistence);
+  let release!: () => void;
+  const ports = {
+    load: async (value: string) => { calls.push(`load ${value}`); await new Promise<void>(resolve => { release = resolve; }); return true; },
+    merge: async (value: string): Promise<FolderReadBackMergeV1> => { calls.push(`merge ${value}`); return { kind: "merged", merged: 1, ahead: 1 }; },
+    cancelled, detach: async () => { calls.push("detach"); }, history: async () => { calls.push("history"); }, refresh: async () => { calls.push("refresh"); },
+  };
+  const first = route.archive("first", () => true, ports);
+  for (let i = 0; i < 8 && !release; i++) await Promise.resolve();
+  await persistence.published();
+  const second = route.archive("second", () => true, ports);
+  release();
+  expect(await first).toBe("superseded");
+  expect(await second).toBe("held");
+  expect(calls).toEqual(["load first", "merge second", "write", "history", "refresh", "write"]);
 });
 
 test("only the load's own rejection is read as a cancel: a cancel-shaped failure of the re-read still fails the read-back", async () => {

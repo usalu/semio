@@ -217,8 +217,126 @@
       "x": 2400
     }
   ],
+  "preview": {
+    "containerQuantity": 1000001,
+    "placements": [
+      {
+        "partId": "b",
+        "copy": 0,
+        "containerId": "c",
+        "containerCopy": 1000000,
+        "pose": {
+          "x": 950,
+          "y": 0,
+          "z": 0,
+          "qx": 0,
+          "qy": 0,
+          "qz": 0,
+          "qw": 1
+        },
+        "pinned": false
+      }
+    ],
+    "order": [
+      {
+        "partId": "a",
+        "copy": 0
+      }
+    ],
+    "containers": [
+      0,
+      1000000
+    ],
+    "loadStep": 1,
+    "loaded": [
+      "copy:b#0"
+    ],
+    "staged": [
+      "copy:a#0",
+      "copy:a#1",
+      "copy:a#2"
+    ],
+    "faulty": [
+      "copy:b#0"
+    ]
+  },
+  "previewEdit": {
+    "candidateX": 100,
+    "sceneDeltaX": 0.1,
+    "movedX": 200,
+    "pinned": true
+  },
   "unplaced": [
-    "a#2",
-    "b#0"
-  ]
+    "copy:a#2",
+    "copy:b#0"
+  ],
+  "binLookup": {
+    "bins": [
+      {
+        "containerId": "c",
+        "copy": 1,
+        "x": 10
+      },
+      {
+        "containerId": "c",
+        "copy": 0,
+        "x": 20
+      },
+      {
+        "containerId": "c",
+        "copy": 1,
+        "x": 30
+      }
+    ],
+    "copies": [
+      1,
+      0,
+      2
+    ],
+    "offsets": [
+      10,
+      20
+    ]
+  },
+  "selection": {
+    "quantity": 205,
+    "ids": [
+      "copy:a#204",
+      "copy:a#0",
+      "copy:a#202",
+      "copy:a#204",
+      "copy:a#200",
+      "copy:a#999",
+      "copy:missing#1",
+      "invalid"
+    ],
+    "stagedTail": [
+      "copy:a#201",
+      "copy:a#202",
+      "copy:a#204"
+    ],
+    "chosen": [
+      "copy:a#0",
+      "copy:a#200",
+      "copy:a#202",
+      "copy:a#204"
+    ]
+  },
+  "waitingPages": {
+    "quantity": 405,
+    "pageCount": 3,
+    "pageOneFirst": "copy:a#202",
+    "lastWithSelection": [
+      "copy:a#402",
+      "copy:a#403",
+      "copy:a#404",
+      "copy:a#2"
+    ],
+    "consumedThrough": 202,
+    "remainingPageCount": 2,
+    "clamped": [
+      "copy:a#403",
+      "copy:a#404"
+    ]
+  }
 }

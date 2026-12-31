@@ -12,6 +12,9 @@ test("vertex picking reaches points in a scene without vortex geometry", () => {
         vortex.updateMatrixWorld();
         const ray = new Raycaster(new Vector3(0,0,5), new Vector3(0,0,-1));
         for (const [mode, granularity, vortices, expectedVortex] of fixture) {
+            if (typeof vortices !== "boolean" || typeof expectedVortex !== "boolean") {
+                throw Error("Pointer lane fixtures require boolean scene and outcome fields");
+            }
             const choosePoint = mode === "select" && granularity === "vertex";
             if (!choosePoint) {
                 expect(mode === "brush").toBe(expectedVortex);

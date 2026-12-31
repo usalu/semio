@@ -1,0 +1,11 @@
+{
+  "limits": {"models": 3, "bytes": 12},
+  "steps": [
+    {"store":"a","bytes":5}, {"store":"b","bytes":4}, {"read":"a","expected":"a"},
+    {"store":"c","bytes":5}, {"read":"b","expected":null}, {"read":"a","expected":"a"},
+    {"store":"oversized","bytes":20}, {"read":"oversized","expected":null}, {"read":"c","expected":"c"},
+    {"store":"a","bytes":2}, {"store":"d","bytes":2}, {"store":"e","bytes":2},
+    {"read":"c","expected":null}, {"read":"a","expected":"a"}, {"read":"d","expected":"d"}, {"read":"e","expected":"e"}
+  ],
+  "geometry": {"positions":[-1,0,0,1,0,0,0,1,0],"imageWidth":8,"imageHeight":4,"copies":3}
+}

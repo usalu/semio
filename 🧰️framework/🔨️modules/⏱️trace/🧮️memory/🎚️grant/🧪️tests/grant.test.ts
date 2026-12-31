@@ -48,3 +48,33 @@ test("the grant travels to the guest as an exact unsigned integer, never as a fl
   expect(hex({ memoryBytes: wire.grantedBytes })).toBe(wire.floatHex);
   expect(guestMemoryQuotasV1(null)).toEqual({});
 });
+
+test("a fragmented module compiles with the same bounded memory", async () => {
+  let index = 0;
+  const source = new ReadableStream<Uint8Array>({
+    pull(controller) {
+      if (index === LINKED_GUEST.length) controller.close();
+      else controller.enqueue(LINKED_GUEST.subarray(index, ++index));
+    },
+  });
+  const reply = new Response(grantWasmMemoryStreamV1(source, 3 * PAGE), { headers: { "content-type": "application/wasm" } });
+  const { exports } = await WebAssembly.instantiate(await WebAssembly.compileStreaming(reply));
+  const memory = exports.memory as WebAssembly.Memory;
+  expect(memory.grow(2)).toBe(1);
+  expect(() => memory.grow(1)).toThrow(RangeError);
+  expect(source.locked).toBe(false);
+});
+
+test("a refused memory minimum cancels the unread payload", async () => {
+  let cancelled: unknown;
+  let pulls = 0;
+  const source = new ReadableStream<Uint8Array>({
+    start(controller) { controller.enqueue(guest(0, 2).subarray(0, 13)); },
+    pull() { pulls++; },
+    cancel(reason) { cancelled = reason; },
+  }, { highWaterMark: 0 });
+  await expect(new Response(grantWasmMemoryStreamV1(source, PAGE)).arrayBuffer()).rejects.toThrow("guest-memory.minimum-exceeds-grant");
+  expect(cancelled).toBeInstanceOf(Error);
+  expect(pulls).toBe(0);
+  expect(source.locked).toBe(false);
+});

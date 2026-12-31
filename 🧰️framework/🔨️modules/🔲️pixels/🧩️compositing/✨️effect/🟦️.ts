@@ -5,10 +5,20 @@ import type {PixelImage} from "../../✍️editing/🟦️.ts";
 export type CompositeShadow={readonly dx:number;readonly dy:number;readonly blur:number;readonly color:readonly[number,number,number,number]};
 export type CompositeEffect={readonly blur:number;readonly shadow?:CompositeShadow};
 export const MAX_EFFECT_DEVIATION=4096;
+const shadowReach = (offset: number, blur: number): number => Math.max(0, Math.ceil(offset + 3 * blur) + 1);
+
+/** 🧭️ Measures the extra pixels on the left, top, right and bottom of the original content. */
+export function effectOutsets(effect: CompositeEffect): readonly [number, number, number, number] {
+ const own = Math.ceil(3 * effect.blur), shadow = effect.shadow;
+ if (!shadow) return [own, own, own, own];
+ const { dx, dy, blur } = shadow;
+ return [own + shadowReach(-dx, blur), own + shadowReach(-dy, blur), own + shadowReach(dx, blur), own + shadowReach(dy, blur)];
+}
+
 /** 📏️ Pixels an effect paints beyond its content: three deviations of the blur plus, for a shadow, its offset and three of its own. */
 export function effectSpread(effect:CompositeEffect):number{
  const own=Math.ceil(3*effect.blur),shadow=effect.shadow;
- return shadow?own+Math.ceil(Math.max(Math.abs(shadow.dx),Math.abs(shadow.dy))+3*shadow.blur)+1:own;
+ return shadow?own+shadowReach(Math.max(Math.abs(shadow.dx),Math.abs(shadow.dy)),shadow.blur):own;
 }
 type Pass={readonly kernel:readonly number[];readonly left:number};
 const box=(size:number,left:number):Pass=>({kernel:new Array<number>(size).fill(1/size),left});

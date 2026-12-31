@@ -21,5 +21,6 @@
     { "id": "remnant", "label": "Rectangular leather remnant", "outline": { "Rectangle": { "width": 640, "height": 420 } }, "holes": [], "zones": [], "quantity": 1, "cost": 0, "material": "veg-tan-leather", "thickness": 2, "grainDegrees": 0, "remnant": true, "margin": { "left": 5, "right": 5, "top": 5, "bottom": 5 } }
   ],
   "rules": { "spacing": 3, "kerf": 0, "objective": "MaximiseValue", "partInHole": true, "commonLine": false, "guillotine": false, "startCorner": "BottomLeft", "workLimit": 2000000, "seed": 3 },
-  "placements": []
+  "placements": [],
+  "waitingReservations": []
 }

@@ -11,7 +11,7 @@ import type { JsonLayersCanvasSession } from "../🗂️layers-session/🟦️.t
 import { canvasContextClearV1 } from "../🎯️local-select/🟦️.ts";
 
 /** 🟡 Builds onContextMenu of Canvas2dHost. */
-export function useContextMenu({ sessionRef, requestContextMenu, node, mapContextMenu, shellContextMenuFallback, setContextMenu, containerRef, dispatch }: { readonly sessionRef: { readonly current: Pick<JsonLayersCanvasSession, "consumeRightDragged" | "contextPick" | "contextTarget" | "fit" | "gestureTakesSecondary"> | null }; readonly requestContextMenu: ((request: import("../../../../../../../../../\uD83E\uDDF0\uFE0Fframework/\uD83D\uDD28\uFE0Fmodules/\uD83D\uDEC2\uFE0Fmanifest/\uD83D\uDCCB\uFE0Fcontext-menu/\uD83D\uDFE6\uFE0F").UiContextMenuRequest) => Promise<readonly import("../../../../../../../../../\uD83E\uDDF0\uFE0Fframework/\uD83D\uDCE6\uFE0Fpackages/\uD83D\uDFE6\uFE0Ftypescript/\uD83D\uDFE6\uFE0F").ContextMenuItemSpec[]>) | undefined; readonly node: import("../../../../../../../../../\uD83E\uDDF0\uFE0Fframework/\uD83D\uDCE6\uFE0Fpackages/\uD83D\uDFE6\uFE0Ftypescript/\uD83D\uDFE6\uFE0F").UiComponentSceneNode } & Pick<ReturnType<typeof useSceneState>, "mapContextMenu" | "shellContextMenuFallback" | "setContextMenu" | "containerRef" | "dispatch">) {
+export function useContextMenu({ sessionRef, requestContextMenu, node, mapContextMenu, shellContextMenuFallback, setContextMenu, containerRef, dispatch }: { readonly sessionRef: { readonly current: Pick<JsonLayersCanvasSession, "consumeRightDragged" | "contextPick" | "contextTarget" | "fit" | "canFitSelection" | "gestureTakesSecondary"> | null }; readonly requestContextMenu: ((request: import("../../../../../../../../../\uD83E\uDDF0\uFE0Fframework/\uD83D\uDD28\uFE0Fmodules/\uD83D\uDEC2\uFE0Fmanifest/\uD83D\uDCCB\uFE0Fcontext-menu/\uD83D\uDFE6\uFE0F").UiContextMenuRequest) => Promise<readonly import("../../../../../../../../../\uD83E\uDDF0\uFE0Fframework/\uD83D\uDCE6\uFE0Fpackages/\uD83D\uDFE6\uFE0Ftypescript/\uD83D\uDFE6\uFE0F").ContextMenuItemSpec[]>) | undefined; readonly node: import("../../../../../../../../../\uD83E\uDDF0\uFE0Fframework/\uD83D\uDCE6\uFE0Fpackages/\uD83D\uDFE6\uFE0Ftypescript/\uD83D\uDFE6\uFE0F").UiComponentSceneNode } & Pick<ReturnType<typeof useSceneState>, "mapContextMenu" | "shellContextMenuFallback" | "setContextMenu" | "containerRef" | "dispatch">) {
   //#region ContextMenu
   const { i18n } = useTranslation();
   const startMenu = useWindowSurfaceMenuV1(node.controllerId, node.surfaceId, !!requestContextMenu, setContextMenu);
@@ -39,7 +39,8 @@ export function useContextMenu({ sessionRef, requestContextMenu, node, mapContex
           shellContextMenuFallback,
         );
         if (!menu) return;
-        const view = canvasViewMenuRowsV1(i18n.language ?? "", (scope) => void sessionRef.current?.fit(scope), selection.length > 0);
+        const canFitSelection = !clear && (pick ? selection.length > 0 : sessionRef.current?.canFitSelection() ?? selection.length > 0);
+        const view = canvasViewMenuRowsV1(i18n.language ?? "", (scope) => void sessionRef.current?.fit(scope), canFitSelection);
         setContextMenu({ ...point, ...menu, items: [...menu.items, ...bind(view)] });
       }, focusTarget);
     },

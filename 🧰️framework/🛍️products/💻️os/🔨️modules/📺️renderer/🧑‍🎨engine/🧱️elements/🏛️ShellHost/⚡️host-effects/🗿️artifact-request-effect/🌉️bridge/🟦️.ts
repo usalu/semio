@@ -226,7 +226,10 @@ export function createShellArtifactBridgeV1({ documents, loadedPluginsRef, sessi
     },
     discard,
     describe: async (instance) => await handleOf(instance).readDecodedState(instance.instanceId, { part: "schema", kind: instance.kind }) as Readonly<Record<string, unknown>>,
-    title: (kind) => loadedPluginsRef.current.flatMap((entry) => entry.manifest.artifactKinds ?? []).filter((entry) => entry.id === kind).map((entry) => resolveManifestLabel(entry.label, uiTerminologyRef.current, uiLocaleRef.current))[0] || kind,
+    title: (kind) => {
+      const spec = loadedPluginsRef.current.flatMap((entry) => entry.manifest.artifactKinds ?? []).find((entry) => entry.id === kind);
+      return spec ? resolveManifestLabel(spec.label, uiTerminologyRef.current, uiLocaleRef.current) || kind : kind;
+    },
     async claim(instance, documentId) {
       const claimed = await handleOf(instance).transactionPrepare(instance.instanceId, documentId, { form: "owner", mutationId: DOCUMENT_IDENTITY, payload: new TextEncoder().encode(documentId) });
       return claimed.rejection === null ? null : faultCode(claimed.rejection);

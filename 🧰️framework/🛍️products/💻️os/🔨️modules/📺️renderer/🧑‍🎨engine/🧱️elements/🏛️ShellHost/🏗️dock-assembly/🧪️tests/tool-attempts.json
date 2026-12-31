@@ -1,0 +1,9 @@
+{
+  "branch": "framework.category.tool",
+  "custom": "custom",
+  "first": {"id":"paintBrush","tab":"tool.paintBrush"},
+  "second": {"id":"fill","tab":"tool.fill"},
+  "refusal": {"kind":"refused","inputSeq":21,"reason":"stale-generation","retryable":false},
+  "superseded": {"kind":"superseded","inputSeq":21,"by":22},
+  "applied": {"kind":"applied","inputSeq":22}
+}

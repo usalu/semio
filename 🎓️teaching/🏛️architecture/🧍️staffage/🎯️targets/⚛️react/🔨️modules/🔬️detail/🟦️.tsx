@@ -11,6 +11,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentType, type ReactElement } from "react";
 import type { Asset, EvaluationQuery } from "@teaching/staffage";
 import { useClock } from "../⏱️clock/🟦️.ts";
+import { useTitleSeason } from "../🗺️routing/🏷️title/🟦️.ts";
 import { ViewerBoundary } from "../🎛️viewer/🛡️boundary/🟦️.tsx";
 import { Viewer, useStyles, type ViewerFrame } from "../🎛️viewer/🟦️.tsx";
 import { environmentOf } from "../🌤️environments/🟦️.ts";
@@ -62,12 +63,7 @@ export function OpenedAssetPage({ row, params, cancelled, cancel, retry }: { rea
   const season = site && seasoned.houseCalendar ? houseSeasonLabel(seasoned.houseCalendar, site)
     : conditions === null || seasoned.state === undefined || seasoned.stage === undefined ? undefined
       : seasonLabel(conditions, { id: seasoned.state.stage, title: seasoned.stage });
-  useEffect(() => {
-    if (season === undefined) return;
-    const plain = document.title;
-    queueMicrotask(() => (document.title = `${season.text[language]} · ${plain}`));
-    return () => void (document.title = plain);
-  }, [season?.tag, language, manifest]);
+  useTitleSeason(store, row.entry.id, season?.text);
   const latest = useRef(viewer);
   latest.current = viewer;
   const [frame, setFrame] = useState<ViewerFrame | null>(null);

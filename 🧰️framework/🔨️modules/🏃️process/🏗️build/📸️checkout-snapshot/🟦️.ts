@@ -750,7 +750,19 @@ type VerifyCheckoutOptions=Readonly<{signal?:AbortSignal;strictLinks?:boolean;im
 
 /** 🔬️ Hashes the files on disk again and compares them with the captured rows, keeping changed and extra paths separate; entries the capture never selects (the declared root entries and names excluded everywhere, such as the runtime `.cache` and its fixed-image mounts) are outside the closure and never count as extra.
  * @see ./🧬️schema/🔣️.json `excludeRootEntries`, `excludeEverywhere` */
-export async function verifyCheckoutSnapshotV1(root:string,options:VerifyCheckoutOptions={}):Promise<Readonly<{ok:boolean;digest:string;changed:readonly string[];extra:readonly string[]}>>{
+export function verifyCheckoutSnapshotV1(root:string,options:VerifyCheckoutOptions={}){
+ return verifyCheckoutViewV1(root,root,options,[]);
+}
+
+/** 🪞 Verifies a leased execution tree directly against the physical ledger of its separately held checkout. */
+export async function verifyCheckoutProjectionV1(source:string,root:string,options:Readonly<{bindingProjection:readonly CheckoutSnapshotBindingV1[];outputFiles?:readonly string[];signal?:AbortSignal;onProgress?:VerifyCheckoutOptions["onProgress"]}>){
+ options.signal?.throwIfAborted();
+ const observed=resolve(root),reference=resolve(source);
+ if(observed===reference||await realpath(observed)!==observed||await realpath(reference)!==reference)throw Error("Distinct physical checkout projection roots required");
+ return verifyCheckoutViewV1(observed,reference,{strictLinks:true,bindingProjection:options.bindingProjection,signal:options.signal,onProgress:options.onProgress},options.outputFiles??[]);
+}
+
+async function verifyCheckoutViewV1(root:string,reference:string,options:VerifyCheckoutOptions,outputFiles:readonly string[]):Promise<Readonly<{ok:boolean;digest:string;changed:readonly string[];extra:readonly string[]}>>{
  const {strictLinks,immutableFiles,onProgress,fileObserver,bindingProjection}=options;
  if(bindingProjection!==undefined&&!strictLinks)throw Error("Bound dependencies require strict link verification");
  const bindings=new Map<string,CheckoutSnapshotBindingV1>();
@@ -765,14 +777,23 @@ export async function verifyCheckoutSnapshotV1(root:string,options:VerifyCheckou
  signal.throwIfAborted();
  const policy=schema.definitions.VerificationPolicy.const,pendingBatches=fileObserver?.pendingBatches??1;
  if(fileObserver&&(!Number.isSafeInteger(fileObserver.maximumFiles)||fileObserver.maximumFiles<1||fileObserver.maximumFiles>policy.maximumBatchFiles||!Number.isSafeInteger(pendingBatches)||pendingBatches<1||pendingBatches>policy.maximumPendingBatches))throw refuseProcessV1("invalid","build.bounded-checkout-byte-observation-required");
- const readOptions={signal},receiptPath=join(root,protocol.receiptName),rowsPath=join(root,protocol.rowsName);
- const receiptDocument=immutableFiles?await readCheckoutMetadata(receiptPath,reusePolicy.maximumReceiptBytes,signal):undefined;
- const rowsDocument=immutableFiles?await readPhysicalCheckoutMetadataV1(rowsPath,reusePolicy.maximumRowsBytes,signal,readCheckoutRowObservationsV1):undefined;
- if(immutableFiles&&(!receiptDocument||!rowsDocument))throw refuseProcessV1("invalid","build.physical-checkout-metadata-required");
+ const physicalLedger=immutableFiles||reference!==root,outputs=new Set(outputFiles);
+ if(outputs.size!==outputFiles.length||outputFiles.some(path=>!extentCoordinate(path)))throw Error("Exact checkout projection output paths required");
+ const readOptions={signal},receiptPath=join(reference,protocol.receiptName),rowsPath=join(reference,protocol.rowsName);
+ const receiptDocument=physicalLedger?await readCheckoutMetadata(receiptPath,reusePolicy.maximumReceiptBytes,signal):undefined;
+ const rowsDocument=physicalLedger?await readPhysicalCheckoutMetadataV1(rowsPath,reusePolicy.maximumRowsBytes,signal,readCheckoutRowObservationsV1):undefined;
+ if(physicalLedger&&(!receiptDocument||!rowsDocument))throw refuseProcessV1("invalid","build.physical-checkout-metadata-required");
  const receipt=JSON.parse(receiptDocument?.bytes.toString("utf8")??await readFile(receiptPath,{encoding:"utf8",signal})) as {digest:string};
  const {files:rows,links,digest:observedDigest}=rowsDocument?.value??await readCheckoutRowObservationsV1(createReadStream(rowsPath,readOptions));
  const changed:string[]=[],extra:string[]=[],seen=new Set<string>(),seenLinks=new Set<string>(),seenBindings=new Set<string>();
  for(const name of bindings.keys())if(rows.has(name))throw Error("A checkout binding cannot replace a captured file");
+ for(const name of outputs){
+  const parts=name.split("/");
+  for(let i=1;i<=parts.length;i++){
+   const path=parts.slice(0,i).join("/");
+   if(rows.has(path)||links.has(path)||bindings.has(path)||path===protocol.receiptName||path===protocol.rowsName)throw Error("Checkout projection output overlaps authenticated source or bindings");
+  }
+ }
  let files=0;
  const advance=async()=>{if(onProgress)await onProgress(++files);signal.throwIfAborted();};
  const pending:string[]=[],buffers:Buffer[]=[];
@@ -819,6 +840,10 @@ export async function verifyCheckoutSnapshotV1(root:string,options:VerifyCheckou
    const path=join(directory,entry.name),name=posix(relative(root,path));
    if(name===protocol.receiptName||name===protocol.rowsName)continue;
    if(!boundDirectory&&(protocol.excludeEverywhere.includes(entry.name)||directory===root&&protocol.excludeRootEntries.includes(entry.name)))continue;
+   if(outputs.has(name)){
+    if(!entry.isFile()||!(await lstat(path)).isFile())changed.push(name);
+    continue;
+   }
    const binding=bindings.get(name);
    if(binding){
     seenBindings.add(name);seenLinks.add(name);
@@ -866,7 +891,8 @@ export async function verifyCheckoutSnapshotV1(root:string,options:VerifyCheckou
   else changed.push(name);
  }
  if(strictLinks)for(const name of links.keys()){signal.throwIfAborted();if(!seenLinks.has(name))changed.push(name);}
- const recorded=rowsDocument?(sameFile(rowsDocument.info,await lstat(rowsPath,{bigint:true}))?observedDigest:"")
+ const receiptStable=receiptDocument===undefined||sameFile(receiptDocument.info,await lstat(receiptPath,{bigint:true}));
+ const recorded=rowsDocument?(receiptStable&&sameFile(rowsDocument.info,await lstat(rowsPath,{bigint:true}))?observedDigest:"")
   :await hashFileV1(rowsPath,undefined,signal);
  signal.throwIfAborted();
  return Object.freeze({ok:recorded===receipt.digest&&recorded===observedDigest&&changed.length===0,digest:recorded,changed:Object.freeze(changed.sort()),extra:Object.freeze(extra.sort())});

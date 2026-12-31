@@ -56,7 +56,7 @@ fn resolve_document_buffers(document: &GltfDocument, embedded_bin: Option<&[u8]>
 pub fn parse_gltf_document(bytes: &[u8]) -> Result<GltfSnapshot, String> {
     let document = read_gltf_document(bytes)?;
     let buffers = resolve_document_buffers(&document, None);
-    Ok(GltfSnapshot { schema: STDIO_GLTF_DOCUMENT_SCHEMA.into(), document, buffers, source_form: GltfSourceForm::Json })
+    Ok(GltfSnapshot { schema: STDIO_GLTF_DOCUMENT_SCHEMA.into(), document, buffers, source_form: GltfSourceForm::Json, omitted_opaque_glb_chunks: false })
 }
 
 /// 🔖️ Decodes and validates the typed JSON document before allocating its resolved buffer owners.
@@ -167,13 +167,20 @@ pub use glb_layout::{GlbChunkCursor, GlbChunkError, GlbChunkRanges, GlbLayoutCur
 /// 📥️ Decodes a `.glb` binary container into a typed snapshot and skips unknown chunk types.
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 pub fn decode_glb(bytes: &[u8]) -> Result<GltfSnapshot, String> {
-    let (document, bin_content) = read_glb_document(bytes)?;
-    let buffers = resolve_document_buffers(&document, bin_content);
-    Ok(GltfSnapshot { schema: STDIO_GLTF_DOCUMENT_SCHEMA.into(), document, buffers, source_form: GltfSourceForm::Glb })
+    let GlbDocument { document, bin, omitted_opaque_glb_chunks } = read_glb_document(bytes)?;
+    let buffers = resolve_document_buffers(&document, bin);
+    Ok(GltfSnapshot { schema: STDIO_GLTF_DOCUMENT_SCHEMA.into(), document, buffers, source_form: GltfSourceForm::Glb, omitted_opaque_glb_chunks })
+}
+
+/// 📑️ A typed GLB document and its original BIN payload with import provenance.
+pub struct GlbDocument<'a> {
+    pub document: GltfDocument,
+    pub bin: Option<&'a [u8]>,
+    pub omitted_opaque_glb_chunks: bool,
 }
 
 /// 🧾️ Decodes the typed GLB document with a borrowed view of the declared BIN payload.
-pub fn read_glb_document(bytes: &[u8]) -> Result<(GltfDocument, Option<&[u8]>), String> {
+pub fn read_glb_document(bytes: &[u8]) -> Result<GlbDocument<'_>, String> {
     let mut cursor = GlbChunkCursor::start(bytes).map_err(|error| error.to_string())?;
     while !cursor.advance(bytes).map_err(|error| error.to_string())? {}
     let ranges = cursor.finish().map_err(|error| error.to_string())?;
@@ -185,7 +192,7 @@ pub fn read_glb_document(bytes: &[u8]) -> Result<(GltfDocument, Option<&[u8]>), 
     let length = glb_bin_payload_length(&document, ranges.bin.as_ref().map(|range| range.len()))?;
     let bin_content = ranges.bin.zip(length).map(|(range, length)| &bytes[range.start..range.start + length]);
 
-    Ok((document, bin_content))
+    Ok(GlbDocument { document, bin: bin_content, omitted_opaque_glb_chunks: ranges.opaque_count != 0 })
 }
 
 /// 📐️ Validates the first buffer against its BIN chunk and returns the unpadded payload length.
@@ -202,6 +209,4 @@ pub fn glb_bin_payload_length(document: &GltfDocument, chunk_length: Option<usiz
 //#endregion 🔖️GlbContainer
 
 
-#[cfg(test)]
-#[path = "🧪️tests/🦀️.rs"]
-mod tests;
+

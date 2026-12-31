@@ -1,0 +1,40 @@
+{
+  "parts": [
+    {
+      "id": "p",
+      "quantity": 4,
+      "mass": 2.5
+    },
+    {
+      "id": "q",
+      "quantity": 2,
+      "mass": 1
+    }
+  ],
+  "placements": [
+    {
+      "part": "p",
+      "copy": 0,
+      "target": "c",
+      "targetCopy": 0
+    },
+    {
+      "part": "p",
+      "copy": 1,
+      "target": "c",
+      "targetCopy": 0
+    },
+    {
+      "part": "q",
+      "copy": 0,
+      "target": "c",
+      "targetCopy": 1
+    }
+  ],
+  "expected": {
+    "placed": 3,
+    "unplaced": 3,
+    "usedContainers": 2,
+    "mass": 6
+  }
+}

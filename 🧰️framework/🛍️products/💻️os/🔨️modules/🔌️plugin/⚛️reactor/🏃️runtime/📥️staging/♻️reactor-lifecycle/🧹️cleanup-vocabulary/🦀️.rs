@@ -243,7 +243,7 @@ pub fn close_worker_reason(detail: &[u8]) -> u8 {
         b"plugin maintenance session authority is poisoned" => 3,
         b"plugin app close authority is poisoned" => 4,
         b"plugin close reported Complete without a terminal-empty app witness" => 5,
-        b"job-session.terminal-fault" => 6,
+        detail if detail == semio_framework_job::ORIGINAL_WORKER_FAULT => 6,
         _ => 0,
     }
 }

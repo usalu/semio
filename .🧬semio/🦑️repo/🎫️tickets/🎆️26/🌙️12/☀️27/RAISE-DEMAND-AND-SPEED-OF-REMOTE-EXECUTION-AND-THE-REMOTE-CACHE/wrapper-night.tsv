@@ -1,0 +1,5 @@
+file	loads scheduler	stage	live	verdict
+🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🛰️fleet/📮️registry/🧪️tests/🟦️.ts	no	0 pass 3 fail		STAGE ONLY, live not run yet
+🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🧪️tests/🆔️metadata/🟦️.ts	no	3 pass 1 fail		STAGE ONLY, live not run yet
+🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🧪️tests/📸️snapshot-roots/🟦️.ts	no	4 pass 2 fail		STAGE ONLY, live not run yet
+🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🧪️tests/🔭️cutoff/🟦️.ts	no	4 pass 1 fail		STAGE ONLY, live not run yet

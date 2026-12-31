@@ -3,8 +3,42 @@ import { strict as assert } from "node:assert";
 import fixture from "../🧫️fixtures/🏷️session-lifetime/🔣️.json";
 import Ajv from "ajv";
 import schema from "../../🧬️schema/🔣️.json";
+import cylinder from "../../../../../../../../🧰️framework/🔨️modules/🧊️3d/📐️brep/📸️representation/🕸️topology/🧬️schema/solid-exchange/unit-cylinder.json";
+import differenceFixture from "../../🔀️exact-difference/🧪️tests/🔣️.json";
 import retirementFixture from "../🧫️fixtures/🧹️retirement/🔣️.json";
 import { SemioGeometrySession, type BrowserGeometrySession } from "../../🟦️.ts";
+function exactCylinderGlb(): Uint8Array<ArrayBuffer> {
+  const encoder = new TextEncoder();
+  const attachment = encoder.encode(JSON.stringify(cylinder));
+  const meshBytes = 36;
+  const binaryLength = meshBytes + attachment.byteLength;
+  const metadata = encoder.encode(JSON.stringify({
+    asset: { version: "2.0" }, scene: 0, scenes: [{ nodes: [0] }], nodes: [{ mesh: 0 }],
+    meshes: [{ primitives: [{ attributes: { POSITION: 0 } }] }],
+    accessors: [{ bufferView: 0, componentType: 5126, count: 3, type: "VEC3", min: [0, 0, 0], max: [0, 0, 0] }],
+    buffers: [{ byteLength: binaryLength }], bufferViews: [
+      { buffer: 0, byteLength: meshBytes },
+      { buffer: 0, byteOffset: meshBytes, byteLength: attachment.byteLength },
+    ],
+    extensionsUsed: ["SEMIO_brep"], extensions: { SEMIO_brep: { bufferView: 1 } },
+  }));
+  const aligned = (size: number) => Math.ceil(size / 4) * 4;
+  const metadataLength = aligned(metadata.byteLength);
+  const binaryHeader = 20 + metadataLength;
+  const bytes = new Uint8Array(binaryHeader + 8 + aligned(binaryLength));
+  const header = new DataView(bytes.buffer);
+  header.setUint32(0, 0x46546c67, true);
+  header.setUint32(4, 2, true);
+  header.setUint32(8, bytes.byteLength, true);
+  header.setUint32(12, metadataLength, true);
+  header.setUint32(16, 0x4e4f534a, true);
+  bytes.fill(32, 20, binaryHeader);
+  bytes.set(metadata, 20);
+  header.setUint32(binaryHeader, aligned(binaryLength), true);
+  header.setUint32(binaryHeader + 4, 0x004e4942, true);
+  bytes.set(attachment, binaryHeader + 8 + meshBytes);
+  return bytes;
+}
 export async function browserSessionLaws(factory:()=>Promise<BrowserGeometrySession>): Promise<void> {
   const validate = new Ajv({ strict:true,allErrors:true }).addKeyword("x-semio-formats").addSchema(schema).getSchema(`${schema.$id}#/$defs/SemioGeometryCloseReceiptV1`)!;
   const sessions = [new SemioGeometrySession(factory), new SemioGeometrySession(factory)] as const;
@@ -20,6 +54,30 @@ export async function browserSessionLaws(factory:()=>Promise<BrowserGeometrySess
       const { value } = await session.invoke<{ value: number }>("volume", { shape:handle });
       assert.equal(value, box.volume);
     }
+    const exactHandle = await sessions[0].importExactGlb(exactCylinderGlb());
+    const volume = await sessions[0].invoke<{ value: number }>("volume", { shape: exactHandle });
+    assert(Math.abs(volume.value - 2 * Math.PI) < 1e-10);
+    await assert.rejects(sessions[0].importExactGlb(new Uint8Array(28)), /exact|GLB/i);
+    await assert.rejects(sessions[0].importExactGlb(new Uint8Array(1048577)), /geometry.exact-glb-size/);
+    const stock = await sessions[0].invoke<{ handle: string }>("box", differenceFixture.stock);
+    const cutter = await sessions[0].invoke<{ handle: string }>("box", differenceFixture.tool);
+    const phases = new Set<string>();
+    const cut = await sessions[0].exactDifference(stock.handle, cutter.handle, { onProgress: receipt => { phases.add(receipt.phase); } });
+    assert.deepEqual(phases, new Set(["working", "retiring"]));
+    assert.equal((await sessions[0].invoke<{ value: number }>("volume", { shape: cut })).value, differenceFixture.volume);
+    const abort = new AbortController();
+    await assert.rejects(sessions[0].exactDifference(stock.handle, cutter.handle, {
+      signal: abort.signal, onProgress: () => abort.abort(),
+    }), /geometry.exact-solid-cancelled/);
+    const retried = await sessions[0].exactDifference(stock.handle, cutter.handle);
+    assert.equal((await sessions[0].invoke<{ value: number }>("volume", { shape: retried })).value, differenceFixture.volume);
+    const away = await sessions[0].exactPlacement(cutter.handle, new Float64Array(differenceFixture.placement.flat()));
+    const unchanged = await sessions[0].exactDifference(stock.handle, away);
+    const { width, depth, height } = differenceFixture.stock;
+    assert.equal((await sessions[0].invoke<{ value: number }>("volume", { shape: unchanged })).value, width * depth * height);
+    const singular = new Float64Array(12);
+    await assert.rejects(sessions[0].exactPlacement(cutter.handle, singular), /finite|singular|affine/i);
+
     await assert.rejects(sessions[0].close({ cancelled:() => true }),/geometry.close-cancelled/);
     await assert.rejects(sessions[0].invoke("box",firstBox),/geometry.session-closed/);
     let turns = 0;

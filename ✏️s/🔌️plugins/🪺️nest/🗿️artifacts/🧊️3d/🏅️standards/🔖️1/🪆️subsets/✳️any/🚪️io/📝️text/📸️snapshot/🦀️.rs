@@ -1,6 +1,6 @@
 //! 📝️ `.nest3d` text: the semio preamble, then one line per record as `keyword` and canonical JSON.
 
-use crate::schema::snapshot::{Container3d, Nest3dSnapshot, Part3d, Placement3d, Rules3d};
+use crate::schema::snapshot::{Container3d, Nest3dSnapshot, Part3d, Placement3d, PlacementKey, Rules3d};
 use semio_framework_diagnostic::{TextError, TextSpan};
 use semio_framework_pack_json::{from_json_str, to_json_string, JsonMemberPolicy};
 
@@ -25,6 +25,7 @@ pub fn parse_dsl(text: &str) -> Result<Nest3dSnapshot, TextError> {
             "rules" => document.rules = from_json_str::<Rules3d>(json, JsonMemberPolicy::Reject).map_err(refused)?,
             "part" => document.parts.push(from_json_str::<Part3d>(json, JsonMemberPolicy::Reject).map_err(refused)?),
             "container" => document.containers.push(from_json_str::<Container3d>(json, JsonMemberPolicy::Reject).map_err(refused)?),
+            "reservation" => document.waiting_reservations.push(from_json_str::<PlacementKey>(json, JsonMemberPolicy::Reject).map_err(refused)?),
             "placement" => document.placements.push(from_json_str::<Placement3d>(json, JsonMemberPolicy::Reject).map_err(refused)?),
             other => return Err(error(number, format!("unknown record `{other}` / unbekannter Datensatz `{other}`"))),
         }
@@ -39,6 +40,7 @@ pub fn print_dsl(document: &Nest3dSnapshot) -> String {
     document.parts.iter().for_each(|row| body.push_str(&format!("part {}\n", to_json_string(row))));
     document.containers.iter().for_each(|row| body.push_str(&format!("container {}\n", to_json_string(row))));
     document.placements.iter().for_each(|row| body.push_str(&format!("placement {}\n", to_json_string(row))));
+    document.waiting_reservations.iter().for_each(|row| body.push_str(&format!("reservation {}\n", to_json_string(row))));
     let envelope = store::semio_format::SemioEnvelope::from_envelope_id(NEST3D_ENVELOPE_ID, store::semio_format::Component::Dsl, 1).expect("a valid envelope id");
     store::semio_format::wrap_text(&envelope, &body)
 }

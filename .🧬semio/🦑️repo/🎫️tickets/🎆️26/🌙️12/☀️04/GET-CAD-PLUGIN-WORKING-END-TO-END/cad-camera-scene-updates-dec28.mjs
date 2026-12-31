@@ -7,15 +7,23 @@ import { PerspectiveCamera, Vector3 } from "three";
 import { serveStaticSite } from "../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🚚️distribution/🌐️static-site/🗄️host/🟦️.ts";
 import { close, session, shape, sleep } from "./production/checks-lib.mjs";
 import { finishBoxWithPointer } from "./production/box-height-browser.mjs";
+import { sameViewportCameraV1 as sameCamera, viewportCameraStayedV1 } from "./production/camera-stability.mjs";
 
 const [stage, release, mode = "initial"] = process.argv.slice(2);
 assert.ok(stage && /^[a-f0-9]{12}$/u.test(release));
 assert.ok(["initial", "moved"].includes(mode));
 const index = await readFile(join(stage, "index.html"));
 assert.equal(/\/r\/([a-f0-9]{12})\//u.exec(index.toString())?.[1], release);
+const indexSha256 = createHash("sha256").update(index).digest("hex");
+if (process.env.CAD_NATIVE_STATIC_SITE === "1") {
+  assert.equal(process.env.CAD_EXPECTED_RELEASE, release);
+  assert.equal(indexSha256, process.env.CAD_EXPECTED_INDEX_SHA256);
+  const manifest = await readFile(join(stage, "semio-site.json"));
+  assert.equal(createHash("sha256").update(manifest).digest("hex"), process.env.CAD_EXPECTED_PACKED_SHA256);
+}
 const { server, origin } = await serveStaticSite(stage);
 let s;
-const witness = { release, indexSha256: createHash("sha256").update(index).digest("hex"), mode, phases: [] };
+const witness = { release, indexSha256, mode, phases: [] };
 let phase = "open";
 const rigSequence = [];
 try {
@@ -53,6 +61,7 @@ try {
     });
   }
   const watchCameras = async () => page.evaluate(selector => {
+    window.cadCameraWitnessStop?.();
     const knownHosts = new WeakMap();
     const samples = [];
     let last = "", sequence = 0;
@@ -70,12 +79,14 @@ try {
       last = key;
       samples.push({ time: performance.now(), ...values });
     };
-    new MutationObserver(sample).observe(document.body, {
+    const observer = new MutationObserver(sample);
+    observer.observe(document.body, {
       subtree: true, childList: true, attributes: true,
       attributeFilter: ["data-camera-json", "data-viewport-camera-json"],
     });
     sample();
     window.cadCameraWitnessSamples = samples;
+    window.cadCameraWitnessStop = () => observer.disconnect();
   }, shape);
   const read = () => page.locator(shape).evaluateAll(([host]) => host?.dataset.instancesJson === undefined ? null : ({
     projection: JSON.parse(host.dataset.cameraJson ?? "null"),
@@ -94,8 +105,6 @@ try {
     throw new Error(`${label}: ${JSON.stringify(await read())}`);
   };
   const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
-  const cameraPose = pose => pose?.projection === "perspective" && pose.up === null ? { ...pose, up: [0, 0, 1] } : pose;
-  const sameCamera = (a, b) => same(cameraPose(a), cameraPose(b));
   const mark = async (name, accepts = () => true) => {
     phase = name;
     const row = await until(name, accepts);
@@ -197,6 +206,7 @@ try {
   await sleep(850);
   const created = await mark("Box committed", row => row.ids.includes(boxId));
   await waitStep(/^[-–—]$/u);
+  await watchCameras();
   const candidates = await boxHitPoints(committed, created.viewport);
   const hoverSamples = [];
   witness.viewportPicks = hoverSamples;
@@ -248,6 +258,14 @@ try {
   const undone = await mark("undo Box", row => same(row.ids, decision.ids) && !row.selected.includes(boxId) && row.hovered !== boxId);
   await page.keyboard.press(`${mod}+Shift+z`);
   const redone = await mark("redo Box", row => same(row.ids, committed.ids));
+  const selectionCameras = await page.evaluate(() => {
+    window.cadCameraWitnessStop?.();
+    return window.cadCameraWitnessSamples;
+  });
+  witness.selectionCameras = selectionCameras;
+  if (selectionCameras.length >= 64 || !viewportCameraStayedV1(decision.viewport, selectionCameras.map(sample => sample.viewport))) {
+    failures.push("Viewport camera changed during selection or history");
+  }
   for (const [label, row] of [["footprint", preview], ["commit", created], ["selection", selected], ["undo", undone], ["redo", redone]]) {
     if (!sameCamera(row.viewport, decision.viewport)) failures.push(`${label} changed viewport camera`);
   }
@@ -271,6 +289,7 @@ try {
     if (!same(next.ids, redone.ids)) failures.push("Post-reload wheel changed object identities");
 
   }
+  assert.equal(await s.stopped(), null);
   assert.deepEqual(failures, []);
 } catch (error) {
   const cameraSequence = await s?.page.evaluate(() => window.cadCameraWitnessSamples).catch(() => undefined);

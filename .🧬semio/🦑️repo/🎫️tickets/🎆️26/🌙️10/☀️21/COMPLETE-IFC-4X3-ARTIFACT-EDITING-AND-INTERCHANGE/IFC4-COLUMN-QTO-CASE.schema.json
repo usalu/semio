@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "IFC4 column base quantities controlled case",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "inchBaselineSha256", "product", "solid", "set", "relation", "quantityIds", "unrelatedQuantity", "unrelatedSet", "unrelatedRelation", "unrelatedOwner", "records", "typeRecords", "metres", "inches", "changedIds"],
+  "properties": {
+    "version": {"const": 1}, "inchBaselineSha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "product": {"$ref": "#/$defs/id"}, "solid": {"$ref": "#/$defs/id"}, "set": {"$ref": "#/$defs/id"}, "relation": {"$ref": "#/$defs/id"},
+    "unrelatedQuantity": {"$ref": "#/$defs/id"}, "unrelatedSet": {"$ref": "#/$defs/id"}, "unrelatedRelation": {"$ref": "#/$defs/id"}, "unrelatedOwner": {"$ref": "#/$defs/id"},
+    "quantityIds": {"type": "array", "minItems": 4, "maxItems": 4, "uniqueItems": true, "items": {"$ref": "#/$defs/id"}},
+    "changedIds": {"type": "array", "minItems": 4, "maxItems": 4, "uniqueItems": true, "items": {"$ref": "#/$defs/id"}},
+    "records": {"type": "array", "minItems": 9, "maxItems": 9, "uniqueItems": true, "items": {"type": "string", "pattern": "^#[1-9][0-9]*="}},
+    "typeRecords": {"type": "array", "minItems": 2, "maxItems": 2, "uniqueItems": true, "items": {"type": "string", "pattern": "^#[1-9][0-9]*="}},
+    "metres": {"$ref": "#/$defs/dimensions"}, "inches": {"$ref": "#/$defs/dimensions"}
+  },
+  "$defs": {
+    "id": {"type": "integer", "minimum": 1},
+    "real": {"type": "string", "pattern": "^[0-9]+\\.[0-9]*$"},
+    "dimensions": {"type": "object", "additionalProperties": false, "required": ["lengthBefore", "lengthAfter", "width", "breadth", "cross", "volumeBefore", "volumeAfter", "lengthUnit", "areaUnit", "volumeUnit"], "properties": {"lengthBefore": {"$ref": "#/$defs/real"}, "lengthAfter": {"$ref": "#/$defs/real"}, "width": {"$ref": "#/$defs/real"}, "breadth": {"$ref": "#/$defs/real"}, "cross": {"$ref": "#/$defs/real"}, "volumeBefore": {"$ref": "#/$defs/real"}, "volumeAfter": {"$ref": "#/$defs/real"}, "lengthUnit": {"$ref": "#/$defs/id"}, "areaUnit": {"$ref": "#/$defs/id"}, "volumeUnit": {"$ref": "#/$defs/id"}}}
+  }
+}

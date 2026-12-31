@@ -21,42 +21,17 @@ fn fitted(width: usize, height: usize) -> (usize, usize) {
     (fit(width), fit(height))
 }
 
-fn cell_samples(cell: usize, cells: usize, extent: usize) -> impl Iterator<Item = usize> {
-    let start = cell * extent / cells;
-    let span = ((cell + 1) * extent).div_ceil(cells) - start;
-    let count = span.min(SAMPLES);
-    (0..count).map(move |index| start + (2 * index + 1) * span / (2 * count))
-}
+#[path = "🧵️progressive/🦀️.rs"]
+mod progressive;
+pub use progressive::{SparseThumbnailSource, SparseThumbnailWork, SPARSE_THUMBNAIL_ALPHA_CAP, SPARSE_THUMBNAIL_MAX_WORK};
 
 /// 🔬️ Fits the image into the square, centred on transparency, by alpha-weighted averaging; `None` for an empty or short image.
 pub fn sample(rgba: &[u8], width: usize, height: usize) -> Option<Cells> {
-    let bytes = width.checked_mul(height)?.checked_mul(4)?;
-    if bytes == 0 || rgba.len() < bytes {
-        return None;
-    }
-    let (columns, rows) = fitted(width, height);
-    let (left, top) = ((SIDE - columns) / 2, (SIDE - rows) / 2);
-    let mut cells = [[0; 4]; CELLS];
-    for row in 0..rows {
-        for column in 0..columns {
-            let (mut color, mut alpha, mut count) = ([0_u32; 3], 0_u32, 0_u32);
-            for y in cell_samples(row, rows, height) {
-                for x in cell_samples(column, columns, width) {
-                    let pixel = &rgba[(y * width + x) * 4..][..4];
-                    let weight = u32::from(pixel[3]);
-                    for channel in 0..3 {
-                        color[channel] += u32::from(pixel[channel]) * weight;
-                    }
-                    alpha += weight;
-                    count += 1;
-                }
-            }
-            if alpha > 0 {
-                let channel = |index: usize| ((color[index] + alpha / 2) / alpha) as u8;
-                cells[(top + row) * SIDE + left + column] = [channel(0), channel(1), channel(2), ((alpha + count / 2) / count) as u8];
-            }
-        }
-    }
+    let mut work = SparseThumbnailWork::new(rgba, width, height).ok()?;
+    work.advance_sampling(SPARSE_THUMBNAIL_MAX_WORK);
+    debug_assert!(work.sampling_done());
+    let cells = *work.sampled_cells();
+    let _ = work.cancel();
     Some(cells)
 }
 
@@ -71,6 +46,15 @@ fn widest(group: &[usize], cells: &Cells) -> (u8, usize) {
 /// 🎨️ Median cut to at most sixteen colors that keeps equal colors together, so sixteen or fewer survive exactly.
 fn quantize(cells: &Cells) -> (Vec<[u8; 4]>, [u8; CELLS]) {
     let mut groups: Vec<Vec<usize>> = vec![(0..CELLS).collect()];
+    let mut distinct = [[0; 4]; COLORS];
+    let mut unique = 0;
+    for cell in cells {
+        if distinct[..unique].contains(cell) { continue; }
+        if unique == COLORS { unique += 1; break; }
+        distinct[unique] = *cell;
+        unique += 1;
+    }
+    let preserve_occupancy = unique > COLORS && cells.iter().any(|cell| cell[3] == 0) && cells.iter().any(|cell| cell[3] != 0);
     while groups.len() < COLORS {
         let mut chosen = None;
         let mut most = 0;
@@ -81,12 +65,16 @@ fn quantize(cells: &Cells) -> (Vec<[u8; 4]>, [u8; CELLS]) {
                 chosen = Some((index, channel));
             }
         }
-        let Some((index, channel)) = chosen else { break };
+        let Some((index, channel)) = (if preserve_occupancy && groups.len() == 1 { Some((0, 3)) } else { chosen }) else { break };
         let mut group = std::mem::take(&mut groups[index]);
         group.sort_by_key(|&at| (cells[at][channel], cells[at]));
         let differs = |at: usize| cells[group[at]][channel] != cells[group[at - 1]][channel];
         let middle = group.len() / 2;
-        let cut = (middle.max(1)..group.len()).find(|&at| differs(at)).or_else(|| (1..middle).rev().find(|&at| differs(at))).expect("a group with a range has a boundary");
+        let cut = if preserve_occupancy && groups.len() == 1 {
+            group.iter().position(|&at| cells[at][3] != 0).expect("both occupancy classes exist")
+        } else {
+            (middle.max(1)..group.len()).find(|&at| differs(at)).or_else(|| (1..middle).rev().find(|&at| differs(at))).expect("a group with a range has a boundary")
+        };
         let upper = group.split_off(cut);
         groups[index] = group;
         groups.push(upper);

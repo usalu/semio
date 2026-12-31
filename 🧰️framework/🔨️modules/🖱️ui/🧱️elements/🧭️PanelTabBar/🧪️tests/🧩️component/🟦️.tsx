@@ -53,6 +53,18 @@ describe("↔️ a PanelTabBar row wider than its panel", () => {
     }
   }
 
+  it("reveals the controlled active tab without moving keyboard focus", () => {
+    const { view, row } = scene("en", 0);
+    Object.defineProperty(row, "clientHeight", { configurable: true, value: 40 });
+    row.style.overflowX = "auto";
+    row.getBoundingClientRect = () => new DOMRect(0, 0, overflow.row.width, 40);
+    const target = row.querySelector<HTMLButtonElement>('[data-tab-id="command"]')!;
+    target.getBoundingClientRect = () => new DOMRect(overflow.selection.left, 0, overflow.selection.right - overflow.selection.left, 40);
+    view.rerender(<UiI18nProvider instance={createShellI18nInstance("en")}><div className="semio-scope"><PanelTabBar variant="mobile" tabs={tabs} activePath={["command"]} onActivePathChange={() => {}} /></div></UiI18nProvider>);
+    expect(row.scrollLeft).toBe(overflow.selection.reveal);
+    expect(document.activeElement).not.toBe(target);
+  });
+
   it("keeps the keyboard on the row when the pressed arrow has nowhere left to lead", () => {
     const { view, row, scrollTo } = scene("en", 200);
     view.getByRole("button", { name: overflow.labels.en.forward }).focus();

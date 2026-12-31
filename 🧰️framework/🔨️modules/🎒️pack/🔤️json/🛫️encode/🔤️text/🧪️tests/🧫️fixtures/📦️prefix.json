@@ -1,0 +1,52 @@
+{
+  "cases": [
+    {
+      "id": "empty",
+      "prefix": "",
+      "octets": [],
+      "literal": "\"\""
+    },
+    {
+      "id": "data",
+      "prefix": "data:application/octet-stream;base64,",
+      "octets": [
+        0,
+        1,
+        2,
+        253,
+        254,
+        255
+      ],
+      "literal": "\"data:application/octet-stream;base64,AAEC/f7/\""
+    },
+    {
+      "id": "escape",
+      "prefix": "é\"\\\n",
+      "octets": [
+        102
+      ],
+      "literal": "\"é\\\"\\\\\\nZg==\""
+    },
+    {
+      "id": "padding",
+      "prefix": "x:",
+      "octets": [
+        102,
+        111
+      ],
+      "literal": "\"x:Zm8=\""
+    },
+    {
+      "id": "utf8",
+      "prefix": "🧬",
+      "octets": [
+        102,
+        111,
+        111,
+        0,
+        255
+      ],
+      "literal": "\"🧬Zm9vAP8=\""
+    }
+  ]
+}

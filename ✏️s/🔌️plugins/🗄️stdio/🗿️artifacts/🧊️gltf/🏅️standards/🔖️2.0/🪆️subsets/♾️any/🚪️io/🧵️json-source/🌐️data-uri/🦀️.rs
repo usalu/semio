@@ -3,7 +3,8 @@
 use semio_framework_value::{RetainedAllocationEffect, RetainedCloneProgress, ValueError};
 use std::mem::size_of;
 
-const PREFIX: &[u8] = b"data:application/octet-stream;base64,";
+pub(super) const PREFIX_TEXT: &str = "data:application/octet-stream;base64,";
+const PREFIX: &[u8] = PREFIX_TEXT.as_bytes();
 const MAXIMUM_PAGE_BYTES: usize = 4096;
 
 pub struct UriStep {

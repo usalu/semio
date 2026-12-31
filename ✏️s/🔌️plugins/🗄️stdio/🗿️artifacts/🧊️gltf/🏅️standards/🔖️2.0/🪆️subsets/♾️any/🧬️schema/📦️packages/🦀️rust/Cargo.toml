@@ -53,6 +53,14 @@ semio-s-artifact-stdio-gltf-exports-proto = { workspace = true }
 semio-s-artifact-stdio-gltf-exports-rust = { workspace = true }
 semio-s-artifact-stdio-gltf-exports-typescript = { workspace = true }
 
+[[test]]
+name = "meshopt-scene"
+path = "../../../🚪️io/🎬️scene-assembly/🧪️tests/meshopt-scene.rs"
+
+[[test]]
+name = "gpu-instancing"
+path = "../../../🚪️io/🎬️scene-assembly/🧪️tests/gpu-instancing.rs"
+
 [dev-dependencies]
 semio-framework-job = { workspace = true, features = ["testkit"] }
 semio-framework-value = { workspace = true, features = ["testkit"] }
@@ -60,3 +68,7 @@ semio-framework-async-macros = { workspace = true }
 semio-framework-dsl = { workspace = true }
 semio-os-kernel = { workspace = true, features = ["protocol-laws", "mutation-testing"] }
 semio-s-artifact-stdio-contract = { workspace = true, features = ["testing"] }
+
+[[test]]
+name = "scene-laws"
+path = "../../../🚪️io/🎬️scene-assembly/🧪️tests/🔬️unit/🦀️.rs"

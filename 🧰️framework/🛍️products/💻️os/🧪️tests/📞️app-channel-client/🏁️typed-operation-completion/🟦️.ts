@@ -97,7 +97,7 @@ export function registerTypedOperationCompletionTests(): void {
     expect(decodeAppCommand(new Uint8Array(Buffer.from(vectors.MergeDocumentArchive, "hex")))).toEqual(merge);
     expect(decodeAppCommand(new Uint8Array(Buffer.from(vectors.CopyDocumentArchive, "hex")))).toEqual(copy);
     expect(vectors.status.state).toBe("ready");
-    const frame: AppFrameValue = { DocumentArchiveLoad: { in_reply_to: vectors.status.in_reply_to, status: { operation: vectors.status.operation, state: "ready", completed: vectors.status.completed, total: vectors.status.total, ahead: vectors.status.ahead, fault: vectors.status.fault } } };
+    const frame: AppFrameValue = { DocumentArchiveLoad: { in_reply_to: vectors.status.in_reply_to, status: { operation: BigInt(vectors.status.operation), state: "ready", completed: vectors.status.completed, total: vectors.status.total, ahead: vectors.status.ahead, fault: vectors.status.fault } } };
     expect(hex(encodeAppFrame(frame))).toBe(vectors.DocumentArchiveLoad);
     expect(decodeAppFrame(new Uint8Array(Buffer.from(vectors.DocumentArchiveLoad, "hex")))).toEqual(frame);
   });

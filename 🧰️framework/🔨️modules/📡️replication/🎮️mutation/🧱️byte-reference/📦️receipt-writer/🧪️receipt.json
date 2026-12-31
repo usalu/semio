@@ -1,0 +1,14 @@
+{
+  "bytes": [120],
+  "address": "3ae7d805f6789a6402acb70ad4096a85a56bf6804eaf25c0493ac697548d30b5",
+  "wrongAddress": "0000000000000000000000000000000000000000000000000000000000000000",
+  "wrongReceipt": "refused",
+  "cancelWhilePending": "refused",
+  "reclaimed": "cancelled",
+  "reference": null,
+  "speculativeNextByte": {
+    "byteSize": 65536,
+    "seed": 5,
+    "expectedRoot": "c48a450b06cf65af1f677a8f2f355acb039195288b4ce4303ac6f9aaee47cbfd"
+  }
+}

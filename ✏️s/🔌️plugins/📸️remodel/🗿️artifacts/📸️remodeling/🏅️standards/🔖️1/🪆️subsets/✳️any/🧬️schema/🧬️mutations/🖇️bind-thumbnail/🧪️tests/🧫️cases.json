@@ -1,0 +1,69 @@
+{
+  "schema": "remodeling.thumbnail-binding.mutations.v1",
+  "cases": [
+    {
+      "id": "insert-success",
+      "source": "matching",
+      "existing": "none",
+      "content": "valid",
+      "expected": "insert"
+    },
+    {
+      "id": "insert-failure",
+      "source": "matching",
+      "existing": "none",
+      "content": "failure",
+      "expected": "insert"
+    },
+    {
+      "id": "same",
+      "source": "matching",
+      "existing": "same",
+      "content": "failure",
+      "expected": "no-op"
+    },
+    {
+      "id": "conflict",
+      "source": "matching",
+      "existing": "other",
+      "content": "failure",
+      "expected": "conflict"
+    },
+    {
+      "id": "stale",
+      "source": "replaced",
+      "existing": "none",
+      "content": "failure",
+      "expected": "stale"
+    },
+    {
+      "id": "missing-source",
+      "source": "missing",
+      "existing": "none",
+      "content": "failure",
+      "expected": "stale"
+    },
+    {
+      "id": "missing-blob",
+      "source": "matching",
+      "existing": "none",
+      "content": "missing",
+      "expected": "content-missing"
+    },
+    {
+      "id": "tampered-blob",
+      "source": "matching",
+      "existing": "none",
+      "content": "tampered",
+      "expected": "content-missing"
+    },
+    {
+      "id": "unsupported-recipe",
+      "source": "matching",
+      "existing": "none",
+      "content": "failure",
+      "recipe": "other",
+      "expected": "invalid"
+    }
+  ]
+}

@@ -1,0 +1,30 @@
+[
+  {
+    "name": "same raster",
+    "sameOrdinal": true,
+    "sameId": true,
+    "sameOwner": true,
+    "expected": true
+  },
+  {
+    "name": "changed ordinal",
+    "sameOrdinal": false,
+    "sameId": true,
+    "sameOwner": true,
+    "expected": false
+  },
+  {
+    "name": "changed id",
+    "sameOrdinal": true,
+    "sameId": false,
+    "sameOwner": true,
+    "expected": false
+  },
+  {
+    "name": "different allocation",
+    "sameOrdinal": true,
+    "sameId": true,
+    "sameOwner": false,
+    "expected": false
+  }
+]

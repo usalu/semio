@@ -113,30 +113,11 @@ pub fn selection_ids(args: Option<&DslValue>) -> Vec<String> {
     args.and_then(|value| value.get("ids")).and_then(DslValue::as_array).and_then(|items| items.iter().map(|item| item.as_str().map(str::to_string)).collect::<Option<Vec<String>>>()).unwrap_or_default()
 }
 
-/// 🌳️ Fluent builder for the `build_document_tree`/`build_inspector_tree`/`build_catalogue_tree`
-/// skeleton duplicated across plugin crates: namespaced item ids, sections (optionally substituting a
-/// single "(none)" placeholder item for the empty state), a selected/highlighted id set, an
-/// `interaction_domain` binding, and a drop action — ending in `.build()` -> a [`BuiltNode`] (a
-/// `Component::Tree`; wrap with the crate's own `built_to_tree` + `ComponentTree::new` at the one
-/// place `Present::present` actually returns, per `📓️recipe-plugin.md` §5).
-///
-/// ⚠️ Gap (SEMANTIC-UI-CONTRACT-AND-RENDERER-FAMILY packet `sdk-helpers` — see
-/// `📓️terra-sdk-helpers-report.md`): `.selected()`/`.highlighted()` used to stamp
-/// `presence.selected`/`.hovered` directly onto matching items via the old `ui_tree_stamp_presence`.
-/// That field no longer exists on a built node — selection/hover is now
-/// `semio_ui_contract::PresenceUpdate`, a separate TTL-scoped channel published through a
-/// live `transact()` call this SDK layer does not have (`📓️recipe-plugin.md` §6; `sdk-flip`'s own
-/// decision 1 — the reactor embeds `SurfaceReconciler` only, not the full `UiRuntime` a
-/// `PresenceHub` publish needs). `selected_ids`/`highlighted_ids` are still recorded here — a
-/// future packet wiring a real per-app `Present`/`HandleIntent` can read them straight off this
-/// builder to publish the equivalent `PresenceUpdate` — but `.build()` cannot render them onto the
-/// tree this wave. Framework-owned interaction-domain trees lose the identical capability at
-/// `stamp_and_cache_interaction_ui`, for the identical reason — see that method's own doc comment.
+/// 🌳️ Builds windowed panel trees with an optional interaction-domain binding and drop action.
+/// Domain selection and hover are published as presence by the interaction renderer.
 pub struct PanelTreeBuilder {
     namespace: UiText,
     sections: UiFixedList<BuiltNode>,
-    selected_ids: Option<UiFixedList<UiText>>,
-    highlighted_ids: Option<UiFixedList<UiText>>,
     #[doc(hidden)]
     pub interaction_domain: Option<UiText>,
     interaction_select: Option<(ActionId, Option<UiValue>)>,
@@ -147,7 +128,7 @@ pub struct PanelTreeBuilder {
 impl PanelTreeBuilder {
     /// 🌳️ `namespace` prefixes every id built via `.item_id()`, e.g. `"flow-play-document"`.
     pub fn new(namespace: impl TryInto<UiText>) -> UiAssemblyResult<Self> {
-        Ok(Self { namespace: ui_text(namespace, "panel-tree.namespace")?, sections: UiFixedList::default(), selected_ids: None, highlighted_ids: None, interaction_domain: None, interaction_select: None, drop_action: None, presentation: semio_ui_contract::TreePresentation::Standard })
+        Ok(Self { namespace: ui_text(namespace, "panel-tree.namespace")?, sections: UiFixedList::default(), interaction_domain: None, interaction_select: None, drop_action: None, presentation: semio_ui_contract::TreePresentation::Standard })
     }
 
     /// 🌳️ Selects the inherited row presentation of the built tree: `Touch` makes every row at least 44 px tall, for trees a finger taps (the Edit menu, nudge buttons).
@@ -246,26 +227,6 @@ impl PanelTreeBuilder {
         Ok(self)
     }
 
-    pub fn selected<I: IntoIterator<Item = String>>(mut self, ids: I) -> UiAssemblyResult<Self> {
-        let mut admitted = UiFixedList::default();
-        for id in ids {
-            let id = ui_text(id, "panel-tree.selected-id")?;
-            admitted.try_push(id).map_err(|_| ui_assembly_error("panel-tree.selected"))?;
-        }
-        self.selected_ids = Some(admitted);
-        Ok(self)
-    }
-
-    pub fn highlighted<I: IntoIterator<Item = String>>(mut self, ids: I) -> UiAssemblyResult<Self> {
-        let mut admitted = UiFixedList::default();
-        for id in ids {
-            let id = ui_text(id, "panel-tree.highlighted-id")?;
-            admitted.try_push(id).map_err(|_| ui_assembly_error("panel-tree.highlighted"))?;
-        }
-        self.highlighted_ids = Some(admitted);
-        Ok(self)
-    }
-
     /// 🕹️ Binds the built tree to an app-declared `InteractionDefinition` domain id — the framework
     /// then owns this domain's selection/hover, replacing the deleted per-app `selection_change` action
     /// — AND stamps the one tree-level `Trigger::Activate` binding
@@ -286,8 +247,7 @@ impl PanelTreeBuilder {
         self
     }
 
-    /// 🌳️ Terminal — see this struct's own doc for why `.selected()`/`.highlighted()` no longer
-    /// reach the built tree this wave.
+    /// 🌳️ Builds the declared tree and its interaction bindings.
     pub fn build(self) -> UiAssemblyResult<BuiltNode> {
         let builder = tree().try_id(&self.namespace).map_err(|_| ui_assembly_error("panel-tree.root-id"))?;
         let mut builder = builder.presentation(self.presentation).try_children(self.sections).map_err(|_| ui_assembly_error("panel-tree.root-sections"))?;

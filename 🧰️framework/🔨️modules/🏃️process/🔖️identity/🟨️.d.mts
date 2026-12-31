@@ -30,7 +30,7 @@ export function processIdentityDeadV1(recorded: any, read?: typeof readProcessSt
  * @see ./🟦️.ts */
 export function processPidExistsV1(pid: any): boolean;
 /** 🫀️ Whether the holder a persisted record names by `pid` and an optional `startMs` still lives (twin of `processRecordAliveV1`). */
-export function processRecordAliveV1(pid: any, startMs: any): boolean;
+export function processRecordAliveV1(pid: any, startMs: any, world?: import("./🟦️.ts").ProcessLivenessWorldV1): boolean;
 /** 🫀️ Whether the holder named by a persisted record still lives (twin of `processHolderAliveV1`). */
 export function processHolderAliveV1(holder: any, read?: typeof readProcessStartV1, platform?: NodeJS.Platform): boolean;
 /** 🪪️ The identity of the process `pid` now; throws when it is gone or unreadable. */

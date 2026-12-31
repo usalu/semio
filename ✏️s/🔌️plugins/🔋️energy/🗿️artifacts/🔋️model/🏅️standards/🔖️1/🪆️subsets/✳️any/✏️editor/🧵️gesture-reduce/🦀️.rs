@@ -320,7 +320,7 @@ fn gesture_step(
         Command::GesturePoint { x, y, relative } => Some(session::typed_point(transient, &before, *x, *y, *relative)),
         Command::GestureCommit => Some(session::commit(transient, &before, locale)),
         Command::GestureCancel => Some(session::Step { state: session::idle(transient, tool), commit: None }),
-        Command::SetResultPeriod { period } => Some(session::Step { state: session::State { period: *period, ..transient.clone() }, commit: None }),
+        Command::SetResultPeriod { period } => Some(session::Step { state: State { period: *period, ..transient.clone() }, commit: None }),
         Command::SetDrawHeight { height, base } => {
             if !(0.1..=1000.0).contains(height) || base.is_some_and(|base| !base.is_finite()) { return Err(refused(Refusal::BadHeight)); }
             let mut state = transient.clone();

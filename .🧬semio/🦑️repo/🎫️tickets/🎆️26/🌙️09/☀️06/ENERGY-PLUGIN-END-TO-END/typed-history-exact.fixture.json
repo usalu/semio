@@ -1,0 +1,34 @@
+{
+  "marker": "edit-095baeb893b7bf53#65536",
+  "protocolMaxOperations": 100000,
+  "cases": [
+    {
+      "id": "payload-marker",
+      "forward": 1,
+      "markerField": "binary",
+      "decode": "accept",
+      "currentBeyond": true
+    },
+    {
+      "id": "typed-id-marker",
+      "forward": 1,
+      "markerField": "opId",
+      "decode": "accept",
+      "currentBeyond": true
+    },
+    {
+      "id": "count-at-limit",
+      "forward": 100000,
+      "markerField": "none",
+      "decode": "accept",
+      "currentBeyond": false
+    },
+    {
+      "id": "count-over-limit",
+      "forward": 100001,
+      "markerField": "none",
+      "decode": "refuse",
+      "currentBeyond": false
+    }
+  ]
+}

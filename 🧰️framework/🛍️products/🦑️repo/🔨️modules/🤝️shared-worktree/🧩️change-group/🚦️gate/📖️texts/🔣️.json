@@ -1,0 +1,23 @@
+{
+ "languages": ["en", "de"],
+ "messages": {
+  "passed": {"en": "The change compiles.", "de": "Die Änderung lässt sich übersetzen."},
+  "nothing": {"en": "The change holds nothing a compiler reads.", "de": "Die Änderung enthält nichts, was ein Übersetzer liest."},
+  "passedElsewhere": {"en": "The change passes; errors that were there before are reported and hold nothing.", "de": "Die Änderung besteht; schon vorher vorhandene Fehler werden gemeldet und halten nichts zurück."},
+  "names": {"en": "The change breaks an import.", "de": "Die Änderung bricht einen Import."},
+  "red": {"en": "The change breaks the build.", "de": "Die Änderung bricht den Bau."},
+  "stale": {"en": "A file changed during the check; the change is checked again.", "de": "Während der Prüfung hat sich eine Datei geändert; die Änderung wird neu geprüft."},
+  "uncheckedNoWorker": {"en": "Not checked: no worker had room within {minutes} minutes.", "de": "Nicht geprüft: innerhalb von {minutes} Minuten hatte kein Worker Platz."},
+  "uncheckedRefused": {"en": "Not checked: the check was refused.", "de": "Nicht geprüft: Die Prüfung wurde abgelehnt."},
+  "uncheckedTimeout": {"en": "Not checked: no verdict within {minutes} minutes.", "de": "Nicht geprüft: nach {minutes} Minuten kein Urteil."},
+  "uncheckedWorkerLost": {"en": "Not checked: the worker was lost and no other one answered.", "de": "Nicht geprüft: Der Worker ging verloren und kein anderer antwortete."},
+  "missing": {"en": "The change lacks {count} files; the gate takes only a closed set.", "de": "Der Änderung fehlen {count} Dateien; die Prüfung nimmt nur eine geschlossene Änderung."},
+  "tooManyPaths": {"en": "The check names {count} paths; one check takes at most {maximum}.", "de": "Die Prüfung nennt {count} Pfade; eine Prüfung fasst höchstens {maximum}."},
+  "blocked": {"en": "A crate of the check was not compiled.", "de": "Ein Crate der Prüfung wurde nicht übersetzt."},
+  "ranHere": {"en": "The answer comes from this machine, which compiles nothing for the gate.", "de": "Die Antwort stammt von dieser Maschine, die für die Prüfung nichts übersetzt."},
+  "unreadable": {"en": "The answer of the worker cannot be read: {detail}", "de": "Die Antwort des Workers ist nicht lesbar: {detail}"},
+  "guardCompileHeld": {"en": "{count} file(s) wait: with them {path} no longer builds ({missing}). They stay on this machine until that is mended, or `repo land change release --reason <text>`.", "de": "{count} Datei(en) warten: Mit ihnen lässt sich {path} nicht mehr bauen ({missing}). Sie bleiben auf dieser Maschine, bis das behoben ist, oder `repo land change release --reason <Text>`."},
+  "changeCompile": {"en": "{path} breaks the build: {reason}", "de": "{path} bricht den Bau: {reason}"},
+  "changeCompileOpen": {"en": "The compile gate has not answered for these files as they are now. Publish again.", "de": "Die Übersetzungsprüfung hat für den jetzigen Stand noch nicht geantwortet. Veröffentliche erneut."}
+ }
+}

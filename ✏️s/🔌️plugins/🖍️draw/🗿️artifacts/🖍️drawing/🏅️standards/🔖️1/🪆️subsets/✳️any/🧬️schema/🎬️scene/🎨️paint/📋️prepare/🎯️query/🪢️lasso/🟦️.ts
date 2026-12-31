@@ -28,7 +28,7 @@ export class SegmentEnclosureCursor{
   this.at++;return null;
  }
 }
-function sideWinding(p:Point,normal:Point,side:number,a:Point,b:Point):number{
+export function sideWinding(p:Point,normal:Point,side:number,a:Point,b:Point):number{
  const above=(y:number)=>y===p[1]?Math.sign(-side*normal[1]):Math.sign(y-p[1]),ay=above(a[1]),by=above(b[1]),dx=b[0]-a[0],dy=b[1]-a[1],px=p[0]-a[0],py=p[1]-a[1],cross=dx*py-dy*px,error=(Math.abs(dx*py)+Math.abs(dy*px))*Number.EPSILON*8,orientation=Math.abs(cross)<=error?Math.sign(side*(dx*normal[1]-dy*normal[0])):Math.sign(cross);
  return ay<=0&&by>0&&orientation>0?1:by<=0&&ay>0&&orientation<0?-1:0;
 }

@@ -8,7 +8,7 @@ import { Database } from "bun:sqlite";
 import { acceptanceEvidenceV1, collectVisualReviewV1, expectedGapChecksV1 } from "./bim-acceptance-runner.mjs";
 
 const origin = "http://127.0.0.1:7010", group = "gaps-views";
-const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a0AAAAABJRU5ErkJggg==", "base64");
+const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAAEUlEQVR4AWP8DwQMQMDEAAUAPfgEADYYS7QAAAAASUVORK5CYII=", "base64");
 const review = { check: "preview", group, status: "look", look: "Check the highlighted selection.", screenshot: "01-preview.png" };
 const automated = { check: "selection", group, status: "ok", look: null, screenshot: null };
 const generated = fileURLToPath(new URL("./🗑️generated/", import.meta.url));

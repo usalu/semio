@@ -15,6 +15,8 @@ pub mod standards {
             pub mod any {
                 #[path = "."]
                 pub mod io {
+                    #[path = "../../🪆️subsets/♾️any/🚪️io/🗜️meshopt/🦀️.rs"]
+                    pub mod meshopt;
                     #[path = "../../🪆️subsets/♾️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/🔣️json/🦀️.rs"]
                     pub mod serializers_artifacts_json;
                     #[path = "../../🪆️subsets/♾️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/🦀️.rs"]

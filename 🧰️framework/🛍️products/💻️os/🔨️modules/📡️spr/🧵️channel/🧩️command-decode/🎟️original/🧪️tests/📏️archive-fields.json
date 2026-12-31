@@ -1,0 +1,58 @@
+{
+  "tags": [
+    32,
+    43,
+    52
+  ],
+  "identity": {
+    "maximum": 256,
+    "cases": [
+      {
+        "length": 256,
+        "admitted": true,
+        "varint": [
+          128,
+          2
+        ]
+      },
+      {
+        "length": 257,
+        "admitted": false,
+        "varint": [
+          129,
+          2
+        ]
+      }
+    ]
+  },
+  "member": {
+    "maximum": 4194304,
+    "cases": [
+      {
+        "length": 4194304,
+        "admitted": true,
+        "varint": [
+          128,
+          128,
+          128,
+          2
+        ]
+      },
+      {
+        "length": 4194305,
+        "admitted": false,
+        "varint": [
+          129,
+          128,
+          128,
+          2
+        ]
+      }
+    ]
+  },
+  "retirement": {
+    "length": 4194304,
+    "narrowRelease": 1048576,
+    "wideRelease": 8388608
+  }
+}

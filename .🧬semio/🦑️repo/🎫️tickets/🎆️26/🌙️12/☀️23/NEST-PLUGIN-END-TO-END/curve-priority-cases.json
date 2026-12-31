@@ -1,0 +1,61 @@
+{
+  "curveLength": 8,
+  "gap": 0,
+  "elements": [
+    {
+      "copy": 0,
+      "length": 6
+    },
+    {
+      "copy": 1,
+      "length": 4
+    },
+    {
+      "copy": 2,
+      "length": 4
+    }
+  ],
+  "cases": [
+    {
+      "priority": "input",
+      "placed": [
+        0
+      ],
+      "unplaced": [
+        1,
+        2
+      ]
+    },
+    {
+      "priority": "shortest",
+      "placed": [
+        1,
+        2
+      ],
+      "unplaced": [
+        0
+      ]
+    },
+    {
+      "priority": "longest",
+      "placed": [
+        0
+      ],
+      "unplaced": [
+        1,
+        2
+      ]
+    }
+  ],
+  "pinned": {
+    "copy": 2,
+    "distance": 6,
+    "placed": [
+      1,
+      2
+    ],
+    "unplaced": [
+      0
+    ]
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "window": "model-left",
+  "camera": "Camera-A",
+  "otherCamera": "camera-a",
+  "source": "Image-Source",
+  "otherSource": "image-source",
+  "modelKind": "remodeling-main",
+  "framesKind": "remodeling-frames",
+  "foreignKind": "remodeling-report"
+}

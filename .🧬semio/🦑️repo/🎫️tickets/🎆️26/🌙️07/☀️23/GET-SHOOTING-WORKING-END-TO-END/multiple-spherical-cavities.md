@@ -1,0 +1,11 @@
+# Multiple spherical cutters and analytic cavity sections
+
+Several pairwise disjoint, strictly enclosed spherical cutters now subtract from the same verified spherical stock. The tessellator emits one stock shell and one inward shell per cutter, constrained by a total triangle budget and the worst stock clearance. Each cavity keeps its cutter layer and material. A verified distant sphere whose broad-phase box overlaps stock is skipped before dispatch, so it no longer disables an otherwise supported transverse cut. Multiple active surface-crossing cutters and overlapping internal cutters still require additional Boolean support.
+
+The SVG and PNG section path reconstructs round loops from the verified closed shells, corroborates them against the mesh contours, samples them at the requested camera accuracy and fills the material with even-odd triangulation. A near-tangent or uncorroborated pass keeps the mesh section. Circular boundaries are represented by sampled polylines. Refined section loops retain the original stock cap provenance. The parallel shared-tree changes had also dropped the planar polyhedron section dispatcher; it is connected again and the ownership regression passes.
+
+Chromium verified two transparent holes and solid stock between them, plus identical SVG output with an additional separated tool. The final source run passed 87 tests across 11 files, including 18 Chromium renderer cases. It also checked that fully erased stock emits no stale linework with auto-fit enabled. The preflight tests cover global work budgets, Float32 clearance and yielding during cutter-pair checks. Seven focused spherical and polyhedral section tests passed, including Three.js radius, cap area and ownership checks. The three release laws pass, and the staged import preflight verified 138 pinned sources.
+
+The fresh browser-core producer `20261230T161826527Z-20353-ww16bl` passed capacity admission for its graph worker and progressed to 207,071 source observations. The current release watcher uses the same native producer and the updated 138-source roster. The Pages checkout remains at the previously verified receipt.
+
+The focused TypeScript check `20261230T162705932Z-46408-m6bqv1` is queued for compiler capacity. The current checksum is `a463829170d3f5abfbf79b988a19f95ba59782db5b606796949e0a9d6114a673`.

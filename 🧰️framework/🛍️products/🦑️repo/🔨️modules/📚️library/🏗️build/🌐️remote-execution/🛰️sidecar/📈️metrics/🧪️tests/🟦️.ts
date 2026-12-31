@@ -1,5 +1,6 @@
 import{afterAll,beforeAll,expect,test}from"bun:test";
-import{mkdirSync,mkdtempSync,readdirSync,readFileSync,realpathSync,rmSync,statSync,writeFileSync}from"node:fs";
+import{closeSync,constants,mkdirSync,mkdtempSync,openSync,readdirSync,readFileSync,realpathSync,rmSync,statSync,writeFileSync,writeSync}from"node:fs";
+import{spawnSync}from"node:child_process";
 import{tmpdir}from"node:os";
 import{join}from"node:path";
 import{readSeriesV1}from"../../../../../../../../../🔨️modules/🏃️process/🏗️build/📈️metrics/🟦️.ts";
@@ -150,19 +151,26 @@ await runReady({root:${JSON.stringify(join(folder,"root"))},environment:{SEMIO_F
  expect(spent,text).toBeGreaterThanOrEqual(0);expect(spent,`${spent} ms of CPU in 4 s of idling`).toBeLessThan(500);
 },60000);
 
+/** 🚰️ Opens a pipe for writing as soon as somebody reads it, `undefined` when nobody does in time: the proof that the reader is stuck in it. */
+const opened=async(path:string):Promise<number|undefined>=>{for(let waited=0;waited<10_000;waited+=25){try{return openSync(path,constants.O_WRONLY|constants.O_NONBLOCK);}catch{await Bun.sleep(25);}}return undefined;};
 const ringRows=(path:string):number|undefined=>{try{return readRingFileV1(path)?.rows.length;}catch{return undefined;}};
-test("the collector of a machine runs in a thread of its own: the first sample reaches the rings while the event loop of the caller keeps ticking under 100 ms, and stopping publishes the last window; without threads the same collector runs on a timer",async()=>{
+test("the collector of a machine runs in a thread of its own: while it is stuck in a read of a store file the event loop of the caller goes on, the first sample reaches the rings once the file answers, and stopping publishes the last window; without threads the same collector runs on a timer",async()=>{
  for(const thread of [true,false]){
   const f=fixture("g1-th"),directory=scratch("thread-rings"),lines:string[]=[];
-  let last=performance.now(),worst=0;
-  const watch=setInterval(()=>{const at=performance.now();worst=Math.max(worst,at-last-5);last=at;},5);
+  const pipe=join(f.own,"head.json"),stuck=thread&&process.platform!=="win32";if(stuck){rmSync(pipe);expect(spawnSync("mkfifo",[pipe]).status).toBe(0);}
   const stop=startFleetMetricsThreadV1({directory,root:f.root,environment:f.environment,origin:"g1-th",store:f.store,write:line=>lines.push(line),thread,stopMilliseconds:3000});
   try{
    const ring=join(directory,"t0.ring");
+   if(stuck){
+    const reader=await opened(pipe);expect(reader,"the collector reads the file").toBeDefined();
+    const before=ringRows(ring)??0;for(let turn=0;turn<20;turn++)await Bun.sleep(5);expect(ringRows(ring)??0,"stuck in the read while the caller goes on").toBe(before);
+    writeSync(reader!,JSON.stringify({events:99,bytes:4096}));closeSync(reader!);rmSync(pipe);put(pipe,{events:99,bytes:4096});
+    for(let waited=0;(ringRows(ring)??0)<=before&&waited<10_000;waited+=25)await Bun.sleep(25);
+    expect(ringRows(ring),"it goes on once the file answers").toBeGreaterThan(before);
+   }
    for(let waited=0;(ringRows(ring)??0)===0&&waited<10_000;waited+=25)await Bun.sleep(25);
    expect(ringRows(ring),thread?"thread":"timer").toBeGreaterThan(0);
-  }finally{clearInterval(watch);stop();stop();}
-  if(thread)expect(worst).toBeLessThan(100);
+  }finally{stop();stop();}
   for(let waited=0;ringRows(join(f.store,"v1","origins","g1-th","metrics","t0.ring"))===undefined&&waited<10_000;waited+=25)await Bun.sleep(25);
   expect(ringRows(join(f.store,"v1","origins","g1-th","metrics","t0.ring")),"published to the store").toBeGreaterThan(0);
   expect(lines).toEqual([]);

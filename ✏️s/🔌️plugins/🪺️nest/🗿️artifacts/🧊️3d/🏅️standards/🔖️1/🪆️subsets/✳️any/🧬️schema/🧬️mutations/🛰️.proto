@@ -2,14 +2,30 @@ syntax = "proto3";
 package semio.s.nest.nest3d.v1;
 
 import "../📸️snapshot/🛰️.proto";
+import "../🔺️diff/🛰️.proto";
 
-message Nest3dCreatePart { Part3d part = 1; }
-message Nest3dDeletePart { string id = 1; }
-message Nest3dChangePart { Part3d part = 1; }
-message Nest3dCreateContainer { Container3d container = 1; }
-message Nest3dDeleteContainer { string id = 1; }
-message Nest3dChangeContainer { Container3d container = 1; }
-message Nest3dChangeRules { Rules3d rules = 1; }
+message Nest3dCreatePart { Part3d part = 1; repeated Placement3d placements = 2; repeated string counterpart_sources = 3; repeated PlacementKey reservations = 4; }
+message Nest3dDeletePart { string id = 1; optional Part3d expected = 2; optional ExpectedPlacements expected_placements = 3; optional ExpectedReservations expected_reservations = 4; }
+message Nest3dChangePart { string id = 1; Shape3d expected = 2; Shape3d shape = 3; }
+message Nest3dCreateContainer { Container3d container = 1; repeated Placement3d placements = 2; repeated string counterpart_sources = 3; }
+message Nest3dDeleteContainer { string id = 1; optional Container3d expected = 2; optional ExpectedPlacements expected_placements = 3; }
+message Nest3dChangeContainer { string id = 1; ContainerShape3d expected = 2; ContainerShape3d shape = 3; }
+message Nest3dResizeContainer { string id = 1; ContainerShape3d expected = 2; ContainerShape3d shape = 3; }
+message Nest3dScaleMeshContainer { string id = 1; string expected_source_id = 2; repeated double expected_scale = 3; repeated double scale = 4; }
+message ExpectedPlacements { repeated Placement3d rows = 1; }
+message Nest3dSetPartMetadata { string id = 1; PartMetadata3d expected = 2; PartMetadata3d metadata = 3; }
+message Nest3dSetPartQuantity { string id = 1; uint32 expected = 2; uint32 quantity = 3; repeated Placement3d restore = 4; optional ExpectedPlacements expected_pruned = 5; repeated PlacementKey restore_reservations = 6; optional ExpectedReservations expected_pruned_reservations = 7; }
+message ExpectedReservations { repeated PlacementKey keys = 1; }
+message CopyState3d { oneof state { bool waiting = 1; bool reserved = 2; Placement3d placed = 3; } }
+message CopyStateChange { PlacementKey key = 1; CopyState3d expected = 2; CopyState3d replacement = 3; }
+message SourceList { repeated string sources = 1; }
+message Nest3dChangeCopyStates { repeated CopyStateChange changes = 1; optional SourceList part_sources = 2; optional SourceList container_sources = 3; }
+message Nest3dSetContainerMetadata { string id = 1; ContainerMetadata3d expected = 2; ContainerMetadata3d metadata = 3; }
+message Nest3dSetContainerQuantity { string id = 1; uint32 expected = 2; uint32 quantity = 3; repeated Placement3d restore = 4; optional ExpectedPlacements expected_pruned = 5; }
+message Nest3dChangeObstacle { string container_id = 1; string obstacle_id = 2; optional Obstacle expected = 3; optional Obstacle replacement = 4; optional string before = 5; }
+message Nest3dChangeRules { Rules3dEdit edit = 1; }
+message Nest3dChangePlacements { repeated Nest3dChangePlacement changes = 1; }
+message Nest3dChangePlacement { Placement3d expected = 1; Placement3d replacement = 2; }
 message Nest3dMovePlacements { repeated Placement3d placements = 1; }
 message Nest3dSetPlacements { repeated Placement3d placements = 1; }
 message Nest3dPinPlacements { repeated PlacementKey keys = 1; }
@@ -32,5 +48,15 @@ message Nest3dMutation {
     Nest3dUnpinPlacements unpin_placements = 11;
     Nest3dUnplacePlacements unplace_placements = 12;
     Nest3dReplaceContent replace_content = 13;
+    Nest3dResizeContainer resize_container = 14;
+    Nest3dChangePlacement change_placement = 15;
+    Nest3dChangePlacements change_placements = 19;
+    Nest3dScaleMeshContainer scale_mesh_container = 16;
+    Nest3dSetPartQuantity set_part_quantity = 17;
+    Nest3dSetPartMetadata set_part_metadata = 20;
+    Nest3dSetContainerQuantity set_container_quantity = 18;
+    Nest3dSetContainerMetadata set_container_metadata = 21;
+    Nest3dChangeCopyStates change_copy_states = 22;
+    Nest3dChangeObstacle change_obstacle = 23;
   }
 }

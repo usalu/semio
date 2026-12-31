@@ -1691,6 +1691,17 @@ pub fn export_solid_json(&self, handles: &[String], format: &str, deflection: f6
         Err(error) => pack_json::to_string(&pack_json::object([("error".to_string(), pack_json::Value::String(error.to_string()))])),
     }
 }
+/// 📥️ Admits a bounded exact GLB and records only its newly constructed solid under this authority.
+pub fn import_exact_glb(&self, bytes: &[u8]) -> Result<String, BrepModuleError> {
+    let mut claims = self.state.claims.try_lock().map_err(|_| BrepModuleError::OwnerBusy)?;
+    if self.is_closed() { return Err(BrepModuleError::InvalidArgs("geometry.session-closed".into())); }
+    let mut kernel = self.kernel().try_lock().map_err(|_| BrepModuleError::OwnerBusy)?;
+    let handle = kernel.import_recognized_solid_glb_sync(bytes).map_err(BrepModuleError::from)?.0;
+    claims.entry(self.state.authority).or_default().extend([handle.clone()]);
+    CREATED.with_borrow_mut(|created| if let Some(created) = created { created.push(handle.clone()); });
+    self.claims_changed();
+    Ok(handle)
+}
 pub fn import_solid_json(&self, format: &str, data: &str, tolerance: f64) -> String {
     let mut claims = self.state.claims.try_lock().expect("geometry claims");
     let outcome: Result<Vec<String>, BrepModuleError> = self.kernel().try_lock().map_err(|_| BrepModuleError::OwnerBusy).and_then(|mut guard| {

@@ -1,8 +1,8 @@
 /** 🧰️ What the 1229 acceptance scripts share: the folder of the run, one installed Chrome, a visit with the driver, the examples, exports and the import of a model file. */
 import { createRequire } from "node:module";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { createDriver } from "../bim-editor-driver.ts";
 
 export const TICKET = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -11,6 +11,17 @@ export const TAG = new URL(BASE).port;
 export const out = (...parts) => { const path = join(TICKET, "🗑️generated", "acc1229", ...parts); mkdirSync(path, { recursive: true }); return path; };
 export const save = (folder, name, value) => writeFileSync(join(folder, name), typeof value === "string" || Buffer.isBuffer(value) ? value : JSON.stringify(value, null, 1));
 export const EXAMPLES = { demo: "", house: "?example=house", office: "?example=office" };
+
+/** 🌐 Loads the governed browser policy and installed Playwright without launching it. */
+export async function browserRuntime() {
+  const source = process.env.BIM_SOURCE_ROOT ?? process.cwd();
+  const load = path => import(pathToFileURL(resolve(source, path)).href);
+  const { repoPlaywrightBrowsersPath } = await load("🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🌿️environment/🟦️.ts");
+  process.env.PLAYWRIGHT_BROWSERS_PATH ??= repoPlaywrightBrowsersPath(process.cwd());
+  const { browserLaunchOptionsV1, launchBrowserV1 } = await load("🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧪️testing/🌐️browser/🟦️.ts");
+  const { chromium } = createRequire(join(TICKET, "site", "x.js"))("playwright");
+  return { chromium, browserLaunchOptionsV1, launchBrowserV1 };
+}
 
 export async function launch() {
   const { chromium } = createRequire(join(TICKET, "site", "x.js"))("playwright");

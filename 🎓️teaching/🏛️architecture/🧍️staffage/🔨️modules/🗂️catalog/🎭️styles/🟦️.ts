@@ -67,8 +67,11 @@ type Box = { readonly x0: number; readonly x1: number; readonly y0: number; read
 
 const key = (denominator: number): `${ScaleDenominator}` => `${denominator}` as `${ScaleDenominator}`;
 
-function boxes(asset: Asset, geometry: AuthoredRepresentation["geometry"] | RenditionRepresentation["geometry"], realistic: AuthoredRepresentation, denominator: ScaleDenominator): Readonly<Record<PlanarViewpoint, Box | null>> {
-  const derived: Asset = { ...asset, representations: { ...asset.representations, [key(denominator)]: { ...realistic, geometry } } };
+/** 📦️ The bounding boxes of the views of a geometry; `body` shapes name the solids of `styled` when it is given, else those of the asset. */
+function boxes(asset: Asset, geometry: AuthoredRepresentation["geometry"] | RenditionRepresentation["geometry"], realistic: AuthoredRepresentation, denominator: ScaleDenominator, styled?: StyleVolume): Readonly<Record<PlanarViewpoint, Box | null>> {
+  const own = asset.volumes[key(denominator)];
+  const volumes = styled === undefined || own.status !== "authored" ? asset.volumes : { ...asset.volumes, [key(denominator)]: { ...own, body: styled.body } };
+  const derived: Asset = { ...asset, volumes, representations: { ...asset.representations, [key(denominator)]: { ...realistic, geometry } } };
   const state = evaluate(derived, { kind: "pose", pose: asset.presentation.defaultPose }, { kind: "scale", scale: { denominator } });
   const of = (viewpoint: PlanarViewpoint): Box | null => {
     const points = state.shapes[viewpoint].filter((shape) => shape.shape.role !== "ground").flatMap((shape) => shape.rings.flat());
@@ -197,7 +200,7 @@ export function validateRendition(asset: Asset, style: Style, rendition: Renditi
     if (empty || realistic?.status !== "authored" || out.some((issue) => issue.path.startsWith(path) && (issue.code === "style-bone-unknown" || issue.code === "style-range-invalid"))) continue;
     emptyTexts(representation.decisions, `${path}.decisions`, add);
     try {
-      const styled = boxes(asset, representation.geometry, realistic, denominator);
+      const styled = boxes(asset, representation.geometry, realistic, denominator, rendition.volumes?.[key(denominator)]);
       const reference = boxes(asset, realistic.geometry, realistic, denominator);
       for (const viewpoint of PLANAR_VIEWPOINTS) {
         const a = styled[viewpoint];

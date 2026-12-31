@@ -94,7 +94,7 @@
     "test-api-contract": {
       "executor": "repo:script",
       "cache": true,
-      "dependsOn": [],
+      "dependsOn": ["@semio-tech/framework-async-rs:typegen"],
       "outputs": [],
       "inputs": [
         "default",

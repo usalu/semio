@@ -211,8 +211,11 @@ export function tryAcquireSlotV1(root:string,count:number):ClaimV1|undefined{
 /** 🎰️ Host-wide compile slots. Waiters take a numbered ticket and each slot goes to its oldest eligible live waiter; tickets and slots of dead processes are reaped. */
 /** ⌛️ The compile slot was not free within its deadline: a live holder whose compile makes no progress (its compiler waits for an admission verdict that never comes) must not stall every other unit of the host; the caller compiles without the slot and the memory broker still admits it. */
 export class SlotWaitTimeoutV1 extends Error{
- constructor(readonly waitedMs:number,readonly eligibility?:Readonly<{requested:number;priorPrefix:number|null;unavailable:number}>){
+ readonly waitedMs:number;
+ readonly eligibility?:Readonly<{requested:number;priorPrefix:number|null;unavailable:number}>;
+ constructor(waitedMs:number,eligibility?:Readonly<{requested:number;priorPrefix:number|null;unavailable:number}>){
   super("compile slot not free after "+String(waitedMs)+" ms");
+  this.waitedMs=waitedMs;this.eligibility=eligibility;
   this.name="SlotWaitTimeoutV1";
  }
 }

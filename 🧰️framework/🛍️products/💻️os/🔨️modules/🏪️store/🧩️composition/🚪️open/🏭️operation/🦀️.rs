@@ -124,16 +124,6 @@ where
     pub diagnostic: Option<MemberOpenDiagnostic>,
 }
 
-/// 📇️ The head the member's saved history carries, checked against the history bytes, with its snapshot decoded: the
-/// member then opens from the snapshot and replays only the edits after it. An absent or stale head, and one whose snapshot
-/// does not decode, loads by replay.
-fn verified_member_head<P: ArtifactPack>(source: &dyn protocol::codec::RetainedWireByteSource, end: usize) -> Option<semio_os_store_document::persisted_document_hydration::HydrationHead<P>> {
-    let bytes = (0..end).map(|index| source.byte_at(index)).collect::<Option<Vec<u8>>>()?;
-    let head = semio_framework_async::poll::resolve_ready(semio_os_store_text_io::text_format::current_history_head(&bytes))?;
-    let snapshot = P::decode_pack(&head.state.snapshot).ok()?;
-    Some(semio_os_store_document::persisted_document_hydration::HydrationHead { state: head.state, edits: head.edits, snapshot: Some(snapshot) })
-}
-
 impl<F, P, M, C> InitialMemberStoreOpen<F, P, M, C>
 where
     F: MemberFactory + 'static,
@@ -718,12 +708,7 @@ where
                     let snapshot = self.snapshot.take().expect("decoded initial snapshot remains retained");
                     semio_os_store_document::persisted_document_hydration::RetainedPersistedDocumentHydration::from_decoded_pack(snapshot, self.genesis_pack.take().expect("admitted genesis Pack remains retained"), *self.genesis_hasher.finalize().as_bytes(), history, identity, owner, schema.to_string(), owners, cx.operation(), cx.generation(), self.expires_at_us, target, actor)
                 };
-                let mut hydration = hydration.with_archived_parent_id(archived_parent_id);
-                let end = usize::try_from(self.witness.as_ref().unwrap().verified_end()).ok();
-                if let Some(head) = end.and_then(|end| self.witness.as_mut().unwrap().original_history_source(cx).ok().and_then(|source| verified_member_head::<P>(&source, end))) {
-                    hydration.open_from_head(head);
-                }
-                *self.hydration = Some(hydration);
+                *self.hydration = Some(hydration.with_archived_parent_id(archived_parent_id));
                 if let Some(demand) = local_birth {
                     let progress = RetainedCloneProgress { copied_items: 1, copied_bytes: demand.copy_bytes, retained_capacity_bytes: demand.capacity_bytes, ..Default::default() };
                     if let Err(diagnostic) = semio_framework_os_store_member_open::record_member_step(cx, progress) { return self.reject(diagnostic); }
@@ -765,6 +750,7 @@ where
                         Hydration::BeginTargets => "member-open.history.begin-targets",
                         Hydration::DecodeTarget => "member-open.history.decode-target",
                         Hydration::TargetInputs => "member-open.history.target-inputs",
+                        Hydration::VerifyHeadSuffix => "member-open.history.verify-head-suffix",
                         Hydration::SeedHead => "member-open.history.seed-head",
                         Hydration::SeedApplied => "member-open.history.seed-applied",
                         Hydration::SeedRedo => "member-open.history.seed-redo",
@@ -777,17 +763,7 @@ where
                     }
                 };
                 cx.set_stage(stage);
-                #[cfg(not(target_arch = "wasm32"))]
-                let had_failure = hydration.original_failure.is_some() || hydration.original_context_failure.is_some();
                 let step = hydration.step_store(cx, grant);
-                #[cfg(not(target_arch = "wasm32"))]
-                if !had_failure {
-                    if let Some(failure) = hydration.original_failure.as_ref().or(hydration.original_context_failure.as_ref()) {
-                        let message = failure.primary.message();
-                        let end = message.char_indices().nth(512).map_or(message.len(), |(index, _)| index);
-                        eprintln!("member hydration original failure at {phase:?}: {}", &message[..end]);
-                    }
-                }
                 match step {
                     semio_os_store_document::persisted_document_hydration::PersistedDocumentStoreHydrationStep::Pending(progress) => MemberOpenStep::Pending(MemberOpenProgress { phase: MemberOpenPhase::Replay, completed: progress.completed, total: progress.total }),
                     semio_os_store_document::persisted_document_hydration::PersistedDocumentStoreHydrationStep::Rejected(diagnostic) => self.reject(diagnostic),

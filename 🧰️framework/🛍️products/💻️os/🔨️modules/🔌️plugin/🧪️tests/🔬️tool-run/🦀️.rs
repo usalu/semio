@@ -137,6 +137,8 @@ pub fn text(value: &Value) -> &str {
 pub fn toy_definition(rebase: ToolRunRebasePolicy) -> ToolRunDefinition {
     ToolRunDefinition { receiving: semio_framework_tool_run::ToolRunReceivingLimits::REPORTS,
         mutating: true,
+        finalization: Default::default(),
+        surface: Default::default(),
         rebase,
         reconfigure: ToolRunReconfigurePolicy::Resume,
         unit: LocalizedLabel::native("units", "Einheiten"),
@@ -552,6 +554,10 @@ impl ArtifactApp for ToyRunApp {
         registry.register::<ToyWorldWindowConfig>()
     }
 
+    fn tool_run_child_input_key(tool_id: &str, _: &Self::Snapshot) -> Option<[u8; 32]> {
+        (tool_id == text(&fixture()["retarget"]["toolId"])).then_some([31; 32])
+    }
+
     fn build_retargetable_tool_run_job(request: ToolRunJobRequest<'_, Self>) -> Result<Option<Box<dyn ToolRunRetargetableJob<TestConfig, TestSnapshot, TestMutation>>>, Fault> {
         if request.tool_id != text(&fixture()["retarget"]["toolId"]) {
             return Ok(None);
@@ -734,7 +740,7 @@ pub async fn toy_manifest() -> App {
     let read_only_wait = text(&fixture["concurrentReadOnly"]["readOnlyToolId"]);
     builder = builder
         .tool(ToolDefinition {
-            run: Some(ToolRunDefinition { mutating: false, ..toy_definition(ToolRunRebasePolicy::Revalidate) }),
+            run: Some(ToolRunDefinition { mutating: false, finalization: Default::default(), surface: Default::default(), ..toy_definition(ToolRunRebasePolicy::Revalidate) }),
             ..ToolDefinition::new(read_only_wait, LocalizedLabel::native("Toy read-only hops", "Schreibgeschützte Spielsprünge"), IconName::PaintBucket).await
         })
         .await;
@@ -755,12 +761,12 @@ pub async fn toy_manifest() -> App {
         })
         .await;
     tools.push(ToolRef::new(undeclared).await);
-    builder=builder.tool(ToolDefinition{run:Some(ToolRunDefinition{mutating:false,revalidate_job:None,counters:(0..9).map(|index|semio_framework_tool_run::ToolRunCounterDefinition{id:format!("actual{index}"),label:LocalizedLabel::native(&format!("Actual {index}"),&format!("Ist {index}"))}).collect(),..toy_definition(ToolRunRebasePolicy::Restart)}),..ToolDefinition::new("originalReadonlyPreview",LocalizedLabel::native("Original preview","Originalvorschau"),IconName::PaintBucket).await}).await;
+    builder=builder.tool(ToolDefinition{run:Some(ToolRunDefinition{mutating:false, finalization: Default::default(), surface: Default::default(),revalidate_job:None,counters:(0..9).map(|index|semio_framework_tool_run::ToolRunCounterDefinition{id:format!("actual{index}"),label:LocalizedLabel::native(&format!("Actual {index}"),&format!("Ist {index}"))}).collect(),..toy_definition(ToolRunRebasePolicy::Restart)}),..ToolDefinition::new("originalReadonlyPreview",LocalizedLabel::native("Original preview","Originalvorschau"),IconName::PaintBucket).await}).await;
     tools.push(ToolRef::new("originalReadonlyPreview").await);
     let read_only = text(&fixture["readOnlyRun"]["toolId"]);
     builder = builder
         .tool(ToolDefinition {
-            run: Some(ToolRunDefinition { mutating: false, ..toy_definition(ToolRunRebasePolicy::Revalidate) }),
+            run: Some(ToolRunDefinition { mutating: false, finalization: Default::default(), surface: Default::default(), ..toy_definition(ToolRunRebasePolicy::Revalidate) }),
             ..ToolDefinition::new(read_only, LocalizedLabel::native("Toy read-only fill", "Schreibgeschützte Spielfüllung"), IconName::PaintBucket).await
         })
         .await;
@@ -897,7 +903,7 @@ pub fn computed_ops(app: &ToyApp) -> u64 {
 /// 🏷️ The provisional entities of the run the primary windows present, in their ascending order.
 #[doc(hidden)]
 pub fn presented_entities(app: &ToyApp) -> Vec<u64> {
-    app.tool_runs.original_view_for(None).map_or_else(Vec::new, |run| (0..run.provisional_entities.len()).map(|index| *run.provisional_entities.get_index(index).expect("presented entity").0).collect())
+    app.tool_runs.original_view_for(None, app.child_composition.child_content_generation).map_or_else(Vec::new, |run| (0..run.provisional_entities.len()).map(|index| *run.provisional_entities.get_index(index).expect("presented entity").0).collect())
 }
 
 #[doc(hidden)]

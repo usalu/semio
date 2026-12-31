@@ -65,39 +65,17 @@
   ],
   "boundsCases": [
     {
-      "name": "curves and arc",
+      "name": "mixed quadratic and cubic path",
       "layers": [
         {
           "segments": [
-            {
-              "to": [
-                3,
-                4
-              ],
-              "ctrl": [
-                -2,
-                7
-              ],
-              "ctrl1": [
-                1,
-                -1
-              ],
-              "ctrl2": [
-                6,
-                5
-              ],
-              "rx": 2,
-              "ry": 1
-            }
+            {"kind": "move", "to": [3, 4]},
+            {"kind": "quad", "ctrl": [-2, 7], "to": [3, 4]},
+            {"kind": "cubic", "ctrl1": [1, 4], "ctrl2": [6, 5], "to": [7, 8]}
           ]
         }
       ],
-      "expected": [
-        -2,
-        -1,
-        7,
-        8
-      ]
+      "expected": [0.5, 4, 7, 8]
     },
     {
       "name": "transformed image with stroke",
@@ -128,6 +106,17 @@
       ]
     },
     {
+      "name": "image uses the painted dimensions when a side is omitted",
+      "layers": [
+        {
+          "image": {"assetId": "painted"},
+          "width": 24,
+          "transform": [0, 1, -1, 0, 150, -40]
+        }
+      ],
+      "expected": [86, -40, 150, -16]
+    },
+    {
       "name": "anchored ignored",
       "layers": [
         {
@@ -155,6 +144,14 @@
       ]
     },
     {
+      "name": "hidden text does not make the painted bounds unbounded",
+      "layers": [
+        {"text": {"content": "hidden"}, "visible": false},
+        {"segments": [{"kind": "move", "to": [1, 2]}, {"kind": "line", "to": [3, 4]}]}
+      ],
+      "expected": [1, 2, 3, 4]
+    },
+    {
       "name": "unbounded text",
       "layers": [
         {
@@ -174,6 +171,14 @@
       "expected": null
     }
   ],
+  "correctedArc": {
+    "radius": 200,
+    "from": [-200, 0],
+    "to": [200, 0],
+    "authoredRadius": 1,
+    "matrix": [1, 0, 0.75, 2, 20, -40],
+    "expected": [-230, -440, 220, -40]
+  },
   "dense": {
     "count": 4096,
     "expected": [

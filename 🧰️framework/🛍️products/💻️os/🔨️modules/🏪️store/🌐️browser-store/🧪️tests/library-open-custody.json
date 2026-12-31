@@ -1,0 +1,31 @@
+{
+  "archive": [
+    1,
+    2,
+    3
+  ],
+  "name": "Pinned draft",
+  "schema": "s.draw",
+  "cases": [
+    {
+      "failure": "quota",
+      "remaining": 0,
+      "pinned": false
+    },
+    {
+      "failure": "transport",
+      "remaining": 0,
+      "pinned": false
+    },
+    {
+      "failure": "none",
+      "remaining": 1,
+      "pinned": true
+    }
+  ],
+  "transformedArchive": [
+    8,
+    13,
+    21
+  ]
+}

@@ -145,6 +145,100 @@
           "pass"
         ]
       ]
+    },
+    {
+      "name": "a reused touch id starts a fresh contact after a missing up",
+      "events": [
+        [
+          "down",
+          "touch",
+          2,
+          0,
+          "pass"
+        ],
+        [
+          "down",
+          "pen",
+          1,
+          10,
+          "preempt"
+        ],
+        [
+          "up",
+          "pen",
+          1,
+          20,
+          "pass"
+        ],
+        [
+          "down",
+          "touch",
+          2,
+          500,
+          "pass"
+        ],
+        [
+          "move",
+          "touch",
+          2,
+          510,
+          "pass"
+        ],
+        [
+          "up",
+          "touch",
+          2,
+          520,
+          "pass"
+        ]
+      ]
+    },
+    {
+      "name": "a reused touch id remains a palm while the pen is held",
+      "events": [
+        [
+          "down",
+          "touch",
+          2,
+          0,
+          "pass"
+        ],
+        [
+          "down",
+          "pen",
+          1,
+          10,
+          "preempt"
+        ],
+        [
+          "down",
+          "touch",
+          2,
+          500,
+          "reject"
+        ],
+        [
+          "move",
+          "touch",
+          2,
+          510,
+          "reject"
+        ],
+        [
+          "up",
+          "touch",
+          2,
+          520,
+          "reject"
+        ],
+        [
+          "up",
+          "pen",
+          1,
+          530,
+          "pass"
+        ]
+      ]
     }
   ]
 }

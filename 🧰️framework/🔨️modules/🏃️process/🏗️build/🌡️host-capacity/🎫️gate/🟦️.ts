@@ -1,3 +1,4 @@
+import steps from "./🔣️steps.json" with {type:"json"};
 import {sendRecordedSignalV1} from "../../../🪓️termination/🟦️.ts";
 import {withResidentGrantTreesV1} from "./🫙️resident/🟦️.ts";
 import {requireDirectoryCapacityWriterV1} from "./📋️rows/🟦️.ts";
@@ -467,7 +468,7 @@ export function levelledHostMegabytesV1(policy:HostCapacityPolicyV1,marginMegaby
 export async function withHostCapacityV1<T>(options:HostCapacityOptionsV1,body:(handle:HostCapacityHandleV1)=>Promise<T>,alternate?:(signal:AbortSignal)=>Promise<(()=>Promise<T>)|undefined>):Promise<T>{
  const ledgerSchedule=options.schedule??realHostScheduleV1;
  let request=requireHostCapacityV1<HostRequestV1>("Request",options.request);
- const environment=options.environment??process.env,policy=options.policy,language=resolveHostCapacityLanguageV1(environment),write=options.write??(line=>process.stderr.write(line+"\n")),now=options.now??realHostScheduleV1.now,pid=options.pid??process.pid;
+ const environment=options.environment??process.env,policy=options.policy,language=resolveHostCapacityLanguageV1(environment),said=options.write??(line=>process.stderr.write(line+"\n")),write=options.step===undefined?said:(line:string)=>said(`${line} ${steps.texts[options.step!][language]}`),now=options.now??realHostScheduleV1.now,pid=options.pid??process.pid;
  if(options.upgrade!==undefined)requireHostCapacityV1<HostRequestV1>("Request",options.upgrade);
  if(request.quiet===true&&(options.upgrade===undefined||options.upgrade.id!==request.id||options.upgrade.quiet===true))throw hostCapacityErrorV1("quietUpgradeRequired",{},environment);
  if(!policy.enabled||environment[protocol.switchEnvironment]==="off"){

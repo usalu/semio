@@ -7,6 +7,8 @@ import polygonClipping from "polygon-clipping";
 
 import fixture from "../🧫️fixtures/🔣️.json" with { type: "json" };
 
+import stockHit from "../🧫️fixtures/🔣️stock-hit.json" with { type: "json" };
+
 type Point = [number, number];
 type Placement = { partId: string; copy: number; pose: { x: number; y: number; angle: number } };
 
@@ -19,10 +21,11 @@ const local = (partId: string): Point[] => {
   return [outline.start as Point, ...outline.segments.map((segment) => segment.Line.to as Point)];
 };
 
-const posed = (partId: string, pose: Placement["pose"]): Point[] => {
+const transform = (ring: Point[], pose: Placement["pose"]): Point[] => {
   const turn = (pose.angle * Math.PI) / 180;
-  return local(partId).map(([x, y]) => [x * Math.cos(turn) - y * Math.sin(turn) + pose.x, x * Math.sin(turn) + y * Math.cos(turn) + pose.y]);
+  return ring.map(([x, y]) => [x * Math.cos(turn) - y * Math.sin(turn) + pose.x, x * Math.sin(turn) + y * Math.cos(turn) + pose.y]);
 };
+const posed = (partId: string, pose: Placement["pose"]): Point[] => transform(local(partId), pose);
 
 const size = (ring: Point[]) => Math.abs(polygonArea(ring));
 const measure = (shape: ReturnType<typeof polygonClipping.union>) => shape.reduce((total, polygon) => total + polygon.reduce((sum, ring, index) => sum + (index === 0 ? 1 : -1) * size(ring.slice(0, -1) as Point[]), 0), 0);
@@ -43,6 +46,17 @@ describe("nest2d scene oracle", () => {
     expect(found).toEqual(fixture.overlapping);
   });
 
+  it("keeps the candidate cutout inside an overlapping part's preview", () => {
+    const placement = placements.find((row) => key(row) === fixture.preview.key)!;
+    const part = posed(placement.partId, placement.pose);
+    const path = fixture.preview.hole;
+    const hole = transform([path.start as Point, ...path.segments.map((segment) => segment.Line.to as Point)], placement.pose);
+    expect(hole[0]).toEqual(fixture.preview.holeStart);
+    expect(hole.every((point) => polygonContains(part, point))).toBe(true);
+    expect(measure(polygonClipping.difference([part], [hole]))).toBeCloseTo(size(part) - size(hole), 9);
+    expect(rings.some(({ id, ring }) => id !== fixture.preview.key && shared(part, ring) > 0)).toBe(true);
+  });
+
   it("picks the smallest copy under each point", () => {
     for (const probe of fixture.hits) {
       const found = rings.filter((shape) => polygonContains(shape.ring, probe.point as Point)).sort((a, b) => size(a.ring) - size(b.ring))[0];
@@ -58,8 +72,9 @@ describe("nest2d scene oracle", () => {
 
   it("turns a copy about the centre of its bounds", () => {
     const rotate = fixture.operations.find((operation) => operation.command === "rotate")!;
-    const before = placements.find((placement) => key(placement) === rotate.keys[0])!;
-    const [x, y, angle] = (rotate.poses as unknown as Record<string, number[]>)[rotate.keys[0]!]!;
+    const copy = rotate.keys[0]!.slice("copy:".length);
+    const before = placements.find((placement) => key(placement) === copy)!;
+    const [x, y, angle] = (rotate.poses as unknown as Record<string, number[]>)[copy]!;
     const after = posed(before.partId, { x: x!, y: y!, angle: angle! });
     const first = box(posed(before.partId, before.pose));
     const second = box(after);
@@ -76,4 +91,61 @@ describe("nest2d scene oracle", () => {
     expect(shared(ring, [[0, 0], [sheet.width, 0], [sheet.width, sheet.height], [0, sheet.height]])).toBeCloseTo(size(ring), 9);
     for (const shape of rings) expect(shared(ring, shape.ring)).toBeCloseTo(0, 9);
   });
+});
+
+it("projects a new stock copy without moving the committed sheets and holds the drop mapping", () => {
+  const { stock, committed, preview, nextPreview, sheets, gap, canvasExtent, candidateWorld, dropWorld, dropLocal, peerWidth } = fixture.projection;
+  const expected = [...committed, ...preview];
+  let x = 0;
+  const projected = expected.map(({ stockId, stockCopy }) => {
+    const { width, height } = stock.find(({ id }) => id === stockId)!;
+    const ring: Point[] = [[x, 0], [x + width, 0], [x + width, height], [x, height]];
+    const row = { stockId, copy: stockCopy, x, width, height };
+    x += width + gap;
+    return { row, ring };
+  });
+  expect(projected.map(({ row }) => row)).toEqual(sheets);
+  expect(projected.some(({ ring }) => polygonContains(ring, candidateWorld as Point))).toBe(true);
+  expect(nextPreview[0]!.stockCopy).not.toBe(projected.at(-1)!.row.copy);
+  const [left, bottom, right, top] = box(projected.flatMap(({ ring }) => ring));
+  const center: Point = [(left + right) / 2, (bottom + top) / 2];
+  const scale = canvasExtent / Math.max(right - left, top - bottom);
+  const canvas: Point = [(dropWorld[0]! - center[0]) * scale, (center[1] - dropWorld[1]!) * scale];
+  const world: Point = [canvas[0] / scale + center[0], center[1] - canvas[1] / scale];
+  const target = [...projected].reverse().find(({ ring, row }) => {
+    const current: Point[] = row.stockId === "b"
+      ? [[row.x, 0], [row.x + peerWidth, 0], [row.x + peerWidth, row.height], [row.x, row.height]]
+      : ring;
+    return polygonContains(current, world);
+  })!;
+  const afterRemoval = projected.find(({ ring, row }) => row.stockId !== "b" && polygonContains(ring, world));
+  expect(afterRemoval?.row).toEqual(target.row);
+  expect(target.row.copy).toBe(preview[0]!.stockCopy);
+  expect(world[0] - target.row.x).toBeCloseTo(dropLocal[0]!, 9);
+  expect(world[1]).toBeCloseTo(dropLocal[1]!, 9);
+});
+
+
+it("preserves outline and cutout geometry when displaying another copy of a stock kind", () => {
+  const shift = stockHit.copyOffset as Point;
+  for (const ring of [stockHit.outline, stockHit.hole] as Point[][]) {
+    const moved = ring.map(([x, y]): Point => [x + shift[0], y + shift[1]]);
+    expect(polygonArea(moved)).toEqual(polygonArea(ring));
+    for (const test of stockHit.cases) {
+      const [x, y] = test.point as Point;
+      expect(polygonContains(moved, [x + shift[0], y + shift[1]])).toBe(polygonContains(ring, [x, y]));
+    }
+  }
+});
+
+
+it("picks posed material while rejecting the transformed cutout", () => {
+  const { x, y, angle, mirrored } = stockHit.copyPose;
+  const place = (ring: Point[]): Point[] => transform(ring.map(([px, py]) => [mirrored ? -px : px, py]), { x, y, angle });
+  const outline = place(stockHit.outline as Point[]);
+  const hole = place(stockHit.hole as Point[]);
+  for (const test of stockHit.cases) {
+    const [point] = place([test.point as Point]);
+    expect(polygonContains(outline, point!) && !polygonContains(hole, point!)).toBe(test.hit);
+  }
 });

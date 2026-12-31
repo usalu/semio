@@ -40,12 +40,12 @@ export function atomicEditBackbone(edit: AtomicEdit): Uint8Array[] {
  * transaction, so a stopped page leaves either every row or none. The first row carries the retention charge and the parts. */
 export function admitAtomicEdit(state: ArtifactState, editId: string, sealed: readonly ExactWireMutationEnvelope[], parts: readonly Uint8Array[], bytes: number, messages: number): AtomicEdit {
   const rows = sealed.map(opaqueEnvelopeFromWire);
-  rows.forEach((row, index) => state.exactLocalEnvelopes.set(row, { envelope: sealed[index]!, bytes: index === 0 ? bytes : 0, messages: index === 0 ? messages : 0 }));
-  noteAuthoredEnvelopeIds(state.ingestedMutationIds, sealed.map((row) => row.mutation_id));
-  state.pendingMutations.push(...rows);
   durableWriters.get(state)?.append(
     sealed.map((exact, index) => ({ id: exact.mutation_id, dependencies: exact.dependencies, payload: { exact, group: { id: editId, size: sealed.length, ...(index === 0 ? { parts } : {}) } } })),
   );
+  rows.forEach((row, index) => state.exactLocalEnvelopes.set(row, { envelope: sealed[index]!, bytes: index === 0 ? bytes : 0, messages: index === 0 ? messages : 0 }));
+  noteAuthoredEnvelopeIds(state.ingestedMutationIds, sealed.map((row) => row.mutation_id));
+  state.pendingMutations.push(...rows);
   return { editId, rows, parts };
 }
 

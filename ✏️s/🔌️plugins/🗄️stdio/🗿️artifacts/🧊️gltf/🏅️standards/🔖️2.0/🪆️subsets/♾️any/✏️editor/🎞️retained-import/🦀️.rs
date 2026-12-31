@@ -225,3 +225,7 @@ mod image_payloads;
 #[cfg(test)]
 #[path = "image-edit-input.rs"]
 mod image_edit_input;
+
+#[cfg(test)]
+#[path = "archive-opaque-tests.rs"]
+mod archive_opaque_tests;

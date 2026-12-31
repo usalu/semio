@@ -14,10 +14,12 @@ export function ShellSampleOfferV1({ port, session, locale, controllerId, histor
   const touched = useSyncExternalStore(historyStore.subscribe, () => programHistoryProjectionV1(historyStore.get(), programHistoryKeyV1(session), EMPTY_SHELL_HISTORY_PROJECTION_V1).canUndo, () => false);
   const hand = async (sample: SampleV1, files: File[]): Promise<void> => {
     const withdraw = offerSelectedFilesV1(files);
-    const outcome = await onAction({ controllerId, action: sample.action });
-    if (outcome.kind === "refused") {
+    try {
+      const outcome = await onAction({ controllerId, action: sample.action });
+      if (outcome.kind === "refused") throw new Error(`sample-import-refused: ${outcome.reason}`);
+    } catch (error) {
       withdraw();
-      throw new Error(`sample-import-refused: ${outcome.reason}`);
+      throw error;
     }
   };
   const [withdrawn, setWithdrawn] = useState(false);

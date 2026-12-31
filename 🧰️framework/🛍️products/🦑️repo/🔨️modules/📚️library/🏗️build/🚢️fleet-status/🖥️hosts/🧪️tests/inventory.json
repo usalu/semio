@@ -1,0 +1,36 @@
+[
+  {
+    "platform": "darwin",
+    "commands": {
+      "/usr/bin/sw_vers": "ProductName:\t\tmacOS\nProductVersion:\t\t15.7.2\nBuildVersion:\t\t24G325\n",
+      "/usr/bin/who": "operator console Dec 20 08:04\noperator ttys000 Dec 20 08:06\n",
+      "/usr/sbin/system_profiler": "{\"SPApplicationsDataType\":[{\"_name\":\"Xcode\",\"version\":\"16.4\"},{\"_name\":\"Finder\"}]}"
+    },
+    "expected": {"version":1,"origin":"g1-m07","atMs":1000,"os":"macOS 15.7.2","programs":["Finder","Xcode 16.4"],"accounts":["operator"]}
+  },
+  {
+    "platform": "linux",
+    "commands": {
+      "/usr/bin/who": "",
+      "/usr/bin/dpkg-query": "ii \tgit\t1:2.43.0-1ubuntu7\nrc \told\t0.4\nii \tunicode\t1.2\n",
+      "/usr/bin/rpm": "git\t1:2.43.0-1ubuntu7\nlibxml2\t2.9.14-1\n"
+    },
+    "files": {"/etc/os-release":"ID=ubuntu\nPRETTY_NAME=\"Ubuntu 24.04.1 LTS\"\n"},
+    "tools": [{"name":"Codex CLI","version":"1.0.0"}],
+    "expected": {"version":1,"origin":"g1-m07","atMs":1000,"os":"Ubuntu 24.04.1 LTS","programs":["Codex CLI 1.0.0","git 1:2.43.0-1ubuntu7","libxml2 2.9.14-1","unicode 1.2"],"accounts":[]}
+  },
+  {
+    "platform": "win32",
+    "commands": {
+      "os": "Microsoft Windows 11 Pro 10.0.26100",
+      "programs": "[{\"name\":\"Git\",\"version\":\"2.52\"},{\"name\":\"Visual Studio\",\"version\":\"\"},{\"name\":\"Git\",\"version\":\"2.52\"}]",
+      "accounts": " USERNAME              SESSIONNAME        ID  STATE   IDLE TIME  LOGON TIME\r\n>operator              console             1  Active      none   12/20/2026 9:01 AM\r\n others                rdp-tcp#0           2  Active         1   12/20/2026 9:02 AM\r\n"
+    },
+    "expected": {"version":1,"origin":"g1-m07","atMs":1000,"os":"Microsoft Windows 11 Pro 10.0.26100","programs":["Git 2.52","Visual Studio"],"accounts":["operator","others"]}
+  },
+  {
+    "platform": "darwin",
+    "commands": {"/usr/sbin/system_profiler":"{\"SPApplicationsDataType\":[]}"},
+    "expected": {"version":1,"origin":"g1-m07","atMs":1000,"os":null,"programs":[],"accounts":null}
+  }
+]

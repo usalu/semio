@@ -1,0 +1,21 @@
+{
+  "extends": "../../../../../../../🧰️framework/🛍️products/💻️os/tsconfig.json",
+  "compilerOptions": {
+    "types": [
+      "bun",
+      "node",
+      "react",
+      "react-dom",
+      "vite/client"
+    ]
+  },
+  "files": [
+    "../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🎨️mesh-render/🌲️surface-raycast/🟦️.ts",
+    "../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🧱️instance-layers/🧩️instance-batch-layer/🟦️.tsx",
+    "../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🧪️tests/🌲️raycast/🟦️.test.ts",
+    "../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🧪️tests/🪟️surface-look/🟦️.tsx"
+  ],
+  "include": [
+    "../../../../../../../🧰️framework/📦️packages/🟦️typescript/🌿️ambient/**/*.d.ts"
+  ]
+}

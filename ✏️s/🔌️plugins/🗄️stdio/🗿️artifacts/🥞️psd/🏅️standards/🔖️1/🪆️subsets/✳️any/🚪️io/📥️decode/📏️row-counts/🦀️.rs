@@ -1,20 +1,21 @@
 //! 📏️ Single-pass PSD/PSB row-count extent inspection.
 use super::{PsdError, PsdVersion, Reader};
 
+#[derive(Default, semio_framework_value::RetireOwned)]
 pub(super) struct RowExtent { sum: u64, invalid_row: bool }
 
 impl RowExtent {
     pub(super) fn read(version: PsdVersion, table: &[u8], rows: usize, row_bytes: usize) -> Result<Self, PsdError> {
         let mut reader = Reader::new(table, "the row lengths");
-        let mut sum = 0_u64;
-        let mut invalid_row = false;
+        let mut extent = Self::default();
         for _ in 0..rows {
             let count = if version == PsdVersion::Psb { u64::from(reader.u32()?) } else { u64::from(reader.u16()?) };
-            invalid_row |= count.saturating_mul(64) < row_bytes as u64;
-            sum = sum.saturating_add(count);
+            extent.push(count, row_bytes);
         }
-        Ok(Self { sum, invalid_row })
+        Ok(extent)
     }
+
+    pub(super) fn push(&mut self, count: u64, row_bytes: usize) { self.invalid_row |= count.saturating_mul(64) < row_bytes as u64; self.sum = self.sum.saturating_add(count); }
 
     pub(super) fn validate(&self, available: usize, composite: bool) -> Result<usize, PsdError> {
         let length = usize::try_from(self.sum).ok().filter(|length| *length <= available);

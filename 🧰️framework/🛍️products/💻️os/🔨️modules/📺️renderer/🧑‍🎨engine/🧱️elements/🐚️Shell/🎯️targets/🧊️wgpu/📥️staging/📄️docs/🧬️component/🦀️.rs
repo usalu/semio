@@ -42,6 +42,7 @@ pub struct DocumentState {
     pub panel_documents: HashMap<String, UiDocumentLease>,
     pub spawned_ui: Option<UiDocumentLease>,
     pub spawned_session: Option<ActiveSession>,
+    pub tool_generations: HashMap<(String, String, u32), u64>,
     pub app_document_identities: semio_renderer_wgpu_media_slots::DocumentIdentityRegistry,
     pub closing_documents: ShellDocumentRetirementRegistry,
     /// 🎬️ Each live window instance's projected Actions pane document — see
@@ -74,15 +75,21 @@ impl DocumentState {
 
     /// 🔄️ Replaces the primary session and revokes a displaced owner.
     pub fn replace_session(&mut self, next: Option<ActiveSession>) -> Option<ActiveSession> {
-        #[cfg(not(target_arch = "wasm32"))]
-        if let Some(old) = self.session.as_ref().filter(|old| next.as_ref().is_none_or(|new| old.plugin_id != new.plugin_id || old.instance_id != new.instance_id || old.app.id != new.app.id)) { self.native_window_registry.revoke_instance(old.instance_id); }
+        if let Some(old) = self.session.as_ref().filter(|old| next.as_ref().is_none_or(|new| old.plugin_id != new.plugin_id || old.instance_id != new.instance_id || old.app.id != new.app.id)) {
+            self.tool_generations.remove(&Self::tool_owner_key(old));
+            #[cfg(not(target_arch = "wasm32"))]
+            self.native_window_registry.revoke_instance(old.instance_id);
+        }
         core::mem::replace(&mut self.session, next)
     }
 
     /// 🔄️ Replaces the spawned session and revokes a displaced owner.
     pub fn replace_spawned_session(&mut self, next: Option<ActiveSession>) -> Option<ActiveSession> {
-        #[cfg(not(target_arch = "wasm32"))]
-        if let Some(old) = self.spawned_session.as_ref().filter(|old| next.as_ref().is_none_or(|new| old.plugin_id != new.plugin_id || old.instance_id != new.instance_id || old.app.id != new.app.id)) { self.native_window_registry.revoke_instance(old.instance_id); }
+        if let Some(old) = self.spawned_session.as_ref().filter(|old| next.as_ref().is_none_or(|new| old.plugin_id != new.plugin_id || old.instance_id != new.instance_id || old.app.id != new.app.id)) {
+            self.tool_generations.remove(&Self::tool_owner_key(old));
+            #[cfg(not(target_arch = "wasm32"))]
+            self.native_window_registry.revoke_instance(old.instance_id);
+        }
         core::mem::replace(&mut self.spawned_session, next)
     }
 

@@ -47,3 +47,22 @@ test("verified publication covers every file with the observed digest",async()=>
   for(const [name,bytes] of Object.entries(vectors.files))expect(readFileSync(join(target,name),"utf8")).toBe(bytes);
  }finally{rmSync(root,{recursive:true,force:true});}
 });
+
+
+test("cancellation while the final commit guard awaits preserves the published generation",async()=>{
+ const output=process.env.SEMIO_TEST_ARTIFACT_DIR;if(!output)throw Error("Explicit test artifact directory required");
+ const root=mkdtempSync(join(output,"ca-")),db=new Database(":memory:");
+ try{
+  for(const [index,row] of vectors.cancellations.entries()){
+   const source=join(root,`source-${index}`),target=join(root,`target-${index}`),files=new Map([["binary",source]]);
+   if(row.prior!==null){writeFileSync(source,row.prior);await stageArtifacts(target,"owner",files,{leaseDirectory:root});}
+   const marker=row.prior===null?undefined:readFileSync(join(target,".semio-artifact.json"));
+   writeFileSync(source,row.next);const controller=new AbortController(),reason=Error("cancelled at commit guard");let checks=0;
+   await expect(stageArtifacts(target,"owner",files,{leaseDirectory:root,signal:controller.signal,beforeCommit:async()=>{checks++;controller.abort(reason);await Promise.resolve();}})).rejects.toThrow("cancelled at commit guard");
+   expect(checks).toBe(1);
+   const expected=db.query("select ?1 as bytes").get(row.prior) as {bytes:string|null};
+   if(expected.bytes===null)expect(()=>readFileSync(join(target,"binary"))).toThrow();
+   else{expect(readFileSync(join(target,"binary"),"utf8")).toBe(expected.bytes);expect(readFileSync(join(target,".semio-artifact.json"))).toEqual(marker);}
+  }
+ }finally{db.close();rmSync(root,{recursive:true,force:true});}
+});

@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "separation": 720,
+  "secondImagePadding": 16,
+  "qualityPixelsPerUnit": 4,
+  "enlargement": 1.25,
+  "minimumCssPixelsPerUnit": 1.65,
+  "canvasInset": 24
+}

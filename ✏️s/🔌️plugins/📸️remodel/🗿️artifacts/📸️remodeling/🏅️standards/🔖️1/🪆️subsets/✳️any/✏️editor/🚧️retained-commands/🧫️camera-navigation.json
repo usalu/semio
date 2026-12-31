@@ -1,0 +1,150 @@
+{
+  "stream": "s",
+  "frames": [
+    {
+      "index": 2,
+      "asset": "two"
+    },
+    {
+      "index": 3,
+      "asset": "new"
+    },
+    {
+      "index": 4,
+      "asset": "four"
+    }
+  ],
+  "poses": [
+    {
+      "id": "stale-first",
+      "frame": 0,
+      "asset": "gone"
+    },
+    {
+      "id": "a",
+      "frame": 2,
+      "asset": "two"
+    },
+    {
+      "id": "stale-middle",
+      "frame": 3,
+      "asset": "old"
+    },
+    {
+      "id": "b",
+      "frame": 4,
+      "asset": "four"
+    },
+    {
+      "id": "headless",
+      "frame": null,
+      "asset": null
+    }
+  ],
+  "cases": [
+    {
+      "selected": "",
+      "forward": true,
+      "expected": "stale-first",
+      "priorStream": null,
+      "priorFrame": 2,
+      "expectedStream": null,
+      "expectedFrame": 2
+    },
+    {
+      "selected": "",
+      "forward": false,
+      "expected": "headless",
+      "priorStream": null,
+      "priorFrame": 2,
+      "expectedStream": null,
+      "expectedFrame": 2
+    },
+    {
+      "selected": "a",
+      "forward": true,
+      "expected": "stale-middle",
+      "priorStream": "s",
+      "priorFrame": 2,
+      "expectedStream": "s",
+      "expectedFrame": 2
+    },
+    {
+      "selected": "stale-middle",
+      "forward": true,
+      "expected": "b",
+      "priorStream": "s",
+      "priorFrame": 2,
+      "expectedStream": "s",
+      "expectedFrame": 4
+    },
+    {
+      "selected": "b",
+      "forward": true,
+      "expected": "headless",
+      "priorStream": "s",
+      "priorFrame": 2,
+      "expectedStream": "s",
+      "expectedFrame": 2
+    },
+    {
+      "selected": "headless",
+      "forward": true,
+      "expected": "stale-first",
+      "priorStream": "s",
+      "priorFrame": 2,
+      "expectedStream": "s",
+      "expectedFrame": 2
+    },
+    {
+      "selected": "headless",
+      "forward": false,
+      "expected": "b",
+      "priorStream": "s",
+      "priorFrame": 2,
+      "expectedStream": "s",
+      "expectedFrame": 4
+    },
+    {
+      "selected": "missing",
+      "forward": true,
+      "expected": "stale-first",
+      "priorStream": null,
+      "priorFrame": 2,
+      "expectedStream": null,
+      "expectedFrame": 2
+    },
+    {
+      "selected": "missing",
+      "forward": true,
+      "expected": "stale-first",
+      "priorStream": "s",
+      "priorFrame": 2,
+      "expectedStream": "s",
+      "expectedFrame": 2
+    },
+    {
+      "selected": "missing",
+      "forward": false,
+      "expected": "headless",
+      "priorStream": "s",
+      "priorFrame": 2,
+      "expectedStream": "s",
+      "expectedFrame": 2
+    }
+  ],
+  "resolutions": [
+    {
+      "selected": null,
+      "priorStream": "s",
+      "priorFrame": 2,
+      "expected": "a"
+    },
+    {
+      "selected": "missing",
+      "priorStream": "s",
+      "priorFrame": 2,
+      "expected": null
+    }
+  ]
+}

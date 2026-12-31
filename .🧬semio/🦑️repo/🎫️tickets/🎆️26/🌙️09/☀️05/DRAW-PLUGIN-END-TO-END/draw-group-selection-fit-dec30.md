@@ -1,0 +1,9 @@
+# Draw Zoom to Selection and recovery backup verification
+
+Zoom to Selection now uses the current prepared Draw scene's visible selection extent. A selected group can contribute the paint of its descendants even when it has no rendered record of its own. The frame respects masks and includes visible locked artwork. The coordinate query keeps the existing editable-handle bounds separate from the fit extent and computes both in one pass. The canvas keyboard route and context menu use the same extent. Canvas producers that do not supply scene selection bounds still fit from their selected layer records.
+
+- Four new navigation cases reproduced the old failure in `20261230T191130337Z-67951-23c4p7`. All 33 navigation and geometry tests passed after the host change in `20261230T191221127Z-17843-0lj9so`, including group selection, masked extent, empty current selection, and malformed metadata. The tests compare the frame to Three.js and validate the metadata shape with Ajv.
+- All 103 mounted keyboard tests passed in `20261230T191256023Z-52120-ts3ubs`. Rust code and fixtures parsed in `20261230T191540018Z-6664-9ibhbe`. The real native scene query run `20261230T191540023Z-6661-86fad9` remains queued for the locked and masked cases.
+- The [recovery backup fix](draw-recovery-incomplete-backup-fix-dec30.md) makes the panel warn in English or German when a saved backup omits images, while preserving the partial archive. All 28 mounted recovery tests passed. The release source policy now checks both the recovery path and the selection context menu.
+
+Both producers, staging, browser acceptance, and promotion were confirmed live in `20261230T191551498Z-16159-sd2pz6`. The Pages checkout still contains the preview. Neither the updated native query nor the positive production browser journey has returned a result.

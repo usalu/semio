@@ -8,6 +8,8 @@ import {storeGateV1} from "../../../../../../../../🔨️modules/📁️filesys
 import {HOSTS_POLICY_V1,hostsReportV1,hostsTextLinesV1,hostsTextV1,validateHostRecordV1,validateHostsReportV1,type HostRecordV1,type HostsAttestV1,type HostsFactsV1,type HostsLanguageV1,type HostsMirrorV1,type HostsReportV1,type HostsSchedulerMachineV1,type HostsSchedulerWorkerV1,type HostsSourceV1,type HostStateV1} from "../🟦️.ts";
 import {AWAKE_POLICY_V1,awakeRecordErrorsV1,type AwakeRecordV1} from "../../../🌐️remote-execution/🛰️sidecar/☕️awake/🟦️.ts";
 import {READY_PROMOTED_POLICY_V1} from "../../../🌐️remote-execution/🛰️sidecar/🚦️ready/🍽️serving/📅️promoted/🟦️.ts";
+import {PROMOTION_FAILURE_POLICY_V1} from "../../../🌐️remote-execution/🛰️sidecar/🚦️ready/🍽️serving/🟦️.ts";
+import waiters from "../../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/⏳️published-waiters/🔣️.json" with {type:"json"};
 import {HOST_RECORD_FILE_V1} from "../📟️probe/🟦️.ts";
 
 /** 🖥️ `repo fleet status --section=hosts`: one row per worker with cores, load, CPU, memory, swap, disk, power, thermal state, remote execution use and freshness, the decision free or busy and the totals of the fleet; with `--json` the closed report. Reads the host records of the fleet store, the warden memory mirrors (fallback for a worker without host record), the scheduler (running, slots, headroom) and the wall outlets; changes nothing.
@@ -63,9 +65,16 @@ export async function systemReadersV1(root:string,environment:NodeJS.ProcessEnv,
  };
 }
 
+/** 🧷️ A record that only explains a finding, within the size its writer keeps: `undefined` when absent, a text no schema accepts when it is too large, not JSON or unreadable; it never fails the view. */
+async function reasonRecordV1(readers:HostsReadersV1,path:string,maximumBytes:number):Promise<unknown>{
+ const text=await readers.read(path).catch(()=>"");
+ if(text===undefined)return undefined;
+ return Buffer.byteLength(text)>maximumBytes?"":record(text)??"";
+}
+
 /** 🧺️ Collects the facts of the view: every origin directory of the store (host record and memory mirror), the scheduler rows and the fresh wall outlets; a failing source is reported in `sources` and leaves its facts absent. */
 export async function collectHostsFactsV1(readers:HostsReadersV1,now:number):Promise<HostsFactsV1>{
- const sources:HostsSourceV1[]=[],records:Record<string,HostRecordV1|null>={},mirrors:Record<string,HostsMirrorV1|null>={},attests:Record<string,HostsAttestV1|null>={},awakes:Record<string,AwakeRecordV1|null>={},promoted:Record<string,unknown>={};
+ const sources:HostsSourceV1[]=[],records:Record<string,HostRecordV1|null>={},mirrors:Record<string,HostsMirrorV1|null>={},attests:Record<string,HostsAttestV1|null>={},awakes:Record<string,AwakeRecordV1|null>={},promoted:Record<string,unknown>={},refusals:Record<string,unknown>={},waiting:Record<string,unknown>={};
  let origins:string[]=[],outletWatts:number|null=null,store:string|undefined;
  try{store=await readers.store();if(store===undefined)throw Error(both("error.store"));sources.push({id:"store",ok:true});}
  catch(error){sources.push({id:"store",ok:false,error:error instanceof Error?error.message:String(error)});}
@@ -77,6 +86,8 @@ export async function collectHostsFactsV1(readers:HostsReadersV1,now:number):Pro
    const attest=record(await readers.read(join(base,origin,policy.store.attest))) as Partial<HostsAttestV1>|undefined;
    attests[origin]=typeof attest?.wallMs==="number"&&typeof attest.sync==="boolean"?{wallMs:attest.wallMs,sync:attest.sync,...typeof attest.publishGround==="string"?{publishGround:attest.publishGround}:{}}:null;
    promoted[origin]=record(await readers.read(join(base,origin,READY_PROMOTED_POLICY_V1.name)));
+   refusals[origin]=await reasonRecordV1(readers,join(base,origin,PROMOTION_FAILURE_POLICY_V1.name),PROMOTION_FAILURE_POLICY_V1.maximumBytes);
+   waiting[origin]=await reasonRecordV1(readers,join(base,origin,waiters.file),waiters.maximumBytes);
    const awake=record(await readers.read(join(base,origin,AWAKE_POLICY_V1.file)));
    awakes[origin]=awake!==undefined&&awakeRecordErrorsV1(awake).length===0&&(awake as AwakeRecordV1).origin===origin?awake as AwakeRecordV1:null;
    records[origin]=own!==undefined&&validateHostRecordV1(own).length===0&&(own as HostRecordV1).origin===origin?own as HostRecordV1:null;
@@ -98,7 +109,7 @@ export async function collectHostsFactsV1(readers:HostsReadersV1,now:number):Pro
   if(scheduler!==undefined){machines=scheduler.machines;workers=scheduler.workers;origins=[...new Set([...origins,...Object.keys(machines),...Object.keys(workers)])];}
   sources.push({id:"scheduler",ok:scheduler!==undefined,...scheduler===undefined?{error:"no scheduler published"}:{}});
  }catch(error){sources.push({id:"scheduler",ok:false,error:error instanceof Error?error.message:String(error)});}
- return {atMs:now,origins,records,mirrors,machines,workers,outletWatts,sources,attests,awakes,promoted};
+ return {atMs:now,origins,records,mirrors,machines,workers,outletWatts,sources,attests,awakes,promoted,refusals,waiting};
 }
 
 /** ▶️ Runs the hosts view for `repo fleet status --section=hosts ...`: prints the table and totals in the chosen language, or with `--json` the report validated against its schema. Exit 0; 1 when no fleet store is available; 2 for a usage error. */

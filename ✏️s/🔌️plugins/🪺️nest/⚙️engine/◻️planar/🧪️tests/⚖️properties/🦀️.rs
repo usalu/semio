@@ -78,7 +78,7 @@ fn part(v: &Value) -> PlanarPart {
         material: v["material"].as_str().map(str::to_owned),
         thickness: v["thickness"].as_f64(),
         spacing: number(&v["spacing"], 0.0),
-        allowed_stock: list(&v["allowedStock"]).iter().map(|i| integer(i, 0) as u32).collect(),
+        allowed_stock: v["allowedStock"].as_array().map(|items| items.iter().map(|i| integer(i, 0) as u32).collect()),
         group: v["group"].as_u64().map(|g| g as u32),
         minimum_grade: v["minimumGrade"].as_u64().map(|g| g as u32),
     }

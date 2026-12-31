@@ -1,0 +1,41 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": [
+    "containerSize",
+    "partSize",
+    "warmPositions",
+    "maxSteps"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "containerSize": {
+      "$ref": "#/$defs/vector"
+    },
+    "partSize": {
+      "$ref": "#/$defs/vector"
+    },
+    "warmPositions": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 2,
+      "items": {
+        "$ref": "#/$defs/vector"
+      }
+    },
+    "maxSteps": {
+      "type": "integer",
+      "minimum": 1
+    }
+  },
+  "$defs": {
+    "vector": {
+      "type": "array",
+      "minItems": 3,
+      "maxItems": 3,
+      "items": {
+        "type": "number"
+      }
+    }
+  }
+}

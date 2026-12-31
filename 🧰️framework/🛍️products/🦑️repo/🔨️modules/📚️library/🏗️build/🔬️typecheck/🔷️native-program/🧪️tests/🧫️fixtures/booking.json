@@ -30,6 +30,14 @@
   },
   {
    "loaded": 762,
+   "megabytes": 918
+  },
+  {
+   "loaded": 1167,
+   "megabytes": 918
+  },
+  {
+   "loaded": 1168,
    "megabytes": 3192
   },
   {
@@ -96,5 +104,45 @@
     }
    ]
   }
- ]
+ ],
+ "classes": {
+  "old": "typecheck-loaded-ranged",
+  "cases": [
+   {
+    "set": 0,
+    "loaded": 269,
+    "class": "typecheck-loaded-ranged:library:269"
+   },
+   {
+    "set": 0,
+    "loaded": 270,
+    "class": "typecheck-loaded-ranged:library:348"
+   },
+   {
+    "set": 0,
+    "loaded": 1167,
+    "class": "typecheck-loaded-ranged:library:1167"
+   },
+   {
+    "set": 0,
+    "loaded": 1168,
+    "class": "typecheck-loaded-beyond"
+   },
+   {
+    "set": 0,
+    "loaded": null,
+    "class": "typecheck-loaded-beyond"
+   },
+   {
+    "set": 1,
+    "loaded": 273,
+    "class": "typecheck-loaded-ranged:server-next:273"
+   },
+   {
+    "set": 2,
+    "loaded": 645,
+    "class": "typecheck-loaded-ranged:root:645"
+   }
+  ]
+ }
 }

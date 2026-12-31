@@ -10,14 +10,14 @@ import {decodeReplayCommandBody,decodeReplayEnvelope,encodeReplayCommandBody,enc
 //#region 🔖️AppChannelCodec
 //#region 🔖️Codec
 /** 📤️ `tag u8 | fields` — the TS twin of `protocol_channel::encode_app_command` (agreed contract). */
-export function encodeAppCommand(cmd: AppCommandValue): Uint8Array {
+export function encodeAppCommand(cmd: AppCommandValue, checkIngress?: (kind: number, byteLength: number) => unknown): Uint8Array {
   if ("ReplayCoverage" in cmd) {
     const envelope=encodeReplayEnvelope(cmd.ReplayCoverage.seq,encodeReplayCommandBody(cmd.ReplayCoverage.action));
     const encoded=new Uint8Array(1+envelope.length);encoded[0]=APP_COMMAND_TAGS.ReplayCoverage;encoded.set(envelope,1);return encoded;
   }
   const out: number[] = [];
   const archive = "InspectDocumentArchive" in cmd ? [APP_COMMAND_TAGS.InspectDocumentArchive, cmd.InspectDocumentArchive] as const : "LoadDocumentArchive" in cmd ? [APP_COMMAND_TAGS.LoadDocumentArchive, cmd.LoadDocumentArchive] as const : "CopyDocumentArchive" in cmd ? [APP_COMMAND_TAGS.CopyDocumentArchive, cmd.CopyDocumentArchive] as const : "MergeDocumentArchive" in cmd ? [APP_COMMAND_TAGS.MergeDocumentArchive, cmd.MergeDocumentArchive] as const : null;
-  if (archive) { out.push(archive[0]); writeVarintU64(out, archive[1].seq); return encodeDocumentArchiveWithPrefix(archive[1].archive, Uint8Array.from(out)); }
+  if (archive) { out.push(archive[0]); writeVarintU64(out, archive[1].seq); return encodeDocumentArchiveWithPrefix(archive[1].archive, Uint8Array.from(out), (byteLength) => { checkIngress?.(archive[0], byteLength); }); }
   if ("ReadDocumentIdentity" in cmd) {
     out.push(APP_COMMAND_TAGS.ReadDocumentIdentity);
     writeVarintU64Exact(out, cmd.ReadDocumentIdentity.seq);

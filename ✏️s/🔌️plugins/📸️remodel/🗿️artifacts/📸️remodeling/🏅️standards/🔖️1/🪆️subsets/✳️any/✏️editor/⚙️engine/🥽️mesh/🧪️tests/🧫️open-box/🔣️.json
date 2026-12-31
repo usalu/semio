@@ -98,13 +98,14 @@
   "expected": {
     "filledTriangles": 2,
     "filledAreaShare": 0.1666667,
-    "neutralTexel": [
-      128,
-      128,
-      128
-    ]
+    "colourTolerance": 1
   },
   "observedGray": 200,
+  "exposure": {
+    "gray": 160,
+    "factors": [1.2, 0.8, 1.1, 0.9, 1.15, 0.85],
+    "colourTolerance": 3
+  },
   "cameraEyes": [
     [
       0.5,

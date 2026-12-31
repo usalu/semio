@@ -1,0 +1,3 @@
+case,file,projection,channels
+psd-rle-alpha,rgb8-rle-groups.psd,rgb8-rle-groups.json,4
+psb-rle-rgb,psb-rgb8-rle.psb,psb-rgb8-rle.json,3

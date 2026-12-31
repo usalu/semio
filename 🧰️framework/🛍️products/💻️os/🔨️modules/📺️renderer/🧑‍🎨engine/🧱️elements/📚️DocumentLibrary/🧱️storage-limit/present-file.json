@@ -1,0 +1,32 @@
+[
+  {
+    "name": "unsaved readable",
+    "live": "edit-0000000000000001#65535",
+    "required": true,
+    "expect": "live"
+  },
+  {
+    "name": "oversize unsaved",
+    "live": "edit-0000000000000001#65536",
+    "required": true,
+    "expect": "refuse"
+  },
+  {
+    "name": "oversize saved",
+    "live": "edit-0000000000000001#65536",
+    "required": false,
+    "expect": "refuse"
+  },
+  {
+    "name": "live unavailable unsaved",
+    "live": null,
+    "required": true,
+    "expect": "refuse"
+  },
+  {
+    "name": "saved viewer",
+    "live": null,
+    "required": false,
+    "expect": "stored"
+  }
+]

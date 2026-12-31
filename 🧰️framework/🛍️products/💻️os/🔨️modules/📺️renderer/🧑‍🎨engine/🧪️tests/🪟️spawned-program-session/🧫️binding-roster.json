@@ -1,0 +1,9 @@
+[
+  {"name": "same identity and new label", "prior": [["a", "remodel", "editor", 1, "before"]], "next": [["a", "remodel", "editor", 1, "after"]], "expired": [], "sameKey": true},
+  {"name": "replaced app at same instance", "prior": [["a", "remodel", "editor", 1, "model"]], "next": [["a", "remodel", "test", 1, "model"]], "expired": [0], "sameKey": false},
+  {"name": "distinct ownership fields containing separators", "prior": [["a:remodel", "dev", "editor", 1, "a|b"]], "next": [["a", "remodel:dev", "editor", 1, "a|b"]], "expired": [0], "sameKey": false},
+  {"name": "same program id in a new guest instance", "prior": [["📸️", "remodel", "editor", 1, "model"]], "next": [["📸️", "remodel", "editor", 2, "model"]], "expired": [0], "sameKey": false},
+  {"name": "different plugin with same app and instance", "prior": [["a", "remodel", "editor", 1, "model"]], "next": [["a", "other", "editor", 1, "model"]], "expired": [0], "sameKey": false},
+  {"name": "removed parent with nested sibling still live", "prior": [["a", "remodel", "editor", 1, "one"], ["a::copy", "remodel", "editor", 2, "two"]], "next": [["a::copy", "remodel", "editor", 2, "two"]], "expired": [0], "sameKey": false},
+  {"name": "roster order changes without retiring a binding", "prior": [["a", "remodel", "editor", 1, "one"], ["a::copy", "remodel", "editor", 2, "two"]], "next": [["a::copy", "remodel", "editor", 2, "two"], ["a", "remodel", "editor", 1, "one"]], "expired": [], "sameKey": false}
+]

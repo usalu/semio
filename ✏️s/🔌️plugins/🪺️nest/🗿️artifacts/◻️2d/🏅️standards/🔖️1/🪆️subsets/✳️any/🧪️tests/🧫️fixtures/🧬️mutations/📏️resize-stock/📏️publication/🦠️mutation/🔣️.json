@@ -1,0 +1,13 @@
+{
+  "ResizeStock": {
+    "id": "board",
+    "expected": {
+      "width": 100,
+      "height": 50
+    },
+    "rectangle": {
+      "width": 110,
+      "height": 50
+    }
+  }
+}

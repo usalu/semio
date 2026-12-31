@@ -1,0 +1,57 @@
+{
+  "cases": [
+    {
+      "name": "select Office from House",
+      "start": "house",
+      "target": "office",
+      "pick": [
+        "office"
+      ],
+      "before": 2,
+      "after": 3
+    },
+    {
+      "name": "reselect House through Office",
+      "start": "house",
+      "target": "house",
+      "pick": [
+        "office",
+        "house"
+      ],
+      "before": 3,
+      "after": 4
+    },
+    {
+      "name": "select empty from Office",
+      "start": "office",
+      "target": "empty",
+      "pick": [
+        "__none__"
+      ],
+      "before": 2,
+      "after": 3
+    },
+    {
+      "name": "reject stale actor commit",
+      "start": "office",
+      "target": "house",
+      "pick": [
+        "house"
+      ],
+      "before": 2,
+      "after": 2,
+      "error": "advance"
+    },
+    {
+      "name": "reject a mismatched applied example",
+      "start": "house",
+      "target": "office",
+      "pick": [
+        "office"
+      ],
+      "before": 2,
+      "after": 3,
+      "error": "selection"
+    }
+  ]
+}

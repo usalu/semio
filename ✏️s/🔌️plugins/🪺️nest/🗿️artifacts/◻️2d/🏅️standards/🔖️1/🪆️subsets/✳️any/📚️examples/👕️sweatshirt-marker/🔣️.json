@@ -12,5 +12,6 @@
     { "id": "fleece-strip", "label": "Cotton fleece 1500 mm", "outline": { "Rectangle": { "width": 6000, "height": 1500 } }, "holes": [], "zones": [], "quantity": 1, "cost": 54, "material": "cotton-fleece", "grainDegrees": 0, "remnant": false, "margin": { "left": 10, "right": 10, "top": 15, "bottom": 15 } }
   ],
   "rules": { "spacing": 2, "kerf": 0, "objective": "MinimiseExtent", "partInHole": false, "commonLine": false, "guillotine": false, "startCorner": "BottomLeft", "seed": 2 },
-  "placements": []
+  "placements": [],
+  "waitingReservations": []
 }

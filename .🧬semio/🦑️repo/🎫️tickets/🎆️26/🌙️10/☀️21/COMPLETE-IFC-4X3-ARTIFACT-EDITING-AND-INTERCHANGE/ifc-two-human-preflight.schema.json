@@ -1,0 +1,66 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "edition",
+    "ready",
+    "checks",
+    "reasons"
+  ],
+  "properties": {
+    "schema": {
+      "const": "semio.test.ifc-two-human-readiness/v1"
+    },
+    "edition": {
+      "enum": [
+        "2x3",
+        "4",
+        "4x3"
+      ]
+    },
+    "ready": {
+      "const": false
+    },
+    "checks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "status"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "status": {
+            "enum": [
+              "present-unverified",
+              "missing",
+              "mismatch",
+              "unavailable",
+              "pending",
+              "finished-unverified",
+              "unbound"
+            ]
+          }
+        }
+      }
+    },
+    "reasons": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 100
+      }
+    }
+  }
+}

@@ -1,6 +1,10 @@
 //! 🎛️ Vocabulary of the reconstruction engine: the engine parameters, the stage, status and observation enums and the reconstruction frame helpers. See [`super`].
 
-use super::*;
+use semio_s_artifact_remodel_remodeling_camera::editor::remodeling::engine::camera as remodeling_camera;
+use semio_s_artifact_remodel_remodeling_dense::editor::remodeling::engine::dense as remodeling_dense;
+use semio_s_artifact_remodel_remodeling_feature::editor::remodeling::engine::feature as remodeling_feature;
+use semio_s_artifact_remodel_remodeling_motion::editor::remodeling::engine::motion::MotionConfig;
+use semio_s_artifact_remodel_remodeling_reconstruction_ingest::editor::remodeling::engine::frame_ingest::IngestParams;
 
 // #region 🔖️Params
 /// 🎛️ Every knob the staged pipeline needs, bundled with sane defaults: ingestion policy, the assumed
@@ -49,7 +53,7 @@ impl Default for EngineParams {
     fn default() -> Self {
         Self {
             ingest: IngestParams::default(),
-            assumed_focal_ratio: 1.0,
+            assumed_focal_ratio: 0.8,
             distortion: remodeling_camera::Distortion::None,
             detector: remodeling_feature::BoundedDetector::ORB,
             upright_descriptors: false,
@@ -78,7 +82,7 @@ impl Default for EngineParams {
 
 /// 📷️ Default pinhole intrinsics assumed for uncalibrated input: `fx = fy = focal_ratio *
 /// max(width, height)` with the principal point at the image centre, in the engine's pixel-centre coordinates.
-pub(super) fn default_intrinsics(width: u32, height: u32, focal_ratio: f64, distortion: remodeling_camera::Distortion) -> remodeling_camera::Intrinsics {
+pub fn default_intrinsics(width: u32, height: u32, focal_ratio: f64, distortion: remodeling_camera::Distortion) -> remodeling_camera::Intrinsics {
     let f = focal_ratio * f64::from(width.max(height));
     remodeling_camera::Intrinsics { fx: f, fy: f, cx: f64::from(width) / 2.0, cy: f64::from(height) / 2.0, skew: 0.0, distortion }.in_pixel_centres()
 }
@@ -106,35 +110,64 @@ pub enum EngineStage {
 }
 
 /// 🧠️ Free memory every unit of work asks for first.
-pub(super) const MEMORY_HEADROOM_BYTES: usize = 8 << 20;
+pub const MEMORY_HEADROOM_BYTES: usize = 8 << 20;
 
 /// 🧠️ Working memory of one frame's feature pyramid per pixel.
-pub(super) const FEATURE_BYTES_PER_PIXEL: usize = 24;
+pub const FEATURE_BYTES_PER_PIXEL: usize = 24;
 
 /// 🧠️ Working memory of matching, pose estimation, bundle adjustment or motion tracking.
-pub(super) const SPARSE_STAGE_BYTES: usize = 32 << 20;
+pub const SPARSE_STAGE_BYTES: usize = 32 << 20;
 
 /// 🧠️ Bytes a kept depth map holds per pixel.
-pub(super) const DEPTH_MAP_BYTES_PER_PIXEL: usize = 8;
+pub const DEPTH_MAP_BYTES_PER_PIXEL: usize = 8;
 
 /// 🧠️ Working memory of the depth search of one view per pixel.
-pub(super) const DENSE_VIEW_BYTES_PER_PIXEL: usize = 96;
+pub const DENSE_VIEW_BYTES_PER_PIXEL: usize = 96;
 
 /// 🧠️ Working memory of fusion per point the cloud may keep.
-pub(super) const FUSED_POINT_BYTES: usize = 48;
+pub const FUSED_POINT_BYTES: usize = 48;
 
 /// 🧠️ Working memory of surface extraction or cleaning.
-pub(super) const SURFACE_STAGE_BYTES: usize = 64 << 20;
+pub const SURFACE_STAGE_BYTES: usize = 64 << 20;
 
 /// 🧠️ Working memory of texturing: the reduced views and the atlas.
-pub(super) const TEXTURING_STAGE_BYTES: usize = 96 << 20;
+pub const TEXTURING_STAGE_BYTES: usize = 96 << 20;
 
 /// 🧠️ Whether the allocator grants `bytes` in one piece right now. The piece is given back at once.
-pub(super) fn allocatable(bytes: usize) -> bool {
+pub fn allocatable(bytes: usize) -> bool {
     let mut probe: Vec<u8> = Vec::new();
     let granted = probe.try_reserve_exact(bytes).is_ok();
     std::hint::black_box(probe.as_ptr());
     granted
+}
+
+pub use remodeling_dense::DEPTH_TASK;
+
+/// 🧵️ Workers beside the engine that each turn an [`remodeling_dense::encode_depth_task`] task into its answer.
+pub trait DepthHelpers {
+    /// 🔢️ Tasks that may be outstanding at once; `0` computes everything in the engine.
+    fn capacity(&self) -> usize;
+    /// 📤️ Hands `task` over and answers its ticket; `None` leaves it to the engine.
+    fn submit(&mut self, task: &[u8]) -> Option<u64>;
+    /// 📥️ `None` while `ticket` runs, then its answer once; an empty answer is a failed task.
+    fn poll(&mut self, ticket: u64) -> Option<Vec<u8>>;
+}
+
+/// 🚫️ No helpers.
+pub struct NoDepthHelpers;
+
+impl DepthHelpers for NoDepthHelpers {
+    fn capacity(&self) -> usize {
+        0
+    }
+
+    fn submit(&mut self, _task: &[u8]) -> Option<u64> {
+        None
+    }
+
+    fn poll(&mut self, _ticket: u64) -> Option<Vec<u8>> {
+        Some(Vec::new())
+    }
 }
 
 /// 📡️ What [`ReconstructionEngine::advance`] returns: still working (with the current stage and a coarse
@@ -190,7 +223,7 @@ pub enum EngineObservation {
 
 /// 🔢️ Ordinal of a non-terminal stage in the fixed pipeline, for [`ReconstructionEngine::progress`]. The optional
 /// motion stage shares bundle adjustment's ordinal, so the coarse progress of a run without it is unaffected.
-pub(super) fn stage_ordinal(stage: EngineStage) -> usize {
+pub fn stage_ordinal(stage: EngineStage) -> usize {
     match stage {
         EngineStage::Idle => 0,
         EngineStage::ExtractingFeatures => 1,
@@ -209,7 +242,7 @@ pub(super) fn stage_ordinal(stage: EngineStage) -> usize {
 /// 🗺️ Maps `crate::editor::remodeling::engine::mesh::mesh_pipeline_step`'s internal stage name to the engine-level stage it falls
 /// under, so driving the mesh pipeline (Amendment: engine delegates meshing directly to
 /// `crate::editor::remodeling::engine::mesh::mesh_pipeline_step`) still reports through the coarser [`EngineStage`] vocabulary.
-pub(super) fn mesh_stage_to_engine_stage(name: &str) -> EngineStage {
+pub fn mesh_stage_to_engine_stage(name: &str) -> EngineStage {
     match name {
         "marching_cubes" => EngineStage::ExtractingSurface,
         "unwrap" | "texture_bake" | "interchange" => EngineStage::Texturing,
@@ -220,7 +253,7 @@ pub(super) fn mesh_stage_to_engine_stage(name: &str) -> EngineStage {
 /// 🏘️ Up to `k` other camera slot indices nearest to `ci` (by registration-order distance, which tracks
 /// frame order for an [`crate::editor::remodeling::engine::sfm::IncrementalSfm`] reconstruction), sorted ascending for determinism —
 /// the source-view selection for [`remodeling_dense::patchmatch_mvs`]/TSDF fusion.
-pub(super) fn neighbor_camera_indices(ci: usize, n: usize, k: usize) -> Vec<usize> {
+pub fn neighbor_camera_indices(ci: usize, n: usize, k: usize) -> Vec<usize> {
     let mut idxs = Vec::with_capacity(k.min(n.saturating_sub(1)));
     let mut distance = 1;
     while idxs.len() < k && (ci >= distance || ci.saturating_add(distance) < n) {
@@ -237,7 +270,7 @@ pub(super) fn neighbor_camera_indices(ci: usize, n: usize, k: usize) -> Vec<usiz
 }
 
 /// 👁️ Most views that get a depth map in one run.
-pub(super) const DENSE_VIEWS_MAX: usize = 150;
+pub const DENSE_VIEWS_MAX: usize = 150;
 
 /// 👁️ Dense views every sparse point should be seen by.
 const DENSE_VIEWS_PER_POINT: u8 = 3;
@@ -251,7 +284,7 @@ const DUPLICATE_VIEW_COSINE: f64 = 0.996;
 /// 👁️ The registered views that get a depth map, in order: every one but near-duplicates, and above `max` those that let the
 /// most points be seen by [`DENSE_VIEWS_PER_POINT`] views, the rest of the room spread evenly. `seen` holds the points each
 /// view observes, `centres` and `axes` where each view stands and looks, `depth` the typical scene depth.
-pub(super) fn dense_view_indices(centres: &[[f64; 3]], axes: &[[f64; 3]], seen: &[Vec<usize>], points: usize, depth: f64, max: usize) -> Vec<usize> {
+pub fn dense_view_indices(centres: &[[f64; 3]], axes: &[[f64; 3]], seen: &[Vec<usize>], points: usize, depth: f64, max: usize) -> Vec<usize> {
     let mut distinct: Vec<usize> = Vec::with_capacity(centres.len());
     for view in 0..centres.len() {
         let duplicate = distinct.iter().any(|&other| {
@@ -282,13 +315,18 @@ pub(super) fn dense_view_indices(centres: &[[f64; 3]], axes: &[[f64; 3]], seen: 
     distinct
 }
 
-/// 🪟️ The `k` registered views nearest to `ci` in order whose centre lies at least `min_baseline` away: a view from the same
-/// place gives no depth. The plain nearest views when none does.
-pub(super) fn source_camera_indices(ci: usize, centres: &[[f64; 3]], min_baseline: f64, k: usize) -> Vec<usize> {
-    let apart = |other: &usize| (0..3).map(|axis| (centres[*other][axis] - centres[ci][axis]).powi(2)).sum::<f64>().sqrt() >= min_baseline;
-    let mut idxs: Vec<usize> = (0..centres.len()).filter(|other| *other != ci && apart(other)).collect();
-    idxs.sort_by_key(|other| (other.abs_diff(ci), *other));
-    idxs.truncate(k);
+/// 🎥️ Least cosine between the viewing axes of a view and a source view that looks at the same side of the scene.
+const SOURCE_AXIS_COSINE: f64 = 0.5;
+
+/// 🎥️ Up to `k` source views of the dense view `ci`, sorted ascending: the nearest places at least `min_baseline` away
+/// that look the same way, else the nearest others. Places decide and not the order of the capture, which says
+/// nothing about what two pictures share.
+pub fn source_camera_indices(ci: usize, centres: &[[f64; 3]], axes: &[[f64; 3]], min_baseline: f64, k: usize) -> Vec<usize> {
+    let distance = |other: usize| (0..3).map(|axis| (centres[other][axis] - centres[ci][axis]).powi(2)).sum::<f64>().sqrt();
+    let turned = |other: usize| (0..3).map(|axis| axes[other][axis] * axes[ci][axis]).sum::<f64>() < SOURCE_AXIS_COSINE;
+    let mut ranked: Vec<(bool, f64, usize, usize)> = (0..centres.len()).filter(|&other| other != ci && distance(other) >= min_baseline).map(|other| (turned(other), distance(other), other.abs_diff(ci), other)).collect();
+    ranked.sort_by(|a, b| a.0.cmp(&b.0).then(a.1.total_cmp(&b.1)).then(a.2.cmp(&b.2)).then(a.3.cmp(&b.3)));
+    let mut idxs: Vec<usize> = ranked.into_iter().take(k).map(|entry| entry.3).collect();
     idxs.sort_unstable();
     if idxs.is_empty() {
         return neighbor_camera_indices(ci, centres.len(), k);
@@ -297,13 +335,13 @@ pub(super) fn source_camera_indices(ci: usize, centres: &[[f64; 3]], min_baselin
 }
 
 /// 📐️ Least distance between a dense view and a source view, as a share of the view's scene depth.
-pub(super) const MIN_SOURCE_BASELINE_SHARE: f64 = 0.01;
+pub const MIN_SOURCE_BASELINE_SHARE: f64 = 0.01;
 
 /// 🌫️ The PatchMatch depth search of one view: the 5th to 95th percentile of the depths of the sparse
 /// points it observes, widened by a margin in inverse depth. A view observing fewer than
 /// [`MIN_VIEW_POINTS`] takes the whole cloud's depths, and only a cloud that says nothing the
 /// configured range.
-pub(super) fn sparse_depth_range(points: &[[f64; 3]], observations: &[(usize, usize, [f64; 2])], camera: usize, pose: &remodeling_camera::CameraPose, configured: &remodeling_dense::PatchMatchConfig) -> (f32, f32) {
+pub fn sparse_depth_range(points: &[[f64; 3]], observations: &[(usize, usize, [f64; 2])], camera: usize, pose: &remodeling_camera::CameraPose, configured: &remodeling_dense::PatchMatchConfig) -> (f32, f32) {
     const NEAR_FACTOR: f64 = 0.7;
     const FAR_FACTOR: f64 = 1.4;
     const MIN_VIEW_POINTS: usize = 8;
@@ -329,7 +367,7 @@ pub(super) fn sparse_depth_range(points: &[[f64; 3]], observations: &[(usize, us
 /// cells that covered a third of the object, and the result mesh sat far outside the view the
 /// placeholder occupied. Cameras follow the same similarity: `t' = s (R c + t)`, so depths scale
 /// with the points and the dense stage's sparse-derived depth ranges stay consistent.
-pub(super) fn normalize_reconstruction_frame(reconstruction: &mut semio_s_artifact_remodel_remodeling_sfm::editor::remodeling::engine::sfm::Reconstruction) {
+pub fn normalize_reconstruction_frame(reconstruction: &mut semio_s_artifact_remodel_remodeling_sfm::editor::remodeling::engine::sfm::Reconstruction) {
     const MIN_POINTS: usize = 4;
     const OUTLIER_MEDIAN_RADII: f64 = 3.0;
     if reconstruction.points.len() < MIN_POINTS {
@@ -364,16 +402,16 @@ pub const DENSE_PREVIEW_MAX: usize = 8_192;
 
 /// 🧊️ Finest lattice along the object's longest axis; with its padding it stays within
 /// [`MAX_LATTICE_CELLS_PER_AXIS`].
-pub(super) const MAX_OBJECT_CELLS: f64 = 128.0;
+pub const MAX_OBJECT_CELLS: f64 = 128.0;
 
 /// 🧊️ Coarsest lattice along the object's longest axis.
-pub(super) const MIN_OBJECT_CELLS: f64 = 24.0;
+pub const MIN_OBJECT_CELLS: f64 = 24.0;
 
 const MAX_LATTICE_CELLS_PER_AXIS: i32 = 200;
 
 /// 🎥️ One camera for the region of interest: its centre, its unit viewing axis and the tangent of half its view angle
 /// across the shorter image side.
-pub(super) type ViewCone = ([f64; 3], [f64; 3], f64);
+pub type ViewCone = ([f64; 3], [f64; 3], f64);
 
 /// 🎯️ Least determinant of the mean of `I - d dᵀ` over the viewing axes `d` at which they meet in one place: below
 /// it they are nearly parallel (a wall, a walk forward).
@@ -420,7 +458,7 @@ fn convergence_point(views: &[ViewCone]) -> Option<[f64; 3]> {
 /// fills half a picture at the median distance from that place, so far background stays out and a table is cut at a
 /// straight face; otherwise all points count. Each axis spans the 2nd to 98th percentile of the points weighted by
 /// their observations.
-pub(super) fn region_of_interest(points: &[[f64; 3]], observations: &[u32], views: &[ViewCone]) -> Option<([f64; 3], [f64; 3])> {
+pub fn region_of_interest(points: &[[f64; 3]], observations: &[u32], views: &[ViewCone]) -> Option<([f64; 3], [f64; 3])> {
     if points.is_empty() {
         return None;
     }
@@ -471,3 +509,51 @@ pub fn compute_voxel_bounds_from_extrema(lo: [f64; 3], hi: [f64; 3], voxel_size:
     (minimum, maximum)
 }
 // #endregion 🔖️Pipeline
+
+/// 🔎️ Long edge of the images dense stereo matches and of the depth maps it keeps.
+const DENSE_LONG_EDGE_PX: u32 = 640;
+
+/// 🧠️ Most pixels all depth maps of a run hold together, at 8 bytes each.
+const DENSE_DEPTH_PIXELS_MAX: usize = 14_000_000;
+
+/// 🔎️ Integer factor by which dense stereo reduces a `width`×`height` frame when `views` frames get a depth map: down to
+/// [`DENSE_LONG_EDGE_PX`], and further until all depth maps fit [`DENSE_DEPTH_PIXELS_MAX`].
+pub fn dense_factor(width: u32, height: u32, views: usize) -> u32 {
+    let edge = width.max(height).div_ceil(DENSE_LONG_EDGE_PX).max(1);
+    let pixels = |factor: u32| (width / factor) as usize * (height / factor) as usize * views;
+    (edge..width.min(height).max(edge)).find(|&factor| pixels(factor) <= DENSE_DEPTH_PIXELS_MAX).unwrap_or(edge)
+}
+
+/// 🌫️ Appends at most `share` world points of `map`, taken evenly from the pixels at least as confident as the average one. It
+/// looks at about four pixels per point, so its cost does not grow with the map.
+pub fn sample_depth_map(map: &remodeling_dense::DepthMap, camera: &(remodeling_camera::CameraPose, remodeling_camera::Intrinsics), share: usize, into: &mut Vec<[f64; 3]>) {
+    let stride = (map.depth.len() / share.max(1).saturating_mul(4)) | 1;
+    let seen = || (0..map.depth.len()).step_by(stride).filter(|&index| map.depth[index] > 0.0);
+    let (count, sum) = seen().fold((0u64, 0u64), |(count, sum), index| (count + 1, sum + u64::from(map.confidence[index])));
+    if count == 0 || share == 0 {
+        return;
+    }
+    let confident = |index: &usize| u64::from(map.confidence[*index]) * count >= sum;
+    let total = seen().filter(confident).count();
+    let world = camera.0 .0.inverse();
+    let chosen = seen().filter(confident).step_by(total.div_ceil(share).max(1));
+    into.extend(chosen.map(|index| {
+        let (x, y) = (index % map.width as usize, index / map.width as usize);
+        let ray = camera.1.unproject_ray([x as f64, y as f64]);
+        let depth = f64::from(map.depth[index]) / ray[2];
+        world.act([ray[0] * depth, ray[1] * depth, ray[2] * depth])
+    }));
+}
+
+
+#[cfg(test)]
+#[path = "../🧪️tests/🔬️dense-views/🦀️.rs"]
+mod dense_view_tests;
+
+#[cfg(test)]
+#[path = "../🧪️tests/🔬️scene-scale/🦀️.rs"]
+mod scene_scale_tests;
+
+#[cfg(test)]
+#[path = "../🧪️tests/🔬️region/🦀️.rs"]
+mod region_tests;

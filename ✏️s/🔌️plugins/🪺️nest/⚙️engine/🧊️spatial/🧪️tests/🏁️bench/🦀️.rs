@@ -11,9 +11,9 @@
 //! `NEST_BENCH_INSTANCES` and `NEST_BENCH_SECONDS` size the fill benchmark; `NEST_ORACLE_DIR`
 //! receives every best layout as a case for the third-party judge in `🔮️oracle`.
 
-use crate::math::{Quat, V3};
-use crate::problem::{ContainerShape, SpatialContainer, SpatialObjective, SpatialPart, SpatialProblem, SpatialShape};
-use crate::{Amendment, NestPhase, SpatialNester, SpatialPlacement, SpatialPose};
+use semio_s_plugin_nest_spatial::math::{Quat, V3};
+use semio_s_plugin_nest_spatial::problem::{ContainerShape, SpatialContainer, SpatialObjective, SpatialPart, SpatialProblem, SpatialShape};
+use semio_s_plugin_nest_spatial::{Amendment, NestPhase, SpatialNester, SpatialPlacement, SpatialPose};
 use std::f64::consts::{PI, TAU};
 use std::time::{Duration, Instant};
 
@@ -173,7 +173,7 @@ fn loading(types: usize, instance: u64) -> SpatialProblem {
 /// 🏗️ Steps one work unit at a time until `done`, the run is exhausted or the deadline passes.
 fn run(nester: &mut SpatialNester, started: Instant, budget: Duration, done: impl Fn(&SpatialNester) -> bool) -> Duration {
     while !done(nester) && started.elapsed() < budget {
-        if nester.step(&mut || true) == crate::Advance::Exhausted {
+        if nester.step(&mut || true) == semio_s_plugin_nest_spatial::Advance::Exhausted {
             break;
         }
     }
@@ -228,7 +228,7 @@ fn height_bound(problem: &SpatialProblem) -> Option<f64> {
 }
 
 fn valid(problem: &SpatialProblem, layout: &[SpatialPlacement]) {
-    let faults = crate::verify(problem, layout);
+    let faults = semio_s_plugin_nest_spatial::verify(problem, layout);
     assert!(faults.is_empty(), "best layout is invalid: {:?}", &faults[..faults.len().min(5)]);
 }
 

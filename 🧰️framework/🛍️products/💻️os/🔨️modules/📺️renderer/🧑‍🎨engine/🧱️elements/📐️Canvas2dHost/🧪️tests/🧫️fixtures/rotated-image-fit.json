@@ -1,0 +1,4 @@
+[
+  {"name":"rotation around the image center","x":55,"y":-20,"width":20,"height":40,"angle":1.5707963267948966,"expected":[45,-10,85,10]},
+  {"name":"negative rotation with reflected width","x":-5,"y":-9,"width":-6,"height":8,"angle":-0.7853981633974483,"expected":[-12.9497474683,-9.9497474683,-3.0502525317,-0.0502525317]}
+]

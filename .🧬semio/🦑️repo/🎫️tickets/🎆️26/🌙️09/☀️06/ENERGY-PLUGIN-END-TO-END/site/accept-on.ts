@@ -8,6 +8,11 @@ import {DEFERRED_STDIO_CHECKS} from "../acceptance/stdio-origin-observer.ts";
 import {assertRetainedReleaseTrees} from "./retained-release.ts";
 import {pagesPayloadFiles, verifyPagesPayload} from "./pages-payload.ts";
 import ventilationPreviewLaw from "./ventilation-preview-evidence.json" with {type: "json"};
+import ventilationEditHistoryLaw from "./ventilation-edit-history-evidence.json" with {type: "json"};
+import storedVersionCopyLaw from "./stored-version-copy-evidence.json" with {type: "json"};
+import gbxmlRootLaw from "./gbxml-root-route-evidence.json" with {type: "json"};
+import nativeJsonLaw from "./native-json-route-evidence.json" with {type: "json"};
+import chartTouchLaw from "./chart-touch-evidence.json" with {type: "json"};
 
 type Gate = () => Promise<number>;
 const releaseGates = ["first", "suite", "deferredWeather", "portableWeather", "centralAir", "timings", "matrix", "accessibility", "mobileCamera", "fileDrop", "offline", "resume"] as const;
@@ -39,12 +44,15 @@ function featureEvidence(report: unknown, scenario: string, required: readonly s
   if (!report || typeof report !== "object") return false;
   const value = report as {failed?: unknown; missing?: unknown; checks?: unknown};
   if (value.failed !== 0 || value.missing !== 0 || !Array.isArray(value.checks)) return false;
-  const checks: unknown[] = value.checks;
-  return required.every(id => checks.some((check: unknown) => {
-    if (!check || typeof check !== "object") return false;
+  const expected = new Set(required), observed = new Set<string>();
+  for (const check of value.checks as unknown[]) {
+    if (!check || typeof check !== "object") continue;
     const row = check as {scenario?: unknown; id?: unknown; result?: unknown; ok?: unknown};
-    return row.scenario === scenario && row.id === id && row.result === "pass" && row.ok === true;
-  }));
+    if (row.scenario !== scenario || typeof row.id !== "string" || !expected.has(row.id)) continue;
+    if (observed.has(row.id) || row.result !== "pass" || row.ok !== true) return false;
+    observed.add(row.id);
+  }
+  return observed.size === required.length;
 }
 
 /** 🌬️ Requires central-air simulation, bilingual disclosure and native model exchange. */
@@ -62,9 +70,29 @@ export function deferredWeatherEvidence(report: unknown): boolean {
   return featureEvidence(report, "imported-weather", DEFERRED_STDIO_CHECKS);
 }
 
-/** 🌬️ Requires the English and German ventilation design values from the actual inspector. */
+/** 🌬️ Requires bilingual ventilation previews, exact invalid edits and edit history. */
 export function ventilationPreviewEvidence(report: unknown): boolean {
-  return featureEvidence(report, ventilationPreviewLaw.scenario, ventilationPreviewLaw.checks);
+  return [ventilationPreviewLaw, ventilationEditHistoryLaw].every(law => featureEvidence(report, law.scenario, law.checks));
+}
+
+/** 📂️ Requires exact prior-revision recovery into a separate document in the candidate browser. */
+export function storedVersionCopyEvidence(report: unknown): boolean {
+  return featureEvidence(report, storedVersionCopyLaw.scenario, storedVersionCopyLaw.checks);
+}
+
+/** 🧭️ Requires qualified and UTF-16 gbXML imports and bilingual malformed-file refusals and both foreign roots. */
+export function gbxmlRootEvidence(report: unknown): boolean {
+  return featureEvidence(report, gbxmlRootLaw.scenario, gbxmlRootLaw.checks);
+}
+
+/** 📥️ Requires a native JSON document to open as the authored Energy model. */
+export function nativeJsonEvidence(report: unknown): boolean {
+  return featureEvidence(report, nativeJsonLaw.scenario, nativeJsonLaw.checks);
+}
+
+/** 📲️ Requires candidate-browser chart touch, localized values, isolation and viewport bounds. */
+export function chartTouchEvidence(report: unknown): boolean {
+  return featureEvidence(report, chartTouchLaw.scenario, chartTouchLaw.checks);
 }
 
 /** 🌧️ Requires exact EPW storage, independent replay and private attachment removal. */
@@ -84,7 +112,7 @@ function matchesReleaseFiles(actual: Record<string, string> | undefined, expecte
 
 /** 🧾️ Identifies the browser-tested entrypoints and the manifest that names their immutable trees. */
 export function releaseAcceptance(root: string) {
-  return {version: 7, passed: releaseGates, files: releaseFiles(root)};
+  return {version: 17, passed: releaseGates, files: releaseFiles(root)};
 }
 
 /** 🔏️ Refuses a receipt for different release files or an incomplete check list. */
@@ -155,11 +183,18 @@ if (import.meta.main) {
         const status = await run("run.ts", scenarios, {
           ...process.env,
           ENERGY_URL: address.href,
+          ENERGY_BROWSER: focused ? process.env.ENERGY_BROWSER : "chromium",
           ENERGY_EXPORTED_SITE_ROOT: candidate,
           ENERGY_OUT: focused ? process.env.ENERGY_OUT : relative(output, join(reports, "features")),
         });
         if (status !== 0 || focused) return status;
-        return featureGate("ventilation preview", ventilationPreviewEvidence)();
+        const previewStatus = await featureGate("ventilation preview", ventilationPreviewEvidence)();
+        if (previewStatus !== 0) return previewStatus;
+        const recoveryStatus = await featureGate("stored-version copy", storedVersionCopyEvidence)();
+        if (recoveryStatus !== 0) return recoveryStatus;
+        const importStatus = await featureGate("natural-file import", report => gbxmlRootEvidence(report) && nativeJsonEvidence(report))();
+        if (importStatus !== 0) return importStatus;
+        return featureGate("chart touch", chartTouchEvidence)();
       } finally { server.close(); }
     },
     deferredWeather: featureGate("deferred EPW origin requests", deferredWeatherEvidence),

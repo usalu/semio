@@ -1,0 +1,37 @@
+{
+  "columns": {
+    "edited": "512",
+    "companion": "520"
+  },
+  "acknowledged": "Acknowledged response",
+  "unacknowledged": "Unacknowledged response",
+  "session": [
+    {
+      "id": "null",
+      "response": null
+    },
+    {
+      "id": "wrong response kind",
+      "response": {
+        "kind": "spatial"
+      }
+    },
+    {
+      "id": "missing state",
+      "response": {
+        "kind": "edited",
+        "change": {}
+      }
+    },
+    {
+      "id": "malformed progress",
+      "response": {
+        "kind": "progress",
+        "phase": "edition-parse",
+        "completed": -1,
+        "total": 10
+      }
+    }
+  ],
+  "companion": null
+}

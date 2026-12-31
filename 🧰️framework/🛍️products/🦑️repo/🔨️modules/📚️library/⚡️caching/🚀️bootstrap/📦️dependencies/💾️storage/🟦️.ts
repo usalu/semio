@@ -22,13 +22,14 @@ import { checkResourceLeaseControl, existingResourceLeasesPublishedV1, acquirePu
 import {requireNativeStoragePathV1,readNativeProtectedArtifactInputGroupV1,type NativeProtectedArtifactInputGroupV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/📋️contract/🟦️.ts";
 import {withRepositoryCacheStoreV1,requireRepositoryCacheStoreV1,requireRepositoryCacheStoreReadCustodyV1,type RepositoryCacheStoreV1} from "../../../💾️storage/🔒️enforcement/📦️budget/📥️opening/🏪️store/🟦️.ts";
 import {repositoryCacheBudgetV1}from"../../../💾️storage/🔒️enforcement/📦️budget/🟦️.ts";
+import {onlyFenceOptionsV1} from "../../../💾️storage/🔒️enforcement/📦️budget/🚧️fence/🧷️own-options/🟨️.mjs";
 import {observeDependencyStoreHoldersV1}from"../../../💾️storage/🔒️enforcement/📦️budget/📥️opening/📤️publication/⚙️setup/💰️funding/🟦️.ts";
 import { repositoryLeaseDirectoryV1 } from "../../../💾️storage/🔒️enforcement/📦️budget/📥️opening/🟦️.ts";
 import { repositoryCachePartitionRelativePathV1 } from "../../../💾️storage/🔒️enforcement/📦️budget/📂️paths/🟦️.ts";
 import type {ScriptInvocation} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import schema from "./🧬️schema/🔣️.json" with {type:"json"};
 import { ArtifactRelativePathChangedErrorV1, artifactReadFlagsV1, artifactRelativeRefusalV1, withArtifactReadFileSyncV1, withArtifactReadDirectoryV1, withArtifactRelativeDirectoryV1, takeArtifactRelativeNativeProfileV1, beginArtifactRelativeDeferredFlushV1, type ArtifactRelativeDirectoryV1, type ArtifactRelativePathEntryV1, type ArtifactReadFileIdentityV1, type ArtifactRelativeEntryV1 } from "../../../../../../../../🔨️modules/📁️filesystem/🧾️observation/📁️descriptor/🟦️.ts";
-import{withCurrentBunWorkspaceOwnershipV1,withPublishedBunWorkspaceOwnershipV1,exportBunWorkspaceOwnershipIndexV1,seedBunWorkspaceOwnershipIndexV1}from"../../../../🗂️workspaces/🟦️bun/🟦️.ts";
+import{withCurrentBunWorkspaceOwnershipV1,withPublishedBunWorkspaceOwnershipV1,exportBunWorkspaceOwnershipIndexV1,seedBunWorkspaceOwnershipIndexV1,type BunWorkspaceInstallationCustodyV1}from"../../../../🗂️workspaces/🟦️bun/🟦️.ts";
 import{ownershipWalkCheckpointedV1,ownershipWalkLineV1,ownershipWalkStartV1,ownershipWalkAdvanceDueV1,ownershipWalkTickV1,createOwnershipProgressCadenceV1}from"../🕓️walk/🟦️.ts";
 import{fenceBudgetDoneV1,fenceBudgetStartV1,fenceDueV1}from"../🧮️fence/🟦️.ts";
 import {javascriptInstallSchemaV1 as installSchema} from"./🧱️schemas/🟦️.ts";
@@ -587,9 +588,10 @@ export async function javascriptDependencyDeclaredProviderFaultV1(workspace:stri
  catch(error){if(javascriptDependencyProviderMissingRefusalV1(error))return String((error as {values?:Record<string,unknown>}).values?.from??"").split("/").slice(0,2).join("/");if(control.signal.aborted)throw error;return null;}
 }
 
-/** 🔒️ Refuses ambient runtime options that would change which provider a declared execution resolves. */
+/** 🔒️ Refuses ambient runtime options that would change which provider a declared execution resolves; the exact options of the test fence change none and pass.
+ * @see ../../../💾️storage/🔒️enforcement/📦️budget/🚧️fence/🧷️own-options/🟨️.mjs */
 function requireClosedDeclaredExecutionConditionsV1():void{
- if(process.env.NODE_OPTIONS||process.env.BUN_OPTIONS||process.execArgv.some(value=>/^--(?:conditions|preserve-symlinks)(?:=|$)/u.test(value)))throw Error("Closed declared execution conditions required");
+ if(!onlyFenceOptionsV1(process.env)||process.execArgv.some(value=>/^--(?:conditions|preserve-symlinks)(?:=|$)/u.test(value)))throw Error("Closed declared execution conditions required");
 }
 type SourceOwnerCandidatesV1=Awaited<ReturnType<typeof walkJavascriptDependencySourceOwnerCandidatesV1>>;
 const sourceOwnerCandidateMemoV1=new WeakMap<object,Map<string,Readonly<{startedAt:number;observed:SourceOwnerCandidatesV1}>>>();
@@ -1289,7 +1291,9 @@ export function readJavascriptDependencySelectedReadyOwnerV1(workspace:string,ro
 /** 🧭️ Holds the published dependency bindings while a source capture classifies its generated leaves. */
 export type JavascriptDependencyCapturedProviderV1=Readonly<{root:string;generation:string;verify:()=>Promise<JavascriptDependencyInstalledPathsV1>}>;
 export type JavascriptDependencyCapturedProvidersV1=Readonly<{root:string;maximum:number;acquire:(prefix:string)=>Promise<JavascriptDependencyCapturedProviderV1>}>;
-export function withJavascriptDependencyCaptureBindingsV1<T>(workspace:string,invocation:ScriptInvocation,phase:ResourceLeaseControl,body:(bindings:ReadonlyMap<string,string>,control:ResourceLeaseControl,generations:ReadonlyMap<string,Readonly<{generation:string;verify:()=>Promise<JavascriptDependencyInstalledPathsV1>}>>,providers:JavascriptDependencyCapturedProvidersV1)=>Promise<T>):Promise<T>{
+export const JAVASCRIPT_DEPENDENCY_CAPTURE_PLANNED_V1=true as const;
+export type JavascriptDependencyCapturedPlanV1=Readonly<{current:Awaited<ReturnType<typeof readJavascriptDependencyCurrentBindingsV1>>;inputs:Awaited<ReturnType<typeof inspectJavascriptDependencyInputPlansReadV1>>}>;
+export function withJavascriptDependencyCaptureBindingsV1<T>(workspace:string,invocation:ScriptInvocation,phase:ResourceLeaseControl,body:(bindings:ReadonlyMap<string,string>,control:ResourceLeaseControl,generations:ReadonlyMap<string,Readonly<{generation:string;verify:()=>Promise<JavascriptDependencyInstalledPathsV1>}>>,providers:JavascriptDependencyCapturedProvidersV1,planned:()=>Promise<JavascriptDependencyCapturedPlanV1>,ownership:BunWorkspaceInstallationCustodyV1)=>Promise<T>):Promise<T>{
  requireIssuedResourceControlInvocationV1(phase,invocation);
  const root=resolve(workspace),resource="javascript-dependency-bindings:"+root;
  return withResourceLeases({directory:repositoryLeaseDirectoryV1(root),signal:phase.signal,control:phase,resources:[{resource,mode:"shared"}]},()=>
@@ -1340,8 +1344,17 @@ export function withJavascriptDependencyCaptureBindingsV1<T>(workspace:string,in
     };
     const providers=Object.freeze({root:physicalRoot,maximum:names.length,acquire}),generations=new Map<string,Readonly<{generation:string;verify:()=>Promise<JavascriptDependencyInstalledPathsV1>}>>();
     for(const target of bindings.values()){const prefix=relative(generationRoot,target).split(sep)[0]!,generation=generationIds.get(prefix);if(!generation)throw Error("Exact captured dependency generation required");const path=join(generationRoot,prefix);generations.set(path,Object.freeze({generation,verify:async()=>{const owner=await acquire(prefix);if(owner.generation!==generation)throw Error("Captured dependency generation changed");return owner.verify();}}));}
+    const planned=()=>tracked(async()=>{
+     await custody.recheck();const first=await readJavascriptDependencyCurrentBindingsV1(root,context,control,ownership,"planned");
+     const inputs=await inspectJavascriptDependencyInputPlansReadV1(root,context,control,ownership,"sync");
+     const current=await readJavascriptDependencyCurrentBindingsV1(root,context,control,ownership,"planned");
+     if(first.sha256!==current.sha256)throw concurrentEditV1("generation",root,"Candidate planned bindings changed","snapshot");
+     await custody.recheck();await context.recheck(control);
+     return Object.freeze({current,inputs});
+    });
+    const heldOwnership:BunWorkspaceInstallationCustodyV1=Object.freeze({scopes:custody.scopes,observed:()=>{if(!live)throw Error("Live dependency capture required");return custody.observed();},recheck:()=>tracked(()=>custody.recheck())});
     let result:T|undefined,failed=false,failure:unknown;
-    try{result=await body(bindings,control,generations,providers);live=false;await Promise.allSettled([...pending]);if(taskFailures.length)throw taskFailures.length===1?taskFailures[0]:new AggregateError(taskFailures,"Dependency capture work failed");await custody.recheck();await context.recheck(control);if(observeJavascriptDependencyBindingsReadV1(context,pairs,control)!==before)throw concurrentEditV1("generation",root,"Captured dependency bindings changed","snapshot");}catch(error){failed=true;failure=error;}finally{live=false;await Promise.allSettled([...pending]);const errors:unknown[]=[];for(const pin of pins.reverse())try{pin.release();}catch(error){errors.push(error);}if(errors.length){if(failed)failure=new AggregateError([failure,...errors],"Dependency capture and pin release failed");else{failed=true;failure=errors.length===1?errors[0]:new AggregateError(errors,"Dependency pin release failed");}}}
+    try{result=await body(bindings,control,generations,providers,planned,heldOwnership);live=false;await Promise.allSettled([...pending]);if(taskFailures.length)throw taskFailures.length===1?taskFailures[0]:new AggregateError(taskFailures,"Dependency capture work failed");await custody.recheck();await context.recheck(control);if(observeJavascriptDependencyBindingsReadV1(context,pairs,control)!==before)throw concurrentEditV1("generation",root,"Captured dependency bindings changed","snapshot");}catch(error){failed=true;failure=error;}finally{live=false;await Promise.allSettled([...pending]);const errors:unknown[]=[];for(const pin of pins.reverse())try{pin.release();}catch(error){errors.push(error);}if(errors.length){if(failed)failure=new AggregateError([failure,...errors],"Dependency capture and pin release failed");else{failed=true;failure=errors.length===1?errors[0]:new AggregateError(errors,"Dependency pin release failed");}}}
     if(failed)throw failure;return result as T;
    });
   }),

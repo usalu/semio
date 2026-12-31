@@ -26,7 +26,7 @@ mod retained_totals;
 pub use retained_totals::RetainedCloneTotal;
 #[path="📬️outcome/👷️worker/🦀️.rs"]
 mod original_worker_payload;
-pub use original_worker_payload::{OriginalWorkerPayload,OriginalWorkerPageReservation};
+pub use original_worker_payload::{OriginalWorkerPayload,OriginalWorkerPageReservation,ORIGINAL_WORKER_FAULT};
 #[path="📥️field/🔢️float/🦀️.rs"]
 mod original_float_field;
 pub use original_float_field::OriginalFloatFieldWork;

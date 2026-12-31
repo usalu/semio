@@ -23,6 +23,14 @@ Feature: The axonometric view depicts the 3D volume in the seven representations
     When fills, opacities, hatch patterns, values and legends are compared per solid
     Then they are equal, and the banded solid views use the four documented bands with the brightest band exact
 
+  @id-narrow-tone
+  @level-quick
+  @mode-differential
+  Scenario: A narrow solid is outlined in its own tone
+    Given a blade a few pens wide and a broad block of the same coloured material side by side
+    When they are drawn in the light and the dark solid view and in the line view
+    Then in the solid views the blade is outlined in its fill deepened toward the ink as mathjs mixes it and the block in ink, and in the line view both are ink
+
   @id-pens-lod-scale
   @level-quick
   @mode-differential

@@ -1,0 +1,40 @@
+[
+  {
+    "locale": "en",
+    "save": [
+      "save",
+      "copy"
+    ],
+    "recovery": [
+      "restart",
+      "disable"
+    ],
+    "route": [
+      "home"
+    ],
+    "widths": [
+      144,
+      312,
+      720
+    ]
+  },
+  {
+    "locale": "de",
+    "save": [
+      "save",
+      "copy"
+    ],
+    "recovery": [
+      "restart",
+      "disable"
+    ],
+    "route": [
+      "home"
+    ],
+    "widths": [
+      144,
+      312,
+      720
+    ]
+  }
+]

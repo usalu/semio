@@ -1,0 +1,9 @@
+# Close allocation audit
+
+The observed failed requests are 390,394,104 = 24 × 16,266,421 and 390,394,128 = 24 × 16,266,422 bytes. The one-element shift is consistent with a contiguous array of 24-byte values sized to an image-sized byte payload. It does not identify the element type or allocation site. The 2000 × 2000 RGBA extent is 16,000,000 bytes; the excess is not yet explained.
+
+The current reactor WIT bridge has a concrete unbounded serialization candidate: `🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🧬️wit-bridge/📤️wire-payload/🦀️.rs:4` calls `serde_json::to_value` on an arbitrary serializable value before conversion to DslValue and pack encoding. `🧬️wit-bridge/🪢️bridge/🦀️.rs:580` invokes it on UI patch upserts and components. If a patch includes an image-sized Vec<u8> serialized as a sequence, this creates one JSON value per octet. The observed surface-visible turn makes this worth examining, but the log does not establish that an image-sized byte vector reaches this function, the Wasm element size, or that this is the failing allocation. The retained-turn event label identifies the triggering turn, not its internal stack.
+
+The current dynamic retained-clone cursor explicitly distinguishes `DslValue::Bytes` from `DslValue::Array` (`🌱️value/🧬️retained-clone/⚙️engine/🌱️dynamic/🦀️.rs`); therefore intrinsic byte ownership alone is not evidence of per-byte value allocation. Earlier 4MP `print_document_pack` save failure is historical: current `ChildComposition::document_archive` calls `saved_pair`, and `print_document_pair_sealed` excludes the text mirror. `keep_load_effect` still calls document_archive to preserve undo of a replaced edited document. No trace in these failures proves that path was entered.
+
+No browser or compilation was run and no production sources were changed.

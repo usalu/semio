@@ -1,18 +1,229 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "type": "object", "additionalProperties": false,
-  "required": ["version", "viewport", "maxTabs", "languages", "fixture", "texts", "audit"],
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "viewport",
+    "maxTabs",
+    "languages",
+    "fixture",
+    "texts",
+    "audit",
+    "previewAudit"
+  ],
   "properties": {
-    "version": {"const": 1},
-    "viewport": {"type": "object", "additionalProperties": false, "required": ["width", "height"], "properties": {"width": {"const": 390}, "height": {"const": 844}}},
-    "maxTabs": {"type": "integer", "minimum": 1, "maximum": 256},
-    "languages": {"const": ["en", "de"]},
-    "fixture": {"type": "object", "additionalProperties": false, "required": ["path", "sha256", "expectedWalls"], "properties": {"path": {"type": "string", "minLength": 1}, "sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"}, "expectedWalls": {"type": "integer", "minimum": 1}}},
-    "texts": {"type": "object", "additionalProperties": false, "required": ["en", "de"], "properties": {"en": {"$ref": "#/definitions/text"}, "de": {"$ref": "#/definitions/text"}}},
-    "audit": {"type": "array", "minItems": 1, "items": {"$ref": "#/definitions/audit"}}
+    "version": {
+      "const": 1
+    },
+    "viewport": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "width",
+        "height"
+      ],
+      "properties": {
+        "width": {
+          "const": 390
+        },
+        "height": {
+          "const": 844
+        }
+      }
+    },
+    "maxTabs": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 256
+    },
+    "languages": {
+      "const": [
+        "en",
+        "de"
+      ]
+    },
+    "fixture": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "path",
+        "sha256",
+        "expectedWalls",
+        "header"
+      ],
+      "properties": {
+        "path": {
+          "type": "string",
+          "minLength": 1
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "expectedWalls": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "header": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "schema",
+            "name",
+            "tool"
+          ],
+          "properties": {
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            },
+            "name": {
+              "type": "string",
+              "minLength": 1
+            },
+            "tool": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        }
+      }
+    },
+    "texts": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "en",
+        "de"
+      ],
+      "properties": {
+        "en": {
+          "$ref": "#/definitions/text"
+        },
+        "de": {
+          "$ref": "#/definitions/text"
+        }
+      }
+    },
+    "audit": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/definitions/audit"
+      }
+    },
+    "previewAudit": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/definitions/previewAudit"
+      }
+    }
   },
   "definitions": {
-    "text": {"type": "object", "additionalProperties": false, "required": ["open", "dialog"], "properties": {"open": {"type": "string", "minLength": 1}, "dialog": {"type": "string", "minLength": 1}}},
-    "audit": {"type": "object", "additionalProperties": false, "required": ["scrollWidth", "clientWidth", "focused", "visible", "unobscured", "expected"], "properties": {"scrollWidth": {"type": "number"}, "clientWidth": {"type": "number"}, "focused": {"type": "boolean"}, "visible": {"type": "boolean"}, "unobscured": {"type": "boolean"}, "expected": {"type": "boolean"}}}
+    "text": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "open",
+        "dialog",
+        "preview",
+        "schema",
+        "name",
+        "tool",
+        "cancel"
+      ],
+      "properties": {
+        "open": {
+          "type": "string",
+          "minLength": 1
+        },
+        "dialog": {
+          "type": "string",
+          "minLength": 1
+        },
+        "preview": {
+          "type": "string",
+          "minLength": 1
+        },
+        "schema": {
+          "type": "string",
+          "minLength": 1
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "tool": {
+          "type": "string",
+          "minLength": 1
+        },
+        "cancel": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "audit": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "scrollWidth",
+        "clientWidth",
+        "focused",
+        "visible",
+        "unobscured",
+        "expected"
+      ],
+      "properties": {
+        "scrollWidth": {
+          "type": "number"
+        },
+        "clientWidth": {
+          "type": "number"
+        },
+        "focused": {
+          "type": "boolean"
+        },
+        "visible": {
+          "type": "boolean"
+        },
+        "unobscured": {
+          "type": "boolean"
+        },
+        "expected": {
+          "type": "boolean"
+        }
+      }
+    },
+    "previewAudit": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "scrollWidth",
+        "clientWidth",
+        "visible",
+        "unobscured",
+        "expected"
+      ],
+      "properties": {
+        "scrollWidth": {
+          "type": "number"
+        },
+        "clientWidth": {
+          "type": "number"
+        },
+        "visible": {
+          "type": "boolean"
+        },
+        "unobscured": {
+          "type": "boolean"
+        },
+        "expected": {
+          "type": "boolean"
+        }
+      }
+    }
   }
 }

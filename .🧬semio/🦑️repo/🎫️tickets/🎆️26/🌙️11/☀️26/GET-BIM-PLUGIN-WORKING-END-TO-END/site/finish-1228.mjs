@@ -58,10 +58,10 @@ if (!Number.isSafeInteger(pathLimit) || pathLimit < 1 || pathLimit > 256) throw 
 const proposed = packagedPaths(raw, { corePattern: browserCoreName, coreSuffix: gzipCoreSuffix });
 const checkPaths = (names, target) => { assertPackagePaths(names, target, pathLimit); assertPackagePaths(names.map(name => name.normalize("NFD")), target.normalize("NFD"), pathLimit); };
 checkPaths(raw, resolve(bundle));
-if (process.env.SEMIO_PAGES_CHECKOUT) {
-  const destination = resolve(process.env.SEMIO_PAGES_CHECKOUT);
-  for (const target of [destination, destination + ".publishing/new", destination + ".publishing/old"]) checkPaths(proposed, target);
-}
+const destination = options.checkout ? realpathSync(options.checkout)
+  : process.env.SEMIO_PAGES_CHECKOUT ? resolve(process.env.SEMIO_PAGES_CHECKOUT) : null;
+const checkoutTargets = destination ? [destination, destination + ".publishing/new", destination + ".publishing/old"] : [];
+for (const target of checkoutTargets) checkPaths(proposed, target);
 const scratch = mkdtempSync(join(generated, "fp-")), controller = new AbortController(); let serial = 0;
 const stop = () => controller.abort(new Error("Packaging cancelled")); process.once("SIGINT", stop); process.once("SIGTERM", stop);
 const temporary = bytes => { const name = join(scratch, "o" + serial++); if (bytes !== undefined) writeFileSync(name, bytes); return name; };
@@ -162,10 +162,7 @@ outputs.set("storage-worker.js", { bytes: Buffer.from(await built.outputs[0].arr
 outputs.set("release.json", { bytes: Buffer.from(JSON.stringify({ trees: site.trees, large: site.large }) + "\n") });
 outputs.set(".nojekyll", { bytes: Buffer.alloc(0) });
 const paths = [...outputs.keys()];
-if (process.env.SEMIO_PAGES_CHECKOUT) {
-  const destination = resolve(process.env.SEMIO_PAGES_CHECKOUT);
-  for (const target of [destination, destination + ".publishing/new", destination + ".publishing/old"]) checkPaths(paths, target);
-}
+for (const target of checkoutTargets) checkPaths(paths, target);
 let total = 0, largest = 0;
 for (const [name, entry] of outputs) { total += entry.bytes.length; largest = Math.max(largest, entry.bytes.length); if (entry.bytes.length > hostLimit) throw new Error("Over the host file limit: " + name); }
 if (total > rules.maximumTotalBytes) throw new Error("Over the host total size limit");

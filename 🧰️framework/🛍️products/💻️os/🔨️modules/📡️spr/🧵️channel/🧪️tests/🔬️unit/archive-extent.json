@@ -1,0 +1,56 @@
+{
+  "cases": [
+    {
+      "packBytes": 0,
+      "sprBytes": 0,
+      "members": [],
+      "expectedBytes": 4
+    },
+    {
+      "packBytes": 1,
+      "sprBytes": 3,
+      "members": [
+        {
+          "ordinal": 1,
+          "labels": [
+            "child",
+            "kind",
+            "std",
+            "sub",
+            "parent",
+            "kind",
+            "std",
+            "sub",
+            "slot",
+            "child"
+          ],
+          "envelopeBytes": 2
+        }
+      ],
+      "expectedBytes": 62
+    },
+    {
+      "packBytes": 127,
+      "sprBytes": 128,
+      "members": [
+        {
+          "ordinal": 128,
+          "labels": [
+            "é",
+            "🙂",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ],
+          "envelopeBytes": 129
+        }
+      ],
+      "expectedBytes": 409
+    }
+  ]
+}

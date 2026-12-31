@@ -8,6 +8,18 @@ import tempfile
 base = next(Path("✏️s").glob("*plugins/*nest/*artifacts/*2d/*standards/*1/*subsets/*any"))
 engine = next(Path("✏️s").glob("*plugins/*nest/*engine"))
 inference = next(base.glob("*schema/*inferences/*linear/*.rs"))
+snapshot = next(base.glob("*schema/*snapshot/*.rs"))
+snapshot_source = snapshot.read_text()
+def item(text, marker):
+    start = text.index(marker)
+    opening = text.index("{", start)
+    depth = 1
+    end = opening + 1
+    while depth:
+        depth += (text[end] == "{") - (text[end] == "}")
+        end += 1
+    return text[start:end]
+result_guard = "\n".join(item(snapshot_source, marker) for marker in ("pub fn linear_result_matches", "pub fn linear_result_parts_match"))
 report = next(base.glob("*io/*interchange/*report/*.rs"))
 report_fixture = json.loads(next(base.glob("*editor/*tests/*fixtures/linear-report-export.json")).read_text())
 fixture = next(base.glob("*viewer/*tests/*unit/*linear-preview.csv"))
@@ -44,6 +56,9 @@ pub mod schema { pub mod snapshot {
     #[derive(Clone, Debug, PartialEq)] pub struct Nest2dInstanceKey { pub part_id: String, pub copy: u32 }
     #[derive(Clone, Debug, PartialEq)] pub struct Nest2dLinearElement { pub part_id: String, pub copy: u32, pub start: Nest2dPoint, pub end: Nest2dPoint, pub pinned_distance: Option<f64> }
     #[derive(Clone, Debug, PartialEq)] pub struct Nest2dLinearSnapshot { pub curve: Vec<Nest2dPoint>, pub elements: Vec<Nest2dLinearElement>, pub gap: f64 }
+    #[derive(Clone, Debug, PartialEq)] pub struct Nest2dLinearPlacement { pub instance: Nest2dInstanceKey, pub distance: f64, pub translation: Nest2dPoint, pub angle: f64 }
+    #[derive(Clone, Debug, Default, PartialEq)] pub struct Nest2dLinearResult { pub placements: Vec<Nest2dLinearPlacement>, pub unplaced: Vec<Nest2dInstanceKey> }
+    RESULT_GUARD
 }}
 pub mod inference { SOURCE }
 pub mod inferences { pub use crate::inference as linear; }
@@ -81,7 +96,7 @@ fn main() {
     let mut spaced = plan.clone(); spaced.gap = 0.6;
     assert!(!inference::result_matches(&spaced, &frame));
 }
-'''.replace("ENGINE", str(linear.resolve())).replace("SOURCE", source).replace("REPORT", report_source).replace("CHECKS", "\n".join(checks))
+'''.replace("ENGINE", str(linear.resolve())).replace("SOURCE", source).replace("RESULT_GUARD", result_guard).replace("REPORT", report_source).replace("CHECKS", "\n".join(checks))
         .replace("FIRST_DISTANCE", str(float(report_fixture["displayedFirstDistance"])))
         .replace("UNPLACED", str(report_fixture["metrics"]["unplacedCount"]))
         .replace("PLACED", str(report_fixture["metrics"]["placedCount"]))

@@ -1,0 +1,7 @@
+# Portable acoustic exchange
+
+The registered acoustic room artifact already has validated Semio text and binary pack codecs. Its snapshot holds the browser scene and an independent revision. The portable conversion commands accept a browser scene or an exact Studio project and produce a revision-zero room document, or convert a room document back to a browser-compatible bare scene. Browser-only view selections are validated but are not part of the room artifact. Each command is limited to 32 KiB; the registered artifact codecs remain the path for larger documents.
+
+The framework's stdio carrier exposes validated text-to-room-pack and room-pack-to-text edges with a 256 KiB limit, depth guard, strict sniffing, and semantic fidelity. Import warns when Studio view selections are dropped; export warns when a nonzero room revision is dropped. Native Space also has file-open and download effects from editor commands. Acoustic's mounted retained command frontier rejects nonempty effects, and its command producer has a 4096-byte first-step admission. A resumable retained file ingress and download publication path is needed for direct editor file actions; blocker `g1-m21-772` tracks this gap.
+
+The Rust tests exercise the shared browser fixture through the room text and pack codecs, carrier, and registered conversion commands. The browser's `engine.test.mjs` independently validates that fixture against `scene.schema.json` with Ajv. Managed `repo test-rust` timed out after 300 seconds without a result; the native tests have not been verified by that call.

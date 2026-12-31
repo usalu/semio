@@ -1,0 +1,45 @@
+{
+  "blocks": [
+    {
+      "id": 1,
+      "paths": 1
+    },
+    {
+      "id": 2,
+      "paths": 2
+    }
+  ],
+  "remaining": [
+    3,
+    2,
+    2,
+    1,
+    1,
+    1,
+    0,
+    0,
+    0
+  ],
+  "pointsRemaining": [
+    2,
+    2,
+    1,
+    1,
+    1,
+    0,
+    0,
+    0,
+    0
+  ],
+  "done": [
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    true
+  ]
+}

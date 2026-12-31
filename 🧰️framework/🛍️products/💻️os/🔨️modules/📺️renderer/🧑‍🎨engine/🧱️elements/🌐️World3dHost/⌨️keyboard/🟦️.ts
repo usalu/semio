@@ -34,6 +34,12 @@ export function editorBindsKeyV1(event: KeyboardEventLike, bindings: readonly Ap
   return bindings.some((binding) => (overrides.get(keybindingControlIdV1(binding.action.action, binding.action.args)) ?? binding.keys).split(",").some((chord) => keyboardEventMatchesChord(event, chord.trim().toLowerCase())));
 }
 
+/** 🎹️ Localized keyboard navigation help for the focusable world viewport. */
+export const WORLD_CAMERA_KEYBOARD_HINT_V1 = {
+  en: "Alt+arrow keys orbit. Alt+Shift+arrow keys pan. Plus and minus zoom.",
+  de: "Alt+Pfeiltasten drehen die Ansicht. Alt+Umschalt+Pfeiltasten verschieben sie. Plus und Minus zoomen.",
+};
+
 export type WorldKeyboardCameraV1 = { readonly position: readonly [number, number, number]; readonly target: readonly [number, number, number]; readonly up?: readonly [number, number, number] };
 
 /** 🧭️ What one key of a focused world surface does to the camera, in the drag pixels of the wgpu twin `world3d_keyboard_navigation`: arrows orbit by 15°, Shift and arrows pan by a tenth of the distance, `+` and `-` zoom by 1.2. */

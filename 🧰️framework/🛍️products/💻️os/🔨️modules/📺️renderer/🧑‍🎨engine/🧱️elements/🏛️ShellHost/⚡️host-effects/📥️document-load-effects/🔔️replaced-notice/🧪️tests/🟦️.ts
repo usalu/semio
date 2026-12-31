@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { isEqual } from "lodash-es";
+import { isDeepStrictEqual } from "node:util";
 import fixture from "../🧫️fixtures/🔣️.json" with { type: "json" };
 import { offerReplacedUndoV1, replacedNoticeWordsV1, sameDocumentStateV1, type ReplacedNoticeActionV1, type ReplacingHistoryV1 } from "../🟦️.ts";
 
@@ -37,9 +37,11 @@ describe("the notice after an import replaced a document", () => {
     expect(notice.seen.shown).toBe(true);
   });
   for (const row of fixture.later) test(`is withdrawn after ${row.name} and undoes nothing`, () => {
-    expect(isEqual(row.history, fixture.imported)).toBe(false);
+    expect(isDeepStrictEqual(row.history, fixture.imported)).toBe(false);
     const notice = offered(fixture.imported);
-    notice.change(row.history);
+    const entries: Record<string, ReplacingHistoryV1["entries"][string]> = {};
+    for (const [id, entry] of Object.entries(row.history.entries)) if (entry !== undefined) entries[id] = entry;
+    notice.change({ ...row.history, entries });
     expect(notice.seen.shown).toBe(false);
     notice.seen.action!.run();
     expect(notice.seen.undone).toBe(0);
@@ -48,6 +50,6 @@ describe("the notice after an import replaced a document", () => {
     expect(offered({ canUndo: false, entries: {} }).seen.action).toBeUndefined();
   });
   test("compares document states by their bytes", () => {
-    for (const [left, right] of [[[1, 2], [1, 2]], [[1, 2], [1, 3]], [[1], [1, 2]]]) expect(sameDocumentStateV1(left!, new Uint8Array(right!))).toBe(isEqual(left, right));
+    for (const [left, right] of [[[1, 2], [1, 2]], [[1, 2], [1, 3]], [[1], [1, 2]]]) expect(sameDocumentStateV1(left!, new Uint8Array(right!))).toBe(isDeepStrictEqual(left, right));
   });
 });

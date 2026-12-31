@@ -1,0 +1,8 @@
+[
+  { "change": "none", "result": "current" },
+  { "change": "suffix", "result": "suffix" },
+  { "change": "absent", "result": "absent" },
+  { "change": "state", "result": "unusable" },
+  { "change": "binding", "result": "unusable" },
+  { "change": "short", "result": "unusable" }
+]

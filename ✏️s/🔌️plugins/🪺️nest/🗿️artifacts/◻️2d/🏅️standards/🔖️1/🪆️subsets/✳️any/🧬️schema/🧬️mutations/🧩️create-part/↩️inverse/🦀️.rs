@@ -1,15 +1,8 @@
-//! ↩️ Exact inverse of `create-part`; empty when the mutation changes nothing.
+//! ↩️ A guarded reverse deletion of one created kind.
 
-use crate::standards::v1::subsets::any::schema::mutations::delete_part::DeletePart;
-use crate::schema::snapshot::Nest2dSnapshot;
+use crate::mutations::delete_part::DeletePart;
+use crate::schema::snapshot::{Nest2dRefusal, Nest2dSnapshot};
 
-/// ↩️ The mutations that restore `base`, in application order.
-pub fn inverse<Op>(payload: &super::CreatePart, base: &Nest2dSnapshot) -> Result<Vec<Op>, semio_framework_value::ValueError>
-where
-    Op: From<DeletePart>,
-{
-    if super::diff::successor(payload, base).map_or(true, |next| next == *base) {
-        return Ok(Vec::new());
-    }
-    Ok(vec![DeletePart { id: payload.part.id.clone() }.into()])
+pub(super) fn leaf(payload: &super::CreatePart, _: &Nest2dSnapshot) -> Result<DeletePart, Nest2dRefusal> {
+    Ok(DeletePart { id: payload.part.id.clone(), expected: Some(payload.part.clone()), expected_placements: Some(payload.placements.clone()), expected_reservations: Some(payload.reservations.clone()) })
 }

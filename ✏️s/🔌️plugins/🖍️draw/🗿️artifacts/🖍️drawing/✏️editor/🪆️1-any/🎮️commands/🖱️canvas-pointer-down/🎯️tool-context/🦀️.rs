@@ -279,7 +279,7 @@ pub(super) fn trace_layer(doc: &DrawingSnapshot, source_key: Option<&str>,identi
 }
 
 /// 🧰️ The host effects a committed creation carries beside its one edit: the created layers become the selection and the
-/// canvas returns to the default select utility (the active utility is host-owned, never a document operation).
+/// app tool is cleared so each window can fall back to selection.
 pub fn created_layer_effects(mutations: &[DrawingMutation]) -> Vec<Effect> {
     let created = mutations.iter().filter_map(|mutation| match mutation {
         DrawingMutation::CreateLayer(create) => Some(layer_id(&create.layer).to_string()),
@@ -288,7 +288,7 @@ pub fn created_layer_effects(mutations: &[DrawingMutation]) -> Vec<Effect> {
     if created.is_empty() {
         return Vec::new();
     }
-    vec![interaction_select_effect(&created, "replace"), Effect::SetActiveUtility { window_id: crate::modes::edit::windows::canvas::DRAWING_PLAY_WINDOW_CANVAS.into(), utility_id: semio_s_artifact_draw_drawing_editor_interaction::DRAWING_DEFAULT_UTILITY.into() }]
+    vec![interaction_select_effect(&created, "replace"), Effect::SetActiveTool { tool_id: String::new() }]
 }
 
 /// 📏️ The travel of a move: `constrained` keeps only the axis it has travelled further along.

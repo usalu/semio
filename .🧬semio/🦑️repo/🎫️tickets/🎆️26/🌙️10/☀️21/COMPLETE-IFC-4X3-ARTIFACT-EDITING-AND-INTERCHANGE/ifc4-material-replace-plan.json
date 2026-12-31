@@ -1,0 +1,62 @@
+[
+  {
+    "file": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/4️⃣4/🪆️subsets/✳️any/🚪️io/name-owner.ts",
+    "before": "99ddea97b7a571b18e4847f78e4911ecebda82b3e63da3e287d403a5f967c050",
+    "after": "adc7538d2bb88e9a859740ba669f5595412456c52bfe1a8e000e2a819f00e721",
+    "bytes": 55400
+  },
+  {
+    "file": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/4️⃣4/🪆️subsets/✳️any/🚪️io/occurrence-material-proof.ts",
+    "before": "cc3966902aea2ccbbb4b372552f7a680778f2deabea254a196ddf39be9d57060",
+    "after": "21499734e4d7978fcd28854c34893733d0d959960e773a44811537f282a67c77",
+    "bytes": 5569
+  },
+  {
+    "file": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧪️prototype/edition.ts",
+    "before": "4ba884f7d5753e0975b20368e6dbc24111decde701470ca0cac82c0387dc1b7d",
+    "after": "17f3618488f930b1049dbcea1d762ae059bfdbe4e43365e8793a69bafddd6693",
+    "bytes": 56032
+  },
+  {
+    "file": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧪️prototype/edition-worker.ts",
+    "before": "9e97f3734f9b48540de258379ea27b351f2dc369273fbadd38e754b1e0306e45",
+    "after": "8ea1527f27dec928967011b1468a50076b8dcaaddab3caa1b38269fc808f2222",
+    "bytes": 51666
+  },
+  {
+    "file": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧪️prototype/draft-replay.ts",
+    "before": "8ec028b0c5cf9f80027b6b40fa92c25c8b582abedddb51b674623f8d4d4b3791",
+    "after": "c95fd5506f24d01a1c6ec6a2888d917b896b65d2ecdcf6d662765cd5d446a441",
+    "bytes": 11285
+  },
+  {
+    "file": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧪️prototype/material-inspector.ts",
+    "before": "8b0bf1d8b735973b109a5b2f1cbb66ac454d21d08e03c7422dc04bdbac6aa2d0",
+    "after": "b714921be92dedbaac6ef67c21fb53ea6344c5c2d6998ad5340280fda79df797",
+    "bytes": 15325
+  },
+  {
+    "file": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧪️prototype/material-panel.ts",
+    "before": "7ef0da3e8cc6325b9caf021a5e5aacf33be781b9e23b15773274474da6b6cbb3",
+    "after": "61d4a56be4b7575130779d7c86f95140689b8e9265c92e0c31b8c5a10469e011",
+    "bytes": 20566
+  },
+  {
+    "file": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧪️prototype/app.ts",
+    "before": "b0edc738c3f7d7631eebeea754646f24cbe62098fadad935e321d1860e1e8b7f",
+    "after": "f5bb25b22b19f279785a287f2498c99077283b0e884694ab36673e14ec8791f8",
+    "bytes": 389162
+  },
+  {
+    "file": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/4️⃣4/🪆️subsets/✳️any/🚪️io/material-replace-proof.ts",
+    "before": null,
+    "after": "4b52f3be46d9907d8ae5bfcd6179e73e7e90a6e4daaf1d0e7bd472beaaff2b05",
+    "bytes": 5026
+  },
+  {
+    "file": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/4️⃣4/🪆️subsets/✳️any/🚪️io/material-replace-source.ts",
+    "before": null,
+    "after": "e50ee2850e1a208eb47753b6aa5daa4e739cae52101f1b9f1d353991cc14aa3c",
+    "bytes": 4815
+  }
+]

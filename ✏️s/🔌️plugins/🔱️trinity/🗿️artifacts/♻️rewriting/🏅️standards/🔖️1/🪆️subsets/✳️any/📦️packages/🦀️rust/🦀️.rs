@@ -20,8 +20,6 @@ pub mod standards {
                 pub mod schema {
                     #[path = "."]
                     pub mod graph_manifest {
-                        #[path = "../../../../../../🤖️generated/🫲️rewrite-lhs/🦀️.rs"]
-                        pub mod rewrite_lhs;
                         #[path = "../../../../../../🤖️generated/🫲️rewrite-rule/🦀️.rs"]
                         pub mod rewrite_rule;
                     }

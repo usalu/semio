@@ -32,7 +32,7 @@ where
     Op: protocol::ColdMutation<Nest3dTransient, ReferenceDiff = Nest3dTransientDiff> + From<SetGesture>,
 {
     fn diff(&self, base: &Nest3dTransient) -> protocol::MutationOutcome<Nest3dTransientDiff> {
-        let diff = Nest3dTransientDiff { held: (base.held != self.held).then(|| self.held.clone()), measure: (base.measure != self.measure).then(|| self.measure.clone()) };
+        let diff = Nest3dTransientDiff { held: (base.held != self.held).then(|| self.held.clone()), measure: (base.measure != self.measure).then(|| self.measure.clone()), ..Default::default() };
         if protocol::DiffAlgebra::<Nest3dTransient>::is_empty(&diff) {
             return protocol::MutationOutcome::empty().warning("mutation.no-op", "The mutation changes nothing. / Die Mutation ändert nichts.");
         }

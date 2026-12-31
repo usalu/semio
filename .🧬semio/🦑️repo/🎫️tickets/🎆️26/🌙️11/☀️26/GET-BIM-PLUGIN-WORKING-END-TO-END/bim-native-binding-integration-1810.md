@@ -1,0 +1,11 @@
+# Candidate runtime binding integration audit
+
+Read-only inspection; no provision, build, browser launch or source edit.
+
+The snapshot executor forwards `ports.link` to snapshot acquisition. Both direct snapshot capture and incremental lane refresh call it; module-cut settling may call `reacquire()` and therefore call it again before the build. The callback must be repeatable for the same or refreshed lane, derive the current exact projection each time, and avoid reusing stale paths or inventory. `verifySource` is invoked before and after the child under the lane lease; output adoption and publication begin after the after-check.
+
+The dependencies partition for a private workspace whose machine state is `<workspace>/.cache` is `<workspace>/.cache/b/d/m`; JavaScript generations are below `j/<generation-prefix>`. A snapshot caller's issued original-root mapping returns to the private workspace's machine state. `machinePathV1` reads `process.env` rather than an arbitrary environment object, so the state variable must be set before opening or planning the store, and the actual issued root and resolved partition must be verified. Retaining a path is not by itself a live provider lease.
+
+The retained provider is needed after snapshot build: `bim-candidate-package.ts` launches the private workspace's repository entry for `dev browser-pack`. Full acceptance and speed each capture a suite with the original retained candidate snapshot as source root, and the suite capture realpaths that source root's `node_modules`. That original snapshot currently has a pruned dependency link. Installing only in the private workspace or build lane leaves these gates unable to capture a suite. `withVerifiedCheckoutSnapshotV1` uses strict links and has no projection argument; do not mutate the sealed source snapshot.
+
+A suite-only link is also insufficient: browser smoke dynamically imports the browser launcher from `BIM_SOURCE_ROOT`, and that candidate source module imports bare `playwright`. Its resolution starts from the source module's own ancestry. The eventual acceptance runtime must authenticate and hold bindings for both the captured suite and source-origin imports while preserving the original candidate source-cut proof.

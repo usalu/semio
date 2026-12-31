@@ -75,3 +75,16 @@ export type { AxonometricCamera } from "../../🔨️modules/🎨️depiction/�
 export { developFlow, flowLoopS, shownFlow, transportOf } from "../../🔨️modules/🎨️depiction/🟦️.ts";
 export { FLOW_CAD, FLOW_CIRCLE_SEGMENTS, FLOW_CLASSES, circlePolyline, flowClassOf, flowModelLayers } from "../../🔨️modules/🎨️depiction/🌊️flow-view/📐️model/🟦️.ts";
 export type { FlowClass, ModelFlow } from "../../🔨️modules/🎨️depiction/🌊️flow-view/📐️model/🟦️.ts";
+export { CLIMATE_SCHEMA_VERSION, SHELTERS } from "../../🧬️schema/🌍️climate/🟦️.ts";
+export type { ClimateDocument, Conditions, LonLat, Monthly, Normals, Place, Shelter, Station, Weather, WorldDocument } from "../../🧬️schema/🌍️climate/🟦️.ts";
+export { HABITAT_SCHEMA_VERSION, LEAF_HABITS, LIGHTS, MOISTURES } from "../../🧬️schema/🌱️habitat/🟦️.ts";
+export type { CalendarStage, Climate, Habitat, HabitatDocument, LeafHabit, Observation, Planting, Region, Site, Trigger } from "../../🧬️schema/🌱️habitat/🟦️.ts";
+export { CLIMATE_MODEL, MONTH_DAYS, NORMAL_WEATHER, annualAmounts, annualCurve, clearBeamWM2, clearSkyWM2, climateAt, dailyClimate, dayLengthHours, declinationRad, distanceKm, environmentOf, noonAltitudeDeg, snowCover } from "../../🔨️modules/🌍️climate/🟦️.ts";
+export type { DayClimate } from "../../🔨️modules/🌍️climate/🟦️.ts";
+export { CHILL_BANDS, CLOSING_DAYS, LEAF_KILL_C, SHORTENING_DAYS, STAGE_DAYS, SUMMER_SHARE, beginOf, chillWeight, inWindow, isSummerless, isWinterSignal, isWinterless, yearOf } from "../../🔨️modules/🌸️phenology/🟦️.ts";
+export type { PlantYear, StageSpan, Stuck } from "../../🔨️modules/🌸️phenology/🟦️.ts";
+export { MARGINS, REASON_CODES, REASON_TITLES, VERDICTS, factsOf, hardinessZoneOf, inRing, regionKindAt, suitabilityOf } from "../../🔨️modules/🌸️phenology/🌍️suitability/🟦️.ts";
+export type { PlantingSpan, Reason, ReasonCode, HabitatSuitability, Verdict } from "../../🔨️modules/🌸️phenology/🌍️suitability/🟦️.ts";
+export { SEASON_SCHEMA_VERSION } from "../../🧬️schema/🍂️season/🟦️.ts";
+export type { Course, Look, Part, PartScale, PartStrokes, Season, SeasonDocument, SeasonSwatches, StageBody, Tissue, WeatherBody } from "../../🧬️schema/🍂️season/🟦️.ts";
+export { BARE_AREA, BARE_DRAG, BARE_SNOW, INTERCEPTED_SNOW_PA, LEAF_MASS_KGM2, SEASON_CACHE_STATES, SEASON_STEPS, holdsSolid, quantised, ranksOf, seasonedAsset, seasonedRendition, tissueOfShape, tissueOfSolid, type SeasonState } from "../../🔨️modules/🍂️season/🟦️.ts";

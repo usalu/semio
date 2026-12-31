@@ -290,6 +290,10 @@ semio_framework_value::artifact_retire_struct!(FaceInfo { entity_id, surface_kin
 semio_framework_value::artifact_retire_struct!(EdgeInfo { entity_id, curve_kind, length });
 semio_framework_value::artifact_retire_struct!(MeshTransfer { position, normal, index, edges, points, vertex_groups, face_groups, edge_groups, face_infos, edge_infos });
 
+/// 🎨️ Material origin for a certified bore boundary face.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum BoreFaceRole { Stock, Cutter }
+
 /// 🪪️ Immutable native bore dimensions and labels from its original publication.
 #[derive(Clone, Copy)]
 pub struct BorePreviewSource {
@@ -320,6 +324,11 @@ impl BorePreviewSource {
 
     pub fn closed_bore(&self)->bool{!self.is_open(false)&&!self.is_open(true)}
     pub fn face_count(&self)->usize{7+usize::from(!self.is_open(false))+usize::from(!self.is_open(true))}
+
+    /// 🎨️ Maps a preview face ordinal to its certified source material.
+    pub fn face_role(&self, face:usize)->Option<BoreFaceRole> {
+        if face>=self.face_count() {None} else if face<Self::BORE_WALL_FACE {Some(BoreFaceRole::Stock)} else {Some(BoreFaceRole::Cutter)}
+    }
 
     /// 📍️ Measures the signed distance to exterior planes, bore wall and any interior end disks.
     pub fn signed_boundary_distance(&self,[x,y,z]:[f64;3])->f64{

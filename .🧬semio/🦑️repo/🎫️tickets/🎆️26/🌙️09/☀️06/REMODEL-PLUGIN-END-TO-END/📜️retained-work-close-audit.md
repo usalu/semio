@@ -1,0 +1,7 @@
+# Retained work contract and close audit
+
+The live checkpoint-and-work-contract trait lost both admitted_work_demands and close_step_with_instance_owner, including their Box forwarding, relative to frozen 0fef00e9fcdb. The normal job driver calls admitted_work_demands; Viewer photo-preview and shared gallery-job override both missing methods. The live contract also has newer controlled cancellation work that must be retained when restoring the two methods.
+
+The job driver was byte-identical to frozen at inspection, but both close paths at retained-command-job/🦀️.rs:155 and :180 call plain work.close_step. Gallery and Viewer work require their ticket to become None for terminal_is_empty and settle that ticket in close_step_with_instance_owner (gallery-job.rs:395–426; Viewer photo-preview.rs:393 onward). The driver holds producer_instance_operation_owner until later retirement (:191) and passes it during normal work (:662). A work with a live ticket can therefore remain nonempty while plain close lacks the owner-aware settlement path. Restoring trait declarations alone does not address this close routing. The owner was notified; no Rust was edited in this audit.
+
+The retained-command Cargo.toml files had no differing semio dependency lines versus frozen at inspection. Native 353 had reported only E0599 for admitted_work_demands at the time checked and was still progressing through other units; this does not exclude subsequent errors.

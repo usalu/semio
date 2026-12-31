@@ -6,9 +6,9 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { AppDefinition } from "@semio-tech/framework";
 import {
   fragmentPngBytesV1, MEDIA_CLIPBOARD_BYTES_ARG, MEDIA_CLIPBOARD_TYPES_ARG, mediaClipboardNoticeTextV1, mediaClipboardPortsV1,
-  pastedMediaImportEffectV1, preselectedFilesV1, readClipboardMediaV1, routeMediaFilesV1, systemPasteArgsV1, takePastedMediaV1,
+  pastedMediaImportEffectV1, preselectedFilesV1, readClipboardMediaV1, routeMediaFilesV1, systemPasteArgsV1, takeOfferedSystemPasteV1, takePastedMediaV1,
 } from "../🟦️.ts";
-import { captureSystemMediaPaste, pasteActionWithRetainedFragment, writeSystemClipboardText } from "../../🪟️window-panes/📋️clipboard-activation/🟦️.ts";
+import { captureSystemMediaPaste, chooseOwnedClipboardSourceV1, pasteActionWithRetainedFragment, writeSystemClipboardText } from "../../🪟️window-panes/📋️clipboard-activation/🟦️.ts";
 import { FileOpenSizeRefusalV1, readSelectedFilesBoundedV1 } from "../../🔩️plumbing/📥️downloads-and-file-requests/🟦️.ts";
 import { documentTransferNoticeTextV1, documentExportFailureNoticeV1, openSecretPromptTextV1, DOCUMENT_TRANSFER_RETRY_LABEL_V1 } from "../../🧾️transfer-checkin-tutorial/🟦️.ts";
 import declaration from "../../../../../../../../../🔨️modules/🛂️manifest/🧪️tests/🧫️fixtures/📋️media-clipboard-port.json";
@@ -105,6 +105,59 @@ describe("🖼️ media clipboard port", () => {
       expect(await decoded(Uint8Array.from(retained.packBytes))).toEqual(Array.from(PIXELS));
     });
   }
+
+  it("offers a denied Cut and a later native PNG as distinct clipboard sources", async () => {
+    const readSystem = vi.fn();
+    vi.stubGlobal("ClipboardItem", FakeClipboardItem);
+    vi.stubGlobal("navigator", { clipboard: {
+      write: async () => { throw new DOMException("no", "NotAllowedError"); },
+      writeText: async () => { throw new DOMException("no", "NotAllowedError"); },
+      read: readSystem,
+    } });
+    const retained = await fragment();
+    expect(await writeSystemClipboardText(retained)).toBe(false);
+    const target = new EventTarget();
+    const read = captureSystemMediaPaste(target, true);
+    const replacement = Uint8Array.from(PIXELS).map(value => value ^ 127);
+    const bytes = await sharp(replacement, {raw: {width: 2, height: 2, channels: 4}}).png().toBuffer();
+    const file = new File([new Uint8Array(bytes)], "external.png", { type: "image/png" });
+    target.dispatchEvent(Object.assign(new Event("paste"), { clipboardData: { items: [{ kind: "file", getAsFile: () => file }], getData: (type: string) => type === "text/plain" ? "External image caption" : "" } }));
+    const captured = await read();
+    expect(captured).toMatchObject({ files: [file], captured: true, needsSourceChoice: true });
+    const args = systemPasteArgsV1(ports, captured);
+    expect(args.systemPasteChoice).toBe(true);
+    expect(args.systemText).toBeUndefined();
+    const carried = takeOfferedSystemPasteV1(args.systemMedia);
+    expect(carried).toEqual({ files: [file], text: "External image caption" });
+    expect(takePastedMediaV1(args.systemMedia)).toBeUndefined();
+    expect(await decoded(await bytesOf(carried!.files[0]!))).toEqual(Array.from(replacement));
+    expect(await decoded(Uint8Array.from(retained.packBytes))).toEqual(Array.from(PIXELS));
+    expect(readSystem).not.toHaveBeenCalled();
+  });
+
+  it("retires a clipboard choice whose original document leaves during the prompt", async () => {
+    vi.useFakeTimers();
+    try {
+      let current = true;
+      const ask = vi.fn((signal: AbortSignal) => new Promise<"system" | null>(resolve => signal.addEventListener("abort", () => resolve(null), { once: true })));
+      const choice = chooseOwnedClipboardSourceV1(() => current, ask);
+      expect(ask).toHaveBeenCalledOnce();
+      current = false;
+      await vi.advanceTimersByTimeAsync(100);
+      expect(await choice).toBeNull();
+      expect(vi.getTimerCount()).toBe(0);
+      expect(await chooseOwnedClipboardSourceV1(() => current, ask)).toBeNull();
+      expect(ask).toHaveBeenCalledOnce();
+    } finally { vi.useRealTimers(); }
+  });
+
+  it("discards clipboard source metadata before dispatching a retained or external fragment", async () => {
+    const retained = await fragment();
+    const paste = { action: "paste", commandAddress: { owner: { app: { pluginId: "raster", appId: "editor" } }, commandId: "paste" } };
+    expect(pasteActionWithRetainedFragment({ ...paste, args: { systemPasteChoice: true } }, retained).args).toEqual({ fragment: retained });
+    expect(pasteActionWithRetainedFragment({ ...paste, args: { systemPasteChoice: true, systemText: retained.dslText } }, undefined).args)
+      .toEqual({ fragment: { schema: "text.plain", mediaType: { class: "text", form: "document" }, dslText: retained.dslText, sourceApp: "system-clipboard", label: "" } });
+  });
 
   it("restores native paste capture after a later successful publication", async () => {
     vi.stubGlobal("ClipboardItem", FakeClipboardItem);

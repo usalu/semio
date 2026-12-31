@@ -1,4 +1,3 @@
-import { decodeDocumentArchiveBytes } from "@semio-tech/framework-os";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
@@ -13,9 +12,11 @@ import { waitForGbxmlResultV1, watchGbxmlActorTerminalV1 } from "./bim-gbxml-gua
 import { staticAutosaveDocumentV1, staticDocumentKeysV1 } from "./bim-static-archive-probe.mjs";
 import { browserReceiptUrlV1 } from "./bim-site-route.mjs";
 import { browserCoreNamesV1, browserResourcePathsV1, requireBrowserResourcesV1 } from "./bim-browser-routes.mjs";
+import { loadDocumentArchiveDecoderV1 } from "./bim-archive-source.mjs";
 
 const viewerOnly = viewerOnlyMode(process.env);
 const workspace = process.cwd();
+const decodeDocumentArchiveBytes = await loadDocumentArchiveDecoderV1(process.env.BIM_SOURCE_ROOT ?? workspace);
 const load = (path: string) => import(pathToFileURL(resolve(process.env.BIM_SOURCE_ROOT ?? workspace, path)).href);
 const { repoPlaywrightBrowsersPath } = await load("🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🌿️environment/🟦️.ts");
 process.env.PLAYWRIGHT_BROWSERS_PATH = repoPlaywrightBrowsersPath(workspace);

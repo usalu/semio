@@ -15,6 +15,14 @@ workspace = true
 [lib]
 path = "🦀️.rs"
 
+[[test]]
+name = "spatial-behavior"
+path = "../../🧪️tests/🔬️unit/🦀️.rs"
+
+[[test]]
+name = "spatial-bench"
+path = "../../🧪️tests/🏁️bench/🦀️.rs"
+
 [dependencies]
 semio-s-plugin-nest-foundation = { path = "../../../🏛️foundation/📦️packages/🦀️rust" }
 semio-s-plugin-nest-solid = { path = "../../../🔷️solid/📦️packages/🦀️rust" }

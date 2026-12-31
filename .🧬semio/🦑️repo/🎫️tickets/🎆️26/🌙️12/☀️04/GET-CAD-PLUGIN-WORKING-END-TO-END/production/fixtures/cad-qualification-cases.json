@@ -9,6 +9,11 @@
     "accepted": false
   },
   {
+    "name": "missing viewport camera stability gate",
+    "dropGate": "camera-stability",
+    "accepted": false
+  },
+  {
     "name": "duplicate gate",
     "duplicateLast": true,
     "accepted": false
@@ -39,8 +44,8 @@
     "accepted": false
   },
   {
-    "name": "stale policy",
-    "version": 1,
+    "name": "pre-transport and startup-order policy",
+    "version": 2,
     "accepted": false
   },
   {

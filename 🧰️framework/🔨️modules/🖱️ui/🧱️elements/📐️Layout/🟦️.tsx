@@ -52,7 +52,7 @@ export interface LayoutMobilePanelProps {
   className?: string;
 }
 
-/** 🗂️ Full-height tabbed panel for Layout's mobile branch. */
+/** 🗂️ Mobile tab sheet with an expandable scrolling document body. */
 const LayoutMobilePanel: React.FC<LayoutMobilePanelProps> = ({ visible = false, onVisibleChange, tabs, activeTabPath, onActiveTabPathChange, pathMemory, onPathMemoryChange, treeOpenStates, onTreeOpenStateChange, treeContentRevision, className = "" }) => {
   const { resolvedPath, handlePathChange } = usePanelTabSelection({ tabs, visible, onVisibleChange, activeTabPath, onActiveTabPathChange, pathMemory, onPathMemoryChange, openToLeaf: true });
   const announced = reactHostPort.useRef<readonly string[] | null>(null);
@@ -67,16 +67,17 @@ const LayoutMobilePanel: React.FC<LayoutMobilePanelProps> = ({ visible = false, 
     onActiveTabPathChange(resolvedPath);
   }, [visible, activeTabPath, resolvedPath, onActiveTabPathChange]);
   const panelContentRef = reactHostPort.useRef<HTMLDivElement>(null);
+  const sheetRef = reactHostPort.useRef<HTMLDivElement>(null);
   const mounted = visible && tabs.length > 0;
   reactHostPort.useLayoutEffect(() => {
-    const sheet = panelContentRef.current?.closest('[data-panel="mobilePanel"]');
+    const sheet = sheetRef.current;
     const opener = sheet?.ownerDocument.activeElement;
     if (!sheet || !(opener instanceof HTMLElement) || sheet.contains(opener)) return;
     return () => {
       if (opener.isConnected && sheet.contains(sheet.ownerDocument.activeElement)) opener.focus({ preventScroll: true });
     };
   }, [mounted]);
-  usePanelSheetKeyboardV1({ body: panelContentRef, mounted, onClose: onVisibleChange === undefined ? undefined : () => onVisibleChange(false) });
+  usePanelSheetKeyboardV1({ body: panelContentRef, sheetRef, mounted, onClose: onVisibleChange === undefined ? undefined : () => onVisibleChange(false) });
   const activeNode = findPanelTabNode(tabs, resolvedPath);
   const firstDraggableAlias = visible && activeNode ? panelTabFirstDraggableElementId(activeNode.id) : null;
   useFirstDraggableElementAlias(panelContentRef, firstDraggableAlias);
@@ -84,31 +85,32 @@ const LayoutMobilePanel: React.FC<LayoutMobilePanelProps> = ({ visible = false, 
   if (!mounted) return null;
 
   const bodyLeaf = activeNode?.kind === "leaf" ? activeNode : undefined;
-  const activeTabTrees = bodyLeaf?.trees ?? null;
 
   return (
     <SurfaceScope level="panel" fill="glass">
       <PanelGhostRoot
+        ref={sheetRef}
         data-slot="panel"
         data-panel="mobilePanel"
         data-level="panel"
         data-panel-visible="true"
         data-active-tab-id={activeNode?.id}
         id={activeNode ? `framework.panelTab.${activeNode.id}` : undefined}
-        className={cn("absolute inset-0 z-panel min-h-0 text-foreground flex flex-col box-border overflow-hidden", className)}
+        className={cn("absolute inset-x-0 top-0 z-panel min-h-0 text-foreground flex flex-col box-border overflow-hidden", bodyLeaf && "bottom-0", className)}
       >
         <WindowChrome
           level="panel"
-          stackClassName="h-full w-full"
+          bodyCollapsed={!bodyLeaf}
+          stackClassName={cn("w-full", bodyLeaf && "h-full")}
           bodySlot="panel-content"
           bodyClassName="flex min-h-0 flex-col"
           titleChips={<PanelTabBar activePath={resolvedPath} onActivePathChange={handlePathChange} tabs={tabs} variant="mobile" />}
           body={
-            <Scrollable className="flex-1">
+            bodyLeaf ? <Scrollable className="flex-1">
               <div ref={panelContentRef} data-dim data-slot="mobile-panel-content" className="flex min-h-0 flex-1 flex-col">
-                {activeTabTrees && bodyLeaf ? <PanelTreeUnitsPane tabId={bodyLeaf.id} units={activeTabTrees} treeOpenStates={treeOpenStates} onTreeOpenStateChange={onTreeOpenStateChange} treeContentRevision={treeContentRevision} /> : null}
+                <PanelTreeUnitsPane tabId={bodyLeaf.id} units={bodyLeaf.trees} treeOpenStates={treeOpenStates} onTreeOpenStateChange={onTreeOpenStateChange} treeContentRevision={treeContentRevision} />
               </div>
-            </Scrollable>
+            </Scrollable> : undefined
           }
         />
       </PanelGhostRoot>

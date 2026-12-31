@@ -21,7 +21,8 @@ import {refreshFleetMirrorStateV1} from "../../../../⚡️caching/🚀️bootst
 import {detectWorkerRustcV1} from "../../🚀️offload/🧰️toolchain/🟦️.ts";
 import {detectWorkerCommandsV1} from "../../🚀️offload/🧰️command/🛠️worker-tools/🟦️.ts";
 import {detectWorkerCheckoutTestsV1} from "../../🚀️offload/🔬️checkout-test/👷️worker/🟦️.ts";
-import {remoteExecutionWorkerWhyV1} from "../../🌡️load/🔎️why/🟦️.ts";
+import {remoteExecutionWorkerWhyV1,remoteExecutionCoordinatorWhyV1} from "../../🌡️load/🔎️why/🟦️.ts";
+import {remoteExecutionCoordinatorV1,remoteExecutionOriginV1} from "../../🌡️load/🟦️.ts";
 import {checkRemoteExecutionAgentReadinessV1} from "../../🛰️agent/🩺️readiness/🟦️.ts";
 import {readRemoteExecutionPolicyV1,type RemoteExecutionSandboxV1} from "../../🟦️.ts";
 import {keepFsmonitorBoundV1} from "../../../../../🤝️shared-worktree/🌿️git/🧯️fsmonitor/🟦️.ts";
@@ -192,11 +193,12 @@ export async function runAgent(context:RemoteExecutionSidecarContextV1):Promise<
    directory=home.directory;
    maximumBlobBytes=remoteExecutionHomeBlobLimitV1(maximumBlobBytes,directory,home);
   }catch(error){if((error as Error).name!=="CacheAreaDetachedError")throw error;detached=error as Error;}
-  const why=detached!==undefined?remoteExecutionWorkerWhyV1("partition-detached",detached.message.split(" / ")[0]):checkRemoteExecutionAgentReadinessV1({root:context.root,policy:policy.worker})??(rustc===undefined?remoteExecutionWorkerWhyV1("no-toolchain","no rustc answers in the checkout"):undefined);
+  const coordinator=remoteExecutionCoordinatorV1(remoteExecutionOriginV1(context.root,environment));
+  const why=coordinator?remoteExecutionCoordinatorWhyV1():detached!==undefined?remoteExecutionWorkerWhyV1("partition-detached",detached.message.split(" / ")[0]):checkRemoteExecutionAgentReadinessV1({root:context.root,policy:policy.worker})??(rustc===undefined?remoteExecutionWorkerWhyV1("no-toolchain","no rustc answers in the checkout"):undefined);
   const serving=():void=>{if(context.environment.SEMIO_SIDECAR_SUCCESSOR!=="1")return;try{process.send?.({type:"listening"});}catch{}settleSidecarSuccessorV1(context.environment);settleSidecarSuccessorV1(process.env);};
   say(`joining ${scheduler}${why!==undefined?` without a worker: ${why.en}`:` offering rustc for ${rustc!.toolchain.targets.length} target(s)`}`);
   if(why!==undefined)serving();
-  const recheck=why===undefined?undefined:setTimeout(()=>{controller.abort();},15_000);
+  const recheck=why===undefined||coordinator?undefined:setTimeout(()=>{controller.abort();},15_000);
   const compilerReady=createCompilerWatchV1(rustc,{detect:()=>detectWorkerRustcV1(context.root,{...environment,PATH:[environment.PATH,join(homedir(),".cargo","bin")].filter(Boolean).join(delimiter)}),changed:()=>{say("the compiler of this machine changed, joining again");controller.abort();}});
   try{
    await runRemoteExecutionAgentV1({

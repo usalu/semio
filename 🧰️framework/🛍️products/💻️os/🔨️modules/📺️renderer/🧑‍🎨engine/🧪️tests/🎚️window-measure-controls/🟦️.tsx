@@ -70,7 +70,7 @@ it("renders the neutral Window Options tree with compact rows and closed child r
   expect(toggle).toBeTruthy();
   expect(toggle.checked).toBe(true);
   expect(toggle.classList.contains("size-tiny")).toBe(true);
-  expect(toggle.parentElement?.classList.contains("min-w-tiny")).toBe(true);
+  expect(toggle.parentElement?.classList.contains("min-w-6")).toBe(true);
   expect(view.container.querySelector("[role='combobox']")).toBeTruthy();
   expect(rows.every(row => row.classList.contains("min-h-tiny"))).toBe(true);
   const lastGroup = rows.at(-1)!;
@@ -116,7 +116,7 @@ it("names a window slider from its localized label and dispatches a keyboard ste
 });
 
 /** 🔢️ An unbounded count: a floor but deliberately NO ceiling, which is the whole point of `number`. */
-const numberMeasure = (value: number) => ({ kind: "number", id: "puzzle3d-fill-count", label: "Count", value, min: 0, step: 1, ready: 42, loading: true, onChange: countAction }) as never;
+const numberMeasure = (value: number, disabled = false) => ({ kind: "number", id: "puzzle3d-fill-count", label: "Count", value, min: 0, step: 1, ready: 42, loading: true, disabled, onChange: countAction }) as never;
 
 const numberInput = (): HTMLInputElement => document.getElementById("puzzle3d-fill-count") as HTMLInputElement;
 const checkbox = (): HTMLInputElement => document.getElementById("puzzle3d-play-grid-visible") as HTMLInputElement;
@@ -197,6 +197,30 @@ export function testWindowMeasureControls(): void {
 
   describe("🔢️ the unbounded number measure", () => {
     afterEach(() => cleanup());
+
+    it("names and disables the field, and restores the published value on Escape", () => {
+      const dispatched: unknown[] = [];
+      const onAction = (action: unknown) => dispatched.push(action);
+      const view = render(createElement(WindowMeasureNumber, { measure: numberMeasure(100), onAction }));
+      const field = view.getByRole<HTMLInputElement>("spinbutton", { name: "Count" });
+      fireEvent.change(field, { target: { value: "250" } });
+      expect(field.value).toBe("250");
+      fireEvent.keyDown(field, { key: "Escape" });
+      fireEvent.blur(field);
+      expect(field.value).toBe("100");
+      expect(dispatched).toEqual([]);
+      view.rerender(createElement(WindowMeasureNumber, { measure: numberMeasure(100, true), onAction }));
+      expect(field.disabled).toBe(true);
+    });
+
+    it("commits an increment activated from the keyboard", () => {
+      const dispatched: Dispatched[] = [];
+      const view = render(createElement(WindowMeasureNumber, { measure: numberMeasure(100), onAction: action => dispatched.push(action as Dispatched) }));
+      const buttons = view.container.querySelectorAll("button");
+      fireEvent.click(buttons[1]!, { detail: 0 });
+      expect(dispatched.at(-1)?.args).toMatchObject({ value: 101 });
+      expect(numberInput().value).toBe("101");
+    });
 
     it("commits once, on blur, rather than on every keystroke of a multi-digit count", () => {
       const dispatched: Dispatched[] = [];

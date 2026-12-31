@@ -1,0 +1,42 @@
+[
+  {
+    "surface": "canvas",
+    "args": null,
+    "expected": {
+      "surfaceId": "canvas"
+    }
+  },
+  {
+    "surface": "paint",
+    "args": {
+      "x": 1
+    },
+    "expected": {
+      "x": 1,
+      "surfaceId": "paint"
+    }
+  },
+  {
+    "surface": "model",
+    "args": {
+      "surfaceId": "foreign",
+      "windowId": "foreign",
+      "x": 2
+    },
+    "window": "pane-2",
+    "expected": {
+      "x": 2,
+      "surfaceId": "model",
+      "windowId": "pane-2"
+    }
+  },
+  {
+    "surface": "",
+    "args": {},
+    "window": "",
+    "expected": {
+      "surfaceId": "",
+      "windowId": ""
+    }
+  }
+]

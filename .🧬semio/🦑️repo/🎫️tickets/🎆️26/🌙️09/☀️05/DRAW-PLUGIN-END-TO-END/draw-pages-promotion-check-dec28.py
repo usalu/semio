@@ -58,6 +58,10 @@ def inventory(root: Path, *, max_file: int = 100 * 1024**2, max_total: int | Non
         raise ValueError(f"Site tree exceeds {max_total} bytes: {total}")
     return {"files": len(files), "bytes": total, "paths": files}
 
+def protected_files(destination: Path) -> dict:
+    return {name: digest(destination / name) for name in ("CNAME", "README.md", ".semio-export.json")}
+
+
 def inspect(candidate: Path, destination: Path, verify: bool) -> dict:
     receipt = candidate / ".semio-site.json"
     assert receipt.is_file() and (destination / ".git").is_dir()
@@ -72,7 +76,7 @@ def inspect(candidate: Path, destination: Path, verify: bool) -> dict:
         if row["bytes"] > 100_000_000:
             raise ValueError(f"Candidate file exceeds host budget: {row['path']}")
     assert len(managed) == len(files)
-    protected = {name: digest(destination / name) for name in ("CNAME", "README.md", ".semio-export.json")}
+    protected = protected_files(destination)
     assert all(PurePosixPath(path).parts[0].lower() not in {"cname", "readme.md", ".git"} for path in managed)
     installed_receipt = destination / receipt.name
     installed_owned = {}

@@ -1,0 +1,1 @@
+export default { test: { environment: "jsdom", include: ["**/🧪️tests/🎯️keyboard-cursor/🟦️.ts", "**/🧪️tests/🔤️type-ahead/🟦️.tsx", "**/🧪️tests/🎯️drawing-surface/🟦️.tsx", "**/🧪️tests/⌨️modifier-keys/🟦️.ts", "**/🧪️tests/🖱️gesture-sample-lane/🟦️.ts"] } };

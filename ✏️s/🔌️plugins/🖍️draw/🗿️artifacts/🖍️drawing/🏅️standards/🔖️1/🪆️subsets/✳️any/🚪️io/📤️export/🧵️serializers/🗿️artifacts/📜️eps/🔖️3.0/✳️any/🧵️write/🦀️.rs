@@ -8,7 +8,7 @@ use semio_s_artifact_draw_drawing_geometry::{ArcGeometry, arc_geometry};
 use semio_s_artifact_draw_drawing_model::{DrawingSceneEffect, FillStyle, GradientStop, StrokeStyle, PathSegment};
 use semio_s_artifact_draw_drawing_io::byte_writer::{Fragment, PAGE};
 use crate::writer_work::Storage;
-use crate::scope_geometry::{apart, conic_wedge, extend, hard_outline, paint, place, reach, scaled, spread, CONIC_WEDGES, UNPAINTED};
+use crate::scope_geometry::{add_effect_insets, apart, conic_wedge, effect_raster_extent, extend_point, hard_outline, paint, place, ConicPathReach, PaintPathCursor, scaled, spread, CONIC_WEDGES, UNPAINTED};
 use semio_framework_job::{OriginalWorkFailure, StepContext};
 use semio_framework_value::{RetirementDemand, ValueError, retirement::RetireOwned, work::RetainedWorkLedger};
 use semio_framework_value_persistent::list::PagedList;
@@ -82,11 +82,11 @@ struct Scan { at: usize, segment: usize, masked: bool, hard: bool, bounds: [f64;
 struct Clip { count: usize, at: usize, even_odd: bool, nodes: [usize; MAX_OUTLINES], boxes: [[f64; 4]; MAX_OUTLINES] }
 /// ✨️ One transparent scope on its way to pixels: its node range, painted extent, raster region and placement.
 #[derive(Clone, Copy)]
-struct Flat { depth: usize, first: usize, end: usize, at: usize, segment: usize, member: [f64; 4], bounds: [f64; 4], region: [f64; 4], origin: [f64; 2], width: u32, height: u32, scale: f64 }
+struct Flat { depth: usize, first: usize, end: usize, at: usize, segment: usize, member: [f64; 4], bounds: [f64; 4], effects: usize, halo: f64, region: [f64; 4], origin: [f64; 2], width: u32, height: u32, scale: f64 }
 /// 🧩️ One transparent scope found by the planning walk: its node range, the innermost hard clip around it and the image its group will paint.
 #[derive(Clone, Copy, semio_framework_value::RetireOwned)]
 #[doc(hidden)]
-pub struct Flattened { end: usize, clip: usize, union: [f64; 4], area: f64, scale: f64, earliest: usize, absorbed: bool, empty: bool }
+pub struct Flattened { end: usize, clip: usize, union: [f64; 4], area: f64, scale: f64, effects: usize, halo: f64, earliest: usize, absorbed: bool, empty: bool }
 /// 📷️ One image being written as three run-length colour planes: an authored asset or the raster of a transparent scope.
 #[derive(Clone, Copy)]
 struct Samples { asset: Option<usize>, masked: bool, plane: usize, at: usize, column: usize, carry: [u8; 3], carried: usize, back: Phase }
@@ -100,7 +100,7 @@ enum Phase { Assets, Header, Title, Page, Node, Parent, Scan, ClipOpen, ClipPath
 pub struct Owners { plan: DocumentScenePlan, title: String, output: Pages, spare: Vec<u8>, raster_nodes: Vec<RasterSceneNode>, raster_assets: Vec<RasterSceneAsset>, raster: Option<RasterSceneJob>, raster_close: Option<RasterSceneRetirement>, flattened: Vec<Flattened> }
 
 /// 🖨️ Resumable EPS writer: one bounded unit per step, with progress, cancellation and typed refusals.
-pub struct EpsWriteJob { owners: Owners, failure: Option<&'static str>, limits: EpsWriteLimits, pending: Fragment, phase: Phase, length: usize, work: u64, cancelled: bool, rasterised: usize, node: usize, part: usize, asset: usize, pixel: usize, title_at: usize, classes: [u8; MAX_ASSETS], defined: [bool; MAX_ASSETS], scopes: [Scope; MAX_DEPTH], depth: usize, scan: Scan, clip: Clip, flat: Option<Flat>, samples: Option<Samples>, pass: usize, ink: Ink, stops: [usize; MAX_STOPS], stop_count: usize, spans: [(f64, f64, usize, usize); MAX_STOPS + 1], span_count: usize, reach: f64, pen: [f64; 2], start: [f64; 2], open: bool, arc: Option<ArcGeometry>, arc_piece: usize, arc_pieces: usize, arc_to: [f64; 2], path_node: usize, path_map: Option<[f64; 6]>, path_back: Phase, planning: bool, plan_at: usize, merging: bool }
+pub struct EpsWriteJob { owners: Owners, failure: Option<&'static str>, limits: EpsWriteLimits, pending: Fragment, phase: Phase, length: usize, work: u64, cancelled: bool, rasterised: usize, node: usize, part: usize, asset: usize, pixel: usize, title_at: usize, classes: [u8; MAX_ASSETS], defined: [bool; MAX_ASSETS], scopes: [Scope; MAX_DEPTH], depth: usize, scan: Scan, clip: Clip, flat: Option<Flat>, samples: Option<Samples>, pass: usize, ink: Ink, stops: [usize; MAX_STOPS], stop_count: usize, spans: [(f64, f64, usize, usize); MAX_STOPS + 1], span_count: usize, reach: f64, conic_path_reach: ConicPathReach, paint_path_cursor: PaintPathCursor, pen: [f64; 2], start: [f64; 2], open: bool, arc: Option<ArcGeometry>, arc_piece: usize, arc_pieces: usize, arc_to: [f64; 2], path_node: usize, path_map: Option<[f64; 6]>, path_back: Phase, planning: bool, plan_at: usize, merging: bool }
 
 impl RetireOwned for EpsWriteJob {
     type RetirementCursor = <Owners as RetireOwned>::RetirementCursor;
@@ -163,20 +163,20 @@ fn translucent(plan: &DocumentScenePlan, classes: &[u8; MAX_ASSETS], node: &Docu
 }
 fn active(effect: Option<DrawingSceneEffect>) -> bool { effect.is_some_and(|effect| effect.blur > 0.0 || effect.shadow.is_some()) }
 /// 📐️ Grows a node's painted extent by one unit of its geometry; `false` once the node is covered.
-fn cover(node: &DocumentSceneNode, at: usize, bounds: &mut [f64; 4]) -> bool {
+fn cover(node: &DocumentSceneNode, at: usize, bounds: &mut [f64; 4], cursor: &mut PaintPathCursor) -> bool {
     let m = node.transform;
-    if let DocumentSceneContent::Image { width, height, .. } = &node.content { for to in [[0.0, 0.0], [*width, 0.0], [0.0, *height], [*width, *height]] { extend(bounds, m, &PathSegment::Move { to }, 0.0); } return false; }
+    if let DocumentSceneContent::Image { width, height, .. } = &node.content { for to in [[0.0, 0.0], [*width, 0.0], [0.0, *height], [*width, *height]] { extend_point(bounds, m, to, 0.0); } return false; }
     let Some(segment) = segments(node).and_then(|segments| segments.get(at)) else { return false; };
     let pad = paint(node).1.map_or(0.0, |stroke| stroke.width * stroke.miter_limit_or_default().max(2.0) * (m[0] * m[0] + m[1] * m[1] + m[2] * m[2] + m[3] * m[3]).sqrt());
-    extend(bounds, m, segment, pad);
+    cursor.extend(bounds, m, segment, pad);
     true
 }
 fn inflated(node: &DocumentSceneNode, bounds: [f64; 4]) -> [f64; 4] {
-    let reach = node.groups.iter().filter_map(|group| group.effect).fold(0.0, |total, effect| total + spread(effect));
-    [bounds[0] - reach, bounds[1] - reach, bounds[2] + reach, bounds[3] + reach]
+    let mut reach = [0.0; 4];
+    for effect in node.groups.iter().filter_map(|group| group.effect) { add_effect_insets(&mut reach, effect); }
+    [bounds[0] - reach[0], bounds[1] - reach[1], bounds[2] + reach[2], bounds[3] + reach[3]]
 }
 fn area_of(rect: [f64; 4]) -> f64 { (rect[2] - rect[0]) * (rect[3] - rect[1]) }
-fn scale_of(rect: [f64; 4]) -> f64 { EPS_RASTER_RESOLUTION.min((MAX_RASTER_PIXELS / area_of(rect)).sqrt()) }
 fn shown(node: &DocumentSceneNode) -> bool {
     let [a, b, c, d, _, _] = node.transform;
     node.visible && node.opacity > 0.0 && a * d - b * c != 0.0 && !matches!(node.content, DocumentSceneContent::Group { .. }) && node.groups.iter().all(|group| group.opacity > 0.0)
@@ -283,7 +283,7 @@ fn title_line(out: &mut Fragment, title: &str, from: usize) -> Result<usize, std
 impl EpsWriteJob {
     pub fn new(plan: DocumentScenePlan, limits: EpsWriteLimits, title: String) -> Self {
         let failure = if title.len() > MAX_TITLE_BYTES { Some(TITLE_LIMIT) } else { (!limits.view_box.iter().all(|n| n.is_finite() && n.abs() <= MAX_NUMBER) || !(limits.view_box[2] > 0.0 && limits.view_box[3] > 0.0) || !(64..=67108864).contains(&limits.max_output_bytes) || !(1..=1000000000).contains(&limits.max_work) || plan.nodes.len() > MAX_NODES || plan.assets.len() > MAX_ASSETS).then_some("Invalid EPS writer limits") };
-        Self { owners: Owners { plan, title, output: PagedList::new(), spare: Vec::new(), raster_nodes: Vec::new(), raster_assets: Vec::new(), raster: None, raster_close: None, flattened: Vec::new() }, failure, limits, pending: Fragment::default(), phase: Phase::Assets, length: 0, work: 0, cancelled: false, rasterised: 0, node: 0, part: 0, asset: 0, pixel: 0, title_at: 0, classes: [0; MAX_ASSETS], defined: [false; MAX_ASSETS], scopes: [Scope::default(); MAX_DEPTH], depth: 0, scan: Scan::default(), clip: Clip { count: 0, at: 0, even_odd: false, nodes: [0; MAX_OUTLINES], boxes: [[0.0; 4]; MAX_OUTLINES] }, flat: None, samples: None, pass: 0, ink: Ink::Blank, stops: [0; MAX_STOPS], stop_count: 0, spans: [(0.0, 0.0, 0, 0); MAX_STOPS + 1], span_count: 0, reach: 0.0, pen: [0.0; 2], start: [0.0; 2], open: false, arc: None, arc_piece: 0, arc_pieces: 0, arc_to: [0.0; 2], path_node: 0, path_map: None, path_back: Phase::Paint, planning: false, plan_at: 0, merging: true }
+        Self { owners: Owners { plan, title, output: PagedList::new(), spare: Vec::new(), raster_nodes: Vec::new(), raster_assets: Vec::new(), raster: None, raster_close: None, flattened: Vec::new() }, failure, limits, pending: Fragment::default(), phase: Phase::Assets, length: 0, work: 0, cancelled: false, rasterised: 0, node: 0, part: 0, asset: 0, pixel: 0, title_at: 0, classes: [0; MAX_ASSETS], defined: [false; MAX_ASSETS], scopes: [Scope::default(); MAX_DEPTH], depth: 0, scan: Scan::default(), clip: Clip { count: 0, at: 0, even_odd: false, nodes: [0; MAX_OUTLINES], boxes: [[0.0; 4]; MAX_OUTLINES] }, flat: None, samples: None, pass: 0, ink: Ink::Blank, stops: [0; MAX_STOPS], stop_count: 0, spans: [(0.0, 0.0, 0, 0); MAX_STOPS + 1], span_count: 0, reach: 0.0, conic_path_reach: ConicPathReach::default(), paint_path_cursor: PaintPathCursor::default(), pen: [0.0; 2], start: [0.0; 2], open: false, arc: None, arc_piece: 0, arc_pieces: 0, arc_to: [0.0; 2], path_node: 0, path_map: None, path_back: Phase::Paint, planning: false, plan_at: 0, merging: true }
     }
     /// 🧪️ Keeps one image per transparent scope, the reference merged output is compared with.
     #[cfg(test)]
@@ -378,18 +378,18 @@ impl EpsWriteJob {
     }
     /// ✨️ While planning, measures a transparent scope; while writing, paints its group's image or leaves it to a later one.
     fn flatten(&mut self, depth: usize) -> WriteResult<()> {
-        let mut flat = Flat { depth, first: self.node, end: self.node, at: self.node, segment: 0, member: UNPAINTED, bounds: UNPAINTED, region: UNPAINTED, origin: [0.0; 2], width: 0, height: 0, scale: EPS_RASTER_RESOLUTION };
+        let mut flat = Flat { depth, first: self.node, end: self.node, at: self.node, segment: 0, member: UNPAINTED, bounds: UNPAINTED, effects: 0, halo: 0.0, region: UNPAINTED, origin: [0.0; 2], width: 0, height: 0, scale: EPS_RASTER_RESOLUTION };
         if self.planning { self.flat = Some(flat); self.phase = Phase::Extent; return Ok(()); }
         let record = *self.owners.flattened.get(self.plan_at).ok_or(RASTER_REFUSED)?;
         self.plan_at += 1;
         if record.empty || record.absorbed { self.node = record.end; self.phase = Phase::Node; return Ok(()); }
-        let (rect, k) = (record.union, scale_of(record.union));
+        let (origin, k, width, height) = effect_raster_extent(record.union, self.limits.view_box, EPS_RASTER_RESOLUTION, MAX_RASTER_PIXELS, record.effects, record.halo).ok_or(RASTER_REFUSED)?;
         flat.end = record.end;
         flat.at = 0;
         flat.scale = k;
-        flat.origin = [(rect[0] * k).floor(), (rect[1] * k).floor()];
-        flat.width = ((rect[2] * k).ceil() - flat.origin[0]).floor().max(1.0) as u32;
-        flat.height = ((rect[3] * k).ceil() - flat.origin[1]).floor().max(1.0) as u32;
+        flat.origin = origin;
+        flat.width = width;
+        flat.height = height;
         flat.region = [flat.origin[0] / k, flat.origin[1] / k, (flat.origin[0] + f64::from(flat.width)) / k, (flat.origin[1] + f64::from(flat.height)) / k];
         if self.length + flat.width as usize * flat.height as usize * 15 / 256 > self.limits.max_output_bytes { return Err(RASTER_LIMIT); }
         self.flat = Some(flat);
@@ -405,7 +405,12 @@ impl EpsWriteJob {
                 if other.empty || other.absorbed || apart(other.union, last.union) || other.earliest < last.clip { continue; }
                 let union = [other.union[0].min(last.union[0]), other.union[1].min(last.union[1]), other.union[2].max(last.union[2]), other.union[3].max(last.union[3])];
                 let scale = other.scale.max(last.scale);
-                if area_of(union) > other.area + last.area || scale_of(union) < scale { continue; }
+                let effects = other.effects.max(last.effects);
+                let halo = other.halo.max(last.halo);
+                let Some((_, union_scale, _, _)) = effect_raster_extent(union, self.limits.view_box, EPS_RASTER_RESOLUTION, MAX_RASTER_PIXELS, effects, halo) else { continue; };
+                if area_of(union) > other.area + last.area || union_scale < scale { continue; }
+                last.effects = effects;
+                last.halo = halo;
                 last.union = union;
                 last.area += other.area;
                 last.scale = scale;
@@ -445,7 +450,7 @@ impl EpsWriteJob {
                 else { self.scan = Scan { at: self.node, segment: 0, masked: false, hard: true, bounds: UNPAINTED }; self.clip.count = 0; self.phase = Phase::Scan; }
             }
             Phase::Scan => self.scan_step()?,
-            Phase::ClipOpen => { self.pending.write_str("gsave\n").map_err(|_| SCALAR)?; self.clip.at = 0; self.phase = Phase::ClipPath; }
+            Phase::ClipOpen => { self.pending.write_str(if self.clip.count == 0 { "gsave\nnewpath\n" } else { "gsave\n" }).map_err(|_| SCALAR)?; self.clip.at = 0; self.phase = Phase::ClipPath; }
             Phase::ClipPath => {
                 if self.clip.at < self.clip.count {
                     let outline = self.clip.nodes[self.clip.at];
@@ -466,13 +471,14 @@ impl EpsWriteJob {
             if self.scan.masked && !self.scan.hard { self.flatten(depth)?; } else { self.scopes[depth] = Scope { node: self.node, clip: self.scan.masked }; self.depth += 1; self.phase = if self.scan.masked && !self.planning { Phase::ClipOpen } else { Phase::Parent }; }
             return Ok(());
         };
-        let member = other.visible && other.opacity > 0.0 && !matches!(other.content, DocumentSceneContent::Group { .. }) && other.groups.get(depth + 1).is_some_and(|group| group.blend_mode.starts_with("mask") && group.id.strip_suffix("#mask") == Some(id.as_str()));
+        let matte = other.groups.get(depth + 1).is_some_and(|group| group.blend_mode.starts_with("mask") && group.id.strip_suffix("#mask") == Some(id.as_str()));
+        if matte { self.scan.masked = true; }
+        let member = matte && other.visible && other.opacity > 0.0 && !matches!(other.content, DocumentSceneContent::Group { .. });
         if member {
-            self.scan.masked = true;
             if self.scan.hard && !hard_outline(other, depth) { self.scan.hard = false; }
             if self.scan.hard {
                 let (DocumentSceneContent::Path { segments, fill_rule, .. } | DocumentSceneContent::Glyphs { segments, fill_rule, .. }) = &other.content else { self.scan.at += 1; return Ok(()); };
-                if let Some(segment) = segments.get(self.scan.segment) { extend(&mut self.scan.bounds, other.transform, segment, 0.0); self.scan.segment += 1; return Ok(()); }
+                if let Some(segment) = segments.get(self.scan.segment) { if self.scan.segment == 0 { self.paint_path_cursor = PaintPathCursor::default(); } self.paint_path_cursor.extend(&mut self.scan.bounds, other.transform, segment, 0.0); self.scan.segment += 1; return Ok(()); }
                 let (bounds, even_odd, count) = (self.scan.bounds, fill_rule.as_str() == "evenodd", self.clip.count);
                 if count == MAX_OUTLINES || count > 0 && self.clip.even_odd != even_odd || !self.clip.boxes[..count].iter().all(|other| apart(*other, bounds)) { self.scan.hard = false; } else { self.clip.nodes[count] = self.scan.at; self.clip.boxes[count] = bounds; self.clip.even_odd = even_odd; self.clip.count += 1; }
             }
@@ -724,7 +730,7 @@ impl EpsWriteJob {
             Phase::Reach => {
                 let node = &self.owners.plan.nodes[self.node];
                 let Some(fill @ FillStyle::ConicGradient { cx, cy, .. }) = source(node, self.pass) else { return Err(UNRESOLVED); };
-                if let Some(segment) = segments(node).and_then(|segments| segments.get(self.part)) { self.reach = self.reach.max(reach(segment, *cx, *cy)); self.part += 1; return Ok(()); }
+                if let Some(segment) = segments(node).and_then(|segments| segments.get(self.part)) { self.reach = self.reach.max(self.conic_path_reach.include(segment, *cx, *cy)); self.part += 1; return Ok(()); }
                 let pad = paint(node).1.map_or(0.0, |stroke| stroke.width * stroke.miter_limit_or_default().max(1.0));
                 self.reach = (self.reach + pad).ceil().max(1.0);
                 if self.length + MESH_BYTES > self.limits.max_output_bytes { return Err(MESH_LIMIT); }
@@ -776,6 +782,7 @@ impl EpsWriteJob {
                 write!(out, "{even}clip\nnewpath\n").map_err(|_| SCALAR)?;
                 self.part = 0;
                 self.reach = 0.0;
+                self.conic_path_reach = ConicPathReach::default();
                 self.phase = if matches!(self.ink, Ink::Conic) { Phase::Reach } else { Phase::Shading };
             }
         }
@@ -790,8 +797,9 @@ impl EpsWriteJob {
                 let leaf = self.owners.plan.nodes[flat.first].groups.len() == flat.depth;
                 let member = self.owners.plan.nodes.get(flat.at).filter(|node| if leaf { flat.at == flat.first } else { node.groups.get(flat.depth).is_some_and(|group| group.id == self.owners.plan.nodes[flat.first].groups[flat.depth].id) });
                 if let Some(member) = member {
-                    if shown(member) && cover(member, flat.segment, &mut flat.member) { flat.segment += 1; } else {
-                        if shown(member) { let [l, t, r, b] = inflated(member, flat.member); flat.bounds = [flat.bounds[0].min(l), flat.bounds[1].min(t), flat.bounds[2].max(r), flat.bounds[3].max(b)]; }
+                    if flat.segment == 0 { self.paint_path_cursor = PaintPathCursor::default(); }
+                    if shown(member) && cover(member, flat.segment, &mut flat.member, &mut self.paint_path_cursor) { flat.segment += 1; } else {
+                        if shown(member) { flat.effects = flat.effects.max(member.groups.iter().filter(|group| group.effect.is_some()).count()); flat.halo = flat.halo.max(member.groups.iter().filter_map(|group| group.effect).map(spread).sum()); let [l, t, r, b] = inflated(member, flat.member); flat.bounds = [flat.bounds[0].min(l), flat.bounds[1].min(t), flat.bounds[2].max(r), flat.bounds[3].max(b)]; }
                         flat.member = UNPAINTED; flat.segment = 0; flat.at += 1;
                     }
                 } else {
@@ -804,7 +812,8 @@ impl EpsWriteJob {
                     let rect = [x.max(flat.bounds[0]), y.max(flat.bounds[1]), (x + width).min(flat.bounds[2]), (y + height).min(flat.bounds[3])];
                     let empty = !(rect[2] > rect[0] && rect[3] > rect[1]);
                     let clip = self.scopes[..self.depth].iter().rev().find(|scope| scope.clip).map_or(0, |scope| scope.node);
-                    self.owners.flattened.push(Flattened { end: flat.at, clip, union: rect, area: if empty { 0.0 } else { area_of(rect) }, scale: if empty { 0.0 } else { scale_of(rect) }, earliest: flat.first, absorbed: false, empty });
+                    let scale = if empty { 0.0 } else { effect_raster_extent(rect, self.limits.view_box, EPS_RASTER_RESOLUTION, MAX_RASTER_PIXELS, flat.effects, flat.halo).ok_or(RASTER_REFUSED)?.1 };
+                    self.owners.flattened.push(Flattened { end: flat.at, clip, union: rect, area: if empty { 0.0 } else { area_of(rect) }, scale, effects: flat.effects, halo: flat.halo, earliest: flat.first, absorbed: false, empty });
                     self.flat = None;
                     self.phase = Phase::Merge;
                     return Ok(true);
@@ -819,8 +828,9 @@ impl EpsWriteJob {
                 if let Some(asset) = self.owners.plan.assets.get(self.part) { self.owners.raster_assets.push(asset.clone()); self.part += 1; }
                 else if flat.at < flat.end {
                     let node = &self.owners.plan.nodes[flat.at];
-                    if !matches!(node.content, DocumentSceneContent::Group { .. }) && cover(node, flat.segment, &mut flat.member) { flat.segment += 1; } else {
-                        let kept = !matches!(node.content, DocumentSceneContent::Group { .. }) && (node.groups.iter().any(|group| group.blend_mode.starts_with("mask")) || !apart(inflated(node, flat.member), flat.region));
+                    if flat.segment == 0 { self.paint_path_cursor = PaintPathCursor::default(); }
+                    if !matches!(node.content, DocumentSceneContent::Group { .. }) && cover(node, flat.segment, &mut flat.member, &mut self.paint_path_cursor) { flat.segment += 1; } else {
+                        let kept = !matches!(node.content, DocumentSceneContent::Group { .. }) && (node.groups.iter().any(|group| group.blend_mode.starts_with("mask")) || flat.scale < EPS_RASTER_RESOLUTION || !apart(inflated(node, flat.member), flat.region));
                         if kept {
                             let k = flat.scale;
                             let content = match &node.content {

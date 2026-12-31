@@ -1,4 +1,4 @@
-//! 🧭️ Seed and registration steps of the incremental structure from motion: the initial pair, the two-view fallback registration, the track triangulation and the bounded seed-pair and registration advances. See [`super`].
+//! 🧭️ Seed and registration steps of the incremental structure from motion: the initial pair, PnP and the two-view fallback, the track triangulation and the bounded seed-pair and registration advances. See [`super`].
 
 use super::*;
 
@@ -61,11 +61,7 @@ impl IncrementalSfm {
         Ok(())
     }
 
-    /// 🎯️ Registers `frame` via PnP against every already-triangulated track observed there. Requires at
-    /// least [`P3pSolver::SAMPLE_SIZE`] 2D-3D correspondences. When PnP cannot run yet, falls back to a
-    /// two-view essential-matrix pose against the best-connected registered reference only when enough
-    /// shared triangulated points exist to recover a consistent metric scale and the refined pose
-    /// reprojects those points within `3 * ransac_threshold_px`.
+    /// 🎯️ Registers `frame` via PnP against every already-triangulated track observed there.
     #[cfg(test)]
     pub fn register_next(&mut self, frame: usize) -> Result<(), SfmError> {
         if self.is_registered(frame) {
@@ -79,131 +75,96 @@ impl IncrementalSfm {
             world_pts.push(point);
             obs.push(px);
         }
-        if world_pts.len() >= P3pSolver::SAMPLE_SIZE {
-            let cfg = RansacConfig { threshold: self.cfg.ransac_threshold_px, confidence: 0.999, max_iters: 2000, seed: frame as u64, scoring: RansacScoring::Msac };
-            if let Some((pose, _inliers)) = pnp_ransac(&self.intrinsics[frame], &world_pts, &obs, &cfg) {
-                self.cameras.push((frame, pose));
-                return Ok(());
-            }
-        }
-        self.register_next_two_view(frame)
-    }
-
-    /// 📐️ Two-view fallback for [`register_next`](Self::register_next): essential-matrix relative pose vs the
-    /// registered frame sharing the most track observations. Metric scale prefers the median ratio of known
-    /// triangulated-point distances to unit-baseline triangulations; when JPEG/matching leaves no shared
-    /// 3D point, falls back to the most recent registered inter-camera baseline length.
-    #[cfg(test)]
-    fn register_next_two_view(&mut self, frame: usize) -> Result<(), SfmError> {
-        let registered: Vec<usize> = self.cameras.iter().map(|&(f, _)| f).collect();
-        let mut best: Option<(usize, Vec<([f64; 2], [f64; 2])>)> = None;
-        for &ref_f in &registered {
-            let mut corr = Vec::new();
-            for &(a, b, ref matches) in &self.pairwise_matches {
-                let (src, dst, flip) = if a == ref_f && b == frame {
-                    (ref_f, frame, false)
-                } else if a == frame && b == ref_f {
-                    (frame, ref_f, true)
-                } else {
-                    continue;
-                };
-                let _ = (src, dst);
-                for m in matches {
-                    let (px_r, px_f) = if !flip { (self.obs_px(ref_f, m.a), self.obs_px(frame, m.b)) } else { (self.obs_px(ref_f, m.b), self.obs_px(frame, m.a)) };
-                    corr.push((px_r, px_f));
-                }
-            }
-            if corr.is_empty() {
-                for track in &self.tracks.tracks {
-                    let Some(px_r) = self.track_obs_in(track, ref_f) else { continue };
-                    let Some(px_f) = self.track_obs_in(track, frame) else { continue };
-                    corr.push((px_r, px_f));
-                }
-            }
-            if corr.len() >= 8 && best.as_ref().map_or(true, |(_, c)| corr.len() > c.len()) {
-                best = Some((ref_f, corr));
-            }
-        }
-        let (ref_f, mut corr) = best.ok_or(SfmError::PnpFailed)?;
-        corr = evenly(corr.len(), MAX_INTERACTIVE_REGISTRATION_CORRESPONDENCES).map(|index| corr[index]).collect();
-        let two_view = estimate_init_pair_essential(&corr, &self.intrinsics[ref_f], &self.intrinsics[frame], frame as u64).ok_or(SfmError::DegenerateGeometry)?;
-        let TwoViewModel::Fundamental(e) = two_view.model else {
-            return Err(SfmError::DegenerateGeometry);
-        };
-        let inlier_rays: Vec<([f64; 2], [f64; 2])> = two_view
-            .inliers
-            .iter()
-            .map(|&idx| {
-                let ra = self.intrinsics[ref_f].unproject_ray(corr[idx].0);
-                let rb = self.intrinsics[frame].unproject_ray(corr[idx].1);
-                ([ra[0], ra[1]], [rb[0], rb[1]])
-            })
-            .collect();
-        let relative = decompose_essential(&e, &inlier_rays).ok_or(SfmError::DegenerateGeometry)?;
-        let ref_pose = self.pose_of(ref_f).ok_or(SfmError::PnpFailed)?;
-        let c_ref = camera_center(&ref_pose);
-        let r_arr = mat3d_to_array(&relative.r.0);
-
-        let mut scales = Vec::new();
-        let mut shared: Vec<([f64; 3], [f64; 2])> = Vec::new();
-        for (track_id, track) in self.tracks.tracks.iter().enumerate() {
-            let Some(&point) = self.points.get(&track_id) else { continue };
-            let Some(px_r) = self.track_obs_in(track, ref_f) else { continue };
-            let Some(px_f) = self.track_obs_in(track, frame) else { continue };
-            let ray_r = self.intrinsics[ref_f].unproject_ray(px_r);
-            let ray_f = self.intrinsics[frame].unproject_ray(px_f);
-            let Some(p_unit) = triangulate_normalized_pair(&r_arr, relative.t, [ray_r[0], ray_r[1]], [ray_f[0], ray_f[1]]) else {
-                continue;
-            };
-            let dist_metric = norm3(sub3(point, c_ref));
-            let dist_unit = norm3(p_unit);
-            if dist_unit < 1e-9 || dist_metric < 1e-9 {
-                continue;
-            }
-            scales.push(dist_metric / dist_unit);
-            shared.push((point, px_f));
-        }
-        let s = if scales.is_empty() {
-            if self.cameras.len() < 2 {
-                return Err(SfmError::PnpFailed);
-            }
-            let baseline = norm3(sub3(camera_center(&self.cameras[0].1), camera_center(&self.cameras[1].1)));
-            if baseline < 1e-9 {
-                return Err(SfmError::PnpFailed);
-            }
-            baseline
-        } else {
-            scales.sort_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));
-            let median = scales[scales.len() / 2];
-            if !median.is_finite() || median <= 1e-9 {
-                return Err(SfmError::PnpFailed);
-            }
-            if scales.len() >= 2 {
-                let spread = scales[scales.len() - 1] / scales[0];
-                if !spread.is_finite() || spread > 1.5 {
-                    return Err(SfmError::PnpFailed);
-                }
-            }
-            median
-        };
-        let scaled = Se3 { r: relative.r, t: scale3(relative.t, s) };
-        let pose = CameraPose(scaled.semio_compose_rs(&ref_pose.0));
-        if !shared.is_empty() {
-            let max_reproj = self.cfg.ransac_threshold_px * 3.0;
-            let mut ok = 0usize;
-            for &(point, px) in &shared {
-                let Some(pred) = reproject(&self.intrinsics[frame], &pose, point) else { continue };
-                let err = ((pred[0] - px[0]).powi(2) + (pred[1] - px[1]).powi(2)).sqrt();
-                if err <= max_reproj {
-                    ok += 1;
-                }
-            }
-            if ok == 0 {
-                return Err(SfmError::PnpFailed);
-            }
-        }
+        let cfg = RansacConfig { threshold: self.cfg.ransac_threshold_px, confidence: 0.999, max_iters: 2000, seed: frame as u64, scoring: RansacScoring::Msac };
+        let (pose, _) = pnp_ransac(&self.intrinsics[frame], &world_pts, &obs, &cfg).ok_or(SfmError::PnpFailed)?;
         self.cameras.push((frame, pose));
         Ok(())
+    }
+
+    /// 🎯️ Indices of the correspondences `pose` reprojects within the registration tolerance.
+    fn registration_inliers(&self, preparation: &RegistrationPreparation, pose: &CameraPose) -> Vec<usize> {
+        let limit = self.cfg.ransac_threshold_px * INTERACTIVE_REGISTRATION_THRESHOLD_FACTOR;
+        (0..preparation.world_points.len())
+            .filter(|&index| reproject(&self.intrinsics[preparation.frame], pose, preparation.world_points[index]).is_some_and(|predicted| (predicted[0] - preparation.observations[index][0]).hypot(predicted[1] - preparation.observations[index][1]) <= limit))
+            .collect()
+    }
+
+    /// 📍️ Refines the best pose over at most `count` of its inliers and keeps the result when it explains no fewer.
+    fn polish_registration(&self, preparation: &mut RegistrationPreparation, count: usize) {
+        let Some((pose, support)) = preparation.best else { return };
+        let inliers = self.registration_inliers(preparation, &pose);
+        if inliers.len() < P3pSolver::SAMPLE_SIZE {
+            return;
+        }
+        let world: Vec<[f64; 3]> = evenly(inliers.len(), count).map(|index| preparation.world_points[inliers[index]]).collect();
+        let pixels: Vec<[f64; 2]> = evenly(inliers.len(), count).map(|index| preparation.observations[inliers[index]]).collect();
+        let refined = CameraPose(refine_pose_lm_bounded(&self.intrinsics[preparation.frame], &world, &pixels, pose.0, INTERACTIVE_POSE_REFINE_ITERATIONS));
+        let refined_support = self.registration_inliers(preparation, &refined).len();
+        if refined_support >= support {
+            preparation.best = Some((refined, refined_support));
+        }
+    }
+
+    /// 🎲️ One batch of P3P samples; `true` once enough were drawn for the best share seen.
+    fn draw_registration(&self, preparation: &mut RegistrationPreparation) -> bool {
+        let intrinsics = &self.intrinsics[preparation.frame];
+        let count = preparation.world_points.len();
+        let mut improved = false;
+        for _ in 0..REGISTRATION_DRAWS_PER_CALL {
+            let mut rng = Rng::from_seed(preparation.frame as u64 ^ preparation.attempts.wrapping_mul(0x9E37_79B9_7F4A_7C15));
+            preparation.attempts += 1;
+            let sample = rng.sample_without_replacement(count, P3pSolver::SAMPLE_SIZE);
+            let rays: [[f64; 3]; 3] = std::array::from_fn(|corner| intrinsics.unproject_ray(preparation.observations[sample[corner]]));
+            let world: [[f64; 3]; 3] = std::array::from_fn(|corner| preparation.world_points[sample[corner]]);
+            for solution in p3p_grunert(&rays, &world) {
+                let pose = CameraPose(solution);
+                let support = self.registration_inliers(preparation, &pose).len();
+                if preparation.best.is_none_or(|(_, best)| support > best) {
+                    preparation.best = Some((pose, support));
+                    improved = true;
+                }
+            }
+        }
+        if improved {
+            self.polish_registration(preparation, REGISTRATION_SAMPLE_REFINE);
+        }
+        let share = preparation.best.map_or(0, |(_, support)| support) as f64 / count as f64;
+        let miss = 1.0 - share.powi(P3pSolver::SAMPLE_SIZE as i32);
+        let needed = if miss >= 1.0 {
+            MAX_INTERACTIVE_REGISTRATION_ATTEMPTS
+        } else if miss <= 0.0 {
+            MIN_INTERACTIVE_REGISTRATION_ATTEMPTS
+        } else {
+            (((1.0 - REGISTRATION_CONFIDENCE).ln() / miss.ln()).ceil() as u64).clamp(MIN_INTERACTIVE_REGISTRATION_ATTEMPTS, MAX_INTERACTIVE_REGISTRATION_ATTEMPTS)
+        };
+        preparation.attempts >= needed
+    }
+
+    /// ⚖️ Commits the refined pose when it explains enough correspondences, a large enough share of them and more than
+    /// one spot of the picture.
+    fn judge_registration(&mut self, preparation: &mut RegistrationPreparation) {
+        self.polish_registration(preparation, REGISTRATION_FINAL_REFINE);
+        self.polish_registration(preparation, REGISTRATION_FINAL_REFINE);
+        let inliers = preparation.best.map_or_else(Vec::new, |(pose, _)| self.registration_inliers(preparation, &pose));
+        preparation.inliers = inliers.len();
+        let cells = inliers.iter().fold(0u64, |cells, &index| cells | picture_cell(&self.intrinsics[preparation.frame], preparation.observations[index], 8)).count_ones();
+        preparation.rejection = if inliers.len() < MIN_REGISTRATION_INLIERS {
+            Some(RegistrationRejection::FewInliers)
+        } else if (inliers.len() as f64) < MIN_INTERACTIVE_REGISTRATION_INLIER_SHARE * preparation.world_points.len() as f64 {
+            Some(RegistrationRejection::LowShare)
+        } else if cells < MIN_REGISTRATION_CELLS {
+            Some(RegistrationRejection::Clumped)
+        } else {
+            None
+        };
+        match preparation.best {
+            Some((pose, _)) if preparation.rejection.is_none() => {
+                self.cameras.push((preparation.frame, pose));
+                preparation.cursor = 0;
+                preparation.phase = RegistrationPhase::Triangulate;
+            }
+            _ => preparation.phase = RegistrationPhase::TwoViewSelect,
+        }
     }
 
     /// 🧵️ Triangulates every not-yet-triangulated track that (a) has an observation in `frame` and (b) is
@@ -287,7 +248,7 @@ impl IncrementalSfm {
                     if candidate.score < preparation.best_raw_score {
                         preparation.best_raw_score = candidate.score;
                         let polished = polish_essential(candidate, &preparation.correspondences, a, b, threshold);
-                        if preparation.best.as_ref().is_none_or(|best| polished.inliers.len() > best.inliers.len()) {
+                        if preparation.best.as_ref().is_none_or(|best| polished.inliers.len() >= best.inliers.len()) {
                             preparation.best = Some(polished);
                         }
                     }
@@ -297,7 +258,7 @@ impl IncrementalSfm {
                     return Ok(false);
                 }
                 let estimate = match preparation.best.take().filter(|estimate| estimate.inliers.len() >= 8) {
-                    Some(estimate) => estimate,
+                    Some(estimate) => polish_essential(estimate, &preparation.correspondences, a, b, threshold),
                     None => linear()?,
                 };
                 let TwoViewModel::Fundamental(essential) = estimate.model else { return Err(SfmError::DegenerateGeometry) };
@@ -334,8 +295,8 @@ impl IncrementalSfm {
         Ok(preparation.phase == SeedPairPhase::Done)
     }
 
-    /// 🎯️ Advances one frame through correspondence collection, one-iteration PnP attempts, and
-    /// per-track triangulation. No solve call receives more than 64 correspondences or one RANSAC draw.
+    /// 🎯️ Advances one frame through correspondence collection, batches of P3P samples, the refinement over the inliers
+    /// and per-track triangulation; a two-view pose against the best-matched camera is the fallback.
     pub fn advance_registration(&mut self, preparation: &mut RegistrationPreparation, work_budget: usize) -> Result<bool, SfmError> {
         match preparation.phase {
             RegistrationPhase::Collect => {
@@ -355,31 +316,18 @@ impl IncrementalSfm {
             }
             RegistrationPhase::Solve => {
                 if preparation.world_points.len() < P3pSolver::SAMPLE_SIZE {
-                    preparation.phase = RegistrationPhase::TwoViewSelect;
-                } else {
-                    let config = RansacConfig { threshold: self.cfg.ransac_threshold_px * INTERACTIVE_REGISTRATION_THRESHOLD_FACTOR, confidence: 0.5, max_iters: 1, seed: preparation.frame as u64 ^ preparation.attempts.wrapping_mul(0x9E37_79B9), scoring: RansacScoring::Msac };
-                    preparation.attempts += 1;
-                    if let Some((pose, inliers)) = pnp_ransac_bounded(&self.intrinsics[preparation.frame], &preparation.world_points, &preparation.observations, &config, INTERACTIVE_POSE_REFINE_ITERATIONS) {
-                        if preparation.best.as_ref().is_none_or(|(_, best)| inliers.len() > *best) {
-                            preparation.best = Some((pose, inliers.len()));
-                        }
-                    }
-                    let correspondences = preparation.world_points.len() as f64;
-                    let share = preparation.best.as_ref().map_or(0.0, |(_, inliers)| *inliers as f64 / correspondences);
-                    let settled = preparation.attempts >= MAX_INTERACTIVE_REGISTRATION_ATTEMPTS || (preparation.attempts >= MIN_INTERACTIVE_REGISTRATION_ATTEMPTS && share >= EARLY_INTERACTIVE_REGISTRATION_INLIER_SHARE);
-                    if settled {
-                        match preparation.best.take() {
-                            Some((pose, inliers)) if inliers >= 2 * P3pSolver::SAMPLE_SIZE && share >= MIN_INTERACTIVE_REGISTRATION_INLIER_SHARE => {
-                                self.cameras.push((preparation.frame, pose));
-                                preparation.cursor = 0;
-                                preparation.phase = RegistrationPhase::Triangulate;
-                            }
-                            _ => preparation.phase = RegistrationPhase::TwoViewSelect,
-                        }
-                    }
+                    preparation.rejection = Some(RegistrationRejection::FewPoints);
+                    preparation.phase = RegistrationPhase::Failed;
+                } else if self.draw_registration(preparation) {
+                    preparation.phase = RegistrationPhase::Refine;
                 }
             }
+            RegistrationPhase::Refine => self.judge_registration(preparation),
             RegistrationPhase::TwoViewSelect => {
+                if preparation.world_points.len() < MIN_FALLBACK_POINTS {
+                    preparation.phase = RegistrationPhase::Failed;
+                    return Ok(false);
+                }
                 let registered: std::collections::BTreeSet<usize> = self.cameras.iter().map(|&(frame, _)| frame).collect();
                 let mut best: Option<(usize, usize)> = None;
                 for &(a, b, ref matches) in &self.pairwise_matches {
@@ -523,35 +471,26 @@ impl IncrementalSfm {
                     preparation.phase = RegistrationPhase::Failed;
                     return Ok(false);
                 };
-                let scale = if fallback.scales.is_empty() {
-                    if self.cameras.len() < 2 {
-                        preparation.phase = RegistrationPhase::Failed;
-                        return Ok(false);
-                    }
-                    let baseline = norm3(sub3(camera_center(&self.cameras[0].1), camera_center(&self.cameras[1].1)));
-                    if baseline < 1e-9 {
-                        preparation.phase = RegistrationPhase::Failed;
-                        return Ok(false);
-                    }
-                    baseline
-                } else {
-                    fallback.scales.sort_by(f64::total_cmp);
-                    let median = fallback.scales[fallback.scales.len() / 2];
-                    let spread = fallback.scales[fallback.scales.len() - 1] / fallback.scales[0];
-                    if !median.is_finite() || median <= 1e-9 || !spread.is_finite() || (fallback.scales.len() >= 2 && spread > 1.5) {
-                        preparation.phase = RegistrationPhase::Failed;
-                        return Ok(false);
-                    }
-                    median
-                };
+                if fallback.scales.len() < MIN_FALLBACK_POINTS {
+                    preparation.phase = RegistrationPhase::Failed;
+                    return Ok(false);
+                }
+                fallback.scales.sort_by(f64::total_cmp);
+                let scale = fallback.scales[fallback.scales.len() / 2];
+                if !scale.is_finite() || scale <= 1e-9 {
+                    preparation.phase = RegistrationPhase::Failed;
+                    return Ok(false);
+                }
                 let pose = CameraPose(Se3 { r: relative.r, t: scale3(relative.t, scale) }.semio_compose_rs(&reference_pose.0));
                 let maximum_reprojection = self.cfg.ransac_threshold_px * 3.0;
-                let consistent = fallback.shared.iter().any(|&(point, pixel)| reproject(&self.intrinsics[frame], &pose, point).is_some_and(|predicted| ((predicted[0] - pixel[0]).powi(2) + (predicted[1] - pixel[1]).powi(2)).sqrt() <= maximum_reprojection));
-                if !fallback.shared.is_empty() && !consistent {
+                let consistent = fallback.shared.iter().filter(|&&(point, pixel)| reproject(&self.intrinsics[frame], &pose, point).is_some_and(|predicted| (predicted[0] - pixel[0]).hypot(predicted[1] - pixel[1]) <= maximum_reprojection)).count();
+                if consistent < MIN_FALLBACK_POINTS || 2 * consistent < fallback.shared.len() {
                     preparation.phase = RegistrationPhase::Failed;
                     return Ok(false);
                 }
                 self.cameras.push((frame, pose));
+                preparation.rejection = None;
+                preparation.inliers = consistent;
                 preparation.two_view = None;
                 preparation.cursor = 0;
                 preparation.phase = RegistrationPhase::Triangulate;

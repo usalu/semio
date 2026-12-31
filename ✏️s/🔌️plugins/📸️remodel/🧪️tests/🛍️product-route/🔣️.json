@@ -1,0 +1,10 @@
+{
+  "variant": "remodel",
+  "app": "s.remodel.remodeling@1/*#editor",
+  "hidden": "os.openHub",
+  "visible": "unrestricted-action",
+  "excludedProjection": "cabinet",
+  "includedProjection": "top",
+  "panel": "remodeling.run",
+  "picker": "importFramePayload"
+}

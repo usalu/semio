@@ -75,10 +75,10 @@ impl WindowState {
     }
 
     /// 🌅️ Resolves the authored initial utility for a newly mounted pane.
-    pub fn initial_utility(window_id: &str, kind: &semio_framework::WindowKindDefinition, tool_id: Option<&str>) -> Option<String> {
+    pub fn initial_utility(window_id: &str, kind: &semio_framework::WindowKindDefinition) -> Option<String> {
         semio_framework::resolve_initial_window_utility(semio_framework::InitialWindowUtilityInput {
             window_id, utility_ids: &kind.utilities, initial_utility_id: kind.initial_utility_id.as_ref(),
-            active_utility_by_window_id: &HashMap::new(), active_tool_id: tool_id,
+            active_utility_by_window_id: &HashMap::new(),
         }).ok().and_then(|resolution| resolution.utility_id.map(str::to_owned))
     }
 

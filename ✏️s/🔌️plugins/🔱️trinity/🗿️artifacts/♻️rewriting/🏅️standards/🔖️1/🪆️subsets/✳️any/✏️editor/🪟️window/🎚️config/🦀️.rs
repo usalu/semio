@@ -170,8 +170,7 @@ pub fn addressed(view: &semio_plugin::ViewModel, mutation: RewritingWindowConfig
 
 
 
-#[path = "🧵️job/🦀️.rs"]
-pub mod job;
+
 
 #[path = "🚪️io/🦀️.rs"]
 pub mod io;

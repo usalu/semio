@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "product": 512,
+  "rootSlots": [
+    2,
+    3
+  ],
+  "sourceFragment": "'C1',$,$,#508",
+  "namedFragment": "'Named',$,$,#508",
+  "namedAndDescribedFragment": "'Named','Described',$,#508",
+  "descriptionFragment": "'C1','Before',$,#508",
+  "clearedAndDescribedFragment": "$,'Before',$,#508",
+  "depthBefore": "3.",
+  "depthAfter": "4.",
+  "quantityIds": [
+    1038,
+    1039,
+    1040,
+    1041
+  ]
+}

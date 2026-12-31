@@ -27,6 +27,8 @@ pub mod editor {
                         #[path = "../../🧊️model/🪟️windows/🧊️model/🦀️.rs"]
                         mod component;
                         pub use component::*;
+                        #[path = "../../🧊️model/🪟️windows/🧊️model/🏗️run-view/🦀️.rs"]
+                        pub mod run_view;
                         #[path = "../../🧊️model/🪟️windows/🧊️model/🛤️motion/🦀️.rs"]
                         pub mod motion;
                         #[path = "../../🧊️model/🪟️windows/🧊️model/🎚️config/🦀️.rs"]

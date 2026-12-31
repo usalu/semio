@@ -14,6 +14,18 @@
           "$ref": "https://json.schemas.assets.semio-tech.com/s/nest/nest3d/1/any/transient/mutation/set-gesture/schema.json"
         }
       }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "SetWaitingPage"
+      ],
+      "properties": {
+        "SetWaitingPage": {
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/nest/nest3d/1/any/transient/mutation/set-waiting-page/schema.json"
+        }
+      }
     }
   ]
 }

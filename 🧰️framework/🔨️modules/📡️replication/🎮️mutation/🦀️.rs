@@ -16,7 +16,7 @@ mod image_reference;
 pub use image_reference::ImageReference;
 #[path = "🧱️byte-reference/🦀️.rs"]
 mod byte_reference;
-pub use byte_reference::{address_text, byte_link, byte_links, parse_address_text, parse_byte_file_url, BYTE_FILE_URL_SCHEME, BlobReference, ByteReference, ByteTreeError, ByteTreeKind, ByteTreeLink, ByteTreeRangeDemand, ByteTreeReader, ByteTreeWriter, StoredReference, BYTE_CHUNK_BYTES, BYTE_FILE_MAXIMUM_BYTES, BYTE_NODE_CHILDREN, ENVELOPE_REFERENCES_MAXIMUM_BYTES};
+pub use byte_reference::{address_text, byte_link, byte_links, parse_address_text, parse_byte_file_url, BYTE_FILE_URL_SCHEME, BlobReference, ByteReference, ByteTreeError, ByteTreeKind, ByteTreeLink, ByteTreeRangeDemand, ByteTreeReader, ByteTreeWriter, ByteTreeReceiptAction, ByteTreeReceiptQuote, ByteTreeReceiptWriter, StoredReference, BYTE_CHUNK_BYTES, BYTE_FILE_MAXIMUM_BYTES, BYTE_NODE_CHILDREN, ENVELOPE_REFERENCES_MAXIMUM_BYTES};
 
 #[path = "♻️step-held/🦀️.rs"]
 mod step_held;

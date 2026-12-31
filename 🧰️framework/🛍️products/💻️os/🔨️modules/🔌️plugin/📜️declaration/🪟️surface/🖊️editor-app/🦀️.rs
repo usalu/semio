@@ -97,6 +97,8 @@ impl<E: ArtifactEditor> ArtifactApp for EditorApp<E> {
     fn bounded_one_shot_reduce(input: &semio_plugin_decl_app::tool_contract::ArtifactBoundedOneShotInputs<'_, Self>) -> ArtifactMutationOutcome<Self::Mutation, Self::ConfigMutation, Self::DraftMutation> {
         E::bounded_one_shot_reduce(input)
     }
+    fn command_reads_child_content(verb: &str) -> bool { E::command_reads_child_content(verb) }
+    fn tool_run_child_input_key(tool_id: &str, snapshot: &Self::Snapshot) -> Option<[u8; 32]> { E::tool_run_child_input_key(tool_id, snapshot) }
     fn tool_run_blocker(tool_id: &str, snapshot: &Self::Snapshot) -> Option<semio_ui_locale::LocalizedLabel> {
         E::tool_run_blocker(tool_id, snapshot)
     }

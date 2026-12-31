@@ -724,6 +724,32 @@
       }
     },
     {
+      "id": "component-runs",
+      "root": "rust",
+      "kind": "nested",
+      "directory": "components/runs",
+      "partition": "rust",
+      "funded": {
+        "platforms": [
+          "darwin"
+        ],
+        "parent": "darwinCompilerParent"
+      },
+      "budget": {
+        "bytes": 1073741824
+      },
+      "managed": {
+        "owner": "cargo"
+      },
+      "writers": [
+        "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🧩️component-pass/🟦️.ts"
+      ],
+      "purpose": {
+        "en": "Run-local component build working files and reports; live or recently active runs are retained.",
+        "de": "Arbeitsdateien und Berichte der Komponentenläufe; laufende oder kürzlich aktive Läufe bleiben erhalten."
+      }
+    },
+    {
       "id": "cargo-store",
       "root": "rust",
       "kind": "nested",

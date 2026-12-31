@@ -1,0 +1,37 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "files",
+    "stopped",
+    "stoppedOwner",
+    "takenMegabytes",
+    "limitMegabytes"
+  ],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "files": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string"
+      }
+    },
+    "stopped": {
+      "type": "string"
+    },
+    "stoppedOwner": {
+      "type": "string"
+    },
+    "takenMegabytes": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "limitMegabytes": {
+      "type": "integer",
+      "minimum": 1
+    }
+  }
+}

@@ -10,11 +10,11 @@ const hex = (value: unknown, length: number): value is string => typeof value ==
 export function parseSignedOriginalMediaLoan(value: unknown, documentId: string): SignedOriginalMediaLoan {
   const request = record(value); const loan = record(request?.loan);
   if (!request || !loan || !exact(request, Object.hasOwn(request, "source") ? ["kind", "maximumFileBytes", "loan", "source"] : ["kind", "maximumFileBytes", "loan"]) || !exact(loan, ["operationId", "generation", "instanceId", "documentId", "baseRevision"]) || !Number.isInteger(request.kind) || Number(request.kind) < 1 || Number(request.kind) > 255 || !Number.isInteger(request.maximumFileBytes) || Number(request.maximumFileBytes) < 1 || Number(request.maximumFileBytes) > 536870912 || !hex(loan.operationId, 16) || !hex(loan.generation, 16) || loan.instanceId !== 0 || loan.documentId !== documentId || !documentId || [...documentId].length > 256 || !hex(loan.baseRevision, 64)) throw new Error("signed-original-media.invalid-loan");
-  const source = Object.hasOwn(request, "source") ? parseTextDraft(request.source, loan.baseRevision) : undefined;
+  const source = Object.hasOwn(request, "source") ? parseOriginalTextDraftV1(request.source, loan.baseRevision) : undefined;
   return Object.freeze({ kind: Number(request.kind), maximumFileBytes: Number(request.maximumFileBytes), loan: Object.freeze({ operationId: loan.operationId, generation: loan.generation, instanceId: 0, documentId, baseRevision: loan.baseRevision }), ...(source ? { source } : {}) });
 }
 
-function parseTextDraft(value: unknown, baseRevision: string): SignedOriginalTextDraft {
+export function parseOriginalTextDraftV1(value: unknown, baseRevision: string): SignedOriginalTextDraft {
   const source = record(value);
   if (!source || !exact(source, ["kind", "publicationRevision", "destinationDigest"]) || source.kind !== "text-draft" || typeof source.publicationRevision !== "string" || !/^(0|[1-9][0-9]{0,19})$/u.test(source.publicationRevision) || !hex(source.destinationDigest, 64) || BigInt(source.publicationRevision) !== BigInt(`0x${baseRevision.slice(0, 16)}`)) {
     throw new Error("signed-original-media.invalid-source");

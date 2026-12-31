@@ -1,7 +1,11 @@
 /** 👯️ LAW: copies of one drawing carry one document id and stay drawings of their own: opening one from the list shows exactly that entry, never makes another, and leaves its twin as it was. */
 import replaySwitch from "./replay-switch.json";
+import displaced from "./displaced.json";
 import { cleanup, fireEvent, render, renderHook, screen, waitFor } from "@testing-library/react";
 import { createElement } from "react";
+import { blake3 } from "@noble/hashes/blake3.js";
+import { Blob as PlatformBlob } from "node:buffer";
+import { archiveByteFileStoreV1 } from "../../../../🏛️ShellHost/📤️document-transfer-tabs/🫧️byte-files/🟦️.ts";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { decodeDocumentArchiveBytes, encodeDocumentArchiveBytes } from "@semio-tech/framework/wire-contracts";
 import { withActiveBrowserCustodyV1 } from "../../../../../../../🏪️store/🌐️browser-store/🔒️custody/🧱️active/🟦️.ts";
@@ -28,10 +32,11 @@ const stored = (bytes: Uint8Array): Drawing => drawingOf(decodeDocumentArchiveBy
 afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.unstubAllGlobals(); localStorage.clear(); document.documentElement.lang = ""; });
 let fixtureRuns = 0;
 
-async function page() {
+async function page(withImage = false, missingImage = false) {
+  vi.stubGlobal("Blob", PlatformBlob);
   vi.stubGlobal("indexedDB", new IndexedDbDouble().factory);
-  const heldLocks=new Map<string,symbol>();
-  const locks={request:async(name:string,_options:unknown,run:(lock:unknown)=>Promise<unknown>)=>{if(heldLocks.has(name))return run(null);const token=Symbol(name);heldLocks.set(name,token);try{return await run({name,mode:"exclusive"});}finally{if(heldLocks.get(name)===token)heldLocks.delete(name);}},query:async()=>({held:[...heldLocks.keys()].map(name=>({name,clientId:"fixture"}))})};
+  const heldLocks=new Map<string,{revoke(error:Error):void}>();
+  const locks={request:async(name:string,_options:unknown,run:(lock:unknown)=>Promise<unknown>)=>{if(heldLocks.has(name))return run(null);const cancelled=Promise.withResolvers<never>(),held={revoke:cancelled.reject};heldLocks.set(name,held);try{return await Promise.race([run({name,mode:"exclusive"}),cancelled.promise]);}finally{if(heldLocks.get(name)===held)heldLocks.delete(name);}},query:async()=>({held:[...heldLocks.keys()].map(name=>({name,clientId:"fixture"}))})};
   vi.stubGlobal("navigator",{...globalThis.navigator,locks});
   const memory = memoryRecordStoreV1();
   records.current = memory;
@@ -41,6 +46,9 @@ async function page() {
   let instances = 0, shownInstance = 0, clients = 0;
   const faults = { load: 0, attach: 0, close: 0, quiesce: 0 };
   const failing = (step: keyof typeof faults): boolean => (faults[step] > 0 ? (faults[step]--, true) : false);
+  const bytes = Uint8Array.from(Buffer.from(displaced.pngBase64, "base64")); if (missingImage) bytes[bytes.length - 1] ^= 1;
+  const hash = Buffer.from(blake3(bytes)).toString("hex"), notices: string[] = [];
+  if (withImage && !missingImage) await archiveByteFileStoreV1().pin("fixture", [{hash,mediaType:"image/png",encoding:"raw",bytes}]);
   const handle = {
     pluginId: `s.law.${++fixtureRuns}`,
     createApp: async () => { const id = ++instances; programs.set(id, { id: `born-${id}`, name: "", count: 0 }); return id; },
@@ -49,8 +57,9 @@ async function page() {
     readAppDocumentArchive: async (id: number) => archiveOf(programs.get(id)!),
     readAppDocumentIdentity: async (id: number) => ({ parent_document_id: programs.get(id)!.id }),
     readHistory: async () => ({ editCount: 1, upserts: [] }),
+    readDecodedState: async () => ({ version: 1, generation: "1", incarnation: "1", revision: "0".repeat(64), references: withImage ? [hash + `:${bytes.length}b`] : [] }),
   };
-  const app = { id: "s.law.drawing@1/core#editor", role: "editor", io: { artifactSchema: "law.drawing", ports: [] } };
+  const app = { id: "s.law.drawing@1/core#editor", role: "editor", io: { artifactSchema: "law.drawing", ports: [] }, commands: withImage ? [{args:[{id:"fileReferenceAbove",schema:{kind:"number",max:750000}}]}] : [] };
   const shell = documentsForShellV1({});
   const host = {
     programs: () => [{ handle, app }],
@@ -83,7 +92,7 @@ async function page() {
     },
     transfer: async (_name: string, signal: AbortSignal, run: (task: { signal: AbortSignal; progress(): void }) => Promise<void>) => run({ signal, progress: () => {} }),
     importArchive: async () => false,
-    notify: () => {},
+    notify: (message: string) => { notices.push(message); },
   } as unknown as ShellDocumentHostV1;
   const first = await library.create("Alpha", "law.drawing");
   await withActiveBrowserCustodyV1(store,locks as never,first,scope=>store.write(first, encodeDocumentArchiveBytes(archiveOf({ id: "doc-1", name: "Alpha", count: 12 }) as never), null, { schema: "law.drawing", custody:scope.custody }));
@@ -116,8 +125,57 @@ async function page() {
   const attached = () => [...sessions.values()].filter((session) => session.instanceId === shownInstance).map((session) => (session.binding as { key: string }).key);
   const markLimit = () => storageLimitV1.storable(handle, shownInstance, encodeDocumentArchiveBytes(archiveOf(programs.get(shownInstance)!) as never));
   const replaceExample = (locale: string) => shell.replaceBrowserDocumentV1("Example", async () => { programs.set(shownInstance, { id: "example", name: "Example", count: 1 }); return "applied"; }, result => result === "applied", { locale });
-  return { first, library, edit, editLocal, markLimit, replaceExample, open, listed, press, attached, faults, shell, screen: () => programs.get(shownInstance)!, saved: async (key: string) => stored((await store.read(key))!.bytes) };
+  return { first, library, edit, editLocal, markLimit, replaceExample, open, listed, press, attached, faults, shell, notices, hash, lose: () => heldLocks.get(`semio-local-documents:${first}`)?.revoke(new Error("lock stolen")), claim: () => store.claim(first), references: (key: string) => store.references(key), image: () => archiveByteFileStoreV1().get(hash), screen: () => programs.get(shownInstance)!, saved: async (key: string) => stored((await store.read(key))!.bytes) };
 }
+
+describe("a forcibly displaced editor", () => {
+  it("saves the displaced unsaved archive and image without writing the original", async () => {
+    const at = await page(true); const captured: Blob[] = [];
+    const OriginalURL = URL; vi.stubGlobal("URL", class extends OriginalURL { static createObjectURL(blob: Blob) { captured.push(blob); return "blob:fixture"; } static revokeObjectURL() {} });
+    const click = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
+    try {
+      renderHook(() => at.shell.useHeldUpdateV1(true)); at.editLocal({ name: "Unsaved", count: 99 }); at.lose();
+      await waitFor(() => expect(at.shell.documentLibraryViewV1.snapshot().handover).toBe("lost")); await at.claim();
+      render(createElement(at.shell.ShellDocumentSaveStateV1, { locale: "en" }));
+      fireEvent.click(await screen.findByRole("button", { name: "Save as file" }));
+      await waitFor(() => expect(captured).toHaveLength(1));
+      const file = new Uint8Array(await captured[0]!.arrayBuffer());
+      const text = new TextDecoder().decode(file); expect(text).toContain("Unsaved"); const image = Uint8Array.from(Buffer.from(displaced.pngBase64, "base64")); expect(file.slice(-image.length)).toEqual(image);
+      expect((await at.saved(at.first)).count).toBe(12); expect(await at.listed()).toBe(1); expect(click).toHaveBeenCalledOnce();
+    } finally { click.mockRestore(); }
+  });
+
+  it("reports a missing image and leaves the unsaved drawing available", async () => {
+    const at = await page(true, true), logged = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      renderHook(() => at.shell.useHeldUpdateV1(true)); at.editLocal({ name: "Unsaved", count: 99 }); at.lose();
+      await waitFor(() => expect(at.shell.documentLibraryViewV1.snapshot().handover).toBe("lost")); await at.claim();
+      render(createElement(at.shell.ShellDocumentSaveStateV1, { locale: "en" }));
+      fireEvent.click(await screen.findByRole("button", { name: "Open as a copy" }));
+      await waitFor(() => expect(at.notices).toContain("The copy could not be opened. Your unsaved drawing remains here."));
+      expect(await at.listed()).toBe(1); expect(at.screen().count).toBe(99); expect((await at.saved(at.first)).count).toBe(12);
+    } finally { logged.mockRestore(); }
+  });
+
+  it("opens its unsaved drawing and image as a separate copy", async () => {
+    const at = await page(true);
+    renderHook(() => at.shell.useHeldUpdateV1(true));
+    at.editLocal({ name: "Unsaved", count: 99 });
+    at.lose();
+    await waitFor(() => expect(at.shell.documentLibraryViewV1.snapshot().handover).toBe("lost"));
+    expect((await at.shell.browserDocumentTabV1()).epoch(at.first)).toBeUndefined();
+    await at.claim();
+    render(createElement(at.shell.ShellDocumentSaveStateV1, { locale: "en" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Open as a copy" }));
+    await waitFor(async () => expect(await at.listed()).toBe(2), { timeout: 4_000 });
+    const copy = (await at.library.list()).find(row => row.id !== at.first)!;
+    await waitFor(() => expect(at.screen()).toEqual({ id: "doc-1", name: "Unsaved", count: 99 }), { timeout: 4_000 });
+    expect(await at.saved(at.first)).toEqual({ id: "doc-1", name: "Alpha", count: 12 });
+    expect(await at.saved(copy.id)).toEqual({ id: "doc-1", name: "Unsaved", count: 99 });
+    expect(await at.references(copy.id)).toContain(at.hash);
+    expect((await at.image())?.bytes).toEqual(Uint8Array.from(Buffer.from(displaced.pngBase64, "base64")));
+  });
+});
 
 describe("two entries that carry one document id", () => {
   it("opens the original after its copy was edited, and the copy after the original was edited, each unchanged and no entry more", async () => {

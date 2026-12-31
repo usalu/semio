@@ -39,7 +39,12 @@ async function readReceipt(receipt: string, exitCode = 0): Promise<string> {
   const run = JSON.parse(await readFile(join(dir, "run.json"), "utf8"));
   assert.equal(run.id, receipt);
   assert.equal(run.exitCode, exitCode, "Release receipt did not end in the expected state");
-  return readFile(join(dir, "output.log"), "utf8");
+  const output=join(dir,"output.log");
+  try {return await readFile(output,"utf8");}
+  catch(error){
+    if((error as NodeJS.ErrnoException).code!=="ENOENT")throw error;
+    return new TextDecoder().decode(Bun.gunzipSync(await readFile(output+".gz")));
+  }
 }
 
 let entries: {receipt:string;output:string}[];

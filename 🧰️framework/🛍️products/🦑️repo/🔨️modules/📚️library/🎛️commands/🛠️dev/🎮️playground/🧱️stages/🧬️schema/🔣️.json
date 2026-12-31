@@ -67,6 +67,9 @@
       "type": "object",
       "additionalProperties": false,
       "required": ["version", "stage"],
+      "if": { "properties": { "stage": { "const": "boot-components" } } },
+      "then": { "required": ["componentIds", "restaged"] },
+      "else": { "not": { "required": ["sourceRoot"] } },
       "properties": {
         "version": { "const": 1 },
         "stage": { "enum": ["catalog", "session", "generated", "browser-support", "boot-components", "model-passes", "playground-engines", "renderer-engine"] },

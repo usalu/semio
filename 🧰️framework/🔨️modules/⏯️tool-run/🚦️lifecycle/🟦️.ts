@@ -13,12 +13,12 @@ export type ToolRunSlot = { readonly run: bigint; readonly generation: number; r
 
 export type ToolRunEvent =
   | { readonly type: "start"; readonly run: bigint }
-  | { readonly type: "jobAdmitted" | "pause" | "resume" | "step" | "jobComplete" | "jobFault" | "finalize" | "publicationComplete" | "revalidationConflicts" | "storeRejected" | "abortComplete"; readonly run: bigint; readonly generation: number }
+  | { readonly type: "jobAdmitted" | "pause" | "resume" | "step" | "jobComplete" | "jobFault" | "childInputsChanged" | "finalize" | "publicationComplete" | "revalidationConflicts" | "storeRejected" | "abortComplete"; readonly run: bigint; readonly generation: number }
   | { readonly type: "abort"; readonly run: bigint; readonly generation: number; readonly publishing: boolean }
   | { readonly type: "settingsChanged" | "baseChanged" | "dismiss"; readonly run: bigint }
   | { readonly type: "closed" };
 
-export const TOOL_RUN_EVENT_KEYS = ["start", "jobAdmitted", "pause", "resume", "step", "jobComplete", "jobFault", "settingsChanged", "baseChanged", "finalize", "publicationComplete", "revalidationConflicts", "storeRejected", "abort", "abortWhilePublishing", "abortComplete", "dismiss", "closed"] as const;
+export const TOOL_RUN_EVENT_KEYS = ["start", "jobAdmitted", "pause", "resume", "step", "jobComplete", "jobFault", "settingsChanged", "baseChanged", "childInputsChanged", "finalize", "publicationComplete", "revalidationConflicts", "storeRejected", "abort", "abortWhilePublishing", "abortComplete", "dismiss", "closed"] as const;
 export type ToolRunEventKey = (typeof TOOL_RUN_EVENT_KEYS)[number];
 
 /** 🗝️ Lifecycle-law matrix column of an event. */
@@ -42,10 +42,10 @@ type ToolRunRow = readonly [ToolRunState | null, ToolRunEffect, boolean];
 
 const TOOL_RUN_TABLE: Readonly<Partial<Record<ToolRunState, Partial<Record<ToolRunEventKey, ToolRunRow | ToolRunRejection>>>>> = {
   starting: { jobAdmitted: ["running", "schedule", false], abort: ["aborting", "closeJob", false], abortWhilePublishing: ["aborting", "closeJob", false], jobFault: ["faulted", "discardProvisional", false] },
-  running: { pause: ["paused", "stopScheduling", false], finalize: ["finalizing", "beginFinalize", false], jobComplete: ["complete", "holdResult", false], settingsChanged: ["running", "reconfigure", true], baseChanged: ["running", "refold", true], abort: ["aborting", "closeJob", false], abortWhilePublishing: ["aborting", "closeJob", false], jobFault: ["faulted", "discardProvisional", false] },
-  paused: { resume: ["running", "schedule", false], step: ["paused", "driveOneUnit", false], finalize: ["finalizing", "beginFinalize", false], jobComplete: ["complete", "holdResult", false], settingsChanged: ["paused", "reconfigure", true], baseChanged: ["paused", "refold", true], abort: ["aborting", "closeJob", false], abortWhilePublishing: ["aborting", "closeJob", false], jobFault: ["faulted", "discardProvisional", false] },
-  complete: { settingsChanged: ["running", "reconfigure", true], baseChanged: ["complete", "refold", true], finalize: ["finalizing", "beginFinalize", false], abort: ["aborting", "closeJob", false], abortWhilePublishing: ["aborting", "closeJob", false] },
-  finalizing: { publicationComplete: ["finalized", "releaseProvisional", false], revalidationConflicts: ["complete", "retractConflicts", true], storeRejected: ["complete", "keepProvisional", true], abort: ["aborting", "cancelBatch", false], abortWhilePublishing: "toolRun.stale" },
+  running: { pause: ["paused", "stopScheduling", false], finalize: ["finalizing", "beginFinalize", false], jobComplete: ["complete", "holdResult", false], settingsChanged: ["running", "reconfigure", true], baseChanged: ["running", "refold", true], childInputsChanged: ["running", "spawnJob", true], abort: ["aborting", "closeJob", false], abortWhilePublishing: ["aborting", "closeJob", false], jobFault: ["faulted", "discardProvisional", false] },
+  paused: { resume: ["running", "schedule", false], step: ["paused", "driveOneUnit", false], finalize: ["finalizing", "beginFinalize", false], jobComplete: ["complete", "holdResult", false], settingsChanged: ["paused", "reconfigure", true], baseChanged: ["paused", "refold", true], childInputsChanged: ["paused", "spawnJob", true], abort: ["aborting", "closeJob", false], abortWhilePublishing: ["aborting", "closeJob", false], jobFault: ["faulted", "discardProvisional", false] },
+  complete: { settingsChanged: ["running", "reconfigure", true], baseChanged: ["complete", "refold", true], childInputsChanged: ["running", "spawnJob", true], finalize: ["finalizing", "beginFinalize", false], abort: ["aborting", "closeJob", false], abortWhilePublishing: ["aborting", "closeJob", false] },
+  finalizing: { childInputsChanged: ["running", "spawnJob", true], publicationComplete: ["finalized", "releaseProvisional", false], revalidationConflicts: ["complete", "retractConflicts", true], storeRejected: ["complete", "keepProvisional", true], abort: ["aborting", "cancelBatch", false], abortWhilePublishing: "toolRun.stale" },
   aborting: { abortComplete: ["aborted", "retireProvisional", false] },
   finalized: { dismiss: [null, "clearTrace", false] },
   aborted: { dismiss: [null, "clearTrace", false] },

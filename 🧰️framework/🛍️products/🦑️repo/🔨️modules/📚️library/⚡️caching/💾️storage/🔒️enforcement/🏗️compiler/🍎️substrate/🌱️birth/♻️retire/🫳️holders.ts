@@ -1,4 +1,5 @@
 import {spawnSync} from "node:child_process";
+import {askHoldersSyncV1,type HolderAnswerV1,type HolderQuestionV1} from "../../../../../../../../../../../🔨️modules/🏃️process/🔎️holder-census/🟦️.ts";
 import {lstatSync,readFileSync,readdirSync} from "node:fs";
 import {join} from "node:path";
 import {leaseHolderOfV1} from "../../../../../../../../../../../🔨️modules/🏃️process/🔒️leases/🧭️order/🟦️.ts";
@@ -12,27 +13,30 @@ import {compilerImageMountedV1} from "./🩻️image.ts";
 
 const OPEN_FILE_SCAN_MILLISECONDS=60000;
 
-/** 🗃️ The `lsof` arguments naming the processes with a file open in a compiler image directory. A mounted image is asked as a filesystem (`+f --` on its mount root): a directory scan (`+D`) stops at the mount boundary and would name nobody while compilers hold the whole store open. Pure and language-agnostic.
- * @see ../🧪️tests/open-files.json
- * @see https://lsof.readthedocs.io/en/latest/manpage/ */
-export function compilerOpenFileArgumentsV1(directory:string,mounted:boolean):readonly string[]{
- return mounted?["-F","pc","+f","--",nativeImageRootV1(directory)]:["-F","pc","+D",directory];
+/** 🗃️ What the holder census is asked about a compiler image directory. A mounted image is asked as a filesystem (its mount root): a tree scan stops at the mount boundary and would name nobody while compilers run inside.
+ * @see ../🧪️tests/open-files.json */
+export function compilerOpenFileQuestionV1(directory:string,mounted:boolean):HolderQuestionV1{
+ return mounted?{of:"mount",paths:[nativeImageRootV1(directory)]}:{of:"tree",paths:[directory]};
 }
 
-/** 🔌️ Where a leftover is observed to be held: the holders of the lease resources (registry, queue ticket or open lease database), the live lane locks below it, the processes with a file open in it, and what a pid runs since when; a pid without a process answer is gone. */
-export type CompilerHolderPortsV1=Readonly<{leases:(leaseDirectory:string,directory:string)=>readonly Readonly<{resource:string;pid:number}>[];locks:(directory:string)=>readonly number[];open:(directory:string)=>readonly number[];process:(pid:number)=>Readonly<{command:string;ageSeconds:number}>|undefined}>;
+/** 🕵️ Who holds a leftover: the named holders, nobody, or unknown with the reason of the open-file census. */
+export type CompilerLeftoverCensusV1=Readonly<{kind:"held";holders:readonly HostCommitmentHolderV1[]}|{kind:"free"}|Extract<HolderAnswerV1,{kind:"unknown"}>>;
 
-const holderResourcesV1=(directory:string):readonly string[]=>["native-fixed-image:"+directory,nativeStorageMappingResourceV1(nativeImageRootV1(directory))];
+/** 🔌️ Where a leftover is observed to be held: the holders of the asked lease resources (registry, queue ticket or open lease database), the live lane locks below it, the answer of the open-file census, and what a pid runs since when; a pid without a process answer is gone. */
+export type CompilerHolderPortsV1=Readonly<{leases:(leaseDirectory:string,resources:readonly string[])=>readonly Readonly<{resource:string;pid:number}>[];locks:(directory:string)=>readonly number[];open:(directory:string)=>HolderAnswerV1;process:(pid:number)=>Readonly<{command:string;ageSeconds:number}>|undefined}>;
 
-/** 🕵️ The processes that really hold a leftover compiler image, by pid: each live process once with every source that observed it, the image and storage mapping leases, the lane locks (`m/u/k/lane-*.lock` carry the pid of the cargo launch) and the files open below it. Pure over its ports.
- * @see ../🧪️tests/holders.test.ts */
-export function compilerLeftoverHoldersV1(leaseDirectory:string,directory:string,ports:CompilerHolderPortsV1=realHolderPortsV1):readonly HostCommitmentHolderV1[]{
- const resources=new Set(holderResourcesV1(directory)),found=new Map<number,Set<HostCommitmentHolderV1["sources"][number]>>();
- const add=(pid:number,source:HostCommitmentHolderV1["sources"][number]):void=>{found.set(pid,(found.get(pid)??new Set()).add(source));};
- for(const holder of ports.leases(leaseDirectory,directory))if(resources.has(holder.resource))add(holder.pid,"lease");
- for(const pid of ports.locks(directory))add(pid,"lane");
- for(const pid of ports.open(directory))add(pid,"open");
- return Object.freeze([...found].sort(([left],[right])=>left-right).flatMap(([pid,sources])=>{const observed=ports.process(pid);return observed===undefined?[]:[Object.freeze({pid,...observed,sources:Object.freeze([...sources])})];}));
+/** 🕵️ The processes that really hold a leftover compiler image, by pid: whoever holds its image or storage mapping lease, the lane locks (`m/u/k/lane-*.lock` carry the pid of the cargo launch) and every process with a file open below it; one entry per live pid with every source that names it. Pure over its ports. */
+export function compilerLeftoverHoldersV1(leaseDirectory:string,directory:string,ports:CompilerHolderPortsV1=realHolderPortsV1,ignore:(pid:number)=>boolean=()=>false):CompilerLeftoverCensusV1{
+ const resources=["native-fixed-image:"+directory,nativeStorageMappingResourceV1(nativeImageRootV1(directory))];
+ const opened=ports.open(directory);
+ const named=[["lease",ports.leases(leaseDirectory,resources).filter(row=>resources.includes(row.resource)).map(row=>row.pid)],["lane",ports.locks(directory)],["open",opened.kind==="held"?opened.holders.map(row=>row.pid):[]]] as const,sources=new Map<number,Set<"lease"|"lane"|"open">>();
+ for(const [source,pids] of named)for(const pid of pids)(sources.get(pid)??sources.set(pid,new Set()).get(pid)!).add(source);
+ const found:HostCommitmentHolderV1[]=[];
+ for(const [pid,own] of [...sources].sort((left,right)=>left[0]-right[0])){
+  const live=ignore(pid)?undefined:ports.process(pid);if(live!==undefined)found.push(Object.freeze({pid,command:live.command,ageSeconds:live.ageSeconds,sources:Object.freeze([...own])}));
+ }
+ if(found.length>0)return Object.freeze({kind:"held" as const,holders:Object.freeze(found)});
+ return opened.kind==="unknown"?opened:Object.freeze({kind:"free" as const});
 }
 
 const commandOfProcessV1=(pid:number):string|undefined=>{
@@ -41,9 +45,9 @@ const commandOfProcessV1=(pid:number):string|undefined=>{
  return result.error?undefined:result.stdout.trim()||undefined;
 };
 
-/** 🔌️ The real observations; every failing probe names nobody. */
+/** 🔌️ The real observations. */
 export const realHolderPortsV1:CompilerHolderPortsV1=Object.freeze({
- leases:(leaseDirectory,directory)=>holderResourcesV1(directory).flatMap(resource=>{try{const holder=leaseHolderOfV1(leaseDirectory,resource,"exclusive");return holder===undefined?[]:[{resource,pid:holder.pid}];}catch{return [];}}),
+ leases:(leaseDirectory,resources)=>resources.flatMap(resource=>{try{const holder=leaseHolderOfV1(leaseDirectory,resource,"exclusive");return holder===undefined?[]:[{resource,pid:holder.pid}];}catch{return [];}}),
  locks:directory=>{
   const locks=join(directory,"m","u","k"),pids:number[]=[];
   try{
@@ -53,12 +57,7 @@ export const realHolderPortsV1:CompilerHolderPortsV1=Object.freeze({
   }catch{}
   return pids;
  },
- open:directory=>{
-  if(process.platform==="win32"||lstatSync(directory,{throwIfNoEntry:false})===undefined)return [];
-  const result=spawnSync("lsof",[...compilerOpenFileArgumentsV1(directory,compilerImageMountedV1(directory))],{encoding:"utf8",timeout:OPEN_FILE_SCAN_MILLISECONDS});
-  if(result.error||result.signal)return [];
-  return result.stdout.split("\n").filter(line=>/^p\d+$/u.test(line)).map(line=>Number(line.slice(1)));
- },
+ open:directory=>lstatSync(directory,{throwIfNoEntry:false})===undefined?{kind:"free"}:askHoldersSyncV1(compilerOpenFileQuestionV1(directory,compilerImageMountedV1(directory))),
  process:pid=>{
   if(!compilerStoreProcessAliveV1(pid))return undefined;
   const started=readProcessStartV1(pid);

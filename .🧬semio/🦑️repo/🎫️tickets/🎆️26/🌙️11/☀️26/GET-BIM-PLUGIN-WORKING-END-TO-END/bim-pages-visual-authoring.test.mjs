@@ -16,7 +16,7 @@ test("checklist remains pending and verdict requires exact individual approvals"
   await mkdir(generated, { recursive: true });
   const evidenceDir = await mkdtemp(join(generated, "authoring-"));
   try {
-    const png = Buffer.from("89504e470d0a1a0a00000000", "hex");
+    const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAAEUlEQVR4AWP8DwQMQMDEAAUAPfgEADYYS7QAAAAASUVORK5CYII=", "base64");
     await mkdir(join(evidenceDir, "gaps-views"));
     const supplied = ["outliner-open-view", "beam-curtain-handles"].map((check, i) => ({group:"gaps-views", check, look:"Inspect view", screenshot:join(evidenceDir, "gaps-views", `${i + 1}-${check}.png`), sha256:hash(png)}));
     for (const row of supplied) await writeFile(row.screenshot, png);

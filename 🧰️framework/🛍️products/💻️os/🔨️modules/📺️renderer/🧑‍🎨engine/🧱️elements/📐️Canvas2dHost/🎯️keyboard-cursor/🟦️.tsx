@@ -5,6 +5,7 @@ import { announceV1 } from "../../📢️announce/🟦️.ts";
 import type { CanvasCamera, ObservedCameraRefV1 } from "../📷️camera-math/🟦️.ts";
 import { yieldCanvasSpaceV1 } from "../🧭️navigation/🟦️.ts";
 import { canvasInteractionV1, canvasMetaValueV1 } from "../🧾️meta/🟦️.ts";
+import type { CanvasInputModifiers } from "@semio-tech/framework/canvas/react-renderer";
 
 export type CanvasKeyboardCursorTargetV1 = { readonly id: string; readonly x: number; readonly y: number };
 
@@ -31,7 +32,7 @@ export type CanvasKeyboardCursorV1 = {
 };
 export type CanvasKeyboardKeyV1 = { readonly key: string; readonly shift: boolean; readonly alt: boolean; readonly repeat: boolean };
 export type CanvasKeyboardViewV1 = { readonly camera: CanvasCamera; readonly size: readonly [number, number] };
-export type CanvasKeyboardCursorCallV1 = readonly ["down" | "move" | "up", number, number, boolean];
+export type CanvasKeyboardCursorCallV1 = readonly ["down" | "move" | "up", number, number, boolean, boolean];
 export type CanvasKeyboardCursorStepV1 = {
   readonly cursor: CanvasKeyboardCursorV1 | null;
   readonly calls: readonly CanvasKeyboardCursorCallV1[];
@@ -114,7 +115,7 @@ export function canvasKeyboardCursorStepV1(meta: CanvasKeyboardCursorMetaV1 & { 
     const next = { x: panned(x, camera.x, zoom, size[0]), y: panned(y, camera.y, zoom, size[1]) };
     const px = (x - next.x) * zoom + size[0] / 2;
     const py = (y - next.y) * zoom + size[1] / 2;
-    return { cursor: { ...cursor, x, y }, calls: phases.map((phase) => [phase, px, py, key.shift] as const), finish, camera: next.x === camera.x && next.y === camera.y ? null : next };
+    return { cursor: { ...cursor, x, y }, calls: phases.map((phase) => [phase, px, py, key.shift, key.alt] as const), finish, camera: next.x === camera.x && next.y === camera.y ? null : next };
   };
   const handled = (): CanvasKeyboardCursorStepV1 | null => {
     const direction = DIRECTIONS[key.key];
@@ -134,7 +135,7 @@ export function canvasKeyboardCursorStepV1(meta: CanvasKeyboardCursorMetaV1 & { 
       }
       return answer({ ...state, x, y, cycle: null }, ["move"]);
     }
-    if (!state || key.alt) return null;
+    if (!state || (key.alt && !(state.down && meta.mode === "drag" && key.key === "Enter"))) return null;
     if (key.key === "Enter") {
       if (state.down) return answer({ ...state, down: false }, ["up"]);
       if (meta.mode === "drag") return answer({ ...state, down: true }, ["down"]);
@@ -201,9 +202,9 @@ export function createCanvasKeyboardAnnouncerV1(speak: (text: string) => void) {
 }
 
 export type CanvasKeyboardPointerV1 = {
-  pointerDown(x: number, y: number, button: number, extend: boolean): void;
-  pointerMove(x: number, y: number): void;
-  pointerUp(x: number, y: number): void;
+  pointerDown(x: number, y: number, button: number, extend: boolean, modifiers?: CanvasInputModifiers): void;
+  pointerMove(x: number, y: number, modifiers?: CanvasInputModifiers): void;
+  pointerUp(x: number, y: number, modifiers?: CanvasInputModifiers): void;
   pointerInterrupted(): void;
   moveCamera(camera: CanvasCamera): void;
 };
@@ -284,10 +285,11 @@ export function useCanvasKeyboardCursorV1(props: Readonly<{ layersJson: string |
     if (event.key === " ") yieldCanvasSpaceV1(event.currentTarget);
     hold(step.cursor);
     if (step.camera) pointer.moveCamera({ ...camera, ...step.camera });
-    for (const [phase, x, y, extend] of step.calls) {
-      if (phase === "down") pointer.pointerDown(x, y, 0, extend);
-      else if (phase === "up") { pointer.pointerUp(x, y); props.onRelease?.(event.key); }
-      else pointer.pointerMove(x, y);
+    for (const [phase, x, y, shift, alt] of step.calls) {
+      const modifiers = { shift, alt, ctrl: false, meta: false };
+      if (phase === "down") pointer.pointerDown(x, y, 0, shift, modifiers);
+      else if (phase === "up") { pointer.pointerUp(x, y, modifiers); props.onRelease?.(event.key); }
+      else pointer.pointerMove(x, y, modifiers);
     }
     if (step.finish !== null) props.onFinish(step.finish);
     return true;

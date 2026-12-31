@@ -16,7 +16,8 @@ const ports=(one:Case):PreflightPortsV1=>({
  entries:async()=>["a/Cargo.toml"],
  pages:async root=>one.page===undefined?[]:[{entry:join(root,one.page),target:"browser" as const}],
  link:preflightPortsV1.link,
- lockStale:async()=>false,
+ lockStatus:async()=>({status:"current"}),
+ lockStatic:()=>false,
 });
 
 for(const one of corpus.cases as unknown as readonly Case[]){
@@ -38,14 +39,16 @@ for(const one of corpus.cases as unknown as readonly Case[]){
 
 test("a check that cannot run is reported and the others still run",async()=>{
  const report=await preflightV1(tmpdir(),{variant:"draw",renderer:"react",profile:"prototype"},{...ports({} as Case),withheld:async()=>{throw Error("registry unreadable");}},()=>{},["catalog","storage"]);
- expect(report.findings.map(row=>[row.check,row.code,row.severity])).toEqual([["catalog","failed","warn"],["storage","unmeasured","warn"]]);
+ expect(report.findings.map(row=>[row.check,row.code,row.severity])).toEqual([["catalog","failed","refuse"],["storage","unmeasured","warn"]]);
 });
 
 test("the gate stops a start on a refusal, answers --check with a status and lets other commands through",async()=>{
  const one=(corpus.cases as unknown as readonly Case[]).find(row=>row.stop==="23:51")!,quiet={...ports(one),entries:async()=>[],storage:async()=>({image:"image",freeBytes:2**40,hostFreeBytes:2**40,stages:[{stage:"s",growthBytes:1}],batchBytes:[1]})};
  const root=mkdtempSync(join(tmpdir(),"semio-preflight-gate-")),args=["dev","playground","draw","react","prototype"],run=(list:string[],held:PreflightPortsV1)=>preflightGateV1(root,list,{SEMIO_LANGUAGE:"en"},()=>{},held);
  try{
-  expect(await run(args,quiet)).toBe(1);
+  expect(await run(args,quiet)).toBeUndefined();
+  expect(await run([...args,"--serve-existing"],quiet)).toBe(1);
+  expect(await run(args,{...quiet,withheld:async()=>[{pluginId:"invalid",reason:"descriptor unavailable"}]})).toBe(1);
   expect(await run([...args,"--check"],quiet)).toBe(1);
   expect(await run(args,{...quiet,withheld:async()=>[]})).toBeUndefined();
   expect(await run([...args,"--check"],{...quiet,withheld:async()=>[]})).toBe(0);
@@ -57,8 +60,8 @@ test("a workspace lock that lags its manifests is named before anything is seale
  const folder=mkdtempSync(join(tmpdir(),"semio-preflight-locks-"));
  try{
   mkdirSync(join(folder,"a"),{recursive:true});writeFileSync(join(folder,"a","Cargo.toml"),"[package]\nname=\"a\"\n");writeFileSync(join(folder,"a","Cargo.lock"),"");writeFileSync(join(folder,"Cargo.toml"),"[workspace]\n");writeFileSync(join(folder,"Cargo.lock"),"");
-  const asked:string[]=[],found=await preflightV1(folder,{variant:"draw",renderer:"react",profile:"prototype"},{...ports({} as Case),lockStale:async manifest=>{asked.push(manifest);return manifest.endsWith("a/Cargo.toml");}},()=>{},["locks"]);
-  expect(asked.map(path=>path.slice(folder.length+1)).sort()).toEqual(["Cargo.toml","a/Cargo.toml"]);
+  const asked:string[]=[],found=await preflightV1(folder,{variant:"draw",renderer:"react",profile:"prototype"},{...ports({} as Case),lockStatus:async manifest=>{asked.push(manifest);return {status:manifest===join(folder,"a","Cargo.toml")?"stale":"current"};}},()=>{},["locks"]);
+  expect(asked.sort()).toEqual([join(folder,"Cargo.toml"),join(folder,"a","Cargo.toml")].sort());
   expect(found.findings).toEqual([{check:"locks",code:"stale",severity:"warn",subject:"a/Cargo.lock"}]);
   expect(preflightLinesV1(found,"de")[1]).toContain("a/Cargo.lock");expect(preflightLinesV1(found,"en")[1]).toContain("a/Cargo.lock");
  }finally{rmSync(folder,{recursive:true,force:true});}

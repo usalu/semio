@@ -1,0 +1,5 @@
+[
+  {"kind":"inputSlider","port":"number","en":"Number","de":"Zahl"},
+  {"kind":"inputImage","port":"image","en":"Image","de":"Bild"},
+  {"kind":"inputNote","port":"text","en":"Text","de":"Text"}
+]

@@ -1,0 +1,7 @@
+# Repeated civil hour
+
+The schema now accepts optional calendar occurrence earlier or later; omission selects earlier. The resolver returns all matching instants and selects the requested occurrence, leaving spring gaps invalid. House controls show a bilingual repeated-hour choice only where two instants exist. URL occurrence, element season-occurrence and CLI --season-occurrence carry the choice. Later export tags are distinct, and the climatology ordinal is unchanged.
+
+Luxon independently identified two instants for 2028-10-29 at Lisbon 01:00 and Zurich 02:00: 00:00Z and 01:00Z. The prior resolver returned only the first (run 20261230T084943618Z-42812-3ffttc); the new regression initially failed before the resolver existed (20261230T085047451Z-54107-0s1d5a). The current shared adapter checks both against Luxon, default and explicit earlier, missing spring hours, ordinal stability, Ajv schema, URL and element round trips, CLI parsing and later export tag; it passes with the existing embed cases (20261230T085521734Z-1987-njk6o3). House calendar metadata, eight-site calendar and weather export comparisons also passed (20261230T085306854Z-77641-qm5osu).
+
+Luxon 3.7.2 was already in the lock as a transitive package. It is now explicitly pinned as a root test-only development dependency with the minimal corresponding root workspace lock entry; no package reinstall or broad lock regeneration was needed. Manifest, lock entry and installed version match (20261230T085521734Z-1988-rcwgdx). The two Luxon test cases share a typed test-only interface.

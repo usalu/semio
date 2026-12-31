@@ -1,0 +1,146 @@
+===================================================================
+--- a/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖼️preview/🚪️walk/🧭️topology/🦀️.rs	
++++ b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖼️preview/🚪️walk/🧭️topology/🦀️.rs	
+@@ -131,18 +131,82 @@
+         use semio_framework_value::{RetainedCloneProgress, RetirementDemand, ValueError};
+         let id = source.identity();
+         if id.operation != cx.operation().0 || id.generation != cx.generation().0 { return Err(ValueError::invariant("energy preview topology source changed").into()); }
+         if cx.should_yield() || cx.is_cancelled() { return Ok(None); }
++        if self.source.is_some_and(|bound| bound != id) { return Err(ValueError::invariant("energy preview topology source changed").into()); }
++        if self.phase == 5 { return Ok(None); }
+         let copy = size_of::<Self>() + size_of::<bool>();
+-        if !cx.retained_work_can_enter(RetirementDemand { copy_bytes: copy, depth: 1, ..Default::default() }) { return Ok(None); }
+-        let grant = cx.retained_grant(); let before = *self;
+-        let turn = self.step(source, Grant { fuel: cx.fuel_remaining(), copy_bytes: grant.maximum_copy_bytes, items: grant.maximum_items, cancelled: false }).map_err(|_| ValueError::invariant("energy preview topology invalid"))?;
+-        if turn.work == 0 { return Ok(None); }
+-        if let Err(error) = cx.consume_retained(RetainedCloneProgress { copied_items: 1, copied_bytes: turn.copied, ..Default::default() }) { *self = before; return Err(error.into()); }
+-        cx.consume_fuel(turn.work);
++        let row = match self.phase { 0 | 1 if self.rank < source.rows() => Some(self.rank), 2 | 4 if self.scan < source.rows() => Some(self.scan), _ => None };
++        let work = row.map_or(Ok(1), |rank| source.row_work(rank)?.checked_add(8).ok_or(TopologyFailure::Overflow)).map_err(|_| ValueError::invariant("energy preview topology quote failed"))?;
++        let grant = cx.retained_grant();
++        if grant.maximum_items == 0 || grant.maximum_copy_bytes < copy || cx.fuel_remaining() < work || !cx.retained_work_can_enter(RetirementDemand { copy_bytes: copy, depth: 1, ..Default::default() }) { return Ok(None); }
++        cx.consume_retained(RetainedCloneProgress { copied_items: 1, copied_bytes: copy, ..Default::default() })?;
++        cx.consume_fuel(work);
++        let turn = self.step(source, Grant { fuel: work, copy_bytes: copy, items: 1, cancelled: false }).map_err(|_| ValueError::invariant("energy preview topology invalid"))?;
++        if turn.work != work || turn.copied != copy { return Err(ValueError::invariant("energy preview topology quotation changed").into()); }
+         Ok(turn.complete.then_some(true))
+     }
+ }
+ 
++/// 🪪️ One internal host placement, retaining its original row rank and identity.
++#[derive(Clone, Copy, Debug, PartialEq)]
++pub struct TopologyPlacementEvent { pub rank: usize, pub id: u32, pub offset: f64, pub last: bool }
++/// 🧭️ Re-observes one validated source row at a time; it does not publish an artifact.
++#[derive(Clone, Copy, Debug, PartialEq)]
++pub struct TopologyPlacement { source: SourceId, first: [f64; 3], target: [f64; 3], total: usize, emitted: usize, scan: usize, candidate: Option<(usize, TopologyEdge)>, offset: f64, done: bool }
++impl TopologyCursor {
++    /// 🎟️ Pays to transfer a completed proof into an internal placement cursor.
++    pub fn begin_placement_paid(&self, source: &impl TopologySource, cx: &mut semio_plugin::StepContext<'_>) -> Result<Option<TopologyPlacement>, semio_plugin::__job::OriginalTurnFailure> {
++        use semio_framework_value::{RetainedCloneProgress, RetirementDemand, ValueError};
++        let id = source.identity();
++        if self.phase != 5 || self.source != Some(id) || id.operation != cx.operation().0 || id.generation != cx.generation().0 { return Err(ValueError::invariant("energy preview topology proof changed").into()); }
++        if cx.should_yield() || cx.is_cancelled() { return Ok(None); }
++        let copy = size_of::<TopologyPlacement>(); let grant = cx.retained_grant();
++        if grant.maximum_items == 0 || grant.maximum_copy_bytes < copy || cx.fuel_remaining() < 1 || !cx.retained_work_can_enter(RetirementDemand { copy_bytes: copy, depth: 1, ..Default::default() }) { return Ok(None); }
++        let first = self.first.ok_or_else(|| ValueError::invariant("energy preview topology missing first"))?;
++        cx.consume_retained(RetainedCloneProgress { copied_items: 1, copied_bytes: copy, ..Default::default() })?; cx.consume_fuel(1);
++        Ok(Some(TopologyPlacement { source: id, first: first.from, target: first.from, total: self.count, emitted: 0, scan: 0, candidate: None, offset: 0.0, done: false }))
++    }
++    /// 🧱️ Uses the original snapshot identity for the paid proof transfer.
++    pub fn begin_snapshot_placement(&self, snapshot: &semio_s_artifact_energy_model_snapshot::EnergyModelSnapshot, cx: &mut semio_plugin::StepContext<'_>) -> Result<Option<TopologyPlacement>, semio_plugin::__job::OriginalTurnFailure> {
++        let id = SourceId { operation: cx.operation().0, generation: cx.generation().0, address: snapshot as *const _ as usize };
++        self.begin_placement_paid(&SnapshotTopologySource { snapshot, id }, cx)
++    }
++}
++impl TopologyPlacement {
++    /// 🎟️ Pays one row observation or one bounded internal event transfer.
++    pub fn step_paid(&mut self, source: &impl TopologySource, cx: &mut semio_plugin::StepContext<'_>) -> Result<Option<TopologyPlacementEvent>, semio_plugin::__job::OriginalTurnFailure> {
++        use semio_framework_value::{RetainedCloneProgress, RetirementDemand, ValueError};
++        let id = source.identity();
++        if self.source != id || id.operation != cx.operation().0 || id.generation != cx.generation().0 { return Err(ValueError::invariant("energy preview placement source changed").into()); }
++        if self.done || cx.should_yield() || cx.is_cancelled() { return Ok(None); }
++        let copy = size_of::<Self>() + size_of::<Option<TopologyPlacementEvent>>();
++        let work = if self.scan < source.rows() { source.row_work(self.scan).and_then(|n| n.checked_add(8).ok_or(TopologyFailure::Overflow)).map_err(|_| ValueError::invariant("energy preview placement quote failed"))? } else { 1 };
++        let grant = cx.retained_grant();
++        if grant.maximum_items == 0 || grant.maximum_copy_bytes < copy || cx.fuel_remaining() < work || !cx.retained_work_can_enter(RetirementDemand { copy_bytes: copy, depth: 1, ..Default::default() }) { return Ok(None); }
++        cx.consume_retained(RetainedCloneProgress { copied_items: 1, copied_bytes: copy, ..Default::default() })?; cx.consume_fuel(work);
++        let mut next = *self; let mut event = None;
++        if next.scan < source.rows() {
++            if let Some(edge) = source.row(next.scan).map_err(|_| ValueError::invariant("energy preview placement row invalid"))? {
++                if edge.from == next.target { if next.candidate.is_some() { return Err(ValueError::invariant("energy preview placement is ambiguous").into()); } next.candidate = Some((next.scan, edge)); }
++            }
++            next.scan = next.scan.checked_add(1).ok_or_else(|| ValueError::invariant("energy preview placement rank overflow"))?;
++        } else {
++            let (rank, edge) = next.candidate.ok_or_else(|| ValueError::invariant("energy preview placement is disconnected"))?;
++            let length = (edge.to[0] - edge.from[0]).hypot(edge.to[1] - edge.from[1]);
++            let after = next.offset + length; let emitted = next.emitted.checked_add(1).ok_or_else(|| ValueError::invariant("energy preview placement count overflow"))?;
++            if !length.is_finite() || length <= 0.0 || !after.is_finite() || emitted > next.total || (edge.to == next.first) != (emitted == next.total) { return Err(ValueError::invariant("energy preview placement does not close").into()); }
++            event = Some(TopologyPlacementEvent { rank, id: edge.id, offset: next.offset, last: emitted == next.total });
++            next.offset = after; next.emitted = emitted; next.target = edge.to; next.scan = 0; next.candidate = None; next.done = emitted == next.total;
++        }
++        *self = next; Ok(event)
++    }
++    /// 🧱️ Reads placement rows from the exact retained snapshot.
++    pub fn step_snapshot(&mut self, snapshot: &semio_s_artifact_energy_model_snapshot::EnergyModelSnapshot, cx: &mut semio_plugin::StepContext<'_>) -> Result<Option<TopologyPlacementEvent>, semio_plugin::__job::OriginalTurnFailure> {
++        let id = SourceId { operation: cx.operation().0, generation: cx.generation().0, address: snapshot as *const _ as usize };
++        self.step_paid(&SnapshotTopologySource { snapshot, id }, cx)
++    }
++}
++
+ #[cfg(test)]
+ #[path = "🧪️tests/🦀️.rs"]
+ mod tests;
+===================================================================
+--- a/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖼️preview/🚪️walk/🧭️topology/🧪️tests/🦀️.rs	
++++ b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖼️preview/🚪️walk/🧭️topology/🧪️tests/🦀️.rs	
+@@ -1,16 +1,25 @@
+ use super::*;
+-use super::super::{Grant, SourceId};
++use super::super::{Grant, SourceId, Source, HostWalk, Family, Event};
+ use std::cell::Cell;
+-struct Mock { id: SourceId, edges: Vec<Option<TopologyEdge>>, reads: Cell<usize>, fail: bool }
++struct Mock { id: SourceId, edges: Vec<Option<TopologyEdge>>, reads: Cell<usize>, fail: bool, windows: Vec<u32>, doors: Vec<u32> }
+ impl TopologySource for Mock {
+  fn identity(&self) -> SourceId { self.id }
+  fn rows(&self) -> usize { self.edges.len() }
+  fn row_work(&self, _: usize) -> Result<u64, TopologyFailure> { Ok(3) }
+  fn row(&self, rank: usize) -> Result<Option<TopologyEdge>, TopologyFailure> { self.reads.set(self.reads.get()+1); if self.fail { Err(TopologyFailure::Source) } else { self.edges.get(rank).copied().ok_or(TopologyFailure::Source) } }
+ }
++impl Source for Mock {
++ fn identity(&self)->SourceId{self.id}
++ fn hosts(&self)->usize{self.edges.len()}
++ fn openings(&self,f:Family)->usize{match f{Family::Window=>self.windows.len(),Family::Door=>self.doors.len()}}
++ fn host_work(&self,_:usize)->Result<u64,super::super::Failure>{Ok(3)}
++ fn opening_work(&self,_:Family,_:usize)->Result<u64,super::super::Failure>{Ok(3)}
++ fn host_id(&self,n:usize)->Result<u32,super::super::Failure>{self.edges.get(n).map(|row|row.map(|e|e.id).unwrap_or(44)).ok_or(super::super::Failure::Source)}
++ fn opening_host(&self,f:Family,n:usize)->Result<u32,super::super::Failure>{match f{Family::Window=>self.windows.get(n),Family::Door=>self.doors.get(n)}.copied().ok_or(super::super::Failure::Source)}
++}
+ fn edge(id:u32, from:[f64;3], to:[f64;3]) -> Option<TopologyEdge> { Some(TopologyEdge{id,from,to}) }
+-fn source() -> Mock { Mock { id:SourceId{operation:1,generation:2,address:3}, edges:vec![edge(42,[8.0,6.0,0.0],[0.0,6.0,0.0]),edge(40,[0.0,0.0,0.0],[8.0,0.0,0.0]),edge(43,[0.0,6.0,0.0],[0.0,0.0,0.0]),edge(41,[8.0,0.0,0.0],[8.0,6.0,0.0]),None], reads:Cell::new(0), fail:false } }
++fn source() -> Mock { Mock { id:SourceId{operation:1,generation:2,address:3}, edges:vec![edge(42,[8.0,6.0,0.0],[0.0,6.0,0.0]),edge(40,[0.0,0.0,0.0],[8.0,0.0,0.0]),edge(43,[0.0,6.0,0.0],[0.0,0.0,0.0]),edge(41,[8.0,0.0,0.0],[8.0,6.0,0.0]),None], reads:Cell::new(0), fail:false, windows:vec![40,40], doors:vec![41] } }
+ fn grant() -> Grant { Grant{fuel:u64::MAX,copy_bytes:usize::MAX,items:1,cancelled:false} }
+ fn run(source:&Mock) -> Result<bool, TopologyFailure> { let mut cursor=TopologyCursor::default();for _ in 0..1000 {if cursor.step(source,grant())?.complete{return Ok(true)}}Err(TopologyFailure::Source)}
+ #[test]
+ fn shuffled_650_admits_and_invalid_topologies_refuse() {
+@@ -43,4 +52,21 @@
+  let mut cursor=TopologyCursor::default();let mut sequence=0;let mut complete=false;
+  for _ in 0..1000 { let mut receipt=Default::default();let copy=std::mem::size_of::<TopologyCursor>()+std::mem::size_of::<bool>();let grant=semio_framework_value::RetainedCloneGrant::one_payload_turn(copy,1);let mut cx=semio_plugin::StepContext::new(semio_framework_job::OperationId(1),semio_framework_job::Generation(2),semio_framework_job::StepBudget::new(1,u64::MAX,grant),semio_framework_job::root_cancel_token(),||Some(0),&mut sequence,&mut receipt);if cursor.step_snapshot(&snapshot,&mut cx).unwrap()==Some(true){complete=true;break} }
+  assert!(complete);
+ }
++
++#[test]
++fn paid_validated_host_placements_feed_typed_opening_walk() {
++ let data=source();let mut proof=TopologyCursor::default();let mut ready=false;for _ in 0..1000 {if proof.step(&data,grant()).unwrap().complete{ready=true;break}}assert!(ready);
++ let mut sequence=0;let mut receipt=Default::default();let mut cx=semio_plugin::StepContext::new(semio_framework_job::OperationId(1),semio_framework_job::Generation(2),semio_framework_job::StepBudget::new(1,u64::MAX,semio_framework_value::RetainedCloneGrant::one_payload_turn(std::mem::size_of::<TopologyPlacement>(),1)),semio_framework_job::root_cancel_token(),||Some(0),&mut sequence,&mut receipt);
++ let mut placement=proof.begin_placement_paid(&data,&mut cx).unwrap().expect("funded placement");drop(cx);let mut placed=Vec::new();
++ for _ in 0..1000 {let mut receipt=Default::default();let copy=std::mem::size_of::<TopologyPlacement>()+std::mem::size_of::<Option<TopologyPlacementEvent>>();let mut cx=semio_plugin::StepContext::new(semio_framework_job::OperationId(1),semio_framework_job::Generation(2),semio_framework_job::StepBudget::new(1,u64::MAX,semio_framework_value::RetainedCloneGrant::one_payload_turn(copy,1)),semio_framework_job::root_cancel_token(),||Some(0),&mut sequence,&mut receipt);if let Some(row)=placement.step_paid(&data,&mut cx).unwrap(){placed.push((row.id,row.offset));if row.last{break}}}
++ assert_eq!(placed,vec![(40,0.0),(41,8.0),(42,14.0),(43,22.0)]);
++ let mut walk=HostWalk::default();let mut host=0;let mut openings=Vec::new();for _ in 0..1000{if let Some(event)=walk.step(&data,grant()).unwrap().event{match event{Event::Host{id,..}=>host=id,Event::Opening{family,rank,bay}=>openings.push((host,family,rank,bay)),Event::Done=>break,_=>{}}}}
++ assert_eq!(openings,vec![(40,Family::Window,0,0),(40,Family::Window,1,1),(41,Family::Door,0,0)]);
++}
++
++#[test]
++fn paid_refusal_is_charged_without_committing_the_cursor() {
++ let mut data=source();data.fail=true;let mut cursor=TopologyCursor::default();let mut sequence=0;let mut receipt=Default::default();let copy=std::mem::size_of::<TopologyCursor>()+std::mem::size_of::<bool>();let mut cx=semio_plugin::StepContext::new(semio_framework_job::OperationId(1),semio_framework_job::Generation(2),semio_framework_job::StepBudget::new(1,u64::MAX,semio_framework_value::RetainedCloneGrant::one_payload_turn(copy,1)),semio_framework_job::root_cancel_token(),||Some(0),&mut sequence,&mut receipt);
++ assert!(cursor.step_paid(&data,&mut cx).is_err());assert_eq!(cursor,TopologyCursor::default());assert_eq!(data.reads.get(),1);assert_eq!(cx.retained_progress().copied_items,1);
++}

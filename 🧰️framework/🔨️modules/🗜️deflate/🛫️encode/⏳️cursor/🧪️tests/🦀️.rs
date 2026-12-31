@@ -187,3 +187,18 @@ fn deflate_retained_work_per_input_byte_is_bounded_by_the_chain_and_nice_limits(
     assert!(random_stored.len() >= inputs[3].len(), "the incompressible input holds no match, so the skip schedule is never reset");
     assert!(costs[3] <= model, "incompressible input costs {} B, above the {model} B its skip schedule searches ({searched} positions of {})", costs[3], inputs[3].len());
 }
+
+/// 🖼️ PNG Sub-filtered RGBA survives the funded raw compressor and independent zlib decoding.
+#[test]
+fn retained_deflate_png_filtered_rows_match_neutral_zlib_fixture() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("🧫️fixtures/png-filtered.json")).unwrap();
+    for vector in fixture["vectors"].as_array().unwrap() {
+        let raw: Vec<u8> = vector["filtered"].as_array().unwrap().iter().map(|value| value.as_u64().unwrap() as u8).collect();
+        let expected = vector["adler32"].as_u64().unwrap() as u32;
+        assert_eq!(crate::checksum::adler32_update(1, &raw), expected);
+        let mut zlib = vec![0x78, 0x01];
+        zlib.extend_from_slice(&encode(&raw, true));
+        zlib.extend_from_slice(&expected.to_be_bytes());
+        assert_eq!(miniz_oxide::inflate::decompress_to_vec_zlib(&zlib).unwrap(), raw);
+    }
+}

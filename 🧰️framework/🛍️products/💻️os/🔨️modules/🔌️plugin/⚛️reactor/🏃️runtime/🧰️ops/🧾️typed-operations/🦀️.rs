@@ -22,6 +22,10 @@ use semio_plugin_runtime_instances::inst_wire_frames::{push_app_fault, with_inst
 use semio_plugin_reactor_app::app_runtime_helpers::plugin_internal_fault;
 use semio_ui_contract as ui_contract;
 impl PluginExchangeOutput{
+    fn receive_typed_effect(&mut self, effect: semio_framework::kernel::Effect) {
+        assert!(self.original_effect.is_none(), "a typed effect stops the continuation");
+        self.original_effect = Some(effect);
+    }
     /// 🧾️ Keeps original ownership receipts ahead of the next semantic producer.
     pub fn ownership_receipt_pending(&self)->bool{self.original_receiving.is_some()||self.constructor_receipt.is_some()||self.preparation_receipt.is_some()||self.retirement_receipt.is_some()||self.history_command_receipt.is_some()||self.tool_run_receipt.is_some()}
     /// 🧾️ Takes at most one pending receipt family per collection, so each posted publication binds a unique family; the app keeps any other pending family for its own later turn.
@@ -187,6 +191,11 @@ fn push_beside_tool_run_receipt<PA: PluginApp>(app: &mut PA, output: &mut Plugin
     Ok(push_typed_operation_ui_progress(app, output))
 }
 
+fn take_effect_after_completion<T, E>(completion: Result<(), E>, take: impl FnOnce() -> Option<T>) -> Result<Option<T>, E> {
+    completion?;
+    Ok(take())
+}
+
 fn advance_typed_operation_output_inner<PA: PluginApp>(app: &mut PA, instance: u32, pages: Option<&mut semio_plugin_reactor_lifecycle::result_publication::NativeResultPages>, identity: &mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>, cx: &mut semio_framework_job::StepContext<'_>, projection: bool) -> Result<(PluginExchangeOutput, Option<TypedOperationLeftover>), semio_plugin_ownership::bounded_ownership::PluginLifecycleFailure> {
     let mut output=PluginExchangeOutput::default();if projection { output.collect_projection_receipt(app, cx); } else { output.collect_original_receipts(app); } if output.ownership_receipt_pending(){let leftover=if pages.is_some(){push_beside_tool_run_receipt(app,&mut output)?}else{None};return Ok((output,leftover))}
     let before=cx.retained_progress();let reserved_before=cx.reserved_return_progress();let original=cx.retained_grant();let recipient=cx.original_recipient_identity();
@@ -209,13 +218,13 @@ fn advance_typed_operation_output_inner<PA: PluginApp>(app: &mut PA, instance: u
     if let Some(pages) = pages {
         output.typed_operation_pages = pages.capture(app, instance, cx)?;
     }
-    if let Some(effect) = app.take_typed_operation_effect() {
-        output.effects.push(encode_wire_serialized(&effect));
+    let completion = push_typed_operation_completion(app, &mut output);
+    if let Some(effect) = take_effect_after_completion(completion, || app.take_typed_operation_effect())? {
+        output.receive_typed_effect(effect);
     }
     if let Some(event) = app.take_typed_operation_event() {
         output.events.push(encode_wire_serialized(&event));
     }
-    push_typed_operation_completion(app, &mut output)?;
     let leftover = push_typed_operation_ui_progress(app, &mut output);
     app.publish_local_interaction_query_reply(&mut output.frames, 4);
     Ok((output, leftover))
@@ -298,12 +307,15 @@ impl TypedOperationGrant {
     /// never counts as reached, so a budget declaring zero frames still drives units rather than
     /// silently restoring the one-unit-per-turn pacing this grant exists to remove.
     pub fn spent(&self, output: &PluginExchangeOutput) -> bool {
-        output.original_receiving.is_some() || output.constructor_receipt.is_some() || output.preparation_receipt.is_some() || output.retirement_receipt.is_some() || output.history_command_receipt.is_some() || output.tool_run_receipt.is_some() || output.typed_operation_pages >= TYPED_OPERATION_PAGES_PER_TURN_MAXIMUM || (!output.frames.is_empty() && output.frames.len() >= self.max_frames) || (!output.effects.is_empty() && output.effects.len() >= self.max_effects)
+        output.original_effect.is_some() || output.original_receiving.is_some() || output.constructor_receipt.is_some() || output.preparation_receipt.is_some() || output.retirement_receipt.is_some() || output.history_command_receipt.is_some() || output.tool_run_receipt.is_some() || output.typed_operation_pages >= TYPED_OPERATION_PAGES_PER_TURN_MAXIMUM || (!output.frames.is_empty() && output.frames.len() >= self.max_frames) || (!output.effects.is_empty() && output.effects.len() >= self.max_effects)
     }
     /// ⌛️ Whether the slice is over, read through `stride` (the turn's calibrated one, see [`semio_framework_job::StepContext::clock_stride`]): per unit this was a raw clock import, one jco async task per unit inside a Wasm guest (28% of a shard worker, ticket 26/11/22 `📓️guest-clock-reads.md`). The slice now overshoots by at most [`semio_framework_job::ClockStride::TARGET_READ_INTERVAL_US`] plus one unit.
     pub fn expired(&self, stride: &mut semio_framework_job::ClockStride) -> bool {
         self.deadline_us.is_some_and(|deadline| !stride.before_deadline(self.clock, deadline))
     }
+}
+fn effect_handoff_scan(output: &PluginExchangeOutput) -> Option<TypedOperationScan> {
+    output.original_effect.as_ref().map(|_| TypedOperationScan { runnable: true, contended: false })
 }
 fn pending_typed_operation_instance<PA: PluginApp>(runtime: &PluginRuntime<PA>, start: usize) -> Result<(Option<(usize, u32)>, TypedOperationScan), Fault> {
     let instances = runtime.instances.try_borrow().map_err(|_| plugin_internal_fault("runtime instance authority is busy"))?;
@@ -377,7 +389,7 @@ pub fn plugin_drive_pending_effects<PA: PluginApp>(runtime: &PluginRuntime<PA>, 
 thread_local!{static SILENT_TYPED_OPERATION_UNITS:std::cell::Cell<u64>=const{std::cell::Cell::new(0)};}
 /// 🩺️ Names the operations, stages and result page state a runnable typed operation is parked on when its units keep returning nothing: a `[TRACE]` line at every power of two from 64 consecutive silent units, naming the gate that returned without progress with its fuel, clock reading, deadline, grant and session step sequence, and from 256 units the Source return stock and escrow rows. Printed only with guest runtime diagnostics on.
 fn trace_silent_typed_operation_unit<PA:PluginApp>(output:&PluginExchangeOutput,app:&PA,instance:u32,cx:&semio_framework_job::StepContext<'_>){
-    let silent=!output.ownership_receipt_pending()&&output.frames.is_empty()&&output.effects.is_empty()&&output.events.is_empty()&&output.typed_operation_pages==0;
+    let silent=!output.ownership_receipt_pending()&&output.frames.is_empty()&&output.effects.is_empty()&&output.original_effect.is_none()&&output.events.is_empty()&&output.typed_operation_pages==0;
     let streak=SILENT_TYPED_OPERATION_UNITS.with(|units|{let next=if silent{units.get().saturating_add(1)}else{0};units.set(next);next});
     if streak>=64&&streak.is_power_of_two(){
         let claims=if streak>=256{format!(" claims=[{}]",cx.silent_gate_claims())}else{String::new()};
@@ -422,9 +434,12 @@ pub async fn plugin_continue_typed_operations<PA: PluginApp>(runtime: &PluginRun
         collected.1.tool_run_receipt=output.tool_run_receipt;
         collected.1.frames.extend(output.frames);
         collected.1.effects.extend(output.effects);
+        assert!(collected.1.original_effect.is_none());
+        collected.1.original_effect = output.original_effect;
         collected.1.events.extend(output.events);
         collected.1.typed_operation_pages+=output.typed_operation_pages;
         if grant.spent(&collected.1) {
+            if let Some(scan) = effect_handoff_scan(&collected.1) { return Ok((driven, scan)); }
             let (_, scan) = pending_typed_operation_instance(runtime, runtime.typed_continuation_cursor.get())?;
             return Ok((driven, scan));
         }
@@ -491,6 +506,7 @@ pub async fn plugin_resume_task<PA: PluginApp>(runtime: &PluginRuntime<PA>, inst
         tool_run_receipt: None,
         frames: frame_bytes,
         effects: effect_bytes,
+        original_effect: None,
         events: event_bytes,
         command_terminal_fault: None,
         presence_pending: None,
@@ -540,6 +556,7 @@ pub async fn plugin_dispatch_response_action<PA: PluginApp>(runtime: &PluginRunt
         tool_run_receipt: None,
         frames: frame_bytes,
         effects: effect_bytes,
+        original_effect: None,
         events: event_bytes,
         command_terminal_fault: None,
         presence_pending: None,
@@ -715,3 +732,45 @@ pub fn media_export_handle_into_wire(handle:ArtifactMediaExportHandle)->protocol
 #[cfg(all(test, not(feature = "manifest-laws")))]
 #[path = "🧪️tests/⏱️slice-deadline/🦀️.rs"]
 mod slice_deadline_laws;
+
+#[cfg(all(test, not(feature = "manifest-laws")))]
+mod original_effect_custody_tests {
+    use super::*;
+
+    #[test]
+    fn failed_completion_keeps_the_effect_with_its_producer() {
+        let mut original = Some(semio_framework::kernel::Effect::LoadDocument { pack: vec![3; 4096], spr: vec![7; 16384] });
+        let pointer = match original.as_ref().unwrap() { semio_framework::kernel::Effect::LoadDocument { spr, .. } => spr.as_ptr(), _ => unreachable!() };
+        let failed = take_effect_after_completion::<_, &str>(Err("completion refused"), || original.take());
+        assert_eq!(failed, Err("completion refused"));
+        assert_eq!(match original.as_ref().unwrap() { semio_framework::kernel::Effect::LoadDocument { spr, .. } => spr.as_ptr(), _ => unreachable!() }, pointer);
+        let delivered = take_effect_after_completion::<_, &str>(Ok(()), || original.take()).unwrap().unwrap();
+        assert_eq!(match &delivered { semio_framework::kernel::Effect::LoadDocument { spr, .. } => spr.as_ptr(), _ => unreachable!() }, pointer);
+    }
+
+    #[test]
+    fn effect_handoff_defers_the_fallible_next_scan() {
+        let mut output = PluginExchangeOutput::default();
+        output.receive_typed_effect(semio_framework::kernel::Effect::Notify { message: "ready".into() });
+        let scan = effect_handoff_scan(&output).expect("the effect must be handed off before another scan");
+        assert!(scan.runnable);
+        assert!(!scan.contended);
+        output.original_effect.take();
+        assert!(effect_handoff_scan(&output).is_none());
+    }
+
+    #[test]
+    fn typed_document_effect_keeps_its_original_bytes_and_stops_the_turn() {
+        let pack = vec![3; 4096];
+        let spr = vec![7; 16384];
+        let pointers = (pack.as_ptr(), spr.as_ptr());
+        let mut output = PluginExchangeOutput::default();
+        output.receive_typed_effect(semio_framework::kernel::Effect::LoadDocument { pack, spr });
+        assert!(TypedOperationGrant::UNIT.spent(&output));
+        let semio_framework::kernel::Effect::LoadDocument { pack, spr } = output.original_effect.take().unwrap() else { panic!("document effect") };
+        assert_eq!((pack.as_ptr(), spr.as_ptr()), pointers);
+        assert_eq!(pack, vec![3; 4096]);
+        assert_eq!(spr, vec![7; 16384]);
+        assert!(!TypedOperationGrant::UNIT.spent(&output));
+    }
+}

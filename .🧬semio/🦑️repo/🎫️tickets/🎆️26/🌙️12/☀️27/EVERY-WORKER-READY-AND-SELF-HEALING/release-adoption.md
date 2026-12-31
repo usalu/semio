@@ -119,3 +119,8 @@ Consequence:
 
 ## Not settled
 Whether the seal path takes a hub publication in practice; the installed program's updater bytes; which test wrote g1-m11's log; the exit code of the thrown refusal; how to stop the readiness service cleanly; time to reach all workers.
+
+## State of the compile proof and one first step (31 December, 00:06)
+- **All six fleet programs compile:** `cargo check`, exit 0 at 00:02:25, on live with `cache-disk-is-declared-stage` (79f06e0b…, 2 files). Without that stage the tool server's build step ends with an error and nobody can build the native `repo`. So it lands before the release, or as its first step.
+- **What its landing does to workers:** by the records of 00:05, 14 workers judge their native program as stale already while the stage is held, and all 14 are ready. The case of a worker whose program is current and becomes stale is being tested.
+- **Before the release (31 December, 00:10):** `a-worker-keeps-what-it-offered-stage`, in work. Tested on live: a worker whose native program was current and becomes stale while the stage is held reports "not ready" and withholds everything until the first probe answers, in two cases: its readiness role was started before the worker first became ready, or it restarts and cannot read its published record. Today no worker has a current native program, so nobody meets this; after a release many would.

@@ -1,0 +1,55 @@
+{
+  "parts": [
+    {
+      "id": "p",
+      "quantity": 3
+    },
+    {
+      "id": "q",
+      "quantity": 2
+    },
+    {
+      "id": "idle",
+      "quantity": 1
+    }
+  ],
+  "containers": [
+    {
+      "id": "c",
+      "quantity": 3
+    },
+    {
+      "id": "empty",
+      "quantity": 1
+    }
+  ],
+  "placements": [
+    {
+      "part": "p",
+      "copy": 0,
+      "target": "c",
+      "targetCopy": 0
+    },
+    {
+      "part": "p",
+      "copy": 1,
+      "target": "c",
+      "targetCopy": 0
+    },
+    {
+      "part": "q",
+      "copy": 0,
+      "target": "c",
+      "targetCopy": 2
+    }
+  ],
+  "partCounts": [
+    "2/3",
+    "1/2",
+    "0/1"
+  ],
+  "containerCounts": [
+    "2/3",
+    "0/1"
+  ]
+}

@@ -1,0 +1,40 @@
+{
+  "version": 1,
+  "base": "650",
+  "door": {
+    "id": 500,
+    "name": "East service door",
+    "surface_id": 41,
+    "construction_id": 30,
+    "area_m2": 2,
+    "height_m": 2,
+    "sill_height_m": 0,
+    "vertices_m": [
+      [
+        8,
+        1,
+        0
+      ],
+      [
+        8,
+        2,
+        0
+      ],
+      [
+        8,
+        2,
+        2
+      ],
+      [
+        8,
+        1,
+        2
+      ]
+    ]
+  },
+  "expectedWindows": [
+    50,
+    51
+  ],
+  "expectedDoorArea": 2
+}

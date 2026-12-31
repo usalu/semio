@@ -115,6 +115,7 @@ struct Source {
     document: Document,
     buffers: Vec<Buffer>,
     source_form: Form,
+    omitted_opaque_glb_chunks: bool,
 }
 #[derive(Default, RetireOwned)]
 struct Receiving {

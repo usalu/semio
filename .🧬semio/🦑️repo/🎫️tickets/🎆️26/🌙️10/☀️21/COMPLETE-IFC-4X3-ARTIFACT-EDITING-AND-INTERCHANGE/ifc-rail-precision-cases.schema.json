@@ -1,0 +1,133 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "sourceSha256",
+    "product",
+    "productShape",
+    "representation",
+    "body",
+    "context",
+    "project",
+    "unitAssignment",
+    "lengthUnit",
+    "precision",
+    "unit",
+    "face",
+    "surface",
+    "edge",
+    "curve",
+    "controlPoints",
+    "curvePoints",
+    "sampleNumerator",
+    "sampleDenominator",
+    "incidentFace",
+    "incidentSurface",
+    "incidentControlPoints"
+  ],
+  "properties": {
+    "sourceSha256": {
+      "type": "string",
+      "minLength": 1
+    },
+    "product": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "productShape": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "representation": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "body": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "context": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "project": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "unitAssignment": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "lengthUnit": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "precision": {
+      "type": "string",
+      "minLength": 1
+    },
+    "unit": {
+      "type": "string",
+      "minLength": 1
+    },
+    "face": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "surface": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "edge": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "curve": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "controlPoints": {
+      "type": "array",
+      "minItems": 4,
+      "maxItems": 4,
+      "items": {
+        "type": "integer",
+        "minimum": 1
+      }
+    },
+    "curvePoints": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 2,
+      "items": {
+        "type": "integer",
+        "minimum": 1
+      }
+    },
+    "sampleNumerator": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "sampleDenominator": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "incidentFace": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "incidentSurface": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "incidentControlPoints": {
+      "type": "array",
+      "minItems": 4,
+      "maxItems": 4,
+      "items": {
+        "type": "integer",
+        "minimum": 1
+      }
+    }
+  }
+}

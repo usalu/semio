@@ -84,6 +84,15 @@
         }
       }
     },
+    "RetirementIntentIdentities": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["directory", "root"],
+      "properties": {
+        "directory": { "$ref": "#/definitions/Identity" },
+        "root": { "$ref": "#/definitions/Identity" }
+      }
+    },
     "Request": {
       "$ref": "https://semio.tech/framework/process/native-storage/v1#/definitions/ChildRequest"
     },

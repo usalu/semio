@@ -26,3 +26,11 @@ test("a cache that stays silent is asked again every attempt until the deadline 
   expect(verdict).toEqual({kind:"timeout"});expect(cache.requests()).toBeGreaterThanOrEqual(3);expect(performance.now()-began).toBeLessThan(2500);
  }finally{cache.server.stop(true);}
 });
+
+test("a cache that answers every request later than one attempt lasts is heard: the first request stays open beside the second, and whatever is open ends with the verdict",async()=>{
+ await warm();let requests=0,left=0;const server=Bun.serve({port:0,hostname:"127.0.0.1",async fetch(request){requests++;request.signal.addEventListener("abort",()=>{left++;},{once:true});await Bun.sleep(600);return new Response("{}",{status:200});}});
+ try{
+  expect(await probeCacheHealthV1(server.url.origin,new AbortController().signal,10000,fetch,{attemptMilliseconds:250})).toBe("healthy");
+  expect(requests).toBeGreaterThanOrEqual(2);for(let waited=0;left<requests-1&&waited<3000;waited+=25)await Bun.sleep(25);expect(left).toBe(requests-1);
+ }finally{server.stop(true);}
+});

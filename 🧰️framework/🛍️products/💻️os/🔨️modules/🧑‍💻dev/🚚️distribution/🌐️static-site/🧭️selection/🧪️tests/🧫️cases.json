@@ -1,0 +1,11 @@
+[
+  {"name":"verified release session","catalog":"session","accepted":true},
+  {"name":"empty hub override","catalog":"session","hub":"","accepted":true},
+  {"name":"other editor session","catalog":"other","accepted":false},
+  {"name":"relative session","catalog":"relative","accepted":false},
+  {"name":"missing session","accepted":false},
+  {"name":"prototype","catalog":"session","profile":"prototype","accepted":false},
+  {"name":"foreign renderer","catalog":"session","renderer":"wgpu","accepted":false},
+  {"name":"variant traversal","catalog":"session","variant":"../remodel","accepted":false},
+  {"name":"hub endpoint override","catalog":"session","hub":"https://example.test","accepted":false}
+]

@@ -356,5 +356,6 @@
       },
       "pinned": false
     }
-  ]
+  ],
+  "waitingReservations": []
 }

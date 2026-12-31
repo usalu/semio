@@ -81,7 +81,7 @@ fn base_snapshot() -> GltfSnapshot {
         },
         buffers: vec![vec![1, 2, 3, 4]],
         source_form: GltfSourceForm::Json,
-    }
+     omitted_opaque_glb_chunks: false }
 }
 //#endregion 🔖️Fixtures
 
@@ -172,7 +172,7 @@ pub(crate) fn sweep_a() -> GltfSnapshot {
         },
         buffers: vec![vec![1, 2], vec![3, 4]],
         source_form: GltfSourceForm::Json,
-    }
+     omitted_opaque_glb_chunks: false }
 }
 pub(crate) fn sweep_b() -> GltfSnapshot {
     GltfSnapshot {
@@ -205,7 +205,7 @@ pub(crate) fn sweep_b() -> GltfSnapshot {
         },
         buffers: vec![vec![9]],
         source_form: GltfSourceForm::Glb,
-    }
+     omitted_opaque_glb_chunks: false }
 }
 
 #[test]

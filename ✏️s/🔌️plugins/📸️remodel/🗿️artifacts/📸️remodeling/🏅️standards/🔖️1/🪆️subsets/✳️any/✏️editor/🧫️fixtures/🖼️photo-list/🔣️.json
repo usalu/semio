@@ -1,0 +1,17 @@
+{
+  "photos": ["IMG_0001.jpg", "IMG_0002.jpg", "IMG_0003.jpg"],
+  "toggles": [
+    { "toggle": 0, "excluded": [0] },
+    { "toggle": 1, "excluded": [0, 1] },
+    { "toggle": 0, "excluded": [1] },
+    { "toggle": 2, "excluded": [1, 2] },
+    { "toggle": 1, "excluded": [2] },
+    { "toggle": 2, "excluded": [] },
+    { "toggle": 1, "excluded": [1] }
+  ],
+  "names": [
+    { "stored": "IMG_7.jpg", "number": 3, "en": "IMG_7.jpg", "de": "IMG_7.jpg" },
+    { "stored": "", "number": 3, "en": "Photo 3", "de": "Foto 3" },
+    { "stored": null, "number": 12, "en": "Photo 12", "de": "Foto 12" }
+  ]
+}

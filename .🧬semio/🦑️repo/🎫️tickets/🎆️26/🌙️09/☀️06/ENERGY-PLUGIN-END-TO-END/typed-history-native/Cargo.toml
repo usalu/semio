@@ -1,0 +1,14 @@
+[package]
+name = "typed-history-exact-stage"
+version = "0.1.0"
+edition = "2021"
+
+[workspace]
+
+[dependencies]
+semio-os-history = { path = "../../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/📜️history/📦️packages/🦀️rust" }
+semio-framework-async = { path = "../../../../../../../../🧰️framework/🔨️modules/⏳️async/📦️packages/🦀️rust" }
+
+[[test]]
+name = "typed-history-exact-native"
+path = "../typed-history-exact-native.rs"

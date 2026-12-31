@@ -41,6 +41,20 @@ const PACKED_VERTICES_PER_LEAF: usize = 678;
 const PACKED_NORMALS_PER_LEAF: usize = 2_047;
 const PACKED_INDICES_PER_LEAF: usize = 2_045;
 const PACKED_UVS_PER_LEAF: usize = 1_023;
+const MESH_FIELD_LIMITS: [usize; 12] = [
+    REMODELING_BOUNDED_MESH_VERTICES * 3,
+    REMODELING_BOUNDED_MESH_VERTICES * 3,
+    REMODELING_BOUNDED_MESH_VERTICES * 4,
+    REMODELING_BOUNDED_MESH_TRIANGLES * 3,
+    REMODELING_BOUNDED_MESH_VERTICES * 2,
+    REMODELING_BOUNDED_MESH_TRIANGLES,
+    REMODELING_BOUNDED_MESH_VERTICES,
+    REMODELING_BOUNDED_MESH_TRIANGLES * 6,
+    REMODELING_BOUNDED_MESH_TRIANGLES * 3,
+    REMODELING_BOUNDED_MESH_TRIANGLES * 4,
+    REMODELING_BOUNDED_MESH_TRIANGLES * 3,
+    24_576,
+];
 
 /// 📏️ Scalars every leaf of `tag` but the last of its field holds; `None` for a field of bytes.
 pub fn mesh_leaf_full_units(tag: u8) -> Option<usize> {
@@ -220,13 +234,7 @@ pub fn apply_mesh_chunk(mesh: &mut MeshData, last_field: Option<u8>, bytes: &[u8
                 7 => &mut mesh.edge_positions,
                 _ => &mut mesh.edge_uvs,
             };
-            let limit = match field {
-                0 | 1 => REMODELING_BOUNDED_MESH_VERTICES * 3,
-                2 => REMODELING_BOUNDED_MESH_VERTICES * 4,
-                4 => REMODELING_BOUNDED_MESH_VERTICES * 2,
-                7 => REMODELING_BOUNDED_MESH_TRIANGLES * 6,
-                _ => REMODELING_BOUNDED_MESH_TRIANGLES * 4,
-            };
+            let limit = MESH_FIELD_LIMITS[usize::from(field)];
             if target.len().checked_add(units).is_none_or(|count| count > limit) {
                 return false;
             }
@@ -242,12 +250,7 @@ pub fn apply_mesh_chunk(mesh: &mut MeshData, last_field: Option<u8>, bytes: &[u8
                 6 => &mut mesh.vertex_ids,
                 _ => &mut mesh.edge_ids,
             };
-            let limit = match field {
-                3 => REMODELING_BOUNDED_MESH_TRIANGLES * 3,
-                5 => REMODELING_BOUNDED_MESH_TRIANGLES,
-                6 => REMODELING_BOUNDED_MESH_VERTICES,
-                _ => REMODELING_BOUNDED_MESH_TRIANGLES * 3,
-            };
+            let limit = MESH_FIELD_LIMITS[usize::from(field)];
             if target.len().checked_add(units).is_none_or(|count| count > limit) {
                 return false;
             }
@@ -257,14 +260,14 @@ pub fn apply_mesh_chunk(mesh: &mut MeshData, last_field: Option<u8>, bytes: &[u8
             }
         }
         10 => {
-            if mesh.edge_is_seam.len().checked_add(values.len()).is_none_or(|count| count > REMODELING_BOUNDED_MESH_TRIANGLES * 3) {
+            if mesh.edge_is_seam.len().checked_add(values.len()).is_none_or(|count| count > MESH_FIELD_LIMITS[10]) {
                 return false;
             }
             mesh.edge_is_seam.extend_from_slice(values);
         }
         _ => {
             let Ok(value) = std::str::from_utf8(values) else { return false };
-            if mesh.paint_texture_base64.as_ref().map_or(0, String::len).checked_add(value.len()).is_none_or(|count| count > 24_576) {
+            if mesh.paint_texture_base64.as_ref().map_or(0, String::len).checked_add(value.len()).is_none_or(|count| count > MESH_FIELD_LIMITS[11]) {
                 return false;
             }
             mesh.paint_texture_base64.get_or_insert_with(String::new).push_str(value);
@@ -298,6 +301,11 @@ pub fn remodeling_mesh_content_handle_parts(handle: &RemodelingMeshChild) -> Opt
     Some((&handle.child_id, chunk_count.parse().ok()?))
 }
 
+/// 🧷️ Whether an ID is reserved for a built-in mesh instead of stored content.
+pub fn is_reserved_remodeling_mesh_child_id(id: &str) -> bool {
+    matches!(id, REMODELING_EMPTY_MESH_CHILD_ID | REMODELING_BOX_MESH_CHILD_ID)
+}
+
 /// 🧊️ Stable empty-mesh handle with no process-owned payload.
 pub fn empty_remodeling_mesh_handle() -> RemodelingMeshChild {
     mesh_child_handle(REMODELING_EMPTY_MESH_CHILD_ID.into(), "remodeling-mesh-constant:empty".into())
@@ -308,29 +316,79 @@ pub fn placeholder_remodeling_mesh_handle() -> RemodelingMeshChild {
     mesh_child_handle(REMODELING_BOX_MESH_CHILD_ID.into(), "remodeling-mesh-constant:box".into())
 }
 
+fn mesh_field_layout_is_valid(counts: &[usize; 12]) -> bool {
+    let vertices = counts[0] / 3;
+    let triangles = counts[3] / 3;
+    counts[0].is_multiple_of(3)
+        && counts[3].is_multiple_of(3)
+        && counts.iter().zip(MESH_FIELD_LIMITS).all(|(&count, limit)| count <= limit)
+        && (counts[1] == 0 || counts[1] == vertices * 3)
+        && (counts[2] == 0 || counts[2] == vertices * 3 || counts[2] == vertices * 4)
+        && (counts[4] == 0 || counts[4] == vertices * 2)
+        && (counts[5] == 0 || counts[5] == triangles)
+        && (counts[6] == 0 || counts[6] == vertices)
+}
+
 pub fn mesh_is_within_resolution_envelope(mesh: &MeshData) -> bool {
-    let vertices = mesh.positions.len().checked_div(3);
-    let triangles = mesh.indices.len().checked_div(3);
-    let Some(vertices) = vertices.filter(|_| mesh.positions.len().is_multiple_of(3)) else { return false };
-    let Some(triangles) = triangles.filter(|_| mesh.indices.len().is_multiple_of(3)) else { return false };
-    vertices <= REMODELING_BOUNDED_MESH_VERTICES
-        && triangles <= REMODELING_BOUNDED_MESH_TRIANGLES
-        && mesh.indices.iter().all(|index| usize::try_from(*index).ok().is_some_and(|index| index < vertices))
-        && (mesh.normals.is_empty() || vertices.checked_mul(3) == Some(mesh.normals.len()))
-        && (mesh.colors.is_empty() || vertices.checked_mul(3) == Some(mesh.colors.len()) || vertices.checked_mul(4) == Some(mesh.colors.len()))
-        && (mesh.uvs.is_empty() || vertices.checked_mul(2) == Some(mesh.uvs.len()))
-        && (mesh.face_ids.is_empty() || mesh.face_ids.len() == triangles)
-        && (mesh.vertex_ids.is_empty() || mesh.vertex_ids.len() == vertices)
-        && mesh.normals.len() <= REMODELING_BOUNDED_MESH_VERTICES * 3
-        && mesh.colors.len() <= REMODELING_BOUNDED_MESH_VERTICES * 4
-        && mesh.uvs.len() <= REMODELING_BOUNDED_MESH_VERTICES * 2
-        && mesh.face_ids.len() <= REMODELING_BOUNDED_MESH_TRIANGLES
-        && mesh.vertex_ids.len() <= REMODELING_BOUNDED_MESH_VERTICES
-        && mesh.edge_positions.len() <= REMODELING_BOUNDED_MESH_TRIANGLES * 6
-        && mesh.edge_ids.len() <= REMODELING_BOUNDED_MESH_TRIANGLES * 3
-        && mesh.edge_uvs.len() <= REMODELING_BOUNDED_MESH_TRIANGLES * 4
-        && mesh.edge_is_seam.len() <= REMODELING_BOUNDED_MESH_TRIANGLES * 3
-        && mesh.paint_texture_base64.as_ref().is_none_or(|value| value.len() <= 24_576)
+    let counts = [
+        mesh.positions.len(), mesh.normals.len(), mesh.colors.len(), mesh.indices.len(),
+        mesh.uvs.len(), mesh.face_ids.len(), mesh.vertex_ids.len(), mesh.edge_positions.len(),
+        mesh.edge_ids.len(), mesh.edge_uvs.len(), mesh.edge_is_seam.len(),
+        mesh.paint_texture_base64.as_ref().map_or(0, String::len),
+    ];
+    mesh_field_layout_is_valid(&counts)
+        && mesh.indices.iter().all(|index| usize::try_from(*index).is_ok_and(|index| index < counts[0] / 3))
+}
+
+/// 🧮️ Accumulates the durable mesh envelope without constructing geometry.
+#[derive(Clone, Copy, Default)]
+pub(super) struct MeshDurableValidation {
+    counts: [usize; 12],
+    bytes: usize,
+    last_field: Option<u8>,
+    largest_index: Option<u32>,
+}
+
+impl MeshDurableValidation {
+    /// 📏️ Checks one bounded original leaf and keeps just its envelope facts.
+    pub(super) fn accept_leaf(&mut self, encoded: &ByteBuffer) -> Option<()> {
+        let leaf = remodeling_durable_chunk(encoded)?;
+        let units = mesh_leaf_units(leaf)?;
+        let field = *leaf.first()? & !MESH_LEAF_PACKED;
+        if self.last_field.is_some_and(|previous| field < previous) {
+            return None;
+        }
+        let bytes = self.bytes.checked_add(leaf.len()).filter(|total| *total <= REMODELING_MESH_CONTENT_BYTES)?;
+        let index = usize::from(field);
+        let count = self.counts.get(index)?.checked_add(units).filter(|count| *count <= MESH_FIELD_LIMITS[index])?;
+        let mut largest_index = self.largest_index;
+        match field {
+            3 => {
+                for slot in 0..units {
+                    largest_index = largest_index.max(Some(mesh_leaf_scalar(leaf, slot)?));
+                }
+            }
+            11 => { std::str::from_utf8(&leaf[1..]).ok()?; }
+            _ => {}
+        }
+        self.counts[index] = count;
+        self.bytes = bytes;
+        self.last_field = Some(field);
+        self.largest_index = largest_index;
+        Some(())
+    }
+
+    /// ✅️ Checks the complete field counts and the largest triangle index.
+    pub(super) fn is_valid(&self) -> bool {
+        mesh_field_layout_is_valid(&self.counts)
+            && self.largest_index.is_none_or(|index| usize::try_from(index).is_ok_and(|index| index < self.counts[0] / 3))
+    }
+}
+
+/// 🔍️ Checks durable mesh contents without allocating a render mesh.
+pub(super) fn durable_mesh_is_valid(chunks: &[ByteBuffer]) -> bool {
+    let mut validation = MeshDurableValidation::default();
+    chunks.iter().all(|chunk| validation.accept_leaf(chunk).is_some()) && validation.is_valid()
 }
 
 /// 🧱️ Returns the durable raw chunk count without reconstructing or cloning mesh fields.
@@ -405,3 +463,7 @@ pub fn remodeling_mesh_workspace(handle: &RemodelingMeshChild) -> Option<MeshDat
 }
 //#endregion 🔖️MeshHandle
 //#endregion 🧩️Composition
+
+#[cfg(test)]
+#[path = "🧪️tests/🦀️.rs"]
+mod tests;

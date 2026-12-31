@@ -36,8 +36,8 @@ impl ArchiveBlobResponse {
         if self.cancelled||self.terminal||input.len()!=self.expected{return Err(ValueError::invariant("blob response size or state mismatch").into())}
         if cx.should_yield(){return Ok(None)}
         let offset=self.ingress.accepted();let grant=cx.retained_grant();
-        if offset<input.len(){let end=(offset+4096).min(input.len());let Some((answer,work))=cx.with_original_effect(grant,|_,effect|self.ingress.push(offset,&input[offset..end],effect))?else{return Ok(None)};cx.consume_work(work);cx.consume_retained(answer?)?;return Ok(None)}
-        if !self.ingress.ready(){let Some((answer,work))=cx.with_original_effect(grant,|_,effect|self.ingress.verify(effect))?else{return Ok(None)};cx.consume_work(work);cx.consume_retained(answer?)?;return Ok(None)}
+        if offset<input.len(){let end=(offset+4096).min(input.len());let Some((answer,work))=cx.with_original_effect(grant,|_,effect|self.ingress.push(offset,&input[offset..end],effect))?else{return Ok(None)};cx.consume_work(work);let progress=answer.map_err(|error|OriginalTurnFailure::debit_original(error,cx))?;cx.consume_retained(progress)?;return Ok(None)}
+        if !self.ingress.ready(){let Some((answer,work))=cx.with_original_effect(grant,|_,effect|self.ingress.verify(effect))?else{return Ok(None)};cx.consume_work(work);let progress=answer.map_err(|error|OriginalTurnFailure::debit_original(error,cx))?;cx.consume_retained(progress)?;return Ok(None)}
         let Some((answer,work))=cx.with_original_effect(grant,|_,effect|self.ingress.take(effect))?else{return Ok(None)};cx.consume_work(work);if let Some((page,progress))=answer?{cx.consume_retained(progress)?;self.terminal=true;return Ok(Some(page))}Ok(None)
     }
     /// 🪹️ The ingress has transferred its entire page backing.

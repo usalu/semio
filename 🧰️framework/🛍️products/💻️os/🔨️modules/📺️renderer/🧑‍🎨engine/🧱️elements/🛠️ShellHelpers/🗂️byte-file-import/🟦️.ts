@@ -3,7 +3,8 @@
  * largest file it still takes as a data URL.
  * @see ../../🌐️World3dHost/🫙️byte-file-source/🟦️.ts */
 import type { AppDefinition } from "@semio-tech/framework";
-import { byteFileUrl, writeByteFile } from "../../../../../../../../🔨️modules/📡️replication/🎮️mutation/🧱️byte-reference/🟦️.ts";
+import { Blake3Hasher } from "@semio-tech/framework-hash";
+import { BYTE_CHUNK_BYTES, byteFileUrl, writeByteFile } from "../../../../../../../../🔨️modules/📡️replication/🎮️mutation/🧱️byte-reference/🟦️.ts";
 import { browserBlobStore, type BrowserBlobStore } from "../../../../../🏪️store/👷️worker/🧱️blob-cache/🗄️store/🟦️.ts";
 
 export const BYTE_FILE_ABOVE_ARG = "fileReferenceAbove";
@@ -45,6 +46,7 @@ let device: BrowserBlobStore | undefined;
 
 type ByteFileControl = Readonly<{ signal: AbortSignal; progress: (written: number, total: number) => void }>;
 type ByteFileStore = Pick<BrowserBlobStore, "pin" | "acknowledge">;
+export type ByteFileContentClaimV1 = Readonly<{ byteSize: number; contentBlake3: string }>;
 export type SubmittedByteFileV1 = Readonly<{ url: string; hashes: ReadonlySet<string>; release(): Promise<void> }>;
 
 const submittedByDocument = new WeakMap<object, Set<SubmittedByteFileV1>>();
@@ -78,17 +80,41 @@ export async function retireSavedByteFilesV1(owner: object, read: () => Promise<
 }
 
 /** 📌️ Pins an exact file under a temporary holder and returns its URL and custody release. */
-async function stageByteFileV1(file: Blob, control: ByteFileControl, store: ByteFileStore) {
+async function stageByteFileV1(file: Blob, control: ByteFileControl, store: ByteFileStore, cleanup: Set<() => Promise<void>>, claim?: ByteFileContentClaimV1) {
+  const claimedDigest = claim?.contentBlake3;
+  if (claim !== undefined && (file.size !== claim.byteSize || typeof claimedDigest !== "string" || !/^[0-9a-f]{64}$/.test(claimedDigest))) throw new Error("byte-file.content-claim");
+  const contentHash = claimedDigest === undefined ? undefined : new Blake3Hasher();
   const holder = `byte-file:${crypto.randomUUID()}`;
   const hashes = new Set<string>();
   const release = async () => {
     const { retained } = await store.acknowledge(holder);
     if (retained) throw new Error("byte-file.holder-retirement-incomplete");
+    cleanup.delete(release);
   };
+  cleanup.add(release);
   try {
     const written = await writeByteFile(
       file.size,
-      async (from, to) => new Uint8Array(await file.slice(from, to).arrayBuffer()),
+      async (from, to) => {
+        const bytes = new Uint8Array(await file.slice(from, to).arrayBuffer());
+        control.signal.throwIfAborted();
+        if (contentHash) {
+          let since = performance.now();
+          for (let at = 0; at < bytes.length; at += BYTE_CHUNK_BYTES) {
+            contentHash.update(bytes.subarray(at, at + BYTE_CHUNK_BYTES));
+            if (performance.now() - since >= 8) {
+              await new Promise<void>(resolve => setTimeout(resolve, 0));
+              control.signal.throwIfAborted();
+              since = performance.now();
+            }
+          }
+          if (to === file.size) {
+            const digest = Array.from(contentHash.digest(), byte => byte.toString(16).padStart(2, "0")).join("");
+            if (digest !== claimedDigest) throw new Error("byte-file.content-claim");
+          }
+        }
+        return bytes;
+      },
       async (blobs) => {
         await store.pin(holder, blobs.map(blob => ({ ...blob, mediaType: "application/octet-stream" })), { signal: control.signal });
         for (const blob of blobs) hashes.add(blob.hash);
@@ -106,7 +132,11 @@ async function stageByteFileV1(file: Blob, control: ByteFileControl, store: Byte
 /** 🧳 Keeps a pick's byte files recoverable until their exact URL reaches a guest invocation. */
 export function createByteFileStagingV1(store?: ByteFileStore) {
   const pending = new Map<string, SubmittedByteFileV1>();
+  const cleanup = new Set<() => Promise<void>>();
   const submitted = new Set<string>();
+  const lifetime = new AbortController();
+  const writing = new Set<Promise<string>>();
+  let closing: Promise<void> | undefined;
   const submitMany = (references: readonly string[]): SubmittedByteFileV1[] => {
     const files = [...new Set(references)].flatMap(url => {
       if (submitted.has(url)) return [];
@@ -114,29 +144,53 @@ export function createByteFileStagingV1(store?: ByteFileStore) {
       if (file === undefined) throw new Error("byte-file.unowned-picker-reference");
       return [file];
     });
-    for (const { url } of files) {
+    for (const { url, release } of files) {
       pending.delete(url);
+      cleanup.delete(release);
       submitted.add(url);
     }
     return files;
   };
+  const keep = (file: Blob, control: ByteFileControl, claim?: ByteFileContentClaimV1): Promise<string> => {
+    const signal = AbortSignal.any([control.signal, lifetime.signal]);
+    const task = (async () => {
+      signal.throwIfAborted();
+      const staged = await stageByteFileV1(file, { ...control, signal }, store ?? (device ??= browserBlobStore({ factory: globalThis.indexedDB })), cleanup, claim);
+      if (signal.aborted || pending.has(staged.url) || submitted.has(staged.url)) await staged.release();
+      else pending.set(staged.url, staged);
+      signal.throwIfAborted();
+      return staged.url;
+    })();
+    writing.add(task);
+    const forget = () => { writing.delete(task); };
+    void task.then(forget, forget);
+    return task;
+  };
   return {
     submitMany,
-    async keep(file: Blob, control: ByteFileControl): Promise<string> {
-      const staged = await stageByteFileV1(file, control, store ?? (device ??= browserBlobStore({ factory: globalThis.indexedDB })));
-      if (pending.has(staged.url) || submitted.has(staged.url)) await staged.release();
-      else pending.set(staged.url, staged);
-      return staged.url;
-    },
+    keep: (file: Blob, control: ByteFileControl) => keep(file, control),
+    /** 🧾️ Compares the flat source digest while writing the same bytes to the separately addressed tree. */
+    keepVerified: (file: Blob, claim: ByteFileContentClaimV1, control: ByteFileControl) => keep(file, control, claim),
     submit(payload: unknown): SubmittedByteFileV1 | undefined {
       if (typeof payload !== "string" || !payload.startsWith("semio-blob:")) return undefined;
       return submitMany([payload])[0];
     },
-    async release(): Promise<void> {
-      const unsubmitted = [...pending.values()];
+    release(): Promise<void> {
+      if (closing) return closing;
+      const closed = Promise.withResolvers<void>();
+      closing = closed.promise;
       pending.clear();
       submitted.clear();
-      await Promise.all(unsubmitted.map(file => file.release()));
+      lifetime.abort();
+      void Promise.allSettled([...writing]).then(async () => {
+        const results = await Promise.allSettled([...cleanup].map(release => release()));
+        const failed = results.find(result => result.status === "rejected");
+        if (failed) {
+          closing = undefined;
+          closed.reject(failed.reason);
+        } else closed.resolve();
+      });
+      return closing;
     },
   };
 }

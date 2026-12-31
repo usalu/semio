@@ -1,0 +1,13 @@
+{ "commit": "blur", "cases": [
+  {"dimension":"2d","action":"change-stock","field":"width","trigger":"commit"},
+  {"dimension":"2d","action":"change-stock","field":"height","trigger":"commit"},
+  {"dimension":"2d","action":"change-stock","field":"cost","trigger":"change"},
+  {"dimension":"3d","action":"change-container","field":"width","trigger":"commit"},
+  {"dimension":"3d","action":"change-container","field":"depth","trigger":"commit"},
+  {"dimension":"3d","action":"change-container","field":"height","trigger":"commit"},
+  {"dimension":"3d","action":"change-container","field":"radius","trigger":"commit"},
+  {"dimension":"3d","action":"change-container","field":"scaleX","trigger":"commit"},
+  {"dimension":"3d","action":"change-container","field":"scaleY","trigger":"commit"},
+  {"dimension":"3d","action":"change-container","field":"scaleZ","trigger":"commit"},
+  {"dimension":"3d","action":"change-container","field":"cost","trigger":"change"}
+], "drafts": [1, 12], "initial": 120, "committed": 12 }

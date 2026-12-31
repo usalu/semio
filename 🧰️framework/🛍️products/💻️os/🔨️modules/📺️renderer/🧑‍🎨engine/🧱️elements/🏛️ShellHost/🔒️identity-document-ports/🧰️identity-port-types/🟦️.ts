@@ -26,6 +26,8 @@ export type OpenDocumentSessionTarget = DocumentOpeningTarget<ActiveSession, Plu
   readonly background?: boolean;
   /** 📥️ The program already holds this document's content, so a folder's archive merges into it instead of replacing it. */
   readonly programHoldsDocument?: boolean;
+  /** 📥️ Exact archive already loaded and identity-checked by this opening. */
+  readonly loadedArchive?: import("../../📥️kept-readback/🟦️.ts").LoadedArchiveWitnessV1;
   readonly expectedCatalogGenerationId?: string;
   readonly current?: () => boolean;
   /** 🪪 A client ID requires that exact predecessor. Null reserves an unowned document. */
@@ -39,6 +41,7 @@ export type OpenDocumentSession = {
   hubActor?: string;
   /** 🗄️ The last archive the host holds of this document: what its folder held when it opened, or was last written. */
   heldArchive?: Uint8Array;
+  loadedArchive?: import("../../📥️kept-readback/🟦️.ts").LoadedArchiveWitnessV1;
   /** ✍️ Edits of this document its journal does not hold yet, as the store worker last reported. */
   pendingMutations?: number;
   /** ✍️ The edits the program sent that the journal may not hold yet. */

@@ -2,7 +2,7 @@
   "pluginId": "process",
   "appId": "s.process.process3d@1/*#editor",
   "command": "installWorkshopCatalog",
-  "legacyCommand": "setContributions",
+  "textCommand": "setContributions",
   "entryArgument": "entries",
   "entrySchema": { "kind": "array", "items": { "kind": "object" } },
   "machines": [
@@ -17,5 +17,15 @@
   "byteLimit": 8388608,
   "backingLimit": 524288,
   "ingressLane": "Background",
-  "baseModule": "geometry"
+  "baseModule": "geometry",
+  "hosted": {
+    "parentInstance": 7,
+    "mounts": [
+      { "slot": "workshop", "instance": 9, "parent": 7, "app": "", "currentHandle": true },
+      { "slot": "guide", "instance": 10, "parent": 7, "app": ":guide", "currentHandle": true },
+      { "slot": "outside", "instance": 11, "parent": 70, "app": ":guide", "currentHandle": true },
+      { "slot": "stale", "instance": 12, "parent": 7, "app": ":guide", "currentHandle": false }
+    ],
+    "expectedInstances": [9, 10]
+  }
 }

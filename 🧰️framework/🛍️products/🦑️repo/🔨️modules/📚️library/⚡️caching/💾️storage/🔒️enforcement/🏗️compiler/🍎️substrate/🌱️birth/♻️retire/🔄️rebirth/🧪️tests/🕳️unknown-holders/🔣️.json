@@ -1,0 +1,29 @@
+{
+ "cases": [
+  {
+   "name": "an lsof that is killed answers nothing",
+   "script": "kill -9 $$",
+   "torn": false
+  },
+  {
+   "name": "an lsof that fails with a message it cannot explain",
+   "script": "echo 'lsof: no pwd entry, internal error' >&2; exit 1",
+   "torn": false
+  },
+  {
+   "name": "an lsof that runs out of time",
+   "script": "sleep 3",
+   "torn": false
+  },
+  {
+   "name": "an lsof that finds nobody",
+   "script": "exit 1",
+   "torn": true
+  },
+  {
+   "name": "an lsof that names a holder",
+   "script": "printf 'p%s\\ncholder\\nf3\\n' \"$HOLDER\"",
+   "torn": false
+  }
+ ]
+}

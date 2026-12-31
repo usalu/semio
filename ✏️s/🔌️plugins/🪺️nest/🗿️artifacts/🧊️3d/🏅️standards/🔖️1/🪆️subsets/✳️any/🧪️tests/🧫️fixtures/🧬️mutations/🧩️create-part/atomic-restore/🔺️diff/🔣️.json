@@ -1,0 +1,100 @@
+{
+  "rules": null,
+  "parts": {
+    "removed": [],
+    "inserted": [
+      {
+        "index": 0,
+        "row": {
+          "id": "a",
+          "label": "Crate",
+          "shape": {
+            "kind": "box",
+            "width": 100.0,
+            "depth": 80.0,
+            "height": 60.0
+          },
+          "quantity": 3,
+          "priority": 1,
+          "value": 2.5,
+          "mass": 1.25,
+          "orientation": "Upright",
+          "stackable": true,
+          "maxLoad": 20.0,
+          "fragile": false,
+          "group": "g1",
+          "unloadOrder": 2,
+          "allowedContainerIds": [
+            "c",
+            "d"
+          ],
+          "color": {
+            "r": 10,
+            "g": 20,
+            "b": 30,
+            "a": 255
+          }
+        }
+      }
+    ],
+    "moved": [],
+    "modified": []
+  },
+  "containers": {
+    "removed": [],
+    "inserted": [],
+    "moved": [],
+    "modified": []
+  },
+  "placements": {
+    "removed": [],
+    "inserted": [
+      {
+        "index": 0,
+        "row": {
+          "partId": "a",
+          "copy": 0,
+          "containerId": "c",
+          "containerCopy": 0,
+          "pose": {
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0,
+            "qx": 0.0,
+            "qy": 0.0,
+            "qz": 0.0,
+            "qw": 1.0
+          },
+          "pinned": false
+        }
+      },
+      {
+        "index": 1,
+        "row": {
+          "partId": "a",
+          "copy": 2,
+          "containerId": "c",
+          "containerCopy": 1,
+          "pose": {
+            "x": 110.0,
+            "y": 0.0,
+            "z": 0.0,
+            "qx": 0.0,
+            "qy": 0.0,
+            "qz": 0.0,
+            "qw": 1.0
+          },
+          "pinned": false
+        }
+      }
+    ],
+    "moved": [],
+    "modified": []
+  },
+  "waitingReservations": {
+    "removed": [],
+    "inserted": [],
+    "moved": [],
+    "modified": []
+  }
+}

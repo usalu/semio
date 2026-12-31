@@ -1,0 +1,118 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "host",
+    "door",
+    "scene_offset_m",
+    "windows",
+    "door_ring",
+    "east_host_ring",
+    "preview_east_area"
+  ],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "host": {
+      "type": "integer"
+    },
+    "door": {
+      "type": "integer"
+    },
+    "scene_offset_m": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "windows": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 2,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "host",
+          "ring"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "host": {
+            "type": "integer"
+          },
+          "ring": {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "prefixItems": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "number"
+                }
+              ],
+              "minItems": 3,
+              "maxItems": 3
+            },
+            "minItems": 4,
+            "maxItems": 4
+          }
+        }
+      }
+    },
+    "door_ring": {
+      "type": "array",
+      "items": {
+        "type": "array",
+        "prefixItems": [
+          {
+            "type": "number"
+          },
+          {
+            "type": "number"
+          },
+          {
+            "type": "number"
+          }
+        ],
+        "minItems": 3,
+        "maxItems": 3
+      },
+      "minItems": 4,
+      "maxItems": 4
+    },
+    "east_host_ring": {
+      "type": "array",
+      "items": {
+        "type": "array",
+        "prefixItems": [
+          {
+            "type": "number"
+          },
+          {
+            "type": "number"
+          },
+          {
+            "type": "number"
+          }
+        ],
+        "minItems": 3,
+        "maxItems": 3
+      },
+      "minItems": 4,
+      "maxItems": 4
+    },
+    "preview_east_area": {
+      "const": 0
+    }
+  }
+}

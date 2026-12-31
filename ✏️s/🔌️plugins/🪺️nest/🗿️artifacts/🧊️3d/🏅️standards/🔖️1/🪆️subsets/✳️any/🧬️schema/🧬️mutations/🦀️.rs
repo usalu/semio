@@ -10,7 +10,7 @@ use semio_framework_value_derive::{FromValue, ToValue};
 #[derive(Clone, Debug, PartialEq, ToValue, FromValue, dsl::Mutations, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetainedClone, semio_framework_value::NativeReceive)]
 #[canonical_json(owner = semio_framework_pack_json)]
 #[value(tag = "mutation", rename_all = "camelCase")]
-#[mutations(snapshot = Nest3dSnapshot, diff = Nest3dDiff, schema = "nest.nest3d", reference = Nest3dSnapshot, reference_diff = Nest3dDiff, sync_bounded(CreatePart, ChangePart, CreateContainer, ChangeContainer, MovePlacements, SetPlacements, PinPlacements, UnpinPlacements, UnplacePlacements, ReplaceContent))]
+#[mutations(snapshot = Nest3dSnapshot, diff = Nest3dDiff, schema = "nest.nest3d", reference = Nest3dSnapshot, reference_diff = Nest3dDiff, sync_bounded(ChangeObstacle, ChangeCopyStates, SetContainerMetadata, SetPartMetadata, ChangePlacements, DeletePart, DeleteContainer, SetPartQuantity, SetContainerQuantity, CreatePart, ChangePart, CreateContainer, ChangeContainer, ResizeContainer, MovePlacements, SetPlacements, PinPlacements, UnpinPlacements, UnplacePlacements, ReplaceContent))]
 pub enum Nest3dMutation {
     CreatePart(crate::schema::mutations::create_part::CreatePart),
     DeletePart(crate::schema::mutations::delete_part::DeletePart),
@@ -25,6 +25,16 @@ pub enum Nest3dMutation {
     UnpinPlacements(crate::schema::mutations::unpin_placements::UnpinPlacements),
     UnplacePlacements(crate::schema::mutations::unplace_placements::UnplacePlacements),
     ReplaceContent(crate::schema::mutations::replace_content::ReplaceContent),
+    ResizeContainer(crate::schema::mutations::resize_container::ResizeContainer),
+    ChangePlacement(crate::schema::mutations::change_placement::ChangePlacement),
+    ChangePlacements(crate::schema::mutations::change_placements::ChangePlacements),
+    ScaleMeshContainer(crate::schema::mutations::scale_mesh_container::ScaleMeshContainer),
+    SetPartQuantity(crate::schema::mutations::set_part_quantity::SetPartQuantity),
+    SetPartMetadata(crate::schema::mutations::set_part_metadata::SetPartMetadata),
+    SetContainerQuantity(crate::schema::mutations::set_container_quantity::SetContainerQuantity),
+    SetContainerMetadata(crate::schema::mutations::set_container_metadata::SetContainerMetadata),
+    ChangeCopyStates(crate::schema::mutations::change_copy_states::ChangeCopyStates),
+    ChangeObstacle(crate::schema::mutations::change_obstacle::ChangeObstacle),
 }
 
 semio_os_kernel::artifact_persisted_pack_value_operation!(Nest3dMutation);
@@ -47,6 +57,16 @@ pub const KINDS: &[&str] = &[
     "unpin-placements",
     "unplace-placements",
     "replace-content",
+    "resize-container",
+    "change-placement",
+    "change-placements",
+    "scale-mesh-container",
+    "set-part-quantity",
+    "set-part-metadata",
+    "set-container-quantity",
+    "set-container-metadata",
+    "change-copy-states",
+    "change-obstacle",
 ];
 
 /// ↩️ A mutation's inverse against `base`; apply the returned operations from last to first.

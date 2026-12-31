@@ -1,7 +1,7 @@
 use semio_s_artifact_remodel_remodeling_panels::editor::remodeling::panels::media::*;
 use crate::editor::remodeling::unit_tests::context::verify_import_checker_stream;
 use semio_s_artifact_remodel_remodeling_editor_kit::editor::remodeling::terminology::RemodelingLabels;
-use semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::{default_remodeling_scene, CameraCalibration, FrameRef, MediaKind, MediaStream, VideoSource};
+use semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::{default_remodeling_scene, CameraCalibration, FramePrior, FrameRef, MediaKind, MediaStream, VideoSource};
 use crate::editor::remodeling::unit_tests::context::{app, render as render_body};
 
 #[semio_framework_async_macros::async_test]
@@ -27,6 +27,24 @@ fn a_stream_row_says_what_arrived_in_english_and_german() {
         let size = case["size"].as_array().map(|size| (number(&size[0]), number(&size[1])));
         assert_eq!(stream_title(&stream, size, &RemodelingLabels::NATIVE_EN), case["en"].as_str().expect("en"));
         assert_eq!(stream_title(&stream, size, &RemodelingLabels::NATIVE_DE), case["de"].as_str().expect("de"));
+    }
+}
+
+#[test]
+fn imported_photo_rows_name_their_matching_frames_and_keep_stable_ids() {
+    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/📇️photo-labels.json")).expect("photo labels");
+    let mut scene = default_remodeling_scene();
+    scene.streams = vec![MediaStream { id: "s".into(), frames: fixture["frames"].as_array().unwrap().iter().enumerate().map(|(index, id)| FrameRef { index: index as u32, timestamp_ms: index as f64, asset_id: id.as_str().unwrap().into() }).collect(), ..Default::default() }];
+    scene.frame_priors = fixture["priors"].as_array().unwrap().iter().map(|prior| FramePrior { asset_id: prior["asset"].as_str().unwrap().into(), file_name: prior["name"].as_str().unwrap().into(), ..Default::default() }).collect();
+    for labels in [&RemodelingLabels::NATIVE_EN, &RemodelingLabels::NATIVE_DE] {
+        let tree = render(&scene, labels, &semio_plugin::TreeWindows::unhosted()).expect("the media tree builds");
+        let body = described(&tree);
+        for (frame, label) in fixture["frames"].as_array().unwrap().iter().zip(fixture["labels"].as_array().unwrap()) {
+            assert!(body.contains(label.as_str().unwrap()), "missing photo label: {body}");
+            assert!(body.contains(&format!("remodeling-media.photo.s.{}", frame.as_str().unwrap())), "missing stable identity: {body}");
+        }
+        assert!(body.find("first.png").unwrap() < body.find("second.jpg").unwrap(), "frame order changed: {body}");
     }
 }
 

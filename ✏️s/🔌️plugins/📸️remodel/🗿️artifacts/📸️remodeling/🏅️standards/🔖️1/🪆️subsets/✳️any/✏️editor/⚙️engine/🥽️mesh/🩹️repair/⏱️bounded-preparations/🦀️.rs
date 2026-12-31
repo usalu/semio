@@ -518,6 +518,8 @@ enum BoundedHoleFillPhase {
     Boundary,
     /// 🔗️ Gather the neighbours of the boundary vertices, one edge record per unit.
     Neighbours,
+    /// 📐️ Gather the moments of the surface, one face per unit.
+    Moments,
     Walk,
     Fill,
     /// 🪡️ Refine and fair the patch just triangulated (see [`PatchRefinement`]).
@@ -527,6 +529,12 @@ enum BoundedHoleFillPhase {
 
 /// 🪡️ Longest boundary loop whose patch stays as triangulated: a smaller hole has no surface to speak of.
 const REFINEMENT_MINIMUM_LOOP: usize = 8;
+/// 🍽️ Cosine between a boundary loop's own normal and the surface along it above which the loop goes around that surface.
+const SHEET_RIM_ALIGNMENT: f64 = 0.8;
+/// 🍽️ Mean depth of the surface under a loop going around it, as a share of the loop's width (the root of its area), below
+/// which the loop is the outer rim of an open sheet: a cap would lie close on the sheet and hide it. A deeper surface is a
+/// solid subject with an unseen side, which stays closed.
+const SHEET_DEPTH_SHARE: f64 = 0.25;
 
 #[derive(semio_framework_value::RetireOwned)]
 pub struct BoundedHoleFillPreparation {
@@ -550,11 +558,15 @@ pub struct BoundedHoleFillPreparation {
     patch: Option<PatchRefinement>,
     pub(super) max_boundary_verts: usize,
     exceeded: bool,
+    /// 📐️ Over the faces as they came: the sum of their area vectors, those times their centroids, and the next face.
+    areas: [f64; 3],
+    moments: [[f64; 3]; 3],
+    moment_face: usize,
 }
 
 impl BoundedHoleFillPreparation {
     pub fn new(max_boundary_verts: usize) -> Self {
-        Self { phase: BoundedHoleFillPhase::Edges, edges: BoundedEdgePreparation::new(), boundary_key: None, remaining: BTreeSet::new(), current_loop: Vec::new(), start: None, current: None, pending: Vec::new(), added: BTreeSet::new(), neighbours: BTreeMap::new(), filling: None, patch: None, max_boundary_verts, exceeded: false }
+        Self { phase: BoundedHoleFillPhase::Edges, edges: BoundedEdgePreparation::new(), boundary_key: None, remaining: BTreeSet::new(), current_loop: Vec::new(), start: None, current: None, pending: Vec::new(), added: BTreeSet::new(), neighbours: BTreeMap::new(), filling: None, patch: None, max_boundary_verts, exceeded: false, areas: [0.0; 3], moments: [[0.0; 3]; 3], moment_face: 0 }
     }
 
     pub fn advance(&mut self, mesh: &mut TriMesh, item_budget: usize) -> bool {
@@ -583,7 +595,7 @@ impl BoundedHoleFillPreparation {
                 }
                 BoundedHoleFillPhase::Neighbours => {
                     let Some(key) = self.boundary_key else {
-                        self.phase = BoundedHoleFillPhase::Walk;
+                        self.phase = BoundedHoleFillPhase::Moments;
                         continue;
                     };
                     for (vertex, other) in [(key.0, key.1), (key.1, key.0)] {
@@ -592,6 +604,19 @@ impl BoundedHoleFillPreparation {
                         }
                     }
                     self.boundary_key = self.edges.records.range((std::ops::Bound::Excluded(key), std::ops::Bound::Unbounded)).next().map(|(next, _)| *next);
+                }
+                BoundedHoleFillPhase::Moments => {
+                    if let Some(triangle) = mesh.triangles.get(self.moment_face) {
+                        let area = mesh.face_normal_unnormalized(self.moment_face).map(|value| value / 2.0);
+                        let centroid: [f64; 3] = std::array::from_fn(|axis| triangle.iter().map(|&vertex| mesh.positions[vertex as usize][axis]).sum::<f64>() / 3.0);
+                        self.areas = add3(self.areas, area);
+                        for (row, value) in self.moments.iter_mut().zip(area) {
+                            *row = add3(*row, centroid.map(|coordinate| coordinate * value));
+                        }
+                        self.moment_face += 1;
+                    } else {
+                        self.phase = BoundedHoleFillPhase::Walk;
+                    }
                 }
                 BoundedHoleFillPhase::Walk => {
                     if self.current.is_none() {
@@ -616,7 +641,7 @@ impl BoundedHoleFillPreparation {
                     if Some(next) == self.start {
                         self.current = None;
                         let closed = std::mem::take(&mut self.current_loop);
-                        if closed.len() >= 3 && closed.len() <= self.max_boundary_verts {
+                        if closed.len() >= 3 && closed.len() <= self.max_boundary_verts && !self.outlines_a_sheet(mesh, &closed) {
                             self.pending.push(closed);
                             self.phase = BoundedHoleFillPhase::Fill;
                         }
@@ -624,7 +649,7 @@ impl BoundedHoleFillPreparation {
                         let closed = self.current_loop.split_off(position + 1);
                         let mut closed_loop = vec![next];
                         closed_loop.extend(closed);
-                        if closed_loop.len() >= 3 {
+                        if closed_loop.len() >= 3 && !self.outlines_a_sheet(mesh, &closed_loop) {
                             self.pending.push(closed_loop);
                         }
                         self.current = Some(next);
@@ -695,6 +720,27 @@ impl BoundedHoleFillPreparation {
 
     pub fn exceeded(&self) -> bool {
         self.exceeded
+    }
+
+    /// 🍽️ Whether `boundary` is the outer rim of an open sheet: run the way its faces run it, it goes around the surface
+    /// rather than around a hole in it (Newell's normal of the loop against the normals of the faces along it), and the
+    /// surface stays close to it (the volume between the two, by the divergence theorem, over the loop's area).
+    fn outlines_a_sheet(&self, mesh: &TriMesh, boundary: &[u32]) -> bool {
+        let (mut around, mut surface, mut centre) = ([0.0f64; 3], [0.0f64; 3], [0.0f64; 3]);
+        for (index, &from) in boundary.iter().enumerate() {
+            centre = add3(centre, mesh.positions[from as usize]);
+            let to = boundary[(index + 1) % boundary.len()];
+            let origin = mesh.positions[boundary[0] as usize];
+            around = add3(around, cross3(sub3(mesh.positions[from as usize], origin), sub3(mesh.positions[to as usize], origin)));
+            if let Some(&face) = self.edges.records.get(&sorted_edge(from, to)).and_then(|record| record.faces.first()) {
+                surface = add3(surface, normalize3(mesh.face_normal_unnormalized(face as usize)));
+            }
+        }
+        let up = normalize3(around);
+        let area = norm3(around) / 2.0;
+        let height = dot3(centre, up) / boundary.len() as f64;
+        let volume = dot3(self.moments.map(|row| dot3(row, up)), up) - height * dot3(self.areas, up);
+        dot3(up, normalize3(surface)) > SHEET_RIM_ALIGNMENT && volume.abs() < SHEET_DEPTH_SHARE * area * area.sqrt()
     }
 }
 // #endregion 🔖️Clean

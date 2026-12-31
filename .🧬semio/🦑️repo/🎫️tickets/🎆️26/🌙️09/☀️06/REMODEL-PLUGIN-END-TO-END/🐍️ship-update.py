@@ -10,7 +10,8 @@ if checkout.name != "remodel.semio-tech.com" or (checkout / "CNAME").read_text()
     raise SystemExit("not the Remodel Pages checkout")
 def digest(path):
     return hashlib.sha256(path.read_bytes()).hexdigest() if path.is_file() else None
-old, new = ({row["path"]: row["sha256"] for row in rows if row["path"] != "CNAME"} for rows in (previous, following))
+checkout_metadata = {"CNAME", "README.md"}
+old, new = ({row["path"]: row["sha256"] for row in rows if row["path"] not in checkout_metadata} for rows in (previous, following))
 if any(digest(site / path) != sha for path, sha in new.items()):
     raise SystemExit("the site changed after its audit")
 write = [path for path, sha in new.items() if digest(checkout / path) != sha]

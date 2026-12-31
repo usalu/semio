@@ -1,5 +1,6 @@
 /** 🧭️ Canvas navigation: wheel intents, fit bounds (checked against `three`'s box) and the camera that frames them. */
 import { expect, test } from "bun:test";
+import Ajv2020 from "ajv/dist/2020";
 import { Box2, Matrix3, Vector2 } from "three";
 import { canvasContentBoundsV1, canvasSelectedIdsV1, canvasViewMenuRowsV1, canvasWheelIntentV1 } from "../../🧭️navigation/🟦️.ts";
 import { screenToWorldLogical, zoomCameraAtScreen } from "../../📷️camera-math/🟦️.ts";
@@ -7,6 +8,8 @@ import { JsonLayersCanvasSession } from "../../🗂️layers-session/🟦️.ts"
 import fixture from "../🧫️fixtures/🧭️navigation.json";
 import imageFit from "../🧫️fixtures/image-fit.json";
 import hiddenFit from "../🧫️fixtures/hidden-fit.json";
+import selectionFit from "../🧫️fixtures/selection-fit.json";
+import selectionBoundsSchema from "../../🧬️schema/selection-bounds.schema.json";
 
 for (const row of fixture.wheel) test(row.name, () => {
   const intent = canvasWheelIntentV1(row.input, row.scrolling);
@@ -71,4 +74,24 @@ test("fit and navigator bounds ignore hidden Draw layers", () => {
   session.setSize(640, 480, 1);
   expect(session.fit("all")).toBe(true);
   expect(cameras.at(-1)).toMatchObject({ x: 5, y: 5, zoom: 32 });
+});
+
+const validSelectionBounds = new Ajv2020().compile(selectionBoundsSchema);
+for (const row of selectionFit) test(row.name, () => {
+  const hint = row.layers.find(layer => layer.role === "meta")?.selectionBounds;
+  if (hint !== undefined) expect(validSelectionBounds(hint)).toBe(true);
+  const cameras: { x: number; y: number; zoom: number }[] = [];
+  const session = new JsonLayersCanvasSession(() => JSON.stringify(row.layers), { x: 0, y: 0, zoom: 1 }, camera => cameras.push(camera));
+  session.setSize(640, 480, 1);
+  expect(session.canFitSelection()).toBe(row.expected !== null);
+  expect(session.fit("selection")).toBe(row.expected !== null);
+  if (!row.expected) {
+    expect(cameras).toHaveLength(0);
+    return;
+  }
+  const [left, top, right, bottom] = row.expected as [number, number, number, number];
+  const independent = new Box2(new Vector2(left, top), new Vector2(right, bottom));
+  const centre = independent.getCenter(new Vector2());
+  const extent = independent.getSize(new Vector2());
+  expect(cameras.at(-1)).toEqual({ x: centre.x, y: centre.y, zoom: Math.min(32, 576 / extent.x, 416 / extent.y) });
 });

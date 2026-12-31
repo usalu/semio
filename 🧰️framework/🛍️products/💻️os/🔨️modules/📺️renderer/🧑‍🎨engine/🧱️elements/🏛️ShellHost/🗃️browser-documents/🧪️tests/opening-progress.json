@@ -1,0 +1,23 @@
+[
+  {
+    "locale": "en",
+    "done": 282000000,
+    "total": 0,
+    "text": "282,000,000 work units processed",
+    "cancel": "Cancel"
+  },
+  {
+    "locale": "de",
+    "done": 282000000,
+    "total": 0,
+    "text": "282.000.000 Arbeitseinheiten verarbeitet",
+    "cancel": "Abbrechen"
+  },
+  {
+    "locale": "en",
+    "done": 1200,
+    "total": 5000,
+    "text": "1,200 of 5,000",
+    "cancel": "Cancel"
+  }
+]

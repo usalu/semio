@@ -217,7 +217,7 @@ impl ArtifactSerializer for SemioMeshToGltf {
             vec![buf]
         };
 
-        Ok(GltfSnapshot { schema: STDIO_GLTF_DOCUMENT_SCHEMA.into(), document, buffers, source_form: GltfSourceForm::Json })
+        Ok(GltfSnapshot { schema: STDIO_GLTF_DOCUMENT_SCHEMA.into(), document, buffers, source_form: GltfSourceForm::Json, omitted_opaque_glb_chunks: false })
     }
 }
 

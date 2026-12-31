@@ -1,0 +1,100 @@
+{
+  "description": "What a distribution's declaration leaves of a strip of tabs and where it sends dropped files.",
+  "product": {
+    "version": 1,
+    "hidden": [
+      "chat",
+      "deep"
+    ],
+    "panelOrder": [
+      "run",
+      "export"
+    ],
+    "projections": [
+      "top"
+    ],
+    "imports": [
+      {
+        "action": "importFrames",
+        "extensions": [
+          "png"
+        ]
+      },
+      {
+        "action": "importModel",
+        "extensions": [
+          "glb"
+        ]
+      }
+    ],
+    "pickers": {
+      "importPayload": ".png"
+    },
+    "singleStrip": true
+  },
+  "tabs": [
+    {
+      "id": "artifact",
+      "order": 0
+    },
+    {
+      "id": "chat",
+      "order": 1
+    },
+    {
+      "id": "export",
+      "order": 9
+    },
+    {
+      "id": "more",
+      "order": 2,
+      "children": [
+        {
+          "id": "deep",
+          "order": 0
+        },
+        {
+          "id": "kept",
+          "order": 1
+        }
+      ]
+    },
+    {
+      "id": "run",
+      "order": 5
+    }
+  ],
+  "shown": [
+    "run",
+    "export",
+    "artifact",
+    "more"
+  ],
+  "nested": [
+    "kept"
+  ],
+  "dropped": [
+    "A.PNG",
+    "model.glb",
+    "notes.txt",
+    "b.png"
+  ],
+  "groups": [
+    [
+      "importFrames",
+      [
+        "A.PNG",
+        "b.png"
+      ]
+    ],
+    [
+      "importModel",
+      [
+        "model.glb"
+      ]
+    ]
+  ],
+  "rest": [
+    "notes.txt"
+  ]
+}

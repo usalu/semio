@@ -1,0 +1,156 @@
+{
+  "stock": [
+    {
+      "id": "beam",
+      "quantity": 3
+    },
+    {
+      "id": "empty",
+      "quantity": 0
+    },
+    {
+      "id": "bracket",
+      "quantity": 2
+    },
+    {
+      "id": "bolt",
+      "quantity": 100000
+    }
+  ],
+  "panePlacements": [
+    "copy:bracket#1",
+    "copy:beam#2"
+  ],
+  "solverPlacements": [
+    "copy:bolt#30",
+    "copy:bracket#0",
+    "copy:beam#1"
+  ],
+  "cases": [
+    {
+      "selected": [],
+      "forward": true,
+      "next": "copy:beam#0"
+    },
+    {
+      "selected": [],
+      "forward": false,
+      "next": "copy:bolt#19994"
+    },
+    {
+      "selected": [
+        "copy:beam#2"
+      ],
+      "forward": true,
+      "next": "copy:bracket#0"
+    },
+    {
+      "selected": [
+        "copy:bracket#0"
+      ],
+      "forward": false,
+      "next": "copy:beam#2"
+    },
+    {
+      "selected": [
+        "copy:bolt#31"
+      ],
+      "forward": true,
+      "next": "copy:bolt#32"
+    },
+    {
+      "selected": [
+        "copy:bolt#19994"
+      ],
+      "forward": true,
+      "next": "copy:beam#0"
+    },
+    {
+      "selected": [
+        "copy:bolt#19995",
+        "copy:empty#0",
+        "copy:missing#0"
+      ],
+      "forward": false,
+      "next": "copy:bolt#19994"
+    },
+    {
+      "selected": [
+        "copy:bolt#27",
+        "copy:beam#1",
+        "container:bin"
+      ],
+      "forward": true,
+      "next": "copy:beam#2"
+    },
+    {
+      "selected": [
+        "part:bracket"
+      ],
+      "forward": true,
+      "next": "copy:bracket#0"
+    },
+    {
+      "selected": [
+        "part:bracket"
+      ],
+      "forward": false,
+      "next": "copy:beam#2"
+    },
+    {
+      "selected": [
+        "part:beam"
+      ],
+      "forward": false,
+      "next": "copy:bolt#19994"
+    },
+    {
+      "selected": [
+        "part:empty",
+        "part:bolt"
+      ],
+      "forward": true,
+      "next": "copy:bolt#0"
+    },
+    {
+      "selected": [
+        "part:beam",
+        "copy:bracket#0"
+      ],
+      "forward": true,
+      "next": "copy:bracket#1"
+    },
+    {
+      "selected": [
+        "copy:beam#1",
+        "copy:beam#1",
+        "copy:bolt#30"
+      ],
+      "forward": true,
+      "next": "copy:beam#2"
+    },
+    {
+      "selected": [
+        "copy:bracket#1"
+      ],
+      "forward": true,
+      "next": "copy:bolt#0"
+    },
+    {
+      "selected": [
+        "copy:beam#0"
+      ],
+      "forward": false,
+      "next": "copy:bolt#19994"
+    },
+    {
+      "selected": [
+        "copy:beam#999999",
+        "container:bin"
+      ],
+      "forward": true,
+      "next": "copy:beam#0"
+    }
+  ],
+  "admittedLimit": 20000
+}

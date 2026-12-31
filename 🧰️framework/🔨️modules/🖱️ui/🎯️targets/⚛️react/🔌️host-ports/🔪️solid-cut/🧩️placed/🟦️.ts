@@ -154,9 +154,9 @@ async function operandBounds({ model, hasBrep, exactBox, polyhedron, cylinder, c
   else if (sphere) local = localRadialBounds(sphere.band, -sphere.band.radius, sphere.band.radius, sphere.band.radius);
   else if (cone) local = localRadialBounds(cone.band, 0, cone.band.height, 0);
   else {
-    const { frame, majorRadius, minorRadius } = torus!.band;
-    const radius = majorRadius + minorRadius;
-    local = localRadialBounds({ frame, radius }, -minorRadius, minorRadius, radius);
+    const { frame, major, minor } = torus!.band;
+    const radius = major + minor;
+    local = localRadialBounds({ frame, radius }, -minor, minor, radius);
   }
   const proven = local.applyMatrix4(solid.frame.matrixWorld);
   if (!finiteBounds(proven)) throw new Error("Analytic cutter operand bounds must be finite");

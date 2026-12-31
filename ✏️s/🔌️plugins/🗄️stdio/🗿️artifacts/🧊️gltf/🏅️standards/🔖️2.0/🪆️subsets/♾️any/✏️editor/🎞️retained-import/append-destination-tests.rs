@@ -5,7 +5,7 @@ use semio_plugin::artifact_app_laws::OriginalWorkFixture;
 use semio_s_artifact_stdio_gltf_model::standards::v2_0::subsets::any::schema::{snapshot::{GltfBuffer,GltfDocument,GltfSourceForm},snapshot_root::STDIO_GLTF_DOCUMENT_SCHEMA};
 fn snapshot(case:&serde_json::Value)->GltfSnapshot{
  let mut document=GltfDocument::default();document.buffers=case["declared"].as_array().unwrap().iter().map(|n|GltfBuffer{byte_length:n.as_u64().unwrap() as usize,uri:None,name:None,extensions:None,extras:None}).collect();
- GltfSnapshot{schema:STDIO_GLTF_DOCUMENT_SCHEMA.into(),document,buffers:case["rows"].as_array().unwrap().iter().map(|n|vec![0;n.as_u64().unwrap() as usize]).collect(),source_form:GltfSourceForm::Json}
+ GltfSnapshot{schema:STDIO_GLTF_DOCUMENT_SCHEMA.into(),document,buffers:case["rows"].as_array().unwrap().iter().map(|n|vec![0;n.as_u64().unwrap() as usize]).collect(),source_form:GltfSourceForm::Json,omitted_opaque_glb_chunks:false}
 }
 #[test]
 fn exact_election_denial_close_and_cancel(){

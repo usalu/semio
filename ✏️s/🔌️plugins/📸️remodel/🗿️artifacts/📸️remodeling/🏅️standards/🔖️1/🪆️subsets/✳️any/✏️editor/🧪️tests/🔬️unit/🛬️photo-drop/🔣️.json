@@ -1,0 +1,1 @@
+{"launcher":"importFrames","payload":"importFramePayload","maximumBytes":44040096,"maximumSetBytes":536870912,"accept":["image/png","image/jpeg",".png",".jpg",".jpeg"],"files":[{"name":"one.png","type":"image/png","accepted":true},{"name":"two.JPG","type":"","accepted":true},{"name":"notes.txt","type":"text/plain","accepted":false}]}

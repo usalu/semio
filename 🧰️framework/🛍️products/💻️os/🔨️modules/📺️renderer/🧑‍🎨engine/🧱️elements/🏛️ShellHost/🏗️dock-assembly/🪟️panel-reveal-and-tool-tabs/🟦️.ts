@@ -1,5 +1,5 @@
 /** 🪟️ The panel active paths, the history tab and override tab reveals, the time travel reveal and the tool tab selection effects. */
-import { useEffect, useMemo, useRef } from "../../../⚛️react-port/🟦️.ts";
+import { useEffect, useMemo, useRef, useState } from "../../../⚛️react-port/🟦️.ts";
 import { historyRefreshOwnerV1, type HistoryOwner } from "./🧾️history-owner.ts";
 import { FRAMEWORK_PANEL_TAB_HISTORY_ID, FRAMEWORK_PANEL_TAB_INSPECTION_ID, FRAMEWORK_PANEL_TAB_TOOL_RUN_ID, SET_ACTIVE_TOOL_ACTION_ID } from "@semio-tech/framework";
 import { focusedProgramKeyV1, spawnedIdOfWindowInstanceV1, spawnedWindowKindOfInstanceV1 } from "../../🪟️spawned-program/🟦️.ts";
@@ -86,6 +86,9 @@ export function usePanelPathsAndOverrideReveals({ dock, panels, session, refresh
 export function inspectionRevealsV1(shownPath: readonly string[]): boolean {
   return shownPath.length === 0;
 }
+
+/** 🎫️ One Tool press with the visual path and register generation it was based on. */
+type ToolTabAttempt = Readonly<{ toolId: string | null; anchor: Anchor; path: readonly string[]; generation: number }>;
 
 /**
  * 🛠 Selects, activates and reveals the tool tabs and the focused panel and details override tabs.
@@ -219,58 +222,109 @@ export function useToolTabSelectionEffects({ scope: shellScope, focusedApp, focu
    */
   const toolTabProgramKey = focusedProgramKeyV1(focusedProgram);
   const previousToolTabProgramKeyRef = useRef<string | null>(null);
+  const previousToolTabMobileRef = useRef<boolean | null>(null);
   const toolTabSelectionRef = useRef<ToolTabSelection | null>(null);
-  const pendingToolActivateRef = useRef<string | null | undefined>(undefined);
+  const toolLeavesByAnchorRef = useRef<ReadonlyMap<Anchor, string>>(new Map());
+  const pendingToolActivateRef = useRef<ToolTabAttempt | null>(null);
+  const [settledToolAttempt, setSettledToolAttempt] = useState<ToolTabAttempt | null>(null);
   const revealedToolIdRef = useRef<string | null>(null);
+  const toolDockMounted = useRef(false);
   useEffect(() => {
-    if (!focusedApp) return;
-    const toolAnchor = findPanelTabInDock(dock, FRAMEWORK_CATEGORY_TOOL_ID)?.anchor ?? "bottom-middle";
-    const toolCategoryTabs = mobile ? mobilePanelTabs : dock.anchors[toolAnchor];
-    const branchPath = findPanelTabPath(toolCategoryTabs, FRAMEWORK_CATEGORY_TOOL_ID);
-    if (!branchPath) return;
+    toolDockMounted.current = true;
+    return () => { toolDockMounted.current = false; };
+  }, []);
+  useEffect(() => {
     const previousProgramKey = previousToolTabProgramKeyRef.current;
     const programChanged = previousProgramKey !== null && previousProgramKey !== toolTabProgramKey;
+    const surfaceChanged = previousToolTabMobileRef.current !== null && previousToolTabMobileRef.current !== mobile;
     previousToolTabProgramKeyRef.current = toolTabProgramKey;
-    if (programChanged) {
-      pendingToolActivateRef.current = undefined;
+    previousToolTabMobileRef.current = mobile;
+    if (!focusedApp || !focusedProgram) {
+      pendingToolActivateRef.current = null;
       revealedToolIdRef.current = null;
-      toolTabSelectionRef.current = { toolId: activeToolId, selected: activeToolId };
-    }
-    const path = mobile ? mobilePanelPath : panelActivePaths[toolAnchor];
-    const toolCategoryActive = !branchPath.some((segment, index) => path[index] !== segment);
-    if (programArmedToolRevealV1(revealedToolIdRef.current, activeToolId, toolCategoryActive)) {
-      revealedToolIdRef.current = activeToolId;
-      const value = findPanelTabPath(toolCategoryTabs, `tool.${activeToolId}`) ?? branchPath;
-      dispatch(mobile ? { type: "SET_MOBILE_PANEL_PATH", value } : { type: "SET_PANEL_PATH", anchor: toolAnchor, value });
-      const compact = !mobile && typeof window !== "undefined" && panelFitV1(window.innerWidth, 300).collapsed;
-      if (!compact) dispatch(mobile ? { type: "SET_MOBILE_PANEL_VISIBLE", value: true } : { type: "SET_PANEL_VISIBLE", anchor: toolAnchor, value: true });
+      toolTabSelectionRef.current = null;
+      toolLeavesByAnchorRef.current = new Map();
       return;
     }
-    if (!toolCategoryActive) return;
-    revealedToolIdRef.current = activeToolId;
-    const selectedToolId = toolIdFromPanelTabId(path[path.length - 1]);
-    if (pendingToolActivateRef.current !== undefined) {
-      const pending = pendingToolActivateRef.current;
-      if ((pending ?? "") === (activeToolId ?? "")) {
-        pendingToolActivateRef.current = undefined;
-      } else if (selectedToolId === pending) {
-        return;
-      } else {
-        pendingToolActivateRef.current = undefined;
-      }
+    const toolAnchor = findPanelTabInDock(dock, FRAMEWORK_CATEGORY_TOOL_ID)?.anchor ?? "bottom-middle";
+    const activeTab = activeToolId ? `tool.${activeToolId}` : undefined;
+    const activeAnchor = (!mobile && activeTab ? findPanelTabInDock(dock, activeTab)?.anchor : undefined) ?? toolAnchor;
+    const branchPath = findPanelTabPath(mobile ? mobilePanelTabs : dock.anchors[toolAnchor], FRAMEWORK_CATEGORY_TOOL_ID);
+    const activePath = activeTab ? findPanelTabPath(mobile ? mobilePanelTabs : dock.anchors[activeAnchor], activeTab) : undefined;
+    const visibleToolId = activePath ? activeToolId : null;
+    const restoreFromRegister = programChanged || surfaceChanged || (activeToolId != null && visibleToolId === null && toolTabSelectionRef.current === null);
+    if (restoreFromRegister) {
+      pendingToolActivateRef.current = null;
+      if (!surfaceChanged || programChanged) revealedToolIdRef.current = null;
+      toolTabSelectionRef.current = { toolId: visibleToolId, selected: visibleToolId };
     }
-    const { next, effect } = programChanged
-      ? { next: { toolId: activeToolId, selected: activeToolId }, effect: { kind: selectedToolId === activeToolId ? "idle" : "select" } as const }
-      : reconcileToolTabSelection(toolTabSelectionRef.current, activeToolId, selectedToolId);
+    const mobilePath = mobile ? reconcileActivePath(mobilePanelTabs, mobilePanelPath, panelTabChildren) : [];
+    const pathAt = (anchor: Anchor) => mobile ? mobilePath : panelActivePaths[anchor] ?? [];
+    const selected = (mobile ? [toolAnchor] : ANCHORS).flatMap(anchor => {
+      const path = pathAt(anchor);
+      const tool = toolIdFromPanelTabId(path[path.length - 1]);
+      return tool ? [{ anchor, path, tool }] : [];
+    });
+    const previousLeaves = toolLeavesByAnchorRef.current;
+    toolLeavesByAnchorRef.current = new Map(selected.map(leaf => [leaf.anchor, leaf.tool]));
+    const picked = selected.find(leaf => previousLeaves.get(leaf.anchor) !== leaf.tool)
+      ?? selected.find(leaf => leaf.tool === visibleToolId)
+      ?? selected[0];
+    const writePath = (anchor: Anchor, value: readonly string[]) => dispatch(mobile ? { type: "SET_MOBILE_PANEL_PATH", value } : { type: "SET_PANEL_PATH", anchor, value });
+    const pruneSelections = (keep: (leaf: (typeof selected)[number]) => boolean) => {
+      for (const leaf of selected) if (!keep(leaf)) writePath(leaf.anchor, leaf.path.slice(0, -1));
+    };
+    if (visibleToolId === null) revealedToolIdRef.current = null;
+    const categoryOpen = branchPath?.every((segment, index) => pathAt(toolAnchor)[index] === segment) ?? false;
+    const activeParent = activePath?.slice(0, -1);
+    const currentActivePath = pathAt(activeAnchor);
+    const activeLeafCollapsed = activeParent && previousLeaves.get(activeAnchor) === visibleToolId
+      && activeParent.length === currentActivePath.length && activeParent.every((id, index) => id === currentActivePath[index]);
+    const activeAnchorOpen = (categoryOpen && activeAnchor === toolAnchor) || activeLeafCollapsed || selected.some(leaf => leaf.anchor === activeAnchor);
+    const pending = pendingToolActivateRef.current;
+    const selectedToolId = picked?.tool ?? null;
+    const pendingPath = pending && pathAt(pending.anchor);
+    const pendingClearSelected = pending?.toolId === null && pendingPath
+      && pending.path.length === pendingPath.length && pending.path.every((id, index) => id === pendingPath[index]);
+    if (pending && pending.toolId === (activeToolId ?? null)) {
+      pendingToolActivateRef.current = null;
+      revealedToolIdRef.current = visibleToolId;
+    } else if (pending && (pending.toolId === null ? pendingClearSelected : selectedToolId === pending.toolId)) {
+      if (settledToolAttempt !== pending && toolGeneration() === pending.generation) return;
+      pendingToolActivateRef.current = null;
+    } else if (pending && (picked || settledToolAttempt === pending)) {
+      pendingToolActivateRef.current = null;
+      if (picked) toolTabSelectionRef.current = { toolId: visibleToolId, selected: visibleToolId };
+    }
+    if (activePath && programArmedToolRevealV1(revealedToolIdRef.current, visibleToolId, activeAnchorOpen)) {
+      revealedToolIdRef.current = visibleToolId;
+      writePath(activeAnchor, activePath);
+      pruneSelections(leaf => leaf.anchor === activeAnchor);
+      const compact = !mobile && typeof window !== "undefined" && panelFitV1(window.innerWidth, 300).collapsed;
+      if (!compact) dispatch(mobile ? { type: "SET_MOBILE_PANEL_VISIBLE", value: true } : { type: "SET_PANEL_VISIBLE", anchor: activeAnchor, value: true });
+      return;
+    }
+    if (!categoryOpen && !picked && !activeLeafCollapsed && !pendingClearSelected) return;
+    revealedToolIdRef.current = visibleToolId;
+    const { next, effect } = restoreFromRegister
+      ? { next: { toolId: visibleToolId, selected: visibleToolId }, effect: { kind: selectedToolId === visibleToolId ? "idle" : "select" } as const }
+      : reconcileToolTabSelection(toolTabSelectionRef.current, visibleToolId, selectedToolId);
     toolTabSelectionRef.current = next;
     if (effect.kind === "activate") {
-      pendingToolActivateRef.current = effect.toolId;
-      void onActionStable({ controllerId: focusedApp.controllerId, action: SET_ACTIVE_TOOL_ACTION_ID, args: { toolId: effect.toolId ?? "", expectedGeneration: toolGeneration() } });
+      const anchor = picked?.anchor ?? activeAnchor;
+      const attempt = { toolId: effect.toolId, anchor, path: pathAt(anchor), generation: toolGeneration() };
+      pendingToolActivateRef.current = attempt;
+      const settle = () => {
+        if (toolDockMounted.current && pendingToolActivateRef.current === attempt) setSettledToolAttempt(attempt);
+      };
+      void onActionStable({ controllerId: focusedApp.controllerId, action: SET_ACTIVE_TOOL_ACTION_ID, targetProgram: focusedProgram, args: { toolId: attempt.toolId ?? "", expectedGeneration: attempt.generation } }).then(settle, settle);
       return;
     }
     if (effect.kind === "select") {
-      const value = (activeToolId ? findPanelTabPath(toolCategoryTabs, `tool.${activeToolId}`) : undefined) ?? branchPath;
-      dispatch(mobile ? { type: "SET_MOBILE_PANEL_PATH", value } : { type: "SET_PANEL_PATH", anchor: toolAnchor, value });
+      if (activePath && selectedToolId !== visibleToolId) writePath(activeAnchor, activePath);
+      pruneSelections(leaf => !!activePath && leaf.anchor === activeAnchor);
+    } else {
+      pruneSelections(leaf => leaf.tool === visibleToolId);
     }
-  }, [activeToolId, dock, mobile, mobilePanelPath, mobilePanelTabs, onActionStable, panelActivePaths, focusedApp, toolGeneration, toolTabProgramKey]);
+  }, [activeToolId, dock, mobile, mobilePanelPath, mobilePanelTabs, onActionStable, panelActivePaths, focusedApp, focusedProgram, settledToolAttempt, toolGeneration, toolTabProgramKey]);
 }

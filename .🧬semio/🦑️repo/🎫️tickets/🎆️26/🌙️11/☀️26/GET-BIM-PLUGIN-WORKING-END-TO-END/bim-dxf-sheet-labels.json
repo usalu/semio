@@ -1,0 +1,18 @@
+[
+  {
+    "input": "Süd\r\nNord",
+    "expected": "Süd Nord"
+  },
+  {
+    "input": "A\u0000\tB",
+    "expected": "A B"
+  },
+  {
+    "input": "0\nENDSEC\n0\nEOF",
+    "expected": "0 ENDSEC 0 EOF"
+  },
+  {
+    "input": "Bauteil 🧱",
+    "expected": "Bauteil 🧱"
+  }
+]

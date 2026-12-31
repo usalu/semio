@@ -6,10 +6,9 @@ import { baseTrimmedConeCap } from "./base-section.ts";
 import { conicCap, type CutModelBody, type SectionView } from "../📐️conic/🟦️.ts";
 
 /** ✂️ Maps the unit ellipse disk to the plane and trims it at the authored base. */
-export async function conicalCap(view: SectionView, projection: Matrix4, source: IconBrepLinework, body: CutModelBody): Promise<SectionBody | undefined> {
-  const { cone } = source.payload, plane = view.section, cut = view.model.section;
-  if (!cone || !plane || !cut) return;
-  const world = new Matrix4().fromArray(source.matrixWorld());
+export async function sectionCone(view: SectionView, projection: Matrix4, body: CutModelBody, cone: NonNullable<IconBrepLinework["payload"]["cone"]>, world: Matrix4): Promise<SectionBody | undefined> {
+  const plane = view.section, cut = view.model.section;
+  if (!plane || !cut || !world.elements.every(Number.isFinite) || world.elements[3] !== 0 || world.elements[7] !== 0 || world.elements[11] !== 0 || world.elements[15] !== 1) return;
   const linear = new Matrix3().setFromMatrix4(world), normal = new Vector3(...cut.frame.normal);
   const apex = new Vector3(...cone.frame.origin).applyMatrix4(world);
   const axis = new Vector3(...cone.frame.z).applyMatrix3(linear);

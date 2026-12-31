@@ -1,4 +1,4 @@
-import type { Coordinates, Edge, Face, Frame, SolidTopology } from "../../../../../🧊️3d/📐️brep/📸️representation/🕸️topology/🧬️schema/solid-exchange/topology.cjs";
+import type { Coordinates, Edge, Face, Frame, SolidTopology } from "../../../../../🧊️3d/📐️brep/📸️representation/🕸️topology/🧬️schema/solid-exchange/topology.mjs";
 
 /** 🪈️ A closed, complete cylindrical band with flat end caps in its authored frame. */
 export interface CylinderBand {

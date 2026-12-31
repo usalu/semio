@@ -26,12 +26,13 @@ import { svgPictureFileV1, svgPicturePortV1 } from "../../../🛠️ShellHelpers
 import { localDocumentOriginals } from "../../../🛠️ShellHelpers/🗄️document-originals/🟦️.ts";
 import { hubDocumentOriginalKeeper } from "../../🧵️backbone-worker/📤️original-upload/🟦️.ts";
 import { byteFileAboveV1, createByteFileStagingV1, fileCatalogSchemaV1, trackSubmittedByteFileV1, type SubmittedByteFileV1 } from "../../../🛠️ShellHelpers/🗂️byte-file-import/🟦️.ts";
-import { pickPortableCatalogV1, PORTABLE_CATALOG_NAME } from "../../../🛠️ShellHelpers/🎒️portable-catalog/🟦️.ts";
-import { modelFileAsGlbV1, modelFileSetAsGlbV1, modelFileSetPickerV1, modelFilesV1, modelSelectionV1, normalizedOriginalModelV1 } from "../../../🛠️ShellHelpers/🧊️model-file/🟦️.ts";
+import { pickPortableCatalogV1, PortableCatalogBindingRefusal, PORTABLE_CATALOG_NAME } from "../../../🛠️ShellHelpers/🎒️portable-catalog/🟦️.ts";
+import { modelFileAsGlbV1, modelFileSetAsGlbV1, modelFileSetPickerV1, modelFilesV1, modelSelectionV1, normalizedOriginalModelV1, validatePickedModelsV1, validatesPickedModelsV1 } from "../../../🛠️ShellHelpers/🧊️model-file/🟦️.ts";
 import { ModelFault } from "../../../🛠️ShellHelpers/🧊️model-file/🔄️conversion/🟦️.ts";
 import { BlobStoreFault } from "../../../../../../🏪️store/👷️worker/🧱️blob-cache/🧬️schema/🟦️.ts";
 import { resolveManifestLabel } from "../../../🛠️ShellHelpers/🏷️labels/🟦️.tsx";
 import { originalMediaFailureNoticeV1, pickOriginalMedia } from "../../../🔌️PluginRuntime/🚚️handle-turn-drive/original-media-pick.ts";
+import { OriginalMediaReadRefusal } from "../../../🔌️PluginRuntime/🚚️handle-turn-drive/original-media-sender.ts";
 import { originalMediaRequest } from "../../../🔌️PluginRuntime/🚚️handle-turn-drive/original-media-wire.ts";
 import { createSignedOriginalMediaExchange } from "../../../🔌️PluginRuntime/🚚️handle-turn-drive/signed-original-media-exchange.ts";
 import { parseSignedOriginalMediaLoan } from "@semio-tech/framework/browser-bundle/action-handoff";
@@ -425,6 +426,7 @@ async function importRequestedFilesV1({ originWindow, loadedPlugins, isCurrentEf
     const transfers = core.documentTransferRef.current;
     const staged = modelFileAsGlbV1(baseSession.app, importAction || "importSnapshot") ? createByteFileStagingV1() : undefined;
     let stagedUrl: string | undefined;
+    let submitted: { file: SubmittedByteFileV1; untrack?: () => void } | undefined;
     let pickedName = "";
     try {
       const select = () => {
@@ -456,7 +458,15 @@ async function importRequestedFilesV1({ originWindow, loadedPlugins, isCurrentEf
         },
         submit() {
           if (stagedUrl === undefined) throw new Error("original-media.missing-staged-model");
-          trackByteFile(staged.submit(stagedUrl), request.loan.documentId);
+          const file = staged.submit(stagedUrl);
+          if (file !== undefined) submitted = { file, untrack: trackByteFile(file, request.loan.documentId) };
+        },
+        async refuse() {
+          const owner = submitted;
+          if (owner === undefined) return;
+          submitted = undefined;
+          owner.untrack?.();
+          await owner.file.release().catch(error => console.warn("[os-shell] refused original model could not be released", error));
         },
       });
       if (status === "cancelled" && pickedName && current()) transfers.notifyDocumentTransfer("import-cancelled", pickedName, "info");
@@ -464,9 +474,9 @@ async function importRequestedFilesV1({ originWindow, loadedPlugins, isCurrentEf
       if (!current()) return;
       if (!pickedName) throw error;
       const code = error instanceof ModelFault && error.fault === "empty" ? "import-empty-file"
-        : error instanceof ModelFault && error.fault === "too-large" ? "import-size-limit" : originalMediaFailureNoticeV1(error);
+        : error instanceof ModelFault && error.fault === "too-large" ? "import-size-limit" : originalMediaFailureNoticeV1(error, staged === undefined);
       if (code === "import-media-failed") console.warn(`[os-shell] ${documentTransferNoticeCodeV1(code)} ${baseSession.pluginId}#${baseSession.instanceId}: ${error instanceof Error ? error.message : String(error)}`, error);
-      transfers.notifyDocumentTransfer(code, pickedName, "error", code === "import-size-limit" ? { maximumBytes: request.maximumFileBytes } : undefined);
+      transfers.notifyDocumentTransfer(code, pickedName, "error", code === "import-size-limit" || code === "import-original-size-limit" ? { maximumBytes: error instanceof OriginalMediaReadRefusal ? error.maximumBytes ?? request.maximumFileBytes : request.maximumFileBytes } : undefined);
     } finally {
       await staged?.release().catch(error => console.warn("[os-shell] unsubmitted original model could not be released", error));
     }
@@ -696,7 +706,7 @@ async function importRequestedFilesV1({ originWindow, loadedPlugins, isCurrentEf
       throw new FileOpenSizeRefusalV1(catalogFile.name, catalogFile.size, maxFileBytes);
     }
     const catalog = canKeepCatalog && catalogFile && catalogSchema !== undefined
-      ? await pickPortableCatalogV1(catalogFile, catalogSchema, { signal: running, progress: phaseProgress(0), keep: byteFiles.keep })
+      ? await pickPortableCatalogV1(catalogFile, catalogSchema, { signal: running, progress: phaseProgress(0), keepVerified: byteFiles.keepVerified })
       : undefined;
     let catalogCustody: readonly { file: SubmittedByteFileV1; untrack: () => void }[] | undefined;
     const claimCatalog = (action: string, values: Readonly<Record<string, unknown>> | undefined) => {
@@ -720,8 +730,11 @@ async function importRequestedFilesV1({ originWindow, loadedPlugins, isCurrentEf
     };
     const setModel = selected !== undefined && modelFileSetAsGlbV1(baseSession.app, importAction || "importSnapshot");
     if (setModel && (above === undefined || maxFileBytes === undefined)) throw new Error("model-file-set.missing-bounds");
-    const models = above === undefined || selected === undefined || maxFileBytes === undefined || (!setModel && !modelFileAsGlbV1(baseSession.app, importAction || "importSnapshot")) ? undefined :
-      await (setModel ? modelSelectionV1 : modelFilesV1)(selected, above, maxFileBytes, { signal: running, progress: (completed, total) => phaseProgress(0)(completed, total * 2) });
+    const validateModels = catalog === undefined && validatesPickedModelsV1(baseSession.app, importAction || "importSnapshot");
+    const modelControl = { signal: running, progress: (completed: number, total: number) => phaseProgress(0)(completed, total * 2) };
+    const models = validateModels && selected !== undefined ? await validatePickedModelsV1(selected, 8 * 1024 * 1024, modelControl) :
+      above === undefined || selected === undefined || maxFileBytes === undefined || (!setModel && !modelFileAsGlbV1(baseSession.app, importAction || "importSnapshot")) ? undefined :
+      await (setModel ? modelSelectionV1 : modelFilesV1)(selected, above, maxFileBytes, modelControl);
     const readable = models === undefined ? selected : models.flatMap((model) => ("file" in model ? [model.file] : []));
     const picture = picturePortV1(baseSession.app, importAction || "importSnapshot");
     const bounded = (
@@ -901,6 +914,8 @@ async function importRequestedFilesV1({ originWindow, loadedPlugins, isCurrentEf
     if (selected === undefined) throw error;
     if (error instanceof FileOpenSizeRefusalV1) {
       transfers.notifyDocumentTransfer("import-size-limit", error.fileName, "error", { maximumBytes: error.maximumBytes });
+    } else if (error instanceof PortableCatalogBindingRefusal && !documentLoadCancelledV1(error, running)) {
+      transfers.notifyDocumentTransfer("import-catalog-bindings", picked[0]!.name, "error");
     } else {
       const cancelled = documentLoadCancelledV1(error, running);
       transfers.notifyDocumentTransfer(cancelled ? "import-cancelled" : error instanceof Error && error.message.startsWith("svg-picture.") ? "import-svg-unsupported" : error instanceof BlobStoreFault && error.code === "storage.full" ? "import-storage-full" : selectedFileRefusalNoticeV1(error), picked[0]!.name, cancelled ? "info" : "error");

@@ -251,3 +251,76 @@ fn recognizes_only_complete_canonical_sphere() {
         assert!(decode_json(serde_json::to_string(&bad).unwrap().as_bytes()).map_or(true,|body|body.recognized_origin_sphere().is_none()));
     }
 }
+
+#[test]
+fn recognizes_only_complete_canonical_cylinder() {
+    let source=include_bytes!("../🧬️schema/solid-exchange/unit-cylinder.json");
+    assert_eq!(decode_json(source).unwrap().recognized_origin_cylinder(),Some((1.0,2.0)));
+    let original:Value=serde_json::from_slice(source).unwrap();
+    for (field,index,key,value) in [
+        ("surfaces",2,"radius",serde_json::json!(1.1)),
+        ("faces",0,"flipped",serde_json::json!(true)),
+        ("vertices",0,"tolerance",serde_json::json!(0.001)),
+        ("curves2",2,"origin",serde_json::json!([0,0])),
+        ("curves2",0,"radius",serde_json::json!(0.5)),
+        ("curves3",2,"direction",serde_json::json!([0,0,2])),
+        ("edges",1,"range",serde_json::json!([0,3])),
+    ] {
+        let mut bad=original.clone(); bad[field][index][key]=value;
+        assert!(decode_json(bad.to_string().as_bytes()).map_or(true,|body|body.recognized_origin_cylinder().is_none()));
+    }
+    let mut altered=original.clone();
+    altered["loops"][0]["coedges"][0]["range"]=serde_json::json!([0,6.283185307179586]);
+    assert!(decode_json(altered.to_string().as_bytes()).map_or(true,|body|body.recognized_origin_cylinder().is_none()));
+    let mut altered=original.clone(); altered["shells"][0]["faces"]=serde_json::json!([0,1]);
+    assert!(decode_json(altered.to_string().as_bytes()).is_err());
+    let mut altered=original.clone(); altered["curves2"].as_array_mut().unwrap().push(serde_json::json!({"kind":"circle","center":[0,0],"radius":1}));
+    assert!(decode_json(altered.to_string().as_bytes()).is_err());
+    let mut native_tolerance=original.clone();
+    for field in ["vertices","edges","faces"] {for item in native_tolerance[field].as_array_mut().unwrap() {item["tolerance"]=serde_json::json!(1e-7);}}
+    assert_eq!(decode_json(native_tolerance.to_string().as_bytes()).unwrap().recognized_origin_cylinder(),Some((1.0,2.0)));
+    let mut narrow=original.clone();
+    narrow["vertices"][1]["position"][2]=serde_json::json!(2e-7); narrow["curves3"][1]["frame"]["origin"][2]=serde_json::json!(2e-7);
+    narrow["surfaces"][1]["frame"]["origin"][2]=serde_json::json!(2e-7); narrow["edges"][2]["range"][1]=serde_json::json!(2e-7);
+    narrow["curves2"][3]["origin"][1]=serde_json::json!(2e-7);
+    for i in [1,3] {narrow["loops"][2]["coedges"][i]["range"][1]=serde_json::json!(2e-7);}
+    assert!(decode_json(narrow.to_string().as_bytes()).unwrap().recognized_origin_cylinder().is_none());
+    let mut native=original.clone();
+    native["edges"][2]["range"]=serde_json::json!([0,1]); native["curves3"][2]["direction"]=serde_json::json!([0,0,2]);
+    for i in [1,3] {native["loops"][2]["coedges"][i]["range"]=serde_json::json!([0,1]);}
+    for i in [2,4] {native["curves2"][i]["direction"]=serde_json::json!([0,2]);}
+    assert_eq!(decode_json(native.to_string().as_bytes()).unwrap().recognized_origin_cylinder(),Some((1.0,2.0)));
+    native["curves2"][4]["direction"]=serde_json::json!([0,1]);
+    assert!(decode_json(native.to_string().as_bytes()).unwrap().recognized_origin_cylinder().is_none());
+    let mut huge=original.clone();
+    for i in 0..2 {huge["vertices"][i]["position"][0]=serde_json::json!(1e155); huge["curves3"][i]["radius"]=serde_json::json!(1e155);}
+    huge["curves3"][2]["origin"][0]=serde_json::json!(1e155); huge["curves2"][0]["radius"]=serde_json::json!(1e155); huge["surfaces"][2]["radius"]=serde_json::json!(1e155);
+    assert!(decode_json(huge.to_string().as_bytes()).unwrap().recognized_origin_cylinder().is_none());
+    let mut permuted=original.clone();
+    for field in ["vertices","curves3","curves2","surfaces","edges","loops","faces"] {permuted[field].as_array_mut().unwrap().reverse();}
+    let remap=|value:&mut Value,len:usize| *value=serde_json::json!(len-1-value.as_u64().unwrap() as usize);
+    for e in permuted["edges"].as_array_mut().unwrap() {remap(&mut e["curve"],3); remap(&mut e["start"],2); remap(&mut e["end"],2);}
+    for ring in permuted["loops"].as_array_mut().unwrap() {for c in ring["coedges"].as_array_mut().unwrap() {remap(&mut c["edge"],3); remap(&mut c["pcurve"],5);}}
+    for face in permuted["faces"].as_array_mut().unwrap() {remap(&mut face["surface"],3); remap(&mut face["outer"],3);}
+    for face in permuted["shells"][0]["faces"].as_array_mut().unwrap() {remap(face,3);}
+    for field in ["vertices","edges","faces","shells","solids"] {for item in permuted[field].as_array_mut().unwrap() {let n=item["label"].as_str().unwrap().parse::<u64>().unwrap()+100; item["label"]=serde_json::json!(n.to_string());}}
+    assert_eq!(decode_json(permuted.to_string().as_bytes()).unwrap().recognized_origin_cylinder(),Some((1.0,2.0)));
+    let mut reordered=original.clone(); reordered["shells"][0]["faces"]=serde_json::json!([2,0,1]);
+    reordered["loops"][2]["coedges"].as_array_mut().unwrap().rotate_left(2);
+    assert_eq!(decode_json(reordered.to_string().as_bytes()).unwrap().recognized_origin_cylinder(),Some((1.0,2.0)));
+}
+
+#[test]
+fn bore_face_roles_match_neutral_fixture() {
+    use crate::contract::{BoreFaceRole,BorePreviewSource};
+    let rows:Value=serde_json::from_str(include_str!("../🧬️schema/solid-exchange/bore-face-role-cases.json")).unwrap();
+    for row in seq(&rows) {
+        let source=BorePreviewSource{origin:[0.0,0.0,0.0],dimensions:[3.0,3.0,2.0],center:[1.5,1.5],radius:0.5,bore_span:[num(&row["span"][0]),num(&row["span"][1])],first_label:100,volume:0.0};
+        for (i,role) in seq(&row["roles"]).iter().enumerate() {
+            let expected=match role.as_str().unwrap() {"stock"=>BoreFaceRole::Stock,"cutter"=>BoreFaceRole::Cutter,_=>panic!("unknown face role")};
+            assert_eq!(source.face_role(i),Some(expected));
+        }
+        assert_eq!(source.face_role(seq(&row["roles"]).len()),None);
+        assert_eq!(source.face_role(usize::MAX),None);
+    }
+}

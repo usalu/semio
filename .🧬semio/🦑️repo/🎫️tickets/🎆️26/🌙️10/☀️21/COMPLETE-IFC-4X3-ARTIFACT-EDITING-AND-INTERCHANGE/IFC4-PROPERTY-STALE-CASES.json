@@ -1,0 +1,14 @@
+[
+  {
+    "locale": "en",
+    "original": "Existing",
+    "draft": "Unsubmitted label",
+    "stale": "Model changed. Your draft is retained. Inspect properties to refresh."
+  },
+  {
+    "locale": "de",
+    "original": "Vorhanden",
+    "draft": "Nicht übernommener Entwurf",
+    "stale": "Das Modell wurde geändert. Ihr Entwurf bleibt erhalten. Untersuchen Sie die Eigenschaften erneut."
+  }
+]

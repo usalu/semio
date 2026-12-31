@@ -1,0 +1,185 @@
+{
+  "cases": [
+    {
+      "name": "first-bind-and-replay",
+      "assets": {
+        "a": "source-a"
+      },
+      "bindings": {},
+      "events": [
+        {
+          "kind": "bind",
+          "asset": "a",
+          "source": "source-a",
+          "recipe": "rgba-box-png-v1",
+          "thumbnail": "thumb-a",
+          "outcome": "applied"
+        },
+        {
+          "kind": "bind",
+          "asset": "a",
+          "source": "source-a",
+          "recipe": "rgba-box-png-v1",
+          "thumbnail": "thumb-a",
+          "outcome": "unchanged"
+        }
+      ],
+      "expectedBindings": {
+        "source-a": "thumb-a"
+      },
+      "expectedRetained": [
+        "source-a",
+        "thumb-a"
+      ]
+    },
+    {
+      "name": "first-commit-wins",
+      "assets": {
+        "a": "source-a"
+      },
+      "bindings": {
+        "source-a": "thumb-a"
+      },
+      "events": [
+        {
+          "kind": "bind",
+          "asset": "a",
+          "source": "source-a",
+          "recipe": "rgba-box-png-v1",
+          "thumbnail": "thumb-b",
+          "outcome": "conflict"
+        }
+      ],
+      "expectedBindings": {
+        "source-a": "thumb-a"
+      },
+      "expectedRetained": [
+        "source-a",
+        "thumb-a"
+      ]
+    },
+    {
+      "name": "stale-bind-refused",
+      "assets": {
+        "a": "source-b"
+      },
+      "bindings": {},
+      "events": [
+        {
+          "kind": "bind",
+          "asset": "a",
+          "source": "source-a",
+          "recipe": "rgba-box-png-v1",
+          "thumbnail": "thumb-a",
+          "outcome": "stale"
+        }
+      ],
+      "expectedBindings": {},
+      "expectedRetained": [
+        "source-b"
+      ]
+    },
+    {
+      "name": "shared-source-survives-replacement",
+      "assets": {
+        "a": "source-a",
+        "b": "source-a"
+      },
+      "bindings": {
+        "source-a": "thumb-a"
+      },
+      "events": [
+        {
+          "kind": "replace",
+          "asset": "a",
+          "source": "source-b",
+          "outcome": "applied"
+        }
+      ],
+      "expectedBindings": {
+        "source-a": "thumb-a"
+      },
+      "expectedRetained": [
+        "source-a",
+        "source-b",
+        "thumb-a"
+      ]
+    },
+    {
+      "name": "last-source-releases-exclusive-thumbnail",
+      "assets": {
+        "a": "source-a"
+      },
+      "bindings": {
+        "source-a": "thumb-a"
+      },
+      "events": [
+        {
+          "kind": "replace",
+          "asset": "a",
+          "source": "source-b",
+          "outcome": "applied"
+        }
+      ],
+      "expectedBindings": {},
+      "expectedRetained": [
+        "source-b"
+      ]
+    },
+    {
+      "name": "shared-thumbnail-survives-last-source",
+      "assets": {
+        "a": "source-a",
+        "b": "source-b"
+      },
+      "bindings": {
+        "source-a": "thumb-shared",
+        "source-b": "thumb-shared"
+      },
+      "events": [
+        {
+          "kind": "replace",
+          "asset": "a",
+          "source": "source-c",
+          "outcome": "applied"
+        }
+      ],
+      "expectedBindings": {
+        "source-b": "thumb-shared"
+      },
+      "expectedRetained": [
+        "source-b",
+        "source-c",
+        "thumb-shared"
+      ]
+    },
+    {
+      "name": "undo-restores-binding-and-leaves",
+      "assets": {
+        "a": "source-a"
+      },
+      "bindings": {
+        "source-a": "thumb-a"
+      },
+      "events": [
+        {
+          "kind": "replace",
+          "asset": "a",
+          "source": "source-b",
+          "outcome": "applied"
+        },
+        {
+          "kind": "undo",
+          "outcome": "applied"
+        }
+      ],
+      "expectedBindings": {
+        "source-a": "thumb-a"
+      },
+      "expectedRetained": [
+        "source-a",
+        "thumb-a"
+      ]
+    }
+  ]
+}

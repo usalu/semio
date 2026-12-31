@@ -11,6 +11,7 @@ import type { Season } from "../../../../../../../../../🎓️teaching/🏛️a
 import { blossom, buds, catkins, census, ends, fruit, grow, leaves, litter, look, nodes, outline, part, readPlant, SCALES, snow, stage, take, tint, tips, twigSolids, writeSeason, type Habit, type Scale, type Site, type Twig } from "../kit/🟦️.ts";
 import { carriers, drifts, withStyles } from "../f01/lib.ts";
 import { kept, swatchesFor, tubed } from "./lib.ts";
+import { styleIds } from "../r2/lib.ts";
 import { gnarled, shapeIds } from "../q2/lib.ts";
 
 const authored = tubed(readPlant("english-oak"));
@@ -39,7 +40,7 @@ const habits: Record<Scale, Habit> = {
   500: { ...habit, spacingM: 1.6, stepM: 0.5, killM: 1.2, tipRadiusM: 0.05, maxLengthM: 4.2, reachM: 2.6, inertia: 0.8, turnDeg: 16, coneDeg: 65, forkDeg: 55, hostRadiusM: 0.3, lofts: 50, minLengthM: 1.3 },
 };
 const sprung = Object.fromEntries(SCALES.map((s) => [s, kept(`oak-gnarled-twigs-${s}`, [habits[s], gnarl.solids[s]], () => grow(plant, s, habits[s]))])) as unknown as Record<Scale, Twig[]>;
-const grown = Object.fromEntries(SCALES.map((s) => [s, [...sprung[s], ...carriers(plant, s, [...plant.levels[s].wood, ...sprung[s]], { seed: "oak-carrier", deeper: 0.22, tipRadiusM: habits[s].tipRadiusM!, pick: (m) => /-t\d+$/u.test(m.id) })]])) as unknown as Record<Scale, Twig[]>;
+const grown = Object.fromEntries(SCALES.map((s) => [s, [...sprung[s], ...carriers(plant, s, [...plant.levels[s].wood, ...sprung[s]], { seed: "oak-carrier", deeper: 0.12, tipRadiusM: habits[s].tipRadiusM!, pick: (m) => /-t\d+$/u.test(m.id) })]])) as unknown as Record<Scale, Twig[]>;
 const crowd = { 50: ends(plant, 50, grown[50], { seed: "oak", phyllotaxis: "alternate", nodes: 2, everyM: 0.06, angleDeg: 55, lengthM: 0.26, radiusM: 0.005, lift: 0.2, keep: 0.2, minLengthM: 0.5 }), 100: [], 200: [], 500: [] } as Record<Scale, Twig[]>;
 const twigs = Object.fromEntries(SCALES.map((s) => [s, [...grown[s], ...crowd[s]]])) as unknown as Record<Scale, Twig[]>;
 
@@ -162,7 +163,7 @@ const season: Season = {
     { id: "leaves-c", title: { en: "Leaf clusters that stay green longest (north low, west and south-east mid, east leader)", de: "Laubbüschel, die am längsten grün bleiben (Nord unten, West und Südost Mitte, Ost-Leitast)" }, materials: ["oak-leaf-sun"], ids: group(["n-low", "w-mid", "se-mid", "leader-e"], false), strokes: ["n-low", "w-mid", "se-mid", "leader-e"].flatMap((n) => [`fol-${n}`, `crown-${n}`]), pivot: "centre" },
     { id: "tufts-c", title: { en: "Small outer leaf tufts along the branches of the clusters that stay green longest", de: "Kleine äußere Laubtuffs entlang der Zweige der Büschel, die am längsten grün bleiben" }, materials: ["oak-leaf-sun"], ids: group(["n-low", "w-mid", "se-mid", "leader-e"], true), pivot: "centre" },
     { id: "leaves-shade", title: { en: "Shade leaf clusters of the interior", de: "Schattenlaub-Büschel im Kroneninnern" }, materials: ["oak-leaf-shade"], regions: ["leaf-shade"], pivot: "centre" },
-    { id: "straight-wood", title: { en: "Straight stem and limbs of the asset, replaced by the gnarled ones", de: "Gerader Stamm und gerade Äste des Assets, durch die knorrigen ersetzt" }, materials: ["oak-bark"], ids: gnarl.hidden, strokes: shapeIds(authored, (shape) => shape.material === "oak-bark" && !shape.id.startsWith("root")), pivot: "base" },
+    { id: "straight-wood", title: { en: "Straight stem and limbs of the asset, replaced by the gnarled ones", de: "Gerader Stamm und gerade Äste des Assets, durch die knorrigen ersetzt" }, materials: ["oak-bark", "oak-wood"], ids: [...new Set([...gnarl.hidden, ...styleIds(plant, (solid) => (solid.material === "oak-bark" || solid.material === "oak-wood") && !/^(foot|root|basal|base|stem|bole|trunk|shaft|leader|collar)/u.test(solid.id))])], strokes: shapeIds(authored, (shape) => shape.material === "oak-bark" && !shape.id.startsWith("root")), pivot: "base" },
   ], ["leaves-a", "leaves-b", "leaves-c", "tufts-a", "tufts-b", "tufts-c"]),
   parts,
   stages: [

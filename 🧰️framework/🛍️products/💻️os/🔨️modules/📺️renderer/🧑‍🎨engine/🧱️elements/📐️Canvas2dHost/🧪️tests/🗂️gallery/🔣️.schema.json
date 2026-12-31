@@ -1,0 +1,98 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "label",
+    "cards",
+    "previews",
+    "ordinary"
+  ],
+  "properties": {
+    "label": {
+      "type": "string",
+      "minLength": 1
+    },
+    "cards": {
+      "type": "array",
+      "minItems": 2,
+      "items": {
+        "type": "object",
+        "required": [
+          "kind",
+          "id",
+          "label",
+          "activate"
+        ],
+        "properties": {
+          "kind": {
+            "const": "image"
+          },
+          "id": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "selected": {
+            "type": "boolean"
+          },
+          "badge": {
+            "type": "string"
+          },
+          "quickAction": {
+            "type": "object",
+            "required": ["label", "action", "args"],
+            "properties": {
+              "label": { "type": "string", "minLength": 1 },
+              "action": { "type": "string", "minLength": 1 },
+              "args": { "type": "object" }
+            }
+          },
+          "activate": {
+            "type": "object",
+            "required": [
+              "action",
+              "args"
+            ],
+            "properties": {
+              "action": {
+                "type": "string"
+              },
+              "args": {
+                "type": "object"
+              }
+            }
+          }
+        }
+      }
+    },
+    "previews": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "kind",
+          "photoId",
+          "dataUrl"
+        ],
+        "properties": {
+          "kind": {
+            "const": "gallery-preview"
+          },
+          "photoId": {
+            "type": "string"
+          },
+          "dataUrl": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ordinary": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      }
+    }
+  }
+}

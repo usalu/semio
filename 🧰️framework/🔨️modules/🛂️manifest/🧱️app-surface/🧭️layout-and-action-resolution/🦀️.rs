@@ -185,7 +185,7 @@ pub fn resolve_mode_tools<'a>(app: &'a AppDefinition, mode_id: &str) -> Vec<&'a 
     }
     resolved
 }
-/// 🧭️ The ONE rule that turns a surface dispatch id into the command it addresses: an id that is a window or app action stays an action (`None`); otherwise the first declaration wins in the order active mode, app; plugin-scope commands never resolve because the guest has no plugin command registry. Language-agnostic twin of `resolveProgramCommandAddressV1`, both pinned by `🧪️tests/🧫️fixtures/🧭️command-resolution/🔣️.json`.
+/// 🧭️ Resolves a bare surface ID using active mode and app command declarations in order. A declared window or app action stays an action. Plugin commands use an explicit plugin address.
 pub fn resolve_declared_command_address(plugin_id: &str, app: &AppDefinition, active_mode_id: Option<&str>, id: &str) -> Option<semio_framework_manifest_address::CommandAddress> {
     use semio_framework_manifest_address::{CommandAddress, CommandOwnerAddress};
     if app.actions.iter().chain(app.window_kinds.iter().flat_map(|window| window.actions.iter())).any(|action| action.id == id) {

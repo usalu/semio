@@ -134,18 +134,17 @@ pub fn class_counts(quality: &[(f32, u16)], by_views: bool) -> [usize; 4] {
 //#endregion 🔖️Colours
 
 //#region 🔖️Builders
-/// 🎯️ The `point-quality` asset text of the first `published_points` points (the published sparse cloud is a prefix of the
-/// engine's points); `quality` yields `(reprojection_error_px, view_count)` in the engine's point order.
+#[path = "🧵️.rs"]
+mod point_quality_encoding;
+pub use point_quality_encoding::PointQualityEncoding;
+
+/// 🎯️ The `point-quality` asset text of the first `published_points` points.
 pub fn point_quality_text(quality: impl IntoIterator<Item = (f32, u16)>, published_points: usize) -> Option<String> {
-    let mut errors = Vec::new();
-    let mut views = Vec::new();
-    let mut count = 0u32;
-    for (error, seen) in quality.into_iter().take(published_points.min(POINTS_MAX)) {
-        errors.extend_from_slice(&error.to_le_bytes());
-        views.extend_from_slice(&seen.to_le_bytes());
-        count += 1;
-    }
-    (count > 0).then(|| semio_framework_pack_json::to_json_string(&PointQualityAsset { count, reprojection_error_px: base64_codec::base64_standard_encode(errors), view_count: base64_codec::base64_standard_encode(views) }))
+    let rows: Vec<_> = quality.into_iter().take(published_points.min(POINTS_MAX)).collect();
+    let mut encoder = PointQualityEncoding::new(rows.len())?;
+    let mut output = Vec::new();
+    while !encoder.is_complete() { output.extend(encoder.advance(4096, |index| rows[index])); }
+    String::from_utf8(output).ok()
 }
 
 /// 📐️ The size of a picture of a `width` by `height` map.
@@ -485,7 +484,7 @@ pub fn inspection_surface(id: &str, name: &str, at: impl Fn(u32) -> Option<Canva
     let scene = |view: CanvasView| semio_plugin::Canvas2dScene { framing: Some(semio_plugin::Canvas2dFraming { revision: view.revision, bounds: view.bounds, padding: 8.0 }), camera_x: 0.0, camera_y: 0.0, zoom: 1.0, layers_json: view.layers_json, snapshot: None, tool_run_trace: None, raster_sources_json: None, selection_outline_json: None, overlay_layers_json: None, lanes: Vec::new() };
     for edge in MATCH_PICTURE_EDGES {
         let Some(view) = at(edge) else { return Ok(None) };
-        if let Some(surface) = semio_plugin::scene_surface_within_credits(id, semio_ui_contract::SurfaceKind::Canvas2d, &scene(view), name, None)? {
+        if let Some(surface) = semio_plugin::plugin_app_close_prelude::scene_surface_within_credits(id, semio_ui_contract::SurfaceKind::Canvas2d, &scene(view), name, None)? {
             return Ok(Some(surface));
         }
     }

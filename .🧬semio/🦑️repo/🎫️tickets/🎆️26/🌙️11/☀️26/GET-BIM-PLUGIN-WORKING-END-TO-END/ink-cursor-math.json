@@ -1,0 +1,6 @@
+{
+  "columns": [0.1, 0.2, 0.3],
+  "origin": 10000000000000000,
+  "cloud": [[1, 2], [3, 4], [5, 6]],
+  "groups": ["frame", "schedules", "captions", "north", "title", "revisions"]
+}

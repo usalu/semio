@@ -281,9 +281,9 @@ once (the publish compares size, modification time and hash with the recorded st
 The tiers work in slices of a few milliseconds, never run concurrently with themselves, and never make follow and apply wait
 for them. Every background tier starts its next pass after the larger of its interval and the time that keeps its duty cycle: `wait = max(interval, cost × (100 / duty − 1))` with the CPU time of its own last pass as `cost` (hot 8 %, directory sweep 10 %, file sweep 5 %, tree walk 5 %, `git status` view 5 % of its wall time), so no tier can exceed its share however slow the host is. The last cost and duty cycle of each tier are attested (`latency.tiers`) and printed by `status`. The table of directory modification times lives in memory and is rebuilt by the first walk after start.
 
-**Hints.** A hint is a file in `.cache/f/hints/` (a sealed, local directory, created with mode 1777 so that every local account
+**Hints.** A hint is a `*.hint` file in `.cache/f/hints/` (a sealed, local directory, created with mode 1777 so that every local account
 can drop one): paths separated by NUL or newline, each absolute or relative to the worktree. A writer creates it under a name
-that starts with a dot and renames it inside the directory, which is atomic; the daemon consumes the finished files, never
+that starts with a dot and renames it to `<unique-name>.hint` inside the directory, which is atomic; the daemon consumes the finished files, never
 reads one above 1 MiB, removes unfinished ones after a minute, and takes at most 5000 paths per poll. A path outside the
 worktree, below `.cache/f`, or empty is dropped; an absolute path is also matched through the real path of the worktree
 (symbolic links, case on macOS). A hinted directory is listed recursively. Hints that arrive while sync is off or the store is
@@ -296,9 +296,8 @@ without that directory. There is no launcher and no JSON parser in the hook, bec
 daemon parses `*.hook` files (up to 32 MiB, a `Write` carries its content): `tool_input.file_path` and `tool_input.notebook_path`,
 everything else ignored, malformed payloads dropped. The hook always exits 0, so it can never block or fail an agent. On
 Windows Git Bash runs the same line; without Git Bash set `shell: powershell` with `hookPowerShellCommandV1` in a per-machine
-`.claude/settings.local.json`. `repo ./📜️script.ts touch --hook` stays available for clients that cannot run the one-liner. An agent edit is therefore
-published within about a second on every machine whose daemon runs. No other client configuration of the repository has a post-edit hook (`.codex/config.toml` configures MCP servers only), so none is wired; a script or editor that wants
-the same speed calls `repo ./📜️script.ts touch <path>` (or drops a hint file) after saving.
+`.claude/settings.local.json`. Other clients can drop a `*.hint` file after saving instead of relying on discovery by a later sweep.
+Consumption of the hint only schedules the paths for publication. The journal and receiving worktree show whether the files were actually published and applied.
 
 **Passive latency.** The daemon samples `publishMs` for every event that a hint, the hot set, the directory sweep or the watcher
 found (now minus the modification time of the file; events found by the start-up walk, the tree walk or the file sweep are not

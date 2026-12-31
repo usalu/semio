@@ -206,3 +206,24 @@ test("a narrow range only constructs intersecting links in a full node", async (
   assert.equal(accesses.length, links);
   assert.deepEqual(accesses, [leafIndex]);
 });
+
+for (const { name, byteSize, stop, stores, progress } of fixture.writeCancellation) test("write cancellation: " + name, async () => {
+  const cancel = new AbortController();
+  const { bytes, blobs } = tree(byteSize, 3);
+  const reported: number[] = [];
+  let writes = 0;
+  await assert.rejects(writeByteFile(
+    byteSize,
+    async (from, to) => {
+      if (stop === "read") cancel.abort();
+      return bytes.subarray(from, to);
+    },
+    async entries => {
+      for (const { hash, bytes } of entries) assert.equal(hex(bytes), hex(blobs.get(hash)!));
+      if (++writes === stop) cancel.abort();
+    },
+    { signal: cancel.signal, progress: done => { reported.push(done); if (stop === "progress") cancel.abort(); } },
+  ), { name: "AbortError" });
+  assert.equal(writes, stores);
+  assert.deepEqual(reported, progress);
+});

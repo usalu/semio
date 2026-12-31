@@ -1,0 +1,17 @@
+{
+  "mutation": "changeCopyStates",
+  "changes": [
+    {
+      "key": {
+        "partId": "a",
+        "copy": 1
+      },
+      "expected": {
+        "kind": "waiting"
+      },
+      "replacement": {
+        "kind": "reserved"
+      }
+    }
+  ]
+}

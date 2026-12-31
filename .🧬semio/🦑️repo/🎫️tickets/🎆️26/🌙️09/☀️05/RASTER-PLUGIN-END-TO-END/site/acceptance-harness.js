@@ -53,6 +53,7 @@
     if (parent.getAttribute("aria-expanded") !== "true") parent.click();
     const entry = await until(() => named("[role=menu] [role^=menuitem]", item), 5000);
     if (!entry) return "no menu item " + item;
+    H.lastMenuAction = { group: top, requested: item, label: entry.textContent?.trim().slice(0, 180), id: entry.id, disabled: entry.matches(':disabled,[aria-disabled="true"]') };
     entry.click();
     return "ok";
   };

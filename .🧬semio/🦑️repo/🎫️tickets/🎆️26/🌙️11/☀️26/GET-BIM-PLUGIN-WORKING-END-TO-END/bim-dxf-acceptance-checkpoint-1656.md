@@ -1,0 +1,22 @@
+# BIM native source, browser gates and DXF verification, 30 December 16:56 UTC
+
+The exact Cargo-neutral parent remains `sheet-draft-1625.json` with SHA-256 `dc1761f0bd0d5089b86dd94728fcf68555a7ece1ac9e96af2842c49451144190`. The [updated Cargo layer](bim-dxf-cargo-layer-review-1654.json) contains 19 reviewed paths and hashes to `089451b60d58434c5d0b9aef02a4b96feef1de27607962312c951d3fc571cd36`. Composition in `20261230T165411455Z-14983-i0c05h` verified parent custody, preimage links, all object digests, the review schema and Rust, TOML and JSON parsing. The dependency layer has yet to go through actual native Cargo.
+
+## DXF follow-up
+
+- Exact staged sheet ink and frozen layout helpers preserved the previous mark order and geometry in typed isolated Rust tests. Coverage included localized wrapped cells, grouped and total rows, north arrows, revision rows, empty clouds and closing segments. The schedule cursor now advances with a column offset and scans row metadata incrementally instead of rescanning earlier columns for every mark. It wraps only visible lines. The focused run `20261230T165322981Z-12782-ti8qof` matched the old schedule generator on 513 columns and stopped at two visible lines in a million-character heading. This does not constitute a native workspace test.
+- The [decoder](bim-dxf-decode-mount-1655.md) now separates DXF underlay inflation from stepped record, point and UTF-8 scalar decoding. Exact isolated parsing matched the old reader on all raw prefixes of the codec corpus, malformed text mutations and a 16,000-point path. The exact mounted method matched prior reader output with model, inflation and retirement stubs. Real allocation retirement, native workspace compatibility, initial inflation and atomic allocation or release remain outside that proof.
+
+## Browser and publication proof
+
+- The required file gate now exercises the German wall axis `0; 0 → 7,5; 0` through the real field and verifies native wall endpoints and unrelated walls before and after reload. Synthetic coverage verifies it cannot be omitted from required German evidence. The real browser scenario has yet to run on the next release.
+- The [speed gate](bim-drag-speed-coverage.md) now expects eight independent commit-drag observations in each of Plan and World and keeps eight preview samples. Synthetic mouse progression, failure cleanup and the SQLite oracle passed. The installation rehearsal uses this same canonical action profile.
+- The historical upgrade gate now matches native wall identities and geometry after the switch and a subsequent reload. Exact saved-byte recovery has its own outcome, and the producer now records both language results before sealing proof. Equal-count but wrong-wall and changed-axis adversarial vectors passed. Both actual historical cohorts still need to run against the built successor, and their native export availability remains unverified.
+- The final standalone synthetic installation rehearsal passed in `20261230T165457468Z-16851-os1ctf`, including tamper refusal without mutation, explicit interrupted-publication recovery and installation of all ten synthetic entries. It did not touch the user's Pages checkout.
+- The aggregate check `20261230T165606485Z-19417-qeg6j0` had 182 passes and five errors. Its common first failure was a live shared renderer import of `../🌐️sphere/cavities.ts` from the analytic section module. That target was absent at 16:56:50. Investigation is in progress. This is separate from the exact frozen candidate's untouched source identity. The synthetic multi-slice candidate-layer fixture passed when run independently and now isolates Git discovery from the parent checkout after a prior broad run's Git wait.
+
+## Actual build and Pages
+
+The exact resolver `20261230T160755434Z-88724-v4z5k0`, its prioritized Cargo child `20261230T161154543Z-98720-6uzewg`, and the readback watcher `20261230T161000923Z-93799-s0avhu` were each confirmed live at 16:56. Cargo still awaits its first 512 MB grant for the 254-workspace batch. There is no `anw` stage. The [native launch audit](native-launch-preflight.md) established that the private exact clone takes the fresh graph route; the missing live current-graph image is a separate query failure. No ready, source-attested fleet worker with network admission was found.
+
+The local Pages descriptor remains SHA-256 `4064e1a5e144c07498fbaa7794eed5c209fbae519c459a2f0e556d3738a1d17a`. Native locks, exact candidate compilation, real browser/visual/speed/upgrade evidence and guarded local installation remain open.

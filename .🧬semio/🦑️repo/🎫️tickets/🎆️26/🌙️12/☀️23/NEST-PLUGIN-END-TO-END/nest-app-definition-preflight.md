@@ -1,0 +1,7 @@
+# Nest app-definition preflight
+
+The production app builder rejects undeclared mode tools and declared tools absent from every mode. The 2D editor registers eight definitions: nest, fill-curve, fill-sheet, transform, pin, add-part, add-stock and measure. Its edit-mode roster references exactly those eight corresponding constants. Both viewers register no custom tools, and their view-mode tool rosters are empty. Their two window definitions per viewer have nonempty, distinct IDs/body keys, no custom actions or utilities, and their layouts reference those IDs. No second tool-membership blocker was identified in these three surfaces.
+
+The 2D editor's 60 authored action/command IDs are unique, and every literal keyboard binding names one of them. Its four declared window IDs are distinct and match its layout. The live 3D editor mode now includes `FILL_TOOL_ID`, matching its registered fill-volume definition; the owning worker made that correction separately. The framework surface builders stamp their dialect and role, while registration stamps the editor/viewer document schema when absent.
+
+These are static source checks of selected invariants, not execution of `try_build_definition`, plugin assembly, scope validation or the descriptor host. No other exact runtime blocker was proved; later builder, descriptor, identity or schema checks may still refuse. No product file or build was touched in this audit.

@@ -1,0 +1,381 @@
+{
+  "$schema": "../../../../🧬️schema/🌱️habitat/🔣️.json",
+  "version": "semio.staffage-habitat/v1",
+  "habitat": {
+    "asset": "snake-plant",
+    "species": "Dracaena trifasciata (Prain) Mabb.",
+    "family": "Asparagaceae",
+    "habit": "succulent",
+    "origin": {
+      "en": "Native to dry, rocky places of western and central tropical Africa; one of the most tolerant houseplants.",
+      "de": "Heimisch an trockenen, felsigen Standorten im tropischen West- und Zentralafrika; eine der robustesten Zimmerpflanzen."
+    },
+    "climate": {
+      "hardinessC": -1.1,
+      "chillDays": 0,
+      "coldestMonthC": 30,
+      "warmthK": 4000,
+      "warmestMonthC": [
+        20,
+        35
+      ],
+      "precipitationMm": [
+        300,
+        3090
+      ],
+      "limitC": 10
+    },
+    "site": {
+      "light": "sun-to-half-shade",
+      "moisture": "dry",
+      "soil": {
+        "en": "Very free-draining gritty or cactus compost",
+        "de": "Sehr durchlässige, mineralische Erde oder Kakteenerde"
+      },
+      "ph": [
+        6.0,
+        8.0
+      ],
+      "elevationM": [
+        0,
+        1500
+      ],
+      "spacingM": 0.4,
+      "notes": {
+        "en": "Indoors: from bright to fairly dim, above 10 °C; water sparingly, in winter only every one to two months.",
+        "de": "Im Haus: hell bis eher dunkel, über 10 °C; sparsam gießen, im Winter nur alle ein bis zwei Monate."
+      }
+    },
+    "regions": [
+      {
+        "id": "native-africa",
+        "title": {
+          "en": "Western and central Africa",
+          "de": "West- und Zentralafrika"
+        },
+        "kind": "native",
+        "ring": [
+          [
+            3.0,
+            6.5
+          ],
+          [
+            8.0,
+            4.3
+          ],
+          [
+            10.0,
+            2.0
+          ],
+          [
+            12.0,
+            -6.0
+          ],
+          [
+            18.0,
+            -6.0
+          ],
+          [
+            24.0,
+            0.0
+          ],
+          [
+            22.0,
+            6.0
+          ],
+          [
+            15.0,
+            10.0
+          ],
+          [
+            8.0,
+            11.0
+          ],
+          [
+            3.0,
+            10.0
+          ]
+        ]
+      },
+      {
+        "id": "naturalised-caribbean",
+        "title": {
+          "en": "Hispaniola",
+          "de": "Hispaniola"
+        },
+        "kind": "naturalised",
+        "ring": [
+          [
+            -74.5,
+            18.0
+          ],
+          [
+            -71.0,
+            17.6
+          ],
+          [
+            -68.3,
+            18.5
+          ],
+          [
+            -70.0,
+            19.9
+          ],
+          [
+            -73.0,
+            20.0
+          ]
+        ]
+      },
+      {
+        "id": "naturalised-south-asia",
+        "title": {
+          "en": "India and the eastern Himalaya",
+          "de": "Indien und Ost-Himalaja"
+        },
+        "kind": "naturalised",
+        "ring": [
+          [
+            73.0,
+            16.0
+          ],
+          [
+            77.0,
+            8.0
+          ],
+          [
+            80.0,
+            13.0
+          ],
+          [
+            89.0,
+            22.0
+          ],
+          [
+            97.0,
+            28.0
+          ],
+          [
+            88.0,
+            28.0
+          ],
+          [
+            78.0,
+            25.0
+          ]
+        ]
+      }
+    ],
+    "indoor": true,
+    "planting": [
+      {
+        "id": "container",
+        "title": {
+          "en": "Repotting",
+          "de": "Umtopfen"
+        },
+        "meanC": [
+          16,
+          30
+        ],
+        "depthM": 0.15,
+        "stages": [
+          "growth-resumes",
+          "pup-growth",
+          "active-growth"
+        ]
+      },
+      {
+        "id": "division",
+        "title": {
+          "en": "Rhizome division",
+          "de": "Rhizomteilung"
+        },
+        "meanC": [
+          18,
+          30
+        ],
+        "depthM": 0.08,
+        "stages": [
+          "growth-resumes",
+          "active-growth"
+        ]
+      }
+    ],
+    "calendar": [
+      {
+        "id": "winter-rest",
+        "title": {
+          "en": "Winter rest",
+          "de": "Winterruhe"
+        },
+        "description": {
+          "en": "Ten stiff upright sword leaves 43 to 66 cm, dark green with pale cross bands and hard tips, slightly leaner from scarce water; no young shoots.",
+          "de": "Zehn steife, aufrechte Schwertblätter von 43 bis 66 cm, dunkelgrün mit hellen Querbändern und harten Spitzen, durch wenig Wasser etwas schmaler; keine Jungtriebe."
+        },
+        "all": [
+          {
+            "kind": "day-length",
+            "when": "below",
+            "hours": 11.1
+          }
+        ]
+      },
+      {
+        "id": "growth-resumes",
+        "title": {
+          "en": "Growth resumes",
+          "de": "Wachstumsbeginn"
+        },
+        "description": {
+          "en": "Leaves plump again; a pointed pale-green bud 2 to 5 cm breaks the compost beside a rosette.",
+          "de": "Blätter wieder prall; eine spitze hellgrüne Knospe von 2 bis 5 cm durchbricht neben einer Rosette die Erde."
+        },
+        "all": [
+          {
+            "kind": "day-length",
+            "when": "above",
+            "hours": 11.5
+          }
+        ]
+      },
+      {
+        "id": "pup-growth",
+        "title": {
+          "en": "Young shoots",
+          "de": "Jungtriebe"
+        },
+        "description": {
+          "en": "Rolled, spear-like young leaves 8 to 20 cm, light green with crisp banding, stand among the old blades.",
+          "de": "Gerollte, spießförmige Jungblätter von 8 bis 20 cm, hellgrün mit scharfer Bänderung, stehen zwischen den alten Blättern."
+        },
+        "all": [
+          {
+            "kind": "after",
+            "since": "growth-resumes",
+            "days": 30
+          }
+        ]
+      },
+      {
+        "id": "active-growth",
+        "title": {
+          "en": "Active growth",
+          "de": "Hauptwachstum"
+        },
+        "description": {
+          "en": "All blades firm and fully coloured, the young ones half their final length with a fresh, brighter centre.",
+          "de": "Alle Blätter fest und voll gefärbt, die jungen halb ausgewachsen mit frischer, hellerer Mitte."
+        },
+        "all": [
+          {
+            "kind": "after",
+            "since": "pup-growth",
+            "days": 25
+          }
+        ]
+      },
+      {
+        "id": "autumn-slowdown",
+        "title": {
+          "en": "Autumn slowdown",
+          "de": "Herbstliche Wachstumspause"
+        },
+        "description": {
+          "en": "Extension stops; young leaves darken to match the old ones, compost left dry.",
+          "de": "Das Wachstum ruht allmählich; junge Blätter dunkeln auf den Ton der alten nach, die Erde bleibt trocken."
+        },
+        "all": [
+          {
+            "kind": "day-length",
+            "when": "below",
+            "hours": 11.4
+          }
+        ]
+      }
+    ],
+    "authored": "active-growth",
+    "steady": "active-growth",
+    "observations": [
+      {
+        "station": "frankfurt-am-main",
+        "stage": "growth-resumes",
+        "from": 60,
+        "to": 120,
+        "reference": "ncsu-winter-houseplants"
+      },
+      {
+        "station": "frankfurt-am-main",
+        "stage": "winter-rest",
+        "from": 274,
+        "to": 334,
+        "reference": "uvm-houseplants"
+      },
+      {
+        "station": "zurich",
+        "stage": "growth-resumes",
+        "from": 60,
+        "to": 120,
+        "reference": "ncsu-winter-houseplants"
+      }
+    ],
+    "source": "literature",
+    "estimates": [
+      "climate.chillDays",
+      "climate.warmthK",
+      "climate.warmestMonthC",
+      "climate.precipitationMm",
+      "site.moisture",
+      "site.soil",
+      "site.elevationM",
+      "site.spacingM",
+      "site.notes",
+      "regions.naturalised-caribbean",
+      "regions.naturalised-south-asia",
+      "planting",
+      "calendar"
+    ],
+    "references": [
+      {
+        "id": "ncsu-dracaena-trifasciata",
+        "citation": "North Carolina Extension Gardener Plant Toolbox: Dracaena trifasciata. Hardiness: USDA zones 10a to 12b.",
+        "url": "https://plants.ces.ncsu.edu/plants/dracaena-trifasciata/"
+      },
+      {
+        "id": "uvm-houseplants",
+        "citation": "University of Vermont Extension: Hibernating houseplants (no fertiliser from October until March, begin again with new growth). General advice for house plants; the species is not named.",
+        "url": "https://www.uvm.edu/extension/news/hibernating-houseplants"
+      },
+      {
+        "id": "ncsu-winter-houseplants",
+        "citation": "N.C. Cooperative Extension, Richmond County: Winter considerations for houseplants.",
+        "url": "https://richmond.ces.ncsu.edu/2023/12/winter-considerations-for-house-plants/"
+      },
+      {
+        "id": "ifas-ep429",
+        "citation": "UF/IFAS EDIS EP429: Cold protection of foliage plants in shadehouses and greenhouses",
+        "url": "https://journals.flvc.org/edis/article/download/118769/116695/174322"
+      },
+      {
+        "id": "ferns-sansevieria-trifasciata",
+        "citation": "Useful Tropical Plants (Ken Fern), citing FAO EcoCrop and others: Sansevieria trifasciata",
+        "url": "https://tropical.theferns.info/viewtropical.php?id=Sansevieria+trifasciata"
+      },
+      {
+        "id": "gisd-snake",
+        "citation": "IUCN Global Invasive Species Database, Sansevieria trifasciata",
+        "url": "https://iucngisd.org/gisd/species.php?sc=1797"
+      },
+      {
+        "id": "ncsu-snake",
+        "citation": "NC State Extension, Dracaena trifasciata",
+        "url": "https://plants.ces.ncsu.edu/plants/dracaena-trifasciata/"
+      },
+      {
+        "id": "qld-snake",
+        "citation": "Queensland Government, Mother-in-law's tongue",
+        "url": "https://www.business.qld.gov.au/industries/farms-fishing-forestry/agriculture/biosecurity/plants/invasive/other/mother-in-laws-tongue"
+      }
+    ]
+  }
+}

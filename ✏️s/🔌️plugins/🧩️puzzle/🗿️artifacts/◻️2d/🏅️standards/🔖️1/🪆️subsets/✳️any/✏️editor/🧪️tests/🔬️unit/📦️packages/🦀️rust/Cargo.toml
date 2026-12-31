@@ -124,3 +124,8 @@ web-sys = { version = "0.3.98", features = ["HtmlCanvasElement"] }
 
 [features]
 testkit = ["semio-s-artifact-puzzle-2d-board-host/testkit", "semio-s-artifact-puzzle-2d-engine/testkit", "semio-s-artifact-puzzle-2d-graph-manifest/testkit", "semio-s-artifact-puzzle-2d-inferences/testkit", "semio-s-artifact-puzzle-2d-interaction/testkit", "semio-s-artifact-puzzle-2d-mut-any-10/testkit", "semio-s-artifact-puzzle-2d-mut-any-4/testkit", "semio-s-artifact-puzzle-2d-mutations/testkit", "semio-s-artifact-puzzle-2d-records/testkit", "semio-s-artifact-puzzle-2d-retained/testkit", "semio-s-artifact-puzzle-2d-retained-panels/testkit", "semio-s-artifact-puzzle-2d-snapshot/testkit", "semio-s-artifact-puzzle-2d-tests/testkit", "semio-s-artifact-puzzle-2d-text-inverse/testkit", "semio-s-artifact-puzzle-2d-v1/testkit"]
+
+[[test]]
+name = "gesture-scope"
+path = "../../🎯️gesture-scope.rs"
+required-features = ["testkit"]

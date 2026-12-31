@@ -1,0 +1,10 @@
+{
+  "moves": {"right":12,"down":6,"stepCss":8},
+  "tolerance": 0.0001,
+  "modes": [
+    {"name":"free","release":"Enter","bounds":[40,60,136,108]},
+    {"name":"square","release":"Shift+Enter","bounds":[40,60,136,156]},
+    {"name":"centered","release":"Alt+Enter","bounds":[-56,12,136,108]},
+    {"name":"centered-square","release":"Alt+Shift+Enter","bounds":[-56,-36,136,156]}
+  ]
+}

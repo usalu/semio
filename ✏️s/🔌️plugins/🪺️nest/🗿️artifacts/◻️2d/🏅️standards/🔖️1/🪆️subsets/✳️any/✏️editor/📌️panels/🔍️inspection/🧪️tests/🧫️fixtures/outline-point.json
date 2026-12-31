@@ -1,0 +1,44 @@
+{
+  "stockId": "sheet:curved",
+  "points": [
+    [
+      0,
+      0
+    ],
+    [
+      20,
+      0
+    ],
+    [
+      20,
+      15
+    ],
+    [
+      0,
+      15
+    ],
+    [
+      0,
+      0
+    ]
+  ],
+  "focus": "2",
+  "selection": "stock-contour:sheet:curved:1",
+  "axis": "contourAnchorX",
+  "value": "22.125",
+  "expected": [
+    22.125,
+    0
+  ],
+  "invalidFocus": [
+    "0",
+    "5",
+    "-1",
+    "1.5"
+  ],
+  "invalidValue": [
+    "NaN",
+    "inf",
+    ""
+  ]
+}

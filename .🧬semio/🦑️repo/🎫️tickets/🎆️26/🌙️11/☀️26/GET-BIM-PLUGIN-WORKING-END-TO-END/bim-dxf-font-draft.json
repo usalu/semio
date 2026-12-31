@@ -1,0 +1,30 @@
+[
+  {
+    "stage": "guest",
+    "path": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🖇️underlay-kit/🔤️stroke-font/🦀️.rs",
+    "before": "d0206210b3650fae67815dc44934bb129161b43d99c89ef9ae74eec1bf5c9798",
+    "after": "220690d6adeeb7724f49b63e6bf6f1a294c4bddfc926a0b8936938977affbc59",
+    "source": "object"
+  },
+  {
+    "stage": "guest",
+    "path": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🖇️underlay-kit/🧪️tests/🔬️unit/🦀️.rs",
+    "before": "37eddf07c43407469c9cee13af091462bab9017e992fef7d8ed5f03920fe6727",
+    "after": "21b37665b215115ce8e3d97470085bc97e38018ac2a9047d399fda8f74d7f49b",
+    "source": "object"
+  },
+  {
+    "stage": "guest",
+    "path": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🖇️underlay-kit/🧪️tests/🔬️unit/🧫️font-cursor.json",
+    "before": null,
+    "after": "97ab04783942b968093b525582cb6446bef4534a92f4871494df0000a1f58f83",
+    "source": "object"
+  },
+  {
+    "stage": "guest",
+    "path": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🖇️underlay-kit/🧪️tests/🔬️unit/🧫️font-cursor.schema.json",
+    "before": null,
+    "after": "462d3d548ec62646946e08e257722b91882a48d2ad9c82ddcc70aa4fb1ce5d5e",
+    "source": "object"
+  }
+]

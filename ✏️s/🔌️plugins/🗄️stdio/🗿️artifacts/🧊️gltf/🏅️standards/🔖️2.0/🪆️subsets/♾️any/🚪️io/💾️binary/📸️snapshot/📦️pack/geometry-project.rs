@@ -9,7 +9,7 @@ impl FieldProjectionSource for Source<'_> {
     }
     fn projection_view(&self, path: &[usize]) -> Result<V<'_>, ValueError> {
         let Some((&root, tail)) = path.split_first() else {
-            return Ok(V::Record(&[0, 1, 2, 3]));
+            return Ok(V::Record(&[0, 1, 2, 3, 4]));
         };
         match root {
             0 => DslField::projection_view(&self.0.schema, tail),
@@ -24,6 +24,7 @@ impl FieldProjectionSource for Source<'_> {
                 _ => Err(projection_path_error()),
             },
             3 => DslField::projection_view(&self.0.source_form, tail),
+            4 => DslField::projection_view(&self.0.omitted_opaque_glb_chunks, tail),
             _ => Err(projection_path_error()),
         }
     }

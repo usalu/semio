@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { validatePreviewBaselinePinV1, validateReleasePinV1 } from "../../../../../../../✏️s/🔌️plugins/🖍️draw/🧪️tests/🌐️browser/🔒️release-pin.mjs";
+import { validatePreviewBaselinePinV1, validateReleasePinV1, verifyDrawReleaseEntryV1 } from "../../../../../../../✏️s/🔌️plugins/🖍️draw/🧪️tests/🌐️browser/🔒️release-pin.mjs";
 
 function pagesPinValidator(origin, pin) {
  if (!pin.previewUpgradeBaseline) return validateReleasePinV1;
@@ -48,18 +48,7 @@ export async function verifyPagesBootPinV1(response,origin,pin,phase){
  }catch(error){throw new Error(`[${phase}] release manifest ${url}: ${error.message}`,{cause:error});}
 }
 
-/** 📦️ Verifies the exact entry response received by the browser tab. */
-export async function verifyPagesEntryV1(response,origin,manifest){
- const url=new URL(manifest.entry,origin).href;
- const entry=manifest.files?.find(file=>file.path===manifest.entry);
- assert(entry,"entry is not in the release inventory");
- assert.equal(response.url(),url,"wrong entry URL");
- if(!response.ok())throw Error(`entry returned HTTP ${response.status()}`);
- assert.equal(response.request().redirectedFrom(),null,"entry redirect refused");
- const bytes=await response.body();
- assert.equal(bytes.byteLength,entry.bytes,"entry size changed");
- assert.equal(createHash("sha256").update(bytes).digest("hex"),entry.sha256,"entry digest changed");
-}
+export { verifyDrawReleaseEntryV1 as verifyPagesEntryV1 };
 
 /** 🧭️ Pins both the manifest and executable entry observed during browser navigation. */
 export async function navigatePagesReleaseV1(page, origin, pin, phase) {

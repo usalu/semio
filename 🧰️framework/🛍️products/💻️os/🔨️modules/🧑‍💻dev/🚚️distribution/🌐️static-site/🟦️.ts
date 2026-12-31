@@ -334,7 +334,7 @@ async function publishBuiltSite(input: StaticSitePublicationInput, source: strin
       const decoded = compressedCore ? await decompressGzip(bytes, { maxOutputLength: applied.maximumTotalBytes }).catch(() => undefined) : undefined;
       const deflate = compressedCore ? decoded ? await canonicalGzipDeflateRanges(bytes, applied.maximumTotalBytes) : undefined : partUnchanged ? verifiedPart?.deflate : undefined;
       input.signal?.throwIfAborted();
-      const contentFindings = deflate ? staticSiteFindingsOutside(bytes, deflate, input.forbiddenWords, applied) : staticSiteFindings(bytes, input.forbiddenWords, applied);
+      const contentFindings = deflate ? staticSiteFindingsOutside(bytes, deflate, input.forbiddenWords ?? [], applied) : staticSiteFindings(bytes, input.forbiddenWords, applied);
       findings.push(...contentFindings.map(finding => `${path}: ${finding}`), ...staticSiteFindings(encode(path), input.forbiddenWords, applied).map(finding => `${path}: ${finding}`));
       if (compressedCore) {
         if (decoded) findings.push(...staticSiteFindings(decoded, input.forbiddenWords, applied).map(finding => `${path}: ${finding}`));
@@ -389,7 +389,7 @@ async function publishBuiltSite(input: StaticSitePublicationInput, source: strin
       if (!bytes || bytes.length !== file.bytes || createHash("sha256").update(bytes).digest("hex") !== file.sha256) {
         fail(`A previously published file changed: ${file.path}`, `Eine zuvor veröffentlichte Datei wurde geändert: ${file.path}`);
       }
-      if (input.dryRun && input.inspectPreview && retained.has(file.path)) {
+      if (bytes && input.dryRun && input.inspectPreview && retained.has(file.path)) {
         await mkdir(dirname(platformPath(staged, file.path)), { recursive: true });
         await writeFile(platformPath(staged, file.path), bytes, { signal: input.signal });
       }

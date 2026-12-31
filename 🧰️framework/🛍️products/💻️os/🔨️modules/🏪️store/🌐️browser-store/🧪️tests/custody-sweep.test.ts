@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test";
 import { startBrowserCustodyRecoveryV1 } from "../🔒️custody/🔄️sweep/🟦️.ts";
+import { createBrowserStoreV1, memoryRecordStoreV1 } from "../🟦️.ts";
 import fixture from "./custody-sweep.json";
 
 for (const row of fixture) test(row.name, async () => {
@@ -7,14 +8,16 @@ for (const row of fixture) test(row.name, async () => {
   const delays: number[] = [];
   const scheduled = Promise.withResolvers<void>();
   const locks = {
-    request: async (_name: string, _options: LockOptions, run: LockGrantedCallback) => run(null),
+    request: async <T>(_name: string, _options: LockOptions, run: LockGrantedCallback<T>) => await run(null),
   } as Pick<LockManager, "request">;
-  const store = {
+  const actual = await createBrowserStoreV1(memoryRecordStoreV1());
+  const store: Parameters<typeof startBrowserCustodyRecoveryV1>[0] = {
+    ...actual,
     async custodyRecoveryPage(_cursor: readonly string[] | undefined, limit: number) {
       limits.push(limit);
       return { next: null, items: row.blocked ? [{ id: "block5d", generation: 1, state: "pending" }] : [] };
     },
-  } as Parameters<typeof startBrowserCustodyRecoveryV1>[0];
+  };
   const sweep = startBrowserCustodyRecoveryV1(store, {
     async acknowledge() { throw Error("a blocked lock must prevent blob access"); },
   }, locks, {
@@ -28,6 +31,7 @@ for (const row of fixture) test(row.name, async () => {
   await scheduled.promise;
   sweep.stop();
   await sweep.done;
+  actual.close();
   expect(limits).toEqual([row.page]);
   expect(delays).toEqual([row.delay]);
 });

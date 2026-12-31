@@ -1,3 +1,5 @@
+import { photoHistoryWitness } from "./photo-history-witness.ts";
+import { photoTerminalEvidence } from "./photo-terminal-matcher.ts";
 import { runMediaFramesV1 } from "../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🎞️media-import/🟦️.ts";
 import { decodeWirePatchOps } from "../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🪝️wire-codec/🟦️.ts";
 import { applyUiPatchToRetained } from "../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🪟️retained-ui-patch/🟦️.ts";
@@ -19,19 +21,22 @@ import { decodeAppFrame } from "../../../../../../../🧰️framework/🔨️mod
 import { appChannelReplySequence } from "../../../../../../../🧰️framework/🔨️modules/🧾️app-channel/🔢️request-sequence/🟦️.ts";
 import { windowViewContext } from "../../../../../../../🧰️framework/🔨️modules/🛂️manifest/👁️view-state-and-public-invocation/🟦️.ts";
 import { hostEffectInvocationV1 } from "../../../../../../../🧰️framework/🔨️modules/🛂️manifest/🔁️host-effects-choices-and-fault-notices/🟦️.ts";
+import { importPayloadChunks, importChunkArguments, importChunkWithIntegerCarriers } from "../../../../../../../🧰️framework/🔨️modules/🎠️kernel/🗄️file-open-import/🟦️.ts";
+import { packUInt } from "../../../../../../../🧰️framework/🔨️modules/🎁️packs/🟦️.ts";
 
-export async function run(frameData?: string, editorMode?: "editor" | "editor-close" | "editor-close-empty" | "picker" | "read" | "negative" | "examples" | "orbit-run" | "orbit-finalize" | "jpeg" | "avi-fallback" | "avi-stream", closeVariant?: "one-surface" | "import-only", traceClock = false, bridgePath = "./module/probe-bridge.mjs", aviFile?: File, aviWitnessPayload?: string, aviBarrier = false, aviPair?: "normal" | "reverse", aviTerminal = false) {
+export async function run(frameData?: string, editorMode?: "editor" | "editor-close" | "editor-close-empty" | "picker" | "read" | "negative" | "examples" | "orbit-run" | "orbit-finalize" | "jpeg" | "avi-fallback" | "avi-stream" | "three-photos", closeVariant?: "one-surface" | "import-only", traceClock = false, bridgePath = "./module/probe-bridge.mjs", aviFile?: File, aviWitnessPayload?: string, aviBarrier = false, aviPair?: "normal" | "reverse", aviTerminal = false, photoInputs?: readonly { name: string; dataUrl: string }[], photoBarrier = false) {
   const turns: object[] = [];
   const frames: ReturnType<typeof decodeAppFrame>[] = [];
   const pendingTypedAcks: { event: TypedOperationAckEvent; token: TypedOperationToken }[] = [];
   const typedAcks: TypedOperationToken[] = [];
-  const typedPages: { token: TypedOperationToken; lane: number }[] = [];
+  const typedPages: { token: TypedOperationToken; lane: number; bytes?: number }[] = [];
   const finalizeMode = editorMode === "orbit-finalize";
   const orbitMode = editorMode === "orbit-run" || finalizeMode;
   const examplesMode = editorMode === "examples" || orbitMode;
   const aviStreaming = editorMode === "avi-stream";
   const aviMode = editorMode === "avi-fallback" || aviStreaming;
-  const compactMode = examplesMode || aviMode;
+  const photoMode = editorMode === "three-photos";
+  const compactMode = examplesMode || aviMode || photoMode;
   const mediaRequests: { req?: unknown; params?: { frameAction?: string; doneAction?: string; fallbackAction?: string; sampleStride?: number; maxFrames?: number; maxLongEdgePx?: number; fpsHint?: number; args?: Record<string, unknown> } }[] = [];
   let aviPolls = 0;
   let finalizeDrivePolls = 0;
@@ -143,7 +148,8 @@ export async function run(frameData?: string, editorMode?: "editor" | "editor-cl
           }
         }
         const page = typedOperationResult(effect);
-        if (page) { if (aviTerminal || finalizeMode) typedPages.push({ token: page.token, lane: page.lane }); for (const acknowledgement of typedOperationAcknowledgements({ effects: [effect] })) pendingTypedAcks.push({ event: acknowledgement, token: page.token }); }
+        if (page) { if (aviTerminal || finalizeMode || photoMode) typedPages.push({ token: page.token, lane: page.lane, bytes: page.payload.length }); for (const acknowledgement of typedOperationAcknowledgements({ effects: [effect] })) pendingTypedAcks.push({ event: acknowledgement, token: page.token }); }
+        else if (photoMode && !shellFrameBytes(effect, 1)) throw Error("three-photo probe cannot dispatch host effect " + effect.tag);
       }
       if ((!orbitMode || label !== "orbit-run-drive" || (++orbitDrivePolls % 64 === 0)) && (label !== "orbit-finalize-drive" || (++finalizeDrivePolls % 64 === 0)) && (!aviMode || !label.startsWith("avi-") || (++aviPolls % 64 === 0))) turns.push({
         typedAcks: delivered.map((ack) => ack.token),
@@ -554,6 +560,61 @@ export async function run(frameData?: string, editorMode?: "editor" | "editor-cl
       const windowInstances = ["remodeling-main", windowId].map((id) => ({ id, windowKindId: id }));
       const viewState = viewContextWireValue(windowViewContext({ locale: "en", terminology: "native", activeModeId: "model", focusedWindowId: windowId, windowInstances }, windowId));
       await renderSurface("editor-frames", windowId, "remodeling.play.frames", viewState);
+      if (photoMode) {
+        if (!photoInputs || photoInputs.length !== 3 || photoInputs.some(file => !file.name || !file.dataUrl.startsWith("data:image/jpeg;base64,"))) throw Error("three exact JPEG inputs required");
+        const admissions: { name: string; index: number; chunk: number; chunks: number; seq: number; operation: string | null; generation: string | null; replyMutationBytes: number; replyHistoryBytes: number; diagnostics: unknown; terminalAtNext?: boolean }[] = [];
+        const terminal = (row: typeof admissions[number]) => photoTerminalEvidence(instance, row, typedPages, typedAcks).terminal;
+        const settle = async (rows: typeof admissions) => {
+          for (let attempt = 0; rows.some(row => row.operation !== null && !terminal(row)); attempt++) {
+            if (attempt >= 8192) throw Error("photo operation terminal did not settle: " + JSON.stringify(rows, bigint));
+            await poll("photo-terminal");
+          }
+        };
+        for (const [index, file] of photoInputs.entries()) {
+          const chunks = importPayloadChunks(file.dataUrl);
+          for (const part of chunks) {
+            const previous = admissions.at(-1);
+            if (previous) previous.terminalAtNext = terminal(previous);
+            const args = importChunkWithIntegerCarriers(importChunkArguments(file.name, part, { index, total: photoInputs.length }), packUInt);
+            const invocation = hostEffectInvocationV1({ pluginId: "remodel", appId, modeId: "model", windowKindId: windowId, windowInstanceId: windowId }, null, "importFramePayload", args, windowInstances).invocation;
+            const sent = await command("photo-" + index + "-" + part.chunk, seq => ({ Command: { seq, command: Array.from(encodePackValue(invocation)), view_state: Array.from(encodePackValue(viewState)) } }));
+            let reply = frames.find(frame => "Invocation" in frame && appChannelReplySequence(frame) === sent);
+            for (let wait = 0; !reply && wait < 1024; wait++) { await poll("photo-reply"); reply = frames.find(frame => "Invocation" in frame && appChannelReplySequence(frame) === sent); }
+            if (!reply || !("Invocation" in reply)) throw Error("photo invocation has no matching reply " + sent);
+            const frame = reply.Invocation;
+            const unpack = (bytes: readonly number[]) => { if (!bytes.length) return null; try { return decodePackValue(new Uint8Array(bytes)); } catch { return "undecodable"; } };
+            const output = unpack(frame.output), value = output && typeof output === "object" && !Array.isArray(output) ? output as { operationId?: unknown; generation?: unknown } : {};
+            const row = { name: file.name, index, chunk: part.chunk, chunks: chunks.length, seq: sent, operation: value.operationId === undefined ? null : String(value.operationId), generation: value.generation === undefined ? null : String(value.generation), replyMutationBytes: frame.mutations.length, replyHistoryBytes: frame.history_patch.length, diagnostics: unpack(frame.diagnostics) };
+            if (row.operation !== null && admissions.some(previous => previous.operation === row.operation)) throw Error("duplicate photo operation identity: " + row.operation);
+            admissions.push(row);
+            if (photoBarrier) await settle([row]);
+          }
+        }
+        await settle(admissions);
+        while (pendingTypedAcks.length) await poll("photo-final-ack");
+        const readSeq = await command("photo-read-document", seq => ({ ReadDocument: { seq } }));
+        let reply = frames.find(frame => "Document" in frame && frame.Document.in_reply_to === readSeq);
+        for (let wait = 0; !reply && wait < 1024; wait++) { await poll("photo-read-reply"); reply = frames.find(frame => "Document" in frame && frame.Document.in_reply_to === readSeq); }
+        if (!reply || !("Document" in reply)) throw Error("photo committed document readback unavailable");
+        const document = reply.Document, history = document.ops.split("\n");
+        const selected = history.filter(line => /^  (?:create-stream|add-stream-frame|set-frame-prior)\s/.test(line));
+        const names = photoInputs.map(file => ({ name: file.name, appearsInHistory: selected.some(line => line.includes(file.name)) }));
+        const historyWitness = photoHistoryWitness(selected, photoInputs.map(file => file.name));
+        const completions = frames.filter(frame => "OperationCompleted" in frame).map(frame => "OperationCompleted" in frame ? { operation: frame.OperationCompleted.operation, revision: frame.OperationCompleted.revision, historyBytes: frame.OperationCompleted.history_patch.length } : null);
+        let closeTurn = await poll("photo-instance-close", { kind: "instance-close", payload: { kind: "close", lifetime: captured.lifetime, requestSequence: 2 } });
+        for (let attempt = 0; !closeTurn.lifecycleReceipt && attempt < 8192; attempt++) closeTurn = await poll("photo-close-continuation");
+        const accepted = decodeActorInstanceLifecycle(closeTurn.lifecycleReceipt);
+        if (accepted.kind !== "accepted" || accepted.requestSequence !== 2 || !actorInstanceLifetimeEquals(accepted.lifetime, captured.lifetime)) throw Error("photo close acceptance mismatch");
+        closeTurn = await poll("photo-close-ack", { kind: "instance-lifecycle-ack", payload: { kind: "ack", receipt: accepted } });
+        for (let attempt = 0; (!closeTurn.lifecycleReceipt || decodeActorInstanceLifecycle(closeTurn.lifecycleReceipt).kind !== "retired") && attempt < 8192; attempt++) closeTurn = await poll("photo-retirement");
+        const retired = decodeActorInstanceLifecycle(closeTurn.lifecycleReceipt);
+        if (retired.kind !== "retired" || retired.requestSequence !== 2 || retired.closeGeneration !== accepted.closeGeneration || !actorInstanceLifetimeEquals(retired.lifetime, captured.lifetime)) throw Error("photo close retirement mismatch");
+        let close: unknown;
+        try { close = await guest.closeOriginal(); } finally { await Promise.all(returns.splice(0)); }
+        if (!(close as { sourceClosed?: boolean }).sourceClosed) throw Error("photo original source did not close");
+        await owner.returnClosed(admission, true);
+        return JSON.parse(JSON.stringify({ ok: historyWitness.ok && !typedPages.some(page => page.lane === TYPED_OPERATION_LANE_FAULT), mode: photoBarrier ? "terminal-barrier" : "admission-only", admissions: admissions.map(row => ({ ...row, terminalEvidence: photoTerminalEvidence(instance, row, typedPages, typedAcks) })), typedPages: typedPages.map(page => ({ token: page.token, lane: page.lane, bytes: page.bytes })), typedAcks, completions, committed: { historyWitness, names, historyRows: selected.map(line => line.slice(0, 512)), packBytes: document.pack.length, packMeaning: "genesis", sprBytes: document.spr.length, currentSnapshotDecoded: false }, receipts, sourceClosed: true }, bigint));
+      }
       if (editorMode === "negative") {
         const document = async (label: string) => {
           const readSeq = await command(label, (seq) => ({ ReadDocument: { seq } }));

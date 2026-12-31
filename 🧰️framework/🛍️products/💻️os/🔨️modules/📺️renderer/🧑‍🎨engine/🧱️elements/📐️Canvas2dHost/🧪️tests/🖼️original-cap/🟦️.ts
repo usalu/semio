@@ -1,16 +1,19 @@
 import { expect, it, vi } from "vitest";
+import sharp from "sharp";
 import navigation from "./🔣️navigation.json";
 import imageRevision from "./🔣️effect-image-revision.json";
 import decodeCredits from "./🔣️decode-credits.json";
 import previewDemand from "./🔣️preview-demand.json";
+import assetOriginal from "./🔣️asset-original.json";
+import originalSize from "./🔣️original-size.json";
 
-const h = vi.hoisted(() => ({ pending: new Map<string, () => void>(), refused: new Map<string, () => void>(), opened: [] as string[], stamps: [] as string[], imageSize: { width: 1, height: 1 } }));
+const h = vi.hoisted(() => ({ pending: new Map<string, () => void>(), refused: new Map<string, () => void>(), opened: [] as string[], stamps: [] as string[], sharpDraws: 0, imageSize: { width: 1, height: 1 } }));
 vi.mock("../../📦️original-port/🟦️.ts", () => ({
   readCanvasOriginal: (_port: unknown, selector: { linkId: string }) => { h.opened.push(selector.linkId); return new Promise<Uint8Array>((resolve, reject) => { h.pending.set(selector.linkId, () => resolve(Uint8Array.of(1))); h.refused.set(selector.linkId, () => reject(Error("unavailable"))); }); },
   canvasOriginalImageInfo: () => ({ mediaType: "image/png", ...h.imageSize }),
 }));
-vi.mock("../../🎨️paint/🟦️.ts", async (importOriginal) => ({ ...(await importOriginal<typeof import("../../🎨️paint/🟦️.ts")>()), createRetainedCanvasContentBox: () => () => null, drawSceneNode() {}, isDecodedImage: () => true, paintCompositedLayers: (ctx: unknown, layers: any[], paint: (ctx: unknown, layer: unknown, index: number) => void, _pool: unknown, options: { stamp: string }) => { h.stamps.push(options.stamp); layers.forEach((layer, index) => paint(ctx, layer, index)); } }));
-vi.mock("../../🖍️layer-paint/🟦️.ts", () => ({ canvasLayerDisplayLabel: () => "", drawInfiniteCanvasGrid() {}, drawBoundsLayer() {}, layerBounds() {}, layerColorCss: () => "black", readCanvas2dSurfaceColors: () => ({ clear: "white", grid: "grey" }) }));
+vi.mock("../../🎨️paint/🟦️.ts", async (importOriginal) => ({ ...(await importOriginal<typeof import("../../🎨️paint/🟦️.ts")>()), createRetainedCanvasContentBox: () => () => null, drawCanvasOriginalV1() { h.sharpDraws++; }, drawSceneNode() {}, isDecodedImage: (image: unknown) => !!image, paintCompositedLayers: (ctx: unknown, layers: any[], paint: (ctx: unknown, layer: unknown, index: number) => void, _pool: unknown, options: { stamp: string }) => { h.stamps.push(options.stamp); layers.forEach((layer, index) => paint(ctx, layer, index)); } }));
+vi.mock("../../🖍️layer-paint/🟦️.ts", async (importOriginal) => ({ ...(await importOriginal<typeof import("../../🖍️layer-paint/🟦️.ts")>()), canvasLayerDisplayLabel: () => "", drawInfiniteCanvasGrid() {}, drawBoundsLayer() {}, layerColorCss: () => "black", readCanvas2dSurfaceColors: () => ({ clear: "white", grid: "grey" }) }));
 import { JsonLayersCanvasSession } from "../../🗂️layers-session/🟦️.ts";
 
 it("admits the fifth visible original as soon as a completed source releases a slot", async () => {
@@ -235,5 +238,50 @@ it("requests an original when the transformed visible preview undersamples eithe
       await live.attachCanvas({ width: 640, height: 480, ownerDocument: document, getContext: () => context } as unknown as HTMLCanvasElement, 640, 480, row.dpr ?? 1);
       expect(h.opened.includes(row.name), row.name).toBe(row.expectRead);
     } finally { live.detachGpu(); }
+  }
+});
+
+it("uses an asset-backed preview before requesting its original", async () => {
+  h.pending.clear(); h.opened = [];
+  const context = new Proxy({}, { get: () => () => {}, set: () => true });
+  const row = assetOriginal;
+  const metadata = await sharp({ create: { width: row.preview[0]!, height: row.preview[1]!, channels: 3, background: "black" } }).png().metadata();
+  expect([metadata.width, metadata.height]).toEqual(row.preview);
+  const layer = { image: { assetId: row.asset, width: row.width, height: row.height }, documentOriginal: { linkId: row.link, hash: row.hash } };
+  const live = new JsonLayersCanvasSession(() => JSON.stringify([layer]), { x: 0, y: 0, zoom: 1 }, () => {}, undefined, undefined, undefined, undefined, { isCurrent: () => true } as never, () => JSON.stringify([[row.asset, row.source]]));
+  (live as any).imageCache.set(row.source, { complete: true, naturalWidth: row.preview[0], naturalHeight: row.preview[1] });
+  try {
+    await live.attachCanvas({ width: 640, height: 480, ownerDocument: document, getContext: () => context } as unknown as HTMLCanvasElement, 640, 480, 1);
+    expect(h.opened.length).toBe(row.sufficientReads);
+    live.updateCamera({ x: 0, y: 0, zoom: 3 }); live.renderFrame();
+    expect(h.opened.length).toBe(row.zoomedReads);
+  } finally { live.detachGpu(); }
+});
+
+it("paints a loaded original for an asset-backed image", async () => {
+  h.pending.clear(); h.opened = []; h.sharpDraws = 0;
+  const context = new Proxy({}, { get: () => () => {}, set: () => true });
+  const row = assetOriginal;
+  const layer = { image: { assetId: row.asset, width: row.width, height: row.height }, documentOriginal: { linkId: row.link, hash: row.hash } };
+  const live = new JsonLayersCanvasSession(() => JSON.stringify([layer]), { x: 0, y: 0, zoom: 1 }, () => {}, undefined, undefined, undefined, undefined, { isCurrent: () => true } as never, () => JSON.stringify([[row.asset, row.source]]));
+  vi.stubGlobal("Image", class { decoding = ""; src = ""; decode() { return Promise.resolve(); } removeAttribute() {} });
+  try {
+    await live.attachCanvas({ width: 640, height: 480, ownerDocument: document, getContext: () => context } as unknown as HTMLCanvasElement, 640, 480, 1);
+    h.sharpDraws = 0;
+    (live as any).originalCacheKeys.set(row.hash + " " + row.link + " full", { image: { removeAttribute() {} }, url: "blob:sharp", pixels: 1 });
+    live.renderFrame();
+    expect(h.sharpDraws).toBe(row.sharpDraws);
+  } finally { live.detachGpu(); vi.unstubAllGlobals(); }
+});
+
+it("sizes original demand from painted dimensions and zoom magnitude", async () => {
+  const metadata = await sharp({ create: { width: originalSize.preview[0]!, height: originalSize.preview[1]!, channels: 3, background: "black" } }).png().metadata();
+  expect([metadata.width, metadata.height]).toEqual(originalSize.preview);
+  for (const row of originalSize.cases) {
+    const layer = row.layer;
+    const live = new JsonLayersCanvasSession(() => JSON.stringify([layer]), { x: 0, y: 0, zoom: row.zoom }, () => {});
+    (live as any).imageCache.set("preview", { naturalWidth: metadata.width, naturalHeight: metadata.height });
+    expect((live as any).neededSide(layer), row.name).toBe(row.expectedSide);
+    expect((live as any).outgrowsPreview(layer), row.name).toBe(row.expectedDemand);
   }
 });

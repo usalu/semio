@@ -6,4 +6,8 @@ type Nest2dTransient {
   measure: [Float!]!
   turn: [Float!]!
   drop: [Float!]!
+  projectionStock: [String!]!
+  projectionCopy: [Int!]!
+  projectionFit: [Float!]!
+  projectionOffsets: [Float!]!
 }

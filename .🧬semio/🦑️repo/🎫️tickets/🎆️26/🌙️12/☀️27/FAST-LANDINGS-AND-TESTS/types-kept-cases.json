@@ -1,0 +1,413 @@
+{
+ "version": 1,
+ "cases": [
+  {
+   "name": "nothing-changed",
+   "why": "a second call with the kept record repeats the errors",
+   "files": {
+    "base.ts": "export const value=\"text\";\n",
+    "use.ts": "import {value} from \"./base\";\nexport const n:number=value;\n"
+   },
+   "roots": null,
+   "steps": [
+    {
+     "expect": [
+      "use.ts TS2322"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "body-only",
+   "why": "a change that leaves the exported types",
+   "files": {
+    "base.ts": "export const value=1;\n",
+    "use.ts": "import {value} from \"./base\";\nexport const n:number=value;\n"
+   },
+   "roots": null,
+   "steps": [
+    {
+     "set": {
+      "base.ts": "export const value=2; // later\n"
+     },
+     "expect": []
+    }
+   ]
+  },
+  {
+   "name": "exported-type",
+   "why": "a changed exported type reaches the importer",
+   "files": {
+    "base.ts": "export const value=1;\n",
+    "use.ts": "import {value} from \"./base\";\nexport const n:number=value;\n"
+   },
+   "roots": null,
+   "steps": [
+    {
+     "set": {
+      "base.ts": "export const value=\"text\";\n"
+     },
+     "expect": [
+      "use.ts TS2322"
+     ]
+    },
+    {
+     "set": {
+      "base.ts": "export const value=3;\n"
+     },
+     "expect": []
+    }
+   ]
+  },
+  {
+   "name": "through-a-middle-file",
+   "why": "an inferred type travels through a file whose text stays",
+   "files": {
+    "base.ts": "export const value=1;\n",
+    "middle.ts": "import {value} from \"./base\";\nexport const next=value;\n",
+    "use.ts": "import {next} from \"./middle\";\nexport const n:number=next;\n"
+   },
+   "roots": null,
+   "steps": [
+    {
+     "set": {
+      "base.ts": "export const value=\"text\";\n"
+     },
+     "expect": [
+      "use.ts TS2322"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "new-file-takes-over",
+   "why": "a new file wins the resolution of an import whose text stays",
+   "files": {
+    "base/index.ts": "export const value=1;\n",
+    "use.ts": "import {value} from \"./base\";\nexport const n:number=value;\n"
+   },
+   "roots": [
+    "use.ts"
+   ],
+   "steps": [
+    {
+     "set": {
+      "base.ts": "export const value=\"text\";\n"
+     },
+     "expect": [
+      "use.ts TS2322"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "nearer-package-takes-over",
+   "why": "a new nearer package wins over the far one",
+   "files": {
+    "node_modules/thing/index.d.ts": "export declare const value:number;\n",
+    "deep/use.ts": "import {value} from \"thing\";\nexport const n:number=value;\n"
+   },
+   "roots": [
+    "deep/use.ts"
+   ],
+   "steps": [
+    {
+     "set": {
+      "deep/node_modules/thing/index.d.ts": "export declare const value:string;\n"
+     },
+     "expect": [
+      "deep/use.ts TS2322"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "deleted-falls-back",
+   "why": "a deleted file leaves the import to the next candidate",
+   "files": {
+    "base.ts": "export const value=1;\n",
+    "base/index.ts": "export const value=\"text\";\n",
+    "use.ts": "import {value} from \"./base\";\nexport const n:number=value;\n"
+   },
+   "roots": [
+    "use.ts"
+   ],
+   "steps": [
+    {
+     "set": {
+      "base.ts": null
+     },
+     "expect": [
+      "use.ts TS2322"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "deleted-missing",
+   "why": "a deleted file that nothing replaces",
+   "files": {
+    "base.ts": "export const value=1;\n",
+    "use.ts": "import {value} from \"./base\";\nexport const n:number=value;\n"
+   },
+   "roots": [
+    "use.ts"
+   ],
+   "steps": [
+    {
+     "set": {
+      "base.ts": null
+     },
+     "expect": [
+      "use.ts TS2307"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "global-broken-elsewhere",
+   "why": "a global type changed in one file fails a file that does not import it",
+   "files": {
+    "global.ts": "declare global { interface Shared { n:number } }\nexport {};\n",
+    "alone.ts": "export const s:Shared={n:1};\n"
+   },
+   "roots": null,
+   "steps": [
+    {
+     "set": {
+      "global.ts": "declare global { interface Shared { n:string } }\nexport {};\n"
+     },
+     "expect": [
+      "alone.ts TS2322"
+     ]
+    }
+   ],
+   "kept_record_alone_differs": true
+  },
+  {
+   "name": "new-global-file",
+   "why": "a newly added global declaration collides with a file whose text stays",
+   "files": {
+    "first.d.ts": "declare const shared:number;\n",
+    "alone.ts": "export const n:number=shared;\n"
+   },
+   "roots": null,
+   "steps": [
+    {
+     "set": {
+      "second.d.ts": "declare const shared:string;\n"
+     },
+     "roots": [
+      "first.d.ts",
+      "second.d.ts",
+      "alone.ts"
+     ],
+     "expect": [
+      "second.d.ts TS2451",
+      "first.d.ts TS2451"
+     ]
+    }
+   ],
+   "kept_record_alone_differs": true
+  },
+  {
+   "name": "augmentation",
+   "why": "a module augmentation added later",
+   "files": {
+    "base.ts": "export interface Box { n:number }\n",
+    "use.ts": "import type {Box} from \"./base\";\nexport const b:Box={n:1};\n",
+    "more.ts": "export {};\n"
+   },
+   "roots": null,
+   "steps": [
+    {
+     "set": {
+      "more.ts": "declare module \"./base\" { interface Box { extra:string } }\nexport {};\n"
+     },
+     "expect": [
+      "use.ts TS2741"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "same-time-other-text",
+   "why": "the text changes while size and time stay: validity is by content",
+   "files": {
+    "base.ts": "export const value=1234;\n",
+    "use.ts": "import {value} from \"./base\";\nexport const n:number=value;\n"
+   },
+   "roots": null,
+   "steps": [
+    {
+     "set": {
+      "base.ts": "export const value=\"12\";\n"
+     },
+     "keep_time": true,
+     "expect": [
+      "use.ts TS2322"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "root-added-and-removed",
+   "why": "a part whose file list differs keeps what still stands",
+   "files": {
+    "base.ts": "export const value=1;\n",
+    "use.ts": "import {value} from \"./base\";\nexport const n:number=value;\n",
+    "other.ts": "export const o:string=1;\n"
+   },
+   "roots": [
+    "use.ts"
+   ],
+   "steps": [
+    {
+     "roots": [
+      "use.ts",
+      "other.ts"
+     ],
+     "expect": [
+      "other.ts TS2322"
+     ]
+    },
+    {
+     "roots": [
+      "use.ts"
+     ],
+     "expect": []
+    }
+   ]
+  },
+  {
+   "name": "options-changed",
+   "why": "another strictness judges everything again",
+   "files": {
+    "use.ts": "export const f=(x)=>x;\n"
+   },
+   "roots": null,
+   "steps": [
+    {
+     "options": {
+      "strict": true
+     },
+     "expect": [
+      "use.ts TS7006"
+     ]
+    }
+   ],
+   "options": {
+    "strict": false
+   }
+  },
+  {
+   "name": "record-cut-off",
+   "why": "a half written record is not believed",
+   "files": {
+    "base.ts": "export const value=\"text\";\n",
+    "use.ts": "import {value} from \"./base\";\nexport const n:number=value;\n"
+   },
+   "roots": null,
+   "steps": [
+    {
+     "cut_record": true,
+     "expect": [
+      "use.ts TS2322"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "global-file-left-out",
+   "why": "the next part does not name the file that declares a global type",
+   "files": {
+    "global.d.ts": "interface Shared { n:number }\n",
+    "alone.ts": "export const s:Shared={n:1};\n"
+   },
+   "roots": [
+    "global.d.ts",
+    "alone.ts"
+   ],
+   "steps": [
+    {
+     "roots": [
+      "alone.ts"
+     ],
+     "expect": [
+      "alone.ts TS2304"
+     ]
+    },
+    {
+     "roots": [
+      "global.d.ts",
+      "alone.ts"
+     ],
+     "expect": []
+    }
+   ],
+   "kept_record_alone_differs": true
+  },
+  {
+   "name": "augmentation-left-out",
+   "why": "the next part does not name the file that augments a module",
+   "files": {
+    "base.ts": "export interface Box { n:number }\n",
+    "use.ts": "import type {Box} from \"./base\";\nexport const b:Box={n:1,extra:\"x\"};\n",
+    "more.ts": "declare module \"./base\" { interface Box { extra:string } }\nexport {};\n"
+   },
+   "roots": [
+    "use.ts",
+    "more.ts"
+   ],
+   "steps": [
+    {
+     "roots": [
+      "use.ts"
+     ],
+     "expect": [
+      "use.ts TS2353"
+     ]
+    },
+    {
+     "roots": [
+      "use.ts",
+      "more.ts"
+     ],
+     "expect": []
+    }
+   ]
+  },
+  {
+   "name": "record-of-another-part",
+   "why": "a record made for other files starts a part",
+   "files": {
+    "base.ts": "export const value=\"text\";\n",
+    "one.ts": "import {value} from \"./base\";\nexport const n:number=value;\n",
+    "two.ts": "import {value} from \"./base\";\nexport const b:boolean=value;\n"
+   },
+   "roots": [
+    "one.ts"
+   ],
+   "steps": [
+    {
+     "roots": [
+      "two.ts"
+     ],
+     "expect": [
+      "two.ts TS2322"
+     ]
+    },
+    {
+     "roots": [
+      "one.ts",
+      "two.ts"
+     ],
+     "expect": [
+      "one.ts TS2322",
+      "two.ts TS2322"
+     ]
+    }
+   ]
+  }
+ ]
+}

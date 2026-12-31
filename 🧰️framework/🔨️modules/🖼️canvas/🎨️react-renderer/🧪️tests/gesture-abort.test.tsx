@@ -18,6 +18,10 @@ import keyPinch from "./keyboard-pinch.json" with { type: "json" };
 import keyPinchSchema from "./keyboard-pinch.schema.json" with { type: "json" };
 import keyContext from "./context-keyboard.json" with { type: "json" };
 import keyContextSchema from "./context-keyboard.schema.json" with { type: "json" };
+import penPreemption from "./pen-preemption.json" with { type: "json" };
+import penPreemptionReentry from "./pen-preemption-reentry.json" with { type: "json" };
+import penPreemptionMissingUp from "./pen-preemption-missing-up.json" with { type: "json" };
+import penPreemptionSchema from "./pen-preemption.schema.json" with { type: "json" };
 import { useCanvasKeyboardCursorV1 } from "../../../../🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🎯️keyboard-cursor/🟦️.tsx";
 import { observedCameraRefV1 } from "../../../../🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/📷️camera-math/🟦️.ts";
 import { JsonLayersCanvasSession } from "../../../../🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🗂️layers-session/🟦️.ts";
@@ -25,6 +29,30 @@ import { afterEach, expect, it, vi } from "vitest";
 import { WasmCanvas } from "../🟦️.tsx";
 
 afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.unstubAllGlobals(); });
+
+it.each([["another palm lands",penPreemption],["the preempted touch id is reused",penPreemptionReentry],["the old touch has no terminal event",penPreemptionMissingUp]] as const)("keeps pen ownership and re-entry when %s", async (_name,fixture) => {
+  expect(new Ajv().validate(penPreemptionSchema,fixture)).toBe(true);
+  vi.stubGlobal("ResizeObserver",class {observe(){} disconnect(){} unobserve(){}});
+  vi.spyOn(Element.prototype,"getBoundingClientRect").mockReturnValue({x:0,y:0,left:0,top:0,right:100,bottom:100,width:100,height:100,toJSON(){}} as DOMRect);
+  const calls:Array<{action:string;args:Record<string,unknown>}> = [];
+  const session=new JsonLayersCanvasSession(()=>JSON.stringify([{role:"meta",utility:"pencil"}]),{x:0,y:0,zoom:1},()=>{},(action,args={})=>{calls.push({action,args});});
+  vi.spyOn(session,"attachCanvas").mockResolvedValue(undefined);vi.spyOn(session,"renderFrame").mockImplementation(()=>{});
+  const down=vi.spyOn(session,"pointerDown"),move=vi.spyOn(session,"pointerMove"),up=vi.spyOn(session,"pointerUp"),pinch=vi.spyOn(session,"pinch");
+  const view=render(createElement(WasmCanvas,{sessionFactory:()=>session})),canvas=view.container.querySelector("canvas")!;
+  await new Promise(resolve=>setTimeout(resolve,0));canvas.setPointerCapture=()=>{};canvas.hasPointerCapture=()=>false;
+  for(const event of fixture.events){
+    await act(async()=>{const dispatched=Object.assign(new Event(event.type,{bubbles:true}),{pointerId:event.id,pointerType:event.kind,clientX:event.x,clientY:30,button:0,buttons:event.type==="pointerup"?0:1,shiftKey:false,ctrlKey:false,metaKey:false,altKey:false,pressure:0.5});Object.defineProperty(dispatched,"timeStamp",{value:event.at});("target" in event?window:canvas).dispatchEvent(dispatched);await new Promise(resolve=>setTimeout(resolve,10));});
+  }
+  expect(down.mock.calls.map(args=>args.at(-1))).toEqual(fixture.downs);
+  expect(move.mock.calls.map(args=>args.at(-1))).toEqual(fixture.moves);
+  expect(up.mock.calls.map(args=>args.at(-1))).toEqual(fixture.ups);
+  expect(pinch).not.toHaveBeenCalled();
+  await vi.waitFor(()=>expect(calls.filter(call=>call.action==="canvasPointerUp")).toHaveLength(fixture.cancelled+fixture.completed));
+  using sqlite=new DatabaseSync(":memory:");const expected=sqlite.prepare("select json_array_length(?) - json_array_length(?) as cancelled, json_array_length(?) as completed").get(JSON.stringify(fixture.downs),JSON.stringify(fixture.ups),JSON.stringify(fixture.ups)) as {cancelled:number;completed:number};
+  expect(expected).toEqual({cancelled:fixture.cancelled,completed:fixture.completed});
+  expect(calls.filter(call=>call.action==="canvasPointerUp"&&call.args.cancelled===true)).toHaveLength(expected.cancelled);
+  expect(calls.filter(call=>call.action==="canvasPointerUp"&&call.args.cancelled===false)).toHaveLength(expected.completed);
+});
 
 it("ends a running gesture when the window loses focus and ignores a palm beside the pen", async () => {
   vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} unobserve() {} });

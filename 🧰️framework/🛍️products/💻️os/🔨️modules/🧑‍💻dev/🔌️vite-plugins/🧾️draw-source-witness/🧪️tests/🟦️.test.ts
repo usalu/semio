@@ -16,7 +16,7 @@ test("binds consumed authored inputs and final assets, refusing changed inputs",
   await mkdir(ticket, { recursive: true });
   const root = await mkdtemp(join(ticket, "vite-witness-"));
   try {
-    const inputs = ["a.ts", "b.ts", "c.ts", "d.ts", "e.ts", "f.ts", "g.ts", "h.ts", "i.ts", "j.ts"];
+    const inputs = Array.from({ length: DRAW_VITE_WITNESS_INPUTS.length }, (_, i) => String.fromCharCode(97 + i) + ".ts");
     for (const name of inputs) await writeFile(join(root, name), name);
     const out = join(root, "out");
     await mkdir(join(out, "assets"), { recursive: true });
@@ -58,7 +58,7 @@ test("the Vite build writes a witness for its consumed sources and emitted asset
   await mkdir(ticket, { recursive: true });
   const root = await mkdtemp(join(ticket, "vite-build-witness-"));
   try {
-    const inputs = ["a.ts", "b.ts", "c.ts", "d.ts", "e.ts", "f.ts", "g.ts", "h.ts", "i.ts", "j.ts"];
+    const inputs = Array.from({ length: DRAW_VITE_WITNESS_INPUTS.length }, (_, i) => String.fromCharCode(97 + i) + ".ts");
     for (const [index, name] of inputs.entries()) await writeFile(join(root, name), "export const n" + index + " = " + index + ";");
     await writeFile(join(root, "index.html"), '<script type="module" src="/entry.ts"></script>');
     await writeFile(join(root, "entry.ts"), inputs.map((name, index) => 'import {n' + index + '} from "./' + name + '";').join('\n') + '\nconsole.log(' + inputs.map((_, index) => 'n' + index).join(',') + ');');
@@ -71,11 +71,23 @@ test("the Vite build writes a witness for its consumed sources and emitted asset
     await writeFile(join(root, graph.palette), "body { outline-color: #e53288; }");
     await writeFile(join(root, graph.style), `@import "tailwindcss" source(none); @import "./${graph.palette}"; body { outline-style: solid; }`);
     await writeFile(join(root, graph.entry), (await readFile(join(root, graph.entry), "utf8")) + `\nimport worker from "./${graph.worker}?worker&url"; import "./${graph.style}"; console.log(worker);`);
+    const translations = { en: "System clipboard", de: "Systemzwischenablage" };
+    await writeFile(join(root, graph.localization), "\uFEFF" + JSON.stringify(translations));
+    await writeFile(join(root, graph.queriedJson), JSON.stringify({ text: "JSON raw import" }));
+    await writeFile(join(root, graph.entry), (await readFile(join(root, graph.entry), "utf8"))
+      + `\nimport labels from "./${graph.localization}"; import raw from "./${graph.queriedJson}?raw"; console.log(labels.en, labels.de, raw);`);
     const { build } = await import("vite");
     const witness = drawSourceWitnessPluginsV2(root, inputs);
     await build({ root, configFile: false, logLevel: "silent", plugins: [witness.main as never, ...uiTailwindBuildPlugins() as never[]], worker: { plugins: () => [witness.worker() as never] }, build: { outDir: "out", minify: false } });
     const manifest = JSON.parse(await readFile(join(root, "out", ".semio-vite-sources.json"), "utf8"));
     expect(manifest.inputs.map((row: { path: string }) => row.path)).toEqual([...inputs, ...graph.witnessed].sort());
+    const jsonRow = manifest.inputs.find((row: { path: string }) => row.path === graph.localization);
+    expect(jsonRow.sha256).toBe(sha("\uFEFF" + JSON.stringify(translations)));
+    const scripts = (await Promise.all(manifest.outputs.filter((row: { path: string }) => row.path.endsWith(".js"))
+      .map((row: { path: string }) => readFile(join(root, "out", row.path), "utf8")))).join("\n");
+    expect(scripts).toContain(translations.en);
+    expect(scripts).toContain(translations.de);
+    expect(scripts).toContain("JSON raw import");
     expect(new Ajv2020().compile(schema)(manifest)).toBe(true);
     expect((await Promise.all(manifest.outputs.map((row: { path: string }) => readFile(join(root, "out", row.path), "utf8")))).join("\n")).toContain("export const n2 = 2;");
     for (const row of manifest.outputs) {
@@ -104,7 +116,9 @@ test("the Vite build writes a witness for its consumed sources and emitted asset
 test("requires browser store, document library, and input sources", () => {
   const paths = [...DRAW_VITE_WITNESS_INPUTS];
   for (const suffix of ["🏪️store/🌐️browser-store/🟦️.ts", "🏪️store/🌐️browser-store/📚️library/🟦️.ts", "🏪️store/🌐️browser-store/🤝️handover/🟦️.ts", "📚️DocumentLibrary/🪝️shell/🟦️.tsx", "🏛️ShellHost/🎯️input-ledger/🟦️.ts", "📐️Canvas2dHost/📷️camera-math/🟦️.ts"]) expect(paths.some(path => path.endsWith(suffix))).toBe(true);
-  expect(paths.length).toBe(10);
+  expect(paths.some(path => path.endsWith("🧭️open-with/📋️clipboard-source.json"))).toBe(true);
+  expect(paths.some(path => path.endsWith("📚️DocumentLibrary/🧬️schema/🔣️.json"))).toBe(true);
+  expect(paths.length).toBe(schema.properties.inputs.minItems);
 });
 
 test("selects only the Draw Pages compiler and leaves the separate local bundle usable", async () => {
@@ -112,7 +126,7 @@ test("selects only the Draw Pages compiler and leaves the separate local bundle 
   const root = await mkdtemp(join(ticket, "draw-local-bundle-"));
   try {
     const { build } = await import("vite");
-    const inputs = ["a.ts", "b.ts", "c.ts", "d.ts", "e.ts", "f.ts", "g.ts", "h.ts", "i.ts", "j.ts"];
+    const inputs = Array.from({ length: DRAW_VITE_WITNESS_INPUTS.length }, (_, i) => String.fromCharCode(97 + i) + ".ts");
     for (const [i, name] of inputs.entries()) await writeFile(join(root, name), "export const n" + i + " = " + i + ";");
     const code = inputs.map((name, i) => `import { n${i} } from "./${name}";`).join("\n") + '\nconsole.log(' + inputs.map((_, i) => "n" + i).join(",") + ');';
     await writeFile(join(root, "index.html"), '<script type="module" src="/entry.ts"></script>');
@@ -128,4 +142,10 @@ test("selects only the Draw Pages compiler and leaves the separate local bundle 
     await expect(readFile(join(root, "out", ".semio-vite-sources.json"))).rejects.toThrow();
     for (const mode of buildModes) expect(!!drawPagesSourceWitnessV2(root, mode, inputs)).toBe(mode.pages);
   } finally { await rm(root, { recursive: true, force: true }); }
+});
+
+ test("selects glTF only for the static release renderer", () => {
+  const base = { command: "build", profile: "release", variant: "stdio-gltf", renderer: "react", staticSite: "1" };
+  expect(drawPagesSourceWitnessV2(process.cwd(), base)).toBeDefined();
+  for (const change of [{ staticSite: undefined }, { profile: "prototype" }, { renderer: "wgpu" }, { command: "serve" }]) expect(drawPagesSourceWitnessV2(process.cwd(), { ...base, ...change })).toBeUndefined();
 });

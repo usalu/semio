@@ -435,6 +435,8 @@ impl<A: ArtifactApp> ArtifactOwnedToolJobContext<A> {
     pub fn with_original_tool_run(mut self,view:Option<semio_framework_tool_run_presentation::ToolRunCapturedView>)->Self{self.original_tool_run=view;self}
     /// 🪟️ Borrows the same captured original pages and progress without a result copy.
     pub fn original_tool_run(&self)->Option<semio_framework_tool_run_presentation::ToolRunView<'_>>{self.original_tool_run.as_ref().map(|view|view.borrowed_view())}
+    /// 📸️ Duplicates the captured run, if present, with the caller funding its retained ownership.
+    pub fn duplicate_original_tool_run(&self,effect:&mut semio_framework_value::RetainedAllocationEffect<'_>)->Result<Option<(semio_framework_tool_run_presentation::ToolRunCapturedView,semio_framework_value::RetainedCloneProgress)>,semio_framework_value::ValueError>{self.original_tool_run.as_ref().map(|view|view.duplicate(effect)).transpose()}
 
     /// 🪞️ Binds the instance's open continuous-tool transactions as of command admission: every open press's and
     /// run's provisional leaves in value form (overlay fold order) and the overlay generation. Ephemeral local state,

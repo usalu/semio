@@ -1,0 +1,16 @@
+{"sphereContacts": [
+  {"name":"oblique exterior tangent","a":[-0.5,0,0],"b":[2.5,4,0],"radii":[1,4],"contact":"separated"},
+  {"name":"oblique interior tangent","a":[-0.5,0,0],"b":[2.5,4,0],"radii":[1,6],"contact":"covered"},
+  {"name":"tangent inner cavity stays unresolved","a":[-0.5,0,0],"b":[2.5,4,0],"radii":[6,1],"contact":null},
+  {"name":"rounded hypotenuse masks separation","a":[0,0,0],"b":[1,1e-10,0],"radii":[0.5,0.5],"contact":"separated"},
+  {"name":"slight overlap stays unresolved","a":[0,0,0],"b":[0.9999999999999998,1e-9,0],"radii":[0.5,0.5],"contact":null},
+  {"name":"large squared distances cannot overflow","a":[1e200,0,0],"b":[-1e200,0,0],"radii":[1e199,1e199],"contact":"separated"}
+],
+"planeContacts": [
+  {"name":"scaled oblique section tangent","center":[7,-2,9],"radius":5,"origin":[10,2,9],"normal":[3,4,0],"disjoint":true},
+  {"name":"section tangent on the opposite side","center":[7,-2,9],"radius":5,"origin":[4,-6,9],"normal":[3,4,0],"disjoint":true},
+  {"name":"oblique section still has area","center":[7,-2,9],"radius":5,"origin":[10,1.999999,9],"normal":[3,4,0],"disjoint":false},
+  {"name":"oblique section lies just outside","center":[7,-2,9],"radius":5,"origin":[10,2.000001,9],"normal":[3,4,0],"disjoint":true},
+  {"name":"unscaled zero normal cannot reject a section","center":[7,-2,9],"radius":5,"origin":[10,2,9],"normal":[0,0,0],"disjoint":false},
+  {"name":"large section offsets do not overflow","center":[1e200,0,0],"radius":1e199,"origin":[-1e200,0,0],"normal":[3,0,0],"disjoint":true}
+]}

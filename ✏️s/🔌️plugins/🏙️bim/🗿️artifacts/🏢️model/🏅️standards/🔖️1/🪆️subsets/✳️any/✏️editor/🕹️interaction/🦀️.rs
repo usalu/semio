@@ -17,6 +17,9 @@ use semio_plugin::SelectionMode;
 use semio_plugin::SelectionSpec;
 use semio_plugin::TopologyNode;
 
+#[path = "🌳️canvas-outline/🦀️.rs"]
+pub mod outline;
+
 //#region 🔖️Constants
 pub const BIM_ELEMENT_DOMAIN: &str = "elements";
 pub const BIM_LIBRARY_DOMAIN: &str = "library";

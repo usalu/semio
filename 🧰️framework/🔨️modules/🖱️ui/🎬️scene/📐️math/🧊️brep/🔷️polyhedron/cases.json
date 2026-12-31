@@ -1,0 +1,9 @@
+[
+  {"name":"tetrahedron","edit":null,"accepted":true},
+  {"name":"wrong edge trim","edit":["edges",0,"range",1,2],"accepted":false},
+  {"name":"wrong pcurve trim","edit":["loops",0,"coedges",0,"range",1,2],"accepted":false},
+  {"name":"displaced pcurve","edit":["curves2",0,"origin",0,0.2],"accepted":false},
+  {"name":"displaced line","edit":["curves3",0,"origin",0,0.2],"accepted":false},
+  {"name":"flipped face","edit":["faces",0,"flipped",true],"accepted":false},
+  {"name":"excess tolerance","edit":["vertices",0,"tolerance",1],"accepted":false}
+]

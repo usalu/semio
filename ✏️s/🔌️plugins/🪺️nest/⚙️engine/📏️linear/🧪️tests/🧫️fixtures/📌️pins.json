@@ -1,0 +1,9 @@
+{
+  "curve": [[0, 0], [20, 0]],
+  "lengths": [2, 2],
+  "gap": 1,
+  "pinned": {"index": 1, "distance": 3},
+  "expectedDistances": [6, 3],
+  "conflictingDistance": 4,
+  "invalidDistance": -1
+}

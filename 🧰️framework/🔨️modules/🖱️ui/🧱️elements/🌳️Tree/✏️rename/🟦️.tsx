@@ -1,9 +1,12 @@
 import * as React from "react";
 import { useLabelFormatter } from "../../🏷️Label/🟦️.tsx";
+import { registerEscapeKeeperV1 } from "../../../🔨️modules/🪟️window-pane-exclusivity/🟦️.ts";
 
 /** ✏️ The inline name field of a tree row: Enter or leaving it commits, Escape cancels, and no key reaches the tree. */
 export function TreeRenameInput({ value, label, onDone }: { readonly value: string; readonly label: string; readonly onDone: (name: string | null, refocus: boolean) => void }) {
   const renameLabel = useLabelFormatter("ui.host.treeRename");
+  const field = React.useRef<HTMLInputElement>(null);
+  React.useLayoutEffect(() => registerEscapeKeeperV1(event => event.target === field.current), []);
   const [draft, setDraft] = React.useState<string | null>(null);
   const shown = draft ?? value;
   const done = React.useRef(false);
@@ -14,6 +17,7 @@ export function TreeRenameInput({ value, label, onDone }: { readonly value: stri
   };
   return (
     <input
+      ref={field}
       autoFocus
       data-slot="tree-rename"
       aria-label={renameLabel({ name: label })}

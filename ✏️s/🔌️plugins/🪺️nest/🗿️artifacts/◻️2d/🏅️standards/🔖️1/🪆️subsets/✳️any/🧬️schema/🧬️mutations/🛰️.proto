@@ -3,40 +3,166 @@ syntax = "proto3";
 package semio.s.nest.nest2d.v1;
 
 import "../📸️snapshot/🛰️.proto";
+import "../🔺️diff/🛰️.proto";
 
 // Adds one part at its canonical position.
 message Nest2dCreatePart {
   Nest2dPart part = 1;
+  repeated Nest2dPlacement placements = 2;
+  repeated string counterpart_sources = 3;
+  repeated Nest2dInstanceKey reservations = 4;
 }
 
 // Deletes one part together with its placements.
 message Nest2dDeletePart {
   string id = 1;
+  optional Nest2dPart expected = 2;
+  optional Nest2dPlacementList expected_placements = 3;
+  optional Nest2dReservationList expected_reservations = 4;
 }
 
-// Replaces one part record; lowering the quantity drops the placements of the removed copies.
+// One guarded part field transition.
+message Nest2dPartContours { repeated Nest2dContour values = 1; }
+message Nest2dPartStockIds { repeated string values = 1; }
+message Nest2dPartLabelEdit { optional string expected = 1; optional string replacement = 2; }
+message Nest2dPartOutlineEdit { Nest2dContour expected = 1; Nest2dContour replacement = 2; }
+message Nest2dPartHolesEdit { Nest2dPartContours expected = 1; Nest2dPartContours replacement = 2; }
+message Nest2dPartPriorityEdit { sint32 expected = 1; sint32 replacement = 2; }
+message Nest2dPartValueEdit { double expected = 1; double replacement = 2; }
+message Nest2dPartOrientationEdit { Nest2dOrientation expected = 1; Nest2dOrientation replacement = 2; }
+message Nest2dPartMirrorableEdit { bool expected = 1; bool replacement = 2; }
+message Nest2dPartGrainDegreesEdit { optional double expected = 1; optional double replacement = 2; }
+message Nest2dPartMaterialEdit { optional string expected = 1; optional string replacement = 2; }
+message Nest2dPartThicknessEdit { optional double expected = 1; optional double replacement = 2; }
+message Nest2dPartSpacingEdit { optional double expected = 1; optional double replacement = 2; }
+message Nest2dPartAllowedStockIdsEdit { Nest2dPartStockIds expected = 1; Nest2dPartStockIds replacement = 2; }
+message Nest2dPartGroupEdit { optional string expected = 1; optional string replacement = 2; }
+message Nest2dPartMinimumGradeEdit { optional uint32 expected = 1; optional uint32 replacement = 2; }
+message Nest2dPartFieldEdit {
+  oneof kind {
+    Nest2dPartLabelEdit label = 1;
+    Nest2dPartOutlineEdit outline = 2;
+    Nest2dPartHolesEdit holes = 3;
+    Nest2dPartPriorityEdit priority = 4;
+    Nest2dPartValueEdit value = 5;
+    Nest2dPartOrientationEdit orientation = 6;
+    Nest2dPartMirrorableEdit mirrorable = 7;
+    Nest2dPartGrainDegreesEdit grain_degrees = 8;
+    Nest2dPartMaterialEdit material = 9;
+    Nest2dPartThicknessEdit thickness = 10;
+    Nest2dPartSpacingEdit spacing = 11;
+    Nest2dPartAllowedStockIdsEdit allowed_stock_ids = 12;
+    Nest2dPartGroupEdit group = 13;
+    Nest2dPartMinimumGradeEdit minimum_grade = 14;
+  }
+}
 message Nest2dChangePart {
-  Nest2dPart part = 1;
+  string id = 1;
+  Nest2dPartFieldEdit edit = 2;
 }
 
 // Adds one stock piece at its canonical position.
 message Nest2dCreateStock {
   Nest2dStock stock = 1;
+  repeated Nest2dPlacement placements = 2;
+  repeated string counterpart_sources = 3;
 }
 
 // Deletes one stock piece together with the placements on it.
 message Nest2dDeleteStock {
   string id = 1;
+  optional Nest2dStock expected = 2;
+  optional Nest2dPlacementList expected_placements = 3;
 }
 
-// Replaces one stock record; lowering the quantity drops the placements on the removed copies.
-message Nest2dChangeStock {
-  Nest2dStock stock = 1;
+// One guarded stock field transition.
+message Nest2dStockZones { repeated Nest2dZone values = 1; }
+message Nest2dStockLabelEdit { optional string expected = 1; optional string replacement = 2; }
+message Nest2dStockOutlineEdit { Nest2dStockOutline expected = 1; Nest2dStockOutline replacement = 2; }
+message Nest2dStockHolesEdit { Nest2dPartContours expected = 1; Nest2dPartContours replacement = 2; }
+message Nest2dStockZonesEdit { Nest2dStockZones expected = 1; Nest2dStockZones replacement = 2; }
+message Nest2dStockCostEdit { double expected = 1; double replacement = 2; }
+message Nest2dStockMaterialEdit { optional string expected = 1; optional string replacement = 2; }
+message Nest2dStockThicknessEdit { optional double expected = 1; optional double replacement = 2; }
+message Nest2dStockGrainDegreesEdit { optional double expected = 1; optional double replacement = 2; }
+message Nest2dStockRemnantEdit { bool expected = 1; bool replacement = 2; }
+message Nest2dStockMarginLeftEdit { double expected = 1; double replacement = 2; }
+message Nest2dStockMarginRightEdit { double expected = 1; double replacement = 2; }
+message Nest2dStockMarginTopEdit { double expected = 1; double replacement = 2; }
+message Nest2dStockMarginBottomEdit { double expected = 1; double replacement = 2; }
+message Nest2dStockFieldEdit {
+  oneof kind {
+    Nest2dStockLabelEdit label = 1;
+    Nest2dStockOutlineEdit outline = 2;
+    Nest2dStockHolesEdit holes = 3;
+    Nest2dStockZonesEdit zones = 4;
+    Nest2dStockCostEdit cost = 5;
+    Nest2dStockMaterialEdit material = 6;
+    Nest2dStockThicknessEdit thickness = 7;
+    Nest2dStockGrainDegreesEdit grain_degrees = 8;
+    Nest2dStockRemnantEdit remnant = 9;
+    Nest2dStockMarginLeftEdit margin_left = 10;
+    Nest2dStockMarginRightEdit margin_right = 11;
+    Nest2dStockMarginTopEdit margin_top = 12;
+    Nest2dStockMarginBottomEdit margin_bottom = 13;
+  }
 }
+message Nest2dChangeStock { string id = 1; Nest2dStockFieldEdit edit = 2; }
 
 // Replaces the nesting rules.
-message Nest2dChangeRules {
-  Nest2dRules rules = 1;
+message Nest2dPlacementList { repeated Nest2dPlacement rows = 1; }
+message Nest2dReservationList { repeated Nest2dInstanceKey keys = 1; }
+message Nest2dSetPartQuantity { string id = 1; uint32 expected = 2; uint32 quantity = 3; repeated Nest2dPlacement restore = 4; optional Nest2dPlacementList expected_pruned = 5; repeated Nest2dInstanceKey restore_reservations = 6; optional Nest2dReservationList expected_pruned_reservations = 7; }
+message Nest2dSetStockQuantity { string id = 1; uint32 expected = 2; uint32 quantity = 3; repeated Nest2dPlacement restore = 4; optional Nest2dPlacementList expected_pruned = 5; }
+message Nest2dChangePlacement { optional Nest2dPlacement expected = 1; optional Nest2dPlacement replacement = 2; }
+message Nest2dChangePlacements { repeated Nest2dChangePlacement changes = 1; }
+message Nest2dCopyState { string kind = 1; optional Nest2dPlacement placement = 2; }
+message Nest2dCopyStateChange { Nest2dInstanceKey key = 1; Nest2dCopyState expected = 2; Nest2dCopyState replacement = 3; }
+message Nest2dStringList { repeated string values = 1; }
+message Nest2dChangeCopyStates { repeated Nest2dCopyStateChange changes = 1; optional Nest2dStringList part_sources = 2; optional Nest2dStringList stock_sources = 3; }
+
+message Nest2dRuleSpacingEdit { double expected = 1; double replacement = 2; }
+message Nest2dRuleKerfEdit { double expected = 1; double replacement = 2; }
+message Nest2dRuleObjectiveEdit { Nest2dObjective expected = 1; Nest2dObjective replacement = 2; }
+message Nest2dRulePartInHoleEdit { bool expected = 1; bool replacement = 2; }
+message Nest2dRuleCommonLineEdit { bool expected = 1; bool replacement = 2; }
+message Nest2dRuleGuillotineEdit { bool expected = 1; bool replacement = 2; }
+message Nest2dRuleStartCornerEdit { Nest2dCorner expected = 1; Nest2dCorner replacement = 2; }
+message Nest2dRuleWorkLimitEdit { optional uint64 expected = 1; optional uint64 replacement = 2; }
+message Nest2dRuleSeedEdit { uint64 expected = 1; uint64 replacement = 2; }
+message Nest2dRuleSearchLanesEdit { optional uint32 expected = 1; optional uint32 replacement = 2; }
+message Nest2dRuleCurveToleranceEdit { optional double expected = 1; optional double replacement = 2; }
+message Nest2dRuleLinearEdit { optional Nest2dLinearSnapshot expected = 1; optional Nest2dLinearSnapshot replacement = 2; }
+message Nest2dRuleFieldEdit {
+  oneof kind {
+    Nest2dRuleSpacingEdit spacing = 1;
+    Nest2dRuleKerfEdit kerf = 2;
+    Nest2dRuleObjectiveEdit objective = 3;
+    Nest2dRulePartInHoleEdit part_in_hole = 4;
+    Nest2dRuleCommonLineEdit common_line = 5;
+    Nest2dRuleGuillotineEdit guillotine = 6;
+    Nest2dRuleStartCornerEdit start_corner = 7;
+    Nest2dRuleWorkLimitEdit work_limit = 8;
+    Nest2dRuleSeedEdit seed = 9;
+    Nest2dRuleSearchLanesEdit search_lanes = 10;
+    Nest2dRuleCurveToleranceEdit curve_tolerance = 11;
+    Nest2dRuleLinearEdit linear = 12;
+  }
+}
+message Nest2dChangeRules { Nest2dRuleFieldEdit edit = 1; }
+
+// Atomically replaces a matching linear plan.
+message Nest2dMoveStockAnchor { string id = 1; string source = 2; Nest2dContourAnchorEdit edit = 3; }
+
+message Nest2dResizeStock {
+  string id = 1;
+  Nest2dRectangle expected = 2;
+  Nest2dRectangle rectangle = 3;
+}
+
+message Nest2dChangeLinear {
+  Nest2dLinearSnapshot expected = 1;
+  Nest2dLinearSnapshot replacement = 2;
 }
 
 // Places or moves the listed copies, each upserted by `(partId, copy)`.
@@ -69,6 +195,14 @@ message Nest2dReplaceContent {
   Nest2dSnapshot snapshot = 1;
 }
 
+message Nest2dBeginLinearResult { string run_id = 1; string source = 2; uint32 placements = 3; uint32 unplaced = 4; }
+message Nest2dAppendLinearResult { string run_id = 1; string source = 2; uint32 placement_offset = 3; uint32 unplaced_offset = 4; repeated Nest2dLinearPlacement placements = 5; repeated Nest2dInstanceKey unplaced = 6; }
+message Nest2dSealLinearResult { string run_id = 1; string source = 2; }
+
+message Nest2dClearLinearStage { string run_id = 1; string source = 2; }
+message Nest2dTruncateLinearStage { string run_id = 1; string source = 2; uint32 placement_offset = 3; uint32 unplaced_offset = 4; uint32 expected_placements = 5; uint32 expected_unplaced = 6; string expected_tail = 7; }
+message Nest2dUnsealLinearResult { string run_id = 1; string source = 2; optional Nest2dStoredLinearResult previous = 3; string expected_result = 4; }
+
 // Every durable change.
 message Nest2dMutation {
   oneof variant {
@@ -85,5 +219,19 @@ message Nest2dMutation {
     Nest2dUnpinPlacements unpin_placements = 11;
     Nest2dUnplacePlacements unplace_placements = 12;
     Nest2dReplaceContent replace_content = 13;
+    Nest2dChangeLinear change_linear = 14;
+    Nest2dResizeStock resize_stock = 15;
+    Nest2dMoveStockAnchor move_stock_anchor = 28;
+    Nest2dClearLinearStage clear_linear_stage = 19;
+    Nest2dTruncateLinearStage truncate_linear_stage = 20;
+    Nest2dUnsealLinearResult unseal_linear_result = 21;
+    Nest2dBeginLinearResult begin_linear_result = 16;
+    Nest2dAppendLinearResult append_linear_result = 17;
+    Nest2dSealLinearResult seal_linear_result = 18;
+    Nest2dSetStockQuantity set_stock_quantity = 22;
+    Nest2dChangePlacement change_placement = 24;
+    Nest2dChangePlacements change_placements = 26;
+    Nest2dChangeCopyStates change_copy_states = 27;
+    Nest2dSetPartQuantity set_part_quantity = 25;
   }
 }

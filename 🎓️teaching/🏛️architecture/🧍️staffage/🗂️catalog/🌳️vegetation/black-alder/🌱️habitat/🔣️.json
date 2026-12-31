@@ -1,0 +1,615 @@
+{
+  "$schema": "../../../../🧬️schema/🌱️habitat/🔣️.json",
+  "version": "semio.staffage-habitat/v1",
+  "habitat": {
+    "asset": "black-alder",
+    "species": "Alnus glutinosa",
+    "family": "Betulaceae",
+    "habit": "deciduous",
+    "origin": {
+      "en": "Native to Europe, western Asia and north-western Africa, along rivers and in swamp woods.",
+      "de": "Heimisch in Europa, Westasien und Nordwestafrika, an Flussufern und in Bruchwäldern."
+    },
+    "climate": {
+      "hardinessC": -34.4,
+      "chillDays": 0,
+      "coldestMonthC": 15.0,
+      "warmthK": 1000,
+      "warmestMonthC": [
+        12,
+        25
+      ],
+      "precipitationMm": [
+        500,
+        2500
+      ],
+      "limitC": -5
+    },
+    "site": {
+      "light": "sun-to-half-shade",
+      "moisture": "wet",
+      "soil": {
+        "en": "Deep, moist to wet, moderately nutrient-rich soil; tolerates flooding",
+        "de": "Tiefgründiger, feuchter bis nasser, mäßig nährstoffreicher Boden; verträgt Überflutung"
+      },
+      "ph": [
+        5.0,
+        7.5
+      ],
+      "elevationM": [
+        0,
+        1800
+      ],
+      "spacingM": 7,
+      "notes": {
+        "en": "Fixes nitrogen with root nodules; secures banks.",
+        "de": "Bindet mit Wurzelknöllchen Stickstoff; befestigt Ufer."
+      }
+    },
+    "regions": [
+      {
+        "id": "europe-west-asia",
+        "title": {
+          "en": "Europe to western Siberia",
+          "de": "Europa bis Westsibirien"
+        },
+        "kind": "native",
+        "ring": [
+          [
+            -9.0,
+            38.0
+          ],
+          [
+            -9.0,
+            43.0
+          ],
+          [
+            -2.0,
+            44.0
+          ],
+          [
+            -4.5,
+            48.0
+          ],
+          [
+            -5.0,
+            52.0
+          ],
+          [
+            -10.0,
+            52.0
+          ],
+          [
+            -8.0,
+            57.0
+          ],
+          [
+            -4.0,
+            58.5
+          ],
+          [
+            5.0,
+            59.0
+          ],
+          [
+            8.0,
+            63.0
+          ],
+          [
+            18.0,
+            65.0
+          ],
+          [
+            30.0,
+            66.0
+          ],
+          [
+            40.0,
+            64.0
+          ],
+          [
+            55.0,
+            62.0
+          ],
+          [
+            70.0,
+            60.0
+          ],
+          [
+            72.0,
+            56.0
+          ],
+          [
+            60.0,
+            54.0
+          ],
+          [
+            50.0,
+            52.0
+          ],
+          [
+            45.0,
+            47.0
+          ],
+          [
+            48.0,
+            42.0
+          ],
+          [
+            50.0,
+            37.0
+          ],
+          [
+            42.0,
+            41.0
+          ],
+          [
+            35.0,
+            41.0
+          ],
+          [
+            28.0,
+            40.0
+          ],
+          [
+            22.0,
+            38.0
+          ],
+          [
+            16.0,
+            39.0
+          ],
+          [
+            8.0,
+            44.0
+          ],
+          [
+            3.0,
+            42.0
+          ],
+          [
+            -1.0,
+            37.0
+          ]
+        ]
+      },
+      {
+        "id": "north-africa",
+        "title": {
+          "en": "North-western Africa",
+          "de": "Nordwestafrika"
+        },
+        "kind": "native",
+        "ring": [
+          [
+            -6.0,
+            35.7
+          ],
+          [
+            -5.0,
+            34.5
+          ],
+          [
+            -3.0,
+            34.8
+          ],
+          [
+            3.0,
+            36.0
+          ],
+          [
+            8.0,
+            36.3
+          ],
+          [
+            10.0,
+            37.0
+          ],
+          [
+            8.0,
+            37.0
+          ],
+          [
+            3.0,
+            36.8
+          ],
+          [
+            -2.0,
+            35.3
+          ]
+        ]
+      },
+      {
+        "id": "eastern-north-america",
+        "title": {
+          "en": "Eastern North America",
+          "de": "Östliches Nordamerika"
+        },
+        "kind": "naturalised",
+        "ring": [
+          [
+            -97.0,
+            30.0
+          ],
+          [
+            -90.0,
+            29.0
+          ],
+          [
+            -83.0,
+            28.0
+          ],
+          [
+            -80.0,
+            31.0
+          ],
+          [
+            -75.0,
+            36.0
+          ],
+          [
+            -70.0,
+            42.0
+          ],
+          [
+            -67.0,
+            45.0
+          ],
+          [
+            -75.0,
+            46.0
+          ],
+          [
+            -84.0,
+            46.0
+          ],
+          [
+            -95.0,
+            45.0
+          ],
+          [
+            -99.0,
+            40.0
+          ],
+          [
+            -99.0,
+            33.0
+          ]
+        ]
+      },
+      {
+        "id": "new-zealand",
+        "title": {
+          "en": "New Zealand",
+          "de": "Neuseeland"
+        },
+        "kind": "cultivated",
+        "ring": [
+          [
+            172.6,
+            -34.4
+          ],
+          [
+            176.0,
+            -37.0
+          ],
+          [
+            178.5,
+            -37.7
+          ],
+          [
+            176.5,
+            -41.3
+          ],
+          [
+            174.8,
+            -41.4
+          ],
+          [
+            171.2,
+            -44.9
+          ],
+          [
+            168.3,
+            -46.6
+          ],
+          [
+            166.5,
+            -46.0
+          ],
+          [
+            168.0,
+            -44.0
+          ],
+          [
+            172.5,
+            -40.5
+          ]
+        ]
+      }
+    ],
+    "indoor": false,
+    "planting": [
+      {
+        "id": "bare-root",
+        "title": {
+          "en": "Bare-root",
+          "de": "Wurzelnackt"
+        },
+        "meanC": [
+          2,
+          12
+        ],
+        "stages": [
+          "dormant",
+          "leaf-fall"
+        ],
+        "depthM": 0.3
+      },
+      {
+        "id": "root-ball",
+        "title": {
+          "en": "Root ball",
+          "de": "Ballenware"
+        },
+        "meanC": [
+          3,
+          14
+        ],
+        "stages": [
+          "dormant",
+          "leaf-fall"
+        ],
+        "depthM": 0.5
+      },
+      {
+        "id": "container",
+        "title": {
+          "en": "Container-grown",
+          "de": "Containerware"
+        },
+        "meanC": [
+          5,
+          22
+        ],
+        "depthM": 0.4
+      }
+    ],
+    "calendar": [
+      {
+        "id": "dormant",
+        "title": {
+          "en": "Dormant",
+          "de": "Winterruhe"
+        },
+        "description": {
+          "en": "Bare crown with dark fissured stem; purplish-brown closed male catkins 3–5 cm, small reddish female buds, last year's black woody cones 1.5 cm.",
+          "de": "Kahle Krone mit dunklem, rissigem Stamm; violettbraune, geschlossene männliche Kätzchen von 3–5 cm, kleine rötliche weibliche Knospen und schwarze verholzte Zapfen des Vorjahrs, 1,5 cm."
+        },
+        "all": [
+          {
+            "kind": "after",
+            "since": "leaf-fall",
+            "days": 25
+          }
+        ]
+      },
+      {
+        "id": "flowering",
+        "title": {
+          "en": "Flowering",
+          "de": "Blüte"
+        },
+        "description": {
+          "en": "Before the leaves: male catkins 5–12 cm hang yellow-brown to reddish, tiny red female catkins; old black cones.",
+          "de": "Vor dem Laub: männliche Kätzchen hängen 5–12 cm lang, gelbbraun bis rötlich, winzige rote weibliche Kätzchen; alte schwarze Zapfen."
+        },
+        "all": [
+          {
+            "kind": "chill",
+            "since": "dormant",
+            "days": 40
+          },
+          {
+            "kind": "warmth",
+            "since": "dormant",
+            "baseC": 4,
+            "sumK": 25
+          },
+          {
+            "kind": "day-length",
+            "when": "above",
+            "hours": 9
+          }
+        ],
+        "latest": [
+          {
+            "kind": "warmth",
+            "since": "dormant",
+            "baseC": 4,
+            "sumK": 120
+          },
+          {
+            "kind": "day-length",
+            "when": "above",
+            "hours": 10.5
+          }
+        ]
+      },
+      {
+        "id": "leaf-out",
+        "title": {
+          "en": "Leafing out",
+          "de": "Blattaustrieb"
+        },
+        "description": {
+          "en": "Violet stalked buds open; sticky young rounded leaves of 2–4 cm, glossy fresh green; catkins shed.",
+          "de": "Die gestielten violetten Knospen öffnen sich; klebrige junge rundliche Blätter von 2–4 cm, glänzend frischgrün; Kätzchen abgefallen."
+        },
+        "all": [
+          {
+            "kind": "warmth",
+            "since": "flowering",
+            "baseC": 5,
+            "sumK": 150
+          }
+        ]
+      },
+      {
+        "id": "full-leaf",
+        "title": {
+          "en": "Full leaf, cones green",
+          "de": "Volles Laub, grüne Zapfen"
+        },
+        "description": {
+          "en": "Dense dark-green, rounded, notched leaves of 4–10 cm; hard green egg-shaped cones of 1–2 cm.",
+          "de": "Dichtes dunkelgrünes Laub aus rundlichen, an der Spitze ausgerandeten Blättern von 4–10 cm; harte grüne, eiförmige Zapfen von 1–2 cm."
+        },
+        "all": [
+          {
+            "kind": "warmth",
+            "since": "leaf-out",
+            "baseC": 5,
+            "sumK": 250
+          }
+        ]
+      },
+      {
+        "id": "cones-ripe",
+        "title": {
+          "en": "Cones ripe",
+          "de": "Zapfenreife"
+        },
+        "description": {
+          "en": "Cones turn dark brown and woody and release flat nutlets; leaves still dark green.",
+          "de": "Die Zapfen werden dunkelbraun und holzig und entlassen flache Nüsschen; das Laub ist noch dunkelgrün."
+        },
+        "all": [
+          {
+            "kind": "day-length",
+            "when": "below",
+            "hours": 12.8
+          },
+          {
+            "kind": "cold",
+            "since": "full-leaf",
+            "baseC": 16,
+            "sumK": 10
+          }
+        ],
+        "latest": [
+          {
+            "kind": "after",
+            "since": "full-leaf",
+            "days": 110
+          },
+          {
+            "kind": "day-length",
+            "when": "below",
+            "hours": 11.8
+          }
+        ]
+      },
+      {
+        "id": "leaf-fall",
+        "title": {
+          "en": "Leaf fall",
+          "de": "Laubfall"
+        },
+        "description": {
+          "en": "Leaves drop without autumn colour, green to blackish-olive; dark cones and next spring's catkins show.",
+          "de": "Die Blätter fallen ohne Herbstfärbung, grün bis schwärzlich-oliv; dunkle Zapfen und die Kätzchen fürs nächste Frühjahr werden sichtbar."
+        },
+        "all": [
+          {
+            "kind": "cold",
+            "since": "cones-ripe",
+            "baseC": 12,
+            "sumK": 70
+          }
+        ],
+        "latest": [
+          {
+            "kind": "after",
+            "since": "cones-ripe",
+            "days": 40
+          }
+        ]
+      }
+    ],
+    "authored": "full-leaf",
+    "steady": "full-leaf",
+    "observations": [
+      {
+        "station": "frankfurt-am-main",
+        "stage": "flowering",
+        "from": 51,
+        "to": 85,
+        "reference": "linden-hessen"
+      },
+      {
+        "station": "frankfurt-am-main",
+        "stage": "leaf-out",
+        "from": 95,
+        "to": 114,
+        "reference": "linden-hessen"
+      },
+      {
+        "station": "frankfurt-am-main",
+        "stage": "cones-ripe",
+        "from": 244,
+        "to": 290,
+        "reference": "silvics-alnus"
+      }
+    ],
+    "source": "literature",
+    "estimates": [
+      "climate.chillDays",
+      "climate.warmthK",
+      "climate.warmestMonthC",
+      "climate.precipitationMm",
+      "climate.limitC",
+      "site.moisture",
+      "site.soil",
+      "site.elevationM",
+      "site.spacingM",
+      "site.notes",
+      "regions.eastern-north-america",
+      "regions.new-zealand",
+      "planting",
+      "calendar"
+    ],
+    "references": [
+      {
+        "id": "ncsu-alnus-glutinosa",
+        "citation": "North Carolina Extension Gardener Plant Toolbox: Alnus glutinosa. Hardiness: USDA zones 4a to 7b.",
+        "url": "https://plants.ces.ncsu.edu/plants/alnus-glutinosa/"
+      },
+      {
+        "id": "wikipedia-alnus-glutinosa",
+        "citation": "Wikipedia: Alnus glutinosa",
+        "url": "https://en.wikipedia.org/wiki/Alnus_glutinosa"
+      },
+      {
+        "id": "linden-hessen",
+        "citation": "Grünhage, L., Umweltbeobachtungs- und Klimafolgenforschungsstation Linden, Justus-Liebig-Universität Gießen: Anhang 6, Beurteilungsebene Hessen, Laubbäume (mittlere Eintrittsdaten 1961–1990 und 1991–2010)",
+        "url": "https://uni-giessen.de/resolveuid/7dc0949f389140cc84053777f40eb960"
+      },
+      {
+        "id": "silvics-alnus",
+        "citation": "Burns, Honkala (eds.), Silvics of North America, USDA Forest Service Agriculture Handbook 654, vol. 2: Alnus glutinosa (Internet Archive copy)",
+        "url": "https://web.archive.org/web/2023/https://www.srs.fs.usda.gov/pubs/misc/ag_654/volume_2/alnus/glutinosa.htm"
+      },
+      {
+        "id": "ferns-alnus-glutinosa",
+        "citation": "Useful Temperate Plants (Ken Fern), citing FAO EcoCrop and others: Alnus glutinosa",
+        "url": "https://temperate.theferns.info/plant/Alnus+glutinosa"
+      },
+      {
+        "id": "wp-alder",
+        "citation": "Wikipedia, Alnus glutinosa",
+        "url": "https://en.wikipedia.org/wiki/Alnus_glutinosa"
+      }
+    ]
+  }
+}

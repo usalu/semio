@@ -1,0 +1,54 @@
+{
+  "schema": "semio.bim.source-layer-review/v1",
+  "changes": [
+    {
+      "stage": "guest",
+      "path": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🏗️ifc/📰️header-preview/🟦️.ts",
+      "before": null,
+      "after": "ef7d3e71853f4ce942f81d1f72665296eda27ccb70791c03f464b418ae9d82a0",
+      "source": "object"
+    },
+    {
+      "stage": "guest",
+      "path": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🏗️ifc/📰️header-preview/🔣️.schema.json",
+      "before": null,
+      "after": "c4f2a29aeaaf83feb8bd23dff66ea494ad4026fc1e6a8fb9c9c710333dad8d52",
+      "source": "object"
+    },
+    {
+      "stage": "host",
+      "path": "✏️s/🧑‍💻dev/🎭️variants/🏙️bim/🚀️entry/🟦️.ts",
+      "before": "f782a9b593397beea9e67aea98fe3c0ad30506d0018749f65eb6307f56324121",
+      "after": "0cd548948d567bb37307a7c0c5c042b588d3e095eb639870be8103bce973baaf",
+      "source": "object"
+    },
+    {
+      "stage": "host",
+      "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📂️picked-file-opening/🟦️.ts",
+      "before": "9b292f5c62e73e095da2c5c1b6316b969e2781ff39483172b6907bc4e61e497d",
+      "after": "3b09f3f156955fbc0ce7e063e51eb908b1058de8a771d737b51128d2e1a7d157",
+      "source": "object"
+    },
+    {
+      "stage": "host",
+      "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🧭️open-with/🟦️.tsx",
+      "before": "d72654c8ed6c6cf8385dfb95c41e5860e79cfacdf7ff5a833cec4aef85f43f8e",
+      "after": "420307802287ad0ca35e6c84d29a8cfdb9f975b4c36f1ddd89226dc8a25696f7",
+      "source": "object"
+    },
+    {
+      "stage": "host",
+      "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🧭️open-with/🔣️.json",
+      "before": "42e6093ffc1215281d42b97a7d4f8fe3a4dfccda8dd0e67f6023a98ba9efd49b",
+      "after": "f6f4e5435179e39a0334a1a0b983bd92471e03f80a4cbafd3269b4a380af0b08",
+      "source": "object"
+    },
+    {
+      "stage": "host",
+      "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📤️document-transfer-tabs/🔶️scope/🟦️.tsx",
+      "before": "b01d60dc79ef95ae9a12988b52dedb43c5e8f708ef31de5d6e06bc0c64490833",
+      "after": "f7511d2025489eb395bc3c111edd308d3f8517bde6d11f0ef1b5fd0d31b51bf8",
+      "source": "object"
+    }
+  ]
+}

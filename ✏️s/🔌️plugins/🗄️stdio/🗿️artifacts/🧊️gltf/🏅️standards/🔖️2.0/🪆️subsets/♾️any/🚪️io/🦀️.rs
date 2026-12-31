@@ -464,9 +464,36 @@ struct DracoDecompression {
     source: Vec<u8>,
     result: Result<std::sync::Arc<DracoMesh>, DracoRefusal>,
 }
+struct DecompressionCache {
+    meshopt: Vec<Decompression>,
+    draco: Vec<DracoDecompression>,
+    retained: usize,
+}
+
+impl DecompressionCache {
+    fn clear(&mut self) {
+        self.meshopt.clear();
+        self.draco.clear();
+        self.retained = 0;
+    }
+
+    fn reserve(&mut self, size: usize) -> bool {
+        if size > MAX_DECODED_VIEW_BYTES {
+            return false;
+        }
+        if self.retained > MAX_DECODED_VIEW_BYTES - size {
+            self.clear();
+        }
+        self.retained += size;
+        true
+    }
+}
+
 std::thread_local! {
     static DRACO_CURSOR: std::cell::Cell<(usize, usize)> = const { std::cell::Cell::new((0, 0)) };
-    static DECOMPRESSIONS: std::cell::RefCell<(Vec<Decompression>, Vec<DracoDecompression>, usize)> = const { std::cell::RefCell::new((Vec::new(), Vec::new(), 0)) };
+    static DECOMPRESSIONS: std::cell::RefCell<DecompressionCache> = const {
+        std::cell::RefCell::new(DecompressionCache { meshopt: Vec::new(), draco: Vec::new(), retained: 0 })
+    };
 }
 /// 📏️ What all compressed data of a document (`EXT_meshopt_compression` and Draco) declares to decompress to.
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
@@ -502,22 +529,22 @@ impl<'a> GltfReadContext<'a> {
 
 /// 🗜️ Decompresses once per distinct input: every later read of the same bytes shares the result.
 fn decompress(reader: &GltfReadContext<'_>, source: &[u8], count: usize, stride: usize, mode: &str, filter: &str) -> Result<std::sync::Arc<[u8]>, String> {
-    DECOMPRESSIONS.with_borrow_mut(|(entries, meshes, held)| {
-        if reader.decoded_bytes() > MAX_DECODED_VIEW_BYTES {
-            return Err("the compressed bufferViews of the document decompress to more than this reader materialises".into());
-        }
-        if let Some(entry) = entries.iter().find(|entry| entry.count == count && entry.stride == stride && entry.mode == mode && entry.filter == filter && entry.source == source) {
+    if reader.decoded_bytes() > MAX_DECODED_VIEW_BYTES {
+        return Err("the compressed bufferViews of the document decompress to more than this reader materialises".into());
+    }
+    DECOMPRESSIONS.with_borrow_mut(|cache| {
+        if let Some(entry) = cache.meshopt.iter().find(|entry| entry.count == count && entry.stride == stride && entry.mode == mode && entry.filter == filter && entry.source == source) {
             return entry.result.clone();
         }
-        let result = meshopt::decode(source, count, stride, mode, filter).map(std::sync::Arc::<[u8]>::from);
-        let size = source.len() + result.as_ref().map_or(0, |bytes| bytes.len());
-        if held.saturating_add(size) > MAX_DECODED_VIEW_BYTES {
-            entries.clear();
-            meshes.clear();
-            *held = 0;
+        let length = count.saturating_mul(stride);
+        if cache.retained.saturating_add(length) > MAX_DECODED_VIEW_BYTES {
+            cache.clear();
         }
-        *held = held.saturating_add(size);
-        entries.push(Decompression { count, stride, mode: mode.into(), filter: filter.into(), source: source.to_vec(), result: result.clone() });
+        let result = meshopt::decode(source, count, stride, mode, filter).map(std::sync::Arc::<[u8]>::from);
+        let size = source.len().saturating_add(result.as_ref().map_or(0, |bytes| bytes.len()));
+        if cache.reserve(size) {
+            cache.meshopt.push(Decompression { count, stride, mode: mode.into(), filter: filter.into(), source: source.to_vec(), result: result.clone() });
+        }
         result
     })
 }
@@ -546,6 +573,13 @@ fn stored_range(buffers:&[Vec<u8>],buffer:usize,offset:usize,length:usize)->Resu
 #[path = "view-admission.rs"]
 pub mod view_admission;
 
+/// 📏️ Checks whether a byte range fits inside the declared glTF buffer.
+pub fn declared_buffer_contains(document: &GltfDocument, buffer: usize, offset: usize, length: usize) -> bool {
+    document.buffers.get(buffer).is_some_and(|declared| {
+        offset.checked_add(length).is_some_and(|end| end <= declared.byte_length)
+    })
+}
+
 /// 📖️ Reads a view under this document-bound admission.
 pub fn view_bytes_with<'a>(reader: &GltfReadContext<'_>, buffers: &'a [Vec<u8>], view: usize) -> Result<GltfViewBytes<'a>, String> {
     let document = reader.document;
@@ -561,15 +595,33 @@ pub fn view_bytes_with<'a>(reader: &GltfReadContext<'_>, buffers: &'a [Vec<u8>],
     };
     let Some(extension) = compression else { return slice(bv.buffer, bv.byte_offset, bv.byte_length).map(GltfViewBytes::Stored) };
     let decoded: Result<GltfViewBytes<'a>, String> = (|| {
-            let field = |name| json_index(json_member(Some(extension), name));
-            let source = slice(field("buffer").ok_or("EXT_meshopt_compression lacks a buffer")?, field("byteOffset").unwrap_or(0), field("byteLength").ok_or("EXT_meshopt_compression lacks a byteLength")?)?;
-            let count = field("count").ok_or("EXT_meshopt_compression lacks a count")?;
-            let stride = field("byteStride").ok_or("EXT_meshopt_compression lacks a byteStride")?;
-            let mode = json_text(json_member(Some(extension), "mode")).ok_or("EXT_meshopt_compression lacks a mode")?;
-            let filter = json_text(json_member(Some(extension), "filter")).unwrap_or("NONE");
-            let bytes = decompress(reader, source, count, stride, mode, filter)?;
-            if bytes.len() != bv.byte_length { return Err("EXT_meshopt_compression decoded length differs from bufferView byteLength".into()); }
-            Ok(GltfViewBytes::Decoded(bytes))
+        let field = |name| json_index(json_member(Some(extension), name));
+        let count = field("count").ok_or("EXT_meshopt_compression lacks a count")?;
+        let stride = field("byteStride").ok_or("EXT_meshopt_compression lacks a byteStride")?;
+        if count.checked_mul(stride) != Some(bv.byte_length) {
+            return Err("EXT_meshopt_compression decoded length differs from bufferView byteLength".into());
+        }
+        if bv.byte_stride.is_some_and(|parent| parent != stride) {
+            return Err("EXT_meshopt_compression stride differs from bufferView byteStride".into());
+        }
+        let buffer = field("buffer").ok_or("EXT_meshopt_compression lacks a buffer")?;
+        let offset = match json_member(Some(extension), "byteOffset") {
+            Some(value) => json_index(Some(value)).ok_or("EXT_meshopt_compression has an invalid byteOffset")?,
+            None => 0,
+        };
+        let length = field("byteLength").ok_or("EXT_meshopt_compression lacks a byteLength")?;
+        if !declared_buffer_contains(document, buffer, offset, length) {
+            return Err("EXT_meshopt_compression reaches beyond the declared buffer".into());
+        }
+        let source = slice(buffer, offset, length)?;
+        let mode = json_text(json_member(Some(extension), "mode")).ok_or("EXT_meshopt_compression lacks a mode")?;
+        let filter = match json_member(Some(extension), "filter") {
+            Some(value) => json_text(Some(value)).ok_or("EXT_meshopt_compression has an invalid filter")?,
+            None => "NONE",
+        };
+        let bytes = decompress(reader, source, count, stride, mode, filter)?;
+        if bytes.len() != bv.byte_length { return Err("EXT_meshopt_compression decoded length differs from bufferView byteLength".into()); }
+        Ok(GltfViewBytes::Decoded(bytes))
     })();
     if decoded.is_err() {
         let required = document.extensions_required.iter().any(|name| name == "EXT_meshopt_compression");
@@ -676,26 +728,24 @@ fn draco_component_type(component: DracoComponent) -> Option<GltfComponentType> 
 /// 🗜️ Decodes once per distinct input inside the shared budget of decompressed data: a decode may hold what the cache
 /// leaves free, and the cache is emptied for one that needs more.
 fn unpack(source: &[u8], ids: Vec<(String, u32)>, limits: DracoLimits) -> Result<std::sync::Arc<DracoMesh>, DracoRefusal> {
-    DECOMPRESSIONS.with_borrow_mut(|(views, entries, held)| {
-        if let Some(entry) = entries.iter().rev().find(|entry| entry.source == source && entry.limits == limits && entry.ids == ids) {
+    DECOMPRESSIONS.with_borrow_mut(|cache| {
+        if let Some(entry) = cache.draco.iter().rev().find(|entry| entry.source == source && entry.limits == limits && entry.ids == ids) {
             return entry.result.clone();
         }
-        let mut result = draco::decode(source, &ids, &DracoLimits { bytes: limits.bytes.saturating_sub(*held), ..limits });
-        if *held > 0 && matches!(result, Err(DracoRefusal::TooLarge)) {
-            views.clear();
-            entries.clear();
-            *held = 0;
+        let mut result = draco::decode(source, &ids, &DracoLimits { bytes: limits.bytes.saturating_sub(cache.retained), ..limits });
+        if cache.retained > 0 && matches!(result, Err(DracoRefusal::TooLarge)) {
+            cache.clear();
             result = draco::decode(source, &ids, &limits);
         }
         let result = result.map(std::sync::Arc::new);
-        let size = source.len() + result.as_ref().map_or(0, |mesh| mesh.indices.len() * 4 + mesh.attributes.iter().map(|attribute| attribute.values.len()).sum::<usize>());
-        if held.saturating_add(size) > MAX_DECODED_VIEW_BYTES {
-            views.clear();
-            entries.clear();
-            *held = 0;
+        let length = result.as_ref().map_or(0, |mesh| {
+            mesh.attributes.iter().fold(mesh.indices.len().saturating_mul(4), |total, attribute| {
+                total.saturating_add(attribute.values.len())
+            })
+        });
+        if cache.reserve(source.len().saturating_add(length)) {
+            cache.draco.push(DracoDecompression { ids, limits, source: source.to_vec(), result: result.clone() });
         }
-        *held = held.saturating_add(size);
-        entries.push(DracoDecompression { ids, limits, source: source.to_vec(), result: result.clone() });
         result
     })
 }
@@ -746,8 +796,7 @@ pub const CHUNK_TYPE_BIN: &[u8; 4] = b"BIN\0";
 
 
 //#endregion 🪢️TaxonomyMounts
-#[path = "🗜️meshopt/🦀️.rs"]
-pub mod meshopt;
+pub use semio_s_artifact_stdio_gltf_model_v2_0::standards::v2_0::subsets::any::io::meshopt;
 #[path = "💾️binary/🦀️.rs"]
 pub mod binary;
 #[path = "🔗️uri/🦀️.rs"]
@@ -801,9 +850,6 @@ pub fn scene_geometry(document: &GltfDocument, buffers: &[Vec<u8>]) -> (Vec<[f64
 }
 //#endregion 🔖️SceneGeometry
 
-#[cfg(test)]
-#[path = "🧵️json-source/🦀️.rs"]
-mod json_source;
 
 #[cfg(test)]
 mod read_context_tests {
@@ -819,5 +865,21 @@ mod read_context_tests {
         assert_eq!(second.calculations.get(), 0);
         assert_eq!(second.decoded_bytes(), 0);
         assert_eq!(second.calculations.get(), 1);
+    }
+
+    #[test]
+    fn retained_decompression_payloads_stay_within_the_shared_capacity() {
+        let law: serde_json::Value = serde_json::from_str(include_str!("🎬️scene-assembly/🧪️tests/🧫️fixtures/meshopt-budget.json")).unwrap();
+        assert_eq!(law["cacheCapacity"].as_u64().unwrap() as usize, MAX_DECODED_VIEW_BYTES);
+        for case in law["cacheCases"].as_array().unwrap() {
+            let size = |name| case[name].as_u64().unwrap() as usize;
+            let mut cache = DecompressionCache { meshopt: Vec::new(), draco: Vec::new(), retained: size("held") };
+            if cache.retained > 0 {
+                cache.meshopt.push(Decompression { count: 0, stride: 0, mode: String::new(), filter: String::new(), source: Vec::new(), result: Err(String::new()) });
+            }
+            assert_eq!(cache.reserve(size("payload")), case["kept"].as_bool().unwrap());
+            assert_eq!(cache.retained, size("retained"));
+            assert_eq!(!cache.meshopt.is_empty(), case["preserved"].as_bool().unwrap());
+        }
     }
 }

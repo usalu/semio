@@ -1,0 +1,9 @@
+# History-head lock integrity recheck
+
+At 16:37:03 UTC, 📜️verify-history-head-lock-edge.mjs failed before its inventory scan because 🌎️hub/Cargo.lock lacked the semio-os-history-head-receiving package required by its template assertion. An independent read-only parse of the inventoried 185 locks at 16:37:15 found four missing both that package and the document-media dependency edge: Hub, Trinity rewriting, stdio XLSX and stdio glTF. All 185 retained the media-artifact edge; no parse failures occurred.
+
+Those four files were replaced at approximately 16:37:32 UTC. The official audit at 16:38:19 passed: 185 checked, 185 already complete, zero pending or unexpected. Hub SHA-256 at 16:38:15 was 611ce5f46d5bbb48eeedfc479442fc9dd7a5b7c5123ac8c94fbb2ab786b2a89f. This is a point-in-time result, not a future guarantee.
+
+The current replica conflict listing has no Hub entry after December 28; it is a conflict list, not a complete put journal, and does not establish a writer for the observed replacement. Current fleet status lists a Cargo process but gives no path-specific attribution; lease status reported no held lock leases at inspection. The earlier provenance report similarly did not establish the writer. No causal attribution is warranted from these observations.
+
+The audit script uses Hub as a required template before scanning, so a missing Hub edge prevents it from reporting the other affected files. It also reports pending without a nonzero exit. A useful gate would take the expected package from an independently authenticated valid template, scan and report every inventoried lock including Hub, fail if any edge or package is pending, and revalidate the exact source and lock identity at candidate capture and consumption. A path-indexed bounded journal receipt with origin, base and new digest would be required to attribute a future replacement; conflict-only evidence is insufficient. No lock or production source was changed in this audit.

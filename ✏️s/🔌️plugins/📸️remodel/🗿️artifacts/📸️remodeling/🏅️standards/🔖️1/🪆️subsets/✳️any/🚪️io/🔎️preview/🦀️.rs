@@ -2,7 +2,7 @@
 use super::views::placed_point;
 use super::{jpg_engine, png_bytes_from_semio_image, remodeling_display_mesh, semio_image_from_png_bytes, RemodelingDisplay, SemioImageFromJpg};
 use semio_plugin::MeshData;
-use semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::{remodeling_texture_layout, resolve_remodeling_result_mesh, sparse_cloud_colours, RemodelingSnapshot};
+use semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::{dense_cloud_colours, remodeling_texture_layout, resolve_remodeling_result_mesh, sparse_cloud_colours, MeshSource, RemodelingSnapshot};
 use semio_plugin::ArtifactDeserializer;
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
@@ -73,6 +73,9 @@ fn placed_bounds((low, high): Bounds, scene: &RemodelingSnapshot) -> Bounds {
     out
 }
 
+/// 🎨️ A cloud without photo colours, as a running reconstruction publishes it: a tone that reads on light and dark.
+const UNCOLOURED_CLOUD_RGB: [u8; 3] = [64, 120, 190];
+
 fn point_layer(id: &str, points: &[f32], colors: Option<&[u8]>, size: f64, points_max: usize) -> Option<String> {
     let count = points.len() / 3;
     if count == 0 {
@@ -80,8 +83,18 @@ fn point_layer(id: &str, points: &[f32], colors: Option<&[u8]>, size: f64, point
     }
     let stride = count.div_ceil(points_max);
     let positions: Vec<u8> = (0..count).step_by(stride).flat_map(|index| points[index * 3..index * 3 + 3].iter().flat_map(|value| value.to_le_bytes())).collect();
-    let colors = colors.filter(|colors| colors.len() == count * 3).map(|colors| (0..count).step_by(stride).flat_map(|index| colors[index * 3..index * 3 + 3].iter().copied()).collect::<Vec<u8>>());
+    let coloured = colors.filter(|colors| colors.len() == count * 3).map(|colors| (0..count).step_by(stride).flat_map(|index| colors[index * 3..index * 3 + 3].iter().copied()).collect::<Vec<u8>>());
+    let colors = coloured.or_else(|| matches!(id, "remodeling-sparse" | "remodeling-dense").then(|| UNCOLOURED_CLOUD_RGB.repeat(positions.len() / 12)));
     Some(serde_json::json!({ "id": id, "positionsB64": base64_codec::base64_standard_encode(positions), "colorsB64": colors.map(base64_codec::base64_standard_encode), "size": size, "sizeAttenuation": false }).to_string())
+}
+
+/// 🎨️ Converts the native RGB channel to the World3d RGBA wire shape without changing an existing RGBA channel.
+fn world_mesh_colours<'a>(positions: &[f32], colors: &'a [f32]) -> std::borrow::Cow<'a, [f32]> {
+    if !colors.is_empty() && positions.len() % 3 == 0 && colors.len() == positions.len() {
+        std::borrow::Cow::Owned(colors.chunks_exact(3).flat_map(|rgb| [rgb[0], rgb[1], rgb[2], 1.0]).collect())
+    } else {
+        std::borrow::Cow::Borrowed(colors)
+    }
 }
 
 /// 🧊️ The World3d wire shape of one mesh, numbers written at their `f32` precision.
@@ -93,7 +106,7 @@ pub fn remodeling_mesh_data_json(mesh: &MeshData) -> String {
         true => String::new(),
         false => format!(r#","faceIds":{}"#, serde_json::to_string(&mesh.face_ids).unwrap_or_else(|_| "[]".into())),
     };
-    format!(r#"{{"positions":{},"normals":{},"colors":{},"indices":{indices},"uvs":{},"paintTextureBase64":{texture}{faces}}}"#, floats(&mesh.positions), floats(&mesh.normals), floats(&mesh.colors), floats(&mesh.uvs))
+    format!(r#"{{"positions":{},"normals":{},"colors":{},"indices":{indices},"uvs":{},"paintTextureBase64":{texture}{faces}}}"#, floats(&mesh.positions), floats(&mesh.normals), floats(&world_mesh_colours(&mesh.positions, &mesh.colors)), floats(&mesh.uvs))
 }
 
 /// 🗃️ The displayed forms of the latest result mesh, the windowed one and the coarse inline one, derived once per stored content and display mode.
@@ -151,7 +164,7 @@ pub fn remodeling_coarser_view_data(scene: &RemodelingSnapshot, display: Remodel
 /// the layer it replaces; colours of another count leave the view as it is.
 pub fn remodeling_recolour_sparse(view: &mut RemodelingViewData, scene: &RemodelingSnapshot, colours: &[u8], points_max: usize) {
     let Some(cloud) = scene.results.sparse.as_ref() else { return };
-    let points = cloud.points.to_f32_vec_from(&scene.durable_artifacts);
+    let points = placed_points(cloud.points.to_f32_vec_from(&scene.durable_artifacts), scene);
     if colours.len() == points.len() {
         view.sparse_layer = point_layer("remodeling-sparse", &points, Some(colours), 3.0, points_max);
     }
@@ -162,23 +175,32 @@ fn view_data(scene: &RemodelingSnapshot, display: RemodelingDisplay, points_max:
     let results = &scene.results;
     let colours = sparse_cloud_colours(scene);
     let sparse = results.sparse.as_ref().map(|cloud| (placed_points(cloud.points.to_f32_vec_from(store), scene), colours.as_deref()));
-    let dense = results.dense.as_ref().map(|cloud| (placed_points(cloud.positions.to_f32_vec_from(store), scene), cloud.colors.as_ref().map(|colors| colors.0.as_slice())));
+    let dense_colours = dense_cloud_colours(scene);
+    let dense = results.dense.as_ref().map(|cloud| (placed_points(cloud.positions.to_f32_vec_from(store), scene), dense_colours.as_deref()));
     let cameras: Vec<f32> = results.trajectory.iter().flat_map(|trajectory| &trajectory.poses).flat_map(|pose| placed_point(&scene.placement, pose.translation)).collect();
     let gcps: Vec<f32> = scene.gcps.iter().flat_map(|gcp| gcp.world_position.map(|coordinate| coordinate as f32)).collect();
     let mesh = view_mesh(scene, display);
     let clouds: Vec<f32> = sparse.iter().chain(&dense).flat_map(|(points, _)| points.iter().copied()).collect();
     let bounds = mesh.as_ref().map(|(.., bounds)| placed_bounds(*bounds, scene)).or_else(|| bounds_of(&clouds)).or_else(|| bounds_of(&[cameras.as_slice(), gcps.as_slice()].concat()));
-    let identity = format!("{}{bounds:?}", mesh.as_ref().map_or("", |_| results.mesh.mesh.child_id.as_str()));
-    let revision = identity.bytes().fold(0x811c_9dc5_u32, |hash, byte| (hash ^ u32::from(byte)).wrapping_mul(0x0100_0193));
+    let revision = framing_identity(scene).bytes().fold(0x811c_9dc5_u32, |hash, byte| (hash ^ u32::from(byte)).wrapping_mul(0x0100_0193));
     RemodelingViewData {
         sparse_layer: sparse.as_ref().and_then(|(points, colors)| point_layer("remodeling-sparse", points, *colors, 3.0, points_max)),
-        dense_layer: dense.as_ref().and_then(|(points, colors)| point_layer("remodeling-dense", points, *colors, 2.0, points_max)),
-        camera_layer: point_layer("remodeling-camera-poses", &cameras, None, 9.0, points_max),
+        dense_layer: dense.as_ref().and_then(|(points, colors)| point_layer("remodeling-dense", points, *colors, 3.0, points_max)),
+        camera_layer: point_layer("remodeling-camera-poses", &cameras, None, 6.0, points_max),
         gcp_layer: point_layer("remodeling-gcps", &gcps, None, 10.0, points_max),
         mesh_json: mesh.map(|(json, sketch, _)| if inline { sketch } else { json }),
         bounds,
         revision,
     }
+}
+
+/// 🎯️ What a camera framing belongs to: an imported mesh, else the media being reconstructed. It holds while a run grows
+/// its result, so a camera the person has moved is not framed again.
+fn framing_identity(scene: &RemodelingSnapshot) -> String {
+    if scene.results.mesh.source == MeshSource::Imported {
+        return scene.results.mesh.mesh.child_id.clone();
+    }
+    scene.streams.iter().map(|stream| format!("{}:{};", stream.id, stream.frames.len())).collect()
 }
 
 /// 🧮️ Connected pieces of the index graph; one piece owns one region of the texture atlas.
@@ -402,12 +424,15 @@ pub(super) fn box_filtered(source: &[u8], width: usize, height: usize, factor: u
 /// be read is dropped.
 pub fn downscaled(data: &str, max_edge: u32) -> Option<String> {
     let bytes = base64_codec::base64_standard_decode(data.as_bytes()).ok()?;
-    let (mime, width, height) = remodeling_texture_layout(&bytes)?;
+    downscaled_bytes(&bytes, max_edge, Some(data))
+}
+
+/// 🖼️ Reduces encoded original bytes without an intermediate base64 round trip.
+pub(super) fn downscaled_bytes(bytes: &[u8], max_edge: u32, original: Option<&str>) -> Option<String> {
+    let (mime, width, height) = remodeling_texture_layout(bytes)?;
     let factor = width.max(height).div_ceil(max_edge) as usize;
-    if factor <= 1 {
-        return Some(data.into());
-    }
-    let mut image = texture_pixels(&bytes)?;
+    if factor <= 1 { return Some(original.map_or_else(|| base64_codec::base64_standard_encode(bytes), str::to_owned)); }
+    let mut image = texture_pixels(bytes)?;
     let (width, height) = (image.width as usize, image.height as usize);
     let frame = image.frames.first_mut()?;
     let (columns, rows, pixels) = box_filtered(&frame.rgba8, width, height, factor)?;

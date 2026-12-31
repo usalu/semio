@@ -83,31 +83,29 @@ fn optional(value: Option<usize>) -> String {
 
 fn picture(snapshot: &GltfSnapshot, key: &str, index: usize, locale: Locale) -> Option<Row> {
     let image = snapshot.document.images.get(index)?;
-    let source = match (&image.uri, image.buffer_view) {
-        (Some(uri), _) if uri.starts_with("data:image/") => thumbnail::of_data_uri(uri)?,
-        (_, Some(view)) => {
-            let view = snapshot.document.buffer_views.get(view)?;
-            let bytes = snapshot.buffers.get(view.buffer)?.get(view.byte_offset..view.byte_offset.checked_add(view.byte_length)?)?;
-            thumbnail::of_bytes(bytes, image.mime_type.as_deref().unwrap_or("image/png"))?
+    let source = match (image.buffer_view, image.uri.as_deref()) {
+        (None, Some(uri)) if data_uri::strip_scheme(uri).and_then(|header| header.get(..6)).is_some_and(|prefix| prefix.eq_ignore_ascii_case("image/")) => thumbnail::of_scene_data_uri(uri, index)?,
+        _ => {
+            let (bytes, mime) = semio_s_artifact_stdio_gltf_model::standards::v2_0::subsets::any::io::scene_assembly::image_bytes(snapshot, index).ok()?;
+            thumbnail::of_scene_bytes(&bytes, &mime, index)?
         }
-        (Some(uri), None) if data_uri::has_scheme(uri) => {
-            let mime = image.mime_type.as_deref().filter(|mime| mime.starts_with("image/"))?;
-            let bytes = semio_s_artifact_stdio_gltf_model::standards::v2_0::subsets::any::io::decode_data_uri(uri).ok()?;
-            thumbnail::of_bytes(&bytes, mime)?
-        }
-        _ => return None,
     };
     Some(Row::Picture { key: key.to_string(), caption: image.name.clone().unwrap_or_else(|| format!("{} {index}", text(locale, "Image", "Bild"))), source })
 }
 
 fn texture_picture(snapshot: &GltfSnapshot, key: &str, texture: usize, locale: Locale) -> Option<Row> {
     let (index, bytes, mime) = semio_s_artifact_stdio_gltf_model::standards::v2_0::subsets::any::io::scene_assembly::texture_image_data(snapshot, texture)?;
-    if let Some(source) = thumbnail::of_bytes(&bytes, &mime) {
+    let core = snapshot.document.textures.get(texture)?.source.filter(|core| *core != index);
+    if let Some(source) = thumbnail::of_scene_bytes(&bytes, &mime, index) {
+        if source.starts_with(thumbnail::SCENE_IMAGE_PREFIX) {
+            if let Some(fallback) = core.and_then(|core| picture(snapshot, key, core, locale)) {
+                return Some(fallback);
+            }
+        }
         let image = snapshot.document.images.get(index)?;
         return Some(Row::Picture { key: key.to_string(), caption: image.name.clone().unwrap_or_else(|| format!("{} {index}", text(locale, "Image", "Bild"))), source });
     }
-    let core = snapshot.document.textures.get(texture)?.source.filter(|core| *core != index)?;
-    picture(snapshot, key, core, locale)
+    picture(snapshot, key, core?, locale)
 }
 
 fn slot_rows(snapshot: &GltfSnapshot, id: &str, locale: Locale, slot: &str, en: &str, de: &str, texture: Option<usize>) -> Vec<Row> {

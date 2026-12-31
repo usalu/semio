@@ -1,0 +1,1 @@
+{"mutation":"changePart","id":"a","expected":{"kind":"box","width":100.0,"depth":80.0,"height":60.0},"shape":{"kind":"box","width":110.0,"depth":80.0,"height":60.0}}

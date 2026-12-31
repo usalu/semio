@@ -20,7 +20,9 @@
     "overlapping",
     "containers",
     "sequence",
-    "conflicts"
+    "conflicts",
+    "packedVolume",
+    "heldBoxVolumes"
   ],
   "properties": {
     "phase": {
@@ -97,6 +99,64 @@
           },
           "pinned": {
             "type": "boolean"
+          }
+        }
+      }
+    },
+    "heldReservationsInTargets": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "partId",
+          "copy"
+        ],
+        "properties": {
+          "partId": {
+            "type": "string"
+          },
+          "copy": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      }
+    },
+    "waitingDrag": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "key",
+          "position"
+        ],
+        "properties": {
+          "key": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "partId",
+              "copy"
+            ],
+            "properties": {
+              "partId": {
+                "type": "string"
+              },
+              "copy": {
+                "type": "integer",
+                "minimum": 0
+              }
+            }
+          },
+          "position": {
+            "type": "array",
+            "minItems": 3,
+            "maxItems": 3,
+            "items": {
+              "type": "number"
+            }
           }
         }
       }
@@ -354,6 +414,109 @@
         "string",
         "null"
       ]
+    },
+    "packedVolume": {
+      "type": "number",
+      "minimum": 0
+    },
+    "heldBoxVolumes": {
+      "description": "Per-copy volume inside the assigned container in cubic millimetres. Bounds enclose the intersection and unavailable means the current geometry has no supported measurement. This is a gesture preview.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "instance",
+          "measurement",
+          "total"
+        ],
+        "properties": {
+          "instance": {
+            "$ref": "#/properties/unplacedKeys/items"
+          },
+          "measurement": {
+            "oneOf": [
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "kind",
+                  "volume"
+                ],
+                "properties": {
+                  "kind": {
+                    "const": "exact"
+                  },
+                  "volume": {
+                    "type": "number",
+                    "minimum": 0
+                  }
+                }
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "kind",
+                  "lower",
+                  "upper"
+                ],
+                "properties": {
+                  "kind": {
+                    "const": "bounds"
+                  },
+                  "lower": {
+                    "type": "number",
+                    "minimum": 0
+                  },
+                  "upper": {
+                    "type": "number",
+                    "minimum": 0
+                  }
+                }
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "kind"
+                ],
+                "properties": {
+                  "kind": {
+                    "const": "unavailable"
+                  }
+                }
+              }
+            ]
+          },
+          "total": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          }
+        }
+      }
+    },
+    "targetVolume": {
+      "anyOf": [
+        {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "sourceRevision": {
+      "description": "Canonical document revision from which this preview was calculated.",
+      "type": "array",
+      "minItems": 32,
+      "maxItems": 32,
+      "items": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 255
+      }
     }
   }
 }

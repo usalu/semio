@@ -86,18 +86,16 @@ fn a_live_surface_offers_exactly_the_overlay_controls_the_shared_fixture_declare
     let mut rows = 0;
     for case in fixture["surfaceControls"].as_array().expect("fixture surface rows") {
         let bounds = |value: &Value| Rect::new(value[0].as_f64().expect("x") as f32, value[1].as_f64().expect("y") as f32, value[2].as_f64().expect("w") as f32, value[3].as_f64().expect("h") as f32);
-        let graph_rows: Vec<(String, Rect)> = case["graphs"].as_array().expect("fixture graphs").iter().map(|row| (row["surfaceId"].as_str().expect("surface id").to_string(), bounds(&row["bounds"]))).collect();
         let world_rows: Vec<(String, Rect, Option<String>)> =
             case["worlds"].as_array().expect("fixture worlds").iter().map(|row| (row["surfaceId"].as_str().expect("surface id").to_string(), bounds(&row["bounds"]), row["statusJson"].as_str().map(str::to_string))).collect();
-        let graphs: Vec<(&str, Rect)> = graph_rows.iter().map(|(id, bounds)| (id.as_str(), *bounds)).collect();
         let worlds: Vec<(&str, Rect, Option<&str>)> = world_rows.iter().map(|(id, bounds, status)| (id.as_str(), *bounds, status.as_deref())).collect();
-        let controls = surface_overlay_controls_for(&graphs, &worlds, &[], &theme, false);
+        let controls = surface_overlay_controls_for(&worlds, &[], &theme, false);
         let expected: Vec<&str> = case["expected"].as_array().expect("fixture expectation").iter().map(|id| id.as_str().expect("control id")).collect();
         assert_eq!(controls.iter().map(|(control, _)| control.control_id.as_str()).collect::<Vec<_>>(), expected, "{}", case["id"]);
         for (control, anchor) in &controls {
             let surface_id = control.control_id.rsplit("::").next().expect("surface suffix");
             let source = worlds.iter().find(|(id, _, _)| *id == surface_id).map(|(_, bounds, _)| *bounds).expect("control names a live surface");
-            assert!(anchor[0] >= source.x && anchor[1] >= source.y, "{}: {} is anchored inside the surface it annotates", case["id"], control.control_id);
+            assert!(anchor.x >= source.x && anchor.y >= source.y, "{}: {} is anchored inside the surface it annotates", case["id"], control.control_id);
         }
         rows += 1;
     }
@@ -181,9 +179,9 @@ fn the_status_pill_leads_the_row_the_cancel_control_follows() {
     let (pill, rect) = &pills[0];
     assert_eq!(pill.surface_id, "window:procedural-view-preview");
     assert!(rect.x >= bounds.x && rect.y >= bounds.y && rect.x + rect.w <= bounds.x + bounds.w, "the pill paints inside the surface it annotates");
-    let controls = surface_overlay_controls_for(&[], &worlds, &[], &theme, false);
+    let controls = surface_overlay_controls_for(&worlds, &[], &theme, false);
     assert_eq!(controls.len(), 1, "the same surface still offers its cancel");
-    assert!(controls[0].1[0] >= rect.x + rect.w, "the cancel control starts after the pill, never over it");
+    assert_eq!(controls[0].1.x, rect.x + rect.w, "the cancel control shares the pill's trailing edge");
     let tiny = [("window:procedural-view-preview", Rect::new(24.0, 40.0, 24.0, 12.0), Some(computing))];
     assert!(surface_status_pills_for(&tiny, &[], &theme, false).is_empty(), "a collapsed pane carries no pill either");
 }
@@ -213,7 +211,7 @@ fn a_long_evaluation_publishes_a_monotone_run_of_non_idle_frames_and_then_settle
             assert!((status.ratio - expected["ratio"].as_f64().expect("frame ratio")).abs() < 1e-9, "{lane}/{id}: ratio is {}", status.ratio);
             assert_eq!(world3d_status_is_visible(&status), expected["visible"].as_bool().expect("frame visible"), "{lane}/{id}: visibility");
             let pills = surface_status_pills_for(&[("window:procedural-preview", bounds, frame["statusJson"].as_str())], &[], &theme, false);
-            let controls = surface_overlay_controls_for(&[], &[("window:procedural-preview", bounds, frame["statusJson"].as_str())], &[], &theme, false);
+            let controls = surface_overlay_controls_for(&[("window:procedural-preview", bounds, frame["statusJson"].as_str())], &[], &theme, false);
             if !expected["visible"].as_bool().expect("frame visible") {
                 assert!(pills.is_empty() && controls.is_empty(), "{lane}/{id}: a settled frame annotates nothing");
                 continue;
@@ -248,10 +246,10 @@ fn a_press_on_the_overlay_chrome_over_a_surface_belongs_to_the_shell() {
     let theme = semio_renderer_wgpu_host_base::resolve_theme("light");
     let bounds = Rect::new(480.0, 40.0, 480.0, 320.0);
     let computing = "{\"computing\":true,\"phase\":\"meshingFaces\",\"phaseLabel\":{\"en\":\"Meshing faces\",\"de\":\"Flächen werden vernetzt\"},\"cancellable\":true,\"cancelAction\":\"toolRunAbort\",\"progress\":{\"unitsDone\":3,\"unitsTotal\":8}}";
-    let controls = surface_overlay_controls_for(&[], &[("procedural-preview", bounds, Some(computing))], &[], &theme, false);
+    let controls = surface_overlay_controls_for(&[("procedural-preview", bounds, Some(computing))], &[], &theme, false);
     let (control, anchor) = controls.first().expect("a computing surface offers its cancel");
     assert!(control.control_id.starts_with("shell.world3d.cancel::"));
-    assert!(anchor[0] > bounds.x && anchor[0] < bounds.x + bounds.w && anchor[1] > bounds.y && anchor[1] < bounds.y + bounds.h, "the control is painted INSIDE the surface it annotates — which is why the press path must ask");
+    assert!(anchor.x > bounds.x && anchor.x + anchor.w <= bounds.x + bounds.w && anchor.y > bounds.y && anchor.y + anchor.h <= bounds.y + bounds.h, "the control slot stays inside its own surface");
 
     let hit = |kind: HitKind, control_id: &str| HitTarget::<ActionDescriptor> { rect: bounds, event: None, control_id: Some(control_id.to_string()), kind, drag_axis: None, drag_data: None };
     let chrome = hit(HitKind::NavbarItem, &control.control_id);

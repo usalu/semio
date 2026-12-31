@@ -181,12 +181,15 @@ async function run(head:readonly string[],command:readonly string[],context:Capa
  }finally{waiting.dispose();}
 }
 
-/** 🛫️ Runs `capacity run` through the shared invocation scheduler after a bounded input-observation grant. A standalone gate directory uses the direct route. */
-async function runShared(args:readonly string[],head:readonly string[],command:readonly string[],context:CapacityCommandContextV1,policy:HostCapacityPolicyV1,directory:string):Promise<number>{
+/** 🙈️ The caller of `capacity run` says with this variable (`on`) that nobody may join the run, for example because it works on a copy of its own: the run then reads no fingerprint of its inputs and books nothing for it. The command itself never sees the variable, so what it starts can be joined as ever. */
+export const PRIVATE_CAPACITY_RUN_V1="SEMIO_CAPACITY_RUN_PRIVATE";
+
+/** 🛫️ Runs `capacity run` through the shared invocation scheduler after a bounded input-observation grant, which a private run ({@link PRIVATE_CAPACITY_RUN_V1}) goes without. A standalone gate directory uses the direct route. */
+async function runShared(args:readonly string[],head:readonly string[],command:readonly string[],given:CapacityCommandContextV1,policy:HostCapacityPolicyV1,directory:string):Promise<number>{
  const{runSingleFlightCommandV1,explicitCapacityMemoryV1,scheduledInvocationEstimateV1}=await import("../../🧭️invocation/🗓️schedule/🟦️.ts"),controller=new AbortController(),forward=():void=>controller.abort();
  process.once("SIGINT",forward);process.once("SIGTERM",forward);
  try{
-  const environment=context.environment;
+  const{[PRIVATE_CAPACITY_RUN_V1]:asked,...environment}=given.environment,context:CapacityCommandContextV1={...given,environment};
   const {withCommandFingerprintCapacityV1}=await import("../🟦️.ts");
   let prepared:Awaited<ReturnType<typeof prepareCapacityRunV1>>|undefined;
   let estimate:Readonly<{class:string;floorMegabytes:number;limitMegabytes:number}>|undefined;
@@ -196,7 +199,7 @@ async function runShared(args:readonly string[],head:readonly string[],command:r
    prepared=await prepareCapacityRunV1(head,command,context,policy,newHostCapacityIdV1,controller.signal);
    estimate=await scheduledInvocationEstimateV1(["capacity",...args],()=>scheduledEstimateV1("phase:compile",512,environment),prepared.memory);
   }
-  return await runSingleFlightCommandV1({args:["capacity",...args],cwd:context.cwd??process.cwd(),environment:context.environment,write:writeDiagnosticLineV1,signal:controller.signal,...estimate?{estimate}:{},...context.onChildStart?{onAttached:context.onChildStart}:{},...context.store===undefined?{}:{store:context.store},
+  return await runSingleFlightCommandV1({args:["capacity",...args],cwd:context.cwd??process.cwd(),environment,write:writeDiagnosticLineV1,signal:controller.signal,joinable:asked!=="on",...estimate?{estimate}:{},...context.onChildStart?{onAttached:context.onChildStart}:{},...context.store===undefined?{}:{store:context.store},
    fingerprintCapacity:(input,read)=>withCommandFingerprintCapacityV1({...context,...input,policy,directory},read),
    run:async scheduled=>{const status=await run(head,command,context,policy,directory,scheduled.signal,prepared);context.settle?.recording(status);return status;}});}
  catch(error){if(controller.signal.aborted)return 130;throw error;}

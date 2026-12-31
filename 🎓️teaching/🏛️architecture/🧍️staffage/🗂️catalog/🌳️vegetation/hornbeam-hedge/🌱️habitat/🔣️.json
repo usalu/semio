@@ -1,0 +1,630 @@
+{
+  "$schema": "../../../../🧬️schema/🌱️habitat/🔣️.json",
+  "version": "semio.staffage-habitat/v1",
+  "habitat": {
+    "asset": "hornbeam-hedge",
+    "species": "Carpinus betulus",
+    "family": "Betulaceae",
+    "habit": "deciduous",
+    "origin": {
+      "en": "Native from western Europe to the Black Sea region and Iran; a classic clipped hedge that keeps its dry leaves over winter.",
+      "de": "Heimisch von Westeuropa bis zum Schwarzmeergebiet und Iran; ein klassisches Formgehölz, das sein trockenes Laub über den Winter behält."
+    },
+    "climate": {
+      "hardinessC": -34.4,
+      "chillDays": 60,
+      "coldestMonthC": 14,
+      "warmthK": 1200,
+      "warmestMonthC": [
+        15,
+        26
+      ],
+      "precipitationMm": [
+        500,
+        1800
+      ],
+      "limitC": -4
+    },
+    "site": {
+      "light": "sun-to-half-shade",
+      "moisture": "fresh",
+      "soil": {
+        "en": "Deep loam to clay; tolerates temporary wet, not prolonged drought",
+        "de": "Tiefgründiger Lehm bis Ton; verträgt zeitweise Nässe, keine lange Dürre"
+      },
+      "ph": [
+        5.0,
+        8.0
+      ],
+      "elevationM": [
+        0,
+        1200
+      ],
+      "spacingM": 0.35,
+      "notes": {
+        "en": "Three to four plants per metre; clip in early summer and again in late summer.",
+        "de": "Drei bis vier Pflanzen je Meter; im Frühsommer und noch einmal im Spätsommer schneiden."
+      }
+    },
+    "regions": [
+      {
+        "id": "europe-caucasus",
+        "title": {
+          "en": "Europe to the Caucasus and Iran",
+          "de": "Europa bis Kaukasus und Iran"
+        },
+        "kind": "native",
+        "ring": [
+          [
+            -1.0,
+            44.0
+          ],
+          [
+            -1.0,
+            48.0
+          ],
+          [
+            2.0,
+            50.5
+          ],
+          [
+            1.0,
+            51.5
+          ],
+          [
+            -1.0,
+            52.0
+          ],
+          [
+            1.5,
+            53.0
+          ],
+          [
+            4.0,
+            51.5
+          ],
+          [
+            8.0,
+            54.0
+          ],
+          [
+            10.0,
+            56.5
+          ],
+          [
+            14.0,
+            56.5
+          ],
+          [
+            21.0,
+            57.0
+          ],
+          [
+            27.0,
+            54.0
+          ],
+          [
+            33.0,
+            51.0
+          ],
+          [
+            36.0,
+            48.0
+          ],
+          [
+            31.0,
+            46.0
+          ],
+          [
+            28.0,
+            44.0
+          ],
+          [
+            36.0,
+            42.0
+          ],
+          [
+            43.0,
+            43.5
+          ],
+          [
+            49.0,
+            41.0
+          ],
+          [
+            55.0,
+            37.5
+          ],
+          [
+            50.0,
+            36.5
+          ],
+          [
+            45.0,
+            39.0
+          ],
+          [
+            36.0,
+            40.5
+          ],
+          [
+            28.0,
+            40.5
+          ],
+          [
+            22.0,
+            39.0
+          ],
+          [
+            16.0,
+            40.0
+          ],
+          [
+            12.0,
+            43.0
+          ],
+          [
+            7.0,
+            44.0
+          ],
+          [
+            3.0,
+            44.0
+          ]
+        ]
+      },
+      {
+        "id": "europe",
+        "title": {
+          "en": "Europe",
+          "de": "Europa"
+        },
+        "kind": "cultivated",
+        "ring": [
+          [
+            -9.0,
+            37.0
+          ],
+          [
+            -9.0,
+            43.0
+          ],
+          [
+            -2.0,
+            44.0
+          ],
+          [
+            -4.5,
+            48.5
+          ],
+          [
+            -5.0,
+            52.0
+          ],
+          [
+            -6.0,
+            55.0
+          ],
+          [
+            -3.0,
+            58.0
+          ],
+          [
+            5.0,
+            58.0
+          ],
+          [
+            11.0,
+            59.0
+          ],
+          [
+            18.0,
+            59.5
+          ],
+          [
+            24.0,
+            57.0
+          ],
+          [
+            30.0,
+            52.0
+          ],
+          [
+            32.0,
+            47.0
+          ],
+          [
+            28.0,
+            45.0
+          ],
+          [
+            24.0,
+            41.0
+          ],
+          [
+            16.0,
+            40.0
+          ],
+          [
+            8.0,
+            44.0
+          ],
+          [
+            3.0,
+            42.0
+          ],
+          [
+            -1.0,
+            37.0
+          ]
+        ]
+      },
+      {
+        "id": "eastern-north-america",
+        "title": {
+          "en": "Eastern North America",
+          "de": "Östliches Nordamerika"
+        },
+        "kind": "cultivated",
+        "ring": [
+          [
+            -97.0,
+            30.0
+          ],
+          [
+            -90.0,
+            29.0
+          ],
+          [
+            -83.0,
+            28.0
+          ],
+          [
+            -80.0,
+            31.0
+          ],
+          [
+            -75.0,
+            36.0
+          ],
+          [
+            -70.0,
+            42.0
+          ],
+          [
+            -67.0,
+            45.0
+          ],
+          [
+            -75.0,
+            46.0
+          ],
+          [
+            -84.0,
+            46.0
+          ],
+          [
+            -95.0,
+            45.0
+          ],
+          [
+            -99.0,
+            40.0
+          ],
+          [
+            -99.0,
+            33.0
+          ]
+        ]
+      },
+      {
+        "id": "new-zealand",
+        "title": {
+          "en": "New Zealand",
+          "de": "Neuseeland"
+        },
+        "kind": "cultivated",
+        "ring": [
+          [
+            172.6,
+            -34.4
+          ],
+          [
+            176.0,
+            -37.0
+          ],
+          [
+            178.5,
+            -37.7
+          ],
+          [
+            176.5,
+            -41.3
+          ],
+          [
+            174.8,
+            -41.4
+          ],
+          [
+            171.2,
+            -44.9
+          ],
+          [
+            168.3,
+            -46.6
+          ],
+          [
+            166.5,
+            -46.0
+          ],
+          [
+            168.0,
+            -44.0
+          ],
+          [
+            172.5,
+            -40.5
+          ]
+        ]
+      }
+    ],
+    "indoor": false,
+    "planting": [
+      {
+        "id": "bare-root",
+        "title": {
+          "en": "Bare-root",
+          "de": "Wurzelnackt"
+        },
+        "meanC": [
+          2,
+          12
+        ],
+        "stages": [
+          "dormant",
+          "autumn-colour"
+        ],
+        "depthM": 0.3
+      },
+      {
+        "id": "root-ball",
+        "title": {
+          "en": "Root ball",
+          "de": "Ballenware"
+        },
+        "meanC": [
+          3,
+          14
+        ],
+        "stages": [
+          "dormant"
+        ],
+        "depthM": 0.5
+      },
+      {
+        "id": "container",
+        "title": {
+          "en": "Container-grown",
+          "de": "Containerware"
+        },
+        "meanC": [
+          5,
+          22
+        ],
+        "depthM": 0.4
+      }
+    ],
+    "calendar": [
+      {
+        "id": "dormant",
+        "title": {
+          "en": "Dormant with dry leaves",
+          "de": "Winterruhe mit dürrem Laub"
+        },
+        "description": {
+          "en": "Dense clipped hedge of copper to pale brown dry leaves retained on the twigs; grey fluted stems below.",
+          "de": "Dichte geschnittene Hecke mit kupfer- bis hellbraunem dürrem Laub an den Zweigen; unten graue, spannrückige Stämme."
+        },
+        "all": [
+          {
+            "kind": "after",
+            "since": "autumn-colour",
+            "days": 35
+          }
+        ]
+      },
+      {
+        "id": "bud-swell",
+        "title": {
+          "en": "Buds swelling",
+          "de": "Knospenschwellen"
+        },
+        "description": {
+          "en": "Brown old leaves still hang, thinner; slender buds swell and show green.",
+          "de": "Das braune alte Laub hängt noch, lichter; die schlanken Knospen schwellen und zeigen Grün."
+        },
+        "all": [
+          {
+            "kind": "chill",
+            "since": "dormant",
+            "days": 45
+          },
+          {
+            "kind": "warmth",
+            "since": "dormant",
+            "baseC": 5,
+            "sumK": 90
+          }
+        ],
+        "latest": [
+          {
+            "kind": "warmth",
+            "since": "dormant",
+            "baseC": 5,
+            "sumK": 270
+          },
+          {
+            "kind": "day-length",
+            "when": "above",
+            "hours": 11.5
+          }
+        ]
+      },
+      {
+        "id": "leaf-out",
+        "title": {
+          "en": "Leafing out",
+          "de": "Blattaustrieb"
+        },
+        "description": {
+          "en": "Pleated fresh light-green leaves of 2–5 cm push off the last brown ones.",
+          "de": "Gefaltete, frisch hellgrüne Blätter von 2–5 cm schieben die letzten braunen ab."
+        },
+        "all": [
+          {
+            "kind": "warmth",
+            "since": "bud-swell",
+            "baseC": 5,
+            "sumK": 90
+          }
+        ]
+      },
+      {
+        "id": "full-leaf",
+        "title": {
+          "en": "Full leaf",
+          "de": "Volles Laub"
+        },
+        "description": {
+          "en": "Closed dark-green wall of ribbed, double-toothed leaves of 4–8 cm.",
+          "de": "Geschlossene dunkelgrüne Wand aus gerippten, doppelt gesägten Blättern von 4–8 cm."
+        },
+        "all": [
+          {
+            "kind": "warmth",
+            "since": "leaf-out",
+            "baseC": 5,
+            "sumK": 200
+          }
+        ]
+      },
+      {
+        "id": "summer-flush",
+        "title": {
+          "en": "Summer flush",
+          "de": "Johannistrieb"
+        },
+        "description": {
+          "en": "Dense hedge with a low flush of light yellow-green, partly reddish new shoots on the clipped top.",
+          "de": "Dichte Hecke mit niedrigem Johannistrieb aus hell gelbgrünen, teils rötlichen neuen Trieben auf der geschnittenen Oberseite."
+        },
+        "all": [
+          {
+            "kind": "warmth",
+            "since": "full-leaf",
+            "baseC": 5,
+            "sumK": 500
+          }
+        ]
+      },
+      {
+        "id": "autumn-colour",
+        "title": {
+          "en": "Autumn colour",
+          "de": "Herbstfärbung"
+        },
+        "description": {
+          "en": "Leaves turn yellow, then brown, and stay on the hedge.",
+          "de": "Die Blätter werden gelb, dann braun und bleiben an der Hecke."
+        },
+        "all": [
+          {
+            "kind": "day-length",
+            "when": "below",
+            "hours": 12.0
+          },
+          {
+            "kind": "cold",
+            "since": "summer-flush",
+            "baseC": 15,
+            "sumK": 30
+          }
+        ],
+        "latest": [
+          {
+            "kind": "day-length",
+            "when": "below",
+            "hours": 10.7
+          }
+        ]
+      }
+    ],
+    "authored": "summer-flush",
+    "steady": "summer-flush",
+    "observations": [
+      {
+        "station": "zurich",
+        "stage": "leaf-out",
+        "from": 106,
+        "to": 126,
+        "reference": "schieber-2009"
+      },
+      {
+        "station": "zurich",
+        "stage": "autumn-colour",
+        "from": 251,
+        "to": 279,
+        "reference": "schieber-2009"
+      }
+    ],
+    "source": "literature",
+    "estimates": [
+      "climate.chillDays",
+      "climate.warmthK",
+      "climate.precipitationMm",
+      "climate.limitC",
+      "site.moisture",
+      "site.soil",
+      "site.spacingM",
+      "site.notes",
+      "regions.europe",
+      "regions.eastern-north-america",
+      "regions.new-zealand",
+      "planting",
+      "calendar",
+      "climate.coldestMonthC"
+    ],
+    "references": [
+      {
+        "id": "ncsu-carpinus-betulus",
+        "citation": "North Carolina Extension Gardener Plant Toolbox: Carpinus betulus. Hardiness: USDA zones 4a to 8b.",
+        "url": "https://plants.ces.ncsu.edu/plants/carpinus-betulus/"
+      },
+      {
+        "id": "wikipedia-carpinus-betulus",
+        "citation": "Wikipedia: Carpinus betulus",
+        "url": "https://en.wikipedia.org/wiki/Carpinus_betulus"
+      },
+      {
+        "id": "schieber-2009",
+        "citation": "Schieber, B., Janík, R., Snopková, Z. (2009): Phenology of four broad-leaved forest trees in a submountain beech forest. Journal of Forest Science 55, 15–22",
+        "url": "https://jfs.agriculturejournals.cz/pdfs/jfs/2009/01/03.pdf"
+      },
+      {
+        "id": "ferns-carpinus-betulus",
+        "citation": "Useful Temperate Plants (Ken Fern), citing FAO EcoCrop and others: Carpinus betulus",
+        "url": "https://temperate.theferns.info/plant/Carpinus+betulus"
+      },
+      {
+        "id": "nc-hornbeam",
+        "citation": "NC State Extension, Carpinus betulus",
+        "url": "https://plants.ces.ncsu.edu/plants/carpinus-betulus/"
+      },
+      {
+        "id": "ts-hornbeam",
+        "citation": "Trees and Shrubs Online, Carpinus betulus",
+        "url": "https://www.treesandshrubsonline.org/articles/carpinus/carpinus-betulus"
+      }
+    ]
+  }
+}

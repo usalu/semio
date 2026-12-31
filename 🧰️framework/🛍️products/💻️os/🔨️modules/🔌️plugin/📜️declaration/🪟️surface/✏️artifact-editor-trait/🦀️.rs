@@ -27,10 +27,7 @@ pub trait ArtifactEditor: Default + Send + 'static {
 
     /// 🎭️ Always `Editor` in practice — defaulted so implementors never restate it.
     const ROLE: AppRole = AppRole::Editor;
-    /// 🧩️ The closed member roster every surface of this editor runs over — the ONE place a bundle
-    /// reads it from, so `genesis_member_schema::<Self::Members>` resolves every dialect
-    /// `genesis_child_pack` derives no matter which plugin registers the surface. `NoMembers` (the
-    /// default) is right for an editor that composes no children; an editor that does state its own.
+    /// 🧩️ Closed member roster for every editor surface; `NoMembers` declares no children.
     type Members: ReferenceSpaceMember + MemberFactory + Send + 'static = NoMembers;
     const DIALECT: Dialect;
     /// 🧬️ Supplies the editor's bounded projection of real parent child fields.
@@ -152,6 +149,10 @@ pub trait ArtifactEditor: Default + Send + 'static {
     fn bounded_one_shot_reduce(_input: &semio_plugin_decl_app::tool_contract::ArtifactBoundedOneShotInputs<'_, EditorApp<Self>>) -> Result<Emit<Self::Mutation, Self::ConfigMutation, Self::DraftMutation>, Fault> {
         Err(plugin_sdk_fault("editor declares no bounded one-shot reducer"))
     }
+    /// 🧭️ Declares whether a command depends on the current child content frontier.
+    fn command_reads_child_content(_verb: &str) -> bool { false }
+    /// 🔑️ Identifies the child inputs for a tool run, or declares no child dependency.
+    fn tool_run_child_input_key(_tool_id: &str, _snapshot: &Self::Snapshot) -> Option<[u8; 32]> { None }
     /// 🚧️ Why `tool_id` cannot run on this document yet: the ToolRun panel says it instead of "Ready to start" and
     /// disables Start. Default: nothing blocks.
     fn tool_run_blocker(_tool_id: &str, _snapshot: &Self::Snapshot) -> Option<semio_ui_locale::LocalizedLabel> {
@@ -224,22 +225,15 @@ pub trait ArtifactEditor: Default + Send + 'static {
         None
     }
 
-    /// 🪞️ Whether the config rows `verb` publishes belong to its document edit: undoing that edit restores what they
-    /// changed and redoing it applies them again, each only while the config still holds what the other left, so a later
-    /// choice of the person stays. Kept in memory for this person's own edits, so it ends with the instance. A declaring
-    /// verb publishes absolute setters that may be dropped cold. No verb declares it unless the app says so.
+    /// 🪞️ Declares config history coupled to a document edit; see [`ArtifactApp::config_follows_document_edit`].
     fn config_follows_document_edit(_verb: &str) -> bool {
         false
     }
-    /// 🧲️ Config rows published beside every document edit, computed from the document and config it edits: state that
-    /// addresses the document by position follows the edit's mutations here, for every verb at once. A declaring verb of
-    /// [`Self::config_follows_document_edit`] has them taken back and applied again by undo and redo.
+    /// 🧲️ Derives config rows for an edit; see [`ArtifactApp::config_following_edit`].
     fn config_following_edit<'a>(_snapshot: &Self::Snapshot, _mutations: &mut dyn Iterator<Item = &'a Self::Mutation>, _config: &Self::Config, _document_id: &str) -> Vec<Self::ConfigMutation> {
         Vec::new()
     }
-    /// 🪶️ Whether `verb` computes everything it publishes without reading the document, so a document edit that lands before
-    /// its publication cannot make it wrong. Every other verb is refused `interactive-job.stale`, which its host answers by
-    /// running it again on the edited document. No verb declares it unless the app says so.
+    /// 🪶️ Declares document-independent commands; see [`ArtifactApp::command_ignores_document`].
     fn command_ignores_document(_verb: &str) -> bool {
         false
     }
@@ -302,10 +296,7 @@ pub trait ArtifactEditor: Default + Send + 'static {
         None
     }
 
-    /// 🔐️ Framework-owned owner catalogs, paired with this trait's default disposers below — the
-    /// adapter forwards these answers to `ArtifactApp`, so the defaults live on both traits.
-    /// The document and config catalogs carry the cold replay producer: every live press, typing run and history preview
-    /// folds its provisional leaves through it, so an editor without it would refuse every command after its first live tick.
+    /// 🔐️ Quotes framework-owned catalogs, including the cold replay producer.
     fn document_store_owners_source_demands()->Result<RetirementDemand,ValueError>{store::os_store::document_store_owners::bounded_artifact_store_owners_shared_semantic_source_demands::<Self::Snapshot,Self::Mutation,store::ColdMutationApplyFactory<Self::Snapshot,Self::Mutation>>(semio_framework_value::retained_clone::RetainedCloneBirthDemand{capacity_bytes:0,depth:0},0)}
     fn build_document_store_owners(grant: RetainedCloneGrant) -> Option<Result<(store::os_store::document_store_owners::DocumentStoreOwners<Self::Snapshot, Self::Mutation>, RetainedCloneProgress), store::os_store::document_store_owners::DocumentStoreOwnersAdmissionError<Self::Snapshot, Self::Mutation>>> {
         Some(store::os_store::document_store_owners::bounded_artifact_store_owners_with_shared_semantic_preparation(grant, semio_framework_value::retained_clone::RetainedCloneBirthDemand { capacity_bytes: 0, depth: 0 }, 0, store::ColdMutationApplyFactory::<Self::Snapshot, Self::Mutation>::default))
@@ -347,16 +338,12 @@ pub trait ArtifactEditor: Default + Send + 'static {
         None
     }
 
-    /// 🧹️ Grants bounded displaced-presence-root retirement to this editor adapter.
-    /// Framework-owned by default — `EditorApp<E>` forwards THIS answer, so a `None` here
-    /// would strip the `ArtifactApp` default and break registered-fixture close.
+    /// 🧹️ Builds the forwarded local-presence retirement factory.
     fn build_presence_local_root_retirement_factory() -> Option<std::sync::Arc<dyn store::SnapshotRetirementFactory<Self::Presence>>> {
         Some(semio_plugin_decl_views::presence_retirement::bounded_presence_root_retirement_factory::<Self::Presence>())
     }
 
-    /// 👥️ Grants exact typed retirement for peer presence snapshots to this editor adapter.
-    /// Framework-owned by default, for the same reason as `ArtifactApp`'s twin: `EditorApp<E>`
-    /// forwards THIS answer, so a `None` here would take the framework's default back out.
+    /// 👥️ Builds the forwarded peer-presence retirement factory.
     fn build_presence_peer_retirement_factory() -> Option<std::sync::Arc<dyn store::SnapshotRetirementFactory<Self::Presence>>> {
         Some(semio_plugin_decl_views::presence_retirement::bounded_presence_root_retirement_factory::<Self::Presence>())
     }
@@ -381,11 +368,7 @@ pub trait ArtifactEditor: Default + Send + 'static {
         token.validate_live(live)
     }
 
-    /// 🚪️ The bounded close lanes are FRAMEWORK-owned by default — see `ArtifactApp`'s own
-    /// defaults for the measurement. The adapter (`EditorApp`/`ViewerApp`) FORWARDS this trait's
-    /// answer to `ArtifactApp`, so a `None` here overrides the framework default one layer up
-    /// and reinstates `interactive-job.close-owned-disposer-missing`; the defaults therefore
-    /// live on both traits (ticket 26/09/18 slice TC4 §3).
+    /// 🚪️ Builds the forwarded bounded disposer; see [`ArtifactApp::build_document_store_disposer`].
     fn build_document_store_disposer() -> ArtifactDisposal<ArtifactStore<Self::Snapshot, Self::Mutation>> {
         Some(bounded_document_store_disposer::<Self::Snapshot, Self::Mutation>())
     }
@@ -406,10 +389,7 @@ pub trait ArtifactEditor: Default + Send + 'static {
         Some(bounded_transient_store_disposer::<Self::Transient, Self::TransientMutation>())
     }
 
-    /// 🎮️🫧️ The two EPHEMERAL lanes this command touches. Returns a plain tuple rather than
-    /// `EphemeralEmit<Self>` — that struct is bound to the RUNTIME `ArtifactApp` trait, which
-    /// `Self` here does not implement; `EditorApp<E>::ephemeral` wraps this tuple into a real
-    /// `EphemeralEmit` at the adapter boundary, where the bound is satisfied.
+    /// 🎮️ Returns the ephemeral lanes wrapped by `EditorApp` at the adapter boundary.
     fn ephemeral(
         _command: &Self::Command,
         _doc: &ArtifactView<'_, Self::Snapshot>,
@@ -496,9 +476,7 @@ pub trait ArtifactEditor: Default + Send + 'static {
     fn interaction_live_ids(_doc: &ArtifactView<'_, Self::Snapshot>, _domain_id: &str, _ids: &[String]) -> Option<Vec<String>> {
         None
     }
-    /// ✅️ What `selectAll` reaches in one domain of the addressed `view` when not every topology node is selectable;
-    /// `selected` is that domain's current selection. `None` keeps the framework rule: every node of the active granularity.
-    /// An empty answer is refused as `app.selection.nothing-to-select` when the app declares a notice of that code.
+    /// ✅️ Resolves the selected domain; see [`ArtifactApp::interaction_select_all`].
     fn interaction_select_all(_doc: &ArtifactView<'_, Self::Snapshot>, _view: Option<&semio_framework::ViewModel>, _domain_id: &str, _selected: &[String]) -> Option<Vec<String>> {
         None
     }
@@ -551,12 +529,7 @@ pub trait ArtifactEditor: Default + Send + 'static {
         let _ = owner;
         Self::render(body_key, doc, cfg, view_state)
     }
-    /// 🧮️ Renders from the same immutable transient snapshot retained by app-owned jobs.
-    ///
-    /// 🕹️ `interaction` reads the framework-owned interaction mechanism (hover + selection) so a
-    /// window can paint its own hovered/selected state instead of ever storing it again itself —
-    /// see `26/08/14/FIRST-CLASS-HOVER-AND-SELECTION-MECHANISM`.
-    /// 🧳️ Retains query state under the original render identity until funded retirement.
+    /// 🧳️ Retains render query state under its original identity until funded retirement.
     type RenderWork: semio_framework_value::retirement::RetireOwned + Send + 'static = ();
     fn uses_render_work(_body_key: &str) -> bool { false }
     /// 🙆️ Retains only the original donor accepted for this exact window render work.

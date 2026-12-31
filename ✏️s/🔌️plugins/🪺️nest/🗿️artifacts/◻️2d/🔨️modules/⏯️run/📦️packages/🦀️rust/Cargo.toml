@@ -1,0 +1,34 @@
+[package]
+workspace = "../../../../"
+name = "semio-s-artifact-nest-2d-run"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+description = "Retained two-dimensional nesting runs and previews"
+
+[package.metadata.semio]
+role = "library"
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-framework = { workspace = true }
+semio-framework-job = { workspace = true }
+semio-framework-job-publication = { workspace = true }
+semio-framework-pack-json = { workspace = true }
+semio-framework-tool-run = { workspace = true }
+semio-framework-value = { workspace = true }
+semio-framework-value-derive = { workspace = true }
+semio-os-kernel = { workspace = true }
+semio-plugin = { workspace = true }
+semio-s-artifact-nest-2d-v1 = { workspace = true }
+semio-s-artifact-nest-2d-editor-model = { workspace = true }
+semio-s-plugin-nest-engine = { workspace = true }
+
+[dev-dependencies]
+semio-os-kernel = { workspace = true, features = ["protocol-laws", "mutation-testing"] }
+serde_json = { workspace = true }

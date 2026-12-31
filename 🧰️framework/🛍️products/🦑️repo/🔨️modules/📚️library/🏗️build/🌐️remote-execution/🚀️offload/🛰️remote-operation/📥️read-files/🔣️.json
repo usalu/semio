@@ -1,0 +1,81 @@
+{
+ "$comment": "EN: The fleet operation `files read`: a machine hands the bytes of files of its checkout to the machine that asks. Reading only. Which paths are refused is the rule of the mesh (`Policy.lost` of its schema: `protected`, `readIgnored`, `directory`), read from there and not repeated; the files a machine set aside below `directory` are the one part of `.cache` it hands out. Names and small texts that look like credentials are refused here. DE: Die Flottenoperation `files read`: eine Maschine gibt der anfragenden die Bytes von Dateien ihres Checkouts. Nur lesend. Welche Pfade abgelehnt werden, steht in der Regel des Mesh und wird von dort gelesen; Namen und kleine Texte, die wie Zugangsdaten aussehen, werden hier abgelehnt.",
+ "registration": {
+  "id": "files read",
+  "prefix": [
+   "files",
+   "read"
+  ],
+  "spec": {
+   "mode": "allowed",
+   "execution": "command",
+   "capability": "read",
+   "memoryMegabytes": 256,
+   "seconds": 1800,
+   "arguments": [
+    {
+     "name": "output",
+     "kind": "output",
+     "flag": "--output"
+    },
+    {
+     "name": "paths",
+     "kind": "paths",
+     "min": 1,
+     "max": 64
+    }
+   ]
+  }
+ },
+ "policy": {
+  "maximumDepth": 12,
+  "contentBytes": 1048576,
+  "chunkBytes": 1048576,
+  "logBytes": 1048576,
+  "maximumAgeMilliseconds": 3600000,
+  "pins": "pins-read-files.json",
+  "log": [
+   "f",
+   "files-read.jsonl"
+  ],
+  "listName": "files-read.json",
+  "credentialNames": [
+   "^\\.env(\\..+)?$",
+   "^\\.(netrc|npmrc|pypirc|htpasswd|pgpass|git-credentials)$",
+   "^id_(rsa|dsa|ecdsa|ed25519)(_.*)?$",
+   "\\.(pem|key|p8|p12|pfx|jks|keystore|kdbx|ppk|mobileprovision|keychain(-db)?)$",
+   "^(auth|credentials?|secrets?|tokens?|service-account)(\\.(json|ya?ml|toml|ini|txt|cfg))?$",
+   "^settings\\.local\\.json$"
+  ],
+  "credentialTexts": [
+   "-----BEGIN [A-Z ]*PRIVATE KEY-----",
+   "\\bAKIA[0-9A-Z]{16}\\b",
+   "\\bgh[pousr]_[A-Za-z0-9]{36,}\\b",
+   "\\bgithub_pat_[A-Za-z0-9_]{60,}\\b",
+   "\\bglpat-[A-Za-z0-9_-]{20,}\\b",
+   "\\bsk-[A-Za-z0-9_-]{32,}\\b",
+   "\\bxox[abprs]-[A-Za-z0-9-]{20,}\\b",
+   "\\bAIza[A-Za-z0-9_-]{35}\\b"
+  ]
+ },
+ "text": {
+  "en": {
+   "asked": "files read: {requester} read {files} file(s), {bytes} bytes, of this machine; {refused} refused: {paths}",
+   "got": "files read: {files} file(s), {bytes} bytes, from {worker} in {directory}; {refused} refused.",
+   "refused": "not handed out: {path} ({reason})",
+   "unsearched": "not searched for keys: {path}",
+   "output": "--output=<folder> is needed: the files are written there.",
+   "named": "name one machine with --on=<machine>.",
+   "outside": "--output must lie outside this checkout."
+  },
+  "de": {
+   "asked": "files read: {requester} hat {files} Datei(en), {bytes} Bytes, dieser Maschine gelesen; {refused} abgelehnt: {paths}",
+   "got": "files read: {files} Datei(en), {bytes} Bytes, von {worker} in {directory}; {refused} abgelehnt.",
+   "refused": "nicht herausgegeben: {path} ({reason})",
+   "unsearched": "nicht nach Schlüsseln durchsucht: {path}",
+   "output": "--output=<Ordner> fehlt: dort werden die Dateien abgelegt.",
+   "named": "eine Maschine nennen: --on=<Maschine>.",
+   "outside": "--output muss außerhalb dieses Checkouts liegen."
+  }
+ }
+}

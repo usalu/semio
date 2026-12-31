@@ -19,7 +19,7 @@ import { render, waitFor } from "@semio-tech/ui-react/test";
 import { describe, expect, it, vi } from "vitest";
 import { deriveUtilityNodes, actionSemanticsForKind, resolveWindowActions, resolveModeTools, type ActionDefinition, type AppDefinition, type AppModeDefinition, type AppWindowKindDefinition, type CommandDefinition, type UtilityDefinition, type WindowMeasure } from "@semio-tech/framework";
 import { progressPanelTabSelection, type PanelTabNode, type TreeDataSection } from "@semio-tech/ui-react";
-import { builtNodeToSnapshot, snapWorldPointToGrid, UiDocumentStore, findPressedUtilityLeafId, resolveUtilityNodes, resolveUtilities, panelTabDefinitionToNode, panelAnchorForGroup, partitionFrameworkHistoryPanelTab, shellLabel, syncShellLabelLocale, resolveUtilityActivation, isWorldTransformGumballMode, worldGumballConfigForProjection, gumballTransformDeltaBetweenPoses, gumballIdentityDelta, world3dGumballSelectionArgsV1, world3dRelocateDragTargetV1, world3dRelocateDispatchArgsV1, world3dVolumeBrushOriginV1, world3dVolumeBrushCommits, gumballLivePreviewDeltaBetweenPoses, applyGumballLivePreviewDeltaToPose, resolveCommands, commandAddressKey, commandCategories, buildOsCommands, createCoalescingActionDispatcher, dispatchOsCommand, type ResolvedToolDefinition, buildToolTabs, toolCategoryOpenPath, toolLeafInactiveRepress, toolIdFromPanelTabId, reconcileToolTabSelection, toolPanelTreeContentRevision, type ToolTabSelection } from "../../🎯️targets/⚛️react/📦️packages/🟦️typescript/🟦️.tsx";
+import { builtNodeToSnapshot, snapWorldPointToGrid, UiDocumentStore, findPressedUtilityLeafId, resolveUtilityNodes, resolveUtilities, panelTabDefinitionToNode, panelAnchorForGroup, partitionFrameworkHistoryPanelTab, shellLabel, syncShellLabelLocale, resolveUtilityActivation, isWorldTransformGumballMode, worldGumballConfigForProjection, gumballTransformDeltaBetweenPoses, gumballIdentityDelta, world3dGumballSelectionArgsV1, world3dRelocateDragTargetV1, world3dRelocateDispatchArgsV1, world3dVolumeBrushOriginV1, world3dVolumeBrushCommits, gumballLivePreviewDeltaBetweenPoses, applyGumballLivePreviewDeltaToPose, resolveCommands, commandAddressKey, commandCategories, buildOsCommands, createCoalescingActionDispatcher, dispatchOsCommand, type ResolvedToolDefinition, buildToolTabs, toolLeafInactiveRepress, toolIdFromPanelTabId, reconcileToolTabSelection, toolPanelTreeContentRevision, type ToolTabSelection } from "../../🎯️targets/⚛️react/📦️packages/🟦️typescript/🟦️.tsx";
 import { programArmedToolRevealV1 } from "../../🧱️elements/🛠️ShellHelpers/🎛️command-registry/🟦️.tsx";
 import { buildContractNode, panelTreePanelHost } from "../🧰️engine-contract-helpers/🟦️.ts";
 
@@ -616,12 +616,12 @@ describe("resolveModeTools / buildToolTabs (footer tool panel registry)", () => 
     expect(reconcileToolTabSelection(refused.next, null, "fill").effect).toEqual({ kind: "select", toolId: null });
   });
 
-  it("one press on the Tool category reveals its remembered tool leaf and arms that tool", () => {
+  it("browsing to the Tool category leaves the register idle even with remembered Fill", () => {
     const tabs: PanelTabNode[] = [{ kind: "branch", id: "framework.category.tool", icon: () => null, name: "Tool", children: buildToolTabs(toolApp.tools, { current: {} }, vi.fn()) }];
     const opened = progressPanelTabSelection(tabs, [], ["framework.category.tool"], { "framework.category.tool": "tool.fill" });
     expect(opened.fold).toBe(false);
-    expect(opened.path).toEqual(["framework.category.tool", "tool.fill"]);
-    expect(reconcileToolTabSelection(null, null, toolIdFromPanelTabId(opened.path[opened.path.length - 1])).effect).toEqual({ kind: "activate", toolId: "fill" });
+    expect(opened.path).toEqual(["framework.category.tool"]);
+    expect(reconcileToolTabSelection(null, null, toolIdFromPanelTabId(opened.path[opened.path.length - 1])).effect).toEqual({ kind: "idle" });
   });
 
   it("toolIdFromPanelTabId extracts the mode tool id from a tool leaf tab id", () => {
@@ -657,20 +657,17 @@ describe("resolveModeTools / buildToolTabs (footer tool panel registry)", () => 
     const repress = toolLeafInactiveRepress(previous, collapsed.path, null);
     expect(repress).toEqual({ path: previous, toolId: "fill" });
     expect(toolLeafInactiveRepress(previous, collapsed.path, "fill")).toBeNull();
+    expect(toolLeafInactiveRepress(previous, ["command"], null)).toBeNull();
   });
 
-  it("one press that opens the Tool category selects Fill when no leaf is remembered", () => {
+  it("opening the Tool category waits for a deliberate tool selection", () => {
     const tabs = buildToolTabs(toolApp.tools, { current: {} }, vi.fn());
-    const opened = progressPanelTabSelection([{ kind: "branch", id: "framework.category.tool", icon: () => null, name: "Tool", children: tabs }], [], ["framework.category.tool"], {});
+    const category = "framework.category.tool";
+    const tree = [{ kind: "branch", id: category, icon: () => null, name: "Tool", children: tabs }] as const;
+    const opened = progressPanelTabSelection(tree, [], [category], { [category]: "tool.fill" });
     expect(opened.fold).toBe(false);
-    expect(opened.path).toEqual(["framework.category.tool", tabs[0]!.id]);
-    expect(
-      toolCategoryOpenPath(
-        opened.path,
-        opened.memory,
-        tabs.map((tab) => tab.id),
-      ),
-    ).toEqual(["framework.category.tool", "tool.fill"]);
+    expect(opened.path).toEqual([category]);
+    expect(progressPanelTabSelection(tree, opened.path, [category, "tool.fill"], opened.memory).path).toEqual([category, "tool.fill"]);
   });
 });
 

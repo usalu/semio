@@ -27,7 +27,7 @@ export function isSelectedFlowPrerequisiteV1(site:string,value:unknown,plan:unkn
 }
 
 /** 🧬️ Reads the direct Flow outcome selected by the scheduler's exact dependency identity. */
-export function flowPrerequisiteOutcomeV1<T>(dependencies:readonly Readonly<{task:string;outcome:T}>[]):T|undefined{
+export function flowPrerequisiteOutcomeV1<T>(dependencies:readonly Readonly<{task:string;outcome?:T}>[]):T|undefined{
  const matches=dependencies.filter(dependency=>dependency.task===producer);
  if(matches.length>1)throw Error("Exactly one direct Flow prerequisite outcome required");
  return matches[0]?.outcome;

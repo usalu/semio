@@ -71,6 +71,9 @@ pub(super) fn emit_owned_receiving(input:&DeriveInput)->proc_macro2::TokenStream
  match &input.data{
   Data::Struct(data)=>{let(definitions,cursor)=fields_cursor(name,visibility,&data.fields,quote!(#name),"");quote!(#definitions impl #o::DslOwnedReceivingField for #name{type Cursor=#cursor;fn receiving_cursor()->Self::Cursor{Default::default()}}impl #o::DslOwnedReceivingRecord for #name{})},
   Data::Enum(data)=>{
+   let block=parse_field_attrs(&input.attrs).block;
+   let field_cursor=if block{quote!(#o::BlockStatementReceiving<Self>)}else{quote!(#o::StatementReceiving<Self>)};
+   let receives_statement=!block;
    let receiver=borrowed_enum_receiver(data);
    let enum_pending=data.variants.iter().map(|variant|{let id=&variant.ident;quote!(Self::#id(cursor)=>cursor.recovery_pending())}).collect::<Vec<_>>();
    let enum_recover=data.variants.iter().map(|variant|{let id=&variant.ident;quote!(Self::#id(cursor)=>cursor.recover_pending(control))}).collect::<Vec<_>>();
@@ -89,7 +92,7 @@ pub(super) fn emit_owned_receiving(input:&DeriveInput)->proc_macro2::TokenStream
     fn close_work_demand(&self,body:usize)->Result<u64,#v::ValueError>{use #o::OwnedFieldReceiving as _;match #receiver{#(#works),*}}
     fn close_step(&mut self,effect:&mut #v::RetainedAllocationEffect<'_>)->#o::OwnedClose{use #o::OwnedFieldReceiving as _;match #receiver{#(#close_steps),*}}
     fn terminal_is_empty(&self)->bool{use #o::OwnedFieldReceiving as _;match #receiver{#(#empty),*}}
-   }impl #o::DslOwnedReceivingField for #name{type Cursor=#o::StatementReceiving<Self>;const RECEIVES_STATEMENT:bool=true;fn receiving_cursor()->Self::Cursor{Default::default()}}}
+   }impl #o::DslOwnedReceivingField for #name{type Cursor=#field_cursor;const RECEIVES_STATEMENT:bool=#receives_statement;fn receiving_cursor()->Self::Cursor{Default::default()}}}
   },
   _=>syn::Error::new_spanned(input,"owned receiving requires a record or tagged variants").to_compile_error(),
  }

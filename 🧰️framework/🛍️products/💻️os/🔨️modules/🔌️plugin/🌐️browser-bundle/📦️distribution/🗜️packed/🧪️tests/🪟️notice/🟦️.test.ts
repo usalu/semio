@@ -41,11 +41,12 @@ test("scoped deferred notices preserve operation and attempt ownership", async (
     button("operation-a", "retry").focus();
     button("operation-a", "retry").click();
     assert.equal(row("operation-a")!.querySelector('[role="status"]')!.textContent, "Warten auf das Programm…");
-    assert.equal(row("operation-a")!.querySelector('[data-action="retry"]'), null);
     assert.equal(button("operation-a", "dismiss").textContent, "Schließen");
+    assert.equal(row("operation-a")!.querySelector('[data-action="retry"]'), null);
     await deliver(vectors.events.stale);
     await deliver(vectors.events.duplicate);
-    assert.equal(row("operation-a")!.querySelector('[data-action="retry"]'), null);
+    assert.equal(button("operation-a", "dismiss").textContent, "Schließen");
+    assert.deepEqual(commands, [vectors.commands[0]]);
     await deliver(vectors.events.second);
     await deliver(vectors.events.retrying);
     assert.equal(page.activeElement, button("operation-a", "cancel"));
@@ -92,4 +93,21 @@ test("an English loading notice cancels only its current shared operation", asyn
     assert.equal(root.querySelector('[role="status"]')!.textContent, "Waiting for the program…");
     assert.deepEqual(commands, [{ ...vectors.commands[0], action: "cancel" }]);
   } finally { stop(); worker.close(); dom.window.close(); }
+});
+
+
+test("dismissing a pending retry returns focus and later progress can reopen", async () => {
+  const dom=new JSDOM('<!doctype html><html lang="en"><body><button id="origin">Origin</button></body></html>'),page=dom.window.document,origin=page.querySelector<HTMLButtonElement>("#origin")!,scope=crypto.randomUUID();
+  const worker=new BroadcastChannel(schema.$defs.PackedSitePolicyV1.const.channel+":"+scope),commands:unknown[]=[];worker.onmessage=event=>commands.push(event.data);
+  const stop=watchPackedLoadsV1(page,()=>{throw new Error("unexpected reload");},scope);
+  const deliver=async(value:unknown)=>{worker.postMessage(value);await new Promise(resolve=>setTimeout(resolve,30));};
+  try {
+    origin.focus();await deliver(vectors.events.paused);
+    const retry=page.querySelector<HTMLButtonElement>('[data-action="retry"]')!;retry.focus();retry.click();
+    const dismiss=page.querySelector<HTMLButtonElement>('[data-action="dismiss"]')!;assert.equal(page.activeElement,dismiss);dismiss.click();
+    assert.equal(page.querySelector('[data-packed-operation="operation-a"]'),null);assert.equal(page.activeElement,origin);
+    await deliver(vectors.events.duplicate);assert.equal(page.querySelector('[data-packed-operation="operation-a"]'),null);
+    await deliver(vectors.events.retrying);assert.ok(page.querySelector('[data-packed-operation="operation-a"] [data-action="cancel"]'));
+    assert.deepEqual(commands,[vectors.commands[0]]);
+  } finally {stop();worker.close();dom.window.close();}
 });

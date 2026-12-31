@@ -1,1 +1,12 @@
-{"extraCount":100000000,"extraStride":12,"expectedCoreBytes":36}
+{
+  "extraCount": 100000000,
+  "extraStride": 12,
+  "expectedCoreBytes": 36,
+  "cacheCapacity": 536870912,
+  "cacheCases": [
+    { "held": 0, "payload": 536870912, "retained": 536870912, "kept": true, "preserved": false },
+    { "held": 7, "payload": 536870913, "retained": 7, "kept": false, "preserved": true },
+    { "held": 7, "payload": 536870906, "retained": 536870906, "kept": true, "preserved": false },
+    { "held": 7, "payload": 536870905, "retained": 536870912, "kept": true, "preserved": true }
+  ]
+}

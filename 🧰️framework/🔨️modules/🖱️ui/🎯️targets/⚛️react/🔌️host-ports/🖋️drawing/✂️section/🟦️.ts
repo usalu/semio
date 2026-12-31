@@ -20,12 +20,18 @@ export const HATCH_ANGLES: Record<IconRenderSection["hatch"], readonly number[]>
 
 const TOPOLOGY_BUDGET = 1024;
 
+type SectionMember = SectionBody & { readonly slot: number; readonly material: number };
+
+export interface RefinedSectionBody extends SectionBody {
+  readonly appearance?: Pick<SectionMember, "slot" | "material">;
+}
+
 /** 🗡️ What the cut of a model added to it: which triangles lie along the plane and the cut face of every body. */
 export interface ModelSection {
   readonly tolerance: number;
   readonly frame: SectionFrame;
   readonly crossed: Uint8Array;
-  readonly bodies: readonly (SectionBody & { readonly slot: number; readonly material: number })[];
+  readonly bodies: readonly SectionMember[];
   /** 🧩️ United areas by the bodies that share them. */
   readonly united: Map<string, SectionRegion[]>;
 }
@@ -108,11 +114,21 @@ export async function sectionModel(model: DrawingModel, plane: IconRenderSection
 }
 
 /** 🍽️ The cut faces of a model on their target layers; touching or overlapping bodies of one layer, ink and opacity are one face, as are the touching parts of one body. */
-export async function cutFaces(model: DrawingModel, primitives: readonly Primitive[], layers: LayerTable, textures: TextureMeans, plane: IconRenderSection, fill: string | undefined, slices: Slices, refined?: ReadonlyMap<number, SectionBody>): Promise<CutFace[]> {
+export async function cutFaces(model: DrawingModel, primitives: readonly Primitive[], layers: LayerTable, textures: TextureMeans, plane: IconRenderSection, fill: string | undefined, slices: Slices, refined?: ReadonlyMap<number, RefinedSectionBody>): Promise<CutFace[]> {
   const { bodies, frame, tolerance, united } = model.section!;
+  const present = new Set<number>();
+  const candidates = bodies.map(body => {
+    present.add(body.body);
+    const analytic = refined?.get(body.body);
+    return analytic ? { ...analytic, ...(analytic.appearance ?? { slot: body.slot, material: body.material }) } : body;
+  });
+  for (const analytic of refined?.values() ?? []) {
+    if (analytic.appearance && !present.has(analytic.body)) candidates.push({ ...analytic, ...analytic.appearance });
+  }
   const looks: Pick<CutFace, "target" | "ink" | "opacity" | "shown">[] = [];
-  const members: ModelSection["bodies"][number][] = [];
-  for (const body of bodies) {
+  const members: SectionMember[] = [];
+  for (const body of candidates) {
+    if (!body.loops.length && !body.lines.length && !body.open.length && !body.triangles.length) continue;
     if (slices.due()) await slices.pause();
     const placement = layers.place(primitives[body.slot]!.layer);
     if (!placement) continue;
@@ -123,8 +139,7 @@ export async function cutFaces(model: DrawingModel, primitives: readonly Primiti
     if (mean) surface = new THREE.Color(...mean).multiply(surface ?? new THREE.Color(1, 1, 1));
     const ink = `#${new THREE.Color(plane.fill ?? halfColor(`#${(own ? new THREE.Color(own) : (surface ?? new THREE.Color(1, 1, 1))).getHexString()}`)).getHexString()}`;
     looks.push({ target: placement.target, ink, opacity: Math.min(1, Math.max(0, material?.opacity ?? 1)) * placement.opacity, shown: material?.visible === true });
-    const analytic = refined?.get(body.body);
-    members.push(analytic ? { ...analytic, slot: body.slot, material: body.material } : body);
+    members.push(body);
   }
   const faces: CutFace[] = [];
   for (const group of await slices.drain(touchingSections(frame, tolerance, members, looks.map((look) => Object.values(look).join("|"))))) {

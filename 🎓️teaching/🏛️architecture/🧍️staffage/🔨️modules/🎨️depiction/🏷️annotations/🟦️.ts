@@ -5,10 +5,10 @@
  * @see ../../📐️units/🟦️.ts — text sizes and line weights
  * @see ../../🔗️contracts/🟦️.ts — {@link Legend}
  */
-import { formatNumber, decimalsFor, LABEL_TEXT_MM, ANNOTATION_TEXT_MM, ANNOTATION_PEN_MM } from "../../📐️units/🟦️.ts";
+import { formatNumber, decimalsFor, textWidthMm, LABEL_TEXT_MM, ANNOTATION_TEXT_MM, ANNOTATION_PEN_MM } from "../../📐️units/🟦️.ts";
 import type { Legend, EvaluationQuery } from "../../🔗️contracts/🟦️.ts";
 import type { Asset, Language, Text } from "../../../🧬️schema/🟦️.ts";
-import type { Canvas, Ctx } from "../🧱️canvas/🟦️.ts";
+import { TEXT_SLACK, type Canvas, type Ctx } from "../🧱️canvas/🟦️.ts";
 import { mix, wrap } from "../🖍️palette/🟦️.ts";
 import { commandsOf } from "../📐️geometry/🟦️.ts";
 import * as portable from "../../../../../../🧰️framework/🔨️modules/🧊️3d/🗿️model/🧮️math/🎯️portable/🟦️.ts";
@@ -24,6 +24,7 @@ export const DIMENSION_OFFSET_MM = 6;
 const MIN_TICK_GAP_MM = 6;
 const LEGEND_BAR_MM = 50;
 const LEGEND_WRAP = 100;
+const CAPTION_MIN_MM = 60;
 const SCALE_BAR_METRES: Readonly<Record<number, number>> = { 500: 5, 200: 2, 100: 1, 50: 1 };
 
 /** 📏️ The scale-bar length in metres: the preset table entry, else the 1-2-5 length nearest to 12 mm of paper. */
@@ -114,12 +115,28 @@ export function queryCaption(title: Text, query: EvaluationQuery, language: Lang
   return query.kind === "pose" ? title[language] : `${title[language]} @ ${formatNumber(query.timeS, 2, language)} s`;
 }
 
-/** 🪧️ The title line (asset, view) and the scale / query line; returns the height used. */
+/** ✍️ Breaks the lines of a title block to a width in the face of the drawings; a running time stays on the line of its last word and is measured with the widest digits, so lines do not move while it counts. */
+function fitted(text: string, widthMm: number, sizeMm: number, bold = false): string[] {
+  const lines: string[] = [];
+  for (const word of text.replace(/ (?=@ )|(?<= @) |(?<=[\d.,]) (?=s$)/gu, "\u00a0").split(" ")) {
+    const last = lines.at(-1);
+    const joined = last === undefined ? word : `${last} ${word}`;
+    if (last !== undefined && textWidthMm(joined.replace(/\d/gu, "0"), sizeMm, bold) <= widthMm) lines[lines.length - 1] = joined;
+    else lines.push(word);
+  }
+  return lines.map((line) => line.replaceAll("\u00a0", " "));
+}
+
+/** 🪧️ The title line (asset, view) and the scale / query line, both wrapped to the width of what is drawn above them (at least {@link CAPTION_MIN_MM}); returns the height used. */
 export function titleBlock(canvas: Canvas, ctx: Ctx, x: number, y: number, viewTitle: string): number {
   const { state, language, colours, options } = ctx;
-  canvas.text("annotations", "title:asset", { x, y: y + ANNOTATION_TEXT_MM }, state.asset.title[language], ANNOTATION_TEXT_MM, colours.ink, { weight: "bold" });
-  canvas.text("annotations", "title:scale", { x, y: y + ANNOTATION_TEXT_MM + 3 }, `1:${options.scale.denominator} · ${viewTitle} · ${queryCaption(queryTitle(state.asset, state.query), state.query, language)}`, LABEL_TEXT_MM, colours.ink);
-  return ANNOTATION_TEXT_MM + 4.6;
+  const widthMm = Math.max(CAPTION_MIN_MM, (canvas.box?.maxX ?? x) - x) / TEXT_SLACK;
+  const names = fitted(state.asset.title[language], widthMm, ANNOTATION_TEXT_MM, true);
+  const lines = fitted(`1:${options.scale.denominator} · ${viewTitle} · ${queryCaption(queryTitle(state.asset, state.query), state.query, language)}`, widthMm, LABEL_TEXT_MM);
+  names.forEach((name, i) => canvas.text("annotations", "title:asset", { x, y: y + ANNOTATION_TEXT_MM + 3 * i }, name, ANNOTATION_TEXT_MM, colours.ink, { weight: "bold" }));
+  const below = y + ANNOTATION_TEXT_MM + 3 * names.length;
+  lines.forEach((line, i) => canvas.text("annotations", "title:scale", { x, y: below + 3 * i }, line, LABEL_TEXT_MM, colours.ink));
+  return ANNOTATION_TEXT_MM + 4.6 + 3 * (names.length + lines.length - 2);
 }
 
 /** 🌈️ The colour of a value on a legend: piecewise linear between the normalised stops, clamped at both ends. */

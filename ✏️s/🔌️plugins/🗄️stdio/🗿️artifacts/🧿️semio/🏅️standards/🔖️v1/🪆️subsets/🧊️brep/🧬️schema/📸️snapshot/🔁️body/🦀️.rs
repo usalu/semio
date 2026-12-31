@@ -461,6 +461,10 @@ pub fn body_from_snapshot_with_face_ids(snapshot: &SemioBrepSnapshot) -> Result<
     Ok((body, mapping))
 }
 
+fn required_label(labels: &HashMap<&str, PersistentLabel>, id: &str) -> Result<PersistentLabel, KernelError> {
+    labels.get(id).copied().ok_or_else(|| KernelError::MissingEntity(id.to_owned()))
+}
+
 fn body_from_snapshot_impl(snapshot: &SemioBrepSnapshot) -> Result<(Body, Vec<FaceId>), KernelError> {
     let high_water = scan_numeric_high_water(snapshot);
     let mut resolver = LabelResolver { map: HashMap::new(), next_fresh: high_water };
@@ -469,6 +473,7 @@ fn body_from_snapshot_impl(snapshot: &SemioBrepSnapshot) -> Result<(Body, Vec<Fa
 
     let seed_vertices: Vec<SeedVertex> = snapshot.vertices.iter().map(|v| SeedVertex { label: resolver.resolve(&v.id), position: point3_to_pnt3(v.point), tol: Tol::new(if v.tol > 0.0 { v.tol } else { Tol::DEFAULT.0 }) }).collect();
 
+    let mut edge_labels = HashMap::with_capacity(snapshot.edges.len());
     let mut seed_edges: Vec<SeedEdge> = Vec::with_capacity(snapshot.edges.len());
     for e in &snapshot.edges {
         let start_pos = vertex_pos.get(e.start_vertex.as_str()).copied().ok_or_else(|| KernelError::MissingEntity(e.start_vertex.clone()))?;
@@ -476,7 +481,9 @@ fn body_from_snapshot_impl(snapshot: &SemioBrepSnapshot) -> Result<(Body, Vec<Fa
         let same_vertex = e.start_vertex == e.end_vertex;
         let curve = brep_curve_to_native(&e.curve);
         let range = edge_range(&curve, start_pos, end_pos, same_vertex);
-        seed_edges.push(SeedEdge { label: resolver.resolve(&e.id), v0: resolver.resolve(&e.start_vertex), v1: resolver.resolve(&e.end_vertex), curve, range, tol: Tol::new(if e.tol > 0.0 { e.tol } else { Tol::DEFAULT.0 }) });
+        let label = resolver.resolve(&e.id);
+        edge_labels.insert(e.id.as_str(), label);
+        seed_edges.push(SeedEdge { label, v0: resolver.resolve(&e.start_vertex), v1: resolver.resolve(&e.end_vertex), curve, range, tol: Tol::new(if e.tol > 0.0 { e.tol } else { Tol::DEFAULT.0 }) });
     }
 
     let mut loops_by_id: HashMap<&str, &BrepLoop> = HashMap::new();
@@ -485,43 +492,62 @@ fn body_from_snapshot_impl(snapshot: &SemioBrepSnapshot) -> Result<(Body, Vec<Fa
     }
     let mut seed_loops: Vec<Vec<(PersistentLabel, bool)>> = Vec::new();
     let mut loop_index_by_id: HashMap<String, usize> = HashMap::new();
-    let mut resolve_loop = |loop_id: &str, resolver: &mut LabelResolver| -> Option<usize> {
-        if loop_id.is_empty() {
-            return None;
-        }
+    let mut resolve_loop = |loop_id: &str| -> Result<usize, KernelError> {
         if let Some(&idx) = loop_index_by_id.get(loop_id) {
-            return Some(idx);
+            return Ok(idx);
         }
-        let brep_loop = loops_by_id.get(loop_id)?;
-        let ring: Vec<(PersistentLabel, bool)> = brep_loop.edges.iter().map(|le| (resolver.resolve(&le.edge), le.orientation)).collect();
+        let missing = || KernelError::MissingEntity(loop_id.to_owned());
+        let brep_loop = loops_by_id.get(loop_id).filter(|_| !loop_id.is_empty()).ok_or_else(missing)?;
+        let mut ring = Vec::with_capacity(brep_loop.edges.len());
+        for edge in &brep_loop.edges {
+            ring.push((required_label(&edge_labels, &edge.edge)?, edge.orientation));
+        }
         let idx = seed_loops.len();
         seed_loops.push(ring);
         loop_index_by_id.insert(loop_id.to_string(), idx);
-        Some(idx)
+        Ok(idx)
     };
 
+    let mut face_labels = HashMap::with_capacity(snapshot.faces.len());
     let mut seed_faces: Vec<SeedFace> = Vec::with_capacity(snapshot.faces.len());
     let mut face_loop_ids: Vec<Vec<&str>> = Vec::with_capacity(snapshot.faces.len());
     for f in &snapshot.faces {
-        let outer = resolve_loop(&f.outer_loop, &mut resolver);
-        let resolved_inners: Vec<(&str, usize)> = f.inner_loops.iter().filter_map(|lid| resolve_loop(lid, &mut resolver).map(|idx| (lid.as_str(), idx))).collect();
-        let inners = resolved_inners.iter().map(|(_, idx)| *idx).collect();
-        seed_faces.push(SeedFace { label: resolver.resolve(&f.id), surface: brep_surface_to_native(&f.surface), outer, inners, flipped: !f.orientation, tol: Tol::new(if f.tol > 0.0 { f.tol } else { Tol::DEFAULT.0 }) });
+        let outer = (!f.outer_loop.is_empty()).then(|| resolve_loop(&f.outer_loop)).transpose()?;
+        let inners = f.inner_loops.iter().map(|id| resolve_loop(id)).collect::<Result<_, _>>()?;
+        let label = resolver.resolve(&f.id);
+        face_labels.insert(f.id.as_str(), label);
+        seed_faces.push(SeedFace { label, surface: brep_surface_to_native(&f.surface), outer, inners, flipped: !f.orientation, tol: Tol::new(if f.tol > 0.0 { f.tol } else { Tol::DEFAULT.0 }) });
         let mut ring_ids = Vec::with_capacity(1 + f.inner_loops.len());
         if outer.is_some() {
             ring_ids.push(f.outer_loop.as_str());
         }
-        ring_ids.extend(resolved_inners.iter().map(|(id, _)| *id));
+        ring_ids.extend(f.inner_loops.iter().map(String::as_str));
         face_loop_ids.push(ring_ids);
     }
 
-    let seed_shells: Vec<SeedShell> = snapshot.shells.iter().map(|s| SeedShell { label: resolver.resolve(&s.id), faces: s.faces.iter().map(|sf| resolver.resolve(&sf.face)).collect() }).collect();
+    let mut shell_labels = HashMap::with_capacity(snapshot.shells.len());
+    let mut seed_shells = Vec::with_capacity(snapshot.shells.len());
+    for shell in &snapshot.shells {
+        let label = resolver.resolve(&shell.id);
+        let faces = shell.faces.iter().map(|face| required_label(&face_labels, &face.face)).collect::<Result<_, _>>()?;
+        shell_labels.insert(shell.id.as_str(), label);
+        seed_shells.push(SeedShell { label, faces });
+    }
 
-    let mut seed_solids: Vec<SeedSolid> = Vec::with_capacity(snapshot.solids.len());
-    for s in &snapshot.solids {
-        let outer = s.shells.iter().find(|ss| !ss.is_void).map(|ss| resolver.resolve(&ss.shell)).ok_or_else(|| KernelError::InvalidInput(format!("solid {:?} has no outer (non-void) shell", s.id)))?;
-        let inners = s.shells.iter().filter(|ss| ss.is_void).map(|ss| resolver.resolve(&ss.shell)).collect();
-        seed_solids.push(SeedSolid { label: resolver.resolve(&s.id), outer, inners });
+    let mut seed_solids = Vec::with_capacity(snapshot.solids.len());
+    for solid in &snapshot.solids {
+        let mut outer = None;
+        let mut inners = Vec::new();
+        for shell in &solid.shells {
+            let label = required_label(&shell_labels, &shell.shell)?;
+            if shell.is_void {
+                inners.push(label);
+            } else {
+                outer.get_or_insert(label);
+            }
+        }
+        let outer = outer.ok_or_else(|| KernelError::InvalidInput(format!("solid {:?} has no outer (non-void) shell", solid.id)))?;
+        seed_solids.push(SeedSolid { label: resolver.resolve(&solid.id), outer, inners });
     }
 
     let seed = BrepArenaSeed { next_label: resolver.next_fresh.max(high_water), vertices: seed_vertices, edges: seed_edges, loops: seed_loops, faces: seed_faces, shells: seed_shells, solids: seed_solids };

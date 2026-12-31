@@ -29,5 +29,5 @@
       8
     ]
   ],
-  "sourceForm": "json"
+  "sourceForm": "json", "omittedOpaqueGlbChunks": false
 }

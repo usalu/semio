@@ -2,6 +2,7 @@
 import functools, json, sys
 
 MAXIMUM_SECONDS = 7 * 24 * 3600
+OPERATIONS = {"test": "test-file", "typecheck": "typecheck"}
 
 
 def outcomes(workers, case):
@@ -9,16 +10,22 @@ def outcomes(workers, case):
     rows = [] if marks is None or marks == "damaged" or any(until - at > MAXIMUM_SECONDS for _, at, until in marks) else marks
     drained = {origin: until for origin, _, until in rows if until > case["atSeconds"]}
     free = [worker for worker in workers if worker not in drained]
+    opened = {(row[0], row[1]) for row in case.get("opened", []) if len(row) < 3 or row[2] > case["atSeconds"]}
     busy, found = set(), []
     for job in case["jobs"]:
         tied = job.get("tied")
+        klass = job.get("klass") or OPERATIONS.get(job.get("kind"))
+        fit = [worker for worker in free if tied in (None, worker) and (klass not in case.get("held", []) or (worker, klass) in opened)]
+        if klass in case.get("held", []) and not fit:
+            found.append({"expect": "held"})
+            continue
         if tied in drained:
             found.append({"expect": "drained"})
             continue
-        room = [worker for worker in free if worker not in busy and tied in (None, worker)]
+        room = [worker for worker in fit if worker not in busy]
         if room:
             busy.add(room[0])
-            found.append({"expect": "assigned", "to": [worker for worker in free if tied in (None, worker)]})
+            found.append({"expect": "assigned", "to": fit})
         elif tied is None and not free:
             found.append({"expect": "waits", "earliestSeconds": min(drained[worker] for worker in workers)})
         else:

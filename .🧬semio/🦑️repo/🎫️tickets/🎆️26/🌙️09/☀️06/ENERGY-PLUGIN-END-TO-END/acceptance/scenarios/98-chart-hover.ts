@@ -1,5 +1,6 @@
 import {example, type Context, type Scenario} from "../lib.ts";
 import {annual, fresh, language, results, section} from "../files.ts";
+import {checkChartTouch} from "../chart-touch.ts";
 
 const surface = (context: Context, id: string) => context.page.locator(`[data-surface-id*="energy.results.${id}"]`).first();
 const slider = (context: Context, id: string) => surface(context, id).locator("[data-chart-readout]");
@@ -17,7 +18,8 @@ async function hover(context: Context, id: string): Promise<string> {
   return "";
 }
 
-export const scenario: Scenario = {id: "chart-hover", title: "Charts: nearest value under the pointer and by keyboard, English and German", async run(context) {
+export const scenario: Scenario = {id: "chart-hover", title: "Charts: nearest value by pointer, keyboard and candidate touch, English and German", async run(context) {
+  const touchCandidate = Boolean(context.candidate) && context.page.context().browser()?.browserType().name() === "chromium";
   await fresh(context);
   context.check("600 loaded", await example(context, /bestest[ -]?600\b/iu) !== null);
   if (!context.check("results tab", await results(context))) return;
@@ -38,6 +40,7 @@ export const scenario: Scenario = {id: "chart-hover", title: "Charts: nearest va
     context.pending("end reaches December", /Dec: /u.test(await spoken(context, "monthly-chart")));
     await context.shot("chart-hover-monthly");
   }
+  if (touchCandidate) await checkChartTouch(context, "en");
   await section(context, /^Hourly values$/u);
   const hourly = await hover(context, "hourly-chart");
   context.pending("hourly hover reads date, hour and unit", /\d{1,2} [A-Z][a-z]{2} \d{2}:00: -?[\d.]+ kW$/u.test(hourly), hourly);
@@ -47,5 +50,6 @@ export const scenario: Scenario = {id: "chart-hover", title: "Charts: nearest va
   context.check("monthly section in German", await section(context, /^Monatsverbrauch$/u));
   const label = await slider(context, "monthly-chart").getAttribute("aria-label", {timeout: 3000}).catch(() => "");
   context.pending("German slider name", /^Werte des Diagramms „/u.test(label ?? ""), label ?? "");
+  if (touchCandidate) await checkChartTouch(context, "de");
   context.check("English again", await language(context, "en"));
 }};

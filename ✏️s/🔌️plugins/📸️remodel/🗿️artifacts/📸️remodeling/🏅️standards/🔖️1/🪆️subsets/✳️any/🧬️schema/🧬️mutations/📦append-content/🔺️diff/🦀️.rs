@@ -9,8 +9,16 @@ use semio_s_artifact_remodel_remodeling_model_diff::standards::v1::subsets::any:
 use semio_s_artifact_remodel_remodeling_model_diff::standards::v1::subsets::any::schema::diff::RemodelingDiff;
 use semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::remodeling_durable_chunk;
 use semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::RemodelingSnapshot;
+use semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::{ByteBuffer, REMODELING_DURABLE_CHUNK_RAW_BYTES};
 
 //#region 🔖️Diff
+fn prefix_fits(stored: &[ByteBuffer], appended: usize, maximum: usize) -> bool {
+    if stored.len().checked_mul(REMODELING_DURABLE_CHUNK_RAW_BYTES).and_then(|bound| bound.checked_add(appended)).is_some_and(|bound| bound <= maximum) {
+        return true;
+    }
+    stored.iter().filter_map(remodeling_durable_chunk).try_fold(appended, |total, chunk| total.checked_add(chunk.len())).is_some_and(|total| total <= maximum)
+}
+
 pub fn diff(payload: &crate::standards::v1::subsets::any::schema::mutations::append_content::component::AppendContent, base: &RemodelingSnapshot) -> protocol::MutationOutcome<RemodelingDiff> {
     let target = [payload.content_id.clone()];
     let mut appended_bytes = 0usize;
@@ -41,12 +49,57 @@ pub fn diff(payload: &crate::standards::v1::subsets::any::schema::mutations::app
     if overlap == payload.chunks.len() {
         return protocol::MutationOutcome::empty().warning("mutation.no-op", format!("Content \"{}\" already stores these leaves.", payload.content_id));
     }
-    let stored_bytes: usize = stored[..first + overlap].iter().filter_map(|chunk| remodeling_durable_chunk(chunk)).map(|bytes| bytes.len()).sum();
     let total_chunks = first + payload.chunks.len();
-    if total_chunks > payload.kind.max_chunks() || stored_bytes + appended_bytes > payload.kind.max_bytes() {
+    if total_chunks > payload.kind.max_chunks() || !prefix_fits(&stored[..first], appended_bytes, payload.kind.max_bytes()) {
         return protocol::MutationOutcome::error("mutation.target-mismatch", format!("Content \"{}\" would exceed its {} envelope.", payload.content_id, payload.kind.wire()), target);
     }
     let header = existing.is_none().then(|| RemodelingContentHeader { kind: payload.kind.wire().into(), mime: payload.mime.clone(), width: payload.width, height: payload.height });
     protocol::MutationOutcome::new(RemodelingDiff::content_rows(vec![RemodelingContentRow::Append { id: payload.content_id.clone(), header, chunks: payload.chunks[overlap..].to_vec() }]))
 }
 //#endregion 🔖️Diff
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::standards::v1::subsets::any::schema::mutations::append_content::component::AppendContent;
+    use semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::{
+        RemodelingContentKind, RemodelingDurableArtifact,
+    };
+
+    #[test]
+    fn prefix_bound_matches_neutral_extent_cases() {
+        for row in include_str!("🧫️.csv").lines() {
+            let fields: Vec<_> = row.split(',').collect();
+            let maximum: usize = fields[0].parse().unwrap();
+            let appended: usize = fields[1].parse().unwrap();
+            let chunks: Vec<ByteBuffer> = fields[2].split('|').map(|n| ByteBuffer(vec![0; n.parse().unwrap()])).collect();
+            let expected: bool = fields[3].parse().unwrap();
+            assert_eq!(prefix_fits(&chunks, appended, maximum), expected, "{row}");
+        }
+    }
+
+    #[test]
+    fn partial_retry_spends_only_new_extent() {
+        let kind = RemodelingContentKind::Sparse;
+        let stored_count = kind.max_chunks() - 1;
+        let original = ByteBuffer(vec![1; REMODELING_DURABLE_CHUNK_RAW_BYTES]);
+        let added = ByteBuffer(vec![2; REMODELING_DURABLE_CHUNK_RAW_BYTES]);
+        let id = String::from("capacity-retry");
+        let mut snapshot = RemodelingSnapshot::default();
+        snapshot.durable_artifacts.cold_insert(id.clone(), RemodelingDurableArtifact {
+            kind: kind.wire().into(),
+            chunks: vec![original.clone(); stored_count],
+            ..Default::default()
+        });
+        let payload = AppendContent {
+            content_id: id.clone(), kind, mime: None, width: 0, height: 0,
+            first: (stored_count - 1) as u64,
+            chunks: vec![original, added.clone()],
+        };
+        let outcome = diff(&payload, &snapshot);
+        assert!(outcome.messages().is_empty());
+        assert_eq!(outcome.diff(), &RemodelingDiff::content_rows(vec![
+            RemodelingContentRow::Append { id, header: None, chunks: vec![added] },
+        ]));
+    }
+}

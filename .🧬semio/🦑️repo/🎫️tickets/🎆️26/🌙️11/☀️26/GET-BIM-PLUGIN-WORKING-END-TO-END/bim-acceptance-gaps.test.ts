@@ -1,11 +1,12 @@
 import { expect, test } from "bun:test";
+import { Database } from "bun:sqlite";
 import { mkdir, mkdtemp, open, readFile, rm, stat } from "node:fs/promises";
 import { join, resolve } from "node:path";
-import { underlaySheetPlacementV1, sheetUnderlayDxfV1, importedUnderlayV1, CHECKS, OPTIONAL_CHECKS, GROUPS, ceilingSheetViewportV1, sheetViewportPreviewV1, roleRoundTripV1, dispatchNativeFileDropV1, languageRuns, parseGapOptions, runChecks, type Check } from "./bim-acceptance-gaps.ts";
+import { wallAxisRoundTripV1, underlaySheetPlacementV1, sheetUnderlayDxfV1, importedUnderlayV1, CHECKS, OPTIONAL_CHECKS, GROUPS, ceilingSheetViewportV1, sheetViewportPreviewV1, roleRoundTripV1, dispatchNativeFileDropV1, languageRuns, parseGapOptions, runChecks, type Check } from "./bim-acceptance-gaps.ts";
 import { createDriver, type Driver } from "./bim-editor-driver.ts";
 import { fakePage } from "./bim-fake-page.ts";
 import { ifcGuid, wallLines, writeLargeIfc } from "./bim-large-ifc.ts";
-import { scenariosV1 } from "./bim-acceptance-runner.mjs";
+import { scenariosV1, expectedGapChecksV1, validateGapReportV1 } from "./bim-acceptance-runner.mjs";
 
 const HOUSE_ROWS = { building: 1, storey: 2, wall: 6, opening: 6 };
 const options = { largeBytes: 4000, waits: 3 };
@@ -72,7 +73,7 @@ async function run(ids: readonly string[], shows: Parameters<typeof fakePage>[0]
 }
 
 test("every hand check and every later addition has a browser check in a known group", () => {
-  expect(CHECKS.length).toBe(38);
+  expect(CHECKS.length).toBe(39);
   expect(new Set(CHECKS.map((row) => row.id)).size).toBe(CHECKS.length);
   expect([...new Set(CHECKS.map((row) => row.group))]).toEqual([...GROUPS]);
   for (const id of ["text-edit", "dimension-follows", "viewport-move", "hidden-group-cut", "grouping", "section-annotations", "markers-open-views", "bcf-import", "open-native-json", "large-ifc", "ifc-export-groups-notes"]) expect(check(id)).toBeDefined();
@@ -651,4 +652,41 @@ test("DXF underlay reaches the placed plan and sheet export", async () => {
   expect(calls.some(row => row.endsWith("/🖋️dxf/🧫️fixtures/plan.dxf"))).toBe(true);
   expect(calls).toContain(`action:plan:importUnderlay:{"page":"0"}`);
   expect(calls).toContain(`action:sheet:exportSheets:{"format":"dxf","sheet":"sheet"}`);
+});
+
+test("required file gate exercises the German wall axis through the field and verifies native reload",async()=>{
+ const vector=JSON.parse(await readFile(join(import.meta.dirname,"bim-wall-axis-locale.vectors.json"),"utf8"));
+ using oracle=new Database(":memory:");
+ expect(oracle.query("select json_extract(?1, '$[2]') as x").get(JSON.stringify(vector.after))).toEqual({x:7.5});
+ const checks=parseGapOptions(["--group","gaps-files"],{BIM_SMOKE_URL:"http://127.0.0.1:1",BIM_SMOKE_OUTPUT_DIR:"/nowhere"}).checks;
+ const row=checks.find(check=>check.id==="wall-axis-locale-reload");
+ expect(row).toBeDefined();expect(languageRuns(checks).find(([language])=>language==="de")![1]).toContain(row!);
+ const required=await expectedGapChecksV1("gaps-files");
+ expect(required.map((entry:{check:string})=>entry.check)).toContain("wall-axis-locale-reload-de");
+ const incomplete=required.filter((entry:{check:string})=>entry.check!=="wall-axis-locale-reload-de").map((entry:{check:string;look:string|null})=>({group:"gaps-files",check:entry.check,status:entry.look?"look":"ok",look:entry.look}));
+ expect(()=>validateGapReportV1({url:"http://127.0.0.1:1",checks:incomplete},"gaps-files","http://127.0.0.1:1",required)).toThrow();
+ const wall=(x:number)=>({axis:{Line:{start:{x:0,y:0},end:{x,y:0}}}});
+ const original={walls:{south:wall(10),other:{axis:{Line:{start:{x:0,y:1},end:{x:10,y:1}}}}}},edited={walls:{...original.walls,south:wall(7.5)}};
+ let phase="before";const calls:string[]=[];
+ const field={waitFor:async()=>{calls.push("visible");},fill:async(text:string)=>{calls.push(text);phase="edited";}};
+ const driver={
+  language:"de",idle:async()=>{},press:async(key:string)=>{calls.push(key);},at:(x:number,y:number)=>[x,y],click:async()=>{},
+  settle:async()=>{},properties:async()=>{calls.push("properties");},node:(id:string)=>{expect(id).toBe("bim-properties.axis.input");return field;},
+  download:async(name:string,action:()=>Promise<void>)=>{calls.push(name);await action();return Buffer.from(JSON.stringify(phase==="before"?original:edited));},
+  action:async(_window:string,command:string,args:unknown)=>{expect(command).toBe("exportModel");expect(args).toEqual({format:"json"});},
+  reload:async()=>{calls.push("reload");phase="reopened";},
+ };
+ await row!.run(driver as unknown as Driver,options);
+ expect(calls).toContain(vector.input.de);
+ expect(calls.filter(value=>value.startsWith("Wall-Axis-"))).toEqual(["Wall-Axis-Before.json","Wall-Axis-Edited.json","Wall-Axis-Reopened.json"]);
+ expect(calls.indexOf("reload")).toBeGreaterThan(calls.indexOf("Wall-Axis-Edited.json"));
+});
+
+test("wall axis proof rejects wrong endpoints, collateral changes and a stale reload",async()=>{
+ const wall=(x:number)=>({axis:{Line:{start:{x:0,y:0},end:{x,y:0}}}});
+ const original={walls:{south:wall(10),other:wall(2)}},good={walls:{south:wall(7.5),other:wall(2)}};
+ for(const [edited,reopened,reason] of [[original,original,"requested endpoints"],[{walls:{south:wall(7.5),other:wall(4)}},good,"another wall"],[good,original,"Reload"]] as const){
+  let count=0;
+  await expect(wallAxisRoundTripV1({read:async()=>[original,edited,reopened][count++]!,edit:async()=>{},reload:async()=>{}},"de")).rejects.toThrow(reason);
+ }
 });

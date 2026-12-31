@@ -1,6 +1,6 @@
 //! 🧰️ Original-owner preparation of the inline BRep header claim and exact Pack.
 
-use super::{CapturedClaim, ClaimCapture, INLINE_CARRIER_MAX_BYTES, SOURCE_CARRIER_HEADER_BYTES};
+use super::{CapturedClaim, ClaimCapture, InlineCarrierRefusal, INLINE_CARRIER_MAX_BYTES, SOURCE_CARRIER_HEADER_BYTES, parse_inline_header};
 use semio_framework_value::{RetainedAllocationEffect, RetainedCloneProgress, RetirementDemand, ValueError, ValueRefusalKind};
 use std::mem::size_of;
 
@@ -28,6 +28,7 @@ pub struct SourceCarrierPreparation {
     bytes: Option<Vec<u8>>,
     capture: Option<ClaimCapture>,
     claim: Option<CapturedClaim>,
+    pack_limit: Option<InlineCarrierRefusal>,
     generation: u64,
     cancelled: bool,
     taken: bool,
@@ -49,7 +50,7 @@ impl SourceCarrierPreparation {
         if !effect.funds(demand, 1)? { return Ok((None, Default::default())); }
         if !effect.performed(1)? { return Err(ValueError::invariant("BRep carrier admission did not have funded work")); }
         let owner = Self {
-            bytes: input.take(), capture: None, claim: None, generation,
+            bytes: input.take(), capture: None, claim: None, pack_limit: None, generation,
             cancelled: false, taken: false,
         };
         Ok((Some(owner), RetainedCloneProgress { copied_items: 1, copied_bytes: copy_bytes, ..Default::default() }))
@@ -62,7 +63,7 @@ impl SourceCarrierPreparation {
         effect: &mut RetainedAllocationEffect<'_>,
     ) -> Result<RetainedCloneProgress, ValueError> {
         self.accept_generation(generation)?;
-        if self.claim.is_some() { return Ok(Default::default()); }
+        if self.claim.is_some() || self.pack_limit.is_some() { return Ok(Default::default()); }
         let bytes = self.bytes.as_deref().ok_or_else(|| ValueError::invariant("BRep carrier bytes are absent"))?;
         if let Some(capture) = self.capture.as_mut() {
             if capture.ready() {
@@ -72,9 +73,23 @@ impl SourceCarrierPreparation {
             }
             return capture.step(bytes, generation, effect);
         }
+        let copy_bytes = size_of::<Option<InlineCarrierRefusal>>();
+        let demand = RetirementDemand { copy_bytes, depth: 1, ..Default::default() };
+        if !effect.funds(demand, 1)? { return Ok(Default::default()); }
+        if let Err(InlineCarrierRefusal::PackLimit { bytes, maximum }) = parse_inline_header(bytes) {
+            if !effect.performed(1)? { return Err(ValueError::invariant("BRep Pack limit classification did not have funded work")); }
+            self.pack_limit = Some(InlineCarrierRefusal::PackLimit { bytes, maximum });
+            return Ok(RetainedCloneProgress { copied_items: 1, copied_bytes: copy_bytes, ..Default::default() });
+        }
         let (capture, progress) = ClaimCapture::start(bytes, generation, effect)?;
         self.capture = capture;
         Ok(progress)
+    }
+
+    /// 📏️ Borrows the paid limit cause while the same preparation remains current.
+    pub fn pack_limit(&self) -> Option<InlineCarrierRefusal> {
+        if self.cancelled || self.taken { return None; }
+        self.pack_limit
     }
 
     /// ✅️ Reports whether both the exact Pack and its validated claim are ready.
@@ -122,6 +137,51 @@ mod tests {
     use super::*;
     use crate::brep::{Frame, Unit, encode_source_carrier};
     use semio_framework_value::{AuthoringWallet, RetainedCloneGrant, RetainedWorkOutcome, RetainedWorkPoll};
+
+    #[test]
+    fn pack_limit_is_paid_and_retained_until_terminal_refusal() {
+        let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🧊️brep/🧬️schema/📦️carrier/🧪️limits.json")).unwrap();
+        let maximum = fixture["limit"].as_u64().unwrap() as usize;
+        let grant = RetainedCloneGrant { maximum_items: 128, maximum_copy_bytes: 8192, maximum_capacity_bytes: 8192, maximum_release_bytes: 8192, maximum_depth: 64 };
+        let denied = RetainedCloneGrant { maximum_copy_bytes: 0, ..grant };
+        let mut wallet = AuthoringWallet::new(grant, 1 << 20);
+        let mut input = Some(encode_source_carrier("x", Unit::Millimetre, Frame::ZUp, &vec![0; maximum + 1]).unwrap());
+        let (turn, _) = wallet.run_settled(grant, 1, |effect| {
+            let result = SourceCarrierPreparation::start(&mut input, 8, effect);
+            RetainedWorkPoll::Complete(RetainedWorkOutcome { result, work: effect.performed_work() })
+        }).unwrap().unwrap();
+        let (owner, progress) = turn.result.unwrap(); wallet.post(progress).unwrap();
+        let mut owner = owner.unwrap();
+        let (turn, _) = wallet.run_settled(denied, 1, |effect| {
+            let result = owner.step(8, effect);
+            RetainedWorkPoll::Complete(RetainedWorkOutcome { result, work: effect.performed_work() })
+        }).unwrap().unwrap();
+        assert_eq!(turn.work, 0); assert_eq!(turn.result.unwrap(), Default::default());
+        assert_eq!(owner.pack_limit(), None);
+        let (turn, _) = wallet.run_settled(grant, 1, |effect| {
+            let result = owner.step(8, effect);
+            RetainedWorkPoll::Complete(RetainedWorkOutcome { result, work: effect.performed_work() })
+        }).unwrap().unwrap();
+        assert_eq!(turn.work, 1); wallet.post(turn.result.unwrap()).unwrap();
+        assert_eq!(owner.pack_limit(), Some(super::super::InlineCarrierRefusal::PackLimit { bytes: maximum + 1, maximum }));
+        assert!(!owner.ready()); owner.cancel(); assert_eq!(owner.pack_limit(), None);
+        for malformed in 0..2 {
+            let mut bytes = encode_source_carrier("x", Unit::Millimetre, Frame::ZUp, &vec![0; maximum + 1]).unwrap();
+            if malformed == 0 { bytes[0] = 0; } else { bytes.pop(); }
+            let mut input = Some(bytes);
+            let (turn, _) = wallet.run_settled(grant, 1, |effect| {
+                let result = SourceCarrierPreparation::start(&mut input, 9, effect);
+                RetainedWorkPoll::Complete(RetainedWorkOutcome { result, work: effect.performed_work() })
+            }).unwrap().unwrap();
+            let (owner, progress) = turn.result.unwrap(); wallet.post(progress).unwrap();
+            let mut owner = owner.unwrap();
+            let (turn, _) = wallet.run_settled(grant, 1, |effect| {
+                let result = owner.step(9, effect);
+                RetainedWorkPoll::Complete(RetainedWorkOutcome { result, work: effect.performed_work() })
+            }).unwrap().unwrap();
+            assert!(turn.result.is_err()); assert_eq!(owner.pack_limit(), None);
+        }
+    }
 
     #[test]
     fn exact_pack_and_claim_move_once_after_funded_preparation() {

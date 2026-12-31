@@ -16,7 +16,7 @@ test("one aborted waiter does not cancel a shared successful activation",async()
  const one=shared.ensure(a.signal,"one"),two=shared.ensure(undefined,"two");a.abort();await expect(one).rejects.toBeDefined();birth.resolve("actor");expect(await two).toBe("actor");expect(await shared.ensure()).toBe("actor");expect(cancelled).toBe(0);expect(await shared.retire()).toBe("actor");
 });
 test("invocation cancellation remains scoped and finished claims retire",()=>{
- const scope=new InvocationCancellationScope(),a=scope.begin(fixture.scope.abortedInstance),b=scope.begin(fixture.scope.otherInstance),c=scope.begin(fixture.scope.abortedInstance);c.finish();scope.abort(fixture.scope.abortedInstance);expect(a.signal.aborted).toBe(true);expect(b.signal.aborted).toBe(false);expect(c.signal.aborted).toBe(false);b.finish();a.finish();
+ const scope=new InvocationCancellationScope<number>(),a=scope.begin(fixture.scope.abortedInstance),b=scope.begin(fixture.scope.otherInstance),c=scope.begin(fixture.scope.abortedInstance);c.finish();scope.abort(fixture.scope.abortedInstance);expect(a.signal.aborted).toBe(true);expect(b.signal.aborted).toBe(false);expect(c.signal.aborted).toBe(false);b.finish();a.finish();
 });
 test("a replacement waits for the cancelled birth and can itself be cancelled",async()=>{
  const first=Promise.withResolvers<string>();let starts=0;const shared=new SharedRequestActivation<string,string>(()=>++starts===1?first.promise:Promise.resolve("new"),()=>{});

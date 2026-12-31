@@ -4,12 +4,14 @@ from __future__ import annotations
 import argparse
 from importlib.util import module_from_spec, spec_from_file_location
 import json
+import os
 from pathlib import Path
 import subprocess
+from tempfile import NamedTemporaryFile
 import time
 
 TICKET = Path(__file__).resolve().parent
-ACCEPTANCE_ID = "20261230T080706567Z-57638-slfrxp"
+ACCEPTANCE_ID = "20261230T190053546Z-19878-2b3yss"
 ACCEPTANCE_SCRIPT = TICKET / "run-pinned-pages-acceptance-dec30.py"
 PUBLISHER = "🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🌐️site/📜️script.ts"
 
@@ -40,16 +42,33 @@ def acceptance_report(workspace: Path) -> str:
         return stream.read().decode("utf-8", errors="replace")
 
 
-def promotion_command(candidate: Path, destination: Path, plan: dict, *, dry_run: bool = False) -> list[str]:
+def promotion_command(candidate: Path, destination: Path, plan: dict, *, dry_run: bool = False, previous_manifest_sha256: str | None = None) -> list[str]:
     command = [
         "repo", PUBLISHER, "promote", "--candidate", str(candidate), "--receipt-sha256", plan["receiptSha256"],
         "--destination", str(destination),
     ]
+    if previous_manifest_sha256 is not None:
+        command.extend(("--previous-manifest-sha256", previous_manifest_sha256))
     for adoption in plan["adoptions"]:
         command.extend(("--adopt", adoption))
     if dry_run:
         command.append("--dry-run")
     return command
+
+
+def write_promotion_record(path: Path, record: dict) -> None:
+    temporary = None
+    try:
+        with NamedTemporaryFile(mode="w", encoding="utf-8", dir=path.parent, prefix=".draw-", suffix=".json", delete=False) as stream:
+            temporary = Path(stream.name)
+            json.dump(record, stream, ensure_ascii=False, indent=2)
+            stream.write("\n")
+            stream.flush()
+            os.fsync(stream.fileno())
+        temporary.replace(path)
+    finally:
+        if temporary is not None:
+            temporary.unlink(missing_ok=True)
 
 
 def promote(workspace: Path, acceptance, pin: tuple[str, str]) -> None:
@@ -58,19 +77,53 @@ def promote(workspace: Path, acceptance, pin: tuple[str, str]) -> None:
     acceptance.verified_candidate(candidate, workspace)
     if acceptance.candidate_pin(candidate) != pin:
         raise ValueError("The accepted candidate changed before promotion")
-    acceptance.preview_pin(destination, acceptance.BASELINE_PIN)
     checker = script(TICKET / "draw-pages-promotion-check-dec28.py")
-    plan = checker.inspect(candidate, destination, False)
-    subprocess.run(promotion_command(candidate, destination, plan, dry_run=True), cwd=workspace, check=True)
-    subprocess.run(promotion_command(candidate, destination, plan), cwd=workspace, check=True)
+    intent = candidate.parent / "r0548-promoting.json"
+    baseline = acceptance.BASELINE_PIN
+    identity = {
+        "version": pin[0], "manifestSha256": pin[1], "destination": str(destination.resolve()),
+        "previewVersion": baseline[0], "previewManifestSha256": baseline[1],
+    }
+    recorded = None
+    if intent.exists() or intent.is_symlink():
+        if intent.is_symlink() or not intent.is_file():
+            raise ValueError("The recorded Draw promotion is not a regular file")
+        recorded = json.loads(intent.read_bytes())
+        if (not isinstance(recorded, dict) or any(recorded.get(key) != value for key, value in identity.items())
+                or "receiptSha256" not in recorded or "protected" not in recorded or not isinstance(recorded.get("adoptions"), list)):
+            raise ValueError("The recorded Draw promotion belongs to a different candidate or checkout")
+    journal = Path(str(destination.resolve()) + ".publishing") / "journal.json"
+    if journal.exists() or journal.is_symlink():
+        if recorded is None:
+            raise ValueError("The Pages publisher has an unfinished journal without an approved Draw promotion")
+        if checker.protected_files(destination) != recorded["protected"]:
+            raise ValueError("A protected Pages file changed after promotion was planned")
+        subprocess.run(promotion_command(candidate, destination, recorded, previous_manifest_sha256=baseline[1]), cwd=workspace, check=True)
+    else:
+        try:
+            acceptance.preview_pin(destination, baseline)
+        except ValueError:
+            if recorded is None or acceptance.candidate_pin(destination) != pin:
+                raise
+        else:
+            plan = checker.inspect(candidate, destination, False)
+            expected = {**identity, "receiptSha256": plan["receiptSha256"], "protected": plan["protected"], "adoptions": plan["adoptions"]}
+            if recorded is not None and recorded != expected:
+                raise ValueError("The site receipt, adoption plan or a protected Pages file changed after promotion was planned")
+            subprocess.run(promotion_command(candidate, destination, plan, dry_run=True, previous_manifest_sha256=baseline[1]), cwd=workspace, check=True)
+            if recorded is None:
+                write_promotion_record(intent, expected)
+            recorded = expected
+            subprocess.run(promotion_command(candidate, destination, plan, previous_manifest_sha256=baseline[1]), cwd=workspace, check=True)
+    if journal.exists() or journal.is_symlink():
+        raise ValueError("The Pages publisher has an unfinished installation journal")
     installed = checker.inspect(candidate, destination, True)
-    if installed["protected"] != plan["protected"]:
-        raise ValueError("A protected Pages file changed during Draw promotion")
+    if installed["protected"] != recorded["protected"] or installed["receiptSha256"] != recorded["receiptSha256"]:
+        raise ValueError("The site receipt or a protected Pages file changed during Draw promotion")
     if acceptance.candidate_pin(destination) != pin:
         raise ValueError("The installed Draw release differs from the accepted candidate")
     receipt = candidate.parent / "r0548-promoted.json"
-    receipt.write_text(json.dumps({"version": pin[0], "manifestSha256": pin[1], **installed}, ensure_ascii=False, indent=2) + "\n",
-                       encoding="utf-8")
+    write_promotion_record(receipt, {"version": pin[0], "manifestSha256": pin[1], **installed})
     print(f"Installed Draw Pages release {pin[0]} in {destination}", flush=True)
 
 
@@ -86,7 +139,14 @@ def main() -> None:
     if args.watch_acceptance:
         print(f"Waiting for Draw browser acceptance {ACCEPTANCE_ID}", flush=True)
     while True:
-        record = producer.producer_record(ACCEPTANCE_ID)
+        try:
+            record = producer.producer_record(ACCEPTANCE_ID)
+        except (subprocess.TimeoutExpired, subprocess.CalledProcessError):
+            if not args.watch_acceptance:
+                raise
+            print(f"Waiting to observe Draw run {ACCEPTANCE_ID} after a receipt read failed", flush=True)
+            time.sleep(30)
+            continue
         complete = record.get("state") == "finished" and record.get("exitCode") == 0
         pin = acceptance.candidate_pin(acceptance.CANDIDATE) if complete else None
         report = acceptance_report(workspace) if complete else ""

@@ -63,7 +63,7 @@ import { isWorldTransformGumballMode } from "./🧮️gumball-math/🟦️.ts";
 import { WorldBrandContext } from "./🎨️mesh-render/🖌️mesh-style-palette/🟦️.ts";
 import { WorldInstanceCelebrationsContext } from "./🎨️mesh-render/🎊️instance-celebration/🟦️.ts";
 import { retryWorldCancelledTextures, WorldInstancesLayer } from "./🧱️instance-layers/🟦️.tsx";
-import { worldKeyboardCameraV1, type WorldKeyboardCameraV1 } from "./⌨️keyboard/🟦️.ts";
+import { WORLD_CAMERA_KEYBOARD_HINT_V1, worldKeyboardCameraV1, type WorldKeyboardCameraV1 } from "./⌨️keyboard/🟦️.ts";
 import { createWorldGumballReadoutStore } from "./🔐️gumball-lock/🟦️.ts";
 import { WorldGumballReadoutLine } from "./🔐️gumball-lock/💬️readout-line/🟦️.tsx";
 import { createWorldBatchStatusStore } from "./🧱️instance-layers/🧩️instance-batches/🟦️.ts";
@@ -211,6 +211,7 @@ export function World3dHost(props: ComponentSceneHostProps) {
   const editorLocale = shellScope?.i18n.language ?? "";
   const armedNavigationHint = toolOwnsViewport ? world3dArmedNavigationHint(editorLocale) : undefined;
   const menuHint = localizedLabelTextV1(WORLD3D_SUGGESTIONS_LABELS_V1.hint, editorLocale);
+  const cameraHint = localizedLabelTextV1(WORLD_CAMERA_KEYBOARD_HINT_V1, editorLocale);
   const terrainFeatures = useMemo(() => parseTerrainOverlayDescriptor(scene?.terrainJson, editorLocale), [scene?.terrainJson, editorLocale]);
   const terrainOverlayFeatures = useMemo(() => terrainFeatures.overlays ? [...terrainFeatures.overlays.positions, ...terrainFeatures.overlays.routes, ...terrainFeatures.overlays.regions] : [], [terrainFeatures]);
   const selectTerrainFeature = useCallback((id: string, event: MouseEvent) => {
@@ -502,8 +503,8 @@ export function World3dHost(props: ComponentSceneHostProps) {
       tabIndex={0}
       role="group"
       aria-label={viewportLabel}
-      aria-description={armedNavigationHint ? `${menuHint} ${armedNavigationHint}` : menuHint}
-      aria-keyshortcuts="ContextMenu Shift+F10 ArrowLeft ArrowRight ArrowUp ArrowDown Shift+ArrowLeft Shift+ArrowRight Shift+ArrowUp Shift+ArrowDown + - Escape"
+      aria-description={[cameraHint, armedNavigationHint, menuHint].filter(Boolean).join(" ")}
+      aria-keyshortcuts="ContextMenu Shift+F10 ArrowLeft ArrowRight ArrowUp ArrowDown Shift+ArrowLeft Shift+ArrowRight Shift+ArrowUp Shift+ArrowDown Alt+ArrowLeft Alt+ArrowRight Alt+ArrowUp Alt+ArrowDown Alt+Shift+ArrowLeft Alt+Shift+ArrowRight Alt+Shift+ArrowUp Alt+Shift+ArrowDown + - Escape"
       onKeyDownCapture={(event) => {
         const onSurface = event.target === event.currentTarget || (event.target instanceof HTMLElement && event.target.querySelector("canvas") !== null);
         const movable = onSurface && allowKeyboardNudge && worldKeyboardEligibleV1({ bound: keyBound(event.nativeEvent), prevented: event.defaultPrevented, composing: event.nativeEvent.isComposing }) && !event.ctrlKey && !event.metaKey && !event.altKey && (selection.ids?.length ?? 0) > 0 && (selection.componentIds?.length ?? 0) === 0;
@@ -524,7 +525,7 @@ export function World3dHost(props: ComponentSceneHostProps) {
           clearSelection?.();
           return;
         }
-        if (event.target === event.currentTarget && !event.ctrlKey && !event.metaKey && !event.altKey && worldKeyboardEligibleV1({ bound: keyBound(event.nativeEvent), prevented: event.defaultPrevented, composing: event.nativeEvent.isComposing })) {
+        if (event.target === event.currentTarget && !event.ctrlKey && !event.metaKey && (!event.altKey || event.key.startsWith("Arrow")) && worldKeyboardEligibleV1({ bound: keyBound(event.nativeEvent), prevented: event.defaultPrevented, composing: event.nativeEvent.isComposing })) {
           nudge.current?.flush();
           const moved = worldKeyboardCameraV1(cameraState as WorldKeyboardCameraV1, event.key, event.shiftKey);
           if (moved) {

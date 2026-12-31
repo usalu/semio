@@ -250,6 +250,9 @@ package = "semio-os-kernel"
 [workspace.dependencies.semio-framework-pack-json]
 path = "../../../../../🧰️framework/🔨️modules/🎒️pack/🔤️json/📦️packages/🦀️rust"
 
+[workspace.dependencies.semio-s-artifact-stdio-psd]
+path = "../../../🗄️stdio/🗿️artifacts/🥞️psd/📦️packages/🦀️rust"
+
 [workspace.dependencies.semio-framework-pixels]
 path = "../../../../../🧰️framework/🔨️modules/🔲️pixels/📦️packages/🦀️rust"
 

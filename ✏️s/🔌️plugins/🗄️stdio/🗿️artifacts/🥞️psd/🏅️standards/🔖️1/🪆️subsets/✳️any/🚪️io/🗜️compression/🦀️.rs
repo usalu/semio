@@ -53,11 +53,11 @@ pub(crate) fn pack_bits(row: &[u8], out: &mut Vec<u8>) {
     }
 }
 
-#[derive(Clone, Copy, Default)]
+#[derive(Clone, Copy, Default, semio_framework_value::RetireOwned)]
 enum PackBitsMode { #[default] Control, Literal(usize), RepeatValue(usize), Repeat(usize, u8) }
 
 /// 🧭️ A cursor within one independently bounded PackBits row.
-#[derive(Default)]
+#[derive(Default, semio_framework_value::RetireOwned)]
 pub(crate) struct PackBitsCursor { at: usize, start: usize, mode: PackBitsMode }
 
 impl PackBitsCursor {
@@ -66,6 +66,13 @@ impl PackBitsCursor {
 
 /// 🪜️ Consumes at most the admitted control, literal and output bytes of one row.
 pub(crate) fn unpack_bits_chunk(packed: &[u8], expected: usize, out: &mut Vec<u8>, cursor: &mut PackBitsCursor, budget: usize) -> Result<(usize, bool), PsdError> {
+    let mut observed = 0;
+    unpack_bits_chunk_observed(packed, expected, out, cursor, budget, &mut observed)
+}
+
+/// 🧮️ Preserves the actual work consumed even when a row is malformed.
+pub(crate) fn unpack_bits_chunk_observed(packed: &[u8], expected: usize, out: &mut Vec<u8>, cursor: &mut PackBitsCursor, budget: usize, observed: &mut usize) -> Result<(usize, bool), PsdError> {
+    *observed = 0;
     let fault = PsdError::Malformed("a PackBits row");
     let end = cursor.start.checked_add(expected).ok_or_else(|| fault.clone())?;
     if out.len() < cursor.start || out.len() > end || cursor.at > packed.len() { return Err(fault); }
@@ -76,7 +83,7 @@ pub(crate) fn unpack_bits_chunk(packed: &[u8], expected: usize, out: &mut Vec<u8
                 if cursor.at == packed.len() { break; }
                 let control = packed[cursor.at] as i8;
                 cursor.at += 1;
-                work += 1;
+                work += 1; *observed = work;
                 if control >= 0 {
                     let count = control as usize + 1;
                     if count > packed.len() - cursor.at || count > end - out.len() { return Err(fault); }
@@ -91,19 +98,19 @@ pub(crate) fn unpack_bits_chunk(packed: &[u8], expected: usize, out: &mut Vec<u8
                 let count = left.min(budget - work);
                 out.extend_from_slice(&packed[cursor.at..cursor.at + count]);
                 cursor.at += count;
-                work += count;
+                work += count; *observed = work;
                 cursor.mode = if count == left { PackBitsMode::Control } else { PackBitsMode::Literal(left - count) };
             }
             PackBitsMode::RepeatValue(left) => {
                 let value = packed[cursor.at];
                 cursor.at += 1;
-                work += 1;
+                work += 1; *observed = work;
                 cursor.mode = PackBitsMode::Repeat(left, value);
             }
             PackBitsMode::Repeat(left, value) => {
                 let count = left.min(budget - work);
                 out.resize(out.len() + count, value);
-                work += count;
+                work += count; *observed = work;
                 cursor.mode = if count == left { PackBitsMode::Control } else { PackBitsMode::Repeat(left - count, value) };
             }
         }
@@ -240,6 +247,17 @@ pub(crate) fn zlib(raw: &[u8], keep_going: &mut dyn FnMut() -> bool) -> Result<V
         }
         Err(_) if watch.cancelled => Err(PsdError::Cancelled),
         Err(_) => Err(PsdError::Limit { what: "compressed channel", requested: raw.len() as u64, limit: u64::from(u32::MAX) }),
+    }
+}
+
+#[cfg(test)]
+mod packbits_observed_tests {
+    use super::*;
+    #[test]
+    fn malformed_control_reports_the_work_already_spent() {
+        let mut output = Vec::new(); let mut cursor = PackBitsCursor::default(); let mut work = usize::MAX;
+        assert!(unpack_bits_chunk_observed(&[127], 6, &mut output, &mut cursor, 8, &mut work).is_err());
+        assert_eq!(work, 1); assert!(output.is_empty());
     }
 }
 

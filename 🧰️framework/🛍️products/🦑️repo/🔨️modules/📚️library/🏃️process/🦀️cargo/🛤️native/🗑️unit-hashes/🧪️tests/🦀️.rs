@@ -738,6 +738,7 @@ impl Stage {
     fn new(name: &str, free: u64) -> Stage {
         let top = scratch(name);
         let root = top.join("m").join("u");
+        std::fs::create_dir_all(&root).unwrap();
         std::fs::create_dir_all(reclaim::directory(&root)).unwrap();
         Stage { root, free: Cell::new(free), clock: Cell::new(1_000_000), collected: Cell::new(0), polls: Cell::new(0), demands: Default::default(), lines: Default::default(), released: Default::default() }
     }
@@ -762,19 +763,16 @@ fn flow(stage: &Stage, language: &str, sleep: &dyn Fn(u64), claim: &dyn Fn(&Path
 }
 
 #[test]
-fn unavailable_reclaim_parent_is_not_a_busy_claim() {
+fn reclaim_control_parent_is_created_only_below_a_physical_partition() {
     let rows = fixture("reclaim-availability.json")["cases"].as_array().unwrap().clone();
-    let mut child = Command::new("python3").arg("-I").arg("-c").arg("import json,sqlite3,sys\ndb=sqlite3.connect(':memory:')\nfor r in json.load(sys.stdin): print(json.dumps(bool(db.execute(\"select ? = 'directory'\",(r['parent'],)).fetchone()[0])))").stdin(Stdio::piped()).stdout(Stdio::piped()).spawn().unwrap();
+    let mut child = Command::new("python3").arg("-I").arg("-c").arg("import json,os,stat,sys,tempfile\nfor row in json.load(sys.stdin):\n with tempfile.TemporaryDirectory() as root:\n  p=os.path.join(root,'control'); kind=row['parent']\n  try:\n   if kind=='directory': os.mkdir(p)\n   elif kind=='file': open(p,'w').close()\n   elif kind=='symlink': os.symlink(root,p)\n   if not os.path.lexists(p): os.mkdir(p)\n   print(json.dumps(stat.S_ISDIR(os.lstat(p).st_mode)))\n  except OSError: print('null')").stdin(Stdio::piped()).stdout(Stdio::piped()).spawn().unwrap();
     child.stdin.take().unwrap().write_all(Value::Array(rows.clone()).to_string().as_bytes()).unwrap();
-    let output=child.wait_with_output().unwrap();
-    assert!(output.status.success());
+    let output=child.wait_with_output().unwrap(); assert!(output.status.success());
     for (row, oracle) in rows.iter().zip(String::from_utf8(output.stdout).unwrap().lines()) {
-        assert_eq!(row["available"], serde_json::from_str::<Value>(oracle).unwrap());
-        let kind=row["parent"].as_str().unwrap();
-        if kind=="symlink" && !cfg!(unix) { continue; }
-        let stage=Stage::new(kind, GIB);
-        let locks=reclaim::directory(&stage.root);
-        let parent=locks.parent().unwrap();
+        let oracle: Value = serde_json::from_str(oracle).unwrap(); if oracle.is_null() { continue; }
+        assert_eq!(row["available"], oracle);
+        let kind=row["parent"].as_str().unwrap(); if kind=="symlink" && !cfg!(unix) { continue; }
+        let stage=Stage::new(kind, GIB); let locks=reclaim::directory(&stage.root); let parent=locks.parent().unwrap();
         if kind!="directory" { std::fs::remove_dir_all(parent).unwrap(); }
         if kind=="file" { std::fs::write(parent, "file").unwrap(); }
         #[cfg(unix)]
@@ -782,18 +780,44 @@ fn unavailable_reclaim_parent_is_not_a_busy_claim() {
         let claims=Cell::new(0);
         let result=flow(&stage, "en", &|_| panic!("must not wait"), &|_| { claims.set(claims.get()+1); stage.guard() }, &|_,_| 0, &|| false).unwrap();
         assert_eq!(claims.get()>0, row["available"].as_bool().unwrap(), "{kind}");
-        assert_eq!(result.outcome.name(), if kind=="directory" {"nothing"} else {"unavailable"}, "{kind}");
+        assert_eq!(result.outcome.name(), if row["available"].as_bool().unwrap() {"nothing"} else {"unavailable"}, "{kind}");
+        if kind=="missing" { assert!(parent.symlink_metadata().unwrap().is_dir()); }
         stage.done();
     }
-    let stage = Stage::new("unavailable", GIB);
-    let locks = reclaim::directory(&stage.root);
+    let stage = Stage::new("missing-partition", GIB); let partition = stage.root.parent().unwrap().parent().unwrap().to_owned();
+    std::fs::remove_dir_all(&partition).unwrap(); let claims=Cell::new(0);
+    let result=flow(&stage, "en", &|_| panic!("must not wait"), &|_| { claims.set(claims.get()+1); stage.guard() }, &|_,_| panic!("must not collect"), &|| false).unwrap();
+    assert_eq!(result.outcome.name(), "unavailable"); assert_eq!(claims.get(), 0); assert!(!partition.exists());
+}
+
+#[test]
+fn absent_control_parent_allows_the_real_claim() {
+    let stage = Stage::new("new-control", GIB); let locks = reclaim::directory(&stage.root);
     std::fs::remove_dir_all(locks.parent().unwrap()).unwrap();
-    let claims = Cell::new(0);
-    let result=flow(&stage, "en", &|_| panic!("must not wait"), &|_| { claims.set(claims.get()+1); None }, &|_,_| panic!("must not collect"), &|| false).unwrap();
-    assert_eq!(result.outcome.name(), "unavailable");
-    assert_eq!(claims.get(), 0);
-    assert!(!locks.parent().unwrap().exists());
+    let result = flow(&stage, "en", &|_| panic!("must not wait"), &reclaim::claim_of, &|_,_| 0, &|| false).unwrap();
+    assert_eq!(result.outcome, reclaim::Outcome::Nothing); assert!(locks.symlink_metadata().unwrap().is_dir());
     stage.done();
+}
+
+#[cfg(unix)]
+#[test]
+fn symlinked_unit_or_claim_directory_cannot_redirect_reclaim() {
+    for kind in ["unit", "claim"] {
+        let stage = Stage::new(kind, GIB);
+        let locks = reclaim::directory(&stage.root);
+        let partition = stage.root.parent().unwrap().parent().unwrap();
+        let outside = partition.join("outside");
+        std::fs::create_dir(&outside).unwrap();
+        let replaced = if kind == "unit" { &stage.root } else { &locks };
+        std::fs::remove_dir_all(replaced).unwrap();
+        std::os::unix::fs::symlink(&outside, replaced).unwrap();
+        let claims = Cell::new(0);
+        let result = flow(&stage, "en", &|_| panic!("must not wait"), &|_| { claims.set(claims.get() + 1); stage.guard() }, &|_, _| panic!("must not collect"), &|| false).unwrap();
+        assert_eq!(result.outcome, reclaim::Outcome::Unavailable);
+        assert_eq!(claims.get(), 0);
+        assert_eq!(std::fs::read_dir(&outside).unwrap().count(), 0);
+        stage.done();
+    }
 }
 
 fn plain(stage: &Stage, language: &str, logical: u64, gained: u64) -> Result<reclaim::Result, reclaim::Cancelled> {

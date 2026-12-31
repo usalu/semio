@@ -303,9 +303,9 @@ impl<A: ArtifactApp> TimeTravelLedger<A> {
     /// A poll, a command and a context menu keep deciding over what landed, never over this preview.
     /// A session on a composed member leaves the parent document as it is: the member's preview reaches the render seams
     /// through [`Self::render_children_or`].
-    pub fn render_snapshot_or<'a>(&'a self, tool_runs: &'a ToolRunLedger<A>, committed: &'a Arc<A::Snapshot>) -> &'a Arc<A::Snapshot> {
+    pub fn render_snapshot_or<'a>(&'a self, tool_runs: &'a ToolRunLedger<A>, committed: &'a Arc<A::Snapshot>, child_generation: u64) -> &'a Arc<A::Snapshot> {
         match (self.session.stage, self.member.is_some()) {
-            (TimeTravelStage::Inactive, _) | (_, true) => tool_runs.overlay_or(committed),
+            (TimeTravelStage::Inactive, _) | (_, true) => tool_runs.overlay_or(committed, child_generation),
             (stage, false) => self.document.shown(stage).map(store::os_store::snapshot_read::ArtifactDerivedSnapshot::snapshot_owner).unwrap_or(committed),
         }
     }

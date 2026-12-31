@@ -205,6 +205,7 @@
                 "step",
                 "jobComplete",
                 "jobFault",
+                "childInputsChanged",
                 "finalize",
                 "publicationComplete",
                 "revalidationConflicts",
@@ -291,6 +292,7 @@
         "jobFault",
         "settingsChanged",
         "baseChanged",
+        "childInputsChanged",
         "finalize",
         "publicationComplete",
         "revalidationConflicts",
@@ -507,7 +509,7 @@
         },
         "counters": {
           "type": "array",
-          "maxItems": 9,
+          "maxItems": 12,
           "items": {
             "$ref": "#/$defs/ToolRunCounter"
           }
@@ -840,6 +842,20 @@
         "restart"
       ]
     },
+    "ToolRunFinalization": {
+      "title": "ToolRunFinalization",
+      "enum": [
+        "explicit",
+        "automatic"
+      ]
+    },
+    "ToolRunSurface": {
+      "title": "ToolRunSurface",
+      "enum": [
+        "panel",
+        "windows"
+      ]
+    },
     "ToolRunTraceKind": {
       "title": "ToolRunTraceKind",
       "enum": [
@@ -944,6 +960,12 @@
         "reconfigure": {
           "$ref": "#/$defs/ToolRunReconfigurePolicy"
         },
+        "finalization": {
+          "$ref": "#/$defs/ToolRunFinalization"
+        },
+        "surface": {
+          "$ref": "#/$defs/ToolRunSurface"
+        },
         "unit": {
           "$ref": "#/$defs/LocalizedLabel"
         },
@@ -957,7 +979,7 @@
         },
         "counters": {
           "type": "array",
-          "maxItems": 9,
+          "maxItems": 12,
           "items": {
             "$ref": "#/$defs/ToolRunCounterDefinition"
           }

@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "owner": "✏️s/🔌️plugins/🪺️nest/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🫧️transient/🧬️schema/🧬️mutations/📄️set-waiting-page",
+  "semanticKind": "set-waiting-page",
+  "displayName": "Set Waiting Page",
+  "emoji": "📄️",
+  "aggregateVariant": "SetWaitingPage",
+  "payloadSchema": "🧬️schema/🔣️.json",
+  "textOpcode": "set-waiting-page",
+  "binaryTag": 2,
+  "invertibility": "explicit-mutation",
+  "diffParticipation": "apply-only",
+  "outcomeClasses": [
+    "applied"
+  ],
+  "composition": "atomic",
+  "requiredLanguageSurfaces": [
+    "rust",
+    "json-schema",
+    "text",
+    "binary"
+  ]
+}

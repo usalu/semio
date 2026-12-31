@@ -8,7 +8,7 @@ import { hubBinding } from "../🧩️actor-wire-helpers/🟦️.ts";
 export function setStatus(state: ArtifactState, patch: Partial<ArtifactSyncStatus>): void {
   const merged = { ...state.status, ...patch };
   const folder = archiveBinding(state.config) !== null;
-  const settled = state.pendingMutations.length === 0 && merged.writeFailure === undefined;
+  const settled = state.pendingMutations.length === 0 && merged.writeFailure === undefined && state.folderCaptureUnsettled !== true;
   state.status = folder ? { ...merged, persisted: settled && state.folderArchive !== null } : hubBinding(state.config) !== null ? { ...merged, persisted: settled && state.frontier !== null } : merged;
   emitEvent(state, { kind: "status", ...state.status });
 }

@@ -1,0 +1,56 @@
+[
+  {
+    "name": "empty archive",
+    "padding": 0,
+    "suffix": "",
+    "refused": false
+  },
+  {
+    "name": "last admitted ordinal",
+    "padding": 0,
+    "suffix": "edit-0011223344556677#65535",
+    "refused": false
+  },
+  {
+    "name": "first refused ordinal",
+    "padding": 0,
+    "suffix": "edit-0011223344556677#65536",
+    "refused": true
+  },
+  {
+    "name": "split identity and ordinal",
+    "padding": 32764,
+    "suffix": "edit-0011223344556677#65536",
+    "refused": true
+  },
+  {
+    "name": "uppercase id is not a wire identity",
+    "padding": 4,
+    "suffix": "edit-ABC1223344556677#65536",
+    "refused": false
+  },
+  {
+    "name": "decimal has leading zeros and a suffix",
+    "padding": 128,
+    "suffix": "edit-0011223344556677#000000065536end",
+    "refused": true
+  },
+  {
+    "name": "leading zeros with low ordinal",
+    "padding": 10,
+    "suffix": "edit-0011223344556677#000000000000000065535",
+    "refused": false
+  },
+  {
+    "name": "first match allowed and later match refused",
+    "padding": 4,
+    "suffix": "edit-0011223344556677#1edit-abcdefabcdefabcd#65536",
+    "refused": true
+  },
+  {
+    "name": "missing ordinal or truncated id",
+    "padding": 0,
+    "suffix": "edit-0011223344556677#edit-123#65536",
+    "refused": false
+  }
+]

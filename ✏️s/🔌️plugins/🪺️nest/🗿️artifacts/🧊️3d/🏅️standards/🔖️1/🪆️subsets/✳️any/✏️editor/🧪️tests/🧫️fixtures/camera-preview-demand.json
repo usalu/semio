@@ -1,0 +1,13 @@
+[
+  {"step":"frame","distance":"500","reads":true},
+  {"step":"left","distance":"500","reads":false},
+  {"step":"right","distance":"500","reads":false},
+  {"step":"up","distance":"500","reads":false},
+  {"step":"down","distance":"500","reads":false},
+  {"step":"in","distance":"500","reads":false},
+  {"step":"out","distance":"500","reads":false},
+  {"step":"left","distance":"0","reads":true},
+  {"step":"left","distance":"-20","reads":true},
+  {"step":"left","distance":"NaN","reads":true},
+  {"step":"left","distance":"inf","reads":true}
+]

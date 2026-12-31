@@ -10470,6 +10470,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "semio-s-artifact-draw-drawing-scene-canvas-output"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-value",
+ "semio-plugin",
+ "semio-s-artifact-draw-drawing-geometry",
+ "semio-s-artifact-draw-drawing-model",
+ "semio-s-artifact-draw-drawing-scene",
+ "semio-s-artifact-draw-drawing-scene-paint",
+ "semio-ui-contract",
+ "serde_json",
+]
+
+[[package]]
 name = "semio-s-artifact-draw-drawing-scene-core"
 version = "0.1.0"
 dependencies = [
@@ -10525,6 +10539,7 @@ dependencies = [
  "semio-s-artifact-draw-drawing-model",
  "semio-s-artifact-draw-drawing-mutations",
  "semio-s-artifact-draw-drawing-scene",
+ "semio-s-artifact-draw-drawing-scene-canvas-output",
  "semio-s-artifact-draw-drawing-scene-paint",
  "semio-s-artifact-draw-drawing-structure",
  "semio-ui-contract",

@@ -1,0 +1,37 @@
+[
+  {
+    "handover": "lost",
+    "target": "save",
+    "sequence": "{Enter}",
+    "native": "Enter",
+    "clicks": 1
+  },
+  {
+    "handover": "lost",
+    "target": "openCopy",
+    "sequence": "[Space]",
+    "native": " ",
+    "clicks": 1
+  },
+  {
+    "handover": "lost",
+    "target": "openCopy",
+    "sequence": "{Delete}",
+    "native": "Delete",
+    "clicks": 0
+  },
+  {
+    "handover": "lost",
+    "target": "other",
+    "sequence": "{Enter}",
+    "native": "Enter",
+    "clicks": 0
+  },
+  {
+    "handover": "giving",
+    "target": "save",
+    "sequence": "{Enter}",
+    "native": "Enter",
+    "clicks": 0
+  }
+]

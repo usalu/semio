@@ -1,0 +1,8 @@
+{
+  "SetStockQuantity": {
+    "id": "sheet",
+    "expected": 2,
+    "quantity": 1,
+    "restore": []
+  }
+}

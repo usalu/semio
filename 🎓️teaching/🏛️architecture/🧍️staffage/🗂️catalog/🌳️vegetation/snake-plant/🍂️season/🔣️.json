@@ -42,6 +42,26 @@
     "source": "authored-estimate"
    },
    {
+    "id": "sansevieria-band",
+    "title": {
+     "en": "Cross band (pale grey-green)",
+     "de": "Querband (helles Graugrün)"
+    },
+    "emissivity": 0.96,
+    "colour": "#8da283",
+    "source": "authored-estimate"
+   },
+   {
+    "id": "sansevieria-band-dull",
+    "title": {
+     "en": "Cross band in winter rest (dull grey-green)",
+     "de": "Querband in Winterruhe (stumpfes Graugrün)"
+    },
+    "emissivity": 0.96,
+    "colour": "#7c8b74",
+    "source": "authored-estimate"
+   },
+   {
     "id": "sansevieria-young",
     "title": {
      "en": "Young sword leaf (light green)",
@@ -98,141 +118,30 @@
      "sansevieria-leaf"
     ],
     "ids": [
-     "band-1-1$",
-     "band-1-2$",
-     "band-1-3$",
-     "band-1-4$",
-     "band-10-1$",
-     "band-10-2$",
-     "band-10-3$",
-     "band-10-4$",
-     "band-2-1$",
-     "band-2-2$",
-     "band-2-3$",
-     "band-2-4$",
-     "band-3-1$",
-     "band-3-2$",
-     "band-3-3$",
-     "band-3-4$",
-     "band-4-1$",
-     "band-4-2$",
-     "band-4-3$",
-     "band-4-4$",
-     "band-5-1$",
-     "band-5-2$",
-     "band-5-3$",
-     "band-5-4$",
-     "band-6-1$",
-     "band-6-2$",
-     "band-6-3$",
-     "band-6-4$",
-     "band-7-1$",
-     "band-7-2$",
-     "band-7-3$",
-     "band-7-4$",
-     "band-8-1$",
-     "band-8-2$",
-     "band-8-3$",
-     "band-8-4$",
-     "band-9-1$",
-     "band-9-2$",
-     "band-9-3$",
-     "band-9-4$",
-     "east-sword$",
-     "front-sword$",
-     "gold-edge-1$",
-     "gold-edge-10$",
-     "gold-edge-2$",
-     "gold-edge-3$",
-     "gold-edge-4$",
-     "gold-edge-5$",
-     "gold-edge-6$",
-     "gold-edge-7$",
-     "gold-edge-8$",
-     "gold-edge-9$",
-     "inner-sword$",
      "leaf-01$",
-     "leaf-01-hem$",
      "leaf-02$",
-     "leaf-02-hem$",
      "leaf-03$",
      "leaf-04$",
      "leaf-05$",
-     "leaf-05-hem$",
      "leaf-06$",
-     "leaf-06-hem$",
      "leaf-07$",
      "leaf-08$",
      "leaf-09$",
-     "leaf-09-hem$",
-     "leaf-10$",
-     "left-sword$",
-     "mottle-1-0$",
-     "mottle-1-1$",
-     "mottle-1-2$",
-     "mottle-1-3$",
-     "mottle-1-4$",
-     "mottle-10-0$",
-     "mottle-10-1$",
-     "mottle-10-2$",
-     "mottle-10-3$",
-     "mottle-10-4$",
-     "mottle-2-0$",
-     "mottle-2-1$",
-     "mottle-2-2$",
-     "mottle-2-3$",
-     "mottle-2-4$",
-     "mottle-3-0$",
-     "mottle-3-1$",
-     "mottle-3-2$",
-     "mottle-3-3$",
-     "mottle-3-4$",
-     "mottle-4-0$",
-     "mottle-4-1$",
-     "mottle-4-2$",
-     "mottle-4-3$",
-     "mottle-4-4$",
-     "mottle-5-0$",
-     "mottle-5-1$",
-     "mottle-5-2$",
-     "mottle-5-3$",
-     "mottle-5-4$",
-     "mottle-6-0$",
-     "mottle-6-1$",
-     "mottle-6-2$",
-     "mottle-6-3$",
-     "mottle-6-4$",
-     "mottle-7-0$",
-     "mottle-7-1$",
-     "mottle-7-2$",
-     "mottle-7-3$",
-     "mottle-7-4$",
-     "mottle-8-0$",
-     "mottle-8-1$",
-     "mottle-8-2$",
-     "mottle-8-3$",
-     "mottle-8-4$",
-     "mottle-9-0$",
-     "mottle-9-1$",
-     "mottle-9-2$",
-     "mottle-9-3$",
-     "mottle-9-4$",
-     "rear-sword$",
-     "short-left$",
-     "sword-1$",
-     "sword-10$",
-     "sword-2$",
-     "sword-3$",
-     "sword-4$",
-     "sword-5$",
-     "sword-6$",
-     "sword-7$",
-     "sword-8$",
-     "sword-9$",
-     "tallest$"
+     "leaf-10$"
     ],
-    "strokes": [
-     "leaf-"
+    "pivot": "centre"
+   },
+   {
+    "id": "bands",
+    "title": {
+     "en": "Pale cross bands",
+     "de": "Helle Querbänder"
+    },
+    "materials": [
+     "sansevieria-leaf"
+    ],
+    "ids": [
+     "band-"
     ],
     "pivot": "centre"
    },
@@ -333,6 +242,11 @@
       "size": 1,
       "material": "sansevieria-winter"
      },
+     "bands": {
+      "share": 1,
+      "size": 1,
+      "material": "sansevieria-band-dull"
+     },
      "compost": {
       "share": 1,
       "size": 1,
@@ -358,6 +272,14 @@
       "material": [
        "sansevieria-winter",
        "sansevieria-leaf"
+      ]
+     },
+     "bands": {
+      "share": 1,
+      "size": 1,
+      "material": [
+       "sansevieria-band-dull",
+       "sansevieria-band"
       ]
      },
      "compost": {
@@ -394,6 +316,11 @@
       "share": 1,
       "size": 1
      },
+     "bands": {
+      "share": 1,
+      "size": 1,
+      "material": "sansevieria-band"
+     },
      "compost": {
       "share": 1,
       "size": 1
@@ -428,6 +355,11 @@
       "share": 1,
       "size": 1
      },
+     "bands": {
+      "share": 1,
+      "size": 1,
+      "material": "sansevieria-band"
+     },
      "compost": {
       "share": 1,
       "size": 1
@@ -461,6 +393,14 @@
       "material": [
        "sansevieria-leaf",
        "sansevieria-winter"
+      ]
+     },
+     "bands": {
+      "share": 1,
+      "size": 1,
+      "material": [
+       "sansevieria-band",
+       "sansevieria-band-dull"
       ]
      },
      "compost": {
@@ -511,55 +451,65 @@
    }
   },
   "swatches": {
-   "goofy": {
-    "sansevieria-leaf": "grass",
-    "glazed-stoneware": "sky",
-    "potting-compost": "shade",
-    "sansevieria-winter": "grass",
-    "sansevieria-young": "grass",
-    "sansevieria-bud": "grass",
-    "sansevieria-dry": "shade",
-    "compost-dry": "shade"
-   },
    "aquarell": {
-    "sansevieria-leaf": "sap-green",
-    "glazed-stoneware": "yellow-ochre-pale",
+    "sansevieria-leaf": "sap-green-pale",
+    "glazed-stoneware": "neutral-tint",
     "potting-compost": "sepia",
-    "sansevieria-winter": "sap-green",
+    "sansevieria-winter": "sap-green-pale",
+    "sansevieria-band": "sap-green-pale",
+    "sansevieria-band-dull": "sap-green-pale",
     "sansevieria-young": "sap-green-pale",
     "sansevieria-bud": "sap-green-pale",
-    "sansevieria-dry": "yellow-ochre-pale",
-    "compost-dry": "burnt-sienna-pale"
-   },
-   "manga": {
-    "sansevieria-leaf": "tone-light",
-    "glazed-stoneware": "white",
-    "potting-compost": "tone-dark",
-    "sansevieria-winter": "tone-light",
-    "sansevieria-young": "white",
-    "sansevieria-bud": "white",
-    "sansevieria-dry": "tone-light",
-    "compost-dry": "tone-light"
+    "sansevieria-dry": "sap-green-pale",
+    "compost-dry": "burnt-sienna"
    },
    "futuristic": {
     "sansevieria-leaf": "holo",
-    "glazed-stoneware": "hull",
+    "glazed-stoneware": "hull-lift",
     "potting-compost": "hull-deep",
     "sansevieria-winter": "holo",
-    "sansevieria-young": "cyan",
-    "sansevieria-bud": "cyan",
-    "sansevieria-dry": "visor",
-    "compost-dry": "hull"
+    "sansevieria-band": "holo",
+    "sansevieria-band-dull": "holo",
+    "sansevieria-young": "holo",
+    "sansevieria-bud": "holo",
+    "sansevieria-dry": "holo",
+    "compost-dry": "hull-lift"
+   },
+   "goofy": {
+    "sansevieria-leaf": "grass",
+    "glazed-stoneware": "shade",
+    "potting-compost": "ink",
+    "sansevieria-winter": "grass",
+    "sansevieria-band": "grass",
+    "sansevieria-band-dull": "grass",
+    "sansevieria-young": "grass",
+    "sansevieria-bud": "grass",
+    "sansevieria-dry": "grass",
+    "compost-dry": "shade"
+   },
+   "manga": {
+    "sansevieria-leaf": "tone-light",
+    "glazed-stoneware": "tone-dark",
+    "potting-compost": "black",
+    "sansevieria-winter": "tone-light",
+    "sansevieria-band": "tone-light",
+    "sansevieria-band-dull": "tone-light",
+    "sansevieria-young": "tone-light",
+    "sansevieria-bud": "tone-light",
+    "sansevieria-dry": "tone-light",
+    "compost-dry": "tone-dark"
    },
    "retro": {
     "sansevieria-leaf": "teal-flat",
-    "glazed-stoneware": "burnt-orange-flat",
+    "glazed-stoneware": "mustard-flat",
     "potting-compost": "brown-black",
     "sansevieria-winter": "teal-flat",
-    "sansevieria-young": "mustard-flat",
-    "sansevieria-bud": "mustard-flat",
-    "sansevieria-dry": "cream",
-    "compost-dry": "brown-black"
+    "sansevieria-band": "teal-flat",
+    "sansevieria-band-dull": "teal-flat",
+    "sansevieria-young": "teal-flat",
+    "sansevieria-bud": "teal-flat",
+    "sansevieria-dry": "teal-flat",
+    "compost-dry": "burnt-orange"
    }
   }
  }

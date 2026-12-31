@@ -47,6 +47,15 @@
           "swap-activity": "the machine swaps out {swap} MB per second: no action starts",
           "warden": "the memory warden holds at level {level} ({trigger}): {class} needs {need} MB, {available} MB are available, its guard line is {guard} MB",
    "ledger": "{class} needs {need} MB, the host capacity ledger of this machine would admit only {ledger} MB for a lent job now ({limit}); {room} MB are physically free above the floor of {floor} MB",
+          "ledger-ungrown": "{class} needs {need} MB, the host capacity ledger of this machine would admit only {ledger} MB for a lent job now ({limit}), less {ungrown} MB for work it runs that is not yet resident: {left} MB; {room} MB are physically free above the floor of {floor} MB",
+          "withheld": "takes no gate work now: {causes}",
+          "withheld-unknown": "takes no gate work now and gives no cause",
+          "gate-refused": "refused a gate action a moment ago: {cause}",
+          "cause-draining": "it is draining",
+          "cause-compiler": "its compiler is not ready",
+          "cause-disk": "its disk is full",
+          "cause-cache": "its content cache holds it back",
+          "cause-load": "its CPU load is at the ceiling",
           "over-grant": "stopped: the task holds {used} MB, its grant is {grant} MB, and only {available} MB are available, under the floor of {floor} MB"
         },
         "de": {
@@ -58,6 +67,15 @@
           "swap-activity": "der Rechner lagert {swap} MB pro Sekunde aus: keine Aktion startet",
           "warden": "der Speicherwächter hält auf Stufe {level} ({trigger}): {class} braucht {need} MB, {available} MB sind verfügbar, seine Wächterlinie liegt bei {guard} MB",
    "ledger": "{class} braucht {need} MB, die Kapazitätsbuchung dieser Maschine ließe jetzt nur {ledger} MB für eine geliehene Arbeit zu ({limit}); {room} MB sind über der Reserve von {floor} MB physisch frei",
+          "ledger-ungrown": "{class} braucht {need} MB, die Kapazitätsbuchung dieser Maschine ließe jetzt nur {ledger} MB für eine geliehene Arbeit zu ({limit}), abzüglich {ungrown} MB für laufende Arbeit, die noch nicht im Speicher liegt: {left} MB; {room} MB sind über der Reserve von {floor} MB physisch frei",
+          "withheld": "nimmt jetzt keine Gate-Arbeit: {causes}",
+          "withheld-unknown": "nimmt jetzt keine Gate-Arbeit und nennt keinen Grund",
+          "gate-refused": "hat gerade eine Gate-Arbeit abgelehnt: {cause}",
+          "cause-draining": "sie wird geleert",
+          "cause-compiler": "ihr Compiler ist nicht bereit",
+          "cause-disk": "ihr Datenträger ist voll",
+          "cause-cache": "ihr Inhaltsspeicher hält sie zurück",
+          "cause-load": "ihre CPU-Last ist an der Obergrenze",
           "over-grant": "angehalten: die Aufgabe hält {used} MB, zugesagt sind {grant} MB, und nur {available} MB sind verfügbar, unter der Reserve von {floor} MB"
         }
       }

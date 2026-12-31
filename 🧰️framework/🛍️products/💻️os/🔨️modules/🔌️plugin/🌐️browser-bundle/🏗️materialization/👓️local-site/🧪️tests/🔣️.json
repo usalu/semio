@@ -1,0 +1,36 @@
+{
+  "pluginId": "example",
+  "file": "example.core.wasm",
+  "bytes": 9,
+  "sha256": "e309757b16e4781dee884fe56c14c35467a2a7982825775ac766b0af6ad8ff4c",
+  "cases": [
+    {
+      "change": "none",
+      "accepted": true
+    },
+    {
+      "change": "root",
+      "accepted": false
+    },
+    {
+      "change": "sources",
+      "accepted": false
+    },
+    {
+      "change": "model",
+      "accepted": false
+    },
+    {
+      "change": "missing",
+      "accepted": false
+    },
+    {
+      "change": "duplicate",
+      "accepted": false
+    },
+    {
+      "change": "digest",
+      "accepted": false
+    }
+  ]
+}

@@ -1,0 +1,630 @@
+{
+  "$schema": "../../../../🧬️schema/🌱️habitat/🔣️.json",
+  "version": "semio.staffage-habitat/v1",
+  "habitat": {
+    "asset": "privet-hedge",
+    "species": "Ligustrum vulgare L.",
+    "family": "Oleaceae",
+    "habit": "semi-evergreen",
+    "origin": {
+      "en": "Europe, north-west Africa and south-west Asia, in scrub and woodland edges; a classic hedging shrub.",
+      "de": "Europa, Nordwestafrika und Südwestasien, in Gebüschen und an Waldrändern; ein klassischer Heckenstrauch."
+    },
+    "climate": {
+      "hardinessC": -34.4,
+      "chillDays": 0,
+      "coldestMonthC": 15.5,
+      "warmthK": 1100,
+      "warmestMonthC": [
+        14,
+        26
+      ],
+      "precipitationMm": [
+        450,
+        1500
+      ],
+      "limitC": -8
+    },
+    "site": {
+      "light": "sun-to-half-shade",
+      "moisture": "dry-to-fresh",
+      "soil": {
+        "en": "Any well-drained soil, preferably calcareous",
+        "de": "Jeder durchlässige Boden, bevorzugt kalkhaltig"
+      },
+      "ph": [
+        6,
+        8
+      ],
+      "elevationM": [
+        0,
+        1500
+      ],
+      "spacingM": 0.35,
+      "notes": {
+        "en": "Robust and tolerant of clipping; three to five plants per metre make a hedge; berries are poisonous.",
+        "de": "Robust und schnittverträglich; drei bis fünf Pflanzen je Meter ergeben eine Hecke; die Beeren sind giftig."
+      }
+    },
+    "regions": [
+      {
+        "id": "europe",
+        "title": {
+          "en": "Western, central and southern Europe",
+          "de": "West-, Mittel- und Südeuropa"
+        },
+        "kind": "native",
+        "ring": [
+          [
+            -9,
+            38
+          ],
+          [
+            -9,
+            43
+          ],
+          [
+            -1,
+            43.5
+          ],
+          [
+            -4,
+            48
+          ],
+          [
+            -10,
+            52
+          ],
+          [
+            -4,
+            55
+          ],
+          [
+            2,
+            51.5
+          ],
+          [
+            8,
+            54
+          ],
+          [
+            12,
+            58
+          ],
+          [
+            20,
+            57
+          ],
+          [
+            24,
+            52
+          ],
+          [
+            32,
+            47
+          ],
+          [
+            28,
+            43
+          ],
+          [
+            23,
+            40
+          ],
+          [
+            20,
+            40
+          ],
+          [
+            14,
+            45
+          ],
+          [
+            16,
+            39
+          ],
+          [
+            12,
+            42
+          ],
+          [
+            8,
+            44
+          ],
+          [
+            3,
+            42.5
+          ],
+          [
+            -3,
+            37
+          ]
+        ]
+      },
+      {
+        "id": "north-africa",
+        "title": {
+          "en": "North-west Africa",
+          "de": "Nordwestafrika"
+        },
+        "kind": "native",
+        "ring": [
+          [
+            -6,
+            33
+          ],
+          [
+            -5,
+            35.5
+          ],
+          [
+            3,
+            36.8
+          ],
+          [
+            8,
+            36.8
+          ],
+          [
+            5,
+            35.5
+          ],
+          [
+            -2,
+            34
+          ]
+        ]
+      },
+      {
+        "id": "south-west-asia",
+        "title": {
+          "en": "Anatolia, Caucasus and northern Iran",
+          "de": "Anatolien, Kaukasus und Nordiran"
+        },
+        "kind": "native",
+        "ring": [
+          [
+            28,
+            40
+          ],
+          [
+            34,
+            42
+          ],
+          [
+            40,
+            43.5
+          ],
+          [
+            48,
+            42
+          ],
+          [
+            52,
+            37
+          ],
+          [
+            49,
+            36.5
+          ],
+          [
+            44,
+            40
+          ],
+          [
+            36,
+            39
+          ],
+          [
+            29,
+            38.5
+          ]
+        ]
+      },
+      {
+        "id": "north-america",
+        "title": {
+          "en": "Eastern North America",
+          "de": "Östliches Nordamerika"
+        },
+        "kind": "naturalised",
+        "ring": [
+          [
+            -95,
+            39
+          ],
+          [
+            -84,
+            37
+          ],
+          [
+            -75,
+            38
+          ],
+          [
+            -70,
+            42
+          ],
+          [
+            -66,
+            45
+          ],
+          [
+            -70,
+            47
+          ],
+          [
+            -80,
+            46
+          ],
+          [
+            -92,
+            47
+          ],
+          [
+            -96,
+            44
+          ]
+        ]
+      },
+      {
+        "id": "new-zealand",
+        "title": {
+          "en": "New Zealand",
+          "de": "Neuseeland"
+        },
+        "kind": "naturalised",
+        "ring": [
+          [
+            166.5,
+            -46
+          ],
+          [
+            168.5,
+            -46.7
+          ],
+          [
+            171,
+            -45
+          ],
+          [
+            174,
+            -41.7
+          ],
+          [
+            175.5,
+            -41.6
+          ],
+          [
+            178,
+            -39
+          ],
+          [
+            175,
+            -36.5
+          ],
+          [
+            173,
+            -35
+          ],
+          [
+            172.5,
+            -40.5
+          ],
+          [
+            170,
+            -42.8
+          ]
+        ]
+      }
+    ],
+    "indoor": false,
+    "planting": [
+      {
+        "id": "bare-root",
+        "title": {
+          "en": "Bare-root hedge planting",
+          "de": "Wurzelnackte Heckenpflanzung"
+        },
+        "meanC": [
+          2,
+          12
+        ],
+        "depthM": 0.25,
+        "stages": [
+          "winter-thin",
+          "leaf-thinning"
+        ]
+      },
+      {
+        "id": "container",
+        "title": {
+          "en": "Container planting",
+          "de": "Containerpflanzung"
+        },
+        "meanC": [
+          5,
+          22
+        ],
+        "depthM": 0.25
+      },
+      {
+        "id": "cutting",
+        "title": {
+          "en": "Hardwood cuttings",
+          "de": "Steckhölzer"
+        },
+        "meanC": [
+          2,
+          12
+        ],
+        "depthM": 0.15
+      }
+    ],
+    "calendar": [
+      {
+        "id": "winter-thin",
+        "title": {
+          "en": "Thin winter hedge",
+          "de": "Lichte Winterhecke"
+        },
+        "description": {
+          "en": "A thinned hedge showing its grey-brown twigs; remaining narrow leaves olive to purplish bronze; a few shrivelled black berries.",
+          "de": "Eine gelichtete Hecke, durch die graubraune Zweige scheinen; die verbliebenen schmalen Blätter oliv bis violettbronze; einzelne schrumpelige schwarze Beeren."
+        },
+        "all": [
+          {
+            "kind": "cold",
+            "since": "leaf-thinning",
+            "baseC": 5,
+            "sumK": 80
+          },
+          {
+            "kind": "day-length",
+            "when": "below",
+            "hours": 10
+          }
+        ],
+        "latest": [
+          {
+            "kind": "after",
+            "since": "leaf-thinning",
+            "days": 90
+          }
+        ]
+      },
+      {
+        "id": "leafing-out",
+        "title": {
+          "en": "Leafing out",
+          "de": "Austrieb"
+        },
+        "description": {
+          "en": "Fresh light green young leaves 1 to 3 cm along all twigs, closing the face of the hedge.",
+          "de": "Frische hellgrüne junge Blätter von 1 bis 3 cm an allen Zweigen schließen die Heckenfläche."
+        },
+        "all": [
+          {
+            "kind": "warmth",
+            "since": "winter-thin",
+            "baseC": 5,
+            "sumK": 60
+          },
+          {
+            "kind": "day-length",
+            "when": "above",
+            "hours": 11
+          }
+        ],
+        "latest": [
+          {
+            "kind": "after",
+            "since": "winter-thin",
+            "days": 170
+          },
+          {
+            "kind": "mean",
+            "when": "above",
+            "valueC": 8
+          }
+        ]
+      },
+      {
+        "id": "full-leaf",
+        "title": {
+          "en": "Summer foliage",
+          "de": "Sommerlaub"
+        },
+        "description": {
+          "en": "Dense narrow dark green leaves 3 to 6 cm in opposite pairs; a closed wall.",
+          "de": "Dichte schmale dunkelgrüne Blätter von 3 bis 6 cm, gegenständig; eine geschlossene Wand."
+        },
+        "all": [
+          {
+            "kind": "warmth",
+            "since": "leafing-out",
+            "baseC": 5,
+            "sumK": 200
+          }
+        ]
+      },
+      {
+        "id": "flowering",
+        "title": {
+          "en": "Flowering",
+          "de": "Blüte"
+        },
+        "description": {
+          "en": "Upright creamy white panicles 3 to 8 cm with strong scent stick out, sparse on a clipped face, denser on top.",
+          "de": "Aufrechte cremeweiße, stark duftende Rispen von 3 bis 8 cm, an der geschnittenen Fläche spärlich, oben dichter."
+        },
+        "all": [
+          {
+            "kind": "warmth",
+            "since": "full-leaf",
+            "baseC": 5,
+            "sumK": 370
+          },
+          {
+            "kind": "day-length",
+            "when": "above",
+            "hours": 14
+          }
+        ]
+      },
+      {
+        "id": "fruit-green",
+        "title": {
+          "en": "Green berries",
+          "de": "Grüne Beeren"
+        },
+        "description": {
+          "en": "Panicles with green berries 6 to 8 mm; hedge dark green.",
+          "de": "Rispen mit grünen Beeren von 6 bis 8 mm; Hecke dunkelgrün."
+        },
+        "all": [
+          {
+            "kind": "after",
+            "since": "flowering",
+            "days": 30
+          }
+        ]
+      },
+      {
+        "id": "fruit-ripe",
+        "title": {
+          "en": "Black berries",
+          "de": "Schwarze Beeren"
+        },
+        "description": {
+          "en": "Glossy black berries 6 to 8 mm in small upright clusters above the dark leaves.",
+          "de": "Glänzend schwarze Beeren von 6 bis 8 mm in kleinen aufrechten Rispen über dem dunklen Laub."
+        },
+        "all": [
+          {
+            "kind": "warmth",
+            "since": "fruit-green",
+            "baseC": 5,
+            "sumK": 890
+          },
+          {
+            "kind": "day-length",
+            "when": "below",
+            "hours": 14.5
+          }
+        ],
+        "latest": [
+          {
+            "kind": "day-length",
+            "when": "below",
+            "hours": 12
+          }
+        ]
+      },
+      {
+        "id": "leaf-thinning",
+        "title": {
+          "en": "Late autumn",
+          "de": "Spätherbst"
+        },
+        "description": {
+          "en": "Leaves dull, some yellow or bronze-purple, a part of them falls; black berries persist.",
+          "de": "Die Blätter werden stumpf, einige gelb oder bronzeviolett, ein Teil fällt; die schwarzen Beeren bleiben."
+        },
+        "all": [
+          {
+            "kind": "day-length",
+            "when": "below",
+            "hours": 10.6
+          },
+          {
+            "kind": "mean",
+            "when": "below",
+            "valueC": 10
+          }
+        ],
+        "latest": [
+          {
+            "kind": "day-length",
+            "when": "below",
+            "hours": 10.3
+          }
+        ]
+      }
+    ],
+    "authored": "full-leaf",
+    "steady": "full-leaf",
+    "observations": [
+      {
+        "station": "frankfurt-am-main",
+        "stage": "flowering",
+        "from": 121,
+        "to": 212,
+        "reference": "wikipedia-de"
+      },
+      {
+        "station": "frankfurt-am-main",
+        "stage": "fruit-ripe",
+        "from": 244,
+        "to": 334,
+        "reference": "ncsu-toolbox"
+      },
+      {
+        "station": "berlin",
+        "stage": "flowering",
+        "from": 121,
+        "to": 212,
+        "reference": "wikipedia-de"
+      }
+    ],
+    "source": "literature",
+    "estimates": [
+      "climate.chillDays",
+      "climate.warmthK",
+      "climate.precipitationMm",
+      "climate.limitC",
+      "site.light",
+      "site.moisture",
+      "site.soil",
+      "site.ph",
+      "site.spacingM",
+      "site.notes",
+      "regions.north-america",
+      "regions.new-zealand",
+      "planting",
+      "calendar"
+    ],
+    "references": [
+      {
+        "id": "wikipedia-de",
+        "citation": "Wikipedia (German): Gewöhnlicher Liguster.",
+        "url": "https://de.wikipedia.org/wiki/Gew%C3%B6hnlicher_Liguster"
+      },
+      {
+        "id": "ncsu-toolbox",
+        "citation": "North Carolina Extension Gardener Plant Toolbox: Ligustrum vulgare. Hardiness: USDA zones 4a to 7b. Season only (autumn): the window is the whole autumn.",
+        "url": "https://plants.ces.ncsu.edu/plants/ligustrum-vulgare/"
+      },
+      {
+        "id": "baumkunde",
+        "citation": "baumkunde.de: Ligustrum vulgare.",
+        "url": "https://www.baumkunde.de/Ligustrum_vulgare/"
+      },
+      {
+        "id": "pfaf",
+        "citation": "Plants For A Future: Ligustrum vulgare.",
+        "url": "https://pfaf.org/user/Plant.aspx?LatinName=Ligustrum+vulgare"
+      },
+      {
+        "id": "ncsu-lig",
+        "citation": "NC State Extension Gardener Plant Toolbox: Ligustrum vulgare",
+        "url": "https://plants.ces.ncsu.edu/plants/ligustrum-vulgare/"
+      },
+      {
+        "id": "wp-lig",
+        "citation": "Wikipedia: Ligustrum vulgare",
+        "url": "https://en.wikipedia.org/wiki/Ligustrum_vulgare"
+      }
+    ]
+  }
+}

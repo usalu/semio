@@ -1,0 +1,41 @@
+{
+  "projection": [
+    {
+      "hasBinding": true,
+      "replyPending": false,
+      "terminal": false
+    },
+    {
+      "hasBinding": false,
+      "replyPending": true,
+      "terminal": false
+    },
+    {
+      "hasBinding": false,
+      "replyPending": false,
+      "terminal": true
+    }
+  ],
+  "motion": [
+    {
+      "mode": "receive",
+      "original": false,
+      "target": "close_into"
+    },
+    {
+      "mode": "recover",
+      "original": false,
+      "target": "recover_close_into"
+    },
+    {
+      "mode": "receive",
+      "original": true,
+      "target": "close_original_into"
+    },
+    {
+      "mode": "recover",
+      "original": true,
+      "target": "recover_close_original_into"
+    }
+  ]
+}

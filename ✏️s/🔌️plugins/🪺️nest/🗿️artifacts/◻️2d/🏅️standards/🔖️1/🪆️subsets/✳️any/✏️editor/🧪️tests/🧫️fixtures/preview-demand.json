@@ -1,0 +1,198 @@
+{
+  "authored": [
+    "AddPart",
+    "DeletePart",
+    "ChangePart",
+    "AddStock",
+    "DeleteStock",
+    "ChangeStock",
+    "ChangeRules",
+    "Unpin",
+    "UnpinAll",
+    "ClearUnpinned",
+    "SelectStep",
+    "ToggleSetting",
+    "SetTool",
+    "Measure",
+    "CancelGesture",
+    "CanvasDragLeave",
+    "ChangeCamera",
+    "RequestImport",
+    "ImportDocument",
+    "ExportDocument",
+    "SetActiveExample"
+  ],
+  "preview": [
+    "PlacePart",
+    "MovePlacements",
+    "Nudge",
+    "RotatePlacements",
+    "RotateQuarter",
+    "Mirror",
+    "Align",
+    "Distribute",
+    "Compact",
+    "FillRemaining",
+    "Duplicate",
+    "Unplace",
+    "Pin",
+    "PinAll",
+    "CanvasPointerDown",
+    "CanvasPointerMove",
+    "CanvasPointerUp",
+    "ExportReport",
+    "NestStart",
+    "CanvasDragOver",
+    "CanvasDrop"
+  ],
+  "cancelledPointerUp": "authored",
+  "frozenCases": [
+    {
+      "command": "CanvasPointerMove",
+      "held": true,
+      "fit": [
+        1,
+        0,
+        0
+      ],
+      "stock": [
+        "sheet"
+      ],
+      "copy": [
+        0
+      ],
+      "offset": [
+        0,
+        0
+      ],
+      "reads": false
+    },
+    {
+      "command": "CanvasPointerMove",
+      "held": false,
+      "fit": [
+        1,
+        0,
+        0
+      ],
+      "stock": [
+        "sheet"
+      ],
+      "copy": [
+        0
+      ],
+      "offset": [
+        0,
+        0
+      ],
+      "reads": true
+    },
+    {
+      "command": "CanvasPointerMove",
+      "held": true,
+      "fit": [
+        0,
+        0,
+        0
+      ],
+      "stock": [
+        "sheet"
+      ],
+      "copy": [
+        0
+      ],
+      "offset": [
+        0,
+        0
+      ],
+      "reads": true
+    },
+    {
+      "command": "CanvasPointerMove",
+      "held": true,
+      "fit": [
+        1,
+        0,
+        0
+      ],
+      "stock": [
+        "sheet"
+      ],
+      "copy": [
+        0
+      ],
+      "offset": [
+        0
+      ],
+      "reads": true
+    },
+    {
+      "command": "CanvasPointerMove",
+      "held": true,
+      "fit": [
+        1,
+        0,
+        0
+      ],
+      "stock": [
+        "sheet",
+        "sheet"
+      ],
+      "copy": [
+        0,
+        0
+      ],
+      "offset": [
+        0,
+        0,
+        40,
+        0
+      ],
+      "reads": true
+    },
+    {
+      "command": "CanvasPointerMove",
+      "held": true,
+      "fit": [
+        1,
+        0,
+        0
+      ],
+      "stock": [
+        "sheet",
+        "sheet"
+      ],
+      "copy": [
+        0,
+        1
+      ],
+      "offset": [
+        0,
+        0,
+        40,
+        0
+      ],
+      "reads": false
+    },
+    {
+      "command": "CanvasPointerUp",
+      "held": true,
+      "fit": [
+        1,
+        0,
+        0
+      ],
+      "stock": [
+        "sheet"
+      ],
+      "copy": [
+        0
+      ],
+      "offset": [
+        0,
+        0
+      ],
+      "reads": true
+    }
+  ]
+}

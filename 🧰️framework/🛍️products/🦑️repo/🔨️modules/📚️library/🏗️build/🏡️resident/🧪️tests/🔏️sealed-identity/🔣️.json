@@ -1,0 +1,44 @@
+{
+  "cases": [
+    {
+      "name": "planner names the verified partition group",
+      "identity": "current",
+      "group": "correct",
+      "door": "correct",
+      "accepted": true,
+      "error": null
+    },
+    {
+      "name": "door alone does not identify the partition group",
+      "identity": "door",
+      "group": "correct",
+      "door": "correct",
+      "accepted": false,
+      "error": "The sealed host implementation digest disagrees"
+    },
+    {
+      "name": "wrong implementation",
+      "identity": "other",
+      "group": "correct",
+      "door": "correct",
+      "accepted": false,
+      "error": "The sealed host implementation digest disagrees"
+    },
+    {
+      "name": "wrong group digest",
+      "identity": "current",
+      "group": "other",
+      "door": "correct",
+      "accepted": false,
+      "error": "The sealed host partition digest disagrees"
+    },
+    {
+      "name": "wrong door digest",
+      "identity": "current",
+      "group": "correct",
+      "door": "other",
+      "accepted": false,
+      "error": "The sealed host door digest disagrees"
+    }
+  ]
+}

@@ -1,5 +1,7 @@
 /** 🎞️ Verifies the packaged gallery or reopens a reconstruction to exercise its 3D camera controls. */
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
+import { focusedBrowserCoreV1, focusedFileSha256V1 } from "./🧪️remodel-live-journey/📜️focused-browser-auth.mjs";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { basename, dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -84,6 +86,7 @@ async function saveFreshReconstruction() {
   const target = join(out, basename(backup.suggestedFilename()));
   await backup.saveAs(target);
   report.archive = target;
+  report.archiveSha256 = await focusedFileSha256V1(target);
   report.steps.push("Reconstructed, saved and downloaded the current sample archive");
 }
 
@@ -98,6 +101,16 @@ async function verifyFramesEstimate() {
   await estimate.click();
   await expect(cancel).toBeVisible({ timeout: 90_000 });
   await expect.poll(async () => await estimate.isVisible() && await estimate.isEnabled()).toBe(false);
+  await back.click();
+  await expect(gallery).toBeVisible();
+  await expect(cancel).toBeVisible();
+  await cancel.click();
+  await expect(cancel).toBeHidden({ timeout: 90_000 });
+  await selectPhoto(1);
+  await expect(estimate).toBeEnabled({ timeout: 90_000 });
+  await estimate.click();
+  await expect(cancel).toBeVisible({ timeout: 90_000 });
+  await expect.poll(async () => await estimate.isVisible() && await estimate.isEnabled()).toBe(false);
   await cancel.click();
   await expect(cancel).toBeHidden({ timeout: 90_000 });
   await expect(estimate).toBeEnabled({ timeout: 90_000 });
@@ -107,7 +120,7 @@ async function verifyFramesEstimate() {
     await (await modelTab.isVisible() ? modelTab : modelButton).tap();
   }
   assert.deepEqual((await sceneInstances()).find(node => node.id === original.id), original);
-  report.steps.push("Started and cancelled estimation from Frames while retaining the existing reconstruction");
+  report.steps.push("Started, cancelled, retried and cancelled camera estimation while retaining the existing reconstruction");
 }
 
 async function verifyPoseMode(card) {
@@ -181,11 +194,33 @@ async function selectPhoto(index) {
   if (!(await gallery.isVisible())) await back.click();
   await expect(cards).toHaveCount(24, { timeout: 45_000 });
   const card = cards.nth(index);
-  const name = await card.innerText();
+  const name = await card.getAttribute("title");
+  assert.ok(name, "Selected gallery card must name its source photo");
   if (touch) await card.tap();
   else await card.press("Enter");
   await expect(gallery).toBeHidden();
   return name;
+}
+
+async function verifyFrameSliderKeyboard() {
+  await expect(cards).toHaveCount(24, { timeout: 45_000 });
+  const names = await cards.allTextContents();
+  assert.equal(new Set(names).size, names.length, "photo labels must identify the selected frame");
+  await selectPhoto(1);
+  const slider = frames.getByRole("slider", { name: "Frame", exact: true });
+  if (!(await slider.isVisible())) await byId("framework.window.remodelingFrames.measures.unfold").click();
+  await expect(slider).toBeVisible();
+  for (const [key, index] of [["Home", 0], ["ArrowRight", 1], ["End", 23], ["ArrowLeft", 22]]) {
+    await slider.focus();
+    await slider.press(key);
+    await expect(slider).toHaveAttribute("aria-valuenow", String(index));
+    await expect(slider.locator('xpath=ancestor::*[@data-slot="slider"][1]')).toHaveAttribute("data-published-value", String(index), { timeout: 45_000 });
+    await back.click();
+    await expect(gallery).toBeVisible();
+    await expect(gallery.locator('button[aria-current="true"]')).toHaveText(names[index]);
+    if (key !== "ArrowLeft") await selectPhoto(index);
+  }
+  report.steps.push("Keyboard frame slider reached the first and last imported photos and their adjacent photos");
 }
 
 async function openOptions() {
@@ -259,11 +294,15 @@ async function verifyViewerPhotos() {
       let selected;
       await expect.poll(async () => {
         selected = await world.evaluate(selectedViewerTexture);
-        return !!selected;
+        return selected?.id === "cam-" + frame + "#picture";
       }, { timeout: 30_000 }).toBe(true);
       const expectedFrame = assertFigureCapture(selected.id, frame);
-      const result = await assertFigurePhoto(Buffer.from(selected.texture, "base64"), originals, expectedFrame);
-      witnessed.push({ camera: selected.id, ...result });
+      const texture = Buffer.from(selected.texture, "base64");
+      const result = await assertFigurePhoto(texture, originals, expectedFrame);
+      const textureFile = `viewer-frame-${expectedFrame}.png`;
+      await writeFile(join(out, textureFile), texture, { flag: "wx" });
+      const digest = bytes => createHash("sha256").update(bytes).digest("hex");
+      witnessed.push({ camera: selected.id, ...result, textureFile, textureSha256: digest(texture), originalSha256: digest(originals[expectedFrame]) });
     }
     assert.equal(new Set(witnessed.map(item => item.frame)).size, witnessed.length);
     report.coldViewerCapturePixels = witnessed;
@@ -357,6 +396,8 @@ async function verifyFixedPositionRun() {
 }
 
 try {
+  report.core = await focusedBrowserCoreV1(browser, origin);
+  if (archive) report.inputArchiveSha256 = await focusedFileSha256V1(archive);
   await page.goto(origin);
   if (waitReady) {
     await page.locator("[data-semio-os-ready]").first().waitFor({ state: "attached", timeout: 120_000 });
@@ -378,6 +419,7 @@ try {
   }
 
   if (saveFresh) {
+    await verifyFrameSliderKeyboard();
     await saveFreshReconstruction();
   } else if (paginate) {
     await verifyGalleryPagination();
@@ -387,24 +429,54 @@ try {
     await expect(cards).toHaveCount(24, { timeout: 45_000 });
     const shots = await cards.allTextContents();
     assert.equal(new Set(shots).size, shots.length);
-    for (const [index, shot] of shots.entries()) {
-      const card = cards.nth(index);
-      await card.hover();
-      assert.equal(await card.evaluate(node => node.matches(":hover")), true);
-      await card.click();
+    if (!touch) {
+      const [first, second] = await Promise.all([cards.first().boundingBox(), cards.nth(1).boundingBox()]);
+      assert.ok(first && second, "The first two photo cards must have real layout boxes");
+      const [forward, backward] = Math.abs(first.y - second.y) < 1 ? ["ArrowRight", "ArrowLeft"] : ["ArrowDown", "ArrowUp"];
+      await cards.first().focus();
+      await page.keyboard.press(forward);
+      await expect(cards.nth(1)).toBeFocused();
+      await page.keyboard.press(backward);
+      await expect(cards.first()).toBeFocused();
+      await page.keyboard.press("Space");
       await expect(back).toBeVisible();
       await expect(gallery).toBeHidden();
       await back.click();
+      await expect(gallery.locator('button[aria-current="true"]')).toHaveText(shots[0]);
+      report.steps.push("Arrow keys moved focus between adjacent photos and Space opened the focused photo");
+    }
+    for (const [index, shot] of shots.entries()) {
+      const card = cards.nth(index);
+      const current = await gallery.locator('button[aria-current="true"]').allTextContents();
+      await card.hover();
+      assert.equal(await card.evaluate(node => node.matches(":hover")), true);
+      assert.deepEqual(await gallery.locator('button[aria-current="true"]').allTextContents(), current, "hover alone changed the selected photo");
+      await card.click();
+      await expect(back).toBeVisible();
+      await expect(gallery).toBeHidden();
+      const initialize = frames.getByRole("button", { name: "Set camera position at origin", exact: true });
+      const coordinateInput = frames.locator('input[id$="/remodeling-model.camera-position.x"], [id$="/remodeling-model.camera-position.x"] input');
+      const unfold = byId("framework.window.remodelingFrames.measures.unfold");
+      let unfolded = false;
+      await expect.poll(async () => {
+        if (await initialize.isVisible() || await coordinateInput.filter({ visible: true }).count() > 0) return true;
+        if (!unfolded && await unfold.isVisible()) { unfolded = true; await unfold.click(); }
+        return false;
+      }, { timeout: 45_000 }).toBe(true);
+      if (await initialize.isVisible()) await expect(initialize).toBeEnabled();
+      else await expect(coordinate("x", frames)).toBeEnabled();
+      await back.click();
       await expect(gallery.locator('button[aria-current="true"]')).toHaveText(shot);
     }
-    report.steps.push(`Hovered, selected and reopened all ${shots.length} shots`);
+    report.steps.push(`Hovered without changing selection, then selected and reopened all ${shots.length} shots`);
+    report.steps.push("Every selected shot exposes a camera position edit control");
   } else if (viewerPhotos && !solve && !multiPhotos && !shortLabel) {
     await verifyViewerPhotos();
   } else {
     if (touch && !(await gallery.isVisible())) await page.getByText("Frames", { exact: true }).first().tap();
     const chosen = await selectPhoto(1);
     await back.click();
-    await expect(gallery.locator('button[aria-current="true"]')).toHaveText(chosen);
+    await expect(gallery.locator('button[aria-current="true"]')).toHaveAttribute("title", chosen);
     report.steps.push(`${touch ? "Touch" : "Keyboard"} selection and return to the same photo`);
 
     if (archive) {

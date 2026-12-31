@@ -41,6 +41,10 @@ export async function linkDistributionEntry(input: DistributionLinkageInput): Pr
   const require = createRequire(resolve(input.workspace, "package.json"));
   const { rollup } = await import(require.resolve("rollup"));
   const { transformSync } = await import(require.resolve("esbuild"));
+  const { resolveConfig } = await import(require.resolve("vite"));
+  const config = await resolveConfig({ configFile: false, root: resolve(input.workspace) }, "build");
+  const commonjs = config.plugins.find((plugin: { name: string }) => plugin.name === "commonjs")?.applyToEnvironment?.({ config });
+  if (!commonjs || commonjs === true) throw new Error("Vite CommonJS plugin is unavailable");
   const problems = new Set<string>(), short = (path = "") => relative(input.workspace, path).replaceAll("\\", "/");
   let modules = 0;
   const bundle = await rollup({
@@ -50,7 +54,7 @@ export async function linkDistributionEntry(input: DistributionLinkageInput): Pr
     onLog(_level: string, log: { code?: string; binding?: string; exporter?: string }) {
       if (log.code === "SHIMMED_EXPORT" || log.code === "MISSING_EXPORT") problems.add(`missing export ${log.binding} in ${short(log.exporter)}`);
     },
-    plugins: [{
+    plugins: [commonjs, {
       name: "distribution-linkage",
       resolveId(source: string, importer?: string) {
         if (!importer) return source;
@@ -76,7 +80,7 @@ export async function linkDistributionEntry(input: DistributionLinkageInput): Pr
         input.progress?.(modules);
         const text = readFileSync(id, "utf8");
         if (id.endsWith(".json")) return `export default ${text}`;
-        const loader = id.endsWith(".tsx") ? "tsx" : id.endsWith(".ts") ? "ts" : id.endsWith(".cjs") ? "js" : undefined;
+        const loader = id.endsWith(".tsx") ? "tsx" : id.endsWith(".ts") ? "ts" : undefined;
         const code = loader ? transformSync(text, { loader, jsx: "automatic", format: "esm", target: "esnext", tsconfigRaw: "{}" }).code : text;
         const workers = workerSources(code, id);
         return workers.length === 0 ? code : `${code}\n${workers.map(source => `import ${JSON.stringify(source)};`).join("\n")}`;

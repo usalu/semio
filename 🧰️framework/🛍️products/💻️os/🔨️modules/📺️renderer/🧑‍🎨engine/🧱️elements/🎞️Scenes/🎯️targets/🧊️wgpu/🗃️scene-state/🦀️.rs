@@ -29,7 +29,7 @@ pub use canvas_gestures_input_kit_and_chrome::{
     TableChromeLabels, TableEditableTextAccessibilityCell, TableEditableTextFocusTarget, TableStepperAccessibilityCell,
     TableStepperFocusTarget, VirtualFileSystemChromeLabels, BLOCK_LIST_PALETTE_DRAG_MIME,
     MAP_MARQUEE_THRESHOLD_PX,
-    canvas_pointer_type, canvas_wants_hover, canvas_wheel_intent, canvas_wheel_intent_at, CanvasWheelIntent,
+    canvas_palm_rejects, canvas_pointer_type, request_all_canvas_pointer_gesture_cancels, set_canvas_pointer_type, CANVAS_PALM_PEN_GRACE_MS, canvas_wants_hover, canvas_wheel_intent, canvas_wheel_intent_at, CanvasWheelIntent,
 };
 
 #[path = "✍️editor-ink-gumball-and-canvas-layer-wire/🦀️.rs"]

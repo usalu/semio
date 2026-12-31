@@ -206,6 +206,7 @@ pub fn render_source(live:&dyn semio_framework_artifact_flow_flow::FlowSnapshotS
     for(widget,name)in live.widgets().iter().zip(names){named.entry(semio_framework_artifact_flow_flow::widget_id_for(widget)).or_insert(name);}
     for node in &mut nodes{if let Some(name)=named.get(node.id.as_str()){node.label=Some(name.clone());}}
     name_declared_ports(live.widgets(),&mut nodes,session.instance_identity(),locale);
+    flow::catalogue::flow_label_builtin_ports(&mut nodes, live.widgets(), if locale == semio_plugin::Locale::De { "de" } else { "en" });
     for widget in live.widgets(){if let Some(problem)=output_problem(widget,locale){let id=semio_framework_artifact_flow_flow::widget_id_for(widget);for node in nodes.iter_mut().filter(|node|node.id==id){node.label=Some(format!("{} — {problem}",node.label.take().unwrap_or_default()));}}}
     let viewport = Viewport2d { x: config.camera.x, y: config.camera.y, zoom: config.camera.zoom };
     let mut flow_extras=flow_backed_node_graph_extras(live,&config.lod_mode,config.proximity_distance,config.grid_visible,config.grid_snap_enabled,config.grid_factor,None);

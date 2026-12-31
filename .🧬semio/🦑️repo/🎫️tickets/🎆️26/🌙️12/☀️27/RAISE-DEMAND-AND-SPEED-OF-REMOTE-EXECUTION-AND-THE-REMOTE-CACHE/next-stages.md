@@ -118,7 +118,7 @@
 - **After the four landing stages, read-only first:** why `repo capacity run --memory=128` on g1-m18 (process 921, wrapper of `🛡️hold-recovery.py`) holds about 720 MB and 13 % of a core for a child of about 8 MB, and which other long-lived processes on the workers go through the same wrapper. Only this one: a line in the ticket. Many: a small stage. The guard itself stays; the user decides about it.
   - **Looked at, 30 December 12:43:** only this one; no stage. See `report-2026-12-30.md`, 6p.
 - **`mcp-light-front-r2-stage`:** switched off by default (`SEMIO_MCP_LIGHT_FRONT=on` turns it on). The switch is temporary: after a good trial it goes and the light front is the only way; after a bad one the stage goes. **Date of removal: 6 January 2027** (agreed with the main session): by then the switch goes, or the stage goes. It lands alone, when the official run is green, the types are checked, and either the user has said no to switching the server "semio" off, or the main session says so. No further work on it until then. State 30 December, 11:30, run by remote-cache-exec on the repaired text: publication 56 passed, exchange 10, revalidate 18, observe 29, the front's own file 38; none failed (exit codes not recorded in that pass). Byte comparison with the switch off: standard output and exit status identical, 1,821 bytes. Official run taken out of the queue at 11:31 on the main session's word; it goes in again when the main session writes.
-- **For the next native release:** `spec-outer-booking-is-read-2026-12-30.md`, `draining-row-is-not-a-second-worker-stage`, `repo remote-cache status`.
+- **For the next native release:** the whole list with its files stands in `native-release-list.md`.
 - **Open question, no work now:** the memory guard on g1-m18 read "danger" at 10:51 with about 3.5 GB available, although its published limit (`dangerMegabytes`) is 819 MB. Which other sign raises the level (pressure, swap, a tool of 3.8 GB)?
 
 ## Ended stages of this ticket (30 December 2026)
@@ -130,3 +130,48 @@ Set aside on the word of the main session; nothing deleted, none of them may be 
 - the test copies `rce-check-stage` and `rce-check-first-replaced`
 
 Whoever takes up the idea of the first two starts again from live.
+
+## A full store ends a carried job at once, and it says so (word of the coordinating session, 31 December, 13:50)
+
+- **Seen:** g1-m10, 31 December. Cargo ended at about 13:38:55; the hub showed "preparing" until my limit cancelled the job at 13:44. The hub had 23 GiB free, below the 27.8 GiB its store needs to take an upload.
+- **Read in the code, not yet reproduced:** `retryRemoteExecutionContentOutageV1` (`🗄️content/🟦️.ts`) treats 507 like an outage and asks again until `worker.outage.seconds` is over, without a word. `putRemoteArtifactsV1` (`📦️artifacts/🟦️.ts`), which sends `cargo.log` and the `.wasm` files, uses that policy as it stands. Compile units already have `retryStoreFull:false`; carried jobs, tests and linked programs do not.
+- **To do:** `putRemoteArtifactsV1` with `retryStoreFull:false`. The verdict of the job (exit code, tail) goes back in the answer in any case; the missing log becomes a named fault: the store is full, how much is free, how much it needs, en and de. While an upload waits for a real outage, the progress line says so instead of "preparing".
+- **Tests:** a store that answers 507 on every write: the job ends within a second or two with exit code and tail kept and the reason named; a store that is away for a moment: still waited for; the same for a log and a `.wasm` file.
+- **To look at with it:** the same line in `👷️worker/🟦️.ts` (618) for tests and linked programs.
+- Place: behind the critical path, before large carried jobs run in numbers.
+
+## Room for lanes that already lie there, in the maintenance pass (`the-worker-lets-lane-images-go-by-itself-stage`)
+
+- lean-builds writes two parts: a carried job takes its own lane with it at the end, and a function that removes what is already lying there (images and plain folders). It sends the line to call.
+- The stage today calls only `retireIdleLaneImagesV1`. The second function goes beside it, behind the same conditions: only while nothing of others and nothing of the machine's own runs or waits, one pass at a time, with an end in sight and a line in the log per lane.
+- Named lanes (`lowpoly-current` on g1-m21) and claimed, live, held or reserved ones stay. To be checked in the function before it is called, not assumed.
+- Order: lean-builds' function live first; then this stage gets a new base and a test with one idle, one named and one live lane.
+- **Function for machines with lane images** (lean-builds, `an-idle-lane-lets-its-image-go-stage`, cb63180b…, its tests have not run): `letIdleLaneImagesGoV1(root, ports, nowMs, {attached, needed, from})` in `🏊️pool/🧩️image/🟦️.ts`; ports from `laneImageReclaimPortsV1(root, signal)`, `from` is `LANE_IMAGES_GO_FROM_ATTACHED_V1` (24). Read by me: it judges every lane anew under its own claim; claimed, live, held, restart-held, reserved and named lanes stay; below 24 attached images it does nothing. So the call needs no check of its own, only the number of attached images and of those the next job needs.
+- Call site: `🛰️sidecar/👷️agent/🍃️lane-images/🟦️.ts`, after `retireIdleLaneImagesV1`.
+- **Function for plain folders and images alike** (lean-builds, 14:03, `a-carried-job-takes-its-lane-with-it-stage`, a25831b3… since 14:07, tests and types not run): `trimWorkerLanesV1(checkout, signal, {dryRun})` in `🏊️pool/🧹️idle-trim/🟦️.ts`. Trims idle lanes to the limits of the policy (16 lanes, 4 per workspace, bytes); claimed, live, held, retained, named lanes and those used within 12 hours stay. A lane whose job is over carries a mark if it could not go at once; the maintenance takes it whatever the limits and the 12 hours. After a failed Cargo, a `check` or a `test` the lane goes before the log is handed in, so a hanging hand-in no longer leaves it; after a wasm build it goes after the hand-in (that case has no test of its own). Lanes from before have no mark. All this by lean-builds' word, not read by me yet.
+- **The line** in `🛰️sidecar/👷️agent/🟦️.ts`, instead of the `retireLanes` entry: first `trimWorkerLanesV1(context.root,signal)`, then `letLaneImagesGoV1(context.root,signal)` from `./🍃️lane-images/🟦️.ts`. Only when lean-builds' stage is live, and with a dry run on every machine first, by the coordinating session's word.
+- **Shared file** `🛰️remote-operation/👷️worker/🟦️.ts`: my `a-carried-source-is-its-own-root-stage` goes first, unless lean-builds' stage is ready earlier; then mine takes the new base. `a-carried-test-tells-its-whole-result` comes after both.
+
+## A carried source sends no private key (asked for by change-sets, by order of the coordinating session, 14:12)
+
+- Stage `a-carried-source-sends-no-private-key-stage`, 986be7e5…, 6 files, after change-sets' `m03-tool-private-key-capture-stage` (it calls that judgement and writes none of its own). Files parse, imports resolve, the Python model runs; tests and types have not run.
+- Place: the common sending step (`📤️send`), judged on the same bytes that are hashed, before anything reaches the store. So the gate's laid folders are covered too.
+- "Tracked" means here: git holds exactly this CONTENT at this path of the checkout the command runs in (index id compared). An equal path with another content, or no checkout, counts as not tracked.
+- Hashes kept from earlier calls are version 2 now, so no file passes unjudged because it was hashed before. A source that was sent before the landing and is only named by its digest is not judged again while the store still holds it.
+- Check: `no-private-key-on-its-module-CHECK-ONLY-stage` (only the `🔑️private-key` folder of change-sets, whose stage gets a new sum; key test and the carried-source test), red side `a-carried-source-sends-no-private-key-red-CHECK-ONLY-stage`, both queued.
+- Shares `🔌️client/🟦️.ts` with `any-machine-reads-files-of-any-other`: check the base before the landing.
+
+## A carried component is described on the worker (asked for by play-on-the-fleet, 14:20; about 78 components)
+
+- In one job: build the component for wasm32-wasip2, build `semio-plugin-describe` for the worker from the same source, run it confined on the `.wasm`, return only the named descriptor files with their digests. No native program goes to the hub.
+- Waits for: the critical path, lean-builds' lane stage, and play's answer (exact call, files read and written, sizes, whether transpile and `wasm-opt` belong to it).
+- Before all 78 are planned: does the second real component get its common crates from the shared cache?
+
+## g1-m08's own text of the agent role (secured by fast-landings, 31 December)
+
+**14:36: `change-sets` makes this stage, I read it.**
+
+- Source: `~/.local/share/semio/m08-own-sidecar-agent-2026-12-31.ts`, written there on 28 December, never sent. Compared with live by reading only.
+- Worth taking: `runAgent` stops its children, the relay, the timers and the address watch in a `finally`; it reacts to a drain also while it looks for the scheduler and before a worker starts.
+- Not to take: its drain timer (live has one, with both languages) and the older imports; it lacks live's holds after a refused cache.
+- `startupDigest` as a parameter needs the caller in `🛰️sidecar/🟦️.ts` too.

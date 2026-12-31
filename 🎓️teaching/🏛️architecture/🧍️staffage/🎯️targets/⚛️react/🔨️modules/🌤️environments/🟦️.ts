@@ -31,12 +31,12 @@ export function referenceCase(asset: Asset): ReferenceCase {
 /** 🖐️ The environment values a reader set by hand, on top of a preset or of the asset's own environment. */
 export type EnvironmentOverride = Partial<Environment>;
 
-/** 🌡️ The environment a figure solves under: the chosen preset (all of it) or the asset's own environment, with the reader's values on top. `changed` says whether any value was set by hand, `own` whether it is the asset's own environment untouched. */
-export function environmentOf(asset: Asset, preset: Slug | null, changes: EnvironmentOverride): { readonly environment: Environment; readonly base: Environment; readonly presetId: Slug | null; readonly changed: boolean; readonly own: boolean } {
+/** 🌡️ The environment a figure solves under: the chosen preset (all of it) or the asset's own environment, with the reader's values on top. `changed` says whether any value was set by hand, `own` whether it is the asset's own environment untouched. `season` is the air of the reader's conditions, which stands where no preset is chosen. */
+export function environmentOf(asset: Asset, preset: Slug | null, changes: EnvironmentOverride, season?: Environment): { readonly environment: Environment; readonly base: Environment; readonly presetId: Slug | null; readonly changed: boolean; readonly own: boolean } {
   const chosen = preset === null ? undefined : PRESETS_BY_ID.get(preset);
-  const base = chosen?.environment ?? asset.thermal.environment;
+  const base = chosen?.environment ?? season ?? asset.thermal.environment;
   const changed = Object.keys(changes).length > 0;
-  return { environment: changed ? { ...base, ...changes } : base, base, presetId: chosen?.id ?? null, changed, own: chosen === undefined && !changed };
+  return { environment: changed ? { ...base, ...changes } : base, base, presetId: chosen?.id ?? null, changed, own: chosen === undefined && season === undefined && !changed };
 }
 
 /** 🎚️ One number a reader sets: the field it fills, its address parameter and element attribute, the range, step and decimals of the shown number, its unit symbol, and the conversion between the shown and the stored number (`wrap` folds a bearing into 0 ≤ value < wrap). */

@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "host": 41,
+  "door": 500,
+  "sceneOffsetMeters": 0.005,
+  "ray": {
+    "origin": [
+      9,
+      1.5,
+      1
+    ],
+    "direction": [
+      -1,
+      0,
+      0
+    ]
+  },
+  "expected": {
+    "doorDistance": 0.995,
+    "wallDistance": 1,
+    "meshId": "energy-door-500",
+    "kind": "door",
+    "instanceId": "500",
+    "area": 2
+  }
+}

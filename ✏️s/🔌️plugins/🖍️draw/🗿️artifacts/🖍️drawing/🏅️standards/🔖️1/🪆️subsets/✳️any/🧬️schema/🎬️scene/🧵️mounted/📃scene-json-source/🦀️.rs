@@ -47,7 +47,7 @@ use super::{DocumentScenePlan, PublicationPlan};
 #[path = "🎨️paint-fields/🦀️.rs"]
 mod paint_fields;
 
-const FRAME_KEYS: &[&str] = &["id", "role", "transform", "segments", "fill", "stroke", "opacity", "blendMode", "visible", "fillRule"];
+const FRAME_KEYS: &[&str] = &["id", "role", "transform", "segments", "fill", "stroke", "opacity", "blendMode", "visible", "fillRule", "framing"];
 const DRAW_FIELDS: &[&str] = &["id", "groups", "transform", "segments", "opacity", "blendMode", "visible"];
 const GROUP_KEYS: &[&str] = &["id", "opacity", "blendMode"];
 const EFFECT_GROUP_KEYS: &[&str] = &["id", "opacity", "blendMode", "effect"];
@@ -277,6 +277,7 @@ fn artboard(frame: &SceneFrame, path: &[usize]) -> Result<SceneJsonValue<'static
         [7] => scalar(JsonWriteNode::String("normal")),
         [8] => scalar(JsonWriteNode::Bool(true)),
         [9] => scalar(JsonWriteNode::String("evenodd")),
+        [10] => scalar(JsonWriteNode::Bool(true)),
         _ => Err(source_refused()),
     }
 }

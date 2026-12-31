@@ -1,0 +1,13 @@
+# Gradient handle live preview acceptance gap
+
+The browser journey `✏️s/🔌️plugins/🖍️draw/🧪️tests/🌐️browser/🧭️journeys.mjs:367` creates a linear-gradient rectangle and drags a handle, but `draw.drag` releases the pointer before `draw.reversible` samples the resulting canvas (lines 105–107 and 135–143). Therefore a renderer that shows no gradient change until pointer release still passes. The journey validates undo and redo only after the commit. The separate Boolean journey checks a different preview.
+
+This gap crosses actual production ownership: the gesture session computes `DrawingGesturePreview.gradient` from the active drag in `✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/✏️editor/🪆️1-any/🎮️commands/🖱️canvas-pointer-down/🖌️drawing-session/🦀️.rs:1089`; the canvas applies that fill to scene nodes at `✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🖼️canvas/🦀️.rs:408`.
+
+Focused existing-browser verification, against an already served pinned release and without rebuilding: extend `gradientHandles` to select the rectangle, capture pixels in its interior, press the existing gradient handle, move to its existing destination and hold the pointer down. Poll interior pixels until they differ from baseline, then release and retain the existing reversible undo/redo assertions. Crop away selection adornments and handle coordinates so their movement cannot satisfy the pixel comparison. Do not call `draw.picture` while held: it deselects and moves the pointer (lines 122–125). A source-pinned release must already exist for results to establish coverage of the current source.
+
+## Fixture and pixel details
+
+The first rectangle is normalized canvas bounds `[.30,.30]`–`[.45,.50]`. Converting its solid fill calls `place_gradient` (`✏️editor/🎮️commands/🎨️edit-fill/🦀️.rs:24`), fitting the horizontal gradient to layer bounds (`🧬️schema/🎨️fill/🦀️.rs:58–75`), so the existing press `[.30,.40]` targets its start. Stops are displaced normal to the axis by 1.75 hit radii, and the start is selected at the exact endpoint (`🧬️schema/🧮️geometry/🎛️handles/🌈️gradient/🦀️.rs:40–58`).
+
+`canvasPixelsV1` yields PNG bytes, so decode using the journey’s existing `loadImage`/`createCanvas` dependencies; scale normalized coordinates by bitmap dimensions. Compare several RGB values in interior patches away from the handle, axis, and border (for example channel difference greater than 8 for multiple pixels) after selection has settled and before pointer release. The existing crop journey shows polling a held pointer with cleanup in `finally`. The gradient journey can run against an already served preview, but only a verified current source-pinned release proves current-source acceptance.

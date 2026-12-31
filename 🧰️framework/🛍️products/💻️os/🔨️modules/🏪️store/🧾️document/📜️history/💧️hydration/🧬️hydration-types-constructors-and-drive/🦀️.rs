@@ -107,6 +107,7 @@ pub enum Phase {
     DecodePack,
     Begin,
     Fold,
+    VerifyHeadSuffix,
     SeedHead,
     AdmitInitializationCatalog,
     BindGenesis,
@@ -188,8 +189,13 @@ where
     pub(super) retired: u64,
     /// 🚧️ Whether the last step left its retired owner untouched because the rest of the turn cannot fund it.
     pub(super) retirement_unfunded: bool,
-    pub(super) head: Option<HydrationHead<P>>,
-    pub(super) replay_base: Option<std::sync::Arc<P>>,
+    pub(super) head: ManuallyDrop<Option<HydrationHead<P>>>,
+    pub(super) rejected_head: ManuallyDrop<Option<HydrationHead<P>>>,
+    pub(super) head_snapshot: ManuallyDrop<Option<P>>,
+    pub(super) head_applied: Option<usize>,
+    pub(super) head_suffix: Option<(usize, usize)>,
+    pub(super) head_state_retirement: ManuallyDrop<Option<HistoryHeadStateRetirement>>,
+    pub(super) head_active: ManuallyDrop<Option<Box<dyn ErasedSnapshotRetirement>>>,
     pub pin_refs: ManuallyDrop<Option<std::collections::HashSet<ArtifactRef>>>,
     pub loaded_result: ManuallyDrop<Option<semio_os_store_replay::EditReplayResult<P, M>>>,
     pub edit_lookup: ManuallyDrop<Option<std::collections::BTreeMap<String, usize>>>,
@@ -387,8 +393,13 @@ where
             replay_done: 0,
             retired: 0,
             retirement_unfunded: false,
-            head: None,
-            replay_base: None,
+            head: ManuallyDrop::new(None),
+            rejected_head: ManuallyDrop::new(None),
+            head_snapshot: ManuallyDrop::new(None),
+            head_applied: None,
+            head_suffix: None,
+            head_state_retirement: ManuallyDrop::new(None),
+            head_active: ManuallyDrop::new(None),
             pin_refs: ManuallyDrop::new(Some(std::collections::HashSet::new())),
             loaded_result: ManuallyDrop::new(None),
             edit_lookup: ManuallyDrop::new(Some(std::collections::BTreeMap::new())),
@@ -557,7 +568,8 @@ where
     /// 🧍️ The cursor of the current phase: unchanged after a turn means the turn got nowhere, whatever it spent.
     pub fn progress_mark(&self) -> [u64; 10] {
         let fold = self.fold_job.as_ref().map_or(self.fold_completed, |job| job.completed());
-        [self.phase as u64 | (self.retired << 8), self.record_index as u64, self.operation_index as u64, self.edit_index as u64, self.semantic_index as u64, self.metadata_message as u64, ((self.pin_group_index as u64) << 32) | self.pin_index as u64, fold, self.replay_done, self.mutation_commits]
+        let (record, operation) = if self.phase == Phase::VerifyHeadSuffix { self.head_suffix.unwrap_or((usize::MAX, 0)) } else { (self.record_index, self.operation_index) };
+        [self.phase as u64 | (self.retired << 8), record as u64, operation as u64, self.edit_index as u64, self.semantic_index as u64, self.metadata_message as u64, ((self.pin_group_index as u64) << 32) | self.pin_index as u64, fold, self.replay_done, self.mutation_commits]
     }
 
     /// 🔭️ Names the phase, record and fold state of this hydration for the live stall report; reads no history.

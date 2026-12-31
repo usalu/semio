@@ -1,0 +1,36 @@
+{
+  "origin": "http://127.0.0.1:31000",
+  "rows": [
+    {
+      "name": "http://127.0.0.1:31000/asset.js",
+      "transferSize": 840,
+      "encodedBodySize": 640,
+      "decodedBodySize": 1200
+    },
+    {
+      "name": "http://127.0.0.1:31000/draw.wasm.gz.bin",
+      "transferSize": 0,
+      "encodedBodySize": 7000,
+      "decodedBodySize": 7000
+    },
+    {
+      "name": "http://127.0.0.1:31000/no-detail",
+      "transferSize": 0,
+      "encodedBodySize": 0,
+      "decodedBodySize": 0
+    },
+    {
+      "name": "https://cdn.example.test/font",
+      "transferSize": 333,
+      "encodedBodySize": 300,
+      "decodedBodySize": 700
+    }
+  ],
+  "expected": {
+    "resources": 3,
+    "transferredBytes": 840,
+    "encodedBodyBytes": 7640,
+    "decodedBodyBytes": 8200,
+    "zeroTransferResources": 1
+  }
+}

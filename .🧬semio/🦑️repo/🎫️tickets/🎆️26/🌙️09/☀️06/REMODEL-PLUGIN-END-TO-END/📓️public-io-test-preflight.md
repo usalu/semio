@@ -1,0 +1,5 @@
+# Public IO integration preflight
+
+Static read-only preflight of the newly mounted `public-io` target. `🎥️views/🧪️tests/🔬️unit/🚦️.rs` used `CameraPosePreview` at lines 17 and 115 without importing it; the test's own public IO glob does not reexport the snapshot type and this child has no `super::*` import. The root owner added the explicit snapshot import after notification.
+
+The target's four `#[path]` modules and every literal `include_str!` / `include_bytes!` in the target and those modules resolved to existing files. The mesh-content and exchange children receive the target's `super::*` imports; their checked operations are exposed through public IO or snapshot exports, and the target explicitly imports public exchange functions. The package manifest supplies `pack`, `serde_json`, `base64_codec`, `gltf`, and `png` used by these laws. This is not a Rust typecheck or an execution of fixture assertions; no further concrete source issue was established. No product file was edited and no native build was started.

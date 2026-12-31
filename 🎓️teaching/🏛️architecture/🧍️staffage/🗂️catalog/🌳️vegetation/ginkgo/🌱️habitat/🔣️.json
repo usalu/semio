@@ -1,0 +1,726 @@
+{
+  "$schema": "../../../../🧬️schema/🌱️habitat/🔣️.json",
+  "version": "semio.staffage-habitat/v1",
+  "habitat": {
+    "asset": "ginkgo",
+    "species": "Ginkgo biloba",
+    "family": "Ginkgoaceae",
+    "habit": "deciduous",
+    "origin": {
+      "en": "Relict native to a few mountain areas of China; cultivated for centuries in East Asia and in Europe since the 18th century.",
+      "de": "Reliktart aus wenigen Berggebieten Chinas; seit Jahrhunderten in Ostasien und seit dem 18. Jahrhundert in Europa kultiviert."
+    },
+    "climate": {
+      "hardinessC": -40.0,
+      "chillDays": 25,
+      "coldestMonthC": 14,
+      "warmthK": 1700,
+      "warmestMonthC": [
+        17,
+        30
+      ],
+      "precipitationMm": [
+        500,
+        2000
+      ],
+      "limitC": -3
+    },
+    "site": {
+      "light": "full-sun",
+      "moisture": "fresh",
+      "soil": {
+        "en": "Any deep, well-drained soil; very tolerant of city conditions",
+        "de": "Jeder tiefgründige, durchlässige Boden; sehr stadtklimafest"
+      },
+      "ph": [
+        5.0,
+        8.0
+      ],
+      "elevationM": [
+        0,
+        2000
+      ],
+      "spacingM": 8,
+      "notes": {
+        "en": "Plant male clones along streets; female seed coats stink.",
+        "de": "An Straßen männliche Klone pflanzen; die Samenmäntel weiblicher Bäume stinken."
+      }
+    },
+    "regions": [
+      {
+        "id": "tianmu-mountains",
+        "title": {
+          "en": "Eastern China",
+          "de": "Ostchina"
+        },
+        "kind": "native",
+        "ring": [
+          [
+            118.0,
+            29.5
+          ],
+          [
+            119.0,
+            29.8
+          ],
+          [
+            120.0,
+            30.5
+          ],
+          [
+            119.3,
+            30.8
+          ],
+          [
+            118.3,
+            30.3
+          ]
+        ]
+      },
+      {
+        "id": "south-western-china",
+        "title": {
+          "en": "South-western China",
+          "de": "Südwestchina"
+        },
+        "kind": "native",
+        "ring": [
+          [
+            105.5,
+            27.5
+          ],
+          [
+            107.0,
+            28.0
+          ],
+          [
+            108.5,
+            29.0
+          ],
+          [
+            108.0,
+            29.8
+          ],
+          [
+            106.5,
+            29.3
+          ],
+          [
+            105.0,
+            28.3
+          ]
+        ]
+      },
+      {
+        "id": "east-asia",
+        "title": {
+          "en": "East Asia",
+          "de": "Ostasien"
+        },
+        "kind": "cultivated",
+        "ring": [
+          [
+            104.0,
+            30.0
+          ],
+          [
+            110.0,
+            28.0
+          ],
+          [
+            121.0,
+            29.0
+          ],
+          [
+            122.0,
+            32.0
+          ],
+          [
+            120.0,
+            37.0
+          ],
+          [
+            122.0,
+            39.0
+          ],
+          [
+            127.0,
+            35.0
+          ],
+          [
+            130.0,
+            32.0
+          ],
+          [
+            136.0,
+            34.0
+          ],
+          [
+            141.0,
+            36.0
+          ],
+          [
+            142.0,
+            40.0
+          ],
+          [
+            138.0,
+            38.0
+          ],
+          [
+            133.0,
+            36.0
+          ],
+          [
+            126.0,
+            39.0
+          ],
+          [
+            118.0,
+            41.0
+          ],
+          [
+            108.0,
+            38.0
+          ],
+          [
+            103.0,
+            34.0
+          ]
+        ]
+      },
+      {
+        "id": "europe",
+        "title": {
+          "en": "Europe",
+          "de": "Europa"
+        },
+        "kind": "cultivated",
+        "ring": [
+          [
+            -9.0,
+            37.0
+          ],
+          [
+            -9.0,
+            43.0
+          ],
+          [
+            -2.0,
+            44.0
+          ],
+          [
+            -4.5,
+            48.5
+          ],
+          [
+            -5.0,
+            52.0
+          ],
+          [
+            -6.0,
+            55.0
+          ],
+          [
+            -3.0,
+            58.0
+          ],
+          [
+            5.0,
+            58.0
+          ],
+          [
+            11.0,
+            59.0
+          ],
+          [
+            18.0,
+            59.5
+          ],
+          [
+            24.0,
+            57.0
+          ],
+          [
+            30.0,
+            52.0
+          ],
+          [
+            32.0,
+            47.0
+          ],
+          [
+            28.0,
+            45.0
+          ],
+          [
+            24.0,
+            41.0
+          ],
+          [
+            16.0,
+            40.0
+          ],
+          [
+            8.0,
+            44.0
+          ],
+          [
+            3.0,
+            42.0
+          ],
+          [
+            -1.0,
+            37.0
+          ]
+        ]
+      },
+      {
+        "id": "eastern-north-america",
+        "title": {
+          "en": "Eastern North America",
+          "de": "Östliches Nordamerika"
+        },
+        "kind": "cultivated",
+        "ring": [
+          [
+            -97.0,
+            30.0
+          ],
+          [
+            -90.0,
+            29.0
+          ],
+          [
+            -83.0,
+            28.0
+          ],
+          [
+            -80.0,
+            31.0
+          ],
+          [
+            -75.0,
+            36.0
+          ],
+          [
+            -70.0,
+            42.0
+          ],
+          [
+            -67.0,
+            45.0
+          ],
+          [
+            -75.0,
+            46.0
+          ],
+          [
+            -84.0,
+            46.0
+          ],
+          [
+            -95.0,
+            45.0
+          ],
+          [
+            -99.0,
+            40.0
+          ],
+          [
+            -99.0,
+            33.0
+          ]
+        ]
+      },
+      {
+        "id": "western-north-america",
+        "title": {
+          "en": "Pacific coast of North America",
+          "de": "Pazifikküste Nordamerikas"
+        },
+        "kind": "cultivated",
+        "ring": [
+          [
+            -124.0,
+            49.0
+          ],
+          [
+            -121.0,
+            49.0
+          ],
+          [
+            -119.0,
+            45.0
+          ],
+          [
+            -117.0,
+            34.0
+          ],
+          [
+            -119.0,
+            34.0
+          ],
+          [
+            -122.5,
+            37.0
+          ],
+          [
+            -124.5,
+            41.0
+          ]
+        ]
+      },
+      {
+        "id": "south-eastern-australia",
+        "title": {
+          "en": "South-eastern Australia",
+          "de": "Südostaustralien"
+        },
+        "kind": "cultivated",
+        "ring": [
+          [
+            138.0,
+            -35.0
+          ],
+          [
+            141.0,
+            -38.5
+          ],
+          [
+            147.0,
+            -39.0
+          ],
+          [
+            150.0,
+            -37.0
+          ],
+          [
+            153.0,
+            -30.0
+          ],
+          [
+            150.0,
+            -30.0
+          ],
+          [
+            144.0,
+            -34.0
+          ]
+        ]
+      },
+      {
+        "id": "new-zealand",
+        "title": {
+          "en": "New Zealand",
+          "de": "Neuseeland"
+        },
+        "kind": "cultivated",
+        "ring": [
+          [
+            172.6,
+            -34.4
+          ],
+          [
+            176.0,
+            -37.0
+          ],
+          [
+            178.5,
+            -37.7
+          ],
+          [
+            176.5,
+            -41.3
+          ],
+          [
+            174.8,
+            -41.4
+          ],
+          [
+            171.2,
+            -44.9
+          ],
+          [
+            168.3,
+            -46.6
+          ],
+          [
+            166.5,
+            -46.0
+          ],
+          [
+            168.0,
+            -44.0
+          ],
+          [
+            172.5,
+            -40.5
+          ]
+        ]
+      }
+    ],
+    "indoor": false,
+    "planting": [
+      {
+        "id": "bare-root",
+        "title": {
+          "en": "Bare-root",
+          "de": "Wurzelnackt"
+        },
+        "meanC": [
+          2,
+          12
+        ],
+        "stages": [
+          "dormant",
+          "leaf-fall"
+        ],
+        "depthM": 0.3
+      },
+      {
+        "id": "root-ball",
+        "title": {
+          "en": "Root ball",
+          "de": "Ballenware"
+        },
+        "meanC": [
+          3,
+          14
+        ],
+        "stages": [
+          "dormant",
+          "leaf-fall"
+        ],
+        "depthM": 0.5
+      },
+      {
+        "id": "container",
+        "title": {
+          "en": "Container-grown",
+          "de": "Containerware"
+        },
+        "meanC": [
+          5,
+          22
+        ],
+        "depthM": 0.4
+      }
+    ],
+    "calendar": [
+      {
+        "id": "dormant",
+        "title": {
+          "en": "Dormant",
+          "de": "Winterruhe"
+        },
+        "description": {
+          "en": "Bare gappy conical crown of grey limbs studded with knobby short shoots; furrowed grey-brown bark.",
+          "de": "Kahle, lückige Kegelkrone aus grauen Ästen mit knotigen Kurztrieben; gefurchte graubraune Borke."
+        },
+        "all": [
+          {
+            "kind": "after",
+            "since": "leaf-fall",
+            "days": 20
+          }
+        ]
+      },
+      {
+        "id": "bud-swell",
+        "title": {
+          "en": "Buds swelling",
+          "de": "Knospenschwellen"
+        },
+        "description": {
+          "en": "Buds on the short shoots swell into small green tips.",
+          "de": "Die Knospen an den Kurztrieben schwellen zu kleinen grünen Spitzen."
+        },
+        "all": [
+          {
+            "kind": "chill",
+            "since": "dormant",
+            "days": 45
+          },
+          {
+            "kind": "warmth",
+            "since": "dormant",
+            "baseC": 5,
+            "sumK": 140
+          }
+        ],
+        "latest": [
+          {
+            "kind": "warmth",
+            "since": "dormant",
+            "baseC": 5,
+            "sumK": 420
+          },
+          {
+            "kind": "day-length",
+            "when": "above",
+            "hours": 11.5
+          }
+        ]
+      },
+      {
+        "id": "flowering",
+        "title": {
+          "en": "Leafing out with pollen cones",
+          "de": "Austrieb mit Pollenzapfen"
+        },
+        "description": {
+          "en": "Rosettes of tiny fan leaves of 1–3 cm, yellow-green, with soft yellowish male catkins of 2–3 cm.",
+          "de": "Rosetten winziger Fächerblätter von 1–3 cm, gelbgrün, mit weichen gelblichen männlichen Kätzchen von 2–3 cm."
+        },
+        "all": [
+          {
+            "kind": "warmth",
+            "since": "bud-swell",
+            "baseC": 5,
+            "sumK": 90
+          }
+        ]
+      },
+      {
+        "id": "full-leaf",
+        "title": {
+          "en": "Full leaf",
+          "de": "Volles Laub"
+        },
+        "description": {
+          "en": "Clumps of fan-shaped, often two-lobed leaves of 5–8 cm, fresh to mid green.",
+          "de": "Büschel fächerförmiger, oft zweilappiger Blätter von 5–8 cm, frisch- bis mittelgrün."
+        },
+        "all": [
+          {
+            "kind": "warmth",
+            "since": "flowering",
+            "baseC": 5,
+            "sumK": 300
+          }
+        ]
+      },
+      {
+        "id": "autumn-colour",
+        "title": {
+          "en": "Autumn colour",
+          "de": "Herbstfärbung"
+        },
+        "description": {
+          "en": "The whole crown turns a uniform luminous yellow.",
+          "de": "Die ganze Krone leuchtet gleichmäßig gelb."
+        },
+        "all": [
+          {
+            "kind": "day-length",
+            "when": "below",
+            "hours": 11.8
+          },
+          {
+            "kind": "cold",
+            "since": "full-leaf",
+            "baseC": 16,
+            "sumK": 65
+          }
+        ],
+        "latest": [
+          {
+            "kind": "day-length",
+            "when": "below",
+            "hours": 10.5
+          }
+        ]
+      },
+      {
+        "id": "leaf-fall",
+        "title": {
+          "en": "Leaf fall",
+          "de": "Laubfall"
+        },
+        "description": {
+          "en": "Leaves drop within days into a yellow carpet.",
+          "de": "Die Blätter fallen binnen weniger Tage zu einem gelben Teppich."
+        },
+        "all": [
+          {
+            "kind": "cold",
+            "since": "autumn-colour",
+            "baseC": 12,
+            "sumK": 40
+          }
+        ],
+        "latest": [
+          {
+            "kind": "after",
+            "since": "autumn-colour",
+            "days": 18
+          }
+        ]
+      }
+    ],
+    "authored": "full-leaf",
+    "steady": "full-leaf",
+    "observations": [
+      {
+        "station": "tokyo",
+        "stage": "leaf-fall",
+        "from": 304,
+        "to": 351,
+        "reference": "jma-ginkgo-leaf-fall"
+      }
+    ],
+    "source": "literature",
+    "estimates": [
+      "climate.chillDays",
+      "climate.warmthK",
+      "climate.precipitationMm",
+      "climate.limitC",
+      "site.moisture",
+      "site.soil",
+      "site.elevationM",
+      "site.spacingM",
+      "site.notes",
+      "regions.east-asia",
+      "regions.europe",
+      "regions.eastern-north-america",
+      "regions.western-north-america",
+      "regions.south-eastern-australia",
+      "regions.new-zealand",
+      "planting",
+      "calendar"
+    ],
+    "references": [
+      {
+        "id": "ncsu-ginkgo-biloba",
+        "citation": "North Carolina Extension Gardener Plant Toolbox: Ginkgo biloba. Hardiness: USDA zones 3a to 9b.",
+        "url": "https://plants.ces.ncsu.edu/plants/ginkgo-biloba/"
+      },
+      {
+        "id": "wikipedia-ginkgo-biloba",
+        "citation": "Wikipedia: Ginkgo biloba",
+        "url": "https://en.wikipedia.org/wiki/Ginkgo_biloba"
+      },
+      {
+        "id": "ln-ginkgo",
+        "citation": "La Nación, ginkgos in Buenos Aires",
+        "url": "https://www.lanacion.com.ar/sociedad/un-fosil-viviente-el-arbol-dorado-despide-el-otono-donde-ver-ginkgos-en-la-ciudad-nid16062026/"
+      },
+      {
+        "id": "nc-ginkgo",
+        "citation": "NC State Extension, Ginkgo biloba",
+        "url": "https://plants.ces.ncsu.edu/plants/ginkgo-biloba/"
+      },
+      {
+        "id": "ts-ginkgo",
+        "citation": "Trees and Shrubs Online, Ginkgo biloba",
+        "url": "https://www.treesandshrubsonline.org/articles/ginkgo/ginkgo-biloba"
+      },
+      {
+        "id": "jma-ginkgo-leaf-fall",
+        "citation": "Japan Meteorological Agency: ginkgo leaf-fall dates; Tokyo 4 December 2025 and 7 December 2026.",
+        "url": "https://www.data.jma.go.jp/sakura/data/phn_013.html"
+      }
+    ]
+  }
+}

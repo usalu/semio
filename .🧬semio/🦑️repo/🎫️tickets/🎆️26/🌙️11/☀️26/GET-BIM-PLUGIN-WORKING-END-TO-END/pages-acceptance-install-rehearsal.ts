@@ -3,27 +3,44 @@ import assert from "node:assert/strict";
 import { Database } from "bun:sqlite";
 import compilerBinding from "./bim-acceptance-compiler-binding.vectors.json";
 import { createHash } from "node:crypto";
-import { spawnSync } from "node:child_process";
-import { mkdir, mkdtemp, readFile, readdir, rm, stat, writeFile } from "node:fs/promises";
+import { execFile } from "node:child_process";
+import { promisify } from "node:util";
+import { mkdir, mkdtemp, readFile, readdir, rm, stat, symlink, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { installBimPages, recoverBimPagesCheckoutV1, sealBimPagesCandidateV1 } from "./pages-install.ts";
+import { promoteBimPagesWithVerifiedEvidenceV1 } from "./bim-pages-promotion.ts";
+import { readPagesAcceptanceBundleV1 } from "./bim-pages-acceptance-bundle.mjs";
 import { writeCandidate } from "./site/compact-candidate.mjs";
 import { pagesBrowserProofV1, scenariosV1, optionalScenariosV1, houseExportPhasesV1 } from "./bim-acceptance-runner.mjs";
 import { expectedUpgradeCohortPinsV1 } from "./site/upgrade-custody.mjs";
-import { bimSpeedProofV1 } from "./bim-speed-proof.ts";
+import { bimSpeedModelsV1, bimSpeedFixtureIdsV1, bimSpeedActionsV1, bimSpeedProofV1 } from "./bim-speed-proof.ts";
 import { writeGapReportFixtureV1 } from "./bim-gap-report-fixture.mjs";
 
 const hash = (x: string | Buffer) => createHash("sha256").update(x).digest("hex");
 const text = (x: unknown) => JSON.stringify(x, null, 2) + "\n";
-const git = (root: string, ...args: string[]) => {
-  const result = spawnSync("repo", ["tools", "exec", "--light", "git", "--", "-C", root, ...args], { encoding: "utf8", env: { ...process.env, SEMIO_LANGUAGE: "en", GIT_CONFIG_NOSYSTEM: "1", GIT_CONFIG_GLOBAL: process.platform === "win32" ? "NUL" : "/dev/null" } });
+const exec = promisify(execFile);
+const fixtureCommand = async (args: string[]) => {
+  try {
+    const output = await exec("repo", args, { encoding: "utf8", timeout: 30000, env: {
+      ...process.env, SEMIO_LANGUAGE: "en", GIT_CONFIG_NOSYSTEM: "1",
+      GIT_CONFIG_GLOBAL: process.platform === "win32" ? "NUL" : "/dev/null",
+    } });
+    return { status: 0, ...output };
+  } catch (error) {
+    const failure = error as Error & { code?: number; stdout?: string; stderr?: string };
+    if (typeof failure.code !== "number") throw error;
+    return { status: failure.code, stdout: failure.stdout ?? "", stderr: failure.stderr ?? "" };
+  }
+};
+const git = async (root: string, ...args: string[]) => {
+  const result = await fixtureCommand(["tools", "exec", "--light", "git", "--", "-C", root, ...args]);
   if (result.status !== 0) throw Error("Disposable Git failed: " + result.stderr);
   return result.stdout.trim();
 };
 const put = async (root: string, path: string, bytes: string | Buffer) => { const name = join(root, path); await mkdir(dirname(name), { recursive: true }); await writeFile(name, bytes); };
-const cases: Record<string, [number, number]> = { "hover.plan": [24,16], "hover.world": [24,16], "wallPreview.plan": [8,16], "drag.plan": [8,16], "commitWall.plan": [10,100], "commitWall.world": [10,100], "commitDrag.plan": [1,100], "commitDrag.world": [1,100], "changeProperty.plan": [8,100], "changeProperty.world": [8,100], "undo.plan": [4,100], "undo.world": [4,100], "switchStorey.plan": [8,100], "switchStorey.world": [8,100], "switchStorey.section": [8,100] };
+const witnesses = (name: string) => { const kind = name.endsWith("Plan") ? "canvas" : "camera"; const before = kind === "canvas" ? 1 : { position:[1,2,3], target:[0,0,0], zoom:1 }; const after = kind === "canvas" ? 2 : { position:[1,2,4], target:[0,0,0], zoom:1 }; return Array.from({length:name.startsWith("zoom") ? 2 : 1}, () => ({kind,before,after})); };
 const row = (n: number, target: number) => ({ count: n, withoutVisibleChange: 0, blankFrames: 0, targetMs: target, p95Ms: target, met: true, observationsMs: Array(n).fill(target) });
-const speedReport = (model: string) => ({ model, samples: 8, failures: [], skipped: [], open: { plan: 1, world: 1 }, actions: { ...Object.fromEntries(Object.entries(cases).map(([k,[n,t]]) => [k,row(n,t)])), "openSchedule.schedule": { count: 1, p95Ms: 1 } }, frames: Object.fromEntries(["panPlan", "zoomPlan", "zoomWorld", "orbitWorld"].map(k => [k,row(3,16.7)])) });
+const speedReport = (model: string) => ({ model, renderer: "ANGLE (Apple, ANGLE Metal Renderer: Apple M1, Unspecified Version)", fixture: { id: bimSpeedFixtureIdsV1[model], before: 2, after: 3, fingerprint: bimSpeedModelsV1[model].fingerprint }, samples: 8, failures: [], skipped: [], open: { plan: 1, world: 1 }, actions: { ...Object.fromEntries(Object.entries(bimSpeedActionsV1).map(([k,[n,t]]) => [k,row(n,t)])), "openSchedule.schedule": { count: 1, p95Ms: 1 } }, frames: Object.fromEntries(["panPlan", "zoomPlan", "zoomWorld", "orbitWorld"].map(k => [k,{...row(3,16.7),witnesses:witnesses(k)}])) });
 const before = ["previous release asset cached", "the drawing changes a stored document", "wall on the first deployment", "the page is the second deployment", "previous asset range is available from the union host", "candidate worker retains both release cohorts", "previous asset remains in the release cache", "cached range did not reach the host", "cached previous asset range survives the update"];
 const after = ["drawing goes on", "and is kept over a reload", "no notice after the reload", "no refused request", "no error"];
 
@@ -34,15 +51,15 @@ export async function rehearsePagesAcceptanceV1() {
   const candidate = join(generated, "pc-" + work.split(/[\\/]/u).at(-1));
   try {
     const checkout = join(work, "p"), evidence = join(work, "e"); await mkdir(checkout); await mkdir(evidence);
-    git(checkout,"init","-q");
+    await git(checkout,"init","-q");
     const oldAsset = "committed.a/asset", currentAsset = "current.b/asset";
     const oldData = Buffer.from("old committed asset payload"); const currentData = Buffer.from("old current asset payload!");
     const releaseOf = (tree: string, data: Buffer) => JSON.stringify({ trees: ["/" + tree + "/"], large: { ["/" + tree + "/asset"]: hash(data).slice(0,16) } });
     const committedRelease = releaseOf("committed.a", oldData), currentRelease = releaseOf("current.b", currentData);
     const committed: Record<string,string|Buffer> = { "CNAME":"bim.semio-tech.com", "README.md":"readme", ".nojekyll":"", "index.html":"committed index", "storage-worker.js":"committed worker", "release.json":committedRelease, [oldAsset]:oldData };
     for (const [path, bytes] of Object.entries(committed)) await put(checkout,path,bytes);
-    git(checkout,"add","-A"); git(checkout,"-c","user.name=Rehearsal","-c","user.email=rehearsal@example.invalid","commit","-q","-m","disposable fixture");
-    const head = git(checkout,"rev-parse","--verify","HEAD"); assert.match(head,/^[a-f0-9]{40}$/u);
+    await git(checkout,"add","-A"); await git(checkout,"-c","user.name=Rehearsal","-c","user.email=rehearsal@example.invalid","commit","-q","-m","disposable fixture");
+    const head = await git(checkout,"rev-parse","--verify","HEAD"); assert.match(head,/^[a-f0-9]{40}$/u);
     const current: Record<string,string|Buffer> = { ...committed, "index.html":"current index", "storage-worker.js":"current worker", "release.json":currentRelease, [currentAsset]:currentData };
     for (const [path, bytes] of Object.entries(current)) await put(checkout,path,bytes);
     const index = await readFile(join(checkout,".git/index"));
@@ -65,7 +82,7 @@ export async function rehearsePagesAcceptanceV1() {
     const buildPath=join(work,"build.json"), buildBytes=text(guardedBuild); await writeFile(buildPath,buildBytes);
     const buildPin={path:buildPath,sha256:hash(buildBytes)};
     await mkdir(join(evidence,"gaps-views"));
-    const shot=join(evidence,"gaps-views","01-outliner-open-view.png"), png=Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a0AAAAABJRU5ErkJggg==","base64"); await writeFile(shot,png);
+    const shot=join(evidence,"gaps-views","01-outliner-open-view.png"), png=Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAAEUlEQVR4AWP8DwQMQMDEAAUAPfgEADYYS7QAAAAASUVORK5CYII=","base64"); await writeFile(shot,png);
     const suppliedVisuals=[{group:"gaps-views",check:"outliner-open-view",look:"Synthetic fixture",screenshot:shot,sha256:hash(png)}];
     const { reports: gapReports, checks: visualChecks, suiteSha256 }=await writeGapReportFixtureV1(evidence,suppliedVisuals);
     const visualManifest={status:"pending",checks:visualChecks,reports:gapReports}; const manifestText=text(visualManifest); await writeFile(join(evidence,"visual-review.json"),manifestText);
@@ -75,11 +92,25 @@ export async function rehearsePagesAcceptanceV1() {
     const reports: Record<string,string>={}; for(const model of ["house","office","empty"]) {const data=text(speedReport(model)); reports[model]=hash(data); await writeFile(join(evidence,model+".json"),data);}
     const speed=bimSpeedProofV1({candidateSha256,componentSha256,sourceCut,provenanceSha256,releaseSha256,suiteSha256},reports);
     const cohorts=await expectedUpgradeCohortPinsV1(baseline,checkout);
-    const upgrade={schema:"bim-pages-upgrade-proof/v1",candidateSha256,releaseSha256,baselineSha256,cohorts:cohorts.map((x:any)=>({cohort:x.cohort,oldReleaseSha256:x.oldReleaseSha256,results:["en","de"].map(language=>({language,asset:x.asset,checks:[...before,"the drawing survives the update",...after].map(name=>({name,pass:true}))}))}))};
+    const upgrade={schema:"bim-pages-upgrade-proof/v1",candidateSha256,releaseSha256,baselineSha256,suiteSha256,cohorts:cohorts.map((x:any)=>({cohort:x.cohort,oldReleaseSha256:x.oldReleaseSha256,results:["en","de"].map(language=>({language,asset:x.asset,checks:[...before,"the original wall identities and axes survive the update",...after.slice(0,2),"the original wall identities and axes survive reload",...after.slice(2)].map(name=>({name,pass:true}))}))}))};
     const values: Record<string,any> = {browser,visual,speed,upgrade};
     const buildBundle=async () => { const records: Record<string,unknown>={}; for(const [kind,value] of Object.entries(values)){const data=text(value), path=kind+".json"; await writeFile(join(evidence,path),data); records[kind]={path,sha256:hash(data)};} const bytes=text({schema:"semio.bim.pages-acceptance-bundle/v1",records}); const path=join(evidence,"bundle.json"); await writeFile(path,bytes); return {path,sha256:hash(bytes),build:buildPin}; };
-    const snapshot=async () => { const result: Record<string,string>={}; const walk=async (dir:string,prefix="")=>{for(const entry of await readdir(dir,{withFileTypes:true})){if(!prefix && entry.name===".git")continue;const rel=prefix?prefix+"/"+entry.name:entry.name; if(entry.isDirectory())await walk(join(dir,entry.name),rel);else result[rel]=hash(await readFile(join(dir,entry.name)));}};await walk(checkout); assert.equal((await readdir(work)).includes("p.publishing"), false); result[".git/index"]=hash(await readFile(join(checkout,".git/index"))); result[".git/HEAD"]=git(checkout,"rev-parse","--verify","HEAD");return result;};
+    const snapshot=async () => { const result: Record<string,string>={}; const walk=async (dir:string,prefix="")=>{for(const entry of await readdir(dir,{withFileTypes:true})){if(!prefix && entry.name===".git")continue;const rel=prefix?prefix+"/"+entry.name:entry.name; if(entry.isDirectory())await walk(join(dir,entry.name),rel);else result[rel]=hash(await readFile(join(dir,entry.name)));}};await walk(checkout); assert.equal((await readdir(work)).includes("p.publishing"), false); result[".git/index"]=hash(await readFile(join(checkout,".git/index"))); result[".git/HEAD"]=await git(checkout,"rev-parse","--verify","HEAD");return result;};
     const original=await snapshot(), originalValues=structuredClone(values);
+    const oversizedBundle=await buildBundle(),oversizedBrowser=Buffer.alloc(256*1024+1),oversizedIndex=JSON.parse(await readFile(oversizedBundle.path,"utf8"));
+    await writeFile(join(evidence,"browser.json"),oversizedBrowser);oversizedIndex.records.browser.sha256=hash(oversizedBrowser);
+    const oversizedIndexBytes=text(oversizedIndex);await writeFile(oversizedBundle.path,oversizedIndexBytes);
+    await assert.rejects(installBimPages(candidate,checkout,baselinePath,baselineSha256,candidateSha256,true,undefined,{...oversizedBundle,sha256:hash(oversizedIndexBytes)}),/bounded Pages browser evidence/i);assert.deepEqual(await snapshot(),original);
+    await buildBundle();
+    const speedHouse=join(evidence,"house.json"),speedCopy=join(evidence,"house-copy.json"),speedBytes=await readFile(speedHouse);
+    await writeFile(speedCopy,speedBytes);await rm(speedHouse);await symlink(speedCopy,speedHouse,"file");
+    const symlinked=await buildBundle();await assert.rejects(installBimPages(candidate,checkout,baselinePath,baselineSha256,candidateSha256,true,undefined,symlinked),/physical speed report/i);assert.deepEqual(await snapshot(),original);
+    await rm(speedHouse);await writeFile(speedHouse,speedBytes);await rm(speedCopy);
+    console.log("Prepared disposable Pages checkout and acceptance evidence.");
+    const cli=(...args:string[])=>fixtureCommand(["tools","exec","--light","bun","--",join(import.meta.dirname,"pages-install.ts"),candidate,checkout,baselinePath,baselineSha256,candidateSha256,...args]);
+    for(const mode of ["--check","--apply"]) { const result=await cli(mode); assert.notEqual(result.status,0,mode+" must require complete acceptance"); assert.match(result.stderr+result.stdout,/acceptance/i); assert.deepEqual(await snapshot(),original); }
+    const plan=await cli("--plan"); assert.equal(plan.status,0,plan.stderr+plan.stdout); assert.deepEqual(await snapshot(),original);
+    const validCli=await buildBundle(), checked=await cli("--check",validCli.path,validCli.sha256,buildPin.path,buildPin.sha256); assert.equal(checked.status,0,checked.stderr+checked.stdout); assert.deepEqual(await snapshot(),original);
     for(const kind of ["browser","visual","speed","upgrade"]) {
       Object.assign(values,structuredClone(originalValues));
       if(kind==="browser")values.browser.candidateSha256="f".repeat(64);
@@ -132,6 +163,18 @@ export async function rehearsePagesAcceptanceV1() {
     await assert.rejects(installBimPages(candidate,checkout,baselinePath,baselineSha256,candidateSha256,true,undefined,downgradedBundle),/required visual review/);
     assert.deepEqual(await snapshot(),original);
     await writeFile(reportPath,reportBytes); await writeFile(join(evidence,"visual-review.json"),manifestText);
+    for (const badImage of [png.subarray(0,8),png.subarray(0,30),Buffer.from(png.map((value,index)=>index===png.length-5?value^1:value))]) {
+      await writeFile(shot,badImage);
+      const changedText=text({...visualManifest,checks:visualManifest.checks.map(row=>row.screenshot===shot?{...row,sha256:hash(badImage)}:row)});
+      await writeFile(join(evidence,"visual-review.json"),changedText);
+      Object.assign(values,structuredClone(originalValues));values.browser.visualManifestSha256=hash(changedText);
+      values.visual.visualManifestSha256=hash(changedText);values.visual.browserProofSha256=hash(text(values.browser));
+      values.visual.checks=values.visual.checks.map((row:any)=>row.screenshot===shot?{...row,sha256:hash(badImage)}:row);
+      const rewritten=await buildBundle();
+      await assert.rejects(installBimPages(candidate,checkout,baselinePath,baselineSha256,candidateSha256,true,undefined,rewritten),/Invalid PNG screenshot/);
+      assert.deepEqual(await snapshot(),original);
+    }
+    await writeFile(shot,png);await writeFile(join(evidence,"visual-review.json"),manifestText);
     Object.assign(values,structuredClone(originalValues)); const acceptance=await buildBundle();
     await writeFile(shot,Buffer.from("tampered")); await assert.rejects(installBimPages(candidate,checkout,baselinePath,baselineSha256,candidateSha256,true,undefined,acceptance), /Screenshot bytes mismatch/); assert.deepEqual(await snapshot(),original); await writeFile(shot,png);
     const housePath=join(evidence,"house.json"), house=await readFile(housePath); await writeFile(housePath,"{}"); await assert.rejects(installBimPages(candidate,checkout,baselinePath,baselineSha256,candidateSha256,true,undefined,acceptance), /Speed report digest differs/); assert.deepEqual(await snapshot(),original); await writeFile(housePath,house);
@@ -153,10 +196,30 @@ export async function rehearsePagesAcceptanceV1() {
     assert.equal(await recoverBimPagesCheckoutV1(checkout),false);
     Object.assign(values,structuredClone(originalValues));
     const valid=await buildBundle();
-    await installBimPages(candidate,checkout,baselinePath,baselineSha256,candidateSha256,true,undefined,valid);
+    const {records}=await readPagesAcceptanceBundleV1(valid.path,valid.sha256);
+    const pointer=(row:{path:string;sha256:string})=>({path:row.path,pin:row.sha256});
+    const mountedPath=join(work,"mounted-dxf-fixture.json"),mountedBytes=text({passed:true});
+    await writeFile(mountedPath,mountedBytes,{flag:"wx"});
+    const mountedDxf={path:mountedPath,pin:hash(mountedBytes)};
+    const verifyMountedFixture=async(sourcePin:string,proof:{path:string;pin:string})=>{
+      assert.equal(sourcePin,guardedBuild.candidateReceipt);
+      assert.deepEqual(proof,mountedDxf);
+      assert.deepEqual(await readFile(proof.path),Buffer.from(mountedBytes));
+    };
+    const pendingReview=text({schema:"semio.bim.pages-pending-review/v1",candidate,candidatePin:candidateSha256,
+      build:pointer(valid.build),sourcePin:guardedBuild.candidateReceipt,mountedDxf,baseline:baselinePath,baselinePin:baselineSha256,checkout,
+      browser:pointer(records.browser),speed:pointer(records.speed),upgrade:pointer(records.upgrade)});
+    const reviewPath=join(work,"pending-review.json");
+    await writeFile(reviewPath,pendingReview,{flag:"wx"});
+    const promotion={root:generated,checkout,baseline:baselinePath,baselinePin:baselineSha256,
+      review:{path:reviewPath,pin:hash(pendingReview)},visual:pointer(records.visual),signal:new AbortController().signal};
+    const promotionCheck=await promoteBimPagesWithVerifiedEvidenceV1({...promotion,apply:false},verifyMountedFixture);
+    try {assert.deepEqual(await snapshot(),original);} finally {await rm(promotionCheck.bundle.path);}
+    const promotionApply=await promoteBimPagesWithVerifiedEvidenceV1({...promotion,apply:true},verifyMountedFixture);
+    await rm(promotionApply.bundle.path);
     for(const [path,value] of incoming) assert.deepEqual(await readFile(join(checkout,path)),Buffer.from(value),path);
     for(const path of ["CNAME","README.md",oldAsset,currentAsset]) assert.deepEqual(await readFile(join(checkout,path)),Buffer.from(current[path]!));
-    assert.equal(hash(await readFile(join(checkout,".git/index"))),hash(index)); assert.equal(git(checkout,"rev-parse","--verify","HEAD"),head);
+    assert.equal(hash(await readFile(join(checkout,".git/index"))),hash(index)); assert.equal(await git(checkout,"rev-parse","--verify","HEAD"),head);
     assert.equal((await readdir(work)).includes("p.publishing"),false);
     console.log("PASS: tampered evidence and an interrupted publication refused without mutation; explicit recovery and synthetic install verified");
   } finally { await Promise.all([work,candidate].map(path=>rm(path,{recursive:true,force:true}))); }

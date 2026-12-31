@@ -1,7 +1,7 @@
 /** 🔗️ The worker's local catalog and program actors supply linked artifact snapshots. */
 import { DOCUMENT_ARCHIVE_MAXIMUM_BYTES, encodeDocumentArchiveBytes } from "@semio-tech/framework/wire-contracts";
 import type { LocalCatalog } from "@semio-tech/framework/config/mutations";
-import { createLinkedArtifactSourceV1, type LinkedProgramHandleV1 } from "../../../../🧱️elements/🏛️ShellHost/🔗️linked-artifact-source/🟦️.ts";
+import { createLinkedArtifactSourceV1, type LinkedPluginV1, type LinkedProgramHandleV1 } from "../../../../🧱️elements/🏛️ShellHost/🔗️linked-artifact-source/🟦️.ts";
 import { registerLinkedArtifactSource } from "../../../../🧱️elements/🔌️PluginRuntime/🛰️runtime-singletons/linked-read-effect.ts";
 import { guestBlobStore } from "../../../../🧱️elements/🔌️PluginRuntime/🛰️runtime-singletons/guest-blob-effect.ts";
 import { wgpuLinkedProgramsV1 } from "../../🐚️plugin-bridge/🔗️linked-read/🟦️.ts";
@@ -13,7 +13,8 @@ let releaseSource: (() => void) | undefined;
 /** 🪝️ Projects a wgpu actor handle onto the shared local linked-artifact source. */
 export function installWgpuLinkedArtifacts(): () => void {
   releaseSource?.();
-  releaseSource = registerLinkedArtifactSource(createLinkedArtifactSourceV1({
+  const lifetime = new AbortController();
+  const source = createLinkedArtifactSourceV1({
     openPrograms: wgpuLinkedProgramsV1,
     plugin: (pluginId) => {
       const handle = typedMediaPlugins.get(pluginId);
@@ -31,7 +32,7 @@ export function installWgpuLinkedArtifacts(): () => void {
         takeMediaExportChunk: handle.takeMediaExportChunk,
         cancelMediaExport: handle.cancelMediaExport,
       };
-      return { handle: projected, apps: handle.manifest.apps };
+      return { handle: projected, apps: handle.manifest.apps as unknown as LinkedPluginV1["apps"] };
     },
     loadPlugin: async (pluginId, signal) => {
       if (!onDemandActivator) throw new Error("link-read.target-unavailable");
@@ -39,14 +40,14 @@ export function installWgpuLinkedArtifacts(): () => void {
       signal.throwIfAborted();
       if (!typedMediaPlugins.has(pluginId)) throw new Error("link-read.target-unavailable");
     },
-    keptDocument: async (documentId) => {
-      const catalog = JSON.parse(await requestHostIo(JSON.stringify({ op: "local-catalog-read" }), null)) as LocalCatalog;
+    keptDocument: async (documentId, signal) => {
+      const catalog = JSON.parse(await requestHostIo(JSON.stringify({ op: "local-catalog-read" }), null, signal)) as LocalCatalog;
       if (!catalog || !Array.isArray(catalog.documents)) throw new Error("link-read.invalid-catalog");
       return catalog.documents.find(document => document.documentId === documentId);
     },
-    readKept: async (document) => {
+    readKept: async (document, signal) => {
       if (document.storage !== "folder") return null;
-      const answer = JSON.parse(await requestHostIo(JSON.stringify({ op: "backbone-folder", verb: "read", uri: `folder://${document.target}`, documentId: document.documentId }), null)) as { status?: number; bodyBase64?: string; error?: string };
+      const answer = JSON.parse(await requestHostIo(JSON.stringify({ op: "backbone-folder", verb: "read", uri: `folder://${document.target}`, documentId: document.documentId }), null, signal)) as { status?: number; bodyBase64?: string; error?: string };
       if (answer.error) throw new Error(answer.error);
       if (answer.status === 204) return null;
       if (answer.status !== 200 || typeof answer.bodyBase64 !== "string") throw new Error("link-read.target-unavailable");
@@ -55,7 +56,9 @@ export function installWgpuLinkedArtifacts(): () => void {
     },
     drain: async () => {},
     blob: (hash) => guestBlobStore().get(hash),
-  }));
+  });
+  const unregister = registerLinkedArtifactSource({ read: (link, signal) => source.read(link, AbortSignal.any([signal, lifetime.signal])) });
+  releaseSource = () => { lifetime.abort(); unregister(); };
   return releaseSource;
 }
 

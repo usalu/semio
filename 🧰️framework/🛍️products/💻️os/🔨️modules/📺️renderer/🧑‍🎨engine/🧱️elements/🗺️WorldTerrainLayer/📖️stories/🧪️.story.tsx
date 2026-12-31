@@ -30,13 +30,13 @@ const HANNOVER_TERRAIN_JSON = JSON.stringify({
 //#endregion SceneFixtures
 
 //#region StoryHost
-function WorldTerrainLayerStoryHost({ terrainJson, cameraPosition, cameraTarget }: { readonly terrainJson: string | undefined; readonly cameraPosition: readonly [number, number, number]; readonly cameraTarget: readonly [number, number, number] }): ReactElement {
+function WorldTerrainLayerStoryHost({ locale, terrainJson, cameraPosition, cameraTarget }: { readonly locale: string; readonly terrainJson: string | undefined; readonly cameraPosition: readonly [number, number, number]; readonly cameraTarget: readonly [number, number, number] }): ReactElement {
   return (
     <div style={{ height: "100%", width: "100%", minHeight: "24rem" }}>
       <ThreeCanvas camera={{ position: cameraPosition as [number, number, number], fov: 50 }}>
         <ambientLight intensity={1.2} />
         <directionalLight position={[12, 18, 10]} intensity={2} />
-        <WorldTerrainLayer terrainJson={terrainJson} cameraPosition={cameraPosition} cameraTarget={cameraTarget} />
+        <WorldTerrainLayer locale={locale} terrainJson={terrainJson} cameraPosition={cameraPosition} cameraTarget={cameraTarget} />
       </ThreeCanvas>
     </div>
   );
@@ -57,5 +57,5 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const HypsometricRamp: Story = {
-  args: { terrainJson: HANNOVER_TERRAIN_JSON, cameraPosition: [0, 40, 120], cameraTarget: [0, 0, 0] },
+  args: { locale: "en", terrainJson: HANNOVER_TERRAIN_JSON, cameraPosition: [0, 40, 120], cameraTarget: [0, 0, 0] },
 };

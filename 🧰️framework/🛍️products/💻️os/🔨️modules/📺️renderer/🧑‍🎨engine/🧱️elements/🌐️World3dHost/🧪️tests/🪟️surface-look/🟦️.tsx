@@ -99,17 +99,19 @@ async function mountNode(alpha: string, selected: boolean, hovered = false, shad
   return { ...(await mount(createElement(WorldInstanceChromeContext.Provider, { value: chrome }, node))), chrome };
 }
 
-async function mountBatch(alpha: string, count: number) {
+async function mountBatch(alpha: string, count: number, advance = true) {
   const data = surfaceOf(alpha);
-  const instances = Array.from({ length: count }, (_unused, index) => ({ id: `slot:${index}`, meshId: "element", position: [0, index * 4, 0] as const }));
-  const { batches } = partitionWorldInstances(instances, () => false, 0);
   const chrome = createWorldInstanceChromeStore();
-  const mounted = await mount(
-    createElement(WorldInstanceBatchLayer, {
+  const meshVisuals = new Map([["element", buildMeshVisuals({ id: "element", data })]]);
+  const meshDataById = new Map([["element", data]]);
+  const renderBatch = (offset: number) => {
+    const instances = Array.from({ length: count }, (_unused, index) => ({ id: `slot:${index}`, meshId: "element", position: [offset, index * 4, 0] as const }));
+    const { batches } = partitionWorldInstances(instances, () => false, 0);
+    return createElement(WorldInstanceBatchLayer, {
       batches,
       instances,
-      meshVisuals: new Map([["element", buildMeshVisuals({ id: "element", data })]]),
-      meshDataById: new Map([["element", data]]),
+      meshVisuals,
+      meshDataById,
       palette: PALETTE,
       chrome,
       targets: { mesh: true, face: false, edge: false, vertex: false } as never,
@@ -120,13 +122,48 @@ async function mountBatch(alpha: string, count: number) {
       onWorldPick: () => {},
       onComponentHover: () => {},
       mergeMode: () => "replace",
-    }),
-  );
-  await act(async () => mounted.store.getState().advance(16));
-  return { ...mounted, chrome };
+    });
+  };
+  const mounted = await mount(renderBatch(0));
+  if (advance) await act(async () => mounted.store.getState().advance(16));
+  return { ...mounted, chrome, renderBatch };
 }
 
 const chromeOf = (selected: readonly string[], hovered: string | null = null) => ({ selectedIds: new Set(selected), previewInstanceIds: null, hoveredId: hovered, hoveredIds: null, hoveredKindId: null });
+
+it("picks only draw slots published by the current progressive fill", async () => {
+  const mounted = await mountBatch("opaque", 300, false);
+  const mesh = solids(mounted.scene)[0] as three.InstancedMesh;
+  const raycaster = new three.Raycaster(new three.Vector3(), new three.Vector3(0, 0, -1));
+  const picks = (x: number, slot: number) => {
+    raycaster.ray.origin.set(x + 0.2, slot * 4 + 0.2, 1);
+    return raycaster.intersectObject(mesh).map((hit) => hit.instanceId);
+  };
+  let clock = 0;
+  const time = vi.spyOn(performance, "now").mockImplementation(() => clock += 2);
+  try {
+    expect(mesh.count).toBe(0);
+    await act(async () => mounted.store.getState().advance(16));
+    expect(mesh.count).toBe(128);
+    expect(picks(0, 127)).toEqual([127]);
+    expect(picks(0, 128)).toEqual([]);
+    await act(async () => mounted.store.getState().advance(32));
+    expect(mesh.count).toBe(256);
+    expect(picks(0, 128)).toEqual([128]);
+
+    await act(async () => void mounted.root.render(mounted.renderBatch(10)));
+    expect(solids(mounted.scene)[0]).toBe(mesh);
+    expect(mesh.count).toBe(0);
+    expect(picks(0, 127)).toEqual([]);
+    await act(async () => mounted.store.getState().advance(48));
+    expect(picks(10, 127)).toEqual([127]);
+    expect(picks(0, 127)).toEqual([]);
+    expect(picks(10, 128)).toEqual([]);
+  } finally {
+    time.mockRestore();
+    await act(async () => mounted.root.unmount());
+  }
+});
 
 describe("🪟️ translucent vertex colours", () => {
   it.each(fixture.surfaces)("splits $id into opaque and blended draw groups", ({ vertexAlpha, groups, castsShadow }) => {
@@ -311,7 +348,7 @@ describe("✂️ section cut", () => {
       null,
       createElement("group", { ref: group, userData: { world3dInstanceRoot: true } }, createElement("mesh", { name: "element" })),
       createElement("mesh", { name: "furniture" }),
-      shown ? createElement(World3dSectionClip, { section, groupRef: group, extent: 10 }) : null,
+      shown ? createElement(World3dSectionClip, { section, groupRef: group, outlineHex: "#cccccc", extent: 10 }) : null,
     );
     const mounted = await mount(scene(true));
     const plane = world3dSectionPlane(section);
@@ -333,7 +370,7 @@ describe("✂️ section cut", () => {
 
 describe("📐️ tool previews", () => {
   it("reuses the shared segment without disposing it when a preview moves or disappears", async () => {
-    const preview = (to: number) => createElement(EngagementPreviewLayer, { items: to ? [{ kind: "segment", from: [0, 0, 0], to: [to, 0, 0] } as never] : [], color: "#ff0000" });
+    const preview = (to: number) => createElement(EngagementPreviewLayer, { items: to ? [{ kind: "segment", from: [0, 0, 0], to: [to, 0, 0] } as never] : [], color: "#ff0000", toneHex: () => "#ff0000" });
     const mounted = await mount(preview(1));
     const geometry = lines(mounted.scene)[0]!.geometry;
     const released = vi.fn();

@@ -15,5 +15,6 @@
     { "id": "offcut", "label": "Plywood offcut", "outline": { "Rectangle": { "width": 1250, "height": 830 } }, "holes": [], "zones": [], "quantity": 1, "cost": 0, "material": "birch-plywood", "thickness": 19, "grainDegrees": 0, "remnant": true, "margin": { "left": 5, "right": 5, "top": 5, "bottom": 5 } }
   ],
   "rules": { "spacing": 0, "kerf": 4, "objective": "MinimiseCost", "partInHole": false, "commonLine": false, "guillotine": true, "startCorner": "BottomLeft", "seed": 1 },
-  "placements": []
+  "placements": [],
+  "waitingReservations": []
 }

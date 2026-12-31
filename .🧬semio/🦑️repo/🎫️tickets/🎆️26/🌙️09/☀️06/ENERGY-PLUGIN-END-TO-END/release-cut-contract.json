@@ -80,7 +80,7 @@
     },
     {
       "path": "✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📄️natural-file/🦀️.rs",
-      "markers": ["LocalizedLabel::native(CENTRAL_AIR_EXPORT_EN, CENTRAL_AIR_EXPORT_DE)"]
+      "markers": ["LocalizedLabel::native(CENTRAL_AIR_EXPORT_EN, CENTRAL_AIR_EXPORT_DE)", "ImportError::Gbxml(_) => NaturalFileNotice::of(MALFORMED_GBXML_CODE)"]
     },
     {
       "path": "✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/⚡️epjson/🔖️25.2/✳️any/🗓️schedules/🦀️.rs",
@@ -128,7 +128,7 @@
     },
     {
       "path": "✏️s/🔌️plugins/🔋️energy/🔨️modules/⚡️simulation/⚙️engine/📐️geometry/🦀️.rs",
-      "markers": ["cross[0].hypot(cross[1]).hypot(cross[2]) * 0.5"]
+      "markers": ["cross[0].hypot(cross[1]).hypot(cross[2]) * 0.5", "let scaled = v.map(|coordinate| coordinate / largest);", "scaled.map(|coordinate| coordinate / length)"]
     },
     {
       "path": "✏️s/🔌️plugins/🔋️energy/🔨️modules/⚡️simulation/⚙️engine/🧠️precompute/🏗️precompute-builder/🦀️.rs",
@@ -141,9 +141,68 @@
     {
       "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📚️DocumentLibrary/🧱️storage-limit/🟦️.ts",
       "markers": ["async seen(): Promise<void> {\n      if (state.lost) publish({ ...state, lost: false });\n    }"]
+    },
+    {
+      "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📮️hub-outbox/🗄️durable/🟦️.ts",
+      "markers": ["current.entry.dependencies[current.next++]", "ordered.add(current.entry)"]
+    },
+    {
+      "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📚️DocumentLibrary/🪝️shell/🟦️.tsx",
+      "markers": ["await library.copyVersion(id, name, selection)", "browserRecoverySelectionV1(\"proven\", await store.proven(id))"]
+    },
+    {
+      "path": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📰️xml/🏅️standards/🔖️1.0/🪆️subsets/🧱️base/🚪️io/📝️text/📸️snapshot/🦀️.rs",
+      "markers": ["pub fn xml_document_from_text_if_root(", "if !accept(&head.name, &head.attrs)", "pub fn xml_document_from_bytes_if_root(", "cursor.advance_if_root(4096, &accept)?"]
+    },
+    {
+      "path": "✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/📰️xml/🔖️1.0/🌿️gbxml/🦀️.rs",
+      "markers": ["fn accepts_root(name: &str, attrs: &[XmlAttr]) -> bool", "xml_document_from_text_if_root(text.trim_start_matches("]
+    },
+    {
+      "path": "✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📄️natural-file/🦀️.rs",
+      "markers": ["ImportError::NotGbxml => NaturalFileNotice::of(NOT_GBXML_CODE)"]
+    },
+    {
+      "path": "✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🗂️any/🦀️.rs",
+      "markers": ["crate::json::deserialize_value(document).map(Noticed::plain)", "deserialize_json_value(&document)", "crate::json::parse_json_text(text)"]
+    },
+    {
+      "path": "✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/🔣️json/🔖️rfc8259/✳️any/🦀️.rs",
+      "markers": ["EnergyModelSnapshot::from_document(to_dsl_value(value)).map_err(refused)", "text.strip_prefix('\\u{feff}')"]
+    }
+  ],
+  "sitePublisherChecks": [
+    {
+      "path": "🧰️framework/🔨️modules/🖼️canvas/🎨️react-renderer/🟦️.tsx",
+      "markers": ["touchTapRef.current?.(ev.clientX, ev.clientY)"]
+    },
+    {
+      "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🟦️.tsx",
+      "markers": ["onTouchTap={(x, y) => chartTouchTap.current?.(x, y)}"]
+    },
+    {
+      "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/📈️chart-readout/🟦️.tsx",
+      "markers": ["setTapped(pointAt(clientX, clientY));", "keyed ?? tapped"]
+    },
+    {
+      "path": "🏢️semio-tech/🎡️play/🔨️modules/🌐️static-site/🟦️.ts",
+      "markers": ["manifestInfo.size < limits.fileBytes", "indexInfo.size < limits.fileBytes"]
+    },
+    {
+      "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🌐️browser-store/🧱️readable/🟦️.ts",
+      "markers": ["archive.indexOf(0x65, end)", "ordinal >= OPERATIONS_PER_EDIT_V1"]
+    },
+    {
+      "path": "🏢️semio-tech/🎡️play/🔨️modules/🌐️static-site/🗄️browser-storage/storage-worker.ts",
+      "markers": ["let body: BodyInit | null = reply.body;", "void retained.body?.cancel().catch("]
     }
   ],
   "conditionalModules": [
+    {
+      "source": "🧰️framework/🔨️modules/🖱️ui/🎯️targets/⚛️react/🔌️host-ports/🖋️drawing/✂️section/📐️analytic/🟦️.ts",
+      "mount": "\"../🌐️sphere/cavities.ts\"",
+      "module": "🧰️framework/🔨️modules/🖱️ui/🎯️targets/⚛️react/🔌️host-ports/🖋️drawing/✂️section/🌐️sphere/cavities.ts"
+    },
     {
       "source": "✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧵️simulation-session/🌦️weather/🦀️.rs",
       "mount": "pub(crate) mod portable;",

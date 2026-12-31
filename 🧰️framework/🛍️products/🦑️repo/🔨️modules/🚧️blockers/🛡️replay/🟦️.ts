@@ -26,7 +26,10 @@ export const problems={
  unknownBlocker:(id:string)=>both("unknown-blocker",`blocker ${id} is unknown`,`Blocker ${id} ist unbekannt`),
  duplicateCycle:(id:string)=>both("duplicate-cycle",`${id} would close a duplicate cycle`,`${id} würde einen Duplikat-Zyklus schließen`),
 };
-class Refused extends Error{constructor(readonly problem:Problem){super(problem.message);}}
+class Refused extends Error{
+ declare readonly problem:Problem;
+ constructor(problem:Problem){super(problem.message);this.problem=problem;}
+}
 const refuse=(problem:Problem):never=>{throw new Refused(problem);};
 
 /** 📖️ The strings the schema declares for a definition: its property names or its required names. */

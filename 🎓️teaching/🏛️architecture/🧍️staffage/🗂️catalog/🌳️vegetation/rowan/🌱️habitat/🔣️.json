@@ -1,0 +1,854 @@
+{
+  "$schema": "../../../../🧬️schema/🌱️habitat/🔣️.json",
+  "version": "semio.staffage-habitat/v1",
+  "habitat": {
+    "asset": "rowan",
+    "species": "Sorbus aucuparia L.",
+    "family": "Rosaceae",
+    "habit": "deciduous",
+    "origin": {
+      "en": "Native to almost all of Europe and northern Asia, to the tree line in the mountains.",
+      "de": "Heimisch in fast ganz Europa und Nordasien, in den Gebirgen bis zur Baumgrenze."
+    },
+    "climate": {
+      "hardinessC": -40,
+      "chillDays": 60,
+      "coldestMonthC": 14,
+      "warmthK": 600,
+      "warmestMonthC": [
+        9,
+        23
+      ],
+      "precipitationMm": [
+        400,
+        2500
+      ],
+      "limitC": -4
+    },
+    "site": {
+      "light": "sun-to-half-shade",
+      "moisture": "fresh",
+      "soil": {
+        "en": "Modest; acid to neutral, well-drained soils",
+        "de": "Anspruchslos; saure bis neutrale, durchlässige Böden"
+      },
+      "ph": [
+        3.5,
+        7.5
+      ],
+      "elevationM": [
+        0,
+        2400
+      ],
+      "spacingM": 6,
+      "notes": {
+        "en": "Frost-hardy pioneer; suffers in heat, drought and compacted urban soils.",
+        "de": "Frosthartes Pioniergehölz; leidet unter Hitze, Trockenheit und verdichteten Stadtböden."
+      }
+    },
+    "regions": [
+      {
+        "id": "eurasia-native",
+        "title": {
+          "en": "Europe and western Siberia",
+          "de": "Europa und Westsibirien"
+        },
+        "kind": "native",
+        "ring": [
+          [
+            -9,
+            41
+          ],
+          [
+            -9,
+            43
+          ],
+          [
+            -2,
+            44
+          ],
+          [
+            -5,
+            48
+          ],
+          [
+            1,
+            50
+          ],
+          [
+            -5,
+            50
+          ],
+          [
+            -10,
+            52
+          ],
+          [
+            -10,
+            55
+          ],
+          [
+            -6,
+            58
+          ],
+          [
+            -3,
+            59
+          ],
+          [
+            1,
+            52
+          ],
+          [
+            8,
+            54
+          ],
+          [
+            8,
+            57
+          ],
+          [
+            5,
+            59
+          ],
+          [
+            5,
+            62
+          ],
+          [
+            15,
+            69
+          ],
+          [
+            28,
+            71
+          ],
+          [
+            40,
+            68
+          ],
+          [
+            60,
+            69
+          ],
+          [
+            80,
+            69
+          ],
+          [
+            105,
+            70
+          ],
+          [
+            130,
+            68
+          ],
+          [
+            135,
+            60
+          ],
+          [
+            120,
+            52
+          ],
+          [
+            100,
+            51
+          ],
+          [
+            88,
+            52
+          ],
+          [
+            70,
+            54
+          ],
+          [
+            55,
+            52
+          ],
+          [
+            45,
+            48
+          ],
+          [
+            38,
+            47
+          ],
+          [
+            30,
+            46
+          ],
+          [
+            28,
+            43
+          ],
+          [
+            23,
+            41
+          ],
+          [
+            21,
+            39
+          ],
+          [
+            16,
+            42
+          ],
+          [
+            16,
+            39
+          ],
+          [
+            12,
+            43
+          ],
+          [
+            8,
+            44
+          ],
+          [
+            3,
+            43
+          ],
+          [
+            0,
+            41
+          ],
+          [
+            -4,
+            39
+          ]
+        ]
+      },
+      {
+        "id": "caucasus",
+        "title": {
+          "en": "Caucasus and Pontic mountains",
+          "de": "Kaukasus und Pontisches Gebirge"
+        },
+        "kind": "native",
+        "ring": [
+          [
+            31,
+            40.6
+          ],
+          [
+            33,
+            40.4
+          ],
+          [
+            36,
+            40
+          ],
+          [
+            39,
+            39.8
+          ],
+          [
+            42,
+            40
+          ],
+          [
+            45,
+            39.8
+          ],
+          [
+            48,
+            39.5
+          ],
+          [
+            49,
+            40.8
+          ],
+          [
+            47,
+            42
+          ],
+          [
+            45,
+            43
+          ],
+          [
+            42,
+            43.6
+          ],
+          [
+            39,
+            44.3
+          ],
+          [
+            40,
+            43
+          ],
+          [
+            41.5,
+            41.8
+          ],
+          [
+            38,
+            41.2
+          ],
+          [
+            35,
+            42
+          ],
+          [
+            32,
+            41.8
+          ]
+        ]
+      },
+      {
+        "id": "iceland",
+        "title": {
+          "en": "Iceland",
+          "de": "Island"
+        },
+        "kind": "native",
+        "ring": [
+          [
+            -24,
+            65.5
+          ],
+          [
+            -22,
+            66.4
+          ],
+          [
+            -18,
+            66.2
+          ],
+          [
+            -14.5,
+            66
+          ],
+          [
+            -13.5,
+            65
+          ],
+          [
+            -15,
+            64.3
+          ],
+          [
+            -18,
+            63.5
+          ],
+          [
+            -21,
+            63.8
+          ],
+          [
+            -22.7,
+            63.9
+          ],
+          [
+            -22,
+            64.5
+          ],
+          [
+            -24,
+            64.9
+          ],
+          [
+            -22,
+            65.2
+          ]
+        ]
+      },
+      {
+        "id": "north-china",
+        "title": {
+          "en": "Northern China",
+          "de": "Nordchina"
+        },
+        "kind": "native",
+        "ring": [
+          [
+            100,
+            35
+          ],
+          [
+            105,
+            34
+          ],
+          [
+            111,
+            35
+          ],
+          [
+            115,
+            37
+          ],
+          [
+            121,
+            40
+          ],
+          [
+            128,
+            42
+          ],
+          [
+            129,
+            45
+          ],
+          [
+            123,
+            47
+          ],
+          [
+            118,
+            45
+          ],
+          [
+            112,
+            42
+          ],
+          [
+            106,
+            40
+          ],
+          [
+            101,
+            38
+          ]
+        ]
+      },
+      {
+        "id": "east-north-america-cultivated",
+        "title": {
+          "en": "Eastern North America",
+          "de": "Östliches Nordamerika"
+        },
+        "kind": "cultivated",
+        "ring": [
+          [
+            -97,
+            33
+          ],
+          [
+            -84,
+            31
+          ],
+          [
+            -77,
+            34
+          ],
+          [
+            -70,
+            42
+          ],
+          [
+            -60,
+            46
+          ],
+          [
+            -67,
+            49
+          ],
+          [
+            -80,
+            46
+          ],
+          [
+            -90,
+            48
+          ],
+          [
+            -97,
+            49
+          ]
+        ]
+      },
+      {
+        "id": "west-north-america-cultivated",
+        "title": {
+          "en": "Western North America",
+          "de": "Westliches Nordamerika"
+        },
+        "kind": "cultivated",
+        "ring": [
+          [
+            -124,
+            39
+          ],
+          [
+            -119,
+            36
+          ],
+          [
+            -114,
+            42
+          ],
+          [
+            -115,
+            50
+          ],
+          [
+            -124,
+            52
+          ],
+          [
+            -128,
+            51
+          ],
+          [
+            -124,
+            46
+          ]
+        ]
+      },
+      {
+        "id": "new-zealand-cultivated",
+        "title": {
+          "en": "New Zealand",
+          "de": "Neuseeland"
+        },
+        "kind": "cultivated",
+        "ring": [
+          [
+            166,
+            -46
+          ],
+          [
+            171,
+            -44
+          ],
+          [
+            173,
+            -40
+          ],
+          [
+            173,
+            -35
+          ],
+          [
+            178,
+            -38
+          ],
+          [
+            175,
+            -42
+          ],
+          [
+            171,
+            -46
+          ],
+          [
+            168,
+            -47
+          ]
+        ]
+      }
+    ],
+    "indoor": false,
+    "planting": [
+      {
+        "id": "bare-root",
+        "title": {
+          "en": "Bare-root",
+          "de": "Wurzelnackt"
+        },
+        "meanC": [
+          1,
+          12
+        ],
+        "depthM": 0.35,
+        "stages": [
+          "leaf-fall",
+          "dormant"
+        ]
+      },
+      {
+        "id": "root-ball",
+        "title": {
+          "en": "Root ball",
+          "de": "Mit Wurzelballen"
+        },
+        "meanC": [
+          2,
+          15
+        ],
+        "depthM": 0.45,
+        "stages": [
+          "leaf-fall",
+          "dormant"
+        ]
+      },
+      {
+        "id": "container",
+        "title": {
+          "en": "Container",
+          "de": "Containerware"
+        },
+        "meanC": [
+          5,
+          22
+        ],
+        "depthM": 0.4
+      }
+    ],
+    "calendar": [
+      {
+        "id": "dormant",
+        "title": {
+          "en": "Dormant",
+          "de": "Winterruhe"
+        },
+        "description": {
+          "en": "Open bare crown of ascending limbs, smooth silver-grey bark, large dark violet buds with white hairs 1 to 1.5 cm long.",
+          "de": "Lichte kahle Krone mit aufsteigenden Ästen, glatte silbergraue Rinde, große dunkelviolette, weiß behaarte Knospen von 1 bis 1,5 cm."
+        },
+        "all": [
+          {
+            "kind": "after",
+            "since": "leaf-fall",
+            "days": 20
+          }
+        ]
+      },
+      {
+        "id": "leaf-out",
+        "title": {
+          "en": "Leaf out",
+          "de": "Laubaustrieb"
+        },
+        "description": {
+          "en": "Folded pinnate leaves 5 to 10 cm long stand upright from the buds, grey-green with silky hairs.",
+          "de": "Gefaltete Fiederblätter von 5 bis 10 cm stehen aufrecht aus den Knospen, graugrün und seidig behaart."
+        },
+        "all": [
+          {
+            "kind": "chill",
+            "since": "dormant",
+            "days": 60
+          },
+          {
+            "kind": "warmth",
+            "since": "dormant",
+            "baseC": 5,
+            "sumK": 105
+          }
+        ],
+        "latest": [
+          {
+            "kind": "warmth",
+            "since": "dormant",
+            "baseC": 5,
+            "sumK": 450
+          }
+        ]
+      },
+      {
+        "id": "flowering",
+        "title": {
+          "en": "Blossom",
+          "de": "Blüte"
+        },
+        "description": {
+          "en": "Flat cream-white corymbs 10 to 15 cm wide on the shoot tips among full pinnate leaves of 15 to 20 cm with 9 to 15 toothed leaflets.",
+          "de": "Flache cremeweiße Doldenrispen von 10 bis 15 cm an den Triebenden zwischen voll entfalteten, 15 bis 20 cm langen Fiederblättern mit 9 bis 15 gesägten Blättchen."
+        },
+        "all": [
+          {
+            "kind": "warmth",
+            "since": "leaf-out",
+            "baseC": 5,
+            "sumK": 175
+          }
+        ],
+        "latest": [
+          {
+            "kind": "day-length",
+            "when": "below",
+            "hours": 13.5
+          },
+          {
+            "kind": "after",
+            "since": "leaf-out",
+            "days": 75
+          }
+        ]
+      },
+      {
+        "id": "full-leaf",
+        "title": {
+          "en": "Full leaf, green berries",
+          "de": "Volles Laub, grüne Beeren"
+        },
+        "description": {
+          "en": "Airy crown of dark green pinnate leaves with corymbs of green to yellow berries 6 to 8 mm.",
+          "de": "Lockere Krone aus dunkelgrünen Fiederblättern mit Dolden grüner bis gelblicher Beeren von 6 bis 8 mm."
+        },
+        "all": [
+          {
+            "kind": "after",
+            "since": "flowering",
+            "days": 16
+          }
+        ]
+      },
+      {
+        "id": "fruit-ripe",
+        "title": {
+          "en": "Ripe berries",
+          "de": "Reife Beeren"
+        },
+        "description": {
+          "en": "Heavy drooping corymbs of glossy orange-red berries 8 to 10 mm among green leaves.",
+          "de": "Schwere, hängende Dolden glänzend orangeroter Beeren von 8 bis 10 mm im grünen Laub."
+        },
+        "all": [
+          {
+            "kind": "warmth",
+            "since": "full-leaf",
+            "baseC": 5,
+            "sumK": 980
+          }
+        ],
+        "latest": [
+          {
+            "kind": "day-length",
+            "when": "below",
+            "hours": 12.6
+          },
+          {
+            "kind": "after",
+            "since": "full-leaf",
+            "days": 60
+          }
+        ]
+      },
+      {
+        "id": "autumn-colour",
+        "title": {
+          "en": "Autumn colour",
+          "de": "Herbstfärbung"
+        },
+        "description": {
+          "en": "Leaflets turn yellow, orange and deep red; the berry clusters are partly stripped by birds.",
+          "de": "Die Blättchen färben sich gelb, orange und tiefrot; die Beerendolden sind teils von Vögeln geplündert."
+        },
+        "all": [
+          {
+            "kind": "day-length",
+            "when": "below",
+            "hours": 12.2
+          },
+          {
+            "kind": "cold",
+            "since": "fruit-ripe",
+            "baseC": 15,
+            "sumK": 15
+          }
+        ],
+        "latest": [
+          {
+            "kind": "day-length",
+            "when": "below",
+            "hours": 11
+          },
+          {
+            "kind": "after",
+            "since": "fruit-ripe",
+            "days": 60
+          }
+        ]
+      },
+      {
+        "id": "leaf-fall",
+        "title": {
+          "en": "Leaf fall",
+          "de": "Laubfall"
+        },
+        "description": {
+          "en": "Leaflets and leaf stalks drop; bare grey limbs with a few remaining red berry clusters.",
+          "de": "Blättchen und Blattspindeln fallen; kahle graue Äste mit einzelnen verbliebenen roten Beerendolden."
+        },
+        "all": [
+          {
+            "kind": "after",
+            "since": "autumn-colour",
+            "days": 18
+          }
+        ]
+      }
+    ],
+    "authored": "fruit-ripe",
+    "steady": "full-leaf",
+    "references": [
+      {
+        "id": "gruenhage-linden",
+        "citation": "Grünhage L., Umweltbeobachtungs- und Klimafolgenforschungsstation Linden: mean onset dates of phenophases in Hesse, 1961-1990 and 1991-2010, by altitude class.",
+        "url": "https://uni-giessen.de/resolveuid/7dc0949f389140cc84053777f40eb960"
+      },
+      {
+        "id": "wikipedia-sorbus-aucuparia",
+        "citation": "Wikipedia (en): Sorbus aucuparia.",
+        "url": "https://en.wikipedia.org/wiki/Sorbus_aucuparia"
+      },
+      {
+        "id": "ncsu-sorbus-aucuparia",
+        "citation": "North Carolina State University Extension, Plant Toolbox: Sorbus aucuparia. Hardiness: USDA zones 3a to 7b.",
+        "url": "https://plants.ces.ncsu.edu/plants/sorbus-aucuparia/"
+      },
+      {
+        "id": "waldwissen-rowan",
+        "citation": "waldwissen.net, The rowan in Switzerland",
+        "url": "https://www.waldwissen.net/en/forest-ecology/forest-plants/deciduous/the-rowan-in-switzerland"
+      }
+    ],
+    "observations": [
+      {
+        "station": "frankfurt-am-main",
+        "stage": "flowering",
+        "from": 112,
+        "to": 132,
+        "reference": "gruenhage-linden"
+      },
+      {
+        "station": "frankfurt-am-main",
+        "stage": "fruit-ripe",
+        "from": 209,
+        "to": 229,
+        "reference": "gruenhage-linden"
+      },
+      {
+        "station": "oslo-blindern",
+        "stage": "leaf-out",
+        "from": 121,
+        "to": 151,
+        "reference": "wikipedia-sorbus-aucuparia"
+      },
+      {
+        "station": "oslo-blindern",
+        "stage": "flowering",
+        "from": 121,
+        "to": 181,
+        "reference": "wikipedia-sorbus-aucuparia"
+      }
+    ],
+    "source": "literature",
+    "estimates": [
+      "climate.chillDays",
+      "climate.warmthK",
+      "climate.warmestMonthC",
+      "climate.precipitationMm",
+      "climate.limitC",
+      "site.light",
+      "site.moisture",
+      "site.soil",
+      "site.ph",
+      "site.elevationM",
+      "site.spacingM",
+      "site.notes",
+      "regions.east-north-america-cultivated",
+      "regions.west-north-america-cultivated",
+      "regions.new-zealand-cultivated",
+      "planting",
+      "calendar",
+      "climate.coldestMonthC"
+    ]
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "IFC4 inch wall controlled case",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "baselineSha256", "changes", "unitRecords", "edit", "product", "solid", "quantitySet", "quantityIds", "unit", "factor", "dimensionsInches", "nextDepthInches", "footprintMetresSquared", "sideBeforeMetresSquared", "sideAfterMetresSquared", "volumeBeforeMetresCubed", "volumeAfterMetresCubed", "spansBeforeMetres", "spansAfterMetres"],
+  "properties": {
+    "version": {"const": 1},
+    "baselineSha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "changes": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/change"}},
+    "unitRecords": {"type": "array", "minItems": 3, "maxItems": 3, "uniqueItems": true, "items": {"type": "string", "pattern": "^#[1-9][0-9]*="}},
+    "edit": {"type": "array", "minItems": 6, "maxItems": 6, "items": {"$ref": "#/$defs/change"}},
+    "product": {"type": "integer", "minimum": 1}, "solid": {"type": "integer", "minimum": 1}, "quantitySet": {"type": "integer", "minimum": 1}, "unit": {"type": "integer", "minimum": 1},
+    "quantityIds": {"type": "array", "minItems": 8, "maxItems": 8, "uniqueItems": true, "items": {"type": "integer", "minimum": 1}},
+    "factor": {"$ref": "#/$defs/real"}, "nextDepthInches": {"$ref": "#/$defs/real"},
+    "dimensionsInches": {"type": "array", "minItems": 3, "maxItems": 3, "items": {"$ref": "#/$defs/real"}},
+    "footprintMetresSquared": {"$ref": "#/$defs/real"}, "sideBeforeMetresSquared": {"$ref": "#/$defs/real"}, "sideAfterMetresSquared": {"$ref": "#/$defs/real"}, "volumeBeforeMetresCubed": {"$ref": "#/$defs/real"}, "volumeAfterMetresCubed": {"$ref": "#/$defs/real"},
+    "spansBeforeMetres": {"$ref": "#/$defs/spans"}, "spansAfterMetres": {"$ref": "#/$defs/spans"}
+  },
+  "$defs": {
+    "real": {"type": "string", "pattern": "^[0-9]+\\.[0-9]*$"},
+    "spans": {"type": "array", "minItems": 3, "maxItems": 3, "items": {"type": "number", "exclusiveMinimum": 0}},
+    "change": {"type": "object", "additionalProperties": false, "required": ["id", "before", "after"], "properties": {"id": {"type": "integer", "minimum": 1}, "before": {"type": "string", "minLength": 1}, "after": {"type": "string", "minLength": 1}}}
+  }
+}

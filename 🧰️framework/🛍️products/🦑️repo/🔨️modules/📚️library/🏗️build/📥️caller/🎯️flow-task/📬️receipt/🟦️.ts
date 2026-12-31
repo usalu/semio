@@ -1,6 +1,5 @@
 import {randomBytes} from "node:crypto";
-import {closeSync,constants,fstatSync,lstatSync,openSync,readSync,realpathSync,unlinkSync,writeFileSync,type BigIntStats} from "node:fs";
-import {basename,dirname,join,resolve} from "node:path";
+import {closeSync,constants,fstatSync,lstatSync,openSync,unlinkSync,writeFileSync,type BigIntStats} from "node:fs";
 import {compileJsonSchemaSubset} from "../../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 import {ownProcessIdentityV1,processIdentityVerdictV1,readProcessStartV1} from "../../../../../../../../🔨️modules/🏃️process/🔖️identity/🟦️.ts";
 import {machinePathV1} from "../../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts";
@@ -15,16 +14,15 @@ import {withFlowGenerationOutcomeV1} from "../🟦️.ts";
 import {readTaskGenerationReceiptDataV1} from "../../../🔧️tools/🐙️semio/🏁️scheduler/🎫️generation/🟦️.ts";
 import {withRepositoryArtifactGroupTaskV1,type RepositoryArtifactGroupReaderV1,type RepositoryArtifactGroupV1} from "../../../../⚡️caching/📦️artifacts/👓️reading/📚️group/🟦️.ts";
 import {assertArtifactGenerationMatchV1} from "../../../../⚡️caching/📦️artifacts/👓️reading/📚️group/🎫️generation/🟦️.ts";
-import snapshotPolicy from "../../../📸️snapshot/🔣️.json" with {type:"json"};
+import {siteRecordIdentityV1 as identity,siteRecordFactsV1 as facts,sameSiteRecordFactsV1 as same,siteRecordLocationV1,readSiteRecordV1} from "./📁️record/🟦️.ts";
 import schema from "./🧬️schema/🔣️.json" with {type:"json"};
 
 const validate=compileJsonSchemaSubset(schema),policy=schema.definitions.policy.const,maximum=policy.maximumBytes,producer="semio-framework-os-flow-browser-package:wasm:release";
 type Binding=Readonly<{producer:string;graph:string;outputs:readonly Readonly<{path:string;owner:string}>[]}>;
-const identity=(s:BigIntStats)=>[String(s.dev),String(s.ino)],facts=(s:BigIntStats)=>[...identity(s),String(s.size),String(s.mtimeNs),String(s.ctimeNs),String(s.nlink)],same=(a:readonly string[],b:readonly string[])=>a.length===b.length&&a.every((v,i)=>v===b[i]);
 /** 🧬️ Validates the closed receipt envelope; the contained generation is validated separately. */
 export function isFlowSiteReceiptRecordV1(value:unknown):boolean{return validate.validate(value).length===0}
-function location(root:string,holder:string,prefix=policy.prefix){const physical=realpathSync(root),base=dirname(physical),lock=join(base,basename(physical)+snapshotPolicy.storage.lockSuffix);if(physical!==resolve(root)||basename(base)!==snapshotPolicy.storage.directory||realpathSync(lock)!==lock||!/^[a-f0-9]{32}$/u.test(holder))throw Error("Exact site receipt lane required");const path=join(lock,prefix+holder+policy.suffix);if(path.length>256)throw Error("Bounded site receipt path required");return {lock,path}}
-function read(path:string){const before=lstatSync(path,{bigint:true,throwIfNoEntry:false});if(!before?.isFile()||before.nlink!==1n||before.size<1n||before.size>BigInt(maximum))throw Error("Live bounded site receipt required");const fd=openSync(path,constants.O_RDONLY|(constants.O_NOFOLLOW??0)|(constants.O_NONBLOCK??0));try{if(!same(facts(before),facts(fstatSync(fd,{bigint:true}))))throw Error("Site receipt changed");const bytes=Buffer.alloc(Number(before.size));for(let offset=0;offset<bytes.length;){const count=readSync(fd,bytes,offset,bytes.length-offset,offset);if(!count)throw Error("Site receipt shortened");offset+=count}const after=lstatSync(path,{bigint:true,throwIfNoEntry:false});if(!after||!same(facts(before),facts(after))||!same(facts(before),facts(fstatSync(fd,{bigint:true}))))throw Error("Site receipt changed");return {bytes,stat:before}}finally{closeSync(fd)}}
+const location=(root:string,holder:string)=>siteRecordLocationV1(root,holder,policy.prefix,policy.suffix);
+const read=(path:string)=>readSiteRecordV1(path,maximum);
 function projection(invocation:ScriptInvocation,root:string,digest:string,siteHolder:string,graph:string,path:string,taskId:string):GraphProjectionBindingV1{return {graphPath:path,graphDigest:graph,sourceRoot:root,sourceDigest:digest,sourceHolder:siteHolder,taskId,leaseDirectory:machinePathV1(readNativeCallerAuthorityV1(invocation.capabilities).originalRoot,".cache/b/l/m/data")}}
 
 /** 📤️ Holds a bounded parent-owned receipt only while the exact site and graph proofs remain live. */

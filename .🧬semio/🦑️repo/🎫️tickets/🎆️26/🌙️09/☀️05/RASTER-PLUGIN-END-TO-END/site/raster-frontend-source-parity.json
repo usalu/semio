@@ -1,0 +1,26 @@
+{
+  "included": [
+    "package.json",
+    "bun.lock",
+    "tsconfig.json",
+    "🧰️framework/🛍️products/💻️os/🔨️modules/site/template.html",
+    "🧰️framework/🔨️modules/topology/input.cjs",
+    "🧰️framework/🔨️modules/shared/worker.mjs",
+    "🧰️framework/🔨️modules/shared/config.mts",
+    "🧰️framework/🔨️modules/assets/font.woff2",
+    "✏️s/🧑‍💻dev/🎭️variants/🖨️raster/site/icon.svg",
+    "✏️s/🧑‍💻dev/🚀️entry/worker.ts",
+    "🧰️framework/🛍️products/💻️os/🎚️config/🧬️schema/🟦️.ts",
+    "🧰️framework/🛍️products/💻️os/📦️packages/🟦️typescript/🧠️module/🟦️.tsx",
+    "✏️s/🧑‍💻dev/🧩️catalog/🟦️.ts",
+    "🧰️framework/🔨️modules/🖱️ui/🧱️elements/🧪️NavbarExampleSelect/🟦️.tsx",
+    "🧰️framework/🔨️modules/🛂️manifest/🤖️generated/🎚️ui-axes/🟦️.ts"
+  ],
+  "excluded": [
+    "🧰️framework/🔨️modules/topology/input.test.ts",
+    "🧰️framework/🔨️modules/node_modules/pkg/core.js",
+    "🧰️framework/🔨️modules/🧪️test/fixture.svg",
+    "🧰️framework/🔨️modules/🤖️generated/worker.js",
+    "other/asset.svg"
+  ]
+}

@@ -88,9 +88,12 @@ function fixture(failingId?: string) {
         dispose: async () => { discarded.push(id); },
       };
     },
-    publishBatch(ordered: readonly { replacement: { check(): void; publish(): string } }[]) {
-      for (const { replacement } of ordered) replacement.check();
-      return ordered.map(({ replacement }) => replacement.publish());
+    publishBatch(ordered: readonly { replacement: { generationId: string; bridge: unknown; dispose(): Promise<void> } }[]) {
+      return ordered.map(({ replacement }) => {
+        if (!("check" in replacement) || typeof replacement.check !== "function" || !("publish" in replacement) || typeof replacement.publish !== "function") throw Error("invalid fixture candidate");
+        replacement.check();
+        return replacement.publish() as string;
+      });
     },
     replace(id: string, handle: string) {
       const previous = current.get(id);
@@ -260,7 +263,7 @@ for (const row of progressCases) {
       progress: (complete, total) => progress.push([complete, total]),
     }, new AbortController().signal, new Set(row.resident ?? []));
     expect(prepared).toEqual(row.prepared);
-    expect(progress).toEqual(row.progress);
+    expect(progress).toEqual(row.progress.map(([complete, total]) => [complete!, total!] as const));
     lease.cancel();
   });
 }
@@ -350,7 +353,7 @@ test("portable generation custody cases", async () => {
 test("mixed Store publication retires only admitted exact owners", async () => {
   const state = fixture();
   const ports = { ...state.ports,
-    publishBatch(ordered: readonly { replacement: { check(): void; publish(): string } }[], removals: readonly string[]) {
+    publishBatch(ordered: readonly { replacement: { generationId: string; bridge: unknown; dispose(): Promise<void> } }[], removals: readonly string[]) {
       expect(removals).toEqual(["b"]);
       return state.ports.publishBatch(ordered);
     },
@@ -380,7 +383,7 @@ test("partial Store delta discards blocked candidates and retains their predeces
   const db = new Database(":memory:");
   db.exec("create table owners (id text primary key, generation text); insert into owners values ('a','old-a'), ('b','old-b')");
   const ports = { ...state.ports,
-    publishBatch(ordered: readonly {id:string;replacement:{check():void;publish():string}}[], removed: readonly string[]) {
+    publishBatch(ordered: readonly {id:string;replacement:{generationId:string;bridge:unknown;dispose():Promise<void>}}[], removed: readonly string[]) {
       db.transaction(() => { for (const id of removed) db.query("delete from owners where id = ?").run(id); for (const row of ordered) db.query("update owners set generation = ? where id = ?").run("new-"+row.id,row.id); })();
       return state.ports.publishBatch(ordered);
     },

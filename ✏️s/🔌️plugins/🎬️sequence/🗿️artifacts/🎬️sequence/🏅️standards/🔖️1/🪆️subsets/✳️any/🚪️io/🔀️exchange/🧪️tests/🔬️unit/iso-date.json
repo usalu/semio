@@ -1,0 +1,19 @@
+{
+  "cases": [
+    {
+      "id": "date",
+      "lexeme": "2024-02-29",
+      "formula": false
+    },
+    {
+      "id": "datetime",
+      "lexeme": "2024-02-29T13:14:15.125Z",
+      "formula": false
+    },
+    {
+      "id": "cached",
+      "lexeme": "2020-06-07T08:09:10Z",
+      "formula": true
+    }
+  ]
+}

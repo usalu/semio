@@ -1,0 +1,5 @@
+# External developer cache recheck
+
+Read-only bounded audit; no cleanup, broad filesystem sweep, personal document inspection, configuration change or holder interruption. Standard paths for Xcode DerivedData, Homebrew downloads, sccache, ccache, npm, pip, Bun install cache, Go build cache and Go module download cache were absent under this user and the standard Homebrew cache location. `~/Library/Developer` was absent. A names-only filter of `~/Library/Caches` and `~/.cache` exposed `~/Library/Caches/bun`; an exact-path `du -sk` completed within five seconds and reported 385,636 KiB, about 377 MiB. No contents were inspected and neither active ownership nor physically reclaimable blocks were established, so this is not a deletion recommendation and is far below the approximately 14 GiB shortfall.
+
+No qualifying inactive, independently rebuildable external developer cache of sufficient size was established. The result is bounded to the named locations and is not a census of the user's files. Existing managed repository cache and compiler-lane reports remain separate.

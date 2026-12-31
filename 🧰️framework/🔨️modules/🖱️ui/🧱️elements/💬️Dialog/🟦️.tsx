@@ -15,6 +15,7 @@ import { cn } from "../../🔨️modules/🏷️class-name-composition/🟦️.t
 import { Slot } from "../../🔨️modules/🏷️class-name-composition/🪆️slot/🟦️.tsx";
 import { veilClass, glassClass } from "../../🔨️modules/🌈️surface-presentation/🟦️.ts";
 import { useFlow } from "../../🔨️modules/🧭️flow-direction-context/🟦️.tsx";
+import { registerEscapeKeeperV1 } from "../../🔨️modules/🪟️window-pane-exclusivity/🟦️.ts";
 import { useLabel } from "../🏷️Label/🟦️.tsx";
 import { useShellFloatingSurfaceHost } from "../🐚️ShellScope/🟦️.tsx";
 import { SurfaceScope } from "../🌈️Surface/🟦️.tsx";
@@ -514,9 +515,10 @@ const DialogContent = React.forwardRef<HTMLDivElement, DialogContentProps>(funct
     };
     const handlePointerDown = (event: PointerEvent) => dismiss(event, "pointer");
     const handleFocusIn = (event: FocusEvent) => dismiss(event, "focus");
+    const ownsKeyboard = (event: KeyboardEvent) =>
+      isInsideDialogIsolation(event.target, context.isolationRoot) && isTopmostDialog(context.token);
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (!isInsideDialogIsolation(event.target, context.isolationRoot)) return;
-      if (!isTopmostDialog(context.token)) return;
+      if (!ownsKeyboard(event)) return;
       if (event.key === "Escape") {
         if ([...context.floatingLayers.current].some(layer => layer.current?.isConnected)) return;
         const owned = preventableEvent(event);
@@ -552,7 +554,9 @@ const DialogContent = React.forwardRef<HTMLDivElement, DialogContentProps>(funct
     document.addEventListener("pointerdown", handlePointerDown, true);
     document.addEventListener("focusin", handleFocusIn, true);
     document.addEventListener("keydown", handleKeyDown, true);
+    const unregisterEscapeKeeper = registerEscapeKeeperV1(ownsKeyboard);
     return () => {
+      unregisterEscapeKeeper();
       document.removeEventListener("pointerdown", handlePointerDown, true);
       document.removeEventListener("focusin", handleFocusIn, true);
       document.removeEventListener("keydown", handleKeyDown, true);

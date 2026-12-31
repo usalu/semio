@@ -1,0 +1,168 @@
+{
+  "note": "Colour of a dense point: per channel the median over the views whose depth map agrees with the point within 3 %, else over every view that frames it, else mid grey. Every view is a pinhole at the origin looking along +z with fx = fy = 2, cx = cy = 1 and a 4 x 4 image of one colour and one depth.",
+  "cases": [
+    {
+      "name": "three agreeing views",
+      "point": [
+        0.0,
+        0.0,
+        2.0
+      ],
+      "views": [
+        {
+          "depth": 2.0,
+          "rgb": [
+            10,
+            20,
+            30
+          ]
+        },
+        {
+          "depth": 2.01,
+          "rgb": [
+            14,
+            24,
+            34
+          ]
+        },
+        {
+          "depth": 1.98,
+          "rgb": [
+            90,
+            90,
+            90
+          ]
+        }
+      ],
+      "colour": [
+        14,
+        24,
+        34
+      ]
+    },
+    {
+      "name": "an occluded view does not count",
+      "point": [
+        0.0,
+        0.0,
+        2.0
+      ],
+      "views": [
+        {
+          "depth": 2.0,
+          "rgb": [
+            10,
+            20,
+            30
+          ]
+        },
+        {
+          "depth": 1.0,
+          "rgb": [
+            255,
+            0,
+            0
+          ]
+        },
+        {
+          "depth": 2.0,
+          "rgb": [
+            12,
+            22,
+            32
+          ]
+        }
+      ],
+      "colour": [
+        11,
+        21,
+        31
+      ]
+    },
+    {
+      "name": "no view agrees",
+      "point": [
+        0.0,
+        0.0,
+        2.0
+      ],
+      "views": [
+        {
+          "depth": 1.0,
+          "rgb": [
+            100,
+            0,
+            0
+          ]
+        },
+        {
+          "depth": 0.0,
+          "rgb": [
+            0,
+            100,
+            0
+          ]
+        },
+        {
+          "depth": 5.0,
+          "rgb": [
+            0,
+            0,
+            100
+          ]
+        }
+      ],
+      "colour": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "outside every view",
+      "point": [
+        10.0,
+        0.0,
+        2.0
+      ],
+      "views": [
+        {
+          "depth": 2.0,
+          "rgb": [
+            10,
+            20,
+            30
+          ]
+        }
+      ],
+      "colour": [
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "name": "behind every view",
+      "point": [
+        0.0,
+        0.0,
+        -2.0
+      ],
+      "views": [
+        {
+          "depth": 2.0,
+          "rgb": [
+            10,
+            20,
+            30
+          ]
+        }
+      ],
+      "colour": [
+        128,
+        128,
+        128
+      ]
+    }
+  ]
+}

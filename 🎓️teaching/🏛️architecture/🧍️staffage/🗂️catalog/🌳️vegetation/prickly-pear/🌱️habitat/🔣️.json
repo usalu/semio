@@ -1,0 +1,477 @@
+{
+  "$schema": "../../../../🧬️schema/🌱️habitat/🔣️.json",
+  "version": "semio.staffage-habitat/v1",
+  "habitat": {
+    "asset": "prickly-pear",
+    "species": "Opuntia ficus-indica (L.) Mill.",
+    "family": "Cactaceae",
+    "habit": "succulent",
+    "origin": {
+      "en": "Domesticated in Mexico; naturalised in the Mediterranean, South Africa, Australia and the Andes.",
+      "de": "In Mexiko domestiziert; im Mittelmeerraum, in Südafrika, Australien und den Anden eingebürgert."
+    },
+    "climate": {
+      "hardinessC": -12.2,
+      "chillDays": 0,
+      "coldestMonthC": 30,
+      "warmthK": 2500,
+      "warmestMonthC": [
+        18.0,
+        35.0
+      ],
+      "precipitationMm": [
+        200,
+        1260
+      ],
+      "limitC": -5.0
+    },
+    "site": {
+      "light": "full-sun",
+      "moisture": "dry",
+      "soil": {
+        "en": "Any well-drained soil, sandy, stony or calcareous.",
+        "de": "Jeder durchlässige Boden, sandig, steinig oder kalkreich."
+      },
+      "ph": [
+        6.0,
+        8.5
+      ],
+      "elevationM": [
+        0,
+        2500
+      ],
+      "spacingM": 3.0,
+      "notes": {
+        "en": "Invasive in some warm dry regions; waterlogging rots it.",
+        "de": "In manchen warmen Trockengebieten invasiv; Staunässe lässt sie faulen."
+      }
+    },
+    "regions": [
+      {
+        "id": "central-mexico",
+        "title": {
+          "en": "Central Mexico (region of domestication)",
+          "de": "Zentralmexiko (Ursprung der Kultur)"
+        },
+        "kind": "cultivated",
+        "ring": [
+          [
+            -105.0,
+            20.0
+          ],
+          [
+            -104.0,
+            24.0
+          ],
+          [
+            -102.0,
+            25.0
+          ],
+          [
+            -99.0,
+            23.0
+          ],
+          [
+            -97.0,
+            19.0
+          ],
+          [
+            -96.5,
+            17.0
+          ],
+          [
+            -98.0,
+            17.5
+          ],
+          [
+            -100.0,
+            18.0
+          ],
+          [
+            -102.0,
+            19.0
+          ],
+          [
+            -103.0,
+            20.0
+          ],
+          [
+            -104.0,
+            19.5
+          ],
+          [
+            -104.5,
+            19.8
+          ]
+        ]
+      },
+      {
+        "id": "mediterranean-europe",
+        "title": {
+          "en": "Mediterranean Europe",
+          "de": "Mittelmeerraum Europas"
+        },
+        "kind": "naturalised",
+        "ring": [
+          [
+            -9.4,
+            37.0
+          ],
+          [
+            -8.8,
+            41.8
+          ],
+          [
+            -2.0,
+            43.3
+          ],
+          [
+            3.0,
+            43.6
+          ],
+          [
+            7.5,
+            44.0
+          ],
+          [
+            13.5,
+            45.8
+          ],
+          [
+            19.5,
+            43.5
+          ],
+          [
+            24.0,
+            41.2
+          ],
+          [
+            26.0,
+            40.5
+          ],
+          [
+            23.0,
+            36.5
+          ],
+          [
+            20.0,
+            39.5
+          ],
+          [
+            16.0,
+            38.0
+          ],
+          [
+            12.5,
+            41.5
+          ],
+          [
+            10.0,
+            43.8
+          ],
+          [
+            3.0,
+            42.0
+          ],
+          [
+            0.0,
+            39.0
+          ],
+          [
+            -2.0,
+            36.7
+          ],
+          [
+            -6.0,
+            36.2
+          ]
+        ]
+      },
+      {
+        "id": "north-africa",
+        "title": {
+          "en": "North Africa",
+          "de": "Nordafrika"
+        },
+        "kind": "naturalised",
+        "ring": [
+          [
+            -10.0,
+            29.0
+          ],
+          [
+            -6.0,
+            35.8
+          ],
+          [
+            3.0,
+            36.8
+          ],
+          [
+            11.0,
+            37.0
+          ],
+          [
+            10.0,
+            33.0
+          ],
+          [
+            0.0,
+            33.0
+          ],
+          [
+            -7.0,
+            29.0
+          ]
+        ]
+      },
+      {
+        "id": "south-africa",
+        "title": {
+          "en": "South Africa",
+          "de": "Südafrika"
+        },
+        "kind": "naturalised",
+        "ring": [
+          [
+            18.0,
+            -34.0
+          ],
+          [
+            18.0,
+            -30.0
+          ],
+          [
+            25.0,
+            -27.0
+          ],
+          [
+            31.0,
+            -27.0
+          ],
+          [
+            28.0,
+            -33.0
+          ],
+          [
+            22.0,
+            -34.5
+          ]
+        ]
+      }
+    ],
+    "indoor": false,
+    "planting": [
+      {
+        "id": "cutting",
+        "title": {
+          "en": "Planted cladode",
+          "de": "Gesetztes Glied (Kladodie)"
+        },
+        "meanC": [
+          15.0,
+          30.0
+        ],
+        "depthM": 0.15
+      },
+      {
+        "id": "container",
+        "title": {
+          "en": "Container plant",
+          "de": "Containerpflanze"
+        },
+        "meanC": [
+          12.0,
+          30.0
+        ],
+        "depthM": 0.3
+      }
+    ],
+    "calendar": [
+      {
+        "id": "winter-rest",
+        "title": {
+          "en": "Winter rest",
+          "de": "Winterruhe"
+        },
+        "description": {
+          "en": "Matt grey-green pads 24-48 cm, a little thinner and wrinkled, violet-tinged in cold; no buds or fruit, a few shrivelled leftovers.",
+          "de": "Matt graugrüne Glieder von 24-48 cm, etwas dünner und runzlig, bei Kälte violett überlaufen; weder Knospen noch Früchte, vereinzelt eingetrocknete Reste."
+        },
+        "all": [
+          {
+            "kind": "day-length",
+            "when": "below",
+            "hours": 10.7
+          },
+          {
+            "kind": "after",
+            "since": "fruit-ripe",
+            "days": 30
+          }
+        ]
+      },
+      {
+        "id": "budding",
+        "title": {
+          "en": "New pads and buds",
+          "de": "Neue Glieder und Knospen"
+        },
+        "description": {
+          "en": "Small bright green young pads 5-15 cm with tiny fleshy conical leaves and round flower buds on the upper pad margins.",
+          "de": "Kleine hellgrüne Jungglieder von 5-15 cm mit winzigen fleischigen Blättchen und runde Blütenknospen an den oberen Rändern."
+        },
+        "all": [
+          {
+            "kind": "day-length",
+            "when": "above",
+            "hours": 10.8
+          },
+          {
+            "kind": "warmth",
+            "since": "winter-rest",
+            "baseC": 10.0,
+            "sumK": 60
+          }
+        ]
+      },
+      {
+        "id": "flowering",
+        "title": {
+          "en": "Flowering",
+          "de": "Blüte"
+        },
+        "description": {
+          "en": "Cup-shaped yellow to orange flowers 6-8 cm in rows along the pad margins; plump green pads.",
+          "de": "Schalenförmige gelbe bis orange Blüten von 6-8 cm reihen sich an den Gliederrändern; pralle grüne Glieder."
+        },
+        "all": [
+          {
+            "kind": "warmth",
+            "since": "budding",
+            "baseC": 10.0,
+            "sumK": 250
+          }
+        ]
+      },
+      {
+        "id": "fruit-green",
+        "title": {
+          "en": "Green fruit",
+          "de": "Grüne Früchte"
+        },
+        "description": {
+          "en": "Barrel-shaped green fruits 5-8 cm with bristle cushions on the margins, young pads nearly full size.",
+          "de": "Tonnenförmige grüne Früchte von 5-8 cm mit Borstenpolstern an den Rändern; Jungglieder fast ausgewachsen."
+        },
+        "all": [
+          {
+            "kind": "after",
+            "since": "flowering",
+            "days": 30
+          }
+        ]
+      },
+      {
+        "id": "fruit-ripe",
+        "title": {
+          "en": "Ripe fruit",
+          "de": "Reife Früchte"
+        },
+        "description": {
+          "en": "Orange to red fruits 6-9 cm standing on the upper margins of the one-year-old pads.",
+          "de": "Orange bis rote Früchte von 6-9 cm stehen an den oberen Rändern der einjährigen Glieder."
+        },
+        "all": [
+          {
+            "kind": "warmth",
+            "since": "fruit-green",
+            "baseC": 10.0,
+            "sumK": 900
+          }
+        ],
+        "latest": [
+          {
+            "kind": "day-length",
+            "when": "below",
+            "hours": 11.0
+          },
+          {
+            "kind": "after",
+            "since": "fruit-green",
+            "days": 100
+          }
+        ]
+      }
+    ],
+    "authored": "fruit-ripe",
+    "steady": "budding",
+    "observations": [
+      {
+        "station": "marrakesh",
+        "stage": "flowering",
+        "from": 60,
+        "to": 152,
+        "reference": "arba-2017"
+      },
+      {
+        "station": "marrakesh",
+        "stage": "fruit-ripe",
+        "from": 165,
+        "to": 258,
+        "reference": "arba-2017"
+      },
+      {
+        "station": "rome",
+        "stage": "flowering",
+        "from": 121,
+        "to": 181,
+        "reference": "pfaf-opuntia"
+      }
+    ],
+    "source": "literature",
+    "estimates": [
+      "climate.chillDays",
+      "climate.warmthK",
+      "climate.warmestMonthC",
+      "climate.precipitationMm",
+      "climate.limitC",
+      "site.light",
+      "site.moisture",
+      "site.soil",
+      "site.ph",
+      "site.elevationM",
+      "site.spacingM",
+      "site.notes",
+      "regions.central-mexico",
+      "regions.mediterranean-europe",
+      "regions.north-africa",
+      "regions.south-africa",
+      "planting",
+      "calendar",
+      "climate.coldestMonthC"
+    ],
+    "references": [
+      {
+        "id": "arba-2017",
+        "citation": "Arba M., Falisse A., Choukr-Allah R., Sindic M. (2017): Biology, flowering and fruiting of the cactus Opuntia spp.: a review and some observations on three varieties in Morocco. Brazilian Archives of Biology and Technology 60, e17160568.",
+        "url": "https://orbi.uliege.be/bitstream/2268/220657/1/Arba%20et%20al.%202017.%20Biology%2c%20flowering%20and%20fruiting%20of%20the%20cactus%20Opuntia.pdf"
+      },
+      {
+        "id": "pfaf-opuntia",
+        "citation": "Plants For A Future: Opuntia ficus-indica, plant database entry. Hardiness: USDA zones 8 to 11.",
+        "url": "https://pfaf.org/user/Plant.aspx?LatinName=Opuntia+ficus-indica"
+      },
+      {
+        "id": "wikipedia-en-site",
+        "citation": "Wikipedia: Opuntia ficus-indica.",
+        "url": "https://en.wikipedia.org/wiki/Opuntia_ficus-indica"
+      },
+      {
+        "id": "mdpi-opuntia",
+        "citation": "Diversity 17(3):197, Opuntioideae neophytes in southern Switzerland",
+        "url": "https://mdpi.com/1424-2818/17/3/197"
+      }
+    ]
+  }
+}

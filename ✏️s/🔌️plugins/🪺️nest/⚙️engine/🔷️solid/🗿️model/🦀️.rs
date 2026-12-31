@@ -33,28 +33,18 @@ impl Orientation {
         self.compiled.get()
     }
 
-    fn new(shape: &SpatialShape, rotation: Quat) -> Self {
+    fn new_box(size: V3, rotation: Quat) -> Self {
         let m = matrix(rotation);
-        let mut bounds = Aabb::EMPTY;
-        let (boxy, volume) = match shape {
-            SpatialShape::Box { size } => {
-                let half: V3 = std::array::from_fn(|i| 0.5 * dot(m[i].map(f64::abs), *size));
-                bounds = Aabb { min: half.map(|v| -v), max: half };
-                (m.iter().flatten().all(|&v| v == 0.0 || v.abs() == 1.0), size[0] * size[1] * size[2])
-            }
-            SpatialShape::Mesh { vertices, triangles } => {
-                triangles.iter().flatten().for_each(|&i| bounds.include(rotate(&m, vertices[i as usize])));
-                (false, enclosed(vertices, triangles))
-            }
-        };
+        let half: V3 = std::array::from_fn(|i| 0.5 * dot(m[i].map(f64::abs), size));
+        let bounds = Aabb { min: half.map(|v| -v), max: half };
+        let boxy = m.iter().flatten().all(|&v| v == 0.0 || v.abs() == 1.0);
+        let volume = size[0] * size[1] * size[2];
         Self { rotation, bounds, boxy, volume, compiled: OnceLock::new() }
     }
 }
 
-fn enclosed(vertices: &[V3], triangles: &[[u32; 3]]) -> f64 {
-    let origin = vertices[0];
-    triangles.iter().map(|t| t.map(|i| sub(vertices[i as usize], origin))).map(|[a, b, c]| dot(a, cross(b, c))).sum::<f64>().abs() / 6.0
-}
+#[cfg(test)]
+thread_local! { static ENCLOSED_CALLS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) }; }
 
 /// 🫙️ A container kind ready for tests.
 #[derive(Clone, Debug)]
@@ -76,19 +66,22 @@ pub struct Model {
 }
 
 fn quarter_turns() -> Vec<Quat> {
-    let turns = [[HALF, HALF, 0.0, 0.0], [HALF, 0.0, HALF, 0.0], [HALF, 0.0, 0.0, HALF]];
-    let mut out = vec![IDENTITY];
-    let mut next = 0;
-    while next < out.len() {
-        for t in turns {
-            let q = normalized(compose(t, out[next]));
-            if !out.iter().any(|&o| matrix(o) == matrix(q)) {
-                out.push(q);
+    static TURNS: OnceLock<Vec<Quat>> = OnceLock::new();
+    TURNS.get_or_init(|| {
+        let turns = [[HALF, HALF, 0.0, 0.0], [HALF, 0.0, HALF, 0.0], [HALF, 0.0, 0.0, HALF]];
+        let mut out = vec![IDENTITY];
+        let mut next = 0;
+        while next < out.len() {
+            for t in turns {
+                let q = normalized(compose(t, out[next]));
+                if !out.iter().any(|&o| matrix(o) == matrix(q)) {
+                    out.push(q);
+                }
             }
+            next += 1;
         }
-        next += 1;
-    }
-    out
+        out
+    }).clone()
 }
 
 fn random_rotations() -> Vec<Quat> {
@@ -152,11 +145,129 @@ fn bin(container: &crate::problem::SpatialContainer) -> Bin {
             std::f64::consts::PI * radius * radius * height,
         ),
         ContainerShape::Mesh { vertices, triangles } => {
-            let solid = Solid::new(&SpatialShape::Mesh { vertices: vertices.clone(), triangles: triangles.clone() }, IDENTITY);
-            (solid.bounds, None, Some(Arc::new(solid.clone())), solid.volume)
+            let solid = Solid::from_mesh(vertices, triangles, IDENTITY);
+            let (bounds, volume) = (solid.bounds, solid.volume);
+            (bounds, None, Some(Arc::new(solid)), volume)
         }
     };
     Bin { interior, round, hull, obstacles, volume: (volume - blocked).max(0.0) }
+}
+
+fn reused_orientations(part: &crate::problem::SpatialPart, earlier: Option<&Model>) -> Option<Vec<Orientation>> {
+    let same = |old: &crate::problem::SpatialPart| old.shape == part.shape && old.orientations == part.orientations && old.centre_of_mass.is_some() == part.centre_of_mass.is_some();
+    let (old, i) = earlier.and_then(|model| model.problem.parts.iter().position(same).map(|i| (model, i)))?;
+    Some(old.orientations[i].clone())
+}
+
+fn part_orientations(part: &crate::problem::SpatialPart) -> Vec<Orientation> {
+    let SpatialShape::Box { size } = &part.shape else { unreachable!("box source") };
+    let mut out: Vec<Orientation> = Vec::new();
+    for rotation in rotations(&part.orientations) {
+        let next = Orientation::new_box(*size, rotation);
+        let symmetric = part.centre_of_mass.is_none() && out.iter().any(|old| same_solid(old, &next));
+        if !symmetric { out.push(next); }
+    }
+    out
+}
+
+struct MeshOrientationWork {
+    rotations: Vec<Quat>,
+    next_rotation: usize,
+    face: usize,
+    matrix: [V3; 3],
+    bounds: Aabb,
+    volume: Option<f64>,
+    volume_sum: f64,
+    orientations: Vec<Orientation>,
+}
+
+/// 🧵️ Owned model input and retained previous source, prepared one part or container at a time.
+pub struct ModelPreparation<S: std::borrow::Borrow<Model>> {
+    problem: SpatialProblem,
+    earlier: Option<S>,
+    orientations: Vec<Vec<Orientation>>,
+    bins: Vec<Bin>,
+    mesh: Option<MeshOrientationWork>,
+}
+
+impl<S: std::borrow::Borrow<Model>> ModelPreparation<S> {
+    /// 🆕️ Keeps the problem and its optional immutable prior model without copying either.
+    pub fn new(problem: SpatialProblem, earlier: Option<S>) -> Self {
+        Self { problem, earlier, orientations: Vec::new(), bins: Vec::new(), mesh: None }
+    }
+
+    /// 📊️ Completed and total authored part and container kinds.
+    pub fn progress(&self) -> (usize, usize) {
+        (self.orientations.len() + self.bins.len(), self.problem.parts.len() + self.problem.containers.len())
+    }
+
+    /// 🔺️ Completed and total triangle visits for the active mesh part, when present.
+    pub fn mesh_progress(&self) -> Option<(u64, u64)> {
+        let work = self.mesh.as_ref()?;
+        let SpatialShape::Mesh { triangles, .. } = &self.problem.parts[self.orientations.len()].shape else { return None };
+        let faces = u64::try_from(triangles.len()).unwrap_or(u64::MAX);
+        let rotations = u64::try_from(work.rotations.len()).unwrap_or(u64::MAX);
+        let done = u64::try_from(work.next_rotation).unwrap_or(u64::MAX).saturating_mul(faces).saturating_add(u64::try_from(work.face).unwrap_or(u64::MAX));
+        Some((done, faces.saturating_mul(rotations)))
+    }
+
+    /// ⏭️ Processes at most `credits` setup items or mesh triangles; reuse and container compilation remain synchronous.
+    pub fn advance(&mut self, credits: usize) -> bool {
+        for _ in 0..credits {
+            let earlier = self.earlier.as_ref().map(std::borrow::Borrow::borrow);
+            if let Some(work) = &mut self.mesh {
+                let SpatialShape::Mesh { vertices, triangles } = &self.problem.parts[self.orientations.len()].shape else { unreachable!("mesh source") };
+                if let Some(triangle) = triangles.get(work.face) {
+                    for &index in triangle { work.bounds.include(rotate(&work.matrix, vertices[index as usize])); }
+                    if work.volume.is_none() {
+                        let [a, b, c] = triangle.map(|index| sub(vertices[index as usize], vertices[0]));
+                        work.volume_sum += dot(a, cross(b, c));
+                    }
+                    work.face += 1;
+                }
+                if work.face == triangles.len() {
+                    let volume = *work.volume.get_or_insert_with(|| work.volume_sum.abs() / 6.0);
+                    work.orientations.push(Orientation { rotation: work.rotations[work.next_rotation], bounds: work.bounds, boxy: false, volume, compiled: OnceLock::new() });
+                    work.next_rotation += 1;
+                    if work.next_rotation == work.rotations.len() {
+                        let completed = self.mesh.take().expect("mesh work");
+                        self.orientations.push(completed.orientations);
+                    } else {
+                        work.matrix = matrix(work.rotations[work.next_rotation]);
+                        work.bounds = Aabb::EMPTY;
+                        work.face = 0;
+                    }
+                }
+            } else if self.orientations.len() < self.problem.parts.len() {
+                let part = &self.problem.parts[self.orientations.len()];
+                if let Some(reused) = reused_orientations(part, earlier) {
+                    self.orientations.push(reused);
+                } else if let SpatialShape::Mesh { vertices, .. } = &part.shape {
+                    let rotations = rotations(&part.orientations);
+                    if rotations.is_empty() {
+                        self.orientations.push(Vec::new());
+                    } else {
+                        let _ = vertices[0];
+                        #[cfg(test)]
+                        ENCLOSED_CALLS.with(|count| count.set(count.get() + 1));
+                        self.mesh = Some(MeshOrientationWork { matrix: matrix(rotations[0]), rotations, next_rotation: 0, face: 0, bounds: Aabb::EMPTY, volume: None, volume_sum: 0.0, orientations: Vec::new() });
+                    }
+                } else {
+                    self.orientations.push(part_orientations(part));
+                }
+            } else if self.bins.len() < self.problem.containers.len() {
+                let container = &self.problem.containers[self.bins.len()];
+                self.bins.push(earlier.and_then(|model: &Model| model.problem.containers.iter().position(|old| old == container).map(|i| model.bins[i].clone())).unwrap_or_else(|| bin(container)));
+            } else { return true; }
+        }
+        self.progress().0 == self.progress().1
+    }
+
+    /// 🏁️ Returns the completed model, or `None` if preparation has not finished.
+    pub fn finish(self) -> Option<Model> {
+        if self.progress().0 != self.progress().1 { return None; }
+        Some(Model { problem: self.problem, orientations: self.orientations, bins: self.bins })
+    }
 }
 
 impl Model {
@@ -168,31 +279,9 @@ impl Model {
 
     /// ♻️ Compiles a problem, taking over the geometry of parts and containers an earlier one shares.
     pub fn reusing(problem: SpatialProblem, earlier: Option<&Self>) -> Self {
-        let orientations = problem
-            .parts
-            .iter()
-            .map(|part| {
-                let same = |p: &crate::problem::SpatialPart| p.shape == part.shape && p.orientations == part.orientations && p.centre_of_mass.is_some() == part.centre_of_mass.is_some();
-                if let Some((old, i)) = earlier.and_then(|m| m.problem.parts.iter().position(same).map(|i| (m, i))) {
-                    return old.orientations[i].clone();
-                }
-                let mut out: Vec<Orientation> = Vec::new();
-                for rotation in rotations(&part.orientations) {
-                    let next = Orientation::new(&part.shape, rotation);
-                    let symmetric = part.centre_of_mass.is_none() && out.iter().any(|o| same_solid(o, &next));
-                    if !symmetric {
-                        out.push(next);
-                    }
-                }
-                out
-            })
-            .collect();
-        let bins = problem
-            .containers
-            .iter()
-            .map(|c| earlier.and_then(|m| m.problem.containers.iter().position(|o| o == c).map(|i| m.bins[i].clone())).unwrap_or_else(|| bin(c)))
-            .collect();
-        Self { problem, orientations, bins }
+        let mut preparation = ModelPreparation::new(problem, earlier);
+        while !preparation.advance(usize::MAX) {}
+        preparation.finish().expect("model preparation completed")
     }
 
     /// 🧊️ The solid of a part at any rotation, reusing a compiled one when it matches.
@@ -214,3 +303,7 @@ impl Model {
         }
     }
 }
+
+#[cfg(test)]
+#[path = "🧪️tests/🦀️.rs"]
+mod tests;

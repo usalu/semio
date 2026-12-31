@@ -1,0 +1,1 @@
+{"version":1,"cases":[{"limit":"headed","selection":"headed","fitCalls":1},{"limit":"headless","selection":"headless","fitCalls":2},{"limit":"below-headless","selection":"refused","fitCalls":2}]}

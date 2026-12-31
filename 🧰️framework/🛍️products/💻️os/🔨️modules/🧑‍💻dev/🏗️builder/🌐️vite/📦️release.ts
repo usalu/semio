@@ -46,10 +46,9 @@ export function extensionStoreDeploymentCapabilityPlugin(command: "serve" | "bui
 }
 
 /** 🏗️ Builds a neutral shell using entry points and brands supplied by its owner. */
-export function createFrameworkOsDevConfig(options: { readonly inventory: FrameworkOsDevBuildInventoryV1; readonly brands: readonly ShellBrand[]; readonly browserEntry: string;readonly browserSessionFactories:readonly Readonly<{module:string;engine:string}>[];readonly sourceCut?:SourceCutProductIdentityV1; readonly engines?: readonly string[]; readonly referencedAssets?: boolean; readonly omitUndeclaredGraph?: boolean; readonly activationVitePlugin?: (options: ActivationVitePluginOptions) => NonNullable<OwnedBuildConfig["plugins"]>[number] }) {
+export function createFrameworkOsDevConfig(options: { readonly inventory: FrameworkOsDevBuildInventoryV1; readonly brands: readonly ShellBrand[]; readonly browserEntry: string;readonly browserSessionFactories:readonly Readonly<{module:string;engine:string}>[];readonly sourceCut?:SourceCutProductIdentityV1; readonly engines?: readonly string[]; readonly referencedAssets?: boolean; readonly omitUndeclaredGraph?: boolean; readonly localCatalogModule?: string; readonly localInventory?: (root: string) => FrameworkOsDevBuildInventoryV1; readonly activationVitePlugin?: (options: ActivationVitePluginOptions) => NonNullable<OwnedBuildConfig["plugins"]>[number] }) {
 return async ({ command, mode }: { readonly command: "build" | "serve"; readonly mode: string }): Promise<OwnedBuildConfig> => {
 if (command === "serve" && options.activationVitePlugin === undefined) throw Error("Serve activation plugin required");
-const { plugins, extensions, playgrounds, moduleDirectories, assetProviders } = options.inventory;
 const { frameworkOsEngineDeliveriesV1, frameworkOsSelectedEngineDeliveriesV1, frameworkOsEnginePackageNameV1, frameworkOsEngineFacetV1, frameworkOsViteArtifactPathsV1, managedWasmPackagesVitePluginV1, flowBrowserDeliveryV1, runtimeAssetDeliveries, repositoryCachePartitionRootDataV1, canonicalWasmBuildVitePlugin, builtPluginModulesRootIn, developmentRuntimeRoot, playgroundSessionOutputPath, playgroundSessionViteAlias, playgroundSessionsRootV1, readActivationReceipt, serveInstanceRootsV1, buildModePolicy, readBuildMode, viteCacheDirectory, createAssetBuildPluginsV1, resolveAssetDeliveryModeV1, requirePlaygroundVariant, resolveShellBrandById, uiReactBuildPlugin, uiTailwindBuildPlugins, PREVIEW2_VENDOR_RELATIVE, packageAssetDeliveries, productionBrowserArtifactsVitePlugin, selectProductionBrowserComponents, DISTRIBUTION_LAYOUT, distributionLayoutForModeV1, distributionLayoutForVariantV1, distributionChunkName, distributionAssetName, distributionSourceName, playgroundFlowWasmDevStubPlugin, playgroundSceneHostOptimizeDeps, playgroundSceneHostResolveAliases, semioBrandHtmlVitePlugins, semioEmojiIndexHtmlVitePlugin, semioHostHtmlVitePlugin, semioViteBuild, staticDirMountVitePlugins, staticDirVitePlugin, semioAssetsVitePlugin, semioReferencedAssetsVitePlugin, semioServeCloseVitePlugin, semioExtensionStoreVitePlugin } = await loadBuildOwners();
 const sourceEngineFacet=frameworkOsEngineFacetV1(options.browserSessionFactories);
 
@@ -66,6 +65,14 @@ const workspaceRoot = cutData?.workspaceRoot ?? repoRoot;
 const products = repositoryCachePartitionRootDataV1(workspaceRoot, "products");
 const cutPaths = await import(new URL("../../♻️activation/📂️paths/📸️source-cut/🟦️.ts", import.meta.url).href);
 const productsRoot = sourceCut === undefined ? await cutPaths.ownedSourceProductsRootV1(products, repoRoot) : cutPaths.sourceCutProductsRootV1(products, sourceCut);
+const localSite = process.env.SEMIO_LOCAL_SITE === "1";
+const localCatalog = localSite && (options.localCatalogModule !== undefined || options.localInventory !== undefined);
+const localSiteSessionRoot = command === "build" && localSite
+  ? (await import(new URL("../../🚚️distribution/🌐️static-site/🧭️selection/🟦️.ts", import.meta.url).href))
+      .localSiteCatalogRootV1(productsRoot, plugin, renderer, buildMode, process.env.SEMIO_PLUGIN_CATALOG, process.env.S_HUB_URL)
+  : undefined;
+if (localCatalog && (!localSiteSessionRoot || process.env.SEMIO_STATIC_SITE !== "1" || !options.localCatalogModule || !options.localInventory)) throw Error("Local-site distribution and catalog consumer required");
+const { plugins, extensions, playgrounds, moduleDirectories, assetProviders } = localCatalog ? options.localInventory!(localSiteSessionRoot!) : options.inventory;
 const omittedEngines=omittedEnginesV1(declaredEnginesV1(process.env) ?? options.engines, options.omitUndeclaredGraph);
 const flowDelivery=selectedEngineDeliveryV1(omittedEngines,"flow",()=>flowBrowserDeliveryV1(repoRoot,productsRoot,{version:1,mode:buildMode,command:process.env.SEMIO_STATIC_SITE==="1"?"serve":command}));
 const engineDeliveries=(renderer==="wgpu"?[]:frameworkOsEngineDeliveriesV1(productsRoot,{version:1,mode:buildMode,facet:command==="build"?(sourceEngineFacet==="renderer"?"renderer":"distribution"):cutData?.engineFacet==="renderer"?"renderer":sourceEngineFacet})).filter(row=>!(omittedEngines as readonly string[]).includes(row.id));
@@ -85,10 +92,6 @@ const activated = command === "serve" ? (options.inventory.activation?.() ?? rea
 const pluginModulesDir = testBrowserHost?.moduleRoot ?? builtPluginModulesRootIn(workspaceRoot, buildMode, sourceCut);
 const installedExtensionsDir = command === "build" ? pluginModulesDir : testBrowserHost ? testBrowserHost.extensionsRoot : path.join(runtimeRoot, "extensions");
 const fontsDir = stagedInputs.fonts;
-const localSiteSessionRoot = command === "build" && process.env.SEMIO_LOCAL_SITE === "1"
-  ? (await import(new URL("../../🚚️distribution/🌐️static-site/🧭️selection/🟦️.ts", import.meta.url).href))
-      .localSiteCatalogRootV1(productsRoot, plugin, renderer, buildMode, process.env.SEMIO_PLUGIN_CATALOG, process.env.S_HUB_URL)
-  : undefined;
 const sessionRoot = playgroundSessionsRootV1(workspaceRoot, buildMode, sourceCut);
 const ordinarySessionAlias = playgroundSessionViteAlias(sessionRoot, plugin);
 const sessionAlias = localSiteSessionRoot === undefined
@@ -142,6 +145,7 @@ const linkedHubGuards = process.env.SEMIO_DEV_MODULE_SOURCE === undefined ? [] :
 })();
 const extensionIds = new Set(extensions.map((target) => target.pluginId));
 const productionComponents = command === "build" ? selectProductionBrowserComponents((await import(pathToFileURL(sessionPath).href)).PLAYGROUND_SESSION, plugin, resolvedPluginId, [...plugins, ...extensions], buildMode) : undefined;
+if (localCatalog && productionComponents?.components.length !== plugins.length + extensions.length) throw Error("Exact local-site component inventory required");
 const pluginModuleDirNames = [PREVIEW2_VENDOR_RELATIVE, MODULE_SHARD_DIRECTORY, ...(activated?.plugins ?? []).filter((row) => !extensionIds.has(row.pluginId)).map((row) => moduleDirectoryName(row.pluginId, moduleDirectories))];
 
 /** 🔎️ The components the activation-receipt watcher checks for staleness — every declared build
@@ -162,7 +166,7 @@ return {
   cacheDir: playgroundCacheDir,
   publicDir: path.join(playDir, "public"),
   assetsInclude: ["**/*.wasm"],
-  worker: { format: "es" as const, plugins: () => [...(drawWitness ? [drawWitness.worker()] : []), semioProductionTestBoundaryVitePlugin()], ...(distributionRollupOutput ? { rollupOptions: { output: distributionRollupOutput } } : {}) },
+  worker: { format: "es" as const, plugins: () => [...(drawWitness ? [drawWitness.worker()] : []), managedWasmPackagesVitePluginV1(managedEngineDeliveries.map(({packageName,root,entry,files,entrypoint})=>({packageName,root,entry,files,entrypoint}))), semioProductionTestBoundaryVitePlugin()], ...(distributionRollupOutput ? { rollupOptions: { output: distributionRollupOutput } } : {}) },
   build: {
     ...semioViteBuild(undefined, buildModePolicy(readBuildMode(mode))),
     outDir: path.join(playDir, DISTRIBUTION_LAYOUT.directory, buildMode),
@@ -174,6 +178,7 @@ return {
   resolve: {
     alias: [
       { find: "virtual:semio-active-renderer", replacement: activeRendererPathV1(playDir, renderer) },
+      ...(localCatalog && options.localCatalogModule ? [{ find: "@semio-tech/s-dev-catalog-ts", replacement: options.localCatalogModule }] : []),
       sessionAlias,
       { find: "virtual:semio-playground-plugins", replacement: path.join(path.dirname(path.dirname(sessionPath)), "🔌️plugins.json") },
       { find: "virtual:semio-playground-variants", replacement: path.join(path.dirname(path.dirname(sessionPath)), "🎠️playgrounds.json") },

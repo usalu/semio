@@ -1,15 +1,8 @@
-//! ↩️ Exact inverse of `create-stock`; empty when the mutation changes nothing.
+//! ↩️ A guarded reverse deletion of one created kind.
 
-use crate::standards::v1::subsets::any::schema::mutations::delete_stock::DeleteStock;
-use crate::schema::snapshot::Nest2dSnapshot;
+use crate::mutations::delete_stock::DeleteStock;
+use crate::schema::snapshot::{Nest2dRefusal, Nest2dSnapshot};
 
-/// ↩️ The mutations that restore `base`, in application order.
-pub fn inverse<Op>(payload: &super::CreateStock, base: &Nest2dSnapshot) -> Result<Vec<Op>, semio_framework_value::ValueError>
-where
-    Op: From<DeleteStock>,
-{
-    if super::diff::successor(payload, base).map_or(true, |next| next == *base) {
-        return Ok(Vec::new());
-    }
-    Ok(vec![DeleteStock { id: payload.stock.id.clone() }.into()])
+pub(super) fn leaf(payload: &super::CreateStock, _: &Nest2dSnapshot) -> Result<DeleteStock, Nest2dRefusal> {
+    Ok(DeleteStock { id: payload.stock.id.clone(), expected: Some(payload.stock.clone()), expected_placements: Some(payload.placements.clone()) })
 }

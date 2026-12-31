@@ -1,0 +1,38 @@
+{
+  "cases": [
+    {
+      "label": "mismatched gbXML close",
+      "xml": "<gbXML><Campus></gbXML>",
+      "encoding": "utf8",
+      "code": "energy.import.malformed-gbxml"
+    },
+    {
+      "label": "unclosed qualified gbXML root",
+      "xml": "<g:gbXML xmlns:g=\"http://www.gbxml.org/schema\"><g:Campus/>",
+      "encoding": "utf8",
+      "code": "energy.import.malformed-gbxml"
+    },
+    {
+      "label": "incomplete UTF-16 transport",
+      "xml": "<?xml version=\"1.0\" encoding=\"UTF-16\"?><gbXML/>",
+      "encoding": "utf16le-tail",
+      "code": "energy.import.malformed-gbxml"
+    },
+    {
+      "label": "foreign root with a nested lookalike",
+      "xml": "<project><gbXML/></project>",
+      "encoding": "utf8",
+      "code": "energy.import.not-gbxml"
+    }
+  ],
+  "labels": {
+    "energy.import.malformed-gbxml": {
+      "en": "The XML file could not be opened as an Energy model. Check the encoding and structure of the file.",
+      "de": "Die XML-Datei konnte nicht als Energiemodell geöffnet werden. Prüfen Sie die Kodierung und die Struktur der Datei."
+    },
+    "energy.import.not-gbxml": {
+      "en": "Nothing was imported: this XML file is not a gbXML building model.",
+      "de": "Nichts wurde importiert: Diese XML-Datei ist kein gbXML-Gebäudemodell."
+    }
+  }
+}

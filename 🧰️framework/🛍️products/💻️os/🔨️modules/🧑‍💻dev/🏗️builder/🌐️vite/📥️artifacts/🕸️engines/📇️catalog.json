@@ -75,7 +75,7 @@
       "wasmBaseName": "semio_session",
       "id": "spatial-session",
       "delivery": "published",
-      "variants": ["cad"]
+      "variants": ["cad", "shooting"]
     },
     {
       "sourceOwner": "✏️s/🔌️plugins/🔱️trinity/🗿️artifacts/🔌️jack/🔨️modules/🧠️lsp/📦️packages/🦀️rust",

@@ -42,12 +42,12 @@ for p,E in mine.items():
     back.append((p,target,now))
 first=lambda p:0 if re.search(r"🦑️repo/🔨️modules/|🔨️modules/🏃️process/",p) or re.search(r"(^|/)(Cargo\.toml|Cargo\.lock|package\.json|(📋️)?project\.json|[^/]*\.lock|tsconfig[^/]*\.json)$",p) else 1
 back.sort(key=lambda x:(first(x[0]),x[0]));print(time.strftime("%T"),O,"entries",sum(map(len,mine.values())),"paths",len(mine),"| to put back",len(back),"of them tools and manifests",sum(first(x[0])==0 for x in back),"|",dict(why))
-ready=[x for x in back if x[2]!=x[1]];print("   live has m08's text now and can be put back at once:",len(ready),"| not arrived on live yet, run again:",len(back)-len(ready))
-if listed:json.dump(listed,open(L+"m08-repair-look.json","w"),ensure_ascii=False)
+ready=[x for x in back if x[2]!=x[1]];print("   live has its text now and can be put back at once:",len(ready),"| not arrived on live yet, run again:",len(back)-len(ready))
+if listed:json.dump(listed,open(L+O[3:]+"-repair-look.json","w"),ensure_ascii=False)
 if "--write" in sys.argv:
     n=1
     for i in range(0,len(ready),2400):
-        while os.path.exists(f"{L}m08-repair-{n}-stage"):n+=1
-        D=f"{L}m08-repair-{n}-stage/";bases={}
+        while os.path.exists(f"{L}{O[3:]}-repair-{n}-stage"):n+=1
+        D=f"{L}{O[3:]}-repair-{n}-stage/";bases={}
         for p,t,now in ready[i:i+2400]:q=D+"tree/"+p;os.makedirs(os.path.dirname(q),exist_ok=True);shutil.copyfile(blob(t),q);bases[p]=now
-        json.dump({"version":1,"id":f"m08-repair-{n}","lane":"agent","title":"Live's texts back over the old ones g1-m08 sent","after":[],"bases":bases,"deletes":[]},open(D+"stage.json","w"),ensure_ascii=False,indent=1);print("   STAGE",f"m08-repair-{n}-stage",len(bases))
+        json.dump({"version":1,"id":f"{O[3:]}-repair-{n}","lane":"agent","title":"Live's texts back over the old ones "+O+" sent","after":[],"bases":bases,"deletes":[]},open(D+"stage.json","w"),ensure_ascii=False,indent=1);print("   STAGE",f"{O[3:]}-repair-{n}-stage",len(bases))

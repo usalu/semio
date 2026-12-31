@@ -1,0 +1,31 @@
+[package]
+workspace = "../../../.."
+name = "semio-s-artifact-nest-3d-scene"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+description = "Three-dimensional nesting scene projection"
+
+[package.metadata.semio]
+role = "library"
+
+[lints]
+workspace = true
+
+[lib]
+path = "🦀️.rs"
+
+[dependencies]
+semio-framework-artifact-reference = { workspace = true }
+semio-framework-pack-json = { workspace = true }
+semio-os-kernel = { workspace = true }
+semio-plugin = { workspace = true }
+semio-s-artifact-nest-3d-core = { workspace = true }
+semio-s-plugin-nest-spatial = { workspace = true }
+semio-ui-contract = { workspace = true }
+semio-ui-locale = { workspace = true }
+
+[dev-dependencies]
+semio-framework-value = { workspace = true }
+semio-plugin = { workspace = true, features = ["artifact-app-testing"] }
+serde_json = { workspace = true }

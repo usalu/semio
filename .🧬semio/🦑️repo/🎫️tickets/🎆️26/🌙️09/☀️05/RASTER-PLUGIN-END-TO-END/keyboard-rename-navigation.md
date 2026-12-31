@@ -1,0 +1,7 @@
+# Keyboard rename navigation
+
+The tree assigns its tab stop to the selected row when available. The rename gate previously searched only downward from that row, so an imported layer above it could not be reached. The tree implements Home as focus on its first visible row; the gate now presses Home before traversing downward. The gate retains real keyboard navigation, rename, cancellation, and history checks. Browser validation is delegated to the coordinator.
+
+The focused browser continuation confirmed Home reaches the row and F2 opens the field. Escape hides the field but focus does not return to the row. The tree has both a mutation-observer focus retention path and an animation-frame rename restoration path. Their interaction is a hypothesis, not a proven cause; the gate now logs active element and row markup when restoration times out.
+
+The c07 browser diagnostic showed Artifact closed (button `aria-pressed=false`), focus on that button, the row absent, and both layers intact; no browser fault was reported. The document Escape arbiter captures the key before the rename field. The rename field now registers an Escape keeper while mounted, scoped to its own target. A language-neutral fixture exercises pristine and edited cancellations with the actual React tree and the document arbiter: both failed before the fix and all 101 component cases passed afterward. The green result is bound to snapshot `28bc6c9eb5e4`; WindowChrome changed during the run. The c07 frontend needs rebuilding before the browser gate can validate the change.

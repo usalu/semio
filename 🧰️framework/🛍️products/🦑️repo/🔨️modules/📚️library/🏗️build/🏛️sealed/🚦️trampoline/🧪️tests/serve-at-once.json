@@ -1,0 +1,17 @@
+[
+ {"argv":["repo","service","host","start"],"current":false,"stage":false,"restarted":false,"newer":false},
+ {"argv":["repo","service","host","run"],"current":false,"stage":false,"restarted":false,"newer":false},
+ {"argv":["repo","cache","gc","--reclaim=1"],"current":false,"stage":false,"restarted":false,"newer":false},
+ {"argv":["repo","run","project:target"],"current":false,"stage":false,"restarted":false,"newer":false},
+ {"argv":["repo","--tool=semio","run","project:test"],"current":false,"stage":false,"restarted":false,"newer":false},
+ {"argv":["repo","--graph-policy","current","run","a:b"],"current":false,"stage":false,"restarted":false,"newer":false},
+ {"argv":["repo","capacity","run","--","python3","test","--graph-policy=fresh"],"current":false,"stage":false,"restarted":false,"newer":false},
+ {"argv":["repo","run","a:b","--graph-policy=fresh"],"current":false,"stage":false,"restarted":false,"newer":true},
+ {"argv":["repo","--graph-policy","fresh","run","a:b"],"current":false,"stage":false,"restarted":false,"newer":true},
+ {"argv":["repo","test","file","x.ts"],"current":false,"stage":false,"restarted":false,"newer":true},
+ {"argv":["repo","--language","de","test-file","x.ts"],"current":false,"stage":false,"restarted":false,"newer":true},
+ {"argv":["test-rust","crate"],"current":false,"stage":false,"restarted":false,"newer":true},
+ {"argv":["repo","run","repo:install"],"current":true,"stage":false,"restarted":false,"newer":true},
+ {"argv":["repo","run","a:b"],"current":false,"stage":true,"restarted":false,"newer":true},
+ {"argv":["repo","run","a:b"],"current":false,"stage":false,"restarted":true,"newer":true}
+]

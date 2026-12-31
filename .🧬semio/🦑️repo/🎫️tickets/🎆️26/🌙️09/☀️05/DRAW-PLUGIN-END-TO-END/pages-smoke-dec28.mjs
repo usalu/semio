@@ -1,4 +1,6 @@
+import { summarizeStartupResources } from "./draw-pages-startup-metrics-dec30.mjs";
 import { assertDrawKeyboardPlacement } from "./pages-draw-keyboard-placement-dec30.mjs";
+import { assertDrawWheelRoundtripV1 } from "./pages-draw-wheel-dec30.mjs";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { chromium, firefox, webkit } from "playwright";
@@ -59,6 +61,7 @@ const browser = await ({
 }));
 
 const page = await browser.newPage({ locale, viewport: { width: 1440, height: 900 } });
+await page.addInitScript(() => performance.setResourceTimingBufferSize(2048));
 page.setDefaultTimeout(12000);
 const failures = new Set();
 const failedRequests = new Set();
@@ -108,7 +111,12 @@ try {
     assert.equal(state.lang, locale);
     await page.locator('[data-surface-role="editor"] canvas').first().waitFor({ state: "visible", timeout: 30000 });
     await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
-    observations.push({ navigation, elapsedMs: Math.round(performance.now() - start), ...state });
+    const elapsedMs = Math.round(performance.now() - start);
+    const resources = await page.evaluate(() => performance.getEntriesByType("resource").map(
+      ({ name, transferSize, encodedBodySize, decodedBodySize }) => ({ name, transferSize, encodedBodySize, decodedBodySize }),
+    ));
+    const startup = summarizeStartupResources(resources, new URL(origin).origin);
+    observations.push({ navigation, elapsedMs, startup, ...state });
   }
 
   const release = directVite ? { version: null }
@@ -173,6 +181,12 @@ try {
   await surface.focus();
   await page.keyboard.press("ControlOrMeta+Shift+z");
   note("redo", await waitLayers(count => count === initialLayers + 1));
+  if (releasePin && !previewUpgradeBaseline && channel === "chromium") {
+    phase = "wheel-roundtrip";
+    const wheel = await assertDrawWheelRoundtripV1(page, surface.locator("canvas").first());
+    steps.push({ name: "wheel-roundtrip", ...wheel });
+    phase = "edit";
+  }
 
   const form = await openCommandForm(page, fixture.exportCommand);
   await form.arg("format").click();

@@ -145,6 +145,10 @@ if (import.meta.main) {
     } else await runBuildCliV1(WORKSPACE_ROOT, args);
   }
   else {
+    if (args[0] === "dev" && args[1] === "browser-site") {
+      const {rootDevBrowserModeV1} = await import("./🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🌱️birth/🌐️browser/🟦️.ts");
+      rootDevBrowserModeV1(args, process.env);
+    }
     if (args[0] === "dev" && args[1] === "playground" && process.env[SCRIPT_PROCESS_INVOCATION_ENV] === undefined) {
       const {admittedPreflightGateV1} = await import("./🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🚦️preflight/admission.ts");
       const stop = new AbortController();

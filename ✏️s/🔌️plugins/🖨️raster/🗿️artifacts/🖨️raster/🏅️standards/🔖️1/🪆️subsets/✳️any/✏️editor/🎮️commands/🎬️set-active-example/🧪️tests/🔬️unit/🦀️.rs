@@ -96,14 +96,35 @@ fn switch_compares_document_and_materialized_asset_identity() {
     }
 }
 
-/// ⚖️ LAW: the canonical empty example id `""` resolves to the empty raster document.
+/// ⚖️ The blank example matches Raster birth and replaces an edited document with a blank load.
 #[test]
-fn empty_id_resolves_to_the_empty_document() {
-    let document = example_document("").expect("the empty id resolves");
-    let empty = semio_s_artifact_raster_raster_model::io::text::snapshot::snapshot_wire_codec::empty_raster_document();
-    assert_eq!(document, empty);
-    dismantle(document);
-    dismantle(empty);
+fn empty_id_restores_the_blank_document() {
+    use semio_plugin::{ArtifactView, ConfigView, Effect, HistoryView};
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("blank.json")).unwrap();
+    let example_id = fixture["exampleId"].as_str().unwrap();
+    let current = example_document(semio_s_artifact_raster_raster_examples::art_raster_demo::ID).unwrap();
+    let blank = example_document(example_id).expect("the empty id resolves");
+    let birth = semio_s_artifact_raster_raster_model::io::text::snapshot::snapshot_wire_codec::empty_raster_snapshot();
+    let restored = handle(
+        &SetActiveExample { example_id: example_id.into() },
+        &ArtifactView::new(&current, &HistoryView::empty()),
+        &ConfigView { snapshot: &RasterConfig::default(), window: None },
+    )
+    .unwrap();
+    let [Effect::LoadDocument { pack, .. }] = restored.effects.as_slice() else {
+        panic!("one document load must replace the prior content");
+    };
+    let loaded = semio_s_artifact_raster_raster_model::io::binary::snapshot::decode(pack)
+        .expect("the blank replacement pack decodes");
+    assert_eq!(loaded.layers.len(), fixture["layers"].as_array().unwrap().len());
+    assert_eq!(loaded.assets.len() as u64, fixture["assets"].as_u64().unwrap());
+    assert_eq!(loaded.title.as_deref(), fixture["title"].as_str());
+    assert_eq!(loaded, blank);
+    assert_eq!(blank, birth);
+    dismantle(current);
+    dismantle(loaded);
+    dismantle(blank);
+    dismantle(birth);
 }
 
 #[test]

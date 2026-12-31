@@ -40,10 +40,53 @@ where
     Op: protocol::ColdMutation<RewritingSnapshot, ReferenceDiff = RewritingDiff> + From<CreateRuleNode> + From<crate::standards::v1::subsets::any::schema::mutations::delete_rule_node::DeleteRuleNode>,
 {
     fn diff(&self, base: &RewritingSnapshot) -> protocol::MutationOutcome<RewritingDiff> {
-        super::diff::diff(self, base)
+        diff::diff(self, base)
     }
     fn inverse(&self, base: &RewritingSnapshot) -> Result<Vec<Op>, semio_framework_value::ValueError> {
-        super::inverse::inverse(self, base)
+        inverse::inverse(self, base)
     }
 }
 //#endregion 🔖️Mutation
+
+
+pub mod diff {
+    //! 🔺️ Sparse diff of `create-rule-node`.
+    use crate::standards::v1::subsets::any::schema::diff::{RewritingDiff, RulePatch};
+    use crate::standards::v1::subsets::any::schema::snapshot::RewritingSnapshot;
+    use crate::standards::v1::subsets::any::schema::mutations::support;
+    use replication::MapDelta;
+
+    //#region 🔖️Diff
+    pub fn diff(payload: &super::CreateRuleNode, base: &RewritingSnapshot) -> protocol::MutationOutcome<RewritingDiff> {
+        let node = &payload.node;
+        if let Some(fault) = support::node_fault(node) {
+            return protocol::MutationOutcome::fatal("mutation.invariant", fault, [node.var.clone()]);
+        }
+        if base.rule.declares(&node.var) {
+            return protocol::MutationOutcome::error("mutation.duplicate-id", format!("The rule already declares the variable \"{}\".", node.var), [node.var.clone()]);
+        }
+        protocol::MutationOutcome::new(RewritingDiff { rule: Some(RulePatch { nodes: Some(MapDelta::set(node.var.clone(), node.clone())), ..Default::default() }), ..Default::default() })
+    }
+    //#endregion 🔖️Diff
+
+}
+
+
+pub mod inverse {
+    //! ↩️ Inverse of `create-rule-node`: concrete mutations built from the base, listed so that replay in reverse order restores it.
+    use crate::standards::v1::subsets::any::schema::mutations::delete_rule_node::delete_rule_node;
+    use crate::standards::v1::subsets::any::schema::snapshot::RewritingSnapshot;
+
+    //#region 🔖️Inverse
+    pub fn inverse<Op>(payload: &super::CreateRuleNode, base: &RewritingSnapshot) -> Result<Vec<Op>, semio_framework_value::ValueError>
+    where
+        Op: From<crate::standards::v1::subsets::any::schema::mutations::delete_rule_node::DeleteRuleNode>,
+    {
+        if protocol::DiffAlgebra::<RewritingSnapshot>::is_empty(super::diff::diff(payload, base).diff()) {
+            return Ok(Vec::new());
+        }
+        Ok(vec![delete_rule_node(payload.node.var.clone())])
+    }
+    //#endregion 🔖️Inverse
+
+}

@@ -1,4 +1,4 @@
-import type { InstancedMesh, Line, Mesh, Object3D, SkinnedMesh } from "three";
+import type { InstancedMesh, Line, Material, Mesh, Object3D, SkinnedMesh, Texture } from "three";
 
 /** 🔺️ Recognizes Three mesh objects using their class marker. */
 export function isIconMesh(object: Object3D): object is Mesh {
@@ -18,4 +18,25 @@ export function isIconInstancedMesh(object: Object3D): object is InstancedMesh {
 /** 🦴️ Recognizes a mesh whose vertices follow a skeleton. */
 export function isIconSkinnedMesh(object: Object3D): object is SkinnedMesh {
   return "isSkinnedMesh" in object && object.isSkinnedMesh === true;
+}
+
+/** 🔍️ Selects a single static mesh whose untextured material can be reapplied to a generated solid. */
+export function* analyticCutMesh(root: Object3D, frame: Object3D): Generator<void, { object: Mesh; material: Material } | undefined> {
+  const pending = [root];
+  let mesh: Mesh | undefined;
+  while (pending.length) {
+    yield;
+    const node = pending.pop()!;
+    if (!node.visible) continue;
+    for (const child of node.children) pending.push(child);
+    if (isIconLine(node) || isIconInstancedMesh(node) || isIconSkinnedMesh(node)) return;
+    if (!isIconMesh(node)) continue;
+    if (mesh || node.morphTargetInfluences?.length) return;
+    mesh = node;
+  }
+  if (!mesh || Array.isArray(mesh.material) || !mesh.material.visible || !mesh.matrixWorld.equals(frame.matrixWorld)) return;
+  const material = mesh.material;
+  if (Object.values(material).some(value => value && typeof value === "object" && (value as Texture).isTexture)
+    || material.vertexColors) return;
+  return { object: mesh, material };
 }

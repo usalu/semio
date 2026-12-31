@@ -1,5 +1,6 @@
 /** 📬️ Crosses one bounded original-media frame through the signed action mailbox. */
 import type { BrowserActorActionResultV1, SignedOriginalMediaInput, SignedOriginalMediaLoan } from "@semio-tech/framework/browser-bundle/action-handoff";
+import { OriginalMediaCompletionRefused } from "./original-media-sender.ts";
 import type { OriginalMediaExchange } from "./original-media-wire.ts";
 
 type Driver = Readonly<{
@@ -48,6 +49,7 @@ export function createSignedOriginalMediaExchange(issued: SignedOriginalMediaLoa
           if (cancel && receipt.result === "accepted") cancelled = true;
           if (driver.current() && await driver.publish(result) !== "applied" && !cancel) throw new Error("signed-original-media.application-ambiguous");
           if (receipt.result === "accepted" || cancel && receipt.result === "stale") return;
+          if (frame.kind === "complete" && receipt.phase === "complete" && receipt.result === "refused" && result.commit === null) throw new OriginalMediaCompletionRefused();
           if (receipt.result === "refused" || receipt.result === "stale") throw new Error("original-media." + receipt.result);
           await new Promise<void>(resolve => setTimeout(resolve, 0));
         }

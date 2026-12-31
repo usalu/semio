@@ -2,6 +2,7 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "title": "Physical source snapshot enumeration",
   "definitions": {
+    "ReplicaStagingName": {"type":"string","pattern":"^[.][^/]+[.]set-[0-9]{13}-[0-9]{6}-[a-z0-9][a-z0-9-]{0,39}$"},
     "Protocol": {"const":{"argument":"--inventory-source-snapshot-v2","environment":"SEMIO_TOOL_SOURCE_SNAPSHOT","ready":"source-snapshot-inventory-v3","deltaArgument":"--inventory-source-delta-v2","deltaReady":"source-snapshot-delta-v3","maximumRequestBytes":1048576,"maximumRecordBytes":262144,"maximumRows":2000000,"maximumStreamBytes":268435456,"maximumMilliseconds":120000,"maximumWorkers":4}},
     "Relative": {"type":"string","minLength":1,"maxLength":32767,"pattern":"^[^\\\\:\\u0000]+$"},
     "Paths": {"type":"array","maxItems":65536,"items":{"$ref":"#/definitions/Relative"}},

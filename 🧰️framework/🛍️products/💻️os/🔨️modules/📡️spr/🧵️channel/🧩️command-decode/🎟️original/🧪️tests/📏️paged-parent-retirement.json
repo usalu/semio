@@ -1,0 +1,13 @@
+{
+  "tag": 52,
+  "sequence": 1,
+  "parentLength": 1048577,
+  "parentLengthVarint": [
+    129,
+    128,
+    64
+  ],
+  "commandPageBytes": 4096,
+  "deniedRelease": 4095,
+  "admittedRelease": 4096
+}

@@ -1,0 +1,24 @@
+{
+  "cases": [
+    {
+      "type": "linked-part",
+      "id": "copy:p#0",
+      "granularity": "instance"
+    },
+    {
+      "type": "linked-target",
+      "id": "container:c",
+      "granularity": "container"
+    },
+    {
+      "type": "primitive-part",
+      "id": "copy:b#0",
+      "granularity": "instance"
+    },
+    {
+      "type": "primitive-target",
+      "id": "container:box",
+      "granularity": "container"
+    }
+  ]
+}

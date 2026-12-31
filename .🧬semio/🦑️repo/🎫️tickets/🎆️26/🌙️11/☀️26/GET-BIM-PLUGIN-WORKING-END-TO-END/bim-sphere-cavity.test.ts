@@ -1,0 +1,12 @@
+import {test,expect} from "bun:test";
+import * as THREE from "three";
+import {sphericalCavityCap} from "../../../../../../../🧰️framework/🔨️modules/🖱️ui/🎯️targets/⚛️react/🔌️host-ports/🖋️drawing/✂️section/🌐️sphere/cavities.ts";
+import {Slices} from "../../../../../../../🧰️framework/🔨️modules/🖱️ui/🎯️targets/⚛️react/🔌️host-ports/🖋️drawing/⏱️slices/🟦️.ts";
+const camera=new THREE.OrthographicCamera(-4,4,4,-4,0.1,100);camera.position.set(0,0,10);camera.lookAt(0,0,0);camera.updateMatrixWorld(true);camera.updateProjectionMatrix();
+const projection=camera.projectionMatrix.clone().multiply(camera.matrixWorldInverse);
+const view={section:{origin:[0,0,0],normal:[0,0,1]},model:{section:{frame:{origin:[0,0,0],normal:[0,0,1],u:[1,0,0],v:[0,1,0]},tolerance:1e-8}},width:800,height:800,slices:new Slices()} as any;
+const circle=(r:number)=>Array.from({length:64},(_,i)=>[r*Math.cos(i*Math.PI/32),r*Math.sin(i*Math.PI/32),0]);
+const cavity={shells:[{center:[0,0,0],radius:2},{center:[0,0,0],radius:1}],maxAngle:0.1} as const;
+const body=(loops:number[][][])=>({body:0,face:0,slot:0,material:0,loops,open:[],lines:[],triangles:[]}) as any;
+test("refines a closed spherical cavity and preserves its annular hole",async()=>{const result=await sphericalCavityCap(view,projection,body([circle(2),circle(1)]),cavity);expect(result).toBeDefined();expect(result!.loops).toHaveLength(2);let area=0;for(const [a,b,c] of result!.triangles)area+=Math.abs((b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]))/2;expect(area).toBeGreaterThan(3*Math.PI*0.98);expect(area).toBeLessThan(3*Math.PI*1.02);});
+test("refuses an uncorroborated or open shell",async()=>{expect(await sphericalCavityCap(view,projection,body([circle(2)]),cavity)).toBeUndefined();expect(await sphericalCavityCap(view,projection,{...body([circle(2),circle(1)]),open:[[[0,0,0],[1,0,0]]]},cavity)).toBeUndefined();});

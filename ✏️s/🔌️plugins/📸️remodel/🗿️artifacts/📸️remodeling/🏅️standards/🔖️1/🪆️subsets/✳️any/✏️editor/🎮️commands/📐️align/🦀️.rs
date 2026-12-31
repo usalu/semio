@@ -2,7 +2,7 @@
 //! handled here, one undoable edit each; the picking commands keep their state in the editor and are applied there.
 
 use semio_plugin::{ArtifactView, ConfigView, Emit, Fault, FaultCode, FaultOrigin, NoConfig, NoConfigMutation};
-use semio_s_artifact_remodel_remodeling_editor_kit::editor::remodeling::align_edits::{automatic_ground_placement, camera_centres, ground_points, proposed_region_box, region_from_world, sparse_points, typed_placement, typed_region};
+use semio_s_artifact_remodel_remodeling_editor_kit::editor::remodeling::align_edits::{automatic_ground_placement, camera_centres, ground_points, proposed_region_box, region_from_world, region_points, typed_placement, typed_region};
 use semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::{Placement, RegionBox, RemodelingSnapshot};
 use semio_s_artifact_remodel_remodeling_mut_params::standards::v1::subsets::any::schema::mutations::update_placement::update_placement;
 use semio_s_artifact_remodel_remodeling_mut_params::standards::v1::subsets::any::schema::mutations::update_region::update_region;
@@ -91,7 +91,7 @@ fn set_placement(payload: &set_placement::SetPlacement, scene: &RemodelingSnapsh
 }
 
 fn proposed(scene: &RemodelingSnapshot) -> Result<RegionBox, Fault> {
-    proposed_region_box(&scene.placement, &sparse_points(scene)).ok_or_else(|| refused("remodeling.align.no-cloud", "a region needs a sparse cloud; run a reconstruction first"))
+    proposed_region_box(&scene.placement, &region_points(scene)).ok_or_else(|| refused("remodeling.align.no-cloud", "a region needs a mesh or a sparse cloud; reconstruct or import a model first"))
 }
 
 fn propose_region(_: &propose_region::ProposeRegion, scene: &RemodelingSnapshot) -> Outcome {

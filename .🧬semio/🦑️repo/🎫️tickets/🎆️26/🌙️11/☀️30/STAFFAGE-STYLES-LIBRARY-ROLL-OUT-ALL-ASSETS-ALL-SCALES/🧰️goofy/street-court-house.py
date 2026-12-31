@@ -51,7 +51,7 @@ def build(scale):
         P("bridge-wall-east", "cantilever", "cream", "skin", (9.7, 14), (5.75, head), (-4.5, -4.05), along="x", ends=(0, 1), e=6)
         P("bridge-wall-west", "cantilever", "cream", "skin", (9.7, 14), (5.75, head), (4.05, 4.5), along="x", ends=(0, 1), e=6)
         P("loggia-floor", "cantilever", "cream", "skin", (11.75, 14), (5.75, 6.38), (-4.45, 4.45), along="x", ends=(0, 1), e=6)
-        P("loggia-head", "cantilever", "cream", "skin", (11.75, 14), (9.05, head), (-4.45, 4.45), along="x", ends=(0, 1), e=6)
+        P("loggia-head", "cantilever", "cream", "skin", (11.75, 14), (8.95, head), (-4.45, 4.45), along="x", ends=(0, 1), e=6)
     else:
         k.prism("nose", "cantilever", "cream", "skin", soft([(9.7, 5.75, head, -4.5, 4.5), (14, 5.75, head, -4.5, 4.5)], 0.4, start=False), e=11)
 
@@ -114,7 +114,7 @@ def build(scale):
     # loggia over the street: four panes, a glass plate, one chair
     if toy:
         for j, z in enumerate((-4.05, -2.02, 0.0, 2.02)):
-            P("loggia-glass-%d" % j, "cantilever", "sky", "glass", (11.8, 12.02), (6.38, 9.05), (z, z + 2.03), along="x", role="glazing")
+            P("loggia-glass-%d" % j, "cantilever", "sky", "glass", (11.8, 12.02), (6.38, 8.95), (z, z + 2.03), along="x", role="glazing")
         P("loggia-railing", "cantilever", "sky", "rail-glass", (13.68, 13.88), (6.38, 7.45), (-4.03, 4.03), along="x", e=8, role="glazing")
     else:
         for j, (z0, z1) in enumerate(((-3.9, 0.02), (-0.02, 3.9))):

@@ -1,0 +1,3 @@
+# Export accessibility follow-up
+
+No new concrete export accessibility defect was established in this pass. Draw’s export action is a tree row (`✏️editor/📌️panels/🔍️properties/📤️export/🦀️.rs:19–25`); the shared tree keyboard handler dispatches its activation for keyboard click intent (`🧰️framework/🔨️modules/🖱️ui/🧱️elements/🌳️Tree/⌨️roving/🟦️.ts:120–125`). The active single-line interpreter input includes Enter and Escape handling (`🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/✍️input-views/🟦️.tsx:377–400`). A potential controlled-input issue in the older declarative renderer was not reported as a Draw defect because a production caller was not established. No browser test was run.

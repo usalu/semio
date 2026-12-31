@@ -1,1 +1,35 @@
-{"rules":{"clearance":1.0,"objective":"MaximiseValue","minSupportRatio":0.8,"gravity":false,"lifoUnload":false,"noInterlocking":true,"cavityNesting":false,"seed":8},"parts":{"removed":[],"inserted":[],"moved":[],"modified":[]},"containers":{"removed":[],"inserted":[],"moved":[],"modified":[]},"placements":{"removed":[],"inserted":[],"moved":[],"modified":[]}}
+{
+  "rules": {
+    "edits": [
+      {
+        "kind": "seed",
+        "expected": 7,
+        "replacement": 8
+      }
+    ]
+  },
+  "parts": {
+    "removed": [],
+    "inserted": [],
+    "moved": [],
+    "modified": []
+  },
+  "containers": {
+    "removed": [],
+    "inserted": [],
+    "moved": [],
+    "modified": []
+  },
+  "placements": {
+    "removed": [],
+    "inserted": [],
+    "moved": [],
+    "modified": []
+  },
+  "waitingReservations": {
+    "removed": [],
+    "inserted": [],
+    "moved": [],
+    "modified": []
+  }
+}

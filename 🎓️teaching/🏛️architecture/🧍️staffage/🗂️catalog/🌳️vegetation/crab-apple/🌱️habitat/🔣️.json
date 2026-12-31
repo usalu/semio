@@ -1,0 +1,687 @@
+{
+  "$schema": "../../../../🧬️schema/🌱️habitat/🔣️.json",
+  "version": "semio.staffage-habitat/v1",
+  "habitat": {
+    "asset": "crab-apple",
+    "species": "Malus sylvestris (L.) Mill.",
+    "family": "Rosaceae",
+    "habit": "deciduous",
+    "origin": {
+      "en": "Native wild apple of Europe, scattered in woodland edges, hedgerows and floodplain forests from Britain to the Urals foreland.",
+      "de": "Heimischer Wildapfel Europas, zerstreut an Waldrändern, in Hecken und Auwäldern von Großbritannien bis ins Vorland des Urals."
+    },
+    "climate": {
+      "hardinessC": -34.4,
+      "chillDays": 60,
+      "coldestMonthC": 14,
+      "warmthK": 1000,
+      "warmestMonthC": [
+        13,
+        24.5
+      ],
+      "precipitationMm": [
+        500,
+        1800
+      ],
+      "limitC": -2
+    },
+    "site": {
+      "light": "sun-to-half-shade",
+      "moisture": "fresh",
+      "soil": {
+        "en": "Fresh, nutrient-rich, often calcareous loam",
+        "de": "Frischer, nährstoffreicher, oft kalkhaltiger Lehm"
+      },
+      "ph": [
+        5.5,
+        8.0
+      ],
+      "elevationM": [
+        0,
+        1400
+      ],
+      "spacingM": 8,
+      "notes": {
+        "en": "Light-demanding and weak in competition: forest margins, hedges, pastures.",
+        "de": "Lichtbedürftig und konkurrenzschwach: Waldränder, Hecken, Weiden."
+      }
+    },
+    "regions": [
+      {
+        "id": "europe-native",
+        "title": {
+          "en": "European native range",
+          "de": "Europäisches Verbreitungsgebiet"
+        },
+        "kind": "native",
+        "ring": [
+          [
+            -9,
+            39
+          ],
+          [
+            -9,
+            43
+          ],
+          [
+            -2,
+            44
+          ],
+          [
+            -5,
+            48
+          ],
+          [
+            1,
+            50
+          ],
+          [
+            -5,
+            50
+          ],
+          [
+            -10,
+            52
+          ],
+          [
+            -10,
+            55
+          ],
+          [
+            -6,
+            58
+          ],
+          [
+            -2,
+            57
+          ],
+          [
+            1,
+            52
+          ],
+          [
+            4,
+            52
+          ],
+          [
+            8,
+            54
+          ],
+          [
+            8,
+            57
+          ],
+          [
+            5,
+            59
+          ],
+          [
+            5,
+            62
+          ],
+          [
+            11,
+            63
+          ],
+          [
+            18,
+            62
+          ],
+          [
+            24,
+            61
+          ],
+          [
+            30,
+            60
+          ],
+          [
+            40,
+            58
+          ],
+          [
+            50,
+            56
+          ],
+          [
+            52,
+            53
+          ],
+          [
+            44,
+            50
+          ],
+          [
+            38,
+            47
+          ],
+          [
+            30,
+            46
+          ],
+          [
+            28,
+            43
+          ],
+          [
+            29,
+            41
+          ],
+          [
+            23,
+            40
+          ],
+          [
+            23,
+            37
+          ],
+          [
+            21,
+            38
+          ],
+          [
+            16,
+            43
+          ],
+          [
+            18,
+            40
+          ],
+          [
+            16,
+            38
+          ],
+          [
+            10,
+            44
+          ],
+          [
+            3,
+            43
+          ],
+          [
+            0,
+            39
+          ],
+          [
+            -2,
+            37
+          ],
+          [
+            -6,
+            37
+          ]
+        ]
+      },
+      {
+        "id": "anatolia-caucasus",
+        "title": {
+          "en": "Anatolia and South Caucasus",
+          "de": "Anatolien und Südkaukasus"
+        },
+        "kind": "native",
+        "ring": [
+          [
+            26.5,
+            39
+          ],
+          [
+            28,
+            37.5
+          ],
+          [
+            31,
+            37
+          ],
+          [
+            34,
+            37
+          ],
+          [
+            37,
+            38
+          ],
+          [
+            40,
+            38.5
+          ],
+          [
+            44,
+            39
+          ],
+          [
+            48,
+            39
+          ],
+          [
+            49,
+            41
+          ],
+          [
+            46,
+            42.5
+          ],
+          [
+            42,
+            43
+          ],
+          [
+            40,
+            42
+          ],
+          [
+            37,
+            41.2
+          ],
+          [
+            33,
+            42
+          ],
+          [
+            30,
+            41.2
+          ],
+          [
+            27,
+            40.5
+          ]
+        ]
+      },
+      {
+        "id": "east-north-america-cultivated",
+        "title": {
+          "en": "Eastern North America",
+          "de": "Östliches Nordamerika"
+        },
+        "kind": "cultivated",
+        "ring": [
+          [
+            -97,
+            33
+          ],
+          [
+            -84,
+            31
+          ],
+          [
+            -77,
+            34
+          ],
+          [
+            -70,
+            42
+          ],
+          [
+            -60,
+            46
+          ],
+          [
+            -67,
+            49
+          ],
+          [
+            -80,
+            46
+          ],
+          [
+            -90,
+            48
+          ],
+          [
+            -97,
+            49
+          ]
+        ]
+      },
+      {
+        "id": "new-zealand-cultivated",
+        "title": {
+          "en": "New Zealand",
+          "de": "Neuseeland"
+        },
+        "kind": "cultivated",
+        "ring": [
+          [
+            166,
+            -46
+          ],
+          [
+            171,
+            -44
+          ],
+          [
+            173,
+            -40
+          ],
+          [
+            173,
+            -35
+          ],
+          [
+            178,
+            -38
+          ],
+          [
+            175,
+            -42
+          ],
+          [
+            171,
+            -46
+          ],
+          [
+            168,
+            -47
+          ]
+        ]
+      }
+    ],
+    "indoor": false,
+    "planting": [
+      {
+        "id": "bare-root",
+        "title": {
+          "en": "Bare-root",
+          "de": "Wurzelnackt"
+        },
+        "meanC": [
+          1,
+          12
+        ],
+        "depthM": 0.35,
+        "stages": [
+          "leaf-fall",
+          "dormant"
+        ]
+      },
+      {
+        "id": "root-ball",
+        "title": {
+          "en": "Root ball",
+          "de": "Mit Wurzelballen"
+        },
+        "meanC": [
+          2,
+          15
+        ],
+        "depthM": 0.45,
+        "stages": [
+          "leaf-fall",
+          "dormant"
+        ]
+      },
+      {
+        "id": "container",
+        "title": {
+          "en": "Container",
+          "de": "Containerware"
+        },
+        "meanC": [
+          5,
+          22
+        ],
+        "depthM": 0.4
+      }
+    ],
+    "calendar": [
+      {
+        "id": "dormant",
+        "title": {
+          "en": "Dormant",
+          "de": "Winterruhe"
+        },
+        "description": {
+          "en": "Bare, dense, twisted crown with thorny spur shoots, small reddish-brown buds and grey-brown bark flaking in plates.",
+          "de": "Kahle, dichte, gedrehte Krone mit dornigen Kurztrieben, kleinen rotbraunen Knospen und graubrauner, in Platten abblätternder Rinde."
+        },
+        "all": [
+          {
+            "kind": "after",
+            "since": "leaf-fall",
+            "days": 20
+          }
+        ]
+      },
+      {
+        "id": "bud-burst",
+        "title": {
+          "en": "Bud burst",
+          "de": "Austrieb"
+        },
+        "description": {
+          "en": "Small rosettes of bright green folded leaves 1 to 2 cm long with pink flower buds on the spurs.",
+          "de": "Kleine Rosetten hellgrüner gefalteter Blätter von 1 bis 2 cm mit rosa Blütenknospen an den Kurztrieben."
+        },
+        "all": [
+          {
+            "kind": "chill",
+            "since": "dormant",
+            "days": 60
+          },
+          {
+            "kind": "warmth",
+            "since": "dormant",
+            "baseC": 5,
+            "sumK": 80
+          }
+        ],
+        "latest": [
+          {
+            "kind": "warmth",
+            "since": "dormant",
+            "baseC": 5,
+            "sumK": 420
+          }
+        ]
+      },
+      {
+        "id": "flowering",
+        "title": {
+          "en": "Blossom",
+          "de": "Blüte"
+        },
+        "description": {
+          "en": "Clusters of five-petalled flowers 3 to 4 cm across, pink in bud and white with a pink flush when open, cover the crown among young leaves 3 cm long.",
+          "de": "Büschel fünfzähliger Blüten von 3 bis 4 cm, als Knospe rosa, offen weiß mit rosa Hauch, bedecken die Krone zwischen 3 cm langen jungen Blättern."
+        },
+        "all": [
+          {
+            "kind": "warmth",
+            "since": "bud-burst",
+            "baseC": 5,
+            "sumK": 170
+          }
+        ],
+        "latest": [
+          {
+            "kind": "day-length",
+            "when": "below",
+            "hours": 13.5
+          },
+          {
+            "kind": "after",
+            "since": "bud-burst",
+            "days": 75
+          }
+        ]
+      },
+      {
+        "id": "fruit-green",
+        "title": {
+          "en": "Full leaf, green fruit",
+          "de": "Volles Laub, grüne Früchte"
+        },
+        "description": {
+          "en": "Dense crown of broad oval leaves 4 to 7 cm long, glossy mid to dark green, with hard green crab apples of 1 to 2.5 cm on long stalks.",
+          "de": "Dichte Krone aus breit ovalen Blättern von 4 bis 7 cm, glänzend mittel- bis dunkelgrün, mit harten grünen Holzäpfeln von 1 bis 2,5 cm an langen Stielen."
+        },
+        "all": [
+          {
+            "kind": "after",
+            "since": "flowering",
+            "days": 16
+          }
+        ]
+      },
+      {
+        "id": "fruit-ripe",
+        "title": {
+          "en": "Ripe fruit",
+          "de": "Reife Früchte"
+        },
+        "description": {
+          "en": "The crown is hung with round yellow-green crab apples of 3 cm, a few flushed red; leaves still green, windfalls under the tree.",
+          "de": "Die Krone hängt voll runder gelbgrüner Holzäpfel von 3 cm, einige rot überlaufen; das Laub noch grün, Fallobst unter dem Baum."
+        },
+        "all": [
+          {
+            "kind": "warmth",
+            "since": "fruit-green",
+            "baseC": 5,
+            "sumK": 1540
+          }
+        ],
+        "latest": [
+          {
+            "kind": "day-length",
+            "when": "below",
+            "hours": 11.8
+          },
+          {
+            "kind": "after",
+            "since": "fruit-green",
+            "days": 60
+          }
+        ]
+      },
+      {
+        "id": "autumn-colour",
+        "title": {
+          "en": "Autumn colour",
+          "de": "Herbstfärbung"
+        },
+        "description": {
+          "en": "Leaves turn pale yellow with some brown, the yellow fruits stand out and many lie on the ground.",
+          "de": "Das Laub wird blassgelb mit etwas Braun, die gelben Früchte treten hervor, viele liegen am Boden."
+        },
+        "all": [
+          {
+            "kind": "day-length",
+            "when": "below",
+            "hours": 11.8
+          },
+          {
+            "kind": "cold",
+            "since": "fruit-ripe",
+            "baseC": 15,
+            "sumK": 20
+          }
+        ],
+        "latest": [
+          {
+            "kind": "day-length",
+            "when": "below",
+            "hours": 10.6
+          },
+          {
+            "kind": "after",
+            "since": "fruit-ripe",
+            "days": 60
+          }
+        ]
+      },
+      {
+        "id": "leaf-fall",
+        "title": {
+          "en": "Leaf fall",
+          "de": "Laubfall"
+        },
+        "description": {
+          "en": "Half to nearly all leaves are gone; the rest hang dull yellow-brown and drop, the litter lies under the crown, fruit spurs, buds and a few forgotten fruits show on the bare limbs.",
+          "de": "Die Hälfte bis fast alle Blätter sind abgefallen; der Rest hängt stumpf gelbbraun und fällt, das Laub liegt unter der Krone, an den kahlen Ästen sieht man Fruchtspieße, Knospen und einzelne vergessene Früchte."
+        },
+        "all": [
+          {
+            "kind": "after",
+            "since": "autumn-colour",
+            "days": 18
+          }
+        ]
+      }
+    ],
+    "authored": "fruit-ripe",
+    "steady": "fruit-green",
+    "references": [
+      {
+        "id": "wikipedia-malus-sylvestris",
+        "citation": "Wikipedia (en): Malus sylvestris.",
+        "url": "https://en.wikipedia.org/wiki/Malus_sylvestris"
+      },
+      {
+        "id": "ncsu-malus-sylvestris",
+        "citation": "North Carolina State University Extension, Plant Toolbox: Malus sylvestris. Hardiness: USDA zones 4a to 8b (Trees and Shrubs Online gives 5 to 7; the lower limit is used). Season only (autumn): the window is the whole autumn.",
+        "url": "https://plants.ces.ncsu.edu/plants/malus-sylvestris/"
+      },
+      {
+        "id": "tso-crab",
+        "citation": "Trees and Shrubs Online, Malus sylvestris",
+        "url": "http://www.treesandshrubsonline.org/articles/malus/malus-sylvestris/"
+      },
+      {
+        "id": "wiki-crab",
+        "citation": "Wikipedia, Malus sylvestris",
+        "url": "https://en.wikipedia.org/wiki/Malus_sylvestris"
+      }
+    ],
+    "observations": [
+      {
+        "station": "frankfurt-am-main",
+        "stage": "flowering",
+        "from": 121,
+        "to": 181,
+        "reference": "wikipedia-malus-sylvestris"
+      },
+      {
+        "station": "berlin",
+        "stage": "flowering",
+        "from": 121,
+        "to": 181,
+        "reference": "wikipedia-malus-sylvestris"
+      },
+      {
+        "station": "stockholm",
+        "stage": "flowering",
+        "from": 121,
+        "to": 181,
+        "reference": "wikipedia-malus-sylvestris"
+      },
+      {
+        "station": "frankfurt-am-main",
+        "stage": "fruit-ripe",
+        "from": 244,
+        "to": 334,
+        "reference": "ncsu-malus-sylvestris"
+      }
+    ],
+    "source": "literature",
+    "estimates": [
+      "climate.chillDays",
+      "climate.warmthK",
+      "climate.warmestMonthC",
+      "climate.precipitationMm",
+      "climate.limitC",
+      "site.light",
+      "site.moisture",
+      "site.soil",
+      "site.ph",
+      "site.elevationM",
+      "site.spacingM",
+      "site.notes",
+      "regions.east-north-america-cultivated",
+      "regions.new-zealand-cultivated",
+      "planting",
+      "calendar",
+      "climate.coldestMonthC"
+    ]
+  }
+}

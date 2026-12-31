@@ -1,0 +1,9 @@
+/** 🧮 Test exact decimal custody at the edition response boundary. */
+import {expect,test} from "bun:test";
+import {readFileSync} from "node:fs";
+import {resolve} from "node:path";
+import {materialCaptureEdition} from "./ifc4-material-capture-ui.ts";
+const file=resolve("✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧪️prototype/edition.ts"),ordinary=readFileSync(file,"utf8"),source=process.env.IFC4_MATERIAL_CAPTURE_OVERLAY==="1"?materialCaptureEdition(ordinary):ordinary,a=source.indexOf("export type EditionLayerUsage"),b=source.indexOf("function validLayer2",a),c=source.indexOf("type EditionLayerSet",b),d=source.indexOf("export type EditionPreview",c);if([a,b,c,d].some(x=>x<0))throw Error("material validation extraction");const js=new Bun.Transpiler({loader:"ts"}).transformSync(source.slice(a,b)+source.slice(c,d)),{validLayerUsage,validTypeLayerSet}=new Function(js+"\nreturn {validLayerUsage,validTypeLayerSet};")();
+test("worker material numeric payload keeps exact decimal domain and precision",()=>{
+ for(const [text,precision,accepted] of [["-0.","source",true],["1.E-400","source",true],["-1.E-400","source",false],["0.0125000000000000001","source",true],["0",undefined,true],["0.0125",undefined,true],["1e+21",undefined,true],["-0",undefined,false],["-1e-400",undefined,false],["1e-400",undefined,false],["0","binary64",true],["-0","binary64",false],["1e-400","binary64",false],["0.0125","binary64",true],["1.E-400","binary64",false]] as const){const layers=[{id:38n,material:8n,name:"Plasterboard",thickness:text,precision}],set={id:40n,unit:"m",layers},usage={id:100n,set:40n,direction:"AXIS3",sense:"NEGATIVE",offset:"-1.E-400",offsetPrecision:"source",unit:"m",layers};expect(validTypeLayerSet(set),text).toBe(accepted);expect(validLayerUsage(usage,100n),text).toBe(accepted)}
+});

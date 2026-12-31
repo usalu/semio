@@ -1,0 +1,38 @@
+[
+  {
+    "label": "manifest at the file limit",
+    "file": "release.json",
+    "size": 4096,
+    "oversized": true
+  },
+  {
+    "label": "entry at the file limit",
+    "file": "index.html",
+    "size": 4096,
+    "oversized": true
+  },
+  {
+    "label": "fallback over the file limit",
+    "file": "404.html",
+    "size": 4097,
+    "oversized": true
+  },
+  {
+    "label": "worker at the file limit",
+    "file": "storage-worker.js",
+    "size": 4096,
+    "oversized": true
+  },
+  {
+    "label": "module over the file limit",
+    "file": "extra.mjs",
+    "size": 4097,
+    "oversized": true
+  },
+  {
+    "label": "foreign module under the file limit",
+    "file": "extra.mjs",
+    "size": 4095,
+    "oversized": false
+  }
+]

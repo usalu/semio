@@ -1,0 +1,18 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Ingress retirement witness vector",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "key", "cursor", "observedKey", "observedCursor", "empty", "matches", "closed", "failed"],
+  "properties": {
+    "id": { "type": "string", "minLength": 1 },
+    "key": { "type": "integer", "minimum": 0 },
+    "cursor": { "type": "integer", "minimum": 0 },
+    "observedKey": { "type": "integer", "minimum": 0 },
+    "observedCursor": { "type": "integer", "minimum": 0 },
+    "empty": { "type": "boolean" },
+    "matches": { "type": "boolean" },
+    "closed": { "type": "boolean" },
+    "failed": { "type": "boolean" }
+  }
+}

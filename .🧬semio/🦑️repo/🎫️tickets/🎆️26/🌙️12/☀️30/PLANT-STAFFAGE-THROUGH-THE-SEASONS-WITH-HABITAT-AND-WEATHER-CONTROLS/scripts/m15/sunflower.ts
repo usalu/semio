@@ -9,7 +9,10 @@ import type { VolumeSolid } from "../../../../../../../../../🎓️teaching/�
 import type { Season } from "../../../../../../../../../🎓️teaching/🏛️architecture/🧍️staffage/🧬️schema/🍂️season/🟦️.ts";
 import { add, census, cross, look, mul, part, rad, readPlant, dot, rnd, SCALES, stage, sub, sway, tint, turn, unit, world, UP, DOWN, writeSeason, GOLDEN, type Scale, type Vec } from "../kit/🟦️.ts";
 import { heightOf, split } from "../f10/lib.ts";
+import { meshes } from "../r8/asset.ts";
+import { ribbed, turned as wavy, type Mesh } from "../r8/leaf.ts";
 import { arc, blade, egg, join, onAxis, shellOf, solid, tube, type Shell } from "./lib.ts";
+import { keepSwatches } from "../r8/asset.ts";
 
 const plant = readPlant("sunflower", { wood: ["sunflower-stem"], foliage: ["sunflower-leaf"] });
 const PLANTS = [1, 2, 3] as const;
@@ -258,13 +261,75 @@ function limp(s: Scale, gone: number): VolumeSolid[] {
 /** ❄️ A snow blanket that follows the hill down to the ground, about 3 cm deep. */
 const blanket = (s: Scale): VolumeSolid[] => [solid(plant, "root-plate", "snow-hill", tube([[0, -0.004, 0], [0, 0.03, 0], [0, 0.07, 0], [0, 0.1, 0], [0, 0.114, 0], [0, 0.118, 0]], [0.37, 0.358, 0.325, 0.265, 0.14, 0.03], s === 50 ? 24 : 14), { material: "season-snow", tone: 0.96 })];
 
+/** 🧩️ A mesh as one solid of an organ that grows, falls and scales together. */
+const piece = (id: string, bone: string, material: string, tone: number, organ: string, mesh: Mesh): VolumeSolid => ({ ...meshes(plant, { material, tone, prefix: id }, [{ bone, mesh }])[0], id, tags: [`organ-${organ}`] }) as VolumeSolid;
+const asMesh = (shell: Shell): Mesh => ({ points: shell.v, faces: shell.t }) as unknown as Mesh;
+const yawOf = (d: Vec): number => (Math.atan2(d[2], d[0]) * 180) / Math.PI;
+
+/** 🌱️ The seedlings of 1:50 and 1:100, leaf by leaf: a stout pale hypocotyl, two thick oval cotyledons spread level, and above them crossed pairs of pointed heart-shaped leaves in two halves about their midrib, the youngest still folded upright. */
+function seedlings(s: 50 | 100): VolumeSolid[] {
+  const wide = s === 100 ? 1.25 : 1;
+  return per((n) => {
+    const [o, bone, high] = [stand(n), `stem-${n}a`, [1, 0.82, 0.92][n - 1]!];
+    const lean: Vec = unit(add(UP, [0.1 * sway(`sprout/${n}/x`), 0, 0.1 * sway(`sprout/${n}/z`)]));
+    const at = (h: number): Vec => add(o, mul(lean, h * high));
+    const yaw = [20, -35, 8][n - 1]!;
+    const organ = `seedling-${n}`;
+    const stem = piece(`seedling-${n}-stem`, bone, "sunflower-sprout", 0.7, organ, asMesh(tube([at(-0.006), at(0.09), at(0.2), at(0.27)], [0.0085 * wide, 0.0078 * wide, 0.006 * wide, 0.005 * wide], 8)));
+    const seedLeaves = [0, 180].map((side, k) => { const d: Vec = [Math.cos(rad(yaw + side)), 0.22, Math.sin(rad(yaw + side))]; const spine = arc(at(0.092), unit(d), DOWN, 0.075 * wide, 0.35, 6); return piece(`seedling-${n}-seedleaf-${k + 1}`, bone, "sunflower-seedleaf", 0.55, organ, asMesh(blade(spine, [0.008, 0.017, 0.022, 0.023, 0.021, 0.015, 0.005].map((w) => w * wide), unit(add(UP, mul(cross(unit(d), UP), 0.75))), 0.009 * wide))); });
+    const pairs = [[0.17, 92, 0.12, 26, 62], [0.225, 6, 0.1, 44, 50], ...(n === 2 ? [] : [[0.265, 96, 0.062, 72, 20]])] as const;
+    const leaves = pairs.flatMap(([h, turnBy, long, lift, bend], j) => [0, 180].flatMap((side, k) => {
+      const { strips } = ribbed(at(h), { turnDeg: yaw + turnBy + side + 12 * sway(`sprout/${n}/${j}/${k}`), stalkM: 0.012, riseDeg: lift, lengthM: long * wide * (k === 0 ? 1 : 0.9), liftDeg: lift, arcDeg: bend, cupDeg: 24, broad: 0.82, edges: [-1, 0, 1] }, 0.008 * wide);
+      return strips.map((mesh, half) => piece(`seedling-${n}-leaf-${j + 1}${"ab"[k]}${half + 1}`, bone, half === 0 ? "sunflower-young" : "sunflower-young-lit", half === 0 ? 0.55 : 0.7, organ, mesh));
+    }));
+    return [stem, ...seedLeaves, ...leaves];
+  }).flat();
+}
+
+/** ✂️ The stubs of 1:50 and 1:100: hollow-looking stems cut on the slant so that the pale pith shows, thicker at the root collar, with the scars of the fallen leaves as knobs. */
+function stubs(s: 50 | 100): VolumeSolid[] {
+  const r = s === 50 ? 0.019 : 0.024;
+  return per((n) => {
+    const [o, bone, high] = [stand(n), `stem-${n}a`, [0.24, 0.15, 0.2][n - 1]!];
+    const lean = unit(add(UP, [0.14 * sway(`stump/${n}/x`), 0, 0.14 * sway(`stump/${n}/z`)]));
+    const at = (h: number): Vec => add(o, mul(lean, h));
+    const organ = `stub-${n}`;
+    const slant = unit(add(lean, [n === 2 ? 0.5 : -0.45, 0, -0.75]));
+    const trunk = [piece(`stub-${n}-stem`, bone, "sunflower-stub", 0.45, organ, wavy(at(-0.006), lean, high * 0.42, r * 2, 6, [[0, 0.78, 0.66, 0], [0.2, 0.58, 0.52, 0], [1, 0.5, 0.45, 0]])), piece(`stub-${n}-top`, bone, "sunflower-stub", 0.45, organ, wavy(at(high * 0.38), lean, high * 0.62, r * 2, 6, [[0, 0.5, 0.45, 0], [1, 0.47, 0.43, 0]]))];
+    const pith = piece(`stub-${n}-pith`, bone, "sunflower-pith", 0.85, organ, asMesh(egg(at(high * 0.995), unit(cross(slant, [0, 0, 1])), slant, [r * 1.02, r * 0.32, r * 0.92], 10, 5)));
+    const scars = [0.3, 0.55, 0.78].map((t, k) => { const out = around(n, k * GOLDEN + n); return piece(`stub-${n}-scar-${k + 1}`, bone, "sunflower-stub", 0.35, organ, asMesh(egg(add(at(high * t), mul(out, r * 0.86)), out, UP, [r * 0.5, r * 0.36, r * 0.5], 8, 4))); });
+    return [...trunk, pith, ...scars];
+  }).flat();
+}
+
+/** 🍂️ What the harvest left on the hill at 1:50 and 1:100: a dry seed head lying on the soil, its dark face up and a crown of dry bracts about it, and shrivelled heart-shaped leaves arched over the soil. */
+function harvest(s: 50 | 100): VolumeSolid[] {
+  const wide = s === 100 ? 1.15 : 1;
+  const [x, z] = [-0.05, -0.15];
+  const face = unit([0.22, 0.88, -0.42]);
+  const R = 0.068 * wide;
+  const middle: Vec = [x, groundAt(x, z) + 0.052 * wide, z];
+  const side = unit(cross(face, UP));
+  const bracts = Array.from({ length: 14 }, (_, k): VolumeSolid => { const out = turn(side, face, (k * 2 * Math.PI) / 14 + 0.15 * sway(`dryhead/${k}`)); return piece(`dryhead-bract-${k + 1}`, "root-plate", "sunflower-bract-dry", 0.4, "dryhead", asMesh(blade(arc(add(middle, mul(out, R * 0.86)), unit(add(out, mul(face, 0.1))), mul(face, -1), 0.042 * wide * (0.8 + 0.4 * rnd(`dryhead/${k}/l`)), 0.5, 3), [0.017, 0.015, 0.009, 0.0015].map((w) => w * wide), face, 0.008 * wide))); });
+  const head = [
+    piece("dryhead-back", "root-plate", "sunflower-back-ripe", 0.45, "dryhead", wavy(add(middle, mul(face, -0.045)), face, 0.06, R * 2, 8, [[0, 0.16, 0.15, 0], [0.45, 0.42, 0.4, 0], [0.85, 0.53, 0.51, 0], [1, 0.5, 0.48, 0]])),
+    piece("dryhead-face", "root-plate", "sunflower-disc-ripe", 0.2, "dryhead", asMesh(egg(add(middle, mul(face, 0.014)), face, side, [0.018, R * 0.92, R * 0.92], 14, 5))),
+    piece("dryhead-eye", "root-plate", "sunflower-disc-seed", 0.5, "dryhead", asMesh(egg(add(middle, mul(face, 0.026)), face, side, [0.011, R * 0.45, R * 0.45], 12, 5))),
+  ];
+  const leaves = ([[-0.19, -0.13, 200, 0.17], [-0.06, 0.15, 120, 0.15], [0.21, 0.08, 20, 0.16], [-0.13, 0.05, 250, 0.13]] as const).flatMap(([a, b, turnDeg, long], i) => {
+    const foot: Vec = [a, groundAt(a, b) + 0.004, b];
+    return ribbed(foot, { turnDeg, stalkM: 0.02, riseDeg: 20, lengthM: long * wide, liftDeg: 40, arcDeg: 92, cupDeg: -26, broad: 0.72, skew: 0.14 * sway(`dryleaf/${i}`), edges: [-1, 0, 1] }, 0.008 * wide).strips.map((mesh, half) => piece(`dryleaf-${i + 1}-${half + 1}`, "root-plate", half === 0 ? "sunflower-litter" : "sunflower-litter-shade", half === 0 ? 0.6 : 0.45, `dryleaf-${i + 1}`, mesh));
+  });
+  return [...head, ...bracts, ...leaves];
+}
+
 const whole = (id: string, make: (n: number, s: Scale) => Shell, dress: { material: string; tone: number }, s: Scale): VolumeSolid[] => per((n) => solid(plant, `stem-${n}a`, `${id}-${n}`, make(n, s), dress));
 const scales = (make: (s: Scale) => VolumeSolid[]) => Object.fromEntries(SCALES.map((s) => [s, make(s)])) as Record<Scale, VolumeSolid[]>;
 
 const parts = [
-  part("stubs", { en: "Cut stem stubs", de: "Stängelstümpfe" }, "base", 0.3, scales((s) => whole("stub", stub, { material: "sunflower-stub", tone: 0.5 }, s)), { en: "1:50 and 1:100: three stubs of 12 to 21 cm at their true 28 mm; 1:200 and 1:500: raised to the printable 30 and 75 mm.", de: "1:50 und 1:100: drei Stümpfe von 12 bis 21 cm in wahren 28 mm; 1:200 und 1:500: auf die druckbaren 30 und 75 mm angehoben." }, "stems"),
-  part("litter", { en: "Dry leaf litter and seed husks", de: "Dürres Laub und Samenschalen" }, "centre", 0.2, scales(litter), { en: "1:50: nine curled dry leaves of 10 to 17 cm that follow the top of the hill, each with two husks of 18 mm; 1:100: seven leaves; 1:200: three leaves raised to the printable size, husks left out; 1:500: left out.", de: "1:50: neun eingerollte dürre Blätter von 10 bis 17 cm, die der Dammkrone folgen, jedes mit zwei Schalen von 18 mm; 1:100: sieben Blätter; 1:200: drei Blätter, auf die druckbare Grösse angehoben, ohne Schalen; 1:500: weggelassen." }, "soil"),
-  part("seedlings", { en: "Seedlings", de: "Keimlinge" }, "base", 0.02, scales((s) => whole("seedling", seedling, green, s)), { en: "Each seedling is one mesh, 20 cm high at full size, that the stage resizes about its foot. 1:50: hypocotyl of 8 mm, two cotyledons of 4 cm, two pairs of true leaves; 1:100: stem of 14 mm, cotyledons and one pair of leaves a third larger; 1:200: stem of 27 mm with two pairs of blades of 6 cm width; 1:500: one bud-shaped mass of 22 by 14 cm.", de: "Jeder Keimling ist ein Netz, in voller Grösse 20 cm hoch, das die Phase um seinen Fusspunkt skaliert. 1:50: Hypokotyl von 8 mm, zwei Keimblätter von 4 cm, zwei Laubblattpaare; 1:100: Stängel von 14 mm, Keimblätter und ein Blattpaar um ein Drittel grösser; 1:200: Stängel von 27 mm mit zwei Spreitenpaaren von 6 cm Breite; 1:500: eine knospenförmige Masse von 22 auf 14 cm." }, "leaves"),
+  part("stubs", { en: "Cut stem stubs", de: "Stängelstümpfe" }, "base", 0.3, scales((s) => (s <= 100 ? stubs(s as 50 | 100) : whole("stub", stub, { material: "sunflower-stub", tone: 0.5 }, s))), { en: "1:50 and 1:100: three stubs of 15 to 24 cm, 38 and 48 mm thick, cut on the slant so that the pale pith shows, with leaf scars; 1:200 and 1:500: raised to the printable 30 and 75 mm.", de: "1:50 und 1:100: drei Stümpfe von 15 bis 24 cm, 38 und 48 mm dick, schräg geschnitten, sodass das helle Mark zu sehen ist, mit Blattnarben; 1:200 und 1:500: auf die druckbaren 30 und 75 mm angehoben." }, "stems"),
+  part("litter", { en: "Dry leaf litter and seed husks", de: "Dürres Laub und Samenschalen" }, "centre", 0.2, scales((s) => (s <= 100 ? harvest(s as 50 | 100) : litter(s))), { en: "1:50 and 1:100: a dry seed head of 14 cm lying on the soil with its bracts and four shrivelled heart-shaped leaves; 1:200: three leaves raised to the printable size, husks left out; 1:500: left out.", de: "1:50 und 1:100: ein dürrer Samenkorb von 14 cm, am Boden liegend, mit seinen Hüllblättern und vier eingeschrumpfte, herzförmige Blätter; 1:200: drei Blätter, auf die druckbare Grösse angehoben, ohne Schalen; 1:500: weggelassen." }, "soil"),
+  part("seedlings", { en: "Seedlings", de: "Keimlinge" }, "base", 0.02, scales((s) => (s <= 100 ? seedlings(s as 50 | 100) : whole("seedling", seedling, green, s))), { en: "Each seedling is one organ that the stage resizes about its foot. 1:50 and 1:100: hypocotyl of 17 mm, two thick cotyledons of 7.5 cm and two or three crossed pairs of heart-shaped leaves in two halves about the midrib, 27 cm high; 1:200: stem of 27 mm with two pairs of blades of 6 cm width; 1:500: one bud-shaped mass of 22 by 14 cm.", de: "Jeder Keimling ist ein Organ, das die Phase um seinen Fusspunkt skaliert. 1:50 und 1:100: Hypokotyl von 17 mm, zwei dicke Keimblätter von 7,5 cm und zwei bis drei gekreuzte Paare herzförmiger Blätter in zwei Hälften um die Mittelrippe, 27 cm hoch; 1:200: Stängel von 27 mm mit zwei Spreitenpaaren von 6 cm Breite; 1:500: eine knospenförmige Masse von 22 auf 14 cm." }, "leaves"),
   part("young-plants", { en: "Young leafy plants", de: "Junge Blattpflanzen" }, "base", 1.5, scales((s) => whole("young", (n, at) => herb(n, at, 1.2, at === 500 ? 5 : at === 200 ? 7 : 10, at === 500 ? 0.3 : at === 200 ? 0.27 : 0.25), green, s)), { en: "Each plant is one mesh, 1.2 m high at full size, resized about its foot. 1:50 and 1:100: stem of 22 mm, ten heart-shaped leaves of 10 to 25 cm on petioles in a 137.5 degree spiral, three steep young leaves at the tip; 1:200: seven leaves, stem 30 mm; 1:500: five blades without petioles on a stem of 75 mm.", de: "Jede Pflanze ist ein Netz, in voller Grösse 1,2 m hoch, um den Fusspunkt skaliert. 1:50 und 1:100: Stängel von 22 mm, zehn herzförmige Blätter von 10 bis 25 cm an Stielen in einer Spirale von 137,5 Grad, drei steile junge Blätter an der Spitze; 1:200: sieben Blätter, Stängel 30 mm; 1:500: fünf Spreiten ohne Stiele an einem Stängel von 75 mm." }, "leaves"),
   part("budded-plants", { en: "Plants in bud", de: "Pflanzen mit Knospe" }, "base", 3.5, scales((s) => whole("budded", budded, full, s)), { en: "Each plant is one mesh of the stem, petioles and leaves of the plant itself at this scale, ending in an upright closed head of 14 cm turned to the sun; resized about its foot. 1:50: twelve pointed bracts around the head; 1:100: eight; 1:200 and 1:500: the head alone, at 1:500 raised to 9 cm.", de: "Jede Pflanze ist ein Netz aus Stängel, Blattstielen und Blättern der Pflanze selbst in diesem Massstab und endet in einem aufrechten, geschlossenen, zur Sonne gewandten Kopf von 14 cm; um den Fusspunkt skaliert. 1:50: zwölf spitze Hüllblätter um den Kopf; 1:100: acht; 1:200 und 1:500: nur der Kopf, bei 1:500 auf 9 cm angehoben." }, "leaves"),
   part("floret-ring", { en: "Ring of open disc florets", de: "Ring offener Röhrenblüten" }, "centre", 0.02, scales(ring), { en: "1:50 to 1:200: one band 24 mm wide on the disc of every head, which flowering shrinks from the rim to the centre; 1:500: below the printable feature.", de: "1:50 bis 1:200: ein 24 mm breites Band auf der Scheibe jedes Kopfs, das die Blüte vom Rand zur Mitte schrumpfen lässt; 1:500: unter der druckbaren Grösse." }, "heads"),
@@ -289,6 +354,11 @@ const season: Season = {
   poses: { calm: { en: "Calm", de: "Windstille" }, windy: { en: "Wind", de: "Wind" }, storm: { en: "Storm", de: "Sturm" } },
   materials: [
     tint("sunflower-young", { en: "Young sunflower green", de: "Junges Sonnenblumengrün" }, "#86a352"),
+    tint("sunflower-young-lit", { en: "Young sunflower green in the light", de: "Junges Sonnenblumengrün im Licht" }, "#a3be69"),
+    tint("sunflower-seedleaf", { en: "Thick seed leaf", de: "Dickes Keimblatt" }, "#6c9048"),
+    tint("sunflower-sprout", { en: "Pale stem of the seedling", de: "Blasser Keimstängel" }, "#b9c48a"),
+    tint("sunflower-pith", { en: "Pale pith of a cut stem", de: "Helles Mark eines geschnittenen Stängels" }, "#e2d7b4"),
+    tint("sunflower-litter-shade", { en: "Dry sunflower leaf, shaded half", de: "Dürres Sonnenblumenblatt, schattige Hälfte" }, "#755f42"),
     tint("sunflower-leaf-ageing", { en: "Ageing sunflower leaf", de: "Alterndes Sonnenblumenblatt" }, "#6f7a3c"),
     tint("sunflower-leaf-yellow", { en: "Yellowed sunflower leaf", de: "Vergilbtes Sonnenblumenblatt" }, "#bfa94a"),
     tint("sunflower-leaf-dry", { en: "Shrivelled dark brown sunflower leaf", de: "Verschrumpeltes dunkelbraunes Sonnenblumenblatt" }, "#5f4a33"),
@@ -317,8 +387,8 @@ const season: Season = {
   ],
   parts,
   stages: [
-    stage(plant, "stubble", gone, { stubs: look(1), litter: look([1, 0.5]) }, { en: "Harvested: the hill with three cut stubs and dry litter that weathers away.", de: "Abgeerntet: der Damm mit drei Stümpfen und dürrer Streu, die verwittert." }),
-    stage(plant, "seedling", gone, { seedlings: look(1, [0.5, 1]) }, { en: "Seedlings grow from 10 to 20 cm.", de: "Keimlinge wachsen von 10 auf 20 cm." }),
+    stage(plant, "stubble", gone, { stubs: look(1), litter: look([1, 0.5]) }, { en: "Harvested: the hill with three cut stubs, a dry seed head and shrivelled leaves that weather away.", de: "Abgeerntet: der Damm mit drei Stümpfen, einem dürren Samenkorb und eingeschrumpften Blättern, die verwittern." }),
+    stage(plant, "seedling", gone, { seedlings: look(1, [0.5, 1]) }, { en: "Seedlings grow from 13 to 27 cm.", de: "Keimlinge wachsen von 13 auf 27 cm." }),
     stage(plant, "growing", gone, { "young-plants": look(1, [0.18, 0.55, 1], ["sunflower-young", "sunflower-leaf"]) }, { en: "Leafy plants grow from 0.2 to 1.2 m and darken.", de: "Blattpflanzen wachsen von 0,2 auf 1,2 m und werden dunkler." }),
     stage(plant, "budding", gone, { "budded-plants": look(1, [0.55, 1]) }, { en: "Plants with all leaves and an upright green bud grow from 1.3 m to full height.", de: "Pflanzen mit allen Blättern und aufrechter grüner Knospe wachsen von 1,3 m auf volle Höhe." }),
     stage(plant, "flowering", { stems: look(1), leaves: look(1), "leaves-lower": look(1), rays: look(1, [0.45, 1, 1, 1]), discs: look(1) }, { "floret-ring": look(1, [1, 0.35]), corolla: look(1, [0.35, 0.9, 1, 1]), "heads-nod": look(1, 1, "sunflower-bract"), "bracts-nod": look(1) }, { en: "Bloom: the rays unfold into a yellow cup around the dark disc and lengthen to a third of it, the ring of open florets moves from the rim to the centre; behind, the green back with its ring of bracts.", de: "Blüte: die Zungenblüten entfalten sich zu einem gelben Kelch um die dunkle Scheibe und strecken sich auf ein Drittel davon, der Ring offener Röhrenblüten wandert vom Rand zur Mitte; dahinter die grüne Rückseite mit ihrem Kranz aus Hüllblättern." }),
@@ -330,13 +400,13 @@ const season: Season = {
     drought: { tissues: { leaves: { share: 1, size: 0.84, material: "sunflower-leaf-wilted" }, "leaves-lower": { share: 0.8, size: 0.75, material: "sunflower-leaf-yellow" }, rays: { share: 1, size: 0.85 } }, parts: [], notes: { en: "Leaves wilt and fold in, the lowest yellow and drop.", de: "Die Blätter welken und rollen sich ein, die untersten vergilben und fallen." } },
     frost: { tissues: { leaves: { share: 1, size: 0.8, material: "sunflower-leaf-frosted" }, "leaves-lower": { share: 1, size: 0.8, material: "sunflower-leaf-frosted" }, rays: { share: 0.8, size: 0.7, material: "sunflower-ray-wilted" } }, parts: [], notes: { en: "Frost below -3 °C blackens leaves and rays.", de: "Frost unter -3 °C schwärzt Blätter und Zungenblüten." } },
   },
-  swatches: {
-    goofy: { "sunflower-bract-dry": "shade", "sunflower-back": "sunflower", "sunflower-back-ripe": "shade", "sunflower-floret": "sunflower", "sunflower-young": "grass", "sunflower-leaf-ageing": "grass", "sunflower-leaf-yellow": "sunflower", "sunflower-leaf-dry": "shade", "sunflower-leaf-wilted": "grass", "sunflower-leaf-frosted": "ink", "sunflower-stem-dry": "shade", "sunflower-ray-wilted": "shade", "sunflower-disc-seed": "shade", "sunflower-disc-ripe": "ink", "sunflower-bract": "grass", "sunflower-stub": "shade", "sunflower-litter": "shade", "season-snow": "cream" },
-    aquarell: { "sunflower-bract-dry": "burnt-sienna", "sunflower-back": "yellow-ochre-pale", "sunflower-back-ripe": "burnt-sienna", "sunflower-floret": "yellow-ochre", "sunflower-young": "sap-green-pale", "sunflower-leaf-ageing": "sap-green", "sunflower-leaf-yellow": "yellow-ochre", "sunflower-leaf-dry": "burnt-sienna", "sunflower-leaf-wilted": "sap-green-pale", "sunflower-leaf-frosted": "sepia", "sunflower-stem-dry": "burnt-sienna-pale", "sunflower-ray-wilted": "burnt-sienna", "sunflower-disc-seed": "neutral-tint", "sunflower-disc-ripe": "sepia", "sunflower-bract": "sap-green", "sunflower-stub": "neutral-tint-pale", "sunflower-litter": "burnt-sienna-pale", "season-snow": "paper" },
-    manga: { "sunflower-bract-dry": "tone-dark", "sunflower-back": "white", "sunflower-back-ripe": "tone-dark", "sunflower-floret": "tone-light", "sunflower-young": "white", "sunflower-leaf-ageing": "tone-light", "sunflower-leaf-yellow": "tone-light", "sunflower-leaf-dry": "tone-dark", "sunflower-leaf-wilted": "tone-light", "sunflower-leaf-frosted": "black", "sunflower-stem-dry": "tone-light", "sunflower-ray-wilted": "tone-dark", "sunflower-disc-seed": "tone-dark", "sunflower-disc-ripe": "black", "sunflower-bract": "tone-light", "sunflower-stub": "tone-light", "sunflower-litter": "tone-light", "season-snow": "white" },
-    futuristic: { "sunflower-bract-dry": "hull", "sunflower-back": "glow", "sunflower-back-ripe": "hull", "sunflower-floret": "magenta", "sunflower-young": "holo", "sunflower-leaf-ageing": "visor", "sunflower-leaf-yellow": "hull-lift", "sunflower-leaf-dry": "hull", "sunflower-leaf-wilted": "visor", "sunflower-leaf-frosted": "hull-deep", "sunflower-stem-dry": "hull", "sunflower-ray-wilted": "hull", "sunflower-disc-seed": "hull", "sunflower-disc-ripe": "hull-deep", "sunflower-bract": "visor", "sunflower-stub": "hull", "sunflower-litter": "hull", "season-snow": "glow" },
-    retro: { "sunflower-bract-dry": "burnt-orange-flat", "sunflower-back": "mustard-flat", "sunflower-back-ripe": "burnt-orange-flat", "sunflower-floret": "mustard-flat", "sunflower-young": "teal-flat", "sunflower-leaf-ageing": "teal-flat", "sunflower-leaf-yellow": "mustard-flat", "sunflower-leaf-dry": "burnt-orange-flat", "sunflower-leaf-wilted": "teal-flat", "sunflower-leaf-frosted": "brown-black", "sunflower-stem-dry": "mustard-flat", "sunflower-ray-wilted": "burnt-orange-flat", "sunflower-disc-seed": "brown-black", "sunflower-disc-ripe": "brown-black", "sunflower-bract": "teal-flat", "sunflower-stub": "cream", "sunflower-litter": "burnt-orange-flat", "season-snow": "cream" },
-  },
+  swatches: keepSwatches("sunflower", {
+    goofy: { "sunflower-young-lit": "grass", "sunflower-seedleaf": "grass", "sunflower-sprout": "grass", "sunflower-pith": "cream", "sunflower-litter-shade": "shade", "sunflower-bract-dry": "shade", "sunflower-back": "sunflower", "sunflower-back-ripe": "shade", "sunflower-floret": "sunflower", "sunflower-young": "grass", "sunflower-leaf-ageing": "grass", "sunflower-leaf-yellow": "sunflower", "sunflower-leaf-dry": "shade", "sunflower-leaf-wilted": "grass", "sunflower-leaf-frosted": "ink", "sunflower-stem-dry": "shade", "sunflower-ray-wilted": "shade", "sunflower-disc-seed": "shade", "sunflower-disc-ripe": "ink", "sunflower-bract": "grass", "sunflower-stub": "shade", "sunflower-litter": "shade", "season-snow": "cream" },
+    aquarell: { "sunflower-young-lit": "sap-green-pale", "sunflower-seedleaf": "sap-green", "sunflower-sprout": "yellow-ochre-pale", "sunflower-pith": "paper", "sunflower-litter-shade": "burnt-sienna", "sunflower-bract-dry": "burnt-sienna", "sunflower-back": "yellow-ochre-pale", "sunflower-back-ripe": "burnt-sienna", "sunflower-floret": "yellow-ochre", "sunflower-young": "sap-green-pale", "sunflower-leaf-ageing": "sap-green", "sunflower-leaf-yellow": "yellow-ochre", "sunflower-leaf-dry": "burnt-sienna", "sunflower-leaf-wilted": "sap-green-pale", "sunflower-leaf-frosted": "sepia", "sunflower-stem-dry": "burnt-sienna-pale", "sunflower-ray-wilted": "burnt-sienna", "sunflower-disc-seed": "neutral-tint", "sunflower-disc-ripe": "sepia", "sunflower-bract": "sap-green", "sunflower-stub": "neutral-tint-pale", "sunflower-litter": "burnt-sienna-pale", "season-snow": "paper" },
+    manga: { "sunflower-young-lit": "white", "sunflower-seedleaf": "tone-light", "sunflower-sprout": "white", "sunflower-pith": "white", "sunflower-litter-shade": "tone-dark", "sunflower-bract-dry": "tone-dark", "sunflower-back": "white", "sunflower-back-ripe": "tone-dark", "sunflower-floret": "tone-light", "sunflower-young": "white", "sunflower-leaf-ageing": "tone-light", "sunflower-leaf-yellow": "tone-light", "sunflower-leaf-dry": "tone-dark", "sunflower-leaf-wilted": "tone-light", "sunflower-leaf-frosted": "black", "sunflower-stem-dry": "tone-light", "sunflower-ray-wilted": "tone-dark", "sunflower-disc-seed": "tone-dark", "sunflower-disc-ripe": "black", "sunflower-bract": "tone-light", "sunflower-stub": "tone-light", "sunflower-litter": "tone-light", "season-snow": "white" },
+    futuristic: { "sunflower-young-lit": "cyan", "sunflower-seedleaf": "visor", "sunflower-sprout": "hull-lift", "sunflower-pith": "glow", "sunflower-litter-shade": "hull", "sunflower-bract-dry": "hull", "sunflower-back": "glow", "sunflower-back-ripe": "hull", "sunflower-floret": "magenta", "sunflower-young": "holo", "sunflower-leaf-ageing": "visor", "sunflower-leaf-yellow": "hull-lift", "sunflower-leaf-dry": "hull", "sunflower-leaf-wilted": "visor", "sunflower-leaf-frosted": "hull-deep", "sunflower-stem-dry": "hull", "sunflower-ray-wilted": "hull", "sunflower-disc-seed": "hull", "sunflower-disc-ripe": "hull-deep", "sunflower-bract": "visor", "sunflower-stub": "hull", "sunflower-litter": "hull", "season-snow": "glow" },
+    retro: { "sunflower-young-lit": "mustard-flat", "sunflower-seedleaf": "teal-flat", "sunflower-sprout": "mustard-flat", "sunflower-pith": "cream", "sunflower-litter-shade": "brown-black", "sunflower-bract-dry": "burnt-orange-flat", "sunflower-back": "mustard-flat", "sunflower-back-ripe": "burnt-orange-flat", "sunflower-floret": "mustard-flat", "sunflower-young": "teal-flat", "sunflower-leaf-ageing": "teal-flat", "sunflower-leaf-yellow": "mustard-flat", "sunflower-leaf-dry": "burnt-orange-flat", "sunflower-leaf-wilted": "teal-flat", "sunflower-leaf-frosted": "brown-black", "sunflower-stem-dry": "mustard-flat", "sunflower-ray-wilted": "burnt-orange-flat", "sunflower-disc-seed": "brown-black", "sunflower-disc-ripe": "brown-black", "sunflower-bract": "teal-flat", "sunflower-stub": "cream", "sunflower-litter": "burnt-orange-flat", "season-snow": "cream" },
+  }),
 };
 
 const written = writeSeason(plant, season, process.argv[2]);

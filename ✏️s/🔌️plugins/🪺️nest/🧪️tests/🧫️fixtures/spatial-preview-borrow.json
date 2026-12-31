@@ -1,0 +1,7 @@
+[
+  {"phase": "preparing", "committed": [7, 8], "live": [], "best": [], "sequence": [], "shown": [7, 8], "order": [], "preview": false},
+  {"phase": "preparing", "committed": [7, 8], "live": [2, 1], "best": [2, 1], "sequence": [1, 2], "shown": [2, 1], "order": [1, 2], "preview": true},
+  {"phase": "constructing", "committed": [7, 8], "live": [1, 3], "best": [2, 3], "sequence": [3, 2], "shown": [1, 3], "order": [], "preview": true},
+  {"phase": "compressing", "committed": [7, 8], "live": [1, 2], "best": [1, 2], "sequence": [2, 1], "shown": [1, 2], "order": [2, 1], "preview": true},
+  {"phase": "constructing", "committed": [7, 8], "live": [], "best": [1], "sequence": [1], "shown": [], "order": [1], "preview": true}
+]

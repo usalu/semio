@@ -1,5 +1,6 @@
 //! 🚧️ Retained commands of the remodeling editor: the retained tool ids and publication contracts, the routes and the window-config command work with its job factory. See [`super`].
 
+use semio_s_artifact_remodel_remodeling_mesh_export::editor::remodeling::mesh_files::{MESH_FILE_AUTO, MESH_FILE_UNITS, MESH_FILE_UPS, MESH_TEXTURE_EDGES, MESH_TEXTURE_ORIGINAL};
 use super::*;
 use semio_s_artifact_remodel_remodeling_cmd_view::editor::remodeling::commands::align;
 use semio_s_artifact_remodel_remodeling_editor_kit::editor::remodeling::align_edits::{camera_centres, ground_placement, origin_placement, scaled_placement, similarity, ALIGN_PICK_TOOLS, ALIGN_UNITS};
@@ -19,6 +20,8 @@ pub(super) const REMODELING_RETAINED_TOOL_IDS: &[&str] = &[
     "importVideoBytesPayload",
     "addStream",
     "removeStream",
+    "togglePhoto",
+    "removePhoto",
     "setStreamSync",
     "editCalibration",
     "calibrateCameras",
@@ -76,6 +79,9 @@ pub(super) const REMODELING_RETAINED_TOOL_IDS: &[&str] = &[
     "importModel",
     "importModelFile",
     "exportModel",
+    "setExportOption",
+    "setCameraPosition",
+    "setCameraPoseMode",
 ];
 
 const REMODELING_RETAINED_PAYLOAD_SCHEMA: &str = "remodeling.scene.tool-command.v1";
@@ -101,6 +107,8 @@ const REMODELING_PUBLICATION_CONTRACTS: &[semio_plugin::ArtifactToolPublicationC
     artifact_route("importVideoBytesPayload"),
     artifact_route("addStream"),
     artifact_route("removeStream"),
+    artifact_route("togglePhoto"),
+    artifact_route("removePhoto"),
     artifact_route("setStreamSync"),
     artifact_route("editCalibration"),
     artifact_route("calibrateCameras"),
@@ -125,7 +133,7 @@ const REMODELING_PUBLICATION_CONTRACTS: &[semio_plugin::ArtifactToolPublicationC
     window_config_route("setCamera"),
     window_config_route("setLayerVisibility"),
     window_config_route("setDisplayMode"),
-    transient_route("worldPick"),
+    time_cursor_route("worldPick"),
     transient_route("previousCamera"),
     transient_route("nextCamera"),
     time_cursor_route("viewCamera"),
@@ -158,6 +166,9 @@ const REMODELING_PUBLICATION_CONTRACTS: &[semio_plugin::ArtifactToolPublicationC
     host_route("importModel"),
     artifact_route("importModelFile"),
     host_route("exportModel"),
+    transient_route("setExportOption"),
+    artifact_route("setCameraPosition"),
+    artifact_route("setCameraPoseMode"),
 ];
 
 /// 📥️ One import-lane publication row: the streamed document edit plus the importing window's tool state.
@@ -223,7 +234,11 @@ pub(super) fn remodeling_window_config_mutation(
 ) -> Result<Option<semio_plugin::WindowConfigMutation>, Fault> {
     match command {
         RemodelingCommand::SetCamera(payload) => {
-            model::windows::model::config::addressed_camera(view, payload.camera.clone()).map(Some)
+            let shown = view.window_instances.iter().find(|window| Some(window.id.as_str()) == view.window_id.as_deref()).map(|window| window.window_kind_id.as_str());
+            match shown {
+                Some(capture::windows::frames::REMODELING_PLAY_WINDOW_FRAMES) => Ok(None),
+                _ => model::windows::model::config::addressed_camera(view, payload.camera.clone()).map(Some),
+            }
         }
         RemodelingCommand::SetLayerVisibility(payload) => {
             let mut config = model::windows::model::config::from_snapshot(snapshot);
@@ -232,6 +247,7 @@ pub(super) fn remodeling_window_config_mutation(
                 "dense" => config.layers.dense = Some(payload.visible),
                 "sparse" => config.layers.sparse = Some(payload.visible),
                 "cameras" => config.layers.cameras = Some(payload.visible),
+                "photos" => config.layers.photos = Some(payload.visible),
                 "gcps" => config.layers.gcps = payload.visible,
                 "motion" => config.layers.motion = payload.visible,
                 layer => return Err(Fault::new(FaultOrigin::App, FaultCode::new("remodeling.view.unknown-layer"), format!("no model layer \"{layer}\""))),
@@ -244,11 +260,14 @@ pub(super) fn remodeling_window_config_mutation(
             model::windows::model::config::addressed_mesh_edit(view, settings).map(Some)
         }
         RemodelingCommand::SetDisplayMode(payload) => {
-            if RemodelingDisplay::from_word(&payload.display).is_none() {
+            let mut settings = model::windows::model::config::from_snapshot(snapshot).view;
+            if let Some(representation) = payload.display.strip_prefix("geometry:").filter(|value| matches!(*value, "components" | "reconstruction")) {
+                settings.representation = representation.into();
+            } else if RemodelingDisplay::from_word(&payload.display).is_some() {
+                settings.display = payload.display.clone();
+            } else {
                 return Err(Fault::new(FaultOrigin::App, FaultCode::new("remodeling.view.unknown-display"), format!("no display mode \"{}\"", payload.display)));
             }
-            let mut settings = model::windows::model::config::from_snapshot(snapshot).view;
-            settings.display = payload.display.clone();
             Ok(Some(model::windows::model::config::addressed_view(remodeling_model_window(view)?, settings)))
         }
         RemodelingCommand::SetReportTable(payload) => {
@@ -299,7 +318,11 @@ fn remodeling_time_cursor(
     let mut next = current.clone();
     let (window_id, delay) = match command {
         RemodelingCommand::SetFrameCursor(payload) => {
-            config.frame_cursor = capture::windows::frames::config::RemodelingFrameCursor { stream_id: payload.stream_id.clone(), frame_index: payload.frame_index };
+            let frame_index = if let Some(position) = payload.frame_ordinal {
+                let stream = payload.stream_id.as_deref().and_then(|id| scene.streams.iter().find(|stream| stream.id == id)).ok_or_else(|| Fault::from("remodeling-frame-stream-stale"))?;
+                capture::windows::frames::frame_index_at(stream, position as usize).ok_or_else(|| Fault::from("remodeling-frame-position-stale"))?
+            } else { payload.frame_index };
+            config.frame_cursor = capture::windows::frames::config::RemodelingFrameCursor { stream_id: payload.stream_id.clone(), frame_index };
             next.playing_window = None;
             (view.window_id.clone(), None)
         }
@@ -322,6 +345,7 @@ fn remodeling_time_cursor(
     if let Some((stream, frame_index)) = capture::windows::frames::cursored_frame(scene, &config.frame_cursor) {
         next.stream_id = Some(stream.id.clone());
         next.frame_index = frame_index;
+        next.selected_camera = None;
     }
     if let (Some(delay_ms), RemodelingCommand::PlayFrames(_)) = (delay, command) {
         let args = semio_framework_value::DslValue::object([
@@ -366,10 +390,21 @@ fn remodeling_camera_command(
     current: &transient::RemodelingTransient,
 ) -> Result<(Emit<RemodelingMutation, NoConfigMutation>, Vec<transient::RemodelingTransientMutation>), Fault> {
     let mut emit = Emit::default();
-    let selected = remodeling_cursor_camera(scene, current.stream_id.as_deref(), current.frame_index);
+    if let RemodelingCommand::PickCamera(payload) = command {
+        let picked = payload.id.as_deref().and_then(|id| scene.component_assembly.as_ref().and_then(|assembly| assembly.picked_occurrence(id)));
+        let mut settings = model::windows::model::config::from_snapshot(snapshot).view;
+        if picked.is_some() || !settings.selected_occurrence.is_empty() {
+            let view = view.ok_or_else(|| Fault::from("remodeling-window-view-required"))?;
+            let id = remodeling_model_window(view)?;
+            settings.selected_occurrence = picked.unwrap_or_default().into();
+            emit.window_config_mutations.push(model::windows::model::config::addressed_view(id, settings));
+        }
+        if picked.is_some() { return Ok((emit, Vec::new())); }
+    }
+    let selected = model::windows::model::selected_camera(scene, current);
     let step = |forward| remodeling_step_camera(scene, selected.as_deref().unwrap_or_default(), forward).map(str::to_string);
     let camera = match command {
-        RemodelingCommand::PickCamera(payload) => payload.id.as_deref().and_then(remodeling_picked_camera).map(str::to_string),
+        RemodelingCommand::PickCamera(payload) => payload.id.as_deref().and_then(|instance| remodeling_picked_camera(scene, instance)).map(str::to_string),
         RemodelingCommand::PreviousCamera(_) => step(false).or_else(|| selected.clone()),
         RemodelingCommand::NextCamera(_) => step(true).or_else(|| selected.clone()),
         RemodelingCommand::ViewCamera(_) => {
@@ -385,18 +420,35 @@ fn remodeling_camera_command(
         _ => return Ok((emit, Vec::new())),
     };
     let mut next = current.clone();
-    match camera.as_deref().and_then(remodeling_camera_frame).and_then(|(ordinal, frame_index)| Some((scene.streams.get(ordinal)?, frame_index))) {
-        Some((stream, frame_index)) => {
-            next.stream_id = Some(stream.id.clone());
-            next.frame_index = frame_index;
+    match camera.as_deref() {
+        Some(id) => {
+            next.selected_camera = Some(id.to_owned());
+            if let Some((stream, frame)) = remodeling_camera_frame(scene, id) { next.stream_id = Some(stream.id.clone()); next.frame_index = frame.index; }
         }
-        None => next.stream_id = None,
+        None => { next.selected_camera = None; next.stream_id = None; }
     }
     if next == *current {
         return Ok((emit, Vec::new()));
     }
     next.playing_window = None;
     Ok((emit, vec![transient::RemodelingTransientMutation::Snapshot { transient: next }]))
+}
+
+/// 📤️ One of the Export panel's shared choices, kept in the editor.
+fn remodeling_export_option(option: &str, value: &str, current: &transient::RemodelingTransient) -> Result<Vec<transient::RemodelingTransientMutation>, Fault> {
+    let unknown = || align::refused("remodeling.export.option", "there is no such export choice");
+    let mut next = current.clone();
+    let (chosen, known) = match option {
+        "unit" => (&mut next.export_unit, value == MESH_FILE_AUTO || MESH_FILE_UNITS.iter().any(|(id, _)| *id == value)),
+        "up" => (&mut next.export_up, value == MESH_FILE_AUTO || MESH_FILE_UPS.iter().any(|(id, _)| *id == value)),
+        "texture" => (&mut next.export_texture, value == MESH_TEXTURE_ORIGINAL || MESH_TEXTURE_EDGES.iter().any(|(id, _)| *id == value)),
+        _ => return Err(unknown()),
+    };
+    if !known {
+        return Err(unknown());
+    }
+    *chosen = value.to_string();
+    Ok(if next == *current { Vec::new() } else { vec![transient::RemodelingTransientMutation::Snapshot { transient: next }] })
 }
 
 /// 📐️ The alignment commands that keep their state in the editor: the chosen tool, the picked points and the distance
@@ -409,6 +461,13 @@ fn remodeling_align_command(
     let mut emit = Emit::default();
     let mut next = current.clone();
     match command {
+        RemodelingCommand::AlignTool(payload) if payload.tool == "clearMeasure" => next.align_points = Vec::new(),
+        RemodelingCommand::AlignTool(payload) if payload.tool == "measureScale" => {
+            if current.align_points.len() != 6 {
+                return Err(align::refused("remodeling.align.no-points", "measure two points first"));
+            }
+            next.align_tool = Some("scale".to_string());
+        }
         RemodelingCommand::AlignTool(payload) => {
             let tool = Some(payload.tool.as_str()).filter(|tool| !tool.is_empty() && current.align_tool.as_deref() != Some(*tool));
             match tool {
@@ -426,6 +485,12 @@ fn remodeling_align_command(
                 return Err(align::refused("remodeling.align.value", "there is no such distance unit"));
             }
             next.align_unit = Some(payload.unit.clone());
+        }
+        RemodelingCommand::AlignPick(payload) if current.align_tool.is_none() && payload.id == model::windows::model::REMODELING_MESH_ID => {
+            if next.align_points.len() >= 6 {
+                next.align_points = Vec::new();
+            }
+            next.align_points.extend(similarity(&scene.placement).invert([payload.x, payload.y, payload.z]));
         }
         RemodelingCommand::AlignPick(payload) => {
             let wanted = current.align_tool.as_deref().and_then(|tool| ALIGN_PICK_TOOLS.iter().find(|(name, _)| *name == tool));
@@ -534,6 +599,12 @@ impl ArtifactCommandWork<EditorApp<RemodelingPlayApp>> for RemodelingWindowComma
             self.completed = true;
             return Ok(semio_plugin::retained_command::ArtifactCommandWorkStep::CompleteWithEphemeral { emit, ephemeral: EphemeralEmit { transient, ..Default::default() } });
         }
+        if let RemodelingCommand::SetExportOption(payload) = input.command {
+            let current = input.context.map(|context| context.transient.as_ref()).ok_or_else(|| Fault::from("remodeling-window-view-required"))?;
+            let transient = remodeling_export_option(&payload.option, &payload.value, current)?;
+            self.completed = true;
+            return Ok(semio_plugin::retained_command::ArtifactCommandWorkStep::CompleteWithEphemeral { emit: Emit::default(), ephemeral: EphemeralEmit { transient, ..Default::default() } });
+        }
         if matches!(input.command, RemodelingCommand::AlignTool(_) | RemodelingCommand::AlignPick(_) | RemodelingCommand::AlignScale(_) | RemodelingCommand::AlignUnit(_)) {
             let current = input.context.map(|context| context.transient.as_ref()).ok_or_else(|| Fault::from("remodeling-window-view-required"))?;
             let (emit, transient) = remodeling_align_command(input.command, input.snapshot, current)?;
@@ -599,3 +670,34 @@ impl semio_plugin::ArtifactOwnedToolJobFactory for RemodelingRetainedCommandJobF
 }
 //#endregion 🧵️RetainedCommands
 //#endregion 🔖️RemodelingPlayApp
+
+#[cfg(test)]
+mod occurrence_tests {
+    use super::*;
+    use semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::{default_remodeling_scene, RemodelingComponentInstance};
+
+    #[test]
+    fn occurrence_pick_targets_window_without_changing_camera_cursor() {
+        let mesh = semio_plugin::MeshData { positions: vec![0.0,0.0,0.0,1.0,0.0,0.0,0.0,1.0,0.0], indices: vec![0,1,2], ..Default::default() };
+        let instances = ["left", "right"].into_iter().map(|id| RemodelingComponentInstance { id: id.into(), component_id: "triangle".into(), translation: [0.0; 3], rotation_wxyz: [1.0,0.0,0.0,0.0], scale: [1.0; 3] }).collect();
+        let prepared = semio_s_artifact_remodel_remodeling_io::standards::v1::subsets::any::io::prepare_remodeling_component_assembly(&[("triangle".into(),"Triangle".into(),mesh)], instances).unwrap();
+        let (assembly, children) = prepared.into_parts();
+        let mut scene = default_remodeling_scene();
+        scene.component_assembly = Some(assembly);
+        scene.durable_artifacts = children;
+        let view = semio_plugin::ViewModel { window_id: Some("window-a".into()), window_instances: vec![semio_plugin::ViewWindowInstance { id: "window-a".into(), window_kind_id: model::windows::model::REMODELING_PLAY_WINDOW_MAIN.into() }, semio_plugin::ViewWindowInstance { id: "window-b".into(), window_kind_id: model::windows::model::REMODELING_PLAY_WINDOW_MAIN.into() }], ..semio_plugin::ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native) };
+        let cursor = transient::RemodelingTransient { stream_id: Some("camera-stream".into()), frame_index: 3, ..Default::default() };
+        let fixture: serde_json::Value = serde_json::from_str(include_str!("../../🚪️io/🧪️tests/🕸️mesh-content/🧫️occurrence-selection.json")).unwrap();
+        for row in fixture["cases"].as_array().unwrap().iter().filter(|row| row["occurrence"].is_string()) {
+            let command = RemodelingCommand::PickCamera(pick_camera::PickCamera { id: Some(row["id"].as_str().unwrap().into()) });
+            let (emit, changes) = remodeling_camera_command(&command, &scene, None, Some(&view), &cursor).unwrap();
+            assert_eq!(emit.window_config_mutations.len(), 1);
+            assert!(changes.is_empty());
+        }
+    }
+}
+
+
+#[cfg(test)]
+#[path = "🧪️camera-navigation.rs"]
+mod camera_navigation_tests;

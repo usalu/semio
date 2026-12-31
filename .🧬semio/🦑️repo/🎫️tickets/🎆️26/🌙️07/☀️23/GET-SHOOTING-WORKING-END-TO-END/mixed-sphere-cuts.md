@@ -1,0 +1,11 @@
+# Mixed spherical cuts and analytic transverse sections
+
+Shooting accepts one transverse spherical cutter together with independently enclosed spheres that stay behind the stock-side radical plane and clear of every cutter. The shared kernel validates separation, bounded cumulative work and Float32 clearance before emitting one stock boundary, the inward transverse patch and a shell for each independent cavity. Each cutter keeps its own render material and opacity. Cases with several intersecting transverse tools remain open.
+
+A plane through the cut gets a planar difference of two sphere sections. The exact circle intersection joins the stock and cutter arcs. Enclosed disk sections retain their holes, and rational quadratic sampling gives the viewport a bounded screen-space error. The renderer corroborates the result with existing mesh loops and triangulates by even-odd fill. Near tangencies, missing mesh contours and uncorroborated boundaries continue through the mesh section path. SVG section paths store sampled lines, while the Boolean seam retains its analytic circle.
+
+100 tests passed across 13 files. The Chromium case verifies an open crosscut, a separate internal hole and solid stock between them. The neutral geometry suites include winding, triangle budgets, clearance and mutation across cooperative turns. Three.js and polygon-clipping compare periodic geometry, planar area and region topology independently. The 139-source release import scan and all three gate laws passed.
+
+The fresh browser-core producer `20261230T161826527Z-20353-ww16bl` remains live. The release watcher uses the updated source roster and still requires its exact acceptance gates. The installed Pages receipt remains `a463829170d3f5abfbf79b988a19f95ba59782db5b606796949e0a9d6114a673`.
+
+The cutter planner now discards fully contained duplicate tool volumes while retaining first-authored ownership for identical spheres. A later tool that strictly covers the stock removes the entire result even when earlier tools would require an unsupported multi-surface Boolean. The Chromium suite confirms unchanged drawing bytes for a redundant interior cutter and an empty drawing for late complete coverage.

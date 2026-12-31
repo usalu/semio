@@ -6,4 +6,5 @@ package semio.nest.nest3d.transient;
 message Nest3dTransient {
   repeated string held = 1;
   repeated double measure = 2;
+  uint32 waiting_page = 3;
 }

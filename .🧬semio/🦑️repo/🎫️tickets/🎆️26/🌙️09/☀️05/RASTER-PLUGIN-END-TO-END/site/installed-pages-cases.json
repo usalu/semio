@@ -1,0 +1,6 @@
+[
+  {"name":"candidate", "variant":"same", "ok":true},
+  {"name":"other consistent site", "variant":"other", "ok":false},
+  {"name":"corrupt payload", "variant":"corrupt", "ok":false},
+  {"name":"baseline only", "variant":"baseline", "ok":true}
+]

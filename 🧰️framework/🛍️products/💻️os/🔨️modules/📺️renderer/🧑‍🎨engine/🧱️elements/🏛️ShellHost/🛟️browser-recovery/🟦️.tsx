@@ -161,14 +161,27 @@ export function BrowserRecoveryPanelV1({ folder, appId, onForget, copies, stored
   }, [document, copies]);
 
   const [states, setStates] = React.useState<LibraryStatesV1 | null>(null);
+  const [backupNotice, setBackupNotice] = React.useState<"incomplete" | "failed" | null>(null);
+  const backupTurn = React.useRef(0);
   const libraryDocument = library !== undefined && document !== null ? document.documentId : null;
+  React.useEffect(() => {
+    setBackupNotice(null);
+    return () => { backupTurn.current++; };
+  }, [libraryDocument, library]);
   React.useEffect(() => {
     if (libraryDocument !== null) void library!.states(libraryDocument).then(setStates, (error: unknown) => console.error("[os-shell] the stored states could not be read", error));
   }, [libraryDocument]);
   const stamped = (label: Readonly<Record<string, string>>, at: number) => text(label).replace("{time}", new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "medium" }).format(at));
   const restore = () => { void create(document!.key); };
   const download = () => {
-    if (libraryDocument !== null) return void library!.download(libraryDocument).catch((error: unknown) => console.error("[os-shell] the stored drawing could not be taken", error));
+    if (libraryDocument !== null) {
+      const turn = ++backupTurn.current;
+      setBackupNotice(null);
+      return void library!.download(libraryDocument).then(complete => { if (turn === backupTurn.current && !complete) setBackupNotice("incomplete"); }, (error: unknown) => {
+        console.error("[os-shell] the stored drawing could not be taken", error);
+        if (turn === backupTurn.current) setBackupNotice("failed");
+      });
+    }
     void (storedBackup ?? backup)();
   };
   const backup = async () => {
@@ -199,6 +212,7 @@ export function BrowserRecoveryPanelV1({ folder, appId, onForget, copies, stored
     <div className="flex h-full min-h-0 min-w-0 flex-col items-center justify-center-safe overflow-y-auto overscroll-contain p-double text-center [overflow-wrap:anywhere]" role="alert" data-semio-browser-recovery={repeats ? "repeats" : "once"}>
       <p className="text-sm font-medium">{text(labels.title)}</p>
       <p className="max-w-prose text-sm text-muted-foreground">{recoveryStoppedTextV1(recoveryStorageV1("sessionStorage"), Date.now(), repeats && copy && document !== null, locale)}</p>
+      {backupNotice === null ? null : <p role="status" aria-live="polite">{text(backupNotice === "incomplete" ? labels.backupIncomplete : labels.backupFailed)}</p>}
       <SharedBorderRow wrap className="w-fit max-w-full shrink-0 [&_button]:max-w-full [&_button]:whitespace-normal">
         <Button icon="rotate-ccw" text={text(labels.restart)} onClick={reload} />
         {!library && repeats && copy && document ? <Button icon="undo-2" text={text(labels.restore)} onClick={restore} /> : null}

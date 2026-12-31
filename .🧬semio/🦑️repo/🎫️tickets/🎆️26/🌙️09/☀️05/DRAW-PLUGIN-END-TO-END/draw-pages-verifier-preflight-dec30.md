@@ -1,0 +1,9 @@
+# Draw Pages release verification and browser preflight
+
+The independent release verifier regression was failing before reaching its native and Vite integrity checks because its test site predated the recovery page, install assets, and startup inventory requirements. The fixture now supplies a root-based noindex 404 page, standalone web manifest, valid PNG fixtures, and startup rows for the native runtime. Its version 2 Vite witness distinguishes the startup entry from a lazy asset so the test separately checks tampering with each type. It also checks refusal of incorrect social-card dimensions and missing 404 recovery metadata. No release verifier rules were changed.
+
+- The repaired independent verifier suite passed in `20261230T185635412Z-76742-p1278i`, exercising issued receipts and cores, native and Vite source evidence, startup identity, launch pages, and installed custody.
+- The stage watcher and browser-runner contract suites passed seven tests in `20261230T185732923Z-31191-r2y24d` and `20261230T185732923Z-31190-6kyslr`.
+- The configured Playwright cache contains the pinned browser binaries. Both Chromium executables and WebKit launched and rendered a static DOM in `20261230T185602059Z-45106-n68pfv`. The [browser-cache report](draw-pinned-browser-cache-dec30.md) records the exact versions and scope. No clipboard access occurred.
+
+Both producers and all three release watchers were confirmed live in `20261230T185732926Z-31192-iho0zg`. There is still no production candidate manifest, and the checkout still contains the preview. The mounted compilation-unit size gate remains open. See the [publication ownership analysis](draw-mounted-instance-collision-dec30.md) for the coherent split and the private coverage that needs to move with it. The [gradient preview audit](draw-gradient-preview-acceptance-dec30.md) identifies a live-interaction acceptance gap separate from the existing commit and undo checks.

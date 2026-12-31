@@ -94,7 +94,7 @@ export type NativeAdoptionSigningV1=Readonly<{
 }>;
 
 /** 🚫️ A refusal of the adoption with its `Reason`. */
-export class NativeAdoptionRefusalErrorV1 extends Error{constructor(readonly reason:NativeAdoptionReasonV1){super(reason);}}
+export class NativeAdoptionRefusalErrorV1 extends Error{readonly reason:NativeAdoptionReasonV1;constructor(reason:NativeAdoptionReasonV1){super(reason);this.reason=reason;}}
 
 /** ✍️ The worker's own signature of a server release pair (the one step of the native and the green adoption): copies the frontend and the dispatcher the verified `receipt` names out of `directory`, signs each with this machine's identity (`signing.sign`, which refuses a copy without exactly the receipt's bytes), writes the receipt of the signed bytes (naming in `adopted` the green generation, the server frontend and the server receipt it re-signed, when given) and checks it with `verifyNativeReleaseReceiptV1`, places the three files under their names in `<scratch>/placed` and proves the executables with this machine's pin (`signing.verify`). Throws `NativeAdoptionRefusalErrorV1` (`signing` or `receiptRefused`); a foreign signature is never kept.
  * @see ../../../../🤝️shared-worktree/🔁️replica/🔄️native/README.md */

@@ -1,0 +1,7 @@
+# Browser retained runtime custody
+
+Full acceptance, speed and historical upgrade now hold the retained guarded build workspace under candidate planned-binding and private runtime verification. The browser capsule uses that authenticated runtime for framework, Hub, source and dependency module resolution, while source and compiler checks remain bound to the immutable candidate cut. The runtime capability is checked during capsule capture and each capsule verification. Its lifetime encloses each complete producer run.
+
+Full acceptance retains its existing guarded-build flags. Speed now requires `--source-origin ABS --guarded-build ABS --guarded-build-sha256 PIN` after `--out`. The upgrade coordinator appends `GUARDED_BUILD_JSON GUARDED_BUILD_SHA256` after `SOURCE_ORIGIN`. Speed and upgrade reject a build whose source cut, component or provenance differ from the browser proof. The runbooks have the updated argument order.
+
+The settled authored suite has 84 files and SHA-256 `e9dfd3dfa5484caa1f1e549c25ca6ff0aefd29e0ccf29ef15e682c9fb1b5508f` (`20261230T182137184Z-65219-lw682k`). Runtime, suite, acceptance, speed proof and admission fixtures passed 67 tests (`20261230T182110454Z-63502-gi8rws`); the disposable acceptance installer passed (`20261230T182123055Z-64188-580x7r`). These are synthetic checks. No real candidate ensure, provider provisioning, browser, native build or live Pages install was run. Actual retained-runtime admission and browser execution remain open.

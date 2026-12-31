@@ -1,0 +1,29 @@
+{
+  "predecessor": {
+    "identity": "previous",
+    "parent": "edited",
+    "members": [
+      "catalog",
+      "placed-art"
+    ],
+    "locked": true
+  },
+  "successors": [
+    {
+      "identity": "new-first",
+      "parent": "",
+      "members": [
+        "catalog"
+      ],
+      "locked": false
+    },
+    {
+      "identity": "new-second",
+      "parent": "",
+      "members": [
+        "catalog"
+      ],
+      "locked": false
+    }
+  ]
+}

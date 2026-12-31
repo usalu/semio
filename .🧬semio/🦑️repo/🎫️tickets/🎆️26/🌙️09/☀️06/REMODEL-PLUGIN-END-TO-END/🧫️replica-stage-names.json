@@ -1,0 +1,69 @@
+{
+  "cases": [
+    {
+      "name": ".🟦️.tsx.set-1798657703509-000000-g1-m21",
+      "directory": false,
+      "excluded": true
+    },
+    {
+      "name": ".a.set-0000000000000-000001-a",
+      "directory": false,
+      "excluded": true
+    },
+    {
+      "name": ".nested.set-0000000000000-999999-a-b",
+      "directory": false,
+      "excluded": true
+    },
+    {
+      "name": "🟦️.tsx",
+      "directory": false,
+      "excluded": false
+    },
+    {
+      "name": ".env",
+      "directory": false,
+      "excluded": false
+    },
+    {
+      "name": "source.set-1798657703509-000000-g1-m21",
+      "directory": false,
+      "excluded": false
+    },
+    {
+      "name": ".source.set-1798657703509-000000-g1-m21",
+      "directory": true,
+      "excluded": false
+    },
+    {
+      "name": ".source.set-1798657703509-000000-G1",
+      "directory": false,
+      "excluded": false
+    },
+    {
+      "name": ".source.set-179865770350-000000-a",
+      "directory": false,
+      "excluded": false
+    },
+    {
+      "name": ".source.set-1798657703509-00000-a",
+      "directory": false,
+      "excluded": false
+    },
+    {
+      "name": ".source.set-1798657703509-000000-",
+      "directory": false,
+      "excluded": false
+    },
+    {
+      "name": ".set-1798657703509-000000-a",
+      "directory": false,
+      "excluded": false
+    },
+    {
+      "name": ".source.set-1798657703509-000000-a\n",
+      "directory": false,
+      "excluded": false
+    }
+  ]
+}

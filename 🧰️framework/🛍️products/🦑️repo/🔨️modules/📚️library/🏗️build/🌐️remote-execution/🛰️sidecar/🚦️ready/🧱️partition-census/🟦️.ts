@@ -10,12 +10,20 @@ const P=schema.definitions.Policy.const;
 export const PARTITION_CENSUS_POLICY_V1=P;
 /** 🧾️ The census of one holder, one partition and the whole machine, as the schema names them. */
 export type PartitionHolderV1=Readonly<{path:string;files:number;bytes:number;allocatedBytes:number}>;
-export type PartitionCensusRowV1=Readonly<{name:string;files:number;directories:number;bytes:number;allocatedBytes:number;capacityBytes?:number;partial:boolean;top:readonly PartitionHolderV1[]}>;
+/** 🧾️ What a partition says of itself: whether its receipt can be read, what backs it (`empty`: an anchor of 0 bytes, an old envelope), whether a volume is mounted in it, and the newest write of a counted file, so that a plain folder somebody works in is not taken for a damaged one. */
+export type PartitionStoreV1=Readonly<{receipt:"readable"|"missing"|"unreadable";backing:"image"|"folder"|"empty"|"none";mounted:boolean;writtenMs?:number}>;
+export type PartitionCensusRowV1=Readonly<{store?:PartitionStoreV1;name:string;files:number;directories:number;bytes:number;allocatedBytes:number;capacityBytes?:number;partial:boolean;top:readonly PartitionHolderV1[]}>;
 export type PartitionCensusVolumeV1=Readonly<{freeBytes:number|null;totalBytes:number|null;freeInodes:number|null;totalInodes:number|null}>;
 export type PartitionCensusRecordV1=Readonly<{version:1;origin:string;platform:"darwin"|"linux"|"win32";atMs:number;elapsedMs:number;partitions:readonly PartitionCensusRowV1[];volume?:PartitionCensusVolumeV1}>;
 
 /** 📐️ The physical capacity a partition was born with (`maximumPhysicalBytes` of its `image.json`, the number the directory meter refuses against), so the record says how full each partition is and not only what it holds; undefined for a folder that is no partition. */
 export function capacityOfV1(directory:string):number|undefined{try{const value=(JSON.parse(readFileSync(join(directory,"image.json"),"utf8")) as {maximumPhysicalBytes?:unknown}).maximumPhysicalBytes;return typeof value==="number"&&Number.isSafeInteger(value)&&value>0?value:undefined;}catch{return undefined;}}
+
+/** 🧾️ Reads what the folder of a partition says of itself, without its newest write. */
+export function partitionStoreV1(directory:string):PartitionStoreV1{
+ const look=(name:string)=>{try{return lstatSync(join(directory,name));}catch{return undefined;}},anchor=look("fixed.dir"),mount=look("m");
+ return Object.freeze({receipt:look("image.json")===undefined?"missing":capacityOfV1(directory)===undefined?"unreadable":"readable",backing:anchor!==undefined?anchor.size===0?"empty":"folder":P.imageBackings.some(name=>look(name)!==undefined)?"image":"none",mounted:mount!==undefined&&mount.dev!==look(".")!.dev});
+}
 
 const allocated=(bytes:number,cluster:number):number=>bytes===0?0:Math.ceil(bytes/cluster)*cluster;
 
@@ -26,11 +34,11 @@ export async function partitionCensusV1(root:string,options:Readonly<{origin:str
  let counted=0;
  const base=join(root,...P.directory),cache=join(root,P.directory[0]!),list=(path:string)=>{try{return readdirSync(path,{withFileTypes:true});}catch{return[];}};
  const folders=(path:string,skip:(name:string)=>boolean)=>list(path).filter(entry=>entry.isDirectory()&&!entry.isSymbolicLink()&&!skip(entry.name)).sort((first,second)=>first.name<second.name?-1:1);
- const targets=[...folders(base,()=>false).map(entry=>({name:entry.name,start:join(base,entry.name)})),...folders(cache,name=>name===P.directory[1]).slice(0,extra).map(entry=>({name:`cache/${entry.name}`,start:join(cache,entry.name)})),...folders(root,name=>name===P.directory[0]).slice(0,extra).map(entry=>({name:`root/${entry.name}`,start:join(root,entry.name)}))];
+ const targets=[...folders(base,()=>false).map(entry=>({name:entry.name,start:join(base,entry.name),partition:true})),...folders(cache,name=>name===P.directory[1]).slice(0,extra).map(entry=>({name:`cache/${entry.name}`,start:join(cache,entry.name),partition:false})),...folders(root,name=>name===P.directory[0]).slice(0,extra).map(entry=>({name:`root/${entry.name}`,start:join(root,entry.name),partition:false}))];
  const rows:PartitionCensusRowV1[]=[];
  for(const [index,target] of targets.entries()){
   const {start}=target,holders=new Map<string,{files:number;bytes:number;allocatedBytes:number}>(),share=Math.max(0,limit-now())/(targets.length-index),rowLimit=now()+share;
-  let budget=perRow,files=0,directories=0,bytes=0,allocatedBytes=0,partial=false;
+  let writtenMs=0,budget=perRow,files=0,directories=0,bytes=0,allocatedBytes=0,partial=false;
   const stack=[start];
   while(stack.length>0){
    if(budget<=0||now()>=rowLimit||options.signal?.aborted===true){partial=true;break;}
@@ -41,7 +49,7 @@ export async function partitionCensusV1(root:string,options:Readonly<{origin:str
     if(++counted%every===0)await new Promise<void>(done=>setImmediate(done));
     const full=join(path,child.name);
     if(child.isDirectory()&&!child.isSymbolicLink()){directories++;stack.push(full);continue;}
-    let size=0;try{size=child.isSymbolicLink()?0:lstatSync(full).size;}catch{continue;}
+    let size=0;try{const row=lstatSync(full);size=child.isSymbolicLink()?0:row.size;writtenMs=Math.max(writtenMs,Math.floor(row.mtimeMs));}catch{continue;}
     const rounded=allocated(size,cluster);
     files++;bytes+=size;allocatedBytes+=rounded;
     const parts=relative(start,full).split(sep),wanted=parts.slice(0,parts.length===1?1:Math.min(P.holderDepth,parts.length-1)).join("/"),key=holders.has(wanted)||holders.size<keys?wanted:parts[0]!,holder=holders.get(key)??{files:0,bytes:0,allocatedBytes:0};
@@ -49,7 +57,7 @@ export async function partitionCensusV1(root:string,options:Readonly<{origin:str
    }
   }
   const capacity=capacityOfV1(start);
-  rows.push(Object.freeze({name:target.name.slice(0,100),files,directories,bytes,allocatedBytes,...capacity===undefined?{}:{capacityBytes:capacity},partial,top:Object.freeze([...holders].map(([path,row])=>Object.freeze({path:path.slice(0,300),...row})).sort((first,second)=>second.allocatedBytes-first.allocatedBytes||second.files-first.files||(first.path<second.path?-1:1)).slice(0,top))}));
+  rows.push(Object.freeze({name:target.name.slice(0,100),files,directories,bytes,allocatedBytes,...capacity===undefined?{}:{capacityBytes:capacity},...target.partition?{store:Object.freeze({...partitionStoreV1(start),...files===0?{}:{writtenMs}})}:{},partial,top:Object.freeze([...holders].map(([path,row])=>Object.freeze({path:path.slice(0,300),...row})).sort((first,second)=>second.allocatedBytes-first.allocatedBytes||second.files-first.files||(first.path<second.path?-1:1)).slice(0,top))}));
  }
  const volume=options.volume?.()??null;
  return Object.freeze({version:1 as const,origin:options.origin,platform:options.platform??(process.platform as "darwin"|"linux"|"win32"),atMs:now(),elapsedMs:now()-started,partitions:Object.freeze(rows),...volume===null?{}:{volume}});

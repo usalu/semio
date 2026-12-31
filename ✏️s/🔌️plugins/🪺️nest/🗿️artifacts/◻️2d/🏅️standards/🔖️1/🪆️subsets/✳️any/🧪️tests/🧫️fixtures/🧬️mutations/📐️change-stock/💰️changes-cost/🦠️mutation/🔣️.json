@@ -1,0 +1,10 @@
+{
+  "ChangeStock": {
+    "id": "offcut",
+    "edit": {
+      "kind": "cost",
+      "expected": 1.0,
+      "replacement": 9.0
+    }
+  }
+}

@@ -1,0 +1,30 @@
+{
+ "$schema":"https://json-schema.org/draft/2020-12/schema",
+ "title":"ScratchCheckoutGuardV1",
+ "description":"EN: When a checkout is a copy (scratch, test or stage checkout, or one that does not use the machine's own ledger), which therefore never removes anything of the machine. Two things are meant and are no holes: a machine state folder at another place does not make a copy, because our own messages advise real machines to move it (only a scratch or temporary place counts); and an automatic remover in a copy may still take old leftovers of the shared temporary folder, by the age rule that holds for everybody. DE: Wann ein Checkout eine Kopie ist (Scratch-, Test- oder Stage-Checkout, oder eines, das nicht das Maschinenbuch des Rechners verwendet), die deshalb nie etwas der Maschine entfernt. Zwei Dinge sind gewollt und keine Lücken: Ein Ordner für den Maschinenzustand an anderer Stelle macht noch keine Kopie, weil unsere eigenen Meldungen echten Maschinen raten, ihn zu verlegen (nur ein Scratch- oder temporärer Ort zählt); und ein automatischer Aufräumer in einer Kopie darf weiterhin alte Reste im gemeinsamen temporären Ordner nehmen, nach der Altersregel, die für alle gilt.",
+ "type":"object",
+ "const":{
+  "exitCode":3,
+  "scratchSegments":[[".cache","scratch"],[".cache","test-sandbox"]],
+  "overlayMarker":".land-overlay",
+  "temporaryDirectories":["/tmp","/private/tmp","/var/tmp","/private/var/tmp","/var/folders","/private/var/folders"],
+  "liveRootEnvironment":"SEMIO_SOURCE_SNAPSHOT_LIVE_ROOT",
+  "workspaceEnvironment":"SEMIO_WORKSPACE_ROOT",
+  "capacityEnvironment":"SEMIO_HOST_CAPACITY_DIRECTORY",
+  "checkoutFolder":"🧰️framework",
+  "ledgerEnvironment":["SEMIO_HOST_CAPACITY_DIRECTORY","SEMIO_MACHINE_STATE_DIRECTORY"],
+  "homeEnvironment":["HOME","USERPROFILE"],
+  "reasons":{
+   "missing-home":{"en":"this process has no home folder in its environment","de":"dieser Prozess hat keinen Home-Ordner in seiner Umgebung"},
+   "scratch-checkout":{"en":"the checkout is below a scratch or test sandbox folder","de":"das Checkout liegt in einem Scratch- oder Test-Sandbox-Ordner"},
+   "stage-overlay":{"en":"the checkout is a stage overlay","de":"das Checkout ist ein Stage-Overlay"},
+   "temporary-checkout":{"en":"the checkout is below a temporary folder","de":"das Checkout liegt in einem temporären Ordner"},
+   "scratch-ledger":{"en":"the machine ledger of this process is a scratch folder","de":"das Maschinenbuch dieses Prozesses ist ein Scratch-Ordner"},
+   "scratch-home":{"en":"the home folder of this process is a scratch folder","de":"der Home-Ordner dieses Prozesses ist ein Scratch-Ordner"},
+   "foreign-ledger":{"en":"the machine ledger of this process is not the machine's own","de":"das Maschinenbuch dieses Prozesses ist nicht das des Rechners"}
+  },
+  "planned":{"en":"Dry run only: {reason}. A copy never removes anything of the machine. To free room, run `{command}` in the real checkout.","de":"Nur Probelauf: {reason}. Eine Kopie entfernt nie etwas der Maschine. Um Platz freizugeben, `{command}` im echten Checkout ausführen."},
+  "dryRun":{"en":"Dry run only, class {class}: {reason}. A copy never removes anything of the machine.","de":"Nur Probelauf, Klasse {class}: {reason}. Eine Kopie entfernt nie etwas der Maschine."},
+  "skipped":{"en":"Nothing was cleaned up from this copy ({what}): {reason}.","de":"Aus dieser Kopie wurde nichts aufgeräumt ({what}): {reason}."}
+ }
+}

@@ -1,0 +1,78 @@
+{
+  "cases": [
+    {
+      "id": "selection-replaced",
+      "document": 1,
+      "current": "b",
+      "frames": [
+        {
+          "document": 1,
+          "source": "a",
+          "png": "A"
+        }
+      ],
+      "model": [
+        {
+          "document": 1,
+          "source": "a",
+          "png": "A"
+        }
+      ],
+      "expected": null
+    },
+    {
+      "id": "current-prepared",
+      "document": 1,
+      "current": "b",
+      "frames": [
+        {
+          "document": 1,
+          "source": "a",
+          "png": "A"
+        }
+      ],
+      "model": [
+        {
+          "document": 1,
+          "source": "b",
+          "png": "B"
+        }
+      ],
+      "expected": "B"
+    },
+    {
+      "id": "document-changed",
+      "document": 2,
+      "current": "b",
+      "frames": [],
+      "model": [
+        {
+          "document": 1,
+          "source": "b",
+          "png": "old"
+        }
+      ],
+      "expected": null
+    },
+    {
+      "id": "frames-model-coexist",
+      "document": 1,
+      "current": "a",
+      "frames": [
+        {
+          "document": 1,
+          "source": "b",
+          "png": "frames"
+        }
+      ],
+      "model": [
+        {
+          "document": 1,
+          "source": "a",
+          "png": "model"
+        }
+      ],
+      "expected": "model"
+    }
+  ]
+}

@@ -1,0 +1,45 @@
+{
+  "rules": null,
+  "parts": {
+    "removed": [],
+    "inserted": [],
+    "moved": [],
+    "modified": []
+  },
+  "stock": {
+    "removed": [],
+    "inserted": [],
+    "moved": [],
+    "modified": [
+      {
+        "id": "offcut",
+        "patch": {
+          "outline": null,
+          "holes": null,
+          "zones": null,
+          "quantity": null,
+          "cost": 9.0,
+          "remnant": null,
+          "margin": null,
+          "label": null,
+          "material": null,
+          "thickness": null,
+          "grainDegrees": null,
+          "contourEdits": []
+        }
+      }
+    ]
+  },
+  "placements": {
+    "removed": [],
+    "inserted": [],
+    "moved": [],
+    "modified": []
+  },
+  "waitingReservations": {
+    "removed": [],
+    "inserted": [],
+    "moved": [],
+    "modified": []
+  }
+}

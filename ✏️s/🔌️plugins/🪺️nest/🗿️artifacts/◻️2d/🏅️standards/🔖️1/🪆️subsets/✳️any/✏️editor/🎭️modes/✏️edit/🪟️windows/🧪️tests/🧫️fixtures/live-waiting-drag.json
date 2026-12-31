@@ -1,0 +1,10 @@
+{
+  "part": "beam",
+  "stocks": [
+    "left",
+    "right"
+  ],
+  "quantity": 2,
+  "pinnedCopy": 0,
+  "waitingCopy": 1
+}

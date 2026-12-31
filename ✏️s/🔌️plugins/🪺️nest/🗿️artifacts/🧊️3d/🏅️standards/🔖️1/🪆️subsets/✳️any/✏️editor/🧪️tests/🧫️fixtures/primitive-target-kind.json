@@ -1,0 +1,7 @@
+[
+  {"before":"box","width":40,"depth":30,"height":10,"selected":"cylinder","state":"changed","dimensions":[15,10]},
+  {"before":"cylinder","radius":12,"height":20,"selected":"box","state":"changed","dimensions":[24,24,20]},
+  {"before":"box","width":40,"depth":30,"height":10,"selected":"box","state":"same"},
+  {"before":"mesh","selected":"box","state":"refused"},
+  {"before":"cylinder","radius":1e308,"height":20,"selected":"box","state":"refused"}
+]

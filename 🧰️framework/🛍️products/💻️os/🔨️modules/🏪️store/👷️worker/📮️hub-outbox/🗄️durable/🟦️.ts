@@ -12,12 +12,30 @@ const DATABASE_VERSION = 1;
 const LOCK_PREFIX = "semio-outbox-writer:";
 const RETRY_BASE_MS = 500;
 const RETRY_MAXIMUM_MS = 30_000;
+const PIN_SCAN_LIMIT = 32;
+const PIN_PREFIX = "semio-outbox-pin:";
+const PIN_HOLDER = /^semio-outbox-pin:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/u;
 
 export type DurableScope = Readonly<{ user: string; document: string }>;
 export type UnreplayedScope = DurableScope & Readonly<{ writer: string; through: number }>;
 export type DurableEdit = Readonly<{ id: string; dependencies: readonly string[]; payload: unknown; blobs?: readonly BlobInputV1[] }>;
-export type DurableRecord = { sequence?: number; user: string; document: string; writer: string; id: string; dependencies: string[]; payload: unknown; pinned: boolean };
+type DraftBacking = { readonly id: string; sequence?: number; pinHolder?: string; releasePin?: string };
+type PendingDraft = Readonly<{ edit: DurableEdit; backing: DraftBacking }>;
+type PinJournal = { sequence: string } & (
+  { phase: "pending"; producer: string | null } |
+  { phase: "live"; entry: number } |
+  { phase: "release" }
+);
+
+export type DurableRecord = { sequence?: number; user: string; document: string; writer: string; id: string; dependencies: string[]; payload: unknown; pinned: boolean; pinHolder?: string };
 export type DurableState = Readonly<{ unstored: number; fault?: "storage.full" | "storage.failed" }>;
+/** 🛡️ Foreign drafts remain stored when their writer's lifetime cannot be verified. */
+export class DraftRecoveryDeferredV1 extends Error {
+  constructor() {
+    super("writer locks are unavailable for draft recovery");
+  }
+}
+
 export type DurableWriter = Readonly<{
   writer: string;
   append(edits: readonly DurableEdit[]): void;
@@ -28,6 +46,14 @@ export type DurableWriter = Readonly<{
 }>;
 export type DurableOutboxOptions = Readonly<{ factory: IDBFactory; locks?: Pick<LockManager, "request" | "query">; blobs?: BrowserBlobStore }>;
 
+/** 📍️ Locates a persisted pin without deriving a current holder from a reused operation ID. */
+function recordPinHolder(record: DurableRecord): string | undefined {
+  if (!record.pinned) return undefined;
+  if (record.pinHolder === undefined) return `${record.user}/${record.document}/${record.id}`;
+  if (!PIN_HOLDER.test(record.pinHolder)) throw new Error("invalid stored draft pin holder");
+  return record.pinHolder;
+}
+
 const request = <T>(pending: IDBRequest): Promise<T> =>
   new Promise((resolve, reject) => {
     pending.onsuccess = () => resolve(pending.result as T);
@@ -36,18 +62,27 @@ const request = <T>(pending: IDBRequest): Promise<T> =>
 
 /** 🧭️ Write order, except that an entry never precedes one it depends on. */
 export function replayOrder<T extends Readonly<{ id: string; dependencies: readonly string[] }>>(entries: readonly T[]): T[] {
-  const byId = new Map(entries.map(entry => [entry.id, entry])), seen = new Set<string>(), ordered: T[] = [];
+  const byId = new Map(entries.map(entry => [entry.id, entry]));
+  const seen = new Set<string>(), ordered = new Set<T>();
   for (const entry of entries) {
-    const stack = [entry];
+    if (ordered.has(entry)) continue;
+    const stack = [{ entry, next: 0 }];
+    seen.add(entry.id);
     while (stack.length) {
-      const next = stack.at(-1)!;
-      seen.add(next.id);
-      const missing = next.dependencies.map(id => byId.get(id)).find(dependency => dependency !== undefined && !seen.has(dependency.id));
-      if (missing) stack.push(missing);
-      else if (stack.pop() && !ordered.includes(next)) ordered.push(next);
+      const current = stack.at(-1)!;
+      if (current.next === current.entry.dependencies.length) {
+        ordered.add(current.entry);
+        stack.pop();
+        continue;
+      }
+      const dependency = byId.get(current.entry.dependencies[current.next++]!);
+      if (dependency && !seen.has(dependency.id)) {
+        seen.add(dependency.id);
+        stack.push({ entry: dependency, next: 0 });
+      }
     }
   }
-  return ordered;
+  return [...ordered];
 }
 
 export function durableOutbox({ factory, locks, blobs }: DurableOutboxOptions) {
@@ -94,18 +129,97 @@ export function durableOutbox({ factory, locks, blobs }: DurableOutboxOptions) {
     }
   }
 
+  async function queuePinRelease(store: IDBObjectStore, holder: string): Promise<void> {
+    if (PIN_HOLDER.test(holder)) await request(store.put({ sequence: holder, phase: "release" } satisfies PinJournal));
+  }
+
+  async function finishPinRelease(holder: string, signal?: AbortSignal): Promise<void> {
+    if (!blobs) return;
+    const result = await blobs.acknowledge(holder, { signal });
+    if (result && result.retained > 0) throw Object.assign(new Error("draft pin release needs storage room"), { code: "storage.full" });
+    if (PIN_HOLDER.test(holder)) await transact("readwrite", async store => {
+      const journal = await request<PinJournal | undefined>(store.get(holder));
+      if (journal?.phase === "release") await request(store.delete(holder));
+    });
+  }
+
+  async function pinJournalPage(before: string): Promise<string[]> {
+    return transact("readonly", store => new Promise((resolve, reject) => {
+      const holders: string[] = [];
+      const scan = store.openKeyCursor(null, "prev");
+      scan.onerror = () => reject(scan.error);
+      scan.onsuccess = () => {
+        const cursor = scan.result, key = cursor?.key;
+        if (!cursor || typeof key !== "string" || key <= PIN_PREFIX) return resolve(holders);
+        if (key > before) return cursor.continue(before);
+        if (key < before && PIN_HOLDER.test(key)) holders.push(key);
+        if (holders.length === PIN_SCAN_LIMIT) return resolve(holders);
+        cursor.continue();
+      };
+    }));
+  }
+
+  async function recoverPin(holder: string, signal?: AbortSignal): Promise<void> {
+    const journal = await transact("readonly", store => request<PinJournal | undefined>(store.get(holder)));
+    if (!journal || journal.phase === "live") return;
+    if (journal.phase === "pending") {
+      if (!locks || !journal.producer) return;
+      const claimed = await locks.request(LOCK_PREFIX + journal.producer, { mode: "exclusive", ifAvailable: true }, lock => {
+        signal?.throwIfAborted();
+        if (!lock) return false;
+        return transact("readwrite", async store => {
+          const current = await request<PinJournal | undefined>(store.get(holder));
+          if (current?.phase !== "pending" || current.producer !== journal.producer) return false;
+          await queuePinRelease(store, holder);
+          return true;
+        });
+      });
+      if (!claimed) return;
+    }
+    await finishPinRelease(holder, signal);
+  }
+
+  /** 🧹️ Retires abandoned generation pins in bounded pages while preserving live producer and draft custody. */
+  async function recoverPins(signal?: AbortSignal): Promise<void> {
+    if (!blobs) return;
+    let before = PIN_PREFIX + "g";
+    let fault: unknown;
+    for (;;) {
+      signal?.throwIfAborted();
+      const holders = await pinJournalPage(before);
+      for (const holder of holders) {
+        signal?.throwIfAborted();
+        try { await recoverPin(holder, signal); }
+        catch (error) { fault ??= error; }
+      }
+      if (holders.length < PIN_SCAN_LIMIT) break;
+      before = holders.at(-1)!;
+    }
+    if (fault) throw fault;
+  }
+
   function writer(scope: DurableScope, onState: (state: DurableState) => void = () => {}): DurableWriter {
-    const id = crypto.randomUUID(), additions = new Map<string, DurableEdit>(), removals = new Set<string>();
-    const holder = (edit: string) => `${scope.user}/${scope.document}/${edit}`;
+    const id = crypto.randomUUID();
+    const additions = new Map<string, PendingDraft>();
+    const owned = new Map<string, DraftBacking>();
+    const removals = new Set<DraftBacking>();
     const key = (edit: string) => [scope.user, scope.document, edit];
     let release = (): void => {};
-    const locked = new Promise<void>(granted => {
+    let writerLock: Promise<void> | undefined;
+    const locked = new Promise<void>((granted, denied) => {
       if (!locks) return granted();
-      void locks.request(LOCK_PREFIX + id, () => new Promise<void>(resolve => {
+      writerLock = locks.request(LOCK_PREFIX + id, () => new Promise<void>(resolve => {
         release = resolve;
         granted();
       }));
+      void writerLock.catch(denied);
     });
+    void locked.catch(() => undefined);
+    let closing: Promise<void> | undefined;
+    const adoptions = new Set<Promise<DurableRecord[]>>();
+    const assertOpen = () => {
+      if (closing) throw new Error("closed draft writer");
+    };
     let running: Promise<void> | undefined, retry: ReturnType<typeof setTimeout> | undefined, failures = 0, failed = false;
 
     async function write(): Promise<void> {
@@ -113,28 +227,74 @@ export function durableOutbox({ factory, locks, blobs }: DurableOutboxOptions) {
       const gone = [...removals];
       if (gone.length) {
         const released = await transact("readwrite", async store => {
-          const pinned: string[] = [];
-          for (const edit of gone) {
-            const found = await request<DurableRecord | undefined>(store.index("entry").get(key(edit)));
-            if (!found) continue;
-            if (found.pinned) pinned.push(edit);
-            await request(store.delete(found.sequence!));
+          const pinned: { backing: DraftBacking; holder: string }[] = [];
+          for (const backing of gone) {
+            if (backing.releasePin) continue;
+            if (backing.sequence === undefined) {
+              if (backing.pinHolder) {
+                await queuePinRelease(store, backing.pinHolder);
+                pinned.push({ backing, holder: backing.pinHolder });
+              }
+              continue;
+            }
+            const found = await request<DurableRecord | undefined>(store.get(backing.sequence));
+            if (!found || found.writer !== id || found.id !== backing.id || found.user !== scope.user || found.document !== scope.document) continue;
+            const holder = recordPinHolder(found);
+            await request(store.delete(backing.sequence));
+            if (holder) {
+              await queuePinRelease(store, holder);
+              pinned.push({ backing, holder });
+            }
           }
           return pinned;
         });
-        for (const edit of gone) removals.delete(edit);
-        for (const edit of released) await blobs?.acknowledge(holder(edit));
+        for (const { backing, holder } of released) backing.releasePin = holder;
+        for (const backing of gone) {
+          if (backing.releasePin) await finishPinRelease(backing.releasePin);
+          removals.delete(backing);
+        }
       }
       const added = [...additions.values()];
       if (!added.length) return;
-      for (const edit of added) if (edit.blobs?.length) await blobs!.pin(holder(edit.id), edit.blobs);
-      await transact("readwrite", async store => {
-        for (const edit of added) {
+      const pendingPins = added.filter(({ edit, backing }) => edit.blobs?.length && backing.sequence === undefined);
+      if (pendingPins.length) {
+        if (!blobs) throw new Error("draft blob storage is unavailable");
+        await transact("readwrite", async store => {
+          for (const { backing } of pendingPins) {
+            const holder = backing.pinHolder ??= PIN_PREFIX + crypto.randomUUID();
+            const producer = locks ? id : null;
+            const current = await request<PinJournal | undefined>(store.get(holder));
+            if (!current) await request(store.add({ sequence: holder, phase: "pending", producer } satisfies PinJournal));
+            else if (current.phase !== "pending" || current.producer !== producer) throw new Error("draft pin reservation is no longer pending");
+          }
+        });
+        for (const { edit, backing } of pendingPins) await blobs.pin(backing.pinHolder!, edit.blobs!);
+      }
+      const inserted = await transact("readwrite", async store => {
+        const rows: { backing: DraftBacking; sequence: number }[] = [];
+        for (const { edit, backing } of added) {
           if (await request(store.index("entry").getKey(key(edit.id)))) continue;
-          await request(store.add({ ...scope, writer: id, id: edit.id, dependencies: [...edit.dependencies], payload: edit.payload, pinned: (edit.blobs?.length ?? 0) > 0 } satisfies DurableRecord));
+          const pinHolder = backing.pinHolder;
+          if (edit.blobs?.length && (!pinHolder || backing.sequence !== undefined)) throw new Error("draft pin ownership changed before insertion");
+          const sequence = await request(store.add({
+            ...scope, writer: id, id: edit.id, dependencies: [...edit.dependencies], payload: edit.payload,
+            pinned: pinHolder !== undefined, ...(pinHolder === undefined ? {} : { pinHolder }),
+          } satisfies DurableRecord));
+          if (typeof sequence !== "number") throw new Error("invalid stored draft sequence");
+          if (pinHolder) await request(store.put({ sequence: pinHolder, phase: "live", entry: sequence } satisfies PinJournal));
+          rows.push({ backing, sequence });
         }
+        return rows;
       });
-      for (const edit of added) if (additions.get(edit.id) === edit) additions.delete(edit.id);
+      for (const { backing, sequence } of inserted) backing.sequence = sequence;
+      for (const pending of added) {
+        const { edit, backing } = pending;
+        const current = additions.get(edit.id);
+        if (current === pending) additions.delete(edit.id);
+        if (backing.sequence !== undefined) continue;
+        if (owned.get(edit.id) === backing) owned.delete(edit.id);
+        if (backing.pinHolder) removals.add(backing);
+      }
     }
 
     function drain(): Promise<void> {
@@ -161,58 +321,104 @@ export function durableOutbox({ factory, locks, blobs }: DurableOutboxOptions) {
       void drain();
     };
 
+    async function adoptObserved(): Promise<DurableRecord[]> {
+      await locked;
+      const records = await transact("readonly", store => request<DurableRecord[]>(store.index("scope").getAll([scope.user, scope.document])));
+      const observed = records.filter(record => record.writer !== id && record.sequence !== undefined);
+      if (observed.length === 0) return [];
+      const recoveryLocks = locks;
+      if (!recoveryLocks) throw new DraftRecoveryDeferredV1();
+
+      const available = new Set<string>();
+      const writers = [...new Set(observed.map(record => record.writer))].sort();
+      const claim = () => transact("readwrite", async store => {
+        const selected = new Map(observed.filter(record => available.has(record.writer)).map(record => [record.sequence!, record]));
+        const current = await request<DurableRecord[]>(store.index("scope").getAll([scope.user, scope.document]));
+        const claimed: DurableRecord[] = [];
+        for (const record of current) {
+          const previous = record.sequence === undefined ? undefined : selected.get(record.sequence);
+          if (!previous || record.writer !== previous.writer || record.id !== previous.id) continue;
+          const adopted = { ...record, writer: id };
+          await request(store.put(adopted));
+          claimed.push(adopted);
+        }
+        return replayOrder(claimed.sort((left, right) => left.sequence! - right.sequence!));
+      });
+      const claimWithLocks = (index: number): Promise<DurableRecord[]> => {
+        const writer = writers[index];
+        if (writer === undefined) return available.size === 0 ? Promise.resolve([]) : claim();
+        return recoveryLocks.request(LOCK_PREFIX + writer, { mode: "exclusive", ifAvailable: true }, lock => {
+          if (lock) available.add(writer);
+          return claimWithLocks(index + 1);
+        });
+      };
+      return claimWithLocks(0);
+    }
+
     return {
       writer: id,
       append(edits) {
+        assertOpen();
         for (const edit of edits) {
-          removals.delete(edit.id);
-          additions.set(edit.id, edit);
+          if (owned.has(edit.id)) continue;
+          const backing: DraftBacking = { id: edit.id };
+          owned.set(edit.id, backing);
+          additions.set(edit.id, { edit, backing });
         }
         schedule();
       },
       remove(ids) {
+        assertOpen();
         for (const edit of ids) {
+          const backing = owned.get(edit);
+          if (!backing) continue;
+          owned.delete(edit);
           additions.delete(edit);
-          removals.add(edit);
+          removals.add(backing);
         }
-        if (ids.length) schedule();
+        if (removals.size) schedule();
       },
       async adopt() {
-        await locked;
-        const all = () => transact("readonly", store => request<DurableRecord[]>(store.index("scope").getAll([scope.user, scope.document])));
-        const found = await all();
-        const alive = new Set(((await locks?.query())?.held ?? []).map(lock => lock.name));
-        const dead = new Set(found.map(record => record.writer).filter(other => other !== id && !alive.has(LOCK_PREFIX + other)));
-        if (!dead.size) return [];
-        const claimed = await transact("readwrite", async store => {
-          const claimed: DurableRecord[] = [];
-          for (const record of await request<DurableRecord[]>(store.index("scope").getAll([scope.user, scope.document]))) {
-            if (!dead.has(record.writer)) continue;
-            await request(store.put({ ...record, writer: id }));
-            claimed.push({ ...record, writer: id });
-          }
-          return claimed;
-        });
-        return replayOrder(claimed.sort((left, right) => left.sequence! - right.sequence!));
+        assertOpen();
+        const operation = adoptObserved();
+        adoptions.add(operation);
+        try {
+          const rows = await operation;
+          for (const row of rows) owned.set(row.id, { id: row.id, sequence: row.sequence! });
+          return rows;
+        } finally {
+          adoptions.delete(operation);
+        }
       },
       async settled() {
         while (running) await running;
       },
-      async close() {
-        while (running) await running;
-        clearTimeout(retry);
-        release();
+      close() {
+        return closing ??= (async () => {
+          await Promise.allSettled(adoptions);
+          while (running) await running;
+          clearTimeout(retry);
+          await locked.catch(() => undefined);
+          release();
+          await writerLock?.catch(() => undefined);
+        })();
       },
     };
   }
 
   /** 🚮️ Removes everything a user left unacknowledged, for sign-out; answers how many edits were discarded. */
   async function clear(user: string): Promise<number> {
-    return transact("readwrite", async store => {
-      const keys = await request<IDBValidKey[]>(store.index("user").getAllKeys(user));
-      for (const key of keys) await request(store.delete(key));
-      return keys.length;
+    const count = await transact("readwrite", async store => {
+      const rows = await request<DurableRecord[]>(store.index("user").getAll(user));
+      for (const row of rows) {
+        const holder = row.pinHolder ? recordPinHolder(row) : undefined;
+        if (holder) await queuePinRelease(store, holder);
+        await request(store.delete(row.sequence!));
+      }
+      return rows.length;
     });
+    void recoverPins().catch(() => undefined);
+    return count;
   }
 
   /** 🧮️ How many edits of `user` still await acknowledgement, over every document and tab. */
@@ -220,20 +426,29 @@ export function durableOutbox({ factory, locks, blobs }: DurableOutboxOptions) {
     return transact("readonly", async store => (await request<IDBValidKey[]>(store.index("user").getAllKeys(user))).length);
   }
 
-  /** 🧹️ Drops the specified scope, optionally restricted to the writer that claimed an unreplayable edit. */
-  async function discard(scope: DurableScope | UnreplayedScope): Promise<void> {
+  /** 🧹️ Drops only the recorded prefix of unreplayable drafts for the specified writer. */
+  async function discard(scope: UnreplayedScope): Promise<void> {
+    if (typeof scope.writer !== "string" || scope.writer.length === 0 || !Number.isSafeInteger(scope.through) || scope.through < 1) {
+      throw new Error("unreplayed draft selection requires a writer and a bounded prefix");
+    }
     const released = await transact("readwrite", async store => {
       const pinned: string[] = [];
       const rows = await request<DurableRecord[]>(store.index("scope").getAll([scope.user, scope.document]));
       for (const row of rows) {
-        if ("writer" in scope && (scope.writer !== row.writer || row.sequence === undefined || row.sequence > scope.through)) continue;
+        if (scope.writer !== row.writer || row.sequence === undefined || row.sequence > scope.through) continue;
+        const holder = recordPinHolder(row);
         await request(store.delete(row.sequence!));
-        if (row.pinned) pinned.push(row.id);
+        if (holder) {
+          await queuePinRelease(store, holder);
+          pinned.push(holder);
+        }
       }
       return pinned;
     });
-    for (const id of released) await blobs?.acknowledge(`${scope.user}/${scope.document}/${id}`);
+    for (const holder of released) await finishPinRelease(holder).catch(error => {
+      if (!PIN_HOLDER.test(holder)) throw error;
+    });
   }
 
-  return { writer, clear, count, discard };
+  return { writer, clear, count, discard, recoverPins };
 }

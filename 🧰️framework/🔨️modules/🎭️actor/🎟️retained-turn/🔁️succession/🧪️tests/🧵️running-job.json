@@ -1,0 +1,7 @@
+{
+  "grant": { "maximumItems": 2147483648, "maximumCopyBytes": 2147483648, "maximumCapacityBytes": 2147483648, "maximumReleaseBytes": 2147483648, "maximumDepth": 64 },
+  "fuel": 1099511627776,
+  "perStep": { "copiedItems": 134217728, "copiedBytes": 134217728, "retainedCapacityBytes": 134217728, "releasedBytes": 134217728 },
+  "steps": 80,
+  "totalPerKind": 10737418240
+}

@@ -96,3 +96,39 @@ async fn the_empty_id_loads_the_empty_document() {
     assert!(!dispatched.edited_document(), "an example switch is a load, never an edit: {:?}", dispatched.lanes);
     assert_eq!(app.snapshot().expect("snapshot after"), semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::RemodelingSnapshot::default());
 }
+
+#[semio_framework_async_macros::async_test]
+async fn authored_components_load_real_durable_meshes() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../📚️examples/🧪️tests/🧫️picker/🔣️.json")).expect("picker fixture");
+    for vector in fixture["components"].as_array().expect("components") {
+        let id = vector["id"].as_str().expect("id");
+        let mut app = app_with_registry().await;
+        let dispatched = dispatch(&mut app, RemodelingCommand::SetActiveExample(SetActiveExample { example_id: id.into() })).await;
+        assert!(!dispatched.edited_document(), "{id}");
+        let snapshot = app.snapshot().expect("selected snapshot");
+        let mesh = semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::resolve_remodeling_result_mesh(&snapshot).expect("durable mesh");
+        let assembly = snapshot.component_assembly.as_ref().expect("authored assembly");
+        assert!(assembly.validate(&snapshot.durable_artifacts).is_ok(), "{id}");
+        let count = vector["instances"].as_object().map_or(1, |items| items.values().map(|value| value.as_u64().unwrap() as usize).sum());
+        assert_eq!(assembly.instances.len(), count, "{id}");
+        for component in &assembly.components {
+            assert!(semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::resolve_bounded_remodeling_mesh(&snapshot.durable_artifacts, &component.mesh).is_some());
+        }
+        assert!(mesh.indices.len() >= 36, "{id}");
+        if let Some(triangles) = vector["triangles"].as_u64() {
+            assert_eq!(mesh.indices.len() / 3, triangles as usize, "{id}");
+            let instances = semio_s_artifact_remodel_remodeling_examples::examples::components::instances(id).expect("authored instance manifest");
+            for (component, count) in vector["instances"].as_object().expect("instance counts") {
+                assert_eq!(instances.iter().filter(|instance| &instance.component == component).count(), count.as_u64().unwrap() as usize, "{component}");
+            }
+        }
+        let expected = vector["bounds"].as_array().expect("bounds");
+        for axis in 0..3 {
+            let values: Vec<f32> = mesh.positions.iter().skip(axis).step_by(3).copied().collect();
+            let lo = values.iter().copied().fold(f32::INFINITY, f32::min);
+            let hi = values.iter().copied().fold(f32::NEG_INFINITY, f32::max);
+            assert!((lo - expected[axis].as_f64().unwrap() as f32).abs() < 0.001, "{id}");
+            assert!((hi - expected[axis + 3].as_f64().unwrap() as f32).abs() < 0.001, "{id}");
+        }
+    }
+}

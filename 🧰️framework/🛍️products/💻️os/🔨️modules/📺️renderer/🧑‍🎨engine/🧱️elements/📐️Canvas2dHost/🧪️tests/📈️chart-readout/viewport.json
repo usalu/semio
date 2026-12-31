@@ -1,0 +1,65 @@
+[
+  {
+    "name": "center",
+    "width": 640,
+    "height": 320,
+    "x": 320,
+    "y": 160
+  },
+  {
+    "name": "upper left",
+    "width": 640,
+    "height": 320,
+    "x": 1,
+    "y": 1
+  },
+  {
+    "name": "upper right",
+    "width": 640,
+    "height": 320,
+    "x": 639,
+    "y": 1
+  },
+  {
+    "name": "lower left",
+    "width": 640,
+    "height": 320,
+    "x": 1,
+    "y": 319
+  },
+  {
+    "name": "lower right",
+    "width": 640,
+    "height": 320,
+    "x": 639,
+    "y": 319
+  },
+  {
+    "name": "narrow middle",
+    "width": 96,
+    "height": 64,
+    "x": 48,
+    "y": 32
+  },
+  {
+    "name": "panned above left",
+    "width": 160,
+    "height": 80,
+    "x": -35,
+    "y": -40
+  },
+  {
+    "name": "panned below right",
+    "width": 160,
+    "height": 80,
+    "x": 195,
+    "y": 120
+  },
+  {
+    "name": "very small viewport",
+    "width": 8,
+    "height": 8,
+    "x": 4,
+    "y": 4
+  }
+]

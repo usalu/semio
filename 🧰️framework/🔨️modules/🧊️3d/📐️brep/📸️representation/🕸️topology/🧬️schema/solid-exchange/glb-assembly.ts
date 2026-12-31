@@ -33,14 +33,22 @@ export function validateBrepAssemblyOwnership(document: unknown, parts: readonly
   if (!Array.isArray(nodes) || nodes.length > MAX_BREP_ASSEMBLY_PARTS || !Array.isArray(scenes) || !Number.isInteger(doc.scene ?? 0)) return invalid();
   const scene = scenes[doc.scene ?? 0];
   if (!scene || !Array.isArray(scene.nodes) || scene.nodes.length > MAX_BREP_ASSEMBLY_PARTS) return invalid();
+  if (parts.length > nodes.length) return invalid();
   const anchors = new Map(parts.map(part => [part.node, part]));
   if (anchors.size !== parts.length) return invalid();
-  const seen = new Set<number>(), found = new Set<number>();
-  const stack: { node: number; owner?: BrepAssemblyPart }[] = scene.nodes.map((node: number) => ({ node }));
+  const scheduled = new Set<number>(), found = new Set<number>();
+  const stack: { node: number; owner?: BrepAssemblyPart }[] = [];
+  const schedule = (children: readonly unknown[], owner?: BrepAssemblyPart) => {
+    if (children.length > nodes.length) return invalid();
+    for (const node of children) {
+      if (typeof node !== "number" || !Number.isInteger(node) || node < 0 || node >= nodes.length || scheduled.has(node)) return invalid();
+      scheduled.add(node);
+      stack.push({ node, owner });
+    }
+  };
+  schedule(scene.nodes);
   while (stack.length) {
     const { node, owner } = stack.pop()!;
-    if (!Number.isInteger(node) || node < 0 || node >= nodes.length || seen.has(node)) return invalid();
-    seen.add(node);
     const entry = nodes[node];
     if (!entry || typeof entry !== "object" || Array.isArray(entry)) return invalid();
     const own = anchors.get(node);
@@ -52,11 +60,14 @@ export function validateBrepAssemblyOwnership(document: unknown, parts: readonly
       if (entry.mesh !== undefined) {
         if (!Number.isInteger(entry.mesh) || !Array.isArray(doc.meshes) || !doc.meshes[entry.mesh]) return invalid();
         const mesh = doc.meshes[entry.mesh];
-        if (mesh.weights !== undefined || !Array.isArray(mesh.primitives) || mesh.primitives.some((primitive: any) => primitive.targets !== undefined)) return invalid();
+        if (mesh.weights !== undefined || !Array.isArray(mesh.primitives) || mesh.primitives.some((primitive: unknown) =>
+          !primitive || typeof primitive !== "object" || Array.isArray(primitive) || ("targets" in primitive && primitive.targets !== undefined))) return invalid();
       }
     }
-    if (entry.children !== undefined && (!Array.isArray(entry.children) || entry.children.length > MAX_BREP_ASSEMBLY_PARTS)) return invalid();
-    for (const child of entry.children ?? []) stack.push({ node: child, owner: active });
+    if (entry.children !== undefined) {
+      if (!Array.isArray(entry.children)) return invalid();
+      schedule(entry.children, active);
+    }
   }
   if (found.size !== anchors.size) invalid();
 }

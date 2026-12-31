@@ -16,7 +16,7 @@ pub static MAXIMUM_CHILD_CLONES: std::sync::atomic::AtomicUsize = std::sync::ato
 pub static MAXIMUM_CHILD_ENCODINGS: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
 
 #[doc(hidden)]
-#[derive(semio_framework_dsl_record_derive::DslRecord, Debug, Default, PartialEq, Serialize, ToValue, Deserialize, FromValue, semio_os_kernel::DslArtifact, semio_framework_value::RetainedClone, semio_framework_value::SnapshotProjection)]
+#[derive(semio_framework_dsl_record_derive::DslRecord, semio_framework_dsl_record_derive::DslOwnedReceiving, Debug, Default, PartialEq, Serialize, ToValue, Deserialize, FromValue, semio_os_kernel::DslArtifact, semio_framework_value::RetainedClone, semio_framework_value::SnapshotProjection)]
 #[artifact(extension = "testkit-macro")]
 pub struct TestSnapshot {
     pub count: i32,
@@ -167,26 +167,46 @@ impl pack::snapshot::ArtifactDsl for TestSnapshot {
 }
 
 impl ArtifactPack for TestSnapshot {
-    /// 🪶️ Publishes this owner's actual relational snapshot capability.
-    
-
-    fn encode_pack_with(&self, _options: &store::PackEncodeOptions) -> Result<Vec<u8>, store::PackError> {
-        if self.label.len() >= MAXIMUM_CHILD_PROBE_BYTES {
-            MAXIMUM_CHILD_ENCODINGS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-        }
-        let value = self.to_json().map_err(|error| store::PackError::from(semio_framework_value::ValueError::new(semio_framework_value::ValueRefusalKind::InvalidValue, error)))?;
-        serde_json::to_vec(&value).map_err(|error| store::PackError::from(semio_framework_value::ValueError::new(semio_framework_value::ValueRefusalKind::InvalidValue, error.to_string())))
+    fn encode_pack_with(&self, options: &store::PackEncodeOptions) -> Result<Vec<u8>, store::PackError> {
+        if self.label.len() >= MAXIMUM_CHILD_PROBE_BYTES { MAXIMUM_CHILD_ENCODINGS.fetch_add(1, std::sync::atomic::Ordering::Relaxed); }
+        let inner = store::pack_rt::encode_document(&Self::__dsl_spec(), &self.__dsl_to_record(), options)?;
+        let envelope = store::semio_format::SemioEnvelope::from_envelope_id(<Self as pack::snapshot::ArtifactDsl>::envelope_id(), store::semio_format::Component::Pack, 1).map_err(|error| store::PackError::from(error.into_value_error()))?;
+        Ok(store::semio_format::wrap_binary(&envelope, &inner))
     }
-    fn decode_pack_with(bytes: &[u8], _options: &store::PackDecodeOptions) -> Result<Self, store::PackError> {
-        if bytes.is_empty() {
-            return Ok(Self::default());
+    fn decode_pack_with(bytes: &[u8], options: &store::PackDecodeOptions) -> Result<Self, store::PackError> {
+        let (envelope, inner) = store::semio_format::unwrap_binary(bytes).map_err(|error| store::PackError::from(error.into_value_error()))?;
+        if !envelope.matches_identity(<Self as pack::snapshot::ArtifactDsl>::envelope_id(), store::semio_format::Component::Pack, 1) {
+            return Err(store::PackError::from(semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvalidValue, "fixture snapshot Pack identity mismatch")));
         }
-        let value: serde_json::Value = serde_json::from_slice(bytes).map_err(|error| match (u32::try_from(error.line()), u32::try_from(error.column())) { (Ok(line), Ok(column)) => store::PackError::from(semio_framework_diagnostic::TextError::new(semio_framework_value::ValueRefusalKind::InvalidValue, error.to_string(), semio_framework_diagnostic::TextSpan::at(line, column))), _ => store::PackError::from(semio_framework_value::ValueError::new(semio_framework_value::ValueRefusalKind::OwnershipLimit, error.to_string())) })?;
-        Self::from_json(value).map_err(|error| store::PackError::from(semio_framework_value::ValueError::new(semio_framework_value::ValueRefusalKind::InvalidValue, error)))
+        let (record, _) = store::pack_rt::decode_document(&inner, &Self::__dsl_spec(), options)?;
+        Self::__dsl_from_record(&record).map_err(store::os_store::serialization::text_error_to_pack_error)
     }
-    fn decode_pack_from_source<S: semio_framework_value::ByteReadSource + ?Sized>(source: &S, _options: &store::PackDecodeOptions) -> Result<Self, store::PackError> { Self::decode_pack_from_source_owned(source, _options) }
+    fn decode_pack_from_source<S: semio_framework_value::ByteReadSource + ?Sized>(source: &S, options: &store::PackDecodeOptions) -> Result<Self, store::PackError> {
+        let (envelope, inner) = store::semio_format::unwrap_binary_source(source).map_err(|error| store::PackError::from(error.into_value_error()))?;
+        if !envelope.matches_identity(<Self as pack::snapshot::ArtifactDsl>::envelope_id(), store::semio_format::Component::Pack, 1) {
+            return Err(store::PackError::from(semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvalidValue, "fixture snapshot Pack identity mismatch")));
+        }
+        let (record, _) = store::pack_rt::decode_document_from_source(&inner, &Self::__dsl_spec(), options)?;
+        Self::__dsl_from_record(&record).map_err(store::os_store::serialization::text_error_to_pack_error)
+    }
+    fn record_spec() -> Option<semio_framework_dsl_record::RecordSpec> { Some(Self::__dsl_spec()) }
 }
+
+fn validate_paged_test_snapshot(_: &TestSnapshot, _: usize) -> Result<bool, semio_framework_value::ValueError> { Ok(true) }
 impl ::semio_os_kernel::os_store::serialization::ArtifactStoreSnapshot for TestSnapshot {
+    fn native_pack_source(&self) -> Option<store::os_store::serialization::OriginalSnapshotPackView<'_>> {
+        Some(store::os_store::serialization::OriginalSnapshotPackView { source: self, spec: <Self as store::os_store::serialization::BorrowedDslRecord>::RECORD, envelope: <Self as pack::snapshot::ArtifactDsl>::envelope_id() })
+    }
+    fn paged_snapshot_birth_demand() -> Result<semio_framework_value::RetirementDemand, semio_framework_value::ValueError> {
+        Ok(store::os_store::ValidatedSnapshotRecordReceiving::<Self>::box_birth_demand())
+    }
+    fn admit_paged_snapshot(
+        source: &dyn store::RetainedWireByteSource, limits: store::PackLimits,
+        native: &semio_framework_value::NativeDecodeControl<'_>, effect: &mut semio_framework_value::RetainedAllocationEffect<'_>,
+    ) -> semio_framework_value::RetainedWorkOutcome<Option<(Box<dyn store::os_store::serialization::PagedSnapshotReceiver<Self>>, semio_framework_value::RetainedCloneProgress)>, semio_framework_value::ValueError> {
+        let turn = store::os_store::ValidatedSnapshotRecordReceiving::<Self>::admit_box(source, <Self as pack::snapshot::ArtifactDsl>::envelope_id(), limits, native, effect, validate_paged_test_snapshot);
+        semio_framework_value::RetainedWorkOutcome { result: turn.result.map(|output| output.map(|(owner, progress)| (owner as Box<dyn store::os_store::serialization::PagedSnapshotReceiver<Self>>, progress))), work: turn.work }
+    }
     fn reference_snapshot_codec()->Option<::semio_os_kernel::os_store::serialization::ArtifactReferenceSnapshotCodec<Self>>{Some(::semio_os_kernel::os_store::serialization::reference_snapshot_codec::<Self>())}
 
 fn sqlite_snapshot_codec() -> Option<store::os_store::serialization::ArtifactSqliteSnapshotCodec> {
@@ -263,3 +283,7 @@ pub use crate::test_app_mutation_fixture::document::mutations::set_slot_children
 pub use crate::test_app_mutation_fixture::document::mutations::TestMutation;
 //#endregion 🧬️Mutations
 //#endregion 🧬️TestDocumentMutationRoot
+
+#[cfg(test)]
+#[path = "📦️paged-snapshot-test.rs"]
+mod paged_snapshot_test;

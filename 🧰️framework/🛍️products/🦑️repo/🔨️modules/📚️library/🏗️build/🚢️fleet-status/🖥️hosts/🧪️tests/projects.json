@@ -1,0 +1,68 @@
+{
+  "origin": "g1-m02",
+  "atMs": 1000,
+  "directories": {
+    "": {
+      "folders": [
+        "crate",
+        "app",
+        "node_modules",
+        "declared",
+        "private-fixture"
+      ],
+      "manifests": []
+    },
+    "crate": {
+      "folders": [],
+      "manifests": [
+        "Cargo.toml"
+      ]
+    },
+    "app": {
+      "folders": [],
+      "manifests": [
+        "package.json"
+      ]
+    },
+    "declared": {
+      "folders": [],
+      "manifests": [
+        "📋️project.json",
+        "package.json"
+      ]
+    },
+    "private-fixture": {
+      "folders": [],
+      "manifests": [
+        "package.json"
+      ]
+    }
+  },
+  "files": {
+    "crate/Cargo.toml": "[package]\nname = \"demo-crate\"\n",
+    "app/package.json": "{\"name\":\"@example/app\",\"configuration\":\"fixture-only\"}",
+    "declared/📋️project.json": "{\"name\":\"declared-id\",\"root\":\"declared\"}",
+    "declared/package.json": "{\"name\":\"ignored-fallback\"}",
+    "private-fixture/package.json": "{\"name\":\"excluded-fixture\"}",
+    ".gitignore": "private-fixture/\n"
+  },
+  "expected": {
+    "version": 1,
+    "origin": "g1-m02",
+    "atMs": 1000,
+    "projects": [
+      {
+        "id": "@example/app",
+        "root": "app"
+      },
+      {
+        "id": "declared-id",
+        "root": "declared"
+      },
+      {
+        "id": "demo-crate",
+        "root": "crate"
+      }
+    ]
+  }
+}

@@ -1,0 +1,81 @@
+[
+  {
+    "name": "exact inventory",
+    "extra": [],
+    "omitted": [],
+    "review": "none",
+    "accepted": true
+  },
+  {
+    "name": "unreviewed addition",
+    "extra": [
+      "✏️s/a/Cargo.lock"
+    ],
+    "omitted": [],
+    "review": "none",
+    "accepted": false
+  },
+  {
+    "name": "unreviewed omission",
+    "extra": [],
+    "omitted": [
+      "✏️s/b/Cargo.lock"
+    ],
+    "review": "none",
+    "accepted": false
+  },
+  {
+    "name": "reviewed difference",
+    "extra": [
+      "✏️s/a/Cargo.lock"
+    ],
+    "omitted": [
+      "✏️s/b/Cargo.lock"
+    ],
+    "review": "exact",
+    "accepted": true
+  },
+  {
+    "name": "wrong review",
+    "extra": [
+      "Cargo.lock"
+    ],
+    "omitted": [],
+    "review": "different",
+    "accepted": false,
+    "invalid": true
+  },
+  {
+    "name": "unauditable lock path",
+    "extra": [
+      "../Cargo.lock"
+    ],
+    "omitted": [],
+    "review": "none",
+    "accepted": false,
+    "invalid": true
+  },
+  {
+    "name": "duplicate lock path",
+    "extra": [
+      "Cargo.lock",
+      "Cargo.lock"
+    ],
+    "omitted": [],
+    "review": "none",
+    "accepted": false,
+    "invalid": true
+  },
+  {
+    "name": "ambiguous inventory",
+    "extra": [
+      "Cargo.lock"
+    ],
+    "omitted": [
+      "Cargo.lock"
+    ],
+    "review": "none",
+    "accepted": false,
+    "invalid": true
+  }
+]

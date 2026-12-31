@@ -1,5 +1,5 @@
 /** 🛤️ Old stage overlays of this hub, by the rule of the collector `land-overlays` (older than 72 h, never the 2 newest, looked at again right before, what only it holds saved first, journal), in two lanes: one overlay is compared while the one before it is deleted, one of each at most. Order: the names in `🗑️generated/overlay-order.txt` first (read anew for each), then the oldest.
- * Both lanes pause above load 70 (OVERLAY_LOAD); stops at 40 GiB free, after the time given, and when the first five brought less than 1 GiB (free room plus growth of the shared store).
+ * Both lanes pause above load 70 (OVERLAY_LOAD); stops at 40 GiB free (OVERLAY_GOAL), after the time given, and when the first five brought less than 1 GiB (free room plus growth of the shared store).
  * OVERLAY_SINGLE=1: one overlay at a time, compared and deleted before the next. `overlays-held-back.py` runs it and stops the whole group while the machine is short.
  * usage: bun overlays-two-lanes.ts dry|run <minutes> [most overlays] */
 import {spawn} from "node:child_process";
@@ -14,7 +14,7 @@ if(process.argv[2]==="trash"){const remover=await stageRemoverV1({folder:process
 const mode=process.argv[2],end=Date.now()+Number(process.argv[3]??60)*60_000,most=Number(process.argv[4]??99),host=join(homedir(),".l"),base=join(host,"3f08"),rescue={root:join(host,".r"),budgetBytes:4*GiB},limit=72*HOUR,keep=2,signal=new AbortController().signal;
 if(mode!=="dry"&&mode!=="run")throw new Error("dry or run");
 const say=(line:string)=>console.log(new Date().toTimeString().slice(0,8)+" "+line),free=()=>{const row=statfsSync(base);return Number(row.bavail)*row.bsize/GiB;},store=()=>{try{return JSON.parse(readFileSync(join(homedir(),".cache/semio/cas/v1/usage.json"),"utf8")).bytes/GiB as number;}catch{return NaN;}},alive=(pid:number)=>{try{process.kill(pid,0);return true;}catch(error){return (error as NodeJS.ErrnoException).code==="EPERM";}};
-const LOAD=Number(process.env.OVERLAY_LOAD??70);
+const LOAD=Number(process.env.OVERLAY_LOAD??70),GOAL=Number(process.env.OVERLAY_GOAL??40);
 const calm=async()=>{let told=false;while(loadavg()[0]!>LOAD){if(!told)say(`paused, load ${loadavg()[0]!.toFixed(0)}`);told=true;await Bun.sleep(15_000);}};
 const release=mode==="dry"?()=>{}:stageCleanerLockV1(base,rescue.root);
 if(release===undefined||landOverlayBaseLockedV1(base,alive)){say("another cleaner or a landing holds the base");process.exit(3);}
@@ -63,7 +63,7 @@ try{
   deletion=deleting(next.names,next.label);
   if(process.env.OVERLAY_SINGLE==="1")await deletion;
   if(gone>=5&&brought<1){say("stopped: the first five brought less than 1 GiB");break;}
-  if(free()>=40){say("stopped: 40 GiB are free");break;}
+  if(free()>=GOAL){say(`stopped: ${GOAL} GiB are free`);break;}
  }
  await deletion;say(`END free ${free().toFixed(2)} GiB, store ${store().toFixed(2)} GiB, ${gone} gone, together ${brought.toFixed(2)} GiB`);
 }finally{git.stdin!.end();release();}

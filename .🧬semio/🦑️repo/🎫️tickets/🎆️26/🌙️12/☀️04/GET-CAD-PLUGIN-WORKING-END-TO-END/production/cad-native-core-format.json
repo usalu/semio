@@ -1,0 +1,146 @@
+{
+  "version": 1,
+  "wasm": "0061736d01000000",
+  "cases": [
+    {
+      "id": "legacy-core",
+      "format": "legacy",
+      "load": "startup",
+      "mutation": "none",
+      "accepted": true
+    },
+    {
+      "id": "legacy-extension",
+      "format": "legacy",
+      "load": "on-demand",
+      "mutation": "none",
+      "accepted": true
+    },
+    {
+      "id": "encoded-core",
+      "format": "encoded-file",
+      "load": "startup",
+      "mutation": "none",
+      "accepted": true
+    },
+    {
+      "id": "encoded-split-core",
+      "format": "encoded-split",
+      "load": "startup",
+      "mutation": "none",
+      "accepted": true
+    },
+    {
+      "id": "encoded-optimized-core",
+      "format": "encoded-file",
+      "load": "startup",
+      "mutation": "optimized",
+      "accepted": true
+    },
+    {
+      "id": "encoded-split-extension",
+      "format": "encoded-split",
+      "load": "on-demand",
+      "mutation": "none",
+      "accepted": true
+    },
+    {
+      "id": "unsplit-extension",
+      "format": "encoded-file",
+      "load": "on-demand",
+      "mutation": "none",
+      "accepted": false
+    },
+    {
+      "id": "wrong-load",
+      "format": "encoded-split",
+      "load": "on-demand",
+      "mutation": "load",
+      "accepted": false
+    },
+    {
+      "id": "wrong-encoding",
+      "format": "encoded-split",
+      "load": "startup",
+      "mutation": "encoding",
+      "accepted": false
+    },
+    {
+      "id": "wrong-encoded-hash",
+      "format": "encoded-split",
+      "load": "startup",
+      "mutation": "manifest-hash",
+      "accepted": false
+    },
+    {
+      "id": "wrong-core-hash",
+      "format": "encoded-file",
+      "load": "startup",
+      "mutation": "raw-hash",
+      "accepted": false
+    },
+    {
+      "id": "wrong-source",
+      "format": "encoded-split",
+      "load": "startup",
+      "mutation": "source",
+      "accepted": false
+    },
+    {
+      "id": "missing-provenance",
+      "format": "encoded-file",
+      "load": "startup",
+      "mutation": "provenance",
+      "accepted": false
+    },
+    {
+      "id": "wrong-component",
+      "format": "encoded-file",
+      "load": "startup",
+      "mutation": "package",
+      "accepted": false
+    },
+    {
+      "id": "corrupt-part-roster",
+      "format": "encoded-split",
+      "load": "startup",
+      "mutation": "part-roster",
+      "accepted": false
+    },
+    {
+      "id": "duplicate-route",
+      "format": "encoded-split",
+      "load": "startup",
+      "mutation": "duplicate",
+      "accepted": false
+    },
+    {
+      "id": "ambiguous-representation",
+      "format": "encoded-file",
+      "load": "startup",
+      "mutation": "alternate",
+      "accepted": false
+    },
+    {
+      "id": "extra-encoded-core",
+      "format": "encoded-file",
+      "load": "startup",
+      "mutation": "extra-core",
+      "accepted": false
+    },
+    {
+      "id": "truncated-stream",
+      "format": "encoded-file",
+      "load": "startup",
+      "mutation": "truncated",
+      "accepted": false
+    },
+    {
+      "id": "second-member",
+      "format": "encoded-split",
+      "load": "startup",
+      "mutation": "trailing",
+      "accepted": false
+    }
+  ]
+}

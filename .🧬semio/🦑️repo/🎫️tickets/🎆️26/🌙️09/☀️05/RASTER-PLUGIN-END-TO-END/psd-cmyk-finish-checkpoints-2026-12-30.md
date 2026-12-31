@@ -1,0 +1,7 @@
+# CMYK finish cancellation checkpoints
+
+The actual `decode_psd` convenience path now runs CMYK finish conversion through a callback-aware finish. It checks the existing caller callback before each chunk of at most 4,096 samples per plate, and sends terminal `done: true` only after CMYK conversion succeeds. The existing public `PsdDecoder::finish()` still performs the same conversion synchronously with a continuing callback. The conversion retains the prior inverted-CMYK multiplication and rounding and preserves extra planes. Non-CMYK finish behavior and the encoder are unchanged.
+
+The neutral `cmyk-finish-chunks.txt` covers 8- and 16-bit samples and chunk counts. An independent SQLite arithmetic/join oracle passed `20261230T073352162Z-17903-gw3hsv`. New real-decoder laws check tiny chunks, exact pixels, cancellation at a chunk, and cancellation/success from the actual batch decoder on a 5,000-pixel CMYK composite. The combined real-codec harness passed all 43 laws, including CMYK cancellation, in `20261230T073524288Z-25299-krvoks`. Its funded allocation hooks remain stubbed; it does not qualify mounted Raster import.
+
+These are cancellation checkpoints within a synchronous `decode_psd` call. They do not return control to an interactive scheduler, report per-chunk conversion completion separately, fund or retire allocations, or bound the preceding group assembly, indexed conversion or other synchronous initialization. They do not mount a PSD import.

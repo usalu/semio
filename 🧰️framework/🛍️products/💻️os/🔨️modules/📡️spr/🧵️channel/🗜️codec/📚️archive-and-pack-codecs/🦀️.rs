@@ -74,35 +74,123 @@ fn archive_member_labels(entry: &OwnedDocumentMemberPackEntry) -> [&str; 10] {
     ]
 }
 
-fn archive_wire_size(archive: &DocumentArchivePack) -> usize {
+fn archive_wire_size(pack: usize, spr: usize, members: &[OwnedDocumentMemberPackEntry]) -> usize {
     let varint = |value: u64| ((u64::BITS - value.leading_zeros()).div_ceil(7) as usize).max(1);
-    let field = |bytes: &[u8]| varint(bytes.len() as u64).saturating_add(bytes.len());
-    let header = 1 + varint(archive.members.len() as u64);
-    let mut size = header.saturating_add(field(&archive.parent_pack)).saturating_add(field(&archive.parent_spr));
-    for entry in &archive.members {
+    let field = |length: usize| varint(length as u64).saturating_add(length);
+    let header = 1 + varint(members.len() as u64);
+    let mut size = header.saturating_add(field(pack)).saturating_add(field(spr));
+    for entry in members {
         size = size.saturating_add(varint(u64::from(entry.ordinal)));
         for label in archive_member_labels(entry) {
-            size = size.saturating_add(field(label.as_bytes()));
+            size = size.saturating_add(field(label.len()));
         }
-        size = size.saturating_add(field(&entry.envelope_pack));
+        size = size.saturating_add(field(entry.envelope_pack.len()));
     }
     size
 }
 
-/// 🗃️ Encodes one exact persisted recursive-document archive with an explicit version owner.
-pub fn encode_document_archive_bytes(archive: &DocumentArchivePack) -> Result<Vec<u8>, protocol::ProtocolError> {
-    if archive.members.len() > DOCUMENT_ARCHIVE_MAXIMUM_MEMBERS {
+/// 📏️ Checks and measures the exact persisted recursive-document archive framing.
+pub fn document_archive_encoded_len(archive: &DocumentArchivePack) -> Result<usize, protocol::ProtocolError> {
+    document_archive_encoded_len_for_parent(archive.parent_pack.len(), archive.parent_spr.len(), &archive.members)
+}
+
+/// 📏️ Measures exact archive framing from parent field extents and actual member entries without allocating parent bytes.
+pub fn document_archive_encoded_len_for_parent(pack: usize, spr: usize, members: &[OwnedDocumentMemberPackEntry]) -> Result<usize, protocol::ProtocolError> {
+    if members.len() > DOCUMENT_ARCHIVE_MAXIMUM_MEMBERS {
         return Err(malformed("document archive member count", 0, "member count exceeds 1024"));
     }
-    let size = archive_wire_size(archive);
+    let size = archive_wire_size(pack, spr, members);
     if size > DOCUMENT_ARCHIVE_MAXIMUM_BYTES {
         return Err(malformed("document archive bytes", 0, "archive exceeds its fixed byte authority"));
     }
+    Ok(size)
+}
+
+/// 📤️ A bounded canonical archive cursor borrowing the immutable source without flattening it.
+pub struct DocumentArchiveEncoder<'a> {
+    archive: &'a DocumentArchivePack,
+    segment: usize,
+    offset: usize,
+    written: usize,
+    total: usize,
+}
+
+enum ArchiveSegment<'a> { Number(u64), Bytes(&'a [u8]) }
+
+impl<'a> DocumentArchiveEncoder<'a> {
+    /// 🧮️ Validates the complete framing before any byte is emitted.
+    pub fn new(archive: &'a DocumentArchivePack) -> Result<Self, protocol::ProtocolError> {
+        Ok(Self { archive, segment: 0, offset: 0, written: 0, total: document_archive_encoded_len(archive)? })
+    }
+
+    /// 📏️ The complete encoded extent.
+    pub fn total(&self) -> usize { self.total }
+
+    /// 📊️ Bytes emitted so far.
+    pub fn written(&self) -> usize { self.written }
+
+    fn current(&self) -> Option<ArchiveSegment<'a>> {
+        let archive = self.archive;
+        match self.segment {
+            0 => Some(ArchiveSegment::Number(u64::from(DOCUMENT_ARCHIVE_VERSION))),
+            1 => Some(ArchiveSegment::Number(archive.parent_pack.len() as u64)),
+            2 => Some(ArchiveSegment::Bytes(&archive.parent_pack)),
+            3 => Some(ArchiveSegment::Number(archive.parent_spr.len() as u64)),
+            4 => Some(ArchiveSegment::Bytes(&archive.parent_spr)),
+            5 => Some(ArchiveSegment::Number(archive.members.len() as u64)),
+            index => {
+                let index = index - 6;
+                let member = archive.members.get(index / 23)?;
+                let field = index % 23;
+                if field == 0 { return Some(ArchiveSegment::Number(u64::from(member.ordinal))); }
+                if field == 21 { return Some(ArchiveSegment::Number(member.envelope_pack.len() as u64)); }
+                if field == 22 { return Some(ArchiveSegment::Bytes(&member.envelope_pack)); }
+                let label = archive_member_labels(member)[(field - 1) / 2].as_bytes();
+                if field % 2 == 1 { Some(ArchiveSegment::Number(label.len() as u64)) } else { Some(ArchiveSegment::Bytes(label)) }
+            }
+        }
+    }
+
+    /// 📥️ Writes at most the caller’s buffer length; zero indicates an empty buffer or end of archive.
+    pub fn read(&mut self, output: &mut [u8]) -> usize {
+        let mut used = 0;
+        while used < output.len() {
+            let segment = match self.current() { Some(segment) => segment, None => break };
+            let mut encoded = [0u8; 10];
+            let bytes = match segment {
+                ArchiveSegment::Bytes(bytes) => bytes,
+                ArchiveSegment::Number(mut value) => {
+                    let mut count = 0;
+                    loop {
+                        encoded[count] = (value & 0x7f) as u8;
+                        value >>= 7;
+                        if value != 0 { encoded[count] |= 0x80; }
+                        count += 1;
+                        if value == 0 { break; }
+                    }
+                    &encoded[..count]
+                }
+            };
+            let count = (bytes.len() - self.offset).min(output.len() - used);
+            output[used..used + count].copy_from_slice(&bytes[self.offset..self.offset + count]);
+            used += count;
+            self.offset += count;
+            if self.offset == bytes.len() { self.segment += 1; self.offset = 0; }
+        }
+        self.written += used;
+        used
+    }
+}
+
+/// 🗃️ Encodes one exact persisted recursive-document archive with an explicit version owner.
+pub fn encode_document_archive_bytes(archive: &DocumentArchivePack) -> Result<Vec<u8>, protocol::ProtocolError> {
+    let mut cursor = DocumentArchiveEncoder::new(archive)?;
+    let size = cursor.total();
     let mut bytes = Vec::new();
     bytes.try_reserve_exact(size).map_err(|_| malformed("document archive bytes", 0, "archive backing allocation refused"))?;
-    bytes.push(DOCUMENT_ARCHIVE_VERSION);
-    write_document_archive(&mut bytes, archive);
-    debug_assert_eq!(bytes.len(), size);
+    bytes.resize(size, 0);
+    let written = cursor.read(&mut bytes);
+    if written != size { return Err(malformed("document archive bytes", written as u64, "archive encoder ended before its declared extent")); }
     Ok(bytes)
 }
 

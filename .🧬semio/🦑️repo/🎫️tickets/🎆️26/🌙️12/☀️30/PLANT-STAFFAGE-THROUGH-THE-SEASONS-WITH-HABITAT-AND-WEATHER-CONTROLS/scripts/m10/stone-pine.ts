@@ -6,10 +6,11 @@
  * @see https://www.conifers.org/pi/Pinus_pinea.php — needles 10–20 cm, cones 8–15 cm ripening in the third year
  * @see https://www.baumkunde.de/Pinus_pinea/ — buds, flowering, cone
  */
+import { strewn } from "../r4/crown.ts";
 import { buds, look, part, readPlant, tint, writeSeason, census, SCALES, type Scale } from "../kit/🟦️.ts";
 import type { Season } from "../../../../../../../../../🎓️teaching/🏛️architecture/🧍️staffage/🧬️schema/🍂️season/🟦️.ts";
 import type { VolumeSolid } from "../../../../../../../../../🎓️teaching/🏛️architecture/🧍️staffage/🧬️schema/🟦️.ts";
-import { aimed, apart, blobsOn, carpet, conesOn, shootOf, shootsOn, snowOn, some, spots, stageTitles, swatchesFor } from "./conifer.ts";
+import { aimed, apart, blobsOn, conesOn, shootOf, shootsOn, snowOn, some, spots, stageTitles, swatchesFor } from "./conifer.ts";
 import { add, axisSolid, mul, outward } from "../kit/🟦️.ts";
 
 const plant = readPlant("stone-pine");
@@ -27,7 +28,7 @@ const made = Object.fromEntries(SCALES.map((scale) => {
   const budSolids = scale === 50 ? buds(plant, scale, some(candleSites, 150, "bud").map((s) => aimed(s, add(s.normal, [0, 1.5, 0]), 0.002)), { material: "pine-bud", tone: 0.45, prefix: "bud", lengthM: 0.022, widthM: 0.012 }) : [];
   const flank = apart(some(spots(plant, scale, { seed: "pollen", perM2: 4, openM: 0.5, keep: (s) => s.normal[1] > -0.3 && s.normal[1] < 0.8 && s.exposure < 0.86 }), 9999, "pollen"), scale === 50 ? 0.22 : 0.4);
   const pollenSites = flank.slice(0, scale === 50 ? 120 : scale === 100 ? 70 : 0);
-  const pollen = blobsOn(plant, scale, pollenSites, { material: "pine-pollen", tone: 0.85, prefix: "pollen", lengthM: 0.05 * Math.sqrt(k), widthM: 0.034 * Math.sqrt(k), outM: 0.55, lean: 0.2, group: { count: 4, radiusM: 0.09 * Math.sqrt(k) } });
+  const pollen = blobsOn(plant, scale, pollenSites, { material: "pine-pollen", tone: 0.85, prefix: "pollen", lengthM: 0.05 * Math.sqrt(k), widthM: 0.034 * Math.sqrt(k), outM: -0.1, lean: 0.2, group: { count: 4, radiusM: 0.09 * Math.sqrt(k) } });
   const conelets = scale === 50 ? some(candleSites.filter((s) => s.exposure >= 0.6), 50, "conelet").map((s, i) => { const { d, length } = shootOf(s, candleSpec); const tip = (t: number) => add(s.p, mul(d, length * t)); return axisSolid(plant, s.bone, [add(s.p, mul(d, -0.02)), tip(0.84), tip(0.93), tip(1.04)], [0.004, 0.004, 0.0068, 0.004], { material: "pine-conelet", tone: 0.5, prefix: "conelet" }, i + 1); }) : [];
   const coneSites = apart(some(spots(plant, scale, { seed: "cone", perM2: 2.4, openM: 0.5, keep: (s) => s.normal[1] > -0.25 && s.normal[1] < 0.8 && s.exposure > 0.3 }), 9999, "cone"), 0.55).slice(0, per[scale].cones).map((s) => aimed(s, add(add(s.normal, mul(outward(plant, s.p), 0.6)), [0, 0.15, 0])));
   const coneSpec = { tone: 0.42, lengthM: 0.165, widthM: 0.105, barrel: 0.15, ridges: scale === 50 ? 5 : 0, vary: 0.2 };
@@ -35,7 +36,8 @@ const made = Object.fromEntries(SCALES.map((scale) => {
   const conesOld = conesOn(plant, scale, coneSites.map((s) => ({ ...s, p: add(s.p, mul(s.out, -0.068 * (scale === 200 ? 1.3 : 1))) })), { ...coneSpec, material: "pine-cone-ripe", prefix: "cone-old", sinkM: 0, size: (scale === 200 ? 1.3 : 1) * 1.07 });
   const under = some(spots(plant, scale, { seed: "old", perM2: 1.6, keep: (s) => s.normal[1] < -0.35 && s.exposure < 0.8 }), per[scale].tufts, "old");
   const oldNeedles = blobsOn(plant, scale, under, { material: "pine-needles-old", tone: 0.8, prefix: "old-needles", lengthM: 0.24 * Math.sqrt(k), widthM: 0.15 * Math.sqrt(k), flatM: 0.06 * Math.sqrt(k), aim: [0, -1, 0], lean: 0.15, outM: 0 });
-  const litter = carpet(plant, { material: "pine-litter", tone: 0.75, prefix: "litter", radiusM: 4.4, patches: scale === 50 ? 9 : scale === 100 ? 7 : scale === 200 ? 3 : 1, thicknessM: 0.02 });
+  const [handfuls, needles, leafM, widthM, spreadM] = ({ 50: [90, 16, 0.14, 0.022, 0.75], 100: [56, 11, 0.2, 0.03, 0.8], 200: [26, 8, 0.36, 0.06, 1], 500: [10, 5, 0.8, 0.15, 1.3] } as const)[scale];
+  const litter = strewn(plant, scale, { material: "pine-litter", tone: 0.75, prefix: "litter", radiusM: 4.6, patches: handfuls, leaves: needles, leafM, widthM, spreadM });
   const snow = snowOn(plant, scale, { material: "season-snow", tone: 0.98, prefix: "snow", depthM: scale <= 100 ? 0.07 : 0.1, patchM: scale === 50 ? 0.95 : scale === 100 ? 1.15 : scale === 200 ? 1.5 : 2.2, perM2: scale === 500 ? 0.12 : scale === 50 ? 0.9 : 0.5, maxSlopeDeg: 34, least: 2, most: scale === 500 ? 2 : scale === 50 ? 14 : 9 });
   return [scale, { candles, budSolids, pollen, conelets, cones, conesOld, oldNeedles, litter, snow }];
 })) as unknown as Record<Scale, Record<string, VolumeSolid[]>>;
@@ -81,7 +83,7 @@ const season: Season = {
     part("cones", { en: "Ripening cones", de: "Reifende Zapfen" }, "centre", 26, at("cones"), { en: "Nearly round cones of 16.5 by 10.5 cm, a third nestled in the needles, pointing outwards: 60 with scale rows at 1:50, 44 smooth at 1:100, 36 enlarged at 1:200; at 1:500 a cone is 0.3 mm and left out.", de: "Fast kugelige Zapfen von 16,5 mal 10,5 cm, zu einem Drittel in den Nadeln, nach außen weisend: 60 mit Schuppenreihen bei 1:50, 44 glatte bei 1:100, 36 vergrößerte bei 1:200; bei 1:500 misst ein Zapfen 0,3 mm und entfällt." }, "limb-bark"),
     part("cones-old", { en: "Last year's cones", de: "Vorjährige Zapfen" }, "centre", 20, at("conesOld"), { en: "The same places as the ripening cones, 7 % larger: the ripe cone of the year before, which hides the small green one until it falls.", de: "Dieselben Plätze wie die reifenden Zapfen, 7 % größer: der reife Zapfen des Vorjahrs, der den kleinen grünen verbirgt, bis er fällt." }, "limb-bark"),
     part("old-needles", { en: "Yellowing old needles", de: "Vergilbende alte Nadeln" }, "centre", 9, at("oldNeedles"), { en: "Flat straw-yellow patches of old needles in the underside of the pads, 80 at 1:50 and 40 at 1:100; no feature beyond.", de: "Flache strohgelbe Flecken alter Nadeln in der Unterseite der Polster, 80 bei 1:50 und 40 bei 1:100; darüber kein Merkmal." }, "needles-shade"),
-    part("needle-litter", { en: "Needle carpet", de: "Nadelteppich" }, "centre", 60, at("litter"), { en: "Thin patches of fallen needles under the umbrella: nine at 1:50, seven at 1:100, three at 1:200, one disc at 1:500.", de: "Dünne Flecken gefallener Nadeln unter dem Schirm: neun bei 1:50, sieben bei 1:100, drei bei 1:200, eine Scheibe bei 1:500." }),
+    part("needle-litter", { en: "Needle carpet", de: "Nadelteppich" }, "centre", 60, at("litter"), { en: "Bunches of needles strewn thinly under the crown, thicker near the stem, no closed carpet: 90 handfuls of 16 at 1:50, 56 of 11 at 1:100, 26 of eight at 1:200, ten of five at 1:500, each mark raised to the printable size.", de: "Nadelbüschel, dünn unter der Krone verstreut, zum Stamm hin dichter, kein geschlossener Teppich: 90 Handvoll von je 16 bei 1:50, 56 von je 11 bei 1:100, 26 von je acht bei 1:200, zehn von je fünf bei 1:500, jedes Zeichen auf die druckbare Größe gebracht." }),
     part("snow", { en: "Wet snow", de: "Nassschnee" }, "centre", 900, at("snow"), { en: "Drifts on the skyward skin of the pads, 7 to 10 cm deep, wider and fewer with every coarser scale.", de: "Wehen auf der himmelwärts gerichteten Oberfläche der Polster, 7 bis 10 cm hoch, mit jedem gröberen Maßstab breiter und weniger." }),
   ],
   stages: [

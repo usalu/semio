@@ -278,18 +278,21 @@ export async function readBlobBytesBoundedV1(blob: Blob, control: Readonly<{
   maximumBytes: number;
   chunkBytes: number;
   progress: (completed: number, total: number) => void;
-}>): Promise<Uint8Array<ArrayBuffer>> {
+}>, range?: Readonly<{ offset: number; length: number }>): Promise<Uint8Array<ArrayBuffer>> {
   if (!Number.isSafeInteger(control.maximumBytes) || control.maximumBytes < 0 || !Number.isSafeInteger(control.chunkBytes) || control.chunkBytes < 1)
     throw new Error("natural-file.read-control-invalid");
-  if (!Number.isSafeInteger(blob.size) || blob.size < 0 || blob.size > control.maximumBytes) throw new Error("natural-file.read-limit");
+  const { offset: start, length } = range ?? { offset: 0, length: blob.size };
+  if (!Number.isSafeInteger(blob.size) || blob.size < 0 || !Number.isSafeInteger(start) || start < 0 ||
+      !Number.isSafeInteger(length) || length < 0 || start > blob.size - length || length > control.maximumBytes)
+    throw new Error("natural-file.read-limit");
   const cancelled = (): never => { throw control.signal.reason ?? new DOMException("The operation was aborted", "AbortError"); };
   if (control.signal.aborted) cancelled();
-  const bytes = new Uint8Array(blob.size);
-  control.progress(0, blob.size);
-  for (let offset = 0; offset < blob.size; offset += control.chunkBytes) {
+  const bytes = new Uint8Array(length);
+  control.progress(0, length);
+  for (let offset = 0; offset < length; offset += control.chunkBytes) {
     if (control.signal.aborted) cancelled();
-    const end = Math.min(blob.size, offset + control.chunkBytes);
-    const slice = blob.slice(offset, end);
+    const end = Math.min(length, offset + control.chunkBytes);
+    const slice = blob.slice(start + offset, start + end);
     try {
       const chunk = new Uint8Array(await readBlobSliceV1(slice, control.signal));
       if (chunk.byteLength !== end - offset) throw new Error("natural-file.read-truncated");
@@ -298,7 +301,7 @@ export async function readBlobBytesBoundedV1(blob: Blob, control: Readonly<{
       if (control.signal.aborted) cancelled();
       throw new Error("natural-file.read-failed", { cause: error });
     }
-    control.progress(end, blob.size);
+    control.progress(end, length);
   }
   if (control.signal.aborted) cancelled();
   return bytes;

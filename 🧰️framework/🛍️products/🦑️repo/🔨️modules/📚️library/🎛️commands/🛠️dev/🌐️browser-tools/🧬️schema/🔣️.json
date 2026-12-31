@@ -12,7 +12,8 @@
           "editor",
           "graph",
           "puzzle",
-          "flow-browser"
+          "flow-browser",
+          "spatial-session"
         ]
       }
     },

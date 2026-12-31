@@ -1,5 +1,10 @@
 //! 📷️ Canvas camera: the pan-and-zoom transform between world and screen space, the opening-camera fit of a content extent, and the level-of-detail bands zoom selects.
 
+#[path = "🔄️rotation/🦀️.rs"]
+pub mod rotation;
+#[path = "🗺️navigator/🦀️.rs"]
+pub mod navigator;
+
 // #region 🔖️Camera
 pub mod camera {
     use geometry::{Affine, Point};

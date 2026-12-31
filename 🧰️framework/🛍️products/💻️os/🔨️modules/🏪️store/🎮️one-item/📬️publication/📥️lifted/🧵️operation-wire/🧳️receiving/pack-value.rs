@@ -49,7 +49,7 @@ fn intrinsic_view(value:&dyn ArtifactCanonicalJsonTree)->Result<View<'_>,ValueEr
 fn intrinsic_key(value:&dyn ArtifactCanonicalJsonTree,ordinal:usize)->Result<&str,ValueError>{
     match value.canonical_tree_key(ordinal)?{
         Text::Contiguous(key)=>Ok(key),
-        Text::Native(_)|Text::Octets(_)=>Err(ValueError::literal(ValueRefusalKind::UnsupportedOwner,"Pack Value requires a contiguous intrinsic key projection")),
+        Text::Native(_)|Text::Octets(_)|Text::PrefixedOctets { .. }=>Err(ValueError::literal(ValueRefusalKind::UnsupportedOwner,"Pack Value requires a contiguous intrinsic key projection")),
     }
 }
 

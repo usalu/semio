@@ -165,7 +165,7 @@ const wantedOf=(value:unknown):string|undefined=>{const named=(value as{implemen
    let released=false;
    const release=():void=>{if(!released){released=true;built.dispose();}};
    return{
-    kind:"run",argv:command,cwd:built.directory,nonce:request.nonce,origin:input.replica.origin,env:sealedStoredJobEnvironmentV1(environment,built.directory),
+    kind:"run",argv:command,cwd:built.directory,nonce:request.nonce,origin:input.replica.origin,env:sealedStoredJobEnvironmentV1(environment,built.directory),...typecheck?{reserved:true}:{},
     dispose:release,
     async finish(streams){
      const text=built.text?.();

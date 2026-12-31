@@ -1,0 +1,6 @@
+[
+  { "file": "IMG 01.jpg", "source": "IMG 01.jpg", "index": 0, "asset": "stream-a-frame-0", "png": false, "name": "IMG_01.jpg" },
+  { "file": null, "source": "orbit.mp4", "index": 0, "asset": "stream-a-frame-0", "png": false, "name": "orbit-0001.jpg" },
+  { "file": "", "source": "walk around.mov", "index": 41, "asset": "stream-a-frame-41", "png": true, "name": "walk_around-0042.png" },
+  { "file": null, "source": "", "index": 2, "asset": "stream-a-frame-2", "png": false, "name": "stream-a-frame-2.jpg" }
+]

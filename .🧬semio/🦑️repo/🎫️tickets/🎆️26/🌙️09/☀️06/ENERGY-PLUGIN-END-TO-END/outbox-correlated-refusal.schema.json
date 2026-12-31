@@ -1,0 +1,59 @@
+{
+  "type": "object",
+  "required": [
+    "kind",
+    "documentId",
+    "clientInstanceId",
+    "requestId",
+    "event"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "kind": {
+      "const": "event"
+    },
+    "documentId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "clientInstanceId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "requestId": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+    },
+    "scope": {
+      "type": "object"
+    },
+    "event": {
+      "type": "object",
+      "required": [
+        "kind",
+        "batchId",
+        "outcome"
+      ],
+      "properties": {
+        "kind": {
+          "const": "commandOutcome"
+        },
+        "batchId": {
+          "type": "integer",
+          "maximum": -1
+        },
+        "outcome": {
+          "type": "object",
+          "required": [
+            "kind"
+          ],
+          "properties": {
+            "kind": {
+              "const": "rejected"
+            }
+          }
+        }
+      }
+    }
+  }
+}

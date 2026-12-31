@@ -1,0 +1,12 @@
+{
+  "invalid": [
+    "not-a-number",
+    null,
+    true,
+    {},
+    -1,
+    1.5,
+    4097
+  ],
+  "document": "{\"asset\":{\"version\":\"2.0\"},\"buffers\":[{\"byteLength\":4,\"uri\":\"data.bin\"}],\"scenes\":[{\"nodes\":[0]}],\"nodes\":[{\"name\":\"kept\"}]}"
+}

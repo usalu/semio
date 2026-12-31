@@ -86,11 +86,11 @@ with tempfile.TemporaryDirectory(dir=output) as temp:
         "profile": "release", "sourceTreeDigest": source_digest, "wasmSha256": component_digest,
     })
     transpile = json.dumps({
-        "profile": "release", "componentReceiptSha256": hashlib.sha256(component.encode()).hexdigest(),
+        "profile": "release", "optimization": "applied", "componentReceiptSha256": hashlib.sha256(component.encode()).hexdigest(),
         "rawComponentSha256": component_digest,
-        "transpile": {"files": [{"path": part, "bytes": len(raw_core), "sha256": raw_core_digest}]},
+        "transpile": {"key": {"tools": {"base": "plugin"}}, "files": [{"path": part, "bytes": len(raw_core), "sha256": raw_core_digest}]},
         "optimized": [{"core": part, "observation": {
-            "key": {"inputs": {"core": raw_core_digest}}, "files": [{"bytes": len(core), "sha256": core_digest}],
+            "key": {"inputs": {"core": raw_core_digest}}, "files": [{"path": "core.wasm", "bytes": len(core), "sha256": core_digest}],
         }}],
     })
     for name, directory in (("2d", two), ("3d", three)):
@@ -111,16 +111,25 @@ with tempfile.TemporaryDirectory(dir=output) as temp:
         [sys.executable, str(here / "assemble.py"), str(two), str(three), str(stage), str(site / "definition.json")],
         env={**os.environ, "PYTHONDONTWRITEBYTECODE": "1"}, check=True, stdout=subprocess.PIPE,
     )
-    assert verify(stage, source_digest, component_digest, two, three) == 1
+    witness = lambda variant: {"version": 1, "variant": variant,
+        "owner": f"os-dev:local-site-candidate:{variant}:react",
+        "nativeCores": [{"pluginId": "nest", "file": part, "bytes": len(core), "sha256": core_digest}]}
+    for native in ((), (witness("nest2d"),)):
+        try:
+            verify(stage, source_digest, component_digest, two, three, native)
+        except ValueError:
+            pass
+        else:
+            raise AssertionError("release accepted missing native witnesses")
     for scenario in json.loads((here / "native-core-witness.json").read_text()):
         witness = lambda variant: {"version": 1, "variant": variant,
             "owner": f"os-dev:local-site-candidate:{variant}:react",
-            "nativeCores": [{"pluginId": "nest", "file": part, "bytes": len(raw_core), "sha256": raw_core_digest}]}
+            "nativeCores": [{"pluginId": "nest", "file": part, "bytes": len(core), "sha256": core_digest}]}
         native = [witness("nest2d"), witness("nest3d")]
         rows = native[1]["nativeCores"]
         case = scenario["case"]
-        if case == "optimized-hash":
-            rows[0].update(bytes=len(core), sha256=core_digest)
+        if case == "raw-hash":
+            rows[0].update(bytes=len(raw_core), sha256=raw_core_digest)
         elif case == "missing-core":
             rows.clear()
         elif case == "duplicate-core":
@@ -131,7 +140,7 @@ with tempfile.TemporaryDirectory(dir=output) as temp:
             native[1]["variant"] = "nest2d"
         with sqlite3.connect(":memory:") as oracle:
             oracle.executescript("create table expected(name, length, sha); create table observed(name, length, sha);")
-            oracle.execute("insert into expected values (?, ?, ?)", (part, len(raw_core), raw_core_digest))
+            oracle.execute("insert into expected values (?, ?, ?)", (part, len(core), core_digest))
             oracle.executemany("insert into observed values (?, ?, ?)", [
                 (row["file"], row["bytes"], row["sha256"]) for row in rows if row["pluginId"] == "nest"
             ])

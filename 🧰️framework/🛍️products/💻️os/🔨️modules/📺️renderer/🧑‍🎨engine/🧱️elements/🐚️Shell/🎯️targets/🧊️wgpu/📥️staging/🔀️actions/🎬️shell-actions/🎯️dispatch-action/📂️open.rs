@@ -9,9 +9,12 @@ impl<'ctx> ActionsCtx<'ctx> {
         if self.docs.session.as_ref().is_none_or(|session| session.instance_id != current.instance_id || session.plugin_id != current.plugin_id) {
             return Err("open-file.requires-current-editor".into());
         }
-        if action.args.as_ref().and_then(|args| args.get("windowId")).and_then(semio_framework_value::DslValue::as_str)
-            .is_some_and(|window_id| !current.view_state.window_instances.iter().any(|window| window.id == window_id))
-        { return Err("open-file.window-unmounted".into()); }
+        if let Some(window) = action.args.as_ref().and_then(|args| args.get("windowId")) {
+            let id = window.as_str().ok_or("open-file.window-unmounted")?;
+            if !self.dock.mounted_window(self.docs, self.plugins, id).is_some_and(|(owner, _)| same_session(owner, current)) {
+                return Err("open-file.window-unmounted".into());
+            }
+        }
         let program = self.plugins.plugins.iter().find(|entry| entry.plugin_id == current.plugin_id)
             .cloned().ok_or("open-file.editor-unavailable")?;
         let folder = semio_renderer_wgpu_shell_doc_open::native_local_documents().ok_or("open-file.no-local-data-directory")?;

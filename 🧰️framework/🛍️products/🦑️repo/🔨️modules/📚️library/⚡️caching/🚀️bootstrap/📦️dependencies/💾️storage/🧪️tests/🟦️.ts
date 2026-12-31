@@ -244,11 +244,17 @@ test("projected workspace edges beyond the descriptor binding bound are all rewr
   for(const[index,member]of members.entries()){const directory=join(workspace,"s",member);mkdirSync(directory,{recursive:true});writeFileSync(join(directory,"package.json"),JSON.stringify({name:"@t/"+member}));mkdirSync(join(generationRoot,"w",String(index),"node_modules","@t"),{recursive:true});}
   const holder=join(generationRoot,"w","0","node_modules","@t");for(let index=1;index<count;index++)link(join("..","..","..",String(index)),join(holder,"p"+index));
   const row={scope:"s",plan:{generation,directory:generationRoot,members,sources:members.map(member=>({path:join(workspace,"s",member,"package.json"),kind:"file",bytes:readFileSync(join(workspace,"s",member,"package.json"))}))}};
-  const control={publish:async()=>{},yieldContinuation:async()=>{}};
-  await descriptors.withArtifactRelativeDirectoryV1(base,()=>{},async directory=>storage.publishJavascriptDependencyExportsDescriptorV1(directory,workspace,base,row as never,control as never,()=>{}));
+  const reports:string[]=[],control={publish:async(value:{resource:string})=>{reports.push(value.resource);},yieldContinuation:async()=>{}};let clock=0;
+  await descriptors.withArtifactRelativeDirectoryV1(base,()=>{},async directory=>storage.publishJavascriptDependencyExportsDescriptorV1(directory,workspace,base,row as never,control as never,()=>{},undefined,()=>clock+=300));
+  const db=new Database(":memory:");db.run("create table rewrites(n integer)");for(let index=1;index<count;index++)db.run("insert into rewrites values (?)",[index]);const expected=(db.query("select count(*) n from rewrites").get() as {n:number}).n;db.close();
+  const progress=reports.filter(value=>value.startsWith("dependencies:workspace-rewrites:"));expect(progress.length).toBeGreaterThan(1);expect(progress.at(-1)).toBe(`dependencies:workspace-rewrites:${expected}`);
   const oracle=spawnSync(testPythonV1()??"python3",["-I","-c","import os,sys,json;h=sys.argv[1];print(json.dumps({n:os.readlink(os.path.join(h,n)) for n in sorted(os.listdir(h))}))",holder],{encoding:"utf8"});expect(oracle.status).toBe(0);
   const observed=JSON.parse(oracle.stdout)as Record<string,string>;expect(Object.keys(observed).length).toBe(count-1);
   for(let index=1;index<count;index++){expect(observed["p"+index]).toBe(join(workspace,"s","p"+index));expect<unknown>(readlinkSync(join(holder,"p"+index))).toBe(observed["p"+index]);}
+  const {unlinkSync}=await import("node:fs");for(let index=1;index<count;index++){unlinkSync(join(holder,"p"+index));link(join("..","..","..",String(index)),join(holder,"p"+index));}
+  let cancelled=false;const stopped={publish:async(value:{resource:string})=>{if(value.resource.startsWith("dependencies:workspace-rewrites:"))cancelled=true;},yieldContinuation:async()=>{}},check=()=>{if(cancelled)throw Error("cancelled rewrite");};
+  await expect(descriptors.withArtifactRelativeDirectoryV1(base,check,directory=>storage.publishJavascriptDependencyExportsDescriptorV1(directory,workspace,base,row as never,stopped as never,check,undefined,()=>clock+=300))).rejects.toThrow("cancelled rewrite");
+  expect(members.slice(1).some(member=>readlinkSync(join(holder,member)).startsWith(".."))).toBe(true);
  }finally{rmSync(base,{recursive:true,force:true});}
 });
 

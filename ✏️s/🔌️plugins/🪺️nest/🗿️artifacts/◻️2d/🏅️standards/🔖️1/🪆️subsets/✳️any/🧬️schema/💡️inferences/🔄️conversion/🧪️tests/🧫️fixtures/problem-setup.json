@@ -1,0 +1,517 @@
+{
+  "parts": [
+    {
+      "id": "profile-a",
+      "label": "A",
+      "outline": {
+        "start": [
+          1.25,
+          2.5
+        ],
+        "segments": [
+          {
+            "Line": {
+              "to": [
+                11.25,
+                2.5
+              ]
+            }
+          },
+          {
+            "Arc": {
+              "to": [
+                11.25,
+                12.5
+              ],
+              "bulge": 0.41421356237309503
+            }
+          },
+          {
+            "Cubic": {
+              "control1": [
+                11.25,
+                15.5
+              ],
+              "control2": [
+                1.25,
+                15.5
+              ],
+              "to": [
+                1.25,
+                12.5
+              ]
+            }
+          },
+          {
+            "Line": {
+              "to": [
+                1.25,
+                2.5
+              ]
+            }
+          }
+        ]
+      },
+      "holes": [
+        {
+          "start": [
+            1.25,
+            2.5
+          ],
+          "segments": [
+            {
+              "Line": {
+                "to": [
+                  11.25,
+                  2.5
+                ]
+              }
+            },
+            {
+              "Arc": {
+                "to": [
+                  11.25,
+                  12.5
+                ],
+                "bulge": 0.41421356237309503
+              }
+            },
+            {
+              "Cubic": {
+                "control1": [
+                  11.25,
+                  15.5
+                ],
+                "control2": [
+                  1.25,
+                  15.5
+                ],
+                "to": [
+                  1.25,
+                  12.5
+                ]
+              }
+            },
+            {
+              "Line": {
+                "to": [
+                  1.25,
+                  2.5
+                ]
+              }
+            }
+          ]
+        }
+      ],
+      "quantity": 3,
+      "priority": 0,
+      "value": 1,
+      "orientation": {
+        "Step": {
+          "degrees": 90
+        }
+      },
+      "mirrorable": false,
+      "allowedStockIds": [
+        "stock-b",
+        "stock-a",
+        "stock-b"
+      ],
+      "group": "joined"
+    },
+    {
+      "id": "profile-b",
+      "label": "A",
+      "outline": {
+        "start": [
+          1.25,
+          2.5
+        ],
+        "segments": [
+          {
+            "Line": {
+              "to": [
+                11.25,
+                2.5
+              ]
+            }
+          },
+          {
+            "Arc": {
+              "to": [
+                11.25,
+                12.5
+              ],
+              "bulge": 0.41421356237309503
+            }
+          },
+          {
+            "Cubic": {
+              "control1": [
+                11.25,
+                15.5
+              ],
+              "control2": [
+                1.25,
+                15.5
+              ],
+              "to": [
+                1.25,
+                12.5
+              ]
+            }
+          },
+          {
+            "Line": {
+              "to": [
+                1.25,
+                2.5
+              ]
+            }
+          }
+        ]
+      },
+      "holes": [],
+      "quantity": 3,
+      "priority": 0,
+      "value": 1,
+      "orientation": {
+        "Step": {
+          "degrees": 90
+        }
+      },
+      "mirrorable": false,
+      "allowedStockIds": [
+        "stock-b"
+      ],
+      "group": "joined"
+    },
+    {
+      "id": "profile-c",
+      "label": "A",
+      "outline": {
+        "start": [
+          1.25,
+          2.5
+        ],
+        "segments": [
+          {
+            "Line": {
+              "to": [
+                11.25,
+                2.5
+              ]
+            }
+          },
+          {
+            "Arc": {
+              "to": [
+                11.25,
+                12.5
+              ],
+              "bulge": 0.41421356237309503
+            }
+          },
+          {
+            "Cubic": {
+              "control1": [
+                11.25,
+                15.5
+              ],
+              "control2": [
+                1.25,
+                15.5
+              ],
+              "to": [
+                1.25,
+                12.5
+              ]
+            }
+          },
+          {
+            "Line": {
+              "to": [
+                1.25,
+                2.5
+              ]
+            }
+          }
+        ]
+      },
+      "holes": [],
+      "quantity": 3,
+      "priority": 0,
+      "value": 1,
+      "orientation": {
+        "Step": {
+          "degrees": 90
+        }
+      },
+      "mirrorable": false,
+      "allowedStockIds": [],
+      "group": "separate"
+    }
+  ],
+  "stock": [
+    {
+      "id": "stock-a",
+      "label": "Board",
+      "outline": {
+        "Contour": {
+          "start": [
+            1.25,
+            2.5
+          ],
+          "segments": [
+            {
+              "Line": {
+                "to": [
+                  11.25,
+                  2.5
+                ]
+              }
+            },
+            {
+              "Arc": {
+                "to": [
+                  11.25,
+                  12.5
+                ],
+                "bulge": 0.41421356237309503
+              }
+            },
+            {
+              "Cubic": {
+                "control1": [
+                  11.25,
+                  15.5
+                ],
+                "control2": [
+                  1.25,
+                  15.5
+                ],
+                "to": [
+                  1.25,
+                  12.5
+                ]
+              }
+            },
+            {
+              "Line": {
+                "to": [
+                  1.25,
+                  2.5
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "holes": [
+        {
+          "start": [
+            1.25,
+            2.5
+          ],
+          "segments": [
+            {
+              "Line": {
+                "to": [
+                  11.25,
+                  2.5
+                ]
+              }
+            },
+            {
+              "Arc": {
+                "to": [
+                  11.25,
+                  12.5
+                ],
+                "bulge": 0.41421356237309503
+              }
+            },
+            {
+              "Cubic": {
+                "control1": [
+                  11.25,
+                  15.5
+                ],
+                "control2": [
+                  1.25,
+                  15.5
+                ],
+                "to": [
+                  1.25,
+                  12.5
+                ]
+              }
+            },
+            {
+              "Line": {
+                "to": [
+                  1.25,
+                  2.5
+                ]
+              }
+            }
+          ]
+        }
+      ],
+      "zones": [
+        {
+          "outline": {
+            "start": [
+              1.25,
+              2.5
+            ],
+            "segments": [
+              {
+                "Line": {
+                  "to": [
+                    11.25,
+                    2.5
+                  ]
+                }
+              },
+              {
+                "Arc": {
+                  "to": [
+                    11.25,
+                    12.5
+                  ],
+                  "bulge": 0.41421356237309503
+                }
+              },
+              {
+                "Cubic": {
+                  "control1": [
+                    11.25,
+                    15.5
+                  ],
+                  "control2": [
+                    1.25,
+                    15.5
+                  ],
+                  "to": [
+                    1.25,
+                    12.5
+                  ]
+                }
+              },
+              {
+                "Line": {
+                  "to": [
+                    1.25,
+                    2.5
+                  ]
+                }
+              }
+            ]
+          },
+          "kind": {
+            "Quality": {
+              "grade": 4
+            }
+          },
+          "id": "zone-1"
+        },
+        {
+          "outline": {
+            "start": [
+              1.25,
+              2.5
+            ],
+            "segments": [
+              {
+                "Line": {
+                  "to": [
+                    11.25,
+                    2.5
+                  ]
+                }
+              },
+              {
+                "Arc": {
+                  "to": [
+                    11.25,
+                    12.5
+                  ],
+                  "bulge": 0.41421356237309503
+                }
+              },
+              {
+                "Cubic": {
+                  "control1": [
+                    11.25,
+                    15.5
+                  ],
+                  "control2": [
+                    1.25,
+                    15.5
+                  ],
+                  "to": [
+                    1.25,
+                    12.5
+                  ]
+                }
+              },
+              {
+                "Line": {
+                  "to": [
+                    1.25,
+                    2.5
+                  ]
+                }
+              }
+            ]
+          },
+          "kind": "Defect",
+          "id": "zone-2"
+        }
+      ],
+      "quantity": 1,
+      "cost": 1,
+      "remnant": false,
+      "margin": {
+        "left": 0,
+        "right": 0,
+        "top": 0,
+        "bottom": 0
+      }
+    },
+    {
+      "id": "stock-b",
+      "label": "Board",
+      "outline": {
+        "Rectangle": {
+          "width": 100,
+          "height": 50
+        }
+      },
+      "holes": [],
+      "zones": [],
+      "quantity": 1,
+      "cost": 1,
+      "remnant": false,
+      "margin": {
+        "left": 0,
+        "right": 0,
+        "top": 0,
+        "bottom": 0
+      }
+    }
+  ],
+  "rules": {
+    "spacing": 0,
+    "kerf": 0,
+    "objective": "MinimiseExtent",
+    "partInHole": false,
+    "commonLine": false,
+    "guillotine": false,
+    "startCorner": "BottomLeft",
+    "seed": 1
+  },
+  "placements": [],
+  "waitingReservations": []
+}

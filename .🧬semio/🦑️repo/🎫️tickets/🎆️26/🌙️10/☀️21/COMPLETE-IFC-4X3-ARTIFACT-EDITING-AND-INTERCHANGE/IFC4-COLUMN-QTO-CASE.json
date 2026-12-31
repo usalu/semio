@@ -1,0 +1,31 @@
+{
+  "version": 1,
+  "inchBaselineSha256": "bafce68e3934f8e58a1916d923b0a811945e603e7670484bcf19d037bf47e720",
+  "product": 512,
+  "solid": 509,
+  "set": 1042,
+  "relation": 1043,
+  "quantityIds": [1038, 1039, 1040, 1041],
+  "unrelatedQuantity": 1340,
+  "unrelatedSet": 1341,
+  "unrelatedRelation": 1342,
+  "unrelatedOwner": 201,
+  "records": [
+    "#1038=IFCQUANTITYLENGTH('Length',$,$,{length},$);",
+    "#1039=IFCQUANTITYAREA('CrossSectionArea',$,$,{cross},$);",
+    "#1040=IFCQUANTITYVOLUME('GrossVolume',$,$,{volume},$);",
+    "#1041=IFCQUANTITYVOLUME('NetVolume',$,$,{volume},$);",
+    "#1042=IFCELEMENTQUANTITY('1dQc0WALYq73DWI$kvc9Wz',$,'Qto_ColumnBaseQuantities',$,$,(#1038,#1039,#1040,#1041));",
+    "#1043=IFCRELDEFINESBYPROPERTIES('35Go$7QlVn0DRPERrE1d0f',$,$,$,(#512),#1042);",
+    "#1340=IFCQUANTITYCOUNT('Count',$,$,7.,$);",
+    "#1341=IFCELEMENTQUANTITY('0CCCCCCCCCCCCCCCCCCCCC',$,'Qto_SiteAudit',$,$,(#1340));",
+    "#1342=IFCRELDEFINESBYPROPERTIES('0DDDDDDDDDDDDDDDDDDDDD',$,$,$,(#201),#1341);"
+  ],
+  "typeRecords": [
+    "#140=IFCCOLUMNTYPE('2lpswFnUWxEo9rrKqbRlTZ',$,'Concrete controlled',$,$,(#1042),$,'ct-rect',$,.COLUMN.);",
+    "#897=IFCRELDEFINESBYTYPE('39EbNfQL63p5H5Yuzl9eCi',$,$,$,(#512),#140);"
+  ],
+  "metres": {"lengthBefore": "3.", "lengthAfter": "4.", "width": "0.3", "breadth": "0.3", "cross": "0.09", "volumeBefore": "0.27", "volumeAfter": "0.36", "lengthUnit": 8, "areaUnit": 9, "volumeUnit": 10},
+  "inches": {"lengthBefore": "120.", "lengthAfter": "144.", "width": "12.", "breadth": "18.", "cross": "0.13935456", "volumeBefore": "0.42475269888", "volumeAfter": "0.509703238656", "lengthUnit": 1302, "areaUnit": 9, "volumeUnit": 10},
+  "changedIds": [509, 1038, 1040, 1041]
+}

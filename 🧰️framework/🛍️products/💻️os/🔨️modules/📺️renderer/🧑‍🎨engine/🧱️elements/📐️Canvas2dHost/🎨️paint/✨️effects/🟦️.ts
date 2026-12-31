@@ -1,6 +1,6 @@
 /** ✨️ Canvas2d scope effects: the surface-space filter, and filtered bitmaps kept per content and scale so a pan or an edit
  * elsewhere paints and filters nothing again. */
-import { EffectFilterJob, effectSpread, type CompositeEffect } from "@semio-tech/framework/pixels/compositing";
+import { EffectFilterJob, type CompositeEffect } from "@semio-tech/framework/pixels/compositing";
 
 /** 🔬️ Pixels a browser without canvas `filter` filters before showing a first, reduced result. */
 export const EFFECT_PREVIEW_PIXELS = 65536;
@@ -10,6 +10,15 @@ const CHUNK = 65536;
 export function surfaceEffect(effect: CompositeEffect, camera: { readonly a: number; readonly b: number; readonly c: number; readonly d: number }): CompositeEffect {
   const scale = Math.sqrt(Math.abs(camera.a * camera.d - camera.b * camera.c)), shadow = effect.shadow;
   return { blur: effect.blur * scale, ...(shadow ? { shadow: { dx: camera.a * shadow.dx + camera.c * shadow.dy, dy: camera.b * shadow.dx + camera.d * shadow.dy, blur: shadow.blur * scale, color: shadow.color } } : {}) };
+}
+
+/** 📐️ Conservative output padding on the left, top, right and bottom of the source. */
+export function effectOutsets(effect: CompositeEffect): readonly [number, number, number, number] {
+  const blur = Math.ceil(3 * effect.blur), shadow = effect.shadow;
+  if (!shadow) return [blur, blur, blur, blur];
+  const padding = 3 * shadow.blur;
+  const extent = (offset: number) => blur + Math.max(0, Math.ceil(padding + offset) + 1);
+  return [extent(-shadow.dx), extent(-shadow.dy), extent(shadow.dx), extent(shadow.dy)];
 }
 
 /** ✨️ The canvas `filter` of a surface-space effect; `drop-shadow` takes a standard deviation as its third length. */
@@ -91,6 +100,7 @@ type Entry = {
  * in chunks between tasks, then announced through `refined`. */
 export class CanvasEffectCache {
   private readonly entries = new Map<string, Entry>();
+  private readonly visibleScopes = new Set<string>();
   private readonly create: () => CanvasRenderingContext2D;
   private readonly refined: () => void;
   /** 🔢️ How often a scope has been filtered. */
@@ -101,9 +111,11 @@ export class CanvasEffectCache {
   }
   show(scope: string, request: EffectView, render: (surface: CanvasRenderingContext2D) => void): EffectBitmap | null {
     const factor = request.draft ? DRAFT_SCALE : 1;
-    const spread = effectSpread(request.effect), [left, top, right, bottom] = request.view;
-    const content: EffectBox | null = request.content ? [request.content[0] - spread, request.content[1] - spread, request.content[2] + spread, request.content[3] + spread] : null;
-    const visible: EffectBox = [left - spread, top - spread, right + spread, bottom + spread];
+    const [padLeft, padTop, padRight, padBottom] = effectOutsets(request.effect), [left, top, right, bottom] = request.view;
+    const content: EffectBox | null = request.content
+      ? [request.content[0] - padLeft, request.content[1] - padTop, request.content[2] + padRight, request.content[3] + padBottom]
+      : null;
+    const visible: EffectBox = [left - padRight, top - padBottom, right + padLeft, bottom + padTop];
     const needed = content ? overlap(content, visible) : visible;
     const previous = this.entries.get(scope);
     if (empty(needed)) {
@@ -117,6 +129,7 @@ export class CanvasEffectCache {
       }
       return null;
     }
+    this.visibleScopes.add(scope);
     const desiredX = request.scaleX * factor, desiredY = request.scaleY * factor;
     const neededWidth = (needed[2] - needed[0]) * desiredX, neededHeight = (needed[3] - needed[1]) * desiredY;
     const fit = Math.min(1, (MAX_EXTENT - 2) / neededWidth, (MAX_EXTENT - 2) / neededHeight, fitPreviewArea(neededWidth, neededHeight));
@@ -125,14 +138,15 @@ export class CanvasEffectCache {
     const same = previous !== undefined && !previous.stale && previous.key === key && this.unchanged(previous, request.sources);
     if (previous && same && contains(previous.region, needed)) {
       previous.parentScope = request.parentScope;
-      if (previous.scaleX === scaleX && previous.scaleY === scaleY) return { bitmap: previous.surface.canvas, region: previous.region };
+      if (previous.scaleX === scaleX && previous.scaleY === scaleY) return this.reuse(scope, previous);
       const wanted = `${scaleX}:${scaleY}`;
       if (previous.settled !== wanted) {
         this.settle(previous, wanted);
-        return { bitmap: previous.surface.canvas, region: previous.region };
+        return this.reuse(scope, previous);
       }
     }
-    const width = (right - left) / 2 + spread, height = (bottom - top) / 2 + spread, window: EffectBox = [left - width, top - height, right + width, bottom + height];
+    const width = (right - left) / 2, height = (bottom - top) / 2;
+    const window: EffectBox = [visible[0] - width, visible[1] - height, visible[2] + width, visible[3] + height];
     const bounded = content ? overlap(content, window) : window;
     const minX = Math.floor(bounded[0] * scaleX), minY = Math.floor(bounded[1] * scaleY);
     const rightEdge = Math.ceil(needed[2] * scaleX), bottomEdge = Math.ceil(needed[3] * scaleY);
@@ -165,15 +179,60 @@ export class CanvasEffectCache {
   }
   /** 🧹️ Retires entries for effects absent from the current visible scene records. */
   retain(scopes: ReadonlySet<string>): void {
+    this.visibleScopes.clear();
     for (const [scope, entry] of this.entries) {
       if (scopes.has(scope)) continue;
       this.discard(entry);
       this.entries.delete(scope);
     }
   }
+  /** 🧹️ Cancels unneeded filtering and bounds the completed offscreen surfaces retained after a frame. */
+  trimOffscreen(): void {
+    let pixels = 0;
+    for (const [scope, entry] of this.entries) {
+      if (this.isVisible(scope)) continue;
+      if (entry.refinement !== null || entry.stale) {
+        this.invalidateParents(entry);
+        this.release(scope, entry);
+        continue;
+      }
+      if (entry.timer !== null) {
+        clearTimeout(entry.timer);
+        entry.timer = null;
+        entry.settling = null;
+        this.invalidateParents(entry);
+      }
+      const { width, height } = entry.surface.canvas;
+      pixels += width * height;
+    }
+    for (const [scope, entry] of this.entries) {
+      if (pixels <= MAX_PIXELS) break;
+      if (this.isVisible(scope)) continue;
+      const { width, height } = entry.surface.canvas;
+      pixels -= width * height;
+      this.release(scope, entry);
+    }
+  }
+
   clear(): void {
     for (const entry of this.entries.values()) this.discard(entry);
     this.entries.clear();
+    this.visibleScopes.clear();
+  }
+
+  private isVisible(scope: string): boolean {
+    let current: string | undefined = scope;
+    while (current !== undefined) {
+      if (this.visibleScopes.has(current)) return true;
+      current = this.entries.get(current)?.parentScope;
+    }
+    return false;
+  }
+
+  private reuse(scope: string, entry: Entry): EffectBitmap {
+    this.entries.delete(scope);
+    this.entries.set(scope, entry);
+    return { bitmap: entry.surface.canvas, region: entry.region };
   }
   private unchanged(entry: Entry, sources: readonly unknown[]): boolean {
     if (entry.sources.length === sources.length && sources.every((source, at) => source === entry.sources[at])) return true;
@@ -188,7 +247,13 @@ export class CanvasEffectCache {
     entry.timer = null;
     entry.refinement = null;
   }
-  private announce(entry: Entry): void {
+  private release(scope: string, entry: Entry): void {
+    this.discard(entry);
+    this.entries.delete(scope);
+    entry.surface.canvas.width = 0;
+    entry.surface.canvas.height = 0;
+  }
+  private invalidateParents(entry: Entry): void {
     let parent = entry.parentScope;
     while (parent !== undefined) {
       const composite = this.entries.get(parent);
@@ -196,6 +261,9 @@ export class CanvasEffectCache {
       this.discard(composite);
       parent = composite.parentScope;
     }
+  }
+  private announce(entry: Entry): void {
+    this.invalidateParents(entry);
     this.refined();
   }
   private settle(entry: Entry, scale: string): void {

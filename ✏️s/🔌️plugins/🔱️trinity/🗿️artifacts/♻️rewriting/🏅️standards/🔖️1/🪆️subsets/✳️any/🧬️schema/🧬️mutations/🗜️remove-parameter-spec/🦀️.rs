@@ -40,10 +40,49 @@ where
     Op: protocol::ColdMutation<RewritingSnapshot, ReferenceDiff = RewritingDiff> + From<RemoveParameterSpec> + From<crate::standards::v1::subsets::any::schema::mutations::set_parameter_spec::SetParameterSpec>,
 {
     fn diff(&self, base: &RewritingSnapshot) -> protocol::MutationOutcome<RewritingDiff> {
-        super::diff::diff(self, base)
+        diff::diff(self, base)
     }
     fn inverse(&self, base: &RewritingSnapshot) -> Result<Vec<Op>, semio_framework_value::ValueError> {
-        super::inverse::inverse(self, base)
+        inverse::inverse(self, base)
     }
 }
 //#endregion 🔖️Mutation
+
+
+pub mod diff {
+    //! 🔺️ Sparse diff of `remove-parameter-spec`.
+    use crate::standards::v1::subsets::any::schema::diff::{RewritingDiff, RulePatch};
+    use crate::standards::v1::subsets::any::schema::snapshot::RewritingSnapshot;
+    use crate::standards::v1::subsets::any::schema::rule::keyed;
+    use replication::MapDelta;
+
+    //#region 🔖️Diff
+    pub fn diff(payload: &super::RemoveParameterSpec, base: &RewritingSnapshot) -> protocol::MutationOutcome<RewritingDiff> {
+        let name = &payload.name;
+        if keyed(&base.rule.parameters, name).is_none() {
+            return protocol::MutationOutcome::empty().warning("mutation.no-op", format!("Parameter \"{name}\" is already absent."));
+        }
+        protocol::MutationOutcome::new(RewritingDiff { rule: Some(RulePatch { parameters: Some(MapDelta::remove(name.clone())), ..Default::default() }), ..Default::default() })
+    }
+    //#endregion 🔖️Diff
+}
+
+
+pub mod inverse {
+    //! ↩️ Inverse of `remove-parameter-spec`: concrete mutations built from the base, listed so that replay in reverse order restores it.
+    use crate::standards::v1::subsets::any::schema::mutations::set_parameter_spec::set_parameter_spec;
+    use crate::standards::v1::subsets::any::schema::snapshot::RewritingSnapshot;
+    use crate::standards::v1::subsets::any::schema::rule::keyed;
+
+    //#region 🔖️Inverse
+    pub fn inverse<Op>(payload: &super::RemoveParameterSpec, base: &RewritingSnapshot) -> Result<Vec<Op>, semio_framework_value::ValueError>
+    where
+        Op: From<crate::standards::v1::subsets::any::schema::mutations::set_parameter_spec::SetParameterSpec>,
+    {
+        if protocol::DiffAlgebra::<RewritingSnapshot>::is_empty(super::diff::diff(payload, base).diff()) {
+            return Ok(Vec::new());
+        }
+        Ok(keyed(&base.rule.parameters, &payload.name).map(|old| set_parameter_spec(old.clone())).into_iter().collect())
+    }
+    //#endregion 🔖️Inverse
+}

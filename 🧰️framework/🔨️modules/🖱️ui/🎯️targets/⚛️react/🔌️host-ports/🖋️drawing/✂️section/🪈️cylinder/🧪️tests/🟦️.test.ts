@@ -8,7 +8,7 @@ import type { View } from "../../../🔭️view/🟦️.ts";
 import cases from "./cases.json";
 import schema from "./cases.schema.json";
 
-const band = { frame: { origin: [0, 0, 0], x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1] }, radius: 1, lower: -2, upper: 2 } as const;
+const band = { frame: { origin: [0, 0, 0], x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1] }, radius: 1, lower: -2, upper: 2 } satisfies Parameters<typeof sectionCylinder>[0];
 
 type Plane = { readonly origin: readonly [number, number, number]; readonly normal: readonly [number, number, number] };
 const horizontal: Plane = { origin: [0, 0, 0], normal: [0, 0, 1] };
@@ -150,4 +150,13 @@ test("dispatches a certified cone through the same owned-body checks", async () 
   const input = { ...view, breps, model: { ...view.model, section: { ...original, bodies: [body] } } } as unknown as View;
   const result = (await analyticSectionBodies(input)).get(0);expect(result).toBeDefined();
   for (const point of result!.loops[0]!) expect(Math.abs(Math.hypot(point[0],point[1])-0.5)).toBeLessThan(1e-8);
+});
+
+test("corroborates certified sphere sections against the owned mesh contour", async () => {
+  const { view } = modeledSection(horizontal, new THREE.Matrix4());
+  const sphere = { center: [0, 0, 0], radius: 1 };
+  const breps = view.breps!.map(brep => ({ ...brep, payload: { version: 2, sphere, edges: [] } }));
+  expect((await analyticSectionBodies({ ...view, breps } as unknown as View)).size).toBe(1);
+  const mismatched = breps.map(brep => ({ ...brep, payload: { ...brep.payload, sphere: { ...sphere, radius: 2 } } }));
+  expect((await analyticSectionBodies({ ...view, breps: mismatched } as unknown as View)).size).toBe(0);
 });

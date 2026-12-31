@@ -1,0 +1,10 @@
+{
+  "operation": "4611686018427387907",
+  "sequence": 7,
+  "commands": [
+    { "kind": "PollDocumentArchiveLoad", "hex": "2207838080808080808040" },
+    { "kind": "CancelDocumentArchiveLoad", "hex": "2307838080808080808040" },
+    { "kind": "AcknowledgeDocumentArchiveLoad", "hex": "2407838080808080808040" }
+  ],
+  "readyFrameHex": "1b078380808080808080400201010000"
+}

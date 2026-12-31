@@ -2,7 +2,7 @@
 import { expect, test } from "bun:test";
 import { Box3, BoxGeometry, BufferGeometry, Float32BufferAttribute, Group, Mesh, MeshBasicMaterial, Vector3 } from "three";
 import { projectPolyhedronMesh, type CoverTriangle } from "../🔷️planar-mesh/🟦️.ts";
-import { prepareCutModels } from "../🧩️placed/🟦️.ts";
+import { prepareCutModels, type PlacedCutModel } from "../🧩️placed/🟦️.ts";
 import { Slices } from "../../🖋️drawing/⏱️slices/🟦️.ts";
 import fixture from "./planar-coverage.json";
 
@@ -79,7 +79,7 @@ test("a mirrored verified polyhedron removes the expected volume from mesh stock
   tool.add(frame);
   tool.position.fromArray(shape.translation);
   tool.scale.fromArray(shape.scale);
-  const [cut] = await prepareCutModels([
+  const [cut] = await prepareCutModels<PlacedCutModel>([
     { model: stock }, { model: tool, role: "cutter", hasBrep: true, polyhedron: { band: certify(triangles), frame } },
   ], new Slices());
   try {

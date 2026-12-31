@@ -14,7 +14,7 @@ fn snapshot(case:&serde_json::Value)->GltfSnapshot{
   }).collect()));
   GltfBuffer{byte_length:row["length"].as_u64().unwrap() as usize,uri:row["uri"].as_str().map(str::to_owned),name:None,extensions,extras:None}
  }).collect();
- GltfSnapshot{schema:STDIO_GLTF_DOCUMENT_SCHEMA.into(),document,buffers:case["rows"].as_array().unwrap().iter().map(|n|vec![0;n.as_u64().unwrap() as usize]).collect(),source_form:GltfSourceForm::Json}
+ GltfSnapshot{schema:STDIO_GLTF_DOCUMENT_SCHEMA.into(),document,buffers:case["rows"].as_array().unwrap().iter().map(|n|vec![0;n.as_u64().unwrap() as usize]).collect(),source_form:GltfSourceForm::Json, omitted_opaque_glb_chunks: false }
 }
 fn oracle(snapshot:&GltfSnapshot)->Option<MissingBuffer>{snapshot.document.buffers.iter().enumerate().find_map(|(i,b)|{
  (snapshot.buffers.get(i).is_none_or(|bytes|bytes.len()<b.byte_length)&&!is_absent_required_meshopt_fallback(snapshot,i)).then_some(MissingBuffer{ordinal:i,external:b.uri.is_some()})

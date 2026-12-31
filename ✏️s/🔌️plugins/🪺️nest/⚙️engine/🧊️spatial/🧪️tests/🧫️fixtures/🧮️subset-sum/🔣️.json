@@ -1,0 +1,12 @@
+{
+  "problem": {
+    "parts": [
+      {"shape": {"box": {"size": [9, 1, 1]}}, "quantity": 1, "orientations": "fixed"},
+      {"shape": {"box": {"size": [6, 1, 1]}}, "quantity": 2, "orientations": "fixed"},
+      {"shape": {"box": {"size": [4, 1, 1]}}, "quantity": 1, "orientations": "fixed"}
+    ],
+    "containers": [{"shape": {"box": {"size": [24, 2, 2]}}, "quantity": 1}],
+    "rules": {"objective": "subsetSum", "targetVolume": 12, "searchLanes": 3, "stallRounds": 8, "workLimit": 1000}
+  },
+  "expect": {"partCounts": [0, 2, 0], "packedVolume": 12}
+}

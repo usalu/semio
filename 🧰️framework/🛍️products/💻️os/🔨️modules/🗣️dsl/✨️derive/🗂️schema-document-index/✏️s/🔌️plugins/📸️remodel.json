@@ -56,6 +56,7 @@
     "https://json.schemas.assets.semio-tech.com/window/remodel/remodeling/model/config/schema.json": "✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/🧊️model/🪟️windows/🧊️model/🎚️config/🧬️schema/🔣️.json",
     "https://json.schemas.assets.semio-tech.com/window/remodel/remodeling/report/config/schema.json": "✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/🔍️analyze/🪟️windows/📊️report/🎚️config/🧬️schema/🔣️.json",
     "https://json.schemas.assets.semio-tech.com/window/remodel/remodeling/viewer/config/schema.json": "✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🎭️modes/👁️view/🪟️windows/🧊️model/🎚️config/🧬️schema/🔣️.json",
+    "https://semio.tech/schemas/remodeling/component-assembly/v1": "✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧩️component-assembly/🔣️.json",
     "urn:semio:remodel:video-container-providers:v1": "✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/⚙️engine/🎥️video/🧬️schema/🔌️container-providers/🔣️.json"
   }
 }

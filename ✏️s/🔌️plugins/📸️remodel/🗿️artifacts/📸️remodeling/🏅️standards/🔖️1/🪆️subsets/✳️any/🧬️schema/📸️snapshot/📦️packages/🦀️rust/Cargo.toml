@@ -43,7 +43,17 @@ serde = { workspace = true }
 [dev-dependencies]
 semio-os-store-test-support = { path = "../../../../../../../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧰️test-support/📦️packages/🦀️rust" }
 semio-framework-async-macros = { workspace = true }
+serde_json = { workspace = true }
+semio-framework-test-original-snapshot-owners = { path = "../../../../../../../../../../../../../🧰️framework/🔨️modules/🧪️test/🛬️original-snapshot-owners/📦️packages/🦀️rust" }
 
 [[test]]
 name = "region-corners"
 path = "🧪️tests/🧊️region-corners/🦀️.rs"
+
+[[test]]
+name = "paged-snapshot"
+path = "🧪️tests/📸️paged-snapshot/🦀️.rs"
+
+[[test]]
+name = "camera-capture"
+path = "🧪️tests/📷️camera-capture/🦀️.rs"

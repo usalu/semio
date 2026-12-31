@@ -183,4 +183,5 @@ message GltfSnapshot {
   GltfDocument document = 2;
   repeated bytes buffers = 3; // raw payload bytes, index-aligned with document.buffers
   string source_form = 4; // json|glb
+  bool omitted_opaque_glb_chunks = 5;
 }

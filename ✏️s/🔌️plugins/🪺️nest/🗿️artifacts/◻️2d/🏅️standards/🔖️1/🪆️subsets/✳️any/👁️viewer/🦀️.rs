@@ -11,6 +11,10 @@ use crate::{Nest2dMutation, Nest2dSnapshot, NEST_2D_DOCUMENT_SCHEMA};
 use semio_plugin::{ArtifactView, ArtifactViewer, ConfigView, Fault, NoConfig, NoConfigMutation, NoPresence, NoPresenceMutation, NoTransient, NoTransientMutation, ViewEmit, Viewer};
 use view::windows::{layout, report};
 
+fn linear_result(document: &Nest2dSnapshot) -> Option<crate::scene::LinearPreview<'_>> {
+    crate::scene::linear_preview(document, None)
+}
+
 /// 👁️ The viewer declares no actions, so its command channel has exactly one inert variant.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, semio_framework_value::RetireOwned)]
 pub enum Nest2dViewCommand {

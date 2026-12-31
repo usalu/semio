@@ -4,6 +4,11 @@
 
 use super::*;
 
+/// 🔎️ A panel Find request remains valid only while its owner and selected dock leaf remain current.
+fn panel_find_current_v1(owner: bool, generation: bool, tab: bool, before_deadline: bool) -> bool {
+    owner && generation && tab && before_deadline
+}
+
 //#region ShellInput
 impl<'ctx> PanelsViewCtx<'ctx> {
     //#region 🎯️RetainedPointerRouting
@@ -41,9 +46,12 @@ impl<'ctx> PanelsViewCtx<'ctx> {
         self.input.resolve_time_travel_focus(input, &mut self.chrome, &mut self.history);
         if let Some(mut pending) = self.input.pending_app_find_focus.take() {
             let owner = (pending.plugin_id.clone(), pending.instance_id);
-            let session = self.docs.input_session(self.windows.active_window_id.as_deref(), &self.plugins);
-            let current = self.windows.active_window_id.as_deref() == Some(pending.window_id.as_str())
-                && session.is_some_and(|session| session.plugin_id == pending.plugin_id && session.instance_id == pending.instance_id && session.view_state.active_tool_id.as_deref() == Some(pending.tool_id.as_str()))
+            let focused = self.windows.active_window_id.as_deref();
+            let session = self.docs.input_session(focused, &self.plugins);
+            let window = if focused == Some("spawned") { session.and_then(|session| session.view_state.window_id.as_deref()) } else { focused };
+            let current = window == Some(pending.window_id.as_str())
+                && self.windows.window_control_mounts.accepts(&pending.window_id, Some(&pending.window_mount))
+                && session.is_some_and(|session| session.plugin_id == pending.plugin_id && session.app.id == pending.app_id && session.instance_id == pending.instance_id && session.view_state.active_tool_id.as_deref() == Some(pending.tool_id.as_str()))
                 && self.docs.app_document_identities.generation(&owner) == pending.document_generation
                 && chrome_now_ms() <= pending.deadline;
             let input_id = self.windows.window_engagements.get(&pending.window_id).and_then(|engagement| engagement.input.as_ref())
@@ -72,6 +80,26 @@ impl<'ctx> PanelsViewCtx<'ctx> {
                 self.settle.owe_settle();
             } else if pending.key.as_ref().is_some_and(|key| self.input.pending_action_line_focus.as_ref().is_some_and(|(active, _)| active == key)) {
                 self.input.pending_action_line_focus = None;
+            }
+        }
+        if let Some(pending) = self.input.pending_panel_find_focus.take() {
+            let owner = (pending.plugin_id.clone(), pending.instance_id);
+            let current = panel_find_current_v1(
+                self.docs.input_session(self.windows.active_window_id.as_deref(), &self.plugins)
+                    .is_some_and(|session| session.plugin_id == pending.plugin_id && session.app.id == pending.app_id && session.instance_id == pending.instance_id),
+                self.docs.app_document_identities.generation(&owner) == pending.document_generation,
+                self.dock.dock_tabs.locate(&pending.tab_id).is_some_and(|(anchor, _)| {
+                    let state = self.dock.anchor_state(anchor);
+                    anchor.as_str() == pending.anchor && self.dock.anchor_open(anchor) && state.active_tab() == Some(pending.tab_id.as_str())
+                }),
+                chrome_now_ms() <= pending.deadline,
+            );
+            if current {
+                let target = semio_renderer_wgpu_ui_engine_dump::chrome_ledger::visible_retained_accessibility_target_in_window(&pending.tab_id, &pending.field_key);
+                if !target.is_some_and(|target| self.input.focus_retained_accessibility_target(&target, input, &mut self.chrome)) {
+                    self.input.pending_panel_find_focus = Some(pending);
+                    self.settle.owe_settle();
+                }
             }
         }
         self.input.resolve_action_line_focus(input, &mut self.chrome);

@@ -100,7 +100,7 @@ impl PngScanlineStream {
             let input_complete = self.pending.is_none() && self.zlib_remaining <= 4;
             match self.inflater.advance(&mut self.pending, input_complete).map_err(|error| format!("png: inflate: {error:?}"))? {
                 semio_framework_deflate::InflateOutcome::NeedInput => {}
-                semio_framework_deflate::InflateOutcome::Wrote(byte) => self.adler_push(byte),
+                semio_framework_deflate::InflateOutcome::Wrote(_) => return Err("png: decompressed data exceeds declared extent".into()),
                 semio_framework_deflate::InflateOutcome::Done => self.inflate_done = true,
             }
         }

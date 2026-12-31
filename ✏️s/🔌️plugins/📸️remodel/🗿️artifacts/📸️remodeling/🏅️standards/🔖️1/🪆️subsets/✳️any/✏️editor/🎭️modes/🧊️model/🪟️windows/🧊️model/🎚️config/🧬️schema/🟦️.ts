@@ -25,8 +25,10 @@ export interface RemodelingMeshEditSettings {
 
 /** 🧬️ The display mode and whether the window looks through the camera of the time cursor. */
 export interface RemodelingModelView {
+  representation?: "" | "components" | "reconstruction";
   display: "solid" | "wireframe" | "textured" | "normals";
   viewing: boolean;
+  selectedOccurrence: string;
 }
 
 /** 🧬️ Exact Remodeling Model window configuration. */

@@ -4,28 +4,31 @@
       "id": "hold",
       "before": {
         "held": [],
-        "measure": []
+        "measure": [],
+        "waitingPage": 0
       },
       "mutation": {
         "SetGesture": {
           "held": [
-            "a#0"
+            "copy:a#0"
           ],
           "measure": []
         }
       },
       "after": {
         "held": [
-          "a#0"
+          "copy:a#0"
         ],
-        "measure": []
+        "measure": [],
+        "waitingPage": 0
       }
     },
     {
       "id": "measure",
       "before": {
         "held": [],
-        "measure": []
+        "measure": [],
+        "waitingPage": 0
       },
       "mutation": {
         "SetGesture": {
@@ -49,7 +52,81 @@
           100,
           0,
           50
-        ]
+        ],
+        "waitingPage": 0
+      }
+    },
+    {
+      "id": "page-preserves-gesture",
+      "before": {
+        "held": [
+          "copy:a#0"
+        ],
+        "measure": [
+          0,
+          0,
+          0,
+          1,
+          2,
+          3
+        ],
+        "waitingPage": 0
+      },
+      "mutation": {
+        "SetWaitingPage": {
+          "waitingPage": 1
+        }
+      },
+      "after": {
+        "held": [
+          "copy:a#0"
+        ],
+        "measure": [
+          0,
+          0,
+          0,
+          1,
+          2,
+          3
+        ],
+        "waitingPage": 1
+      }
+    },
+    {
+      "id": "gesture-preserves-page",
+      "before": {
+        "held": [],
+        "measure": [],
+        "waitingPage": 2
+      },
+      "mutation": {
+        "SetGesture": {
+          "held": [
+            "copy:a#0"
+          ],
+          "measure": [
+            0,
+            0,
+            0,
+            1,
+            2,
+            3
+          ]
+        }
+      },
+      "after": {
+        "held": [
+          "copy:a#0"
+        ],
+        "measure": [
+          0,
+          0,
+          0,
+          1,
+          2,
+          3
+        ],
+        "waitingPage": 2
       }
     }
   ]

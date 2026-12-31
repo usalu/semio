@@ -1,0 +1,13 @@
+{
+  "stage": 2,
+  "curve": {
+    "id": "curve-ready",
+    "en": "Curve ready",
+    "de": "Kurve bereit"
+  },
+  "sheet": {
+    "id": "compress",
+    "en": "Compressing",
+    "de": "Verdichten"
+  }
+}

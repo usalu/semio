@@ -194,20 +194,52 @@ pub(super) fn route_exchange_output(instance:u32,mut output:semio_plugin_runtime
   return Err(retain_refused_publication(instance,output,refusal,cx));
  }
 
-    for frame_bytes in output.frames {
+    for frame_bytes in std::mem::take(&mut output.frames) {
         route_app_frame(instance, &frame_bytes, effects);
     }
-    for one in &output.effects {
-        if let Ok(effect) = decode_wire_effect(one) {
-            push_admitted_effect(effects, instance, effect);
-        }
-    }
+    route_exchange_effects(instance, &mut output, effects);
     for one in &output.events {
         if let Ok(event) = decode_wire_app_event(one) {
             effects.push(Effect::PublishEvent { topic: event.kind, payload: store::pack_rt::encode_wire_value(&event.payload) });
         }
     }
     Ok(())
+}
+
+fn route_exchange_effects(instance:u32,output:&mut semio_plugin_runtime_ops::ops_ingress::PluginExchangeOutput,effects:&mut Vec<Effect>) {
+    for one in &output.effects {
+        if let Ok(effect) = decode_wire_effect(one) {
+            push_admitted_effect(effects, instance, effect);
+        }
+    }
+    if let Some(effect) = output.original_effect.take() {
+        push_admitted_effect(effects, instance, effect);
+    }
+}
+
+#[cfg(test)]
+mod original_effect_route_tests {
+    use super::*;
+
+    #[test]
+    fn original_document_follows_wire_effect_without_copying_its_bytes() {
+        let pack = vec![3; 4096];
+        let spr = vec![7; 16384];
+        let pointers = (pack.as_ptr(), spr.as_ptr());
+        let before = Effect::Notify { message: "before".into() };
+        let mut output = semio_plugin_runtime_ops::ops_ingress::PluginExchangeOutput {
+            effects: vec![semio_plugin_plugin_program::encode_wire_serialized(&before)],
+            original_effect: Some(Effect::LoadDocument { pack, spr }),
+            ..Default::default()
+        };
+        let mut effects = Vec::new();
+        route_exchange_effects(17, &mut output, &mut effects);
+        assert_eq!(effects.len(), 2);
+        assert_eq!(effects[0], before);
+        let Effect::LoadDocument { pack, spr } = &effects[1] else { panic!("document effect") };
+        assert_eq!((pack.as_ptr(), spr.as_ptr()), pointers);
+        assert!(output.original_effect.is_none());
+    }
 }
 
 pub(super) fn same_command_cursor(left: &semio_framework::kernel::CommandPageCursor, right: &semio_framework::kernel::CommandPageCursor) -> bool {

@@ -27,12 +27,23 @@ fn first_frame_follows_open_document_identity() {
 }
 
 #[test]
-fn a_hidden_node_takes_its_light_and_camera_out_of_the_rig() {
+fn a_hidden_node_takes_its_draw_records_light_and_camera_out_of_the_rig() {
     let snapshot = parse_gltf_document(br#"{"asset":{"version":"2.0"},"extensionsUsed":["KHR_lights_punctual"],"extensions":{"KHR_lights_punctual":{"lights":[{"type":"point"}]}},"scenes":[{"nodes":[0,1]}],"cameras":[{"type":"perspective","perspective":{"yfov":1,"znear":0.1}}],"nodes":[{"extensions":{"KHR_lights_punctual":{"light":0}}},{"camera":0}]}"#).expect("opens");
-    let rig = scene_assembly::assemble(&snapshot, None).rig;
+    let mut rig = scene_assembly::assemble(&snapshot, None).rig;
+    for node in 0..2 {
+        let instance = format!("node-{node}-0@0");
+        rig.bindings.push(scene_assembly::GltfRigBinding { instance: instance.clone(), node, skin: 0 });
+        rig.instance_offsets.push(scene_assembly::GltfRigInstanceOffset { instance, node, matrix: rig.frame });
+    }
     assert_eq!((rig.lights.len(), rig.cameras.len()), (1, 1));
-    let shown = shown_rig(&rig, &BTreeSet::from([0, 1]));
-    assert!(shown.lights.is_empty() && shown.cameras.is_empty());
+    let shown = shown_rig(&rig, &BTreeSet::from([0]));
+    assert!(shown.lights.is_empty());
+    assert_eq!(shown.cameras.len(), 1);
+    assert_eq!(shown.bindings.len(), 1);
+    assert_eq!(shown.bindings[0].node, 1);
+    assert_eq!(shown.instance_offsets.len(), 1);
+    assert_eq!(shown.instance_offsets[0].node, 1);
+    assert_eq!((rig.bindings.len(), rig.instance_offsets.len()), (2, 2));
 }
 
 #[test]

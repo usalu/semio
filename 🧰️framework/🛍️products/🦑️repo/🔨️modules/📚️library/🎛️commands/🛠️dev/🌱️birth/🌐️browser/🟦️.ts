@@ -1,6 +1,7 @@
 import type { NativeBuildCallerCapabilitiesV1 } from "../../../../🏗️build/📥️caller/📋️contract/🟦️.ts";
 import { validateJsonSchemaSubset } from "../../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 import { readBuildMode } from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🎚️mode/🟦️.ts";
+import { rawBrowserExportOwnerV1 } from "../../🌐️browser-pack/🧬️raw/🟦️.ts";
 import { browserDescribeArgumentsV1 } from "../../🌐️browser-describe/🟦️.ts";
 import toolsSchema from "../../🌐️browser-tools/🧬️schema/🔣️.json" with {type:"json"};
 import {managedBrowserToolsSelectionV1} from "../../🌐️browser-tools/📸️selection/🟦️.ts";
@@ -33,7 +34,7 @@ export function rootDevBrowserModeV1(argv:readonly string[],environment:NodeJS.P
  else if(route==="browser-assets")mode=argv.length===3?argv[2]:undefined;
  else if(route==="browser-build")mode=localBrowserBundleSelectionV1(argv)?.mode??(argv.length===4&&hasVariant?argv[3]:undefined);
  else if(route==="energy-site-export")mode=preparedEnergySiteSelectionV1(argv)?"release":undefined;
- else if(route==="browser-pack")mode=((argv.length===5&&hasVariant)||(argv.length===6&&variant==="bim"&&argv[5]==="--raw"))&&!!argv[3]&&!!argv[4]?"release":undefined;
+ else if(route==="browser-pack")mode=((argv.length===5&&hasVariant)||(argv.length===6&&hasVariant&&argv[5]==="--raw"&&rawBrowserExportOwnerV1(variant)))&&!!argv[3]&&!!argv[4]?"release":undefined;
  else if(route==="browser-site")mode=nativeBrowserSiteSelectionV1(["repo",...argv])?"release":undefined;
  else return null;
  if(mode!=="prototype"&&mode!=="release")throw Error("Invalid browser request profile");

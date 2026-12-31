@@ -40,6 +40,8 @@ pub use producer::custody::ArtifactRetainedCommandCustody;
 #[path="📸️checkpoint/👣️cursor/🦀️.rs"]
 pub mod checkpoint_cursor;
 pub use crate::checkpoint_cursor::ArtifactCommandCheckpointCursor;
+/// 🛠️ Mounted owner handle for retained-work implementations.
+pub use semio_plugin_decl_tool_contract::ArtifactInstanceOperationOwnerHandle;
 pub use semio_plugin_retained_work::{ArtifactCommandSnapshotRead,ARTIFACT_COMMAND_CHECKPOINT_MAXIMUM_BYTES,ArtifactCommandExtent,ArtifactCommandInputs,ArtifactCommandReducer,ControlledArtifactCommandReducer,ArtifactCommandWork,ArtifactCommandWorkStep,ArtifactGenesisPublication,ArtifactRetainedWorkCapacity,BoundedArtifactCommandWork};
 use semio_plugin_retained_work::{ARTIFACT_COMMAND_FAULT_DETAIL_MAXIMUM_BYTES,decode_artifact_command_checkpoint};
 

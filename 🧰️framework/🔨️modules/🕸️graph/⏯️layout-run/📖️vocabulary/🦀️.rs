@@ -154,6 +154,8 @@ pub enum LayoutRunStop {
 pub fn layout_run_definition(run_job: JobKindId) -> ToolRunDefinition {
     ToolRunDefinition { receiving: semio_framework_tool_run::ToolRunReceivingLimits::REPORTS,
         mutating: true,
+        finalization: Default::default(),
+        surface: Default::default(),
         rebase: ToolRunRebasePolicy::Restart,
         reconfigure: ToolRunReconfigurePolicy::Resume,
         unit: LocalizedLabel::native("iteration", "Iteration"),

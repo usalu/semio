@@ -69,3 +69,33 @@ test("an aborted capture creates no executable capsule", async () => {
   const controller = new AbortController(); controller.abort();
   await expect(captureBrowserSuiteV1({ folder: generated, sourceRoot: resolve("."), signal: controller.signal })).rejects.toThrow();
 });
+
+test("upgrade capsule refuses a missing or altered producer helper",async()=>{
+ await mkdir(generated,{recursive:true});
+ const folder=await mkdtemp(join(generated,"bt-"));let suite;
+ try {
+  suite=await captureBrowserSuiteV1({folder,sourceRoot:resolve(".")});
+  expect(suite.manifest.files.map(row=>row.path)).toContain("site/upgrade-wall.mjs");
+  const runner=await import(suite.root+"/site/upgrade-proof-run.mjs");
+  expect(typeof runner.runUpgradeProofV1).toBe("function");
+  const path=join(suite.root,"site","upgrade-wall.mjs"),parent=dirname(path),bytes=await readFile(path);
+  await chmod(path,0o644);await writeFile(path,"export const forged = true;");await chmod(path,0o444);
+  await expect(suite.verify()).rejects.toThrow("changed");
+  await chmod(parent,0o755);await unlink(path);await chmod(parent,0o555);
+  await expect(suite.verify()).rejects.toThrow();
+  await chmod(parent,0o755);await writeFile(path,bytes);await chmod(path,0o444);await chmod(parent,0o555);
+  expect(await suite.verify()).toBe(true);
+ } finally {await suite?.close();await rm(folder,{recursive:true,force:true});}
+});
+
+test("capsule holds a distinct authenticated runtime throughout its lifetime",async()=>{
+ await mkdir(generated,{recursive:true});const folder=await mkdtemp(join(generated,"br-")),runtimeRoot=join(folder,"runtime"),candidate=await import("node:fs/promises").then(x=>x.realpath(resolve(".")));let active=true,checks=0,suite:any;
+ try {
+  await mkdir(runtimeRoot);for(const name of ["🧰️framework","✏️s","🌎️hub","node_modules"])await symlink(await import("node:fs/promises").then(x=>x.realpath(join(candidate,name))),join(runtimeRoot,name),process.platform==="win32"?"junction":"dir");
+  const runtime={sourceRoot:candidate,root:runtimeRoot,verify:async()=>{checks++;if(!active)throw Error("runtime revoked");}};
+  suite=await captureBrowserSuiteV1({folder,sourceRoot:candidate,runtime});
+  expect(suite.runtimeRoot).toBe(runtimeRoot);expect(checks).toBeGreaterThan(0);expect(await suite.verify()).toBe(true);
+  active=false;await expect(suite.verify()).rejects.toThrow("runtime revoked");
+  await expect(captureBrowserSuiteV1({folder,sourceRoot:candidate,runtime:{...runtime,sourceRoot:runtimeRoot}})).rejects.toThrow("runtime source");
+ } finally {await suite?.close();await rm(folder,{recursive:true,force:true});}
+});

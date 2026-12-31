@@ -32,12 +32,47 @@ export function preparedSceneSelectionBounds(plan:ScenePlanRead,ids:readonly str
  }
  return bounds;
 }
+type MatteGroups={readonly length:number;at(index:number):{readonly id:string;readonly blendMode:string;readonly effect?:CompositeEffect}|undefined};
+
+/** 🎭️ The innermost matte scope, or `-1` for ordinary content. */
+export function matteScopeDepth(groups:MatteGroups):number{
+ for(let at=groups.length-1;at>=0;at--){
+  const mode=groups.at(at)!.blendMode;
+  if(mode==="maskAlpha"||mode==="maskLuminance")return at;
+ }
+ return -1;
+}
+
 /** 🎭️ The mask scope a matte node paints into, or `null` for ordinary content. */
-export const matteScope=(groups:{readonly length:number;at(index:number):{readonly id:string;readonly blendMode:string}|undefined}):string|null=>{for(let at=groups.length-1;at>=0;at--){const group=groups.at(at)!;if(group.blendMode==="maskAlpha"||group.blendMode==="maskLuminance")return group.id;}return null;};
+export function matteScope(groups:MatteGroups):string|null{
+ const depth=matteScopeDepth(groups);
+ return depth<0?null:groups.at(depth)!.id;
+}
+/** 🎭️ Registers a matte and unions its visible extent. */
+export function growMask(masks:Map<string,PreparedSceneBounds>,scope:string,next:readonly number[]|null):void{const old=masks.get(scope)??[Infinity,Infinity,-Infinity,-Infinity];masks.set(scope,next?[Math.min(old[0],next[0]!),Math.min(old[1],next[1]!),Math.max(old[2],next[2]!),Math.max(old[3],next[3]!)] : old);}
+type MatteColor=readonly[number,number,number,number];
+type MatteFill={readonly kind:string;readonly color?:MatteColor};
+type MatteStroke={readonly color:MatteColor;readonly paint?:MatteFill|null};
+/** 🔦️ A matte can contribute if its paint has a surviving channel or an inner effect can add one. */
+export function mattePaintCanContribute(groups:MatteGroups,depth:number,image:boolean,fill?:MatteFill|null,stroke?:MatteStroke|null):boolean{
+ if(image)return true;
+ const colors=[fill,stroke?.paint??(stroke?{kind:"solid",color:stroke.color}:null)];
+ const hasChannel=(color:MatteColor,luminance:boolean)=>color[3]>0&&(!luminance||color[0]>0||color[1]>0||color[2]>0);
+ const luminance=groups.at(depth)!.blendMode==="maskLuminance";
+ if(colors.some(paint=>paint&&(paint.kind!=="solid"||!paint.color||hasChannel(paint.color,luminance))))return true;
+ if(!luminance||!colors.some(paint=>paint?.color&&hasChannel(paint.color,false)))return false;
+ for(let at=depth+1;at<groups.length;at++)if(groups.at(at)?.effect?.shadow)return true;
+ return false;
+}
 /** 🎭️ Extent of each mask, keyed by its mask scope. */
 export function maskExtents(nodes:readonly PreparedSceneNode[]):ReadonlyMap<string,PreparedSceneBounds>{
  const out=new Map<string,PreparedSceneBounds>();
- for(const node of nodes){const scope=matteScope(node.groups);if(scope===null||!node.visible)continue;const next=preparedSceneNodeBounds(node);if(next)out.set(scope,preparedSceneUnion(out.get(scope)??null,next));}
+ for(let at=nodes.length-1;at>=0;at--){
+  const node=nodes[at]!,depth=matteScopeDepth(node.groups);
+  if(depth<0)continue;
+  const own=node.visible&&node.opacity>0&&node.groups.every(group=>group.opacity>0)&&mattePaintCanContribute(node.groups,depth,!!node.image,node.fill,node.stroke)?preparedSceneNodeBounds(node):null;
+  growMask(out,node.groups[depth]!.id,own&&maskedExtent(own,node.groups,out,true,depth));
+ }
  return out;
 }
 /** ✨️ An extent enlarged by a scope's effect: three deviations of the blur, then the offset shadow and three of its own. */
@@ -47,9 +82,9 @@ export function effectExtent(bounds:PreparedSceneBounds,effect:CompositeEffect):
 }
 /** ✂️ The painted extent inside the scopes around a node, innermost first: effects enlarge it unless `spread` is off, masks
  * restrict it; `null` when the masks leave nothing. */
-export function maskedExtent(bounds:PreparedSceneBounds,groups:{readonly length:number;at(index:number):{readonly id:string;readonly effect?:CompositeEffect}|undefined},masks:ReadonlyMap<string,readonly number[]>,spread=true):PreparedSceneBounds|null{
+export function maskedExtent(bounds:PreparedSceneBounds,groups:{readonly length:number;at(index:number):{readonly id:string;readonly effect?:CompositeEffect}|undefined},masks:ReadonlyMap<string,readonly number[]>,spread=true,fromDepth=0):PreparedSceneBounds|null{
  let out:PreparedSceneBounds=[...bounds];
- for(let at=groups.length-1;at>=0;at--){const group=groups.at(at)!;if(spread&&group.effect)out=effectExtent(out,group.effect);const mask=masks.get(group.id+"#mask");if(!mask)continue;out=[Math.max(out[0],mask[0]!),Math.max(out[1],mask[1]!),Math.min(out[2],mask[2]!),Math.min(out[3],mask[3]!)];if(out[0]>out[2]||out[1]>out[3])return null;}
+ for(let at=groups.length-1;at>=fromDepth;at--){const group=groups.at(at)!;if(spread&&group.effect)out=effectExtent(out,group.effect);const mask=masks.get(group.id+"#mask");if(!mask)continue;out=[Math.max(out[0],mask[0]!),Math.max(out[1],mask[1]!),Math.min(out[2],mask[2]!),Math.min(out[3],mask[3]!)];if(out[0]>out[2]||out[1]>out[3])return null;}
  return out;
 }
 /** 📐️ World extrema include affine stroke envelopes and explicit semantic extent fallbacks. */

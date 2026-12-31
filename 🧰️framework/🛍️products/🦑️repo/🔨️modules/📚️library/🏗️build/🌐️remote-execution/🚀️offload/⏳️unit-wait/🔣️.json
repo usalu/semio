@@ -6,6 +6,22 @@
   "capMilliseconds": 60000,
   "unknownMilliseconds": 15000
  },
+ "small": {
+  "description": "A unit whose last record at home is below belowMilliseconds is not sent, except while home holds every start for lack of memory, and pinned or fleet-only units. From 27 to 30 December 2026 g1-server sent 2500 such units, two thirds of all it sent: 383 minutes away for 34 minutes of compiling at home; the way alone costs about 6 s, and at most 2 percent of them came back sooner than they would have been compiled. How long they then wait at home is counted in buckets of bucketSeconds, one byte per unit.",
+  "belowMilliseconds": 2000,
+  "bucketSeconds": [
+   0.5,
+   1,
+   2,
+   4,
+   6,
+   10,
+   15,
+   30,
+   60,
+   120
+  ]
+ },
  "line": {
   "description": "One line for all waiting units of a build: after the first wait of afterMilliseconds, then at most every everyMilliseconds. Each waiting unit looks every lookMilliseconds; a row whose limit passed goneMilliseconds ago belongs to a process that died.",
   "afterMilliseconds": 5000,

@@ -1,0 +1,14 @@
+[
+  {
+    "owner": "part",
+    "copyCount": 2,
+    "counterpartId": "sheet",
+    "changedLabel": "Changed while the kind was absent"
+  },
+  {
+    "owner": "stock",
+    "copyCount": 1,
+    "counterpartId": "washer",
+    "changedLabel": "Changed while the kind was absent"
+  }
+]

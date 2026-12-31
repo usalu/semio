@@ -1,0 +1,4 @@
+- **What it changes:** eleven workspaces that refuse every build with `--locked` today, same cause as portions 1 to 4. No single local index could judge them. Only entries and dependency lists of our own crates change; outside packages: 0 added, 0 removed, 0 changed in version or checksum (`lock-versions.py`).
+- **Cargo's answer:** all eleven fit (`cargo metadata --locked --offline`, 31 December, by 05:33) with an index merged from the hub's two, nothing downloaded.
+- **Two corrected by hand after the rules' proposal, then accepted by Cargo:** acoustic (`serde` became `serde_derive` in one dependency list) and block 2d (four switched-off optional dependencies left out of `semio-s-plugin-block-exchange`).
+- **Two entries removed, both our own:** in sequence, `semio-ui-retained-tree-canvas-content` and `-paint-content`, which live has merged into `semio-ui-retained-tree-content`.

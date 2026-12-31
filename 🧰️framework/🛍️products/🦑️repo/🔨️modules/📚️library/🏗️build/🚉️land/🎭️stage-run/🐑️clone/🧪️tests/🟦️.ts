@@ -21,11 +21,11 @@ mac("the clone keeps file modification times, modes and links as they are, and r
  const source=join(directory,"source"),target=join(directory,"target");
  put(source,"deep/run.sh","x\n");chmodSync(join(source,"deep/run.sh"),0o755);utimesSync(join(source,"deep/run.sh"),new Date(1e9),new Date(1e9));
  symlinkSync(join(directory,"live"),join(source,"absolute"));symlinkSync("deep/run.sh",join(source,"relative"));
- expect(cloneTreeV1(source,target)).toBe(true);
+ expect(await cloneTreeV1(source,target,undefined,{})).toBe(true);
  expect([statSync(join(target,"deep/run.sh")).mode&0o777,statSync(join(target,"deep/run.sh")).mtimeMs]).toEqual([0o755,1e9]);
  expect([readlinkSync(join(target,"absolute")),readlinkSync(join(target,"relative"))]).toEqual([join(directory,"live"),"deep/run.sh"]);
- expect(cloneTreeV1(source,target)).toBe(false);
- expect(cloneTreeV1(join(directory,"none"),join(directory,"other"))).toBe(false);
+ expect(await cloneTreeV1(source,target,undefined,{})).toBe(false);
+ expect(await cloneTreeV1(join(directory,"none"),join(directory,"other"),undefined,{})).toBe(false);
 }));
 
 mac("the first build clones around ignored places, which end as in a walked build",scratch(async directory=>{

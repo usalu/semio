@@ -1,7 +1,8 @@
 /** 🧭️ Verifies the display mesh and placed frame of a certified spherical cutter operand. */
 import * as THREE from "three";
-import { isIconInstancedMesh, isIconLine, isIconMesh, isIconSkinnedMesh } from "../../🧊️scene-objects/🟦️.ts";
+import { analyticCutMesh } from "../../🧊️scene-objects/🟦️.ts";
 import { solidFaces, type CutPoint, type CutTriangle } from "../🟦️.ts";
+import type { SphereBand } from "../../../../../🎬️scene/📐️math/🧊️brep/🟦️.ts";
 import type { PlacedCutModel } from "../🧩️placed/🟦️.ts";
 
 const MAX_FACES = 100_000;
@@ -26,22 +27,8 @@ function sphereScale(matrix: THREE.Matrix4): number | undefined {
 /** 🌐️ Accepts a static, uniformly placed sphere whose mesh covers its boundary once. */
 export function* verifySphereSource({ model, sphere }: PlacedCutModel): Generator<void, VerifiedSphereSource | undefined> {
   if (!sphere) return;
-  const pending: THREE.Object3D[] = [model];
-  let mesh: THREE.Mesh | undefined;
-  while (pending.length) {
-    yield;
-    const object = pending.pop()!;
-    if (!object.visible) continue;
-    for (const child of object.children) pending.push(child);
-    if (isIconLine(object) || isIconInstancedMesh(object) || isIconSkinnedMesh(object)) return;
-    if (!isIconMesh(object)) continue;
-    if (mesh || object.morphTargetInfluences?.length) return;
-    mesh = object;
-  }
-  if (!mesh || Array.isArray(mesh.material) || !mesh.material.visible || !mesh.matrixWorld.equals(sphere.frame.matrixWorld)) return;
-  const material = mesh.material;
-  if (Object.values(material).some(value => value && typeof value === "object" && (value as THREE.Texture).isTexture)
-    || (material as THREE.MeshStandardMaterial).vertexColors) return;
+  const selected = yield* analyticCutMesh(model, sphere.frame);
+  if (!selected) return;
   const scale = sphereScale(sphere.frame.matrixWorld);
   const { radius, frame } = sphere.band;
   if (scale === undefined) return;
@@ -50,15 +37,22 @@ export function* verifySphereSource({ model, sphere }: PlacedCutModel): Generato
   const origin = new THREE.Vector3(...frame.origin), worldCenter = origin.clone().applyMatrix4(sphere.frame.matrixWorld);
   if (!worldCenter.toArray().every(Number.isFinite)) return;
 
-  const { geometry } = mesh;
+  if (!(yield* verifySphereGeometry(selected.object.geometry, sphere.band))) return;
+  return { ...selected, center: worldCenter.toArray(), radius: placedRadius };
+}
+
+/** 🌐️ Proves coverage of a sphere in authored coordinates before any placement is applied. */
+export function* verifySphereGeometry(geometry: THREE.BufferGeometry, { frame, radius }: SphereBand): Generator<void, boolean> {
+  const origin = new THREE.Vector3(...frame.origin);
+  if (!(radius > 0) || !Number.isFinite(radius) || !frame.origin.every(Number.isFinite)) return false;
   const position = geometry.getAttribute("position"), index = geometry.getIndex();
-  if (!position || position.itemSize !== 3 || !(position.array instanceof Float32Array) || position.normalized) return;
+  if (!position || position.itemSize !== 3 || !(position.array instanceof Float32Array) || position.normalized) return false;
   const count = index?.count ?? position.count;
-  if (count < 12 || count % 3 || count > 3 * MAX_FACES || geometry.drawRange.start !== 0 || geometry.drawRange.count < count) return;
+  if (count < 12 || count % 3 || count > 3 * MAX_FACES || geometry.drawRange.start !== 0 || geometry.drawRange.count < count) return false;
   const trials: CutTriangle<null>[] = [], points = new Map<number, THREE.Vector3>();
   const magnitude = Math.max(Math.abs(origin.x), Math.abs(origin.y), Math.abs(origin.z));
   const tolerance = ROUNDING * (magnitude + radius);
-  if (tolerance > radius * 2e-5) return;
+  if (tolerance > radius * 2e-5) return false;
   const unit = (id: number) => {
     const known = points.get(id);
     if (known) return known;
@@ -75,13 +69,17 @@ export function* verifySphereSource({ model, sphere }: PlacedCutModel): Generato
   for (let first = 0; first < count; first += 3) {
     if (first % 192 === 0) yield;
     const a = unit(index?.getX(first) ?? first), b = unit(index?.getX(first + 1) ?? first + 1), c = unit(index?.getX(first + 2) ?? first + 2);
-    if (!a || !b || !c) return;
+    if (!a || !b || !c) return false;
     const determinant = a.dot(cross.crossVectors(b, c));
-    if (!(determinant > 64 * Number.EPSILON)) return;
+    if (!(determinant > 64 * Number.EPSILON)) return false;
     area += 2 * Math.atan2(determinant, 1 + a.dot(b) + b.dot(c) + c.dot(a));
     trials.push({ points: [a.toArray(), b.toArray(), c.toArray()], source: null });
   }
-  if (Math.abs(area - 4 * Math.PI) > 2e-5) return;
-  yield* solidFaces(trials);
-  return { center: worldCenter.toArray(), radius: placedRadius, object: mesh, material };
+  if (Math.abs(area - 4 * Math.PI) > 2e-5) return false;
+  try {
+    yield* solidFaces(trials);
+  } catch {
+    return false;
+  }
+  return true;
 }

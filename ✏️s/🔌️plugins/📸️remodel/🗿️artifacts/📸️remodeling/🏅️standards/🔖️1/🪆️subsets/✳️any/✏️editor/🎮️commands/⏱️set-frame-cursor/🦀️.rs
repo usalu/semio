@@ -13,6 +13,8 @@ pub struct SetFrameCursor {
     #[value(default)]
     pub stream_id: Option<String>,
     pub frame_index: u32,
+    #[value(default)]
+    pub frame_ordinal: Option<u32>,
 }
 
 pub fn handle(_payload: &SetFrameCursor, _doc: &ArtifactView<'_, RemodelingSnapshot>, _cfg: &ConfigView<'_, NoConfig>) -> Result<Emit<RemodelingMutation, NoConfigMutation>, Fault> {

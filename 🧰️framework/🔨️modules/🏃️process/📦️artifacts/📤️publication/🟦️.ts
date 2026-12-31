@@ -1,7 +1,7 @@
 import { REAL_REPLACE_FILESYSTEM_V1,processAliveV1,replaceFileV1,type ReplaceHostV1 } from "./⚛️replace/🟦️.ts";
 import { existsSync, lstatSync, readdirSync, constants, mkdirSync, rmSync, renameSync } from "node:fs";
 import { createHash } from "node:crypto";
-import { open,lstat,realpath,opendir } from "node:fs/promises";
+import { open,lstat,realpath,opendir,rmdir } from "node:fs/promises";
 import{withArtifactSourceCaptureV1,artifactCaptureEntriesV1,artifactCaptureDirectoryV1,recheckArtifactCaptureV1,withArtifactCapturedFileV1,commitArtifactCaptureV1,commitArtifactCaptureInPlaceV1,prepareArtifactCaptureCommitV1,drainArtifactCaptureV1,writeArtifactCaptureManifestV1,type ArtifactSourceCaptureV1}from"./📥️sources/📦️capture/🟦️.ts";
 import{withArtifactDescriptorSlotV1}from"./📥️sources/🟦️.ts";
 import{readArtifactPublicationManifestV1,type ArtifactPublicationManifestV1}from"./📋️manifest/🟦️.ts";
@@ -195,6 +195,26 @@ function replaceArtifactFilesInPlaceV1(temporary:string,staging:string,marker:st
  rmSync(temporary,{recursive:true,force:true});
 }
 
+/** 🧹️ Removes only empty directories outside the new file ancestry while the destination writer is held. */
+async function pruneRetiredArtifactDirectoriesV1(staging:string,names:readonly string[],signal:AbortSignal,control?:ResourceLeaseControl):Promise<void>{
+ const keep=new Set<string>();for(const name of names)for(let path=dirname(name);path!=="."&&path!=="";path=dirname(path))keep.add(path.replaceAll("\\","/"));
+ let visited=0;
+ const visit=async(directory:string):Promise<void>=>{
+  signal.throwIfAborted();if(control)checkResourceLeaseControl(control);
+  const stream=await opendir(directory);
+  for await(const entry of stream){
+   signal.throwIfAborted();if(control)checkResourceLeaseControl(control);
+   if(!entry.isDirectory()||entry.isSymbolicLink())continue;
+   const path=join(directory,entry.name);await visit(path);
+   if(!keep.has(relative(staging,path).replaceAll("\\","/"))){
+    try{await rmdir(path);}catch(error){if(!["ENOTEMPTY","EEXIST"].includes((error as NodeJS.ErrnoException).code??""))throw error;}
+   }
+   if(control&&++visited%64===0){await control.publish({resource:"artifact:"+staging,mode:"exclusive",elapsedMs:0});await control.yieldContinuation();checkResourceLeaseControl(control);}
+  }
+ };
+ await visit(staging);
+}
+
 /** 🔎️ Observes exactly the committed captured inventory under its retained destination lease. */
 async function publishedGenerationV1(staging:string,owner:string,entries:readonly Readonly<{name:string;sha256:string;byteLength:number}>[],signal:AbortSignal,control:ResourceLeaseControl,mode:"shared"|"exclusive"):Promise<Readonly<{value:PublishedArtifactGenerationV1;identities:readonly string[]}>>{
  const identities:string[]=[];const manifest=await readArtifactPublicationManifestV1(staging,{control,signal}),names=entries.map(row=>row.name).sort();
@@ -234,7 +254,7 @@ async function executeArtifactPublicationV1(staging:string,owner:string,capture:
   const files=artifactCaptureEntriesV1(capture),generationEntries=options.onPublished||options.onSettled?files:undefined,marker=".semio-artifact.json";for(let parent=staging;dirname(parent)!==parent;parent=dirname(parent))if(existsSync(parent)&&lstatSync(parent).isSymbolicLink())throw Error(`Symlink artifact destination: ${parent}`);
   let metadata:ArtifactPublicationManifestV1|undefined;if(existsSync(staging)){const markerPath=join(staging,marker);if(!existsSync(markerPath)){if(!supersededUnmarkedLeftoverV1(staging,files.map(row=>row.name)))throw refuseProcessV1("failed","artifacts.unowned-artifact-directory",{staging:String(staging)});retireUnmarkedLeftoverV1(staging);}else{metadata=await readArtifactPublicationManifestV1(staging,{control,signal});if(metadata.owner!==owner&&!artifactOwnerRelocatedV1(metadata.owner,owner))throw refuseProcessV1("failed","artifacts.unowned-artifact-directory",{staging:String(staging)});}}
   const identical=await hasIdenticalArtifacts(staging,marker,owner,capture,metadata,signal,control);if(identical){await recheckArtifactCaptureV1(capture);await options.beforeCommit?.();}signal.throwIfAborted();if(control)checkResourceLeaseControl(control);
-  if(!identical){mkdirSync(dirname(staging),{recursive:true});parentIdentity=lstatSync(dirname(staging));temporary=artifactCaptureDirectoryV1(capture);temporaryIdentity=lstatSync(temporary);previous=temporary+".previous";await writeArtifactCaptureManifestV1(capture,owner);signal.throwIfAborted();if(control)checkResourceLeaseControl(control);const commit=await prepareArtifactCaptureCommitV1(capture,retainedWriter??(control?captureResourceLeaseWriterProofV1(lease!,options.leaseDirectory,resource,control):undefined));const onWait=()=>options.onWait?.({resource,mode:"exclusive",elapsedMs:Date.now()-started});if(metadata&&existsSync(staging)){try{await options.beforeCommit?.();replaceArtifactFilesInPlaceV1(temporary,staging,marker,files.map(row=>row.name),metadata.files);commitArtifactCaptureInPlaceV1(commit);published=true;}catch(error){failures.push(error);}}else{if(existsSync(staging)){previousIdentity=lstatSync(staging);await renameArtifactDirectory(staging,previous,signal,onWait,control,options.beforeCommit);}try{await renameArtifactDirectory(temporary,staging,signal,onWait,control,options.beforeCommit);commitArtifactCaptureV1(commit);published=true;}catch(error){failures.push(error);try{if(existsSync(previous)){const settledSignal=await cleanupSignal();if(cleanup)same(previous,previousIdentity);await renameArtifactDirectory(previous,staging,settledSignal,onWait);}}catch(rollback){failures.push(rollback);}}}}
+  if(!identical){mkdirSync(dirname(staging),{recursive:true});parentIdentity=lstatSync(dirname(staging));temporary=artifactCaptureDirectoryV1(capture);temporaryIdentity=lstatSync(temporary);previous=temporary+".previous";await writeArtifactCaptureManifestV1(capture,owner);signal.throwIfAborted();if(control)checkResourceLeaseControl(control);const commit=await prepareArtifactCaptureCommitV1(capture,retainedWriter??(control?captureResourceLeaseWriterProofV1(lease!,options.leaseDirectory,resource,control):undefined));const onWait=()=>options.onWait?.({resource,mode:"exclusive",elapsedMs:Date.now()-started});if(metadata&&existsSync(staging)){try{await options.beforeCommit?.();replaceArtifactFilesInPlaceV1(temporary,staging,marker,files.map(row=>row.name),metadata.files);await pruneRetiredArtifactDirectoriesV1(staging,files.map(row=>row.name),signal,control);commitArtifactCaptureInPlaceV1(commit);published=true;}catch(error){failures.push(error);}}else{if(existsSync(staging)){previousIdentity=lstatSync(staging);await renameArtifactDirectory(staging,previous,signal,onWait,control,options.beforeCommit);}try{await renameArtifactDirectory(temporary,staging,signal,onWait,control,options.beforeCommit);commitArtifactCaptureV1(commit);published=true;}catch(error){failures.push(error);try{if(existsSync(previous)){const settledSignal=await cleanupSignal();if(cleanup)same(previous,previousIdentity);await renameArtifactDirectory(previous,staging,settledSignal,onWait);}}catch(rollback){failures.push(rollback);}}}}
   if((options.onPublished||options.onSettled)&&failures.length===0){
    await reportPublishedGenerationV1(staging,owner,generationEntries!,signal,control!,options.onPublished,options.onSettled,"exclusive");
   }

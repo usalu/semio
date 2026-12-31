@@ -7,6 +7,7 @@ S=json.load(open(F)) if os.path.isfile(F) else {"started":time.time(),"todo":[""
 say=lambda *a:print(time.strftime("%T"),m,*a,flush=True)
 def save():json.dump(S,open(F+".new","w"),ensure_ascii=False);os.replace(F+".new",F)
 while S["todo"]:
+    while os.path.exists(os.path.expanduser("~/.local/share/semio/hub-slots/quiet")):time.sleep(10)
     age=time.time()-os.path.getmtime(f"/Users/Shared/semio-store/v1/origins/g1-{m}/attest.json")
     if age>180:save();say(f"STOP: attest stands for {age:.0f} s;",len(S["todo"]),"folders to go");sys.exit(3)
     if "--gentle" in sys.argv:

@@ -1,0 +1,78 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/nest/nest2d/1/any/mutation/move-stock-anchor/schema.json",
+  "title": "MoveStockAnchor",
+  "type": "object",
+  "additionalProperties": false,
+  "x-semio-inverse-rows": {
+    "fixed": 1
+  },
+  "required": [
+    "id",
+    "source",
+    "edit"
+  ],
+  "properties": {
+    "id": {
+      "type": "string"
+    },
+    "source": {
+      "type": "string"
+    },
+    "edit": {
+      "$ref": "#/definitions/ContourAnchorEdit"
+    }
+  },
+  "definitions": {
+    "ContourPointChange": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "expected",
+        "replacement"
+      ],
+      "properties": {
+        "expected": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "replacement": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 2,
+          "maxItems": 2
+        }
+      }
+    },
+    "ContourAnchorEdit": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "anchor",
+        "point"
+      ],
+      "properties": {
+        "anchor": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4294967295
+        },
+        "point": {
+          "$ref": "#/definitions/ContourPointChange"
+        },
+        "incoming": {
+          "$ref": "#/definitions/ContourPointChange"
+        },
+        "outgoing": {
+          "$ref": "#/definitions/ContourPointChange"
+        }
+      }
+    }
+  }
+}

@@ -13,9 +13,10 @@ import { evaluateGeneratedSourceV1 } from "../../../../../../🔨️modules/🏃
 import { createMcpPublicationProbeV1 } from "../../🟦️.ts";
 import { publicationAdmissionErrorV1 } from "../../📡️stdio/🩺️publication-error/🟦️.ts";
 import { createMcpCatalogStageGateV1 } from "../../📡️stdio/📦️component-models/⏳️catalog-stage/🟦️.ts";
-import { mcpPublishedExecutableV1, readMcpModelHeadStampV1 } from "../../📡️stdio/📦️component-models/🔖️head/🟦️.ts";
+import { mcpPublishedExecutableV1 } from "../../📡️stdio/📦️component-models/🔖️head/🟦️.ts";
 import { publishedCargoArtifactDirectoryV1 } from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/📤️published/🟦️.ts";
 import { mcpStagingTargetV1 } from "../../📦️binary/🎯️staging/🟦️.ts";
+import { mcpLaunchPathsV1, mcpLaunchV1, type McpLaunchPathV1 } from "../../📡️stdio/🪶️front/🧪️tests/🛤️paths.ts";
 import corpus from "./🔣️.json";
 
 const source = readFileSync(new URL("../../🟦️.ts", import.meta.url), "utf8");
@@ -24,7 +25,7 @@ if (!owner) throw Error("Actual publication owner required");
 const body = ts.transpileModule(owner.getText().replace(/^export /u, "").replace(/^\s*const \{[^\n]+await import\([^\n]+$/gmu, ""), { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.None } }).outputText;
 
 /** 🎭️ Serves one temporary publication laid out as the compiler store lays it (the publisher writes `published/`, an admission hands out a pinned copy), performs the steps and answers what the launch did. */
-async function run(steps: readonly (string | number)[][]): Promise<{ counts: number[]; tries: number; together: number; served: string; newest: string; readers: number; components: number }> {
+async function run(path: McpLaunchPathV1, steps: readonly (string | number)[][]): Promise<{ counts: number[]; tries: number; together: number; served: string; newest: string; readers: number; components: number }> {
   const directory = mkdtempSync(join(tmpdir(), "semio-poll-"));
   try {
     const catalog = join(directory, "catalog"), head = join(directory, "head.json"), late = join(directory, "late.json"), store = join(directory, "store");
@@ -90,7 +91,7 @@ async function run(steps: readonly (string | number)[][]): Promise<{ counts: num
     };
     const env: NodeJS.ProcessEnv = { SEMIO_PLUGIN_CATALOG: catalog };
     const real = createMcpPublicationProbeV1(env), probe = { ...real, usable: () => { if (++tries > 2000) throw Error("endless admission"); return real.usable(); }, watch: (_binary: string, listener: () => void) => { changed = listener; } };
-    const actual = evaluateGeneratedSourceV1(body, "servePublishedMcpStdioV1", { Date: { now: () => clock }, basename, dirname, join, resolve, publicationAdmissionErrorV1, createMcpCatalogStageGateV1, mcpPublishedExecutableV1, readMcpModelHeadStampV1, createLeaseCustodyV1: () => ({ run: (task: () => unknown) => task(), held: () => [] }), awaitMcpServiceCapacityV1: async () => {}, withAdmittedPublishedCargoExecutableV1: reader, readBuildMode: (mode: string) => mode, createRequestedIssuedResourceControlV1: (_parent: unknown, _time: number, signal: AbortSignal) => ({ signal }), serveWarmMcpGateway: gateway, serveMcpPreparerV1: gateway, withMcpHostDriverPolicy: (args: string[]) => args, MCP_MANIFEST_REL: "owner/Cargo.toml", MCP_BINARY_NAME: "semio-os-mcp", MCP_BINARY_TARGET: "mcp:build", MCP_STDIO_BUILD_MODE_V1: "prototype", mcpStagingTargetV1, process: { platform: "linux" }, withMcpComponentEnvironmentV1: held, MCP_COMPONENT_MODELS_ENV: "SEMIO_MCP_COMPONENT_MODELS" });
+    const actual = mcpLaunchV1(path, { Date: { now: () => clock }, basename, dirname, join, resolve, publicationAdmissionErrorV1, createMcpCatalogStageGateV1, mcpPublishedExecutableV1, awaitMcpServiceCapacityV1: async () => {}, withAdmittedPublishedCargoExecutableV1: reader, readBuildMode: (mode: string) => mode, createRequestedIssuedResourceControlV1: (_parent: unknown, _time: number, signal: AbortSignal) => ({ signal }), serveWarmMcpGateway: gateway, withMcpHostDriverPolicy: (args: string[]) => args, MCP_MANIFEST_REL: "owner/Cargo.toml", MCP_BINARY_NAME: "semio-os-mcp", MCP_BINARY_TARGET: "mcp:build", MCP_STDIO_BUILD_MODE_V1: "prototype", mcpStagingTargetV1, process: { platform: "linux" }, withMcpComponentEnvironmentV1: held, MCP_COMPONENT_MODELS_ENV: "SEMIO_MCP_COMPONENT_MODELS" }, ports => evaluateGeneratedSourceV1(body, "servePublishedMcpStdioV1", ports));
     expect(await actual("repo", [], {}, {}, env, undefined, async () => 0, undefined, probe)).toBe(0);
     return { counts, tries, together, served, newest, readers, components };
   } finally {
@@ -104,8 +105,8 @@ test("the independent model states the counts of the case table", () => {
   expect(JSON.parse(answer.stdout)).toEqual(Object.fromEntries(corpus.cases.map(row => [row.name, row.admissions])));
 });
 
-for (const row of corpus.cases) test(`the poll admits on change only: ${row.name}`, async () => {
-  const result = await run(row.steps);
+for (const path of mcpLaunchPathsV1) for (const row of corpus.cases) test(`the poll admits on change only (${path}): ${row.name}`, async () => {
+  const result = await run(path, row.steps);
   expect(result.counts).toEqual(row.admissions);
   expect(result.together).toBeLessThanOrEqual(1);
   if (!row.steps.some(([step]) => step === "refuse" || step === "unusable")) expect(result.served).toBe(result.newest);

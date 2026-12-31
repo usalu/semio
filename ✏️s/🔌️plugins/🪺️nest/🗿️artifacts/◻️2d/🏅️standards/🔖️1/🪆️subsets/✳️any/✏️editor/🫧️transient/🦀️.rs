@@ -10,11 +10,17 @@
 #[dsl(layout = "lines")]
 pub struct Nest2dTransient {
     pub drag_keys: Vec<String>,
+    pub drag_linear_base: Vec<String>,
+    pub drag_linear_distances: Vec<f64>,
     pub drag_from: Vec<f64>,
     pub drag_to: Vec<f64>,
     pub measure: Vec<f64>,
     pub turn: Vec<f64>,
     pub drop: Vec<f64>,
+    pub projection_stock: Vec<String>,
+    pub projection_copy: Vec<u32>,
+    pub projection_fit: Vec<f64>,
+    pub projection_offsets: Vec<f64>,
 }
 
 impl Nest2dTransient {
@@ -111,22 +117,28 @@ impl ::semio_os_kernel::os_store::serialization::ArtifactStoreSnapshot for Nest2
 #[value(rename_all = "camelCase", default)]
 pub struct Nest2dTransientDiff {
     pub drag_keys: Option<Vec<String>>,
+    pub drag_linear_base: Option<Vec<String>>,
+    pub drag_linear_distances: Option<Vec<f64>>,
     pub drag_from: Option<Vec<f64>>,
     pub drag_to: Option<Vec<f64>>,
     pub measure: Option<Vec<f64>>,
     pub turn: Option<Vec<f64>>,
     pub drop: Option<Vec<f64>>,
+    pub projection_stock: Option<Vec<String>>,
+    pub projection_copy: Option<Vec<u32>>,
+    pub projection_fit: Option<Vec<f64>>,
+    pub projection_offsets: Option<Vec<f64>>,
 }
 
 impl protocol::DiffAlgebra<Nest2dTransient> for Nest2dTransientDiff {
     fn is_empty(&self) -> bool {
-        self.drag_keys.is_none() && self.drag_from.is_none() && self.drag_to.is_none() && self.measure.is_none() && self.turn.is_none() && self.drop.is_none()
+        self.drag_keys.is_none() && self.drag_linear_base.is_none() && self.drag_linear_distances.is_none() && self.drag_from.is_none() && self.drag_to.is_none() && self.measure.is_none() && self.turn.is_none() && self.drop.is_none() && self.projection_stock.is_none() && self.projection_copy.is_none() && self.projection_fit.is_none() && self.projection_offsets.is_none()
     }
 }
 
 impl protocol::ColdDiffAlgebra<Nest2dTransient> for Nest2dTransientDiff {
     fn inverse(&self, base: &Nest2dTransient) -> Self {
-        Self { drag_keys: self.drag_keys.as_ref().map(|_| base.drag_keys.clone()), drag_from: self.drag_from.as_ref().map(|_| base.drag_from.clone()), drag_to: self.drag_to.as_ref().map(|_| base.drag_to.clone()), measure: self.measure.as_ref().map(|_| base.measure.clone()), turn: self.turn.as_ref().map(|_| base.turn.clone()), drop: self.drop.as_ref().map(|_| base.drop.clone()) }
+        Self { drag_keys: self.drag_keys.as_ref().map(|_| base.drag_keys.clone()), drag_linear_base: self.drag_linear_base.as_ref().map(|_| base.drag_linear_base.clone()), drag_linear_distances: self.drag_linear_distances.as_ref().map(|_| base.drag_linear_distances.clone()), drag_from: self.drag_from.as_ref().map(|_| base.drag_from.clone()), drag_to: self.drag_to.as_ref().map(|_| base.drag_to.clone()), measure: self.measure.as_ref().map(|_| base.measure.clone()), turn: self.turn.as_ref().map(|_| base.turn.clone()), drop: self.drop.as_ref().map(|_| base.drop.clone()), projection_stock: self.projection_stock.as_ref().map(|_| base.projection_stock.clone()), projection_copy: self.projection_copy.as_ref().map(|_| base.projection_copy.clone()), projection_fit: self.projection_fit.as_ref().map(|_| base.projection_fit.clone()), projection_offsets: self.projection_offsets.as_ref().map(|_| base.projection_offsets.clone()) }
     }
 }
 
@@ -134,6 +146,8 @@ impl protocol::MutationDiff<Nest2dTransient> for Nest2dTransientDiff {}
 
 impl protocol::ColdMutationDiff<Nest2dTransient> for Nest2dTransientDiff {
     fn absorb(&mut self, later: Self) {
+        if later.drag_linear_base.is_some() { self.drag_linear_base = later.drag_linear_base; }
+        if later.drag_linear_distances.is_some() { self.drag_linear_distances = later.drag_linear_distances; }
         if later.drag_keys.is_some() {
             self.drag_keys = later.drag_keys;
         }
@@ -149,6 +163,10 @@ impl protocol::ColdMutationDiff<Nest2dTransient> for Nest2dTransientDiff {
         if later.turn.is_some() {
             self.turn = later.turn;
         }
+        if later.projection_stock.is_some() { self.projection_stock = later.projection_stock; }
+        if later.projection_copy.is_some() { self.projection_copy = later.projection_copy; }
+        if later.projection_fit.is_some() { self.projection_fit = later.projection_fit; }
+        if later.projection_offsets.is_some() { self.projection_offsets = later.projection_offsets; }
         if later.drop.is_some() {
             self.drop = later.drop;
         }
@@ -156,6 +174,8 @@ impl protocol::ColdMutationDiff<Nest2dTransient> for Nest2dTransientDiff {
 
     fn apply(&self, unpublished: &mut Nest2dTransient, _capability: protocol::ApplyCapability) -> protocol::MutationApplyResult<()> {
         let mut next = unpublished.clone();
+        if let Some(value) = &self.drag_linear_base { next.drag_linear_base.clone_from(value); }
+        if let Some(value) = &self.drag_linear_distances { next.drag_linear_distances.clone_from(value); }
         if let Some(value) = &self.drag_keys {
             next.drag_keys.clone_from(value);
         }
@@ -174,6 +194,10 @@ impl protocol::ColdMutationDiff<Nest2dTransient> for Nest2dTransientDiff {
         if let Some(value) = &self.drop {
             next.drop.clone_from(value);
         }
+        if let Some(value) = &self.projection_stock { next.projection_stock.clone_from(value); }
+        if let Some(value) = &self.projection_copy { next.projection_copy.clone_from(value); }
+        if let Some(value) = &self.projection_fit { next.projection_fit.clone_from(value); }
+        if let Some(value) = &self.projection_offsets { next.projection_offsets.clone_from(value); }
         *unpublished = next;
         Ok(())
     }

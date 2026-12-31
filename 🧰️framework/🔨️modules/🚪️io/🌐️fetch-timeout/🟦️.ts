@@ -8,6 +8,7 @@ export interface FetchTimeoutResponse {
   readonly headers: { get(name: string): string | null };
   json(): Promise<unknown>;
   text(): Promise<string>;
+  arrayBuffer?(): Promise<ArrayBuffer>;
 }
 
 /** ⏱️ Options for {@link fetchWithTimeout}. */

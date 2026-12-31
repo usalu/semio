@@ -155,7 +155,7 @@ mod tests {
 
     #[test]
     fn neutral_plan_has_exact_wire_and_paid_closure() {
-        let law: serde_json::Value = serde_json::from_str(include_str!("../../../../../../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🔌️plugin-app-impl/🧪️retained-byte-range.json")).unwrap();
+        let law: serde_json::Value = serde_json::from_str(include_str!("../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🔌️plugin-app-impl/🧪️retained-byte-range.json")).unwrap();
         let value=&law["plan"]; let url=value["url"].as_str().unwrap();
         let text=value["revision"].as_str().unwrap(); let mut revision=[0;32];
         for (index, byte) in revision.iter_mut().enumerate() { *byte=u8::from_str_radix(&text[index*2..index*2+2],16).unwrap(); }

@@ -94,3 +94,25 @@ test("a silent claimant cannot be forced out while its epoch is being admitted",
     expect(state.first.epoch(fixture.document)).toBe(1);
   } finally { finish.resolve(); state.close(); }
 });
+
+test("closing a reopened drawing cancels its queued admission", async () => {
+  const entered = Promise.withResolvers<void>();
+  const finish = Promise.withResolvers<void>();
+  const state = tabs(() => { entered.resolve(); return finish.promise; });
+  try {
+    const first = state.first.claim(fixture.document);
+    await entered.promise;
+    state.first.release(fixture.document);
+    const reopened = state.first.claim(fixture.document);
+    state.first.release(fixture.document);
+    finish.resolve();
+    const firstRole = (await first).role, reopenedRole = (await reopened).role;
+    expect(state.first.epoch(fixture.document)).toBeUndefined();
+    const secondRole = (await state.second.claim(fixture.document)).role;
+    expect({ first: firstRole, reopened: reopenedRole, second: secondRole, storeClaims: state.claimed() }).toEqual(fixture.repeatedClose);
+    using oracle = new Database(":memory:");
+    oracle.run("CREATE TABLE permit (document TEXT PRIMARY KEY, owner TEXT)");
+    const claim = oracle.prepare("INSERT OR IGNORE INTO permit VALUES (?, ?)");
+    expect(claim.run(fixture.document, "second").changes ? "editor" : "viewer").toBe(fixture.repeatedClose.second);
+  } finally { finish.resolve(); state.close(); }
+});

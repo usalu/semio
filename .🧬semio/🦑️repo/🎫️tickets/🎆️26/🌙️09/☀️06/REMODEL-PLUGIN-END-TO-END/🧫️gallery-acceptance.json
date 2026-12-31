@@ -1,0 +1,9 @@
+{
+  "group": "pagination",
+  "arguments": ["--paginate-gallery", "--pose-mode", "--gallery-previews"],
+  "steps": [
+    "Both gallery pages loaded their own distinct image previews",
+    "Initialized, edited and cleared an unplaced camera directly in Frames, then verified Undo",
+    "Imported 26 shots and retained the selected photo on the second gallery page"
+  ]
+}

@@ -1,0 +1,5 @@
+[
+  { "kind": "part", "peer": "placement" },
+  { "kind": "part", "peer": "reservation" },
+  { "kind": "container", "peer": "placement" }
+]

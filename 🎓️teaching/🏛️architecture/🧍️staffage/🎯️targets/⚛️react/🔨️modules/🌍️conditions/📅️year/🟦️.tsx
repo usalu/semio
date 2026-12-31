@@ -143,7 +143,7 @@ export function YearStrip(props: { readonly conditions: Conditions; readonly eng
       <Cell className="gap-double text-[0.65rem] text-muted-foreground">
         <span><span aria-hidden="true" className="mr-1 inline-block w-4 border-t-2 border-[#FF344F] align-middle" />{t("season.temperature")}{site === null ? "" : ` ${formatNumber(site.days[day - 1]!.meanC, 1, language)} °C`}</span>
         <span><span aria-hidden="true" className="mr-1 inline-block w-4 border-t-2 border-dashed border-[#FA9500] align-middle" />{t("season.daylight")}{engine === null ? "" : ` ${formatNumber(engine.dayLengthHours(place.latitude, day), 1, language)} h`}</span>
-        <span><span aria-hidden="true" className="mr-1 inline-block h-1 w-4 bg-[#00A69D] align-middle" />{t("season.planting")}</span>
+        {windows.length === 0 ? null : <span><span aria-hidden="true" className="mr-1 inline-block h-1 w-4 bg-[#00A69D] align-middle" />{t("season.planting")}</span>}
       </Cell>
     </SharedBorderRow>
   );

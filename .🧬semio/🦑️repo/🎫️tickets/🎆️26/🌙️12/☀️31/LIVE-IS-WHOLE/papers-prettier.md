@@ -1,0 +1,6 @@
+- **What it mends:** blocker g1-m21-778. The tool registry takes `prettier`'s version from the root `package.json`, which has no such entry, so no machine can install it and `repo format` has no program to run (read).
+- **What it changes:** one line in `package.json` (`"prettier": "3.10.3"`, the newest release today, read from the npm registry) and the matching entry in `bun.lock` with the registry's checksum. No other package moves.
+- **Measured on the hub, 31 December, with copies of the 136 workspace manifests** (`bun install --frozen-lockfile --dry-run --ignore-scripts`): live's pair accepted; the new manifest with live's lock refused ("lockfile had changes, but lockfile is frozen"); both new files accepted, lock unchanged.
+- **Before it lands:** a changed `bun.lock` makes every machine install its packages again. **Land it when the disks allow;** it is not urgent (p2).
+- **Not run:** a real install, `repo tools setup all`, `repo format`, and the registry check `toolRegistryProblemsV1`.
+- **No order yet:** `write-order.py` refuses it (31 December, 06:24), because the readiness stage "tools" would run again on the machines. It allows that only once `a-plain-store-is-no-leftover` is live. The stage waits for that.

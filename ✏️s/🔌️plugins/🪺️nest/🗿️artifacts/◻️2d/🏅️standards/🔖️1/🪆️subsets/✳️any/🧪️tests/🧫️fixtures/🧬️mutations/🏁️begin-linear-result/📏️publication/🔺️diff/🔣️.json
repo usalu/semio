@@ -1,0 +1,39 @@
+{
+  "rules": null,
+  "parts": {
+    "removed": [],
+    "inserted": [],
+    "moved": [],
+    "modified": []
+  },
+  "stock": {
+    "removed": [],
+    "inserted": [],
+    "moved": [],
+    "modified": []
+  },
+  "placements": {
+    "removed": [],
+    "inserted": [],
+    "moved": [],
+    "modified": []
+  },
+  "linearStage": {
+    "value": {
+      "runId": "fixture-run",
+      "source": "linear-v1:203afe1cb02d75b260bcafa8e27707283e70094c5840f11c98594fe9e5029a5c",
+      "placementTotal": 2,
+      "unplacedTotal": 1,
+      "result": {
+        "placements": [],
+        "unplaced": []
+      }
+    }
+  },
+  "waitingReservations": {
+    "removed": [],
+    "inserted": [],
+    "moved": [],
+    "modified": []
+  }
+}

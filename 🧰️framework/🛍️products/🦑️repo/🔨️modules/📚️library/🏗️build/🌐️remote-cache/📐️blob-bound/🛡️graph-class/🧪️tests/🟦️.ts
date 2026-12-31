@@ -145,12 +145,12 @@ test("a lookup refreshes a head: with room for one head the most recently used o
  const bound={value:undefined as number|undefined},{store,put,live}=await fixture(bound,{sharePercent:10,supersedeGraceMilliseconds:60_000});
  const first=keyOf("first-head"),second=keyOf("second-head");
  await put(first,400,graphDeclaration("selection-a"));await put(second,400,graphDeclaration("selection-b"));
- for(const unit of ["u1","u2","u3"])await put(keyOf(unit),1000,unitDeclaration(unit));
+ for(const unit of ["u1","u2","u3","u4","u5","u6","u7"])await put(keyOf(unit),400,unitDeclaration(unit));
  await sleep(120);expect(await live(first),"the lookup of the older head touches it").toBe(true);await sleep(5);
  bound.value=3200*SCALE;await store.collect();
  expect(store.usage().blobs.graph.protectedEntries,"the reserve of 320 bytes holds the crossing head whole, once").toBe(1);
  expect(await live(first),"the head that was looked up").toBe(true);
- expect(await live(second),"the head nobody looked up competes as a declared entry and is the least recently used one").toBe(false);
+ expect(await live(second),"the head nobody looked up competes as a declared entry and, among entries of one size, is the least recently used one").toBe(false);
  await store.close();
 });
 
@@ -168,12 +168,21 @@ test("a head replaced by a newer one of its key keeps its blobs pinned during th
  await store.close();
 });
 
-test("an evicted graph entry is journalled with its reason, class and clocks, so the next loss is provable",async()=>{
- const bound={value:undefined as number|undefined},{store,folder,put,live}=await fixture(bound,{sharePercent:0,supersedeGraceMilliseconds:60_000});
+test("without a reserve a large unit output nobody read again goes before an older small head: the keep value comes before the age",async()=>{
+ const bound={value:undefined as number|undefined},{store,put,live}=await fixture(bound,{sharePercent:0,supersedeGraceMilliseconds:60_000});
  const head=keyOf("head");await put(head,300,graphDeclaration("selection"));
  for(const unit of ["u1","u2","u3"])await put(keyOf(unit),1000,unitDeclaration(unit));
  await sleep(120);bound.value=2500*SCALE;await store.collect();
- expect(await live(head),"without a reserve the head competes as a declared entry and, the oldest, goes").toBe(false);
+ expect(await live(head)).toBe(true);expect(await live(keyOf("u1"))).toBe(false);expect(await live(keyOf("u3")),"down to nine tenths of the bound only").toBe(true);
+ await store.close();
+});
+
+test("an evicted graph entry is journalled with its reason, class and clocks, so the next loss is provable",async()=>{
+ const bound={value:undefined as number|undefined},{store,folder,put,live}=await fixture(bound,{sharePercent:0,supersedeGraceMilliseconds:60_000});
+ const head=keyOf("head");await put(head,300,graphDeclaration("selection"));
+ for(let unit=0;unit<10;unit++)await put(keyOf("u"+unit),300,unitDeclaration("u"+unit));
+ await sleep(120);bound.value=3200*SCALE;await store.collect();
+ expect(await live(head),"without a reserve the head competes as a declared entry and, the oldest of one size, goes").toBe(false);
  const rows=readFileSync(join(folder,"v1",".retention","evictions.jsonl"),"utf8").trim().split("\n").map(line=>JSON.parse(line));
  expect(rows.find(row=>row.kind==="collection")).toMatchObject({version:1,graphEntries:1});
  expect(rows.find(row=>row.kind==="graph-entry")).toMatchObject({version:1,key:`main/nx/${head.slice(0,2)}/${head}`,reason:"budget",tier:2});

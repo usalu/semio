@@ -1,0 +1,88 @@
+[
+  {
+    "name": "one central enclosed cavity",
+    "subject": {
+      "center": [
+        0,
+        0,
+        0
+      ],
+      "radius": 3
+    },
+    "cutters": [
+      {
+        "center": [
+          3,
+          0,
+          0
+        ],
+        "radius": 2
+      },
+      {
+        "center": [
+          -3,
+          0,
+          0
+        ],
+        "radius": 2
+      }
+    ],
+    "cavities": [
+      {
+        "center": [
+          0,
+          0,
+          0
+        ],
+        "radius": 0.4
+      }
+    ]
+  },
+  {
+    "name": "two independent enclosed cavities",
+    "subject": {
+      "center": [
+        10,
+        5,
+        -2
+      ],
+      "radius": 3
+    },
+    "cutters": [
+      {
+        "center": [
+          13,
+          5,
+          -2
+        ],
+        "radius": 2
+      },
+      {
+        "center": [
+          7,
+          5,
+          -2
+        ],
+        "radius": 2
+      }
+    ],
+    "cavities": [
+      {
+        "center": [
+          10,
+          5.7,
+          -2
+        ],
+        "radius": 0.25
+      },
+      {
+        "center": [
+          10,
+          4.3,
+          -2
+        ],
+        "radius": 0.25
+      }
+    ]
+  }
+]

@@ -14,7 +14,7 @@ fn the_evaluation_pill_and_its_control_say_what_the_shared_cases_say() {
             assert_eq!(pill.phase_text, expected["text"].as_str().expect("text"));
             assert_eq!(control.label, expected["button"].as_str().expect("button"));
             assert_eq!(control.control_id, "shell.graph.evaluation::graph");
-            assert!(origin[0] >= rect.x + rect.w, "the control stands after the pill");
+            assert_eq!(origin.x, rect.x + rect.w, "the control shares the pill's trailing edge");
         }
     }
 }
@@ -26,6 +26,11 @@ fn shift_escape_cancels_a_running_evaluation_and_shift_l_tidies() {
     let chord = |action: &KeyAction, modifiers: &PointerModifiers, cancel: Option<&str>| semio_renderer_wgpu_shell_pointer::node_graph_chord_action(action, modifiers, cancel, "flow", "surface", "window");
     let cancelled = chord(&KeyAction::Escape, &shift, Some("flowEvalCancel")).expect("a running evaluation is cancelled");
     assert_eq!((cancelled.controller_id.as_str(), cancelled.action.as_str()), ("flow", "flowEvalCancel"));
+    let mut scoped = cancelled;
+    semio_renderer_wgpu_shell_window_actions::scope_action_to_window(&mut scoped, "window");
+    let args = scoped.args.as_ref().expect("scoped cancellation arguments");
+    assert_eq!(args.get("surfaceId").and_then(|value| value.as_str()), Some("surface"));
+    assert_eq!(args.get("windowId").and_then(|value| value.as_str()), Some("window"));
     assert!(chord(&KeyAction::Escape, &shift, None).is_none(), "nothing runs");
     assert!(chord(&KeyAction::Escape, &plain, Some("flowEvalCancel")).is_none());
     let tidy = chord(&KeyAction::Char("L".to_string()), &shift, None).expect("Shift+L tidies");

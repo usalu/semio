@@ -1,0 +1,5 @@
+# Quarantined build publication lifecycle
+
+The private workspace body now returns proof data without retaining or publishing. The private source is verified after the body, the snapshot custody scopes finish, and cancellation is checked before the explicit publication callback runs. The proof is written to a private temporary file and linked into place without replacing an existing proof. Retention occurs only after publication and another cancellation check. If publication or the subsequent cancellation check fails, the callback rolls back the owned proof and the private workspace and reattested source are retired. Rollback checks the published file identity before removal.
+
+The focused private workspace suite passed 2 tests and 39 assertions, including body failure, final source verification failure, publication failure after writing a proof, cancellation after publication, and success. The candidate builder and private-workspace sources parsed successfully with Bun. No native build was started.

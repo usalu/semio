@@ -1,0 +1,9 @@
+{
+  "placed": ["copy:carton-large#0", "copy:carton-small#0"],
+  "scopes": [
+    ["part:carton-large"],
+    ["copy:unknown#0"],
+    ["copy:carton-large#999"],
+    ["unrelated"]
+  ]
+}

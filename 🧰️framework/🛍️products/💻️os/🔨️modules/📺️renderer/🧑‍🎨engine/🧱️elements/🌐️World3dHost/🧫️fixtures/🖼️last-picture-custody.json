@@ -1,0 +1,8 @@
+[
+  { "id": "still owns saved view", "writer": [true], "saved": true, "changed": false, "writes": 1 },
+  { "id": "duplicate writer notice", "writer": [true, true], "saved": true, "changed": false, "writes": 1 },
+  { "id": "writer lost", "writer": [true, false], "saved": true, "changed": false, "writes": 0 },
+  { "id": "writer reacquired", "writer": [true, false, true], "saved": true, "changed": false, "writes": 0 },
+  { "id": "document became dirty", "writer": [true], "saved": false, "changed": false, "writes": 0 },
+  { "id": "saved head changed", "writer": [true], "saved": true, "changed": true, "writes": 0 }
+]

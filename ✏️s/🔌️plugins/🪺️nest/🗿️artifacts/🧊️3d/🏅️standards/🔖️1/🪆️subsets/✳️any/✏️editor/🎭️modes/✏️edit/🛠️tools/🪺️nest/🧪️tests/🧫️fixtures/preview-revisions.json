@@ -1,0 +1,22 @@
+[
+  {
+    "source": 1,
+    "current": 1,
+    "visible": true
+  },
+  {
+    "source": 1,
+    "current": 2,
+    "visible": false
+  },
+  {
+    "source": null,
+    "current": 2,
+    "visible": false
+  },
+  {
+    "source": 1,
+    "current": null,
+    "visible": true
+  }
+]

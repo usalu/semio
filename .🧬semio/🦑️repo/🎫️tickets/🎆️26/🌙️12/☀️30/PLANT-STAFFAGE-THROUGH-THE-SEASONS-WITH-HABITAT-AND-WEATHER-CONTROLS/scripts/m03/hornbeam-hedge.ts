@@ -11,6 +11,10 @@
 import type { Season } from "../../../../../../../../../🎓️teaching/🏛️architecture/🧍️staffage/🧬️schema/🍂️season/🟦️.ts";
 import { add, blob, census, ends, leaves, len, litter, look, mul, outline, part, readPlant, rnd, SCALES, smooth, stage, sub, sway, take, tint, tips, twigSolids, UP, writeSeason, type Scale, type Site, type Twig, type Vec, type Wood } from "../kit/🟦️.ts";
 import { swatchTable } from "./lib.ts";
+import { strewn } from "../r4/crown.ts";
+import { woodOf } from "../r8/asset.ts";
+import { HORNBEAM, inLeaves } from "../r8/hedge.ts";
+import { keepSwatches } from "../r8/asset.ts";
 
 const plant = readPlant("hornbeam-hedge");
 
@@ -59,7 +63,8 @@ function clipped(scale: Scale, rows: number, columns: number, top: number, side:
   }
   return out;
 }
-const framework: Record<Scale, Twig[]> = { 50: clipped(50, 7, 3, 13, 5), 100: clipped(100, 4, 1, 3, 4), 200: clipped(200, 2, 1, 1, 2), 500: [] };
+const own = woodOf("hornbeam-hedge");
+const framework: Record<Scale, Twig[]> = { 50: own[50]!, 100: own[100]!, 200: [], 500: [] };
 const twigs = framework;
 
 const wood = { material: "hornbeam-twig", tone: 0.36, prefix: "twig" };
@@ -68,47 +73,37 @@ const fallen = { material: "hornbeam-litter", tone: 0.6 };
 const snowy = { material: "hornbeam-snow", tone: 0.96 };
 
 const high = (t: Twig): boolean => t.path[t.path.length - 1]![1] > TOP_M - 0.05;
-const cut = (s: Scale): Site[] => tips(plant, twigs[s]);
-const inFace = (s: Scale): Site[] => cut(s).filter((site) => site.p[1] <= TOP_M - 0.05);
-const onTop = (s: Scale): Site[] => cut(s).filter((site) => site.p[1] > TOP_M - 0.05).map((site) => ({ ...site, axis: UP, out: UP }));
-const pleated = outline({ kind: "simple", lengthM: 0.06, widthM: 0.036, pointed: 0.8, stalk: 0.1 });
-const grownLeaf = outline({ kind: "simple", lengthM: 0.06, widthM: 0.032, pointed: 0.8, stalk: 0.1 });
-const strewn = (s: Scale, rings: number, leafM: number, density: number) => [-1.05, 0, 1.05].flatMap((x, k) => litter(plant, s, { ...fallen, prefix: `litter-${"abc"[k]}`, centre: [x, 0, 0.05 * (k - 1)], radiusM: 0.85, rings, leafM, widthM: leafM * 0.55, density }));
-const cap = (s: Scale, depthM: number) => plant.levels[s].masses.filter((m) => m.id.startsWith("block")).map((m, i) => blob(plant, m.bone, [m.centre[0], TOP_M + depthM * 0.28, 0], [1, 0, 0], UP, [Math.max(m.radii[1], 0.3) * 1.02, depthM / 2, halfThick(TOP_M) * 0.97], { ...snowy, prefix: "snow" }, i + 1));
+/** 📍️ Places on the clipped top where the flush stands. */
+const flushSites = (apartM: number): Site[] => inLeaves(plant, apartM < 0.2 ? 50 : 100, HORNBEAM, "flush", apartM, ["top"]).map((f): Site => ({ key: f.key, p: f.p, axis: UP, out: UP, r: 0, bone: f.bone, order: 2, exposure: 1 }));
+const grownLeaf = outline({ kind: "simple", lengthM: 0.12, widthM: 0.062, pointed: 0.8, stalk: 0.1 });
+const cap = (s: Scale, depthM: number) => HORNBEAM.stems.map((x, i) => blob(plant, `block-${i + 1}`, [x, TOP_M + depthM * 0.28, 0], [1, 0, 0], UP, [0.31, depthM / 2, halfThick(TOP_M) * 0.97], { ...snowy, prefix: "snow" }, i + 1));
 
+/** 🍂️ Shed leaves along the foot of the row, no rows, no rings. */
+const strewnAlong = (s: 50 | 100, patches: number, count: number, leafM: number, widthM: number) => [-1.05, 0, 1.05].flatMap((x, k) => strewn({ ...plant, crown: { ...plant.crown, centre: [x, 0, 0.05 * (k - 1)] } }, s, { ...fallen, prefix: `litter-${"abc"[k]}`, radiusM: 0.7, patches, leaves: count, leafM, widthM, spreadM: 0.22 }));
 const parts = [
   part("twigs", { en: "Cut twig ends in the faces", de: "Gekappte Zweigenden in den Seitenflächen" }, "base", 4, {
-    50: twigSolids(plant, twigs[50].filter((t) => !high(t)), wood, false),
-    100: twigSolids(plant, twigs[100].filter((t) => !high(t)), wood, false),
+    50: twigSolids(plant, twigs[50], wood),
+    100: twigSolids(plant, twigs[100], wood),
     200: twigSolids(plant, twigs[200].filter((t) => !high(t)), wood, false),
-  }, { en: "The leaf mass is closed in every season, so only the cut ends of the twigwork are modelled: the last stretch of a shoot that comes square out of the mass and is cut 2 cm proud of it, where the shears pass. 1:50: 42 ends of 11 cm a plant in the two faces and 5 at each end of the row, drawn at the printable 10 mm (4 mm in the hedge); 1:100: 8 ends a plant at 20 mm; 1:200: 4 ends a plant at 40 mm; 1:500: below the printable 100 mm, the mass alone stands.", de: "Die Laubmasse ist zu jeder Jahreszeit geschlossen, darum sind vom Zweigwerk nur die gekappten Enden modelliert: das letzte Stück eines Triebs, der rechtwinklig aus der Masse tritt und 2 cm davor gekappt ist, wo die Schere läuft. 1:50: 42 Enden von 11 cm je Pflanze in den beiden Seitenflächen und 5 an jedem Ende der Reihe, mit den druckbaren 10 mm gezeichnet (in der Hecke 4 mm); 1:100: 8 Enden je Pflanze mit 20 mm; 1:200: 4 Enden je Pflanze mit 40 mm; 1:500: unter den druckbaren 100 mm, allein die Masse steht." }, "stem-bark"),
+  }, { en: "1:50 and 1:100: every stem runs on as uprights to the shears, which bear alternate, slightly zigzag shoots inside the leafy skin and show in its gaps; 1:200: none, the block alone stands; 1:500: below the printable 100 mm, the mass alone stands.", de: "1:50 und 1:100: jedes Stämmchen läuft in aufrechten Trieben bis zur Schere weiter, die wechselständige, leicht im Zickzack wachsende Triebe innerhalb der Laubhaut tragen und in ihren Lücken sichtbar sind; 1:200: keine, der Block allein steht; 1:500: unter den druckbaren 100 mm, allein die Masse steht." }, "stem-bark"),
   part("top-twigs", { en: "Cut twig ends of the clipped top", de: "Gekappte Zweigenden der Oberseite" }, "base", 1, {
-    50: twigSolids(plant, twigs[50].filter(high), { ...wood, prefix: "top-twig" }, false),
-    100: twigSolids(plant, twigs[100].filter(high), { ...wood, prefix: "top-twig" }, false),
     200: twigSolids(plant, twigs[200].filter(high), { ...wood, prefix: "top-twig" }, false),
-  }, { en: "The ends that stand in the clipped top, a part of their own because they carry the summer flush when the closed green wall shows no other twig. 1:50: 13 ends a plant at 10 mm; 1:100: 3 at 20 mm; 1:200: one at 40 mm; 1:500: below the printable feature.", de: "Die Enden, die in der Oberseite stehen, als eigener Teil, weil sie den Johannistrieb tragen, wenn die geschlossene grüne Wand sonst keinen Zweig zeigt. 1:50: 13 Enden je Pflanze mit 10 mm; 1:100: 3 mit 20 mm; 1:200: eines mit 40 mm; 1:500: unter der druckbaren Grösse." }, "stem-bark"),
-  part("dry-leaves", { en: "Dry leaves held at the twig ends", de: "Dürre Blätter, an den Zweigenden gehalten" }, "base", 2, {
-    50: leaves(plant, 50, inFace(50), { ...fresh, material: "hornbeam-leaf-copper", tone: 0.5, prefix: "dry", blade: grownLeaf, count: 3, stepDeg: 137.5, spreadDeg: 62, droop: 0.35 }),
-    100: leaves(plant, 100, inFace(100), { ...fresh, material: "hornbeam-leaf-copper", tone: 0.5, prefix: "dry", blade: outline({ kind: "simple", lengthM: 0.09, widthM: 0.05, pointed: 0.8, stalk: 0.1 }), count: 3, stepDeg: 137.5, spreadDeg: 62, droop: 0.35 }),
-  }, { en: "1:50: three leaves of 6 cm hanging at every cut twig end of the faces (268): they are what turns yellow first in autumn and what is still held, copper then pale, when the wall thins towards spring; 1:100: three leaves drawn 9 cm at every face twig; 1:200 and 1:500: below the printable feature, the colour of the mass carries it.", de: "1:50: drei hängende Blätter von 6 cm an jedem gekappten Zweigende der Seitenflächen (268): Sie färben im Herbst zuerst gelb und werden, kupfern, dann fahl, noch gehalten, wenn sich die Wand gegen das Frühjahr lichtet; 1:100: drei Blätter, 9 cm gezeichnet, an jedem Seitenzweig; 1:200 und 1:500: unter der druckbaren Grösse, die Farbe der Masse trägt es." }, "leaf-face"),
-  part("young-leaves", { en: "Pleated fresh leaves at the twig ends", de: "Gefältelte frische Blätter an den Zweigenden" }, "base", 3, {
-    50: leaves(plant, 50, inFace(50), { ...fresh, prefix: "pleat", blade: pleated, count: 4, stepDeg: 137.5, spreadDeg: 58, droop: 0.15 }),
-  }, { en: "1:50: four pleated leaves at every cut twig end of the faces (268), growing from 3.5 to 6 cm (the 5 cm of the young leaf drawn a little larger, so that the light green prints against the wall); 1:100 to 1:500: single leaves lie below the printable feature, the colour of the mass carries the leafing.", de: "1:50: vier gefältelte Blätter an jedem gekappten Zweigende der Seitenflächen (268), die von 3,5 auf 6 cm wachsen (die 5 cm des jungen Blatts etwas grösser gezeichnet, damit das Hellgrün vor der Wand druckt); 1:100 bis 1:500: Einzelblätter liegen unter der druckbaren Grösse, die Farbe der Masse trägt den Austrieb." }, "leaf-face"),
+  }, { en: "The ends that stand in the clipped top, a part of their own because they carry the summer flush when the closed green wall shows no other twig. 1:50 and 1:100: none, the twigs inside reach the top; 1:200: one at 40 mm; 1:500: below the printable feature.", de: "Die Enden, die in der Oberseite stehen, als eigener Teil, weil sie den Johannistrieb tragen, wenn die geschlossene grüne Wand sonst keinen Zweig zeigt. 1:50 und 1:100: keine, die Zweige im Inneren reichen bis oben; 1:200: eines mit 40 mm; 1:500: unter der druckbaren Grösse." }, "stem-bark"),
   part("flush", { en: "Summer flush on the clipped top", de: "Johannistrieb auf der geschnittenen Oberseite" }, "base", 2, {
-    50: [...leaves(plant, 50, onTop(50).filter((_, i) => i % 3 !== 0), { ...fresh, material: "hornbeam-flush", prefix: "flush-green", blade: grownLeaf, count: 5, stepDeg: 137.5, spreadDeg: 58, size: 0.9 }), ...leaves(plant, 50, onTop(50).filter((_, i) => i % 3 === 0), { ...fresh, material: "hornbeam-flush-red", tone: 0.6, prefix: "flush-red", blade: grownLeaf, count: 4, stepDeg: 137.5, spreadDeg: 50, size: 1 })],
-    100: leaves(plant, 100, onTop(100), { ...fresh, material: "hornbeam-flush", prefix: "flush-green", blade: outline({ kind: "simple", lengthM: 0.09, widthM: 0.05, pointed: 0.8, stalk: 0.1 }), count: 4, stepDeg: 137.5, spreadDeg: 30 }),
-  }, { en: "1:50: tufts of four or five leaves of 6 cm standing on the cut ends of the top, two of three yellow-green, one reddish; 1:100: one tuft drawn 9 cm on each top twig; 1:200 and 1:500: below the printable feature.", de: "1:50: Büschel aus vier bis fünf Blättern von 6 cm auf den gekappten Enden der Oberseite, zwei von drei gelbgrün, eines rötlich; 1:100: je Deckzweig ein Büschel, 9 cm gezeichnet; 1:200 und 1:500: unter der druckbaren Grösse." }, "leaf-face"),
+    50: [...leaves(plant, 50, flushSites(0.15).filter((_, i) => i % 3 !== 0), { ...fresh, material: "hornbeam-flush", prefix: "flush-green", blade: grownLeaf, count: 5, stepDeg: 137.5, spreadDeg: 58, size: 0.9 }), ...leaves(plant, 50, flushSites(0.15).filter((_, i) => i % 3 === 0), { ...fresh, material: "hornbeam-flush-red", tone: 0.6, prefix: "flush-red", blade: grownLeaf, count: 4, stepDeg: 137.5, spreadDeg: 50, size: 1 })],
+    100: leaves(plant, 100, flushSites(0.24), { ...fresh, material: "hornbeam-flush", prefix: "flush-green", blade: outline({ kind: "simple", lengthM: 0.19, widthM: 0.1, pointed: 0.8, stalk: 0.1 }), count: 4, stepDeg: 137.5, spreadDeg: 30 }),
+  }, { en: "1:50: tufts of four or five leaves drawn 12 cm standing on the top, two of three yellow-green, one reddish; 1:100: tufts drawn 19 cm; 1:200 and 1:500: below the printable feature.", de: "1:50: Büschel aus vier bis fünf Blättern, 12 cm gezeichnet, auf der Oberseite, zwei von drei gelbgrün, eines rötlich; 1:100: Büschel, 19 cm gezeichnet; 1:200 und 1:500: unter der druckbaren Grösse." }, "leaf-face"),
   part("litter", { en: "Shed brown leaves at the foot of the hedge", de: "Abgeworfenes braunes Laub am Heckenfuss" }, "centre", 2, {
-    50: strewn(50, 9, 0.06, 0.45),
-    100: strewn(100, 5, 0.08, 0.35),
-  }, { en: "1:50: three overlapping patches of nine rings of leaves of 6 cm along the row; 1:100: five rings each of leaves drawn 8 cm; 1:200 and 1:500: below the printable feature.", de: "1:50: drei überlappende Flecken aus je neun Ringen von Blättern mit 6 cm entlang der Reihe; 1:100: je fünf Ringe, die Blätter 8 cm gezeichnet; 1:200 und 1:500: unter der druckbaren Grösse." }),
+    50: strewnAlong(50, 14, 7, 0.09, 0.055),
+    100: strewnAlong(100, 9, 5, 0.14, 0.085),
+  }, { en: "1:50: 42 handfuls of leaves drawn 9 cm along the row; 1:100: 27 handfuls, 14 cm; 1:200 and 1:500: below the printable feature.", de: "1:50: 42 Handvoll Blätter, 9 cm gezeichnet, entlang der Reihe; 1:100: 27 Handvoll, 14 cm; 1:200 und 1:500: unter der druckbaren Grösse." }),
   part("snow", { en: "Snow on the clipped top", de: "Schnee auf der geschnittenen Oberseite" }, "centre", 60, {
     50: cap(50, 0.07), 100: cap(100, 0.07), 200: cap(200, 0.08), 500: cap(500, 0.12),
   }, { en: "1:50 and 1:100: a flat rounded slab of 7 cm on each of the six blocks; 1:200: 8 cm; 1:500: 12 cm, the printable thickness.", de: "1:50 und 1:100: eine flache, gerundete Platte von 7 cm auf jedem der sechs Blöcke; 1:200: 8 cm; 1:500: 12 cm, die druckbare Dicke." }),
 ];
 
 type L = ReturnType<typeof look>;
-const hedge = (mass: L, sprays: L, shoots: L = look(1, 1, typeof sprays.material === "string" || sprays.material === undefined ? sprays.material : [...sprays.material] as [string, string])) => ({ mass, sprays, "spray-shoots": shoots });
+const hedge = (mass: L, sprays: L, skin: { readonly dim: L; readonly lit: L; readonly heart: L }) => ({ mass, sprays: look(0), "spray-shoots": look(0), "shaded-leaves": skin.dim, "lit-leaves": skin.lit, heart: skin.heart });
 const sprayShoots = SCALES.flatMap((s) => plant.levels[s].masses.filter((m) => m.id.startsWith("leaf-spray") && m.id.endsWith("-shoot")).map((m) => `${m.id}$`)).filter((id, i, all) => all.indexOf(id) === i);
 const sprayLeaves = SCALES.flatMap((s) => plant.levels[s].masses.filter((m) => m.id.startsWith("leaf-spray") && !m.id.endsWith("-shoot")).map((m) => `${m.id}$`)).filter((id, i, all) => all.indexOf(id) === i);
 
@@ -120,6 +115,9 @@ const season: Season = {
   materials: [
     tint("hornbeam-twig", { en: "Grey-brown twigs", de: "Graubraune Zweige" }, "#62574c"),
     tint("hornbeam-leaf-young", { en: "Pleated fresh light green", de: "Gefälteltes frisches Hellgrün" }, "#b4cf62"),
+    tint("hornbeam-leaf-lit", { en: "Leaves of the skin in the light", de: "Blätter der Haut im Licht" }, "#5d8a3f"),
+    tint("hornbeam-deep-green", { en: "Shaded depth of the green wall", de: "Beschattete Tiefe der grünen Wand" }, "#2a4a25"),
+    tint("hornbeam-deep-brown", { en: "Shaded depth of the brown wall", de: "Beschattete Tiefe der braunen Wand" }, "#5e4632"),
     tint("hornbeam-leaf-summer", { en: "Dark summer green", de: "Dunkles Sommergrün" }, "#3d6a32"),
     tint("hornbeam-flush", { en: "Light yellow-green new shoots", de: "Hell gelbgrüne Neutriebe" }, "#a9bb58"),
     tint("hornbeam-flush-red", { en: "Reddish new shoots", de: "Rötliche Neutriebe" }, "#a2694b"),
@@ -142,29 +140,35 @@ const season: Season = {
   ],
   colours: { "hornbeam-bark": "#77736c", "hornbeam-leaf": "#55813a", "hornbeam-wood": "#e0d3b4", "bark-mulch": "#5b4737" },
   tissues: [
+    { id: "shaded-leaves", title: { en: "Leafy shoot ends of the skin in the shade", de: "Belaubte Triebenden der Haut im Schatten" }, materials: ["hornbeam-leaf"], ids: ["dim-"], pivot: "centre" },
+    { id: "lit-leaves", title: { en: "Leafy shoot ends of the skin in the light", de: "Belaubte Triebenden der Haut im Licht" }, materials: ["hornbeam-leaf"], ids: ["lit-"], pivot: "centre" },
+    { id: "heart", title: { en: "Dark sprays in the depth of the wall", de: "Dunkle Zweige in der Tiefe der Wand" }, materials: ["hornbeam-leaf"], ids: ["heart-"], pivot: "centre" },
     { id: "mass", title: { en: "Clipped leaf mass", de: "Geschnittene Laubmasse" }, materials: ["hornbeam-leaf"], ids: ["block", "hedge-core"], regions: ["leaf-core"], pivot: "centre" },
     { id: "sprays", title: { en: "Leaves in the clipped faces", de: "Blätter in den Schnittflächen" }, materials: ["hornbeam-leaf"], ids: sprayLeaves, regions: ["leaf-face"], pivot: "base" },
     { id: "spray-shoots", title: { en: "Shoots that carry the leaves in the clipped faces", de: "Triebe, die die Blätter in den Schnittflächen tragen" }, materials: ["hornbeam-leaf"], ids: sprayShoots, pivot: "base" },
   ],
   parts,
   stages: [
-    stage(plant, "dormant", hedge(look(1, 1, ["hornbeam-mass-copper", "hornbeam-mass-pale"]), look([1, 0.75], 1, ["hornbeam-leaf-copper", "hornbeam-leaf-pale"])), { twigs: look(1), "top-twigs": look(1), "dry-leaves": look([1, 0.8], 1, ["hornbeam-leaf-copper", "hornbeam-leaf-pale"]), litter: look([0.3, 0.5]) }, { en: "Copper, then pale brown dry leaves stay on the hedge, lighter in the faces than in the depth of the wall; the leaves in the faces thin through the winter and the cut twig ends stand out.", de: "Kupferbraunes, dann fahlbraunes dürres Laub bleibt an der Hecke, in den Flächen heller als in der Tiefe der Wand; das Laub in den Flächen lichtet sich über den Winter und die gekappten Zweigenden treten hervor." }),
-    stage(plant, "bud-swell", hedge(look(1, 1, ["hornbeam-mass-pale", "hornbeam-mass-thin"]), look([0.75, 0.45], 1, "hornbeam-leaf-pale")), { twigs: look(1), "top-twigs": look(1), "dry-leaves": look([0.8, 0.5], 1, "hornbeam-leaf-pale"), litter: look([0.5, 0.75]) }, { en: "The brown leaves hang thinner, the wall greys and the twigwork shows; the slender buds swell.", de: "Das braune Laub hängt lichter, die Wand wird grauer und das Zweigwerk zeigt sich; die schlanken Knospen schwellen." }),
-    stage(plant, "leaf-out", hedge(look(1, 1, ["hornbeam-mass-thin", "hornbeam-mass-flushing"]), look([0.45, 0.1, 0, 0], 1, "hornbeam-leaf-pale"), look([1, 1, 1, 0], 1, "hornbeam-leaf-pale")), { twigs: look(1), "top-twigs": look(1), "dry-leaves": look([0.5, 0.15, 0], 1, "hornbeam-leaf-pale"), "young-leaves": look([0.15, 0.7, 1], [0.62, 1]), litter: look([0.75, 1]) }, { en: "Pleated light-green leaves break all over the faces and push off the last brown ones; the wall behind them greens.", de: "Gefältelte hellgrüne Blätter brechen über die ganzen Flächen auf und schieben das letzte braune Laub ab; die Wand dahinter ergrünt." }),
-    stage(plant, "full-leaf", hedge(look(1, 1, ["hornbeam-mass-flushing", "hornbeam-leaf-summer"]), look([0, 0, 0.6, 1, 1], 1, ["hornbeam-leaf-young", "hornbeam-leaf-summer"]), look([0, 1, 1, 1, 1], 1, ["hornbeam-leaf-young", "hornbeam-leaf-summer"])), { twigs: look([1, 1, 1, 0.3, 0]), "top-twigs": look(1), "young-leaves": look([1, 0.4, 0, 0, 0], 1, ["hornbeam-leaf-young", "hornbeam-leaf-summer"]), litter: look([1, 0]) }, { en: "The wall closes and darkens to a dense green that hides the twigwork.", de: "Die Wand schliesst sich und dunkelt zu einem dichten Grün, das das Zweigwerk verbirgt." }),
-    stage(plant, "summer-flush", hedge(look(1, 1, ["hornbeam-leaf-summer", "hornbeam-leaf"]), look(1, 1, ["hornbeam-leaf-summer", "hornbeam-leaf"])), { "top-twigs": look(1), flush: look([0.15, 1, 1]) }, { en: "After the first cut a low flush of yellow-green and reddish shoots stands on the clipped top.", de: "Nach dem ersten Schnitt steht ein niedriger Johannistrieb aus gelbgrünen und rötlichen Trieben auf der Oberseite." }),
-    stage(plant, "autumn-colour", hedge(look(1, 1, ["hornbeam-leaf", "hornbeam-leaf", "hornbeam-mass-lime", "hornbeam-mass-yellow", "hornbeam-mass-tan", "hornbeam-mass-copper"]), look(1, 1, ["hornbeam-leaf", "hornbeam-leaf-lime", "hornbeam-leaf-yellow", "hornbeam-leaf-yellow", "hornbeam-leaf-tan", "hornbeam-leaf-copper"])), { twigs: look([0, 1, 1, 1, 1]), "top-twigs": look(1), flush: look([1, 0.3, 0, 0, 0], 1), "dry-leaves": look([0, 0, 0.7, 1, 1], 1, ["hornbeam-leaf-yellow", "hornbeam-leaf-yellow", "hornbeam-leaf-yellow", "hornbeam-leaf-gold", "hornbeam-leaf-tan", "hornbeam-leaf-copper"]), litter: look([0, 0.3]) }, { en: "The second cut takes the flush; yellow leaves spread over the faces while the wall behind them browns, and all of it stays on the hedge.", de: "Der zweite Schnitt nimmt den Johannistrieb; gelbe Blätter breiten sich über die Flächen aus, während die Wand dahinter braun wird, und alles bleibt an der Hecke hängen." }),
+    stage(plant, "dormant", hedge(look(1, 1, ["hornbeam-mass-copper", "hornbeam-mass-pale"]), look([1, 0.75], 1, ["hornbeam-leaf-copper", "hornbeam-leaf-pale"]), { dim: look([0.95, 0.85], 1, ["hornbeam-mass-copper", "hornbeam-mass-pale"]), lit: look([1, 0.85], 1, ["hornbeam-leaf-copper", "hornbeam-leaf-pale"]), heart: look(1, 1, "hornbeam-deep-brown") }), { twigs: look(1), "top-twigs": look(1), litter: look([0.3, 0.5]) }, { en: "Copper, then pale brown dry leaves stay on the hedge, lighter in the faces than in the depth of the wall; the leaves in the faces thin through the winter and the cut twig ends stand out.", de: "Kupferbraunes, dann fahlbraunes dürres Laub bleibt an der Hecke, in den Flächen heller als in der Tiefe der Wand; das Laub in den Flächen lichtet sich über den Winter und die gekappten Zweigenden treten hervor." }),
+    stage(plant, "bud-swell", hedge(look(1, 1, ["hornbeam-mass-pale", "hornbeam-mass-thin"]), look([0.75, 0.45], 1, "hornbeam-leaf-pale"), { dim: look([0.85, 0.55], 1, ["hornbeam-mass-pale", "hornbeam-mass-pale"]), lit: look([0.85, 0.5], 1, "hornbeam-leaf-pale"), heart: look([1, 0.2], 1, "hornbeam-deep-brown") }), { twigs: look(1), "top-twigs": look(1), litter: look([0.5, 0.75]) }, { en: "The brown leaves hang thinner, the wall greys and the twigwork shows; the slender buds swell.", de: "Das braune Laub hängt lichter, die Wand wird grauer und das Zweigwerk zeigt sich; die schlanken Knospen schwellen." }),
+    stage(plant, "leaf-out", hedge(look(1, 1, ["hornbeam-mass-thin", "hornbeam-mass-flushing"]), look([0.45, 0.1, 0, 0], 1, "hornbeam-leaf-pale"), { dim: look([0.55, 0.45, 0.9, 1], [1, 0.45, 0.7, 1], ["hornbeam-mass-pale", "hornbeam-leaf-young", "hornbeam-leaf-young", "hornbeam-mass-flushing"]), lit: look([0.5, 0.5, 1, 1], [1, 0.4, 0.65, 1], ["hornbeam-leaf-pale", "hornbeam-leaf-young", "hornbeam-leaf-young", "hornbeam-leaf-young"]), heart: look([0, 0, 0, 1], 1, "hornbeam-leaf-summer") }), { twigs: look(1), "top-twigs": look(1), litter: look([0.75, 1]) }, { en: "Pleated light-green leaves break all over the faces and push off the last brown ones; the wall behind them greens.", de: "Gefältelte hellgrüne Blätter brechen über die ganzen Flächen auf und schieben das letzte braune Laub ab; die Wand dahinter ergrünt." }),
+    stage(plant, "full-leaf", hedge(look(1, 1, ["hornbeam-mass-flushing", "hornbeam-leaf-summer"]), look([0, 0, 0.6, 1, 1], 1, ["hornbeam-leaf-young", "hornbeam-leaf-summer"]), { dim: look(1, 1, ["hornbeam-mass-flushing", "hornbeam-leaf-summer"]), lit: look(1, 1, ["hornbeam-leaf-young", "hornbeam-leaf-lit"]), heart: look(1, 1, ["hornbeam-leaf-summer", "hornbeam-deep-green"]) }), { twigs: look(1), "top-twigs": look(1), litter: look([1, 0]) }, { en: "The wall closes and darkens to a dense green that hides the twigwork.", de: "Die Wand schliesst sich und dunkelt zu einem dichten Grün, das das Zweigwerk verbirgt." }),
+    stage(plant, "summer-flush", hedge(look(1, 1, ["hornbeam-leaf-summer", "hornbeam-leaf"]), look(1, 1, ["hornbeam-leaf-summer", "hornbeam-leaf"]), { dim: look(1, 1, "hornbeam-leaf-summer"), lit: look(1, 1, "hornbeam-leaf-lit"), heart: look(1, 1, "hornbeam-deep-green") }), { twigs: look(1), "top-twigs": look(1), flush: look([0.15, 1, 1]) }, { en: "After the first cut a low flush of yellow-green and reddish shoots stands on the clipped top.", de: "Nach dem ersten Schnitt steht ein niedriger Johannistrieb aus gelbgrünen und rötlichen Trieben auf der Oberseite." }),
+    stage(plant, "autumn-colour", hedge(look(1, 1, ["hornbeam-leaf", "hornbeam-leaf", "hornbeam-mass-lime", "hornbeam-mass-yellow", "hornbeam-mass-tan", "hornbeam-mass-copper"]), look(1, 1, ["hornbeam-leaf", "hornbeam-leaf-lime", "hornbeam-leaf-yellow", "hornbeam-leaf-yellow", "hornbeam-leaf-tan", "hornbeam-leaf-copper"]), { dim: look(1, 1, ["hornbeam-leaf-summer", "hornbeam-mass-lime", "hornbeam-mass-yellow", "hornbeam-mass-yellow", "hornbeam-mass-tan", "hornbeam-mass-copper"]), lit: look(1, 1, ["hornbeam-leaf-lit", "hornbeam-leaf-lime", "hornbeam-leaf-yellow", "hornbeam-leaf-gold", "hornbeam-leaf-tan", "hornbeam-leaf-copper"]), heart: look(1, 1, ["hornbeam-deep-green", "hornbeam-deep-brown"]) }), { twigs: look(1), "top-twigs": look(1), flush: look([1, 0.3, 0, 0, 0], 1), litter: look([0, 0.3]) }, { en: "The second cut takes the flush; yellow leaves spread over the faces while the wall behind them browns, and all of it stays on the hedge.", de: "Der zweite Schnitt nimmt den Johannistrieb; gelbe Blätter breiten sich über die Flächen aus, während die Wand dahinter braun wird, und alles bleibt an der Hecke hängen." }),
   ],
   weather: {
     snow: { tissues: {}, parts: ["snow"], notes: { en: "Snow lies as a cap on the clipped top.", de: "Schnee liegt als Haube auf der geschnittenen Oberseite." } },
-    drought: { tissues: { mass: { share: 1, size: 0.96, material: "hornbeam-leaf-dry" }, sprays: { share: 0.7, size: 1, material: "hornbeam-leaf-dry" }, "spray-shoots": { share: 1, size: 1, material: "hornbeam-leaf-dry" } }, parts: [], notes: { en: "Leaf margins brown and the faces thin.", de: "Die Blattränder bräunen und die Flächen lichten sich." } },
+    drought: { tissues: { "shaded-leaves": { share: 0.9, size: 1, material: "hornbeam-leaf-dry" }, "lit-leaves": { share: 0.8, size: 1, material: "hornbeam-leaf-dry" }, mass: { share: 1, size: 0.96, material: "hornbeam-leaf-dry" }, sprays: { share: 0.7, size: 1, material: "hornbeam-leaf-dry" }, "spray-shoots": { share: 1, size: 1, material: "hornbeam-leaf-dry" } }, parts: [], notes: { en: "Leaf margins brown and the faces thin.", de: "Die Blattränder bräunen und die Flächen lichten sich." } },
   },
-  swatches: swatchTable({
+  swatches: keepSwatches("hornbeam-hedge", swatchTable({
     "hornbeam-bark": ["neutral-tint", "hull-deep", "shade", "black", "brown-black"],
     "hornbeam-leaf": ["sap-green", "holo", "grass", "tone-light", "teal"],
     "hornbeam-wood": ["yellow-ochre-pale", "hull-lift", "cream", "tone-light", "cream"],
     "bark-mulch": ["sepia", "hull-deep", "shade", "tone-dark", "brown-black"],
     "hornbeam-twig": ["sepia", "hull", "ink", "black", "brown-black"],
+    "hornbeam-leaf-lit": ["sap-green-pale", "holo", "grass", "white", "teal-flat"],
+    "hornbeam-deep-green": ["sap-green", "visor", "shade", "black", "teal"],
+    "hornbeam-deep-brown": ["sepia", "hull-deep", "shade", "black", "brown-black"],
     "hornbeam-leaf-young": ["sap-green-pale", "cyan", "grass", "tone-light", "mustard"],
     "hornbeam-leaf-summer": ["sap-green", "visor", "grass", "tone-dark", "teal-flat"],
     "hornbeam-flush": ["sap-green-pale", "cyan", "sunflower", "white", "mustard"],
@@ -185,7 +189,7 @@ const season: Season = {
     "hornbeam-leaf-dry": ["yellow-ochre", "visor", "shade", "tone-dark", "mustard-flat"],
     "hornbeam-litter": ["burnt-sienna-pale", "hull-lift", "shade", "tone-dark", "burnt-orange-flat"],
     "hornbeam-snow": ["shadow-blue", "glow", "cream", "white", "cream"],
-  }),
+  })),
 };
 
 const written = writeSeason(plant, season, process.argv[2]);

@@ -39,8 +39,10 @@ export async function newDocumentBySwitchV1(ports: Readonly<{ library: boolean; 
 /** 🌱️ Creates, empties and keeps the new document; an instance that does not end up shown is retired again. */
 export async function createNewDocumentV1(port: Readonly<{
   signal: AbortSignal;
+  previousIdentity: string | null;
   create(): Promise<number>;
   empty(instanceId: number): Promise<void>;
+  identity(instanceId: number): Promise<string | null>;
   keep(instanceId: number): Promise<boolean>;
   destroy(instanceId: number): Promise<void>;
 }>): Promise<boolean> {
@@ -51,6 +53,9 @@ export async function createNewDocumentV1(port: Readonly<{
     port.signal.throwIfAborted();
     await port.empty(instanceId);
     port.signal.throwIfAborted();
+    const identity = await port.identity(instanceId);
+    port.signal.throwIfAborted();
+    if (!identity || identity === port.previousIdentity) throw new Error("new-document.identity-invalid");
     shown = await port.keep(instanceId);
     return shown;
   } finally {

@@ -1,4 +1,8 @@
 import {expect,test} from "bun:test";
+import {spawn} from "node:child_process";
+import {join} from "node:path";
+import {createInterface} from "node:readline";
+import cases from "./serving-context.json" with {type:"json"};
 import {Database} from "bun:sqlite";
 import {createMcpServingCapacityV1,withMcpPreparationCapacityV1} from "../serving.ts";
 import rows from "./serving.json" with {type:"json"};
@@ -59,3 +63,30 @@ test("sequential preparation stages each yield and rebook",async()=>{
  await withMcpPreparationCapacityV1(owner,new AbortController().signal,async stage=>{await stage(async()=>{events.push("first");});await stage(async()=>{events.push("second");});});
  expect(events).toEqual(["first","serve","rebuild","second","serve","rebuild","serve"]);await owner.close();
 });
+
+for(const row of cases)test(`activity that ${row.name} when the preparer ${row.by} keeps the service frame: the process ends with 0 and prints no error`,async()=>{
+ const child=spawn(process.execPath,[join(import.meta.dir,"serving-context-worker.ts"),JSON.stringify(row.steps),row.by],{stdio:["pipe","pipe","pipe"]});
+ let said="",told="";child.stdout.on("data",data=>told+=data);child.stderr.on("data",data=>said+=data);
+ const ended=new Promise<number|null>(done=>child.on("close",done));
+ const until=Date.now()+20000;while(!told.includes("waiting")){if(Date.now()>until)throw Error("Never waiting: "+said);await Bun.sleep(10);}
+ if(row.by==="retires")child.stdin.write("retire\n");else child.stdin.end();
+ expect([await ended,said,told.trim().split("\n").filter(line=>line!=="waiting")]).toEqual([0,"",row.events]);
+},60000);
+
+test("today's way: a server start asked for from an input event while the booking is given back rebooks and serves",async()=>{
+ const child=spawn(process.execPath,[join(import.meta.dir,"serving-context-gateway.ts")],{stdio:["pipe","pipe","pipe"]});
+ let said="";child.stderr.on("data",data=>said+=data);
+ const frames:{id?:number;result?:{tools?:{name:string}[]};error?:{message:string}}[]=[];
+ createInterface({input:child.stdout}).on("line",line=>frames.push(JSON.parse(line)));
+ const ended=new Promise<number|null>(done=>child.on("close",done));
+ const ask=async(id:number,method:string,params:object={})=>{child.stdin.write(JSON.stringify({jsonrpc:"2.0",id,method,params})+"\n");const end=Date.now()+20000;while(!frames.some(frame=>frame.id===id)){if(Date.now()>end)throw Error("No answer to "+method+": "+said);await Bun.sleep(20);}return frames.find(frame=>frame.id===id)!;};
+ try{
+  await ask(1,"initialize",{protocolVersion:"2025-06-18",capabilities:{},clientInfo:{name:"t",version:"0"}});
+  child.stdin.write(JSON.stringify({jsonrpc:"2.0",method:"notifications/initialized",params:{}})+"\n");
+  const call=await ask(2,"tools/call",{name:"fake",arguments:{}});
+  expect([call.error?.message,said.includes("Live Script service capacity required")]).toEqual([undefined,false]);
+  expect(said.split("\n").filter(line=>line==="serve"||line==="rebuild").slice(0,2)).toEqual(["serve","rebuild"]);
+  child.stdin.end();
+  expect(await ended).toBe(0);
+ }finally{child.kill("SIGKILL");}
+},60000);

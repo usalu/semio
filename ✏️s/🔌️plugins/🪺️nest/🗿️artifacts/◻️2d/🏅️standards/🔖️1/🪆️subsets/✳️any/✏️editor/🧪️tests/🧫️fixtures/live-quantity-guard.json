@@ -1,0 +1,16 @@
+{
+  "initial": 4,
+  "reduced": 2,
+  "growth": 5,
+  "cases": [
+    {"owner": "part", "quantity": "reduced", "peer": "none", "accepted": true},
+    {"owner": "part", "quantity": "reduced", "peer": "placed", "accepted": false},
+    {"owner": "part", "quantity": "reduced", "peer": "reserved", "accepted": false},
+    {"owner": "part", "quantity": "reduced", "peer": "retained", "accepted": true},
+    {"owner": "part", "quantity": "growth", "peer": "placed", "accepted": true},
+    {"owner": "stock", "quantity": "reduced", "peer": "none", "accepted": true},
+    {"owner": "stock", "quantity": "reduced", "peer": "placed", "accepted": false},
+    {"owner": "stock", "quantity": "reduced", "peer": "retained", "accepted": true},
+    {"owner": "stock", "quantity": "growth", "peer": "placed", "accepted": true}
+  ]
+}

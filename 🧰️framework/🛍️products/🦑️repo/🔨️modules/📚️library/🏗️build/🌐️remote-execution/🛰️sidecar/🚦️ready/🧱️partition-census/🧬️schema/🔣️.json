@@ -16,7 +16,7 @@
         "topHolders": 6,
         "holderKeyLimit": 20000,
         "holderDepth": 7,
-        "clusterBytes": 4096
+        "clusterBytes": 4096,"imageBackings":["fixed.dmg"]
       }
     },
     "Holder": {
@@ -32,7 +32,8 @@
         "bytes": {"type": "integer", "minimum": 0},
         "allocatedBytes": {"type": "integer", "minimum": 0},
         "capacityBytes": {"type": "integer", "minimum": 1, "description": "EN: The physical capacity the partition was born with (`maximumPhysicalBytes` of its image.json); the directory meter refuses at it. DE: Die physische Kapazität, mit der die Partition geboren wurde; der Verzeichniszähler lehnt dort ab."},
-        "partial": {"type": "boolean"},
+        "store":{"type":"object","additionalProperties":false,"required":["receipt","backing","mounted"],"description":"EN: What the partition says of itself; a missing receipt with a recent write is a plain folder in use, not a damaged partition. DE: Was die Partition über sich sagt; ein fehlender Beleg bei frischem Schreiben ist ein einfacher Ordner in Gebrauch, keine beschädigte Partition.","properties":{"receipt":{"enum":["readable","missing","unreadable"]},"backing":{"enum":["image","folder","empty","none"]},"mounted":{"type":"boolean"},"writtenMs":{"type":"integer","minimum":0}}},
+     "partial": {"type": "boolean"},
         "top": {"type": "array", "maxItems": 16, "items": {"$ref": "#/definitions/Holder"}}
       }
     },

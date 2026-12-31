@@ -12,7 +12,19 @@ pub use carrier::{BrepSourceCarrier, SOURCE_CARRIER_HEADER_BYTES, SourceCarrierH
 
 #[path = "📥️inline-carrier/🦀️.rs"]
 mod inline_carrier;
-pub use inline_carrier::{parse_inline_carrier, CapturedClaim, ClaimCapture, InvalidInlineCarrier, INLINE_CARRIER_MAX_BYTES};
+pub use inline_carrier::{parse_inline_carrier, parse_inline_header, CapturedClaim, ClaimCapture, InlineCarrierRefusal, INLINE_CARRIER_MAX_BYTES};
+
+#[cfg(feature = "brep-picker")]
+#[path = "📥️natural-header/🦀️.rs"]
+mod natural_header;
+#[cfg(feature = "brep-picker")]
+pub use natural_header::NaturalBrepHeader;
+
+#[cfg(feature = "brep-picker")]
+#[path = "📦️natural-archive/🦀️.rs"]
+mod natural_archive;
+#[cfg(feature = "brep-picker")]
+pub use natural_archive::NaturalBrepArchive;
 
 #[path = "🧰️carrier-preparation/🦀️.rs"]
 mod carrier_preparation;
@@ -49,7 +61,7 @@ pub use semio_s_artifact_stdio_semio_brep_schema::carrier::{Frame, Unit, MAX_SOU
 
 /// 🚫️ The input cannot be retained for this admission path.
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub enum Refusal { SourceId, Unit, Frame, Topology, Tessellation, Encoding, Face { source_id: String, kind: FaceFailure }, Cancelled, Unfinished }
+pub enum Refusal { SourceId, Unit, Frame, Topology, Tessellation, Encoding, PackLimit { bytes: usize, maximum: usize }, Face { source_id: String, kind: FaceFailure }, Cancelled, Unfinished }
 
 /// 🚫️ Why one source face could not produce a complete preview.
 #[derive(Clone, Debug, PartialEq, Eq)]

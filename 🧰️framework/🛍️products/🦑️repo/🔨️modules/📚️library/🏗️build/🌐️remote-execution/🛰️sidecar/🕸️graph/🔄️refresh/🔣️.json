@@ -1,0 +1,5 @@
+{
+ "version": 1,
+ "refreshesItself": false,
+ "reasoning": "A whole read is stopped after 12 hours and needs more than 30 for the 6,064 projects when the records have to be made anew (30 and 31 December 2026), so it never publishes a graph. Meanwhile it books about 4 GB on the server of the graph and hands its units to every worker. Nobody waited for it. A read that somebody asks for is served as before. Set to true again once a whole read finishes within its limit."
+}

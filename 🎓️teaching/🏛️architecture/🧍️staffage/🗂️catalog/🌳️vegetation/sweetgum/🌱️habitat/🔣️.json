@@ -1,0 +1,805 @@
+{
+  "$schema": "../../../../🧬️schema/🌱️habitat/🔣️.json",
+  "version": "semio.staffage-habitat/v1",
+  "habitat": {
+    "asset": "sweetgum",
+    "species": "Liquidambar styraciflua",
+    "family": "Altingiaceae",
+    "habit": "deciduous",
+    "origin": {
+      "en": "Native to the south-eastern United States and to mountain forests from Mexico to Central America.",
+      "de": "Heimisch im Südosten der USA und in Bergwäldern von Mexiko bis Mittelamerika."
+    },
+    "climate": {
+      "hardinessC": -28.9,
+      "chillDays": 0,
+      "coldestMonthC": 19.0,
+      "warmthK": 2000,
+      "warmestMonthC": [
+        14.5,
+        30
+      ],
+      "precipitationMm": [
+        490,
+        2500
+      ],
+      "limitC": -1
+    },
+    "site": {
+      "light": "full-sun",
+      "moisture": "fresh-to-moist",
+      "soil": {
+        "en": "Deep, moist, slightly acid loam; chlorosis on chalk",
+        "de": "Tiefgründiger, frischer bis feuchter, schwach saurer Lehm; auf Kalk Chlorose"
+      },
+      "ph": [
+        4.5,
+        7.0
+      ],
+      "elevationM": [
+        0,
+        2000
+      ],
+      "spacingM": 12,
+      "notes": {
+        "en": "Fallen seed balls are a nuisance on paving.",
+        "de": "Herabfallende Fruchtkugeln stören auf Belägen."
+      }
+    },
+    "regions": [
+      {
+        "id": "south-eastern-us",
+        "title": {
+          "en": "South-eastern United States",
+          "de": "Südosten der USA"
+        },
+        "kind": "native",
+        "ring": [
+          [
+            -96.0,
+            29.5
+          ],
+          [
+            -93.0,
+            29.5
+          ],
+          [
+            -89.0,
+            29.5
+          ],
+          [
+            -84.0,
+            30.0
+          ],
+          [
+            -82.5,
+            28.0
+          ],
+          [
+            -80.5,
+            27.0
+          ],
+          [
+            -80.0,
+            29.0
+          ],
+          [
+            -81.0,
+            31.5
+          ],
+          [
+            -76.0,
+            35.0
+          ],
+          [
+            -75.5,
+            38.0
+          ],
+          [
+            -74.0,
+            40.5
+          ],
+          [
+            -73.0,
+            41.3
+          ],
+          [
+            -77.0,
+            40.0
+          ],
+          [
+            -82.0,
+            40.0
+          ],
+          [
+            -87.0,
+            39.0
+          ],
+          [
+            -91.0,
+            37.5
+          ],
+          [
+            -95.0,
+            34.5
+          ],
+          [
+            -96.0,
+            32.0
+          ]
+        ]
+      },
+      {
+        "id": "mesoamerica",
+        "title": {
+          "en": "Mexico to Nicaragua",
+          "de": "Mexiko bis Nicaragua"
+        },
+        "kind": "native",
+        "ring": [
+          [
+            -100.0,
+            25.0
+          ],
+          [
+            -98.0,
+            21.0
+          ],
+          [
+            -95.0,
+            18.0
+          ],
+          [
+            -90.0,
+            16.5
+          ],
+          [
+            -86.0,
+            14.5
+          ],
+          [
+            -85.0,
+            13.0
+          ],
+          [
+            -87.0,
+            13.0
+          ],
+          [
+            -91.0,
+            15.0
+          ],
+          [
+            -96.0,
+            16.5
+          ],
+          [
+            -99.0,
+            19.5
+          ],
+          [
+            -101.0,
+            23.0
+          ]
+        ]
+      },
+      {
+        "id": "eastern-north-america",
+        "title": {
+          "en": "Eastern North America",
+          "de": "Östliches Nordamerika"
+        },
+        "kind": "cultivated",
+        "ring": [
+          [
+            -97.0,
+            30.0
+          ],
+          [
+            -90.0,
+            29.0
+          ],
+          [
+            -83.0,
+            28.0
+          ],
+          [
+            -80.0,
+            31.0
+          ],
+          [
+            -75.0,
+            36.0
+          ],
+          [
+            -70.0,
+            42.0
+          ],
+          [
+            -67.0,
+            45.0
+          ],
+          [
+            -75.0,
+            46.0
+          ],
+          [
+            -84.0,
+            46.0
+          ],
+          [
+            -95.0,
+            45.0
+          ],
+          [
+            -99.0,
+            40.0
+          ],
+          [
+            -99.0,
+            33.0
+          ]
+        ]
+      },
+      {
+        "id": "western-north-america",
+        "title": {
+          "en": "Pacific coast of North America",
+          "de": "Pazifikküste Nordamerikas"
+        },
+        "kind": "cultivated",
+        "ring": [
+          [
+            -124.0,
+            49.0
+          ],
+          [
+            -121.0,
+            49.0
+          ],
+          [
+            -119.0,
+            45.0
+          ],
+          [
+            -117.0,
+            34.0
+          ],
+          [
+            -119.0,
+            34.0
+          ],
+          [
+            -122.5,
+            37.0
+          ],
+          [
+            -124.5,
+            41.0
+          ]
+        ]
+      },
+      {
+        "id": "europe",
+        "title": {
+          "en": "Europe",
+          "de": "Europa"
+        },
+        "kind": "cultivated",
+        "ring": [
+          [
+            -9.0,
+            37.0
+          ],
+          [
+            -9.0,
+            43.0
+          ],
+          [
+            -2.0,
+            44.0
+          ],
+          [
+            -4.5,
+            48.5
+          ],
+          [
+            -5.0,
+            52.0
+          ],
+          [
+            -6.0,
+            55.0
+          ],
+          [
+            -3.0,
+            58.0
+          ],
+          [
+            5.0,
+            58.0
+          ],
+          [
+            11.0,
+            59.0
+          ],
+          [
+            18.0,
+            59.5
+          ],
+          [
+            24.0,
+            57.0
+          ],
+          [
+            30.0,
+            52.0
+          ],
+          [
+            32.0,
+            47.0
+          ],
+          [
+            28.0,
+            45.0
+          ],
+          [
+            24.0,
+            41.0
+          ],
+          [
+            16.0,
+            40.0
+          ],
+          [
+            8.0,
+            44.0
+          ],
+          [
+            3.0,
+            42.0
+          ],
+          [
+            -1.0,
+            37.0
+          ]
+        ]
+      },
+      {
+        "id": "east-asia",
+        "title": {
+          "en": "East Asia",
+          "de": "Ostasien"
+        },
+        "kind": "cultivated",
+        "ring": [
+          [
+            104.0,
+            30.0
+          ],
+          [
+            110.0,
+            28.0
+          ],
+          [
+            121.0,
+            29.0
+          ],
+          [
+            122.0,
+            32.0
+          ],
+          [
+            120.0,
+            37.0
+          ],
+          [
+            122.0,
+            39.0
+          ],
+          [
+            127.0,
+            35.0
+          ],
+          [
+            130.0,
+            32.0
+          ],
+          [
+            136.0,
+            34.0
+          ],
+          [
+            141.0,
+            36.0
+          ],
+          [
+            142.0,
+            40.0
+          ],
+          [
+            138.0,
+            38.0
+          ],
+          [
+            133.0,
+            36.0
+          ],
+          [
+            126.0,
+            39.0
+          ],
+          [
+            118.0,
+            41.0
+          ],
+          [
+            108.0,
+            38.0
+          ],
+          [
+            103.0,
+            34.0
+          ]
+        ]
+      },
+      {
+        "id": "south-eastern-australia",
+        "title": {
+          "en": "South-eastern Australia",
+          "de": "Südostaustralien"
+        },
+        "kind": "cultivated",
+        "ring": [
+          [
+            138.0,
+            -35.0
+          ],
+          [
+            141.0,
+            -38.5
+          ],
+          [
+            147.0,
+            -39.0
+          ],
+          [
+            150.0,
+            -37.0
+          ],
+          [
+            153.0,
+            -30.0
+          ],
+          [
+            150.0,
+            -30.0
+          ],
+          [
+            144.0,
+            -34.0
+          ]
+        ]
+      },
+      {
+        "id": "new-zealand",
+        "title": {
+          "en": "New Zealand",
+          "de": "Neuseeland"
+        },
+        "kind": "cultivated",
+        "ring": [
+          [
+            172.6,
+            -34.4
+          ],
+          [
+            176.0,
+            -37.0
+          ],
+          [
+            178.5,
+            -37.7
+          ],
+          [
+            176.5,
+            -41.3
+          ],
+          [
+            174.8,
+            -41.4
+          ],
+          [
+            171.2,
+            -44.9
+          ],
+          [
+            168.3,
+            -46.6
+          ],
+          [
+            166.5,
+            -46.0
+          ],
+          [
+            168.0,
+            -44.0
+          ],
+          [
+            172.5,
+            -40.5
+          ]
+        ]
+      }
+    ],
+    "indoor": false,
+    "planting": [
+      {
+        "id": "root-ball",
+        "title": {
+          "en": "Root ball",
+          "de": "Ballenware"
+        },
+        "meanC": [
+          3,
+          14
+        ],
+        "stages": [
+          "dormant",
+          "bud-swell"
+        ],
+        "depthM": 0.5
+      },
+      {
+        "id": "container",
+        "title": {
+          "en": "Container-grown",
+          "de": "Containerware"
+        },
+        "meanC": [
+          5,
+          22
+        ],
+        "depthM": 0.4
+      }
+    ],
+    "calendar": [
+      {
+        "id": "dormant",
+        "title": {
+          "en": "Dormant",
+          "de": "Winterruhe"
+        },
+        "description": {
+          "en": "Bare pyramidal crown; twigs often with corky ridges; spiny brown seed balls of 2.5–4 cm dangle on long stalks.",
+          "de": "Kahle pyramidale Krone; Zweige oft mit Korkleisten; stachelige braune Fruchtkugeln von 2,5–4 cm baumeln an langen Stielen."
+        },
+        "all": [
+          {
+            "kind": "after",
+            "since": "leaf-fall",
+            "days": 15
+          }
+        ]
+      },
+      {
+        "id": "bud-swell",
+        "title": {
+          "en": "Buds swelling",
+          "de": "Knospenschwellen"
+        },
+        "description": {
+          "en": "Glossy, pointed green-brown buds swell; old seed balls remain.",
+          "de": "Die glänzenden, spitzen grünbraunen Knospen schwellen; alte Fruchtkugeln bleiben."
+        },
+        "all": [
+          {
+            "kind": "chill",
+            "since": "dormant",
+            "days": 30
+          },
+          {
+            "kind": "warmth",
+            "since": "dormant",
+            "baseC": 5,
+            "sumK": 190
+          }
+        ],
+        "latest": [
+          {
+            "kind": "warmth",
+            "since": "dormant",
+            "baseC": 5,
+            "sumK": 300
+          },
+          {
+            "kind": "day-length",
+            "when": "above",
+            "hours": 11.5
+          }
+        ]
+      },
+      {
+        "id": "leaf-out",
+        "title": {
+          "en": "Leafing out and flowering",
+          "de": "Austrieb und Blüte"
+        },
+        "description": {
+          "en": "Young star-shaped leaves of 3–6 cm, bright green, with upright yellow-green male flower spikes and small hanging green female heads.",
+          "de": "Junge sternförmige Blätter von 3–6 cm, hellgrün, mit aufrechten gelbgrünen männlichen Blütenständen und kleinen hängenden grünen weiblichen Köpfchen."
+        },
+        "all": [
+          {
+            "kind": "warmth",
+            "since": "bud-swell",
+            "baseC": 5,
+            "sumK": 235
+          }
+        ]
+      },
+      {
+        "id": "full-leaf",
+        "title": {
+          "en": "Full leaf, fruit green",
+          "de": "Volles Laub, grüne Früchte"
+        },
+        "description": {
+          "en": "Dense pyramid of glossy dark-green star-shaped leaves of 10–18 cm; green spiny fruit balls.",
+          "de": "Dichte Pyramide aus glänzend dunkelgrünen sternförmigen Blättern von 10–18 cm; grüne stachelige Fruchtkugeln."
+        },
+        "all": [
+          {
+            "kind": "warmth",
+            "since": "leaf-out",
+            "baseC": 5,
+            "sumK": 350
+          }
+        ]
+      },
+      {
+        "id": "autumn-colour",
+        "title": {
+          "en": "Autumn colour",
+          "de": "Herbstfärbung"
+        },
+        "description": {
+          "en": "Leaves turn yellow, orange, scarlet and deep purple side by side; fruit balls turn brown.",
+          "de": "Die Blätter färben sich nebeneinander gelb, orange, scharlachrot und dunkelviolett; die Fruchtkugeln werden braun."
+        },
+        "all": [
+          {
+            "kind": "day-length",
+            "when": "below",
+            "hours": 12.0
+          },
+          {
+            "kind": "cold",
+            "since": "full-leaf",
+            "baseC": 15,
+            "sumK": 30
+          }
+        ],
+        "latest": [
+          {
+            "kind": "day-length",
+            "when": "below",
+            "hours": 10.7
+          }
+        ]
+      },
+      {
+        "id": "leaf-fall",
+        "title": {
+          "en": "Leaf fall",
+          "de": "Laubfall"
+        },
+        "description": {
+          "en": "Late and slow: red-brown leaves fall, brown seed balls show.",
+          "de": "Spät und langsam: rotbraune Blätter fallen, die braunen Fruchtkugeln treten hervor."
+        },
+        "all": [
+          {
+            "kind": "cold",
+            "since": "autumn-colour",
+            "baseC": 12,
+            "sumK": 80
+          }
+        ],
+        "latest": [
+          {
+            "kind": "after",
+            "since": "autumn-colour",
+            "days": 42
+          }
+        ]
+      }
+    ],
+    "authored": "full-leaf",
+    "steady": "full-leaf",
+    "observations": [
+      {
+        "station": "frankfurt-am-main",
+        "stage": "leaf-out",
+        "from": 60,
+        "to": 151,
+        "reference": "ts-gum"
+      },
+      {
+        "station": "marseille",
+        "stage": "leaf-out",
+        "from": 60,
+        "to": 151,
+        "reference": "ts-gum"
+      },
+      {
+        "station": "frankfurt-am-main",
+        "stage": "autumn-colour",
+        "from": 244,
+        "to": 334,
+        "reference": "naturadb-liquidambar-styraciflua"
+      }
+    ],
+    "source": "literature",
+    "estimates": [
+      "climate.chillDays",
+      "climate.warmthK",
+      "climate.warmestMonthC",
+      "climate.precipitationMm",
+      "site.moisture",
+      "site.soil",
+      "site.elevationM",
+      "site.notes",
+      "regions.eastern-north-america",
+      "regions.western-north-america",
+      "regions.europe",
+      "regions.east-asia",
+      "regions.south-eastern-australia",
+      "regions.new-zealand",
+      "planting",
+      "calendar"
+    ],
+    "references": [
+      {
+        "id": "ncsu-liquidambar-styraciflua",
+        "citation": "North Carolina Extension Gardener Plant Toolbox: Liquidambar styraciflua. Hardiness: USDA zones 5a to 9b.",
+        "url": "https://plants.ces.ncsu.edu/plants/liquidambar-styraciflua/"
+      },
+      {
+        "id": "wikipedia-liquidambar-styraciflua",
+        "citation": "Wikipedia: Liquidambar styraciflua",
+        "url": "https://en.wikipedia.org/wiki/Liquidambar_styraciflua"
+      },
+      {
+        "id": "silvics-liquidambar",
+        "citation": "Burns, Honkala (eds.), Silvics of North America, USDA Forest Service Agriculture Handbook 654, vol. 2: Liquidambar styraciflua (Internet Archive copy)",
+        "url": "https://web.archive.org/web/2023/https://www.srs.fs.usda.gov/pubs/misc/ag_654/volume_2/liquidambar/styraciflua.htm"
+      },
+      {
+        "id": "ferns-liquidambar-styraciflua",
+        "citation": "Useful Temperate Plants (Ken Fern), citing FAO EcoCrop and others: Liquidambar styraciflua",
+        "url": "https://temperate.theferns.info/plant/Liquidambar+styraciflua"
+      },
+      {
+        "id": "naturadb-liquidambar-styraciflua",
+        "citation": "NaturaDB: Amerikanischer Amberbaum. Season only (autumn): the window is the whole autumn.",
+        "url": "https://www.naturadb.de/pflanzen/liquidambar-styraciflua/"
+      },
+      {
+        "id": "af-gum",
+        "citation": "World Agroforestry, Liquidambar styraciflua species profile",
+        "url": "https://apps.worldagroforestry.org/treedb2/speciesprofile.php?Spid=1078"
+      },
+      {
+        "id": "ts-gum",
+        "citation": "Trees and Shrubs Online, Liquidambar styraciflua. The first flush comes in spring: the window is the whole spring.",
+        "url": "https://www.treesandshrubsonline.org/articles/liquidambar/liquidambar-styraciflua"
+      },
+      {
+        "id": "wp-gum",
+        "citation": "Wikipedia, Liquidambar styraciflua",
+        "url": "https://en.wikipedia.org/wiki/Liquidambar_styraciflua"
+      }
+    ]
+  }
+}

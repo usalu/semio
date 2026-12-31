@@ -1,0 +1,18 @@
+/** ⚖️ Replays the published line of a machine (waiters.json, grants.json) through a decision module: who may start behind a far head that no release can ever satisfy? Written for g1-m18, 30 December, 23:05. `bun far-head-harm-replay.ts <checkout> <folder with the two records> <name>` The free memory is the published grantable amount above the floor; the age of a grant is as published where it is, else older than the head. */
+const [root,records,name,sweep]=process.argv.slice(2) as [string,string,string,string?],H=root+"/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📏️decision/🟦️.ts",P=root+"/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔣️policy.json";
+const {evaluateHostCapacityV1}=await import(H),policy=(await Bun.file(P).json()).hostCapacity,w=await Bun.file(records+"/waiters.json").json(),g=await Bun.file(records+"/grants.json").json();
+const now=1e10,total=16384,rows=(Object.values(g).find(Array.isArray) as any[]),floor=Math.floor(total*policy.memory.floorBasisPoints/10000);
+const age=(row:any)=>row.ageSeconds??row.heldSeconds??row.grantedSeconds??(row.admittedAtMs?(g.atMs-row.admittedAtMs)/1000:undefined);
+for(const room of [1000,1665,2100])for(const newer of ["as published",0,2,6] as const){
+ const ledger=rows.map((row,index)=>({id:"g"+(100+index),operation:row.operation,label:row.label,jobs:1,cpu:1,reservedMegabytes:row.reservedMegabytes,observedMegabytes:Math.max(0,row.observedMegabytes??0),admittedAtMs:now-1000*(newer==="as published"?age(row)??20000:index<newer?600:20000),priority:row.priority,pid:100+index,startMs:1,bootAtMs:1}));
+ const waiters=w.longest.map((row:any,index:number)=>({request:{id:(index?"w":"HEAD")+index+"/"+row.leastMegabytes,operation:row.operation,priority:row.priority,minimumJobs:1,preferredJobs:1,fixedMegabytes:row.wantedMegabytes,perJobMegabytes:0,cpuPerJob:1,...row.leastMegabytes<row.wantedMegabytes?{minimumMegabytes:row.leastMegabytes}:{}},pid:500+index,startMs:1,arrivedAtMs:now-1000*row.waitingSeconds,weight:1}));
+ const host={version:1,atMs:now,platform:"darwin",cores:8,totalMegabytes:total,availableMegabytes:room+floor,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:3,openFiles:1000,openFilesMaximum:245760,attachedImages:0};
+ const out=evaluateHostCapacityV1(policy,host,ledger,waiters,now);
+ console.log(`${name} | grants newer than the head: ${newer} | room ${room} | `+out.decisions.map((row:any)=>row.id+" "+(row.verdict==="admit"?"ADMIT":"wait:"+row.reason)).join(", "));
+}
+if(sweep)for(let head=1500;head<=9500;head+=500)for(let room=600;room<=3000;room+=300)for(const waited of [900,2700])for(const newer of [0,2,6]){
+ const ledger=rows.map((row,index)=>({id:"g"+(100+index),operation:row.operation,label:row.label,jobs:1,cpu:1,reservedMegabytes:row.reservedMegabytes,observedMegabytes:row.observedMegabytes??0,admittedAtMs:now-1000*(index<newer?600:20000),priority:row.priority,pid:100+index,startMs:1,bootAtMs:1}));
+ const ask=(id:string,mb:number,seconds:number,pid:number)=>({request:{id,operation:pid===500?"cargo":"command",priority:"batch",minimumJobs:1,preferredJobs:1,fixedMegabytes:mb,perJobMegabytes:0,cpuPerJob:1},pid,startMs:1,arrivedAtMs:now-1000*seconds,weight:1});
+ const host={version:1,atMs:now,platform:"darwin",cores:8,totalMegabytes:total,availableMegabytes:room+floor,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:3,openFiles:1000,openFilesMaximum:245760,attachedImages:0};
+ console.log(`SWEEP head ${head} room ${room} waited ${waited} newer ${newer}: `+evaluateHostCapacityV1(policy,host,ledger,[ask("HEAD",head,waited,500),ask("small",512,60,501)],now).decisions.map((row:any)=>row.id+" "+(row.verdict==="admit"?"ADMIT":"wait:"+row.reason)).join(", "));
+}

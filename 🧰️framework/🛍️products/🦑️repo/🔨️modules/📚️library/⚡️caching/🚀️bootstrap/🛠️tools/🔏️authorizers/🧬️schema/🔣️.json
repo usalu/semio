@@ -788,6 +788,11 @@
           "covers": "data"
         },
         {
+          "owner": "🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🚚️distribution/🌐️static-site/📦️pack/🟦️.ts",
+          "count": 1,
+          "covers": "data"
+        },
+        {
           "owner": "🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🔌️mcp/📥️installation/✅️verification/🟨️.mjs",
           "count": 1,
           "covers": "data"
@@ -839,6 +844,11 @@
         },
         {
           "owner": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🟦️.ts",
+          "count": 1,
+          "covers": "table"
+        },
+        {
+          "owner": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧭️invocation/🔄️reload/📌️pinned/🟦️.ts",
           "count": 1,
           "covers": "table"
         },

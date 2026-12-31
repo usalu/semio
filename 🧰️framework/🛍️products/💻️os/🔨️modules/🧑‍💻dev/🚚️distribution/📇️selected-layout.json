@@ -1,1 +1,1 @@
-{"version":1,"engines":[{"id":"spatial-session","chunk":"📐️spatial-session/🌉️bridge-[hash].js","wasm":"📐️spatial-session/⚙️engine-[hash].wasm"}]}
+{"version":1,"engines":[{"id":"spatial-session","chunk":"📐️spatial-session/🌉️bridge-[hash].js","wasm":"📐️spatial-session/⚙️engine-[hash].wasm"}],"workers":[{"variant":"shooting","source":"✏️s/🧑‍💻dev/🎭️variants/🎥️shooting/👷️exact-worker/🟦️.ts","chunk":"📐️spatial-session/👷️worker-[hash].js"}]}

@@ -1,0 +1,14 @@
+{
+  "description": "Controlled millimetre transform of authentic IFC4 Psets; Cartesian points and selected profile/depth are scaled by 1000",
+  "product": 512,
+  "solid": 509,
+  "profile": 504,
+  "unit": 8,
+  "prefix": "MILLI",
+  "before": "3000.",
+  "after": "4000.",
+  "beforeHeightMetres": 3,
+  "afterHeightMetres": 4,
+  "beforeVolumeCubicMetres": 0.27,
+  "afterVolumeCubicMetres": 0.36
+}

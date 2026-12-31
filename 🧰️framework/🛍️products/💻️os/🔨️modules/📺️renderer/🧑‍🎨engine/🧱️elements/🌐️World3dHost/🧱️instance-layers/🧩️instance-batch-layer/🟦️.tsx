@@ -10,7 +10,7 @@ import { WORLD_SOLID_MESH_USER_DATA } from "../../🎨️mesh-render/🪟️glb-
 import { applyWorldSurfaceTint, WORLD_BLENDED_SHADOW_HOOKS, WORLD_SURFACE_DEPTH_OFFSET, worldGroupMaterials, worldShadowCastsV1, worldInstanceTintV1, worldSurfaceCopy, type WorldSurfaceTint } from "../../🎨️mesh-render/🪟️surface-look/🟦️.ts";
 import { useCelebratingWorldInstanceIds } from "../../🎨️mesh-render/🎊️instance-celebration/🟦️.ts";
 import { worldInstancedOverlay } from "../🧩️instance-batches/🕸️overlay/🟦️.ts";
-import { worldInstancedRaycast } from "../../🎨️mesh-render/🌲️surface-raycast/🟦️.ts";
+import { WorldInstancePickIndex, worldInstancedRaycast } from "../../🎨️mesh-render/🌲️surface-raycast/🟦️.ts";
 import { worldShadingMaterial, worldWireOverlayMaterial } from "../../🎨️mesh-render/🌓️shading-materials/🟦️.ts";
 import { type WorldViewOptions } from "../../🌤️view-environment/🟦️.ts";
 import { worldShadingOpacityV1, worldShadingShowsHiddenEdgesV1, type WorldInstanceRecord, type WorldMeshData, type WorldSelectionTargets } from "../../🔭️scene-schema/🟦️.ts";
@@ -178,15 +178,17 @@ function WorldInstanceBatchDraw({ batch, instances, visuals, meshData, palette, 
   }, [invalidate, lines, palette]);
 
   const cursorRef = useRef(0);
+  const pickIndex = useMemo(() => new WorldInstancePickIndex(mesh), [mesh]);
   useLayoutEffect(() => {
     cursorRef.current = 0;
+    pickIndex.reset();
     selectedSlotsRef.current.clear();
     haloStaleRef.current = true;
     writeHaloRef.current();
-    mesh.count = Math.min(mesh.count, batch.indexes.length);
-    lines?.geometry.setDrawRange(0, Math.min(mesh.count, outlined) * (source?.length ?? 0) / 3);
+    mesh.count = 0;
+    lines?.geometry.setDrawRange(0, 0);
     invalidate();
-  }, [batch, instances, invalidate, lines, mesh, outlined, source]);
+  }, [batch, instances, invalidate, lines, mesh, outlined, pickIndex, source]);
 
   const paintRef = useRef<(slot: number) => void>(() => {});
   paintRef.current = useMemo(() => {
@@ -261,12 +263,14 @@ function WorldInstanceBatchDraw({ batch, instances, visuals, meshData, palette, 
       const instance = instances[index]!;
       if (instance.matrix) matrices.set(instance.matrix, slot * 16);
       else writeWorldInstanceMatrix(matrices, slot * 16, worldInstancePosition(instance, index), instance.rotation, instance.scale ?? WORLD_INSTANCE_UNIT_SCALE);
+      pickIndex.append(slot);
       paintRef.current(slot);
       if (positions && source && slot < outlined) writeWorldInstanceOutline(positions.array as Float32Array, slot, source, matrices, slot * 16);
     }, () => performance.now(), deadline - performance.now());
     cursorRef.current = next;
-    mesh.count = Math.max(mesh.count, next);
+    mesh.count = next;
     mesh.instanceMatrix.needsUpdate = true;
+    pickIndex.publish(next === total);
     publishPaintRef.current();
     if (positions && source) {
       positions.needsUpdate = true;

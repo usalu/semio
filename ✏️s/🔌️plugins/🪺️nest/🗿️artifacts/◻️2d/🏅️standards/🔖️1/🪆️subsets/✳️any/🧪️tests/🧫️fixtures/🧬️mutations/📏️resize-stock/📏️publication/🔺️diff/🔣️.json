@@ -1,0 +1,50 @@
+{
+  "rules": null,
+  "parts": {
+    "removed": [],
+    "inserted": [],
+    "moved": [],
+    "modified": []
+  },
+  "stock": {
+    "removed": [],
+    "inserted": [],
+    "moved": [],
+    "modified": [
+      {
+        "id": "board",
+        "patch": {
+          "outline": {
+            "Rectangle": {
+              "width": 110,
+              "height": 50
+            }
+          },
+          "holes": null,
+          "zones": null,
+          "quantity": null,
+          "cost": null,
+          "remnant": null,
+          "margin": null,
+          "contourEdits": [],
+          "label": null,
+          "material": null,
+          "thickness": null,
+          "grainDegrees": null
+        }
+      }
+    ]
+  },
+  "placements": {
+    "removed": [],
+    "inserted": [],
+    "moved": [],
+    "modified": []
+  },
+  "waitingReservations": {
+    "removed": [],
+    "inserted": [],
+    "moved": [],
+    "modified": []
+  }
+}

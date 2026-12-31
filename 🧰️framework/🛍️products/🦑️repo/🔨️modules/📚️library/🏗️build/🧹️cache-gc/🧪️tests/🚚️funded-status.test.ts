@@ -55,3 +55,27 @@ test("the Cargo reclaim of a gc run works on the funded lane on darwin and on th
  expect(linux).toEqual({directory:rust,funded:false});
  expect(windows).toEqual({directory:rust,funded:false});
 });
+
+
+test("Cargo reclaim selects only the committed active compiler store",async()=>{
+ const {cacheCargoActiveImageV1}=await import("../⌨️command/🟦️.ts"),{Database}=await import("bun:sqlite"),cases=(await import("./cargo-active-store.json")).default.cases,db=new Database(":memory:");
+ db.run("create table cases(funded integer, declared text, adopted text, expected text, expectedFunded integer)");
+ for(const row of cases){db.run("insert into cases values (?,?,?,?,?)",[Number(row.funded),row.declared,row.adopted,row.expected,Number(row.expectedFunded)]);expect(cacheCargoActiveImageV1({directory:row.declared,funded:row.funded},"/rust",row.adopted??undefined),row.name).toEqual({directory:row.expected,funded:row.expectedFunded});}
+ expect(db.query("select count(*) as n from cases where expected != case when funded=1 and declared=adopted then declared else '/rust' end or expectedFunded != case when funded=1 and declared=adopted then 1 else 0 end").get()).toEqual({n:0});db.close();
+});
+
+test("isolated Cargo image reclaim retains command leases outside a diagnostic partition",async()=>{
+ const {withCacheLedgerCustodyV1}=await import("../../⌨️command/💾️cache/📋️ledger/🟦️.ts"),{Database}=await import("bun:sqlite"),cases=(await import("./cargo-custody.json")).default.cases,db=new Database(":memory:");
+ db.run("create table cases(actual integer, expected integer)");
+ for(const row of cases){let actual:boolean|undefined;await withCacheLedgerCustodyV1(row.args,"/workspace",{} as never,{} as never,async()=>{},async(_root,_parent,_control,_body,options)=>{actual=options?.diagnostics;});expect(actual).toBe(row.diagnostics);db.run("insert into cases values (?,?)",[Number(actual),Number(row.diagnostics)]);}
+ expect(db.query("select count(*) as n from cases where actual != expected").get()).toEqual({n:0});db.close();
+});
+
+test("component-run area routes through the compiler image owner",async()=>{
+ const {cacheCargoRouteV1,cacheCargoActiveImageV1}=await import("../⌨️command/🟦️.ts"),{cacheLedgerV1}=await import("../../../⚡️caching/💾️storage/🧾️ledger/🟦️.ts"),{Database}=await import("bun:sqlite"),fixture=(await import("./component-area.json")).default,area=cacheLedgerV1().areas.find(area=>area.id===fixture.id),db=new Database(":memory:");
+ expect(area).toMatchObject({kind:"nested",directory:fixture.directory,managed:{owner:fixture.owner},partition:"rust"});
+ db.run("create table cases(id text, expected text, actual text)");
+ for(const row of fixture.cases){const actual=cacheCargoRouteV1(row.id,new Set());expect(actual).toBe(row.route);db.run("insert into cases values (?,?,?)",[row.id,row.route,actual]);}
+ expect(db.query("select count(*) as n from cases where expected != actual").get()).toEqual({n:0});
+ expect(cacheCargoActiveImageV1({directory:"/funded",funded:true},"/machine/rust",undefined)).toEqual({directory:"/machine/rust",funded:false});db.close();
+});

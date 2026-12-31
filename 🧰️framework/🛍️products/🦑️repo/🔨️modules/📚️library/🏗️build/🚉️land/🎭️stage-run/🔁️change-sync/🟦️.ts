@@ -79,7 +79,7 @@ const probe=(path:string):Stats|undefined=>{try{return lstatSync(path);}catch{re
 const sameFile=(held:Stats,live:Stats):boolean=>held.size===live.size&&Math.abs(held.mtimeMs-live.mtimeMs)<2;
 const vanished=(error:unknown):boolean=>["ENOENT","ENOTDIR"].includes((error as NodeJS.ErrnoException)?.code??"");
 /** 🧪️ A test seam of the sync: `listed` runs after a folder of the live tree was listed and before its entries are read, so a test can remove or add entries at exactly the point where a peer would. */
-export type StageSyncHooksV1=Readonly<{listed?:(folder:string,names:readonly string[])=>void;omitted?:(relative:string)=>boolean;clone?:(source:string,target:string,relative:string)=>boolean;pace?:StageSyncPaceV1}>;
+export type StageSyncHooksV1=Readonly<{listed?:(folder:string,names:readonly string[])=>void;omitted?:(relative:string)=>boolean;clone?:(source:string,target:string,relative:string)=>boolean|Promise<boolean>;pace?:StageSyncPaceV1}>;
 /** 🫁️ How far a long synchronous walk got: the files and folders it judged and the entries since it last let the event loop run. */
 export type StageSyncPaceV1={files:number;folders:number;since:number};
 /** 🫁️ A fresh pace of one walk. */
@@ -98,7 +98,7 @@ export async function stageSyncTreeV1(source:string,target:string,relative:strin
  await stageBreatheV1(paced.pace,"folders");
  cancelled(signal,fail);
  const held=probe(target);
- if(held===undefined&&paced.clone?.(source,target,relative))return;
+ if(held===undefined&&await paced.clone?.(source,target,relative))return;
  if(held===undefined||!held.isDirectory()||held.isSymbolicLink()){rmSync(target,{recursive:true,force:true});mkdirSync(target,{recursive:true});}
  let listing:string[];
  try{listing=readdirSync(source);}catch(error){if(!vanished(error))throw error;rmSync(target,{recursive:true,force:true});return;}

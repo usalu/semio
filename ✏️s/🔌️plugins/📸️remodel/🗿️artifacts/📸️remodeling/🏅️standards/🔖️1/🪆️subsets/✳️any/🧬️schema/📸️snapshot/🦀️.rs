@@ -23,7 +23,7 @@ use semio_framework_value_derive::{FromValue, ToValue};
 //#region 🔖️Snapshot
 
 /// 📸️ Persisted remodeling document snapshot (persistent fields of the artifact).
-#[derive(Clone, Debug, PartialEq, ToValue, FromValue, semio_framework_dsl_record_derive::DslRecord, ArtifactSchema, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone)]
+#[derive(Clone, Debug, PartialEq, ToValue, FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_dsl_record_derive::DslOwnedReceiving, ArtifactSchema, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone)]
 #[value(rename_all = "camelCase")]
 #[dsl(extension = "remodeling")]
 #[artifact_schema(id = "s.remodel.remodeling")]
@@ -72,6 +72,21 @@ pub struct RemodelingSnapshot {
     #[dsl(block)]
     #[state(artifact)]
     pub region: Option<RegionBox>,
+    #[value(default, skip_serializing_if = "ThumbnailBindingStore::is_empty")]
+    #[state(artifact)]
+    pub thumbnail_bindings: ThumbnailBindingStore,
+    /// 🧩️ Reusable mesh definitions and placements authored in reconstruction coordinates.
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    #[dsl(block)]
+    #[state(artifact)]
+    pub component_assembly: Option<RemodelingComponentAssembly>,
+}
+
+impl RemodelingSnapshot {
+    /// 🛡️ Checks that the authored assembly owns live, complete content within this document.
+    pub fn validate_component_assembly(&self) -> Result<(), &'static str> {
+        self.component_assembly.as_ref().map_or(Ok(()), |assembly| assembly.validate(&self.durable_artifacts))
+    }
 }
 
 impl Default for RemodelingSnapshot {
@@ -89,6 +104,8 @@ impl Default for RemodelingSnapshot {
             frame_priors: Vec::new(),
             placement: Placement::default(),
             region: None,
+            thumbnail_bindings: ThumbnailBindingStore::new(),
+            component_assembly: None,
         }
     }
 }
@@ -114,13 +131,17 @@ pub const REMODELING_DIALECT: semio_framework_artifact_reference::Dialect = semi
 mod asset_handles_and_durable_content;
 pub use asset_handles_and_durable_content::{
     committed_remodeling_asset_handle, durable_remodeling_asset, image_asset_child_handle, remodeling_asset, remodeling_asset_chunk_source, remodeling_asset_dimensions, remodeling_content_is_complete, remodeling_durable_chunk,
-    sparse_cloud_colours, SPARSE_COLOURS_ASSET_ID, SPARSE_COLOURS_MIME, store_remodeling_asset, RemodelingAssetChild, RemodelingAssetChunkSource, RemodelingContentDigest, RemodelingContentKind, RemodelingDurableArtifact, RemodelingDurableArtifactStore, RemodelingMeshChild, RemodelingAssetStore, REMODELING_DURABLE_CHUNK_RAW_BYTES,
+    excluded_photos, EXCLUDED_PHOTOS_ASSET_ID, EXCLUDED_PHOTOS_MIME, dense_cloud_colours, DENSE_COLOURS_ASSET_ID, sparse_cloud_colours, SPARSE_COLOURS_ASSET_ID, SPARSE_COLOURS_MIME, store_remodeling_asset, RemodelingAssetChild, RemodelingAssetChunkSource, RemodelingContentDigest, RemodelingContentKind, RemodelingDurableArtifact, RemodelingDurableArtifactStore, RemodelingMeshChild, RemodelingAssetStore, REMODELING_DURABLE_CHUNK_RAW_BYTES,
 };
+
+#[path = "🖼️thumbnails/🦀️.rs"]
+mod thumbnails;
+pub use thumbnails::{find_asset_thumbnail_binding, find_thumbnail_binding, plan_thumbnail_binding_identity, read_thumbnail_blob, thumbnail_binding_key, ThumbnailBinding, ThumbnailBindingPlan, ThumbnailBindingStore, ThumbnailBlob, THUMBNAIL_BYTES_MAX, THUMBNAIL_EDGE_MAX, THUMBNAIL_LEAVES_MAX, THUMBNAIL_RECIPE};
 
 #[path = "🕸️mesh-handles/🦀️.rs"]
 mod mesh_handles;
 pub use mesh_handles::{
-    apply_mesh_chunk, bounded_remodeling_mesh_chunk, bounded_remodeling_mesh_chunk_count, empty_remodeling_mesh_handle, mesh_is_within_resolution_envelope, placeholder_remodeling_mesh_handle, remodeling_mesh_content_handle,
+    apply_mesh_chunk, bounded_remodeling_mesh_chunk, bounded_remodeling_mesh_chunk_count, empty_remodeling_mesh_handle, is_reserved_remodeling_mesh_child_id, mesh_is_within_resolution_envelope, placeholder_remodeling_mesh_handle, remodeling_mesh_content_handle,
     mesh_leaf_full_units, mesh_leaf_scalar, mesh_leaf_units, remodeling_mesh_content_handle_parts, remodeling_texture_layout, resolve_bounded_remodeling_mesh, resolve_remodeling_result_mesh, MeshPacking, MESH_LEAF_PACKED,
 };
 #[cfg(any(test, feature = "testkit"))]
@@ -137,7 +158,7 @@ pub use media_and_calibration::{CalibrationState, CameraCalibration, FrameRef, G
 #[path = "⚙️reconstruction-params/🦀️.rs"]
 mod reconstruction_params;
 pub use reconstruction_params::{
-    CameraPosePreview, DenseParams, DenseResolution, FeatureDetector, FeatureParams, GeoParams, IngestParams, MatchParams, MatcherKind, MeshParams, MeshSource, MotionParams, ReconstructionParams, RobustLossKind, SfmParams,
+    CameraCapture, CameraPosePreview, DenseParams, DenseResolution, FeatureDetector, FeatureParams, GeoParams, IngestParams, MatchParams, MatcherKind, MeshParams, MeshSource, MotionParams, ReconstructionParams, RobustLossKind, SfmParams,
 };
 
 #[path = "📊️reconstruction-results/🦀️.rs"]
@@ -147,6 +168,11 @@ pub use reconstruction_results::{CameraTrajectory, DenseCloud, GeoProducts, Moti
 #[path = "🧭️frame-priors/🦀️.rs"]
 mod frame_priors;
 pub use frame_priors::{CameraPose, DepthReference, FramePrior, GeoFix, MaskReference};
+
+#[path = "🧩️component-assembly/🦀️.rs"]
+mod component_assembly;
+pub(crate) use component_assembly::AssemblyValidation;
+pub use component_assembly::{RemodelingComponent, RemodelingComponentAssembly, RemodelingComponentInstance, REMODELING_COMPONENT_ASSEMBLY_SCHEMA};
 
 #[path = "📍️scene-frame/🦀️.rs"]
 mod scene_frame;
@@ -172,6 +198,8 @@ pub fn default_remodeling_scene() -> RemodelingSnapshot {
         frame_priors: Vec::new(),
         placement: Placement::default(),
         region: None,
+        thumbnail_bindings: ThumbnailBindingStore::new(),
+        component_assembly: None,
     }
 }
 //#endregion 🔖️Domain
@@ -204,5 +232,5 @@ pub fn ordered_index<T, K: Ord>(items: &[T], key: &K, key_of: impl Fn(&T) -> K) 
 
 //#region 🔖️Leaves
 /// 🧾️ The snapshot facet's five format leaves.
-pub const SNAPSHOT_LEAVES: semio_framework_schema_registry::FacetLeaves = semio_framework_schema_registry::FacetLeaves { rust: concat!(include_str!("🦀️.rs"), include_str!("🧩️asset-handles-and-durable-content/🦀️.rs"), include_str!("🕸️mesh-handles/🦀️.rs"), include_str!("🧮️buffers/🦀️.rs"), include_str!("🎞️media-and-calibration/🦀️.rs"), include_str!("⚙️reconstruction-params/🦀️.rs"), include_str!("📊️reconstruction-results/🦀️.rs"), include_str!("🧭️frame-priors/🦀️.rs"), include_str!("📍️scene-frame/🦀️.rs")), typescript: include_str!("🟦️.ts"), graphql: include_str!("🔗️.graphql"), json_schema: include_str!("🔣️.json"), proto: include_str!("🛰️.proto") };
+pub const SNAPSHOT_LEAVES: semio_framework_schema_registry::FacetLeaves = semio_framework_schema_registry::FacetLeaves { rust: concat!(include_str!("🦀️.rs"), include_str!("🧩️asset-handles-and-durable-content/🦀️.rs"), include_str!("🕸️mesh-handles/🦀️.rs"), include_str!("🧮️buffers/🦀️.rs"), include_str!("🎞️media-and-calibration/🦀️.rs"), include_str!("⚙️reconstruction-params/🦀️.rs"), include_str!("📊️reconstruction-results/🦀️.rs"), include_str!("🧭️frame-priors/🦀️.rs"), include_str!("📍️scene-frame/🦀️.rs"), include_str!("🧩️component-assembly/🦀️.rs"), include_str!("🖼️thumbnails/🦀️.rs")), typescript: include_str!("🟦️.ts"), graphql: include_str!("🔗️.graphql"), json_schema: include_str!("🔣️.json"), proto: include_str!("🛰️.proto") };
 //#endregion 🔖️Leaves

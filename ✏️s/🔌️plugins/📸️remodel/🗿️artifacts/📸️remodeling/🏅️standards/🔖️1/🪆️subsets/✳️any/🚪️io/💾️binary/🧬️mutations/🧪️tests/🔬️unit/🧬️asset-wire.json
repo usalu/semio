@@ -1,0 +1,79 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "cases",
+    "widths",
+    "cancelTurns"
+  ],
+  "properties": {
+    "cases": {
+      "type": "array",
+      "minItems": 2,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "key",
+          "mime",
+          "data",
+          "repeat",
+          "width",
+          "height",
+          "wireHex",
+          "wireSha256"
+        ],
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "mime": {
+            "type": "string"
+          },
+          "data": {
+            "type": "string"
+          },
+          "repeat": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 131072
+          },
+          "width": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 4294967295
+          },
+          "height": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 4294967295
+          },
+          "wireHex": {
+            "type": "string",
+            "pattern": "^(?:[0-9a-f]{2})*$"
+          },
+          "wireSha256": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          }
+        }
+      }
+    },
+    "widths": {
+      "type": "array",
+      "items": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 64
+      }
+    },
+    "cancelTurns": {
+      "type": "array",
+      "items": {
+        "type": "integer",
+        "minimum": 0
+      }
+    }
+  }
+}

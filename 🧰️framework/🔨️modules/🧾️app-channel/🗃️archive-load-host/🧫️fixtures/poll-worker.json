@@ -1,0 +1,42 @@
+[
+  {
+    "id": "progress",
+    "advanced": true,
+    "preaborted": false,
+    "observed": false,
+    "abort": false,
+    "delay": 0
+  },
+  {
+    "id": "waiting",
+    "advanced": false,
+    "preaborted": false,
+    "observed": false,
+    "abort": false,
+    "delay": 32
+  },
+  {
+    "id": "cancel-wakeup",
+    "advanced": false,
+    "preaborted": false,
+    "observed": false,
+    "abort": true,
+    "delay": 32
+  },
+  {
+    "id": "already-cancelled",
+    "advanced": false,
+    "preaborted": true,
+    "observed": false,
+    "abort": false,
+    "delay": 32
+  },
+  {
+    "id": "retirement-pacing",
+    "advanced": false,
+    "preaborted": true,
+    "observed": true,
+    "abort": false,
+    "delay": 32
+  }
+]

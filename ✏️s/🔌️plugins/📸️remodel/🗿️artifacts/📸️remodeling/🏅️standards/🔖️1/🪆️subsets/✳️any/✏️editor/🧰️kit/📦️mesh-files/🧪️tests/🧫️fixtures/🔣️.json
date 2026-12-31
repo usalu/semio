@@ -1,4 +1,7 @@
 {
+  "lasValidationOrder": { "spanMetres": 3000000, "expectedAttribute": "Normals", "expectedIndex": 0 },
+  "glbTextureTurn": { "chunkBytes": 4096, "maximumChunks": 4 },
+  "objTextureTurn": { "chunkBytes": 4096, "maximumChunks": 4 },
   "mesh": {
     "positions": [[0, 0, 0], [1, 0, 0], [0, 1, 0], [0, 0, 1]],
     "normals": [[-1, -1, -1], [1, 0, 0], [0, 1, 0], [0, 0, 1]],
@@ -7,7 +10,25 @@
     "indices": [[0, 2, 1], [0, 1, 3], [0, 3, 2], [1, 2, 3]],
     "texture": { "mime": "image/png", "base64": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFBQIAX8jx0gAAAABJRU5ErkJggg==" }
   },
+  "colmap": { "cameras": "# CAMERA_ID MODEL WIDTH HEIGHT PARAMS[]\n1 PINHOLE 640 480 500 500 320 240\n", "images": "# IMAGE_ID QW QX QY QZ TX TY TZ CAMERA_ID NAME\n# POINTS2D[] as (X Y POINT3D_ID)\n1 1 0 0 0 0 0 4 1 front.jpg\n\n" },
+  "poses": {
+    "point": [0.25, -0.5, 1.5], "position": [2, 1, -3], "rotation": [0.9238795325112867, 0, 0.3826834323650898, 0],
+    "cases": [
+      { "format": "plyCloud", "unit": "metre", "up": "z", "transform": { "scale": 1, "rotation": [0, 0, 0, 1], "translation": [0, 0, 0] } },
+      { "format": "plyCloud", "unit": "metre", "up": "y", "transform": { "scale": 1, "rotation": [0, 0, 0, 1], "translation": [0, 0, 0] } },
+      { "format": "plyCloud", "unit": "millimetre", "up": "y", "transform": { "scale": 2.5, "rotation": [0.5, 0.5, 0.5, 0.5], "translation": [1, 2, 3] } },
+      { "format": "plyCloud", "unit": "centimetre", "up": "z", "transform": { "scale": 0.5, "rotation": [0, 0, 0.7071067811865476, 0.7071067811865476], "translation": [-4, 5, 6] } }
+    ]
+  },
   "cases": [
+    {
+      "name": "usdz",
+      "format": "usdz",
+      "unit": "metre",
+      "up": "y",
+      "transform": { "scale": 1, "rotation": [0, 0, 0, 1], "translation": [0, 0, 0] },
+      "expected": { "fileName": "remodeling.usdz", "extension": "usdz", "mime": "model/vnd.usdz+zip", "entries": ["model.usda", "texture.png"], "triangles": 4, "min": [0, 0, -1], "max": [1, 1, 0] }
+    },
     {
       "name": "obj-zip",
       "format": "objZip",

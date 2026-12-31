@@ -1,0 +1,29 @@
+[package]
+workspace = "../../../.."
+name = "semio-s-artifact-nest-3d-core"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+description = "Three-dimensional nesting problem and interchange"
+
+[package.metadata.semio]
+role = "library"
+
+[lints]
+workspace = true
+
+[lib]
+path = "🦀️.rs"
+
+[dependencies]
+semio-framework-artifact-reference = { workspace = true }
+semio-framework-pack-json = { workspace = true }
+semio-framework-value = { workspace = true }
+semio-framework-value-derive = { workspace = true }
+semio-os-kernel = { workspace = true }
+semio-plugin = { workspace = true }
+semio-s-artifact-nest-3d-mut-any = { workspace = true }
+semio-s-plugin-nest-spatial = { workspace = true }
+
+[dev-dependencies]
+serde_json = { workspace = true }

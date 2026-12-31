@@ -1,0 +1,4 @@
+#!/bin/sh
+# usage: worker-check.sh <name> <workspace folder> <crate[,crate]> <lib|tests> <worker> [digest of the sent source] ; type-checks crates of live on a worker from a folder laid by crate-folder.py (~/.local/share/semio/<name>-folder), one compile job, never on the hub. Without a digest the folder itself is named and thereby sent. The real exit code stands in the last line of 🗑️generated/<name>-check.log.
+C="$(cd "$(dirname "$0")" && pwd)"; G="$C/🗑️generated"; cd "${C%/.🧬semio/*}" || exit 9; export SEMIO_FLEET_RUN_FALLBACK=off SEMIO_REPO_SELF_REINSTALL=off; H="$HOME/.local/share/semio"
+repo --language=en fleet run --on "$5" cargo carried --platform=darwin-arm64 --source="${6:-$H/$1-folder}" --action=check --configuration=prototype --parallelism=1 "--$4" "--packages=$3" --output="$H/$1-out" "$2" < /dev/null > "$G/$1-check.log" 2>&1; r=$?; echo "EXIT $r" >> "$G/$1-check.log"; exit $r

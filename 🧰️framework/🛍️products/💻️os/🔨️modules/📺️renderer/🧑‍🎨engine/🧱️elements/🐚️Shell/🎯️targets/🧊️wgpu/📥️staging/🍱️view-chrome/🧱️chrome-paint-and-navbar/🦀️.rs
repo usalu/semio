@@ -563,7 +563,7 @@ pub fn world3d_status_pill_for(surface_id: &str, status: &World3dComputeStatus, 
     } else {
         (None, None)
     };
-    Some(World3dStatusPill { surface_id: surface_id.to_string(), phase: status.phase.clone(), phase_text, progress_text, ratio, computing: status.computing })
+    Some(World3dStatusPill { surface_id: surface_id.to_string(), phase: status.phase.clone(), phase_text, progress_text, ratio, computing: status.computing, has_action: status.cancellable })
 }
 
 /// 📏️ How wide a pill's own row is, on the same metric `retained_chrome_group_item_width` prices a
@@ -598,6 +598,22 @@ pub fn surface_overlay_row_origin(theme: &Theme, bounds: Rect, panels: &[Rect]) 
     [row.x + safe_area.inline, row.y + safe_area.block]
 }
 
+/// 📏️ Allocates adjacent status and action cells, reserving room for the action before the status label.
+fn surface_overlay_cells(origin: [f32; 2], right: f32, height: f32, preferred_status: f32, has_action: bool) -> (Rect, Rect) {
+    let [x, y] = origin;
+    let room = (right - x).max(0.0);
+    let reserved = if has_action { (room * 0.5).min(height * 4.0) } else { 0.0 };
+    let status_width = preferred_status.min(room - reserved);
+    let seam = x + status_width;
+    (Rect::new(x, y, status_width, height), Rect::new(seam, y, (right - seam).max(0.0), height))
+}
+
+fn surface_status_cells(theme: &Theme, bounds: Rect, panels: &[Rect], pill: &World3dStatusPill) -> (Rect, Rect) {
+    let origin = surface_overlay_row_origin(theme, bounds, panels);
+    let right = bounds.x + bounds.w - theme.gap_standard;
+    surface_overlay_cells(origin, right, theme.control_height, world3d_status_pill_width(theme, pill), pill.has_action)
+}
+
 /// ⏳️🖼️ The compute-status pills a set of live World3d surfaces asks for, each with the rect it is
 /// painted in — pure over the surfaces' own bounds and status, so the laws drive it without a
 /// `ShellState`. The pill leads the surface's overlay row; `surface_overlay_controls_for` anchors
@@ -608,10 +624,8 @@ pub fn surface_status_pills_for(worlds: &[(&str, Rect, Option<&str>)], panels: &
         .filter(|(_, bounds, _)| surface_fits_overlay(theme, *bounds))
         .filter_map(|(surface_id, bounds, status_json)| {
             let pill = world3d_status_pill_for(surface_id, &world3d_compute_status(*status_json), is_de)?;
-            let origin = surface_overlay_row_origin(theme, *bounds, panels);
-            let room = (bounds.x + bounds.w - theme.gap_standard - origin[0]).max(theme.control_height);
-            let width = world3d_status_pill_width(theme, &pill).min(room);
-            Some((pill, Rect::new(origin[0], origin[1], width, theme.control_height)))
+            let (rect, _) = surface_status_cells(theme, *bounds, panels, &pill);
+            Some((pill, rect))
         })
         .collect()
 }
@@ -620,34 +634,27 @@ pub fn surface_status_pills_for(worlds: &[(&str, Rect, Option<&str>)], panels: &
 /// at — pure over the surfaces' own bounds and status, so the laws drive it without a `ShellState`.
 /// A surface too small to carry a control offers none, which is what keeps a collapsed dock pane from
 /// painting chrome over its whole body.
-pub fn surface_overlay_controls_for(_graphs: &[(&str, Rect)], worlds: &[(&str, Rect, Option<&str>)], panels: &[Rect], theme: &Theme, is_de: bool) -> Vec<(ShellNavbarControl, [f32; 2])> {
-    let mut controls = Vec::new();
-    for (surface_id, bounds, status_json) in worlds.iter().filter(|(_, bounds, _)| surface_fits_overlay(theme, *bounds)) {
+pub fn surface_overlay_controls_for(worlds: &[(&str, Rect, Option<&str>)], panels: &[Rect], theme: &Theme, is_de: bool) -> Vec<(ShellNavbarControl, Rect)> {
+    worlds.iter().filter(|(_, bounds, _)| surface_fits_overlay(theme, *bounds)).filter_map(|(surface_id, bounds, status_json)| {
         let status = world3d_compute_status(*status_json);
-        if !status.cancellable {
-            continue;
-        }
-        let lead = world3d_status_pill_for(surface_id, &status, is_de).map(|pill| world3d_status_pill_width(theme, &pill) + theme.gap_standard).unwrap_or(0.0);
+        let pill = world3d_status_pill_for(surface_id, &status, is_de).filter(|pill| pill.has_action)?;
+        let (_, slot) = surface_status_cells(theme, *bounds, panels, &pill);
         let control = ShellNavbarControl { control_id: format!("shell.world3d.cancel::{surface_id}"), icon_id: Some("x"), label: shell_chrome_string("common.cancel", is_de).to_string(), active: false, width_policy: None };
-        let origin = surface_overlay_row_origin(theme, *bounds, panels);
-        controls.push((control, [origin[0] + lead, origin[1]]));
-    }
-    controls
+        Some((control, slot))
+    }).collect()
 }
 
 /// ⏳️ The evaluation pill of every graph whose evaluation is unsettled, with the control that cancels it or runs it again.
-pub fn graph_evaluation_overlays_for(graphs: &[(&str, Rect, bool, usize, usize)], panels: &[Rect], theme: &Theme, is_de: bool) -> Vec<(World3dStatusPill, Rect, ShellNavbarControl, [f32; 2])> {
+pub fn graph_evaluation_overlays_for(graphs: &[(&str, Rect, bool, usize, usize)], panels: &[Rect], theme: &Theme, is_de: bool) -> Vec<(World3dStatusPill, Rect, ShellNavbarControl, Rect)> {
     graphs
         .iter()
         .filter(|(_, bounds, ..)| surface_fits_overlay(theme, *bounds))
         .map(|&(host_id, bounds, running, done, total)| {
-            let pill = World3dStatusPill { surface_id: host_id.to_string(), phase: if running { "running" } else { "cancelled" }.to_string(), phase_text: graph_evaluation_text(running, done, total, is_de), progress_text: None, ratio: (total > 0).then(|| done as f32 / total as f32), computing: running };
-            let origin = surface_overlay_row_origin(theme, bounds, panels);
-            let room = (bounds.x + bounds.w - theme.gap_standard - origin[0]).max(theme.control_height);
-            let width = world3d_status_pill_width(theme, &pill).min(room);
+            let pill = World3dStatusPill { surface_id: host_id.to_string(), phase: if running { "running" } else { "cancelled" }.to_string(), phase_text: graph_evaluation_text(running, done, total, is_de), progress_text: None, ratio: (total > 0).then(|| done as f32 / total as f32), computing: running, has_action: true };
+            let (rect, slot) = surface_status_cells(theme, bounds, panels, &pill);
             let key = if running { "common.cancel" } else { "graph.evaluation.run" };
             let control = ShellNavbarControl { control_id: format!("shell.graph.evaluation::{host_id}"), icon_id: running.then_some("x"), label: shell_chrome_string(key, is_de).to_string(), active: false, width_policy: None };
-            (pill, Rect::new(origin[0], origin[1], width, theme.control_height), control, [origin[0] + width + theme.gap_standard, origin[1]])
+            (pill, rect, control, slot)
         })
         .collect()
 }

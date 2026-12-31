@@ -1,0 +1,7 @@
+# Buffer-view remapping neutral reference
+
+`buffer-view-remapping-fixture.json` expresses each JSON value as a tagged value, with objects represented as ordered lists of key/value pairs. This preserves duplicate selectors, duplicate extension entries and explicit nulls. Ten cases cover no promotion, primary index 2, all three core and selector indices, untouched names/extras/unknown extension data, duplicate keys, unknown declared extensions in either declaration list, malformed first selector, missing selector, nonobject selector and nonobject outer extensions.
+
+`buffer-view-remapping-oracle.mjs` validates the tagged values with Ajv and independently replays the ordered field changes without modifying the fixture input. Running it with `repo tools exec --light node -- <ticket>/buffer-view-remapping-oracle.mjs` passed all ten cases. This is a reference for the forthcoming Rust owner, not evidence that the retained writer already implements it.
+
+The synchronous exporter checks unknown declared extension names only when promotion occurs. A nonobject bufferView extensions value is left unchanged, while a nonobject meshopt extension value is refused. It visits every duplicate meshopt extension entry and changes only the first matching buffer field within each; a malformed first field refuses even if a later duplicate is numeric. Numeric selectors not equal to zero or primary are retained. The neutral corpus makes these cases explicit.

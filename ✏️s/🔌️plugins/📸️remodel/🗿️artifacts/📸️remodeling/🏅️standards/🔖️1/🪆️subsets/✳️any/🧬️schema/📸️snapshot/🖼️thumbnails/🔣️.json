@@ -1,0 +1,340 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Thumbnail binding",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "sourceContentId",
+    "recipe",
+    "blob",
+    "failure"
+  ],
+  "properties": {
+    "sourceContentId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 160,
+      "not": {
+        "pattern": "[^A-Za-z0-9._:-]",
+        "type": "string"
+      }
+    },
+    "recipe": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 80,
+      "not": {
+        "pattern": "[^A-Za-z0-9._:-]",
+        "type": "string"
+      }
+    },
+    "blob": {
+      "anyOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "contentId",
+            "mime",
+            "width",
+            "height",
+            "byteLength",
+            "leafCount"
+          ],
+          "properties": {
+            "contentId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 160,
+              "not": {
+                "pattern": "[^A-Za-z0-9._:-]",
+                "type": "string"
+              }
+            },
+            "mime": {
+              "enum": [
+                "image/png",
+                "image/jpeg"
+              ]
+            },
+            "width": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 256
+            },
+            "height": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 256
+            },
+            "byteLength": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 65536
+            },
+            "leafCount": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 16
+            }
+          },
+          "allOf": [
+            {
+              "anyOf": [
+                {
+                  "properties": {
+                    "leafCount": {
+                      "const": 1,
+                      "type": "integer"
+                    },
+                    "byteLength": {
+                      "minimum": 1,
+                      "maximum": 4096,
+                      "type": "integer"
+                    }
+                  }
+                },
+                {
+                  "properties": {
+                    "leafCount": {
+                      "const": 2,
+                      "type": "integer"
+                    },
+                    "byteLength": {
+                      "minimum": 2,
+                      "maximum": 8192,
+                      "type": "integer"
+                    }
+                  }
+                },
+                {
+                  "properties": {
+                    "leafCount": {
+                      "const": 3,
+                      "type": "integer"
+                    },
+                    "byteLength": {
+                      "minimum": 3,
+                      "maximum": 12288,
+                      "type": "integer"
+                    }
+                  }
+                },
+                {
+                  "properties": {
+                    "leafCount": {
+                      "const": 4,
+                      "type": "integer"
+                    },
+                    "byteLength": {
+                      "minimum": 4,
+                      "maximum": 16384,
+                      "type": "integer"
+                    }
+                  }
+                },
+                {
+                  "properties": {
+                    "leafCount": {
+                      "const": 5,
+                      "type": "integer"
+                    },
+                    "byteLength": {
+                      "minimum": 5,
+                      "maximum": 20480,
+                      "type": "integer"
+                    }
+                  }
+                },
+                {
+                  "properties": {
+                    "leafCount": {
+                      "const": 6,
+                      "type": "integer"
+                    },
+                    "byteLength": {
+                      "minimum": 6,
+                      "maximum": 24576,
+                      "type": "integer"
+                    }
+                  }
+                },
+                {
+                  "properties": {
+                    "leafCount": {
+                      "const": 7,
+                      "type": "integer"
+                    },
+                    "byteLength": {
+                      "minimum": 7,
+                      "maximum": 28672,
+                      "type": "integer"
+                    }
+                  }
+                },
+                {
+                  "properties": {
+                    "leafCount": {
+                      "const": 8,
+                      "type": "integer"
+                    },
+                    "byteLength": {
+                      "minimum": 8,
+                      "maximum": 32768,
+                      "type": "integer"
+                    }
+                  }
+                },
+                {
+                  "properties": {
+                    "leafCount": {
+                      "const": 9,
+                      "type": "integer"
+                    },
+                    "byteLength": {
+                      "minimum": 9,
+                      "maximum": 36864,
+                      "type": "integer"
+                    }
+                  }
+                },
+                {
+                  "properties": {
+                    "leafCount": {
+                      "const": 10,
+                      "type": "integer"
+                    },
+                    "byteLength": {
+                      "minimum": 10,
+                      "maximum": 40960,
+                      "type": "integer"
+                    }
+                  }
+                },
+                {
+                  "properties": {
+                    "leafCount": {
+                      "const": 11,
+                      "type": "integer"
+                    },
+                    "byteLength": {
+                      "minimum": 11,
+                      "maximum": 45056,
+                      "type": "integer"
+                    }
+                  }
+                },
+                {
+                  "properties": {
+                    "leafCount": {
+                      "const": 12,
+                      "type": "integer"
+                    },
+                    "byteLength": {
+                      "minimum": 12,
+                      "maximum": 49152,
+                      "type": "integer"
+                    }
+                  }
+                },
+                {
+                  "properties": {
+                    "leafCount": {
+                      "const": 13,
+                      "type": "integer"
+                    },
+                    "byteLength": {
+                      "minimum": 13,
+                      "maximum": 53248,
+                      "type": "integer"
+                    }
+                  }
+                },
+                {
+                  "properties": {
+                    "leafCount": {
+                      "const": 14,
+                      "type": "integer"
+                    },
+                    "byteLength": {
+                      "minimum": 14,
+                      "maximum": 57344,
+                      "type": "integer"
+                    }
+                  }
+                },
+                {
+                  "properties": {
+                    "leafCount": {
+                      "const": 15,
+                      "type": "integer"
+                    },
+                    "byteLength": {
+                      "minimum": 15,
+                      "maximum": 61440,
+                      "type": "integer"
+                    }
+                  }
+                },
+                {
+                  "properties": {
+                    "leafCount": {
+                      "const": 16,
+                      "type": "integer"
+                    },
+                    "byteLength": {
+                      "minimum": 16,
+                      "maximum": 65536,
+                      "type": "integer"
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "failure": {
+      "anyOf": [
+        {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "not": {
+            "pattern": "[^A-Za-z0-9._:-]",
+            "type": "string"
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    }
+  },
+  "oneOf": [
+    {
+      "properties": {
+        "blob": {
+          "type": "object"
+        },
+        "failure": {
+          "type": "null"
+        }
+      }
+    },
+    {
+      "properties": {
+        "blob": {
+          "type": "null"
+        },
+        "failure": {
+          "type": "string"
+        }
+      }
+    }
+  ]
+}

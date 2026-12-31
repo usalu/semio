@@ -270,6 +270,7 @@ fn create_puzzle3d_app_part_2(builder: semio_plugin::app::EditorBuilder) -> semi
                 let mut args = ActionArgDef::file_drop(&[".json", ".zip", ".glb", ".gltf"], semio_s_artifact_puzzle_3d_commands_document::import_snapshot::CATALOG_ARCHIVE_BYTES as u32);
                 args.push(ActionArgDef::select("fileCatalog", LocalizedLabel::native("Catalog schema", "Katalogschema"), vec![ActionArgOption::new("manifest", LocalizedLabel::native("Manifest", "Manifest"))]).hidden());
                 args.push(ActionArgDef::text("fileCatalogAssets", LocalizedLabel::native("Catalog assets", "Katalogdateien")).hidden());
+                args.push(ActionArgDef::text("fileValidateGlb", LocalizedLabel::native("Validate model", "Modell prüfen")).hidden());
                 args
             })
             .utility(semio_s_artifact_puzzle_3d_editor_transform::definition())

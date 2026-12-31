@@ -1,4 +1,18 @@
 [
-  {"locale":"en","actions":["svg","json","carry-on","revert"]},
-  {"locale":"de","actions":["svg","json","carry-on","revert"]}
+  {
+    "locale": "en",
+    "actions": [
+      "svg",
+      "json",
+      "carry-on"
+    ]
+  },
+  {
+    "locale": "de",
+    "actions": [
+      "svg",
+      "json",
+      "carry-on"
+    ]
+  }
 ]

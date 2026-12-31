@@ -1,0 +1,458 @@
+{
+  "$schema": "../../../../🧬️schema/🌱️habitat/🔣️.json",
+  "version": "semio.staffage-habitat/v1",
+  "habitat": {
+    "asset": "bamboo-clump",
+    "species": "Phyllostachys aureosulcata McClure",
+    "family": "Poaceae",
+    "habit": "evergreen",
+    "origin": {
+      "en": "Native to Zhejiang in eastern China; planted as a hardy screening bamboo in temperate gardens.",
+      "de": "Heimisch in Zhejiang in Ostchina; in gemäßigten Gärten als winterharter Sichtschutzbambus gepflanzt."
+    },
+    "climate": {
+      "hardinessC": -28.9,
+      "chillDays": 0,
+      "coldestMonthC": 14,
+      "warmthK": 1600,
+      "warmestMonthC": [
+        18,
+        30
+      ],
+      "precipitationMm": [
+        520,
+        2500
+      ],
+      "limitC": -18
+    },
+    "site": {
+      "light": "sun-to-half-shade",
+      "moisture": "fresh",
+      "soil": {
+        "en": "Humus-rich, well-drained loam",
+        "de": "Humoser, durchlässiger Lehm"
+      },
+      "ph": [
+        5.5,
+        7.5
+      ],
+      "elevationM": [
+        0,
+        1500
+      ],
+      "spacingM": 2.0,
+      "notes": {
+        "en": "Running bamboo: plant only inside a rhizome barrier at least 60 cm deep.",
+        "de": "Ausläuferbildender Bambus: nur mit mindestens 60 cm tiefer Rhizomsperre pflanzen."
+      }
+    },
+    "regions": [
+      {
+        "id": "native-zhejiang",
+        "title": {
+          "en": "Zhejiang",
+          "de": "Zhejiang"
+        },
+        "kind": "native",
+        "ring": [
+          [
+            118.0,
+            28.2
+          ],
+          [
+            119.5,
+            27.2
+          ],
+          [
+            121.0,
+            27.5
+          ],
+          [
+            122.3,
+            29.8
+          ],
+          [
+            121.0,
+            30.8
+          ],
+          [
+            119.5,
+            31.0
+          ],
+          [
+            118.2,
+            29.8
+          ]
+        ]
+      },
+      {
+        "id": "cultivated-china",
+        "title": {
+          "en": "Northern and eastern China",
+          "de": "Nord- und Ostchina"
+        },
+        "kind": "cultivated",
+        "ring": [
+          [
+            110.0,
+            32.0
+          ],
+          [
+            120.0,
+            31.0
+          ],
+          [
+            122.0,
+            37.0
+          ],
+          [
+            118.0,
+            41.0
+          ],
+          [
+            112.0,
+            40.0
+          ]
+        ]
+      },
+      {
+        "id": "naturalised-eastern-usa",
+        "title": {
+          "en": "Eastern United States",
+          "de": "Östliche USA"
+        },
+        "kind": "naturalised",
+        "ring": [
+          [
+            -95.0,
+            32.0
+          ],
+          [
+            -84.0,
+            31.0
+          ],
+          [
+            -75.0,
+            36.0
+          ],
+          [
+            -70.0,
+            43.0
+          ],
+          [
+            -82.0,
+            43.0
+          ],
+          [
+            -95.0,
+            40.0
+          ]
+        ]
+      },
+      {
+        "id": "cultivated-europe",
+        "title": {
+          "en": "Temperate Europe",
+          "de": "Gemäßigtes Europa"
+        },
+        "kind": "cultivated",
+        "ring": [
+          [
+            -9.0,
+            37.0
+          ],
+          [
+            -9.0,
+            44.0
+          ],
+          [
+            -2.0,
+            49.0
+          ],
+          [
+            -5.0,
+            58.0
+          ],
+          [
+            8.0,
+            58.0
+          ],
+          [
+            18.0,
+            60.0
+          ],
+          [
+            30.0,
+            60.0
+          ],
+          [
+            40.0,
+            52.0
+          ],
+          [
+            40.0,
+            46.0
+          ],
+          [
+            28.0,
+            42.0
+          ],
+          [
+            22.0,
+            37.0
+          ],
+          [
+            12.0,
+            38.0
+          ],
+          [
+            3.0,
+            42.0
+          ],
+          [
+            -2.0,
+            36.0
+          ]
+        ]
+      }
+    ],
+    "indoor": false,
+    "planting": [
+      {
+        "id": "container",
+        "title": {
+          "en": "Container plant",
+          "de": "Containerpflanze"
+        },
+        "meanC": [
+          8,
+          24
+        ],
+        "depthM": 0.3
+      },
+      {
+        "id": "division",
+        "title": {
+          "en": "Rhizome division",
+          "de": "Rhizomteilung"
+        },
+        "meanC": [
+          8,
+          16
+        ],
+        "depthM": 0.25,
+        "stages": [
+          "winter-hue",
+          "old-leaf-shed"
+        ]
+      }
+    ],
+    "calendar": [
+      {
+        "id": "winter-hue",
+        "title": {
+          "en": "Winter foliage",
+          "de": "Winterlaub"
+        },
+        "description": {
+          "en": "Evergreen but duller: leaves olive-green with some straw-coloured tips and margins, curled lengthwise in hard frost; culms yellow-green.",
+          "de": "Immergrün, aber matter: olivgrüne Blätter mit teils strohfarbenen Spitzen und Rändern, bei starkem Frost eingerollt; Halme gelbgrün."
+        },
+        "all": [
+          {
+            "kind": "mean",
+            "when": "below",
+            "valueC": 7
+          },
+          {
+            "kind": "day-length",
+            "when": "below",
+            "hours": 11
+          }
+        ],
+        "latest": [
+          {
+            "kind": "after",
+            "since": "summer-full",
+            "days": 200
+          }
+        ]
+      },
+      {
+        "id": "old-leaf-shed",
+        "title": {
+          "en": "Spring leaf change",
+          "de": "Frühjahrs-Laubwechsel"
+        },
+        "description": {
+          "en": "Canopy thinner: a third of the old leaves yellow and falling into the litter, tight new leaf spears at the twig ends.",
+          "de": "Lichtere Krone: etwa ein Drittel der alten Blätter vergilbt und fällt in die Streu, neue Blattspieße an den Zweigenden."
+        },
+        "all": [
+          {
+            "kind": "day-length",
+            "when": "above",
+            "hours": 11.5
+          },
+          {
+            "kind": "mean",
+            "when": "above",
+            "valueC": 7
+          }
+        ]
+      },
+      {
+        "id": "shooting",
+        "title": {
+          "en": "New culm shoots",
+          "de": "Halmsprossen"
+        },
+        "description": {
+          "en": "Pointed new shoots 20 to 100 cm, wrapped in olive-buff sheaths with purple streaks, rise from the soil beside the old green culms.",
+          "de": "Spitze neue Sprosse von 20 bis 100 cm in olivbeigen, violett gestreiften Halmscheiden wachsen neben den alten grünen Halmen."
+        },
+        "all": [
+          {
+            "kind": "warmth",
+            "since": "old-leaf-shed",
+            "baseC": 10,
+            "sumK": 40
+          }
+        ]
+      },
+      {
+        "id": "culm-extension",
+        "title": {
+          "en": "Culm extension",
+          "de": "Halmstreckung"
+        },
+        "description": {
+          "en": "Young culms 2 to 4 m, fresh green with white bloom, still nearly branchless, papery sheaths peeling off; old canopy full again.",
+          "de": "Junge Halme von 2 bis 4 m, frischgrün und weiß bereift, noch fast ohne Zweige, papierene Scheiden lösen sich; alte Krone wieder dicht."
+        },
+        "all": [
+          {
+            "kind": "after",
+            "since": "shooting",
+            "days": 20
+          }
+        ]
+      },
+      {
+        "id": "new-foliage",
+        "title": {
+          "en": "New foliage",
+          "de": "Neues Laub"
+        },
+        "description": {
+          "en": "Branches unfold on the young culms with small bright-green leaves, lighter than the foliage of the old culms.",
+          "de": "An den jungen Halmen entfalten sich Zweige mit kleinen hellgrünen Blättern, heller als das Laub der alten Halme."
+        },
+        "all": [
+          {
+            "kind": "after",
+            "since": "culm-extension",
+            "days": 35
+          }
+        ]
+      },
+      {
+        "id": "summer-full",
+        "title": {
+          "en": "Full summer foliage",
+          "de": "Volles Sommerlaub"
+        },
+        "description": {
+          "en": "Six culms 2.4 to 4.5 m with dense fans of drooping, mid-green lanceolate leaves 8 to 18 cm long, tops nodding outwards.",
+          "de": "Sechs Halme von 2,4 bis 4,5 m mit dichten Fächern hängender, mittelgrüner, lanzettlicher Blätter von 8 bis 18 cm, Spitzen nach außen nickend."
+        },
+        "all": [
+          {
+            "kind": "after",
+            "since": "new-foliage",
+            "days": 40
+          }
+        ]
+      }
+    ],
+    "authored": "summer-full",
+    "steady": "summer-full",
+    "observations": [
+      {
+        "station": "frankfurt-am-main",
+        "stage": "shooting",
+        "from": 121,
+        "to": 212,
+        "reference": "chan-2024"
+      },
+      {
+        "station": "zurich",
+        "stage": "shooting",
+        "from": 121,
+        "to": 212,
+        "reference": "chan-2024"
+      },
+      {
+        "station": "frankfurt-am-main",
+        "stage": "old-leaf-shed",
+        "from": 60,
+        "to": 151,
+        "reference": "gkh-bamboo"
+      }
+    ],
+    "source": "literature",
+    "estimates": [
+      "climate.chillDays",
+      "climate.warmthK",
+      "climate.precipitationMm",
+      "site.moisture",
+      "site.soil",
+      "site.elevationM",
+      "site.spacingM",
+      "site.notes",
+      "regions.cultivated-china",
+      "regions.naturalised-eastern-usa",
+      "regions.cultivated-europe",
+      "planting",
+      "calendar",
+      "climate.coldestMonthC"
+    ],
+    "references": [
+      {
+        "id": "ncsu-phyllostachys-aureosulcata",
+        "citation": "North Carolina Extension Gardener Plant Toolbox: Phyllostachys aureosulcata. Hardiness: USDA zones 5a to 10b.",
+        "url": "https://plants.ces.ncsu.edu/plants/phyllostachys-aureosulcata/"
+      },
+      {
+        "id": "wikipedia-aureosulcata",
+        "citation": "Wikipedia: Phyllostachys aureosulcata (native to Zhejiang; cultivated in Beijing, Henan and Jiangsu; foliage may drop and culms die back below -18 °C).",
+        "url": "https://en.wikipedia.org/wiki/Phyllostachys_aureosulcata"
+      },
+      {
+        "id": "chan-2024",
+        "citation": "Chan, K. N., Veres, A., Liang, Z., Kisvarga, S. & Neményi, A. (2024). A shoot phenological study of certain Phyllostachys bamboo taxa under Central European climatic conditions. Plants 13(24), 3592.",
+        "url": "https://www.mdpi.com/2223-7747/13/24/3592"
+      },
+      {
+        "id": "gkh-bamboo",
+        "citation": "Gardening Know How: Yellowing bamboo leaves",
+        "url": "https://www.gardeningknowhow.com/garden-how-to/tools/yellowing-bamboo-leaves.htm"
+      },
+      {
+        "id": "ncsu-phyllo",
+        "citation": "NC State Extension, Phyllostachys aureosulcata",
+        "url": "https://plants.ces.ncsu.edu/plants/phyllostachys-aureosulcata/common-name/yellow-groove-bamboo"
+      },
+      {
+        "id": "rhs-phyllo",
+        "citation": "RHS, Phyllostachys aureosulcata",
+        "url": "https://www.rhs.org.uk/plants/20904/wd/details"
+      },
+      {
+        "id": "wiki-phyllo",
+        "citation": "Wikipedia, Phyllostachys aureosulcata",
+        "url": "https://en.wikipedia.org/wiki/Phyllostachys_aureosulcata"
+      }
+    ]
+  }
+}

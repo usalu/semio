@@ -1,0 +1,8 @@
+{
+  "subject": { "center": [10, -4, 7], "radius": 1 },
+  "crossing": { "center": [10.84, -4, 7], "radius": 0.5 },
+  "cavity": { "center": [9.62, -4, 7.12], "radius": 0.21 },
+  "segmentsPerPi": 36,
+  "maximumTriangles": 40000,
+  "volumeTolerance": 0.025
+}

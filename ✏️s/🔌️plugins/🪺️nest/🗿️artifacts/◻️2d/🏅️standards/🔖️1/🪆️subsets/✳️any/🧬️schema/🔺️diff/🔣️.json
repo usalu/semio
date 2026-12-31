@@ -8,13 +8,14 @@
   "required": [
     "parts",
     "stock",
-    "placements"
+    "placements",
+    "waitingReservations"
   ],
   "properties": {
     "rules": {
       "anyOf": [
         {
-          "$ref": "#/definitions/Rules"
+          "$ref": "#/definitions/RulesPatch"
         },
         {
           "type": "null"
@@ -29,6 +30,47 @@
     },
     "placements": {
       "$ref": "#/definitions/PlacementsDelta"
+    },
+    "linearResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "value": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/StoredLinearResult"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "linearStage": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "value": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/LinearResultStage"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "linearStageEdits": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/LinearStageEdit"
+      }
+    },
+    "waitingReservations": {
+      "$ref": "#/definitions/ReservationsDelta"
     }
   },
   "definitions": {
@@ -77,6 +119,30 @@
         "seed": {
           "type": "integer",
           "minimum": 0
+        },
+        "searchLanes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 16,
+          "x-semio-ui": {
+            "label": {
+              "en": "Search lanes",
+              "de": "Suchspuren"
+            }
+          }
+        },
+        "curveTolerance": {
+          "type": "number",
+          "minimum": 0.0001,
+          "x-semio-ui": {
+            "label": {
+              "en": "Curve tolerance (mm)",
+              "de": "Kurventoleranz (mm)"
+            }
+          }
+        },
+        "linear": {
+          "$ref": "#/definitions/LinearSnapshot"
         }
       }
     },
@@ -1122,7 +1188,7 @@
         "margin": {
           "anyOf": [
             {
-              "$ref": "#/definitions/Margin"
+              "$ref": "#/definitions/MarginPatch"
             },
             {
               "type": "null"
@@ -1168,6 +1234,12 @@
               "type": "null"
             }
           ]
+        },
+        "contourEdits": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/ContourAnchorEdit"
+          }
         }
       }
     },
@@ -1392,6 +1464,680 @@
           "anyOf": [
             {
               "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "StoredLinearResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "source",
+        "result",
+        "runId"
+      ],
+      "properties": {
+        "source": {
+          "type": "string",
+          "pattern": "^linear-v1:[0-9a-f]{64}$"
+        },
+        "result": {
+          "$ref": "#/definitions/LinearResult"
+        },
+        "runId": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "LinearResultStage": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "runId",
+        "source",
+        "placementTotal",
+        "unplacedTotal",
+        "result"
+      ],
+      "properties": {
+        "runId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "source": {
+          "type": "string",
+          "pattern": "^linear-v1:[0-9a-f]{64}$"
+        },
+        "placementTotal": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 20000
+        },
+        "unplacedTotal": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 20000
+        },
+        "result": {
+          "$ref": "#/definitions/LinearResult"
+        }
+      }
+    },
+    "LinearResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "placements",
+        "unplaced"
+      ],
+      "properties": {
+        "placements": {
+          "type": "array",
+          "maxItems": 20000,
+          "items": {
+            "$ref": "#/definitions/LinearPlacement"
+          }
+        },
+        "unplaced": {
+          "type": "array",
+          "maxItems": 20000,
+          "items": {
+            "$ref": "#/definitions/InstanceKey"
+          }
+        }
+      }
+    },
+    "LinearPlacement": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "instance",
+        "distance",
+        "translation",
+        "angle"
+      ],
+      "properties": {
+        "instance": {
+          "$ref": "#/definitions/InstanceKey"
+        },
+        "distance": {
+          "type": "number",
+          "minimum": 0
+        },
+        "translation": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": {
+            "type": "number"
+          }
+        },
+        "angle": {
+          "type": "number"
+        }
+      }
+    },
+    "InstanceKey": {
+      "type": "object",
+      "description": "One copy of one part.",
+      "additionalProperties": false,
+      "required": [
+        "partId",
+        "copy"
+      ],
+      "properties": {
+        "partId": {
+          "type": "string"
+        },
+        "copy": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4294967295
+        }
+      }
+    },
+    "LinearElement": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "partId",
+        "copy",
+        "start",
+        "end"
+      ],
+      "properties": {
+        "partId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "copy": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4294967295
+        },
+        "start": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": {
+            "type": "number"
+          }
+        },
+        "end": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": {
+            "type": "number"
+          }
+        },
+        "pinnedDistance": {
+          "type": "number",
+          "minimum": 0
+        }
+      }
+    },
+    "LinearSnapshot": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "curve",
+        "elements",
+        "gap"
+      ],
+      "properties": {
+        "curve": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 10000,
+          "items": {
+            "type": "array",
+            "minItems": 2,
+            "maxItems": 2,
+            "items": {
+              "type": "number"
+            }
+          }
+        },
+        "elements": {
+          "type": "array",
+          "maxItems": 20000,
+          "items": {
+            "$ref": "#/definitions/LinearElement"
+          }
+        },
+        "gap": {
+          "type": "number",
+          "minimum": 0
+        }
+      }
+    },
+    "LinearStageEdit": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "runId",
+        "source",
+        "placementOffset",
+        "unplacedOffset",
+        "removePlacements",
+        "removeUnplaced",
+        "placements",
+        "unplaced"
+      ],
+      "properties": {
+        "runId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "source": {
+          "type": "string",
+          "pattern": "^linear-v1:[0-9a-f]{64}$"
+        },
+        "placementOffset": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 20000
+        },
+        "unplacedOffset": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 20000
+        },
+        "removePlacements": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 20000
+        },
+        "removeUnplaced": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 20000
+        },
+        "placements": {
+          "type": "array",
+          "maxItems": 20000,
+          "items": {
+            "$ref": "#/definitions/LinearPlacement"
+          }
+        },
+        "unplaced": {
+          "type": "array",
+          "maxItems": 20000,
+          "items": {
+            "$ref": "#/definitions/InstanceKey"
+          }
+        }
+      }
+    },
+    "ReservationsDelta": {
+      "type": "object",
+      "description": "Row delta over the placements.",
+      "additionalProperties": false,
+      "required": [
+        "removed",
+        "inserted",
+        "moved",
+        "modified"
+      ],
+      "properties": {
+        "removed": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/ReservationsRemoval"
+          }
+        },
+        "inserted": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/ReservationsInsertion"
+          }
+        },
+        "moved": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/ReservationsRelocation"
+          }
+        },
+        "modified": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/ReservationsModification"
+          }
+        }
+      }
+    },
+    "ReservationsRemoval": {
+      "type": "object",
+      "description": "Removal of a placement row.",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "index"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "index": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4294967295
+        }
+      }
+    },
+    "ReservationsInsertion": {
+      "type": "object",
+      "description": "Insertion of a placement row.",
+      "additionalProperties": false,
+      "required": [
+        "index",
+        "row"
+      ],
+      "properties": {
+        "index": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4294967295
+        },
+        "row": {
+          "$ref": "#/definitions/InstanceKey"
+        }
+      }
+    },
+    "ReservationsRelocation": {
+      "type": "object",
+      "description": "Relocation of a placement row.",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "from",
+        "to"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "from": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4294967295
+        },
+        "to": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4294967295
+        }
+      }
+    },
+    "ReservationsModification": {
+      "type": "object",
+      "description": "Modification of a placement row.",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "patch"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "patch": {
+          "$ref": "#/definitions/ReservationPatch"
+        }
+      }
+    },
+    "ReservationPatch": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [],
+      "properties": {
+        "partId": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "copy": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 4294967295
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "ContourPointChange": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "expected",
+        "replacement"
+      ],
+      "properties": {
+        "expected": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "replacement": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 2,
+          "maxItems": 2
+        }
+      }
+    },
+    "ContourAnchorEdit": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "anchor",
+        "point"
+      ],
+      "properties": {
+        "anchor": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4294967295
+        },
+        "point": {
+          "$ref": "#/definitions/ContourPointChange"
+        },
+        "incoming": {
+          "$ref": "#/definitions/ContourPointChange"
+        },
+        "outgoing": {
+          "$ref": "#/definitions/ContourPointChange"
+        }
+      }
+    },
+    "MarginPatch": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "left": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "right": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "top": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "bottom": {
+          "type": [
+            "number",
+            "null"
+          ]
+        }
+      }
+    },
+    "RulesPatch": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "spacing": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "kerf": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "objective": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/Objective"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "partInHole": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "commonLine": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "guillotine": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "startCorner": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/Corner"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "workLimit": {
+          "anyOf": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "value": {
+                  "anyOf": [
+                    {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "seed": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "searchLanes": {
+          "anyOf": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "value": {
+                  "anyOf": [
+                    {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 16
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "curveTolerance": {
+          "anyOf": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "value": {
+                  "anyOf": [
+                    {
+                      "type": "number",
+                      "minimum": 0.0001
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "linear": {
+          "anyOf": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "value": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/definitions/LinearSnapshot"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              }
             },
             {
               "type": "null"

@@ -1,0 +1,72 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "cases"
+  ],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "cases": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "format",
+          "source",
+          "records",
+          "expect"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "format": {
+            "enum": [
+              "native",
+              "epjson",
+              "other"
+            ]
+          },
+          "source": {
+            "type": "string"
+          },
+          "records": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "kind"
+              ],
+              "properties": {
+                "kind": {
+                  "enum": [
+                    "zone",
+                    "ventilation",
+                    "opaque"
+                  ]
+                }
+              },
+              "additionalProperties": true
+            }
+          },
+          "expect": {
+            "enum": [
+              "commit",
+              "refuse",
+              "fallback",
+              "notice"
+            ]
+          }
+        }
+      }
+    }
+  }
+}

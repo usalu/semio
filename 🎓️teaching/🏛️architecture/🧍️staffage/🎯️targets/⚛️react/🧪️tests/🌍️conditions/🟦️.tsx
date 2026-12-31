@@ -9,8 +9,8 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import type { Asset, Language } from "@teaching/staffage";
-import { CONDITION_PARAMS, conditionsKey, loadStations, readConditions, shiftMonth, startingConditions, writeConditions, type Conditions } from "../../🔨️modules/🌍️conditions/🟦️.ts";
-import { SETTLE_MS, liveConditions } from "../../🔨️modules/🌍️conditions/📡️live/🟦️.ts";
+import { CONDITION_PARAMS, conditionsKey, dateText, loadStations, readConditions, shiftMonth, stationOf, startingConditions, writeConditions, type Conditions } from "../../🔨️modules/🌍️conditions/🟦️.ts";
+import { SETTLE_MS, liveConditions, useConditionsAddress } from "../../🔨️modules/🌍️conditions/📡️live/🟦️.ts";
 import { captionedAsset, originOf, seasonTag } from "../../🔨️modules/🌍️conditions/🧬️origin/🟦️.ts";
 import { degreesAt, zoomView } from "../../🔨️modules/🌍️conditions/🗺️map/🟦️.tsx";
 import { loadSeason, provideSeasonCatalog, seasonStateOf, seasonedPlant, habitatOf, stageTint } from "../../🔨️modules/🌍️conditions/🍂️engine/🟦️.ts";
@@ -73,6 +73,42 @@ describe("🔤️ the address", () => {
 
   it("steps months over the new year", () => {
     for (const entry of fixture.months) expect([shiftMonth(entry.day, 1), shiftMonth(entry.day, -1)]).toEqual([entry.next, entry.previous]);
+  });
+});
+
+describe("🧭️ an address that names a place or a day", () => {
+  const remembered = (): ArchiveStore => {
+    const store = new ArchiveStore(memoryStorage(), VIEWS);
+    store.dispatch({ type: "preferences-changed", patch: { conditions: startingConditions(300) } });
+    return store;
+  };
+  const running = (store: ArchiveStore) => renderHook(() => useConditionsAddress(), { wrapper: ({ children }: { children: ReactNode }) => <ArchiveProvider store={store} catalog={new CatalogStore(bundledCatalog)} language="en" t={translator("en")}>{children}</ArchiveProvider> });
+  const open = (hash: string): void => act(() => {
+    location.hash = hash;
+    dispatchEvent(new HashChangeEvent("hashchange"));
+  });
+  const shown = (store: ArchiveStore) => [store.getSnapshot().preferences.conditions?.place.station, store.getSnapshot().preferences.conditions?.day];
+
+  it("wins over the remembered state in a running tab, also going back and forward, and only an address without them takes the remembered one", async () => {
+    location.hash = "#/houses";
+    const store = remembered();
+    const view = running(store);
+    await waitFor(() => expect(location.hash).toBe("#/houses?at=zurich&day=300"));
+    for (const [hash, place, day] of [
+      ["#/vegetation/sunflower?at=frankfurt-am-main&day=205", "frankfurt-am-main", 205],
+      ["#/vegetation/sunflower?at=zurich&day=300", "zurich", 300],
+      ["#/vegetation/sunflower?at=frankfurt&day=205", "frankfurt-am-main", 205],
+      ["#/vegetation/sunflower?day=100", "frankfurt-am-main", 100],
+      ["#/vegetation/sunflower?at=nowhere-known&day=120", "frankfurt-am-main", 120],
+    ] as const) {
+      open(hash);
+      await waitFor(() => expect(shown(store), hash).toEqual([place, day]));
+      await waitFor(() => expect(location.hash).toContain(`at=${place}&day=${day}`));
+    }
+    open("#/compare");
+    await waitFor(() => expect(location.hash).toBe("#/compare?at=frankfurt-am-main&day=120"));
+    view.unmount();
+    location.hash = "";
   });
 });
 
@@ -180,6 +216,69 @@ describe("🍂️ a seasoned plant", () => {
   it("keys equal conditions equally", () => {
     expect(conditionsKey(conditions)).toBe(conditionsKey({ ...conditions }));
     expect(conditionsKey(null)).toBe("");
+  });
+});
+
+describe("🗺️ the lakes", () => {
+  it.each([false, true])("are the sea itself, cut out of land and verdicts, in every theme (large map %s)", async (large) => {
+    const store = new ArchiveStore(memoryStorage(), VIEWS);
+    const view = render(<ArchiveProvider store={store} catalog={new CatalogStore(bundledCatalog)} language="en" t={translator("en")}><SeasonPanel open asset={lavender} /></ArchiveProvider>);
+    if (large) fireEvent.click(await screen.findByRole("button", { name: translator("en")("season.mapLarge") }, { timeout: 30_000 }));
+    const scope = (): ParentNode => (large ? screen.getByRole("dialog") : view.container);
+    await waitFor(() => expect(scope().querySelector("[data-season-map] [data-lakes]")?.getAttribute("d")).toBeTruthy(), { timeout: 30_000 });
+    const map = scope().querySelector<SVGSVGElement>("[data-season-map] svg")!;
+    const lakes = map.querySelector("[data-lakes]")!;
+    expect(lakes.closest("mask")).toBeTruthy();
+    expect(lakes.getAttribute("fill")).toBe("black");
+    expect(map.innerHTML).not.toContain("--background");
+    const water = `url(#${lakes.closest("mask")!.id})`;
+    expect(map.querySelector("[data-verdict-cells]")!.closest("[mask]")!.getAttribute("mask")).toBe(water);
+    expect(map.querySelector("[data-land]")!.closest("[mask]")!.getAttribute("mask")).toBe(water);
+  });
+});
+
+describe("🗜️ the compact panel", () => {
+  const mountDense = async (language: Language, day: number | null) => {
+    const store = new ArchiveStore(memoryStorage(), VIEWS);
+    if (day !== null) store.dispatch({ type: "preferences-changed", patch: { conditions: startingConditions(day) } });
+    const view = render(<ArchiveProvider store={store} catalog={new CatalogStore(bundledCatalog)} language={language} t={translator(language)}><SeasonPanel dense /></ArchiveProvider>);
+    return { store, ...view };
+  };
+
+  it.each(["en", "de"] as const)("shows place, date, year slider and climate in one row in %s and opens to the full controls by keyboard", async (language) => {
+    const t = translator(language);
+    const user = userEvent.setup();
+    const { store, container } = await mountDense(language, 200);
+    const row = await waitFor(() => container.querySelector<HTMLElement>("[data-season-compact]")!);
+    await waitFor(() => expect(row.querySelector("[data-season-summary]")?.textContent).toMatch(/°C/u), { timeout: 30_000 });
+    expect(row.textContent).toContain(stationOf("zurich" as never)!.title[language]);
+    expect(row.textContent).toContain(dateText(200, language));
+    expect(container.querySelector("[data-season-map]")).toBeNull();
+    const toggle = screen.getByRole("button", { name: t("season.title") });
+    expect(toggle.getAttribute("aria-expanded")).toBe("false");
+    const slider = screen.getByRole("slider", { name: t("season.day") });
+    expect(slider.getAttribute("aria-valuetext")).toBe(dateText(200, language));
+    fireEvent.keyDown(slider, { key: "PageUp" });
+    expect(liveConditions(store).get()!.day).toBe(shiftMonth(200, 1));
+    fireEvent.change(slider, { target: { value: "15" } });
+    expect(liveConditions(store).get()!.day).toBe(15);
+    toggle.focus();
+    await user.keyboard("{Enter}");
+    expect(toggle.getAttribute("aria-expanded")).toBe("true");
+    await waitFor(() => expect(container.querySelector("[data-season-map]")).toBeTruthy(), { timeout: 30_000 });
+    expect(container.querySelector("[data-season-compact]")).toBeNull();
+    await user.keyboard("{Enter}");
+    expect(container.querySelector("[data-season-compact]")).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: t("season.asDrawn") }));
+    expect(liveConditions(store).get()).toBeNull();
+  });
+
+  it("is only its disclosure while the plants are as drawn, and leaves out the legend of what is not drawn", async () => {
+    const { container } = await mountDense("en", null);
+    expect(container.querySelector("[data-season-compact]")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: translator("en")("season.title") }));
+    await waitFor(() => expect(container.querySelector("[data-season-year] input[type=range]")).toBeTruthy(), { timeout: 30_000 });
+    expect(container.textContent).not.toContain(translator("en")("season.planting"));
   });
 });
 
@@ -403,6 +502,7 @@ describe("♿️ the panel", () => {
     act(() => void fireEvent.keyDown(slider, { key: "PageUp" }));
     expect(live.get()!.day).toBe(166);
     expect(slider.getAttribute("aria-valuetext")).toBeTruthy();
+    await waitFor(() => expect(container.textContent).toContain(translator(language)("season.planting")), { timeout: 30_000 });
     await waitFor(() => expect(container.querySelector("[data-verdict]")).toBeTruthy());
     expect(within(container as HTMLElement).getAllByRole("listitem").length).toBeGreaterThan(3);
     fireEvent.click(screen.getByRole("button", { name: translator(language)("season.mapLarge") }));

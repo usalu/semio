@@ -17,3 +17,19 @@ test("a confirmed recovery handoff releases only the matching failed opening", (
   expect(opening.get()).toBeNull();
   unsubscribe();
 });
+
+
+test("late counters cannot recreate or replace an opening", () => {
+  const opening = createDocumentOpeningV1();
+  opening.loading("one");
+  opening.counted("one", 9, 9);
+  expect(opening.get()).toMatchObject({ kind: "loading", phase: "reading", completed: 9, total: 9 });
+  opening.counted("one", 10, 12);
+  expect(opening.get()).toMatchObject({ completed: 10, total: 12 });
+  opening.counted("other", 1, 1);
+  expect(opening.get()).toMatchObject({ documentId: "one", completed: 10 });
+  opening.opened("one");
+  opening.counted("one", 11, 12);
+  opening.drawing("one");
+  expect(opening.get()).toBeNull();
+});

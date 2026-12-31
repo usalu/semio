@@ -1,0 +1,13 @@
+import {readFileSync,writeFileSync,mkdirSync} from "node:fs";
+import {resolve} from "node:path";
+import {createHash} from "node:crypto";
+import {createTwoFilesPatch} from "diff";
+const root=process.cwd(),ticket=import.meta.dir,rel="✏️s/🔌️plugins/🔋️energy/🔨️modules/⚡️simulation/⚙️engine/🧪️sim/🧪️tests/🔬️unit/🦀️.rs",sha=(s:string|Buffer)=>createHash("sha256").update(s).digest("hex");
+const fixture=readFileSync(resolve(ticket,"ventilation-authored-fixture.json"));
+if(sha(fixture)!=="f833ec77c38689150e766e47d4376b8929ac47b952c4ca21f0e5dc1fd30fdf66")throw Error("Fixture changed");
+const before=readFileSync(resolve(root,rel),"utf8"),test=readFileSync(resolve(ticket,"ventilation-annual-native-test.rs"),"utf8");
+if(sha(before)!=="b15cc31bb31a847a48e9cfb03456b0fc52036085b4bca964555886e6a0e3219a")throw Error("Source preimage changed; review and rebase");
+const fixtureDoc=JSON.parse(fixture.toString()),law=JSON.stringify({native:fixtureDoc.native,cases:fixtureDoc.cases.slice(0,2)});
+if(!test.includes(law)||!test.includes("fn mechanical_ventilation_annual_fan_ledger_and_cancel()"))throw Error("Test or authored fixture changed");
+const after=before+test,patch=createTwoFilesPatch(`a/${rel}`,`b/${rel}`,before,after,"","").replace(/^={3,}\n/u,`diff --git a/${rel} b/${rel}\n`).replace(/^(--- a\/[^\n]*?)\t\n/gmu,"$1\n").replace(/^(\+\+\+ b\/[^\n]*?)\t\n/gmu,"$1\n");
+const out=resolve(ticket,"🗑️generated/ventilation-annual-native");mkdirSync(out,{recursive:true});writeFileSync(resolve(out,"changes.patch"),patch);writeFileSync(resolve(out,"patch-stage.json"),JSON.stringify({version:1,lane:"vent-year",patch:"changes.patch",patchSha256:sha(patch),files:[{path:rel,pre:sha(before),post:sha(after)}],inputs:[]},null,2)+"\n");console.log(JSON.stringify({pre:sha(before),post:sha(after),patch:sha(patch)}));

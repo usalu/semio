@@ -153,7 +153,7 @@ it("imports a picked archive as an independent copy", async () => {
 it("reads byte references from the picked archive under its own identity, because the copy takes a new one", async () => {
   const view = setup(), read = vi.fn(async (..._args: unknown[]) => ({ version: 1, references: [] }));
   Object.assign(view.handle, { readDecodedState: read });
-  view.core.loadedPluginsRef.current[0]!.manifest.apps[0]!.commands = [{ id: "import-mesh", args: [{ id: "fileReferenceAbove" }] }] as never;
+  view.core.loadedPluginsRef.current[0]!.manifest.apps[0]!.commands = [{ id: "import-mesh", args: [{ id: "fileReferenceAbove", schema: { max: 750_000 } }] }] as never;
   selection.files = [portableArchiveFile()];
   await view.state.importDocumentArchive();
   expect(view.handle.loadAppDocumentArchive.mock.calls[0]?.[1]).toEqual(archive);

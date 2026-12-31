@@ -1,6 +1,6 @@
 {
   "picker": {
-    "accept": "image/png,image/jpeg,image/gif,image/bmp,image/tiff,image/webp,image/svg+xml,application/json,.png,.jpg,.jpeg,.gif,.bmp,.tif,.tiff,.webp,.svg,.json",
+    "accept": "image/png,image/jpeg,image/gif,image/bmp,image/tiff,image/webp,image/svg+xml,image/vnd.adobe.photoshop,application/json,.png,.jpg,.jpeg,.gif,.bmp,.tif,.tiff,.webp,.svg,.json,.psd,.psb",
     "readAs": "dataUrl",
     "importAction": "importPngFile",
     "maxFileBytes": 16777216
@@ -40,6 +40,11 @@
       "name": "webp-data-url",
       "payload": "data:image/webp;base64,UklGRg==",
       "offset": 23
+    },
+    {
+      "name": "psd-data-url",
+      "payload": "data:image/vnd.adobe.photoshop;base64,OEJQUwAB",
+      "offset": 38
     },
     {
       "name": "raster-json-data-url",

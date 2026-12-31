@@ -1,0 +1,114 @@
+{
+  "live": 1,
+  "bestPlaced": 2,
+  "bestUnplaced": 3,
+  "usedContainers": 1,
+  "packed": 6000,
+  "target": 7000,
+  "cargo": {
+    "id": "bin",
+    "copy": 0,
+    "mass": 2,
+    "height": 30,
+    "fill": 0.25,
+    "centre": [
+      10,
+      5,
+      15
+    ]
+  },
+  "expected": {
+    "live-placed": "1",
+    "live-unplaced": "4",
+    "best-placed": "2",
+    "best-unplaced": "3",
+    "best-containers": "1",
+    "subset-volume": "6000.00 / 7000.00 mm³",
+    "cargo:bin #1:fill": "25.0 %",
+    "cargo:bin #1:mass": "2.0 kg"
+  },
+  "heldBox": {
+    "partId": "beam",
+    "copy": 1,
+    "size": [
+      20,
+      10,
+      30
+    ],
+    "targetSize": [
+      100,
+      80,
+      60
+    ],
+    "translation": [
+      -10,
+      15,
+      0
+    ],
+    "quaternion": [
+      0,
+      0,
+      0,
+      1
+    ],
+    "inside": 3000,
+    "total": 6000,
+    "retargetWidth": 5,
+    "retargetInside": 1500
+  },
+  "expectedHeld": "3000.00 / 6000.00 mm³",
+  "heldVolumeReports": [
+    {
+      "measurement": {
+        "kind": "bounds",
+        "lower": 1480.25,
+        "upper": 3800.75
+      },
+      "expected": {
+        "en": "1480–3801 / 6000.00 mm³ (bounds)",
+        "de": "1480–3801 / 6000.00 mm³ (Grenzen)"
+      }
+    },
+    {
+      "measurement": {
+        "kind": "bounds",
+        "lower": 0.427734375,
+        "upper": 0.52265625
+      },
+      "expected": {
+        "en": "0.427–0.523 / 6000.00 mm³ (bounds)",
+        "de": "0.427–0.523 / 6000.00 mm³ (Grenzen)"
+      }
+    },
+    {
+      "measurement": {
+        "kind": "unavailable"
+      },
+      "expected": {
+        "en": "Measurement unavailable",
+        "de": "Messung nicht verfügbar"
+      }
+    }
+  ],
+  "heldCylinder": {
+    "rotation": [
+      0,
+      0,
+      0.3826834323650898,
+      0.9238795325112867
+    ],
+    "radius": 1,
+    "height": 1,
+    "size": [
+      2,
+      2,
+      0.6
+    ],
+    "translation": [
+      1,
+      1,
+      0.2
+    ],
+    "reference": 0.47123889803846897
+  }
+}

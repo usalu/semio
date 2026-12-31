@@ -6,11 +6,12 @@ Case 7: B starts while the seal in the store cannot be read; it says so, sends n
 Case 10: B's git does not answer the question for the committed history (a stand-in behind `SEMIO_GIT` that waits for a file); an edit and present new work must leave, a leftover of an old folder and a file whose deletion the fleet knows must stay and be named in B's attestation.
 Case 6 is the other fault: what becomes of an unsent edit when an incoming version arrives after the program has stored a copy of it. Its hold is the one of a change group: a `held` row in `.cache/f/conflicts/events.jsonl`,
 written by the TypeScript change-group module through `appendConflictEventsV1` and obeyed by the native publish pass (`follow::holds::conflicted`); it is neither the native conflict hold opt-in nor `build/🚉️land/✋️hold`.
-`--cases=` takes any of 1-5, 6, 7 and 10; without it all run (7 only for the repaired program). 6d (no hold, the daemon killed during a publish pass) does not show the fault: it is kept as a control, and what A holds at its end is not judged.
+Case 11: a turn of more than 120 s of work is no sleep: B gets thousands of new files at once until a turn lasts that long (the repaired program may split it). A real sleep cannot be tried on the hub: a stopped process is woken after 22 to 29 s there (measured 30 December); the unit vectors of `turn-gap.json` hold that half.
+`--cases=` takes any of 1-5, 6, 7, 10 and 11; without it all run (7 only for the repaired program). 6d (no hold, the daemon killed during a publish pass) does not show the fault: it is kept as a control, and what A holds at its end is not judged.
 
 B must not have hashed its change before the incoming version is applied (a stored copy of it makes this program take the incoming version over it); a daemon that starts folds the journals and applies first.
 """
-import datetime,hashlib,json,os,shutil,signal,socket,subprocess,sys,time
+import datetime,hashlib,json,os,re,shutil,signal,socket,subprocess,sys,time
 
 binary,S=sys.argv[1],sys.argv[2]
 expect=next((a.split('=',1)[1] for a in sys.argv[3:] if a.startswith('--expect=')),None)
@@ -31,8 +32,8 @@ def first_file(folder):
    if os.path.isfile(p) and not os.path.islink(p):return p
  return None
 
-chosen=next((a.split('=',1)[1] for a in sys.argv[3:] if a.startswith('--cases=')),'1-5,6,7,10' if expect=='repaired' else '1-5,6,10').split(',')
-if not set(chosen)<={'1-5','6','7','10'}:sys.exit('--cases= out of 1-5, 6, 7 and 10')
+chosen=next((a.split('=',1)[1] for a in sys.argv[3:] if a.startswith('--cases=')),'1-5,6,7,10,11' if expect=='repaired' else '1-5,6,10,11').split(',')
+if not set(chosen)<={'1-5','6','7','10','11'}:sys.exit('--cases= out of 1-5, 6, 7, 10 and 11')
 
 def preflight():
  print('proof of the sandbox, before anything starts (append opens write nothing):')
@@ -209,14 +210,29 @@ def case10():
  start('b',SEMIO_GIT=slow);time.sleep(5)
  put('b',known,v1);put('b',fresh,'present work\n');put('b',old,'work of an old folder\n');os.utime(f'{S}/b/{old}',(1.6e9,1.6e9));put('b',gone,'deleted work, a little changed\n')
  edit=until(lambda:events(known,'scratch-b'),60);new=until(lambda:events(fresh,'scratch-b'),120);time.sleep(30)
- stayed=not events(old,'scratch-b') and not events(gone,'scratch-b')
+ stayed='leftover '+('SENT' if events(old,'scratch-b') else 'held')+', deleted file '+('SENT AGAIN' if events(gone,'scratch-b') else 'held')
  def named():
   try:faults=json.load(open(f'{S}/store/v1/origins/scratch-b/attest.json')).get('faults') or []
   except (OSError,ValueError):return False
   return any(f.get('kind')=='history-wait' and any(p in json.dumps(f,ensure_ascii=False) for p in (old,gone)) for f in faults)
  told=until(named,120);arrived=new and until(lambda:read(f'{S}/a/{fresh}')=='present work\n',30)
- row('10','git gives no answer',f"edit {'sent' if edit else 'held'}, new work {'sent' if new else 'held'}, old work {'held' if stayed else 'SENT'}, {'named' if told else 'silent'}",want('edit sent, new work held, old work held, silent','edit sent, new work sent, old work held, named'),'taken' if arrived else 'NOT taken',arrived or expect=='today')
+ row('10','git gives no answer',f"edit {'sent' if edit else 'held'}, new work {'sent' if new else 'held'}, {stayed}, {'named' if told else 'silent'}",want('edit sent, new work held, leftover held, deleted file SENT AGAIN, silent','edit sent, new work sent, leftover held, deleted file held, named'),'taken' if arrived else 'NOT taken',arrived or expect=='today')
  open(answers,'w').close()
+
+def sent_b(folder):
+ where=f'{S}/store/v1/origins/scratch-b/segments'
+ return sum((read(f'{where}/{n}') or '').count(f'"{folder}/') for n in os.listdir(where)) if os.path.isdir(where) else 0
+
+def case11():
+ inside=None;longest=0
+ for attempt,count in enumerate((7000,12000,18000)):
+  folder=f'fill11-{attempt}';mark=len(read(f'{S}/b.log') or '');os.makedirs(f'{S}/new11/{folder}')
+  for n in range(count):open(f'{S}/new11/{folder}/{n:05}.txt','w').write(f'filler {attempt} {n}\n')
+  os.rename(f'{S}/new11/{folder}',f'{S}/b/{folder}');need(lambda:sent_b(folder)>=count,1500,f'B sends all of {folder}');time.sleep(10)
+  said=(read(f'{S}/b.log') or '')[mark:];longest=max([int(n) for n in re.findall(r'"event":"slow-turn","milliseconds":(\d+)',said)],default=0)
+  inside='resumed' if '(gap)' in said else 'not resumed'
+  if longest>=120000 or expect=='repaired':break
+ row('11','thousands of new files sent',inside,want('resumed','not resumed'),f'longest turn {longest/1000:.0f} s',longest>=120000 or expect=='repaired')
 
 try:
  start('a');start('b');time.sleep(3)
@@ -242,6 +258,7 @@ try:
   for label,mine_line,how in (('a',20,'held'),('b',1,'held'),('c',20,'held, edited while B is down'),('e',20,'as c, copy put into the store by hand'),('d',20,'no hold, publish pass ended')):case6(label,mine_line,how)
  if '7' in chosen:case7()
  if '10' in chosen:case10()
+ if '11' in chosen:case11()
 except RuntimeError as error:
  rows.append(('-','the trial stopped',str(error),'-','-','DIFFERS'))
 finally:
@@ -257,6 +274,6 @@ def table(head,body):
  for r in [head,*sorted(body)]:print('  '.join(str(c).ljust(w) for c,w in zip(r,widths)).rstrip())
 if rows:table(('case','put','base found','base expected','receiver',''),rows)
 if kept_rows:table(('case','B\'s edit is unsent','stored copy','B\'s file after','under lost/','B sends then','A at the end','expected (B\'s file; sends)',''),kept_rows)
-every=rows+kept_rows;failed=sum(r[-1]!='ok' for r in every);expected_count=(8 if '1-5' in chosen else 0)+(5 if '6' in chosen else 0)+(1 if '7' in chosen else 0)+(1 if '10' in chosen else 0)
+every=rows+kept_rows;failed=sum(r[-1]!='ok' for r in every);expected_count=(8 if '1-5' in chosen else 0)+(5 if '6' in chosen else 0)+(1 if '7' in chosen else 0)+(1 if '10' in chosen else 0)+(1 if '11' in chosen else 0)
 print(f'{len(every)-failed} of {expected_count} as expected for --expect={expect}')
 sys.exit(1 if failed or len(every)!=expected_count else 0)

@@ -90,6 +90,7 @@ pub fn print_gltf_diff(d: &GltfDiff) -> String {
     if let Some(v) = d.source_form {
         tokens.push(format!("source-form={}", enc_source_form(v)));
     }
+    if let Some(v) = d.omitted_opaque_glb_chunks { tokens.push(format!("omitted-opaque-glb-chunks={}", u8::from(v))); }
     tokens.join(" ")
 }
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
@@ -141,6 +142,8 @@ pub fn parse_gltf_diff(line: &str) -> Result<GltfDiff, String> {
             d.extras = Some(decode_option(rest, dec_json)?);
         } else if let Some(rest) = token.strip_prefix("source-form=") {
             d.source_form = Some(dec_source_form(rest)?);
+        } else if let Some(rest) = token.strip_prefix("omitted-opaque-glb-chunks=") {
+            d.omitted_opaque_glb_chunks = Some(match rest { "0" => false, "1" => true, _ => return Err("invalid omitted opaque GLB chunks flag".into()) });
         } else {
             return Err(format!("gltf diff: unknown token {token:?}"));
         }

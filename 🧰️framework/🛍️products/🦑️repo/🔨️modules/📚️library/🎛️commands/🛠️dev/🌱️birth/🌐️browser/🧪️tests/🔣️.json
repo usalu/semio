@@ -254,6 +254,62 @@
         "--component-source=bad"
       ],
       "refused": true
+    },
+    {
+      "argv": [
+        "dev",
+        "browser-pack",
+        "cad",
+        "input",
+        "candidate",
+        "--raw"
+      ],
+      "mode": "release"
+    },
+    {
+      "argv": [
+        "dev",
+        "browser-pack",
+        "bim",
+        "input",
+        "candidate",
+        "--raw"
+      ],
+      "mode": "release"
+    },
+    {
+      "argv": [
+        "dev",
+        "browser-pack",
+        "draw",
+        "input",
+        "candidate",
+        "--raw"
+      ],
+      "refused": true
+    },
+    {
+      "argv": [
+        "dev",
+        "browser-pack",
+        "cad",
+        "input",
+        "candidate",
+        "--raw",
+        "extra"
+      ],
+      "refused": true
+    },
+    {
+      "argv": [
+        "dev",
+        "browser-pack",
+        "cad",
+        "input",
+        "candidate",
+        "--other"
+      ],
+      "refused": true
     }
   ],
   "describeOptions": [

@@ -1,0 +1,94 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "host",
+    "door",
+    "sceneOffsetMeters",
+    "ray",
+    "expected"
+  ],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "host": {
+      "type": "integer"
+    },
+    "door": {
+      "type": "integer"
+    },
+    "sceneOffsetMeters": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "ray": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "origin",
+        "direction"
+      ],
+      "properties": {
+        "origin": {
+          "$ref": "#/$defs/point"
+        },
+        "direction": {
+          "$ref": "#/$defs/point"
+        }
+      }
+    },
+    "expected": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "doorDistance",
+        "wallDistance",
+        "meshId",
+        "kind",
+        "instanceId",
+        "area"
+      ],
+      "properties": {
+        "doorDistance": {
+          "type": "number"
+        },
+        "wallDistance": {
+          "type": "number"
+        },
+        "meshId": {
+          "type": "string"
+        },
+        "kind": {
+          "const": "door"
+        },
+        "instanceId": {
+          "type": "string"
+        },
+        "area": {
+          "type": "number"
+        }
+      }
+    }
+  },
+  "$defs": {
+    "point": {
+      "type": "array",
+      "prefixItems": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "number"
+        },
+        {
+          "type": "number"
+        }
+      ],
+      "minItems": 3,
+      "maxItems": 3
+    }
+  }
+}

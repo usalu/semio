@@ -1,0 +1,7 @@
+{
+  "changed": {
+    "✏️s/ws/member/Cargo.toml": "[package]\nname = \"changed-sheet\"\nversion = \"0.1.0\"\nedition = \"2021\"\n",
+    "✏️s/ws/member/src/lib.rs": "pub fn version() -> u8 { 3 }\n"
+  },
+  "lock": "version = 4\n\n[[package]]\nname = \"changed-sheet\"\nversion = \"0.1.0\"\n"
+}

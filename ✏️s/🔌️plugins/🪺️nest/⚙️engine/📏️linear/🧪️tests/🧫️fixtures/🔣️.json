@@ -1,0 +1,18 @@
+{
+  "problem": {
+    "curve": [{"x":0,"y":0},{"x":4,"y":0},{"x":4,"y":6}],
+    "elements": [
+      {"part":0,"copy":0,"start":{"x":0,"y":0},"end":{"x":2,"y":0}},
+      {"part":1,"copy":0,"start":{"x":0,"y":0},"end":{"x":0,"y":2}},
+      {"part":2,"copy":0,"start":{"x":0,"y":0},"end":{"x":4,"y":0}},
+      {"part":3,"copy":0,"start":{"x":0,"y":0},"end":{"x":2,"y":0}}
+    ],
+    "gap": 1
+  },
+  "expected": [
+    {"part":0,"copy":0,"distance":1,"center":{"x":1,"y":0},"angle":0},
+    {"part":1,"copy":0,"distance":5,"center":{"x":4,"y":1},"angle":0},
+    {"part":3,"copy":0,"distance":8,"center":{"x":4,"y":4},"angle":1.5707963267948966}
+  ],
+  "unplaced": [{"part":2,"copy":0}]
+}

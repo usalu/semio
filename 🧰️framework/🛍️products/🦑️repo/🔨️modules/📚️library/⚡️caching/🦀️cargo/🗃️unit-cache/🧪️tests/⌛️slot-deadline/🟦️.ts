@@ -11,6 +11,8 @@ test("a live holder whose compile never finishes cannot stall a waiter beyond it
  const root=scratch(),held=tryAcquireSlotV1(root,1)!,started=Date.now();
  const outcome=await acquireSlotV1(root,1,{maximumWaitMilliseconds:700}).then(()=>undefined,error=>error);
  expect(outcome).toBeInstanceOf(SlotWaitTimeoutV1);
+ expect(outcome.waitedMs).toBeGreaterThanOrEqual(700);
+ expect(outcome.eligibility).toEqual({requested:1,priorPrefix:0,unavailable:1});
  expect(Date.now()-started).toBeLessThan(3000);
  expect(readdirSync(join(root,"q"),{withFileTypes:true}).length).toBe(0);
  held.release();

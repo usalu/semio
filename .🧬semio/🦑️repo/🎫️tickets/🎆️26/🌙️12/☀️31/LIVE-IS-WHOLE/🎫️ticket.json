@@ -1,0 +1,19 @@
+{
+  "title": "Live is whole",
+  "emoji": "🩹",
+  "status": "open",
+  "description": "The code on live compiles and every open blocker is resolved or reduced to a named decision: check and finish the mend stages for the known breaks, mend what the check of semio-hub finds by the number of crates it hides, triage every open blocker, and show the broken crates before and after with evidence from a real compile.",
+  "goal": "AI-OPTIMIZED-REPO",
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-31 03:25:20",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "3647b391ae9178074dc850c3d573c173b11c5826",
+      "prompt": "The code on live compiles and every open blocker is resolved or reduced to a named decision: check and finish the mend stages for the known breaks, mend what the check of semio-hub finds by the number of crates it hides, triage every open blocker, and show the broken crates before and after with evidence from a real compile.",
+      "llm": "opus-5-6"
+    }
+  ]
+}

@@ -63,6 +63,11 @@ pub enum UiDirtySection {
 
 /// ⚖️ The selection law both shells answer to, and the union one coalesced refresh pass owes. [Design notes](README.md#source-notes-72).
 impl UiDirtyScope {
+    /// 🎚️ Requests the Tool section for a fresh pane focus.
+    pub fn tool_measures_only() -> Self {
+        Self::Partial { window_bodies: Vec::new(), panel_bodies: Vec::new(), utilities: false, tools: true, engagements: false, measures: false, labels: false }
+    }
+
     /// 🚫️ Nothing to re-render at all — the caller must not even open a refresh pass.
     pub fn asks_for_nothing(&self) -> bool {
         matches!(self, Self::None)

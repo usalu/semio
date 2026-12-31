@@ -1,5 +1,5 @@
 /** 🛂️ Keeps one signed picker transfer and its pending guest crossing within the reservation lifetime. */
-import { ACTOR_BYTE_PAGE_BYTES, createActorBytePage } from "@semio-tech/framework/actor/page";
+import { ACTOR_BYTE_PAGE_BYTES } from "@semio-tech/framework/actor/page";
 import type { ShardCommandIngressPage } from "@semio-tech/framework-actor/shard-client";
 import type { BrowserActorActionCommitReceiptV1, SignedOriginalMediaFrame, SignedOriginalMediaInput, SignedOriginalMediaReceipt } from "@semio-tech/framework/browser-bundle/action-handoff";
 import type { BrowserActorChildValue } from "@semio-tech/framework-plugin/browser-bundle/child";
@@ -26,7 +26,7 @@ function crossing({ frame, identity }: Pending): Crossing {
     return { events: [], page: {
       cursor: { owner, seq, kind, generation: BigInt("0x" + loan.generation), instance: loan.instanceId, commandIndex: 0,
         commandCount: 1, itemCount: 1, metadata: extent, pageIndex: frame.index, pageCount: Math.ceil(extent / ACTOR_BYTE_PAGE_BYTES) },
-      bytes, page: createActorBytePage(bytes),
+      bytes,
     } };
   }
   const control: BrowserActorChildValue = frame.phase === "begin" ? { tag: frame.phase, val: { name: frame.name, mediaType: frame.mediaType } } : { tag: frame.phase };

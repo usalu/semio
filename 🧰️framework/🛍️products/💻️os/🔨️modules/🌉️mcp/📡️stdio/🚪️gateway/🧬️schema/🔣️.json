@@ -1,6 +1,25 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
   "definitions": {
+    "Buffers": {
+      "const": {
+        "clientBytes": 33554432,
+        "diagnosticBytes": 1048576,
+        "unansweredIds": 1024,
+        "unanswered": {
+          "en": "[semio-os-mcp] the native server left {count} requests unanswered; ending the session",
+          "de": "[semio-os-mcp] der native Server ließ {count} Anfragen unbeantwortet; die Sitzung wird beendet"
+        },
+        "unread": {
+          "en": "[semio-os-mcp] the client has not read {bytes} bytes; ending the session",
+          "de": "[semio-os-mcp] der Client hat {bytes} Bytes nicht gelesen; die Sitzung wird beendet"
+        },
+        "dropped": {
+          "en": "[semio-os-mcp] {count} progress lines dropped while nobody read them",
+          "de": "[semio-os-mcp] {count} Fortschrittszeilen verworfen, solange sie niemand las"
+        }
+      }
+    },
     "Publication": {
       "const": {
         "marker": ".semio-artifact.json",

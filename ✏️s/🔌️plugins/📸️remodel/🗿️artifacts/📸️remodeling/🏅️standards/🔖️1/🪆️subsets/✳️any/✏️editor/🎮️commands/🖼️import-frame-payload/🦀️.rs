@@ -154,7 +154,7 @@ fn file_frames(payload: &ImportFramePayload, scene: &RemodelingSnapshot, view: O
             if let Some(format) = remodeling_image::unsupported_still_format(&bytes) {
                 return (Vec::new(), None, None, None, view.map(|view| Effect::Notify { message: remodeling_labels(view).import_unsupported_format.fill(&[("name", &payload.name), ("format", format)]).into_string() }).into_iter().collect());
             }
-            let facts = photo_facts(&bytes, &mime);
+            let facts = photo_facts(&bytes);
             let Ok(photo) = prepare_photo(bytes, &mime, scene.params.ingest.downscale_long_edge_px, remodeling_image::MAX_STILL_PIXELS as usize) else { return (Vec::new(), None, None, None, invalid_file_notice(payload, view)) };
             let camera = photo.focal_pixels.map(|focal_pixels| PhotoCamera { name: photo.camera_name, focal_pixels, width: photo.width, height: photo.height });
             let reduction = photo.reduced_from.map(|from| Reduction { from, to: (photo.width, photo.height) });
@@ -165,10 +165,10 @@ fn file_frames(payload: &ImportFramePayload, scene: &RemodelingSnapshot, view: O
 }
 
 /// 🛰️ GPS, capture time and the alpha mask of a picked still.
-fn photo_facts(bytes: &[u8], mime: &str) -> PhotoFacts {
+fn photo_facts(bytes: &[u8]) -> PhotoFacts {
     let capture = remodeling_image::read_capture_metadata(bytes);
     let geo = capture.latitude_deg.zip(capture.longitude_deg).map(|(latitude_deg, longitude_deg)| GeoFix { latitude_deg, longitude_deg, altitude_m: capture.altitude_m, horizontal_sigma_m: capture.horizontal_sigma_m, vertical_sigma_m: None, yaw_deg: capture.yaw_deg, pitch_deg: capture.pitch_deg, roll_deg: capture.roll_deg });
-    let mask = mime.contains("png").then(|| remodeling_image::alpha_mask(bytes)).flatten().and_then(|mask| Some(ImageAsset { mime: "image/png".into(), width: mask.width, height: mask.height, data: base64_codec::base64_standard_encode(&remodeling_image::encode_mask_png(&mask).ok()?) }));
+    let mask = bytes.starts_with(b"\x89PNG\r\n\x1a\n").then(|| remodeling_image::alpha_mask(bytes)).flatten().and_then(|mask| Some(ImageAsset { mime: "image/png".into(), width: mask.width, height: mask.height, data: base64_codec::base64_standard_encode(&remodeling_image::encode_mask_png(&mask).ok()?) }));
     PhotoFacts { captured_at_ms: capture.captured_at_ms, geo, mask }
 }
 

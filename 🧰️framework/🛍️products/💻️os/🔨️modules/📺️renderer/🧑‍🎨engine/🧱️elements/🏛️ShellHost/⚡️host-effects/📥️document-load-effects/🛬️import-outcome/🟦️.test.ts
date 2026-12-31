@@ -10,7 +10,7 @@ for (const row of cases) test(row.name, async () => {
   let current = before;
   const landings = row.landed.map(landed => new Promise<boolean>(settle => setTimeout(() => { if (landed) current = after; settle(landed); }, 1)));
   const outcome = await importOutcomeV1(landings, before, async () => current, () => row.ownedFeedback === true);
-  expect(outcome).toBe(row.outcome);
+  expect(String(outcome)).toBe(row.outcome);
   if (before && current) expect(Buffer.compare(encodeDocumentArchiveBytes(before), encodeDocumentArchiveBytes(current)) !== 0).toBe(outcome === "changed");
 });
 

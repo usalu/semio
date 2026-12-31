@@ -8,63 +8,58 @@
 import type { VolumeSolid } from "../../../../../../../../../🎓️teaching/🏛️architecture/🧍️staffage/🧬️schema/🟦️.ts";
 import type { Season } from "../../../../../../../../../🎓️teaching/🏛️architecture/🧍️staffage/🧬️schema/🍂️season/🟦️.ts";
 import { add, axisSolid, census, cross, look, mul, part, readPlant, rnd, SCALES, stage, sway, tint, unit, writeSeason, type Scale, type Vec } from "../kit/🟦️.ts";
-import { blade, cone, disjoint, egg, heading, idsOf, lean, provenance, seated, swatches, type Rib } from "./lib.ts";
+import { turned } from "../q1/base.ts";
+import { meshes } from "../r8/asset.ts";
+import { ribbed, turned as turnedWavy, type Ribbed } from "../r8/leaf.ts";
+import { cone, disjoint, egg, heading, idsOf, lean, provenance, swatches } from "./lib.ts";
+import { keepSwatches } from "../r8/asset.ts";
 
 const plant = readPlant("hosta-clump", { wood: ["hosta-petiole"], foliage: ["hosta-blade"] });
 const UP: Vec = [0, 1, 0];
 const SHOOTS = [1, 2, 3, 4].map((n) => ({ bone: `shoot-${n}`, at: plant.frames[`shoot-${n}`]!.o }));
 const out = (shoot: (typeof SHOOTS)[number]): number => (Math.atan2(shoot.at[2], shoot.at[0]) * 180) / Math.PI;
-const cordate = [[0, 0.1], [0.05, 0.27], [0.16, 0.37], [0.32, 0.39], [0.5, 0.36], [0.68, 0.29], [0.84, 0.19], [0.94, 0.09], [1, 0.012]] as const;
-
-/** 🍃️ A leaf as one mesh from the foot of its shoot: a petiole of `stalk` metres leaving at `rise` degrees over the horizon towards `turn`, then a cordate blade of `length` pitched `pitch` degrees and folded by `cup`; `wave` lifts the middle of the blade, `broad` widens it and `skew` bends its tip sideways. */
-function leaf(shoot: (typeof SHOOTS)[number], dress: { material: string; tone: number; prefix: string }, n: number, spec: { turn: number; stalk: number; rise: number; length: number; pitch: number; cup: number; wave?: number; lift?: number; broad?: number; skew?: number }): VolumeSolid {
-  const away = heading(spec.turn);
-  const angle = (deg: number): Vec => unit(add(mul(away, Math.cos((deg * Math.PI) / 180)), mul(UP, Math.sin((deg * Math.PI) / 180))));
-  const foot: Vec = [shoot.at[0], (spec.lift ?? 0.004), shoot.at[2]];
-  const stem = angle(spec.rise);
-  const side = unit(cross(stem, UP));
-  const along = angle(spec.pitch);
-  const normal = unit(cross(side, along));
-  const end = add(foot, mul(stem, spec.stalk));
-  const ribs: Rib[] = [
-    { c: foot, side, normal: unit(cross(side, stem)), half: 0.007, thick: 0.012 },
-    { c: add(foot, mul(stem, spec.stalk * 0.95)), side, normal: unit(cross(side, stem)), half: 0.006, thick: 0.01, cup: 0.5 },
-    ...cordate.map(([t, half]): Rib => ({ c: add(add(add(end, mul(along, t * spec.length)), mul(normal, (spec.wave ?? 0) * spec.length * Math.sin(Math.PI * t))), mul(side, (spec.skew ?? 0) * spec.length * t * t)), side, normal, half: half * spec.length * (spec.broad ?? 1), cup: spec.cup, thick: 0.004 })),
-  ];
-  const solid = blade(plant, shoot.bone, ribs, dress, n, { sheet: true });
-  seated(plant, [[solid, foot]], 0.02);
-  return solid;
+/** 🍃️ Ribbed leaves as organs: a stalk and four strips a leaf, alternately a shade lighter, so that the ribs read; the foot of every stalk stands in the soil of its shoot. */
+function ribs(prefix: string, stalkMaterial: string, materials: readonly [string, string], stalkR: number, leaves: readonly { readonly shoot: (typeof SHOOTS)[number]; readonly foot: Vec; readonly spec: Ribbed }[]): VolumeSolid[] {
+  return leaves.flatMap(({ shoot, foot, spec }, i) => {
+    const tags = [`organ-${prefix}-${i + 1}`];
+    const { stalk, strips } = ribbed(foot, spec, 0.008);
+    const { slender: _slender, ...stem } = axisSolid(plant, shoot.bone, stalk, [stalkR * 1.3, stalkR, stalkR * 0.9, stalkR * 0.8], { material: stalkMaterial, tone: 0.55, prefix: `${prefix}stalk` }, i + 1) as VolumeSolid & { slender?: boolean };
+    return [{ ...stem, tags } as VolumeSolid, ...strips.map((mesh, k) => ({ ...meshes(plant, { material: materials[k % 2]!, tone: k % 2 === 0 ? 0.52 : 0.62, prefix }, [{ bone: shoot.bone, mesh }])[0], id: `${prefix}${"abcd"[k]}-${String(i + 1).padStart(3, "0")}`, tags }) as VolumeSolid)];
+  });
 }
+const nearest = (turn: number): (typeof SHOOTS)[number] => SHOOTS.reduce((best, candidate) => (Math.cos(((out(candidate) - turn) * Math.PI) / 180) > Math.cos(((out(best) - turn) * Math.PI) / 180) ? candidate : best));
 
-/** 🌱️ The young leaves of the unfurling stage: five a shoot, half open and steep. */
-const youngLeaves = () => SHOOTS.flatMap((shoot, s) => Array.from({ length: 5 }, (_, i) => {
+/** 🌱️ The young leaves of the unfurling stage: four a shoot, the middle ones still half rolled and upright, the outer ones opening and leaning out. */
+const youngLeaves = (stalkR = 0.007) => ribs("young", "hosta-petiole", ["hosta-young-inner", "hosta-young"], stalkR, SHOOTS.flatMap((shoot, s) => Array.from({ length: 4 }, (_, i) => {
   const key = `young/${s}/${i}`;
-  return leaf(shoot, i % 2 === 0 ? { material: "hosta-young", tone: 0.56 + 0.02 * ((s + i) % 4), prefix: "young-leaf" } : { material: "hosta-young-inner", tone: 0.48 + 0.02 * ((s + i) % 4), prefix: "young-leaf-in" }, s * 5 + i + 1, { turn: out(shoot) + (i - 2) * 46 + 14 * sway(`${key}/turn`), stalk: 0.1 + 0.07 * rnd(`${key}/stalk`), rise: 76 - 9 * Math.abs(i - 2) - 6 * rnd(`${key}/rise`), length: 0.15 + 0.05 * rnd(`${key}/len`), pitch: 62 - 11 * Math.abs(i - 2) - 8 * rnd(`${key}/pitch`), cup: 0.34 + 0.12 * rnd(`${key}/cup`), broad: 1.08, skew: 0.08 * sway(`${key}/skew`) });
-}));
+  const open = i / 3;
+  const turnDeg = out(shoot) + [0, 96, -88, 20][i]! + 16 * sway(`${key}/turn`);
+  return { shoot, foot: add([shoot.at[0], 0.006, shoot.at[2]], mul(heading(turnDeg), 0.012)), spec: { turnDeg, wedge: 0.42, stalkM: 0.15 - 0.075 * open + 0.05 * rnd(`${key}/stalk`), riseDeg: 85 - 38 * open, lengthM: 0.17 + 0.03 * rnd(`${key}/len`), liftDeg: 83 - 36 * open, arcDeg: 6 + 62 * open, cupDeg: 70 - 42 * open, broad: 0.92 + 0.12 * open, skew: 0.06 * sway(`${key}/skew`) } };
+})));
 
-/** 🍂️ The collapsed leaves: fourteen lying flat on the soil about the crown, limp and a little crumpled. */
-const remains = () => Array.from({ length: 14 }, (_, i) => {
+/** 🍂️ The collapsed leaves: ten about the crown, their stalks lying on the soil, the shrivelled blades arched over it with the rim curled under, so that their ribs show. */
+const remains = (stalkR = 0.006) => ribs("remains", "hosta-straw", ["hosta-straw", "hosta-straw-shade"], stalkR, Array.from({ length: 10 }, (_, i) => {
   const key = `remains/${i}`;
-  const turn = (i * 360) / 14 + 11 * sway(`${key}/turn`);
-  const shoot = SHOOTS.reduce((best, candidate) => (Math.cos(((out(candidate) - turn) * Math.PI) / 180) > Math.cos(((out(best) - turn) * Math.PI) / 180) ? candidate : best));
-  return leaf(shoot, { material: "hosta-straw", tone: 0.7, prefix: "leaf-remains" }, i + 1, { turn, stalk: 0.14 + 0.16 * rnd(`${key}/stalk`), rise: 2.5, length: 0.2 + 0.1 * rnd(`${key}/len`), pitch: -1.5, cup: 0.14 * sway(`${key}/cup`), wave: 0.1 + 0.12 * rnd(`${key}/wave`), lift: 0.012, broad: 0.62 + 0.36 * rnd(`${key}/broad`), skew: 0.3 * sway(`${key}/skew`) });
-});
+  const turnDeg = i * 36 + 12 * sway(`${key}/turn`);
+  const shoot = nearest(turnDeg);
+  return { shoot, foot: add([shoot.at[0], 0.014, shoot.at[2]], mul(heading(turnDeg), 0.02)), spec: { turnDeg, stalkM: 0.09 + 0.09 * rnd(`${key}/stalk`), riseDeg: 9 + 5 * rnd(`${key}/rise`), lengthM: 0.21 + 0.06 * rnd(`${key}/len`), liftDeg: 34 + 8 * rnd(`${key}/lift`), arcDeg: 84 + 10 * rnd(`${key}/arc`), cupDeg: -20 - 8 * rnd(`${key}/cup`), broad: 0.6 + 0.2 * rnd(`${key}/broad`), skew: 0.16 * sway(`${key}/skew`) } };
+}).filter(({ spec }) => spec.lengthM > 0));
 
-/** 🪻️ The four scapes: one a shoot, bowing out a little, 0.74 to 0.84 m. */
+/** 🪻️ The four scapes: one a shoot, bowing out a little, 0.80 to 0.92 m. */
 const scapeLines = SHOOTS.map((shoot, s) => {
   const foot: Vec = [shoot.at[0], 0.004, shoot.at[2]];
   const away = heading(out(shoot) + 25 * sway(`scape/${s}/turn`));
-  return { shoot, foot, away, dir: lean(away, 3 + 5 * rnd(`scape/${s}/lean`)), bow: 0.05 + 0.09 * rnd(`scape/${s}/bow`), height: 0.74 + 0.1 * rnd(`scape/${s}/h`) };
+  return { shoot, foot, away, dir: lean(away, 3 + 5 * rnd(`scape/${s}/lean`)), bow: 0.05 + 0.09 * rnd(`scape/${s}/bow`), height: 0.8 + 0.12 * rnd(`scape/${s}/h`) };
 });
 /** 📍️ The point at the share `t` of a scape, which bows outwards towards its end. */
 const along = (line: (typeof scapeLines)[number], t: number): Vec => add(add(line.foot, mul(line.dir, line.height * t)), mul(line.away, line.bow * line.height * t * t));
 const SHARES = [0, 0.34, 0.67, 1];
-const PIECES = [["scape", 0, 0.42], ["scapemid", 0.4, 0.62], ["scapetop", 0.6, 1]] as const;
+const PIECES = [["scape", 0, 0.42], ["scapemid", 0.3, 1], ["scapetop", 0.6, 1]] as const;
 
-/** 🎋️ A scape as three pieces of one organ (foot in the mound, middle, top): a piece hidden by the leaves leaves the drawing alone, the pieces grow together about the foot. As thick as the printable feature of the scale. */
+/** 🎋️ A scape as three pieces of one organ (foot in the mound, the length above collapsed leaves, the top above the full mound): a piece hidden by the leaves leaves the drawing alone and a longer one runs through behind it, so the scape never breaks, the pieces grow together about the foot. As thick as the printable feature of the scale. */
 function scapes(scale: Scale) {
   const r = Math.max(0.005, scale / 10000);
-  return scapeLines.flatMap((line, s) => (scale === 200 ? ([["scapetop", 0.36, 1]] as const) : PIECES).map(([prefix, from, to]) => {
+  return scapeLines.flatMap((line, s) => (scale === 200 ? ([["scape", 0, 0.36], ["scapetop", 0.36, 1]] as const) : PIECES).map(([prefix, from, to]) => {
     const { slender: _slender, ...solid } = axisSolid(plant, line.shoot.bone, SHARES.map((t) => along(line, from + t * (to - from))), SHARES.map(() => r), { material: "hosta-scape", tone: 0.5, prefix, role: "detail" }, s + 1) as VolumeSolid & { slender?: boolean };
     return solid as VolumeSolid;
   }));
@@ -89,46 +84,52 @@ function capsules(scale: Scale): VolumeSolid[] {
   return [...stations(7, 0.35).map(({ bone, from, away, key }) => cone(plant, bone, from, add(from, mul(away, 0.03)), 0.0055, 0.0065, dress, key))];
 }
 
-/** 🌱️ The rolled shoots, three about every resting bud: the middle one (`inner`) is the tall blue-green roll, the two beside it the shorter purplish sheaths. */
-function shoots(inner: boolean) {
-  const pairs = SHOOTS.flatMap((shoot, s) => [0, 1, 2].filter((i) => (i === 1) === inner).map((i) => {
-    const key = `shoot/${s}/${i}`;
-    const turn = out(shoot) + (i - 1) * 85 + 25 * sway(`${key}/turn`);
-    const foot = add([shoot.at[0], 0.004, shoot.at[2]] as Vec, mul(heading(turn), 0.018 + 0.026 * rnd(`${key}/foot`)));
-    const length = (i === 1 ? 0.2 : 0.14) - 0.04 * rnd(`${key}/len`);
-    const up = lean(heading(turn), 3 + 8 * rnd(`${key}/lean`));
-    const girth = i === 1 ? [0.013, 0.021, 0.022, 0.017, 0.009, 0.0025] : [0.014, 0.019, 0.016, 0.01, 0.0045, 0.002];
-    const { slender: _slender, ...spear } = axisSolid(plant, shoot.bone, [0, 0.16, 0.38, 0.62, 0.85, 1].map((t) => add(foot, mul(up, length * t))), girth, inner ? { material: "hosta-shoot-green", tone: 0.5, prefix: "shoot-roll" } : { material: "hosta-shoot", tone: 0.4 + 0.03 * (i / 2), prefix: "shoot-sheath" }, s * 3 + i + 1) as VolumeSolid & { slender?: boolean };
-    return [spear as VolumeSolid, foot] as const;
-  }));
-  seated(plant, pairs, 0.04);
-  return pairs.map(([solid]) => solid);
-}
+/** 🌱️ The rolled shoots, three about every resting bud, of unequal height, each a tight cigar drawn out to a point; two short sheath scales clasp the foot of every one. */
+const SPEARS = SHOOTS.flatMap((shoot, s) => [0, 1, 2].map((i) => {
+  const key = `shoot/${s}/${i}`;
+  const turn = out(shoot) + (i - 1) * 100 + 20 * sway(`${key}/turn`);
+  const foot = add([shoot.at[0], 0.002, shoot.at[2]] as Vec, mul(heading(turn), i === 1 ? 0.012 : 0.05));
+  return { shoot, turn, foot, up: lean(heading(turn), i === 1 ? 3 : 9 + 5 * rnd(`${key}/lean`)), length: (i === 1 ? 0.2 : 0.12) - 0.045 * rnd(`${key}/len`), n: s * 3 + i + 1 };
+}));
+const rolls = (): VolumeSolid[] => SPEARS.map(({ shoot, foot, up, length, n }) => ({ ...meshes(plant, { material: "hosta-shoot-green", tone: 0.5, prefix: "roll" }, [{ bone: shoot.bone, mesh: turnedWavy(foot, up, length, 0.036, 3, [[0, 0.34, 0.3, 0], [0.22, 0.46, 0.38, 0], [0.5, 0.5, 0.4, 0], [0.78, 0.3, 0.24, 0], [1, 0.05, 0.04, 0]]) }])[0], id: `roll-${String(n).padStart(3, "0")}` }) as VolumeSolid);
+const sheaths = (): VolumeSolid[] => SPEARS.flatMap(({ shoot, foot, turn, length, n }) => [70, -110].map((side, k) => {
+  const away = heading(turn + side);
+  return { ...meshes(plant, { material: "hosta-shoot", tone: 0.36, prefix: "sheath" }, [{ bone: shoot.bone, mesh: turnedWavy(add(foot, mul(away, 0.009)), lean(away, 11), length * (k === 0 ? 0.46 : 0.34), 0.034, 2, [[0, 0.44, 0.36, 0], [0.3, 0.5, 0.34, 0], [0.7, 0.3, 0.2, 0], [1, 0.05, 0.05, 0]]) }])[0], id: `sheath-${String(2 * n - 1 + k).padStart(3, "0")}` } as VolumeSolid;
+}));
+/** 🟤️ The resting buds: two pointed brown noses on the crown of every shoot. */
+const noses = (): VolumeSolid[] => SHOOTS.flatMap((shoot, s) => [0, 1].map((k) => {
+  const away = heading(out(shoot) + 150 * k);
+  return { ...meshes(plant, { material: "hosta-bud", tone: 0.32, prefix: "nose" }, [{ bone: shoot.bone, mesh: turnedWavy(add([shoot.at[0], 0.002, shoot.at[2]], mul(away, 0.03 * k)), lean(away, 8 + 10 * k), 0.075 - 0.02 * k, 0.046, 3, [[0, 0.4, 0.34, 0], [0.32, 0.5, 0.42, 0], [0.7, 0.32, 0.26, 0], [1, 0.05, 0.04, 0]]) }])[0], id: `nose-${String(2 * s + k + 1).padStart(3, "0")}` } as VolumeSolid;
+}));
 
 /** ❄️ Snow lying over the crown: a low drift that the leaf mound hides while it stands. */
-const snow = (scale: Scale) => [egg(plant, "shoot-1", [0, 0.01, 0], [1, 0, 0], UP, scale === 500 ? [0.44, 0.1, 0.42] : [0.42, 0.075, 0.4], { material: "hosta-snow", tone: 0.96, prefix: "snow-drift" }, 1)];
+const snow = (scale: Scale) => [turned(plant.frames, "snow-drift-001", "shoot-1", "hosta-snow", 0.96, [0, 0, 0], UP, scale === 500 ? [[0, 0.44], [0.05, 0.42], [0.1, 0.2], [0.11, 0]] : [[0, 0.43], [0.03, 0.4], [0.055, 0.3], [0.07, 0.16], [0.075, 0]])];
 
 const each = <T,>(make: (scale: Scale) => T): Record<Scale, T> => Object.fromEntries(SCALES.map((s) => [s, make(s)])) as Record<Scale, T>;
 const parts = [
-  part("shoot-sheaths", { en: "Purplish sheaths of the shoots", de: "Violett überlaufene Scheiden der Austriebe" }, "base", 0.1, { 50: shoots(false), 100: shoots(false) }, {
-    en: "1:50 and 1:100: eight pointed purplish sheaths of 10 to 14 cm by 28 mm, two beside every rolled shoot, each growing about its foot; 1:200 and 1:500: below the printable feature.",
-    de: "1:50 und 1:100: acht spitze, violett überlaufene Scheiden von 10 bis 14 cm auf 28 mm, zwei neben jedem gerollten Trieb, jede wächst um ihren Fuß; 1:200 und 1:500: unter der druckbaren Größe.",
+  part("shoot-sheaths", { en: "Purplish sheaths of the shoots", de: "Violett überlaufene Scheiden der Austriebe" }, "base", 0.1, { 50: sheaths(), 100: sheaths() }, {
+    en: "1:50 and 1:100: twenty-four pointed purplish scales of 3 to 9 cm, two clasping the foot of every rolled shoot; 1:200 and 1:500: below the printable feature.",
+    de: "1:50 und 1:100: vierundzwanzig spitze, violett überlaufene Schuppen von 3 bis 9 cm, zwei um den Fuß jedes gerollten Triebs; 1:200 und 1:500: unter der druckbaren Größe.",
   }, "blades-inner"),
-  part("shoot-rolls", { en: "Rolled blue-green shoots", de: "Gerollte blaugrüne Austriebe" }, "base", 0.1, { 50: shoots(true), 100: shoots(true) }, {
-    en: "1:50 and 1:100: four tightly rolled blue-green spears of 16 to 20 cm, 44 mm at their thickest below the middle and drawn out to a point, one on every resting bud, each growing about its foot; 1:200 and 1:500: below the printable feature.",
-    de: "1:50 und 1:100: vier eng gerollte blaugrüne Speere von 16 bis 20 cm, unterhalb der Mitte mit 44 mm am dicksten und zu einer Spitze ausgezogen, einer auf jeder Ruheknospe, jeder wächst um seinen Fuß; 1:200 und 1:500: unter der druckbaren Größe.",
+  part("shoot-rolls", { en: "Rolled blue-green shoots", de: "Gerollte blaugrüne Austriebe" }, "base", 0.1, { 50: rolls(), 100: rolls() }, {
+    en: "1:50 and 1:100: twelve tightly rolled blue-green spears of 8 to 20 cm, 36 mm thick below the middle and drawn out to a point, three a resting bud, each growing about its foot; 1:200 and 1:500: below the printable feature.",
+    de: "1:50 und 1:100: zwölf eng gerollte blaugrüne Speere von 8 bis 20 cm, unterhalb der Mitte 36 mm dick und zu einer Spitze ausgezogen, drei je Ruheknospe, jeder wächst um seinen Fuß; 1:200 und 1:500: unter der druckbaren Größe.",
   }, "blades-inner"),
-  part("young-leaves", { en: "Unfurling leaves", de: "Sich entfaltende Blätter" }, "base", 0.5, each(youngLeaves), {
-    en: "All scales: twenty half-open leaves, five a shoot, each one mesh of a 10 to 17 cm petiole and a cupped blade of 15 to 20 cm standing steeply, growing about the crown.",
-    de: "Alle Maßstäbe: zwanzig halb geöffnete Blätter, fünf je Trieb, jedes ein Netz aus 10 bis 17 cm Stiel und schalenförmiger, steil stehender Spreite von 15 bis 20 cm, das um die Krone wächst.",
+  part("young-leaves", { en: "Unfurling leaves", de: "Sich entfaltende Blätter" }, "base", 0.5, { 50: youngLeaves(), 100: youngLeaves(), 200: youngLeaves(0.017), 500: [egg(plant, SHOOTS[0]!.bone, [0, 0.16, 0], UP, [1, 0, 0], [0.16, 0.19, 0.18], { material: "hosta-young", tone: 0.6, prefix: "young" }, 1)] }, {
+    en: "1:50 to 1:200: sixteen half-open leaves, four a shoot, each a stalk of 8 to 20 cm that widens into a cupped blade of 17 to 20 cm in four strips between its ribs, the inner ones still rolled and upright, the outer ones opening; 1:500: one rounded clump.",
+    de: "1:50 bis 1:200: sechzehn halb geöffnete Blätter, vier je Trieb, jedes ein Stiel von 8 bis 20 cm, der sich in eine schalenförmige Spreite von 17 bis 20 cm weitet, in vier Streifen zwischen ihren Rippen, die inneren noch gerollt und aufrecht, die äußeren sich öffnend; 1:500: ein gerundeter Horst.",
   }, "blades-inner"),
-  part("leaf-remains", { en: "Collapsed leaves on the soil", de: "Eingesunkene Blätter am Boden" }, "base", 0.3, each(remains), {
-    en: "All scales: fourteen limp leaves lying flat about the crown, each one mesh of petiole and crumpled, twisted blade of 20 to 30 cm, 1 to 3 cm above the soil.",
-    de: "Alle Maßstäbe: vierzehn schlaffe Blätter, die flach um die Krone liegen, jedes ein Netz aus Stiel und zerknitterter, verdrehter Spreite von 20 bis 30 cm, 1 bis 3 cm über dem Boden.",
+  part("leaf-remains", { en: "Collapsed leaves on the soil", de: "Eingesunkene Blätter am Boden" }, "base", 0.3, { 50: remains(), 100: remains(), 200: remains(0.017), 500: [egg(plant, SHOOTS[0]!.bone, [0, 0.052, 0], UP, [1, 0, 0], [0.052, 0.3, 0.27], { material: "hosta-straw", tone: 0.6, prefix: "remains" }, 1)] }, {
+    en: "1:50 to 1:200: ten shrivelled leaves about the crown, each a stalk on the soil and a blade of 21 to 27 cm in four strips between its ribs that arches 5 to 9 cm over the soil with its rim curled under; 1:500: one flat heap 10 cm high.",
+    de: "1:50 bis 1:200: zehn eingeschrumpfte Blätter um die Krone, jedes ein Stiel am Boden und eine Spreite von 21 bis 27 cm in vier Streifen zwischen ihren Rippen, die sich 5 bis 9 cm über den Boden wölbt, den Rand eingerollt; 1:500: ein flacher Haufen, 10 cm hoch.",
   }, "blades-outer"),
+  part("resting-buds", { en: "Resting buds on the crown", de: "Ruheknospen auf der Krone" }, "base", 0.1, { 50: noses(), 100: noses() }, {
+    en: "1:50 and 1:100: eight pointed brown buds of 5 to 7 cm, two a shoot; 1:200 and 1:500: below the printable feature.",
+    de: "1:50 und 1:100: acht spitze braune Knospen von 5 bis 7 cm, zwei je Trieb; 1:200 und 1:500: unter der druckbaren Größe.",
+  }),
   part("scapes", { en: "Flower scapes", de: "Blütenschäfte" }, "base", 0.08, { 50: scapes(50), 100: scapes(100), 200: scapes(200) }, {
-    en: "1:50 to 1:200: four leafless scapes of 0.74 to 0.84 m, one a shoot, bowing outwards, each three pieces of one organ that grows out of the crown through the mound, 10 mm thick at 1:50, 20 mm at 1:100, 40 mm at 1:200 (the printable feature), at 1:200 only the part above the collapsed leaves, from 0.28 m; 1:500: below the printable feature.",
-    de: "1:50 bis 1:200: vier blattlose, nach außen gebogene Schäfte von 0,74 bis 0,84 m, einer je Trieb, jeder drei Stücke eines Organs, das aus der Krone durch den Horst wächst, 10 mm stark in 1:50, 20 mm in 1:100, 40 mm in 1:200 (die druckbare Größe), in 1:200 nur der Teil über dem eingesunkenen Laub, ab 0,28 m; 1:500: unter der druckbaren Größe.",
+    en: "1:50 to 1:200: four leafless scapes of 0.80 to 0.92 m, one a shoot, bowing outwards, each three pieces of one organ that grows out of the crown through the mound, 10 mm thick at 1:50, 20 mm at 1:100, 40 mm at 1:200 (the printable feature), there in two pieces; 1:500: below the printable feature.",
+    de: "1:50 bis 1:200: vier blattlose, nach außen gebogene Schäfte von 0,80 bis 0,92 m, einer je Trieb, jeder drei Stücke eines Organs, das aus der Krone durch den Horst wächst, 10 mm stark in 1:50, 20 mm in 1:100, 40 mm in 1:200 (die druckbare Größe), dort in zwei Stücken; 1:500: unter der druckbaren Größe.",
   }, "petioles"),
   part("flowers", { en: "One-sided racemes of nodding bells", de: "Einseitswendige Trauben nickender Glocken" }, "base", 0.06, { 50: flowers(50), 100: flowers(100), 200: flowers(200) }, {
     en: "1:50 and 1:100: eleven nodding bells of 5 cm by 26 mm on the upper quarter of every scape, all turned to the side the scape leans to, seated in the scape; 1:200: one raceme of 22 by 6 cm beside every scape; 1:500: below the printable feature.",
@@ -180,6 +181,7 @@ const season: Season = {
     tint("hosta-ochre", { en: "Hosta leaf in autumn (ochre)", de: "Funkienblatt im Herbst (ocker)" }, "#bc923f"),
     tint("hosta-sheath-dry", { en: "Shoot sheath drying (pale mauve-brown)", de: "Eintrocknende Triebscheide (blass mauvebraun)" }, "#9a7c78"),
     tint("hosta-straw", { en: "Papery leaf remains (straw)", de: "Papierene Blattreste (strohfarben)" }, "#cdbd90"),
+    tint("hosta-straw-shade", { en: "Papery leaf remains, shaded furrow", de: "Papierene Blattreste, schattige Furche" }, "#b39c68"),
     tint("hosta-frosted", { en: "Hosta leaf after frost (glassy olive-brown)", de: "Funkienblatt nach Frost (glasig olivbraun)" }, "#67663f"),
     tint("hosta-dry", { en: "Hosta leaf after drought (scorched)", de: "Funkienblatt nach Trockenheit (versengt)" }, "#96895a"),
     tint("hosta-bud", { en: "Resting bud (brown)", de: "Ruheknospe (braun)" }, "#6d4e35"),
@@ -195,20 +197,20 @@ const season: Season = {
   tissues: TISSUES,
   parts,
   stages: [
-    stage(plant, "dormant", body(none, none, none, look(1, 0.55, "hosta-bud"), none), { "leaf-remains": look([1, 0.85, 0.5], [1, 0.8, 0.66], ["hosta-ochre", "hosta-straw"]) }, { en: "Nothing above ground but four brown resting buds under the collapsed leaves, which bleach to papery straw and thin out over the winter.", de: "Über der Erde nur vier braune Ruheknospen unter den eingesunkenen Blättern, die zu papierenem Stroh ausbleichen und über den Winter weniger werden." }),
-    stage(plant, "shoots", body(none, none, none, look(1, [0.55, 1], ["hosta-bud", "hosta-shoot", "hosta-shoot-slate", "hosta-shoot-green"])), { "shoot-sheaths": look(1, [0.35, 1], "hosta-shoot"), "shoot-rolls": look(1, [0.25, 1], ["hosta-shoot", "hosta-shoot", "hosta-shoot-slate", "hosta-shoot-green"]), "leaf-remains": look([0.5, 0], 0.66, "hosta-straw") }, { en: "Tightly rolled, pointed shoots push out of the bare crown between purplish sheaths, purplish at first, then blue-green.", de: "Eng gerollte, spitze Triebe schieben sich zwischen violett überlaufenen Scheiden aus der kahlen Krone, erst violett überlaufen, dann blaugrün." }),
-    stage(plant, "unfurling", body(none, none, none, look(1, 1, ["hosta-shoot-green", "hosta-petiole"])), { "young-leaves": look(1, [0.5, 1]), "shoot-sheaths": look([1, 1, 0], [1, 0.6], ["hosta-shoot", "hosta-sheath-dry"]) }, { en: "Half-open cupped leaves stand steeply and grow to a mound of 0.3 m; the sheaths at their feet dry away.", de: "Halb geöffnete, schalenförmige Blätter stehen steil und wachsen zu einem Horst von 0,3 m; die Scheiden an ihrem Fuß trocknen ein." }),
+    stage(plant, "dormant", body(none, none, none, none), { "resting-buds": look(1), "leaf-remains": look([1, 0.9, 0.6]), scapes: look([1, 0.75, 0.5], 1, "hosta-scape-dry"), capsules: look(0) }, { en: "Pointed brown resting buds between the collapsed leaves, which bleach to papery straw and thin out over the winter; some dry scapes still stand.", de: "Spitze braune Ruheknospen zwischen den eingesunkenen Blättern, die zu papierenem Stroh ausbleichen und über den Winter weniger werden; einige trockene Schäfte stehen noch." }),
+    stage(plant, "shoots", body(none, none, none, none), { "resting-buds": look([1, 0.5, 0]), "shoot-sheaths": look(1, [0.5, 1], "hosta-shoot"), "shoot-rolls": look(1, [0.35, 0.8, 1], ["hosta-shoot", "hosta-shoot-slate", "hosta-shoot-green"]), "leaf-remains": look([0.6, 0.3, 0]) }, { en: "Tightly rolled, pointed shoots push out of the bare crown between purplish sheaths, purplish at first, then blue-green.", de: "Eng gerollte, spitze Triebe schieben sich zwischen violett überlaufenen Scheiden aus der kahlen Krone, erst violett überlaufen, dann blaugrün." }),
+    stage(plant, "unfurling", body(none, none, none, none), { "young-leaves": look([0.5, 1, 1], [0.6, 0.85, 1]), "shoot-rolls": look([1, 0.5, 0], 1, "hosta-shoot-green"), "shoot-sheaths": look([1, 1, 0], [1, 0.8], ["hosta-shoot", "hosta-sheath-dry"]) }, { en: "Half-open cupped leaves stand steeply and grow to a mound of 0.3 m; the sheaths at their feet dry away.", de: "Halb geöffnete, schalenförmige Blätter stehen steil und wachsen zu einem Horst von 0,3 m; die Scheiden an ihrem Fuß trocknen ein." }),
     stage(plant, "full-leaf", body(look(1, 1, ["hosta-young", "hosta-blade"]), look(1, 1, ["hosta-young", "hosta-blade"]), look(1), look(1)), { scapes: look(1, [0.05, 0.4, 1]) }, { en: "The authored shingled mound; the scapes rise out of its heart and clear the leaves at the end.", de: "Der gezeichnete dachziegelartige Horst; die Schäfte wachsen aus seinem Herz und überragen zuletzt das Laub." }),
     stage(plant, "flowering", body(look(1), look(1), look(1), look(1)), { scapes: look(1), flowers: look([0.3, 1, 1], [0.7, 1, 1], ["hosta-flower-bud", "hosta-flower"]) }, { en: "Nodding white to pale lilac bells open up the one-sided racemes just above the mound.", de: "Nickende weiße bis blasslila Glocken öffnen sich die einseitswendigen Trauben hinauf, knapp über dem Horst." }),
     stage(plant, "seed-capsules", body(look(1, 1, ["hosta-blade", "hosta-browned"]), look(1, 1, ["hosta-blade", "hosta-tired"]), look(1), look(1)), { scapes: look(1, 1, ["hosta-scape", "hosta-scape-dry"]), capsules: look(1, [0.6, 1, 1], ["hosta-capsule", "hosta-capsule-ripe"]) }, { en: "Green, then tan capsules on the scapes; the leaves duller, the outer ones with browned margins.", de: "Grüne, dann hellbraune Kapseln an den Schäften; das Laub matter, die äußeren Blätter mit braunen Rändern." }),
-    { ...stage(plant, "autumn-yellow", body(look(1, 1, ["hosta-browned", "hosta-lime", "hosta-yellow", "hosta-gold", "hosta-ochre"]), look(1, 1, ["hosta-tired", "hosta-tired", "hosta-lime", "hosta-butter", "hosta-yellow"]), look(1, 1, ["hosta-petiole", "hosta-lime", "hosta-butter", "hosta-yellow"]), look(1)), { scapes: look(1, 1, "hosta-scape-dry"), capsules: look([1, 0.35], 1, "hosta-capsule-ripe") }, { en: "Butter yellow to ochre; the petioles give way and the blades lie on the soil, under the dry scapes.", de: "Buttergelb bis ocker; die Stiele knicken ein und die Spreiten liegen am Boden, unter den trockenen Schäften." }), pose: "autumn-collapse" },
+    { ...stage(plant, "autumn-yellow", body(look(1, 1, ["hosta-browned", "hosta-lime", "hosta-yellow", "hosta-gold", "hosta-ochre"]), look(1, 1, ["hosta-tired", "hosta-tired", "hosta-lime", "hosta-butter", "hosta-yellow"]), look(1, 1, ["hosta-petiole", "hosta-lime", "hosta-butter", "hosta-yellow"]), look(1)), { scapes: look(1, 1, "hosta-scape-dry"), capsules: look([1, 0.5, 0], 1, "hosta-capsule-ripe") }, { en: "Butter yellow to ochre; the petioles give way and the blades lie on the soil, under the dry scapes.", de: "Buttergelb bis ocker; die Stiele knicken ein und die Spreiten liegen am Boden, unter den trockenen Schäften." }), pose: "autumn-collapse" },
   ],
   weather: {
     snow: { tissues: { "outer-blades": { share: 1, size: 1, material: "hosta-snow" }, "inner-blades": { share: 1, size: 1, material: "hosta-snow" } }, parts: ["snow"], notes: { en: "Snow lies over the crown; where leaves stand, it covers them.", de: "Schnee liegt über der Krone; wo Blätter stehen, deckt er sie zu." } },
     drought: { tissues: { "outer-blades": { share: 1, size: 1, material: "hosta-dry" }, "inner-blades": { share: 1, size: 1, material: "hosta-tired" } }, parts: [], notes: { en: "The blades lose their bloom, the outer ones scorch from the margins.", de: "Die Spreiten verlieren ihren Reif, die äußeren versengen von den Rändern her." } },
     frost: { tissues: { "outer-blades": { share: 1, size: 1, material: "hosta-frosted" }, "inner-blades": { share: 1, size: 1, material: "hosta-frosted" }, petioles: { share: 1, size: 1, material: "hosta-frosted" } }, parts: [], pose: "autumn-collapse", notes: { en: "Frost turns the leaves glassy olive-brown and limp; they collapse onto the soil.", de: "Frost macht die Blätter glasig olivbraun und schlaff; sie sinken auf den Boden." } },
   },
-  swatches: swatches({ "hosta-shoot-slate": "leaf", "hosta-lime": "young", "hosta-butter": "yellow", "hosta-gold": "ochre", "hosta-blade": "leaf", "hosta-petiole": "stem", "hosta-young": "young", "hosta-young-inner": "leaf", "hosta-shoot": "bronze", "hosta-shoot-green": "leaf", "hosta-sheath-dry": "brown", "hosta-tired": "leaf", "hosta-browned": "dry", "hosta-yellow": "yellow", "hosta-ochre": "ochre", "hosta-straw": "yellow", "hosta-frosted": "brown", "hosta-dry": "dry", "hosta-bud": "brown", "hosta-scape": "leaf", "hosta-scape-dry": "ochre", "hosta-flower-bud": "flower", "hosta-flower": "flower", "hosta-capsule": "young", "hosta-capsule-ripe": "ochre", "hosta-snow": "snow" }),
+  swatches: keepSwatches("hosta-clump", swatches({ "hosta-straw-shade": "ochre", "hosta-shoot-slate": "leaf", "hosta-lime": "young", "hosta-butter": "yellow", "hosta-gold": "ochre", "hosta-blade": "leaf", "hosta-petiole": "stem", "hosta-young": "young", "hosta-young-inner": "leaf", "hosta-shoot": "bronze", "hosta-shoot-green": "leaf", "hosta-sheath-dry": "brown", "hosta-tired": "leaf", "hosta-browned": "dry", "hosta-yellow": "yellow", "hosta-ochre": "ochre", "hosta-straw": "yellow", "hosta-frosted": "brown", "hosta-dry": "dry", "hosta-bud": "brown", "hosta-scape": "leaf", "hosta-scape-dry": "ochre", "hosta-flower-bud": "flower", "hosta-flower": "flower", "hosta-capsule": "young", "hosta-capsule-ripe": "ochre", "hosta-snow": "snow" })),
 };
 
 const written = writeSeason(plant, season, process.argv[2]);

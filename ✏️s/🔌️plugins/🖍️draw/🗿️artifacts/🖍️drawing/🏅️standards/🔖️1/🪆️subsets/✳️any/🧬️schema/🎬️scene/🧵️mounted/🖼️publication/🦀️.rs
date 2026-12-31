@@ -1,11 +1,9 @@
 //! 🖼️ Builds and retires the exact mounted scene's bounded raster publication.
 use super::*;
-use super::artboard_work::ArtboardWork;
 use semio_framework_value::paged::Utf8Text;
 use super::candidate_assets::CandidateAssets;
 use super::candidate_json::CandidateJson;
-use super::framing_work::FramingWork;
-use super::owned_lane::OwnedLane;
+use semio_s_artifact_draw_drawing_scene_canvas_output::{artboard::ArtboardWork, framing::FramingWork, lane::OwnedLane};
 
 pub(super) struct Publication {
  identity:SceneIdentity,job:u64,plan:PublicationPlanBinding,artboard:ArtboardWork,framing:FramingWork,
@@ -18,7 +16,7 @@ pub(super) struct Publication {
 impl Publication {
  pub(super) fn new(identity:SceneIdentity,job:u64,plan:&DocumentScenePlan,document:&DrawingSnapshot)->Self{Self::new_with_plan(identity,job,plan.into(),document)}
  pub(super) fn new_with_plan(identity:SceneIdentity,job:u64,plan:PublicationPlan<'_>,document:&DrawingSnapshot)->Self {
-  Self{identity,job,plan:plan.binding(),artboard:ArtboardWork::new(),framing:FramingWork::new(document),frame:None,assets:Some(CandidateAssets::new(identity,job,plan,67_108_864,89_478_488)),texts:None,json:None,bytes:None,segments:None,lane:None,texts_close:None,bytes_close:None,segments_close:None,lane_close:None,reuse_binding:None,cancelled:false}
+  Self{identity,job,plan:plan.binding(),artboard:ArtboardWork::default(),framing:FramingWork::new(document),frame:None,assets:Some(CandidateAssets::new(identity,job,plan,67_108_864,89_478_488)),texts:None,json:None,bytes:None,segments:None,lane:None,texts_close:None,bytes_close:None,segments_close:None,lane_close:None,reuse_binding:None,cancelled:false}
  }
  pub(super) fn ready(&self)->bool { !self.cancelled&&self.lane.as_ref().is_some_and(OwnedLane::ready) }
  #[cfg(test)]

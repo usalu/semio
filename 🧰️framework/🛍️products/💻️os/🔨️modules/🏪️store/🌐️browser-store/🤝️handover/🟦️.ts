@@ -59,9 +59,10 @@ export function createBrowserTabV1(options:Readonly<{store:Pick<BrowserStoreV1,"
  };
  const claim=(id:string,how:LockOptions={ifAvailable:true}):Promise<BrowserClaimV1>=>{
   const running=pending.get(id);
-  if(running)return running.cancelled?running.result.then(()=>claim(id,how)):running.result;
+  if(running&&!running.cancelled)return running.result;
   const viewer:BrowserClaimV1={role:"viewer"};
   const attempt:ClaimAttempt={cancelled:false,admitting:false,result:Promise.resolve().then(async():Promise<BrowserClaimV1>=>{
+   if(running)await running.result.catch(()=>{});
    if(attempt.cancelled)return viewer;
    const epoch=held.get(id)?.epoch;
    if(epoch!==undefined)return {role:"editor",epoch};
@@ -93,7 +94,7 @@ export function createBrowserTabV1(options:Readonly<{store:Pick<BrowserStoreV1,"
     if(!entered&&isBrowserLockUnavailableV1(error))throw new BrowserCustodyUnavailableV1({cause:error});
     throw error;
    }
-  }).finally(()=>pending.delete(id))};
+  }).finally(()=>{if(pending.get(id)===attempt)pending.delete(id);})};
   pending.set(id,attempt);
   return attempt.result;
  };

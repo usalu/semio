@@ -1,0 +1,11 @@
+[
+  {"name":"unit cube","edit":null,"size":[1,1,1]},
+  {"name":"fractional vertex","edit":["vertices",1,"position",0,0.5],"size":null},
+  {"name":"line disagreement","edit":["curves3",0,"direction",0,0.25],"size":null},
+  {"name":"pcurve disagreement","edit":["curves2",0,"direction",0,2],"size":null},
+  {"name":"reversed normal","edit":["surfaces",0,"frame","z",2,1],"size":null},
+  {"name":"flipped face","edit":["faces",0,"flipped",true],"size":null},
+  {"name":"excess tolerance","edit":["vertices",0,"tolerance",0.000000002],"size":null},
+  {"name":"invalid version","edit":["version",1],"size":null},
+  {"name":"broken reference","edit":["edges",0,"start",999],"size":null}
+]

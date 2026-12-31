@@ -32,9 +32,9 @@ export function registerRoundTripsAppTypedTests(): void {
     { LoadDocumentArchive: { seq: 36, archive: documentArchive } },
     { MergeDocumentArchive: { seq: 43, archive: documentArchive } },
     { ReadDocumentArchive: { seq: 37 } },
-    { PollDocumentArchiveLoad: { seq: 38, operation: 36 } },
-    { CancelDocumentArchiveLoad: { seq: 39, operation: 36 } },
-    { AcknowledgeDocumentArchiveLoad: { seq: 40, operation: 36 } },
+    { PollDocumentArchiveLoad: { seq: 38, operation: 36n } },
+    { CancelDocumentArchiveLoad: { seq: 39, operation: 36n } },
+    { AcknowledgeDocumentArchiveLoad: { seq: 40, operation: 36n } },
     { LoadConfig: { seq: 10, pack: [1], spr: [2] } },
     { ReadConfig: { seq: 11 } },
     { LoadWindowConfig: { seq: 12, entry: { window_id: "w1", window_kind_id: "graph", envelope_pack: [1, 2] } } },
@@ -74,7 +74,7 @@ export function registerRoundTripsAppTypedTests(): void {
     { DocumentChanged: { envelopes: [[1, 2]], origin: "remote" } },
     { Document: { in_reply_to: 6, pack: [1, 2], spr: [3, 4], ops: "op-log" } },
     { DocumentArchive: { in_reply_to: 7, archive: documentArchive } },
-    { DocumentArchiveLoad: { in_reply_to: 8, status: { operation: 36, state: "running", completed: 1, total: 3, ahead: 0, fault: [] } } },
+    { DocumentArchiveLoad: { in_reply_to: 8, status: { operation: 36n, state: "running", completed: 1, total: 3, ahead: 0, fault: [] } } },
     { WindowConfigs: { in_reply_to: 6, entries: [{ window_id: "w1", window_kind_id: "graph", envelope_pack: [1, 2] }] } },
     { ContextMenu: { in_reply_to: 7, items: [1, 2, 3] } },
     { Media: { in_reply_to: 8, port: "out-1", descriptor: [1], data: [2] } },
@@ -125,10 +125,10 @@ export function registerRoundTripsAppTypedTests(): void {
     expect(() => encodeAppFrame({ Invocation: { in_reply_to: 1, output: [], diagnostics: [], ui_scope: [], history_patch: [], messages: [], mutations: oversized, inverse_group: [] } })).toThrow("exceeds command transport authority");
     expect(() => decodeInvocationResultPacks({ mutations: oversized, inverse_group: [] })).toThrow("exceeds command transport authority");
   }, 60_000);
-  it.each(sampleCommands.map((cmd) => [cmd] as const))("round-trips AppCommand %j", (cmd) => {
+  it.each(sampleCommands.map((cmd) => [cmd] as const))("round-trips AppCommand %#", (cmd) => {
     expect(decodeAppCommand(encodeAppCommand(cmd))).toEqual(cmd);
   });
-  it.each(sampleFrames.map((frame) => [frame] as const))("round-trips AppFrame %j", (frame) => {
+  it.each(sampleFrames.map((frame) => [frame] as const))("round-trips AppFrame %#", (frame) => {
     expect(decodeAppFrame(encodeAppFrame(frame))).toEqual(frame);
   });
   it("tags every AppCommand variant per the agreed contract order", () => {
@@ -155,9 +155,9 @@ export function registerRoundTripsAppTypedTests(): void {
     expect(encodeAppCommand({ ReadWindowConfigs: { seq: 0 } })[0]).toBe(31);
     expect(encodeAppCommand({ LoadDocumentArchive: { seq: 0, archive: { parent_pack: [], parent_spr: [], members: [] } } })[0]).toBe(32);
     expect(encodeAppCommand({ ReadDocumentArchive: { seq: 0 } })[0]).toBe(33);
-    expect(encodeAppCommand({ PollDocumentArchiveLoad: { seq: 0, operation: 1 } })[0]).toBe(34);
-    expect(encodeAppCommand({ CancelDocumentArchiveLoad: { seq: 0, operation: 1 } })[0]).toBe(35);
-    expect(encodeAppCommand({ AcknowledgeDocumentArchiveLoad: { seq: 0, operation: 1 } })[0]).toBe(36);
+    expect(encodeAppCommand({ PollDocumentArchiveLoad: { seq: 0, operation: 1n } })[0]).toBe(34);
+    expect(encodeAppCommand({ CancelDocumentArchiveLoad: { seq: 0, operation: 1n } })[0]).toBe(35);
+    expect(encodeAppCommand({ AcknowledgeDocumentArchiveLoad: { seq: 0, operation: 1n } })[0]).toBe(36);
     expect(() => decodeAppCommand(new Uint8Array([6, 8, 1, 1, 1, 2]))).toThrow("decodeAppCommand: unknown tag 6");
   });
 }

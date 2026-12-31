@@ -1,9 +1,19 @@
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
+import { gunzipSync, gzipSync } from "node:zlib";
+import Ajv from "ajv";
 import { expect, test } from "bun:test";
 import { cadExtensionActivationRoutes, proveCadExtensionFactory, reportCadExtensionRuntime } from "./cad-extension-runtime-evidence.mjs";
 import fixture from "./fixtures/extension-activation-responses.json";
+import guestProofSchema from "./fixtures/extension-factory-proof.schema.json";
+
+const generated = resolve(import.meta.dirname, "../🗑️generated");
+mkdirSync(generated, { recursive: true });
+
+test("validates the neutral factory proof cases", () => {
+  expect(new Ajv({ strict: true }).validate(guestProofSchema, fixture.guestProof)).toBe(true);
+});
 
 test("records exact released module responses independently of later manual probes", () => {
   const { origin, release, extension, automatic, probes } = fixture;
@@ -16,16 +26,21 @@ test("records exact released module responses independently of later manual prob
 });
 
 test.each(fixture.guestProof)("proves factory and descriptor custody for $id", async row => {
-  const directory = mkdtempSync(resolve(import.meta.dirname, "../🗑️generated/eg-"));
+  const directory = mkdtempSync(join(generated, "eg-"));
   try {
     writeFileSync(join(directory, "🌉️bridge.js"), "export function createActorApi() {}");
     writeFileSync(join(directory, "🟨️.js"), "export function createActorHost(id, generation) { return { id, generation }; }");
-    writeFileSync(join(directory, "core.wasm"), Uint8Array.of(0, 97, 115, 109, 1, 0, 0, 0));
+    const raw = Uint8Array.of(0, 97, 115, 109, 1, 0, 0, 0);
+    const gzip = gzipSync(raw);
+    expect(WebAssembly.validate(gunzipSync(gzip))).toBe(true);
+    const core = row.encoding ? "factory.core.wasm.gz.bin" : "factory.core.wasm";
+    const bytes = row.encoding === "truncated" ? gzip.subarray(0, -4) : row.encoding ? gzip : raw;
+    if (row.encoding !== "missing") writeFileSync(join(directory, core), bytes);
     writeFileSync(join(directory, "🛂️.descriptor.semio"), Uint8Array.from(row.pack));
     writeFileSync(join(directory, "factory.js"), `
       export const wasiImports = {};
       export async function instantiate(compile, imports) {
-        if (!(await compile("core.wasm") instanceof WebAssembly.Module)) throw Error("missing core");
+        if (!(await compile(${JSON.stringify(core)}) instanceof WebAssembly.Module)) throw Error("missing core");
         if (imports["./🟨️.js"].generation !== 1n) throw Error("missing host");
         let budgetStaged = false;
         return {

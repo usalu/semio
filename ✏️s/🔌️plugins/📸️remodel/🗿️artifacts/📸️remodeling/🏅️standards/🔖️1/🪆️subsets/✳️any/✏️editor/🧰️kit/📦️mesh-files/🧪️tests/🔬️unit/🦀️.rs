@@ -12,6 +12,8 @@ fn golden(name: &str) -> Vec<u8> {
         "glb" => include_str!("../🧫️fixtures/📦️glb.b64"),
         "glb-colours" => include_str!("../🧫️fixtures/📦️glb-colours.b64"),
         "las" => include_str!("../🧫️fixtures/📦️las.b64"),
+        "usdz" => include_str!("../🧫️fixtures/📦️usdz.b64"),
+        "colmap" => include_str!("../🧫️fixtures/📦️colmap.b64"),
         other => panic!("no golden for {other}"),
     };
     base64_codec::base64_standard_decode(text.trim().as_bytes()).expect("golden decodes")
@@ -58,6 +60,7 @@ fn options(case: &serde_json::Value) -> MeshFileOptions {
         "threeMf" => MeshFileFormat::ThreeMf,
         "glb" => MeshFileFormat::Glb,
         "las" => MeshFileFormat::Las,
+        "usdz" => MeshFileFormat::Usdz,
         other => panic!("format {other}"),
     };
     let unit = match case["unit"].as_str().expect("unit") {
@@ -148,6 +151,44 @@ fn broken_input_is_refused_with_a_typed_error() {
 }
 
 #[test]
+fn a_colmap_file_zips_the_cameras_images_and_points() {
+    let colmap = &fixture()["colmap"];
+    for budget in [1, usize::MAX] {
+        let mut writer = MeshFileWriter::new(mesh(), plain(MeshFileFormat::ColmapZip)).expect("writer").with_poses(colmap["cameras"].as_str().expect("cameras"), colmap["images"].as_str().expect("images"));
+        while !writer.step(budget) {}
+        assert_eq!((writer.file_name(), writer.mime()), ("remodeling-colmap.zip", "application/zip"));
+        assert_eq!(writer.finish(), golden("colmap"), "budget {budget}");
+    }
+}
+
+/// 🎥️ A point keeps its place in front of the camera under every transform, unit and up axis, only scaled.
+#[test]
+fn a_camera_pose_follows_the_written_coordinates() {
+    let poses = &fixture()["poses"];
+    let numbers = |value: &serde_json::Value| list(value, |number| number.as_f64().expect("number"));
+    let seen = |point: [f32; 3], position: [f64; 3], [w, x, y, z]: [f64; 4]| {
+        let length = w * w + x * x + y * y + z * z;
+        let delta: [f64; 3] = std::array::from_fn(|axis| f64::from(point[axis]) - position[axis]);
+        let columns = [[w * w + x * x - y * y - z * z, 2.0 * (x * y + z * w), 2.0 * (x * z - y * w)], [2.0 * (x * y - z * w), w * w - x * x + y * y - z * z, 2.0 * (y * z + x * w)], [2.0 * (x * z + y * w), 2.0 * (y * z - x * w), w * w - x * x - y * y + z * z]];
+        columns.map(|column| (0..3).map(|axis| column[axis] * delta[axis]).sum::<f64>() / length)
+    };
+    let point: [f32; 3] = floats(&poses["point"]);
+    let position: [f64; 3] = numbers(&poses["position"]).try_into().expect("position");
+    let rotation: [f64; 4] = numbers(&poses["rotation"]).try_into().expect("rotation");
+    let before = seen(point, position, rotation);
+    for case in poses["cases"].as_array().expect("cases") {
+        let options = options(case);
+        let (moved, turned) = mesh_file_pose(&options, position, rotation).expect("pose");
+        let frame = Frame::new(&options).expect("frame");
+        let factor = f64::from(options.transform.scale) * frame.factor;
+        let after = seen(frame.position(point), moved, turned);
+        for axis in 0..3 {
+            assert!((after[axis] - factor * before[axis]).abs() < 1e-3 * factor.max(1.0), "{case}: {after:?} is not {factor} times {before:?}");
+        }
+    }
+}
+
+#[test]
 fn las_is_offered_z_up_only_and_a_cloud_needs_no_triangles() {
     assert!(mesh_file_options("las", MESH_FILE_AUTO, "y").is_none());
     assert_eq!(mesh_file_options("las", "mm", MESH_FILE_AUTO).map(|options| (options.unit, options.up)), Some((MeshFileUnit::Millimetre, MeshFileUp::Z)));
@@ -165,4 +206,91 @@ fn the_size_estimate_bounds_binary_files() {
         let estimate = mesh_file_size_estimate(format, 4, 4, 0);
         assert!(bytes >= estimate && bytes - estimate <= 227);
     }
+}
+
+#[test]
+fn obj_texture_turn_caps_bytes_without_changing_the_package() {
+    let rule = fixture();
+    let rule = &rule["objTextureTurn"];
+    let chunk = rule["chunkBytes"].as_u64().unwrap() as usize;
+    let maximum = rule["maximumChunks"].as_u64().unwrap() as usize;
+    let mut input = mesh();
+    input.texture = Some(MeshTexture { bytes: (0..chunk * (maximum + 3)).map(|n| n as u8).collect(), mime: MeshTextureMime::Png });
+    let mut one = MeshFileWriter::new(input.clone(), plain(MeshFileFormat::ObjZip)).unwrap();
+    while !one.step(1) {}
+    let expected = one.finish();
+    let mut batch = MeshFileWriter::new(input, plain(MeshFileFormat::ObjZip)).unwrap();
+    while !matches!(batch.parts[batch.part], Part::Texture) { assert!(!batch.step(1)); }
+    let before = batch.out.len();
+    assert!(!batch.step(4096));
+    assert!(batch.out.len() - before <= chunk * maximum);
+    while !batch.step(4096) {}
+    assert_eq!(batch.finish(), expected);
+}
+
+#[test]
+fn glb_texture_turn_caps_bytes_without_changing_the_file() {
+    let rule = fixture();
+    let rule = &rule["glbTextureTurn"];
+    let chunk = rule["chunkBytes"].as_u64().unwrap() as usize;
+    let maximum = rule["maximumChunks"].as_u64().unwrap() as usize;
+    let mut input = mesh();
+    input.texture = Some(MeshTexture { bytes: (0..chunk * (maximum + 3)).map(|n| n as u8).collect(), mime: MeshTextureMime::Png });
+    let mut one = MeshFileWriter::new(input.clone(), plain(MeshFileFormat::Glb)).unwrap();
+    while !one.step(1) {}
+    let expected = one.finish();
+    let mut batch = MeshFileWriter::new(input, plain(MeshFileFormat::Glb)).unwrap();
+    while !matches!(batch.parts[batch.part], Part::Texture) { assert!(!batch.step(1)); }
+    let before = batch.out.len();
+    assert!(!batch.step(4096));
+    assert!(batch.out.len() - before <= chunk * maximum);
+    while !batch.step(4096) {}
+    assert_eq!(batch.finish(), expected);
+}
+
+#[test]
+fn untextured_obj_still_finishes_and_matches_single_item_steps() {
+    let mut input = mesh();
+    input.texture = None;
+    let mut one = MeshFileWriter::new(input.clone(), plain(MeshFileFormat::ObjZip)).unwrap();
+    while !one.step(1) {}
+    let mut batch = MeshFileWriter::new(input, plain(MeshFileFormat::ObjZip)).unwrap();
+    assert!(batch.step(4096));
+    assert_eq!(batch.finish(), one.finish());
+}
+
+#[test]
+fn writer_refusal_returns_the_original_mesh_backing() {
+    for case in ["transform", "index", "las"] {
+        let mut input = mesh();
+        let mut options = plain(if case == "las" { MeshFileFormat::Las } else { MeshFileFormat::ObjZip });
+        match case {
+            "transform" => options.transform.rotation = [0.0; 4],
+            "index" => input.indices[0][0] = 99,
+            "las" => input.positions[1][0] = 3_000_000.0,
+            _ => unreachable!(),
+        }
+        let expected = input.clone();
+        let pointer = input.texture.as_ref().unwrap().bytes.as_ptr();
+        let (error, returned) = match MeshFileWriter::new_retaining_mesh(input, options) {
+            Ok(_) => panic!("{case} unexpectedly succeeded"),
+            Err(refusal) => refusal,
+        };
+        assert_eq!(error, match case { "transform" => MeshFileError::InvalidTransform, "index" => MeshFileError::IndexOutOfRange { triangle: 0, index: 99 }, _ => MeshFileError::TooLarge });
+        assert_eq!(returned.texture.as_ref().unwrap().bytes.as_ptr(), pointer);
+        assert_eq!(returned, expected);
+    }
+}
+
+#[test]
+fn las_retains_mesh_and_reports_invalid_normal_before_oversized_grid() {
+    let rule = fixture();
+    let rule = &rule["lasValidationOrder"];
+    let span = rule["spanMetres"].as_f64().unwrap() as f32;
+    let input = MeshFileMesh { positions: vec![[0.0, 0.0, 0.0], [span, 0.0, 0.0]], normals: vec![[f32::NAN, 0.0, 0.0], [0.0, 0.0, 1.0]], ..Default::default() };
+    let positions = input.positions.as_ptr();
+    let Err((error, returned)) = MeshFileWriter::new_retaining_mesh(input, plain(MeshFileFormat::Las)) else { panic!("invalid LAS mesh was accepted") };
+    assert_eq!(rule["expectedAttribute"], "Normals");
+    assert_eq!(error, MeshFileError::NonFinite { attribute: MeshAttribute::Normals, index: rule["expectedIndex"].as_u64().unwrap() as usize });
+    assert_eq!(returned.positions.as_ptr(), positions);
 }

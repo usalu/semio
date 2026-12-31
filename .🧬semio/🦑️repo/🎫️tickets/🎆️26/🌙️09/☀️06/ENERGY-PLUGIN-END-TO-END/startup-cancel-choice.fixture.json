@@ -1,0 +1,44 @@
+[
+  {
+    "aborted": true,
+    "opened": true,
+    "failed": false,
+    "proven": true,
+    "stalled": false
+  },
+  {
+    "aborted": true,
+    "opened": true,
+    "failed": true,
+    "proven": true,
+    "stalled": false
+  },
+  {
+    "aborted": false,
+    "opened": true,
+    "failed": true,
+    "proven": false,
+    "stalled": true
+  },
+  {
+    "aborted": false,
+    "opened": true,
+    "failed": false,
+    "proven": true,
+    "stalled": true
+  },
+  {
+    "aborted": false,
+    "opened": true,
+    "failed": false,
+    "proven": false,
+    "stalled": false
+  },
+  {
+    "aborted": false,
+    "opened": false,
+    "failed": true,
+    "proven": true,
+    "stalled": false
+  }
+]

@@ -1,0 +1,211 @@
+{
+  "layers": [
+    {
+      "id": "outer",
+      "name": "outer",
+      "kind": "group",
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "blendMode": "normal",
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "shear": 0,
+        "rotation": 0
+      },
+      "attributes": {
+        "fillRule": "nonzero",
+        "fill": {
+          "kind": "solid",
+          "color": [
+            1,
+            1,
+            1,
+            1
+          ]
+        },
+        "compositing": {
+          "mask": {
+            "mode": "alpha",
+            "source": "matte"
+          }
+        }
+      },
+      "children": [
+        {
+          "id": "content",
+          "name": "content",
+          "kind": "shape",
+          "visible": true,
+          "locked": false,
+          "opacity": 1,
+          "blendMode": "normal",
+          "transform": {
+            "x": 0,
+            "y": 0,
+            "scaleX": 1,
+            "scaleY": 1,
+            "shear": 0,
+            "rotation": 0
+          },
+          "attributes": {
+            "fillRule": "nonzero",
+            "fill": {
+              "kind": "solid",
+              "color": [
+                1,
+                1,
+                1,
+                1
+              ]
+            }
+          },
+          "shapeKind": "rect",
+          "rect": {
+            "x": 0,
+            "y": 0,
+            "width": 10,
+            "height": 10
+          }
+        },
+        {
+          "id": "matte",
+          "name": "matte",
+          "kind": "group",
+          "visible": true,
+          "locked": false,
+          "opacity": 1,
+          "blendMode": "normal",
+          "transform": {
+            "x": 0,
+            "y": 0,
+            "scaleX": 1,
+            "scaleY": 1,
+            "shear": 0,
+            "rotation": 0
+          },
+          "attributes": {
+            "fillRule": "nonzero",
+            "fill": {
+              "kind": "solid",
+              "color": [
+                1,
+                1,
+                1,
+                1
+              ]
+            },
+            "compositing": {
+              "mask": {
+                "mode": "alpha",
+                "source": "inner-mask"
+              }
+            }
+          },
+          "children": [
+            {
+              "id": "matte-body",
+              "name": "matte-body",
+              "kind": "shape",
+              "visible": true,
+              "locked": false,
+              "opacity": 1,
+              "blendMode": "normal",
+              "transform": {
+                "x": 0,
+                "y": 0,
+                "scaleX": 1,
+                "scaleY": 1,
+                "shear": 0,
+                "rotation": 0
+              },
+              "attributes": {
+                "fillRule": "nonzero",
+                "fill": {
+                  "kind": "solid",
+                  "color": [
+                    1,
+                    1,
+                    1,
+                    1
+                  ]
+                }
+              },
+              "shapeKind": "rect",
+              "rect": {
+                "x": 0,
+                "y": 0,
+                "width": 10,
+                "height": 10
+              }
+            },
+            {
+              "id": "inner-mask",
+              "name": "inner-mask",
+              "kind": "shape",
+              "visible": true,
+              "locked": false,
+              "opacity": 1,
+              "blendMode": "normal",
+              "transform": {
+                "x": 0,
+                "y": 0,
+                "scaleX": 1,
+                "scaleY": 1,
+                "shear": 0,
+                "rotation": 0
+              },
+              "attributes": {
+                "fillRule": "nonzero",
+                "fill": {
+                  "kind": "solid",
+                  "color": [
+                    1,
+                    1,
+                    1,
+                    1
+                  ]
+                }
+              },
+              "shapeKind": "rect",
+              "rect": {
+                "x": 0,
+                "y": 0,
+                "width": 2,
+                "height": 10
+              }
+            }
+          ],
+          "isolation": true
+        }
+      ],
+      "isolation": true
+    }
+  ],
+  "points": [
+    {
+      "point": [
+        1,
+        5
+      ],
+      "hit": true
+    },
+    {
+      "point": [
+        5,
+        5
+      ],
+      "hit": false
+    }
+  ],
+  "bounds": [
+    0,
+    0,
+    2,
+    10
+  ],
+  "oracle": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"10\" height=\"10\"><defs><mask id=\"inner\" maskUnits=\"userSpaceOnUse\" x=\"0\" y=\"0\" width=\"10\" height=\"10\"><rect width=\"2\" height=\"10\" fill=\"white\"/></mask><mask id=\"outer\" maskUnits=\"userSpaceOnUse\" x=\"0\" y=\"0\" width=\"10\" height=\"10\"><g mask=\"url(#inner)\"><rect width=\"10\" height=\"10\" fill=\"white\"/></g></mask></defs><rect width=\"10\" height=\"10\" mask=\"url(#outer)\"/></svg>"
+}

@@ -2,6 +2,7 @@
 import { readStr, readVarintU64, writeBytes, writeStr, writeVarintU64 } from "../../📡️replication/🚪️io/💾️binary/🟦️.ts";
 import { EDIT_MAXIMUM_BYTES } from "../../📡️replication/🆔️ids/🟦️.ts";
 import archiveMemberMaximumBytes from "../../../🛍️products/💻️os/🔨️modules/📡️spr/🧵️channel/📦️archive/🧬️schema/📏️member-bytes.json" with { type: "json" };
+import archiveOrdinal from "../../../🛍️products/💻️os/🔨️modules/📡️spr/🧵️channel/📦️archive/🧬️schema/📏️member-ordinal.json" with { type: "json" };
 
 export type DocumentArchiveArtifactRef = { readonly artifact_id: string; readonly artifact_kind: string; readonly standard: string; readonly subset: string };
 export type DocumentArchiveOwnerRef = { readonly parent: DocumentArchiveArtifactRef; readonly slot: string; readonly child_id: string };
@@ -13,13 +14,19 @@ export type DocumentArchivePack = { readonly parent_pack: ArchiveBytes; readonly
 export const DOCUMENT_ARCHIVE_MAXIMUM_BYTES = EDIT_MAXIMUM_BYTES + 64 * 1024 * 1024;
 export const DOCUMENT_ARCHIVE_MAXIMUM_MEMBERS = 1_024;
 export const DOCUMENT_ARCHIVE_MEMBER_MAXIMUM_BYTES = archiveMemberMaximumBytes;
+
+function requireArchiveOrdinal(value: number): number {
+  if (!Number.isInteger(value) || value < archiveOrdinal.minimum || value > archiveOrdinal.maximum) throw new Error("document archive: invalid ordinal");
+  return value;
+}
+
 export function writeDocumentArchive(out: number[], archive: DocumentArchivePack): void {
   if (archive.members.length > DOCUMENT_ARCHIVE_MAXIMUM_MEMBERS) throw new Error("document archive exceeds its fixed 1024-member authority");
   writeBytes(out, archive.parent_pack);
   writeBytes(out, archive.parent_spr);
   writeVarintU64(out, archive.members.length);
   for (const entry of archive.members) {
-    writeVarintU64(out, entry.ordinal);
+    writeVarintU64(out, requireArchiveOrdinal(entry.ordinal));
     writeStr(out, entry.reference.artifact_id);
     writeStr(out, entry.reference.artifact_kind);
     writeStr(out, entry.reference.standard);
@@ -46,7 +53,7 @@ export function readDocumentArchive(bytes: Uint8Array, pos: [number]): DocumentA
   const count = readVarintU64(bytes, pos);
   if (count > DOCUMENT_ARCHIVE_MAXIMUM_MEMBERS) throw new Error("document archive exceeds its fixed 1024-member authority");
   const members = Array.from({ length: count }, () => {
-    const ordinal = readVarintU64(bytes, pos);
+    const ordinal = requireArchiveOrdinal(readVarintU64(bytes, pos));
     const reference = { artifact_id: readStr(bytes, pos), artifact_kind: readStr(bytes, pos), standard: readStr(bytes, pos), subset: readStr(bytes, pos) };
     const parent = { artifact_id: readStr(bytes, pos), artifact_kind: readStr(bytes, pos), standard: readStr(bytes, pos), subset: readStr(bytes, pos) };
     const owner = { parent, slot: readStr(bytes, pos), child_id: readStr(bytes, pos) };
@@ -69,13 +76,15 @@ const ownedPackText = (entry: OwnedDocumentMemberPackEntry): readonly (Uint8Arra
 
 function prepareDocumentArchiveEncoding(archive: DocumentArchivePack) {
   if (archive.members.length > DOCUMENT_ARCHIVE_MAXIMUM_MEMBERS) throw new Error("document archive exceeds its fixed 1024-member authority");
-  const fields = archive.members.map(ownedPackText);
   let length = 1 + varintLength(archive.parent_pack.length) + archive.parent_pack.length + varintLength(archive.parent_spr.length) + archive.parent_spr.length + varintLength(archive.members.length);
-  archive.members.forEach((entry, index) => {
-    length += varintLength(entry.ordinal);
-    for (const field of fields[index]!) length += varintLength(field.length) + field.length;
+  const members = archive.members.map(entry => {
+    const ordinal = requireArchiveOrdinal(entry.ordinal);
+    const fields = ownedPackText(entry);
+    length += varintLength(ordinal);
+    for (const field of fields) length += varintLength(field.length) + field.length;
+    return { ordinal, fields };
   });
-  return { fields, length };
+  return { members, length };
 }
 
 /** 📐️ The exact persisted archive length, including variable-length headers and UTF-8 metadata. It only measures: a length
@@ -93,22 +102,19 @@ export function equalDocumentArchives(left: DocumentArchivePack, right: Document
     for (let index = 0; index < x.length; index++) if ((x[index]! & 255) !== (y[index]! & 255)) return false;
     return true;
   };
-  const varintEqual = (x: number, y: number) => {
-    for (;;) {
-      const a = x & 127, b = y & 127;
-      x = Math.floor(x / 128); y = Math.floor(y / 128);
-      if (a !== b || (x === 0) !== (y === 0)) return false;
-      if (x === 0) return true;
-    }
-  };
-  if (a.length !== b.length || !bytesEqual(left.parent_pack, right.parent_pack) || !bytesEqual(left.parent_spr, right.parent_spr) || left.members.length !== right.members.length) return false;
-  return left.members.every((entry, index) => varintEqual(entry.ordinal, right.members[index]!.ordinal) && a.fields[index]!.every((field, at) => bytesEqual(field, b.fields[index]![at]!)));
+  if (a.length !== b.length || !bytesEqual(left.parent_pack, right.parent_pack) || !bytesEqual(left.parent_spr, right.parent_spr) || a.members.length !== b.members.length) return false;
+  return a.members.every(({ ordinal, fields }, index) => {
+    const other = b.members[index]!;
+    return ordinal === other.ordinal && fields.every((field, at) => bytesEqual(field, other.fields[at]!));
+  });
 }
 
-function encodeWithPrefix(archive: DocumentArchivePack, prefix: Uint8Array, bounded: boolean): Uint8Array {
-  const { fields, length } = prepareDocumentArchiveEncoding(archive);
+function encodeWithPrefix(archive: DocumentArchivePack, prefix: Uint8Array, bounded: boolean, checkExtent?: (byteLength: number) => void): Uint8Array {
+  const { members, length } = prepareDocumentArchiveEncoding(archive);
   if (bounded && length > DOCUMENT_ARCHIVE_MAXIMUM_BYTES) throw new Error("document archive exceeds its fixed byte authority");
-  const out = new Uint8Array(length - 1 + prefix.length);
+  const byteLength = length - 1 + prefix.length;
+  checkExtent?.(byteLength);
+  const out = new Uint8Array(byteLength);
   out.set(prefix);
   let at = prefix.length;
   const varint = (value: number) => {
@@ -124,15 +130,54 @@ function encodeWithPrefix(archive: DocumentArchivePack, prefix: Uint8Array, boun
   bytes(archive.parent_pack);
   bytes(archive.parent_spr);
   varint(archive.members.length);
-  archive.members.forEach((entry, index) => {
-    varint(entry.ordinal);
-    for (const field of fields[index]!) bytes(field);
-  });
+  for (const { ordinal, fields } of members) {
+    varint(ordinal);
+    for (const field of fields) bytes(field);
+  }
   return out;
 }
 
+/** 📤️ Incrementally writes the canonical archive without materializing the complete encoding. */
+export function createDocumentArchiveEncoderV1(archive: DocumentArchivePack): { readonly length: number; write(target: Uint8Array): number } {
+  const { members, length } = prepareDocumentArchiveEncoding(archive);
+  if (length > DOCUMENT_ARCHIVE_MAXIMUM_BYTES) throw new Error("document archive exceeds its fixed byte authority");
+  const segments: ArchiveBytes[] = [Uint8Array.of(1)];
+  const varint = (value: number): void => {
+    const bytes: number[] = [];
+    do {
+      const byte = value % 128;
+      value = Math.floor(value / 128);
+      bytes.push(byte | (value > 0 ? 128 : 0));
+    } while (value > 0);
+    segments.push(bytes);
+  };
+  const field = (value: ArchiveBytes): void => { varint(value.length); segments.push(value); };
+  field(archive.parent_pack);
+  field(archive.parent_spr);
+  varint(archive.members.length);
+  for (const { ordinal, fields } of members) {
+    varint(ordinal);
+    for (const value of fields) field(value);
+  }
+  let segment = 0, offset = 0;
+  return { length, write(target: Uint8Array): number {
+    let written = 0;
+    while (written < target.length && segment < segments.length) {
+      const source = segments[segment]!;
+      const count = Math.min(target.length - written, source.length - offset);
+      if (count > 0) {
+        if (source instanceof Uint8Array) target.set(source.subarray(offset, offset + count), written);
+        else for (let i = 0; i < count; i++) target[written + i] = source[offset + i]!;
+        written += count; offset += count;
+      }
+      if (offset === source.length) { segment++; offset = 0; }
+    }
+    return written;
+  } };
+}
+
 /** 📤️ Writes a channel archive body after a bounded caller-owned prefix. */
-export function encodeDocumentArchiveWithPrefix(archive: DocumentArchivePack, prefix: Uint8Array): Uint8Array { return encodeWithPrefix(archive, prefix, false); }
+export function encodeDocumentArchiveWithPrefix(archive: DocumentArchivePack, prefix: Uint8Array, checkExtent?: (byteLength: number) => void): Uint8Array { return encodeWithPrefix(archive, prefix, false, checkExtent); }
 
 /** 🗃️ Canonical persisted recursive-document archive bytes. */
 export function encodeDocumentArchiveBytes(archive: DocumentArchivePack): Uint8Array { return encodeWithPrefix(archive, Uint8Array.of(1), true); }

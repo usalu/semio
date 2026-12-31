@@ -333,6 +333,16 @@ pub(crate) async fn native_pick_paths(accept: &str, multiple: bool) -> (Vec<std:
     (paths, extensions)
 }
 
+#[cfg(not(target_arch = "wasm32"))]
+fn encode_picked_base64(bytes: &[u8], cancelled: &dyn Fn() -> bool) -> Result<String, &'static str> {
+    use semio_framework_io_base64::{base64_standard_encode_controlled, Base64Control, Base64ControlError};
+    let mut progress = |_| !cancelled();
+    let encoded = base64_standard_encode_controlled(bytes, &mut Base64Control { maximum_output_bytes: usize::MAX, progress: &mut progress })
+        .map_err(|error| if error == Base64ControlError::Cancelled { "import-cancelled" } else { "import-failed" })?;
+    if cancelled() { return Err("import-cancelled"); }
+    Ok(encoded)
+}
+
 /// 📤️ Reads picked or dropped files; one entry per file in order, or the refusal a person is told about.
 #[cfg(not(target_arch = "wasm32"))]
 pub fn read_file_open_answer(paths: Vec<std::path::PathBuf>, extension: Option<&str>, read_as: Option<&str>, max_file_bytes: Option<u32>) -> FileOpenAnswer {
@@ -360,7 +370,21 @@ pub fn read_file_open_answer_guarded(paths: Vec<std::path::PathBuf>, extension: 
             } else {
                 extension.map(|ext| format!("application/{ext}")).unwrap_or_else(|| "application/octet-stream".into())
             };
-            answer.opened.push(OpenedFile { name, contents: format!("data:{mime};base64,{}", semio_framework_io_base64::base64_standard_encode(&bytes)) });
+            let encoded = match encode_picked_base64(&bytes, cancelled) {
+                Ok(encoded) => encoded,
+                Err(notice) => {
+                    answer.opened.clear();
+                    answer.refusal = Some(refuse(notice));
+                    break;
+                }
+            };
+            let contents = format!("data:{mime};base64,{encoded}");
+            if cancelled() {
+                answer.opened.clear();
+                answer.refusal = Some(refuse("import-cancelled"));
+                break;
+            }
+            answer.opened.push(OpenedFile { name, contents });
         } else if let Ok(contents) = String::from_utf8(bytes) {
             answer.opened.push(OpenedFile { name, contents });
         } else {
@@ -523,6 +547,23 @@ pub fn icon_import_value(name: &str, data_url: &str) -> Option<String> {
 mod native_guarded_read_tests {
     use super::*;
     use std::{cell::Cell, io::Cursor};
+
+    #[test]
+    fn guarded_encoding_obeys_neutral_vectors_and_revocation() {
+        let fixture: serde_json::Value = serde_json::from_str(include_str!("🧪️native-guarded-encoding.json")).unwrap();
+        for case in fixture["cases"].as_array().unwrap() {
+            let text = case["text"].as_str().unwrap();
+            assert_eq!(encode_picked_base64(text.as_bytes(), &|| false).unwrap(), case["base64"].as_str().unwrap());
+        }
+        let bytes = vec![37; fixture["largeBytes"].as_u64().unwrap() as usize];
+        let calls = Cell::new(0);
+        let cancelled = || { calls.set(calls.get() + 1); calls.get() > fixture["cancelAfterChecks"].as_u64().unwrap() as usize };
+        assert_eq!(encode_picked_base64(&bytes, &cancelled).unwrap_err(), "import-cancelled");
+        assert_eq!(calls.get(), 3);
+        let calls = Cell::new(0);
+        let cancelled = || { calls.set(calls.get() + 1); calls.get() == 3 };
+        assert_eq!(encode_picked_base64(b"f", &cancelled).unwrap_err(), "import-cancelled");
+    }
 
     #[test]
     fn bounded_reads_obey_neutral_size_and_revocation_cases() {

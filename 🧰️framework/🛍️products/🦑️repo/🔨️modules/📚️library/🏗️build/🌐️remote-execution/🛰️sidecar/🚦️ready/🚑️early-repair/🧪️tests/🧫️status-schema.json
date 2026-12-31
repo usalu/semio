@@ -1,0 +1,773 @@
+{
+ "description": "The schema of ready.json as every process that has not loaded this change knows it (a copy of 30 December): nothing a worker publishes may be refused by it.",
+ "definitions": {
+  "ConsentBlocked": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "version",
+    "fault",
+    "door",
+    "cause",
+    "step",
+    "folder",
+    "root",
+    "place",
+    "binary",
+    "identity",
+    "atMs",
+    "exit",
+    "en",
+    "de",
+    "userStep"
+   ],
+   "properties": {
+    "version": {
+     "const": 1
+    },
+    "fault": {
+     "const": "consent-blocked"
+    },
+    "door": {
+     "enum": [
+      "cli",
+      "service",
+      "sidecar",
+      "worker-stage"
+     ]
+    },
+    "cause": {
+     "enum": [
+      "denied",
+      "timeout"
+     ]
+    },
+    "step": {
+     "enum": [
+      "start",
+      "read",
+      "write"
+     ]
+    },
+    "folder": {
+     "type": "string"
+    },
+    "root": {
+     "type": "string"
+    },
+    "place": {
+     "type": "string"
+    },
+    "binary": {
+     "type": "string"
+    },
+    "identity": {
+     "enum": [
+      "same",
+      "changed",
+      "unknown"
+     ]
+    },
+    "signature": {
+     "enum": [
+      "stable",
+      "certificate",
+      "cdhash",
+      "unsigned",
+      "unknown"
+     ]
+    },
+    "atMs": {
+     "type": "integer"
+    },
+    "exit": {
+     "const": 4
+    },
+    "en": {
+     "type": "string"
+    },
+    "de": {
+     "type": "string"
+    },
+    "userStep": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "en",
+      "de"
+     ],
+     "properties": {
+      "en": {
+       "type": "string"
+      },
+      "de": {
+       "type": "string"
+      }
+     }
+    }
+   }
+  },
+  "Containment": {
+   "description": "`containment` of `ready.json`: what the last stage run reaped and what survived its stop, in English and German; `null` when there was nothing to say.",
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "stage",
+    "reaped",
+    "survivors",
+    "en",
+    "de"
+   ],
+   "properties": {
+    "stage": {
+     "type": "string"
+    },
+    "reaped": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+       "pid",
+       "name",
+       "kind"
+      ],
+      "properties": {
+       "pid": {
+        "type": "integer",
+        "minimum": 1
+       },
+       "name": {
+        "type": "string"
+       },
+       "kind": {
+        "enum": [
+         "roster",
+         "registry",
+         "holder"
+        ]
+       }
+      }
+     }
+    },
+    "survivors": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+       "pid",
+       "name"
+      ],
+      "properties": {
+       "pid": {
+        "type": "integer",
+        "minimum": 1
+       },
+       "name": {
+        "type": "string"
+       }
+      }
+     }
+    },
+    "en": {
+     "type": "string"
+    },
+    "de": {
+     "type": "string"
+    }
+   }
+  },
+  "Degraded": {
+   "description": "EN: The typed degraded readiness of a worker: the stage that failed, its first fault line, the capabilities no request may be given, the stages that wait for the failed one and when the background retry is due. DE: Die typisierte eingeschränkte Bereitschaft eines Workers: die gescheiterte Stufe, ihre erste Fehlerzeile, die Fähigkeiten, die keine Anfrage bekommen darf, die Stufen, die auf die gescheiterte warten, und wann der Hintergrundversuch fällig ist.",
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "stage",
+    "fault",
+    "attempts",
+    "capabilitiesWithheld",
+    "skippedStages",
+    "nextAttemptMs",
+    "missing",
+    "en",
+    "de"
+   ],
+   "properties": {
+    "stage": {
+     "type": "string"
+    },
+    "fault": {
+     "type": [
+      "string",
+      "null"
+     ]
+    },
+    "attempts": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "capabilitiesWithheld": {
+     "type": "array",
+     "items": {
+      "enum": [
+       "graph",
+       "tools",
+       "doctor",
+       "leases",
+       "cache",
+       "typecheck",
+       "test",
+       "cargo",
+       "clean",
+       "run"
+      ]
+     }
+    },
+    "skippedStages": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    },
+    "nextAttemptMs": {
+     "type": [
+      "integer",
+      "null"
+     ]
+    },
+    "missing": {
+     "description": "EN: The first thing a held stage leaves unproven, so that a capability is withheld; `null` when nothing is missing or before the first probe round. DE: Das erste, was eine angehaltene Stufe unbewiesen lässt, sodass eine Fähigkeit zurückgehalten wird; `null`, wenn nichts fehlt oder vor dem ersten Prüflauf.",
+     "enum": [
+      "repo",
+      "toolchain",
+      "dependencies",
+      "workspace",
+      null
+     ]
+    },
+    "en": {
+     "type": "string"
+    },
+    "de": {
+     "type": "string"
+    }
+   }
+  },
+  "Fallback": {
+   "description": "EN: The typed fallback of the readiness role: the live tree failed to import (a half-replicated tree), so the role runs from the newest intact sealed code snapshot, with the reason and the crashes that led to it, until the live tree imports cleanly again. DE: Der typisierte Rückfall der Bereitschaftsrolle: der lebende Baum ließ sich nicht importieren (halb replizierter Baum), darum läuft die Rolle aus dem neuesten unversehrten versiegelten Code-Snapshot, mit Grund und den vorausgegangenen Abstürzen, bis der lebende Baum wieder sauber importiert.",
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "version",
+    "source",
+    "digest",
+    "createdMs",
+    "atMs",
+    "crashes",
+    "exit",
+    "reason",
+    "en",
+    "de"
+   ],
+   "properties": {
+    "version": {
+     "const": 1
+    },
+    "source": {
+     "const": "sealed"
+    },
+    "digest": {
+     "$ref": "#/definitions/Hex"
+    },
+    "createdMs": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "atMs": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "crashes": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "exit": {
+     "type": [
+      "integer",
+      "null"
+     ]
+    },
+    "reason": {
+     "type": "string"
+    },
+    "en": {
+     "type": "string"
+    },
+    "de": {
+     "type": "string"
+    }
+   }
+  },
+  "Hex": {
+   "type": "string",
+   "pattern": "^[0-9a-f]{64}$"
+  },
+  "Reason": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "code",
+    "en",
+    "de"
+   ],
+   "properties": {
+    "code": {
+     "enum": [
+      "first-run",
+      "inputs-changed",
+      "previous-failed",
+      "stalled",
+      "code-changed",
+      "code-stale",
+      "code-stale-waiting",
+      "step-overdue",
+      "holder-silent",
+      "adopted",
+      "binary-missing",
+      "refreshing",
+      "refresh-exhausted",
+      "awaiting-release",
+      "awaiting-release-verb"
+     ]
+    },
+    "en": {
+     "type": "string"
+    },
+    "de": {
+     "type": "string"
+    }
+   }
+  },
+  "Refusal": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "code",
+    "en",
+    "de"
+   ],
+   "properties": {
+    "code": {
+     "enum": [
+      "human-running",
+      "lease-held",
+      "memory-low",
+      "stage-failed",
+      "provider-missing",
+      "tooling-compiler",
+      "stage-timeout",
+      "stage-stalled",
+      "stage-stall-exhausted",
+      "stage-code-changed",
+      "stage-code-stale",
+      "stage-code-stale-waiting",
+      "supervisor-code-stale",
+      "stage-step-overdue",
+      "stage-holder-silent",
+      "store-full",
+      "dependency-capacity",
+      "host-room",
+      "case-capability",
+      "source-transient",
+      "source-in-flux",
+      "promotion-deferred",
+      "host-starved",
+      "disk-warden-hard",
+      "disk-short",
+      "disk-unmeasured",
+      "disk-collecting",
+      "disk-consumers",
+      "disk-unfit",
+      "loop-failed",
+      "status-invalid",
+      "spawn-failed",
+      "interrupted",
+      "memory-cancelled",
+      "disk-guard",
+      "image-full",
+      "image-short",
+      "image-small",
+      "server",
+      "release-build-running",
+      "fleet-building",
+      "plan-grant-wait",
+      "plan-fleet-wait",
+      "plan-fleet-unfundable",
+      "stale-launcher",
+      "replica-catching-up",
+      "replica-stalled",
+      "plan-busy",
+      "consent-blocked",
+      "stage-held"
+     ]
+    },
+    "en": {
+     "type": "string"
+    },
+    "de": {
+     "type": "string"
+    }
+   }
+  },
+  "StageHold": {
+   "description": "EN: The hold of one holdable readiness stage as read from `✋️holds/🔣️holds.json` at the last decision: whether the stage is held or released on this machine, the verdict code of the hold, its declared reason (null when the file or the entry is not there) and the cause in both languages. DE: Die Sperre einer sperrbaren Bereitschaftsstufe, wie sie bei der letzten Entscheidung aus `✋️holds/🔣️holds.json` gelesen wurde: ob die Stufe auf dieser Maschine gesperrt oder freigegeben ist, der Urteilscode der Sperre, ihr erklärter Grund (null, wenn Datei oder Eintrag fehlen) und die Ursache in beiden Sprachen.",
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "stage",
+    "state",
+    "code",
+    "reason",
+    "en",
+    "de"
+   ],
+   "properties": {
+    "stage": {
+     "enum": [
+      "native",
+      "fleet-host",
+      "worker-status"
+     ]
+    },
+    "state": {
+     "enum": [
+      "held",
+      "released"
+     ]
+    },
+    "code": {
+     "enum": [
+      "not-fleet",
+      "file-missing",
+      "file-invalid",
+      "entry-missing",
+      "origin-unknown",
+      "released",
+      "held"
+     ]
+    },
+    "reason": {
+     "type": [
+      "string",
+      "null"
+     ]
+    },
+    "en": {
+     "type": "string"
+    },
+    "de": {
+     "type": "string"
+    }
+   }
+  },
+  "Status": {
+   "description": "What a worker says about its readiness, in the store of the fleet under `v1/origins/<origin>/ready.json`, replaced atomically.",
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "version",
+    "origin",
+    "host",
+    "platform",
+    "pid",
+    "state",
+    "digest",
+    "ready",
+    "stage",
+    "stageIndex",
+    "stageCount",
+    "attempts",
+    "exit",
+    "refusal",
+    "reason",
+    "peakMegabytes",
+    "tail",
+    "nextAttemptMs",
+    "readyMs",
+    "startedMs",
+    "updatedMs"
+   ],
+   "properties": {
+    "version": {
+     "const": 1
+    },
+    "origin": {
+     "type": "string"
+    },
+    "host": {
+     "type": "string"
+    },
+    "platform": {
+     "enum": [
+      "linux",
+      "macos",
+      "windows"
+     ]
+    },
+    "pid": {
+     "type": "integer"
+    },
+    "state": {
+     "enum": [
+      "ready",
+      "running",
+      "waiting",
+      "backoff",
+      "observing",
+      "server"
+     ]
+    },
+    "digest": {
+     "$ref": "#/definitions/Hex"
+    },
+    "ready": {
+     "type": "boolean"
+    },
+    "stage": {
+     "type": [
+      "string",
+      "null"
+     ]
+    },
+    "stageIndex": {
+     "type": "integer",
+     "minimum": 0,
+     "description": "One-based ordinal of the selected stage. Zero means no stage is selected. | Einsbasierte Position der ausgewählten Stufe. Null bedeutet, dass keine Stufe ausgewählt ist."
+    },
+    "stageCount": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "attempts": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "exit": {
+     "type": [
+      "integer",
+      "null"
+     ]
+    },
+    "refusal": {
+     "anyOf": [
+      {
+       "type": "null"
+      },
+      {
+       "$ref": "#/definitions/Refusal"
+      }
+     ]
+    },
+    "reason": {
+     "anyOf": [
+      {
+       "type": "null"
+      },
+      {
+       "$ref": "#/definitions/Reason"
+      }
+     ]
+    },
+    "containment": {
+     "anyOf": [
+      {
+       "type": "null"
+      },
+      {
+       "$ref": "#/definitions/Containment"
+      }
+     ]
+    },
+    "consentBlocked": {
+     "description": "The typed fault `consent-blocked` of the worker's consent door: macOS refuses or parks the read of the checkout or the write below `.cache` for the binary named here, so no stage can start until the consent is given; null when the door passes. The fleet shows it as the consent state of the machine.",
+     "anyOf": [
+      {
+       "type": "null"
+      },
+      {
+       "$ref": "#/definitions/ConsentBlocked"
+      }
+     ]
+    },
+    "peakMegabytes": {
+     "type": [
+      "integer",
+      "null"
+     ]
+    },
+    "tail": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    },
+    "fault": {
+     "description": "The first error or fault line of the failed stage, whole (up to refusalLineCharacters), kept apart from the tail so that the stack frames that follow it never push it out; null when the stage did not fail or its log named none.",
+     "type": [
+      "string",
+      "null"
+     ]
+    },
+    "lastFailure": {
+     "description": "The failed attempt that the running attempt follows: its stage, when it ended, its exit, its refusal code and the first error line of its log, whole; kept in the record while the next attempt runs (a running stage publishes no fault of its own), null when the last attempt did not fail.",
+     "anyOf": [
+      {
+       "type": "null"
+      },
+      {
+       "type": "object",
+       "additionalProperties": false,
+       "required": [
+        "stage",
+        "atMs",
+        "exit",
+        "code",
+        "fault"
+       ],
+       "properties": {
+        "stage": {
+         "type": "string"
+        },
+        "atMs": {
+         "type": "integer",
+         "minimum": 0
+        },
+        "exit": {
+         "type": [
+          "integer",
+          "null"
+         ]
+        },
+        "code": {
+         "type": "string"
+        },
+        "fault": {
+         "type": [
+          "string",
+          "null"
+         ]
+        }
+       }
+      }
+     ]
+    },
+    "nextAttemptMs": {
+     "type": [
+      "integer",
+      "null"
+     ]
+    },
+    "readyMs": {
+     "type": [
+      "integer",
+      "null"
+     ]
+    },
+    "refreshing": {
+     "type": "boolean"
+    },
+    "degraded": {
+     "anyOf": [
+      {
+       "type": "null"
+      },
+      {
+       "$ref": "#/definitions/Degraded"
+      }
+     ]
+    },
+    "generation": {
+     "description": "The generation of the `repo` binary this worker runs (`current.json` of its native installation); null when no installation records one. The coordinator compares it with its own to see whether a worker adopted the fresh binary. | Die Generation des `repo`-Binärs, das dieser Worker ausführt (`current.json` seiner nativen Installation); null, wenn keine Installation eine nennt. Der Koordinator vergleicht sie mit seiner eigenen und sieht so, ob ein Worker das frische Binär übernommen hat.",
+     "anyOf": [
+      {
+       "type": "null"
+      },
+      {
+       "$ref": "#/definitions/Hex"
+      }
+     ]
+    },
+    "holds": {
+     "description": "The hold of every holdable stage at the last decision. | Die Sperre jeder sperrbaren Stufe bei der letzten Entscheidung.",
+     "type": "array",
+     "items": {
+      "$ref": "#/definitions/StageHold"
+     }
+    },
+    "starvation": {
+     "description": "The starved runs of a stage since one of its runs last ended, apart from the attempts, with the sentence in both languages; null once a run ended. | Die ausgehungerten Läufe einer Stufe, seit zuletzt einer ihrer Läufe endete, getrennt von den Versuchen, mit dem Satz in beiden Sprachen; null, sobald ein Lauf endete.",
+     "anyOf": [
+      {
+       "type": "null"
+      },
+      {
+       "type": "object",
+       "additionalProperties": false,
+       "required": [
+        "stage",
+        "count",
+        "firstMs",
+        "lastMs",
+        "en",
+        "de"
+       ],
+       "properties": {
+        "stage": {
+         "type": "string"
+        },
+        "count": {
+         "type": "integer",
+         "minimum": 1
+        },
+        "firstMs": {
+         "type": "integer"
+        },
+        "lastMs": {
+         "type": "integer"
+        },
+        "en": {
+         "type": "string"
+        },
+        "de": {
+         "type": "string"
+        }
+       }
+      }
+     ]
+    },
+    "fallback": {
+     "description": "Set while the readiness role runs from a sealed code snapshot because the live tree does not import; null or missing when it runs the live tree. | Gesetzt, solange die Bereitschaftsrolle aus einem versiegelten Code-Snapshot läuft, weil der lebende Baum nicht importierbar ist; null oder fehlend, wenn sie den lebenden Baum ausführt.",
+     "anyOf": [
+      {
+       "type": "null"
+      },
+      {
+       "$ref": "#/definitions/Fallback"
+      }
+     ]
+    },
+    "startedMs": {
+     "type": "integer"
+    },
+    "updatedMs": {
+     "type": "integer"
+    },
+    "beatMilliseconds": {
+     "type": "integer",
+     "minimum": 1
+    }
+   }
+  }
+ }
+}

@@ -1,7 +1,7 @@
 //! 🪺️ The resumable, amendable planar solver.
 
 use crate::checkpoint::{Reader, Writer};
-use crate::compiled::{grain_aligned, rotation_allowed, stock_usable, Model};
+use crate::compiled::{grain_aligned, rotation_allowed, stock_usable, Model, ModelPreparation, ModelPreparationRetirement};
 use crate::construct::{reach, Constructor};
 use crate::cuts::{leftovers, plan, CutPlan, Remnant};
 use crate::layout::{PlanarPlacement, PlanarPose};
@@ -9,11 +9,15 @@ use crate::problem::{Objective, PlanarProblem};
 use crate::search::{default_threads, Search};
 use crate::guillotine::separable;
 use crate::snap::snap;
-use crate::verify::Auditor;
-use crate::world::{Placed, World};
-use semio_s_plugin_nest_foundation::{Advance, Amendment, Hold, Improvement, InstanceId, Layout, LiveLayout, NestMetrics, NestPhase, NestRefusal, ProblemMapping, StockId, Violation};
-use std::collections::BTreeSet;
+use crate::verify::{Auditor, AuditorPreparation, AuditorPreparationRetirement};
+use crate::world::{Placed, World, WorldPreparation};
+use semio_s_plugin_nest_foundation::{Advance, Amendment, Hold, Improvement, InstanceId, Layout, LiveLayout, NestMetrics, NestPhase, NestRefusal, StockId, Violation};
+use std::collections::{BTreeSet, VecDeque};
 use std::sync::Arc;
+
+#[path = "🔄️replacement/🦀️.rs"]
+mod replacement;
+pub use replacement::{PlanarPreparedReplacement, PlanarPreparedReplacementRetirement, PlanarReplacementPreparation, PlanarReplacementReplay, PlanarReplacementRetirement, PlanarReplacementWorldPreparation, PlanarReplacementWorldRetirement, PlanarWorldPreparedReplacement, StalePlanarReplacement, StalePlanarWorldReplacement};
 
 const MAGIC: u64 = 0x314e_414c_5054_534e;
 
@@ -33,44 +37,217 @@ pub struct PlanarNester {
     best: Layout<PlanarPlacement>,
     live: Vec<PlanarPlacement>,
     unplaced: Vec<InstanceId>,
+    available_unplaced: usize,
     overlapping: Vec<InstanceId>,
     metrics: NestMetrics,
 }
 
-impl PlanarNester {
-    /// 🆕️ Compiles the problem; `warm` placements seed the layout, held ones are kept as they are.
-    pub fn new(problem: PlanarProblem, warm: &[PlanarPlacement], seed: u64) -> Result<Self, NestRefusal> {
-        let mut nester = Self::empty(Model::new(problem)?, seed);
-        let mut free = Vec::new();
-        for placement in warm {
-            let Some(item) = nester.model.index_of(placement.instance) else { continue };
-            if !nester.stock_exists(placement.stock) {
-                continue;
-            }
-            if placement.hold.fixed() {
-                nester.world.items[item].hold = placement.hold;
-                nester.world.put_pose(&nester.model, item, placement.stock, placement.pose);
-            } else {
-                free.push((item, *placement));
-            }
+/// 🌱️ A solver that is replaying its warm placements before accepting search work.
+pub struct PlanarNesterPreparation<I: Iterator> {
+    model: Option<ModelPreparation<'static>>,
+    compiled: Option<Model>,
+    world: Option<WorldPreparation>,
+    auditor: Option<AuditorPreparation>,
+    seed: u64,
+    nester: Option<PlanarNester>,
+    failed: bool,
+    warm: std::iter::Fuse<I>,
+    free: VecDeque<(usize, PlanarPlacement)>,
+}
+
+/// 🧹️ Retains a solver while its queue, worlds and auditor geometry are retired incrementally.
+/// Dropping this wrapper still releases the model, auditor source and other ownership.
+pub struct PlanarNesterWorldRetirement {
+    nester: PlanarNester,
+    queue: Option<semio_s_plugin_nest_foundation::pending::PendingOrder>,
+}
+
+/// 🧹️ Retains an unfinished preparation while any constructed solver worlds are retired. Completion
+/// does not release the partial model, warm iterator, replay queue or other solver ownership.
+pub struct PlanarNesterPreparationWorldRetirement<I: Iterator> {
+    preparation: PlanarNesterPreparation<I>,
+    partial_model: Option<ModelPreparationRetirement<'static>>,
+    auditor: Option<AuditorPreparationRetirement>,
+    solver: Option<PlanarNesterWorldRetirement>,
+}
+
+/// 📊️ State of the handed-off model retirement phase.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum SolverModelRetirementStatus {
+    /// 🌱️ Preparation has not handed a model to a solver.
+    Absent,
+    /// 🌍️ Working and search worlds must be retired first.
+    WorldsPending,
+    /// 🤝️ Another strong or weak model owner prevents exclusive retirement.
+    Shared,
+    /// ⏳️ Model entries remain.
+    Working,
+    /// ✅️ Logical model entries are retired; allocations and other solver ownership remain.
+    Complete,
+}
+
+impl PlanarNesterWorldRetirement {
+    /// ⏱️ Retires queue, world, search and auditor geometry entries under a logical budget.
+    /// Each entry may release an allocation or the last reference to an oriented shape.
+    pub fn advance(&mut self, budget: usize) -> (usize, bool) {
+        let mut spent = 0;
+        while spent < budget && (self.queue.as_mut().is_some_and(|queue| queue.pop().is_some()) || self.nester.pending.pop().is_some()) { spent += 1; }
+        if self.queue.as_ref().is_some_and(|queue| !queue.is_empty()) || !self.nester.pending.is_empty() { return (spent, false); }
+        let (more, done) = self.nester.retire_worlds(budget - spent);
+        spent += more;
+        if !done { return (spent, false); }
+        while spent < budget && self.nester.auditor.retire_geometry_one() { spent += 1; }
+        (spent, self.nester.auditor.geometry_retired())
+    }
+
+    /// ⏱️ Retires the handed-off model after worlds and auditor geometry, only while exclusively owned.
+    pub fn advance_model(&mut self, budget: usize) -> (usize, SolverModelRetirementStatus) {
+        if self.queue.as_ref().is_some_and(|queue| !queue.is_empty()) || !self.nester.pending.is_empty() || !self.nester.auditor.geometry_retired() { return (0, SolverModelRetirementStatus::WorldsPending); }
+        self.nester.retire_model(budget)
+    }
+}
+
+impl<I: Iterator> PlanarNesterPreparationWorldRetirement<I> {
+    /// ⏱️ Retires up to `budget` partial or solver world and auditor geometry entries.
+    pub fn advance(&mut self, budget: usize) -> (usize, bool) {
+        let (spent, done) = self.auditor.as_mut().map_or((0, true), |auditor| auditor.advance_geometry(budget));
+        if !done { return (spent, false); }
+        if let Some(world) = &mut self.preparation.world {
+            let mut spent = spent;
+            while spent < budget && world.retire_one() { spent += 1; }
+            return (spent, world.retired());
         }
-        for (item, placement) in free {
+        let (more, done) = self.solver.as_mut().map_or((0, true), |solver| solver.advance(budget - spent));
+        (spent + more, done)
+    }
+
+    /// ⏱️ Retires the still-compiling model, if present; a handed-off solver model remains owned.
+    pub fn advance_partial_model(&mut self, budget: usize) -> (usize, bool) {
+        self.partial_model.as_mut().map_or((0, true), |model| model.advance(budget))
+    }
+
+    /// ⏱️ Retires a handed-off solver model, if one exists, after its worlds are retired.
+    pub fn advance_solver_model(&mut self, budget: usize) -> (usize, SolverModelRetirementStatus) {
+        if self.auditor.as_mut().is_some_and(|auditor| !auditor.advance_geometry(0).1) { return (0, SolverModelRetirementStatus::WorldsPending); }
+        if let Some(model) = &mut self.preparation.compiled {
+            if self.preparation.world.as_ref().is_some_and(|world| !world.retired()) { return (0, SolverModelRetirementStatus::WorldsPending); }
+            let (spent, done) = model.retirement().advance(budget);
+            return (spent, if done { SolverModelRetirementStatus::Complete } else { SolverModelRetirementStatus::Working });
+        }
+        self.solver.as_mut().map_or((0, SolverModelRetirementStatus::Absent), |solver| solver.advance_model(budget))
+    }
+}
+
+impl<I: Iterator<Item = PlanarPlacement>> PlanarNesterPreparation<I> {
+    /// 🧹️ Stops preparation and retains it for cooperative solver-world retirement.
+    pub fn into_world_retirement(mut self) -> PlanarNesterPreparationWorldRetirement<I> {
+        let partial_model = self.model.take().map(ModelPreparation::into_retirement);
+        let auditor = self.auditor.take().map(AuditorPreparation::into_retirement);
+        let solver = self.nester.take().map(PlanarNester::into_world_retirement);
+        PlanarNesterPreparationWorldRetirement { preparation: self, partial_model, auditor, solver }
+    }
+
+    /// ⏱️ Advances warm replay and delivers the initialized solver once.
+    pub fn advance(&mut self, should_yield: &mut dyn FnMut() -> bool) -> Result<Option<PlanarNester>, NestRefusal> {
+        if self.failed { return Ok(None); }
+        if let Some(preparation) = &mut self.model {
+            let Some(model) = preparation.advance(should_yield)? else { return Ok(None); };
+            self.model = None;
+            self.compiled = Some(model);
+            self.world = Some(WorldPreparation::new());
+            if should_yield() { return Ok(None); }
+        }
+        if let Some(world) = &mut self.world {
+            loop {
+                let (spent, done) = world.advance(self.compiled.as_ref().unwrap(), 1);
+                if spent > 0 && should_yield() { return Ok(None); }
+                if done { break; }
+            }
+            let auditor = self.auditor.get_or_insert_with(|| AuditorPreparation::new(self.compiled.as_ref().unwrap().problem.clone()));
+            loop {
+                let (spent, done) = auditor.advance(1);
+                if spent > 0 && should_yield() { return Ok(None); }
+                if done { break; }
+            }
+            let auditor = self.auditor.take().unwrap().into_auditor().ok().unwrap();
+            let world = self.world.take().unwrap().into_world();
+            self.nester = Some(PlanarNester::empty_with_auditor(Arc::new(self.compiled.take().unwrap()), world, auditor, self.seed));
+        }
+        let Some(nester) = &mut self.nester else { return Ok(None); };
+        for placement in self.warm.by_ref() {
+            if !placement.pose.finite() {
+                self.failed = true;
+                return Err(NestRefusal::InvalidPose(placement.instance));
+            }
+            if let Some(item) = nester.model.index_of(placement.instance).filter(|_| nester.stock_exists(placement.stock)) {
+                if placement.hold.fixed() {
+                    nester.world.items[item].hold = placement.hold;
+                    nester.world.put_pose(&nester.model, item, placement.stock, placement.pose);
+                } else {
+                    self.free.push_back((item, placement));
+                }
+            }
+            if should_yield() { return Ok(None); }
+        }
+        while let Some((item, placement)) = self.free.pop_front() {
             nester.world.put_pose(&nester.model, item, placement.stock, placement.pose);
             if !nester.item_fits(item) {
                 nester.world.take(item);
             }
+            if should_yield() { return Ok(None); }
         }
         nester.requeue();
         nester.publish();
-        Ok(nester)
+        Ok(self.nester.take())
+    }
+}
+
+impl PlanarNester {
+    /// 🧹️ Stops solving and retains all ownership while working worlds are retired.
+    pub fn into_world_retirement(self) -> PlanarNesterWorldRetirement {
+        PlanarNesterWorldRetirement { nester: self, queue: None }
+    }
+
+    fn retire_worlds(&mut self, budget: usize) -> (usize, bool) {
+        let mut spent = 0;
+        while spent < budget {
+            if !self.world.retire_one() && !self.search.retire_one() { break; }
+            spent += 1;
+        }
+        (spent, self.world.retired() && self.search.retired())
+    }
+
+    fn retire_model(&mut self, budget: usize) -> (usize, SolverModelRetirementStatus) {
+        if !self.world.retired() || !self.search.retired() { return (0, SolverModelRetirementStatus::WorldsPending); }
+        let Some(model) = Arc::get_mut(&mut self.model) else { return (0, SolverModelRetirementStatus::Shared); };
+        let (spent, done) = model.retirement().advance(budget);
+        (spent, if done { SolverModelRetirementStatus::Complete } else { SolverModelRetirementStatus::Working })
+    }
+
+    /// 🆕️ Compiles the problem and replays its warm placements in one call.
+    pub fn new(problem: PlanarProblem, warm: &[PlanarPlacement], seed: u64) -> Result<Self, NestRefusal> {
+        Ok(Self::prepare(problem, warm.iter().copied(), seed)?.advance(&mut || false)?.expect("uncapped preparation finishes"))
+    }
+
+    /// ↪️ Compiles the problem and hands off warm placement replay to a retained caller.
+    pub fn prepare<I: Iterator<Item = PlanarPlacement>>(problem: PlanarProblem, warm: I, seed: u64) -> Result<PlanarNesterPreparation<I>, NestRefusal> {
+        Ok(PlanarNesterPreparation { model: Some(ModelPreparation::new(problem, None)?), compiled: None, world: None, auditor: None, seed, nester: None, failed: false, warm: warm.fuse(), free: VecDeque::new() })
     }
 
     fn empty(model: Model, seed: u64) -> Self {
         let world = World::new(&model);
+        Self::empty_with_world(Arc::new(model), world, seed)
+    }
+
+    fn empty_with_world(model: Arc<Model>, world: World, seed: u64) -> Self {
+        let auditor = Auditor::new(&model.problem);
+        Self::empty_with_auditor(model, world, auditor, seed)
+    }
+
+    fn empty_with_auditor(model: Arc<Model>, world: World, auditor: Auditor, seed: u64) -> Self {
         let search = Search::new(&model, seed);
         let threads = default_threads();
-        let auditor = Auditor::new(&model.problem);
-        Self { auditor, rejected: 0, model: Arc::new(model), seed, world, search, threads, constructor: Constructor::default(), pending: Vec::new(), best: Layout::default(), live: Vec::new(), unplaced: Vec::new(), overlapping: Vec::new(), metrics: NestMetrics::default() }
+        Self { auditor, rejected: 0, model, seed, world, search, threads, constructor: Constructor::default(), pending: Vec::new(), best: Layout::default(), live: Vec::new(), unplaced: Vec::new(), available_unplaced: 0, overlapping: Vec::new(), metrics: NestMetrics::default() }
     }
 
     fn stock_exists(&self, id: StockId) -> bool {
@@ -83,19 +260,18 @@ impl PlanarNester {
 
     /// 📋️ Queues every item without a place, the most important and largest ones to be placed first.
     fn requeue(&mut self) {
-        let model = &self.model;
-        let value = model.problem.rules.objective == Objective::MaximiseValue;
-        let key = |i: usize| {
-            let part = &model.parts[self.world.items[i].instance.part as usize];
-            let size = part.base.bounds.width() * part.base.bounds.height();
-            let density = if value { part.source.value / part.area } else { 0.0 };
-            (part.source.priority, density, size)
-        };
-        self.pending = (0..self.world.items.len()).filter(|&i| self.world.items[i].place.is_none() && !self.world.items[i].removed).collect();
-        self.pending.sort_by(|&a, &b| {
-            let (x, y) = (key(a), key(b));
+        let mut pending: Vec<_> = (0..self.world.items.len()).filter(|&i| self.world.items[i].place.is_none() && !self.world.items[i].removed).collect();
+        pending.sort_by(|&a, &b| {
+            let (x, y) = (self.pending_key(a), self.pending_key(b));
             x.0.cmp(&y.0).then(x.1.total_cmp(&y.1)).then(x.2.total_cmp(&y.2)).then(b.cmp(&a))
         });
+        self.pending = pending;
+    }
+
+    fn pending_key(&self, i: usize) -> (i32, f64, f64) {
+        let part = &self.model.parts[self.world.items[i].instance.part as usize];
+        let density = if self.model.problem.rules.objective == Objective::MaximiseValue { part.source.value / part.area } else { 0.0 };
+        (part.source.priority, density, part.base.bounds.width() * part.base.bounds.height())
     }
 
     fn members(&self, item: usize) -> Vec<usize> {
@@ -188,6 +364,7 @@ impl PlanarNester {
         let refused = self.auditor.audit(&claimed);
         self.rejected += refused.len() as u64;
         self.unplaced.clear();
+        self.available_unplaced = 0;
         let mut used = BTreeSet::new();
         let (mut area, mut length) = (0.0, 0.0f64);
         for (index, item) in self.world.items.iter().enumerate() {
@@ -201,7 +378,10 @@ impl PlanarNester {
                     }
                     placements.push(placement);
                 }
-                None => self.unplaced.push(item.instance),
+                None => {
+                    self.unplaced.push(item.instance);
+                    self.available_unplaced += usize::from(!item.removed && !item.hold.fixed());
+                }
             }
         }
         let strip = self.model.problem.rules.objective == Objective::MinimiseExtent;
@@ -233,6 +413,9 @@ impl PlanarNester {
                 let item = find(instance)?;
                 if !self.stock_exists(stock) {
                     return Err(NestRefusal::UnknownStock(stock));
+                }
+                if !pose.finite() {
+                    return Err(NestRefusal::InvalidPose(instance));
                 }
                 let hold = match amendment {
                     Amendment::Drop { pin: true, .. } => Hold::Pinned,
@@ -275,42 +458,29 @@ impl PlanarNester {
             }
         }
         self.search.amend(&model, &amendment);
+        self.refresh_after_amendment();
+        Ok(())
+    }
+
+    /// 🧷️ Excludes or restores known copies in one publication, with exclusion taking precedence.
+    pub fn amend_exclusions(&mut self, exclude: &[InstanceId], restore: &[InstanceId]) -> Result<(), NestRefusal> {
+        let find = |&id| self.model.index_of(id).ok_or(NestRefusal::UnknownInstance(id));
+        let exclude = exclude.iter().map(find).collect::<Result<BTreeSet<_>, _>>()?;
+        let restore = restore.iter().map(find).collect::<Result<BTreeSet<_>, _>>()?;
+        let restore: Vec<_> = restore.difference(&exclude).copied().filter(|&item| self.world.items[item].removed).collect();
+        let exclude: Vec<_> = exclude.into_iter().filter(|&item| !self.world.items[item].removed).collect();
+        if exclude.is_empty() && restore.is_empty() { return Ok(()); }
+        self.world.amend_exclusions(&exclude, &restore);
+        self.search.amend_exclusions(&exclude, &restore);
+        self.refresh_after_amendment();
+        Ok(())
+    }
+
+    fn refresh_after_amendment(&mut self) {
         self.constructor.reset();
         self.requeue();
         self.metrics.phase = NestPhase::Constructing;
         self.publish();
-        Ok(())
-    }
-
-    /// 🔁️ Continues with a changed problem: kept instances stay where they are, pins included; free
-    /// placements that became invalid are nested again. A refused problem leaves the run untouched.
-    pub fn replace_problem(&mut self, problem: PlanarProblem, mapping: ProblemMapping) -> Result<(), NestRefusal> {
-        let model = Model::compile(problem, Some(&self.model))?;
-        let mut kept: Vec<(usize, Hold, bool, Option<PlanarPlacement>)> = Vec::new();
-        for (index, item) in self.world.items.iter().enumerate() {
-            let Some(instance) = mapping.instance(item.instance) else { continue };
-            let Some(target) = model.index_of(instance) else { continue };
-            let place = self.world.placement(index).and_then(|p| mapping.stock(p.stock).map(|stock| PlanarPlacement { instance, stock, ..p }));
-            kept.push((target, item.hold, item.removed, place));
-        }
-        let mut next = Self::empty(model, self.seed);
-        next.threads = self.threads;
-        next.metrics = std::mem::take(&mut self.metrics);
-        kept.sort_by_key(|&(_, hold, ..)| !hold.fixed());
-        for (item, hold, removed, place) in kept {
-            next.world.items[item].removed = removed;
-            let Some(place) = place.filter(|p| next.stock_exists(p.stock)) else { continue };
-            next.world.items[item].hold = hold;
-            next.world.put_pose(&next.model, item, place.stock, place.pose);
-            if !hold.fixed() && !next.permitted(item) {
-                next.world.take(item);
-            }
-        }
-        next.requeue();
-        next.metrics.phase = if next.pending.is_empty() { NestPhase::Improving } else { NestPhase::Constructing };
-        next.publish();
-        *self = next;
-        Ok(())
     }
 
     /// ✅️ Whether a placed item satisfies every rule that concerns it alone or with its neighbours.
@@ -361,6 +531,11 @@ impl PlanarNester {
     /// 📊️ Live numbers.
     pub fn metrics(&self) -> NestMetrics {
         self.metrics.clone()
+    }
+
+    /// ⏳️ Unplaced copies the solver can still place, excluding user holds and reservations.
+    pub fn available_unplaced(&self) -> usize {
+        self.available_unplaced
     }
 
     /// ⚠️ Rules broken by held parts, which the solver may not move.
@@ -458,5 +633,35 @@ impl PlanarNester {
         nester.metrics.history = records;
         nester.metrics.phase = if nester.pending.is_empty() { NestPhase::Done } else { NestPhase::Constructing };
         Ok(nester)
+    }
+}
+
+#[cfg(test)]
+mod retirement_tests {
+    use super::*;
+    use crate::problem::{Contour, PlanarPart, PlanarRules, PlanarStock};
+
+    #[test]
+    fn model_retirement_waits_for_worlds_and_shared_owners() {
+        let problem = PlanarProblem { parts: vec![PlanarPart { outline: Contour::rectangle(10.0, 10.0), ..PlanarPart::default() }], stock: vec![PlanarStock::rectangle(50.0, 50.0)], rules: PlanarRules::default() };
+        let nester = PlanarNester::new(problem, &[], 1).unwrap();
+        let shared = nester.model.clone();
+        let weak = Arc::downgrade(&shared);
+        let mut retirement = nester.into_world_retirement();
+        assert_eq!(retirement.advance_model(1), (0, SolverModelRetirementStatus::WorldsPending));
+        while !retirement.advance(16).1 {}
+        assert_eq!(retirement.advance_model(1), (0, SolverModelRetirementStatus::Shared));
+        drop(shared);
+        assert_eq!(retirement.advance_model(1), (0, SolverModelRetirementStatus::Shared));
+        drop(weak);
+        assert_eq!(retirement.advance_model(0), (0, SolverModelRetirementStatus::Working));
+        loop {
+            let (spent, status) = retirement.advance_model(2);
+            assert!(spent <= 2);
+            if status == SolverModelRetirementStatus::Complete { break; }
+            assert_eq!(status, SolverModelRetirementStatus::Working);
+            assert!(spent > 0);
+        }
+        assert_eq!(retirement.advance_model(1), (0, SolverModelRetirementStatus::Complete));
     }
 }

@@ -2,6 +2,9 @@
 
 #![allow(clippy::result_large_err)]
 
+#[path = "🪆️children/🦀️.rs"]
+pub mod children;
+
 #[path = "🎭️modes/👁️view/🦀️.rs"]
 pub mod view;
 
@@ -33,6 +36,7 @@ impl protocol::OpBinary for Nest3dViewCommand {
 pub struct Nest3dViewer;
 
 impl ArtifactViewer for Nest3dViewer {
+    type Members = semio_s_artifact_stdio_semio_mesh_member::SemioMeshMember;
     type Snapshot = Nest3dSnapshot;
     type Mutation = Nest3dMutation;
     type Config = NoConfig;
@@ -45,6 +49,22 @@ impl ArtifactViewer for Nest3dViewer {
 
     const DIALECT: semio_framework_artifact_reference::Dialect = NEST_3D_DIALECT;
     const DOCUMENT_SCHEMA: &'static str = NEST3D_DOCUMENT_SCHEMA;
+
+    fn child_restore_projection(snapshot: &Self::Snapshot) -> Result<semio_framework_composition_admission::ChildRestoreProjection<'_>, Fault> {
+        semio_framework_composition_admission::ChildRestoreProjection::from_snapshot(snapshot).map_err(|error| Fault::from(format!("nest 3d child projection failed: {error}")))
+    }
+
+    fn child_restore_projection_paid_demand() -> Option<semio_framework_value::RetirementDemand> {
+        Some(semio_plugin::child_projection_paid_demand())
+    }
+
+    fn child_restore_row_scoped<'a>(snapshot: &'a Self::Snapshot, index: usize, frame: &mut semio_framework_composition_admission::ChildRestoreProjection<'a>, effect: &mut semio_framework_value::RetainedAllocationEffect<'_>, progress: &mut semio_framework_value::RetainedCloneProgress) -> semio_framework_value::RetainedWorkOutcome<Option<Option<(&'static str, semio_framework_schema_composition::ChildRefFields<'a>)>>, semio_framework_value::ValueError> {
+        semio_plugin::child_row_from_snapshot_scoped_paid(snapshot, index, frame, effect, progress)
+    }
+
+    fn child_restore_projection_paid<'a>(snapshot: &'a Self::Snapshot, effect: &mut semio_framework_value::RetainedAllocationEffect<'_>, progress: &mut semio_framework_value::RetainedCloneProgress) -> semio_framework_value::RetainedWorkOutcome<Option<semio_framework_composition_admission::ChildRestoreProjection<'a>>, semio_framework_value::ValueError> {
+        semio_plugin::child_projection_from_snapshot_paid(snapshot, effect, progress)
+    }
 
     fn document_store_owners_source_demands() -> Result<semio_plugin::__value::RetirementDemand, semio_plugin::__value::ValueError> {
         semio_plugin::cold_replay_document_store_owners_source_demands::<Self::Snapshot, Self::Mutation>()
@@ -106,7 +126,15 @@ impl ArtifactViewer for Nest3dViewer {
     }
 
     fn render(body_key: &str, doc: &ArtifactView<'_, Self::Snapshot>, _cfg: &ConfigView<'_, Self::Config>, view_state: &semio_plugin::ViewModel) -> semio_plugin::UiAssemblyResult<semio_plugin::ComponentTree> {
-        render_body(body_key, doc.snapshot, view_state.locale)
+        if body_key == layout::BODY {
+            let children = children::capture(doc.snapshot, &doc.children);
+            layout::render_with_children(doc.snapshot, view_state.locale, Some(&children)).map(semio_plugin::built_to_component_tree)
+        } else if body_key == report::BODY && crate::scene::has_linked_meshes(doc.snapshot) {
+            let children = children::capture(doc.snapshot, &doc.children);
+            report::render_with_children(doc.snapshot, view_state.locale, Some(&children)).map(semio_plugin::built_to_component_tree)
+        } else {
+            render_body(body_key, doc.snapshot, view_state.locale)
+        }
     }
 }
 

@@ -1,0 +1,7 @@
+{
+  "stream": "camera",
+  "frames": [
+    { "index": 3, "asset": "first", "excluded": false, "en": "Exclude", "de": "Ausschließen" },
+    { "index": 10, "asset": "second", "excluded": true, "en": "Include", "de": "Einschließen" }
+  ]
+}

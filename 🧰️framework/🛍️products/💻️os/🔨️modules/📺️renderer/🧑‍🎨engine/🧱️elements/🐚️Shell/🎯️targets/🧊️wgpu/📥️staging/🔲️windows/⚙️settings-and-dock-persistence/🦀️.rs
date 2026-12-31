@@ -10,7 +10,8 @@ impl WindowState {
     pub fn build_tool_panel_ui(&self, tool_id: &str, prefs: &PrefsState, session: Option<&ActiveSession>) -> UiNode {
         let is_de = prefs.locale_id == "de";
         let armed = session.and_then(|owner| owner.view_state.active_tool_id.as_deref()) == Some(tool_id);
-        let items = session.filter(|owner| self.tool_measures_owner.as_ref().is_some_and(|(plugin, instance)| plugin == &owner.plugin_id && *instance == owner.instance_id))
+        let items = session.filter(|owner| self.tool_measures_window_id == self.active_window_id
+            && self.tool_measures_owner.as_ref().is_some_and(|(plugin, instance)| plugin == &owner.plugin_id && *instance == owner.instance_id))
             .and_then(|_| self.tool_measures.get(tool_id)).map(|measures| window_measure_tree_rows(measures)).unwrap_or_default();
         display_panel_body(
             &format!("{FRAMEWORK_TOOL_PANEL_TAB_PREFIX}{tool_id}.panel"),

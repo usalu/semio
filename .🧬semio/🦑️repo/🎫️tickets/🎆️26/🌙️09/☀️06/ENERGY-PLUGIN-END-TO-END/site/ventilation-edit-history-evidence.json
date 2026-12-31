@@ -1,0 +1,28 @@
+{
+  "scenario": "ventilation-live-edit-history",
+  "checks": [
+    "loaded sentinel preview in English",
+    "English 0% efficiency refused",
+    "English 0% retains preview",
+    "English 101% efficiency refused",
+    "English 101% retains preview",
+    "German 0% efficiency refused",
+    "German 0% retains preview",
+    "German 101% efficiency refused",
+    "German 101% retains preview",
+    "Invalid efficiency retains exported ventilation",
+    "edit fan_delta_pressure_pa updates preview",
+    "undo fan_delta_pressure_pa restores preview",
+    "redo fan_delta_pressure_pa restores preview",
+    "edit fan_total_efficiency updates preview",
+    "undo fan_total_efficiency restores preview",
+    "redo fan_total_efficiency restores preview",
+    "edit design_flow_m3_s updates preview",
+    "undo design_flow_m3_s restores preview",
+    "redo design_flow_m3_s restores preview",
+    "German preview after edits",
+    "German edit updates preview",
+    "German undo restores preview",
+    "German redo restores preview"
+  ]
+}

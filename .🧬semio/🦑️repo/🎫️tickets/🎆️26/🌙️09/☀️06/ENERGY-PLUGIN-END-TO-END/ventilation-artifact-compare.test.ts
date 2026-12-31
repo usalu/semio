@@ -1,0 +1,25 @@
+import { test, expect } from "bun:test";
+import { readFileSync } from "node:fs";
+import { compareExchange } from "./ventilation-artifact-compare";
+import law from "./ventilation-authored-fixture.json" with { type: "json" };
+import idfLaw from "./ventilation-idf-fixture.json" with { type: "json" };
+const root = "./✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures";
+const schema = JSON.parse(readFileSync(new URL("./🗑️generated/energyplus-oracle/runtime/Energy+.schema.epJSON", import.meta.url), "utf8"));
+for (const n of [650, 950]) for (const [pressure, efficiency] of [[0, 1], [300, 0.6]]) test(`BESTEST ${n}, fan ${pressure}`, () => {
+  const model = JSON.parse(readFileSync(`${root}/🏛️bestest-${n}/🔋️model.json`, "utf8"));
+  model.mechanical_ventilations[0].fan_delta_pressure_pa = pressure; model.mechanical_ventilations[0].fan_total_efficiency = efficiency;
+  const vent = { ...law.cases[0]!.record, fan_pressure_rise: pressure, fan_total_efficiency: efficiency };
+  const daily = [{field: "Through: 12/31"}, {field: "For: AllDays"}, ...law.native.schedule.flatMap((v, h) => [{field: `Until: ${String(h+1).padStart(2,"0")}:00`}, {field: String(v)}])];
+  const doc = {"ZoneVentilation:DesignFlowRate": {"MechanicalVentilation 64": vent}, "Schedule:Compact": {"Schedule 7": {data: daily}}};
+  const fields: Record<string, unknown> = {name: law.canonicalName, ...vent};
+  const idf = [idfLaw.kind, ...idfLaw.fields.map(k => fields[k] ?? "")].join(",") + ";" + ["Schedule:Compact", "Schedule 7", "semio Any Number", ...daily.map(x => x.field)].join(",") + ";";
+  const copy = () => structuredClone(model);
+  expect(() => compareExchange(model, doc, idf, copy(), copy(), schema)).not.toThrow();
+  const changedVent = copy(); changedVent.mechanical_ventilations[0].fan_total_efficiency += 0.1;
+  expect(() => compareExchange(model, doc, idf, changedVent, copy(), schema)).toThrow();
+  const changedInfiltration = copy(); changedInfiltration.infiltrations[0].design_flow_ach = 0;
+  expect(() => compareExchange(model, doc, idf, copy(), changedInfiltration, schema)).toThrow();
+  const changedSchedule = copy(); changedSchedule.schedules.daily.find((x: any) => x.id === 7).hourly_values[0] = 0;
+  expect(() => compareExchange(model, doc, idf, changedSchedule, copy(), schema)).toThrow();
+  expect(() => compareExchange(model, doc, idf.replace("Exhaust", "Balanced"), copy(), copy(), schema)).toThrow();
+});

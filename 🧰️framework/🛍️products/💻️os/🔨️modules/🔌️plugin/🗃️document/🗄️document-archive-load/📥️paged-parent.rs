@@ -1,7 +1,8 @@
 //! 🪟 Advances the declared typed Pack receiver on the original paged archive field.
 use super::*;
 use store::os_store::serialization::{ArtifactStoreSnapshot, PagedSnapshotReceiver, PagedSnapshotAction};
-use semio_framework_value::{ByteReadSource, RetainedWorkPoll};
+use semio_framework_value::RetainedWorkPoll;
+use protocol::{OriginalWireSourceIdentity, RetainedWireByteSource};
 use protocol::channel::archive_ingress::{DocumentArchiveParentPages, FolderDocumentIdentity};
 
 #[path = "📥️whole-pack.rs"]
@@ -26,9 +27,40 @@ fn covering(returned: RetainedCloneProgress, posted: RetainedCloneProgress) -> R
     }
 }
 
+/// 🪟️ A checked view whose identity retains the original allocation and authority.
+struct SnapshotSourceRange<'a> { source: &'a dyn RetainedWireByteSource, identity: OriginalWireSourceIdentity, start: usize }
+
+impl<'a> SnapshotSourceRange<'a> {
+    fn new(source: &'a dyn RetainedWireByteSource, expected: OriginalWireSourceIdentity, range: (usize, usize)) -> Result<Self, ValueError> {
+        let identity = source.original_source_identity();
+        if identity != expected || range.0 > range.1 || range.1 > identity.extent {
+            return Err(ValueError::invariant("verified snapshot range changed its original source"));
+        }
+        let range_start = identity.range_start.checked_add(range.0).ok_or_else(|| ValueError::invariant("verified snapshot range offset overflow"))?;
+        Ok(Self { source, identity: OriginalWireSourceIdentity { range_start, extent: range.1 - range.0, ..identity }, start: range.0 })
+    }
+}
+
+impl RetainedWireByteSource for SnapshotSourceRange<'_> {
+    fn original_source_identity(&self) -> OriginalWireSourceIdentity { self.identity }
+    fn byte_at(&self, index: usize) -> Option<u8> {
+        if index >= self.identity.extent { return None; }
+        self.source.byte_at(self.start.checked_add(index)?)
+    }
+    fn contiguous(&self, start: usize, length: usize) -> Option<&[u8]> {
+        if start.checked_add(length)? > self.identity.extent { return None; }
+        self.source.contiguous(self.start.checked_add(start)?, length)
+    }
+    fn contiguous_prefix(&self, start: usize, maximum: usize) -> Option<&[u8]> {
+        if start >= self.identity.extent { return None; }
+        self.source.contiguous_prefix(self.start.checked_add(start)?, maximum.min(self.identity.extent - start))
+    }
+}
+
 pub struct PagedArchiveParent<P> {
     pub pages: Option<DocumentArchiveParentPages>,
     folder_identity: Option<FolderDocumentIdentity>,
+    snapshot_range: Option<(OriginalWireSourceIdentity, (usize, usize))>,
     command_backing: bool,
     receiver: Option<Box<dyn PagedSnapshotReceiver<P>>>,
     pending: Option<(RetainedCloneGrant, usize, u64, RetirementDemand, PagedSnapshotAction, bool)>,
@@ -41,7 +73,7 @@ pub struct PagedArchiveParent<P> {
 
 impl<P> PagedArchiveParent<P> {
     pub fn new(pages: DocumentArchiveParentPages, folder_identity: Option<FolderDocumentIdentity>) -> Self {
-        Self { pages: Some(pages), folder_identity, command_backing: false, receiver: None, pending: None, digest: semio_framework_hash::Hasher::new(), hashed: 0, idle: 0, worked: 0, advanced: false }
+        Self { pages: Some(pages), folder_identity, snapshot_range: None, command_backing: false, receiver: None, pending: None, digest: semio_framework_hash::Hasher::new(), hashed: 0, idle: 0, worked: 0, advanced: false }
     }
 
     /// 🗂️ Command pages use the Pack hydration lane.
@@ -49,8 +81,34 @@ impl<P> PagedArchiveParent<P> {
         Self { command_backing: true, ..Self::new(pages, None) }
     }
 
+    /// 📇️ Selects a verified saved-head range after the previous snapshot receiver has closed.
+    pub fn select_verified_history_snapshot_demand(&self) -> RetirementDemand {
+        RetirementDemand { copy_bytes: size_of::<Option<(OriginalWireSourceIdentity, (usize, usize))>>() + size_of::<semio_framework_hash::Hasher>() + size_of::<usize>() + size_of::<u32>(), depth: 1, ..Default::default() }
+    }
+
+    /// 📇️ Selects a verified saved-head range after the previous snapshot receiver has closed.
+    pub fn select_verified_history_snapshot(&mut self, identity: OriginalWireSourceIdentity, range: (usize, usize), cx: &mut semio_framework_job::StepContext<'_>) -> Result<RetainedCloneProgress, semio_framework_job::OriginalTurnFailure> where P: ArtifactStoreSnapshot {
+        P::paged_snapshot_birth_demand()?;
+        if self.receiver.is_some() || self.pending.is_some() || self.snapshot_range.is_some() {
+            return Err(ValueError::invariant("previous archive snapshot receiver is still owned").into());
+        }
+        let pages = self.pages.as_ref().ok_or_else(|| ValueError::invariant("verified snapshot history pages are absent"))?;
+        SnapshotSourceRange::new(&pages.spr, identity, range)?;
+        let demand = self.select_verified_history_snapshot_demand();
+        let progress = RetainedCloneProgress { copied_items: 1, copied_bytes: demand.copy_bytes, ..Default::default() };
+        if cx.should_yield() || cx.is_cancelled() || cx.fuel_remaining() == 0 || !progress.fits(cx.retained_grant()) || !semio_framework_value::retained_clone::retained_clone_grant_admits(cx.retained_grant(), demand) { return Ok(Default::default()); }
+        cx.consume_retained(progress)?;
+        cx.consume_fuel(1);
+        self.snapshot_range = Some((identity, range));
+        self.digest = semio_framework_hash::Hasher::new();
+        self.hashed = 0;
+        self.idle = 0;
+        Ok(progress)
+    }
+
     pub fn is_command_backing(&self) -> bool { self.command_backing }
     pub fn folder_document_matches(&self, document: &str) -> bool { self.folder_identity.as_ref().is_some_and(|identity| identity.matches(document)) }
+    pub fn history_matches(&self, document: &str, schema: &str, expected_schema: &str) -> bool { schema == expected_schema && (self.is_command_backing() || self.folder_document_matches(document)) }
     pub fn folder_witness_matches(&self, witness: (u64, u64)) -> bool { self.folder_identity.as_ref().is_some_and(|identity| identity.matches_witness(Some(witness))) }
 
     pub fn spr(&self) -> Option<&dyn protocol::RetainedWireByteSource> {
@@ -116,7 +174,7 @@ impl<P> PagedArchiveParent<P> {
     /// 🔭️ The live stall report.
     pub fn diagnostic(&self) -> String {
         let pending = self.pending.map(|(issued, body, work, demand, _, confirmed)| (issued, body, work, demand, confirmed));
-        format!("parent[command={} hashed={}/{} receiver={} ready={} idle={} pending={pending:?}]", self.command_backing, self.hashed, self.pages.as_ref().map_or(0, |pages| pages.pack.byte_len()), self.receiver.is_some(), self.receiver_ready(), self.idle)
+        format!("parent[command={} hashed={}/{} receiver={} ready={} idle={} pending={pending:?}]", self.command_backing, self.hashed, self.pages.as_ref().map_or(0, |pages| pages.pack.len()), self.receiver.is_some(), self.receiver_ready(), self.idle)
     }
     pub fn pending_demand(&self)->Option<RetirementDemand>{self.pending.map(|(grant,_,_,_,action,confirmed)|if confirmed&&matches!(action,PagedSnapshotAction::Local{..}){RetirementDemand{copy_bytes:std::mem::size_of_val(&self.pending),depth:1,..Default::default()}}else{RetirementDemand{copy_bytes:grant.maximum_copy_bytes,capacity_bytes:grant.maximum_capacity_bytes,release_bytes:grant.maximum_release_bytes,depth:grant.maximum_depth}})}
     pub fn recover_pending(&mut self,cx:&mut semio_framework_job::StepContext<'_>)->Result<RetainedCloneProgress,semio_framework_job::OriginalTurnFailure>{
@@ -148,6 +206,24 @@ impl<P> PagedArchiveParent<P> {
 mod idle_tests;
 
 impl<P: ArtifactStoreSnapshot + pack::snapshot::ArtifactPack + Send + 'static> PagedArchiveParent<P> {
+    /// 📐️ Quotes the next hash, receiver, pending action, or ready-output transfer.
+    pub fn advance_demands(&self, inline: Option<&Vec<u8>>, body: usize) -> Result<RetirementDemand, ValueError> {
+        if let Some((_, _, _, demand, _, _)) = self.pending { return Ok(demand); }
+        let pages = self.pages.as_ref().ok_or_else(|| ValueError::invariant("archive typed Pack has no original pages"))?;
+        let inline = inline.filter(|bytes| !bytes.is_empty());
+        if inline.is_some() && (!pages.pack.is_empty() || self.snapshot_range.is_some()) { return Err(ValueError::invariant("paged archive has two Pack owners")); }
+        let window = self.snapshot_range.map(|(identity, range)| SnapshotSourceRange::new(&pages.spr, identity, range)).transpose()?;
+        let source: &dyn RetainedWireByteSource = match (&window, inline) { (Some(window), _) => window, (None, Some(bytes)) => bytes, (None, None) => &pages.pack };
+        let remaining = source.original_source_identity().extent.saturating_sub(self.hashed);
+        if remaining != 0 { return Ok(RetirementDemand { copy_bytes: remaining.min(65536).min(body).max(1), depth: 1, ..Default::default() }); }
+        match self.receiver.as_ref() {
+            Some(receiver) if receiver.is_ready() => receiver.take_demand(),
+            Some(receiver) => receiver.demands(source, body),
+            None if self.snapshot_range.is_some() => P::paged_snapshot_birth_demand(),
+            None => Ok(P::paged_snapshot_birth_demand().unwrap_or_else(|_| WholePackReceiver::<P>::birth_demand())),
+        }
+    }
+
     /// 🚶️ One turn towards the snapshot. A receiver that neither progresses nor does work of its own for [`IDLE_TURNS_MAXIMUM`] turns
     /// is refused: it would otherwise stay unfinished without saying so.
     pub fn advance(&mut self, inline: Option<&Vec<u8>>, cx: &mut semio_framework_job::StepContext<'_>) -> Result<RetainedCloneProgress, semio_framework_job::OriginalTurnFailure> {
@@ -182,19 +258,29 @@ impl<P: ArtifactStoreSnapshot + pack::snapshot::ArtifactPack + Send + 'static> P
             return Err(ValueError::invariant("archive typed Pack has no original pages").into());
         };
         let inline=inline.filter(|bytes|!bytes.is_empty());
-        if inline.is_some()&&!pages.pack.is_empty(){return Err(ValueError::invariant("paged archive has two Pack owners").into())}
-        let source:&dyn protocol::RetainedWireByteSource=match inline{Some(bytes)=>bytes,None=>&pages.pack};
-        let readable:&dyn ByteReadSource=match inline{Some(bytes)=>bytes,None=>&pages.pack};
+        if inline.is_some() && (!pages.pack.is_empty() || self.snapshot_range.is_some()) { return Err(ValueError::invariant("paged archive has two Pack owners").into()); }
+        let window = self.snapshot_range.map(|(identity, range)| SnapshotSourceRange::new(&pages.spr, identity, range)).transpose()?;
+        let source: &dyn RetainedWireByteSource = match (&window, inline) { (Some(window), _) => window, (None, Some(bytes)) => bytes, (None, None) => &pages.pack };
+        let length = source.original_source_identity().extent;
         let grant = cx.retained_grant();
-        if self.hashed < readable.byte_len() {
-            let copy = (readable.byte_len() - self.hashed).min(65536).min(grant.maximum_copy_bytes)
+        if self.hashed < length {
+            let copy = (length - self.hashed).min(65536).min(grant.maximum_copy_bytes)
                 .min(usize::try_from(cx.fuel_remaining()).unwrap_or(usize::MAX));
-            if copy == 0 || grant.maximum_items == 0 || grant.maximum_depth == 0 || cx.should_yield() { return Ok(Default::default()); }
+            if copy == 0 || grant.maximum_items == 0 || grant.maximum_depth == 0 || cx.should_yield() || cx.is_cancelled() { return Ok(Default::default()); }
             let mut page = [0; 4096];
             for from in (0..copy).step_by(page.len()) {
                 let part = &mut page[..(copy - from).min(4096)];
-                if readable.read_bytes(self.hashed + from, part) != part.len() {
-                    return Err(ValueError::invariant("archive Pack hash lost its source extent").into());
+                let mut filled = 0;
+                while filled < part.len() {
+                    let position = self.hashed + from + filled;
+                    if let Some(bytes) = source.contiguous_prefix(position, part.len() - filled).filter(|bytes| !bytes.is_empty()) {
+                        let count = bytes.len().min(part.len() - filled);
+                        part[filled..filled + count].copy_from_slice(&bytes[..count]);
+                        filled += count;
+                    } else {
+                        part[filled] = source.byte_at(position).ok_or_else(|| ValueError::invariant("archive Pack hash lost its source extent"))?;
+                        filled += 1;
+                    }
                 }
                 self.digest.update(part);
             }
@@ -211,7 +297,7 @@ impl<P: ArtifactStoreSnapshot + pack::snapshot::ArtifactPack + Send + 'static> P
             let (demand,action)=match self.receiver.as_ref(){
                 Some(receiver) if receiver.is_ready()=>return Ok(Default::default()),
                 Some(receiver)=>(receiver.demands(source,body)?,receiver.select_advance(source,body,cx.fuel_remaining().saturating_sub(semio_framework_value::ORIGINAL_INVOCATION_WORK))?),
-                None=>(P::paged_snapshot_birth_demand().unwrap_or_else(|_|WholePackReceiver::<P>::birth_demand()),PagedSnapshotAction::Local{work:1}),
+                None=>(if self.snapshot_range.is_some(){P::paged_snapshot_birth_demand()?}else{P::paged_snapshot_birth_demand().unwrap_or_else(|_|WholePackReceiver::<P>::birth_demand())},PagedSnapshotAction::Local{work:1}),
             };
             let (work,items)=match action{PagedSnapshotAction::Local{work}=>(work,1),PagedSnapshotAction::Nested{work,items}=>(work,items)};
             let issued=RetainedCloneGrant{maximum_items:items.max(1),maximum_copy_bytes:demand.copy_bytes,maximum_capacity_bytes:demand.capacity_bytes,maximum_release_bytes:demand.release_bytes,maximum_depth:demand.depth};
@@ -225,7 +311,7 @@ impl<P: ArtifactStoreSnapshot + pack::snapshot::ArtifactPack + Send + 'static> P
                 PagedSnapshotAction::Local{..}=>native.with_effect(offered,work,|native,effect|receiver.step_local(source,native,body,effect))?.unwrap_or(RetainedWorkPoll::Complete(semio_framework_value::RetainedWorkOutcome{result:Ok(Default::default()),work:0})),
             }}else{
                 let limits=protocol::PackLimits{max_file_len:protocol::DOCUMENT_ARCHIVE_MAXIMUM_BYTES as u64,max_total_alloc:(protocol::DOCUMENT_ARCHIVE_MAXIMUM_BYTES*P::paged_snapshot_expansion()) as u64,..Default::default()};
-                let declared=P::paged_snapshot_birth_demand().is_ok();
+                let declared=self.snapshot_range.is_some() || P::paged_snapshot_birth_demand().is_ok();
                 let turn=native.with_effect(offered,work,|native,effect|if declared{P::admit_paged_snapshot(source,limits,native,effect)}else{WholePackReceiver::<P>::admit(source,effect)})?;
                 match turn{None=>RetainedWorkPoll::Complete(semio_framework_value::RetainedWorkOutcome{result:Ok(Default::default()),work:0}),Some(turn)=>RetainedWorkPoll::Complete(semio_framework_value::RetainedWorkOutcome{work:turn.work,result:turn.result.map(|value|match value{Some((receiver,progress))=>{self.receiver=Some(receiver);progress},None=>Default::default()}).map_err(Into::into)})}
             };

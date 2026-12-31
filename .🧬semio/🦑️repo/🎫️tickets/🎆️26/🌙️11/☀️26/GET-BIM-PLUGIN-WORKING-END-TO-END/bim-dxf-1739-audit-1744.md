@@ -1,0 +1,11 @@
+# 1739 DXF review audit
+
+Scope: read-only audit of bim-dxf-cargo-layer-review-1739.json, SHA-256 38d87b46035973542d38d176f89002d425bda2b65c4bc69f1dbeeca60bcde91c, layered on the staged prior chain. The review and production source remain unchanged.
+
+SheetVectors counts high-level transitions, not CPU instructions, bytes, or allocation receipts. The enclosing mounted export charges one generic work unit before calling advance with four transitions. ChunkDecoder::new synchronously inflates the whole compressed chunk, with a 1 MiB raw limit. Dash and hidden-layer scans and ordinary collection growth can occur within a transition. Cancellation can be observed between transitions, not inside these operations.
+
+On successful ChunkLoading completion, SheetVectors sets loading to None. Its ChunkDecoder.raw Vec is dropped synchronously, potentially releasing its entire schema-limited buffer in that transition; deriving RetireOwned on the containing types does not invoke controlled retirement at that assignment. The sections queue is moved into replay and is not dropped by that assignment. The synchronous SheetsJob cancel and cancel_cold paths also assign dxf_vectors = None, directly dropping owned state. Thus a claim that all completion, error and cancellation cleanup is physically budgeted or incrementally retired would be inaccurate.
+
+Run 20261230T174358528Z-43600-z6n1c1 verified SHA-256 for all 1739 changed objects, parsed every changed Rust source using tree-sitter, and resolved every literal include_str/include_bytes path against the exact available prior staged chain plus this review. This does not resolve macro-generated includes, typecheck modules, validate derive expansions, or run Cargo. The dash and SheetVectors inline tests are in semio-s-artifact-bim-model-sheets; a test command targeting only the sheets-dxf or underlay-kit crate will not execute them. The sheets crate manifest declares serde_json in dev-dependencies; the underlay-kit and sheets-dxf manifests likewise declare serde_json for tests. The native tests and full framework retirement remain unverified.
+
+Reproduction: bim-dxf-1739-include-check.mjs. The diagnostic uses the prior staged chain am/rff/ime/preview/export/compiler and sheet-draft-1625, then overlays 1739; it is not itself a Cargo build or release assembly.

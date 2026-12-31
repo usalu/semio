@@ -29,6 +29,7 @@ row = lambda p, c, t, tc: f'Placement3d {{ part_id: "{p}".into(), copy: {c}, con
 program = r"""
 #[derive(Clone, Debug, PartialEq)]
 struct Placement3d { part_id: String, copy: u32, container_id: String, container_copy: u32 }
+enum Nest3dEditorCommand { Pin {}, PinAll, Other }
 struct Stock { id: String, quantity: u32 }
 struct Nest3dSnapshot { parts: Vec<Stock>, containers: Vec<Stock>, waiting_reservations: Vec<tools::nest::Key> }
 impl Placement3d { fn placement_key(&self) -> tools::nest::Key { tools::nest::Key { part_id: self.part_id.clone(), copy: self.copy } } }
@@ -43,6 +44,9 @@ mod tools {
 }
 FN
 fn main() {
+    assert!(adopts_solver_pin(&Nest3dEditorCommand::Pin {}));
+    assert!(adopts_solver_pin(&Nest3dEditorCommand::PinAll));
+    assert!(!adopts_solver_pin(&Nest3dEditorCommand::Other));
     let doc = Nest3dSnapshot { parts: vec![PARTS], containers: vec![TARGETS], waiting_reservations: Vec::new() };
     let rows = vec![ROWS];
     let mut preview = tools::nest::Nest3dRunView { live: rows.clone(), best: rows, waiting_drag: Vec::new(), held_box_volumes: Vec::new(), held_reservations_in_targets: Vec::new() };

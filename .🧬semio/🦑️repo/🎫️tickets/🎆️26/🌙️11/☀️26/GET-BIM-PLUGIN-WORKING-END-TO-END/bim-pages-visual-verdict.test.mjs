@@ -1,3 +1,4 @@
+import { publishBimProofV1 } from "./bim-proof-publication.mjs";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { mkdir, mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/promises";
@@ -6,12 +7,12 @@ import { fileURLToPath } from "node:url";
 import { test } from "node:test";
 import { Database } from "bun:sqlite";
 import { scenariosV1, optionalScenariosV1, houseExportPhasesV1, pagesBrowserProofV1 } from "./bim-acceptance-runner.mjs";
-import { verifyPagesVisualVerdictV1 } from "./bim-pages-visual-verdict.mjs";
+import { verifyPagesPendingVisualV1, verifyPagesVisualVerdictV1 } from "./bim-pages-visual-verdict.mjs";
 import { writeGapReportFixtureV1 } from "./bim-gap-report-fixture.mjs";
 
 const hash = bytes => createHash("sha256").update(bytes).digest("hex");
 const bytes = value => Buffer.from(JSON.stringify(value));
-const png = Buffer.from("89504e470d0a1a0a00000000", "hex");
+const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAAEUlEQVR4AWP8DwQMQMDEAAUAPfgEADYYS7QAAAAASUVORK5CYII=", "base64");
 const generated = fileURLToPath(new URL("./🗑️generated/", import.meta.url));
 const vectors = JSON.parse(await readFile(new URL("./bim-pages-visual-verdict-vectors.json", import.meta.url)));
 const scenarios = [...scenariosV1.filter(row => row.name !== "house"), ...houseExportPhasesV1, ...optionalScenariosV1].map(row => row.name);
@@ -102,4 +103,32 @@ test("refuses a stale browser suite even if every enclosing digest is reissued",
     await writeFile(path, original);
     await verify();
   });
+});
+
+test("reissued verdict cannot bless a truncated or corrupt PNG", async () => {
+ await fixture(async ({dir,rows,reports,proof,verdict,verify})=>{
+  const original=await readFile(rows[0].screenshot);
+  const bad=[original.subarray(0,8),original.subarray(0,30),Buffer.from(original)];
+  bad[2][bad[2].length-5]^=1;
+  for(const image of bad){
+   await writeFile(rows[0].screenshot,image);
+   const checks=rows.map((row,index)=>index?row:{...row,sha256:hash(image)});
+   const manifest=bytes({status:"pending",checks,reports});
+   await writeFile(join(dir,"visual-review.json"),manifest);
+   const issued=bytes({...proof,visualManifestSha256:hash(manifest)});
+   const decisions=verdict.checks.map((row,index)=>index?row:{...row,sha256:hash(image)});
+   await assert.rejects(verify({...verdict,browserProofSha256:hash(issued),visualManifestSha256:hash(manifest),checks:decisions},{browserProofBytes:issued}),/PNG|screenshot/i);
+  }
+ });
+});
+
+test("browser proof publication remains inside a live scope and rechecks visual evidence",async()=>{
+ await fixture(async({dir,rows,pin,proofBytes})=>{
+  const path=join(dir,"published.json"),signal=new AbortController().signal;let active=true,checks=0;
+  const verify=async()=>{assert.equal(active,true);checks++;await verifyPagesPendingVisualV1({evidenceDir:dir,candidateSha256:pin,browserProofBytes:proofBytes,signal});};
+  const withdraw=await publishBimProofV1(path,proofBytes,verify,signal);assert.equal(checks,2);assert.deepEqual(await readFile(path),proofBytes);
+  active=false;await withdraw();await assert.rejects(readFile(path),{code:"ENOENT"});active=true;checks=0;
+  await assert.rejects(publishBimProofV1(path,proofBytes,async()=>{if(++checks===2)await writeFile(rows[0].screenshot,"forged");await verifyPagesPendingVisualV1({evidenceDir:dir,candidateSha256:pin,browserProofBytes:proofBytes,signal});},signal));
+  await assert.rejects(readFile(path),{code:"ENOENT"});
+ });
 });

@@ -9,7 +9,7 @@ import { chromium, webkit, firefox } from "playwright";
 const directory = resolve(process.argv[2] ?? "../acoustic.semio-tech.com");
 const basename = "/acoustic/";
 const assets = [ "index.html", "styles.css", "app.js", "coverage.worker.js", "specular.worker.js", "spectrum.worker.js",
-  "scene.schema.json", "project.schema.json", "simulation.schema.json", "coverage.schema.json", "specular.schema.json", "modes.schema.json", "modes-request.schema.json", "mode-pressure.schema.json", "frequency-response.schema.json", "journal.schema.json", "offline.js" ];
+  "scene.schema.json", "project.schema.json", "simulation.schema.json", "coverage.schema.json", "specular.schema.json", "modes.schema.json", "modes-request.schema.json", "mode-pressure.schema.json", "frequency-response.schema.json", "binaural-correlation.schema.json", "journal.schema.json", "offline.js" ];
 let online = true;
 let edition;
 const initialHtml = await readFile(resolve(directory, "index.html"), "utf8");
@@ -108,6 +108,10 @@ async function verify(name, launcher) {
     await page.locator("[data-spectrum-inspect]").waitFor({ timeout: 30000 });
     assert.equal(await page.locator("[data-spectrum-row]").count(), 55);
 
+    await page.locator('[data-action="iacc-start"]').click();
+    await page.locator("[data-iacc-row]").first().waitFor({ timeout: 30000 });
+    assert.equal(await page.locator("[data-iacc-row]").count(), 7);
+
     const peer = await context.newPage();
     await peer.goto(url + "?offline");
     await peer.waitForFunction(() => document.querySelector('[data-path="room.width"]')?.value === "7");
@@ -153,7 +157,7 @@ async function verify(name, launcher) {
       return names.length === 1 && names[0] !== previous && navigator.serviceWorker.controller !== null;
     }, originalCache);
     assert.equal(await upgraded.title(), "Semio Acoustic Next");
-    console.log(JSON.stringify({ browser: name, offlineReload: true, offlineRoomEdit: true, offlineAirAbsorption: true, offlineWorkers: 3, safeUpdate: true }));
+    console.log(JSON.stringify({ browser: name, offlineReload: true, offlineRoomEdit: true, offlineAirAbsorption: true, offlineWorkers: 3, offlineCorrelation: true, safeUpdate: true }));
   } finally { await browser.close(); }
 }
 

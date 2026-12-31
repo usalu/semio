@@ -405,16 +405,7 @@ impl FramePumpsCtx<'_> {
                 self.dock.utility_owner(self.docs, self.plugins, &window_id, utility_id.as_deref()).ok_or(UNKNOWN_TARGET)?;
                 self.windows.set_active_utility(&window_id, utility_id.as_deref(), self.chrome, self.docs);
             }
-            ShellCommand::SetActiveTool { tool_id } => {
-                let owner = self.docs.input_session(self.windows.active_window_id.as_deref(), self.plugins).ok_or(UNKNOWN_TARGET)?;
-                if tool_id.as_ref().is_some_and(|id| !owner.app.tools.iter().any(|tool| &tool.id == id)) {
-                    return Err(UNKNOWN_TARGET.into());
-                }
-                let plugin = owner.plugin_id.clone();
-                let app = owner.app.id.clone();
-                let instance = owner.instance_id;
-                self.docs.write_active_tool(|session| session.plugin_id == plugin && session.app.id == app && session.instance_id == instance, tool_id.as_deref());
-            }
+            ShellCommand::SetActiveTool { tool_id } => self.set_agent_tool(tool_id.as_deref())?,
             ShellCommand::SetCommandExpanded { command_id } => {
                 if command_id.as_deref().is_some_and(|key| self.docs.palette_command(self.windows.active_window_id.as_deref(), self.chrome, self.plugins, key, None).is_none()) { return Err(UNKNOWN_TARGET.into()); }
                 self.commands.expanded_command_id = command_id;
@@ -624,10 +615,26 @@ impl FramePumpsCtx<'_> {
             if located != anchor || resolved != path {
                 return Err(UNKNOWN_TARGET.into());
             }
+            if let Some(tool) = tab_id.strip_prefix(semio_renderer_wgpu_shell_docs::FRAMEWORK_TOOL_PANEL_TAB_PREFIX) {
+                self.set_agent_tool(Some(tool))?;
+            }
         }
         self.dock.remember_panel_path(&path);
         self.dock.anchor_state_mut(anchor).path = path;
         self.dock.persist_dock_ui(self.chrome, self.docs);
+        Ok(())
+    }
+
+    /// 🛠️ Applies an explicit agent selection to the focused app register.
+    fn set_agent_tool(&mut self, tool_id: Option<&str>) -> Result<(), String> {
+        let owner = self.docs.input_session(self.windows.active_window_id.as_deref(), self.plugins).ok_or(UNKNOWN_TARGET)?;
+        if tool_id.is_some_and(|id| !owner.app.tools.iter().any(|tool| tool.id == id)) {
+            return Err(UNKNOWN_TARGET.into());
+        }
+        let (plugin, app, instance) = (owner.plugin_id.clone(), owner.app.id.clone(), owner.instance_id);
+        if let Some(scope) = self.docs.write_active_tool(|session| session.plugin_id == plugin && session.app.id == app && session.instance_id == instance, tool_id) {
+            self.settle.owe_refresh(scope);
+        }
         Ok(())
     }
 

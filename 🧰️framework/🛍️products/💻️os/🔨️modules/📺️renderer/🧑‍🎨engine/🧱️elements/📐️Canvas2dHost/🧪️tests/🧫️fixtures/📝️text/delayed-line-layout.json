@@ -1,0 +1,22 @@
+{
+  "before": "abc\ndef",
+  "after": "a\nbcdef",
+  "cases": [
+    {
+      "key": "Home",
+      "caret": 5,
+      "expected": 2
+    },
+    {
+      "key": "End",
+      "caret": 3,
+      "expected": 7
+    },
+    {
+      "key": "Home",
+      "caret": 6,
+      "shiftKey": true,
+      "expected": 2
+    }
+  ]
+}

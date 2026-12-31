@@ -189,7 +189,7 @@ describe("contributions pack crossing", () => {
     expect(contributionsRefreshSource).toContain("scopeContributionsJson(loadedForScope, receiver === undefined ? session.pluginId : programPluginIdV1(receiver), session.consumedTopics)");
     expect(contributionsRefreshSource).toContain("appCommandInvocation(session.pluginId, targetApp, command.id, args)");
     expect(contributionsRefreshSource).toContain("handle.handleCommandInvocation(session.instanceId, invocation, environment.targetViewState)");
-    expect(contributionCommandArgumentsV1({ id: "setContributions", pageRun: true }, "[]")).toEqual({ json: "[]", page: 0, pageCount: 1 });
+    expect(contributionCommandArgumentsV1({ id: "setContributions", args: ["json", "page", "pageCount"] }, "[]")).toEqual({ json: "[]", page: 0, pageCount: 1 });
     expect(contributionsRefreshSource).toContain("if (!isPluginInstanceRetiredV1(error)) throw error;");
   });
 });

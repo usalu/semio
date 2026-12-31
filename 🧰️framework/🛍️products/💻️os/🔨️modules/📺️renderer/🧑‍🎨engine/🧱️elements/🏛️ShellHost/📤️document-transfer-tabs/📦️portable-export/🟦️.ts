@@ -5,7 +5,7 @@ import { DOCUMENT_ARCHIVE_MEDIA_TYPE } from "../../../🛠️ShellHelpers/🧾�
 import { archiveByteFileRootsV1, archiveByteFileStoreV1 } from "../🫧️byte-files/🟦️.ts";
 
 /** 📤️ Stages a download with the exact canonical document and all authorized byte-file content. */
-export function stageShellPortableArchiveV1(archive: Uint8Array, references: Parameters<typeof archiveByteFileRootsV1>[0], control: PortableArchiveControlV1): Promise<Blob> {
+export function stageShellPortableArchiveV1(archive: Uint8Array | Blob, references: Parameters<typeof archiveByteFileRootsV1>[0], control: PortableArchiveControlV1): Promise<Blob> {
   const roots = archiveByteFileRootsV1(references);
   return stagePortableArchiveBlobV1(archive, roots, BYTE_CONTENT_TREE, async ({ hash }, signal) => {
     const store = archiveByteFileStoreV1();

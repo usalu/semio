@@ -43,7 +43,7 @@ test("the platform declares the gate class, a momentary refusal is told apart, a
 });
 
 test("the report of a machine and the input of the decision: stale warden state is none, background work is read per kind, the ungrown part is charged once",()=>{
- const base={admits:true,floorMegabytes:2048,host:{availableMegabytes:3400,swapOutMegabytesPerSecond:0},nowMs:1_000_000,staleMilliseconds:30000};
+ const base={withheld:[],floorMegabytes:2048,host:{availableMegabytes:3400,swapOutMegabytesPerSecond:0},nowMs:1_000_000,staleMilliseconds:30000};
  const state={atMs:990_000,level:"guard" as const,trigger:"swap-free",guardMegabytes:1638,subjects:{byKind:{"slice-worker":{megabytes:3912},stage:{megabytes:3452},browser:{megabytes:900}}}};
  const machine={totalMegabytes:16384,pressure:"normal" as const};
  const fresh=remoteExecutionNeedReportV1({...base,warden:state});
@@ -121,7 +121,7 @@ test("a gate action refused for the momentary memory state starts no cool-down a
  const table=new RemoteExecutionLoadTableV1(60_000,()=>0);
  table.accept(entry(6000).report);
  expect(placementHasHeadroomV1(WORKER,table.get("m03"),0,0,"test-file")).toBe(true);
- table.refuseGate("m03");
+ table.refuseGate("m03","memory");
  expect(placementHasHeadroomV1(WORKER,table.get("m03"),0,0,"test-file")).toBe(false);
  table.accept(entry(6000).report);
  expect(placementHasHeadroomV1(WORKER,table.get("m03"),0,0,"test-file")).toBe(true);

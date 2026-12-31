@@ -5,14 +5,16 @@ import "../📸️snapshot/🛰️.proto";
 
 // The sparse delta of one s.nest.nest3d mutation. Placement ids are partId#copy.
 
-message Nest3dPartPatch { optional Part3d row = 1; }
+message Nest3dPartPatch { optional Part3d row = 1; optional uint32 quantity = 2; bool preserve_quantity = 3; optional PartMetadata3d metadata = 4; bool preserve_metadata = 5; optional Shape3d shape = 6; }
 message Nest3dPartsRemoval { string id = 1; uint64 index = 2; }
 message Nest3dPartsInsertion { uint64 index = 1; Part3d row = 2; }
 message Nest3dPartsRelocation { string id = 1; uint64 from = 2; uint64 to = 3; }
 message Nest3dPartsModification { string id = 1; Nest3dPartPatch patch = 2; }
 message Nest3dPartsDelta { repeated Nest3dPartsRemoval removed = 1; repeated Nest3dPartsInsertion inserted = 2; repeated Nest3dPartsRelocation moved = 3; repeated Nest3dPartsModification modified = 4; }
 
-message Nest3dContainerPatch { optional Container3d row = 1; }
+message Nest3dObstaclePatch { string id = 1; optional string before = 2; optional Obstacle replacement = 3; }
+message Nest3dContainerPatch { optional Container3d row = 1; optional MeshScale mesh_scale = 2; optional uint32 quantity = 3; bool preserve_quantity = 4; optional ContainerMetadata3d metadata = 5; bool preserve_metadata = 6; repeated Nest3dObstaclePatch obstacles = 7; optional ContainerShape3d shape = 8; }
+message MeshScale { double x = 1; double y = 2; double z = 3; }
 message Nest3dContainersRemoval { string id = 1; uint64 index = 2; }
 message Nest3dContainersInsertion { uint64 index = 1; Container3d row = 2; }
 message Nest3dContainersRelocation { string id = 1; uint64 from = 2; uint64 to = 3; }
@@ -26,9 +28,53 @@ message Nest3dPlacementsRelocation { string id = 1; uint64 from = 2; uint64 to =
 message Nest3dPlacementsModification { string id = 1; Nest3dPlacementPatch patch = 2; }
 message Nest3dPlacementsDelta { repeated Nest3dPlacementsRemoval removed = 1; repeated Nest3dPlacementsInsertion inserted = 2; repeated Nest3dPlacementsRelocation moved = 3; repeated Nest3dPlacementsModification modified = 4; }
 
+message Nest3dReservationPatch { optional PlacementKey row = 1; }
+message Nest3dReservationsRemoval { string id = 1; uint64 index = 2; }
+message Nest3dReservationsInsertion { uint64 index = 1; PlacementKey row = 2; }
+message Nest3dReservationsRelocation { string id = 1; uint64 from = 2; uint64 to = 3; }
+message Nest3dReservationsModification { string id = 1; Nest3dReservationPatch patch = 2; }
+message Nest3dReservationsDelta { repeated Nest3dReservationsRemoval removed = 1; repeated Nest3dReservationsInsertion inserted = 2; repeated Nest3dReservationsRelocation moved = 3; repeated Nest3dReservationsModification modified = 4; }
+
+message Rules3dClearanceEdit { double expected = 1; double replacement = 2; }
+message Rules3dObjectiveEdit { Objective3d expected = 1; Objective3d replacement = 2; }
+message Rules3dMinSupportRatioEdit { double expected = 1; double replacement = 2; }
+message Rules3dGravityEdit { bool expected = 1; bool replacement = 2; }
+message Rules3dLifoUnloadEdit { bool expected = 1; bool replacement = 2; }
+message Rules3dNoInterlockingEdit { bool expected = 1; bool replacement = 2; }
+message Rules3dCavityNestingEdit { bool expected = 1; bool replacement = 2; }
+message Rules3dWorkLimitEdit { optional uint64 expected = 1; optional uint64 replacement = 2; }
+message Rules3dSeedEdit { uint64 expected = 1; uint64 replacement = 2; }
+message Rules3dTargetVolumeEdit { optional double expected = 1; optional double replacement = 2; }
+message Rules3dSearchLanesEdit { optional uint32 expected = 1; optional uint32 replacement = 2; }
+message Rules3dStallRoundsEdit { optional uint32 expected = 1; optional uint32 replacement = 2; }
+message Rules3dBalanceEdit { optional Balance expected = 1; optional Balance replacement = 2; }
+message Rules3dBalanceXEdit { double expected = 1; double replacement = 2; }
+message Rules3dBalanceYEdit { double expected = 1; double replacement = 2; }
+message Rules3dEdit {
+  oneof kind {
+    Rules3dClearanceEdit clearance = 1;
+    Rules3dObjectiveEdit objective = 2;
+    Rules3dMinSupportRatioEdit min_support_ratio = 3;
+    Rules3dGravityEdit gravity = 4;
+    Rules3dLifoUnloadEdit lifo_unload = 5;
+    Rules3dNoInterlockingEdit no_interlocking = 6;
+    Rules3dCavityNestingEdit cavity_nesting = 7;
+    Rules3dWorkLimitEdit work_limit = 8;
+    Rules3dSeedEdit seed = 9;
+    Rules3dTargetVolumeEdit target_volume = 10;
+    Rules3dSearchLanesEdit search_lanes = 11;
+    Rules3dStallRoundsEdit stall_rounds = 12;
+    Rules3dBalanceEdit balance = 13;
+    Rules3dBalanceXEdit balance_x = 14;
+    Rules3dBalanceYEdit balance_y = 15;
+  }
+}
+message Rules3dPatch { repeated Rules3dEdit edits = 1; }
+
 message Nest3dDiff {
-  optional Rules3d rules = 1;
+  optional Rules3dPatch rules = 1;
   Nest3dPartsDelta parts = 2;
   Nest3dContainersDelta containers = 3;
   Nest3dPlacementsDelta placements = 4;
+  Nest3dReservationsDelta waiting_reservations = 5;
 }

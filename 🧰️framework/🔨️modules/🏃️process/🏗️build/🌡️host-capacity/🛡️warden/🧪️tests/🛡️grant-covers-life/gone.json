@@ -1,0 +1,22 @@
+[
+  {
+    "parent": 100,
+    "child": 200,
+    "release": true
+  },
+  {
+    "parent": "gone",
+    "child": 200,
+    "release": false
+  },
+  {
+    "parent": 100,
+    "child": "gone",
+    "release": false
+  },
+  {
+    "parent": "unknown",
+    "child": 200,
+    "release": false
+  }
+]

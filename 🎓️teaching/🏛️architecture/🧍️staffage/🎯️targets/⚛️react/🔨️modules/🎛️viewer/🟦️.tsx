@@ -16,6 +16,7 @@ import { seasonTag } from "../🌍️conditions/🧬️origin/🟦️.ts";
 import { useLate, useSeasonEnvironment, useSeasoned, type Seasoned } from "../🌍️conditions/🪝️season/🟦️.ts";
 import { SeasonPanel } from "../🌍️conditions/🎛️panel/🟦️.tsx";
 import { HouseConditions } from "../🌍️conditions/☀️solar/🎛️controls.tsx";
+import { houseAppearance, type OutdoorActivity } from "../../../../🔨️modules/🗂️catalog/🏠️house/🌳️context/🟦️.ts";
 import type { HouseLighting } from "../../../../🔨️modules/🌍️climate/☀️solar/🟦️.ts";
 import { houseWeatherNormals } from "../../../../🔨️modules/🗂️catalog/🏠️house/🌦️weather/🌍️normals/🟦️.ts";
 import { getHouseSite, houseViewVector } from "../../../../🔨️modules/🗂️catalog/🏠️house/🌍️context/🟦️.ts";
@@ -53,6 +54,18 @@ import { Inspector, Legends, type Inspected } from "./🧾️reading/🟦️.tsx
 export type ViewerFrame = { readonly state: EvaluatedState; readonly thermal: ThermalField; readonly structure: StructuralResult; readonly scene: DrawingScene; readonly environment: Environment; readonly clock: StaffageClock };
 
 /** ⚙️ The props of {@link Viewer}. */
+const HOUSE_ACTIVITY_LABELS: Record<OutdoorActivity, { readonly en: string; readonly de: string }> = {
+  sheltered: { en: "No outdoor activity", de: "Keine Aktivität im Freien" },
+  walk: { en: "Walking", de: "Spaziergang" },
+  garden: { en: "Tending the garden", de: "Gartenarbeit" },
+  play: { en: "Outdoor sport", de: "Sport im Freien" },
+  harvest: { en: "Gathering the harvest", de: "Ernte" },
+  snow: { en: "Walking in snow", de: "Spaziergang im Schnee" },
+  rain: { en: "Walking in rain", de: "Spaziergang im Regen" },
+  rest: { en: "Water break in the loggia", de: "Trinkpause in der Loggia" },
+};
+const COVERED_READING = { en: "Reading in the loggia", de: "Lesen in der Loggia" };
+
 export type ViewerProps = { readonly asset: Asset; readonly seasoned?: Seasoned; readonly viewer: ViewerState; readonly onChange: (patch: Partial<ViewerState>, replace?: boolean) => void; readonly onFrame?: (frame: ViewerFrame) => void; readonly onCapture?: (capture: ViewportCapture | null) => void; readonly interactive?: boolean };
 
 const ANALYTIC_VIEWS: readonly View[] = ["thermal", "forces", "moments"];
@@ -86,6 +99,7 @@ export function Viewer(props: ViewerProps): ReactElement {
   const seasoned = props.seasoned ?? standalone;
   const seasonLate = useLate(seasoned.pending);
   const asset = seasoned.asset ?? props.asset;
+  const staffage = houseAppearance(asset)?.staffage;
   const styling = seasoned.styling;
   const seasonAir = useSeasonEnvironment(site, normals);
   const { rows } = useCatalog(catalog);
@@ -247,11 +261,12 @@ export function Viewer(props: ViewerProps): ReactElement {
     ),
   } : undefined;
   const controls = (
-    <details open={breakpoint === "desktop"} data-shared-border-cell="" className={breakpoint === "desktop" ? "w-[clamp(18rem,25vw,22rem)] min-w-0 shrink-0 self-start" : "w-full min-w-0"}>
+    <details open={breakpoint === "desktop"} data-shared-border-cell="" className={breakpoint === "desktop" ? "relative min-h-[75dvh] w-[clamp(18rem,25vw,22rem)] min-w-0 shrink-0 self-stretch" : "w-full min-w-0"}>
       <summary hidden={breakpoint === "desktop"} className="cursor-pointer px-double py-double text-sm font-medium">{t("viewer.controls")}</summary>
-      <ScrollPane as="form" aria-label={t("viewer.controls")} onSubmit={(event) => event.preventDefault()} className={breakpoint === "desktop" ? "max-h-[75dvh] w-full min-w-0 overflow-y-auto" : "w-full min-w-0"}>
+      <ScrollPane as="form" aria-label={t("viewer.controls")} onSubmit={(event) => event.preventDefault()} className={breakpoint === "desktop" ? "absolute inset-0 min-w-0 overflow-y-auto" : "w-full min-w-0"}>
         <Column>
           {site === undefined ? null : <HouseConditions key={props.asset.id} site={site} normals={normals} onLight={setHouseLight} />}
+          {staffage && <Note><span role="status" data-house-activity={staffage.activity} data-house-outfit={staffage.outfit} data-house-umbrella={staffage.umbrella ? "" : undefined}>{(staffage.activity === "sheltered" && staffage.covered ? COVERED_READING : HOUSE_ACTIVITY_LABELS[staffage.activity])[language]}</span></Note>}
           {landscapeAvailable && <Column>
             <Bar><CheckField label={language === "de" ? "Landschaft im Modell zeigen" : "Show landscape in model"} checked={landscapeShown} onChange={(show) => { setSurroundings(show); if (!show && outlook) patch({ siteOutlook: false }); }} /></Bar>
             {site?.outlook && <Bar><CheckField label={language === "de" ? `Aussicht vom Standort ${site.outlook.label.de}` : `View from ${site.outlook.label.en}`} checked={outlook !== undefined} onChange={(siteOutlook) => patch({ siteOutlook })} /></Bar>}

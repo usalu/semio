@@ -1,0 +1,15 @@
+{
+  "payload": "retained-sink",
+  "payloadHex": "72657461696e65642d73696e6b",
+  "pageSizes": [
+    1,
+    7,
+    32,
+    4096
+  ],
+  "failureLimits": [
+    0,
+    32,
+    128
+  ]
+}

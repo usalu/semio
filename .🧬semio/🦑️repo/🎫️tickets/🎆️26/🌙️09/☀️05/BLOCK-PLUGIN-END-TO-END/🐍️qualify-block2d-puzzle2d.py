@@ -22,7 +22,7 @@ def main():
     puzzle = artifacts["run_receipt"](arguments.puzzle_run)
     print(f"Waiting for Puzzle release {arguments.puzzle_run}", flush=True)
     verify["wait_for_builds"]([puzzle], 14400)
-    puzzle_generations = verify["read_puzzle_builds"](puzzle.with_name("output.log"))
+    puzzle_generations = verify["read_browser_builds"](puzzle.with_name("output.log"), requested=("puzzle3d", "puzzle5d"))
     guest_path = verify["PUZZLE_MODULE"] / "🧾️receipt.json"
     guests = set()
     for generation in puzzle_generations.values():
@@ -60,8 +60,8 @@ def main():
             result = process.wait()
             if result:
                 raise subprocess.CalledProcessError(result, command)
-        generation = verify["read_puzzle_builds"](log, requested=("puzzle2d",))
-        candidates = verify["snapshot_puzzle_builds"](generation, folder / "p")
+        generation = verify["read_browser_builds"](log, requested=("puzzle2d",))
+        candidates = verify["snapshot_browser_builds"](generation, folder / "p", verify["PUZZLE_MODULE"] / "🧾️receipt.json")
         verify["verify_puzzle_receipts"](candidates, puzzle_guest, generation)
         subprocess.run(["repo", "tools", "exec", "--light", "python", "--", "-B", str(ticket / "🐍️verify-pages-candidate.py"),
                         str(block), "--channel", "chrome", "--scenario", "block2d-puzzle2d",

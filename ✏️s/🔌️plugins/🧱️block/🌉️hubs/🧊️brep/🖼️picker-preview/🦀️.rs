@@ -90,6 +90,9 @@ impl BrepPickerPreview {
         let generation = cx.generation().0;
         if let Some(preparation) = self.preparation.as_mut() {
             cx.set_stage("brep-prepare");
+            if preparation.pack_limit().is_some() {
+                return Err(ValueError::literal(semio_framework_value::ValueRefusalKind::InvalidValue, "BRep Pack exceeds its inline bound").into());
+            }
             if preparation.ready() {
                 with_picker_original_effect(cx, |effect| {
                     let (carrier, progress) = preparation.take(generation, effect)?;

@@ -10,6 +10,7 @@
 pub struct Nest3dTransient {
     pub held: Vec<String>,
     pub measure: Vec<f64>,
+    pub waiting_page: u32,
 }
 //#endregion 🔖️Transient
 
@@ -81,17 +82,18 @@ impl ::semio_os_kernel::os_store::serialization::ArtifactStoreSnapshot for Nest3
 pub struct Nest3dTransientDiff {
     pub held: Option<Vec<String>>,
     pub measure: Option<Vec<f64>>,
+    pub waiting_page: Option<u32>,
 }
 
 impl protocol::DiffAlgebra<Nest3dTransient> for Nest3dTransientDiff {
     fn is_empty(&self) -> bool {
-        self.held.is_none() && self.measure.is_none()
+        self.held.is_none() && self.measure.is_none() && self.waiting_page.is_none()
     }
 }
 
 impl protocol::ColdDiffAlgebra<Nest3dTransient> for Nest3dTransientDiff {
     fn inverse(&self, base: &Nest3dTransient) -> Self {
-        Self { held: self.held.as_ref().map(|_| base.held.clone()), measure: self.measure.as_ref().map(|_| base.measure.clone()) }
+        Self { held: self.held.as_ref().map(|_| base.held.clone()), measure: self.measure.as_ref().map(|_| base.measure.clone()), waiting_page: self.waiting_page.map(|_| base.waiting_page) }
     }
 }
 
@@ -101,6 +103,9 @@ impl protocol::ColdMutationDiff<Nest3dTransient> for Nest3dTransientDiff {
     fn absorb(&mut self, later: Self) {
         if later.held.is_some() {
             self.held = later.held;
+        }
+        if later.waiting_page.is_some() {
+            self.waiting_page = later.waiting_page;
         }
         if later.measure.is_some() {
             self.measure = later.measure;
@@ -114,6 +119,9 @@ impl protocol::ColdMutationDiff<Nest3dTransient> for Nest3dTransientDiff {
         }
         if let Some(value) = &self.measure {
             next.measure.clone_from(value);
+        }
+        if let Some(value) = self.waiting_page {
+            next.waiting_page = value;
         }
         *unpublished = next;
         Ok(())

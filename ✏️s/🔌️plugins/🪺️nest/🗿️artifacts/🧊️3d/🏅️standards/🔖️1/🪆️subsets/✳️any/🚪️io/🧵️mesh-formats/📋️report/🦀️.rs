@@ -32,6 +32,13 @@ pub struct ContainerReport {
     pub centre_of_mass: Option<[f64; 3]>,
 }
 
+/// 📦️ The packed and target volumes in cubic millimetres.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct SubsetVolume {
+    pub packed: f64,
+    pub target: f64,
+}
+
 /// 📋️ The whole packing result, containers in caller order.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Report {
@@ -39,6 +46,7 @@ pub struct Report {
     pub placed: usize,
     pub total_mass: f64,
     pub unplaced: Vec<Unplaced>,
+    pub subset_volume: Option<SubsetVolume>,
 }
 
 /// 🧾️ Aggregates items into their containers.
@@ -62,7 +70,7 @@ pub fn packing_report(items: &[PlacedItem], containers: &[ContainerUse], unplace
             sum.3[k] += mass * centre[k];
         }
     }
-    let mut out = Report { containers: Vec::new(), placed: items.len(), total_mass: 0.0, unplaced: unplaced.to_vec() };
+    let mut out = Report { containers: Vec::new(), placed: items.len(), total_mass: 0.0, unplaced: unplaced.to_vec(), subset_volume: None };
     for (at, (c, (count, mass, volume, moment))) in containers.iter().zip(sums).enumerate() {
         check(c.used_height, at)?;
         if check(c.volume, at)? == 0.0 || c.max_mass.is_some_and(|m| !m.is_finite()) {
@@ -121,7 +129,8 @@ pub fn report_json(report: &Report) -> String {
         })
         .collect();
     let unplaced: Vec<String> = report.unplaced.iter().map(|u| format!("{{\"partId\":{},\"copy\":{}}}", string(&u.part_id), u.copy)).collect();
-    format!("{{\"placed\":{},\"totalMass\":{},\"containers\":[{}],\"unplaced\":[{}]}}", report.placed, report.total_mass, containers.join(","), unplaced.join(","))
+    let subset = report.subset_volume.map_or(String::new(), |v| format!(",\"subsetVolume\":{{\"packed\":{},\"target\":{}}}", v.packed, v.target));
+    format!("{{\"placed\":{},\"totalMass\":{},\"containers\":[{}],\"unplaced\":[{}]{subset}}}", report.placed, report.total_mass, containers.join(","), unplaced.join(","))
 }
 
 /// 🗣️ Readable report; copies are counted from 1 and German uses a decimal comma.
@@ -146,6 +155,9 @@ pub fn report_text(report: &Report, locale: Locale) -> String {
         t("Total mass", "Gesamtmasse"),
         n(report.total_mass, 3)
     );
+    if let Some(volume) = report.subset_volume {
+        let _ = writeln!(out, "{}: {} / {} mm³", t("Packed volume / target", "Packvolumen / Ziel"), n(volume.packed, 2), n(volume.target, 2));
+    }
     for c in &report.containers {
         let _ = write!(
             out,

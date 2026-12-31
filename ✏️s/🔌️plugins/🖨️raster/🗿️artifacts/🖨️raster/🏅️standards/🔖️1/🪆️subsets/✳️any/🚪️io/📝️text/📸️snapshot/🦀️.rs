@@ -152,8 +152,7 @@ pub fn empty_raster_snapshot() -> RasterSnapshot {
 /// `create_layer_of_kind`'s generic defaults.
 
 
-/// 🫙️ The empty example document. Its one layer has a fixed identity, so every resolution of the empty example is the same
-/// document and picking it again rewrites nothing.
+/// 🫙️ A document scaffold with one transparent Background layer and stable identities.
 pub fn empty_raster_document() -> RasterSnapshot {
     let mut document = empty_raster_snapshot();
     document.id = "empty".into();

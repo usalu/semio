@@ -1,0 +1,20 @@
+{
+  "keys": [
+    {
+      "kind": "Contiguous",
+      "accepted": true
+    },
+    {
+      "kind": "Native",
+      "accepted": false
+    },
+    {
+      "kind": "Octets",
+      "accepted": false
+    },
+    {
+      "kind": "PrefixedOctets",
+      "accepted": false
+    }
+  ]
+}

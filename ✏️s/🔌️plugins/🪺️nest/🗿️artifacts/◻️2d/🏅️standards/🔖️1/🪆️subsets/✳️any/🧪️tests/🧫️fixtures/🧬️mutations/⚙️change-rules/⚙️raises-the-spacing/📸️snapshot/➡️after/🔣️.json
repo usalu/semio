@@ -208,13 +208,12 @@
   "rules": {
     "spacing": 5.0,
     "kerf": 0.2,
-    "objective": "MinimiseCount",
+    "objective": "MinimiseExtent",
     "partInHole": true,
     "commonLine": false,
     "guillotine": false,
     "startCorner": "BottomLeft",
-    "seed": 7,
-    "workLimit": 100000
+    "seed": 7
   },
   "placements": [
     {
@@ -269,5 +268,6 @@
       },
       "pinned": false
     }
-  ]
+  ],
+  "waitingReservations": []
 }

@@ -1,0 +1,15 @@
+{
+  "joint": 1,
+  "translations": [
+    2,
+    4
+  ],
+  "morph": [
+    1,
+    0,
+    0
+  ],
+  "restWithMorph": 1,
+  "validWithMorph": 5,
+  "otherSkin": 2
+}

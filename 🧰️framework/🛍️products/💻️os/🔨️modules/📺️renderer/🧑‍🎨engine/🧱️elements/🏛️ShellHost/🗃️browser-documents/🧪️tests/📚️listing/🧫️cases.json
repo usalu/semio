@@ -1,0 +1,8 @@
+{
+  "documents": [
+    { "name": null, "bytes": 1852, "listed": false, "en": "2 kB", "de": "2 kB" },
+    { "name": "Statue", "bytes": 1852, "listed": true, "en": "2 kB", "de": "2 kB" },
+    { "name": null, "bytes": 8157486, "listed": true, "en": "8.2 MB", "de": "8,2 MB" },
+    { "name": null, "bytes": 260000, "listed": true, "en": "260 kB", "de": "260 kB" }
+  ]
+}

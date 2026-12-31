@@ -194,7 +194,10 @@ impl ArtifactCommandWork<App> for RasterPngFileWork {
             Some(from) => Some(base64_ingress::image_storage::fit_notice(from, (properties.width, properties.height), notice, locale)),
             None => notice,
         };
-        let notice_bytes = notice.as_ref().map_or(0, |message| message.capacity() + size_of::<semio_framework::kernel::Effect>());
+        let warning_locale = input.context.and_then(|context| context.view_state.as_deref()).map_or("", |view| view.locale.as_str());
+        let warning = self.import.png.flattened_psd().then(|| base64_ingress::psd_flatten_warning(warning_locale));
+        let effect_count = usize::from(notice.is_some()) + usize::from(warning.is_some());
+        let notice_bytes = notice.as_ref().map_or(0, |message| message.capacity()) + warning.map_or(0, str::len) + effect_count * size_of::<semio_framework::kernel::Effect>();
         let selection_bytes = notice_bytes + size_of::<semio_plugin::InteractionWrite>() + size_of::<protocol::InteractionTarget>() + crate::RASTER_INTERACTION_DOMAIN.len() + crate::RASTER_INTERACTION_GRANULARITY.len() + layer.len();
         let canvas = crate::commands::change_canvas_size::first_image(input.snapshot, properties.width, properties.height);
         let (rows, room) = self.import.mutations.as_ref().map_or((0, 0), |mutations| (mutations.len(), mutations.capacity()));
@@ -208,10 +211,13 @@ impl ArtifactCommandWork<App> for RasterPngFileWork {
                     artifact_mutations.push(canvas);
                 }
                 let interaction_writes = imported_layer_id(Some(&artifact_mutations)).map(|layer| semio_plugin::InteractionWrite::replace(crate::RASTER_INTERACTION_DOMAIN, crate::RASTER_INTERACTION_GRANULARITY, Some(layer.to_owned()))).into_iter().collect();
-                let effects = notice.map(|message| semio_framework::kernel::Effect::Notify { message }).into_iter().collect();
-                *actual = Some(selection_bytes + grown);
+                let mut effects = Vec::with_capacity(effect_count); let mut message_bytes = 0;
+                if let Some(message) = notice { message_bytes += message.capacity(); effects.push(semio_framework::kernel::Effect::Notify { message }); }
+                if let Some(warning) = warning { let message = warning.to_owned(); message_bytes += message.capacity(); effects.push(semio_framework::kernel::Effect::Notify { message }); }
+                let capacity = selection_bytes - notice_bytes + grown + effects.capacity() * size_of::<semio_framework::kernel::Effect>() + message_bytes;
+                *actual = Some(capacity);
                 let emit = Emit { artifact_mutations, interaction_writes, effects, ui_scope: semio_framework::kernel::UiDirtyScope::Full, ..Default::default() };
-                Ok((emit, semio_framework_value::RetainedCloneProgress { copied_items: 1, copied_bytes: bytes + moved, retained_capacity_bytes: selection_bytes + grown, released_bytes: released, ..Default::default() }))
+                Ok((emit, semio_framework_value::RetainedCloneProgress { copied_items: 1, copied_bytes: bytes + moved, retained_capacity_bytes: capacity, released_bytes: released, ..Default::default() }))
             });
             RetainedWorkOutcome { result, work: 1 }
         })?;

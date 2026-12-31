@@ -152,6 +152,14 @@ export const World3dWindowViewStoreContext = createContext<World3dWindowViewStor
 /** 📷️ Whether the mounted program accepts the optional host camera pose publication. */
 export const World3dCameraSyncContext = createContext(true);
 
+/** 🖱️ Whether the mounted program accepts optional hover publication. */
+export const World3dHoverSyncContext = createContext(true);
+
+/** 📜️ Checks the hover action declaration admitted by the shell input funnel. */
+export function allowsWorld3dHoverSync(app: { readonly id: string; readonly windowKinds: readonly WindowKindActionDeclaration[]; readonly actions?: readonly { readonly id: string }[] }): boolean {
+  return undeclaredActionDiagnostic(app.id, "setHover", app.windowKinds, null, app.actions) === null;
+}
+
 /** 📜️ Reads the same exact camera action declaration admitted by the shell input funnel. */
 export function allowsWorld3dCameraSync(app: { readonly id: string; readonly windowKinds: readonly WindowKindActionDeclaration[]; readonly actions?: readonly { readonly id: string }[] }): boolean {
   return undeclaredActionDiagnostic(app.id, "setCamera", app.windowKinds, null, app.actions) === null;

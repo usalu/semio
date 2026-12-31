@@ -1,0 +1,387 @@
+{
+  "cases": [
+    {
+      "name": "arc-cubic-join",
+      "before": {
+        "start": [
+          0,
+          0
+        ],
+        "segments": [
+          {
+            "Line": {
+              "to": [
+                10,
+                0
+              ]
+            }
+          },
+          {
+            "Arc": {
+              "to": [
+                10,
+                10
+              ],
+              "bulge": 0.41421356237309503
+            }
+          },
+          {
+            "Cubic": {
+              "control1": [
+                10,
+                13
+              ],
+              "control2": [
+                0,
+                13
+              ],
+              "to": [
+                0,
+                10
+              ]
+            }
+          },
+          {
+            "Cubic": {
+              "control1": [
+                -2,
+                10
+              ],
+              "control2": [
+                -2,
+                0
+              ],
+              "to": [
+                0,
+                0
+              ]
+            }
+          }
+        ]
+      },
+      "anchor": 2,
+      "delta": [
+        2,
+        1
+      ],
+      "after": {
+        "start": [
+          0,
+          0
+        ],
+        "segments": [
+          {
+            "Line": {
+              "to": [
+                10,
+                0
+              ]
+            }
+          },
+          {
+            "Arc": {
+              "to": [
+                12,
+                11
+              ],
+              "bulge": 0.41421356237309503
+            }
+          },
+          {
+            "Cubic": {
+              "control1": [
+                12,
+                14
+              ],
+              "control2": [
+                0,
+                13
+              ],
+              "to": [
+                0,
+                10
+              ]
+            }
+          },
+          {
+            "Cubic": {
+              "control1": [
+                -2,
+                10
+              ],
+              "control2": [
+                -2,
+                0
+              ],
+              "to": [
+                0,
+                0
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "explicit-cubic-closure",
+      "before": {
+        "start": [
+          0,
+          0
+        ],
+        "segments": [
+          {
+            "Line": {
+              "to": [
+                10,
+                0
+              ]
+            }
+          },
+          {
+            "Arc": {
+              "to": [
+                10,
+                10
+              ],
+              "bulge": 0.41421356237309503
+            }
+          },
+          {
+            "Cubic": {
+              "control1": [
+                10,
+                13
+              ],
+              "control2": [
+                0,
+                13
+              ],
+              "to": [
+                0,
+                10
+              ]
+            }
+          },
+          {
+            "Cubic": {
+              "control1": [
+                -2,
+                10
+              ],
+              "control2": [
+                -2,
+                0
+              ],
+              "to": [
+                0,
+                0
+              ]
+            }
+          }
+        ]
+      },
+      "anchor": 0,
+      "delta": [
+        -1,
+        -2
+      ],
+      "after": {
+        "start": [
+          -1,
+          -2
+        ],
+        "segments": [
+          {
+            "Line": {
+              "to": [
+                10,
+                0
+              ]
+            }
+          },
+          {
+            "Arc": {
+              "to": [
+                10,
+                10
+              ],
+              "bulge": 0.41421356237309503
+            }
+          },
+          {
+            "Cubic": {
+              "control1": [
+                10,
+                13
+              ],
+              "control2": [
+                0,
+                13
+              ],
+              "to": [
+                0,
+                10
+              ]
+            }
+          },
+          {
+            "Cubic": {
+              "control1": [
+                -2,
+                10
+              ],
+              "control2": [
+                -3,
+                -2
+              ],
+              "to": [
+                -1,
+                -2
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "implicit-line-closure",
+      "before": {
+        "start": [
+          0,
+          0
+        ],
+        "segments": [
+          {
+            "Line": {
+              "to": [
+                10,
+                0
+              ]
+            }
+          },
+          {
+            "Arc": {
+              "to": [
+                10,
+                10
+              ],
+              "bulge": 0.41421356237309503
+            }
+          },
+          {
+            "Cubic": {
+              "control1": [
+                10,
+                13
+              ],
+              "control2": [
+                0,
+                13
+              ],
+              "to": [
+                0,
+                10
+              ]
+            }
+          }
+        ]
+      },
+      "anchor": 0,
+      "delta": [
+        -1,
+        -2
+      ],
+      "after": {
+        "start": [
+          -1,
+          -2
+        ],
+        "segments": [
+          {
+            "Line": {
+              "to": [
+                10,
+                0
+              ]
+            }
+          },
+          {
+            "Arc": {
+              "to": [
+                10,
+                10
+              ],
+              "bulge": 0.41421356237309503
+            }
+          },
+          {
+            "Cubic": {
+              "control1": [
+                10,
+                13
+              ],
+              "control2": [
+                0,
+                13
+              ],
+              "to": [
+                0,
+                10
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "zero-area-refused",
+      "before": {
+        "start": [
+          0,
+          0
+        ],
+        "segments": [
+          {
+            "Line": {
+              "to": [
+                10,
+                0
+              ]
+            }
+          },
+          {
+            "Line": {
+              "to": [
+                0,
+                10
+              ]
+            }
+          },
+          {
+            "Line": {
+              "to": [
+                0,
+                0
+              ]
+            }
+          }
+        ]
+      },
+      "anchor": 2,
+      "delta": [
+        5,
+        -10
+      ],
+      "refuse": true
+    }
+  ],
+  "peer": {
+    "independentField": "cost",
+    "before": 4,
+    "after": 7,
+    "outcome": "preserve"
+  },
+  "shapeConflict": "refuse",
+  "undo": "restore-original-outline-and-preserve-peer-fields"
+}

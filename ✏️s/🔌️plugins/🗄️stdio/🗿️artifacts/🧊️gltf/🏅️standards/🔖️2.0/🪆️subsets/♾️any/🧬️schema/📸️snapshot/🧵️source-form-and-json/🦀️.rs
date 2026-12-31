@@ -118,6 +118,4 @@ impl<I: NativeValueSource + ?Sized> NativeReceive<I> for GltfJson {
 }
 //#endregion 🔖️GltfJson
 
-#[cfg(test)]
-#[path = "🧪️tests/🦀️.rs"]
-mod tests;
+

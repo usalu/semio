@@ -1,0 +1,42 @@
+[
+  {
+    "label": "one exact observation",
+    "observation": null,
+    "accepted": true
+  },
+  {
+    "label": "duplicate matching pass",
+    "observation": {},
+    "accepted": false
+  },
+  {
+    "label": "contradictory matching failure",
+    "observation": {
+      "result": "fail",
+      "ok": false
+    },
+    "accepted": false
+  },
+  {
+    "label": "matching row with inconsistent verdict",
+    "observation": {
+      "ok": false
+    },
+    "accepted": false
+  },
+  {
+    "label": "same label in an unrelated scenario",
+    "observation": {
+      "scenario": "unrelated"
+    },
+    "accepted": true
+  },
+  {
+    "label": "unrelated additional checks",
+    "observation": {
+      "id": "something else",
+      "result": "pass"
+    },
+    "accepted": true
+  }
+]

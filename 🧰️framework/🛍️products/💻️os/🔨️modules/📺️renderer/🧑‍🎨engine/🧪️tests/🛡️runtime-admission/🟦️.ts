@@ -8,7 +8,7 @@ import { tutorialDocumentTrackFixture as tutorialDocumentFixture } from "@semio-
 import { tutorialSlice, validateTutorial } from "@semio-tech/ui-react";
 import type { TutorialDefinition } from "@semio-tech/framework";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { fetchDescriptorManifest, resolveDescriptorBeforeRuntime, pluginAvailabilityRouteV1, pluginShouldReceiveContributions, pluginShouldEstablishSession } from "../../🎯️targets/⚛️react/📦️packages/🟦️typescript/🟦️.tsx";
+import { fetchDescriptorManifest, resolveDescriptorBeforeRuntime, pluginAvailabilityRouteV1, pluginShouldEstablishSession } from "../../🎯️targets/⚛️react/📦️packages/🟦️typescript/🟦️.tsx";
 import { readFileSync, existsSync } from "node:fs";
 import "../🧰️engine-contract-helpers/🟦️.ts";
 
@@ -59,8 +59,9 @@ describe("shell runtime diagnostics switch", () => {
       else Object.defineProperty(globalThis, "localStorage", { configurable: true, value: original });
     }
     const pluginPackage = readGeneratedShardWorkerOwnerSource("🧵️shard-worker-source");
-    expect(pluginPackage).toContain('searchParams.get("${SHARD_WORKER_DIAGNOSTICS_PARAM}")');
-    expect(pluginPackage).toContain('_setEnv({ "${SHARD_RUNTIME_DIAGNOSTICS_KEY}": "1" })');
+    expect(pluginPackage).toContain('.get("${SHARD_WORKER_DIAGNOSTICS_PARAM}") === "1"');
+    expect(pluginPackage).toContain('_setEnv({ ...(armed ? { "${SHARD_RUNTIME_DIAGNOSTICS_KEY}": "1" }');
+    expect(pluginPackage).toContain("await armGuestRuntimeDiagnostics()");
     expect(pluginPackage.indexOf("await armGuestRuntimeDiagnostics()")).toBeLessThan(pluginPackage.indexOf("const bridge = await import("));
   });
 
@@ -144,12 +145,6 @@ describe("plugin session ownership", () => {
     expect(pluginShouldEstablishSession("demonstrator", "demonstrator", false)).toBe(true);
     expect(pluginShouldEstablishSession("cad", "demonstrator", false)).toBe(false);
     expect(pluginShouldEstablishSession("demonstrator", "demonstrator", true)).toBe(false);
-  });
-
-  it("configures only the active aggregate outside studio mode", () => {
-    expect(pluginShouldReceiveContributions("demonstrator", "demonstrator", false)).toBe(true);
-    expect(pluginShouldReceiveContributions("cad", "demonstrator", false)).toBe(false);
-    expect(pluginShouldReceiveContributions("cad", "demonstrator", true)).toBe(true);
   });
 
   it("never hot-swaps a live plugin for a replayed availability snapshot", () => {

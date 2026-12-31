@@ -14,6 +14,8 @@ import { TreeItem } from "../../🍃️item/🟦️.tsx";
 import { TreeSection } from "../../🌱️section/🟦️.tsx";
 import { type TreeDataSection } from "../../📋️data/🟦️.ts";
 import nativeCases from "./catalogue-native.json";
+import renameEscapeCases from "./rename-escape.json";
+import { ESCAPE_RANK_PANEL_V1, registerEscapeSurfaceV1 } from "../../../../🔨️modules/🪟️window-pane-exclusivity/🟦️.ts";
 import { CATALOGUE_DRAG_MIME, catalogueDragFor, catalogueTreeDragController, type TreeDragAndDropController } from "../../🧲️drag-drop/🟦️.tsx";
 import { TreeContext, treeRowHeightPx } from "../../📏️row-alignment/🟦️.tsx";
 import type { TreeWindowRowExtent } from "@semio-tech/framework-manifest/ui-contract-and-canvas-types";
@@ -69,6 +71,25 @@ describe("Tree row keys", () => {
     fireEvent.keyDown(tree.querySelector('[data-slot="tree-rename"]')!, { key: "Escape" });
     await act(() => new Promise<void>(resolve => requestAnimationFrame(() => resolve())));
     expect(document.activeElement === tree.querySelector('[id="layer"]')).toBe(true);
+  });
+
+  it.each(renameEscapeCases)("keeps the panel open while cancelling a $name rename", async ({ draft }) => {
+    const commit = vi.fn();
+    const view = render(<Tree sections={[{ id: "s", label: "Layers", defaultOpen: true, items: [{ id: "layer", label: "Layer", onClick: vi.fn(), rename: { value: "Layer", commit } }] }]} />);
+    let closed = 0;
+    const release = registerEscapeSurfaceV1(ESCAPE_RANK_PANEL_V1, () => { closed++; return true; });
+    try {
+      const row = view.container.querySelector<HTMLElement>('[id="layer"]')!;
+      row.focus();
+      fireEvent.keyDown(row, { key: "F2" });
+      const input = view.container.querySelector<HTMLInputElement>('[data-slot="tree-rename"]')!;
+      if (draft !== null) fireEvent.change(input, { target: { value: draft } });
+      fireEvent.keyDown(input, { key: "Escape" });
+      await act(() => new Promise<void>(resolve => requestAnimationFrame(() => resolve())));
+      expect([closed, view.container.querySelector('[data-slot="tree-rename"]'), document.activeElement === row, commit.mock.calls.length]).toEqual([0, null, true, 0]);
+      fireEvent.keyDown(row, { key: "Escape" });
+      expect(closed).toBe(1);
+    } finally { release(); view.unmount(); }
   });
 
   it("names an activatable leaf's label button inside the keyed row", () => {

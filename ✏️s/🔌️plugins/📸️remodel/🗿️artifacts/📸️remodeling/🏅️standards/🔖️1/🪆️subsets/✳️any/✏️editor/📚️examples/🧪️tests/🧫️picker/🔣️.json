@@ -63,5 +63,73 @@
       "to": "synthetic-orbit",
       "historyEdits": 0
     }
+  ],
+  "components": [
+    {
+      "id": "authored-window",
+      "bounds": [
+        -0.6,
+        -0.06,
+        0,
+        0.6,
+        0.06,
+        1.2
+      ]
+    },
+    {
+      "id": "authored-door",
+      "bounds": [
+        -0.45,
+        -0.06,
+        0,
+        0.45,
+        0.06,
+        2.1
+      ]
+    },
+    {
+      "id": "authored-timber-wall",
+      "bounds": [
+        -1.2,
+        -0.12,
+        0,
+        1.2,
+        0.12,
+        2.4
+      ]
+    },
+    {
+      "id": "authored-ribbed-plate",
+      "bounds": [
+        -1,
+        -0.6,
+        0,
+        1,
+        0.6,
+        0.24
+      ]
+    },
+    {
+      "id": "authored-two-dwellings",
+      "bounds": [
+        -2.52,
+        -0.06,
+        0,
+        2.52,
+        2.4,
+        2.64
+      ],
+      "instances": {
+        "authored-window": 2,
+        "authored-door": 2,
+        "authored-timber-wall": 3,
+        "authored-ribbed-plate": 6
+      },
+      "triangles": 828,
+      "labels": {
+        "en": "Authored two dwellings: 2 windows, 2 doors, 3 timber walls, 6 ribbed plates",
+        "de": "Modellierter Zweifamilienbau: 2 Fenster, 2 Türen, 3 Holzwände, 6 Rippenplatten"
+      }
+    }
   ]
 }

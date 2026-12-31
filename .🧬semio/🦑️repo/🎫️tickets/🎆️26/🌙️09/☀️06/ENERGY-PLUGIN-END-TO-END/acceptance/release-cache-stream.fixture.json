@@ -1,0 +1,38 @@
+{
+  "schema": "semio.bem.release-cache-stream/v1",
+  "tree": "/assets.1234567890abcdef/",
+  "assets": [
+    {
+      "path": "path.dat",
+      "body": "abcdefø",
+      "kind": "path",
+      "status": 200,
+      "cache": "stored",
+      "buffers": 0
+    },
+    {
+      "path": "valid.bin",
+      "body": "dense bytes",
+      "kind": "hash",
+      "status": 200,
+      "cache": "stored",
+      "buffers": 1
+    },
+    {
+      "path": "wrong.bin",
+      "body": "different bytes",
+      "kind": "mismatch",
+      "status": 200,
+      "cache": "unavailable",
+      "buffers": 1
+    },
+    {
+      "path": "quota.dat",
+      "body": "network usable",
+      "kind": "path",
+      "status": 200,
+      "cache": "quota",
+      "buffers": 0
+    }
+  ]
+}

@@ -98,7 +98,7 @@ export async function drawIconSvg(scene: THREE.Scene, camera: THREE.Camera, requ
     const faces = await viewFaces(view);
     const outlined = drawing.outlineLines === true;
     const blank = drawing.background !== false ? (background(request.background)?.color ?? "#ffffff") : "#ffffff";
-    const cuts = section ? await cutFaces(model, primitives, layers, textures, section, drawing.fillColor, slices, await analyticSectionBodies(view)) : [];
+    const cuts = section ? await cutFaces(model, primitives, layers, textures, section, drawing.fillColor, slices, await analyticSectionBodies(view, whole)) : [];
     const spacing = (HATCH_SPACING_MILLIMETRES / 25.4) * dpi;
     const cut = await viewCaps(view, cuts, spacing, spacing + scaled(drawing.sectionWidth ?? 2 * (drawing.outlineWidth ?? 2)), blank);
     if (sections.has("section-fills")) picture.caps = cut.paths;

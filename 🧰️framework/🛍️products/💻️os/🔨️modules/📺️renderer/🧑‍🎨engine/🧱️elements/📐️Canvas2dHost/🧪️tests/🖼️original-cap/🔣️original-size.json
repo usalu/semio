@@ -1,0 +1,87 @@
+{
+  "preview": [
+    100,
+    100
+  ],
+  "cases": [
+    {
+      "name": "default dimensions",
+      "zoom": 20,
+      "expectedSide": 1280,
+      "expectedDemand": true,
+      "layer": {
+        "image": {
+          "src": "preview"
+        }
+      }
+    },
+    {
+      "name": "signed dimensions",
+      "zoom": 2,
+      "expectedSide": 200,
+      "expectedDemand": true,
+      "layer": {
+        "image": {
+          "src": "preview",
+          "width": -100,
+          "height": -50
+        }
+      }
+    },
+    {
+      "name": "signed zoom",
+      "zoom": -2,
+      "expectedSide": 200,
+      "expectedDemand": true,
+      "layer": {
+        "image": {
+          "src": "preview",
+          "width": 100,
+          "height": 50
+        }
+      }
+    },
+    {
+      "name": "image with painted base dimensions",
+      "layer": {
+        "kind": "image",
+        "dataUrl": "preview",
+        "base": {
+          "x": 0,
+          "y": 0,
+          "width": 1200,
+          "height": 25
+        },
+        "rotation": 0.75
+      },
+      "zoom": 1,
+      "expectedSide": 1200,
+      "expectedDemand": true
+    },
+    {
+      "name": "image rotation does not apply its unused path transform",
+      "layer": {
+        "kind": "image",
+        "dataUrl": "preview",
+        "base": {
+          "x": 0,
+          "y": 0,
+          "width": 30,
+          "height": 25
+        },
+        "rotation": 0.75,
+        "transform": [
+          100,
+          0,
+          0,
+          100,
+          0,
+          0
+        ]
+      },
+      "zoom": 1,
+      "expectedSide": 30,
+      "expectedDemand": false
+    }
+  ]
+}

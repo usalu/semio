@@ -1,0 +1,30 @@
+[
+  {
+    "label": "metres",
+    "kind": "si",
+    "scale": 1,
+    "depth": "120. m"
+  },
+  {
+    "label": "millimetres",
+    "kind": "si",
+    "scale": 0.001,
+    "depth": "120. mm"
+  },
+  {
+    "label": "custom metre factor",
+    "kind": "conversion",
+    "scale": 1
+  },
+  {
+    "label": "custom millimetre factor",
+    "kind": "conversion",
+    "scale": 0.001
+  },
+  {
+    "label": "inches",
+    "kind": "conversion",
+    "scale": 0.0254,
+    "depth": "120. in"
+  }
+]

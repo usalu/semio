@@ -49,10 +49,26 @@ impl<S:PagedPngRasterSource> PagedPngEncodeWork<S>{
    _=>return Err(fault("png.paged-phase"))
   })
  }
- pub fn advance(&mut self,body:usize,effect:&mut RetainedAllocationEffect<'_>)->Result<RetainedCloneStep,ValueError>{let result=self.advance_inner(body,effect);if result.is_err(){self.failed=true}result}
+ pub fn advance(&mut self,body:usize,effect:&mut RetainedAllocationEffect<'_>)->Result<RetainedCloneStep,ValueError>{let result=self.advance_batch(body,effect);if result.is_err(){self.failed=true}result}
+ fn advance_batch(&mut self,body:usize,effect:&mut RetainedAllocationEffect<'_>)->Result<RetainedCloneStep,ValueError>{
+  self.demands(body)?;
+  let issued=effect.grant();let mut total=RetainedCloneProgress::default();
+  for _ in 0..body.min(256){
+   if self.output_ready(){break}
+   let demand=self.demands(body).map_err(|error|{let progress=total.saturating_add(error.retained_progress());error.with_retained_progress(progress)})?;
+   if total!=RetainedCloneProgress::default()&&(demand.capacity_bytes!=0||demand.release_bytes!=0){break}
+   let remaining=RetainedCloneGrant{maximum_items:issued.maximum_items.saturating_sub(total.copied_items),maximum_copy_bytes:issued.maximum_copy_bytes.saturating_sub(total.copied_bytes),maximum_capacity_bytes:issued.maximum_capacity_bytes.saturating_sub(total.retained_capacity_bytes),maximum_release_bytes:issued.maximum_release_bytes.saturating_sub(total.released_bytes),maximum_depth:issued.maximum_depth};
+   let units=effect.remaining_work_units().map_err(|error|error.with_retained_progress(total))?;
+   let step={let mut child=effect.reborrow(remaining,units).map_err(|error|error.with_retained_progress(total))?;self.advance_inner(body,&mut child)};
+   let step=match step{Ok(step)=>step,Err(error)=>{let progress=total.saturating_add(error.retained_progress());return Err(error.with_retained_progress(progress))}};
+   let progress=step.progress();total=total.checked_add(progress).map_err(|error|error.with_retained_progress(total.saturating_add(progress)))?;
+   if progress==RetainedCloneProgress::default()||progress.retained_capacity_bytes!=0||progress.released_bytes!=0||matches!(step,RetainedCloneStep::Complete(_)){break}
+  }
+  Ok(if self.output_ready(){RetainedCloneStep::Complete(total)}else{RetainedCloneStep::Progress(total)})
+ }
  fn advance_inner(&mut self,body:usize,effect:&mut RetainedAllocationEffect<'_>)->Result<RetainedCloneStep,ValueError>{
   let demand=self.demands(body)?;if !retained_clone_grant_admits(effect.grant(),demand){return Ok(RetainedCloneStep::Progress(Default::default()))}
-  if !self.data.as_ref().unwrap().output.retained_bytes().has_reserved_slot(){let turn=self.data.as_mut().unwrap().output.retained_bytes_mut().reserve_one_funded(effect);return turn.result.map(|o|match o{semio_framework_value_persistent::list::PagedListReservationOutcome::Denied=>RetainedCloneStep::Progress(Default::default()),semio_framework_value_persistent::list::PagedListReservationOutcome::Ready(p)=>RetainedCloneStep::Progress(p)}).map_err(super::original_work::reservation_failure)}
+  if !self.data.as_ref().unwrap().output.retained_bytes().has_reserved_slot(){let turn=self.data.as_mut().unwrap().output.retained_bytes_mut().reserve_one_funded(effect);return turn.result.map(|o|match o{semio_framework_value_persistent::list::PagedListReservationOutcome::Denied=>RetainedCloneStep::Progress(Default::default()),semio_framework_value_persistent::list::PagedListReservationOutcome::Ready(p)=>RetainedCloneStep::Progress(p)}).map_err(|failure|match failure{semio_framework_value_persistent::list::PagedListReservationFailure::Work(error)=>error,semio_framework_value_persistent::list::PagedListReservationFailure::Allocation{error,copied_bytes}=>ValueError::from(error.refusal()).with_retained_progress(RetainedCloneProgress{copied_items:usize::from(error.allocated_bytes!=0||copied_bytes!=0),copied_bytes,retained_capacity_bytes:error.allocated_bytes,..Default::default()})})}
   let input=self.input_index();let lookup=match input{Some(i)=>u64::try_from(self.source_owner().byte_depth(i)?).map_err(|_|fault("png.paged-work-overflow"))?,None=>0};
   let append=self.data.as_ref().unwrap().output.retained_bytes().push_reserved_source_work_demand().map_err(ValueError::from)?;
   let work=lookup.checked_add(append).and_then(|n|n.checked_add(1)).ok_or_else(||fault("png.paged-work-overflow"))?;
@@ -60,14 +76,15 @@ impl<S:PagedPngRasterSource> PagedPngEncodeWork<S>{
   if !effect.performed(lookup+1)?{return Ok(RetainedCloneStep::Progress(Default::default()))}
   let byte=self.next_byte()?;let mut donor=Some(byte);let step=self.data.as_mut().unwrap().output.retained_bytes_mut().push_reserved_effect(&mut donor,effect).result?;
   if donor.is_some(){return Ok(RetainedCloneStep::Progress(step.progress()))}
+  let mut progress=step.progress();if input.is_some(){progress.copied_bytes+=1}
   match self.phase{
    0=>{if (12..29).contains(&self.at){self.header_crc=super::original_work::crc(self.header_crc,byte)}if self.at>=37{self.crc=super::original_work::crc(self.crc,byte)}self.at+=1;if self.at==43{self.at=0;self.phase=1}},
    1=>{self.crc=super::original_work::crc(self.crc,byte);self.at+=1;if self.at==5{self.block_length=(self.total-self.cursor).min(4096);self.block_final=self.cursor+self.block_length==self.total;self.block_at=0;self.at=0;self.phase=2}},
    2=>{self.crc=super::original_work::crc(self.crc,byte);self.adler_a=(self.adler_a+u32::from(byte))%65521;self.adler_b=(self.adler_b+self.adler_a)%65521;self.cursor+=1;self.block_at+=1;if self.block_at==self.block_length{self.phase=if self.block_final{3}else{1};self.at=0}},
-   3=>{if self.at<4{self.crc=super::original_work::crc(self.crc,byte)}self.at+=1;if self.at==20{if self.data.as_ref().unwrap().output.len()!=self.encoded{return Err(fault("png.paged-output-extent"))}self.phase=4}},
+   3=>{if self.at<4{self.crc=super::original_work::crc(self.crc,byte)}self.at+=1;if self.at==20{if self.data.as_ref().unwrap().output.len()!=self.encoded{return Err(fault("png.paged-output-extent").with_retained_progress(progress))}self.phase=4}},
    _=>return Err(fault("png.paged-phase"))
   }
-  let mut progress=step.progress();if input.is_some(){progress.copied_bytes+=1}Ok(if self.output_ready(){RetainedCloneStep::Complete(progress)}else{RetainedCloneStep::Progress(progress)})
+  Ok(if self.output_ready(){RetainedCloneStep::Complete(progress)}else{RetainedCloneStep::Progress(progress)})
  }
  pub fn take_output(&mut self,grant:RetainedCloneGrant)->RetainedWorkOutcome<Option<(Bytes,RetainedCloneProgress)>>{if !self.output_ready(){return RetainedWorkOutcome{result:Err(fault("png.paged-output-unavailable")),work:0}}let n=size_of::<Bytes>();if grant.maximum_items==0||grant.maximum_depth==0||grant.maximum_copy_bytes<n{return RetainedWorkOutcome{result:Ok(None),work:0}}let output=std::mem::take(&mut self.data.as_mut().unwrap().output);self.taken=true;RetainedWorkOutcome{result:Ok(Some((output,RetainedCloneProgress{copied_items:1,copied_bytes:n,..Default::default()}))),work:1}}
  pub fn cancel(&mut self){self.closing=true}

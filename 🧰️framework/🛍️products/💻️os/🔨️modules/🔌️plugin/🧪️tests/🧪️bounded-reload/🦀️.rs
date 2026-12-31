@@ -185,7 +185,7 @@ fn close_reload_counted_store(store:&mut store::ArtifactStore<TestSnapshot,Reloa
 
 /// 🐢️ LAW (N17, design §16.6): a reload never folds a long history inside one turn. A 240-mutation document with a
 /// supersession reloads through the bounded retained initializer — the job every archive load and
-/// `begin_persisted_document_store_replacement` drive one budget per turn — one step at a time: no step folds more than one
+/// the original parent admission drive one budget per turn — one step at a time: no step folds more than one
 /// operation, the reload spreads over at least as many steps as the history has operations, and the reloaded store holds
 /// exactly the source's head, supersessions and outcomes — and the content revision a store loaded in one piece computes
 /// (canonical initial digest and edit records, audit W1G-2/W1G-4).

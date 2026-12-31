@@ -83,16 +83,16 @@ def walls(h, rich, fine, far, sign):
     doors = [hole((-0.45, 0.45), (6.4, 8.45)), hole((1.75, 2.65), (6.4, 8.45))]
     wall("wall-top-south", "house", "W", hole((-4.1, 4.1), (6.35, 9.77)), -6.0, doors if not sign else doors[:1], [(-3.85, 0.2), (-2.9, 0.3), (-1.6, 0.34), (0.95, 0.3), (3.4, 0.32)], 6.6, 9.72)
     h.mat("skin")
-    front = [hole((-4.1, 4.1), (6.35, 9.05))]
+    front = [hole((-4.1, 4.1), (6.35, 8.95))]
     h.box("bridge-front-sill", "cantilever", dark, (13.6, 14.0), (5.78, 6.35), (-4.1, 4.1), views="")
-    h.box("bridge-front-crown", "cantilever", dark, (13.6, 14.0), (9.05, 9.77), (-4.1, 4.1), views="")
+    h.box("bridge-front-crown", "cantilever", dark, (13.6, 14.0), (8.95, 9.77), (-4.1, 4.1), views="")
     h.prism("bridge-frame", "cantilever", L_, "front", hole((-4.5, 4.5), (5.75, 9.77)), (13.6, 14.0), front, views="f", d3=False)
     h.box("cantilever-soffit", "cantilever", K_, (10, 13.97), (5.75, 5.78), (-4.47, 4.47), views="")
     h.mat("concrete")
     h.box("cantilever-floor", "cantilever", W_, (10, 13.6), (5.78, 6.35), (-4.1, 4.1), views="")
     h.box("terrace-deck", "house", W_, (-9.6, -6), (5.95, 6.4), (-4.1, 4.1), views="p")
     h.mat("court-surface")
-    h.box("roof-court", "house", W_, (-5.6, 13.6), (9.05, 9.5), (-4.1, 4.1), views="p")
+    h.box("roof-court", "house", W_, (-5.6, 13.6), (8.95, 9.5), (-4.1, 4.1), views="p")
     h.mat("coping")
     h.prism("coping-roof", "house", W_, "top", hole((-6.02, 14.02), (-4.52, 4.52)), (9.77, 9.8), [hole((-5.6, 13.6), (-4.1, 4.1))])
     h.prism("coping-terrace", "house", W_, "top", [(-6, -4.52), (-10.02, -4.52), (-10.02, 4.52), (-6, 4.52), (-6, 4.1), (-9.6, 4.1), (-9.6, -4.1), (-6, -4.1)], (6.52, 6.55))
@@ -109,7 +109,7 @@ def rooms(h, rich):
     """🕳️ The dark hearts of the two lower storeys and of the bridge: a room stays empty behind every opening."""
     h.mat("plasterboard")
     h.prism("rooms-lower", "house", K_, "top", [(-8.8, -3.75), (-8.7, -3.75), (-8.7, -3.3), (8.7, -3.3), (8.7, -3.75), (8.8, -3.75), (8.8, 3.75), (8.7, 3.75), (8.7, 3.3), (-8.7, 3.3), (-8.7, 3.75), (-8.8, 3.75)], (0.0, 5.95), views="")
-    h.prism("rooms-bridge", "house", K_, "top", [(-4.9, -3.3), (10.8, -3.3), (10.8, -4.1), (10.9, -4.1), (10.9, 4.1), (10.8, 4.1), (10.8, 3.3), (-4.9, 3.3)], (5.95, 9.05), views="")
+    h.prism("rooms-bridge", "house", K_, "top", [(-4.9, -3.3), (10.8, -3.3), (10.8, -4.1), (10.9, -4.1), (10.9, 4.1), (10.8, 4.1), (10.8, 3.3), (-4.9, 3.3)], (5.95, 8.95), views="")
     if rich:
         h.mat("screed")
         h.box("rooms-floor", "house", W_, (-9.6, 9.6), (0.0, 0.15), (-4.1, 4.1), views="")
@@ -137,8 +137,8 @@ def openings(h, rich, fine, far, sign):
     h.pane("street-sidelight", "house", "E", (2.5, 3.9), (0.15, 2.45), (9.86, 9.9), g, frame)
     h.pane("street-family", "house", "E", (-3.9, -1.3), (4.15, 5.55), (9.86, 9.9), g, frame)
     h.pane("street-bedroom-4", "house", "E", (1.3, 3.9), (4.15, 5.55), (9.86, 9.9), g, frame)
-    h.pane("loggia-glass", "cantilever", "E", (-4.1, 4.1), (6.35, 9.05), (11.94, 11.99))
-    h.flat("front", "loggia-depth", "cantilever", K_, 11.9, [hole((-4.1, 4.1), (6.35, 9.05))], "body")
+    h.pane("loggia-glass", "cantilever", "E", (-4.1, 4.1), (6.35, 8.95), (11.94, 11.99))
+    h.flat("front", "loggia-depth", "cantilever", K_, 11.9, [hole((-4.1, 4.1), (6.35, 8.95))], "body")
     h.mat("door")
     h.box("front-door", "house", W_, (9.82, 9.9), (0.15, 2.45), (1.3, 2.4), role="detail")
     h.mat("frame")
@@ -153,12 +153,12 @@ def openings(h, rich, fine, far, sign):
     h.mat("glass")
     tall, mid = (0.15 + g, 2.45 - g), (4.15 + g, 5.55 - g)
     h.glint("dining-glint-1", "house", "S", -4.4 - proud, -7.95, tall, 0.22, 0.6)
-    h.glint("loggia-glint-1", "cantilever", "E", 11.99, -2.9, (6.35, 9.05), 0.3, 0.9)
+    h.glint("loggia-glint-1", "cantilever", "E", 11.99, -2.9, (6.35, 8.95), 0.3, 0.9)
     if rich:
         h.glint("family-glint-1", "house", "S", -4.4 - proud, 7.0, mid, 0.2, 0.5)
         h.glint("bedroom-1-glint-1", "house", "S", -4.4 - proud, -7.9, mid, 0.2, 0.5)
         h.glint("sliding-door-glint-1", "sliding-door", "S", -4.33 - proud, -6.9, tall, 0.2, 0.6)
-        h.glint("loggia-glint-2", "cantilever", "E", 11.99, 1.2, (6.35, 9.05), 0.24, 0.9)
+        h.glint("loggia-glint-2", "cantilever", "E", 11.99, 1.2, (6.35, 8.95), 0.24, 0.9)
         h.glint("street-family-glint-1", "house", "E", 9.9 + proud, -3.4, mid, 0.2, 0.4)
         h.glint("garden-glint-1", "house", "W", -9.9 - proud, -3.2, tall, 0.22, 0.7)
         h.glint("garden-glint-2", "house", "W", -9.9 - proud, 1.3, tall, 0.22, 0.7)
@@ -166,7 +166,7 @@ def openings(h, rich, fine, far, sign):
         h.glint("dining-glint-2", "house", "S", -4.41, -7.62, tall, 0.08, 0.5)
         h.glint("study-glint-1", "house", "S", -4.41, -2.8, (7.25 + g, 8.6 - g), 0.18, 0.45)
         h.glint("kitchen-glint-1", "house", "S", -4.41, -2.9, (1.25 + g, 2.45 - g), 0.18, 0.45)
-        h.glint("loggia-glint-3", "cantilever", "E", 11.99, -2.45, (6.35, 9.05), 0.1, 0.9)
+        h.glint("loggia-glint-3", "cantilever", "E", 11.99, -2.45, (6.35, 8.95), 0.1, 0.9)
         h.glint("garden-glint-3", "house", "W", -9.91, 1.9, mid, 0.2, 0.45)
 
 

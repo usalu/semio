@@ -978,3 +978,6 @@ pub type ArtifactMutationOutcome<M, C = NoConfigMutation, D = NoDraftMutation, E
 #[path="🛂️metadata/🔒️revision/🦀️.rs"]
 mod staged_revision_tests;
 
+
+#[path = "🎟️projection-mount/🦀️.rs"]
+pub mod projection_mount;

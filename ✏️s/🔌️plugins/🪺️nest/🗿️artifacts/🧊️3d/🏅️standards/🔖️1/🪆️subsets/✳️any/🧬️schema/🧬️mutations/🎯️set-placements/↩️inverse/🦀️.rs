@@ -7,5 +7,6 @@ pub fn inverse<Op>(payload: &super::SetPlacements, base: &Nest3dSnapshot) -> Res
 where
     Op: From<crate::schema::mutations::set_placements::SetPlacements>,
 {
+    if crate::schema::mutations::admitted(base, &payload.placements).is_err() { return Ok(Vec::new()); }
     Ok(vec![SetPlacements { placements: base.placements.clone() }.into()])
 }

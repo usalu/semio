@@ -1,0 +1,7 @@
+# Canvas local selection and active mattes
+
+Context hits, click picks and local hover now test visible alpha and luminance matte geometry in their ancestor scopes, exclude matte records from targets, and require nested matte scopes to cover the pointer. The retained per-scene index maps each parent group to its matte records. Each point query memoizes scope results and retains path contours, so masked content sharing a scope does not rescan its matte for each record.
+
+Supported geometry includes transformed path contours and circles. Invisible, zero-opacity, transparent solid and black solid luminance matte records contribute no coverage. Text, raster images and arc paths remain conservative when their pixel coverage is unavailable. Curves use the existing 16-step local path approximation. Region selection continues to suppress wholly inactive scopes; it does not calculate intersections against partial matte geometry.
+
+The active regression failed all seven original cases before the implementation (`20261230T173351119Z-92634-jz9mp6`). The final targeted and existing local-selection suites pass 33 tests (`20261230T173813098Z-28381-jtm4uw`), including nested scopes, transformed masks, mixed active/hidden records, solid transparency, luminance, unaffected siblings and the actual session context and hover paths. The authored neutral cases use `d3-polygon` as an independent geometry oracle. A repo MCP typecheck was requested but remained queued for host capacity and was cancelled after the targeted test run.

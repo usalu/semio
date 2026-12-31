@@ -1,0 +1,22 @@
+[
+  {
+    "locale": "en",
+    "available": false,
+    "warning": "The backup was saved without some images."
+  },
+  {
+    "locale": "en",
+    "available": true,
+    "warning": "The backup was saved without some images."
+  },
+  {
+    "locale": "de",
+    "available": false,
+    "warning": "Die Sicherung wurde ohne einige Bilder gespeichert."
+  },
+  {
+    "locale": "de",
+    "available": true,
+    "warning": "Die Sicherung wurde ohne einige Bilder gespeichert."
+  }
+]

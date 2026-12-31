@@ -19,12 +19,14 @@ pub struct RemodelingLayerVisibility {
     pub sparse: Option<bool>,
     #[value(default, skip_serializing_if = "Option::is_none")]
     pub cameras: Option<bool>,
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    pub photos: Option<bool>,
     pub gcps: bool,
     pub motion: bool,
 }
 
 impl Default for RemodelingLayerVisibility {
-    fn default() -> Self { Self { mesh: true, dense: None, sparse: None, cameras: None, gcps: true, motion: true } }
+    fn default() -> Self { Self { mesh: true, dense: None, sparse: None, cameras: None, photos: None, gcps: true, motion: true } }
 }
 
 impl RemodelingLayerVisibility {
@@ -113,12 +115,15 @@ impl RemodelingMeshEditSettings {
 #[canonical_json(owner = semio_framework_pack_json)]
 #[value(rename_all = "camelCase")]
 pub struct RemodelingModelView {
+    #[value(default)]
+    pub representation: String,
     pub display: String,
     pub viewing: bool,
+    pub selected_occurrence: String,
 }
 
 impl Default for RemodelingModelView {
-    fn default() -> Self { Self { display: RemodelingDisplay::default().word().into(), viewing: false } }
+    fn default() -> Self { Self { representation: String::new(), display: RemodelingDisplay::default().word().into(), viewing: false, selected_occurrence: String::new() } }
 }
 
 impl RemodelingModelView {

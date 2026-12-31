@@ -1,9 +1,77 @@
 import { describe, expect, it } from "bun:test";
 import vectors from "./bim-visible-frame-vectors.json";
+import fixture from "./bim-speed-fixture.vectors.json";
+import lifecycle from "./bim-speed-probe-lifecycle.vectors.json";
 import openings from "./bim-opening-deadline-vectors.json";
-import { gpuArguments, guestMemoryBytes, installProbe, messageBytes, parseOptions, readDue, summarize } from "./bim-editor-speed.ts";
+import { witnessSpeedGestureV1, gpuArguments, guestMemoryBytes, installProbe, measureDragCommitsV1, messageBytes, parseOptions, readDue, runDragCommitsV1, selectSpeedFixtureV1, summarize } from "./bim-editor-speed.ts";
+import drag from "./bim-drag-speed-vectors.json";
 
 describe("bim editor speed", () => {
+  it("performs eight independent alternating drags and previews only the first", async () => {
+    const events: { kind: string; y?: number }[] = [];
+    await runDragCommitsV1(drag.start, drag.displacement, {
+      select: async y => { events.push({ kind: "select", y }); },
+      press: async () => { events.push({ kind: "press" }); },
+      preview: async y => { events.push({ kind: "preview", y }); },
+      move: async y => { events.push({ kind: "move", y }); },
+      release: async () => { events.push({ kind: "release" }); },
+      cleanup: async () => { events.push({ kind: "cleanup" }); },
+    });
+    expect(events.filter(e => e.kind === "select").map(e => e.y)).toEqual(drag.starts);
+    expect(events.filter(e => e.kind === "preview").map(e => e.y)).toEqual(drag.preview);
+    expect(events.filter(e => e.kind === "move").map(e => e.y)).toEqual(drag.ends.slice(1));
+    expect(events.filter(e => e.kind === "release")).toHaveLength(8);
+    expect(events.filter(e => e.kind === "press")).toHaveLength(8);
+    expect(events.some(e => e.kind === "cleanup")).toBe(false);
+    expect(events.at(-1)?.kind).toBe("release");
+  });
+  it("rejects out-of-bounds paths before input and releases a failed press", async () => {
+    const events: string[] = [];
+    const ops = { select: async () => { events.push("select"); }, press: async () => { events.push("press"); }, preview: async () => { events.push("preview"); throw Error("interrupted"); }, move: async () => { events.push("move"); }, release: async () => { events.push("release"); }, cleanup: async () => { events.push("cleanup"); } };
+    for (const [start, distance] of [[0.98, 0.08], [-0.01, 0.08], [0.2, 0], [Number.NaN, 0.08], [0.2, Number.POSITIVE_INFINITY]]) {
+      await expect(runDragCommitsV1(start!, distance!, ops)).rejects.toThrow("bounds");
+    }
+    expect(events).toEqual([]);
+    await expect(runDragCommitsV1(drag.start, drag.displacement, ops)).rejects.toThrow("interrupted");
+    expect(events).toEqual(["select", "press", "preview", "cleanup"]);
+    events.length = 0;
+    await expect(runDragCommitsV1(drag.start, drag.displacement, { ...ops, press: async () => { events.push("press"); throw Error("press failed"); } })).rejects.toThrow("press failed");
+    expect(events).toEqual(["select", "press", "cleanup"]);
+  });
+  it("drives real mouse adapter events and records each measured commit", async () => {
+    const events: string[] = [], selected: number[] = [], moved: number[] = [];
+    const page = { mouse: {
+      click: async (_x: number, y: number) => { events.push("click"); selected.push(y); },
+      down: async () => { events.push("down"); },
+      move: async (_x: number, y: number) => { events.push("move"); moved.push(y); },
+      up: async () => { events.push("up"); },
+    }, waitForTimeout: async (ms: number) => { expect(ms).toBe(500); } };
+    const observations: string[] = [];
+    await measureDragCommitsV1(page, { at: (x, y) => [x, y] }, drag.start, {
+      act: async (type, windows, input, waitMs) => {
+        observations.push(`${type}|${windows.join(",")}|${waitMs}`);
+        await input();
+        return type;
+      },
+      record: (name, sample, revised) => { expect([name, sample, revised]).toEqual(["drag", "pointermove", false]); },
+      committed: (name, sample) => { expect([name, sample]).toEqual(["commitDrag", "pointerup"]); },
+    });
+    expect(selected).toEqual(drag.starts);
+    expect(moved).toEqual([...drag.preview, ...drag.ends.slice(1)]);
+    expect(events.filter(e => e === "down")).toHaveLength(8);
+    expect(events.filter(e => e === "up")).toHaveLength(8);
+    expect(observations.filter(e => e === "pointermove|bim-edit-plan|600")).toHaveLength(8);
+    expect(observations.filter(e => e === "pointerup|bim-edit-plan,bim-edit-world|30000")).toHaveLength(8);
+  });
+  it("releases the mouse if measurement fails after pressing", async () => {
+    const events: string[] = [];
+    const page = { mouse: { click: async () => { events.push("click"); }, down: async () => { events.push("down"); }, move: async () => { events.push("move"); }, up: async () => { events.push("up"); } }, waitForTimeout: async () => {} };
+    await expect(measureDragCommitsV1(page, { at: (x, y) => [x, y] }, drag.start, {
+      act: async (_type, _windows, input) => { await input(); throw Error("measurement failed"); },
+      record: () => {}, committed: () => {},
+    })).rejects.toThrow("measurement failed");
+    expect(events).toEqual(["click", "down", "move", "up"]);
+  });
   it("reads the command line and refuses what it does not know", () => {
     expect(parseOptions(["--url", "http://127.0.0.1:6302/x", "--model", "office", "--out", "/tmp/a.json"])).toMatchObject({ url: "http://127.0.0.1:6302", model: "office", samples: 8, memory: true, bytes: true, gpu: true });
     for (const argv of [["--out", "a"], ["--url", "http://h", "--out", "a", "--model", "demo"], ["--url", "http://h", "--out", "a", "--fast", "1"], ["--url", "http://h", "--out", "a", "--samples", "0"], ["--url"]]) expect(() => parseOptions(argv)).toThrow();
@@ -48,8 +116,9 @@ describe("bim editor speed", () => {
       globalThis: { Worker: class {} } as Record<string, any>,
       addEventListener: (_: string, callback: typeof release) => { release = callback; },
       requestAnimationFrame: (callback: () => void) => { frame++; queueMicrotask(callback); },
-      MessageChannel: class { port1 = { onmessage: () => {} }; port2 = { postMessage: () => queueMicrotask(() => this.port1.onmessage()) }; },
-      performance: { now: () => frame * 10 }, setTimeout: (callback: () => void) => queueMicrotask(callback),
+      cancelAnimationFrame() {},
+      MessageChannel: class { port1 = { onmessage: () => {}, close() {} }; port2 = { postMessage: () => queueMicrotask(() => this.port1.onmessage()), close() {} }; },
+      performance: { now: () => frame * 10 }, setTimeout: (callback: () => void, delay: number) => delay === 300 ? (queueMicrotask(callback), 0) : setTimeout(callback, delay),
     };
     new Function(...Object.keys(stubs), `(${installProbe})(${messageBytes}, false, ${readDue})`)(...Object.values(stubs));
     const probe = stubs.globalThis.__bimSpeed;
@@ -68,11 +137,121 @@ describe("bim editor speed", () => {
       document: { createElement: () => ({ getContext: () => context }), querySelector: () => surface },
       globalThis: { Worker: class {} } as Record<string, any>,
       requestAnimationFrame: (callback: () => void) => { now += 10; queueMicrotask(callback); },
-      MessageChannel: class { port1 = { onmessage: () => {} }; port2 = { postMessage: () => queueMicrotask(() => this.port1.onmessage()) }; },
+      cancelAnimationFrame() {},
+      MessageChannel: class { port1 = { onmessage: () => {}, close() {} }; port2 = { postMessage: () => queueMicrotask(() => this.port1.onmessage()), close() {} }; },
       performance: { now: () => now },
     };
     new Function(...Object.keys(stubs), `(${installProbe})(${messageBytes}, false, ${readDue})`)(...Object.values(stubs));
     expect(await stubs.globalThis.__bimSpeed.firstComplete("plan", false, opening.timeout)).toBe(opening.expected);
+  });
+  for (const vector of lifecycle.cases) it(`cleans up browser witnesses: ${vector.name}`, async () => {
+    let now = 0, pixel = 0, ports = 0, disconnects = 0, id = 0;
+    const events = new Map<string, (event: { timeStamp: number }) => void>();
+    const timers = new Map<number, () => void>();
+    const frames = new Map<number, () => void>();
+    let mutate: (() => void) | undefined;
+    const surface = { getAttribute: () => "", querySelectorAll: () => [{ width: 1, height: 1 }] };
+    const context = { clearRect() {}, drawImage() {}, getImageData: () => ({ data: new Uint8Array([0, 0, 0, 255, pixel, 0, 0, 255]) }) };
+    const stubs = {
+      PerformanceObserver: class { observe() {} }, HTMLCanvasElement: class { getContext() {} },
+      MutationObserver: class { constructor(callback: () => void) { mutate = callback; } observe() {} disconnect() { disconnects++; } },
+      document: { createElement: () => ({ getContext: () => context }), querySelector: () => surface },
+      globalThis: {} as Record<string, any>,
+      addEventListener: (type: string, callback: (event: { timeStamp: number }) => void) => events.set(type, callback),
+      removeEventListener: (type: string) => events.delete(type),
+      setTimeout: (callback: () => void, delay: number) => {
+        if (delay === 300) { queueMicrotask(callback); return ++id; }
+        timers.set(++id, callback);
+        return id;
+      },
+      clearTimeout: (handle: number) => timers.delete(handle),
+      requestAnimationFrame: (callback: () => void) => { frames.set(++id, callback); return id; },
+      cancelAnimationFrame: (handle: number) => frames.delete(handle),
+      MessageChannel: class {
+        port1 = { onmessage: () => {}, close: () => { ports++; } };
+        port2 = { postMessage: () => this.port1.onmessage(), close: () => { ports++; } };
+      },
+      performance: { now: () => now },
+    };
+    new Function(...Object.keys(stubs), `(${installProbe})(${messageBytes}, false, ${readDue})`)(...Object.values(stubs));
+    const probe = stubs.globalThis.__bimSpeed;
+    const type = vector.kind === "preview" ? "pointermove" : "pointerup";
+    if (vector.kind === "schedule") probe.watchDom("sheet", vector.deadline);
+    else probe.arm(type, ["sheet"], vector.deadline, false);
+    if (vector.event !== null) {
+      now = vector.event;
+      const receive = events.get(type)!;
+      events.delete(type);
+      receive({ timeStamp: now });
+      await Promise.resolve();
+    }
+    if (vector.frame !== null) {
+      if ("mark" in vector && vector.mark) probe.marks.push({ name: "patch.install", start: now, duration: 1, surfaceId: vector.mark.surface, instanceId: vector.mark.instance });
+      if (vector.kind === "schedule") { mutate!(); await Promise.resolve(); }
+      now = vector.frame;
+      pixel = 1;
+      for (const render of [...frames.values()]) render();
+      await Promise.resolve();
+      now += vector.deadline + 1;
+      for (const [handle, expire] of [...timers]) { timers.delete(handle); expire(); }
+    } else {
+      now += vector.deadline + 5000;
+      for (const [handle, expire] of [...timers]) { timers.delete(handle); expire(); }
+    }
+    const result = await probe.pending;
+    const row = result?.rows?.[0];
+    const observed = vector.kind === "commit" ? row?.revisedMs : row?.changeMs ?? result?.changeMs;
+    expect(observed ?? null).toBe(vector.expected);
+    expect(ports).toBe(vector.ports);
+    expect(disconnects).toBe(vector.disconnects);
+    expect([events.size, timers.size, frames.size]).toEqual([0, 0, 0]);
+  });
+  for (const vector of fixture.cases) it(`witnesses the speed document: ${vector.name}`, async () => {
+    let current = vector.start, seq = 2;
+    const picked: string[] = [];
+    let armed = -1;
+    const result = selectSpeedFixtureV1(vector.target, {
+      open: async () => {},
+      close: async () => {},
+      selected: async (id) => current === id,
+      sequence: async () => seq,
+      arm: async (before) => { armed = before; },
+      pick: async (id) => {
+        picked.push(id);
+        if (!("error" in vector) || vector.error !== "selection") current = id;
+        if (!("error" in vector) || vector.error !== "advance") seq++;
+      },
+      committed: async () => seq,
+      frames: async () => [11, 12],
+    });
+    if ("error" in vector) await expect(result).rejects.toThrow(vector.error);
+    else expect(await result).toEqual({ fixture: { id: picked.at(-1), before: vector.before, after: vector.after }, frames: [11, 12] });
+    expect(picked).toEqual(vector.pick);
+    expect(armed).toBe(vector.before);
+  });
+  it("measures both opening frames from the same commit without accepting stale pixels", async () => {
+    let frame = 0, current = "plan";
+    const canvas = { width: 1, height: 1 };
+    const surface = { querySelectorAll: () => [canvas], querySelector: () => null, getAttribute: () => "[1]" };
+    const context = {
+      clearRect() {}, drawImage() {},
+      getImageData: () => ({ data: new Uint8Array([0, 0, 0, 255, frame >= (current === "plan" ? 3 : 1) ? 2 : 1, 0, 0, 255]) }),
+    };
+    const stubs = {
+      PerformanceObserver: class { observe() {} }, HTMLCanvasElement: class { getContext() {} },
+      document: {
+        createElement: () => ({ getContext: () => context }),
+        querySelector: (selector: string) => { current = selector.includes("plan") ? "plan" : "world"; return surface; },
+        getElementById: () => ({ getAttribute: () => frame < 2 ? "2" : "3" }),
+      },
+      globalThis: {} as Record<string, any>,
+      requestAnimationFrame: (callback: () => void) => { frame++; queueMicrotask(callback); },
+      cancelAnimationFrame() {},
+      MessageChannel: class { port1 = { onmessage: () => {}, close() {} }; port2 = { postMessage: () => queueMicrotask(() => this.port1.onmessage()), close() {} }; },
+      performance: { now: () => frame * 10 },
+    };
+    new Function(...Object.keys(stubs), `(${installProbe})(${messageBytes}, false, ${readDue})`)(...Object.values(stubs));
+    expect(await stubs.globalThis.__bimSpeed.firstFrames([["plan", false], ["world", true]], 0, 40, 2)).toEqual([30, 20]);
   });
   it("ships a self-contained probe into the page", () => {
     const listened: string[] = [];
@@ -81,4 +260,12 @@ describe("bim editor speed", () => {
     expect(listened).toEqual(["measure"]);
     expect(Object.keys(stubs.globalThis.__bimSpeed as object)).toEqual(expect.arrayContaining(["read", "firstComplete", "arm", "watchDom", "frames"]));
   });
+});
+
+it("captures navigation before and after the timing window", async () => {
+  const events: string[] = []; let value = 1;
+  const result = await witnessSpeedGestureV1("canvas", async () => { events.push("read"); return value; }, async () => { events.push("start"); value = 2; events.push("stop"); });
+  expect(events).toEqual(["read", "start", "stop", "read"]);
+  expect(result).toEqual({kind:"canvas",before:1,after:2});
+  await expect(witnessSpeedGestureV1("canvas", async () => 1, async () => {})).rejects.toThrow("did not change");
 });

@@ -1,0 +1,23 @@
+{
+  "window": "window-a",
+  "surface": "world",
+  "payload": "{\"image\":{\"mime\":\"image/png\",\"base64\":\"AQID\"}}",
+  "resource": "framework.resource.v1.b72db4ef5c88e5e1.3927fc379c3d99ad.46",
+  "frame": "framework.resource.v1.b72db4ef5c88e5e1.3927fc379c3d99ad.46.1 46\n{\"image\":{\"mime\":\"image/png\",\"base64\":\"AQID\"}}",
+  "gone": "framework.resource.v1.b72db4ef5c88e5e1.3927fc379c3d99ad.46 gone\n",
+  "second": {
+    "window": "window-b",
+    "imageId": "image-0",
+    "payload": "{\"image\":{\"mime\":\"image/png\",\"base64\":\"BAUG\"}}",
+    "resource": "framework.resource.v1.e0f69cd6c1d78b94.006bb4e1d220444f.46",
+    "frame": "framework.resource.v1.e0f69cd6c1d78b94.006bb4e1d220444f.46.1 46\n{\"image\":{\"mime\":\"image/png\",\"base64\":\"BAUG\"}}"
+  },
+  "imageId": "image-0",
+  "replacement": {
+    "window": "window-a",
+    "imageId": "image-0",
+    "payload": "{\"image\":{\"mime\":\"image/png\",\"base64\":\"BAUG\"}}",
+    "resource": "framework.resource.v1.b72db4ef5c88e5e1.006bb4e1d220444f.46",
+    "frame": "framework.resource.v1.b72db4ef5c88e5e1.006bb4e1d220444f.46.1 46\n{\"image\":{\"mime\":\"image/png\",\"base64\":\"BAUG\"}}"
+  }
+}

@@ -29,7 +29,7 @@ use semio_plugin::WorldSunConfig;
 // (re-exported by the SDK root), while `scene_surface` takes the semantic contract's — same spelling,
 // different types, so both are imported explicitly.
 use semio_ui_contract::SurfaceKind as ContractSurfaceKind;
-use semio_s_artifact_remodel_remodeling_io::standards::v1::subsets::any::io::{remodeling_camera_frame, remodeling_camera_json, remodeling_camera_picture, remodeling_frustums, remodeling_inline_view_data, remodeling_placement_transform, remodeling_selection_json, remodeling_view_data, remodeling_view_from, remodeling_recolour_sparse, REMODELING_VIEW_CLOUD_POINTS_MAX, REMODELING_VIEW_INLINE_CLOUD_POINTS_MAX, RemodelingDisplay, RemodelingViewData, REMODELING_VIEW_CAMERAS_MAX, REMODELING_VIEW_INLINE_CAMERAS_MAX};
+use semio_s_artifact_remodel_remodeling_io::standards::v1::subsets::any::io::{remodeling_camera_frame, remodeling_camera_json, remodeling_frustums, remodeling_inline_view_data, remodeling_photo_planes_with_preview, remodeling_placement_transform, remodeling_selection_json, remodeling_view_data, remodeling_view_from, remodeling_recolour_sparse, REMODELING_VIEW_CLOUD_POINTS_MAX, REMODELING_VIEW_INLINE_CLOUD_POINTS_MAX, RemodelingDisplay, RemodelingViewData, REMODELING_VIEW_CAMERAS_MAX, REMODELING_VIEW_INLINE_CAMERAS_MAX};
 use semio_s_artifact_remodel_remodeling_io::standards::v1::subsets::any::io::inspection::{depth_views, match_pairs, point_colours, point_quality, DepthFrame, InspectionControls};
 use serde_json::json;
 
@@ -82,7 +82,7 @@ fn action(action: &str, args: Option<DslValue>) -> ActionDescriptor {
 }
 
 /// 🎚️ The layer toggles, the display mode select and the camera toggles of one viewer window.
-pub fn window_measures(show: &RemodelingViewerShow, locale: semio_plugin::Locale) -> Vec<WindowMeasure> {
+pub fn window_measures(show: &RemodelingViewerShow, locale: semio_plugin::Locale, has_assembly: bool) -> Vec<WindowMeasure> {
     let name = |en: &'static str, de: &'static str| semio_plugin::surface_name(locale, en, de).to_string();
     let toggle = |id: String, icon: &str, label: String, pressed: bool, on_change: ActionDescriptor| WindowMeasure::Toggle { id, icon_id: icon.into(), label: Some(label), pressed, text: None, on_change };
     let layer = |layer: &str, icon: &str, label: String, pressed: bool| {
@@ -113,9 +113,18 @@ pub fn window_measures(show: &RemodelingViewerShow, locale: semio_plugin::Locale
                 layer("dense", "cloud", name("Dense cloud", "Dichte Punktwolke"), show.dense),
                 layer("sparse", "sparkles", name("Sparse cloud", "Dünne Punktwolke"), show.sparse),
                 layer("cameras", "camera", name("Cameras", "Kameras"), show.cameras),
+                layer("photos", "image", name("Photos", "Fotos"), show.photos),
                 layer("gcps", "crosshair", name("GCPs", "Passpunkte"), show.gcps),
             ],
         ),
+        WindowMeasure::Select {
+            id: "remodeling-view-geometry".into(), label: Some(name("Geometry", "Geometrie")),
+            value: format!("geometry:{}", if !has_assembly || show.representation == "reconstruction" { "reconstruction" } else { "components" }),
+            items: vec![
+                MeasureSelectItem { id: "remodeling-view-geometry-components".into(), value: "geometry:components".into(), label: name("Reusable components", "Wiederverwendbare Bauteile") },
+                MeasureSelectItem { id: "remodeling-view-geometry-reconstruction".into(), value: "geometry:reconstruction".into(), label: name("Reconstruction", "Rekonstruktion") },
+            ], on_change: action(SET_DISPLAY_MODE, None),
+        },
         WindowMeasure::Select {
             id: "remodeling-view-display".into(),
             label: Some(name("Display", "Darstellung")),
@@ -144,9 +153,9 @@ fn world_meshes_json(result: Option<String>, frustums: Vec<String>) -> String {
 }
 
 /// 👁️ The result mesh instance while its layer is shown, then the camera instances.
-fn world_instances_json(scene: &RemodelingSnapshot, view: &RemodelingViewData, show: &RemodelingViewerShow, frustums: Vec<String>) -> String {
+fn world_instances_json(scene: &RemodelingSnapshot, view: &RemodelingViewData, show: &RemodelingViewerShow, frustums: Vec<String>, result_visible: bool) -> String {
     let (position, rotation, scale) = remodeling_placement_transform(&scene.placement);
-    let mesh = (show.mesh && view.mesh_json.is_some()).then(|| json!({
+    let mesh = (show.mesh && result_visible && view.mesh_json.is_some()).then(|| json!({
         "id": REMODELING_VIEW_MESH_ID,
         "meshId": REMODELING_VIEW_MESH_ID,
         "position": position,
@@ -167,10 +176,9 @@ fn world_points_json(view: &RemodelingViewData, show: &RemodelingViewerShow) -> 
 
 /// 📷️ Which frame the selected camera took.
 fn camera_note(scene: &RemodelingSnapshot, camera_id: &str, locale: semio_plugin::Locale) -> Option<String> {
-    let (ordinal, frame) = remodeling_camera_frame(camera_id)?;
-    let stream = scene.streams.get(ordinal)?;
+    let (stream, frame) = remodeling_camera_frame(scene, camera_id)?;
     let name = if stream.name.is_empty() { &stream.id } else { &stream.name };
-    Some(format!("{}: {name}, {} {frame}", semio_plugin::surface_name(locale, "Camera", "Kamera"), semio_plugin::surface_name(locale, "frame", "Bild")))
+    Some(format!("{}: {name}, {} {frame}", semio_plugin::surface_name(locale, "Camera", "Kamera"), semio_plugin::surface_name(locale, "frame", "Bild"), frame = frame.index))
 }
 
 /// 👁️ Pure `RemodelingSnapshot -> BuiltNode` read with the shared camera and sun, framed on the actual result.
@@ -181,6 +189,14 @@ pub fn render(scene: &RemodelingSnapshot, show: &RemodelingViewerShow, locale: s
 /// 🚚️ [`render`] naming the result mesh by content key for a receiver with window resources. A selected camera is
 /// named above the surface and shows its picture, unless the window looks through it.
 pub fn render_with_resources(scene: &RemodelingSnapshot, show: &RemodelingViewerShow, locale: semio_plugin::Locale, requests: Option<&semio_plugin::WindowResourceRequests<'_>>) -> UiAssemblyResult<BuiltNode> {
+    render_with_prepared_photos(scene, show, locale, requests, |_| None)
+}
+
+/// 📥️ Projects ready local thumbnails through the same Model picture layer as durable images.
+pub(crate) fn render_with_prepared_photos<'a>(
+    scene: &RemodelingSnapshot, show: &RemodelingViewerShow, locale: semio_plugin::Locale,
+    requests: Option<&semio_plugin::WindowResourceRequests<'_>>, prepared: impl Fn(&str) -> Option<&'a [u8]>,
+) -> UiAssemblyResult<BuiltNode> {
     let display = show.display();
     let mut view = if requests.is_some() { remodeling_view_data(scene, display) } else { remodeling_inline_view_data(scene, display) };
     let choice = show.inspection();
@@ -188,26 +204,29 @@ pub fn render_with_resources(scene: &RemodelingSnapshot, show: &RemodelingViewer
         remodeling_recolour_sparse(&mut view, scene, &point_colours(&quality, by_views), if requests.is_some() { REMODELING_VIEW_CLOUD_POINTS_MAX } else { REMODELING_VIEW_INLINE_CLOUD_POINTS_MAX });
     }
     let mut content = semio_plugin::SceneContent::default();
-    let result = match (&view.mesh_json, requests) {
+    let assembly = if show.mesh && show.representation != "reconstruction" { semio_s_artifact_remodel_remodeling_io::standards::v1::subsets::any::io::remodeling_assembly_scene(scene, display, requests.is_some(), &mut content, Some(&show.selected_occurrence))? } else { None };
+    let result_visible = assembly.is_none();
+    let bounds = assembly.as_ref().map(|assembly| assembly.bounds).or(view.bounds);
+    let result = if result_visible { match (&view.mesh_json, requests) {
         (Some(mesh), Some(_)) => Some(format!(r#""content":"{}""#, content.insert(mesh.clone())?)),
         (Some(mesh), None) => Some(format!(r#""data":{mesh}"#)),
         (None, _) => None,
-    };
+    } } else { None };
     let selected = show.selected_camera.as_str();
     let maximum = if requests.is_some() { REMODELING_VIEW_CAMERAS_MAX } else { REMODELING_VIEW_INLINE_CAMERAS_MAX };
-    let mut frustums = if show.cameras { remodeling_frustums(scene, view.bounds, selected, maximum) } else { Default::default() };
+    let mut frustums = if show.cameras { remodeling_frustums(scene, bounds, selected, maximum) } else { Default::default() };
     let through = show.viewing.then(|| remodeling_view_from(scene, selected)).flatten();
-    if let Some(picture) = (requests.is_some() && through.is_none() && show.cameras).then(|| remodeling_camera_picture(scene, view.bounds, selected)).flatten() {
-        frustums.meshes.push(format!(r#"{{"id":"{}","content":"{}"}}"#, picture.mesh_id, content.insert(picture.mesh_json)?));
-        frustums.instances.push(picture.instance_json);
+    if show.photos && requests.is_some_and(semio_plugin::WindowResourceRequests::receives_content) {
+        remodeling_photo_planes_with_preview(scene, bounds, selected, through.is_some(), &mut frustums, &mut content, prepared)?;
     }
     let pose = |viewport: &store::Viewport3dOrbit| semio_framework_pack_json::to_json_string(&semio_framework_value::ToValue::to_value(viewport));
     let camera_json = through.map_or_else(|| pose(&REMODELING_VIEW_VIEWPORT), |through| remodeling_camera_json(&pose(&store::Viewport3dOrbit { position: through.position, target: through.target, zoom: 1.0, up: Some(through.up) }), through.fov_degrees));
-    let mut world_scene = world3d_scene(camera_json, world_meshes_json(result, frustums.meshes), world_instances_json(scene, &view, show, frustums.instances), remodeling_selection_json(display), &WorldSunConfig::default());
+    if let Some(assembly) = assembly { frustums.meshes.extend(assembly.meshes); frustums.instances.extend(assembly.instances); }
+    let mut world_scene = world3d_scene(camera_json, world_meshes_json(result, frustums.meshes), world_instances_json(scene, &view, show, frustums.instances, result_visible), remodeling_selection_json(display), &WorldSunConfig::default());
     world_scene.points_json = world_points_json(&view, show);
     world_scene.fit_json = match through {
         Some(_) => Some(format!(r#"{{"enabled":false,"revision":{}}}"#, view.revision)),
-        None => view.bounds.map(|bounds| semio_plugin::world3d_fit_json(view.revision, 1.2, Some(bounds))),
+        None => bounds.map(|bounds| semio_plugin::world3d_fit_json(view.revision, 1.2, Some(bounds))),
     };
     let name = semio_plugin::surface_name(locale, "Model view", "Modellansicht");
     let surface = match requests {
@@ -219,6 +238,11 @@ pub fn render_with_resources(scene: &RemodelingSnapshot, show: &RemodelingViewer
     };
     let failed = || semio_plugin::PluginAssemblyError::new("ui.model-note", "the model view and its note could not be assembled");
     let mut notes = Vec::new();
+    if let Some((id, component)) = scene.component_assembly.as_ref().filter(|_| !result_visible).and_then(|assembly| assembly.occurrence_name(&show.selected_occurrence)) {
+        let message = format!("{}: {id} — {}: {component}", semio_plugin::surface_name(locale, "Occurrence", "Instanz"), semio_plugin::surface_name(locale, "Component", "Komponente"));
+        let label = semio_ui_contract::Label::try_from(message.as_str()).map_err(|_| failed())?;
+        notes.push(semio_ui_contract::text(label).try_id("remodeling-view-model.occurrence").map_err(|_| failed())?.try_build().map_err(|_| failed())?);
+    }
     if let Some(message) = camera_note(scene, selected, locale) {
         let label = semio_ui_contract::Label::try_from(message.as_str()).map_err(|_| failed())?;
         notes.push(semio_ui_contract::text(label).try_id("remodeling-view-model.camera").map_err(|_| failed())?.try_build().map_err(|_| failed())?);

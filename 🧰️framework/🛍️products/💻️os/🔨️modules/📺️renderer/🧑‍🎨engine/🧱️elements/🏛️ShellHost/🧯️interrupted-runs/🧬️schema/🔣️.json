@@ -61,6 +61,13 @@
               }
             }
           }
+        },
+        "ended": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 512
+          }
         }
       }
     },

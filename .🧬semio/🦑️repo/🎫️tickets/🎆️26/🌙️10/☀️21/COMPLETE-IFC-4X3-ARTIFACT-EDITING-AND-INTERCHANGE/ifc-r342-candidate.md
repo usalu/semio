@@ -1,0 +1,7 @@
+# R342 IFC4 millimetre editing and AdvancedBrep wire preview
+
+The R342 candidate combines R341's two native IFC4 wall sources with the selected AdvancedBrep source wire. The composed update paths are disjoint. The browser preview follows the exact verified original cube geometry under EXPRESS-ID renumbering and harmless metadata and lexical changes. It derives its bounds from the four verified side edges, displays their current native source IDs in English and German, and leaves the unsupported solid diagnostic visible. The lower trim embedding and the closed solid remain unproved.
+
+The isolated role proof and browser evidence are in [AdvancedBrep role preview](ifc-wire-role-r339.md). The native edit, six sparse source slots, independently checked quantities and scan reuse are in [R341](ifc-r341-candidate.md). This composition does not change the R339 checkout or test registry.
+
+The guarded plan `5756c033e8b925d3d177ff1dfc63a96097550d77038f53255d8096dfb6673a22` covers six sources in `20261230T174449702Z-86848-h9ohz9`. The combined virtual TypeScript check passed in `20261230T174449686Z-86846-1lz9wk`. Two independent build trees `20261230T174449692Z-86845-0d33l6` and `20261230T174449703Z-86847-s6pseq` matched all ten assets and 6,929,822 bytes. Authentication `20261230T174509616Z-88006-3f34w0` produced `cdf4cd6a9aa7b6d2e860ceaf967f899ce8cf0e6b78eb65d43c926f1ea97495bf`. The combined package still needs its browser gate before staging.

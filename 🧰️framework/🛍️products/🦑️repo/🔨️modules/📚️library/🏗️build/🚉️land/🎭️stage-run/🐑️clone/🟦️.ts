@@ -1,29 +1,27 @@
 import {gitQuietEnvironmentV1} from "../../../../../../../../🔨️modules/🏃️process/🧰️tools/🌿️git/🔕️monitor/🟦️.ts";
 import {spawn} from "node:child_process";
 import {createHash} from "node:crypto";
-import {lstatSync,rmSync,type Stats} from "node:fs";
+import {lstatSync,type Stats} from "node:fs";
+import {rm} from "node:fs/promises";
 import {dirname,join} from "node:path";
-import {runtimeNativeSystemV1} from "../../../../../../../../📦️packages/🟦️typescript/⚙️runtime/🧲️native/🟦️.ts";
-import {runtimeNativeLibcV1} from "../../../../../../../../📦️packages/🟦️typescript/⚙️runtime/🧲️native/📚️libc/🟦️.ts";
+import {copyTreeV1,TreeCopyStoppedV1,type TreeCopyOptionsV1} from "../../../../../../../../🔨️modules/📁️filesystem/🐜️tree-copy/🟦️.ts";
+import {treeCopyTraceV1} from "../../../🧺️tree-copy-log/🟦️.ts";
 import {landLiveBytesV1} from "../../📖️live-read/🟦️.ts";
 import {stageBreatheV1,type StageSyncPaceV1} from "../🔁️change-sync/🟦️.ts";
 import schema from "./🧬️schema/🔣️.json" with {type:"json"};
 
-/** 🐑️ Clones the folder, file or link `source` to the absent path `target` copy-on-write in one call; false when this host cannot or refuses, and then nothing is left at `target`. */
-export type CloneTreeV1=(source:string,target:string)=>boolean;
+/** 🐑️ Lays the folder, file or link `source` at the absent path `target` copy-on-write; false when this host cannot, refuses or the run is cancelled, and then nothing is at `target`. */
+export type CloneTreeV1=(source:string,target:string,signal?:AbortSignal)=>boolean|Promise<boolean>;
 
-/** 🐑️ The clone port of this host: `clonefile(2)` on macOS (modification times, modes and links are kept, links are not followed), no clone elsewhere.
- * @see https://keith.github.io/xcode-man-pages/clonefile.2.html */
-export const cloneTreeV1:CloneTreeV1=(source,target)=>{
+/** 🐑️ The clone port of this host: on macOS every file is a clone of its own, laid in paced portions by {@link copyTreeV1} (a folder is never one `clonefile` call, which holds up every other write of the volume), modification times, modes and links are kept, no link is followed; no clone elsewhere. A cancelled copy leaves its unfinished folder to the next sweep, a failed one removes it.
+ * @see ../../../../../../../../🔨️modules/📁️filesystem/🐜️tree-copy/🟦️.ts */
+export const cloneTreeV1=async(source:string,target:string,signal?:AbortSignal,options:TreeCopyOptionsV1={trace:treeCopyTraceV1()}):Promise<boolean>=>{
  if(process.platform!=="darwin"||lstatSync(target,{throwIfNoEntry:false})!==undefined)return false;
- try{
-  const system=runtimeNativeSystemV1(),library=system.dlopen(runtimeNativeLibcV1(),{clonefile:{args:["ptr","ptr","i32"],returns:"i32"}});
-  try{
-   if(library.symbols.clonefile!(system.ptr(Buffer.from(source+"\0")),system.ptr(Buffer.from(target+"\0")),0)===0)return true;
-  }finally{library.close();}
-  rmSync(target,{recursive:true,force:true});
- }catch{}
- return false;
+ try{await copyTreeV1(source,target,{...options,...signal?{signal}:{}});return true;}
+ catch(error){
+  if(!signal?.aborted&&error instanceof TreeCopyStoppedV1&&error.unfinished!==undefined)await rm(error.unfinished,{recursive:true,force:true}).catch(()=>{});
+  return false;
+ }
 };
 
 /** 🐑️ The declared policy of the clone (`./🧬️schema/🔣️.json`). */

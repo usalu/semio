@@ -122,7 +122,7 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'sta
             let Some((_, snapshot, config, history)) = command_history.cache.as_ref() else {
                 return Err(plugin_sdk_fault("render cache unavailable after refresh").into());
             };
-            let source=time_travel.render_snapshot_or(tool_runs, tool_machines.overlay_or(snapshot));
+            let source=time_travel.render_snapshot_or(tool_runs, tool_machines.overlay_or(snapshot), child_composition.child_content_generation);
             if A::uses_render_work(body_key){
                 let identity=self.pending.pending_render_tree_identity.as_mut().ok_or_else(||semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated,"retained render source has no original identity"))?;
                 if let Some(retained)=self.pending.pending_render_source.as_mut(){
@@ -163,7 +163,7 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'sta
             )
             .await
             .with_committed_render_snapshot(std::sync::Arc::ptr_eq(source, snapshot))
-            .with_original_tool_run(tool_runs.original_view_for(view_state.window_id.as_deref()))
+            .with_original_tool_run(tool_runs.original_view_for(view_state.window_id.as_deref(), child_composition.child_content_generation))
             .with_tool_run_poll(tool_runs.poll_view_for(view_state.window_id.as_deref()))
             .with_instance(self.tools.instance_operation_owner.clone())
             .with_operations(&operation_progress)

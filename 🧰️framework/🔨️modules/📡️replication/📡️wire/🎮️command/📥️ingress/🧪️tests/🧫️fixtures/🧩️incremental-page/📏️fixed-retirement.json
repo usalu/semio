@@ -1,0 +1,10 @@
+{
+  "pageBytes": 4096,
+  "logicalLengths": [
+    1,
+    123,
+    4096
+  ],
+  "deniedRelease": 4095,
+  "admittedRelease": 4096
+}

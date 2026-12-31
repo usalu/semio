@@ -1,0 +1,805 @@
+{
+  "$schema": "../../../../🧬️schema/🌱️habitat/🔣️.json",
+  "version": "semio.staffage-habitat/v1",
+  "habitat": {
+    "asset": "rhododendron",
+    "species": "Rhododendron ponticum L. (hybrid)",
+    "family": "Ericaceae",
+    "habit": "evergreen",
+    "origin": {
+      "en": "Hardy garden hybrid of Rhododendron ponticum, raised in Britain; the species is native around the Black Sea and in southern Iberia and naturalised in the British Isles.",
+      "de": "Winterharte Gartenhybride von Rhododendron ponticum, in Großbritannien gezüchtet; die Art ist am Schwarzen Meer und im Süden der Iberischen Halbinsel heimisch und auf den Britischen Inseln eingebürgert."
+    },
+    "climate": {
+      "hardinessC": -23.3,
+      "chillDays": 0,
+      "coldestMonthC": 14,
+      "warmthK": 1000,
+      "warmestMonthC": [
+        13,
+        25.0
+      ],
+      "precipitationMm": [
+        560,
+        3000
+      ],
+      "limitC": -4
+    },
+    "site": {
+      "light": "half-shade",
+      "moisture": "fresh-to-moist",
+      "soil": {
+        "en": "Acid, humus-rich, well-drained soil without lime",
+        "de": "Saurer, humoser, durchlässiger, kalkfreier Boden"
+      },
+      "ph": [
+        4.0,
+        6.0
+      ],
+      "elevationM": [
+        0,
+        1800
+      ],
+      "spacingM": 3,
+      "notes": {
+        "en": "Shelter from winter sun and drying wind; mulch, keep the shallow roots cool.",
+        "de": "Vor Wintersonne und austrocknendem Wind schützen; mulchen, die flachen Wurzeln kühl halten."
+      }
+    },
+    "regions": [
+      {
+        "id": "pontic-native",
+        "title": {
+          "en": "Southern and eastern Black Sea coast",
+          "de": "Süd- und Ostküste des Schwarzen Meeres"
+        },
+        "kind": "native",
+        "ring": [
+          [
+            27.4,
+            42.4
+          ],
+          [
+            28,
+            41.9
+          ],
+          [
+            29,
+            41.1
+          ],
+          [
+            32,
+            41.6
+          ],
+          [
+            35,
+            42
+          ],
+          [
+            38,
+            40.9
+          ],
+          [
+            41.5,
+            41.5
+          ],
+          [
+            40,
+            43.5
+          ],
+          [
+            42,
+            43
+          ],
+          [
+            44,
+            42
+          ],
+          [
+            42,
+            40.6
+          ],
+          [
+            37,
+            40.3
+          ],
+          [
+            31,
+            40.6
+          ],
+          [
+            27.5,
+            41.3
+          ]
+        ]
+      },
+      {
+        "id": "lebanon",
+        "title": {
+          "en": "Lebanon",
+          "de": "Libanon"
+        },
+        "kind": "native",
+        "ring": [
+          [
+            35.6,
+            33.4
+          ],
+          [
+            35.7,
+            33.7
+          ],
+          [
+            35.8,
+            34.0
+          ],
+          [
+            36.0,
+            34.4
+          ],
+          [
+            36.1,
+            34.6
+          ],
+          [
+            36.4,
+            34.6
+          ],
+          [
+            36.4,
+            34.3
+          ],
+          [
+            36.2,
+            34.0
+          ],
+          [
+            36.0,
+            33.7
+          ],
+          [
+            35.9,
+            33.4
+          ],
+          [
+            35.8,
+            33.2
+          ],
+          [
+            35.6,
+            33.2
+          ]
+        ]
+      },
+      {
+        "id": "iberia-native",
+        "title": {
+          "en": "South-western Iberia",
+          "de": "Südwesten der Iberischen Halbinsel"
+        },
+        "kind": "native",
+        "ring": [
+          [
+            -9,
+            37
+          ],
+          [
+            -8.9,
+            37.7
+          ],
+          [
+            -8.8,
+            38.5
+          ],
+          [
+            -8.2,
+            38.4
+          ],
+          [
+            -7.8,
+            37.6
+          ],
+          [
+            -7.2,
+            37.5
+          ],
+          [
+            -6.4,
+            37.2
+          ],
+          [
+            -6,
+            36.8
+          ],
+          [
+            -5.3,
+            36.6
+          ],
+          [
+            -5.3,
+            36.1
+          ],
+          [
+            -5.6,
+            36
+          ],
+          [
+            -6.3,
+            36.5
+          ],
+          [
+            -7,
+            37.2
+          ],
+          [
+            -7.9,
+            37
+          ],
+          [
+            -8.6,
+            37.1
+          ]
+        ]
+      },
+      {
+        "id": "british-isles",
+        "title": {
+          "en": "British Isles",
+          "de": "Britische Inseln"
+        },
+        "kind": "naturalised",
+        "ring": [
+          [
+            -5.5,
+            50
+          ],
+          [
+            1,
+            51
+          ],
+          [
+            2,
+            53
+          ],
+          [
+            -2,
+            56
+          ],
+          [
+            -2,
+            58
+          ],
+          [
+            -5,
+            59
+          ],
+          [
+            -7,
+            57
+          ],
+          [
+            -10,
+            54
+          ],
+          [
+            -10,
+            52
+          ],
+          [
+            -6,
+            52
+          ],
+          [
+            -5,
+            51.5
+          ]
+        ]
+      },
+      {
+        "id": "europe-cultivated",
+        "title": {
+          "en": "Europe",
+          "de": "Europa"
+        },
+        "kind": "cultivated",
+        "ring": [
+          [
+            -9,
+            37
+          ],
+          [
+            -9,
+            43
+          ],
+          [
+            -2,
+            44
+          ],
+          [
+            -5,
+            48
+          ],
+          [
+            2,
+            51
+          ],
+          [
+            -5,
+            50
+          ],
+          [
+            -10,
+            52
+          ],
+          [
+            -7,
+            58
+          ],
+          [
+            5,
+            59
+          ],
+          [
+            12,
+            64
+          ],
+          [
+            25,
+            65
+          ],
+          [
+            40,
+            60
+          ],
+          [
+            42,
+            52
+          ],
+          [
+            38,
+            47
+          ],
+          [
+            28,
+            45
+          ],
+          [
+            28,
+            41
+          ],
+          [
+            22,
+            37
+          ],
+          [
+            13,
+            38
+          ],
+          [
+            8,
+            44
+          ],
+          [
+            0,
+            39
+          ],
+          [
+            -5,
+            36
+          ]
+        ]
+      },
+      {
+        "id": "east-north-america-cultivated",
+        "title": {
+          "en": "Eastern North America",
+          "de": "Östliches Nordamerika"
+        },
+        "kind": "cultivated",
+        "ring": [
+          [
+            -97,
+            33
+          ],
+          [
+            -84,
+            31
+          ],
+          [
+            -77,
+            34
+          ],
+          [
+            -70,
+            42
+          ],
+          [
+            -60,
+            46
+          ],
+          [
+            -67,
+            49
+          ],
+          [
+            -80,
+            46
+          ],
+          [
+            -90,
+            48
+          ],
+          [
+            -97,
+            49
+          ]
+        ]
+      },
+      {
+        "id": "west-north-america-cultivated",
+        "title": {
+          "en": "Western North America",
+          "de": "Westliches Nordamerika"
+        },
+        "kind": "cultivated",
+        "ring": [
+          [
+            -124,
+            39
+          ],
+          [
+            -119,
+            36
+          ],
+          [
+            -114,
+            42
+          ],
+          [
+            -115,
+            50
+          ],
+          [
+            -124,
+            52
+          ],
+          [
+            -128,
+            51
+          ],
+          [
+            -124,
+            46
+          ]
+        ]
+      },
+      {
+        "id": "new-zealand-cultivated",
+        "title": {
+          "en": "New Zealand",
+          "de": "Neuseeland"
+        },
+        "kind": "cultivated",
+        "ring": [
+          [
+            166,
+            -46
+          ],
+          [
+            171,
+            -44
+          ],
+          [
+            173,
+            -40
+          ],
+          [
+            173,
+            -35
+          ],
+          [
+            178,
+            -38
+          ],
+          [
+            175,
+            -42
+          ],
+          [
+            171,
+            -46
+          ],
+          [
+            168,
+            -47
+          ]
+        ]
+      }
+    ],
+    "indoor": false,
+    "planting": [
+      {
+        "id": "root-ball",
+        "title": {
+          "en": "Root ball",
+          "de": "Mit Wurzelballen"
+        },
+        "meanC": [
+          5,
+          17
+        ],
+        "depthM": 0.3,
+        "stages": [
+          "flowering",
+          "summer-bud-set",
+          "bud-swell",
+          "winter-rest"
+        ]
+      },
+      {
+        "id": "container",
+        "title": {
+          "en": "Container",
+          "de": "Containerware"
+        },
+        "meanC": [
+          7,
+          19
+        ],
+        "depthM": 0.3
+      }
+    ],
+    "calendar": [
+      {
+        "id": "winter-rest",
+        "title": {
+          "en": "Winter rest",
+          "de": "Winterruhe"
+        },
+        "description": {
+          "en": "Dense dome of leathery dark green leaves 10 to 18 cm long, drooping and slightly rolled in frost, with fat green-brown flower buds 3 cm long at the shoot tips.",
+          "de": "Dichte Kuppel aus ledrigen dunkelgrünen Blättern von 10 bis 18 cm, bei Frost hängend und leicht eingerollt, mit dicken grünbraunen, 3 cm langen Blütenknospen an den Triebenden."
+        },
+        "all": [
+          {
+            "kind": "day-length",
+            "when": "below",
+            "hours": 10.2
+          },
+          {
+            "kind": "cold",
+            "since": "summer-bud-set",
+            "baseC": 14,
+            "sumK": 25
+          }
+        ],
+        "latest": [
+          {
+            "kind": "day-length",
+            "when": "below",
+            "hours": 10.8
+          },
+          {
+            "kind": "after",
+            "since": "summer-bud-set",
+            "days": 100
+          }
+        ]
+      },
+      {
+        "id": "bud-swell",
+        "title": {
+          "en": "Buds swelling",
+          "de": "Knospenschwellen"
+        },
+        "description": {
+          "en": "Flower buds swell to 4 to 5 cm and their tips show purple-pink; leaves spread flat again.",
+          "de": "Die Blütenknospen schwellen auf 4 bis 5 cm, ihre Spitzen zeigen Purpurrosa; die Blätter stehen wieder flach."
+        },
+        "all": [
+          {
+            "kind": "after",
+            "since": "winter-rest",
+            "days": 40
+          },
+          {
+            "kind": "warmth",
+            "since": "winter-rest",
+            "baseC": 5,
+            "sumK": 110
+          }
+        ]
+      },
+      {
+        "id": "flowering",
+        "title": {
+          "en": "Blossom",
+          "de": "Blüte"
+        },
+        "description": {
+          "en": "Domed trusses 10 to 15 cm wide of 6 to 15 funnel-shaped mauve-pink flowers 5 cm across with greenish-brown spots stand at every shoot tip.",
+          "de": "Gewölbte Stände von 10 bis 15 cm aus 6 bis 15 trichterförmigen, 5 cm breiten lilarosa Blüten mit grünlich-braunen Flecken stehen an jeder Triebspitze."
+        },
+        "all": [
+          {
+            "kind": "warmth",
+            "since": "bud-swell",
+            "baseC": 5,
+            "sumK": 250
+          }
+        ],
+        "latest": [
+          {
+            "kind": "day-length",
+            "when": "below",
+            "hours": 13.5
+          },
+          {
+            "kind": "after",
+            "since": "bud-swell",
+            "days": 75
+          }
+        ]
+      },
+      {
+        "id": "new-shoots",
+        "title": {
+          "en": "New shoots",
+          "de": "Neuaustrieb"
+        },
+        "description": {
+          "en": "Spent trusses turn into sticky green seed stalks while upright light green new leaves 3 to 10 cm long push from below them.",
+          "de": "Verblühte Stände werden zu klebrigen grünen Fruchtstielen, darunter schieben sich aufrechte hellgrüne neue Blätter von 3 bis 10 cm."
+        },
+        "all": [
+          {
+            "kind": "after",
+            "since": "flowering",
+            "days": 24
+          }
+        ]
+      },
+      {
+        "id": "old-leaf-shed",
+        "title": {
+          "en": "Old leaves shed",
+          "de": "Altlaubfall"
+        },
+        "description": {
+          "en": "New leaves have darkened; some of the oldest inner leaves turn yellow and drop, seed capsules turn brown.",
+          "de": "Das neue Laub ist nachgedunkelt; einige der ältesten inneren Blätter vergilben und fallen, die Fruchtkapseln werden braun."
+        },
+        "all": [
+          {
+            "kind": "warmth",
+            "since": "new-shoots",
+            "baseC": 5,
+            "sumK": 500
+          }
+        ],
+        "latest": [
+          {
+            "kind": "day-length",
+            "when": "below",
+            "hours": 14
+          },
+          {
+            "kind": "after",
+            "since": "new-shoots",
+            "days": 60
+          }
+        ]
+      },
+      {
+        "id": "summer-bud-set",
+        "title": {
+          "en": "Buds set",
+          "de": "Knospen angelegt"
+        },
+        "description": {
+          "en": "Uniform dark green dome with new fat flower buds for next year at the tips and dry brown capsules.",
+          "de": "Gleichmäßig dunkelgrüne Kuppel mit neuen dicken Blütenknospen für das Folgejahr und trockenen braunen Kapseln."
+        },
+        "all": [
+          {
+            "kind": "after",
+            "since": "old-leaf-shed",
+            "days": 30
+          }
+        ],
+        "latest": [
+          {
+            "kind": "day-length",
+            "when": "below",
+            "hours": 13
+          },
+          {
+            "kind": "after",
+            "since": "old-leaf-shed",
+            "days": 60
+          }
+        ]
+      }
+    ],
+    "authored": "flowering",
+    "steady": "summer-bud-set",
+    "references": [
+      {
+        "id": "forestry-commission-fcpg017",
+        "citation": "Edwards C., Forestry Commission: Practice Guide on managing and controlling invasive rhododendron.",
+        "url": "https://cdn.forestresearch.gov.uk/2006/08/fcpg017.pdf"
+      },
+      {
+        "id": "trees-and-shrubs-online",
+        "citation": "Trees and Shrubs Online: Rhododendron ponticum.",
+        "url": "https://www.treesandshrubsonline.org/articles/rhododendron/rhododendron-ponticum/"
+      },
+      {
+        "id": "ncsu-rhododendron-ponticum",
+        "citation": "North Carolina State University Extension, Plant Toolbox: Rhododendron ponticum. Hardiness: USDA zones 6a to 9b.",
+        "url": "https://plants.ces.ncsu.edu/plants/rhododendron-ponticum/"
+      },
+      {
+        "id": "wikipedia-pontischer-rhododendron",
+        "citation": "Wikipedia (de): Pontischer Rhododendron.",
+        "url": "https://de.wikipedia.org/wiki/Pontischer_Rhododendron"
+      },
+      {
+        "id": "avondhu-rhodo",
+        "citation": "The Avondhu, rhododendron in Ireland",
+        "url": "https://avondhupress.ie/?p=50558"
+      },
+      {
+        "id": "wiki-rhodo",
+        "citation": "Wikipedia, Rhododendron ponticum",
+        "url": "https://en.wikipedia.org/wiki/Rhododendron_ponticum"
+      }
+    ],
+    "observations": [
+      {
+        "station": "frankfurt-am-main",
+        "stage": "flowering",
+        "from": 121,
+        "to": 181,
+        "reference": "forestry-commission-fcpg017"
+      },
+      {
+        "station": "berlin",
+        "stage": "flowering",
+        "from": 121,
+        "to": 181,
+        "reference": "forestry-commission-fcpg017"
+      },
+      {
+        "station": "edinburgh",
+        "stage": "flowering",
+        "from": 121,
+        "to": 181,
+        "reference": "forestry-commission-fcpg017"
+      }
+    ],
+    "source": "literature",
+    "estimates": [
+      "climate.chillDays",
+      "climate.warmthK",
+      "climate.warmestMonthC",
+      "climate.precipitationMm",
+      "climate.limitC",
+      "site.light",
+      "site.moisture",
+      "site.soil",
+      "site.ph",
+      "site.elevationM",
+      "site.spacingM",
+      "site.notes",
+      "regions.british-isles",
+      "regions.europe-cultivated",
+      "regions.east-north-america-cultivated",
+      "regions.west-north-america-cultivated",
+      "regions.new-zealand-cultivated",
+      "planting",
+      "calendar",
+      "climate.coldestMonthC"
+    ]
+  }
+}

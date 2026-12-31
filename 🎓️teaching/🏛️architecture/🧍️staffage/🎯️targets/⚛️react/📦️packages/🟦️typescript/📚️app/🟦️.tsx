@@ -27,8 +27,9 @@ import { requirePreloadRecovery, watchIntentPreload } from "../../../🔨️modu
 import { warmModel } from "../../../🔨️modules/🧊️spatial/🚪️gate/🟦️.tsx";
 import { warmAssetDetail } from "../../../🔨️modules/🔬️detail/🪶️load/🟦️.ts";
 import { warmAssetExports } from "../../../🔨️modules/🔬️detail/📤️export-panel/🪶️load/🟦️.ts";
+import { useConditionsAddress } from "../../../🔨️modules/🌍️conditions/📡️live/🟦️.ts";
 import { formatAddress, parentRoute, parseAddress, recallParams, routePath, useAddress, viewerFromParams } from "../../../🔨️modules/🗺️routing/🟦️.ts";
-import { pageTitle } from "../../../🔨️modules/🗺️routing/🏷️title/🟦️.ts";
+import { pageTitle, useShownSeason } from "../../../🔨️modules/🗺️routing/🏷️title/🟦️.ts";
 
 /** ⚙️ What a host may replace: storage (tests), the browser's language list, the catalog source and how the findings of an asset are found. */
 export type ArchiveOptions = { readonly storage?: StorageArea; readonly durable?: boolean; readonly languages?: readonly string[]; readonly catalog?: CatalogSource; readonly check?: AssetCheck };
@@ -136,6 +137,7 @@ function SettingsMenu({ phone }: { readonly phone: boolean }): ReactElement {
 
 function Navigation({ phone }: { readonly phone: boolean }): ReactElement {
   const { t, store, language } = useArchive();
+  useConditionsAddress();
   const { route, navigate } = useAddress();
   const [query, setQuery] = useState("");
   const search = useRef<HTMLInputElement>(null);
@@ -204,12 +206,13 @@ function Shell({ breakpoint }: { readonly breakpoint: Breakpoint }): ReactElemen
   const { manifest, rows } = useRows();
   const { preferences } = useLocal();
   const main = useRef<HTMLElement>(null);
+  const season = useShownSeason(store);
   const path = routePath(route);
   const seen = useRef(route);
   useEffect(() => {
     const direct = manifest ?? { entries: rows.map((row) => row.entry), categories: catalog.bootstrapCategories ?? [], collections: [] };
-    document.title = pageTitle(route, direct, language, t);
-  }, [route, manifest, rows, catalog, language, t]);
+    document.title = pageTitle(route, direct, language, t, season);
+  }, [route, manifest, rows, catalog, language, t, season]);
   useEffect(() => {
     const previous = seen.current;
     seen.current = route;

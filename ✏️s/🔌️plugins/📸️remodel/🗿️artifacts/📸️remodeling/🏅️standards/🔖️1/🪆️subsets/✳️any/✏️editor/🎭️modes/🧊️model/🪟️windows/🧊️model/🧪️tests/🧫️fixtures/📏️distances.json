@@ -1,0 +1,37 @@
+{
+  "note": "A measured length in the chosen distance unit (metres when none or unknown is chosen): metres with 3 decimals, centimetres with 1, millimetres with none; German writes a decimal comma.",
+  "cases": [
+    {
+      "metres": 1.25,
+      "unit": null,
+      "places": 3,
+      "factor": 1,
+      "en": "1.250 m",
+      "de": "1,250 m"
+    },
+    {
+      "metres": 0.5,
+      "unit": "cm",
+      "places": 1,
+      "factor": 0.01,
+      "en": "50.0 cm",
+      "de": "50,0 cm"
+    },
+    {
+      "metres": 0.013,
+      "unit": "mm",
+      "places": 0,
+      "factor": 0.001,
+      "en": "13 mm",
+      "de": "13 mm"
+    },
+    {
+      "metres": 2.0,
+      "unit": "km",
+      "places": 3,
+      "factor": 1,
+      "en": "2.000 m",
+      "de": "2,000 m"
+    }
+  ]
+}

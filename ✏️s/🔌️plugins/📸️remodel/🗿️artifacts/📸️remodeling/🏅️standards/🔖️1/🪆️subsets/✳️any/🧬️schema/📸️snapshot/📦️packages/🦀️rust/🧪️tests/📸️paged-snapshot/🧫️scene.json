@@ -1,0 +1,60 @@
+{
+  "document": "retained-remodel-photos",
+  "stream": "walkthrough",
+  "photo": "opening",
+  "pose": [
+    1.25,
+    4,
+    -0.5
+  ],
+  "inline": [
+    0.5,
+    -1,
+    8
+  ],
+  "cloud": "scan-buffer",
+  "chunkByteCount": 33000,
+  "chunkByte": 3,
+  "thumbnailSource": "opening",
+  "thumbnailRecipe": "rgba-box-png-v1",
+  "thumbnailFailure": "preview-not-ready",
+  "cancelAfter": [
+    0,
+    16
+  ],
+  "assembly": {
+    "components": [
+      "window",
+      "door"
+    ],
+    "instances": [
+      "upper-window",
+      "front-door",
+      "lower-window"
+    ],
+    "positions": [
+      0,
+      0,
+      0,
+      1,
+      0,
+      0,
+      0,
+      1,
+      0
+    ],
+    "triangles": [
+      0,
+      1,
+      2
+    ],
+    "badIndex": 3,
+    "invalid": [
+      "duplicate-component",
+      "duplicate-instance",
+      "missing-component",
+      "invalid-transform",
+      "mesh-index"
+    ]
+  }
+}

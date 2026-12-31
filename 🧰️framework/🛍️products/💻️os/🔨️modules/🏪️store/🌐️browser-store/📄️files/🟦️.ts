@@ -8,23 +8,33 @@ export const pickerExtensionV1=(extension:string):boolean=>/^\.[A-Za-z0-9+.]{0,1
 /** 🗂️ The picker types of `kinds`; none, so that the picker offers every file, when one of them has an extension it refuses. */
 export const pickerTypesV1=(kinds:readonly FileKindV1[])=>kinds.every(kind=>pickerExtensionV1(kind.extension))?{types:kinds.map(kind=>({description:kind.description,accept:{[kind.mime]:[kind.extension]}}))}:{};
 
-/** 💾️ Saves bytes as a real file: the save picker where the browser has one, a download elsewhere. `false` when the person cancelled.
- * @see https://developer.mozilla.org/docs/Web/API/Window/showSaveFilePicker */
-export async function saveBrowserFileV1(host:PickerHost,name:string,bytes:Uint8Array,kind:FileKindV1):Promise<boolean>{
- const blob=new Blob([bytes as Uint8Array<ArrayBuffer>],{type:kind.mime}),file=name.endsWith(kind.extension)?name:name+kind.extension;
+/** 💾️ Selects a destination on the calling gesture, then waits for prepared bytes. */
+export async function savePreparedBrowserFileV1(host:PickerHost,name:string,prepare:()=>Promise<Uint8Array>,kind:FileKindV1,signal?:AbortSignal,onWrite:()=>void=()=>{}):Promise<boolean>{
+ if(signal?.aborted)return false;
+ const file=name.endsWith(kind.extension)?name:name+kind.extension;
+ let target:Awaited<ReturnType<NonNullable<PickerHost["showSaveFilePicker"]>>>|undefined;
  if(host.showSaveFilePicker){
-  let target;
-  try{target=await host.showSaveFilePicker({suggestedName:file,...pickerTypesV1([kind])});}catch(error){if(cancelled(error))return false;console.warn("[os-shell] the save picker did not open",error);}
-  if(target){
-   const writable=await target.createWritable();
-   try{await writable.write(blob);await writable.close();}catch(error){await writable.abort().catch(()=>undefined);throw error;}
-   return true;
-  }
+  try{target=await waitForBrowserFileV1(host.showSaveFilePicker({suggestedName:file,...pickerTypesV1([kind])}),signal)??undefined;}catch(error){if(cancelled(error))return false;console.warn("[os-shell] the save picker did not open",error);}
+  if(signal?.aborted)return false;
+ }
+ const bytes=await waitForBrowserFileV1(prepare(),signal);
+ if(bytes===null||signal?.aborted)return false;
+ onWrite();
+ const blob=new Blob([bytes as Uint8Array<ArrayBuffer>],{type:kind.mime});
+ if(target){
+  const writable=await target.createWritable();
+  try{await writable.write(blob);await writable.close();}catch(error){await writable.abort().catch(()=>undefined);throw error;}
+  return true;
  }
  const address=URL.createObjectURL(blob),link=host.document.createElement("a");
  link.href=address;link.download=file;host.document.body.append(link);link.click();link.remove();
  setTimeout(()=>URL.revokeObjectURL(address),60_000);
  return true;
+}
+
+/** 💾️ Saves already prepared bytes through the browser file port. */
+export function saveBrowserFileV1(host:PickerHost,name:string,bytes:Uint8Array,kind:FileKindV1):Promise<boolean>{
+ return savePreparedBrowserFileV1(host,name,()=>Promise.resolve(bytes),kind);
 }
 
 /** 🛑️ Stops waiting on a browser picker or read without accepting its late result. */

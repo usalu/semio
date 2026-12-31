@@ -668,6 +668,17 @@ pub fn visible_retained_accessibility_target(pick: impl Fn(&[ui_contract::Access
     })
 }
 
+/// 🎯️ Finds a key only in the specified presented surface.
+pub fn visible_retained_accessibility_target_in_window(window_id: &str, key: &str) -> Option<ui_render::AccessibilityTarget> {
+    if !accessibility_window_is_visible(window_id) { return None; }
+    UI_ENGINE.with(|cell| {
+        let engine = cell.borrow();
+        let nodes = semio_ui_wgpu_hosting::accessibility::accessibility_projection(engine.tree(window_id)?);
+        let node = nodes.iter().find(|node| node.key == key)?;
+        Some(ui_render::AccessibilityTarget { window_id: window_id.to_owned(), window_generation: engine.surface_generation(window_id)?, node_id: node.node_id, node_key: node.key.clone() })
+    })
+}
+
 #[cfg(any(test, feature = "testkit"))]
 pub fn published_accessibility_nodes_for_test(window_id: &str) -> Vec<ui_contract::AccessibilityProjectionNode> {
     let dump = UI_ENGINE.with(|cell| build_accessibility_dump(&cell.borrow(), None));

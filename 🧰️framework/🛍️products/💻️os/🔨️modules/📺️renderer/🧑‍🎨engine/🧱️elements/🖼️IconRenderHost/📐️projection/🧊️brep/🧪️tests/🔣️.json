@@ -1,5 +1,9 @@
 {
-  "halfSpaceBoundaries": {"extremeCrossing":{"control":[[-1e+20,4,0,1],[1,4,0,1]],"sectionAxis":0,"intersection":[0,4,0]},"ordinaryRational":{"control":[[-4,2,0,2],[6,9,0,3]],"sectionAxis":0,"intersection":[0,2,0]},"invalid":[[],[[0,0,0,1]],[[0,0,0,0],[1,0,0,1]]]},
+  "halfSpaceBoundaries": {
+    "ordinaryRational": {"control":[[-2,0,0,1],[9,9,0,3]],"sectionAxis":0,"intersection":[0,1.2,0]},
+    "extremeCrossing": {"control":[[-1e-300,0,0,1e-300],[1e300,1e300,0,1e300]],"sectionAxis":0,"intersection":[0,0.5,0]},
+    "invalid": [[[-1,0,0,0],[1,1,0,1]],[[-1,0,0,1],[1,1,0,-1]]]
+  },
   "sectionSpline": {"curve":{"kind":"nurbs","degree":3,"controlPoints":[[-0.8,-0.08,0],[-0.4,0.07,0],[0.3,-0.09333333333333334,0],[0.8,0.08,0]],"weights":[1,2,1.5,1],"knots":[0,0,0,0,1,1,1,1],"range":[0,1]},"kept":[0,0.2,0.5,0.8]},
   "cases": [
     {

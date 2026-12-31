@@ -35,5 +35,3 @@ mod published_reload_tests;
 mod history_room_tests;
 #[path = "../../../../🧪️tests/📮️bound-transaction/🦀️.rs"]
 mod bound_transaction_tests;
-#[path = "../../../../🧪️tests/🧪️deferred-reprojection/🦀️.rs"]
-mod deferred_reprojection_tests;

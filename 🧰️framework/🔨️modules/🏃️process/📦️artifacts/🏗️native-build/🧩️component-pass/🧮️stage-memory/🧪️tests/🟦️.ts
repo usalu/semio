@@ -5,7 +5,7 @@ import {expect,test} from "bun:test";
 import Ajv from "ajv";
 import {requireTestToolV1} from "../../../../../🧪️testing/🧰️toolchain/🟦️.ts";
 import postLinkSchema from "../../../🎟️admission/🛠️post-link/🧬️schema/🔣️.json";
-import {STAGE_MEMORY_POLICY_V1,createStageMemoryV1,decideStageMemoryV1,stageMemoryBytesV1,stageMemoryPeaksV1,type StageMemoryHostV1} from "../🟦️.ts";
+import {STAGE_MEMORY_POLICY_V1,acquireOptimizerMemoryV1,createStageMemoryV1,decideStageMemoryV1,stageMemoryBytesV1,stageMemoryPeaksV1,type StageMemoryHostV1} from "../🟦️.ts";
 import schema from "../🧬️schema/🔣️.json";
 import corpus from "./🔣️.json";
 import corpusSchema from "./🧬️schema/🔣️.json";
@@ -90,4 +90,34 @@ test("the live ledger waits for a calm host, leaves the queue when cancelled and
  expect(ledger.stats().waiting).toBe(0);
  level="calm";await expect(ledger.hold({component:"c",stage:"browser",inputBytes:MEBI},new AbortController().signal,async()=>{throw new Error("boom");})).rejects.toThrow("boom");
  expect(ledger.stats()).toMatchObject({running:0,waiting:0});
+});
+
+ test("optimizer waits for scoped capacity and retains it through child settlement",async()=>{
+ const host:StageMemoryHostV1={totalBytes:16*1024**3,availableBytes:12*1024**3,level:"calm"};
+ let grant!:(release:()=>void)=>void,release=0,started=false,finish!:()=>void,asked=0;
+ const ledger=createStageMemoryV1({budgetBytes:8*1024**3,allowanceBytes:768*MEBI,host:()=>host,log:()=>undefined,reserve:async(request,bytes)=>{asked=bytes;return await new Promise<()=>void>(resolve=>{grant=resolve;});}});
+ const run=ledger.hold({component:"remodel",stage:"optimize",inputBytes:70*MEBI},new AbortController().signal,async()=>{started=true;await new Promise<void>(resolve=>{finish=resolve;});});
+ await Promise.resolve();expect(asked).toBe(stageMemoryBytesV1("optimize",70*MEBI));expect(started).toBe(false);
+ grant(()=>release++);await Promise.resolve();await Promise.resolve();expect(started).toBe(true);expect(release).toBe(0);
+ finish();await run;expect(release).toBe(1);expect(ledger.stats().running).toBe(0);
+});
+
+ test("refused and cancelled optimizer capacity never starts a child",async()=>{
+ const host:StageMemoryHostV1={totalBytes:16*1024**3,availableBytes:12*1024**3,level:"calm"};
+ for(const cancel of [false,true]){
+  const controller=new AbortController();let started=false;
+  const ledger=createStageMemoryV1({budgetBytes:8*1024**3,allowanceBytes:768*MEBI,host:()=>host,log:()=>undefined,reserve:async(_request,_bytes,signal)=>{if(cancel){controller.abort(new Error("cancelled"));signal.throwIfAborted();}throw new Error("refused");}});
+  await expect(ledger.hold({component:"remodel",stage:"optimize",inputBytes:70*MEBI},controller.signal,async()=>{started=true;})).rejects.toThrow(cancel?"cancelled":"refused");
+  expect(started).toBe(false);expect(ledger.stats()).toMatchObject({running:0,waiting:0});
+ }
+});
+
+ test("optimizer grant refuses undersized and revoked reservations and retains revocation until owner settlement",async()=>{
+ const signal=new AbortController().signal;let releases=0,settle!:()=>void;
+ const onRevoked=()=>new Promise<void>(resolve=>{settle=resolve;});
+ await expect(acquireOptimizerMemoryV1(2958*MEBI,signal,async()=>({release:()=>releases++,megabytes:2957}),onRevoked)).rejects.toThrow();expect(releases).toBe(1);
+ await expect(acquireOptimizerMemoryV1(2958*MEBI,signal,async()=>({reason:"timeout"}),onRevoked)).rejects.toThrow();expect(releases).toBe(1);
+ const revocation=new AbortController();let requested=0;
+ const release=await acquireOptimizerMemoryV1(2958*MEBI,signal,async amount=>{requested=amount;return{release:()=>releases++,megabytes:amount,revoked:revocation.signal};},onRevoked);
+ expect(requested).toBe(2958);revocation.abort(new Error("revoked"));release();expect(releases).toBe(1);settle();await Promise.resolve();expect(releases).toBe(2);
 });

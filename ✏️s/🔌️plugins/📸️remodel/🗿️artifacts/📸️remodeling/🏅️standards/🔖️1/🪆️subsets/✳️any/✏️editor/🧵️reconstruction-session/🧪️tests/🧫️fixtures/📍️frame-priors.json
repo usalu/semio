@@ -1,0 +1,34 @@
+{
+  "cases": [
+    {
+      "stream": 0,
+      "index": 0,
+      "asset": "left",
+      "entity": 0,
+      "position": [
+        1,
+        2,
+        3
+      ],
+      "fixed": true
+    },
+    {
+      "stream": 1,
+      "index": 0,
+      "asset": "right",
+      "entity": 4294967296,
+      "position": [
+        -4,
+        5,
+        6
+      ],
+      "fixed": true
+    }
+  ],
+  "unsupportedPartial": false,
+  "dropped": {
+    "asset": "checker-frame-1",
+    "stride": 2,
+    "reason": "fixedPosesUnsupported"
+  }
+}

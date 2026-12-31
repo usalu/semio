@@ -1,0 +1,9 @@
+# Local disk triage
+
+Read-only inspection, 2026-12-30. No deletion by this investigation. Checkout and `/Volumes/SemioBuild` report the same APFS free-block count, approximately 5.64 GiB at measurement. `repo leases status --all` shows active `nest3d` and `remodel` browser-site builds holding shared native fixed images and source snapshots; protect all `/Volumes/SemioBuild/state` and held snapshots.
+
+The ticket-generated `site-probe3` measured 239,357,952 allocated bytes; the coordinator confirmed it was retired and separately reclaimed it. The coordinator explicitly retained `site-r5r4` (239,456,256 allocated bytes), `raw-r4-3d`, `preview-r4-3d`, and `raw-r5-2d` (about 79.2 MB each) for ongoing verification. `raw-r4-3d` and `preview-r4-3d` contain hard-linked files, so sums double-count shared blocks. `repo serve list` reported no managed servers but cannot exclude direct servers.
+
+`repo cache status` reported the implementation cache at 4,888,088,576 recorded bytes (ledger timestamp 2026-12-27; not a current full accounting). Direct lstat sums showed `implementation/source` about 1,022,173,184 allocated bytes and individual implementation directories touched during active work. Age and block sums do not prove source entries unused or physically reclaimable. No individual cache generation is safe to remove on this evidence.
+
+`repo fleet collect g1-m01 --dry-run --what=implementation,overlays --wait=10` timed out with request a0cf8793bf49 and no worker eligibility answer. `repo cache gc` is documented to preserve held/recent units, but the coordinator already ran a bounded 6 GiB request with no material reclaim; there is no verified several-GiB owner-managed candidate at this time. Actual freed bytes may differ from lstat block sums because of APFS clones and hard links.

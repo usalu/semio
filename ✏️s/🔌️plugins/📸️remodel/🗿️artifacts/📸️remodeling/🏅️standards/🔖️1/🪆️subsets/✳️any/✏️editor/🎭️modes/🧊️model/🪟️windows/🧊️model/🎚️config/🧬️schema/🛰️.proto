@@ -26,6 +26,8 @@ message RemodelingMeshEditSettings {
 message RemodelingModelView {
   string display = 1;
   bool viewing = 2;
+  string representation = 3;
+  string selected_occurrence = 4;
 }
 
 message RemodelingModelWindowConfig {

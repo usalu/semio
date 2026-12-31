@@ -146,6 +146,10 @@ fn depthmap_invalidate(map: &mut DepthMap, idx: usize) {
 mod patch_match_stereo;
 pub use patch_match_stereo::*;
 
+#[path = "📮️depth-task/🦀️.rs"]
+mod depth_task;
+pub use depth_task::*;
+
 #[path = "🧊️fusion-and-tsdf/🦀️.rs"]
 mod fusion_and_tsdf;
 pub use fusion_and_tsdf::*;

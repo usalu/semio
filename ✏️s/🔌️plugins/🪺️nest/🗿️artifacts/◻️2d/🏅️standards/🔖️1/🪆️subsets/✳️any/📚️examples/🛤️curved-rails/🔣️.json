@@ -1,0 +1,101 @@
+{
+  "parts": [],
+  "stock": [],
+  "rules": {
+    "spacing": 0,
+    "kerf": 0,
+    "objective": "MinimiseCost",
+    "partInHole": false,
+    "commonLine": false,
+    "guillotine": false,
+    "startCorner": "BottomLeft",
+    "seed": 1,
+    "linear": {
+      "curve": [
+        [
+          0,
+          0
+        ],
+        [
+          600,
+          0
+        ],
+        [
+          600,
+          400
+        ],
+        [
+          1000,
+          400
+        ]
+      ],
+      "elements": [
+        {
+          "partId": "long-rail",
+          "copy": 0,
+          "start": [
+            0,
+            0
+          ],
+          "end": [
+            200,
+            0
+          ],
+          "pinnedDistance": 100
+        },
+        {
+          "partId": "long-rail",
+          "copy": 1,
+          "start": [
+            0,
+            0
+          ],
+          "end": [
+            200,
+            0
+          ]
+        },
+        {
+          "partId": "short-rail",
+          "copy": 0,
+          "start": [
+            0,
+            0
+          ],
+          "end": [
+            100,
+            0
+          ]
+        },
+        {
+          "partId": "short-rail",
+          "copy": 1,
+          "start": [
+            0,
+            0
+          ],
+          "end": [
+            100,
+            0
+          ],
+          "pinnedDistance": 750
+        },
+        {
+          "partId": "short-rail",
+          "copy": 2,
+          "start": [
+            0,
+            0
+          ],
+          "end": [
+            100,
+            0
+          ]
+        }
+      ],
+      "gap": 10
+    }
+  },
+  "placements": [],
+  "waitingReservations": []
+}

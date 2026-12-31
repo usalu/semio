@@ -217,3 +217,16 @@ test("an abandoned normal claimant does not force the replacement policy", async
   expect(await deferred).toBe("deferred replacement");
   expect(modes).toEqual(["deferred", "deferred"]);
 });
+
+
+test("string keyed cancellation reports claims and preserves the abort reason", async () => {
+  const { InvocationCancellationScope } = await import("./🟦️.ts");
+  const scope = new InvocationCancellationScope<string>();
+  const first = scope.begin("owner"), sibling = scope.begin("sibling");
+  expect(scope.count("owner")).toBe(1);
+  expect(scope.abort("owner", "cancelled")).toBe(1);
+  expect(first.signal.reason).toBe("cancelled");
+  expect(scope.count("owner")).toBe(0);
+  expect(sibling.signal.aborted).toBe(false);
+  first.finish(); sibling.finish();
+});

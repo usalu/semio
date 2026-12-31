@@ -1,5 +1,9 @@
 # Do not raise the ledger's format number now
 
+**Changed on 30 December, 17:48 (relayed by the main session as the user's word): nobody is asked to do a step at another Mac any more. What a machine needs, another machine does for it through the fleet.**
+The two places below that say "ask the person there" (the tools of g1-m03; machines with old processes) become reads through the fleet: copy `⚡️cache/implementation` of g1-m03 to the hub through the mesh before it is replaced, and read the start times from the published `grants.json`. Nothing waits for a person.
+
+
 28 December 2026, by reading; nothing was tried on a machine. The red test: `🪤️foreign-row`, "a change of the grant definition raises the format identity".
 
 ## What changed

@@ -2,12 +2,40 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "type": "object",
   "additionalProperties": false,
-  "required": ["files", "entry", "problems", "missing", "renderer", "commonjs", "worker"],
+  "required": ["files", "entry", "problems", "missing", "renderer", "commonjs", "worker", "sourceWitness", "assetWitness"],
   "properties": {
     "files": { "type": "object", "minProperties": 1, "additionalProperties": { "type": "string" } },
     "entry": { "type": "string", "minLength": 1 },
     "problems": { "type": "array", "items": { "type": "string" } },
     "missing": { "type": "array", "items": { "type": "string" } },
+    "assetWitness": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["mode", "reference", "file", "initial", "changed"],
+        "properties": {
+          "mode": { "enum": ["style", "url", "raw"] },
+          "reference": { "type": "string" },
+          "file": { "type": "string" },
+          "initial": { "type": "string" },
+          "changed": { "type": "string" }
+        }
+      }
+    },
+    "sourceWitness": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["entry", "dependency", "initial", "changed", "unused"],
+      "properties": {
+        "entry": { "type": "string" },
+        "dependency": { "type": "string" },
+        "unused": { "type": "string" },
+        "initial": { "type": "string" },
+        "changed": { "type": "string" }
+      }
+    },
     "commonjs": {
       "type": "object",
       "additionalProperties": false,

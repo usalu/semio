@@ -1,0 +1,19 @@
+{
+  "cases": [
+    {
+      "committed": true,
+      "reserved": false,
+      "state": "committed"
+    },
+    {
+      "committed": false,
+      "reserved": true,
+      "state": "reserved"
+    },
+    {
+      "committed": false,
+      "reserved": false,
+      "state": "waiting"
+    }
+  ]
+}

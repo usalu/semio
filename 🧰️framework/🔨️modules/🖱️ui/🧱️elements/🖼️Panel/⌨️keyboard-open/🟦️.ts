@@ -110,16 +110,16 @@ export function usePanelKeyboardOpenV1({ root, anchor, visible, tabId, body, onC
 }
 
 /** 📱️ Serves the keyboard of the phone's panel sheet: opened from the keyboard it takes the focus, and one Escape closes it and gives the focus back to the control that opened it. */
-export function usePanelSheetKeyboardV1({ body, mounted, onClose }: { readonly body: { readonly current: HTMLElement | null }; readonly mounted: boolean; readonly onClose?: () => void }): void {
+export function usePanelSheetKeyboardV1({ body, sheetRef, mounted, onClose }: { readonly body: { readonly current: HTMLElement | null }; readonly sheetRef: { readonly current: HTMLElement | null }; readonly mounted: boolean; readonly onClose?: () => void }): void {
   const close = reactHostPort.useRef(onClose);
   close.current = onClose;
   reactHostPort.useEffect(() => {
     const content = body.current;
-    const sheet = content?.closest<HTMLElement>('[data-panel="mobilePanel"]');
-    if (!mounted || !content || !sheet) return;
+    const sheet = sheetRef.current;
+    if (!mounted || !sheet) return;
     const active = sheet.ownerDocument.activeElement;
     const opener = active instanceof HTMLElement && active !== sheet.ownerDocument.body && !sheet.contains(active) ? active : null;
-    if (keyboardLast) (firstControl(content) ?? firstControl(sheet))?.focus();
+    if (keyboardLast) ((content && firstControl(content)) || firstControl(sheet))?.focus();
     return registerEscapeSurfaceV1(ESCAPE_RANK_FOCUSED_V1, (event) => {
       const target = event.target;
       if (!(target instanceof Element) || !(sheet.contains(target) || target === opener) || panelEscapeYieldsV1(target, sheet) || !close.current) return false;
@@ -127,5 +127,5 @@ export function usePanelSheetKeyboardV1({ body, mounted, onClose }: { readonly b
       close.current();
       return true;
     });
-  }, [mounted, body]);
+  }, [mounted, body, sheetRef]);
 }

@@ -68,6 +68,30 @@ fn durable_content_neutral_cases_match_cold_reference() {
 }
 
 #[test]
+fn thumbnail_rows_apply_and_restore_neutral_cases() {
+    use protocol::ColdDiffAlgebra;
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️thumbnail-rows/🔣️.json")).unwrap();
+    for case in fixture["cases"].as_array().unwrap() {
+        let binding = ThumbnailBinding { source_content_id: "source-a".into(), recipe: "rgba-box-png-v1".into(), blob: None, failure: Some("failed".into()) };
+        let mut scene = default_remodeling_scene();
+        for key in case["initial"].as_array().unwrap() { scene.thumbnail_bindings.cold_insert(key.as_str().unwrap().into(), binding.clone()); }
+        let original = scene.clone();
+        let key = case["key"].as_str().unwrap().to_string();
+        let row = if case["operation"] == "insert" { RemodelingRow::Insert { entity: RemodelingThumbnailBindingEntry { key, binding } } } else { RemodelingRow::Remove { key } };
+        let diff = RemodelingDiff { id: Some("updated".into()), thumbnail_bindings: Some(RemodelingRows { rows: vec![row] }), ..Default::default() };
+        let inverse = diff.inverse(&scene);
+        let result = protocol::apply_diff_cold_into(&diff, &mut scene);
+        if case["refused"] == true { assert!(result.is_err(), "{}", case["id"]); assert_eq!(scene, original); continue; }
+        result.unwrap();
+        let actual: Vec<_> = scene.thumbnail_bindings.iter().map(|(key, _)| key.as_str()).collect();
+        let expected: Vec<_> = case["expected"].as_array().unwrap().iter().map(|key| key.as_str().unwrap()).collect();
+        assert_eq!(actual, expected, "{}", case["id"]);
+        protocol::apply_diff_cold_into(&inverse, &mut scene).unwrap();
+        assert_eq!(scene, original, "{}", case["id"]);
+    }
+}
+
+#[test]
 fn retained_preflight_refuses_each_nonempty_keyed_delta_before_staging() {
     use super::retained_test_support::{grant, receipt};
     use protocol::{RetainedDiffApply, RetainedDone, RetainedReply};
@@ -97,6 +121,7 @@ fn retained_preflight_refuses_each_nonempty_keyed_delta_before_staging() {
     for diff in [
         RemodelingDiff::stream_rows(vec![RemodelingRow::Remove { key: "stream".into() }]),
         RemodelingDiff::asset_rows(vec![RemodelingRow::Remove { key: "asset".into() }]),
+        RemodelingDiff { thumbnail_bindings: Some(RemodelingRows { rows: vec![RemodelingRow::Remove { key: "thumbnail".into() }] }), ..Default::default() },
         RemodelingDiff::content_rows(vec![RemodelingContentRow::Truncate { id: "content".into(), from: 0 }]),
         RemodelingDiff::camera_rows(vec![RemodelingRow::Remove { key: "camera".into() }]),
         RemodelingDiff::rig_rows(vec![RemodelingRow::Remove { key: "camera".into() }]),
@@ -230,3 +255,47 @@ async fn the_negative_delta_restores_the_base() {
     assert_diff_algebra_inverse_law::<RemodelingSnapshot, RemodelingDiff>(&base, &diff).await;
 }
 
+
+#[test]
+fn single_content_append_keeps_untouched_backing_and_is_atomic() {
+    use semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::RemodelingDurableArtifact;
+    let artifact = |value: u8| RemodelingDurableArtifact { kind: "mesh".into(), mime: None, width: 0, height: 0, chunks: vec![ByteBuffer::from_u8_slice(&[value; 8])] };
+    let mut scene = default_remodeling_scene();
+    scene.durable_artifacts.cold_insert("target".into(), artifact(1));
+    scene.durable_artifacts.cold_insert("unrelated".into(), artifact(2));
+    let diff = RemodelingDiff::content_rows(vec![RemodelingContentRow::Append { id: "target".into(), header: None, chunks: vec![ByteBuffer::from_u8_slice(&[3, 4])] }]);
+    let expected = diff.durable_artifacts.as_ref().unwrap().apply_rows(&scene.durable_artifacts).unwrap();
+    let before = scene.durable_artifacts.get("unrelated").unwrap().chunks[0].0.as_ptr();
+    protocol::apply_diff_cold_into(&diff, &mut scene).unwrap();
+    assert_eq!(scene.durable_artifacts, expected);
+    assert_eq!(scene.durable_artifacts.get("unrelated").unwrap().chunks[0].0.as_ptr(), before);
+    let prior = scene.clone();
+    let failing = RemodelingDiff { streams: Some(RemodelingRows { rows: vec![RemodelingRow::Remove { key: "missing".into() }] }), ..diff };
+    assert!(protocol::apply_diff_cold_into(&failing, &mut scene).is_err());
+    assert_eq!(scene, prior);
+}
+
+#[test]
+fn component_assembly_assignment_preserves_shared_mesh_content_and_reverses() {
+    use protocol::ColdDiffAlgebra;
+    use semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::{remodeling_mesh_content_handle, RemodelingComponent, RemodelingComponentAssembly, REMODELING_COMPONENT_ASSEMBLY_SCHEMA};
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️component-assembly/🔣️.json")).unwrap();
+    for case in fixture["cases"].as_array().unwrap() {
+        let id = case["content"].as_str().unwrap();
+        let assembly = |items: &serde_json::Value| {
+            let components = items.as_array().unwrap().iter().map(|name| RemodelingComponent { id: name.as_str().unwrap().into(), name: name.as_str().unwrap().into(), mesh: remodeling_mesh_content_handle(id, 1) }).collect::<Vec<_>>();
+            (!components.is_empty()).then_some(RemodelingComponentAssembly { schema: REMODELING_COMPONENT_ASSEMBLY_SCHEMA.into(), components, instances: vec![] })
+        };
+        let mut scene = default_remodeling_scene();
+        scene.durable_artifacts.cold_insert(id.into(), RemodelingDurableArtifact { kind: "mesh".into(), mime: None, width: 0, height: 0, chunks: vec![ByteBuffer::from_u8_slice(b"mesh")] });
+        scene.component_assembly = assembly(&case["before"]);
+        let original = scene.clone();
+        let diff = RemodelingDiff { component_assembly: Some(RemodelingAssigned::new(assembly(&case["after"]))), ..Default::default() };
+        let inverse = diff.inverse(&scene);
+        protocol::apply_diff_cold_into(&diff, &mut scene).unwrap();
+        assert_eq!(scene.component_assembly, assembly(&case["after"]), "{}", case["id"]);
+        assert_eq!(scene.durable_artifacts, original.durable_artifacts, "{}", case["id"]);
+        protocol::apply_diff_cold_into(&inverse, &mut scene).unwrap();
+        assert_eq!(scene, original, "{}", case["id"]);
+    }
+}

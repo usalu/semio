@@ -1,3 +1,4 @@
+import sys;sys.exit("closed since 30 December, 20:40: a clone of a whole folder blocks every other write of the volume (sync of the hub ended at 20:19 and 20:23)")
 import os,ctypes,time,shutil,subprocess
 lib=ctypes.CDLL(None,use_errno=True);o=os.path.realpath(os.path.expanduser('~/.l/3f08/warm-1'));T=os.path.realpath(os.path.expanduser('~/.l'))+'/fl-clone';shutil.rmtree(T,ignore_errors=True);os.makedirs(T)
 s=o+'/🧰️framework/🔨️modules/🏃️process';n=sum(len(f) for _,_,f in os.walk(s));d=sum(1 for _ in os.walk(s));print('files',n,'folders',d,'load',os.getloadavg()[0])

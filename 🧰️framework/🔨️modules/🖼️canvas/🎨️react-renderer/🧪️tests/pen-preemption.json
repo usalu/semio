@@ -1,0 +1,80 @@
+{
+  "events": [
+    {
+      "type": "pointerdown",
+      "id": 1,
+      "kind": "touch",
+      "x": 10,
+      "at": 0
+    },
+    {
+      "type": "pointermove",
+      "id": 1,
+      "kind": "touch",
+      "x": 30,
+      "at": 10
+    },
+    {
+      "type": "pointerdown",
+      "id": 2,
+      "kind": "pen",
+      "x": 50,
+      "at": 20
+    },
+    {
+      "type": "pointerdown",
+      "id": 3,
+      "kind": "touch",
+      "x": 60,
+      "at": 30
+    },
+    {
+      "type": "pointermove",
+      "id": 3,
+      "kind": "touch",
+      "x": 65,
+      "at": 40
+    },
+    {
+      "type": "pointerup",
+      "id": 1,
+      "kind": "touch",
+      "x": 30,
+      "at": 50
+    },
+    {
+      "type": "pointerup",
+      "id": 3,
+      "kind": "touch",
+      "x": 65,
+      "at": 60
+    },
+    {
+      "type": "pointermove",
+      "id": 2,
+      "kind": "pen",
+      "x": 60,
+      "at": 70
+    },
+    {
+      "type": "pointerup",
+      "id": 2,
+      "kind": "pen",
+      "x": 70,
+      "at": 80
+    }
+  ],
+  "downs": [
+    1,
+    2
+  ],
+  "moves": [
+    1,
+    2
+  ],
+  "ups": [
+    2
+  ],
+  "cancelled": 1,
+  "completed": 1
+}

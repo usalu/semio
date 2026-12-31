@@ -18,6 +18,7 @@ from kernel import PENS, T, area, bbox, clip, rect, solid, volume, vp
 from drawings import STOREYS, drawings, elevation, layout, stairs, top_view
 from model import TERRAIN_IDS, THERMAL_MERGED, build
 from plan import *
+import shear
 import stability
 import ties
 import visible
@@ -177,7 +178,7 @@ def material(id, en, de, colour, eps, sol, rho, lam, cp, E=None, ref="en-iso-694
 
 
 MATERIALS = [
-    material("concrete", f"Inner skins and solid parts: fair-faced concrete C30/37, one light mesh Q188A in each skin, over the west support of the bridge walls {CHORD[0]} bars of {CHORD[1]} mm per wall in the upper chord, half in each skin, and in the lower skin of the roof bars of 10 mm every 150 mm", f"Innenschalen und massive Teile: Sichtbeton C30/37, eine leichte Matte Q188A je Schale, über dem westlichen Auflager der Brückenwände je Wand {CHORD[0]} Stäbe {CHORD[1]} mm im Obergurt, je Schale die Hälfte, und in der unteren Schale des Dachs Stäbe 10 mm alle 150 mm", "#b9b7b0", 0.93, 0.65, 2400, 2.3, 1000, 33e9, "en-1992-1-1"),
+    material("concrete", f"Inner skins and solid parts: fair-faced concrete C30/37, one light mesh Q188A in each skin, Q335A in the skins of the two bridge walls, over the west support of the bridge walls {CHORD[0]} bars of {CHORD[1]} mm per wall in the upper chord, half in each skin, and in the lower skin of the roof bars of 10 mm every 150 mm", f"Innenschalen und massive Teile: Sichtbeton C30/37, eine leichte Matte Q188A je Schale, Q335A in den Schalen der beiden Brückenwände, über dem westlichen Auflager der Brückenwände je Wand {CHORD[0]} Stäbe {CHORD[1]} mm im Obergurt, je Schale die Hälfte, und in der unteren Schale des Dachs Stäbe 10 mm alle 150 mm", "#b9b7b0", 0.93, 0.65, 2400, 2.3, 1000, 33e9, "en-1992-1-1"),
     material("skin", "Outer skin: 60 mm reinforced concrete pigmented pale terracotta, roundels pressed 30 mm into it by the form", "Aussenschale: 60 mm Stahlbeton, blass terrakotta pigmentiert, Rundfelder von der Schalung 30 mm tief eingedrückt", "#d6b3a0", 0.93, 0.6, 2400, 2.3, 1000, 33e9, "en-1992-1-1"),
     material("eps", "Expanded polystyrene EPS 150, core of every wall, floor and roof", "Expandiertes Polystyrol EPS 150, Kern jeder Wand, Decke und des Dachs", "#f3f3ee", 0.9, 0.3, 25, 0.034, 1450),
     material("glass-fibre", "Glass-fibre reinforced plastic, ties between the two skins", "Glasfaserverstärkter Kunststoff, Verbinder zwischen den beiden Schalen", "#dfe3c8", 0.9, 0.5, 2000, 0.7, 900),
@@ -447,6 +448,7 @@ def document():
 if __name__ == "__main__":
     here = os.path.dirname(os.path.abspath(__file__))
     doc, built, m, areas = document()
+    shear.set_note(doc, "corner-football-house")
     ties.set_ties(doc, "corner-football-house")
     visible.keep_visible(doc)
     with open(os.path.join(here, "🔣️.json"), "w", encoding="utf-8") as f:

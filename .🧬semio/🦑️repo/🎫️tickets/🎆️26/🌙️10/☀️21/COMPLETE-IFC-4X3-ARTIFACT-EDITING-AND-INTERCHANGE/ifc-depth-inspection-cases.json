@@ -1,0 +1,20 @@
+{
+  "product": 512,
+  "solid": 509,
+  "representation": 510,
+  "unsupported": 520,
+  "sources": [
+    {
+      "kind": "metre",
+      "original": "3.",
+      "edited": "4.50",
+      "scale10": 0
+    },
+    {
+      "kind": "millimetre",
+      "original": "3000.",
+      "edited": "4000.50",
+      "scale10": -3
+    }
+  ]
+}

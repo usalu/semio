@@ -14,6 +14,15 @@
   "throughCut": { "stock": [2, 2, 2], "tool": [1, 1, 3], "shot": [240, 200], "samples": [[120, 100, 0], [150, 100, 255], [170, 100, 0]] },
   "cutterOpacity": {"translation":[0,-1.5,0],"stockOpacity":0.8,"cutterOpacities":[0.25,0.65,0,1],"pocketSample":[124,106],"stockSample":[150,106]},
   "analyticBoxCut": {"shot":[120,100],"translation":[0.5,-0.5,0.5],"scale":[0.2,1,0.2],"zoom":80,"analyticCutter":{"position":[0.3,1.5,0.3],"scale":[0.4,6,0.4]},"samples":[[60,50,0],[35,50,255],[6,50,0]]},
+  "analyticBore": {
+    "shot": [128,128], "zoom": 16,
+    "stock": {"position":[-2,1,-2], "scale":[4,2,4]},
+    "cutter": {"position":[0,2,0], "scale":[0.5,2,0.5]},
+    "blindCutter": {"position":[0,2.25,0], "scale":[0.5,1,0.5]},
+    "samples": [[64,64,0],[84,64,255],[4,64,0]],
+    "steepSamples": [[64,64,0],[64,44,255],[84,64,0]],
+    "blindObliqueSamples": [[64,64,255],[70,64,0],[100,64,0]]
+  },
   "curveBroadPhase":{"turn":0.39269908169872414,"toolX":[0.97,1.5],"toolScale":[0.02,0.2,0.06]},
   "analyticConeSection":{"shot":[180,160],"zoom":100,"samples":[[134,62,255,0],[139,58,0,0],[90,80,255,255]]},
   "analyticSection": {"shot":[180,160],"offset":0.35,"zoom":60,"samples":[[90,26,255],[90,16,0],[90,80,255]]},

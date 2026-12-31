@@ -59,6 +59,47 @@ impl<T:DslOwnedReceivingField,W:OwnedWrapping<T>>OwnedFieldReceiving<W::Output>f
 }
 /// 🧾️ A tagged-variants enum carried as one single-statement field selects its variant cursor by keyword and binds exactly that statement's record.
 pub struct StatementReceiving<T:DslOwnedReceivingVariants>{source:OwnedSlot<FieldValue>,record:OwnedSlot<FieldValue>,child:Option<T::Cursor>,output:OwnedSlot<T>,phase:u8,closing:bool,failed:bool}
+
+/// 🧱️ Receives one tagged statement inside its original paid Block allocation.
+pub struct BlockStatementReceiving<T:DslOwnedReceivingVariants>{inner:OwnedSlot<FieldValue>,child:StatementReceiving<T>,output:OwnedSlot<T>,phase:u8,closing:bool,failed:bool}
+impl<T:DslOwnedReceivingVariants>Default for BlockStatementReceiving<T>{fn default()->Self{Self{inner:Default::default(),child:Default::default(),output:Default::default(),phase:0,closing:false,failed:false}}}
+impl<T:DslOwnedReceivingVariants>OwnedFieldReceiving<T> for BlockStatementReceiving<T>{
+ fn demands(&self,source:&Option<FieldValue>,body:usize)->Result<RetirementDemand,ValueError>{if self.closing||self.failed{return Err(invariant())}match self.phase{
+  0=>Ok(RetirementDemand{release_bytes:if matches!(source,Some(FieldValue::Block(_))){std::mem::size_of::<FieldValue>()}else{0},depth:1,..Default::default()}),
+  1 if !self.child.is_ready()=>self.child.demands(&self.inner.value,body).and_then(nested),
+  2 if self.output.value.is_none()=>nested(metadata::<T>()),
+  3 if !self.child.terminal_is_empty()=>self.child.close_demands(body).and_then(nested),
+  4=>Ok(Default::default()),_=>Ok(metadata::<()>())
+ }}
+ fn select_advance(&self,_:&Option<FieldValue>,body:usize,maximum_work_units:u64)->Result<OwnedAdvanceSelection,ValueError>{if self.closing||self.failed{return Err(invariant())}match self.phase{
+  1 if !self.child.is_ready()=>self.child.select_advance(&self.inner.value,body,maximum_work_units),
+  2 if self.output.value.is_none()=>Ok(OwnedAdvanceSelection::Local{work:self.child.take_work_demand()?}),
+  3 if !self.child.terminal_is_empty()=>Ok(OwnedAdvanceSelection::Local{work:self.child.close_work_demand(body)?}),
+  4=>Ok(OwnedAdvanceSelection::Local{work:0}),_=>Ok(OwnedAdvanceSelection::Local{work:1})
+ }}
+ fn advance_nested(&mut self,_:&mut Option<FieldValue>,native:&mut NativeDecodeControl<'_>,witness:OriginalSourceTurnWitness<'_>,body:usize,maximum_work_units:u64,grant:RetainedCloneGrant)->OwnedPoll{if self.closing||self.failed||self.phase!=1||self.child.is_ready(){return RetainedWorkPoll::Complete(RetainedWorkOutcome{result:Err(invariant().into()),work:0})}let poll=self.child.advance_nested(&mut self.inner.value,native,witness,body,maximum_work_units,child_grant(grant));poison(&mut self.failed,&poll);poll}
+ fn recovery_pending(&self)->bool{self.child.recovery_pending()}
+ fn recover_pending(&mut self,control:&mut NativeRetirementDecodeControl<'_, '_>)->OwnedPoll{self.child.recover_pending(control)}
+ fn advance_local(&mut self,source:&mut Option<FieldValue>,body:usize,effect:&mut RetainedAllocationEffect<'_>)->OwnedPoll{
+  if self.closing||self.failed{return done(effect,Err(invariant().into()))}if self.phase==4{return idle(effect)}
+  let d=match self.demands(source,body){Ok(d)=>d,Err(error)=>return done(effect,Err(error.into()))};if !admits(effect,d){return idle(effect)}let grant=effect.grant();
+  let poll=match self.phase{
+   0=>{if !matches!(source,Some(FieldValue::Block(_))){return done(effect,Err(invalid().into()))}local(effect,d,||{let Some(FieldValue::Block(inner))=source.take()else{return Err(invariant())};let pointer=Box::into_raw(inner);let value=unsafe{pointer.read()};unsafe{std::alloc::dealloc(pointer.cast(),std::alloc::Layout::new::<FieldValue>())}*self.inner.value=Some(value);self.phase=1;Ok(())})},
+   1 if !self.child.is_ready()=>{let poll=self.child.advance_local(&mut self.inner.value,body,&mut effect.nested(child_grant(grant)));settle(effect,poll)},
+   1=>local(effect,d,||{self.phase=2;Ok(())}),
+   2=>{let poll=self.child.take_into(&mut self.output.value,&mut effect.nested(child_grant(grant)));if self.output.value.is_some(){self.phase=3}settle(effect,normal(poll))},
+   3 if !self.child.terminal_is_empty()=>{let poll=self.child.close_step(&mut effect.nested(child_grant(grant)));settle(effect,receiving(poll))},
+   3=>local(effect,d,||{self.phase=4;Ok(())}),
+   _=>done(effect,Err(invariant().into()))
+  };poison(&mut self.failed,&poll);poll
+ }
+ fn is_ready(&self)->bool{!self.closing&&!self.failed&&self.phase==4&&self.output.value.is_some()}
+ fn take_into(&mut self,output:&mut Option<T>,effect:&mut RetainedAllocationEffect<'_>)->OwnedTake{if !self.is_ready(){return done(effect,Err(invariant()))}move_into(&mut self.output.value,output,effect)}
+ fn close_demands(&self,body:usize)->Result<RetirementDemand,ValueError>{if self.terminal_is_empty(){return Ok(Default::default())}if !self.closing{return Ok(metadata::<()>())}if !self.child.terminal_is_empty(){return self.child.close_demands(body).and_then(nested)}if !self.inner.terminal_is_empty(){return self.inner.close_demands(body)}self.output.close_demands(body)}
+ fn close_work_demand(&self,body:usize)->Result<u64,ValueError>{if self.terminal_is_empty(){return Ok(0)}if !self.closing{return Ok(1)}if !self.child.terminal_is_empty(){return self.child.close_work_demand(body)}if !self.inner.terminal_is_empty(){return self.inner.close_work_demand(body)}self.output.close_work_demand(body)}
+ fn close_step(&mut self,effect:&mut RetainedAllocationEffect<'_>)->OwnedClose{if self.terminal_is_empty(){return idle(effect)}let grant=effect.grant();let d=match self.close_demands(grant.maximum_copy_bytes){Ok(d)=>d,Err(error)=>return done(effect,Err(error.into()))};if !admits(effect,d){return idle(effect)}if !self.closing{return local_close(effect,d,||{self.closing=true;Ok(())})}if !self.child.terminal_is_empty(){let poll=self.child.close_step(&mut effect.nested(child_grant(grant)));return settle(effect,poll)}if !self.inner.terminal_is_empty(){return self.inner.close_step(effect)}self.output.close_step(effect)}
+ fn terminal_is_empty(&self)->bool{self.child.terminal_is_empty()&&self.inner.terminal_is_empty()&&self.output.terminal_is_empty()}
+}
 impl<T:DslOwnedReceivingVariants>Default for StatementReceiving<T>{fn default()->Self{Self{source:Default::default(),record:Default::default(),child:None,output:Default::default(),phase:0,closing:false,failed:false}}}
 impl<T:DslOwnedReceivingVariants>StatementReceiving<T>{
  fn selected(&mut self,source:&mut Option<FieldValue>,body:usize,effect:&mut RetainedAllocationEffect<'_>)->OwnedPoll{

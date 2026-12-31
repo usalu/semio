@@ -7,6 +7,7 @@ import{ownTreeMegabytesV1,publicationLimitGuardV1,publicationRestingTextV1,publi
 import{publicationCurrentStopsV1,publicationDeferralV1,publicationRungV1,publicationSizeV1,publicationWatchV1,type PublicationRulesV1,type PublicationSizeV1}from"./📐️size/🟦️.ts";
 import{reserveRootCommandCapacityV1,upgradeBuildCapacityV1}from"../../../🌡️host-capacity/🟦️.ts";
 import{BUILD_HOST_CAPACITY_POLICY_V1,createCapacityControlV1,refuseCapacityV1}from"../../../🌡️host-capacity/🎛️control/🟦️.ts";
+import type{HostScheduleV1}from"../../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/📋️contract/🟦️.ts";
 
 type Environment=Readonly<Record<string,string|undefined>>;
 /** 🪜️ The mode a publication runs in: with the memory of its size (`full`) or with the smaller size it degraded to (`segmented`: one entry at a time, the read generation of each released before the next). */
@@ -17,7 +18,9 @@ export type PublicationDueV1=(()=>Promise<void>)&Readonly<{mode:()=>PublicationM
 export type PublicationDueLikeV1=(()=>Promise<void>)&Partial<Readonly<{mode:()=>PublicationModeV1;idle:(wait:()=>Promise<void>)=>Promise<void>}>>;
 /** 🧩️ Whether the publication behind `due` runs segmented; a `due` of a caller that knows no modes never does. */
 export const publicationSegmentedV1=(due:PublicationDueLikeV1|undefined):boolean=>due?.mode?.()==="segmented";
-type Ports=Readonly<{background?:boolean;asked?:boolean;held?:()=>Promise<number>;every?:(run:()=>void)=>()=>void;rules?:PublicationRulesV1;phased?:boolean;progressiveGrowth?:boolean;check?:(directory:string,megabytes:number,ceilingMegabytes:number)=>number;read?:typeof readLiveHostCapacityReservationV1;reserve?:typeof reserveRootCommandCapacityV1;declare?:typeof declareHostCapacityNeedV1;upgrade?:typeof upgradeBuildCapacityV1;size?:(directory:string,environment:Environment,megabytes:number)=>PublicationSizeV1;guard?:(environment:Environment,signal:AbortSignal,directory:string,learn?:(peakMegabytes:number,outgrown:boolean)=>void)=>Promise<Readonly<{signal:AbortSignal;close:()=>void}>|undefined>}>;
+type ClockV1=Pick<HostScheduleV1,"now"|"after">;
+const wallClockV1:ClockV1=Object.freeze({now:()=>Date.now(),after:(run:()=>void,milliseconds:number)=>{const timer=setTimeout(run,milliseconds);return()=>clearTimeout(timer);}});
+type Ports=Readonly<{schedule?:ClockV1;background?:boolean;asked?:boolean;held?:()=>Promise<number>;every?:(run:()=>void)=>()=>void;rules?:PublicationRulesV1;phased?:boolean;progressiveGrowth?:boolean;check?:(directory:string,megabytes:number,ceilingMegabytes:number)=>number;read?:typeof readLiveHostCapacityReservationV1;reserve?:typeof reserveRootCommandCapacityV1;declare?:typeof declareHostCapacityNeedV1;upgrade?:typeof upgradeBuildCapacityV1;size?:(directory:string,environment:Environment,megabytes:number)=>PublicationSizeV1;guard?:(environment:Environment,signal:AbortSignal,directory:string,learn?:(peakMegabytes:number,outgrown:boolean)=>void)=>Promise<Readonly<{signal:AbortSignal;close:()=>void}>|undefined>}>;
 
 const PUBLICATION_LINEAGE_V1=hostEstimateLineageV1("command","tooling-publication"),CHECK_LINEAGE_V1=hostEstimateLineageV1("command","tooling-check"),STOPPED_LINEAGE_V1=hostEstimateLineageV1("command","tooling-publication-stopped"),SEGMENTED_LINEAGE_V1=hostEstimateLineageV1("command","tooling-publication-segmented");
 
@@ -62,21 +65,21 @@ export const publicationRungsV1=(size:PublicationSizeV1):readonly(readonly[megab
 
 /** 🪜️ Asks for the memory of a publication rung by rung instead of waiting for ever: the full size until `degradeAfterMilliseconds`, then the smaller segmented size, then the typed refusal `SEMIO_PUBLICATION_DEFERRED` after `deferAfterMilliseconds` (the start then runs on the snapshot it has; a command that needs the new code stops with the refusal and the background promoter asks again). `attempt` withdraws its own wait when its signal aborts. A size that has no smaller one asks once until the deferral. The deferral does not discard an attempt whose queue progressed: after `deferAfterMilliseconds` the wait goes on while a request ahead left, a grant ended or the spare memory grew within `progressWindowMilliseconds` (`publicationDeferralV1`), up to `deferMaximumMilliseconds`.
  * @see ./📐️size/🟦️.ts */
-async function degradingV1<T>(size:PublicationSizeV1,rules:PublicationRulesV1,stop:AbortSignal,attempt:(megabytes:number,signal:AbortSignal)=>Promise<T>,watch?:ReturnType<typeof publicationWatchV1>):Promise<Readonly<{value:T;megabytes:number;mode:PublicationModeV1}>>{
- const started=Date.now(),rungs=publicationRungsV1(size);
+async function degradingV1<T>(clock:ClockV1,size:PublicationSizeV1,rules:PublicationRulesV1,stop:AbortSignal,attempt:(megabytes:number,signal:AbortSignal)=>Promise<T>,watch?:ReturnType<typeof publicationWatchV1>,rungs=publicationRungsV1(size)):Promise<Readonly<{value:T;megabytes:number;mode:PublicationModeV1}>>{
+ const started=clock.now();
  for(const[index,[megabytes,mode]]of rungs.entries()){
   const until=index===rungs.length-1?rules.deferAfterMilliseconds:rules.degradeAfterMilliseconds;
-  if(publicationRungV1(Date.now()-started,rules)==="deferred"&&publicationDeferralV1({waitedMilliseconds:Date.now()-started,...watch?.since()===undefined?{}:{sinceProgressMilliseconds:watch.since()!}},rules)==="defer")break;
-  const controller=new AbortController(),signal=AbortSignal.any([stop,controller.signal]),last=index===rungs.length-1;let expired=false,timer:ReturnType<typeof setTimeout>|undefined;
+  if(publicationRungV1(clock.now()-started,rules)==="deferred"&&publicationDeferralV1({waitedMilliseconds:clock.now()-started,...watch?.since()===undefined?{}:{sinceProgressMilliseconds:watch.since()!}},rules)==="defer")break;
+  const controller=new AbortController(),signal=AbortSignal.any([stop,controller.signal]),last=index===rungs.length-1;let expired=false,cancel:(()=>void)|undefined;
   const check=():void=>{
-   const waited=Date.now()-started,since=watch?.since();
+   const waited=clock.now()-started,since=watch?.since();
    if(!last||publicationDeferralV1({waitedMilliseconds:waited,...since===undefined?{}:{sinceProgressMilliseconds:since}},rules)==="defer"){expired=true;controller.abort(new RangeError("The publication rung expired. / Die Stufe der Veröffentlichung ist abgelaufen."));return;}
-   timer=setTimeout(check,Math.max(1,Math.min(rules.deferMaximumMilliseconds-waited,waited<until?until-waited:rules.progressWindowMilliseconds-(since??0))));
+   cancel=clock.after(check,Math.max(1,Math.min(rules.deferMaximumMilliseconds-waited,waited<until?until-waited:rules.progressWindowMilliseconds-(since??0))));
   };
-  timer=setTimeout(check,Math.max(1,until-(Date.now()-started)));watch?.reset();
-  try{return{value:await attempt(megabytes,signal),megabytes,mode};}catch(error){if(stop.aborted||!expired)throw error;}finally{clearTimeout(timer);}
+  cancel=clock.after(check,Math.max(1,until-(clock.now()-started)));watch?.reset();
+  try{return{value:await attempt(megabytes,signal),megabytes,mode};}catch(error){if(stop.aborted||!expired)throw error;}finally{cancel?.();}
  }
- throw publicationDeferredV1(size.segmentMegabytes,Math.round((Date.now()-started)/1000));
+ throw publicationDeferredV1(size.segmentMegabytes,Math.round((clock.now()-started)/1000));
 }
 
 /** 🧯️ Runs `body` under the own limit of a publication: it remembers a stop, says it once, and forgets earlier stops when the run stayed inside. A guard is only set where the run is real (or a test measures it). */
@@ -94,7 +97,7 @@ export async function guardedPublicationV1<T>(environment:Environment,megabytes:
  try{return await limitedV1(ports,directory,write,guard===undefined?signal:AbortSignal.any([signal,guard.signal]),()=>megabytes,body);}finally{guard?.close();}
 }
 
-/** 🎟️ Accounts for live source capture, validation and publication around the promotion lock in two phases. With `phased` a standalone start is admitted quiet at the small, learned size of a freshness check and `work` receives `due`, which it awaits once a promotion is really due: it upgrades the reservation to the size of the publication in the fair queue (`upgradeBuildCapacityV1`) and returns when the grown reservation is held (a machine that otherwise idles grows it partially, to what is free: the mode is then `segmented`); a size not granted within `degradeAfterMilliseconds` gives the reservation back and grows a new one into one section, giving up with the typed refusal after `deferAfterMilliseconds`, so a check that finds nothing to promote never waits for or holds the publication memory. Without `phased` (an explicit promotion) the publication size is reserved up front and `due` returns at once. The size is the learned peak plus a bounded margin under a per-machine cap (`publicationSizeV1`), the wait degrades in every path (`degradingV1`), an enclosing reservation that holds one section publishes in sections, and `due.mode()` answers `segmented` when less than the full size was granted. `background` requests the memory in the `background` class, which holds back no work of the fleet (`Protocol.classes` of the host capacity schema); a publication a command waits for stays `batch` and keeps its precedence. The peak of a finished full run is stored under the check class, or under the publication class when it was upgraded; a stopped run teaches its own class, a segmented run teaches nothing.
+/** 🎟️ Accounts for live source capture, validation and publication around the promotion lock in two phases. With `phased` a standalone start is admitted quiet at the small, learned size of a freshness check and `work` receives `due`, which it awaits once a promotion is really due: it upgrades the reservation to the size of the publication in the fair queue (`upgradeBuildCapacityV1`) and returns when the grown reservation is held (a machine that otherwise idles grows it partially, to what is free: the mode is then `segmented`); a size not granted within `degradeAfterMilliseconds` gives the check back and asks outright, holding nothing while it waits, for one section (the same size when there is no smaller one), giving up with the typed refusal after `deferAfterMilliseconds` (with `progressiveGrowth` and no smaller size the funded growth keeps its place, check held, as long as the queue moves). In `promote` mode the wait for the check ends with the same refusal at the same limit (a start waits for its check until it is cancelled), so a check that finds nothing to promote never waits for or holds the publication memory. Every start, and every promote run with no suite to verify (a renewal), is phased, so one that waited looks again before it takes the memory of a publication; without `phased` (a promotion that runs a suite) the publication size is reserved up front and `due` returns at once. The size is the learned peak plus a bounded margin under a per-machine cap (`publicationSizeV1`), the wait degrades in every path (`degradingV1`), an enclosing reservation that holds one section publishes in sections, and `due.mode()` answers `segmented` when less than the full size was granted. `background` requests the memory in the `background` class, which holds back no work of the fleet (`Protocol.classes` of the host capacity schema); a publication a command waits for stays `batch` and keeps its precedence. The peak of a finished full run is stored under the check class, or under the publication class when it was upgraded; a stopped run teaches its own class, a segmented run teaches nothing.
  * @see ./🧪️tests/🟦️.ts */
 export async function withSealedPromotionCapacityV1<T>(environment:Environment,write:(text:string)=>void,signal:AbortSignal|undefined,work:(admitted:Environment,stop:AbortSignal,due:PublicationDueV1)=>Promise<T>,ports:Ports={}):Promise<T>{
  const own=signal===undefined?createCapacityControlV1():undefined,stop=signal??own!.control.signal;
@@ -102,13 +105,14 @@ export async function withSealedPromotionCapacityV1<T>(environment:Environment,w
   stop.throwIfAborted();
   const policy=BUILD_HOST_CAPACITY_POLICY_V1;
   const inherited=(ports.read??readLiveHostCapacityReservationV1)(environment,policy);
-  const verify=sealedPolicyV1.promotion.verify,rules=ports.rules??verify.publication;
+  const verify=sealedPolicyV1.promotion.verify,rules=ports.rules??verify.publication,clock=ports.schedule??wallClockV1;
+  const renewal=environment[sealedPolicyV1.modeVariable]==="promote";
   const withSegment=(megabytes:number):PublicationSizeV1=>({megabytes,segmentMegabytes:Math.min(rules.segmentMegabytes,megabytes),capMegabytes:megabytes,basis:"flat"});
   const sized=(directory:string,admission:Environment):PublicationSizeV1=>(ports.size??(ports.reserve===undefined?sizedPublicationV1:(_directory,_environment,megabytes)=>withSegment(megabytes)))(directory,admission,verify.publicationMegabytes);
   if(inherited!==undefined&&inherited.id===environment.SEMIO_HOST_CAPACITY_GRANT){
    const size=sized(hostCapacityDirectoryV1(environment),environment),minimum=size.segmentMegabytes;
    const began=Date.now(),small=" The enclosing reservation is too small to publish the tooling. / Die übergeordnete Zusage ist zu klein, um die Werkzeuge zu veröffentlichen.";
-   if(inherited.reservedMegabytes<minimum)await degradingV1({...size,megabytes:minimum},rules,stop,async(megabytes,rung)=>{
+   if(inherited.reservedMegabytes<minimum)await degradingV1(clock,{...size,megabytes:minimum},rules,stop,async(megabytes,rung)=>{
     if(!(ports.declare??declareHostCapacityNeedV1)(environment,megabytes))throw new RangeError("Cannot declare the capture capacity need. / Der Speicherbedarf für die Erfassung kann nicht angemeldet werden.");
     await (ports.upgrade??upgradeBuildCapacityV1)(rung,environment);
    });
@@ -132,16 +136,17 @@ export async function withSealedPromotionCapacityV1<T>(environment:Environment,w
   const started=Date.now(),size=sized(directory,clean),need=size.megabytes;
   const check=ports.phased===true?(ports.check??(ports.reserve===undefined?taughtCheckMegabytesV1:(_directory,megabytes)=>megabytes))(directory,verify.checkMegabytes,need):undefined,phased=check!==undefined&&check<need;
   let published=!phased,reported=false,mode:PublicationModeV1="full";
-  const running=():PublicationModeV1=>retry?.action==="segmented"?"segmented":mode;const watch=publicationWatchV1(rules);
+  const running=():PublicationModeV1=>retry?.action==="segmented"?"segmented":mode;const watch=publicationWatchV1(rules,clock.now);
   const kind=(outgrown:boolean,executed:boolean=false)=>mode==="segmented"?"segmented" as const:outgrown?"stopped" as const:published||executed?"publication" as const:"check" as const;
-  const reserveAt=(megabytes:number,inheritedSignal:AbortSignal)=>(ports.reserve??reserveRootCommandCapacityV1)({label:phased?"tooling freshness check":"tooling publication",megabytes,...phased?{quietMegabytes:check}:{},learn:run=>{if(!reported&&(run.status==="ok"||run.executed===true))recordPeakV1(directory,run.peakMegabytes,kind(false,run.executed===true),started);},priority:(ports.background??backgroundPromotionV1(environment))?"background":"tooling",onWait:facts=>watch.observe(facts),environment:clean,directory,...readWarden?{warden:()=>readWarden(directory)}:{},write:line=>write(line+"\n"),signal:inheritedSignal,requireAdmission:true,retainReservation:true});
+  const reserveAt=(megabytes:number,inheritedSignal:AbortSignal,outright=false)=>(ports.reserve??reserveRootCommandCapacityV1)({label:phased&&!outright?"tooling freshness check":"tooling publication",megabytes,...phased&&!outright?{quietMegabytes:check}:{},learn:run=>{if(!reported&&(run.status==="ok"||run.executed===true))recordPeakV1(directory,run.peakMegabytes,kind(false,run.executed===true),started);},priority:(ports.background??backgroundPromotionV1(environment))?"background":"tooling",onWait:facts=>watch.observe(facts),environment:clean,directory,...readWarden?{warden:()=>readWarden(directory)}:{},write:line=>write(line+"\n"),signal:inheritedSignal,requireAdmission:true,retainReservation:true});
   let reservation:ReturnType<typeof reserveAt>|undefined,requested=need;
   try{
    const answered=async(held:ReturnType<typeof reserveAt>,rung:AbortSignal)=>{
     try{const answer=await held.granted;rung.throwIfAborted();if(!answer)throw refuseCapacityV1("cancelled","root-wait-cancelled");reservation=held;return answer;}
     catch(error){held.release();await held.ended().catch(()=>undefined);throw error;}
    };
-   const take=async()=>phased?{value:await answered(reserveAt(need,stop),stop),megabytes:need,mode:"full" as PublicationModeV1}:await degradingV1(size,rules,stop,(megabytes,rung)=>answered(reserveAt(megabytes,rung),rung),watch);
+   const checked=async()=>renewal?(await degradingV1(clock,{...size,megabytes:check!,segmentMegabytes:check!},rules,stop,(_megabytes,rung)=>answered(reserveAt(need,rung),rung))).value:await answered(reserveAt(need,stop),stop);
+   const take=async()=>phased?{value:await checked(),megabytes:need,mode:"full" as PublicationModeV1}:await degradingV1(clock,size,rules,stop,(megabytes,rung)=>answered(reserveAt(megabytes,rung),rung),watch);
    const taken=await take();
    const grant=taken.value;requested=taken.megabytes;mode=taken.mode;
    stop.throwIfAborted();
@@ -153,15 +158,17 @@ export async function withSealedPromotionCapacityV1<T>(environment:Environment,w
    try{
     const actual=guard===undefined?stop:AbortSignal.any([stop,overran.signal]);actual.throwIfAborted();
     const grow=async()=>{
-     const taken=await degradingV1(size,rules,actual,async(megabytes,rung)=>{
-      if(megabytes<need){
+     const rungs=publicationRungsV1(size);let held=true;
+     const taken=await degradingV1(clock,size,rules,actual,async(megabytes,rung)=>{
+      if(!held){
        guard?.close();guard=undefined;reservation?.release();await reservation?.ended();reservation=undefined;
-       Object.assign(admitted,(await answered(reserveAt(megabytes,rung),rung)).environment);
+       Object.assign(admitted,(await answered(reserveAt(megabytes,rung,true),rung)).environment);
        guard=await watched();
       }
+      held=false;
       if(!(ports.declare??declareHostCapacityNeedV1)(admitted,megabytes))throw new RangeError("Cannot declare the publication capacity need. / Der Speicherbedarf für die Veröffentlichung kann nicht angemeldet werden.");
       if(await (ports.upgrade??upgradeBuildCapacityV1)(rung,admitted)==="absent")throw new RangeError("The tooling reservation is gone and cannot grow to the publication size. / Die Zusage für die Werkzeuge ist entfallen und kann nicht auf die Größe der Veröffentlichung wachsen.");
-     },ports.progressiveGrowth===true?watch:undefined);
+     },ports.progressiveGrowth===true?watch:undefined,rungs.length>1||ports.progressiveGrowth===true?rungs:[rungs[0]!,rungs[0]!]);
      const live=(ports.read??readLiveHostCapacityReservationV1)(admitted,policy);
      mode=taken.mode==="segmented"||live!==undefined&&live.reservedMegabytes<need?"segmented":"full";published=true;
     };

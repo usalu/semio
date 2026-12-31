@@ -1,0 +1,2 @@
+renderer	.	semio-renderer-wgpu-frame-actions,semio-renderer-wgpu-shell-pointer
+apps	🌎️hub	semio-hub-process-editor-app,semio-hub-cad-editor-app,semio-hub-sourcing-editor-app,semio-hub-sequence,semio-hub-vcs,semio-hub-trinity

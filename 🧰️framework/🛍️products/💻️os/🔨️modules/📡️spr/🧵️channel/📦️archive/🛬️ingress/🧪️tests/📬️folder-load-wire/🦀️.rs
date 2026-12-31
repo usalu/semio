@@ -37,6 +37,12 @@ fn key(row: &serde_json::Value) -> FolderArchiveLoadKey {
 
 #[test]
 fn folder_archive_load_wire_matches_the_language_neutral_law() {
+    let operations: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/📬️folder-load-wire/🔢️operation.json")).unwrap();
+    for row in operations.as_array().unwrap() {
+        let sequence = row["sequence"].as_str().unwrap().parse::<u64>().unwrap();
+        let expected = row["operation"].as_str().map(|value| value.parse::<u64>().unwrap());
+        assert_eq!(FolderArchiveLoadKey { instance: 1, activation: 0, lifetime: 0, sequence }.operation(), expected);
+    }
     let law: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/📬️folder-load-wire/🔣️.json")).unwrap();
     for row in law["requests"].as_array().unwrap() {
         let name = row["name"].as_str().unwrap();
@@ -45,6 +51,7 @@ fn folder_archive_load_wire_matches_the_language_neutral_law() {
         let (document, schema) = (row["document"].as_str().unwrap_or(""), row["schema"].as_str().unwrap_or(""));
         let action = match row["action"].as_str().unwrap() {
             "begin" => FolderArchiveLoadAction::Begin { seal: DocumentArchiveIngressSeal { bytes: row["extent"].as_u64().unwrap() as usize, sha256: hex(row["sha256"].as_str().unwrap()).try_into().unwrap() }, document, schema },
+            "begin-copy" => FolderArchiveLoadAction::BeginCopy { seal: DocumentArchiveIngressSeal { bytes: row["extent"].as_u64().unwrap() as usize, sha256: hex(row["sha256"].as_str().unwrap()).try_into().unwrap() }, document, schema },
             "page" => FolderArchiveLoadAction::Page { offset: row["offset"].as_u64().unwrap() as u32, bytes: &bytes },
             "finish" => FolderArchiveLoadAction::Finish,
             "publish" => FolderArchiveLoadAction::Publish,
@@ -56,7 +63,7 @@ fn folder_archive_load_wire_matches_the_language_neutral_law() {
         assert_eq!(FolderArchiveLoadRequest::decode(&wire).expect(name), request, "{name}");
         let mut truncated = wire.clone();
         truncated.truncate(wire.len() - 1);
-        assert!(FolderArchiveLoadRequest::decode(&truncated).is_none() || matches!(action, FolderArchiveLoadAction::Page { .. } | FolderArchiveLoadAction::Begin { .. }), "{name}");
+        assert!(FolderArchiveLoadRequest::decode(&truncated).is_none() || matches!(action, FolderArchiveLoadAction::Page { .. } | FolderArchiveLoadAction::Begin { .. } | FolderArchiveLoadAction::BeginCopy { .. }), "{name}");
     }
     for row in law["replies"].as_array().unwrap() {
         let name = row["reply"].as_str().unwrap();
@@ -64,6 +71,7 @@ fn folder_archive_load_wire_matches_the_language_neutral_law() {
         let padding = vec![0u8; row["length"].as_u64().unwrap() as usize];
         let action = match row["action"].as_str().unwrap() {
             "begin" => FolderArchiveLoadAction::Begin { seal: DocumentArchiveIngressSeal { bytes: 6, sha256: [0; 32] }, document: "d", schema: "s" },
+            "begin-copy" => FolderArchiveLoadAction::BeginCopy { seal: DocumentArchiveIngressSeal { bytes: 6, sha256: [0; 32] }, document: "d", schema: "s" },
             "page" => FolderArchiveLoadAction::Page { offset: row["offset"].as_u64().unwrap() as u32, bytes: &padding },
             "finish" => FolderArchiveLoadAction::Finish,
             "publish" => FolderArchiveLoadAction::Publish,
@@ -85,4 +93,19 @@ fn folder_archive_load_wire_matches_the_language_neutral_law() {
         assert_eq!(encoded, wire, "{name}");
         assert_eq!(FolderArchiveLoadReply::decode(request, &wire), Some(reply), "{name}");
     }
+}
+
+#[test]
+fn request_encoder_refuses_unscoped_keys_from_the_shared_corpus() {
+ let rows: Vec<serde_json::Value> = serde_json::from_str(include_str!("../🧫️fixtures/📬️folder-load-wire/🗝️key.json")).unwrap();
+ for row in rows {
+  let number = |name: &str| row[name].as_str().unwrap().parse::<u64>().unwrap();
+  let key = FolderArchiveLoadKey { instance: number("instance") as u32, activation: number("activation"), lifetime: number("lifetime"), sequence: number("sequence") };
+  let seal = DocumentArchiveIngressSeal { bytes: 6, sha256: [0; 32] };
+  let action = match row["action"].as_str().unwrap() { "begin" => FolderArchiveLoadAction::Begin { seal, document: "d", schema: "s" }, "begin-copy" => FolderArchiveLoadAction::BeginCopy { seal, document: "d", schema: "s" }, "page" => FolderArchiveLoadAction::Page { offset: 0, bytes: &[1] }, "finish" => FolderArchiveLoadAction::Finish, "publish" => FolderArchiveLoadAction::Publish, _ => FolderArchiveLoadAction::Cancel };
+  let request = FolderArchiveLoadRequest { key, action };
+  let encoded = request.encode();
+  assert_eq!(encoded.is_some(), row["valid"].as_bool().unwrap(), "{row}");
+  if let Some(bytes) = encoded { assert_eq!(FolderArchiveLoadRequest::decode(&bytes), Some(request)); }
+ }
 }

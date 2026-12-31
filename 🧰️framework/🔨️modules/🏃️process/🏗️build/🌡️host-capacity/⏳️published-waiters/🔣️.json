@@ -1,0 +1,161 @@
+{
+ "file": "waiters.json",
+ "maximumRows": 16,
+ "maximumBytes": 8192,
+ "unknown": "unknown",
+ "ownNames": [
+  "bun",
+  "bun.exe",
+  "repo",
+  "repo.exe"
+ ],
+ "maximumClimb": 4,
+ "Record": {
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+   "version",
+   "origin",
+   "atMs",
+   "count",
+   "wantedMegabytes",
+   "grantableMegabytes",
+   "measure",
+   "programs",
+   "heldMegabytes",
+   "callerGone",
+   "longest"
+  ],
+  "description": "EN: Who waits for memory at the capacity gate of one machine, for people: every waiting call counted, the longest waiting listed. `wantedMegabytes` is the full reservation, `leastMegabytes` what it starts with at least; `waitingSeconds` counts from the first request of the same call; `reason` is the code of the decision of the gate; `grantableMegabytes` what the gate could give out now; `programs` and `heldMegabytes` are what the call itself holds while it waits (a program shared by two calls counts once in the sums), by `measure`: `footprint` with compressed and swapped pages, `resident` without them; `grantMegabytes` what a call that waits inside another booking already has booked; `null` is unknown, never none; `callerAlive` says whether the program that made the call still runs. Written beside grants.json, read only by people and `repo fleet` views, never by the gate. No command lines. DE: Wer am Speicher-Tor einer Maschine wartet, für Menschen: jeder wartende Aufruf gezählt, die am längsten wartenden genannt. `wantedMegabytes` ist die volle Reservierung, `leastMegabytes` das Mindeste zum Start; `waitingSeconds` zählt ab der ersten Anfrage desselben Aufrufs; `reason` ist der Code der Entscheidung des Tors; `grantableMegabytes`, was das Tor jetzt vergeben könnte; `programs` und `heldMegabytes` hält der Aufruf selbst, während er wartet (`measure`: `footprint` mit komprimierten und ausgelagerten Seiten, `resident` ohne); `grantMegabytes`, was ein Aufruf innerhalb einer anderen Buchung schon gebucht hat; `null` heisst unbekannt, nie nichts; `callerAlive`: ob der Aufrufer noch läuft. Keine Befehlszeilen.",
+  "properties": {
+   "version": {
+    "const": 1
+   },
+   "origin": {
+    "type": "string",
+    "maxLength": 32
+   },
+   "atMs": {
+    "type": "integer",
+    "minimum": 0
+   },
+   "count": {
+    "type": "integer",
+    "minimum": 0
+   },
+   "wantedMegabytes": {
+    "type": "integer",
+    "minimum": 0
+   },
+   "grantableMegabytes": {
+    "type": "integer",
+    "minimum": 0
+   },
+   "measure": {
+    "enum": [
+     "footprint",
+     "resident",
+     null
+    ]
+   },
+   "programs": {
+    "type": [
+     "integer",
+     "null"
+    ],
+    "minimum": 0
+   },
+   "heldMegabytes": {
+    "type": [
+     "integer",
+     "null"
+    ],
+    "minimum": 0
+   },
+   "callerGone": {
+    "type": [
+     "integer",
+     "null"
+    ],
+    "minimum": 0
+   },
+   "longest": {
+    "type": "array",
+    "maxItems": 16,
+    "items": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "operation",
+      "priority",
+      "wantedMegabytes",
+      "leastMegabytes",
+      "waitingSeconds",
+      "reason",
+      "programs",
+      "heldMegabytes",
+      "grantMegabytes",
+      "callerAlive"
+     ],
+     "properties": {
+      "operation": {
+       "type": "string",
+       "maxLength": 64
+      },
+      "label": {
+       "type": "string",
+       "maxLength": 48
+      },
+      "priority": {
+       "type": "string",
+       "maxLength": 32
+      },
+      "wantedMegabytes": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "leastMegabytes": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "waitingSeconds": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "reason": {
+       "type": "string",
+       "maxLength": 32
+      },
+      "programs": {
+       "type": [
+        "integer",
+        "null"
+       ],
+       "minimum": 0
+      },
+      "heldMegabytes": {
+       "type": [
+        "integer",
+        "null"
+       ],
+       "minimum": 0
+      },
+      "grantMegabytes": {
+       "type": [
+        "integer",
+        "null"
+       ],
+       "minimum": 0
+      },
+      "callerAlive": {
+       "type": [
+        "boolean",
+        "null"
+       ]
+      }
+     }
+    }
+   }
+  }
+ }
+}

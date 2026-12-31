@@ -1,10 +1,16 @@
+import {Database} from "bun:sqlite";
 import {expect, test} from "bun:test";
 import {createActor, createMachine} from "xstate";
 import {mkdirSync, mkdtempSync, rmSync, writeFileSync} from "node:fs";
 import {join} from "node:path";
-import {acceptCandidate,centralAirEvidence,CENTRAL_AIR_CHECKS,deferredWeatherEvidence,matchesReleaseAcceptance,releaseAcceptance,portableWeatherEvidence,PORTABLE_WEATHER_CHECKS,ventilationPreviewEvidence} from "./accept-on.ts";
+import {acceptCandidate,centralAirEvidence,CENTRAL_AIR_CHECKS,deferredWeatherEvidence,gbxmlRootEvidence,matchesReleaseAcceptance,nativeJsonEvidence,releaseAcceptance,portableWeatherEvidence,PORTABLE_WEATHER_CHECKS,storedVersionCopyEvidence,ventilationPreviewEvidence} from "./accept-on.ts";
 import cases from "./accept-on.json";
 import ventilationPreviewLaw from "./ventilation-preview-evidence.json";
+import ventilationEditHistoryLaw from "./ventilation-edit-history-evidence.json";
+import storedVersionCopyLaw from "./stored-version-copy-evidence.json";
+import gbxmlRootLaw from "./gbxml-root-route-evidence.json";
+import nativeJsonLaw from "./native-json-route-evidence.json";
+import chartTouchLaw from "./chart-touch-evidence.json";
 import {ventilationDesignDocument} from "../acceptance/scenarios/79c-ventilation-preview.ts";
 import {ANY} from "../acceptance/model.ts";
 import evidenceCases from "./central-air-evidence.json";
@@ -60,7 +66,7 @@ test("release requires both origin observations from the imported-weather scenar
   }
 });
 
-test("staging refuses a receipt from before the deferred EPW gate", () => {
+test("staging refuses older browser evidence receipts", () => {
   const generated = join(import.meta.dirname, "..", "🗑️generated");
   mkdirSync(generated, {recursive: true});
   const root = mkdtempSync(join(generated, "accept-deferred-"));
@@ -72,6 +78,12 @@ test("staging refuses a receipt from before the deferred EPW gate", () => {
     expect(matchesReleaseAcceptance(previous as typeof expected, expected)).toBe(false);
     expect(matchesReleaseAcceptance({...expected, version: 5}, expected)).toBe(false);
     expect(matchesReleaseAcceptance({...expected, version: 6}, expected)).toBe(false);
+    expect(matchesReleaseAcceptance({...expected, version: 7}, expected)).toBe(false);
+    expect(matchesReleaseAcceptance({...expected, version: 8}, expected)).toBe(false);
+    expect(matchesReleaseAcceptance({...expected, version: 9}, expected)).toBe(false);
+    expect(matchesReleaseAcceptance({...expected, version: 10}, expected)).toBe(false);
+    expect(matchesReleaseAcceptance({...expected, version: 15}, expected)).toBe(false);
+    expect(matchesReleaseAcceptance({...expected, version: 16}, expected)).toBe(false);
   } finally { rmSync(root, {recursive: true, force: true}); }
 });
 
@@ -109,14 +121,95 @@ test("the strict central-air evidence agrees with its independent report schema"
 });
 
 test("release requires the actual bilingual ventilation preview checks", () => {
-  const checks = ventilationPreviewLaw.checks.map(id => ({scenario: ventilationPreviewLaw.scenario, id, result: "pass", ok: true}));
+  const checks = [ventilationPreviewLaw, ventilationEditHistoryLaw].flatMap(law =>
+    law.checks.map(id => ({scenario: law.scenario, id, result: "pass", ok: true})));
   const report = {failed: 0, missing: 0, checks};
   expect(ventilationPreviewEvidence(report)).toBe(true);
-  for (const id of ventilationPreviewLaw.checks) {
+  for (const {id} of checks) {
     expect(ventilationPreviewEvidence({...report, checks: checks.filter(check => check.id !== id)})).toBe(false);
     expect(ventilationPreviewEvidence({...report, checks: checks.map(check => check.id === id ? {...check, scenario: "central-air"} : check)})).toBe(false);
   }
   expect(ventilationPreviewEvidence({...report, failed: 1})).toBe(false);
+});
+
+test("release requires the actual stored-version copy browser checks", () => {
+  const {scenario, checks: required} = storedVersionCopyLaw;
+  const checks = required.map(id => ({scenario, id, result: "pass", ok: true}));
+  const report = {failed: 0, missing: 0, checks};
+  expect(storedVersionCopyEvidence(report)).toBe(true);
+  for (const {id} of checks) {
+    expect(storedVersionCopyEvidence({...report, checks: checks.filter(check => check.id !== id)})).toBe(false);
+    expect(storedVersionCopyEvidence({...report, checks: checks.map(check =>
+      check.id === id ? {...check, scenario: "checkpoint-recovery"} : check)})).toBe(false);
+    expect(storedVersionCopyEvidence({...report, checks: checks.map(check =>
+      check.id === id ? {...check, result: "fail", ok: false} : check)})).toBe(false);
+  }
+  expect(storedVersionCopyEvidence({...report, missing: 1})).toBe(false);
+});
+
+test("the release requires qualified and UTF-16 gbXML, both foreign roots and localized malformed-file refusals", () => {
+  const {scenario, checks: required} = gbxmlRootLaw;
+  const checks = required.map(id => ({scenario, id, result: "pass", ok: true}));
+  const report = {failed: 0, missing: 0, checks};
+  expect(gbxmlRootEvidence(report)).toBe(true);
+  for (const {id} of checks) {
+    expect(gbxmlRootEvidence({...report, checks: checks.filter(check => check.id !== id)})).toBe(false);
+    expect(gbxmlRootEvidence({...report, checks: checks.map(check =>
+      check.id === id ? {...check, scenario: "notice-probe"} : check)})).toBe(false);
+    expect(gbxmlRootEvidence({...report, checks: checks.map(check =>
+      check.id === id ? {...check, result: "fail", ok: false} : check)})).toBe(false);
+  }
+  expect(gbxmlRootEvidence({...report, failed: 1})).toBe(false);
+});
+
+test("the release requires native Energy JSON to open the authored model", () => {
+  const {scenario, checks: required} = nativeJsonLaw;
+  const checks = required.map(id => ({scenario, id, result: "pass", ok: true}));
+  const report = {failed: 0, missing: 0, checks};
+  expect(nativeJsonEvidence(report)).toBe(true);
+  for (const {id} of checks) {
+    expect(nativeJsonEvidence({...report, checks: checks.filter(check => check.id !== id)})).toBe(false);
+    expect(nativeJsonEvidence({...report, checks: checks.map(check =>
+      check.id === id ? {...check, scenario: "central-air-exchange"} : check)})).toBe(false);
+  }
+  expect(nativeJsonEvidence({...report, failed: 1})).toBe(false);
+});
+
+test("the browser receipt requires one unambiguous exact observation for each required check", async () => {
+  const fixtures = await Bun.file(join(import.meta.dirname, "release-check-identity.json")).json();
+  const {chartTouchEvidence} = await import("./accept-on.ts");
+  const laws = [[nativeJsonLaw, nativeJsonEvidence], [chartTouchLaw, chartTouchEvidence]] as const;
+  const database = new Database(":memory:");
+  try {
+    const verdict = database.query(`
+      SELECT NOT EXISTS (
+        SELECT 1 FROM json_each($required) AS wanted
+        LEFT JOIN json_each($rows) AS observed
+          ON observed.value ->> '$.scenario' = $scenario
+          AND observed.value ->> '$.id' = wanted.value
+        GROUP BY wanted.value
+        HAVING count(observed.value) != 1
+          OR max(observed.value ->> '$.result' = 'pass' AND json_type(observed.value, '$.ok') = 'true') != 1
+      ) AS accepted
+    `);
+    for (const [law, evidence] of laws) {
+      expect(typeof evidence).toBe("function");
+      const checks = law.checks.map(id => ({scenario: law.scenario, id, result: "pass", ok: true}));
+      for (const fixture of fixtures) {
+        const row = {...checks[0]!, ...fixture.observation};
+        const rows = fixture.observation ? [...checks, row] : checks;
+        const oracle = verdict.get({$required: JSON.stringify(law.checks), $scenario: law.scenario, $rows: JSON.stringify(rows)}) as {accepted: number};
+        expect(Boolean(oracle.accepted), fixture.label).toBe(fixture.accepted);
+        expect(evidence({failed: 0, missing: 0, checks: rows}), fixture.label).toBe(fixture.accepted);
+      }
+      for (const check of checks) {
+        const rows = checks.filter(row => row !== check);
+        const oracle = verdict.get({$required: JSON.stringify(law.checks), $scenario: law.scenario, $rows: JSON.stringify(rows)}) as {accepted: number};
+        expect(Boolean(oracle.accepted), check.id).toBe(false);
+        expect(evidence({failed: 0, missing: 0, checks: rows}), check.id).toBe(false);
+      }
+    }
+  } finally { database.close(); }
 });
 
 test("the ventilation chooser receives the canonical Energy snapshot", async () => {

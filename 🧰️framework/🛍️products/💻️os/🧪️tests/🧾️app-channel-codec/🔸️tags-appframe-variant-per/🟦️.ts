@@ -23,7 +23,7 @@ export function registerTagsAppframeVariantPerTests(): void {
     expect(encodeAppFrame({ UiSnapshotEnd: { revision: 0 } })[0]).toBe(22);
     expect(encodeAppFrame({ WindowConfigs: { in_reply_to: 0, entries: [] } })[0]).toBe(24);
     expect(encodeAppFrame({ DocumentArchive: { in_reply_to: 0, archive: { parent_pack: [], parent_spr: [], members: [] } } })[0]).toBe(26);
-    expect(encodeAppFrame({ DocumentArchiveLoad: { in_reply_to: 0, status: { operation: 1, state: "ready", completed: 2, total: 2, ahead: 0, fault: [] } } })[0]).toBe(27);
+    expect(encodeAppFrame({ DocumentArchiveLoad: { in_reply_to: 0, status: { operation: 1n, state: "ready", completed: 2, total: 2, ahead: 0, fault: [] } } })[0]).toBe(27);
     expect(encodeAppFrame({ ChildHeads: { in_reply_to: 0, entries: [] } })[0]).toBe(32);
     expect(() => decodeAppFrame(new Uint8Array([32, 1, 0x81, 0x08]))).toThrow("decodeAppFrame: child head count exceeds the member authority");
   });

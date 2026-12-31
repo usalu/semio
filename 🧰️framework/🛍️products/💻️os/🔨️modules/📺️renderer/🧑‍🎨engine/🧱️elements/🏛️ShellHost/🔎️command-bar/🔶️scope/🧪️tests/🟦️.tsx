@@ -4,9 +4,11 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, render } from "@semio-tech/ui-react/test";
 import { documentActivationLabel } from "@semio-tech/framework";
 import { useScopeState } from "../🟦️.tsx";
+import { supersedeGateV1 } from "../../../../🛠️ShellHelpers/🧊️static-site/🚧️supersede/🟦️.ts";
 import { createDocumentSwitchesV1 } from "../../../🔀️document-switch/🟦️.ts";
 import { inputRefusalNoticeTextV1 } from "../../../🎯️input-ledger/🟦️.ts";
 import roleCases from "./🔣️.json";
+import lifetime from "./🧫️example-retirement.json";
 
 afterEach(cleanup);
 
@@ -30,7 +32,7 @@ function shell(locale: "en" | "de") {
   };
   const hook: { current?: ReturnType<typeof useScopeState> } = {};
   function Probe(): null { hook.current = useScopeState({ core } as unknown as Parameters<typeof useScopeState>[0]); return null; }
-  render(<Probe />);
+  const view = render(<Probe />);
   const open = async (exampleId: string) => {
     const before = loads.length;
     let opening: Promise<unknown> | undefined;
@@ -39,7 +41,7 @@ function shell(locale: "en" | "de") {
     return { settled: async (settle: () => void) => { await act(async () => { settle(); await opening; }); } };
   };
   const opening = (example: string) => documentActivationLabel("openingExample", locale, { example });
-  return { shown, loads, held, open, opening, core };
+  return { shown, loads, held, open, opening, core, hook, rerender: () => view.rerender(<Probe />), unmount: view.unmount };
 }
 
 describe("⏳️ the opening notice of an example", () => {
@@ -76,6 +78,55 @@ describe("⏳️ the opening notice of an example", () => {
     await load.settled(() => host.loads[0]!.reject(new Error("broken")));
     expect(host.held.size).toBe(0);
     expect(host.shown).toEqual([["error", documentActivationLabel("exampleRefused", "en", { example: "demo", reason: inputRefusalNoticeTextV1("dispatch-failed", "en") })]]);
+  });
+
+  it("does not dispatch when the editor closes during the replacement risk read", async () => {
+    const host = shell("en");
+    let answer!: (atRisk: boolean) => void;
+    const gate = supersedeGateV1(host.core.sessionRef);
+    gate.connect({ capture: () => ({ name: "drawing", alive: () => true, current: () => true, atRisk: () => new Promise(resolve => { answer = resolve; }), save: async () => "saved" }) });
+    let pending!: Promise<unknown>;
+    await act(async () => { pending = host.hook.current!.dispatchActiveExample("demo")!; });
+    await act(() => vi.waitFor(() => expect(answer).toBeTypeOf("function")));
+    host.unmount();
+    expect(host.core.documents.documentSwitchesV1.current() !== null).toBe(lifetime.retired.switchActive);
+    await act(async () => { answer(false); await new Promise(resolve => setTimeout(resolve, 0)); });
+    const dispatched = host.core.onAction.mock.calls.length;
+    if (host.loads.length) host.loads[0]!.resolve({ kind: "applied" });
+    await act(async () => { await pending; });
+    expect(dispatched).toBe(lifetime.retired.dispatches);
+    expect(gate.current()).toBeNull();
+  });
+
+  it("keeps a pending choice through a same-owner rerender", async () => {
+    const host = shell("en");
+    const load = await host.open("demo");
+    host.core.focusedProgram = { ...host.core.focusedProgram };
+    host.rerender();
+    expect(host.held.size).toBe(lifetime.stable.notices);
+    expect(host.core.documents.documentSwitchesV1.current() !== null).toBe(lifetime.stable.switchActive);
+    await load.settled(() => host.loads[0]!.resolve({ kind: "applied" }));
+  });
+
+  it("retires a pending notice when another program gains focus", async () => {
+    const host = shell("en");
+    const load = await host.open("demo");
+    host.core.focusedProgram = { ...host.core.focusedProgram, instanceId: 2 };
+    host.rerender();
+    expect(host.core.documents.documentSwitchesV1.current() !== null).toBe(lifetime.retired.switchActive);
+    expect(host.held.size).toBe(0);
+    await load.settled(() => host.loads[0]!.resolve({ kind: "refused", reason: "not-applied" }));
+    expect(host.shown).toEqual([]);
+  });
+
+  it("retires the opening notice and late refusal when its editor closes", async () => {
+    const host = shell("en");
+    const load = await host.open("demo");
+    expect(host.held.size).toBe(1);
+    host.unmount();
+    expect(host.held.size).toBe(0);
+    await load.settled(() => host.loads[0]!.resolve({ kind: "refused", reason: "not-applied" }));
+    expect(host.shown).toEqual([]);
   });
 
   it("leaves when another choice cancels the load, and the cancelled load says nothing", async () => {

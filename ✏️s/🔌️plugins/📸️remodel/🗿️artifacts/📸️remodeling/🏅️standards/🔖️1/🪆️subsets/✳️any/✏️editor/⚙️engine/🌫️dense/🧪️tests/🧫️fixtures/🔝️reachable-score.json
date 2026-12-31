@@ -1,0 +1,14 @@
+{
+  "law": "The reachable score is the mean of the best_k largest of the scores so far and one score of 1.001 for every view still open.",
+  "cases": [
+    { "scores": [0.2], "open": 3, "bestK": 3, "bound": 1.001 },
+    { "scores": [0.9, 0.1], "open": 2, "bestK": 3, "bound": 0.967333 },
+    { "scores": [0.3, 0.2], "open": 2, "bestK": 3, "bound": 0.767333 },
+    { "scores": [0.8, 0.6, -0.4], "open": 1, "bestK": 3, "bound": 0.800333 },
+    { "scores": [0.5], "open": 0, "bestK": 3, "bound": 0.5 },
+    { "scores": [0.9, 0.7, 0.5, 0.1], "open": 0, "bestK": 3, "bound": 0.7 },
+    { "scores": [0.4], "open": 2, "bestK": 1, "bound": 1.001 },
+    { "scores": [-1.0, -1.0], "open": 1, "bestK": 4, "bound": -0.333 },
+    { "scores": [0.95, 0.94, 0.93], "open": 1, "bestK": 2, "bound": 0.9755 }
+  ]
+}

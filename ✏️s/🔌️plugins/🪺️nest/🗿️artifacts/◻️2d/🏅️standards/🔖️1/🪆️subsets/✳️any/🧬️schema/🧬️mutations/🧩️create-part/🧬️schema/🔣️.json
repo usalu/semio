@@ -5,7 +5,10 @@
   "type": "object",
   "additionalProperties": false,
   "required": [
-    "part"
+    "part",
+    "placements",
+    "counterpartSources",
+    "reservations"
   ],
   "properties": {
     "part": {
@@ -19,6 +22,25 @@
         },
         "group": "value",
         "order": 10
+      }
+    },
+    "placements": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/Placement"
+      }
+    },
+    "counterpartSources": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^nest2d-kind-v1:[0-9a-f]{64}$"
+      }
+    },
+    "reservations": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/Nest2dInstanceKey"
       }
     }
   },
@@ -310,6 +332,87 @@
           }
         }
       }
+    },
+    "Placement": {
+      "type": "object",
+      "description": "One placed copy.",
+      "additionalProperties": false,
+      "required": [
+        "partId",
+        "copy",
+        "stockId",
+        "stockCopy",
+        "pose",
+        "pinned"
+      ],
+      "properties": {
+        "partId": {
+          "type": "string"
+        },
+        "copy": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4294967295
+        },
+        "stockId": {
+          "type": "string"
+        },
+        "stockCopy": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4294967295
+        },
+        "pose": {
+          "$ref": "#/definitions/Pose"
+        },
+        "pinned": {
+          "type": "boolean"
+        }
+      }
+    },
+    "Pose": {
+      "type": "object",
+      "description": "Where a copy lies.",
+      "additionalProperties": false,
+      "required": [
+        "x",
+        "y",
+        "angle",
+        "mirrored"
+      ],
+      "properties": {
+        "x": {
+          "type": "number"
+        },
+        "y": {
+          "type": "number"
+        },
+        "angle": {
+          "type": "number"
+        },
+        "mirrored": {
+          "type": "boolean"
+        }
+      }
+    },
+    "Nest2dInstanceKey": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "partId",
+        "copy"
+      ],
+      "properties": {
+        "partId": {
+          "type": "string"
+        },
+        "copy": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4294967295
+        }
+      }
     }
-  }
+  },
+  "x-semio-inverse-rows": { "fixed": 1 }
 }

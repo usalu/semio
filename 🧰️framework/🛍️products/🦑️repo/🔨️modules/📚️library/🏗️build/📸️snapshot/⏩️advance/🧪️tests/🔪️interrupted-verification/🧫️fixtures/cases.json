@@ -1,0 +1,25 @@
+{
+ "files": 40,
+ "edited": [
+  "🧰️framework/a/f00.ts",
+  "🧰️framework/a/f01.ts",
+  "🧰️framework/a/f02.ts",
+  "🧰️framework/a/f03.ts",
+  "🧰️framework/a/f04.ts"
+ ],
+ "killedAfterCopies": 3,
+ "meanwhile": {
+  "put": {
+   "🧰️framework/a/f10.ts": "export const later=1;\n",
+   "🧰️framework/a/new.ts": "export const fresh=1;\n"
+  },
+  "sameSize": {
+   "rewritten": "🧰️framework/a/f11.ts",
+   "replacedKeepingTime": "🧰️framework/a/f12.ts"
+  },
+  "delete": [
+   "🧰️framework/a/f00.ts",
+   "🧰️framework/a/f20.ts"
+  ]
+ }
+}

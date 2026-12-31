@@ -11,7 +11,7 @@ use semio_s_artifact_remodel_remodeling_modes::editor::remodeling::modes::captur
 fn render_layers(scene: &semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::RemodelingSnapshot, cursor: &RemodelingFrameCursor) -> String {
     let config = semio_s_artifact_remodel_remodeling_modes::editor::remodeling::modes::capture::windows::frames::config::RemodelingFramesWindowConfig { frame_cursor: cursor.clone() };
     let node = render(scene, &config, false, semio_plugin::Locale::En, &RemodelingLabels::NATIVE_EN).expect("frames view");
-    let scene = semio_plugin::artifact_app_laws::built_surface_scene::<semio_plugin::Canvas2dScene>(node.children.iter().nth(1).expect("frames surface")).expect("frames scene");
+    let scene = node.children.iter().find_map(|child| semio_plugin::artifact_app_laws::built_surface_scene::<semio_plugin::Canvas2dScene>(child).ok()).expect("frames scene");
     scene.layers_json
 }
 
@@ -27,11 +27,9 @@ fn a_document_without_media_offers_both_imports_in_every_language() {
     }
 }
 
-/// 🎞️ The committed Synthetic Orbit example carries one stream of ten frames: once it is the open
-/// document, an unset frame cursor shows its first frame (the asset the first frame names is drawn),
-/// and a cursor naming a frame the stream lacks falls back to that first frame too.
+/// 🎞️ The orbit opens at the gallery, and its single-photo view falls back to the first frame when needed.
 #[semio_framework_async_macros::async_test]
-async fn an_unset_frame_cursor_falls_back_to_the_first_stream_and_frame() {
+async fn an_unset_frame_cursor_shows_the_gallery() {
     let mut app = app().await;
     let loaded = dispatch(&mut app, RemodelingCommand::SetActiveExample(SetActiveExample { example_id: semio_s_artifact_remodel_remodeling_examples::examples::synthetic_orbit::ID.into() })).await;
     assert!(!loaded.edited_document(), "example replacement does not publish an edit");
@@ -40,7 +38,12 @@ async fn an_unset_frame_cursor_falls_back_to_the_first_stream_and_frame() {
     let stream = scene.streams.first().expect("the example carries a stream");
     let first = stream.frames.first().expect("the example carries frames");
     let layers = render_layers(&scene, &RemodelingFrameCursor::default());
-    assert!(layers.contains(&format!("\"id\":\"{}\"", first.asset_id)), "the first frame is drawn: {}", &layers[..layers.len().min(200)]);
+    let gallery: serde_json::Value = serde_json::from_str(&layers).expect("gallery layers");
+    let records = gallery.as_array().expect("gallery records");
+    assert_eq!(records[0]["gallery"], "All photos");
+    assert_eq!(records[1]["activate"]["args"]["streamId"], stream.id.as_str());
+    assert_eq!(records[1]["activate"]["args"]["frameIndex"].as_f64(), Some(f64::from(first.index)));
+    assert_eq!(records.iter().filter(|row| row["kind"] == "image").count(), stream.frames.len().min(24));
     let beyond = render_layers(&scene, &RemodelingFrameCursor { stream_id: Some(stream.id.clone()), frame_index: u32::MAX, ..Default::default() });
     assert!(beyond.contains(&format!("\"id\":\"{}\"", first.asset_id)), "a frame the stream lacks falls back to its first frame");
     assert_eq!(render_layers(&scene, &RemodelingFrameCursor { stream_id: Some("missing-stream".into()), frame_index: 0, ..Default::default() }), "[]", "a cursor naming a stream the document lacks stays empty");
@@ -89,7 +92,7 @@ async fn the_cursor_moves_the_frame_shown_and_every_window_without_a_document_ed
     let scene = app.snapshot().expect("snapshot");
     let stream = scene.streams.first().expect("stream").clone();
     let third = stream.frames[2].clone();
-    let picked = dispatch(&mut app, RemodelingCommand::SetFrameCursor(SetFrameCursor { stream_id: Some(stream.id.clone()), frame_index: third.index })).await;
+    let picked = dispatch(&mut app, RemodelingCommand::SetFrameCursor(SetFrameCursor { frame_ordinal: None, stream_id: Some(stream.id.clone()), frame_index: third.index })).await;
     assert!(!picked.edited_document(), "{:?}", picked.lanes);
     let frames = render_in_window(&mut app, REMODELING_PLAY_BODY_FRAMES, REMODELING_PLAY_WINDOW_FRAMES).await;
     let drawn: semio_plugin::Canvas2dScene = semio_plugin::artifact_app_laws::decode_fixture_scene_with_lanes(&frames).expect("frames scene");
@@ -115,6 +118,8 @@ fn a_frames_window_shows_the_picture_selected_elsewhere_and_else_its_own() {
     let own = RemodelingFrameCursor { stream_id: Some("a".into()), frame_index: 2 };
     assert_eq!(followed(&own, Some("b"), 7), RemodelingFrameCursor { stream_id: Some("b".into()), frame_index: 7 });
     assert_eq!(followed(&own, None, 7), own);
+    let gallery = RemodelingFrameCursor { stream_id: Some(SHEET_STREAM.into()), frame_index: 1 };
+    assert_eq!(followed(&gallery, Some("b"), 7), gallery);
 }
 
 /// 🎲️ A PNG no encoder can shrink, written by the third-party `png` crate.
@@ -148,13 +153,22 @@ fn the_frames_window_stays_within_the_surface_limits_for_any_picture_and_overlay
         scene.assets.cold_insert("picture".to_string(), handle);
         scene.streams.push(MediaStream { id: "s".into(), frames: vec![FrameRef { index: 0, asset_id: "picture".into(), ..Default::default() }], ..Default::default() });
         scene.gcps = (0..number("observations")).map(|index| GroundControlPoint { id: format!("g{index}"), name: format!("point {index}"), observations: vec![GcpObservation { stream_id: "s".into(), frame_index: 0, pixel: [1.0, 1.0] }], ..Default::default() }).collect();
-        let config = semio_s_artifact_remodel_remodeling_modes::editor::remodeling::modes::capture::windows::frames::config::RemodelingFramesWindowConfig::default();
-        let layers: serde_json::Value = serde_json::from_str(&render_layers(&scene, &RemodelingFrameCursor::default())).expect("layers");
+        let frame_cursor = RemodelingFrameCursor { stream_id: Some("s".into()), frame_index: 0 };
+        let layers: serde_json::Value = serde_json::from_str(&render_layers(&scene, &frame_cursor)).expect("layers");
+        let config = semio_s_artifact_remodel_remodeling_modes::editor::remodeling::modes::capture::windows::frames::config::RemodelingFramesWindowConfig { frame_cursor };
         let node = render(&scene, &config, false, semio_plugin::Locale::En, &RemodelingLabels::NATIVE_EN).expect(name);
         if let Err(fault) = semio_ui_runtime_reconcile::fresh_surface_reconcile_usage("1:remodeling-frames", semio_plugin::built_to_component_tree(node)) {
             panic!("{name}: {fault:?}");
         }
-        let picture = layers.as_array().expect("records").first().unwrap_or_else(|| panic!("{name}: no picture"));
+        let records = layers.as_array().expect("records");
+        let picture = records.first().unwrap_or_else(|| panic!("{name}: no picture"));
+        let observations = &records[1..];
+        let maximum = fixture["maxPublishedObservations"].as_u64().expect("overlay cap");
+        assert_eq!(observations.is_empty(), number("observations") == 0, "{name}");
+        assert!(observations.len() as u64 <= case["observations"].as_u64().unwrap().min(maximum), "{name}");
+        for (index, record) in observations.iter().enumerate() {
+            assert_eq!(record["id"], format!("gcp-observation-g{index}-0"), "{name}");
+        }
         assert_eq!((picture["kind"].as_str(), picture["width"].as_f64(), picture["height"].as_f64()), (Some("image"), Some(f64::from(width)), Some(f64::from(height))), "{name}");
         let sent = picture["dataUrl"].as_str().and_then(|url| url.strip_prefix("data:image/png;base64,")).expect("data url");
         let decoder = png::Decoder::new(std::io::Cursor::new(base64_codec::base64_standard_decode(sent.as_bytes()).expect("base64")));
@@ -162,4 +176,22 @@ fn the_frames_window_stays_within_the_surface_limits_for_any_picture_and_overlay
         assert_eq!(sent == asset.data, case["asStored"].as_bool().expect("asStored"), "{name}: {} x {}", reader.info().width, reader.info().height);
         assert!(reader.info().width <= width && reader.info().height <= height, "{name}");
     }
+}
+
+#[test]
+fn selected_unplaced_photo_offers_explicit_pose_and_joint_estimation() {
+    use semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::schema::snapshot::{FramePrior, CameraPose};
+    use semio_s_artifact_remodel_remodeling_modes::editor::remodeling::transient::RemodelingTransient;
+    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+    let mut scene = playback_scene();
+    scene.streams[0].frames[0].asset_id = "photo".into();
+    let cursor = RemodelingFrameCursor { stream_id: Some("clip".into()), frame_index: 0 };
+    let config = semio_s_artifact_remodel_remodeling_modes::editor::remodeling::modes::capture::windows::frames::config::RemodelingFramesWindowConfig { frame_cursor: cursor };
+    let selected = RemodelingTransient { stream_id: Some("clip".into()), frame_index: 0, ..Default::default() };
+    let describe = |scene: &_| format!("{:?}", render_inspected(scene, &config, false, &selected, semio_plugin::Locale::En, &RemodelingLabels::NATIVE_EN, None, None, None, false, false).unwrap());
+    let unplaced = describe(&scene);
+    assert!(unplaced.contains("setCameraPoseMode") && unplaced.contains("initialize") && unplaced.contains("toolRunStart") && unplaced.contains("reconstruction"), "{unplaced}");
+    scene.frame_priors.push(FramePrior { asset_id: "photo".into(), pose: Some(CameraPose::default()), ..Default::default() });
+    let placed = describe(&scene);
+    assert!(placed.contains("setCameraPoseMode") && placed.contains("clear") && !placed.contains("initialize"), "{placed}");
 }

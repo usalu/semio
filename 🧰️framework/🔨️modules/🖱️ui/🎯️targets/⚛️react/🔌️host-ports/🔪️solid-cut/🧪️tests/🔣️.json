@@ -1,0 +1,14 @@
+{
+  "denseCylinder": {"radius":2,"height":4,"segments":1200,"cuts":[[[-1.05,-3,-0.5],[-0.45,3,0.5]],[[0.45,-3.4,-0.5],[1.05,3.4,0.5]]]},
+  "cylinderSeam": {"radius":2,"height":4,"segments":16,"cutBounds":[[-0.5,-0.5,-0.5],[0.5,0.5,0.5]],"acceptedGap":5e-13,"rejectedGap":2e-7},
+  "cases": [
+    {"id":"piercing tool","stock":[[-2,-2,-2],[2,2,2]],"tools":[[[-1,-1,-3],[1,1,3]]],"volume":48,"area":120},
+    {"id":"rotated tool","stock":[[-2,-2,-2],[2,2,2]],"tools":[[[-1,-1,-3],[1,1,3]]],"toolRotationZ":30,"volume":48,"area":120},
+    {"id":"inner cavity","stock":[[-2,-2,-2],[2,2,2]],"tools":[[[-1,-1,-1],[1,1,1]]],"volume":56,"area":120},
+    {"id":"coplanar exterior contact","stock":[[-2,-2,-2],[2,2,2]],"tools":[[[2,-1,-1],[4,1,1]]],"volume":64,"area":96},
+    {"id":"coincident stock and tool","stock":[[-1,-1,-1],[1,1,1]],"tools":[[[-1,-1,-1],[1,1,1]]],"volume":0,"area":0},
+    {"id":"tool encloses stock","stock":[[-1,-1,-1],[1,1,1]],"tools":[[[-2,-2,-2],[2,2,2]]],"volume":0,"area":0},
+    {"id":"overlapping ordered cutters","stock":[[-2,-2,-2],[2,2,2]],"tools":[[[-1,-1,-3],[0.5,1,3]],[[-0.5,-1,-3],[1,1,3]]],"volume":48,"area":120},
+    {"id":"independent ordered cutters","stock":[[-2,-2,-2],[2,2,2]],"tools":[[[-1.5,-1,-3],[-0.5,1,3]],[[0.5,-1,-3],[1.5,1,3]]],"volume":48,"area":136}
+  ]
+}

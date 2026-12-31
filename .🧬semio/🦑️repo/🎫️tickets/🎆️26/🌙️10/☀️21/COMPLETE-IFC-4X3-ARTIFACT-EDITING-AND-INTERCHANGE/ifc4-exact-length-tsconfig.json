@@ -1,0 +1,1 @@
+{"extends":"../../../../../../../tsconfig.json","include":[],"exclude":[],"files":["ifc4-exact-length.ts","ifc4-exact-length.test.ts","ifc4-exact-length-webifc.test.ts","ifc4-exact-length-rational-oracle.test.ts"]}

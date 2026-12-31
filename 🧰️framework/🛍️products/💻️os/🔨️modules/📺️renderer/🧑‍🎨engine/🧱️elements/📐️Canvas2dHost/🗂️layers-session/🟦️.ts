@@ -3,8 +3,9 @@ import { canvasInteractionV1, canvasMetaValueV1 } from "../🧾️meta/🟦️.t
 import { canvasTextFramingV1 } from "../📷️text-framing/🟦️.ts";
 /** 🗂️ Canvas2dHost JSON layers session: the class that interprets a `layersJson` scene into the retained canvas, its hit testing, selection and drawing. */
 import { nextCanvasInputOrderV1 } from "../../🏛️ShellHost/🧰️tool-choice/🟦️.ts";
-import { CANVAS_WHEEL_SCROLL_HOLD_MS, canvasContentBoundsV1, canvasSelectedIdsV1, canvasSpaceHeldV1, canvasWheelIntentV1, type CanvasWheelInputV1 } from "../🧭️navigation/🟦️.ts";
-import { canvasImageSource, createRetainedCanvasContentBox, drawCanvasOriginalV1, drawSceneNode, paintCompositedLayers, isDecodedImage } from "../🎨️paint/🟦️.ts";
+import { CANVAS_WHEEL_SCROLL_HOLD_MS, canvasContentBoundsV1, canvasSelectedIdsV1, canvasSelectionBoundsV1, canvasSpaceHeldV1, canvasWheelIntentV1, type CanvasWheelInputV1 } from "../🧭️navigation/🟦️.ts";
+import { canvasImageBoundsV1 } from "../🧭️navigation/📐️content-bounds/🟦️.ts";
+import { canvasImageSizeV1, canvasImageSource, createRetainedCanvasContentBox, drawCanvasOriginalV1, drawSceneNode, paintCompositedLayers, isDecodedImage } from "../🎨️paint/🟦️.ts";
 import { CanvasEffectCache } from "../🎨️paint/✨️effects/🟦️.ts";
 import { canvasOriginalImageInfo, readCanvasOriginal, type CanvasOriginalPort, type CanvasOriginalSelector } from "../📦️original-port/🟦️.ts";
 import { readCanvasInkPalette } from "../🖋️ink/🟦️.ts";
@@ -74,7 +75,9 @@ export class JsonLayersCanvasSession implements WasmCanvasSession {
   private readonly heldRasters = new Map<string, string>();
   private readonly rasterAssetsByUrl = new Map<string, string[]>();
   private readonly imageLoads = new Map<string, { image: HTMLImageElement | null; retried: boolean; retry: ReturnType<typeof setTimeout> | null }>();
+  private imagePriority: { layers: readonly CanvasLayerRecord[]; sources: ReadonlyMap<string, string> | undefined; x: number; y: number; zoom: number; width: number; height: number; keys: ReadonlySet<string> } | null = null;
   private activeImageDecodes = 0;
+  private readonly patternBounds = new WeakMap<CanvasLayerRecord, ReturnType<typeof canvasContentBoundsV1>>();
   private readonly failedImageSources = new Set<string>();
   private readonly compositeSurfaces:CanvasRenderingContext2D[]=[];
   private readonly originalImages = new Map<string, AbortController>();
@@ -390,6 +393,7 @@ export class JsonLayersCanvasSession implements WasmCanvasSession {
     this.clearPendingSelection();
     for (const key of this.imageLoads.keys()) this.cancelImageLoad(key);
     this.imageCache.clear();
+    this.imagePriority = null;
     this.heldRasters.clear();
     this.rasterAssetsByUrl.clear();
     this.rasterOwner = null;
@@ -521,37 +525,83 @@ export class JsonLayersCanvasSession implements WasmCanvasSession {
     if (!load) return;
     this.imageLoads.delete(key);
     if (load.retry !== null) clearTimeout(load.retry);
-    load.image?.removeAttribute("src");
+    const image = load.image;
+    if (image) {
+      load.image = null;
+      this.activeImageDecodes--;
+      image.removeAttribute("src");
+    }
   }
 
-  private startImageDecodes(): void {
-    if (this.detached || this.activeImageDecodes >= MAX_ACTIVE_IMAGE_DECODES) return;
-    for (const [key, load] of this.imageLoads) {
-      if (load.image || load.retry !== null) continue;
+  private priorityImageSources(): ReadonlySet<string> {
+    const layers = this.parseLayers(), sources = this.rasterSources();
+    const { x, y, zoom } = this.camera, width = this.logicalWidth, height = this.logicalHeight;
+    const cached = this.imagePriority;
+    if (cached && cached.layers === layers && cached.sources === sources && cached.x === x && cached.y === y && cached.zoom === zoom && cached.width === width && cached.height === height) return cached.keys;
+    const keys = new Set<string>();
+    for (const layer of layers) {
+      if (layer.visible === false || layer.role === "meta") continue;
+      const source = layer.image?.assetId !== undefined || layer.image?.src
+        ? canvasImageSource(layer, sources)
+        : layer.kind === "image" ? layer.dataUrl : undefined;
+      if (source && this.onScreen(layer)) keys.add(source);
+      if (!sources) continue;
+      const fill = layer.fill, stroke = layer.stroke?.paint;
+      const fillTile = fill?.kind === "pattern" && fill.asset !== undefined ? sources.get(fill.asset) : undefined;
+      const strokeTile = stroke?.kind === "pattern" && stroke.asset !== undefined ? sources.get(stroke.asset) : undefined;
+      if ((!fillTile && !strokeTile) || !this.patternOnScreen(layer)) continue;
+      if (fillTile) keys.add(fillTile);
+      if (strokeTile) keys.add(strokeTile);
+    }
+    this.imagePriority = { layers, sources, x, y, zoom, width, height, keys };
+    return keys;
+  }
+
+  private startImageDecodes(onlyOnViewportChange = false): void {
+    if (this.detached || this.imageLoads.size <= this.activeImageDecodes) return;
+    const previous = this.imagePriority;
+    const priority = this.priorityImageSources();
+    if (onlyOnViewportChange && this.imagePriority === previous) return;
+    if (this.activeImageDecodes >= MAX_ACTIVE_IMAGE_DECODES) {
+      let visibleWaiting = false;
+      for (const key of priority) {
+        const load = this.imageLoads.get(key);
+        if (load?.image) return;
+        if (load && load.retry === null) visibleWaiting = true;
+      }
+      if (!visibleWaiting) return;
+      for (const [key, load] of this.imageLoads) {
+        if (!load.image) continue;
+        this.cancelImageLoad(key);
+        this.imageLoads.set(key, load);
+        break;
+      }
+    }
+    for (const urgent of [true, false]) for (const [key, load] of this.imageLoads) {
+      if (priority.has(key) !== urgent || load.image || load.retry !== null) continue;
       const image = new Image();
       image.decoding = "async";
       load.image = image;
       this.activeImageDecodes++;
       const finish = (decoded: boolean) => {
+        if (load.image !== image) return;
+        load.image = null;
         this.activeImageDecodes--;
-        if (this.imageLoads.get(key) === load) {
-          if (!decoded && !load.retried) {
-            load.image = null;
-            load.retried = true;
-            load.retry = setTimeout(() => {
-              if (this.imageLoads.get(key) !== load) return;
-              load.retry = null;
-              this.startImageDecodes();
-            }, IMAGE_DECODE_RETRY_MS);
-          } else {
-            this.imageLoads.delete(key);
-            if (decoded) {
-              this.imageCache.set(key, image);
-              this.imagePaintRevision++;
-              this.acceptRasterDecode(key);
-            } else this.failedImageSources.add(key);
-            if (this.canvas) this.frame.request();
-          }
+        if (!decoded && !load.retried) {
+          load.retried = true;
+          load.retry = setTimeout(() => {
+            if (this.imageLoads.get(key) !== load) return;
+            load.retry = null;
+            this.startImageDecodes();
+          }, IMAGE_DECODE_RETRY_MS);
+        } else {
+          this.imageLoads.delete(key);
+          if (decoded) {
+            this.imageCache.set(key, image);
+            this.imagePaintRevision++;
+            this.acceptRasterDecode(key);
+          } else this.failedImageSources.add(key);
+          if (this.canvas) this.frame.request();
         }
         this.startImageDecodes();
       };
@@ -590,13 +640,21 @@ export class JsonLayersCanvasSession implements WasmCanvasSession {
     return `${selector.hash} ${selector.linkId}`;
   }
 
+  private displayedImageSize(layer: CanvasLayerRecord): readonly [number, number] {
+    const structured = layer.image?.assetId !== undefined || !!layer.image?.src;
+    const [width, height] = structured
+      ? canvasImageSizeV1(layer)
+      : [layer.width ?? layer.base?.width ?? 64, layer.height ?? layer.base?.height ?? 64];
+    const [a = 1, b = 0, c = 0, d = 1] = (structured ? layer.transform : undefined) ?? [];
+    const scale = Math.abs(this.camera.zoom || 1) * this.dpr;
+    return [Math.abs(width) * Math.hypot(a, b) * scale, Math.abs(height) * Math.hypot(c, d) * scale];
+  }
+
   /** 🔭️ How many pixels of the whole picture the screen shows along its longer side. */
   private neededSide(layer: CanvasLayerRecord): number {
-    const transform = layer.transform;
-    const across = (layer.image?.width ?? layer.width ?? 0) * (transform ? Math.hypot(transform[0]!, transform[1]!) : 1);
-    const down = (layer.image?.height ?? layer.height ?? 0) * (transform ? Math.hypot(transform[2]!, transform[3]!) : 1);
+    const [across, down] = this.displayedImageSize(layer);
     const window = layer.image?.originalWindow ?? layer.image?.crop;
-    return Math.max(across / (window?.[2] ?? 1), down / (window?.[3] ?? 1)) * (this.camera.zoom || 1) * this.dpr;
+    return Math.max(across / (window?.[2] ?? 1), down / (window?.[3] ?? 1));
   }
 
   /** 📷️ The held original that shows `layer` best: the full one, else the working preview. */
@@ -608,28 +666,37 @@ export class JsonLayersCanvasSession implements WasmCanvasSession {
 
   /** 🔎️ Whether the screen shows `layer` with more pixels than its bounded preview holds, or it has no preview. */
   private outgrowsPreview(layer: CanvasLayerRecord): boolean {
-    const source = layer.image?.src ?? (layer.kind === "image" ? layer.dataUrl : undefined);
+    const source = canvasImageSource(layer, this.rasterSources()) ?? (layer.kind === "image" ? layer.dataUrl : undefined);
     if (!source) return true;
     const preview = this.imageCache.get(source);
     if (!isDecodedImage(preview)) return this.failedImageSources.has(source);
-    const width = layer.image?.width ?? layer.width ?? 64;
-    const height = layer.image?.height ?? layer.height ?? 64;
-    const transform = layer.transform;
-    const xScale = transform ? Math.hypot(transform[0]!, transform[1]!) : 1;
-    const yScale = transform ? Math.hypot(transform[2]!, transform[3]!) : 1;
-    const scale = (this.camera.zoom || 1) * this.dpr;
+    const [width, height] = this.displayedImageSize(layer);
     const crop = layer.image?.crop;
-    return width * xScale * scale > preview.naturalWidth * (crop?.[2] ?? 1)
-      || height * yScale * scale > preview.naturalHeight * (crop?.[3] ?? 1);
+    return width > preview.naturalWidth * (crop?.[2] ?? 1) || height > preview.naturalHeight * (crop?.[3] ?? 1);
   }
 
   private onScreen(layer: CanvasLayerRecord): boolean {
-    const { x, y, width, height } = layer;
-    if (x === undefined || y === undefined || width === undefined || height === undefined) return true;
-    const zoom = this.camera.zoom || 1;
-    const reach = layer.rotation ? Math.hypot(width, height) / 2 : 0;
-    return Math.abs(x + width / 2 - this.camera.x) <= (width / 2 + reach) + this.logicalWidth / 2 / zoom
-      && Math.abs(y + height / 2 - this.camera.y) <= (height / 2 + reach) + this.logicalHeight / 2 / zoom;
+    return layer.viewportAnchored === true || this.boundsOnScreen(canvasImageBoundsV1(layer));
+  }
+
+  private patternOnScreen(layer: CanvasLayerRecord): boolean {
+    if (layer.viewportAnchored) return true;
+    let bounds = this.patternBounds.get(layer);
+    if (bounds === undefined) {
+      bounds = this.effectContentBounds([layer]) ?? canvasContentBoundsV1([layer]);
+      if (bounds && !bounds.every(Number.isFinite)) bounds = null;
+      this.patternBounds.set(layer, bounds);
+    }
+    return this.boundsOnScreen(bounds);
+  }
+
+  private boundsOnScreen(bounds: ReturnType<typeof canvasContentBoundsV1>): boolean {
+    if (!bounds) return true;
+    const [left, top, right, bottom] = bounds;
+    const zoom = Math.abs(this.camera.zoom || 1);
+    const halfWidth = this.logicalWidth / 2 / zoom, halfHeight = this.logicalHeight / 2 / zoom;
+    return right >= this.camera.x - halfWidth && left <= this.camera.x + halfWidth
+      && bottom >= this.camera.y - halfHeight && top <= this.camera.y + halfHeight;
   }
 
   /** 📷️ Keeps the originals of the pictures on screen: reads those the zoom asks for and releases those that left the scene. */
@@ -765,6 +832,7 @@ export class JsonLayersCanvasSession implements WasmCanvasSession {
     const canvas = this.canvas;
     if (!ctx || !canvas) return;
     countRuntime("canvas.frame");
+    this.startImageDecodes(true);
     this.syncOriginals(this.originalLayers());
     const deviceWidth = canvas.width;
     const deviceHeight = canvas.height;
@@ -801,7 +869,7 @@ export class JsonLayersCanvasSession implements WasmCanvasSession {
     if (grid && !grid.above) drawCanvasGridGuideV1(ctx, grid, this.camera, logicalWidth, logicalHeight);
     paintCompositedLayers(ctx,layers,(ctx,layer,index)=>{
       if (layer.segments?.length || layer.text || layer.image?.assetId !== undefined || layer.image?.src) {
-        const sharp = layer.image?.src ? this.originalFor(layer) : undefined;
+        const sharp = layer.image ? this.originalFor(layer) : undefined;
         if (sharp) drawCanvasOriginalV1(ctx, layer, sharp, this.imageCache, dpr, rasterSources, inks);
         else drawSceneNode(ctx, layer, this.imageCache, dpr, rasterSources, inks);
         if (grid && grid.above === layer.id) drawCanvasGridGuideV1(ctx, grid, this.camera, logicalWidth, logicalHeight);
@@ -1137,6 +1205,9 @@ export class JsonLayersCanvasSession implements WasmCanvasSession {
   pointerHoverLeave(): void {
     this.markRulers(null);
     this.hoverLocally(null);
+    if (!this.wantsHover() || this.holdsGesture()) return;
+    const leave = () => this.onPointer?.("canvasPointerLeave", {});
+    if (this.lane) this.lane.after(leave); else void leave();
   }
 
   /** 🚫️ Pointer left the canvas / capture lost / browser reclaimed the pointer: ends a pan locally and
@@ -1271,10 +1342,14 @@ export class JsonLayersCanvasSession implements WasmCanvasSession {
     return true;
   }
 
+  canFitSelection(): boolean {
+    return canvasSelectionBoundsV1(this.parseLayers()) !== null;
+  }
+
   /** 🖼️ Frames the whole drawing, or with `selection` only what the app shows as selected; `false` when there is nothing to frame. */
   fit(scope: "all" | "selection"): boolean {
     const layers = this.parseLayers();
-    const bounds = canvasContentBoundsV1(layers, scope === "selection" ? canvasSelectedIdsV1(layers) : undefined);
+    const bounds = scope === "selection" ? canvasSelectionBoundsV1(layers) : canvasContentBoundsV1(layers);
     const camera = bounds && fitCanvasFrame({ revision: 0, bounds, padding: CANVAS_FIT_PADDING_PX }, this.logicalWidth, this.logicalHeight, this.readInsets?.());
     if (!camera) return false;
     if (scope === "all") this.holdFit(bounds!, camera);

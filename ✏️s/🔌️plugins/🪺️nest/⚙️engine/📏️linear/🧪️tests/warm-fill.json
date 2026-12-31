@@ -1,0 +1,23 @@
+{
+  "oldLength": 12,
+  "newLength": 20,
+  "sizes": [
+    4,
+    10,
+    4
+  ],
+  "warmDistances": [
+    2,
+    6
+  ],
+  "filledDistances": [
+    2,
+    13,
+    6
+  ],
+  "regularDistances": [
+    2,
+    9,
+    16
+  ]
+}

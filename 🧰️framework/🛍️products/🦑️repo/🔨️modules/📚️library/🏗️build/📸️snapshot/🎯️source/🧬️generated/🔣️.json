@@ -92,6 +92,14 @@
       ]
     },
     {
+      "id": "stage-local-site-release",
+      "owner": "@semio-tech/framework-os-dev",
+      "name": "stage-local-site-{variant}-react-release",
+      "outputs": [
+        "{receipt}"
+      ]
+    },
+    {
       "id": "build-release",
       "owner": "@semio-tech/framework-os-dev",
       "name": "build-{variant}-react-release",

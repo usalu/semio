@@ -1,0 +1,7 @@
+# Draw viewport fit and overlays
+
+Draw paints long measurements, guides, and temporary marks as canvas overlays in world coordinates. Previously their coordinates could overwhelm the artwork when framing a drawing or using Zoom to Fit. The fit calculation now skips transient overlays. Draw explicitly marks the authored artboard in the editor, viewer, and streamed scene, so an empty document still frames its artboard. The release source policy covers the updated native producers and canvas record.
+
+The neutral regression compares a shape and artboard against an independent Three.js bounding box while placing a measurement far outside both. It reproduced fitting to the measurement extent in `20261230T155911630Z-84751-5exewj`. The current Canvas2d suite passed 63 tests and 329 assertions in `20261230T155942119Z-91911-pzmi1g`. The mounted canvas interaction suites passed all 98 tests with the distant measurement present in `20261230T160046091Z-7933-vakkim`. The 16 startup, raster original, and scene boundary tests passed in `20261230T155942120Z-91907-kx4add`. Both release source policy tests passed in `20261230T160036278Z-5516-b10d6k`.
+
+The managed Rust scene test `20261230T160036375Z-5515-gb9952` was registered and running at the last observation. Both production producers remained live in host admission at 16:00 UTC. No fresh candidate or production browser result was established.

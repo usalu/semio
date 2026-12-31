@@ -158,7 +158,7 @@ describe("lifecycle law", () => {
   test("states and event keys mirror the fixture", () => {
     expect([...TOOL_RUN_STATES]).toEqual(law.states);
     expect([...TOOL_RUN_EVENT_KEYS]).toEqual(law.eventKeys);
-    expect(new Set(law.matrix.map((row: any) => `${row.from}×${row.event}`)).size).toBe(180);
+    expect(new Set(law.matrix.map((row: any) => `${row.from}×${row.event}`)).size).toBe((TOOL_RUN_STATES.length + 1) * TOOL_RUN_EVENT_KEYS.length);
   });
 
   test("reducer matches every matrix row", () => {

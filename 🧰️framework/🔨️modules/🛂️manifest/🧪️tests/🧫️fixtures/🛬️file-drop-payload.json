@@ -1,0 +1,76 @@
+{
+  "launcher": "choosePhotos",
+  "payload": "receivePhoto",
+  "file": {
+    "name": "one.png",
+    "type": "image/png"
+  },
+  "cases": [
+    {
+      "id": "legacy",
+      "alias": null,
+      "action": false,
+      "command": false,
+      "picked": false,
+      "accept": true
+    },
+    {
+      "id": "window-action",
+      "alias": "receivePhoto",
+      "action": true,
+      "command": false,
+      "picked": false,
+      "accept": true
+    },
+    {
+      "id": "missing-action",
+      "alias": "receivePhoto",
+      "action": false,
+      "command": false,
+      "picked": false,
+      "accept": false
+    },
+    {
+      "id": "command-collision",
+      "alias": "receivePhoto",
+      "action": true,
+      "command": true,
+      "picked": false,
+      "accept": false
+    },
+    {
+      "id": "invalid-target",
+      "alias": 42,
+      "action": true,
+      "command": false,
+      "picked": false,
+      "accept": false
+    },
+    {
+      "id": "picker-conflict",
+      "alias": "receivePhoto",
+      "action": true,
+      "command": false,
+      "picked": true,
+      "accept": false
+    },
+    {
+      "id": "wrong-schema",
+      "alias": "receivePhoto",
+      "action": true,
+      "command": false,
+      "picked": false,
+      "accept": false,
+      "schema": "number"
+    },
+    {
+      "id": "window-kind-only",
+      "alias": "receivePhoto",
+      "action": false,
+      "command": false,
+      "picked": false,
+      "accept": false,
+      "windowKind": true
+    }
+  ]
+}

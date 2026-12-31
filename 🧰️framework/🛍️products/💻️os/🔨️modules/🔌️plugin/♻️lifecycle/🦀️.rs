@@ -516,9 +516,29 @@ where
         if let Some(authority) = self.authority.as_mut() { authority.bind_replacement(replacement); }
     }
 
-    /// 📇️ Hands the verified history head to the retained initializer authority before it first steps.
-    pub fn open_from_head(&mut self, covered: usize, snapshot: P) {
-        if let Some(authority) = self.authority.as_mut() { authority.open_from_head(covered, snapshot); }
+    /// 📦️ Transfers the original archive envelope and completed owner catalog.
+    pub fn receive_original_envelope_with_owners(
+        &mut self, envelope: ArtifactEnvelope<P, Mutation>,
+        owners: store::os_store::document_store_owners::DocumentStoreOwners<P, Mutation>,
+    ) -> Result<(), (ArtifactEnvelope<P, Mutation>, store::os_store::document_store_owners::DocumentStoreOwners<P, Mutation>)> {
+        match self.authority.as_mut() {
+            Some(authority) => authority.receive_original_envelope_with_owners(envelope, owners),
+            None => Err((envelope, owners)),
+        }
+    }
+
+    /// 📐️ Quotes the full scheduler floor for original head admission.
+    pub fn original_head_demand(&self) -> Result<RetainedCloneGrant, ValueError> {
+        self.authority.as_ref().ok_or_else(|| ValueError::invariant("archive initializer has no authority"))?
+            .original_head_demand()
+    }
+
+    /// 📸️ Advances admission of the original archive head.
+    pub fn receive_original_head(
+        &mut self, head: &mut Option<(usize, P)>, cx: &mut semio_framework_job::StepContext<'_>,
+    ) -> Result<bool, semio_framework_job::OriginalTurnFailure> {
+        self.authority.as_mut().ok_or_else(|| ValueError::invariant("archive initializer has no authority"))?
+            .receive_original_head(head, cx)
     }
 
     /// 📏️ Publish domain allocation demand without spending work or granting its release.

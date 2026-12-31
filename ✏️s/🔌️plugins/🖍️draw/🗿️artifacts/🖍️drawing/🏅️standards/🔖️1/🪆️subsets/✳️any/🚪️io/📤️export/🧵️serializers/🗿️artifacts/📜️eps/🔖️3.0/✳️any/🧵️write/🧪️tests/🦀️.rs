@@ -37,7 +37,7 @@ fn plan(case: &Value) -> DocumentScenePlan {
             DocumentSceneContent::Path { segments: content["segments"].as_array().unwrap().iter().map(segment).collect(), fill_rule: FillRule::parse(content["fillRule"].as_str().unwrap()).unwrap(), fill: serde_json::from_value(content["fill"].clone()).unwrap(), stroke: serde_json::from_value(content["stroke"].clone()).unwrap() }
         };
         let groups = node["groups"].as_array().unwrap().iter().map(|group| DrawingSceneGroup { id: text(&group["id"]), opacity: group["opacity"].as_f64().unwrap(), blend_mode: text(&group["blendMode"]), effect: effect(&group["effect"]) }).collect();
-        DocumentSceneNode { source_path: vec![index as u16], locked_ancestors: 0, id: text(&node["id"]), groups, transform: numbers(&node["transform"]), opacity: node["opacity"].as_f64().unwrap(), blend_mode: text(&node["blendMode"]), visible: true, content }
+        DocumentSceneNode { source_path: vec![index as u16], locked_ancestors: 0, id: text(&node["id"]), groups, transform: numbers(&node["transform"]), opacity: node["opacity"].as_f64().unwrap(), blend_mode: text(&node["blendMode"]), visible: node["visible"].as_bool().unwrap_or(true), content }
     }).collect();
     DocumentScenePlan { assets, nodes }
 }
@@ -73,6 +73,11 @@ fn eps_write_matches_the_shared_fixture() {
         if let Some(expected) = case["expected"].as_str() { assert_eq!(written, expected, "{name}"); }
         assert!(written.lines().all(|line| line.len() as u64 <= fixture["maxLineBytes"].as_u64().unwrap()), "{name}");
         assert!(written.starts_with("%!PS-Adobe-3.0 EPSF-3.0\n") && written.ends_with(&format!("end\nrestore\n%%Trailer\n%%SemioRasterisedScopes: {rasterised}\n%%EOF\n")), "{name}");
+        if let Some(minimum) = case["meshMinimumRadius"].as_f64() {
+            let vertex: Vec<f64> = written.split("/DataSource [\n").nth(1).unwrap().lines().nth(1).unwrap().split_whitespace().map(|value| value.parse().unwrap()).collect();
+            let center = numbers::<2>(&case["meshCenter"]);
+            assert!((vertex[1] - center[0]).hypot(vertex[2] - center[1]) >= minimum, "{name}");
+        }
         for wanted in case["contains"].as_array().unwrap() { assert!(written.contains(wanted.as_str().unwrap()), "{name}: {wanted}"); }
         for absent in case["absent"].as_array().unwrap() { assert!(!written.contains(absent.as_str().unwrap()), "{name}: {absent}"); }
         for (word, count) in case["counts"].as_object().unwrap() { assert_eq!(written.matches(word.as_str()).count() as u64, count.as_u64().unwrap(), "{name}: {word}"); }
@@ -102,4 +107,38 @@ fn eps_write_cancellation_publishes_nothing() {
         assert!(pages.is_none());
         close(retired);
     }
+}
+
+#[test]
+fn eps_thin_raster_respects_child_side_limit() {
+    let fixture = fixture();
+    let case = &fixture["thinCase"];
+    let (bytes, _) = run(job(case, 4_194_304, 1_000_000_000), 4096).unwrap();
+    let written = String::from_utf8(bytes).unwrap();
+    let header = written.split("/ImageType 4 /Width ").nth(1).unwrap();
+    let mut parts = header.split_whitespace();
+    let width: u64 = parts.next().unwrap().parse().unwrap();
+    assert_eq!(parts.next(), Some("/Height"));
+    let height: u64 = parts.next().unwrap().parse().unwrap();
+    assert!(width.max(height) <= case["maxSide"].as_u64().unwrap());
+}
+
+#[test]
+fn eps_inactive_matte_uses_empty_clip() {
+ let fixture: Value = serde_json::from_str(include_str!("../../../../../🎨️svg/🔖️1.1/✳️any/🧵️write/🧪️tests/🧫️fixtures/inactive-matte.json")).unwrap();
+ for row in fixture["cases"].as_array().unwrap() {
+  let group = serde_json::json!({"id":"g","opacity":1,"blendMode":"normal"});
+  let mask = serde_json::json!({"id":"g#mask","opacity":1,"blendMode":"maskAlpha"});
+  let node = |id: &str, groups: Vec<Value>, opacity: f64, visible: bool| serde_json::json!({
+   "id":id,"groups":groups,"transform":[1,0,0,1,0,0],"visible":visible,"opacity":opacity,"blendMode":"normal",
+   "content":{"kind":"path","segments":fixture["segments"],"fillRule":"nonzero","fill":{"kind":"solid","color":[1,1,1,1]},"stroke":null}
+  });
+  let mut nodes = vec![node("content",vec![group.clone()],1.0,true),node("matte",vec![group.clone(),mask.clone()],row["opacity"].as_f64().unwrap(),row["visible"].as_bool().unwrap())];
+  let extra = row["extraVisible"].as_bool().unwrap_or(false);
+  if extra { nodes.push(node("matte2",vec![group,mask],1.0,true)); }
+  let case = serde_json::json!({"viewBox":fixture["viewBox"],"title":"","assets":[],"nodes":nodes});
+  let (bytes, _) = run(job(&case,4_194_304,1_000_000_000),4096).unwrap();
+  let text = String::from_utf8(bytes).unwrap();
+  assert_eq!(text.contains("gsave\nnewpath\nclip\nnewpath\n"), !extra, "{}",row["name"]);
+ }
 }

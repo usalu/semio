@@ -16,7 +16,7 @@ async fn view_actions_publish_window_config_not_artifact_edits() {
     assert!(result.edited_only_window_config(), "{:?}", result.lanes);
     let result = dispatch(&mut app, RemodelingCommand::SetLayerVisibility(set_layer_visibility::SetLayerVisibility { layer: "dense".into(), visible: false })).await;
     assert!(result.edited_only_window_config(), "{:?}", result.lanes);
-    let result = dispatch(&mut app, RemodelingCommand::SetFrameCursor(set_frame_cursor::SetFrameCursor { stream_id: Some("stream-1".into()), frame_index: 2 })).await;
+    let result = dispatch(&mut app, RemodelingCommand::SetFrameCursor(set_frame_cursor::SetFrameCursor { frame_ordinal: None, stream_id: Some("stream-1".into()), frame_index: 2 })).await;
     assert!(result.edited_only_window_config(), "{:?}", result.lanes);
     let result = dispatch(&mut app, RemodelingCommand::SetReportTable(set_report_table::SetReportTable { table: "gcps".into() })).await;
     assert!(result.edited_only_window_config(), "{:?}", result.lanes);

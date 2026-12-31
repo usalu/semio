@@ -1,0 +1,22 @@
+[
+  {
+    "kind": "index",
+    "max": 65536
+  },
+  {
+    "kind": "browser",
+    "max": 262144
+  },
+  {
+    "kind": "visual",
+    "max": 4194304
+  },
+  {
+    "kind": "speed",
+    "max": 65536
+  },
+  {
+    "kind": "upgrade",
+    "max": 2097152
+  }
+]

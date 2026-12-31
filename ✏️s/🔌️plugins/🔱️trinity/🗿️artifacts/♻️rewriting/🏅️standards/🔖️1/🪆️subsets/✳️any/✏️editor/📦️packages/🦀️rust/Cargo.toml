@@ -16,6 +16,8 @@ workspace = true
 path = "🦀️.rs"
 
 [dependencies]
+semio-s-artifact-trinity-rewriting-viewer = { path = "../../../👁️viewer/📦️packages/🦀️rust" }
+semio-s-artifact-trinity-rewriting-editor-support = { path = "../../🧩️support/📦️packages/🦀️rust" }
 pack = { workspace = true }
 base64_codec = { path = "../../../../../../../../../../../../🧰️framework/🔨️modules/🚪️io/🔤️base64/📦️packages/🦀️rust", package = "semio-framework-io-base64" }
 semio-s-artifact-stdio-exchange-graph = { path = "../../../../../../../../../../🗄️stdio/🗿️artifacts/🧿️semio/🔁️exchange/🕸️graph/📦️packages/🦀️rust" }

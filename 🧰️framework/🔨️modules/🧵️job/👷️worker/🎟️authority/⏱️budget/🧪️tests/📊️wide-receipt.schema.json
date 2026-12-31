@@ -1,0 +1,1 @@
+{"$schema":"https://json-schema.org/draft/2020-12/schema","type":"object","additionalProperties":false,"required":["priorCopiedBytes","turnCopiedBytes","expectedCopiedBytes"],"properties":{"priorCopiedBytes":{"type":"integer","minimum":0},"turnCopiedBytes":{"type":"integer","minimum":0},"expectedCopiedBytes":{"type":"integer","minimum":0}}}

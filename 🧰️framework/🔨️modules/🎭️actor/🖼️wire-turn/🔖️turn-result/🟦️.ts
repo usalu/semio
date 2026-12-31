@@ -4,6 +4,7 @@
 
 // #region 🔌️Imports
 import { parseWitColdPairIngressStatus, type ColdPairIngressStatus } from "../../📥️cold-pair/🟦️.ts";
+import { isFolderArchiveLoadReplyBytes } from "../../../../🛍️products/💻️os/🔨️modules/📡️spr/🧵️channel/📦️archive/🛬️ingress/📥️folder-load/🟦️.ts";
 // #endregion 🔌️Imports
 
 //#region 🔖️WireBytes
@@ -119,7 +120,7 @@ export function coerceTurnResult(raw: unknown): WireTurnResult {
 
 /** 🔀️ The raw payload a `Effect::SendMessage{target: Shell{instance}}` addressed AT `instanceId`
  * carries, whatever its kind — the one place the shell transport is unwrapped. {@link
- * shellMessageKind} then says which of the two wire languages those bytes speak. */
+ * shellMessageKind} then identifies the protocol that owns those bytes. */
 function shellMessagePayload(effect: WireVariant, instanceId: number): Uint8Array | null {
   if (effect.tag !== "send-message") return null;
   const val = (effect.val ?? {}) as { readonly target?: WireVariant<number>; readonly payload?: unknown };
@@ -143,19 +144,28 @@ function shellMessagePayload(effect: WireVariant, instanceId: number): Uint8Arra
  * rule that says some other pass must strip them first. */
 export function shellFrameBytes(effect: WireVariant, instanceId: number): Uint8Array | null {
   const payload = shellMessagePayload(effect, instanceId);
-  if (payload === null || bytesStartWith(payload, TYPED_OPERATION_PAGE_MAGIC) || bytesStartWith(payload, TYPED_OPERATION_ACK_MAGIC)) return null;
-  return payload;
+  return payload !== null && shellPayloadKind(payload) === "app-frame" ? payload : null;
 }
 
-/** 💬️ Which wire language one `Shell{instance}` payload speaks, or `null` when the effect is not a
- * shell message addressed at `instanceId` at all. Total by construction, so a third language added to
- * this endpoint has to name itself here rather than silently decoding as an `AppFrame`. */
-export function shellMessageKind(effect: WireVariant, instanceId: number): "app-frame" | "typed-operation-page" | "typed-operation-ack" | null {
+type ShellMessageKind = "app-frame" | "typed-operation-page" | "typed-operation-ack" | "folder-archive-reply";
+
+/** 📥️ The raw receipt retained for the exact folder archive exchange on this instance. */
+export function shellFolderArchiveReplyBytes(effect: WireVariant, instanceId: number): Uint8Array | null {
   const payload = shellMessagePayload(effect, instanceId);
-  if (payload === null) return null;
+  return payload !== null && isFolderArchiveLoadReplyBytes(payload) ? payload : null;
+}
+
+function shellPayloadKind(payload: Uint8Array): ShellMessageKind {
   if (bytesStartWith(payload, TYPED_OPERATION_PAGE_MAGIC)) return "typed-operation-page";
   if (bytesStartWith(payload, TYPED_OPERATION_ACK_MAGIC)) return "typed-operation-ack";
+  if (isFolderArchiveLoadReplyBytes(payload)) return "folder-archive-reply";
   return "app-frame";
+}
+
+/** 💬️ The protocol of a message addressed to `Shell{instance}`. */
+export function shellMessageKind(effect: WireVariant, instanceId: number): ShellMessageKind | null {
+  const payload = shellMessagePayload(effect, instanceId);
+  return payload === null ? null : shellPayloadKind(payload);
 }
 
 /** 🕹️ Every `Invocation` frame a turn's LEFTOVER effects carry — the answer of a call whose real work
@@ -183,7 +193,7 @@ export function leftoverShellInvocationFrames<Frame>(leftover: readonly WireVari
     const value = effect.val as { readonly target?: WireVariant; readonly payload?: unknown } | undefined;
     if (effect.tag !== "send-message" || value?.target?.tag !== "shell" || value.payload === undefined) continue;
     const payload = coerceWireBytes(value.payload);
-    if (bytesStartWith(payload, TYPED_OPERATION_PAGE_MAGIC) || bytesStartWith(payload, TYPED_OPERATION_ACK_MAGIC)) continue;
+    if (shellPayloadKind(payload) !== "app-frame") continue;
     try {
       const frame = decodeAppFrame(payload);
       if (frame !== null && typeof frame === "object" && "Invocation" in frame) frames.push(frame);

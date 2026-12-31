@@ -1,0 +1,9 @@
+{
+ "version": 1,
+ "host": "semio-g1-server.fritz.box",
+ "cases": [
+  {"name": "a coordinator hands the runner its host name", "origin": "g1-server", "ownHost": "semio-g1-server.fritz.box"},
+  {"name": "any other machine hands the runner none", "origin": "g1-m05", "ownHost": null},
+  {"name": "an origin that only begins like a coordinator's is another machine", "origin": "g1-serverx", "ownHost": null}
+ ]
+}

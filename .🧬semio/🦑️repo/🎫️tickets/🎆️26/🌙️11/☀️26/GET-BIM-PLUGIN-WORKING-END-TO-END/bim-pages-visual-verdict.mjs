@@ -1,3 +1,4 @@
+import { PNG_EVIDENCE_MAX_BYTES_V1, validatePngEvidenceV1 } from "./bim-png-evidence.mjs";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { constants } from "node:fs";
@@ -9,7 +10,6 @@ const hash = bytes => createHash("sha256").update(bytes).digest("hex");
 const digest = value => typeof value === "string" && /^[0-9a-f]{64}$/u.test(value);
 const keys = (value, names) => value && typeof value === "object" && !Array.isArray(value)
   && Object.keys(value).sort().join("|") === names.slice().sort().join("|");
-const png = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
 
 async function readEvidence(root, path, limit, signal) {
   signal?.throwIfAborted();
@@ -101,8 +101,9 @@ export async function verifyPagesPendingVisualV1({ evidenceDir, candidateSha256,
     const expected = expectedVisual.get(key);
     assert.ok(expected && expected.look === row.look && expected.screenshot === row.screenshot, "Visual inventory differs from gap reports");
     expectedVisual.delete(key);
-    const bytes = await readEvidence(root, row.screenshot, 128 * 1024 * 1024, signal);
-    assert.ok(bytes.subarray(0, png.length).equals(png) && hash(bytes) === row.sha256, "Screenshot bytes mismatch");
+    const bytes = await readEvidence(root, row.screenshot, PNG_EVIDENCE_MAX_BYTES_V1, signal);
+    assert.equal(hash(bytes), row.sha256, "Screenshot bytes mismatch");
+    await validatePngEvidenceV1(bytes, signal);
   }
   assert.equal(expectedVisual.size, 0, "Gap reports have unreviewed visual checks");
   return { candidateSha256, browserProofSha256: hash(browserProofBytes), visualManifestSha256: proof.visualManifestSha256, checks: manifest.checks };

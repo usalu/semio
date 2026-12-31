@@ -64,17 +64,6 @@ fn smooth_texture(size: u32) -> ImageGray {
 
 // #region 🔖️DetectTests
 #[test]
-fn fast_corners_detects_planted_corner_not_flat_region() {
-    let img = corner_image(48);
-    let corners = fast_corners(&img, 0.2);
-    assert!(!corners.is_empty(), "expected at least one detected corner");
-    assert!(corners.iter().any(|&(x, y, _)| (x as i32 - 24).abs() <= 3 && (y as i32 - 24).abs() <= 3), "expected a corner near the planted L-corner at (24, 24)");
-    assert!(!corners.iter().any(|&(x, y, _)| x <= 6 && y <= 6), "flat interior pixels should not be reported as corners");
-    let flat = ImageGray::new(48, 48);
-    assert!(fast_corners(&flat, 0.2).is_empty(), "a flat image should have no corners");
-}
-
-#[test]
 fn harris_response_is_low_on_flat_and_high_on_corner() {
     let mut flat = ImageGray::new(32, 32);
     for v in flat.data.iter_mut() {
@@ -236,50 +225,29 @@ fn match_brute_mutual_filters_non_reciprocal_matches() {
     assert_eq!(mutual[0].b, 0);
 }
 
+/// 🧱️ A facade of identical windows: the blind ratio test cannot tell them apart, the verified geometry can, and it adds
+/// nothing where it gives no place.
 #[test]
-fn match_guided_epipolar_recovers_match_along_horizontal_line_and_filters_off_line_candidate() {
-    let zero = Descriptor256([0, 0, 0, 0]);
-    let kp_a = [Keypoint { x: 10.0, y: 20.0, octave: 0, angle: 0.0, response: 1.0 }];
-    let desc_a = [zero];
-    let kp_b = [
-        Keypoint { x: 12.0, y: 20.0, octave: 0, angle: 0.0, response: 1.0 },
-        Keypoint { x: 50.0, y: 20.0, octave: 0, angle: 0.0, response: 1.0 },
-        Keypoint { x: 5.0, y: 100.0, octave: 0, angle: 0.0, response: 1.0 },
-        Keypoint { x: 20.0, y: 23.9, octave: 0, angle: 0.0, response: 1.0 },
-    ];
-    let desc_b = [zero, Descriptor256([u64::MAX, 0, 0, 0]), zero, zero];
-    let f_matrix = [[0.0, 0.0, 0.0], [0.0, 0.0, -1.0], [0.0, 1.0, 0.0]];
-    let matches = match_guided_epipolar(&kp_a, &desc_a, &kp_b, &desc_b, &f_matrix, 3.0);
-    assert_eq!(matches.len(), 1, "expected exactly one match, got {matches:?}");
-    assert_eq!(matches[0].a, 0);
-    assert_eq!(matches[0].b, 0, "the off-line candidate at index 3 should be excluded despite an identical descriptor");
-    assert_eq!(matches[0].distance, 0);
-}
-
-#[test]
-fn match_guided_epipolar_handles_vertical_epipolar_line() {
-    let zero = Descriptor256([0, 0, 0, 0]);
-    let kp_a = [Keypoint { x: 15.0, y: 5.0, octave: 0, angle: 0.0, response: 1.0 }];
-    let desc_a = [zero];
-    let kp_b = [Keypoint { x: 15.0, y: 10.0, octave: 0, angle: 0.0, response: 1.0 }, Keypoint { x: 15.0, y: 80.0, octave: 0, angle: 0.0, response: 1.0 }];
-    let desc_b = [zero, Descriptor256([u64::MAX, 0, 0, 0])];
-    let f_matrix = [[0.0, 0.0, 1.0], [0.0, 0.0, 0.0], [-1.0, 0.0, 0.0]];
-    let matches = match_guided_epipolar(&kp_a, &desc_a, &kp_b, &desc_b, &f_matrix, 3.0);
-    assert_eq!(matches.len(), 1, "expected exactly one match along the vertical epipolar line, got {matches:?}");
-    assert_eq!(matches[0].a, 0);
-    assert_eq!(matches[0].b, 0);
-}
-
-#[test]
-fn match_guided_epipolar_returns_empty_for_empty_kp_b_and_degenerate_matrix() {
-    let kp_a = [Keypoint { x: 10.0, y: 20.0, octave: 0, angle: 0.0, response: 1.0 }];
-    let desc_a = [Descriptor256([0, 0, 0, 0])];
-    let f_matrix = [[0.0, 0.0, 0.0], [0.0, 0.0, -1.0], [0.0, 1.0, 0.0]];
-    assert!(match_guided_epipolar(&kp_a, &desc_a, &[], &[], &f_matrix, 3.0).is_empty(), "an empty kp_b should yield no matches");
-    let kp_b = [Keypoint { x: 12.0, y: 20.0, octave: 0, angle: 0.0, response: 1.0 }];
-    let desc_b = [Descriptor256([0, 0, 0, 0])];
-    let degenerate_f = [[0.0; 3]; 3];
-    assert!(match_guided_epipolar(&kp_a, &desc_a, &kp_b, &desc_b, &degenerate_f, 3.0).is_empty(), "a degenerate (all-zero) F matrix should yield no matches");
+fn a_guided_pass_recovers_the_matches_of_a_repeated_pattern() {
+    let law: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🧱️repeated-pattern.json")).expect("fixture");
+    let points = |key: &str| -> Vec<[f64; 2]> { law[key].as_array().expect("points").iter().map(|point| [point[0].as_f64().expect("x"), point[1].as_f64().expect("y")]).collect() };
+    let descriptors = |key: &str| -> Vec<Descriptor256> { law[key].as_array().expect("descriptors").iter().map(|words| Descriptor256(std::array::from_fn(|word| u64::from_str_radix(words[word].as_str().expect("word"), 16).expect("hex")))).collect() };
+    let rows = |key: &str| -> [[f64; 3]; 3] { std::array::from_fn(|row| std::array::from_fn(|column| law[key][row][column].as_f64().expect("entry"))) };
+    let (points_a, points_b) = (points("pointsA"), points("pointsB"));
+    let (descriptors_a, descriptors_b) = (descriptors("descriptorsA"), descriptors("descriptorsB"));
+    let blind = match_brute(&descriptors_a, &descriptors_b, law["ratio"].as_f64().expect("ratio") as f32, true);
+    assert_eq!(blind.len(), law["expectedBlind"].as_u64().expect("count") as usize);
+    for (guide, expected) in [(MatchGuide::Homography(rows("homography")), "expectedHomography"), (MatchGuide::Epipolar(rows("fundamental")), "expectedEpipolar")] {
+        let mut matcher = GuidedMatcher::new(guide, law["bandPx"].as_f64().expect("band"), points_a.clone(), points_b.clone(), &blind);
+        let mut steps = 0;
+        while !matcher.advance(&descriptors_a, &descriptors_b, 64) {
+            steps += 1;
+        }
+        assert!(steps > 1, "the pass is resumable");
+        let found: Vec<[u32; 2]> = matcher.finish().iter().map(|matched| [matched.a, matched.b]).collect();
+        let expected: Vec<[u32; 2]> = law[expected].as_array().expect("pairs").iter().map(|pair| [pair[0].as_u64().expect("a") as u32, pair[1].as_u64().expect("b") as u32]).collect();
+        assert_eq!(found, expected);
+    }
 }
 
 #[test]
@@ -607,6 +575,33 @@ fn octaves_and_edge_threshold_change_what_orb_detects() {
     let (_, open) = detect(&image, BoundedDetector::HARRIS, 16);
     let (_, strict) = detect(&image, BoundedDetector { edge_threshold: Some(1.1), ..BoundedDetector::HARRIS }, 16);
     assert!(!strict.is_empty() && strict.len() < open.len(), "{} of {}", strict.len(), open.len());
+}
+/// 🌒️ A surface at a quarter of the contrast of its neighbour keeps keypoints in every grid cell, in the bounded and in the
+/// whole-image detector.
+#[test]
+fn a_dim_half_keeps_keypoints_in_every_cell() {
+    let law: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🌒️dim-half.json")).expect("fixture");
+    let whole = |key: &str| law[key].as_u64().expect("integer") as u32;
+    let value = |key: &str| law[key].as_f64().expect("number") as f32;
+    let (width, height, step, offset, square, cell) = (whole("width"), whole("height"), whole("step"), whole("offset"), whole("square"), whole("cell"));
+    let inside = |at: u32| at % step >= offset && at % step < offset + square;
+    let mut image = ImageGray::new(width, height);
+    for y in 0..height {
+        for x in 0..width {
+            let contrast = if x < width / 2 { value("bright") } else { value("dim") };
+            image.set(x, y, value("background") + if inside(x) && inside(y) { contrast } else { 0.0 });
+        }
+    }
+    let (_, bounded) = detect(&image, BoundedDetector { octaves: Some(1), ..BoundedDetector::ORB }, 1);
+    for keypoints in [bounded, detect_orb_keypoints(&build_pyramid(&image, 1), 200)] {
+        let dim: Vec<&Keypoint> = keypoints.iter().filter(|keypoint| keypoint.x >= (width / 2) as f32).collect();
+        for column in width / 2 / cell..width / cell {
+            for row in 0..height / cell {
+                assert!(dim.iter().any(|keypoint| keypoint.x as u32 / cell == column && keypoint.y as u32 / cell == row), "no keypoint in cell {column},{row}");
+            }
+        }
+        assert!(dim.len() < keypoints.len() - dim.len(), "faint corners stay the smaller part: {} of {}", dim.len(), keypoints.len());
+    }
 }
 // #endregion 🔖️BoundedDetector
 

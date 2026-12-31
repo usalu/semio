@@ -6,7 +6,7 @@ use semio_s_artifact_stdio_gltf_model::standards::v2_0::subsets::any::{io::{view
 fn snapshot(case:&serde_json::Value)->GltfSnapshot{
  let mut document:GltfDocument=serde_json::from_value(serde_json::json!({"asset":{"version":"2.0"},"bufferViews":case["views"]})).unwrap();
  if let Some(pairs)=case["pairs"].as_array(){document.buffer_views[0].extensions=Some(GltfJson::Object(pairs.iter().map(|p|(p[0].as_str().unwrap().to_owned(),GltfJson::Null)).collect()))}
- GltfSnapshot{schema:STDIO_GLTF_DOCUMENT_SCHEMA.into(),document,buffers:case["rows"].as_array().unwrap().iter().map(|row|row.as_array().unwrap().iter().map(|v|v.as_u64().unwrap() as u8).collect()).collect(),source_form:GltfSourceForm::Json}
+ GltfSnapshot{schema:STDIO_GLTF_DOCUMENT_SCHEMA.into(),document,buffers:case["rows"].as_array().unwrap().iter().map(|row|row.as_array().unwrap().iter().map(|v|v.as_u64().unwrap() as u8).collect()).collect(),source_form:GltfSourceForm::Json,omitted_opaque_glb_chunks:false}
 }
 #[test]
 fn exact_grant_source_binding_and_stored_view_parity(){

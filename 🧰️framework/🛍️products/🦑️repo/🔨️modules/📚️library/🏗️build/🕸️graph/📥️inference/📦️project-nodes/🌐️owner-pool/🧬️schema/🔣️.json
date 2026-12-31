@@ -315,6 +315,7 @@
           "reasonNoWave": "nothing to pull: no wave is published",
           "reasonNothingFits": "waiting: no capacity for another child now",
           "reasonOff": "switched off by SEMIO_OWNER_POOL=off or no fleet cache",
+          "reasonCoordinator": "nothing pulled: this machine is the coordinator, which executes nothing for other machines; only a wave it published itself is worked on here",
           "reasonYielding": "waiting: the machine's own work holds the capacity; the pool keeps one child and takes what is left",
           "reasonUnshareable": "paused: {count} records of this machine could not be shared with the fleet (they name the root in a spelling that cannot be neutralized), so it claims no further owners for {minutes} min and then tries again",
           "priceMeasured": "measured",
@@ -353,6 +354,7 @@
           "reasonNoWave": "nichts zu ziehen: keine Welle veröffentlicht",
           "reasonNothingFits": "wartet: gerade keine Kapazität für einen weiteren Kindprozess",
           "reasonOff": "abgeschaltet durch SEMIO_OWNER_POOL=off oder kein Flotten-Cache",
+          "reasonCoordinator": "nichts wird gezogen: dieser Rechner ist der Koordinator und führt nichts für andere Rechner aus; hier wird nur eine Welle bearbeitet, die er selbst veröffentlicht hat",
           "reasonYielding": "wartet: die eigene Arbeit der Maschine hält die Kapazität; der Pool behält einen Kindprozess und nimmt, was übrig ist",
           "reasonUnshareable": "pausiert: {count} Records dieser Maschine ließen sich nicht mit der Flotte teilen (sie nennen die Wurzel in einer Schreibweise, die sich nicht neutralisieren lässt), daher zieht sie {minutes} min lang keine weiteren Owner und versucht es danach erneut",
           "priceMeasured": "gemessen",
@@ -545,6 +547,7 @@
             "no-current-wave",
             "waves-done",
             "waves-backoff",
+            "coordinator",
             null
           ]
         },

@@ -26,7 +26,7 @@ export async function inspectLivePin(page, { configured = false, startupTimeout 
   }
   await page.getByRole("button", { name: "Tool runs", exact: true }).click();
   await page.locator("[data-ui-node-key=\"framework.toolRun.ready.toolRunStart\"]").click();
-  const initial = page.locator("[data-ui-node-key^=\"framework.toolRun.\"][data-ui-node-key$=\".status\"]:visible").first();
+  const initial = page.locator("[data-ui-node-key^=\"framework.toolRun.\"][data-ui-node-key$=\".status\"]:not([data-ui-node-key=\"framework.toolRun.ready.status\"]):visible").first();
   await initial.waitFor({ state: "visible", timeout: startupTimeout });
   const key = await initial.getAttribute("data-ui-node-key");
   assert.match(key ?? "", /^framework\.toolRun\.\d+\.status$/);

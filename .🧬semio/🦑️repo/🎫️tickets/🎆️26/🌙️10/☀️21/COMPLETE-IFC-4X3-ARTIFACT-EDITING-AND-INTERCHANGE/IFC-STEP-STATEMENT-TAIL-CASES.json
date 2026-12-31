@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "nextId": 499,
+  "valid": [
+    "('quoted '' then ; and #42',\"0FACE\") /* ; #600=IFCFALSE(); */;",
+    "('text (nested) ;',(1.,#89));",
+    "(/* ' ; */ $);"
+  ],
+  "invalid": [
+    "('unterminated;",
+    "(/* ;",
+    "('no statement terminator')"
+  ],
+  "cancel": {
+    "repeat": 5000,
+    "token": "0,",
+    "phase": "tail-cancellation"
+  }
+}

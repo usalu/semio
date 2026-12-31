@@ -30,8 +30,12 @@ export async function* retainedRustCargoFramesV1(output:AsyncIterable<Buffer>,ma
 export class RetainedRustCargoArtifactV1{
  private executable?:string;
  private finished=false;
- constructor(private readonly plan:Pick<IssuedRetainedRustExecutablePlanV1,"packageId"|"target"|"source">,private readonly targetDirectory:string){
+ private readonly plan:Pick<IssuedRetainedRustExecutablePlanV1,"packageId"|"target"|"source">;
+ private readonly targetDirectory:string;
+ constructor(plan:Pick<IssuedRetainedRustExecutablePlanV1,"packageId"|"target"|"source">,targetDirectory:string){
   if(!isAbsolute(targetDirectory))throw Error("Exact retained Cargo target directory required");
+  this.plan=plan;
+  this.targetDirectory=targetDirectory;
  }
  observe(value:unknown):void{
   if(!value||typeof value!=="object"||Array.isArray(value))return;

@@ -261,6 +261,7 @@ pub fn command_from_action(action: &str, args: Option<&DslValue>) -> Result<BimC
         "cursorUpFar" => BimCommand::CursorUpFar(decode(action, fold(args, &[], &[]))?),
         "cursorDownFar" => BimCommand::CursorDownFar(decode(action, fold(args, &[], &[]))?),
         "cursorPlace" => BimCommand::CursorPlace(decode(action, fold(args, &[], &[]))?),
+        "bimOutlinePage" => BimCommand::BimOutlinePage(decode(action, only(fold(args, &[], &[]), &["offset", "anchor"]))?),
         "engagementInput" => BimCommand::EngagementInput(decode(action, value_as_text(fold(args, &[], &[("value", text(""))])))?),
         "engagementSubmit" => BimCommand::EngagementSubmit(decode(action, value_as_text(fold(args, &[], &[("value", text(""))])))?),
         "applyConditions" => BimCommand::ApplyConditions(decode(action, ids_as_list(fold(args, &[("id", "ids"), ("value", "source")], &[("ids", DslValue::Array(Vec::new())), ("source", text(""))])))?),

@@ -1,0 +1,52 @@
+{
+  "cases": [
+    {
+      "name": "hidden matte",
+      "hidden": true,
+      "opacity": 1,
+      "mixed": false,
+      "inside": [
+        255,
+        255,
+        255
+      ],
+      "outside": [
+        255,
+        255,
+        255
+      ]
+    },
+    {
+      "name": "zero-opacity matte",
+      "hidden": false,
+      "opacity": 0,
+      "mixed": false,
+      "inside": [
+        255,
+        255,
+        255
+      ],
+      "outside": [
+        255,
+        255,
+        255
+      ]
+    },
+    {
+      "name": "hidden and visible mattes",
+      "hidden": true,
+      "opacity": 1,
+      "mixed": true,
+      "inside": [
+        255,
+        128,
+        128
+      ],
+      "outside": [
+        255,
+        255,
+        255
+      ]
+    }
+  ]
+}

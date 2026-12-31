@@ -18,6 +18,7 @@ import {openCounterLedgerV1,type CounterLedgerV1} from "../../📈️counter-led
 import {createSealedHandlerV1,exchangePrivateKeyV1,isSealedRequestV1} from "../🔐️sealed/🟦️.ts";
 import {FLEET_HOP_HEADER_V1,type FleetPeerCountersV1,type FleetPeerReadThroughV1} from "../🧭️peers/🟦️.ts";
 import {runtimeFileV1,runtimeServeV1} from "../../../../../../../📦️packages/🟦️typescript/⚙️runtime/🌍️serve/🟦️.ts";
+import {closeSync,openSync} from "node:fs";
 import {mkdir,stat} from "node:fs/promises";
 import {totalmem} from "node:os";
 import {createRemoteCacheBufferBudgetV1,remoteCacheBufferRefusalV1,remoteCacheMemoryBoundsV1,REMOTE_CACHE_MEMORY_POLICY_V1,type RemoteCacheMemoryLevelV1} from "../🧠️memory/🟦️.ts";
@@ -460,6 +461,13 @@ export function remoteCacheCapacityDetailV1(host:Pick<CasStoreV1,"root"|"policy"
  };
 }
 
+/** 🫴️ The empty file a running server keeps open in its directory. */
+export const REMOTE_CACHE_HOLDER_FILE_V1=".server.open";
+
+/** 🫴️ Opens the holder file of a server directory and keeps it open until the answer is called: the server writes and closes everything else, so between two writes nobody could see that the directory is in use. Every guard that asks for open files (`partitionUseV1`, the disk emergency of the mesh) sees the server by it. The file stays, empty; the operating system closes it when the process ends in any way.
+ * @see ./🧪️tests/🫴️holder/🟦️.ts */
+export function holdRemoteCacheDirectoryV1(root:string):()=>void{let file:number|undefined=openSync(join(root,REMOTE_CACHE_HOLDER_FILE_V1),"a",0o600);return()=>{if(file!==undefined){const open=file;file=undefined;closeSync(open);}};}
+
 /** 🚀️ Opens the store and serves the handler through the runtime interface, over TLS when a certificate is given; refuses to listen beyond loopback without a token, refuses a directory another server owns, keeps the store in step with outside collectors, and stops when `signal` aborts. */
 export async function startRemoteCacheServerV1(options:RemoteCacheServerOptionsV1):Promise<RemoteCacheServerV1>{
  const registry=options.fleet===undefined?undefined:createFleetRegistryV1({storeRoot:options.fleet.storeRoot,group:options.fleet.group,...(options.fleet.groups===undefined?{}:{groups:options.fleet.groups}),...(options.fleet.peerStores===undefined?{}:{peerStores:options.fleet.peerStores}),...(options.fleet.pinned===undefined?{}:{pinned:options.fleet.pinned}),...(options.fleet.registryTtlMilliseconds===undefined?{}:{ttlMilliseconds:options.fleet.registryTtlMilliseconds}),pinsPath:options.fleet.pinsPath??join(options.directory,"fleet","pins.json")});
@@ -474,7 +482,8 @@ export async function startRemoteCacheServerV1(options:RemoteCacheServerOptionsV
  const root=join(options.directory,"v1");await mkdir(root,{recursive:true});
  let owner=await acquireRemoteCacheLockV1(root,REMOTE_CACHE_SERVER_LOCK_V1),closed=false;
  if(owner.held&&options.successor!==true)throw new RemoteCacheDirectoryBusyV1(options.directory);
- const release=async():Promise<void>=>{if(!owner.held)await owner.release();};
+ let letGo:()=>void;try{letGo=holdRemoteCacheDirectoryV1(root);}catch(error){if(!owner.held)await owner.release();throw error;}
+ const release=async():Promise<void>=>{letGo();if(!owner.held)await owner.release();};
  const listeners:Awaited<ReturnType<typeof runtimeServeV1>>[]=[];
  let store:RemoteCacheStoreV1|undefined,adoptTimer:ReturnType<typeof setInterval>|undefined,stallTimer:ReturnType<typeof setInterval>|undefined,timer:ReturnType<typeof setInterval>|undefined,enforceTimer:ReturnType<typeof setInterval>|undefined,beatTimer:ReturnType<typeof setInterval>|undefined;
  const tree:TreeDigestsV1|undefined=options.staleness===undefined||options.staleness.mode==="off"?undefined:await openTreeDigestsV1(options.staleness.workspace,join(root,".retention","digests.jsonl"));

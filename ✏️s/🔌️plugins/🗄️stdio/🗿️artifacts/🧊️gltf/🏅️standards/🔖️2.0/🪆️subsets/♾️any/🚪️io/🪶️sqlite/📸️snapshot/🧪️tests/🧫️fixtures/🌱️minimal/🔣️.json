@@ -2,5 +2,5 @@
   "schema": "stdio.gltf",
   "document": {"asset": {"version": "2.0"}},
   "buffers": [],
-  "sourceForm": "json"
+  "sourceForm": "json", "omittedOpaqueGlbChunks": false
 }

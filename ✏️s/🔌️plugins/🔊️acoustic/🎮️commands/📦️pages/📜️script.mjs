@@ -48,6 +48,7 @@ const files = [
   ["modes-request.schema.json", await readFile(join(application, "modes-request.schema.json"))],
   ["mode-pressure.schema.json", await readFile(join(application, "mode-pressure.schema.json"))],
   ["frequency-response.schema.json", await readFile(join(application, "frequency-response.schema.json"))],
+  ["binaural-correlation.schema.json", await readFile(join(application, "binaural-correlation.schema.json"))],
   ["journal.schema.json", await readFile(journalSchema)],
   [".nojekyll", ""],
   ["offline.js", await readFile(join(application, "offline.js"))],

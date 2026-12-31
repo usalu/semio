@@ -46,72 +46,147 @@ impl Orientation {
     }
 }
 
-/// 🔎️ Reads the orientation entry of IFD0 in a raw TIFF/EXIF block (`II*\0` or `MM\0*` header); `None` when the block is
-/// malformed or carries no orientation entry of format SHORT with count 1 and a value in `1..=8`.
-pub fn tiff_orientation(block: &[u8]) -> Option<Orientation> {
-    let little = match block.get(..4)? {
-        [0x49, 0x49, 42, 0] => true,
-        [0x4d, 0x4d, 0, 42] => false,
-        _ => return None,
-    };
-    let short = |at: usize| -> Option<u16> {
-        let bytes: [u8; 2] = block.get(at..at + 2)?.try_into().ok()?;
-        Some(if little { u16::from_le_bytes(bytes) } else { u16::from_be_bytes(bytes) })
-    };
-    let long = |at: usize| -> Option<u32> {
-        let bytes: [u8; 4] = block.get(at..at + 4)?.try_into().ok()?;
-        Some(if little { u32::from_le_bytes(bytes) } else { u32::from_be_bytes(bytes) })
-    };
-    let directory = long(4)? as usize;
-    let entries = short(directory)? as usize;
-    (0..entries).find_map(|entry| {
-        let at = directory.checked_add(2)?.checked_add(entry.checked_mul(12)?)?;
-        (short(at)? == 0x0112 && short(at + 2)? == 3 && long(at + 4)? == 1).then(|| Orientation::from_exif(short(at + 8)?.min(255)))?
-    })
+#[derive(Clone, Copy, Debug)]
+enum OrientationRead {
+    Signature,
+    JpegMarker(usize),
+    JpegLength { offset: usize, marker: u8 },
+    JpegExif { start: usize, end: usize },
+    PngChunk(usize),
+    TiffHeader { start: usize, end: usize },
+    TiffCount { offset: usize, end: usize, little: bool },
+    TiffEntry { offset: usize, end: usize, little: bool, remaining: u16 },
+    Done(Option<Orientation>),
 }
 
-/// ⏮️ The orientation an encoded JPEG (first `Exif` APP1 segment) or PNG (`eXIf` chunk) declares; `NoTransforms` for every
-/// other format and for a missing, truncated or invalid declaration.
+/// 📖️ Reads one fixed header or directory entry at a time from an encoded PNG or JPEG.
+#[derive(Clone, Copy, Debug)]
+pub struct EncodedOrientationCursor {
+    state: OrientationRead,
+}
+
+impl Default for EncodedOrientationCursor {
+    fn default() -> Self { Self { state: OrientationRead::Signature } }
+}
+
+fn short(bytes: &[u8], little: bool) -> u16 {
+    let value = [bytes[0], bytes[1]];
+    if little { u16::from_le_bytes(value) } else { u16::from_be_bytes(value) }
+}
+
+fn long(bytes: &[u8], little: bool) -> u32 {
+    let value = [bytes[0], bytes[1], bytes[2], bytes[3]];
+    if little { u32::from_le_bytes(value) } else { u32::from_be_bytes(value) }
+}
+
+impl EncodedOrientationCursor {
+    /// 🧱️ Size of the cursor's largest fixed metadata record.
+    pub const MAXIMUM_READ_BYTES: usize = 12;
+
+    /// 📏️ Bounds each read to at most one TIFF entry. Offsets can skip large image payloads.
+    pub fn next_read(&self) -> Option<(usize, usize)> {
+        Some(match self.state {
+            OrientationRead::Signature => (0, 8),
+            OrientationRead::JpegMarker(offset) => (offset, 2),
+            OrientationRead::JpegLength { offset, .. } => (offset, 2),
+            OrientationRead::JpegExif { start, .. } => (start, 6),
+            OrientationRead::PngChunk(offset) => (offset, 8),
+            OrientationRead::TiffHeader { start, .. } => (start, 8),
+            OrientationRead::TiffCount { offset, .. } => (offset, 2),
+            OrientationRead::TiffEntry { offset, .. } => (offset, Self::MAXIMUM_READ_BYTES),
+            OrientationRead::Done(_) => return None,
+        })
+    }
+
+    /// ✅️ Returns the orientation when the cursor has stopped.
+    pub fn result(&self) -> Option<Orientation> {
+        match self.state { OrientationRead::Done(value) => Some(value.unwrap_or_default()), _ => None }
+    }
+
+    /// 🪜️ Consumes the current read. An absent, truncated or malformed read ends the search.
+    pub fn supply(&mut self, bytes: &[u8], source_len: usize) {
+        use OrientationRead::{Done, JpegExif, JpegLength, JpegMarker, PngChunk, Signature, TiffCount, TiffEntry, TiffHeader};
+        let absent = Done(None);
+        let Some((offset, count)) = self.next_read() else { return; };
+        if bytes.len() != count || offset.checked_add(count).is_none_or(|end| end > source_len) {
+            self.state = absent;
+            return;
+        }
+        self.state = match self.state {
+            Signature if bytes.starts_with(&[0xff, 0xd8]) => JpegMarker(2),
+            Signature if bytes == b"\x89PNG\r\n\x1a\n" => PngChunk(8),
+            JpegMarker(at) if bytes == [0xff, 0xff] => JpegMarker(at + 1),
+            JpegMarker(at) if bytes[0] == 0xff => match bytes[1] {
+                0xd9 | 0xda => absent,
+                0x01 | 0xd0..=0xd8 => JpegMarker(at + 2),
+                marker => JpegLength { offset: at + 2, marker },
+            },
+            JpegLength { offset, marker } => {
+                let length = short(bytes, false) as usize;
+                match offset.checked_add(length).filter(|end| length >= 2 && *end <= source_len) {
+                    Some(end) if marker == 0xe1 && length >= 8 => JpegExif { start: offset + 2, end },
+                    Some(end) => JpegMarker(end),
+                    None => absent,
+                }
+            }
+            JpegExif { start, end } if bytes == b"Exif\0\0" => TiffHeader { start: start + 6, end },
+            JpegExif { end, .. } => JpegMarker(end),
+            PngChunk(_) if &bytes[4..] == b"IEND" => absent,
+            PngChunk(at) => {
+                let start = at + 8;
+                let end = start.checked_add(long(bytes, false) as usize).filter(|end| *end <= source_len);
+                match end {
+                    Some(end) if &bytes[4..] == b"eXIf" => TiffHeader { start, end },
+                    Some(end) => end.checked_add(4).map_or(absent, PngChunk),
+                    None => absent,
+                }
+            }
+            TiffHeader { start, end } if start + 8 <= end => {
+                let little = match &bytes[..4] {
+                    b"II*\0" => true,
+                    b"MM\0*" => false,
+                    _ => { self.state = absent; return; }
+                };
+                match start.checked_add(long(&bytes[4..], little) as usize).filter(|offset| *offset <= end.saturating_sub(2)) {
+                    Some(offset) => TiffCount { offset, end, little },
+                    None => absent,
+                }
+            }
+            TiffCount { offset, end, little } => {
+                let remaining = short(bytes, little);
+                if remaining > 0 { TiffEntry { offset: offset + 2, end, little, remaining } } else { absent }
+            }
+            TiffEntry { offset, end, little, remaining } if offset + 12 <= end => {
+                let orientation = if short(bytes, little) == 0x0112 && short(&bytes[2..], little) == 3 && long(&bytes[4..], little) == 1 {
+                    Orientation::from_exif(short(&bytes[8..], little))
+                } else { None };
+                match orientation {
+                    Some(value) => Done(Some(value)),
+                    None if remaining > 1 => TiffEntry { offset: offset + 12, end, little, remaining: remaining - 1 },
+                    None => absent,
+                }
+            }
+            _ => absent,
+        };
+    }
+
+    fn read_contiguous(mut self, bytes: &[u8]) -> Option<Orientation> {
+        while let Some((offset, count)) = self.next_read() {
+            let input = offset.checked_add(count).and_then(|end| bytes.get(offset..end)).unwrap_or_default();
+            self.supply(input, bytes.len());
+        }
+        match self.state { OrientationRead::Done(value) => value, _ => None }
+    }
+}
+
+/// 🔎️ Reads the orientation entry of IFD0 in a TIFF/EXIF block, or returns no value for an absent declaration.
+pub fn tiff_orientation(block: &[u8]) -> Option<Orientation> {
+    EncodedOrientationCursor { state: OrientationRead::TiffHeader { start: 0, end: block.len() } }.read_contiguous(block)
+}
+
+/// ⏮️ Reads the first JPEG EXIF or PNG eXIf orientation, defaulting to upright when absent.
 pub fn encoded_orientation(bytes: &[u8]) -> Orientation {
-    let found = if bytes.starts_with(&[0xff, 0xd8]) {
-        let mut at = 2usize;
-        loop {
-            while bytes.get(at) == Some(&0xff) && bytes.get(at + 1) == Some(&0xff) {
-                at += 1;
-            }
-            let (Some(0xff), Some(&marker)) = (bytes.get(at), bytes.get(at + 1)) else { break None };
-            if marker == 0xd9 || marker == 0xda {
-                break None;
-            }
-            if marker == 0x01 || (0xd0..=0xd8).contains(&marker) {
-                at += 2;
-                continue;
-            }
-            let Some(length) = bytes.get(at + 2..at + 4).map(|pair| u16::from_be_bytes([pair[0], pair[1]]) as usize) else { break None };
-            let Some(segment) = bytes.get(at + 4..at + 2 + length) else { break None };
-            if marker == 0xe1 && segment.starts_with(b"Exif\0\0") {
-                break tiff_orientation(&segment[6..]);
-            }
-            at += 2 + length;
-        }
-    } else if bytes.starts_with(&[0x89, b'P', b'N', b'G', 13, 10, 26, 10]) {
-        let mut at = 8usize;
-        loop {
-            let Some(header) = bytes.get(at..at + 8) else { break None };
-            let length = u32::from_be_bytes([header[0], header[1], header[2], header[3]]) as usize;
-            let Some(end) = at.checked_add(8).and_then(|start| start.checked_add(length)) else { break None };
-            if &header[4..8] == b"eXIf" {
-                break bytes.get(at + 8..end).and_then(tiff_orientation);
-            }
-            if &header[4..8] == b"IEND" {
-                break None;
-            }
-            at = end.saturating_add(4);
-        }
-    } else {
-        None
-    };
-    found.unwrap_or_default()
+    EncodedOrientationCursor::default().read_contiguous(bytes).unwrap_or_default()
 }
 
 /// 🔄️ Applies `orientation` to `image`, returning the upright pixels (width and height swap for the four quarter-turn cases).

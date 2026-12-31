@@ -1,0 +1,812 @@
+{
+  "$schema": "../../../../🧬️schema/🌱️habitat/🔣️.json",
+  "version": "semio.staffage-habitat/v1",
+  "habitat": {
+    "asset": "honey-locust",
+    "species": "Gleditsia triacanthos f. inermis",
+    "family": "Fabaceae",
+    "habit": "deciduous",
+    "origin": {
+      "en": "Thornless form of the honey locust of the central United States, propagated by grafting and planted worldwide in streets.",
+      "de": "Dornenlose Form der Gleditschie aus den zentralen USA, durch Veredelung vermehrt und weltweit als Straßenbaum gepflanzt."
+    },
+    "climate": {
+      "hardinessC": -34.4,
+      "chillDays": 0,
+      "coldestMonthC": 14,
+      "warmthK": 1750,
+      "warmestMonthC": [
+        18,
+        32
+      ],
+      "precipitationMm": [
+        500,
+        1800
+      ],
+      "limitC": -1
+    },
+    "site": {
+      "light": "full-sun",
+      "moisture": "fresh",
+      "soil": {
+        "en": "Any well-drained soil; tolerates drought, road salt and compaction",
+        "de": "Jeder durchlässige Boden; verträgt Trockenheit, Streusalz und Verdichtung"
+      },
+      "ph": [
+        5.5,
+        8.0
+      ],
+      "elevationM": [
+        0,
+        1500
+      ],
+      "spacingM": 12,
+      "notes": {
+        "en": "Light shade lets grass grow beneath.",
+        "de": "Der lichte Schatten lässt Rasen darunter wachsen."
+      }
+    },
+    "regions": [
+      {
+        "id": "central-us",
+        "title": {
+          "en": "Central United States",
+          "de": "Zentrale USA"
+        },
+        "kind": "native",
+        "ring": [
+          [
+            -101.0,
+            26.0
+          ],
+          [
+            -97.0,
+            27.0
+          ],
+          [
+            -95.0,
+            29.5
+          ],
+          [
+            -89.0,
+            30.0
+          ],
+          [
+            -84.0,
+            30.0
+          ],
+          [
+            -84.0,
+            36.0
+          ],
+          [
+            -77.0,
+            39.0
+          ],
+          [
+            -77.0,
+            42.0
+          ],
+          [
+            -80.0,
+            43.0
+          ],
+          [
+            -83.0,
+            43.5
+          ],
+          [
+            -93.0,
+            44.0
+          ],
+          [
+            -97.0,
+            43.0
+          ],
+          [
+            -100.0,
+            38.0
+          ],
+          [
+            -102.0,
+            28.0
+          ]
+        ]
+      },
+      {
+        "id": "eastern-north-america",
+        "title": {
+          "en": "Eastern North America",
+          "de": "Östliches Nordamerika"
+        },
+        "kind": "naturalised",
+        "ring": [
+          [
+            -97.0,
+            30.0
+          ],
+          [
+            -90.0,
+            29.0
+          ],
+          [
+            -83.0,
+            28.0
+          ],
+          [
+            -80.0,
+            31.0
+          ],
+          [
+            -75.0,
+            36.0
+          ],
+          [
+            -70.0,
+            42.0
+          ],
+          [
+            -67.0,
+            45.0
+          ],
+          [
+            -75.0,
+            46.0
+          ],
+          [
+            -84.0,
+            46.0
+          ],
+          [
+            -95.0,
+            45.0
+          ],
+          [
+            -99.0,
+            40.0
+          ],
+          [
+            -99.0,
+            33.0
+          ]
+        ]
+      },
+      {
+        "id": "western-north-america",
+        "title": {
+          "en": "Pacific coast of North America",
+          "de": "Pazifikküste Nordamerikas"
+        },
+        "kind": "cultivated",
+        "ring": [
+          [
+            -124.0,
+            49.0
+          ],
+          [
+            -121.0,
+            49.0
+          ],
+          [
+            -119.0,
+            45.0
+          ],
+          [
+            -117.0,
+            34.0
+          ],
+          [
+            -119.0,
+            34.0
+          ],
+          [
+            -122.5,
+            37.0
+          ],
+          [
+            -124.5,
+            41.0
+          ]
+        ]
+      },
+      {
+        "id": "europe",
+        "title": {
+          "en": "Europe",
+          "de": "Europa"
+        },
+        "kind": "cultivated",
+        "ring": [
+          [
+            -9.0,
+            37.0
+          ],
+          [
+            -9.0,
+            43.0
+          ],
+          [
+            -2.0,
+            44.0
+          ],
+          [
+            -4.5,
+            48.5
+          ],
+          [
+            -5.0,
+            52.0
+          ],
+          [
+            -6.0,
+            55.0
+          ],
+          [
+            -3.0,
+            58.0
+          ],
+          [
+            5.0,
+            58.0
+          ],
+          [
+            11.0,
+            59.0
+          ],
+          [
+            18.0,
+            59.5
+          ],
+          [
+            24.0,
+            57.0
+          ],
+          [
+            30.0,
+            52.0
+          ],
+          [
+            32.0,
+            47.0
+          ],
+          [
+            28.0,
+            45.0
+          ],
+          [
+            24.0,
+            41.0
+          ],
+          [
+            16.0,
+            40.0
+          ],
+          [
+            8.0,
+            44.0
+          ],
+          [
+            3.0,
+            42.0
+          ],
+          [
+            -1.0,
+            37.0
+          ]
+        ]
+      },
+      {
+        "id": "east-asia",
+        "title": {
+          "en": "East Asia",
+          "de": "Ostasien"
+        },
+        "kind": "cultivated",
+        "ring": [
+          [
+            104.0,
+            30.0
+          ],
+          [
+            110.0,
+            28.0
+          ],
+          [
+            121.0,
+            29.0
+          ],
+          [
+            122.0,
+            32.0
+          ],
+          [
+            120.0,
+            37.0
+          ],
+          [
+            122.0,
+            39.0
+          ],
+          [
+            127.0,
+            35.0
+          ],
+          [
+            130.0,
+            32.0
+          ],
+          [
+            136.0,
+            34.0
+          ],
+          [
+            141.0,
+            36.0
+          ],
+          [
+            142.0,
+            40.0
+          ],
+          [
+            138.0,
+            38.0
+          ],
+          [
+            133.0,
+            36.0
+          ],
+          [
+            126.0,
+            39.0
+          ],
+          [
+            118.0,
+            41.0
+          ],
+          [
+            108.0,
+            38.0
+          ],
+          [
+            103.0,
+            34.0
+          ]
+        ]
+      },
+      {
+        "id": "south-eastern-australia",
+        "title": {
+          "en": "South-eastern Australia",
+          "de": "Südostaustralien"
+        },
+        "kind": "cultivated",
+        "ring": [
+          [
+            138.0,
+            -35.0
+          ],
+          [
+            141.0,
+            -38.5
+          ],
+          [
+            147.0,
+            -39.0
+          ],
+          [
+            150.0,
+            -37.0
+          ],
+          [
+            153.0,
+            -30.0
+          ],
+          [
+            150.0,
+            -30.0
+          ],
+          [
+            144.0,
+            -34.0
+          ]
+        ]
+      },
+      {
+        "id": "new-zealand",
+        "title": {
+          "en": "New Zealand",
+          "de": "Neuseeland"
+        },
+        "kind": "cultivated",
+        "ring": [
+          [
+            172.6,
+            -34.4
+          ],
+          [
+            176.0,
+            -37.0
+          ],
+          [
+            178.5,
+            -37.7
+          ],
+          [
+            176.5,
+            -41.3
+          ],
+          [
+            174.8,
+            -41.4
+          ],
+          [
+            171.2,
+            -44.9
+          ],
+          [
+            168.3,
+            -46.6
+          ],
+          [
+            166.5,
+            -46.0
+          ],
+          [
+            168.0,
+            -44.0
+          ],
+          [
+            172.5,
+            -40.5
+          ]
+        ]
+      },
+      {
+        "id": "argentina",
+        "title": {
+          "en": "Central Argentina",
+          "de": "Zentralargentinien"
+        },
+        "kind": "naturalised",
+        "ring": [
+          [
+            -66.0,
+            -30.0
+          ],
+          [
+            -58.0,
+            -33.0
+          ],
+          [
+            -57.0,
+            -37.0
+          ],
+          [
+            -63.0,
+            -39.0
+          ],
+          [
+            -68.0,
+            -34.0
+          ]
+        ]
+      }
+    ],
+    "indoor": false,
+    "planting": [
+      {
+        "id": "bare-root",
+        "title": {
+          "en": "Bare-root",
+          "de": "Wurzelnackt"
+        },
+        "meanC": [
+          2,
+          12
+        ],
+        "stages": [
+          "dormant",
+          "leaf-fall"
+        ],
+        "depthM": 0.3
+      },
+      {
+        "id": "root-ball",
+        "title": {
+          "en": "Root ball",
+          "de": "Ballenware"
+        },
+        "meanC": [
+          3,
+          14
+        ],
+        "stages": [
+          "dormant",
+          "leaf-fall"
+        ],
+        "depthM": 0.5
+      },
+      {
+        "id": "container",
+        "title": {
+          "en": "Container-grown",
+          "de": "Containerware"
+        },
+        "meanC": [
+          5,
+          22
+        ],
+        "depthM": 0.4
+      }
+    ],
+    "calendar": [
+      {
+        "id": "dormant",
+        "title": {
+          "en": "Dormant",
+          "de": "Winterruhe"
+        },
+        "description": {
+          "en": "Bare vase-shaped crown of zigzag brown twigs; grey-brown bark in long plates; thornless, few or no pods.",
+          "de": "Kahle vasenförmige Krone aus zickzackförmigen braunen Zweigen; graubraune Borke in langen Platten; dornenlos, kaum Hülsen."
+        },
+        "all": [
+          {
+            "kind": "after",
+            "since": "leaf-fall",
+            "days": 20
+          }
+        ]
+      },
+      {
+        "id": "bud-swell",
+        "title": {
+          "en": "Buds swelling",
+          "de": "Knospenschwellen"
+        },
+        "description": {
+          "en": "Small buds burst from knobby nodes as tiny green tufts.",
+          "de": "Kleine Knospen brechen aus knotigen Ansätzen als winzige grüne Büschel auf."
+        },
+        "all": [
+          {
+            "kind": "chill",
+            "since": "dormant",
+            "days": 30
+          },
+          {
+            "kind": "warmth",
+            "since": "dormant",
+            "baseC": 5,
+            "sumK": 200
+          },
+          {
+            "kind": "day-length",
+            "when": "above",
+            "hours": 11.8
+          }
+        ],
+        "latest": [
+          {
+            "kind": "warmth",
+            "since": "dormant",
+            "baseC": 5,
+            "sumK": 600
+          },
+          {
+            "kind": "day-length",
+            "when": "above",
+            "hours": 11.5
+          }
+        ]
+      },
+      {
+        "id": "leaf-out",
+        "title": {
+          "en": "Leafing out",
+          "de": "Blattaustrieb"
+        },
+        "description": {
+          "en": "Late: fine young pinnate leaves, bright yellow-green, crown still very transparent.",
+          "de": "Spät: feine junge Fiederblätter in leuchtendem Gelbgrün, die Krone noch sehr durchsichtig."
+        },
+        "all": [
+          {
+            "kind": "warmth",
+            "since": "bud-swell",
+            "baseC": 5,
+            "sumK": 80
+          }
+        ]
+      },
+      {
+        "id": "full-leaf",
+        "title": {
+          "en": "Full leaf",
+          "de": "Volles Laub"
+        },
+        "description": {
+          "en": "Airy crown of fern-like pinnate leaves 13–20 cm with leaflets of 1.5–3 cm, fresh green; greenish flower spikes barely visible in early summer.",
+          "de": "Luftige Krone aus farnartigen Fiederblättern von 13–20 cm mit Blättchen von 1,5–3 cm, frischgrün; im Frühsommer kaum sichtbare grünliche Blütenähren."
+        },
+        "all": [
+          {
+            "kind": "warmth",
+            "since": "leaf-out",
+            "baseC": 5,
+            "sumK": 260
+          }
+        ]
+      },
+      {
+        "id": "autumn-colour",
+        "title": {
+          "en": "Autumn colour",
+          "de": "Herbstfärbung"
+        },
+        "description": {
+          "en": "Early, clear golden yellow throughout the crown.",
+          "de": "Früh und durchgehend klares Goldgelb in der ganzen Krone."
+        },
+        "all": [
+          {
+            "kind": "day-length",
+            "when": "below",
+            "hours": 12.8
+          },
+          {
+            "kind": "cold",
+            "since": "full-leaf",
+            "baseC": 16,
+            "sumK": 20
+          },
+          {
+            "kind": "after",
+            "since": "full-leaf",
+            "days": 80
+          }
+        ],
+        "latest": [
+          {
+            "kind": "day-length",
+            "when": "below",
+            "hours": 11.5
+          }
+        ]
+      },
+      {
+        "id": "leaf-fall",
+        "title": {
+          "en": "Leaf fall",
+          "de": "Laubfall"
+        },
+        "description": {
+          "en": "Tiny yellow leaflets fall quickly; a fine golden carpet, leaf stalks linger.",
+          "de": "Die winzigen gelben Blättchen fallen rasch; ein feiner goldener Teppich, die Spindeln hängen noch."
+        },
+        "all": [
+          {
+            "kind": "cold",
+            "since": "autumn-colour",
+            "baseC": 12,
+            "sumK": 25
+          }
+        ],
+        "latest": [
+          {
+            "kind": "after",
+            "since": "autumn-colour",
+            "days": 21
+          }
+        ]
+      }
+    ],
+    "authored": "full-leaf",
+    "steady": "full-leaf",
+    "observations": [
+      {
+        "station": "frankfurt-am-main",
+        "stage": "leaf-out",
+        "from": 60,
+        "to": 151,
+        "reference": "uconn-gleditsia"
+      },
+      {
+        "station": "frankfurt-am-main",
+        "stage": "autumn-colour",
+        "from": 244,
+        "to": 290,
+        "reference": "utah-honeylocust"
+      },
+      {
+        "station": "chicago",
+        "stage": "full-leaf",
+        "from": 121,
+        "to": 176,
+        "reference": "silvics-gleditsia"
+      },
+      {
+        "station": "chicago",
+        "stage": "autumn-colour",
+        "from": 268,
+        "to": 298,
+        "reference": "morton-fall-color-2026"
+      }
+    ],
+    "source": "literature",
+    "estimates": [
+      "climate.chillDays",
+      "climate.warmthK",
+      "site.moisture",
+      "site.soil",
+      "site.elevationM",
+      "site.notes",
+      "regions.eastern-north-america",
+      "regions.western-north-america",
+      "regions.europe",
+      "regions.east-asia",
+      "regions.south-eastern-australia",
+      "regions.new-zealand",
+      "regions.argentina",
+      "planting",
+      "calendar"
+    ],
+    "references": [
+      {
+        "id": "ncsu-gleditsia-triacanthos",
+        "citation": "North Carolina Extension Gardener Plant Toolbox: Gleditsia triacanthos",
+        "url": "https://plants.ces.ncsu.edu/plants/gleditsia-triacanthos/"
+      },
+      {
+        "id": "wikipedia-honey-locust",
+        "citation": "Wikipedia: Honey locust",
+        "url": "https://en.wikipedia.org/wiki/Honey_locust"
+      },
+      {
+        "id": "uconn-gleditsia",
+        "citation": "University of Connecticut Plant Database: Gleditsia triacanthos (late to leaf out in spring; leaves drop early). Season only (spring): the window is the whole spring.",
+        "url": "https://plantdatabase.uconn.edu/detail.php?pid=194"
+      },
+      {
+        "id": "utah-honeylocust",
+        "citation": "University of Utah Tree Tour: Honeylocust (among the first to change colour, in September).",
+        "url": "http://facilities.utah.edu/tree-tour/tree-display.php?tree_name=honeylocust"
+      },
+      {
+        "id": "silvics-gleditsia",
+        "citation": "Burns, Honkala (eds.), Silvics of North America, USDA Forest Service Agriculture Handbook 654, vol. 2: Gleditsia triacanthos (Internet Archive copy)",
+        "url": "https://web.archive.org/web/2023/https://www.srs.fs.usda.gov/pubs/misc/ag_654/volume_2/gleditsia/triacanthos.htm"
+      },
+      {
+        "id": "ferns-gleditsia-triacanthos",
+        "citation": "Useful Temperate Plants (Ken Fern), citing FAO EcoCrop and others: Gleditsia triacanthos",
+        "url": "https://temperate.theferns.info/plant/Gleditsia+triacanthos"
+      },
+      {
+        "id": "morton-fall-color-2026",
+        "citation": "The Morton Arboretum (Lisle near Chicago): Fall Color Report, autumn 2026",
+        "url": "https://mortonarb.org/blog/fall-color-report/"
+      },
+      {
+        "id": "nc-honey",
+        "citation": "NC State Extension, Gleditsia triacanthos f. inermis. Hardiness: USDA zones 4a to 9b.",
+        "url": "https://plants.ces.ncsu.edu/plants/gleditsia-triacanthos-f-inermis/"
+      },
+      {
+        "id": "sydney-tree-list",
+        "citation": "City of Sydney, Tree Species List: development and use report, June 2023",
+        "url": "https://www.cityofsydney.nsw.gov.au/-/media/corporate/files/publications/lists-maps-inventories/tree-species-list/tree_species_list-development_and_use_report-june_2023.pdf"
+      },
+      {
+        "id": "ts-honey",
+        "citation": "Trees and Shrubs Online, Gleditsia triacanthos",
+        "url": "https://www.treesandshrubsonline.org/articles/gleditsia/gleditsia-triacanthos"
+      },
+      {
+        "id": "wp-honey",
+        "citation": "Wikipedia, Gleditsia triacanthos",
+        "url": "https://en.wikipedia.org/wiki/Gleditsia_triacanthos"
+      }
+    ]
+  }
+}

@@ -1,0 +1,67 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "DurableOutboxPinJournalV1",
+  "type": "object",
+  "properties": {
+    "sequence": {
+      "type": "string",
+      "pattern": "^semio-outbox-pin:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+    },
+    "phase": {
+      "enum": [
+        "pending",
+        "live",
+        "release"
+      ]
+    },
+    "producer": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "minLength": 1
+    },
+    "entry": {
+      "type": "integer",
+      "minimum": 1
+    }
+  },
+  "required": [
+    "sequence",
+    "phase"
+  ],
+  "oneOf": [
+    {
+      "properties": {
+        "phase": {
+          "const": "pending"
+        },
+        "entry": false
+      },
+      "required": [
+        "producer"
+      ]
+    },
+    {
+      "properties": {
+        "phase": {
+          "const": "live"
+        },
+        "producer": false
+      },
+      "required": [
+        "entry"
+      ]
+    },
+    {
+      "properties": {
+        "phase": {
+          "const": "release"
+        },
+        "producer": false,
+        "entry": false
+      }
+    }
+  ],
+  "additionalProperties": false
+}

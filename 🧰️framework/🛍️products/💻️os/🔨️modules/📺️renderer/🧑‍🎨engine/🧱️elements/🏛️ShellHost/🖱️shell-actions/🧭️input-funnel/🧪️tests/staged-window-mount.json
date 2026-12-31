@@ -1,0 +1,8 @@
+{
+  "windowId": "canvas-instance",
+  "windowKind": "canvas",
+  "actionId": "inspect",
+  "events": ["open", "retire", "remount", "deliver"],
+  "expectedOutcome": "not-applied",
+  "expectedPublishedControls": false
+}

@@ -11,6 +11,7 @@ import type { Asset, DisplayRange, Environment, EvaluationQuery, FlowLayer, Forc
 import { formatNumber } from "@teaching/staffage";
 import { translator, type Key } from "../🌐️i18n/🟦️.ts";
 import { VIEW_NAMES } from "../🗣️labels/🟦️.ts";
+import { seasonTag } from "../🌍️conditions/🧬️origin/🟦️.ts";
 
 import type { ModelGeometryQuality } from "../../../../🔨️modules/📤️export/🗿️model/🎚️quality/🟦️.ts";
 import type { CameraPresetName } from "./📷️camera/🟦️.ts";
@@ -72,7 +73,7 @@ export function scaleChoices(asset: Asset, language: Language): readonly ScaleCh
 export function modelKey(asset: Asset, request: SpatialRequest): string {
   const { query } = request;
   const what = query.kind === "pose" ? ["pose", query.pose] : query.kind === "clip" ? ["clip", query.clip, query.space ?? "actor"] : [query.kind];
-  return JSON.stringify([asset.id, request.style, what, request.environment ?? null, request.thermalQuantity ?? null, request.forceQuantity ?? null, request.range?.mode === "span" ? request.range.spanK : null, request.theme ?? null, request.scales ?? [request.scale], request.modes === undefined ? null : [...request.modes].sort(), request.geometryQuality ?? "authored"]);
+  return JSON.stringify([asset.id, seasonTag(asset), request.style, what, request.environment ?? null, request.thermalQuantity ?? null, request.forceQuantity ?? null, request.range?.mode === "span" ? request.range.spanK : null, request.theme ?? null, request.scales ?? [request.scale], request.modes === undefined ? null : [...request.modes].sort(), request.geometryQuality ?? "authored"]);
 }
 
 /** 🗣️ The spoken description of the model state in a language: the asset, pose or clip with its time, the representation, the scale and the camera. */

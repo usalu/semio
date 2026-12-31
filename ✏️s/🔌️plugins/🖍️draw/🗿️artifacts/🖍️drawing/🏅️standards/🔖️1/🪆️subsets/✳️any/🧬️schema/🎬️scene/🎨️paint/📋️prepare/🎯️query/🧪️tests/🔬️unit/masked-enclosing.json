@@ -1,0 +1,623 @@
+[
+  {
+    "name": "matte bounds overstate the visible triangle",
+    "layers": [
+      {
+        "id": "scoped",
+        "name": "scoped",
+        "kind": "group",
+        "visible": true,
+        "locked": false,
+        "opacity": 1,
+        "blendMode": "normal",
+        "transform": {
+          "x": 0,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1,
+          "shear": 0,
+          "rotation": 0
+        },
+        "attributes": {
+          "fillRule": "nonzero",
+          "fill": {
+            "kind": "solid",
+            "color": [
+              1,
+              1,
+              1,
+              1
+            ]
+          },
+          "compositing": {
+            "mask": {
+              "mode": "alpha",
+              "source": "strips"
+            }
+          }
+        },
+        "children": [
+          {
+            "id": "content",
+            "name": "content",
+            "kind": "path",
+            "visible": true,
+            "locked": false,
+            "opacity": 1,
+            "blendMode": "normal",
+            "transform": {
+              "x": 0,
+              "y": 0,
+              "scaleX": 1,
+              "scaleY": 1,
+              "shear": 0,
+              "rotation": 0
+            },
+            "attributes": {
+              "fillRule": "nonzero",
+              "fill": {
+                "kind": "solid",
+                "color": [
+                  1,
+                  1,
+                  1,
+                  1
+                ]
+              }
+            },
+            "segments": [
+              {
+                "kind": "move",
+                "to": [
+                  0,
+                  0
+                ]
+              },
+              {
+                "kind": "line",
+                "to": [
+                  10,
+                  0
+                ]
+              },
+              {
+                "kind": "line",
+                "to": [
+                  0,
+                  10
+                ]
+              },
+              {
+                "kind": "close"
+              }
+            ]
+          },
+          {
+            "id": "strips",
+            "name": "strips",
+            "kind": "group",
+            "visible": true,
+            "locked": false,
+            "opacity": 1,
+            "blendMode": "normal",
+            "transform": {
+              "x": 0,
+              "y": 0,
+              "scaleX": 1,
+              "scaleY": 1,
+              "shear": 0,
+              "rotation": 0
+            },
+            "attributes": {
+              "fillRule": "nonzero",
+              "fill": {
+                "kind": "solid",
+                "color": [
+                  1,
+                  1,
+                  1,
+                  1
+                ]
+              }
+            },
+            "children": [
+              {
+                "id": "left",
+                "name": "left",
+                "kind": "shape",
+                "visible": true,
+                "locked": false,
+                "opacity": 1,
+                "blendMode": "normal",
+                "transform": {
+                  "x": 0,
+                  "y": 0,
+                  "scaleX": 1,
+                  "scaleY": 1,
+                  "shear": 0,
+                  "rotation": 0
+                },
+                "attributes": {
+                  "fillRule": "nonzero",
+                  "fill": {
+                    "kind": "solid",
+                    "color": [
+                      1,
+                      1,
+                      1,
+                      1
+                    ]
+                  }
+                },
+                "shapeKind": "rect",
+                "rect": {
+                  "x": 0,
+                  "y": 0,
+                  "width": 2,
+                  "height": 2
+                }
+              },
+              {
+                "id": "right",
+                "name": "right",
+                "kind": "shape",
+                "visible": true,
+                "locked": false,
+                "opacity": 1,
+                "blendMode": "normal",
+                "transform": {
+                  "x": 0,
+                  "y": 0,
+                  "scaleX": 1,
+                  "scaleY": 1,
+                  "shear": 0,
+                  "rotation": 0
+                },
+                "attributes": {
+                  "fillRule": "nonzero",
+                  "fill": {
+                    "kind": "solid",
+                    "color": [
+                      1,
+                      1,
+                      1,
+                      1
+                    ]
+                  }
+                },
+                "shapeKind": "rect",
+                "rect": {
+                  "x": 8,
+                  "y": 8,
+                  "width": 2,
+                  "height": 2
+                }
+              }
+            ],
+            "isolation": true
+          }
+        ],
+        "isolation": true
+      }
+    ],
+    "oracle": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"12\" height=\"12\"><defs><mask id=\"m\" maskUnits=\"userSpaceOnUse\" x=\"0\" y=\"0\" width=\"12\" height=\"12\"><rect width=\"2\" height=\"2\" fill=\"white\"/><rect x=\"8\" y=\"8\" width=\"2\" height=\"2\" fill=\"white\"/></mask></defs><path d=\"M0 0 L10 0 L0 10 Z\" mask=\"url(#m)\"/></svg>",
+    "rectangles": [
+      {
+        "start": [
+          0,
+          0
+        ],
+        "end": [
+          3,
+          3
+        ],
+        "hit": true
+      },
+      {
+        "start": [
+          0,
+          0
+        ],
+        "end": [
+          1,
+          1
+        ],
+        "hit": false
+      }
+    ]
+  },
+  {
+    "name": "paint wholly in a hole has no visible extent",
+    "layers": [
+      {
+        "id": "scoped",
+        "name": "scoped",
+        "kind": "group",
+        "visible": true,
+        "locked": false,
+        "opacity": 1,
+        "blendMode": "normal",
+        "transform": {
+          "x": 0,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1,
+          "shear": 0,
+          "rotation": 0
+        },
+        "attributes": {
+          "fillRule": "nonzero",
+          "fill": {
+            "kind": "solid",
+            "color": [
+              1,
+              1,
+              1,
+              1
+            ]
+          },
+          "compositing": {
+            "mask": {
+              "mode": "alpha",
+              "source": "donut"
+            }
+          }
+        },
+        "children": [
+          {
+            "id": "content",
+            "name": "content",
+            "kind": "shape",
+            "visible": true,
+            "locked": false,
+            "opacity": 1,
+            "blendMode": "normal",
+            "transform": {
+              "x": 0,
+              "y": 0,
+              "scaleX": 1,
+              "scaleY": 1,
+              "shear": 0,
+              "rotation": 0
+            },
+            "attributes": {
+              "fillRule": "nonzero",
+              "fill": {
+                "kind": "solid",
+                "color": [
+                  1,
+                  1,
+                  1,
+                  1
+                ]
+              }
+            },
+            "shapeKind": "rect",
+            "rect": {
+              "x": 4,
+              "y": 4,
+              "width": 2,
+              "height": 2
+            }
+          },
+          {
+            "id": "donut",
+            "name": "donut",
+            "kind": "path",
+            "visible": true,
+            "locked": false,
+            "opacity": 1,
+            "blendMode": "normal",
+            "transform": {
+              "x": 0,
+              "y": 0,
+              "scaleX": 1,
+              "scaleY": 1,
+              "shear": 0,
+              "rotation": 0
+            },
+            "attributes": {
+              "fillRule": "evenodd",
+              "fill": {
+                "kind": "solid",
+                "color": [
+                  1,
+                  1,
+                  1,
+                  1
+                ]
+              }
+            },
+            "segments": [
+              {
+                "kind": "move",
+                "to": [
+                  0,
+                  0
+                ]
+              },
+              {
+                "kind": "line",
+                "to": [
+                  10,
+                  0
+                ]
+              },
+              {
+                "kind": "line",
+                "to": [
+                  10,
+                  10
+                ]
+              },
+              {
+                "kind": "line",
+                "to": [
+                  0,
+                  10
+                ]
+              },
+              {
+                "kind": "close"
+              },
+              {
+                "kind": "move",
+                "to": [
+                  3,
+                  3
+                ]
+              },
+              {
+                "kind": "line",
+                "to": [
+                  7,
+                  3
+                ]
+              },
+              {
+                "kind": "line",
+                "to": [
+                  7,
+                  7
+                ]
+              },
+              {
+                "kind": "line",
+                "to": [
+                  3,
+                  7
+                ]
+              },
+              {
+                "kind": "close"
+              }
+            ]
+          }
+        ],
+        "isolation": true
+      }
+    ],
+    "oracle": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"12\" height=\"12\"><defs><mask id=\"m\" maskUnits=\"userSpaceOnUse\" x=\"0\" y=\"0\" width=\"12\" height=\"12\"><g fill=\"white\"><path fill-rule=\"evenodd\" d=\"M0 0 H10 V10 H0 Z M3 3 H7 V7 H3 Z\"/></g></mask></defs><g mask=\"url(#m)\"><rect x=\"4\" y=\"4\" width=\"2\" height=\"2\"/></g></svg>",
+    "rectangles": [
+      {
+        "start": [
+          0,
+          0
+        ],
+        "end": [
+          10,
+          10
+        ],
+        "hit": false
+      }
+    ]
+  },
+  {
+    "name": "enclosure omits one visible strip",
+    "layers": [
+      {
+        "id": "scoped",
+        "name": "scoped",
+        "kind": "group",
+        "visible": true,
+        "locked": false,
+        "opacity": 1,
+        "blendMode": "normal",
+        "transform": {
+          "x": 0,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1,
+          "shear": 0,
+          "rotation": 0
+        },
+        "attributes": {
+          "fillRule": "nonzero",
+          "fill": {
+            "kind": "solid",
+            "color": [
+              1,
+              1,
+              1,
+              1
+            ]
+          },
+          "compositing": {
+            "mask": {
+              "mode": "alpha",
+              "source": "strips"
+            }
+          }
+        },
+        "children": [
+          {
+            "id": "content",
+            "name": "content",
+            "kind": "shape",
+            "visible": true,
+            "locked": false,
+            "opacity": 1,
+            "blendMode": "normal",
+            "transform": {
+              "x": 0,
+              "y": 0,
+              "scaleX": 1,
+              "scaleY": 1,
+              "shear": 0,
+              "rotation": 0
+            },
+            "attributes": {
+              "fillRule": "nonzero",
+              "fill": {
+                "kind": "solid",
+                "color": [
+                  1,
+                  1,
+                  1,
+                  1
+                ]
+              }
+            },
+            "shapeKind": "rect",
+            "rect": {
+              "x": 0,
+              "y": 0,
+              "width": 10,
+              "height": 10
+            }
+          },
+          {
+            "id": "strips",
+            "name": "strips",
+            "kind": "group",
+            "visible": true,
+            "locked": false,
+            "opacity": 1,
+            "blendMode": "normal",
+            "transform": {
+              "x": 0,
+              "y": 0,
+              "scaleX": 1,
+              "scaleY": 1,
+              "shear": 0,
+              "rotation": 0
+            },
+            "attributes": {
+              "fillRule": "nonzero",
+              "fill": {
+                "kind": "solid",
+                "color": [
+                  1,
+                  1,
+                  1,
+                  1
+                ]
+              }
+            },
+            "children": [
+              {
+                "id": "left",
+                "name": "left",
+                "kind": "shape",
+                "visible": true,
+                "locked": false,
+                "opacity": 1,
+                "blendMode": "normal",
+                "transform": {
+                  "x": 0,
+                  "y": 0,
+                  "scaleX": 1,
+                  "scaleY": 1,
+                  "shear": 0,
+                  "rotation": 0
+                },
+                "attributes": {
+                  "fillRule": "nonzero",
+                  "fill": {
+                    "kind": "solid",
+                    "color": [
+                      1,
+                      1,
+                      1,
+                      1
+                    ]
+                  }
+                },
+                "shapeKind": "rect",
+                "rect": {
+                  "x": 0,
+                  "y": 0,
+                  "width": 2,
+                  "height": 10
+                }
+              },
+              {
+                "id": "right",
+                "name": "right",
+                "kind": "shape",
+                "visible": true,
+                "locked": false,
+                "opacity": 1,
+                "blendMode": "normal",
+                "transform": {
+                  "x": 0,
+                  "y": 0,
+                  "scaleX": 1,
+                  "scaleY": 1,
+                  "shear": 0,
+                  "rotation": 0
+                },
+                "attributes": {
+                  "fillRule": "nonzero",
+                  "fill": {
+                    "kind": "solid",
+                    "color": [
+                      1,
+                      1,
+                      1,
+                      1
+                    ]
+                  }
+                },
+                "shapeKind": "rect",
+                "rect": {
+                  "x": 8,
+                  "y": 0,
+                  "width": 2,
+                  "height": 10
+                }
+              }
+            ],
+            "isolation": true
+          }
+        ],
+        "isolation": true
+      }
+    ],
+    "oracle": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"12\" height=\"12\"><defs><mask id=\"m\" maskUnits=\"userSpaceOnUse\" x=\"0\" y=\"0\" width=\"12\" height=\"12\"><g fill=\"white\"><rect width=\"2\" height=\"10\"/><rect x=\"8\" width=\"2\" height=\"10\"/></g></mask></defs><g mask=\"url(#m)\"><rect width=\"10\" height=\"10\"/></g></svg>",
+    "rectangles": [
+      {
+        "start": [
+          0,
+          0
+        ],
+        "end": [
+          3,
+          10
+        ],
+        "hit": false
+      },
+      {
+        "start": [
+          0,
+          0
+        ],
+        "end": [
+          10,
+          10
+        ],
+        "hit": true
+      }
+    ]
+  }
+]

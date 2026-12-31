@@ -1,4 +1,4 @@
-import type { Coordinates, Edge, Frame, SolidTopology } from "../../../../../🧊️3d/📐️brep/📸️representation/🕸️topology/🧬️schema/solid-exchange/topology.cjs";
+import type { Coordinates, Edge, Frame, SolidTopology } from "../../../../../🧊️3d/📐️brep/📸️representation/🕸️topology/🧬️schema/solid-exchange/topology.mjs";
 
 /** 🔺️ A complete capped cone in an apex frame with its z axis toward the base. */
 export interface ConeBand {

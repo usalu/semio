@@ -10,8 +10,13 @@ const root=resolve(process.argv[2]||'✏️s/🔌️plugins/🔊️acoustic/🎛
 const server=createServer(async(req,res)=>{try{const u=new URL(req.url,'http://localhost'),p=resolve(root,'.'+decodeURIComponent(u.pathname==='/'?'/index.html':u.pathname));if(!p.startsWith(root+'/'))throw Error();res.setHeader('content-type',{'.html':'text/html','.mjs':'text/javascript','.js':'text/javascript','.json':'application/json','.css':'text/css'}[extname(p)]||'application/octet-stream');res.end(await readFile(p))}catch{res.statusCode=404;res.end()}});
 await new Promise(r=>server.listen(0,'127.0.0.1',r));
 try {
- for(const [name,type] of Object.entries({chromium,webkit})) {
-  const browser=await type.launch(name==='chromium'?{channel:'chromium',headless:true}:{headless:true});
+ const engines={chromium,webkit,firefox};
+ const names=process.env.ACOUSTIC_TEST_BROWSER?[process.env.ACOUSTIC_TEST_BROWSER]:['chromium','webkit'];
+ for(const name of names) {
+  const type=engines[name];assert.ok(type);
+  const options=name==='chromium'?{channel:'chromium',headless:true}:{headless:true};
+  if(name==='firefox' && process.argv[3])options.env={...process.env,CFFIXED_USER_HOME:resolve(process.argv[3])};
+  const browser=await type.launch(options);
   try {for(const locale of ['en','de']) {
    const context=await browser.newContext({locale,viewport:{width:locale==='en'?1280:320,height:720},acceptDownloads:true}),page=await context.newPage(),errors=[];
    page.on('pageerror', e=>errors.push(e.message));await page.goto('http://127.0.0.1:'+server.address().port+'/');

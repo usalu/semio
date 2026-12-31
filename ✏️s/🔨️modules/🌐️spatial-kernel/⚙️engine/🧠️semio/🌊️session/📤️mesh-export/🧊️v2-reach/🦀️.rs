@@ -1,6 +1,7 @@
 //! 🧭️ Revision-pinned funded rank lookup for native v2 exchange pools.
 use semio_framework_3d_brep_engine::Brep;
 use semio_framework_3d_brep_engine_session_cursors::PreviewReach;
+use semio_framework_3d_brep_representation::arena::ArenaId;
 use semio_framework_3d_brep_representation::topology::EntityRef;
 use semio_framework_value::{RetainedAllocationEffect, RetainedCloneProgress, RetirementDemand, ValueError, ValueRefusalKind};
 use semio_framework_value::retained_clone::retained_clone_grant_admits;

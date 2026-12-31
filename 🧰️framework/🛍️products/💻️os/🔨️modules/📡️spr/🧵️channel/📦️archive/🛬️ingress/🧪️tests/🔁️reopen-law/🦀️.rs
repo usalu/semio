@@ -131,6 +131,19 @@ fn reopen_above_the_former_ceiling_matches_the_language_neutral_law() {
     assert_eq!(reopen(&archive, digest, limits, Some(8192), None), Outcome::Cancelled);
     let tight = DocumentArchiveIngressLimits { pack_bytes: pack.len() - 1, ..limits };
     assert_eq!(reopen(&archive, digest, tight, None, None), Outcome::Refused);
+    let case = law["cases"].as_array().unwrap().iter().find(|row| row["name"] == "memberless reconstruction-sized history").unwrap();
+    let seed = |key: &str| case[key].as_str().unwrap().parse::<u64>().unwrap();
+    let pack = splitmix_bytes(seed("packSeed"), case["packBytes"].as_u64().unwrap() as usize);
+    let spr = splitmix_bytes(seed("sprSeed"), case["sprBytes"].as_u64().unwrap() as usize);
+    let archive = frame(&pack, &spr);
+    let digest = hex(case["sha256"].as_str().unwrap());
+    assert_eq!(archive.len() as u64, case["archiveBytes"].as_u64().unwrap());
+    assert_eq!(semio_framework_hash::Sha256::digest(&archive), digest);
+    let limits = DocumentArchiveIngressLimits { archive_bytes: archive.len(), pack_bytes: pack.len(), spr_bytes: spr.len() };
+    assert_eq!(reopen(&archive, digest, limits, None, Some((&pack, &spr))), Outcome::Ready);
+    assert_eq!(reopen(&archive, digest, limits, Some(8192), None), Outcome::Cancelled);
+    let tight = DocumentArchiveIngressLimits { spr_bytes: spr.len() - 1, ..limits };
+    assert_eq!(reopen(&archive, digest, tight, None, None), Outcome::Refused);
 }
 
 #[test]
@@ -145,4 +158,94 @@ fn folder_identity_keeps_the_exact_document_and_witness() {
     }
     assert!(FolderDocumentIdentity::from_label("", (7, 9)).is_none());
     assert!(FolderDocumentIdentity::from_label("invalid\nname", (7, 9)).is_none());
+}
+
+#[test]
+fn unaligned_archive_spr_starts_at_a_fresh_original_page() {
+    let law: serde_json::Value = serde_json::from_str(include_str!("alignment.json")).unwrap();
+    let n = |name: &str| law[name].as_u64().unwrap() as usize;
+    let pack = splitmix_bytes(1, n("packBytes"));
+    let spr = splitmix_bytes(2, n("prefixBytes"));
+    let mut prefix = vec![1];
+    varint(&mut prefix, pack.len());
+    prefix.extend_from_slice(&pack);
+    varint(&mut prefix, n("sprBytes"));
+    assert_eq!(prefix.len(), n("sprOffset"));
+    assert_ne!(prefix.len() % n("pageBytes"), 0);
+    prefix.extend_from_slice(&spr);
+    let limits = DocumentArchiveIngressLimits { archive_bytes: n("archiveBytes"), pack_bytes: pack.len(), spr_bytes: n("sprBytes") };
+    let mut wallet = AuthoringWallet::new(STOCK, 1 << 29);
+    let mut cursor = PagedDocumentArchiveIngress::new(DocumentArchiveIngressSeal { bytes: n("archiveBytes"), sha256: [0; 32] }, limits).unwrap();
+    for _ in 0..200_000 {
+        let offset = cursor.accepted();
+        if offset == prefix.len() { break; }
+        let end = (offset + DOCUMENT_ARCHIVE_INGRESS_PAGE_BYTES).min(prefix.len());
+        let turn = wallet.run(GRANT, WORK, |effect| cursor.step(offset, &prefix[offset..end], effect)).unwrap().unwrap().output;
+        let progress = turn.result.unwrap();
+        assert!(progress.fits(GRANT));
+        wallet.post(progress).unwrap();
+    }
+    assert_eq!(cursor.accepted(), prefix.len());
+    cursor.cancel();
+    let (pages, progress) = wallet.run(GRANT, WORK, |effect| cursor.take_unverified(effect)).unwrap().unwrap().output.unwrap().unwrap();
+    wallet.post(progress).unwrap();
+    assert!(same(&pages.spr, &spr));
+    let mut offset = 0;
+    let mut hits = 0;
+    while offset < spr.len() {
+        let count = (spr.len() - offset).min(n("pageBytes"));
+        let original = pages.spr.contiguous_at(offset).and_then(|slice| slice.get(..count)).expect("original page range");
+        assert_eq!(original, &spr[offset..offset + count]);
+        hits += 1;
+        offset += count;
+    }
+    assert_eq!(hits, spr.len().div_ceil(n("pageBytes")));
+    assert!(hits > 1);
+    let mut controlled = semio_framework_value::retirement::controlled::ControlledRetirement::retain(pages);
+    for _ in 0..200_000 {
+        if controlled.terminal_is_empty() { break; }
+        let turn = wallet.run_settled(GRANT, WORK, |effect| controlled.step(GRANT.maximum_copy_bytes, effect)).unwrap().unwrap();
+        wallet.post(turn.0.result.unwrap().progress()).unwrap();
+    }
+    assert!(controlled.terminal_is_empty());
+}
+
+#[test]
+fn only_explicit_finish_verifies_the_complete_frame() {
+    let law: serde_json::Value = serde_json::from_str(include_str!("finish-sequence.json")).unwrap();
+    let archive = frame(b"a", b"b");
+    let expected = law["frameHex"].as_str().unwrap();
+    assert_eq!(archive.iter().map(|byte| format!("{byte:02x}")).collect::<String>(), expected);
+    let digest = semio_framework_hash::Sha256::digest(&archive);
+    assert_eq!(digest, hex(law["sha256"].as_str().unwrap()));
+    let limits = DocumentArchiveIngressLimits { archive_bytes: archive.len(), pack_bytes: 1, spr_bytes: 1 };
+    let mut wallet = AuthoringWallet::new(STOCK, 1 << 29);
+    let mut cursor = PagedDocumentArchiveIngress::new(DocumentArchiveIngressSeal { bytes: archive.len(), sha256: digest }, limits).unwrap();
+    for _ in 0..1000 {
+        let offset = cursor.accepted();
+        if offset == archive.len() { break; }
+        let turn = wallet.run(GRANT, WORK, |effect| cursor.step(offset, &archive[offset..], effect)).unwrap().unwrap().output;
+        wallet.post(turn.result.unwrap()).unwrap();
+    }
+    assert_eq!(cursor.accepted(), archive.len());
+    let turn = wallet.run(GRANT, WORK, |effect| cursor.step(archive.len(), &[], effect)).unwrap().unwrap().output;
+    wallet.post(turn.result.unwrap()).unwrap();
+    assert_eq!(cursor.ready(), law["actions"][0]["ready"].as_bool().unwrap());
+    let premature = wallet.run(GRANT, WORK, |effect| cursor.take_verified(effect)).unwrap().unwrap().output.unwrap();
+    assert!(premature.is_none());
+    let turn = wallet.run(GRANT, WORK, |effect| cursor.finish(effect)).unwrap().unwrap().output;
+    wallet.post(turn.result.unwrap()).unwrap();
+    assert_eq!(cursor.ready(), law["actions"][1]["ready"].as_bool().unwrap());
+    let repeat = wallet.run(GRANT, WORK, |effect| cursor.finish(effect)).unwrap().unwrap().output;
+    wallet.post(repeat.result.unwrap()).unwrap();
+    assert!(cursor.ready());
+    let (parent, progress) = wallet.run(GRANT, WORK, |effect| cursor.take_verified(effect)).unwrap().unwrap().output.unwrap().unwrap();
+    wallet.post(progress).unwrap();
+    let mut controlled = semio_framework_value::retirement::controlled::ControlledRetirement::retain(parent.into_pages());
+    for _ in 0..200_000 {
+        if controlled.terminal_is_empty() { break; }
+        let turn = wallet.run_settled(GRANT, WORK, |effect| controlled.step(GRANT.maximum_copy_bytes, effect)).unwrap().unwrap();
+        wallet.post(turn.0.result.unwrap().progress()).unwrap();
+    }
+    assert!(controlled.terminal_is_empty());
 }

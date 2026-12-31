@@ -1,0 +1,52 @@
+===================================================================
+--- a/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖼️preview/🚪️frame/🦀️.rs	
++++ b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖼️preview/🚪️frame/🦀️.rs	
+@@ -17,8 +17,16 @@
+ pub struct FrameWork { host_rank: usize, source: Option<SourceId>, scan: OpeningFrameScan }
+ impl FrameWork {
+     pub fn new(host_rank: usize) -> Self { Self { host_rank, source: None, scan: OpeningFrameScan::new() } }
+     pub fn frame(&self) -> Option<OpeningFrame> { self.scan.frame() }
++    /// 📍️ Places an admitted face by translation and an optional half-turn.
++    pub fn svg_point_placed(&self, point: [f64; 3], half_turn: bool, shift: [f64; 2]) -> Option<[f64; 2]> {
++        if !shift.iter().all(|value| value.is_finite()) { return None; }
++        let [x, y] = self.svg_point(point)?;
++        let sign = if half_turn { -1.0 } else { 1.0 };
++        let placed = [sign * x + shift[0], sign * y + shift[1]];
++        placed.iter().all(|value| value.is_finite()).then_some(placed)
++    }
+     /// 📍️ Places an admitted face projection at its finite horizontal layout offset.
+     pub fn svg_point_at(&self, point: [f64; 3], offset: f64) -> Option<[f64; 2]> {
+         if !offset.is_finite() { return None; }
+         let [x, y] = self.svg_point(point)?;
+===================================================================
+--- a/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖼️preview/🚪️frame/🧪️tests/🦀️.rs	
++++ b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖼️preview/🚪️frame/🧪️tests/🦀️.rs	
+@@ -110,4 +110,28 @@
+     }
+     assert_eq!(last, first);
+     assert!((offset - 28.0).abs() < 1e-10);
+ }
++
++#[test]
++fn canonical_650_connected_net_preserves_openings() {
++    {
++        let host = vec![[0.0, 0.0, 2.7], [8.0, 0.0, 2.7], [8.0, 6.0, 2.7], [0.0, 6.0, 2.7]];
++        let mut scan = OpeningFrameScan::new();
++        let mut complete = false;
++        for _ in 0..100 { if let Some(valid) = scan.advance_with(&HostRing(&host), semio_s_plugin_energy_engine_geometry::surface_triangle_area_m2).unwrap() { assert!(valid); complete = true; break; } }
++        assert!(complete);
++        let work = FrameWork { host_rank: 0, source: None, scan };
++        for (point, expected) in host.into_iter().zip(vec![[22.0, -8.7], [14.0, -8.7], [14.0, -2.7], [22.0, -2.7]]) { let actual = work.svg_point_placed(point, true, [22.0, -8.7]).expect("finite projection"); for axis in 0..2 { assert!((actual[axis] - expected[axis]).abs() < 1e-10); } }
++        assert!(work.svg_point_placed([0.0, 0.0, 0.0], false, [f64::INFINITY, 0.0]).is_none());
++    }
++    {
++        let host = vec![[0.0, 0.0, 0.0], [0.0, 6.0, 0.0], [8.0, 6.0, 0.0], [8.0, 0.0, 0.0]];
++        let mut scan = OpeningFrameScan::new();
++        let mut complete = false;
++        for _ in 0..100 { if let Some(valid) = scan.advance_with(&HostRing(&host), semio_s_plugin_energy_engine_geometry::surface_triangle_area_m2).unwrap() { assert!(valid); complete = true; break; } }
++        assert!(complete);
++        let work = FrameWork { host_rank: 0, source: None, scan };
++        for (point, expected) in host.into_iter().zip(vec![[0.0, 0.0], [0.0, 6.0], [8.0, 6.0], [8.0, 0.0]]) { let actual = work.svg_point_placed(point, false, [0.0, 0.0]).expect("finite projection"); for axis in 0..2 { assert!((actual[axis] - expected[axis]).abs() < 1e-10); } }
++        assert!(work.svg_point_placed([0.0, 0.0, 0.0], false, [f64::INFINITY, 0.0]).is_none());
++    }
++}

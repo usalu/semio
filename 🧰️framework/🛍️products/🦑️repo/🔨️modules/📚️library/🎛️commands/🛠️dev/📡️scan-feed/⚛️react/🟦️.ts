@@ -87,7 +87,7 @@ export async function reactPlaygroundGeneratedWorkV1(workspace:string,entry:stri
 /** 🧭️ Selects the closed Cargo roots and owned generators of a React playground. */
 export function reactPlaygroundGeneratorTargetsV1(
   entries: readonly {pluginId:string;cratePath:string}[], selected: ReadonlySet<string>, owners: readonly string[], support: readonly string[],
-  contracts: readonly {ownership:string;target?:string;nativeConsumers?:readonly string[]}[],
+  contracts: readonly Readonly<{ownership:string;target:string|null;nativeConsumers?:readonly string[]}>[],
   closure: (roots: readonly string[]) => {crates: readonly {directory:string}[];unsupported: readonly string[]},
 ): ReadonlySet<string> {
   const roots = [...entries.filter(entry => selected.has(entry.pluginId)).map(entry => entry.cratePath), ...owners, ...support].map(root => root.split(sep).join("/"));
@@ -149,7 +149,7 @@ export function publicationPrerequisitePathsV1(workspace:string,owner:string,man
   };
   return [...new Set(document.publications.flatMap(row=>{
     if(!row||!Array.isArray(row.integrity))throw new Error("Invalid publication integrity");
-    return [resolveInput(row.source,owner),resolveInput(row.payloadSchema,owner),...row.integrity.map(item=>resolveInput(item.path,workspace))];
+    return [resolveInput(row.source,owner),resolveInput(row.payloadSchema,owner),...row.integrity.map((item:{path?:unknown})=>resolveInput(item.path,workspace))];
   }))].sort();
 }
 

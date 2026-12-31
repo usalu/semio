@@ -1,0 +1,60 @@
+{
+  "reports": [
+    {
+      "name": "nothing to tell",
+      "refusals": [],
+      "reduced": 0,
+      "edge": 2048,
+      "locale": "en",
+      "text": null,
+      "kind": null
+    },
+    {
+      "name": "two refusals once each",
+      "refusals": [
+        "broken.jpg could not be read.",
+        "empty.png could not be read.",
+        "broken.jpg could not be read."
+      ],
+      "reduced": 0,
+      "edge": 2048,
+      "locale": "en",
+      "text": "broken.jpg could not be read.\nempty.png could not be read.",
+      "kind": "warning"
+    },
+    {
+      "name": "reduction alone is information",
+      "refusals": [],
+      "reduced": 1,
+      "edge": 2048,
+      "locale": "en",
+      "text": "1 photo was reduced to at most 2048 px.",
+      "kind": "info"
+    },
+    {
+      "name": "German refusal and reduction",
+      "refusals": [
+        "a.heic wird nicht unterstützt."
+      ],
+      "reduced": 3,
+      "edge": 2048,
+      "locale": "de",
+      "text": "a.heic wird nicht unterstützt.\n3 Fotos wurden auf höchstens 2048 px verkleinert.",
+      "kind": "warning"
+    }
+  ],
+  "standings": [
+    {
+      "index": 0,
+      "total": 1,
+      "file": "a.jpg",
+      "text": "a.jpg"
+    },
+    {
+      "index": 2,
+      "total": 24,
+      "file": "IMG_03.jpg",
+      "text": "3/24 · IMG_03.jpg"
+    }
+  ]
+}

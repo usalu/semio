@@ -1,0 +1,662 @@
+{
+  "$schema": "../../../../🧬️schema/🌱️habitat/🔣️.json",
+  "version": "semio.staffage-habitat/v1",
+  "habitat": {
+    "asset": "saucer-magnolia",
+    "species": "Magnolia × soulangeana Soul.-Bod.",
+    "family": "Magnoliaceae",
+    "habit": "deciduous",
+    "origin": {
+      "en": "Garden hybrid of Magnolia denudata and Magnolia liliiflora, raised near Paris in the 1820s; it has no wild range.",
+      "de": "Gartenhybride aus Magnolia denudata und Magnolia liliiflora, um 1820 bei Paris gezüchtet; sie hat kein natürliches Verbreitungsgebiet."
+    },
+    "climate": {
+      "hardinessC": -34.4,
+      "chillDays": 0,
+      "coldestMonthC": 14,
+      "warmthK": 1400,
+      "warmestMonthC": [
+        16,
+        28
+      ],
+      "precipitationMm": [
+        550,
+        1800
+      ],
+      "limitC": -2
+    },
+    "site": {
+      "light": "sun-to-half-shade",
+      "moisture": "fresh",
+      "soil": {
+        "en": "Humus-rich, loose, slightly acid loam",
+        "de": "Humoser, lockerer, schwach saurer Lehm"
+      },
+      "ph": [
+        5.0,
+        7.0
+      ],
+      "elevationM": [
+        0,
+        1000
+      ],
+      "spacingM": 6,
+      "notes": {
+        "en": "Sheltered spot away from morning sun after frost; shallow fleshy roots, do not dig underneath.",
+        "de": "Geschützter Platz ohne Morgensonne nach Frostnächten; flache fleischige Wurzeln, nicht darunter graben."
+      }
+    },
+    "regions": [
+      {
+        "id": "france-origin",
+        "title": {
+          "en": "Europe (raised in France)",
+          "de": "Europa (in Frankreich gezüchtet)"
+        },
+        "kind": "cultivated",
+        "ring": [
+          [
+            -9,
+            37
+          ],
+          [
+            -9,
+            43
+          ],
+          [
+            -2,
+            44
+          ],
+          [
+            -5,
+            48
+          ],
+          [
+            2,
+            51
+          ],
+          [
+            -5,
+            50
+          ],
+          [
+            -10,
+            52
+          ],
+          [
+            -7,
+            58
+          ],
+          [
+            5,
+            59
+          ],
+          [
+            12,
+            64
+          ],
+          [
+            25,
+            65
+          ],
+          [
+            40,
+            60
+          ],
+          [
+            42,
+            52
+          ],
+          [
+            38,
+            47
+          ],
+          [
+            28,
+            45
+          ],
+          [
+            28,
+            41
+          ],
+          [
+            22,
+            37
+          ],
+          [
+            13,
+            38
+          ],
+          [
+            8,
+            44
+          ],
+          [
+            0,
+            39
+          ],
+          [
+            -5,
+            36
+          ]
+        ]
+      },
+      {
+        "id": "east-north-america-cultivated",
+        "title": {
+          "en": "Eastern North America",
+          "de": "Östliches Nordamerika"
+        },
+        "kind": "cultivated",
+        "ring": [
+          [
+            -97,
+            33
+          ],
+          [
+            -84,
+            31
+          ],
+          [
+            -77,
+            34
+          ],
+          [
+            -70,
+            42
+          ],
+          [
+            -60,
+            46
+          ],
+          [
+            -67,
+            49
+          ],
+          [
+            -80,
+            46
+          ],
+          [
+            -90,
+            48
+          ],
+          [
+            -97,
+            49
+          ]
+        ]
+      },
+      {
+        "id": "west-north-america-cultivated",
+        "title": {
+          "en": "Western North America",
+          "de": "Westliches Nordamerika"
+        },
+        "kind": "cultivated",
+        "ring": [
+          [
+            -124,
+            39
+          ],
+          [
+            -119,
+            36
+          ],
+          [
+            -114,
+            42
+          ],
+          [
+            -115,
+            50
+          ],
+          [
+            -124,
+            52
+          ],
+          [
+            -128,
+            51
+          ],
+          [
+            -124,
+            46
+          ]
+        ]
+      },
+      {
+        "id": "east-asia-cultivated",
+        "title": {
+          "en": "East Asia",
+          "de": "Ostasien"
+        },
+        "kind": "cultivated",
+        "ring": [
+          [
+            102,
+            30
+          ],
+          [
+            108,
+            23
+          ],
+          [
+            121,
+            28
+          ],
+          [
+            122,
+            38
+          ],
+          [
+            130,
+            33
+          ],
+          [
+            141,
+            36
+          ],
+          [
+            145,
+            44
+          ],
+          [
+            135,
+            45
+          ],
+          [
+            126,
+            46
+          ],
+          [
+            110,
+            40
+          ],
+          [
+            103,
+            36
+          ]
+        ]
+      },
+      {
+        "id": "new-zealand-cultivated",
+        "title": {
+          "en": "New Zealand",
+          "de": "Neuseeland"
+        },
+        "kind": "cultivated",
+        "ring": [
+          [
+            166,
+            -46
+          ],
+          [
+            171,
+            -44
+          ],
+          [
+            173,
+            -40
+          ],
+          [
+            173,
+            -35
+          ],
+          [
+            178,
+            -38
+          ],
+          [
+            175,
+            -42
+          ],
+          [
+            171,
+            -46
+          ],
+          [
+            168,
+            -47
+          ]
+        ]
+      },
+      {
+        "id": "south-east-australia-cultivated",
+        "title": {
+          "en": "South-eastern Australia",
+          "de": "Südostaustralien"
+        },
+        "kind": "cultivated",
+        "ring": [
+          [
+            138,
+            -35
+          ],
+          [
+            144,
+            -39
+          ],
+          [
+            148,
+            -43
+          ],
+          [
+            151,
+            -34
+          ],
+          [
+            150,
+            -30
+          ],
+          [
+            145,
+            -35
+          ],
+          [
+            140,
+            -33
+          ]
+        ]
+      }
+    ],
+    "indoor": false,
+    "planting": [
+      {
+        "id": "root-ball",
+        "title": {
+          "en": "Root ball",
+          "de": "Mit Wurzelballen"
+        },
+        "meanC": [
+          5,
+          18
+        ],
+        "depthM": 0.45,
+        "stages": [
+          "dormant",
+          "leaf-fall",
+          "full-leaf"
+        ]
+      },
+      {
+        "id": "container",
+        "title": {
+          "en": "Container",
+          "de": "Containerware"
+        },
+        "meanC": [
+          7,
+          20
+        ],
+        "depthM": 0.45
+      }
+    ],
+    "calendar": [
+      {
+        "id": "dormant",
+        "title": {
+          "en": "Dormant",
+          "de": "Winterruhe"
+        },
+        "description": {
+          "en": "Smooth silver-grey multi-stem frame, bare; upright flower buds 2 to 3 cm long with dense grey-green fur at the twig tips.",
+          "de": "Glattes silbergraues mehrstämmiges Gerüst, kahl; aufrechte, 2 bis 3 cm lange, dicht graugrün bepelzte Blütenknospen an den Zweigspitzen."
+        },
+        "all": [
+          {
+            "kind": "after",
+            "since": "leaf-fall",
+            "days": 20
+          }
+        ]
+      },
+      {
+        "id": "bud-swell",
+        "title": {
+          "en": "Buds swelling",
+          "de": "Knospenschwellen"
+        },
+        "description": {
+          "en": "Furry buds swollen to 4 to 5 cm and splitting, purple-pink tips of the tepals showing; still no leaves.",
+          "de": "Die Pelzknospen sind auf 4 bis 5 cm geschwollen und reißen auf, purpurrosa Spitzen der Blütenblätter werden sichtbar; noch ohne Laub."
+        },
+        "all": [
+          {
+            "kind": "after",
+            "since": "dormant",
+            "days": 30
+          },
+          {
+            "kind": "warmth",
+            "since": "dormant",
+            "baseC": 5,
+            "sumK": 35
+          },
+          {
+            "kind": "day-length",
+            "when": "above",
+            "hours": 10
+          }
+        ]
+      },
+      {
+        "id": "flowering",
+        "title": {
+          "en": "Full bloom on bare wood",
+          "de": "Vollblüte am kahlen Holz"
+        },
+        "description": {
+          "en": "Upright goblet flowers of 12 to 15 cm, white inside and purple-pink outside, stand all over the bare crown.",
+          "de": "Aufrechte, kelchförmige Blüten von 12 bis 15 cm, innen weiß, außen purpurrosa, stehen über die ganze kahle Krone."
+        },
+        "all": [
+          {
+            "kind": "warmth",
+            "since": "bud-swell",
+            "baseC": 5,
+            "sumK": 75
+          }
+        ],
+        "latest": [
+          {
+            "kind": "day-length",
+            "when": "below",
+            "hours": 13.5
+          },
+          {
+            "kind": "after",
+            "since": "bud-swell",
+            "days": 75
+          }
+        ]
+      },
+      {
+        "id": "late-flowering",
+        "title": {
+          "en": "Late bloom, leaves unfolding",
+          "de": "Spätblüte mit Laubaustrieb"
+        },
+        "description": {
+          "en": "Flowers open flat and shed tepals onto the ground while light green leaves 3 to 6 cm long unfold at the tips.",
+          "de": "Die Blüten öffnen sich flach und werfen Blütenblätter ab, an den Spitzen entfalten sich hellgrüne Blätter von 3 bis 6 cm."
+        },
+        "all": [
+          {
+            "kind": "after",
+            "since": "flowering",
+            "days": 12
+          }
+        ]
+      },
+      {
+        "id": "full-leaf",
+        "title": {
+          "en": "Full leaf",
+          "de": "Volles Laub"
+        },
+        "description": {
+          "en": "Dense foliage of obovate, entire, mid to dark green leaves 8 to 15 cm long; no flowers.",
+          "de": "Dichtes Laub aus verkehrt eiförmigen, ganzrandigen, mittel- bis dunkelgrünen Blättern von 8 bis 15 cm; keine Blüten."
+        },
+        "all": [
+          {
+            "kind": "after",
+            "since": "late-flowering",
+            "days": 16
+          }
+        ]
+      },
+      {
+        "id": "fruit-ripe",
+        "title": {
+          "en": "Fruit cones",
+          "de": "Fruchtzapfen"
+        },
+        "description": {
+          "en": "Among the slightly dull leaves hang knobby pink-red follicle cones about 5 cm long showing orange-red seeds; furry flower buds are already set.",
+          "de": "Zwischen den etwas stumpfen Blättern hängen knubbelige rosarote Balgfruchtzapfen von etwa 5 cm mit orangeroten Samen; die pelzigen Blütenknospen sind schon angelegt."
+        },
+        "all": [
+          {
+            "kind": "warmth",
+            "since": "full-leaf",
+            "baseC": 5,
+            "sumK": 1600
+          }
+        ],
+        "latest": [
+          {
+            "kind": "day-length",
+            "when": "below",
+            "hours": 12.4
+          },
+          {
+            "kind": "after",
+            "since": "full-leaf",
+            "days": 60
+          }
+        ]
+      },
+      {
+        "id": "autumn-colour",
+        "title": {
+          "en": "Autumn colour",
+          "de": "Herbstfärbung"
+        },
+        "description": {
+          "en": "Leaves turn pale yellow and then tan brown.",
+          "de": "Das Laub wird blassgelb und dann lederbraun."
+        },
+        "all": [
+          {
+            "kind": "day-length",
+            "when": "below",
+            "hours": 12
+          },
+          {
+            "kind": "cold",
+            "since": "fruit-ripe",
+            "baseC": 15,
+            "sumK": 20
+          }
+        ],
+        "latest": [
+          {
+            "kind": "day-length",
+            "when": "below",
+            "hours": 10.6
+          },
+          {
+            "kind": "after",
+            "since": "fruit-ripe",
+            "days": 60
+          }
+        ]
+      },
+      {
+        "id": "leaf-fall",
+        "title": {
+          "en": "Leaf fall",
+          "de": "Laubfall"
+        },
+        "description": {
+          "en": "Large brown leaves drop and cover the ground; the grey frame with furry buds reappears.",
+          "de": "Große braune Blätter fallen und bedecken den Boden; das graue Gerüst mit Pelzknospen tritt hervor."
+        },
+        "all": [
+          {
+            "kind": "after",
+            "since": "autumn-colour",
+            "days": 18
+          }
+        ]
+      }
+    ],
+    "authored": "late-flowering",
+    "steady": "full-leaf",
+    "references": [
+      {
+        "id": "wikipedia-tulpen-magnolie",
+        "citation": "Wikipedia (de): Tulpen-Magnolie.",
+        "url": "https://de.wikipedia.org/wiki/Tulpen-Magnolie"
+      },
+      {
+        "id": "ncsu-magnolia-x-soulangeana",
+        "citation": "North Carolina State University Extension, Plant Toolbox: Magnolia x soulangeana. Hardiness: USDA zones 4a to 9b. Season only (autumn): the window is the whole autumn.",
+        "url": "https://plants.ces.ncsu.edu/plants/magnolia-x-soulangeana/"
+      },
+      {
+        "id": "sydney-tree-list",
+        "citation": "City of Sydney, Tree Species List: development and use report, June 2023",
+        "url": "https://www.cityofsydney.nsw.gov.au/-/media/corporate/files/publications/lists-maps-inventories/tree-species-list/tree_species_list-development_and_use_report-june_2023.pdf"
+      }
+    ],
+    "observations": [
+      {
+        "station": "frankfurt-am-main",
+        "stage": "flowering",
+        "from": 91,
+        "to": 151,
+        "reference": "wikipedia-tulpen-magnolie"
+      },
+      {
+        "station": "berlin",
+        "stage": "flowering",
+        "from": 91,
+        "to": 151,
+        "reference": "wikipedia-tulpen-magnolie"
+      },
+      {
+        "station": "frankfurt-am-main",
+        "stage": "fruit-ripe",
+        "from": 244,
+        "to": 334,
+        "reference": "ncsu-magnolia-x-soulangeana"
+      }
+    ],
+    "source": "literature",
+    "estimates": [
+      "climate.chillDays",
+      "climate.warmthK",
+      "climate.warmestMonthC",
+      "climate.precipitationMm",
+      "climate.limitC",
+      "site.light",
+      "site.moisture",
+      "site.soil",
+      "site.ph",
+      "site.elevationM",
+      "site.spacingM",
+      "site.notes",
+      "regions.france-origin",
+      "regions.east-north-america-cultivated",
+      "regions.west-north-america-cultivated",
+      "regions.east-asia-cultivated",
+      "regions.new-zealand-cultivated",
+      "regions.south-east-australia-cultivated",
+      "planting",
+      "calendar"
+    ]
+  }
+}

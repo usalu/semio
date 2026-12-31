@@ -1,0 +1,143 @@
+[
+  {
+    "name": "group with no paint record",
+    "layers": [
+      {
+        "role": "meta",
+        "selectionBounds": [
+          100,
+          200,
+          160,
+          230
+        ]
+      },
+      {
+        "id": "child-a",
+        "x": 100,
+        "y": 200,
+        "width": 20,
+        "height": 30
+      },
+      {
+        "id": "child-b",
+        "x": 120,
+        "y": 205,
+        "width": 40,
+        "height": 10
+      },
+      {
+        "id": "unselected",
+        "x": -900,
+        "y": -800,
+        "width": 50,
+        "height": 25
+      }
+    ],
+    "expected": [
+      100,
+      200,
+      160,
+      230
+    ]
+  },
+  {
+    "name": "masked selection uses visible extent",
+    "layers": [
+      {
+        "role": "meta",
+        "selectionBounds": [
+          10,
+          20,
+          40,
+          50
+        ]
+      },
+      {
+        "id": "masked",
+        "selected": true,
+        "x": -500,
+        "y": -500,
+        "width": 1000,
+        "height": 1000
+      }
+    ],
+    "expected": [
+      10,
+      20,
+      40,
+      50
+    ]
+  },
+  {
+    "name": "empty current selection cannot reuse old painted flags",
+    "layers": [
+      {
+        "role": "meta",
+        "selectionBounds": null
+      },
+      {
+        "id": "old",
+        "selected": true,
+        "x": 10,
+        "y": 20,
+        "width": 30,
+        "height": 30
+      }
+    ],
+    "expected": null
+  },
+  {
+    "name": "an invalid current hint does not move the camera",
+    "layers": [
+      {
+        "role": "meta",
+        "selectionBounds": [
+          100,
+          200,
+          60,
+          30
+        ]
+      },
+      {
+        "id": "old",
+        "selected": true,
+        "x": 10,
+        "y": 20,
+        "width": 30,
+        "height": 30
+      }
+    ],
+    "expected": null
+  },
+  {
+    "name": "ordinary canvas without native selection bounds still fits by selected ID",
+    "layers": [
+      {
+        "role": "meta",
+        "selectionIds": [
+          "pick"
+        ]
+      },
+      {
+        "id": "pick",
+        "x": 2,
+        "y": 4,
+        "width": 30,
+        "height": 20
+      },
+      {
+        "id": "other",
+        "x": 80,
+        "y": 100,
+        "width": 5,
+        "height": 10
+      }
+    ],
+    "expected": [
+      2,
+      4,
+      32,
+      24
+    ]
+  }
+]

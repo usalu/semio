@@ -5,6 +5,7 @@
     "https://json.schemas.assets.semio-tech.com/framework/os/host-panel-state.json": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🧬️schema/📌️panel-state/🔣️.json",
     "https://json.schemas.assets.semio-tech.com/framework/os/renderer/local-folder-bindings/schema.json": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧬️schema/🔣️local-folder-bindings/🔣️.json",
     "https://json.schemas.assets.semio-tech.com/framework/os/renderer/node-graph/scene/schema.json": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/📡️scene/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/framework/os/renderer/shell-product.json": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🛍️product/🧬️schema/🔣️.json",
     "https://json.schemas.assets.semio-tech.com/framework/os/renderer/wgpu/native-socket-probe/mutation/set-probe/schema.json": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🧊️renderer/🔬️native-socket-probe/🧬️mutations/📝️set-probe/🧬️schema/🔣️.json",
     "https://json.schemas.assets.semio-tech.com/os/renderer/component.json": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧬️schema/🔣️.json",
     "https://json.schemas.assets.semio-tech.com/os/renderer/engine/flow-add-widget/schema.json": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧬️schema/🔣️flow-add-widget/🔣️.json",

@@ -1,0 +1,14 @@
+{
+  "stockQuantity": 2,
+  "extraCopy": 1,
+  "pinnedKey": "a#1",
+  "heldKey": "a#0",
+  "waitingKey": "a#2",
+  "expectedBaseCopies": [
+    0
+  ],
+  "expectedVisibleCopies": [
+    0,
+    1
+  ]
+}

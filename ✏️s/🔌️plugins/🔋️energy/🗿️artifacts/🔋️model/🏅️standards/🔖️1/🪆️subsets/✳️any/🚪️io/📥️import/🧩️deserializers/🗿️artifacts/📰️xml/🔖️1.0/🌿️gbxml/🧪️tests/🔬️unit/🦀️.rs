@@ -163,3 +163,27 @@ fn third_party_gbxml_files_open() {
         matches_the_independent_reading(&std::fs::read_to_string(folder.join(file)).expect(name), name);
     }
 }
+
+#[test]
+fn routes_xml_by_its_parsed_root() {
+    let cases = parse(include_str!("../🧫️fixtures/root-route.json"), JsonMemberPolicy::Reject).expect("root route fixture");
+    for row in cases.as_array().expect("root cases") {
+        let name = row.get("kind").and_then(Value::as_str).expect("case name");
+        let text = row.get("xml").and_then(Value::as_str).expect("case XML");
+        let accepted = row.get("accepted").and_then(Value::as_bool).expect("case disposition");
+        let outcome = read_root(text);
+        assert_eq!(outcome.is_ok(), accepted, "{name}: {outcome:?}");
+        if !accepted {
+            assert!(matches!(outcome, Err(GbxmlImportError::NotGbxml)), "{name}: {outcome:?}");
+        }
+        for little in [true, false] {
+            let bytes: Vec<_> = std::iter::once(0xfeff).chain(text.encode_utf16())
+                .flat_map(|unit| if little { unit.to_le_bytes() } else { unit.to_be_bytes() }).collect();
+            let document = xml_document_from_bytes_if_root(&bytes, accepts_root).expect(name);
+            assert_eq!(document.is_some(), accepted, "{name}, UTF-16 LE={little}");
+        }
+    }
+
+    assert!(matches!(read_root("<project><unclosed"), Err(GbxmlImportError::NotGbxml)));
+    assert!(matches!(read_root("<gbXML><unclosed"), Err(GbxmlImportError::Invalid(_))));
+}

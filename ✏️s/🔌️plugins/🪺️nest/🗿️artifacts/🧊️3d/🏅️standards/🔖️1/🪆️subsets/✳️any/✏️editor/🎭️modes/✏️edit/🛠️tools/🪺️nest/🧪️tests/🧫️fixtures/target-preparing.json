@@ -1,0 +1,30 @@
+{
+  "warm": {
+    "partId": "cube",
+    "copy": 0,
+    "containerId": "bin",
+    "containerCopy": 0,
+    "pose": {
+      "x": 10,
+      "y": 0,
+      "z": 0,
+      "qx": 0,
+      "qy": 0,
+      "qz": 0,
+      "qw": 1
+    },
+    "pinned": false
+  },
+  "widths": [
+    80,
+    90,
+    100
+  ],
+  "partSize": [
+    20,
+    20,
+    20
+  ],
+  "peerX": 30,
+  "heldX": 60
+}

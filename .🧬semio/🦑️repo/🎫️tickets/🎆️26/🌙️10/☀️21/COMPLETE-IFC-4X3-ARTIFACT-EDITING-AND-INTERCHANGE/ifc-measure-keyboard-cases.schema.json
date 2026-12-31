@@ -1,0 +1,69 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "triangle",
+    "occluder",
+    "maxFaces",
+    "maxVertices",
+    "maxWork",
+    "officialProduct",
+    "spanInches",
+    "scale",
+    "metres"
+  ],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "triangle": {
+      "type": "array",
+      "minItems": 3,
+      "maxItems": 3,
+      "items": {
+        "type": "array",
+        "minItems": 3,
+        "maxItems": 3,
+        "items": {
+          "type": "number"
+        }
+      }
+    },
+    "occluder": {
+      "type": "array",
+      "minItems": 3,
+      "maxItems": 3,
+      "items": {
+        "type": "array",
+        "minItems": 3,
+        "maxItems": 3,
+        "items": {
+          "type": "number"
+        }
+      }
+    },
+    "maxFaces": {
+      "const": 2048
+    },
+    "maxVertices": {
+      "const": 128
+    },
+    "maxWork": {
+      "const": 65536
+    },
+    "officialProduct": {
+      "const": 71
+    },
+    "spanInches": {
+      "const": 120
+    },
+    "scale": {
+      "const": "0.0254"
+    },
+    "metres": {
+      "const": "3.048"
+    }
+  }
+}

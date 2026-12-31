@@ -33,7 +33,19 @@ fn from_vec3(v: Vec3) -> [f64; 3] {
 }
 
 fn normalize(v: [f64; 3]) -> [f64; 3] {
-    from_vec3(to_vec3(v).normalize())
+    if !v.iter().all(|coordinate| coordinate.is_finite()) {
+        return [f64::NAN; 3];
+    }
+    let largest = v[0].abs().max(v[1].abs()).max(v[2].abs());
+    if largest == 0.0 {
+        return [0.0; 3];
+    }
+    let scaled = v.map(|coordinate| coordinate / largest);
+    let length = scaled[0].hypot(scaled[1]).hypot(scaled[2]);
+    if largest < f64::from(1e-8_f32) / length {
+        return [0.0; 3];
+    }
+    scaled.map(|coordinate| coordinate / length)
 }
 // #endregion 🔖️VecHelpers
 
@@ -69,7 +81,7 @@ pub fn polygon_normal(vertices_m: &[[f64; 3]]) -> [f64; 3] {
 }
 /// 📐️ One original polygon edge contributes the defining Newell normal sum.
 pub fn accumulate_polygon_normal(n:&mut[f64;3],a:[f64;3],b:[f64;3]){n[0]+=(a[1]-b[1])*(a[2]+b[2]);n[1]+=(a[2]-b[2])*(a[0]+b[0]);n[2]+=(a[0]-b[0])*(a[1]+b[1]);}
-/// 📐️ A completed Newell sum uses the same native vector normalization as the numerical geometry engine.
+/// 📐️ A completed Newell sum is normalized in f64.
 pub fn normalize_polygon_normal(n:[f64;3])->[f64;3]{normalize(n)}
 // #endregion 🔖️AreaNormal
 

@@ -20,6 +20,8 @@ export type SettingsHostApi = {
   readonly driverDirty: boolean;
   readonly drivers: readonly UiDriver[];
   readonly setDriverId: (id: string) => void;
+  /** 🛍️ Whether the distribution offers the setting of this id. */
+  readonly offers: (id: string) => boolean;
   readonly setDriverField: <K extends keyof Omit<UiDriver, "id" | "label">>(key: K, value: UiDriver[K]) => void;
   readonly saveDriver: (label: string) => void;
   readonly deleteDriver: (id: string) => void;
@@ -152,7 +154,7 @@ export function buildSettingsGeneralTree(host: SettingsHostApi): TreePanelConfig
               </Select>
             ),
           },
-          {
+          ...(host.offers("framework.settings.driver") ? [{
             id: "framework.settings.driver",
             label: shellLabel("ui.settings.tab.driver"),
             labelId: "framework.settings.driver.label",
@@ -170,7 +172,7 @@ export function buildSettingsGeneralTree(host: SettingsHostApi): TreePanelConfig
                 </SelectContent>
               </Select>
             ),
-          },
+          }] : []),
           ...(host.locks.locale
             ? []
             : [
@@ -191,7 +193,7 @@ export function buildSettingsGeneralTree(host: SettingsHostApi): TreePanelConfig
                   ),
                 },
               ]),
-          ...(host.locks.terminology
+          ...(host.locks.terminology || !host.offers("framework.settings.terminology")
             ? []
             : [
                 {

@@ -1,0 +1,30 @@
+[
+  {
+    "name": "no object",
+    "object": false,
+    "layers": 0,
+    "active": 0,
+    "addCount": 0
+  },
+  {
+    "name": "empty stack",
+    "object": true,
+    "layers": 0,
+    "active": 0,
+    "addCount": 1
+  },
+  {
+    "name": "existing layer",
+    "object": true,
+    "layers": 1,
+    "active": 0,
+    "addCount": 1
+  },
+  {
+    "name": "stale active layer",
+    "object": true,
+    "layers": 1,
+    "active": 4,
+    "addCount": 1
+  }
+]

@@ -1,0 +1,95 @@
+{
+  "note": "Unit position of the camera-following directional light (aimed at the origin) for a camera looking along forward with up.",
+  "cases": [
+    {
+      "name": "looking along +y, z up",
+      "forward": [
+        0,
+        1,
+        0
+      ],
+      "up": [
+        0,
+        0,
+        1
+      ],
+      "position": [
+        -0.293198,
+        -0.837708,
+        0.460739
+      ]
+    },
+    {
+      "name": "looking along -y, z up",
+      "forward": [
+        0,
+        -1,
+        0
+      ],
+      "up": [
+        0,
+        0,
+        1
+      ],
+      "position": [
+        0.293198,
+        0.837708,
+        0.460739
+      ]
+    },
+    {
+      "name": "looking straight down",
+      "forward": [
+        0,
+        0,
+        -1
+      ],
+      "up": [
+        0,
+        1,
+        0
+      ],
+      "position": [
+        -0.293198,
+        0.460739,
+        0.837708
+      ]
+    },
+    {
+      "name": "looking from below",
+      "forward": [
+        0,
+        0,
+        1
+      ],
+      "up": [
+        0,
+        1,
+        0
+      ],
+      "position": [
+        0.293198,
+        0.460739,
+        -0.837708
+      ]
+    },
+    {
+      "name": "looking along +x",
+      "forward": [
+        1,
+        0,
+        0
+      ],
+      "up": [
+        0,
+        0,
+        1
+      ],
+      "position": [
+        -0.837708,
+        0.293198,
+        0.460739
+      ]
+    }
+  ]
+}

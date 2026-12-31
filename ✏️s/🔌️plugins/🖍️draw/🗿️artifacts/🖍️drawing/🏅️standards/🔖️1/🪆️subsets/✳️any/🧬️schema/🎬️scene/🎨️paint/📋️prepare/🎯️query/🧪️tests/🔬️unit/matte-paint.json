@@ -1,0 +1,165 @@
+{
+  "layers": [
+    {
+      "name": "Scoped shape",
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "blendMode": "normal",
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "shear": 0,
+        "rotation": 0
+      },
+      "id": "scope",
+      "kind": "group",
+      "attributes": {
+        "compositing": {
+          "mask": {
+            "mode": "luminance",
+            "source": "matte"
+          }
+        }
+      },
+      "children": [
+        {
+          "name": "Scoped shape",
+          "visible": true,
+          "locked": false,
+          "opacity": 1,
+          "blendMode": "normal",
+          "transform": {
+            "x": 0,
+            "y": 0,
+            "scaleX": 1,
+            "scaleY": 1,
+            "shear": 0,
+            "rotation": 0
+          },
+          "id": "content",
+          "kind": "shape",
+          "attributes": {
+            "fillRule": "nonzero",
+            "fill": {
+              "kind": "solid",
+              "color": [
+                1,
+                1,
+                1,
+                1
+              ]
+            }
+          },
+          "shapeKind": "rect",
+          "rect": {
+            "x": 2,
+            "y": 2,
+            "width": 6,
+            "height": 6
+          }
+        },
+        {
+          "name": "Scoped shape",
+          "visible": true,
+          "locked": false,
+          "opacity": 1,
+          "blendMode": "normal",
+          "transform": {
+            "x": 0,
+            "y": 0,
+            "scaleX": 1,
+            "scaleY": 1,
+            "shear": 0,
+            "rotation": 0
+          },
+          "id": "matte",
+          "kind": "shape",
+          "attributes": {
+            "fillRule": "nonzero",
+            "fill": {
+              "kind": "solid",
+              "color": [
+                1,
+                1,
+                1,
+                1
+              ]
+            }
+          },
+          "shapeKind": "rect",
+          "rect": {
+            "x": 2,
+            "y": 2,
+            "width": 6,
+            "height": 6
+          }
+        }
+      ]
+    }
+  ],
+  "cases": [
+    {
+      "name": "black luminance",
+      "mode": "luminance",
+      "color": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "hit": false,
+      "oracle": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"12\" height=\"12\"><defs><mask id=\"m\" mask-type=\"luminance\" x=\"0\" y=\"0\" width=\"12\" height=\"12\" maskUnits=\"userSpaceOnUse\"><rect x=\"2\" y=\"2\" width=\"6\" height=\"6\" fill=\"rgb(0,0,0)\" fill-opacity=\"1\"/></mask></defs><rect x=\"2\" y=\"2\" width=\"6\" height=\"6\" fill=\"white\" mask=\"url(#m)\"/></svg>"
+    },
+    {
+      "name": "white luminance",
+      "mode": "luminance",
+      "color": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "hit": true,
+      "oracle": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"12\" height=\"12\"><defs><mask id=\"m\" mask-type=\"luminance\" x=\"0\" y=\"0\" width=\"12\" height=\"12\" maskUnits=\"userSpaceOnUse\"><rect x=\"2\" y=\"2\" width=\"6\" height=\"6\" fill=\"rgb(255,255,255)\" fill-opacity=\"1\"/></mask></defs><rect x=\"2\" y=\"2\" width=\"6\" height=\"6\" fill=\"white\" mask=\"url(#m)\"/></svg>"
+    },
+    {
+      "name": "black alpha",
+      "mode": "alpha",
+      "color": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "hit": true,
+      "oracle": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"12\" height=\"12\"><defs><mask id=\"m\" mask-type=\"alpha\" x=\"0\" y=\"0\" width=\"12\" height=\"12\" maskUnits=\"userSpaceOnUse\"><rect x=\"2\" y=\"2\" width=\"6\" height=\"6\" fill=\"rgb(0,0,0)\" fill-opacity=\"1\"/></mask></defs><rect x=\"2\" y=\"2\" width=\"6\" height=\"6\" fill=\"white\" mask=\"url(#m)\"/></svg>"
+    },
+    {
+      "name": "transparent alpha",
+      "mode": "alpha",
+      "color": [
+        1,
+        1,
+        1,
+        0
+      ],
+      "hit": false,
+      "oracle": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"12\" height=\"12\"><defs><mask id=\"m\" mask-type=\"alpha\" x=\"0\" y=\"0\" width=\"12\" height=\"12\" maskUnits=\"userSpaceOnUse\"><rect x=\"2\" y=\"2\" width=\"6\" height=\"6\" fill=\"rgb(255,255,255)\" fill-opacity=\"0\"/></mask></defs><rect x=\"2\" y=\"2\" width=\"6\" height=\"6\" fill=\"white\" mask=\"url(#m)\"/></svg>"
+    },
+    {
+      "name": "transparent luminance",
+      "mode": "luminance",
+      "color": [
+        1,
+        1,
+        1,
+        0
+      ],
+      "hit": false,
+      "oracle": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"12\" height=\"12\"><defs><mask id=\"m\" mask-type=\"luminance\" x=\"0\" y=\"0\" width=\"12\" height=\"12\" maskUnits=\"userSpaceOnUse\"><rect x=\"2\" y=\"2\" width=\"6\" height=\"6\" fill=\"rgb(255,255,255)\" fill-opacity=\"0\"/></mask></defs><rect x=\"2\" y=\"2\" width=\"6\" height=\"6\" fill=\"white\" mask=\"url(#m)\"/></svg>"
+    }
+  ]
+}

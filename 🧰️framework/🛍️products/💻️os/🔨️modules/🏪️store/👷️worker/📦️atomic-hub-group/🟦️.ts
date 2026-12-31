@@ -35,6 +35,13 @@ function outgoingSlot(state: ArtifactState): Outgoing {
   return slot;
 }
 
+function retireHeldParts(state: ArtifactState, slot: Outgoing): void {
+  state.pendingDocumentBackboneBytes -= slot.heldBytes;
+  state.pendingDocumentBackboneMessages -= slot.heldMessages;
+  slot.heldBytes = 0;
+  slot.heldMessages = 0;
+}
+
 /** 📦️ Holds one part of a locally authored group; the last part seals the group, stores it durably and answers its rows. */
 export async function relayAtomicHubPart(state: ArtifactState, item: HostPart): Promise<readonly MutationEnvelope[]> {
   assertCurrent(state);
@@ -47,17 +54,29 @@ export async function relayAtomicHubPart(state: ArtifactState, item: HostPart): 
       state.pendingDocumentBackboneBytes + item.message.length > DOCUMENT_BACKBONE_RETENTION_LIMITS.maximumBytes) {
     throw new Error("atomic Hub group: outbox capacity");
   }
+  if (slot.sealing) throw new Error("atomic backbone: stale binding");
+  const completion = slot.assembly.retain(scope, item.part);
   slot.heldBytes += item.message.length;
   slot.heldMessages += 1;
   state.pendingDocumentBackboneBytes += item.message.length;
   state.pendingDocumentBackboneMessages += 1;
-  const sealed = await slot.assembly.admit(scope, item.part);
-  assertCurrent(state);
-  if (!sealed) return [];
-  if (state.pendingMutations.length + sealed.envelopes.length > PENDING_MUTATIONS_QUEUE_LIMIT) throw new Error("atomic Hub group: mutation queue capacity");
-  const edit = admitAtomicEdit(state, sealed.editId, sealed.envelopes, sealed.parts, slot.heldBytes, slot.heldMessages);
-  slot.heldBytes = 0;
-  slot.heldMessages = 0;
+  if (!completion) return [];
+  slot.sealing = true;
+  let edit: AtomicEdit;
+  try {
+    const sealed = await completion;
+    assertCurrent(state);
+    if (outgoing.get(state) !== slot) throw new Error("atomic Hub group: retired document binding");
+    if (state.pendingMutations.length + sealed.envelopes.length > PENDING_MUTATIONS_QUEUE_LIMIT) throw new Error("atomic Hub group: mutation queue capacity");
+    edit = admitAtomicEdit(state, sealed.editId, sealed.envelopes, sealed.parts, slot.heldBytes, slot.heldMessages);
+    slot.heldBytes = 0;
+    slot.heldMessages = 0;
+  } catch (error) {
+    if (outgoing.get(state) === slot) retireHeldParts(state, slot);
+    throw error;
+  } finally {
+    delete slot.sealing;
+  }
   slot.queue.push(edit);
   setStatus(state, { pendingMutations: state.pendingMutations.length });
   flushMutationsToHubIfReady(state);
@@ -84,6 +103,9 @@ export function discardAtomicHubEdits(state: ArtifactState): void {
   slot.retry = null;
   slot.flight = null;
   slot.queue.length = 0;
+  slot.assembly?.retire();
+  outgoing.delete(state);
+  retireHeldParts(state, slot);
 }
 
 export function retireAtomicHubSocket(state: ArtifactState, socket: WebSocket, reason = ""): void {
@@ -104,8 +126,7 @@ export function retireAtomicHubDocument(state: ArtifactState): void {
   slot.assembly?.retire();
   if (slot.retry !== null) clearTimeout(slot.retry);
   outgoing.delete(state);
-  state.pendingDocumentBackboneBytes -= slot.heldBytes;
-  state.pendingDocumentBackboneMessages -= slot.heldMessages;
+  retireHeldParts(state, slot);
 }
 
 /** 🧾️ Requires the durable same-frame receipt before reporting an accepted atomic group. */

@@ -1,0 +1,5 @@
+# Component parent growth diagnosis
+
+`ParentComponentMemoryV1.#ask` calculates the request before queuing. It returns the whole wanted shortfall when the host sample/verdict is unavailable or the verdict is neither step nor wait (including grow, alone and beyond-host); step/wait may also equal the whole shortfall if the minimum lift is that large. The current log does not capture the decision inputs or verdict, and wait does not log its shrink decision, so it cannot distinguish these branches. `recalculate` only adjusts against the parent allowance; subsequent changes in host spare do not shrink an already queued request.
+
+The full growth wait is 900000 ms; the log past 300 seconds is a status warning, not a timeout. After timeout, an empty parent with a recorded unattainable step and no busy fleet raises `ParentComponentGrowthUnattainableErrorV1`; otherwise the scheduler polls or retries. An authenticated exact parent can retry an unchanged timed-out request with a 30000 ms retry wait. This does not establish that the current request will take a specific path. No live control to shrink the existing request was identified. No process or grant was changed.

@@ -3,6 +3,7 @@ import type {ProcessStartReadV1} from "../../../🔖️identity/🟦️.ts";
 import {validateJsonSchemaSubset} from "../../../../🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 import {UNIT_CEILING_POLICY_V1,runtimeCeilingOfCommandV1,type CompileBudgetKindV1,type CompileBudgetPolicyV1} from "../../../📦️artifacts/🏗️native-build/🎟️admission/🏔️ceiling/🟦️.ts";
 import schema from "./🧬️schema/🔣️.json" with {type:"json"};
+import fleetRoles from "./🧩️fleet-roles/🧬️schema/🔣️.json" with {type:"json"};
 import type {RelaunchableRecentV1} from "../🧹️relaunchable-services/🟦️.ts";
 import hostSchema from "../🧬️schema/🔣️.json" with {type:"json"};
 import {queuedRunV1} from "./🌊️pressure/🟦️.ts";
@@ -506,18 +507,38 @@ export function formatHostWardenRequeueV1(name:"wait"|"waiting"|"admit",values:R
  return(["en","de"] as const).map(language=>fill(MESSAGES[language].requeue[name],values)).join(" / ");
 }
 
-/** 🔭️ The largest consumers the warden does not own: the rows outside every subject and its descendants are grouped by their topmost ancestor below the init process, the groups are ranked by resident megabytes (largest first, then pid) and the first `count` are named. Reported, never signalled.
- * @see ./🧬️schema/🔣️.json (`Other`) */
+const FLEET_ROLES_V1=fleetRoles.policy.roles.map(row=>({role:row.role,argument:row.argument,pattern:new RegExp(`^"?(?:(?:(?! -)[^"])*?[\\\\/])?${row.program}(?:\\.exe)?"? ${"script" in row?`(?:(?! -).)*?[\\\\/]${escaped(row.script!).replaceAll("/","[\\\\/]")}"? `:""}${row.argument}(?:\\s|$)`,"u")}));
+
+/** 🧩️ The role of the fleet program a command line runs; undefined for every other process.
+ * @see ./🧩️fleet-roles/🧬️schema/🔣️.json */
+export function wardenFleetRoleV1(command:string):string|undefined{
+ return FLEET_ROLES_V1.find(row=>command.includes(row.argument)&&row.pattern.test(command))?.role;
+}
+
+/** 🔭️ The largest consumers the warden does not own, and what each role of the fleet program holds: a row outside every subject and its descendants belongs to the nearest role at or above it, else to the group of its topmost ancestor below the init process. The groups are ranked by megabytes (largest first, then pid) and the first `count` are named; every role adds its own processes and, apart from them, its children, with the measure; a part below one megabyte is left out. All of them are ordered by megabytes. Reported, never signalled.
+ * @see ./🧬️schema/🔣️.json (`Other`)
+ * @see ./🧩️fleet-roles/🧬️schema/🔣️.json */
 export function topWardenOthersV1(rows:readonly HostWardenRowV1[],subjects:readonly Pick<HostWardenSubjectV1,"pid">[],count:number,prefixes:readonly string[]=[]):readonly HostWardenOtherV1[]{
  const byPid=new Map(rows.map(row=>[row.pid,row] as const)),owned=new Set(subjects.map(subject=>subject.pid)),groups=new Map<number,{root:HostWardenRowV1;kilobytes:number;processes:number}>();
+ const roles=new Map(rows.flatMap(row=>{const role=wardenFleetRoleV1(row.command);return role===undefined?[]:[[row.pid,role] as const];})),parts=new Map<string,{role:string;part:"own"|"children";kilobytes:number;processes:number;resident:boolean}>(),heads=new Map<string,number>();
+ const roleOf=(row:HostWardenRowV1):string|undefined=>{for(let at:HostWardenRowV1|undefined=row,steps=0;at!==undefined&&at.pid>1&&steps<256;at=byPid.get(at.parent),steps++){const role=roles.get(at.pid);if(role!==undefined)return role;}return undefined;};
  const owns=(row:HostWardenRowV1):boolean=>{for(let at:HostWardenRowV1|undefined=row,steps=0;at!==undefined&&steps<256;at=byPid.get(at.parent),steps++)if(owned.has(at.pid))return true;return false;};
  const top=(row:HostWardenRowV1):HostWardenRowV1=>{let at=row;for(let steps=0;steps<256;steps++){const parent=byPid.get(at.parent);if(parent===undefined||parent.pid<=1)break;at=parent;}return at;};
  for(const row of rows){
   if(row.pid<=1||owns(row))continue;
+  const role=roleOf(row);
+  if(role!==undefined){
+   const part=roles.get(row.pid)===role?"own":"children",key=`${role} ${part}`,held=parts.get(key)??{role,part,kilobytes:0,processes:0,resident:false};
+   held.kilobytes+=row.memoryKilobytes;held.processes++;held.resident||=row.nonresidentKilobytes===undefined;parts.set(key,held);
+   if(part==="own"&&roles.get(row.parent)!==role)heads.set(role,Math.min(row.pid,heads.get(role)??row.pid));
+   continue;
+  }
   const root=top(row),group=groups.get(root.pid)??{root,kilobytes:0,processes:0};
   group.kilobytes+=row.memoryKilobytes;group.processes++;groups.set(root.pid,group);
  }
- return [...groups.values()].sort((left,right)=>right.kilobytes-left.kilobytes||left.root.pid-right.root.pid).slice(0,Math.max(0,count)).map(group=>Object.freeze({pid:group.root.pid,megabytes:Math.floor(group.kilobytes/1024),processes:group.processes,command:wardenOwnerLabelV1(group.root.command,prefixes)}));
+ const named=[...groups.values()].sort((left,right)=>right.kilobytes-left.kilobytes||left.root.pid-right.root.pid).slice(0,Math.max(0,count)).map(group=>({pid:group.root.pid,megabytes:Math.floor(group.kilobytes/1024),processes:group.processes,command:wardenOwnerLabelV1(group.root.command,prefixes)}));
+ const held=[...parts.values()].filter(part=>part.kilobytes>=1024).map(part=>({pid:heads.get(part.role)!,megabytes:Math.floor(part.kilobytes/1024),processes:part.processes,command:fill(fleetRoles.policy.label,{role:part.role,part:part.part,measure:part.resident?"resident":"footprint"})}));
+ return [...named,...held].sort((left,right)=>right.megabytes-left.megabytes||left.pid-right.pid||(left.command<right.command?-1:1)).map(row=>Object.freeze(row));
 }
 
 /** 🎟️ One live grant of the capacity gate: its process, reserved megabytes and, for a supplementary growth, the parent grant id. */

@@ -286,7 +286,7 @@ export function transpileStageRemoteV1(work: ComponentModuleWorkV1, binary: stri
 export async function optimizeComponentCoresV1(work: ComponentModuleWorkV1, transpiled: TranspiledComponentV1, cores?: number): Promise<OptimizedComponentV1 | null> {
   if(work.retainedBrowserSource!==undefined||work.retainedBrowserModel!==undefined)componentBrowserProductsRootV1(work);
   checkResourceLeaseControl(work.control);
-  if (!COMPONENT_PROFILE_POLICIES[work.deliverable.profile].shipped || (work.environment.SEMIO_WASM_OPT ?? process.env.SEMIO_WASM_OPT) === "0") return null;
+  if (!COMPONENT_PROFILE_POLICIES[work.deliverable.profile].shipped || (work.environment?.SEMIO_WASM_OPT ?? process.env.SEMIO_WASM_OPT) === "0") return null;
   const output = join(work.work, "optimized"), signal = work.control.signal;
   mkdirSync(output, { recursive: true });
   const observations: { core: string; observation: TranspileObservationV1 }[] = [];

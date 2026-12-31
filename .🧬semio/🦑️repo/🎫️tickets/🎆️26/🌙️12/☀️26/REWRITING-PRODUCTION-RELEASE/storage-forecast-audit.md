@@ -1,0 +1,5 @@
+# Component storage forecast
+
+`netBatch` applies retained credit before `admitPassStorageV1`. Credit requires the held lane, captured source and toolchain to match an earlier witness, a unique predicted unit key and all recorded outputs physically present with matching size and mtime; credit is bounded by both predicted charge and present output bytes. It does not credit merely restorable cached outputs, which would still be written into the lane.
+
+The terminal log has neither a positive credit line nor the zero-credit diagnostic (emitted only when both retained context and earlier witness exist). This does not distinguish an absent context from absent witness or a different loaded implementation. The log shows 3692 MiB predicted plus the unchanged 2048 MiB reserve, 4189 MiB free, no running charges and no stale run left. It reports the compiler image cannot grow in place and must be funded larger when idle. No evidence supports treating the remaining prediction as already present; no policy or source change was made.

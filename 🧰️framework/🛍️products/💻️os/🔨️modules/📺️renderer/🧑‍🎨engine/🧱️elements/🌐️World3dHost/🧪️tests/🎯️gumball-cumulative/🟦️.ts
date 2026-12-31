@@ -9,12 +9,13 @@
 import { vec3 } from "gl-matrix";
 import { Quaternion } from "three";
 import { describe, expect, it } from "vitest";
+import grabCorpus from "../🧫️fixtures/🛠️gumball-grab-protocol.json" with { type: "json" };
 import corpus from "../🧫️fixtures/🛠️gumball-cumulative-protocol.json" with { type: "json" };
 import { type WorldGumballDispatch, type WorldGumballEvent, WORLD_GUMBALL_IDLE, worldGumballStep } from "../../🧮️gumball-math/🟦️.ts";
 
 type Pose = { readonly position: readonly [number, number, number]; readonly quaternion: readonly [number, number, number, number]; readonly scale: readonly [number, number, number] };
 type Step = { readonly event: Record<string, unknown>; readonly dispatch: WorldGumballDispatch | null };
-type Case = { readonly name: string; readonly live: boolean; readonly cumulative: boolean; readonly transformMode: string; readonly targets: { readonly mode: string; readonly ids: readonly string[] }; readonly steps: readonly Step[] };
+type Case = { readonly name: string; readonly live: boolean; readonly cumulative: boolean; readonly grab?: boolean; readonly transformMode: string; readonly targets: { readonly mode: string; readonly ids: readonly string[] }; readonly steps: readonly Step[] };
 const cases = corpus.cases as unknown as readonly Case[];
 const TOLERANCE = 1e-9;
 
@@ -29,7 +30,7 @@ function replay(entry: Case): readonly WorldGumballDispatch[] {
   let gesture = WORLD_GUMBALL_IDLE;
   const sent: WorldGumballDispatch[] = [];
   entry.steps.forEach((step, index) => {
-    const event = (step.event.kind === "start" ? { ...step.event, live: entry.live, cumulative: entry.cumulative, transformMode: entry.transformMode, targets: entry.targets } : step.event.kind === "release" ? { ...step.event, targets: entry.targets } : step.event) as unknown as WorldGumballEvent;
+    const event = (step.event.kind === "start" ? { ...step.event, live: entry.live, cumulative: entry.cumulative, grab: entry.grab, transformMode: entry.transformMode, targets: entry.targets } : step.event.kind === "release" ? { ...step.event, targets: entry.targets } : step.event) as unknown as WorldGumballEvent;
     const result = worldGumballStep(gesture, event);
     gesture = result.gesture;
     if (step.dispatch === null) expect(result.dispatch, `${entry.name} step ${index}`).toBeNull();
@@ -43,7 +44,7 @@ function replay(entry: Case): readonly WorldGumballDispatch[] {
 }
 
 describe("cumulative World3d gumball protocol", () => {
-  for (const entry of cases) it(entry.name, () => void replay(entry));
+  for (const entry of [...cases, ...(grabCorpus.cases as unknown as readonly Case[])]) it(entry.name, () => void replay(entry));
 
   it("the commit of every cumulative case is the whole motion from the grab, whichever stream ticks went out", () => {
     for (const entry of cases) {

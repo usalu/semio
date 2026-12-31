@@ -1,0 +1,27 @@
+{
+  "curve": [
+    [
+      0,
+      0
+    ],
+    [
+      30,
+      0
+    ]
+  ],
+  "length": 2,
+  "partId": "beam",
+  "visibleCopy": 0,
+  "waitingCopy": 1,
+  "publishedDistance": 7,
+  "newerDistance": 11,
+  "invisibleHit": [
+    3,
+    0
+  ],
+  "dragTo": [
+    10,
+    0
+  ],
+  "expectedDistance": 10
+}

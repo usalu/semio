@@ -1,0 +1,38 @@
+{
+  "name": "original cube role identity",
+  "source": "cube-advanced-brep.ifc",
+  "renumberBy": 1000,
+  "product": 181,
+  "item": 180,
+  "edges": [
+    49,
+    61,
+    57,
+    53
+  ],
+  "faces": [
+    131,
+    179,
+    163,
+    147
+  ],
+  "surfaces": [
+    122,
+    170,
+    154,
+    138
+  ],
+  "vertices": [
+    30,
+    36,
+    34,
+    32
+  ],
+  "refusals": [
+    "changed-control-exact-decimal",
+    "changed-edge-topology",
+    "changed-unit",
+    "missing-diagnostic",
+    "wrong-owner"
+  ]
+}

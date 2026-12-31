@@ -291,7 +291,7 @@ pub fn host_of_xlsx(xlsx: &XlsxSnapshot) -> Result<(SequenceHostSnapshot, Vec<Lo
         let found = match value {
             XlsxCellValue::Number(number) => Cell::Number(*number),
             XlsxCellValue::SharedString(index) => Cell::Text(workbook.shared_strings.get(*index).cloned().ok_or_else(|| fail(format!("row {}: missing shared string", cell.row)))?),
-            XlsxCellValue::InlineString(text) | XlsxCellValue::Error(text) => Cell::Text(text.clone()),
+            XlsxCellValue::InlineString(text) | XlsxCellValue::IsoDate(text) | XlsxCellValue::Error(text) => Cell::Text(text.clone()),
             XlsxCellValue::Boolean(flag) => Cell::Bool(*flag),
             XlsxCellValue::Formula { .. } | XlsxCellValue::Empty => continue,
         };

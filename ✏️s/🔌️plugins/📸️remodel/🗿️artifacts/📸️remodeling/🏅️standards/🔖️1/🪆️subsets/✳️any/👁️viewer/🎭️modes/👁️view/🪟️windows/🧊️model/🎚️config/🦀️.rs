@@ -12,6 +12,8 @@ use store::os_store::codec_registry::native_snapshot::{OriginalArtifactPackRecei
 #[canonical_json(owner = semio_framework_pack_json)]
 #[value(rename_all = "camelCase")]
 pub struct RemodelingViewerShow {
+    #[value(default)]
+    pub representation: String,
     pub mesh: bool,
     pub dense: bool,
     pub sparse: bool,
@@ -25,10 +27,12 @@ pub struct RemodelingViewerShow {
     pub depth_view: u32,
     pub match_pair: u32,
     pub match_number: u32,
+    pub photos: bool,
+    pub selected_occurrence: String,
 }
 
 impl Default for RemodelingViewerShow {
-    fn default() -> Self { Self { mesh: true, dense: true, sparse: true, cameras: true, gcps: true, display: RemodelingDisplay::default().word().into(), selected_camera: String::new(), viewing: false, point_colours: "photo".into(), frame_picture: "photo".into(), depth_view: 0, match_pair: 0, match_number: 0 } }
+    fn default() -> Self { Self { representation: String::new(), mesh: true, dense: true, sparse: true, cameras: true, gcps: true, display: RemodelingDisplay::default().word().into(), selected_camera: String::new(), selected_occurrence: String::new(), viewing: false, point_colours: "photo".into(), frame_picture: "photo".into(), depth_view: 0, match_pair: 0, match_number: 0, photos: true } }
 }
 
 impl RemodelingViewerShow {
@@ -52,6 +56,7 @@ impl RemodelingViewerShow {
             "dense" => Some(&mut self.dense),
             "sparse" => Some(&mut self.sparse),
             "cameras" => Some(&mut self.cameras),
+            "photos" => Some(&mut self.photos),
             "gcps" => Some(&mut self.gcps),
             _ => None,
         }

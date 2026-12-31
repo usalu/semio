@@ -62,3 +62,7 @@ semio-framework-diagnostic = { path = "../../../../../../../../../🔨️modules
 [[test]]
 name = "mounted-ui-copy"
 path = "../../../📃️mounted/🖼️ui/🧪️tests/🦀️.rs"
+
+[[test]]
+name = "forwarded-identity-work"
+path = "../../../🧪️identity/🦀️.rs"

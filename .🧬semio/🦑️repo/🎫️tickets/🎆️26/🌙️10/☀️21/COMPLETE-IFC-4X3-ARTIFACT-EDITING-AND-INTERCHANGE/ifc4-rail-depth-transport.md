@@ -1,0 +1,7 @@
+# IFC4 wall depth transport candidate
+
+`ifc4-rail-depth-transport.ts` supplies an isolated R338 owner and worker transform; ordinary sources are unchanged. The candidate discovers each eligible wall's ownership, stages six fields as one revision-fenced event, verifies the protected snapshot against a fresh source proof and projects the selected body. History stores sparse field deltas and immutable original offsets, with no full source per event. The worker reconstructs current source in bounded chunks and exports sparse changes against the immutable original. Protected scalar, metadata and ownership edits fail closed; compatible wall Name edits compose.
+
+The native properties query receives exact decimal values and project units from the proof for all eight quantities. Only the proved Axis diagnostic is filtered; the selected Body must be the unique rendered mesh. Planner scope and bounds remain documented by its own tests.
+
+Worker receipt `20261230T170358795Z-59185-xpxjqu`: five tests, 57 assertions. These cover baseline, updated and undo inspector values; exact six-field native changes; unchanged staged source; selected representation; undo/redo and replay; stale revision; scalar conflict; repeated edits; mixed wall Name; a fully renumbered wall; scientific notation and numeric no-op; and two independently owned walls, including changed token lengths, exact combined export, replay and both history directions. Combined strict TypeScript passed `20261230T170353521Z-59210-ujsv98`; release assembly and physical browser verification remain.

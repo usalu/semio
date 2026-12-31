@@ -1,8 +1,8 @@
 //! 🖼️ The neutral projection the viewer and the editor paint: poses, bounds, container copies side by side, the staging row of unplaced copies, the loading sequence and the figures. Lengths are millimetres.
 
 use crate::io::export;
-use crate::problem::{Nest3dProblem, Nest3dViolation};
-use crate::schema::snapshot::{Container3d, ContainerShape3d, Nest3dSnapshot, Part3d, Placement3d, PlacementKey, Pose3d, Shape3d, NEST3D_DOCUMENT_SCHEMA};
+use crate::problem::{LinkedMeshSlot, Nest3dProblem, Nest3dViolation};
+use crate::schema::snapshot::{resolve_mesh_child, Container3d, ContainerShape3d, Nest3dSnapshot, Objective3d, Part3d, Placement3d, PlacementKey, Pose3d, Shape3d, NEST3D_DOCUMENT_SCHEMA};
 use semio_framework_artifact_reference::{Dialect, StandardId, SubsetId};
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -18,12 +18,26 @@ pub const NEST_3D_DIALECT: Dialect = Dialect { artifact_kind: NEST3D_DOCUMENT_SC
 
 /// ↔️ Millimetres between container copies and in front of the staging row.
 pub const GAP: f64 = 200.0;
-const COPIES_SHOWN: u32 = 32;
 /// 🅿️ Most unplaced copies drawn in the staging row.
 pub const STAGE_SHOWN: usize = 200;
 
 /// 📍️ A point or extent in millimetres.
 pub type V3 = [f64; 3];
+
+/// 🪆️ Converted geometry captured from a viewer's immutable child view.
+#[derive(Default)]
+pub struct ViewerChildMeshes {
+    pub parts: BTreeMap<String, ViewerChildMesh>,
+    pub containers: BTreeMap<String, ViewerChildMesh>,
+}
+
+/// 📎️ Whether the document has geometry owned by a composed mesh child.
+pub fn has_linked_meshes(document: &Nest3dSnapshot) -> bool {
+    document.parts.iter().any(|part| matches!(&part.shape, Shape3d::MeshChild { .. }))
+        || document.containers.iter().any(|container| matches!(&container.shape, ContainerShape3d::MeshChild { .. }))
+}
+
+pub use crate::problem::children::ViewerChildMesh;
 
 /// 🔄️ Turns `v` by the unit quaternion `[x, y, z, w]`.
 pub fn rotate(q: [f64; 4], v: V3) -> V3 {
@@ -52,20 +66,50 @@ pub fn axis_angle(axis: V3, angle: f64) -> Option<[f64; 4]> {
     })
 }
 
-/// 🔑️ The selection id of one copy, `partId#copy`.
+/// 🔑️ The interactive selection id of one copy.
 pub fn key_id(key: &PlacementKey) -> String {
-    format!("{}#{}", key.part_id, key.copy)
+    format!("copy:{}#{}", key.part_id, key.copy)
 }
 
-/// 🔑️ Parses a `partId#copy` selection id.
+/// 🏷️ The unchanged human-readable copy label.
+pub fn copy_label(key: &PlacementKey) -> String { format!("{}#{}", key.part_id, key.copy) }
+
+/// 🔑️ Parses a canonical copy selection id, preserving the raw part id.
 pub fn parse_key(id: &str) -> Option<PlacementKey> {
-    let (part, copy) = id.rsplit_once('#')?;
+    let (part, copy) = id.strip_prefix("copy:")?.rsplit_once('#')?;
+    if part.is_empty() || copy.is_empty() || !copy.bytes().all(|c| c.is_ascii_digit()) || (copy.len() > 1 && copy.starts_with('0')) { return None; }
     Some(PlacementKey { part_id: part.to_string(), copy: copy.parse().ok()? })
 }
 
-/// 🕸️ The triangles of a part in its local frame; a mesh child nobody loaded stands as a box of 100 mm.
+/// 🧱️ Stable obstacle identity without restricting either ID's characters.
+pub fn obstacle_key(container: &str, obstacle: &str) -> String {
+    format!("obstacle:{}:{}{}", container.len(), container, obstacle)
+}
+
+/// 🔎️ Separates a target and obstacle identity.
+pub fn parse_obstacle_key(id: &str) -> Option<(&str, &str)> {
+    let (length, rest) = id.strip_prefix("obstacle:")?.split_once(':')?;
+    if length.starts_with('0') || !length.bytes().all(|byte| byte.is_ascii_digit()) { return None; }
+    let (container, obstacle) = rest.split_at_checked(length.parse().ok()?)?;
+    (!obstacle.is_empty()).then_some((container, obstacle))
+}
+
+/// 🎯️ The granularity of one selection id.
+pub fn selection_granularity(id: &str) -> &'static str {
+    if id.starts_with("obstacle:") {
+        "obstacle"
+    } else if id.starts_with("part:") {
+        "part"
+    } else if id.starts_with("container:") {
+        "container"
+    } else {
+        "instance"
+    }
+}
+
+/// 🕸️ The triangles of a part in its local frame; unresolved children have no triangles.
 pub fn part_mesh(part: &Part3d) -> (Vec<f64>, Vec<u32>) {
-    let mesh = export::part_mesh(part).or_else(|_| export::part_mesh(&Part3d { shape: Shape3d::default(), ..part.clone() }));
+    let mesh = export::part_mesh(part);
     mesh.map_or_else(|_| Default::default(), |mesh| (mesh.positions, mesh.indices))
 }
 
@@ -73,17 +117,29 @@ pub fn part_mesh(part: &Part3d) -> (Vec<f64>, Vec<u32>) {
 pub fn part_bounds(part: &Part3d) -> (V3, V3) {
     match &part.shape {
         Shape3d::Box { width, depth, height } => ([0.0; 3], [*width, *depth, *height]),
-        _ => export::bounds(&part_mesh(part).0),
+        Shape3d::Mesh { positions, indices } if !positions.is_empty() && crate::io::mesh_formats::Mesh::validate_buffers(positions, indices).is_ok() => export::bounds(positions),
+        Shape3d::Mesh { .. } => ([0.0; 3], [0.0; 3]),
+        _ => { let positions = part_mesh(part).0; if positions.is_empty() { ([0.0; 3], [0.0; 3]) } else { export::bounds(&positions) } },
     }
 }
 
 /// 📐️ The bounds of a container in its own frame.
 pub fn container_bounds(container: &Container3d) -> (V3, V3) {
+    container_bounds_for(container, None).unwrap_or(([0.0; 3], [0.0; 3]))
+}
+
+fn container_bounds_for(container: &Container3d, children: Option<&ViewerChildMeshes>) -> Option<(V3, V3)> {
     match &container.shape {
-        ContainerShape3d::Box { width, depth, height } => ([0.0; 3], [*width, *depth, *height]),
-        ContainerShape3d::Cylinder { radius, height } => ([0.0; 3], [2.0 * radius, 2.0 * radius, *height]),
-        ContainerShape3d::Mesh { positions, .. } => export::bounds(positions),
-        ContainerShape3d::MeshChild { .. } => ([0.0; 3], [1000.0; 3]),
+        ContainerShape3d::Box { width, depth, height } => Some(([0.0; 3], [*width, *depth, *height])),
+        ContainerShape3d::Cylinder { radius, height } => Some(([0.0; 3], [2.0 * radius, 2.0 * radius, *height])),
+        ContainerShape3d::Mesh { positions, scale, .. } => export::scaled_mesh_bounds(positions, *scale),
+        ContainerShape3d::MeshChild { child, scale } => match children {
+            Some(children) => export::scaled_mesh_bounds(&children.containers.get(&container.id)?.positions, *scale),
+            None => {
+                let (vertices, _) = resolve_mesh_child(child).ok()?;
+                export::scaled_mesh_bounds(&vertices.into_iter().flatten().collect::<Vec<_>>(), *scale)
+            }
+        },
     }
 }
 
@@ -110,12 +166,31 @@ pub struct Bin {
 
 /// 🗳️ The used copies of every container and the next empty one, side by side along x.
 pub fn bins(document: &Nest3dSnapshot) -> Vec<Bin> {
+    bins_for(document, &document.placements)
+}
+
+/// 🗺️ Container copies in the placement projection shared by paint and gestures.
+pub fn bins_for(document: &Nest3dSnapshot, rows: &[Placement3d]) -> Vec<Bin> {
+    bins_for_with(document, rows, None)
+}
+
+/// 🪆️ Target copies using the exact captured linked geometry when available.
+pub fn bins_for_with(document: &Nest3dSnapshot, rows: &[Placement3d], children: Option<&ViewerChildMeshes>) -> Vec<Bin> {
+    let mut used_copies = BTreeMap::<&str, BTreeSet<u32>>::new();
+    for row in rows {
+        used_copies.entry(&row.container_id).or_default().insert(row.container_copy);
+    }
     let mut cursor = 0.0;
     let mut out = Vec::new();
     for container in &document.containers {
-        let used = document.placements.iter().filter(|row| row.container_id == container.id).map(|row| row.container_copy + 1).max().unwrap_or(0);
-        let (min, max) = container_bounds(container);
-        for copy in 0..(used + 1).min(container.quantity).min(COPIES_SHOWN.max(used)) {
+        let mut used = used_copies.remove(container.id.as_str()).unwrap_or_default();
+        used.retain(|copy| *copy < container.quantity);
+        if let Some(empty) = (0..container.quantity).find(|copy| !used.contains(copy)) {
+            used.insert(empty);
+        }
+        if used.is_empty() { continue; }
+        let Some((min, max)) = container_bounds_for(container, children) else { continue };
+        for copy in used {
             let offset = [cursor - min[0], 0.0, 0.0];
             out.push(Bin { container_id: container.id.clone(), copy, offset, min: [cursor, min[1], min[2]], max: [cursor + max[0] - min[0], max[1], max[2]] });
             cursor += max[0] - min[0] + GAP;
@@ -136,8 +211,57 @@ pub fn bin_at(bins: &[Bin], point: V3) -> Option<&Bin> {
 
 /// 🕳️ Every part copy without a placement, in document order, at most `limit`.
 pub fn unplaced(document: &Nest3dSnapshot, limit: usize) -> Vec<PlacementKey> {
-    let taken: BTreeSet<(&str, u32)> = document.placements.iter().map(|row| (row.part_id.as_str(), row.copy)).collect();
-    document.parts.iter().flat_map(|part| (0..part.quantity).filter(|copy| !taken.contains(&(part.id.as_str(), *copy))).map(|copy| PlacementKey { part_id: part.id.clone(), copy })).take(limit).collect()
+    unplaced_for(document, &document.placements, limit)
+}
+
+/// 🕳️ The waiting copies against the displayed placements.
+pub fn unplaced_for(document: &Nest3dSnapshot, rows: &[Placement3d], limit: usize) -> Vec<PlacementKey> {
+    let taken: BTreeSet<(&str, u32)> = rows.iter().map(|row| (row.part_id.as_str(), row.copy)).collect();
+    unplaced_with_taken(document, &taken, limit)
+}
+
+fn waiting_count(document: &Nest3dSnapshot, taken: &BTreeSet<(&str, u32)>) -> u64 {
+    let mut remaining = semio_s_plugin_nest_spatial::problem::INSTANCE_LIMIT;
+    document.parts.iter().map(|part| {
+        let quantity = u64::from(part.quantity).min(remaining) as u32;
+        remaining -= u64::from(quantity);
+        let placed = taken.range((part.id.as_str(), 0)..(part.id.as_str(), quantity)).count() as u64;
+        u64::from(quantity) - placed
+    }).sum()
+}
+
+/// 📄️ The number of staging pages, including one empty page when nothing waits.
+pub fn waiting_page_count(document: &Nest3dSnapshot, rows: &[Placement3d]) -> u32 {
+    let taken: BTreeSet<(&str, u32)> = rows.iter().map(|row| (row.part_id.as_str(), row.copy)).collect();
+    page_count(waiting_count(document, &taken))
+}
+
+fn page_count(count: u64) -> u32 {
+    count.div_ceil(STAGE_SHOWN as u64).max(1).min(u64::from(u32::MAX)) as u32
+}
+
+fn unplaced_with_taken(document: &Nest3dSnapshot, taken: &BTreeSet<(&str, u32)>, limit: usize) -> Vec<PlacementKey> {
+    waiting_slice(document, taken, 0, limit, u64::MAX)
+}
+
+fn waiting_slice(document: &Nest3dSnapshot, taken: &BTreeSet<(&str, u32)>, mut skip: u64, limit: usize, mut remaining: u64) -> Vec<PlacementKey> {
+    let mut out = Vec::new();
+    for part in &document.parts {
+        let quantity = u64::from(part.quantity).min(remaining) as u32;
+        remaining -= u64::from(quantity);
+        let mut start = 0;
+        for end in taken.range((part.id.as_str(), 0)..(part.id.as_str(), quantity)).map(|(_, copy)| *copy).chain(std::iter::once(quantity)) {
+            let gap = u64::from(end - start);
+            let first = start + skip.min(gap) as u32;
+            skip = skip.saturating_sub(gap);
+            for copy in first..end {
+                if out.len() == limit { return out; }
+                out.push(PlacementKey { part_id: part.id.clone(), copy });
+            }
+            start = end.saturating_add(1);
+        }
+    }
+    out
 }
 
 /// 🧱️ One drawn copy: its row (container-local, or world for a staged one), its world bounds and its container copy.
@@ -155,29 +279,114 @@ pub struct Body {
 impl Body {
     /// 🎯️ The middle of the world bounds.
     pub fn centre(&self) -> V3 {
-        [0, 1, 2].map(|i| (self.min[i] + self.max[i]) / 2.0)
+        [0, 1, 2].map(|i| self.min[i] / 2.0 + self.max[i] / 2.0)
     }
 }
 
 /// 🧱️ The bodies of `rows`, then of the unplaced copies waiting in a row in front of the containers.
 pub fn bodies(document: &Nest3dSnapshot, rows: &[Placement3d]) -> Vec<Body> {
-    let bins = bins(document);
-    let parts: BTreeMap<&str, (usize, (V3, V3))> = document.parts.iter().enumerate().map(|(index, part)| (part.id.as_str(), (index, part_bounds(part)))).collect();
+    bodies_in(document, rows, &bins_for(document, rows), &[], 0)
+}
+
+/// 🎯️ The visible bodies, including selected waiting copies beyond the staging limit.
+pub fn bodies_selected(document: &Nest3dSnapshot, rows: &[Placement3d], ids: &[String]) -> Vec<Body> {
+    bodies_in(document, rows, &bins_for(document, rows), ids, 0)
+}
+
+/// 📄️ The bodies on the clamped staging page, including selected copies on other pages.
+pub fn bodies_on_waiting_page(document: &Nest3dSnapshot, rows: &[Placement3d], ids: &[String], page: u32) -> Vec<Body> {
+    bodies_in(document, rows, &bins_for(document, rows), ids, page)
+}
+
+/// 🪆️ The displayed bodies using exactly the captured linked geometry.
+pub fn bodies_on_waiting_page_with_children(document: &Nest3dSnapshot, rows: &[Placement3d], ids: &[String], page: u32, children: &ViewerChildMeshes) -> Vec<Body> {
+    bodies_in_with(document, rows, &bins_for_with(document, rows, Some(children)), ids, page, Some(children))
+}
+
+fn rotated_mesh_bounds(positions: &[f64], rotation: [f64; 4]) -> (V3, V3) {
+    positions.chunks_exact(3).fold(([f64::INFINITY; 3], [f64::NEG_INFINITY; 3]), |(min, max), point| {
+        let turned = rotate(rotation, [point[0], point[1], point[2]]);
+        ([0, 1, 2].map(|i| min[i].min(turned[i])), [0, 1, 2].map(|i| max[i].max(turned[i])))
+    })
+}
+
+fn bodies_in(document: &Nest3dSnapshot, rows: &[Placement3d], bins: &[Bin], ids: &[String], page: u32) -> Vec<Body> {
+    bodies_in_with(document, rows, bins, ids, page, None)
+}
+
+type PartGeometry<'a> = ((V3, V3), Option<std::borrow::Cow<'a, [f64]>>);
+
+fn part_geometry<'a>(part: &'a Part3d, children: Option<&'a ViewerChildMeshes>) -> Option<PartGeometry<'a>> {
+    match &part.shape {
+        Shape3d::Box { width, depth, height } => Some((([0.0; 3], [*width, *depth, *height]), None)),
+        Shape3d::Mesh { positions, indices } => {
+            crate::io::mesh_formats::Mesh::validate_buffers(positions, indices).ok()?;
+            Some((export::bounds(positions), Some(std::borrow::Cow::Borrowed(positions.as_slice()))))
+        }
+        Shape3d::MeshChild { .. } if children.is_some() => {
+            let mesh = children?.parts.get(&part.id)?;
+            Some((export::bounds(&mesh.positions), Some(std::borrow::Cow::Borrowed(mesh.positions.as_slice()))))
+        }
+        _ => {
+            let mesh = export::part_mesh(part).ok()?;
+            Some((export::bounds(&mesh.positions), Some(std::borrow::Cow::Owned(mesh.positions))))
+        }
+    }
+}
+
+fn bodies_in_with(document: &Nest3dSnapshot, rows: &[Placement3d], bins: &[Bin], ids: &[String], page: u32, children: Option<&ViewerChildMeshes>) -> Vec<Body> {
+    projected_bodies(document, rows, bins, Some((ids, page)), children)
+}
+
+fn projected_bodies(document: &Nest3dSnapshot, rows: &[Placement3d], bins: &[Bin], waiting_page: Option<(&[String], u32)>, children: Option<&ViewerChildMeshes>) -> Vec<Body> {
+    let parts: BTreeMap<_, _> = document.parts.iter().enumerate().map(|(index, part)| (part.id.as_str(), (index, part))).collect();
+    let mut geometry = BTreeMap::new();
+    let mut bin_index = BTreeMap::new();
+    for bin in bins {
+        bin_index.entry((bin.container_id.as_str(), bin.copy)).or_insert(bin.offset);
+    }
+    let mut mesh_extents = BTreeMap::new();
     let mut out: Vec<Body> = rows
         .iter()
         .filter_map(|row| {
-            let (part, local) = parts.get(row.part_id.as_str())?;
-            let offset = bin_of(&bins, row)?.offset;
-            let (min, max) = posed_bounds(*local, &row.pose, offset);
-            Some(Body { id: key_id(&row.placement_key()), part: *part, row: row.clone(), staged: false, offset, min, max })
+            let offset = *bin_index.get(&(row.container_id.as_str(), row.container_copy))?;
+            let &(part, source) = parts.get(row.part_id.as_str())?;
+            let (local, positions) = geometry.entry(part).or_insert_with(|| part_geometry(source, children)).as_ref()?;
+            let (min, max) = if let Some(positions) = positions {
+                let q = [row.pose.qx, row.pose.qy, row.pose.qz, row.pose.qw];
+                let (min, max) = if q[..3] == [0.0; 3] && q[3].abs() == 1.0 {
+                    *local
+                } else {
+                    let key = q.map(|value| if value == 0.0 { 0 } else { value.to_bits() });
+                    *mesh_extents.entry((part, key)).or_insert_with(|| rotated_mesh_bounds(positions, q))
+                };
+                let at = [row.pose.x, row.pose.y, row.pose.z];
+                ([0, 1, 2].map(|i| min[i] + at[i] + offset[i]), [0, 1, 2].map(|i| max[i] + at[i] + offset[i]))
+            } else {
+                posed_bounds(*local, &row.pose, offset)
+            };
+            Some(Body { id: key_id(&row.placement_key()), part, row: row.clone(), staged: false, offset, min, max })
         })
         .collect();
-    let drawn: BTreeSet<String> = out.iter().map(|body| body.id.clone()).collect();
+    let Some((ids, page)) = waiting_page else { return out };
     let width = bins.iter().map(|bin| bin.max[0]).fold(1000.0, f64::max);
     let (mut x, mut y, mut deepest) = (0.0_f64, -GAP, 0.0_f64);
-    let waiting = unplaced(document, STAGE_SHOWN + rows.len()).into_iter().filter(|key| !drawn.contains(&key_id(key))).take(STAGE_SHOWN);
+    let taken: BTreeSet<(&str, u32)> = rows.iter().map(|row| (row.part_id.as_str(), row.copy)).collect();
+    let page = page.min(page_count(waiting_count(document, &taken)) - 1);
+    let mut waiting = waiting_slice(document, &taken, u64::from(page) * STAGE_SHOWN as u64, STAGE_SHOWN, semio_s_plugin_nest_spatial::problem::INSTANCE_LIMIT);
+    let mut waiting_keys: BTreeSet<_> = waiting.iter().cloned().collect();
+    let selected: BTreeSet<_> = ids.iter().filter_map(|id| parse_key(id)).collect();
+    let mut revealed = 0;
+    for key in selected {
+        if revealed == STAGE_SHOWN { break; }
+        if parts.get(key.part_id.as_str()).is_some_and(|(_, part)| key.copy < part.quantity) && !taken.contains(&(key.part_id.as_str(), key.copy)) && waiting_keys.insert(key.clone()) {
+            waiting.push(key);
+            revealed += 1;
+        }
+    }
     for key in waiting {
-        let Some((part, local)) = parts.get(key.part_id.as_str()) else { continue };
+        let Some(&(part, source)) = parts.get(key.part_id.as_str()) else { continue };
+        let Some((local, _)) = geometry.entry(part).or_insert_with(|| part_geometry(source, children)).as_ref() else { continue };
         let size: V3 = [0, 1, 2].map(|i| local.1[i] - local.0[i]);
         if x > 0.0 && x + size[0] > width {
             (x, y, deepest) = (0.0, y - deepest - GAP / 2.0, 0.0);
@@ -185,7 +394,7 @@ pub fn bodies(document: &Nest3dSnapshot, rows: &[Placement3d]) -> Vec<Body> {
         deepest = deepest.max(size[1]);
         let pose = Pose3d { x: x - local.0[0], y: y - local.1[1], z: -local.0[2], ..Pose3d::default() };
         let (min, max) = posed_bounds(*local, &pose, [0.0; 3]);
-        out.push(Body { id: key_id(&key), part: *part, row: Placement3d { part_id: key.part_id, copy: key.copy, pose, ..Placement3d::default() }, staged: true, offset: [0.0; 3], min, max });
+        out.push(Body { id: key_id(&key), part, row: Placement3d { part_id: key.part_id, copy: key.copy, pose, ..Placement3d::default() }, staged: true, offset: [0.0; 3], min, max });
         x += size[0] + GAP / 2.0;
     }
     out
@@ -193,7 +402,12 @@ pub fn bodies(document: &Nest3dSnapshot, rows: &[Placement3d]) -> Vec<Body> {
 
 /// ⚖️ Every rule the layout breaks, judged exactly by the engine; a document without an engine problem yields none.
 pub fn violations(document: &Nest3dSnapshot) -> Vec<Nest3dViolation> {
-    Nest3dProblem::new(document).map(|problem| problem.verify(&document.placements)).unwrap_or_default()
+    violations_with_capture(document, None)
+}
+
+fn violations_with_capture(document: &Nest3dSnapshot, children: Option<&ViewerChildMeshes>) -> Vec<Nest3dViolation> {
+    if document.placements.is_empty() { return Vec::new(); }
+    problem_for_capture(document, children).map(|problem| problem.verify(&document.placements)).unwrap_or_default()
 }
 
 /// 🚨️ The ids of the copies named by a broken rule.
@@ -201,17 +415,31 @@ pub fn violating(violations: &[Nest3dViolation]) -> BTreeSet<String> {
     violations.iter().flat_map(|violation| violation.instances.iter().map(key_id)).collect()
 }
 
-/// 🚚️ The order the placed copies are loaded in: the engine's order, then the rest from the floor up.
-pub fn sequence(document: &Nest3dSnapshot) -> Vec<PlacementKey> {
-    let mut out: Vec<PlacementKey> = Nest3dProblem::new(document)
+fn problem_for_capture(document: &Nest3dSnapshot, children: Option<&ViewerChildMeshes>) -> Result<Nest3dProblem, crate::problem::Nest3dProblemError> {
+    let Some(children) = children else { return Nest3dProblem::new(document) };
+    Nest3dProblem::with_linked_meshes(document, |slot, id| {
+        let meshes = match slot { LinkedMeshSlot::Part => &children.parts, LinkedMeshSlot::Container => &children.containers };
+        let mesh = meshes.get(id)?;
+        Some((mesh.positions.as_slice(), mesh.indices.as_slice()))
+    })
+}
+
+/// 🚚️ The order the placed copies are loaded in, using exact captured geometry when available.
+pub fn sequence(document: &Nest3dSnapshot, children: Option<&ViewerChildMeshes>) -> Vec<PlacementKey> {
+    let order = problem_for_capture(document, children)
         .ok()
         .and_then(|problem| {
             let report = semio_s_plugin_nest_spatial::report(problem.problem(), &problem.engine_placements(&document.placements)).ok()?;
             Some(report.sequence.iter().filter_map(|instance| problem.key(*instance)).collect())
         })
         .unwrap_or_default();
-    let listed: BTreeSet<PlacementKey> = out.iter().cloned().collect();
-    let mut rest: Vec<&Placement3d> = document.placements.iter().filter(|row| !listed.contains(&row.placement_key())).collect();
+    complete_sequence(&document.placements, order)
+}
+
+fn complete_sequence(rows: &[Placement3d], mut out: Vec<PlacementKey>) -> Vec<PlacementKey> {
+    let mut remaining: BTreeMap<_, _> = rows.iter().map(|row| (row.placement_key(), row)).collect();
+    out.retain(|key| remaining.remove(key).is_some());
+    let mut rest: Vec<&Placement3d> = remaining.into_values().collect();
     rest.sort_by(|a, b| (&a.container_id, a.container_copy).cmp(&(&b.container_id, b.container_copy)).then(a.pose.z.total_cmp(&b.pose.z)).then(a.pose.y.total_cmp(&b.pose.y)).then(a.pose.x.total_cmp(&b.pose.x)));
     out.extend(rest.into_iter().map(Placement3d::placement_key));
     out
@@ -235,20 +463,55 @@ pub struct Cargo {
 pub struct Figures {
     pub placed: usize,
     pub unplaced: u64,
+    pub used_containers: usize,
+    pub report_available: bool,
     pub mass: f64,
+    pub subset_volume: Option<(f64, f64)>,
     pub cargo: Vec<Cargo>,
 }
 
 /// 📊️ Counts and, per used container copy, the figures of the packing report.
-pub fn figures(document: &Nest3dSnapshot) -> Figures {
+fn authored_figures(document: &Nest3dSnapshot) -> Figures {
     let total: u64 = document.parts.iter().map(|part| u64::from(part.quantity)).sum();
     let placed = document.placements.len();
-    let mut out = Figures { placed, unplaced: total.saturating_sub(placed as u64), mass: 0.0, cargo: Vec::new() };
-    if let Ok(report) = export::report(document) {
-        out.cargo = report.containers.iter().map(|c| Cargo { container_id: c.container_id.clone(), copy: c.copy, items: c.items, mass: c.mass, height: c.used_height, fill: c.fill_ratio, centre_of_mass: c.centre_of_mass, overweight: c.overweight }).collect();
-        out.mass = out.cargo.iter().map(|cargo| cargo.mass).sum();
+    let used_containers = document.placements.iter().map(|row| (row.container_id.as_str(), row.container_copy)).collect::<BTreeSet<_>>().len();
+    let masses: BTreeMap<_, _> = document.parts.iter().map(|part| (part.id.as_str(), part.mass)).collect();
+    let mass = document.placements.iter().filter_map(|row| masses.get(row.part_id.as_str())).sum();
+    Figures { placed, unplaced: total.saturating_sub(placed as u64), used_containers, report_available: false, mass, subset_volume: None, cargo: Vec::new() }
+}
+
+/// 📊️ Figures of a document with its locally owned geometry.
+pub fn figures(document: &Nest3dSnapshot) -> Figures {
+    layout_audit(document, None).0
+}
+
+/// 🪆️ Audits linked geometry from the viewer's current immutable child capture.
+pub fn figures_with_children(document: &Nest3dSnapshot, children: &ViewerChildMeshes) -> (Figures, Option<Vec<Nest3dViolation>>) {
+    layout_audit(document, Some(children))
+}
+
+fn layout_audit(document: &Nest3dSnapshot, children: Option<&ViewerChildMeshes>) -> (Figures, Option<Vec<Nest3dViolation>>) {
+    let mut figures = authored_figures(document);
+    let Ok(problem) = problem_for_capture(document, children) else { return (figures, None) };
+    let rows = problem.engine_placements(&document.placements);
+    if rows.len() != document.placements.len() { return (figures, None); }
+    let Ok((report, conflicts)) = semio_s_plugin_nest_spatial::inspect_layout(problem.problem(), &rows) else { return (figures, None) };
+    let mut used = BTreeMap::new();
+    for (row, placement) in document.placements.iter().zip(&rows) {
+        let entry = used.entry(placement.stock).or_insert((row.container_id.as_str(), row.container_copy, 0));
+        entry.2 += 1;
     }
-    out
+    figures.cargo = report.containers.into_iter().filter_map(|cargo| {
+        let &(id, copy, items) = used.get(&cargo.stock)?;
+        let limit = document.container(id)?.max_mass;
+        Some(Cargo { container_id: id.into(), copy, items, mass: cargo.mass, height: cargo.height, fill: cargo.fill,
+            centre_of_mass: (cargo.mass > 0.0).then_some(cargo.centre_of_mass), overweight: limit.is_some_and(|max| cargo.mass > max) })
+    }).collect();
+    figures.report_available = true;
+    if conflicts.is_empty() && document.rules.objective == Objective3d::SubsetSum {
+        figures.subset_volume = document.rules.target_volume.map(|target| (report.packed_volume, target));
+    }
+    (figures, Some(conflicts.iter().map(|violation| problem.violation(violation)).collect()))
 }
 
 #[cfg(test)]

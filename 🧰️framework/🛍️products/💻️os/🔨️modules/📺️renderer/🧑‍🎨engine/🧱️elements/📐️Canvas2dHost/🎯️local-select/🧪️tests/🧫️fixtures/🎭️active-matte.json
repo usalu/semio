@@ -1,0 +1,119 @@
+{
+  "cases": [
+    {
+      "name": "path left inside",
+      "outer": "path",
+      "point": [
+        5,
+        5
+      ],
+      "hit": true
+    },
+    {
+      "name": "path right outside with hidden matte",
+      "outer": "path",
+      "point": [
+        15,
+        5
+      ],
+      "hit": false
+    },
+    {
+      "name": "circle inside",
+      "outer": "circle",
+      "point": [
+        5,
+        10
+      ],
+      "hit": true
+    },
+    {
+      "name": "circle outside",
+      "outer": "circle",
+      "point": [
+        18,
+        10
+      ],
+      "hit": false
+    },
+    {
+      "name": "nested inside both",
+      "outer": "path",
+      "inner": true,
+      "point": [
+        5,
+        5
+      ],
+      "hit": true
+    },
+    {
+      "name": "nested outside inner",
+      "outer": "path",
+      "inner": true,
+      "point": [
+        5,
+        15
+      ],
+      "hit": false
+    },
+    {
+      "name": "nested outside outer",
+      "outer": "path",
+      "inner": true,
+      "point": [
+        15,
+        5
+      ],
+      "hit": false
+    },
+    {
+      "name": "translated path inside",
+      "outer": "path",
+      "translate": 8,
+      "point": [
+        15,
+        5
+      ],
+      "hit": true
+    },
+    {
+      "name": "translated path outside",
+      "outer": "path",
+      "translate": 8,
+      "point": [
+        5,
+        5
+      ],
+      "hit": false
+    },
+    {
+      "name": "transparent alpha",
+      "outer": "path",
+      "alpha": 0,
+      "point": [
+        5,
+        5
+      ],
+      "hit": false
+    },
+    {
+      "name": "black luminance",
+      "outer": "path",
+      "luminance": true,
+      "point": [
+        5,
+        5
+      ],
+      "hit": false
+    },
+    {
+      "name": "unknown image stays conservative",
+      "outer": "image",
+      "point": [
+        18,
+        10
+      ],
+      "hit": true
+    }
+  ]
+}

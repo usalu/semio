@@ -1,0 +1,59 @@
+{
+  "positions": [
+    0,
+    0,
+    0,
+    20,
+    0,
+    0,
+    0,
+    20,
+    0,
+    0,
+    0,
+    20
+  ],
+  "indices": [
+    0,
+    2,
+    1,
+    0,
+    1,
+    3,
+    0,
+    3,
+    2,
+    1,
+    2,
+    3
+  ],
+  "partSize": 1,
+  "placements": [
+    {
+      "partId": "first-stop",
+      "stop": 1,
+      "position": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "partId": "second-stop",
+      "stop": 2,
+      "position": [
+        4,
+        1,
+        1
+      ]
+    }
+  ],
+  "authoredOrder": [
+    "first-stop",
+    "second-stop"
+  ],
+  "loadingOrder": [
+    "second-stop",
+    "first-stop"
+  ]
+}

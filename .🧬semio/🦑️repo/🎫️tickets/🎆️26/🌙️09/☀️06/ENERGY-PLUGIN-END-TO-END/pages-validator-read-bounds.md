@@ -1,0 +1,9 @@
+# Pages validator file-size admission
+
+The mounted Play static-site verifier checks the file ceiling before parsing release metadata or entry HTML and before scanning text files for foreign hosts. It still includes all measured file sizes in the site total. This removes an unnecessary whole-file read for media that already fails the release budget and prevents malformed oversized JSON or JavaScript from exhausting the verification process. Files below the ceiling still receive the ordinary checks.
+
+The neutral fixture varies metadata, entrypoint, fallback, worker and ordinary-module paths at and above the ceiling. It also checks a foreign module one byte below the ceiling. Ajv validates the fixture, and Noble SHA-256 independently computes the small test release's tree identity. An isolated Bun observer checks actual file reads. The previous validator read the oversized manifest once in `20261230T174608600Z-49916-f6ath1`. The mounted verifier passed all 19 assertions in `20261230T174629896Z-51090-8azz82`. This is a read-admission regression with a reduced fixture limit, not a peak-memory measurement.
+
+The actual Play static-site and owned-export suites passed 27 tests and 155 assertions in `20261230T174629897Z-51089-iy27np`. The isolated v13 staging smoke passed in `20261230T174629900Z-51088-gz2m9q`. The installed predecessor passed the updated production verifier with zero findings in `20261230T174657273Z-52364-3t64nn`. The installed site was read only. Full candidate acceptance still needs the optimized components and the actual output.
+
+The regression and its two neutral inputs now live with the Play static-site suite. The combined normal suite passed 28 tests and 174 assertions in `20261230T174942203Z-60242-gkn03q`. The temporary test copies were promoted to the test owner.

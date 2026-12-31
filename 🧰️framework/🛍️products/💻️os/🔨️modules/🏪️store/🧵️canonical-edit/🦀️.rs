@@ -405,6 +405,28 @@ impl ArtifactCanonicalJsonCursor {
             } else {
                 source.canonical_json_key(&self.path[..top], self.frames[top].index).map_err(|reason| ArtifactCanonicalJsonEncodeError { written_bytes: 0, reason })?
             };
+            if let ArtifactCanonicalJsonText::Octets(source) = text {
+                let mut written = 0;
+                let limit = output.len().min(grant.maximum_copy_bytes / 2).min(64);
+                while written < limit {
+                    let offset = self.frames[top].offset;
+                    let mut raw = [0u8; 3];
+                    let count = source.read_bytes(offset / 4 * 3, &mut raw);
+                    if count == 0 {
+                        self.frames[top].phase = if kind == 1 { 2 } else { 3 };
+                        return Ok(ArtifactCanonicalJsonTreeStep { ownership: RetainedCloneStep::Progress(RetainedCloneProgress { copied_items: 1, copied_bytes: 2 * written, ..Default::default() }), written_bytes: written });
+                    }
+                    let word = semio_framework_value::bytes::base64_word(&raw[..count]);
+                    let start = offset % 4;
+                    let take = (4 - start).min(limit - written);
+                    output[written..written + take].copy_from_slice(&word[start..start + take]);
+                    self.frames[top].offset += take;
+                    written += take;
+                }
+                if written != 0 {
+                    return Ok(ArtifactCanonicalJsonTreeStep { ownership: RetainedCloneStep::Progress(RetainedCloneProgress { copied_items: 1, copied_bytes: 2 * written, ..Default::default() }), written_bytes: written });
+                }
+            }
             if let ArtifactCanonicalJsonText::Contiguous(text) = text {
                 let start = self.frames[top].offset;
                 let bytes = text.as_bytes().get(start..).ok_or_else(|| ArtifactCanonicalJsonEncodeError { written_bytes: 0, reason: ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated, "canonical-edit.text-offset") })?;

@@ -258,7 +258,7 @@ impl<'ctx> WindowActionsCtx<'ctx> {
                             if continuing.is_some() {
                                 self.windows.project_window_utilities(&mut view_state);
                             } else {
-                                let initial = WindowState::initial_utility(&spawned.id, app.window_kinds.first(), view_state.active_tool_id.as_deref());
+                                let initial = WindowState::initial_utility(&spawned.id, app.window_kinds.first());
                                 view_state.active_utility_id = initial.clone();
                                 view_state.active_utility_by_window_id.insert(spawned.id.clone(), initial);
                             }

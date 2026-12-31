@@ -8,6 +8,8 @@ import { runOwnedCommand } from "../../../../../../../🔨️modules/🏃️proc
 import { pythonEnvironmentMissingV1 } from "../../../../../../../🔨️modules/🏃️process/🏗️build/🧰️toolchains/🟦️.ts";
 import { resolveBuildHelpLanguageV1 } from "../../../🏗️build/⚙️operations/📖️help/🟦️.ts";
 import { currentDependencyStampV1, dependencyStampBypassedV1, dependencyStampMessageV1, readDependencyStampV1, sealDependencyStampV1 } from "./🧷️stamp/🟦️.ts";
+import { compilerPlacementFromArgumentsV1, issuedCompilerPlacementV1 } from "../../../⚡️caching/💾️storage/🔒️enforcement/🏗️compiler/📍️placement/🟦️.ts";
+import placementSchema from "../../../⚡️caching/💾️storage/🔒️enforcement/🏗️compiler/📍️placement/🧬️schema/🔣️.json" with {type:"json"};
 import { rootCommandRequirementV1, type RootCommandGateV1, type RootCommandRegistryV1, type RootCommandV1 } from "../🟦️.ts";
 
 /** 🔌️ The effects of provisioning, replaceable by a law that must not install anything. */
@@ -30,10 +32,12 @@ export const dependencyProvisionPortsV1: DependencyProvisionPortsV1 = {
 
 const launcherRegistryRelativeV1 = "🧰️framework/🛍️products/🦑️repo/🔨️modules/🚀️launcher/🗂️registry/🔣️.json";
 
-/** 🚪️ The command line of `repo dependencies ensure` through the sealed door entry the launcher registry names, never the live build implementation. */
-export function provisionCommandLineV1(root: string): readonly string[] {
+type DependencyCompilerPlacementV1="registered"|"repository";
+
+/** 🚪️ The command line of `repo dependencies ensure` through the sealed door entry the launcher registry names. */
+export function provisionCommandLineV1(root: string, placement: DependencyCompilerPlacementV1 = "registered"): readonly string[] {
   const { script, prefix } = (JSON.parse(readFileSync(join(root, launcherRegistryRelativeV1), "utf8")) as { implementation: { entries: { build: { script: string; prefix: readonly string[] } } } }).implementation.entries.build;
-  return [join(root, script), ...prefix, "dependencies", "ensure"];
+  return [join(root, script), ...prefix, "dependencies", "ensure", ...placement==="repository"?[placementSchema.definitions.Protocol.const.flag]:[]];
 }
 
 const ENVELOPE_VARIABLES: readonly string[] = [SCRIPT_PROCESS_INVOCATION_ENV, "SEMIO_SCRIPT_POLICY", "SEMIO_SCRIPT_CAPABILITIES"];
@@ -51,11 +55,11 @@ export function provisionEnvironmentV1(environment: Readonly<Record<string, stri
 
 type ActiveDependencyFlightV1={controller:AbortController;work:Promise<void>;waiters:number;accepting:boolean};
 const ensured=new WeakMap<DependencyProvisionPortsV1,WeakMap<RootCommandRegistryV1,Map<string,ActiveDependencyFlightV1>>>();
-function dependencyFlightBindingV1(root:string,_commandId:string,environment:Readonly<Record<string,string|undefined>>,ports:DependencyProvisionPortsV1,languages:readonly string[]|undefined,check:()=>void=()=>{}):Readonly<{key:string;source:string}>|undefined{
+function dependencyFlightBindingV1(root:string,_commandId:string,environment:Readonly<Record<string,string|undefined>>,ports:DependencyProvisionPortsV1,languages:readonly string[]|undefined,placement:DependencyCompilerPlacementV1,check:()=>void=()=>{}):Readonly<{key:string;source:string}>|undefined{
  try{
   check();const actual=realpathSync(root),canonical=process.platform==="win32"?actual.toLowerCase():actual,stamp=ports.stamp?.key(canonical);if(!stamp||!/^[a-f0-9]{64}$/u.test(stamp.key)||!/^[a-f0-9]{64}$/u.test(stamp.source))return;
   const files=["pyproject.toml","uv.lock"].map(name=>{const path=join(canonical,name);return withArtifactReadFileSyncV1(path,check,file=>{const before=file.stat();if(before.nlink!==1n||before.size>8388608n)throw Error("Exact dependency input required");const bytes=Buffer.alloc(Number(before.size));let offset=0;while(offset<bytes.length){check();const count=file.read(bytes,offset,Math.min(65536,bytes.length-offset),offset);if(!count)throw Error("Dependency input truncated");offset+=count;}const after=file.stat(),named=lstatSync(path,{bigint:true});if(file.read(Buffer.alloc(1),0,1,offset)||(["dev","ino","mode","size","nlink","mtimeNs","ctimeNs"] as const).some(key=>before[key]!==after[key]||before[key]!==named[key]))throw Error("Dependency input changed");return createHash("sha256").update(bytes).digest("hex");});});
-  const stable=JSON.stringify([canonical,process.platform,process.arch,stamp.source,files,Object.entries(environment).sort(([a],[b])=>a<b?-1:a>b?1:0),languages??null]);
+  const stable=JSON.stringify([canonical,process.platform,process.arch,stamp.source,files,placement,Object.entries(environment).sort(([a],[b])=>a<b?-1:a>b?1:0),languages??null]);
   const source=createHash("sha256").update(stable).digest("hex");return Object.freeze({source,key:source});
  }catch{return;}
 }
@@ -69,19 +73,19 @@ function awaitDependencyFlightV1(flight:ActiveDependencyFlightV1,signal:AbortSig
  });
 }
 /** 🧰️ Shares only a live exact provisioning attempt and joins its terminal process after the last waiter cancels. */
-export async function ensureRootDependenciesV1(root:string,registry:RootCommandRegistryV1,commandId:string,signal:AbortSignal,environment:Readonly<Record<string,string|undefined>>=process.env,ports:DependencyProvisionPortsV1=dependencyProvisionPortsV1,osLanguages?:()=>readonly string[]):Promise<void>{
- if(signal.aborted)return Promise.reject(signal.reason);const captured=Object.freeze({...environment}),languages=osLanguages?Object.freeze([...osLanguages()]):undefined,binding=dependencyFlightBindingV1(root,commandId,captured,ports,languages,()=>signal.throwIfAborted()),languageSource=languages?()=>languages:undefined;
- if(!binding)return provisionRootDependenciesV1(root,registry,commandId,signal,captured,ports,languageSource);
+export async function ensureRootDependenciesV1(root:string,registry:RootCommandRegistryV1,commandId:string,signal:AbortSignal,environment:Readonly<Record<string,string|undefined>>=process.env,ports:DependencyProvisionPortsV1=dependencyProvisionPortsV1,osLanguages?:()=>readonly string[],placement:DependencyCompilerPlacementV1="registered"):Promise<void>{
+ if(signal.aborted)return Promise.reject(signal.reason);const captured=Object.freeze({...environment}),languages=osLanguages?Object.freeze([...osLanguages()]):undefined,binding=dependencyFlightBindingV1(root,commandId,captured,ports,languages,placement,()=>signal.throwIfAborted()),languageSource=languages?()=>languages:undefined;
+ if(!binding)return provisionRootDependenciesV1(root,registry,commandId,signal,captured,ports,languageSource,placement);
  const byRegistry=ensured.get(ports)??new WeakMap<RootCommandRegistryV1,Map<string,ActiveDependencyFlightV1>>(),runs=byRegistry.get(registry)??new Map<string,ActiveDependencyFlightV1>();ensured.set(ports,byRegistry);byRegistry.set(registry,runs);
  const current=runs.get(binding.key);
- if(current&&!current.accepting){return new Promise<void>((resolve,reject)=>{let done=false;const cancel=()=>{if(!done){done=true;reject(signal.reason);}};signal.addEventListener("abort",cancel,{once:true});if(signal.aborted){cancel();return;}void current.work.then(()=>{},()=>{}).then(()=>{signal.removeEventListener("abort",cancel);if(done)return;done=true;try{resolve(ensureRootDependenciesV1(root,registry,commandId,signal,captured,ports,languageSource));}catch(error){reject(error);}});});}
+ if(current&&!current.accepting){return new Promise<void>((resolve,reject)=>{let done=false;const cancel=()=>{if(!done){done=true;reject(signal.reason);}};signal.addEventListener("abort",cancel,{once:true});if(signal.aborted){cancel();return;}void current.work.then(()=>{},()=>{}).then(()=>{signal.removeEventListener("abort",cancel);if(done)return;done=true;try{resolve(ensureRootDependenciesV1(root,registry,commandId,signal,captured,ports,languageSource,placement));}catch(error){reject(error);}});});}
  let flight=current;
- if(!flight){const controller=new AbortController();flight={controller,work:Promise.resolve(),waiters:0,accepting:true};const owner=flight;owner.work=provisionRootDependenciesV1(root,registry,commandId,controller.signal,captured,ports,languageSource);runs.set(binding.key,owner);void owner.work.then(()=>{owner.accepting=false;if(runs.get(binding.key)===owner)runs.delete(binding.key);},()=>{owner.accepting=false;if(runs.get(binding.key)===owner)runs.delete(binding.key);});}
- return awaitDependencyFlightV1(flight,signal,()=>{const currentBinding=dependencyFlightBindingV1(root,commandId,captured,ports,languages,()=>signal.throwIfAborted());signal.throwIfAborted();if(!currentBinding||currentBinding.source!==binding.source)throw Error("Dependency provisioning inputs changed before settlement");});
+ if(!flight){const controller=new AbortController();flight={controller,work:Promise.resolve(),waiters:0,accepting:true};const owner=flight;owner.work=provisionRootDependenciesV1(root,registry,commandId,controller.signal,captured,ports,languageSource,placement);runs.set(binding.key,owner);void owner.work.then(()=>{owner.accepting=false;if(runs.get(binding.key)===owner)runs.delete(binding.key);},()=>{owner.accepting=false;if(runs.get(binding.key)===owner)runs.delete(binding.key);});}
+ return awaitDependencyFlightV1(flight,signal,()=>{const currentBinding=dependencyFlightBindingV1(root,commandId,captured,ports,languages,placement,()=>signal.throwIfAborted());signal.throwIfAborted();if(!currentBinding||currentBinding.source!==binding.source)throw Error("Dependency provisioning inputs changed before settlement");});
 }
 
 /** 🏃️ Runs `repo dependencies ensure` for one command with progress in the help language and never swallows a failure; a cancellation rethrows the cause. */
-async function provisionRootDependenciesV1(root: string, registry: RootCommandRegistryV1, commandId: string, signal: AbortSignal, environment: Readonly<Record<string, string | undefined>> = process.env, ports: DependencyProvisionPortsV1 = dependencyProvisionPortsV1, osLanguages?: () => readonly string[]): Promise<void> {
+async function provisionRootDependenciesV1(root: string, registry: RootCommandRegistryV1, commandId: string, signal: AbortSignal, environment: Readonly<Record<string, string | undefined>> = process.env, ports: DependencyProvisionPortsV1 = dependencyProvisionPortsV1, osLanguages?: () => readonly string[],placement:DependencyCompilerPlacementV1="registered"): Promise<void> {
   const say = (name: string, values: Readonly<Record<string, string>>): string => Object.entries(values).reduce((text, [key, value]) => text.replaceAll(`{${key}}`, value), registry.labels[name]![resolveBuildHelpLanguageV1(registry.languages, [], environment, osLanguages)]!);
   const language = resolveBuildHelpLanguageV1(registry.languages, [], environment, osLanguages), before = ports.stamp?.key(root);
   if (before !== undefined && !dependencyStampBypassedV1(environment) && await ports.stamp?.sealed(root) === before.key) { signal.throwIfAborted(); ports.write(dependencyStampMessageV1(language, commandId)); return; }
@@ -89,7 +93,7 @@ async function provisionRootDependenciesV1(root: string, registry: RootCommandRe
   ports.write(say("provisioning", { command: commandId }));
   const started = ports.now();
   try {
-    await ports.run(process.execPath, provisionCommandLineV1(root), root, "dependencies", provisionEnvironmentV1(environment), signal);
+    await ports.run(process.execPath, provisionCommandLineV1(root, placement), root, "dependencies", provisionEnvironmentV1(environment), signal);
   } catch (error) {
     if (signal.aborted) {
       if (isRepoErrorV1(error) && error.code === "cancelled" && error.key === "process.execution.cancelled") throw signal.reason;
@@ -107,7 +111,10 @@ export function dependencyGateV1(root: string, registry: RootCommandRegistryV1, 
   return async (command: RootCommandV1, segments: readonly string[], invocation: ScriptInvocation): Promise<void> => {
     const requires = rootCommandRequirementV1(command, segments);
     if (requires === "none" || ((requires === "staged" || buildOwnedInvocationV1(root, invocation)) && ports.available(root, requires))) return;
+    const placement=compilerPlacementFromArgumentsV1(segments);
+    if(placement===null)throw Error("Exact compiler placement required");
+    if(placement==="repository"&&await issuedCompilerPlacementV1(root,invocation)!=="repository")throw Error("Original Repo compiler placement required");
     await advanceScriptInvocation(invocation, `dependencies:${command.id}`, "running");
-    await ensureRootDependenciesV1(root, registry, command.id, invocation.control.signal, environment, ports, osLanguages);
+    await ensureRootDependenciesV1(root, registry, command.id, invocation.control.signal, environment, ports, osLanguages, placement);
   };
 }

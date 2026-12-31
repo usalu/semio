@@ -9,7 +9,7 @@ import { polyhedralCap } from "./🟦️.ts";
 import cases from "./cases.json";
 
 const solid = recognizeConvexPolyhedron(readTopology(tetrahedron))!;
-const slices = { due: () => false, pause: async () => {} };
+const slices = { due: () => false, pause: async () => {}, tick: async () => {} };
 function setup(plane: { origin: number[]; normal: number[] }, world = new Matrix4()) {
   const points = solid.faces.flatMap(face => {
     const ring = face.ring.map(point => new Vector3(...point).applyMatrix4(world));

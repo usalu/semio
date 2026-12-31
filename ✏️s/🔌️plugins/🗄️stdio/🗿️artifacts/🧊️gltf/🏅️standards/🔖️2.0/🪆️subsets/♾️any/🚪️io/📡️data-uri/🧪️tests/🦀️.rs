@@ -1,5 +1,5 @@
 //! 🧪️ URI layout is invariant under turn boundaries and reads only the original header.
-use super::*;
+use semio_s_artifact_stdio_gltf_model_snapshot::standards::v2_0::subsets::any::io::data_uri::*;
 
 #[test]
 fn uri_header_scan_matches_the_neutral_corpus() {

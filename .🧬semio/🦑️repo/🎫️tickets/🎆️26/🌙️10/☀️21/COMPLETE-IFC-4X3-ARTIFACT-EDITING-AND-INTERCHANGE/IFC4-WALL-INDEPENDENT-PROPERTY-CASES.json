@@ -1,0 +1,56 @@
+[
+  {
+    "label": "private label",
+    "type": "IFCLABEL",
+    "value": "'Existing'",
+    "unit": "$",
+    "related": "#219",
+    "admitted": true,
+    "name": "Reference"
+  },
+  {
+    "label": "load-bearing designation",
+    "type": "IFCBOOLEAN",
+    "value": ".T.",
+    "unit": "$",
+    "related": "#219",
+    "admitted": true,
+    "name": "LoadBearing"
+  },
+  {
+    "label": "private length",
+    "type": "IFCLENGTHMEASURE",
+    "value": "120.",
+    "unit": "$",
+    "related": "#219",
+    "admitted": false,
+    "name": "Reference"
+  },
+  {
+    "label": "explicit unit",
+    "type": "IFCLABEL",
+    "value": "'Existing'",
+    "unit": "#1302",
+    "related": "#219",
+    "admitted": false,
+    "name": "Reference"
+  },
+  {
+    "label": "extra related product",
+    "type": "IFCLABEL",
+    "value": "'Existing'",
+    "unit": "$",
+    "related": "#219,#217",
+    "admitted": false,
+    "name": "Reference"
+  },
+  {
+    "label": "custom depth text",
+    "type": "IFCLABEL",
+    "value": "'Existing'",
+    "unit": "$",
+    "related": "#219",
+    "admitted": false,
+    "name": "Depth"
+  }
+]

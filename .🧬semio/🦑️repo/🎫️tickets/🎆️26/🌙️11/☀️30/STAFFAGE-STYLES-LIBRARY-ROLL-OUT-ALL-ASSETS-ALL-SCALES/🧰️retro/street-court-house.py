@@ -41,12 +41,12 @@ def build(s):
     h.box("wall-entrance", HO, (9.6, 10), (0.0, 5.95), (-4.1, 4.1), views=("front",), **skin)
     h.cross("wall-terrace", HO, [(-4.1, 6.4), (4.1, 6.4), (4.1, 9.8), (0.5, 9.8), (0.5, 9.5), (-0.5, 9.5), (-0.5, 9.8), (-4.1, 9.8)], -6, -5.6, views=("plan",), **skin)
     h.box("cantilever-floor", HO, (9.6, 14), (5.75, 6.35), (-4.1, 4.1), views=("front",), **skin)
-    h.box("front-lintel", HO, (13.6, 14), (9.05, 9.8), (-4.1, 4.1), views=("front", "plan"), **skin)
+    h.box("front-lintel", HO, (13.6, 14), (8.95, 9.8), (-4.1, 4.1), views=("front", "plan"), **skin)
     if L >= 1:
         h.box("soffit-shadow", HO, (10, 13.95), (5.65, 5.75), (-4.45, 4.45), dark, "skin", views=("elevation", "front"))
     h.box("terrace", HO, (-9.6, -6), (6.0, 6.4), (-4.1, 4.1), "cream", "paving", role="detail", views=("plan",))
-    h.box("roof-deck", HO, (-5.6, -1), (9.05, 9.5), (-4.1, 4.1), "cream", "paving", role="detail", views=("plan",))
-    h.box("court", HO, (-1, 13.6), (9.05, 9.5), (-4.1, 4.1), "burnt-orange-flat", "court-surface", views=("plan",))
+    h.box("roof-deck", HO, (-5.6, -1), (8.95, 9.5), (-4.1, 4.1), "cream", "paving", role="detail", views=("plan",))
+    h.box("court", HO, (-1, 13.6), (8.95, 9.5), (-4.1, 4.1), "burnt-orange-flat", "court-surface", views=("plan",))
     if L == 3:
         h.plate("coping", HO, [(-6, -4.5), (14, -4.5), (14, 4.5), (-6, 4.5)], 9.8, 9.85, dark, "coping", holes=[[(-5.88, -4.38), (13.88, -4.38), (13.88, 4.38), (-5.88, 4.38)]], layer={"plan": 1, "front": 3})
         h.plate("coping-terrace", HO, [(-6, -4.5), (-10, -4.5), (-10, 4.5), (-6, 4.5), (-6, 4.38), (-9.88, 4.38), (-9.88, -4.38), (-6, -4.38)], 6.55, 6.6, dark, "coping", layer={"plan": 1})
@@ -64,14 +64,14 @@ def build(s):
     h.ribs("larch-west", HO, (4.5, 1, "z"), (-5.95, 14), 9.78, foot, **larch)
     h.ribs("larch-west-low", HO, (4.5, 1, "z"), (-10, -6.0), 6.52, 0.15, **larch)
     h.ribs("larch-garden", HO, (-10.0, -1, "x"), (-4.5, 4.5), 6.52, opened(0.15), **larch)
-    h.ribs("larch-lintel", HO, (14.0, 1, "x"), (-4.5, 4.5), 9.78, lambda a0, a1: 9.05 if a1 > -4.1 and a0 < 4.1 else 5.75, **larch)
+    h.ribs("larch-lintel", HO, (14.0, 1, "x"), (-4.5, 4.5), 9.78, lambda a0, a1: 8.95 if a1 > -4.1 and a0 < 4.1 else 5.75, **larch)
     if L >= 1:
         h.ribs("larch-entrance", HO, (10.0, 1, "x"), (-4.5, 4.5), 5.65, opened(0.1, (1.3, 3.9, 2.5), (-3.9, -1.3, 2.5)), **larch)
         h.ribs("larch-terrace", HO, (-6.0, -1, "x"), (-4.5, 4.5), 9.48, 6.45, **larch)
 
     # ── the lamp-lit rooms behind the openings: a mustard heart in the two lower storeys and one under the court, cream floors round them ──
     h.room("room-lower", HO, rect(-8.7, 8.7, -3.1, 3.1), 0.0, 6.0, "mustard-flat", "plasterboard", floor=(rect(-9.6, 9.6, -4.1, 4.1), 0.0, 0.12, "cream", "screed") if L == 3 else None, views=("elevation",), drawn=rect(-9.6, 9.6, -3.1, 3.1))
-    h.room("room-top", HO, rect(-4.7, 11.4, -3.1, 3.1), 6.0, 9.05, "mustard-flat", "plasterboard", floor=([(-5.6, -4.1), (9.6, -4.1), (9.6, 4.1), (2.15, 4.1), (2.15, 3.0), (0.35, 3.0), (0.35, 4.1), (-5.6, 4.1)], 6.0, 6.35, "cream", "screed") if L == 3 else None)
+    h.room("room-top", HO, rect(-4.7, 11.4, -3.1, 3.1), 6.0, 8.95, "mustard-flat", "plasterboard", floor=([(-5.6, -4.1), (9.6, -4.1), (9.6, 4.1), (2.15, 4.1), (2.15, 3.0), (0.35, 3.0), (0.35, 4.1), (-5.6, 4.1)], 6.0, 6.35, "cream", "screed") if L == 3 else None)
 
     # ── the chosen windows of the four sides ──
     east, west, garden_face, street_face, terrace_face = (-4.5, -1, "z"), (4.5, 1, "z"), (-10.0, -1, "x"), (10.0, 1, "x"), (-6.0, -1, "x")
@@ -105,10 +105,10 @@ def build(s):
             h.mark("front", f"gate-line-{i + 1}", HO, rect(-3.8, -1.4, y, y + 0.05), "cream", "garage-gate")
 
     # ── loggia at the street front ──
-    h.box("loggia-glass", C, (11.9, 11.97 if L else 11.98), (6.35, 9.05), (-4.1, 4.1), "teal-flat", "glass", role="glazing", views=("front",))
+    h.box("loggia-glass", C, (11.9, 11.97 if L else 11.98), (6.35, 8.95), (-4.1, 4.1), "teal-flat", "glass", role="glazing", views=("front",))
     if L >= 2:
         for i, z in enumerate((-2.05, 0.0, 2.05)):
-            h.box(f"loggia-fin-{i + 1}", C, (11.97, 12.03), (6.35, 9.05), (z - 0.03, z + 0.03), dark, "frame", views=("front",))
+            h.box(f"loggia-fin-{i + 1}", C, (11.97, 12.03), (6.35, 8.95), (z - 0.03, z + 0.03), dark, "frame", views=("front",))
     h.box("loggia-railing", C, (13.72 - glass, 13.72), (6.35, 7.4), (-4.1, 4.1), "mustard-flat", "rail-glass", role="detail", views=("front",))
 
     # ── court: cream lines, hoop ──

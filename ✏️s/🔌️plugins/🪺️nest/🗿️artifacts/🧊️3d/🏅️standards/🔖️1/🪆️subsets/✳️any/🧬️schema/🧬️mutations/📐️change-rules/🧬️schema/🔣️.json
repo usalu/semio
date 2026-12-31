@@ -5,180 +5,484 @@
   "type": "object",
   "additionalProperties": false,
   "required": [
-    "rules"
+    "edit"
   ],
   "properties": {
-    "rules": {
-      "$ref": "#/definitions/Rules3d",
+    "edit": {
+      "$ref": "#/definitions/Rules3dEdit",
       "x-semio-ui": {
         "label": {
-          "en": "Rules",
-          "de": "Regeln"
+          "en": "Packing rule",
+          "de": "Packregel"
         }
       }
     }
   },
   "definitions": {
-    "Rules3d": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "clearance",
-        "objective",
-        "minSupportRatio",
-        "gravity",
-        "lifoUnload",
-        "noInterlocking",
-        "cavityNesting",
-        "seed"
-      ],
-      "properties": {
-        "clearance": {
-          "type": "number",
-          "minimum": 0,
-          "x-semio-ui": {
-            "label": {
-              "en": "Clearance",
-              "de": "Abstand"
-            }
-          }
-        },
-        "objective": {
-          "enum": [
-            "MinimiseExtent",
-            "MinimiseCount",
-            "MinimiseCost",
-            "MaximiseValue"
-          ],
-          "x-semio-ui": {
-            "label": {
-              "en": "Objective",
-              "de": "Ziel"
-            },
-            "options": {
-              "MinimiseExtent": {
-                "en": "Smallest height",
-                "de": "Kleinste Höhe"
-              },
-              "MinimiseCount": {
-                "en": "Fewest containers",
-                "de": "Wenigste Behälter"
-              },
-              "MinimiseCost": {
-                "en": "Lowest cost",
-                "de": "Geringste Kosten"
-              },
-              "MaximiseValue": {
-                "en": "Greatest value",
-                "de": "Größter Wert"
-              }
-            }
-          }
-        },
-        "minSupportRatio": {
-          "type": "number",
-          "minimum": 0,
-          "maximum": 1,
-          "x-semio-ui": {
-            "label": {
-              "en": "Smallest supported share",
-              "de": "Kleinster gestützter Anteil"
-            }
-          }
-        },
-        "gravity": {
-          "type": "boolean",
-          "x-semio-ui": {
-            "label": {
-              "en": "Gravity",
-              "de": "Schwerkraft"
-            }
-          }
-        },
-        "balance": {
+    "Rules3dEdit": {
+      "oneOf": [
+        {"type":"object","additionalProperties":false,"required":["kind","expectedObjective","replacementObjective","expectedVolume","replacementVolume"],"properties":{"kind":{"const":"objectiveWithTarget"},"expectedObjective":{"enum":["MinimiseExtent","MinimiseCount","MinimiseCost","MaximiseValue","SubsetSum"]},"replacementObjective":{"enum":["MinimiseExtent","MinimiseCount","MinimiseCost","MaximiseValue","SubsetSum"]},"expectedVolume":{"anyOf":[{"type":"number","exclusiveMinimum":0},{"type":"null"}]},"replacementVolume":{"anyOf":[{"type":"number","exclusiveMinimum":0},{"type":"null"}]}}},
+        {
           "type": "object",
           "additionalProperties": false,
           "required": [
-            "maxOffsetX",
-            "maxOffsetY"
+            "kind",
+            "expected",
+            "replacement"
           ],
           "properties": {
-            "maxOffsetX": {
-              "type": "number",
-              "minimum": 0,
-              "x-semio-ui": {
-                "label": {
-                  "en": "Largest offset in x",
-                  "de": "Größter Versatz in x"
-                }
-              }
+            "kind": {
+              "const": "clearance"
             },
-            "maxOffsetY": {
+            "expected": {
+              "type": "number",
+              "minimum": 0
+            },
+            "replacement": {
+              "type": "number",
+              "minimum": 0
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "expected",
+            "replacement"
+          ],
+          "properties": {
+            "kind": {
+              "const": "objective"
+            },
+            "expected": {
+              "enum": [
+                "MinimiseExtent",
+                "MinimiseCount",
+                "MinimiseCost",
+                "MaximiseValue",
+                "SubsetSum"
+              ]
+            },
+            "replacement": {
+              "enum": [
+                "MinimiseExtent",
+                "MinimiseCount",
+                "MinimiseCost",
+                "MaximiseValue",
+                "SubsetSum"
+              ]
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "expected",
+            "replacement"
+          ],
+          "properties": {
+            "kind": {
+              "const": "minSupportRatio"
+            },
+            "expected": {
               "type": "number",
               "minimum": 0,
-              "x-semio-ui": {
-                "label": {
-                  "en": "Largest offset in y",
-                  "de": "Größter Versatz in y"
+              "maximum": 1
+            },
+            "replacement": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "expected",
+            "replacement"
+          ],
+          "properties": {
+            "kind": {
+              "const": "gravity"
+            },
+            "expected": {
+              "type": "boolean"
+            },
+            "replacement": {
+              "type": "boolean"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "expected",
+            "replacement"
+          ],
+          "properties": {
+            "kind": {
+              "const": "lifoUnload"
+            },
+            "expected": {
+              "type": "boolean"
+            },
+            "replacement": {
+              "type": "boolean"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "expected",
+            "replacement"
+          ],
+          "properties": {
+            "kind": {
+              "const": "noInterlocking"
+            },
+            "expected": {
+              "type": "boolean"
+            },
+            "replacement": {
+              "type": "boolean"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "expected",
+            "replacement"
+          ],
+          "properties": {
+            "kind": {
+              "const": "cavityNesting"
+            },
+            "expected": {
+              "type": "boolean"
+            },
+            "replacement": {
+              "type": "boolean"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "expected",
+            "replacement"
+          ],
+          "properties": {
+            "kind": {
+              "const": "workLimit"
+            },
+            "expected": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                {
+                  "type": "null"
                 }
-              }
-            }
-          },
-          "x-semio-ui": {
-            "label": {
-              "en": "Balance",
-              "de": "Lastverteilung"
-            }
-          }
-        },
-        "lifoUnload": {
-          "type": "boolean",
-          "x-semio-ui": {
-            "label": {
-              "en": "Last loaded, first unloaded",
-              "de": "Zuletzt geladen, zuerst entladen"
+              ]
+            },
+            "replacement": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                {
+                  "type": "null"
+                }
+              ]
             }
           }
         },
-        "noInterlocking": {
-          "type": "boolean",
-          "x-semio-ui": {
-            "label": {
-              "en": "No interlocking",
-              "de": "Kein Verhaken"
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "expected",
+            "replacement"
+          ],
+          "properties": {
+            "kind": {
+              "const": "seed"
+            },
+            "expected": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "replacement": {
+              "type": "integer",
+              "minimum": 0
             }
           }
         },
-        "cavityNesting": {
-          "type": "boolean",
-          "x-semio-ui": {
-            "label": {
-              "en": "Nest into cavities",
-              "de": "In Hohlräume schachteln"
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "expected",
+            "replacement"
+          ],
+          "properties": {
+            "kind": {
+              "const": "targetVolume"
+            },
+            "expected": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "replacement": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                },
+                {
+                  "type": "null"
+                }
+              ]
             }
           }
         },
-        "workLimit": {
-          "type": "integer",
-          "minimum": 0,
-          "x-semio-ui": {
-            "label": {
-              "en": "Work limit",
-              "de": "Arbeitsgrenze"
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "expected",
+            "replacement"
+          ],
+          "properties": {
+            "kind": {
+              "const": "searchLanes"
+            },
+            "expected": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 16
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "replacement": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 16
+                },
+                {
+                  "type": "null"
+                }
+              ]
             }
           }
         },
-        "seed": {
-          "type": "integer",
-          "minimum": 0,
-          "x-semio-ui": {
-            "label": {
-              "en": "Seed",
-              "de": "Startwert"
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "expected",
+            "replacement"
+          ],
+          "properties": {
+            "kind": {
+              "const": "stallRounds"
+            },
+            "expected": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 10000
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "replacement": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 10000
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "expected",
+            "replacement"
+          ],
+          "properties": {
+            "kind": {
+              "const": "balance"
+            },
+            "expected": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "maxOffsetX",
+                    "maxOffsetY"
+                  ],
+                  "properties": {
+                    "maxOffsetX": {
+                      "type": "number",
+                      "minimum": 0,
+                      "x-semio-ui": {
+                        "label": {
+                          "en": "Largest offset in x",
+                          "de": "Größter Versatz in x"
+                        }
+                      }
+                    },
+                    "maxOffsetY": {
+                      "type": "number",
+                      "minimum": 0,
+                      "x-semio-ui": {
+                        "label": {
+                          "en": "Largest offset in y",
+                          "de": "Größter Versatz in y"
+                        }
+                      }
+                    }
+                  }
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "replacement": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "maxOffsetX",
+                    "maxOffsetY"
+                  ],
+                  "properties": {
+                    "maxOffsetX": {
+                      "type": "number",
+                      "minimum": 0,
+                      "x-semio-ui": {
+                        "label": {
+                          "en": "Largest offset in x",
+                          "de": "Größter Versatz in x"
+                        }
+                      }
+                    },
+                    "maxOffsetY": {
+                      "type": "number",
+                      "minimum": 0,
+                      "x-semio-ui": {
+                        "label": {
+                          "en": "Largest offset in y",
+                          "de": "Größter Versatz in y"
+                        }
+                      }
+                    }
+                  }
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "expected",
+            "replacement"
+          ],
+          "properties": {
+            "kind": {
+              "const": "balanceX"
+            },
+            "expected": {
+              "type": "number",
+              "minimum": 0
+            },
+            "replacement": {
+              "type": "number",
+              "minimum": 0
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "expected",
+            "replacement"
+          ],
+          "properties": {
+            "kind": {
+              "const": "balanceY"
+            },
+            "expected": {
+              "type": "number",
+              "minimum": 0
+            },
+            "replacement": {
+              "type": "number",
+              "minimum": 0
             }
           }
         }
-      }
+      ]
     }
   }
 }

@@ -1,0 +1,7 @@
+# Draw viewport decode priority and original-image painting
+
+The image decode queue now chooses visible standalone images before offscreen background work while preserving running decodes and the existing concurrency limit. The priority is recalculated when a decode slot opens using the current camera. The two controlled startup and pan regressions passed in `20261230T154046173Z-23155-i0sb7u`.
+
+Painting a stored original previously copied the entire preview cache per draw call. It now supplies the original directly to image painting and leaves the shared cache and unrelated pattern sources intact. This also covers layers whose image comes from a raster lane and therefore has no direct source URL. The focused cache regression failed in `20261230T154115196Z-28995-iirgep` and passed after the change in `20261230T154132178Z-32118-x3qlpc`. The expanded case also passed in the full invocation and uses Sharp to independently verify the crop's resulting extent and first pixel. The new paint module dependency is included in the release source gate; both provenance cases passed.
+
+After completing the shared cylinder API, direct renderer and section tests now reach a separate missing `sectionSphere` export. The renderer invocation `20261230T154207470Z-39184-ywwmcf` passed 15 isolated cases and could not load seven integrated test files for that reason. The shared sphere API is under active repair. The managed release producers are still live and have not staged a candidate.

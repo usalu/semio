@@ -1,0 +1,9 @@
+{
+  "title": { "en": "Paste from", "de": "Einfügen aus" },
+  "body": { "en": "Choose which clipboard to paste from.", "de": "Wählen Sie, aus welcher Zwischenablage eingefügt werden soll." },
+  "field": { "en": "Clipboard", "de": "Zwischenablage" },
+  "submit": { "en": "Paste", "de": "Einfügen" },
+  "cancel": { "en": "Cancel", "de": "Abbrechen" },
+  "retained": { "en": "App clipboard", "de": "App-Zwischenablage" },
+  "system": { "en": "System clipboard", "de": "Systemzwischenablage" }
+}

@@ -48,6 +48,15 @@ export function sampleThumbnailV1(rgba: Uint8Array, width: number, height: numbe
 
 function quantize(cells: readonly Cell[]): { palette: Cell[]; indices: number[] } {
   const groups: number[][] = [cells.map((_, at) => at)];
+  let unique = 0;
+  for (let i = 0; i < cells.length && unique <= 16; i++) {
+    let seen = false;
+    for (let j = 0; j < i; j++) { const a = cells[i]!, b = cells[j]!; if (a[0] === b[0] && a[1] === b[1] && a[2] === b[2] && a[3] === b[3]) { seen = true; break; } }
+    if (!seen) unique++;
+  }
+  let empty = false, visible = false;
+  for (const cell of cells) { if (cell[3] === 0) empty = true; else visible = true; }
+  const preserveOccupancy = unique > 16 && empty && visible;
   while (groups.length < 16) {
     let chosen: readonly [number, number] | undefined;
     let most = 0;
@@ -58,6 +67,7 @@ function quantize(cells: readonly Cell[]): { palette: Cell[]; indices: number[] 
         if (range > most) [most, chosen] = [range, [index, channel]];
       }
     });
+    if (preserveOccupancy && groups.length === 1) chosen = [0, 3];
     if (!chosen) break;
     const [index, channel] = chosen;
     const group = [...groups[index]!].sort((a, b) => {
@@ -66,9 +76,11 @@ function quantize(cells: readonly Cell[]): { palette: Cell[]; indices: number[] 
     });
     const differs = (at: number) => cells[group[at]!]![channel] !== cells[group[at - 1]!]![channel];
     const middle = group.length >> 1;
-    let cut = Math.max(middle, 1);
-    while (cut < group.length && !differs(cut)) cut++;
-    if (cut === group.length) for (cut = middle - 1; !differs(cut); cut--);
+    let cut = preserveOccupancy && groups.length === 1 ? group.findIndex(at => cells[at]![3] !== 0) : Math.max(middle, 1);
+    if (!(preserveOccupancy && groups.length === 1)) {
+      while (cut < group.length && !differs(cut)) cut++;
+      if (cut === group.length) for (cut = middle - 1; !differs(cut); cut--);
+    }
     groups[index] = group.slice(0, cut);
     groups.push(group.slice(cut));
   }

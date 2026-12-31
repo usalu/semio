@@ -1,0 +1,12 @@
+{
+  "curve": "0,0;20,0",
+  "elements": "beam,0,0,0,2,0;beam,1,0,0,2,0",
+  "existingPin": 4,
+  "distance": 8,
+  "invalid": [
+    "0",
+    "4",
+    "20",
+    "NaN"
+  ]
+}

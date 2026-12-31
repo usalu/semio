@@ -1,0 +1,1 @@
+{"mutation":"setContainerQuantity","id":"c","expected":2,"quantity":3,"restore":[{"partId":"a","copy":2,"containerId":"c","containerCopy":2,"pose":{"x":110.0,"y":0.0,"z":0.0,"qx":0.0,"qy":0.0,"qz":0.0,"qw":1.0},"pinned":false}]}

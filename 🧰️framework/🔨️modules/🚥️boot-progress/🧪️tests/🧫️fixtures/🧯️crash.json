@@ -1,0 +1,22 @@
+{
+  "cases": [
+    {
+      "name": "the shell threw and left the page empty",
+      "root": "",
+      "error": "TypeError: product is undefined",
+      "heading": "remodel could not start."
+    },
+    {
+      "name": "the shell's outer fault boundary caught it",
+      "root": "<div data-shell-fault-boundary=\"shell-root\">UI render error: boom</div>",
+      "error": null,
+      "heading": "remodel could not start."
+    },
+    {
+      "name": "an error beside a rendering shell",
+      "root": "<div>shell</div>",
+      "error": "Error: stray",
+      "heading": "Loading remodel"
+    }
+  ]
+}

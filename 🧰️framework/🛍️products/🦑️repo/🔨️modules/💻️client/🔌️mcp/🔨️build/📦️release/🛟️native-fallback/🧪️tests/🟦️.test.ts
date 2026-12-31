@@ -48,6 +48,14 @@ test("arguments, directory and environment are declared",()=>{
  expect(nativeFallbackNoticeV1()).toContain(schema.definitions.Protocol.const.notice.en);
 });
 
+test("an undersized Darwin parent image still reaches the ordinary compiler case probe",()=>{
+ const release=readFileSync(new URL("../../🟦️.ts",import.meta.url),"utf8");
+ const preflight=release.slice(release.indexOf("async function compilerPartitionUsableV1"),release.indexOf("async function produceReleaseWithFallbackV1"));
+ expect(preflight).toContain("repositoryQuotedDarwinCompilerPlacementV1(options.workspace)");
+ expect(preflight).toContain("if(placement&&repositoryFundedDarwinCompilerPresentV1(placement))return true;");
+ expect(preflight).toContain("return repositoryCompilerCaseUsableV1(options.workspace,options.control);");
+});
+
 test("the release build continues through the same staging, signing and publication",()=>{
  const release=readFileSync(new URL("../../🟦️.ts",import.meta.url),"utf8");
  expect(release).toContain("nativeFallbackDecisionV1(process.platform,error,process.env)");

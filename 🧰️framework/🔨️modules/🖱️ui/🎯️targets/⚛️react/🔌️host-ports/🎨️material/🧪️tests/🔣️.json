@@ -1,0 +1,7 @@
+{
+  "shared": { "color": "#336699", "metalness": 0.3, "roughness": 0.7 },
+  "parts": [
+    { "alphaMode": "OPAQUE", "alpha": 1, "doubleSided": false },
+    { "alphaMode": "BLEND", "alpha": 0.35, "doubleSided": true }
+  ]
+}

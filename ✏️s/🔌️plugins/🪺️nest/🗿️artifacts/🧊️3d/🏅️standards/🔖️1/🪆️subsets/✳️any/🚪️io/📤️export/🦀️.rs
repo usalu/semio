@@ -2,8 +2,8 @@
 //! Mesh files put the used container copies side by side along x; the list and the report keep container coordinates.
 
 use super::mesh_formats::{packing_report, CodecError, ContainerUse, Locale, Mesh, PlacedItem, Pose, Report, Unplaced};
-use crate::schema::snapshot::{Container3d, ContainerShape3d, Nest3dSnapshot, Part3d, Placement3d, Shape3d};
-use std::collections::BTreeSet;
+use crate::schema::snapshot::{mesh_bounds, resolve_mesh_child, scaled_mesh_positions, Container3d, ContainerShape3d, MeshChildGeometryError, Nest3dSnapshot, Objective3d, Part3d, Placement3d, Shape3d};
+use std::collections::{btree_map::Entry, BTreeMap, BTreeSet};
 
 #[path = "🧵️serializers/🗿️artifacts/🔺️stl/🔖️ascii/✳️any/🦀️.rs"]
 pub mod stl;
@@ -28,7 +28,8 @@ pub const COPY_LIMIT: u64 = 1_000_000;
 #[derive(Clone, Debug, PartialEq)]
 pub enum ExportError {
     Codec(CodecError),
-    MeshChild { id: String },
+    MeshChild { id: String, reason: MeshChildGeometryError },
+    InvalidMesh { id: String },
     Dangling { part_id: String, copy: u32 },
 }
 
@@ -37,8 +38,10 @@ impl ExportError {
     pub fn message(&self, locale: Locale) -> String {
         match (self, locale) {
             (Self::Codec(error), _) => error.message(locale),
-            (Self::MeshChild { id }, Locale::En) => format!("The mesh of \"{id}\" is a linked artifact that is not loaded."),
-            (Self::MeshChild { id }, Locale::De) => format!("Das Netz von \"{id}\" ist ein verknüpftes Artefakt, das nicht geladen ist."),
+            (Self::MeshChild { id, reason }, Locale::En) => format!("The mesh of \"{id}\" cannot be resolved: {reason:?}."),
+            (Self::MeshChild { id, reason }, Locale::De) => format!("Das Netz von \"{id}\" kann nicht aufgelöst werden: {reason:?}."),
+            (Self::InvalidMesh { id }, Locale::En) => format!("The mesh of \"{id}\" has an invalid scale."),
+            (Self::InvalidMesh { id }, Locale::De) => format!("Das Netz von \"{id}\" hat eine ungültige Skalierung."),
             (Self::Dangling { part_id, copy }, Locale::En) => format!("Placement {part_id}#{copy} names a missing part or container copy."),
             (Self::Dangling { part_id, copy }, Locale::De) => format!("Platzierung {part_id}#{copy} verweist auf ein fehlendes Teil oder einen fehlenden Behälter."),
         }
@@ -75,27 +78,38 @@ pub fn part_mesh(part: &Part3d) -> Result<Mesh, ExportError> {
             mesh.validate()?;
             Ok(mesh)
         }
-        Shape3d::MeshChild { .. } => Err(ExportError::MeshChild { id: part.id.clone() }),
+        Shape3d::MeshChild { child } => {
+            let (positions, indices) = resolve_mesh_child(child).map_err(|reason| ExportError::MeshChild { id: part.id.clone(), reason })?;
+            Ok(Mesh { positions: positions.into_iter().flatten().collect(), indices: indices.into_iter().flatten().collect() })
+        },
     }
 }
 
 /// ⚖️ Enclosed volume and its centroid by signed tetrahedra; a flat mesh has volume zero and its bounds' centre.
 pub fn volume_and_centroid(mesh: &Mesh) -> (f64, [f64; 3]) {
-    let point = |i: u32| [0, 1, 2].map(|k| mesh.positions[3 * i as usize + k]);
+    let point = |index: u32| [0, 1, 2].map(|axis| mesh.positions[3 * index as usize + axis]);
+    let (min, max) = bounds(&mesh.positions);
+    let centre = [0, 1, 2].map(|axis| min[axis] / 2.0 + max[axis] / 2.0);
+    let Some(&first) = mesh.indices.first() else { return (0.0, centre) };
+    let origin = point(first);
+    let local = |index| {
+        let p = point(index);
+        [0, 1, 2].map(|axis| p[axis] - origin[axis])
+    };
     let (mut six, mut moment) = (0.0, [0.0; 3]);
     for t in mesh.indices.chunks_exact(3) {
-        let [a, b, c] = [point(t[0]), point(t[1]), point(t[2])];
-        let v = a[0] * (b[1] * c[2] - b[2] * c[1]) + a[1] * (b[2] * c[0] - b[0] * c[2]) + a[2] * (b[0] * c[1] - b[1] * c[0]);
-        six += v;
-        for k in 0..3 {
-            moment[k] += v * (a[k] + b[k] + c[k]) / 4.0;
+        let [a, b, c] = [local(t[0]), local(t[1]), local(t[2])];
+        let volume = a[0] * (b[1] * c[2] - b[2] * c[1]) + a[1] * (b[2] * c[0] - b[0] * c[2]) + a[2] * (b[0] * c[1] - b[1] * c[0]);
+        six += volume;
+        for axis in 0..3 {
+            moment[axis] += volume * (a[axis] / 4.0 + b[axis] / 4.0 + c[axis] / 4.0);
         }
     }
-    let (min, max) = bounds(&mesh.positions);
-    if six.abs() < 1e-9 {
-        return (0.0, [0, 1, 2].map(|k| (min[k] + max[k]) / 2.0));
+    if six == 0.0 || !six.is_finite() {
+        return (0.0, centre);
     }
-    (six.abs() / 6.0, moment.map(|m| m / six))
+    let centroid = [0, 1, 2].map(|axis| origin[axis] + moment[axis] / six);
+    (six.abs() / 6.0, if centroid.iter().all(|coordinate| coordinate.is_finite()) { centroid } else { centre })
 }
 
 /// 📐️ Axis-aligned bounds of flat xyz positions.
@@ -103,18 +117,43 @@ pub fn bounds(positions: &[f64]) -> ([f64; 3], [f64; 3]) {
     positions.chunks_exact(3).fold(([f64::INFINITY; 3], [f64::NEG_INFINITY; 3]), |(min, max), p| ([0, 1, 2].map(|k| min[k].min(p[k])), [0, 1, 2].map(|k| max[k].max(p[k]))))
 }
 
+/// 📐️ Bounds of an inline mesh scaled about its authored minimum without copying vertices.
+pub fn scaled_mesh_bounds(positions: &[f64], scale: [f64; 3]) -> Option<([f64; 3], [f64; 3])> {
+    let (min, max) = mesh_bounds(positions)?;
+    let mut scaled_max = max;
+    for axis in 0..3 {
+        let factor = scale[axis];
+        if !factor.is_finite() || factor <= 0.0 || max[axis] <= min[axis] { return None; }
+        if factor != 1.0 {
+            let extent = max[axis] - min[axis];
+            let end = min[axis] + extent * factor;
+            if !extent.is_finite() || !end.is_finite() || end <= min[axis] { return None; }
+            scaled_max[axis] = end;
+        }
+    }
+    Some((min, scaled_max))
+}
+
 /// 🛢️ Lowest x, highest x and volume of a container.
 fn container_extent(container: &Container3d) -> Result<(f64, f64, f64), ExportError> {
     match &container.shape {
         ContainerShape3d::Box { width, depth, height } => Ok((0.0, *width, width * depth * height)),
         ContainerShape3d::Cylinder { radius, height } => Ok((0.0, 2.0 * radius, std::f64::consts::PI * radius * radius * height)),
-        ContainerShape3d::Mesh { positions, indices } => {
-            let mesh = Mesh { positions: positions.clone(), indices: indices.clone() };
+        ContainerShape3d::Mesh { positions, indices, scale, .. } => {
+            let (min, max) = scaled_mesh_bounds(positions, *scale).ok_or_else(|| ExportError::InvalidMesh { id: container.id.clone() })?;
+            let positions = scaled_mesh_positions(positions, *scale).ok_or_else(|| ExportError::InvalidMesh { id: container.id.clone() })?;
+            let mesh = Mesh { positions, indices: indices.clone() };
             mesh.validate()?;
-            let (min, max) = bounds(&mesh.positions);
             Ok((min[0], max[0], volume_and_centroid(&mesh).0))
         }
-        ContainerShape3d::MeshChild { .. } => Err(ExportError::MeshChild { id: container.id.clone() }),
+        ContainerShape3d::MeshChild { child, scale } => {
+            let (vertices, triangles) = resolve_mesh_child(child).map_err(|reason| ExportError::MeshChild { id: container.id.clone(), reason })?;
+            let positions: Vec<_> = vertices.into_iter().flatten().collect();
+            let positions = scaled_mesh_positions(&positions, *scale).ok_or_else(|| ExportError::InvalidMesh { id: container.id.clone() })?;
+            let mesh = Mesh { positions, indices: triangles.into_iter().flatten().collect() };
+            let (min, max) = bounds(&mesh.positions);
+            Ok((min[0], max[0], volume_and_centroid(&mesh).0))
+        },
     }
 }
 
@@ -147,10 +186,14 @@ pub struct Arranged<'a> {
 
 /// 🚚️ Every placed copy with its local mesh and its pose in the side-by-side scene.
 pub fn arranged(document: &Nest3dSnapshot) -> Result<Vec<Arranged<'_>>, ExportError> {
-    let mut offsets = std::collections::BTreeMap::new();
+    let mut offsets = BTreeMap::new();
+    let mut extents = BTreeMap::new();
     let mut cursor = 0.0;
     for (container, copy) in used(document) {
-        let (low, high, _) = container_extent(container)?;
+        let (low, high, _) = match extents.entry(container.id.as_str()) {
+            Entry::Occupied(entry) => *entry.get(),
+            Entry::Vacant(entry) => *entry.insert(container_extent(container)?),
+        };
         offsets.insert((container.id.as_str(), copy), cursor - low);
         cursor += high - low + CONTAINER_GAP;
     }
@@ -166,12 +209,16 @@ pub fn arranged(document: &Nest3dSnapshot) -> Result<Vec<Arranged<'_>>, ExportEr
 
 /// 📦️ The packing list rows in placement order, in container coordinates.
 pub fn placed_items(document: &Nest3dSnapshot) -> Result<Vec<PlacedItem>, ExportError> {
+    let mut geometry = BTreeMap::new();
     placed(document)
         .map(|entry| {
             let (row, part) = entry?;
-            let (volume, centroid) = match &part.shape {
-                Shape3d::Box { width, depth, height } => (width * depth * height, [width / 2.0, depth / 2.0, height / 2.0]),
-                _ => volume_and_centroid(&part_mesh(part)?),
+            let (volume, centroid) = match geometry.entry(part.id.as_str()) {
+                Entry::Occupied(entry) => *entry.get(),
+                Entry::Vacant(entry) => *entry.insert(match &part.shape {
+                    Shape3d::Box { width, depth, height } => (width * depth * height, [width / 2.0, depth / 2.0, height / 2.0]),
+                    _ => volume_and_centroid(&part_mesh(part)?),
+                }),
             };
             let centre_of_mass = part.centre_of_mass.as_deref().and_then(|c| <[f64; 3]>::try_from(c).ok()).unwrap_or(centroid);
             Ok(PlacedItem { part_id: row.part_id.clone(), copy: row.copy, label: part.label.clone(), container_id: row.container_id.clone(), container_copy: row.container_copy, pose: pose(row), mass: part.mass, volume, centre_of_mass, pinned: row.pinned })
@@ -191,18 +238,35 @@ pub fn unplaced(document: &Nest3dSnapshot) -> Result<Vec<Unplaced>, ExportError>
 /// 📋️ Fill, mass, balance and height per used container copy.
 pub fn report(document: &Nest3dSnapshot) -> Result<Report, ExportError> {
     let items = placed_items(document)?;
-    let mut heights = std::collections::BTreeMap::<(&str, u32), f64>::new();
+    let mut heights = BTreeMap::<(&str, u32), f64>::new();
     for (entry, item) in placed(document).zip(&items) {
         let (row, part) = entry?;
         let top = bounds(&part_mesh(part)?.placed(&item.pose)?.positions).1[2];
         let height = heights.entry((row.container_id.as_str(), row.container_copy)).or_insert(0.0);
         *height = height.max(top);
     }
+    let mut volumes = BTreeMap::new();
     let containers = used(document)
         .into_iter()
-        .map(|(container, copy)| Ok(ContainerUse { container_id: container.id.clone(), copy, volume: container_extent(container)?.2, used_height: heights[&(container.id.as_str(), copy)], max_mass: container.max_mass }))
+        .map(|(container, copy)| {
+            let volume = match volumes.entry(container.id.as_str()) {
+                Entry::Occupied(entry) => *entry.get(),
+                Entry::Vacant(entry) => *entry.insert(container_extent(container)?.2),
+            };
+            Ok(ContainerUse { container_id: container.id.clone(), copy, volume, used_height: heights[&(container.id.as_str(), copy)], max_mass: container.max_mass })
+        })
         .collect::<Result<Vec<_>, ExportError>>()?;
-    Ok(packing_report(&items, &containers, &unplaced(document)?)?)
+    let mut report = packing_report(&items, &containers, &unplaced(document)?)?;
+    if let Some(target) = document.rules.target_volume.filter(|_| document.rules.objective == Objective3d::SubsetSum) {
+        if let Ok(problem) = crate::problem::Nest3dProblem::new(document) {
+            if problem.verify(&document.placements).is_empty() {
+                if let Ok(spatial) = semio_s_plugin_nest_spatial::report(problem.problem(), &problem.engine_placements(&document.placements)) {
+                    report.subset_volume = Some(super::mesh_formats::SubsetVolume { packed: spatial.packed_volume, target });
+                }
+            }
+        }
+    }
+    Ok(report)
 }
 
 #[cfg(test)]

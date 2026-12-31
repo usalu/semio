@@ -15,25 +15,3 @@ export function resizeCanvasBackingStore(canvas: HTMLCanvasElement | null | unde
   return widthChanged || heightChanged;
 }
 
-/** 🖥️ Detects display scale changes even when the canvas keeps the same CSS dimensions. */
-export function watchCanvasPixelRatio(view: Pick<Window, "devicePixelRatio" | "matchMedia"> | null, onChange: () => void): () => void {
-  let stop: (() => void) | undefined;
-  const arm = () => {
-    const query = view?.matchMedia?.(`(resolution: ${view.devicePixelRatio || 1}dppx)`);
-    if (!query) return;
-    const change = () => {
-      if (stop !== detach) return;
-      detach();
-      arm();
-      onChange();
-    };
-    const detach = () => {
-      stop = undefined;
-      query.removeEventListener("change", change);
-    };
-    query.addEventListener("change", change);
-    stop = detach;
-  };
-  arm();
-  return () => stop?.();
-}

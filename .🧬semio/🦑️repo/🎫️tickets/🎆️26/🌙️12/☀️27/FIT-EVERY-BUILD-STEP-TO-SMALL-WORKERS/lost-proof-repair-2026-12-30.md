@@ -109,3 +109,24 @@ Measured checks: `native-inputs.py`: 1 of 15 files (`M/🧬️schema/🔣️.jso
 | `🗄️lost.test.ts`, `🗃️rounds.test.ts`, reclaim `🟦️.ts`, resilience `🟦️.ts` on the third stage | **not run** (run ended on the hold for the hub's memory) |
 | all five on the red-only stage | **not run**: red on the pair is not shown yet |
 | `M/🧪️tests/🟦️.ts`, `M/🚨️emergency/🧪️tests/🟦️.ts` (first stage, hub slot) | **not run**: my queued run was stopped to make room for the light runs, to be queued again |
+
+### After the hold (30 December, afternoon); all runs on the hub
+
+**Third stage, measured.** Stage: `🗄️held.test.ts` 0 (15), `🗄️lost.test.ts` 0 (11), `🗃️rounds.test.ts` 0 (9), reclaim `🟦️.ts` 0 (20), resilience `🟦️.ts` 0 (46). Red-only (pair's `.mjs`): held 1 (3 fail, the `(e)` cases and the rows), lost 1 (2 fail), rounds 1 (2 fail), resilience 0; reclaim failed on its Python oracle there, then passed 20 of 20 when run again, see below. The new cases are red on the pair.
+
+**Second stage repaired.** Only `🛡️resilience/🧪️tests/🗄️lost.test.ts`, line 28: the journal's separator was `"\\n"` and is `"\n"`. File sha256 `d8cac65302cf…` to `f78d4e0f197c49045543082b03e33d20be33f97d73e6f3781c449c8e6eea55ea`. Folder checksum (sha256 of the sorted `shasum -a 256` list of every file): `0adc7bb86ebb37efa8958d62746d1cd8edf2249618104bf47053017b7bc2e824` to `f8a656a714890fc19f50a263fa6fa13d1cb0daee5ac365c4aeb7d5907eeac7c6`; first stage unchanged `f83e872d7db5b976709ae89f379dc05f079b02eddf5f468addfd77f2a8472999`. With real lines: stage 0 (10 pass), red on live (5 fail). The third stage's recorded base of that file was moved to the new text.
+
+**Earlier light runs against live's text** (mirror builder as it was during those runs, rebuilt, then `leaves-the-copy.py`): first stage and its red-only: 0 live texts of changed files. Second stage: **4 reached** (`🛡️resilience/🟦️.ts`, `🔁️replica/🟦️.ts`, mesh schema and one more), so its first run is not evidence. Second red-only: 0. Run again with today's builder (0 reached): rounds 0 (9), resilience 0 (46), held 0 (13), boot law 1 (as before), lost 0 (10), reclaim `🟦️.ts` **1**.
+
+**Python oracles not covered by that check:** the reclaim folder's `🐍️oracle` is a linked folder in the mirrors (started through `join(here,…)`, which neither builder follows), so it reads LIVE fixtures and schema. Run over the staged schema in a folder of its own: exit 0 for the first and third stage (measured). In the mirrors it fails intermittently with `PermissionError: Operation not permitted` opening the schema through the link (traceback seen once; cause of the refusal not known). The reclaim file passed on the second stage's first run and on the third stage, and failed in every later run on the second stage.
+
+**Main mesh tests:** not run yet, waiting in the hub slot without priority. `test-on-m16.py` not used: the ban list forbids the mesh file on workers and allows the emergency file only as one supervised run by lean-builds.
+
+### The two main mesh tests in the hub slot (first stage, `repo stage test`, without priority)
+
+| File | Result |
+| --- | --- |
+| `M/🧪️tests/🟦️.ts` | **exit 1**: 52 pass, 5 fail, 2 skipped (129.99 s) |
+| `M/🚨️emergency/🧪️tests/🟦️.ts` | **not run**, exit 5: the runner refused it ("only one supervised run by lean-builds on live's text"; it names `SEMIO_TEST_FILE_SUPERVISED`). I did not set it: that switch lifts a guard, and the allowance names live's text, not a stage. |
+
+All five failures are about retiring build images (held or removed, remnants of retired images). The stages touch no image code (read), so they are probably not the cause (inferred). **Whether live fails the same five was not measured**, so "no worse than live" is not shown for this file.

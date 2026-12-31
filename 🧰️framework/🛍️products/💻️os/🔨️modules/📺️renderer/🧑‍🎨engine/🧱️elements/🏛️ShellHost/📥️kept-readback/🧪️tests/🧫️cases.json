@@ -1,0 +1,125 @@
+[
+  {
+    "loaded": [
+      1,
+      2,
+      3
+    ],
+    "incoming": [
+      1,
+      2,
+      3
+    ],
+    "document": "d",
+    "incomingDocument": "d",
+    "instance": 1,
+    "incomingInstance": 1,
+    "plugin": "p",
+    "incomingPlugin": "p",
+    "current": true,
+    "expected": "same"
+  },
+  {
+    "loaded": [
+      1,
+      2,
+      3
+    ],
+    "incoming": [
+      1,
+      2,
+      4
+    ],
+    "document": "d",
+    "incomingDocument": "d",
+    "instance": 1,
+    "incomingInstance": 1,
+    "plugin": "p",
+    "incomingPlugin": "p",
+    "current": true,
+    "expected": "different"
+  },
+  {
+    "loaded": [
+      1,
+      2
+    ],
+    "incoming": [
+      1,
+      2,
+      0
+    ],
+    "document": "d",
+    "incomingDocument": "d",
+    "instance": 1,
+    "incomingInstance": 1,
+    "plugin": "p",
+    "incomingPlugin": "p",
+    "current": true,
+    "expected": "different"
+  },
+  {
+    "loaded": [
+      1
+    ],
+    "incoming": [
+      1
+    ],
+    "document": "d",
+    "incomingDocument": "other",
+    "instance": 1,
+    "incomingInstance": 1,
+    "plugin": "p",
+    "incomingPlugin": "p",
+    "current": true,
+    "expected": "different"
+  },
+  {
+    "loaded": [
+      1
+    ],
+    "incoming": [
+      1
+    ],
+    "document": "d",
+    "incomingDocument": "d",
+    "instance": 1,
+    "incomingInstance": 2,
+    "plugin": "p",
+    "incomingPlugin": "p",
+    "current": true,
+    "expected": "different"
+  },
+  {
+    "loaded": [
+      1
+    ],
+    "incoming": [
+      1
+    ],
+    "document": "d",
+    "incomingDocument": "d",
+    "instance": 1,
+    "incomingInstance": 1,
+    "plugin": "p",
+    "incomingPlugin": "other",
+    "current": true,
+    "expected": "different"
+  },
+  {
+    "loaded": [
+      1
+    ],
+    "incoming": [
+      1
+    ],
+    "document": "d",
+    "incomingDocument": "d",
+    "instance": 1,
+    "incomingInstance": 1,
+    "plugin": "p",
+    "incomingPlugin": "p",
+    "current": false,
+    "expected": "retired"
+  }
+]

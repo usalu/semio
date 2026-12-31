@@ -1,0 +1,11 @@
+{
+  "stock": { "center": [0, 0, 0], "radius": 4 },
+  "cavity": { "center": [1, 0, 0], "radius": 1 },
+  "crossing": { "center": [3.5, 0, 0], "radius": 1 },
+  "overlappingCavity": { "center": [1.5, 0, 0], "radius": 1 },
+  "outside": { "center": [4, 0, 0], "radius": 1 },
+  "maxAngle": 0.15,
+  "plane": 0,
+  "expectedArea": 47.12388980384689,
+  "areaTolerance": 0.15
+}

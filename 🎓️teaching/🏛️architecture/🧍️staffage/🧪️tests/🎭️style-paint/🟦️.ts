@@ -729,6 +729,7 @@ export default defineTestAdapter({
             glow: [outline("glow").map((item) => r6(item.stroke!.widthMm)), outline("glow").map((item) => item.stroke!.opacity)],
             pencil: [r6(pencil[0]!.stroke!.widthMm), pencil[0]!.stroke!.opacity],
             roles: [roleCount({ roles: V.outlineRoles.roles }, "body", true), roleCount({ roles: V.outlineRoles.roles }, "detail", true), roleCount({ roles: V.outlineRoles.roles }, "body", false)],
+            twig: (["body", "detail", "texture"] as const).map((role) => { const line = preparedOf("red", "s", role); return outlineItems({ ...line, shape: { ...line.shape, filled: false } as Shape }, ringRun, 0, context(styleOf(V.paints.flat!.fill, { ...V.outlines.uniform!, roles: V.outlineRoles.roles }), true)).length; }),
             lineRoles: [roleCount({ roles: V.outlineRoles.roles, lineRoles: ["body"] }, "body", false), roleCount({ roles: V.outlineRoles.roles, lineRoles: ["body"] }, "detail", false), roleCount({ roles: V.outlineRoles.roles, lineRoles: ["body"] }, "body", true), roleCount({ roles: V.outlineRoles.roles, lineRoles: ["body"] }, "detail", true)],
           },
         };

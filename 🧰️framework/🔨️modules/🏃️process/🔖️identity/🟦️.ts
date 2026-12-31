@@ -1,4 +1,4 @@
-import {processPidExistsV1} from "./🫀️pid-existence/🟦️.ts";
+import {processPidExistsV1,processPidLivenessV1} from "./🫀️pid-existence/🟦️.ts";
 export {processPidExistsV1} from "./🫀️pid-existence/🟦️.ts";
 import {spawnSync} from "node:child_process";
 import {readFileSync} from "node:fs";
@@ -181,28 +181,57 @@ export function processHolderAliveV1(holder: Readonly<{pid: number; startMs: num
   const identity = parseProcessIdentityV1(holder);
   if (identity === undefined) throw new ProcessIdentityRecordErrorV1("processHolderAliveV1");
   if (identity.startMs === 0) return true;
-  if (read === readProcessStartV1) {
-    if (!processPidExistsV1(identity.pid)) return false;
-    const key = `${identity.pid}:${identity.startMs}`, now = Date.now(), hit = aliveMemo.get(key);
-    if (hit !== undefined && now - hit < ALIVE_MEMO_MILLISECONDS) return true;
-    const alive = !processIdentityDeadV1(identity, read, platform);
-    if (alive) {
-      if (aliveMemo.size > 512) aliveMemo.clear();
-      aliveMemo.set(key, now);
-    } else aliveMemo.delete(key);
-    return alive;
-  }
+  if (read === readProcessStartV1) return observedHolderAliveV1(identity, {platform, exists: processPidExistsV1, now: Date.now, observe: id => observeProcessV1(id, platform)});
   return !processIdentityDeadV1(identity, read, platform);
 }
 
-/** 🫀️ Whether the holder a persisted record names by `pid` and an optional `startMs` still lives: an unavailable creation time remains conservatively live, a pid that is not a positive integer is dead, never an error. The form for readers of records that may predate `startMs` (live daemons keep writing the old shape until their next start). */
-export function processRecordAliveV1(pid: unknown, startMs?: unknown): boolean {
+/** 🫀️ Whether the holder a persisted record names by `pid` and an optional `startMs` still lives: an unavailable creation time remains conservatively live, a pid that is not a positive integer is dead, never an error. A process that only waits to be reaped (a zombie) holds nothing and is dead. The form for readers of records that may predate `startMs` (live daemons keep writing the old shape until their restart).
+ * @see ./🧪️tests/🧟️zombie-grant/🟦️.ts */
+export function processRecordAliveV1(pid: unknown, startMs?: unknown, world?: ProcessLivenessWorldV1): boolean {
   if (!Number.isSafeInteger(pid) || (pid as number) < 1) return false;
-  return processHolderAliveV1({pid: pid as number, startMs: Number.isSafeInteger(startMs) && (startMs as number) > 0 ? (startMs as number) : 0});
+  const holder = {pid: pid as number, startMs: Number.isSafeInteger(startMs) && (startMs as number) > 0 ? (startMs as number) : 0};
+  return world === undefined ? processHolderAliveV1(holder) : observedHolderAliveV1(holder, world);
 }
 
 const aliveMemo = new Map<string, number>();
 const ALIVE_MEMO_MILLISECONDS = 2000;
+
+/** 👁️ One observation of a pid: its creation time and, where the operating system names one, its process state. */
+export type ProcessObservationV1 = Readonly<{start: ProcessStartReadV1; state?: string}>;
+
+/** 🌍️ What a liveness question reads from its host: the whole observation at once (`observe`) or the creation time and the state apart; a world without `now` caches nothing. */
+export type ProcessLivenessWorldV1 = Readonly<{platform: NodeJS.Platform; exists?: (pid: number) => boolean; now?: () => number; observe?: (pid: number) => ProcessObservationV1; read?: (pid: number) => ProcessStartReadV1; state?: (pid: number) => string | undefined}>;
+
+/** 🧟️ Whether a `ps` or `/proc` state names a process that has ended: `Z`, and on macOS also the unnamed state of an exiting one. */
+const endedProcessStateV1 = (state: string | undefined, platform: NodeJS.Platform): boolean => platform !== "win32" && state !== undefined && (state.startsWith("Z") || (platform === "darwin" && state.startsWith("?") && state.includes("E")));
+
+/** 👁️ Observes a pid of this host; macOS asks the process table for the state only when the kernel does not name a live process. */
+function observeProcessV1(pid: number, platform: NodeJS.Platform): ProcessObservationV1 {
+  if (platform === "linux" && process.platform === "linux") {
+    let state: string | undefined;
+    try { const stat = readFileSync(`/proc/${pid}/stat`, "utf8"); state = stat.charAt(stat.lastIndexOf(")") + 2); } catch { state = undefined; }
+    return {start: readProcessStartV1(pid, platform), state};
+  }
+  if (platform !== "darwin" || readDarwinProcessStartV1(pid, platform) !== undefined) return {start: readProcessStartV1(pid, platform)};
+  const run = spawnSync("ps", ["-p", String(pid), "-o", "state="], {encoding: "utf8", timeout: PROCESS_IDENTITY_POLICY_V1.readTimeoutMilliseconds, env: {...process.env, LC_ALL: "C"}});
+  return {start: readProcessStartV1(pid, platform), state: run.status === 0 ? String(run.stdout).trim() : undefined};
+}
+
+/** 🫀️ The verdict of one world on a recorded holder; only a live verdict is remembered, for the memo window. */
+function observedHolderAliveV1(holder: Readonly<{pid: number; startMs: number}>, world: ProcessLivenessWorldV1): boolean {
+  if (holder.startMs === 0) return true;
+  if (world.exists?.(holder.pid) === false) return false;
+  const key = `${holder.pid}:${holder.startMs}`, now = world.now?.(), hit = aliveMemo.get(key);
+  if (now !== undefined && hit !== undefined && now - hit < ALIVE_MEMO_MILLISECONDS) return true;
+  const seen = world.observe?.(holder.pid) ?? {start: world.read?.(holder.pid) ?? "unknown", state: world.state?.(holder.pid)};
+  const verdict = processIdentityVerdictV1(holder, seen.start), alive = !endedProcessStateV1(seen.state, world.platform) && verdict !== "gone" && verdict !== "reused";
+  if (!alive) aliveMemo.delete(key);
+  else if (now !== undefined) {
+    if (aliveMemo.size > 512) aliveMemo.clear();
+    aliveMemo.set(key, now);
+  }
+  return alive;
+}
 
 /** 🪪️ The identity of the process `pid` now, for a holder record written on behalf of that process (this one or a spawned child): this process answers from its cached identity, any other is read from the process table; throws when it is gone or unreadable. */
 export function processIdentityForPidV1(pid: number): ProcessIdentityV1 {
@@ -221,4 +250,16 @@ export function ownProcessIdentityV1(): ProcessIdentityV1 {
   const startMs = typeof read === "number" ? read : Math.round(Date.now() - process.uptime() * 1000);
   own = {pid: process.pid, startMs};
   return own;
+}
+
+/** 🪦️ Whether the process at `pid` has certainly ended: the table has no such pid, or the process only waits to be reaped (on macOS also the unnamed state of an exiting one). A probe that cannot tell is no end. A pid is an identity only for its own parent before the reap; every other caller compares the creation time as well. */
+export function processPidEndedV1(pid: number, platform: NodeJS.Platform = process.platform): boolean {
+  const liveness = processPidLivenessV1(pid);
+  if (liveness !== "present") return liveness === "absent";
+  if (platform === "win32") return false;
+  if (platform === "linux") { try { return /\) Z [^)]*$/u.test(readFileSync(`/proc/${pid}/stat`, "utf8")); } catch { return false; } }
+  if (platform === "darwin" && readDarwinProcessStartV1(pid, platform) !== undefined) return false;
+  const run = spawnSync("ps", ["-p", String(pid), "-o", "state="], {encoding: "utf8", timeout: PROCESS_IDENTITY_POLICY_V1.readTimeoutMilliseconds, env: {...process.env, LC_ALL: "C"}});
+  const state = run.status === 0 ? String(run.stdout).trim() : "";
+  return state.startsWith("Z") || (platform === "darwin" && state.startsWith("?") && state.includes("E"));
 }

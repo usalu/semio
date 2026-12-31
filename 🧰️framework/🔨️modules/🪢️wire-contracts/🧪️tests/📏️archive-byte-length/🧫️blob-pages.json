@@ -1,0 +1,5 @@
+[
+  { "name": "empty fields", "packBytes": 0, "sprBytes": 0, "member": false, "pageBytes": 1 },
+  { "name": "varint boundary", "packBytes": 127, "sprBytes": 128, "member": false, "pageBytes": 7 },
+  { "name": "multi-page unicode member", "packBytes": 128, "sprBytes": 16384, "member": true, "pageBytes": 4096 }
+]

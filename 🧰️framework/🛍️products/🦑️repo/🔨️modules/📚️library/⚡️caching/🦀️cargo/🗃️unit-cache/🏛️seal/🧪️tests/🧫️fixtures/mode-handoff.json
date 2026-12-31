@@ -1,0 +1,5 @@
+[
+  { "ambient": null, "selected": "off", "mode": "local" },
+  { "ambient": "off", "selected": null, "mode": "fleet" },
+  { "ambient": "off", "selected": "on", "mode": "fleet" }
+]

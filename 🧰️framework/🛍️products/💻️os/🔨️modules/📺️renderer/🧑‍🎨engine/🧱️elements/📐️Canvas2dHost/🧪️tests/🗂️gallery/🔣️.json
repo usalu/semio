@@ -1,0 +1,62 @@
+{
+  "label": "All photos",
+  "cards": [
+    {
+      "kind": "image",
+      "id": "stream:3",
+      "label": "First photo",
+      "selected": true,
+      "quickAction": {
+        "label": "Exclude",
+        "action": "togglePhoto",
+        "args": { "streamId": "stream", "assetId": "first" }
+      },
+      "activate": {
+        "action": "setFrameCursor",
+        "args": {
+          "streamId": "stream",
+          "frameIndex": 3
+        }
+      }
+    },
+    {
+      "kind": "image",
+      "id": "stream:10",
+      "label": "Second photo",
+      "badge": "Excluded",
+      "quickAction": {
+        "label": "Include",
+        "action": "togglePhoto",
+        "args": { "streamId": "stream", "assetId": "second" }
+      },
+      "activate": {
+        "action": "setFrameCursor",
+        "args": {
+          "streamId": "stream",
+          "frameIndex": 10,
+          "windowId": "other-window",
+          "surfaceId": "other-surface"
+        }
+      }
+    }
+  ],
+  "previews": [
+    {
+      "kind": "gallery-preview",
+      "photoId": "stream:3",
+      "dataUrl": "data:image/png;base64,AA=="
+    },
+    {
+      "kind": "gallery-preview",
+      "photoId": "stream:10",
+      "dataUrl": "javascript:alert(1)"
+    }
+  ],
+  "ordinary": [
+    {
+      "kind": "image",
+      "id": "ordinary",
+      "label": "Plain image"
+    }
+  ]
+}

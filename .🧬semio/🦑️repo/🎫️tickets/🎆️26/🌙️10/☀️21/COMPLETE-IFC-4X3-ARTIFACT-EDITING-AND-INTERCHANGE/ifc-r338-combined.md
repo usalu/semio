@@ -1,0 +1,23 @@
+# R338 IFC2X3 wall-depth candidate
+
+The editor inspects and edits the authentic Wellness model’s direct rectangular wall #270549 in its declared millimetres. It proves private Body #270545, solid #270541, rectangle #270539 and separate Axis #270534. The operation bounds project work and refuses ambiguity, invalid units, openings, shared solids and occurrence-owned quantities that could become inaccurate. It stages the edit before view publication, shares event history with IFC2X3 Name and material changes, and writes sparse native STEP changes.
+
+The exact composed manifest is `9b6593d99692eaa1bf5ff49b0172029961b1df8c1e98205e83ae42d2171e5a84`, ten assets and 6,872,791 bytes. Two independent builds authenticated in `20261230T164258442Z-10044-s2fv5a`. Strict TypeScript passed all six sources in `20261230T164251697Z-9802-vhd119`. The guarded plan `f4d1bad12e36a8f0bd8640af56be20ad69247da650a19dbfd063315b091b7e5d` applied those six sources in `20261230T164514463Z-15888-tlxyqy`; the ordinary source build reproduced the exact manifest in `20261230T164519379Z-15994-dgx1xm`.
+
+An exact red Chromium case showed that an earlier candidate could not undo a depth edit after the edited wall left a limited preview. The fixed candidate restored and redid the native change, preserved an independently loaded companion wall’s raster and keyboard focus, and then reopened the affected wall at 600.5 mm. This verified 17 assertions in `20261230T164521156Z-16070-ldio8y`. [Red and green evidence](ifc-r338-absent-history-regression.md)
+
+System WebKit independently verified the final inventory, the 450 to 600.5 mm revision, a changed raster and native exact Undo and Redo in `20261230T164400391Z-12788-z626dw`. Its native download SHA-256 is `b838814b7741ac98e753bc5b6503e483e7a7aa1633420968a51607987e89eb65`. WebIFC reopened the actual downloaded file and measured 0.6005 m on the edited wall with unchanged neighboring #523123 bounds. The focused owner and oracle suite passed five cases and 29 assertions in `20261230T164419076Z-13703-zaa66f`.
+
+A real origin outage from the staged R337 checkout to this exact R338 candidate recovered the old column draft and a new IFC2X3 wall draft offline and verified exact Undo in `20261230T164419081Z-13704-jo42xo`. A controlled material variant previously verified mixed native IFC2X3 material and wall history in `20261230T163650711Z-97293-ja9v4c`.
+
+The exact R338 sweep covered the 367-file registry. The 367-file suite fingerprint is `d682c83228f10741fcaf51c8d5cc2089b0346418b8047de5bad6ac4a878ec612`, batch `20261230T164636912Z-18289-o003q6`. [Owner and transport evidence](ifc2x3-wall-depth-candidate.md)
+
+## Regression harness isolation
+
+The exact first sweep `20261230T164636912Z-18289-o003q6` passed 13 of 14 slices. The final slice had one scanner-test timeout after five seconds. The unchanged retry `20261230T170203275Z-55697-u8lm04` reproduced the timeout. A top-level import and longer test deadline alone also timed out in the full slice `20261230T171120673Z-75376-zj6bdv`, while the same authentic scanner took about 41 ms in a smaller grouped run. The authentic native worker, ownership, WebIFC and browser export cases continued to pass.
+
+The scanner test now runs the same complete source scan and exact token, prefix, suffix and refusal checks in an isolated Bun process so earlier cases cannot affect its runtime. The focused ordered set passed ten cases and 70 assertions in `20261230T172048068Z-4231-456dmc`. The original test preimage is retained under the ticket’s generated directory. The correction verifier reproduced the original manifest and found exactly one affected test file, with current test manifest `c829a991faa7ecc5afedcc498dc8e2e9ccb78a3f86fb883a4fcb094ca3a61bbe` in `20261230T172041034Z-2735-eb3sbe`. Application bytes were unchanged. The full affected slice passed 49 cases and 2,361 assertions in `20261230T172105865Z-7408-fypmmd`. Aggregate and staging `20261230T172330695Z-32226-sp6twr` verified all 649 cases and 24,638 assertions across 367 files and all ten staged assets. Installed Chromium verified three cases and 33 assertions in `20261230T172644237Z-65904-69aa0k`.
+
+## Gecko verification
+
+Stock Firefox 162.0.1 did not announce a BiDi endpoint before mounting the app in `20261230T164945527Z-25636-6i2ewq`. The available Playwright Gecko attempt also stopped before the app in `20261230T165138705Z-29502-f7wjfo`, reporting that it could not find a profile folder. The bounded follow-up `20261230T173132472Z-8252-o8zh4y` did not enter the runner after host admission waited. These attempts leave the stock Firefox verdict open for R338. Chromium and system WebKit reached the app and completed their listed workflows.

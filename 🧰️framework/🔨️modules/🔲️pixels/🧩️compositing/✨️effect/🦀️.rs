@@ -12,10 +12,21 @@ pub struct CompositeShadow{pub dx:f64,pub dy:f64,pub blur:f64,pub color:[f64;4]}
 #[derive(Clone,Copy,Debug,PartialEq,semio_framework_value::RetireOwned)]
 pub struct CompositeEffect{pub blur:f64,pub shadow:Option<CompositeShadow>}
 
+fn shadow_reach(offset: f64, blur: f64) -> f64 {
+    ((offset + 3.0 * blur).ceil() + 1.0).max(0.0)
+}
+
+/// 🧭️ Measures the extra pixels on the left, top, right and bottom of the original content.
+pub fn effect_outsets(effect: &CompositeEffect) -> [f64; 4] {
+    let own = (3.0 * effect.blur).ceil();
+    let Some(shadow) = effect.shadow else { return [own; 4]; };
+    [-shadow.dx, -shadow.dy, shadow.dx, shadow.dy].map(|offset| own + shadow_reach(offset, shadow.blur))
+}
+
 /// 📏️ Pixels an effect paints beyond its content.
 pub fn effect_spread(effect:&CompositeEffect)->f64{
     let own=(3.0*effect.blur).ceil();
-    effect.shadow.map_or(own,|shadow|own+(shadow.dx.abs().max(shadow.dy.abs())+3.0*shadow.blur).ceil()+1.0)
+    effect.shadow.map_or(own,|shadow|own+shadow_reach(shadow.dx.abs().max(shadow.dy.abs()),shadow.blur))
 }
 
 #[derive(Clone,Copy)]

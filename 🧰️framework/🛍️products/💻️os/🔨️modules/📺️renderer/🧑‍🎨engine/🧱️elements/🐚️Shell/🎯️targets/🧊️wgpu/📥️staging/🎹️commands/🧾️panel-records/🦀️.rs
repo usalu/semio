@@ -10,7 +10,7 @@ use ui_contract::UiDocumentLease;
 //#region ShellLifecycle
 //#region ⏯️ToolRunPanel
 /// ⏯️ Whether the freshly rendered framework ToolRun panel `document` holds a run `seen` has not — the moment the shell
-/// reveals the panel, exactly as the React `ShellHost` does through `toolRunPanelReveal`. The group-key law is
+/// reveals the panel, exactly as the React `ShellHost` does through `toolRunPanelReveal`: never for a run whose log is folded away. The group-key law is
 /// [`semio_framework_tool_run::tool_run_panel_new_runs`], pinned by the `⏯️tool-run` lifecycle fixture.
 pub fn tool_run_panel_reveals(seen: &mut std::collections::BTreeSet<u64>, document: &UiDocumentLease) -> Result<bool, String> {
     let header = document.header().map_err(|error| format!("the ToolRun panel header is unreadable: {error:?}"))?;
@@ -22,7 +22,7 @@ pub fn tool_run_panel_reveals(seen: &mut std::collections::BTreeSet<u64>, docume
     }
     let (runs, added) = semio_framework_tool_run::tool_run_panel_new_runs(seen, keys.iter().map(String::as_str));
     *seen = runs;
-    Ok(!added.is_empty())
+    Ok(added.iter().any(|run| !keys.contains(&format!("{}.details", semio_framework_tool_run::tool_run_panel_group_id(*run)))))
 }
 
 /// 🏃️ The live runs a rendered ToolRun panel `document` holds, oldest first — React's `toolRunPanelTasksV1`, read from the SAME

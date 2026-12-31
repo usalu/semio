@@ -81,6 +81,9 @@
     }
   ],
   "arrowOwnership": [
+    {"alt": true, "shift": false, "bound": false, "selected": true, "translation": false, "owner": false, "camera": true, "pan": false},
+    {"alt": true, "shift": true, "bound": false, "selected": true, "translation": false, "owner": false, "camera": true, "pan": true},
+    {"alt": true, "shift": false, "bound": true, "selected": true, "translation": false, "owner": true, "camera": false, "pan": false},
     {
       "bound": false,
       "selected": true,

@@ -1,0 +1,65 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "pathCount",
+    "pointsPerPath",
+    "texts",
+    "insertCount",
+    "expected"
+  ],
+  "properties": {
+    "pathCount": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "pointsPerPath": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "texts": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "insertCount": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "expected": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "paths",
+        "points",
+        "texts",
+        "utf8Bytes",
+        "inserts"
+      ],
+      "properties": {
+        "paths": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "points": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "texts": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "utf8Bytes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "inserts": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    }
+  }
+}

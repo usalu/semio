@@ -23,3 +23,14 @@ The missing borrowed Pack module also gates Graph through its Pack dependency. T
 After the split arrived, the source preflight passed and the remaining renderer request was resubmitted as session `40465`. The already published Surface package's exact bytes also passed its six existing WebAssembly behavior tests and 782 assertions in `20261228T131650748Z-48786-i8g87x`. The suite checked generated module exports, embedded and rectangular elevation grids, overlays, terrain picking and NoData gaps against Ajv, PNGJS and Three.js. This run exercised the emitted Surface core in Bun. The full Energy editor and browser candidate still require acceptance.
 
 The independent fonts command in session `23560` completed successfully around 13:48 UTC. Its owned `infinite:fonts` artifact at `.cache/b/p/m/infinite/release/fonts` contains the validated 8,757,072-byte font pack with SHA-256 `05c4bbb7d07a3ee0c77274d546a3a4c5942366ccbc82eedad18b4885aa21fc5a` (`20261228T134942595Z-22003-k0bjrz`). Surface and Infinite fonts are published, while Editor and Graph remain queued in session `40465`.
+
+At 19:35 UTC on December 30, all three selected renderer release packages and the Infinite fonts were present. The packaged files listed by each owner marker were readable. Bun validated the three WebAssembly modules and recorded these exact payloads in `20261230T193507403Z-63754-h34tck`.
+
+| Payload | Bytes | SHA-256 |
+| --- | ---: | --- |
+| Surface core | 4,599,107 | `06780b7ba48d67081a763e90484c827f0adc11a052bbcd891c56ace6f372b3b2` |
+| Editor core | 2,999,164 | `3736a3f10bc0adf98faf2eb9a58b6e6e76f6f99828245795ba660f51e11393c1` |
+| Node Graph core | 6,114,625 | `a59932ee11cbd9c9ae11030927299056ff42d3da6ee2ac2181111281eb2cb8a1` |
+| Infinite fonts | 8,757,072 | `05c4bbb7d07a3ee0c77274d546a3a4c5942366ccbc82eedad18b4885aa21fc5a` |
+
+The runner must still check exact package admission against the held component cut. There is no owned static-site session under the release browser output yet. The live compiler landmark probe passed in `20261230T193507403Z-63755-5ybeq1`.

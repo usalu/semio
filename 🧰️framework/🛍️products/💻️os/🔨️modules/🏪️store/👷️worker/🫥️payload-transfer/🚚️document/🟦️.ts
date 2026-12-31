@@ -65,7 +65,7 @@ export function submitHubBatch(state: ArtifactState, batchId: number, wire: read
   const pending = state.pendingBatches.get(batchId);
   const { envelopes, blobs } = referencePayloads(wire, encodedBytes);
   const send = (): void => {
-    if (state.socket === socket && socket?.readyState === WebSocket.OPEN) socket.send(encodeClientCommandsFrameExact(batchId, envelopes, "command"));
+    if (state.socket === socket && socket?.readyState === WebSocket.OPEN) socket.send(Uint8Array.from(encodeClientCommandsFrameExact(batchId, envelopes, "command")));
   };
   if (blobs.size === 0) return send();
   const owner = requireHubPayloadTransportV1();

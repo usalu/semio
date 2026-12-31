@@ -1,0 +1,7 @@
+# DXF sheet replay integration assessment
+
+The 0830 sheet vectors object ca7a5125a5f06f6be30496b82e8b5dba1745b2624f041b44a6bfcdbba1fa10b2 calls underlays::read_chunk for each budget unit. It expands all inserts and texts in the chunk in that call. The primitive 0832 object 632d1945bd32dbb473fc1bbc934f0add6b169de061f8aa52730c9f36391e414e is not wired into this path.
+
+A safe implementation needs a retained section and element cursor plus retirement for Section, Path and Text; those types currently lack RetireOwned. It must preserve section order, layer and style resolution and count hidden paths as work. A partially consumed insert must retain its block map and resolve the same placement until completion. Cancellation and failure must retire the retained sections and output incrementally. The retained SheetsExportWork charges one unit before SheetPages::write, whose current DXF call requests four vector units. Work charging must cover each replay unit. The reference SheetsJob cancel methods also directly drop SheetVectors, and require an independently bounded teardown path.
+
+The existing decoder inflates and materializes an entire chunk; stroke_font::strokes emits all strokes of a text, whose limit is 32,768 bytes. Neither becomes bounded by inserting BlockReplay. Large individual paths also allocate and transform all points at once. These remain separate units to cursor and validate before describing the pipeline as fully bounded. No source draft was modified, and no integration tests were run.

@@ -1,0 +1,8 @@
+/** 📐 Experimental directed occurrence check retains the original predicate argument order. */
+export function directedTriangleEdges(source:string){
+ const a="const edges=new Map<string,number>();",b="const optimize=triangles.length<=2048,edges=new Map<string,number>(),edgeRows=new Map<string,[number,number,number][]>();let triangleOrdinal=0;";
+ const c="const key=edgeKey(triangle[at]!,triangle[(at+1)%3]!);edges.set(key,(edges.get(key)??0)+1);}}",d="const u=triangle[at]!,v=triangle[(at+1)%3]!,key=edgeKey(u,v);if(optimize){const rows=edgeRows.get(key)??[];rows.push([u,v,triangleOrdinal]);edgeRows.set(key,rows);}edges.set(key,(edges.get(key)??0)+1);}triangleOrdinal++;}";
+ const e=` for(let i=0;i<triangles.length;i++)for(let j=i+1;j<triangles.length;j++)for(let a=0;a<3;a++)for(let b=0;b<3;b++){yield;const u=triangles[i]![a]!,v=triangles[i]![(a+1)%3]!,x=triangles[j]![b]!,y=triangles[j]![(b+1)%3]!;if(u===x||u===y||v===x||v===y)continue;if(intersects(p(u),p(v),p(x),p(y)))fail('polygon-triangles-overlap');}`;
+ const f=` const groups:[number,number,number][][]=[];for(const rows of edgeRows.values()){yield;groups.push(rows);}for(let i=0;i<groups.length;i++)for(let j=i+1;j<groups.length;j++){yield;const left=groups[i]!,right=groups[j]!,[u,v]=left[0]!,[x,y]=right[0]!;if(u===x||u===y||v===x||v===y)continue;for(const a of left)for(const b of right){yield;if(a[2]===b[2])continue;const first=a[2]<b[2]?a:b,second=a[2]<b[2]?b:a;if(intersects(p(first[0]),p(first[1]),p(second[0]),p(second[1])))fail('polygon-triangles-overlap');}}`;
+ for(const [old,next] of [[a,b],[c,d],[e," if(optimize){"+f+"}else{"+e+"}"]]){if(source.split(old).length!==2)throw Error("directed occurrence anchor");source=source.replace(old,next)}return source;
+}

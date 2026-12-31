@@ -33,7 +33,7 @@ export class Write{
 }
 
 export const WIDTHS:readonly(readonly[string,number])[]=[
- ["gltf_document",7],["gltf_asset",8],["gltf_scene",6],["gltf_scene_node",5],["gltf_extension_used",4],["gltf_extension_required",4],["gltf_resolved_buffer",3],["gltf_resolved_byte",4],
+ ["gltf_document",8],["gltf_asset",8],["gltf_scene",6],["gltf_scene_node",5],["gltf_extension_used",4],["gltf_extension_required",4],["gltf_resolved_buffer",3],["gltf_resolved_byte",4],
  ["gltf_json_value",7],["gltf_json_array_element",4],["gltf_json_object_member",5],
  ["gltf_node",12],["gltf_node_child",5],["gltf_node_matrix",1],["gltf_node_matrix_component",6],["gltf_node_translation",1],["gltf_node_translation_component",6],["gltf_node_rotation",1],["gltf_node_rotation_component",6],["gltf_node_scale",1],["gltf_node_scale_component",6],["gltf_node_weight",6],
  ["gltf_mesh",6],["gltf_mesh_weight",6],["gltf_primitive",11],["gltf_primitive_attribute",6],["gltf_morph_target",3],["gltf_morph_attribute",6],

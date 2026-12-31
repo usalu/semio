@@ -1,0 +1,58 @@
+{
+  "obstacle": "碍:角",
+  "edits": [
+    {
+      "field": "x",
+      "value": "-2",
+      "expected": -2
+    },
+    {
+      "field": "y",
+      "value": "3",
+      "expected": 3
+    },
+    {
+      "field": "z",
+      "value": "4",
+      "expected": 4
+    },
+    {
+      "field": "width",
+      "value": "5",
+      "expected": 5
+    },
+    {
+      "field": "depth",
+      "value": "6",
+      "expected": 6
+    },
+    {
+      "field": "height",
+      "value": "7",
+      "expected": 7
+    }
+  ],
+  "invalid": [
+    {
+      "field": "width",
+      "value": "0"
+    },
+    {
+      "field": "depth",
+      "value": "-1"
+    },
+    {
+      "field": "x",
+      "value": "NaN"
+    },
+    {
+      "field": "height",
+      "value": "inf"
+    }
+  ],
+  "window": {
+    "count": 50,
+    "offset": 35,
+    "rows": 3
+  }
+}

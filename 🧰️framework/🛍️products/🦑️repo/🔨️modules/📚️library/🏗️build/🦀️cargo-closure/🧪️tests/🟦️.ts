@@ -13,6 +13,7 @@ import {ClosedWorkspaceRefusalV1,closedWorkspaceV1,materializeClosedWorkspaceV1,
 import {closeCargoInvocationV1,packageDirectoriesV1,rebaserV1,selectionOfV1,type ClosedInvocationV1} from "../🔌️invocation/🟦️.ts";
 import lockCases from "./🧫️fixtures/🔣️lock.json" with {type:"json"};
 import selectionCases from "./🧫️fixtures/🔣️selection.json" with {type:"json"};
+import compilerless from "./🧫️fixtures/compilerless-settlement.json" with {type:"json"};
 
 /** 🧪️ Contract: a Cargo command against the generated closed workspace gives the very units of the whole workspace (equal `-C metadata`, equal `extra-filename`, equal unit-cache keys, all units fresh in the target directory of the whole-workspace build), its lock equals the one Cargo writes for the closed manifest, and a missing or broken crate outside the closure refuses the whole workspace but never the closed one. Real cargo is the oracle. */
 const scratch:string[]=[];
@@ -81,6 +82,17 @@ function closed(root:string,args:readonly string[],extra:Partial<Parameters<type
 const manifestOf=(root:string,directory:string)=>join(root,directory,"Cargo.toml");
 const metadata=(manifest:string,cwd:string,extra:readonly string[]=[])=>{const answer=run(["metadata","--format-version=1","--offline","--locked","--manifest-path",manifest,...extra],cwd);return answer;};
 const names=(text:string,root:string)=>{const data=JSON.parse(text.split(root).join("<R>"));return {data};};
+
+real("lock settlement bypasses compiler wrappers and preserves the selected package",()=>{
+ const root=fixture(),manifest=manifestOf(root,"crates/"+compilerless.package);
+ const missing=join(root,"missing-compiler");
+ write(root,{".cargo/config.toml":`[build]\nrustc = ${JSON.stringify(missing)}\n`});
+ const environment={...plain(join(root,".home")),...Object.fromEntries(compilerless.wrappers.map(name=>[name,join(root,"missing-wrapper")]))};
+ const answer=closed(root,["check","-p",compilerless.package,"--manifest-path",manifest],{environment});
+ const oracle=metadata(selectionOfV1(answer.args)!.manifest!,root);
+ expect(oracle.status,oracle.stderr).toBe(0);
+ expect(JSON.parse(oracle.stdout).packages.some((row:{name:string})=>row.name===compilerless.package)).toBe(true);
+});
 
 test("the lock pruned to a closure equals the expected text and the independent Python oracle",()=>{
  const python=spawnSync("uv",["run","--no-project","--python","3.12","python","-I",fileURLToPath(new URL("./🐍️.py",import.meta.url))],{input:JSON.stringify(lockCases),encoding:"utf8"});
@@ -300,3 +312,4 @@ real("a mirror whose directory a sweep removed but whose completion marker staye
  rmSync(join(again.root,"crates"),{force:true});expect(mirrorIntactV1(workspace,again.root,[])).toBe(false);
  const healed=materializeClosedWorkspaceV1(workspace,directory),loadedAgain=metadata(join(healed.root,"crates/app/Cargo.toml"),root);expect(loadedAgain.status,loadedAgain.stderr).toBe(0);
 });
+

@@ -25,8 +25,7 @@ pub use replay_ingress::ReplayIngressPoll;
 #[path = "📥️staging/replay-channel.rs"]
 mod replay_channel;
 
-#[path = "📥️staging/projection-mount.rs"]
-pub mod projection_mount;
+pub use semio_plugin_decl_emission::projection_mount;
 #[path = "📥️staging/projection-owner.rs"]
 mod projection_owner;
 #[path = "📥️staging/projection-output.rs"]

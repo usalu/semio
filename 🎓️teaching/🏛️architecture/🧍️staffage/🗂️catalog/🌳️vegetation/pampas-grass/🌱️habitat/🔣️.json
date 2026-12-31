@@ -1,0 +1,513 @@
+{
+  "$schema": "../../../../🧬️schema/🌱️habitat/🔣️.json",
+  "version": "semio.staffage-habitat/v1",
+  "habitat": {
+    "asset": "pampas-grass",
+    "species": "Cortaderia selloana (Schult. & Schult.f.) Asch. & Graebn.",
+    "family": "Poaceae",
+    "habit": "semi-evergreen",
+    "origin": {
+      "en": "Native to the grasslands of southern South America; planted as an ornamental and naturalised, partly invasive, in mild climates.",
+      "de": "Heimisch in den Grasländern des südlichen Südamerika; als Ziergras gepflanzt und in milden Klimaten eingebürgert, teils invasiv."
+    },
+    "climate": {
+      "hardinessC": -23.3,
+      "chillDays": 0,
+      "coldestMonthC": 19,
+      "warmthK": 1800,
+      "warmestMonthC": [
+        16,
+        33.5
+      ],
+      "precipitationMm": [
+        500,
+        2000
+      ],
+      "limitC": -12
+    },
+    "site": {
+      "light": "full-sun",
+      "moisture": "fresh",
+      "soil": {
+        "en": "Well-drained sandy loam; dislikes winter wet",
+        "de": "Durchlässiger sandiger Lehm; verträgt keine Winternässe"
+      },
+      "ph": [
+        5.5,
+        8.0
+      ],
+      "elevationM": [
+        0,
+        2000
+      ],
+      "spacingM": 2.0,
+      "notes": {
+        "en": "Tie up the foliage over winter in cold regions; the blade edges cut skin. Do not plant near natural habitats where it spreads.",
+        "de": "In kalten Lagen den Schopf über Winter zusammenbinden; die Blattränder schneiden. Nicht nahe Naturflächen pflanzen, wo es sich ausbreitet."
+      }
+    },
+    "regions": [
+      {
+        "id": "native-south-america",
+        "title": {
+          "en": "Southern South America",
+          "de": "Südliches Südamerika"
+        },
+        "kind": "native",
+        "ring": [
+          [
+            -73.0,
+            -30.0
+          ],
+          [
+            -70.0,
+            -23.0
+          ],
+          [
+            -62.0,
+            -24.0
+          ],
+          [
+            -54.0,
+            -24.0
+          ],
+          [
+            -48.0,
+            -27.0
+          ],
+          [
+            -52.0,
+            -33.0
+          ],
+          [
+            -57.0,
+            -36.0
+          ],
+          [
+            -62.0,
+            -39.0
+          ],
+          [
+            -65.0,
+            -43.0
+          ],
+          [
+            -72.0,
+            -42.0
+          ],
+          [
+            -74.0,
+            -37.0
+          ]
+        ]
+      },
+      {
+        "id": "naturalised-california",
+        "title": {
+          "en": "Coastal California",
+          "de": "Küstenkalifornien"
+        },
+        "kind": "naturalised",
+        "ring": [
+          [
+            -125.0,
+            42.0
+          ],
+          [
+            -122.0,
+            42.0
+          ],
+          [
+            -116.0,
+            33.0
+          ],
+          [
+            -118.0,
+            32.0
+          ],
+          [
+            -124.0,
+            37.0
+          ]
+        ]
+      },
+      {
+        "id": "naturalised-southwest-europe",
+        "title": {
+          "en": "Atlantic southwestern Europe",
+          "de": "Atlantisches Südwesteuropa"
+        },
+        "kind": "naturalised",
+        "ring": [
+          [
+            -10.0,
+            36.0
+          ],
+          [
+            -6.0,
+            36.0
+          ],
+          [
+            -1.0,
+            43.0
+          ],
+          [
+            -1.0,
+            46.0
+          ],
+          [
+            -5.0,
+            48.0
+          ],
+          [
+            -10.0,
+            44.0
+          ]
+        ]
+      },
+      {
+        "id": "naturalised-new-zealand",
+        "title": {
+          "en": "New Zealand",
+          "de": "Neuseeland"
+        },
+        "kind": "naturalised",
+        "ring": [
+          [
+            166.0,
+            -46.0
+          ],
+          [
+            170.0,
+            -47.0
+          ],
+          [
+            179.0,
+            -38.0
+          ],
+          [
+            173.0,
+            -34.0
+          ],
+          [
+            171.0,
+            -41.0
+          ]
+        ]
+      },
+      {
+        "id": "cultivated-europe",
+        "title": {
+          "en": "Temperate Europe",
+          "de": "Gemäßigtes Europa"
+        },
+        "kind": "cultivated",
+        "ring": [
+          [
+            -9.0,
+            37.0
+          ],
+          [
+            -9.0,
+            44.0
+          ],
+          [
+            -2.0,
+            49.0
+          ],
+          [
+            -5.0,
+            58.0
+          ],
+          [
+            8.0,
+            58.0
+          ],
+          [
+            18.0,
+            60.0
+          ],
+          [
+            30.0,
+            60.0
+          ],
+          [
+            40.0,
+            52.0
+          ],
+          [
+            40.0,
+            46.0
+          ],
+          [
+            28.0,
+            42.0
+          ],
+          [
+            22.0,
+            37.0
+          ],
+          [
+            12.0,
+            38.0
+          ],
+          [
+            3.0,
+            42.0
+          ],
+          [
+            -2.0,
+            36.0
+          ]
+        ]
+      }
+    ],
+    "indoor": false,
+    "planting": [
+      {
+        "id": "container",
+        "title": {
+          "en": "Container plant",
+          "de": "Containerpflanze"
+        },
+        "meanC": [
+          10,
+          22
+        ],
+        "depthM": 0.25,
+        "stages": [
+          "spring-regrowth",
+          "full-foliage"
+        ]
+      },
+      {
+        "id": "division",
+        "title": {
+          "en": "Division",
+          "de": "Teilung"
+        },
+        "meanC": [
+          8,
+          18
+        ],
+        "depthM": 0.2,
+        "stages": [
+          "spring-regrowth"
+        ]
+      }
+    ],
+    "calendar": [
+      {
+        "id": "winter-tussock",
+        "title": {
+          "en": "Winter tussock",
+          "de": "Winterhorst"
+        },
+        "description": {
+          "en": "Fountain of arching blades greyed and partly straw-brown at the tips; old culms with thinned, weathered buff plumes still standing.",
+          "de": "Fontäne überhängender Halme, vergraut und an den Spitzen strohbraun; alte Halme mit gelichteten, verwitterten beigen Wedeln stehen noch."
+        },
+        "all": [
+          {
+            "kind": "after",
+            "since": "plume-ripening",
+            "days": 20
+          },
+          {
+            "kind": "mean",
+            "when": "below",
+            "valueC": 7
+          }
+        ],
+        "latest": [
+          {
+            "kind": "after",
+            "since": "plume-ripening",
+            "days": 120
+          }
+        ]
+      },
+      {
+        "id": "spring-regrowth",
+        "title": {
+          "en": "Spring regrowth",
+          "de": "Austrieb"
+        },
+        "description": {
+          "en": "Old plumes and culms gone; a low combed tussock 0.8 m high of brown old blades with fresh grey-green shoots pushing up 20 to 60 cm from the crown.",
+          "de": "Alte Wedel und Halme entfernt; niedriger, ausgekämmter Horst von 0,8 m aus braunen alten Blättern, aus dem 20 bis 60 cm lange, frische graugrüne Triebe wachsen."
+        },
+        "all": [
+          {
+            "kind": "day-length",
+            "when": "above",
+            "hours": 11.5
+          },
+          {
+            "kind": "mean",
+            "when": "above",
+            "valueC": 8
+          }
+        ]
+      },
+      {
+        "id": "full-foliage",
+        "title": {
+          "en": "Full foliage",
+          "de": "Volles Laub"
+        },
+        "description": {
+          "en": "Dense fountain of grey-green, sharp-edged blades up to 1.8 m long arching to the ground; no flower culms.",
+          "de": "Dichte Fontäne graugrüner, scharfkantiger Blätter bis 1,8 m, zum Boden übergeneigt; keine Blütenhalme."
+        },
+        "all": [
+          {
+            "kind": "warmth",
+            "since": "spring-regrowth",
+            "baseC": 5,
+            "sumK": 400
+          }
+        ]
+      },
+      {
+        "id": "plume-emergence",
+        "title": {
+          "en": "Plumes emerging",
+          "de": "Wedelschieben"
+        },
+        "description": {
+          "en": "Stiff pale-green culms 1.8 to 2.3 m rise above the foliage, each tipped by a narrow, still sheathed, pinkish-silver panicle 30 to 45 cm long.",
+          "de": "Steife hellgrüne Halme von 1,8 bis 2,3 m überragen das Laub, jeder mit einer schmalen, noch eingehüllten, rosa-silbernen Rispe von 30 bis 45 cm."
+        },
+        "all": [
+          {
+            "kind": "warmth",
+            "since": "spring-regrowth",
+            "baseC": 10,
+            "sumK": 700
+          }
+        ]
+      },
+      {
+        "id": "flowering",
+        "title": {
+          "en": "Flowering",
+          "de": "Blüte"
+        },
+        "description": {
+          "en": "Eight culms to 2.5 m with dense, upright, silvery-white silky plumes 60 cm long over the green fountain.",
+          "de": "Acht Halme bis 2,5 m mit dichten, aufrechten, silberweiß seidigen Wedeln von 60 cm über der grünen Fontäne."
+        },
+        "all": [
+          {
+            "kind": "warmth",
+            "since": "spring-regrowth",
+            "baseC": 10,
+            "sumK": 1100
+          }
+        ],
+        "latest": [
+          {
+            "kind": "day-length",
+            "when": "below",
+            "hours": 10.8
+          },
+          {
+            "kind": "after",
+            "since": "plume-emergence",
+            "days": 30
+          }
+        ]
+      },
+      {
+        "id": "plume-ripening",
+        "title": {
+          "en": "Ripening plumes",
+          "de": "Reifende Wedel"
+        },
+        "description": {
+          "en": "Plumes open, fluffy and cream to buff, shedding seed down; outer blades turning straw-coloured.",
+          "de": "Wedel offen, flauschig, cremefarben bis beige, mit fliegendem Samenflaum; äußere Blätter werden strohfarben."
+        },
+        "all": [
+          {
+            "kind": "after",
+            "since": "flowering",
+            "days": 55
+          }
+        ]
+      }
+    ],
+    "authored": "flowering",
+    "steady": "full-foliage",
+    "observations": [
+      {
+        "station": "frankfurt-am-main",
+        "stage": "spring-regrowth",
+        "from": 60,
+        "to": 151,
+        "reference": "clemson-grasses"
+      },
+      {
+        "station": "zurich",
+        "stage": "flowering",
+        "from": 152,
+        "to": 334,
+        "reference": "ncsu-cortaderia-selloana"
+      },
+      {
+        "station": "frankfurt-am-main",
+        "stage": "flowering",
+        "from": 244,
+        "to": 304,
+        "reference": "naturadb-cortaderia-selloana"
+      }
+    ],
+    "source": "literature",
+    "estimates": [
+      "climate.chillDays",
+      "climate.warmthK",
+      "climate.warmestMonthC",
+      "climate.precipitationMm",
+      "climate.limitC",
+      "site.moisture",
+      "site.soil",
+      "site.elevationM",
+      "site.notes",
+      "regions.native-south-america",
+      "regions.naturalised-california",
+      "regions.naturalised-southwest-europe",
+      "regions.naturalised-new-zealand",
+      "regions.cultivated-europe",
+      "planting",
+      "calendar"
+    ],
+    "references": [
+      {
+        "id": "ncsu-cortaderia-selloana",
+        "citation": "North Carolina Extension Gardener Plant Toolbox: Cortaderia selloana. Hardiness: USDA zones 6a to 10b.",
+        "url": "https://plants.ces.ncsu.edu/plants/cortaderia-selloana/"
+      },
+      {
+        "id": "clemson-grasses",
+        "citation": "Clemson Cooperative Extension HGIC: Ornamental grasses (cut back in late winter or early spring; warm-season grasses divided just before new growth).",
+        "url": "https://hgic.clemson.edu/factsheet/ornamental-grasses/"
+      },
+      {
+        "id": "naturadb-cortaderia-selloana",
+        "citation": "NaturaDB: Amerikanisches Pampasgras",
+        "url": "https://www.naturadb.de/pflanzen/cortaderia-selloana/"
+      },
+      {
+        "id": "asu-cortaderia",
+        "citation": "Arizona State University, Cortaderia selloana plant profile",
+        "url": "https://www.asu.edu/lib/camartin/plants/Plant%20html%20files/cortaderiaselloana.html"
+      },
+      {
+        "id": "wiki-cortaderia",
+        "citation": "Wikipedia, Cortaderia selloana",
+        "url": "https://en.wikipedia.org/wiki/Cortaderia_selloana"
+      }
+    ]
+  }
+}

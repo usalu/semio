@@ -1,0 +1,138 @@
+{
+  "base": {
+    "kind": "document-archive-application-receipt",
+    "documentId": "remodel:workspace",
+    "clientInstanceId": "9aa0a311-09f5-4319-97a3-4ba384013000",
+    "receiptId": 1,
+    "status": "applied"
+  },
+  "cases": [
+    {
+      "name": "applied",
+      "fields": {},
+      "omit": [],
+      "valid": true
+    },
+    {
+      "name": "unavailable in space",
+      "fields": {
+        "status": "unavailable",
+        "spaceId": "site"
+      },
+      "omit": [],
+      "valid": true
+    },
+    {
+      "name": "largest safe receipt",
+      "fields": {
+        "receiptId": 9007199254740991
+      },
+      "omit": [],
+      "valid": true
+    },
+    {
+      "name": "non-positive receipt",
+      "fields": {
+        "receiptId": 0
+      },
+      "omit": [],
+      "valid": false
+    },
+    {
+      "name": "fractional receipt",
+      "fields": {
+        "receiptId": 1.5
+      },
+      "omit": [],
+      "valid": false
+    },
+    {
+      "name": "unsafe receipt",
+      "fields": {
+        "receiptId": 9007199254740992
+      },
+      "omit": [],
+      "valid": false
+    },
+    {
+      "name": "missing receipt",
+      "fields": {},
+      "omit": [
+        "receiptId"
+      ],
+      "valid": false
+    },
+    {
+      "name": "missing document",
+      "fields": {},
+      "omit": [
+        "documentId"
+      ],
+      "valid": false
+    },
+    {
+      "name": "unsupported disposition",
+      "fields": {
+        "status": "pending"
+      },
+      "omit": [],
+      "valid": false
+    },
+    {
+      "name": "unknown member",
+      "fields": {
+        "extra": true
+      },
+      "omit": [],
+      "valid": false
+    },
+    {
+      "name": "null space",
+      "fields": {
+        "spaceId": null
+      },
+      "omit": [],
+      "valid": false
+    },
+    {
+      "name": "empty space",
+      "fields": {
+        "spaceId": ""
+      },
+      "omit": [],
+      "valid": false
+    },
+    {
+      "name": "invalid client",
+      "fields": {
+        "clientInstanceId": "foreign"
+      },
+      "omit": [],
+      "valid": false
+    }
+  ],
+  "identityCases": [
+    {
+      "name": "control character in document",
+      "field": "documentId",
+      "value": "a\u0000b"
+    },
+    {
+      "name": "control character in space",
+      "field": "spaceId",
+      "value": "ab"
+    },
+    {
+      "name": "UTF-8 oversized document",
+      "field": "documentId",
+      "value": "界",
+      "repeat": 86
+    },
+    {
+      "name": "UTF-8 oversized space",
+      "field": "spaceId",
+      "value": "界",
+      "repeat": 86
+    }
+  ]
+}

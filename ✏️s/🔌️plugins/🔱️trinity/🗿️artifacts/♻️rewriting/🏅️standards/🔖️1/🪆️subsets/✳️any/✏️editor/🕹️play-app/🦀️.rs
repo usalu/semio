@@ -106,7 +106,7 @@ impl ArtifactEditor for TrinityRewritingPlayApp {
             )
             .with_factory_type::<EditorApp<Self>, RewritingDocumentJobFactory>()
         });
-        window_config::job::TOOL_IDS
+        crate::editor::rewriting::window_job::TOOL_IDS
             .iter()
             .map(|tool| {
                 semio_plugin::ArtifactBoundedFirstStepProof::new::<EditorApp<Self>>(
@@ -115,9 +115,9 @@ impl ArtifactEditor for TrinityRewritingPlayApp {
                     "RewritingWindowConfigJobFactory",
                     tool,
                     REWRITE_RULE_SCHEMA,
-                    window_config::job::contract(),
+                    crate::editor::rewriting::window_job::contract(),
                 )
-                .with_factory_type::<EditorApp<Self>, window_config::job::RewritingWindowConfigJobFactory>()
+                .with_factory_type::<EditorApp<Self>, crate::editor::rewriting::window_job::RewritingWindowConfigJobFactory>()
             })
             .chain(documents)
             .chain(REWRITING_CHILD_EDIT_TOOL_IDS.iter().map(|tool| resumable_proof::<RewritingChildEditJobFactory>("RewritingChildEditJobFactory", tool, REWRITING_DOCUMENT_RAW_BYTES)))
@@ -127,7 +127,7 @@ impl ArtifactEditor for TrinityRewritingPlayApp {
 
     fn register_tool_job_factories(registry: &mut semio_plugin::ArtifactToolFactoryRegistry<'_, EditorApp<Self>>) -> Result<(), Fault> {
         let controller = registry.controller_id().to_string();
-        registry.register(window_config::job::RewritingWindowConfigJobFactory::new(&controller))?;
+        registry.register(crate::editor::rewriting::window_job::RewritingWindowConfigJobFactory::new(&controller))?;
         registry.register(RewritingDocumentJobFactory::new(&controller))?;
         registry.register(RewritingChildEditJobFactory::new(&controller))?;
         registry.register(RewritingImportJobFactory::new(&controller))
@@ -138,7 +138,7 @@ impl ArtifactEditor for TrinityRewritingPlayApp {
         if [REWRITING_DOCUMENT_TOOL_IDS, REWRITING_CHILD_EDIT_TOOL_IDS, REWRITING_IMPORT_TOOL_IDS].iter().any(|ids| ids.contains(&original.tool_id.as_str())) {
             return rewriting_build_document_tool_job(request, output, cx);
         }
-        window_config::job::build_job(request, output, cx)
+        crate::editor::rewriting::window_job::build_job(request, output, cx)
     }
 
     /// 🧾️ Store publication authority for the `Artifact` lane — without it the host refuses every document

@@ -1,3 +1,4 @@
+import { portableCatalogBindingNotice } from "../🎒️portable-catalog/binding-notice.ts";
 /** 🧾️ Document transfer notices, open-with grouping, check-in and sync status, and the tutorial UI bridge.
  *
  * 🧱️ Child module of {@link ../🟦️.tsx | ShellHelpers}, which re-exports every public name below so import specifiers stay unchanged.
@@ -262,6 +263,8 @@ export type DocumentTransferNoticeV1 =
   | "file-chooser-blocked"
   | "import-cancelled"
   | "import-size-limit"
+  | "import-original-size-limit"
+  | "import-catalog-bindings"
   | "import-empty-file"
   | "import-file-changed"
   | "import-media-failed"
@@ -318,6 +321,8 @@ export const DOCUMENT_TRANSFER_NOTICE_LABELS_V1: Readonly<Record<DocumentTransfe
   "import-file-changed": { en: "“{file}” changed while it was being read. Select the file again.", de: "„{file}“ wurde beim Lesen verändert. Wähle die Datei erneut aus." },
   "import-media-failed": { en: "“{file}” could not be imported. Check that the file uses a supported format.", de: "„{file}“ konnte nicht importiert werden. Prüfe, ob die Datei ein unterstütztes Format verwendet." },
   "import-size-limit": { en: "“{file}” exceeds the {limit} limit for this import.", de: "„{file}“ überschreitet die Grenze von {limit} für diesen Import." },
+  "import-catalog-bindings": portableCatalogBindingNotice,
+  "import-original-size-limit": { en: "“{file}” was not imported. The original-file limit for this import is {limit} bytes. Choose a smaller original file.", de: "„{file}“ wurde nicht importiert. Die Grenze für Originaldateien bei diesem Import beträgt {limit} Byte. Wähle eine kleinere Originaldatei." },
   "stroke-interrupted": { en: "The stroke ended early.", de: "Der Strich endete früher." },
   "shape-interrupted": { en: "The shape was not drawn.", de: "Die Form wurde nicht gezeichnet." },
   "move-interrupted": { en: "Move cancelled.", de: "Verschieben abgebrochen." },
@@ -368,7 +373,8 @@ export const IMPORT_CANCEL_LABEL_V1 = { en: "Cancel", de: "Abbrechen" } as const
 /** 🗣️ The localized notice for one outcome; an unknown locale renders every language. */
 export function documentTransferNoticeTextV1(notice: DocumentTransferNoticeV1, file: string, locale: string, maximumBytes?: number): string {
   const label = DOCUMENT_TRANSFER_NOTICE_LABELS_V1[notice];
-  const filled = maximumBytes === undefined ? label : { en: label.en.replaceAll("{limit}", byteExtentTextV1(maximumBytes, "en")), de: label.de.replaceAll("{limit}", byteExtentTextV1(maximumBytes, "de")) };
+  const limit = (language: "en" | "de") => notice === "import-original-size-limit" ? new Intl.NumberFormat(language).format(maximumBytes!) : byteExtentTextV1(maximumBytes!, language);
+  const filled = maximumBytes === undefined ? label : { en: label.en.replaceAll("{limit}", limit("en")), de: label.de.replaceAll("{limit}", limit("de")) };
   return localizedLabelTextV1(filled, locale).replaceAll("{file}", () => file);
 }
 

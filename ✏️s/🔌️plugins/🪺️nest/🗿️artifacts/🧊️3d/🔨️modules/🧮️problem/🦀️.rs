@@ -11,23 +11,46 @@ use semio_s_plugin_nest_spatial::{
 };
 use std::collections::{BTreeMap, BTreeSet};
 
+#[path = "🪆️children/🦀️.rs"]
+pub mod children;
+use children::CapturedLinkedMeshes;
+
 /// 📏️ Largest difference in millimetres or quaternion components at which two poses are the same.
 pub const POSE_EPSILON: f64 = 1e-6;
 
 const SNAP: f64 = 1e9;
 
+/// 🪆️ The inventory slot containing a linked mesh.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum LinkedMeshSlot { Part, Container }
+
+/// 🕸️ Local vertex and triangle data from a captured child.
+pub type LinkedMesh<'a> = (&'a [f64], &'a [u32]);
+type MeshResolver<'a> = dyn Fn(LinkedMeshSlot, &str) -> Option<LinkedMesh<'a>> + 'a;
+
+fn captured_mesh(input: Option<LinkedMesh<'_>>) -> Result<(Vec<V3>, Vec<[u32; 3]>), MeshChildGeometryError> {
+    let (positions, indices) = input.ok_or(MeshChildGeometryError::Absent)?;
+    if positions.is_empty() || indices.is_empty() || positions.len() % 3 != 0 || indices.len() % 3 != 0 || positions.iter().any(|value| !value.is_finite()) || indices.iter().any(|index| *index as usize >= positions.len() / 3) {
+        return Err(MeshChildGeometryError::InvalidGeometry);
+    }
+    Ok(mesh(positions, indices))
+}
+
 /// 🛑️ Why a document has no engine problem.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Nest3dProblemError {
     /// 🧸️ A part or container whose composed mesh child has not been loaded into the document.
-    MeshChild(String),
+    MeshChild { id: String, container: bool, cause: MeshChildGeometryError },
+    /// 🛑️ An inline target mesh has an invalid transform.
+    InvalidMesh { id: String },
 }
 
 impl Nest3dProblemError {
     /// 🔤️ Stable identifier.
     pub const fn id(&self) -> &'static str {
         match self {
-            Self::MeshChild(_) => "mesh-child",
+            Self::MeshChild { .. } => "mesh-child",
+            Self::InvalidMesh { .. } => "invalid-mesh",
         }
     }
 }
@@ -75,14 +98,21 @@ fn orientations(orientation: &Orientation3d) -> OrientationPolicy {
     }
 }
 
-fn part(source: &Part3d, groups: &[&String], containers: &[(String, u32)]) -> Result<SpatialPart, Nest3dProblemError> {
+fn part(source: &Part3d, groups: &[&String], containers: &[(String, u32)], capture: Option<&MeshResolver<'_>>) -> Result<SpatialPart, Nest3dProblemError> {
     let shape = match &source.shape {
         Shape3d::Box { width, depth, height } => SpatialShape::Box { size: [*width, *depth, *height] },
         Shape3d::Mesh { positions, indices } => {
             let (vertices, triangles) = mesh(positions, indices);
             SpatialShape::Mesh { vertices, triangles }
         }
-        Shape3d::MeshChild { .. } => return Err(Nest3dProblemError::MeshChild(source.id.clone())),
+        Shape3d::MeshChild { child } => {
+            let geometry = match capture {
+                Some(capture) => captured_mesh(capture(LinkedMeshSlot::Part, &source.id)),
+                None => resolve_mesh_child(child),
+            };
+            let (vertices, triangles) = geometry.map_err(|cause| Nest3dProblemError::MeshChild { id: source.id.clone(), container: false, cause })?;
+            SpatialShape::Mesh { vertices, triangles }
+        },
     };
     let offset = local_offset(&source.shape);
     let mut out = SpatialPart::new(shape, source.quantity);
@@ -102,15 +132,26 @@ fn part(source: &Part3d, groups: &[&String], containers: &[(String, u32)]) -> Re
     Ok(out)
 }
 
-fn container(source: &Container3d) -> Result<SpatialContainer, Nest3dProblemError> {
+fn container(source: &Container3d, capture: Option<&MeshResolver<'_>>) -> Result<SpatialContainer, Nest3dProblemError> {
     let shape = match &source.shape {
         ContainerShape3d::Box { width, depth, height } => ContainerShape::Box { size: [*width, *depth, *height] },
         ContainerShape3d::Cylinder { radius, height } => ContainerShape::Cylinder { radius: *radius, height: *height },
-        ContainerShape3d::Mesh { positions, indices } => {
-            let (vertices, triangles) = mesh(positions, indices);
+        ContainerShape3d::Mesh { positions, indices, scale, .. } => {
+            let positions = scaled_mesh_positions(positions, *scale).ok_or_else(|| Nest3dProblemError::InvalidMesh { id: source.id.clone() })?;
+            let (vertices, triangles) = mesh(&positions, indices);
             ContainerShape::Mesh { vertices, triangles }
         }
-        ContainerShape3d::MeshChild { .. } => return Err(Nest3dProblemError::MeshChild(source.id.clone())),
+        ContainerShape3d::MeshChild { child, scale } => {
+            let geometry = match capture {
+                Some(capture) => captured_mesh(capture(LinkedMeshSlot::Container, &source.id)),
+                None => resolve_mesh_child(child),
+            };
+            let (vertices, triangles) = geometry.map_err(|cause| Nest3dProblemError::MeshChild { id: source.id.clone(), container: true, cause })?;
+            let positions: Vec<_> = vertices.into_iter().flatten().collect();
+            let positions = scaled_mesh_positions(&positions, *scale).ok_or_else(|| Nest3dProblemError::InvalidMesh { id: source.id.clone() })?;
+            let vertices = positions.chunks_exact(3).map(|p| [p[0], p[1], p[2]]).collect();
+            ContainerShape::Mesh { vertices, triangles }
+        },
     };
     let mut out = SpatialContainer::new(shape, source.quantity);
     out.obstacles = source.obstacles.iter().map(|o| EngineObstacle { shape: SpatialShape::Box { size: [o.width, o.depth, o.height] }, position: [o.x + o.width / 2.0, o.y + o.depth / 2.0, o.z + o.height / 2.0], rotation: IDENTITY }).collect();
@@ -166,16 +207,46 @@ pub fn same_pose(a: &Placement3d, b: &Placement3d) -> bool {
 impl Nest3dProblem {
     /// 🆕️ Compiles a document; the engine still judges whether the problem can be solved.
     pub fn new(document: &Nest3dSnapshot) -> Result<Self, Nest3dProblemError> {
+        Self::compile(document, None)
+    }
+
+    /// 🪆️ Compiles against exactly the child content captured with this request.
+    pub fn with_child_content(document: &Nest3dSnapshot, children: &semio_plugin::ChildContentView) -> Result<Self, Nest3dProblemError> {
+        Self::with_captured_meshes(document, &CapturedLinkedMeshes::capture(document, children))
+    }
+
+    /// 🧱️ Reuses validated child meshes while rebinding to the current authored inventory and rules.
+    pub fn with_captured_meshes(document: &Nest3dSnapshot, children: &CapturedLinkedMeshes) -> Result<Self, Nest3dProblemError> {
+        let parts: BTreeMap<_, _> = document.parts.iter().filter_map(|part| {
+            let Shape3d::MeshChild { child } = &part.shape else { return None };
+            children.get(LinkedMeshSlot::Part, child).map(|mesh| (part.id.as_str(), mesh))
+        }).collect();
+        let containers: BTreeMap<_, _> = document.containers.iter().filter_map(|container| {
+            let ContainerShape3d::MeshChild { child, .. } = &container.shape else { return None };
+            children.get(LinkedMeshSlot::Container, child).map(|mesh| (container.id.as_str(), mesh))
+        }).collect();
+        Self::with_linked_meshes(document, |slot, id| {
+            match slot { LinkedMeshSlot::Part => parts.get(id), LinkedMeshSlot::Container => containers.get(id) }
+                .map(|mesh| (mesh.positions.as_slice(), mesh.indices.as_slice()))
+        })
+    }
+
+    /// 📎️ Compiles against one captured child view. The resolver is authoritative for linked geometry.
+    pub fn with_linked_meshes<'a>(document: &Nest3dSnapshot, capture: impl Fn(LinkedMeshSlot, &str) -> Option<LinkedMesh<'a>> + 'a) -> Result<Self, Nest3dProblemError> {
+        Self::compile(document, Some(&capture))
+    }
+
+    fn compile(document: &Nest3dSnapshot, capture: Option<&MeshResolver<'_>>) -> Result<Self, Nest3dProblemError> {
         let mut parts: Vec<&Part3d> = document.parts.iter().collect();
         parts.sort_by(|a, b| a.id.cmp(&b.id));
         let mut containers: Vec<&Container3d> = document.containers.iter().collect();
         containers.sort_by(|a, b| a.id.cmp(&b.id));
         let groups: Vec<&String> = parts.iter().filter_map(|part| part.group.as_ref()).collect::<BTreeSet<_>>().into_iter().collect();
         let container_ids: Vec<(String, u32)> = containers.iter().map(|c| (c.id.clone(), c.quantity)).collect();
-        let compiled: Vec<SpatialContainer> = containers.iter().map(|c| container(c)).collect::<Result<_, _>>()?;
+        let compiled: Vec<SpatialContainer> = containers.iter().map(|c| container(c, capture)).collect::<Result<_, _>>()?;
         let rules = &document.rules;
         let problem = SpatialProblem {
-            parts: parts.iter().map(|source| part(source, &groups, &container_ids)).collect::<Result<_, _>>()?,
+            parts: parts.iter().map(|source| part(source, &groups, &container_ids, capture)).collect::<Result<_, _>>()?,
             rules: SpatialRules {
                 clearance: rules.clearance,
                 objective: match rules.objective {
@@ -183,6 +254,7 @@ impl Nest3dProblem {
                     Objective3d::MinimiseCount => SpatialObjective::MinimiseContainers,
                     Objective3d::MinimiseCost => SpatialObjective::MinimiseCost,
                     Objective3d::MaximiseValue => SpatialObjective::MaximiseValue,
+                    Objective3d::SubsetSum => SpatialObjective::SubsetSum,
                 },
                 min_support: rules.min_support_ratio,
                 gravity: rules.gravity,
@@ -191,6 +263,9 @@ impl Nest3dProblem {
                 no_interlocking: rules.no_interlocking,
                 cavities: rules.cavity_nesting,
                 work_limit: rules.work_limit,
+                target_volume: rules.target_volume,
+                search_lanes: rules.search_lanes.unwrap_or(SpatialRules::default().search_lanes),
+                stall_rounds: rules.stall_rounds.unwrap_or(SpatialRules::default().stall_rounds),
             },
             containers: compiled,
         };

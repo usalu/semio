@@ -129,6 +129,7 @@ mod tests {
         let result = semio_framework_async::block_on(restore(&storage, source, key, "doc", "schema", move || read_cancel.load(Ordering::Acquire), |_, _| {}, move |request| {
             let reply = match request.action {
                 Action::Begin { .. } => { sent.lock().unwrap().push("begin"); Reply::Admitted { activation: 1, lifetime: 2 } }
+                Action::BeginCopy { .. } => Reply::Refused,
                 Action::Page { offset, bytes } => { sent.lock().unwrap().push("page"); Reply::Received { through: offset + bytes.len() as u32 } }
                 Action::Finish => { sent.lock().unwrap().push("finish"); Reply::Verified }
                 Action::Publish => { sent.lock().unwrap().push("publish"); if count.fetch_add(1, Ordering::AcqRel) == 0 { send_cancel.store(true, Ordering::Release); Reply::Pending } else { Reply::Submitted } }

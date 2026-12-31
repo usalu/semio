@@ -1,0 +1,44 @@
+{
+  "version": 1,
+  "triangle": [
+    [
+      20,
+      20,
+      0
+    ],
+    [
+      80,
+      20,
+      0
+    ],
+    [
+      20,
+      80,
+      0
+    ]
+  ],
+  "occluder": [
+    [
+      19,
+      19,
+      1
+    ],
+    [
+      25,
+      19,
+      1
+    ],
+    [
+      19,
+      25,
+      1
+    ]
+  ],
+  "maxFaces": 2048,
+  "maxVertices": 128,
+  "maxWork": 65536,
+  "officialProduct": 71,
+  "spanInches": 120,
+  "scale": "0.0254",
+  "metres": "3.048"
+}

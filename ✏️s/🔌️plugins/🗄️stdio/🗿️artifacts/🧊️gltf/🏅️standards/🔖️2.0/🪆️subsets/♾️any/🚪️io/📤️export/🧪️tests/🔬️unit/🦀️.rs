@@ -59,7 +59,7 @@ async fn glb_total_length_header_matches_actual_bytes_across_alignments() {
             if json_len > 0 {
                 document.extras = Some(GltfJson::String("x".repeat(json_len)));
             }
-            let snap = GltfSnapshot { schema: STDIO_GLTF_DOCUMENT_SCHEMA.into(), document, buffers: if bin_len > 0 { vec![vec![0xABu8; bin_len]] } else { vec![] }, source_form: GltfSourceForm::Glb };
+            let snap = GltfSnapshot { schema: STDIO_GLTF_DOCUMENT_SCHEMA.into(), document, buffers: if bin_len > 0 { vec![vec![0xABu8; bin_len]] } else { vec![] }, source_form: GltfSourceForm::Glb , omitted_opaque_glb_chunks: false };
             let encoded = encode_glb(&snap).expect("encode");
             let declared_total = u32::from_le_bytes(encoded[8..12].try_into().unwrap()) as usize;
             assert_eq!(declared_total, encoded.len(), "total length header wrong for json_len={json_len} bin_len={bin_len}");
@@ -72,7 +72,7 @@ async fn glb_total_length_header_matches_actual_bytes_across_alignments() {
 #[semio_framework_async_macros::async_test]
 async fn glb_json_padding_is_space_and_bin_padding_is_zero() {
     let document = doc_with_buffer(3);
-    let snap = GltfSnapshot { schema: STDIO_GLTF_DOCUMENT_SCHEMA.into(), document, buffers: vec![vec![1u8, 2, 3]], source_form: GltfSourceForm::Glb };
+    let snap = GltfSnapshot { schema: STDIO_GLTF_DOCUMENT_SCHEMA.into(), document, buffers: vec![vec![1u8, 2, 3]], source_form: GltfSourceForm::Glb , omitted_opaque_glb_chunks: false };
     let encoded = encode_glb(&snap).expect("encode");
     let json_len = u32::from_le_bytes(encoded[12..16].try_into().unwrap()) as usize;
     let json_start = 20usize;
@@ -274,7 +274,7 @@ async fn glb_round_trip_preserves_json_and_bin_semantically() {
         meshes: vec![GltfMesh { primitives: vec![GltfPrimitive { attributes: vec![("POSITION".into(), 0)], ..GltfPrimitive::default() }], ..GltfMesh::default() }],
         ..GltfDocument::default()
     };
-    let original = GltfSnapshot { schema: STDIO_GLTF_DOCUMENT_SCHEMA.into(), document, buffers: vec![position_bytes.clone()], source_form: GltfSourceForm::Glb };
+    let original = GltfSnapshot { schema: STDIO_GLTF_DOCUMENT_SCHEMA.into(), document, buffers: vec![position_bytes.clone()], source_form: GltfSourceForm::Glb , omitted_opaque_glb_chunks: false };
     let encoded = encode_glb(&original).expect("encode");
     assert_eq!(&encoded[0..4], b"glTF");
     let decoded = decode_glb(&encoded).expect("decode");
@@ -306,7 +306,7 @@ async fn codec_retention_law_glb_decode_encode_decode_is_semantically_faithful()
         extensions_used: vec!["KHR_materials_unlit".into()],
         ..GltfDocument::default()
     };
-    let original = GltfSnapshot { schema: STDIO_GLTF_DOCUMENT_SCHEMA.into(), document, buffers: vec![bytes], source_form: GltfSourceForm::Glb };
+    let original = GltfSnapshot { schema: STDIO_GLTF_DOCUMENT_SCHEMA.into(), document, buffers: vec![bytes], source_form: GltfSourceForm::Glb , omitted_opaque_glb_chunks: false };
     let encoded = encode_glb(&original).expect("encode");
     let decoded = decode_glb(&encoded).expect("decode");
     assert_eq!(decoded.buffers, original.buffers);
@@ -320,7 +320,7 @@ async fn codec_retention_law_glb_decode_encode_decode_is_semantically_faithful()
 async fn gltf_json_serialize_embeds_glb_sourced_buffer_as_data_uri() {
     let bytes: Vec<u8> = vec![9, 9, 9, 9];
     let document = doc_with_buffer(4);
-    let snap = GltfSnapshot { schema: STDIO_GLTF_DOCUMENT_SCHEMA.into(), document, buffers: vec![bytes.clone()], source_form: GltfSourceForm::Glb };
+    let snap = GltfSnapshot { schema: STDIO_GLTF_DOCUMENT_SCHEMA.into(), document, buffers: vec![bytes.clone()], source_form: GltfSourceForm::Glb , omitted_opaque_glb_chunks: false };
     let text_bytes = serialize_gltf_document(&snap);
     let text = String::from_utf8(text_bytes).unwrap();
     assert!(text.contains("data:application/octet-stream;base64,"));

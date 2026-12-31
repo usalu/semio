@@ -1,0 +1,15 @@
+# Opened input owner integration
+
+The ordinary OpenedUiV1 contract now exposes fill, inputValue and blur. The real adapter registers these in its existing guarded and tracked lifecycle, with exact-one visible targets and bounded values. Both structural mocks were updated. The real-browser suite checks input write/read, blur, length bounds, duplicate target, cancellation of an absent fill and revocation. A real-owner unit regression holds the underlying operation to check abort and finish drain.
+
+Managed repo test-file and typecheck requests were submitted for the changed files; their results were pending at the time of this note. Earlier virtual postimage typecheck receipt 20261230T170010480Z-51518-jilo40 checked 846 sources with zero diagnostics in the three postimages; it is not the final actual-file or browser result. These tests do not establish native IFC mounting, authenticated actors or a shared artifact.
+
+The first real test-file request 20261230T170936718Z-71002-j6efb1 was cancelled before execution (exit 130). Requeued as 20261230T171512878Z-84166-xdcpjb. Actual-source typecheck request 20261230T171449681Z-82896-fvf3rf is pending admission. Both remain capacity-bound; blocker g1-m18-1332 records the delay.
+
+The full importer typecheck 20261230T171449681Z-82896-fvf3rf and narrow --no-importers 20261230T171941373Z-93793-83jx5a timed out without compiler execution. Both requested 3192 MB; the former reported a host maximum of 2851 MB even after managed runs ended, and the latter remained short of capacity. These are not typecheck passes. The two-human tree has explicit OpenedUiV1/OpenedArtifactV1 references only in the contract and adapter; implicit structural consumers are not exhausted by that search.
+
+Direct Bun attempt 20261230T172052415Z-5097-uhtg5x failed before browser launch because the required parent process invocation was missing. Owner test-file run 20261230T172101261Z-6968-t0c0ni passed 13 Vitest tests including the held-fill drain test. Its real-browser worker remains pending nested setup capacity.
+
+The terminal owner test-file receipt 20261230T172101261Z-6968-t0c0ni passed: actual Chromium 1 test / 37 assertions and Vitest 13 tests, with 4955 used files confirmed unchanged on the live tree. This tests the real generic owner, not native IFC or two authenticated actors.
+
+The existing virtual compiler harness now has --actual mode with no source substitutions and optional --core or --browser selection. Bounded actual --core receipt 20261230T172708646Z-69019-y40sja checked the actual contract, adapter and unit files with the real tsconfig, loaded 846 sources and found zero diagnostics in those three selected files. It does not judge other program diagnostics or the importer graph. Four-file receipt 20261230T172638015Z-65277-ydfm91 and browser-only receipt 20261230T172727384Z-71828-mhqj6q each reached the 1500-source cap before diagnostics; neither proves browser TypeScript correctness. The full managed typecheck remains capacity-blocked as documented above.

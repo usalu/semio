@@ -1,0 +1,40 @@
+{
+  "meshBytes": 65556,
+  "cases": [
+    {
+      "name": "stored",
+      "python": true,
+      "strict": true
+    },
+    {
+      "name": "descriptor",
+      "python": true,
+      "strict": true
+    },
+    {
+      "name": "unsigned-descriptor",
+      "python": true,
+      "strict": true
+    },
+    {
+      "name": "comment",
+      "python": true,
+      "strict": true
+    },
+    {
+      "name": "local-name",
+      "python": false,
+      "strict": false
+    },
+    {
+      "name": "central-crc",
+      "python": false,
+      "strict": false
+    },
+    {
+      "name": "descriptor-crc",
+      "python": true,
+      "strict": false
+    }
+  ]
+}

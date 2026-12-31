@@ -18,7 +18,7 @@ use semio_s_artifact_remodel_remodeling_examples::examples::synthetic_orbit::PRI
 use semio_s_artifact_remodel_remodeling_examples::examples::synthetic_orbit::STREAM_ID;
 use semio_s_artifact_remodel_remodeling_cmd_ingest::editor::remodeling::commands::import_frame_payload::ImportFramePayload;
 use semio_s_artifact_remodel_remodeling_images::editor::remodeling::engine::images as remodeling_image;
-use crate::editor::remodeling::unit_tests::context::{app_with_registry, close, dispatch, durable, pump_run, render_json, settle, run_action, run_arguments, start_reconstruction, RemodelingApp};
+use crate::editor::remodeling::unit_tests::context::{app_with_registry, close, dispatch, durable, pump_run, render_in_window, render_json, settle, run_action, run_arguments, start_reconstruction, RemodelingApp};
 use semio_s_artifact_remodel_remodeling_editor::editor::remodeling::RemodelingCommand;
 use semio_s_artifact_remodel_remodeling_lie::standards::v1::subsets::any::schema::lie_internals::umeyama;
 use semio_s_artifact_remodel_remodeling_lie::standards::v1::subsets::any::schema::lie_internals::Quatd;
@@ -583,13 +583,14 @@ async fn imported_app() -> RemodelingApp {
     app
 }
 
-/// 🏁️ One reconstruction tool run through the framework actions: start, pump to `complete`, finalize, and
-/// pump to `finalized`. Answers the finalized document and every stage the run reported, in order.
+/// 🏁️ One reconstruction tool run through the framework actions: start and pump to `finalized`, which the run
+/// reaches by itself. Answers the finalized document and every stage the run reported, in order.
 async fn finalize_reconstruction(app: &mut RemodelingApp) -> (RemodelingSnapshot, Vec<u16>) {
     start_reconstruction(app).await;
     let mut stages = Vec::new();
     let mut reported = None;
-    let complete = pump_run(app, "reconstruction reaches completion", |run| {
+    let mut saved = Vec::new();
+    pump_run(app, "reconstruction is applied", |run| {
         if stages.last() != Some(&run.stage) {
             stages.push(run.stage);
         }
@@ -598,24 +599,16 @@ async fn finalize_reconstruction(app: &mut RemodelingApp) -> (RemodelingSnapshot
             eprintln!("synthetic orbit reconstruction stage {} completed {} of {:?}", run.stage, run.completed, run.total);
             reported = Some(progress);
         }
-        match run.state.wire_name() {
-            "complete" => true,
-            "faulted" | "aborted" => panic!("the reconstruction run ended {:?}", run),
-            _ => false,
-        }
-    }).await;
-    assert_eq!(complete.state.wire_name(), "complete");
-    let arguments = run_arguments(app).await;
-    let output = run_action(app, semio_framework_tool_run::TOOL_RUN_FINALIZE_ACTION_ID, arguments).await;
-    assert_eq!(output.get("toolRun").and_then(semio_plugin::DslValue::as_str), Some("beginFinalize"));
-    let mut saved = Vec::new();
-    pump_run(app, "finalize settles", |run| {
         if run.state.wire_name() == "finalizing" {
             if let Some(total) = run.total.filter(|total| *total > 1) {
                 saved.push((run.completed, total));
             }
         }
-        run.state.wire_name() == "finalized"
+        match run.state.wire_name() {
+            "finalized" => true,
+            "faulted" | "aborted" => panic!("the reconstruction run ended {:?}", run),
+            _ => false,
+        }
     }).await;
     assert!(saved.windows(2).all(|pair| pair[0].0 <= pair[1].0 && pair[0].1 == pair[1].1), "saved bytes only grow: {saved:?}");
     assert!(saved.iter().any(|(completed, total)| *completed > 0 && completed < total), "finalize reports the bytes it saves: {saved:?}");
@@ -786,22 +779,52 @@ async fn a_finalized_reconstruction_is_one_undoable_edit() {
     let before = durable(&mut app).await;
     let before_scene = app.snapshot().expect("imported snapshot");
     start_reconstruction(&mut app).await;
-    let complete = pump_run(&mut app, "the run rests", |run| matches!(run.state.wire_name(), "complete" | "faulted")).await;
-    assert_eq!(complete.state.wire_name(), "complete", "the calibrated orbit completes: {complete:?}");
-    let unfinalized = durable(&mut app).await;
-    assert!(unfinalized.0 == before.0 && unfinalized.1 == before.1, "a complete but unfinalized run leaves the document pack byte-identical");
-    let arguments = run_arguments(&mut app).await;
-    let output = run_action(&mut app, semio_framework_tool_run::TOOL_RUN_FINALIZE_ACTION_ID, arguments).await;
-    assert_eq!(output.get("toolRun").and_then(semio_plugin::DslValue::as_str), Some("beginFinalize"));
-    pump_run(&mut app, "finalize settles", |run| run.state.wire_name() == "finalized").await;
+    let applied = pump_run(&mut app, "the run is applied", |run| matches!(run.state.wire_name(), "finalized" | "faulted")).await;
+    assert_eq!(applied.state.wire_name(), "finalized", "the calibrated orbit completes and is applied by itself: {applied:?}");
     settle(&mut app, "the finalize publication").await;
     let finalized = durable(&mut app).await;
     let finalized_scene = app.snapshot().expect("finalized snapshot");
-    assert!(finalized.1 != before.1 && finalized_scene != before_scene, "finalize publishes the reconstruction");
+    assert!(finalized.1 != before.1 && finalized_scene != before_scene, "the run publishes the reconstruction");
     semio_plugin::artifact_app_laws::settle_history_verb(&mut app.0, "undo", semio_plugin::artifact_app_laws::meta("local").instance_id, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await;
     assert_eq!(app.snapshot().expect("undone snapshot"), before_scene, "one undo removes the whole finalized reconstruction");
     semio_plugin::artifact_app_laws::settle_history_verb(&mut app.0, "redo", semio_plugin::artifact_app_laws::meta("local").instance_id, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await;
     assert_eq!(app.snapshot().expect("redone snapshot"), finalized_scene, "one redo restores it");
+    close(app);
+}
+
+/// 🧊️ The Model window as the shell renders it now.
+async fn model_window(app: &mut RemodelingApp) -> String {
+    render_in_window(app, semio_s_artifact_remodel_remodeling_modes::editor::remodeling::modes::model::windows::model::REMODELING_PLAY_BODY_MAIN, semio_s_artifact_remodel_remodeling_modes::editor::remodeling::modes::model::windows::model::REMODELING_PLAY_WINDOW_MAIN).await
+}
+
+/// ⚖️ LAW: the Model window follows the run through its states: the button that creates the model, the steps with Pause
+/// and Cancel while it runs, Resume while it rests, and the judgement with the next steps once the result is applied.
+#[semio_framework_async_macros::async_test]
+async fn the_model_window_follows_the_run_through_its_states() {
+    let mut app = imported_app().await;
+    let idle = model_window(&mut app).await;
+    assert!(idle.contains("Create model") && !idle.contains("toolRunAbort"), "{idle}");
+    start_reconstruction(&mut app).await;
+    pump_run(&mut app, "the run works", |run| run.state.wire_name() == "running" && run.stage >= 2).await;
+    let running = model_window(&mut app).await;
+    for shown in ["✓ Read the photos", "so far", "toolRunPause", "toolRunAbort"] {
+        assert!(running.contains(shown), "{shown}: {running}");
+    }
+    assert!(!running.contains("Create model"), "{running}");
+    let arguments = run_arguments(&mut app).await;
+    run_action(&mut app, semio_framework_tool_run::TOOL_RUN_PAUSE_ACTION_ID, arguments).await;
+    pump_run(&mut app, "the run pauses", |run| run.state.wire_name() == "paused").await;
+    let paused = model_window(&mut app).await;
+    assert!(paused.contains("toolRunResume") && !paused.contains("toolRunPause"), "{paused}");
+    let arguments = run_arguments(&mut app).await;
+    run_action(&mut app, semio_framework_tool_run::TOOL_RUN_RESUME_ACTION_ID, arguments).await;
+    pump_run(&mut app, "the run is applied", |run| run.state.wire_name() == "finalized").await;
+    settle(&mut app, "the finalize publication").await;
+    let applied = model_window(&mut app).await;
+    for shown in ["pictures used", "remodeling.export", "remodeling.mesh", "toolRunDismiss"] {
+        assert!(applied.contains(shown), "{shown}: {applied}");
+    }
+    assert!(!applied.contains("toolRunAbort"), "{applied}");
     close(app);
 }
 
@@ -1080,6 +1103,9 @@ fn fixture_document() -> RemodelingSnapshot {
 }
 //#endregion 🛠️Regeneration
 
-include!("♻️reopen/🦀️.rs");
-include!("🧭️ready-tool/🦀️.rs");
-include!("🫗️release/🦀️.rs");
+#[path = "♻️reopen/🦀️.rs"]
+mod reopen;
+#[path = "🧭️ready-tool/🦀️.rs"]
+mod ready_tool;
+#[path = "🫗️release/🦀️.rs"]
+mod release;

@@ -123,14 +123,14 @@ for(const mode of ["sealed","promote"] as const)test(`${mode} capture receives c
  }finally{resume?.();process.exitCode=prior;rmSync(root,{recursive:true,force:true});}
 });
 
-test("a foreground freshness check asks for phased capacity and hands its due hook to every promotion while an explicit promotion reserves up front",async()=>{
+test("a foreground freshness check and a renewal ask for phased capacity and hand its due hook to every promotion while a promotion that runs a suite reserves up front",async()=>{
  const prior=process.exitCode??0;
- for(const mode of ["sealed","promote"] as const){
+ for(const[mode,argv,phasedRun] of [["sealed",["repo","capacity","status"],true],["promote",["repo","test-file"],true],["promote",["repo","test-file","some.test.ts"],false]] as const){
   const root=makeFixtureWorkspaceV1(),phases:(boolean|undefined)[]=[],hooks:(unknown)[]=[],due=async()=>undefined;
   try{
-   await startImplementationV1(root,["repo","capacity","status"],{SEMIO_REPO_SEAL:mode},{entry:"door",promotionCapacity:async(environment,_write,_signal,work,ports)=>{phases.push(ports?.phased);return work({...environment,SEMIO_HOST_CAPACITY_GRANT:"fixture"},new AbortController().signal,due);},promote:async(_root,_entry,_environment,_write,_stage,_generation,demand)=>{hooks.push(demand?.due);return{status:"blocked",pointer:{digest:"a".repeat(64)}};}});
-   if(mode==="sealed"){expect(phases.length).toBeGreaterThan(0);expect(phases.every(phased=>phased===true)).toBe(true);expect(hooks.length).toBeGreaterThan(0);expect(hooks.every(hook=>hook===due)).toBe(true);}
-   else{expect(phases).toEqual([undefined]);expect(hooks.every(hook=>hook===undefined)).toBe(true);}
+   await startImplementationV1(root,argv,{SEMIO_REPO_SEAL:mode},{entry:"door",promotionCapacity:async(environment,_write,_signal,work,ports)=>{phases.push(ports?.phased);return work({...environment,SEMIO_HOST_CAPACITY_GRANT:"fixture"},new AbortController().signal,due);},promote:async(_root,_entry,_environment,_write,_stage,_generation,demand)=>{hooks.push(demand?.due);return{status:"blocked",pointer:{digest:"a".repeat(64)}};}});
+   if(phasedRun){expect(phases.length).toBeGreaterThan(0);expect(phases.every(phased=>phased===true)).toBe(true);expect(hooks.length).toBeGreaterThan(0);expect(hooks.every(hook=>hook===due)).toBe(true);}
+   else{expect(phases).toEqual([false]);expect(hooks.every(hook=>hook===undefined)).toBe(true);}
   }finally{process.exitCode=prior;rmSync(root,{recursive:true,force:true});}
  }
 });

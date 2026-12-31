@@ -1,0 +1,227 @@
+[
+  {
+    "name": "unchanged",
+    "source": {
+      "beforeRevision": 2,
+      "afterRevision": 2,
+      "beforeSavedAt": 101,
+      "afterSavedAt": 101,
+      "beforeBytes": [
+        1,
+        2
+      ],
+      "afterBytes": [
+        1,
+        2
+      ],
+      "provenBeforeRevision": 1,
+      "provenRevision": 1,
+      "provenBeforeSavedAt": 51,
+      "provenSavedAt": 51,
+      "provenBeforeBytes": [
+        1
+      ],
+      "provenBytes": [
+        1
+      ]
+    },
+    "accepted": true
+  },
+  {
+    "name": "current revision changed",
+    "source": {
+      "beforeRevision": 2,
+      "afterRevision": 3,
+      "beforeSavedAt": 101,
+      "afterSavedAt": 101,
+      "beforeBytes": [
+        1,
+        2
+      ],
+      "afterBytes": [
+        1,
+        2
+      ],
+      "provenBeforeRevision": 1,
+      "provenRevision": 1,
+      "provenBeforeSavedAt": 51,
+      "provenSavedAt": 51,
+      "provenBeforeBytes": [
+        1
+      ],
+      "provenBytes": [
+        1
+      ]
+    },
+    "accepted": false
+  },
+  {
+    "name": "current saved time changed",
+    "source": {
+      "beforeRevision": 2,
+      "afterRevision": 2,
+      "beforeSavedAt": 101,
+      "afterSavedAt": 102,
+      "beforeBytes": [
+        1,
+        2
+      ],
+      "afterBytes": [
+        1,
+        2
+      ],
+      "provenBeforeRevision": 1,
+      "provenRevision": 1,
+      "provenBeforeSavedAt": 51,
+      "provenSavedAt": 51,
+      "provenBeforeBytes": [
+        1
+      ],
+      "provenBytes": [
+        1
+      ]
+    },
+    "accepted": false
+  },
+  {
+    "name": "current bytes changed",
+    "source": {
+      "beforeRevision": 2,
+      "afterRevision": 2,
+      "beforeSavedAt": 101,
+      "afterSavedAt": 101,
+      "beforeBytes": [
+        1,
+        2
+      ],
+      "afterBytes": [
+        1,
+        3
+      ],
+      "provenBeforeRevision": 1,
+      "provenRevision": 1,
+      "provenBeforeSavedAt": 51,
+      "provenSavedAt": 51,
+      "provenBeforeBytes": [
+        1
+      ],
+      "provenBytes": [
+        1
+      ]
+    },
+    "accepted": false
+  },
+  {
+    "name": "proof revision changed",
+    "source": {
+      "beforeRevision": 2,
+      "afterRevision": 2,
+      "beforeSavedAt": 101,
+      "afterSavedAt": 101,
+      "beforeBytes": [
+        1,
+        2
+      ],
+      "afterBytes": [
+        1,
+        2
+      ],
+      "provenBeforeRevision": 1,
+      "provenRevision": 2,
+      "provenBeforeSavedAt": 51,
+      "provenSavedAt": 51,
+      "provenBeforeBytes": [
+        1
+      ],
+      "provenBytes": [
+        1
+      ]
+    },
+    "accepted": false
+  },
+  {
+    "name": "proof time changed",
+    "source": {
+      "beforeRevision": 2,
+      "afterRevision": 2,
+      "beforeSavedAt": 101,
+      "afterSavedAt": 101,
+      "beforeBytes": [
+        1,
+        2
+      ],
+      "afterBytes": [
+        1,
+        2
+      ],
+      "provenBeforeRevision": 1,
+      "provenRevision": 1,
+      "provenBeforeSavedAt": 51,
+      "provenSavedAt": 52,
+      "provenBeforeBytes": [
+        1
+      ],
+      "provenBytes": [
+        1
+      ]
+    },
+    "accepted": false
+  },
+  {
+    "name": "proof bytes changed",
+    "source": {
+      "beforeRevision": 2,
+      "afterRevision": 2,
+      "beforeSavedAt": 101,
+      "afterSavedAt": 101,
+      "beforeBytes": [
+        1,
+        2
+      ],
+      "afterBytes": [
+        1,
+        2
+      ],
+      "provenBeforeRevision": 1,
+      "provenRevision": 1,
+      "provenBeforeSavedAt": 51,
+      "provenSavedAt": 51,
+      "provenBeforeBytes": [
+        1
+      ],
+      "provenBytes": [
+        9
+      ]
+    },
+    "accepted": false
+  },
+  {
+    "name": "proof became current bytes",
+    "source": {
+      "beforeRevision": 2,
+      "afterRevision": 2,
+      "beforeSavedAt": 101,
+      "afterSavedAt": 101,
+      "beforeBytes": [
+        1,
+        2
+      ],
+      "afterBytes": [
+        1,
+        2
+      ],
+      "provenBeforeRevision": 1,
+      "provenRevision": 1,
+      "provenBeforeSavedAt": 51,
+      "provenSavedAt": 51,
+      "provenBeforeBytes": [
+        1
+      ],
+      "provenBytes": [
+        1,
+        2
+      ]
+    },
+    "accepted": false
+  }
+]

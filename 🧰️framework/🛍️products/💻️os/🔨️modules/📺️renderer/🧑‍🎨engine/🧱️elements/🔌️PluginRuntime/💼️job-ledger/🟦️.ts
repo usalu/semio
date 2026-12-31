@@ -14,6 +14,21 @@
 // #endregion 🧲️Header
 
 //#region 🔖️JobLedger
+/** 🌐️ A bounded bilingual guest-authored phase, with no numerical progress claim. */
+export type SpawnedJobPreviewV1 = Readonly<{ en: string; de: string }>;
+
+/** 🔎️ Accepts only the closed preview schema and its bounded UTF-8 envelope. */
+export function decodeSpawnedJobPreviewV1(bytes: Uint8Array): SpawnedJobPreviewV1 | undefined {
+  if (bytes.length === 0 || bytes.length > 512) return undefined;
+  try {
+    const value: unknown = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes));
+    if (!value || typeof value !== "object" || Array.isArray(value)) return undefined;
+    const record = value as Record<string, unknown>;
+    if (Object.keys(record).length !== 2 || typeof record.en !== "string" || typeof record.de !== "string" || [...record.en].length < 1 || [...record.en].length > 160 || [...record.de].length < 1 || [...record.de].length > 160) return undefined;
+    return Object.freeze({ en: record.en, de: record.de });
+  } catch { return undefined; }
+}
+
 /** 💼️ One live spawned job as the task manager shows it. */
 export interface SpawnedJobRowV1 {
   /** 🔑️ `${actorId}#${job}` — the drive's own dedupe key, unique while the job runs. */
@@ -28,6 +43,7 @@ export interface SpawnedJobRowV1 {
   readonly steps: number;
   /** 📈️ Whether the guest has reported progress bytes at least once. */
   readonly reportsProgress: boolean;
+  readonly preview?: SpawnedJobPreviewV1;
   readonly startedAtMs: number;
   readonly progressAtMs: number;
   readonly cancellable?: boolean;
@@ -36,7 +52,7 @@ export interface SpawnedJobRowV1 {
 
 /** 🎛️ The drive's handle on its own ledger entry. */
 export interface SpawnedJobLedgerEntryV1 {
-  readonly step: (steps: number, progressed: boolean, atMs?: number) => void;
+  readonly step: (steps: number, progressed: boolean, atMs?: number, preview?: SpawnedJobPreviewV1) => void;
   readonly end: () => void;
 }
 
@@ -64,16 +80,16 @@ function publishSoon(): void {
 
 /** 💼️ Opens the ledger entry for one job drive. Re-opening a key that is still live replaces nothing and
  * returns a handle whose `end` is inert, so a duplicated `spawn-job` can never close the real drive's row. */
-export function beginSpawnedJobV1(entry: Omit<SpawnedJobRowV1, "steps" | "reportsProgress" | "progressAtMs" | "cancelling" | "cancellable"> & { readonly cancel?: () => void }): SpawnedJobLedgerEntryV1 {
+export function beginSpawnedJobV1(entry: Omit<SpawnedJobRowV1, "steps" | "reportsProgress" | "progressAtMs" | "cancelling" | "cancellable" | "preview"> & { readonly cancel?: () => void }): SpawnedJobLedgerEntryV1 {
   if (ledger.has(entry.key)) return { step: () => undefined, end: () => undefined };
   const { cancel, ...row } = entry;
   const owned: LedgerEntry = { row: { ...row, steps: 0, reportsProgress: false, progressAtMs: row.startedAtMs, cancellable: cancel !== undefined, cancelling: false }, cancel };
   ledger.set(entry.key, owned);
   publish();
   return {
-    step: (steps, progressed, atMs = Date.now()) => {
+    step: (steps, progressed, atMs = Date.now(), preview) => {
       if (ledger.get(entry.key) !== owned) return;
-      owned.row = { ...owned.row, steps, reportsProgress: owned.row.reportsProgress || progressed, progressAtMs: atMs };
+      owned.row = { ...owned.row, steps, reportsProgress: owned.row.reportsProgress || progressed, progressAtMs: atMs, ...(preview ? { preview } : {}) };
       publishSoon();
     },
     end: () => {

@@ -1,0 +1,78 @@
+[
+  {
+    "name": "one 3d representation",
+    "manifest": {
+      "schema": "manifest",
+      "objectKinds": [
+        {
+          "representations": [
+            {
+              "url": "semio-catalog:meshes/0.glb"
+            }
+          ]
+        }
+      ]
+    },
+    "members": [
+      0
+    ],
+    "accepted": true
+  },
+  {
+    "name": "sparse 5d representation",
+    "manifest": {
+      "schema": "block5d.catalog.geometry.v2",
+      "representations": [
+        {
+          "url": null
+        },
+        {
+          "url": "semio-catalog:meshes/1.glb"
+        }
+      ]
+    },
+    "members": [
+      1
+    ],
+    "accepted": true
+  },
+  {
+    "name": "wrong ordinal",
+    "manifest": {
+      "schema": "manifest",
+      "objectKinds": [
+        {
+          "representations": [
+            {
+              "url": "semio-catalog:meshes/1.glb"
+            }
+          ]
+        }
+      ]
+    },
+    "members": [
+      1
+    ],
+    "accepted": false
+  },
+  {
+    "name": "unbound member",
+    "manifest": {
+      "schema": "manifest",
+      "objectKinds": [
+        {
+          "representations": [
+            {
+              "url": "semio-catalog:meshes/0.glb"
+            }
+          ]
+        }
+      ]
+    },
+    "members": [
+      0,
+      1
+    ],
+    "accepted": false
+  }
+]

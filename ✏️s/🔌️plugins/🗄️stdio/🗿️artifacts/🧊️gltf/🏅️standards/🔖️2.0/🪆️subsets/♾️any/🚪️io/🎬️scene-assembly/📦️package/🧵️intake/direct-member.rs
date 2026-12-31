@@ -14,7 +14,7 @@ fn perform<T>(cx:&mut StepContext<'_>,run:impl FnOnce(&mut RetainedAllocationEff
   let mut child=effect.nested(child_grant);let result=run(&mut child)?;
   result.map(|(mut p,value)|{p.copied_items=p.copied_items.checked_add(1).ok_or_else(||invalid("direct member item overflow"))?;p.copied_bytes=p.copied_bytes.checked_add(extra).ok_or_else(||invalid("direct member copy overflow"))?;Ok((p,value))}).transpose()
  })? else{return Ok(None)};let mut output=None;
- let result=result.map(|turn|{if let Some((progress,value))=turn{output=Some(value);RetainedCloneStep::Progress(progress)}else{RetainedCloneStep::Progress(Default::default())}});
+ let result: Result<RetainedCloneStep, ValueError>=result.map(|turn|{if let Some((progress,value))=turn{output=Some(value);RetainedCloneStep::Progress(progress)}else{RetainedCloneStep::Progress(Default::default())}});
  receive_original_retained_work(cx,RetainedWorkOutcome{result,work})?;Ok(output)
 }
 #[derive(Clone,Copy,PartialEq,Eq)]

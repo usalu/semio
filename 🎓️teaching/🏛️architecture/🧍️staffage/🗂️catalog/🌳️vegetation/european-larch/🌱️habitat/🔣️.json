@@ -1,0 +1,822 @@
+{
+  "$schema": "../../../../🧬️schema/🌱️habitat/🔣️.json",
+  "version": "semio.staffage-habitat/v1",
+  "habitat": {
+    "asset": "european-larch",
+    "species": "Larix decidua Mill.",
+    "family": "Pinaceae",
+    "habit": "deciduous",
+    "origin": {
+      "en": "Native to the mountains of central Europe: Alps, Sudetes, Tatra and Carpathians, with a lowland population in Poland; widely planted elsewhere.",
+      "de": "Heimisch in den Gebirgen Mitteleuropas: Alpen, Sudeten, Tatra und Karpaten, mit einem Tieflandvorkommen in Polen; anderswo vielfach gepflanzt."
+    },
+    "climate": {
+      "hardinessC": -40,
+      "chillDays": 60,
+      "coldestMonthC": 14,
+      "warmthK": 700,
+      "warmestMonthC": [
+        10,
+        23.5
+      ],
+      "precipitationMm": [
+        450,
+        2500
+      ],
+      "limitC": -7
+    },
+    "site": {
+      "light": "full-sun",
+      "moisture": "fresh",
+      "soil": {
+        "en": "Deep, well-drained, loamy soil; no waterlogging",
+        "de": "Tiefgründiger, gut durchlässiger, lehmiger Boden; keine Staunässe"
+      },
+      "ph": [
+        4.5,
+        7.5
+      ],
+      "elevationM": [
+        100,
+        2500
+      ],
+      "spacingM": 8,
+      "notes": {
+        "en": "A light-demanding pioneer that wants an airy, open position and dislikes humid, stagnant air.",
+        "de": "Lichtbedürftige Pionierart, die luftig und frei stehen will und feuchte, stehende Luft schlecht verträgt."
+      }
+    },
+    "regions": [
+      {
+        "id": "alps",
+        "title": {
+          "en": "Alps",
+          "de": "Alpen"
+        },
+        "kind": "native",
+        "ring": [
+          [
+            6.6,
+            44.1
+          ],
+          [
+            7.5,
+            44.2
+          ],
+          [
+            6.8,
+            45.1
+          ],
+          [
+            7.0,
+            45.9
+          ],
+          [
+            8.0,
+            46.2
+          ],
+          [
+            9.2,
+            46.3
+          ],
+          [
+            10.2,
+            46.1
+          ],
+          [
+            11.5,
+            46.2
+          ],
+          [
+            13.0,
+            46.3
+          ],
+          [
+            14.5,
+            46.4
+          ],
+          [
+            16.0,
+            47.2
+          ],
+          [
+            16.2,
+            47.9
+          ],
+          [
+            14.5,
+            48.0
+          ],
+          [
+            13.0,
+            47.6
+          ],
+          [
+            11.0,
+            47.5
+          ],
+          [
+            9.6,
+            47.2
+          ],
+          [
+            8.2,
+            46.8
+          ],
+          [
+            7.0,
+            46.3
+          ],
+          [
+            6.3,
+            45.6
+          ],
+          [
+            6.3,
+            44.8
+          ]
+        ]
+      },
+      {
+        "id": "sudetes-tatra-carpathians",
+        "title": {
+          "en": "Sudetes, Tatra and Western Carpathians",
+          "de": "Sudeten, Tatra und Westkarpaten"
+        },
+        "kind": "native",
+        "ring": [
+          [
+            17.0,
+            49.7
+          ],
+          [
+            17.4,
+            50.2
+          ],
+          [
+            18.0,
+            50.1
+          ],
+          [
+            19.0,
+            49.8
+          ],
+          [
+            20.2,
+            49.5
+          ],
+          [
+            21.0,
+            49.2
+          ],
+          [
+            20.6,
+            48.8
+          ],
+          [
+            19.8,
+            48.7
+          ],
+          [
+            18.9,
+            48.8
+          ],
+          [
+            18.3,
+            49.2
+          ],
+          [
+            17.7,
+            49.4
+          ],
+          [
+            17.3,
+            49.5
+          ]
+        ]
+      },
+      {
+        "id": "southern-carpathians",
+        "title": {
+          "en": "Eastern and Southern Carpathians",
+          "de": "Ost- und Südkarpaten"
+        },
+        "kind": "native",
+        "ring": [
+          [
+            22.6,
+            45.3
+          ],
+          [
+            23.5,
+            45.3
+          ],
+          [
+            24.8,
+            45.4
+          ],
+          [
+            25.8,
+            45.3
+          ],
+          [
+            26.3,
+            45.7
+          ],
+          [
+            26.0,
+            46.4
+          ],
+          [
+            25.6,
+            46.9
+          ],
+          [
+            25.1,
+            46.6
+          ],
+          [
+            25.3,
+            45.8
+          ],
+          [
+            24.0,
+            45.7
+          ],
+          [
+            22.9,
+            45.6
+          ],
+          [
+            22.5,
+            45.5
+          ]
+        ]
+      },
+      {
+        "id": "polish-lowland",
+        "title": {
+          "en": "Lowland larch of Poland",
+          "de": "Polnische Tieflandlärche"
+        },
+        "kind": "native",
+        "ring": [
+          [
+            18.0,
+            53.4
+          ],
+          [
+            19.5,
+            53.3
+          ],
+          [
+            21.0,
+            52.2
+          ],
+          [
+            21.5,
+            51.2
+          ],
+          [
+            20.5,
+            50.6
+          ],
+          [
+            19.3,
+            50.8
+          ],
+          [
+            18.4,
+            51.7
+          ],
+          [
+            17.9,
+            52.6
+          ],
+          [
+            17.7,
+            53.0
+          ]
+        ]
+      },
+      {
+        "id": "europe-planted",
+        "title": {
+          "en": "Forests and parks of Europe",
+          "de": "Wälder und Parks Europas"
+        },
+        "kind": "naturalised",
+        "ring": [
+          [
+            -9,
+            43
+          ],
+          [
+            -5,
+            48.5
+          ],
+          [
+            -10,
+            52
+          ],
+          [
+            -8,
+            57
+          ],
+          [
+            5,
+            61
+          ],
+          [
+            11,
+            64
+          ],
+          [
+            25,
+            62
+          ],
+          [
+            30,
+            56
+          ],
+          [
+            30,
+            48
+          ],
+          [
+            22,
+            45
+          ],
+          [
+            12,
+            44
+          ],
+          [
+            3,
+            42
+          ]
+        ]
+      },
+      {
+        "id": "new-zealand",
+        "title": {
+          "en": "New Zealand",
+          "de": "Neuseeland"
+        },
+        "kind": "naturalised",
+        "ring": [
+          [
+            168,
+            -46
+          ],
+          [
+            170,
+            -45.5
+          ],
+          [
+            172.5,
+            -43
+          ],
+          [
+            173,
+            -42
+          ],
+          [
+            171,
+            -42.5
+          ],
+          [
+            168,
+            -44.5
+          ]
+        ]
+      },
+      {
+        "id": "north-east-america",
+        "title": {
+          "en": "North-eastern North America",
+          "de": "Nordöstliches Nordamerika"
+        },
+        "kind": "cultivated",
+        "ring": [
+          [
+            -95,
+            39
+          ],
+          [
+            -84,
+            37
+          ],
+          [
+            -75,
+            38
+          ],
+          [
+            -70,
+            42
+          ],
+          [
+            -66,
+            45
+          ],
+          [
+            -70,
+            47
+          ],
+          [
+            -80,
+            46
+          ],
+          [
+            -92,
+            47
+          ],
+          [
+            -96,
+            44
+          ]
+        ]
+      }
+    ],
+    "indoor": false,
+    "planting": [
+      {
+        "id": "bare-root",
+        "title": {
+          "en": "Bare-root planting while resting",
+          "de": "Wurzelnackte Pflanzung in der Ruhe"
+        },
+        "meanC": [
+          2,
+          12
+        ],
+        "depthM": 0.3,
+        "stages": [
+          "dormant",
+          "needle-fall"
+        ]
+      },
+      {
+        "id": "root-ball",
+        "title": {
+          "en": "Root-ball planting",
+          "de": "Ballenpflanzung"
+        },
+        "meanC": [
+          3,
+          16
+        ],
+        "depthM": 0.5
+      },
+      {
+        "id": "container",
+        "title": {
+          "en": "Container planting",
+          "de": "Containerpflanzung"
+        },
+        "meanC": [
+          5,
+          22
+        ],
+        "depthM": 0.4
+      }
+    ],
+    "calendar": [
+      {
+        "id": "dormant",
+        "title": {
+          "en": "Winter rest",
+          "de": "Winterruhe"
+        },
+        "description": {
+          "en": "Completely bare: the straw-yellow long shoots hang from the branches, studded with knobby brown short shoots; many small, upright, grey-brown cones 2.5 to 4 cm long persist; grey-brown fissured bark.",
+          "de": "Völlig kahl: Die strohgelben Langtriebe hängen von den Ästen, besetzt mit knotigen braunen Kurztrieben; viele kleine, aufrechte, graubraune Zapfen von 2,5 bis 4 cm bleiben haften; graubraune, rissige Borke."
+        },
+        "all": [
+          {
+            "kind": "after",
+            "since": "needle-fall",
+            "days": 15
+          }
+        ]
+      },
+      {
+        "id": "flowering",
+        "title": {
+          "en": "Flowering",
+          "de": "Blüte"
+        },
+        "description": {
+          "en": "On the still almost bare twigs round yellow pollen cones 5 to 10 mm and upright rose-red female conelets 1 to 2 cm; the short shoots show first bright green needle tips a few millimetres long.",
+          "de": "An den noch fast kahlen Zweigen runde gelbe Pollenzapfen von 5 bis 10 mm und aufrechte rosenrote weibliche Zäpfchen von 1 bis 2 cm; die Kurztriebe zeigen erste hellgrüne Nadelspitzen von wenigen Millimetern."
+        },
+        "all": [
+          {
+            "kind": "chill",
+            "since": "dormant",
+            "days": 40
+          },
+          {
+            "kind": "warmth",
+            "since": "dormant",
+            "baseC": 5,
+            "sumK": 80
+          },
+          {
+            "kind": "day-length",
+            "when": "above",
+            "hours": 11
+          }
+        ],
+        "latest": [
+          {
+            "kind": "after",
+            "since": "dormant",
+            "days": 220
+          },
+          {
+            "kind": "mean",
+            "when": "above",
+            "valueC": 7
+          }
+        ]
+      },
+      {
+        "id": "needle-flush",
+        "title": {
+          "en": "Needle flush",
+          "de": "Nadelaustrieb"
+        },
+        "description": {
+          "en": "Fresh, very light yellow-green tufts of 30 to 40 soft needles, 1 to 2 cm long, open along all short shoots; the crown is a sheer green veil through which stem and branches show clearly.",
+          "de": "Frische, sehr helle gelbgrüne Büschel aus 30 bis 40 weichen, 1 bis 2 cm langen Nadeln öffnen sich an allen Kurztrieben; die Krone ist ein zarter grüner Schleier, durch den Stamm und Äste deutlich zu sehen sind."
+        },
+        "all": [
+          {
+            "kind": "warmth",
+            "since": "flowering",
+            "baseC": 5,
+            "sumK": 28
+          }
+        ]
+      },
+      {
+        "id": "full-needle",
+        "title": {
+          "en": "Summer foliage",
+          "de": "Sommerbenadelung"
+        },
+        "description": {
+          "en": "Fully needled: soft light to mid green needles 2 to 4 cm long in tufts on the short shoots and singly on the long shoots; young cones green, 2.5 to 4 cm.",
+          "de": "Voll benadelt: weiche hell- bis mittelgrüne Nadeln von 2 bis 4 cm in Büscheln an den Kurztrieben und einzeln an den Langtrieben; junge Zapfen grün, 2,5 bis 4 cm."
+        },
+        "all": [
+          {
+            "kind": "warmth",
+            "since": "needle-flush",
+            "baseC": 5,
+            "sumK": 250
+          }
+        ]
+      },
+      {
+        "id": "cones-ripe",
+        "title": {
+          "en": "Ripe cones",
+          "de": "Zapfenreife"
+        },
+        "description": {
+          "en": "Needles a duller grey-green, the first ones turning yellowish; the upright cones are now light brown, 2.5 to 4 cm, with rounded scales.",
+          "de": "Nadeln matter graugrün, erste gelblich; die aufrechten Zapfen sind nun hellbraun, 2,5 bis 4 cm lang, mit gerundeten Schuppen."
+        },
+        "all": [
+          {
+            "kind": "after",
+            "since": "full-needle",
+            "days": 100
+          },
+          {
+            "kind": "day-length",
+            "when": "below",
+            "hours": 13.5
+          },
+          {
+            "kind": "mean",
+            "when": "below",
+            "valueC": 25
+          }
+        ],
+        "latest": [
+          {
+            "kind": "day-length",
+            "when": "below",
+            "hours": 12
+          },
+          {
+            "kind": "mean",
+            "when": "below",
+            "valueC": 25
+          }
+        ]
+      },
+      {
+        "id": "autumn-gold",
+        "title": {
+          "en": "Golden autumn",
+          "de": "Goldene Herbstfärbung"
+        },
+        "description": {
+          "en": "All needles turn lemon to golden yellow, later ochre; the crown glows as a whole against the brown cones and twigs.",
+          "de": "Alle Nadeln färben sich zitronen- bis goldgelb, später ocker; die Krone leuchtet als Ganzes vor den braunen Zapfen und Zweigen."
+        },
+        "all": [
+          {
+            "kind": "day-length",
+            "when": "below",
+            "hours": 11.6
+          },
+          {
+            "kind": "mean",
+            "when": "below",
+            "valueC": 12
+          }
+        ],
+        "latest": [
+          {
+            "kind": "day-length",
+            "when": "below",
+            "hours": 10.2
+          }
+        ]
+      },
+      {
+        "id": "needle-fall",
+        "title": {
+          "en": "Needle fall",
+          "de": "Nadelfall"
+        },
+        "description": {
+          "en": "The crown thins quickly; the remaining needles are ochre to rusty brown, the fallen ones lie as a fine yellow litter under the tree, and the hanging shoots become bare.",
+          "de": "Die Krone lichtet sich rasch; die verbliebenen Nadeln sind ocker bis rostbraun, die gefallenen liegen als feine gelbe Streu unter dem Baum, und die hängenden Triebe werden kahl."
+        },
+        "all": [
+          {
+            "kind": "cold",
+            "since": "autumn-gold",
+            "baseC": 10,
+            "sumK": 70
+          }
+        ],
+        "latest": [
+          {
+            "kind": "after",
+            "since": "autumn-gold",
+            "days": 35
+          }
+        ]
+      }
+    ],
+    "authored": "full-needle",
+    "steady": "full-needle",
+    "observations": [
+      {
+        "station": "frankfurt-am-main",
+        "stage": "flowering",
+        "from": 60,
+        "to": 151,
+        "reference": "baumkunde"
+      },
+      {
+        "station": "frankfurt-am-main",
+        "stage": "autumn-gold",
+        "from": 274,
+        "to": 334,
+        "reference": "waldwissen"
+      },
+      {
+        "station": "zurich",
+        "stage": "flowering",
+        "from": 60,
+        "to": 151,
+        "reference": "baumkunde"
+      },
+      {
+        "station": "berlin",
+        "stage": "autumn-gold",
+        "from": 274,
+        "to": 334,
+        "reference": "waldwissen"
+      },
+      {
+        "station": "frankfurt-am-main",
+        "stage": "needle-flush",
+        "from": 86,
+        "to": 115,
+        "reference": "dwd-calendar"
+      },
+      {
+        "station": "berlin",
+        "stage": "needle-flush",
+        "from": 80,
+        "to": 115,
+        "reference": "phenowatch"
+      },
+      {
+        "station": "frankfurt-am-main",
+        "stage": "needle-fall",
+        "from": 309,
+        "to": 44,
+        "reference": "dwd-calendar"
+      },
+      {
+        "station": "berlin",
+        "stage": "needle-fall",
+        "from": 309,
+        "to": 44,
+        "reference": "dwd-clock"
+      }
+    ],
+    "source": "literature",
+    "estimates": [
+      "climate.chillDays",
+      "climate.warmthK",
+      "climate.warmestMonthC",
+      "climate.precipitationMm",
+      "climate.limitC",
+      "site.light",
+      "site.moisture",
+      "site.soil",
+      "site.ph",
+      "site.spacingM",
+      "site.notes",
+      "regions.europe-planted",
+      "regions.new-zealand",
+      "regions.north-east-america",
+      "planting",
+      "calendar",
+      "climate.coldestMonthC"
+    ],
+    "references": [
+      {
+        "id": "wikipedia-en",
+        "citation": "Wikipedia (English): Larix decidua.",
+        "url": "https://en.wikipedia.org/wiki/Larix_decidua"
+      },
+      {
+        "id": "wikipedia-de",
+        "citation": "Wikipedia (German): Europäische Lärche.",
+        "url": "https://de.wikipedia.org/wiki/Europ%C3%A4ische_L%C3%A4rche"
+      },
+      {
+        "id": "baumkunde",
+        "citation": "baumkunde.de: Larix decidua.",
+        "url": "https://www.baumkunde.de/Larix_decidua/"
+      },
+      {
+        "id": "waldwissen",
+        "citation": "waldwissen.net: Die Lärche.",
+        "url": "https://www.waldwissen.net/de/lebensraum-wald/baeume-und-waldpflanzen/nadelbaeume/die-laerche"
+      },
+      {
+        "id": "dwd-calendar",
+        "citation": "Deutscher Wetterdienst: Phänologischer Deutschlandkalender 1992-2020 (which phenological season each phase falls in). Needle flush falls in the first spring season; DWD flyer 1991-2020: days 86 to 115 (length 30 days before apple bloom on 26 April). Needle fall falls in phenological winter: the window is the whole of it (101 days, DWD 1991-2020).",
+        "url": "https://beobachtungen.dwd.de/ankonda/docs/Deutschland_Kalender.pdf"
+      },
+      {
+        "id": "dwd-clock",
+        "citation": "Deutscher Wetterdienst: flyer Phänologie, phenological clock of Germany 1991-2020 (season lengths in days). Needle fall falls in phenological winter: the window is the whole of it (101 days, DWD 1991-2020).",
+        "url": "https://ehrensache.jetzt/sites/default/files/pdf/DWD_Phaeno_Flyer_2022_2.pdf"
+      },
+      {
+        "id": "phenowatch",
+        "citation": "PhenoWatch Austria: monthly review April 2025 (larch needle unfolding, 5 days before the 1991-2020 mean of 3 April).",
+        "url": "https://www.phenowatch.at/aktuell/was-gibt-es-neues/monatsrueckblick-april-2025"
+      },
+      {
+        "id": "gymnosperm-database",
+        "citation": "The Gymnosperm Database: Larix decidua.",
+        "url": "https://www.conifers.org/pi/Larix_decidua.php"
+      },
+      {
+        "id": "pfaf",
+        "citation": "Plants For A Future: Larix decidua.",
+        "url": "https://pfaf.org/user/Plant.aspx?LatinName=Larix+decidua"
+      },
+      {
+        "id": "ncsu-toolbox",
+        "citation": "North Carolina Extension Gardener Plant Toolbox: Larix decidua.",
+        "url": "https://plants.ces.ncsu.edu/plants/larix-decidua/"
+      },
+      {
+        "id": "nzflora-larix",
+        "citation": "Flora of New Zealand: Larix decidua",
+        "url": "https://floraseries.landcareresearch.co.nz/taxa/b42a6ad3-c432-4731-becd-52ec5a9b61ee"
+      },
+      {
+        "id": "tso-larix",
+        "citation": "Trees and Shrubs Online (IDS): Larix decidua. Hardiness: USDA zones 3 to 6 (NC State gives 2a to 6b).",
+        "url": "https://www.treesandshrubsonline.org/articles/larix/larix-decidua/"
+      }
+    ]
+  }
+}

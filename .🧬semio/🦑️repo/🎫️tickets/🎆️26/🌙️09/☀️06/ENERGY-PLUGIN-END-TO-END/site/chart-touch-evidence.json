@@ -1,0 +1,17 @@
+{
+  "scenario": "chart-hover",
+  "checks": [
+    "en: trusted tap targets the chart canvas",
+    "en: touch reads the visible and accessible value at the pointer position",
+    "en: touch label stays within the chart viewport",
+    "en: outside touch clears the value",
+    "en: trusted drag does not select a value",
+    "en: trusted two-finger pinch does not select a value",
+    "en: touch emulation is restored",
+    "de: trusted tap targets the chart canvas",
+    "de: touch reads the visible and accessible value at the pointer position",
+    "de: touch label stays within the chart viewport",
+    "de: outside touch clears the value",
+    "de: touch emulation is restored"
+  ]
+}

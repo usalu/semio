@@ -22,6 +22,7 @@ pub use crate::standards::v2_0::subsets::any::schema::mutations::change_asset_ex
 pub use crate::standards::v2_0::subsets::any::schema::mutations::change_asset_version::ChangeAssetVersionMutation;
 pub use crate::standards::v2_0::subsets::any::schema::mutations::change_document_extension_data::ChangeDocumentExtensionDataMutation;
 pub use crate::standards::v2_0::subsets::any::schema::mutations::change_document_extra_data::ChangeDocumentExtraDataMutation;
+pub use crate::standards::v2_0::subsets::any::schema::mutations::change_omitted_opaque_glb_chunks::ChangeOmittedOpaqueGlbChunksMutation;
 pub use crate::standards::v2_0::subsets::any::schema::mutations::change_material_alpha_mode::ChangeMaterialAlphaModeMutation;
 pub use crate::standards::v2_0::subsets::any::schema::mutations::change_material_double_sided::ChangeMaterialDoubleSidedMutation;
 pub use crate::standards::v2_0::subsets::any::schema::mutations::change_mesh_extension_data::ChangeMeshExtensionDataMutation;
@@ -179,6 +180,7 @@ pub enum GltfMutation {
     ChangeNodeExtraData(ChangeNodeExtraDataMutation),
     ChangeNodeMorphWeights(ChangeNodeMorphWeightsMutation),
     ChangeNodeName(ChangeNodeNameMutation),
+    ChangeOmittedOpaqueGlbChunks(ChangeOmittedOpaqueGlbChunksMutation),
     ChangePrimitiveExtensionData(ChangePrimitiveExtensionDataMutation),
     ChangePrimitiveExtraData(ChangePrimitiveExtraDataMutation),
     ChangePrimitiveTopologyMode(ChangePrimitiveTopologyModeMutation),

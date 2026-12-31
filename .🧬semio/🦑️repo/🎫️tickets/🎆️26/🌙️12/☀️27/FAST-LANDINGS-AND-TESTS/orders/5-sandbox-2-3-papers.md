@@ -1,0 +1,4 @@
+- Steps 2 and 3 stand close together: `selectRemoteExecutionSandboxV1("auto")` throws from step 2 on when the machine's own sandbox does not answer, instead of falling back. Between the steps the present worker and readiness check call it: a worker with a failing probe then does not start and is tried again. All 15 workers have a working sandbox today (remote-exec, 06:16). Not to be bundled with something that must land quietly.
+- If step 3 fails, step 2 is taken back as well.
+- Types of step 2: CLEAN 06:27, 66 files, `types7-sandbox-and-behind-CHECK-ONLY-two-stage.log`; the only 2 errors there stand in the worker, which is step 3 and mended since (cccc979b…).
+- Step 3 holds the sidecar test `the-sidecar-test-knows-a-confined-host` (05049244…): it expects `absent` where the sandbox does not answer.

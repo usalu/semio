@@ -1,0 +1,8 @@
+[
+  {"staticLocalStorage":true,"editors":["nest2d","nest3d"],"request":"nest2d","accept":true},
+  {"staticLocalStorage":true,"editors":["nest2d","nest3d"],"request":"nest3d","accept":true},
+  {"staticLocalStorage":true,"editors":["remodel"],"request":"remodel","accept":true},
+  {"staticLocalStorage":true,"editors":["nest2d","nest3d"],"request":"other","accept":false},
+  {"staticLocalStorage":true,"editors":["nest2d","nest3d","nest2d"],"request":"nest2d","accept":false},
+  {"staticLocalStorage":false,"editors":["nest2d","nest3d"],"request":"nest2d","accept":false}
+]

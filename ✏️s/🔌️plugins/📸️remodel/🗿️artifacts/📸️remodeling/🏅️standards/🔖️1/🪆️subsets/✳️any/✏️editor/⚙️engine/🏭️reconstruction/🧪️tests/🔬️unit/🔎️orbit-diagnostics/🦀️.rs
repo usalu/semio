@@ -21,8 +21,7 @@ fn debug_probe_synthetic_orbit() {
     let capture = FrameCapture {
         stream: 0,
         intrinsics: crate::editor::remodeling::engine::stream_intrinsics(&scene.calibration, scene.streams[0].camera_id.as_deref()),
-        locked: scene.calibration.cameras[0].locked,
-    };
+        locked: scene.calibration.cameras[0].locked, source_row: None };
     let mut engine = ReconstructionEngine::new(&params);
     for (index, (_, bytes)) in semio_s_artifact_remodel_remodeling_examples::examples::synthetic_orbit::frames().enumerate() {
         let image = semio_s_artifact_remodel_remodeling_editor_kit::editor::remodeling::kit::decode_still_image("image/png", bytes).expect("decodes");
@@ -112,8 +111,7 @@ fn diagnose_synthetic_orbit_geometry() {
     let capture = FrameCapture {
         stream: 0,
         intrinsics: crate::editor::remodeling::engine::stream_intrinsics(&scene.calibration, scene.streams[0].camera_id.as_deref()),
-        locked: scene.calibration.cameras[0].locked,
-    };
+        locked: scene.calibration.cameras[0].locked, source_row: None };
     let mut engine = ReconstructionEngine::new(&params);
     for (index, (_, bytes)) in semio_s_artifact_remodel_remodeling_examples::examples::synthetic_orbit::frames().enumerate() {
         let image = semio_s_artifact_remodel_remodeling_editor_kit::editor::remodeling::kit::decode_still_image("image/png", bytes).expect("decodes");
@@ -375,8 +373,7 @@ fn diagnose_synthetic_orbit_dense_against_truth() {
     let capture = FrameCapture {
         stream: 0,
         intrinsics: crate::editor::remodeling::engine::stream_intrinsics(&scene.calibration, scene.streams[0].camera_id.as_deref()),
-        locked: scene.calibration.cameras[0].locked,
-    };
+        locked: scene.calibration.cameras[0].locked, source_row: None };
     eprintln!("[DENSE] params dense={:?} voxel={} trunc={} dense_source_views={} max_dense_cameras={}", params.dense, params.tsdf_voxel_size, params.tsdf_truncation, params.dense_source_views, params.max_dense_cameras);
     let mut engine = ReconstructionEngine::new(&params);
     for (index, (_, bytes)) in semio_s_artifact_remodel_remodeling_examples::examples::synthetic_orbit::frames().enumerate() {

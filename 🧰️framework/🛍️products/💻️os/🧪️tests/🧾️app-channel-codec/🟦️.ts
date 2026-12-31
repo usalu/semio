@@ -18,6 +18,27 @@ describe("@semio-tech/framework-os AppChannelCodec", () => {
 });
 
 describe("resumable media export wire", () => {
+  it("preserves a full-width archive operation against the shared Rust vectors and LEB128", async () => {
+    const { readFileSync } = await import("node:fs");
+    const fixture = JSON.parse(readFileSync(new URL("./🔨️modules/📡️spr/🧵️channel/🧪️tests/🧫️fixtures/🗃️archive-operation/🔣️.json", source.url), "utf8"));
+    const oracleModule = "@webassemblyjs/leb128/lib/leb.js";
+    const imported = await import(oracleModule);
+    const operation = BigInt(fixture.operation), input = Buffer.alloc(8);
+    input.writeBigUInt64LE(operation);
+    const operationBytes = Array.from(imported.default.encodeUIntBuffer(input));
+    for (const [index, row] of fixture.commands.entries()) {
+      const expected = Uint8Array.from(Buffer.from(row.hex, "hex"));
+      const command = { [row.kind]: { seq: fixture.sequence, operation } } as AppCommandValue;
+      expect([...expected]).toEqual([34 + index, fixture.sequence, ...operationBytes]);
+      expect(encodeAppCommand(command)).toEqual(expected);
+      expect(decodeAppCommand(expected)).toEqual(command);
+    }
+    const expected = Uint8Array.from(Buffer.from(fixture.readyFrameHex, "hex"));
+    const frame: AppFrameValue = { DocumentArchiveLoad: { in_reply_to: fixture.sequence, status: { operation, state: "ready", completed: 1, total: 1, ahead: 0, fault: [] } } };
+    expect([...expected]).toEqual([27, fixture.sequence, ...operationBytes, 2, 1, 1, 0, 0]);
+    expect(encodeAppFrame(frame)).toEqual(expected);
+    expect(decodeAppFrame(expected)).toEqual(frame);
+  });
   it("routes media requests through exact receipts without admitting unrelated large sequences", async () => {
     const handle = { app_instance_id: 7, parent_document_id: "doc-α", operation_id: 9007199254740993n, base_revision: 9007199254740995n, generation: 18446744073709551615n };
     const broadcast = createTurnOutcomeBroadcast<TurnOutcome>();

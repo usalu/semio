@@ -10,6 +10,7 @@ import type {VouchV1} from "../../../../../../../../../🔨️modules/📁️fil
 import type {RepositoryCacheStoreV1} from "../../../../💾️storage/🔒️enforcement/📦️budget/📥️opening/🏪️store/🟦️.ts";
 import {repositoryLeaseDirectoryV1} from "../../../../💾️storage/🔒️enforcement/📦️budget/📥️opening/🟦️.ts";
 import {manifestProfileSha256V1} from "../🪪️profile/🟦️.ts";
+import {onlyFenceOptionsV1} from "../../../../💾️storage/🔒️enforcement/📦️budget/🚧️fence/🧷️own-options/🟨️.mjs";
 import {readBunWorkspaceListingProjectionV1,type BunWorkspaceObservedOwnershipV1} from "../../../../../🗂️workspaces/🟦️bun/🟦️.ts";
 import { javascriptDependencyReadContextV1, javascriptDependencySourceOwnerRuntimeV1, observeJavascriptDependencyBindingsReadV1, readJavascriptDependencyBindingReceiptReadV1, type JavascriptDependencyReadContextV1 } from "../../💾️storage/📥️read-context/🟦️.ts";
 import {javascriptInstallSchemaV1 as installSchema} from "../../💾️storage/🧱️schemas/🟦️.ts";
@@ -77,8 +78,8 @@ export function observeJavascriptDependencyGenerationProducerV1(workspace:string
  environment.sort((left,right)=>compareBytes(left.name,right.name));
  return Object.freeze({files:Object.freeze(files),environment:Object.freeze(environment)});
 }
-/** 🚪️ Repeats the provider walk's refusal of ambient resolution conditions. */
-export const javascriptDependencyGenerationConditionsClosedV1=():boolean=>!(process.env.NODE_OPTIONS||process.env.BUN_OPTIONS||process.execArgv.some(value=>/^--(?:conditions|preserve-symlinks)(?:=|$)/u.test(value)));
+/** 🚪️ Repeats the provider walk's refusal of ambient resolution conditions; the exact options of the test fence pass here as they do there. */
+export const javascriptDependencyGenerationConditionsClosedV1=():boolean=>onlyFenceOptionsV1(process.env)&&!(process.execArgv.some(value=>/^--(?:conditions|preserve-symlinks)(?:=|$)/u.test(value)));
 
 const controlOf=(context:JavascriptDependencyReadContextV1,control:ResourceLeaseControl,mode:"shared"|"exclusive",check:()=>void=()=>{}):GenerationControlV1=>{
  const started=performance.now(),verify=()=>{context.check(control);check();};

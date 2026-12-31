@@ -1,0 +1,15 @@
+import {createHash} from "node:crypto";
+import {readFileSync,mkdirSync,writeFileSync} from "node:fs";
+import {resolve} from "node:path";
+import {applyPatch,createTwoFilesPatch} from "diff";
+import Parser from "web-tree-sitter";
+import {fileURLToPath} from "node:url";
+import {readPatchStageV1} from "../../../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚉️land/🎭️stage-run/🩹️patch/🟦️.ts";
+import {readLandPolicyV1} from "../../../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚉️land/🟦️.ts";
+const root=process.cwd(),ticket=import.meta.dir,name="🧰️framework/🔨️modules/📐️geometry/🔺️triangulation/🧪️tests/🔬️unit/🦀️.rs",owner="🧰️framework/🔨️modules/📐️geometry/🔺️triangulation/🦀️.rs";
+const law=await Bun.file(resolve(ticket,"door-scene-notch.fixture.json")).json();if(law.version!==1||law.host!==41||law.door!==500||law.outline_m.length!==8||law.outline_m.some((v:number[])=>v.length!==3||v[0]!==8||v.some(x=>!Number.isFinite(x))))throw Error("unexpected case");
+const nums=(x:number)=>Number.isInteger(x)?x.toFixed(1):String(x),points=law.outline_m.map((v:number[])=>`Point::new(${nums(v[1])}, ${nums(v[2])})`).join(", ");
+const lawTest=`\n#[test]\nfn authored_threshold_notch_preserves_wall_area_and_door_sightline() {\n    let outer = vec![${points}];\n    check("authored threshold notch", &outer, &[], ${nums(law.expected_area_m2)}, None);\n    let result = triangulate(&outer, &[]);\n    let probe = Point::new(1.5, 1.0);\n    for tri in &result.triangles {\n        let [a, b, c] = tri.map(|i| result.vertices[i as usize]);\n        assert!(!(cross2(a, b, probe) >= 0.0 && cross2(b, c, probe) >= 0.0 && cross2(c, a, probe) >= 0.0), "triangle covers the doorway");\n    }\n    let boundary = boundary_edges(&result);\n    assert_eq!(boundary.len(), outer.len());\n    assert_eq!(boundary.iter().flat_map(|(a, b)| [*a, *b]).collect::<std::collections::BTreeSet<_>>().len(), outer.len());\n}\n`;
+const before=readFileSync(resolve(root,name),"utf8"),after=before+lawTest,hash=(v:string)=>createHash("sha256").update(v).digest("hex");
+if(resolve(root,name).length>256)throw Error("source path exceeds limit");await Parser.init();const parser=new Parser();parser.setLanguage(await Parser.Language.load(fileURLToPath(import.meta.resolve("tree-sitter-wasms/out/tree-sitter-rust.wasm"))));if(parser.parse(before).rootNode.hasError()||parser.parse(after).rootNode.hasError())throw Error("grammar diagnostics");
+let patch=createTwoFilesPatch(`a/${name}`,`b/${name}`,before,after,"","").replace(/^={3,}\n/u,`diff --git a/${name} b/${name}\n`).replace(/^(--- a\/[^\n]*?)\t\n/gmu,"$1\n").replace(/^(\+\+\+ b\/[^\n]*?)\t\n/gmu,"$1\n");if(applyPatch(before,patch,{fuzzFactor:0})!==after)throw Error("patch mismatch");writeFileSync(resolve(ticket,"door-scene-notch-native-test.patch"),patch);console.log(JSON.stringify({patch:hash(patch),pre:hash(before),post:hash(after),owner:hash(readFileSync(resolve(root,owner),"utf8")),test:"authored_threshold_notch_preserves_wall_area_and_door_sightline",sourcePathLength:resolve(root,name).length}));

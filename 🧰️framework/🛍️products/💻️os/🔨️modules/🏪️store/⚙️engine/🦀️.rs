@@ -2,8 +2,7 @@
 //!
 //! 🧭️ Layering and decomposition: `PLAN-OS-KERNEL-CRATES.md` sections 6 and 7 (`.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️08/☀️11/CLEAN-ARCHITECTURE-LAYERING-ENFORCEMENT/🪓️monolith-split`).
 
-#[path = "../🧩️composition/🌱️initial/🪪️identity/🦀️.rs"]
-pub mod initial_child_identity;
+pub use semio_os_store_initialization_runtime::initial_child_identity;
 #[path = "📥️lifted/🏪️store/🦀️.rs"]
 pub mod lifted_store;
 #[cfg(test)]

@@ -39,6 +39,7 @@ pub fn sort_placements(rows: &mut [Placement3d]) {
 pub fn admitted<'a>(base: &Nest3dSnapshot, rows: &'a [Placement3d]) -> Result<(Vec<&'a Placement3d>, usize), String> {
     let mut keys = std::collections::BTreeSet::new();
     for row in rows {
+        if base.is_waiting_reserved(&row.placement_key()) { return Err("copy is reserved".into()); }
         if !keys.insert(row.placement_key()) {
             return Err(format!("placement {}#{} is listed twice", row.part_id, row.copy));
         }

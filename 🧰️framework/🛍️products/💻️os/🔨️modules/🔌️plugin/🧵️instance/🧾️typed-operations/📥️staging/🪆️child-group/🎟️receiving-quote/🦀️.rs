@@ -3,7 +3,7 @@
 use semio_framework_value::retained_clone::RetainedCloneGrant;
 
 /// 🎟️ Quotes one child publication step within the live turn and receiving scope setup.
-pub(super) fn child_publication_receiving_quote(
+pub fn child_publication_receiving_quote(
     requested: RetainedCloneGrant,
     live: RetainedCloneGrant,
     (scope_items, scope_copy, scope_work): (usize, usize, u64),

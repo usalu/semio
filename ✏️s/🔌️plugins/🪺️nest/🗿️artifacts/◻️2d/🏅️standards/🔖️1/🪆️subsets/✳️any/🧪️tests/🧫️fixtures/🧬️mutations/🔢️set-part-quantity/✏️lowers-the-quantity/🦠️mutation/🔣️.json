@@ -1,0 +1,9 @@
+{
+  "SetPartQuantity": {
+    "id": "bracket",
+    "expected": 3,
+    "quantity": 1,
+    "restore": [],
+    "restoreReservations": []
+  }
+}

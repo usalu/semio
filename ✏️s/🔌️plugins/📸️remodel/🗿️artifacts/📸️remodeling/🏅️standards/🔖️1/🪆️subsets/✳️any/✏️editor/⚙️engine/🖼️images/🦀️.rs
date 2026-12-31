@@ -40,20 +40,24 @@ impl ImageGray {
     }
 
     /// 📐️ Bilinear sample at subpixel `(x, y)`; coordinates are clamped to the image border, and an empty image samples to `0`.
+    #[inline]
     pub fn sample(&self, x: f32, y: f32) -> f32 {
         if self.width == 0 || self.height == 0 {
             return 0.0;
         }
         let xf = x.clamp(0.0, (self.width - 1) as f32);
         let yf = y.clamp(0.0, (self.height - 1) as f32);
-        let x0 = xf.floor() as u32;
-        let y0 = yf.floor() as u32;
-        let x1 = (x0 + 1).min(self.width - 1);
-        let y1 = (y0 + 1).min(self.height - 1);
+        let x0 = xf as u32;
+        let y0 = yf as u32;
         let fx = xf - x0 as f32;
         let fy = yf - y0 as f32;
-        let top = self.get(x0, y0) * (1.0 - fx) + self.get(x1, y0) * fx;
-        let bottom = self.get(x0, y1) * (1.0 - fx) + self.get(x1, y1) * fx;
+        let width = self.width as usize;
+        let at = y0 as usize * width + x0 as usize;
+        let right = usize::from(x0 + 1 < self.width);
+        let below = if y0 + 1 < self.height { width } else { 0 };
+        let quad = &self.data[at..=at + below + right];
+        let top = quad[0] * (1.0 - fx) + quad[right] * fx;
+        let bottom = quad[below] * (1.0 - fx) + quad[below + right] * fx;
         top * (1.0 - fy) + bottom * fy
     }
 }
@@ -1014,6 +1018,9 @@ pub fn non_max_suppression(scores: &[f32], width: u32, height: u32, radius: u32,
     peaks
 }
 // #endregion 🔖️Nms
+
+#[path = "🖼️thumbnail/🦀️.rs"]
+pub mod thumbnail;
 
 // #region 🔖️Tests
 #[cfg(test)]

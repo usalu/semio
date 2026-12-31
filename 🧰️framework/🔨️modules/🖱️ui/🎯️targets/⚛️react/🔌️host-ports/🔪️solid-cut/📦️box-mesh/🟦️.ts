@@ -11,7 +11,17 @@ class FaceCoverage {
   private unpaired = 0;
   private readonly perimeter = Array.from({ length: 4 }, () => new Map<number, number>());
 
-  constructor(private readonly u: number, private readonly v: number, private readonly width: number, private readonly height: number) {}
+  private readonly u: number;
+  private readonly v: number;
+  private readonly width: number;
+  private readonly height: number;
+
+  constructor(u: number, v: number, width: number, height: number) {
+    this.u = u;
+    this.v = v;
+    this.width = width;
+    this.height = height;
+  }
 
   add([a, b]: Edge): boolean {
     const { u, v, width, height } = this;

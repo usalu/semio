@@ -1,4 +1,4 @@
-import { readTopology, type Frame } from "../../../../🧊️3d/📐️brep/📸️representation/🕸️topology/🧬️schema/solid-exchange/topology.cjs";
+import { readTopology, type Frame } from "../../../../🧊️3d/📐️brep/📸️representation/🕸️topology/🧬️schema/solid-exchange/topology.mjs";
 import { recognizeConvexPolyhedron, type ConvexPolyhedron } from "./🔷️polyhedron/🟦️.ts";
 import { certifyValidatedBox } from "./📦️box/🟦️.ts";
 import { recognizeTorus, type TorusBand } from "./🍩️torus/🟦️.ts";

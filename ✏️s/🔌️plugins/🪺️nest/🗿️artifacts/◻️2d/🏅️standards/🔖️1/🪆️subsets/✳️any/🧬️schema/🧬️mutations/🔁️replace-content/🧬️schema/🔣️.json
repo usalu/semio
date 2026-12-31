@@ -31,7 +31,8 @@
         "parts",
         "stock",
         "rules",
-        "placements"
+        "placements",
+        "waitingReservations"
       ],
       "properties": {
         "parts": {
@@ -53,6 +54,12 @@
           "type": "array",
           "items": {
             "$ref": "#/definitions/Placement"
+          }
+        },
+        "waitingReservations": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/InstanceKey"
           }
         }
       }
@@ -671,6 +678,25 @@
         },
         "mirrored": {
           "type": "boolean"
+        }
+      }
+    },
+    "InstanceKey": {
+      "type": "object",
+      "description": "One copy of one part.",
+      "additionalProperties": false,
+      "required": [
+        "partId",
+        "copy"
+      ],
+      "properties": {
+        "partId": {
+          "type": "string"
+        },
+        "copy": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4294967295
         }
       }
     }

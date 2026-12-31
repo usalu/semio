@@ -538,3 +538,47 @@ func TestDigestAndChecksumAreStable(t *testing.T) {
 }
 
 // #endregion 📤️ExportContentHash
+
+func TestSupersededStageRecovery(t *testing.T) {
+	var vectors struct {
+		Cases []struct {
+			Name string `json:"name"`
+			BatchMatches bool `json:"batchMatches"`
+			Suffix string `json:"suffix"`
+			Recovered bool `json:"recovered"`
+		} `json:"cases"`
+	}
+	fixture(t, "superseded-stage.json", &vectors)
+	if len(vectors.Cases) != 4 { t.Fatal("unexpected recovery case count") }
+	for _, tc := range vectors.Cases {
+		t.Run(tc.Name, func(t *testing.T) {
+			path := filepath.Join(t.TempDir(), "events.jsonl")
+			store := Store{Path: path}
+			_, err := store.Append(context.Background(), []Input{{ID: "first", Kind: "recorded", Data: "first"}, {ID: "staged", Kind: "recorded", Data: "staged"}, {ID: "later", Kind: "recorded", Data: "later"}}, nil)
+			if err != nil { t.Fatal(err) }
+			journal, err := os.ReadFile(path)
+			if err != nil { t.Fatal(err) }
+			firstEnd := bytes.IndexByte(journal, '\n') + 1
+			batchEnd := firstEnd + bytes.IndexByte(journal[firstEnd:], '\n') + 1
+			prefix, batch := journal[:firstEnd], journal[firstEnd:batchEnd]
+			checksum := Digest(batch)
+			if !tc.BatchMatches { checksum = Digest([]byte("different")) }
+			staged := stage{Schema: stageSchema, PriorExists: true, PriorSize: int64(len(prefix)), PriorChecksum: Digest(prefix), BatchSize: len(batch), BatchChecksum: checksum}
+			stageData, err := json.Marshal(staged)
+			if err != nil { t.Fatal(err) }
+			if tc.Suffix == "incomplete" { journal = journal[:len(journal)-1] }
+			if tc.Suffix == "malformed" { journal = append(append([]byte{}, journal[:batchEnd]...), []byte("{bad}\n")...) }
+			if err := os.WriteFile(path, journal, 0o644); err != nil { t.Fatal(err) }
+			if err := os.WriteFile(store.stagePath(), stageData, 0o600); err != nil { t.Fatal(err) }
+			events, err := store.Replay(context.Background(), nil)
+			if (err == nil) != tc.Recovered { t.Fatalf("recovery error = %v", err) }
+			if tc.Recovered && len(events) != 3 { t.Fatalf("events = %d", len(events)) }
+			after, err := os.ReadFile(path)
+			if err != nil { t.Fatal(err) }
+			if !bytes.Equal(journal, after) { t.Fatal("journal changed") }
+			_, err = os.Stat(store.stagePath())
+			if tc.Recovered && !os.IsNotExist(err) { t.Fatalf("stage remains: %v", err) }
+			if !tc.Recovered && err != nil { t.Fatalf("stage missing: %v", err) }
+		})
+	}
+}

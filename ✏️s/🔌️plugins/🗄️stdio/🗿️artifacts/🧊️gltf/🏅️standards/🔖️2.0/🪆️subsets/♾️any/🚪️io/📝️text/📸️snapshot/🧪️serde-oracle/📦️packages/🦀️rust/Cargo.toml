@@ -16,6 +16,7 @@ workspace = true
 path = "🦀️.rs"
 
 [dependencies]
+semio-framework-job = { workspace = true, optional = true }
 pack = { workspace = true }
 semio-framework-artifact-reference = { workspace = true }
 semio-framework-diagnostic = { workspace = true }
@@ -41,9 +42,11 @@ serde = { workspace = true }
 serde_json = { workspace = true }
 
 [features]
-testing = ["semio-s-artifact-stdio-gltf-model-snapshot/testing", "semio-s-artifact-stdio-gltf-model-snapshot-root/testing"]
+testing = ["dep:semio-framework-job", "semio-s-artifact-stdio-gltf-model-snapshot/testing", "semio-s-artifact-stdio-gltf-model-snapshot-root/testing"]
 
 [dev-dependencies]
+semio-framework-value-testing-admission = { path = "../../../../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/🧪️testing/📥️admission/📦️packages/🦀️rust" }
+semio-framework-job = { workspace = true }
 gltf = { version = "1.4", default-features = false, features = ["import", "utils"] }
 semio-framework-value-native-owned = { workspace = true }
 semio-framework-async-macros = { workspace = true }
@@ -53,3 +56,11 @@ semio-framework-test-fixtures = { path = "../../../../../../../../../../../../..
 semio-s-artifact-stdio-contract = { workspace = true, features = ["testing"] }
 semio-s-artifact-stdio-gltf-model-snapshot = { path = "../../../../../../🧬️schema/📸️snapshot/📦️packages/🦀️rust", features = ["testing"] }
 semio-s-artifact-stdio-gltf-model-snapshot-root = { path = "../../../../../../🧬️schema/📸️snapshot/🧳️snapshot-root/📦️packages/🦀️rust", features = ["testing"] }
+
+[[test]]
+name = "buffer-overlay"
+path = "../../../../../📤️export/buffer-integration.rs"
+
+[[test]]
+name = "import-contract"
+path = "../../../../../📥️import/🧪️tests/🦀️.rs"

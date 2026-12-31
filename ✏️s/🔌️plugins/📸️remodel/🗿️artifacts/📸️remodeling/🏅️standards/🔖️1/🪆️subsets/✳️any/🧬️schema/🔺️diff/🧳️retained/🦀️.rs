@@ -10,11 +10,16 @@ use semio_s_artifact_remodel_remodeling_model::standards::v1::subsets::any::sche
 use std::marker::PhantomData;
 use std::mem::{size_of, ManuallyDrop};
 
+#[path = "🗺️thumbnail-edit/🦀️.rs"]
+mod thumbnail_edit;
+#[path = "🪢️thumbnail-route/🦀️.rs"]
+mod thumbnail_route;
+
 impl RetainedDiff<RemodelingSnapshot> for RemodelingDiff {
     type Apply = RemodelingApply;
 }
 
-const SLOTS: usize = 12;
+const SLOTS: usize = 13;
 type Diff<'a> = RetainedCloneRef<'a, RemodelingDiff>;
 type Base<'a> = RetainedCloneRef<'a, RemodelingSnapshot>;
 
@@ -24,6 +29,7 @@ fn invalid() -> ValueError {
 fn check_supported_rows(diff: &RemodelingDiff) -> Result<(), ValueError> {
     if diff.streams.as_ref().is_some_and(|delta| !delta.is_empty())
         || diff.assets.as_ref().is_some_and(|delta| !delta.is_empty())
+        || diff.thumbnail_bindings.as_ref().is_some_and(|delta| !delta.is_empty())
         || diff.durable_artifacts.as_ref().is_some_and(|delta| !delta.is_empty())
         || diff.calibration.as_ref().is_some_and(|delta| !delta.cameras.is_empty() || !delta.rig.is_empty())
         || diff.gcps.as_ref().is_some_and(|delta| !delta.is_empty())
@@ -89,6 +95,7 @@ spec!(GeoSpec, Option<GeoProducts>, |d| d.results.as_ref().is_some_and(|r| r.geo
 spec!(QcSpec, Option<QcReportSnapshot>, |d| d.results.as_ref().is_some_and(|r| r.qc.is_some()), |d| d.project(8, |d| d.results.as_ref().expect("declared results field")).project(6, |r| &r.qc.as_ref().expect("declared result slot").value), |p| &mut p.results.qc);
 spec!(PlacementSpec, Placement, |d| d.placement.is_some(), |d| d.project(10, |d| d.placement.as_ref().expect("declared placement field")), |p| &mut p.placement);
 spec!(RegionSpec, Option<RegionBox>, |d| d.region.is_some(), |d| d.project(11, |d| &d.region.as_ref().expect("declared region field").value), |p| &mut p.region);
+spec!(AssemblySpec, Option<RemodelingComponentAssembly>, |d| d.component_assembly.is_some(), |d| d.project(13, |d| &d.component_assembly.as_ref().expect("declared component assembly").value), |p| &mut p.component_assembly);
 
 /// 🧩️ One assigned snapshot slot: a field preparation, the staged owned value and the displaced original it exchanges for.
 trait Stage: Send {
@@ -419,6 +426,9 @@ pub struct RemodelingApply {
     params: ParamsSlot,
     placement: FieldSlot<PlacementSpec>,
     region: FieldSlot<RegionSpec>,
+    assembly: FieldSlot<AssemblySpec>,
+    thumbnail_handoff: thumbnail_edit::ThumbnailHandoff,
+    thumbnail_route: thumbnail_route::ThumbnailRoute,
     flight: Flight,
     phase: usize,
     commit: usize,
@@ -438,7 +448,8 @@ impl RemodelingApply {
             8 => &self.qc,
             9 => &self.params,
             10 => &self.placement,
-            _ => &self.region,
+            11 => &self.region,
+            _ => &self.assembly,
         }
     }
     fn slot_mut(&mut self, index: usize) -> &mut dyn Stage {
@@ -454,11 +465,12 @@ impl RemodelingApply {
             8 => &mut self.qc,
             9 => &mut self.params,
             10 => &mut self.placement,
-            _ => &mut self.region,
+            11 => &mut self.region,
+            _ => &mut self.assembly,
         }
     }
     fn open(&self) -> Option<usize> {
-        (0..SLOTS).find(|index| !self.slot(*index).terminal_is_empty())
+        (0..SLOTS).find(|index| !self.slot(*index).terminal_is_empty()).or_else(|| (!self.thumbnail_handoff.is_empty()).then_some(SLOTS))
     }
 }
 
@@ -467,6 +479,9 @@ impl RetainedDiffApply<RemodelingSnapshot, RemodelingDiff> for RemodelingApply {
         Self::default()
     }
     fn preflight_demand(&self, d: Diff<'_>, original: Base<'_>, _: Base<'_>, body: usize, maximum_work_units: u64) -> Result<RetirementDemand, ValueError> {
+        if thumbnail_edit::thumbnail_only_row(d.get()).is_some() {
+            return self.thumbnail_route.preflight_demand(&self.thumbnail_handoff, d, body, maximum_work_units).map(|quote| quote.0);
+        }
         if self.phase > SLOTS {
             return Err(invalid());
         }
@@ -485,6 +500,9 @@ impl RetainedDiffApply<RemodelingSnapshot, RemodelingDiff> for RemodelingApply {
         }
     }
     fn preflight_work_demand(&self, d: Diff<'_>, original: Base<'_>, post: Base<'_>, body: usize, maximum_work_units: u64) -> Result<u64, ValueError> {
+        if thumbnail_edit::thumbnail_only_row(d.get()).is_some() {
+            return self.thumbnail_route.preflight_demand(&self.thumbnail_handoff, d, body, maximum_work_units).map(|quote| quote.1);
+        }
         self.preflight_demand(d, original, post, body, maximum_work_units)?;
         if maximum_work_units == 0 || self.phase == SLOTS {
             return Ok(0);
@@ -508,6 +526,9 @@ impl RetainedDiffApply<RemodelingSnapshot, RemodelingDiff> for RemodelingApply {
         reply: Reply<'r, RetainedDiffPreflightAdvance>,
         recover: bool,
     ) -> Result<Done<'r, RetainedDiffPreflightAdvance>, ValueError> {
+        if thumbnail_edit::thumbnail_only_row(d.get()).is_some() {
+            return self.thumbnail_route.preflight_reply(&mut self.thumbnail_handoff, d, original, body, maximum_work_units, effect, reply, recover);
+        }
         let grant = effect.grant();
         let base = effect.performed_work();
         let mut work: u128 = 0;
@@ -564,7 +585,10 @@ impl RetainedDiffApply<RemodelingSnapshot, RemodelingDiff> for RemodelingApply {
     fn take_messages(&mut self) -> Vec<protocol::MutationMessage> {
         Vec::new()
     }
-    fn commit_demand(&self, d: Diff<'_>, _: Base<'_>, _: &RemodelingSnapshot, _: usize) -> Result<RetirementDemand, ValueError> {
+    fn commit_demand(&self, d: Diff<'_>, _: Base<'_>, _: &RemodelingSnapshot, body: usize) -> Result<RetirementDemand, ValueError> {
+        if thumbnail_edit::thumbnail_only_row(d.get()).is_some() {
+            return self.thumbnail_route.commit_demand(&self.thumbnail_handoff, body).map(|quote| quote.0);
+        }
         if self.phase != SLOTS || self.commit > SLOTS {
             return Err(invalid());
         }
@@ -580,6 +604,9 @@ impl RetainedDiffApply<RemodelingSnapshot, RemodelingDiff> for RemodelingApply {
         }
     }
     fn commit_work_demand(&self, d: Diff<'_>, original: Base<'_>, post: &RemodelingSnapshot, body: usize) -> Result<u64, ValueError> {
+        if thumbnail_edit::thumbnail_only_row(d.get()).is_some() {
+            return self.thumbnail_route.commit_demand(&self.thumbnail_handoff, body).map(|quote| quote.1);
+        }
         self.commit_demand(d, original, post, body)?;
         if self.commit == SLOTS {
             return Ok(0);
@@ -596,6 +623,7 @@ impl RetainedDiffApply<RemodelingSnapshot, RemodelingDiff> for RemodelingApply {
         let base = effect.performed_work();
         let mut work: u128 = 0;
         let result: Result<RetainedCloneStep, OriginalRetirementFailure> = (|| {
+            check_supported_rows(d.get())?;
             let demand = self.commit_demand(d, original, post, grant.maximum_copy_bytes)?;
             if self.commit == SLOTS {
                 return Ok(RetainedCloneStep::Complete(Default::default()));
@@ -623,32 +651,76 @@ impl RetainedDiffApply<RemodelingSnapshot, RemodelingDiff> for RemodelingApply {
         })();
         settle(effect, base, result, work)
     }
+    fn commit_requires_reply(&self) -> bool {
+        self.thumbnail_route.ready()
+    }
+    fn commit_requires_original_birth(&self) -> bool {
+        self.thumbnail_route.requires_birth(&self.thumbnail_handoff)
+    }
+    fn commit_requires_original_control(&self) -> bool {
+        self.thumbnail_route.requires_control(&self.thumbnail_handoff)
+    }
+    fn commit_original_birth_step(&mut self, original: &mut OriginalRetirementCloseLoan<'_>, grant: RetainedCloneGrant) -> OriginalRetirementPoll {
+        self.thumbnail_handoff.cursor_original_birth_step(original, grant)
+    }
+    fn commit_reply<'r>(
+        &mut self, d: Diff<'_>, _: Base<'_>, post: &mut RemodelingSnapshot, body: usize, work: u64,
+        effect: &mut RetainedAllocationEffect<'_>, _: protocol::ApplyCapability, reply: Reply<'r>, recover: bool,
+    ) -> Result<Done<'r>, ValueError> {
+        if thumbnail_edit::thumbnail_only_row(d.get()).is_none() {
+            return Err(invalid());
+        }
+        self.thumbnail_route.commit_reply(&mut self.thumbnail_handoff, post, None, body, work, effect, reply, recover)
+    }
+    fn commit_original_reply<'r>(
+        &mut self, d: Diff<'_>, _: Base<'_>, post: &mut RemodelingSnapshot, original: &mut OriginalRetirementCloseLoan<'_>,
+        body: usize, work: u64, effect: &mut RetainedAllocationEffect<'_>, _: protocol::ApplyCapability,
+        reply: Reply<'r>, recover: bool,
+    ) -> Result<Done<'r>, ValueError> {
+        if thumbnail_edit::thumbnail_only_row(d.get()).is_none() {
+            return Err(invalid());
+        }
+        self.thumbnail_route.commit_reply(&mut self.thumbnail_handoff, post, Some(original), body, work, effect, reply, recover)
+    }
     fn begin_close(&mut self) {
         (0..SLOTS).for_each(|index| self.slot_mut(index).begin_close());
     }
     fn close_demand(&self, body: usize) -> Result<RetirementDemand, ValueError> {
         match self.open() {
+            Some(index) if index == SLOTS => nested(self.thumbnail_handoff.close_demand(body.saturating_sub(1))?),
             Some(index) => nested(self.slot(index).close_demand(body.saturating_sub(1))?),
             None => Ok(Default::default()),
         }
     }
     fn close_work_demand(&self, body: usize) -> Result<u64, ValueError> {
         match self.open() {
+            Some(index) if index == SLOTS => self.thumbnail_handoff.close_work_demand(body.saturating_sub(1)),
             Some(index) => self.slot(index).close_work_demand(body.saturating_sub(1)),
             None => Ok(0),
         }
     }
     fn requires_original_birth(&self) -> bool {
-        self.flight.idle() && self.open().is_some_and(|index| self.slot(index).requires_original_birth())
+        self.flight.idle() && self.open().is_some_and(|index| if index == SLOTS { self.thumbnail_handoff.requires_original_birth() } else { self.slot(index).requires_original_birth() })
     }
     fn requires_original_control(&self) -> bool {
         if let Some(loaned) = self.flight.loaned() {
             return loaned;
         }
-        self.open().is_some_and(|index| self.slot(index).requires_original_control())
+        self.open().is_some_and(|index| if index == SLOTS { self.thumbnail_handoff.requires_original_control() } else { self.slot(index).requires_original_control() })
+    }
+    fn close_original_birth_demand(&self, body: usize) -> Result<RetirementDemand, ValueError> {
+        if !self.requires_original_birth() {
+            return Err(invalid());
+        }
+        match self.open() {
+            Some(index) if index == SLOTS => self.thumbnail_handoff.close_demand(body),
+            Some(index) => self.slot(index).close_demand(body),
+            None => Err(invalid()),
+        }
     }
     fn close_original_birth_step(&mut self, original: &mut OriginalRetirementCloseLoan<'_>, grant: RetainedCloneGrant) -> OriginalRetirementPoll {
         match self.open() {
+            Some(index) if index == SLOTS => self.thumbnail_handoff.close_original_birth_step(original, grant),
             Some(index) => self.slot_mut(index).close_original_birth_step(original, grant),
             None => semio_framework_value::RetainedWorkPoll::Complete(semio_framework_value::RetainedWorkOutcome { result: Err(invalid().into()), work: 0 }),
         }
@@ -695,8 +767,8 @@ impl RetainedDiffApply<RemodelingSnapshot, RemodelingDiff> for RemodelingApply {
                 0,
                 loan,
                 work,
-                |r| self.slot_mut(index).close_reply(if loaned { original.as_deref_mut() } else { None }, nested_body, &mut effect.nested(child(grant)), r, false),
-                self.slot_mut(index).close_reply(if loaned { original.as_deref_mut() } else { None }, nested_body, &mut effect.nested(child(grant)), r, true)
+                |r| if index == SLOTS { self.thumbnail_handoff.close_reply(if loaned { original.as_deref_mut() } else { None }, nested_body, &mut effect.nested(child(grant)), r, false) } else { self.slot_mut(index).close_reply(if loaned { original.as_deref_mut() } else { None }, nested_body, &mut effect.nested(child(grant)), r, false) },
+                if index == SLOTS { self.thumbnail_handoff.close_reply(if loaned { original.as_deref_mut() } else { None }, nested_body, &mut effect.nested(child(grant)), r, true) } else { self.slot_mut(index).close_reply(if loaned { original.as_deref_mut() } else { None }, nested_body, &mut effect.nested(child(grant)), r, true) }
             );
             let step = step.map_err(|error| tagged(error, work != before))?;
             let mut progress = step.progress();
@@ -706,6 +778,6 @@ impl RetainedDiffApply<RemodelingSnapshot, RemodelingDiff> for RemodelingApply {
         conclude(effect, base, result, work, |step| step.progress(), reply)
     }
     fn terminal_is_empty(&self) -> bool {
-        self.open().is_none() && self.flight.idle()
+        self.open().is_none() && self.flight.idle() && self.thumbnail_handoff.is_empty()
     }
 }

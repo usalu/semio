@@ -87,6 +87,9 @@
       "group": "frame",
       "grainDegrees": 0.0,
       "spacing": 1.0
-    }
+    },
+    "placements": [],
+    "counterpartSources": [],
+    "reservations": []
   }
 }

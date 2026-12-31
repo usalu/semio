@@ -4,6 +4,7 @@ import {formatDiskBytesV1} from "../../../../../../../../🔨️modules/🏃️p
 import {repositoryPartitionRowDirectoryV1} from "../../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/📂️paths/🏠️short-root.ts";
 import budgetPolicy from "../../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/🔣️policy.json" with {type:"json"};
 import {realOrphanImagePortsV1,type OrphanImageAttachV1,type OrphanImagePortsV1} from "../../../🧹️cache-gc/🧟️orphan-images/🟦️.ts";
+import type{HolderAnswerV1}from"../../../../../../../../🔨️modules/🏃️process/🔎️holder-census/🟦️.ts";
 import {diskTextV1,type DiskLanguageV1} from "../🟦️.ts";
 import schema from "./🧬️schema/🔣️.json" with {type:"json"};
 
@@ -17,7 +18,7 @@ type ScopeV1=Readonly<{id:string;directory:string;pattern:string;entries:readonl
 const SCOPES:readonly ScopeV1[]=[...P.scopes,...P.obsolete.filter(row=>row.reclaim==="image-sweep").map(row=>({id:row.id,directory:row.directory,pattern:row.pattern!,entries:row.entries!}))];
 
 /** 🥚️ What is known about one candidate directory: its name and kind fit a leak, it is a declared partition, it holds only known entries, its backing is a declared partition's backing, whether it is attached or mounted (`null` = unreadable), whether a device was found for it, the processes holding a file of it (`null` = unreadable) and the time its newest entry was unchanged. */
-export type LeakedBirthFactsV1=Readonly<{shape:boolean;declared:boolean;entries:"known"|"foreign";claimed:boolean;attached:boolean|null;device:boolean;holders:number|null;idleMs:number}>;
+export type LeakedBirthFactsV1=Readonly<{shape:boolean;declared:boolean;entries:"known"|"foreign";claimed:boolean;attached:boolean|null;device:boolean;holders:HolderAnswerV1["kind"];idleMs:number}>;
 export type LeakedBirthReasonV1="not-a-leak-shape"|"declared"|"foreign-entry"|"claimed"|"attach-unknown"|"no-device"|"holders-unknown"|"held"|"young"|"owner-gone"|"attached-owner-gone";
 export type LeakedBirthVerdictV1=Readonly<{action:"remove"|"keep";reason:LeakedBirthReasonV1}>;
 
@@ -31,8 +32,8 @@ export function leakedBirthVerdictV1(facts:LeakedBirthFactsV1,minimumIdleMillise
  if(facts.claimed)return keep("claimed");
  if(facts.attached===null)return keep("attach-unknown");
  if(facts.attached&&!facts.device)return keep("no-device");
- if(facts.holders===null)return keep("holders-unknown");
- if(facts.holders>0)return keep("held");
+ if(facts.holders==="unknown")return keep("holders-unknown");
+ if(facts.holders==="held")return keep("held");
  if(facts.idleMs<minimumIdleMilliseconds)return keep("young");
  return{action:"remove",reason:facts.attached?"attached-owner-gone":"owner-gone"};
 }
@@ -87,11 +88,11 @@ export async function sweepLeakedBirthsV1(root:string,ports:LeakedBirthPortsV1,o
  for(const candidate of candidates){
   options.signal?.throwIfAborted();
   const hits=attachedRows(candidate),attached=table===null?null:hits.length>0||candidate.mounted,device=hits.some(row=>row.device!==undefined);
-  const base:LeakedBirthFactsV1={shape:candidate.shape,declared:candidate.declared,entries:candidate.entries,claimed:candidate.claimed,attached,device,holders:0,idleMs:candidate.idleMs};
+  const base:LeakedBirthFactsV1={shape:candidate.shape,declared:candidate.declared,entries:candidate.entries,claimed:candidate.claimed,attached,device,holders:"free",idleMs:candidate.idleMs};
   let verdict=leakedBirthVerdictV1(base);
   if(verdict.action==="remove"){
    const paths=[candidate.image,...hits.flatMap(row=>row.mounts),...candidate.mounted?[candidate.mount]:[]];
-   verdict=leakedBirthVerdictV1({...base,holders:await ports.holders([...new Set(paths)])});
+   verdict=leakedBirthVerdictV1({...base,holders:(await ports.holders([...new Set(paths)])).kind});
   }
   if(verdict.action==="keep"){if(verdict.reason!=="not-a-leak-shape")finish(candidate,"kept",verdict.reason);continue;}
   if(taken>=P.maximumPerSweep){finish(candidate,"kept","limit");continue;}
@@ -101,8 +102,8 @@ export async function sweepLeakedBirthsV1(root:string,ports:LeakedBirthPortsV1,o
    if(attached===true){
     const hit=hits.find(row=>row.device!==undefined)!;
     if(!await ports.detach(hit.device!,false,hit.image)){
-     const again=await ports.holders([candidate.image,...hits.flatMap(row=>row.mounts)]);
-     if(again!==0){finish(candidate,"kept",again===null?"holders-unknown":"held");continue;}
+     const again=(await ports.holders([candidate.image,...hits.flatMap(row=>row.mounts)])).kind;
+     if(again!=="free"){finish(candidate,"kept",again==="unknown"?"holders-unknown":"held");continue;}
      if(!await ports.detach(hit.device!,true,hit.image)){finish(candidate,"failed","detach-failed","detach");continue;}
     }
     write(text("birth.detached",{name:candidate.name,device:hit.device!}));

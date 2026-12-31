@@ -241,8 +241,8 @@
           "session": "b",
           "runs": [
             {
-              "label": "Reconstruction",
-              "toolId": "reconstruction"
+              "label": "Alignment",
+              "toolId": "alignment"
             }
           ]
         }
@@ -260,8 +260,8 @@
         {
           "documentId": "doc-2",
           "session": "b",
-          "label": "Reconstruction",
-          "toolId": "reconstruction"
+          "label": "Alignment",
+          "toolId": "alignment"
         }
       ],
       "offer": {
@@ -326,6 +326,83 @@
         {
           "documentId": "doc-1",
           "session": "a",
+          "label": "Reconstruction",
+          "toolId": "reconstruction"
+        }
+      ],
+      "offer": null
+    },
+    {
+      "name": "a later run that ended takes the notice away for good",
+      "events": [
+        {
+          "mutation": "observeRuns",
+          "pluginId": "remodel",
+          "appId": "remodeling-app",
+          "documentId": "doc-1",
+          "session": "a",
+          "runs": [
+            {
+              "label": "Reconstruction",
+              "toolId": "reconstruction"
+            }
+          ]
+        },
+        {
+          "mutation": "observeRuns",
+          "pluginId": "remodel",
+          "appId": "remodeling-app",
+          "documentId": "doc-1",
+          "session": "b",
+          "runs": [],
+          "ended": [
+            "Reconstruction"
+          ]
+        }
+      ],
+      "live": [
+        "b"
+      ],
+      "markers": [],
+      "offer": null
+    },
+    {
+      "name": "a new run of the tool on another document takes the notice away",
+      "events": [
+        {
+          "mutation": "observeRuns",
+          "pluginId": "remodel",
+          "appId": "remodeling-app",
+          "documentId": "doc-1",
+          "session": "a",
+          "runs": [
+            {
+              "label": "Reconstruction",
+              "toolId": "reconstruction"
+            }
+          ]
+        },
+        {
+          "mutation": "observeRuns",
+          "pluginId": "remodel",
+          "appId": "remodeling-app",
+          "documentId": "doc-2",
+          "session": "b",
+          "runs": [
+            {
+              "label": "Reconstruction",
+              "toolId": "reconstruction"
+            }
+          ]
+        }
+      ],
+      "live": [
+        "b"
+      ],
+      "markers": [
+        {
+          "documentId": "doc-2",
+          "session": "b",
           "label": "Reconstruction",
           "toolId": "reconstruction"
         }

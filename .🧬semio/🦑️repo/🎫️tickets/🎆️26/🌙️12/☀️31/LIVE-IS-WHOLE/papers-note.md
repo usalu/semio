@@ -1,0 +1,8 @@
+- **What it brings:** the Rust test `🔬️descriptor-parity` that note's `io` mounts and nobody has, with its fixture and a TypeScript counterpart; a correction of note's TypeScript list of formats; a repair of the PDF page test, which called two functions in their old form.
+- **Which side is right, by the schema** (`🧰️framework/🔨️modules/🚪️io/🧬️schema/🔣️.json`, `IoEntryDescriptor`), read, not by majority:
+  - Shape of `from` and `into`: the schema demands an `ArtifactDialect` object. Rust has it, TypeScript had strings. **The schema decides for Rust.**
+  - `sniffs`: the schema demands only a true or false. Rust registers every import with a sniffer, TypeScript said false for all. **The schema leaves it open;** Rust's registration is the source, because it is what runs.
+  - The four semio document and drawing hops: the schema says nothing about which hops exist. **Open by the schema;** Rust registers them, TypeScript lacked them.
+- **For note's author:** no importer of note really recognises a file by its content (all use the default, which answers "no confidence"), so `sniffs: true` is registered but means little. And neither of note's kind lists names `stdio.semio`, although the hops exist. Both are left as they are.
+- **Not run yet:** the Rust test build of `semio-s-artifact-note-note-v1`; the TypeScript test waits on the light line.
+- **Written into both tests,** as the coordinating session asked: the schema decides the shape, and where it leaves a value open the registration in Rust is the source.

@@ -377,6 +377,7 @@ impl<'ctx> OverlaysViewCtx<'ctx> {
                     }
                 }
                 close_chrome_overlay_glass_content(cursor, overlay);
+                overlay.push_shared_border_edges(rect, theme.stroke_hairline, theme.border_normal, semio_ui_draw_contract::SharedBorderState::Normal, [true, !pill.has_action, true, true]);
                 cursor.item += 1;
                 cursor.scalar = 0;
                 return false;
@@ -428,7 +429,7 @@ impl<'ctx> OverlaysViewCtx<'ctx> {
             }
             9 => {
                 let controls = self.as_chrome_view().surface_overlay_controls(theme);
-                let Some((control, anchor)) = controls.get(cursor.item) else {
+                let Some((control, slot)) = controls.get(cursor.item) else {
                     if let Err(refusal) = self.surfaces.step_node_graph_views(chrome_now_ms(), input) {
                         self.chrome.error = Some(refusal);
                     }
@@ -437,16 +438,30 @@ impl<'ctx> OverlaysViewCtx<'ctx> {
                     return false;
                 };
                 let label = self.chrome.chrome_control_label(&control.control_id, &control.label);
-                let item = ChromeGroupItem { control_id: control.control_id.as_str(), icon_id: control.icon_id, label: Some(label.as_str()), active: control.active, disabled: false, kind: HitKind::NavbarItem };
+                let mut item = ChromeGroupItem { control_id: control.control_id.as_str(), icon_id: control.icon_id, label: Some(label.as_str()), active: control.active, disabled: false, kind: HitKind::NavbarItem };
                 let Some(item_w) = retained_chrome_group_item_width(atlas, theme, &item) else {
                     self.chrome.error = Some("Shell surface control exceeded the retained chrome boundary".to_string());
                     cursor.item += 1;
                     return false;
                 };
-                let rect = Rect::new(anchor[0], anchor[1], item_w.max(theme.control_height), theme.control_height);
+                let compact = item_w > slot.w;
+                let width = if compact {
+                    item.icon_id = item.icon_id.or(Some("play"));
+                    item.label = None;
+                    theme.control_height
+                } else {
+                    item_w.max(theme.control_height)
+                };
+                let rect = Rect::new(slot.x, slot.y, width.min(slot.w), slot.h);
                 match render_retained_chrome_group_item_step(&mut cursor.group_phase, &mut cursor.glyph, overlay, atlas, icons, input, theme, rect, &item, true) {
                     RetainedChromeGroupStep::Pending => return false,
-                    RetainedChromeGroupStep::Complete => self.surfaces.note_node_graph_chrome(rect),
+                    RetainedChromeGroupStep::Complete => {
+                        if compact {
+                            item.label = Some(label.as_str());
+                            semio_renderer_wgpu_shell_view_chrome::note_chrome_group_item(&item);
+                        }
+                        self.surfaces.note_node_graph_chrome(rect);
+                    }
                     RetainedChromeGroupStep::Fault => self.chrome.error = Some("Shell surface control exceeded the retained glyph boundary".to_string()),
                 }
                 cursor.item += 1;

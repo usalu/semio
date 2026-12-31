@@ -36,12 +36,14 @@ with sqlite3.connect(":memory:") as sql, TemporaryDirectory(dir=generated, prefi
         roster = list(gates)
         if row.get("dropLast"):
             roster.pop()
+        if dropped := row.get("dropGate"):
+            roster.remove(dropped)
         if row.get("duplicateLast"):
             roster[-1] = roster[-2]
         if replacement := row.get("replaceLast"):
             roster[-1] = replacement
         compared, = sql.execute("SELECT json(?) = json(?)", (json.dumps(roster), json.dumps(gates))).fetchone()
-        assert bool(compared) == (not any(key in row for key in ("dropLast", "duplicateLast", "replaceLast")))
+        assert bool(compared) == (not any(key in row for key in ("dropLast", "dropGate", "duplicateLast", "replaceLast")))
         qualification.write_text(json.dumps(dict(version=row.get("version", schema["properties"]["version"]["const"]), host="cad.semio-tech.com",
             release=candidates["release"], coreSha256=candidates["core"]["sha256"], gates=roster,
             indexSha256=candidates["indexSha256"], manifestSha256=candidates["browserManifestSha256"],

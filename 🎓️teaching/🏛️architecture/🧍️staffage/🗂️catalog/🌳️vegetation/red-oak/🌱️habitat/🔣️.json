@@ -1,0 +1,745 @@
+{
+  "$schema": "../../../../🧬️schema/🌱️habitat/🔣️.json",
+  "version": "semio.staffage-habitat/v1",
+  "habitat": {
+    "asset": "red-oak",
+    "species": "Quercus rubra L.",
+    "family": "Fagaceae",
+    "habit": "deciduous",
+    "origin": {
+      "en": "Native to eastern North America from Quebec and Nova Scotia to Georgia and Oklahoma; widely planted in European forests and parks.",
+      "de": "Heimisch im östlichen Nordamerika von Québec und Nova Scotia bis Georgia und Oklahoma; in europäischen Wäldern und Parks viel gepflanzt."
+    },
+    "climate": {
+      "hardinessC": -34.4,
+      "chillDays": 55,
+      "coldestMonthC": 14,
+      "warmthK": 1400,
+      "warmestMonthC": [
+        15,
+        27.5
+      ],
+      "precipitationMm": [
+        500,
+        2030
+      ],
+      "limitC": -3
+    },
+    "site": {
+      "light": "full-sun",
+      "moisture": "fresh",
+      "soil": {
+        "en": "Well-drained, acid to neutral sandy loam; dislikes lime",
+        "de": "Durchlässiger, saurer bis neutraler sandiger Lehm; meidet Kalk"
+      },
+      "ph": [
+        4.5,
+        7
+      ],
+      "elevationM": [
+        0,
+        1680
+      ],
+      "spacingM": 14,
+      "notes": {
+        "en": "Fast growing and city tolerant; invasive on some European sandy soils.",
+        "de": "Raschwüchsig und stadtklimafest; auf manchen europäischen Sandböden invasiv."
+      }
+    },
+    "regions": [
+      {
+        "id": "eastern-north-america",
+        "title": {
+          "en": "Eastern North America",
+          "de": "Östliches Nordamerika"
+        },
+        "kind": "native",
+        "ring": [
+          [
+            -96,
+            35
+          ],
+          [
+            -94,
+            34.5
+          ],
+          [
+            -91,
+            34
+          ],
+          [
+            -87,
+            32.5
+          ],
+          [
+            -84,
+            33
+          ],
+          [
+            -81,
+            35
+          ],
+          [
+            -77,
+            36.5
+          ],
+          [
+            -76,
+            38.5
+          ],
+          [
+            -74,
+            40.5
+          ],
+          [
+            -70,
+            41.7
+          ],
+          [
+            -70,
+            43
+          ],
+          [
+            -67,
+            44.7
+          ],
+          [
+            -64,
+            44.5
+          ],
+          [
+            -60,
+            46
+          ],
+          [
+            -64,
+            46.5
+          ],
+          [
+            -65,
+            48
+          ],
+          [
+            -70,
+            47
+          ],
+          [
+            -76,
+            46.5
+          ],
+          [
+            -82,
+            47
+          ],
+          [
+            -89,
+            48
+          ],
+          [
+            -95,
+            48
+          ],
+          [
+            -96,
+            45
+          ],
+          [
+            -96,
+            40
+          ]
+        ]
+      },
+      {
+        "id": "europe",
+        "title": {
+          "en": "Central and western Europe",
+          "de": "Mittel- und Westeuropa"
+        },
+        "kind": "naturalised",
+        "ring": [
+          [
+            -1.5,
+            43.5
+          ],
+          [
+            -1.5,
+            46.5
+          ],
+          [
+            -4,
+            48.3
+          ],
+          [
+            1.6,
+            50.9
+          ],
+          [
+            5,
+            53
+          ],
+          [
+            9,
+            54.5
+          ],
+          [
+            14,
+            54.3
+          ],
+          [
+            22,
+            54.5
+          ],
+          [
+            24,
+            52
+          ],
+          [
+            23,
+            49
+          ],
+          [
+            17,
+            47.5
+          ],
+          [
+            14,
+            46
+          ],
+          [
+            10,
+            46.5
+          ],
+          [
+            7,
+            45.5
+          ],
+          [
+            5,
+            44
+          ],
+          [
+            2,
+            43
+          ]
+        ]
+      },
+      {
+        "id": "great-britain",
+        "title": {
+          "en": "Great Britain",
+          "de": "Großbritannien"
+        },
+        "kind": "cultivated",
+        "ring": [
+          [
+            -5.6,
+            50.1
+          ],
+          [
+            -1.2,
+            50.7
+          ],
+          [
+            1.4,
+            51.2
+          ],
+          [
+            1.7,
+            52.7
+          ],
+          [
+            0.3,
+            53.1
+          ],
+          [
+            -0.1,
+            53.6
+          ],
+          [
+            -1.6,
+            55.5
+          ],
+          [
+            -2,
+            57
+          ],
+          [
+            -4,
+            57.7
+          ],
+          [
+            -5.8,
+            56.5
+          ],
+          [
+            -5,
+            54.8
+          ],
+          [
+            -3,
+            54.5
+          ],
+          [
+            -3,
+            53.4
+          ],
+          [
+            -4.6,
+            52.9
+          ],
+          [
+            -5.2,
+            51.8
+          ],
+          [
+            -3,
+            51.4
+          ]
+        ]
+      },
+      {
+        "id": "new-zealand",
+        "title": {
+          "en": "New Zealand",
+          "de": "Neuseeland"
+        },
+        "kind": "cultivated",
+        "ring": [
+          [
+            166.5,
+            -46
+          ],
+          [
+            168.5,
+            -46.6
+          ],
+          [
+            171,
+            -45
+          ],
+          [
+            173,
+            -43.5
+          ],
+          [
+            174.5,
+            -41.5
+          ],
+          [
+            176.8,
+            -39.8
+          ],
+          [
+            178,
+            -38
+          ],
+          [
+            176,
+            -37.5
+          ],
+          [
+            173.5,
+            -35
+          ],
+          [
+            174.5,
+            -39
+          ],
+          [
+            172.5,
+            -40.6
+          ],
+          [
+            170,
+            -43
+          ]
+        ]
+      },
+      {
+        "id": "pacific-northwest",
+        "title": {
+          "en": "Pacific Northwest",
+          "de": "Pazifischer Nordwesten"
+        },
+        "kind": "cultivated",
+        "ring": [
+          [
+            -124.3,
+            42
+          ],
+          [
+            -121.5,
+            42
+          ],
+          [
+            -121,
+            46
+          ],
+          [
+            -121,
+            49
+          ],
+          [
+            -124,
+            51
+          ],
+          [
+            -128,
+            52
+          ],
+          [
+            -128,
+            50.5
+          ],
+          [
+            -125,
+            48.5
+          ],
+          [
+            -124,
+            47
+          ],
+          [
+            -124.2,
+            45
+          ],
+          [
+            -124.5,
+            43.5
+          ],
+          [
+            -124.6,
+            42.8
+          ]
+        ]
+      }
+    ],
+    "indoor": false,
+    "planting": [
+      {
+        "id": "bare-root",
+        "title": {
+          "en": "Bare-root tree",
+          "de": "Wurzelnackte Pflanze"
+        },
+        "meanC": [
+          0,
+          12
+        ],
+        "stages": [
+          "leaf-fall",
+          "dormant"
+        ],
+        "depthM": 0.3
+      },
+      {
+        "id": "root-ball",
+        "title": {
+          "en": "Balled and burlapped tree",
+          "de": "Ballenware"
+        },
+        "meanC": [
+          1,
+          15
+        ],
+        "stages": [
+          "leaf-fall",
+          "dormant",
+          "bud-swell"
+        ],
+        "depthM": 0.5
+      },
+      {
+        "id": "container",
+        "title": {
+          "en": "Container-grown tree",
+          "de": "Containerpflanze"
+        },
+        "meanC": [
+          5,
+          20
+        ],
+        "depthM": 0.4
+      },
+      {
+        "id": "seed",
+        "title": {
+          "en": "Sowing",
+          "de": "Aussaat"
+        },
+        "meanC": [
+          0,
+          14
+        ],
+        "stages": [
+          "autumn-colour",
+          "leaf-fall"
+        ],
+        "depthM": 0.05
+      }
+    ],
+    "calendar": [
+      {
+        "id": "dormant",
+        "title": {
+          "en": "Winter rest",
+          "de": "Winterruhe"
+        },
+        "description": {
+          "en": "Bare broad crown; grey bark with long flat pale ridges; twigs with clustered pointed red-brown buds (7 mm); half-grown acorns sit on last year's twigs.",
+          "de": "Kahle breite Krone; graue Rinde mit langen flachen hellen Leisten; Zweige mit gehäuften spitzen rotbraunen Knospen (7 mm); halbreife Eicheln sitzen an vorjährigen Trieben."
+        },
+        "all": [
+          {
+            "kind": "after",
+            "since": "leaf-fall",
+            "days": 15
+          }
+        ]
+      },
+      {
+        "id": "bud-swell",
+        "title": {
+          "en": "Buds swelling",
+          "de": "Knospenschwellen"
+        },
+        "description": {
+          "en": "Still bare; buds fatten and elongate to 1 cm.",
+          "de": "Noch kahl; die Knospen schwellen und strecken sich auf 1 cm."
+        },
+        "all": [
+          {
+            "kind": "chill",
+            "since": "dormant",
+            "days": 55
+          },
+          {
+            "kind": "day-length",
+            "when": "above",
+            "hours": 10.5
+          }
+        ],
+        "latest": [
+          {
+            "kind": "day-length",
+            "when": "above",
+            "hours": 12.25
+          },
+          {
+            "kind": "mean",
+            "when": "above",
+            "valueC": 6
+          }
+        ]
+      },
+      {
+        "id": "flowering",
+        "title": {
+          "en": "Leafing and catkins",
+          "de": "Austrieb und Kätzchen"
+        },
+        "description": {
+          "en": "Young leaves 3–7 cm, pink-red to yellowish, downy, with hanging yellow-green catkins 6–10 cm.",
+          "de": "Junge Blätter von 3–7 cm, rosarot bis gelblich, flaumig, mit hängenden gelbgrünen Kätzchen von 6–10 cm."
+        },
+        "all": [
+          {
+            "kind": "warmth",
+            "since": "bud-swell",
+            "baseC": 5,
+            "sumK": 240
+          }
+        ]
+      },
+      {
+        "id": "full-leaf",
+        "title": {
+          "en": "Full leaf",
+          "de": "Volles Laub"
+        },
+        "description": {
+          "en": "Broad round crown of large matt dark green leaves 12–22 cm with 7–11 pointed, bristle-tipped lobes.",
+          "de": "Breite runde Krone aus großen mattdunkelgrünen Blättern von 12–22 cm mit 7–11 spitzen, grannig gezähnten Lappen."
+        },
+        "all": [
+          {
+            "kind": "warmth",
+            "since": "flowering",
+            "baseC": 5,
+            "sumK": 250
+          }
+        ]
+      },
+      {
+        "id": "fruit-ripe",
+        "title": {
+          "en": "Acorns ripe",
+          "de": "Eicheln reif"
+        },
+        "description": {
+          "en": "Stout acorns (2–2.5 cm) in flat saucer-shaped cups turn brown in their second year and drop; leaves green.",
+          "de": "Gedrungene Eicheln (2–2,5 cm) in flachen tellerförmigen Bechern werden im zweiten Jahr braun und fallen; Laub grün."
+        },
+        "all": [
+          {
+            "kind": "warmth",
+            "since": "full-leaf",
+            "baseC": 5,
+            "sumK": 1350
+          },
+          {
+            "kind": "day-length",
+            "when": "below",
+            "hours": 13.0
+          }
+        ],
+        "latest": [
+          {
+            "kind": "day-length",
+            "when": "below",
+            "hours": 12.3
+          }
+        ]
+      },
+      {
+        "id": "autumn-colour",
+        "title": {
+          "en": "Autumn colour",
+          "de": "Herbstfärbung"
+        },
+        "description": {
+          "en": "Deep red, scarlet and orange-brown; some crowns stay yellow-brown.",
+          "de": "Tiefrot, Scharlach und Orangebraun; manche Kronen bleiben gelbbraun."
+        },
+        "all": [
+          {
+            "kind": "day-length",
+            "when": "below",
+            "hours": 11.6
+          },
+          {
+            "kind": "cold",
+            "since": "fruit-ripe",
+            "baseC": 14,
+            "sumK": 50
+          }
+        ],
+        "latest": [
+          {
+            "kind": "day-length",
+            "when": "below",
+            "hours": 10.4
+          }
+        ]
+      },
+      {
+        "id": "leaf-fall",
+        "title": {
+          "en": "Leaf fall",
+          "de": "Blattfall"
+        },
+        "description": {
+          "en": "Russet leathery leaves fall late; young trees hold many dry leaves.",
+          "de": "Rostbraune ledrige Blätter fallen spät; junge Bäume halten viel dürres Laub."
+        },
+        "all": [
+          {
+            "kind": "cold",
+            "since": "autumn-colour",
+            "baseC": 11,
+            "sumK": 60
+          }
+        ],
+        "latest": [
+          {
+            "kind": "after",
+            "since": "autumn-colour",
+            "days": 30
+          }
+        ]
+      }
+    ],
+    "authored": "full-leaf",
+    "steady": "full-leaf",
+    "observations": [
+      {
+        "station": "atlanta",
+        "stage": "flowering",
+        "from": 91,
+        "to": 151,
+        "reference": "silvics-red-oak"
+      },
+      {
+        "station": "atlanta",
+        "stage": "fruit-ripe",
+        "from": 232,
+        "to": 304,
+        "reference": "silvics-red-oak"
+      },
+      {
+        "station": "frankfurt-am-main",
+        "stage": "flowering",
+        "from": 121,
+        "to": 151,
+        "reference": "muenster-red-oak"
+      }
+    ],
+    "source": "literature",
+    "estimates": [
+      "climate.chillDays",
+      "climate.warmthK",
+      "climate.precipitationMm",
+      "climate.limitC",
+      "site.light",
+      "site.moisture",
+      "site.soil",
+      "site.ph",
+      "site.spacingM",
+      "site.notes",
+      "regions.europe",
+      "regions.great-britain",
+      "regions.new-zealand",
+      "regions.pacific-northwest",
+      "planting",
+      "calendar",
+      "climate.coldestMonthC"
+    ],
+    "references": [
+      {
+        "id": "silvics-red-oak",
+        "citation": "Sander, I.L. Quercus rubra L., northern red oak. In: Silvics of North America, USDA Forest Service Agriculture Handbook 654 (reprint hosted by Virginia Tech). Flowers in April or May.",
+        "url": "https://dendro.cnre.vt.edu/DENDROLOGY/USDAFSSilvics/38.pdf"
+      },
+      {
+        "id": "lwf-red-oak",
+        "citation": "Aas, G. (2025). Die Rot-Eiche (Quercus rubra): Verwandtschaft, Morphologie, Verbreitung und Ökologie.",
+        "url": "https://lwf.bayern.de/mam/cms04/service/dateien/quercus_rubra_portrait_der_roteiche_dr_gregor_aas.pdf"
+      },
+      {
+        "id": "muenster-red-oak",
+        "citation": "Universität Münster, Kleine Baumschule. Roteiche. Flowers in May.",
+        "url": "https://www.uni-muenster.de/KleineBaumschule/roteiche.html"
+      },
+      {
+        "id": "nc-quercus-rubra",
+        "citation": "North Carolina State University Extension. Gardener Plant Toolbox: Quercus rubra. Hardiness: USDA zones 4a to 8b.",
+        "url": "https://plants.ces.ncsu.edu/plants/quercus-rubra/"
+      },
+      {
+        "id": "wiki-quercus-rubra",
+        "citation": "Wikipedia. Quercus rubra.",
+        "url": "https://en.wikipedia.org/wiki/Quercus_rubra"
+      },
+      {
+        "id": "mel",
+        "citation": "City of Melbourne open data, urban forest trees (species counts)",
+        "url": "https://data.melbourne.vic.gov.au/api/explore/v2.1/catalog/datasets/trees-with-species-and-dimensions-urban-forest/records?select=scientific_name,count(*)&group_by=scientific_name&where=search(scientific_name,%22Quercus%22)%20or%20search(scientific_name,%22Acer%22)%20or%20search(scientific_name,%22Tilia%22)%20or%20search(scientific_name,%22Aesculus%22)%20or%20search(scientific_name,%22Fagus%22)%20or%20search(scientific_name,%22excelsior%22)&limit=100"
+      },
+      {
+        "id": "ncsu-quercus-rubra",
+        "citation": "NC State Extension Gardener Plant Toolbox, quercus-rubra",
+        "url": "https://plants.ces.ncsu.edu/plants/quercus-rubra/"
+      }
+    ]
+  }
+}

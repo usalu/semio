@@ -1,0 +1,22 @@
+area	root	directory	budget	unused age ms	writers on live	writers	writers that name it	first writer
+closure-content	native	f/closure-content	{"bytes": 1073741824}	604800000	1	1	1	🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/🧭️script-inputs/🟨️.mjs
+owner-pool-closures	native	f/owner-pool-closures	{"bytes": 402653184}	604800000	2	2	0	🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/🧭️script-inputs/💾️entries/🟨️.mjs
+owner-pool-analyses	native	f/sa	{"bytes": 268435456}	604800000	1	1	1	🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/📦️project-nodes/🟨️.mjs
+owner-pool-waves	native	f/owner-pool-waves	{"bytes": 134217728}	86400000	1	1	1	🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/📦️project-nodes/🌐️owner-pool/🏃️runner/🟨️.mjs
+owner-pool-presence	native	f/owner-pool-presence	{"bytes": 16777216}	86400000	1	1	0	🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/📦️project-nodes/🌐️owner-pool/🏃️runner/🟨️.mjs
+closure-graph	native	f/closure-graph	{"bytes": 268435456}	259200000	1	1	0	🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/🧭️script-inputs/🌳️closure-graph/🟨️.mjs
+graph-state	native	f/graph-state	{"bytes": 268435456}	1209600000	2	2	1	🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🪪️graph-state/📍️cursor/🟦️.ts
+setup-staging	native	f/setup-tmp	{"bytes": 134217728}	86400000	1	1	0	🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/🛰️fleet-fetch/🧰️setup/🟦️.ts
+phase-ledger	native	f/phase-ledger	{"bytes": 134217728}	259200000	1	1	1	🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🧮️phase-ledger/🟦️.ts
+fleet-witness-rates	native	f/mr	{"bytes": 268435456}	86400000	2	2	1	🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🧊️observations/🦀️.rs
+fleet-witness-views	native	f/mv	{"bytes": 268435456}	86400000	2	2	1	🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🧊️observations/🦀️.rs
+fleet-witness-lag	native	f/lw	{"bytes": 67108864}	86400000	1	1	1	🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🌊️backlog/⌛️lag/🦀️.rs
+fleet-witness-gaps	native	f/gw	{"bytes": 67108864}	86400000	1	1	1	🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🌊️backlog/📜️tail/🦀️.rs
+fleet-temporaries	native	f	{"bytes": 67108864}	3600000	1	1	1	🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🟦️.ts
+owner-memory-probes	native	f	{"bytes": 67108864}	86400000	1	1	1	🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/🧭️script-inputs/💾️entries/🟨️.mjs
+remote-execution-blobs	native	f/remote-execution/blobs	{"bytes": 335544320}	1209600000	1	1	0	🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/⌨️command/🟦️.ts
+remote-execution-work	native	f/remote-execution/work	{"bytes": 67108864}	1209600000	1	1	1	🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/⌨️command/🟦️.ts
+declared-names	native	declared-names	{"bytes": 268435456}	604800000	0	1	0	🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🏭️native-producer/memo.rs
+component-builds	rust	components	{"bytes": 6442450944}	604800000	1	1	1	🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🧩️component-pass/🟦️.ts
+mobile	native	mobile	{"bytes": 536870912}	2592000000	0	1	0	🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/📱️mobile/📜️script.ts
+statute-index	repository	statute-index	{"bytes": 67108864}	86400000	1	2	0	🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🚦️verbs/⚖️statute-verbs/🦀️.rs

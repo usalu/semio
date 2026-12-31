@@ -1,0 +1,73 @@
+{
+  "cases": [
+    {
+      "name": "rotated-quarter-cylinder",
+      "size": [
+        2.0,
+        2.0,
+        0.6
+      ],
+      "translation": [
+        1.0,
+        1.0,
+        0.2
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.3826834323650898,
+        0.9238795325112867
+      ],
+      "radius": 1.0,
+      "height": 1.0,
+      "reference": 0.47123889803846897,
+      "tolerance": 1e-12
+    },
+    {
+      "name": "tilted-half-cylinder",
+      "size": [
+        4.0,
+        4.0,
+        4.0
+      ],
+      "translation": [
+        -0.41421356237309515,
+        -1.0,
+        -0.9142135623730951
+      ],
+      "rotation": [
+        0.0,
+        0.3826834323650898,
+        0.0,
+        0.9238795325112867
+      ],
+      "radius": 1.0,
+      "height": 1.0,
+      "reference": 1.5707963267948966,
+      "tolerance": 1e-12
+    },
+    {
+      "name": "separated",
+      "size": [
+        0.2,
+        0.2,
+        0.2
+      ],
+      "translation": [
+        4.0,
+        4.0,
+        0.4
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.2,
+        0.9
+      ],
+      "radius": 1.0,
+      "height": 1.0,
+      "reference": 0.0,
+      "tolerance": 0.0
+    }
+  ]
+}

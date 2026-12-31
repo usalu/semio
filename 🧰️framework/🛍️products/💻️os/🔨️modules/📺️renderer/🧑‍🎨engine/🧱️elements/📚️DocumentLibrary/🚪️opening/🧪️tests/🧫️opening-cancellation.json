@@ -1,0 +1,32 @@
+[
+  {
+    "cancel": "read",
+    "stored": true,
+    "events": [
+      "start",
+      "read",
+      "discard"
+    ]
+  },
+  {
+    "cancel": "archive",
+    "stored": false,
+    "events": [
+      "start",
+      "read",
+      "archive",
+      "discard"
+    ]
+  },
+  {
+    "cancel": "identity",
+    "stored": true,
+    "events": [
+      "start",
+      "read",
+      "load",
+      "identity",
+      "discard"
+    ]
+  }
+]

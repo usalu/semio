@@ -49,12 +49,15 @@ test("surface hits and the click target share drawn placement and visibility",()
  const placements=[{id:"disabled",meshId:"triangle",disabled:true},{id:"target",meshId:"triangle"}];
  const ray=new Ray(new Vector3(1.2,0.2,2),new Vector3(0,0,-1));
  const hit=raycastSurfaceHit(ray,placements,mesh,null);
- expect(hit?.id).toBe("target");expect(hit?.point).toEqual([1.2,0.2,0]);
- expect(raycastSurfaces(ray,placements,mesh,null)).toEqual(hit?.point);
+ const [a, b, c] = shared.triangle.vertices.map(value => new Vector3().fromArray(value).add(new Vector3(1, 0, 0)));
+ const point = ray.intersectTriangle(a!, b!, c!, false, new Vector3())!;
+ expect(hit?.id).toBe("target");
+ expect(hit?.distance).toBe(ray.origin.distanceTo(point));
+ expect(raycastSurfaces(ray, placements, mesh, null)).toEqual(point.toArray());
  expect(raycastSurfaceHit(ray,placements,mesh,new Plane(new Vector3(0,0,1),-1))).toBeNull();
  const originRay=new Ray(new Vector3(1.2,0.2,0),new Vector3(0,0,-1));
  expect(raycastSurfaceHit(originRay,placements,mesh,null)).toBeNull();
- expect(raycastSurfaces(originRay,placements,mesh,null)).toEqual([1.2,0.2,0]);
+ expect(raycastSurfaces(originRay, placements, mesh, null)).toBeNull();
  const place=instancePlacer({id:"place",scale:shared.placement.scale as [number,number,number]},shared.placement.fallback as [number,number,number]);
  expect(place(shared.placement.point as [number,number,number]).toArray()).toEqual(shared.placement.expected);
 });

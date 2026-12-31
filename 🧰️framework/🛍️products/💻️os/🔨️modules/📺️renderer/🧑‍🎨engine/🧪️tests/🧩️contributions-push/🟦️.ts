@@ -216,10 +216,10 @@ describe("structured Workshop contribution crossing", () => {
   const makeApp = (commands: readonly { readonly id: string; readonly args?: readonly { readonly id: string }[] }[]) =>
     ({ id: workshopWire.appId, label, commands }) as unknown as AppDefinition;
   const bulk = { id: workshopWire.command, args: [{ id: workshopWire.entryArgument, schema: workshopWire.entrySchema }] };
-  const legacy = { id: workshopWire.legacyCommand, args: [{ id: "pageCount" }] };
+  const textCommand = { id: workshopWire.textCommand, args: [{ id: "json" }, { id: "page" }, { id: "pageCount" }] };
 
   it("uses the app-owned entries command and preserves exact receiver identity", () => {
-    const app = makeApp([legacy, bulk]);
+    const app = makeApp([textCommand, bulk]);
     const command = appContributionCommandV1(app);
     expect(command?.id).toBe(workshopWire.command);
     expect(contributionCommandArgumentsV1(command!, "[]")).toEqual({ entries: [] });
@@ -231,23 +231,22 @@ describe("structured Workshop contribution crossing", () => {
     type Mounts = Parameters<typeof hostedContributionReceiversV1>[1];
     type Contributor = Mounts extends ReadonlyMap<string, infer Value> ? Value : never;
     type Programs = Parameters<typeof hostedContributionReceiversV1>[2];
-    const owner = { pluginId: workshopWire.pluginId, instanceId: 7 };
+    const owner = { pluginId: workshopWire.pluginId, instanceId: workshopWire.hosted.parentInstance };
     const first = makeApp([bulk]);
-    const second = { ...first, id: first.id + ":guide", commands: makeApp([legacy]).commands };
+    const second = { ...first, id: first.id + ":guide", commands: makeApp([textCommand]).commands };
     const handle = { pluginId: workshopWire.pluginId };
     const firstView = { panels: [], activeWindowId: "workshop" };
     const secondView = { panels: [], activeWindowId: "guide" };
     const mount = (app: AppDefinition, instanceId: number, viewState: object, ownerId: string, program = handle) =>
       ({ ownerId, appId: app.id, instanceId, viewState, pluginId: owner.pluginId, handle: program }) as unknown as Contributor;
-    const mounts = new Map([
-      ["workshop", mount(first, 9, firstView, `${owner.pluginId}:7:workshop`)],
-      ["guide", mount(second, 10, secondView, `${owner.pluginId}:7:guide`)],
-      ["outside", mount(second, 11, secondView, `${owner.pluginId}:70:outside`)],
-      ["stale", mount(second, 12, secondView, `${owner.pluginId}:7:stale`, { ...handle })],
-    ]);
+    const mounts = new Map(workshopWire.hosted.mounts.map(row => [
+      row.slot, mount(row.app ? second : first, row.instance, row.app ? secondView : firstView,
+        `${owner.pluginId}:${row.parent}:${row.slot}`, row.currentHandle ? handle : { ...handle }),
+    ] as const));
     const programs = [{ handle, manifest: { apps: [first, second] } }] as unknown as Programs;
     const receivers = hostedContributionReceiversV1(owner, mounts, programs);
-    expect(receivers.map(({ session }) => [session.instanceId, session.app.id])).toEqual([[9, first.id], [10, second.id]]);
+    expect(receivers.map(({ session }) => session.instanceId)).toEqual(workshopWire.hosted.expectedInstances);
+    expect(receivers.map(({ session }) => session.app.id)).toEqual([first.id, second.id]);
     expect(receivers[0]?.session.viewState).toBe(firstView);
     expect(receivers[1]?.session.viewState).toBe(secondView);
     expect(receivers.every(({ lease }) => lease.isCurrent())).toBe(true);
@@ -260,7 +259,7 @@ describe("structured Workshop contribution crossing", () => {
     for (const schema of [{ kind: "string" }, { kind: "array", items: { kind: "string" } }]) {
       const wrongShape = { id: workshopWire.command, args: [{ id: workshopWire.entryArgument, schema }] };
       expect(appContributionCommandV1(makeApp([wrongShape]))).toBeUndefined();
-      expect(appContributionCommandV1(makeApp([wrongShape, legacy]))?.id).toBe(workshopWire.legacyCommand);
+      expect(appContributionCommandV1(makeApp([wrongShape, textCommand]))?.id).toBe(workshopWire.textCommand);
     }
   });
 
@@ -295,14 +294,14 @@ describe("structured Workshop contribution crossing", () => {
   });
 
   it("uses Process text argument names from the mounted descriptor", () => {
-    const command = appContributionCommandV1(makeApp([{ id: workshopWire.legacyCommand, args: [{ id: "json" }, { id: "unit" }, { id: "unitCount" }] }]))!;
+    const command = appContributionCommandV1(makeApp([{ id: workshopWire.textCommand, args: [{ id: "json" }, { id: "unit" }, { id: "unitCount" }] }]))!;
     expect(contributionCommandArgumentsV1(command, "[]")).toEqual({ json: "[]" });
   });
 
   it("keeps the existing command contract for receivers that declare it", () => {
-    const app = makeApp([legacy]);
+    const app = makeApp([textCommand]);
     const command = appContributionCommandV1(app)!;
-    expect(command.id).toBe(workshopWire.legacyCommand);
+    expect(command.id).toBe(workshopWire.textCommand);
     expect(contributionCommandArgumentsV1(command, "[]"))
       .toEqual({ json: "[]", page: 0, pageCount: 1 });
   });

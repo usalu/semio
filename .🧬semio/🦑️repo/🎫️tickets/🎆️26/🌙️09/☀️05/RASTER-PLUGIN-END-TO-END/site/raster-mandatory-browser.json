@@ -17,12 +17,6 @@
     "Two-tab retained follower handoff",
     "Two-tab original writer archive proof"
   ],
-  "diagnostics": [
-    {
-      "flag": "RASTER_SPARSE_THUMBNAIL",
-      "scenario": "Sparse layer thumbnails"
-    }
-  ],
   "releaseSelectable": [
     {
       "flag": "RASTER_SVG_GATE",
@@ -35,6 +29,26 @@
     {
       "flag": "RASTER_REDUCED_MOTION",
       "scenario": "Reduced motion during image import"
+    },
+    {
+      "flag": "RASTER_SPARSE_THUMBNAIL",
+      "scenario": "Sparse layer thumbnails"
+    },
+    {
+      "flag": "RASTER_PSD_GATE",
+      "scenario": "Flattened PSD chooser and history"
+    },
+    {
+      "flag": "RASTER_PSD_GATE",
+      "scenario": "Flattened PackBits PSB chooser and history"
+    },
+    {
+      "flag": "RASTER_PSD_GATE",
+      "scenario": "Flattened ZIP PSD chooser and history"
+    },
+    {
+      "flag": "RASTER_PSD_GATE",
+      "scenario": "Flattened ZIP-prediction PSB chooser and history"
     }
   ]
 }

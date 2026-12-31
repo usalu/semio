@@ -145,7 +145,7 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'sta
         let RenderCtx { stores, history: command_history, child_composition, tool_runs, time_travel, tool_machines, .. } = self;
         let (_, snapshot, config, history) = command_history.cache.as_ref().expect("cache refreshed above");
         let doc = ArtifactView::with_render_context(
-            time_travel.render_snapshot_or(tool_runs, tool_machines.overlay_or(snapshot)).as_ref(),
+            time_travel.render_snapshot_or(tool_runs, tool_machines.overlay_or(snapshot), child_composition.child_content_generation).as_ref(),
             history.as_ref(),
             ChildContentView::clone(time_travel.render_children_or(tool_runs, &child_composition.child_content_root)),
             render_operation,
@@ -153,7 +153,7 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'sta
             None,
         )
         .await
-        .with_original_tool_run(tool_runs.original_view_for(view_state.window_id.as_deref()))
+        .with_original_tool_run(tool_runs.original_view_for(view_state.window_id.as_deref(), child_composition.child_content_generation))
         .with_tool_run_poll(tool_runs.poll_view_for(view_state.window_id.as_deref()))
         .with_instance(self.tools.instance_operation_owner.clone())
         .with_operations(&operation_progress);
@@ -195,7 +195,7 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'sta
         let RenderCtx { stores, history: command_history, child_composition, tool_runs, time_travel, tool_machines, .. } = self;
         let (_, snapshot, config, history) = command_history.cache.as_ref().expect("cache refreshed above");
         let doc = ArtifactView::with_render_context(
-            time_travel.render_snapshot_or(tool_runs, tool_machines.overlay_or(snapshot)).as_ref(),
+            time_travel.render_snapshot_or(tool_runs, tool_machines.overlay_or(snapshot), child_composition.child_content_generation).as_ref(),
             history.as_ref(),
             ChildContentView::clone(time_travel.render_children_or(tool_runs, &child_composition.child_content_root)),
             render_operation,
@@ -203,7 +203,7 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'sta
             None,
         )
         .await
-        .with_original_tool_run(tool_runs.original_view_for(view_state.window_id.as_deref()))
+        .with_original_tool_run(tool_runs.original_view_for(view_state.window_id.as_deref(), child_composition.child_content_generation))
         .with_tool_run_poll(tool_runs.poll_view_for(view_state.window_id.as_deref()))
         .with_instance(self.tools.instance_operation_owner.clone());
         let mut measures = HashMap::new();
@@ -241,7 +241,7 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'sta
         let RenderCtx { app: _, history: command_history, child_composition, tool_runs, time_travel, tool_machines, .. } = self;
         let (_, snapshot, config, history) = command_history.cache.as_ref().expect("cache refreshed above");
         let doc = ArtifactView::with_render_context(
-            time_travel.render_snapshot_or(tool_runs, tool_machines.overlay_or(snapshot)).as_ref(),
+            time_travel.render_snapshot_or(tool_runs, tool_machines.overlay_or(snapshot), child_composition.child_content_generation).as_ref(),
             history.as_ref(),
             ChildContentView::clone(time_travel.render_children_or(tool_runs, &child_composition.child_content_root)),
             render_operation,
@@ -249,7 +249,7 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'sta
             None,
         )
         .await
-        .with_original_tool_run(tool_runs.original_view_for(view_state.window_id.as_deref()))
+        .with_original_tool_run(tool_runs.original_view_for(view_state.window_id.as_deref(), child_composition.child_content_generation))
         .with_tool_run_poll(tool_runs.poll_view_for(view_state.window_id.as_deref()))
         .with_instance(self.tools.instance_operation_owner.clone());
         let cfg = ConfigView { snapshot: tool_machines.config_overlay_or(config).as_ref(), window: window_config.as_ref().map(|authority| self.stores.window_config_store.preview_or(&authority.snapshot)) };

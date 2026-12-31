@@ -7,7 +7,8 @@ import { reactHostPort } from "../../🔌️Ports/⚛️react/🟦️.ts";
 import { useUiTranslation } from "../../🏷️Label/🟦️.tsx";
 import { useShellKeydown, useShellScopeOptional, NULL_SHELL_ROOT_REF } from "../../🐚️ShellScope/🟦️.tsx";
 import { type WindowLayoutDropZone, type WindowLayoutNode, type WindowLayoutPath, type WindowStackCorner, setActiveWindow } from "@semio-tech/ui-layout";
-import { focusActiveSearchInput, queryWindowSearchInput, routeWindowSearchEscape, routeWindowSearchKeydown, routeWindowSearchSpace } from "../../🔍️WindowSearch/🟦️.tsx";
+import { routeWindowSearchEscape, routeWindowSearchSpace } from "../../🔍️WindowSearch/🟦️.tsx";
+import { routeModeWindowSearchKeydownV1 } from "./⌨️search-route.ts";
 import { type ModeWindowDescriptor } from "../🪟️template-drag/🟦️.ts";
 import { resolveModeLayout } from "../🗺️layout/🟦️.ts";
 import { type ModeDragState, type ModePendingDrag } from "../🎯️drop/🟦️.ts";
@@ -67,7 +68,7 @@ export function useModeLayoutState({ windows, layout, onLayoutChange, activeWind
   useShellKeydown(
     shellScope?.rootRef ?? NULL_SHELL_ROOT_REF,
     (event) => {
-      if (!activeWindowId) return;
+      if (!activeWindowId || !(event.target instanceof Node) || !modeBodyRef.current?.contains(event.target)) return;
       const search = windowsById.get(activeWindowId)?.search;
       if (!search?.input) return;
       if (
@@ -90,11 +91,8 @@ export function useModeLayoutState({ windows, layout, onLayoutChange, activeWind
   useShellKeydown(
     shellScope?.rootRef ?? NULL_SHELL_ROOT_REF,
     (event) => {
-      if (!activeWindowId || queryWindowSearchInput(false, event.target) === null) return;
-      if (!routeWindowSearchKeydown(windowsById.get(activeWindowId)?.search, event)) return;
-      event.preventDefault();
-      event.stopPropagation();
-      queueMicrotask(() => focusActiveSearchInput(event.target));
+      if (!activeWindowId) return;
+      routeModeWindowSearchKeydownV1(modeBodyRef.current, () => modeBodyRef.current, windowsById.get(activeWindowId)?.search, event);
     },
     "typing",
   );

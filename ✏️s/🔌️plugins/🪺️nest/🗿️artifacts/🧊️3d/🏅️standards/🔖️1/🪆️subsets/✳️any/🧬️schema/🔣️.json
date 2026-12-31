@@ -336,7 +336,9 @@
           "required": [
             "kind",
             "positions",
-            "indices"
+            "indices",
+            "sourceId",
+            "scale"
           ],
           "properties": {
             "kind": {
@@ -367,6 +369,19 @@
                   "de": "Dreiecke"
                 }
               }
+            },
+            "sourceId": {
+              "type": "string",
+              "minLength": 1
+            },
+            "scale": {
+              "type": "array",
+              "items": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "minItems": 3,
+              "maxItems": 3
             }
           },
           "x-semio-ui": {
@@ -381,7 +396,8 @@
           "additionalProperties": false,
           "required": [
             "kind",
-            "child"
+            "child",
+            "scale"
           ],
           "properties": {
             "kind": {
@@ -395,6 +411,15 @@
                   "de": "Verknüpftes Netz"
                 }
               }
+            },
+            "scale": {
+              "type": "array",
+              "items": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "minItems": 3,
+              "maxItems": 3
             }
           },
           "x-semio-ui": {
@@ -1243,7 +1268,8 @@
         "parts",
         "containers",
         "rules",
-        "placements"
+        "placements",
+        "waitingReservations"
       ],
       "properties": {
         "parts": {
@@ -1290,6 +1316,30 @@
               "de": "Platzierungen"
             }
           }
+        },
+        "waitingReservations": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/PlacementKey"
+          }
+        }
+      }
+    },
+    "PlacementKey": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "partId",
+        "copy"
+      ],
+      "properties": {
+        "partId": {
+          "type": "string"
+        },
+        "copy": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4294967295
         }
       }
     }
